@@ -15,6 +15,8 @@ function isNonRetriableUploadError(err: unknown): boolean {
   const candidate = err as { nonRetriable?: boolean; name?: string; code?: string; statusCode?: number; message?: string };
   if (candidate.nonRetriable === true || candidate.name === 'NonRetriableError') return true;
   // Never blindly retry ambiguous publication timeouts (provider may have already accepted the post).
+  // HTTP 408 (Request Timeout before processing) remains explicitly retriable per upload contract.
+  if (candidate.statusCode === 408) return false;
   if (
     candidate.name === 'AbortError' ||
     candidate.name === 'TimeoutError' ||
