@@ -44,6 +44,7 @@ describe('Tenant Isolation & Context Switcher Integration Suite', () => {
         name TEXT NOT NULL,
         slug TEXT UNIQUE,
         tier TEXT NOT NULL DEFAULT 'pro',
+        plan TEXT NOT NULL DEFAULT 'pro',
         max_seats INTEGER NOT NULL DEFAULT 5,
         status TEXT NOT NULL DEFAULT 'active'
       );

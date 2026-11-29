@@ -3,7 +3,7 @@
  * @module land/video/publishing/publish-finalize
  */
 
-import { createServerClient } from '@/seed/db/client';
+import { createServerClient, type D1Database } from '@/seed/db/client';
 import { decryptToken } from '@/tree/crypto/token-crypto';
 import { logger } from '@/seed/utils/logger-utility';
 import type { PublishingChannel } from '@/seed/types';
@@ -11,23 +11,33 @@ import type { Step } from './publish-types';
 import { buildPostUrl } from './publish-url-utils';
 import { buildPublisher } from './publish-upload';
 
+function unwrapRawD1(db: ReturnType<typeof createServerClient>): D1Database | null {
+  const candidate = db as unknown as { unwrap?: () => unknown; raw?: unknown; prepare?: unknown };
+  const raw = typeof candidate.unwrap === 'function' ? candidate.unwrap() : candidate.raw ?? db;
+  return raw && typeof (raw as { prepare?: unknown }).prepare === 'function' ? (raw as D1Database) : null;
+}
+
 export async function collectMetricsAndBuildUrl(args: {
   db: ReturnType<typeof createServerClient>;
   tenantId: string;
   provider: string;
   externalPostId: string;
+  channelId?: string;
 }): Promise<{ postUrl: string | null; metricsJson: string | null }> {
-  const { db, tenantId, provider, externalPostId } = args;
+  const { db, tenantId, provider, externalPostId, channelId } = args;
   let metricsJson: string | null = null;
   let externalAccountIdForUrl: string | undefined;
 
   try {
-    const { data: chData } = await db
+    let channelQuery = db
       .from('publishing_channels')
       .select('provider,access_token,external_account_id')
       .eq('tenant_id', tenantId)
-      .eq('provider', provider)
-      .single();
+      .eq('provider', provider);
+    if (channelId) {
+      channelQuery = channelQuery.eq('id', channelId);
+    }
+    const { data: chData } = await channelQuery.single();
 
     const ch = chData as Pick<PublishingChannel, 'provider' | 'access_token' | 'external_account_id'> | null;
     if (ch?.access_token) {
@@ -51,37 +61,115 @@ export async function finalizePublishResult(args: {
   jobId: string;
   tenantId: string;
   provider: string;
+  channelId?: string;
   externalPostId: string;
-  finalStatus: 'live' | 'failed';
+  finalStatus: 'live' | 'failed' | 'timeout';
   eventId?: string;
+  executionToken?: string;
 }): Promise<void> {
-  const { db, jobId, tenantId, provider, externalPostId, finalStatus, eventId } = args;
-  const finishedAt = Math.floor(Date.now() / 1000);
+  const {
+    step,
+    db,
+    jobId,
+    tenantId,
+    provider,
+    channelId,
+    externalPostId,
+    finalStatus,
+    eventId,
+    executionToken,
+  } = args;
 
-  await db.from('publishing_jobs').update({
-    status: finalStatus,
-    finished_at: finishedAt,
-    error: finalStatus === 'failed' ? 'Publish polling timed out or failed' : null,
-  }).eq('id', jobId);
+  await step.run('publish-finalize', async () => {
+    const finishedAt = Math.floor(Date.now() / 1000);
+    const dbStatus = finalStatus === 'live' ? 'live' : 'failed';
+    const errorMsg =
+      finalStatus === 'timeout'
+        ? 'Publish polling timed out; reconciliation required'
+        : finalStatus === 'failed'
+          ? 'Publish polling failed'
+          : null;
 
-  let metricsJson: string | null = null;
-  let postUrl: string | null = null;
-  if (finalStatus === 'live') {
-    const metricsResult = await collectMetricsAndBuildUrl({ db, tenantId, provider, externalPostId });
-    postUrl = metricsResult.postUrl;
-    metricsJson = metricsResult.metricsJson;
-  }
+    const rawDb = executionToken ? unwrapRawD1(db) : null;
+    if (executionToken && rawDb) {
+      const updateRes = await rawDb
+        .prepare(
+          finalStatus === 'timeout'
+            ? `UPDATE publishing_jobs
+               SET status = ?1,
+                   finished_at = ?2,
+                   claim_token = NULL,
+                   reconciliation_state = 'reconciliation_required',
+                   error = ?3
+               WHERE id = ?4
+                 AND status IN ('uploading', 'processing')
+                 AND claim_token = ?5`
+            : `UPDATE publishing_jobs
+               SET status = ?1,
+                   finished_at = ?2,
+                   claim_token = NULL,
+                   error = ?3
+               WHERE id = ?4
+                 AND status IN ('uploading', 'processing')
+                 AND claim_token = ?5`,
+        )
+        .bind(dbStatus, finishedAt, errorMsg, jobId, executionToken)
+        .run();
 
-  const resultId = eventId ? `${eventId}:finalize` : `${jobId}:finalize:${Date.now()}`;
-  await db.from('publishing_results').upsert({
-    id: resultId,
-    publishing_job_id: jobId,
-    tenant_id: tenantId,
-    channel_post_id: externalPostId,
-    post_url: postUrl,
-    metrics_json: metricsJson,
-    published_at: finishedAt,
+      if (Number(updateRes?.meta?.changes ?? 0) === 0) {
+        logger.warn('[publishExecute] CLAIM_OWNERSHIP_LOST_AT_FINALIZE', {
+          jobId,
+          finalStatus,
+          externalPostId,
+        });
+        return;
+      }
+    } else {
+      await db
+        .from('publishing_jobs')
+        .update({
+          status: dbStatus,
+          finished_at: finishedAt,
+          claim_token: null,
+          ...(finalStatus === 'timeout' ? { reconciliation_state: 'reconciliation_required' } : {}),
+          error: errorMsg,
+        })
+        .eq('id', jobId);
+    }
+
+    if (finalStatus === 'timeout') {
+      logger.warn('[publishExecute] Job polling timed out; quarantined for reconciliation', {
+        jobId,
+        externalPostId,
+      });
+      return;
+    }
+
+    let metricsJson: string | null = null;
+    let postUrl: string | null = null;
+    if (finalStatus === 'live') {
+      const metricsResult = await collectMetricsAndBuildUrl({
+        db,
+        tenantId,
+        provider,
+        channelId,
+        externalPostId,
+      });
+      postUrl = metricsResult.postUrl;
+      metricsJson = metricsResult.metricsJson;
+    }
+
+    const resultId = eventId ? `${eventId}:finalize` : `${jobId}:finalize`;
+    await db.from('publishing_results').upsert({
+      id: resultId,
+      publishing_job_id: jobId,
+      tenant_id: tenantId,
+      channel_post_id: externalPostId,
+      post_url: postUrl,
+      metrics_json: metricsJson,
+      published_at: finishedAt,
+    });
+
+    logger.info('[publishExecute] Job finalized', { jobId, status: dbStatus, externalPostId });
   });
-
-  logger.info('[publishExecute] Job finalized', { jobId, status: finalStatus, externalPostId });
 }

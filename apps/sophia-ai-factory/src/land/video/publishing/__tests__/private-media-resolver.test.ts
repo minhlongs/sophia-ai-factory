@@ -103,19 +103,21 @@ describe('Private Media Resolver + Provider SHA-256 Parity + Media Approval Bind
     let uploadedSha256 = '';
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = String(input);
-      if (url.includes('uploadType=resumable')) {
-        return new Response(null, {
-          status: 200,
-          headers: { Location: 'https://upload.fixture.local/youtube-session-1' },
-        });
-      }
-      if (url === 'https://upload.fixture.local/youtube-session-1') {
+      if (url === 'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&upload_id=session-1') {
         const bodyBlob = init?.body as Blob;
         const receivedBytes = new Uint8Array(await bodyBlob.arrayBuffer());
         uploadedSha256 = await sha256Hex(receivedBytes);
         return new Response(JSON.stringify({ id: 'yt_fixture_video_001' }), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.includes('uploadType=resumable')) {
+        return new Response(null, {
+          status: 200,
+          headers: {
+            Location: 'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&upload_id=session-1',
+          },
         });
       }
       throw new Error(`Unexpected fetch URL: ${url}`);

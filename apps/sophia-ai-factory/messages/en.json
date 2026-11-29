@@ -1126,7 +1126,8 @@
       "workspace": "Workspace",
       "moreTools": "More tools (all deep links)",
       "referralProgramme": "Referral programme",
-      "firstValue": "First Value Studio"
+      "firstValue": "First Value Studio",
+      "distribution": "Distribution"
     },
     "title": "Dashboard",
     "subtitle": "Manage your automated video campaigns",
@@ -5291,7 +5292,10 @@
         "scheduled": "Scheduled",
         "sent": "Sent",
         "failed": "Failed",
-        "pending_approval": "Approval Needed"
+        "pending_approval": "Approval Needed",
+        "uploading": "Uploading",
+        "processing": "Processing",
+        "live": "Live"
       },
       "actions": {
         "approve": "Approve",
@@ -6749,12 +6753,15 @@
       "view": "View",
       "searchPlaceholder": "Search payments by customer, email, or method...",
       "totalRevenue": "Total Revenue",
+      "totalPaid": "Total Paid",
       "thisMonth": "This Month",
       "pending": "Pending",
       "refunded": "Refunded",
       "emptyTitle": "No payment transactions recorded",
       "emptyDesc": "Settlements and confirmations via NOWPayments (USDT) or PayOS (VietQR) will automatically populate here in real-time.",
       "emptyFilterMessage": "No payment transactions match your query.",
+      "loadErrorTitle": "Unable to load payment data",
+      "loadErrorDesc": "We could not retrieve your billing records right now. Please refresh or try again shortly.",
       "summary": {
         "title": "Payment Summary"
       },

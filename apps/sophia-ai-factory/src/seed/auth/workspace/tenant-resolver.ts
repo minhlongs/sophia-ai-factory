@@ -68,7 +68,6 @@ export async function getWorkspaceMembership(
 /**
  * Resolves all workspace IDs accessible to a user.
  * Returns array of workspace/organization IDs, ordered by creation date ascending.
- * Falls back to owned organizations if no explicit org_members rows exist.
  */
 export async function getUserWorkspaceIds(
   userId: string | null | undefined,
@@ -101,22 +100,5 @@ export async function getUserWorkspaceIds(
     rethrowUnlessMissingTable(err);
   }
 
-  try {
-    if (typeof client.prepare === 'function') {
-      const orgRes = await client
-        .prepare('SELECT id FROM organizations WHERE user_id = ?')
-        .bind(userId)
-        .all<{ id: string }>();
-      const orgIds = (orgRes?.results ?? []).map((r) => r.id).filter(Boolean);
-      if (orgIds.length > 0) return orgIds;
-    }
-    return [];
-  } catch (err) {
-    logger.warn('[security] get_user_workspaces_error', {
-      userId,
-      error: err instanceof Error ? err.message : String(err),
-    });
-    rethrowUnlessMissingTable(err);
-    return [];
-  }
+  return [];
 }

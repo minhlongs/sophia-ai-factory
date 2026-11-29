@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { Download, Plus } from 'lucide-react';
+import React, { useState } from 'react';
+import { Download, Loader2, Plus } from 'lucide-react';
 import { Button } from '@/components/stitch';
 import { useLocale, useTranslations } from 'next-intl';
 import { StudioCommandPalette } from '@/components/studio-kit/studio-command-palette';
@@ -64,6 +64,62 @@ export default function DashboardPage({ initialData, loadFailed, readiness }: Da
         status: a.status,
       }));
 
+  const [exportStatus, setExportStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [exportMessage, setExportMessage] = useState<string | null>(null);
+
+  const handleExportData = async () => {
+    setExportStatus('loading');
+    setExportMessage(null);
+    try {
+      const res = await fetch('/api/v1/analytics/export?format=csv', {
+        method: 'GET',
+        credentials: 'same-origin',
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
+        const fallback =
+          studioLocale === 'vi'
+            ? 'Không thể xuất dữ liệu CSV. Vui lòng thử lại.'
+            : 'Unable to export CSV data. Please try again.';
+        setExportStatus('error');
+        setExportMessage(body.message || body.error || fallback);
+        return;
+      }
+
+      const csvText = await res.text();
+      const disposition = res.headers.get('Content-Disposition') || '';
+      const filenameMatch = disposition.match(/filename="?([^";]+)"?/i);
+      const filename = filenameMatch?.[1] || `sophia-analytics-${new Date().toISOString().slice(0, 10)}.csv`;
+
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+      const objectUrl = URL.createObjectURL(blob);
+      try {
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+
+      setExportStatus('success');
+      setExportMessage(
+        studioLocale === 'vi'
+          ? `Đã xuất báo cáo ${filename}.`
+          : `Exported ${filename}.`,
+      );
+    } catch {
+      setExportStatus('error');
+      setExportMessage(
+        studioLocale === 'vi'
+          ? 'Lỗi kết nối khi xuất dữ liệu CSV.'
+          : 'Network error while exporting CSV data.',
+      );
+    }
+  };
+
   return (
     <div className="space-y-6" data-testid="dashboard-overview-content">
       {/* Dashboard Page Header */}
@@ -76,22 +132,55 @@ export default function DashboardPage({ initialData, loadFailed, readiness }: Da
           <h1 className="text-2xl font-bold text-foreground dark:text-white tracking-tight">{t('title')}</h1>
           <p className="text-sm text-muted-foreground mt-0.5">{t('subtitle')}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <Button
-            variant="outline"
-            href="/dashboard/first-value"
-            iconLeft={<Download className="w-4 h-4 shrink-0" />}
-            className="whitespace-nowrap"
-          >
-            {t('actions.exportData')}
-          </Button>
-          <Button
-            href="/dashboard/monetization"
-            iconLeft={<Plus className="w-4 h-4 shrink-0" />}
-            className="whitespace-nowrap"
-          >
-            {t('actions.addProduct')}
-          </Button>
+        <div className="flex flex-col items-end gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleExportData}
+              disabled={exportStatus === 'loading'}
+              iconLeft={
+                exportStatus === 'loading' ? (
+                  <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
+                ) : (
+                  <Download className="w-4 h-4 shrink-0" />
+                )
+              }
+              className="whitespace-nowrap min-h-[44px]"
+              data-testid="dashboard-export-data-btn"
+            >
+              {exportStatus === 'loading'
+                ? studioLocale === 'vi'
+                  ? 'Đang xuất…'
+                  : 'Exporting…'
+                : t('actions.exportData')}
+            </Button>
+            <Button
+              href="/dashboard/monetization"
+              iconLeft={<Plus className="w-4 h-4 shrink-0" />}
+              className="whitespace-nowrap min-h-[44px]"
+            >
+              {t('actions.addProduct')}
+            </Button>
+          </div>
+          {exportStatus === 'success' && exportMessage && (
+            <p
+              role="status"
+              data-testid="dashboard-export-status"
+              className="text-xs text-emerald-700 dark:text-emerald-400"
+            >
+              {exportMessage}
+            </p>
+          )}
+          {exportStatus === 'error' && exportMessage && (
+            <p
+              role="alert"
+              data-testid="dashboard-export-error"
+              className="text-xs text-destructive"
+            >
+              {exportMessage}
+            </p>
+          )}
         </div>
       </div>
 

@@ -4,12 +4,13 @@
  */
 
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { resolveRequestWorkspace } from '@/seed/auth/workspace-access';
 import { logger } from '@/seed/utils/logger-utility';
 import { toError } from '@/seed/utils/to-error';
 import type {
   DashboardResult,
   DashboardData,
-  DashboardFetchParams,
+  DashboardMetricsFetchParams,
   DashboardTimeframe,
 } from './types';
 import {
@@ -30,9 +31,10 @@ import {
  * Fetch all dashboard data for a user
  */
 export async function fetchDashboardData(
-  params: DashboardFetchParams
+  params: DashboardMetricsFetchParams
 ): Promise<DashboardResult<DashboardData>> {
-  const { userId, timeframe = 'month', limit = 10 } = params;
+  const { userId, workspaceId, timeframe = 'month', limit = 10 } = params;
+  const effectiveWorkspaceId = workspaceId || userId;
 
   try {
     const [
@@ -44,15 +46,16 @@ export async function fetchDashboardData(
     ] = await Promise.all([
       fetchCampaignMetrics(userId),
       fetchRecentCampaigns(userId, limit),
-      fetchRecentTransactions(userId, limit),
-      fetchTopAffiliates(userId, limit),
-      fetchRevenueData(userId, timeframe),
+      fetchRecentTransactions(effectiveWorkspaceId, limit),
+      fetchTopAffiliates(effectiveWorkspaceId, limit),
+      fetchRevenueData(effectiveWorkspaceId, timeframe),
     ]);
 
     if (!campaignMetricsResult.ok) return campaignMetricsResult;
     if (!recentCampaignsResult.ok) return recentCampaignsResult;
     if (!transactionsResult.ok) return transactionsResult;
     if (!affiliatesResult.ok) return affiliatesResult;
+    if (!revenueResult.ok) return revenueResult;
 
     const metrics = buildDashboardSummaryMetrics(campaignMetricsResult.data);
     const recentActivities = mergeRecentActivities(
@@ -68,7 +71,7 @@ export async function fetchDashboardData(
         campaignMetrics: campaignMetricsResult.data,
         recentActivities,
         topAffiliates: affiliatesResult.data,
-        revenueData: revenueResult.ok ? revenueResult.data : [],
+        revenueData: revenueResult.data,
         timeframe,
       },
     };
@@ -95,8 +98,14 @@ export async function fetchCurrentUserDashboard(
       return { ok: false, error: 'Unauthenticated' };
     }
 
+    const workspace = await resolveRequestWorkspace({ userId: user.id });
+    if (!workspace.ok) {
+      return { ok: false, error: workspace.error };
+    }
+
     return fetchDashboardData({
       userId: user.id,
+      workspaceId: workspace.workspaceId,
       timeframe,
       limit,
     });

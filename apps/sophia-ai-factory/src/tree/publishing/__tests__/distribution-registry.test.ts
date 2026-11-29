@@ -57,7 +57,7 @@ describe('distribution-registry', () => {
   it('executePublish succeeds for facebook with mocked two-step flow', async () => {
     // Adapter makes 4 fetches: start, fetch video bytes, upload bytes, finish.
     const responses = [
-      jsonRes({ video_id: 'fb-9', upload_url: 'https://upload.fb/9' }),
+      jsonRes({ video_id: 'fb-9', upload_url: 'https://rupload.facebook.com/9' }),
       new Response('binary', { status: 200 }),
       new Response('binary', { status: 200 }),
       jsonRes({ id: 'fb-9', status: 'published' }),

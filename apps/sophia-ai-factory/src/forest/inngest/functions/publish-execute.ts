@@ -16,14 +16,21 @@ export function getBackoffDelaySeconds(attempt: number, delayMs?: number): numbe
 export const publishExecute = inngest.createFunction(
   { id: 'publish-execute', retries: 3 },
   { event: 'publish.scheduled' },
-  async ({ event, step }) => {
+  async ({ event, step, runId }) => {
     const { jobId, tenantId, userId, provenance } = event.data;
+    const executionToken =
+      typeof runId === 'string' && runId.length > 0
+        ? runId
+        : event.id
+          ? `evt:${event.id}`
+          : undefined;
     return executePublishWorkflow({
       jobId,
       tenantId,
       userId,
       provenance,
       eventId: event.id,
+      executionToken,
       step,
       // The publish approval gate suspends this job here for a human decision,
       // so it needs the step's emit, await, and run. Inngest types the first

@@ -32,7 +32,11 @@ export async function checkAndMarkMaxRetries(db: ReturnType<typeof createServerC
   return false;
 }
 
-export async function atomicClaimJob(db: ReturnType<typeof createServerClient>, jobId: string): Promise<{ claimed: boolean; status: string }> {
+export async function atomicClaimJob(
+  db: ReturnType<typeof createServerClient>,
+  jobId: string,
+  executionToken?: string,
+): Promise<{ claimed: boolean; status: string }> {
   const unwrappable = db as unknown as { unwrap?: () => unknown; raw?: unknown; prepare?: unknown };
   const rawCandidate = typeof unwrappable.unwrap === 'function' ? unwrappable.unwrap() : unwrappable.raw || db;
   const rawDb = rawCandidate as { prepare?: (sql: string) => { bind: (...args: unknown[]) => { run: () => Promise<{ meta?: { changes?: number } }> } } };
@@ -40,11 +44,32 @@ export async function atomicClaimJob(db: ReturnType<typeof createServerClient>, 
   let claimChanges = 0;
 
   if (rawDb && typeof rawDb.prepare === 'function') {
-    const result = await rawDb
-      .prepare('UPDATE publishing_jobs SET status = ?, started_at = ? WHERE id = ? AND status = ?')
-      .bind('uploading', now, jobId, 'scheduled')
-      .run();
-    claimChanges = result?.meta?.changes ?? 0;
+    if (executionToken) {
+      const result = await rawDb
+        .prepare(
+          `UPDATE publishing_jobs
+           SET status = CASE WHEN status = 'scheduled' THEN 'uploading' ELSE status END,
+               reconciliation_state = CASE WHEN status = 'scheduled' THEN NULL ELSE reconciliation_state END,
+               started_at = COALESCE(started_at, ?1),
+               claim_token = ?2,
+               claimed_at = ?1
+           WHERE id = ?3
+             AND (
+               (status = 'scheduled' AND (reconciliation_state IS NULL OR reconciliation_state = 'reconciled_retry_safe'))
+               OR
+               (status IN ('uploading', 'processing') AND claim_token = ?2 AND reconciliation_state IS NULL)
+             )`,
+        )
+        .bind(now, executionToken, jobId)
+        .run();
+      claimChanges = result?.meta?.changes ?? 0;
+    } else {
+      const result = await rawDb
+        .prepare('UPDATE publishing_jobs SET status = ?, started_at = ? WHERE id = ? AND status = ?')
+        .bind('uploading', now, jobId, 'scheduled')
+        .run();
+      claimChanges = result?.meta?.changes ?? 0;
+    }
   } else {
     const claimUpdate = await db
       .from('publishing_jobs')

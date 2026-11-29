@@ -15,6 +15,10 @@ import {
   MAX_RESOLVED_PRIVATE_MEDIA_BYTES,
   resolvePrivateMediaFromR2,
 } from '../private-media-resolver';
+import {
+  assertValidUploadSessionUrl,
+  resolveProviderEgress,
+} from '@/tree/publishing/provider-fixture-egress';
 
 export const YOUTUBE_VIDEOS_URL = 'https://www.googleapis.com/youtube/v3/videos';
 
@@ -37,6 +41,7 @@ function createYouTubeUploadHttpError(status: number, message: string, retryAfte
 }
 
 export function isYouTubeMockMode(): boolean {
+  if (resolveProviderEgress('youtube').mode === 'fixture') return false;
   return !process.env.YOUTUBE_CLIENT_ID;
 }
 
@@ -88,6 +93,13 @@ export async function performResumableYouTubeUpload(
   resolvedMetadata?: YouTubeUploadMetadata,
 ): Promise<string> {
   const metadata = resolvedMetadata ?? buildYouTubeMetadata(meta);
+  const egress = resolveProviderEgress('youtube');
+
+  if (egress.mode === 'fixture' && !isCanonicalPrivateR2Uri(videoUrl)) {
+    throw new NonRetriableError(
+      'PROVIDER_FIXTURE_REQUIRES_CANONICAL_R2_URI: YouTube fixture mode requires a canonical r2://private/distribution/ URI',
+    );
+  }
 
   let videoBlob: Blob;
   let contentType: string;
@@ -103,7 +115,7 @@ export async function performResumableYouTubeUpload(
     videoBlob = new Blob([resolved.bytes as BlobPart], { type: resolved.contentType });
     contentType = resolved.contentType;
   } else {
-    const videoRes = await fetch(videoUrl);
+    const videoRes = await fetch(videoUrl, { redirect: 'manual' });
     if (!videoRes.ok) throw new Error(`Failed to fetch video: ${videoRes.status}`);
     const declaredLen = Number(videoRes.headers.get('content-length') ?? '0');
     if (Number.isFinite(declaredLen) && declaredLen > MAX_RESOLVED_PRIVATE_MEDIA_BYTES) {
@@ -116,19 +128,17 @@ export async function performResumableYouTubeUpload(
     contentType = videoRes.headers.get('content-type') ?? 'video/mp4';
   }
 
-  const initRes = await fetch(
-    'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json; charset=UTF-8',
-        'X-Upload-Content-Type': contentType,
-        'X-Upload-Content-Length': String(videoBlob.size),
-      },
-      body: JSON.stringify(metadata),
+  const initRes = await fetch(egress.uploadInitUrl, {
+    method: 'POST',
+    redirect: 'manual',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json; charset=UTF-8',
+      'X-Upload-Content-Type': contentType,
+      'X-Upload-Content-Length': String(videoBlob.size),
     },
-  );
+    body: JSON.stringify(metadata),
+  });
 
   if (!initRes.ok) {
     const text = await initRes.text();
@@ -141,9 +151,11 @@ export async function performResumableYouTubeUpload(
 
   const uploadUri = initRes.headers.get('Location');
   if (!uploadUri) throw new Error('YouTube did not return resumable upload URI');
+  const validatedUploadUri = assertValidUploadSessionUrl(uploadUri, 'youtube', egress);
 
-  const uploadRes = await fetch(uploadUri, {
+  const uploadRes = await fetch(validatedUploadUri, {
     method: 'PUT',
+    redirect: 'manual',
     headers: { 'Content-Type': contentType, 'Content-Length': String(videoBlob.size) },
     body: videoBlob,
   });

@@ -3,6 +3,7 @@
 
 import React from 'react';
 import { MoreVertical } from 'lucide-react';
+import { Link } from '@/navigation';
 import { Badge } from '@/components/stitch';
 import { cn } from '@/seed/utils/cn';
 import { STATUS_CONFIG, CHANNEL_ICONS } from './campaigns-page-types';
@@ -47,13 +48,13 @@ export function CampaignCard({
             </span>
           </div>
         </div>
-        <button
-          type="button"
+        <Link
+          href={`/dashboard/publish/queue?campaignId=${encodeURIComponent(campaign.id)}`}
           className="p-1 text-muted-foreground hover:text-foreground dark:hover:text-white transition-colors flex-shrink-0"
           aria-label={t('aria.moreOptions') + ' ' + campaign.title}
         >
           <MoreVertical className="w-5 h-5" />
-        </button>
+        </Link>
       </div>
 
       {/* Thumbnail placeholder */}

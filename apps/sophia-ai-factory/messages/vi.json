@@ -1126,7 +1126,8 @@
       "workspace": "Không gian làm việc",
       "moreTools": "Công cụ khác (liên kết đầy đủ)",
       "referralProgramme": "Chương trình giới thiệu",
-      "firstValue": "Xưởng Chiến Dịch"
+      "firstValue": "Xưởng Chiến Dịch",
+      "distribution": "Phân phối"
     },
     "title": "Bảng Điều Khiển",
     "subtitle": "Quản lý các chiến dịch video tự động của bạn",
@@ -5291,7 +5292,10 @@
         "scheduled": "Đã lên lịch",
         "sent": "Đã gửi",
         "failed": "Thất bại",
-        "pending_approval": "Cần phê duyệt"
+        "pending_approval": "Cần phê duyệt",
+        "uploading": "Đang tải lên",
+        "processing": "Đang xử lý",
+        "live": "Đã phát hành"
       },
       "actions": {
         "approve": "Phê duyệt",
@@ -6750,12 +6754,15 @@
       "view": "Xem",
       "searchPlaceholder": "Tìm kiếm thanh toán theo khách hàng, email hoặc phương thức...",
       "totalRevenue": "Tổng doanh thu",
+      "totalPaid": "Tổng đã thanh toán",
       "thisMonth": "Tháng này",
       "pending": "Chờ xử lý",
       "refunded": "Đã hoàn tiền",
       "emptyTitle": "Chưa có giao dịch thanh toán nào được ghi nhận",
       "emptyDesc": "Thanh toán và xác nhận qua NOWPayments (USDT) hoặc PayOS (VietQR) sẽ tự động hiển thị ở đây theo thời gian thực.",
       "emptyFilterMessage": "Không có giao dịch thanh toán nào khớp với truy vấn của bạn.",
+      "loadErrorTitle": "Không thể tải dữ liệu thanh toán",
+      "loadErrorDesc": "Hiện không thể truy xuất lịch sử thanh toán của bạn. Vui lòng tải lại trang hoặc thử lại sau.",
       "summary": {
         "title": "Tóm tắt thanh toán"
       },

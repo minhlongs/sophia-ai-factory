@@ -4,11 +4,13 @@
  */
 
 import type { PublishMeta, MetricsJson } from './publisher-interface';
+import { resolveProviderEgress } from '@/tree/publishing/provider-fixture-egress';
 
 const GRAPH_API_VERSION = 'v21.0';
 export const GRAPH_BASE = `https://graph.facebook.com/${GRAPH_API_VERSION}`;
 
 export function isMockMode(): boolean {
+  if (resolveProviderEgress('facebook').mode === 'fixture') return false;
   return !process.env.FACEBOOK_APP_ID;
 }
 

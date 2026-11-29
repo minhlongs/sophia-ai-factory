@@ -27,6 +27,7 @@ export interface ExecutePublishWorkflowArgs {
   userId: string;
   step: Step;
   eventId?: string;
+  executionToken?: string;
   alreadyClaimed?: boolean;
   provenance?: ProvenanceInput;
   /** Required when a public publish must wait for a human decision. */

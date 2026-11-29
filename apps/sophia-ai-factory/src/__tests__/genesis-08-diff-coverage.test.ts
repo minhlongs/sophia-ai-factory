@@ -124,11 +124,10 @@ describe('Genesis-08 changed-branch coverage suite', () => {
       }
     });
 
-    it('schedules retry on 429, 408, 503, and primitive thrown values below MAX_RETRIES', async () => {
+    it('schedules retry on 429, 408, and primitive thrown values below MAX_RETRIES and quarantines 503', async () => {
       for (const retryableErr of [
         Object.assign(new Error('Rate limit'), { statusCode: 429 }),
         Object.assign(new Error('Request timeout'), { statusCode: 408 }),
-        Object.assign(new Error('Gateway unavailable'), { statusCode: 503 }),
         'transient string failure',
       ]) {
         const { args, scheduleRetry } = makeUploadArgs(retryableErr, 1);
@@ -136,6 +135,15 @@ describe('Genesis-08 changed-branch coverage suite', () => {
         expect(res.shouldRetry).toBe(true);
         expect(scheduleRetry).toHaveBeenCalledWith('job_1', 'org_1', 'user_1', 2, undefined);
       }
+
+      const { args: args503, scheduleRetry: scheduleRetry503 } = makeUploadArgs(
+        Object.assign(new Error('Gateway unavailable'), { statusCode: 503 }),
+        1,
+      );
+      const res503 = await uploadToProvider(args503);
+      expect(res503.shouldRetry).toBe(false);
+      expect(res503.reconciliationRequired).toBe(true);
+      expect(scheduleRetry503).not.toHaveBeenCalled();
     });
   });
 

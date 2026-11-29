@@ -1,8 +1,6 @@
 import type { PlatformAdapter, PublishParams, PublishResult, PublishStatus } from './platform-adapter';
 import { uploadYoutubeVideo } from './youtube-upload-helper';
-
-const YT_VIDEOS_URL = 'https://www.googleapis.com/youtube/v3/videos';
-const YT_TOKEN_URL = 'https://oauth2.googleapis.com/token';
+import { resolveProviderEgress } from './provider-fixture-egress';
 
 export const youtubeAdapter: PlatformAdapter = {
   platform: 'youtube',
@@ -15,9 +13,11 @@ export const youtubeAdapter: PlatformAdapter = {
     accessToken: string,
     platformVideoId: string,
   ): Promise<{ status: PublishStatus; error?: string }> {
+    const egress = resolveProviderEgress('youtube');
     const res = await fetch(
-      `${YT_VIDEOS_URL}?id=${platformVideoId}&part=status,processingDetails`,
+      `${egress.videosUrl}?id=${platformVideoId}&part=status,processingDetails`,
       {
+        redirect: 'error',
         headers: { Authorization: `Bearer ${accessToken}` },
       },
     );
@@ -55,8 +55,10 @@ export const youtubeAdapter: PlatformAdapter = {
     clientSecret: string,
     refreshToken: string,
   ): Promise<{ accessToken: string; expiresIn: number }> {
-    const res = await fetch(YT_TOKEN_URL, {
+    const egress = resolveProviderEgress('youtube');
+    const res = await fetch(egress.tokenUrl, {
       method: 'POST',
+      redirect: 'error',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         client_id: clientId,

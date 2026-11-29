@@ -5,12 +5,13 @@
  * Falls back to mock 200 responses when FACEBOOK_APP_ID is absent.
  */
 
+import { NonRetriableError } from 'inngest';
 import type { Publisher, PublishMeta, PublishStatus, MetricsJson } from './publisher-interface';
 import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyError } from '@/seed/types/failure-kind';
+import { resolveProviderEgress } from '@/tree/publishing/provider-fixture-egress';
 import {
-  GRAPH_BASE,
   isMockMode,
   buildFacebookReelDescription,
   parseFacebookInsights,
@@ -39,6 +40,13 @@ export class FacebookPublisher implements Publisher {
     }
 
     try {
+      const egress = resolveProviderEgress('facebook');
+      if (egress.mode === 'fixture' && !isCanonicalPrivateR2Uri(videoUrl)) {
+        throw new NonRetriableError(
+          'PROVIDER_FIXTURE_REQUIRES_CANONICAL_R2_URI: Facebook fixture mode requires a canonical r2://private/distribution/ URI',
+        );
+      }
+
       const description = buildFacebookReelDescription(meta);
 
       let res: Response;
@@ -55,13 +63,15 @@ export class FacebookPublisher implements Publisher {
         form.append('description', description);
         form.append('video_state', 'PUBLISHED');
         form.append('access_token', this.pageAccessToken);
-        res = await fetch(`${GRAPH_BASE}/${this.pageId}/video_reels`, {
+        res = await fetch(`${egress.graphBaseUrl}/${this.pageId}/video_reels`, {
           method: 'POST',
+          redirect: 'manual',
           body: form,
         });
       } else {
-        res = await fetch(`${GRAPH_BASE}/${this.pageId}/video_reels`, {
+        res = await fetch(`${egress.graphBaseUrl}/${this.pageId}/video_reels`, {
           method: 'POST',
+          redirect: 'manual',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             video_url: videoUrl,
@@ -96,8 +106,10 @@ export class FacebookPublisher implements Publisher {
     if (!shouldAllowRequest('facebook')) return 'processing';
 
     try {
+      const egress = resolveProviderEgress('facebook');
       const res = await fetch(
-        `${GRAPH_BASE}/${externalPostId}?fields=status&access_token=${this.pageAccessToken}`,
+        `${egress.graphBaseUrl}/${externalPostId}?fields=status&access_token=${this.pageAccessToken}`,
+        { redirect: 'manual' },
       );
 
       if (!res.ok) return 'failed';
@@ -122,9 +134,11 @@ export class FacebookPublisher implements Publisher {
     if (!shouldAllowRequest('facebook')) return { views: 0, likes: 0, comments: 0 };
 
     try {
+      const egress = resolveProviderEgress('facebook');
       const metrics = 'total_video_impressions,total_video_views,post_video_likes_by_reaction_type';
       const res = await fetch(
-        `${GRAPH_BASE}/${externalPostId}/video_insights?metric=${metrics}&access_token=${this.pageAccessToken}`,
+        `${egress.graphBaseUrl}/${externalPostId}/video_insights?metric=${metrics}&access_token=${this.pageAccessToken}`,
+        { redirect: 'manual' },
       );
 
       if (!res.ok) return { views: 0, likes: 0, comments: 0 };

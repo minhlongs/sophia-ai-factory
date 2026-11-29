@@ -101,7 +101,7 @@ export default async function YoutubeAnalyticsPage() {
                   <MetricCard label={t('impressions')} value={summary.totalImpressions.toLocaleString()} />
                   <MetricCard label={t('ctr')} value={`${summary.avgCTR.toFixed(2)}%`} />
                   <MetricCard label={t('retention')} value={`${summary.avgRetention.toFixed(1)}%`} />
-                  <MetricCard label={t('watchMinutes')} value={summary.totalViews.toLocaleString()} />
+                  <MetricCard label={t('watchMinutes')} value="—" />
                   <MetricCard label={t('engagement')} value={`${summary.avgEngagement.toFixed(2)}%`} />
                 </div>
               </section>

@@ -8,13 +8,25 @@ const mockDbPrepare = vi.fn();
 vi.mock('@/seed/auth/better-auth-session', () => ({
   getCurrentUserFromHeaders: (...args: unknown[]) => mockGetCurrentUserFromHeaders(...args),
 }));
-vi.mock('@/seed/db/client', () => ({
-  createServerClient: () => ({
-    unwrap: () => ({
-      prepare: (...args: unknown[]) => mockDbPrepare(...args),
+vi.mock('@/seed/db/client', () => {
+  const prepare = (sql: string, ...rest: unknown[]) => {
+    if (sql.includes('FROM org_members')) {
+      return {
+        bind: () => ({
+          all: async () => ({ results: [] }),
+          first: async () => null,
+        }),
+      };
+    }
+    return mockDbPrepare(sql, ...rest);
+  };
+  return {
+    createServerClient: () => ({
+      prepare,
+      unwrap: () => ({ prepare }),
     }),
-  }),
-}));
+  };
+});
 vi.mock('@/forest/publishing/schedule-publish', () => ({
   schedulePublish: (...args: unknown[]) => mockSchedulePublish(...args),
 }));
@@ -46,6 +58,9 @@ describe('POST /api/v1/videos/[id]/distribute', () => {
     const r400 = await POST(makeDistributeRequest('{not-json'), { params: Promise.resolve({ id: 'vid_1' }) });
     expect(r400.status).toBe(400);
 
+    mockDbPrepare.mockReturnValueOnce({
+      bind: () => ({ first: async () => ({ user_id: 'user-1' }) }),
+    });
     const r422 = await POST(
       makeDistributeRequest({ channelProviders: ['youtube', 'reddit', 'bluesky'], caption: '#ad test' }),
       { params: Promise.resolve({ id: 'vid_1' }) },

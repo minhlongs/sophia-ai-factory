@@ -1,3 +1,4 @@
+vi.mock('@/land/video/publishing/publish-pre-dispatch-guard', () => ({ revalidateBeforeProviderDispatch: vi.fn().mockResolvedValue({ kind: 'proceed' }) }));
 /**
  * GAP-R3: publish-execute retry + idempotency tests.
  *
@@ -104,6 +105,16 @@ vi.mock('@/seed/db/client', () => ({
 vi.mock('@/tree/affiliate/kill-switch/kill-switch-store', () => ({
   getAffiliateKillSwitchState: vi.fn().mockResolvedValue({ active: false, known: true }),
 }));
+// The publish approval gate sits before provider dispatch. It is mocked here
+// so these tests exercise retry counts and deterministic result PKs rather
+// than the human-decision ledger, which has its own coverage.
+vi.mock('@/tree/publishing/approval', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/tree/publishing/approval')>();
+  return {
+    ...actual,
+    awaitPublishApproval: vi.fn().mockResolvedValue({ state: { outcome: 'allowed' } }),
+  };
+});
 vi.mock('@/tree/telegram/dispatch-with-retry-hints', () => ({
   dispatchTelegramWithRetryHints: mockDispatchTelegram,
 }));

@@ -3,7 +3,7 @@
  * @module land/video/publishing/publish-telegram-flow
  */
 
-import { createServerClient } from '@/seed/db/client';
+import { createServerClient, type D1Database } from '@/seed/db/client';
 import { dispatchTelegramWithRetryHints } from '@/tree/telegram/dispatch-with-retry-hints';
 import {
   VideoNotFoundError,
@@ -13,24 +13,28 @@ import { logger } from '@/seed/utils/logger-utility';
 import type { PublishingJob } from '@/seed/types';
 import type { ClaimResult, Step } from './publish-types';
 import { assertSafeVideoUrl } from './publish-url-utils';
+import { revalidateBeforeProviderDispatch } from './publish-pre-dispatch-guard';
 
 export async function handleTelegramClaim(args: {
   db: ReturnType<typeof createServerClient>;
   job: PublishingJob;
   jobId: string;
   tenantId: string;
+  videoUrl?: string;
 }): Promise<ClaimResult> {
   const { db, job, jobId, tenantId } = args;
 
-  let videoUrl: string;
-  try {
-    const { getCanonicalVideoUrl: getVideoUrl } = await import('@/land/video/storage/get-canonical-video-url');
-    videoUrl = await getVideoUrl(job.video_id, tenantId);
-  } catch (urlErr) {
-    if (urlErr instanceof VideoNotFoundError || urlErr instanceof VideoUnauthorizedError) {
-      return { skipped: false, jobId, status: 'failed', externalPostId: '', provider: '' };
+  let videoUrl = args.videoUrl ?? '';
+  if (!videoUrl) {
+    try {
+      const { getCanonicalVideoUrl: getVideoUrl } = await import('@/land/video/storage/get-canonical-video-url');
+      videoUrl = await getVideoUrl(job.video_id, tenantId);
+    } catch (urlErr) {
+      if (urlErr instanceof VideoNotFoundError || urlErr instanceof VideoUnauthorizedError) {
+        return { skipped: false, jobId, status: 'failed', externalPostId: '', provider: '' };
+      }
+      throw urlErr;
     }
-    throw urlErr;
   }
   assertSafeVideoUrl(videoUrl);
 
@@ -59,6 +63,10 @@ export async function handleTelegramClaim(args: {
   };
 }
 
+type TelegramSendStepOutcome =
+  | { kind: 'dispatched'; externalPostId: string; externalUrl: string }
+  | { kind: 'stop'; error?: string };
+
 export async function dispatchTelegramAndFinalize(args: {
   step: Step;
   db: ReturnType<typeof createServerClient>;
@@ -68,16 +76,79 @@ export async function dispatchTelegramAndFinalize(args: {
   chatId: string;
   caption: string;
   eventId?: string;
-}): Promise<{ externalPostId: string; externalUrl: string }> {
-  const { step, db, jobId, tenantId, videoUrl, chatId, caption, eventId } = args;
-  const sendResult = await step.run('telegram-send', async () =>
-    dispatchTelegramWithRetryHints({ jobId, userId: tenantId, videoUrl, caption, chatId })
-  ) as { externalPostId: string; externalUrl: string };
+  executionToken?: string;
+}): Promise<{ externalPostId: string; externalUrl: string; stopped?: boolean; error?: string }> {
+  const { step, db, jobId, tenantId, videoUrl, chatId, caption, eventId, executionToken } = args;
+  const sendResult = (await step.run('telegram-send', async (): Promise<TelegramSendStepOutcome> => {
+    const guard = await revalidateBeforeProviderDispatch({
+      db,
+      jobId,
+      tenantId,
+      approvedVideoUrl: videoUrl,
+      executionToken,
+    });
+    if (guard.kind === 'already_dispatched') {
+      return { kind: 'dispatched', externalPostId: guard.externalPostId, externalUrl: '' };
+    }
+    if (guard.kind === 'stop') {
+      return { kind: 'stop', error: guard.error };
+    }
+    const dispatched = await dispatchTelegramWithRetryHints({ jobId, userId: tenantId, videoUrl, caption, chatId });
+    try {
+      await db
+        .from('publishing_jobs')
+        .update({ status: 'processing', external_post_id: dispatched.externalPostId })
+        .eq('id', jobId);
+    } catch {
+      // Best-effort persistence after dispatch
+    }
+    return { kind: 'dispatched', externalPostId: dispatched.externalPostId, externalUrl: dispatched.externalUrl };
+  })) as TelegramSendStepOutcome;
+
+  if (sendResult.kind === 'stop') {
+    return { externalPostId: '', externalUrl: '', stopped: true, error: sendResult.error };
+  }
 
   await step.run('telegram-finalize', async () => {
     const finishedAt = Math.floor(Date.now() / 1000);
-    await db.from('publishing_jobs').update({ status: 'live', finished_at: finishedAt }).eq('id', jobId);
-    const resultId = eventId ? `${eventId}:telegram-finalize` : `${jobId}:telegram-finalize:${Date.now()}`;
+    const candidate = db as unknown as { unwrap?: () => unknown; raw?: unknown; prepare?: unknown };
+    const rawCandidate =
+      typeof candidate.unwrap === 'function' ? candidate.unwrap() : candidate.raw ?? db;
+    const rawDb =
+      executionToken &&
+      rawCandidate &&
+      typeof (rawCandidate as { prepare?: unknown }).prepare === 'function'
+        ? (rawCandidate as D1Database)
+        : null;
+
+    if (executionToken && rawDb) {
+      const updateRes = await rawDb
+        .prepare(
+          `UPDATE publishing_jobs
+           SET status = 'live', finished_at = ?1, claim_token = NULL
+           WHERE id = ?2
+             AND status IN ('uploading', 'processing')
+             AND claim_token = ?3`,
+        )
+        .bind(finishedAt, jobId, executionToken)
+        .run();
+
+      if (Number(updateRes?.meta?.changes ?? 0) === 0) {
+        logger.warn('[publishExecute/telegram] CLAIM_OWNERSHIP_LOST_AT_FINALIZE', {
+          jobId,
+          chatId,
+          tgPostId: sendResult.externalPostId,
+        });
+        return;
+      }
+    } else {
+      await db
+        .from('publishing_jobs')
+        .update({ status: 'live', finished_at: finishedAt, claim_token: null })
+        .eq('id', jobId);
+    }
+
+    const resultId = eventId ? `${eventId}:telegram-finalize` : `${jobId}:telegram-finalize`;
     await db.from('publishing_results').upsert({
       id: resultId,
       publishing_job_id: jobId,
@@ -100,9 +171,11 @@ export async function handleTelegramFlow(args: {
   tenantId: string;
   step: Step;
   eventId?: string;
+  executionToken?: string;
+  videoUrl?: string;
 }): Promise<ClaimResult> {
-  const { db, job, jobId, tenantId, step, eventId } = args;
-  const telegramResult = await handleTelegramClaim({ db, job, jobId, tenantId });
+  const { db, job, jobId, tenantId, step, eventId, executionToken, videoUrl } = args;
+  const telegramResult = await handleTelegramClaim({ db, job, jobId, tenantId, videoUrl });
 
   if (telegramResult.status === 'failed') {
     return telegramResult;
@@ -110,10 +183,21 @@ export async function handleTelegramFlow(args: {
 
   if (telegramResult.status === 'telegram-claimed') {
     const payload = (telegramResult as { telegramPayload: { videoUrl: string; chatId: string; caption: string } }).telegramPayload;
-    const { externalPostId } = await dispatchTelegramAndFinalize({
-      step, db, jobId, tenantId, videoUrl: payload.videoUrl, chatId: payload.chatId, caption: payload.caption, eventId,
+    const result = await dispatchTelegramAndFinalize({
+      step,
+      db,
+      jobId,
+      tenantId,
+      videoUrl: payload.videoUrl,
+      chatId: payload.chatId,
+      caption: payload.caption,
+      eventId,
+      executionToken,
     });
-    return { skipped: false, jobId, status: 'live' as const, externalPostId, provider: 'telegram' };
+    if (result.stopped) {
+      return { skipped: false, jobId, status: 'failed', externalPostId: '', provider: '', error: result.error };
+    }
+    return { skipped: false, jobId, status: 'live' as const, externalPostId: result.externalPostId, provider: 'telegram' };
   }
 
   return telegramResult;

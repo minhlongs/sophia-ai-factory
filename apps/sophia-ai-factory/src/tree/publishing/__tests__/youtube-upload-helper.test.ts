@@ -24,7 +24,7 @@ import * as circuitBreaker from '@/seed/security/circuit-breaker';
 const initResponse = () =>
   new Response(null, {
     status: 200,
-    headers: { Location: 'https://upload.googleapis.test/session-tree' },
+    headers: { Location: 'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&upload_id=test/session-tree' },
   });
 
 const videoResponse = () => new Response(new Uint8Array([1, 2, 3]), { status: 200 });

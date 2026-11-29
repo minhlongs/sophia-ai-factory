@@ -106,6 +106,8 @@ export function DashboardNavItems({
     "opc_today",
     "opc_first_value",
     "opc_engines",
+    "opc_offers",
+    "opc_campaigns",
     "opc_distribution",
     "opc_approvals",
     "opc_results",

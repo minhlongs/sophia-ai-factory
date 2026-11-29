@@ -40,7 +40,12 @@ export function QueueTableRow({
   onRetry,
   t,
 }: QueueTableRowProps) {
-  const statusConfig = STATUS_CONFIG[job.status];
+  const statusConfig = STATUS_CONFIG[job.status] ?? STATUS_CONFIG.pending;
+  const fallbackLabel = locale === 'vi' ? statusConfig.labelVi : statusConfig.label;
+  const translatedStatus =
+    job.status === 'uploading' || job.status === 'processing' || job.status === 'live'
+      ? fallbackLabel
+      : (t(`status.${job.status}`) || fallbackLabel);
 
   return (
     <tr className="hover:bg-muted/30 transition-colors">
@@ -68,11 +73,11 @@ export function QueueTableRow({
           className={cn(
             'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border',
             statusConfig.bg,
-            statusConfig.color
+            statusConfig.color,
           )}
         >
           {statusConfig.icon}
-          {t(`status.${job.status}`) || statusConfig.label}
+          {translatedStatus}
         </span>
       </td>
       <td className="px-4 py-4 text-sm text-muted-foreground">
@@ -92,7 +97,7 @@ export function QueueTableRow({
               ) : (
                 <Shield className="w-3 h-3" />
               )}
-              {t('actions.approve') || 'Approve'}
+              {t('actions.approve') || (locale === 'vi' ? 'Phê duyệt' : 'Approve')}
             </Button>
           )}
           {job.status === 'failed' && (
@@ -102,12 +107,14 @@ export function QueueTableRow({
               className="bg-blue-600 hover:bg-blue-700 text-white"
             >
               <RefreshCw className="w-3 h-3" />
-              {t('actions.retry') || 'Retry'}
+              {t('actions.retry') || (locale === 'vi' ? 'Thử lại' : 'Retry')}
             </Button>
           )}
-          {job.status === 'sent' && (
+          {(job.status === 'sent' || job.status === 'live') && (
             <span className="px-3 py-1.5 text-xs text-green-600 font-medium">
-              {t('actions.delivered') || 'Delivered'}
+              {job.status === 'live'
+                ? (locale === 'vi' ? 'Đã đăng' : 'Live')
+                : (t('actions.delivered') || (locale === 'vi' ? 'Đã gửi' : 'Delivered'))}
             </span>
           )}
         </div>

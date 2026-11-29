@@ -58,8 +58,8 @@ describe('resolveOrgId', () => {
           if (sql.includes('org_members')) {
             throw new Error('D1_ERROR: no such table: org_members')
           }
-          if (sql.includes('organizations')) {
-            return { id: 'org-fallback-77' }
+          if (sql.includes('FROM user')) {
+            return { org_id: 'org-fallback-77' }
           }
           return null
         }),

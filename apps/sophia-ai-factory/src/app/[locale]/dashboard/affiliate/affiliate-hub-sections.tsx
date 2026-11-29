@@ -44,17 +44,58 @@ export async function AffiliateHubSupplementarySections({
 }: AffiliateHubSupplementarySectionsProps) {
   const isVi = locale === 'vi';
   const db = await getD1();
-  const webhookReadiness = db
-    ? await getWorkspaceWebhookReadiness(db, userId)
-    : CANONICAL_WEBHOOK_NETWORK_LIST.map((net) => ({
-        network: net,
-        secretEnv: NETWORK_CONFIGS[net].secretEnv,
-        configured: false,
-      }));
+  const loadErrors: string[] = [];
+
+  if (!db) {
+    loadErrors.push(
+      isVi
+        ? 'Không thể kết nối cơ sở dữ liệu Affiliate. Vui lòng tải lại trang.'
+        : 'Unable to connect to the affiliate database. Please reload the page.',
+    );
+  }
+
+  let webhookReadiness = CANONICAL_WEBHOOK_NETWORK_LIST.map((net) => ({
+    network: net,
+    secretEnv: NETWORK_CONFIGS[net].secretEnv,
+    configured: false,
+  }));
+  if (db) {
+    try {
+      webhookReadiness = await getWorkspaceWebhookReadiness(db, userId);
+    } catch {
+      loadErrors.push(
+        isVi
+          ? 'Không thể tải trạng thái webhook mạng Affiliate.'
+          : 'Failed to load affiliate network webhook readiness.',
+      );
+    }
+  }
 
   const cloudGate = await enforceCommercialFeatureForUser(userId, 'affiliate_attribution_payouts');
-  const workspacePartners =
-    cloudGate.ok && db ? await queryWorkspacePartners(db, userId).catch(() => []) : [];
+  let workspacePartners: Awaited<ReturnType<typeof queryWorkspacePartners>> = [];
+  if (cloudGate.ok && db) {
+    try {
+      workspacePartners = await queryWorkspacePartners(db, userId);
+    } catch {
+      loadErrors.push(
+        isVi
+          ? 'Không thể tải danh sách đối tác Affiliate của workspace. Số liệu hiển thị có thể chưa đầy đủ.'
+          : 'Failed to load workspace affiliate partners. Displayed figures may be incomplete.',
+      );
+    }
+  }
+
+  const { getAffiliateKillSwitchState } = await import('@/tree/affiliate/kill-switch/kill-switch-store');
+  let killState: { active: boolean; known: boolean } = { active: true, known: false };
+  try {
+    killState = await getAffiliateKillSwitchState(userId);
+  } catch {
+    loadErrors.push(
+      isVi
+        ? 'Không thể kiểm tra trạng thái công tắc an toàn Affiliate.'
+        : 'Failed to load affiliate kill-switch status.',
+    );
+  }
 
   const snapshot: CockpitExecutiveSnapshot = {
     tenantId: userId,
@@ -71,12 +112,12 @@ export async function AffiliateHubSupplementarySections({
       prunedHooksCount: 0,
     },
     topPerformingHooks: [],
-    killSwitchActive: false,
+    killSwitchActive: killState.active || !killState.known,
   };
 
   const portalKpi: PartnerLedgerKpiData = {
     availablePayoutCents,
-    availablePayoutVnd: availablePayoutCents * 254,
+    availablePayoutVnd: 0,
     pendingHoldCents: pendingPayoutCents,
     nextHoldReleaseDays: 14,
     totalSettledCents: Math.max(0, totalEarningsCents - pendingPayoutCents),
@@ -86,11 +127,29 @@ export async function AffiliateHubSupplementarySections({
     partnerCode,
     commissionRatePct,
     defaultRail: 'VIETQR',
-    maskedDestination: '•••••••• (Self-Serve)',
+    maskedDestination: '—',
   };
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 px-4 pb-12 sm:px-6 lg:px-8">
+      {loadErrors.length > 0 && (
+        <div
+          role="alert"
+          className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive"
+        >
+          <p className="font-semibold">
+            {isVi
+              ? 'Lỗi tải dữ liệu Affiliate'
+              : 'Affiliate Data Load Error'}
+          </p>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-xs">
+            {loadErrors.map((message, index) => (
+              <li key={index}>{message}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
         <h3 className="text-sm font-bold text-foreground">
           {isVi ? 'Trạng thái Webhook Postback Mạng Affiliate (Model A & B)' : 'Affiliate Network Postback Webhook Readiness (Model A & B)'}
