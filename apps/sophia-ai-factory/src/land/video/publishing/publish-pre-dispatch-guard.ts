@@ -70,11 +70,14 @@ export async function revalidateBeforeProviderDispatch(
     return { kind: 'already_dispatched', externalPostId: row.external_post_id };
   }
 
-  if (row.reconciliation_state === 'reconciliation_required' || row.status === 'live' || row.status === 'failed') {
+  if (
+    row.reconciliation_state === 'reconciliation_required' ||
+    (row.status !== 'uploading' && row.status !== 'processing')
+  ) {
     return { kind: 'stop' };
   }
 
-  if (executionToken && row.claim_token && row.claim_token !== executionToken) {
+  if (executionToken && row.claim_token !== executionToken) {
     return { kind: 'stop', error: 'CLAIM_OWNERSHIP_LOST' };
   }
 
