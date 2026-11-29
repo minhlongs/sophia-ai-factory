@@ -61,15 +61,6 @@ export async function revalidateBeforeProviderDispatch(
     return { kind: 'stop', error };
   }
 
-  const quiescence = await getPublishingQuiescenceState();
-  if (quiescence.active) {
-    await db
-      .from('publishing_jobs')
-      .update({ status: 'scheduled', claim_token: null, claimed_at: null })
-      .eq('id', jobId);
-    return { kind: 'stop', error: 'PUBLISHING_QUIESCENCE_ACTIVE' };
-  }
-
   const { data: jobData } = await db.from('publishing_jobs').select('*').eq('id', jobId).single();
   const row = jobData as PublishingJob | null;
   if (!row) {
@@ -89,6 +80,18 @@ export async function revalidateBeforeProviderDispatch(
 
   if ((executionToken && row.claim_token !== executionToken) || (!executionToken && row.claim_token)) {
     return { kind: 'stop', error: 'CLAIM_OWNERSHIP_LOST' };
+  }
+
+  const quiescence = await getPublishingQuiescenceState();
+  if (quiescence.active || !quiescence.known) {
+    await db
+      .from('publishing_jobs')
+      .update({ status: 'scheduled', claim_token: null, claimed_at: null })
+      .eq('id', jobId);
+    return {
+      kind: 'stop',
+      error: quiescence.known ? 'PUBLISHING_QUIESCENCE_ACTIVE' : 'PUBLISHING_QUIESCENCE_UNKNOWN',
+    };
   }
 
   try {

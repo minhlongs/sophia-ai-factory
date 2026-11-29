@@ -148,6 +148,51 @@ describe('durable execution ownership & replay', () => {
     expect(updates).toEqual([{ status: 'scheduled', claim_token: null, claimed_at: null }]);
   });
 
+  it('revalidateBeforeProviderDispatch fails closed to scheduled when quiescence state is unknown', async () => {
+    mockQuiescence.mockResolvedValue({ active: false, known: false });
+    const { db, updates } = makeMockDb(makeJob());
+    const outcome = await revalidateBeforeProviderDispatch({
+      db,
+      jobId: 'job_1',
+      tenantId: 'tenant_1',
+      approvedVideoUrl: 'https://cdn.example.com/v.mp4',
+      executionToken: 'run_abc',
+      nowSec: 2000,
+    });
+    expect(outcome).toEqual({ kind: 'stop', error: 'PUBLISHING_QUIESCENCE_UNKNOWN' });
+    expect(updates).toEqual([{ status: 'scheduled', claim_token: null, claimed_at: null }]);
+  });
+
+  it('revalidateBeforeProviderDispatch does not overwrite already_dispatched job when quiescence is active', async () => {
+    mockQuiescence.mockResolvedValue({ active: true, known: true });
+    const { db, updates } = makeMockDb(makeJob({ external_post_id: 'yt_already' }));
+    const outcome = await revalidateBeforeProviderDispatch({
+      db,
+      jobId: 'job_1',
+      tenantId: 'tenant_1',
+      approvedVideoUrl: 'https://cdn.example.com/v.mp4',
+      executionToken: 'run_abc',
+      nowSec: 2000,
+    });
+    expect(outcome).toEqual({ kind: 'already_dispatched', externalPostId: 'yt_already' });
+    expect(updates).toEqual([]);
+  });
+
+  it('revalidateBeforeProviderDispatch does not overwrite job with lost claim ownership when quiescence is active', async () => {
+    mockQuiescence.mockResolvedValue({ active: true, known: true });
+    const { db, updates } = makeMockDb(makeJob({ claim_token: 'other_run' }));
+    const outcome = await revalidateBeforeProviderDispatch({
+      db,
+      jobId: 'job_1',
+      tenantId: 'tenant_1',
+      approvedVideoUrl: 'https://cdn.example.com/v.mp4',
+      executionToken: 'run_abc',
+      nowSec: 2000,
+    });
+    expect(outcome).toEqual({ kind: 'stop', error: 'CLAIM_OWNERSHIP_LOST' });
+    expect(updates).toEqual([]);
+  });
+
   it('revalidateBeforeProviderDispatch stops with CLAIM_OWNERSHIP_LOST when claim_token differs', async () => {
     const { db } = makeMockDb(makeJob({ claim_token: 'other_run' }));
     const outcome = await revalidateBeforeProviderDispatch({

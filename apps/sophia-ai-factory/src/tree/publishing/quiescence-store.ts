@@ -89,6 +89,20 @@ export async function setPublishingQuiescenceState(
 ): Promise<boolean> {
   const serialized = active ? 'true' : 'false';
 
+  try {
+    const persisted = await setPlatformConfig(QUIESCENCE_D1_KEY, serialized, updatedBy);
+    if (!persisted) {
+      cachedState = null;
+      return false;
+    }
+  } catch (err) {
+    cachedState = null;
+    logger.error('[quiescence-store] D1 persist failed', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return false;
+  }
+
   const kv = getKv();
   if (kv) {
     try {
@@ -100,21 +114,8 @@ export async function setPublishingQuiescenceState(
     }
   }
 
-  try {
-    const persisted = await setPlatformConfig(QUIESCENCE_D1_KEY, serialized, updatedBy);
-    if (!persisted) {
-      cachedState = null;
-      return false;
-    }
-    cachedState = { active, cachedAtMs: Date.now() };
-    return true;
-  } catch (err) {
-    cachedState = null;
-    logger.error('[quiescence-store] D1 persist failed', {
-      error: err instanceof Error ? err.message : String(err),
-    });
-    return false;
-  }
+  cachedState = { active, cachedAtMs: Date.now() };
+  return true;
 }
 
 /**

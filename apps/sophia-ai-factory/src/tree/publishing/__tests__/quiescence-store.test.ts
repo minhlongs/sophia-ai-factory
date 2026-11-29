@@ -94,4 +94,23 @@ describe('publishing quiescence store', () => {
     expect(ok).toBe(false);
     expect(mocks.loggerError).toHaveBeenCalled();
   });
+
+  it('does not write to KV when D1 persist fails', async () => {
+    const kvPut = vi.fn();
+    const g = globalThis as unknown as { __AFFILIATE_KV?: { get: ReturnType<typeof vi.fn>; put: ReturnType<typeof vi.fn> } };
+    g.__AFFILIATE_KV = { get: vi.fn(), put: kvPut };
+    try {
+      mocks.setPlatformConfig.mockResolvedValueOnce(false);
+      const ok = await setPublishingQuiescenceState(true, 'admin-1');
+      expect(ok).toBe(false);
+      expect(kvPut).not.toHaveBeenCalled();
+
+      mocks.setPlatformConfig.mockRejectedValueOnce(new Error('d1 down'));
+      const ok2 = await setPublishingQuiescenceState(true, 'admin-1');
+      expect(ok2).toBe(false);
+      expect(kvPut).not.toHaveBeenCalled();
+    } finally {
+      delete g.__AFFILIATE_KV;
+    }
+  });
 });

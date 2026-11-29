@@ -125,4 +125,14 @@ describe('runSchedulerCron', () => {
     expect(mockMocks.mockDb.from).not.toHaveBeenCalled();
     expect(inngest.send).not.toHaveBeenCalled();
   });
+
+  it('fails closed and skips dispatch when publishing quiescence state is unknown', async () => {
+    mockMocks.getPublishingQuiescenceState.mockResolvedValueOnce({ active: false, known: false });
+
+    const res = await runSchedulerCron({ nowSec: 1000 });
+
+    expect(res).toEqual({ processed: 0, dispatched: [], skipped: 0 });
+    expect(mockMocks.mockDb.from).not.toHaveBeenCalled();
+    expect(inngest.send).not.toHaveBeenCalled();
+  });
 });

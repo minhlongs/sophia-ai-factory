@@ -29,8 +29,9 @@ export async function runSchedulerCron(options?: {
   }
 
   const quiescence = await getPublishingQuiescenceState();
-  if (quiescence.active) {
-    logger.info('[SchedulerCron] Publishing quiescence is active; skipping due job dispatch', {
+  if (quiescence.active || !quiescence.known) {
+    logger.info('[SchedulerCron] Publishing quiescence active or unknown; skipping due job dispatch', {
+      active: quiescence.active,
       known: quiescence.known,
     });
     return { processed: 0, dispatched: [], skipped: 0 };
