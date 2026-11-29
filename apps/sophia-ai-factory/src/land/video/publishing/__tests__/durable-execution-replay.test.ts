@@ -2,12 +2,17 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { PublishingJob } from '@/seed/types';
 
 const mockKillSwitch = vi.hoisted(() => vi.fn());
+const mockQuiescence = vi.hoisted(() => vi.fn());
 const mockGetCanonicalVideoUrl = vi.hoisted(() => vi.fn());
 const mockGetPublishLedgerRecord = vi.hoisted(() => vi.fn());
 const mockEvaluatePublishApprovalPolicy = vi.hoisted(() => vi.fn());
 
 vi.mock('@/tree/affiliate/kill-switch/kill-switch-store', () => ({
   getAffiliateKillSwitchState: mockKillSwitch,
+}));
+
+vi.mock('@/tree/publishing/quiescence-store', () => ({
+  getPublishingQuiescenceState: mockQuiescence,
 }));
 
 vi.mock('@/land/video/storage/get-canonical-video-url', () => ({
@@ -81,6 +86,7 @@ describe('durable execution ownership & replay', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockKillSwitch.mockResolvedValue({ active: false, known: true });
+    mockQuiescence.mockResolvedValue({ active: false, known: true });
     mockGetCanonicalVideoUrl.mockResolvedValue('https://cdn.example.com/v.mp4');
     mockGetPublishLedgerRecord.mockResolvedValue({ decision: 'approved', expiresAt: 9999999999 });
     mockEvaluatePublishApprovalPolicy.mockReturnValue({ outcome: 'allowed' });
@@ -125,6 +131,21 @@ describe('durable execution ownership & replay', () => {
     });
     expect(outcome).toEqual({ kind: 'stop', error: 'KILL_SWITCH_ACTIVE' });
     expect(updates[0]).toMatchObject({ status: 'failed', claim_token: null });
+  });
+
+  it('revalidateBeforeProviderDispatch returns job to scheduled (not failed) when quiescence is active', async () => {
+    mockQuiescence.mockResolvedValue({ active: true, known: true });
+    const { db, updates } = makeMockDb(makeJob());
+    const outcome = await revalidateBeforeProviderDispatch({
+      db,
+      jobId: 'job_1',
+      tenantId: 'tenant_1',
+      approvedVideoUrl: 'https://cdn.example.com/v.mp4',
+      executionToken: 'run_abc',
+      nowSec: 2000,
+    });
+    expect(outcome).toEqual({ kind: 'stop', error: 'PUBLISHING_QUIESCENCE_ACTIVE' });
+    expect(updates).toEqual([{ status: 'scheduled', claim_token: null, claimed_at: null }]);
   });
 
   it('revalidateBeforeProviderDispatch stops with CLAIM_OWNERSHIP_LOST when claim_token differs', async () => {

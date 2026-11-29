@@ -7,6 +7,7 @@
 import { createServerClient, type D1Database } from '@/seed/db/client';
 import type { PublishingJob } from '@/seed/types';
 import { getAffiliateKillSwitchState } from '@/tree/affiliate/kill-switch/kill-switch-store';
+import { getPublishingQuiescenceState } from '@/tree/publishing/quiescence-store';
 import {
   evaluatePublishApprovalPolicy,
   getPublishLedgerRecord,
@@ -58,6 +59,15 @@ export async function revalidateBeforeProviderDispatch(
     const error = killState.known ? 'KILL_SWITCH_ACTIVE' : 'KILL_SWITCH_UNKNOWN';
     await markJobFailed(db, jobId, error, nowSec);
     return { kind: 'stop', error };
+  }
+
+  const quiescence = await getPublishingQuiescenceState();
+  if (quiescence.active) {
+    await db
+      .from('publishing_jobs')
+      .update({ status: 'scheduled', claim_token: null, claimed_at: null })
+      .eq('id', jobId);
+    return { kind: 'stop', error: 'PUBLISHING_QUIESCENCE_ACTIVE' };
   }
 
   const { data: jobData } = await db.from('publishing_jobs').select('*').eq('id', jobId).single();
