@@ -17,6 +17,7 @@
 
 import React from "react";
 import { usePathname } from "next/navigation";
+import { LayoutDashboard, Sparkles, Send, Megaphone, Settings } from "lucide-react";
 import { Link } from "@/navigation";
 import { cn } from "@/seed/utils/cn";
 import {
@@ -58,10 +59,44 @@ export function DashboardSidebarNav({
 
   return (
     <>
-      {/* Desktop Persistent Sidebar (2026 240px MD3 Sticky Rail) */}
+      {/* M3 Medium (600px–1023px) 80px Navigation Rail */}
+      <aside
+        aria-label={isVi ? "Thanh điều hướng rút gọn" : "Compact navigation rail"}
+        className="hidden sm:flex lg:hidden flex-col items-center w-[80px] shrink-0 h-screen sticky top-0 bg-[var(--md-sys-color-surface-container-lowest)] border-r border-border z-30 py-3 gap-2 select-none"
+      >
+        <Link
+          href="/dashboard"
+          aria-label="Sophia AI Factory"
+          className="w-10 h-10 mb-2 rounded-xl bg-primary text-primary-foreground border border-primary/25 flex items-center justify-center font-bold shadow-sm shrink-0"
+        >
+          S
+        </Link>
+        {[
+          { href: "/dashboard", icon: LayoutDashboard, label: isVi ? "Hôm nay" : "Today", match: rawPathname.endsWith("/dashboard") },
+          { href: "/dashboard/first-value", icon: Sparkles, label: isVi ? "Studio" : "Studio", match: rawPathname.includes("/first-value") },
+          { href: "/dashboard/campaigns", icon: Megaphone, label: isVi ? "Chiến dịch" : "Campaigns", match: rawPathname.includes("/campaigns") },
+          { href: "/dashboard/publish/queue", icon: Send, label: isVi ? "Phân phối" : "Queue", match: rawPathname.includes("/publish/queue") },
+          { href: "/dashboard/settings", icon: Settings, label: isVi ? "Cài đặt" : "Settings", match: rawPathname.includes("/settings") },
+        ].map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={item.match ? "page" : undefined}
+              className="flex min-h-[48px] w-16 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[10px] font-medium text-muted-foreground hover:bg-muted/60 hover:text-foreground aria-[current=page]:bg-primary/15 aria-[current=page]:text-primary"
+            >
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              <span className="truncate max-w-full">{item.label}</span>
+            </Link>
+          );
+        })}
+      </aside>
+
+      {/* M3 Expanded+ (>=1024px) Persistent 240px Sidebar */}
       <aside
         className={cn(
-          "hidden md:flex flex-col w-[240px] shrink-0 h-screen sticky top-0 bg-[var(--md-sys-color-surface-container-lowest)] border-r border-border z-30 select-none",
+          "hidden lg:flex flex-col w-[240px] shrink-0 h-screen sticky top-0 bg-[var(--md-sys-color-surface-container-lowest)] border-r border-border z-30 select-none",
           className
         )}
       >

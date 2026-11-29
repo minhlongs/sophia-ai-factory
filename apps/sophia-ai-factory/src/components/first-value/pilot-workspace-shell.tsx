@@ -16,10 +16,16 @@ import { authClient } from '@/seed/auth/better-auth-client';
 export interface PilotWorkspaceShellProps {
   readonly email?: string | null;
   readonly isVi: boolean;
+  readonly showEnginesShortcut?: boolean;
   readonly children: ReactNode;
 }
 
-export function PilotWorkspaceShell({ email, isVi, children }: PilotWorkspaceShellProps) {
+export function PilotWorkspaceShell({
+  email,
+  isVi,
+  showEnginesShortcut = false,
+  children,
+}: PilotWorkspaceShellProps) {
   const [signingOut, setSigningOut] = useState(false);
 
   async function handleSignOut() {
@@ -49,16 +55,24 @@ export function PilotWorkspaceShell({ email, isVi, children }: PilotWorkspaceShe
             aria-label={isVi ? 'Điều hướng nhanh' : 'Top utility navigation'}
             className="flex items-center gap-3 text-xs"
           >
+            {showEnginesShortcut && (
+              <Link
+                href="/dashboard/engines"
+                className="md3-pill-button inline-flex min-h-[44px] items-center bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-sm transition hover:opacity-90"
+              >
+                {isVi ? '⚡ Xưởng 39 Động Cơ' : '⚡ 39 Engines Workbench'}
+              </Link>
+            )}
             <Link
-              href="/dashboard/engines"
-              className="md3-pill-button inline-flex min-h-[44px] items-center bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-sm transition hover:opacity-90"
+              href="/privacy"
+              className="hidden min-h-[44px] items-center text-muted-foreground hover:text-foreground sm:inline-flex"
             >
-              {isVi ? '⚡ Xưởng 39 Động Cơ' : '⚡ 39 Engines Workbench'}
-            </Link>
-            <Link href="/privacy" className="hidden text-muted-foreground hover:text-foreground sm:inline">
               {isVi ? 'Bảo mật' : 'Privacy'}
             </Link>
-            <Link href="/terms" className="hidden text-muted-foreground hover:text-foreground sm:inline">
+            <Link
+              href="/terms"
+              className="hidden min-h-[44px] items-center text-muted-foreground hover:text-foreground sm:inline-flex"
+            >
               {isVi ? 'Điều khoản' : 'Terms'}
             </Link>
             <Link
@@ -91,7 +105,9 @@ export function PilotWorkspaceShell({ email, isVi, children }: PilotWorkspaceShe
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">{children}</main>
+      <main id="main-content" className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+        {children}
+      </main>
     </div>
   );
 }
