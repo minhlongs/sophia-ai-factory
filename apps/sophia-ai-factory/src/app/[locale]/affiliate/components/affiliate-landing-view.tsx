@@ -20,10 +20,10 @@ interface AffiliateViewProps {
 
 export function AffiliateLandingView({ signupUrl, t, beforeFooterSlot }: AffiliateViewProps) {
   return (
-    <main className="md3-pane-container py-12 space-y-16">
+    <main className="md3-pane-container overflow-x-clip px-4 sm:px-6 py-12 space-y-16">
       {/* Hero */}
       <section className="text-center space-y-6">
-        <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-violet-400 to-cyan-400 bg-clip-text text-transparent">
+        <h1 className="text-4xl md:text-5xl font-bold leading-tight bg-gradient-to-r from-violet-400 to-cyan-400 bg-clip-text text-transparent">
           {t('hero.title')}
         </h1>
         <p className="text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
@@ -32,14 +32,14 @@ export function AffiliateLandingView({ signupUrl, t, beforeFooterSlot }: Affilia
         <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
           <Link
             href={signupUrl}
-            className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-violet-500 to-cyan-500 text-white px-8 py-3 rounded-lg font-semibold shadow-lg hover:shadow-xl transition-shadow"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 bg-gradient-to-r from-violet-500 to-cyan-500 text-white px-8 py-3 rounded-full font-semibold shadow-lg hover:shadow-xl transition-shadow"
           >
             {t('hero.ctaPrimary')}
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
           <Link
             href="#how-it-works"
-            className="inline-flex items-center justify-center px-8 py-3 rounded-lg font-medium border border-border hover:bg-accent transition-colors"
+            className="inline-flex min-h-[44px] items-center justify-center px-8 py-3 rounded-full font-medium border border-border hover:bg-accent transition-colors"
           >
             {t('hero.ctaSecondary')}
           </Link>
