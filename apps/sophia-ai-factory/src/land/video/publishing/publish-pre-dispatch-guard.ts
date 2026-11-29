@@ -77,7 +77,7 @@ export async function revalidateBeforeProviderDispatch(
     return { kind: 'stop' };
   }
 
-  if (executionToken && row.claim_token !== executionToken) {
+  if ((executionToken && row.claim_token !== executionToken) || (!executionToken && row.claim_token)) {
     return { kind: 'stop', error: 'CLAIM_OWNERSHIP_LOST' };
   }
 

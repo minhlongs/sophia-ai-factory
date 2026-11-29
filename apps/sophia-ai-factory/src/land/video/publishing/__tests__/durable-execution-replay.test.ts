@@ -140,6 +140,44 @@ describe('durable execution ownership & replay', () => {
     expect(outcome).toEqual({ kind: 'stop', error: 'CLAIM_OWNERSHIP_LOST' });
   });
 
+  it('revalidateBeforeProviderDispatch stops with CLAIM_OWNERSHIP_LOST when claim_token is null and executionToken is present', async () => {
+    const { db } = makeMockDb(makeJob({ claim_token: null }));
+    const outcome = await revalidateBeforeProviderDispatch({
+      db,
+      jobId: 'job_1',
+      tenantId: 'tenant_1',
+      approvedVideoUrl: 'https://cdn.example.com/v.mp4',
+      executionToken: 'run_abc',
+      nowSec: 2000,
+    });
+    expect(outcome).toEqual({ kind: 'stop', error: 'CLAIM_OWNERSHIP_LOST' });
+  });
+
+  it('revalidateBeforeProviderDispatch stops with CLAIM_OWNERSHIP_LOST when executionToken is missing but row.claim_token is set', async () => {
+    const { db } = makeMockDb(makeJob({ claim_token: 'run_abc' }));
+    const outcome = await revalidateBeforeProviderDispatch({
+      db,
+      jobId: 'job_1',
+      tenantId: 'tenant_1',
+      approvedVideoUrl: 'https://cdn.example.com/v.mp4',
+      nowSec: 2000,
+    });
+    expect(outcome).toEqual({ kind: 'stop', error: 'CLAIM_OWNERSHIP_LOST' });
+  });
+
+  it('revalidateBeforeProviderDispatch stops when status is scheduled', async () => {
+    const { db } = makeMockDb(makeJob({ status: 'scheduled' }));
+    const outcome = await revalidateBeforeProviderDispatch({
+      db,
+      jobId: 'job_1',
+      tenantId: 'tenant_1',
+      approvedVideoUrl: 'https://cdn.example.com/v.mp4',
+      executionToken: 'run_abc',
+      nowSec: 2000,
+    });
+    expect(outcome).toEqual({ kind: 'stop' });
+  });
+
   it('revalidateBeforeProviderDispatch stops with MEDIA_URL_CHANGED when canonical URL drifts', async () => {
     mockGetCanonicalVideoUrl.mockResolvedValue('https://cdn.example.com/other.mp4');
     const { db, updates } = makeMockDb(makeJob());
