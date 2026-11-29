@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus, Search, MoreVertical } from 'lucide-react';
-import { DashboardLayout, Card, Button, Input } from '@/components/stitch';
+import { Search } from 'lucide-react';
+import { DashboardLayout, Card, Input } from '@/components/stitch';
 import { UNIFIED_TIERS } from '@/seed/config/tiers/unified-limits';
 import { ProductsGrid, ProductsTableSection } from './products-catalog-sections';
 export { ProductsGrid, ProductsTableSection } from './products-catalog-sections';
@@ -72,11 +72,14 @@ export default function ProductsPage({ initialProducts }: ProductsPageProps = {}
   return (
     <DashboardLayout
       title="Products"
-      subtitle="Manage your product catalog and pricing tiers"
+      subtitle="Canonical Sophia AI Factory pricing tiers (managed via billing configuration)"
       actions={
-        <Button iconLeft={<Plus className="w-4 h-4" />}>
-          Add Product
-        </Button>
+        <span
+          data-testid="products-catalog-readonly-badge"
+          className="inline-flex items-center rounded-full border border-outline-variant bg-surface-container-low px-3 py-1.5 text-xs font-medium text-on-surface-variant"
+        >
+          Managed tier catalog (read-only)
+        </span>
       }
     >
       {/* Search & Filter Bar */}
@@ -91,9 +94,6 @@ export default function ProductsPage({ initialProducts }: ProductsPageProps = {}
               className="pl-10"
             />
           </div>
-          <Button variant="outline">
-            <MoreVertical className="w-4 h-4" />
-          </Button>
         </div>
       </Card>
 

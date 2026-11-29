@@ -150,4 +150,140 @@ describe('getCanonicalVideoUrl', () => {
       VideoNotMirroredError,
     );
   });
+
+  it('allows workspace tenantId for canonical private R2 distribution URI when URI orgId matches tenantId and userId matches owner', async () => {
+    const sha = 'a'.repeat(64);
+    const privateUri = `r2://private/distribution/org_ws_1/${USER_ID}/fv_art_1/v2-${sha}.mp4`;
+    vi.mocked(getD1).mockResolvedValue(
+      makeD1({
+        id: 'vid_private_1',
+        user_id: USER_ID,
+        r2_key: null,
+        video_url: privateUri,
+      }),
+    );
+
+    await expect(getCanonicalVideoUrl('vid_private_1', 'org_ws_1')).resolves.toBe(
+      privateUri,
+    );
+  });
+
+  it('rejects wrong workspace tenantId for canonical private R2 distribution URI', async () => {
+    const sha = 'b'.repeat(64);
+    const privateUri = `r2://private/distribution/org_ws_1/${USER_ID}/fv_art_1/v2-${sha}.mp4`;
+    vi.mocked(getD1).mockResolvedValue(
+      makeD1({
+        id: 'vid_private_2',
+        user_id: USER_ID,
+        r2_key: null,
+        video_url: privateUri,
+      }),
+    );
+
+    await expect(getCanonicalVideoUrl('vid_private_2', 'org_ws_other')).rejects.toThrow(
+      VideoUnauthorizedError,
+    );
+  });
+
+  it('rejects cross-workspace access when the same user belongs to two workspaces', async () => {
+    const sha = 'c'.repeat(64);
+    const ws1PrivateUri = `r2://private/distribution/org_ws_1/${USER_ID}/fv_art_1/v1-${sha}.mp4`;
+    vi.mocked(getD1).mockResolvedValue(
+      makeD1({
+        id: 'vid_dual_ws',
+        user_id: USER_ID,
+        r2_key: null,
+        video_url: ws1PrivateUri,
+      }),
+    );
+
+    // Same user owns the video in org_ws_1, but requests it under org_ws_2
+    await expect(getCanonicalVideoUrl('vid_dual_ws', 'org_ws_2')).rejects.toThrow(
+      VideoUnauthorizedError,
+    );
+    // Allowed under the matching workspace org_ws_1
+    await expect(getCanonicalVideoUrl('vid_dual_ws', 'org_ws_1')).resolves.toBe(
+      ws1PrivateUri,
+    );
+  });
+
+  it('rejects wrong user when canonical private R2 URI userId mismatches DB owner', async () => {
+    const sha = 'd'.repeat(64);
+    const mismatchedUri = `r2://private/distribution/org_ws_1/other-user/fv_art_1/v1-${sha}.mp4`;
+    vi.mocked(getD1).mockResolvedValue(
+      makeD1({
+        id: 'vid_wrong_uri_user',
+        user_id: USER_ID,
+        r2_key: null,
+        video_url: mismatchedUri,
+      }),
+    );
+
+    await expect(getCanonicalVideoUrl('vid_wrong_uri_user', 'org_ws_1')).rejects.toThrow(
+      VideoUnauthorizedError,
+    );
+    await expect(getCanonicalVideoUrl('vid_wrong_uri_user', USER_ID)).rejects.toThrow(
+      VideoUnauthorizedError,
+    );
+  });
+
+  it('fails closed on malformed canonical private R2 URI', async () => {
+    const malformedTraversal = `r2://private/distribution/org_ws_1/${USER_ID}/../escape/v1-${'e'.repeat(64)}.mp4`;
+    vi.mocked(getD1).mockResolvedValue(
+      makeD1({
+        id: 'vid_malformed_1',
+        user_id: USER_ID,
+        r2_key: null,
+        video_url: malformedTraversal,
+      }),
+    );
+
+    // Workspace tenant cannot match malformed URI
+    await expect(getCanonicalVideoUrl('vid_malformed_1', 'org_ws_1')).rejects.toThrow(
+      VideoUnauthorizedError,
+    );
+    // Direct owner also fails closed (VideoNotMirroredError) rather than returning malformed URI
+    await expect(getCanonicalVideoUrl('vid_malformed_1', USER_ID)).rejects.toThrow(
+      VideoNotMirroredError,
+    );
+
+    const malformedShortSha = `r2://private/distribution/org_ws_1/${USER_ID}/fv_art_1/v1-deadbeef.mp4`;
+    vi.mocked(getD1).mockResolvedValue(
+      makeD1({
+        id: 'vid_malformed_2',
+        user_id: USER_ID,
+        r2_key: null,
+        video_url: malformedShortSha,
+      }),
+    );
+    await expect(getCanonicalVideoUrl('vid_malformed_2', 'org_ws_1')).rejects.toThrow(
+      VideoUnauthorizedError,
+    );
+  });
+
+  it('fails closed when ownership metadata or caller identity is missing', async () => {
+    vi.mocked(getD1).mockResolvedValue(
+      makeD1({
+        id: 'vid_no_owner',
+        user_id: '',
+        r2_key: R2_KEY,
+        video_url: null,
+      }),
+    );
+
+    await expect(getCanonicalVideoUrl('vid_no_owner', USER_ID)).rejects.toThrow(
+      VideoUnauthorizedError,
+    );
+    await expect(getCanonicalVideoUrl('vid_no_owner', '')).rejects.toThrow(
+      VideoUnauthorizedError,
+    );
+  });
+
+  it('fails closed when D1 database binding is unavailable', async () => {
+    vi.mocked(getD1).mockResolvedValue(null as unknown as D1Database);
+
+    await expect(getCanonicalVideoUrl(VIDEO_ID, USER_ID)).rejects.toThrow(
+      'D1 database binding not available',
+    );
+  });
 });

@@ -30,23 +30,57 @@ export async function validateOrgMembership(
   }
 
   try {
-    const memberRow = await d1
-      .prepare(
-        `SELECT m.role, o.name, o.slug, o.plan AS tier
-         FROM org_members m
-         JOIN organizations o ON o.id = m.org_id
-         WHERE m.user_id = ?1 AND m.org_id = ?2
-         LIMIT 1`,
-      )
-      .bind(userId, targetOrgId)
-      .first<{
-        role: string;
-        name: string;
-        slug: string;
-        tier: string | null;
-      }>();
+    let memberRow: {
+      role: string;
+      name: string;
+      slug: string;
+      tier: string | null;
+      status?: string | null;
+    } | null = null;
+
+    try {
+      memberRow = await d1
+        .prepare(
+          `SELECT m.role, o.name, o.slug, o.plan AS tier, o.status
+           FROM org_members m
+           JOIN organizations o ON o.id = m.org_id
+           WHERE m.user_id = ?1 AND m.org_id = ?2
+           LIMIT 1`,
+        )
+        .bind(userId, targetOrgId)
+        .first<{
+          role: string;
+          name: string;
+          slug: string;
+          tier: string | null;
+          status: string | null;
+        }>();
+    } catch (statusErr) {
+      const msg = statusErr instanceof Error ? statusErr.message : String(statusErr);
+      if (!/no such column/i.test(msg)) {
+        throw statusErr;
+      }
+      memberRow = await d1
+        .prepare(
+          `SELECT m.role, o.name, o.slug, o.plan AS tier
+           FROM org_members m
+           JOIN organizations o ON o.id = m.org_id
+           WHERE m.user_id = ?1 AND m.org_id = ?2
+           LIMIT 1`,
+        )
+        .bind(userId, targetOrgId)
+        .first<{
+          role: string;
+          name: string;
+          slug: string;
+          tier: string | null;
+        }>();
+    }
 
     if (memberRow) {
+      if (memberRow.status && memberRow.status !== 'active') {
+        return { isMember: false, role: null, org: null };
+      }
       return {
         isMember: true,
         role: (memberRow.role || 'member') as OrgRole,
@@ -54,7 +88,7 @@ export async function validateOrgMembership(
           name: memberRow.name,
           slug: memberRow.slug,
           tier: memberRow.tier || 'free',
-          status: 'active',
+          status: memberRow.status || 'active',
           maxSeats: 5,
         },
       };

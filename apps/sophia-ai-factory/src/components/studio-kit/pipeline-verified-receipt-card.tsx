@@ -32,6 +32,7 @@ export function PipelineVerifiedReceiptCard({
   if (!receipt) return null;
 
   const isLiveD1 = receipt.telemetrySource === 'live_d1';
+  const isCustomerInput = receipt.telemetrySource === 'customer_input';
   const evaluatedCount = receipt.passedCount + receipt.warningCount + receipt.blockedCount;
   const isComplete = evaluatedCount === receipt.totalEngines;
 
@@ -89,16 +90,22 @@ export function PipelineVerifiedReceiptCard({
               className={`font-code rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                 isLiveD1
                   ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-muted text-muted-foreground'
+                  : isCustomerInput
+                    ? 'bg-primary/15 text-primary'
+                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
               }`}
             >
               {isLiveD1
                 ? locale === 'vi'
                   ? 'DỮ LIỆU D1 THỰC TẾ'
                   : 'LIVE D1 DATA'
-                : locale === 'vi'
-                  ? 'KỊCH BẢN MẪU CHUẨN'
-                  : 'STANDARD SAMPLE BRIEF'}
+                : isCustomerInput
+                  ? locale === 'vi'
+                    ? 'DỮ LIỆU KHÁCH HÀNG NHẬP'
+                    : 'CUSTOMER INPUT DATA'
+                  : locale === 'vi'
+                    ? 'MẪU GIẢ LẬP (DEMO)'
+                    : 'SYNTHETIC DEMO SAMPLE'}
             </span>
           </div>
           <p className="font-code md3-tabular-nums text-[11px] text-muted-foreground">

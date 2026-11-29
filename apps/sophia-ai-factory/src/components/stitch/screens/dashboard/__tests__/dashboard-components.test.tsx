@@ -156,12 +156,12 @@ describe('Dashboard Subcomponents', () => {
       expect(screen.getByText('revenueChart.title')).toBeDefined();
     });
 
-    it('wires DashboardPage header CTAs to real routes and houses control deck inside advanced tools', () => {
+    it('wires DashboardPage header CTAs to real actions/routes and houses control deck inside advanced tools', () => {
       const { container } = render(<DashboardPage loadFailed={false} />);
-      const exportLink = screen.getByRole('link', { name: /actions\.exportData/i });
+      const exportButton = screen.getByRole('button', { name: /actions\.exportData/i });
       const addProductLink = screen.getByRole('link', { name: /actions\.addProduct/i });
 
-      expect(exportLink.getAttribute('href')).toBe('/dashboard/first-value');
+      expect(exportButton.getAttribute('href')).toBeNull();
       expect(addProductLink.getAttribute('href')).toBe('/dashboard/monetization');
 
       const advancedDetails = container.querySelector('details[data-testid="dashboard-advanced-tools"]');

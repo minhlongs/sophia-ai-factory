@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -330,3 +331,113 @@ describe('generated scheduled() handler runtime behavior', () => {
     );
   });
 });
+
+describe('generated worker fetch() /api/inngest Content-Encoding normalization', () => {
+  it('strips Content-Encoding: identity on /api/inngest while preserving gzip, br, status, x-inngest-* headers, and non-inngest routes', async () => {
+    const tempDir = makeTempDir();
+    const cronRouteFile = path.join(tempDir, 'src', 'app', 'api', 'cron', 'hourly-rollup', 'route.ts');
+    fs.mkdirSync(path.dirname(cronRouteFile), { recursive: true });
+    fs.writeFileSync(cronRouteFile, 'export async function GET() { return new Response("ok"); }\n', 'utf8');
+    fs.writeFileSync(path.join(tempDir, 'wrangler.toml'), '[triggers]\ncrons = ["5 * * * *"]\n', 'utf8');
+
+    const workerFilePath = path.join(tempDir, 'worker.mjs');
+    fs.writeFileSync(
+      workerFilePath,
+      [
+        'export default {',
+        '  async fetch(request, env) {',
+        '    return env.__mockResponse(request);',
+        '  }',
+        '};',
+        '',
+      ].join('\n'),
+      'utf8',
+    );
+
+    const injected = injectScheduledHandler({
+      workerFilePath,
+      routeMap: { '5 * * * *': ['/api/cron/hourly-rollup'] },
+      rootDir: tempDir,
+      permittedRoutes: ['/api/cron/hourly-rollup'],
+    });
+    expect(injected.injected).toBe(true);
+
+    const mod = await import(`${pathToFileURL(workerFilePath).href}?t=${Date.now()}`);
+
+    // 1. /api/inngest with Content-Encoding: identity -> stripped, preserves status/body/x-inngest-*
+    const identityRes = await mod.default.fetch(
+      new Request('http://127.0.0.1:8799/api/inngest?fnId=test&stepId=step', { method: 'POST' }),
+      {
+        __mockResponse: () =>
+          new Response('{"ok":true}', {
+            status: 206,
+            statusText: 'Partial Content',
+            headers: {
+              'content-type': 'application/json',
+              'content-encoding': 'identity',
+              'x-inngest-sdk': 'inngest-js:v3.54.2',
+              'x-inngest-req-version': '1',
+            },
+          }),
+      },
+      {},
+    );
+    expect(identityRes.status).toBe(206);
+    expect(identityRes.statusText).toBe('Partial Content');
+    expect(identityRes.headers.get('content-encoding')).toBeNull();
+    expect(identityRes.headers.get('x-inngest-sdk')).toBe('inngest-js:v3.54.2');
+    expect(identityRes.headers.get('x-inngest-req-version')).toBe('1');
+    expect(await identityRes.text()).toBe('{"ok":true}');
+
+    // 2. /api/inngest with Content-Encoding: gzip -> preserved
+    const gzipRes = await mod.default.fetch(
+      new Request('http://127.0.0.1:8799/api/inngest', { method: 'POST' }),
+      {
+        __mockResponse: () =>
+          new Response(new Uint8Array([0x1f, 0x8b]), {
+            status: 200,
+            headers: {
+              'content-encoding': 'gzip',
+              'x-inngest-sdk': 'inngest-js:v3.54.2',
+            },
+          }),
+      },
+      {},
+    );
+    expect(gzipRes.headers.get('content-encoding')).toBe('gzip');
+    expect(gzipRes.headers.get('x-inngest-sdk')).toBe('inngest-js:v3.54.2');
+
+    // 3. /api/inngest with Content-Encoding: br -> preserved
+    const brRes = await mod.default.fetch(
+      new Request('http://127.0.0.1:8799/api/inngest', { method: 'POST' }),
+      {
+        __mockResponse: () =>
+          new Response(new Uint8Array([0xce, 0xb2]), {
+            status: 200,
+            headers: {
+              'content-encoding': 'br',
+              'x-inngest-req-version': '1',
+            },
+          }),
+      },
+      {},
+    );
+    expect(brRes.headers.get('content-encoding')).toBe('br');
+    expect(brRes.headers.get('x-inngest-req-version')).toBe('1');
+
+    // 4. Non-/api/inngest route with Content-Encoding: identity -> untouched
+    const otherRes = await mod.default.fetch(
+      new Request('http://127.0.0.1:8799/api/health', { method: 'GET' }),
+      {
+        __mockResponse: () =>
+          new Response('ok', {
+            status: 200,
+            headers: { 'content-encoding': 'identity' },
+          }),
+      },
+      {},
+    );
+    expect(otherRes.headers.get('content-encoding')).toBe('identity');
+  });
+});
+

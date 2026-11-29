@@ -30,9 +30,11 @@ export interface PipelineStageGroup {
   readonly capabilities: readonly StudioCapabilitySpec[];
 }
 
+export type ReceiptTelemetrySource = 'live_d1' | 'customer_input' | 'default_sample';
+
 export interface PipelineVerifiedReceipt {
   readonly executedAt: string;
-  readonly telemetrySource: 'live_d1' | 'default_sample';
+  readonly telemetrySource: ReceiptTelemetrySource;
   readonly totalEngines: number;
   readonly passedCount: number;
   readonly warningCount: number;
@@ -182,7 +184,7 @@ export function groupCapabilitiesIntoStages(
 export function buildPipelineVerifiedReceipt(
   telemetryMap: Readonly<Record<string, EngineLiveTelemetry>>,
   executedAt: string,
-  telemetrySource: 'live_d1' | 'default_sample',
+  telemetrySource: ReceiptTelemetrySource,
   totalEngines: number,
 ): PipelineVerifiedReceipt {
   const values = Object.values(telemetryMap);
@@ -217,9 +219,13 @@ export function formatReceiptClipboardText(
       ? locale === 'vi'
         ? 'DỮ LIỆU D1 THỰC TẾ'
         : 'LIVE D1 DATA'
-      : locale === 'vi'
-        ? 'KỊCH BẢN MẪU CHUẨN'
-        : 'STANDARD SAMPLE BRIEF';
+      : receipt.telemetrySource === 'customer_input'
+        ? locale === 'vi'
+          ? 'DỮ LIỆU KHÁCH HÀNG NHẬP'
+          : 'CUSTOMER INPUT DATA'
+        : locale === 'vi'
+          ? 'MẪU GIẢ LẬP (DEMO)'
+          : 'SYNTHETIC DEMO SAMPLE';
 
   if (locale === 'vi') {
     const header = isComplete

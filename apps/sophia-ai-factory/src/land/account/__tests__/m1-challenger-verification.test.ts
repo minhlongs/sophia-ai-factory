@@ -269,7 +269,7 @@ describe('Milestone 1 Empirical Challenger 2 Verification Suite', () => {
   describe('3. Secondary Screens: /payments Banned Provider Audit', () => {
     it('DEFAULT_ZERO_STATS contains zero dollar revenue, zero items, and neutral trend', () => {
       expect(DEFAULT_ZERO_STATS).toEqual([
-        { label: 'Total Revenue', value: '$0.00', change: '0%', trend: 'neutral' },
+        { label: 'Total Paid', value: '$0.00', change: '0%', trend: 'neutral' },
         { label: 'This Month', value: '$0.00', change: '0%', trend: 'neutral' },
         { label: 'Pending', value: '$0.00', change: '0 items', trend: 'neutral' },
         { label: 'Refunded', value: '$0.00', change: '0%', trend: 'neutral' },

@@ -77,7 +77,7 @@ describe('Stitch PaymentsPage Accessibility & Data Flow', () => {
     render(<PaymentsPage initialPayments={[]} />);
     expect(screen.getByText('stitch.payments.title')).toBeDefined();
     expect(screen.getByText('stitch.payments.export')).toBeDefined();
-    expect(screen.getByText('stitch.payments.filter')).toBeDefined();
+    expect(screen.getByText(/stitch\.payments\.filter/i)).toBeDefined();
   });
 
   it('renders empty state when no transactions exist', () => {
@@ -86,12 +86,13 @@ describe('Stitch PaymentsPage Accessibility & Data Flow', () => {
     expect(screen.getByText('stitch.payments.emptyDesc')).toBeDefined();
   });
 
-  it('renders transactions table with sticky column and action view buttons', () => {
+  it('renders transactions table with sticky column and action view links', () => {
     render(
       <PaymentsPage
         initialPayments={[
           {
             id: 'pay_1',
+            invoiceId: 'inv_1',
             date: '2026-10-06',
             customer: 'Acme Corp',
             email: 'billing@acme.com',
@@ -104,7 +105,7 @@ describe('Stitch PaymentsPage Accessibility & Data Flow', () => {
     );
     expect(screen.getByText('Acme Corp')).toBeDefined();
     expect(screen.getByText('$299.00')).toBeDefined();
-    expect(screen.getByRole('button', { name: /stitch\.payments\.view/i })).toBeDefined();
+    expect(screen.getByRole('link', { name: /stitch\.payments\.view/i })).toBeDefined();
   });
 });
 

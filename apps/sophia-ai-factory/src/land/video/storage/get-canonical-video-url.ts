@@ -12,7 +12,10 @@
 
 import { getD1 } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
-import { isCanonicalPrivateR2Uri } from '@/land/video/publishing/private-media-resolver';
+import {
+  isCanonicalPrivateR2Uri,
+  parseCanonicalPrivateR2Uri,
+} from '@/land/video/publishing/private-media-resolver';
 
 // ── Error types ───────────────────────────────────────────────────────────────
 
@@ -110,7 +113,26 @@ export async function getCanonicalVideoUrl(
     throw new VideoNotFoundError(videoId);
   }
 
-  if (resolved.ownerId !== userId) {
+  if (!userId || !resolved.ownerId) {
+    logger.warn('[getCanonicalVideoUrl] Missing ownership metadata', {
+      videoId,
+      hasRequestedBy: Boolean(userId),
+      hasOwner: Boolean(resolved.ownerId),
+    });
+    throw new VideoUnauthorizedError(videoId);
+  }
+
+  const parsedPrivateR2 =
+    resolved.videoUrl ? parseCanonicalPrivateR2Uri(resolved.videoUrl) : null;
+  const isPrivateUriOwnerConsistent =
+    parsedPrivateR2 !== null && parsedPrivateR2.userId === resolved.ownerId;
+  const isWorkspaceScopedPrivateOwner =
+    isPrivateUriOwnerConsistent && parsedPrivateR2.orgId === userId;
+  const isDirectOwner =
+    resolved.ownerId === userId &&
+    (parsedPrivateR2 === null || isPrivateUriOwnerConsistent);
+
+  if (!isDirectOwner && !isWorkspaceScopedPrivateOwner) {
     logger.warn('[getCanonicalVideoUrl] Ownership mismatch', {
       videoId,
       requestedBy: userId,
@@ -119,7 +141,7 @@ export async function getCanonicalVideoUrl(
     throw new VideoUnauthorizedError(videoId);
   }
 
-  if (resolved.videoUrl && isCanonicalPrivateR2Uri(resolved.videoUrl)) {
+  if (parsedPrivateR2 && resolved.videoUrl && isCanonicalPrivateR2Uri(resolved.videoUrl)) {
     return resolved.videoUrl;
   }
 

@@ -3,8 +3,11 @@
  * Route & Flag unit tests for /api/publish-gate and FEATURE_B2_COMPLIANCE_PUBLISH_GATE.
  */
 
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NextRequest } from 'next/server';
+import { NodeSqliteD1Database } from '@/seed/db/node-sqlite-d1';
 
 const mockGetCurrentUser = vi.fn();
 const mockResolveOrgId = vi.fn();
@@ -41,8 +44,13 @@ vi.mock('@/seed/inngest/client', () => ({
 import { isB2CompliancePublishGateEnabled } from '@/seed/config/flags';
 import { GET, POST } from '../route';
 
-function makeNextReq(method: 'GET' | 'POST', body?: unknown): NextRequest {
-  return new Request('https://localhost/api/publish-gate', {
+const B2_MIGRATION_SQL = fs.readFileSync(
+  path.resolve(__dirname, '../../../../../migrations/0516_b2_compliance_publish_gate.sql'),
+  'utf8',
+);
+
+function makeNextReq(method: 'GET' | 'POST', body?: unknown, query = ''): NextRequest {
+  return new Request(`https://localhost/api/publish-gate${query}`, {
     method,
     headers: { 'Content-Type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
@@ -82,9 +90,11 @@ describe('FEATURE_B2_COMPLIANCE_PUBLISH_GATE flag & /api/publish-gate route', ()
 
   it('returns 404 FEATURE_DISABLED on GET and POST when flag is off', async () => {
     const getRes = await GET(makeNextReq('GET'));
-    const postRes = await POST(makeNextReq('POST', {}));
+    const postRes = await POST(makeNextReq('POST', { action: 'create' }));
     expect(getRes.status).toBe(404);
     expect(postRes.status).toBe(404);
+    expect(await getRes.json()).toEqual({ error: 'FEATURE_DISABLED' });
+    expect(await postRes.json()).toEqual({ error: 'FEATURE_DISABLED' });
   });
 
   it('returns 401 when unauthenticated and 503 when D1 is unavailable', async () => {
@@ -126,5 +136,136 @@ describe('FEATURE_B2_COMPLIANCE_PUBLISH_GATE flag & /api/publish-gate route', ()
     mockVerifyWorkspaceRole.mockResolvedValueOnce(false);
     const postViewerFail = await POST(makeNextReq('POST', { action: 'create' }));
     expect(postViewerFail.status).toBe(403);
+  });
+
+  it('LOCAL_FIXTURE_ENABLED: authorized customer completes approval workflow persisting record distinct from publish_ledger', async () => {
+    process.env.FEATURE_B2_COMPLIANCE_PUBLISH_GATE = 'true';
+    const d1 = new NodeSqliteD1Database(':memory:');
+    await d1.exec(B2_MIGRATION_SQL);
+
+    mockGetCurrentUser.mockResolvedValue({ id: 'user_admin_1' });
+    mockGetD1.mockResolvedValue(d1);
+    mockResolveOrgId.mockResolvedValue('org_fixture_1');
+    mockVerifyWorkspaceAccess.mockResolvedValue(true);
+    mockVerifyWorkspaceRole.mockResolvedValue(true);
+    mockVerifyCsrfToken.mockResolvedValue(true);
+
+    // 1. Create publish gate request
+    const createRes = await POST(
+      makeNextReq('POST', {
+        action: 'create',
+        payload: {
+          campaignId: 'camp_b3_01',
+          mediaArtifactId: 'art_b3_01',
+          mediaContentDigest: `sha256:${'1'.repeat(64)}`,
+          mediaDurationSec: 30,
+          platform: 'tiktok',
+          destinationAccountId: 'tt_acc_01',
+          destinationAccountHandle: '@fixture',
+          caption: 'Compliance publish gate approval test',
+          payloadVersion: 1,
+          publicationMode: 'MOCK_ONLY',
+          compliance: {
+            aiSyntheticDisclosure: true,
+            commercialDisclosure: false,
+            tiktok: {
+              privacyLevel: 'SELF_ONLY',
+              commercialContentToggle: false,
+              brandOrganicToggle: false,
+              brandContentToggle: false,
+              isAigc: true,
+              musicUsageConfirmed: true,
+              brandedContentPolicyConfirmed: false,
+              allowComment: true,
+              allowDuet: false,
+              allowStitch: false,
+            },
+          },
+        },
+      }),
+    );
+    expect(createRes.status).toBe(201);
+    const createdBody = (await createRes.json()) as {
+      record: { requestId: string; state: string; payloadDigestSha256: string };
+    };
+    expect(createdBody.record.state).toBe('PREFLIGHT_REQUIRED');
+
+    // 2. Run preflight
+    const preflightRes = await POST(
+      makeNextReq('POST', {
+        action: 'preflight',
+        requestId: createdBody.record.requestId,
+      }),
+    );
+    expect(preflightRes.status).toBe(200);
+    const preflightBody = (await preflightRes.json()) as {
+      record: { state: string };
+    };
+    expect(preflightBody.record.state).toBe('READY_FOR_REVIEW');
+
+    // 3. Submit for human approval
+    const submitRes = await POST(
+      makeNextReq('POST', {
+        action: 'submit_for_approval',
+        requestId: createdBody.record.requestId,
+      }),
+    );
+    expect(submitRes.status).toBe(200);
+    const submitBody = (await submitRes.json()) as {
+      record: {
+        state: string;
+        approvalNonce: string;
+        approvalVersion: number;
+        payloadDigestSha256: string;
+      };
+    };
+    expect(submitBody.record.state).toBe('AWAITING_HUMAN_APPROVAL');
+    expect(submitBody.record.approvalNonce).toBeTruthy();
+
+    // 4. Approve
+    const approveRes = await POST(
+      makeNextReq('POST', {
+        action: 'approve',
+        requestId: createdBody.record.requestId,
+        approvalNonce: submitBody.record.approvalNonce,
+        payloadDigestSha256: submitBody.record.payloadDigestSha256,
+        approvalVersion: submitBody.record.approvalVersion,
+      }),
+    );
+    expect(approveRes.status).toBe(200);
+    const approveBody = (await approveRes.json()) as {
+      record: { state: string; approvedByUserId: string; approvedAtIso: string };
+    };
+    expect(approveBody.record.state).toBe('APPROVED');
+    expect(approveBody.record.approvedByUserId).toBe('user_admin_1');
+    expect(approveBody.record.approvedAtIso).toBeTruthy();
+
+    // 5. Verify persisted record in b2_publish_gate_requests & events (distinct from publish_ledger)
+    const persistedRow = await d1
+      .prepare('SELECT request_id, state, approved_by_user_id FROM b2_publish_gate_requests WHERE request_id = ?1')
+      .bind(createdBody.record.requestId)
+      .first<{ request_id: string; state: string; approved_by_user_id: string }>();
+    expect(persistedRow).toEqual({
+      request_id: createdBody.record.requestId,
+      state: 'APPROVED',
+      approved_by_user_id: 'user_admin_1',
+    });
+
+    const tables = await d1
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'publish_ledger'")
+      .all<{ name: string }>();
+    expect(tables.results).toHaveLength(0);
+
+    // 6. Verify GET returns the approved record and audit events
+    const getRes = await GET(
+      makeNextReq('GET', undefined, `?requestId=${encodeURIComponent(createdBody.record.requestId)}`),
+    );
+    expect(getRes.status).toBe(200);
+    const getBody = (await getRes.json()) as {
+      record: { state: string };
+      events: Array<{ eventType: string }>;
+    };
+    expect(getBody.record.state).toBe('APPROVED');
+    expect(getBody.events.length).toBeGreaterThanOrEqual(4);
   });
 });

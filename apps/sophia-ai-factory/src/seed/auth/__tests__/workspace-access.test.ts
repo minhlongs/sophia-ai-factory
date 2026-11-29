@@ -342,7 +342,7 @@ describe('workspace-access: getUserWorkspaceIds', () => {
     expect(ids).toEqual(['ws_1', 'ws_2']);
   });
 
-  it('falls back to organizations table when org_members has no rows', async () => {
+  it('returns empty array when org_members has no rows without querying non-existent organizations.user_id', async () => {
     let callCount = 0;
     const mockDb = {
       prepare: vi.fn().mockImplementation((sql: string) => {
@@ -353,9 +353,6 @@ describe('workspace-access: getUserWorkspaceIds', () => {
               if (sql.includes('org_members')) {
                 return Promise.resolve({ results: [] });
               }
-              if (sql.includes('organizations')) {
-                return Promise.resolve({ results: [{ id: 'org_owned_1' }] });
-              }
               return Promise.resolve({ results: [] });
             }),
           }),
@@ -364,8 +361,8 @@ describe('workspace-access: getUserWorkspaceIds', () => {
     };
 
     const ids = await getUserWorkspaceIds('u_owner', mockDb as never);
-    expect(ids).toEqual(['org_owned_1']);
-    expect(callCount).toBe(2);
+    expect(ids).toEqual([]);
+    expect(callCount).toBe(1);
   });
 
   it('fails closed on real D1 errors and returns empty array only on missing-table errors', async () => {

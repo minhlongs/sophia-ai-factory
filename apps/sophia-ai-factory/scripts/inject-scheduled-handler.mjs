@@ -312,6 +312,36 @@ async function __cronScheduledHandler(event, env, ctx) {
 export async function scheduled(event, env, ctx) {
   return __cronScheduledHandler(event, env, ctx);
 }
+
+function __normalizeInngestResponse(request, response) {
+  if (!response || typeof response.headers?.get !== 'function') {
+    return response;
+  }
+  let pathname = '';
+  try {
+    pathname = new URL(request.url).pathname;
+  } catch {
+    return response;
+  }
+  if (pathname !== '/api/inngest' && !pathname.startsWith('/api/inngest/')) {
+    return response;
+  }
+  const contentEncoding = response.headers.get('content-encoding');
+  if (!contentEncoding || contentEncoding.trim().toLowerCase() !== 'identity') {
+    return response;
+  }
+  const headers = new Headers();
+  response.headers.forEach((value, key) => {
+    if (key.toLowerCase() !== 'content-encoding') {
+      headers.append(key, value);
+    }
+  });
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
 `;
 }
 
@@ -344,10 +374,21 @@ export function injectScheduledHandler({
   }
 
   const modifiedContent = content.replace(defaultExportRegex, (_, before, after) => {
-    const needsComma = !/,\s*$/.test(before);
+    const wrappedBefore = before.replace(/^export default \{/, 'const __openNextWorker = {');
+    const needsComma = !/,\s*$/.test(wrappedBefore);
     const sep = needsComma ? ',\n    ' : '\n    ';
     const prop = `${sep}async scheduled(event, env, ctx) { return __cronScheduledHandler(event, env, ctx); }`;
-    return `${before}${prop}${after}`;
+    const exportedWorker = [
+      '',
+      'export default {',
+      '    ...__openNextWorker,',
+      '    async fetch(request, env, ctx) {',
+      '        const response = await __openNextWorker.fetch(request, env, ctx);',
+      '        return __normalizeInngestResponse(request, response);',
+      '    }',
+      '};',
+    ].join('\n');
+    return `${wrappedBefore}${prop}${after}${exportedWorker}`;
   });
 
   writeFileSync(workerFilePath, modifiedContent + snippet, 'utf8');
