@@ -35,6 +35,12 @@ vi.mock('@/tree/crypto/token-crypto', () => ({
 vi.mock('@/forest/publishing/oauth-token-refresher', () => ({
   refreshChannelToken: vi.fn(),
 }));
+vi.mock('@/tree/publishing/publishing-admission', () => ({
+  evaluatePublishingAdmission: vi.fn(async () => ({
+    allowed: true,
+    quiescence: { active: false, known: true, status: 'inactive', source: 'd1', phase: 'ACTIVE' },
+  })),
+}));
 vi.mock('@/land/video/publishing/providers/youtube-publisher', () => ({
   YouTubePublisher: class {
     upload = hoisted.publisherUpload;

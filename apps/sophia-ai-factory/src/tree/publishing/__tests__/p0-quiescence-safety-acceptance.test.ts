@@ -327,7 +327,7 @@ describe('P0 Quiescence Safety Acceptance (A1–A4, A6)', () => {
                 status: 'scheduled',
                 claim_token: null as unknown as string,
                 claimed_at: null as unknown as number,
-                updated_at: Math.max((row.updated_at ?? 0) + 1, Number(args[0])),
+                scheduled_at: Math.max((row.scheduled_at ?? 0) + 1, Number(args[0])),
               };
               return { meta: { changes: 1 } };
             }
@@ -374,7 +374,7 @@ describe('P0 Quiescence Safety Acceptance (A1–A4, A6)', () => {
     expect(row.status).toBe('scheduled');
     expect(row.claim_token).toBeNull();
     expect(row.retry_count).toBe(0);
-    expect(row.updated_at).toBe(1001);
+    expect(row.scheduled_at).toBe(1001);
 
     // Pause lifted within 24h -> scheduler emits NEW generation event ID
     mocks.getPlatformConfigStrict.mockResolvedValue('false');

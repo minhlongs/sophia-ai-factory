@@ -145,7 +145,7 @@ describe('durable execution ownership & replay', () => {
       nowSec: 2000,
     });
     expect(outcome).toEqual({ kind: 'deferred', reason: 'PUBLISHING_QUIESCENCE_ACTIVE' });
-    expect(updates).toEqual([{ status: 'scheduled', claim_token: null, claimed_at: null, updated_at: 2000 }]);
+    expect(updates).toEqual([{ status: 'scheduled', claim_token: null, claimed_at: null, scheduled_at: 2000 }]);
   });
 
   it('revalidateBeforeProviderDispatch fails closed to scheduled when quiescence state is unknown', async () => {
@@ -160,7 +160,7 @@ describe('durable execution ownership & replay', () => {
       nowSec: 2000,
     });
     expect(outcome).toEqual({ kind: 'deferred', reason: 'PUBLISHING_QUIESCENCE_UNKNOWN' });
-    expect(updates).toEqual([{ status: 'scheduled', claim_token: null, claimed_at: null, updated_at: 2000 }]);
+    expect(updates).toEqual([{ status: 'scheduled', claim_token: null, claimed_at: null, scheduled_at: 2000 }]);
   });
 
   it('revalidateBeforeProviderDispatch does not overwrite already_dispatched job when quiescence is active', async () => {

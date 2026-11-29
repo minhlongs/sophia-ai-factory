@@ -41,7 +41,7 @@ export async function runSchedulerCron(options?: {
   // Query jobs due for dispatch (publishing_jobs schema has caption, no title column)
   const { data: dueJobs, error } = await db
     .from('publishing_jobs')
-    .select('id, tenant_id, channel_id, caption, scheduled_at, status, retry_count, reconciliation_state, updated_at')
+    .select('id, tenant_id, channel_id, caption, scheduled_at, status, retry_count, reconciliation_state')
     .eq('status', 'scheduled')
     .lte('scheduled_at', now)
     .order('scheduled_at', { ascending: true })
@@ -62,7 +62,6 @@ export async function runSchedulerCron(options?: {
     status: string;
     retry_count?: number | null;
     reconciliation_state?: string | null;
-    updated_at?: number | null;
   }>;
 
   if (jobs.length === 0) {
@@ -75,11 +74,11 @@ export async function runSchedulerCron(options?: {
   for (const job of jobs) {
     const provenance = producePublishProvenance({ caption: job.caption ?? '' });
     // Keep the durable row scheduled until the worker starts. The durable
-    // generation token (`updated_at`) stays stable across repeated scheduler
+    // generation token (`scheduled_at`) stays stable across repeated scheduler
     // ticks (preserving Inngest 24h deduplication) and advances monotonically
     // only on an authorized claim-release transition (unblocking resume within
     // the 24h window).
-    const generation = job.updated_at ?? 0;
+    const generation = job.scheduled_at ?? 0;
     try {
       await inngest.send({
         id: `publish-${job.id}-due-r${job.retry_count ?? 0}-g${generation}-${job.reconciliation_state ?? 'init'}`,

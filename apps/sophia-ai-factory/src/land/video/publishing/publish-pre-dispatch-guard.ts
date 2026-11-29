@@ -88,7 +88,7 @@ export async function revalidateBeforeProviderDispatch(
 
   const admission = await evaluatePublishingAdmission();
   if (!admission.allowed) {
-    const nextGeneration = Math.max((row.updated_at ?? 0) + 1, nowSec);
+    const nextGeneration = Math.max((row.scheduled_at ?? 0) + 1, nowSec);
     const rawDb = unwrapRawD1(db);
     if (rawDb) {
       if (executionToken) {
@@ -98,7 +98,7 @@ export async function revalidateBeforeProviderDispatch(
              SET status = 'scheduled',
                  claim_token = NULL,
                  claimed_at = NULL,
-                 updated_at = MAX(COALESCE(updated_at, 0) + 1, ?1)
+                 scheduled_at = MAX(COALESCE(scheduled_at, 0) + 1, ?1)
              WHERE id = ?2
                AND claim_token = ?3
                AND status IN ('uploading', 'processing')
@@ -114,7 +114,7 @@ export async function revalidateBeforeProviderDispatch(
              SET status = 'scheduled',
                  claim_token = NULL,
                  claimed_at = NULL,
-                 updated_at = MAX(COALESCE(updated_at, 0) + 1, ?1)
+                 scheduled_at = MAX(COALESCE(scheduled_at, 0) + 1, ?1)
              WHERE id = ?2
                AND claim_token IS NULL
                AND status IN ('uploading', 'processing')
@@ -131,7 +131,7 @@ export async function revalidateBeforeProviderDispatch(
           status: 'scheduled',
           claim_token: null,
           claimed_at: null,
-          updated_at: nextGeneration,
+          scheduled_at: nextGeneration,
         })
         .eq('id', jobId);
     }
