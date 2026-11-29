@@ -8,7 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
-import { resolveRequestWorkspace } from '@/seed/auth/workspace-access';
+import { hasMinimumRole, resolveRequestWorkspace } from '@/seed/auth/workspace-access';
 import { getD1 } from '@/seed/db/client';
 import { inngest } from '@/seed/inngest/client';
 
@@ -47,6 +47,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { code: workspace.code, error: workspace.error },
       { status: workspace.status },
+    );
+  }
+  if (!workspace.isSolo && !hasMinimumRole(workspace.role, 'OPERATOR')) {
+    return NextResponse.json(
+      { code: 'INSUFFICIENT_WORKSPACE_ROLE', error: 'Operator or admin role required to retry publishing jobs' },
+      { status: 403 },
     );
   }
   const { workspaceId } = workspace;

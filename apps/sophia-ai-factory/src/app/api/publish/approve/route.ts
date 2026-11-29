@@ -128,6 +128,18 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    if (job.provider.toLowerCase() === 'tiktok') {
+      if (!compliance?.privacyLevel || compliance.musicUsageConfirmed !== true) {
+        return NextResponse.json(
+          {
+            code: 'TIKTOK_COMPLIANCE_REQUIRED',
+            error: 'TikTok publishing approval requires explicit privacyLevel and musicUsageConfirmed=true',
+          },
+          { status: 400 },
+        );
+      }
+    }
+
     // Look up existing pending publish_ledger entry to get exact media_ref
     const existingLedger = await db
       .prepare(

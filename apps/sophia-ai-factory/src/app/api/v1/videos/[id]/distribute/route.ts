@@ -7,7 +7,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
-import { resolveRequestWorkspace, verifyWorkspaceAccess } from '@/seed/auth/workspace-access';
+import { hasMinimumRole, resolveRequestWorkspace, verifyWorkspaceAccess } from '@/seed/auth/workspace-access';
 import { createServerClient } from '@/seed/db/client';
 import { schedulePublish } from '@/forest/publishing/schedule-publish';
 import { parseCanonicalPrivateR2Uri } from '@/land/video/publishing/private-media-resolver';
@@ -52,6 +52,12 @@ export async function POST(
         { status: workspace.status },
       );
     }
+    if (!workspace.isSolo && !hasMinimumRole(workspace.role, 'OPERATOR')) {
+      return NextResponse.json(
+        { code: 'INSUFFICIENT_WORKSPACE_ROLE', error: 'Operator or admin role required to distribute videos' },
+        { status: 403 },
+      );
+    }
     const { workspaceId } = workspace;
 
     let body: unknown;
@@ -78,18 +84,37 @@ export async function POST(
       .first<{ user_id: string; video_url?: string | null }>();
 
     if (!videoRow) return NextResponse.json({ error: 'Video not found' }, { status: 404 });
-    if (videoRow.user_id !== user.id) {
-      const hasOwnerWorkspace = await verifyWorkspaceAccess(workspaceId, videoRow.user_id, db).catch(() => false);
-      if (!hasOwnerWorkspace) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-      }
-    }
 
     const parsedPrivateMedia = videoRow.video_url ? parseCanonicalPrivateR2Uri(videoRow.video_url) : null;
     if (parsedPrivateMedia) {
+      if (parsedPrivateMedia.orgId !== workspaceId) {
+        return NextResponse.json({ code: 'WORKSPACE_FORBIDDEN', error: 'Video does not belong to active workspace' }, { status: 403 });
+      }
       const hasWorkspaceAccess = await verifyWorkspaceAccess(parsedPrivateMedia.orgId, user.id, db).catch(() => false);
       if (!hasWorkspaceAccess) {
         return NextResponse.json({ code: 'WORKSPACE_FORBIDDEN', error: 'Workspace access denied' }, { status: 403 });
+      }
+    } else if (workspace.isSolo) {
+      if (videoRow.user_id !== user.id) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+    } else {
+      const [campaignLink, artifactLink] = await Promise.all([
+        videoRow.video_url
+          ? db
+              .prepare('SELECT id FROM campaigns WHERE org_id = ?1 AND video_url = ?2 LIMIT 1')
+              .bind(workspaceId, videoRow.video_url)
+              .first<{ id: string }>()
+              .catch(() => null)
+          : Promise.resolve(null),
+        db
+          .prepare('SELECT id FROM affiliate_media_artifacts WHERE (id = ?1 OR run_id = ?1) AND tenant_id = ?2 AND is_fixture = 0 LIMIT 1')
+          .bind(videoId, workspaceId)
+          .first<{ id: string }>()
+          .catch(() => null),
+      ]);
+      if (!campaignLink && !artifactLink) {
+        return NextResponse.json({ code: 'WORKSPACE_FORBIDDEN', error: 'Video is not owned by active workspace' }, { status: 403 });
       }
     }
 

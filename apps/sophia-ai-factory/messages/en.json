@@ -1126,7 +1126,8 @@
       "workspace": "Workspace",
       "moreTools": "More tools (all deep links)",
       "referralProgramme": "Referral programme",
-      "firstValue": "First Value Studio"
+      "firstValue": "First Value Studio",
+      "distribution": "Distribution"
     },
     "title": "Dashboard",
     "subtitle": "Manage your automated video campaigns",
@@ -5291,7 +5292,10 @@
         "scheduled": "Scheduled",
         "sent": "Sent",
         "failed": "Failed",
-        "pending_approval": "Approval Needed"
+        "pending_approval": "Approval Needed",
+        "uploading": "Uploading",
+        "processing": "Processing",
+        "live": "Live"
       },
       "actions": {
         "approve": "Approve",
