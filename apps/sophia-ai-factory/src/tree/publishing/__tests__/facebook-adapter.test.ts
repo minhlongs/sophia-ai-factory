@@ -33,7 +33,7 @@ describe('facebookAdapter', () => {
   it('uploads via the two-step Reels flow and returns processing status', async () => {
     // Adapter makes 4 fetches: start, fetch video bytes, upload bytes, finish.
     mockFetchSequence([
-      jsonRes({ video_id: 'fb-v-1', upload_url: 'https://upload.fb/v1' }), // start
+      jsonRes({ video_id: 'fb-v-1', upload_url: 'https://rupload.facebook.com/v1' }), // start
       new Response('binary', { status: 200 }), // fetch video bytes
       new Response('binary', { status: 200 }), // upload bytes
       jsonRes({ id: 'fb-v-1', status: 'published' }), // finish
@@ -49,7 +49,7 @@ describe('facebookAdapter', () => {
   });
 
   it('fails when start upload returns no video_id', async () => {
-    mockFetchSequence([jsonRes({ upload_url: 'https://upload.fb' })]);
+    mockFetchSequence([jsonRes({ upload_url: 'https://rupload.facebook.com' })]);
     await expect(
       facebookAdapter.uploadVideo(ACCESS_TOKEN, { videoUrl: VIDEO_URL, title: 't', description: '' }),
     ).rejects.toThrow('Facebook did not return video_id or upload_url');
@@ -72,7 +72,7 @@ describe('facebookAdapter', () => {
   it('throws on finish failure with status in message', async () => {
     // Adapter makes 4 fetches: start, fetch video bytes, upload bytes, finish.
     mockFetchSequence([
-      jsonRes({ video_id: 'fb-v-2', upload_url: 'https://upload.fb/v2' }), // start
+      jsonRes({ video_id: 'fb-v-2', upload_url: 'https://rupload.facebook.com/v2' }), // start
       new Response('binary', { status: 200 }), // fetch video bytes
       new Response('binary', { status: 200 }), // upload bytes
       jsonRes({ error: { message: 'publish rejected' } }, 403), // finish

@@ -23,6 +23,7 @@ interface RetryJobRow {
   provider: string;
   status: string;
   retry_count: number;
+  reconciliation_state?: string | null;
 }
 
 export async function POST(request: NextRequest) {
@@ -75,7 +76,113 @@ export async function POST(request: NextRequest) {
   const { jobId } = parsed.data;
 
   try {
-    const job = await db
+    const now = Math.floor(Date.now() / 1000);
+
+    const updateResult = await db
+      .prepare(
+        `UPDATE publishing_jobs
+         SET status = 'scheduled',
+             retry_count = retry_count + 1,
+             scheduled_at = ?1,
+             error = NULL,
+             claim_token = NULL,
+             claimed_at = NULL,
+             started_at = NULL,
+             finished_at = NULL,
+             external_post_id = NULL,
+             reconciliation_state = CASE
+               WHEN reconciliation_state = 'reconciled_failed' THEN NULL
+               ELSE reconciliation_state
+             END
+         WHERE id = ?2
+           AND tenant_id = ?3
+           AND status = 'failed'
+           AND (reconciliation_state IS NULL OR reconciliation_state IN ('reconciled_retry_safe', 'reconciled_failed'))
+           AND retry_count < ?4
+           AND NOT EXISTS (
+             SELECT 1 FROM publishing_jobs AS active
+             WHERE active.video_id = publishing_jobs.video_id
+               AND active.channel_id = publishing_jobs.channel_id
+               AND active.id != publishing_jobs.id
+               AND active.status IN ('pending', 'scheduled', 'uploading', 'processing', 'pending_approval')
+           )`,
+      )
+      .bind(now, jobId, workspaceId, MAX_RETRIES)
+      .run();
+
+    const changes = Number(updateResult?.meta?.changes ?? 0);
+
+    if (changes !== 1) {
+      const existing = await db
+        .prepare(
+          `SELECT id, video_id, channel_id, provider, status, retry_count, reconciliation_state
+           FROM publishing_jobs
+           WHERE id = ?1 AND tenant_id = ?2
+           LIMIT 1`,
+        )
+        .bind(jobId, workspaceId)
+        .first<RetryJobRow>();
+
+      if (!existing) {
+        return NextResponse.json({ error: 'Job not found' }, { status: 404 });
+      }
+
+      if (
+        existing.reconciliation_state &&
+        existing.reconciliation_state !== 'reconciled_retry_safe' &&
+        existing.reconciliation_state !== 'reconciled_failed'
+      ) {
+        return NextResponse.json(
+          {
+            code: 'RECONCILIATION_REQUIRED',
+            error: 'This publish job requires reconciliation before it can be retried',
+          },
+          { status: 409 },
+        );
+      }
+
+      if (existing.status !== 'failed') {
+        return NextResponse.json(
+          { code: 'JOB_NOT_FAILED', error: 'Only failed jobs can be retried' },
+          { status: 409 },
+        );
+      }
+
+      if (existing.retry_count >= MAX_RETRIES) {
+        return NextResponse.json(
+          { code: 'MAX_RETRIES_EXCEEDED', error: 'Maximum retry attempts exceeded' },
+          { status: 422 },
+        );
+      }
+
+      const activeDuplicate = await db
+        .prepare(
+          `SELECT id FROM publishing_jobs
+           WHERE video_id = ?1 AND channel_id = ?2
+             AND id != ?3
+             AND status IN ('pending', 'scheduled', 'uploading', 'processing', 'pending_approval')
+           LIMIT 1`,
+        )
+        .bind(existing.video_id, existing.channel_id, existing.id)
+        .first<{ id: string }>();
+
+      if (activeDuplicate) {
+        return NextResponse.json(
+          {
+            code: 'ACTIVE_JOB_ALREADY_EXISTS',
+            error: 'An active publish job already exists for this video and channel',
+          },
+          { status: 409 },
+        );
+      }
+
+      return NextResponse.json(
+        { code: 'RETRY_CONFLICT', error: 'Publish job state changed concurrently; retry aborted' },
+        { status: 409 },
+      );
+    }
+
+    const updatedJob = await db
       .prepare(
         `SELECT id, video_id, channel_id, provider, status, retry_count
          FROM publishing_jobs
@@ -85,36 +192,70 @@ export async function POST(request: NextRequest) {
       .bind(jobId, workspaceId)
       .first<RetryJobRow>();
 
-    if (!job) {
+    if (!updatedJob) {
       return NextResponse.json({ error: 'Job not found' }, { status: 404 });
     }
 
-    if (job.status !== 'failed') {
-      return NextResponse.json(
-        { code: 'JOB_NOT_FAILED', error: 'Only failed jobs can be retried' },
-        { status: 409 },
-      );
+    const newRetryCount = updatedJob.retry_count;
+
+    if (updatedJob.provider !== 'whatsapp') {
+      try {
+        await inngest.send({
+          id: `publish-manual-retry-${updatedJob.id}-r${newRetryCount}`,
+          name: 'publish.scheduled',
+          data: {
+            jobId: updatedJob.id,
+            tenantId: workspaceId,
+            userId: user.id,
+          },
+        });
+      } catch (dispatchErr) {
+        const dispatchMessage =
+          dispatchErr instanceof Error ? dispatchErr.message : 'Retry event dispatch failed';
+        const rollbackRes = await db
+          .prepare(
+            `UPDATE publishing_jobs
+             SET status = 'failed',
+                 retry_count = CASE WHEN retry_count > 0 THEN retry_count - 1 ELSE 0 END,
+                 error = ?1
+             WHERE id = ?2
+               AND tenant_id = ?3
+               AND status = 'scheduled'
+               AND retry_count = ?4
+               AND claim_token IS NULL`,
+          )
+          .bind(dispatchMessage, updatedJob.id, workspaceId, newRetryCount)
+          .run();
+
+        if (Number(rollbackRes?.meta?.changes ?? 0) === 0) {
+          const current = await db
+            .prepare(
+              `SELECT status FROM publishing_jobs WHERE id = ?1 AND tenant_id = ?2 LIMIT 1`,
+            )
+            .bind(updatedJob.id, workspaceId)
+            .first<{ status: string }>();
+          if (
+            current &&
+            (current.status === 'uploading' ||
+              current.status === 'processing' ||
+              current.status === 'live')
+          ) {
+            return NextResponse.json({
+              success: true,
+              jobId: updatedJob.id,
+              retryCount: newRetryCount,
+            });
+          }
+        }
+
+        return NextResponse.json({ error: dispatchMessage }, { status: 500 });
+      }
     }
 
-    if (job.retry_count >= MAX_RETRIES) {
-      return NextResponse.json(
-        { code: 'MAX_RETRIES_EXCEEDED', error: 'Maximum retry attempts exceeded' },
-        { status: 422 },
-      );
-    }
-
-    const activeDuplicate = await db
-      .prepare(
-        `SELECT id FROM publishing_jobs
-         WHERE tenant_id = ?1 AND video_id = ?2 AND channel_id = ?3
-           AND id != ?4
-           AND status IN ('pending', 'scheduled', 'uploading', 'processing', 'pending_approval')
-         LIMIT 1`,
-      )
-      .bind(workspaceId, job.video_id, job.channel_id, job.id)
-      .first<{ id: string }>();
-
-    if (activeDuplicate) {
+    return NextResponse.json({ success: true, jobId: updatedJob.id, retryCount: newRetryCount });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Retry failed';
+    if (/UNIQUE constraint/i.test(message)) {
       return NextResponse.json(
         {
           code: 'ACTIVE_JOB_ALREADY_EXISTS',
@@ -123,34 +264,6 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     }
-
-    const now = Math.floor(Date.now() / 1000);
-    const newRetryCount = job.retry_count + 1;
-
-    await db
-      .prepare(
-        `UPDATE publishing_jobs
-         SET status = 'scheduled', retry_count = ?1, scheduled_at = ?2, error = NULL
-         WHERE id = ?3 AND tenant_id = ?4`,
-      )
-      .bind(newRetryCount, now, job.id, workspaceId)
-      .run();
-
-    if (job.provider !== 'whatsapp') {
-      await inngest.send({
-        id: `publish-manual-retry-${job.id}-r${newRetryCount}`,
-        name: 'publish.scheduled',
-        data: {
-          jobId: job.id,
-          tenantId: workspaceId,
-          userId: user.id,
-        },
-      });
-    }
-
-    return NextResponse.json({ success: true, jobId: job.id, retryCount: newRetryCount });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Retry failed';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

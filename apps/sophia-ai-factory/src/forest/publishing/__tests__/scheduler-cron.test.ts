@@ -64,7 +64,7 @@ describe('runSchedulerCron', () => {
     expect(inngest.send).toHaveBeenCalledTimes(2);
     expect(inngest.send).toHaveBeenCalledWith(
       expect.objectContaining({
-        id: 'publish-job-1-due',
+        id: 'publish-job-1-due-r0-init',
         name: 'publish.scheduled',
         data: {
           jobId: 'job-1',
@@ -106,7 +106,7 @@ describe('runSchedulerCron', () => {
     expect(inngest.send).toHaveBeenCalledTimes(2);
     expect(inngest.send).toHaveBeenNthCalledWith(
       2,
-      expect.objectContaining({ id: 'publish-job-retryable-due' }),
+      expect.objectContaining({ id: 'publish-job-retryable-due-r0-init' }),
     );
   });
 });

@@ -1,3 +1,4 @@
+vi.mock('@/land/video/publishing/publish-pre-dispatch-guard', () => ({ revalidateBeforeProviderDispatch: vi.fn().mockResolvedValue({ kind: 'proceed' }) }));
 /**
  * GAP-R3: publish-execute retry + idempotency tests.
  *

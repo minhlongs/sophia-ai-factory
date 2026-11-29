@@ -8,8 +8,14 @@ import {
   isProvenanceBlockedError,
   resolveSyntheticMediaDisclosure,
 } from './synthetic-media-disclosure';
-
-const YT_UPLOAD_URL = 'https://www.googleapis.com/upload/youtube/v3/videos';
+import {
+  isCanonicalPrivateR2Uri,
+  resolvePrivateMediaFromR2,
+} from './private-media-resolver';
+import {
+  assertValidUploadSessionUrl,
+  resolveProviderEgress,
+} from './provider-fixture-egress';
 
 function createYouTubeUploadHttpError(status: number, message: string): Error {
   if (status >= 400 && status < 500) {
@@ -39,6 +45,13 @@ export async function uploadYoutubeVideo(
     throw new Error('[youtube-adapter] Circuit breaker open for youtube');
   }
   try {
+    const egress = resolveProviderEgress('youtube');
+    if (egress.mode === 'fixture' && !isCanonicalPrivateR2Uri(params.videoUrl)) {
+      throw new NonRetriableError(
+        'PROVIDER_FIXTURE_REQUIRES_CANONICAL_R2_URI: YouTube fixture mode requires a canonical r2://private/distribution/ URI',
+      );
+    }
+
     const metadata = {
       snippet: {
         title: params.title,
@@ -55,17 +68,15 @@ export async function uploadYoutubeVideo(
     };
 
     // Step 1: Initiate resumable upload
-    const initRes = await fetch(
-      `${YT_UPLOAD_URL}?uploadType=resumable&part=snippet,status`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(metadata),
+    const initRes = await fetch(egress.uploadInitUrl, {
+      method: 'POST',
+      redirect: 'error',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
       },
-    );
+      body: JSON.stringify(metadata),
+    });
 
     if (!initRes.ok) {
       const err = await initRes.text();
@@ -77,20 +88,40 @@ export async function uploadYoutubeVideo(
 
     const uploadUrl = initRes.headers.get('Location');
     if (!uploadUrl) throw new Error('YouTube did not return upload URL');
+    const validatedUploadUrl = assertValidUploadSessionUrl(uploadUrl, 'youtube', egress);
 
     // Step 2: Upload video bytes
-    const videoRes = await fetch(params.videoUrl);
-    if (!videoRes.ok) throw new Error(`Failed to fetch video from ${params.videoUrl}`);
-    const videoBuffer = await videoRes.arrayBuffer();
+    let videoBody: BodyInit;
+    let videoByteLength: number;
+    let contentType = 'video/mp4';
 
-    const uploadRes = await fetch(uploadUrl, {
+    if (isCanonicalPrivateR2Uri(params.videoUrl)) {
+      const ownerParams = params as PublishParams & { ownerUserId?: string; ownerOrgId?: string };
+      const resolved = await resolvePrivateMediaFromR2({
+        uri: params.videoUrl,
+        expectedUserId: ownerParams.ownerUserId ?? '',
+        ...(ownerParams.ownerOrgId ? { expectedOrgId: ownerParams.ownerOrgId } : {}),
+      });
+      videoBody = resolved.bytes as BodyInit;
+      videoByteLength = resolved.byteSize;
+      contentType = resolved.contentType;
+    } else {
+      const videoRes = await fetch(params.videoUrl, { redirect: 'error' });
+      if (!videoRes.ok) throw new Error(`Failed to fetch video from ${params.videoUrl}`);
+      const videoBuffer = await videoRes.arrayBuffer();
+      videoBody = videoBuffer;
+      videoByteLength = videoBuffer.byteLength;
+    }
+
+    const uploadRes = await fetch(validatedUploadUrl, {
       method: 'PUT',
+      redirect: 'error',
       headers: {
         Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'video/mp4',
-        'Content-Length': String(videoBuffer.byteLength),
+        'Content-Type': contentType,
+        'Content-Length': String(videoByteLength),
       },
-      body: videoBuffer,
+      body: videoBody,
     });
 
     if (!uploadRes.ok) {

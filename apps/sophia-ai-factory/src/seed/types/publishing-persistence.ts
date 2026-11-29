@@ -25,6 +25,12 @@ export interface PublishingChannel {
   updated_at: number;
 }
 
+export type PublishingReconciliationState =
+  | 'reconciliation_required'
+  | 'reconciled_retry_safe'
+  | 'reconciled_live'
+  | 'reconciled_failed';
+
 /** D1 row for publishing_jobs table */
 export interface PublishingJob {
   id: string;
@@ -41,6 +47,12 @@ export interface PublishingJob {
   privacy_status?: VideoPrivacyStatus | null;
   scheduled_at: number | null;
   retry_count: number;
+  started_at?: number | null;
+  finished_at?: number | null;
+  claim_token?: string | null;
+  claimed_at?: number | null;
+  external_post_id?: string | null;
+  reconciliation_state?: PublishingReconciliationState | null;
   created_at: number;
   updated_at: number;
 }

@@ -17,6 +17,7 @@ import {
   claimPublishApprovalRequest,
   resolveAndAnnouncePublishApproval,
 } from '@/tree/publishing/approval';
+import { getCanonicalVideoUrl } from '@/land/video/storage/get-canonical-video-url';
 
 const complianceSchema = z
   .object({
@@ -140,24 +141,41 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Look up existing pending publish_ledger entry to get exact media_ref
-    const existingLedger = await db
-      .prepare(
-        `SELECT media_ref FROM publish_ledger
-         WHERE tenant_id = ?1 AND channel_id = ?2 AND platform = ?3 AND decision = 'pending'
-         ORDER BY created_at DESC LIMIT 1`,
-      )
-      .bind(workspaceId, job.channel_id, job.provider)
-      .first<{ media_ref: string }>();
-
-    let mediaRef = existingLedger?.media_ref ?? '';
-    if (!mediaRef) {
+    // Resolve canonical mediaRef for the target job's video first
+    let mediaRef = '';
+    try {
+      mediaRef = await getCanonicalVideoUrl(job.video_id, workspaceId);
+    } catch {
       const videoRow = await db
         .prepare('SELECT video_url FROM videos WHERE id = ?1 LIMIT 1')
         .bind(job.video_id)
         .first<{ video_url: string | null }>();
-      mediaRef = videoRow?.video_url || job.video_id;
+      mediaRef = videoRow?.video_url ?? '';
+    }
 
+    let existingLedger: { media_ref: string } | null = null;
+    if (mediaRef) {
+      existingLedger = await db
+        .prepare(
+          `SELECT media_ref FROM publish_ledger
+           WHERE tenant_id = ?1 AND channel_id = ?2 AND platform = ?3 AND media_ref = ?4 AND decision = 'pending'
+           LIMIT 1`,
+        )
+        .bind(workspaceId, job.channel_id, job.provider, mediaRef)
+        .first<{ media_ref: string }>();
+    } else {
+      existingLedger = await db
+        .prepare(
+          `SELECT media_ref FROM publish_ledger
+           WHERE tenant_id = ?1 AND channel_id = ?2 AND platform = ?3 AND decision = 'pending'
+           ORDER BY created_at DESC LIMIT 1`,
+        )
+        .bind(workspaceId, job.channel_id, job.provider)
+        .first<{ media_ref: string }>();
+      mediaRef = existingLedger?.media_ref || job.video_id;
+    }
+
+    if (!existingLedger) {
       const expiresAt = Math.floor(Date.now() / 1000) + 24 * 3600;
       await claimPublishApprovalRequest(
         {

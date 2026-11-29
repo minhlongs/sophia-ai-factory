@@ -117,7 +117,7 @@ export async function executePublishWorkflow(args: ExecutePublishWorkflowArgs): 
   const alreadyClaimed = args.alreadyClaimed === true;
   let isClaimed = alreadyClaimed;
   if (!alreadyClaimed) {
-    const { claimed } = await atomicClaimJob(db, jobId);
+    const { claimed } = await atomicClaimJob(db, jobId, args.executionToken);
     isClaimed = claimed;
   }
 
@@ -165,6 +165,7 @@ export async function executePublishWorkflow(args: ExecutePublishWorkflowArgs): 
       tenantId: effectiveTenant,
       step,
       eventId: args.eventId,
+      executionToken: args.executionToken,
       videoUrl: gate.videoUrl,
     });
   }
@@ -177,6 +178,8 @@ export async function executePublishWorkflow(args: ExecutePublishWorkflowArgs): 
     userId,
     step,
     now,
+    eventId: args.eventId,
+    executionToken: args.executionToken,
     videoUrl: gate.videoUrl,
     compliance: gate.compliance,
     provenance: effectiveProvenance,

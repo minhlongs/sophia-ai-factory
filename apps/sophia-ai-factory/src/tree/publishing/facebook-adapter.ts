@@ -2,11 +2,10 @@ import { shouldAllowRequest, recordFailure, recordSuccess } from '@/seed/securit
 import { classifyError, classifyHttpStatus, FailureKind } from '@/seed/types/failure-kind';
 import type { PlatformAdapter, PublishParams, PublishResult, PublishStatus } from './platform-adapter';
 import {
-  FB_GRAPH_API,
-  FB_TOKEN_URL,
   parseFacebookAccessToken,
   executeFacebookReelsUpload,
 } from './facebook-reels-uploader';
+import { resolveProviderEgress } from './provider-fixture-egress';
 
 export const facebookAdapter: PlatformAdapter = {
   platform: 'facebook',
@@ -29,9 +28,11 @@ export const facebookAdapter: PlatformAdapter = {
     platformVideoId: string,
   ): Promise<{ status: PublishStatus; error?: string }> {
     const [_pageId, pageToken] = parseFacebookAccessToken(accessToken);
+    const egress = resolveProviderEgress('facebook');
 
     const res = await fetch(
-      `${FB_GRAPH_API}/${platformVideoId}?fields=status,permalink_url&access_token=${pageToken}`,
+      `${egress.reelsGraphBaseUrl}/${platformVideoId}?fields=status,permalink_url&access_token=${pageToken}`,
+      { redirect: 'error' },
     );
 
     if (!res.ok) {
@@ -63,8 +64,10 @@ export const facebookAdapter: PlatformAdapter = {
     clientSecret: string,
     refreshToken: string,
   ): Promise<{ accessToken: string; expiresIn: number }> {
+    const egress = resolveProviderEgress('facebook');
     const res = await fetch(
-      `${FB_TOKEN_URL}?grant_type=fb_exchange_token&client_id=${clientId}&client_secret=${clientSecret}&fb_exchange_token=${refreshToken}`,
+      `${egress.tokenUrl}?grant_type=fb_exchange_token&client_id=${clientId}&client_secret=${clientSecret}&fb_exchange_token=${refreshToken}`,
+      { redirect: 'error' },
     );
 
     if (!res.ok) {

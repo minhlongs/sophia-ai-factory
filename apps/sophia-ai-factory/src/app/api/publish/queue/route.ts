@@ -22,6 +22,7 @@ interface QueueRow {
   createdAt: number;
   retryCount: number;
   errorDetail: string | null;
+  reconciliationState?: string | null;
   videoTitle: string | null;
   templateName: string | null;
   pendingApprovalPlatform: string | null;
@@ -158,11 +159,12 @@ export async function GET(request?: NextRequest) {
       bindParams.push(...allowedVideoIds);
     }
 
-    const baseSql = `SELECT
+    const buildQueueSql = (includeReconciliation: boolean) => `SELECT
            pj.id, pj.video_id AS videoId, pj.channel_id AS target,
            pj.provider, pj.status, pj.caption, pj.scheduled_at AS scheduledAt,
            pj.created_at AS createdAt, pj.retry_count AS retryCount,
            pj.error AS errorDetail,
+           ${includeReconciliation ? 'pj.reconciliation_state AS reconciliationState,' : 'NULL AS reconciliationState,'}
            v.title AS videoTitle,
            wt.provider_id AS templateName,
            pl.platform AS pendingApprovalPlatform
@@ -178,7 +180,12 @@ export async function GET(request?: NextRequest) {
          ORDER BY pj.created_at DESC
          LIMIT 100`;
 
-    const jobs = await db.prepare(baseSql).bind(...bindParams).all<QueueRow>();
+    let jobs: { results: QueueRow[] };
+    try {
+      jobs = await db.prepare(buildQueueSql(true)).bind(...bindParams).all<QueueRow>();
+    } catch {
+      jobs = await db.prepare(buildQueueSql(false)).bind(...bindParams).all<QueueRow>();
+    }
 
     const formatted = jobs.results.map((r) => {
       const isTerminal = r.status === 'live' || r.status === 'sent' || r.status === 'failed';
@@ -195,6 +202,7 @@ export async function GET(request?: NextRequest) {
         createdAt: r.createdAt,
         sentAt: effectiveStatus === 'live' || effectiveStatus === 'sent' ? r.scheduledAt : undefined,
         errorMessage: effectiveStatus === 'failed' ? (r.errorDetail || 'Failed') : undefined,
+        reconciliationState: r.reconciliationState ?? null,
       };
     });
 

@@ -43,12 +43,12 @@ async function ensureClaimedUnlistedPublishingJob(
     .prepare(
       `INSERT INTO publishing_jobs
          (id, tenant_id, video_id, channel_id, provider, status, title, caption,
-          hashtags_json, product_link, privacy_status, scheduled_at, retry_count, created_at)
-       VALUES (?, ?, ?, ?, 'youtube', 'uploading', ?, ?, '["ad","affiliate"]', ?, 'unlisted', ?, 4, ?)
-       ON CONFLICT(id) DO UPDATE SET status = 'uploading', retry_count = 4
+          hashtags_json, product_link, privacy_status, scheduled_at, retry_count, claim_token, claimed_at, created_at)
+       VALUES (?, ?, ?, ?, 'youtube', 'uploading', ?, ?, '["ad","affiliate"]', ?, 'unlisted', ?, 4, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET status = 'uploading', retry_count = 4, claim_token = excluded.claim_token, claimed_at = excluded.claimed_at
        WHERE publishing_jobs.status NOT IN ('live', 'uploading', 'processing')`,
     )
-    .bind(jobId, tenantId, ctx.artifactId, ctx.channelId, ctx.title, ctx.caption, ctx.productLink, nowSec, nowSec)
+    .bind(jobId, tenantId, ctx.artifactId, ctx.channelId, ctx.title, ctx.caption, ctx.productLink, nowSec, runId, nowSec, nowSec)
     .run();
   return { jobId, claimed: (res.meta?.changes ?? 0) > 0 };
 }
@@ -121,6 +121,7 @@ export function createExecutionPublishWorker(runPublish: PublishExecutorFn = exe
         jobId: gate.jobId,
         tenantId,
         userId: gate.userId,
+        executionToken: runId,
         alreadyClaimed: true,
         provenance,
         step: publishStep,

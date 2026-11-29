@@ -9,8 +9,8 @@ import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyError } from '@/seed/types/failure-kind';
 import { isProvenanceBlockedError } from '@/tree/publishing/synthetic-media-disclosure';
+import { resolveProviderEgress } from '@/tree/publishing/provider-fixture-egress';
 import {
-  YOUTUBE_VIDEOS_URL,
   buildYouTubeMetadata,
   isYouTubeMockMode,
   performResumableYouTubeUpload,
@@ -58,9 +58,13 @@ export class YouTubePublisher implements Publisher {
     if (!shouldAllowRequest('youtube')) return 'processing';
 
     try {
+      const egress = resolveProviderEgress('youtube');
       const res = await fetch(
-        `${YOUTUBE_VIDEOS_URL}?part=status&id=${encodeURIComponent(externalPostId)}`,
-        { headers: { Authorization: `Bearer ${this.accessToken}` } },
+        `${egress.videosUrl}?part=status&id=${encodeURIComponent(externalPostId)}`,
+        {
+          redirect: 'manual',
+          headers: { Authorization: `Bearer ${this.accessToken}` },
+        },
       );
 
       if (!res.ok) return 'processing';
@@ -88,9 +92,13 @@ export class YouTubePublisher implements Publisher {
     }
 
     try {
+      const egress = resolveProviderEgress('youtube');
       const res = await fetch(
-        `${YOUTUBE_VIDEOS_URL}?part=statistics&id=${encodeURIComponent(externalPostId)}`,
-        { headers: { Authorization: `Bearer ${this.accessToken}` } },
+        `${egress.videosUrl}?part=statistics&id=${encodeURIComponent(externalPostId)}`,
+        {
+          redirect: 'manual',
+          headers: { Authorization: `Bearer ${this.accessToken}` },
+        },
       );
 
       if (!res.ok) return { views: 0, likes: 0, comments: 0 };
