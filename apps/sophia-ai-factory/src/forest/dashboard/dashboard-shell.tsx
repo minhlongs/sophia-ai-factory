@@ -14,10 +14,17 @@
 
 import React, { useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { LayoutDashboard, Sparkles, Send, Menu } from "lucide-react";
+import { Link } from "@/navigation";
 import { cn } from "@/seed/utils/cn";
 import { DashboardSidebarNav, type DashboardUserProps } from "./dashboard-sidebar-nav";
 import { DashboardTopBar } from "./dashboard-topbar";
 import { CmdKPalette } from "../components/cmd-k/cmd-k-palette";
+
+export interface PublishingQuiescenceSummary {
+  readonly active: boolean;
+  readonly known: boolean;
+}
 
 export interface DashboardShellProps {
   children: React.ReactNode;
@@ -27,6 +34,7 @@ export interface DashboardShellProps {
   currentPath?: string;
   className?: string;
   enableCmdK?: boolean;
+  publishingQuiescence?: PublishingQuiescenceSummary;
 }
 
 export function DashboardShell({
@@ -37,6 +45,7 @@ export function DashboardShell({
   currentPath,
   className,
   enableCmdK = false,
+  publishingQuiescence,
 }: DashboardShellProps) {
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [isCmdKOpen, setIsCmdKOpen] = useState(false);
@@ -98,10 +107,60 @@ export function DashboardShell({
         {/* Page Content Viewport */}
         <main
           id="main-content"
-          className="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-[1600px] w-full mx-auto"
+          className="flex-1 px-4 sm:px-6 lg:px-8 pt-6 pb-24 sm:pb-6 max-w-[1600px] w-full mx-auto"
         >
+          {publishingQuiescence && (publishingQuiescence.active || !publishingQuiescence.known) && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="mb-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-foreground"
+            >
+              {isVi
+                ? "Hệ thống xuất bản đang tạm dừng an toàn. Các bài đăng đã lên lịch vẫn được giữ nguyên trạng thái an toàn và sẽ tự động tiếp tục khi mở lại."
+                : "Publishing dispatch is safely paused. Scheduled posts remain preserved and will resume automatically once publishing reopens."}
+            </div>
+          )}
           {children}
         </main>
+
+        {/* M3 Compact (<600px) Bottom Navigation Bar — Real OPC Destinations */}
+        <nav
+          aria-label={isVi ? "Điều hướng chính di động" : "Mobile primary navigation"}
+          className="fixed bottom-0 inset-x-0 z-30 flex sm:hidden items-center justify-around border-t border-border bg-[var(--md-sys-color-surface-container-lowest)]/95 backdrop-blur px-2 py-1.5"
+        >
+          <Link
+            href="/dashboard"
+            aria-current={activePath.endsWith("/dashboard") ? "page" : undefined}
+            className="inline-flex min-h-[44px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] font-medium text-muted-foreground hover:text-foreground aria-[current=page]:bg-primary/15 aria-[current=page]:text-primary"
+          >
+            <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+            <span>{isVi ? "Hôm nay" : "Today"}</span>
+          </Link>
+          <Link
+            href="/dashboard/first-value"
+            aria-current={activePath.includes("/first-value") ? "page" : undefined}
+            className="inline-flex min-h-[44px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] font-medium text-muted-foreground hover:text-foreground aria-[current=page]:bg-primary/15 aria-[current=page]:text-primary"
+          >
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            <span>{isVi ? "Tạo video" : "Studio"}</span>
+          </Link>
+          <Link
+            href="/dashboard/publish/queue"
+            aria-current={activePath.includes("/publish/queue") ? "page" : undefined}
+            className="inline-flex min-h-[44px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] font-medium text-muted-foreground hover:text-foreground aria-[current=page]:bg-primary/15 aria-[current=page]:text-primary"
+          >
+            <Send className="h-4 w-4" aria-hidden="true" />
+            <span>{isVi ? "Phân phối" : "Queue"}</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setIsMobileDrawerOpen(true)}
+            className="inline-flex min-h-[44px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+          >
+            <Menu className="h-4 w-4" aria-hidden="true" />
+            <span>{isVi ? "Thêm" : "More"}</span>
+          </button>
+        </nav>
       </div>
     </div>
   );

@@ -7,6 +7,7 @@ import { getMcuMonthlyLimit } from '@/seed/config/tiers/unified-limits';
 import { isPilotInviteOnlyEnabled } from '@/seed/pilot/pilot-access-policy';
 import { isOpenInternalRdMode } from '@/seed/pilot/pilot-auth-guard';
 import { getBalance } from '@/tree/mcu/credits-repo';
+import { getPublishingQuiescenceState } from '@/tree/publishing/quiescence-store';
 import { DashboardShell } from '@/forest/dashboard/dashboard-shell';
 import { PilotWorkspaceShell } from '@/components/first-value/pilot-workspace-shell';
 import type { Tier } from '@/seed/types';
@@ -87,8 +88,24 @@ export default async function DashboardLayout({
         quotaTotal: 1000,
       };
 
+  let publishingQuiescence: { active: boolean; known: boolean } | undefined;
+  try {
+    const qState = await getPublishingQuiescenceState();
+    if (qState.active || !qState.known) {
+      publishingQuiescence = { active: qState.active, known: qState.known };
+    }
+  } catch {
+    publishingQuiescence = undefined;
+  }
+
   return (
-    <DashboardShell user={dashboardUser} isAdmin={isAdmin} isVi={isVi} enableCmdK>
+    <DashboardShell
+      user={dashboardUser}
+      isAdmin={isAdmin}
+      isVi={isVi}
+      enableCmdK
+      publishingQuiescence={publishingQuiescence}
+    >
       {children}
     </DashboardShell>
   );
