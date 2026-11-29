@@ -9,7 +9,7 @@ import { logger } from '@/seed/utils/logger-utility';
 import { SYSTEM_REQUESTER_SENTINEL } from '@/tree/publishing/approval';
 import { producePublishProvenance } from '@/tree/youtube-strategy/provenance-producer';
 import { reconcileStuckPublishingJobs } from '@/tree/publishing/publish-reconciler';
-import { getPublishingQuiescenceState } from '@/tree/publishing/quiescence-store';
+import { evaluatePublishingAdmission } from '@/tree/publishing/publishing-admission';
 import type { SchedulerCronResult } from './types';
 
 export async function runSchedulerCron(options?: {
@@ -28,11 +28,12 @@ export async function runSchedulerCron(options?: {
     });
   }
 
-  const quiescence = await getPublishingQuiescenceState();
-  if (quiescence.active || !quiescence.known) {
+  const admission = await evaluatePublishingAdmission();
+  if (!admission.allowed) {
     logger.info('[SchedulerCron] Publishing quiescence active or unknown; skipping due job dispatch', {
-      active: quiescence.active,
-      known: quiescence.known,
+      active: admission.quiescence.active,
+      known: admission.quiescence.known,
+      reason: admission.reason,
     });
     return { processed: 0, dispatched: [], skipped: 0 };
   }
@@ -40,7 +41,7 @@ export async function runSchedulerCron(options?: {
   // Query jobs due for dispatch (publishing_jobs schema has caption, no title column)
   const { data: dueJobs, error } = await db
     .from('publishing_jobs')
-    .select('id, tenant_id, channel_id, caption, scheduled_at, status, retry_count, reconciliation_state')
+    .select('id, tenant_id, channel_id, caption, scheduled_at, status, retry_count, reconciliation_state, updated_at')
     .eq('status', 'scheduled')
     .lte('scheduled_at', now)
     .order('scheduled_at', { ascending: true })
@@ -61,6 +62,7 @@ export async function runSchedulerCron(options?: {
     status: string;
     retry_count?: number | null;
     reconciliation_state?: string | null;
+    updated_at?: number | null;
   }>;
 
   if (jobs.length === 0) {
@@ -68,32 +70,46 @@ export async function runSchedulerCron(options?: {
   }
 
   const dispatched: string[] = [];
-  const skipped = 0;
+  let skipped = 0;
 
   for (const job of jobs) {
     const provenance = producePublishProvenance({ caption: job.caption ?? '' });
-    // Keep the durable row scheduled until the worker starts. If event dispatch
-    // fails, the next cron can discover it again; if duplicate events arrive,
-    // the worker's scheduled -> uploading CAS permits only one provider call.
-    await inngest.send({
-      id: `publish-${job.id}-due-r${job.retry_count ?? 0}-${job.reconciliation_state ?? 'init'}`,
-      name: 'publish.scheduled',
-      data: {
+    // Keep the durable row scheduled until the worker starts. The durable
+    // generation token (`updated_at`) stays stable across repeated scheduler
+    // ticks (preserving Inngest 24h deduplication) and advances monotonically
+    // only on an authorized claim-release transition (unblocking resume within
+    // the 24h window).
+    const generation = job.updated_at ?? 0;
+    try {
+      await inngest.send({
+        id: `publish-${job.id}-due-r${job.retry_count ?? 0}-g${generation}-${job.reconciliation_state ?? 'init'}`,
+        name: 'publish.scheduled',
+        data: {
+          jobId: job.id,
+          tenantId: job.tenant_id,
+          // Automated cron sweeps have no signed-in requester; use the system
+          // sentinel so downstream publish_ledger.requester_id stays null rather
+          // than recording the workspace id as a human requester.
+          userId: SYSTEM_REQUESTER_SENTINEL,
+          provenance,
+        },
+      });
+    } catch (sendErr) {
+      skipped += 1;
+      logger.warn('[SchedulerCron] Event dispatch failed; job remains scheduled for next sweep', {
         jobId: job.id,
-        tenantId: job.tenant_id,
-        // Automated cron sweeps have no signed-in requester; use the system
-        // sentinel so downstream publish_ledger.requester_id stays null rather
-        // than recording the workspace id as a human requester.
-        userId: SYSTEM_REQUESTER_SENTINEL,
-        provenance,
-      },
-    });
+        generation,
+        error: sendErr instanceof Error ? sendErr.message : String(sendErr),
+      });
+      continue;
+    }
 
     dispatched.push(job.id);
     logger.info('[SchedulerCron] Dispatched due job for worker claim', {
       jobId: job.id,
       channelId: job.channel_id,
       scheduledAt: job.scheduled_at,
+      generation,
     });
   }
 

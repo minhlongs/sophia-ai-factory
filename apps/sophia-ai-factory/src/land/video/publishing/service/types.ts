@@ -16,7 +16,7 @@ export type VideoPublishInput = {
 
 export type VideoPublishResult =
   | { success: true; publishId: string }
-  | { success: false; error: string; code: string };
+  | { success: false; error: string; code: string; deferred?: boolean };
 
 export type VideoRetryResult =
   | { success: true; jobId: string }

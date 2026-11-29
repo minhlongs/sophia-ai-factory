@@ -65,6 +65,7 @@ export async function handleTelegramClaim(args: {
 
 type TelegramSendStepOutcome =
   | { kind: 'dispatched'; externalPostId: string; externalUrl: string }
+  | { kind: 'deferred'; reason: string }
   | { kind: 'stop'; error?: string };
 
 export async function dispatchTelegramAndFinalize(args: {
@@ -77,7 +78,7 @@ export async function dispatchTelegramAndFinalize(args: {
   caption: string;
   eventId?: string;
   executionToken?: string;
-}): Promise<{ externalPostId: string; externalUrl: string; stopped?: boolean; error?: string }> {
+}): Promise<{ externalPostId: string; externalUrl: string; stopped?: boolean; deferred?: boolean; error?: string }> {
   const { step, db, jobId, tenantId, videoUrl, chatId, caption, eventId, executionToken } = args;
   const sendResult = (await step.run('telegram-send', async (): Promise<TelegramSendStepOutcome> => {
     const guard = await revalidateBeforeProviderDispatch({
@@ -89,6 +90,9 @@ export async function dispatchTelegramAndFinalize(args: {
     });
     if (guard.kind === 'already_dispatched') {
       return { kind: 'dispatched', externalPostId: guard.externalPostId, externalUrl: '' };
+    }
+    if (guard.kind === 'deferred') {
+      return { kind: 'deferred', reason: guard.reason };
     }
     if (guard.kind === 'stop') {
       return { kind: 'stop', error: guard.error };
@@ -104,6 +108,10 @@ export async function dispatchTelegramAndFinalize(args: {
     }
     return { kind: 'dispatched', externalPostId: dispatched.externalPostId, externalUrl: dispatched.externalUrl };
   })) as TelegramSendStepOutcome;
+
+  if (sendResult.kind === 'deferred') {
+    return { externalPostId: '', externalUrl: '', stopped: true, deferred: true, error: sendResult.reason };
+  }
 
   if (sendResult.kind === 'stop') {
     return { externalPostId: '', externalUrl: '', stopped: true, error: sendResult.error };
@@ -194,6 +202,17 @@ export async function handleTelegramFlow(args: {
       eventId,
       executionToken,
     });
+    if (result.deferred) {
+      return {
+        skipped: false,
+        jobId,
+        status: 'scheduled',
+        externalPostId: '',
+        provider: '',
+        deferred: true,
+        error: result.error,
+      };
+    }
     if (result.stopped) {
       return { skipped: false, jobId, status: 'failed', externalPostId: '', provider: '', error: result.error };
     }

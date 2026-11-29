@@ -7,7 +7,10 @@
 import { createServerClient, type D1Database } from '@/seed/db/client';
 import type { PublishingJob } from '@/seed/types';
 import { getAffiliateKillSwitchState } from '@/tree/affiliate/kill-switch/kill-switch-store';
-import { getPublishingQuiescenceState } from '@/tree/publishing/quiescence-store';
+import {
+  evaluatePublishingAdmission,
+  type PublishingAdmissionDenyReason,
+} from '@/tree/publishing/publishing-admission';
 import {
   evaluatePublishApprovalPolicy,
   getPublishLedgerRecord,
@@ -19,6 +22,7 @@ import { sanitizeError } from './publish-url-utils';
 export type PreDispatchRevalidationOutcome =
   | { readonly kind: 'proceed'; readonly job: PublishingJob }
   | { readonly kind: 'already_dispatched'; readonly externalPostId: string }
+  | { readonly kind: 'deferred'; readonly reason: PublishingAdmissionDenyReason }
   | { readonly kind: 'stop'; readonly error?: string };
 
 export interface RevalidateBeforeProviderDispatchArgs {
@@ -82,15 +86,58 @@ export async function revalidateBeforeProviderDispatch(
     return { kind: 'stop', error: 'CLAIM_OWNERSHIP_LOST' };
   }
 
-  const quiescence = await getPublishingQuiescenceState();
-  if (quiescence.active || !quiescence.known) {
-    await db
-      .from('publishing_jobs')
-      .update({ status: 'scheduled', claim_token: null, claimed_at: null })
-      .eq('id', jobId);
+  const admission = await evaluatePublishingAdmission();
+  if (!admission.allowed) {
+    const nextGeneration = Math.max((row.updated_at ?? 0) + 1, nowSec);
+    const rawDb = unwrapRawD1(db);
+    if (rawDb) {
+      if (executionToken) {
+        await rawDb
+          .prepare(
+            `UPDATE publishing_jobs
+             SET status = 'scheduled',
+                 claim_token = NULL,
+                 claimed_at = NULL,
+                 updated_at = MAX(COALESCE(updated_at, 0) + 1, ?1)
+             WHERE id = ?2
+               AND claim_token = ?3
+               AND status IN ('uploading', 'processing')
+               AND external_post_id IS NULL
+               AND reconciliation_state IS NULL`,
+          )
+          .bind(nowSec, jobId, executionToken)
+          .run();
+      } else {
+        await rawDb
+          .prepare(
+            `UPDATE publishing_jobs
+             SET status = 'scheduled',
+                 claim_token = NULL,
+                 claimed_at = NULL,
+                 updated_at = MAX(COALESCE(updated_at, 0) + 1, ?1)
+             WHERE id = ?2
+               AND claim_token IS NULL
+               AND status IN ('uploading', 'processing')
+               AND external_post_id IS NULL
+               AND reconciliation_state IS NULL`,
+          )
+          .bind(nowSec, jobId)
+          .run();
+      }
+    } else {
+      await db
+        .from('publishing_jobs')
+        .update({
+          status: 'scheduled',
+          claim_token: null,
+          claimed_at: null,
+          updated_at: nextGeneration,
+        })
+        .eq('id', jobId);
+    }
     return {
-      kind: 'stop',
-      error: quiescence.known ? 'PUBLISHING_QUIESCENCE_ACTIVE' : 'PUBLISHING_QUIESCENCE_UNKNOWN',
+      kind: 'deferred',
+      reason: admission.reason,
     };
   }
 

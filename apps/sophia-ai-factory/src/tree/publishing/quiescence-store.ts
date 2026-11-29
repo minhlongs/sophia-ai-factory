@@ -1,14 +1,10 @@
 /**
  * Publishing Quiescence Store
  *
- * Non-destructive pause control for scheduled publishing. When active,
- * the scheduler skips dispatching due jobs and pre-dispatch guards release
- * claims back to `scheduled` instead of marking jobs `failed`.
- *
- * Hierarchy:
- * 1. In-memory hot cache (10s TTL)
- * 2. Cloudflare KV namespace (edge replication, if bound)
- * 3. Encrypted Cloudflare D1 via platform-config-repo (durable persistence)
+ * Non-destructive pause control for scheduled and direct publishing.
+ * D1 is the single authoritative source of truth for all publishing admission
+ * decisions. Isolate memory cache and Cloudflare KV may support presentation
+ * and diagnostics only (`authoritative: false`), never authorize provider dispatch.
  *
  * Layer: tree/publishing (Domain Logic)
  * @module tree/publishing/quiescence-store
@@ -28,9 +24,29 @@ const CACHE_TTL_MS = 10_000;
 
 let cachedState: { active: boolean; cachedAtMs: number } | null = null;
 
+export type PublishingQuiescenceStatus = 'active' | 'inactive' | 'unknown';
+export type PublishingQuiescencePhase = 'ACTIVE' | 'PAUSING' | 'QUIESCED' | 'UNKNOWN';
+
 export interface PublishingQuiescenceState {
   active: boolean;
   known: boolean;
+  status: PublishingQuiescenceStatus;
+  source: 'd1' | 'kv' | 'memory' | 'error';
+  phase: PublishingQuiescencePhase;
+}
+
+export interface GetPublishingQuiescenceOptions {
+  /**
+   * When true (default), bypasses isolate memory cache and KV and reads
+   * directly from authoritative D1. Set to false ONLY for non-authoritative
+   * presentation/diagnostics.
+   */
+  authoritative?: boolean;
+  /**
+   * Optional count of in-flight provider operations. When quiescence is active
+   * and activeOperationsCount > 0, phase is reported as PAUSING instead of QUIESCED.
+   */
+  activeOperationsCount?: number;
 }
 
 function getKv(): KVNamespace | null {
@@ -40,24 +56,118 @@ function getKv(): KVNamespace | null {
   return g ?? null;
 }
 
+function resolvePhase(
+  status: PublishingQuiescenceStatus,
+  activeOperationsCount = 0,
+): PublishingQuiescencePhase {
+  if (status === 'unknown') return 'UNKNOWN';
+  if (status === 'inactive') return 'ACTIVE';
+  return activeOperationsCount > 0 ? 'PAUSING' : 'QUIESCED';
+}
+
+/**
+ * Reads the authoritative publishing quiescence state directly from D1.
+ * Bypasses isolate memory cache and KV so stale caches can never authorize
+ * provider dispatch.
+ *
+ * Semantics:
+ * - `'true'` -> explicitly active (`known: true, status: 'active'`)
+ * - `'false'` or `null` (absent record default) -> explicitly inactive (`known: true, status: 'inactive'`)
+ * - any other value or D1 error -> fail closed (`known: false, status: 'unknown'`)
+ */
+export async function getAuthoritativePublishingQuiescenceState(
+  options?: { activeOperationsCount?: number },
+): Promise<PublishingQuiescenceState> {
+  const activeOps = options?.activeOperationsCount ?? 0;
+  try {
+    const configVal = await getPlatformConfigStrict(QUIESCENCE_D1_KEY);
+    if (configVal === 'true') {
+      cachedState = { active: true, cachedAtMs: Date.now() };
+      return {
+        active: true,
+        known: true,
+        status: 'active',
+        source: 'd1',
+        phase: resolvePhase('active', activeOps),
+      };
+    }
+    if (configVal === 'false' || configVal === null) {
+      cachedState = { active: false, cachedAtMs: Date.now() };
+      return {
+        active: false,
+        known: true,
+        status: 'inactive',
+        source: 'd1',
+        phase: resolvePhase('inactive', activeOps),
+      };
+    }
+
+    logger.warn('[quiescence-store] Unexpected D1 quiescence value; failing closed', {
+      valueLength: String(configVal).length,
+    });
+    return {
+      active: false,
+      known: false,
+      status: 'unknown',
+      source: 'error',
+      phase: 'UNKNOWN',
+    };
+  } catch (err) {
+    logger.warn('[quiescence-store] Authoritative D1 read failed; failing closed', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return {
+      active: false,
+      known: false,
+      status: 'unknown',
+      source: 'error',
+      phase: 'UNKNOWN',
+    };
+  }
+}
+
 /**
  * Reads the current publishing quiescence state.
- * Returns `{ active: false, known: false }` if the backing store cannot be read.
+ * Defaults to authoritative D1 reads (`authoritative: true`).
+ * Pass `{ authoritative: false }` only for presentation/diagnostics.
  */
-export async function getPublishingQuiescenceState(): Promise<PublishingQuiescenceState> {
+export async function getPublishingQuiescenceState(
+  options?: GetPublishingQuiescenceOptions,
+): Promise<PublishingQuiescenceState> {
+  const authoritative = options?.authoritative ?? true;
+  const activeOps = options?.activeOperationsCount ?? 0;
+
+  if (authoritative) {
+    return getAuthoritativePublishingQuiescenceState({ activeOperationsCount: activeOps });
+  }
+
   const now = Date.now();
   if (cachedState && now - cachedState.cachedAtMs < CACHE_TTL_MS) {
-    return { active: cachedState.active, known: true };
+    const status: PublishingQuiescenceStatus = cachedState.active ? 'active' : 'inactive';
+    return {
+      active: cachedState.active,
+      known: true,
+      status,
+      source: 'memory',
+      phase: resolvePhase(status, activeOps),
+    };
   }
 
   const kv = getKv();
   if (kv) {
     try {
       const kvVal = await kv.get(QUIESCENCE_KV_KEY);
-      if (kvVal !== null) {
+      if (kvVal === 'true' || kvVal === 'false') {
         const active = kvVal === 'true';
+        const status: PublishingQuiescenceStatus = active ? 'active' : 'inactive';
         cachedState = { active, cachedAtMs: now };
-        return { active, known: true };
+        return {
+          active,
+          known: true,
+          status,
+          source: 'kv',
+          phase: resolvePhase(status, activeOps),
+        };
       }
     } catch (err) {
       logger.warn('[quiescence-store] KV read failed, falling back to D1', {
@@ -66,21 +176,12 @@ export async function getPublishingQuiescenceState(): Promise<PublishingQuiescen
     }
   }
 
-  try {
-    const configVal = await getPlatformConfigStrict(QUIESCENCE_D1_KEY);
-    const active = configVal === 'true';
-    cachedState = { active, cachedAtMs: now };
-    return { active, known: true };
-  } catch (err) {
-    logger.warn('[quiescence-store] D1 read failed', {
-      error: err instanceof Error ? err.message : String(err),
-    });
-    return { active: false, known: false };
-  }
+  return getAuthoritativePublishingQuiescenceState({ activeOperationsCount: activeOps });
 }
 
 /**
- * Persists the publishing quiescence state across in-memory cache, KV, and encrypted D1.
+ * Persists the publishing quiescence state to authoritative D1 first,
+ * then best-effort mirrors to KV and isolate memory cache for diagnostics.
  * Returns `false` if the durable D1 store is unavailable.
  */
 export async function setPublishingQuiescenceState(

@@ -7,6 +7,7 @@ import { logger } from '@/seed/utils/logger-utility';
 import { createServerClient } from '@/seed/db/client';
 import { getDecryptedCredentials } from '@/tree/publishing/credential-manager';
 import { getAdapter } from '@/tree/publishing/token-refresh-service';
+import { evaluatePublishingAdmission } from '@/tree/publishing/publishing-admission';
 import { producePublishProvenance } from '@/tree/youtube-strategy/provenance-producer';
 import {
   createVideoPublish,
@@ -54,6 +55,16 @@ export async function publishVideo(
 
     if (input.scheduledAt && new Date(input.scheduledAt) > new Date()) {
       return { success: true, publishId: publish.id };
+    }
+
+    const admission = await evaluatePublishingAdmission();
+    if (!admission.allowed) {
+      return {
+        success: false,
+        deferred: true,
+        error: admission.reason,
+        code: admission.reason,
+      };
     }
 
     const creds = await getDecryptedCredentials(userId, input.platform);

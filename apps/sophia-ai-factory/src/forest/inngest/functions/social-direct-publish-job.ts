@@ -10,6 +10,7 @@ import { inngest } from '@/seed/inngest/client';
 import type { SocialPublishResult } from '@/seed/types/social-publisher-types';
 import { decryptTokenVault } from '@/seed/security/oauth-token-vault';
 import { getAffiliateKillSwitchState } from '@/tree/affiliate/kill-switch/kill-switch-store';
+import { evaluatePublishingAdmission } from '@/tree/publishing/publishing-admission';
 import { isProvenanceBlockedError } from '@/tree/publishing/synthetic-media-disclosure';
 import { getCredential, upsertCredential } from '@/land/social/platform-credentials-store';
 import { claimPublishJobForUpload, getPublishJob, updatePublishJobStatus } from '@/land/social/publish-job-store';
@@ -137,10 +138,15 @@ export async function processSocialDirectPublishJob({
     return { status: 'AWAITING_APPROVAL', jobId: data.jobId, reason: approval.state.reason };
   }
 
-  // Step 4: Dispatch upload chunk / container
-  const uploadResult = await step.run('dispatch-platform-upload', async () => {
+  // Step 4: Dispatch upload chunk / container (enforce authoritative quiescence immediately before provider mutation)
+  const uploadOutcome = await step.run('dispatch-platform-upload', async () => {
+    const admission = await evaluatePublishingAdmission();
+    if (!admission.allowed) {
+      return { deferred: true as const, reason: admission.reason };
+    }
     try {
-      return await executePlatformUploadAdapter(data, vaultToken.accessToken, approval.compliance);
+      const uploaded = await executePlatformUploadAdapter(data, vaultToken.accessToken, approval.compliance);
+      return { deferred: false as const, uploaded };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       await updatePublishJobStatus(data.jobId, 'FAILED', { error: msg });
@@ -150,6 +156,11 @@ export async function processSocialDirectPublishJob({
       throw err;
     }
   });
+
+  if (uploadOutcome.deferred) {
+    return { status: 'DEFERRED_QUIESCENCE', jobId: data.jobId, reason: uploadOutcome.reason };
+  }
+  const uploadResult = uploadOutcome.uploaded;
 
   // Step 5: Update publish job status
   return await step.run('reconcile-publish-status', async () => {
