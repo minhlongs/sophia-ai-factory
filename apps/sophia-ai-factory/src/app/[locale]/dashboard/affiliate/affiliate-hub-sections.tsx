@@ -56,6 +56,9 @@ export async function AffiliateHubSupplementarySections({
   const workspacePartners =
     cloudGate.ok && db ? await queryWorkspacePartners(db, userId).catch(() => []) : [];
 
+  const { getAffiliateKillSwitchState } = await import('@/tree/affiliate/kill-switch/kill-switch-store');
+  const killState = await getAffiliateKillSwitchState(userId).catch(() => ({ active: true, known: false }));
+
   const snapshot: CockpitExecutiveSnapshot = {
     tenantId: userId,
     generatedAtMs: Date.now(),
@@ -71,12 +74,12 @@ export async function AffiliateHubSupplementarySections({
       prunedHooksCount: 0,
     },
     topPerformingHooks: [],
-    killSwitchActive: false,
+    killSwitchActive: killState.active || !killState.known,
   };
 
   const portalKpi: PartnerLedgerKpiData = {
     availablePayoutCents,
-    availablePayoutVnd: availablePayoutCents * 254,
+    availablePayoutVnd: 0,
     pendingHoldCents: pendingPayoutCents,
     nextHoldReleaseDays: 14,
     totalSettledCents: Math.max(0, totalEarningsCents - pendingPayoutCents),
@@ -86,7 +89,7 @@ export async function AffiliateHubSupplementarySections({
     partnerCode,
     commissionRatePct,
     defaultRail: 'VIETQR',
-    maskedDestination: '•••••••• (Self-Serve)',
+    maskedDestination: '—',
   };
 
   return (

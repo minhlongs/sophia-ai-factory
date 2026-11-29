@@ -25,36 +25,40 @@ export async function fetchRecentTransactions(
     const db = createServerClient();
 
     const result = await db
-      .from('transactions')
-      .select('id, created_at, customer_name, amount_cents, status')
+      .from('orders')
+      .select('id, created_at, amount_cents, status, plan_tier')
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
       .limit(limit);
 
-    if (result.error || !result.data) {
+    if (result.error) {
+      logger.warn('[dashboard] Failed to fetch orders', { error: result.error });
+      return { ok: false, error: 'Failed to load transactions' };
+    }
+    if (!result.data) {
       return { ok: true, data: [] };
     }
 
     const rows = result.data as Array<{
       id: string;
       created_at: string;
-      customer_name: string;
       amount_cents: number;
       status: string;
+      plan_tier?: string | null;
     }>;
 
     const transactions = rows.map(row => ({
       id: row.id,
       date: row.created_at,
-      customer: row.customer_name,
-      amount: `$${(row.amount_cents / 100).toFixed(2)}`,
+      customer: row.plan_tier || 'Subscription',
+      amount: `$${((row.amount_cents || 0) / 100).toFixed(2)}`,
       status: row.status,
     }));
 
     return { ok: true, data: transactions };
   } catch (error) {
     logger.warn('[dashboard] Could not fetch transactions', toError(error));
-    return { ok: true, data: [] };
+    return { ok: false, error: 'Failed to load transactions' };
   }
 }
 
@@ -69,12 +73,16 @@ export async function fetchRevenueData(
     const db = createServerClient();
 
     const result = await db
-      .from('transactions')
+      .from('orders')
       .select('created_at, amount_cents, status')
       .eq('user_id', userId)
       .order('created_at', { ascending: true });
 
-    if (result.error || !result.data || result.data.length === 0) {
+    if (result.error) {
+      logger.warn('[dashboard] Failed to fetch revenue orders', { error: result.error });
+      return { ok: false, error: 'Failed to load revenue data' };
+    }
+    if (!result.data || result.data.length === 0) {
       return { ok: true, data: [] };
     }
 

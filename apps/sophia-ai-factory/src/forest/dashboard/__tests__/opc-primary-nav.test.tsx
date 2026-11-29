@@ -41,11 +41,13 @@ describe('OPC primary navigation', () => {
     }
   });
 
-  it('renders 7 customer-facing primary groups including Distribution Center & Approvals, keeps all 18 deep links for admins, and separates Refer Sophia', () => {
+  it('renders 9 customer-facing primary groups including Offers, Campaigns, Distribution Center & Approvals, keeps all 18 deep links for admins, and separates Refer Sophia', () => {
     const { container } = render(<DashboardSidebarNav isAdmin />);
 
     const primaryNav = screen.getByRole('navigation', { name: 'Platform Navigation' });
-    expect(within(primaryNav).getAllByRole('link')).toHaveLength(7);
+    expect(within(primaryNav).getAllByRole('link')).toHaveLength(9);
+    expect(container.querySelector('a[href="/dashboard/affiliate"]')).not.toBeNull();
+    expect(container.querySelector('a[href="/dashboard/campaigns"]')).not.toBeNull();
     expect(container.querySelector('a[href="/dashboard/publish/queue"]')).not.toBeNull();
     expect(container.querySelector('a[href="/dashboard/approvals"]')).not.toBeNull();
 
@@ -64,7 +66,7 @@ describe('OPC primary navigation', () => {
   it('renders Vietnamese primary labels including Trung tâm Phân phối and Cần duyệt for normal customers without admin modules', () => {
     const { container } = render(<DashboardSidebarNav isVi={true} isAdmin={false} />);
     const primaryNav = screen.getByRole('navigation', { name: 'Nền Tảng AI' });
-    expect(within(primaryNav).getAllByRole('link').length).toBe(7);
+    expect(within(primaryNav).getAllByRole('link').length).toBe(9);
     expect(screen.getByText('Trung tâm Phân phối')).toBeDefined();
     expect(screen.getByText('Cần duyệt')).toBeDefined();
     expect(screen.getByText('Kết quả')).toBeDefined();

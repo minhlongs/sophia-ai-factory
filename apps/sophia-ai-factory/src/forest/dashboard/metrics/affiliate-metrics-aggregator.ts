@@ -19,37 +19,40 @@ export async function fetchTopAffiliates(
     const db = createServerClient();
 
     const result = await db
-      .from('affiliates')
-      .select('id, name, initials, avatar_url, stats, total_commission')
+      .from('affiliate_partners')
+      .select('id, partner_code, tier, total_earnings_cents, total_conversions')
       .eq('user_id', userId)
-      .order('total_commission', { ascending: false })
+      .order('total_earnings_cents', { ascending: false })
       .limit(limit);
 
-    if (result.error || !result.data) {
+    if (result.error) {
+      logger.warn('[dashboard] Failed to fetch affiliate partners', { error: result.error });
+      return { ok: false, error: 'Failed to load affiliate data' };
+    }
+    if (!result.data) {
       return { ok: true, data: [] };
     }
 
     const affiliates = (
       result.data as Array<{
         id: string;
-        name: string;
-        initials: string;
-        avatar_url: string | null;
-        stats: string;
-        total_commission: number;
+        partner_code: string;
+        tier?: string | null;
+        total_earnings_cents: number;
+        total_conversions: number;
       }>
     ).map((aff) => ({
       id: aff.id,
-      name: aff.name,
-      initials: aff.initials,
-      avatar: aff.avatar_url,
-      stats: aff.stats,
-      commission: `+$${aff.total_commission.toFixed(0)}`,
+      name: aff.partner_code,
+      initials: aff.partner_code.slice(0, 2).toUpperCase(),
+      avatar: null,
+      stats: `${aff.total_conversions || 0} conversions`,
+      commission: `+$${((aff.total_earnings_cents || 0) / 100).toFixed(2)}`,
     }));
 
     return { ok: true, data: affiliates };
   } catch (error) {
     logger.warn('[dashboard] Could not fetch affiliates', toError(error));
-    return { ok: true, data: [] };
+    return { ok: false, error: 'Failed to load affiliate data' };
   }
 }

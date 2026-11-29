@@ -63,7 +63,7 @@ export function ApprovalQueue({ workspaceId }: ApprovalQueueProps) {
         <ApprovalExecutiveHeader approvals={[]} />
         <div className="flex items-center justify-center py-12 text-muted-foreground">
           <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-          <span className="ml-3 text-sm">{t('emptyDescription')}</span>
+          <span className="ml-3 text-sm">Loading approvals…</span>
         </div>
       </div>
     );
@@ -73,10 +73,10 @@ export function ApprovalQueue({ workspaceId }: ApprovalQueueProps) {
     return (
       <div className="space-y-4">
         <ApprovalExecutiveHeader approvals={[]} />
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
           <div className="flex items-center gap-2 font-medium">
             <AlertTriangle className="h-4 w-4" />
-            {t('actions.rejectSuccess')}
+            <span>Failed to load approvals</span>
           </div>
           <p className="mt-1">{error}</p>
           <button
@@ -84,7 +84,7 @@ export function ApprovalQueue({ workspaceId }: ApprovalQueueProps) {
             onClick={loadApprovals}
             className="mt-3 rounded-md border border-destructive/30 px-3 py-1.5 text-xs hover:bg-destructive/10"
           >
-            {t('emptyTitle')}
+            Retry
           </button>
         </div>
       </div>
