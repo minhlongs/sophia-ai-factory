@@ -4,7 +4,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { getCsrfHeaders } from '@/seed/security/use-csrf-token';
 import type { PublishJob } from './modules';
 
-export function usePublishQueue(locale: string) {
+export interface UsePublishQueueOptions {
+  videoId?: string;
+  campaignId?: string;
+}
+
+export function usePublishQueue(locale: string, options?: UsePublishQueueOptions) {
+  const videoId = options?.videoId?.trim() || '';
+  const campaignId = options?.campaignId?.trim() || '';
+
   const [jobs, setJobs] = useState<PublishJob[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -16,19 +24,33 @@ export function usePublishQueue(locale: string) {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch('/api/publish/queue');
+      const params = new URLSearchParams();
+      if (videoId) params.set('videoId', videoId);
+      if (campaignId) params.set('campaignId', campaignId);
+      const query = params.toString();
+      const url = query ? `/api/publish/queue?${query}` : '/api/publish/queue';
+
+      const response = await fetch(url, { credentials: 'include' });
       if (!response.ok) {
-        throw new Error('Failed to fetch publish queue');
+        const errBody = (await response.json().catch(() => ({}))) as { error?: string };
+        throw new Error(
+          errBody.error ||
+            (locale === 'vi' ? 'Không thể tải hàng đợi đăng bài' : 'Failed to fetch publish queue'),
+        );
       }
       const data = (await response.json()) as { jobs: PublishJob[]; showApprovalBanner: boolean };
       setJobs(data.jobs || []);
       setShowApprovalBanner(data.showApprovalBanner || false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load queue');
+      setError(
+        err instanceof Error
+          ? err.message
+          : (locale === 'vi' ? 'Không thể tải hàng đợi đăng bài' : 'Failed to load queue'),
+      );
     } finally {
       setIsLoading(false);
     }
-  }, [locale]);
+  }, [locale, videoId, campaignId]);
 
   useEffect(() => {
     void fetchJobs();
@@ -47,12 +69,18 @@ export function usePublishQueue(locale: string) {
 
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(data.error || 'Approval failed');
+        throw new Error(
+          data.error || (locale === 'vi' ? 'Phê duyệt thất bại' : 'Approval failed'),
+        );
       }
 
       await fetchJobs();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Approval failed');
+      setError(
+        err instanceof Error
+          ? err.message
+          : (locale === 'vi' ? 'Phê duyệt thất bại' : 'Approval failed'),
+      );
     } finally {
       setApprovingJobId(null);
     }
@@ -71,12 +99,18 @@ export function usePublishQueue(locale: string) {
 
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(data.error || 'Retry failed');
+        throw new Error(
+          data.error || (locale === 'vi' ? 'Thử lại thất bại' : 'Retry failed'),
+        );
       }
 
       await fetchJobs();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Retry failed');
+      setError(
+        err instanceof Error
+          ? err.message
+          : (locale === 'vi' ? 'Thử lại thất bại' : 'Retry failed'),
+      );
     } finally {
       setRetryingJobId(null);
     }

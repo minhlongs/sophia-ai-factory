@@ -1,14 +1,17 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Link2, Unlink, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useLocale } from 'next-intl';
+import { Link2, Unlink, CheckCircle2, AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
 import { getCsrfHeaders } from '@/seed/security/use-csrf-token';
 
-interface ConnectedChannel {
-  id: string;
+interface ChannelAccount {
+  channelId: string;
   provider: string;
-  display_name?: string | null;
-  status?: string | null;
+  externalAccountId: string | null;
+  displayName: string | null;
+  status: string;
+  expiresAt: number | null;
 }
 
 const SOCIAL_PROVIDERS = [
@@ -19,118 +22,274 @@ const SOCIAL_PROVIDERS = [
 ] as const;
 
 export function SettingsConnectionsSection() {
-  const [channels, setChannels] = useState<ConnectedChannel[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [busyProvider, setBusyProvider] = useState<string | null>(null);
+  const locale = useLocale();
+  const isVi = locale === 'vi';
 
-  const loadChannels = async () => {
+  const [accounts, setAccounts] = useState<ChannelAccount[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [busyChannelId, setBusyChannelId] = useState<string | null>(null);
+  const [accountErrors, setAccountErrors] = useState<Record<string, string>>({});
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const loadChannels = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    setLoadError(null);
     try {
       const res = await fetch('/api/v1/integrations/channels', { credentials: 'include' });
-      if (!res.ok) throw new Error(`Failed to load connections (HTTP ${res.status})`);
-      const data = (await res.json()) as { channels?: ConnectedChannel[] };
-      setChannels(data.channels ?? []);
+      const data = (await res.json().catch(() => ({}))) as {
+        accounts?: ChannelAccount[];
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(
+          data.error ||
+            (isVi
+              ? `Không thể tải danh sách kênh (HTTP ${res.status})`
+              : `Failed to load connections (HTTP ${res.status})`),
+        );
+      }
+      setAccounts(Array.isArray(data.accounts) ? data.accounts : []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load connections');
+      setLoadError(
+        err instanceof Error
+          ? err.message
+          : isVi
+            ? 'Không thể tải danh sách kênh'
+            : 'Failed to load connections',
+      );
     } finally {
       setLoading(false);
     }
-  };
+  }, [isVi]);
 
   useEffect(() => {
     void loadChannels();
-  }, []);
+  }, [loadChannels]);
 
-  const handleDisconnect = async (provider: string) => {
-    setBusyProvider(provider);
-    setError(null);
+  const handleDisconnect = async (account: ChannelAccount) => {
+    setBusyChannelId(account.channelId);
+    setSuccessMessage(null);
+    setAccountErrors((prev) => {
+      const next = { ...prev };
+      delete next[account.channelId];
+      return next;
+    });
+
     try {
-      const res = await fetch(`/api/v1/integrations/channels/${encodeURIComponent(provider)}`, {
-        method: 'DELETE',
-        credentials: 'include',
-        headers: { ...getCsrfHeaders() },
-      });
-      if (!res.ok) throw new Error(`Disconnect failed (HTTP ${res.status})`);
+      const res = await fetch(
+        `/api/v1/integrations/channels?channelId=${encodeURIComponent(account.channelId)}`,
+        {
+          method: 'DELETE',
+          credentials: 'include',
+          headers: { ...getCsrfHeaders() },
+        },
+      );
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        throw new Error(
+          data.error ||
+            (isVi
+              ? `Ngắt kết nối thất bại (HTTP ${res.status})`
+              : `Disconnect failed (HTTP ${res.status})`),
+        );
+      }
+      setSuccessMessage(
+        isVi
+          ? `Đã ngắt kết nối ${account.displayName || account.provider}.`
+          : `Disconnected ${account.displayName || account.provider}.`,
+      );
       await loadChannels();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Disconnect failed');
+      const msg =
+        err instanceof Error
+          ? err.message
+          : isVi
+            ? 'Ngắt kết nối thất bại'
+            : 'Disconnect failed';
+      setAccountErrors((prev) => ({ ...prev, [account.channelId]: msg }));
     } finally {
-      setBusyProvider(null);
+      setBusyChannelId(null);
     }
   };
 
   return (
-    <section data-testid="settings-connections-panel" className="bg-card rounded-2xl p-6 shadow-sm border border-border space-y-5">
-      <div>
-        <h2 className="text-lg font-bold text-foreground">Social &amp; Publishing Connections</h2>
-        <p className="text-xs text-muted-foreground mt-1">
-          Connect authorized OAuth channels for Omnichannel Distribution (YouTube, Facebook, TikTok, Instagram).
-        </p>
+    <section
+      data-testid="settings-connections-panel"
+      className="bg-card rounded-[28px] p-6 shadow-sm border border-border/80 space-y-6"
+    >
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-foreground">
+            {isVi ? 'Kết nối kênh mạng xã hội & xuất bản' : 'Social & Publishing Connections'}
+          </h2>
+          <p className="text-xs text-muted-foreground mt-1">
+            {isVi
+              ? 'Kết nối các tài khoản OAuth cho phân phối đa kênh (YouTube, Facebook, TikTok, Instagram). Hỗ trợ nhiều tài khoản cho mỗi nền tảng.'
+              : 'Connect authorized OAuth accounts for Omnichannel Distribution (YouTube, Facebook, TikTok, Instagram). Multiple accounts per provider are supported.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void loadChannels()}
+          disabled={loading}
+          className="inline-flex items-center justify-center gap-1.5 rounded-full border border-border bg-muted/40 px-4 min-h-[44px] text-xs font-semibold text-foreground hover:bg-muted transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+          {isVi ? 'Làm mới' : 'Refresh'}
+        </button>
       </div>
 
-      {error && (
-        <div role="alert" className="flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+      {loadError && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs text-destructive"
+        >
           <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>{error}</span>
+          <span>{loadError}</span>
+        </div>
+      )}
+
+      {successMessage && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-700 dark:text-emerald-300"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>{successMessage}</span>
         </div>
       )}
 
       {loading ? (
         <div className="flex items-center gap-2 text-xs text-muted-foreground py-4">
           <Loader2 className="h-4 w-4 animate-spin" />
-          <span>Loading channel connections…</span>
+          <span>{isVi ? 'Đang tải kết nối kênh…' : 'Loading channel connections…'}</span>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {SOCIAL_PROVIDERS.map(({ id, label }) => {
-            const match = channels.find((c) => c.provider?.toLowerCase() === id);
-            const isConnected = !!match && match.status !== 'revoked' && match.status !== 'expired';
-            const stateLabel = !match
-              ? 'NOT_CONNECTED'
-              : match.status === 'expired'
-                ? 'REAUTHORIZATION_REQUIRED'
-                : 'CONNECTED';
+        <div className="space-y-5">
+          {accounts.length > 0 && (
+            <div className="space-y-2.5">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {isVi ? 'Tài khoản đã kết nối' : 'Connected Accounts'}
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {accounts.map((account) => {
+                  const isBusy = busyChannelId === account.channelId;
+                  const inlineError = accountErrors[account.channelId];
+                  const isActive = account.status === 'active';
+                  const statusLabel = isActive
+                    ? isVi
+                      ? 'Đang hoạt động'
+                      : 'ACTIVE'
+                    : account.status === 'expired'
+                      ? isVi
+                        ? 'Cần ủy quyền lại'
+                        : 'REAUTHORIZATION_REQUIRED'
+                      : account.status.toUpperCase();
 
-            return (
-              <div
-                key={id}
-                data-testid={`connection-card-${id}`}
-                className="flex items-center justify-between rounded-xl border border-border bg-background p-4"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-foreground">{label}</span>
-                    {isConnected && <CheckCircle2 className="h-4 w-4 text-emerald-500" />}
-                  </div>
-                  <p className="text-[11px] font-mono text-muted-foreground mt-0.5">
-                    {stateLabel}{match?.display_name ? ` • ${match.display_name}` : ''}
-                  </p>
-                </div>
+                  return (
+                    <div
+                      key={account.channelId}
+                      data-testid={`connected-account-${account.channelId}`}
+                      className="rounded-2xl border border-border bg-muted/30 p-4 space-y-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-semibold text-foreground truncate">
+                              {account.displayName || account.externalAccountId || account.provider}
+                            </span>
+                            {isActive ? (
+                              <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+                            ) : (
+                              <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
+                            )}
+                          </div>
+                          <p className="text-[11px] font-mono text-muted-foreground mt-0.5 truncate">
+                            {account.provider.toUpperCase()} • {statusLabel}
+                          </p>
+                        </div>
 
-                {isConnected ? (
-                  <button
-                    type="button"
-                    disabled={busyProvider === id}
-                    onClick={() => void handleDisconnect(id)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50"
-                  >
-                    {busyProvider === id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Unlink className="h-3.5 w-3.5" />}
-                    Disconnect
-                  </button>
-                ) : (
-                  <a
-                    href={`/api/oauth/${id}/connect`}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
-                  >
-                    <Link2 className="h-3.5 w-3.5" />
-                    Connect
-                  </a>
-                )}
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleDisconnect(account)}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-full border border-destructive/30 bg-destructive/5 px-4 min-h-[44px] text-xs font-semibold text-destructive hover:bg-destructive/15 transition-colors disabled:opacity-50 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
+                        >
+                          {isBusy ? (
+                            <>
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              {isVi ? 'Đang xử lý…' : 'Working…'}
+                            </>
+                          ) : (
+                            <>
+                              <Unlink className="h-3.5 w-3.5" />
+                              {isVi ? 'Ngắt kết nối' : 'Disconnect'}
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      {inlineError && (
+                        <div
+                          role="alert"
+                          className="flex items-center gap-1.5 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-[11px] text-destructive"
+                        >
+                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                          <span>{inlineError}</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
+            </div>
+          )}
+
+          <div className="space-y-2.5">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {isVi ? 'Thêm kết nối nền tảng' : 'Connect a Provider'}
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {SOCIAL_PROVIDERS.map(({ id, label }) => {
+                const count = accounts.filter((a) => a.provider.toLowerCase() === id).length;
+                return (
+                  <div
+                    key={id}
+                    data-testid={`connection-card-${id}`}
+                    className="flex items-center justify-between rounded-2xl border border-border bg-background p-4"
+                  >
+                    <div>
+                      <span className="text-sm font-semibold text-foreground">{label}</span>
+                      <p className="text-[11px] font-mono text-muted-foreground mt-0.5">
+                        {count > 0
+                          ? isVi
+                            ? `${count} tài khoản đã kết nối`
+                            : `${count} account${count > 1 ? 's' : ''} connected`
+                          : isVi
+                            ? 'Chưa kết nối'
+                            : 'NOT_CONNECTED'}
+                      </p>
+                    </div>
+
+                    <a
+                      href={`/api/oauth/${id}/connect`}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full bg-primary px-4 min-h-[44px] text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      <Link2 className="h-3.5 w-3.5" />
+                      {count > 0
+                        ? isVi
+                          ? 'Thêm tài khoản'
+                          : 'Add Account'
+                        : isVi
+                          ? 'Kết nối'
+                          : 'Connect'}
+                    </a>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
     </section>

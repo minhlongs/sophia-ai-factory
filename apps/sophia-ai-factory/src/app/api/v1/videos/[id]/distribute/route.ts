@@ -7,7 +7,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
-import { verifyWorkspaceAccess } from '@/seed/auth/workspace-access';
+import { resolveRequestWorkspace, verifyWorkspaceAccess } from '@/seed/auth/workspace-access';
 import { createServerClient } from '@/seed/db/client';
 import { schedulePublish } from '@/forest/publishing/schedule-publish';
 import { parseCanonicalPrivateR2Uri } from '@/land/video/publishing/private-media-resolver';
@@ -17,7 +17,9 @@ import {
   distributeSchema,
   clampDistributeScheduleTime,
   findUnsupportedChannelProviders,
+  resolveExplicitChannels,
   resolveConnectedChannels,
+  type ResolvedChannelTarget,
 } from './distribute-helpers';
 
 export const dynamic = 'force-dynamic';
@@ -36,6 +38,22 @@ export async function POST(
 
     if (!videoId) return NextResponse.json({ error: 'Missing video id' }, { status: 400 });
 
+    const db = createServerClient().unwrap();
+    const workspace = await resolveRequestWorkspace({
+      userId: user.id,
+      headers: req.headers,
+      cookies: req.cookies,
+      isMutation: true,
+      db,
+    });
+    if (!workspace.ok) {
+      return NextResponse.json(
+        { code: workspace.code, error: workspace.error },
+        { status: workspace.status },
+      );
+    }
+    const { workspaceId } = workspace;
+
     let body: unknown;
     try {
       body = await req.json();
@@ -50,20 +68,9 @@ export async function POST(
         { status: 422 },
       );
     }
-    const { channelProviders, caption, scheduledAt } = parsed.data;
-    const unsupportedProviders = findUnsupportedChannelProviders(channelProviders);
-    if (unsupportedProviders.length > 0) {
-      return NextResponse.json(
-        {
-          code: 'PROVIDER_NOT_IMPLEMENTED',
-          error: 'Selected channel provider does not have an executable publisher adapter',
-          unsupportedProviders,
-        },
-        { status: 422 },
-      );
-    }
+
+    const { channelIds, channelProviders, caption, scheduledAt } = parsed.data;
     const resolvedScheduledAt = clampDistributeScheduleTime(scheduledAt);
-    const db = createServerClient().unwrap();
 
     const videoRow = await db
       .prepare('SELECT user_id, video_url FROM videos WHERE id = ? LIMIT 1')
@@ -71,59 +78,112 @@ export async function POST(
       .first<{ user_id: string; video_url?: string | null }>();
 
     if (!videoRow) return NextResponse.json({ error: 'Video not found' }, { status: 404 });
-    if (videoRow.user_id !== user.id) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (videoRow.user_id !== user.id) {
+      const hasOwnerWorkspace = await verifyWorkspaceAccess(workspaceId, videoRow.user_id, db).catch(() => false);
+      if (!hasOwnerWorkspace) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+    }
 
     const parsedPrivateMedia = videoRow.video_url ? parseCanonicalPrivateR2Uri(videoRow.video_url) : null;
     if (parsedPrivateMedia) {
-      const hasWorkspaceAccess = await verifyWorkspaceAccess(parsedPrivateMedia.orgId, user.id).catch(() => false);
+      const hasWorkspaceAccess = await verifyWorkspaceAccess(parsedPrivateMedia.orgId, user.id, db).catch(() => false);
       if (!hasWorkspaceAccess) {
         return NextResponse.json({ code: 'WORKSPACE_FORBIDDEN', error: 'Workspace access denied' }, { status: 403 });
       }
     }
 
-    const { channelMap, missingProviders } = await resolveConnectedChannels(
-      db,
-      user.id,
-      channelProviders,
-    );
+    let targets: ResolvedChannelTarget[] = [];
 
-    if (missingProviders.length > 0) {
-      return NextResponse.json(
-        { error: 'Some channels are not connected', missingProviders },
-        { status: 422 },
-      );
+    if (channelIds && channelIds.length > 0) {
+      const resolved = await resolveExplicitChannels(db, workspaceId, user.id, channelIds);
+      if (resolved.missingChannelIds.length > 0) {
+        return NextResponse.json(
+          {
+            code: 'CHANNEL_NOT_FOUND',
+            error: 'Some selected channels are not connected or inactive in this workspace',
+            missingChannelIds: resolved.missingChannelIds,
+          },
+          { status: 422 },
+        );
+      }
+      if (resolved.unsupportedProviders.length > 0) {
+        return NextResponse.json(
+          {
+            code: 'PROVIDER_NOT_IMPLEMENTED',
+            error: 'Selected channel provider does not have an executable publisher adapter',
+            unsupportedProviders: resolved.unsupportedProviders,
+          },
+          { status: 422 },
+        );
+      }
+      targets = resolved.targets;
+    } else if (channelProviders && channelProviders.length > 0) {
+      const unsupportedProviders = findUnsupportedChannelProviders(channelProviders);
+      if (unsupportedProviders.length > 0) {
+        return NextResponse.json(
+          {
+            code: 'PROVIDER_NOT_IMPLEMENTED',
+            error: 'Selected channel provider does not have an executable publisher adapter',
+            unsupportedProviders,
+          },
+          { status: 422 },
+        );
+      }
+      const resolved = await resolveConnectedChannels(db, workspaceId, user.id, channelProviders);
+      if (resolved.ambiguousProviders.length > 0) {
+        return NextResponse.json(
+          {
+            code: 'AMBIGUOUS_CHANNEL_SELECTION',
+            error: 'Multiple active channels exist for one or more providers; pass explicit channelIds',
+            ambiguousProviders: resolved.ambiguousProviders,
+          },
+          { status: 409 },
+        );
+      }
+      if (resolved.missingProviders.length > 0) {
+        return NextResponse.json(
+          { error: 'Some channels are not connected', missingProviders: resolved.missingProviders },
+          { status: 422 },
+        );
+      }
+      targets = resolved.targets;
     }
 
-    const tenantId = user.id;
     const jobIds: string[] = [];
 
-    for (const provider of channelProviders) {
-      const channelId = channelMap.get(provider)!;
+    for (const target of targets) {
       try {
         const { jobId } = await schedulePublish(db, {
-          channelId,
+          channelId: target.channelId,
           videoId,
-          tenantId,
+          tenantId: workspaceId,
           userId: user.id,
           caption,
           scheduledAt: resolvedScheduledAt,
-          provider,
+          provider: target.provider,
         });
         jobIds.push(jobId);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         if (/UNIQUE constraint/i.test(msg)) {
           return NextResponse.json(
-            { code: 'JOB_ALREADY_SCHEDULED', error: `Active publish job already exists for provider: ${provider}`, jobIds },
+            {
+              code: 'JOB_ALREADY_SCHEDULED',
+              error: `Active publish job already exists for channel: ${target.channelId}`,
+              jobIds,
+            },
             { status: 409 },
           );
         }
         logger.error('[distribute] schedulePublish failed', err instanceof Error ? err : undefined, {
-          provider,
+          provider: target.provider,
+          channelId: target.channelId,
           videoId,
+          workspaceId,
         });
         return NextResponse.json(
-          { error: `Failed to schedule publish for provider: ${provider}`, jobIds },
+          { error: `Failed to schedule publish for provider: ${target.provider}`, jobIds },
           { status: 500 },
         );
       }

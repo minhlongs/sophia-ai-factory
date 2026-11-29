@@ -6749,12 +6749,15 @@
       "view": "View",
       "searchPlaceholder": "Search payments by customer, email, or method...",
       "totalRevenue": "Total Revenue",
+      "totalPaid": "Total Paid",
       "thisMonth": "This Month",
       "pending": "Pending",
       "refunded": "Refunded",
       "emptyTitle": "No payment transactions recorded",
       "emptyDesc": "Settlements and confirmations via NOWPayments (USDT) or PayOS (VietQR) will automatically populate here in real-time.",
       "emptyFilterMessage": "No payment transactions match your query.",
+      "loadErrorTitle": "Unable to load payment data",
+      "loadErrorDesc": "We could not retrieve your billing records right now. Please refresh or try again shortly.",
       "summary": {
         "title": "Payment Summary"
       },

@@ -3,7 +3,7 @@
  * Revenue, transaction, and affiliate commission metrics aggregations.
  */
 
-import { createServerClient } from '@/seed/db/client';
+import { getD1 } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
 import { toError } from '@/seed/utils/to-error';
 import type {
@@ -14,43 +14,77 @@ import type {
 
 export { fetchTopAffiliates } from './affiliate-metrics-aggregator';
 
+const DAY_MS = 86_400_000;
+
+function getTimeframeWindowMs(timeframe?: DashboardTimeframe): number {
+  switch (timeframe) {
+    case 'week':
+      return 7 * DAY_MS;
+    case 'quarter':
+      return 90 * DAY_MS;
+    case 'year':
+      return 365 * DAY_MS;
+    case 'month':
+    default:
+      return 30 * DAY_MS;
+  }
+}
+
+interface CommerceTransactionRow {
+  id: string;
+  created_at: number;
+  amount_cents: number;
+  status: string;
+  product_name: string | null;
+  buyer_name: string | null;
+  buyer_email: string | null;
+}
+
+interface DailyRevenueRow {
+  period: string;
+  revenue_cents: number;
+}
+
 /**
- * Fetch recent payment transactions
+ * Fetch recent payment transactions from canonical commerce_orders.
  */
 export async function fetchRecentTransactions(
-  userId: string,
+  workspaceId: string,
   limit: number = 10
 ): Promise<DashboardResult<{ id: string; date: string; customer: string; amount: string; status: string }[]>> {
   try {
-    const db = createServerClient();
-
-    const result = await db
-      .from('orders')
-      .select('id, created_at, amount_cents, status, plan_tier')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false })
-      .limit(limit);
-
-    if (result.error) {
-      logger.warn('[dashboard] Failed to fetch orders', { error: result.error });
+    const db = await getD1();
+    if (!db) {
+      logger.warn('[dashboard] D1 unavailable when fetching transactions');
       return { ok: false, error: 'Failed to load transactions' };
     }
-    if (!result.data) {
-      return { ok: true, data: [] };
-    }
 
-    const rows = result.data as Array<{
-      id: string;
-      created_at: string;
-      amount_cents: number;
-      status: string;
-      plan_tier?: string | null;
-    }>;
+    const result = await db
+      .prepare(
+        `SELECT
+          co.id,
+          co.created_at,
+          co.amount_cents,
+          co.status,
+          cp.name AS product_name,
+          u.name AS buyer_name,
+          u.email AS buyer_email
+        FROM commerce_orders co
+        LEFT JOIN commerce_products cp ON cp.id = co.product_id
+        LEFT JOIN "user" u ON u.id = co.buyer_user_id
+        WHERE co.workspace_id = ?1
+        ORDER BY co.created_at DESC
+        LIMIT ?2`
+      )
+      .bind(workspaceId, limit)
+      .all<CommerceTransactionRow>();
 
-    const transactions = rows.map(row => ({
+    const rows = result.results ?? [];
+
+    const transactions = rows.map((row) => ({
       id: row.id,
-      date: row.created_at,
-      customer: row.plan_tier || 'Subscription',
+      date: new Date(row.created_at).toISOString(),
+      customer: row.buyer_name || row.buyer_email || row.product_name || 'Order',
       amount: `$${((row.amount_cents || 0) / 100).toFixed(2)}`,
       status: row.status,
     }));
@@ -63,56 +97,59 @@ export async function fetchRecentTransactions(
 }
 
 /**
- * Fetch real revenue data points for the dashboard chart.
+ * Fetch real revenue data points for the dashboard chart from canonical commerce_orders.
  */
 export async function fetchRevenueData(
-  userId: string,
-  _timeframe?: DashboardTimeframe
+  workspaceId: string,
+  timeframe?: DashboardTimeframe
 ): Promise<DashboardResult<RevenueDataPoint[]>> {
   try {
-    const db = createServerClient();
-
-    const result = await db
-      .from('orders')
-      .select('created_at, amount_cents, status')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: true });
-
-    if (result.error) {
-      logger.warn('[dashboard] Failed to fetch revenue orders', { error: result.error });
+    const db = await getD1();
+    if (!db) {
+      logger.warn('[dashboard] D1 unavailable when fetching revenue data');
       return { ok: false, error: 'Failed to load revenue data' };
     }
-    if (!result.data || result.data.length === 0) {
+
+    const sinceMs = Date.now() - getTimeframeWindowMs(timeframe);
+
+    const result = await db
+      .prepare(
+        `SELECT
+          strftime('%Y-%m-%d', CAST(co.created_at / 1000 AS INTEGER), 'unixepoch') AS period,
+          COALESCE(SUM(co.amount_cents), 0) AS revenue_cents
+        FROM commerce_orders co
+        WHERE co.workspace_id = ?1
+          AND co.status IN ('paid', 'fulfilled')
+          AND co.created_at >= ?2
+        GROUP BY period
+        ORDER BY period ASC`
+      )
+      .bind(workspaceId, sinceMs)
+      .all<DailyRevenueRow>();
+
+    const rows = result.results ?? [];
+    if (rows.length === 0) {
       return { ok: true, data: [] };
     }
 
-    const rows = result.data as Array<{
-      created_at: string;
-      amount_cents: number;
-      status: string;
-    }>;
+    const maxRevenue = Math.max(
+      ...rows.map((row) => (row.revenue_cents || 0) / 100),
+      1
+    );
 
-    const revenueMap = new Map<string, number>();
-    for (const row of rows) {
-      const label = new Date(row.created_at).toLocaleDateString('en-US', {
-        weekday: 'short',
-      });
-      revenueMap.set(label, (revenueMap.get(label) || 0) + (row.amount_cents || 0) / 100);
-    }
-
-    const maxRevenue = Math.max(...Array.from(revenueMap.values()), 1);
-
-    const points: RevenueDataPoint[] = Array.from(revenueMap.entries()).map(
-      ([label, revenue]) => ({
-        label,
+    const points: RevenueDataPoint[] = rows.map((row) => {
+      const revenue = (row.revenue_cents || 0) / 100;
+      return {
+        label: row.period,
+        period: row.period,
         revenue,
         percentage: Math.round((revenue / maxRevenue) * 100),
-      })
-    );
+      };
+    });
 
     return { ok: true, data: points };
   } catch (error) {
     logger.warn('[dashboard] Could not fetch revenue data', toError(error));
-    return { ok: true, data: [] };
+    return { ok: false, error: 'Failed to load revenue data' };
   }
 }

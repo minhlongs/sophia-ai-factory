@@ -7,6 +7,7 @@ import { cn } from '@/seed/utils/cn';
 import { Link } from '@/navigation';
 import { SettingsProfileSection } from '@/components/settings/settings-profile-section';
 import { SettingsConnectionsSection } from '@/components/settings/settings-connections-section';
+import { AffiliateNetworksSection } from '@/components/settings/affiliate-networks-section';
 import { SettingsSecuritySection } from '@/components/settings/settings-security-section';
 import { ApiKeysManager } from '@/components/settings/api-keys-manager';
 import { StorageSettingsForm } from '@/components/settings/storage-settings-form';
@@ -90,7 +91,12 @@ export default function SettingsPage({
         </div>
 
         <div className="space-y-8">
-          {activeTab === 'connections' && <SettingsConnectionsSection />}
+          {activeTab === 'connections' && (
+            <div className="space-y-8">
+              <SettingsConnectionsSection />
+              <AffiliateNetworksSection />
+            </div>
+          )}
           {activeTab === 'account' && <SettingsProfileSection initialName={userName} email={userEmail} />}
           {activeTab === 'security' && <SettingsSecuritySection />}
           {activeTab === 'apiKeys' && <ApiKeysManager />}

@@ -40,16 +40,6 @@ export async function queryOrgIdFromD1(d1: D1Database, userId: string): Promise<
 
   try {
     const stmt = d1
-      .prepare('SELECT id FROM organizations WHERE user_id = ? LIMIT 1')
-      .bind(userId);
-    const orgRow = await queryFirst<{ id: string }>(stmt);
-    if (orgRow?.id) return orgRow.id;
-  } catch (err) {
-    rethrowUnlessMissingTable(err);
-  }
-
-  try {
-    const stmt = d1
       .prepare('SELECT org_id FROM user WHERE id = ? LIMIT 1')
       .bind(userId);
     const userRow = await queryFirst<{ org_id: string }>(stmt);
@@ -76,14 +66,5 @@ export async function queryOrgOwnerFromD1(d1: D1Database, orgId: string): Promis
     rethrowUnlessMissingTable(err);
   }
 
-  try {
-    const stmt = d1
-      .prepare('SELECT user_id FROM organizations WHERE id=? LIMIT 1')
-      .bind(orgId);
-    const orgRow = await queryFirst<{ user_id: string }>(stmt);
-    if (orgRow?.user_id) return orgRow.user_id;
-  } catch (err) {
-    rethrowUnlessMissingTable(err);
-  }
   return null;
 }

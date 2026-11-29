@@ -28,6 +28,7 @@ import { encodeTamperEvidentSubId, verifyTamperEvidentSubId } from '@/seed/affil
 import { computeOptimalPublishWindow } from '@/seed/growth/optimal-publish-window';
 import { injectLocalizedDisclosure } from '@/seed/compliance/ftc-disclosure-injector';
 import { reconcileAffiliatePayoutThreeWay } from '@/seed/finance/affiliate-payout-reconciler';
+import { evaluateExtendedEngineLive } from './live-pipeline-runner-extended';
 
 export type EngineExecutionState = 'idle' | 'running' | 'passed' | 'warning' | 'blocked';
 
@@ -540,15 +541,19 @@ export function evaluateSingleEngineLive(
     };
   }
 
-  // Remaining registered engines: verified active in pipeline stage with live telemetry
-  const spec = SOPHIA_STUDIO_CAPABILITIES.find((c) => c.id === engineId);
+  const extendedResult = evaluateExtendedEngineLive(engineId, input, elapsed);
+  if (extendedResult !== null) {
+    return extendedResult;
+  }
+
+  // Fail-closed guard: never silently pass an unknown or unimplemented engine ID
   return {
     engineId,
-    state: 'passed',
-    metricOutput: spec?.kpiValue ?? 'OK',
+    state: 'blocked',
+    metricOutput: 'UNKNOWN_ENGINE_ID',
     detail: {
-      vi: `Đã xác thực sẵn sàng trong luồng (${spec?.kpiLabel.vi ?? 'Hoạt động'}).`,
-      en: `Verified active in pipeline (${spec?.kpiLabel.en ?? 'Active'}).`,
+      vi: `Chặn thực thi: không tìm thấy trình đánh giá hợp lệ cho engine "${engineId}".`,
+      en: `Execution blocked: no verified evaluator registered for engine "${engineId}".`,
     },
     durationMs: elapsed(),
   };

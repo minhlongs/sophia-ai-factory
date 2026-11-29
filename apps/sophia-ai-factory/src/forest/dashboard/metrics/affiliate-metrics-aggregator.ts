@@ -3,51 +3,61 @@
  * Affiliate commission metrics aggregations.
  */
 
-import { createServerClient } from '@/seed/db/client';
+import { getD1 } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
 import { toError } from '@/seed/utils/to-error';
 import type { DashboardResult, AffiliateStats } from './types';
 
+interface AffiliateAggregateRow {
+  id: string;
+  partner_code: string;
+  tier: string | null;
+  total_conversions: number;
+  total_commission_cents: number;
+}
+
 /**
- * Fetch top affiliate partners by commission
+ * Fetch top affiliate partners by commission from canonical commission_ledger + affiliate_partners.
  */
 export async function fetchTopAffiliates(
-  userId: string,
+  workspaceId: string,
   limit: number = 5
 ): Promise<DashboardResult<AffiliateStats[]>> {
   try {
-    const db = createServerClient();
-
-    const result = await db
-      .from('affiliate_partners')
-      .select('id, partner_code, tier, total_earnings_cents, total_conversions')
-      .eq('user_id', userId)
-      .order('total_earnings_cents', { ascending: false })
-      .limit(limit);
-
-    if (result.error) {
-      logger.warn('[dashboard] Failed to fetch affiliate partners', { error: result.error });
+    const db = await getD1();
+    if (!db) {
+      logger.warn('[dashboard] D1 unavailable when fetching affiliates');
       return { ok: false, error: 'Failed to load affiliate data' };
     }
-    if (!result.data) {
-      return { ok: true, data: [] };
-    }
 
-    const affiliates = (
-      result.data as Array<{
-        id: string;
-        partner_code: string;
-        tier?: string | null;
-        total_earnings_cents: number;
-        total_conversions: number;
-      }>
-    ).map((aff) => ({
+    const result = await db
+      .prepare(
+        `SELECT
+          ap.id,
+          ap.partner_code,
+          ap.tier,
+          COUNT(cl.id) AS total_conversions,
+          COALESCE(SUM(cl.commission_cents), 0) AS total_commission_cents
+        FROM commission_ledger cl
+        INNER JOIN affiliate_partners ap ON ap.id = cl.affiliate_id
+        WHERE cl.tenant_id = ?1
+          AND cl.status IN ('pending', 'payable', 'paying', 'paid')
+        GROUP BY ap.id, ap.partner_code, ap.tier
+        ORDER BY total_commission_cents DESC
+        LIMIT ?2`
+      )
+      .bind(workspaceId, limit)
+      .all<AffiliateAggregateRow>();
+
+    const rows = result.results ?? [];
+
+    const affiliates: AffiliateStats[] = rows.map((aff) => ({
       id: aff.id,
       name: aff.partner_code,
       initials: aff.partner_code.slice(0, 2).toUpperCase(),
       avatar: null,
       stats: `${aff.total_conversions || 0} conversions`,
-      commission: `+$${((aff.total_earnings_cents || 0) / 100).toFixed(2)}`,
+      commission: `+$${((aff.total_commission_cents || 0) / 100).toFixed(2)}`,
     }));
 
     return { ok: true, data: affiliates };

@@ -32,8 +32,8 @@ export async function validateOrgMembership(
   try {
     const memberRow = await d1
       .prepare(
-        `SELECT m.role, o.name, o.slug, o.tier, o.status, o.max_seats
-         FROM organization_members m
+        `SELECT m.role, o.name, o.slug, o.plan AS tier
+         FROM org_members m
          JOIN organizations o ON o.id = m.org_id
          WHERE m.user_id = ?1 AND m.org_id = ?2
          LIMIT 1`,
@@ -43,9 +43,7 @@ export async function validateOrgMembership(
         role: string;
         name: string;
         slug: string;
-        tier: string;
-        status: string;
-        max_seats: number;
+        tier: string | null;
       }>();
 
     if (memberRow) {
@@ -56,42 +54,17 @@ export async function validateOrgMembership(
           name: memberRow.name,
           slug: memberRow.slug,
           tier: memberRow.tier || 'free',
-          status: memberRow.status || 'active',
-          maxSeats: memberRow.max_seats ?? 5,
-        },
-      };
-    }
-  } catch {
-    // Fallback to legacy schema
-  }
-
-  try {
-    const legacyRow = await d1
-      .prepare(
-        `SELECT m.role, o.name, o.slug, o.tier
-         FROM org_members m
-         JOIN organizations o ON o.id = m.org_id
-         WHERE m.user_id = ?1 AND m.org_id = ?2
-         LIMIT 1`,
-      )
-      .bind(userId, targetOrgId)
-      .first<{ role: string; name: string; slug: string; tier: string }>();
-
-    if (legacyRow) {
-      return {
-        isMember: true,
-        role: (legacyRow.role || 'member') as OrgRole,
-        org: {
-          name: legacyRow.name,
-          slug: legacyRow.slug,
-          tier: legacyRow.tier || 'free',
           status: 'active',
-          maxSeats: 1,
+          maxSeats: 5,
         },
       };
     }
-  } catch {
-    // Both failed
+  } catch (err) {
+    logger.warn('[OrgContext] Failed to validate organization membership', {
+      userId,
+      targetOrgId,
+      error: err instanceof Error ? err.message : String(err),
+    });
   }
 
   return { isMember: false, role: null, org: null };

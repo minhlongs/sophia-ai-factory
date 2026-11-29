@@ -94,18 +94,21 @@ export function PaymentsTableSection({ payments }: PaymentsTableSectionProps) {
         {
           key: 'actions',
           header: '',
-          cell: (row) => (
-            <a
-              href={`/api/invoices/${encodeURIComponent(row.id)}/view`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-              aria-label={t('view')}
-            >
-              <Eye className="w-4 h-4" />
-              {t('view')}
-            </a>
-          ),
+          cell: (row) =>
+            row.invoiceId ? (
+              <a
+                href={`/api/invoices/${encodeURIComponent(row.invoiceId)}/view`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                aria-label={t('view')}
+              >
+                <Eye className="w-4 h-4" />
+                {t('view')}
+              </a>
+            ) : (
+              <span className="text-xs text-on-surface-variant">—</span>
+            ),
           align: 'right',
         },
       ]}

@@ -19,18 +19,21 @@ export async function handleTelegramClaim(args: {
   job: PublishingJob;
   jobId: string;
   tenantId: string;
+  videoUrl?: string;
 }): Promise<ClaimResult> {
   const { db, job, jobId, tenantId } = args;
 
-  let videoUrl: string;
-  try {
-    const { getCanonicalVideoUrl: getVideoUrl } = await import('@/land/video/storage/get-canonical-video-url');
-    videoUrl = await getVideoUrl(job.video_id, tenantId);
-  } catch (urlErr) {
-    if (urlErr instanceof VideoNotFoundError || urlErr instanceof VideoUnauthorizedError) {
-      return { skipped: false, jobId, status: 'failed', externalPostId: '', provider: '' };
+  let videoUrl = args.videoUrl ?? '';
+  if (!videoUrl) {
+    try {
+      const { getCanonicalVideoUrl: getVideoUrl } = await import('@/land/video/storage/get-canonical-video-url');
+      videoUrl = await getVideoUrl(job.video_id, tenantId);
+    } catch (urlErr) {
+      if (urlErr instanceof VideoNotFoundError || urlErr instanceof VideoUnauthorizedError) {
+        return { skipped: false, jobId, status: 'failed', externalPostId: '', provider: '' };
+      }
+      throw urlErr;
     }
-    throw urlErr;
   }
   assertSafeVideoUrl(videoUrl);
 
@@ -100,9 +103,10 @@ export async function handleTelegramFlow(args: {
   tenantId: string;
   step: Step;
   eventId?: string;
+  videoUrl?: string;
 }): Promise<ClaimResult> {
-  const { db, job, jobId, tenantId, step, eventId } = args;
-  const telegramResult = await handleTelegramClaim({ db, job, jobId, tenantId });
+  const { db, job, jobId, tenantId, step, eventId, videoUrl } = args;
+  const telegramResult = await handleTelegramClaim({ db, job, jobId, tenantId, videoUrl });
 
   if (telegramResult.status === 'failed') {
     return telegramResult;

@@ -135,16 +135,12 @@ export async function executePublishWorkflow(args: ExecutePublishWorkflowArgs): 
   );
   if (provenanceFailure) return provenanceFailure;
 
-  if (jobProvider === 'telegram') {
-    const telegramResult = await handleTelegramFlow({ db, job, jobId, tenantId, step, eventId: args.eventId });
-    return telegramResult;
-  }
-
   // A publish to a public channel cannot be taken back, so a human decides it
   // here — after the claim proved this delivery owns the job, and before any
-  // media reaches a provider. The gate resolves and verifies the media too, so
-  // an untrusted or missing video fails before a human is asked about it and the
-  // upload receives the same URL the decision was made against.
+  // media reaches a provider (including Telegram outbound broadcasts). The gate
+  // resolves and verifies the media too, so an untrusted or missing video fails
+  // before a human is asked about it and the upload receives the same URL the
+  // decision was made against.
   const gate = await runPublishApprovalGate({
     db,
     jobId,
@@ -159,6 +155,18 @@ export async function executePublishWorkflow(args: ExecutePublishWorkflowArgs): 
   });
   if (gate.kind === 'stop') {
     return gate.result;
+  }
+
+  if (jobProvider === 'telegram') {
+    return await handleTelegramFlow({
+      db,
+      job,
+      jobId,
+      tenantId: effectiveTenant,
+      step,
+      eventId: args.eventId,
+      videoUrl: gate.videoUrl,
+    });
   }
 
   return await processStandardProvider({
