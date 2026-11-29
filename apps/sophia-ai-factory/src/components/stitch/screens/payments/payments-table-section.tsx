@@ -94,15 +94,17 @@ export function PaymentsTableSection({ payments }: PaymentsTableSectionProps) {
         {
           key: 'actions',
           header: '',
-          cell: () => (
-            <Button
-              variant="ghost"
-              size="sm"
-              iconLeft={<Eye className="w-4 h-4" />}
+          cell: (row) => (
+            <a
+              href={`/api/invoices/${encodeURIComponent(row.id)}/view`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
               aria-label={t('view')}
             >
+              <Eye className="w-4 h-4" />
               {t('view')}
-            </Button>
+            </a>
           ),
           align: 'right',
         },

@@ -2,10 +2,11 @@
 
 import React, { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { User, Key, BarChart3, Users, Languages, HardDrive, Shield, Fingerprint } from 'lucide-react';
+import { User, Key, BarChart3, Users, Languages, HardDrive, Shield, Fingerprint, Link2 } from 'lucide-react';
 import { cn } from '@/seed/utils/cn';
 import { Link } from '@/navigation';
 import { SettingsProfileSection } from '@/components/settings/settings-profile-section';
+import { SettingsConnectionsSection } from '@/components/settings/settings-connections-section';
 import { SettingsSecuritySection } from '@/components/settings/settings-security-section';
 import { ApiKeysManager } from '@/components/settings/api-keys-manager';
 import { StorageSettingsForm } from '@/components/settings/storage-settings-form';
@@ -25,20 +26,21 @@ interface SettingsPageProps {
 }
 
 const NAV_TAB_SPECS = [
-  { id: 'account', labelKey: 'tabs.account', icon: User },
-  { id: 'security', labelKey: 'tabs.security', icon: Fingerprint },
-  { id: 'apiKeys', labelKey: 'tabs.apiKeys', icon: Key },
-  { id: 'storage', labelKey: 'tabs.storage', icon: HardDrive },
-  { id: 'usage', labelKey: 'tabs.usage', icon: BarChart3 },
-  { id: 'team', labelKey: 'tabs.team', icon: Users },
-  { id: 'openCore', labelKey: 'tabs.openCore', icon: Shield },
-  { id: 'preferences', labelKey: 'tabs.preferences', icon: Languages },
+  { id: 'connections', labelKey: 'tabs.apiKeys', fallbackLabel: 'Connections', icon: Link2 },
+  { id: 'account', labelKey: 'tabs.account', fallbackLabel: '', icon: User },
+  { id: 'security', labelKey: 'tabs.security', fallbackLabel: '', icon: Fingerprint },
+  { id: 'apiKeys', labelKey: 'tabs.apiKeys', fallbackLabel: '', icon: Key },
+  { id: 'storage', labelKey: 'tabs.storage', fallbackLabel: '', icon: HardDrive },
+  { id: 'usage', labelKey: 'tabs.usage', fallbackLabel: '', icon: BarChart3 },
+  { id: 'team', labelKey: 'tabs.team', fallbackLabel: '', icon: Users },
+  { id: 'openCore', labelKey: 'tabs.openCore', fallbackLabel: '', icon: Shield },
+  { id: 'preferences', labelKey: 'tabs.preferences', fallbackLabel: '', icon: Languages },
 ] as const;
 
 export default function SettingsPage({
   userName = '',
   userEmail = '',
-  initialTab = 'account',
+  initialTab = 'connections',
 }: SettingsPageProps = {}) {
   const [activeTab, setActiveTab] = useState(initialTab);
   const t = useTranslations('stitch.settingsPage');
@@ -81,13 +83,14 @@ export default function SettingsPage({
                 )}
               >
                 <Icon className="w-4 h-4" />
-                <span>{t(tab.labelKey)}</span>
+                <span>{tab.fallbackLabel || t(tab.labelKey)}</span>
               </button>
             );
           })}
         </div>
 
         <div className="space-y-8">
+          {activeTab === 'connections' && <SettingsConnectionsSection />}
           {activeTab === 'account' && <SettingsProfileSection initialName={userName} email={userEmail} />}
           {activeTab === 'security' && <SettingsSecuritySection />}
           {activeTab === 'apiKeys' && <ApiKeysManager />}

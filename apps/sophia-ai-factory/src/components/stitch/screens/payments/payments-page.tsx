@@ -49,6 +49,7 @@ export default function PaymentsPage({
 }: PaymentsPageProps = {}) {
   const t = useTranslations('stitch.payments');
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | PaymentItem['status']>('all');
 
   const localizedDefaultStats: PaymentSummaryStat[] = [
     { label: t('totalRevenue'), value: '$0.00', change: '0%', trend: 'neutral' },
@@ -60,19 +61,40 @@ export default function PaymentsPage({
   const paymentsList = initialPayments ?? EMPTY_PAYMENTS;
   const statsList = initialStats ?? localizedDefaultStats;
 
-  const filteredPayments = paymentsList.filter(
-    (item) =>
+  const filteredPayments = paymentsList.filter((item) => {
+    const matchesStatus = statusFilter === 'all' || item.status === statusFilter;
+    const matchesSearch =
       item.customer.toLowerCase().includes(search.toLowerCase()) ||
       item.email.toLowerCase().includes(search.toLowerCase()) ||
-      item.method.toLowerCase().includes(search.toLowerCase())
-  );
+      item.method.toLowerCase().includes(search.toLowerCase());
+    return matchesStatus && matchesSearch;
+  });
+
+  const handleExportCsv = () => {
+    const header = 'id,date,customer,email,amount,status,method\n';
+    const csvRows = filteredPayments
+      .map((p) => [p.id, p.date, p.customer, p.email, p.amount, p.status, p.method].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob([header + csvRows], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sophia-payments-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const cycleFilter = () => {
+    const order: Array<'all' | PaymentItem['status']> = ['all', 'paid', 'pending', 'refunded', 'failed'];
+    setStatusFilter((prev) => order[(order.indexOf(prev) + 1) % order.length]);
+  };
 
   return (
     <DashboardLayout
       title={t('title')}
       subtitle={t('subtitle')}
       actions={
-        <Button variant="outline" iconLeft={<Download className="w-4 h-4" />}>
+        <Button variant="outline" onClick={handleExportCsv} iconLeft={<Download className="w-4 h-4" />}>
           {t('export')}
         </Button>
       }
@@ -114,8 +136,8 @@ export default function PaymentsPage({
               className="pl-10 h-10 w-full"
             />
           </div>
-          <Button variant="outline" size="md" iconLeft={<Filter className="w-4 h-4" />} className="w-full sm:w-auto">
-            {t('filter')}
+          <Button variant="outline" size="md" onClick={cycleFilter} iconLeft={<Filter className="w-4 h-4" />} className="w-full sm:w-auto">
+            {t('filter')}: {statusFilter.toUpperCase()}
           </Button>
         </div>
       </Card>
