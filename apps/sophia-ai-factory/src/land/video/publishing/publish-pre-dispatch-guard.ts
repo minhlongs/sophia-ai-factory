@@ -7,6 +7,7 @@
 import { createServerClient, type D1Database } from '@/seed/db/client';
 import type { PublishingJob } from '@/seed/types';
 import { getAffiliateKillSwitchState } from '@/tree/affiliate/kill-switch/kill-switch-store';
+import { getPublishingQuiescenceState } from '@/tree/publishing/quiescence-store';
 import {
   evaluatePublishApprovalPolicy,
   getPublishLedgerRecord,
@@ -79,6 +80,18 @@ export async function revalidateBeforeProviderDispatch(
 
   if ((executionToken && row.claim_token !== executionToken) || (!executionToken && row.claim_token)) {
     return { kind: 'stop', error: 'CLAIM_OWNERSHIP_LOST' };
+  }
+
+  const quiescence = await getPublishingQuiescenceState();
+  if (quiescence.active || !quiescence.known) {
+    await db
+      .from('publishing_jobs')
+      .update({ status: 'scheduled', claim_token: null, claimed_at: null })
+      .eq('id', jobId);
+    return {
+      kind: 'stop',
+      error: quiescence.known ? 'PUBLISHING_QUIESCENCE_ACTIVE' : 'PUBLISHING_QUIESCENCE_UNKNOWN',
+    };
   }
 
   try {

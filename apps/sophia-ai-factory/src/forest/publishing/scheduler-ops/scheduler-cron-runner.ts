@@ -9,6 +9,7 @@ import { logger } from '@/seed/utils/logger-utility';
 import { SYSTEM_REQUESTER_SENTINEL } from '@/tree/publishing/approval';
 import { producePublishProvenance } from '@/tree/youtube-strategy/provenance-producer';
 import { reconcileStuckPublishingJobs } from '@/tree/publishing/publish-reconciler';
+import { getPublishingQuiescenceState } from '@/tree/publishing/quiescence-store';
 import type { SchedulerCronResult } from './types';
 
 export async function runSchedulerCron(options?: {
@@ -25,6 +26,15 @@ export async function runSchedulerCron(options?: {
     logger.warn('[SchedulerCron] Stuck job reconciliation failed (continuing sweep)', {
       error: reconcileErr instanceof Error ? reconcileErr.message : String(reconcileErr),
     });
+  }
+
+  const quiescence = await getPublishingQuiescenceState();
+  if (quiescence.active || !quiescence.known) {
+    logger.info('[SchedulerCron] Publishing quiescence active or unknown; skipping due job dispatch', {
+      active: quiescence.active,
+      known: quiescence.known,
+    });
+    return { processed: 0, dispatched: [], skipped: 0 };
   }
 
   // Query jobs due for dispatch (publishing_jobs schema has caption, no title column)

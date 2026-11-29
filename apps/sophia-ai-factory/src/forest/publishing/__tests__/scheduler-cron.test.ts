@@ -4,6 +4,7 @@ import { inngest } from '@/seed/inngest/client';
 import { SYSTEM_REQUESTER_SENTINEL, toRequesterId } from '@/tree/publishing/approval';
 
 const mockMocks = vi.hoisted(() => ({
+  getPublishingQuiescenceState: vi.fn(),
   mockDb: {
     from: vi.fn().mockReturnThis(),
     select: vi.fn().mockReturnThis(),
@@ -12,6 +13,10 @@ const mockMocks = vi.hoisted(() => ({
     order: vi.fn().mockReturnThis(),
     limit: vi.fn().mockReturnThis(),
   },
+}));
+
+vi.mock('@/tree/publishing/quiescence-store', () => ({
+  getPublishingQuiescenceState: mockMocks.getPublishingQuiescenceState,
 }));
 
 vi.mock('@/seed/db/client', () => ({
@@ -32,6 +37,7 @@ vi.mock('@/seed/utils/logger-utility', () => ({
 describe('runSchedulerCron', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockMocks.getPublishingQuiescenceState.mockResolvedValue({ active: false, known: true });
     mockMocks.mockDb.from.mockReturnThis();
     mockMocks.mockDb.select.mockReturnThis();
     mockMocks.mockDb.eq.mockReturnThis();
@@ -108,5 +114,25 @@ describe('runSchedulerCron', () => {
       2,
       expect.objectContaining({ id: 'publish-job-retryable-due-r0-init' }),
     );
+  });
+
+  it('skips querying and dispatching due jobs when publishing quiescence is active', async () => {
+    mockMocks.getPublishingQuiescenceState.mockResolvedValueOnce({ active: true, known: true });
+
+    const res = await runSchedulerCron({ nowSec: 1000 });
+
+    expect(res).toEqual({ processed: 0, dispatched: [], skipped: 0 });
+    expect(mockMocks.mockDb.from).not.toHaveBeenCalled();
+    expect(inngest.send).not.toHaveBeenCalled();
+  });
+
+  it('fails closed and skips dispatch when publishing quiescence state is unknown', async () => {
+    mockMocks.getPublishingQuiescenceState.mockResolvedValueOnce({ active: false, known: false });
+
+    const res = await runSchedulerCron({ nowSec: 1000 });
+
+    expect(res).toEqual({ processed: 0, dispatched: [], skipped: 0 });
+    expect(mockMocks.mockDb.from).not.toHaveBeenCalled();
+    expect(inngest.send).not.toHaveBeenCalled();
   });
 });
