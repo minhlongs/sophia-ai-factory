@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Real SQLite Regression Tests for Canonical Request Workspace Isolation
  *
