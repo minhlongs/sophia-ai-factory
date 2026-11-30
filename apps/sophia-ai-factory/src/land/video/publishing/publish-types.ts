@@ -48,6 +48,14 @@ export type ClaimResult =
       externalPostId: '';
       telegramPayload: { videoUrl: string; chatId: string; caption: string };
     }
-  | { skipped: false; jobId: string; status: 'failed' | 'scheduled'; externalPostId: ''; provider: ''; error?: string };
+  | {
+      skipped: false;
+      jobId: string;
+      status: 'failed' | 'scheduled';
+      externalPostId: '';
+      provider: '';
+      deferred?: boolean;
+      error?: string;
+    };
 
 export type { PublishingJob };

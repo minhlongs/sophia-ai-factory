@@ -70,7 +70,7 @@ describe('runSchedulerCron', () => {
     expect(inngest.send).toHaveBeenCalledTimes(2);
     expect(inngest.send).toHaveBeenCalledWith(
       expect.objectContaining({
-        id: 'publish-job-1-due-r0-init',
+        id: 'publish-job-1-due-r0-g0-init',
         name: 'publish.scheduled',
         data: {
           jobId: 'job-1',
@@ -104,7 +104,8 @@ describe('runSchedulerCron', () => {
       .mockRejectedValueOnce(new Error('dispatch unavailable'))
       .mockResolvedValueOnce({} as Awaited<ReturnType<typeof inngest.send>>);
 
-    await expect(runSchedulerCron({ nowSec: 1000 })).rejects.toThrow('dispatch unavailable');
+    const failedSweep = await runSchedulerCron({ nowSec: 1000 });
+    expect(failedSweep).toEqual({ processed: 1, dispatched: [], skipped: 1 });
     const retried = await runSchedulerCron({ nowSec: 1000 });
 
     expect(retried.dispatched).toEqual(['job-retryable']);
@@ -112,7 +113,7 @@ describe('runSchedulerCron', () => {
     expect(inngest.send).toHaveBeenCalledTimes(2);
     expect(inngest.send).toHaveBeenNthCalledWith(
       2,
-      expect.objectContaining({ id: 'publish-job-retryable-due-r0-init' }),
+      expect.objectContaining({ id: 'publish-job-retryable-due-r0-g0-init' }),
     );
   });
 

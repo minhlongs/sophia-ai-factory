@@ -43,6 +43,12 @@ vi.mock('@/tree/gateway/adapters/tiktok-channel-adapter', () => ({ TikTokChannel
 vi.mock('@/tree/gateway/adapters/telegram-notification-adapter', () => ({ TelegramNotificationAdapter: vi.fn() }));
 vi.mock('@/land/youtube/youtube-oauth-client', () => ({ uploadVideo: vi.fn(), refreshAccessToken: vi.fn() }));
 vi.mock('@/land/tiktok/tiktok-oauth-client', () => ({ publishVideo: vi.fn(), checkPublishStatus: vi.fn() }));
+vi.mock('@/tree/publishing/publishing-admission', () => ({
+  evaluatePublishingAdmission: vi.fn(async () => ({
+    allowed: true,
+    quiescence: { active: false, known: true },
+  })),
+}));
 vi.mock('@/tree/affiliates/audience-jurisdiction', () => ({ resolveAudienceJurisdiction: hoisted.resolveAudienceJurisdiction }));
 vi.mock('@/tree/signals/posthog-capture', () => ({ captureServer: hoisted.captureServer }));
 

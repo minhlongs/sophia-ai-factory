@@ -7,6 +7,7 @@
 
 import type { ViralPlatform, ViralPublishInput } from '@/seed/types/growth';
 import { producePublishProvenance } from '@/tree/youtube-strategy/provenance-producer';
+import { evaluatePublishingAdmission } from '@/tree/publishing/publishing-admission';
 import { tiktokAdapter } from '../tiktok-adapter';
 import { youtubeAdapter } from '../youtube-adapter';
 import { instagramAdapter } from '../instagram-adapter';
@@ -41,6 +42,11 @@ export async function dispatchPlatformUpload(
       postUrl: getSimulatedPostUrl(platform, fallbackPostId),
       status: input.scheduledAt ? 'scheduled' : 'published',
     };
+  }
+
+  const admission = await evaluatePublishingAdmission();
+  if (!admission.allowed) {
+    throw new Error(`PUBLISHING_QUIESCENCE_BLOCKED:${admission.reason}`);
   }
 
   switch (platform) {

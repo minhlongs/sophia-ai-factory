@@ -113,6 +113,7 @@ function createPostDeployFetch({
                 { name: EXPECTED_0523_FILENAME },
                 { name: EXPECTED_0524_FILENAME },
                 { name: '0525_publishing_jobs_execution_ownership.sql' },
+                { name: '0526_publishing_jobs_dispatch_generation.sql' },
               ],
             },
           ],

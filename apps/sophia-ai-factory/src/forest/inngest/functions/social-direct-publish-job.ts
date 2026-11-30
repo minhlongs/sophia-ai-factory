@@ -10,9 +10,15 @@ import { inngest } from '@/seed/inngest/client';
 import type { SocialPublishResult } from '@/seed/types/social-publisher-types';
 import { decryptTokenVault } from '@/seed/security/oauth-token-vault';
 import { getAffiliateKillSwitchState } from '@/tree/affiliate/kill-switch/kill-switch-store';
+import { evaluatePublishingAdmission } from '@/tree/publishing/publishing-admission';
 import { isProvenanceBlockedError } from '@/tree/publishing/synthetic-media-disclosure';
 import { getCredential, upsertCredential } from '@/land/social/platform-credentials-store';
-import { claimPublishJobForUpload, getPublishJob, updatePublishJobStatus } from '@/land/social/publish-job-store';
+import {
+  claimPublishJobForUpload,
+  getPublishJob,
+  releasePublishJobFromUpload,
+  updatePublishJobStatus,
+} from '@/land/social/publish-job-store';
 import { awaitPublishApproval } from '@/tree/publishing/approval';
 import {
   evaluatePacingStepDecision,
@@ -115,10 +121,13 @@ export async function processSocialDirectPublishJob({
     return { accessToken: tokens.accessToken, expiresAt: tokens.expiresAt };
   });
 
-  // Step 3b: Atomically claim the job before any media leaves this worker.
-  // The write is the claim: only the delivery whose guarded UPDATE wins
-  // proceeds, so a concurrent delivery of the same event cannot also reach the
-  // provider with the same media.
+  // Step 3b: Check publishing admission before claiming upload ownership, then
+  // atomically claim the job before any media leaves this worker.
+  const preClaimAdmission = await step.run('check-publishing-admission', () => evaluatePublishingAdmission());
+  if (!preClaimAdmission.allowed) {
+    return { status: 'DEFERRED_QUIESCENCE', jobId: data.jobId, reason: preClaimAdmission.reason };
+  }
+
   const claim = await step.run('claim-upload-ownership', () => claimPublishJobForUpload(data.jobId));
   if (!claim) {
     return { status: 'SKIPPED_CLAIM_LOST', jobId: data.jobId, reason: 'ALREADY_UPLOADED' };
@@ -137,10 +146,16 @@ export async function processSocialDirectPublishJob({
     return { status: 'AWAITING_APPROVAL', jobId: data.jobId, reason: approval.state.reason };
   }
 
-  // Step 4: Dispatch upload chunk / container
-  const uploadResult = await step.run('dispatch-platform-upload', async () => {
+  // Step 4: Dispatch upload chunk / container (enforce authoritative quiescence immediately before provider mutation)
+  const uploadOutcome = await step.run('dispatch-platform-upload', async () => {
+    const admission = await evaluatePublishingAdmission();
+    if (!admission.allowed) {
+      await releasePublishJobFromUpload(data.jobId);
+      return { deferred: true as const, reason: admission.reason };
+    }
     try {
-      return await executePlatformUploadAdapter(data, vaultToken.accessToken, approval.compliance);
+      const uploaded = await executePlatformUploadAdapter(data, vaultToken.accessToken, approval.compliance);
+      return { deferred: false as const, uploaded };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       await updatePublishJobStatus(data.jobId, 'FAILED', { error: msg });
@@ -150,6 +165,11 @@ export async function processSocialDirectPublishJob({
       throw err;
     }
   });
+
+  if (uploadOutcome.deferred) {
+    return { status: 'DEFERRED_QUIESCENCE', jobId: data.jobId, reason: uploadOutcome.reason };
+  }
+  const uploadResult = uploadOutcome.uploaded;
 
   // Step 5: Update publish job status
   return await step.run('reconcile-publish-status', async () => {

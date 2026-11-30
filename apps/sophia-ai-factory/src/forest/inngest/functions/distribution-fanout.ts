@@ -20,6 +20,7 @@ import {
   updateDistributionPostStatus,
 } from '@/land/publish/distribution-plan';
 import { executePublish } from '@/tree/publishing/distribution-registry';
+import { evaluatePublishingAdmission } from '@/tree/publishing/publishing-admission';
 import type { Platform } from '@/tree/publishing/platform-adapter';
 import { producePublishProvenance } from '@/tree/youtube-strategy/provenance-producer';
 import { toError } from '@/seed/utils/to-error';
@@ -81,8 +82,22 @@ export const distributionFanout = inngest.createFunction(
     const posts = await step.run('load-posts', async () => getDistributionPosts(planId));
     logger.info('[distribution-fanout] Starting fan-out', { planId, channelCount: posts.length });
 
+    let deferred = 0;
+    let dispatched = 0;
+
     for (const post of posts) {
-      await step.run(`dispatch-${post.platform}`, async () => {
+      const stepOutcome = await step.run(`dispatch-${post.platform}`, async () => {
+        const admission = await evaluatePublishingAdmission();
+        if (!admission.allowed) {
+          logger.info('[distribution-fanout] Publishing quiescence active or unknown; deferring post', {
+            planId,
+            postId: post.id,
+            platform: post.platform,
+            reason: admission.reason,
+          });
+          return { deferred: true as const, reason: admission.reason };
+        }
+
         const db = createServerClient();
         const platform = post.platform as Platform;
 
@@ -95,7 +110,7 @@ export const distributionFanout = inngest.createFunction(
             undefined,
             `No active publishing channel for ${platform} in workspace ${workspaceId}`,
           );
-          return;
+          return { deferred: false as const };
         }
 
         const meta = parsePlanMetadata(plan.metadata);
@@ -131,9 +146,16 @@ export const distributionFanout = inngest.createFunction(
             result.error.message,
           );
         }
+        return { deferred: false as const };
       });
+
+      if (stepOutcome?.deferred) {
+        deferred += 1;
+      } else {
+        dispatched += 1;
+      }
     }
 
-    return { planId, dispatched: posts.length };
+    return { planId, dispatched, deferred };
   },
 );

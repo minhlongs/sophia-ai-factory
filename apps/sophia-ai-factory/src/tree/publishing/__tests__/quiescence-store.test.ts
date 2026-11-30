@@ -21,83 +21,146 @@ vi.mock('@/seed/utils/logger-utility', () => ({
 }));
 
 import {
+  getAuthoritativePublishingQuiescenceState,
   getPublishingQuiescenceState,
   setPublishingQuiescenceState,
   resetPublishingQuiescenceInMemoryCache,
 } from '../quiescence-store';
+import { evaluatePublishingAdmission } from '../publishing-admission';
 
-describe('publishing quiescence store', () => {
+describe('publishing quiescence store & authoritative admission', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetPublishingQuiescenceInMemoryCache();
   });
 
-  it('returns { active: false, known: true } when D1 has no value', async () => {
+  it('treats absent D1 record (null) as explicitly inactive and known', async () => {
     mocks.getPlatformConfigStrict.mockResolvedValueOnce(null);
 
     const state = await getPublishingQuiescenceState();
-    expect(state).toEqual({ active: false, known: true });
+    expect(state).toMatchObject({
+      active: false,
+      known: true,
+      status: 'inactive',
+      source: 'd1',
+      phase: 'ACTIVE',
+    });
     expect(mocks.getPlatformConfigStrict).toHaveBeenCalledWith('publishing_quiescence_active');
   });
 
-  it('returns { active: true, known: true } when D1 stores "true" and caches it', async () => {
-    mocks.getPlatformConfigStrict.mockResolvedValueOnce('true');
+  it('bypasses stale isolate memory cache on authoritative reads (default)', async () => {
+    mocks.getPlatformConfigStrict
+      .mockResolvedValueOnce('false')
+      .mockResolvedValueOnce('true');
 
     const first = await getPublishingQuiescenceState();
-    const second = await getPublishingQuiescenceState();
+    expect(first.active).toBe(false);
 
-    expect(first).toEqual({ active: true, known: true });
-    expect(second).toEqual({ active: true, known: true });
+    // Another Worker isolate flips D1 to 'true' while this isolate still has 'false' in memory
+    const second = await getPublishingQuiescenceState();
+    expect(second).toMatchObject({
+      active: true,
+      known: true,
+      status: 'active',
+      source: 'd1',
+      phase: 'QUIESCED',
+    });
+    expect(mocks.getPlatformConfigStrict).toHaveBeenCalledTimes(2);
+  });
+
+  it('bypasses stale KV value on authoritative admission decisions', async () => {
+    const kvGet = vi.fn().mockResolvedValue('false');
+    const g = globalThis as unknown as {
+      __AFFILIATE_KV?: { get: ReturnType<typeof vi.fn>; put: ReturnType<typeof vi.fn> };
+    };
+    g.__AFFILIATE_KV = { get: kvGet, put: vi.fn() };
+    try {
+      mocks.getPlatformConfigStrict.mockResolvedValueOnce('true');
+
+      const decision = await evaluatePublishingAdmission();
+      expect(decision.allowed).toBe(false);
+      if (!decision.allowed) {
+        expect(decision.reason).toBe('PUBLISHING_QUIESCENCE_ACTIVE');
+      }
+      expect(kvGet).not.toHaveBeenCalled();
+      expect(mocks.getPlatformConfigStrict).toHaveBeenCalledTimes(1);
+    } finally {
+      delete g.__AFFILIATE_KV;
+    }
+  });
+
+  it('allows non-authoritative diagnostic reads to use memory cache and KV', async () => {
+    mocks.getPlatformConfigStrict.mockResolvedValueOnce('true');
+    const first = await getPublishingQuiescenceState({ authoritative: false });
+    const second = await getPublishingQuiescenceState({ authoritative: false });
+
+    expect(first.active).toBe(true);
+    expect(second).toMatchObject({ active: true, known: true, source: 'memory' });
     expect(mocks.getPlatformConfigStrict).toHaveBeenCalledTimes(1);
   });
 
-  it('returns { active: false, known: false } when D1 read fails', async () => {
+  it('distinguishes PAUSING vs QUIESCED when active provider operations exist', async () => {
+    mocks.getPlatformConfigStrict.mockResolvedValue('true');
+
+    const pausing = await getAuthoritativePublishingQuiescenceState({ activeOperationsCount: 2 });
+    expect(pausing.phase).toBe('PAUSING');
+
+    const quiesced = await getAuthoritativePublishingQuiescenceState({ activeOperationsCount: 0 });
+    expect(quiesced.phase).toBe('QUIESCED');
+  });
+
+  it('fails closed on D1 read failure and never confuses it with known inactive', async () => {
     mocks.getPlatformConfigStrict.mockRejectedValueOnce(new Error('D1 unavailable'));
 
-    const state = await getPublishingQuiescenceState();
-    expect(state).toEqual({ active: false, known: false });
+    const decision = await evaluatePublishingAdmission();
+    expect(decision.allowed).toBe(false);
+    if (!decision.allowed) {
+      expect(decision.reason).toBe('PUBLISHING_QUIESCENCE_UNKNOWN');
+      expect(decision.quiescence).toMatchObject({
+        active: false,
+        known: false,
+        status: 'unknown',
+        source: 'error',
+        phase: 'UNKNOWN',
+      });
+    }
     expect(mocks.loggerWarn).toHaveBeenCalled();
   });
 
-  it('persists active state to D1 and updates in-memory cache', async () => {
-    mocks.setPlatformConfig.mockResolvedValueOnce(true);
+  it('fails closed on unexpected/corrupt D1 value', async () => {
+    mocks.getPlatformConfigStrict.mockResolvedValueOnce('corrupt-value');
 
-    const ok = await setPublishingQuiescenceState(true, 'admin-1');
-    expect(ok).toBe(true);
-    expect(mocks.setPlatformConfig).toHaveBeenCalledWith(
-      'publishing_quiescence_active',
-      'true',
-      'admin-1',
-    );
-
-    const state = await getPublishingQuiescenceState();
-    expect(state).toEqual({ active: true, known: true });
-    expect(mocks.getPlatformConfigStrict).not.toHaveBeenCalled();
+    const decision = await evaluatePublishingAdmission();
+    expect(decision.allowed).toBe(false);
+    if (!decision.allowed) {
+      expect(decision.reason).toBe('PUBLISHING_QUIESCENCE_UNKNOWN');
+      expect(decision.quiescence.known).toBe(false);
+    }
   });
 
-  it('returns false and clears cache when D1 store is unavailable', async () => {
-    mocks.setPlatformConfig.mockResolvedValueOnce(false);
+  it('persists to D1 and succeeds even if KV mirror write fails', async () => {
+    const kvPut = vi.fn().mockRejectedValueOnce(new Error('KV quota exceeded'));
+    const g = globalThis as unknown as {
+      __AFFILIATE_KV?: { get: ReturnType<typeof vi.fn>; put: ReturnType<typeof vi.fn> };
+    };
+    g.__AFFILIATE_KV = { get: vi.fn(), put: kvPut };
+    try {
+      mocks.setPlatformConfig.mockResolvedValueOnce(true);
 
-    const ok = await setPublishingQuiescenceState(true, 'admin-1');
-    expect(ok).toBe(false);
-
-    mocks.getPlatformConfigStrict.mockResolvedValueOnce('false');
-    const state = await getPublishingQuiescenceState();
-    expect(state).toEqual({ active: false, known: true });
-    expect(mocks.getPlatformConfigStrict).toHaveBeenCalledTimes(1);
+      const ok = await setPublishingQuiescenceState(true, 'admin-1');
+      expect(ok).toBe(true);
+      expect(kvPut).toHaveBeenCalled();
+      expect(mocks.loggerWarn).toHaveBeenCalled();
+    } finally {
+      delete g.__AFFILIATE_KV;
+    }
   });
 
-  it('returns false when D1 persist throws', async () => {
-    mocks.setPlatformConfig.mockRejectedValueOnce(new Error('write error'));
-
-    const ok = await setPublishingQuiescenceState(false, 'admin-1');
-    expect(ok).toBe(false);
-    expect(mocks.loggerError).toHaveBeenCalled();
-  });
-
-  it('does not write to KV when D1 persist fails', async () => {
+  it('returns false and does not write to KV when D1 persist fails', async () => {
     const kvPut = vi.fn();
-    const g = globalThis as unknown as { __AFFILIATE_KV?: { get: ReturnType<typeof vi.fn>; put: ReturnType<typeof vi.fn> } };
+    const g = globalThis as unknown as {
+      __AFFILIATE_KV?: { get: ReturnType<typeof vi.fn>; put: ReturnType<typeof vi.fn> };
+    };
     g.__AFFILIATE_KV = { get: vi.fn(), put: kvPut };
     try {
       mocks.setPlatformConfig.mockResolvedValueOnce(false);
@@ -109,8 +172,27 @@ describe('publishing quiescence store', () => {
       const ok2 = await setPublishingQuiescenceState(true, 'admin-1');
       expect(ok2).toBe(false);
       expect(kvPut).not.toHaveBeenCalled();
+      expect(mocks.loggerError).toHaveBeenCalled();
     } finally {
       delete g.__AFFILIATE_KV;
     }
+  });
+
+  it('handles concurrent pause and dispatch safely via authoritative D1', async () => {
+    let d1Value: string | null = 'false';
+    mocks.setPlatformConfig.mockImplementation(async (_k: string, val: string) => {
+      d1Value = val;
+      return true;
+    });
+    mocks.getPlatformConfigStrict.mockImplementation(async () => d1Value);
+
+    // Isolate A pauses while Isolate B evaluates admission concurrently
+    const [paused, decisionAfterPause] = await Promise.all([
+      setPublishingQuiescenceState(true, 'admin-1'),
+      Promise.resolve().then(() => evaluatePublishingAdmission()),
+    ]);
+
+    expect(paused).toBe(true);
+    expect(decisionAfterPause.allowed).toBe(false);
   });
 });

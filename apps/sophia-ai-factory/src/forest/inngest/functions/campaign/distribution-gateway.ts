@@ -8,6 +8,7 @@ import type { ProvenanceInput } from '@/seed/types/provenance';
 import { logger } from '@/seed/utils/logger-utility';
 import { resolveAudienceJurisdiction } from '@/tree/affiliates/audience-jurisdiction';
 import { decidePublishCompliance } from '@/tree/affiliates/publish-compliance-decision';
+import { evaluatePublishingAdmission } from '@/tree/publishing/publishing-admission';
 import {
   producePublishProvenance,
   type ScriptContentLike,
@@ -95,6 +96,28 @@ export async function runDistribution(
         published: false,
         reason: decision.reason,
         detail: decision.detail,
+        vertical: decision.vertical,
+        affiliateDisclosureEmitted: false,
+        financialDisclaimerEmitted: false,
+      },
+    };
+  }
+
+  const admission = await evaluatePublishingAdmission();
+  if (!admission.allowed) {
+    logger.info('[distribute] publishing quiescence active or unknown; deferring campaign distribution', {
+      campaignId,
+      userId,
+      reason: admission.reason,
+    });
+    return {
+      campaignId,
+      results: [],
+      allSucceeded: false,
+      compliance: {
+        published: false,
+        reason: admission.reason,
+        detail: `Publishing deferred: ${admission.reason}`,
         vertical: decision.vertical,
         affiliateDisclosureEmitted: false,
         financialDisclaimerEmitted: false,

@@ -26,6 +26,7 @@ import {
   type Step,
 } from '@/land/video/publishing/execute';
 import { refreshChannelToken } from '@/forest/publishing/oauth-token-refresher';
+import { evaluatePublishingAdmission } from '@/tree/publishing/publishing-admission';
 import type { PublishApprovalStep } from '@/tree/publishing/approval';
 import { producePublishProvenance } from '@/tree/youtube-strategy/provenance-producer';
 
@@ -82,6 +83,10 @@ export function createExecutionPublishWorker(runPublish: PublishExecutorFn = exe
           }
           return { kind: 'blocked' as const, reason: verified.reason };
         }
+        const admission = await evaluatePublishingAdmission();
+        if (!admission.allowed) {
+          return { kind: 'deferred' as const, reason: admission.reason };
+        }
         if (run.state === 'rendered') {
           const queued = await transitionRun(db, tenantId, runId, 'rendered', 'publish_queued', {
             channelId: verified.channelId,
@@ -106,6 +111,7 @@ export function createExecutionPublishWorker(runPublish: PublishExecutorFn = exe
 
       if (gate.kind === 'missing') return { status: 'FAILED' as const, reason: 'RUN_NOT_FOUND' };
       if (gate.kind === 'converged') return { status: 'PUBLISHED' as const, converged: true };
+      if (gate.kind === 'deferred') return { status: 'DEFERRED' as const, reason: gate.reason };
       if (gate.kind === 'blocked') return { status: 'BLOCKED' as const, reason: gate.reason };
 
       const provenance = producePublishProvenance({
@@ -148,6 +154,18 @@ export function createExecutionPublishWorker(runPublish: PublishExecutorFn = exe
             externalPostId: outcome.externalPostId,
           });
           return { status: 'PUBLISHED' as const, jobId: gate.jobId, externalPostId: outcome.externalPostId };
+        }
+        if (outcome.status === 'scheduled' && 'deferred' in outcome && outcome.deferred) {
+          logger.info('executionPublishWorker: publish deferred due to quiescence; preserving scheduled job', {
+            runId,
+            jobId: gate.jobId,
+            reason: outcome.error,
+          });
+          return {
+            status: 'DEFERRED' as const,
+            reason: outcome.error ?? 'PUBLISHING_QUIESCENCE_ACTIVE',
+            jobId: gate.jobId,
+          };
         }
         const reason = ('error' in outcome && outcome.error) || `PUBLISH_${outcome.status.toUpperCase()}`;
         await db

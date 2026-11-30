@@ -117,6 +117,22 @@ export async function claimPublishJobForUpload(id: string, overrideDb?: D1Databa
   return getPublishJob(id, overrideDb);
 }
 
+/**
+ * Atomically release a claimed UPLOADING job back to PENDING when publishing
+ * quiescence defers dispatch before any provider mutation occurs.
+ */
+export async function releasePublishJobFromUpload(id: string, overrideDb?: D1Database): Promise<boolean> {
+  const db = await resolvePublishJobsDb(overrideDb);
+  const res = await db.prepare(
+    `UPDATE ${PUBLISH_JOBS_TABLE} SET status = 'PENDING', updated_at = ?1
+     WHERE id = ?2 AND status = 'UPLOADING' AND platform_post_id IS NULL`,
+  )
+    .bind(Date.now(), id)
+    .run();
+
+  return (res.meta?.changes ?? 0) > 0;
+}
+
 export async function listChannelPublishJobs(channelId: string, limit = 20, overrideDb?: D1Database): Promise<StoredPublishJob[]> {
   const db = await resolvePublishJobsDb(overrideDb);
   const res = await db.prepare(

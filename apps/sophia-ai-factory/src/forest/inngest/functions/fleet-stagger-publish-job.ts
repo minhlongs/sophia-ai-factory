@@ -7,6 +7,7 @@
 import { inngest } from '@/seed/inngest/client';
 import { createServerClient } from '@/seed/db/client';
 import { buildStaggerSchedule } from '@/tree/fleet/fleet-stagger-scheduler';
+import { evaluatePublishingAdmission } from '@/tree/publishing/publishing-admission';
 import type { FleetCreatorAccount } from '@/seed/types/fleet-matrix-sku-radar-types';
 
 export const fleetStaggerPublishJob = inngest.createFunction(
@@ -18,6 +19,20 @@ export const fleetStaggerPublishJob = inngest.createFunction(
   { event: 'fleet.stagger.publish.requested' },
   async ({ event, step }) => {
     const { deploymentId, targetAccountIds, hookAngles, staggerMinutes } = event.data;
+
+    const admission = await step.run('check-publishing-admission', async () =>
+      evaluatePublishingAdmission(),
+    );
+    if (!admission.allowed) {
+      return {
+        deploymentId,
+        deferred: true,
+        reason: admission.reason,
+        totalScheduled: 0,
+        skippedCount: 0,
+        estimatedDurationMinutes: 0,
+      };
+    }
 
     // Step 1: Fetch target creator accounts from D1
     const accounts = await step.run('fetch-target-accounts', async () => {

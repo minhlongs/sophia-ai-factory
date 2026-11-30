@@ -381,17 +381,15 @@ export async function verifyLivePilotBaseline({
     (b) => b && b.type === 'plain_text' && b.name === 'COMMIT_SHA',
   );
   const liveCommitSha = String(commitBinding?.text ?? '').trim();
-  const isAutoPushSync = process.env.PILOT_AUTO_PUSH_SYNC === 'true';
 
   if (!liveCommitSha || !FULL_SHA_RE.test(liveCommitSha)) {
-    if (!isAutoPushSync) {
-      return {
-        ok: false,
-        code: 'LIVE_PILOT_COMMIT_SHA_MISSING',
-        detail: `Active Pilot version ${pilotLive.versionId} is missing a valid 40-char COMMIT_SHA plain_text binding.`,
-      };
-    }
-  } else if (!isAutoPushSync && resolvedBaseSha.toLowerCase() !== liveCommitSha.toLowerCase()) {
+    return {
+      ok: false,
+      code: 'LIVE_PILOT_COMMIT_SHA_MISSING',
+      detail: `Active Pilot version ${pilotLive.versionId} is missing a valid 40-char COMMIT_SHA plain_text binding.`,
+    };
+  }
+  if (resolvedBaseSha.toLowerCase() !== liveCommitSha.toLowerCase()) {
     return {
       ok: false,
       code: 'LIVE_PILOT_BASELINE_MISMATCH',
@@ -702,8 +700,7 @@ export async function verifyRemotePilotD1Schema({
       `pilot_feedback is missing columns: ${missingFeedbackColumns.join(', ')}`,
     );
   }
-  const isAutoPushSync = process.env.PILOT_AUTO_PUSH_SYNC === 'true';
-  if (unexpectedPending.length > 0 && !isAutoPushSync) {
+  if (unexpectedPending.length > 0) {
     schemaErrors.push(`Unexpected pending Pilot migrations: ${unexpectedPending.join(', ')}`);
   }
 
@@ -791,7 +788,7 @@ export async function runPilotReleaseGuards({
   }
 
   const migrationDiff = inspectPilotMigrationDiff({
-    baseSha: baseline.expectedBaseSha,
+    baseSha: baseline.liveCommitSha,
     targetSha,
     cwd,
     execGit,

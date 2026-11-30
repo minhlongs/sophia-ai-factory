@@ -34,6 +34,7 @@ type DispatchStepOutcome =
   | { kind: 'dispatched'; externalPostId: string; provider: string }
   | { kind: 'reconciliation_required'; error?: string }
   | { kind: 'retry'; delayMs?: number; error?: string }
+  | { kind: 'deferred'; reason: string }
   | { kind: 'stop'; error?: string };
 
 export async function processStandardProvider(args: ProcessStandardProviderArgs): Promise<ClaimResult> {
@@ -69,6 +70,9 @@ export async function processStandardProvider(args: ProcessStandardProviderArgs)
 
     if (guard.kind === 'already_dispatched') {
       return { kind: 'dispatched', externalPostId: guard.externalPostId, provider: job.provider };
+    }
+    if (guard.kind === 'deferred') {
+      return { kind: 'deferred', reason: guard.reason };
     }
     if (guard.kind === 'stop') {
       return { kind: 'stop', error: guard.error };
@@ -116,6 +120,18 @@ export async function processStandardProvider(args: ProcessStandardProviderArgs)
 
     return { kind: 'dispatched', externalPostId: uploadResult.externalPostId, provider: channel.provider };
   })) as DispatchStepOutcome;
+
+  if (dispatch.kind === 'deferred') {
+    return {
+      skipped: false,
+      jobId,
+      status: 'scheduled',
+      externalPostId: '',
+      provider: '',
+      deferred: true,
+      error: dispatch.reason,
+    };
+  }
 
   if (dispatch.kind === 'retry') {
     await scheduleRetry(jobId, tenantId, userId, retryCount + 1, dispatch.delayMs);
