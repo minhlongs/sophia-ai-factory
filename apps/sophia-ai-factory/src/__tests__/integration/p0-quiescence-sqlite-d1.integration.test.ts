@@ -1,7 +1,21 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { DatabaseSync } from 'node:sqlite';
+import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+const req = createRequire(import.meta.url);
+const { DatabaseSync } = req('node:sqlite') as {
+  DatabaseSync: new (path: string) => {
+    exec: (sql: string) => void;
+    prepare: (sql: string) => {
+      run: (...params: unknown[]) => { changes: number | bigint };
+      get: (...params: unknown[]) => Record<string, unknown> | undefined;
+      all: (...params: unknown[]) => Record<string, unknown>[];
+    };
+    close: () => void;
+  };
+};
+type SqliteDb = InstanceType<typeof DatabaseSync>;
 
 const mocks = vi.hoisted(() => ({
   getPlatformConfigStrict: vi.fn(),
@@ -20,7 +34,7 @@ import { revalidateBeforeProviderDispatch } from '@/land/video/publishing/publis
 import { claimPublishJobForUpload, releasePublishJobFromUpload } from '@/land/social/publish-job-store';
 import { executePublish } from '@/tree/publishing/distribution-registry';
 
-function createSqliteD1Adapter(sqlite: DatabaseSync) {
+function createSqliteD1Adapter(sqlite: SqliteDb) {
   const prepare = (sql: string) => {
     const stmt = sqlite.prepare(sql);
     return {
