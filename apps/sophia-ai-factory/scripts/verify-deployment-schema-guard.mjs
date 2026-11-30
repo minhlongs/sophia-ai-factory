@@ -23,6 +23,7 @@ export const ENVIRONMENT_DB_BINDINGS = Object.freeze({
 
 export const VALID_ENVIRONMENTS = Object.freeze(Object.keys(ENVIRONMENT_DB_BINDINGS))
 export const VALID_OWNERSHIP = Object.freeze(['all', 'production', 'pilot'])
+export const VALID_MODES = Object.freeze(['pre-mutation', 'post-mutation'])
 export const EQUIVALENT_SCHEMA_RECONCILED = 'EQUIVALENT_SCHEMA_RECONCILED'
 
 const NON_CONTAINABLE_CODES = new Set([
@@ -336,6 +337,7 @@ function findFounderApproval(founderApprovedExceptions, filename, expectedStatus
  * Never filters migrations by git diff (`prevSha` is ignored for inventory scope).
  */
 export function evaluateDeploymentSchemaGuard({
+  mode = 'post-mutation',
   env,
   dbName,
   commitSha = '',
@@ -353,6 +355,14 @@ export function evaluateDeploymentSchemaGuard({
   const deferredMigrations = []
   const reconciledExceptions = []
   const archivedDir = manifest?.archivedDirectory ?? '_archive'
+
+  if (!VALID_MODES.includes(mode)) {
+    violations.push({
+      code: 'INVALID_GUARD_MODE',
+      message: `Unknown guard mode "${String(mode)}". Expected one of: ${VALID_MODES.join(', ')}.`,
+      details: { mode },
+    })
+  }
 
   // 1. Environment & target DB binding validation
   const binding = validateEnvironmentBinding({ env, dbName, manifest })
@@ -393,6 +403,57 @@ export function evaluateDeploymentSchemaGuard({
         message: `SHA-256 mismatch for "${entry.filename}": disk=${diskEntry.sha256}, manifest=${entry.sha256}.`,
         details: { diskSha256: diskEntry.sha256, manifestSha256: entry.sha256 },
       })
+    }
+  }
+
+  // Pre-mutation mode: validate exact DB binding, environment ownership, full canonical
+  // manifest <-> disk parity, and SHA-256 checksums BEFORE any SQL mutation runs,
+  // without failing on legitimate pending migrations that Stage 2a is about to apply.
+  if (mode === 'pre-mutation') {
+    for (const filename of [...diskMap.keys()].sort((a, b) => a.localeCompare(b))) {
+      if (!manifestMap.has(filename)) {
+        violations.push({
+          code: 'UNREGISTERED_DISK_MIGRATION',
+          migration: filename,
+          message: `Migration "${filename}" exists on disk but is not registered in migrations/manifest.json.`,
+        })
+      }
+    }
+
+    for (const filename of [...manifestMap.keys()].sort((a, b) => a.localeCompare(b))) {
+      const entry = manifestMap.get(filename)
+      if (!diskMap.has(filename)) {
+        violations.push({
+          code: 'MISSING_DISK_MIGRATION',
+          migration: filename,
+          message: `Migration "${filename}" is registered in migrations/manifest.json but missing on disk.`,
+        })
+      } else if (!entry.sha256 || typeof entry.sha256 !== 'string') {
+        violations.push({
+          code: 'MIGRATION_HASH_MISMATCH',
+          migration: filename,
+          message: `Migration "${filename}" is missing a SHA-256 checksum in migrations/manifest.json.`,
+        })
+      }
+    }
+
+    const ok = violations.length === 0
+    return {
+      ok,
+      status: ok ? 'PASS' : 'BLOCKED',
+      mode,
+      env,
+      dbName,
+      commitSha,
+      skipMigrations: Boolean(skipMigrations),
+      diskMigrationCount: diskMap.size,
+      manifestMigrationCount: manifestMap.size,
+      pendingMigrations: [],
+      deferredMigrations: [],
+      reconciledExceptions: [],
+      preservedHistoricalLedgerCount: 0,
+      violations,
+      containmentApplied: false,
     }
   }
 
@@ -563,6 +624,7 @@ export function evaluateDeploymentSchemaGuard({
   return {
     ok,
     status,
+    mode,
     env,
     dbName,
     commitSha,
@@ -609,6 +671,7 @@ function runCli(argv) {
   const scriptDir = path.dirname(fileURLToPath(import.meta.url))
   const appRoot = path.resolve(scriptDir, '..')
 
+  const mode = args.mode ?? 'post-mutation'
   const env = args.env
   const dbName = args['db-name']
   const manifestPath = args.manifest ?? path.join(appRoot, 'migrations', 'manifest.json')
@@ -636,6 +699,7 @@ function runCli(argv) {
   )
 
   const result = evaluateDeploymentSchemaGuard({
+    mode,
     env,
     dbName,
     commitSha,

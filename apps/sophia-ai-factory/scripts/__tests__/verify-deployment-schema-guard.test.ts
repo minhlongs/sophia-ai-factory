@@ -719,4 +719,244 @@ describe('Permanent Deployment Schema Guard', () => {
       'idx_pilot_aff_perf_org_user_created'
     )
   })
+
+  it('20. negative schema metadata regression: rejects missing/absent/incorrect indexSql, tableSql, UNIQUE constraint, and null/incomplete metadata', () => {
+    const entry0522 = REAL_MANIFEST.migrations.find(
+      (m: { filename: string }) =>
+        m.filename === '0522_pilot_affiliate_performance_tenant_isolation.sql'
+    )
+    expect(entry0522).toBeDefined()
+    expect(entry0522.physicalInvariants).toBeDefined()
+
+    const validSchema = {
+      tables: ['workspace_external_commissions', 'pilot_affiliate_performance_entries'],
+      columns: {},
+      indexes: [
+        'idx_ws_external_commissions_lifecycle',
+        'idx_pilot_aff_perf_org_user_created',
+        'idx_pilot_aff_perf_campaign',
+      ],
+      indexSql: {
+        idx_ws_external_commissions_lifecycle:
+          'CREATE UNIQUE INDEX idx_ws_external_commissions_lifecycle ON workspace_external_commissions(tenant_id, network, external_tx_id, status)',
+        idx_pilot_aff_perf_org_user_created:
+          'CREATE INDEX idx_pilot_aff_perf_org_user_created ON pilot_affiliate_performance_entries(org_id, user_id, created_at_iso DESC)',
+        idx_pilot_aff_perf_campaign:
+          'CREATE INDEX idx_pilot_aff_perf_campaign ON pilot_affiliate_performance_entries(org_id, campaign_id)',
+      },
+      tableSql: {
+        pilot_affiliate_performance_entries:
+          'CREATE TABLE pilot_affiliate_performance_entries (id TEXT PRIMARY KEY, org_id TEXT NOT NULL, user_id TEXT NOT NULL, external_ref_id TEXT NOT NULL, UNIQUE (org_id, user_id, external_ref_id))',
+      },
+    }
+
+    // Baseline passes
+    expect(
+      evaluatePhysicalSchemaInvariants({
+        physicalInvariants: entry0522.physicalInvariants,
+        physicalSchema: validSchema,
+      }).satisfied
+    ).toBe(true)
+
+    // (a) indexSql is missing (undefined)
+    const missingIndexSql = evaluatePhysicalSchemaInvariants({
+      physicalInvariants: entry0522.physicalInvariants,
+      physicalSchema: { ...validSchema, indexSql: undefined },
+    })
+    expect(missingIndexSql.satisfied).toBe(false)
+    expect(missingIndexSql.mismatchedIndexDefinitions.length).toBeGreaterThan(0)
+
+    // (b) tableSql is missing (undefined)
+    const missingTableSql = evaluatePhysicalSchemaInvariants({
+      physicalInvariants: entry0522.physicalInvariants,
+      physicalSchema: { ...validSchema, tableSql: undefined },
+    })
+    expect(missingTableSql.satisfied).toBe(false)
+    expect(missingTableSql.mismatchedTableConstraints.length).toBeGreaterThan(0)
+
+    // (c) required index definition is absent from indexSql
+    const absentIndexDef = evaluatePhysicalSchemaInvariants({
+      physicalInvariants: entry0522.physicalInvariants,
+      physicalSchema: {
+        ...validSchema,
+        indexSql: {
+          idx_ws_external_commissions_lifecycle:
+            validSchema.indexSql.idx_ws_external_commissions_lifecycle,
+          idx_pilot_aff_perf_campaign: validSchema.indexSql.idx_pilot_aff_perf_campaign,
+        },
+      },
+    })
+    expect(absentIndexDef.satisfied).toBe(false)
+    expect(
+      absentIndexDef.mismatchedIndexDefinitions.some(
+        (d: { name: string }) => d.name === 'idx_pilot_aff_perf_org_user_created'
+      )
+    ).toBe(true)
+
+    // (d) required table definition is absent from tableSql
+    const absentTableDef = evaluatePhysicalSchemaInvariants({
+      physicalInvariants: entry0522.physicalInvariants,
+      physicalSchema: {
+        ...validSchema,
+        tableSql: {},
+      },
+    })
+    expect(absentTableDef.satisfied).toBe(false)
+    expect(
+      absentTableDef.mismatchedTableConstraints.some(
+        (c: { table: string }) => c.table === 'pilot_affiliate_performance_entries'
+      )
+    ).toBe(true)
+
+    // (e) index name exists but SQL definition is incorrect
+    const wrongIndexDef = evaluatePhysicalSchemaInvariants({
+      physicalInvariants: entry0522.physicalInvariants,
+      physicalSchema: {
+        ...validSchema,
+        indexSql: {
+          ...validSchema.indexSql,
+          idx_pilot_aff_perf_campaign:
+            'CREATE INDEX idx_pilot_aff_perf_campaign ON pilot_affiliate_performance_entries(campaign_id)',
+        },
+      },
+    })
+    expect(wrongIndexDef.satisfied).toBe(false)
+    expect(
+      wrongIndexDef.mismatchedIndexDefinitions.some(
+        (d: { name: string }) => d.name === 'idx_pilot_aff_perf_campaign'
+      )
+    ).toBe(true)
+
+    // (f) required UNIQUE (org_id, user_id, external_ref_id) constraint is absent from tableSql
+    const missingUniqueConstraint = evaluatePhysicalSchemaInvariants({
+      physicalInvariants: entry0522.physicalInvariants,
+      physicalSchema: {
+        ...validSchema,
+        tableSql: {
+          pilot_affiliate_performance_entries:
+            'CREATE TABLE pilot_affiliate_performance_entries (id TEXT PRIMARY KEY, org_id TEXT NOT NULL, user_id TEXT NOT NULL, external_ref_id TEXT NOT NULL)',
+        },
+      },
+    })
+    expect(missingUniqueConstraint.satisfied).toBe(false)
+    expect(
+      missingUniqueConstraint.mismatchedTableConstraints.some(
+        (c: { table: string; expected: string }) =>
+          c.table === 'pilot_affiliate_performance_entries' &&
+          c.expected.includes('UNIQUE (org_id, user_id, external_ref_id)')
+      )
+    ).toBe(true)
+
+    // (g) schema metadata is incomplete/null
+    const nullMetadata = evaluatePhysicalSchemaInvariants({
+      physicalInvariants: entry0522.physicalInvariants,
+      physicalSchema: null,
+    })
+    expect(nullMetadata.satisfied).toBe(false)
+    expect(nullMetadata.missingTables.length).toBeGreaterThan(0)
+    expect(nullMetadata.missingIndexes.length).toBeGreaterThan(0)
+  })
+
+  it('21. verifies --mode pre-mutation validates DB binding, 478-file manifest parity & hashes before SQL mutation without failing on pending migrations', () => {
+    // Passes with empty ledger when DB binding, ownership, and 478-file hashes are valid
+    const prePass = evaluateDeploymentSchemaGuard({
+      mode: 'pre-mutation',
+      env: 'production',
+      dbName: 'sophia-raas-db',
+      commitSha: 'sha-pre-mutation-ok',
+      diskMigrations: REAL_DISK_MIGRATIONS,
+      manifest: REAL_MANIFEST,
+      ledgerEntries: [],
+    })
+    expect(prePass.ok).toBe(true)
+    expect(prePass.status).toBe('PASS')
+    expect(prePass.mode).toBe('pre-mutation')
+    expect(prePass.diskMigrationCount).toBe(478)
+    expect(prePass.manifestMigrationCount).toBe(478)
+
+    // Rejects wrong DB binding
+    const wrongDb = evaluateDeploymentSchemaGuard({
+      mode: 'pre-mutation',
+      env: 'production',
+      dbName: 'sophia-pilot-db',
+      diskMigrations: REAL_DISK_MIGRATIONS,
+      manifest: REAL_MANIFEST,
+    })
+    expect(wrongDb.ok).toBe(false)
+    expect(
+      wrongDb.violations.some((v: { code: string }) => v.code === 'WRONG_ENVIRONMENT_DB_BINDING')
+    ).toBe(true)
+
+    // Rejects unregistered disk migration
+    const unregistered = evaluateDeploymentSchemaGuard({
+      mode: 'pre-mutation',
+      env: 'production',
+      dbName: 'sophia-raas-db',
+      diskMigrations: [
+        ...REAL_DISK_MIGRATIONS,
+        { filename: '0999_unregistered_rogue.sql', sha256: 'deadbeef' },
+      ],
+      manifest: REAL_MANIFEST,
+    })
+    expect(unregistered.ok).toBe(false)
+    expect(
+      unregistered.violations.some(
+        (v: { code: string; migration?: string }) =>
+          v.code === 'UNREGISTERED_DISK_MIGRATION' &&
+          v.migration === '0999_unregistered_rogue.sql'
+      )
+    ).toBe(true)
+
+    // Rejects tampered SHA-256 hash
+    const tampered = evaluateDeploymentSchemaGuard({
+      mode: 'pre-mutation',
+      env: 'production',
+      dbName: 'sophia-raas-db',
+      diskMigrations: REAL_DISK_MIGRATIONS.map((m: { filename: string; sha256: string }) =>
+        m.filename === '0526_publishing_jobs_dispatch_generation.sql'
+          ? { ...m, sha256: '0000000000000000000000000000000000000000000000000000000000000000' }
+          : m
+      ),
+      manifest: REAL_MANIFEST,
+    })
+    expect(tampered.ok).toBe(false)
+    expect(
+      tampered.violations.some(
+        (v: { code: string; migration?: string }) =>
+          v.code === 'MIGRATION_HASH_MISMATCH' &&
+          v.migration === '0526_publishing_jobs_dispatch_generation.sql'
+      )
+    ).toBe(true)
+  })
+
+  it('22. verifies .github/workflows/deploy.yml enforces BOTH Stage 2a-pre BEFORE Stage 2a AND Stage 2d BEFORE Stage 3a without skip_migrations bypass', () => {
+    const workflow = fs.readFileSync(DEPLOY_WORKFLOW_PATH, 'utf8')
+    const stage2aPreIdx = workflow.indexOf(
+      'Stage 2a-pre: Pre-Mutation Binding & Manifest Guard (Fail-Closed)'
+    )
+    const stage2aIdx = workflow.indexOf('Stage 2a: D1 Delta Migration (sophia-raas-db)')
+    const stage2dIdx = workflow.indexOf(
+      'Stage 2d: Permanent Deployment Schema Guard (Fail-Closed)'
+    )
+    const stage3aIdx = workflow.indexOf('Stage 3a: Deploy Worker to Cloudflare Edge')
+
+    expect(stage2aPreIdx).toBeGreaterThan(-1)
+    expect(stage2aIdx).toBeGreaterThan(stage2aPreIdx)
+    expect(stage2dIdx).toBeGreaterThan(stage2aIdx)
+    expect(stage3aIdx).toBeGreaterThan(stage2dIdx)
+
+    const preSection = workflow.slice(stage2aPreIdx, stage2aIdx)
+    expect(preSection).toContain('verify-deployment-schema-guard.mjs')
+    expect(preSection).toContain('--mode pre-mutation')
+    expect(preSection).toContain('--env production')
+    expect(preSection).toContain('--db-name sophia-raas-db')
+    expect(preSection).toContain('--manifest migrations/manifest.json')
+    expect(preSection).toContain('if: ${{ inputs.dry_run != true }}')
+    expect(preSection).not.toContain('skip_migrations != true')
+
+    const postSection = workflow.slice(stage2dIdx, stage3aIdx)
+    expect(postSection).toContain('verify-deployment-schema-guard.mjs')
+    expect(postSection).toContain('if: ${{ inputs.dry_run != true }}')
+    expect(postSection).not.toContain('skip_migrations != true')
+  })
 })

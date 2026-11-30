@@ -175,6 +175,10 @@ jobs:
           node scripts/inject-scheduled-handler.mjs
           bash scripts/strip-ssr-bloat.sh --post-opennext
 
+      - name: 'Stage 2a-pre: Pre-Mutation Binding & Manifest Guard (Fail-Closed)'
+        if: ${{ inputs.dry_run != true }}
+        run: node scripts/verify-deployment-schema-guard.mjs --mode pre-mutation --env production --db-name sophia-raas-db --manifest migrations/manifest.json
+
       - name: 'Stage 2a: D1 Delta Migration (sophia-raas-db)'
         if: ${{ inputs.skip_migrations != true && inputs.dry_run != true }}
         env:
