@@ -70,6 +70,7 @@ function buildCompletePhysicalSchema(
     ),
     indexes: [...indexes],
     indexSql: {
+      idx_ws_external_commissions_lifecycle: "CREATE UNIQUE INDEX idx_ws_external_commissions_lifecycle ON workspace_external_commissions(tenant_id, network, external_tx_id, status)",
       idx_pilot_aff_perf_org_user_created: "CREATE INDEX idx_pilot_aff_perf_org_user_created ON pilot_affiliate_performance_entries(org_id, user_id, created_at_iso DESC)",
       idx_pilot_aff_perf_campaign: "CREATE INDEX idx_pilot_aff_perf_campaign ON pilot_affiliate_performance_entries(org_id, campaign_id)",
     },
