@@ -2,12 +2,19 @@ import { NextResponse } from "next/server";
 import { ServiceFactory } from "@/land/services/factory";
 import { getCurrentUser } from "@/seed/auth/better-auth-session";
 
-// Module-level cache — best-effort within Cloudflare isolate lifetime (~5 min)
-let AVATARS_CACHE: { data: unknown; expiresAt: number } | null = null;
+// Isolate-scoped per-user cache — never share BYOK provider assets across tenants
+const AVATARS_CACHE = new Map<string, { data: unknown; expiresAt: number }>();
 const TTL = 5 * 60 * 1000; // 5 min
+const MAX_CACHE_ENTRIES = 200;
+
+function buildAvatarCacheKey(userId: string): string {
+  return `user:${userId}:provider:heygen:avatars`;
+}
 
 /** Exposed for testing only — resets the cache. */
-export function _resetCacheForTest() { AVATARS_CACHE = null; }
+export function _resetCacheForTest() {
+  AVATARS_CACHE.clear();
+}
 
 export async function GET() {
   try {
@@ -17,14 +24,20 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    if (AVATARS_CACHE && AVATARS_CACHE.expiresAt > Date.now()) {
-      return NextResponse.json(AVATARS_CACHE.data);
+    const cacheKey = buildAvatarCacheKey(user.id);
+    const cached = AVATARS_CACHE.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return NextResponse.json(cached.data);
     }
 
     const videoService = await ServiceFactory.getVideoService(user.id);
     const avatars = await videoService.listAvatars();
     const data = { avatars };
-    AVATARS_CACHE = { data, expiresAt: Date.now() + TTL };
+    if (AVATARS_CACHE.size >= MAX_CACHE_ENTRIES) {
+      const oldestKey = AVATARS_CACHE.keys().next().value;
+      if (oldestKey) AVATARS_CACHE.delete(oldestKey);
+    }
+    AVATARS_CACHE.set(cacheKey, { data, expiresAt: Date.now() + TTL });
     return NextResponse.json(data);
   } catch {
     return NextResponse.json({ error: "Failed to fetch avatars" }, { status: 500 });
