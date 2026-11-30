@@ -185,31 +185,49 @@ export function evaluatePhysicalSchemaInvariants({
       }
       continue
     }
-    if (indexSqlMap && Object.prototype.hasOwnProperty.call(indexSqlMap, def.name)) {
-      const actualSql = normalizeSql(indexSqlMap[def.name])
-      const expectedFragment = normalizeSql(def.sqlContains)
-      if (!actualSql.includes(expectedFragment)) {
-        mismatchedIndexDefinitions.push({
-          name: def.name,
-          expected: def.sqlContains,
-          actual: indexSqlMap[def.name],
-        })
-      }
+    if (!indexSqlMap || !Object.prototype.hasOwnProperty.call(indexSqlMap, def.name) || typeof indexSqlMap[def.name] !== "string") {
+      mismatchedIndexDefinitions.push({
+        name: def.name,
+        expected: def.sqlContains,
+        actual: null,
+      })
+      continue
+    }
+    const actualSql = normalizeSql(indexSqlMap[def.name])
+    const expectedFragment = normalizeSql(def.sqlContains)
+    if (!actualSql.includes(expectedFragment)) {
+      mismatchedIndexDefinitions.push({
+        name: def.name,
+        expected: def.sqlContains,
+        actual: indexSqlMap[def.name],
+      })
     }
   }
 
   const mismatchedTableConstraints = []
   for (const constraint of spec.tableConstraints ?? []) {
-    if (tableSqlMap && Object.prototype.hasOwnProperty.call(tableSqlMap, constraint.table)) {
-      const actualSql = normalizeSql(tableSqlMap[constraint.table])
-      const expectedFragment = normalizeSql(constraint.sqlContains)
-      if (!actualSql.includes(expectedFragment)) {
-        mismatchedTableConstraints.push({
-          table: constraint.table,
-          expected: constraint.sqlContains,
-          actual: tableSqlMap[constraint.table],
-        })
+    if (!tables.has(constraint.table)) {
+      if (!missingTables.includes(constraint.table)) {
+        missingTables.push(constraint.table)
       }
+      continue
+    }
+    if (!tableSqlMap || !Object.prototype.hasOwnProperty.call(tableSqlMap, constraint.table) || typeof tableSqlMap[constraint.table] !== "string") {
+      mismatchedTableConstraints.push({
+        table: constraint.table,
+        expected: constraint.sqlContains,
+        actual: null,
+      })
+      continue
+    }
+    const actualSql = normalizeSql(tableSqlMap[constraint.table])
+    const expectedFragment = normalizeSql(constraint.sqlContains)
+    if (!actualSql.includes(expectedFragment)) {
+      mismatchedTableConstraints.push({
+        table: constraint.table,
+        expected: constraint.sqlContains,
+        actual: tableSqlMap[constraint.table],
+      })
     }
   }
 
