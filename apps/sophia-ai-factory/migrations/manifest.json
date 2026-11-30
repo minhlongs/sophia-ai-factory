@@ -1,7 +1,8 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "generatedFromCommit": "ba1f1cd4927c7b23728f9444fb13aeaf196d466f",
   "archivedDirectory": "_archive",
+  "totalMigrations": 478,
   "environments": {
     "production": {
       "databaseName": "sophia-raas-db"
@@ -12,34 +13,3342 @@
   },
   "migrations": [
     {
+      "filename": "0001-init.sql",
+      "sha256": "1a8634a2556644d89204ae69ba2380c1be244086cd78125fbe92f3382c5965cd",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0002-payment-events.sql",
+      "sha256": "f359532ab60ee21d3a96f106f1d9c029088da6f8a261430a3537444f6dca0f17",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0003-better-auth.sql",
+      "sha256": "09dd534c923744a20a4b8d3aa9996019b3057d8d94246627f0f0891473ae6530",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0004-user-profiles.sql",
+      "sha256": "fcaee4ade62a4969de42b5ae3e751bba1b25f323180de2430b4d3773ef0e043a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0005-signals-events.sql",
+      "sha256": "aeea58f000e0a1f90870937d22ff19801b69b7a2707bbe4e34f39d8084bb4d7d",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0006-users-local-mode.sql",
+      "sha256": "2c4693d5ed3734c526b67c35adbe73fbc3fd85d7c9a2dc3154b970dc4b772b81",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0007-workflows.sql",
+      "sha256": "0697dba5babad059abb4068d2f0369b39891a133f487f07a5a81d931f351a8ae",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0008-llm-cache.sql",
+      "sha256": "151c86108774a885a8a3aa655cda085486551d569087ca52451a8d8287ed8770",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0009-llm-cache-org-scoping.sql",
+      "sha256": "3a8e66d89d6962b5dccd130585a5eec236b9e56a7863320a61cd14907113c6f2",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0010-llm-cache-semantic.sql",
+      "sha256": "a6851b2f56a7686c81c7af85fea38779a286340fac2a8121b171719768c4fdcd",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0011-user-api-keys.sql",
+      "sha256": "68f7bd7752ea1768bb919b9dc9766dee9f84ae5d0845f601b61a61dc31a5e94a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0012-llm-cache-semantic-index-widen.sql",
+      "sha256": "ea62737eda2a41f1220f35209c48300c1fc3d0afc64baa52c5f03eb02f0a29d1",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0013-rate-limits.sql",
+      "sha256": "a6906d8de5277b0454d0c8d9f00d961716a3f827667f08a4abc5c956197fda08",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0014-export-jobs.sql",
+      "sha256": "7760b9c22dd072737c7b3ba883a531cefc0194ee0fed4959f32641c96b02851d",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0015_tier_change_events.sql",
+      "sha256": "76e16244e9a001d456be26318a569619c9668f8e167d6b0897fc0ba96cec6ce9",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0016-agent-factory.sql",
+      "sha256": "76bd4172365457c815704b49f6586ba46c6bc96b58d4b1c53429a64b16e16c2b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0017-jwt-nonces.sql",
+      "sha256": "f20a1dc184879bc502ed4064181ef748c010bf6deb912a9fdb852421feab7ec2",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0018-campaigns.sql",
+      "sha256": "accdf21f40d456c0feeafcebba8f5566a47c4892dad664fd1dc43909eb382a8a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0019-raas-licenses.sql",
+      "sha256": "57796942a14e3b84ab8f3ae84d8a956ed85ed01e6309f82b5d4fb7f2791055df",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0020-user-profiles-extend.sql",
+      "sha256": "59d16de41ad07ccad7313f30a938dcf1b81cd70915c2db7cf11274e5645e401b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0021-affiliate-offers-selected.sql",
+      "sha256": "0903a182c7534b7c0e7468a602f315e531df32de43a82823ede71c26d4909779",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0022-affiliate-conversions.sql",
+      "sha256": "0a15295f79ed01fce5ce3c7fce220b7a37b0f3a7255b7f68e003cb139574a00f",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0023-user-wallets-payouts.sql",
+      "sha256": "de8e70dc91e797a83e0e92ae9b38b101d8e3e39d63e888de793b577e8c77ffa3",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0024-videos.sql",
+      "sha256": "7878fb8a384dc05253bb728a936474d4dbdcaa739fd73fca4f1bc432765c0834",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0025-coupon-redemptions.sql",
+      "sha256": "253545ebce76a732a94c331769d3d452b1979f2f6523229c872dc725acf770dc",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0026-cron-run-log.sql",
+      "sha256": "18b009b6ec7ad942bc52608d6f8cc89f5b9189d004fa0a81aaaef91e1cac7fe4",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0027-data-quality-audit.sql",
+      "sha256": "af2046a1ebcd8603d11c1716dda88ca41fa6e309ae8022610a7f682ada6bfece",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0028-mfa-secrets.sql",
+      "sha256": "be94517665050ee9784baeb25f1e966dbaf2e83454e7b94a7a341e9605b6778d",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0029-mfa-pending-sessions.sql",
+      "sha256": "0bd28e3d5c15b0cb5ba44e25cbd5d60b6363e79e4571ca3bd3828e010e4fc1a4",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0030-videos-r2-key.sql",
+      "sha256": "f662b33a813e4b1b305aacb70c5314a63e4142d22efa43a7be1e01700c086bdb",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0031-affiliate-offers-catalog.sql",
+      "sha256": "81e4087690835f9b0ec7a032f03d4c6599331f4ed0583d874db9c4ea86495d4c",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0032-seed-affiliate-catalog.sql",
+      "sha256": "a6703ec270e787b1d9e6acf4521257dab38c71a1ebfdd134ab97b27c4d6cca08",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0033-video-templates.sql",
+      "sha256": "01cb4c561b701b1e0fd09fc95835c05b15fe693d592a43ae9fe508a5dde42cc7",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0034-tenant-storage-usage.sql",
+      "sha256": "d2142dfc9764a61aeb634cfa10956368b7aab53873324a493c5a0b476963a734",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0035-affiliate-engine.sql",
+      "sha256": "837c2efa1815c0ccc0d4e30475f53910017f6999e899f211c69a4940b8730fad",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0037-audit-hooks.sql",
+      "sha256": "0dd9ee39553e14aa88911ed0ad37ddfed5e314256d9f073236d9b4b6d05bb7b1",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0038-user-purchases-one-time.sql",
+      "sha256": "16085f8405cbae8fbb8ac64d6789ddc239b9bcd2d12236d8293be760d4e22cb2",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0039-videos-purchase-id.sql",
+      "sha256": "ad7600f4d202899c9e09593f546c4e159027401a27fbcb57a55ebb732a69354b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0040-videos-fulfillment-state.sql",
+      "sha256": "829c0137831a86901c8be3c52f0d3f0711edd48aef693440367dcc7ef75e0d70",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0041-videos-access-revoked.sql",
+      "sha256": "6320238b47596a5e3956567d1e6542b8612051bf333bafbe4f5351c89a48600b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0042-synthetic-monitor-user.sql",
+      "sha256": "d57353f233b7fcf1e3924999bd0185b67380e05c16f7a8dafce9b749c1518801",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0043-videos-fulfillment-state-relax.sql",
+      "sha256": "10133f0bb103dbad245bff6bc65d7e2b5db1af065f27987eac5b121b194bec00",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0044-cron-runs-table.sql",
+      "sha256": "0aa85ad49fddb9ef461c0a8249f2d0b1579bfb8bcb72944dde1c338d86daad65",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0045-videos-is-onboarding.sql",
+      "sha256": "098ed360c90888f284e62f01b7474ba24124cf8124c9303a0e19e005e94628c7",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0046-user-provider-credentials.sql",
+      "sha256": "738fe5b1968766394b5a973bc10790d277ad5e0626f8fe1cc9ae0f7aabf5b115",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0047-user-purchases-underpaid.sql",
+      "sha256": "8319093d10515e3dfe07c33d77b23ac85ef582c211e6ed0937507ea587f35fd7",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0048-refund-requests.sql",
+      "sha256": "1ae5abb13fdb2c154ef620a0f7103e2d0dda3b6be5376c88a6d25d4686e2ed3f",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0049-user-status.sql",
+      "sha256": "4218fa8019f907d595d3c59e855a16664dbd71eceed2c4cb5b961033198a8641",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0050-admin-audit-log.sql",
+      "sha256": "d4bd1607bd868dfbad099998aeb42a13c7fddce52f42c31a191ad850243a71a9",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0051-pricing-overrides.sql",
+      "sha256": "e133cdf505178b98b54f2b3b8f9d808923f54077d5bf517044393d3dea73f24b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0052-missions-engine.sql",
+      "sha256": "c5f2f41954edee2d14bbd966c28d34946367fee37022116bc3b6a0bbf9293b90",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0053-mcu-credits.sql",
+      "sha256": "d042e5c30d8e3223e91b619f6fd31ee45fc4b7c6ac3d04b3c1a2b161a653d804",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0054-proposals.sql",
+      "sha256": "0308ca819530262ab76a09cebcaaffe4681df6ff09276072f7ac551fca6997d9",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0055-sop-catalog.sql",
+      "sha256": "f06bad7c84bda4f83aa67efda71ff707d2f943c15c914adc1f6e93ff720b139d",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0056-sop-installations.sql",
+      "sha256": "e5017459fb09e607fd6cc19064b3e6e99d8c38718c3e72657b0ec44008ec344a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0057-sop-runs.sql",
+      "sha256": "7249465c7e21b5424bebf54d72119eb2eff17ea3b6dfa1377343c3c862c78764",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0058-sop-seed-official.sql",
+      "sha256": "679ec9e8439aefd77c2f83e38d94276df6fbc09ab710202530bcc15b3ffb1969",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0059-sop-config-schema.sql",
+      "sha256": "c1293cd05407c654654230916b3545b06b47a3c5a38f099d08f4d609bc9c9ec4",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0060-sop-seed-31-playbooks.sql",
+      "sha256": "b325790c7264079cfde31b3384879201cff78a71ea896d64f4a4ab6710317b8f",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0061-supabase-migrations-applied.sql",
+      "sha256": "298110e7ffcd9af30d88adc95e9d6c6dd2a5bac7ebdebb5c874761e45f750d55",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0062-onboarding-completed-at.sql",
+      "sha256": "5a7b6b1f6a3fe21929a36c4da3def3a95ccaa75a2489022d812504f6c2eff3de",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0063-audit-runs.sql",
+      "sha256": "e7c0b985b79cb719f2692b7efa5e1e444fc70652f51075ccc7f7b7b9ab7b6e58",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0064-customer-handovers.sql",
+      "sha256": "a589d800dc7968c154e878a20a33fe530def00522cfb1cde76cdf4913cdcb82a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0065-handover-source.sql",
+      "sha256": "79f91ce3f140a7ce1f6e75d4b198db06804b549a64e0c77ff9b7cc7f706e92b5",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0066-promo-codes.sql",
+      "sha256": "3465775004f64147631eea72303be251c90437ba980cbaaf021657ea488794a2",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0067-seed-promo-codes.sql",
+      "sha256": "f8931fbc0559fcc8f6174b73a8a05d7a88d18dff7afd316f42904bdb89e2acfc",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0068-seed-free100-master.sql",
+      "sha256": "9b7e16c48c483029a6bd85a5d04b6e4bc840a1dad62c8cd120435c57c6b53be5",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0069-org-branding.sql",
+      "sha256": "4363c8c901982f2b6a2cec09242a738ba84539fd9580fbab2ccecff2c8ad715f",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0070-pending-orders.sql",
+      "sha256": "0f542760add4e4c1964082ac485308487d85ab2e9dbbecc57874e71a5d3da72b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0071-payment-events-receipt-flag.sql",
+      "sha256": "730d3445612b1990ad39e66c22b3dabb7eb0fd3de767adb5615a08574c910f2a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0072-payos-events.sql",
+      "sha256": "de2f80392702c2affd3910a897e191174ece1d57e79ea8a705affc1f79e93bd4",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0073-email-outbox.sql",
+      "sha256": "ebc6a0069a37b4dd8f49699ba78dd9202d0da1baa19d0f33c1073d5fbca30f8e",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0075-status-tables.sql",
+      "sha256": "0ff434570d4843db7fb3c60c0b3956172188f61c4044455ac4ba9e0799d5e62c",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0076-rename-api-keys-to-user-api-keys.sql",
+      "sha256": "e17f9c3c0a3c8085d465f1b42bd897178fbd5244e1cea30a268bee52709b9549",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0077-telegram-pairing.sql",
+      "sha256": "10df2b07647ad45683365e61abde46dcee00d6ba5ee9da9694d2a400c9af35d0",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0078-webhooks.sql",
+      "sha256": "16b07b769a121443081a48612c1fdf4c7d3f310e5728600f20e3d367914ce681",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0079-affiliates.sql",
+      "sha256": "faecf830115c5627504449c169a1ed755f444137bb7a3a3f58b9800dcaf79828",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0080-affiliate-scoring.sql",
+      "sha256": "fca72bad1ca510cf990403630e3614dfb3e8bd6ae57830fb339a195bea37a150",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0081-url-to-revenue-jobs.sql",
+      "sha256": "0cce276c0f268dc96ec9f4a505aa0e5e664a3629963b8329bf48fe0f3d52415a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0082-edge-tracking.sql",
+      "sha256": "f8e41be328f46be7377089fa27a9bf48a399af36f5a76391bf04c762a0cee81d",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0083-publisher-tokens-pinterest-linkedin-zalo.sql",
+      "sha256": "3f4bf4b15e7740d3d2b5792aed295f132560955ef238e6589a296513f266255d",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0084-affiliate-network-credentials.sql",
+      "sha256": "bc0b1b363498797bcfde88e5d178b401937c7d1a49f34e3b9a57c60b5a537255",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0085-tenant-settings.sql",
+      "sha256": "32c12d31a67a468d6baf7bd0e59dd6089192976e8b79f2c08dc6f24745feb726",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0086-subscriptions-add-user-tier.sql",
+      "sha256": "22a0d94fa874a7cef0db987f0c9dfd70cc7729ce7c7415a8126ce892416b16a7",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0087-subscriptions-drop-user-id-fk.sql",
+      "sha256": "2d5b2707c7d7f15a37449d8e9df5528a66e21ac839137ab3093cf436844b3f60",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0088-org-members-drop-user-id-fk.sql",
+      "sha256": "3f4626e08e6dcabe5c57c35caf304257d852153bf867ad57d28c498301ff528b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0089-videos-drop-user-id-fk.sql",
+      "sha256": "affc1138fab02a844d6baa1ba6b001b2e42a7b5bc6ec0aa702ad4bc30bc175b4",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0090-publisher-add-facebook-twitter.sql",
+      "sha256": "b2eb8ee642c078d23a54dd5bcf1a353fff1695a29402a52c9141066b9ee4b1ca",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0091-composite-indexes.sql",
+      "sha256": "75203cd1e59c106e4b693b8457aa9ef25cfc2ad518c69579ff2be91b09be7117",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0092-totp-secrets-encrypt-backfill.sql",
+      "sha256": "a7da5d0230f008f331a505039dc9eb9adf7c951f6d2a3bdc4a997da504c12184",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0093-usage-events-external-id-unique.sql",
+      "sha256": "fe3a1e8505c60a38bb56629e27e37ffc2e6b88f73c08fb008bc81ebba76467a4",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0094-publisher-add-distribution-platforms.sql",
+      "sha256": "79056386f319561d3e96a4a33d3d70a9a8e703cae75d502d917ce00da1abbc3d",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0095-password-reset-tokens-oauth-state-store.sql",
+      "sha256": "99c7f5cd727e7fae64424cfe131ae1c9827c0433acc374866164b924e3b0e007",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0096-video-jobs-output-columns.sql",
+      "sha256": "29f641fa72a396ff804306feb8daeeb43fe68f27e92ed81c36dd6718c61b8b2c",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0097-missions-byok-columns.sql",
+      "sha256": "7c40708e345076dd19279fcdf0d0cac1714d2cc21207c64c7c4a965e78a31e64",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0098-backfill-master-onboarding.sql",
+      "sha256": "086d2a69dee63785f6a1dd52e9a0ddb817a66c41e9e756952abc39f6cab29ff1",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0099-publishing-jobs-add-provider.sql",
+      "sha256": "3e4899df76061ab772de068a8558c95963ee7132ef57767b97f3d026e90b2b81",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0100-onboarding-automation.sql",
+      "sha256": "10b05ac180106468f5602ecbdb7d1b265f41708139662fb5507964a5177818ab",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0101-publishing-jobs-rename-video-job-id-to-video-id.sql",
+      "sha256": "fd39401a0ee0fc052f5fcf876ad0051060785c8ff8ff39dcfd51e2e1a5a4fc6a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0102-account-deletion-cooldown.sql",
+      "sha256": "3e284b1232ad2e0eb4eaf57538f4beb18e3841986896fa8f0b948fbc27072ce4",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0103-publishing-jobs-provider-status-index.sql",
+      "sha256": "20cd5490a1dc0c21f0c3023cb1e3fa6a5a58935e4f57d05f89c5203a068a6347",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0104-account-deletion-token-hash-column.sql",
+      "sha256": "eace0fdad27c73828e458a81474757a7268768aee435fe9f2550e156e9934f14",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0105-affiliate-stripe-connect.sql",
+      "sha256": "5f8db0f3e293fb167cd25269b3e588b1d38d0d4cda82890dd45bc0d02189b556",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0106-revenue-split-tables.sql",
+      "sha256": "e864c650df65255b23d200446140a12bf19146f8030e2312ab25e468b4468179",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0107-telegram-pairing-tokens.sql",
+      "sha256": "13ff4fea936e3f24b7742ced23e32a6689a2b26aa39a8ca053a78be8518cf778",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0108-opennext-tag-cache.sql",
+      "sha256": "cb13c930d600935e18dc61446b270b62d0bceba1d102090c81ccd34543a98b4e",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0109-drop-orphan-revalidations-table.sql",
+      "sha256": "4631f351395a3ea283c4839f4b105ca03248fed7bb7df29dddfc9293aa56be11",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0110-tenant-crypto-jurisdiction.sql",
+      "sha256": "bd56a0dbbbcaf8d928131121e0f40127f4dac75037f1b1068a52a28d80ac8c39",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0111-ab-experiments.sql",
+      "sha256": "d26bd45d4896679aa9498b2cc7c5ecf3f465858624fe6c237568fc414f48f669",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0112-help-videos.sql",
+      "sha256": "21bfe4945a7ce602a42758c5ac25dc248ad3629a1847c33b3eedafed991c107d",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0113-video-jobs-completed-at.sql",
+      "sha256": "8fef9145c98fc765d8711061e53ba1bc11df045cb7c18a6a6f9ea9e49e9330a5",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0114-user-failed-logins.sql",
+      "sha256": "269a810dcae1e9e10609c2bdcbf67b04ce5957dfd9a1adffc3337745837aefae",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0115-seed-video-generation-starter-sop.sql",
+      "sha256": "f8f2024008c27486b970242e16cb03d20bfc945abd0e986e7e9cd01b31aa15ff",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0116-fix-user-sop-installations-template-fk.sql",
+      "sha256": "d8938b9e4bc04653566a31e9ba8af410b64e838bad857fe87eff7e3153c26071",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0117-refresh-video-generation-starter-sop.sql",
+      "sha256": "bc975db6c44d6fd501aa8f0c973a1218e46b5ffc9f37a260a1c2a2f2d9b1d1e0",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0118_d1_migrations_baseline.sql",
+      "sha256": "d420aa169730305addcdf7740479cd437ea6279d305e12f72d7a75d96937091c",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0119-campaigns-org-id.sql",
+      "sha256": "4ddcc613e3965b07667b083a708be638643b98b52b07a7793ee3e6639b4ddfec",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0120-campaigns-org-id-enforce-not-null.sql",
+      "sha256": "b9f98d87c1ea0641eaa9b6010b2a59fd8e82bb2ba8d83d511997d1568ad2ed73",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0121_unique_publishing_jobs_video_channel.sql",
+      "sha256": "5ad468c2732ecc4bc9d9aace06475961d9035f0054a28457668cfc760b464225",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0122_openclaw_token_security.sql",
+      "sha256": "056c1fce9c10647c61b2ac3a72fdcc6bdbe0c8c00a2ee80a3144a59917aebb8e",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0123_sop_challenges.sql",
+      "sha256": "dbce71e1f3a84ce7f96ceaf80c97cf64182835dd93a56cedf7530ac5dc777f45",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0124_beta_invites.sql",
+      "sha256": "54a7dad3c4fb908c5a0033d93c58c9fa5fdd37ddd767d0938811754e64f9500e",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0125_sop_executions.sql",
+      "sha256": "7ed96ba095ec68db69b604eba776d1cbe32d8632f9d47133d3dd3a3fff75ac57",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0126_sop_marketplace_tables.sql",
+      "sha256": "cfd3dbf3f65a91edfa4ab537932548be6e8d5d42625510d7439c8bf264646f03",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0127_sop_execution_analytics.sql",
+      "sha256": "6449fe9e1dd4d13848b55c904986e0d1b41c632ab85c9dfad50306c91ff2c1f1",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0128_creator_memory.sql",
+      "sha256": "fef7afc8f37b01f3f7e1c58e617a3e5c8044d81e5d1a75bfe615a7bcdbb92598",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0129_sop_templates.sql",
+      "sha256": "033b6e8653a681fc8fa37044ee40e0afe8fff093920669fc6bc0dfd0b64264e4",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0130_sop_experiments.sql",
+      "sha256": "6c1dab14b1fc0920907e8d2cf8f776f3572ac3584025857de7c0a9f5a92d2c8a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0131_confidence_escalation.sql",
+      "sha256": "0247913805f8451414ee0881f9efe0a38138e69d8ab4a189131291f63b724e64",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0132_outcome_tracking.sql",
+      "sha256": "796f69975964e7321e4aced07fbe904d06f64de01ea1ec840cd8bed873a89ec5",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0133_multi_agent.sql",
+      "sha256": "795b66e11f62d241d45e7d01a150d53f9f4b25ad30170fc92a553eefd2ec44a8",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0134_outcome_pricing.sql",
+      "sha256": "4cfa754d6f3a5a2e2ffcb7aefb4cebbe20af639ae9e9b59092b6e4721c70cfd2",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0135_agent_api.sql",
+      "sha256": "24b3c7cb9b0535e05067335f9fa85f175d4f16e100382e7d7b3a5bf5768537f2",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0136_performance_feedback.sql",
+      "sha256": "834bd97777e18a161065bd07dbf7b4276425e196e66364af9aaa7f89f74593f3",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0137_compliance.sql",
+      "sha256": "7b1539be49768bc32528bc4512e88b07e8ce61a16b292767946e17de3c824aa0",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0138_deprecate_polar_columns.sql",
+      "sha256": "1e028542751f68f3a21c72770557219d330c8969a6fa8b254f7cabb6cc995de0",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0139_creative_media_jobs.sql",
+      "sha256": "5cf1f1463d1b18536a8094f33695b9c9a773398968ff59119b879c86f276702a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0140_create_campaign_checkpoints.sql",
+      "sha256": "2a030c091971a71c2c17a44642fbce33602f48592b1a6480bfea229eb59f654e",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0141_agent_task_checkpoints.sql",
+      "sha256": "5c3f6a127c9843af5a047c480f4685a1102360ed9e303e5ada5b92df42a4009b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0142_brand_kits.sql",
+      "sha256": "0ab5485ecbd355b86d2e0178a8e79ffe6e1baf97c62ff582e093c097dfd748ee",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0143_batch_jobs.sql",
+      "sha256": "b7eb6566308602cac245edb0545641c700ed20c5aba8330c4961bfb127ae1801",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0144_platform_credentials.sql",
+      "sha256": "1aadc1f16abc6e25b7a91386910b51d591648c5d5b9201021947059ed35d96c3",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0145_repurpose_jobs.sql",
+      "sha256": "d21cab2cb414077b193fd95426b39fc4476646c2e7629b034ed166c31c30dd9d",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0146_video_analytics.sql",
+      "sha256": "ef2ec427d4ad46f92422d764d3434efad1ecde878cef4e9f4c2bfcacf6618878",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0147_thumbnail_variants.sql",
+      "sha256": "2a94afccbb950e3cf411a306de8ea2b2ca1109630414cabda8329e665c7a2003",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0148_videos_purchase_id_unique.sql",
+      "sha256": "31f8ff597f61775c32cb584ae9e0e4a738908c9d966da1f89b43f0d27f1d3c3d",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0160-canonical-sop-executions.sql",
+      "sha256": "8a1aac024e7551319a42b8ddbb7a70cde915888b62bca5e7e8f4557e5a1c25bf",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0170-immutable-audit-triggers.sql",
+      "sha256": "9556048b888abe1bed7b697d28682596f4f75602c63d1baf1c0a2cbe97ad79d7",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0171_scheduled_campaigns.sql",
+      "sha256": "a36819f9a6edd815cb2f90191a335277d90f7a6293f63672b447746557e93084",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0173-cash-payment-columns.sql",
+      "sha256": "0e274875f72026cf2f096772d9501839b231724d442129cecb2555d892f19384",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0174-add-composite-indexes.sql",
+      "sha256": "c892c58e9d96c2a2e3c36a7589ed301d74461e01220ea2b81e575af4b689fe95",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0175-query-performance-indexes.sql",
+      "sha256": "64e1deac8ec091fdad9cb5178f30a872a4a69c66c3c0a5e0d92b3ba356cbe67b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0176_credit_usage_monthly.sql",
+      "sha256": "c49c9d31027a9f40334a72c49217a73da73a836953980876ed7f6d7bddc46aab",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0177_batch_jobs_fanout_dedup.sql",
+      "sha256": "1dd481cf317cb94ed6314bc044ce10c61ad0a3b9e2ed41cb9f97d76b2987417b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0178_idempotency_keys.sql",
+      "sha256": "4c3214dbecd03c20a71b4b8b2e955a8e4e14d1209e4e24d57d2d4469e9694aff",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0179_batch_jobs_idempotency_unique.sql",
+      "sha256": "ad87fec75b2a9c76c32c3270b1b5811411f03c1bba9dc9ae378a58fa34bea480",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0180_fix_campaign_checkpoints_columns.sql",
+      "sha256": "d5fe482202fee66aa61f27dcffdbb4d81017d1ce7e2004e3eb52fb25c5d82e63",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0181_engine_missions_checkpoint.sql",
+      "sha256": "5c47df3e359ed4e70b7abc62f08b09ee55a7b08ea02240efb035594eecc66584",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0182_org_quota_overrides.sql",
+      "sha256": "e60d28ca64e7a0fa7f669af927ab0ec8f99b46d77b03cb1830869534d8e31a13",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0183_raas_audit_logs_hash_chain.sql",
+      "sha256": "e0729acb5a93c31bd8f2507ed20960c304ffe2727e73c2998efda9c9bd0b7b5d",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0184_key_versions.sql",
+      "sha256": "cb0af5fd51f4f281d8d0ca3d411a4b2f67fba5537e999d07f4a8f52c96a3626c",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0185_deploy_guard_approvals.sql",
+      "sha256": "27fd9b9de4b9a40f0d508d8791240f67ab7c720a315dd550529235041663cf6b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0186_add_diff_fields.sql",
+      "sha256": "32edaa0154e10e2f713a90206b7e53f116e9ecd29c84c4821a4b8244f0489e06",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0187_add_provider_payment_id_to_pending_orders.sql",
+      "sha256": "2e90af91250ccf63db1a06b80809ba79a935f49215736cc58e5c1962442e04b1",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0188_add_amount_vnd_to_pending_orders.sql",
+      "sha256": "56b8ae4c4eac68460ee031168c66aef729bae44ccad16ccb4bba221004a38195",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0200-memory-consolidation-functions.sql",
+      "sha256": "3a49a4393fcfc3c46fe54b7e3b85d8f6dd19e42be6cc3ea1183e08ab704aa418",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0201-memory-consolidation.sql",
+      "sha256": "d8d50bd99cf9ea508f2e7d131b2c73f7053c3966913621c8c47e7dffb65a132b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0202_pipeline_checkpoints.sql",
+      "sha256": "3fd10c49d6a205f025633fe4cdd040409c0e243a59c2ae479f1e03bc15199497",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0203_payment_events_dropped.sql",
+      "sha256": "524615729b6c14bc3e4e4b63217d6fd0e1c00641f2466edea9b25f5505c0b519",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0206_commission_events.sql",
+      "sha256": "c86782ea1452afcf1e6d533064536a7f54f898aed483e40dba68349579a3c0f3",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0207_overage_topup.sql",
+      "sha256": "25eda26a059f63b95f12deef3361945272cecd928a11a2baa61697337129d6cb",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0208_refund_events_and_ledger.sql",
+      "sha256": "62cd53022acc9ffe3c4c13560401bc421759ade0e577712b49f01e11a8a1ad53",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0209_landing_pages.sql",
+      "sha256": "45a95a6a77def21f77439de5c983664361b8e09a8b00966fa71df62ecdd476a7",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0210_relax_audit_logs_action_check.sql",
+      "sha256": "f2e80e0b029d12aa17c5205ead83abe52a0d1015059b3ae59e5ff89fd94707f4",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0211_platform_configs.sql",
+      "sha256": "803a390c55fa560b99eea4a3116ce770c5c45431fb5c79806e5f9a610790547a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0212_create_creator_profiles.sql",
+      "sha256": "feb1c73fc6aaed29392d9110e3655d231faa97447486e58888acdc951b66c2a5",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0213_create_sop_listings.sql",
+      "sha256": "ceb6338f13561d5e6d4cf279ea431b2cdc5111cf4089f985141e927d6ee04d7a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0214_create_sop_installs.sql",
+      "sha256": "25f44c203f00df636d5bac73b4ae584dbfcf7c578026da33f7ddffbf29c0e1c4",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0215_create_sop_reviews.sql",
+      "sha256": "a8d9fcf1444ce9a093827f84ec78fa69aa27eaf8df222a96f9f64e67fe05262a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0216_add_tenant_id_to_marketplace_tables.sql",
+      "sha256": "4bde59d70af441d248967c2142069ec58ad2f901ab9ae401a48657f6139aab6d",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0227-campaign-videos-refund-badge.sql",
+      "sha256": "915a65c7a82b8ffea15c7dd2a6262794e99ab3e7095dfdca1245839e1fbe77e5",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0228_create_circuit_breaker_state.sql",
+      "sha256": "2e93d99c44d647389bfb943a5d7632e88b253e5f85f8e3dd3d042ab9a368ac92",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0229_circuit_breaker_per_key_lockout.sql",
+      "sha256": "abe1241a37a486af79ced2e82606d3f1126b161d9ee2fa3e0dc1569cad9ebfa7",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0230_whatsapp_templates.sql",
+      "sha256": "a259f1444415ca20ebb52aff7df260570310e671e219e73b22f5246549b81765",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0231_whatsapp_approval_gate.sql",
+      "sha256": "c9b01fa4f3507a06a36f829c982d97f5f07d4ce2b710c55a5e5c7cfc740f00e6",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0232_creative_identity.sql",
+      "sha256": "ab34ee03863563150fafad1c285e4e29ad75e4bd8afe2c3689266015e2b1fa23",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0233_missions.sql",
+      "sha256": "7bdfa3cdb664d11e496fce868b57840b268899819725ae0a1294783a0dc20e05",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0234_creative_memory.sql",
+      "sha256": "85610c38e9dfe9d2c2837af8f34e7366aa3ad95ad610c37bab3e60c6b8a780c9",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0235_provenance.sql",
+      "sha256": "0b031771bfcb3a4dc003202a06ce1681d0c79cb3831b6824821a532264e81bbe",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0236_content_graph.sql",
+      "sha256": "d4fb0a1bf87cb2717d5581f1e4d2b475298104d9eeb122c6e6e76f69c56416d3",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0237_ip_graph.sql",
+      "sha256": "1ff1aa24992943ba0495422eaa1c9182474663738cf30900847a1bb62da9b2d9",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0238_distribution_os.sql",
+      "sha256": "5d197cd7616add6cb1d4e3353f5027626c89985c683fdae7310aba9a2f6a33ef",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0240_agent_runs.sql",
+      "sha256": "906cedfa8be2287a3880b9088006bd75e47e2c326b64fe2a1937435093620c3a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0241_autonomy_config.sql",
+      "sha256": "887863d28c6c5bd820ac6a3d00b63da1659951744105364f74dd3738344c61e8",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0242_rollback_logs.sql",
+      "sha256": "cce8162a1dffc2062e753865e3484723c6805777ceafa08549bedb3dabb0d50c",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0243_performance_events.sql",
+      "sha256": "47beb336b021ef3a6869da1c0999100c178b60b5d8164bc58ac43c9d0d56b53a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0244_roi_tracking.sql",
+      "sha256": "cf11d6e0e11cde6411b65157b964db779a2e8a8abc658d71b42d5463ea5c7536",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0245_performance_events_columns.sql",
+      "sha256": "ab24bc3d2cd94d485b53c6857c64c978f6686f65be7308cf6a9dd0282bd24729",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0246_revenue_attribution.sql",
+      "sha256": "729f0b3181833b2ce2477276d980e218d6fbec4c2cf72d162f6c496411807060",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0247_content_affiliate_links.sql",
+      "sha256": "02f031a0a2373b53e6c9091356c390e732ae0d98fcd8b3092941674ea4c7abd1",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0248-extend-credential-network-types.sql",
+      "sha256": "f70b74874949fa493396ae3aafdc5d59b3fd8f29509bb103a831d2bd36a92c3d",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0249_learning_velocity.sql",
+      "sha256": "71b9a5cbc2d1f4ddfe922a6407f9d5439187bab0774e04105e380b9ffeaf3b75",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0250_ab_experiments_content_type.sql",
+      "sha256": "b980c5d8dcedb72c4e4d5c334a94180067af64f4f22de69b513652d29513512a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0251_playbook_patterns.sql",
+      "sha256": "13686afee17a73db733510cfb5c040eaa1b5c38f7a7739989fcf287be58225e9",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0252_youtube_content_pipeline.sql",
+      "sha256": "5bb67d4365aed1200469f9b1ec1e3812e603046a9cd377dd7b96a9f64d0a118f",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0253_add_asset_id_to_performance_events.sql",
+      "sha256": "001bec2204305d98ba11795e380842042523fc51fd84e96e31e7b8ae23f6a6dc",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0254_experiments_tables.sql",
+      "sha256": "1d2ec7c3f6cb0967dd65e9780ff47de3bddbd59c551690071a0010f14ec2c463",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0255_market_signals.sql",
+      "sha256": "54a364d2a74a157e785dad06f5cc27370fa1273b7e0af1cef0c5221711620d19",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0256_trend_detections.sql",
+      "sha256": "bbbd820ab9e649d85d8e95f393ac80a5ad50e20365a4a0c8b0b1246aa4885e80",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0257_production_factory.sql",
+      "sha256": "0fc93a539ea0786fe22aa6846b73ed251b4cdee5f1904e803738c85bdb61d8f7",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0258_distribution_tables.sql",
+      "sha256": "3cf7cae1fd8180b100e10787d2838bf8b1dddceb2635d47798bfd32abcd4d90c",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0259_audience_tables.sql",
+      "sha256": "3604681d1787a49ef360d69e3aebc17fd92abc8783dd512eb9306065b871ab5b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0260_revenue_event_indexes.sql",
+      "sha256": "e33bf76958b4138240269ef7097cdf6a0fb875f0201a0f039e284eb572e083db",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0261_commerce_tables.sql",
+      "sha256": "891de1a877cca86d56a43d6a30da660b02202870eefaf8078531e6e1aacb78b7",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0262_reality_feedback.sql",
+      "sha256": "c679a820fa1bd50b52c66c4700836bd70205c4eeb87913d0964a2bbd4300d320",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0263_creative_economic_snapshot.sql",
+      "sha256": "e66c664cb76fa84b19f33ba80f8aa6a527fa9e62e5d10b9c7ec5e6c7bbcbe971",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0264_user_alerts.sql",
+      "sha256": "0b297ff6a0b5f007e0ff2894c46e56e2fe1db18db7f5f8bc37f88b2b5cd1b4f2",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0265_user_alerts_extend.sql",
+      "sha256": "901bd1285a3729130286e76f76d6fc2fc01c74d0accb853fe39c507740ef0233",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0266_support_tickets.sql",
+      "sha256": "bf12d45a11109f5212de5f2f23dd78f5e7e0f07058c4084401deaa79c82e3fcb",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0267_creative_media_jobs_metadata.sql",
+      "sha256": "fa1bed27d427b35ad5523f4792e0fd6bd143830011a8b5b4cffa1636d3becb9f",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0268_media_jobs_storage_key.sql",
+      "sha256": "a1ce9ab09a91a0e03e5ba18a470a76e882a4b2106b1ac6f7c9ff505a7e31af6a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0269_creative_media_jobs_economic.sql",
+      "sha256": "0313461b24db0eed0f3f13ef7de338bcff9798a4895a95c678a2cdc4202efa85",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0270_attribution_provenance.sql",
+      "sha256": "794a40738bf6bb55710fc847654b24733335fac5e539f2839f285ed2a449a5fa",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0271_add_latency_ms_to_media_jobs.sql",
+      "sha256": "fb0bc8025e6b71f2203eba8aae4fcbf57e102b3d2898507871f4cab4b4141763",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0272_user_profiles_role.sql",
+      "sha256": "f98e21d3839725c1755a8303650b7ebaf9bc0022c376639dc28b053206923dd1",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0274_playbook_campaign_intelligence.sql",
+      "sha256": "040e533db305a4ac821a84824056456acaaf8f82be088d712ab3c473dc922741",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0275_autonomous_growth_and_revenue.sql",
+      "sha256": "acc92905e2675b50bfb16bfaa914b426df6af512f7cf818454e70c15dc488913",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0276_enterprise_scale_foundations.sql",
+      "sha256": "ddce25e421f1d9d011a6f4913e9d9ffca05fda6753e7cbcdd3cae1f319d8c474",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0277_enterprise_org_invitations.sql",
+      "sha256": "f7f69e27a1e7e44c557c51655fc967b3f72da8a0034517b5946f2a3148a2df5b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0278_enterprise_executive_bi.sql",
+      "sha256": "ef41e5aa335234c4db3f3178f311a6da187d38290ba4cf7ad6286d15588c0d4e",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0279_enterprise_outbound_webhooks.sql",
+      "sha256": "4f3b28bd8513c081d868ed9e77c9c2336e917ac98427860910ab6b0948150f2d",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0280_customer_handover_acceptance.sql",
+      "sha256": "8252f826639e0b0269b8a22b8711202736d336c5843b5eb02fca9ef2f7d33e5d",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0281_user_api_keys_key_validated_at.sql",
+      "sha256": "6bf767c9c0a4a71f2628f5dae1a13431bb024f1e1aef38cc83d9857cd877d653",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0282_affiliate_partner_program.sql",
+      "sha256": "b79b1fe15336fe1bceeb59846c987d248d386410c41258871717bfb83eeaef91",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0283_leads_and_funnel_metrics.sql",
+      "sha256": "5e450ccc9372934cd5cd894221c10d6507876f4c210976db7b5db0b5cfe6f079",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0284_telegram_leads_and_solo100.sql",
+      "sha256": "ebdebc2dad2b2699d8ff9d9e34896f6c4b5bcdfcd097ce0bd024b275efe67f37",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0286_agency_multitenancy_subaccounts.sql",
+      "sha256": "438c39edf3170fa248d029bf5766e5827861638e04417f6c783118cf591b7791",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0287_affiliate_vietqr_dual_rail.sql",
+      "sha256": "a244974d539eaff1991bc4ba52b63724504885aacc8b9253fd79ed9ca94b9b12",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0288_enterprise_sso_and_audit_vault.sql",
+      "sha256": "382be00aa66afc5bb5368c3f117bdf796d8427cef889fcdf7071613fb86aa445",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0289_enterprise_billing_and_invoicing.sql",
+      "sha256": "5242321710aed6e9b5ba87d913b9051b4cd1e4163285f0607f2153a0722d2857",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0290_video_render_jobs_queue.sql",
+      "sha256": "eb28445bddeb72bbf74b741d988af059124a79650b0de81e167a54b0d577d609",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0291_creator_templates_and_withdrawals.sql",
+      "sha256": "3709d779a1418a0ce159df85279986223558d82da173f5a1ba747dadbb192aab",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0292_enterprise_deals_and_enrichments.sql",
+      "sha256": "fb75e2602c943e691ce769aeef1b62005275e3968cf3915356c6d13ed0f2c18b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0293_enterprise_contracts_and_quotes.sql",
+      "sha256": "6aeebbd3a81501140e758fe9e478dd2613426ccd2455d776a59781d8435e19f2",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0294_enterprise_gpu_reservations_and_failover_mesh.sql",
+      "sha256": "042667a5f1a6e62e6c67322ff16590dba0813e53a389a8eae505a4f4f1dc8edf",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0295_enterprise_crm_and_webhook_bus.sql",
+      "sha256": "287190049c28cdf06167c65ed2ded910655ee26cdde0765a0edd8f215721543f",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0296_partner_portal_and_whitelabel.sql",
+      "sha256": "7b82ebc9b2683954d2b8277ffa239d9915a097479de20714745a0a85049411b8",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0297_edge_cdn_and_asset_mesh.sql",
+      "sha256": "07cb07f72394fd3da94e5c986ed5cd32aa9fa59f30f78ea82d5ef940164d39be",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0298_creator_reviews_marketplace.sql",
+      "sha256": "b07ed962351a462372d492d613daf027735c9226e69db25369e10fe0c16d4227",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0299_enterprise_reseller_and_co_op_engine.sql",
+      "sha256": "72a548a7473672fd62d1090135b267ffe841fde81029b3f084a5ab9cc4c872e0",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0300_global_enterprise_sovereign_expansion.sql",
+      "sha256": "9e7d4dbac798e1f4012993ebe332b9aa9f08dbb565b28b8e38977a0ade28f03a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0301_realtime_fx_hedging_and_localized_rails.sql",
+      "sha256": "26fbeda2b7cf3a5afa023834517729d1982490fae9010cc8f14b3a3829685180",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0302_cultural_adaptation_and_edge_mesh.sql",
+      "sha256": "cea8d88a9c5bb90d4492b73259ad80e61ec593d2b05f6869412ec1006202592d",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0303_enterprise_financial_close_and_ipo_audit_vault.sql",
+      "sha256": "b46495f7efafafd74fc686147bb0cd0709c1aa1092d3dcbd11bced308f8ad388",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0304_autonomous_agent_swarm_and_retention_flywheel.sql",
+      "sha256": "771b77e385a3253a0cfce2eb28ed9ef611e9e03dbba6f2b95de9626ae681fea2",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0305_unified_revenue_consolidation_and_retention_matrix.sql",
+      "sha256": "19eea754e8425af47b202606cdd129c78b843ab145a421a4ea4c211660c52809",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0306_multicloud_edge_federation_and_zero_egress_mesh.sql",
+      "sha256": "01b144221ce609844d647e818ea1c8e1a4c3a55b9503b84d827c94ed4738d32c",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0307_creator_royalty_and_c2pa_provenance_ledger.sql",
+      "sha256": "a86cadb19df988d602947c2e17571a8304bd9c2151caafea056b90df6657c5c2",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0308_predictive_ltv_and_account_expansion_engine.sql",
+      "sha256": "f3cd73e1749c5e2b77b0d7ebd1e86aabdf94db2b656fea200bd1f036dc5fe15a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0309_global_ipo_filing_and_dual_listing_vault.sql",
+      "sha256": "4b059f97f4e7113630a6d262b51eea0dbec1478b075df9178fd0f823a3cdb0c3",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0310_autonomous_swarm_v2_and_multi_asset_clearing.sql",
+      "sha256": "8197a10d249f6c8173ead6b4fe3c24fb46dd1e56eee21cfa2e38afa929a7dd6b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0311_edge_gpu_mesh_and_dynamic_workload_balancer.sql",
+      "sha256": "494f9a63303a922021f844d73ee5a043a7efd45af60c0b2eafc86e741ca5a7ed",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0312_dual_listing_ixbrl_and_beps_tax_vault.sql",
+      "sha256": "6a8ab224e273c29eb97fd56364812fc9ffc0412431881b1b279ec71f1a752435",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0313_planetary_swarm_v3_and_zk_identity_mesh.sql",
+      "sha256": "0c0be8ebbba5368f136fe3abea606a35ac83f2417008f11cbafeb6141cc1856c",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0314_institutional_amm_clearing_vault.sql",
+      "sha256": "901b8e8e550e44c2222c22616d17712749cd7ca3c4edd89050d86f032643aa91",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0315_real_time_central_bank_clearing_and_iso20022_vault.sql",
+      "sha256": "6966692e31aed5ee0a6f840f8cc72b1594501e8b2ba0a4168055836ef3ecabef",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0316_quantum_resistant_zk_mesh_and_sovereign_dao.sql",
+      "sha256": "1ea677fb466a59c5354d0f4e62c05cfb467e5d43252ade47ad9108252301efe4",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0317_hectocorn_compute_grid_and_arbitrage_vault.sql",
+      "sha256": "09e3fb801e5a9c634db1b79a9103fe91a723f212f8af5e0157ab054966ee340a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0318_galactic_interbank_settlement_and_sovereign_reserve_vault.sql",
+      "sha256": "e1c62e88eefb41cdbe7f1f57cf2a9c8bf7ea06fe6523d1cba300d31760ec4839",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0319_fhe_compute_and_autonomous_judicial_court.sql",
+      "sha256": "b96fcdaf175daa03774614bc227f28ac7819755c0ef0be115f8fc4c9483e34b8",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0320_exaflop_compute_matrix_and_orbital_relay.sql",
+      "sha256": "e31bf794cb7f97509cebc3733fdf2b73ce44debc1be0efbdb97cf97e3aa3400f",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0321_interstellar_central_bank_cls_and_liquidity_mesh.sql",
+      "sha256": "371798c25d426a70eedb521b4bbf3eabef9923212472207aa7e421574046fef2",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0322_zk_mpc_threshold_and_constitutional_statehood.sql",
+      "sha256": "e20b66fa2736cbb64e40476231a6f8db97f0efdf7e36a3bdbf4b8ee1b1321e57",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0323_yottaflop_compute_matrix_and_nine_nines_sla.sql",
+      "sha256": "6cbc47913699d07656955d850d4f5d8935c82653b314a42625d4e16fe8baf6d6",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0324_omniversal_clearing_house_and_multilateral_netting.sql",
+      "sha256": "456424e99c38b8bddb9b0d6febd9ddb452c725a6f63af0f64f54a066dc809f04",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0325_post_quantum_zk_snark_and_planetary_constitution.sql",
+      "sha256": "513c09d951ec23581b724f7159a3c231adf9bb77994120dde4182b82fe1bec6f",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0326_ronanflop_quantum_optical_matrix_and_ten_nines_sla.sql",
+      "sha256": "e32691b361fcae1e51a3df586be35f726e1dd9aa3ccbe2a717a8d2daff02cf3b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0327_trans_galactic_super_rtgs_and_universal_capital_mesh.sql",
+      "sha256": "ccb9cc53d933b152ad684b639d423ade6f2fdf278ec140060817405d39687746",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0328_recursive_zk_stark_statehood_and_universal_constitution.sql",
+      "sha256": "8a1bb76e85fc9bf63bacc03d8b13f85a4653c7d32515609198dc314e4e130e36",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0329_queccaflop_compute_nexus_and_eleven_nines_sla.sql",
+      "sha256": "8f3c06632dea9bd705c6a64933647ab4d9ca0a1c9d696ec2ec2d4bf1c6812cb2",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0330_hyper_rtgs_clearing_and_interstellar_capital_mesh.sql",
+      "sha256": "fd1e58344df0ce364bb73a866c3e65acea954c9db96c0ca5508cf53547c83bc1",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0331_recursive_hyper_stark_and_interstellar_senate.sql",
+      "sha256": "7eab547726747296d6789c10f7ca370a550e5da944b6889857743d70b344840c",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0332_photonic_tachyon_matrix_and_twelve_nines_sla.sql",
+      "sha256": "4d04d119255eafc29defad06957618912bc4de10f70211e1697f7b5df0c5edd7",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0333_galactic_rtgs_clearing_and_sovereign_planetary_mesh.sql",
+      "sha256": "4fbdc3a35b011728be781d762a15d026fc6083a2cb6e199e94a1fb09d01966af",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0334_holographic_hyper_stark_and_galactic_high_tribunal.sql",
+      "sha256": "e91f6a8b3b593bd9d5bae02937bca2f54a02c13ddf1ac35335de559b24f18e18",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0335_quantum_superconducting_matrix_and_thirteen_nines_sla.sql",
+      "sha256": "07cd3fe5d491d10daaef899eea1b3e257aba77ec9b5212357efd4f8b6c93d503",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0336_omniverse_rtgs_clearing_and_multidimensional_capital_mesh.sql",
+      "sha256": "8e4f8a6da7e514f5b1a737e04d4a373b4c9bddbb73689bd7c476c793c99d61c3",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0337_non_abelian_hyper_stark_and_multiverse_directorate.sql",
+      "sha256": "c63388aec0ff55f77075d013836bf2d2ad4b4086429088f6244e24aedd24cd05",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0338_topological_vacuum_matrix_and_fourteen_nines_sla.sql",
+      "sha256": "bf2bf63323edaa3be5588e08913761ba5ddf9410e82623fb494516c07853f59f",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0339_trans_omniverse_rtgs_and_100b_sovereign_reserve_grid.sql",
+      "sha256": "25d3a5bb9cf1c2168351eb4c5e655e507c86b93dabdfd2e153fcdf446913193a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0340_topological_braided_stark_and_pan_cosmic_conclave.sql",
+      "sha256": "bd85c113b7d0572a18bc6919631b6c50502982f5515478ed12c26717baff9765",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0341_femtosecond_vacuum_matrix_and_fifteen_nines_sla.sql",
+      "sha256": "bd29a3472dc39a48c57038eaacab0390ac4362dda7054f354cbf10beed53600d",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0342_infinite_continuum_rtgs_and_250b_treasury_mesh.sql",
+      "sha256": "0b74a551338d37c70b9c98cca8cc126928c9bfe90375b3240d7a953157c1a606",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0343_non_euclidean_stark_and_trans_dimensional_conclave.sql",
+      "sha256": "af2c45c5b29bd074b86a541179e1734f32d8bd63e303f9138c64d420655af2ea",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0344_planck_quantum_foam_lattice_and_sixteen_nines_sla.sql",
+      "sha256": "5b4647329e499e76dc02571e76302c8d9c8be70c8fdd704da8e15d0208e94e2e",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0345_omnipresent_hyper_rtgs_and_500b_treasury_singularity.sql",
+      "sha256": "88ed3cb9f2c9878937b9006808f755dd45a509eea5adef668c5bc7e733c65e46",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0346_non_archimedean_stark_and_infinite_conclave.sql",
+      "sha256": "2146aff02539e822a7c44c91b21cc11aa7b466cbd0486aaf065a06474988d886",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0347_sub_planck_vacuum_foam_lattice_and_seventeen_nines_sla.sql",
+      "sha256": "f222261bf06731c45de3fce704e93febe75e90a20112c869b7dc7b591713601b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0348_trans_cosmic_hyper_rtgs_and_1t_treasury_continuum.sql",
+      "sha256": "1130467d22da91110dd0721fbb85529244c1d01f8deb3e332344414d0d2ce8d8",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0349_topological_stark_and_pan_dimensional_conclave.sql",
+      "sha256": "ca97c719f6817d4aeb69ad2ca0243bf3d7f3b4456525ae90a6ea561af1108da2",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0350_zero_point_vacuum_super_lattice_and_eighteen_nines_sla.sql",
+      "sha256": "29b515733285ff9e55e5635c43707f7c171c5e68d2b39dfedf3538bb42f941ac",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0351_pan_galactic_hyper_rtgs_and_2t_treasury_singularity.sql",
+      "sha256": "8c1bf8ad88101819cd9a3465f33175ff6683e759f3464e00c8d24992b4ab4a26",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0352_braided_stark_and_omnipresent_conclave.sql",
+      "sha256": "82d52495f50142f5202ab9f1eaa50d9dd6437d86b7986008b76c7cc2ce6649e1",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0353_absolute_vacuum_singularity_mesh_and_nineteen_nines_sla.sql",
+      "sha256": "00b3c3874febbff2953f951dc02616f9a541b0e6fe6e242cdbfb7c81e7cf89fc",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0354_omniverse_hyper_rtgs_and_5t_treasury_singularity.sql",
+      "sha256": "4aee6222b506d729478b858c32c0c3a38a2932fad9c368c8c395ba7a6b1f871a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0355_trans_cosmic_stark_and_transcendental_conclave.sql",
+      "sha256": "67c0541f632abcbbbd5a32d72bdd4c1087bbf3bce7da26ba4f18fcf53c6d5fa3",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0356_transcendental_vacuum_singularity_mesh_and_twenty_nines_sla.sql",
+      "sha256": "50ae4f04d41bcb71f65471d44ad4264d40e89db8ba37ab823fec8097d46844e4",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0357_pan_cosmic_hyper_rtgs_and_10t_treasury_singularity.sql",
+      "sha256": "9c9dd7a0f8fc2bf23eea8ac51df59d95533dc1ddde1fe3ad3825dd1d2fae39c4",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0358_pan_dimensional_stark_and_supreme_conclave.sql",
+      "sha256": "94a45becf96e743e8df4d4d283ff48ee0a34244e51649abbf678ae6187eeda26",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0359_pan_dimensional_quantum_mesh_and_thirty_nines_sla.sql",
+      "sha256": "5a3a127190f686845b9ec5b9e1957766ee3931020f48d259727225be6d58888e",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0360_omni_cosmic_hyper_rtgs_and_25t_treasury_singularity.sql",
+      "sha256": "8407ecbc9acc6abebf07b4037778abcc176b70631fc5b4c04b9ab2be5567de21",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0361_omni_dimensional_stark_and_supreme_conclave.sql",
+      "sha256": "6690054c7e6d4049f7077ac5b69e5b39360fb206bb00b5e71b2b4d597a1ca1ac",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0362_omni_dimensional_quantum_mesh_and_thirty_three_nines_sla.sql",
+      "sha256": "f4f1820f3a01d328f9df0318c237fdc456ad433ee57156aa1cfcce3be75e8439",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0363_inter_galactic_hyper_rtgs_and_50t_treasury_singularity.sql",
+      "sha256": "87fc5ae12d473df9405526d6be25bf819da74b53f2b89853c96c9c8d266032d6",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0364_inter_galactic_stark_and_supreme_conclave.sql",
+      "sha256": "1af6499cdad97431cc804b7246d173324965c4b1530ca0831746b0c186f24fa5",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0365_inter_galactic_quantum_mesh_and_thirty_six_nines_sla.sql",
+      "sha256": "b102704548c7146cd2b4d5787940fc8851f43c9bf0e309523ddc62f409d445b8",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0366_pan_dimensional_hyper_rtgs_and_100t_treasury_singularity.sql",
+      "sha256": "fe5e06d36c9a085a714aedfd9924c51874acbaefbc702493fe9036ab3f14918b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0367_pan_dimensional_stark_and_supreme_conclave.sql",
+      "sha256": "e03e44ac17d0ec1ab69e80d7798419cdd12c3f0804bbe10ded1a420b7f55ca76",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0368_pan_dimensional_quantum_mesh_and_thirty_nine_nines_sla.sql",
+      "sha256": "36f8377a2a24f654fe8ce107b1f8a282c954b33ce5678435833a21e6a112a412",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0369_omnipresent_metaverse_hyper_rtgs_and_250t_treasury_singularity.sql",
+      "sha256": "4fbb6a5945f2d8ec70e76b4f5db86460b1f95b109a6638f35cc682a29d7ec779",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0370_omniversal_stark_and_omnipresent_conclave.sql",
+      "sha256": "6acb669b75d493db332437590d41000dddb5f7332c6b46c5113818ed555f71e7",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0371_omnipresent_quantum_mesh_and_forty_two_nines_sla.sql",
+      "sha256": "14bcf019627590ac57472610be5d2987d90f719d985dd52bb70369051b91692b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0372_infinite_omnipresent_multiverse_hyper_rtgs_and_500t_treasury_singularity.sql",
+      "sha256": "880153a9942ab83e588cefd952839d2db384fecd9d8120b48a29815f01a3644c",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0373_infinite_holographic_stark_and_eternal_conclave.sql",
+      "sha256": "3642722896cb96367d7cc90faeb5a67a761ff8d7f634527f90375a1f80175831",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0374_infinite_quantum_mesh_and_forty_five_nines_sla.sql",
+      "sha256": "9c3baa523f5c70e275931a20e6537fb696ff7b1d8f10a691c29ef8be9d339050",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0375_quadrillion_trans_cosmic_hyper_rtgs_and_1q_treasury_singularity.sql",
+      "sha256": "5420897e58c500cab7b8a0cd22f2d0342d3551464eb4077ecece201b8d27a304",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0376_quadrillion_holographic_stark_and_conclave.sql",
+      "sha256": "fa96032235675205a25a857408cee675af7c1f3ad7472e3f094ffa90b4edf47f",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0377_quadrillion_quantum_mesh_and_forty_eight_nines_sla.sql",
+      "sha256": "8c264b8c77062173461ea8f75d121f81ce030b94e562af2ad3dc9f43d351246b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0378_biquadrillion_hyper_rtgs_and_2q_treasury_singularity.sql",
+      "sha256": "74881ff689c0d8c52b8b86c7ad752002c44e34644baf9e108d45482c865ea964",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0379_biquadrillion_braided_stark_and_sovereign_conclave.sql",
+      "sha256": "54b8a6aceebc07e7a04d74929996c5f7b575cd7397f822f15ae703d398352186",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0380_biquadrillion_quantum_mesh_and_fifty_one_nines_sla.sql",
+      "sha256": "71926a5ded3c68c590a61595828c95feeff27de3f0e57177e2baaa41de837f8a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0381_pentaquadrillion_hyper_rtgs_and_5q_treasury_singularity.sql",
+      "sha256": "070aa8b9f36c230b4486098d6707906ffc439bf59354deadbb7655697696b6e8",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0382_pentaquadrillion_braided_stark_and_sovereign_conclave.sql",
+      "sha256": "1618501c00d35e93aecc0d333d3ad5f7e532627cade82b9ba4da18e83223249a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0383_pentaquadrillion_quantum_mesh_and_fifty_four_nines_sla.sql",
+      "sha256": "e45acf400ff57d03e888aaf520c4bd62203da19a90d551bf2d80c8bfa1bc82c9",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0384_decaquadrillion_hyper_rtgs_and_10q_treasury_singularity.sql",
+      "sha256": "34d138b887727bb663e145fad84888bb442c320ec3c18fbf69f7f6d2f2042a5e",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0385_decaquadrillion_braided_stark_and_sovereign_conclave.sql",
+      "sha256": "d81423052104c0c938f837ff8c4a9a7d31a6940056fea62204c723422fe78241",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0386_decaquadrillion_quantum_mesh_and_fifty_seven_nines_sla.sql",
+      "sha256": "b5f4fc61cd43db75dddabbd0db9e358b20eca9d885d59a9a4ba7be75d4294ba6",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0387_vigintiquadrillion_hyper_rtgs_and_20q_treasury_singularity.sql",
+      "sha256": "36d9a8f12eb9c1b3176fadc4527596352c24a48611ae9d062cb6d6d249152e63",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0388_vigintiquadrillion_braided_stark_and_sovereign_conclave.sql",
+      "sha256": "4a4c53b04382e4b093f1babf0fddf3e338a19ad24e2786914e67f37c03384643",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0389_vigintiquadrillion_quantum_mesh_and_sixty_nines_sla.sql",
+      "sha256": "c1988a0b3c68f81a2c2065188dfa01bc245ea986fef42b71c4576c56acb63fa8",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0390_quinquagintiquadrillion_hyper_rtgs_and_50q_treasury_singularity.sql",
+      "sha256": "3f23949b7adfd81fd4d00021371de4d07f7c87036fbf590f1d4070f349cd13f1",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0391_quinquagintiquadrillion_braided_stark_and_sovereign_conclave.sql",
+      "sha256": "74ebf5b277d97dfa45ddbd2ee70fc75b37b5851009ef1f66c5517e768d87c2cb",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0392_quinquagintiquadrillion_quantum_mesh_and_sixty_three_nines_sla.sql",
+      "sha256": "912685a65c4cd94feeb3f04f44befc1019a5bc32535ce174760dcaf86ef6f724",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0393_centumquadrillion_hyper_rtgs_and_100q_treasury_singularity.sql",
+      "sha256": "f1493d309d0c044bd0eb73847d52aebd0449abb78d51828f1744fc86210a1877",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0394_centumquadrillion_braided_stark_and_sovereign_conclave.sql",
+      "sha256": "a7fc7bf4e2d0e5e7cee138af1d54bb8e72e4a874bad4f9ceb624d1e22858fa03",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0395_centumquadrillion_quantum_mesh_and_sixty_six_nines_sla.sql",
+      "sha256": "21601a7a4811f271603ecd7ebb03d1c47b6efeb4db36af381953d148f8c99cfd",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0396_ducentiquadrillion_hyper_rtgs_and_250q_treasury_singularity.sql",
+      "sha256": "7d11c28b4e73bbb0e09c67abe9270517ecf5f80d86e0418df4e0852e87b42577",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0397_ducentiquadrillion_braided_stark_and_sovereign_conclave.sql",
+      "sha256": "0114090e8a1e56e22058be9ff5b2bfc8ccae3791d5ccb68826a8be45108c188f",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0398_ducentiquadrillion_quantum_mesh_and_sixty_nine_nines_sla.sql",
+      "sha256": "b02bf2fc9479c536ce9c330f9d41d7e28e1be0dbfa0260d97a10038047ed2c8e",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0399_quinquagintaquadrillion_hyper_rtgs_and_500q_treasury_singularity.sql",
+      "sha256": "6a01dab88155d0f73245957498192d57781a0f94a5973bafc1492189242218c3",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0400_quinquagintaquadrillion_braided_stark_and_sovereign_conclave.sql",
+      "sha256": "3cc5b9c9f062cd7ac5108c873fdef98933879a55595aff6127b3b6c0b7ea392b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0401_quinquagintaquadrillion_quantum_mesh_and_seventy_two_nines_sla.sql",
+      "sha256": "b2ac61da312573f67fa1bd03ad99ff6ea7755926b539e379b87b2d0876f6f01b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0402_centummilliaquadrillion_hyper_rtgs_and_1000q_treasury_singularity.sql",
+      "sha256": "150d39672d503fb307b1b7238762a50eed2438575159bcdeb47c4cf097e62db3",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0403_centummilliaquadrillion_braided_stark_and_sovereign_conclave.sql",
+      "sha256": "ba3e11ff5aaaeaa27ea22ef70b9094fcc71644fdd0287b09e5c950c22851bd4e",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0404_centummilliaquadrillion_quantum_mesh_and_seventy_five_nines_sla.sql",
+      "sha256": "ca4f6865fded75137a48a03bd6221fae9d4999eb478468098ea6cb40311b98b9",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0405_ducentiquinquagintaquadrillion_hyper_rtgs_and_2500q_treasury_singularity.sql",
+      "sha256": "a7181d08c7eeedfb7ae5f84df744a729d008f886f031d4b7336fea2a772fdb98",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0406_ducentiquinquagintaquadrillion_braided_stark_and_sovereign_conclave.sql",
+      "sha256": "9c81485619ef6daef8c18e8a70d71f28a5faad7642b6b1c835042019896804ca",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0407_ducentiquinquagintaquadrillion_quantum_mesh_and_seventy_eight_nines_sla.sql",
+      "sha256": "6100bc24d651d6ded6a92318a0499e3e1881457d74414b89997898af4e7866fb",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0408_quingentiquadrillion_hyper_rtgs_and_5000q_treasury_singularity.sql",
+      "sha256": "3e45911a5a57ea0ba2d4f07a55663df541246bfd2bef51e8a70f7a5882d71f23",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0409_quingentiquadrillion_braided_stark_and_sovereign_conclave.sql",
+      "sha256": "f99ac700c298829dd816f5b7b3e65d7be75ad27922cc1d976c3af4a1126c34bd",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0410_quingentiquadrillion_quantum_mesh_and_eighty_one_nines_sla.sql",
+      "sha256": "a4776285df910fbb5ba2ef8da5431c57f1174d279997af5ef2f027a7fa0b1293",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0411_milliaquadrillion_hyper_rtgs_and_10000q_treasury_singularity.sql",
+      "sha256": "0e189fa93d8ff71350b02f8dfab65b0656c968a74a0ee6ef85defd654c37b785",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0412_milliaquadrillion_braided_stark_and_sovereign_conclave.sql",
+      "sha256": "75258b8922500f3749e85851405bff60f20d0ca2680830d6296c56b5d4d1ccdd",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0413_milliaquadrillion_quantum_mesh_and_eighty_four_nines_sla.sql",
+      "sha256": "7b65ecc243e80d66e2ea5716cdce9d21e176f08ccaea8766fa317c7cd9e135fa",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0414_ducentiquinquagintamilliaquadrillion_hyper_rtgs_and_25000q_treasury_singularity.sql",
+      "sha256": "4941ee6a5551e848890a5fec4bf07a4b8aa75be20a88f4845c2fb7119a0cdc45",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0415_ducentiquinquagintamilliaquadrillion_braided_stark_and_sovereign_conclave.sql",
+      "sha256": "2971d93a4372201eed7aa4ca639e10657779ef1e1783398c42536c72f90602ac",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0416_ducentiquinquagintamilliaquadrillion_quantum_mesh_and_eighty_seven_nines_sla.sql",
+      "sha256": "89ce96597ab003b0b5fbc0c498dad007f8389e4b8144d98485e880d18fad03d0",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0417_quingentimilliaquadrillion_hyper_rtgs_and_50000q_treasury_singularity.sql",
+      "sha256": "5072db5654f571394fe154bb7dffecd3d0bcb0c184096f8655a1f7460247c2f7",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0418_quingentimilliaquadrillion_braided_stark_and_sovereign_conclave.sql",
+      "sha256": "05e1aea6895e036782c918b194ce935bdfab93c33dd4121a67f8ee1199b6ab48",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0419_quingentimilliaquadrillion_quantum_mesh_and_ninety_nines_sla.sql",
+      "sha256": "79ea996ade98d79f7157bb51713d0eeddba3d93cb51f2c451d577b0f24f9b004",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0420_decemmilliaquadrillion_hyper_rtgs_and_100000q_treasury_singularity.sql",
+      "sha256": "dcc9c997113118c56d6ad5c53752da708519006bc7ea16a634f445ff781cd150",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0421_decemmilliaquadrillion_braided_stark_and_sovereign_conclave.sql",
+      "sha256": "15a6a5e45a161042694503986b7d51263776f49f09f1a73c74b601dda0734ab8",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0422_decemmilliaquadrillion_quantum_mesh_and_ninety_three_nines_sla.sql",
+      "sha256": "14b7dbbebb39072748edf4d954e987aea43bb108d7fef43753f9a21833dafb55",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0423_vigintiquinquemilliaquadrillion_hyper_rtgs_and_250000q_treasury_singularity.sql",
+      "sha256": "9f4c546f09748da72568ecc3d415f30e9fa66e0ecb672f8ac0f0a270bf48a0f3",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0424_vigintiquinquemilliaquadrillion_braided_stark_and_sovereign_conclave.sql",
+      "sha256": "8f6ecefe79db7e6234eced1fea1ded3c268bb2dac88d09fd5d4e701228daac02",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0425_vigintiquinquemilliaquadrillion_quantum_mesh_and_ninety_six_nines_sla.sql",
+      "sha256": "30f1c47f0ac748929f0cd5edc4fc369f6a37ec29f93896bea77f47f4c9cf9af1",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0426_quinquagintamilliaquadrillion_hyper_rtgs_and_500000q_treasury_singularity.sql",
+      "sha256": "5c09fdedb928c0a95bd10e80196e91dc9d7a3f213f6d697f5bf78cbea51ab604",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0427_quinquagintamilliaquadrillion_braided_stark_and_sovereign_conclave.sql",
+      "sha256": "e487f9b7768bee7c30d19782e5205544057ec39b44bf580ca092e5a1553277b3",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0428_quinquagintamilliaquadrillion_quantum_mesh_and_ninety_nine_nines_sla.sql",
+      "sha256": "3757cbfd58746a50a012aa8be94f90353f8687d17971b5230f6003cf5077fcf1",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0429_centumquintillion_hyper_rtgs_and_1000000q_treasury_singularity.sql",
+      "sha256": "e46e51ef4737f2cff6b553b8b5f175c9757822648208113ebdac77015f2e5c9e",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0430_centumquintillion_braided_stark_and_sovereign_conclave.sql",
+      "sha256": "74e257451c60ab47d4deeea274fcf8581ab78b74abc71617c7adddf2f8e6fc03",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0431_centumquintillion_quantum_mesh_and_one_hundred_two_nines_sla.sql",
+      "sha256": "aec3648a022deccd272782354ae2549495bfc583a83520a516aca154ff28f18a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0432_ducentiquinquagintaquintillion_hyper_rtgs_and_2500000q_treasury_singularity.sql",
+      "sha256": "83801bf3d79391c96297e4989bcc46df9487cb7ae9b8eae469747132e58811a1",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0433_ducentiquinquagintaquintillion_braided_stark_and_sovereign_conclave.sql",
+      "sha256": "390cd6fe1e3cfd2d8d1f254897e735c94c051b4988d757ab63ad525e388f391c",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0434_ducentiquinquagintaquintillion_quantum_mesh_and_one_hundred_five_nines_sla.sql",
+      "sha256": "4bed4034c318e3fe7b54e63fd28ea9240369e745f141f7e7148729e4dad82724",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0435_agy_multitenancy_and_tenant_isolation.sql",
+      "sha256": "c4969aa99659cbf2b610dc8d50b4195f74329ceee94033d9cd8129fc26ad48e1",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0436_agent_governance_yaml_and_audit_ledger.sql",
+      "sha256": "dbd62ef280f9ea94d51f19c3d3e2607f844a37a0c46014fb08fe8043fcaaafbf",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0437_autonomous_loop_and_heartbeat_scheduler.sql",
+      "sha256": "e315d798190da1fe072a2605e1db0fe8c2103ea49a1bd416e0d98a0ca3ab9964",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0438_error_log.sql",
+      "sha256": "77b35d88a1a6b07b20a3152a8b2de268b9554e0ccc49749c30aadffa41f3583c",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0439_migrate_users_to_user.sql",
+      "sha256": "b891edab3b83aa9d2fa6d428a086a28364011ed225ac1d93b75eb36eebcf44dd",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0440_migrate_users_to_user.sql",
+      "sha256": "981b8bf95427b57adf2486c2efa7cb46c8ab8c7f34ef6b6af211e972a3eb128f",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0441-video-pipeline-jobs.sql",
+      "sha256": "77ae96403cb5677659d4bcb8fef6e944342bb76adb5da77e8e52da1ead99fde7",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0442-voices.sql",
+      "sha256": "e558623f31c3018275ff7b09c33a39a8482d6b680e7e2b7b195ced6247599869",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0443-video-usage-monthly.sql",
+      "sha256": "e4b996cddfc4dec58e12d03aa4e3f23492cee4bbf93718827bb52540cf1d1daa",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0444-video-onboarding-events.sql",
+      "sha256": "b5fcb7413675818b25914501cc8c3e1a7a1c29edd84dbd33841f629caf5037ea",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0445_slo_burn.sql",
+      "sha256": "bab6504b383f0d2c8f6ae6a31fb8ed59f3d51fefc4fbf9d8cacf014f5629ba35",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0446-telegram-pairing-unique-paired-by.sql",
+      "sha256": "57d6b56aa25b82ca06cc1aa8a822562ce47f52493034fc962215d396f7996293",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0447_d1_migrations_baseline_full.sql",
+      "sha256": "8e068d116a752d7661aa2e912309611e9a782fc103dd161357ec63a68fc270b7",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0448_referral_rewards_table.sql",
+      "sha256": "4a2d09894fcb6bac502e173f5373adc1832f16e1f2989c169f69a6d72461953b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0449_referral_rewards_table.sql",
+      "sha256": "4a2d09894fcb6bac502e173f5373adc1832f16e1f2989c169f69a6d72461953b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0450_user_beta_invites.sql",
+      "sha256": "928328595ec2207d9a3e8dcb0a9586d9ac9d7310b0efe2f987b060d4c2df9598",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0451_user_streaks.sql",
+      "sha256": "f72b45d82092d02061ee7ebc69ace6a7e6c96b12428fba8e96dedb1268354cf3",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0452_affiliate_ecosystem_ledger.sql",
+      "sha256": "ef43944b03e3aa63105553fbba28bc9492b97b1eca2347c6eeff1ac2d6f157ae",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0453_video_analytics_snapshots.sql",
+      "sha256": "5f85c318549725fd2189a4f474f36f8672b11d3b91017f047286ee093d19e56b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0454_creative_mutations.sql",
+      "sha256": "b60539a0aae67a170f49d3018123c20aefb3c095ae27ed13761a4f045843fced",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0455_viral_expansion_dubbing.sql",
+      "sha256": "7df126d5251c4464f27ff98292fa3ddd3c76f073d094e259b225d477576e5229",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0456_live_stream_newsjack_dm.sql",
+      "sha256": "89741e123971602bac486176410f36a2092639425ad50ac789b1ddc15b924897",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0457_flash_sale_outreach_splittest.sql",
+      "sha256": "95692a2a7eb337ec90b767f93509a850c4827f4c253e36260778695810b65421",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0458_fleet_matrix_and_sku_radar.sql",
+      "sha256": "8b7bba07041038d84ff6dcafe106a84962e65ea3f3a76d60e6ec3f73e116a337",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0459_growth_triad_v2.sql",
+      "sha256": "16c10cf39113295ee0b8ac3fdd55ed199c14557a6c0c9794d373f9ab84e653c8",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0460_growth_triad_v3.sql",
+      "sha256": "ef83ac4a94d0769eadd350e80581401ae6537f22a9ee984c0789547e241664f4",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0461_growth_triad_v4.sql",
+      "sha256": "8fb391aee3aafc8cce268db0373d9f482cfbc6ab308171e3d0347e2875a64dc9",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0462_growth_triad_v5.sql",
+      "sha256": "a4313f4be53f9f39174a289d5d17f186da927ac0e87d38b6ff4bd4c694b171c6",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0463_growth_triad_v6.sql",
+      "sha256": "762c534a1ad3177250a2360feb2b483e4fa22a5ddfa1bef794aad66009bc9f77",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0464_growth_triad_v7.sql",
+      "sha256": "cc86b507f0d678584efc4a37fa3543a26ab5e9ee6f97b5c4fd0fa2c6f30df225",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0465_growth_triad_v8.sql",
+      "sha256": "13f09d289986ab4145b6e0a55753582b0d5702c82f97d0eb50a907dc80345f67",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0466_growth_triad_v9.sql",
+      "sha256": "e5f25fe01fba889f9b05086f7609a76145dfdb6b58765f71294c0e12bf3c2bed",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0467_growth_triad_v10_attribution.sql",
+      "sha256": "fb1c19719a20ef9e8938b037999aad329ef6aac7fc1809b7a2999e98e0d582cb",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0468_growth_v11_arbitrage.sql",
+      "sha256": "ce510c6d37dc0eac03df056f9383d6c7234fd410365f0b94e7cf190baadf125b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0469_growth_v12_flywheel.sql",
+      "sha256": "fbf05279977c0305d1928ca64619d3c86b5142047182411d9c182b6a7926f10a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0470_growth_v13_mab_shapley.sql",
+      "sha256": "8455436572d7378118741f2bce2931b20494831ac8dc1d7fc48ddf6af53d50cf",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0471_growth_v14_predictive_render.sql",
+      "sha256": "ed0ec7fccb322088f06cd018e1626a9f833a5a1fbac0adf4d4462c74b7bf7e0c",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0472_growth_v15_performance_feedback.sql",
+      "sha256": "c4e931a976201810ff74fde5a1c4f0d462bd4ab907e3db339badefaf839c5766",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0473_sop_installs_active_unique_index.sql",
+      "sha256": "3a775a68991ace5e39d95ec6ae7ac788631c73f4243cda6b866eb81d3fd8a5ab",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0474_reconcile_sop_marketplace_schema.sql",
+      "sha256": "001796863be923da2395e30542b462e551dd6e9872339e4ce337b81febff5897",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0475_nowpayments_refund_barriers.sql",
+      "sha256": "0f449c728a9d8ebe17844d7dd6581a371b53fdaea75c7eb6892d1ce11a5bfb15",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0476_subscriptions_org_status_idx.sql",
+      "sha256": "3325fd598ff601c99dcdfa1df3fd2613db9523f87fa0d574e5618322b30596ea",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0477_payos_contract_fulfillment.sql",
+      "sha256": "279e0c98f935c062929ba32efad503e41b03f9d0fbd4fe0e6b72ec3ab792ce4d",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0478_affiliate_partner_tax_and_payout_audit.sql",
+      "sha256": "10177fb78e71e5bdc8e727eeef94f73eb59ffc9ad6a23d9fc9809b27881ccfd0",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0479_affiliate_partner_risk_and_summary.sql",
+      "sha256": "a9bbfec8b20cb530ccb7abd18c30074c4e1b75caab01ef2a77d758762c9d691a",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0480_auth_2027_clean_slate.sql",
+      "sha256": "00d6f13763f0a4240b8fd89a695c0e1a8b33b24a5116a16e09089cebf394f23b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0481_video_model_radar_and_scene_graph.sql",
+      "sha256": "44b222d20876ba633f02202970efdc0c54c248278aac0e4ef8e9cf9d50a20b2b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0482_opc_affiliate_execution_truth.sql",
+      "sha256": "628ccbe02b2b04bc96c49d51bcab705cb22351c61c17f682414a302f842e555e",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
       "filename": "0483_better_auth_two_factor_user_column.sql",
       "sha256": "8c59e958228962b4265ddc54f937ad93c29cb3484ec144e35de88e0b2c33141e",
+      "env": "all",
       "environmentOwnership": "all",
+      "lifecycle": "exception_pending_reconciliation",
+      "physicalEquivalence": "VERIFIED",
+      "reconciliationRequired": true,
+      "remoteLedgerReconciliation": "NOT_EXECUTED",
+      "rawSqlExecutionAllowed": false,
+      "founderApprovalRequired": true,
+      "provenance": "0480_auth_2027_clean_slate.sql",
       "deferralPolicy": {
         "allowed": false
       },
       "requiredSchema": {
-        "tables": ["user"],
+        "tables": [
+          "user"
+        ],
         "columns": [
-          { "table": "user", "column": "twoFactorEnabled" }
+          {
+            "table": "user",
+            "column": "twoFactorEnabled"
+          }
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "user"
+        ],
+        "columns": [
+          {
+            "table": "user",
+            "column": "twoFactorEnabled"
+          }
         ]
       },
       "exceptionProvenance": {
         "status": "EQUIVALENT_SCHEMA_RECONCILED",
+        "physicalEquivalence": "VERIFIED",
+        "reconciliationRequired": true,
+        "remoteLedgerReconciliation": "NOT_EXECUTED",
+        "rawSqlExecutionAllowed": false,
         "neverExecuteRawSql": true,
+        "founderApprovalRequired": true,
         "requiresFounderApproval": true,
-        "reason": "user.twoFactorEnabled already exists in target schema; raw ALTER TABLE ADD COLUMN fails with duplicate column and previously triggered continue-before-ledger defect."
+        "provenance": "0480_auth_2027_clean_slate.sql",
+        "reason": "user.twoFactorEnabled already exists via 0480_auth_2027_clean_slate.sql; raw ALTER TABLE ADD COLUMN fails with duplicate column. Remote ledger reconciliation has NOT been executed and requires explicit Founder approval."
       }
+    },
+    {
+      "filename": "0484_better_auth_passkey_and_two_factor_tables.sql",
+      "sha256": "3018fe0260ce677c50bca3d67cb1acf9db294b34b28ec8f50ca0950da644f4ea",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0485_better_auth_account_token_columns.sql",
+      "sha256": "49cefb78cb0c0a5a34c3fed971e3f1911f0873246813e8dac0eeb5c9c59d06ad",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0485_campaign_approval_lifecycle.sql",
+      "sha256": "0bd6231a7022c84996b52f6c6eea4a54b4554914e6ce1feda1e4f94578068912",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0486_execution_render_tracking.sql",
+      "sha256": "acb1ab36a9eeb0e9c3d1186bf620a064108bcefbd6ef73a7bfdfc6e191bf400c",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0487_postback_receipt_idempotency.sql",
+      "sha256": "d012f75d30c5309330bec30f1b50972bd5757fba277841db9b0832685e9c6abe",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0488_extend_credential_networks_postback.sql",
+      "sha256": "99c385a38d1c08bf9bf7fc17391cf875b6ae44eae7e5fef84e5d5d4bb97de3f2",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0489_postback_dead_letter.sql",
+      "sha256": "c1ef6b1892ddac7e4df16c09db767e2897b4121683ce7c6fcb773b20042f7f7d",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0490_opc_arm_applied_events.sql",
+      "sha256": "995a7d999101730786d981fb5b29030dacc0372a10c67847a8243a45bdb9a138",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0491_opc_lifecycle_cohort_ledger.sql",
+      "sha256": "66093b4a853cc2904ae00691aaa2072abc279684d675b47ae1effa9ef393fbd5",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0492_opc_deferred_event_binding.sql",
+      "sha256": "ec456a7dcb0f0b05b5b56d223f4efa1a1bf919aa49497f940dcf2cba94b220ed",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0493_publishing_jobs_privacy_status.sql",
+      "sha256": "41caf41101631d19627e839d18dc31d986b72058889e76ce05810b02e869f883",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0494_authoritative_job_convergence_ledger.sql",
+      "sha256": "2920605c555fdd8daec9f795fd1f20da8e79cbdcd87aa1a1c22d966a7e51ca77",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0495_mekong_contract_tickets.sql",
+      "sha256": "87c7dfc3b8645f17441c9cf469dd14f2a6bdd2d774845f242c3ed8cdc9261a8c",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0496_rebuild_platform_configs_without_legacy_user_fk.sql",
+      "sha256": "240f8b156cd15cf7a4a0458cc8c5b52b14c0f8724468789a9437616e5ea5deb1",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0497_rebuild_six_tables_without_legacy_user_fk.sql",
+      "sha256": "8e3a2fec5445ede8a08b3a87e1b89480488911951a00ebc0b8458ea4ee540330",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0498_rebuild_sixteen_tables_without_legacy_user_fk.sql",
+      "sha256": "a8fedf21ab8e91fba8d059b94c9130001718c531bef284b6ee18a51460e45f73",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0499_byok_key_policy_and_publish_ledger.sql",
+      "sha256": "c0fd18dac7436d60a12b7f5421a66588b4945f0d02aab3d89cb5ef34d62cc3cc",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0500_affiliate_multi_tenant_isolation.sql",
+      "sha256": "ad778e92cf9710ec67eb2c0127755045ac2a494167f14f4758cf39c6ea50b949",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0501_affiliate_partners_tenant_isolation.sql",
+      "sha256": "1f7ed8acf898034ec1d222cc4c607249c003976a78d10761300dc67cee31d54c",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0502_publishing_jobs_title_column.sql",
+      "sha256": "438b3e52cdae9a943a8fb8049017f15ae8a5080acd7e110b3d6ebc56e053d749",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0503_reconcile_pending_orders_provider_payment_id.sql",
+      "sha256": "4ef5f06053f26d7e824c8edfc679f2a7f2253d14b930dae22d0be3f81ba41b9e",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0504_pending_orders_provider_payment_id_index.sql",
+      "sha256": "b8df8b6a478d49c62d77ac09953b3b06aaa970c2e1556d87a370ba55cee430f3",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0505_publish_ledger_compliance_json.sql",
+      "sha256": "bea27b3ae6569f08d3d1b366964e7ee32b331419aa28e85ec88d53362d85a0c7",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0506_manual_pilot_settlement_ledger.sql",
+      "sha256": "1e073fee1a20112cb95da2ddfbb14877cf0d673c8f599cf67ac323b9e28fbdf9",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0507_manual_pilot_financial_state.sql",
+      "sha256": "0ae103cf030d84e43ab6a31d4e12df0b3a294fb761fe20ec814e59017b142f3b",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0508_manual_pilot_audit_integrity.sql",
+      "sha256": "e5f73cf86b9633c6f6cad2ab429a015471a9591d835d9fd37a57f843350d3fc2",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0509_manual_pilot_credit_compensation.sql",
+      "sha256": "58d74c7ceefd64407282b5b7aac9612b2e46cd66bca66f1a48da0254824caec3",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0510_manual_pilot_delivery_evidence.sql",
+      "sha256": "309a76665101a1bd9cec29ac653017fb97c39311e0d5d543597bfb63b1912e40",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0511_manual_pilot_refund_intake.sql",
+      "sha256": "a6beba4af6dd1475da5a023bae5e684e41e541f8f49d241c6a60ee43af885447",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0512_manual_pilot_transfer_reference_unique.sql",
+      "sha256": "60802ef9b4ef7ace5ffcc6db82bf87aa9be413bb3c46c7fcdeb5eb1f3be603b3",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0513_manual_pilot_bank_email_evidence.sql",
+      "sha256": "3bb2b493d02355c6811bdc96e546a551b0eeec9b0f996e3190956392d81ffe9c",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0514_manual_pilot_terms_acceptance.sql",
+      "sha256": "20e0668ea4ae4c08379da21f925b8d78088f77bee3f1049d231f338c49a30446",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
+    },
+    {
+      "filename": "0515_first_value_reviews.sql",
+      "sha256": "1cbc8c43c3f912d9e49e44b804249c3142776ea3031cca40b73ad284800985de",
+      "env": "production",
+      "environmentOwnership": "production",
+      "lifecycle": "historical_applied"
     },
     {
       "filename": "0516_b2_compliance_publish_gate.sql",
       "sha256": "28361e2be88e6de8ffca2e4584d17fe5b840a1d7916b77d86bd3f87fabc58726",
+      "env": "all",
       "environmentOwnership": "all",
+      "lifecycle": "active_required",
       "deferralPolicy": {
         "allowed": false
       },
       "requiredSchema": {
-        "tables": ["b2_publish_gate_requests", "b2_publish_gate_events"],
+        "tables": [
+          "b2_publish_gate_requests",
+          "b2_publish_gate_events"
+        ],
+        "indexes": [
+          "idx_b2_publish_gate_org_created",
+          "idx_b2_publish_gate_org_state",
+          "idx_b2_publish_gate_events_req"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "b2_publish_gate_requests",
+          "b2_publish_gate_events"
+        ],
         "indexes": [
           "idx_b2_publish_gate_org_created",
           "idx_b2_publish_gate_org_state",
@@ -50,12 +3359,31 @@
     {
       "filename": "0517_customer_pilot_first_value.sql",
       "sha256": "fc0fb76f2476971b1d4a63998645a2c588753c94ae7baaffb044382550ca3ab0",
+      "env": "all",
       "environmentOwnership": "all",
+      "lifecycle": "active_required",
       "deferralPolicy": {
         "allowed": false
       },
       "requiredSchema": {
-        "tables": ["pilot_consents", "pilot_usage_quotas", "pilot_events", "pilot_feedback"],
+        "tables": [
+          "pilot_consents",
+          "pilot_usage_quotas",
+          "pilot_events",
+          "pilot_feedback"
+        ],
+        "indexes": [
+          "idx_pilot_events_org_user_created",
+          "idx_pilot_feedback_org_user_created"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "pilot_consents",
+          "pilot_usage_quotas",
+          "pilot_events",
+          "pilot_feedback"
+        ],
         "indexes": [
           "idx_pilot_events_org_user_created",
           "idx_pilot_feedback_org_user_created"
@@ -65,12 +3393,29 @@
     {
       "filename": "0518_brand_domain_registry.sql",
       "sha256": "6a9263caff94b44b1fc6679dc6fa5b8340603a180d6544aa0211ebb5f6cfb7a4",
+      "env": "all",
       "environmentOwnership": "all",
+      "lifecycle": "active_required",
       "deferralPolicy": {
         "allowed": false
       },
       "requiredSchema": {
-        "tables": ["brand_domains", "brand_domain_audit_events"],
+        "tables": [
+          "brand_domains",
+          "brand_domain_audit_events"
+        ],
+        "indexes": [
+          "idx_brand_domains_status_worker",
+          "idx_brand_domains_tenant",
+          "idx_brand_domain_audit_domain_time",
+          "idx_brand_domain_audit_created"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "brand_domains",
+          "brand_domain_audit_events"
+        ],
         "indexes": [
           "idx_brand_domains_status_worker",
           "idx_brand_domains_tenant",
@@ -82,12 +3427,25 @@
     {
       "filename": "0519_pilot_support_requests.sql",
       "sha256": "13d80f62d2995557cb681b3c5b2cef8c50fb1afc328dcf7c9b314e5a04dd1fae",
+      "env": "all",
       "environmentOwnership": "all",
+      "lifecycle": "active_required",
       "deferralPolicy": {
         "allowed": false
       },
       "requiredSchema": {
-        "tables": ["pilot_support_requests"],
+        "tables": [
+          "pilot_support_requests"
+        ],
+        "indexes": [
+          "idx_pilot_support_requests_org_user_created",
+          "idx_pilot_support_requests_status_created"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "pilot_support_requests"
+        ],
         "indexes": [
           "idx_pilot_support_requests_org_user_created",
           "idx_pilot_support_requests_status_created"
@@ -97,11 +3455,30 @@
     {
       "filename": "0520_pilot_affiliate_revenue_studio.sql",
       "sha256": "be0ff2ae443c871c14e46bb34e4a2d9b24e9f2ef27d9dbededc90a2668b92dee",
+      "env": "all",
       "environmentOwnership": "all",
+      "lifecycle": "active_required",
       "deferralPolicy": {
         "allowed": false
       },
       "requiredSchema": {
+        "tables": [
+          "workspace_external_commissions",
+          "pilot_affiliate_offers",
+          "pilot_affiliate_campaigns",
+          "pilot_affiliate_performance_entries"
+        ],
+        "indexes": [
+          "idx_ws_external_commissions_lifecycle",
+          "idx_ws_external_commissions_tenant_time",
+          "idx_pilot_aff_offers_org_user_created",
+          "idx_pilot_aff_campaigns_org_user_created",
+          "idx_pilot_aff_campaigns_offer",
+          "idx_pilot_aff_perf_org_user_created",
+          "idx_pilot_aff_perf_campaign"
+        ]
+      },
+      "physicalInvariants": {
         "tables": [
           "workspace_external_commissions",
           "pilot_affiliate_offers",
@@ -122,11 +3499,28 @@
     {
       "filename": "0521_pilot_commercial_validation.sql",
       "sha256": "85d17642fa50b76aa0bf8405753480f065b92f32ea0b44ba6eec13c8b78b436a",
+      "env": "all",
       "environmentOwnership": "all",
+      "lifecycle": "active_required",
       "deferralPolicy": {
         "allowed": false
       },
       "requiredSchema": {
+        "tables": [
+          "pilot_affiliate_links",
+          "pilot_affiliate_clicks",
+          "pilot_mp4_exports",
+          "pilot_manual_publishes"
+        ],
+        "indexes": [
+          "idx_pilot_affiliate_links_org_user",
+          "idx_pilot_affiliate_clicks_link",
+          "idx_pilot_affiliate_clicks_org_user",
+          "idx_pilot_mp4_exports_org_user",
+          "idx_pilot_manual_publishes_org_user"
+        ]
+      },
+      "physicalInvariants": {
         "tables": [
           "pilot_affiliate_links",
           "pilot_affiliate_clicks",
@@ -145,7 +3539,9 @@
     {
       "filename": "0522_pilot_affiliate_performance_tenant_isolation.sql",
       "sha256": "7d3d8acd13675c9d3d1ecbd05f2babb075e9f91f0ace6a36b6e0c68a9f873b92",
+      "env": "all",
       "environmentOwnership": "all",
+      "lifecycle": "active_required",
       "deferralPolicy": {
         "allowed": false
       },
@@ -159,67 +3555,210 @@
           "idx_pilot_aff_perf_org_user_created",
           "idx_pilot_aff_perf_campaign"
         ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "workspace_external_commissions",
+          "pilot_affiliate_performance_entries"
+        ],
+        "indexes": [
+          "idx_ws_external_commissions_lifecycle",
+          "idx_pilot_aff_perf_org_user_created",
+          "idx_pilot_aff_perf_campaign"
+        ],
+        "tableConstraints": [
+          {
+            "table": "pilot_affiliate_performance_entries",
+            "sqlContains": "UNIQUE (org_id, user_id, external_ref_id)"
+          }
+        ],
+        "indexDefinitions": [
+          {
+            "name": "idx_pilot_aff_perf_org_user_created",
+            "sqlContains": "ON pilot_affiliate_performance_entries(org_id, user_id, created_at_iso DESC)"
+          },
+          {
+            "name": "idx_pilot_aff_perf_campaign",
+            "sqlContains": "ON pilot_affiliate_performance_entries(org_id, campaign_id)"
+          },
+          {
+            "name": "idx_ws_external_commissions_lifecycle",
+            "sqlContains": "ON workspace_external_commissions(tenant_id, network, external_tx_id, status)"
+          }
+        ]
       }
     },
     {
       "filename": "0523_pilot_feedback_status_reply.sql",
       "sha256": "c1715a68df289afebeb55d8037e0387277fd7b2f289c5ff2b8d334974060e9ab",
+      "env": "all",
       "environmentOwnership": "all",
+      "lifecycle": "active_required",
       "deferralPolicy": {
         "allowed": false
       },
       "requiredSchema": {
-        "tables": ["pilot_feedback"],
+        "tables": [
+          "pilot_feedback"
+        ],
         "columns": [
-          { "table": "pilot_feedback", "column": "status" },
-          { "table": "pilot_feedback", "column": "operator_reply" },
-          { "table": "pilot_feedback", "column": "resolved_at_iso" }
+          {
+            "table": "pilot_feedback",
+            "column": "status"
+          },
+          {
+            "table": "pilot_feedback",
+            "column": "operator_reply"
+          },
+          {
+            "table": "pilot_feedback",
+            "column": "resolved_at_iso"
+          }
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "pilot_feedback"
+        ],
+        "columns": [
+          {
+            "table": "pilot_feedback",
+            "column": "status"
+          },
+          {
+            "table": "pilot_feedback",
+            "column": "operator_reply"
+          },
+          {
+            "table": "pilot_feedback",
+            "column": "resolved_at_iso"
+          }
         ]
       }
     },
     {
       "filename": "0524_pilot_feedback_screenshot.sql",
       "sha256": "96f719fe1b79bf3b36779ab185b8a119fbf15cbc7d079597a915d068a86e48ad",
+      "env": "all",
       "environmentOwnership": "all",
+      "lifecycle": "active_required",
       "deferralPolicy": {
         "allowed": false
       },
       "requiredSchema": {
-        "tables": ["pilot_feedback"],
+        "tables": [
+          "pilot_feedback"
+        ],
         "columns": [
-          { "table": "pilot_feedback", "column": "screenshot_data_url" }
+          {
+            "table": "pilot_feedback",
+            "column": "screenshot_data_url"
+          }
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "pilot_feedback"
+        ],
+        "columns": [
+          {
+            "table": "pilot_feedback",
+            "column": "screenshot_data_url"
+          }
         ]
       }
     },
     {
       "filename": "0525_publishing_jobs_execution_ownership.sql",
       "sha256": "f1f8e0a0e81ed6bbe494ee3c687cfa4cb7d2084d003da08dbd5bfb787db57728",
+      "env": "all",
       "environmentOwnership": "all",
+      "lifecycle": "active_required",
       "deferralPolicy": {
         "allowed": false
       },
       "requiredSchema": {
-        "tables": ["publishing_jobs"],
-        "columns": [
-          { "table": "publishing_jobs", "column": "claim_token" },
-          { "table": "publishing_jobs", "column": "claimed_at" },
-          { "table": "publishing_jobs", "column": "external_post_id" },
-          { "table": "publishing_jobs", "column": "reconciliation_state" }
+        "tables": [
+          "publishing_jobs"
         ],
-        "indexes": ["idx_publishing_jobs_reconciliation"]
+        "columns": [
+          {
+            "table": "publishing_jobs",
+            "column": "claim_token"
+          },
+          {
+            "table": "publishing_jobs",
+            "column": "claimed_at"
+          },
+          {
+            "table": "publishing_jobs",
+            "column": "external_post_id"
+          },
+          {
+            "table": "publishing_jobs",
+            "column": "reconciliation_state"
+          }
+        ],
+        "indexes": [
+          "idx_publishing_jobs_reconciliation"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "publishing_jobs"
+        ],
+        "columns": [
+          {
+            "table": "publishing_jobs",
+            "column": "claim_token"
+          },
+          {
+            "table": "publishing_jobs",
+            "column": "claimed_at"
+          },
+          {
+            "table": "publishing_jobs",
+            "column": "external_post_id"
+          },
+          {
+            "table": "publishing_jobs",
+            "column": "reconciliation_state"
+          }
+        ],
+        "indexes": [
+          "idx_publishing_jobs_reconciliation"
+        ]
       }
     },
     {
       "filename": "0526_publishing_jobs_dispatch_generation.sql",
       "sha256": "806b9850492f839c8bea5728ecf168be02aee1fa5f12a857dc783d7c7b2e0f1f",
+      "env": "all",
       "environmentOwnership": "all",
+      "lifecycle": "active_required",
       "deferralPolicy": {
         "allowed": false
       },
       "requiredSchema": {
-        "tables": ["publishing_jobs"],
+        "tables": [
+          "publishing_jobs"
+        ],
         "columns": [
-          { "table": "publishing_jobs", "column": "dispatch_generation" }
+          {
+            "table": "publishing_jobs",
+            "column": "dispatch_generation"
+          }
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "publishing_jobs"
+        ],
+        "columns": [
+          {
+            "table": "publishing_jobs",
+            "column": "dispatch_generation"
+          }
         ]
       }
     }

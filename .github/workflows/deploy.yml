@@ -205,6 +205,10 @@ jobs:
           echo "Applying D1 delta migrations since $PREV_SHA..."
           bash scripts/apply-migrations.sh "$PREV_SHA"
 
+      - name: 'Stage 2d: Permanent Deployment Schema Guard (Fail-Closed)'
+        if: ${{ inputs.dry_run != true }}
+        run: node scripts/verify-deployment-schema-guard.mjs --env production --db-name sophia-raas-db --manifest migrations/manifest.json --skip-migrations "${{ inputs.skip_migrations }}"
+
       # ── Stage 3: Edge Deploy & Metadata Injection ──
       - name: 'Stage 3a: Deploy Worker to Cloudflare Edge'
         if: ${{ inputs.dry_run != true }}

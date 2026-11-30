@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
@@ -5,13 +6,17 @@ import {
   EQUIVALENT_SCHEMA_RECONCILED,
   discoverDiskMigrations,
   evaluateDeploymentSchemaGuard,
+  evaluatePhysicalSchemaInvariants,
   loadManifest,
 } from '../verify-deployment-schema-guard.mjs'
 
 const THIS_DIR = path.dirname(fileURLToPath(import.meta.url))
 const APP_ROOT = path.resolve(THIS_DIR, '../..')
+const REPO_ROOT = path.resolve(APP_ROOT, '../..')
 const MIGRATIONS_DIR = path.join(APP_ROOT, 'migrations')
 const MANIFEST_PATH = path.join(MIGRATIONS_DIR, 'manifest.json')
+const DEPLOY_WORKFLOW_PATH = path.join(REPO_ROOT, '.github/workflows/deploy.yml')
+const APPLY_MIGRATIONS_SCRIPT_PATH = path.join(APP_ROOT, 'scripts/apply-migrations.sh')
 
 const REAL_MANIFEST = loadManifest(MANIFEST_PATH)
 const REAL_DISK_MIGRATIONS = discoverDiskMigrations(MIGRATIONS_DIR)
@@ -96,7 +101,15 @@ describe('Permanent Deployment Schema Guard', () => {
       '0524_pilot_feedback_screenshot.sql',
     ])
 
+    const historicalApplied = MANIFEST_FILENAMES.filter(
+      (f: string) =>
+        f !== '0483_better_auth_two_factor_user_column.sql' &&
+        !skipped0516To0524.has(f) &&
+        f !== '0525_publishing_jobs_execution_ownership.sql' &&
+        f !== '0526_publishing_jobs_dispatch_generation.sql'
+    )
     const ledgerWithOnly0525And0526 = [
+      ...historicalApplied,
       '0525_publishing_jobs_execution_ownership.sql',
       '0526_publishing_jobs_dispatch_generation.sql',
     ]
@@ -591,5 +604,109 @@ describe('Permanent Deployment Schema Guard', () => {
     expect(exactBounded.ok).toBe(true)
     expect(exactBounded.status).toBe('ALLOWED_WITH_CONTAINMENT_EXCEPTION')
     expect(exactBounded.containmentApplied).toBe(true)
+  })
+
+  it('15. verifies .github/workflows/deploy.yml invokes verify-deployment-schema-guard.mjs before Stage 3a without skip_migrations bypass', () => {
+    const workflow = fs.readFileSync(DEPLOY_WORKFLOW_PATH, 'utf8')
+    const guardStepIdx = workflow.indexOf('Stage 2d: Permanent Deployment Schema Guard (Fail-Closed)')
+    const stage3aIdx = workflow.indexOf('Stage 3a: Deploy Worker to Cloudflare Edge')
+
+    expect(guardStepIdx).toBeGreaterThan(-1)
+    expect(stage3aIdx).toBeGreaterThan(guardStepIdx)
+
+    const guardSection = workflow.slice(guardStepIdx, stage3aIdx)
+    expect(guardSection).toContain('verify-deployment-schema-guard.mjs')
+    expect(guardSection).toContain('--env production')
+    expect(guardSection).toContain('--db-name sophia-raas-db')
+    expect(guardSection).toContain('--manifest migrations/manifest.json')
+    expect(guardSection).toContain('--skip-migrations "${{ inputs.skip_migrations }}"')
+    expect(guardSection).toContain('if: ${{ inputs.dry_run != true }}')
+    expect(guardSection).not.toContain('skip_migrations != true')
+  })
+
+  it('16. verifies scripts/apply-migrations.sh uses canonical top-level inventory discovery instead of git diff for primary migration selection', () => {
+    const script = fs.readFileSync(APPLY_MIGRATIONS_SCRIPT_PATH, 'utf8')
+    expect(script).toContain("find migrations -maxdepth 1 -name '*.sql' | sort")
+    expect(script).not.toMatch(/MIGRATIONS=\$\(git diff[^\n]*migrations\//)
+  })
+
+  it('17. verifies migrations/manifest.json covers all 478/478 top-level canonical SQL files on disk with 0 unregistered files and exact SHA-256 parity', () => {
+    expect(REAL_DISK_MIGRATIONS.length).toBe(478)
+    expect(REAL_MANIFEST.migrations.length).toBe(478)
+
+    const manifestByName = new Map(
+      REAL_MANIFEST.migrations.map((m: { filename: string; sha256: string; env: string; lifecycle: string }) => [m.filename, m])
+    )
+    const unregistered = REAL_DISK_MIGRATIONS.filter(
+      (d: { filename: string }) => !manifestByName.has(d.filename)
+    )
+    expect(unregistered).toEqual([])
+
+    for (const diskEntry of REAL_DISK_MIGRATIONS) {
+      const manifestEntry = manifestByName.get(diskEntry.filename) as {
+        filename: string
+        sha256: string
+        env: string
+        lifecycle: string
+      }
+      expect(manifestEntry).toBeDefined()
+      expect(manifestEntry.sha256).toBe(diskEntry.sha256)
+      expect(typeof manifestEntry.env).toBe('string')
+      expect(typeof manifestEntry.lifecycle).toBe('string')
+    }
+  })
+
+  it('18. verifies 0483 has remoteLedgerReconciliation=NOT_EXECUTED and rawSqlExecutionAllowed=false', () => {
+    const entry0483 = REAL_MANIFEST.migrations.find(
+      (m: { filename: string }) => m.filename === '0483_better_auth_two_factor_user_column.sql'
+    )
+    expect(entry0483).toBeDefined()
+    expect(entry0483.physicalEquivalence).toBe('VERIFIED')
+    expect(entry0483.reconciliationRequired).toBe(true)
+    expect(entry0483.remoteLedgerReconciliation).toBe('NOT_EXECUTED')
+    expect(entry0483.rawSqlExecutionAllowed).toBe(false)
+    expect(entry0483.founderApprovalRequired).toBe(true)
+    expect(entry0483.provenance).toBe('0480_auth_2027_clean_slate.sql')
+  })
+
+  it('19. verifies 0522 physical invariant check rejects an index with expected name but wrong SQL definition', () => {
+    const entry0522 = REAL_MANIFEST.migrations.find(
+      (m: { filename: string }) =>
+        m.filename === '0522_pilot_affiliate_performance_tenant_isolation.sql'
+    )
+    expect(entry0522).toBeDefined()
+    expect(entry0522.physicalInvariants).toBeDefined()
+
+    const wrongIndexResult = evaluatePhysicalSchemaInvariants({
+      physicalInvariants: entry0522.physicalInvariants,
+      physicalSchema: {
+        tables: ['workspace_external_commissions', 'pilot_affiliate_performance_entries'],
+        columns: {},
+        indexes: [
+          'idx_ws_external_commissions_lifecycle',
+          'idx_pilot_aff_perf_org_user_created',
+          'idx_pilot_aff_perf_campaign',
+        ],
+        tableSql: {
+          pilot_affiliate_performance_entries:
+            'CREATE TABLE pilot_affiliate_performance_entries (id TEXT PRIMARY KEY, org_id TEXT NOT NULL, user_id TEXT NOT NULL, external_ref_id TEXT NOT NULL, UNIQUE (org_id, user_id, external_ref_id))',
+        },
+        indexSql: {
+          idx_ws_external_commissions_lifecycle:
+            'CREATE UNIQUE INDEX idx_ws_external_commissions_lifecycle ON workspace_external_commissions(tenant_id, network, external_tx_id, status)',
+          idx_pilot_aff_perf_org_user_created:
+            'CREATE INDEX idx_pilot_aff_perf_org_user_created ON pilot_affiliate_performance_entries(org_id, created_at_iso ASC)',
+          idx_pilot_aff_perf_campaign:
+            'CREATE INDEX idx_pilot_aff_perf_campaign ON pilot_affiliate_performance_entries(org_id, campaign_id)',
+        },
+      },
+    })
+
+    expect(wrongIndexResult.checked).toBe(true)
+    expect(wrongIndexResult.satisfied).toBe(false)
+    expect(wrongIndexResult.mismatchedIndexDefinitions).toHaveLength(1)
+    expect(wrongIndexResult.mismatchedIndexDefinitions[0].name).toBe(
+      'idx_pilot_aff_perf_org_user_created'
+    )
   })
 })

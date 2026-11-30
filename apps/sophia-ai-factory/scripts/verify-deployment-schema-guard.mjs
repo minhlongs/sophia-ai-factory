@@ -121,30 +121,49 @@ function toStringSet(value) {
   return new Set()
 }
 
-export function evaluatePhysicalSchemaInvariants({ requiredSchema, physicalSchema }) {
-  if (!requiredSchema) {
+function normalizeSql(sql) {
+  return String(sql ?? '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*\(\s*/g, '(')
+    .replace(/\s*\)\s*/g, ')')
+    .replace(/\s*,\s*/g, ', ')
+    .trim()
+    .toLowerCase()
+}
+
+export function evaluatePhysicalSchemaInvariants({
+  requiredSchema,
+  physicalInvariants,
+  physicalSchema,
+}) {
+  const spec = physicalInvariants ?? requiredSchema
+  if (!spec) {
     return {
       checked: false,
       satisfied: true,
       missingTables: [],
       missingColumns: [],
       missingIndexes: [],
+      mismatchedIndexDefinitions: [],
+      mismatchedTableConstraints: [],
     }
   }
 
   const tables = toStringSet(physicalSchema?.tables)
   const indexes = toStringSet(physicalSchema?.indexes)
   const columnsMap = physicalSchema?.columns ?? {}
+  const indexSqlMap = physicalSchema?.indexSql ?? null
+  const tableSqlMap = physicalSchema?.tableSql ?? null
 
   const missingTables = []
-  for (const table of requiredSchema.tables ?? []) {
+  for (const table of spec.tables ?? []) {
     if (!tables.has(table)) {
       missingTables.push(table)
     }
   }
 
   const missingColumns = []
-  for (const colSpec of requiredSchema.columns ?? []) {
+  for (const colSpec of spec.columns ?? []) {
     const tableCols = toStringSet(columnsMap[colSpec.table])
     if (!tableCols.has(colSpec.column)) {
       missingColumns.push(`${colSpec.table}.${colSpec.column}`)
@@ -152,16 +171,54 @@ export function evaluatePhysicalSchemaInvariants({ requiredSchema, physicalSchem
   }
 
   const missingIndexes = []
-  for (const indexName of requiredSchema.indexes ?? []) {
+  for (const indexName of spec.indexes ?? []) {
     if (!indexes.has(indexName)) {
       missingIndexes.push(indexName)
+    }
+  }
+
+  const mismatchedIndexDefinitions = []
+  for (const def of spec.indexDefinitions ?? []) {
+    if (!indexes.has(def.name)) {
+      if (!missingIndexes.includes(def.name)) {
+        missingIndexes.push(def.name)
+      }
+      continue
+    }
+    if (indexSqlMap && Object.prototype.hasOwnProperty.call(indexSqlMap, def.name)) {
+      const actualSql = normalizeSql(indexSqlMap[def.name])
+      const expectedFragment = normalizeSql(def.sqlContains)
+      if (!actualSql.includes(expectedFragment)) {
+        mismatchedIndexDefinitions.push({
+          name: def.name,
+          expected: def.sqlContains,
+          actual: indexSqlMap[def.name],
+        })
+      }
+    }
+  }
+
+  const mismatchedTableConstraints = []
+  for (const constraint of spec.tableConstraints ?? []) {
+    if (tableSqlMap && Object.prototype.hasOwnProperty.call(tableSqlMap, constraint.table)) {
+      const actualSql = normalizeSql(tableSqlMap[constraint.table])
+      const expectedFragment = normalizeSql(constraint.sqlContains)
+      if (!actualSql.includes(expectedFragment)) {
+        mismatchedTableConstraints.push({
+          table: constraint.table,
+          expected: constraint.sqlContains,
+          actual: tableSqlMap[constraint.table],
+        })
+      }
     }
   }
 
   const satisfied =
     missingTables.length === 0 &&
     missingColumns.length === 0 &&
-    missingIndexes.length === 0
+    missingIndexes.length === 0 &&
+    mismatchedIndexDefinitions.length === 0 &&
+    mismatchedTableConstraints.length === 0
 
   return {
     checked: true,
@@ -169,6 +226,8 @@ export function evaluatePhysicalSchemaInvariants({ requiredSchema, physicalSchem
     missingTables,
     missingColumns,
     missingIndexes,
+    mismatchedIndexDefinitions,
+    mismatchedTableConstraints,
   }
 }
 
@@ -298,12 +357,13 @@ export function evaluateDeploymentSchemaGuard({
     if (!entry || typeof entry.filename !== 'string') continue
     manifestMap.set(entry.filename, entry)
 
-    if (!VALID_OWNERSHIP.includes(entry.environmentOwnership)) {
+    const entryOwnership = entry.environmentOwnership ?? entry.env
+    if (!VALID_OWNERSHIP.includes(entryOwnership)) {
       violations.push({
         code: 'INVALID_ENVIRONMENT_OWNERSHIP',
         migration: entry.filename,
-        message: `Migration "${entry.filename}" has invalid environmentOwnership "${String(entry.environmentOwnership)}".`,
-        details: { environmentOwnership: entry.environmentOwnership },
+        message: `Migration "${entry.filename}" has invalid environmentOwnership "${String(entryOwnership)}".`,
+        details: { environmentOwnership: entryOwnership },
       })
     }
 
@@ -334,7 +394,7 @@ export function evaluateDeploymentSchemaGuard({
 
   for (const filename of sortedFilenames) {
     const manifestEntry = manifestMap.get(filename)
-    const ownership = manifestEntry?.environmentOwnership ?? 'all'
+    const ownership = manifestEntry?.environmentOwnership ?? manifestEntry?.env ?? 'all'
 
     // Skip migrations owned exclusively by another valid environment
     if (VALID_OWNERSHIP.includes(ownership) && ownership !== 'all' && ownership !== env) {
@@ -345,6 +405,7 @@ export function evaluateDeploymentSchemaGuard({
     const inLedger = ledgerSet.has(filename)
     const schemaCheck = evaluatePhysicalSchemaInvariants({
       requiredSchema: manifestEntry?.requiredSchema,
+      physicalInvariants: manifestEntry?.physicalInvariants,
       physicalSchema,
     })
 

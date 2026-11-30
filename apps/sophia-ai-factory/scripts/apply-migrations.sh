@@ -1229,16 +1229,17 @@ guard_drop_rename() {
   return 0
 }
 
-echo "==> Checking for migrations changed since $REF..."
+echo "==> Discovering canonical top-level migrations (ref=${REF} retained for backward compatibility)..."
 # Security Guard: MIGRATIONS_OVERRIDE is deprecated and strictly forbidden
 if [ -n "${MIGRATIONS_OVERRIDE:-}" ]; then
   echo "FATAL SECURITY ERROR: MIGRATIONS_OVERRIDE is deprecated and strictly forbidden in production pipeline!" >&2
   exit 1
 fi
 
-# --relative emits paths relative to CWD (apps/sophia-ai-factory/) so the
-# [ -f "$m" ] check + wrangler --file=$m resolve correctly.
-MIGRATIONS=$(git diff --name-only --diff-filter=d --relative "$REF" HEAD -- migrations/ 2>/dev/null | grep -E "\.sql$" | grep -v "/_archive/" | sort || true)
+# Canonical full top-level inventory discovery (excluding _archive/).
+# Filtered against the d1_migrations ledger below so earlier unapplied migrations
+# can never be silently bypassed when COMMIT_SHA advances.
+MIGRATIONS=$(find migrations -maxdepth 1 -name '*.sql' | sort)
 NON_CANONICAL_D1_SQL=$(git diff --name-only --diff-filter=d --relative "$REF" HEAD -- src/seed/db/migrations/ 2>/dev/null | grep -E "\.sql$" | sort || true)
 if [ -n "$NON_CANONICAL_D1_SQL" ]; then
   echo "ERROR: Refusing to apply non-canonical D1 migration files."
@@ -1416,14 +1417,19 @@ for m in "${REMAINING_MIGRATIONS[@]+"${REMAINING_MIGRATIONS[@]}"}"; do
   fi
 
   # Pre-flight guard for ADD COLUMN pattern migrations (idempotency)
-  # Return 1 means the whole file is already reflected in the schema and may be
-  # skipped. Return 2 means partial/mixed state: stop instead of recording a lie.
+  # Return 1 means the whole file is already reflected in the schema without a ledger entry.
+  # Return 2 means partial/mixed state: stop instead of recording a lie.
   add_column_guard_status=0
   guard_add_column "$m" || add_column_guard_status=$?
   if [ "$add_column_guard_status" -eq 1 ]; then
-    echo "SKIPPED: ${MIGRATION_NAME} — column guard (all statements already applied)"
-    SKIPPED_COUNT=$((SKIPPED_COUNT + 1))
-    continue
+    if [ "$MIGRATION_NAME" = "0483_better_auth_two_factor_user_column" ]; then
+      echo "EXCLUDED RAW SQL: ${MIGRATION_NAME} — user.twoFactorEnabled already exists; raw SQL execution is prohibited (requires Founder-approved ledger reconciliation)."
+      SKIPPED_COUNT=$((SKIPPED_COUNT + 1))
+      continue
+    fi
+    echo "FATAL SCHEMA DRIFT: ${MIGRATION_NAME} physical columns already exist without a d1_migrations ledger entry." >&2
+    echo "Refusing to silently skip unrecorded drift. Halting pipeline!" >&2
+    exit 1
   fi
   if [ "$add_column_guard_status" -ne 0 ]; then
     echo "FATAL SCHEMA DRIFT: ${MIGRATION_NAME} is partially applied or mixes already-applied ADD COLUMN with pending SQL." >&2
