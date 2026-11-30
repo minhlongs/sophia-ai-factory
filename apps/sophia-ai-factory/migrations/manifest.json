@@ -1,0 +1,227 @@
+{
+  "schemaVersion": 1,
+  "generatedFromCommit": "ba1f1cd4927c7b23728f9444fb13aeaf196d466f",
+  "archivedDirectory": "_archive",
+  "environments": {
+    "production": {
+      "databaseName": "sophia-raas-db"
+    },
+    "pilot": {
+      "databaseName": "sophia-pilot-db"
+    }
+  },
+  "migrations": [
+    {
+      "filename": "0483_better_auth_two_factor_user_column.sql",
+      "sha256": "8c59e958228962b4265ddc54f937ad93c29cb3484ec144e35de88e0b2c33141e",
+      "environmentOwnership": "all",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": ["user"],
+        "columns": [
+          { "table": "user", "column": "twoFactorEnabled" }
+        ]
+      },
+      "exceptionProvenance": {
+        "status": "EQUIVALENT_SCHEMA_RECONCILED",
+        "neverExecuteRawSql": true,
+        "requiresFounderApproval": true,
+        "reason": "user.twoFactorEnabled already exists in target schema; raw ALTER TABLE ADD COLUMN fails with duplicate column and previously triggered continue-before-ledger defect."
+      }
+    },
+    {
+      "filename": "0516_b2_compliance_publish_gate.sql",
+      "sha256": "28361e2be88e6de8ffca2e4584d17fe5b840a1d7916b77d86bd3f87fabc58726",
+      "environmentOwnership": "all",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": ["b2_publish_gate_requests", "b2_publish_gate_events"],
+        "indexes": [
+          "idx_b2_publish_gate_org_created",
+          "idx_b2_publish_gate_org_state",
+          "idx_b2_publish_gate_events_req"
+        ]
+      }
+    },
+    {
+      "filename": "0517_customer_pilot_first_value.sql",
+      "sha256": "fc0fb76f2476971b1d4a63998645a2c588753c94ae7baaffb044382550ca3ab0",
+      "environmentOwnership": "all",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": ["pilot_consents", "pilot_usage_quotas", "pilot_events", "pilot_feedback"],
+        "indexes": [
+          "idx_pilot_events_org_user_created",
+          "idx_pilot_feedback_org_user_created"
+        ]
+      }
+    },
+    {
+      "filename": "0518_brand_domain_registry.sql",
+      "sha256": "6a9263caff94b44b1fc6679dc6fa5b8340603a180d6544aa0211ebb5f6cfb7a4",
+      "environmentOwnership": "all",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": ["brand_domains", "brand_domain_audit_events"],
+        "indexes": [
+          "idx_brand_domains_status_worker",
+          "idx_brand_domains_tenant",
+          "idx_brand_domain_audit_domain_time",
+          "idx_brand_domain_audit_created"
+        ]
+      }
+    },
+    {
+      "filename": "0519_pilot_support_requests.sql",
+      "sha256": "13d80f62d2995557cb681b3c5b2cef8c50fb1afc328dcf7c9b314e5a04dd1fae",
+      "environmentOwnership": "all",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": ["pilot_support_requests"],
+        "indexes": [
+          "idx_pilot_support_requests_org_user_created",
+          "idx_pilot_support_requests_status_created"
+        ]
+      }
+    },
+    {
+      "filename": "0520_pilot_affiliate_revenue_studio.sql",
+      "sha256": "be0ff2ae443c871c14e46bb34e4a2d9b24e9f2ef27d9dbededc90a2668b92dee",
+      "environmentOwnership": "all",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "workspace_external_commissions",
+          "pilot_affiliate_offers",
+          "pilot_affiliate_campaigns",
+          "pilot_affiliate_performance_entries"
+        ],
+        "indexes": [
+          "idx_ws_external_commissions_lifecycle",
+          "idx_ws_external_commissions_tenant_time",
+          "idx_pilot_aff_offers_org_user_created",
+          "idx_pilot_aff_campaigns_org_user_created",
+          "idx_pilot_aff_campaigns_offer",
+          "idx_pilot_aff_perf_org_user_created",
+          "idx_pilot_aff_perf_campaign"
+        ]
+      }
+    },
+    {
+      "filename": "0521_pilot_commercial_validation.sql",
+      "sha256": "85d17642fa50b76aa0bf8405753480f065b92f32ea0b44ba6eec13c8b78b436a",
+      "environmentOwnership": "all",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "pilot_affiliate_links",
+          "pilot_affiliate_clicks",
+          "pilot_mp4_exports",
+          "pilot_manual_publishes"
+        ],
+        "indexes": [
+          "idx_pilot_affiliate_links_org_user",
+          "idx_pilot_affiliate_clicks_link",
+          "idx_pilot_affiliate_clicks_org_user",
+          "idx_pilot_mp4_exports_org_user",
+          "idx_pilot_manual_publishes_org_user"
+        ]
+      }
+    },
+    {
+      "filename": "0522_pilot_affiliate_performance_tenant_isolation.sql",
+      "sha256": "7d3d8acd13675c9d3d1ecbd05f2babb075e9f91f0ace6a36b6e0c68a9f873b92",
+      "environmentOwnership": "all",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "workspace_external_commissions",
+          "pilot_affiliate_performance_entries"
+        ],
+        "indexes": [
+          "idx_ws_external_commissions_lifecycle",
+          "idx_pilot_aff_perf_org_user_created",
+          "idx_pilot_aff_perf_campaign"
+        ]
+      }
+    },
+    {
+      "filename": "0523_pilot_feedback_status_reply.sql",
+      "sha256": "c1715a68df289afebeb55d8037e0387277fd7b2f289c5ff2b8d334974060e9ab",
+      "environmentOwnership": "all",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": ["pilot_feedback"],
+        "columns": [
+          { "table": "pilot_feedback", "column": "status" },
+          { "table": "pilot_feedback", "column": "operator_reply" },
+          { "table": "pilot_feedback", "column": "resolved_at_iso" }
+        ]
+      }
+    },
+    {
+      "filename": "0524_pilot_feedback_screenshot.sql",
+      "sha256": "96f719fe1b79bf3b36779ab185b8a119fbf15cbc7d079597a915d068a86e48ad",
+      "environmentOwnership": "all",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": ["pilot_feedback"],
+        "columns": [
+          { "table": "pilot_feedback", "column": "screenshot_data_url" }
+        ]
+      }
+    },
+    {
+      "filename": "0525_publishing_jobs_execution_ownership.sql",
+      "sha256": "f1f8e0a0e81ed6bbe494ee3c687cfa4cb7d2084d003da08dbd5bfb787db57728",
+      "environmentOwnership": "all",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": ["publishing_jobs"],
+        "columns": [
+          { "table": "publishing_jobs", "column": "claim_token" },
+          { "table": "publishing_jobs", "column": "claimed_at" },
+          { "table": "publishing_jobs", "column": "external_post_id" },
+          { "table": "publishing_jobs", "column": "reconciliation_state" }
+        ],
+        "indexes": ["idx_publishing_jobs_reconciliation"]
+      }
+    },
+    {
+      "filename": "0526_publishing_jobs_dispatch_generation.sql",
+      "sha256": "806b9850492f839c8bea5728ecf168be02aee1fa5f12a857dc783d7c7b2e0f1f",
+      "environmentOwnership": "all",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": ["publishing_jobs"],
+        "columns": [
+          { "table": "publishing_jobs", "column": "dispatch_generation" }
+        ]
+      }
+    }
+  ]
+}
