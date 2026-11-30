@@ -33,6 +33,8 @@ vi.mock('@/tree/affiliate/kill-switch/kill-switch-store', () => ({
 import { revalidateBeforeProviderDispatch } from '@/land/video/publishing/publish-pre-dispatch-guard';
 import { claimPublishJobForUpload, releasePublishJobFromUpload } from '@/land/social/publish-job-store';
 import { executePublish } from '@/tree/publishing/distribution-registry';
+import { runDistributeStep } from '@/land/video/generation/orchestrator/callback-processor';
+import { dispatchPlatformUpload } from '@/forest/publishing/distributor/adapter-dispatcher';
 
 function createSqliteD1Adapter(sqlite: SqliteDb) {
   const prepare = (sql: string) => {
@@ -190,5 +192,104 @@ describe('P0 Quiescence Real SQLite D1 Integration', () => {
     if (!result.ok) {
       expect(result.error.code).toBe('PUBLISHING_QUIESCENCE_ACTIVE');
     }
+  });
+
+  it('returns already_dispatched or CLAIM_OWNERSHIP_LOST when CAS release sees 0 changes', async () => {
+    mocks.getPlatformConfigStrict.mockResolvedValue('true');
+    const makeGuardDb = (latestExternalPostId: string | null) => {
+      let calls = 0;
+      const rawD1 = {
+        prepare: () => ({
+          bind: () => ({
+            run: async () => ({ success: true, meta: { changes: 0 } }),
+          }),
+        }),
+      };
+      return {
+        unwrap: () => rawD1,
+        from: () => ({
+          select: () => ({
+            eq: () => ({
+              single: async () => {
+                calls += 1;
+                return {
+                  data: {
+                    id: 'job-race',
+                    tenant_id: 'tenant-1',
+                    video_id: 'vid-1',
+                    channel_id: 'ch-1',
+                    provider: 'youtube',
+                    status: 'uploading',
+                    caption: 'Demo',
+                    privacy_status: 'private',
+                    scheduled_at: 1000,
+                    retry_count: 0,
+                    dispatch_generation: 0,
+                    claim_token: 'tok-A',
+                    claimed_at: 1000,
+                    external_post_id: calls === 1 ? null : latestExternalPostId,
+                    reconciliation_state: null,
+                  },
+                };
+              },
+            }),
+          }),
+        }),
+      };
+    };
+
+    const already = await revalidateBeforeProviderDispatch({
+      db: makeGuardDb('yt_ext_1') as never,
+      jobId: 'job-race',
+      tenantId: 'tenant-1',
+      approvedVideoUrl: 'https://cdn.example.com/v1.mp4',
+      executionToken: 'tok-A',
+      nowSec: 1000,
+    });
+    expect(already).toEqual({ kind: 'already_dispatched', externalPostId: 'yt_ext_1' });
+
+    const lost = await revalidateBeforeProviderDispatch({
+      db: makeGuardDb(null) as never,
+      jobId: 'job-race',
+      tenantId: 'tenant-1',
+      approvedVideoUrl: 'https://cdn.example.com/v1.mp4',
+      executionToken: 'tok-A',
+      nowSec: 1000,
+    });
+    expect(lost).toEqual({ kind: 'stop', error: 'CLAIM_OWNERSHIP_LOST' });
+  });
+
+  it('defers runDistributeStep and blocks dispatchPlatformUpload when quiescence is active', async () => {
+    mocks.getPlatformConfigStrict.mockResolvedValue('true');
+
+    const dist = await runDistributeStep({
+      campaignId: 'camp-1',
+      videoUrl: 'https://cdn.example.com/v.mp4',
+      title: 'Title',
+      audience: 'creators',
+      tier: 'pro' as never,
+      affiliateOffer: null,
+      tenantId: 'tenant-1',
+    });
+    expect(dist).toMatchObject({
+      campaignId: 'camp-1',
+      allSucceeded: false,
+      deferredByQuiescence: true,
+      quiescenceReason: 'PUBLISHING_QUIESCENCE_ACTIVE',
+    });
+
+    await expect(
+      dispatchPlatformUpload(
+        'tiktok',
+        {
+          videoId: 'vid-1',
+          videoUrl: 'https://cdn.example.com/v.mp4',
+          videoTitle: 'Title',
+          niche: 'tech',
+          byokKeys: { tiktokApiKey: 'tok-123' },
+        } as never,
+        'Caption',
+      ),
+    ).rejects.toThrow('PUBLISHING_QUIESCENCE_BLOCKED:PUBLISHING_QUIESCENCE_ACTIVE');
   });
 });
