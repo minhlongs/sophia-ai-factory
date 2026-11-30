@@ -34,6 +34,8 @@ interface PhysicalSchemaState {
   tables: string[]
   columns: Record<string, string[]>
   indexes: string[]
+  indexSql?: Record<string, string>
+  tableSql?: Record<string, string>
 }
 
 function buildCompletePhysicalSchema(
@@ -67,11 +69,11 @@ function buildCompletePhysicalSchema(
       Object.entries(columns).map(([table, cols]) => [table, [...cols]])
     ),
     indexes: [...indexes],
-    indexSqlMap: {
+    indexSql: {
       idx_pilot_aff_perf_org_user_created: "CREATE INDEX idx_pilot_aff_perf_org_user_created ON pilot_affiliate_performance_entries(org_id, user_id, created_at_iso DESC)",
       idx_pilot_aff_perf_campaign: "CREATE INDEX idx_pilot_aff_perf_campaign ON pilot_affiliate_performance_entries(org_id, campaign_id)",
     },
-    tableSqlMap: {
+    tableSql: {
       pilot_affiliate_performance_entries: "CREATE TABLE pilot_affiliate_performance_entries (id TEXT PRIMARY KEY, org_id TEXT NOT NULL, user_id TEXT NOT NULL, external_ref_id TEXT NOT NULL, UNIQUE (org_id, user_id, external_ref_id))",
     },
   }
