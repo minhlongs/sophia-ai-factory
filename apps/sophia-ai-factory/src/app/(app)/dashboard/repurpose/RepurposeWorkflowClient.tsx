@@ -1,7 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState, useTransition, useOptimistic } from 'react';
+import { useState, useTransition } from 'react';
+import { createRepurposeAction } from '@/app/actions/repurpose-action';
 import { Card, CardContent, CardHeader, CardTitle } from '@/seed/components/ui/card';
 import { Button } from '@/seed/components/ui/button';
 import { Badge } from '@/seed/components/ui/badge';
@@ -27,33 +28,41 @@ const STATUS_COPY: Record<string, { label: string; variant: 'default' | 'seconda
 export function RepurposeWorkflowClient({ jobs: initialJobs }: { jobs: RepurposeJob[]; userId: string }) {
   const t = useTranslations('dashboard.repurpose');
   const [sourceVideoId, setSourceVideoId] = useState('');
-  const [jobs, setJobs] = useOptimistic(initialJobs);
+  const [jobs, setJobs] = useState<RepurposeJob[]>(initialJobs);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   async function createJob() {
-    if (!sourceVideoId.trim()) {
-      toast.error(t('enter_video_id'));
+    const trimmed = sourceVideoId.trim();
+    if (!trimmed) {
+      const msg = t('enter_video_id');
+      setErrorMessage(msg);
+      setSuccessMessage(null);
+      toast.error(msg);
       return;
     }
+    setErrorMessage(null);
+    setSuccessMessage(null);
     startTransition(async () => {
       try {
-        const res = await fetch('/api/repurpose/create', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sourceVideoId: sourceVideoId.trim() }),
-        });
-        const data = (await res.json()) as Record<string, unknown>;
-        if (!res.ok) throw new Error((data.error as string) || 'failed');
+        const result = await createRepurposeAction(trimmed);
+        if (!result.success) {
+          throw new Error(result.error || t('create_failed'));
+        }
         setSourceVideoId('');
-        toast.success(t('job_created', { id: String(data.jobId) }));
-        // Refresh jobs list
+        const okMsg = t('job_created', { id: String(result.data.jobId) });
+        setSuccessMessage(okMsg);
+        toast.success(okMsg);
         const listRes = await fetch('/api/repurpose/jobs');
         if (listRes.ok) {
-          const listData = (await listRes.json()) as { jobs?: RepurposeJob[] };
+          const listData = (await listRes.json().catch(() => ({}))) as { jobs?: RepurposeJob[] };
           setJobs(listData.jobs ?? []);
         }
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : t('create_failed'));
+        const msg = err instanceof Error ? err.message : t('create_failed');
+        setErrorMessage(msg);
+        toast.error(msg);
       }
     });
   }
@@ -64,7 +73,7 @@ export function RepurposeWorkflowClient({ jobs: initialJobs }: { jobs: Repurpose
         <CardHeader>
           <CardTitle>{t('create_repurpose')}</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-3">
           <div className="flex gap-3">
             <Input
               value={sourceVideoId}
@@ -72,10 +81,20 @@ export function RepurposeWorkflowClient({ jobs: initialJobs }: { jobs: Repurpose
               placeholder={t('video_id_placeholder') ?? 'Video ID or URL'}
               disabled={isPending}
             />
-            <Button onClick={createJob} disabled={isPending}>
-              {t('create')}
+            <Button onClick={createJob} disabled={isPending} className="min-h-[44px]">
+              {isPending ? '...' : t('create')}
             </Button>
           </div>
+          {errorMessage && (
+            <p role="alert" className="text-sm text-destructive">
+              {errorMessage}
+            </p>
+          )}
+          {successMessage && (
+            <p role="status" className="text-sm text-emerald-600 dark:text-emerald-400">
+              {successMessage}
+            </p>
+          )}
         </CardContent>
       </Card>
 

@@ -7,6 +7,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/seed/auth/require-admin';
+import { getD1 } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
 import { toError } from '@/seed/utils/to-error';
 import { QueueQuerySchema, MIN_PAYOUT_USD } from '@/land/wallet/payout-validators';
@@ -19,14 +20,6 @@ interface QueueRow {
   balance_pending: number;
   currency: string;
   last_rebuilt_at: number | null;
-}
-
-function getD1Binding(): D1Database {
-  const env = (globalThis as unknown as { __env?: Record<string, unknown> }).__env;
-  if (env?.DB) return env.DB as D1Database;
-  const globalDb = (globalThis as Record<string, unknown>).__D1_DB as D1Database | undefined;
-  if (globalDb) return globalDb;
-  throw new Error('D1 database binding not available');
 }
 
 export async function GET(req: NextRequest) {
@@ -44,7 +37,10 @@ export async function GET(req: NextRequest) {
     }
 
     const { limit, cursor } = parseResult.data;
-    const db = getD1Binding();
+    const db = await getD1();
+    if (!db) {
+      throw new Error('D1 database binding not available');
+    }
 
     // Fix Round-10 F-5: cursor was on user_id while ORDER BY was balance —
     // resulted in skipped/duplicated rows across pages. Use compound cursor
