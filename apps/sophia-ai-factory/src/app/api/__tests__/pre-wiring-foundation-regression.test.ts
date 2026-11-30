@@ -74,6 +74,11 @@ describe('Track B Pre-Wiring Foundation Regression Tests', () => {
       const resB = await getVoices();
       expect(resB.status).toBe(200);
       expect(await resB.json()).toEqual({ voices: [{ id: 'voice_user_b' }] });
+
+      // Repeat call for user_a hits user_a cache without invoking ServiceFactory a 3rd time
+      mocks.getCurrentUser.mockResolvedValueOnce({ id: 'user_a' });
+      const resACached = await getVoices();
+      expect(await resACached.json()).toEqual({ voices: [{ id: 'voice_user_a' }] });
       expect(mocks.getVideoService).toHaveBeenCalledTimes(2);
     });
   });
