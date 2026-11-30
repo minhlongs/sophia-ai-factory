@@ -174,6 +174,7 @@ export type PilotCostControlValidation =
 
 export interface PilotEnvSource {
   readonly [key: string]: string | undefined;
+  readonly SOPHIA_PILOT_MODE?: string;
   readonly PILOT_INVITE_ONLY?: string;
   readonly PILOT_ALLOWED_EMAILS?: string;
   readonly PILOT_LIVE_INFERENCE_ENABLED?: string;
@@ -217,6 +218,16 @@ const MICROUSD_PER_USD = 1_000_000;
 
 export function normalizePilotEmail(email: string | null | undefined): string {
   return (email ?? '').trim().toLowerCase();
+}
+
+/**
+ * Canonical fail-closed server-side runtime gate for Pilot features.
+ * Returns `true` ONLY when `SOPHIA_PILOT_MODE` is explicitly `'true'` (case-insensitive, trimmed).
+ * Missing, `'false'`, malformed (`'1'`, `'yes'`, `'enabled'`), or conflicting flags
+ * (e.g. `PILOT_INVITE_ONLY=false` without `SOPHIA_PILOT_MODE=true`) all return `false`.
+ */
+export function isPilotRuntimeEnabled(env: PilotEnvSource = process.env): boolean {
+  return (env.SOPHIA_PILOT_MODE ?? '').trim().toLowerCase() === 'true';
 }
 
 export function isPilotInviteOnlyEnabled(env: PilotEnvSource = process.env): boolean {

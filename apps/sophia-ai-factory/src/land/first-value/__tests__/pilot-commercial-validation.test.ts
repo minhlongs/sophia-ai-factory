@@ -82,6 +82,7 @@ describe('Customer Pilot Commercial Validation E2E (CUSTOMER_BYOK, MP4, Shortlin
       const storedKeys = new Map<string, string>();
 
       const pilotEnv = {
+        SOPHIA_PILOT_MODE: 'true',
         PILOT_INVITE_ONLY: 'true',
         PILOT_ALLOWED_EMAILS: 'ceo@customer.vn',
         PILOT_LIVE_INFERENCE_ENABLED: 'true',
@@ -611,7 +612,7 @@ describe('Customer Pilot Commercial Validation E2E (CUSTOMER_BYOK, MP4, Shortlin
         verifyCsrf: () => true,
         listByokProviders: async () => [],
         signingSecret: 's'.repeat(32),
-        pilotEnv: { PILOT_INVITE_ONLY: 'false' },
+        pilotEnv: { SOPHIA_PILOT_MODE: 'true', PILOT_INVITE_ONLY: 'false' },
         probeHeyGenByokKey: async () => ({
           ok: false,
           valid: false,

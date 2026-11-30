@@ -181,6 +181,8 @@ describe('POST /api/first-value', () => {
 
   it('executes live buildLiveDeps HeyGen BYOK save, clear, submit, and poll callbacks via route.ts', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sophia-route-fv-'));
+    const prevPilotMode = process.env.SOPHIA_PILOT_MODE;
+    process.env.SOPHIA_PILOT_MODE = 'true';
     try {
       const sqlite = new NodeSqliteD1Database(path.join(tmpDir, 'route.sqlite'));
       for (const mig of [
@@ -287,6 +289,8 @@ describe('POST /api/first-value', () => {
       const getRes = await GET(new NextRequest('http://localhost/api/first-value?orgId=org-1'));
       expect(getRes.status).toBe(200);
     } finally {
+      if (prevPilotMode === undefined) delete process.env.SOPHIA_PILOT_MODE;
+      else process.env.SOPHIA_PILOT_MODE = prevPilotMode;
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });

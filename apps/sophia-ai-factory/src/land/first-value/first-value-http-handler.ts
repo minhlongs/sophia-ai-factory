@@ -81,7 +81,10 @@ import {
 import type { AffiliateCampaignPack } from '@/seed/ai/affiliate-campaign-prompt';
 import type { GenerateAffiliateCampaignInput } from '@/seed/ai/affiliate-campaign-generator';
 import type { ProbeResult } from '@/tree/byok/provider-probe';
-import type { PilotEnvSource } from '@/seed/pilot/pilot-access-policy';
+import {
+  isPilotRuntimeEnabled,
+  type PilotEnvSource,
+} from '@/seed/pilot/pilot-access-policy';
 import type { ScriptOutput } from '@/seed/ai/script-generator';
 
 export interface FirstValueHttpUser {
@@ -126,6 +129,51 @@ export interface FirstValueHttpDeps {
   readonly generateLiveAffiliateCampaign?: (
     input: GenerateAffiliateCampaignInput,
   ) => Promise<AffiliateCampaignPack>;
+}
+
+const PILOT_ONLY_ACTIONS: ReadonlySet<string> = new Set([
+  'accept_pilot_terms',
+  'submit_feedback',
+  'submit_support_request',
+  'create_affiliate_shortlink',
+  'record_mp4_export',
+  'submit_heygen_mp4',
+  'poll_heygen_mp4',
+  'record_manual_publish',
+  'save_affiliate_offer',
+  'archive_affiliate_offer',
+  'generate_affiliate_campaign',
+  'edit_affiliate_campaign',
+  'approve_affiliate_campaign',
+  'export_affiliate_campaign',
+  'record_partner_performance',
+]);
+
+function requiresPilotRuntime(payload: FirstValuePostPayload): boolean {
+  if (PILOT_ONLY_ACTIONS.has(payload.action)) {
+    return true;
+  }
+  if (payload.action === 'create_review' && payload.provenance === 'live_provider') {
+    return true;
+  }
+  if (
+    (payload.action === 'save_byok_key' || payload.action === 'clear_byok_key') &&
+    payload.provider === 'heygen'
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function pilotRuntimeDisabledResponse(): NextResponse {
+  return jsonPrivate(
+    {
+      code: 'PILOT_RUNTIME_DISABLED',
+      error:
+        'Pilot runtime is disabled in this environment. / Chế độ thử nghiệm Pilot đang tắt trong môi trường này.',
+    },
+    403,
+  );
 }
 
 function toContractArtifact(rec: DurableFirstValueReview): FirstValueScriptArtifact {
@@ -227,23 +275,28 @@ export async function handleFirstValueGet(
     });
   }
 
-  const pilot = await buildPilotStatusSnapshot(d1, {
-    orgId,
-    userId: user.id,
-    configuredProviders: providers,
-    deps: {
-      env: deps.pilotEnv,
-      lookupOpenRouterByokKey: deps.lookupOpenRouterByokKey,
-      generateLiveScript: deps.generateLiveScript,
-      nowMs: deps.nowMs,
-    },
-  });
+  const pilotEnabled = isPilotRuntimeEnabled(deps.pilotEnv);
+  const pilot = pilotEnabled
+    ? await buildPilotStatusSnapshot(d1, {
+        orgId,
+        userId: user.id,
+        configuredProviders: providers,
+        deps: {
+          env: deps.pilotEnv,
+          lookupOpenRouterByokKey: deps.lookupOpenRouterByokKey,
+          generateLiveScript: deps.generateLiveScript,
+          nowMs: deps.nowMs,
+        },
+      })
+    : null;
 
-  const affiliateStudio = await buildAffiliateStudioSnapshot(d1, {
-    orgId,
-    userId: user.id,
-    maxGenerations: pilot.quota.maxGenerations,
-  });
+  const affiliateStudio = pilot
+    ? await buildAffiliateStudioSnapshot(d1, {
+        orgId,
+        userId: user.id,
+        maxGenerations: pilot.quota.maxGenerations,
+      })
+    : null;
 
   return jsonPrivate(
     {
@@ -459,14 +512,16 @@ async function handleTransitionAction(
     );
   }
 
-  await safeRecordPilotEvent(d1, {
-    orgId: payload.orgId,
-    userId: user.id,
-    eventName: 'SCRIPT_REVIEWED',
-    artifactId: res.record.artifactId,
-    metadata: { decision: payload.action === 'accept_review' ? 'accept' : 'reject' },
-    nowIso,
-  });
+  if (isPilotRuntimeEnabled(deps.pilotEnv)) {
+    await safeRecordPilotEvent(d1, {
+      orgId: payload.orgId,
+      userId: user.id,
+      eventName: 'SCRIPT_REVIEWED',
+      artifactId: res.record.artifactId,
+      metadata: { decision: payload.action === 'accept_review' ? 'accept' : 'reject' },
+      nowIso,
+    });
+  }
 
   return jsonPrivate(
     {
@@ -518,14 +573,16 @@ async function handlePrivateExport(
       : review.script;
 
   const nowIso = new Date(deps.nowMs ? deps.nowMs() : Date.now()).toISOString();
-  await safeRecordPilotEvent(d1, {
-    orgId: payload.orgId,
-    userId: user.id,
-    eventName: 'SCRIPT_EXPORTED',
-    artifactId: review.artifactId,
-    metadata: { format: payload.format },
-    nowIso,
-  });
+  if (isPilotRuntimeEnabled(deps.pilotEnv)) {
+    await safeRecordPilotEvent(d1, {
+      orgId: payload.orgId,
+      userId: user.id,
+      eventName: 'SCRIPT_EXPORTED',
+      artifactId: review.artifactId,
+      metadata: { format: payload.format },
+      nowIso,
+    });
+  }
 
   return jsonPrivate(
     {
@@ -778,6 +835,10 @@ export async function handleFirstValuePost(
   const previewResponse = handleStatelessPreviewAction(parsed.data);
   if (previewResponse) {
     return previewResponse;
+  }
+
+  if (requiresPilotRuntime(parsed.data) && !isPilotRuntimeEnabled(deps.pilotEnv)) {
+    return pilotRuntimeDisabledResponse();
   }
 
   const d1 = await deps.getD1();

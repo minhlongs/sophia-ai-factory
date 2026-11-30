@@ -17,7 +17,7 @@ import { evaluateAsnClickFraud } from '@/seed/security/asn-click-fraud-shield';
 import { isPreviewOrCrawlerBot } from '@/seed/security/bot-user-agent';
 import { encodeTamperEvidentSubId } from '@/seed/affiliate/subid-watermark-encoder';
 import {
-  isPilotInviteOnlyEnabled,
+  isPilotRuntimeEnabled,
   resolvePilotRefererOrigin,
 } from '@/seed/pilot/pilot-access-policy';
 import { resolveAndRecordPilotShortlinkClick } from '@/tree/first-value/pilot-commercial-repo';
@@ -35,8 +35,7 @@ export async function GET(
 ) {
   const resolvedParams = params instanceof Promise ? await params : params;
   const code = String(resolvedParams.code ?? '').trim().toLowerCase();
-  const isPilot =
-    isPilotInviteOnlyEnabled(process.env) || process.env.SOPHIA_PILOT_MODE === 'true';
+  const isPilot = isPilotRuntimeEnabled(process.env);
 
   if (!isValidShortCode(code)) {
     if (isPilot) {
@@ -86,17 +85,6 @@ export async function GET(
   }
 
   if (d1) {
-    const pilotRedirect = await resolveAndRecordPilotShortlinkClick(d1, {
-      code,
-      ip,
-      country,
-      referer,
-      userAgent,
-    });
-    if (pilotRedirect) {
-      return Response.redirect(pilotRedirect.redirectUrl, 302);
-    }
-
     const engineRedirect = await tryResolveOfferEngineRedirect({
       d1,
       code,

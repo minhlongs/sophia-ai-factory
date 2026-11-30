@@ -391,6 +391,7 @@ describe('Commercial Vertical Slice over /api/first-value + SQLite D1', () => {
       signingSecret: SIGNING_SECRET,
       nowMs: () => clockMs,
       pilotEnv: {
+        SOPHIA_PILOT_MODE: 'true',
         PILOT_INVITE_ONLY: 'true',
         PILOT_ALLOWED_EMAILS: 'ceo@pilot.test',
         PILOT_LIVE_INFERENCE_ENABLED: 'true',
@@ -800,6 +801,7 @@ describe('Commercial Vertical Slice over /api/first-value + SQLite D1', () => {
   it('supports zero-cost fixture_simulated campaign in non-live mode', async () => {
     const nonLiveDeps = makeDeps({
       pilotEnv: {
+        SOPHIA_PILOT_MODE: 'true',
         PILOT_INVITE_ONLY: 'false',
         PILOT_LIVE_INFERENCE_ENABLED: 'false',
       },
