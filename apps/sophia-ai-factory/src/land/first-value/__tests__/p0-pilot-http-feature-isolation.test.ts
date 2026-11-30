@@ -25,12 +25,13 @@ const BASE_MIGRATIONS = [
 
 const PILOT_MIGRATIONS = [
   '0517_customer_pilot_first_value.sql',
-  '0518_pilot_cost_hardening.sql',
+  '0518_brand_domain_registry.sql',
   '0519_pilot_support_requests.sql',
+  '0520_pilot_affiliate_revenue_studio.sql',
   '0521_pilot_commercial_validation.sql',
-  '0522_pilot_affiliate_studio.sql',
-  '0523_pilot_feedback_triage.sql',
-  '0524_pilot_affiliate_performance_tenant_index.sql',
+  '0522_pilot_affiliate_performance_tenant_isolation.sql',
+  '0523_pilot_feedback_status_reply.sql',
+  '0524_pilot_feedback_screenshot.sql',
 ];
 
 function createDatabase(includePilotSchema: boolean): NodeSqliteD1Database {
@@ -41,9 +42,10 @@ function createDatabase(includePilotSchema: boolean): NodeSqliteD1Database {
 
   for (const file of files) {
     const fullPath = path.join(MIGRATIONS_DIR, file);
-    if (fs.existsSync(fullPath)) {
-      sqlite.exec(fs.readFileSync(fullPath, 'utf8'));
+    if (!fs.existsSync(fullPath)) {
+      throw new Error(`Missing required migration file: ${fullPath}`);
     }
+    sqlite.exec(fs.readFileSync(fullPath, 'utf8'));
   }
   return sqlite;
 }
@@ -218,6 +220,7 @@ const PILOT_ACTION_PAYLOADS: ReadonlyArray<{
 describe('P0 Pilot HTTP Feature Isolation (before-schema DATABASE_A & after-schema DATABASE_B)', () => {
   const prevPilotMode = process.env.SOPHIA_PILOT_MODE;
   const prevInviteOnly = process.env.PILOT_INVITE_ONLY;
+  const prevWorkerName = process.env.CF_WORKER_NAME;
   const prevGlobalEnv = (globalThis as unknown as { __env?: Record<string, unknown> }).__env;
 
   afterEach(() => {
@@ -227,20 +230,35 @@ describe('P0 Pilot HTTP Feature Isolation (before-schema DATABASE_A & after-sche
     if (prevInviteOnly === undefined) delete process.env.PILOT_INVITE_ONLY;
     else process.env.PILOT_INVITE_ONLY = prevInviteOnly;
 
+    if (prevWorkerName === undefined) delete process.env.CF_WORKER_NAME;
+    else process.env.CF_WORKER_NAME = prevWorkerName;
+
     (globalThis as unknown as { __env?: Record<string, unknown> }).__env = prevGlobalEnv;
   });
 
-  it('isPilotRuntimeEnabled() fails closed for unset, false, malformed, and conflicting env flags', () => {
+  it('isPilotRuntimeEnabled() fails closed for unset, false, non-exact case/whitespace, malformed, conflicting, and prod worker identity', () => {
     expect(isPilotRuntimeEnabled({})).toBe(false);
     expect(isPilotRuntimeEnabled({ SOPHIA_PILOT_MODE: '' })).toBe(false);
     expect(isPilotRuntimeEnabled({ SOPHIA_PILOT_MODE: 'false' })).toBe(false);
     expect(isPilotRuntimeEnabled({ SOPHIA_PILOT_MODE: '1' })).toBe(false);
     expect(isPilotRuntimeEnabled({ SOPHIA_PILOT_MODE: 'yes' })).toBe(false);
     expect(isPilotRuntimeEnabled({ SOPHIA_PILOT_MODE: 'enabled' })).toBe(false);
+    expect(isPilotRuntimeEnabled({ SOPHIA_PILOT_MODE: 'TRUE' })).toBe(false);
+    expect(isPilotRuntimeEnabled({ SOPHIA_PILOT_MODE: ' true ' })).toBe(false);
+    expect(isPilotRuntimeEnabled({ SOPHIA_PILOT_MODE: 'True' })).toBe(false);
+    expect(isPilotRuntimeEnabled({ SOPHIA_PILOT_MODE: ' TRUE ' })).toBe(false);
     expect(isPilotRuntimeEnabled({ PILOT_INVITE_ONLY: 'false' })).toBe(false);
     expect(isPilotRuntimeEnabled({ PILOT_INVITE_ONLY: 'true', SOPHIA_PILOT_MODE: 'false' })).toBe(false);
+    expect(
+      isPilotRuntimeEnabled({ CF_WORKER_NAME: 'sophia-ai-factory', SOPHIA_PILOT_MODE: 'true' }),
+    ).toBe(false);
     expect(isPilotRuntimeEnabled({ SOPHIA_PILOT_MODE: 'true' })).toBe(true);
-    expect(isPilotRuntimeEnabled({ SOPHIA_PILOT_MODE: ' TRUE ' })).toBe(true);
+    expect(
+      isPilotRuntimeEnabled({
+        CF_WORKER_NAME: 'sophia-ai-factory-pilot',
+        SOPHIA_PILOT_MODE: 'true',
+      }),
+    ).toBe(true);
   });
 
   for (const dbVariant of [
@@ -248,7 +266,7 @@ describe('P0 Pilot HTTP Feature Isolation (before-schema DATABASE_A & after-sche
     { label: 'DATABASE_B (after Pilot schema 0517-0524)', includePilotSchema: true },
   ]) {
     describe(dbVariant.label, () => {
-      it('denies all Pilot actions with HTTP 403 PILOT_RUNTIME_DISABLED across unset, false, malformed, and conflicting flags', async () => {
+      it('denies all Pilot actions with HTTP 403 PILOT_RUNTIME_DISABLED across unset, false, malformed, non-exact, conflicting, and prod worker flags', async () => {
         const sqlite = createDatabase(dbVariant.includePilotSchema);
         const disabledEnvs: ReadonlyArray<{ readonly label: string; readonly env: PilotEnvSource }> = [
           { label: 'unset', env: {} },
@@ -256,9 +274,16 @@ describe('P0 Pilot HTTP Feature Isolation (before-schema DATABASE_A & after-sche
           { label: 'malformed:1', env: { SOPHIA_PILOT_MODE: '1' } },
           { label: 'malformed:yes', env: { SOPHIA_PILOT_MODE: 'yes' } },
           { label: 'malformed:enabled', env: { SOPHIA_PILOT_MODE: 'enabled' } },
+          { label: 'wrong-case:TRUE', env: { SOPHIA_PILOT_MODE: 'TRUE' } },
+          { label: 'whitespace: true ', env: { SOPHIA_PILOT_MODE: ' true ' } },
+          { label: 'wrong-case:True', env: { SOPHIA_PILOT_MODE: 'True' } },
           {
             label: 'conflicting:PILOT_INVITE_ONLY=false',
             env: { PILOT_INVITE_ONLY: 'false' },
+          },
+          {
+            label: 'prod-worker-override',
+            env: { CF_WORKER_NAME: 'sophia-ai-factory', SOPHIA_PILOT_MODE: 'true' },
           },
         ];
 
@@ -275,10 +300,19 @@ describe('P0 Pilot HTTP Feature Isolation (before-schema DATABASE_A & after-sche
         }
 
         if (dbVariant.includePilotSchema) {
-          const consentCount = await (sqlite as unknown as D1Database)
-            .prepare('SELECT COUNT(*) AS cnt FROM pilot_consents')
-            .first<{ cnt: number }>();
-          expect(consentCount?.cnt ?? 0).toBe(0);
+          const d1 = sqlite as unknown as D1Database;
+          for (const table of [
+            'pilot_consents',
+            'pilot_feedback',
+            'pilot_support_requests',
+            'pilot_affiliate_offers',
+            'pilot_affiliate_links',
+          ]) {
+            const row = await d1
+              .prepare(`SELECT COUNT(*) AS cnt FROM ${table}`)
+              .first<{ cnt: number }>();
+            expect(row?.cnt ?? 0, `${table} must have 0 rows when Pilot is disabled`).toBe(0);
+          }
         }
       });
 
@@ -439,6 +473,7 @@ describe('P0 Pilot HTTP Feature Isolation (before-schema DATABASE_A & after-sche
 
     // 1. Pilot disabled (SOPHIA_PILOT_MODE unset) -> must NOT resolve pilot link or record click
     delete process.env.SOPHIA_PILOT_MODE;
+    delete process.env.CF_WORKER_NAME;
     process.env.PILOT_INVITE_ONLY = 'false';
 
     const prodReq = new NextRequest(
@@ -452,12 +487,20 @@ describe('P0 Pilot HTTP Feature Isolation (before-schema DATABASE_A & after-sche
     expect(prodRes.status).toBe(302);
     expect(prodRes.headers.get('location')).not.toContain('pilot-only-merchant.example.com');
 
+    // 1b. Production Worker identity with SOPHIA_PILOT_MODE='true' -> still must NOT resolve pilot link
+    process.env.CF_WORKER_NAME = 'sophia-ai-factory';
+    process.env.SOPHIA_PILOT_MODE = 'true';
+    const prodWorkerRes = await handleShortlinkGet(prodReq, { params: { code: 'abcdefghij' } });
+    expect(prodWorkerRes.status).toBe(302);
+    expect(prodWorkerRes.headers.get('location')).not.toContain('pilot-only-merchant.example.com');
+
     const clicksWhenDisabled = await d1
       .prepare('SELECT COUNT(*) AS cnt FROM pilot_affiliate_clicks')
       .first<{ cnt: number }>();
     expect(clicksWhenDisabled?.cnt ?? 0).toBe(0);
 
-    // 2. Pilot enabled (SOPHIA_PILOT_MODE='true') -> resolves pilot link and records click
+    // 2. Pilot enabled (SOPHIA_PILOT_MODE='true' on pilot worker) -> resolves pilot link and records click
+    process.env.CF_WORKER_NAME = 'sophia-ai-factory-pilot';
     process.env.SOPHIA_PILOT_MODE = 'true';
     const pilotReq = new NextRequest(
       'https://sophia-ai-factory-pilot.agencyos-openclaw.workers.dev/api/r/abcdefghij',

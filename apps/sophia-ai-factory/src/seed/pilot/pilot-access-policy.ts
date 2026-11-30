@@ -175,6 +175,7 @@ export type PilotCostControlValidation =
 export interface PilotEnvSource {
   readonly [key: string]: string | undefined;
   readonly SOPHIA_PILOT_MODE?: string;
+  readonly CF_WORKER_NAME?: string;
   readonly PILOT_INVITE_ONLY?: string;
   readonly PILOT_ALLOWED_EMAILS?: string;
   readonly PILOT_LIVE_INFERENCE_ENABLED?: string;
@@ -222,12 +223,21 @@ export function normalizePilotEmail(email: string | null | undefined): string {
 
 /**
  * Canonical fail-closed server-side runtime gate for Pilot features.
- * Returns `true` ONLY when `SOPHIA_PILOT_MODE` is explicitly `'true'` (case-insensitive, trimmed).
- * Missing, `'false'`, malformed (`'1'`, `'yes'`, `'enabled'`), or conflicting flags
- * (e.g. `PILOT_INVITE_ONLY=false` without `SOPHIA_PILOT_MODE=true`) all return `false`.
+ *
+ * Contract:
+ * 1. Returns `false` unconditionally when `env.CF_WORKER_NAME === 'sophia-ai-factory'`
+ *    (trusted server-side Production Worker identity), even if `SOPHIA_PILOT_MODE === 'true'`.
+ * 2. Returns `true` ONLY when `env.SOPHIA_PILOT_MODE` is the exact literal string `'true'`
+ *    (no `.trim()`, no `.toLowerCase()`).
+ * 3. Missing, `'false'`, whitespace-padded (`' true '`), wrong-case (`'TRUE'`, `'True'`),
+ *    malformed (`'1'`, `'yes'`, `'enabled'`), or conflicting flags
+ *    (e.g. `PILOT_INVITE_ONLY=false` without `SOPHIA_PILOT_MODE='true'`) all return `false`.
  */
 export function isPilotRuntimeEnabled(env: PilotEnvSource = process.env): boolean {
-  return (env.SOPHIA_PILOT_MODE ?? '').trim().toLowerCase() === 'true';
+  if (env.CF_WORKER_NAME === 'sophia-ai-factory') {
+    return false;
+  }
+  return env.SOPHIA_PILOT_MODE === 'true';
 }
 
 export function isPilotInviteOnlyEnabled(env: PilotEnvSource = process.env): boolean {
