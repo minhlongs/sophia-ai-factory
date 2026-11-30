@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { D1Database } from '@cloudflare/workers-types';
 import { NodeSqliteD1Database } from '@/seed/db/node-sqlite-d1';
 import {
+  AUTHORIZED_PILOT_WORKER_NAME,
   isPilotRuntimeEnabled,
   PILOT_POLICY_VERSION,
   type PilotEnvSource,
@@ -252,10 +253,10 @@ describe('P0 Pilot HTTP Feature Isolation (before-schema DATABASE_A & after-sche
     expect(
       isPilotRuntimeEnabled({ CF_WORKER_NAME: 'sophia-ai-factory', SOPHIA_PILOT_MODE: 'true' }),
     ).toBe(false);
-    expect(isPilotRuntimeEnabled({ SOPHIA_PILOT_MODE: 'true' })).toBe(true);
+    expect(isPilotRuntimeEnabled({ SOPHIA_PILOT_MODE: 'true' })).toBe(false);
     expect(
       isPilotRuntimeEnabled({
-        CF_WORKER_NAME: 'sophia-ai-factory-pilot',
+        CF_WORKER_NAME: AUTHORIZED_PILOT_WORKER_NAME,
         SOPHIA_PILOT_MODE: 'true',
       }),
     ).toBe(true);
@@ -371,7 +372,7 @@ describe('P0 Pilot HTTP Feature Isolation (before-schema DATABASE_A & after-sche
         // Cross-tenant request
         const crossTenantDeps = buildDeps(
           sqlite,
-          { SOPHIA_PILOT_MODE: 'true' },
+          { SOPHIA_PILOT_MODE: 'true', CF_WORKER_NAME: AUTHORIZED_PILOT_WORKER_NAME },
           { verifyWorkspaceAccess: async () => false },
         );
         const crossTenantRes = await handleFirstValuePost(
@@ -416,10 +417,11 @@ describe('P0 Pilot HTTP Feature Isolation (before-schema DATABASE_A & after-sche
     });
   }
 
-  it('allows authorized Pilot environment (SOPHIA_PILOT_MODE=true) and invited user on DATABASE_B', async () => {
+  it('allows authorized Pilot environment (SOPHIA_PILOT_MODE=true + CF_WORKER_NAME=sophia-ai-factory-pilot) and invited user on DATABASE_B', async () => {
     const sqlite = createDatabase(true);
     const pilotEnv: PilotEnvSource = {
       SOPHIA_PILOT_MODE: 'true',
+      CF_WORKER_NAME: AUTHORIZED_PILOT_WORKER_NAME,
       PILOT_INVITE_ONLY: 'true',
       PILOT_ALLOWED_EMAILS: 'ceo@customer.vn',
     };
@@ -517,5 +519,182 @@ describe('P0 Pilot HTTP Feature Isolation (before-schema DATABASE_A & after-sche
       .prepare('SELECT COUNT(*) AS cnt FROM pilot_affiliate_clicks')
       .first<{ cnt: number }>();
     expect(clicksWhenEnabled?.cnt ?? 0).toBe(1);
+  });
+
+  describe('Positive Runtime Identity — 8 Adversarial Regression Tests', () => {
+    it('1. Pilot mode "true" + undefined CF_WORKER_NAME -> denied', async () => {
+      const env: PilotEnvSource = { SOPHIA_PILOT_MODE: 'true' };
+      expect(isPilotRuntimeEnabled(env)).toBe(false);
+
+      const sqlite = createDatabase(true);
+      const res = await handleFirstValuePost(
+        makePostRequest({
+          action: 'accept_pilot_terms',
+          orgId: 'org_prod_1',
+          policyVersion: PILOT_POLICY_VERSION,
+          accepted: true,
+        }),
+        buildDeps(sqlite, env),
+      );
+      expect(res.status).toBe(403);
+      expect(((await res.json()) as { code?: string }).code).toBe('PILOT_RUNTIME_DISABLED');
+    });
+
+    it('2. Pilot mode "true" + empty "" CF_WORKER_NAME -> denied', async () => {
+      const env: PilotEnvSource = { SOPHIA_PILOT_MODE: 'true', CF_WORKER_NAME: '' };
+      expect(isPilotRuntimeEnabled(env)).toBe(false);
+
+      const sqlite = createDatabase(true);
+      const res = await handleFirstValuePost(
+        makePostRequest({
+          action: 'accept_pilot_terms',
+          orgId: 'org_prod_1',
+          policyVersion: PILOT_POLICY_VERSION,
+          accepted: true,
+        }),
+        buildDeps(sqlite, env),
+      );
+      expect(res.status).toBe(403);
+      expect(((await res.json()) as { code?: string }).code).toBe('PILOT_RUNTIME_DISABLED');
+    });
+
+    it('3. Pilot mode "true" + unknown "sophia-other-worker" -> denied', async () => {
+      const env: PilotEnvSource = {
+        SOPHIA_PILOT_MODE: 'true',
+        CF_WORKER_NAME: 'sophia-other-worker',
+      };
+      expect(isPilotRuntimeEnabled(env)).toBe(false);
+
+      const sqlite = createDatabase(true);
+      const res = await handleFirstValuePost(
+        makePostRequest({
+          action: 'accept_pilot_terms',
+          orgId: 'org_prod_1',
+          policyVersion: PILOT_POLICY_VERSION,
+          accepted: true,
+        }),
+        buildDeps(sqlite, env),
+      );
+      expect(res.status).toBe(403);
+      expect(((await res.json()) as { code?: string }).code).toBe('PILOT_RUNTIME_DISABLED');
+    });
+
+    it('4. Pilot mode "true" + malformed " sophia-ai-factory-pilot " / "SOPHIA-AI-FACTORY-PILOT" -> denied', async () => {
+      const malformedEnvs: readonly PilotEnvSource[] = [
+        { SOPHIA_PILOT_MODE: 'true', CF_WORKER_NAME: ' sophia-ai-factory-pilot ' },
+        { SOPHIA_PILOT_MODE: 'true', CF_WORKER_NAME: 'SOPHIA-AI-FACTORY-PILOT' },
+      ];
+      const sqlite = createDatabase(true);
+
+      for (const env of malformedEnvs) {
+        expect(isPilotRuntimeEnabled(env)).toBe(false);
+        const res = await handleFirstValuePost(
+          makePostRequest({
+            action: 'accept_pilot_terms',
+            orgId: 'org_prod_1',
+            policyVersion: PILOT_POLICY_VERSION,
+            accepted: true,
+          }),
+          buildDeps(sqlite, env),
+        );
+        expect(res.status).toBe(403);
+        expect(((await res.json()) as { code?: string }).code).toBe('PILOT_RUNTIME_DISABLED');
+      }
+    });
+
+    it('5. Pilot mode "true" + conflicting env (CF_WORKER_NAME: "sophia-ai-factory", PILOT_INVITE_ONLY: "false") -> denied', async () => {
+      const env: PilotEnvSource = {
+        SOPHIA_PILOT_MODE: 'true',
+        CF_WORKER_NAME: 'sophia-ai-factory',
+        PILOT_INVITE_ONLY: 'false',
+      };
+      expect(isPilotRuntimeEnabled(env)).toBe(false);
+
+      const sqlite = createDatabase(true);
+      const res = await handleFirstValuePost(
+        makePostRequest({
+          action: 'accept_pilot_terms',
+          orgId: 'org_prod_1',
+          policyVersion: PILOT_POLICY_VERSION,
+          accepted: true,
+        }),
+        buildDeps(sqlite, env),
+      );
+      expect(res.status).toBe(403);
+      expect(((await res.json()) as { code?: string }).code).toBe('PILOT_RUNTIME_DISABLED');
+    });
+
+    it('6. Pilot mode "true" + verified Production identity (CF_WORKER_NAME: "sophia-ai-factory") -> denied', async () => {
+      const env: PilotEnvSource = {
+        SOPHIA_PILOT_MODE: 'true',
+        CF_WORKER_NAME: 'sophia-ai-factory',
+      };
+      expect(isPilotRuntimeEnabled(env)).toBe(false);
+
+      const sqlite = createDatabase(true);
+      const res = await handleFirstValuePost(
+        makePostRequest({
+          action: 'accept_pilot_terms',
+          orgId: 'org_prod_1',
+          policyVersion: PILOT_POLICY_VERSION,
+          accepted: true,
+        }),
+        buildDeps(sqlite, env),
+      );
+      expect(res.status).toBe(403);
+      expect(((await res.json()) as { code?: string }).code).toBe('PILOT_RUNTIME_DISABLED');
+    });
+
+    it('7. Pilot mode "true" + verified authorized Pilot identity (CF_WORKER_NAME: "sophia-ai-factory-pilot") -> allowed', async () => {
+      const env: PilotEnvSource = {
+        SOPHIA_PILOT_MODE: 'true',
+        CF_WORKER_NAME: AUTHORIZED_PILOT_WORKER_NAME,
+        PILOT_INVITE_ONLY: 'true',
+        PILOT_ALLOWED_EMAILS: 'ceo@customer.vn',
+      };
+      expect(isPilotRuntimeEnabled(env)).toBe(true);
+
+      const sqlite = createDatabase(true);
+      const res = await handleFirstValuePost(
+        makePostRequest({
+          action: 'accept_pilot_terms',
+          orgId: 'org_prod_1',
+          policyVersion: PILOT_POLICY_VERSION,
+          accepted: true,
+        }),
+        buildDeps(sqlite, env),
+      );
+      expect(res.status).toBe(200);
+    });
+
+    it('8. Direct HTTP Pilot request with all Pilot tables present (NodeSqliteD1Database) but runtime disabled -> denied with 0 rows written', async () => {
+      const sqlite = createDatabase(true);
+      const d1 = sqlite as unknown as D1Database;
+      const disabledEnv: PilotEnvSource = {
+        SOPHIA_PILOT_MODE: 'true',
+        CF_WORKER_NAME: 'sophia-ai-factory',
+      };
+      const deps = buildDeps(sqlite, disabledEnv);
+
+      for (const actionCase of PILOT_ACTION_PAYLOADS) {
+        const res = await handleFirstValuePost(makePostRequest(actionCase.body), deps);
+        expect(res.status, `${actionCase.name} must return 403`).toBe(403);
+        expect(((await res.json()) as { code?: string }).code).toBe('PILOT_RUNTIME_DISABLED');
+      }
+
+      for (const table of [
+        'pilot_consents',
+        'pilot_feedback',
+        'pilot_support_requests',
+        'pilot_affiliate_offers',
+        'pilot_affiliate_links',
+        'pilot_affiliate_clicks',
+      ]) {
+        const row = await d1
+          .prepare(`SELECT COUNT(*) AS cnt FROM ${table}`)
+          .first<{ cnt: number }>();
+        expect(row?.cnt ?? 0, `${table} must have 0 rows when runtime is disabled`).toBe(0);
+      }
+    });
   });
 });

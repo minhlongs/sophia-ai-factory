@@ -182,7 +182,9 @@ describe('POST /api/first-value', () => {
   it('executes live buildLiveDeps HeyGen BYOK save, clear, submit, and poll callbacks via route.ts', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sophia-route-fv-'));
     const prevPilotMode = process.env.SOPHIA_PILOT_MODE;
+    const prevWorkerName = process.env.CF_WORKER_NAME;
     process.env.SOPHIA_PILOT_MODE = 'true';
+    process.env.CF_WORKER_NAME = 'sophia-ai-factory-pilot';
     try {
       const sqlite = new NodeSqliteD1Database(path.join(tmpDir, 'route.sqlite'));
       for (const mig of [
@@ -291,6 +293,8 @@ describe('POST /api/first-value', () => {
     } finally {
       if (prevPilotMode === undefined) delete process.env.SOPHIA_PILOT_MODE;
       else process.env.SOPHIA_PILOT_MODE = prevPilotMode;
+      if (prevWorkerName === undefined) delete process.env.CF_WORKER_NAME;
+      else process.env.CF_WORKER_NAME = prevWorkerName;
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });

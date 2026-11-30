@@ -221,23 +221,23 @@ export function normalizePilotEmail(email: string | null | undefined): string {
   return (email ?? '').trim().toLowerCase();
 }
 
+export const AUTHORIZED_PILOT_WORKER_NAME = 'sophia-ai-factory-pilot' as const;
+
 /**
  * Canonical fail-closed server-side runtime gate for Pilot features.
  *
- * Contract:
- * 1. Returns `false` unconditionally when `env.CF_WORKER_NAME === 'sophia-ai-factory'`
- *    (trusted server-side Production Worker identity), even if `SOPHIA_PILOT_MODE === 'true'`.
- * 2. Returns `true` ONLY when `env.SOPHIA_PILOT_MODE` is the exact literal string `'true'`
- *    (no `.trim()`, no `.toLowerCase()`).
- * 3. Missing, `'false'`, whitespace-padded (`' true '`), wrong-case (`'TRUE'`, `'True'`),
- *    malformed (`'1'`, `'yes'`, `'enabled'`), or conflicting flags
- *    (e.g. `PILOT_INVITE_ONLY=false` without `SOPHIA_PILOT_MODE='true'`) all return `false`.
+ * Contract (positive runtime identity):
+ * 1. Returns `true` ONLY when BOTH:
+ *    - `env.SOPHIA_PILOT_MODE === 'true'` (exact literal string; no trim/lowercase), AND
+ *    - `env.CF_WORKER_NAME === AUTHORIZED_PILOT_WORKER_NAME` (`'sophia-ai-factory-pilot'`, exact literal string).
+ * 2. Denies undefined, empty, unknown, malformed (whitespace/case), conflicting,
+ *    and Production (`'sophia-ai-factory'`) worker identities unconditionally.
  */
 export function isPilotRuntimeEnabled(env: PilotEnvSource = process.env): boolean {
-  if (env.CF_WORKER_NAME === 'sophia-ai-factory') {
-    return false;
-  }
-  return env.SOPHIA_PILOT_MODE === 'true';
+  return (
+    env.SOPHIA_PILOT_MODE === 'true' &&
+    env.CF_WORKER_NAME === AUTHORIZED_PILOT_WORKER_NAME
+  );
 }
 
 export function isPilotInviteOnlyEnabled(env: PilotEnvSource = process.env): boolean {
