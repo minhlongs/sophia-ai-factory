@@ -331,7 +331,7 @@ jobs:
   stage-3-pilot-explicit-deploy:
     name: 'Stage 3-Pilot: Explicit Opt-In Pilot Worker Deploy'
     needs: stage-1-quality-gate
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy_pilot_explicit == true && inputs.dry_run != true }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy_pilot_explicit == true && inputs.dry_run != true }}
     environment: pilot
     runs-on: ubuntu-latest
     defaults:

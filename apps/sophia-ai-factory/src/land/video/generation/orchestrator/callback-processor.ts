@@ -15,6 +15,7 @@ import type { ProvenanceInput } from '@/seed/types/provenance';
 import type { AffiliateOfferResult, DisclosureRecord } from './types';
 import { buildPublishDisclosure, evaluateDistributionLegality } from '@/tree/affiliates/distribution-compliance-gate';
 import { resolveAudienceJurisdiction } from '@/tree/affiliates/audience-jurisdiction';
+import { evaluatePublishingAdmission } from '@/tree/publishing/publishing-admission';
 import {
   producePublishProvenance,
   type ScriptContentLike,
@@ -99,6 +100,22 @@ export interface DistributeStepParams {
 
 export async function runDistributeStep(params: DistributeStepParams) {
   const { campaignId, videoUrl, thumbnailUrl, title, audience, tier, affiliateOffer } = params;
+
+  const admission = await evaluatePublishingAdmission();
+  if (!admission.allowed) {
+    logger.info('[distribute] publishing quiescence active or unknown; deferring campaign distribution', {
+      campaignId,
+      reason: admission.reason,
+    });
+    return {
+      campaignId,
+      results: [],
+      allSucceeded: false,
+      deferredByQuiescence: true,
+      quiescenceReason: admission.reason,
+    };
+  }
+
   const gateway = createGateway(params.tenantId);
   const baseDesc = `AI-generated video content for ${audience || 'general audience'}`;
   const rawDescription = affiliateOffer ? `${baseDesc}\n\n👉 ${affiliateOffer.shortUrl}` : baseDesc;

@@ -303,6 +303,7 @@ describe('P0 Quiescence Safety Acceptance (A1–A4, A6)', () => {
       privacy_status: 'private',
       scheduled_at: 1000,
       retry_count: 0,
+      dispatch_generation: 0,
       claim_token: 'tok-A',
       claimed_at: 1000,
       external_post_id: null as string | null,
@@ -316,8 +317,8 @@ describe('P0 Quiescence Safety Acceptance (A1–A4, A6)', () => {
           run: async () => {
             if (
               sql.includes("SET status = 'scheduled'") &&
-              row.id === args[1] &&
-              row.claim_token === args[2] &&
+              row.id === args[0] &&
+              row.claim_token === args[1] &&
               (row.status === 'uploading' || row.status === 'processing') &&
               row.external_post_id === null &&
               row.reconciliation_state === null
@@ -327,7 +328,7 @@ describe('P0 Quiescence Safety Acceptance (A1–A4, A6)', () => {
                 status: 'scheduled',
                 claim_token: null as unknown as string,
                 claimed_at: null as unknown as number,
-                scheduled_at: Math.max((row.scheduled_at ?? 0) + 1, Number(args[0])),
+                dispatch_generation: ((row as { dispatch_generation?: number }).dispatch_generation ?? 0) + 1,
               };
               return { meta: { changes: 1 } };
             }
@@ -348,19 +349,19 @@ describe('P0 Quiescence Safety Acceptance (A1–A4, A6)', () => {
       }),
     };
 
-    // Initial scheduler tick at generation 1000
+    // Initial scheduler tick at generation 0
     mocks.getPlatformConfigStrict.mockResolvedValue('false');
     mockDbRows = [{ ...row, status: 'scheduled' }];
     await runSchedulerCron({ nowSec: 1000 });
     const firstEventId = (mocks.inngestSend.mock.calls[0]?.[0] as { id: string }).id;
-    expect(firstEventId).toBe('publish-job-cas-1-due-r0-g1000-init');
+    expect(firstEventId).toBe('publish-job-cas-1-due-r0-g0-init');
 
     // Repeated scheduler tick before claim emits identical ID (preserves deduplication)
     await runSchedulerCron({ nowSec: 1005 });
     const repeatedEventId = (mocks.inngestSend.mock.calls[1]?.[0] as { id: string }).id;
     expect(repeatedEventId).toBe(firstEventId);
 
-    // Pause activates -> pre-dispatch guard releases claim atomically and bumps generation
+    // Pause activates -> pre-dispatch guard releases claim atomically and bumps dispatch_generation without mutating scheduled_at
     mocks.getPlatformConfigStrict.mockResolvedValue('true');
     const guardOutcome = await revalidateBeforeProviderDispatch({
       db: dbWrapper as never,
@@ -374,14 +375,15 @@ describe('P0 Quiescence Safety Acceptance (A1–A4, A6)', () => {
     expect(row.status).toBe('scheduled');
     expect(row.claim_token).toBeNull();
     expect(row.retry_count).toBe(0);
-    expect(row.scheduled_at).toBe(1001);
+    expect(row.scheduled_at).toBe(1000);
+    expect((row as { dispatch_generation?: number }).dispatch_generation).toBe(1);
 
     // Pause lifted within 24h -> scheduler emits NEW generation event ID
     mocks.getPlatformConfigStrict.mockResolvedValue('false');
     mockDbRows = [row];
     await runSchedulerCron({ nowSec: 1010 });
     const resumedEventId = (mocks.inngestSend.mock.calls[2]?.[0] as { id: string }).id;
-    expect(resumedEventId).toBe('publish-job-cas-1-due-r0-g1001-init');
+    expect(resumedEventId).toBe('publish-job-cas-1-due-r0-g1-init');
     expect(resumedEventId).not.toBe(firstEventId);
   });
 });

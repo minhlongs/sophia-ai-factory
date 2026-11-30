@@ -2,6 +2,7 @@ import type { Platform, PublishParams, PublishResult, PublishStatus } from './pl
 import { logger } from '@/seed/utils/logger-utility';
 import { success, failure, type Result } from '@/seed/types/result';
 import { classifyError } from '@/seed/types/failure-kind';
+import { evaluatePublishingAdmission } from './publishing-admission';
 import {
   getAdapter,
   getSupportedPlatforms,
@@ -15,6 +16,18 @@ export async function executePublish(
   accessToken: string,
   params: PublishParams,
 ): Promise<Result<PublishResult, { code: string; message: string }>> {
+  const admission = await evaluatePublishingAdmission();
+  if (!admission.allowed) {
+    logger.info('[distribution-registry] Publish deferred by publishing quiescence', {
+      platform,
+      reason: admission.reason,
+    });
+    return failure({
+      code: 'PUBLISHING_QUIESCENCE_ACTIVE',
+      message: `Publishing is paused (${admission.reason})`,
+    });
+  }
+
   if (!isPlatformSupported(platform)) {
     return failure({
       code: 'UNSUPPORTED_PLATFORM',

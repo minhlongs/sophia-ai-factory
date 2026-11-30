@@ -83,6 +83,10 @@ export function createExecutionPublishWorker(runPublish: PublishExecutorFn = exe
           }
           return { kind: 'blocked' as const, reason: verified.reason };
         }
+        const admission = await evaluatePublishingAdmission();
+        if (!admission.allowed) {
+          return { kind: 'deferred' as const, reason: admission.reason };
+        }
         if (run.state === 'rendered') {
           const queued = await transitionRun(db, tenantId, runId, 'rendered', 'publish_queued', {
             channelId: verified.channelId,
@@ -90,10 +94,6 @@ export function createExecutionPublishWorker(runPublish: PublishExecutorFn = exe
           if (!queued.ok) {
             return { kind: 'blocked' as const, reason: String(queued.error) };
           }
-        }
-        const admission = await evaluatePublishingAdmission();
-        if (!admission.allowed) {
-          return { kind: 'deferred' as const, reason: admission.reason };
         }
         const { jobId, claimed } = await ensureClaimedUnlistedPublishingJob(db, tenantId, runId, verified);
         if (!claimed) {

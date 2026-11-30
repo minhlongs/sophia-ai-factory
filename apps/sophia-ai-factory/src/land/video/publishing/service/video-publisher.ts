@@ -40,6 +40,19 @@ export async function publishVideo(
       return { success: false, error: 'Video not found or unauthorized', code: 'NOT_FOUND' };
     }
 
+    const isFutureSchedule = Boolean(input.scheduledAt && new Date(input.scheduledAt) > new Date());
+    if (!isFutureSchedule) {
+      const admission = await evaluatePublishingAdmission();
+      if (!admission.allowed) {
+        return {
+          success: false,
+          deferred: true,
+          error: admission.reason,
+          code: admission.reason,
+        };
+      }
+    }
+
     const publish = await createVideoPublish({
       userId,
       videoId: input.videoId,
@@ -53,18 +66,8 @@ export async function publishVideo(
       scheduledAt: input.scheduledAt,
     });
 
-    if (input.scheduledAt && new Date(input.scheduledAt) > new Date()) {
+    if (isFutureSchedule) {
       return { success: true, publishId: publish.id };
-    }
-
-    const admission = await evaluatePublishingAdmission();
-    if (!admission.allowed) {
-      return {
-        success: false,
-        deferred: true,
-        error: admission.reason,
-        code: admission.reason,
-      };
     }
 
     const creds = await getDecryptedCredentials(userId, input.platform);

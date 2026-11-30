@@ -88,41 +88,49 @@ export async function revalidateBeforeProviderDispatch(
 
   const admission = await evaluatePublishingAdmission();
   if (!admission.allowed) {
-    const nextGeneration = Math.max((row.scheduled_at ?? 0) + 1, nowSec);
+    const nextGeneration = ((row as PublishingJob & { dispatch_generation?: number | null }).dispatch_generation ?? 0) + 1;
     const rawDb = unwrapRawD1(db);
     if (rawDb) {
-      if (executionToken) {
-        await rawDb
-          .prepare(
-            `UPDATE publishing_jobs
-             SET status = 'scheduled',
-                 claim_token = NULL,
-                 claimed_at = NULL,
-                 scheduled_at = MAX(COALESCE(scheduled_at, 0) + 1, ?1)
-             WHERE id = ?2
-               AND claim_token = ?3
-               AND status IN ('uploading', 'processing')
-               AND external_post_id IS NULL
-               AND reconciliation_state IS NULL`,
-          )
-          .bind(nowSec, jobId, executionToken)
-          .run();
-      } else {
-        await rawDb
-          .prepare(
-            `UPDATE publishing_jobs
-             SET status = 'scheduled',
-                 claim_token = NULL,
-                 claimed_at = NULL,
-                 scheduled_at = MAX(COALESCE(scheduled_at, 0) + 1, ?1)
-             WHERE id = ?2
-               AND claim_token IS NULL
-               AND status IN ('uploading', 'processing')
-               AND external_post_id IS NULL
-               AND reconciliation_state IS NULL`,
-          )
-          .bind(nowSec, jobId)
-          .run();
+      const releaseResult = executionToken
+        ? await rawDb
+            .prepare(
+              `UPDATE publishing_jobs
+               SET status = 'scheduled',
+                   claim_token = NULL,
+                   claimed_at = NULL,
+                   dispatch_generation = COALESCE(dispatch_generation, 0) + 1
+               WHERE id = ?1
+                 AND claim_token = ?2
+                 AND status IN ('uploading', 'processing')
+                 AND external_post_id IS NULL
+                 AND reconciliation_state IS NULL`,
+            )
+            .bind(jobId, executionToken)
+            .run()
+        : await rawDb
+            .prepare(
+              `UPDATE publishing_jobs
+               SET status = 'scheduled',
+                   claim_token = NULL,
+                   claimed_at = NULL,
+                   dispatch_generation = COALESCE(dispatch_generation, 0) + 1
+               WHERE id = ?1
+                 AND claim_token IS NULL
+                 AND status IN ('uploading', 'processing')
+                 AND external_post_id IS NULL
+                 AND reconciliation_state IS NULL`,
+            )
+            .bind(jobId)
+            .run();
+
+      const changes = (releaseResult as { meta?: { changes?: number } } | undefined)?.meta?.changes;
+      if (typeof changes === 'number' && changes === 0) {
+        const { data: latestData } = await db.from('publishing_jobs').select('*').eq('id', jobId).single();
+        const latest = latestData as PublishingJob | null;
+        if (latest?.external_post_id) {
+          return { kind: 'already_dispatched', externalPostId: latest.external_post_id };
+        }
+        return { kind: 'stop', error: 'CLAIM_OWNERSHIP_LOST' };
       }
     } else {
       await db
@@ -131,7 +139,7 @@ export async function revalidateBeforeProviderDispatch(
           status: 'scheduled',
           claim_token: null,
           claimed_at: null,
-          scheduled_at: nextGeneration,
+          dispatch_generation: nextGeneration,
         })
         .eq('id', jobId);
     }

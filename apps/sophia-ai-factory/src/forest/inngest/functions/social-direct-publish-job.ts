@@ -13,7 +13,12 @@ import { getAffiliateKillSwitchState } from '@/tree/affiliate/kill-switch/kill-s
 import { evaluatePublishingAdmission } from '@/tree/publishing/publishing-admission';
 import { isProvenanceBlockedError } from '@/tree/publishing/synthetic-media-disclosure';
 import { getCredential, upsertCredential } from '@/land/social/platform-credentials-store';
-import { claimPublishJobForUpload, getPublishJob, updatePublishJobStatus } from '@/land/social/publish-job-store';
+import {
+  claimPublishJobForUpload,
+  getPublishJob,
+  releasePublishJobFromUpload,
+  updatePublishJobStatus,
+} from '@/land/social/publish-job-store';
 import { awaitPublishApproval } from '@/tree/publishing/approval';
 import {
   evaluatePacingStepDecision,
@@ -116,10 +121,13 @@ export async function processSocialDirectPublishJob({
     return { accessToken: tokens.accessToken, expiresAt: tokens.expiresAt };
   });
 
-  // Step 3b: Atomically claim the job before any media leaves this worker.
-  // The write is the claim: only the delivery whose guarded UPDATE wins
-  // proceeds, so a concurrent delivery of the same event cannot also reach the
-  // provider with the same media.
+  // Step 3b: Check publishing admission before claiming upload ownership, then
+  // atomically claim the job before any media leaves this worker.
+  const preClaimAdmission = await step.run('check-publishing-admission', () => evaluatePublishingAdmission());
+  if (!preClaimAdmission.allowed) {
+    return { status: 'DEFERRED_QUIESCENCE', jobId: data.jobId, reason: preClaimAdmission.reason };
+  }
+
   const claim = await step.run('claim-upload-ownership', () => claimPublishJobForUpload(data.jobId));
   if (!claim) {
     return { status: 'SKIPPED_CLAIM_LOST', jobId: data.jobId, reason: 'ALREADY_UPLOADED' };
@@ -142,6 +150,7 @@ export async function processSocialDirectPublishJob({
   const uploadOutcome = await step.run('dispatch-platform-upload', async () => {
     const admission = await evaluatePublishingAdmission();
     if (!admission.allowed) {
+      await releasePublishJobFromUpload(data.jobId);
       return { deferred: true as const, reason: admission.reason };
     }
     try {
