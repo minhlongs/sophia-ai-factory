@@ -58,6 +58,7 @@ function createHealthyCloudflareFetch({
     EXPECTED_0523_FILENAME,
     EXPECTED_0524_FILENAME,
     '0525_publishing_jobs_execution_ownership.sql',
+    '0526_publishing_jobs_dispatch_generation.sql',
   ],
   tables = REQUIRED_PILOT_TABLES.map((name) => ({
     name,
