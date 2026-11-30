@@ -1,37 +1,42 @@
 # Sophia Design Authority
 
-> Authoritative source-of-truth order for all design decisions in Sophia AI Factory.
+> Authoritative source-of-truth order for all design and frontend decisions in Sophia AI Factory.
+> Effective: 2026-11-30 (Wave B1 — SadecBloom Global Design Law & Stitch Authority Lock).
 
 ## Authority Order (highest to lowest)
 
-1. **`src/app/globals.css`** — the only file that sets CSS custom properties (`--primary`, `--background`, etc.). Every other design document, design-system file, or agent instruction that quotes a color, font, or spacing value must cite a token from this file. If it contradicts `globals.css`, `globals.css` wins.
+1. **Founder-approved product scope** + non-negotiable security, WCAG 2.2 AA accessibility, Protected Flows (Setup Wizard, Telegram Bot, NOWPayments/PayOS), Pilot fail-closed isolation, RBAC, BYOK, workspace isolation, and data-integrity constraints.
 
-2. **This repo's `.claude/rules/`** — project-level design rules override any skill-level guidance when they conflict.
+2. **Canonical Global Design Law** — SadecBloom `f1554161` `Category A — UNIVERSAL_OPC_LAW` only, preserving Sophia's dark-default polarity (`Cinema Dark Room` `#090A10` × `Executive Studio Ivory` `#F8F9FC`) and tenant `WhiteLabelThemeStyle` subject to automated WCAG 2.2 AA contrast checks.
 
-3. **`ak-frontend-design` skill policies** — anti-slop gate (no generic purple gradients, no gratuitous glassmorphism, no mismatched icon libraries), 19-item QA checklist. Per rule (2) and Founder Decision #07.3, Sophia's canonical typography locks `Inter` for product UI/headings (`--font-sans` / `--font-display`) and `JetBrains Mono` for technical/code readouts (`--font-mono`), with `Archivo` scoped strictly to `.v3-core`.
+3. **Founder-approved Sophia Stitch references & Founder Design Decisions (FDD-01..FDD-04)** — recorded exclusively in `FOUNDER_STITCH_APPROVAL_REGISTER.md` with human approver sign-off, approval date, and exact HTML/PNG SHA-256 bindings.
 
-4. **`ui-ux-pro-max` lookup data** — read-only reference for facts you cannot derive (palette options, font pairings, WCAG thresholds, per-stack rules, chart types, icon sets). Treat every CSV row as a suggestion, not a mandate.
+4. **Locked 3-layer semantic tokens & approved component contracts** — `--md-ref-*` → `--md-sys-*` (via CSS `color-mix(in oklab, ...)` supporting `WhiteLabelThemeStyle`) → `--sophia-*`. Whitelisted artifact roots: `apps/sophia-ai-factory/design/stitch/` and `src/seed/design-tokens/`.
 
-5. **Design docs** (`docs/design-guidelines.md`, `design-system/`) — derivative summaries only. If they diverge from (1), they are bugs, not design pillars.
+5. **Application implementation (`src/app/globals.css` and UI components)** — `globals.css` implements the locked token layers and can **no longer** independently override Founder-approved Stitch visual authority.
+
+## Canonical Typography & Dual-Theme Polarity
+
+- **Product UI & Display (`--font-sans` / `--font-display`)**: `Google Sans Flex` (variable axes `[ROND, opsz, slnt, wdth, wght]`; Vietnamese line-height `>= 1.32` Display/Headline, `>= 1.40` Title/Label; `lining-nums tabular-nums` for telemetry/metrics).
+- **Technical / Code Readouts (`--font-mono`)**: `JetBrains Mono`.
+- **Legacy / Non-Canonical Fonts**: Never introduce `Plus Jakarta Sans`, `Space Grotesk`, `Satoshi`, or `Instrument Serif`.
+- **Dual-Theme Surfaces**:
+  - `.dark` (**Cinema Dark Room**, default first-visit theme): surface `#090A10`, Indigo primary `#6366F1`, Amber highlight `#F59E0B`.
+  - `:root` (**Executive Studio Ivory**): surface `#F8F9FC`, Indigo primary `#4338CA`, Amber highlight `#B45309`.
+
+## Integrity vs. Approval Separation
+
+- **Checksums != Approval**: `EVIDENCE_MANIFEST_SHA256.json` proves disk byte integrity only (`INTEGRITY_ONLY_NOT_APPROVAL`).
+- **Human-Only Sign-Off**: Agents must never self-approve Stitch exports. Every unlocked route group must reference a Founder-signed entry (`APPROVE` or `DIRECTION_APPROVED_IMPLEMENTATION_HOLD` for Wave B foundation) in `FOUNDER_STITCH_APPROVAL_REGISTER.md`.
+
+## 15-Archetype-to-43-Route Slot Grammar
+
+- **Allowed without re-approval**: Bilingual VN+EN copy length variations, server-entitled row/column counts, real D1 data states, hiding unauthorized CTAs per `ShellAccessEnvelope`.
+- **Forbidden without a new Stitch export or explicit Founder exception**: Changing pane topology, card anatomy, navigation rail/bar structure, or Layer 2/3 semantic tokens.
 
 ## Prohibited Operations
 
-- **`--design-system` flag in `ui-ux-pro-max`** — generates arbitrary palettes keyed on query wording. Forbidden in this repo. Sophia brand uses the Zen Design OS Dual-Theme contract defined in `src/app/globals.css`: Indigo primary (`#6366F1` in `.dark` Director's Control Deck, `#4338CA` in `:root` Executive Studio Ivory) + Amber revenue/highlight accents (`#F59E0B` dark / `#B45309` light).
-- **`--persist` flag in `ui-ux-pro-max`** — writes `MASTER.md` and can duplicate orphan directories. Forbidden.
-- **New `design-system/` directories outside the app source** — any new design artifact must live in `src/app/` or `docs/`.
-- **`MASTER.md` authorship for color or font values** — if `MASTER.md` quotes a value not present in `globals.css`, do not paste it; reconcile against (1) first.
-
-## Pre-Design Checklist
-
-Before any frontend design agent run in this repo:
-1. grep `src/app/globals.css` for the tokens you intend to use — confirm Dual-Theme Indigo `--primary` (`#4338CA` light / `#6366F1` dark), Amber `--accent` (`#B45309` light / `#F59E0B` dark), `Inter` (`--font-sans`) for UI & body text, `JetBrains Mono` (`--font-mono`) for code & telemetry, and `Archivo` (`--font-display`) strictly scoped inside `.v3-core` (`src/styles/v3-core.css`). Never introduce `Satoshi` or `Instrument Serif`.
-2. grep `DESIGN.md` and `docs/design/zen-design-os/` for any conflicting claim. If conflict found, `src/app/globals.css` wins and the doc must be reconciled.
-3. If agent proposes a new palette or font family, confirm it derives from a `globals.css` token extension or is explicitly scoped as a one-off product variant.
-
-## Reconciliation Rule
-
-`src/app/globals.css` is always canonical: `:root` declares `--primary: #4338CA` (Executive Studio Ivory) and `.dark` declares `--primary: #6366F1` (Director's Control Deck), with first-visit runtime default `defaultTheme="dark"` via `ZenThemeProvider`. If any design document or rule quotes a stale value (e.g. legacy HSL amber `--primary`), `globals.css` wins and the document must be updated — never the token.
-
----
-
-Effective: 2026-11-14 (Zen Design OS v1.0 reconciliation).
+- **`--design-system` / `--persist` flags in `ui-ux-pro-max`**: Forbidden in this repo.
+- **Ad-hoc `design-system/` directories outside whitelisted roots**: Forbidden.
+- **Silent dead buttons**: Every async CTA must render all 4 states visibly adjacent to the control (`Idle >= 44px`, `Loading`, `Success`, inline `role="alert"` `Error`).
+- **Fake realtime / fake revenue**: Forbidden (`NO_FAKE_REALTIME = TRUE`, `NO_FAKE_REVENUE = TRUE`).
