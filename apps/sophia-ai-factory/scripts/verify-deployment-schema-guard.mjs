@@ -33,6 +33,7 @@ const NON_CONTAINABLE_CODES = new Set([
   'INVALID_ENVIRONMENT_OWNERSHIP',
   'MIGRATION_HASH_MISMATCH',
   'UNAUTHORIZED_EXCEPTION_RECONCILIATION',
+  'PARTIAL_SCHEMA_EQUIVALENCE',
   'GHOST_LEDGER_MISSING_SCHEMA',
   'UNRECORDED_PHYSICAL_DRIFT',
   'DUPLICATE_LEDGER_ENTRY',
@@ -320,6 +321,7 @@ export function normalizeLedgerSet(ledgerEntries, options = {}) {
   const rawByCanonical = new Map()
   const violations = []
   const duplicates = []
+  const dualFormatEntries = []
 
   if (ledgerEntries !== null && ledgerEntries !== undefined && !Array.isArray(ledgerEntries)) {
     violations.push({
@@ -331,6 +333,7 @@ export function normalizeLedgerSet(ledgerEntries, options = {}) {
       ledgerSet,
       rawByCanonical,
       duplicates,
+      dualFormatEntries,
       unexpectedEntries: [],
       unexpectedViolations: [],
       violations,
@@ -411,15 +414,27 @@ export function normalizeLedgerSet(ledgerEntries, options = {}) {
 
   for (const [canonical, rawEntries] of rawByCanonical.entries()) {
     if (rawEntries.length > 1) {
-      duplicates.push({ canonical, rawEntries })
-      violations.push({
-        code: 'DUPLICATE_LEDGER_ENTRY',
-        migration: canonical,
-        message: `Duplicate canonical ledger entry "${canonical}" detected from raw records: ${rawEntries.join(', ')}.`,
-        details: { canonical, rawEntries },
-      })
+      const stem = canonical.endsWith('.sql') ? canonical.slice(0, -4) : canonical
+      const isExactDualFormatPair =
+        rawEntries.length === 2 &&
+        new Set(rawEntries).size === 2 &&
+        rawEntries.includes(stem) &&
+        rawEntries.includes(canonical)
+
+      if (isExactDualFormatPair) {
+        dualFormatEntries.push(canonical)
+      } else {
+        duplicates.push({ canonical, rawEntries })
+        violations.push({
+          code: 'DUPLICATE_LEDGER_ENTRY',
+          migration: canonical,
+          message: `Duplicate canonical ledger entry "${canonical}" detected from raw records: ${rawEntries.join(', ')}.`,
+          details: { canonical, rawEntries },
+        })
+      }
     }
   }
+  dualFormatEntries.sort((a, b) => a.localeCompare(b))
 
   const unexpectedEntries = []
   const unexpectedViolations = []
@@ -452,6 +467,7 @@ export function normalizeLedgerSet(ledgerEntries, options = {}) {
     ledgerSet,
     rawByCanonical,
     duplicates,
+    dualFormatEntries,
     unexpectedEntries,
     unexpectedViolations,
     violations,
@@ -470,29 +486,42 @@ export function parseAndValidateSnapshot({
   const nowMs = Date.parse(nowIso ?? new Date().toISOString())
 
   const validateMetadata = (meta) => {
-    if (meta.dbName !== undefined && meta.dbName !== null) {
-      if (meta.dbName !== expectedDbName) {
-        violations.push({
-          code: 'SNAPSHOT_METADATA_MISMATCH',
-          message: `${kind} snapshot dbName "${String(meta.dbName)}" does not match expected --db-name "${String(expectedDbName)}".`,
-          details: { kind, snapshotDbName: meta.dbName, expectedDbName },
-        })
-      }
+    if (typeof meta.dbName !== 'string' || meta.dbName.trim().length === 0) {
+      violations.push({
+        code: 'INVALID_SNAPSHOT_FORMAT',
+        message: `${kind} snapshot is missing required non-empty "dbName" metadata.`,
+        details: { kind, snapshotDbName: meta.dbName },
+      })
+    } else if (meta.dbName !== expectedDbName) {
+      violations.push({
+        code: 'SNAPSHOT_METADATA_MISMATCH',
+        message: `${kind} snapshot dbName "${String(meta.dbName)}" does not match expected --db-name "${String(expectedDbName)}".`,
+        details: { kind, snapshotDbName: meta.dbName, expectedDbName },
+      })
     }
 
-    if (meta.targetEnv !== undefined && meta.targetEnv !== null) {
-      if (meta.targetEnv !== expectedEnv) {
-        violations.push({
-          code: 'SNAPSHOT_METADATA_MISMATCH',
-          message: `${kind} snapshot targetEnv "${String(meta.targetEnv)}" does not match expected --target-env "${String(expectedEnv)}".`,
-          details: { kind, snapshotTargetEnv: meta.targetEnv, expectedEnv },
-        })
-      }
+    if (typeof meta.targetEnv !== 'string' || meta.targetEnv.trim().length === 0) {
+      violations.push({
+        code: 'INVALID_SNAPSHOT_FORMAT',
+        message: `${kind} snapshot is missing required non-empty "targetEnv" metadata.`,
+        details: { kind, snapshotTargetEnv: meta.targetEnv },
+      })
+    } else if (meta.targetEnv !== expectedEnv) {
+      violations.push({
+        code: 'SNAPSHOT_METADATA_MISMATCH',
+        message: `${kind} snapshot targetEnv "${String(meta.targetEnv)}" does not match expected --target-env "${String(expectedEnv)}".`,
+        details: { kind, snapshotTargetEnv: meta.targetEnv, expectedEnv },
+      })
     }
 
-    if (meta.collectedAt !== undefined && meta.collectedAt !== null) {
-      const collectedMs =
-        typeof meta.collectedAt === 'string' ? Date.parse(meta.collectedAt) : Number.NaN
+    if (typeof meta.collectedAt !== 'string' || meta.collectedAt.trim().length === 0) {
+      violations.push({
+        code: 'STALE_SNAPSHOT',
+        message: `${kind} snapshot is missing required "collectedAt" timestamp.`,
+        details: { kind, collectedAt: meta.collectedAt },
+      })
+    } else {
+      const collectedMs = Date.parse(meta.collectedAt)
       if (Number.isNaN(collectedMs)) {
         violations.push({
           code: 'STALE_SNAPSHOT',
@@ -517,7 +546,12 @@ export function parseAndValidateSnapshot({
 
   if (kind === 'ledger') {
     if (Array.isArray(payload)) {
-      return { data: payload, violations }
+      violations.push({
+        code: 'INVALID_SNAPSHOT_FORMAT',
+        message: 'Ledger snapshot must be a structured JSON object with dbName, targetEnv, collectedAt, and an "entries" array (bare arrays are rejected).',
+        details: { kind },
+      })
+      return { data: [], violations }
     }
     if (payload && typeof payload === 'object' && Array.isArray(payload.entries)) {
       validateMetadata(payload)
@@ -525,7 +559,7 @@ export function parseAndValidateSnapshot({
     }
     violations.push({
       code: 'INVALID_SNAPSHOT_FORMAT',
-      message: 'Ledger snapshot must be a JSON array or an object with an "entries" array.',
+      message: 'Ledger snapshot must be a structured JSON object with an "entries" array.',
       details: { kind },
     })
     return { data: [], violations }
@@ -550,6 +584,55 @@ export function parseAndValidateSnapshot({
     details: { kind },
   })
   return { data: null, violations }
+}
+
+export function validate0483ColumnEquivalence(physicalSchema) {
+  const colDetail = physicalSchema?.columnDetails?.user?.twoFactorEnabled
+  if (colDetail && typeof colDetail === 'object') {
+    const reasons = []
+    const actualType = String(colDetail.type ?? '').trim().toUpperCase()
+    if (actualType !== 'INTEGER') {
+      reasons.push(`Expected user.twoFactorEnabled type INTEGER, got "${String(colDetail.type ?? '')}".`)
+    }
+    if (colDetail.notnull === undefined || colDetail.notnull === null || Number(colDetail.notnull) !== 0) {
+      reasons.push(`Expected user.twoFactorEnabled notnull=0 (nullable), got "${String(colDetail.notnull)}".`)
+    }
+    const actualDefault = colDetail.dflt_value === undefined || colDetail.dflt_value === null
+      ? null
+      : String(colDetail.dflt_value).trim()
+    if (actualDefault !== '0') {
+      reasons.push(`Expected user.twoFactorEnabled dflt_value="0", got "${String(colDetail.dflt_value)}".`)
+    }
+    return { checked: true, valid: reasons.length === 0, source: 'columnDetails', reasons, actual: colDetail }
+  }
+
+  const userTableSql = physicalSchema?.tableSql?.user
+  if (typeof userTableSql === 'string' && userTableSql.trim().length > 0) {
+    const match = userTableSql.match(/["'`]?twoFactorEnabled["'`]?\s+([^,)]+)/i)
+    if (!match) {
+      return {
+        checked: true,
+        valid: false,
+        source: 'tableSql',
+        reasons: ['Column "twoFactorEnabled" definition not found in tableSql.user.'],
+        actual: userTableSql,
+      }
+    }
+    const colDef = match[1].trim()
+    const reasons = []
+    if (!/^integer\b/i.test(colDef)) {
+      reasons.push(`Expected user.twoFactorEnabled type INTEGER in tableSql.user, got "${colDef}".`)
+    }
+    if (/\bnot\s+null\b/i.test(colDef)) {
+      reasons.push(`Expected user.twoFactorEnabled to be nullable (not NOT NULL) in tableSql.user, got "${colDef}".`)
+    }
+    if (!/\bdefault\s+(?:0|\(0\))\b/i.test(colDef)) {
+      reasons.push(`Expected user.twoFactorEnabled DEFAULT 0 in tableSql.user, got "${colDef}".`)
+    }
+    return { checked: true, valid: reasons.length === 0, source: 'tableSql', reasons, actual: colDef }
+  }
+
+  return { checked: false, valid: true, source: null, reasons: [], actual: null }
 }
 
 function findFounderApproval(founderApprovedExceptions, filename, expectedStatus) {
@@ -645,8 +728,9 @@ export function evaluateDeploymentSchemaGuard({
   }
 
   // Pre-mutation mode: validate exact DB binding, environment ownership, full canonical
-  // manifest <-> disk parity, and SHA-256 checksums BEFORE any SQL mutation runs,
-  // without failing on legitimate pending migrations that Stage 2a is about to apply.
+  // manifest <-> disk parity, SHA-256 checksums, ledger normalization, and ghost ledger
+  // invariants BEFORE any SQL mutation runs, without failing on legitimate pending
+  // migrations that Stage 2a is about to apply.
   if (mode === 'pre-mutation') {
     for (const filename of [...diskMap.keys()].sort((a, b) => a.localeCompare(b))) {
       if (!manifestMap.has(filename)) {
@@ -675,6 +759,39 @@ export function evaluateDeploymentSchemaGuard({
       }
     }
 
+    const preNormalizedLedger = normalizeLedgerSet(ledgerEntries, {
+      manifestFilenames: manifestMap,
+      strictUnexpected: strictLedgerEntries,
+    })
+    for (const ledgerViolation of preNormalizedLedger.violations) {
+      violations.push(ledgerViolation)
+    }
+
+    const preCanonicalFilenames = [...new Set([...diskMap.keys(), ...manifestMap.keys()])].sort(
+      (a, b) => a.localeCompare(b)
+    )
+    for (const filename of preCanonicalFilenames) {
+      if (!preNormalizedLedger.ledgerSet.has(filename)) continue
+      const manifestEntry = manifestMap.get(filename)
+      const ownership = manifestEntry?.environmentOwnership ?? manifestEntry?.env ?? 'all'
+      if (VALID_OWNERSHIP.includes(ownership) && ownership !== 'all' && ownership !== env) {
+        continue
+      }
+      const schemaCheck = evaluatePhysicalSchemaInvariants({
+        requiredSchema: manifestEntry?.requiredSchema,
+        physicalInvariants: manifestEntry?.physicalInvariants,
+        physicalSchema,
+      })
+      if (schemaCheck.checked && !schemaCheck.satisfied) {
+        violations.push({
+          code: 'GHOST_LEDGER_MISSING_SCHEMA',
+          migration: filename,
+          message: `Migration "${filename}" is in d1_migrations ledger but required physical schema is missing.`,
+          details: schemaCheck,
+        })
+      }
+    }
+
     const ok = violations.length === 0
     return {
       ok,
@@ -689,7 +806,9 @@ export function evaluateDeploymentSchemaGuard({
       pendingMigrations: [],
       deferredMigrations: [],
       reconciledExceptions: [],
-      preservedHistoricalLedgerCount: 0,
+      dualFormatEntries: preNormalizedLedger.dualFormatEntries,
+      preservedHistoricalLedgerCount: preNormalizedLedger.unexpectedEntries.length,
+      unexpectedLedgerEntries: preNormalizedLedger.unexpectedEntries,
       violations,
       containmentApplied: false,
     }
@@ -746,6 +865,19 @@ export function evaluateDeploymentSchemaGuard({
     const provenance = manifestEntry?.exceptionProvenance
     if (provenance?.status === EQUIVALENT_SCHEMA_RECONCILED) {
       if (schemaCheck.checked && schemaCheck.satisfied) {
+        if (filename === '0483_better_auth_two_factor_user_column.sql') {
+          const eqCheck = validate0483ColumnEquivalence(physicalSchema)
+          if (eqCheck.checked && !eqCheck.valid) {
+            violations.push({
+              code: 'PARTIAL_SCHEMA_EQUIVALENCE',
+              migration: filename,
+              message: `Migration "${filename}" failed complete column equivalence validation: ${eqCheck.reasons.join(' ')}`,
+              details: eqCheck,
+            })
+            continue
+          }
+        }
+
         const approval = findFounderApproval(
           founderApprovedExceptions,
           filename,
@@ -873,6 +1005,7 @@ export function evaluateDeploymentSchemaGuard({
     pendingMigrations,
     deferredMigrations,
     reconciledExceptions,
+    dualFormatEntries: normalizedLedger.dualFormatEntries,
     preservedHistoricalLedgerCount,
     unexpectedLedgerEntries,
     violations,
@@ -936,18 +1069,18 @@ export function runCli(argv, options = {}) {
     indexes: [],
   }
 
-  if (mode === 'post-mutation') {
+  if (mode === 'pre-mutation' || mode === 'post-mutation') {
     if (!args['ledger-file']) {
       snapshotViolations.push({
         code: 'MISSING_SNAPSHOT_INPUT',
-        message: 'Missing required --ledger-file in post-mutation mode.',
+        message: `Missing required --ledger-file in ${mode} mode.`,
         details: { flag: '--ledger-file', mode },
       })
     }
     if (!args['schema-file']) {
       snapshotViolations.push({
         code: 'MISSING_SNAPSHOT_INPUT',
-        message: 'Missing required --schema-file in post-mutation mode.',
+        message: `Missing required --schema-file in ${mode} mode.`,
         details: { flag: '--schema-file', mode },
       })
     }

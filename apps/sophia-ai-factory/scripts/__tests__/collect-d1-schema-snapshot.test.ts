@@ -7,10 +7,12 @@ import {
   COLUMNS_SQL,
   LEDGER_SQL,
   MASTER_SQL,
+  buildSchemaSnapshot,
   buildWranglerArgs,
   collectD1SchemaSnapshot,
   parseCliArgs,
   parseWranglerJsonOutput,
+  resolveDatabaseIdFromConfig,
   validateCliArgs,
 } from '../collect-d1-schema-snapshot.mjs'
 
@@ -220,8 +222,8 @@ describe('collect-d1-schema-snapshot', () => {
             {
               success: true,
               results: [
-                { tbl: 'users', col: 'email', col_type: 'TEXT', notnull: 1, dflt_value: null },
-                { tbl: 'users', col: 'id', col_type: 'TEXT', notnull: 1, dflt_value: null },
+                { tbl: 'users', col: 'email', col_type: 'TEXT', is_notnull: 1, dflt_value: null },
+                { tbl: 'users', col: 'id', col_type: 'TEXT', is_notnull: 1, dflt_value: null },
               ],
             },
           ])
@@ -230,6 +232,7 @@ describe('collect-d1-schema-snapshot', () => {
       }
 
       const collectedAt = '2026-12-02T01:44:00.000Z'
+      const expectedDatabaseId = '78bd1961-b62d-43bb-b551-0c5d7d389506'
       collectD1SchemaSnapshot(
         {
           dbName: 'sophia-raas-db',
@@ -250,6 +253,7 @@ describe('collect-d1-schema-snapshot', () => {
       const ledgerJson = JSON.parse(fs.readFileSync(ledgerFile, 'utf8'))
       expect(ledgerJson).toEqual({
         dbName: 'sophia-raas-db',
+        databaseId: expectedDatabaseId,
         targetEnv: 'production',
         collectedAt,
         entries: ['0001_init.sql', '0483_two_factor.sql'],
@@ -258,10 +262,17 @@ describe('collect-d1-schema-snapshot', () => {
       const schemaJson = JSON.parse(fs.readFileSync(schemaFile, 'utf8'))
       expect(schemaJson).toEqual({
         dbName: 'sophia-raas-db',
+        databaseId: expectedDatabaseId,
         targetEnv: 'production',
         collectedAt,
         tables: ['users'],
         columns: { users: ['email', 'id'] },
+        columnDetails: {
+          users: {
+            email: { type: 'TEXT', notnull: 1, dflt_value: null },
+            id: { type: 'TEXT', notnull: 1, dflt_value: null },
+          },
+        },
         indexes: ['idx_users_email'],
         tableSql: {
           users: 'CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT)',
@@ -270,6 +281,66 @@ describe('collect-d1-schema-snapshot', () => {
           idx_users_email: 'CREATE UNIQUE INDEX idx_users_email ON users(email)',
         },
       })
+    })
+
+    it('uses quoted p."notnull" AS is_notnull and exact SUBSTR prefix exclusions in SQL', () => {
+      expect(MASTER_SQL).toContain("SUBSTR(name, 1, 7) != 'sqlite_'")
+      expect(MASTER_SQL).toContain("SUBSTR(name, 1, 4) != '_cf_'")
+      expect(MASTER_SQL).not.toMatch(/\bLIKE\b/i)
+
+      expect(COLUMNS_SQL).toContain('p."notnull" AS is_notnull')
+      expect(COLUMNS_SQL).toContain("SUBSTR(m.name, 1, 7) != 'sqlite_'")
+      expect(COLUMNS_SQL).toContain("SUBSTR(m.name, 1, 4) != '_cf_'")
+      expect(COLUMNS_SQL).not.toMatch(/\bLIKE\b/i)
+    })
+
+    it('resolves database_id from wrangler.toml and fails closed for undeclared db names', () => {
+      const repoRoot = findRepoRoot()
+      const wranglerToml = path.resolve(repoRoot, 'apps/sophia-ai-factory/wrangler.toml')
+      expect(resolveDatabaseIdFromConfig(wranglerToml, 'sophia-raas-db')).toBe(
+        '78bd1961-b62d-43bb-b551-0c5d7d389506'
+      )
+      expect(() => resolveDatabaseIdFromConfig(wranglerToml, 'nonexistent-db')).toThrow(
+        /not declared in \[\[d1_databases\]\]/
+      )
+    })
+
+    it('rejects incomplete or unauthorized introspection results', () => {
+      const databaseId = '78bd1961-b62d-43bb-b551-0c5d7d389506'
+      const collectedAt = '2026-12-02T01:44:00.000Z'
+
+      expect(() =>
+        buildSchemaSnapshot({
+          dbName: 'sophia-raas-db',
+          databaseId,
+          targetEnv: 'production',
+          collectedAt,
+          masterRows: [],
+          columnRows: [],
+        })
+      ).toThrow(/zero tables/)
+
+      expect(() =>
+        buildSchemaSnapshot({
+          dbName: 'sophia-raas-db',
+          databaseId,
+          targetEnv: 'production',
+          collectedAt,
+          masterRows: [{ type: 'table', name: '_cf_METADATA', tbl_name: '_cf_METADATA', sql: '' }],
+          columnRows: [],
+        })
+      ).toThrow(/Unauthorized internal sqlite\/D1 object/)
+
+      expect(() =>
+        buildSchemaSnapshot({
+          dbName: 'sophia-raas-db',
+          databaseId,
+          targetEnv: 'production',
+          collectedAt,
+          masterRows: [{ type: 'table', name: 'users', tbl_name: 'users', sql: 'CREATE TABLE users (id TEXT)' }],
+          columnRows: [],
+        })
+      ).toThrow(/missing column metadata/)
     })
 
     it('fails closed with exit code 1 when invoked directly without required flags', () => {
@@ -285,6 +356,111 @@ describe('collect-d1-schema-snapshot', () => {
         })
       ).toThrow()
     })
+  })
+
+  describe('unmocked real local Wrangler D1 integration', () => {
+    it('collects real D1 schema snapshot with --local against a seeded D1 database', () => {
+      const repoRoot = findRepoRoot()
+      const appDir = path.resolve(repoRoot, 'apps/sophia-ai-factory')
+      const scriptPath = path.resolve(appDir, 'scripts/collect-d1-schema-snapshot.mjs')
+      const wranglerToml = path.resolve(appDir, 'wrangler.toml')
+      const tempDir = makeTempDir()
+      const persistDir = path.join(tempDir, 'wrangler-state')
+      const ledgerFile = path.join(tempDir, 'local-ledger.json')
+      const schemaFile = path.join(tempDir, 'local-schema.json')
+
+      const seedSql = [
+        'CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);',
+        "INSERT INTO d1_migrations (name) VALUES ('0001_init.sql'), ('0483_better_auth_two_factor_schema.sql');",
+        'CREATE TABLE IF NOT EXISTS user (id TEXT PRIMARY KEY, email TEXT NOT NULL, twoFactorEnabled INTEGER DEFAULT 0);',
+      ].join(' ')
+
+      execFileSync(
+        'npx',
+        [
+          'wrangler',
+          'd1',
+          'execute',
+          'sophia-raas-db',
+          '--config',
+          wranglerToml,
+          '--local',
+          '--persist-to',
+          persistDir,
+          '--command',
+          seedSql,
+        ],
+        {
+          cwd: appDir,
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe'],
+          maxBuffer: 20 * 1024 * 1024,
+        }
+      )
+
+      const stdout = execFileSync(
+        process.execPath,
+        [
+          scriptPath,
+          '--db-name',
+          'sophia-raas-db',
+          '--target-env',
+          'local-test',
+          '--config',
+          wranglerToml,
+          '--local',
+          '--persist-to',
+          persistDir,
+          '--ledger-file',
+          ledgerFile,
+          '--schema-file',
+          schemaFile,
+        ],
+        {
+          cwd: appDir,
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe'],
+          maxBuffer: 20 * 1024 * 1024,
+        }
+      )
+
+      const summary = JSON.parse(stdout)
+      expect(summary.ok).toBe(true)
+      expect(summary.databaseId).toBe('78bd1961-b62d-43bb-b551-0c5d7d389506')
+
+      const ledgerJson = JSON.parse(fs.readFileSync(ledgerFile, 'utf8'))
+      expect(ledgerJson.databaseId).toBe('78bd1961-b62d-43bb-b551-0c5d7d389506')
+      expect(ledgerJson.dbName).toBe('sophia-raas-db')
+      expect(ledgerJson.targetEnv).toBe('local-test')
+      expect(typeof ledgerJson.collectedAt).toBe('string')
+      expect(ledgerJson.entries).toEqual([
+        '0001_init.sql',
+        '0483_better_auth_two_factor_schema.sql',
+      ])
+
+      const schemaJson = JSON.parse(fs.readFileSync(schemaFile, 'utf8'))
+      expect(schemaJson.databaseId).toBe('78bd1961-b62d-43bb-b551-0c5d7d389506')
+      expect(schemaJson.dbName).toBe('sophia-raas-db')
+      expect(schemaJson.targetEnv).toBe('local-test')
+      expect(typeof schemaJson.collectedAt).toBe('string')
+
+      expect(schemaJson.tables).toContain('user')
+      expect(schemaJson.tables).toContain('d1_migrations')
+      for (const tbl of schemaJson.tables) {
+        expect(tbl.startsWith('_cf_')).toBe(false)
+        expect(tbl.startsWith('sqlite_')).toBe(false)
+      }
+      for (const tbl of Object.keys(schemaJson.columns)) {
+        expect(tbl.startsWith('_cf_')).toBe(false)
+        expect(tbl.startsWith('sqlite_')).toBe(false)
+      }
+
+      expect(schemaJson.columnDetails.user.twoFactorEnabled).toEqual({
+        type: 'INTEGER',
+        notnull: 0,
+        dflt_value: '0',
+      })
+    }, 30_000)
   })
 
   describe('deploy.yml live D1 evidence collector wiring', () => {

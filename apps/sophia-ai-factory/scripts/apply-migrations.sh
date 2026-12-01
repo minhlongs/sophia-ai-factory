@@ -142,7 +142,7 @@ load_migration_ledger() {
           if (!row || typeof row.name !== "string" || row.name.trim() === "") {
             throw new Error("Invalid ledger row missing string name: " + JSON.stringify(row));
           }
-          const canonical = row.name.trim().replace(/\.sql$/i, "");
+          const canonical = row.name.trim().replace(/\.sql$/i, "") + ".sql";
           if (seen.has(canonical)) {
             duplicates.add(canonical);
           } else {
@@ -174,7 +174,7 @@ load_migration_ledger() {
 }
 
 is_migration_recorded_in_ledger() {
-  local mig_name="${1%.sql}"
+  local mig_name="${1%.sql}.sql"
   if [ "$LEDGER_LOADED" -ne 1 ]; then
     if ! load_migration_ledger; then
       return 2
@@ -1378,17 +1378,18 @@ if [ "$DELTA_HAS_0474" -eq 1 ]; then
     fi
     echo "   OK: Schema verification passed for ${MIGRATION_0474_NAME}"
 
-    echo "   Recording ${MIGRATION_0474_NAME} into d1_migrations ledger..."
-    ledger_insert_0474="INSERT OR IGNORE INTO d1_migrations (name, applied_at) VALUES ('${MIGRATION_0474_NAME}', CURRENT_TIMESTAMP), ('${MIGRATION_0474_NAME}.sql', CURRENT_TIMESTAMP);"
+    ledger_name_0474="${MIGRATION_0474_NAME%.sql}.sql"
+    echo "   Recording ${ledger_name_0474} into d1_migrations ledger..."
+    ledger_insert_0474="INSERT OR IGNORE INTO d1_migrations (name, applied_at) VALUES ('${ledger_name_0474}', CURRENT_TIMESTAMP);"
     if ! run_wrangler d1 execute "$DB_NAME" \
       --config "$WRANGLER_CONFIG" \
       "${WRANGLER_SCOPE_ARGS[@]}" \
       --command "$ledger_insert_0474"; then
-      echo "FATAL ERROR: Failed to record ${MIGRATION_0474_NAME} in d1_migrations ledger!" >&2
+      echo "FATAL ERROR: Failed to record ${ledger_name_0474} in d1_migrations ledger!" >&2
       exit 1
     fi
 
-    LEDGER_APPLIED_SET="${LEDGER_APPLIED_SET}${MIGRATION_0474_NAME}"$'\n'
+    LEDGER_APPLIED_SET="${LEDGER_APPLIED_SET}${ledger_name_0474}"$'\n'
     APPLIED_COUNT=$((APPLIED_COUNT + 1))
   fi
 
@@ -1528,17 +1529,18 @@ for m in "${REMAINING_MIGRATIONS[@]+"${REMAINING_MIGRATIONS[@]}"}"; do
   done
 
   # Record applied migration into d1_migrations ledger ONLY after verification succeeds
-  echo "   Recording ${MIGRATION_NAME} into d1_migrations ledger..."
-  ledger_insert_cmd="INSERT OR IGNORE INTO d1_migrations (name, applied_at) VALUES ('${MIGRATION_NAME}', CURRENT_TIMESTAMP), ('${MIGRATION_NAME}.sql', CURRENT_TIMESTAMP);"
+  ledger_name="${MIGRATION_NAME%.sql}.sql"
+  echo "   Recording ${ledger_name} into d1_migrations ledger..."
+  ledger_insert_cmd="INSERT OR IGNORE INTO d1_migrations (name, applied_at) VALUES ('${ledger_name}', CURRENT_TIMESTAMP);"
   if ! run_wrangler d1 execute "$DB_NAME" \
     --config "$WRANGLER_CONFIG" \
     "${WRANGLER_SCOPE_ARGS[@]}" \
     --command "$ledger_insert_cmd"; then
-    echo "FATAL ERROR: Failed to record ${MIGRATION_NAME} in d1_migrations ledger!" >&2
+    echo "FATAL ERROR: Failed to record ${ledger_name} in d1_migrations ledger!" >&2
     exit 1
   fi
 
-  LEDGER_APPLIED_SET="${LEDGER_APPLIED_SET}${MIGRATION_NAME}"$'\n'
+  LEDGER_APPLIED_SET="${LEDGER_APPLIED_SET}${ledger_name}"$'\n'
   APPLIED_COUNT=$((APPLIED_COUNT + 1))
 done
 

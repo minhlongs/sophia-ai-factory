@@ -40,6 +40,10 @@ interface PhysicalSchemaState {
   indexes: string[]
   indexSql?: Record<string, string>
   tableSql?: Record<string, string>
+  columnDetails?: Record<
+    string,
+    Record<string, { type?: string; notnull?: number; dflt_value?: string | null }>
+  >
 }
 
 function buildCompletePhysicalSchema(
@@ -80,6 +84,11 @@ function buildCompletePhysicalSchema(
     },
     tableSql: {
       pilot_affiliate_performance_entries: "CREATE TABLE pilot_affiliate_performance_entries (id TEXT PRIMARY KEY, org_id TEXT NOT NULL, user_id TEXT NOT NULL, external_ref_id TEXT NOT NULL, UNIQUE (org_id, user_id, external_ref_id))",
+    },
+    columnDetails: {
+      user: {
+        twoFactorEnabled: { type: 'INTEGER', notnull: 0, dflt_value: '0' },
+      },
     },
   }
 }
@@ -991,23 +1000,40 @@ describe('Permanent Deployment Schema Guard', () => {
     expect(result.violations).toEqual([])
   })
 
-  it('24. rejects duplicate canonical ledger names (bare + .sql or duplicate rows) and ambiguous/malformed entries', () => {
+  it('24. accepts exact historical dual-format pair (<stem> + <stem>.sql) with telemetry while rejecting duplicate identical raw entries and ambiguous/malformed entries', () => {
     const baseLedger = MANIFEST_FILENAMES.filter(
       (f: string) => f !== '0483_better_auth_two_factor_user_column.sql'
     )
-    const ledgerWithDuplicate = [...baseLedger, '0001-init']
 
+    // Exact historical dual-format pair: "0001-init" + "0001-init.sql" -> accepted as ONE canonical identity
+    const ledgerWithDualFormatPair = [...baseLedger, '0001-init']
+    const dualResult = evaluateDeploymentSchemaGuard({
+      env: 'production',
+      dbName: 'sophia-raas-db',
+      commitSha: 'sha-dual-format-ledger',
+      diskMigrations: TRACKED_DISK_MIGRATIONS,
+      manifest: REAL_MANIFEST,
+      ledgerEntries: ledgerWithDualFormatPair,
+      physicalSchema: buildCompletePhysicalSchema(REAL_MANIFEST.migrations),
+      founderApprovedExceptions: FOUNDER_0483_APPROVAL,
+    })
+    expect(dualResult.ok).toBe(true)
+    expect(dualResult.status).toBe('PASS')
+    expect(dualResult.dualFormatEntries).toEqual(['0001-init.sql'])
+    expect(dualResult.violations).toEqual([])
+
+    // Duplicate identical raw entries -> DUPLICATE_LEDGER_ENTRY
+    const ledgerWithExactDuplicate = [...baseLedger, '0001-init.sql']
     const dupResult = evaluateDeploymentSchemaGuard({
       env: 'production',
       dbName: 'sophia-raas-db',
       commitSha: 'sha-dup-ledger',
       diskMigrations: TRACKED_DISK_MIGRATIONS,
       manifest: REAL_MANIFEST,
-      ledgerEntries: ledgerWithDuplicate,
+      ledgerEntries: ledgerWithExactDuplicate,
       physicalSchema: buildCompletePhysicalSchema(REAL_MANIFEST.migrations),
       founderApprovedExceptions: FOUNDER_0483_APPROVAL,
     })
-
     expect(dupResult.ok).toBe(false)
     expect(dupResult.status).toBe('BLOCKED')
     expect(
@@ -1017,8 +1043,16 @@ describe('Permanent Deployment Schema Guard', () => {
       )
     ).toBe(true)
 
+    // Duplicate bare raw entries -> DUPLICATE_LEDGER_ENTRY
+    const dupBare = normalizeLedgerSet(['0526_publishing_jobs_dispatch_generation', '0526_publishing_jobs_dispatch_generation'], {
+      manifestFilenames: MANIFEST_FILENAMES,
+    })
+    expect(
+      dupBare.violations.some((v: { code: string }) => v.code === 'DUPLICATE_LEDGER_ENTRY')
+    ).toBe(true)
+
     const ambiguousCheck = normalizeLedgerSet(
-      ['0001-init.sql', 'migrations/0002-payment-events.sql', '0003-better-auth.sql.sql', ''],
+      ['0001-init.sql', 'migrations/0002-payment-events.sql', '0003-better-auth.sql.sql', '0004-bad.SQL', ''],
       { manifestFilenames: MANIFEST_FILENAMES }
     )
     expect(
@@ -1225,5 +1259,249 @@ describe('Permanent Deployment Schema Guard', () => {
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true })
     }
+  })
+
+  it('28. F1: validates complete 0483 column equivalence (INTEGER, nullable, DEFAULT 0) via columnDetails and tableSql.user fallback, failing closed even with Founder approval', () => {
+    const ledger = MANIFEST_FILENAMES.filter(
+      (f: string) => f !== '0483_better_auth_two_factor_user_column.sql'
+    )
+    const baseSchema = buildCompletePhysicalSchema(REAL_MANIFEST.migrations)
+
+    // Wrong type (TEXT) via columnDetails -> PARTIAL_SCHEMA_EQUIVALENCE even with FOUNDER_0483_APPROVAL
+    const wrongType = evaluateDeploymentSchemaGuard({
+      env: 'production',
+      dbName: 'sophia-raas-db',
+      commitSha: 'sha-0483-wrong-type',
+      diskMigrations: TRACKED_DISK_MIGRATIONS,
+      manifest: REAL_MANIFEST,
+      ledgerEntries: ledger,
+      physicalSchema: {
+        ...baseSchema,
+        columnDetails: {
+          user: { twoFactorEnabled: { type: 'TEXT', notnull: 0, dflt_value: '0' } },
+        },
+      },
+      founderApprovedExceptions: FOUNDER_0483_APPROVAL,
+    })
+    expect(wrongType.ok).toBe(false)
+    expect(
+      wrongType.violations.some(
+        (v: { code: string; migration?: string }) =>
+          v.code === 'PARTIAL_SCHEMA_EQUIVALENCE' &&
+          v.migration === '0483_better_auth_two_factor_user_column.sql'
+      )
+    ).toBe(true)
+
+    // Wrong nullability (NOT NULL) via columnDetails -> PARTIAL_SCHEMA_EQUIVALENCE
+    const notNull = evaluateDeploymentSchemaGuard({
+      env: 'production',
+      dbName: 'sophia-raas-db',
+      commitSha: 'sha-0483-not-null',
+      diskMigrations: TRACKED_DISK_MIGRATIONS,
+      manifest: REAL_MANIFEST,
+      ledgerEntries: ledger,
+      physicalSchema: {
+        ...baseSchema,
+        columnDetails: {
+          user: { twoFactorEnabled: { type: 'INTEGER', notnull: 1, dflt_value: '0' } },
+        },
+      },
+      founderApprovedExceptions: FOUNDER_0483_APPROVAL,
+    })
+    expect(notNull.ok).toBe(false)
+    expect(
+      notNull.violations.some((v: { code: string }) => v.code === 'PARTIAL_SCHEMA_EQUIVALENCE')
+    ).toBe(true)
+
+    // Missing DEFAULT 0 via tableSql.user fallback (when columnDetails absent) -> PARTIAL_SCHEMA_EQUIVALENCE
+    const missingDefaultTableSql = evaluateDeploymentSchemaGuard({
+      env: 'production',
+      dbName: 'sophia-raas-db',
+      commitSha: 'sha-0483-no-default',
+      diskMigrations: TRACKED_DISK_MIGRATIONS,
+      manifest: REAL_MANIFEST,
+      ledgerEntries: ledger,
+      physicalSchema: {
+        ...baseSchema,
+        columnDetails: undefined,
+        tableSql: {
+          ...baseSchema.tableSql,
+          user: 'CREATE TABLE "user" (id TEXT PRIMARY KEY, "twoFactorEnabled" INTEGER)',
+        },
+      },
+      founderApprovedExceptions: FOUNDER_0483_APPROVAL,
+    })
+    expect(missingDefaultTableSql.ok).toBe(false)
+    expect(
+      missingDefaultTableSql.violations.some(
+        (v: { code: string }) => v.code === 'PARTIAL_SCHEMA_EQUIVALENCE'
+      )
+    ).toBe(true)
+
+    // Valid tableSql.user fallback (when columnDetails absent) -> PASS
+    const validTableSql = evaluateDeploymentSchemaGuard({
+      env: 'production',
+      dbName: 'sophia-raas-db',
+      commitSha: 'sha-0483-valid-tablesql',
+      diskMigrations: TRACKED_DISK_MIGRATIONS,
+      manifest: REAL_MANIFEST,
+      ledgerEntries: ledger,
+      physicalSchema: {
+        ...baseSchema,
+        columnDetails: undefined,
+        tableSql: {
+          ...baseSchema.tableSql,
+          user: 'CREATE TABLE "user" (id TEXT PRIMARY KEY, "twoFactorEnabled" INTEGER DEFAULT 0)',
+        },
+      },
+      founderApprovedExceptions: FOUNDER_0483_APPROVAL,
+    })
+    expect(validTableSql.ok).toBe(true)
+    expect(validTableSql.status).toBe('PASS')
+  })
+
+  it('29. F2: requires --ledger-file and --schema-file in pre-mutation mode and runs ledger + ghost-ledger checks while allowing pending migrations', () => {
+    // Omitting snapshot files in pre-mutation mode fails closed with MISSING_SNAPSHOT_INPUT
+    const missingPre = runCli(
+      [
+        '--mode',
+        'pre-mutation',
+        '--target-env',
+        'production',
+        '--db-name',
+        'sophia-raas-db',
+        '--manifest',
+        MANIFEST_PATH,
+        '--migrations-dir',
+        MIGRATIONS_DIR,
+      ],
+      { silent: true, setExitCode: false }
+    )
+    expect(missingPre.ok).toBe(false)
+    expect(
+      missingPre.violations.filter((v: { code: string }) => v.code === 'MISSING_SNAPSHOT_INPUT')
+    ).toHaveLength(2)
+
+    // Pre-mutation detects GHOST_LEDGER_MISSING_SCHEMA when a recorded migration is missing its schema
+    const preGhost = evaluateDeploymentSchemaGuard({
+      mode: 'pre-mutation',
+      env: 'production',
+      dbName: 'sophia-raas-db',
+      diskMigrations: REAL_DISK_MIGRATIONS,
+      manifest: REAL_MANIFEST,
+      ledgerEntries: ['0525_publishing_jobs_execution_ownership.sql'],
+      physicalSchema: { tables: [], columns: {}, indexes: [] },
+    })
+    expect(preGhost.ok).toBe(false)
+    expect(
+      preGhost.violations.some(
+        (v: { code: string; migration?: string }) =>
+          v.code === 'GHOST_LEDGER_MISSING_SCHEMA' &&
+          v.migration === '0525_publishing_jobs_execution_ownership.sql'
+      )
+    ).toBe(true)
+
+    // Pre-mutation CLI passes with valid structured snapshots even when migrations are pending
+    const nowIso = '2026-12-02T01:45:00.000Z'
+    const freshIso = '2026-12-02T01:40:00.000Z'
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sophia-guard-pre-'))
+    try {
+      const ledgerFile = path.join(tmpDir, 'ledger.json')
+      const schemaFile = path.join(tmpDir, 'schema.json')
+      fs.writeFileSync(
+        ledgerFile,
+        JSON.stringify({
+          dbName: 'sophia-raas-db',
+          targetEnv: 'production',
+          collectedAt: freshIso,
+          entries: [],
+        })
+      )
+      fs.writeFileSync(
+        schemaFile,
+        JSON.stringify({
+          dbName: 'sophia-raas-db',
+          targetEnv: 'production',
+          collectedAt: freshIso,
+          tables: [],
+          columns: {},
+          indexes: [],
+        })
+      )
+      const preCliPass = runCli(
+        [
+          '--mode',
+          'pre-mutation',
+          '--target-env',
+          'production',
+          '--db-name',
+          'sophia-raas-db',
+          '--manifest',
+          MANIFEST_PATH,
+          '--migrations-dir',
+          MIGRATIONS_DIR,
+          '--ledger-file',
+          ledgerFile,
+          '--schema-file',
+          schemaFile,
+        ],
+        { silent: true, setExitCode: false, nowIso }
+      )
+      expect(preCliPass.ok).toBe(true)
+      expect(preCliPass.status).toBe('PASS')
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  it('30. F3: rejects bare JSON arrays and missing/empty/future snapshot metadata in parseAndValidateSnapshot', () => {
+    const nowIso = '2026-12-02T01:45:00.000Z'
+    const futureIso = '2026-12-02T02:00:00.000Z'
+
+    // Bare JSON array rejected
+    const bareArray = parseAndValidateSnapshot({
+      payload: ['0001-init.sql'],
+      kind: 'ledger',
+      expectedDbName: 'sophia-raas-db',
+      expectedEnv: 'production',
+      nowIso,
+    })
+    expect(
+      bareArray.violations.some((v: { code: string }) => v.code === 'INVALID_SNAPSHOT_FORMAT')
+    ).toBe(true)
+
+    // Missing dbName, targetEnv, collectedAt rejected
+    const missingMeta = parseAndValidateSnapshot({
+      payload: { entries: ['0001-init.sql'] },
+      kind: 'ledger',
+      expectedDbName: 'sophia-raas-db',
+      expectedEnv: 'production',
+      nowIso,
+    })
+    expect(
+      missingMeta.violations.filter((v: { code: string }) => v.code === 'INVALID_SNAPSHOT_FORMAT')
+    ).toHaveLength(2)
+    expect(
+      missingMeta.violations.some((v: { code: string }) => v.code === 'STALE_SNAPSHOT')
+    ).toBe(true)
+
+    // Future collectedAt rejected
+    const futureSnap = parseAndValidateSnapshot({
+      payload: {
+        dbName: 'sophia-raas-db',
+        targetEnv: 'production',
+        collectedAt: futureIso,
+        tables: [],
+        columns: {},
+        indexes: [],
+      },
+      kind: 'schema',
+      expectedDbName: 'sophia-raas-db',
+      expectedEnv: 'production',
+      nowIso,
+    })
+    expect(
+      futureSnap.violations.some((v: { code: string }) => v.code === 'STALE_SNAPSHOT')
+    ).toBe(true)
   })
 })

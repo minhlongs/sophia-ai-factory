@@ -19,10 +19,76 @@ import { fileURLToPath } from 'node:url'
 export const LEDGER_SQL = 'SELECT name FROM d1_migrations ORDER BY id ASC;'
 
 export const MASTER_SQL =
-  "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type IN ('table', 'index') AND name NOT LIKE 'sqlite_%';"
+  "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type IN ('table', 'index') AND SUBSTR(name, 1, 7) != 'sqlite_' AND SUBSTR(name, 1, 4) != '_cf_';"
 
 export const COLUMNS_SQL =
-  "SELECT m.name AS tbl, p.name AS col, p.type AS col_type, p.notnull, p.dflt_value FROM sqlite_master m JOIN pragma_table_info(m.name) p WHERE m.type = 'table' AND m.name NOT LIKE 'sqlite_%';"
+  'SELECT m.name AS tbl, p.name AS col, p.type AS col_type, p."notnull" AS is_notnull, p.dflt_value FROM sqlite_master m JOIN pragma_table_info(m.name) p WHERE m.type = \'table\' AND SUBSTR(m.name, 1, 7) != \'sqlite_\' AND SUBSTR(m.name, 1, 4) != \'_cf_\';'
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export function isInternalSqliteOrD1Name(name) {
+  return typeof name === 'string' && (name.startsWith('sqlite_') || name.startsWith('_cf_'))
+}
+
+export function resolveDatabaseIdFromConfig(configPath, dbName) {
+  if (!configPath || typeof configPath !== 'string') {
+    throw new Error('Missing wrangler config path for database_id resolution.')
+  }
+  if (!fs.existsSync(configPath)) {
+    throw new Error(`Wrangler config file not found: ${configPath}`)
+  }
+
+  const content = fs.readFileSync(configPath, 'utf8')
+  const lines = content.split(/\r?\n/)
+  let inD1Block = false
+  let currentName = null
+  let currentId = null
+
+  const checkBlock = () => {
+    if (inD1Block && currentName === dbName) {
+      if (!currentId || !UUID_RE.test(currentId)) {
+        throw new Error(
+          `Database "${dbName}" in ${configPath} has missing or invalid database_id UUID.`
+        )
+      }
+      return currentId
+    }
+    return null
+  }
+
+  for (const rawLine of lines) {
+    const line = rawLine.replace(/#.*$/, '').trim()
+    if (!line) continue
+
+    if (line.startsWith('[')) {
+      const matched = checkBlock()
+      if (matched) return matched
+      inD1Block = line === '[[d1_databases]]'
+      currentName = null
+      currentId = null
+      continue
+    }
+
+    if (!inD1Block) continue
+
+    const nameMatch = line.match(/^database_name\s*=\s*"([^"]+)"/)
+    if (nameMatch) {
+      currentName = nameMatch[1].trim()
+      continue
+    }
+    const idMatch = line.match(/^database_id\s*=\s*"([^"]+)"/)
+    if (idMatch) {
+      currentId = idMatch[1].trim()
+    }
+  }
+
+  const matched = checkBlock()
+  if (matched) return matched
+
+  throw new Error(
+    `Database "${dbName}" is not declared in [[d1_databases]] in ${configPath}.`
+  )
+}
 
 export function parseCliArgs(argv) {
   const args = {}
@@ -64,7 +130,7 @@ export function validateCliArgs(args) {
     throw new Error('Specify exactly one execution target flag: --remote or --local.')
   }
 
-  return {
+  const result = {
     dbName: args['db-name'].trim(),
     targetEnv: args['target-env'].trim(),
     config: args.config.trim(),
@@ -72,13 +138,19 @@ export function validateCliArgs(args) {
     ledgerFile: args['ledger-file'].trim(),
     schemaFile: args['schema-file'].trim(),
   }
+
+  if (typeof args['persist-to'] === 'string' && args['persist-to'].trim().length > 0 && args['persist-to'] !== 'true') {
+    result.persistTo = args['persist-to'].trim()
+  }
+
+  return result
 }
 
-export function buildWranglerArgs({ dbName, config, modeFlag, sql }) {
+export function buildWranglerArgs({ dbName, config, modeFlag, persistTo, sql }) {
   if (!/^\s*SELECT\b/i.test(sql)) {
     throw new Error(`Refusing to execute non-SELECT SQL statement: ${sql}`)
   }
-  return [
+  const args = [
     'wrangler',
     'd1',
     'execute',
@@ -86,10 +158,12 @@ export function buildWranglerArgs({ dbName, config, modeFlag, sql }) {
     '--config',
     config,
     modeFlag,
-    '--json',
-    '--command',
-    sql,
   ]
+  if (persistTo) {
+    args.push('--persist-to', persistTo)
+  }
+  args.push('--json', '--command', sql)
+  return args
 }
 
 export function parseWranglerJsonOutput(rawStdout, label) {
@@ -114,7 +188,7 @@ export function parseWranglerJsonOutput(rawStdout, label) {
   if (!first || typeof first !== 'object') {
     throw new Error(`Wrangler JSON result[0] for ${label} is malformed.`)
   }
-  if (first.success === false) {
+  if (first.success === false || first.error) {
     throw new Error(`Wrangler query failed for ${label}.`)
   }
   if (!Array.isArray(first.results)) {
@@ -132,7 +206,10 @@ export function defaultExecWrangler(wranglerArgs) {
   })
 }
 
-export function buildLedgerSnapshot({ dbName, targetEnv, collectedAt, rows }) {
+export function buildLedgerSnapshot({ dbName, databaseId, targetEnv, collectedAt, rows }) {
+  if (typeof databaseId !== 'string' || !UUID_RE.test(databaseId)) {
+    throw new Error('Malformed ledger snapshot metadata: expected valid UUID "databaseId".')
+  }
   const entries = []
   for (const row of rows) {
     if (!row || typeof row !== 'object' || typeof row.name !== 'string' || row.name.length === 0) {
@@ -143,13 +220,24 @@ export function buildLedgerSnapshot({ dbName, targetEnv, collectedAt, rows }) {
 
   return {
     dbName,
+    databaseId,
     targetEnv,
     collectedAt,
     entries,
   }
 }
 
-export function buildSchemaSnapshot({ dbName, targetEnv, collectedAt, masterRows, columnRows }) {
+export function buildSchemaSnapshot({
+  dbName,
+  databaseId,
+  targetEnv,
+  collectedAt,
+  masterRows,
+  columnRows,
+}) {
+  if (typeof databaseId !== 'string' || !UUID_RE.test(databaseId)) {
+    throw new Error('Malformed schema snapshot metadata: expected valid UUID "databaseId".')
+  }
   const tableSet = new Set()
   const indexSet = new Set()
   const tableSql = {}
@@ -158,6 +246,9 @@ export function buildSchemaSnapshot({ dbName, targetEnv, collectedAt, masterRows
   for (const row of masterRows) {
     if (!row || typeof row !== 'object' || typeof row.type !== 'string' || typeof row.name !== 'string') {
       throw new Error('Malformed sqlite_master row: expected string "type" and "name".')
+    }
+    if (isInternalSqliteOrD1Name(row.name)) {
+      throw new Error(`Unauthorized internal sqlite/D1 object leaked into sqlite_master result: ${row.name}`)
     }
     if (row.type === 'table') {
       tableSet.add(row.name)
@@ -173,29 +264,72 @@ export function buildSchemaSnapshot({ dbName, targetEnv, collectedAt, masterRows
   }
 
   const columnsMap = new Map()
+  const columnDetailsMap = new Map()
   for (const row of columnRows) {
     if (!row || typeof row !== 'object' || typeof row.tbl !== 'string' || typeof row.col !== 'string') {
       throw new Error('Malformed pragma_table_info row: expected string "tbl" and "col".')
     }
+    if (isInternalSqliteOrD1Name(row.tbl)) {
+      throw new Error(`Unauthorized internal sqlite/D1 table leaked into pragma_table_info result: ${row.tbl}`)
+    }
+    if (typeof row.col_type !== 'string') {
+      throw new Error(`Malformed pragma_table_info row for ${row.tbl}.${row.col}: expected string "col_type".`)
+    }
+    const rawNotNull = row.is_notnull ?? row.notnull
+    if (rawNotNull !== 0 && rawNotNull !== 1) {
+      throw new Error(
+        `Malformed pragma_table_info row for ${row.tbl}.${row.col}: expected 0 or 1 for "is_notnull".`
+      )
+    }
+    if (row.dflt_value !== null && row.dflt_value !== undefined && typeof row.dflt_value !== 'string') {
+      throw new Error(
+        `Malformed pragma_table_info row for ${row.tbl}.${row.col}: expected string or null for "dflt_value".`
+      )
+    }
+
     if (!columnsMap.has(row.tbl)) {
       columnsMap.set(row.tbl, new Set())
+      columnDetailsMap.set(row.tbl, new Map())
     }
     columnsMap.get(row.tbl).add(row.col)
+    columnDetailsMap.get(row.tbl).set(row.col, {
+      type: row.col_type,
+      notnull: rawNotNull,
+      dflt_value: row.dflt_value ?? null,
+    })
   }
 
   const tables = [...tableSet].sort((a, b) => a.localeCompare(b))
+  if (tables.length === 0) {
+    throw new Error('Incomplete D1 schema introspection: sqlite_master returned zero tables.')
+  }
+  for (const tbl of tables) {
+    if (!columnsMap.has(tbl) || columnsMap.get(tbl).size === 0) {
+      throw new Error(`Incomplete D1 schema introspection: missing column metadata for table "${tbl}".`)
+    }
+  }
+
   const indexes = [...indexSet].sort((a, b) => a.localeCompare(b))
   const columns = {}
+  const columnDetails = {}
   for (const tbl of [...columnsMap.keys()].sort((a, b) => a.localeCompare(b))) {
-    columns[tbl] = [...columnsMap.get(tbl)].sort((a, b) => a.localeCompare(b))
+    const sortedCols = [...columnsMap.get(tbl)].sort((a, b) => a.localeCompare(b))
+    columns[tbl] = sortedCols
+    columnDetails[tbl] = {}
+    const detailsForTable = columnDetailsMap.get(tbl)
+    for (const col of sortedCols) {
+      columnDetails[tbl][col] = detailsForTable.get(col)
+    }
   }
 
   return {
     dbName,
+    databaseId,
     targetEnv,
     collectedAt,
     tables,
     columns,
+    columnDetails,
     indexes,
     tableSql,
     indexSql,
@@ -203,33 +337,36 @@ export function buildSchemaSnapshot({ dbName, targetEnv, collectedAt, masterRows
 }
 
 export function collectD1SchemaSnapshot(options, deps = {}) {
-  const { dbName, targetEnv, config, modeFlag, ledgerFile, schemaFile } = options
+  const { dbName, targetEnv, config, modeFlag, persistTo, ledgerFile, schemaFile } = options
   const execWrangler = deps.execWrangler ?? defaultExecWrangler
   const collectedAt = deps.collectedAt ?? new Date().toISOString()
+  const databaseId = deps.databaseId ?? resolveDatabaseIdFromConfig(config, dbName)
 
   const ledgerStdout = execWrangler(
-    buildWranglerArgs({ dbName, config, modeFlag, sql: LEDGER_SQL })
+    buildWranglerArgs({ dbName, config, modeFlag, persistTo, sql: LEDGER_SQL })
   )
   const ledgerRows = parseWranglerJsonOutput(ledgerStdout, 'd1_migrations ledger')
 
   const masterStdout = execWrangler(
-    buildWranglerArgs({ dbName, config, modeFlag, sql: MASTER_SQL })
+    buildWranglerArgs({ dbName, config, modeFlag, persistTo, sql: MASTER_SQL })
   )
   const masterRows = parseWranglerJsonOutput(masterStdout, 'sqlite_master objects')
 
   const columnsStdout = execWrangler(
-    buildWranglerArgs({ dbName, config, modeFlag, sql: COLUMNS_SQL })
+    buildWranglerArgs({ dbName, config, modeFlag, persistTo, sql: COLUMNS_SQL })
   )
   const columnRows = parseWranglerJsonOutput(columnsStdout, 'pragma_table_info columns')
 
   const ledgerSnapshot = buildLedgerSnapshot({
     dbName,
+    databaseId,
     targetEnv,
     collectedAt,
     rows: ledgerRows,
   })
   const schemaSnapshot = buildSchemaSnapshot({
     dbName,
+    databaseId,
     targetEnv,
     collectedAt,
     masterRows,
@@ -254,6 +391,7 @@ function runCli(argv) {
       {
         ok: true,
         dbName: validated.dbName,
+        databaseId: ledgerSnapshot.databaseId,
         targetEnv: validated.targetEnv,
         collectedAt: ledgerSnapshot.collectedAt,
         ledgerCount: ledgerSnapshot.entries.length,
