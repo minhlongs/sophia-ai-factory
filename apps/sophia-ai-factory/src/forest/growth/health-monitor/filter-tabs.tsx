@@ -24,13 +24,13 @@ export function HealthMonitorHeader({
   onRefresh,
 }: HealthMonitorHeaderProps) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-5 rounded-xl border border-zinc-800 bg-gradient-to-r from-zinc-900/90 via-zinc-900/60 to-zinc-950">
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-5 rounded-xl border border-outline-variant/30 bg-surface-container-low">
       <div>
         <div className="flex items-center gap-2.5">
           <div className="p-2 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20">
             <ShieldAlert className="w-5 h-5" />
           </div>
-          <h2 className="text-lg font-bold text-white tracking-tight">
+          <h2 className="text-lg font-bold text-on-surface tracking-tight">
             {isVi
               ? 'Trợ Lý AI Giữ Chân Khách Hàng & Chống Rời Bỏ'
               : 'Autonomous Client Retention & Anti-Churn AI Guardian'}
@@ -39,7 +39,7 @@ export function HealthMonitorHeader({
             R1 Live
           </span>
         </div>
-        <p className="mt-1 text-xs text-zinc-400 max-w-2xl">
+        <p className="mt-1 text-xs text-on-surface-variant max-w-2xl">
           {isVi
             ? 'Thuật toán tính điểm Sức khỏe 4 yếu tố (0–100) theo thời gian thực từ D1. Tự động cảnh báo qua Telegram & Email khi điểm < 40 kèm can thiệp 1-Click cho Founder.'
             : 'Real-time 4-factor Customer Health scoring (0–100) from D1 telemetry. Automated Resend & Telegram alerts when health < 40 with 1-Click Founder credit grant.'}
@@ -47,9 +47,10 @@ export function HealthMonitorHeader({
       </div>
 
       <button
+        type="button"
         onClick={onRefresh}
         disabled={isRefreshing}
-        className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium border border-zinc-700/60 transition shadow-sm disabled:opacity-50 self-start sm:self-auto"
+        className="inline-flex min-h-[44px] items-center gap-2 px-3.5 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-xs font-medium border border-outline-variant/30 transition shadow-sm disabled:opacity-50 self-start sm:self-auto"
       >
         <RefreshCw
           className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-emerald-400' : ''}`}
@@ -80,45 +81,49 @@ export function FilterTabs({
   const healthyCount = customers.filter((c) => c.status === 'HEALTHY').length;
 
   return (
-    <div className="flex items-center gap-2 border-b border-zinc-800 pb-3">
+    <div className="flex flex-wrap items-center gap-2 border-b border-outline-variant/30 pb-3">
       <button
+        type="button"
         onClick={() => setFilter('ALL')}
-        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+        className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-medium transition ${
           filter === 'ALL'
-            ? 'bg-zinc-800 text-white border border-zinc-700'
-            : 'text-zinc-400 hover:text-zinc-200'
+            ? 'bg-surface-container-high text-on-surface border border-outline-variant/40'
+            : 'text-on-surface-variant hover:text-on-surface'
         }`}
       >
         {isVi ? 'Tất cả' : 'All'} ({customers.length})
       </button>
       <button
+        type="button"
         onClick={() => setFilter('CRITICAL_CHURN_RISK')}
-        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${
+        className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${
           filter === 'CRITICAL_CHURN_RISK'
             ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-            : 'text-zinc-400 hover:text-rose-300'
+            : 'text-on-surface-variant hover:text-rose-300'
         }`}
       >
         <span className="w-2 h-2 rounded-full bg-rose-500" />
         {isVi ? 'Nguy cơ cao (<40)' : 'Critical Risk'} ({criticalCount})
       </button>
       <button
+        type="button"
         onClick={() => setFilter('WARNING')}
-        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${
+        className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${
           filter === 'WARNING'
             ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-            : 'text-zinc-400 hover:text-amber-300'
+            : 'text-on-surface-variant hover:text-amber-300'
         }`}
       >
         <span className="w-2 h-2 rounded-full bg-amber-500" />
         {isVi ? 'Cảnh báo (40-69)' : 'Warning'} ({warningCount})
       </button>
       <button
+        type="button"
         onClick={() => setFilter('HEALTHY')}
-        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${
+        className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${
           filter === 'HEALTHY'
             ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-            : 'text-zinc-400 hover:text-emerald-300'
+            : 'text-on-surface-variant hover:text-emerald-300'
         }`}
       >
         <span className="w-2 h-2 rounded-full bg-emerald-500" />

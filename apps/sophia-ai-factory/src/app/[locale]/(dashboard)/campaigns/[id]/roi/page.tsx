@@ -1,86 +1,310 @@
-import * as React from 'react';
-import { Suspense } from 'react';
+export const dynamic = 'force-dynamic';
+
+import type { Metadata } from 'next';
+import { notFound, redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { createServerClient } from '@/seed/db/client';
+import { resolveOrgId } from '@/seed/auth/workspace-access';
 import { RoiStatusBadge } from '@/components/growth/roi-status-badge';
 import { AttributionChart } from '@/components/growth/attribution-chart';
+import { U27ScreenSwitch } from '@/components/stitch/v2/u27/u27-screen-switch';
+import type {
+  U27CampaignRoiStatus,
+  U27CampaignSummary,
+  U27LinkAttributionRow,
+  U27LinkStatus,
+  U27Locale,
+  U27TimelinePoint,
+} from '@/components/stitch/v2/u27/u27-contract';
 
-// Mock data fetcher logic (to be replaced with actual land/tree layer call)
-async function getRoiData(campaignId: string) {
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 500));
+interface CampaignRoiPageProps {
+  params: Promise<{ locale: string; id: string }>;
+}
 
+interface CampaignRow {
+  id: string;
+  title: string | null;
+  topic: string | null;
+  status: string | null;
+  progress: number | null;
+  created_at: string | null;
+}
+
+interface AttributionLinkQueryRow {
+  id: string;
+  code: string;
+  campaignName: string | null;
+  targetUrl: string | null;
+  clicks: number | null;
+  conversions: number | null;
+  pendingUsd: number | null;
+  settledUsd: number | null;
+}
+
+interface TimelineQueryRow {
+  day: string;
+  revenueUsd: number | null;
+  pendingUsd: number | null;
+  settledUsd: number | null;
+  conversions: number | null;
+}
+
+function deriveLinkStatus(
+  clicks: number,
+  pendingUsd: number,
+  settledUsd: number,
+): U27LinkStatus {
+  if (settledUsd > 0 || clicks > 0) {
+    return pendingUsd > 0 && settledUsd === 0 ? 'pending_verification' : 'live';
+  }
+  if (pendingUsd > 0) {
+    return 'pending_verification';
+  }
+  return 'dormant';
+}
+
+function deriveCampaignRoiStatus(
+  rawStatus: string | null,
+  settledUsd: number,
+): U27CampaignRoiStatus {
+  if (rawStatus === 'failed' || rawStatus === 'video_timeout') {
+    return 'culled';
+  }
+  if (settledUsd > 0) {
+    return 'winner';
+  }
+  return 'pending';
+}
+
+export async function generateMetadata({
+  params,
+}: CampaignRoiPageProps): Promise<Metadata> {
+  const { locale: rawLocale } = await params;
+  const locale: U27Locale = rawLocale === 'en' ? 'en' : 'vi';
+  const t = await getTranslations({ locale, namespace: 'Growth' });
+  const fallbackTitle =
+    locale === 'vi' ? 'Bảng điều khiển ROI chiến dịch' : 'Campaign ROI Dashboard';
   return {
-    id: campaignId,
-    name: 'Q3 Viral Shorts Campaign',
-    status: 'winner' as const,
-    totalRoi: 3450.50,
-    cvr: 4.2, // Conversion rate
-    timeline: [
-      { date: '2026-10-01', revenue: 450.25, label: 'Day 1 Surge' },
-      { date: '2026-10-02', revenue: 850.00, label: 'Algorithm Pick-up' },
-      { date: '2026-10-03', revenue: 1200.75, label: 'Peak Traffic' },
-      { date: '2026-10-04', revenue: 949.50, label: 'Steady Decay' },
-    ]
+    title: t.has('roi_dashboard') ? t('roi_dashboard') : fallbackTitle,
   };
 }
 
-async function RoiDashboardClient({ campaignId }: { campaignId: string }) {
-  const data = await getRoiData(campaignId);
-  const t = await getTranslations('Growth');
+export default async function CampaignRoiPage({
+  params,
+}: CampaignRoiPageProps) {
+  const { locale: rawLocale, id: campaignId } = await params;
+  const locale: U27Locale = rawLocale === 'en' ? 'en' : 'vi';
+
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect(`/${locale}/login`);
+  }
+
+  const t = await getTranslations({ locale, namespace: 'Growth' });
+  const d1 = createServerClient();
+  const workspaceId = (await resolveOrgId(user.id, d1)) ?? '';
+
+  let campaignRow: CampaignRow | null = null;
+  try {
+    campaignRow = await d1
+      .prepare(
+        `SELECT id, title, topic, status, progress, created_at
+         FROM campaigns
+         WHERE id = ?1
+           AND (user_id = ?2 OR (?3 != '' AND org_id = ?3))
+         LIMIT 1`,
+      )
+      .bind(campaignId, user.id, workspaceId)
+      .first<CampaignRow>();
+  } catch {
+    campaignRow = null;
+  }
+
+  if (!campaignRow) {
+    notFound();
+  }
+
+  let activeCampaignCount = 1;
+  try {
+    const countRow = await d1
+      .prepare(
+        `SELECT COUNT(*) AS count
+         FROM campaigns
+         WHERE user_id = ?1 OR (?2 != '' AND org_id = ?2)`,
+      )
+      .bind(user.id, workspaceId)
+      .first<{ count: number }>();
+    activeCampaignCount = Math.max(1, Number(countRow?.count ?? 1));
+  } catch {
+    activeCampaignCount = 1;
+  }
+
+  const campaignLinkIdPrefix = `link_${campaignId}_%`;
+  const campaignTitle = campaignRow.title?.trim() ?? '';
+
+  let links: U27LinkAttributionRow[] = [];
+  try {
+    const linkRows = await d1
+      .prepare(
+        `SELECT
+           al.id,
+           al.code,
+           al.campaign_name AS campaignName,
+           ao.product_url AS targetUrl,
+           COALESCE(cl.clicks, 0) AS clicks,
+           COALESCE(cv.conversions, 0) AS conversions,
+           COALESCE(cv.pending_usd, 0) AS pendingUsd,
+           COALESCE(cv.settled_usd, 0) AS settledUsd
+         FROM affiliate_links al
+         LEFT JOIN affiliate_offers ao ON ao.id = al.offer_id
+         LEFT JOIN (
+           SELECT link_id, COUNT(*) AS clicks
+           FROM click_events
+           GROUP BY link_id
+         ) cl ON cl.link_id = al.id
+         LEFT JOIN (
+           SELECT
+             link_id,
+             COUNT(*) AS conversions,
+             SUM(CASE WHEN status = 'pending' THEN commission_usd ELSE 0 END) AS pending_usd,
+             SUM(CASE WHEN status IN ('approved', 'paid') THEN commission_usd ELSE 0 END) AS settled_usd
+           FROM conversion_events
+           GROUP BY link_id
+         ) cv ON cv.link_id = al.id
+         WHERE (al.user_id = ?1 OR (?2 != '' AND al.tenant_id = ?2))
+           AND (
+             EXISTS (
+               SELECT 1
+               FROM affiliate_offers_selected aos
+               WHERE aos.campaign_id = ?3
+                 AND aos.short_code = al.code
+             )
+             OR al.id LIKE ?4
+             OR (?5 != '' AND al.campaign_name = ?5)
+           )
+         ORDER BY al.created_at DESC
+         LIMIT 50`,
+      )
+      .bind(user.id, workspaceId, campaignId, campaignLinkIdPrefix, campaignTitle)
+      .all<AttributionLinkQueryRow>();
+
+    links = (linkRows.results ?? []).map((row) => {
+      const clicks = Number(row.clicks ?? 0);
+      const conversions = Number(row.conversions ?? 0);
+      const pendingUsd = Number(row.pendingUsd ?? 0);
+      const settledUsd = Number(row.settledUsd ?? 0);
+      const conversionRatePct = clicks > 0 ? (conversions / clicks) * 100 : 0;
+
+      return {
+        id: row.id,
+        name:
+          row.campaignName ||
+          campaignRow.title ||
+          (locale === 'vi' ? 'Liên kết chiến dịch' : 'Campaign Link'),
+        code: row.code,
+        targetUrl: row.targetUrl || '—',
+        routingEndpoint: `/api/r/${row.code}`,
+        clicks,
+        conversions,
+        conversionRatePct,
+        pendingUsd,
+        settledUsd,
+        status: deriveLinkStatus(clicks, pendingUsd, settledUsd),
+      };
+    });
+  } catch {
+    links = [];
+  }
+
+  let timeline: U27TimelinePoint[] = [];
+  try {
+    const timelineRows = await d1
+      .prepare(
+        `SELECT
+           date(cv.attributed_at, 'unixepoch') AS day,
+           COALESCE(SUM(cv.commission_usd), 0) AS revenueUsd,
+           COALESCE(SUM(CASE WHEN cv.status = 'pending' THEN cv.commission_usd ELSE 0 END), 0) AS pendingUsd,
+           COALESCE(SUM(CASE WHEN cv.status IN ('approved', 'paid') THEN cv.commission_usd ELSE 0 END), 0) AS settledUsd,
+           COUNT(cv.id) AS conversions
+         FROM conversion_events cv
+         JOIN affiliate_links al ON al.id = cv.link_id
+         WHERE (al.user_id = ?1 OR (?2 != '' AND al.tenant_id = ?2))
+           AND (
+             EXISTS (
+               SELECT 1
+               FROM affiliate_offers_selected aos
+               WHERE aos.campaign_id = ?3
+                 AND aos.short_code = al.code
+             )
+             OR al.id LIKE ?4
+             OR (?5 != '' AND al.campaign_name = ?5)
+           )
+           AND cv.status IN ('pending', 'approved', 'paid')
+         GROUP BY day
+         ORDER BY day DESC
+         LIMIT 90`,
+      )
+      .bind(user.id, workspaceId, campaignId, campaignLinkIdPrefix, campaignTitle)
+      .all<TimelineQueryRow>();
+
+    const convSuffix = locale === 'vi' ? 'chuyển đổi' : 'conversions';
+    timeline = (timelineRows.results ?? [])
+      .filter((row) => Boolean(row.day))
+      .reverse()
+      .map((row) => {
+        const count = Number(row.conversions ?? 0);
+        return {
+          date: row.day,
+          revenue: Number(row.revenueUsd ?? 0),
+          label: `${count} ${convSuffix}`,
+          conversions: count,
+          pendingRevenue: Number(row.pendingUsd ?? 0),
+          settledRevenue: Number(row.settledUsd ?? 0),
+        };
+      });
+  } catch {
+    timeline = [];
+  }
+
+  const totalSettledUsd = links.reduce((sum, item) => sum + item.settledUsd, 0);
+  const roiStatus = deriveCampaignRoiStatus(campaignRow.status, totalSettledUsd);
+
+  const campaignSummary: U27CampaignSummary = {
+    id: campaignRow.id,
+    name:
+      campaignRow.title ||
+      campaignRow.topic ||
+      (locale === 'vi' ? 'Chiến dịch không tên' : 'Untitled Campaign'),
+    topic: campaignRow.topic,
+    rawStatus: campaignRow.status || 'draft',
+    roiStatus,
+    progress: typeof campaignRow.progress === 'number' ? campaignRow.progress : 0,
+    createdAtIso: campaignRow.created_at,
+    activeCampaignCount,
+  };
+
+  const truthBadgeLabel =
+    locale === 'vi' ? 'DỮ LIỆU THỰC · KHÔNG SỐ ẢO' : 'VERIFIED LEDGER · ZERO SYNTHETIC';
 
   return (
-    <div className="bg-white rounded-lg shadow p-6">
-      <div className="flex justify-between items-start mb-6">
-        <div>
-          <h2 className="text-xl font-bold text-gray-900">{data.name}</h2>
-          <p className="text-sm text-gray-500 mt-1">
-            {t.has('campaign_id') ? t('campaign_id') : 'Campaign ID'}: {data.id}
-          </p>
-        </div>
-        <RoiStatusBadge status={data.status} />
-      </div>
-
-      <div className="grid grid-cols-2 gap-4 mb-8">
-        <div className="bg-gray-50 p-4 rounded-md border border-gray-100">
-          <p className="text-xs text-gray-500 uppercase tracking-wide">
-            {t.has('total_revenue') ? t('total_revenue') : 'Total Revenue'}
-          </p>
-          <p className="text-2xl font-bold text-indigo-700">${data.totalRoi.toFixed(2)}</p>
-        </div>
-        <div className="bg-gray-50 p-4 rounded-md border border-gray-100">
-          <p className="text-xs text-gray-500 uppercase tracking-wide">
-            {t.has('conversion_rate') ? t('conversion_rate') : 'Conversion Rate'}
-          </p>
-          <p className="text-2xl font-bold text-amber-700">{data.cvr.toFixed(1)}%</p>
-        </div>
-      </div>
-
-      <div>
-        <h3 className="text-md font-semibold text-gray-900 mb-4">
-          {t.has('revenue_timeline') ? t('revenue_timeline') : 'Revenue Attribution Timeline'}
-        </h3>
-        <AttributionChart data={data.timeline} />
-      </div>
-    </div>
-  );
-}
-
-export default async function CampaignRoiPage({ params }: { params: { id: string } }) {
-  const t = await getTranslations('Growth');
-
-  return (
-    <div className="max-w-4xl mx-auto p-4 space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">
-        {t.has('roi_dashboard') ? t('roi_dashboard') : 'ROI Dashboard'}
-      </h1>
-
-      <Suspense fallback={
-        <div className="flex justify-center p-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
-        </div>
-      }>
-        <RoiDashboardClient campaignId={params.id} />
-      </Suspense>
-    </div>
+    <U27ScreenSwitch
+      locale={locale}
+      pageTitle={t.has('roi_dashboard') ? t('roi_dashboard') : undefined}
+      campaign={campaignSummary}
+      links={links}
+      timeline={timeline}
+      nowMs={Date.now()}
+      statusBadgeSlot={<RoiStatusBadge status={roiStatus} />}
+      truthBadgeSlot={
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary-container px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wide text-on-secondary-container">
+          <span className="h-1.5 w-1.5 rounded-full bg-secondary" aria-hidden="true" />
+          {truthBadgeLabel}
+        </span>
+      }
+      attributionChartSlot={
+        <AttributionChart data={timeline} locale={locale} />
+      }
+    />
   );
 }

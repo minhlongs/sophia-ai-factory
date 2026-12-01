@@ -9,6 +9,7 @@
  */
 
 import React from 'react';
+import { useLocale } from 'next-intl';
 import { Search, LayoutGrid, Table as TableIcon } from 'lucide-react';
 
 export interface DealsFilterBarProps {
@@ -20,8 +21,63 @@ export interface DealsFilterBarProps {
   onTierFilterChange: (val: string) => void;
   viewMode: 'kanban' | 'table';
   onViewModeChange: (val: 'kanban' | 'table') => void;
-  isVi: boolean;
+  isVi?: boolean;
 }
+
+const FILTER_LABELS = {
+  vi: {
+    searchLabel: 'Tìm kiếm thương vụ',
+    searchPlaceholder: 'Tìm kiếm theo tên công ty, domain, liên hệ...',
+    stageLabel: 'Lọc theo giai đoạn',
+    tierLabel: 'Lọc theo mức BANT',
+    viewModeLabel: 'Chế độ hiển thị',
+    stages: [
+      { value: 'all', label: 'Tất cả giai đoạn' },
+      { value: 'new_lead', label: 'Khách hàng mới' },
+      { value: 'qualified', label: 'Đã thẩm định' },
+      { value: 'demo_prepared', label: 'Đã chuẩn bị Demo' },
+      { value: 'demo_active', label: 'Đang dùng thử Demo' },
+      { value: 'proposal_sent', label: 'Đã gửi đề xuất' },
+      { value: 'negotiating', label: 'Đang đàm phán' },
+      { value: 'closed_won', label: 'Đã chốt thành công' },
+      { value: 'closed_lost', label: 'Đã mất cơ hội' },
+    ],
+    tiers: [
+      { value: 'all', label: 'Tất cả mức BANT' },
+      { value: 'hot', label: 'Deal nóng (≥75)' },
+      { value: 'warm', label: 'Deal ấm (50–74)' },
+      { value: 'cold', label: 'Deal lạnh (<50)' },
+    ],
+    kanban: 'Bảng Kanban',
+    table: 'Dạng bảng',
+  },
+  en: {
+    searchLabel: 'Search deals',
+    searchPlaceholder: 'Search company, domain, contact...',
+    stageLabel: 'Filter by stage',
+    tierLabel: 'Filter by BANT tier',
+    viewModeLabel: 'View mode',
+    stages: [
+      { value: 'all', label: 'All Stages' },
+      { value: 'new_lead', label: 'New Lead' },
+      { value: 'qualified', label: 'Qualified' },
+      { value: 'demo_prepared', label: 'Demo Prepared' },
+      { value: 'demo_active', label: 'Demo Active' },
+      { value: 'proposal_sent', label: 'Proposal Sent' },
+      { value: 'negotiating', label: 'Negotiating' },
+      { value: 'closed_won', label: 'Closed Won' },
+      { value: 'closed_lost', label: 'Closed Lost' },
+    ],
+    tiers: [
+      { value: 'all', label: 'All BANT Tiers' },
+      { value: 'hot', label: 'Hot Deals (≥75)' },
+      { value: 'warm', label: 'Warm Deals (50–74)' },
+      { value: 'cold', label: 'Cold Deals (<50)' },
+    ],
+    kanban: 'Kanban',
+    table: 'Table',
+  },
+} as const;
 
 export function DealsFilterBar({
   search,
@@ -34,73 +90,87 @@ export function DealsFilterBar({
   onViewModeChange,
   isVi,
 }: DealsFilterBarProps) {
+  const activeLocale = useLocale();
+  const copy = (isVi ?? activeLocale === 'vi') ? FILTER_LABELS.vi : FILTER_LABELS.en;
+
   return (
-    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 text-xs">
-      <div className="flex items-center gap-3 flex-1">
+    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 p-3 rounded-2xl bg-surface-container-low border border-outline-variant/25 text-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
         <div className="relative flex-1 max-w-sm">
-          <Search className="w-4 h-4 absolute left-3 top-2.5 text-zinc-500" />
+          <Search
+            className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none"
+            aria-hidden="true"
+          />
           <input
             type="text"
-            placeholder={isVi ? 'Tìm kiếm theo tên công ty, domain, liên hệ...' : 'Search company, domain, contact...'}
+            aria-label={copy.searchLabel}
+            placeholder={copy.searchPlaceholder}
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-200 focus:outline-none focus:border-emerald-500"
+            className="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl bg-surface-container border border-outline-variant/25 text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary"
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select
+            aria-label={copy.stageLabel}
             value={stageFilter}
             onChange={(e) => onStageFilterChange(e.target.value)}
-            className="px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-300 focus:outline-none focus:border-emerald-500 capitalize"
+            className="min-h-[44px] px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/25 text-on-surface focus:outline-none focus:border-primary"
           >
-            <option value="all">{isVi ? 'Tất cả giai đoạn' : 'All Stages'}</option>
-            <option value="new_lead">New Lead</option>
-            <option value="qualified">Qualified</option>
-            <option value="demo_prepared">Demo Prepared</option>
-            <option value="demo_active">Demo Active</option>
-            <option value="proposal_sent">Proposal Sent</option>
-            <option value="negotiating">Negotiating</option>
-            <option value="closed_won">Closed Won</option>
-            <option value="closed_lost">Closed Lost</option>
+            {copy.stages.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
           </select>
 
           <select
+            aria-label={copy.tierLabel}
             value={tierFilter}
             onChange={(e) => onTierFilterChange(e.target.value)}
-            className="px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-300 focus:outline-none focus:border-emerald-500 capitalize"
+            className="min-h-[44px] px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/25 text-on-surface focus:outline-none focus:border-primary"
           >
-            <option value="all">{isVi ? 'Tất cả mức BANT' : 'All BANT Tiers'}</option>
-            <option value="hot">🔥 Hot Deals (≥75)</option>
-            <option value="warm">⚡ Warm Deals (50–74)</option>
-            <option value="cold">❄️ Cold Deals (&lt;50)</option>
+            {copy.tiers.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
           </select>
         </div>
       </div>
 
       <div className="flex items-center gap-2">
-        <div className="inline-flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5">
+        <div
+          role="group"
+          aria-label={copy.viewModeLabel}
+          className="inline-flex rounded-xl border border-outline-variant/25 bg-surface-container p-1"
+        >
           <button
+            type="button"
+            aria-pressed={viewMode === 'kanban'}
             onClick={() => onViewModeChange('kanban')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium transition ${
+            className={`inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-2 rounded-lg font-medium transition ${
               viewMode === 'kanban'
-                ? 'bg-zinc-800 text-white shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-200'
+                ? 'bg-primary-container text-on-primary-container shadow-sm'
+                : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
             }`}
           >
-            <LayoutGrid className="w-3.5 h-3.5" />
-            Kanban
+            <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
+            {copy.kanban}
           </button>
           <button
+            type="button"
+            aria-pressed={viewMode === 'table'}
             onClick={() => onViewModeChange('table')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium transition ${
+            className={`inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-2 rounded-lg font-medium transition ${
               viewMode === 'table'
-                ? 'bg-zinc-800 text-white shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-200'
+                ? 'bg-primary-container text-on-primary-container shadow-sm'
+                : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
             }`}
           >
-            <TableIcon className="w-3.5 h-3.5" />
-            Table
+            <TableIcon className="w-3.5 h-3.5" aria-hidden="true" />
+            {copy.table}
           </button>
         </div>
       </div>

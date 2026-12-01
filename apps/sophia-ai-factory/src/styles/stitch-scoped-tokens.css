@@ -1,0 +1,218 @@
+/* Scoped Stitch Token Envelope — 1:1 fidelity with approved Stitch exports.
+   Overrides apply ONLY inside [data-stitch-envelope="..."] so legacy pages
+   outside Stitch envelopes remain untouched. */
+
+[data-stitch-envelope="mkt-light"] {
+  --st-surface: #fcf8ff;
+  --st-surface-bright: #fcf8ff;
+  --st-surface-dim: #dad6ff;
+  --st-surface-variant: #e3dfff;
+  --st-surface-tint: #5148d7;
+  --st-surface-container-lowest: #ffffff;
+  --st-surface-container-low: #f6f2ff;
+  --st-surface-container: #efebff;
+  --st-surface-container-high: #e9e5ff;
+  --st-surface-container-highest: #e3dfff;
+  --st-background: #fcf8ff;
+  --st-on-background: #181445;
+  --st-on-surface: #181445;
+  --st-on-surface-variant: #464554;
+  --st-primary: #2a14b4;
+  --st-on-primary: #ffffff;
+  --st-primary-container: #4338ca;
+  --st-on-primary-container: #c1beff;
+  --st-primary-fixed: #e3dfff;
+  --st-primary-fixed-dim: #c3c0ff;
+  --st-on-primary-fixed: #100069;
+  --st-on-primary-fixed-variant: #372abf;
+  --st-secondary: #544fc0;
+  --st-on-secondary: #ffffff;
+  --st-secondary-container: #8f8bff;
+  --st-on-secondary-container: #231791;
+  --st-secondary-fixed: #e2dfff;
+  --st-secondary-fixed-dim: #c3c0ff;
+  --st-on-secondary-fixed: #0f0069;
+  --st-on-secondary-fixed-variant: #3b35a7;
+  --st-tertiary: #632900;
+  --st-on-tertiary: #ffffff;
+  --st-tertiary-container: #873b00;
+  --st-on-tertiary-container: #ffb389;
+  --st-tertiary-fixed: #ffdbca;
+  --st-tertiary-fixed-dim: #ffb68e;
+  --st-on-tertiary-fixed: #331200;
+  --st-on-tertiary-fixed-variant: #763300;
+  --st-outline: #777586;
+  --st-outline-variant: #c7c4d7;
+  --st-inverse-surface: #2d2a5b;
+  --st-inverse-on-surface: #f3eeff;
+  --st-inverse-primary: #c3c0ff;
+  --st-error: #ba1a1a;
+  --st-on-error: #ffffff;
+  --st-error-container: #ffdad6;
+  --st-on-error-container: #93000a;
+
+  /* Bridge core globals inside envelope */
+  --background: var(--st-background);
+  --primary: var(--st-primary);
+  --secondary: var(--st-secondary);
+}
+
+[data-stitch-envelope="mkt-dark"] {
+  --st-surface: #090A10;
+  --st-surface-bright: #181B28;
+  --st-surface-dim: #090A10;
+  --st-surface-variant: #181B28;
+  --st-surface-tint: #6366F1;
+  --st-surface-container-lowest: #090A10;
+  --st-surface-container-low: #0E1017;
+  --st-surface-container: #11131C;
+  --st-surface-container-high: #181B28;
+  --st-surface-container-highest: #1F2333;
+  --st-background: #090A10;
+  --st-on-background: #F8F9FC;
+  --st-on-surface: #F8F9FC;
+  --st-on-surface-variant: #94A3B8;
+  --st-primary: #6366F1;
+  --st-on-primary: #FFFFFF;
+  --st-primary-container: #4338CA;
+  --st-on-primary-container: #E0E7FF;
+  --st-primary-fixed: #E0E7FF;
+  --st-primary-fixed-dim: #C7D2FE;
+  --st-on-primary-fixed: #1E1B4B;
+  --st-on-primary-fixed-variant: #3730A3;
+  --st-secondary: #818CF8;
+  --st-on-secondary: #FFFFFF;
+  --st-secondary-container: #312E81;
+  --st-on-secondary-container: #E0E7FF;
+  --st-secondary-fixed: #E0E7FF;
+  --st-secondary-fixed-dim: #C7D2FE;
+  --st-on-secondary-fixed: #1E1B4B;
+  --st-on-secondary-fixed-variant: #3730A3;
+  --st-tertiary: #F59E0B;
+  --st-on-tertiary: #000000;
+  --st-tertiary-container: #92400E;
+  --st-on-tertiary-container: #FEF3C7;
+  --st-tertiary-fixed: #FEF3C7;
+  --st-tertiary-fixed-dim: #FDE68A;
+  --st-on-tertiary-fixed: #451A03;
+  --st-on-tertiary-fixed-variant: #78350F;
+  --st-outline: #64748B;
+  --st-outline-variant: #334155;
+  --st-inverse-surface: #F8F9FC;
+  --st-inverse-on-surface: #090A10;
+  --st-inverse-primary: #4338CA;
+  --st-error: #EF4444;
+  --st-on-error: #FFFFFF;
+  --st-error-container: #7F1D1D;
+  --st-on-error-container: #FEE2E2;
+
+  /* Bridge core globals inside envelope */
+  --background: var(--st-background);
+  --primary: var(--st-primary);
+  --secondary: var(--st-secondary);
+}
+
+@theme inline {
+  --color-surface: var(--st-surface, var(--background));
+  --color-surface-bright: var(--st-surface-bright, var(--card));
+  --color-surface-dim: var(--st-surface-dim, var(--background));
+  --color-surface-variant: var(--st-surface-variant, var(--muted));
+  --color-surface-tint: var(--st-surface-tint, var(--primary));
+  --color-surface-container-lowest: var(--st-surface-container-lowest, var(--background));
+  --color-surface-container-low: var(--st-surface-container-low, var(--card));
+  --color-surface-container: var(--st-surface-container, var(--card));
+  --color-surface-container-high: var(--st-surface-container-high, var(--muted));
+  --color-surface-container-highest: var(--st-surface-container-highest, var(--muted));
+  --color-on-background: var(--st-on-background, var(--foreground));
+  --color-on-surface: var(--st-on-surface, var(--foreground));
+  --color-on-surface-variant: var(--st-on-surface-variant, var(--muted-foreground));
+  --color-on-primary: var(--st-on-primary, var(--primary-foreground));
+  --color-primary-container: var(--st-primary-container, var(--primary));
+  --color-on-primary-container: var(--st-on-primary-container, var(--primary-foreground));
+  --color-primary-fixed: var(--st-primary-fixed, var(--primary));
+  --color-primary-fixed-dim: var(--st-primary-fixed-dim, var(--primary));
+  --color-on-primary-fixed: var(--st-on-primary-fixed, var(--primary-foreground));
+  --color-on-primary-fixed-variant: var(--st-on-primary-fixed-variant, var(--primary-foreground));
+  --color-on-secondary: var(--st-on-secondary, var(--secondary-foreground));
+  --color-secondary-container: var(--st-secondary-container, var(--secondary));
+  --color-on-secondary-container: var(--st-on-secondary-container, var(--secondary-foreground));
+  --color-secondary-fixed: var(--st-secondary-fixed, var(--secondary));
+  --color-secondary-fixed-dim: var(--st-secondary-fixed-dim, var(--secondary));
+  --color-on-secondary-fixed: var(--st-on-secondary-fixed, var(--secondary-foreground));
+  --color-on-secondary-fixed-variant: var(--st-on-secondary-fixed-variant, var(--secondary-foreground));
+  --color-tertiary: var(--st-tertiary, var(--accent));
+  --color-on-tertiary: var(--st-on-tertiary, var(--accent-foreground));
+  --color-tertiary-container: var(--st-tertiary-container, var(--accent));
+  --color-on-tertiary-container: var(--st-on-tertiary-container, var(--accent-foreground));
+  --color-tertiary-fixed: var(--st-tertiary-fixed, var(--accent));
+  --color-tertiary-fixed-dim: var(--st-tertiary-fixed-dim, var(--accent));
+  --color-on-tertiary-fixed: var(--st-on-tertiary-fixed, var(--accent-foreground));
+  --color-on-tertiary-fixed-variant: var(--st-on-tertiary-fixed-variant, var(--accent-foreground));
+  --color-outline: var(--st-outline, var(--border));
+  --color-outline-variant: var(--st-outline-variant, var(--border));
+  --color-inverse-surface: var(--st-inverse-surface, var(--foreground));
+  --color-inverse-on-surface: var(--st-inverse-on-surface, var(--background));
+  --color-inverse-primary: var(--st-inverse-primary, var(--primary));
+  --color-error: var(--st-error, var(--destructive));
+  --color-on-error: var(--st-on-error, var(--destructive-foreground));
+  --color-error-container: var(--st-error-container, var(--destructive));
+  --color-on-error-container: var(--st-on-error-container, var(--destructive-foreground));
+
+  --spacing-space-xs: 0.25rem;
+  --spacing-space-sm: 0.5rem;
+  --spacing-space-md: 1rem;
+  --spacing-space-lg: 1.5rem;
+  --spacing-space-xl: 2.5rem;
+  --spacing-margin: 3rem;
+  --spacing-margin-tablet: 2rem;
+  --spacing-margin-mobile: 1rem;
+  --spacing-gutter: 1.5rem;
+  --spacing-gutter-mobile: 1rem;
+
+  --radius-card: 28px;
+  --radius-pill: 9999px;
+
+  --font-headline: "Google Sans Flex", system-ui, sans-serif;
+  --font-body: "Google Sans Flex", system-ui, sans-serif;
+  --font-display-lg: "Google Sans Flex", system-ui, sans-serif;
+  --font-headline-lg: "Google Sans Flex", system-ui, sans-serif;
+  --font-headline-lg-mobile: "Google Sans Flex", system-ui, sans-serif;
+  --font-headline-md: "Google Sans Flex", system-ui, sans-serif;
+  --font-headline-sm: "Google Sans Flex", system-ui, sans-serif;
+  --font-body-lg: "Google Sans Flex", system-ui, sans-serif;
+  --font-body-md: "Google Sans Flex", system-ui, sans-serif;
+  --font-body-sm: "Google Sans Flex", system-ui, sans-serif;
+  --font-label-lg: "Google Sans Flex", system-ui, sans-serif;
+  --font-label-md: "Google Sans Flex", system-ui, sans-serif;
+  --font-label-sm: "Google Sans Flex", system-ui, sans-serif;
+
+  --text-display-lg: 56px;
+  --text-display-lg--line-height: 68px;
+  --text-headline-lg: 36px;
+  --text-headline-lg--line-height: 44px;
+  --text-headline-lg-mobile: 28px;
+  --text-headline-lg-mobile--line-height: 36px;
+  --text-headline-md: 24px;
+  --text-headline-md--line-height: 32px;
+  --text-headline-sm: 20px;
+  --text-headline-sm--line-height: 28px;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 26px;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 22px;
+  --text-body-sm: 12px;
+  --text-body-sm--line-height: 18px;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-md: 12px;
+  --text-label-md--line-height: 16px;
+  --text-label-sm: 10px;
+  --text-label-sm--line-height: 14px;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}

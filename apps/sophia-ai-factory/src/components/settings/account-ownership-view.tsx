@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useLocale } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 import {
   fetchOwnershipAction,
@@ -17,7 +18,16 @@ import { OwnershipSupportCard } from './ownership-support-card';
 export { OwnershipSupportCard } from './ownership-support-card';
 export type { OwnershipSupportCardProps } from './ownership-support-card';
 
+function useIsVi(): boolean {
+  try {
+    return useLocale() === 'vi';
+  } catch {
+    return false;
+  }
+}
+
 export function AccountOwnershipView() {
+  const isVi = useIsVi();
   const [details, setDetails] = useState<AccountOwnershipDetails | null>(null);
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,9 +61,17 @@ export function AccountOwnershipView() {
       const nextState = !details.supportAccess.enabled;
       const res = await toggleSupportAccessAction(details.orgId, nextState);
       setDetails((prev) => (prev ? { ...prev, supportAccess: res } : null));
-      setFeedback(nextState ? 'Support access granted for 24 hours.' : 'Support access revoked.');
+      setFeedback(
+        nextState
+          ? isVi
+            ? 'Đã cấp quyền hỗ trợ kỹ thuật trong 24 giờ.'
+            : 'Support access granted for 24 hours.'
+          : isVi
+            ? 'Đã thu hồi quyền hỗ trợ kỹ thuật.'
+            : 'Support access revoked.',
+      );
     } catch {
-      setFeedback('Failed to update support access.');
+      setFeedback(isVi ? 'Không thể cập nhật quyền hỗ trợ kỹ thuật.' : 'Failed to update support access.');
     } finally {
       setSupportLoading(false);
     }
@@ -66,10 +84,10 @@ export function AccountOwnershipView() {
     try {
       await inviteTeamMemberAction({ orgId: details.orgId, email: inviteEmail.trim(), role: inviteRole });
       setInviteEmail('');
-      setFeedback('Invitation sent successfully.');
+      setFeedback(isVi ? 'Đã gửi lời mời thành công.' : 'Invitation sent successfully.');
       await loadData();
     } catch {
-      setFeedback('Failed to invite member.');
+      setFeedback(isVi ? 'Không thể gửi lời mời thành viên.' : 'Failed to invite member.');
     } finally {
       setInviteLoading(false);
     }
@@ -81,24 +99,28 @@ export function AccountOwnershipView() {
       await updateTeamMemberRoleAction({ orgId: details.orgId, memberId, role: newRole });
       await loadData();
     } catch {
-      setFeedback('Failed to change role.');
+      setFeedback(isVi ? 'Không thể thay đổi vai trò thành viên.' : 'Failed to change role.');
     }
   };
 
   const handleRemove = async (memberId: string) => {
-    if (!details?.orgId || !confirm('Are you sure you want to remove this member?')) return;
+    const confirmMsg = isVi
+      ? 'Bạn có chắc chắn muốn xóa thành viên này khỏi không gian làm việc?'
+      : 'Are you sure you want to remove this member?';
+    if (!details?.orgId || !confirm(confirmMsg)) return;
     try {
       await removeTeamMemberAction({ orgId: details.orgId, memberId });
       await loadData();
     } catch {
-      setFeedback('Failed to remove member.');
+      setFeedback(isVi ? 'Không thể xóa thành viên.' : 'Failed to remove member.');
     }
   };
 
   if (loading) {
     return (
       <div className="p-8 text-center text-on-surface-variant text-xs">
-        <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2" /> Loading workspace settings...
+        <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2" />
+        {isVi ? 'Đang tải cài đặt không gian làm việc...' : 'Loading workspace settings...'}
       </div>
     );
   }

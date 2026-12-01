@@ -11,14 +11,13 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { ArrowLeft } from 'lucide-react';
-import { Link } from '@/navigation';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { resolveOrgId } from '@/seed/auth/workspace-access';
 import { getD1 } from '@/seed/db/client';
 import { isPilotInviteOnlyEnabled } from '@/seed/pilot/pilot-access-policy';
 import { ensureCustomerOrg } from '@/tree/handover/handover-account-setup';
 import { FirstValueJourneyClient } from '@/components/first-value/first-value-journey-client';
+import { U05ScreenSwitch } from '@/components/stitch/v2/u05/u05-screen-switch';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,26 +58,13 @@ export default async function FirstValueDashboardPage({ params }: PageProps) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 pt-8 pb-72 sm:px-6 sm:pb-40">
-      <div className="flex flex-col gap-2">
-        {!isPilot && (
-          <Link
-            href="/dashboard"
-            className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            {t('backToDashboard')}
-          </Link>
-        )}
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          {isPilot ? t('pilotPageTitle') : t('title')}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {isPilot ? t('pilotPageSubtitle') : t('subtitle')}
-        </p>
-      </div>
-
-      <FirstValueJourneyClient orgId={orgId} initialPilotMode={isPilot} />
-    </div>
+    <U05ScreenSwitch
+      locale={locale === 'vi' ? 'vi' : 'en'}
+      isPilot={isPilot}
+      title={isPilot ? t('pilotPageTitle') : t('title')}
+      subtitle={isPilot ? t('pilotPageSubtitle') : t('subtitle')}
+      backToDashboardLabel={t('backToDashboard')}
+      journeySlot={<FirstValueJourneyClient orgId={orgId} initialPilotMode={isPilot} />}
+    />
   );
 }

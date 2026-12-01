@@ -54,6 +54,7 @@ export function PublishQueueClient() {
     error,
     showApprovalBanner,
     approvingJobId,
+    retryingJobId,
     fetchJobs,
     handleApprove,
     handleRetry,
@@ -177,180 +178,197 @@ export function PublishQueueClient() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="font-body py-12 flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          <p className="text-muted-foreground">{t('loading') || 'Loading publish queue...'}</p>
+          <Loader2 className="w-8 h-8 animate-spin text-secondary" aria-hidden="true" />
+          <p className="text-sm text-on-surface-variant">{t('loading') || 'Loading publish queue...'}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-foreground">{t('title') || 'Publish Queue'}</h1>
-            <p className="text-muted-foreground mt-1">
-              {t('subtitle') || 'Monitor and manage omnichannel publish jobs (YouTube, TikTok, Instagram, Facebook, LinkedIn)'}
-            </p>
+    <div className="font-body w-full space-y-6 p-2 sm:p-4 text-on-surface">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="font-headline text-xl font-semibold tracking-tight text-on-surface">
+            {t('title') || 'Publish Queue'}
+          </h2>
+          <p className="text-sm text-on-surface-variant mt-1">
+            {t('subtitle') || 'Monitor and manage omnichannel publish jobs (YouTube, TikTok, Instagram, Facebook, LinkedIn)'}
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          onClick={fetchJobs}
+          className="min-h-[44px] flex items-center gap-2 rounded-full border-outline-variant bg-surface-container-high text-on-surface hover:bg-surface-container-highest"
+        >
+          <RefreshCw className="w-4 h-4" aria-hidden="true" />
+          {common('refresh') || 'Refresh'}
+        </Button>
+      </div>
+
+      {selectedVideoId && (
+        <section
+          data-testid="distribution-video-composer"
+          className="rounded-2xl border border-outline-variant/40 bg-surface-container-low p-5 space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-headline text-base font-semibold text-on-surface">
+                {locale === 'vi' ? 'Lên lịch phân phối đa kênh' : 'Schedule Omnichannel Distribution'}
+              </h3>
+              <p className="text-xs text-on-surface-variant font-mono">
+                {locale === 'vi' ? 'Mã video' : 'Video ID'}: {selectedVideoId}
+                {selectedCampaignId
+                  ? ` • ${locale === 'vi' ? 'Mã chiến dịch' : 'Campaign ID'}: ${selectedCampaignId}`
+                  : ''}
+              </p>
+            </div>
           </div>
-          <Button variant="outline" onClick={fetchJobs} className="flex items-center gap-2">
-            <RefreshCw className="w-4 h-4" />
-            {common('refresh') || 'Refresh'}
+
+          {channelsLoading && (
+            <div className="flex items-center gap-2 text-xs text-on-surface-variant">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <span>
+                {locale === 'vi' ? 'Đang tải các kênh đã kết nối…' : 'Loading connected channels…'}
+              </span>
+            </div>
+          )}
+
+          {channelsError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-error/30 bg-error-container px-3 py-2 text-xs text-on-error-container"
+            >
+              {channelsError}
+            </div>
+          )}
+
+          {!channelsLoading && !channelsError && accounts.length === 0 && (
+            <p className="text-xs text-on-surface-variant">
+              {locale === 'vi'
+                ? 'Chưa có kênh nào đang hoạt động trong không gian làm việc này. Vui lòng kết nối kênh trước.'
+                : 'No active channels connected in this workspace. Connect a channel first.'}
+            </p>
+          )}
+
+          {accounts.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {accounts.map((account) => {
+                const checked = selectedChannelIds.includes(account.id);
+                const label = account.display_name
+                  ? `${account.provider.toUpperCase()} • ${account.display_name}`
+                  : `${account.provider.toUpperCase()} • ${account.id.slice(0, 8)}`;
+                return (
+                  <button
+                    key={account.id}
+                    type="button"
+                    data-testid={`composer-channel-${account.id}`}
+                    aria-pressed={checked}
+                    onClick={() => toggleChannelId(account.id)}
+                    className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-semibold border transition-colors ${
+                      checked
+                        ? 'bg-primary-container text-on-primary-container border-outline-variant/50'
+                        : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:text-on-surface'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <textarea
+            data-testid="composer-caption-input"
+            value={caption}
+            onChange={(e) => setCaption(e.target.value)}
+            rows={2}
+            placeholder={
+              locale === 'vi'
+                ? '#ad Mô tả & thông tin tiếp thị liên kết...'
+                : '#ad Caption & affiliate disclosure...'
+            }
+            className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant"
+          />
+          {distributeError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-error/30 bg-error-container px-3 py-2 text-xs text-on-error-container"
+            >
+              {distributeError}
+            </div>
+          )}
+          {distributedJobIds.length > 0 && (
+            <div className="flex items-center gap-2 rounded-xl border border-outline-variant/40 bg-secondary-container px-3 py-2 text-xs text-on-secondary-container">
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {locale === 'vi'
+                  ? `Đã lên lịch ${distributedJobIds.length} tác vụ: ${distributedJobIds.join(', ')}`
+                  : `Scheduled ${distributedJobIds.length} job(s): ${distributedJobIds.join(', ')}`}
+              </span>
+            </div>
+          )}
+          <Button
+            data-testid="composer-schedule-btn"
+            disabled={distributing || selectedChannelIds.length === 0}
+            onClick={() => void handleDistribute()}
+            className="min-h-[44px] flex items-center gap-2 rounded-full bg-primary-container text-on-primary-container hover:opacity-90"
+          >
+            {distributing ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Send className="h-4 w-4" aria-hidden="true" />
+            )}
+            {distributing
+              ? (locale === 'vi' ? 'Đang lên lịch…' : 'Scheduling…')
+              : (locale === 'vi' ? 'Lên lịch phân phối' : 'Schedule Distribution')}
+          </Button>
+        </section>
+      )}
+
+      {showApprovalBanner && (
+        <QueueApprovalBanner
+          title={t('approvalBanner.title')}
+          message={t('approvalBanner.message')}
+          note={t('approvalBanner.note')}
+        />
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-error/30 bg-error-container p-4 text-on-error-container flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <span className="text-sm font-medium">{error}</span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={fetchJobs}
+            className="min-h-[44px] rounded-full border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-high"
+          >
+            {common('retry') || 'Retry'}
           </Button>
         </div>
+      )}
 
-        {selectedVideoId && (
-          <section
-            data-testid="distribution-video-composer"
-            className="mb-6 rounded-2xl border border-primary/30 bg-card p-5 shadow-sm space-y-4"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-bold text-foreground">
-                  {locale === 'vi' ? 'Lên lịch phân phối đa kênh' : 'Schedule Omnichannel Distribution'}
-                </h2>
-                <p className="text-xs text-muted-foreground font-mono">
-                  Video ID: {selectedVideoId}
-                  {selectedCampaignId ? ` • Campaign ID: ${selectedCampaignId}` : ''}
-                </p>
-              </div>
-            </div>
-
-            {channelsLoading && (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span>
-                  {locale === 'vi' ? 'Đang tải các kênh đã kết nối…' : 'Loading connected channels…'}
-                </span>
-              </div>
-            )}
-
-            {channelsError && (
-              <div
-                role="alert"
-                className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
-              >
-                {channelsError}
-              </div>
-            )}
-
-            {!channelsLoading && !channelsError && accounts.length === 0 && (
-              <p className="text-xs text-muted-foreground">
-                {locale === 'vi'
-                  ? 'Chưa có kênh nào đang hoạt động trong workspace này. Vui lòng kết nối kênh trước.'
-                  : 'No active channels connected in this workspace. Connect a channel first.'}
-              </p>
-            )}
-
-            {accounts.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {accounts.map((account) => {
-                  const checked = selectedChannelIds.includes(account.id);
-                  const label = account.display_name
-                    ? `${account.provider.toUpperCase()} • ${account.display_name}`
-                    : `${account.provider.toUpperCase()} • ${account.id.slice(0, 8)}`;
-                  return (
-                    <button
-                      key={account.id}
-                      type="button"
-                      data-testid={`composer-channel-${account.id}`}
-                      onClick={() => toggleChannelId(account.id)}
-                      className={`rounded-full px-3 py-1.5 text-xs font-semibold border transition-colors ${
-                        checked
-                          ? 'bg-primary text-primary-foreground border-primary'
-                          : 'bg-background text-muted-foreground border-border hover:text-foreground'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            <textarea
-              data-testid="composer-caption-input"
-              value={caption}
-              onChange={(e) => setCaption(e.target.value)}
-              rows={2}
-              placeholder={
-                locale === 'vi'
-                  ? '#ad Mô tả & thông tin tiếp thị liên kết...'
-                  : '#ad Caption & affiliate disclosure...'
-              }
-              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-            />
-            {distributeError && (
-              <div
-                role="alert"
-                className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
-              >
-                {distributeError}
-              </div>
-            )}
-            {distributedJobIds.length > 0 && (
-              <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
-                <CheckCircle2 className="h-4 w-4" />
-                <span>
-                  {locale === 'vi'
-                    ? `Đã lên lịch ${distributedJobIds.length} tác vụ: ${distributedJobIds.join(', ')}`
-                    : `Scheduled ${distributedJobIds.length} job(s): ${distributedJobIds.join(', ')}`}
-                </span>
-              </div>
-            )}
-            <Button
-              data-testid="composer-schedule-btn"
-              disabled={distributing || selectedChannelIds.length === 0}
-              onClick={() => void handleDistribute()}
-              className="flex items-center gap-2"
-            >
-              {distributing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              {distributing
-                ? (locale === 'vi' ? 'Đang lên lịch…' : 'Scheduling…')
-                : (locale === 'vi' ? 'Lên lịch phân phối' : 'Schedule Distribution')}
-            </Button>
-          </section>
-        )}
-
-        {showApprovalBanner && (
-          <QueueApprovalBanner
-            title={t('approvalBanner.title')}
-            message={t('approvalBanner.message')}
-            note={t('approvalBanner.note')}
-          />
-        )}
-
-        {error && (
-          <div
-            role="alert"
-            className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-center justify-between"
-          >
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5" />
-              <span>{error}</span>
-            </div>
-            <Button variant="outline" size="sm" onClick={fetchJobs}>
-              {common('retry') || 'Retry'}
-            </Button>
-          </div>
-        )}
-
-        <div className="bg-card border border-border rounded-xl overflow-hidden">
-          <QueueTable
-            jobs={jobs}
-            locale={locale}
-            approvingJobId={approvingJobId}
-            onApprove={handleApprove}
-            onRetry={handleRetry}
-            t={t}
-          />
-        </div>
-
-        <QueueLegend t={t} />
+      <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl overflow-hidden">
+        <QueueTable
+          jobs={jobs}
+          locale={locale}
+          approvingJobId={approvingJobId}
+          retryingJobId={retryingJobId}
+          onApprove={handleApprove}
+          onRetry={handleRetry}
+          t={t}
+        />
       </div>
+
+      <QueueLegend t={t} />
     </div>
   );
 }

@@ -8,27 +8,79 @@ import { Button } from '@/seed/components/ui/button';
 import { Badge } from '@/seed/components/ui/badge';
 import { Input } from '@/seed/components/ui/input';
 import { toast } from 'sonner';
+import {
+  formatU21Timestamp,
+  type U21Locale,
+} from '@/components/stitch/v2/u21/u21-contract';
 
-interface RepurposeJob {
+export interface RepurposeJob {
   id: string;
   sourceVideoId: string;
   userId: string;
   status: string;
-  createdAt: number;
-  updatedAt: number;
+  createdAt: string | number | null;
+  updatedAt?: string | number | null;
 }
 
-const STATUS_COPY: Record<string, { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive' }> = {
-  pending: { label: 'Pending', variant: 'secondary' },
-  processing: { label: 'Processing', variant: 'default' },
-  completed: { label: 'Completed', variant: 'outline' },
-  failed: { label: 'Failed', variant: 'destructive' },
+interface RawRepurposeJob {
+  id?: string;
+  sourceVideoId?: string;
+  source_video_id?: string;
+  userId?: string;
+  user_id?: string;
+  status?: string;
+  createdAt?: string | number | null;
+  created_at?: string | number | null;
+  updatedAt?: string | number | null;
+  updated_at?: string | number | null;
+}
+
+function normalizeRepurposeJob(raw: RawRepurposeJob): RepurposeJob {
+  return {
+    id: raw.id ?? '',
+    sourceVideoId: raw.sourceVideoId ?? raw.source_video_id ?? '',
+    userId: raw.userId ?? raw.user_id ?? '',
+    status: raw.status ?? 'pending',
+    createdAt: raw.createdAt ?? raw.created_at ?? null,
+    updatedAt: raw.updatedAt ?? raw.updated_at ?? null,
+  };
+}
+
+const STATUS_COPY: Record<
+  U21Locale,
+  Record<string, { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive' }>
+> = {
+  vi: {
+    pending: { label: 'Chờ xử lý', variant: 'secondary' },
+    analyzing: { label: 'Đang phân tích', variant: 'default' },
+    processing: { label: 'Đang xử lý', variant: 'default' },
+    clips_ready: { label: 'Sẵn sàng clip', variant: 'outline' },
+    completed: { label: 'Hoàn tất', variant: 'outline' },
+    failed: { label: 'Thất bại', variant: 'destructive' },
+  },
+  en: {
+    pending: { label: 'Pending', variant: 'secondary' },
+    analyzing: { label: 'Analyzing', variant: 'default' },
+    processing: { label: 'Processing', variant: 'default' },
+    clips_ready: { label: 'Clips Ready', variant: 'outline' },
+    completed: { label: 'Completed', variant: 'outline' },
+    failed: { label: 'Failed', variant: 'destructive' },
+  },
 };
 
-export function RepurposeWorkflowClient({ jobs: initialJobs }: { jobs: RepurposeJob[]; userId: string }) {
+export function RepurposeWorkflowClient({
+  jobs: initialJobs,
+  locale = 'vi',
+}: {
+  jobs: RepurposeJob[];
+  userId: string;
+  locale?: U21Locale;
+}) {
   const t = useTranslations('dashboard.repurpose');
   const [sourceVideoId, setSourceVideoId] = useState('');
-  const [jobs, setJobs] = useState<RepurposeJob[]>(initialJobs);
+  const [jobs, setJobs] = useState<RepurposeJob[]>(() =>
+    initialJobs.map(normalizeRepurposeJob)
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -56,8 +108,10 @@ export function RepurposeWorkflowClient({ jobs: initialJobs }: { jobs: Repurpose
         toast.success(okMsg);
         const listRes = await fetch('/api/repurpose/jobs');
         if (listRes.ok) {
-          const listData = (await listRes.json().catch(() => ({}))) as { jobs?: RepurposeJob[] };
-          setJobs(listData.jobs ?? []);
+          const listData = (await listRes.json().catch(() => ({}))) as {
+            jobs?: RawRepurposeJob[];
+          };
+          setJobs((listData.jobs ?? []).map(normalizeRepurposeJob));
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : t('create_failed');
@@ -66,6 +120,8 @@ export function RepurposeWorkflowClient({ jobs: initialJobs }: { jobs: Repurpose
       }
     });
   }
+
+  const statusMap = STATUS_COPY[locale];
 
   return (
     <div className="space-y-6">
@@ -91,7 +147,7 @@ export function RepurposeWorkflowClient({ jobs: initialJobs }: { jobs: Repurpose
             </p>
           )}
           {successMessage && (
-            <p role="status" className="text-sm text-emerald-600 dark:text-emerald-400">
+            <p role="status" className="text-sm text-secondary">
               {successMessage}
             </p>
           )}
@@ -110,7 +166,10 @@ export function RepurposeWorkflowClient({ jobs: initialJobs }: { jobs: Repurpose
           ) : (
             <div className="space-y-3">
               {jobs.map((job) => {
-                const statusInfo = STATUS_COPY[job.status] ?? { label: job.status, variant: 'secondary' as const };
+                const statusInfo = statusMap[job.status.toLowerCase()] ?? {
+                  label: job.status,
+                  variant: 'secondary' as const,
+                };
                 return (
                   <div
                     key={job.id}
@@ -122,7 +181,7 @@ export function RepurposeWorkflowClient({ jobs: initialJobs }: { jobs: Repurpose
                         <span className="font-mono text-xs">{job.sourceVideoId}</span>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        {new Date(job.createdAt * 1000).toLocaleString()}
+                        {formatU21Timestamp(job.createdAt, locale)}
                       </p>
                     </div>
                     <div className="text-xs text-muted-foreground font-mono">{job.id.slice(0, 8)}</div>

@@ -41,46 +41,46 @@ export function HealthScoreCards({
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
       {/* Card 1: Monitored */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
-        <div className="flex items-center justify-between text-zinc-400 text-xs">
+      <div className="rounded-xl border border-outline-variant/30 bg-surface-container-low p-4">
+        <div className="flex items-center justify-between text-on-surface-variant text-xs">
           <span>{isVi ? 'Tổng tài khoản' : 'Monitored Accounts'}</span>
-          <HeartPulse className="w-4 h-4 text-zinc-500" />
+          <HeartPulse className="w-4 h-4 text-on-surface-variant" />
         </div>
-        <div className="mt-2 text-2xl font-bold text-white">
+        <div className="mt-2 text-2xl font-bold text-on-surface">
           {summary?.totalMonitored ?? customers.length}
         </div>
-        <div className="mt-1 text-[11px] text-zinc-500">
+        <div className="mt-1 text-[11px] text-on-surface-variant">
           {isVi ? 'Điểm trung bình:' : 'Avg Health Score:'}{' '}
-          <span className="text-zinc-300 font-semibold">
-            {summary?.averageHealthScore ?? 85}/100
+          <span className="text-on-surface font-semibold">
+            {summary?.averageHealthScore != null ? `${summary.averageHealthScore}/100` : '—'}
           </span>
         </div>
       </div>
 
       {/* Card 2: Healthy */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
-        <div className="flex items-center justify-between text-zinc-400 text-xs">
+      <div className="rounded-xl border border-outline-variant/30 bg-surface-container-low p-4">
+        <div className="flex items-center justify-between text-on-surface-variant text-xs">
           <span>{isVi ? 'Tài khoản Khỏe mạnh' : 'Healthy (70-100)'}</span>
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
         </div>
         <div className="mt-2 text-2xl font-bold text-emerald-400">
           {healthyCount}
         </div>
-        <div className="mt-1 text-[11px] text-zinc-500">
+        <div className="mt-1 text-[11px] text-on-surface-variant">
           {isVi ? 'Hoạt động đều đặn' : 'Active & rendering'}
         </div>
       </div>
 
       {/* Card 3: Warning */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
-        <div className="flex items-center justify-between text-zinc-400 text-xs">
+      <div className="rounded-xl border border-outline-variant/30 bg-surface-container-low p-4">
+        <div className="flex items-center justify-between text-on-surface-variant text-xs">
           <span>{isVi ? 'Cần chú ý' : 'Warning (40-69)'}</span>
           <AlertTriangle className="w-4 h-4 text-amber-400" />
         </div>
         <div className="mt-2 text-2xl font-bold text-amber-400">
           {warningCount}
         </div>
-        <div className="mt-1 text-[11px] text-zinc-500">
+        <div className="mt-1 text-[11px] text-on-surface-variant">
           {isVi ? 'Giảm tần suất tạo video' : 'Velocity slowing down'}
         </div>
       </div>

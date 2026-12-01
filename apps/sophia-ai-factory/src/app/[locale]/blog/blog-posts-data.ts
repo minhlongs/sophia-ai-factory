@@ -16,7 +16,7 @@ export interface BlogPost {
 export const POSTS: BlogPost[] = [
   {
     slug: 'getting-started',
-    href: '/guide/how-it-works',
+    href: '/guide#byok-keys',
     title: 'Hướng Dẫn Bắt Đầu Với Sophia AI Factory',
     excerpt:
       'Tạo video AI đầu tiên của bạn trong 5 phút — không cần kỹ thuật.',
@@ -25,7 +25,7 @@ export const POSTS: BlogPost[] = [
   },
   {
     slug: 'telegram-bot-tips',
-    href: '/guide/telegram',
+    href: '/guide#telegram',
     title: '5 Mẹo Sử Dụng Telegram Bot Hiệu Quả',
     excerpt:
       'Tạo video từ điện thoại, theo dõi tiến độ, và nhận thông báo tự động.',
@@ -34,7 +34,7 @@ export const POSTS: BlogPost[] = [
   },
   {
     slug: 'affiliate-video-strategy',
-    href: '/guide/how-it-works',
+    href: '/guide#byok-keys',
     title: 'Chiến Lược Video Affiliate: Từ 0 → $1000/Tháng',
     excerpt:
       'Cách chọn sản phẩm, viết kịch bản AI, và tối ưu kênh YouTube faceless.',
@@ -43,7 +43,7 @@ export const POSTS: BlogPost[] = [
   },
   {
     slug: 'non-tech-ceos-ai-video',
-    href: '/guide/how-it-works',
+    href: '/guide#byok-keys',
     title: 'How Non-Tech CEOs Use AI to Create Video Content — Cách CEO Không Kỹ Thuật Dùng AI Tạo Video',
     excerpt:
       'No cameras, no editors, no video experience needed. See how business owners are publishing daily AI videos with zero technical skills.',
@@ -61,7 +61,7 @@ export const POSTS: BlogPost[] = [
   },
   {
     slug: 'usdt-payments-guide',
-    href: '/guide/faq',
+    href: '/guide#interactive-workbench',
     title: 'USDT Payments Explained: A Simple Guide for Business Owners — Hướng Dẫn USDT Đơn Giản',
     excerpt:
       'What is USDT, how to buy it, which network to use, and how to pay for Sophia subscription in under 5 minutes.',
@@ -70,7 +70,7 @@ export const POSTS: BlogPost[] = [
   },
   {
     slug: 'first-week-with-sophia',
-    href: '/guide/how-it-works',
+    href: '/guide#byok-keys',
     title: 'From Zero to Revenue: Your First Week with Sophia — Tuần Đầu Tiên Với Sophia',
     excerpt:
       'Day-by-day onboarding guide: set up API keys, create your first campaign, publish to YouTube, and earn your first affiliate commission.',
@@ -79,7 +79,7 @@ export const POSTS: BlogPost[] = [
   },
   {
     slug: 'hybrid-scene-graph-zero-hallucination-video',
-    href: '/guide/how-it-works',
+    href: '/guide#byok-keys',
     title: 'Hybrid Scene-Graph 2027: Video AI Sắc Nét 0% Sai Số Liệu (Edge SVG Data Cards)',
     excerpt:
       'Kết hợp Hook 3s điện ảnh (fal.ai/Replicate), bảng số liệu SVG sắc nét 0% lỗi chữ, Avatar thuyết trình và thẻ tuân thủ pháp lý tự động.',

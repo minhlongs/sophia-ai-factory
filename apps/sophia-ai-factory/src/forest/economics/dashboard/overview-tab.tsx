@@ -9,6 +9,12 @@ import React from 'react';
 import { BarChart3, Sparkles } from 'lucide-react';
 import type { UnitEconomicsSummary } from '@/seed/types/unit-economics-types';
 import { ArbitrageMatrixCard, MekongEdgeStatusCard } from './overview-sections';
+import {
+  formatDashboardCurrencyUsd,
+  formatDashboardDecimal,
+  formatDashboardPercent,
+  formatDashboardRatio,
+} from './formatters';
 
 interface OverviewTabProps {
   data: UnitEconomicsSummary;
@@ -18,56 +24,86 @@ interface OverviewTabProps {
 export function OverviewTab({ data, locale }: OverviewTabProps) {
   const isVi = locale === 'vi';
   const { metrics, ltvCacMetrics } = data;
+  const hasLiveCohortData = data.activePayingCustomers > 0 || metrics.totalRevenueUsd > 0;
 
   return (
-    <div className="space-y-8">
-      <ArbitrageMatrixCard isVi={isVi} />
+    <div className="space-y-6">
+      <ArbitrageMatrixCard locale={locale} />
 
       {/* Section: LTV : CAC Unit Economics Deep Dive */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-zinc-900/80 border border-zinc-800 rounded-2xl p-6">
-          <h3 className="text-lg font-semibold text-zinc-100 flex items-center gap-2 mb-4">
-            <BarChart3 className="w-5 h-5 text-indigo-400" />
+        <div className="lg:col-span-2 bg-surface-container-low border border-outline-variant/25 rounded-2xl p-6">
+          <h3 className="font-headline text-lg font-semibold text-on-surface flex items-center gap-2 mb-4">
+            <BarChart3 className="w-5 h-5 text-primary" aria-hidden="true" />
             {isVi ? 'Phân Tích Chỉ Số LTV:CAC & Hoàn Vốn' : 'LTV:CAC & Payback Analysis'}
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="p-3 bg-zinc-950/50 rounded-xl border border-zinc-800/60">
-              <span className="text-xs text-zinc-400">{isVi ? 'Doanh Thu TB (ARPU)' : 'ARPU'}</span>
-              <div className="text-xl font-bold text-zinc-100 mt-1">${ltvCacMetrics.arpuUsd}</div>
-              <span className="text-[11px] text-zinc-500">{isVi ? '/tháng /khách' : '/mo /client'}</span>
-            </div>
-            <div className="p-3 bg-zinc-950/50 rounded-xl border border-zinc-800/60">
-              <span className="text-xs text-zinc-400">{isVi ? 'Tỷ Lệ Rời Bỏ (Churn)' : 'Monthly Churn'}</span>
-              <div className="text-xl font-bold text-amber-400 mt-1">{ltvCacMetrics.estimatedMonthlyChurnPct}%</div>
-              <span className="text-[11px] text-zinc-500">{isVi ? 'ước tính ổn định' : 'estimated stable'}</span>
-            </div>
-            <div className="p-3 bg-zinc-950/50 rounded-xl border border-zinc-800/60">
-              <span className="text-xs text-zinc-400">{isVi ? 'Thời Gian Hoàn Vốn' : 'Payback Period'}</span>
-              <div className="text-xl font-bold text-emerald-400 mt-1">
-                {ltvCacMetrics.estimatedPaybackPeriodMonths} {isVi ? 'tháng' : 'mo'}
+            <div className="p-3.5 bg-surface-container-lowest rounded-xl border border-outline-variant/20">
+              <span className="font-body text-xs text-on-surface-variant">
+                {isVi ? 'Doanh Thu TB (ARPU)' : 'ARPU'}
+              </span>
+              <div className="font-headline text-xl font-bold text-on-surface tabular-nums lining-nums mt-1">
+                {formatDashboardCurrencyUsd(ltvCacMetrics.arpuUsd, locale, 2)}
               </div>
-              <span className="text-[11px] text-zinc-500">{isVi ? 'chu kỳ thu hồi vốn' : 'capital recovery'}</span>
+              <span className="font-body text-[11px] text-on-surface-variant">
+                {isVi ? '/tháng /khách' : '/mo /client'}
+              </span>
             </div>
-            <div className="p-3 bg-zinc-950/50 rounded-xl border border-zinc-800/60">
-              <span className="text-xs text-zinc-400">{isVi ? 'Khách Giới Thiệu' : 'Affiliate CAC'}</span>
-              <div className="text-xl font-bold text-cyan-400 mt-1">
-                ${ltvCacMetrics.affiliateCommissionCogsUsd.toLocaleString()}
+            <div className="p-3.5 bg-surface-container-lowest rounded-xl border border-outline-variant/20">
+              <span className="font-body text-xs text-on-surface-variant">
+                {isVi ? 'Tỷ Lệ Rời Bỏ Tháng' : 'Monthly Churn'}
+              </span>
+              <div className="font-headline text-xl font-bold text-secondary tabular-nums lining-nums mt-1">
+                {formatDashboardPercent(ltvCacMetrics.estimatedMonthlyChurnPct, locale)}
               </div>
-              <span className="text-[11px] text-zinc-500">{isVi ? 'hoa hồng đã trích' : 'commission held'}</span>
+              <span className="font-body text-[11px] text-on-surface-variant">
+                {isVi ? 'ước tính ổn định' : 'estimated stable'}
+              </span>
+            </div>
+            <div className="p-3.5 bg-surface-container-lowest rounded-xl border border-outline-variant/20">
+              <span className="font-body text-xs text-on-surface-variant">
+                {isVi ? 'Thời Gian Hoàn Vốn' : 'Payback Period'}
+              </span>
+              <div className="font-headline text-xl font-bold text-primary tabular-nums lining-nums mt-1">
+                {formatDashboardDecimal(ltvCacMetrics.estimatedPaybackPeriodMonths, locale, 1)}{' '}
+                {isVi ? 'tháng' : 'mo'}
+              </div>
+              <span className="font-body text-[11px] text-on-surface-variant">
+                {isVi ? 'chu kỳ thu hồi vốn' : 'capital recovery'}
+              </span>
+            </div>
+            <div className="p-3.5 bg-surface-container-lowest rounded-xl border border-outline-variant/20">
+              <span className="font-body text-xs text-on-surface-variant">
+                {isVi ? 'Hoa Hồng Đối Tác' : 'Affiliate CAC'}
+              </span>
+              <div className="font-headline text-xl font-bold text-tertiary tabular-nums lining-nums mt-1">
+                {formatDashboardCurrencyUsd(ltvCacMetrics.affiliateCommissionCogsUsd, locale, 2)}
+              </div>
+              <span className="font-body text-[11px] text-on-surface-variant">
+                {isVi ? 'hoa hồng đã ghi nhận' : 'commission recorded'}
+              </span>
             </div>
           </div>
 
-          <div className="mt-6 p-4 rounded-xl bg-indigo-500/5 border border-indigo-500/10 flex items-start gap-3">
-            <Sparkles className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5" />
-            <p className="text-xs text-zinc-300 leading-relaxed">
-              {isVi
-                ? `Sophia AI Factory đang đạt tỷ lệ LTV:CAC là ${metrics.ltvCacRatio}x (cao hơn chuẩn lành mạnh SaaS 3.0x). Với thời gian hoàn vốn ${ltvCacMetrics.estimatedPaybackPeriodMonths} tháng và biên lợi nhuận gộp ${metrics.grossMarginPct}%, mỗi khách hàng mới đóng góp giá trị thặng dư ròng ổn định.`
-                : `Sophia AI Factory operates at an outstanding ${metrics.ltvCacRatio}x LTV:CAC ratio (well above the 3.0x SaaS health benchmark). With a ${ltvCacMetrics.estimatedPaybackPeriodMonths}-month payback period and ${metrics.grossMarginPct}% gross margin, new clients generate strong compound net cash flow.`}
+          <div className="mt-5 p-4 rounded-xl bg-primary/5 border border-primary/20 flex items-start gap-3">
+            <Sparkles className="w-5 h-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="font-body text-xs text-on-surface-variant leading-relaxed">
+              {!hasLiveCohortData
+                ? isVi
+                  ? 'Chưa có khách hàng trả phí hoặc doanh thu quyết toán trong kỳ theo dõi. Phân tích LTV:CAC và chu kỳ hoàn vốn sẽ tự động cập nhật khi phát sinh giao dịch thực tế.'
+                  : 'No active paying customers or settled revenue recorded in this window yet. LTV:CAC and payback analysis will populate automatically once live transactions settle.'
+                : isVi
+                  ? `Tỷ lệ LTV:CAC hiện tại đạt ${formatDashboardRatio(metrics.ltvCacRatio, locale)} với thời gian hoàn vốn ${formatDashboardDecimal(ltvCacMetrics.estimatedPaybackPeriodMonths, locale, 1)} tháng và biên lợi nhuận gộp ${formatDashboardPercent(metrics.grossMarginPct, locale)}.`
+                  : `Current LTV:CAC ratio is ${formatDashboardRatio(metrics.ltvCacRatio, locale)} with a ${formatDashboardDecimal(ltvCacMetrics.estimatedPaybackPeriodMonths, locale, 1)}-month payback period and ${formatDashboardPercent(metrics.grossMarginPct, locale)} gross margin.`}
             </p>
           </div>
         </div>
 
-        <MekongEdgeStatusCard isVi={isVi} />
+        <MekongEdgeStatusCard
+          locale={locale}
+          activeEdgeNodes={data.activeEdgeNodes}
+          edgeNodeSavingsUsd={data.edgeNodeSavingsUsd}
+        />
       </div>
     </div>
   );

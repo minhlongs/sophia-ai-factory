@@ -28,7 +28,10 @@ export function GET(request?: NextRequest): NextResponse {
   const items = POSTS.map((post) => {
     const pubDate = new Date(post.date).toUTCString();
     const normalizedHref = post.href.startsWith('/en/') ? post.href : `/en${post.href}`;
-    const link = `${siteUrl}${normalizedHref}#${post.slug}`;
+    const [pathPart, fragmentPart] = normalizedHref.split('#');
+    const link = fragmentPart
+      ? `${siteUrl}${pathPart}?post=${encodeURIComponent(post.slug)}#${fragmentPart}`
+      : `${siteUrl}${pathPart}#${post.slug}`;
     return `
     <item>
       <title>${escapeXml(post.title)}</title>

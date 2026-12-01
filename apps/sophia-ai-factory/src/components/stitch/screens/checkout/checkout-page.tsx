@@ -50,6 +50,7 @@ function CheckoutInner() {
         couponCode={couponCode}
         setCouponCode={setCouponCode}
         loading={loading}
+        errorMessage={errorMessage}
         checkoutData={checkoutData}
         isCheckoutOpen={isCheckoutOpen}
         setIsCheckoutOpen={setIsCheckoutOpen}

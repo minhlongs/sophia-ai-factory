@@ -7,6 +7,11 @@ import type {
   EffectivePeriod,
 } from './types';
 
+const CHECKOUT_ERROR_FALLBACK = {
+  vi: 'Không thể khởi tạo thanh toán. Vui lòng thử lại.',
+  en: 'Unable to initiate payment. Please try again.',
+} as const;
+
 export interface InitiateCheckoutParams {
   selectedTier: Tier;
   effectivePeriod: EffectivePeriod;
@@ -70,7 +75,7 @@ export async function initiateCheckoutRequest({
     return;
   }
 
-  const data = (await res.json()) as {
+  interface CheckoutApiResponse {
     success?: boolean;
     url?: string;
     orderId?: string;
@@ -78,11 +83,26 @@ export async function initiateCheckoutRequest({
     discountedPriceCents?: number;
     message?: string;
     error?: string;
-  };
+  }
 
-  if (!res.ok) {
+  let data: CheckoutApiResponse | null = null;
+  try {
+    const parsed: unknown = await res.json();
+    if (parsed && typeof parsed === 'object') {
+      data = parsed as CheckoutApiResponse;
+    }
+  } catch {
+    data = null;
+  }
+
+  const fallbackError = locale === 'vi' ? CHECKOUT_ERROR_FALLBACK.vi : CHECKOUT_ERROR_FALLBACK.en;
+  const hasValidPayload = Boolean(
+    data && (data.success === true || data.url || data.orderId),
+  );
+
+  if (!res.ok || !data || data.success === false || !hasValidPayload) {
     onSetCheckoutOpen(false);
-    onError(data.error || data.message || 'Unable to initiate payment. Please try again.');
+    onError(data?.error || data?.message || fallbackError);
     return;
   }
 

@@ -17,6 +17,11 @@ import { initiateCheckoutRequest } from './checkout-api-helper';
 export { initiateCheckoutRequest } from './checkout-api-helper';
 export type { InitiateCheckoutParams } from './checkout-api-helper';
 
+const NETWORK_ERROR_FALLBACK = {
+  vi: 'Lỗi kết nối mạng khi khởi tạo thanh toán. Vui lòng thử lại.',
+  en: 'Network error initiating checkout. Please try again.',
+} as const;
+
 export function useCheckout() {
   const locale = useLocale();
   const router = useRouter();
@@ -79,9 +84,10 @@ export function useCheckout() {
         onSetCheckoutOpen: setIsCheckoutOpen,
         onError: setErrorMessage,
       });
-    } catch (err) {
+    } catch {
       setIsCheckoutOpen(false);
-      setErrorMessage(err instanceof Error ? err.message : 'Network error initiating checkout');
+      const networkFallback = locale === 'vi' ? NETWORK_ERROR_FALLBACK.vi : NETWORK_ERROR_FALLBACK.en;
+      setErrorMessage(networkFallback);
     } finally {
       setLoading(false);
     }

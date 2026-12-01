@@ -1,6 +1,6 @@
 /**
  * Draft Approval Queue Component
- * Renders the CEO 1-click video publishing approval queue.
+ * Renders the 1-click video publishing approval queue.
  *
  * Layer: UI Component | File size: < 200 LOC | Zero :any
  * @module components/social-publisher/draft-approval-queue
@@ -12,8 +12,10 @@ import React, { useState } from 'react';
 import type { StoredPublishJob } from '@/land/social/publish-job-store';
 import { DraftApprovalCard } from './draft-approval-card';
 import { RefreshCw, Layers, CheckCircle2 } from 'lucide-react';
+import type { SocialPublisherLocale } from './social-publisher-types';
 
 export interface DraftApprovalQueueProps {
+  locale?: SocialPublisherLocale;
   drafts: StoredPublishJob[];
   onApproveDraft: (jobId: string) => Promise<boolean>;
   onPreviewDraft?: (draft: StoredPublishJob) => void;
@@ -21,15 +23,16 @@ export interface DraftApprovalQueueProps {
 }
 
 export function DraftApprovalQueue({
+  locale = 'vi',
   drafts: initialDrafts,
   onApproveDraft,
   onPreviewDraft,
   onRefresh,
 }: DraftApprovalQueueProps) {
+  const isVi = locale === 'vi';
   const [drafts, setDrafts] = useState<StoredPublishJob[]>(initialDrafts);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Sync internal state when prop changes
   React.useEffect(() => {
     setDrafts(initialDrafts);
   }, [initialDrafts]);
@@ -37,7 +40,6 @@ export function DraftApprovalQueue({
   const handleApprove = async (jobId: string): Promise<boolean> => {
     const success = await onApproveDraft(jobId);
     if (success) {
-      // Remove approved item from queue after slight delay for visual feedback
       setTimeout(() => {
         setDrafts((prev) => prev.filter((d) => d.id !== jobId));
       }, 800);
@@ -55,15 +57,17 @@ export function DraftApprovalQueue({
     }
   };
 
+  const refreshLabel = isVi ? 'Làm mới hàng chờ' : 'Refresh queue';
+
   return (
-    <div className="space-y-4 p-5 rounded-xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-sm">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4 p-5 rounded-xl bg-surface-container border border-outline-variant/25 font-body">
+      <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Layers className="w-4 h-4 text-[#4F46E5]" />
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-            Hàng Chờ Phê Duyệt Xuất Bản / Draft Approval Queue
+          <Layers className="w-4 h-4 text-secondary" aria-hidden="true" />
+          <h3 className="font-headline text-sm font-bold text-on-surface">
+            {isVi ? 'Hàng chờ duyệt bản nháp' : 'Draft Approval Queue'}
           </h3>
-          <span className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#F59E0B]/10 text-[#F59E0B] border border-[#F59E0B]/20">
+          <span className="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-tertiary-container text-on-tertiary-container">
             {drafts.length}
           </span>
         </div>
@@ -73,25 +77,31 @@ export function DraftApprovalQueue({
             type="button"
             onClick={handleRefresh}
             disabled={refreshing}
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-            title="Làm mới hàng chờ / Refresh queue"
+            aria-label={refreshLabel}
+            title={refreshLabel}
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors disabled:opacity-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
           </button>
         )}
       </div>
 
       {drafts.length === 0 ? (
-        <div className="py-8 px-4 text-center rounded-lg border border-dashed border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center gap-2">
-          <div className="w-10 h-10 rounded-full bg-success/10 flex items-center justify-center text-success">
-            <CheckCircle2 className="w-5 h-5" />
+        <div className="py-8 px-4 text-center rounded-xl border border-dashed border-outline-variant/25 bg-surface-container-low flex flex-col items-center justify-center gap-2">
+          <div className="w-10 h-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center">
+            <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
           </div>
           <div className="space-y-0.5">
-            <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-              Không có bản nháp nào đang chờ duyệt
+            <p className="text-xs font-semibold text-on-surface">
+              {isVi ? 'Không có bản nháp nào đang chờ duyệt' : 'No drafts awaiting approval'}
             </p>
-            <p className="text-[11px] text-slate-500">
-              Mọi video tự động tổng hợp đều đã được duyệt hoặc đăng tự động.
+            <p className="text-[11px] text-on-surface-variant">
+              {isVi
+                ? 'Tất cả video đã được duyệt hoặc lên lịch đăng.'
+                : 'All generated videos have been approved or scheduled.'}
             </p>
           </div>
         </div>
@@ -100,6 +110,7 @@ export function DraftApprovalQueue({
           {drafts.map((draft) => (
             <DraftApprovalCard
               key={draft.id}
+              locale={locale}
               draft={draft}
               onApprove={handleApprove}
               onPreview={onPreviewDraft}

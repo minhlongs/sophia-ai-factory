@@ -1,4 +1,4 @@
-import RegisterPage from '@/components/stitch/screens/auth/register-page';
+import { U01ScreenSwitch } from '@/components/stitch/v2/u01/u01-screen-switch';
 import { isPilotInviteOnlyEnabled } from '@/seed/pilot/pilot-access-policy';
 
 interface RegisterRouteProps {
@@ -11,5 +11,5 @@ export default async function LocaleRegisterRoute({ searchParams }: RegisterRout
   const redirectTo = resolved.next ?? (isPilot ? '/dashboard/first-value' : undefined);
   const emailOtpEnabled = !isPilot || Boolean(process.env.RESEND_API_KEY?.trim());
 
-  return <RegisterPage redirectTo={redirectTo} emailOtpEnabled={emailOtpEnabled} />;
+  return <U01ScreenSwitch redirectTo={redirectTo} emailOtpEnabled={emailOtpEnabled} />;
 }

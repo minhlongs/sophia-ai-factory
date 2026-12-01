@@ -40,10 +40,9 @@ export function computeContrastColor(bgHex: string): ContrastColorSpec {
   // Contrast with white (luminance 1.0)
   const contrastRatioWithWhite = (1.0 + 0.05) / (luminance + 0.05);
 
-  // A background with luminance <= 0.25 maintains high contrast (>= 3.5:1) with white,
-  // which is optimal for rich brand colors (indigo, purple, blue, emerald).
-  // Brighter backgrounds (yellow, amber, cyan, white) use deep obsidian for AA compliance.
-  const isLightForeground = contrastRatioWithWhite >= 4.0 || luminance <= 0.25;
+  // Enforce WCAG 2.1 AA normal-text contrast (>= 4.5:1) for white foreground.
+  // Brighter backgrounds (yellow, amber, cyan, white, mid-indigo) use deep obsidian for AA compliance.
+  const isLightForeground = contrastRatioWithWhite >= 4.5;
 
   return {
     hex: isLightForeground ? CANONICAL_THEME_FALLBACKS.white : CANONICAL_THEME_FALLBACKS.darkBackground,

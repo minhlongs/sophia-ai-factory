@@ -48,13 +48,13 @@ export function BrandingForm(props: BrandingFormProps) {
   } = props;
 
   return (
-    <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-6 backdrop-blur-sm shadow-xl space-y-6">
+    <div className="bg-surface-container border border-outline-variant/25 rounded-2xl p-6 shadow-sm space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-          <Palette className="w-5 h-5 text-primary" />
+        <h3 className="text-lg font-semibold text-on-surface flex items-center gap-2">
+          <Palette className="w-5 h-5 text-primary" aria-hidden="true" />
           {labels.title}
-        </h2>
-        <p className="text-sm text-zinc-400 mt-1">{labels.description}</p>
+        </h3>
+        <p className="text-sm text-on-surface-variant mt-1">{labels.description}</p>
       </div>
 
       <form onSubmit={onSaveBranding} className="space-y-5">
@@ -70,7 +70,7 @@ export function BrandingForm(props: BrandingFormProps) {
           value={logoUrl}
           onChange={setLogoUrl}
           placeholder={labels.fields.logoUrlPlaceholder}
-          imageAlt="Logo Preview"
+          imageAlt={labels.fields.logoUrl}
         />
 
         <BrandingImageField
@@ -78,7 +78,7 @@ export function BrandingForm(props: BrandingFormProps) {
           value={faviconUrl}
           onChange={setFaviconUrl}
           placeholder={labels.fields.faviconUrlPlaceholder}
-          imageAlt="Favicon Preview"
+          imageAlt={labels.fields.faviconUrl}
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

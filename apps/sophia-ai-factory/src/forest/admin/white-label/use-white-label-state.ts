@@ -13,6 +13,9 @@ import { computeContrastColor } from '@/tree/branding/theme-resolver';
 import type { WhiteLabelManagerProps, WhiteLabelTab } from './types';
 import { useDomainActions } from './use-domain-actions';
 
+export const DEFAULT_WHITE_LABEL_PRIMARY = '#4338CA';
+export const DEFAULT_WHITE_LABEL_ACCENT = '#B45309';
+
 export function useWhiteLabelState({
   orgId,
   initialDomains = [],
@@ -31,8 +34,12 @@ export function useWhiteLabelState({
   const [agencyName, setAgencyName] = useState(initialBranding?.agencyName ?? '');
   const [logoUrl, setLogoUrl] = useState(initialBranding?.logoUrl ?? '');
   const [faviconUrl, setFaviconUrl] = useState(initialBranding?.faviconUrl ?? '');
-  const [primaryColor, setPrimaryColor] = useState(initialBranding?.primaryColor ?? '#6366F1');
-  const [accentColor, setAccentColor] = useState(initialBranding?.accentColor ?? '#F59E0B');
+  const [primaryColor, setPrimaryColor] = useState(
+    initialBranding?.primaryColor ?? DEFAULT_WHITE_LABEL_PRIMARY,
+  );
+  const [accentColor, setAccentColor] = useState(
+    initialBranding?.accentColor ?? DEFAULT_WHITE_LABEL_ACCENT,
+  );
   const [pageTitle, setPageTitle] = useState(initialBranding?.pageTitle ?? '');
   const [footerText, setFooterText] = useState(initialBranding?.footerText ?? '');
 
@@ -76,8 +83,8 @@ export function useWhiteLabelState({
   };
 
   const handleResetDefaults = () => {
-    setPrimaryColor('#6366F1');
-    setAccentColor('#F59E0B');
+    setPrimaryColor(DEFAULT_WHITE_LABEL_PRIMARY);
+    setAccentColor(DEFAULT_WHITE_LABEL_ACCENT);
     setAgencyName('');
     setLogoUrl('');
     setFaviconUrl('');

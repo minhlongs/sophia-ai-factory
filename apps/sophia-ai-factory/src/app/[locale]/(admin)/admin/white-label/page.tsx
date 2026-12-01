@@ -23,6 +23,8 @@ import {
 import {
   saveWhiteLabelBrandingSettingsAction,
 } from '@/land/admin/white-label-actions';
+import { createA10Telemetry } from '@/components/stitch/v2/a10/a10-contract';
+import { A10ScreenSwitch } from '@/components/stitch/v2/a10/a10-screen-switch';
 import { loadAdminWhiteLabelContext } from './white-label-loader';
 
 interface PageProps {
@@ -62,18 +64,30 @@ export default async function AdminWhiteLabelPage({ params }: PageProps) {
   const { effectiveOrgId, initialDomains, initialBranding } =
     await loadAdminWhiteLabelContext(user.id);
 
+  const telemetry = createA10Telemetry({
+    orgId: effectiveOrgId,
+    domains: initialDomains,
+    branding: initialBranding,
+  });
+
   return (
-    <main className="min-h-screen bg-zinc-950 px-4 py-8 md:px-8">
-      <WhiteLabelManager
-        orgId={effectiveOrgId}
-        initialDomains={initialDomains}
-        initialBranding={initialBranding}
-        actions={{
-          registerCustomDomain: registerCustomDomainAction,
-          verifyCustomDomainStatus: verifyCustomDomainStatusAction,
-          deleteCustomDomain: deleteCustomDomainAction,
-          saveWhiteLabelBrandingSettings: saveWhiteLabelBrandingSettingsAction,
-        }}
+    <main className="min-h-screen w-full">
+      <A10ScreenSwitch
+        locale={locale}
+        telemetry={telemetry}
+        managerSlot={
+          <WhiteLabelManager
+            orgId={effectiveOrgId}
+            initialDomains={initialDomains}
+            initialBranding={initialBranding}
+            actions={{
+              registerCustomDomain: registerCustomDomainAction,
+              verifyCustomDomainStatus: verifyCustomDomainStatusAction,
+              deleteCustomDomain: deleteCustomDomainAction,
+              saveWhiteLabelBrandingSettings: saveWhiteLabelBrandingSettingsAction,
+            }}
+          />
+        }
       />
     </main>
   );

@@ -48,10 +48,10 @@ export function DomainItemCard({
   const isVerified = dom.verification_status === 'verified' || dom.verification_status === 'active';
 
   const sslBadgeClass = isSslActive
-    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+    ? 'bg-success/10 text-success border-success/25'
     : dom.ssl_status === 'error'
-      ? 'bg-red-500/10 text-red-400 border-red-500/20'
-      : 'bg-amber-500/10 text-amber-400 border-amber-500/20';
+      ? 'bg-error/10 text-error border-error/25'
+      : 'bg-tertiary/10 text-tertiary border-tertiary/25';
 
   const sslLabel = isSslActive
     ? labels.status.active
@@ -66,19 +66,25 @@ export function DomainItemCard({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <div className="flex items-center gap-3">
-            <span className="text-base font-bold text-white tracking-wide">{dom.hostname}</span>
-            <a href={`https://${dom.hostname}`} target="_blank" rel="noreferrer" className="text-zinc-500 hover:text-zinc-300 transition-colors">
-              <ExternalLink className="w-4 h-4" />
+            <span className="text-base font-bold text-on-surface tracking-wide">{dom.hostname}</span>
+            <a
+              href={`https://${dom.hostname}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
+              aria-label={dom.hostname}
+            >
+              <ExternalLink className="w-4 h-4" aria-hidden="true" />
             </a>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <span className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full border ${sslBadgeClass}`}>
-              {isSslActive ? <ShieldCheck className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
+              {isSslActive ? <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> : <Clock className="w-3.5 h-3.5" aria-hidden="true" />}
               {sslLabel}
             </span>
-            <span className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full border ${isVerified ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-zinc-800 text-zinc-400 border-zinc-700'}`}>
-              {isVerified ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertCircle className="w-3.5 h-3.5" />}
+            <span className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full border ${isVerified ? 'bg-success/10 text-success border-success/25' : 'bg-surface-container-low text-on-surface-variant border-outline-variant/25'}`}>
+              {isVerified ? <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> : <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />}
               {isVerified ? labels.status.verified : labels.status.pending}
             </span>
           </div>
@@ -89,18 +95,18 @@ export function DomainItemCard({
             type="button"
             onClick={() => onVerifyDomain(dom.id)}
             disabled={verifyingDomainId === dom.id}
-            className="inline-flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 text-xs font-medium text-zinc-200 px-3 py-1.5 rounded-lg border border-zinc-700 transition-all"
+            className="inline-flex min-h-[44px] items-center gap-1.5 bg-surface-container-low hover:bg-surface-container-high disabled:opacity-50 text-xs font-medium text-on-surface px-3.5 py-2 rounded-xl border border-outline-variant/25 transition-all"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${verifyingDomainId === dom.id ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${verifyingDomainId === dom.id ? 'animate-spin' : ''}`} aria-hidden="true" />
             {verifyingDomainId === dom.id ? labels.actions.verifying : labels.actions.verify}
           </button>
           <button
             type="button"
             onClick={() => onDeleteDomain(dom.id, dom.hostname)}
             disabled={deletingDomainId === dom.id}
-            className="inline-flex items-center gap-1.5 bg-red-500/10 hover:bg-red-500/20 text-xs font-medium text-red-400 px-3 py-1.5 rounded-lg border border-red-500/20 transition-all"
+            className="inline-flex min-h-[44px] items-center gap-1.5 bg-error-container hover:bg-error-container/90 disabled:opacity-50 text-xs font-medium text-on-error-container px-3.5 py-2 rounded-xl border border-error/25 transition-all"
           >
-            <Trash2 className="w-3.5 h-3.5" />
+            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
             {deletingDomainId === dom.id ? labels.actions.deleting : labels.actions.delete}
           </button>
         </div>

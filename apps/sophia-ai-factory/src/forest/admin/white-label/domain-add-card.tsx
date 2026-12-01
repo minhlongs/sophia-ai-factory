@@ -34,38 +34,38 @@ export function DomainAddCard({
   labels,
 }: DomainAddCardProps) {
   return (
-    <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-6 backdrop-blur-sm shadow-xl">
-      <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-        <Plus className="w-5 h-5 text-indigo-400" />
+    <div className="bg-surface-container border border-outline-variant/25 rounded-2xl p-6 shadow-sm">
+      <h3 className="text-lg font-semibold text-on-surface flex items-center gap-2">
+        <Plus className="w-5 h-5 text-primary dark:text-secondary" aria-hidden="true" />
         {labels.addButton}
-      </h2>
-      <p className="text-sm text-zinc-400 mt-1">{labels.description}</p>
+      </h3>
+      <p className="text-sm text-on-surface-variant mt-1">{labels.description}</p>
 
       <form onSubmit={onAddDomain} className="mt-5 flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Globe className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Globe className="w-4 h-4 text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
           <input
             type="text"
             value={newHostname}
             onChange={(e) => setNewHostname(e.target.value)}
             placeholder={labels.inputPlaceholder}
             disabled={isAddingDomain}
-            className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+            className="w-full min-h-[44px] bg-surface-container-low border border-outline-variant/25 rounded-xl pl-10 pr-4 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-primary transition-all"
           />
         </div>
         <button
           type="submit"
           disabled={isAddingDomain || !newHostname.trim()}
-          className="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-lg transition-all"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 bg-primary-container hover:bg-primary-container/90 disabled:bg-surface-container-high disabled:text-on-surface-variant text-on-primary-container text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition-all"
         >
           {isAddingDomain ? (
             <>
-              <RefreshCw className="w-4 h-4 animate-spin" />
+              <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />
               {labels.adding}
             </>
           ) : (
             <>
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4" aria-hidden="true" />
               {labels.addButton}
             </>
           )}
@@ -73,15 +73,18 @@ export function DomainAddCard({
       </form>
 
       {domainError && (
-        <div className="mt-4 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 flex-shrink-0" />
+        <div
+          role="alert"
+          className="mt-4 p-3 rounded-xl bg-error/10 border border-error/25 text-error text-sm flex items-center gap-2"
+        >
+          <AlertCircle className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
           <span>{domainError}</span>
         </div>
       )}
 
       {domainSuccess && (
-        <div className="mt-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+        <div className="mt-4 p-3 rounded-xl bg-success/10 border border-success/25 text-success text-sm flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
           <span>{domainSuccess}</span>
         </div>
       )}

@@ -5,6 +5,7 @@
  */
 
 import React from 'react';
+import { PRODUCTION_TECHNICAL_HOSTNAME } from '@/seed/domain';
 import type { AgencyProfileInput } from '@/seed/types';
 
 interface StepProfileProps {
@@ -59,7 +60,9 @@ export function StepProfile({ profile, setProfile, onClientNameChange, isVi }: S
             className={`${inputCls} font-mono`}
           />
           <p className="text-xs text-muted-foreground">
-            {isVi ? 'Đường dẫn cổng thông tin: agencyos.network/portal/[slug]' : 'Portal address: agencyos.network/portal/[slug]'}
+            {isVi
+              ? `Đường dẫn cổng thông tin: ${PRODUCTION_TECHNICAL_HOSTNAME}/portal/[slug]`
+              : `Portal address: ${PRODUCTION_TECHNICAL_HOSTNAME}/portal/[slug]`}
           </p>
         </div>
 

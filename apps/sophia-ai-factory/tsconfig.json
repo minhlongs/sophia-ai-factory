@@ -59,6 +59,7 @@
     "node_modules",
     "scripts",
     ".next",
-    "_scratch"
+    "_scratch",
+    "design/stitch/fe-r06-unified-handoff/generated-tsx-scaffolds"
   ]
 }

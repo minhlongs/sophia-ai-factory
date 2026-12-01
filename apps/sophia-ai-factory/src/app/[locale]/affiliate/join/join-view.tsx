@@ -42,7 +42,7 @@ export function AffiliateJoinView({
           <h2 className="text-2xl font-bold md:text-3xl">{t('join.form.applyTitle')}</h2>
           <p className="mx-auto max-w-lg text-sm text-muted-foreground">{t('join.form.applyBody')}</p>
         </div>
-        <JoinForm isSignedIn={isSignedIn} loginHref={loginHref} termsHref={termsHref} t={t} />
+        <JoinForm isSignedIn={isSignedIn} loginHref={loginHref} termsHref={termsHref} />
       </section>
 
       <FaqSection t={t} />

@@ -17,24 +17,23 @@ describe('RoiStatusBadge', () => {
     render(<RoiStatusBadge status="winner" />);
     const badge = screen.getByText('Winner');
     expect(badge).toBeDefined();
-    // In our implementation, standard text color check (for tailwind classes not computed styles in simple RTL)
-    expect(badge.closest('div')?.className).toContain('bg-amber-100');
-    expect(badge.closest('div')?.className).toContain('text-amber-800');
+    expect(badge.closest('div')?.className).toContain('bg-tertiary-container');
+    expect(badge.closest('div')?.className).toContain('text-on-tertiary-container');
   });
 
   it('renders culled status correctly', () => {
     render(<RoiStatusBadge status="culled" />);
     const badge = screen.getByText('Culled');
     expect(badge).toBeDefined();
-    expect(badge.closest('div')?.className).toContain('bg-red-100');
-    expect(badge.closest('div')?.className).toContain('text-red-800');
+    expect(badge.closest('div')?.className).toContain('bg-error-container');
+    expect(badge.closest('div')?.className).toContain('text-on-error-container');
   });
 
   it('renders pending status correctly', () => {
     render(<RoiStatusBadge status="pending" />);
     const badge = screen.getByText('Pending');
     expect(badge).toBeDefined();
-    expect(badge.closest('div')?.className).toContain('bg-indigo-100');
-    expect(badge.closest('div')?.className).toContain('text-indigo-800');
+    expect(badge.closest('div')?.className).toContain('bg-primary-container');
+    expect(badge.closest('div')?.className).toContain('text-on-primary-container');
   });
 });

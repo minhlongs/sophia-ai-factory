@@ -8,10 +8,12 @@
  * that needs to read or set the same cookie.
  */
 
+import { isExplicitLocalPreviewRuntime } from '@/seed/domain/technical-identity';
+
 const SESSION_COOKIE_BASE = 'better-auth.session_token';
 
 export function isProductionEnvironment(): boolean {
-	return process.env.NODE_ENV !== 'development';
+	return process.env.NODE_ENV !== 'development' && !isExplicitLocalPreviewRuntime();
 }
 
 export function getSessionCookieName(): string {

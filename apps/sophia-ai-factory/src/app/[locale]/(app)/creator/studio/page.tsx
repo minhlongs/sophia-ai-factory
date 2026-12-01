@@ -19,10 +19,11 @@ import React, { useState, use } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { MarketplaceUnavailableNotice } from '@/components/sop-marketplace/marketplace-unavailable-notice';
 import { CREATOR_MARKETPLACE_V2_ENABLED } from '@/land/sop-marketplace/availability';
+import { U17ScreenSwitch } from '@/components/stitch/v2/u17/u17-screen-switch';
+import { formatU17Usd } from '@/components/stitch/v2/u17/u17-contract';
 import {
   type PageProps,
   useCreatorStudioData,
-  StudioStatsHeader,
 } from './components';
 import {
   type StudioTabKey,
@@ -61,58 +62,78 @@ export default function CreatorStudioPage({ params }: PageProps) {
 
   if (!CREATOR_MARKETPLACE_V2_ENABLED) {
     return (
-      <div className="min-h-screen bg-zinc-950 text-zinc-100 p-6 md:p-10 space-y-8 max-w-7xl mx-auto">
+      <div className="min-h-screen bg-surface text-on-surface p-6 md:p-10 space-y-8 max-w-7xl mx-auto">
         <MarketplaceUnavailableNotice />
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 p-6 md:p-10 space-y-8 max-w-7xl mx-auto">
-      <StudioStatsHeader
-        isVi={isVi}
-        stats={stats}
-        templates={templates}
-        onOpenTemplateModal={() => setIsTemplateModalOpen(true)}
-        onOpenWithdrawModal={() => setIsWithdrawModalOpen(true)}
-      />
+  const totalUses = templates.reduce((acc, template) => acc + template.useCount, 0);
 
-      {errorMsg && (
-        <div className="flex items-center gap-3 p-4 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm">
-          <AlertCircle className="h-5 w-5 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
+  const metrics = {
+    grossEarningsFormatted: formatU17Usd(stats.grossEarningsCents, locale),
+    creatorRoyaltyFormatted: formatU17Usd(stats.creatorRoyaltyCents, locale),
+    availableBalanceFormatted: formatU17Usd(stats.availableBalanceCents, locale),
+    templateCount: templates.length,
+    totalUses,
+    withdrawalCount: withdrawals.length,
+    averageRatingFormatted: stats.averageRating > 0 ? stats.averageRating.toFixed(1) : '5.0',
+    totalReviews: stats.totalReviews,
+  };
 
-      <StudioTabsSection
-        isVi={isVi}
-        loading={loading}
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-        templates={templates}
-        withdrawals={withdrawals}
-        onOpenTemplateModal={() => setIsTemplateModalOpen(true)}
-        onOpenQrModal={setActiveQrModal}
-      />
-
-      <StudioModalsSection
-        isVi={isVi}
-        availableBalanceCents={stats.availableBalanceCents}
-        isTemplateModalOpen={isTemplateModalOpen}
-        submittingTemplate={submittingTemplate}
-        templateForm={templateForm}
-        onChangeTemplateForm={setTemplateForm}
-        onCloseTemplateModal={() => setIsTemplateModalOpen(false)}
-        onSubmitTemplate={handleCreateTemplate}
-        isWithdrawModalOpen={isWithdrawModalOpen}
-        submittingWithdraw={submittingWithdraw}
-        withdrawForm={withdrawForm}
-        onChangeWithdrawForm={setWithdrawForm}
-        onCloseWithdrawModal={() => setIsWithdrawModalOpen(false)}
-        onSubmitWithdraw={handleCreateWithdrawal}
-        activeQrModal={activeQrModal}
-        onCloseQrModal={() => setActiveQrModal(null)}
-      />
+  const errorAlertSlot = errorMsg ? (
+    <div
+      role="alert"
+      className="flex items-center gap-3 rounded-2xl bg-error/10 border border-error/30 p-4 text-sm text-error"
+    >
+      <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+      <span>{errorMsg}</span>
     </div>
+  ) : null;
+
+  const tabsSlot = (
+    <StudioTabsSection
+      isVi={isVi}
+      loading={loading}
+      activeTab={activeTab}
+      onSelectTab={setActiveTab}
+      templates={templates}
+      withdrawals={withdrawals}
+      onOpenTemplateModal={() => setIsTemplateModalOpen(true)}
+      onOpenQrModal={setActiveQrModal}
+    />
+  );
+
+  const modalsSlot = (
+    <StudioModalsSection
+      isVi={isVi}
+      availableBalanceCents={stats.availableBalanceCents}
+      isTemplateModalOpen={isTemplateModalOpen}
+      submittingTemplate={submittingTemplate}
+      templateForm={templateForm}
+      onChangeTemplateForm={setTemplateForm}
+      onCloseTemplateModal={() => setIsTemplateModalOpen(false)}
+      onSubmitTemplate={handleCreateTemplate}
+      isWithdrawModalOpen={isWithdrawModalOpen}
+      submittingWithdraw={submittingWithdraw}
+      withdrawForm={withdrawForm}
+      onChangeWithdrawForm={setWithdrawForm}
+      onCloseWithdrawModal={() => setIsWithdrawModalOpen(false)}
+      onSubmitWithdraw={handleCreateWithdrawal}
+      activeQrModal={activeQrModal}
+      onCloseQrModal={() => setActiveQrModal(null)}
+    />
+  );
+
+  return (
+    <U17ScreenSwitch
+      locale={locale}
+      metrics={metrics}
+      onOpenTemplateModal={() => setIsTemplateModalOpen(true)}
+      onOpenWithdrawModal={() => setIsWithdrawModalOpen(true)}
+      errorAlertSlot={errorAlertSlot}
+      tabsSlot={tabsSlot}
+      modalsSlot={modalsSlot}
+    />
   );
 }

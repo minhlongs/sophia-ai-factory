@@ -9,18 +9,18 @@ interface RoiStatusBadgeProps {
 export function RoiStatusBadge({ status, className = '' }: RoiStatusBadgeProps) {
   const t = useTranslations('Growth');
 
-  let bgColor = 'bg-gray-100 text-gray-800';
-  let dotColor = 'bg-gray-500';
+  let bgColor = 'bg-surface-container-high text-on-surface-variant';
+  let dotColor = 'bg-outline';
 
   if (status === 'winner') {
-    bgColor = 'bg-amber-100 text-amber-800';
-    dotColor = 'bg-amber-500';
+    bgColor = 'bg-tertiary-container text-on-tertiary-container';
+    dotColor = 'bg-tertiary';
   } else if (status === 'culled') {
-    bgColor = 'bg-red-100 text-red-800';
-    dotColor = 'bg-red-500';
+    bgColor = 'bg-error-container text-on-error-container';
+    dotColor = 'bg-error';
   } else if (status === 'pending') {
-    bgColor = 'bg-indigo-100 text-indigo-800';
-    dotColor = 'bg-indigo-500';
+    bgColor = 'bg-primary-container text-on-primary-container';
+    dotColor = 'bg-primary';
   }
 
   const labelKey = `status_${status}`;

@@ -7,8 +7,17 @@
 'use client';
 
 import React from 'react';
+import { useLocale } from 'next-intl';
 import { CheckCircle2, Download, Lock, Shield, Upload } from 'lucide-react';
 import type { FeatureGateEvaluation } from '@/seed/config/edition-config';
+
+function useIsVi(): boolean {
+  try {
+    return useLocale() === 'vi';
+  } catch {
+    return false;
+  }
+}
 
 export interface FeaturesMatrixViewProps {
   readonly edition?: string;
@@ -23,16 +32,27 @@ export function FeaturesMatrixView({
   features,
   onSelectGate,
 }: FeaturesMatrixViewProps) {
+  const isVi = useIsVi();
+
   return (
-    <div className="rounded-2xl border border-border dark:border-white/[0.08] bg-card dark:bg-[#11131F] p-6 space-y-4">
+    <div className="rounded-2xl border border-outline-variant/25 bg-surface-container p-6 space-y-4">
       <div>
-        <h2 className="text-lg font-bold text-foreground dark:text-white flex items-center gap-2">
-          <Shield className="w-5 h-5 text-primary" />
-          <span>Open-Core Edition &amp; Entitlement Matrix</span>
+        <h2 className="text-lg font-bold text-on-surface flex items-center gap-2">
+          <Shield className="w-5 h-5 text-secondary" />
+          <span>
+            {isVi
+              ? 'Phiên bản nền tảng & quyền sử dụng tính năng'
+              : 'Open-Core Edition & Entitlement Matrix'}
+          </span>
         </h2>
-        <p className="text-xs text-muted-foreground mt-1">
-          Active Edition: <strong className="uppercase">{edition}</strong>
-          {userTier ? ` • Account Tier: ${userTier}` : ''}
+        <p className="text-xs text-on-surface-variant mt-1">
+          {isVi ? 'Phiên bản đang dùng: ' : 'Active Edition: '}
+          <strong className="uppercase">{edition}</strong>
+          {userTier
+            ? isVi
+              ? ` • Gói tài khoản: ${userTier}`
+              : ` • Account Tier: ${userTier}`
+            : ''}
         </p>
       </div>
 
@@ -40,27 +60,31 @@ export function FeaturesMatrixView({
         {features.map((gate) => (
           <div
             key={gate.feature.id}
-            className="flex items-center justify-between rounded-xl border border-border dark:border-white/[0.08] p-3 text-xs"
+            className="flex items-center justify-between gap-2 rounded-xl border border-outline-variant/25 bg-surface-container-low p-3 text-xs"
           >
-            <div>
-              <div className="font-semibold text-foreground dark:text-white">
-                {gate.feature.titleEn}
+            <div className="min-w-0">
+              <div className="font-semibold text-on-surface">
+                {isVi ? gate.feature.titleVi : gate.feature.titleEn}
               </div>
-              <div className="text-[11px] text-muted-foreground">
-                Scope: {gate.feature.scope} • Min Tier: {gate.feature.minPaidTier}
+              <div className="text-[11px] text-on-surface-variant">
+                {isVi
+                  ? `Phạm vi: ${gate.feature.scope} • Gói tối thiểu: ${gate.feature.minPaidTier}`
+                  : `Scope: ${gate.feature.scope} • Min Tier: ${gate.feature.minPaidTier}`}
               </div>
             </div>
             {gate.allowed ? (
-              <span className="inline-flex items-center gap-1 text-emerald-500 font-semibold">
-                <CheckCircle2 className="w-4 h-4" /> Unlocked
+              <span className="inline-flex shrink-0 items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold">
+                <CheckCircle2 className="w-4 h-4" />
+                {isVi ? 'Đã mở khóa' : 'Unlocked'}
               </span>
             ) : (
               <button
                 type="button"
                 onClick={() => onSelectGate(gate)}
-                className="inline-flex items-center gap-1 rounded-lg bg-amber-500/15 px-2.5 py-1 text-amber-400 hover:bg-amber-500/25 font-semibold transition"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg bg-amber-500/15 px-3 py-1.5 text-amber-700 dark:text-amber-400 hover:bg-amber-500/25 font-semibold transition"
               >
-                <Lock className="w-3.5 h-3.5" /> Preview / Unlock
+                <Lock className="w-3.5 h-3.5" />
+                {isVi ? 'Xem trước / Mở khóa' : 'Preview / Unlock'}
               </button>
             )}
           </div>
@@ -87,33 +111,41 @@ export function PortabilityBoxView({
   onExport,
   onImport,
 }: PortabilityBoxViewProps) {
+  const isVi = useIsVi();
+
   return (
-    <div className="rounded-2xl border border-border dark:border-white/[0.08] bg-card dark:bg-[#11131F] p-6 space-y-4">
+    <div className="rounded-2xl border border-outline-variant/25 bg-surface-container p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-base font-bold text-foreground dark:text-white">
-            Workspace Configuration Portability (Self-Host &lt;-&gt; Cloud)
+          <h3 className="text-base font-bold text-on-surface">
+            {isVi
+              ? 'Di chuyển cấu hình không gian làm việc (Tự lưu trữ <-> Đám mây)'
+              : 'Workspace Configuration Portability (Self-Host <-> Cloud)'}
           </h3>
-          <p className="text-xs text-muted-foreground">
-            Export or import signed non-secret settings (locale, routing strategy, channel presets).
+          <p className="text-xs text-on-surface-variant">
+            {isVi
+              ? 'Xuất hoặc nhập tệp cấu hình đã ký (ngôn ngữ, chiến lược định tuyến, cài đặt kênh — không chứa khóa bảo mật).'
+              : 'Export or import signed non-secret settings (locale, routing strategy, channel presets).'}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={onExport}
             disabled={isBusy}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-white transition hover:bg-primary/90 disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-on-primary transition hover:bg-primary/90 disabled:opacity-50"
           >
-            <Download className="w-3.5 h-3.5" /> Export from D1
+            <Download className="w-3.5 h-3.5" />
+            {isVi ? 'Xuất cấu hình' : 'Export Settings'}
           </button>
           <button
             type="button"
             onClick={onImport}
             disabled={isBusy || !bundleJson.trim()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-emerald-500 disabled:opacity-50"
           >
-            <Upload className="w-3.5 h-3.5" /> Verify &amp; Import to D1
+            <Upload className="w-3.5 h-3.5" />
+            {isVi ? 'Kiểm tra & Nhập cấu hình' : 'Verify & Import'}
           </button>
         </div>
       </div>
@@ -122,10 +154,11 @@ export function PortabilityBoxView({
         rows={6}
         value={bundleJson}
         onChange={(e) => setBundleJson(e.target.value)}
+        aria-label={isVi ? 'Nội dung tệp cấu hình không gian làm việc (JSON)' : 'Workspace configuration bundle JSON'}
         placeholder='{"config":{"schemaVersion":"sophia-workspace-v1",...},"checksumHex":"..."}'
-        className="w-full rounded-xl border border-border dark:border-white/[0.1] bg-background dark:bg-black/40 p-3 font-mono text-xs text-foreground dark:text-slate-200"
+        className="w-full rounded-xl border border-outline-variant/25 bg-surface-container-low p-3 font-mono text-xs text-on-surface"
       />
-      {notice && <p className="text-xs font-medium text-indigo-400">{notice}</p>}
+      {notice && <p role="status" className="text-xs font-medium text-secondary">{notice}</p>}
     </div>
   );
 }

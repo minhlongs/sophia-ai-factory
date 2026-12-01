@@ -37,10 +37,10 @@ export function EventsTable({
   formatTimestamp,
 }: EventsTableProps) {
   return (
-    <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/40 backdrop-blur-md">
+    <div className="overflow-hidden rounded-xl border border-outline-variant/25 bg-surface-container backdrop-blur-md">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-zinc-800 bg-zinc-900/70 text-xs font-medium text-zinc-400">
+          <thead className="border-b border-outline-variant/25 bg-surface-container-low text-xs font-medium text-on-surface-variant">
             <tr>
               <th className="px-4 py-3.5">{t('table.status')}</th>
               <th className="px-4 py-3.5">{t('table.timestamp')}</th>
@@ -51,10 +51,10 @@ export function EventsTable({
               <th className="px-4 py-3.5 text-right">{t('table.actions')}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
+          <tbody className="divide-y divide-outline-variant/20 text-on-surface">
             {events.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-12 text-center text-sm text-zinc-500">
+                <td colSpan={7} className="px-4 py-12 text-center text-sm text-on-surface-variant">
                   {t('table.empty')}
                 </td>
               </tr>
@@ -75,7 +75,7 @@ export function EventsTable({
         </table>
       </div>
 
-      <div className="flex items-center justify-between border-t border-zinc-800 px-4 py-3 text-xs text-zinc-400">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant/25 px-4 py-3 text-xs text-on-surface-variant">
         <span>
           {t('pagination.showing', {
             start: total === 0 ? 0 : page * pageSize + 1,
@@ -85,16 +85,18 @@ export function EventsTable({
         </span>
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={() => onPageChange(page - 1)}
             disabled={page === 0}
-            className="rounded border border-zinc-800 bg-zinc-900 px-3 py-1 font-medium text-zinc-300 hover:bg-zinc-800 disabled:opacity-40"
+            className="min-h-[44px] rounded-lg border border-outline-variant/25 bg-surface-container-low px-3 py-1.5 font-medium text-on-surface transition-colors hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40"
           >
             {t('pagination.previous')}
           </button>
           <button
+            type="button"
             onClick={() => onPageChange(page + 1)}
             disabled={(page + 1) * pageSize >= total}
-            className="rounded border border-zinc-800 bg-zinc-900 px-3 py-1 font-medium text-zinc-300 hover:bg-zinc-800 disabled:opacity-40"
+            className="min-h-[44px] rounded-lg border border-outline-variant/25 bg-surface-container-low px-3 py-1.5 font-medium text-on-surface transition-colors hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40"
           >
             {t('pagination.next')}
           </button>

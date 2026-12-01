@@ -52,6 +52,11 @@ export default async function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&family=Google+Sans+Flex:opsz,wght@6..144,400..700&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap"
+          rel="stylesheet"
+        />
       </head>
       <body className="font-sans antialiased bg-background text-foreground selection:bg-indigo-500/30 selection:text-indigo-200 min-h-screen">
         <ZenThemeProvider defaultTheme="dark" nonce={nonce}>

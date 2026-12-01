@@ -77,7 +77,7 @@ export async function fetchChannelAttributionData(
       leads: sourceStats.viral_video.leads + viralLinksLeads,
       trials: sourceStats.viral_video.trials,
       paid: sourceStats.viral_video.paid + viralLinksConversions,
-      visitors: Math.max(viralLinksViews, viralLinksClicks, (sourceStats.viral_video.leads + viralLinksLeads) * 3),
+      visitors: Math.max(viralLinksViews, viralLinksClicks),
     },
     {
       channel: 'telegram_bot',
@@ -86,7 +86,7 @@ export async function fetchChannelAttributionData(
       leads: sourceStats.telegram_bot.leads + tgBotLeads,
       trials: sourceStats.telegram_bot.trials + tgBotTrials,
       paid: sourceStats.telegram_bot.paid + tgBotPaid,
-      visitors: Math.max((sourceStats.telegram_bot.leads + tgBotLeads) * 2, sourceStats.telegram_bot.trials + tgBotTrials),
+      visitors: sourceStats.telegram_bot.leads + tgBotLeads,
     },
     {
       channel: 'programmatic_seo',
@@ -95,7 +95,7 @@ export async function fetchChannelAttributionData(
       leads: sourceStats.seo_landing.leads,
       trials: sourceStats.seo_landing.trials,
       paid: sourceStats.seo_landing.paid,
-      visitors: Math.max(sourceStats.seo_landing.leads * 4, sourceStats.seo_landing.trials),
+      visitors: sourceStats.seo_landing.leads,
     },
     {
       channel: 'affiliate_partners',
@@ -104,7 +104,7 @@ export async function fetchChannelAttributionData(
       leads: sourceStats.affiliate.leads,
       trials: sourceStats.affiliate.trials,
       paid: sourceStats.affiliate.paid,
-      visitors: Math.max(affiliateClicks, sourceStats.affiliate.leads * 2),
+      visitors: affiliateClicks,
     },
   ];
 }

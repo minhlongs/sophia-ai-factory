@@ -8,11 +8,11 @@ interface QueueLegendProps {
 
 export function QueueLegend({ t }: QueueLegendProps) {
   return (
-    <div className="mt-6 p-4 bg-muted/30 rounded-lg">
-      <h4 className="text-sm font-medium text-foreground mb-3">
+    <div className="mt-6 rounded-2xl border border-outline-variant/20 bg-surface-container-low p-4 font-body">
+      <h4 className="font-headline text-sm font-medium text-on-surface mb-3">
         {t('legend.title') || 'Status Legend'}
       </h4>
-      <div className="flex flex-wrap gap-4 text-sm">
+      <div className="flex flex-wrap gap-3 text-sm">
         {Object.entries(STATUS_CONFIG).map(([key, config]) => (
           <span
             key={key}

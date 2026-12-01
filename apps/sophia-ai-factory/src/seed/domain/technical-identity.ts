@@ -45,6 +45,19 @@ export function isPilotEnvironment(env: DomainEnvLike = process.env): boolean {
 }
 
 /**
+ * Returns true ONLY when the Worker runtime is explicitly opted into local
+ * Wrangler preview via server-side env (`SOPHIA_LOCAL_WRANGLER_PREVIEW=true`,
+ * set exclusively in gitignored `.dev.vars`). Always returns false in Pilot
+ * environments and never inspects request headers.
+ */
+export function isExplicitLocalPreviewRuntime(
+  env: DomainEnvLike = process.env,
+): boolean {
+  if (isPilotEnvironment(env)) return false;
+  return env.SOPHIA_LOCAL_WRANGLER_PREVIEW === 'true';
+}
+
+/**
  * Returns an explicit configured base URL (such as NEXT_PUBLIC_APP_URL) unless it is
  * empty, a template placeholder, or a production localhost value — in which case it
  * falls back to the validated runtime origin. Malformed/unsafe schemes are preserved

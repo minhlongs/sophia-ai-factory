@@ -25,6 +25,8 @@ import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { isUserAdminWithRole } from '@/seed/auth/is-user-admin';
 import { getD1 } from '@/seed/db/client';
 import { listPendingApprovalPayouts, type PayoutListRow } from '@/app/api/admin/affiliate-payouts/route-helpers';
+import { createA15Telemetry } from '@/components/stitch/v2/a15/a15-contract';
+import { A15ScreenSwitch } from '@/components/stitch/v2/a15/a15-screen-switch';
 import { AffiliatePayoutsClient } from './affiliate-payouts-client';
 
 interface PageProps {
@@ -73,13 +75,25 @@ export default async function AdminAffiliatePayoutsPage({ params }: PageProps) {
     loadError = String(err);
   }
 
+  const telemetry = createA15Telemetry({
+    adminId: user.id,
+    payouts,
+    loadError,
+  });
+
   return (
-    <main className="min-h-screen bg-background text-foreground px-4 py-8 md:px-8">
-      <AffiliatePayoutsClient
-        initialPayouts={payouts}
+    <main className="min-h-screen w-full">
+      <A15ScreenSwitch
         locale={activeLocale}
-        loadError={loadError}
-        adminId={user.id}
+        telemetry={telemetry}
+        queueSlot={
+          <AffiliatePayoutsClient
+            initialPayouts={payouts}
+            locale={activeLocale}
+            loadError={loadError}
+            adminId={user.id}
+          />
+        }
       />
     </main>
   );

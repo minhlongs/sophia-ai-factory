@@ -178,3 +178,7 @@ broken-imports-report.json
 
 # Claude worktrees (generated operational artifacts)
 .claude/worktrees/
+
+# Local Wrangler dev variables (never commit secrets)
+.dev.vars
+.dev.vars.*

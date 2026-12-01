@@ -40,6 +40,7 @@ const APP_ONLY_DASHBOARD_PREFIXES = [
 
 function isAppOnlyDashboardRoute(cleanPath: string): boolean {
   const normalized = cleanPath.length > 1 ? cleanPath.replace(/\/+$/, '') : cleanPath;
+  if (normalized === '/admin') return true;
   return APP_ONLY_DASHBOARD_PREFIXES.some(
     (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`),
   );

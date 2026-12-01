@@ -6,9 +6,10 @@
  * @layer forest
  */
 
-import React, { useState } from 'react';
+import React, { useState, useTransition } from 'react';
 import { Sparkles, RefreshCw } from 'lucide-react';
-import type { GrowthAnalyticsSummary, FunnelStageKey } from '@/seed/types/solutions-types';
+import { useRouter } from '@/navigation';
+import type { FunnelStageKey } from '@/seed/types/solutions-types';
 import { CustomerHealthMonitor } from '../customer-health-monitor';
 import type { GrowthAnalyticsDashboardProps } from './types';
 import { MilestoneMetricCards } from './metric-cards';
@@ -21,21 +22,16 @@ export function GrowthAnalyticsDashboard({
   locale = 'vi',
 }: GrowthAnalyticsDashboardProps) {
   const isVi = locale === 'vi';
-  const [data, setData] = useState<GrowthAnalyticsSummary>(initialData);
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const router = useRouter();
+  const [isRefreshing, startRefreshTransition] = useTransition();
   const [activeStageFilter, setActiveStageFilter] = useState<FunnelStageKey | 'all'>('all');
 
-  const { mrrProgress, funnelStages, channelAttribution, recentLeads } = data;
+  const { mrrProgress, funnelStages, channelAttribution, recentLeads } = initialData;
 
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    setTimeout(() => {
-      setData((prev) => ({
-        ...prev,
-        toTimestamp: Date.now(),
-      }));
-      setIsRefreshing(false);
-    }, 600);
+  const handleRefresh = () => {
+    startRefreshTransition(() => {
+      router.refresh();
+    });
   };
 
   const filteredLeads = recentLeads.filter((lead) => {
@@ -47,32 +43,42 @@ export function GrowthAnalyticsDashboard({
   });
 
   return (
-    <div className="w-full space-y-8 p-6 text-zinc-100">
+    <div className="w-full space-y-8 p-4 sm:p-6 text-on-surface">
       {/* Header & Controls */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-zinc-800 pb-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-outline-variant/25 pb-6">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-medium mb-2">
-            <Sparkles className="w-3.5 h-3.5" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary/10 text-secondary border border-secondary/25 text-xs font-medium mb-2">
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             {isVi ? 'Hệ Thống Tăng Trưởng Đa Kênh' : 'Omnichannel Growth Engine'}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-on-surface">
             {isVi ? 'Bảng Điều Khiển Tăng Trưởng Doanh Thu' : 'Growth & Revenue Command Center'}
-          </h1>
-          <p className="text-sm text-zinc-400 mt-1">
+          </h2>
+          <p className="text-sm text-on-surface-variant mt-1">
             {isVi
-              ? 'Theo dõi thời gian thực mục tiêu $5.000 MRR, 10 khách hàng trả phí đầu tiên và phễu chuyển đổi 4 giai đoạn.'
+              ? 'Theo dõi thời gian thực mục tiêu 5.000 USD doanh thu định kỳ tháng, 10 khách hàng trả phí đầu tiên và phễu chuyển đổi 4 giai đoạn.'
               : 'Real-time telemetry for the $5,000 MRR milestone, first 10 paying customers, and 4-stage funnel.'}
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-medium border border-zinc-700/60 transition shadow-sm disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-full bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-sm font-medium border border-outline-variant/25 transition shadow-sm disabled:opacity-50"
           >
-            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-emerald-400' : ''}`} />
-            {isVi ? 'Làm mới số liệu' : 'Refresh Telemetry'}
+            <RefreshCw
+              className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-secondary' : 'text-on-surface-variant'}`}
+              aria-hidden="true"
+            />
+            {isRefreshing
+              ? isVi
+                ? 'Đang làm mới…'
+                : 'Refreshing…'
+              : isVi
+                ? 'Làm mới số liệu'
+                : 'Refresh Telemetry'}
           </button>
         </div>
       </div>
@@ -95,7 +101,7 @@ export function GrowthAnalyticsDashboard({
       </div>
 
       {/* Autonomous Client Retention & Anti-Churn AI Guardian */}
-      <div className="pt-4 border-t border-zinc-800/80">
+      <div className="pt-4 border-t border-outline-variant/25">
         <CustomerHealthMonitor locale={locale} />
       </div>
     </div>

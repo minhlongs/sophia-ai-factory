@@ -121,14 +121,16 @@ describe('Growth Analytics Service', () => {
   });
 
   describe('getGrowthAnalyticsSummary', () => {
-    it('returns a comprehensive summary with all required stages, channels, and leads', async () => {
+    it('returns truthful zeroed summary with empty_d1 provenance when D1 has no records', async () => {
       const summary = await getGrowthAnalyticsSummary(30);
 
       expect(summary).toBeDefined();
+      expect(summary.dataSource).toBe('empty_d1');
       expect(summary.funnelStages.length).toBe(4);
       expect(summary.mrrProgress.targetMrrUsd).toBe(5000);
+      expect(summary.mrrProgress.currentMrrUsd).toBe(0);
       expect(summary.channelAttribution.length).toBeGreaterThanOrEqual(4);
-      expect(summary.recentLeads.length).toBeGreaterThan(0);
+      expect(summary.recentLeads).toEqual([]);
 
       const channelNames = summary.channelAttribution.map((c) => c.channel);
       expect(channelNames).toContain('viral_videos');

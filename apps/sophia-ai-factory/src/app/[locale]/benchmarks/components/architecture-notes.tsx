@@ -25,24 +25,24 @@ export function ArchitectureNotes({ isVi }: { isVi: boolean }) {
         : "6,700+ unit and integration tests with 0 failures ensures deployment quality.",
     },
     {
-      title: isVi ? "Không có CI/CD bên ngoài:" : "No external CI/CD:",
+      title: isVi ? "CI/CD tự động qua GitHub Actions:" : "Automated GitHub Actions CI/CD:",
       desc: isVi
-        ? "Triển khai CF-direct với xác thực SHA — không phụ thuộc vào dịch vụ bên thứ ba."
-        : "CF-direct deployment with SHA verification — no third-party CI dependency.",
+        ? "Triển khai tự động lên Cloudflare Workers kèm xác thực khớp mã SHA trực tiếp tại /api/version."
+        : "Automated Cloudflare Workers deployment with live /api/version SHA parity verification.",
     },
   ];
 
   return (
-    <div className="bg-card border border-border rounded-xl p-6">
-      <h2 className="text-lg font-bold text-white mb-3">
+    <div className="bg-surface-container-lowest rounded-[24px] border border-outline-variant/30 p-6">
+      <h2 className="font-headline text-lg font-bold text-on-surface mb-3">
         {isVi ? "Kiến Trúc Đảm Bảo Hiệu Suất" : "Architecture Ensuring Performance"}
       </h2>
-      <ul className="space-y-2 text-sm text-muted-foreground">
+      <ul className="space-y-2.5 text-sm text-on-surface-variant">
         {points.map((pt) => (
           <li key={pt.title} className="flex items-start gap-2">
-            <span className="text-emerald-400 mt-0.5">&#10003;</span>
+            <span className="text-primary font-bold mt-0.5">&#10003;</span>
             <span>
-              <strong className="text-white">{pt.title}</strong> {pt.desc}
+              <strong className="font-semibold text-on-surface">{pt.title}</strong> {pt.desc}
             </span>
           </li>
         ))}

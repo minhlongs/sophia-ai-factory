@@ -6,7 +6,10 @@
     "conversion_rate": "Conversion Rate",
     "revenue_timeline": "Revenue Timeline",
     "roi_dashboard": "ROI Dashboard",
-    "chart_empty": "No data available"
+    "chart_empty": "No data available",
+    "status_winner": "Winner",
+    "status_culled": "Culled",
+    "status_pending": "Pending"
   },
   "agency": {
     "cockpitTitle": "Agency Operations Cockpit",
@@ -9044,7 +9047,7 @@
   },
   "auditVault": {
     "title": "Cryptographic Hash-Chain Audit Vault",
-    "subtitle": "Immutable, tamper-evident security audit ledger conforming to SOC 2 CC7.2 standards.",
+    "subtitle": "Immutable, tamper-evident security audit ledger backed by a cryptographic SHA-256 hash chain on D1.",
     "verifyChain": "Verify Hash Chain",
     "verifying": "Verifying...",
     "verifiedBadge": "Chain Verified ✅ ({count} events validated)",
@@ -10114,6 +10117,14 @@
       "noPublicBypassVerified": "8. No public bypass verified",
       "externalCallbacksReviewed": "9. External OAuth/webhook callbacks reviewed",
       "smokeVerified": "10. Independent hostname smoke test passed"
-    }
+    },
+    "fallbackNote": "The default technical domain remains independently available when a custom domain is suspended.",
+    "workerTarget": "Platform worker target",
+    "allowedHostsLabel": "Allowed hostnames",
+    "registryTitle": "D1 Domain Registry",
+    "checkDns": "DNS records point to the platform and are active",
+    "checkTenant": "Domain is bound to the expected customer organization",
+    "checkPublic": "No public route bypasses security controls",
+    "checkSmoke": "Live operational smoke checks passed"
   }
 }

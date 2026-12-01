@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { CheckCircle2, AlertTriangle, XCircle, Check } from 'lucide-react';
 import { Card } from '@/seed/components/ui/card';
 import { cn } from '@/seed/utils/cn';
@@ -19,6 +19,8 @@ interface VerificationReportPanelProps {
 
 export function VerificationReportPanel({ report, error }: VerificationReportPanelProps) {
   const t = useTranslations('admin.handover');
+  const locale = useLocale();
+  const isVi = locale !== 'en';
 
   if (error) {
     return (
@@ -40,9 +42,9 @@ export function VerificationReportPanel({ report, error }: VerificationReportPan
               className={cn(
                 'px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider',
                 report.overallVerdict === 'PASS'
-                  ? 'bg-emerald-500 text-white'
+                  ? 'bg-secondary-container text-on-secondary-container'
                   : report.overallVerdict === 'WARN'
-                    ? 'bg-amber-500 text-white'
+                    ? 'bg-tertiary-container text-on-tertiary-container'
                     : 'bg-destructive text-destructive-foreground',
               )}
             >
@@ -53,7 +55,7 @@ export function VerificationReportPanel({ report, error }: VerificationReportPan
             </h3>
           </div>
           <p className="text-xs text-muted-foreground mt-1">
-            Run ID: {report.runId} • Duration: {report.durationMs}ms • Commit SHA: {report.deployedSha}
+            {isVi ? 'Mã phiên:' : 'Run ID:'} {report.runId} • {isVi ? 'Thời lượng:' : 'Duration:'} {report.durationMs}ms • {isVi ? 'Mã Commit:' : 'Commit SHA:'} {report.deployedSha}
           </p>
         </div>
 
@@ -84,7 +86,7 @@ export function VerificationReportPanel({ report, error }: VerificationReportPan
             <tr>
               <th className="py-2.5 px-3">#</th>
               <th className="py-2.5 px-3">{t('verification.checkpoint')}</th>
-              <th className="py-2.5 px-3">Category</th>
+              <th className="py-2.5 px-3">{isVi ? 'Danh mục' : 'Category'}</th>
               <th className="py-2.5 px-3">{t('verification.status')}</th>
               <th className="py-2.5 px-3">{t('verification.latency')}</th>
               <th className="py-2.5 px-3">{t('verification.details')}</th>

@@ -17,6 +17,7 @@ export interface QueueTableProps {
   jobs: PublishJob[];
   locale: string;
   approvingJobId: string | null;
+  retryingJobId?: string | null;
   onApprove: (id: string) => void;
   onRetry: (id: string) => void;
   t: (key: string) => string;
@@ -26,6 +27,7 @@ export function QueueTable({
   jobs,
   locale,
   approvingJobId,
+  retryingJobId = null,
   onApprove,
   onRetry,
   t,
@@ -80,6 +82,7 @@ export function QueueTable({
               job={job}
               locale={locale}
               approvingJobId={approvingJobId}
+              retryingJobId={retryingJobId}
               onApprove={onApprove}
               onRetry={onRetry}
               t={t}

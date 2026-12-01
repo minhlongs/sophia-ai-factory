@@ -1,5 +1,5 @@
-import RegisterPage from '@/components/stitch/screens/auth/register-page';
+import { U01ScreenSwitch } from '@/components/stitch/v2/u01/u01-screen-switch';
 
 export default function RegisterRoute() {
-  return <RegisterPage />;
+  return <U01ScreenSwitch />;
 }

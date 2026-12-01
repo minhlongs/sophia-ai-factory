@@ -73,15 +73,15 @@ export function DomainsTab({
       />
 
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-white">{labels.list.title}</h2>
+        <h3 className="text-lg font-semibold text-on-surface">{labels.list.title}</h3>
         {domains.length === 0 ? (
-          <div className="bg-zinc-900/40 border border-zinc-800 border-dashed rounded-2xl p-12 text-center">
-            <Globe className="w-12 h-12 text-zinc-600 mx-auto mb-4" />
-            <h3 className="text-base font-semibold text-zinc-300">{labels.list.emptyTitle}</h3>
-            <p className="text-sm text-zinc-500 mt-1 max-w-md mx-auto">{labels.list.emptyDescription}</p>
+          <div className="bg-surface-container-low border border-outline-variant/25 border-dashed rounded-2xl p-12 text-center">
+            <Globe className="w-12 h-12 text-on-surface-variant/60 mx-auto mb-4" aria-hidden="true" />
+            <h4 className="text-base font-semibold text-on-surface">{labels.list.emptyTitle}</h4>
+            <p className="text-sm text-on-surface-variant mt-1 max-w-md mx-auto">{labels.list.emptyDescription}</p>
           </div>
         ) : (
-          <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl divide-y divide-zinc-800 overflow-hidden shadow-xl">
+          <div className="bg-surface-container border border-outline-variant/25 rounded-2xl divide-y divide-outline-variant/20 overflow-hidden shadow-sm">
             {domains.map((dom) => (
               <DomainItemCard
                 key={dom.id}

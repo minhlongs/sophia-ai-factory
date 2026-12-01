@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useLocale } from 'next-intl';
 import { Trash2, Loader2, RefreshCw } from 'lucide-react';
 import { Input } from '@/seed/components/ui/input';
 
@@ -43,68 +44,89 @@ export function ProviderKeyCard({
   onTestAndSave,
   onRevoke,
 }: ProviderKeyCardProps) {
+  const isVi = useLocale() === 'vi';
+
   return (
-    <div className="p-4 bg-background/60 dark:bg-[#090A10]/60 rounded-xl border border-border dark:border-white/[0.08]">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className={`w-2.5 h-2.5 rounded-full ${isConfigured ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-          <div>
-            <h4 className="text-sm font-bold text-foreground dark:text-white">{provider.name}</h4>
-            <p className="text-xs text-muted-foreground font-mono">
+    <div className="p-4 bg-surface-container-low rounded-xl border border-outline-variant/25">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className={`w-2.5 h-2.5 shrink-0 rounded-full ${isConfigured ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+          <div className="min-w-0">
+            <h4 className="text-sm font-bold text-on-surface truncate">{provider.name}</h4>
+            <p className="text-xs text-on-surface-variant font-mono truncate">
               {isConfigured ? '••••••••••••••••••••••••••••' : provider.hint}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {isConfigured && !isEditing && (
             <button
+              type="button"
               onClick={() => onRevoke(provider.id)}
               disabled={actionLoading}
-              className="p-2 text-muted-foreground hover:text-destructive"
-              title="Revoke"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-on-surface-variant hover:text-destructive hover:bg-surface-container transition-colors"
+              title={isVi ? 'Thu hồi khóa' : 'Revoke'}
+              aria-label={isVi ? `Thu hồi khóa ${provider.name}` : `Revoke ${provider.name} key`}
             >
               <Trash2 className="w-4 h-4" />
             </button>
           )}
           {!isEditing ? (
             <button
+              type="button"
               onClick={() => onStartEdit(provider.id)}
-              className="text-xs font-semibold text-primary hover:underline px-3 py-1.5 border border-primary/30 rounded-lg hover:bg-primary/10"
+              className="inline-flex min-h-[44px] items-center justify-center text-xs font-semibold text-primary dark:text-secondary hover:underline px-3.5 py-2 border border-primary/30 rounded-lg hover:bg-primary/10 transition-colors"
             >
-              {isConfigured ? 'Replace Key' : 'Connect'}
+              {isConfigured
+                ? isVi
+                  ? 'Đổi khóa'
+                  : 'Replace Key'
+                : isVi
+                  ? 'Kết nối'
+                  : 'Connect'}
             </button>
           ) : (
             <button
+              type="button"
               onClick={onCancelEdit}
-              className="text-xs text-muted-foreground hover:text-foreground dark:hover:text-white px-2"
+              className="inline-flex min-h-[44px] items-center justify-center text-xs font-semibold text-on-surface-variant hover:text-on-surface px-3 rounded-lg hover:bg-surface-container transition-colors"
             >
-              Cancel
+              {isVi ? 'Hủy' : 'Cancel'}
             </button>
           )}
         </div>
       </div>
 
       {isEditing && (
-        <div className="mt-3 pt-3 border-t border-border dark:border-white/[0.08] flex flex-col sm:flex-row gap-2">
+        <div className="mt-3 pt-3 border-t border-outline-variant/25 flex flex-col sm:flex-row gap-2">
           <Input
             type="password"
-            placeholder={`Enter ${provider.name} key`}
+            placeholder={
+              isVi ? `Nhập khóa ${provider.name}` : `Enter ${provider.name} key`
+            }
             value={inputKey}
             onChange={(e) => onInputKeyChange(e.target.value)}
-            className="flex-1 bg-background dark:bg-[#090A10] text-xs font-mono"
+            className="flex-1 min-h-[44px] bg-surface-container text-on-surface border-outline-variant/25 text-xs font-mono"
           />
           <button
+            type="button"
             onClick={() => onTestAndSave(provider.id)}
             disabled={actionLoading || !inputKey.trim()}
-            className="bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 py-2 rounded-lg flex items-center justify-center gap-1.5 shadow-sm"
+            className="min-h-[44px] bg-primary-container hover:bg-primary-container/90 disabled:opacity-50 text-on-primary-container font-bold text-xs px-4 py-2 rounded-lg flex items-center justify-center gap-1.5 shadow-sm transition-colors"
           >
             {actionLoading ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
               <RefreshCw className="w-3.5 h-3.5" />
             )}
-            Test & Save
+            {actionLoading
+              ? isVi
+                ? 'Đang kiểm tra…'
+                : 'Testing…'
+              : isVi
+                ? 'Kiểm tra & Lưu'
+                : 'Test & Save'}
           </button>
         </div>
       )}

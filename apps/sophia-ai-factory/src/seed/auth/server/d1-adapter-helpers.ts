@@ -2,6 +2,7 @@ import {
   getDefaultPublicOrigin,
   getEffectiveAllowedHosts,
   getTechnicalRuntimeIdentity,
+  isExplicitLocalPreviewRuntime,
   isValidExactHostname,
   normalizeExactHostname,
 } from '@/seed/domain';
@@ -29,6 +30,8 @@ function getMergedRuntimeEnv(): Record<string, string | undefined> {
       'BETTER_AUTH_TRUSTED_ORIGINS',
       'CF_WORKER_NAME',
       'SOPHIA_PILOT_MODE',
+      'PILOT_INVITE_ONLY',
+      'SOPHIA_LOCAL_WRANGLER_PREVIEW',
     ]) {
       const value = globalEnv[key];
       if (typeof value === 'string' && value.trim()) {
@@ -42,13 +45,14 @@ function getMergedRuntimeEnv(): Record<string, string | undefined> {
 export function resolveBaseURL(): string {
   const env = getMergedRuntimeEnv();
   const isProduction = env.NODE_ENV === 'production';
+  const allowLocalHttp = !isProduction || isExplicitLocalPreviewRuntime(env);
   const envAuthUrl = env.BETTER_AUTH_URL || env.APP_URL || env.NEXT_PUBLIC_APP_URL;
   const isLocalEnvUrl = Boolean(
     envAuthUrl &&
       (envAuthUrl.includes('localhost') || envAuthUrl.includes('127.0.0.1')),
   );
 
-  if (isProduction) {
+  if (!allowLocalHttp) {
     if (envAuthUrl && !isLocalEnvUrl && !envAuthUrl.includes('REPLACE_WITH_')) {
       return envAuthUrl.replace(/\/+$/, '');
     }
@@ -79,12 +83,13 @@ export function resolveTrustedOrigins(customBaseURL?: string): string[] {
   const env = getMergedRuntimeEnv();
   const base = customBaseURL || resolveBaseURL();
   const isProduction = env.NODE_ENV === 'production';
+  const allowLocalHttp = !isProduction || isExplicitLocalPreviewRuntime(env);
   const originsSet = new Set<string>();
 
   // Every exact allowed host is a trusted HTTPS origin
   for (const host of resolveAllowedAuthHosts()) {
     if (host === 'localhost' || host === '127.0.0.1') {
-      if (!isProduction) {
+      if (allowLocalHttp) {
         originsSet.add(`http://${host}:3000`);
         originsSet.add(`http://${host}:8787`);
       }
@@ -93,7 +98,7 @@ export function resolveTrustedOrigins(customBaseURL?: string): string[] {
     originsSet.add(`https://${host}`);
   }
 
-  if (!isProduction) {
+  if (allowLocalHttp) {
     for (const localOrigin of LOCAL_DEV_TRUSTED_ORIGINS) {
       originsSet.add(localOrigin);
     }
@@ -121,7 +126,7 @@ export function resolveTrustedOrigins(customBaseURL?: string): string[] {
       const parsed = new URL(trimmed);
       const isHttps = parsed.protocol === 'https:';
       const isAllowedDevHttp =
-        !isProduction &&
+        allowLocalHttp &&
         parsed.protocol === 'http:' &&
         (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
       if (!isHttps && !isAllowedDevHttp) continue;

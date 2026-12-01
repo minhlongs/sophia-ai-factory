@@ -21,7 +21,6 @@ export function SimulatorTab({ locale }: SimulatorTabProps) {
 
   const isVi = locale === 'vi';
 
-  // Live simulation for video arbitrage calculator
   const simResult = useMemo(() => {
     return routeMultimodalCostArbitrage({
       targetDurationSeconds: simDuration,
@@ -29,7 +28,6 @@ export function SimulatorTab({ locale }: SimulatorTabProps) {
     });
   }, [simDuration, simBypassEdge]);
 
-  // Pure cloud baseline for simulator comparison
   const cloudSimResult = useMemo(() => {
     return routeMultimodalCostArbitrage({
       targetDurationSeconds: simDuration,
@@ -38,22 +36,22 @@ export function SimulatorTab({ locale }: SimulatorTabProps) {
   }, [simDuration]);
 
   return (
-    <div className="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-6 space-y-6">
+    <div className="bg-surface-container-low border border-outline-variant/25 rounded-2xl p-6 space-y-6">
       <div>
-        <h3 className="text-lg font-semibold text-zinc-100 flex items-center gap-2">
-          <Zap className="w-5 h-5 text-amber-400" />
+        <h3 className="font-headline text-lg font-semibold text-on-surface flex items-center gap-2">
+          <Zap className="w-5 h-5 text-secondary" aria-hidden="true" />
           {isVi
-            ? 'Công Cụ Mô Phỏng Giá Vốn Chiến Dịch (Campaign Cost Simulator)'
+            ? 'Công Cụ Mô Phỏng Giá Vốn Chiến Dịch'
             : 'Interactive Campaign Cost & Arbitrage Simulator'}
         </h3>
-        <p className="text-xs text-zinc-400 mt-1">
+        <p className="font-body text-xs text-on-surface-variant mt-1">
           {isVi
-            ? 'Thay đổi thời lượng video để xem tính toán chi phí thực tế và tỷ lệ tiết kiệm giữa Cloud thuần túy vs Hybrid Edge'
+            ? 'Thay đổi thời lượng video để xem chi phí ước tính và mức tiết kiệm giữa Cloud thuần túy và nút biên lai'
             : 'Simulate per-second costs and savings across video durations comparing Pure Cloud vs Hybrid Mekong Edge'}
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <SimulatorControls
           simDuration={simDuration}
           onDurationChange={setSimDuration}

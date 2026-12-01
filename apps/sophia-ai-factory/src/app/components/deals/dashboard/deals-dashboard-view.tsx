@@ -9,6 +9,7 @@
  */
 
 import React from 'react';
+import { useLocale } from 'next-intl';
 import { DealsKanbanBoard } from '@/forest/deals';
 import type { DealsAdminDashboardProps } from './dashboard-types';
 import { DashboardHeader } from './dashboard-header';
@@ -20,13 +21,14 @@ import { useDealsDashboardState } from './use-deals-dashboard-state';
 
 export function DealsAdminDashboardView({
   initialDeals,
-  locale = 'en',
+  locale,
 }: DealsAdminDashboardProps) {
-  const isVi = locale === 'vi';
+  const activeLocale = useLocale();
+  const isVi = (locale ?? activeLocale) === 'vi';
   const state = useDealsDashboardState(initialDeals);
 
   return (
-    <div className="space-y-6 text-zinc-100">
+    <div className="space-y-6 text-on-surface">
       <DashboardHeader isVi={isVi} onOpenNewDeal={() => state.setIsNewDealOpen(true)} />
       <MetricsBanner deals={state.deals} isVi={isVi} />
       <DealsFilterBar
@@ -43,6 +45,7 @@ export function DealsAdminDashboardView({
       {state.viewMode === 'kanban' ? (
         <DealsKanbanBoard
           deals={state.filteredDeals}
+          isVi={isVi}
           onSelectDeal={state.handleSelectDeal}
           onOpenMeetingPrep={state.handleOpenMeetingPrep}
           onOpenProposal={state.handleOpenProposal}
@@ -51,6 +54,7 @@ export function DealsAdminDashboardView({
       ) : (
         <DealsTableView
           deals={state.filteredDeals}
+          isVi={isVi}
           onSelectDeal={state.handleSelectDeal}
           onOpenMeetingPrep={state.handleOpenMeetingPrep}
           onOpenProposal={state.handleOpenProposal}

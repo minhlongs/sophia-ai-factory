@@ -9,15 +9,91 @@
 
 import { getD1 } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
+import type { ChannelAttributionItem } from '@/seed/types/solutions-types';
 import type {
-  GrowthAnalyticsSummary,
-  ChannelAttributionItem,
-} from '@/seed/types/solutions-types';
+  GrowthAnalyticsDataSource,
+  GrowthAnalyticsSummaryWithSource,
+} from './types';
 import { calculateFunnelStages } from './funnel-calculator';
 import { calculateMrrProgress } from './mrr-calculator';
-import { BENCHMARK_ANALYTICS } from './benchmark-analytics';
 import { fetchStageCounts } from './stage-queries';
 import { fetchChannelAttributionData, fetchRecentLeads } from './channel-queries';
+
+function buildZeroChannelAttribution(): ChannelAttributionItem[] {
+  return [
+    {
+      channel: 'viral_videos',
+      channelLabelEn: 'Viral Videos (TikTok, Shorts, X)',
+      channelLabelVi: 'Video Viral (TikTok, Shorts, X)',
+      visitors: 0,
+      leads: 0,
+      trials: 0,
+      paid: 0,
+      conversionRatePct: 0,
+      mrrContributionUsd: 0,
+    },
+    {
+      channel: 'telegram_bot',
+      channelLabelEn: 'Telegram Bot Automated Sales',
+      channelLabelVi: 'Bot Telegram Tư Vấn & Chốt Sales',
+      visitors: 0,
+      leads: 0,
+      trials: 0,
+      paid: 0,
+      conversionRatePct: 0,
+      mrrContributionUsd: 0,
+    },
+    {
+      channel: 'programmatic_seo',
+      channelLabelEn: 'Programmatic SEO Solutions',
+      channelLabelVi: 'Trang Giải Pháp SEO Theo Ngành',
+      visitors: 0,
+      leads: 0,
+      trials: 0,
+      paid: 0,
+      conversionRatePct: 0,
+      mrrContributionUsd: 0,
+    },
+    {
+      channel: 'affiliate_partners',
+      channelLabelEn: 'Affiliate Partner Program',
+      channelLabelVi: 'Đối Tác Tiếp Thị Liên Kết',
+      visitors: 0,
+      leads: 0,
+      trials: 0,
+      paid: 0,
+      conversionRatePct: 0,
+      mrrContributionUsd: 0,
+    },
+  ];
+}
+
+function buildZeroAnalyticsSummary(
+  windowStartMs: number,
+  dataSource: GrowthAnalyticsDataSource,
+): GrowthAnalyticsSummaryWithSource {
+  return {
+    fromTimestamp: windowStartMs,
+    toTimestamp: Date.now(),
+    totalVisitors: 0,
+    totalLeads: 0,
+    totalTrials: 0,
+    totalPaid: 0,
+    overallConversionRatePct: 0,
+    funnelStages: calculateFunnelStages({
+      visitors: 0,
+      leads: 0,
+      trials: 0,
+      paid: 0,
+    }),
+    mrrProgress: calculateMrrProgress({
+      tierCounts: { basic: 0, premium: 0, enterprise: 0, master: 0 },
+    }),
+    channelAttribution: buildZeroChannelAttribution(),
+    recentLeads: [],
+    dataSource,
+  };
+}
 
 /**
  * Fetch real-time growth analytics summary from Cloudflare D1.
@@ -26,41 +102,34 @@ import { fetchChannelAttributionData, fetchRecentLeads } from './channel-queries
  * - growth_leads & telegram_leads (Leads)
  * - growth_leads/telegram_leads with demos + videos (Trials)
  * - raas_licenses & payment_events (Paid Customers & MRR)
+ *
+ * Never throws in financial code; returns truthful zeroed counts with
+ * explicit `dataSource` status when D1 is unavailable, errored, or empty.
  */
 export async function getGrowthAnalyticsSummary(
   days: number = 30,
-): Promise<GrowthAnalyticsSummary> {
-  const db = await getD1();
-
-  if (!db) {
-    logger.warn('[GrowthAnalyticsService] D1 binding unavailable, serving baseline analytics');
-    return BENCHMARK_ANALYTICS;
-  }
+): Promise<GrowthAnalyticsSummaryWithSource> {
+  const windowStartMs = Date.now() - days * 86400000;
 
   try {
-    const windowStartMs = Date.now() - days * 86400000;
+    const db = await getD1();
+
+    if (!db) {
+      logger.warn('[GrowthAnalyticsService] D1 binding unavailable, returning zeroed error summary');
+      return buildZeroAnalyticsSummary(windowStartMs, 'd1_error');
+    }
 
     const {
-      totalVisitors: rawVisitors,
-      totalLeads: rawLeads,
-      totalTrials: rawTrials,
+      totalVisitors,
+      totalLeads,
+      totalTrials,
       totalPaid,
       tierCounts,
     } = await fetchStageCounts(db, windowStartMs);
 
-    // If database has 0 records across the board (fresh deploy), return benchmark so dashboard renders cleanly
-    if (rawVisitors === 0 && rawLeads === 0 && totalPaid === 0) {
-      return BENCHMARK_ANALYTICS;
+    if (totalVisitors === 0 && totalLeads === 0 && totalTrials === 0 && totalPaid === 0) {
+      return buildZeroAnalyticsSummary(windowStartMs, 'empty_d1');
     }
-
-    // Ensure sanity floor for pipeline stages
-    let totalVisitors = rawVisitors;
-    let totalLeads = rawLeads;
-    let totalTrials = rawTrials;
-
-    if (totalVisitors < totalLeads) totalVisitors = totalLeads * 5;
-    if (totalLeads < totalTrials) totalLeads = totalTrials * 2;
-    if (totalTrials < totalPaid) totalTrials = totalPaid * 3;
 
     const funnelStages = calculateFunnelStages({
       visitors: totalVisitors,
@@ -105,10 +174,11 @@ export async function getGrowthAnalyticsSummary(
       funnelStages,
       mrrProgress,
       channelAttribution,
-      recentLeads: recentLeads.length > 0 ? recentLeads : BENCHMARK_ANALYTICS.recentLeads,
+      recentLeads,
+      dataSource: 'live_d1',
     };
   } catch (error) {
     logger.error('[GrowthAnalyticsService] Failed to aggregate metrics', { error });
-    return BENCHMARK_ANALYTICS;
+    return buildZeroAnalyticsSummary(windowStartMs, 'd1_error');
   }
 }

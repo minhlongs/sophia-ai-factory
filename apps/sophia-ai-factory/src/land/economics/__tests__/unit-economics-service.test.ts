@@ -130,9 +130,11 @@ describe('UnitEconomicsService', () => {
 
       const summary = await getUnitEconomicsSummary(30, mockD1 as unknown as D1Database);
 
+      expect(summary.dataSource).toBe('live_d1');
       expect(summary.totalVideosCompleted).toBe(4);
       expect(summary.activePayingCustomers).toBe(15);
       expect(summary.activeEdgeNodes).toBe(2);
+      expect(summary.metrics.totalRevenueUsd).toBe(3985);
       expect(summary.metrics.totalCogsUsd).toBe(0.10); // 10 cents = $0.10
       expect(summary.metrics.grossMarginPct).toBeGreaterThan(95.0);
       expect(summary.metrics.cogsPerVideoUsd).toBe(0.025);
@@ -141,12 +143,85 @@ describe('UnitEconomicsService', () => {
       expect(summary.providerCosts.length).toBe(4);
     });
 
-    it('falls back cleanly to benchmark data when D1 returns empty or is unavailable', async () => {
+    it('returns truthful d1_error zeroed summary when D1 is unavailable (no fake benchmark revenue)', async () => {
       const summary = await getUnitEconomicsSummary(30, null as unknown as D1Database);
-      expect(summary.metrics.grossMarginPct).toBe(BENCHMARK_UNIT_ECONOMICS.metrics.grossMarginPct);
-      expect(summary.totalVideosCompleted).toBe(BENCHMARK_UNIT_ECONOMICS.totalVideosCompleted);
-      expect(summary.activePayingCustomers).toBe(BENCHMARK_UNIT_ECONOMICS.activePayingCustomers);
+      expect(summary.dataSource).toBe('d1_error');
+      expect(summary.metrics.totalRevenueUsd).toBe(0);
+      expect(summary.metrics.totalCogsUsd).toBe(0);
+      expect(summary.metrics.grossMarginPct).toBe(0);
+      expect(summary.totalVideosCompleted).toBe(0);
+      expect(summary.activePayingCustomers).toBe(0);
+      expect(summary.metrics.totalRevenueUsd).not.toBe(
+        BENCHMARK_UNIT_ECONOMICS.metrics.totalRevenueUsd
+      );
       expect(summary.timeframeDays).toBe(30);
+    });
+
+    it('returns truthful empty_d1 zeroed summary when D1 has 0 settled payments and 0 jobs', async () => {
+      const emptyD1: Partial<D1Database> = {
+        prepare: vi.fn().mockImplementation(() => ({
+          bind: vi.fn().mockReturnThis(),
+          all: vi.fn().mockResolvedValue({ results: [] }),
+          first: vi.fn().mockResolvedValue(null),
+        })),
+      };
+
+      const summary = await getUnitEconomicsSummary(30, emptyD1 as unknown as D1Database);
+      expect(summary.dataSource).toBe('empty_d1');
+      expect(summary.metrics.totalRevenueUsd).toBe(0);
+      expect(summary.metrics.totalCogsUsd).toBe(0);
+      expect(summary.totalVideosCompleted).toBe(0);
+      expect(summary.activePayingCustomers).toBe(0);
+      expect(summary.providerCosts).toEqual([]);
+      expect(summary.trends).toEqual([]);
+    });
+
+    it('returns d1_error without throwing when D1 queries reject', async () => {
+      const failingD1: Partial<D1Database> = {
+        prepare: vi.fn().mockImplementation(() => ({
+          bind: vi.fn().mockReturnThis(),
+          all: vi.fn().mockRejectedValue(new Error('D1_CONNECTION_LOST')),
+          first: vi.fn().mockRejectedValue(new Error('D1_CONNECTION_LOST')),
+        })),
+      };
+
+      const summary = await getUnitEconomicsSummary(30, failingD1 as unknown as D1Database);
+      expect(summary.dataSource).toBe('d1_error');
+      expect(summary.metrics.totalRevenueUsd).toBe(0);
+      expect(summary.totalVideosCompleted).toBe(0);
+    });
+
+    it('does not inflate settled revenue with synthetic monthly license revenue', async () => {
+      const lowRevenueD1: Partial<D1Database> = {
+        prepare: vi.fn().mockImplementation((query: string) => ({
+          bind: vi.fn().mockReturnThis(),
+          all: vi.fn().mockImplementation(async () => {
+            if (query.includes('FROM media_jobs')) {
+              return {
+                results: [
+                  { model: 'fal-ai/flux-schnell', status: 'completed', provider_cost: 100, latency_ms: 800, type: 'video' },
+                ],
+              };
+            }
+            if (query.includes('FROM raas_licenses')) {
+              return {
+                results: [{ tier: 'MASTER', count: 3 }],
+              };
+            }
+            if (query.includes('FROM payment_events')) {
+              return {
+                results: [{ payload: JSON.stringify({ price_amount: 199 }) }],
+              };
+            }
+            return { results: [] };
+          }),
+          first: vi.fn().mockResolvedValue(null),
+        })),
+      };
+
+      const summary = await getUnitEconomicsSummary(30, lowRevenueD1 as unknown as D1Database);
+      expect(summary.dataSource).toBe('live_d1');
+      expect(summary.metrics.totalRevenueUsd).toBe(199);
     });
   });
 });

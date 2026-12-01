@@ -257,18 +257,21 @@ describe('Milestone M4 Unit Economics Empirical Adversarial Challenger Suite', (
   // ─── 3. Cloudflare D1 Mock Permutations & Empty State Resilience ──────────
 
   describe('3. Cloudflare D1 Mock Permutations & Empty State Resilience', () => {
-    it('Oracle: returns benchmark summary when db is null or undefined', async () => {
+    it('Oracle: returns zeroed d1_error summary when db is null or undefined (NO_FAKE_REVENUE)', async () => {
       const summaryNull = await getUnitEconomicsSummary(30, null as unknown as D1Database);
-      expect(summaryNull.metrics.grossMarginPct).toBe(BENCHMARK_UNIT_ECONOMICS.metrics.grossMarginPct);
-      expect(summaryNull.totalVideosCompleted).toBe(BENCHMARK_UNIT_ECONOMICS.totalVideosCompleted);
+      expect(summaryNull.dataSource).toBe('d1_error');
+      expect(summaryNull.metrics.grossMarginPct).toBe(0);
+      expect(summaryNull.metrics.totalRevenueUsd).toBe(0);
+      expect(summaryNull.totalVideosCompleted).toBe(0);
       expect(summaryNull.timeframeDays).toBe(30);
 
       const summaryUndefined = await getUnitEconomicsSummary(14, undefined as unknown as D1Database);
       expect(summaryUndefined.timeframeDays).toBe(14);
-      expect(summaryUndefined.metrics.grossMarginPct).toBe(BENCHMARK_UNIT_ECONOMICS.metrics.grossMarginPct);
+      expect(['d1_error', 'empty_d1']).toContain(summaryUndefined.dataSource);
+      expect(summaryUndefined.metrics.grossMarginPct).toBe(0);
     });
 
-    it('Oracle: returns benchmark summary when D1 tables return completely empty sets', async () => {
+    it('Oracle: returns zeroed empty_d1 summary when D1 tables return completely empty sets (NO_FAKE_REVENUE)', async () => {
       const emptyD1: Partial<D1Database> = {
         prepare: vi.fn().mockImplementation(() => ({
           bind: vi.fn().mockReturnThis(),
@@ -279,11 +282,12 @@ describe('Milestone M4 Unit Economics Empirical Adversarial Challenger Suite', (
 
       const summary = await getUnitEconomicsSummary(60, emptyD1 as unknown as D1Database);
       expect(summary.timeframeDays).toBe(60);
-      expect(summary.metrics.grossMarginPct).toBe(BENCHMARK_UNIT_ECONOMICS.metrics.grossMarginPct);
-      expect(summary.metrics.totalRevenueUsd).toBe(BENCHMARK_UNIT_ECONOMICS.metrics.totalRevenueUsd);
+      expect(summary.dataSource).toBe('empty_d1');
+      expect(summary.metrics.grossMarginPct).toBe(0);
+      expect(summary.metrics.totalRevenueUsd).toBe(0);
     });
 
-    it('Oracle: catches query exceptions on broken D1 tables and fails safe to benchmark', async () => {
+    it('Oracle: catches query exceptions on broken D1 tables and fails safe to zeroed d1_error summary', async () => {
       const crashingD1: Partial<D1Database> = {
         prepare: vi.fn().mockImplementation(() => {
           throw new Error('D1_SQLITE_BUSY: database is locked');
@@ -291,8 +295,9 @@ describe('Milestone M4 Unit Economics Empirical Adversarial Challenger Suite', (
       };
 
       const summary = await getUnitEconomicsSummary(30, crashingD1 as unknown as D1Database);
-      expect(summary.metrics.grossMarginPct).toBe(BENCHMARK_UNIT_ECONOMICS.metrics.grossMarginPct);
-      expect(summary.metrics.ltvCacRatio).toBe(BENCHMARK_UNIT_ECONOMICS.metrics.ltvCacRatio);
+      expect(summary.dataSource).toBe('d1_error');
+      expect(summary.metrics.grossMarginPct).toBe(0);
+      expect(summary.metrics.ltvCacRatio).toBe(0);
     });
 
     it('Oracle: handles partial empty state (media_jobs has rows, but 0 revenue / 0 licenses)', async () => {
@@ -316,16 +321,16 @@ describe('Milestone M4 Unit Economics Empirical Adversarial Challenger Suite', (
 
       const summary = await getUnitEconomicsSummary(30, partialD1 as unknown as D1Database);
 
-      // Not benchmark because totalVideos > 0
+      expect(summary.dataSource).toBe('live_d1');
       expect(summary.totalVideosCompleted).toBe(2);
       expect(summary.metrics.totalCogsUsd).toBe(0.15); // 15 cents
       expect(summary.metrics.cogsPerVideoUsd).toBe(0.075);
       expect(summary.metrics.totalRevenueUsd).toBe(0);
       expect(summary.metrics.grossMarginPct).toBe(0); // 0 revenue -> 0% margin, no NaN
-      expect(summary.activePayingCustomers).toBe(1); // Math.max(1, 0)
+      expect(summary.activePayingCustomers).toBe(0); // Honest zero — no fabricated customer
       expect(summary.metrics.cacUsd).toBe(0);
       expect(summary.metrics.ltvUsd).toBe(0);
-      expect(summary.metrics.ltvCacRatio).toBe(0); // Math.max(1, cacUsd) prevents div by zero
+      expect(summary.metrics.ltvCacRatio).toBe(0);
       expect(summary.tierEconomics.length).toBe(4);
       expect(summary.providerCosts.length).toBe(4);
     });
@@ -351,13 +356,15 @@ describe('Milestone M4 Unit Economics Empirical Adversarial Challenger Suite', (
 
       const summary = await getUnitEconomicsSummary(30, partialD1 as unknown as D1Database);
 
+      expect(summary.dataSource).toBe('live_d1');
       expect(summary.totalVideosCompleted).toBe(0);
       expect(summary.metrics.totalRevenueUsd).toBe(598);
       expect(summary.metrics.totalCogsUsd).toBe(0);
       expect(summary.metrics.cogsPerVideoUsd).toBe(0); // 0 completed videos
       expect(summary.metrics.grossMarginPct).toBe(100.0);
       expect(Number.isFinite(summary.metrics.ltvUsd)).toBe(true);
-      expect(summary.metrics.ltvUsd).toBeGreaterThan(0);
+      // 0 active licenses -> honest 0 LTV rather than fabricated 1-customer denominator
+      expect(summary.metrics.ltvUsd).toBe(0);
     });
 
     it('Oracle: handles partial empty state (raas_licenses has subscribers, media_jobs has 0 completed jobs)', async () => {
@@ -381,11 +388,12 @@ describe('Milestone M4 Unit Economics Empirical Adversarial Challenger Suite', (
 
       const summary = await getUnitEconomicsSummary(30, partialD1 as unknown as D1Database);
 
-      // Monthly revenue = 5 * 199 + 1 * 4999 = 995 + 4999 = 5994
-      expect(summary.metrics.totalRevenueUsd).toBe(5994);
+      // Settled payment_events is empty -> honest $0 settled revenue (no synthetic tier-price fabrication)
+      expect(summary.dataSource).toBe('live_d1');
+      expect(summary.metrics.totalRevenueUsd).toBe(0);
       expect(summary.activePayingCustomers).toBe(6);
-      expect(summary.arpuUsd).toBe(999.0);
-      expect(summary.metrics.grossMarginPct).toBe(100.0);
+      expect(summary.arpuUsd).toBe(0);
+      expect(summary.metrics.grossMarginPct).toBe(0);
       expect(summary.metrics.cogsPerVideoUsd).toBe(0);
       expect(summary.totalVideosCompleted).toBe(0);
     });

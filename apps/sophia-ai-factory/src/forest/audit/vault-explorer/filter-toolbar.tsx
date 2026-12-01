@@ -38,7 +38,7 @@ export function FilterToolbar({
   onResetFilters,
 }: FilterToolbarProps) {
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 backdrop-blur-sm">
+    <div className="rounded-xl border border-outline-variant/25 bg-surface-container p-4 backdrop-blur-sm">
       <FilterToolbarFields
         t={t}
         selectedAction={selectedAction}
@@ -52,20 +52,23 @@ export function FilterToolbar({
       />
 
       {/* Action Buttons */}
-      <div className="mt-4 flex items-center justify-end gap-3 border-t border-zinc-800/80 pt-3">
+      <div className="mt-4 flex items-center justify-end gap-3 border-t border-outline-variant/25 pt-3">
         <button
+          type="button"
           onClick={onResetFilters}
-          className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-200"
+          className="inline-flex min-h-[44px] items-center rounded-lg px-3 py-2 text-xs font-medium text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {t('filters.reset')}
         </button>
         <button
+          type="button"
           onClick={onApplyFilters}
           disabled={isFiltering}
-          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500 disabled:opacity-50"
+          aria-busy={isFiltering}
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
         >
-          <Filter className="h-3.5 w-3.5" />
-          {isFiltering ? 'Filtering...' : t('filters.apply')}
+          <Filter className={`h-3.5 w-3.5 ${isFiltering ? 'animate-pulse' : ''}`} aria-hidden="true" />
+          {isFiltering ? `${t('filters.apply')}…` : t('filters.apply')}
         </button>
       </div>
     </div>

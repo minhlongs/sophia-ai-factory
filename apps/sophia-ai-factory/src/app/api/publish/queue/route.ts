@@ -1,15 +1,26 @@
 /**
  * GET /api/publish/queue
+ * DELETE /api/publish/queue
  *
- * Returns the current workspace's omnichannel publishing queue
- * (optional `?provider=`, `?videoId=`, `?campaignId=` filters).
+ * Returns or cancels entries in the current workspace's omnichannel publishing queue
+ * (optional `?provider=`, `?videoId=`, `?campaignId=` filters on GET).
  * Auth: session cookie via getCurrentUser() + resolveRequestWorkspace()
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
-import { resolveRequestWorkspace, verifyWorkspaceAccess } from '@/seed/auth/workspace-access';
+import {
+  hasMinimumRole,
+  resolveRequestWorkspace,
+  verifyWorkspaceAccess,
+} from '@/seed/auth/workspace-access';
 import { getD1 } from '@/seed/db/client';
+
+const deleteQueueJobSchema = z.object({
+  jobId: z.string().trim().min(1).max(128),
+  workspaceId: z.string().trim().min(1).max(128).optional(),
+});
 
 interface QueueRow {
   id: string;
@@ -209,6 +220,104 @@ export async function GET(request?: NextRequest) {
     return NextResponse.json({ jobs: formatted, showApprovalBanner });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to load queue';
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+function isLegacyPublishingJobsSchemaError(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err);
+  return (
+    /no such column:\s*updated_at/i.test(message) ||
+    /CHECK constraint failed/i.test(message) ||
+    /SQLITE_CONSTRAINT/i.test(message)
+  );
+}
+
+export async function DELETE(request: NextRequest) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+  }
+
+  const db = await getD1();
+  if (!db) {
+    return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
+  }
+
+  const rawBody: unknown = await request.json().catch(() => null);
+  const parsed = deleteQueueJobSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Invalid jobId' }, { status: 400 });
+  }
+
+  const { jobId, workspaceId: requestedWorkspaceId } = parsed.data;
+
+  const workspace = await resolveRequestWorkspace({
+    userId: user.id,
+    headers: request.headers,
+    cookies: request.cookies,
+    explicitWorkspaceId:
+      requestedWorkspaceId && requestedWorkspaceId !== user.id
+        ? requestedWorkspaceId
+        : undefined,
+    isMutation: true,
+    db,
+  });
+  if (!workspace.ok) {
+    return NextResponse.json(
+      { code: workspace.code, error: workspace.error },
+      { status: workspace.status },
+    );
+  }
+  if (!workspace.isSolo && !hasMinimumRole(workspace.role, 'OPERATOR')) {
+    return NextResponse.json(
+      {
+        code: 'INSUFFICIENT_WORKSPACE_ROLE',
+        error: 'Operator or admin role required to cancel publishing jobs',
+      },
+      { status: 403 },
+    );
+  }
+  const { workspaceId } = workspace;
+
+  try {
+    let result: { meta?: { changes?: number } };
+    try {
+      result = await db
+        .prepare(
+          `UPDATE publishing_jobs
+           SET status = 'cancelled', updated_at = unixepoch()
+           WHERE id = ?1 AND tenant_id = ?2 AND status = 'scheduled'`,
+        )
+        .bind(jobId, workspaceId)
+        .run();
+    } catch (err) {
+      if (!isLegacyPublishingJobsSchemaError(err)) {
+        throw err;
+      }
+      // Production publishing_jobs currently enforces CHECK(status IN
+      // ('scheduled','uploading','processing','live','failed')) without an
+      // updated_at column; delete the scheduled row strictly within the same
+      // tenant + scheduled quiescence boundary.
+      result = await db
+        .prepare(
+          `DELETE FROM publishing_jobs
+           WHERE id = ?1 AND tenant_id = ?2 AND status = 'scheduled'`,
+        )
+        .bind(jobId, workspaceId)
+        .run();
+    }
+
+    if ((result.meta?.changes ?? 0) === 0) {
+      return NextResponse.json(
+        { error: 'Scheduled job not found' },
+        { status: 404 },
+      );
+    }
+
+    return NextResponse.json({ ok: true, id: jobId }, { status: 200 });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to cancel scheduled job';
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

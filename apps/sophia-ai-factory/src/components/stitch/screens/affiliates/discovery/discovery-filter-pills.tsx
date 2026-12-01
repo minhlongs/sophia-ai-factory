@@ -34,9 +34,9 @@ export function DiscoveryFilterPills({
                 type="button"
                 onClick={() => onSelectCategory(cat.id)}
                 aria-pressed={isSelected}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                   isSelected
-                    ? 'bg-primary text-on-primary font-bold shadow-sm shadow-primary/20'
+                    ? 'bg-primary-container text-on-primary-container font-bold shadow-sm shadow-primary/20'
                     : 'bg-black/[0.04] dark:bg-white/[0.04] text-muted-foreground hover:text-foreground dark:hover:text-white hover:bg-black/[0.08] dark:hover:bg-white/[0.08]'
                 }`}
               >
@@ -61,9 +61,9 @@ export function DiscoveryFilterPills({
                 type="button"
                 onClick={() => onSelectPayoutModel(model.id)}
                 aria-pressed={isSelected}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                   isSelected
-                    ? 'bg-secondary text-on-secondary font-bold shadow-sm shadow-secondary/20'
+                    ? 'bg-secondary-container text-on-secondary-container font-bold shadow-sm shadow-secondary/20'
                     : 'bg-black/[0.04] dark:bg-white/[0.04] text-muted-foreground hover:text-foreground dark:hover:text-white hover:bg-black/[0.08] dark:hover:bg-white/[0.08]'
                 }`}
               >

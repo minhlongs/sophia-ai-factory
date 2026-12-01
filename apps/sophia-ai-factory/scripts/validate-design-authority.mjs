@@ -29,6 +29,8 @@ export function validateDesignAuthority(repoRoot = process.cwd(), options = {}) 
     'apps/sophia-ai-factory/design/governance/DESIGN_ANTI_PATTERNS.md',
     'apps/sophia-ai-factory/design/governance/APPROVAL_MANIFEST.json',
     'apps/sophia-ai-factory/design/governance/ROUTE_SCREEN_MAP.json',
+    'apps/sophia-ai-factory/design/governance/STITCH_SKILLS_COMPATIBILITY.md',
+    'apps/sophia-ai-factory/scripts/validate-stitch-tsx.mjs',
   ];
 
   const missing = requiredFiles.filter((rel) => !existsSync(resolve(root, rel)));
@@ -138,14 +140,62 @@ export function validateDesignAuthority(repoRoot = process.cwd(), options = {}) 
     verifiedArtifacts++;
   }
 
+  // Verify canonical real routes, existing source_files, and 44/44 archetype functional contracts
+  const contracts = routeMap.archetype_contracts && typeof routeMap.archetype_contracts === 'object'
+    ? routeMap.archetype_contracts
+    : {};
+  const seenArchetypes = new Set();
+  const PLACEHOLDER_ROUTE_RE = /\(M\d+\)|^\/[ua]\d+$/i;
+
+  for (const r of routes) {
+    seenArchetypes.add(r.archetype_id);
+    if (!r.route || PLACEHOLDER_ROUTE_RE.test(r.route)) {
+      return {
+        status: 'DESIGN_AUTHORITY_CONFLICT',
+        errors: [`Placeholder or missing canonical route for ${r.logical_screen_key}: ${r.route}`],
+        warnings,
+      };
+    }
+    if (!r.source_file || !existsSync(resolve(root, r.source_file))) {
+      return {
+        status: 'DESIGN_AUTHORITY_MISSING',
+        errors: [`Missing canonical source_file for ${r.logical_screen_key}: ${r.source_file}`],
+        warnings,
+      };
+    }
+    const archetypeEntry = contracts[r.archetype_id];
+    const contract = archetypeEntry?.functional_contract;
+    if (!contract || !Array.isArray(contract.data_loaders) || !contract.rbac || !contract.i18n) {
+      return {
+        status: 'DESIGN_AUTHORITY_CONFLICT',
+        errors: [`Missing functional_contract for archetype ${r.archetype_id}`],
+        warnings,
+      };
+    }
+    if (
+      archetypeEntry.route !== r.route ||
+      archetypeEntry.source_file !== r.source_file
+    ) {
+      return {
+        status: 'DESIGN_AUTHORITY_CONFLICT',
+        errors: [
+          `Split-brain route/source_file for ${r.logical_screen_key}: routes[]=(${r.route}, ${r.source_file}) vs archetype_contracts.${r.archetype_id}=(${archetypeEntry.route}, ${archetypeEntry.source_file})`,
+        ],
+        warnings,
+      };
+    }
+  }
+
   return {
     status: 'DESIGN_AUTHORITY_PASS',
+    verification_scope: 'STRUCTURAL_AUTHORITY_ONLY_NOT_BEHAVIORAL_PARITY',
     project: EXPECTED_PROJECT,
     design_dna_version: EXPECTED_DNA_VERSION,
     canonical_design_authority: EXPECTED_AUTHORITY,
     register_sha256: actualRegSha,
     verified_variants: verifiedArtifacts,
     verified_files: verifiedArtifacts * 2,
+    verified_archetype_contracts: seenArchetypes.size,
     errors,
     warnings,
   };

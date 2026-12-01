@@ -2,14 +2,14 @@
 
 /**
  * Social Publisher Page Client Container
- * Wires server actions to the Obsidian Cyber-Glass Cockpit component.
+ * Wires server actions to the Social Publisher Cockpit component.
  * Layer: components/social-publisher | File size: < 100 LOC | Zero :any.
  * @module components/social-publisher/social-publisher-page-client
  */
 
 import React, { useState } from 'react';
 import { SocialPublisherCockpit } from './social-publisher-cockpit';
-import type { PublishFormPayload } from './social-publisher-types';
+import type { PublishFormPayload, SocialPublisherLocale } from './social-publisher-types';
 import type { ChannelCardData } from './channel-credentials-grid';
 import type { StoredPublishJob } from '@/land/social/publish-job-store';
 import {
@@ -20,11 +20,13 @@ import {
 } from '@/app/actions/social-publisher-actions';
 
 interface SocialPublisherPageClientProps {
+  locale?: SocialPublisherLocale;
   initialChannels: ChannelCardData[];
   initialDrafts: StoredPublishJob[];
 }
 
 export function SocialPublisherPageClient({
+  locale = 'vi',
   initialChannels,
   initialDrafts,
 }: SocialPublisherPageClientProps) {
@@ -53,6 +55,7 @@ export function SocialPublisherPageClient({
 
   return (
     <SocialPublisherCockpit
+      locale={locale}
       initialChannels={initialChannels}
       initialDrafts={drafts}
       onDispatch={handleDispatch}
