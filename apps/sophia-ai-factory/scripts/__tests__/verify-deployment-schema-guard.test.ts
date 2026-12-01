@@ -626,7 +626,7 @@ describe('Permanent Deployment Schema Guard', () => {
 
     const guardSection = workflow.slice(guardStepIdx, stage3aIdx)
     expect(guardSection).toContain('verify-deployment-schema-guard.mjs')
-    expect(guardSection).toContain('--env production')
+    expect(guardSection).toContain('--target-env production')
     expect(guardSection).toContain('--db-name sophia-raas-db')
     expect(guardSection).toContain('--manifest migrations/manifest.json')
     expect(guardSection).toContain('--skip-migrations "${{ inputs.skip_migrations }}"')
@@ -948,7 +948,7 @@ describe('Permanent Deployment Schema Guard', () => {
     const preSection = workflow.slice(stage2aPreIdx, stage2aIdx)
     expect(preSection).toContain('verify-deployment-schema-guard.mjs')
     expect(preSection).toContain('--mode pre-mutation')
-    expect(preSection).toContain('--env production')
+    expect(preSection).toContain('--target-env production')
     expect(preSection).toContain('--db-name sophia-raas-db')
     expect(preSection).toContain('--manifest migrations/manifest.json')
     expect(preSection).toContain('if: ${{ inputs.dry_run != true }}')

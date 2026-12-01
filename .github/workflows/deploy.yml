@@ -177,7 +177,7 @@ jobs:
 
       - name: 'Stage 2a-pre: Pre-Mutation Binding & Manifest Guard (Fail-Closed)'
         if: ${{ inputs.dry_run != true }}
-        run: node scripts/verify-deployment-schema-guard.mjs --mode pre-mutation --env production --db-name sophia-raas-db --manifest migrations/manifest.json
+        run: node scripts/verify-deployment-schema-guard.mjs --mode pre-mutation --target-env production --db-name sophia-raas-db --manifest migrations/manifest.json
 
       - name: 'Stage 2a: D1 Delta Migration (sophia-raas-db)'
         if: ${{ inputs.skip_migrations != true && inputs.dry_run != true }}
@@ -211,7 +211,7 @@ jobs:
 
       - name: 'Stage 2d: Permanent Deployment Schema Guard (Fail-Closed)'
         if: ${{ inputs.dry_run != true }}
-        run: node scripts/verify-deployment-schema-guard.mjs --env production --db-name sophia-raas-db --manifest migrations/manifest.json --skip-migrations "${{ inputs.skip_migrations }}"
+        run: node scripts/verify-deployment-schema-guard.mjs --target-env production --db-name sophia-raas-db --manifest migrations/manifest.json --skip-migrations "${{ inputs.skip_migrations }}"
 
       # ── Stage 3: Edge Deploy & Metadata Injection ──
       - name: 'Stage 3a: Deploy Worker to Cloudflare Edge'

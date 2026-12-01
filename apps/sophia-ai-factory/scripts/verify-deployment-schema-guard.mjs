@@ -672,7 +672,7 @@ function runCli(argv) {
   const appRoot = path.resolve(scriptDir, '..')
 
   const mode = args.mode ?? 'post-mutation'
-  const env = args.env
+  const env = args['target-env'] ?? args.env
   const dbName = args['db-name']
   const manifestPath = args.manifest ?? path.join(appRoot, 'migrations', 'manifest.json')
   const migrationsDir = args['migrations-dir'] ?? path.join(appRoot, 'migrations')
