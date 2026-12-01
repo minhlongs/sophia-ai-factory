@@ -164,6 +164,8 @@ describe('Wave C.4.1 G1+G2: End-to-end referenceScript propagation, idempotency,
       listByokProviders: async () => ['openrouter'],
       signingSecret: 'test-signing-secret-0123456789abcdef',
       pilotEnv: {
+        SOPHIA_PILOT_MODE: 'true',
+        CF_WORKER_NAME: 'sophia-ai-factory-pilot',
         PILOT_INVITE_ONLY: 'true',
         PILOT_ALLOWED_EMAILS: 'pilot@example.test',
         PILOT_LIVE_INFERENCE_ENABLED: 'true',

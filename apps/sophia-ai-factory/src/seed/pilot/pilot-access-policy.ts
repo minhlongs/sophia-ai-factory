@@ -174,6 +174,8 @@ export type PilotCostControlValidation =
 
 export interface PilotEnvSource {
   readonly [key: string]: string | undefined;
+  readonly SOPHIA_PILOT_MODE?: string;
+  readonly CF_WORKER_NAME?: string;
   readonly PILOT_INVITE_ONLY?: string;
   readonly PILOT_ALLOWED_EMAILS?: string;
   readonly PILOT_LIVE_INFERENCE_ENABLED?: string;
@@ -217,6 +219,25 @@ const MICROUSD_PER_USD = 1_000_000;
 
 export function normalizePilotEmail(email: string | null | undefined): string {
   return (email ?? '').trim().toLowerCase();
+}
+
+export const AUTHORIZED_PILOT_WORKER_NAME = 'sophia-ai-factory-pilot' as const;
+
+/**
+ * Canonical fail-closed server-side runtime gate for Pilot features.
+ *
+ * Contract (positive runtime identity):
+ * 1. Returns `true` ONLY when BOTH:
+ *    - `env.SOPHIA_PILOT_MODE === 'true'` (exact literal string; no trim/lowercase), AND
+ *    - `env.CF_WORKER_NAME === AUTHORIZED_PILOT_WORKER_NAME` (`'sophia-ai-factory-pilot'`, exact literal string).
+ * 2. Denies undefined, empty, unknown, malformed (whitespace/case), conflicting,
+ *    and Production (`'sophia-ai-factory'`) worker identities unconditionally.
+ */
+export function isPilotRuntimeEnabled(env: PilotEnvSource = process.env): boolean {
+  return (
+    env.SOPHIA_PILOT_MODE === 'true' &&
+    env.CF_WORKER_NAME === AUTHORIZED_PILOT_WORKER_NAME
+  );
 }
 
 export function isPilotInviteOnlyEnabled(env: PilotEnvSource = process.env): boolean {

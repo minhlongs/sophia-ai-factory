@@ -82,6 +82,8 @@ describe('Customer Pilot Commercial Validation E2E (CUSTOMER_BYOK, MP4, Shortlin
       const storedKeys = new Map<string, string>();
 
       const pilotEnv = {
+        SOPHIA_PILOT_MODE: 'true',
+        CF_WORKER_NAME: 'sophia-ai-factory-pilot',
         PILOT_INVITE_ONLY: 'true',
         PILOT_ALLOWED_EMAILS: 'ceo@customer.vn',
         PILOT_LIVE_INFERENCE_ENABLED: 'true',
@@ -307,8 +309,10 @@ describe('Customer Pilot Commercial Validation E2E (CUSTOMER_BYOK, MP4, Shortlin
 
       // 5. Exercise real `GET /api/r/[code]` route handler in Pilot mode (valid mixed-case + unknown code without 500)
       const prevPilotMode = process.env.SOPHIA_PILOT_MODE;
+      const prevWorkerName = process.env.CF_WORKER_NAME;
       const prevGlobalEnv = (globalThis as unknown as { __env?: Record<string, unknown> }).__env;
       process.env.SOPHIA_PILOT_MODE = 'true';
+      process.env.CF_WORKER_NAME = 'sophia-ai-factory-pilot';
       (globalThis as unknown as { __env?: Record<string, unknown> }).__env = { DB: d1 };
       try {
         const liveRouteRedirect = await handleShortlinkGet(
@@ -339,7 +343,10 @@ describe('Customer Pilot Commercial Validation E2E (CUSTOMER_BYOK, MP4, Shortlin
         );
         expect(missingRouteRes.status).toBe(404);
       } finally {
-        process.env.SOPHIA_PILOT_MODE = prevPilotMode;
+        if (prevPilotMode === undefined) delete process.env.SOPHIA_PILOT_MODE;
+        else process.env.SOPHIA_PILOT_MODE = prevPilotMode;
+        if (prevWorkerName === undefined) delete process.env.CF_WORKER_NAME;
+        else process.env.CF_WORKER_NAME = prevWorkerName;
         (globalThis as unknown as { __env?: Record<string, unknown> }).__env = prevGlobalEnv;
       }
 
@@ -611,7 +618,11 @@ describe('Customer Pilot Commercial Validation E2E (CUSTOMER_BYOK, MP4, Shortlin
         verifyCsrf: () => true,
         listByokProviders: async () => [],
         signingSecret: 's'.repeat(32),
-        pilotEnv: { PILOT_INVITE_ONLY: 'false' },
+        pilotEnv: {
+          SOPHIA_PILOT_MODE: 'true',
+          CF_WORKER_NAME: 'sophia-ai-factory-pilot',
+          PILOT_INVITE_ONLY: 'false',
+        },
         probeHeyGenByokKey: async () => ({
           ok: false,
           valid: false,
@@ -749,7 +760,9 @@ describe('Customer Pilot Commercial Validation E2E (CUSTOMER_BYOK, MP4, Shortlin
 
       // Invalid shortlink code in Pilot mode -> 404
       const prevPilot = process.env.SOPHIA_PILOT_MODE;
+      const prevWorker = process.env.CF_WORKER_NAME;
       process.env.SOPHIA_PILOT_MODE = 'true';
+      process.env.CF_WORKER_NAME = 'sophia-ai-factory-pilot';
       try {
         const invalidCodeRes = await handleShortlinkGet(
           new NextRequest('https://sophia-ai-factory-pilot.agencyos-openclaw.workers.dev/api/r/BAD!'),
@@ -757,7 +770,10 @@ describe('Customer Pilot Commercial Validation E2E (CUSTOMER_BYOK, MP4, Shortlin
         );
         expect(invalidCodeRes.status).toBe(404);
       } finally {
-        process.env.SOPHIA_PILOT_MODE = prevPilot;
+        if (prevPilot === undefined) delete process.env.SOPHIA_PILOT_MODE;
+        else process.env.SOPHIA_PILOT_MODE = prevPilot;
+        if (prevWorker === undefined) delete process.env.CF_WORKER_NAME;
+        else process.env.CF_WORKER_NAME = prevWorker;
       }
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
