@@ -1,0 +1,159 @@
+#!/usr/bin/env node
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+export const EXPECTED_PROJECT = 'SOPHIA_AI_FACTORY';
+export const EXPECTED_DNA_VERSION = '2.0.0-FE-R06.1';
+export const EXPECTED_AUTHORITY = 'DS-MKT-01';
+export const EXPECTED_REGISTER_SHA256 =
+  '78abcaab4c9095a14c93c12ae25885095616e20909fc30df933f714559611bc1';
+
+function sha256File(absPath) {
+  return createHash('sha256').update(readFileSync(absPath)).digest('hex');
+}
+
+export function validateDesignAuthority(repoRoot = process.cwd(), options = {}) {
+  const root = resolve(repoRoot);
+  const errors = [];
+  const warnings = [];
+
+  const requiredFiles = [
+    'CLAUDE.md',
+    'AGENTS.md',
+    '.claude/rules/zen-design-os-v2.md',
+    'apps/sophia-ai-factory/.claude/rules/sophia-design-authority.md',
+    'apps/sophia-ai-factory/design/governance/DESIGN_DNA.md',
+    'apps/sophia-ai-factory/design/governance/EXPERIENCE_RULES.md',
+    'apps/sophia-ai-factory/design/governance/DESIGN_DECISIONS.md',
+    'apps/sophia-ai-factory/design/governance/DESIGN_ANTI_PATTERNS.md',
+    'apps/sophia-ai-factory/design/governance/APPROVAL_MANIFEST.json',
+    'apps/sophia-ai-factory/design/governance/ROUTE_SCREEN_MAP.json',
+  ];
+
+  const missing = requiredFiles.filter((rel) => !existsSync(resolve(root, rel)));
+  if (missing.length > 0) {
+    return { status: 'DESIGN_AUTHORITY_MISSING', errors: missing.map((f) => `Missing required governance file: ${f}`), warnings };
+  }
+
+  let manifest;
+  let routeMap;
+  try {
+    manifest = JSON.parse(readFileSync(resolve(root, 'apps/sophia-ai-factory/design/governance/APPROVAL_MANIFEST.json'), 'utf8'));
+    routeMap = JSON.parse(readFileSync(resolve(root, 'apps/sophia-ai-factory/design/governance/ROUTE_SCREEN_MAP.json'), 'utf8'));
+  } catch (err) {
+    return { status: 'DESIGN_AUTHORITY_MISSING', errors: [`Invalid JSON in manifest/route-map: ${err.message}`], warnings };
+  }
+
+  if (manifest.project !== EXPECTED_PROJECT || routeMap.project !== EXPECTED_PROJECT) {
+    return {
+      status: 'DESIGN_AUTHORITY_CONFLICT',
+      errors: [`Project mismatch: manifest=${manifest.project}, routeMap=${routeMap.project}, expected=${EXPECTED_PROJECT}`],
+      warnings,
+    };
+  }
+
+  const dnaText = readFileSync(resolve(root, 'apps/sophia-ai-factory/design/governance/DESIGN_DNA.md'), 'utf8');
+  if (!dnaText.includes(`\`${EXPECTED_PROJECT}\``)) {
+    return { status: 'DESIGN_AUTHORITY_CONFLICT', errors: ['DESIGN_DNA.md does not declare expected project identity'], warnings };
+  }
+
+  if (
+    manifest.design_dna_version !== EXPECTED_DNA_VERSION ||
+    routeMap.design_dna_version !== EXPECTED_DNA_VERSION ||
+    !dnaText.includes(`\`${EXPECTED_DNA_VERSION}\``)
+  ) {
+    return {
+      status: 'DESIGN_AUTHORITY_STALE',
+      errors: [`Design DNA version mismatch: manifest=${manifest.design_dna_version}, routeMap=${routeMap.design_dna_version}, expected=${EXPECTED_DNA_VERSION}`],
+      warnings,
+    };
+  }
+
+  if (manifest.canonical_design_authority !== EXPECTED_AUTHORITY || routeMap.canonical_design_authority !== EXPECTED_AUTHORITY) {
+    return {
+      status: 'DESIGN_AUTHORITY_CONFLICT',
+      errors: [`Canonical authority mismatch: expected ${EXPECTED_AUTHORITY}`],
+      warnings,
+    };
+  }
+
+  // Verify register file existence and SHA-256
+  const regAbs = resolve(root, manifest.register_path || '');
+  if (!manifest.register_path || !existsSync(regAbs)) {
+    return { status: 'DESIGN_AUTHORITY_MISSING', errors: [`Missing approved register: ${manifest.register_path}`], warnings };
+  }
+  const actualRegSha = sha256File(regAbs);
+  if (actualRegSha !== EXPECTED_REGISTER_SHA256 || manifest.register_sha256 !== EXPECTED_REGISTER_SHA256) {
+    return {
+      status: 'DESIGN_ARTIFACT_HASH_MISMATCH',
+      errors: [`Register SHA-256 mismatch: disk=${actualRegSha}, manifest=${manifest.register_sha256}, expected=${EXPECTED_REGISTER_SHA256}`],
+      warnings,
+    };
+  }
+
+  // Verify route map coverage & immutable artifact hashes
+  const artifacts = Array.isArray(manifest.immutable_artifacts) ? manifest.immutable_artifacts : [];
+  const routes = Array.isArray(routeMap.routes) ? routeMap.routes : [];
+  if (artifacts.length !== 176 || routes.length !== 176) {
+    return {
+      status: 'DESIGN_AUTHORITY_CONFLICT',
+      errors: [`Expected 176 canonical variants; got manifest=${artifacts.length}, routeMap=${routes.length}`],
+      warnings,
+    };
+  }
+
+  const routeByKey = new Map(routes.map((r) => [r.logical_screen_key, r]));
+  const verifyAllHashes = options.verifyAllHashes !== false;
+  let verifiedArtifacts = 0;
+
+  for (const item of artifacts) {
+    const r = routeByKey.get(item.logical_screen_key);
+    if (!r || r.stitch_screen_id !== item.stitch_screen_id || r.html_sha256 !== item.html_sha256 || r.png_sha256 !== item.png_sha256) {
+      return {
+        status: 'DESIGN_AUTHORITY_CONFLICT',
+        errors: [`Route mapping mismatch or unapproved screen substitution for ${item.logical_screen_key}`],
+        warnings,
+      };
+    }
+
+    const htmlAbs = resolve(root, item.html_path || '');
+    const pngAbs = resolve(root, item.png_path || '');
+    if (!existsSync(htmlAbs) || !existsSync(pngAbs)) {
+      return {
+        status: 'DESIGN_AUTHORITY_MISSING',
+        errors: [`Missing Stitch artifact for ${item.logical_screen_key}: ${item.html_path} / ${item.png_path}`],
+        warnings,
+      };
+    }
+
+    if (verifyAllHashes) {
+      if (sha256File(htmlAbs) !== item.html_sha256) {
+        return { status: 'DESIGN_ARTIFACT_HASH_MISMATCH', errors: [`Modified HTML artifact: ${item.html_path}`], warnings };
+      }
+      if (sha256File(pngAbs) !== item.png_sha256) {
+        return { status: 'DESIGN_ARTIFACT_HASH_MISMATCH', errors: [`Modified PNG artifact: ${item.png_path}`], warnings };
+      }
+    }
+    verifiedArtifacts++;
+  }
+
+  return {
+    status: 'DESIGN_AUTHORITY_PASS',
+    project: EXPECTED_PROJECT,
+    design_dna_version: EXPECTED_DNA_VERSION,
+    canonical_design_authority: EXPECTED_AUTHORITY,
+    register_sha256: actualRegSha,
+    verified_variants: verifiedArtifacts,
+    verified_files: verifiedArtifacts * 2,
+    errors,
+    warnings,
+  };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const targetRoot = process.argv[2] ? resolve(process.argv[2]) : process.cwd();
+  const result = validateDesignAuthority(targetRoot);
+  process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+  process.exit(result.status === 'DESIGN_AUTHORITY_PASS' ? 0 : 1);
+}

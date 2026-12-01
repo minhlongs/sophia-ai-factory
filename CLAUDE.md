@@ -90,6 +90,20 @@ Bilingual Vietnamese + English required for all customer-facing content. Uses `n
 
 ---
 
+## Zen Design OS V2 Bootstrap (Unconditional — Design / UI / Stitch)
+
+Every design, UI, frontend, or Google Stitch task **MUST** begin by loading:
+
+1. `apps/sophia-ai-factory/design/governance/DESIGN_DNA.md` (`DS-MKT-01`, `2.0.0-FE-R06.1`)
+2. `apps/sophia-ai-factory/design/governance/EXPERIENCE_RULES.md`
+3. `apps/sophia-ai-factory/design/governance/APPROVAL_MANIFEST.json` (`78abcaab4c9095a14c93c12ae25885095616e20909fc30df933f714559611bc1`)
+4. `apps/sophia-ai-factory/design/governance/ROUTE_SCREEN_MAP.json`
+5. `apps/sophia-ai-factory/design/stitch/fe-r06-unified-handoff/FE_R07_IMPLEMENTATION_CHECKPOINT.json`
+
+Verify deterministically before design work: `node apps/sophia-ai-factory/scripts/validate-design-authority.mjs` (must return `DESIGN_AUTHORITY_PASS`; fail-closed for design tasks only, never blocks unrelated Backend work). Full rules: `.claude/rules/zen-design-os-v2.md` and `apps/sophia-ai-factory/.claude/rules/sophia-design-authority.md`.
+
+---
+
 ## Key Files to Read
 
 Before substantive work, read in order:

@@ -1,0 +1,11 @@
+# SOPHIA AI FACTORY — DESIGN DECISIONS REGISTER (G12)
+
+Permanent record of Founder visual decisions and resolved conflicts. Do not ask the Founder to repeat an already documented decision.
+
+| DECISION_ID | PROJECT | SOURCE_EVIDENCE | REJECTED_BEHAVIOR | REQUIRED_BEHAVIOR | SCOPE | APPROVAL_STATUS |
+|---|---|---|---|---|---|---|
+| `DD-SOPHIA-001` | `SOPHIA_AI_FACTORY` | `FOUNDER_APPROVAL_PROVENANCE_FE_R07.json` (`78abcaab...`) | Copying placeholder Stitch text, fake SOC 2 badges, `SG-01-VPC`, or `$0.042` claims into app code. | Apply `VISUAL_LAYOUT_ONLY_NO_STITCH_COPY`: inherit Stitch layout/tokens only; bind copy from `messages/{vi,en}.json` and real D1 state. | All 176 variants | `FOUNDER_APPROVED` |
+| `DD-SOPHIA-002` | `SOPHIA_AI_FACTORY` | `m01-desk-light.html` (`acd8db3ad483`) vs `m01-desk-dark.html` (`f4cbb5649e7f`) | Normalizing M01 Desktop Light and Dark into the same card count or container width. | Preserve M01 Desktop Light 4-card (`md:grid-cols-4`, `max-w-[1440px]`) and Desktop Dark 5-card (`md:grid-cols-5`, `max-w-7xl`) topologies. | `MKT_M01_*` | `FOUNDER_APPROVED` |
+| `DD-SOPHIA-003` | `SOPHIA_AI_FACTORY` | `sophia-design-authority.md` + `m01-desk-light.html` forensic diff | Inheriting `Plus Jakarta Sans` from raw Light Stitch HTML exports or introducing `Space Grotesk` / `Satoshi` / `Instrument Serif`. | Enforce `Google Sans Flex` for UI/Display/KPIs and `JetBrains Mono` strictly for technical codes/hashes/telemetry. | Global (`SOPHIA_AI_FACTORY`) | `FOUNDER_APPROVED` |
+| `DD-SOPHIA-004` | `SOPHIA_AI_FACTORY` | `UNIFIED_DESIGN_INHERITANCE_CONTRACT.md` | Creating a separate visual design system for User Workspace or Admin / Founder OS. | Single unified `DS-MKT-01` language across Marketing, User, and Admin (higher density + Desktop-gated destructive controls on Mobile for Admin). | Global (`SOPHIA_AI_FACTORY`) | `FOUNDER_APPROVED` |
+| `DD-SOPHIA-005` | `SOPHIA_AI_FACTORY` | `sophia-design-authority.md` | Using `EVIDENCE_MANIFEST_SHA256.json` checksums as proof of Founder approval, or agent self-approval. | Treat checksums as disk integrity only (`INTEGRITY_ONLY_NOT_APPROVAL`); require explicit Founder sign-off in `FOUNDER_STITCH_APPROVAL_REGISTER.md`. | All Stitch artifacts | `FOUNDER_APPROVED` |
