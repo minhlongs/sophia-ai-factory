@@ -21,6 +21,19 @@ Read these before substantive work:
 4. `apps/sophia-ai-factory/.claude/rules/sophia-no-tech-doctrine.md` — no operator-managed third-party setup.
 5. `apps/sophia-ai-factory/.claude/rules/sophia-deploy-verify.md` — CF-direct deploy proof.
 6. `docs/admin-ops/payment-pricing-source-of-truth.md` — billing provider truth.
+7. `apps/sophia-ai-factory/design/governance/DESIGN_DNA.md` — canonical `DS-MKT-01` Project Design DNA (`2.0.0-FE-R06.1`).
+
+## Zen Design OS V2 Bootstrap (Unconditional — Design / UI / Stitch)
+
+Before any design, UI, frontend, or Google Stitch task, every agent **MUST** load:
+1. `apps/sophia-ai-factory/design/governance/DESIGN_DNA.md`
+2. `apps/sophia-ai-factory/design/governance/EXPERIENCE_RULES.md`
+3. `apps/sophia-ai-factory/design/governance/APPROVAL_MANIFEST.json` (Register SHA-256: `78abcaab4c9095a14c93c12ae25885095616e20909fc30df933f714559611bc1`)
+4. `apps/sophia-ai-factory/design/governance/ROUTE_SCREEN_MAP.json`
+5. `apps/sophia-ai-factory/design/stitch/fe-r06-unified-handoff/FE_R07_IMPLEMENTATION_CHECKPOINT.json`
+6. `apps/sophia-ai-factory/design/governance/DESIGN_DECISIONS.md` & `DESIGN_ANTI_PATTERNS.md`
+
+Verify deterministically before design work: `node apps/sophia-ai-factory/scripts/validate-design-authority.mjs` (must return `DESIGN_AUTHORITY_PASS`; fail-closed for design tasks only). Approval clause: `VISUAL_LAYOUT_ONLY_NO_STITCH_COPY`. Typography: `Google Sans Flex` (UI/Display/KPIs) + `JetBrains Mono` (technical codes/hashes/telemetry only).
 
 ## Agent Roles
 
