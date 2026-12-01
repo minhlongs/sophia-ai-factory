@@ -39,6 +39,8 @@ const PILOT_MIGRATIONS = [
 const envKeys = [
   'BYOK_MASTER_KEY',
   'BETTER_AUTH_SECRET',
+  'SOPHIA_PILOT_MODE',
+  'CF_WORKER_NAME',
   'PILOT_INVITE_ONLY',
   'PILOT_ALLOWED_EMAILS',
   'PILOT_LIVE_INFERENCE_ENABLED',
@@ -87,6 +89,8 @@ beforeAll(async () => {
   Object.assign(process.env, {
     BYOK_MASTER_KEY: Buffer.alloc(32, 9).toString('base64'),
     BETTER_AUTH_SECRET: 'bp01-synthetic-better-auth-secret-0123456789',
+    SOPHIA_PILOT_MODE: 'true',
+    CF_WORKER_NAME: 'sophia-ai-factory-pilot',
     PILOT_INVITE_ONLY: 'true',
     PILOT_ALLOWED_EMAILS: 'ceo@pilot.example.invalid',
     PILOT_LIVE_INFERENCE_ENABLED: 'true',

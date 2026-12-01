@@ -133,8 +133,15 @@ describe('B1.1 Durable First-Value HTTP Journey (multi-isolate D1)', () => {
   let workerA: NodeSqliteD1Database;
   let workerB: NodeSqliteD1Database;
   let fetchSpy: ReturnType<typeof vi.spyOn>;
+  let prevPilotMode: string | undefined;
+  let prevWorkerName: string | undefined;
 
   beforeEach(async () => {
+    prevPilotMode = process.env.SOPHIA_PILOT_MODE;
+    prevWorkerName = process.env.CF_WORKER_NAME;
+    process.env.SOPHIA_PILOT_MODE = 'true';
+    process.env.CF_WORKER_NAME = 'sophia-ai-factory-pilot';
+
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sophia-b1-1-d1-'));
     dbPath = path.join(tmpDir, 'shared-d1.sqlite');
     workerA = new NodeSqliteD1Database(dbPath);
@@ -148,6 +155,10 @@ describe('B1.1 Durable First-Value HTTP Journey (multi-isolate D1)', () => {
   });
 
   afterEach(() => {
+    if (prevPilotMode === undefined) delete process.env.SOPHIA_PILOT_MODE;
+    else process.env.SOPHIA_PILOT_MODE = prevPilotMode;
+    if (prevWorkerName === undefined) delete process.env.CF_WORKER_NAME;
+    else process.env.CF_WORKER_NAME = prevWorkerName;
     fetchSpy.mockRestore();
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });

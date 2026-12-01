@@ -268,7 +268,10 @@ describe('Issue #213: Adversarial Affiliate Tenant Isolation Suite (8 Scenarios)
       listByokProviders: async () => [],
       signingSecret: SIGNING_SECRET,
       nowMs: () => clockMs,
-      pilotEnv: {},
+      pilotEnv: {
+        SOPHIA_PILOT_MODE: 'true',
+        CF_WORKER_NAME: 'sophia-ai-factory-pilot',
+      },
     };
   }
 
@@ -617,7 +620,10 @@ describe('Issue #213: Adversarial Affiliate Tenant Isolation Suite (8 Scenarios)
       listByokProviders: async () => [],
       signingSecret: SIGNING_SECRET,
       nowMs: () => clockMs,
-      pilotEnv: {},
+      pilotEnv: {
+        SOPHIA_PILOT_MODE: 'true',
+        CF_WORKER_NAME: 'sophia-ai-factory-pilot',
+      },
     };
 
     // Works while member
