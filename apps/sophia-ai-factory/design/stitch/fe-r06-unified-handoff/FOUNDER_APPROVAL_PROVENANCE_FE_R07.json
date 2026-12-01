@@ -5,7 +5,7 @@
   "recorded_at_utc": "2026-12-01T03:23:33.288567+00:00",
   "approval_clause": "VISUAL_LAYOUT_ONLY_NO_STITCH_COPY",
   "cryptographic_signature_fabricated": false,
-  "register_path": "plans/reports/sophia-frontend-renaissance/fe-r06-unified-handoff/FOUNDER_STITCH_APPROVAL_REGISTER.md",
+  "register_path": "apps/sophia-ai-factory/design/stitch/fe-r06-unified-handoff/FOUNDER_STITCH_APPROVAL_REGISTER.md",
   "register_sha256": "78abcaab4c9095a14c93c12ae25885095616e20909fc30df933f714559611bc1",
   "canonical_counts": {
     "marketing": {

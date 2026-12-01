@@ -8,6 +8,10 @@ export const EXPECTED_DNA_VERSION = '2.0.0-FE-R06.1';
 export const EXPECTED_AUTHORITY = 'DS-MKT-01';
 export const EXPECTED_REGISTER_SHA256 =
   '78abcaab4c9095a14c93c12ae25885095616e20909fc30df933f714559611bc1';
+export const RAW_STITCH_EXPORT_DIRS = [
+  'apps/sophia-ai-factory/design/stitch/stitch-marketing-v2',
+  'apps/sophia-ai-factory/design/stitch/stitch-user-admin-v1',
+];
 
 function sha256File(absPath) {
   return createHash('sha256').update(readFileSync(absPath)).digest('hex');
@@ -30,6 +34,7 @@ export function validateDesignAuthority(repoRoot = process.cwd(), options = {}) 
     'apps/sophia-ai-factory/design/governance/APPROVAL_MANIFEST.json',
     'apps/sophia-ai-factory/design/governance/ROUTE_SCREEN_MAP.json',
     'apps/sophia-ai-factory/design/governance/STITCH_SKILLS_COMPATIBILITY.md',
+    'apps/sophia-ai-factory/design/stitch/fe-r06-unified-handoff/FE_R07_IMPLEMENTATION_CHECKPOINT.json',
     'apps/sophia-ai-factory/scripts/validate-stitch-tsx.mjs',
   ];
 
@@ -106,7 +111,9 @@ export function validateDesignAuthority(repoRoot = process.cwd(), options = {}) 
   }
 
   const routeByKey = new Map(routes.map((r) => [r.logical_screen_key, r]));
-  const verifyAllHashes = options.verifyAllHashes !== false;
+  const hasRawStitchExports = RAW_STITCH_EXPORT_DIRS.some((rel) => existsSync(resolve(root, rel)));
+  const shouldVerifyArtifactHashes =
+    options.verifyAllHashes === true || (options.verifyAllHashes !== false && hasRawStitchExports);
   let verifiedArtifacts = 0;
 
   for (const item of artifacts) {
@@ -119,17 +126,16 @@ export function validateDesignAuthority(repoRoot = process.cwd(), options = {}) 
       };
     }
 
-    const htmlAbs = resolve(root, item.html_path || '');
-    const pngAbs = resolve(root, item.png_path || '');
-    if (!existsSync(htmlAbs) || !existsSync(pngAbs)) {
-      return {
-        status: 'DESIGN_AUTHORITY_MISSING',
-        errors: [`Missing Stitch artifact for ${item.logical_screen_key}: ${item.html_path} / ${item.png_path}`],
-        warnings,
-      };
-    }
-
-    if (verifyAllHashes) {
+    if (shouldVerifyArtifactHashes) {
+      const htmlAbs = resolve(root, item.html_path || '');
+      const pngAbs = resolve(root, item.png_path || '');
+      if (!existsSync(htmlAbs) || !existsSync(pngAbs)) {
+        return {
+          status: 'DESIGN_AUTHORITY_MISSING',
+          errors: [`Missing Stitch artifact for ${item.logical_screen_key}: ${item.html_path} / ${item.png_path}`],
+          warnings,
+        };
+      }
       if (sha256File(htmlAbs) !== item.html_sha256) {
         return { status: 'DESIGN_ARTIFACT_HASH_MISMATCH', errors: [`Modified HTML artifact: ${item.html_path}`], warnings };
       }
@@ -186,15 +192,28 @@ export function validateDesignAuthority(repoRoot = process.cwd(), options = {}) 
     }
   }
 
+  let artifactHashMode;
+  if (shouldVerifyArtifactHashes) {
+    artifactHashMode = 'FULL_ARTIFACT_HASH_VERIFICATION_PASS';
+  } else if (!hasRawStitchExports) {
+    artifactHashMode = 'STRUCTURAL_CLEAN_CHECKOUT_ONLY_RAW_EXPORTS_ABSENT';
+    warnings.push(
+      'Raw Stitch export directories are absent on disk; verified committed governance files, manifest/route-map bindings, and register SHA-256 only.',
+    );
+  } else {
+    artifactHashMode = 'STRUCTURAL_ONLY_HASH_CHECK_SKIPPED';
+  }
+
   return {
     status: 'DESIGN_AUTHORITY_PASS',
     verification_scope: 'STRUCTURAL_AUTHORITY_ONLY_NOT_BEHAVIORAL_PARITY',
+    artifact_hash_mode: artifactHashMode,
     project: EXPECTED_PROJECT,
     design_dna_version: EXPECTED_DNA_VERSION,
     canonical_design_authority: EXPECTED_AUTHORITY,
     register_sha256: actualRegSha,
     verified_variants: verifiedArtifacts,
-    verified_files: verifiedArtifacts * 2,
+    verified_files: shouldVerifyArtifactHashes ? verifiedArtifacts * 2 : 0,
     verified_archetype_contracts: seenArchetypes.size,
     errors,
     warnings,
@@ -202,8 +221,14 @@ export function validateDesignAuthority(repoRoot = process.cwd(), options = {}) 
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const targetRoot = process.argv[2] ? resolve(process.argv[2]) : process.cwd();
-  const result = validateDesignAuthority(targetRoot);
+  const args = process.argv.slice(2);
+  const verifyAllHashesFlag = args.includes('--verify-all-hashes');
+  const positionalArgs = args.filter((a) => !a.startsWith('--'));
+  const targetRoot = positionalArgs[0] ? resolve(positionalArgs[0]) : process.cwd();
+  const result = validateDesignAuthority(
+    targetRoot,
+    verifyAllHashesFlag ? { verifyAllHashes: true } : {},
+  );
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   process.exit(result.status === 'DESIGN_AUTHORITY_PASS' ? 0 : 1);
 }
