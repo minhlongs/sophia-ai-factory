@@ -26,6 +26,8 @@ export const VALID_OWNERSHIP = Object.freeze(['all', 'production', 'pilot'])
 export const VALID_MODES = Object.freeze(['pre-mutation', 'post-mutation'])
 export const EQUIVALENT_SCHEMA_RECONCILED = 'EQUIVALENT_SCHEMA_RECONCILED'
 
+export const DEFAULT_SNAPSHOT_MAX_AGE_MS = 30 * 60 * 1000
+
 const NON_CONTAINABLE_CODES = new Set([
   'WRONG_ENVIRONMENT_DB_BINDING',
   'INVALID_ENVIRONMENT_OWNERSHIP',
@@ -33,6 +35,14 @@ const NON_CONTAINABLE_CODES = new Set([
   'UNAUTHORIZED_EXCEPTION_RECONCILIATION',
   'GHOST_LEDGER_MISSING_SCHEMA',
   'UNRECORDED_PHYSICAL_DRIFT',
+  'DUPLICATE_LEDGER_ENTRY',
+  'AMBIGUOUS_LEDGER_ENTRY',
+  'INVALID_LEDGER_ENTRY',
+  'UNEXPECTED_LEDGER_ENTRY',
+  'MISSING_SNAPSHOT_INPUT',
+  'SNAPSHOT_METADATA_MISMATCH',
+  'STALE_SNAPSHOT',
+  'INVALID_SNAPSHOT_FORMAT',
 ])
 
 export function computeSha256(content) {
@@ -304,16 +314,242 @@ export function validateContainmentException({
   return { ok: reasons.length === 0, reasons }
 }
 
-function normalizeLedgerSet(ledgerEntries) {
-  const set = new Set()
-  for (const entry of ledgerEntries ?? []) {
-    if (typeof entry === 'string') {
-      set.add(entry)
-    } else if (entry && typeof entry === 'object' && typeof entry.name === 'string') {
-      set.add(entry.name)
+export function normalizeLedgerSet(ledgerEntries, options = {}) {
+  const { manifestFilenames = null, strictUnexpected = false } = options
+  const ledgerSet = new Set()
+  const rawByCanonical = new Map()
+  const violations = []
+  const duplicates = []
+
+  if (ledgerEntries !== null && ledgerEntries !== undefined && !Array.isArray(ledgerEntries)) {
+    violations.push({
+      code: 'INVALID_LEDGER_ENTRY',
+      message: 'Ledger entries must be an array.',
+      details: { receivedType: typeof ledgerEntries },
+    })
+    return {
+      ledgerSet,
+      rawByCanonical,
+      duplicates,
+      unexpectedEntries: [],
+      unexpectedViolations: [],
+      violations,
     }
   }
-  return set
+
+  for (let index = 0; index < (ledgerEntries ?? []).length; index += 1) {
+    const entry = ledgerEntries[index]
+    let rawName = null
+
+    if (typeof entry === 'string') {
+      rawName = entry
+    } else if (entry && typeof entry === 'object' && typeof entry.name === 'string') {
+      rawName = entry.name
+    } else {
+      violations.push({
+        code: 'INVALID_LEDGER_ENTRY',
+        message: `Ledger entry at index ${index} is malformed (expected string or { name: string }).`,
+        details: { index, entry },
+      })
+      continue
+    }
+
+    if (rawName.trim().length === 0) {
+      violations.push({
+        code: 'INVALID_LEDGER_ENTRY',
+        message: `Ledger entry at index ${index} has an empty migration name.`,
+        details: { index, rawName },
+      })
+      continue
+    }
+
+    if (rawName.trim() !== rawName) {
+      violations.push({
+        code: 'AMBIGUOUS_LEDGER_ENTRY',
+        message: `Ledger entry "${rawName}" contains leading or trailing whitespace.`,
+        details: { index, rawName },
+      })
+      continue
+    }
+
+    if (rawName.includes('/') || rawName.includes('\\')) {
+      violations.push({
+        code: 'AMBIGUOUS_LEDGER_ENTRY',
+        message: `Ledger entry "${rawName}" contains path separators and cannot be unambiguously mapped.`,
+        details: { index, rawName },
+      })
+      continue
+    }
+
+    if (/\.sql\.sql$/i.test(rawName)) {
+      violations.push({
+        code: 'AMBIGUOUS_LEDGER_ENTRY',
+        message: `Ledger entry "${rawName}" has a duplicated .sql extension.`,
+        details: { index, rawName },
+      })
+      continue
+    }
+
+    if (/\.sql$/i.test(rawName) && !rawName.endsWith('.sql')) {
+      violations.push({
+        code: 'AMBIGUOUS_LEDGER_ENTRY',
+        message: `Ledger entry "${rawName}" uses non-canonical extension casing (expected lowercase .sql).`,
+        details: { index, rawName },
+      })
+      continue
+    }
+
+    const canonical = rawName.endsWith('.sql') ? rawName : `${rawName}.sql`
+    const existing = rawByCanonical.get(canonical)
+    if (existing) {
+      existing.push(rawName)
+    } else {
+      rawByCanonical.set(canonical, [rawName])
+    }
+    ledgerSet.add(canonical)
+  }
+
+  for (const [canonical, rawEntries] of rawByCanonical.entries()) {
+    if (rawEntries.length > 1) {
+      duplicates.push({ canonical, rawEntries })
+      violations.push({
+        code: 'DUPLICATE_LEDGER_ENTRY',
+        migration: canonical,
+        message: `Duplicate canonical ledger entry "${canonical}" detected from raw records: ${rawEntries.join(', ')}.`,
+        details: { canonical, rawEntries },
+      })
+    }
+  }
+
+  const unexpectedEntries = []
+  const unexpectedViolations = []
+  if (manifestFilenames) {
+    const manifestSet =
+      manifestFilenames instanceof Map
+        ? manifestFilenames
+        : manifestFilenames instanceof Set
+          ? manifestFilenames
+          : new Set(manifestFilenames)
+
+    for (const canonical of [...ledgerSet].sort((a, b) => a.localeCompare(b))) {
+      if (!manifestSet.has(canonical)) {
+        unexpectedEntries.push(canonical)
+        const violation = {
+          code: 'UNEXPECTED_LEDGER_ENTRY',
+          migration: canonical,
+          message: `Ledger entry "${canonical}" is not registered in migrations/manifest.json.`,
+          details: { canonical, rawEntries: rawByCanonical.get(canonical) ?? [canonical] },
+        }
+        unexpectedViolations.push(violation)
+        if (strictUnexpected) {
+          violations.push(violation)
+        }
+      }
+    }
+  }
+
+  return {
+    ledgerSet,
+    rawByCanonical,
+    duplicates,
+    unexpectedEntries,
+    unexpectedViolations,
+    violations,
+  }
+}
+
+export function parseAndValidateSnapshot({
+  payload,
+  kind,
+  expectedDbName,
+  expectedEnv,
+  nowIso,
+  maxAgeMs = DEFAULT_SNAPSHOT_MAX_AGE_MS,
+}) {
+  const violations = []
+  const nowMs = Date.parse(nowIso ?? new Date().toISOString())
+
+  const validateMetadata = (meta) => {
+    if (meta.dbName !== undefined && meta.dbName !== null) {
+      if (meta.dbName !== expectedDbName) {
+        violations.push({
+          code: 'SNAPSHOT_METADATA_MISMATCH',
+          message: `${kind} snapshot dbName "${String(meta.dbName)}" does not match expected --db-name "${String(expectedDbName)}".`,
+          details: { kind, snapshotDbName: meta.dbName, expectedDbName },
+        })
+      }
+    }
+
+    if (meta.targetEnv !== undefined && meta.targetEnv !== null) {
+      if (meta.targetEnv !== expectedEnv) {
+        violations.push({
+          code: 'SNAPSHOT_METADATA_MISMATCH',
+          message: `${kind} snapshot targetEnv "${String(meta.targetEnv)}" does not match expected --target-env "${String(expectedEnv)}".`,
+          details: { kind, snapshotTargetEnv: meta.targetEnv, expectedEnv },
+        })
+      }
+    }
+
+    if (meta.collectedAt !== undefined && meta.collectedAt !== null) {
+      const collectedMs =
+        typeof meta.collectedAt === 'string' ? Date.parse(meta.collectedAt) : Number.NaN
+      if (Number.isNaN(collectedMs)) {
+        violations.push({
+          code: 'STALE_SNAPSHOT',
+          message: `${kind} snapshot has invalid collectedAt timestamp "${String(meta.collectedAt)}".`,
+          details: { kind, collectedAt: meta.collectedAt },
+        })
+      } else if (nowMs - collectedMs > maxAgeMs) {
+        violations.push({
+          code: 'STALE_SNAPSHOT',
+          message: `${kind} snapshot collectedAt "${meta.collectedAt}" is stale (age ${Math.round((nowMs - collectedMs) / 60000)}m exceeds ${Math.round(maxAgeMs / 60000)}m limit).`,
+          details: { kind, collectedAt: meta.collectedAt, ageMs: nowMs - collectedMs, maxAgeMs },
+        })
+      } else if (collectedMs - nowMs > 5 * 60 * 1000) {
+        violations.push({
+          code: 'STALE_SNAPSHOT',
+          message: `${kind} snapshot collectedAt "${meta.collectedAt}" is in the future.`,
+          details: { kind, collectedAt: meta.collectedAt, skewMs: collectedMs - nowMs },
+        })
+      }
+    }
+  }
+
+  if (kind === 'ledger') {
+    if (Array.isArray(payload)) {
+      return { data: payload, violations }
+    }
+    if (payload && typeof payload === 'object' && Array.isArray(payload.entries)) {
+      validateMetadata(payload)
+      return { data: payload.entries, violations }
+    }
+    violations.push({
+      code: 'INVALID_SNAPSHOT_FORMAT',
+      message: 'Ledger snapshot must be a JSON array or an object with an "entries" array.',
+      details: { kind },
+    })
+    return { data: [], violations }
+  }
+
+  if (kind === 'schema') {
+    if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
+      validateMetadata(payload)
+      return { data: payload, violations }
+    }
+    violations.push({
+      code: 'INVALID_SNAPSHOT_FORMAT',
+      message: 'Schema snapshot must be a JSON object with tables/columns/indexes.',
+      details: { kind },
+    })
+    return { data: { tables: [], columns: {}, indexes: [] }, violations }
+  }
+
+  violations.push({
+    code: 'INVALID_SNAPSHOT_FORMAT',
+    message: `Unknown snapshot kind "${String(kind)}".`,
+    details: { kind },
+  })
+  return { data: null, violations }
 }
 
 function findFounderApproval(founderApprovedExceptions, filename, expectedStatus) {
@@ -348,9 +584,11 @@ export function evaluateDeploymentSchemaGuard({
   physicalSchema = { tables: [], columns: {}, indexes: [] },
   founderApprovedExceptions = [],
   containmentException = null,
+  strictLedgerEntries = false,
+  snapshotViolations = [],
   nowIso,
 }) {
-  const violations = []
+  const violations = [...(Array.isArray(snapshotViolations) ? snapshotViolations : [])]
   const pendingMigrations = []
   const deferredMigrations = []
   const reconciledExceptions = []
@@ -458,14 +696,17 @@ export function evaluateDeploymentSchemaGuard({
   }
 
   // 4. Ledger set & preserved historical ledger records
-  const ledgerSet = normalizeLedgerSet(ledgerEntries)
-  const canonicalFilenames = new Set([...diskMap.keys(), ...manifestMap.keys()])
-  let preservedHistoricalLedgerCount = 0
-  for (const ledgerName of ledgerSet) {
-    if (!manifestMap.has(ledgerName)) {
-      preservedHistoricalLedgerCount += 1
-    }
+  const normalizedLedger = normalizeLedgerSet(ledgerEntries, {
+    manifestFilenames: manifestMap,
+    strictUnexpected: strictLedgerEntries,
+  })
+  const ledgerSet = normalizedLedger.ledgerSet
+  for (const ledgerViolation of normalizedLedger.violations) {
+    violations.push(ledgerViolation)
   }
+  const canonicalFilenames = new Set([...diskMap.keys(), ...manifestMap.keys()])
+  const unexpectedLedgerEntries = normalizedLedger.unexpectedEntries
+  const preservedHistoricalLedgerCount = unexpectedLedgerEntries.length
 
   // 5. Canonical reconciliation across all distinct filenames (sorted deterministically)
   const sortedFilenames = [...canonicalFilenames].sort((a, b) => a.localeCompare(b))
@@ -633,6 +874,7 @@ export function evaluateDeploymentSchemaGuard({
     deferredMigrations,
     reconciledExceptions,
     preservedHistoricalLedgerCount,
+    unexpectedLedgerEntries,
     violations,
     containmentApplied,
   }
@@ -666,7 +908,7 @@ function readJsonFileIfProvided(filePath, fallback) {
   return JSON.parse(fs.readFileSync(filePath, 'utf8'))
 }
 
-function runCli(argv) {
+export function runCli(argv, options = {}) {
   const args = parseCliArgs(argv)
   const scriptDir = path.dirname(fileURLToPath(import.meta.url))
   const appRoot = path.resolve(scriptDir, '..')
@@ -677,18 +919,66 @@ function runCli(argv) {
   const manifestPath = args.manifest ?? path.join(appRoot, 'migrations', 'manifest.json')
   const migrationsDir = args['migrations-dir'] ?? path.join(appRoot, 'migrations')
   const skipMigrations = args['skip-migrations'] === 'true'
+  const strictLedgerEntries = args['strict-ledger'] === 'true'
   const commitSha = args['commit-sha'] ?? process.env.GITHUB_SHA ?? ''
+  const nowIso = options.nowIso
 
   const manifest = loadManifest(manifestPath)
   const diskMigrations = discoverDiskMigrations(migrationsDir, {
     archivedDir: manifest.archivedDirectory ?? '_archive',
   })
-  const ledgerEntries = readJsonFileIfProvided(args['ledger-file'], [])
-  const physicalSchema = readJsonFileIfProvided(args['schema-file'], {
+
+  const snapshotViolations = []
+  let ledgerEntries = []
+  let physicalSchema = {
     tables: [],
     columns: {},
     indexes: [],
-  })
+  }
+
+  if (mode === 'post-mutation') {
+    if (!args['ledger-file']) {
+      snapshotViolations.push({
+        code: 'MISSING_SNAPSHOT_INPUT',
+        message: 'Missing required --ledger-file in post-mutation mode.',
+        details: { flag: '--ledger-file', mode },
+      })
+    }
+    if (!args['schema-file']) {
+      snapshotViolations.push({
+        code: 'MISSING_SNAPSHOT_INPUT',
+        message: 'Missing required --schema-file in post-mutation mode.',
+        details: { flag: '--schema-file', mode },
+      })
+    }
+  }
+
+  if (args['ledger-file']) {
+    const rawLedgerPayload = readJsonFileIfProvided(args['ledger-file'], null)
+    const parsedLedger = parseAndValidateSnapshot({
+      payload: rawLedgerPayload,
+      kind: 'ledger',
+      expectedDbName: dbName,
+      expectedEnv: env,
+      nowIso,
+    })
+    ledgerEntries = parsedLedger.data
+    snapshotViolations.push(...parsedLedger.violations)
+  }
+
+  if (args['schema-file']) {
+    const rawSchemaPayload = readJsonFileIfProvided(args['schema-file'], null)
+    const parsedSchema = parseAndValidateSnapshot({
+      payload: rawSchemaPayload,
+      kind: 'schema',
+      expectedDbName: dbName,
+      expectedEnv: env,
+      nowIso,
+    })
+    physicalSchema = parsedSchema.data
+    snapshotViolations.push(...parsedSchema.violations)
+  }
+
   const founderApprovedExceptions = readJsonFileIfProvided(
     args['founder-approved-exceptions'],
     []
@@ -710,10 +1000,18 @@ function runCli(argv) {
     physicalSchema,
     founderApprovedExceptions,
     containmentException,
+    strictLedgerEntries,
+    snapshotViolations,
+    nowIso,
   })
 
-  process.stdout.write(`${JSON.stringify(result, null, 2)}\n`)
-  process.exitCode = result.ok ? 0 : 1
+  if (!options.silent) {
+    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`)
+  }
+  if (options.setExitCode !== false) {
+    process.exitCode = result.ok ? 0 : 1
+  }
+  return result
 }
 
 function isDirectExecution() {

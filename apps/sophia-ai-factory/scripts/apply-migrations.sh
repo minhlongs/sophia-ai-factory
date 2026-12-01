@@ -115,26 +115,73 @@ d1_query_scalar() {
   return 0
 }
 
+LEDGER_LOADED=0
+LEDGER_APPLIED_SET=$'\n'
+
+load_migration_ledger() {
+  echo "   [Ledger] Loading applied migrations from d1_migrations (single batched query)..."
+  local results_json
+  if ! results_json=$(d1_query_json "SELECT name FROM d1_migrations ORDER BY id ASC;"); then
+    echo "FATAL PREFLIGHT ERROR: Failed to load d1_migrations ledger in batched query! Halting pipeline before any writes." >&2
+    return 1
+  fi
+
+  local parsed_output
+  if ! parsed_output=$(node -e '
+    let input = "";
+    process.stdin.on("data", chunk => input += chunk);
+    process.stdin.on("end", () => {
+      try {
+        const rows = JSON.parse(input);
+        if (!Array.isArray(rows)) {
+          throw new Error("Expected JSON array of ledger rows");
+        }
+        const seen = new Set();
+        const duplicates = new Set();
+        for (const row of rows) {
+          if (!row || typeof row.name !== "string" || row.name.trim() === "") {
+            throw new Error("Invalid ledger row missing string name: " + JSON.stringify(row));
+          }
+          const canonical = row.name.trim().replace(/\.sql$/i, "");
+          if (seen.has(canonical)) {
+            duplicates.add(canonical);
+          } else {
+            seen.add(canonical);
+          }
+        }
+        if (duplicates.size > 0) {
+          process.stderr.write(
+            "WARNING: d1_migrations contains " + duplicates.size +
+            " canonical migration(s) with duplicate/suffixed entries.\n"
+          );
+        }
+        for (const name of seen) {
+          process.stdout.write(name + "\n");
+        }
+      } catch (err) {
+        process.stderr.write("ERROR: " + err.message + "\n");
+        process.exit(2);
+      }
+    });
+  ' <<< "$results_json"); then
+    echo "FATAL PREFLIGHT ERROR: Failed to parse batched d1_migrations ledger output! Halting pipeline before any writes." >&2
+    return 1
+  fi
+
+  LEDGER_APPLIED_SET=$'\n'"${parsed_output}"$'\n'
+  LEDGER_LOADED=1
+  return 0
+}
+
 is_migration_recorded_in_ledger() {
-  local mig_name="$1"
-  local table_exists
-  if ! table_exists=$(d1_query_scalar "SELECT COUNT(*) AS cnt FROM sqlite_master WHERE type='table' AND name='d1_migrations'" "cnt"); then
-    echo "ERROR: Failed to check existence of d1_migrations table in sqlite_master" >&2
-    return 2
+  local mig_name="${1%.sql}"
+  if [ "$LEDGER_LOADED" -ne 1 ]; then
+    if ! load_migration_ledger; then
+      return 2
+    fi
   fi
 
-  if [ "$table_exists" -eq 0 ]; then
-    echo "ERROR: d1_migrations ledger table does not exist in sqlite_master. Cannot query migration ledger state." >&2
-    return 2
-  fi
-
-  local count
-  if ! count=$(d1_query_scalar "SELECT COUNT(*) AS cnt FROM d1_migrations WHERE name = '${mig_name}' OR name = '${mig_name}.sql'" "cnt"); then
-    echo "ERROR: Failed to query d1_migrations ledger for ${mig_name}" >&2
-    return 2
-  fi
-
-  if [ "$count" -gt 0 ]; then
+  if [[ "$LEDGER_APPLIED_SET" == *$'\n'"${mig_name}"$'\n'* ]]; then
     return 0
   else
     return 1
@@ -1275,6 +1322,11 @@ done
 APPLIED_COUNT=0
 SKIPPED_COUNT=0
 
+# Load applied migration ledger once before any preflight/loop checks (fail closed on error)
+if ! load_migration_ledger; then
+  exit 1
+fi
+
 if [ "$DELTA_HAS_0474" -eq 1 ]; then
   if [ ! -f "$MIGRATION_0474_FILE" ]; then
     echo "FATAL PREFLIGHT ERROR: Migration file not found: $MIGRATION_0474_FILE" >&2
@@ -1336,6 +1388,7 @@ if [ "$DELTA_HAS_0474" -eq 1 ]; then
       exit 1
     fi
 
+    LEDGER_APPLIED_SET="${LEDGER_APPLIED_SET}${MIGRATION_0474_NAME}"$'\n'
     APPLIED_COUNT=$((APPLIED_COUNT + 1))
   fi
 
@@ -1485,6 +1538,7 @@ for m in "${REMAINING_MIGRATIONS[@]+"${REMAINING_MIGRATIONS[@]}"}"; do
     exit 1
   fi
 
+  LEDGER_APPLIED_SET="${LEDGER_APPLIED_SET}${MIGRATION_NAME}"$'\n'
   APPLIED_COUNT=$((APPLIED_COUNT + 1))
 done
 
