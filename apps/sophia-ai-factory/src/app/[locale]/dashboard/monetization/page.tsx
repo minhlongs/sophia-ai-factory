@@ -14,7 +14,6 @@ import { getWorkspaceROI, getTopROIChannels, type ROIAggregate } from '@/tree/ro
 import { aggregateRevenueAttribution } from '@/forest/analytics/queries/revenue-attribution';
 import { getDynamicMultiplier } from '@/land/billing/dynamic-pricing-config';
 import { VIDEO_MCU_COSTS } from '@/land/billing/video-mcu-cost-config';
-import { SummaryCards } from './summary-cards';
 import { ChannelTable } from './channel-table';
 import { U28ScreenSwitch } from '@/components/stitch/v2/u28/u28-screen-switch';
 import type {
@@ -260,15 +259,6 @@ export default async function MonetizationPage(props?: MonetizationPageProps) {
 
   const { metrics, topChannels } = buildU28ViewModel(data, locale, numberLocale);
 
-  const summaryCardsSlot = (
-    <SummaryCards
-      aggregate={data.aggregate}
-      dynamicPricing={data.dynamicPricing}
-      locale={locale}
-      t={(k) => t(k)}
-    />
-  );
-
   const channelTableSlot = (
     <ChannelTable
       topChannels={data.topChannels}
@@ -285,8 +275,9 @@ export default async function MonetizationPage(props?: MonetizationPageProps) {
       subtitle={t('pageDescription')}
       metrics={metrics}
       topChannels={topChannels}
-      summaryCardsSlot={summaryCardsSlot}
+      summaryCardsSlot={null}
       channelTableSlot={channelTableSlot}
+      userName={user.full_name || user.email || undefined}
     />
   );
 }

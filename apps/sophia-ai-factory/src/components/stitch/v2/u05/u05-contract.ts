@@ -18,8 +18,26 @@ export interface U05SecurityItem {
   accent: 'primary' | 'tertiary' | 'secondary';
 }
 
+export interface U05NavItem {
+  id: string;
+  label: string;
+  href: string;
+  icon: string;
+  active?: boolean;
+}
+
 export interface U05Content {
   locale: U05Locale;
+  brandName: string;
+  brandExecutive: string;
+  workspaceLabel: string;
+  searchPlaceholder: string;
+  navAriaLabel: string;
+  mobileNavAriaLabel: string;
+  deskDarkNav: readonly U05NavItem[];
+  deskLightNav: readonly U05NavItem[];
+  mobDarkNav: readonly U05NavItem[];
+  mobLightNav: readonly U05NavItem[];
   eyebrow: string;
   pilotEyebrow: string;
   pilotModeBadge: string;
@@ -40,6 +58,38 @@ export interface U05Content {
 const U05_CONTENT_BY_LOCALE: Record<U05Locale, U05Content> = {
   vi: {
     locale: 'vi',
+    brandName: 'Sophia AI',
+    brandExecutive: 'EXECUTIVE STUDIO',
+    workspaceLabel: 'Workspace mặc định',
+    searchPlaceholder: 'Tìm chiến dịch, video, nhật ký…',
+    navAriaLabel: 'Điều hướng không gian làm việc',
+    mobileNavAriaLabel: 'Điều hướng di động',
+    deskDarkNav: [
+      { id: 'studio', label: 'Studio', href: '/dashboard/first-value', icon: 'smart_toy', active: true },
+      { id: 'video-studio', label: 'Video Studio', href: '/dashboard/videos', icon: 'videocam' },
+      { id: 'pipeline', label: 'Chiến dịch', href: '/dashboard/campaigns', icon: 'account_tree' },
+      { id: 'analytics', label: 'Phân tích', href: '/dashboard/analytics', icon: 'analytics' },
+      { id: 'billing', label: 'Thanh toán', href: '/dashboard/billing', icon: 'receipt_long' },
+      { id: 'settings', label: 'Cài đặt', href: '/dashboard/settings', icon: 'settings' },
+    ],
+    deskLightNav: [
+      { id: 'overview', label: 'Tổng quan', href: '/dashboard', icon: 'dashboard' },
+      { id: 'studio', label: 'Giá trị đầu tiên', href: '/dashboard/first-value', icon: 'smart_toy', active: true },
+      { id: 'campaigns', label: 'Chiến dịch', href: '/dashboard/campaigns', icon: 'account_tree' },
+      { id: 'settings', label: 'Cài đặt', href: '/dashboard/settings', icon: 'settings' },
+    ],
+    mobDarkNav: [
+      { id: 'home', label: 'Trang chủ', href: '/dashboard', icon: 'home' },
+      { id: 'studio', label: 'Studio', href: '/dashboard/first-value', icon: 'neurology', active: true },
+      { id: 'templates', label: 'Chiến dịch', href: '/dashboard/campaigns', icon: 'grid_view' },
+      { id: 'profile', label: 'Hồ sơ', href: '/dashboard/settings', icon: 'account_circle' },
+    ],
+    mobLightNav: [
+      { id: 'home', label: 'Trang chủ', href: '/dashboard', icon: 'home' },
+      { id: 'studio', label: 'Studio', href: '/dashboard/first-value', icon: 'neurology', active: true },
+      { id: 'templates', label: 'Chiến dịch', href: '/dashboard/campaigns', icon: 'grid_view' },
+      { id: 'settings', label: 'Cài đặt', href: '/dashboard/settings', icon: 'settings' },
+    ],
     eyebrow: 'LUỒNG GIÁ TRỊ ĐẦU TIÊN',
     pilotEyebrow: 'PRIVATE BETA • GIÁ TRỊ ĐẦU TIÊN',
     pilotModeBadge: 'Pilot Private Beta',
@@ -118,6 +168,38 @@ const U05_CONTENT_BY_LOCALE: Record<U05Locale, U05Content> = {
   },
   en: {
     locale: 'en',
+    brandName: 'Sophia AI',
+    brandExecutive: 'EXECUTIVE STUDIO',
+    workspaceLabel: 'Default Workspace',
+    searchPlaceholder: 'Search pipelines, videos, logs…',
+    navAriaLabel: 'Workspace navigation',
+    mobileNavAriaLabel: 'Mobile navigation',
+    deskDarkNav: [
+      { id: 'studio', label: 'Studio', href: '/dashboard/first-value', icon: 'smart_toy', active: true },
+      { id: 'video-studio', label: 'Video Studio', href: '/dashboard/videos', icon: 'videocam' },
+      { id: 'pipeline', label: 'Pipeline', href: '/dashboard/campaigns', icon: 'account_tree' },
+      { id: 'analytics', label: 'Analytics', href: '/dashboard/analytics', icon: 'analytics' },
+      { id: 'billing', label: 'Billing', href: '/dashboard/billing', icon: 'receipt_long' },
+      { id: 'settings', label: 'Settings', href: '/dashboard/settings', icon: 'settings' },
+    ],
+    deskLightNav: [
+      { id: 'overview', label: 'Overview', href: '/dashboard', icon: 'dashboard' },
+      { id: 'studio', label: 'First Value', href: '/dashboard/first-value', icon: 'smart_toy', active: true },
+      { id: 'campaigns', label: 'Campaigns', href: '/dashboard/campaigns', icon: 'account_tree' },
+      { id: 'settings', label: 'Settings', href: '/dashboard/settings', icon: 'settings' },
+    ],
+    mobDarkNav: [
+      { id: 'home', label: 'Home', href: '/dashboard', icon: 'home' },
+      { id: 'studio', label: 'Studio', href: '/dashboard/first-value', icon: 'neurology', active: true },
+      { id: 'templates', label: 'Campaigns', href: '/dashboard/campaigns', icon: 'grid_view' },
+      { id: 'profile', label: 'Profile', href: '/dashboard/settings', icon: 'account_circle' },
+    ],
+    mobLightNav: [
+      { id: 'home', label: 'Home', href: '/dashboard', icon: 'home' },
+      { id: 'studio', label: 'Studio', href: '/dashboard/first-value', icon: 'neurology', active: true },
+      { id: 'templates', label: 'Campaigns', href: '/dashboard/campaigns', icon: 'grid_view' },
+      { id: 'settings', label: 'Settings', href: '/dashboard/settings', icon: 'settings' },
+    ],
     eyebrow: 'FIRST-VALUE FLOW',
     pilotEyebrow: 'PRIVATE BETA • FIRST VALUE',
     pilotModeBadge: 'Pilot Private Beta',

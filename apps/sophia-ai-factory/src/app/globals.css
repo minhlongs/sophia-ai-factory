@@ -1044,3 +1044,18 @@ html {
     opacity: 1 !important;
   }
 }
+
+/* Material Symbols icon box containment: prevents ligature text from overflowing
+   buttons or causing mobile horizontal scroll when icon font is loading/offline. */
+.material-symbols-outlined {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1;
+  user-select: none;
+}

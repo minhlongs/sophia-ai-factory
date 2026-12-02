@@ -6,7 +6,6 @@ import {
   type A01RecentSignup,
   type A01Telemetry,
 } from '@/components/stitch/v2/a01/a01-contract';
-import { A01OverviewPanel } from '@/components/stitch/v2/a01/a01-overview-panel';
 import { A01ScreenSwitch } from '@/components/stitch/v2/a01/a01-screen-switch';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { isUserAdminWithRole } from '@/seed/auth/is-user-admin';
@@ -206,19 +205,11 @@ export default async function AdminRoute() {
   );
 
   return (
-    <main className="min-h-screen w-full">
-      <A01ScreenSwitch
-        locale={resolvedLocale}
-        telemetry={telemetry}
-        overviewSlot={
-          <A01OverviewPanel
-            locale={resolvedLocale}
-            telemetry={telemetry}
-            recentSignups={recentSignups}
-            signupsLoadFailed={signupsLoadFailed}
-          />
-        }
-      />
-    </main>
+    <A01ScreenSwitch
+      locale={resolvedLocale}
+      telemetry={telemetry}
+      recentSignups={recentSignups}
+      signupsLoadFailed={signupsLoadFailed}
+    />
   );
 }

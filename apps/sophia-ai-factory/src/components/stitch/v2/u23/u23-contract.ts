@@ -62,6 +62,14 @@ export interface U23MobileJobCard {
   retryCount: number;
 }
 
+export interface U23NavItem {
+  readonly id: string;
+  readonly label: string;
+  readonly icon: string;
+  readonly href: string;
+  readonly active?: boolean;
+}
+
 export interface U23Content {
   locale: U23Locale;
   eyebrow: string;
@@ -96,6 +104,19 @@ export interface U23Content {
   kpis: readonly U23KpiCard[];
   filterChips: readonly U23FilterChip[];
   recentJobs: readonly U23MobileJobCard[];
+  brandName: string;
+  brandShortName: string;
+  brandSubtitle: string;
+  studioNavigatorTitle: string;
+  executiveStudioTitle: string;
+  workspaceLabel: string;
+  notificationsLabel: string;
+  helpLabel: string;
+  accountLabel: string;
+  deskDarkNav: readonly U23NavItem[];
+  deskLightNav: readonly U23NavItem[];
+  mobDarkNav: readonly U23NavItem[];
+  mobLightNav: readonly U23NavItem[];
 }
 
 export interface BuildU23ContentOptions {
@@ -451,5 +472,50 @@ export function buildU23Content(
     kpis,
     filterChips,
     recentJobs,
+    brandName: 'Sophia AI',
+    brandShortName: 'SOPHIA',
+    brandSubtitle: isVi ? 'ĐIỀU PHỐI XUẤT BẢN' : 'FACTORY OS / CONSOLE',
+    studioNavigatorTitle: isVi ? 'Điều hướng Studio' : 'Studio Navigator',
+    executiveStudioTitle: isVi ? 'SOPHIA STUDIO' : 'EXECUTIVE STUDIO',
+    workspaceLabel: isVi ? 'Không gian làm việc' : 'Active Workspace',
+    notificationsLabel: isVi ? 'Thông báo' : 'Notifications',
+    helpLabel: isVi ? 'Trợ giúp' : 'Help',
+    accountLabel: isVi ? 'Tài khoản' : 'Account',
+    deskDarkNav: [
+      { id: 'overview', label: isVi ? 'Tổng quan' : 'Overview / Dashboard', icon: 'grid_view', href: '/dashboard' },
+      { id: 'approval-center', label: isVi ? 'Chiến dịch' : 'Campaigns', icon: 'gavel', href: '/dashboard/campaigns' },
+      { id: 'publishing-queue', label: isVi ? 'Hàng đợi xuất bản' : 'Publishing Queue', icon: 'send', href: '/dashboard/publish/queue', active: true },
+      { id: 'payout-queue', label: isVi ? 'Lịch xuất bản' : 'Publish Schedule', icon: 'account_balance', href: '/dashboard/publish/schedule' },
+      { id: 'handover-console', label: isVi ? 'Video Studio' : 'Video Studio', icon: 'terminal', href: '/dashboard/video-studio' },
+      { id: 'api-keys-byok', label: isVi ? 'Khóa API & BYOK' : 'API Keys & BYOK', icon: 'key', href: '/dashboard/setup' },
+      { id: 'audit-vault', label: isVi ? 'Phân tích' : 'Analytics', icon: 'security', href: '/dashboard/youtube/analytics' },
+      { id: 'settings', label: isVi ? 'Cài đặt' : 'Settings', icon: 'settings', href: '/dashboard/settings' },
+    ],
+    deskLightNav: [
+      { id: 'overview', label: isVi ? 'Tổng quan' : 'Overview', icon: 'dashboard', href: '/dashboard' },
+      { id: 'models', label: isVi ? 'Video Studio' : 'Video Studio', icon: 'neurology', href: '/dashboard/video-studio' },
+      { id: 'compute', label: isVi ? 'Kịch bản' : 'Scripts', icon: 'memory', href: '/dashboard/youtube/scripts' },
+      { id: 'content-calendar', label: isVi ? 'Lịch nội dung' : 'Content Calendar', icon: 'calendar_month', href: '/dashboard/publish/schedule' },
+      { id: 'publishing-queue', label: isVi ? 'Hàng đợi xuất bản' : 'Publishing Queue', icon: 'queue', href: '/dashboard/publish/queue', active: true },
+      { id: 'documentation', label: isVi ? 'Cài đặt' : 'Settings', icon: 'description', href: '/dashboard/settings' },
+    ],
+    mobDarkNav: [
+      { id: 'home', label: isVi ? 'Trang chủ' : 'Home', icon: 'home', href: '/dashboard' },
+      { id: 'studio', label: 'Studio', icon: 'neurology', href: '/dashboard/video-studio' },
+      { id: 'repurpose', label: isVi ? 'Tái chế' : 'Repurpose', icon: 'autorenew', href: '/dashboard/repurpose' },
+      { id: 'publishing-calendar', label: isVi ? 'Lịch' : 'Calendar', icon: 'calendar_month', href: '/dashboard/publish/schedule' },
+      { id: 'publishing-queue', label: isVi ? 'Hàng đợi' : 'Queue', icon: 'queue', href: '/dashboard/publish/queue', active: true },
+      { id: 'research', label: isVi ? 'Nghiên cứu' : 'Research', icon: 'science', href: '/dashboard/youtube/research' },
+      { id: 'templates', label: isVi ? 'Kịch bản' : 'Scripts', icon: 'grid_view', href: '/dashboard/youtube/scripts' },
+      { id: 'profile', label: isVi ? 'Hồ sơ' : 'Profile', icon: 'account_circle', href: '/dashboard/settings' },
+    ],
+    mobLightNav: [
+      { id: 'home', label: isVi ? 'Trang chủ' : 'Home', icon: 'home', href: '/dashboard' },
+      { id: 'studio', label: 'Studio', icon: 'neurology', href: '/dashboard/video-studio' },
+      { id: 'research', label: isVi ? 'Nghiên cứu' : 'Research', icon: 'search', href: '/dashboard/youtube/research' },
+      { id: 'content', label: isVi ? 'Nội dung' : 'Content', icon: 'grid_view', href: '/dashboard/youtube/scripts' },
+      { id: 'strategy', label: isVi ? 'Lịch' : 'Schedule', icon: 'trending_up', href: '/dashboard/publish/schedule' },
+      { id: 'publishing-queue', label: isVi ? 'Xuất bản' : 'Publish', icon: 'schedule_send', href: '/dashboard/publish/queue', active: true },
+    ],
   };
 }

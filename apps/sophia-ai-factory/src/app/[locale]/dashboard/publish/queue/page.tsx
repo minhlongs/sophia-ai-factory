@@ -186,7 +186,7 @@ export default async function PublishQueuePage({
             </div>
           }
         >
-          <PublishQueueClient />
+          <PublishQueueClient embedded />
         </Suspense>
       }
     />

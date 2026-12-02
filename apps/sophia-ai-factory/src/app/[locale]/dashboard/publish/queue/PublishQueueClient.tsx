@@ -31,7 +31,7 @@ interface RawChannelAccountDto {
   status?: string | null;
 }
 
-export function PublishQueueClient() {
+export function PublishQueueClient({ embedded = false }: { embedded?: boolean } = {}) {
   const t = useTranslations('publish.queue');
   const common = useTranslations('common');
   const locale = useLocale();
@@ -189,15 +189,17 @@ export function PublishQueueClient() {
 
   return (
     <div className="font-body w-full space-y-6 p-2 sm:p-4 text-on-surface">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h2 className="font-headline text-xl font-semibold tracking-tight text-on-surface">
-            {t('title') || 'Publish Queue'}
-          </h2>
-          <p className="text-sm text-on-surface-variant mt-1">
-            {t('subtitle') || 'Monitor and manage omnichannel publish jobs (YouTube, TikTok, Instagram, Facebook, LinkedIn)'}
-          </p>
-        </div>
+      <div className={`flex flex-wrap items-center gap-4 ${embedded ? 'justify-end' : 'justify-between'}`}>
+        {!embedded && (
+          <div className="min-w-0">
+            <h2 className="font-headline text-xl font-semibold tracking-tight text-on-surface">
+              {t('title') || 'Publish Queue'}
+            </h2>
+            <p className="text-sm text-on-surface-variant mt-1">
+              {t('subtitle') || 'Monitor and manage omnichannel publish jobs (YouTube, TikTok, Instagram, Facebook, LinkedIn)'}
+            </p>
+          </div>
+        )}
         <Button
           variant="outline"
           onClick={fetchJobs}
@@ -328,7 +330,7 @@ export function PublishQueueClient() {
         </section>
       )}
 
-      {showApprovalBanner && (
+      {!embedded && showApprovalBanner && (
         <QueueApprovalBanner
           title={t('approvalBanner.title')}
           message={t('approvalBanner.message')}
@@ -368,7 +370,7 @@ export function PublishQueueClient() {
         />
       </div>
 
-      <QueueLegend t={t} />
+      {!embedded && <QueueLegend t={t} />}
     </div>
   );
 }

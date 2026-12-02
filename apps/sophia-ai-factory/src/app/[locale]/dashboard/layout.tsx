@@ -105,6 +105,7 @@ export default async function DashboardLayout({
       isVi={isVi}
       enableCmdK
       publishingQuiescence={publishingQuiescence}
+      bypassChromeOnDashboardIndex
     >
       {children}
     </DashboardShell>

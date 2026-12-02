@@ -76,7 +76,7 @@ export function SettingsProfileSection({ initialName = '', email = '' }: Setting
                 type="email"
                 value={email}
                 disabled
-                className="min-h-[44px] bg-surface-container-low/60 border-outline-variant/25 text-on-surface-variant cursor-not-allowed text-xs font-mono"
+                className="min-h-[44px] pr-32 bg-surface-container-low/60 border-outline-variant/25 text-on-surface-variant cursor-not-allowed text-xs font-mono"
               />
               <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border border-emerald-500/20">
                 <CheckCircle className="w-3 h-3" />

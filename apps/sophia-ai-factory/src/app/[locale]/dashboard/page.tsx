@@ -1,6 +1,5 @@
 export const dynamic = 'force-dynamic';
 
-import DashboardPage from '@/components/stitch/screens/dashboard/dashboard-page';
 import { U06ScreenSwitch } from '@/components/stitch/v2/u06/u06-screen-switch';
 import { fetchCurrentUserDashboard } from '@/forest/dashboard/metrics';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
@@ -14,7 +13,9 @@ export default async function DashboardRoute({ params }: DashboardRouteProps = {
   const resolvedParams = params ? await params : {};
   const locale = resolvedParams.locale === 'en' ? 'en' : 'vi';
   const user = await getCurrentUser();
-  const initialData = user ? await fetchCurrentUserDashboard() : { ok: false, error: 'Unauthenticated' } as const;
+  const initialData = user
+    ? await fetchCurrentUserDashboard()
+    : ({ ok: false, error: 'Unauthenticated' } as const);
 
   let readiness = null;
   if (user) {
@@ -25,7 +26,6 @@ export default async function DashboardRoute({ params }: DashboardRouteProps = {
         emailVerified: (user as { emailVerified?: boolean }).emailVerified,
       });
     } catch {
-      // Graceful fallback if readiness check encounters issues
       readiness = null;
     }
   }
@@ -33,15 +33,19 @@ export default async function DashboardRoute({ params }: DashboardRouteProps = {
   return (
     <U06ScreenSwitch
       locale={locale}
-      userName={user?.email ?? null}
-      isAuthenticated={Boolean(user)}
-      dashboardSlot={
-        <DashboardPage
-          initialData={initialData.ok ? initialData.data : undefined}
-          loadFailed={!initialData.ok}
-          readiness={readiness}
-        />
+      initialData={initialData.ok ? initialData.data : undefined}
+      loadFailed={!initialData.ok}
+      readiness={readiness}
+      user={
+        user
+          ? {
+              name: (user as { name?: string | null }).name ?? null,
+              email: user.email ?? null,
+              tier: readiness?.tier ?? 'BASIC',
+            }
+          : null
       }
+      isAuthenticated={Boolean(user)}
     />
   );
 }

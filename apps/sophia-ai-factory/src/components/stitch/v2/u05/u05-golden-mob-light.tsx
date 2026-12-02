@@ -16,11 +16,38 @@ export function U05GoldenMobLight({
 
   return (
     <div
-      className="bg-surface font-body text-on-surface antialiased w-full min-h-full"
-      data-stitch-envelope="mkt-light"
+      className="bg-surface font-body text-on-surface antialiased flex flex-col min-h-screen w-full"
       data-stitch-variant="U05_MOB_LIGHT"
     >
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pt-6 pb-28">
+      {/* Fixed Mobile Top Header (Approved USER_U05_MOB_LIGHT Shell) */}
+      <header className="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl pt-safe border-b border-outline-variant/20">
+        <div className="h-16 px-4 flex items-center justify-between gap-2">
+          <Link href="/dashboard" className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-on-primary text-[20px]" aria-hidden="true">
+                smart_toy
+              </span>
+            </div>
+            <span className="text-base font-semibold text-on-surface truncate">{content.brandName}</span>
+          </Link>
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high font-mono text-xs text-on-surface-variant">
+              <span className="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">
+                bolt
+              </span>
+              <span>{modeLabel}</span>
+            </div>
+            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+              <span className="material-symbols-outlined text-on-primary text-[18px]" aria-hidden="true">
+                person
+              </span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main id="main-content" className="flex flex-col relative w-full pt-16 pb-24 bg-surface flex-grow">
+        <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pt-6 pb-8">
         {/* Executive Ivory Mobile Hero Card */}
         <section className="relative overflow-hidden rounded-[24px] bg-surface-container-low p-5 border border-outline-variant/35 shadow-sm">
           <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-primary/15 blur-2xl" />
@@ -146,7 +173,34 @@ export function U05GoldenMobLight({
             ))}
           </div>
         </section>
-      </div>
+        </div>
+      </main>
+
+      {/* Fixed Bottom Navigation (Approved USER_U05_MOB_LIGHT Shell) */}
+      <nav
+        aria-label={content.mobileNavAriaLabel}
+        className="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/90 backdrop-blur-xl border-t border-outline-variant/20"
+      >
+        <div className="flex justify-around items-center h-20 px-4">
+          {content.mobLightNav.map((item) => (
+            <Link
+              key={item.id}
+              href={item.href}
+              aria-current={item.active ? 'page' : undefined}
+              className={
+                item.active
+                  ? 'flex flex-col items-center justify-center gap-1 w-16 h-14 rounded-xl transition-all bg-primary-container text-on-primary-container font-medium'
+                  : 'flex flex-col items-center justify-center gap-1 w-16 h-14 rounded-xl text-on-surface-variant hover:text-on-surface transition-all'
+              }
+            >
+              <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
+                {item.icon}
+              </span>
+              <span className="text-[11px]">{item.label}</span>
+            </Link>
+          ))}
+        </div>
+      </nav>
     </div>
   );
 }

@@ -22,11 +22,41 @@ export function U05GoldenMobDark({
 
   return (
     <div
-      className="bg-surface font-body text-on-surface antialiased w-full min-h-full"
-      data-stitch-envelope="mkt-dark"
+      className="bg-surface font-body text-on-surface antialiased flex flex-col min-h-screen w-full"
       data-stitch-variant="U05_MOB_DARK"
     >
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pt-6 pb-28">
+      {/* Fixed Mobile Top Header (Approved USER_U05_MOB_DARK Shell) */}
+      <header className="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl pt-safe border-b border-outline-variant/15 shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+        <div className="h-16 px-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Link href="/dashboard" className="text-base font-bold text-primary tracking-tight shrink-0">
+              SOPHIA
+            </Link>
+            <div className="flex items-center gap-1 bg-surface-container px-2 py-1 rounded-full font-mono text-[11px] text-tertiary truncate">
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                bolt
+              </span>
+              <span className="truncate">{modeLabel}</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <span className="flex items-center gap-1 text-on-surface-variant bg-surface-container px-2.5 py-1 rounded-lg font-mono text-xs">
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                language
+              </span>
+              <span>{content.locale.toUpperCase()}</span>
+            </span>
+            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+              <span className="material-symbols-outlined text-on-primary text-[18px]" aria-hidden="true">
+                person
+              </span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main id="main-content" className="flex flex-col relative w-full pt-16 pb-24 bg-surface flex-1">
+        <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pt-6 pb-8">
         {/* Cinema Dark Mobile Hero Card */}
         <section className="relative overflow-hidden rounded-2xl bg-surface-container-low p-5 border border-outline-variant/20">
           <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-primary/10 blur-3xl" />
@@ -136,7 +166,7 @@ export function U05GoldenMobDark({
                   <p className="truncate font-headline text-sm font-medium text-on-surface">
                     {item.title}
                   </p>
-                  <p className="truncate font-mono text-xs text-on-surface-variant">
+                  <p className="font-mono text-xs leading-snug text-on-surface-variant">
                     {item.subtitle}
                   </p>
                 </div>
@@ -144,7 +174,34 @@ export function U05GoldenMobDark({
             ))}
           </div>
         </section>
-      </div>
+        </div>
+      </main>
+
+      {/* Fixed Bottom Navigation (Approved USER_U05_MOB_DARK Shell) */}
+      <nav
+        aria-label={content.mobileNavAriaLabel}
+        className="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/90 backdrop-blur-xl border-t border-outline-variant/15 shadow-[0_-1px_8px_rgba(0,0,0,0.04)]"
+      >
+        <div className="flex justify-around items-center h-20 px-4">
+          {content.mobDarkNav.map((item) => (
+            <Link
+              key={item.id}
+              href={item.href}
+              aria-current={item.active ? 'page' : undefined}
+              className={
+                item.active
+                  ? 'flex flex-col items-center justify-center gap-1 w-16 h-14 rounded-xl transition-all bg-primary-container/20 text-primary font-bold'
+                  : 'flex flex-col items-center justify-center gap-1 w-16 h-14 rounded-xl text-on-surface-variant hover:text-on-surface transition-all'
+              }
+            >
+              <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
+                {item.icon}
+              </span>
+              <span className="text-[11px]">{item.label}</span>
+            </Link>
+          ))}
+        </div>
+      </nav>
     </div>
   );
 }

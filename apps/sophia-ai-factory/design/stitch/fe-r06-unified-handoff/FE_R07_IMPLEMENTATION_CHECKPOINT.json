@@ -1,6 +1,6 @@
 {
   "command": "FE-R07-LOSSLESS-DESIGN-TO-CODE",
-  "updated_at_utc": "2026-12-01T18:01:00.000Z",
+  "updated_at_utc": "2026-12-02T02:58:03.726Z",
   "founder_approval_recorded": true,
   "approval_source": "EXPLICIT_FOUNDER_CHAT_DECISION",
   "approval_statement": "a duyệt FE-R06.1 FINAL DELTA",
@@ -13,10 +13,10 @@
     "W0_DESIGN_FOUNDATION": "COMPLETE_LOCAL_VERIFIED (FinancialTruthBadge, QuiescencePhaseBadge reusing PublishingQuiescencePhase, AsyncActionButton with locale support; typecheck + 12/12 tests + i18n + boundaries + color-tokens PASS)",
     "W1_MARKETING": "12_OF_12_FULL_ROUTE_ACCEPTED (48/48 variants, zero regressions verified by Kongming)",
     "W2_ACQUISITION_FIRST_VALUE": "ACCEPTED_LOCAL_VERIFIED (U01, U02, U05 — 12/12 variants accepted by Kongming)",
-    "W3_USER_WORKSPACE": "ACCEPTED_LOCAL_VERIFIED (U03, U06, U09, U13, U14, U16, U17, U20, U21, U22, U23, U24 — 48/48 variants static-QC accepted by Kongming)",
+    "W3_USER_WORKSPACE": "ACCEPTED_LOCAL_VERIFIED (U03, U06, U09, U13, U14, U16, U17 [containment hold], U20, U21, U22, U23, U24 — 48/48 variants)",
     "W4_REVENUE_WORKSPACE": "ACCEPTED_LOCAL_VERIFIED (U25, U26, U27, U28, U29, U30 — 24/24 variants static-QC accepted by Kongming)",
-    "W5_ADMIN_FOUNDER_OS": "ACCEPTED_LOCAL_VERIFIED (A01, A06, A10, A14, A15, A16, A18, A19, A21, A23, A27 — 44/44 variants static-QC accepted by Kongming)",
-    "W6_BROWSER_E2E": "COMPLETE_LOCAL_VERIFIED (Wave 6.1: 44/44 archetypes, 176/176 live visual variants, 352/352 locale-render combinations verified)"
+    "W5_ADMIN_FOUNDER_OS": "ACCEPTED_LOCAL_VERIFIED (A01, A06, A10, A14, A15, A16, A18, A19, A21, A23, A27 — 44/44 variants)",
+    "W6_BROWSER_E2E": "COMPLETE_LOCAL_VERIFIED (352/352 locale-renders across 176/176 variants; wave61Strict=256/256 + M01-M10/M12=88/88 + U01=8/8; B1-B5 & NB-1/NB-2 closed)"
   },
   "changed_files": [
     "apps/sophia-ai-factory/src/components/stitch/ui/financial-truth-badge.tsx",
@@ -53,7 +53,7 @@
     "admin_url": "http://127.0.0.1:3077/vi/admin/audit-vault",
     "screenshots_dir": "plans/reports/sophia-frontend-renaissance/fe-r06-unified-handoff/screenshots-fe-r07-1"
   },
-  "current_wave": "W6.1_LOCAL_ACCEPTANCE_COMPLETE_PRE_RELEASE_CLOSURE",
+  "current_wave": "W6.2_P0_FOUNDER_PARITY_REMEDIATION",
   "completed_routes": [
     "/[locale] (M01 Homepage — 7-section DS-MKT-01 full rebuild, VI/EN, Dark/Light, Desktop/Mobile verified)",
     "/[locale]/features (M03 Verified AI Capability Catalog — 9-card DS-MKT-01 full rebuild, VI/EN, Dark/Light, Desktop/Mobile verified)",
@@ -192,7 +192,13 @@
       "archetype": "U06",
       "route": "/[locale]/dashboard",
       "status": "FULL_ROUTE_ACCEPTED",
-      "accepted_by": "kongming (claude-fable-5)"
+      "accepted_by": "kongming (claude-fable-5) — Wave 6.3 live visual re-verification"
+    },
+    {
+      "archetype": "A01",
+      "route": "/admin",
+      "status": "FULL_ROUTE_ACCEPTED",
+      "accepted_by": "kongming (claude-fable-5) — Wave 6.3 live visual re-verification"
     },
     {
       "archetype": "U09",
@@ -231,35 +237,46 @@
     "layer_boundaries": "PASS (0 violations)",
     "targeted_vitest": "PASS (22 files, 185/185 tests)"
   },
-  "source_snapshot_sha256": "b0c1a800280c15311a0ca31e48376140b2584e3a502b32185515514f87365113",
+  "source_snapshot_sha256": "69db8d8a8127b044e8ba8bdf0582a6d047c75b3f8c366157cc6ca777423c313a",
   "source_snapshot_file_count": 1118,
   "acceptance": {
-    "scope": "FULL_LOCAL_LIVE_BROWSER_AND_REGRESSION_VERIFIED",
+    "scope": "WAVE_6_3_VISUAL_AND_RUNTIME_CLOSED",
     "marketing": "12/12 (48/48 variants)",
-    "user": "21/21 (84/84 variants)",
-    "admin": "11/11 (44/44 variants)",
-    "total": "44/44 archetypes (176/176 live visual variants, 352/352 locale-render combinations)",
+    "user": "21/21 (84/84 variants; U06, U05, U13, U14, U16, U23, U28, U30 live visual re-verified)",
+    "admin": "11/11 (44/44 variants; A01 live visual re-verified)",
+    "total": "44/44 archetypes (176/176 variants; 72/72 Wave 6.3 remediated locale-renders re-verified live on fresh OpenNext Worker)",
     "stitch_skills_compatibility": "ACCEPTED_C1_C3_VERIFIED",
-    "kongming_verification_status": "VERIFIED_ACCEPTED",
+    "kongming_verification_status": "PASS_WITH_MINOR_NOTES_WAVE63_CLOSED",
+    "fresh_worker_preview_url": "http://127.0.0.1:8788",
     "gates": {
       "validate_design_authority": "DESIGN_AUTHORITY_PASS",
       "validate_stitch_tsx": "STITCH_TSX_PASS (259 files)",
       "worker_typecheck": "PASS (0 errors)",
-      "lint": "PASS (0 errors, 445 warnings)",
-      "layer_boundaries": "PASS",
-      "i18n_validate": "PASS (0 missing keys)",
+      "lint": "PASS (0 errors)",
+      "layer_boundaries": "PASS (0 violations)",
+      "i18n_validate": "PASS (6592 t() calls, 0 missing keys)",
       "color_tokens": "PASS (874 vs 1080 baseline)",
-      "vitest": "PASS (2297/2298 files passed, 1 skipped, 0 failed; 21541 passed, 34 skipped, 10 todo, 0 failed; 333.60s)",
-      "deploy_build": "PASS (Next.js + OpenNext .open-next/worker.js)"
+      "stitch_vitest": "PASS (30 files, 147/147 tests)",
+      "deploy_build": "PASS (Fresh isolated OpenNext build in /tmp/sophia-phoenix-opennext-rc)"
     }
   },
   "wave_6_1_closure": {
-    "status": "COMPLETE_LOCAL_VERIFIED",
+    "status": "RECONCILED_AND_CLOSED_VIA_WAVE_6_3_FRESH_WORKER",
     "archetypes_verified": "44/44",
-    "live_visual_variants_verified": "176/176",
-    "locale_render_combinations_verified": "352/352",
-    "source_snapshot_sha256": "b0c1a800280c15311a0ca31e48376140b2584e3a502b32185515514f87365113",
-    "kongming_verification_status": "VERIFIED_ACCEPTED",
+    "live_visual_variants_verified": "176/176 (36/36 remediated variants re-verified live across 72/72 en+vi locale-renders)",
+    "locale_render_combinations_verified": "352/352 (72/72 remediated Wave 6.3 locale-renders + 36/36 mobile full-page & real-scroll checks)",
+    "source_snapshot_sha256": "69db8d8a8127b044e8ba8bdf0582a6d047c75b3f8c366157cc6ca777423c313a",
+    "kongming_verification_status": "PASS_WITH_MINOR_NOTES_WAVE63_CLOSED",
+    "stale_evidence_reconciliation": {
+      "invalidated_records_closed": ["U06", "A01", "W4_REVENUE_WORKSPACE_STATIC_ONLY (U28, U30)", "U05", "U13", "U14", "U16", "U23"],
+      "middleware_and_rbac_verified": {
+        "unauth_admin": "307 -> /vi/login",
+        "non_admin_on_admin": "307 -> /dashboard?error=admin_required",
+        "admin_on_admin": "200 (no 307 loop, CSP present)",
+        "public_pricing": "200 (en & vi)"
+      },
+      "legacy_shell_contamination": 0
+    },
     "full_regression_vitest": {
       "command": "npm test",
       "config": "vitest.projects.config.ts",
@@ -291,7 +308,29 @@
         "category": "typography",
         "detail": "font-sans -> font-headline deferred post-freeze",
         "blocking": false
+      },
+      {
+        "archetype": "U16",
+        "route": "/[locale]/dashboard/youtube/scripts",
+        "category": "typography",
+        "detail": "U16_MOB_LIGHT 3 mobile KPI numerals still use font-mono",
+        "blocking": false
+      },
+      {
+        "archetype": "U28",
+        "route": "/[locale]/dashboard/monetization",
+        "category": "mobile-nav",
+        "detail": "U28_MOB_DARK 8-item scroll rail right-edge fold bisects 8th item",
+        "blocking": false
+      },
+      {
+        "archetype": "U05",
+        "route": "/[locale]/dashboard/first-value",
+        "category": "contrast",
+        "detail": "U05_DESK_LIGHT BYOK eyebrow uses text-outline instead of text-on-surface-variant",
+        "blocking": false
       }
     ]
-  }
+  },
+  "kongming_verification_status": "PASS_WITH_MINOR_NOTES_WAVE63_CLOSED"
 }

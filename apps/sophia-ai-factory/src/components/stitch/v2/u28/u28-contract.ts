@@ -1,5 +1,13 @@
 export type U28Locale = 'vi' | 'en';
 
+export interface U28NavItem {
+  id: string;
+  href: string;
+  icon: string;
+  label: string;
+  active?: boolean;
+}
+
 export interface U28ChannelSummary {
   channel: string;
   revenueFormatted: string;
@@ -88,6 +96,18 @@ export interface U28Content {
   statusProtectedLabel: string;
   statusReadOnlyLabel: string;
   directChannelLabel: string;
+  brandName: string;
+  workspaceLabel: string;
+  defaultUserLabel: string;
+  searchPlaceholder: string;
+  studioNavigatorTitle: string;
+  executiveStudioTitle: string;
+  footerCopyright: string;
+  deskDarkNav: readonly U28NavItem[];
+  deskLightNav: readonly U28NavItem[];
+  deskLightTopNav: readonly U28NavItem[];
+  mobDarkNav: readonly U28NavItem[];
+  mobLightNav: readonly U28NavItem[];
 }
 
 const U28_VI_CONTENT: U28Content = {
@@ -148,6 +168,57 @@ const U28_VI_CONTENT: U28Content = {
   statusProtectedLabel: 'An toàn',
   statusReadOnlyLabel: 'Chỉ xem',
   directChannelLabel: 'Trực tiếp',
+  brandName: 'Sophia AI',
+  workspaceLabel: 'Không gian mặc định',
+  defaultUserLabel: 'Chủ không gian',
+  searchPlaceholder: 'Tìm chiến dịch, kênh, giao dịch...',
+  studioNavigatorTitle: 'Điều hướng Studio',
+  executiveStudioTitle: 'EXECUTIVE STUDIO',
+  footerCopyright: '© Sophia AI Factory',
+  deskDarkNav: [
+    { id: 'studio', href: '/dashboard', icon: 'smart_toy', label: 'Studio' },
+    { id: 'video-studio', href: '/dashboard/campaigns', icon: 'videocam', label: 'Video Studio' },
+    { id: 'pipeline', href: '/dashboard/publishing', icon: 'account_tree', label: 'Quy trình' },
+    { id: 'analytics', href: '/dashboard/monetization', icon: 'analytics', label: 'Thu nhập', active: true },
+    { id: 'billing', href: '/dashboard/billing', icon: 'receipt_long', label: 'Gói dịch vụ' },
+    { id: 'settings', href: '/dashboard/settings', icon: 'settings', label: 'Cài đặt' },
+  ],
+  deskLightNav: [
+    { id: 'overview', href: '/dashboard', icon: 'dashboard', label: 'Tổng quan' },
+    { id: 'models', href: '/dashboard/setup', icon: 'neurology', label: 'Khóa AI' },
+    { id: 'compute', href: '/dashboard/campaigns', icon: 'memory', label: 'Chiến dịch' },
+    { id: 'content-calendar', href: '/dashboard/publishing', icon: 'calendar_month', label: 'Lịch nội dung' },
+    { id: 'publishing-queue', href: '/dashboard/publishing', icon: 'queue', label: 'Hàng đợi xuất bản' },
+    { id: 'affiliate-discovery', href: '/dashboard/affiliates', icon: 'partner_exchange', label: 'Tiếp thị liên kết' },
+    { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: 'Thu nhập & Chi phí', active: true },
+    { id: 'documentation', href: '/dashboard/settings', icon: 'description', label: 'Cài đặt' },
+  ],
+  deskLightTopNav: [
+    { id: 'content-calendar', href: '/dashboard/publishing', icon: 'calendar_month', label: 'Lịch nội dung' },
+    { id: 'publishing-queue', href: '/dashboard/publishing', icon: 'queue', label: 'Hàng đợi' },
+    { id: 'affiliate-discovery', href: '/dashboard/affiliates', icon: 'partner_exchange', label: 'Liên kết' },
+    { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: 'Thu nhập & Chi phí', active: true },
+  ],
+  mobDarkNav: [
+    { id: 'home', href: '/dashboard', icon: 'home', label: 'Trang chủ' },
+    { id: 'studio', href: '/dashboard/campaigns', icon: 'neurology', label: 'Studio' },
+    { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: 'Thu nhập', active: true },
+    { id: 'discover', href: '/dashboard/affiliates', icon: 'handshake', label: 'Liên kết' },
+    { id: 'campaigns', href: '/dashboard/campaigns', icon: 'trending_up', label: 'Chiến dịch' },
+    { id: 'calendar', href: '/dashboard/publishing', icon: 'calendar_month', label: 'Lịch' },
+    { id: 'billing', href: '/dashboard/billing', icon: 'receipt_long', label: 'Gói' },
+    { id: 'profile', href: '/dashboard/settings', icon: 'account_circle', label: 'Hồ sơ' },
+  ],
+  mobLightNav: [
+    { id: 'home', href: '/dashboard', icon: 'home', label: 'Trang chủ' },
+    { id: 'studio', href: '/dashboard/campaigns', icon: 'neurology', label: 'Studio' },
+    { id: 'research', href: '/dashboard/setup', icon: 'search', label: 'Thiết lập' },
+    { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: 'Thu nhập', active: true },
+    { id: 'publish', href: '/dashboard/publishing', icon: 'schedule_send', label: 'Xuất bản' },
+    { id: 'affiliate', href: '/dashboard/affiliates', icon: 'monetization_on', label: 'Liên kết' },
+    { id: 'billing', href: '/dashboard/billing', icon: 'receipt_long', label: 'Gói' },
+    { id: 'settings', href: '/dashboard/settings', icon: 'settings', label: 'Cài đặt' },
+  ],
 };
 
 const U28_EN_CONTENT: U28Content = {
@@ -208,6 +279,57 @@ const U28_EN_CONTENT: U28Content = {
   statusProtectedLabel: 'Protected',
   statusReadOnlyLabel: 'Read-only',
   directChannelLabel: 'Direct',
+  brandName: 'Sophia AI',
+  workspaceLabel: 'Default Workspace',
+  defaultUserLabel: 'Workspace Owner',
+  searchPlaceholder: 'Search campaigns, channels, ledger...',
+  studioNavigatorTitle: 'Studio Navigator',
+  executiveStudioTitle: 'EXECUTIVE STUDIO',
+  footerCopyright: '© Sophia AI Factory',
+  deskDarkNav: [
+    { id: 'studio', href: '/dashboard', icon: 'smart_toy', label: 'Studio' },
+    { id: 'video-studio', href: '/dashboard/campaigns', icon: 'videocam', label: 'Video Studio' },
+    { id: 'pipeline', href: '/dashboard/publishing', icon: 'account_tree', label: 'Pipeline' },
+    { id: 'analytics', href: '/dashboard/monetization', icon: 'analytics', label: 'Analytics', active: true },
+    { id: 'billing', href: '/dashboard/billing', icon: 'receipt_long', label: 'Billing' },
+    { id: 'settings', href: '/dashboard/settings', icon: 'settings', label: 'Settings' },
+  ],
+  deskLightNav: [
+    { id: 'overview', href: '/dashboard', icon: 'dashboard', label: 'Overview' },
+    { id: 'models', href: '/dashboard/setup', icon: 'neurology', label: 'AI Keys' },
+    { id: 'compute', href: '/dashboard/campaigns', icon: 'memory', label: 'Campaigns' },
+    { id: 'content-calendar', href: '/dashboard/publishing', icon: 'calendar_month', label: 'Content Calendar' },
+    { id: 'publishing-queue', href: '/dashboard/publishing', icon: 'queue', label: 'Publishing Queue' },
+    { id: 'affiliate-discovery', href: '/dashboard/affiliates', icon: 'partner_exchange', label: 'Affiliate Discovery' },
+    { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: 'Revenue & Cost', active: true },
+    { id: 'documentation', href: '/dashboard/settings', icon: 'description', label: 'Settings' },
+  ],
+  deskLightTopNav: [
+    { id: 'content-calendar', href: '/dashboard/publishing', icon: 'calendar_month', label: 'Content Calendar' },
+    { id: 'publishing-queue', href: '/dashboard/publishing', icon: 'queue', label: 'Publishing Queue' },
+    { id: 'affiliate-discovery', href: '/dashboard/affiliates', icon: 'partner_exchange', label: 'Affiliate Discovery' },
+    { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: 'Revenue & Cost', active: true },
+  ],
+  mobDarkNav: [
+    { id: 'home', href: '/dashboard', icon: 'home', label: 'Home' },
+    { id: 'studio', href: '/dashboard/campaigns', icon: 'neurology', label: 'Studio' },
+    { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: 'Revenue', active: true },
+    { id: 'discover', href: '/dashboard/affiliates', icon: 'handshake', label: 'Discover' },
+    { id: 'campaigns', href: '/dashboard/campaigns', icon: 'trending_up', label: 'Campaigns' },
+    { id: 'calendar', href: '/dashboard/publishing', icon: 'calendar_month', label: 'Calendar' },
+    { id: 'billing', href: '/dashboard/billing', icon: 'receipt_long', label: 'Billing' },
+    { id: 'profile', href: '/dashboard/settings', icon: 'account_circle', label: 'Profile' },
+  ],
+  mobLightNav: [
+    { id: 'home', href: '/dashboard', icon: 'home', label: 'Home' },
+    { id: 'studio', href: '/dashboard/campaigns', icon: 'neurology', label: 'Studio' },
+    { id: 'research', href: '/dashboard/setup', icon: 'search', label: 'Setup' },
+    { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: 'Revenue', active: true },
+    { id: 'publish', href: '/dashboard/publishing', icon: 'schedule_send', label: 'Publish' },
+    { id: 'affiliate', href: '/dashboard/affiliates', icon: 'monetization_on', label: 'Affiliate' },
+    { id: 'billing', href: '/dashboard/billing', icon: 'receipt_long', label: 'Billing' },
+    { id: 'settings', href: '/dashboard/settings', icon: 'settings', label: 'Settings' },
+  ],
 };
 
 export function buildU28Content(locale: U28Locale): U28Content {

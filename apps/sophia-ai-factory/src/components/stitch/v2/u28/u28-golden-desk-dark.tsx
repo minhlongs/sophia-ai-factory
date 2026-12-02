@@ -21,6 +21,7 @@ export interface U28GoldenVariantProps {
   topChannels: readonly U28ChannelSummary[];
   summaryCardsSlot: ReactNode;
   channelTableSlot: ReactNode;
+  userName?: string;
 }
 
 function DeskDarkBottomSplit({
@@ -30,7 +31,7 @@ function DeskDarkBottomSplit({
 }: Pick<U28GoldenVariantProps, 'content' | 'metrics' | 'topChannels'>) {
   return (
     <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <div className="flex flex-col justify-between rounded-[28px] border border-outline-variant/15 bg-surface-container p-6 lg:col-span-2">
+      <div className="flex flex-col justify-between rounded-2xl border border-outline-variant/15 bg-surface-container p-6 lg:col-span-2">
         <div>
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
@@ -100,7 +101,7 @@ function DeskDarkBottomSplit({
       </div>
 
       <div className="flex flex-col gap-6">
-        <div className="rounded-[28px] border border-outline-variant/15 bg-surface-container p-6">
+        <div className="rounded-2xl border border-outline-variant/15 bg-surface-container p-6">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="font-headline text-base font-bold text-on-surface">
               {content.truthPanelTitle}
@@ -129,7 +130,7 @@ function DeskDarkBottomSplit({
           </div>
         </div>
 
-        <div className="rounded-[28px] border border-outline-variant/15 bg-surface-container p-6">
+        <div className="rounded-2xl border border-outline-variant/15 bg-surface-container p-6">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="font-headline text-base font-bold text-on-surface">
               {content.paymentRailsTitle}
@@ -311,16 +312,123 @@ export function U28GoldenDeskDark({
   topChannels,
   summaryCardsSlot,
   channelTableSlot,
+  userName,
 }: U28GoldenVariantProps) {
+  const displayName = userName || content.defaultUserLabel;
+
   return (
     <div
-      className="bg-surface font-body text-on-surface antialiased w-full min-h-full"
-      data-stitch-envelope="mkt-dark"
+      className="bg-surface font-sans text-on-surface antialiased w-full min-h-screen"
       data-stitch-variant="U28_DESK_DARK"
     >
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 pt-8 pb-32">
+      {/* Fixed 256px Left Sidebar — Approved USER_U28_DESK_DARK Shell */}
+      <aside className="fixed left-0 top-0 h-full w-64 bg-surface-container-low z-50 flex flex-col pt-6 pb-8 border-r border-outline-variant/15">
+        <div className="px-6 mb-8 flex items-center justify-between">
+          <Link href="/dashboard" className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center">
+              <span className="material-symbols-outlined text-on-primary-container text-[20px]" aria-hidden="true">
+                neurology
+              </span>
+            </div>
+            <span className="font-headline text-lg font-semibold text-on-surface tracking-tight">
+              {content.brandName}
+            </span>
+          </Link>
+        </div>
+
+        <div className="px-4 mb-6">
+          <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="material-symbols-outlined text-primary text-[18px]" aria-hidden="true">
+                dns
+              </span>
+              <span className="text-sm font-medium truncate">{content.workspaceLabel}</span>
+            </div>
+            <span className="material-symbols-outlined text-on-surface-variant text-[16px]" aria-hidden="true">
+              unfold_more
+            </span>
+          </div>
+        </div>
+
+        <nav className="flex-1 px-4 space-y-1" aria-label="Workspace navigation">
+          {content.deskDarkNav.map((item) => (
+            <Link
+              key={item.id}
+              href={item.href}
+              aria-current={item.active ? 'page' : undefined}
+              className={
+                item.active
+                  ? 'flex items-center px-3 py-2.5 rounded-xl bg-primary-container text-on-primary-container font-semibold transition-all'
+                  : 'flex items-center px-3 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all'
+              }
+            >
+              <span className="material-symbols-outlined mr-3 text-[20px]" aria-hidden="true">
+                {item.icon}
+              </span>
+              <span className="text-sm">{item.label}</span>
+            </Link>
+          ))}
+        </nav>
+
+        <div className="px-4 pt-4 border-t border-outline-variant/20">
+          <div className="flex items-center gap-3 px-3 py-2">
+            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-on-primary text-[18px]" aria-hidden="true">
+                person
+              </span>
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-medium text-on-surface truncate">{displayName}</p>
+              <p className="font-mono text-[11px] text-on-surface-variant truncate uppercase">
+                {metrics.tier}
+              </p>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Column */}
+      <div className="pl-64">
+        {/* Fixed 64px Topbar */}
+        <header className="fixed top-0 left-64 right-0 h-16 bg-surface/80 backdrop-blur-xl z-40 flex items-center justify-between px-8 shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b border-outline-variant/15">
+          <div className="flex items-center gap-4">
+            <Link
+              href="/dashboard/campaigns"
+              className="flex items-center gap-2 bg-surface-container px-3 py-1.5 rounded-xl border border-outline-variant/30 text-on-surface-variant hover:text-on-surface transition-colors"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                search
+              </span>
+              <span className="text-sm">{content.searchPlaceholder}</span>
+            </Link>
+          </div>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/dashboard/settings"
+              aria-label="Notifications"
+              className="w-9 h-9 rounded-xl bg-surface-container hover:bg-surface-container-high flex items-center justify-center text-on-surface-variant transition-colors relative"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                notifications
+              </span>
+              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary" />
+            </Link>
+            <Link
+              href="/dashboard/settings"
+              aria-label={displayName}
+              className="w-8 h-8 rounded-full bg-primary flex items-center justify-center"
+            >
+              <span className="material-symbols-outlined text-on-primary text-[18px]" aria-hidden="true">
+                person
+              </span>
+            </Link>
+          </div>
+        </header>
+
+        <main className="relative pt-16 bg-surface min-h-screen">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 pt-8 pb-24">
         {/* Cinema Dark Hero Command Bar */}
-        <section className="relative overflow-hidden rounded-[28px] border border-outline-variant/20 bg-surface-container-low/80 p-6 backdrop-blur-md">
+        <section className="relative overflow-hidden rounded-2xl border border-outline-variant/20 bg-surface-container-low/80 p-6 backdrop-blur-md">
           <div
             className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-primary/10 blur-3xl"
             aria-hidden="true"
@@ -376,7 +484,7 @@ export function U28GoldenDeskDark({
         <DeskDarkMetricGrid content={content} metrics={metrics} />
 
         {/* Primary Slot Surface: Preserved SummaryCards & ChannelTable */}
-        <section className="rounded-[28px] border border-outline-variant/15 bg-surface-container p-6">
+        <section className="rounded-2xl border border-outline-variant/15 bg-surface-container p-6">
           <div className="mb-5 flex flex-col gap-1 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="font-headline text-lg font-bold text-on-surface">
@@ -395,6 +503,8 @@ export function U28GoldenDeskDark({
         </section>
 
         <DeskDarkBottomSplit content={content} metrics={metrics} topChannels={topChannels} />
+          </div>
+        </main>
       </div>
     </div>
   );

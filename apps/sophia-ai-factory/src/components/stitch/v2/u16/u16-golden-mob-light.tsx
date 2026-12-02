@@ -14,11 +14,42 @@ export function U16GoldenMobLight({
 }: U16GoldenVariantProps) {
   return (
     <div
-      className="bg-surface font-body text-on-surface antialiased w-full min-h-full"
-      data-stitch-envelope="mkt-light"
+      className="bg-surface font-sans flex flex-col min-h-screen text-on-surface antialiased w-full"
       data-stitch-variant="U16_MOB_LIGHT"
     >
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pt-6 pb-32">
+      {/* Fixed 64px Mobile Light Header (USER_U16_MOB_LIGHT.html) */}
+      <header className="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl border-b border-outline-variant/15">
+        <div className="h-16 px-6 flex items-center justify-between">
+          <Link href="/dashboard" className="flex items-center gap-2">
+            <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center">
+              <span className="material-symbols-outlined text-on-primary text-[20px]" aria-hidden="true">
+                smart_toy
+              </span>
+            </div>
+            <span className="text-lg font-medium text-on-surface">{content.brandName}</span>
+          </Link>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high font-mono text-xs text-on-surface-variant tabular-nums">
+              <span className="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">
+                bolt
+              </span>
+              <span>{metrics.totalScripts}</span>
+            </div>
+            <Link
+              href="/dashboard/settings"
+              aria-label={content.defaultUserName}
+              className="w-8 h-8 rounded-full bg-primary flex items-center justify-center"
+            >
+              <span className="material-symbols-outlined text-on-primary text-[18px]" aria-hidden="true">
+                person
+              </span>
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex flex-col relative w-full px-4 pt-20 pb-28 bg-surface flex-grow">
+        <div className="mx-auto flex w-full max-w-xl flex-col gap-5">
         {/* Executive Ivory Mobile Header (Inline Back + Compact Right CTA) */}
         <section className="rounded-2xl bg-surface-container-lowest p-5 border border-outline-variant/40 shadow-sm flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
@@ -125,7 +156,34 @@ export function U16GoldenMobLight({
             <span className="font-mono tabular-nums text-on-surface">{metrics.latestScriptDate}</span>
           </div>
         </section>
-      </div>
+        </div>
+      </main>
+
+      {/* Fixed 80px Bottom Tab Bar (USER_U16_MOB_LIGHT.html — 6 items) */}
+      <nav
+        aria-label="Mobile workspace navigation"
+        className="fixed bottom-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl border-t border-outline-variant/15"
+      >
+        <div className="flex justify-around items-center h-20 px-1">
+          {content.mobLightNav.map((item) => (
+            <Link
+              key={item.id}
+              href={item.href}
+              aria-current={item.active ? 'page' : undefined}
+              className={
+                item.active
+                  ? 'flex flex-col items-center justify-center gap-1 w-14 h-14 rounded-xl bg-primary-container text-on-primary-container font-medium transition-all'
+                  : 'flex flex-col items-center justify-center gap-1 w-14 h-14 rounded-xl text-on-surface-variant hover:text-on-surface transition-all'
+              }
+            >
+              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                {item.icon}
+              </span>
+              <span className="font-mono text-[11px] truncate max-w-[54px]">{item.label}</span>
+            </Link>
+          ))}
+        </div>
+      </nav>
     </div>
   );
 }

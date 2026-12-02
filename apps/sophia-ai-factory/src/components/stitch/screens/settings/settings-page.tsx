@@ -52,26 +52,28 @@ export default function SettingsPage({
 
   return (
     <div className="text-on-surface">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-outline-variant/25 pb-6">
-          <div>
-            <HeadingTag className="text-2xl sm:text-3xl font-black tracking-tight text-on-surface">
-              {t('title')}
-            </HeadingTag>
-            <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
-              {t('subtitle')}
-            </p>
+      <div className={embedded ? 'space-y-6' : 'max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8'}>
+        {!embedded && (
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-outline-variant/25 pb-6">
+            <div>
+              <HeadingTag className="text-2xl sm:text-3xl font-black tracking-tight text-on-surface">
+                {t('title')}
+              </HeadingTag>
+              <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
+                {t('subtitle')}
+              </p>
+            </div>
+            <Link
+              href="/settings/usage"
+              className="inline-flex min-h-[44px] items-center gap-2 bg-primary/10 hover:bg-primary/20 text-primary-text border border-primary/30 px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all shadow-sm"
+            >
+              <BarChart3 className="w-4 h-4" />
+              {t('viewBillingMetering')}
+            </Link>
           </div>
-          <Link
-            href="/settings/usage"
-            className="inline-flex min-h-[44px] items-center gap-2 bg-primary/10 hover:bg-primary/20 text-primary-text border border-primary/30 px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all shadow-sm"
-          >
-            <BarChart3 className="w-4 h-4" />
-            {t('viewBillingMetering')}
-          </Link>
-        </div>
+        )}
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-outline-variant/25 custom-scrollbar">
+        <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-outline-variant/25">
           {NAV_TAB_SPECS.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;

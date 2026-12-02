@@ -35,6 +35,7 @@ export interface DashboardShellProps {
   className?: string;
   enableCmdK?: boolean;
   publishingQuiescence?: PublishingQuiescenceSummary;
+  bypassChromeOnDashboardIndex?: boolean;
 }
 
 export function DashboardShell({
@@ -46,12 +47,17 @@ export function DashboardShell({
   className,
   enableCmdK = false,
   publishingQuiescence,
+  bypassChromeOnDashboardIndex = false,
 }: DashboardShellProps) {
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [isCmdKOpen, setIsCmdKOpen] = useState(false);
   const cmdKOpenerRef = useRef<HTMLElement | null>(null);
   const pathnameFromHook = usePathname();
   const activePath = currentPath || pathnameFromHook || "";
+  const isStitchSelfShelledRoute =
+    /^\/(?:[a-z]{2}\/)?dashboard(?:\/(?:first-value|youtube\/(?:strategy|calendar|scripts)|publish\/queue|monetization|settings))?\/?$/.test(
+      activePath,
+    );
 
   const handleOpenCmdK = () => {
     cmdKOpenerRef.current =
@@ -73,6 +79,34 @@ export function DashboardShell({
       }
     }
   };
+
+  if (bypassChromeOnDashboardIndex && isStitchSelfShelledRoute) {
+    return (
+      <>
+        {enableCmdK && (
+          <CmdKPalette
+            isAdmin={isAdmin}
+            open={isCmdKOpen}
+            onOpenChange={handleCmdKOpenChange}
+          />
+        )}
+        {publishingQuiescence && (publishingQuiescence.active || !publishingQuiescence.known) && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mx-auto max-w-[1600px] px-4 pt-4 sm:px-6 lg:px-8"
+          >
+            <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
+              {isVi
+                ? "Hệ thống xuất bản đang tạm dừng an toàn. Các bài đăng đã lên lịch vẫn được giữ nguyên trạng thái an toàn và sẽ tự động tiếp tục khi mở lại."
+                : "Publishing dispatch is safely paused. Scheduled posts remain preserved and will resume automatically once publishing reopens."}
+            </div>
+          </div>
+        )}
+        {children}
+      </>
+    );
+  }
 
   return (
     <div className={cn("min-h-screen bg-background text-foreground flex", className)}>

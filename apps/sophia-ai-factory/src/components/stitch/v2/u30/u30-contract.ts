@@ -1,5 +1,13 @@
 export type U30Locale = 'vi' | 'en';
 
+export interface U30NavItem {
+  id: string;
+  href: string;
+  icon: string;
+  label: string;
+  active?: boolean;
+}
+
 export interface U30TelemetrySnapshot {
   userName: string;
   userEmail: string;
@@ -76,6 +84,17 @@ export interface U30Content {
   billingCardTitle: string;
   billingCardSubtitle: string;
   billingActionLabel: string;
+  brandName: string;
+  brandFullName: string;
+  studioNavigatorTitle: string;
+  executiveStudioTitle: string;
+  footerCopyright: string;
+  deskDarkHeaderPath: string;
+  deskDarkNav: readonly U30NavItem[];
+  deskLightNav: readonly U30NavItem[];
+  deskLightTopNav: readonly U30NavItem[];
+  mobDarkNav: readonly U30NavItem[];
+  mobLightNav: readonly U30NavItem[];
 }
 
 const PROVIDER_DISPLAY_NAMES: Record<string, string> = {
@@ -401,6 +420,54 @@ export function buildU30Content(
 
   const isTelegramPaired = Boolean(snapshot.telegramPaired);
 
+  const isVi = locale === 'vi';
+
+  const deskDarkNav: U30NavItem[] = [
+    { id: 'overview', href: '/dashboard', icon: 'grid_view', label: isVi ? 'Tổng quan' : 'Overview' },
+    { id: 'neural-orchestration', href: '/dashboard/campaigns', icon: 'neurology', label: isVi ? 'Điều phối AI' : 'Neural Orchestration' },
+    { id: 'prompt-studio', href: '/dashboard/setup', icon: 'terminal', label: isVi ? 'Khóa AI & Prompt' : 'Prompt Studio' },
+    { id: 'telemetry-metrics', href: '/dashboard/monetization', icon: 'monitoring', label: isVi ? 'Thu nhập & Chỉ số' : 'Telemetry & Metrics' },
+    { id: 'system-settings', href: '/dashboard/settings', icon: 'settings', label: isVi ? 'Cài đặt hệ thống' : 'System Settings', active: true },
+  ];
+
+  const deskLightNav: U30NavItem[] = [
+    { id: 'overview', href: '/dashboard', icon: 'dashboard', label: isVi ? 'Tổng quan' : 'Overview' },
+    { id: 'models', href: '/dashboard/setup', icon: 'neurology', label: isVi ? 'Khóa AI' : 'Models' },
+    { id: 'compute', href: '/dashboard/campaigns', icon: 'memory', label: isVi ? 'Chiến dịch' : 'Compute' },
+    { id: 'content-calendar', href: '/dashboard/publishing', icon: 'calendar_month', label: isVi ? 'Lịch nội dung' : 'Content Calendar' },
+    { id: 'publishing-queue', href: '/dashboard/publishing', icon: 'queue', label: isVi ? 'Hàng đợi xuất bản' : 'Publishing Queue' },
+    { id: 'affiliate-discovery', href: '/dashboard/affiliates', icon: 'partner_exchange', label: isVi ? 'Tiếp thị liên kết' : 'Affiliate Discovery' },
+    { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: isVi ? 'Thu nhập & Chi phí' : 'Revenue & Cost' },
+    { id: 'settings', href: '/dashboard/settings', icon: 'settings', label: isVi ? 'Cài đặt' : 'Settings', active: true },
+  ];
+
+  const deskLightTopNav: U30NavItem[] = [
+    { id: 'content-calendar', href: '/dashboard/publishing', icon: 'calendar_month', label: isVi ? 'Lịch nội dung' : 'Content Calendar' },
+    { id: 'publishing-queue', href: '/dashboard/publishing', icon: 'queue', label: isVi ? 'Hàng đợi' : 'Publishing Queue' },
+    { id: 'affiliate-discovery', href: '/dashboard/affiliates', icon: 'partner_exchange', label: isVi ? 'Liên kết' : 'Affiliate Discovery' },
+    { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: isVi ? 'Thu nhập' : 'Revenue & Cost' },
+  ];
+
+  const mobDarkNav: U30NavItem[] = [
+    { id: 'home', href: '/dashboard', icon: 'home', label: isVi ? 'Trang chủ' : 'Home' },
+    { id: 'studio', href: '/dashboard/campaigns', icon: 'neurology', label: 'Studio' },
+    { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: isVi ? 'Thu nhập' : 'Revenue' },
+    { id: 'discover', href: '/dashboard/affiliates', icon: 'handshake', label: isVi ? 'Liên kết' : 'Discover' },
+    { id: 'calendar', href: '/dashboard/publishing', icon: 'calendar_month', label: isVi ? 'Lịch' : 'Calendar' },
+    { id: 'billing', href: '/dashboard/billing', icon: 'receipt_long', label: isVi ? 'Gói' : 'Billing' },
+    { id: 'settings', href: '/dashboard/settings', icon: 'settings', label: isVi ? 'Cài đặt' : 'Settings', active: true },
+  ];
+
+  const mobLightNav: U30NavItem[] = [
+    { id: 'home', href: '/dashboard', icon: 'home', label: isVi ? 'Trang chủ' : 'Home' },
+    { id: 'studio', href: '/dashboard/campaigns', icon: 'neurology', label: 'Studio' },
+    { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: isVi ? 'Thu nhập' : 'Revenue' },
+    { id: 'publish', href: '/dashboard/publishing', icon: 'schedule_send', label: isVi ? 'Xuất bản' : 'Publish' },
+    { id: 'affiliate', href: '/dashboard/affiliates', icon: 'monetization_on', label: isVi ? 'Liên kết' : 'Affiliate' },
+    { id: 'billing', href: '/dashboard/billing', icon: 'receipt_long', label: isVi ? 'Gói' : 'Billing' },
+    { id: 'settings', href: '/dashboard/settings', icon: 'settings', label: isVi ? 'Cài đặt' : 'Settings', active: true },
+  ];
+
   return {
     locale,
     eyebrow: copy.eyebrow,
@@ -441,5 +508,16 @@ export function buildU30Content(
     billingCardTitle: copy.billingCardTitle,
     billingCardSubtitle: copy.billingCardSubtitle,
     billingActionLabel: copy.billingActionLabel,
+    brandName: 'Sophia AI',
+    brandFullName: 'Sophia AI Factory',
+    studioNavigatorTitle: isVi ? 'Điều hướng Studio' : 'Studio Navigator',
+    executiveStudioTitle: 'EXECUTIVE STUDIO',
+    footerCopyright: '© Sophia AI Factory',
+    deskDarkHeaderPath: isVi ? 'KHÔNG GIAN / CÀI ĐẶT TÀI KHOẢN' : 'WORKSPACE / ACCOUNT SETTINGS',
+    deskDarkNav,
+    deskLightNav,
+    deskLightTopNav,
+    mobDarkNav,
+    mobLightNav,
   };
 }

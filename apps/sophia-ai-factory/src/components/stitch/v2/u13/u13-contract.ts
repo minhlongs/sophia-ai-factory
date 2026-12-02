@@ -15,8 +15,26 @@ export interface U13PillarGuide {
   accent: 'primary' | 'secondary' | 'tertiary';
 }
 
+export interface U13NavItem {
+  id: string;
+  label: string;
+  href: string;
+  icon: string;
+  active?: boolean;
+}
+
 export interface U13Content {
   locale: U13Locale;
+  brandName: string;
+  brandSubtitle: string;
+  brandExecutive: string;
+  studioNavigatorTitle: string;
+  navAriaLabel: string;
+  mobileNavAriaLabel: string;
+  deskDarkNav: readonly U13NavItem[];
+  deskLightNav: readonly U13NavItem[];
+  mobDarkNav: readonly U13NavItem[];
+  mobLightNav: readonly U13NavItem[];
   eyebrow: string;
   statusLabel: string;
   kpiChannelConfigsLabel: string;
@@ -38,6 +56,43 @@ export function buildU13Content(locale: U13Locale): U13Content {
 
   return {
     locale,
+    brandName: 'Sophia AI',
+    brandSubtitle: isVi ? 'YOUTUBE STUDIO' : 'YOUTUBE STUDIO',
+    brandExecutive: 'EXECUTIVE STUDIO',
+    studioNavigatorTitle: isVi ? 'Điều hướng Studio' : 'Studio Navigator',
+    navAriaLabel: isVi ? 'Điều hướng YouTube Studio' : 'YouTube Studio navigation',
+    mobileNavAriaLabel: isVi ? 'Điều hướng di động' : 'Mobile navigation',
+    deskDarkNav: [
+      { id: 'overview', label: isVi ? 'Tổng quan' : 'Overview', href: '/dashboard', icon: 'grid_view' },
+      { id: 'youtube', label: isVi ? 'Kênh YouTube' : 'YouTube Hub', href: '/dashboard/youtube', icon: 'smart_display' },
+      { id: 'strategy', label: isVi ? 'Chiến lược' : 'Strategy', href: '/dashboard/youtube/strategy', icon: 'strategy', active: true },
+      { id: 'calendar', label: isVi ? 'Lịch nội dung' : 'Calendar', href: '/dashboard/youtube/calendar', icon: 'calendar_month' },
+      { id: 'videos', label: isVi ? 'Video Studio' : 'Video Studio', href: '/dashboard/videos', icon: 'videocam' },
+      { id: 'analytics', label: isVi ? 'Phân tích' : 'Analytics', href: '/dashboard/analytics', icon: 'analytics' },
+      { id: 'settings', label: isVi ? 'Cài đặt' : 'Settings', href: '/dashboard/settings', icon: 'settings' },
+    ],
+    deskLightNav: [
+      { id: 'overview', label: isVi ? 'Tổng quan' : 'Overview', href: '/dashboard', icon: 'dashboard' },
+      { id: 'youtube', label: isVi ? 'YouTube' : 'YouTube', href: '/dashboard/youtube', icon: 'smart_display' },
+      { id: 'strategy', label: isVi ? 'Chiến lược' : 'Strategy', href: '/dashboard/youtube/strategy', icon: 'neurology', active: true },
+      { id: 'calendar', label: isVi ? 'Lịch nội dung' : 'Calendar', href: '/dashboard/youtube/calendar', icon: 'calendar_month' },
+    ],
+    mobDarkNav: [
+      { id: 'home', label: isVi ? 'Trang chủ' : 'Home', href: '/dashboard', icon: 'home' },
+      { id: 'studio', label: 'Studio', href: '/dashboard/first-value', icon: 'neurology' },
+      { id: 'strategy', label: isVi ? 'Chiến lược' : 'Strategy', href: '/dashboard/youtube/strategy', icon: 'strategy', active: true },
+      { id: 'calendar', label: isVi ? 'Lịch' : 'Calendar', href: '/dashboard/youtube/calendar', icon: 'calendar_month' },
+      { id: 'campaigns', label: isVi ? 'Chiến dịch' : 'Campaigns', href: '/dashboard/campaigns', icon: 'grid_view' },
+      { id: 'profile', label: isVi ? 'Hồ sơ' : 'Profile', href: '/dashboard/settings', icon: 'account_circle' },
+    ],
+    mobLightNav: [
+      { id: 'home', label: isVi ? 'Trang chủ' : 'Home', href: '/dashboard', icon: 'home' },
+      { id: 'studio', label: 'Studio', href: '/dashboard/first-value', icon: 'neurology' },
+      { id: 'youtube', label: 'YouTube', href: '/dashboard/youtube', icon: 'smart_display' },
+      { id: 'strategy', label: isVi ? 'Chiến lược' : 'Strategy', href: '/dashboard/youtube/strategy', icon: 'article', active: true },
+      { id: 'calendar', label: isVi ? 'Lịch' : 'Calendar', href: '/dashboard/youtube/calendar', icon: 'calendar_month' },
+      { id: 'settings', label: isVi ? 'Cài đặt' : 'Settings', href: '/dashboard/settings', icon: 'settings' },
+    ],
     eyebrow: isVi ? 'CHIẾN LƯỢC YOUTUBE' : 'YOUTUBE STRATEGY',
     statusLabel: isVi ? 'Đồng bộ D1' : 'D1 Synced',
     kpiChannelConfigsLabel: isVi ? 'Cấu hình kênh' : 'Channel Configs',

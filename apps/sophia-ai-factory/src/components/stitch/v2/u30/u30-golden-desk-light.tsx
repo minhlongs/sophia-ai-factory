@@ -10,13 +10,105 @@ export function U30GoldenDeskLight({
 }: U30GoldenVariantProps) {
   return (
     <div
-      className="bg-surface font-body text-on-surface antialiased w-full min-h-full"
-      data-stitch-envelope="mkt-light"
+      className="bg-surface font-sans text-on-surface antialiased w-full min-h-screen"
       data-stitch-variant="U30_DESK_LIGHT"
     >
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 pt-8 pb-32">
+      {/* Fixed 256px Left Sidebar — Approved USER_U30_DESK_LIGHT Shell */}
+      <aside className="fixed top-0 left-0 bottom-0 w-64 bg-surface-container-lowest border-r border-surface-variant z-50 flex flex-col justify-between py-6 px-4">
+        <div className="flex flex-col gap-6">
+          <Link href="/dashboard" className="flex items-center gap-3 px-2">
+            <span className="material-symbols-outlined text-primary text-2xl" aria-hidden="true">
+              hub
+            </span>
+            <span className="font-headline text-base font-bold text-on-surface">
+              {content.studioNavigatorTitle}
+            </span>
+          </Link>
+
+          <nav className="flex flex-col gap-1" aria-label="Studio navigation">
+            {content.deskLightNav.map((item) => (
+              <Link
+                key={item.id}
+                href={item.href}
+                aria-current={item.active ? 'page' : undefined}
+                className={
+                  item.active
+                    ? 'text-sm bg-primary-container text-on-primary-container font-bold rounded-lg px-3 py-2.5 flex items-center gap-3 transition-colors'
+                    : 'text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3'
+                }
+              >
+                <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                  {item.icon}
+                </span>
+                <span className="truncate">{item.label}</span>
+              </Link>
+            ))}
+          </nav>
+        </div>
+
+        <div className="px-2 text-xs text-on-surface-variant">
+          <span>{content.footerCopyright}</span>
+        </div>
+      </aside>
+
+      {/* Fixed 64px Topbar — Approved USER_U30_DESK_LIGHT Header */}
+      <header className="fixed top-0 right-0 left-64 z-40 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b border-outline-variant/15">
+        <div className="h-16 px-6 flex items-center justify-between">
+          <div className="flex items-center gap-6">
+            <span className="font-headline text-sm font-bold text-primary tracking-tight">
+              {content.executiveStudioTitle}
+            </span>
+            <nav className="hidden md:flex items-center gap-4" aria-label="Quick links">
+              {content.deskLightTopNav.map((item) => (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  className="text-sm text-on-surface-variant hover:text-on-surface transition-colors"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center bg-surface-container-high rounded-full p-1 text-xs font-medium">
+              <Link
+                href="/dashboard/settings"
+                locale="en"
+                className={
+                  content.locale === 'en'
+                    ? 'px-2.5 py-1 rounded-full bg-primary text-on-primary'
+                    : 'px-2.5 py-1 rounded-full text-on-surface-variant hover:text-on-surface'
+                }
+              >
+                EN
+              </Link>
+              <Link
+                href="/dashboard/settings"
+                locale="vi"
+                className={
+                  content.locale === 'vi'
+                    ? 'px-2.5 py-1 rounded-full bg-primary text-on-primary'
+                    : 'px-2.5 py-1 rounded-full text-on-surface-variant hover:text-on-surface'
+                }
+              >
+                VI
+              </Link>
+            </div>
+            <Link
+              href="/dashboard/billing"
+              className="bg-primary text-on-primary px-4 py-2 rounded-full text-xs font-semibold hover:opacity-90 transition-opacity"
+            >
+              {content.billingActionLabel}
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="w-full pl-64 pt-16 bg-surface min-h-screen">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 pt-8 pb-24">
         {/* Executive Studio Ivory Breadcrumb & Header */}
-        <section className="relative overflow-hidden rounded-[28px] bg-surface-container-lowest p-6 border border-outline-variant/30 shadow-sm">
+        <section className="relative overflow-hidden rounded-2xl bg-surface-container-lowest p-6 border border-outline-variant/30 shadow-sm">
           <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-primary/10 blur-3xl" />
           <div className="relative z-10 flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -69,7 +161,7 @@ export function U30GoldenDeskLight({
         {/* Executive Ivory 2-Column Top Summary Cards */}
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left 6 Cols: Workspace Profile & Account Identity */}
-          <div className="flex flex-col justify-between gap-5 rounded-[28px] bg-surface-container-lowest p-6 border border-outline-variant/30 shadow-sm lg:col-span-6">
+          <div className="flex flex-col justify-between gap-5 rounded-2xl bg-surface-container-lowest p-6 border border-outline-variant/30 shadow-sm lg:col-span-6">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-container text-on-primary-container">
@@ -118,7 +210,7 @@ export function U30GoldenDeskLight({
           </div>
 
           {/* Right 6 Cols: BYOK Keys & Telegram Assistant Summary */}
-          <div className="flex flex-col justify-between gap-5 rounded-[28px] bg-surface-container-lowest p-6 border border-outline-variant/30 shadow-sm lg:col-span-6">
+          <div className="flex flex-col justify-between gap-5 rounded-2xl bg-surface-container-lowest p-6 border border-outline-variant/30 shadow-sm lg:col-span-6">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-container text-on-primary-container">
@@ -193,11 +285,12 @@ export function U30GoldenDeskLight({
         {/* Full-Width Interactive Settings Slot */}
         <section
           aria-label={content.settingsSectionTitle}
-          className="rounded-[28px] bg-surface-container-lowest p-6 border border-outline-variant/30 shadow-sm"
+          className="rounded-2xl bg-surface-container-lowest p-6 border border-outline-variant/30 shadow-sm"
         >
           {settingsSlot}
         </section>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }

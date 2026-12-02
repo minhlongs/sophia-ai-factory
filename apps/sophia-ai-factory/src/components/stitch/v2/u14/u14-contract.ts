@@ -29,8 +29,26 @@ export interface U14UpcomingItem {
   formattedTime: string;
 }
 
+export interface U14NavItem {
+  id: string;
+  label: string;
+  href: string;
+  icon: string;
+  active?: boolean;
+}
+
 export interface U14Content {
   locale: U14Locale;
+  brandName: string;
+  brandSubtitle: string;
+  brandExecutive: string;
+  studioNavigatorTitle: string;
+  navAriaLabel: string;
+  mobileNavAriaLabel: string;
+  deskDarkNav: readonly U14NavItem[];
+  deskLightNav: readonly U14NavItem[];
+  mobDarkNav: readonly U14NavItem[];
+  mobLightNav: readonly U14NavItem[];
   eyebrow: string;
   statusLabel: string;
   backToYoutubeLabel: string;
@@ -67,6 +85,44 @@ export interface U14Content {
 
 const U14_VI_CONTENT: U14Content = {
   locale: 'vi',
+  brandName: 'Sophia AI',
+  brandSubtitle: 'YOUTUBE STUDIO',
+  brandExecutive: 'EXECUTIVE STUDIO',
+  studioNavigatorTitle: 'Điều hướng Studio',
+  navAriaLabel: 'Điều hướng lịch nội dung',
+  mobileNavAriaLabel: 'Điều hướng di động',
+  deskDarkNav: [
+    { id: 'overview', label: 'Tổng quan', href: '/dashboard', icon: 'grid_view' },
+    { id: 'youtube', label: 'Kênh YouTube', href: '/dashboard/youtube', icon: 'smart_display' },
+    { id: 'strategy', label: 'Chiến lược', href: '/dashboard/youtube/strategy', icon: 'strategy' },
+    { id: 'calendar', label: 'Lịch nội dung', href: '/dashboard/youtube/calendar', icon: 'calendar_month', active: true },
+    { id: 'videos', label: 'Video Studio', href: '/dashboard/videos', icon: 'videocam' },
+    { id: 'analytics', label: 'Phân tích', href: '/dashboard/analytics', icon: 'analytics' },
+    { id: 'settings', label: 'Cài đặt', href: '/dashboard/settings', icon: 'settings' },
+  ],
+  deskLightNav: [
+    { id: 'overview', label: 'Tổng quan', href: '/dashboard', icon: 'dashboard' },
+    { id: 'youtube', label: 'YouTube', href: '/dashboard/youtube', icon: 'smart_display' },
+    { id: 'strategy', label: 'Chiến lược', href: '/dashboard/youtube/strategy', icon: 'neurology' },
+    { id: 'calendar', label: 'Lịch nội dung', href: '/dashboard/youtube/calendar', icon: 'calendar_month', active: true },
+    { id: 'settings', label: 'Cài đặt', href: '/dashboard/settings', icon: 'settings' },
+  ],
+  mobDarkNav: [
+    { id: 'home', label: 'Trang chủ', href: '/dashboard', icon: 'home' },
+    { id: 'studio', label: 'Studio', href: '/dashboard/first-value', icon: 'neurology' },
+    { id: 'strategy', label: 'Chiến lược', href: '/dashboard/youtube/strategy', icon: 'strategy' },
+    { id: 'calendar', label: 'Lịch', href: '/dashboard/youtube/calendar', icon: 'calendar_month', active: true },
+    { id: 'campaigns', label: 'Chiến dịch', href: '/dashboard/campaigns', icon: 'grid_view' },
+    { id: 'profile', label: 'Hồ sơ', href: '/dashboard/settings', icon: 'account_circle' },
+  ],
+  mobLightNav: [
+    { id: 'home', label: 'Trang chủ', href: '/dashboard', icon: 'home' },
+    { id: 'studio', label: 'Studio', href: '/dashboard/first-value', icon: 'neurology' },
+    { id: 'youtube', label: 'YouTube', href: '/dashboard/youtube', icon: 'smart_display' },
+    { id: 'strategy', label: 'Chiến lược', href: '/dashboard/youtube/strategy', icon: 'strategy' },
+    { id: 'calendar', label: 'Lịch', href: '/dashboard/youtube/calendar', icon: 'calendar_month', active: true },
+    { id: 'settings', label: 'Cài đặt', href: '/dashboard/settings', icon: 'settings' },
+  ],
   eyebrow: 'LỊCH NỘI DUNG YOUTUBE',
   statusLabel: 'Dữ liệu thực',
   backToYoutubeLabel: 'Quay lại YouTube',
@@ -106,6 +162,44 @@ const U14_VI_CONTENT: U14Content = {
 
 const U14_EN_CONTENT: U14Content = {
   locale: 'en',
+  brandName: 'Sophia AI',
+  brandSubtitle: 'YOUTUBE STUDIO',
+  brandExecutive: 'EXECUTIVE STUDIO',
+  studioNavigatorTitle: 'Studio Navigator',
+  navAriaLabel: 'Content calendar navigation',
+  mobileNavAriaLabel: 'Mobile navigation',
+  deskDarkNav: [
+    { id: 'overview', label: 'Overview', href: '/dashboard', icon: 'grid_view' },
+    { id: 'youtube', label: 'YouTube Hub', href: '/dashboard/youtube', icon: 'smart_display' },
+    { id: 'strategy', label: 'Strategy', href: '/dashboard/youtube/strategy', icon: 'strategy' },
+    { id: 'calendar', label: 'Calendar', href: '/dashboard/youtube/calendar', icon: 'calendar_month', active: true },
+    { id: 'videos', label: 'Video Studio', href: '/dashboard/videos', icon: 'videocam' },
+    { id: 'analytics', label: 'Analytics', href: '/dashboard/analytics', icon: 'analytics' },
+    { id: 'settings', label: 'Settings', href: '/dashboard/settings', icon: 'settings' },
+  ],
+  deskLightNav: [
+    { id: 'overview', label: 'Overview', href: '/dashboard', icon: 'dashboard' },
+    { id: 'youtube', label: 'YouTube', href: '/dashboard/youtube', icon: 'smart_display' },
+    { id: 'strategy', label: 'Strategy', href: '/dashboard/youtube/strategy', icon: 'neurology' },
+    { id: 'calendar', label: 'Content Calendar', href: '/dashboard/youtube/calendar', icon: 'calendar_month', active: true },
+    { id: 'settings', label: 'Settings', href: '/dashboard/settings', icon: 'settings' },
+  ],
+  mobDarkNav: [
+    { id: 'home', label: 'Home', href: '/dashboard', icon: 'home' },
+    { id: 'studio', label: 'Studio', href: '/dashboard/first-value', icon: 'neurology' },
+    { id: 'strategy', label: 'Strategy', href: '/dashboard/youtube/strategy', icon: 'strategy' },
+    { id: 'calendar', label: 'Calendar', href: '/dashboard/youtube/calendar', icon: 'calendar_month', active: true },
+    { id: 'campaigns', label: 'Campaigns', href: '/dashboard/campaigns', icon: 'grid_view' },
+    { id: 'profile', label: 'Profile', href: '/dashboard/settings', icon: 'account_circle' },
+  ],
+  mobLightNav: [
+    { id: 'home', label: 'Home', href: '/dashboard', icon: 'home' },
+    { id: 'studio', label: 'Studio', href: '/dashboard/first-value', icon: 'neurology' },
+    { id: 'youtube', label: 'YouTube', href: '/dashboard/youtube', icon: 'smart_display' },
+    { id: 'strategy', label: 'Strategy', href: '/dashboard/youtube/strategy', icon: 'strategy' },
+    { id: 'calendar', label: 'Calendar', href: '/dashboard/youtube/calendar', icon: 'calendar_month', active: true },
+    { id: 'settings', label: 'Settings', href: '/dashboard/settings', icon: 'settings' },
+  ],
   eyebrow: 'YOUTUBE CONTENT CALENDAR',
   statusLabel: 'Live Schedule',
   backToYoutubeLabel: 'Back to YouTube',

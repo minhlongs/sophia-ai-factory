@@ -3,7 +3,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTheme } from 'next-themes';
 import { useLocale } from 'next-intl';
-import { buildU06Content, type U06Locale } from './u06-contract';
+import type { DashboardData } from '@/forest/dashboard/types';
+import type { SystemReadiness } from '@/tree/readiness/readiness-checker';
+import { buildU06Content, type U06Locale, type U06UserSummary } from './u06-contract';
 import { U06GoldenDeskDark } from './u06-golden-desk-dark';
 import { U06GoldenDeskLight } from './u06-golden-desk-light';
 import { U06GoldenMobDark } from './u06-golden-mob-dark';
@@ -11,9 +13,13 @@ import { U06GoldenMobLight } from './u06-golden-mob-light';
 
 export interface U06ScreenSwitchProps {
   locale?: U06Locale;
-  userName: string | null;
+  initialData?: DashboardData;
+  loadFailed?: boolean;
+  readiness?: SystemReadiness | null;
+  user?: U06UserSummary | null;
+  userName?: string | null;
+  dashboardSlot?: ReactNode;
   isAuthenticated: boolean;
-  dashboardSlot: ReactNode;
   initialIsMobile?: boolean;
 }
 
@@ -21,9 +27,12 @@ const MOBILE_MEDIA_QUERY = '(max-width: 767px)';
 
 export function U06ScreenSwitch({
   locale,
-  userName,
+  initialData,
+  loadFailed = false,
+  readiness = null,
+  user = null,
+  userName = null,
   isAuthenticated,
-  dashboardSlot,
   initialIsMobile = false,
 }: U06ScreenSwitchProps) {
   const { resolvedTheme } = useTheme();
@@ -55,11 +64,16 @@ export function U06ScreenSwitch({
   const content = buildU06Content(detectedLocale);
   const isLight = mounted && resolvedTheme === 'light';
 
+  const resolvedUser: U06UserSummary | null =
+    user ?? (userName ? { name: userName, email: userName, tier: readiness?.tier ?? 'BASIC' } : null);
+
   const variantProps = {
     content,
-    userName,
+    initialData,
+    loadFailed,
+    readiness,
+    user: resolvedUser,
     isAuthenticated,
-    dashboardSlot,
   };
 
   if (isMobile && isLight) {

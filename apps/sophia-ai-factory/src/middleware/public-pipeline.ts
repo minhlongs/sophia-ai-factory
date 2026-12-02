@@ -98,7 +98,9 @@ export async function handlePublicPipeline(
           requestHeaders.set('x-next-intl-locale', cookieLocale);
         }
       }
-      const bypass = NextResponse.rewrite(new URL(request.url), { request: { headers: requestHeaders } });
+      const bypass = stripped
+        ? NextResponse.rewrite(new URL(stripped, request.url), { request: { headers: requestHeaders } })
+        : NextResponse.next({ request: { headers: requestHeaders } });
       if (localeForCookie) {
         bypass.cookies.set('NEXT_LOCALE', localeForCookie, { path: '/', maxAge: 31536000 });
       }

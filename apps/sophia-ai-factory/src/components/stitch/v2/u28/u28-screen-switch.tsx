@@ -21,6 +21,7 @@ export interface U28ScreenSwitchProps {
   topChannels: readonly U28ChannelSummary[];
   summaryCardsSlot: ReactNode;
   channelTableSlot: ReactNode;
+  userName?: string;
   initialIsMobile?: boolean;
 }
 
@@ -34,6 +35,7 @@ export function U28ScreenSwitch({
   topChannels,
   summaryCardsSlot,
   channelTableSlot,
+  userName,
   initialIsMobile = false,
 }: U28ScreenSwitchProps) {
   const { resolvedTheme } = useTheme();
@@ -63,6 +65,7 @@ export function U28ScreenSwitch({
     topChannels,
     summaryCardsSlot,
     channelTableSlot,
+    userName,
   };
 
   if (isMobile && isLight) {

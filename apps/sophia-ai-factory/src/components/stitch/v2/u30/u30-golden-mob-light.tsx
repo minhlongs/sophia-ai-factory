@@ -10,11 +10,40 @@ export function U30GoldenMobLight({
 }: U30GoldenVariantProps) {
   return (
     <div
-      className="bg-surface font-body text-on-surface antialiased w-full min-h-full"
-      data-stitch-envelope="mkt-light"
+      className="bg-surface font-sans flex flex-col min-h-screen text-on-surface antialiased w-full"
       data-stitch-variant="U30_MOB_LIGHT"
     >
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pt-6 pb-32">
+      {/* Fixed Mobile Light Topbar — Approved USER_U30_MOB_LIGHT Shell */}
+      <header className="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl border-b border-outline-variant/15">
+        <div className="h-16 px-4 flex items-center justify-between">
+          <Link href="/dashboard" className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center">
+              <span className="material-symbols-outlined text-on-primary text-[20px]" aria-hidden="true">
+                smart_toy
+              </span>
+            </div>
+            <span className="font-headline text-base font-semibold text-on-surface">
+              {content.brandName}
+            </span>
+          </Link>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high font-mono text-xs text-on-surface-variant uppercase">
+              <span className="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">
+                bolt
+              </span>
+              <span>{content.tierDisplay}</span>
+            </div>
+            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+              <span className="material-symbols-outlined text-on-primary text-[18px]" aria-hidden="true">
+                person
+              </span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex flex-col relative w-full pt-16 pb-24 bg-surface flex-grow">
+        <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pt-6 pb-8">
         {/* Executive Studio Ivory Top Navigation Row */}
         <div className="flex items-center justify-between gap-2">
           <Link
@@ -123,7 +152,34 @@ export function U30GoldenMobLight({
         >
           {settingsSlot}
         </section>
-      </div>
+        </div>
+      </main>
+
+      {/* Fixed Mobile Light Bottom Nav */}
+      <nav
+        className="fixed bottom-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl overflow-x-auto border-t border-outline-variant/15"
+        aria-label="Mobile navigation"
+      >
+        <div className="flex justify-start items-center h-20 px-4 gap-2 min-w-max">
+          {content.mobLightNav.map((item) => (
+            <Link
+              key={item.id}
+              href={item.href}
+              aria-current={item.active ? 'page' : undefined}
+              className={
+                item.active
+                  ? 'flex flex-col items-center justify-center gap-1 w-14 h-14 rounded-xl bg-primary-container text-on-primary-container font-medium transition-all flex-shrink-0'
+                  : 'flex flex-col items-center justify-center gap-1 w-14 h-14 rounded-xl text-on-surface-variant hover:text-on-surface transition-all flex-shrink-0'
+              }
+            >
+              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                {item.icon}
+              </span>
+              <span className="text-[11px] truncate max-w-[54px]">{item.label}</span>
+            </Link>
+          ))}
+        </div>
+      </nav>
     </div>
   );
 }

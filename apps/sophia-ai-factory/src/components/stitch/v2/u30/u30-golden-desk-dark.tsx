@@ -81,7 +81,7 @@ function DeskDarkSideRail({ content }: { content: U30Content }) {
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-on-surface truncate">
+                  <h3 className="text-sm font-semibold text-on-surface leading-snug">
                     {guard.title}
                   </h3>
                   <span className="shrink-0 rounded bg-surface-container-high px-2 py-0.5 font-mono text-[11px] text-on-surface-variant">
@@ -132,11 +132,86 @@ export function U30GoldenDeskDark({
 }: U30GoldenVariantProps) {
   return (
     <div
-      className="bg-surface font-body text-on-surface antialiased w-full min-h-full"
-      data-stitch-envelope="mkt-dark"
+      className="bg-surface font-sans text-on-surface antialiased w-full min-h-screen"
       data-stitch-variant="U30_DESK_DARK"
     >
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 pt-8 pb-32">
+      {/* Fixed 288px (w-72) Left Sidebar — Approved USER_U30_DESK_DARK Shell */}
+      <aside className="fixed left-0 top-0 h-full w-72 bg-surface-container-low z-50 flex flex-col pt-8 pb-8 border-r border-outline-variant/15">
+        <div className="px-6 mb-8 flex items-center gap-2.5">
+          <div className="w-3 h-3 rounded-full bg-primary shadow-[0_0_12px_rgba(192,193,255,0.4)]" />
+          <Link href="/dashboard" className="font-headline text-lg font-semibold text-on-surface tracking-tight">
+            {content.brandFullName}
+          </Link>
+        </div>
+
+        <nav className="flex-1 px-4 space-y-1.5 flex flex-col" aria-label="Workspace navigation">
+          {content.deskDarkNav.map((item) => (
+            <Link
+              key={item.id}
+              href={item.href}
+              aria-current={item.active ? 'page' : undefined}
+              className={
+                item.active
+                  ? 'flex items-center px-4 py-2.5 transition-all bg-primary-container text-on-primary-container font-semibold rounded-xl'
+                  : 'flex items-center px-4 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all'
+              }
+            >
+              <span className="material-symbols-outlined mr-3 text-[20px]" aria-hidden="true">
+                {item.icon}
+              </span>
+              <span className="text-sm">{item.label}</span>
+            </Link>
+          ))}
+        </nav>
+
+        <div className="px-6 pt-4">
+          <div className="p-4 rounded-xl bg-surface-container border border-outline-variant/30 flex items-center justify-between">
+            <span className="font-mono text-xs text-on-surface-variant uppercase truncate">
+              {content.tierDisplay}
+            </span>
+            <span className="w-2 h-2 rounded-full bg-tertiary shrink-0" />
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Column */}
+      <div className="pl-72">
+        {/* Fixed 80px (h-20) Topbar */}
+        <header className="fixed top-0 left-72 right-0 h-20 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-8 border-b border-outline-variant/15">
+          <div className="flex items-center gap-4">
+            <span className="font-mono text-xs text-on-surface-variant tracking-wider uppercase">
+              {content.deskDarkHeaderPath}
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/dashboard/campaigns"
+              aria-label="Search"
+              className="p-2 rounded-xl hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                search
+              </span>
+            </Link>
+            <Link
+              href="/dashboard/settings"
+              aria-label="Notifications"
+              className="p-2 rounded-xl hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                notifications
+              </span>
+            </Link>
+            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+              <span className="material-symbols-outlined text-on-primary text-[18px]" aria-hidden="true">
+                person
+              </span>
+            </div>
+          </div>
+        </header>
+
+        <main className="relative pt-20 bg-surface min-h-screen">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 pt-8 pb-24">
         {/* Cinema Dark Room Hero Header */}
         <section className="relative overflow-hidden rounded-2xl bg-surface-container-low p-6 border border-outline-variant/20">
           <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-primary/10 blur-3xl" />
@@ -237,6 +312,8 @@ export function U30GoldenDeskDark({
           {/* Side 4-Column Rail: Account Identity, Vault & Guard, Telegram & Billing */}
           <DeskDarkSideRail content={content} />
         </div>
+          </div>
+        </main>
       </div>
     </div>
   );

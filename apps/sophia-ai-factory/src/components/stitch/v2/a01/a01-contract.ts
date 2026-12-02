@@ -97,6 +97,26 @@ export interface A01Content {
   navItems: readonly A01AdminNavItem[];
   mobileNavItems: readonly A01AdminNavItem[];
   footerCaption: string;
+  overviewNavLabel: string;
+  topbarBreadcrumb: string;
+  inspectLabel: string;
+  d1Heading: string;
+  d1ConnectedBadge: string;
+  d1ConnectedDesc: string;
+  d1FailedBadge: string;
+  d1FailedDesc: string;
+  quiescenceOpenBadge: string;
+  quiescenceOpenDesc: string;
+  quiescenceActiveBadge: string;
+  quiescenceActiveDesc: string;
+  quiescenceUnknownBadge: string;
+  quiescenceUnknownDesc: string;
+  signupsHeading: string;
+  signupsSubtitle: string;
+  signupsEmptyTitle: string;
+  signupsEmptyDesc: string;
+  signupsErrorTitle: string;
+  signupsErrorDesc: string;
 }
 
 const A01_CONTENT_BY_LOCALE: Record<A01Locale, A01Content> = {
@@ -260,6 +280,28 @@ const A01_CONTENT_BY_LOCALE: Record<A01Locale, A01Content> = {
       },
     ],
     footerCaption: 'Sophia Quản trị • Trung tâm điều hành nền tảng',
+    overviewNavLabel: 'Tổng quan',
+    topbarBreadcrumb: 'QUẢN TRỊ / TRUNG TÂM ĐIỀU HÀNH',
+    inspectLabel: 'Kiểm tra',
+    d1Heading: 'Kết nối D1 & Mã bản dựng',
+    d1ConnectedBadge: 'Đã kết nối D1',
+    d1ConnectedDesc: 'Các truy vấn quản trị đang đọc dữ liệu thực trực tiếp từ Cloudflare D1.',
+    d1FailedBadge: 'Lỗi đọc dữ liệu D1',
+    d1FailedDesc:
+      'Một hoặc nhiều truy vấn D1 chưa phản hồi thành công. Trạng thái vận hành được giữ an toàn cho đến khi khôi phục.',
+    quiescenceOpenBadge: 'Đang mở luồng',
+    quiescenceOpenDesc: 'Trạng thái xác thực từ D1 cho thấy luồng xuất bản đang hoạt động bình thường.',
+    quiescenceActiveBadge: 'Đang tạm dừng',
+    quiescenceActiveDesc: 'Hệ thống đang chặn luồng xuất bản tự động theo cơ chế an toàn fail-closed.',
+    quiescenceUnknownBadge: 'Chưa xác minh',
+    quiescenceUnknownDesc:
+      'Không đọc được trạng thái tạm dừng xuất bản từ bộ lưu trữ chính. Kiểm tra ngay tại mục Giám sát.',
+    signupsHeading: 'Hồ sơ đăng ký gần đây',
+    signupsSubtitle: 'Dữ liệu thực từ bảng user_profiles',
+    signupsEmptyTitle: 'Chưa có hồ sơ người dùng nào',
+    signupsEmptyDesc: 'Hồ sơ người dùng mới tạo sẽ hiển thị tại đây ngay sau khi ghi vào D1.',
+    signupsErrorTitle: 'Không thể tải danh sách hồ sơ đăng ký',
+    signupsErrorDesc: 'Truy vấn bảng user_profiles thất bại trong lần tải này.',
   },
   en: {
     locale: 'en',
@@ -421,6 +463,28 @@ const A01_CONTENT_BY_LOCALE: Record<A01Locale, A01Content> = {
       },
     ],
     footerCaption: 'Sophia Admin • Platform Command Center',
+    overviewNavLabel: 'Overview',
+    topbarBreadcrumb: 'ADMIN / COMMAND CENTER',
+    inspectLabel: 'Inspect',
+    d1Heading: 'D1 Connectivity & Build SHA',
+    d1ConnectedBadge: 'D1 Connected',
+    d1ConnectedDesc: 'Admin telemetry queries are reading live records directly from Cloudflare D1.',
+    d1FailedBadge: 'D1 Read Degraded',
+    d1FailedDesc:
+      'One or more D1 queries failed during this render. Operational status is withheld until connectivity recovers.',
+    quiescenceOpenBadge: 'Open & Nominal',
+    quiescenceOpenDesc: 'Authoritative D1 state confirms publishing pipelines are open and nominal.',
+    quiescenceActiveBadge: 'Paused (Fail-Closed)',
+    quiescenceActiveDesc: 'Automated publishing is actively paused to protect downstream channels.',
+    quiescenceUnknownBadge: 'Unverified',
+    quiescenceUnknownDesc:
+      'Could not verify authoritative publishing quiescence state. Inspect System Monitoring immediately.',
+    signupsHeading: 'Recent User Signups',
+    signupsSubtitle: 'Live records from user_profiles',
+    signupsEmptyTitle: 'No user profiles recorded yet',
+    signupsEmptyDesc: 'New user profiles will appear here automatically once written to D1.',
+    signupsErrorTitle: 'Unable to load recent user signups',
+    signupsErrorDesc: 'Querying user_profiles failed during this render.',
   },
 };
 
@@ -436,15 +500,21 @@ export function formatA01Number(value: number, locale: A01Locale): string {
   return value.toLocaleString(getA01IntlLocale(locale));
 }
 
-export function formatA01Timestamp(epochSeconds: number, locale: A01Locale): string {
+function formatUtcStamp(date: Date): string {
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(date.getUTCDate()).padStart(2, '0');
+  const hh = String(date.getUTCHours()).padStart(2, '0');
+  const mm = String(date.getUTCMinutes()).padStart(2, '0');
+  return `${y}-${m}-${d} ${hh}:${mm} UTC`;
+}
+
+export function formatA01Timestamp(epochSeconds: number, _locale: A01Locale): string {
   if (!Number.isFinite(epochSeconds) || epochSeconds <= 0) {
     return '—';
   }
   const ms = epochSeconds > 1_000_000_000_000 ? epochSeconds : epochSeconds * 1000;
-  return new Intl.DateTimeFormat(getA01IntlLocale(locale), {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  }).format(new Date(ms));
+  return formatUtcStamp(new Date(ms));
 }
 
 export function formatA01DateValue(
@@ -468,10 +538,7 @@ export function formatA01DateValue(
   if (Number.isNaN(parsed.getTime())) {
     return '—';
   }
-  return new Intl.DateTimeFormat(getA01IntlLocale(locale), {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  }).format(parsed);
+  return formatUtcStamp(parsed);
 }
 
 export function resolveA01QuiescenceStatus(
