@@ -6,6 +6,7 @@
 
 import type { D1Database } from '@/seed/db/client';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { isUserAdminWithRole } from '@/seed/auth/is-user-admin';
 import { success, failure, type Result } from '@/seed/types/result';
 import type { OrgRole } from '@/seed/types/rbac-matrix';
 import { canConfigureWebhooks } from '@/tree/rbac/permissions';
@@ -23,8 +24,9 @@ export async function verifyWebhookAccess(
     return failure({ code: 'UNAUTHORIZED', message: 'Authentication required' });
   }
 
-  // System admin override
-  if ((user as { role?: string }).role === 'admin') {
+  // System admin override (DB-verified Platform Super Admin only)
+  const { isAdmin } = await isUserAdminWithRole(user);
+  if (isAdmin) {
     return success({ userId: user.id, role: 'owner' });
   }
 

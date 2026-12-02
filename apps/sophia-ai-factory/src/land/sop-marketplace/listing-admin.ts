@@ -31,12 +31,12 @@ export async function approveListingAdmin(
     if (!user) {
       return failure({ code: 'NOT_AUTHENTICATED', message: 'Authentication required' });
     }
+    if (!CREATOR_MARKETPLACE_V2_ENABLED) {
+      return failure(marketplaceTemporarilyUnavailableError());
+    }
     const { isAdmin } = await isUserAdminWithRole(user);
     if (!isAdmin) {
       return failure({ code: 'FORBIDDEN', message: 'Platform administrator privileges required' });
-    }
-    if (!CREATOR_MARKETPLACE_V2_ENABLED) {
-      return failure(marketplaceTemporarilyUnavailableError());
     }
 
     const d1 = await getD1();
@@ -86,12 +86,12 @@ export async function rejectListingAdmin(
     if (!user) {
       return failure({ code: 'NOT_AUTHENTICATED', message: 'Authentication required' });
     }
+    if (!CREATOR_MARKETPLACE_V2_ENABLED) {
+      return failure(marketplaceTemporarilyUnavailableError());
+    }
     const { isAdmin } = await isUserAdminWithRole(user);
     if (!isAdmin) {
       return failure({ code: 'FORBIDDEN', message: 'Platform administrator privileges required' });
-    }
-    if (!CREATOR_MARKETPLACE_V2_ENABLED) {
-      return failure(marketplaceTemporarilyUnavailableError());
     }
 
     const d1 = await getD1();

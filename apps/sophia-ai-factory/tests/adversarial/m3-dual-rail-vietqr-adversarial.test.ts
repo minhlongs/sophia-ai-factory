@@ -474,8 +474,9 @@ describe('Challenger 2 Empirical Verification: Milestone 3 (R3 Dual-Rail Payouts
         .prepare('SELECT pending_payout_cents FROM affiliate_partners WHERE id = ?')
         .get('p_vqr_exec') as { pending_payout_cents: number };
 
+      // USDT is deducted on confirmed payout; VietQR remains pending until manual bank settlement
       expect(partnerUsdt.pending_payout_cents).toBe(0);
-      expect(partnerVqr.pending_payout_cents).toBe(0);
+      expect(partnerVqr.pending_payout_cents).toBe(20000);
 
       // Verify audit export record was created in affiliate_payout_exports
       const exportRecord = rawDb
@@ -509,11 +510,11 @@ describe('Challenger 2 Empirical Verification: Milestone 3 (R3 Dual-Rail Payouts
       // because id `export_${batch.batchId}_VIETQR` is PRIMARY KEY in SQLite
       await expect(executeDualRailBatch(d1, batch)).rejects.toThrow(/UNIQUE constraint failed/i);
 
-      // Balances remain 0 and do not go negative due to MAX(0, pending_payout_cents - ?)
+      // VietQR balance remains pending until verified bank settlement confirmation
       const partnerVqr = rawDb
         .prepare('SELECT pending_payout_cents FROM affiliate_partners WHERE id = ?')
         .get('p_vqr_exec') as { pending_payout_cents: number };
-      expect(partnerVqr.pending_payout_cents).toBe(0);
+      expect(partnerVqr.pending_payout_cents).toBe(20000);
 
       multiPayoutSpy.mockRestore();
     });
@@ -533,11 +534,11 @@ describe('Challenger 2 Empirical Verification: Milestone 3 (R3 Dual-Rail Payouts
 
       await executeDualRailBatch(d1, batch1);
 
-      // Since pending balances are now 0, querying for a new batch returns 0 items
+      // Confirmed USDT item is cleared; VietQR item remains pending until bank settlement
       const batch2 = await createDualRailPayoutBatch(d1);
-      expect(batch2.items.length).toBe(0);
+      expect(batch2.items.length).toBe(1);
       expect(batch2.totalUsdtAmount).toBe(0);
-      expect(batch2.totalVndAmount).toBe(0);
+      expect(batch2.totalVndAmount).toBeGreaterThan(0);
     });
   });
 });

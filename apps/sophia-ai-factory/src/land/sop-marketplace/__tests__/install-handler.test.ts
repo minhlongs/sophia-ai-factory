@@ -115,6 +115,10 @@ vi.mock('@/seed/auth/better-auth-session', () => ({
   getCurrentUser: vi.fn(),
 }));
 
+vi.mock('@/seed/auth/is-user-admin', () => ({
+  isUserAdminWithRole: vi.fn().mockResolvedValue({ isAdmin: true, dbRole: 'admin' }),
+}));
+
 vi.mock('@/seed/db/client', () => ({
   getD1: vi.fn(),
 }));
