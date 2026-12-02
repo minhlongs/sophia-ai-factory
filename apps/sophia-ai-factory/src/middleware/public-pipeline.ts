@@ -23,10 +23,12 @@ function stripLocalePrefix(pathname: string) {
     SUPPORTED_LOCALE_SET.has(parts[1]) &&
     BARE_AUTH_APP_ROUTES.has(parts[2])
   ) {
-    const rest = parts.slice(2).join('/');
+    const rest = parts.slice(2).join('/').replace(/\/+$/, '');
     if (
       rest === 'settings/system-health' ||
       rest === 'settings/usage' ||
+      rest === 'settings/white-label' ||
+      rest === 'checkout/failure' ||
       rest.startsWith('affiliates/invite/')
     ) {
       return null;

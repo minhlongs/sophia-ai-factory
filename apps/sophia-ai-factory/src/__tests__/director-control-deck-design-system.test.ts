@@ -51,8 +51,8 @@ describe("Director's Control Deck Design System Verification", () => {
     expect(globalsCss).toContain('.studio-glass {');
   });
 
-  it('includes Inter for UI/body text and JetBrains Mono for code & telemetry (Founder Decision 2)', () => {
-    expect(globalsCss).toContain("font-family: 'Inter'");
+  it('includes Google Sans Flex (with Inter fallback) for UI/body text and JetBrains Mono for code & telemetry', () => {
+    expect(globalsCss).toContain("font-family: 'Google Sans Flex', 'Inter'");
     expect(globalsCss).toContain("'JetBrains Mono'");
     expect(globalsCss).not.toContain("'Plus Jakarta Sans'");
     expect(globalsCss).not.toContain("'Be Vietnam Pro'");
