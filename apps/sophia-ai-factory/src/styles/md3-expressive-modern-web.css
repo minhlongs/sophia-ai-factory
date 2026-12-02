@@ -138,35 +138,35 @@
 }
 
 .font-title-md {
-  font-family: var(--font-sans, 'Inter', system-ui, sans-serif);
+  font-family: var(--font-sans, 'Google Sans Flex', 'Inter', system-ui, sans-serif);
   font-size: 1rem;
   line-height: 1.5;
   font-weight: 600;
 }
 
 .font-body-lg {
-  font-family: var(--font-sans, 'Inter', system-ui, sans-serif);
+  font-family: var(--font-sans, 'Google Sans Flex', 'Inter', system-ui, sans-serif);
   font-size: 1rem;
   line-height: 1.5;
   font-weight: 400;
 }
 
 .font-body-md {
-  font-family: var(--font-sans, 'Inter', system-ui, sans-serif);
+  font-family: var(--font-sans, 'Google Sans Flex', 'Inter', system-ui, sans-serif);
   font-size: 0.875rem;
   line-height: 1.43;
   font-weight: 400;
 }
 
 .font-body-sm {
-  font-family: var(--font-sans, 'Inter', system-ui, sans-serif);
+  font-family: var(--font-sans, 'Google Sans Flex', 'Inter', system-ui, sans-serif);
   font-size: 0.75rem;
-  line-height: 1.33;
+  line-height: 1.4;
   font-weight: 400;
 }
 
 .font-label-lg {
-  font-family: var(--font-sans, 'Inter', system-ui, sans-serif);
+  font-family: var(--font-sans, 'Google Sans Flex', 'Inter', system-ui, sans-serif);
   font-size: 0.875rem;
   line-height: 1.43;
   font-weight: 500;
@@ -174,24 +174,24 @@
 }
 
 .font-label-md {
-  font-family: var(--font-sans, 'Inter', system-ui, sans-serif);
+  font-family: var(--font-sans, 'Google Sans Flex', 'Inter', system-ui, sans-serif);
   font-size: 0.75rem;
-  line-height: 1.33;
+  line-height: 1.4;
   font-weight: 500;
   letter-spacing: 0.02em;
 }
 
 .font-label-sm {
-  font-family: var(--font-sans, 'Inter', system-ui, sans-serif);
+  font-family: var(--font-sans, 'Google Sans Flex', 'Inter', system-ui, sans-serif);
   font-size: 0.6875rem;
-  line-height: 1.27;
+  line-height: 1.4;
   font-weight: 500;
   letter-spacing: 0.03em;
 }
 
 .font-code {
   font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 /* ── MD3 Canonical Adaptive Pane Layout (8dp Grid + Sophia Layout Variants) ── */
