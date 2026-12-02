@@ -29,7 +29,7 @@ export async function dispatchExecutiveDigest(
   const periodStart = now - periodDuration;
   const periodEnd = now;
 
-  let orgsQuery = `SELECT id, name, slug, plan AS tier FROM organizations WHERE 1 = 1`;
+  let orgsQuery = `SELECT * FROM organizations WHERE 1 = 1`;
   const queryParams: unknown[] = [];
 
   if (options.orgId) {
@@ -40,7 +40,7 @@ export async function dispatchExecutiveDigest(
   const { results: orgs } = await db
     .prepare(orgsQuery)
     .bind(...queryParams)
-    .all<{ id: string; name: string; slug: string; tier: string }>();
+    .all<{ id: string; name: string; slug: string; plan?: string | null; tier?: string | null }>();
 
   const receipt: DigestDeliveryReceipt = {
     cadence,
