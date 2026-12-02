@@ -1,12 +1,17 @@
 /**
  * GET /api/v1/advisor/revenue — Revenue Advisor aggregated data.
  * Auth: Better Auth session + ENTERPRISE+ tier gate.
+ * Isolation: Platform-wide revenue is restricted to verified Platform Super Admins
+ * (`user_profiles.role === 'admin'`). Non-admin callers receive only their
+ * server-verified tenant's commission summary.
  */
 
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { isUserAdminWithRole } from '@/seed/auth/is-user-admin';
+import { resolveRequestWorkspace } from '@/seed/auth/workspace-access';
 import { resolveUserTier } from '@/seed/db/resolve-user-tier';
-import { checkAdmin, canAccessRevenue } from '@/land/analytics/rbac';
+import { canAccessRevenue } from '@/land/analytics/rbac';
 import { fetchRevenueSnapshot } from '@/land/analytics/queries/revenue-nowpayments';
 import { fetchUnifiedRevenue } from '@/land/analytics/queries/revenue-unified-query';
 import { getD1 } from '@/seed/db/client';
@@ -23,22 +28,43 @@ interface CommissionSummary {
   total_entries: number;
 }
 
-async function getCommissionAggregate(): Promise<CommissionSummary> {
-  const _db = await getD1();
-  if (!_db) throw new Error('D1 binding not available');
-  const db = _db;
-  const result = await db
-    .prepare(
-      `SELECT status,
-              SUM(commission_cents - withheld_cents) AS net_cents,
-              COUNT(*) AS cnt
-       FROM commission_ledger
-       GROUP BY status`,
-    )
-    .all<{ status: string; net_cents: number; cnt: number }>();
+interface CommissionAggregateRow {
+  status: string;
+  net_cents: number;
+  cnt: number;
+}
+
+async function getCommissionAggregate(tenantId?: string): Promise<CommissionSummary> {
+  const db = await getD1();
+  if (!db) throw new Error('D1 binding not available');
+
+  const result = tenantId
+    ? await db
+        .prepare(
+          `SELECT status,
+                  SUM(commission_cents - withheld_cents) AS net_cents,
+                  COUNT(*) AS cnt
+           FROM commission_ledger
+           WHERE tenant_id = ?
+           GROUP BY status`,
+        )
+        .bind(tenantId)
+        .all<CommissionAggregateRow>()
+    : await db
+        .prepare(
+          `SELECT status,
+                  SUM(commission_cents - withheld_cents) AS net_cents,
+                  COUNT(*) AS cnt
+           FROM commission_ledger
+           GROUP BY status`,
+        )
+        .all<CommissionAggregateRow>();
 
   const rows = result.results ?? [];
-  let pending = 0, payable = 0, paid = 0, total = 0;
+  let pending = 0;
+  let payable = 0;
+  let paid = 0;
+  let total = 0;
   for (const r of rows) {
     const usd = (r.net_cents ?? 0) / 100;
     total += r.cnt ?? 0;
@@ -51,7 +77,7 @@ async function getCommissionAggregate(): Promise<CommissionSummary> {
   return { pending_usd: pending, payable_usd: payable, paid_usd: paid, total_entries: total };
 }
 
-export async function GET(): Promise<NextResponse> {
+export async function GET(request?: NextRequest): Promise<NextResponse> {
   let user: Awaited<ReturnType<typeof getCurrentUser>> | null = null;
   try {
     user = await getCurrentUser();
@@ -59,32 +85,63 @@ export async function GET(): Promise<NextResponse> {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   let tier: Tier = 'BASIC';
-  let isAdmin = false;
+  let isPlatformAdmin = false;
   try {
-    tier = await resolveUserTier(user.id);
-    isAdmin = tier === 'MASTER' || await checkAdmin(user.id);
+    const [resolvedTier, adminCheck] = await Promise.all([
+      resolveUserTier(user.id),
+      isUserAdminWithRole(user),
+    ]);
+    tier = resolvedTier;
+    isPlatformAdmin = adminCheck.isAdmin;
   } catch (err) {
     logger.error('[API] Failed to resolve tier/admin', { error: getErrorMessage(err) });
   }
 
-  if (!canAccessRevenue(tier, isAdmin)) {
+  if (!canAccessRevenue(tier, isPlatformAdmin)) {
     return NextResponse.json({ error: 'Upgrade to ENTERPRISE to access Revenue Advisor' }, { status: 403 });
   }
 
   try {
-    const [snapshot, unified, commissions] = await Promise.all([
-      fetchRevenueSnapshot('30d'),
-      fetchUnifiedRevenue(30),
-      getCommissionAggregate(),
-    ]);
+    if (isPlatformAdmin) {
+      const [snapshot, unified, commissions] = await Promise.all([
+        fetchRevenueSnapshot('30d'),
+        fetchUnifiedRevenue(30),
+        getCommissionAggregate(),
+      ]);
 
-    const totalCustomers = snapshot.byTier.reduce((s, r) => s + r.customers, 0);
+      const totalCustomers = snapshot.byTier.reduce((s, r) => s + r.customers, 0);
+
+      return NextResponse.json({
+        scope: 'platform',
+        snapshot,
+        unified,
+        commissions,
+        totalCustomers,
+      });
+    }
+
+    const workspace = await resolveRequestWorkspace({
+      userId: user.id,
+      headers: request?.headers,
+      cookies: request?.cookies,
+    });
+
+    if (!workspace.ok) {
+      return NextResponse.json(
+        { error: workspace.error, code: workspace.code },
+        { status: workspace.status },
+      );
+    }
+
+    const commissions = await getCommissionAggregate(workspace.workspaceId);
 
     return NextResponse.json({
-      snapshot,
-      unified,
+      scope: 'tenant',
+      tenantId: workspace.workspaceId,
+      snapshot: null,
+      unified: null,
       commissions,
-      totalCustomers,
+      totalCustomers: 0,
     });
   } catch (err) {
     logger.error('[API] GET /advisor/revenue failed', { error: getErrorMessage(err) });

@@ -20,11 +20,11 @@ export const ROLE_HIERARCHY = WORKSPACE_ROLE_HIERARCHY;
 
 /**
  * Normalizes input role string to canonical WorkspaceRole (case-insensitive, trimmed).
- * Defaults to fallback ('MEMBER' by default for backward compatibility, or 'VIEWER' for least-privilege).
+ * Fails closed to lowest privilege ('VIEWER') for unknown, empty, or unsupported roles.
  */
 export function normalizeWorkspaceRole(
   role: string | null | undefined,
-  fallback: WorkspaceRole = 'MEMBER'
+  fallback: WorkspaceRole = 'VIEWER'
 ): WorkspaceRole {
   if (!role || typeof role !== 'string') return fallback;
   const upper = role.trim().toUpperCase();

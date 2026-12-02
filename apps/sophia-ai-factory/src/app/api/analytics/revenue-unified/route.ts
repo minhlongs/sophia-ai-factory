@@ -2,7 +2,7 @@
  * GET /api/analytics/revenue-unified
  *
  * Unified revenue by vertical (saas / crypto / product) aggregated by day.
- * Admin or ENTERPRISE/MASTER only.
+ * Platform Admin only (returns platform-wide revenue across all tenants).
  *
  * Query params:
  *   period — '7d' | '30d' | '90d'  (default: '30d')
@@ -17,8 +17,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
-import { resolveUserTier } from '@/seed/db/resolve-user-tier';
-import { checkAdmin, canAccessRevenue } from '@/land/analytics/rbac';
+import { checkAdmin } from '@/land/analytics/rbac';
 import { fetchUnifiedRevenue } from '@/land/analytics/queries/revenue-unified-query';
 import { logger } from '@/seed/utils/logger-utility';
 
@@ -58,15 +57,11 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // RBAC — same gate as /api/analytics/revenue
-    const [userTier, isAdmin] = await Promise.all([
-      resolveUserTier(user.id),
-      checkAdmin(user.id),
-    ]);
-
-    if (!canAccessRevenue(userTier, isAdmin)) {
+    // RBAC — platform-wide unified revenue across all tenants is admin-only
+    const isAdmin = await checkAdmin(user.id);
+    if (!isAdmin) {
       return NextResponse.json(
-        { error: 'Forbidden — ENTERPRISE tier or admin required' },
+        { error: 'Forbidden — platform admin role required' },
         { status: 403 },
       );
     }

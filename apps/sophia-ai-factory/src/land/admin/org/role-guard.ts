@@ -1,9 +1,8 @@
 /**
  * role-guard.ts — Land Layer
- * MASTER-tier authorization guard for organization management
+ * Platform Super Admin authorization guard for cross-organization management
  */
 
-import { getD1 } from '@/seed/db/client';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { isUserAdminWithRole } from '@/seed/auth/is-user-admin';
 import { success, failure, type Result } from '@/seed/types/result';
@@ -11,7 +10,9 @@ import { logger } from '@/seed/utils/logger-utility';
 import { toError } from '@/seed/utils/to-error';
 
 /**
- * Authorization helper: verifies current session user has admin or MASTER tier.
+ * Authorization helper: verifies current session user is a Platform Super Admin
+ * (user_profiles.role === 'admin'). Commercial subscription tiers (including MASTER)
+ * do NOT grant cross-organization platform admin privileges.
  */
 export async function requireMaster(): Promise<
   Result<{ userId: string }, { code: string; message: string }>
@@ -23,22 +24,11 @@ export async function requireMaster(): Promise<
     }
 
     const { isAdmin } = await isUserAdminWithRole(user);
-    if (isAdmin || user.role === 'admin') {
-      return success({ userId: user.id });
-    }
-
-    const db = await getD1();
-    if (!db) {
-      return failure({ code: 'DB_UNAVAILABLE', message: 'Database not available' });
-    }
-
-    const tierRow = await db
-      .prepare('SELECT tier FROM subscriptions WHERE user_id = ?1 AND status = \'active\' LIMIT 1')
-      .bind(user.id)
-      .first<{ tier: string }>();
-
-    if (!tierRow || tierRow.tier !== 'MASTER') {
-      return failure({ code: 'FORBIDDEN', message: 'MASTER tier required' });
+    if (!isAdmin) {
+      return failure({
+        code: 'FORBIDDEN',
+        message: 'Platform admin privileges required',
+      });
     }
 
     return success({ userId: user.id });

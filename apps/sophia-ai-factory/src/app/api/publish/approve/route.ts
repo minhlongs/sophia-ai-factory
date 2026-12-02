@@ -71,6 +71,16 @@ export async function POST(request: NextRequest) {
   }
   const { workspaceId } = workspace;
 
+  if (!workspace.isSolo) {
+    const isReviewer = await verifyWorkspaceRole(workspaceId, user.id, 'ADMIN', db);
+    if (!isReviewer) {
+      return NextResponse.json(
+        { error: 'Only workspace owner or admin can resolve publish approvals' },
+        { status: 403 },
+      );
+    }
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -117,16 +127,6 @@ export async function POST(request: NextRequest) {
       }
 
       return NextResponse.json({ approved: true, jobId: job.id, provider: job.provider });
-    }
-
-    if (!workspace.isSolo) {
-      const isReviewer = await verifyWorkspaceRole(workspaceId, user.id, 'ADMIN', db);
-      if (!isReviewer) {
-        return NextResponse.json(
-          { error: 'Only workspace owner or admin can resolve publish approvals' },
-          { status: 403 },
-        );
-      }
     }
 
     if (job.provider.toLowerCase() === 'tiktok') {

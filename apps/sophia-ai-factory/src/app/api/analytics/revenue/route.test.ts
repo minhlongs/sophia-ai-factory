@@ -117,19 +117,15 @@ describe('GET /api/analytics/revenue', () => {
     expect(res.status).toBe(403);
   });
 
-  it('returns 200 with RevenueSnapshot for ENTERPRISE user', async () => {
+  it('returns 403 for non-admin ENTERPRISE user to prevent cross-tenant revenue disclosure', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue({ id: 'u1', email: 'a@b.com' });
     vi.mocked(resolveUserTier).mockResolvedValue('ENTERPRISE');
     vi.mocked(checkAdmin).mockResolvedValue(false);
     vi.mocked(canAccessRevenue).mockReturnValue(true);
-    vi.mocked(fetchRevenueSnapshot).mockResolvedValue(mockSnapshot);
 
     const res = await GET(makeRequest({ period: '30d' }));
-    expect(res.status).toBe(200);
-    const body = await res.json() as RevenueSnapshot & { metadata: unknown };
-    expect(body.mrr).toBe(4_799);
-    expect(body.arr).toBe(57_588);
-    expect(body.metadata).toBeDefined();
+    expect(res.status).toBe(403);
+    expect(fetchRevenueSnapshot).not.toHaveBeenCalled();
   });
 
   it('ARR equals MRR × 12', async () => {

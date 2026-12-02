@@ -50,12 +50,12 @@ describe('workspace-access: Role Hierarchy & Normalization', () => {
     expect(normalizeWorkspaceRole('VIEWER')).toBe('VIEWER');
   });
 
-  it('defaults invalid, empty, or nullish inputs to MEMBER', () => {
-    expect(normalizeWorkspaceRole(null)).toBe('MEMBER');
-    expect(normalizeWorkspaceRole(undefined)).toBe('MEMBER');
-    expect(normalizeWorkspaceRole('')).toBe('MEMBER');
-    expect(normalizeWorkspaceRole('unknown_role')).toBe('MEMBER');
-    expect(normalizeWorkspaceRole('superadmin')).toBe('MEMBER');
+  it('fails closed to VIEWER for invalid, empty, or nullish inputs', () => {
+    expect(normalizeWorkspaceRole(null)).toBe('VIEWER');
+    expect(normalizeWorkspaceRole(undefined)).toBe('VIEWER');
+    expect(normalizeWorkspaceRole('')).toBe('VIEWER');
+    expect(normalizeWorkspaceRole('unknown_role')).toBe('VIEWER');
+    expect(normalizeWorkspaceRole('superadmin')).toBe('VIEWER');
   });
 
   it('correctly evaluates hasMinimumRole', () => {
@@ -188,7 +188,7 @@ describe('workspace-access: Verification Functions', () => {
     expect(owner).toEqual({ role: 'OWNER' });
 
     const empty = await getWorkspaceMembership('ws_1', 'u_empty', mockDb as never);
-    expect(empty).toEqual({ role: 'MEMBER' }); // defaults to MEMBER on empty row
+    expect(empty).toEqual({ role: 'VIEWER' }); // fails closed to VIEWER on empty row
   });
 
   it('returns null when user is not a member of the workspace (cross-tenant rejection)', async () => {
