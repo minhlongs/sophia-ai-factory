@@ -28,9 +28,9 @@ vi.mock('@/seed/auth/better-auth-session', () => ({
   getCurrentUser: getCurrentUserMock,
 }));
 
-const resolveUserTierMock = vi.fn();
-vi.mock('@/seed/db/resolve-user-tier', () => ({
-  resolveUserTier: resolveUserTierMock,
+const isUserAdminWithRoleMock = vi.fn();
+vi.mock('@/seed/auth/is-user-admin', () => ({
+  isUserAdminWithRole: isUserAdminWithRoleMock,
 }));
 
 const SAMPLE_USER: User = {
@@ -46,7 +46,7 @@ const SAMPLE_USER: User = {
 beforeEach(() => {
   redirectMock.mockClear();
   getCurrentUserMock.mockReset();
-  resolveUserTierMock.mockReset();
+  isUserAdminWithRoleMock.mockReset();
 });
 
 describe('requireMasterTier', () => {
@@ -56,12 +56,12 @@ describe('requireMasterTier', () => {
 
     await expect(requireMasterTier()).rejects.toThrow(/NEXT_REDIRECT:\/vi\/login/);
     expect(redirectMock).toHaveBeenCalledWith('/vi/login');
-    expect(resolveUserTierMock).not.toHaveBeenCalled();
+    expect(isUserAdminWithRoleMock).not.toHaveBeenCalled();
   });
 
-  it('redirects to deny URL when user has non-MASTER tier', async () => {
+  it('redirects to deny URL when user is not a verified Platform Super Admin', async () => {
     getCurrentUserMock.mockResolvedValue(SAMPLE_USER);
-    resolveUserTierMock.mockResolvedValue('PREMIUM');
+    isUserAdminWithRoleMock.mockResolvedValue({ isAdmin: false, role: 'user' });
     const { requireMasterTier } = await import('../require-master-tier');
 
     await expect(requireMasterTier()).rejects.toThrow(
@@ -70,9 +70,9 @@ describe('requireMasterTier', () => {
     expect(redirectMock).toHaveBeenCalledWith('/dashboard?error=admin_required');
   });
 
-  it('redirects to deny URL when tier is BASIC', async () => {
+  it('redirects to deny URL for MASTER commercial tier user without admin DB role', async () => {
     getCurrentUserMock.mockResolvedValue(SAMPLE_USER);
-    resolveUserTierMock.mockResolvedValue('BASIC');
+    isUserAdminWithRoleMock.mockResolvedValue({ isAdmin: false, role: 'user' });
     const { requireMasterTier } = await import('../require-master-tier');
 
     await expect(requireMasterTier()).rejects.toThrow(
@@ -80,9 +80,9 @@ describe('requireMasterTier', () => {
     );
   });
 
-  it('returns user when tier is MASTER', async () => {
+  it('returns user when verified Platform Super Admin', async () => {
     getCurrentUserMock.mockResolvedValue(SAMPLE_USER);
-    resolveUserTierMock.mockResolvedValue('MASTER');
+    isUserAdminWithRoleMock.mockResolvedValue({ isAdmin: true, role: 'admin' });
     const { requireMasterTier } = await import('../require-master-tier');
 
     const user = await requireMasterTier();
@@ -100,9 +100,9 @@ describe('requireMasterTier', () => {
     expect(redirectMock).toHaveBeenCalledWith('/sign-in?next=/dashboard/admin');
   });
 
-  it('honors custom denyRedirect when tier denied', async () => {
+  it('honors custom denyRedirect when non-admin denied', async () => {
     getCurrentUserMock.mockResolvedValue(SAMPLE_USER);
-    resolveUserTierMock.mockResolvedValue('ENTERPRISE');
+    isUserAdminWithRoleMock.mockResolvedValue({ isAdmin: false, role: 'user' });
     const { requireMasterTier } = await import('../require-master-tier');
 
     await expect(

@@ -36,8 +36,6 @@ export async function queueBatch(input: BatchQueueInput): Promise<{ externalPaym
     return { externalPaymentId: existing.external_payment_id ?? 'in_progress' };
   }
 
-  const now = Math.floor(Date.now() / 1000);
-
   await db
     .prepare(`UPDATE payout_batches SET status = 'sending' WHERE id = ?`)
     .bind(input.batchId)

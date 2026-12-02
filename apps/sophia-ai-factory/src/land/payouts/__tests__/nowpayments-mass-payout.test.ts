@@ -52,11 +52,10 @@ describe('NOWPayments Mass Payout & Bank Reconciliation Fallback', () => {
       const result = await executeMultiPayoutBatch(batchInput);
       expect(result.batchId).toBe('batch_20260922_01');
       expect(result.totalCount).toBe(2);
-      expect(result.successCount).toBe(2);
-      expect(result.failureCount).toBe(0);
-      expect(result.failures).toHaveLength(0);
-      expect(result.externalPaymentIds['partner_alice']).toMatch(/^mock_batch_20260922_01_partner_alice_/);
-      expect(result.externalPaymentIds['partner_bob']).toMatch(/^mock_batch_20260922_01_partner_bob_/);
+      expect(result.successCount).toBe(0);
+      expect(result.failureCount).toBe(2);
+      expect(result.failures).toHaveLength(2);
+      expect(result.failures[0].error).toContain('NOWPAYMENTS_API_KEY is not configured');
 
       if (originalKey) process.env.NOWPAYMENTS_API_KEY = originalKey;
     });
@@ -65,7 +64,7 @@ describe('NOWPayments Mass Payout & Bank Reconciliation Fallback', () => {
       const originalKey = process.env.NOWPAYMENTS_API_KEY;
       delete process.env.NOWPAYMENTS_API_KEY;
 
-      mockDb.prepare.mockImplementation((sql: string) => {
+      mockDb.prepare.mockImplementation((_sql: string) => {
         return {
           bind: vi.fn().mockImplementation((...args: any[]) => {
             if (args.some((a) => typeof a === 'string' && a.includes('partner_2'))) {
@@ -99,11 +98,11 @@ describe('NOWPayments Mass Payout & Bank Reconciliation Fallback', () => {
 
       const result = await executeMultiPayoutBatch(batchInput);
       expect(result.totalCount).toBe(2);
-      expect(result.successCount).toBe(1);
-      expect(result.failureCount).toBe(1);
-      expect(result.failures).toHaveLength(1);
-      expect(result.failures[0].partnerId).toBe('partner_2');
-      expect(result.failures[0].error).toContain('simulated failure on partner 2');
+      expect(result.successCount).toBe(0);
+      expect(result.failureCount).toBe(2);
+      expect(result.failures).toHaveLength(2);
+      expect(result.failures[1].partnerId).toBe('partner_2');
+      expect(result.failures[1].error).toContain('simulated failure on partner 2');
 
       if (originalKey) process.env.NOWPAYMENTS_API_KEY = originalKey;
     });

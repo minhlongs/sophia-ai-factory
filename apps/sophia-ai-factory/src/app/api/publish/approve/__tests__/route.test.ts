@@ -115,6 +115,7 @@ describe('POST /api/publish/approve', () => {
       );
       CREATE TABLE videos (
         id TEXT PRIMARY KEY,
+        user_id TEXT,
         video_url TEXT
       );
     `);
@@ -216,7 +217,7 @@ describe('POST /api/publish/approve', () => {
       )
       .run();
     sqlite
-      .prepare(`INSERT INTO whatsapp_templates (user_id, whatsapp_approved) VALUES ('user-1', 0)`)
+      .prepare(`INSERT INTO whatsapp_templates (user_id, whatsapp_approved) VALUES ('ws-1', 0)`)
       .run();
 
     const res = await POST(makeRequest({ jobId: 'job-wa' }));
@@ -228,7 +229,7 @@ describe('POST /api/publish/approve', () => {
     });
 
     const row = sqlite
-      .prepare(`SELECT whatsapp_approved FROM whatsapp_templates WHERE user_id = 'user-1'`)
+      .prepare(`SELECT whatsapp_approved FROM whatsapp_templates WHERE user_id = 'ws-1'`)
       .get() as { whatsapp_approved: number };
     expect(row.whatsapp_approved).toBe(1);
     expect(mocks.resolveAndAnnouncePublishApproval).not.toHaveBeenCalled();
@@ -283,6 +284,12 @@ describe('POST /api/publish/approve', () => {
       .prepare(
         `INSERT INTO publishing_jobs (id, tenant_id, video_id, channel_id, provider, status)
          VALUES ('job-tt', 'ws-1', 'vid-1', 'ch-tt', 'tiktok', 'pending_approval')`,
+      )
+      .run();
+    sqlite
+      .prepare(
+        `INSERT INTO videos (id, user_id, video_url)
+         VALUES ('vid-1', 'ws-1', 'https://cdn.example.com/v1.mp4')`,
       )
       .run();
     sqlite
@@ -342,7 +349,7 @@ describe('POST /api/publish/approve', () => {
       )
       .run();
     sqlite
-      .prepare(`INSERT INTO videos (id, video_url) VALUES ('vid-1', 'https://cdn.example.com/yt.mp4')`)
+      .prepare(`INSERT INTO videos (id, user_id, video_url) VALUES ('vid-1', 'ws-team', 'https://cdn.example.com/yt.mp4')`)
       .run();
 
     const res = await POST(makeRequest({ jobId: 'job-yt' }));
