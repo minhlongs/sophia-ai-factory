@@ -49,6 +49,11 @@ vi.mock('@/seed/db/client', () => ({
   getD1: mocks.mockGetD1,
   createServerClient: vi.fn().mockReturnValue({
     from: vi.fn().mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          single: vi.fn().mockResolvedValue({ data: { role: 'user' }, error: null }),
+        }),
+      }),
       insert: vi.fn().mockReturnValue({
         select: vi.fn().mockReturnValue({
           single: vi.fn().mockResolvedValue({ data: {}, error: null }),
