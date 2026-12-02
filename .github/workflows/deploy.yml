@@ -175,6 +175,14 @@ jobs:
           node scripts/inject-scheduled-handler.mjs
           bash scripts/strip-ssr-bloat.sh --post-opennext
 
+      - name: 'Stage 2a-pre-collect: Collect Live Pre-Mutation D1 Evidence (Read-Only)'
+        if: ${{ inputs.dry_run != true }}
+        run: node scripts/collect-d1-schema-snapshot.mjs --db-name sophia-raas-db --target-env production --config wrangler.toml --remote --ledger-file /tmp/d1-pre-ledger.json --schema-file /tmp/d1-pre-schema.json
+
+      - name: 'Stage 2a-pre: Pre-Mutation Binding & Manifest Guard (Fail-Closed)'
+        if: ${{ inputs.dry_run != true }}
+        run: node scripts/verify-deployment-schema-guard.mjs --mode pre-mutation --target-env production --db-name sophia-raas-db --manifest migrations/manifest.json --ledger-file /tmp/d1-pre-ledger.json --schema-file /tmp/d1-pre-schema.json
+
       - name: 'Stage 2a: D1 Delta Migration (sophia-raas-db)'
         if: ${{ inputs.skip_migrations != true && inputs.dry_run != true }}
         env:
@@ -202,8 +210,16 @@ jobs:
             echo "❌ CRITICAL: Live SHA '$PREV_SHA' does not resolve to a commit in this checkout. Aborting before D1 migrations and Worker deploy." >&2
             exit 1
           fi
-          echo "Applying D1 delta migrations since $PREV_SHA..."
-          bash scripts/apply-migrations.sh "$PREV_SHA"
+          echo "Applying target-aware D1 migrations for production (sophia-raas-db) since $PREV_SHA..."
+          TARGET_ENV=production DB_NAME=sophia-raas-db bash scripts/apply-migrations.sh "$PREV_SHA"
+
+      - name: 'Stage 2d-collect: Collect Live Post-Mutation D1 Evidence (Read-Only)'
+        if: ${{ inputs.dry_run != true }}
+        run: node scripts/collect-d1-schema-snapshot.mjs --db-name sophia-raas-db --target-env production --config wrangler.toml --remote --ledger-file /tmp/d1-post-ledger.json --schema-file /tmp/d1-post-schema.json
+
+      - name: 'Stage 2d: Permanent Deployment Schema Guard (Fail-Closed)'
+        if: ${{ inputs.dry_run != true }}
+        run: node scripts/verify-deployment-schema-guard.mjs --target-env production --db-name sophia-raas-db --manifest migrations/manifest.json --ledger-file /tmp/d1-post-ledger.json --schema-file /tmp/d1-post-schema.json --skip-migrations "${{ inputs.skip_migrations }}"
 
       # ── Stage 3: Edge Deploy & Metadata Injection ──
       - name: 'Stage 3a: Deploy Worker to Cloudflare Edge'

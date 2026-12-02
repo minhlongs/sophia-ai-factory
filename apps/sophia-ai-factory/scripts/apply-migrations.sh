@@ -11,6 +11,17 @@ REF="${1:-HEAD~1}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR/.."
 DB_NAME="${DB_NAME:-sophia-raas-db}"
+if [ -z "${TARGET_ENV:-}" ]; then
+  case "$DB_NAME" in
+    sophia-raas-db) TARGET_ENV="production" ;;
+    sophia-pilot-db) TARGET_ENV="pilot" ;;
+    *)
+      echo "FATAL: Unknown DB_NAME='${DB_NAME}' with unset TARGET_ENV. Failing closed." >&2
+      exit 1
+      ;;
+  esac
+fi
+MANIFEST_PATH="${MANIFEST_PATH:-migrations/manifest.json}"
 WRANGLER_CONFIG="${WRANGLER_CONFIG:-wrangler.toml}"
 WRANGLER_REMOTE_FLAG="${WRANGLER_REMOTE_FLAG:---remote}"
 WRANGLER_CMD="${WRANGLER_CMD:-npx wrangler}"
@@ -115,26 +126,73 @@ d1_query_scalar() {
   return 0
 }
 
+LEDGER_LOADED=0
+LEDGER_APPLIED_SET=$'\n'
+
+load_migration_ledger() {
+  echo "   [Ledger] Loading applied migrations from d1_migrations (single batched query)..."
+  local results_json
+  if ! results_json=$(d1_query_json "SELECT name FROM d1_migrations ORDER BY id ASC;"); then
+    echo "FATAL PREFLIGHT ERROR: Failed to load d1_migrations ledger in batched query! Halting pipeline before any writes." >&2
+    return 1
+  fi
+
+  local parsed_output
+  if ! parsed_output=$(node -e '
+    let input = "";
+    process.stdin.on("data", chunk => input += chunk);
+    process.stdin.on("end", () => {
+      try {
+        const rows = JSON.parse(input);
+        if (!Array.isArray(rows)) {
+          throw new Error("Expected JSON array of ledger rows");
+        }
+        const seen = new Set();
+        const duplicates = new Set();
+        for (const row of rows) {
+          if (!row || typeof row.name !== "string" || row.name.trim() === "") {
+            throw new Error("Invalid ledger row missing string name: " + JSON.stringify(row));
+          }
+          const canonical = row.name.trim().replace(/\.sql$/i, "") + ".sql";
+          if (seen.has(canonical)) {
+            duplicates.add(canonical);
+          } else {
+            seen.add(canonical);
+          }
+        }
+        if (duplicates.size > 0) {
+          process.stderr.write(
+            "WARNING: d1_migrations contains " + duplicates.size +
+            " canonical migration(s) with duplicate/suffixed entries.\n"
+          );
+        }
+        for (const name of seen) {
+          process.stdout.write(name + "\n");
+        }
+      } catch (err) {
+        process.stderr.write("ERROR: " + err.message + "\n");
+        process.exit(2);
+      }
+    });
+  ' <<< "$results_json"); then
+    echo "FATAL PREFLIGHT ERROR: Failed to parse batched d1_migrations ledger output! Halting pipeline before any writes." >&2
+    return 1
+  fi
+
+  LEDGER_APPLIED_SET=$'\n'"${parsed_output}"$'\n'
+  LEDGER_LOADED=1
+  return 0
+}
+
 is_migration_recorded_in_ledger() {
-  local mig_name="$1"
-  local table_exists
-  if ! table_exists=$(d1_query_scalar "SELECT COUNT(*) AS cnt FROM sqlite_master WHERE type='table' AND name='d1_migrations'" "cnt"); then
-    echo "ERROR: Failed to check existence of d1_migrations table in sqlite_master" >&2
-    return 2
+  local mig_name="${1%.sql}.sql"
+  if [ "$LEDGER_LOADED" -ne 1 ]; then
+    if ! load_migration_ledger; then
+      return 2
+    fi
   fi
 
-  if [ "$table_exists" -eq 0 ]; then
-    echo "ERROR: d1_migrations ledger table does not exist in sqlite_master. Cannot query migration ledger state." >&2
-    return 2
-  fi
-
-  local count
-  if ! count=$(d1_query_scalar "SELECT COUNT(*) AS cnt FROM d1_migrations WHERE name = '${mig_name}' OR name = '${mig_name}.sql'" "cnt"); then
-    echo "ERROR: Failed to query d1_migrations ledger for ${mig_name}" >&2
-    return 2
-  fi
-
-  if [ "$count" -gt 0 ]; then
+  if [[ "$LEDGER_APPLIED_SET" == *$'\n'"${mig_name}"$'\n'* ]]; then
     return 0
   else
     return 1
@@ -1229,16 +1287,25 @@ guard_drop_rename() {
   return 0
 }
 
-echo "==> Checking for migrations changed since $REF..."
+echo "==> Discovering canonical top-level migrations (ref=${REF} retained for backward compatibility)..."
 # Security Guard: MIGRATIONS_OVERRIDE is deprecated and strictly forbidden
 if [ -n "${MIGRATIONS_OVERRIDE:-}" ]; then
   echo "FATAL SECURITY ERROR: MIGRATIONS_OVERRIDE is deprecated and strictly forbidden in production pipeline!" >&2
   exit 1
 fi
 
-# --relative emits paths relative to CWD (apps/sophia-ai-factory/) so the
-# [ -f "$m" ] check + wrangler --file=$m resolve correctly.
-MIGRATIONS=$(git diff --name-only --diff-filter=d --relative "$REF" HEAD -- migrations/ 2>/dev/null | grep -E "\.sql$" | grep -v "/_archive/" | sort || true)
+# Canonical target-aware migration discovery (excluding _archive/ and non-applicable targets).
+# Consumes the exact same manifest + target applicability contract as verify-deployment-schema-guard.mjs
+# so migration planning and execution always operate on identical target-specific candidate sets.
+if ! MIGRATIONS=$(node scripts/verify-deployment-schema-guard.mjs \
+  --resolve-target-migrations \
+  --target-env "$TARGET_ENV" \
+  --db-name "$DB_NAME" \
+  --manifest "$MANIFEST_PATH" \
+  --migrations-dir migrations); then
+  echo "FATAL: Failed to resolve target-applicable migrations for env=${TARGET_ENV} db=${DB_NAME}. Failing closed." >&2
+  exit 1
+fi
 NON_CANONICAL_D1_SQL=$(git diff --name-only --diff-filter=d --relative "$REF" HEAD -- src/seed/db/migrations/ 2>/dev/null | grep -E "\.sql$" | sort || true)
 if [ -n "$NON_CANONICAL_D1_SQL" ]; then
   echo "ERROR: Refusing to apply non-canonical D1 migration files."
@@ -1273,6 +1340,11 @@ done
 
 APPLIED_COUNT=0
 SKIPPED_COUNT=0
+
+# Load applied migration ledger once before any preflight/loop checks (fail closed on error)
+if ! load_migration_ledger; then
+  exit 1
+fi
 
 if [ "$DELTA_HAS_0474" -eq 1 ]; then
   if [ ! -f "$MIGRATION_0474_FILE" ]; then
@@ -1325,16 +1397,18 @@ if [ "$DELTA_HAS_0474" -eq 1 ]; then
     fi
     echo "   OK: Schema verification passed for ${MIGRATION_0474_NAME}"
 
-    echo "   Recording ${MIGRATION_0474_NAME} into d1_migrations ledger..."
-    ledger_insert_0474="INSERT OR IGNORE INTO d1_migrations (name, applied_at) VALUES ('${MIGRATION_0474_NAME}', CURRENT_TIMESTAMP), ('${MIGRATION_0474_NAME}.sql', CURRENT_TIMESTAMP);"
+    ledger_name_0474="${MIGRATION_0474_NAME%.sql}.sql"
+    echo "   Recording ${ledger_name_0474} into d1_migrations ledger..."
+    ledger_insert_0474="INSERT OR IGNORE INTO d1_migrations (name, applied_at) VALUES ('${ledger_name_0474}', CURRENT_TIMESTAMP);"
     if ! run_wrangler d1 execute "$DB_NAME" \
       --config "$WRANGLER_CONFIG" \
       "${WRANGLER_SCOPE_ARGS[@]}" \
       --command "$ledger_insert_0474"; then
-      echo "FATAL ERROR: Failed to record ${MIGRATION_0474_NAME} in d1_migrations ledger!" >&2
+      echo "FATAL ERROR: Failed to record ${ledger_name_0474} in d1_migrations ledger!" >&2
       exit 1
     fi
 
+    LEDGER_APPLIED_SET="${LEDGER_APPLIED_SET}${ledger_name_0474}"$'\n'
     APPLIED_COUNT=$((APPLIED_COUNT + 1))
   fi
 
@@ -1416,14 +1490,19 @@ for m in "${REMAINING_MIGRATIONS[@]+"${REMAINING_MIGRATIONS[@]}"}"; do
   fi
 
   # Pre-flight guard for ADD COLUMN pattern migrations (idempotency)
-  # Return 1 means the whole file is already reflected in the schema and may be
-  # skipped. Return 2 means partial/mixed state: stop instead of recording a lie.
+  # Return 1 means the whole file is already reflected in the schema without a ledger entry.
+  # Return 2 means partial/mixed state: stop instead of recording a lie.
   add_column_guard_status=0
   guard_add_column "$m" || add_column_guard_status=$?
   if [ "$add_column_guard_status" -eq 1 ]; then
-    echo "SKIPPED: ${MIGRATION_NAME} — column guard (all statements already applied)"
-    SKIPPED_COUNT=$((SKIPPED_COUNT + 1))
-    continue
+    if [ "$MIGRATION_NAME" = "0483_better_auth_two_factor_user_column" ]; then
+      echo "EXCLUDED RAW SQL: ${MIGRATION_NAME} — user.twoFactorEnabled already exists; raw SQL execution is prohibited (requires Founder-approved ledger reconciliation)."
+      SKIPPED_COUNT=$((SKIPPED_COUNT + 1))
+      continue
+    fi
+    echo "FATAL SCHEMA DRIFT: ${MIGRATION_NAME} physical columns already exist without a d1_migrations ledger entry." >&2
+    echo "Refusing to silently skip unrecorded drift. Halting pipeline!" >&2
+    exit 1
   fi
   if [ "$add_column_guard_status" -ne 0 ]; then
     echo "FATAL SCHEMA DRIFT: ${MIGRATION_NAME} is partially applied or mixes already-applied ADD COLUMN with pending SQL." >&2
@@ -1469,16 +1548,18 @@ for m in "${REMAINING_MIGRATIONS[@]+"${REMAINING_MIGRATIONS[@]}"}"; do
   done
 
   # Record applied migration into d1_migrations ledger ONLY after verification succeeds
-  echo "   Recording ${MIGRATION_NAME} into d1_migrations ledger..."
-  ledger_insert_cmd="INSERT OR IGNORE INTO d1_migrations (name, applied_at) VALUES ('${MIGRATION_NAME}', CURRENT_TIMESTAMP), ('${MIGRATION_NAME}.sql', CURRENT_TIMESTAMP);"
+  ledger_name="${MIGRATION_NAME%.sql}.sql"
+  echo "   Recording ${ledger_name} into d1_migrations ledger..."
+  ledger_insert_cmd="INSERT OR IGNORE INTO d1_migrations (name, applied_at) VALUES ('${ledger_name}', CURRENT_TIMESTAMP);"
   if ! run_wrangler d1 execute "$DB_NAME" \
     --config "$WRANGLER_CONFIG" \
     "${WRANGLER_SCOPE_ARGS[@]}" \
     --command "$ledger_insert_cmd"; then
-    echo "FATAL ERROR: Failed to record ${MIGRATION_NAME} in d1_migrations ledger!" >&2
+    echo "FATAL ERROR: Failed to record ${ledger_name} in d1_migrations ledger!" >&2
     exit 1
   fi
 
+  LEDGER_APPLIED_SET="${LEDGER_APPLIED_SET}${ledger_name}"$'\n'
   APPLIED_COUNT=$((APPLIED_COUNT + 1))
 done
 
