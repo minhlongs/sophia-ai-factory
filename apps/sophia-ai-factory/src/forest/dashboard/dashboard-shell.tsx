@@ -109,7 +109,7 @@ export function DashboardShell({
   }
 
   return (
-    <div className={cn("min-h-screen bg-background text-foreground flex", className)}>
+    <div className={cn("min-h-dvh bg-background text-foreground flex", className)}>
       {/* Canonical Sidebar Navigation (Desktop & Mobile Drawer) */}
       <DashboardSidebarNav
         currentPath={currentPath}
@@ -121,7 +121,7 @@ export function DashboardShell({
       />
 
       {/* Main Content Area (2026 240px Sticky Rail + 64px Sticky TopBar) */}
-      <div className="flex-1 flex flex-col min-h-screen min-w-0">
+      <div className="flex-1 flex flex-col min-h-dvh min-w-0">
         {/* Executive TopBar */}
         <DashboardTopBar
           onOpenMobileDrawer={() => setIsMobileDrawerOpen(true)}
@@ -141,7 +141,7 @@ export function DashboardShell({
         {/* Page Content Viewport */}
         <main
           id="main-content"
-          className="flex-1 px-4 sm:px-6 lg:px-8 pt-6 pb-24 sm:pb-6 max-w-[1600px] w-full mx-auto"
+          className="flex-1 px-4 sm:px-6 lg:px-8 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-6 max-w-[1600px] w-full mx-auto"
         >
           {publishingQuiescence && (publishingQuiescence.active || !publishingQuiescence.known) && (
             <div
@@ -160,7 +160,7 @@ export function DashboardShell({
         {/* M3 Compact (<600px) Bottom Navigation Bar — Real OPC Destinations */}
         <nav
           aria-label={isVi ? "Điều hướng chính di động" : "Mobile primary navigation"}
-          className="fixed bottom-0 inset-x-0 z-30 flex sm:hidden items-center justify-around border-t border-border bg-[var(--md-sys-color-surface-container-lowest)]/95 backdrop-blur px-2 py-1.5"
+          className="fixed bottom-0 inset-x-0 z-30 flex sm:hidden items-center justify-around border-t border-border bg-[var(--md-sys-color-surface-container-lowest)]/95 backdrop-blur px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
         >
           <Link
             href="/dashboard"

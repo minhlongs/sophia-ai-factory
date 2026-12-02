@@ -41,7 +41,7 @@ describe('Niche Studio Components', () => {
       render(<NicheStudioHeader t={mockT} />);
       expect(screen.getByText('trans_badge')).toBeDefined();
       expect(screen.getByText('trans_title')).toBeDefined();
-      expect(screen.getByText('trans_byokReady')).toBeDefined();
+      expect(screen.getByText('BYOK Setup Required')).toBeDefined();
     });
   });
 
@@ -135,14 +135,30 @@ describe('Niche Studio Components', () => {
   });
 
   describe('NicheConversionStatsCard', () => {
-    it('renders metrics and telemetry indicators for saas and crypto', () => {
+    it('renders truthful unavailable state when no postback telemetry is connected and real values when connected', () => {
       render(<NicheConversionStatsCard niche="saas_global" t={mockT} />);
       expect(screen.getByText(/trans_statsTitle/)).toBeDefined();
-      expect(screen.getByText('14.2K')).toBeDefined();
+      expect(screen.getByText('Awaiting postback telemetry')).toBeDefined();
+      expect(screen.queryByText('14.2K')).toBeNull();
+      expect(screen.queryByText('$2,240/mo')).toBeNull();
       expect(screen.getByText('trans_metricMrr')).toBeDefined();
 
-      render(<NicheConversionStatsCard niche="crypto_global" t={mockT} />);
+      render(
+        <NicheConversionStatsCard
+          niche="crypto_global"
+          t={mockT}
+          telemetry={{
+            connected: true,
+            views: 320,
+            clicks: 42,
+            conversions: 5,
+            revenueUsd: 125.5,
+          }}
+        />,
+      );
       expect(screen.getByText('trans_metricRebates')).toBeDefined();
+      expect(screen.getByText('320')).toBeDefined();
+      expect(screen.getByText('$125.50')).toBeDefined();
     });
   });
 

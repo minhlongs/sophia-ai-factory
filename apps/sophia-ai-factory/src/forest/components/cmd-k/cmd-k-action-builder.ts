@@ -15,10 +15,9 @@ export const STATIC_PAGES: Array<{ label: string; href: string }> = [
   { label: 'SOP Marketplace', href: '/dashboard/sop-marketplace' },
   { label: 'My SOPs', href: '/dashboard/sops' },
   { label: 'Credits', href: '/dashboard/monetization' },
-  { label: 'API Keys', href: '/dashboard/settings' },
+  { label: 'Setup Wizard', href: '/setup' },
   { label: 'Settings', href: '/dashboard/settings' },
-  { label: 'Support', href: '/guide' },
-  { label: 'API Docs', href: '/guide' },
+  { label: 'Support & Docs', href: '/guide' },
 ];
 
 export interface SopInstallation {
@@ -97,14 +96,14 @@ export function buildCmdKActionList({
         label: labels.adminOps,
         group: 'admin',
         adminOnly: true,
-        onSelect: () => onNavigate('/dashboard/admin/ops'),
+        onSelect: () => onNavigate('/dashboard/admin/monitoring'),
       },
       {
         id: 'admin:queue',
         label: labels.showQueueDepth,
         group: 'admin',
         adminOnly: true,
-        onSelect: () => onNavigate('/dashboard/admin/ops?tab=queue'),
+        onSelect: () => onNavigate('/dashboard/admin/monitoring?tab=queue'),
       },
     );
   }

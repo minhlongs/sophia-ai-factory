@@ -29,7 +29,7 @@ export async function dispatchExecutiveDigest(
   const periodStart = now - periodDuration;
   const periodEnd = now;
 
-  let orgsQuery = `SELECT id, name, slug, tier FROM organizations WHERE status = 'active'`;
+  let orgsQuery = `SELECT id, name, slug, plan AS tier FROM organizations WHERE 1 = 1`;
   const queryParams: unknown[] = [];
 
   if (options.orgId) {

@@ -67,8 +67,8 @@ export function buildU13Content(locale: U13Locale): U13Content {
       { id: 'youtube', label: isVi ? 'Kênh YouTube' : 'YouTube Hub', href: '/dashboard/youtube', icon: 'smart_display' },
       { id: 'strategy', label: isVi ? 'Chiến lược' : 'Strategy', href: '/dashboard/youtube/strategy', icon: 'strategy', active: true },
       { id: 'calendar', label: isVi ? 'Lịch nội dung' : 'Calendar', href: '/dashboard/youtube/calendar', icon: 'calendar_month' },
-      { id: 'videos', label: isVi ? 'Video Studio' : 'Video Studio', href: '/dashboard/videos', icon: 'videocam' },
-      { id: 'analytics', label: isVi ? 'Phân tích' : 'Analytics', href: '/dashboard/analytics', icon: 'analytics' },
+      { id: 'videos', label: isVi ? 'Video Studio' : 'Video Studio', href: '/dashboard/first-value', icon: 'videocam' },
+      { id: 'analytics', label: isVi ? 'Phân tích' : 'Analytics', href: '/dashboard/youtube/analytics', icon: 'analytics' },
       { id: 'settings', label: isVi ? 'Cài đặt' : 'Settings', href: '/dashboard/settings', icon: 'settings' },
     ],
     deskLightNav: [

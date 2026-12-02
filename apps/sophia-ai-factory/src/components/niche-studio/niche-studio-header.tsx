@@ -36,9 +36,9 @@ export function NicheStudioHeader({ t }: NicheStudioHeaderProps) {
       </div>
 
       <div className="flex items-center gap-3">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          {t('byokReady')}
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full bg-muted text-muted-foreground border border-border">
+          <span className="w-2 h-2 rounded-full bg-muted-foreground/60" />
+          BYOK Setup Required
         </span>
       </div>
     </header>

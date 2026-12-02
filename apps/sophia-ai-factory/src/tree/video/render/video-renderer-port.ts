@@ -132,13 +132,13 @@ async function executeSegmentedRender(
       continue;
     }
 
-    const defaultSegmentKey = `${timelinePrefix}/${engine}-${encodeURIComponent(scene.sceneId)}-${cacheKey.slice(0, 12)}.mp4`;
-    const rendered = options?.renderSceneSegment
-      ? await options.renderSceneSegment(scene, cacheKey, engine)
-      : {
-          segmentUrl: formatArtifactLocation(options?.artifactBaseUrl, defaultSegmentKey),
-          renderTimeMs: Math.max(15, Math.round(scene.durationInFrames * 1.5)),
-        };
+    if (!options?.renderSceneSegment) {
+      throw new Error(
+        `[VideoRendererPort] Real video renderer backend is not configured for engine "${engine}"; refusing to fabricate output artifact URL.`,
+      );
+    }
+
+    const rendered = await options.renderSceneSegment(scene, cacheKey, engine);
 
     if (options?.cacheStore) await options.cacheStore.set(cacheKey, rendered.segmentUrl);
 

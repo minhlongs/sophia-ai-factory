@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { headers } from 'next/headers';
 import { SkipNav } from '@/components/skip-nav';
 import { ZenThemeProvider } from '@/forest/theme/zen-theme-provider';
@@ -8,6 +8,14 @@ import { getDefaultPublicOrigin } from '@/seed/domain';
 import { isRtlLocale } from '@/seed/types/edge-mesh';
 import './globals.css';
 
+export const viewport: Viewport = {
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#090A10' },
+    { media: '(prefers-color-scheme: light)', color: '#F8F9FC' },
+  ],
+};
+
 export const metadata: Metadata = {
   // Resolve relative og:image/twitter:image URLs against the active public or
   // Cloudflare technical workers.dev origin instead of a hardcoded brand domain.
@@ -15,6 +23,12 @@ export const metadata: Metadata = {
   title: 'Sophia AI Factory — AI Video Generation Platform',
   description:
     'Generate AI-powered videos for faceless YouTube channels and affiliate marketing empires.',
+  manifest: '/manifest.json',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'Sophia',
+  },
 };
 
 export default async function RootLayout({

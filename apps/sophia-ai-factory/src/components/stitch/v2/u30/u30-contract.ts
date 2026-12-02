@@ -425,25 +425,25 @@ export function buildU30Content(
   const deskDarkNav: U30NavItem[] = [
     { id: 'overview', href: '/dashboard', icon: 'grid_view', label: isVi ? 'Tổng quan' : 'Overview' },
     { id: 'neural-orchestration', href: '/dashboard/campaigns', icon: 'neurology', label: isVi ? 'Điều phối AI' : 'Neural Orchestration' },
-    { id: 'prompt-studio', href: '/dashboard/setup', icon: 'terminal', label: isVi ? 'Khóa AI & Prompt' : 'Prompt Studio' },
+    { id: 'prompt-studio', href: '/setup', icon: 'terminal', label: isVi ? 'Khóa AI & Prompt' : 'Prompt Studio' },
     { id: 'telemetry-metrics', href: '/dashboard/monetization', icon: 'monitoring', label: isVi ? 'Thu nhập & Chỉ số' : 'Telemetry & Metrics' },
     { id: 'system-settings', href: '/dashboard/settings', icon: 'settings', label: isVi ? 'Cài đặt hệ thống' : 'System Settings', active: true },
   ];
 
   const deskLightNav: U30NavItem[] = [
     { id: 'overview', href: '/dashboard', icon: 'dashboard', label: isVi ? 'Tổng quan' : 'Overview' },
-    { id: 'models', href: '/dashboard/setup', icon: 'neurology', label: isVi ? 'Khóa AI' : 'Models' },
+    { id: 'models', href: '/setup', icon: 'neurology', label: isVi ? 'Khóa AI' : 'Models' },
     { id: 'compute', href: '/dashboard/campaigns', icon: 'memory', label: isVi ? 'Chiến dịch' : 'Compute' },
-    { id: 'content-calendar', href: '/dashboard/publishing', icon: 'calendar_month', label: isVi ? 'Lịch nội dung' : 'Content Calendar' },
-    { id: 'publishing-queue', href: '/dashboard/publishing', icon: 'queue', label: isVi ? 'Hàng đợi xuất bản' : 'Publishing Queue' },
+    { id: 'content-calendar', href: '/dashboard/publish/queue', icon: 'calendar_month', label: isVi ? 'Lịch nội dung' : 'Content Calendar' },
+    { id: 'publishing-queue', href: '/dashboard/publish/queue', icon: 'queue', label: isVi ? 'Hàng đợi xuất bản' : 'Publishing Queue' },
     { id: 'affiliate-discovery', href: '/dashboard/affiliates', icon: 'partner_exchange', label: isVi ? 'Tiếp thị liên kết' : 'Affiliate Discovery' },
     { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: isVi ? 'Thu nhập & Chi phí' : 'Revenue & Cost' },
     { id: 'settings', href: '/dashboard/settings', icon: 'settings', label: isVi ? 'Cài đặt' : 'Settings', active: true },
   ];
 
   const deskLightTopNav: U30NavItem[] = [
-    { id: 'content-calendar', href: '/dashboard/publishing', icon: 'calendar_month', label: isVi ? 'Lịch nội dung' : 'Content Calendar' },
-    { id: 'publishing-queue', href: '/dashboard/publishing', icon: 'queue', label: isVi ? 'Hàng đợi' : 'Publishing Queue' },
+    { id: 'content-calendar', href: '/dashboard/publish/queue', icon: 'calendar_month', label: isVi ? 'Lịch nội dung' : 'Content Calendar' },
+    { id: 'publishing-queue', href: '/dashboard/publish/queue', icon: 'queue', label: isVi ? 'Hàng đợi' : 'Publishing Queue' },
     { id: 'affiliate-discovery', href: '/dashboard/affiliates', icon: 'partner_exchange', label: isVi ? 'Liên kết' : 'Affiliate Discovery' },
     { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: isVi ? 'Thu nhập' : 'Revenue & Cost' },
   ];
@@ -453,8 +453,8 @@ export function buildU30Content(
     { id: 'studio', href: '/dashboard/campaigns', icon: 'neurology', label: 'Studio' },
     { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: isVi ? 'Thu nhập' : 'Revenue' },
     { id: 'discover', href: '/dashboard/affiliates', icon: 'handshake', label: isVi ? 'Liên kết' : 'Discover' },
-    { id: 'calendar', href: '/dashboard/publishing', icon: 'calendar_month', label: isVi ? 'Lịch' : 'Calendar' },
-    { id: 'billing', href: '/dashboard/billing', icon: 'receipt_long', label: isVi ? 'Gói' : 'Billing' },
+    { id: 'calendar', href: '/dashboard/publish/queue', icon: 'calendar_month', label: isVi ? 'Lịch' : 'Calendar' },
+    { id: 'billing', href: '/checkout', icon: 'receipt_long', label: isVi ? 'Gói' : 'Billing' },
     { id: 'settings', href: '/dashboard/settings', icon: 'settings', label: isVi ? 'Cài đặt' : 'Settings', active: true },
   ];
 
@@ -462,9 +462,9 @@ export function buildU30Content(
     { id: 'home', href: '/dashboard', icon: 'home', label: isVi ? 'Trang chủ' : 'Home' },
     { id: 'studio', href: '/dashboard/campaigns', icon: 'neurology', label: 'Studio' },
     { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: isVi ? 'Thu nhập' : 'Revenue' },
-    { id: 'publish', href: '/dashboard/publishing', icon: 'schedule_send', label: isVi ? 'Xuất bản' : 'Publish' },
+    { id: 'publish', href: '/dashboard/publish/queue', icon: 'schedule_send', label: isVi ? 'Xuất bản' : 'Publish' },
     { id: 'affiliate', href: '/dashboard/affiliates', icon: 'monetization_on', label: isVi ? 'Liên kết' : 'Affiliate' },
-    { id: 'billing', href: '/dashboard/billing', icon: 'receipt_long', label: isVi ? 'Gói' : 'Billing' },
+    { id: 'billing', href: '/checkout', icon: 'receipt_long', label: isVi ? 'Gói' : 'Billing' },
     { id: 'settings', href: '/dashboard/settings', icon: 'settings', label: isVi ? 'Cài đặt' : 'Settings', active: true },
   ];
 

@@ -66,10 +66,10 @@ const U05_CONTENT_BY_LOCALE: Record<U05Locale, U05Content> = {
     mobileNavAriaLabel: 'Điều hướng di động',
     deskDarkNav: [
       { id: 'studio', label: 'Studio', href: '/dashboard/first-value', icon: 'smart_toy', active: true },
-      { id: 'video-studio', label: 'Video Studio', href: '/dashboard/videos', icon: 'videocam' },
+      { id: 'video-studio', label: 'Video Studio', href: '/dashboard/first-value', icon: 'videocam' },
       { id: 'pipeline', label: 'Chiến dịch', href: '/dashboard/campaigns', icon: 'account_tree' },
-      { id: 'analytics', label: 'Phân tích', href: '/dashboard/analytics', icon: 'analytics' },
-      { id: 'billing', label: 'Thanh toán', href: '/dashboard/billing', icon: 'receipt_long' },
+      { id: 'analytics', label: 'Phân tích', href: '/dashboard/youtube/analytics', icon: 'analytics' },
+      { id: 'billing', label: 'Thanh toán', href: '/checkout', icon: 'receipt_long' },
       { id: 'settings', label: 'Cài đặt', href: '/dashboard/settings', icon: 'settings' },
     ],
     deskLightNav: [
@@ -176,10 +176,10 @@ const U05_CONTENT_BY_LOCALE: Record<U05Locale, U05Content> = {
     mobileNavAriaLabel: 'Mobile navigation',
     deskDarkNav: [
       { id: 'studio', label: 'Studio', href: '/dashboard/first-value', icon: 'smart_toy', active: true },
-      { id: 'video-studio', label: 'Video Studio', href: '/dashboard/videos', icon: 'videocam' },
+      { id: 'video-studio', label: 'Video Studio', href: '/dashboard/first-value', icon: 'videocam' },
       { id: 'pipeline', label: 'Pipeline', href: '/dashboard/campaigns', icon: 'account_tree' },
-      { id: 'analytics', label: 'Analytics', href: '/dashboard/analytics', icon: 'analytics' },
-      { id: 'billing', label: 'Billing', href: '/dashboard/billing', icon: 'receipt_long' },
+      { id: 'analytics', label: 'Analytics', href: '/dashboard/youtube/analytics', icon: 'analytics' },
+      { id: 'billing', label: 'Billing', href: '/checkout', icon: 'receipt_long' },
       { id: 'settings', label: 'Settings', href: '/dashboard/settings', icon: 'settings' },
     ],
     deskLightNav: [

@@ -96,8 +96,8 @@ const U14_VI_CONTENT: U14Content = {
     { id: 'youtube', label: 'Kênh YouTube', href: '/dashboard/youtube', icon: 'smart_display' },
     { id: 'strategy', label: 'Chiến lược', href: '/dashboard/youtube/strategy', icon: 'strategy' },
     { id: 'calendar', label: 'Lịch nội dung', href: '/dashboard/youtube/calendar', icon: 'calendar_month', active: true },
-    { id: 'videos', label: 'Video Studio', href: '/dashboard/videos', icon: 'videocam' },
-    { id: 'analytics', label: 'Phân tích', href: '/dashboard/analytics', icon: 'analytics' },
+    { id: 'videos', label: 'Video Studio', href: '/dashboard/first-value', icon: 'videocam' },
+    { id: 'analytics', label: 'Phân tích', href: '/dashboard/youtube/analytics', icon: 'analytics' },
     { id: 'settings', label: 'Cài đặt', href: '/dashboard/settings', icon: 'settings' },
   ],
   deskLightNav: [
@@ -173,8 +173,8 @@ const U14_EN_CONTENT: U14Content = {
     { id: 'youtube', label: 'YouTube Hub', href: '/dashboard/youtube', icon: 'smart_display' },
     { id: 'strategy', label: 'Strategy', href: '/dashboard/youtube/strategy', icon: 'strategy' },
     { id: 'calendar', label: 'Calendar', href: '/dashboard/youtube/calendar', icon: 'calendar_month', active: true },
-    { id: 'videos', label: 'Video Studio', href: '/dashboard/videos', icon: 'videocam' },
-    { id: 'analytics', label: 'Analytics', href: '/dashboard/analytics', icon: 'analytics' },
+    { id: 'videos', label: 'Video Studio', href: '/dashboard/first-value', icon: 'videocam' },
+    { id: 'analytics', label: 'Analytics', href: '/dashboard/youtube/analytics', icon: 'analytics' },
     { id: 'settings', label: 'Settings', href: '/dashboard/settings', icon: 'settings' },
   ],
   deskLightNav: [
