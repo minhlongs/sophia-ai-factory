@@ -151,7 +151,19 @@ describe('Permanent Deployment Schema Guard', () => {
 
     expect(result.ok).toBe(false)
     expect(result.status).toBe('BLOCKED')
-    expect(result.pendingMigrations).toEqual([...skipped0516To0524].sort())
+    expect(result.pendingMigrations).toEqual([
+      '0516_b2_compliance_publish_gate.sql',
+      '0518_brand_domain_registry.sql',
+    ])
+    expect(result.notApplicableMigrations).toEqual([
+      '0517_customer_pilot_first_value.sql',
+      '0519_pilot_support_requests.sql',
+      '0520_pilot_affiliate_revenue_studio.sql',
+      '0521_pilot_commercial_validation.sql',
+      '0522_pilot_affiliate_performance_tenant_isolation.sql',
+      '0523_pilot_feedback_status_reply.sql',
+      '0524_pilot_feedback_screenshot.sql',
+    ])
   })
 
   it('2. blocks when Worker COMMIT_SHA advances without migration execution', () => {
@@ -426,7 +438,11 @@ describe('Permanent Deployment Schema Guard', () => {
     })
 
     expect(partialResult.ok).toBe(false)
-    expect(partialResult.pendingMigrations).toEqual([...remaining].sort())
+    expect(partialResult.pendingMigrations).toEqual([
+      '0525_publishing_jobs_execution_ownership.sql',
+      '0526_publishing_jobs_dispatch_generation.sql',
+    ])
+    expect(partialResult.notApplicableMigrations).toContain('0524_pilot_feedback_screenshot.sql')
 
     // After resuming and applying the remaining 3 migrations:
     const resumedLedger = MANIFEST_FILENAMES.filter(
@@ -529,7 +545,8 @@ describe('Permanent Deployment Schema Guard', () => {
       founderApprovedExceptions: FOUNDER_0483_APPROVAL,
     })
     expect(prodResult.ok).toBe(true)
-    expect(prodResult.deferredMigrations).toContain('0527_pilot_only_experiment.sql')
+    expect(prodResult.notApplicableMigrations).toContain('0527_pilot_only_experiment.sql')
+    expect(prodResult.deferredMigrations).not.toContain('0527_pilot_only_experiment.sql')
 
     // In pilot, 0527 is owned by pilot and NOT deferred -> must block!
     const pilotResult = evaluateDeploymentSchemaGuard({
@@ -647,9 +664,11 @@ describe('Permanent Deployment Schema Guard', () => {
     expect(guardSection).not.toContain('skip_migrations != true')
   })
 
-  it('16. verifies scripts/apply-migrations.sh uses canonical top-level inventory discovery instead of git diff for primary migration selection', () => {
+  it('16. verifies scripts/apply-migrations.sh uses target-aware manifest discovery instead of git diff for primary migration selection', () => {
     const script = fs.readFileSync(APPLY_MIGRATIONS_SCRIPT_PATH, 'utf8')
-    expect(script).toContain("find migrations -maxdepth 1 -name '*.sql' | sort")
+    expect(script).toContain('--resolve-target-migrations')
+    expect(script).toContain('--target-env "$TARGET_ENV"')
+    expect(script).toContain('--db-name "$DB_NAME"')
     expect(script).not.toMatch(/MIGRATIONS=\$\(git diff[^\n]*migrations\//)
   })
 

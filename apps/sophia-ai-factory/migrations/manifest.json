@@ -3360,7 +3360,7 @@
       "filename": "0517_customer_pilot_first_value.sql",
       "sha256": "fc0fb76f2476971b1d4a63998645a2c588753c94ae7baaffb044382550ca3ab0",
       "env": "all",
-      "environmentOwnership": "all",
+      "environmentOwnership": "pilot",
       "lifecycle": "active_required",
       "deferralPolicy": {
         "allowed": false
@@ -3428,7 +3428,7 @@
       "filename": "0519_pilot_support_requests.sql",
       "sha256": "13d80f62d2995557cb681b3c5b2cef8c50fb1afc328dcf7c9b314e5a04dd1fae",
       "env": "all",
-      "environmentOwnership": "all",
+      "environmentOwnership": "pilot",
       "lifecycle": "active_required",
       "deferralPolicy": {
         "allowed": false
@@ -3456,7 +3456,7 @@
       "filename": "0520_pilot_affiliate_revenue_studio.sql",
       "sha256": "be0ff2ae443c871c14e46bb34e4a2d9b24e9f2ef27d9dbededc90a2668b92dee",
       "env": "all",
-      "environmentOwnership": "all",
+      "environmentOwnership": "pilot",
       "lifecycle": "active_required",
       "deferralPolicy": {
         "allowed": false
@@ -3500,7 +3500,7 @@
       "filename": "0521_pilot_commercial_validation.sql",
       "sha256": "85d17642fa50b76aa0bf8405753480f065b92f32ea0b44ba6eec13c8b78b436a",
       "env": "all",
-      "environmentOwnership": "all",
+      "environmentOwnership": "pilot",
       "lifecycle": "active_required",
       "deferralPolicy": {
         "allowed": false
@@ -3540,7 +3540,7 @@
       "filename": "0522_pilot_affiliate_performance_tenant_isolation.sql",
       "sha256": "7d3d8acd13675c9d3d1ecbd05f2babb075e9f91f0ace6a36b6e0c68a9f873b92",
       "env": "all",
-      "environmentOwnership": "all",
+      "environmentOwnership": "pilot",
       "lifecycle": "active_required",
       "deferralPolicy": {
         "allowed": false
@@ -3592,7 +3592,7 @@
       "filename": "0523_pilot_feedback_status_reply.sql",
       "sha256": "c1715a68df289afebeb55d8037e0387277fd7b2f289c5ff2b8d334974060e9ab",
       "env": "all",
-      "environmentOwnership": "all",
+      "environmentOwnership": "pilot",
       "lifecycle": "active_required",
       "deferralPolicy": {
         "allowed": false
@@ -3640,7 +3640,7 @@
       "filename": "0524_pilot_feedback_screenshot.sql",
       "sha256": "96f719fe1b79bf3b36779ab185b8a119fbf15cbc7d079597a915d068a86e48ad",
       "env": "all",
-      "environmentOwnership": "all",
+      "environmentOwnership": "pilot",
       "lifecycle": "active_required",
       "deferralPolicy": {
         "allowed": false

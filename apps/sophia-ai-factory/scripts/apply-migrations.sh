@@ -11,6 +11,17 @@ REF="${1:-HEAD~1}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR/.."
 DB_NAME="${DB_NAME:-sophia-raas-db}"
+if [ -z "${TARGET_ENV:-}" ]; then
+  case "$DB_NAME" in
+    sophia-raas-db) TARGET_ENV="production" ;;
+    sophia-pilot-db) TARGET_ENV="pilot" ;;
+    *)
+      echo "FATAL: Unknown DB_NAME='${DB_NAME}' with unset TARGET_ENV. Failing closed." >&2
+      exit 1
+      ;;
+  esac
+fi
+MANIFEST_PATH="${MANIFEST_PATH:-migrations/manifest.json}"
 WRANGLER_CONFIG="${WRANGLER_CONFIG:-wrangler.toml}"
 WRANGLER_REMOTE_FLAG="${WRANGLER_REMOTE_FLAG:---remote}"
 WRANGLER_CMD="${WRANGLER_CMD:-npx wrangler}"
@@ -1283,10 +1294,18 @@ if [ -n "${MIGRATIONS_OVERRIDE:-}" ]; then
   exit 1
 fi
 
-# Canonical full top-level inventory discovery (excluding _archive/).
-# Filtered against the d1_migrations ledger below so earlier unapplied migrations
-# can never be silently bypassed when COMMIT_SHA advances.
-MIGRATIONS=$(find migrations -maxdepth 1 -name '*.sql' | sort)
+# Canonical target-aware migration discovery (excluding _archive/ and non-applicable targets).
+# Consumes the exact same manifest + target applicability contract as verify-deployment-schema-guard.mjs
+# so migration planning and execution always operate on identical target-specific candidate sets.
+if ! MIGRATIONS=$(node scripts/verify-deployment-schema-guard.mjs \
+  --resolve-target-migrations \
+  --target-env "$TARGET_ENV" \
+  --db-name "$DB_NAME" \
+  --manifest "$MANIFEST_PATH" \
+  --migrations-dir migrations); then
+  echo "FATAL: Failed to resolve target-applicable migrations for env=${TARGET_ENV} db=${DB_NAME}. Failing closed." >&2
+  exit 1
+fi
 NON_CANONICAL_D1_SQL=$(git diff --name-only --diff-filter=d --relative "$REF" HEAD -- src/seed/db/migrations/ 2>/dev/null | grep -E "\.sql$" | sort || true)
 if [ -n "$NON_CANONICAL_D1_SQL" ]; then
   echo "ERROR: Refusing to apply non-canonical D1 migration files."

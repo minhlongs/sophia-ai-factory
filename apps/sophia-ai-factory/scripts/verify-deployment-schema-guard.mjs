@@ -26,6 +26,119 @@ export const VALID_OWNERSHIP = Object.freeze(['all', 'production', 'pilot'])
 export const VALID_MODES = Object.freeze(['pre-mutation', 'post-mutation'])
 export const EQUIVALENT_SCHEMA_RECONCILED = 'EQUIVALENT_SCHEMA_RECONCILED'
 
+export const TARGET_APPLICABILITY = Object.freeze({
+  REQUIRED_FOR_TARGET: 'REQUIRED_FOR_TARGET',
+  NOT_APPLICABLE_TO_TARGET: 'NOT_APPLICABLE_TO_TARGET',
+})
+
+export const MIGRATION_STATES = Object.freeze({
+  APPLIED: 'APPLIED',
+  PENDING: 'PENDING',
+  SCHEMA_MISMATCH: 'SCHEMA_MISMATCH',
+})
+
+export function classifyTargetApplicability(ownership, env) {
+  if (!VALID_OWNERSHIP.includes(ownership) || !VALID_ENVIRONMENTS.includes(env)) {
+    return null
+  }
+  return ownership === 'all' || ownership === env
+    ? TARGET_APPLICABILITY.REQUIRED_FOR_TARGET
+    : TARGET_APPLICABILITY.NOT_APPLICABLE_TO_TARGET
+}
+
+/**
+ * Resolve the exact target-applicable migration set from the canonical manifest
+ * (and optional disk inventory). Fails closed on unknown target identity, DB/env
+ * mismatch, ambiguous environmentOwnership, or disk/manifest/hash drift.
+ */
+export function resolveTargetMigrations({ env, dbName, manifest, diskMigrations = null }) {
+  const violations = []
+  const binding = validateEnvironmentBinding({ env, dbName, manifest })
+  if (!binding.ok) {
+    violations.push(binding.violation)
+  }
+
+  const archivedDir = manifest?.archivedDirectory ?? '_archive'
+  const diskMap = new Map()
+  if (Array.isArray(diskMigrations)) {
+    for (const item of diskMigrations) {
+      if (!item || typeof item.filename !== 'string') continue
+      if (isArchivedMigrationPath(item.filename, archivedDir)) continue
+      if (item.path && isArchivedMigrationPath(item.path, archivedDir)) continue
+      diskMap.set(item.filename, item)
+    }
+  }
+
+  const manifestMap = new Map()
+  const requiredMigrations = []
+  const notApplicableMigrations = []
+
+  for (const entry of manifest?.migrations ?? []) {
+    if (!entry || typeof entry.filename !== 'string') continue
+    manifestMap.set(entry.filename, entry)
+
+    const ownership = entry.environmentOwnership ?? entry.env
+    const applicability = classifyTargetApplicability(ownership, env)
+    if (!applicability) {
+      violations.push({
+        code: 'INVALID_ENVIRONMENT_OWNERSHIP',
+        migration: entry.filename,
+        message: `Migration "${entry.filename}" has invalid or ambiguous environmentOwnership "${String(ownership)}" for target "${String(env)}".`,
+        details: { environmentOwnership: ownership, env },
+      })
+      continue
+    }
+
+    if (Array.isArray(diskMigrations)) {
+      const diskEntry = diskMap.get(entry.filename)
+      if (!diskEntry) {
+        violations.push({
+          code: 'MISSING_DISK_MIGRATION',
+          migration: entry.filename,
+          message: `Migration "${entry.filename}" is registered in migrations/manifest.json but missing on disk.`,
+        })
+      } else if (!entry.sha256 || diskEntry.sha256 !== entry.sha256) {
+        violations.push({
+          code: 'MIGRATION_HASH_MISMATCH',
+          migration: entry.filename,
+          message: `SHA-256 mismatch for "${entry.filename}": disk=${diskEntry.sha256}, manifest=${entry.sha256}.`,
+          details: { diskSha256: diskEntry.sha256, manifestSha256: entry.sha256 },
+        })
+      }
+    }
+
+    if (applicability === TARGET_APPLICABILITY.REQUIRED_FOR_TARGET) {
+      requiredMigrations.push(entry.filename)
+    } else {
+      notApplicableMigrations.push(entry.filename)
+    }
+  }
+
+  if (Array.isArray(diskMigrations)) {
+    for (const filename of [...diskMap.keys()].sort((a, b) => a.localeCompare(b))) {
+      if (!manifestMap.has(filename)) {
+        violations.push({
+          code: 'UNREGISTERED_DISK_MIGRATION',
+          migration: filename,
+          message: `Migration "${filename}" exists on disk but is not registered in migrations/manifest.json.`,
+        })
+      }
+    }
+  }
+
+  requiredMigrations.sort((a, b) => a.localeCompare(b))
+  notApplicableMigrations.sort((a, b) => a.localeCompare(b))
+
+  return {
+    ok: violations.length === 0,
+    env,
+    dbName,
+    requiredMigrations,
+    notApplicableMigrations,
+    violations,
+  }
+}
+
 export const DEFAULT_SNAPSHOT_MAX_AGE_MS = 30 * 60 * 1000
 
 const NON_CONTAINABLE_CODES = new Set([
@@ -674,7 +787,9 @@ export function evaluateDeploymentSchemaGuard({
   const violations = [...(Array.isArray(snapshotViolations) ? snapshotViolations : [])]
   const pendingMigrations = []
   const deferredMigrations = []
+  const notApplicableMigrations = []
   const reconciledExceptions = []
+  const migrationStates = {}
   const archivedDir = manifest?.archivedDirectory ?? '_archive'
 
   if (!VALID_MODES.includes(mode)) {
@@ -771,10 +886,23 @@ export function evaluateDeploymentSchemaGuard({
       (a, b) => a.localeCompare(b)
     )
     for (const filename of preCanonicalFilenames) {
-      if (!preNormalizedLedger.ledgerSet.has(filename)) continue
       const manifestEntry = manifestMap.get(filename)
       const ownership = manifestEntry?.environmentOwnership ?? manifestEntry?.env ?? 'all'
-      if (VALID_OWNERSHIP.includes(ownership) && ownership !== 'all' && ownership !== env) {
+      const applicability = classifyTargetApplicability(ownership, env)
+      if (applicability === TARGET_APPLICABILITY.NOT_APPLICABLE_TO_TARGET) {
+        notApplicableMigrations.push(filename)
+        migrationStates[filename] = {
+          applicability: TARGET_APPLICABILITY.NOT_APPLICABLE_TO_TARGET,
+          state: TARGET_APPLICABILITY.NOT_APPLICABLE_TO_TARGET,
+        }
+        continue
+      }
+      if (!preNormalizedLedger.ledgerSet.has(filename)) {
+        pendingMigrations.push(filename)
+        migrationStates[filename] = {
+          applicability: TARGET_APPLICABILITY.REQUIRED_FOR_TARGET,
+          state: MIGRATION_STATES.PENDING,
+        }
         continue
       }
       const schemaCheck = evaluatePhysicalSchemaInvariants({
@@ -783,12 +911,21 @@ export function evaluateDeploymentSchemaGuard({
         physicalSchema,
       })
       if (schemaCheck.checked && !schemaCheck.satisfied) {
+        migrationStates[filename] = {
+          applicability: TARGET_APPLICABILITY.REQUIRED_FOR_TARGET,
+          state: MIGRATION_STATES.SCHEMA_MISMATCH,
+        }
         violations.push({
           code: 'GHOST_LEDGER_MISSING_SCHEMA',
           migration: filename,
           message: `Migration "${filename}" is in d1_migrations ledger but required physical schema is missing.`,
           details: schemaCheck,
         })
+      } else {
+        migrationStates[filename] = {
+          applicability: TARGET_APPLICABILITY.REQUIRED_FOR_TARGET,
+          state: MIGRATION_STATES.APPLIED,
+        }
       }
     }
 
@@ -803,9 +940,11 @@ export function evaluateDeploymentSchemaGuard({
       skipMigrations: Boolean(skipMigrations),
       diskMigrationCount: diskMap.size,
       manifestMigrationCount: manifestMap.size,
-      pendingMigrations: [],
-      deferredMigrations: [],
-      reconciledExceptions: [],
+      pendingMigrations,
+      deferredMigrations,
+      notApplicableMigrations,
+      reconciledExceptions,
+      migrationStates,
       dualFormatEntries: preNormalizedLedger.dualFormatEntries,
       preservedHistoricalLedgerCount: preNormalizedLedger.unexpectedEntries.length,
       unexpectedLedgerEntries: preNormalizedLedger.unexpectedEntries,
@@ -834,10 +973,16 @@ export function evaluateDeploymentSchemaGuard({
   for (const filename of sortedFilenames) {
     const manifestEntry = manifestMap.get(filename)
     const ownership = manifestEntry?.environmentOwnership ?? manifestEntry?.env ?? 'all'
+    const applicability = classifyTargetApplicability(ownership, env)
 
-    // Skip migrations owned exclusively by another valid environment
-    if (VALID_OWNERSHIP.includes(ownership) && ownership !== 'all' && ownership !== env) {
-      deferredMigrations.push(filename)
+    // Skip migrations owned exclusively by another valid environment.
+    // NOT_APPLICABLE_TO_TARGET is distinct from APPLIED and never creates a fake ledger entry.
+    if (applicability === TARGET_APPLICABILITY.NOT_APPLICABLE_TO_TARGET) {
+      notApplicableMigrations.push(filename)
+      migrationStates[filename] = {
+        applicability: TARGET_APPLICABILITY.NOT_APPLICABLE_TO_TARGET,
+        state: TARGET_APPLICABILITY.NOT_APPLICABLE_TO_TARGET,
+      }
       continue
     }
 
@@ -851,12 +996,21 @@ export function evaluateDeploymentSchemaGuard({
     // Case A: Ghost ledger (recorded in d1_migrations, but physical schema is missing)
     if (inLedger) {
       if (schemaCheck.checked && !schemaCheck.satisfied) {
+        migrationStates[filename] = {
+          applicability: TARGET_APPLICABILITY.REQUIRED_FOR_TARGET,
+          state: MIGRATION_STATES.SCHEMA_MISMATCH,
+        }
         violations.push({
           code: 'GHOST_LEDGER_MISSING_SCHEMA',
           migration: filename,
           message: `Migration "${filename}" is in d1_migrations ledger but required physical schema is missing.`,
           details: schemaCheck,
         })
+      } else {
+        migrationStates[filename] = {
+          applicability: TARGET_APPLICABILITY.REQUIRED_FOR_TARGET,
+          state: MIGRATION_STATES.APPLIED,
+        }
       }
       continue
     }
@@ -911,6 +1065,10 @@ export function evaluateDeploymentSchemaGuard({
 
     // Case C: Unrecorded physical drift (schema exists without ledger entry)
     if (schemaCheck.checked && schemaCheck.satisfied) {
+      migrationStates[filename] = {
+        applicability: TARGET_APPLICABILITY.REQUIRED_FOR_TARGET,
+        state: MIGRATION_STATES.SCHEMA_MISMATCH,
+      }
       violations.push({
         code: 'UNRECORDED_PHYSICAL_DRIFT',
         migration: filename,
@@ -928,12 +1086,23 @@ export function evaluateDeploymentSchemaGuard({
       deferral.allowedEnvironments.includes(env)
     ) {
       deferredMigrations.push(filename)
+      migrationStates[filename] = {
+        applicability: TARGET_APPLICABILITY.REQUIRED_FOR_TARGET,
+        state: MIGRATION_STATES.PENDING,
+      }
       continue
     }
 
     // Case E: Pending migration (and missing required schema if declared)
     pendingMigrations.push(filename)
     gapMigrations.add(filename)
+    migrationStates[filename] = {
+      applicability: TARGET_APPLICABILITY.REQUIRED_FOR_TARGET,
+      state:
+        schemaCheck.checked && !schemaCheck.satisfied
+          ? MIGRATION_STATES.SCHEMA_MISMATCH
+          : MIGRATION_STATES.PENDING,
+    }
     violations.push({
       code: 'PENDING_MIGRATION',
       migration: filename,
@@ -1004,7 +1173,9 @@ export function evaluateDeploymentSchemaGuard({
     skipMigrations: Boolean(skipMigrations),
     pendingMigrations,
     deferredMigrations,
+    notApplicableMigrations,
     reconciledExceptions,
+    migrationStates,
     dualFormatEntries: normalizedLedger.dualFormatEntries,
     preservedHistoricalLedgerCount,
     unexpectedLedgerEntries,
@@ -1060,6 +1231,34 @@ export function runCli(argv, options = {}) {
   const diskMigrations = discoverDiskMigrations(migrationsDir, {
     archivedDir: manifest.archivedDirectory ?? '_archive',
   })
+
+  if (args['resolve-target-migrations'] === 'true') {
+    const resolved = resolveTargetMigrations({
+      env,
+      dbName,
+      manifest,
+      diskMigrations,
+    })
+    if (!resolved.ok) {
+      if (!options.silent) {
+        process.stderr.write(`${JSON.stringify(resolved, null, 2)}\n`)
+      }
+      if (options.setExitCode !== false) {
+        process.exitCode = 1
+      }
+      return { ...resolved, exitCode: 1 }
+    }
+    const prefix = args['path-prefix'] ?? 'migrations/'
+    if (!options.silent) {
+      for (const filename of resolved.requiredMigrations) {
+        process.stdout.write(`${prefix}${filename}\n`)
+      }
+    }
+    if (options.setExitCode !== false) {
+      process.exitCode = 0
+    }
+    return { ...resolved, exitCode: 0 }
+  }
 
   const snapshotViolations = []
   let ledgerEntries = []

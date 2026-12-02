@@ -210,8 +210,8 @@ jobs:
             echo "❌ CRITICAL: Live SHA '$PREV_SHA' does not resolve to a commit in this checkout. Aborting before D1 migrations and Worker deploy." >&2
             exit 1
           fi
-          echo "Applying D1 delta migrations since $PREV_SHA..."
-          bash scripts/apply-migrations.sh "$PREV_SHA"
+          echo "Applying target-aware D1 migrations for production (sophia-raas-db) since $PREV_SHA..."
+          TARGET_ENV=production DB_NAME=sophia-raas-db bash scripts/apply-migrations.sh "$PREV_SHA"
 
       - name: 'Stage 2d-collect: Collect Live Post-Mutation D1 Evidence (Read-Only)'
         if: ${{ inputs.dry_run != true }}
