@@ -65,6 +65,7 @@ describe('isPublicApiRoute — signature-authenticated webhooks', () => {
     '/api/postback/clickbank',
     '/api/postback/tiktok_shop',
     '/api/postback/generic',
+    '/api/webhooks/nowpayments-payout',
   ])('allows signature-verified postback route %s without a browser session', (path) => {
     expect(isPublicApiRoute(path)).toBe(true)
   })
@@ -75,7 +76,6 @@ describe('isPublicApiRoute — routes that must stay guarded', () => {
     '/api/payos',
     '/api/admin/payouts',
     '/api/user/byok',
-    '/api/webhooks/nowpayments-payout',
     '/api/webhooks/saas-crypto/unknown',
     '/api/webhooks/affiliate/unknown',
     '/api/postback/unknown',
