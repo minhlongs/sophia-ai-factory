@@ -100,7 +100,7 @@ describe('MonetizationPage render states (Wave A.1)', () => {
     expect(screen.queryByText('Failed to fetch monetization data')).toBeNull();
   });
 
-  it('renders single semantic H1 + SummaryCards + ChannelTable in success/empty state', async () => {
+  it('renders single semantic H1 + approved U28 KPIs + ChannelTable without duplicate legacy SummaryCards', async () => {
     mockGetCurrentUser.mockResolvedValue({ id: 'u-1', email: 'a@example.test' });
     mockGetD1.mockResolvedValue({});
     mockResolveOrgId.mockResolvedValue('org-1');
@@ -109,10 +109,16 @@ describe('MonetizationPage render states (Wave A.1)', () => {
     mockAggregateRevenueAttribution.mockResolvedValue([]);
     mockResolveUserTier.mockResolvedValue('BASIC');
     const ui = await MonetizationPage();
-    render(ui);
+    const { container } = render(ui);
     const h1s = screen.getAllByRole('heading', { level: 1 });
     expect(h1s).toHaveLength(1);
-    expect(screen.getByTestId('summary-cards')).toBeTruthy();
+    // Approved U28 Stitch surface mounted with truthful zero-state KPIs
+    expect(container.querySelector('[data-stitch-variant^="U28_"]')).toBeTruthy();
+    expect(screen.getAllByText(/(\$0\.00|0,00\s*US\$)/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText(/BASIC/i).length).toBeGreaterThanOrEqual(1);
+    // Duplicate legacy rainbow SummaryCards must not render inside U28
+    expect(screen.queryByTestId('summary-cards')).toBeNull();
+    // Functional ChannelTable ledger remains mounted
     expect(screen.getByTestId('channel-table')).toBeTruthy();
   });
 });
