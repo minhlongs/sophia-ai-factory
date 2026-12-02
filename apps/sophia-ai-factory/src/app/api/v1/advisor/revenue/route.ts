@@ -124,12 +124,21 @@ export async function GET(request?: NextRequest): Promise<NextResponse> {
       userId: user.id,
       headers: request?.headers,
       cookies: request?.cookies,
+      isMutation: true,
     });
 
     if (!workspace.ok) {
       return NextResponse.json(
         { error: workspace.error, code: workspace.code },
         { status: workspace.status },
+      );
+    }
+
+    const ALLOWED_FINANCIAL_ROLES = new Set(['owner', 'admin', 'billing_manager']);
+    if (!workspace.isSolo && !ALLOWED_FINANCIAL_ROLES.has(workspace.role.trim().toLowerCase())) {
+      return NextResponse.json(
+        { error: 'Financial analytics require owner, admin, or billing_manager workspace role' },
+        { status: 403 },
       );
     }
 

@@ -14,7 +14,7 @@ describe('workspace roles security — fail-closed role normalization', () => {
     expect(normalizeWorkspaceRole(input)).toBe('VIEWER');
   });
 
-  it('denies MEMBER, OPERATOR, ADMIN, and OWNER checks for unknown/unsupported roles', () => {
+  it('denies VIEWER, MEMBER, OPERATOR, ADMIN, and OWNER checks for unknown/unsupported roles', () => {
     const untrustedRoles: Array<string | null | undefined> = [
       'billing_manager',
       'unknown_role',
@@ -24,12 +24,21 @@ describe('workspace roles security — fail-closed role normalization', () => {
     ];
 
     for (const role of untrustedRoles) {
+      expect(hasMinimumRole(role, 'VIEWER')).toBe(false);
       expect(hasMinimumRole(role, 'MEMBER')).toBe(false);
       expect(hasMinimumRole(role, 'OPERATOR')).toBe(false);
       expect(hasMinimumRole(role, 'ADMIN')).toBe(false);
       expect(hasMinimumRole(role, 'OWNER')).toBe(false);
-      expect(hasMinimumRole(role, 'VIEWER')).toBe(true);
     }
+    expect(hasMinimumRole('OWNER', 'unknown_required_role')).toBe(false);
+  });
+
+  it('preserves canonical creator operational capabilities without granting ADMIN', () => {
+    expect(normalizeWorkspaceRole('creator')).toBe('OPERATOR');
+    expect(hasMinimumRole('creator', 'VIEWER')).toBe(true);
+    expect(hasMinimumRole('creator', 'MEMBER')).toBe(true);
+    expect(hasMinimumRole('creator', 'OPERATOR')).toBe(true);
+    expect(hasMinimumRole('creator', 'ADMIN')).toBe(false);
   });
 
   it('preserves known valid role mappings (case-insensitive, trimmed)', () => {

@@ -280,7 +280,7 @@ describe('POST /api/publish/approve security authorization', () => {
       VALUES ('job-admin-wa', 'ws-team-2', 'vid-2', 'ch-2', 'whatsapp', 'pending'),
              ('job-admin-yt', 'ws-team-2', 'vid-2', 'ch-2', 'youtube', 'pending');
       INSERT INTO whatsapp_templates (user_id, whatsapp_approved)
-      VALUES ('admin-1', 0);
+      VALUES ('ws-team-2', 0);
     `);
 
     const waRes = await POST(makeRequest({ jobId: 'job-admin-wa' }));

@@ -25,7 +25,6 @@ import { logger } from '@/seed/utils/logger-utility';
 
 const revenueQuerySchema = z.object({
   period: z.enum(['30d', '90d', '12m']).default('30d'),
-  org_id: z.string().optional(),
 });
 
 // ── Route handler ───────────────────────────────────────────────────────────
@@ -45,7 +44,6 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const validation = revenueQuerySchema.safeParse({
       period: searchParams.get('period') ?? undefined,
-      org_id: searchParams.get('org_id') ?? undefined,
     });
 
     if (!validation.success) {
@@ -55,7 +53,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const { period, org_id } = validation.data;
+    const { period } = validation.data;
 
     // RBAC — platform-wide revenue snapshot (prior-period licenses & payment events) is admin-only
     const isAdmin = await checkAdmin(user.id);
@@ -70,11 +68,10 @@ export async function GET(request: NextRequest) {
       userId: user.id,
       isAdmin,
       period,
-      org_id,
     });
 
-    // Fetch snapshot
-    const snapshot = await fetchRevenueSnapshot(period, org_id);
+    // Fetch platform-wide snapshot
+    const snapshot = await fetchRevenueSnapshot(period);
 
     return NextResponse.json({
       ...snapshot,

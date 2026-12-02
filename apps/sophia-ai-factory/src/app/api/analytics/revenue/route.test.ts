@@ -140,7 +140,7 @@ describe('GET /api/analytics/revenue', () => {
     expect(body.arr).toBe(body.mrr * 12);
   });
 
-  it('admin can request with org_id and receives 200', async () => {
+  it('admin request always queries platform-wide snapshot without partial org_id filter', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue({ id: 'admin1', email: 'admin@b.com' });
     vi.mocked(resolveUserTier).mockResolvedValue('MASTER');
     vi.mocked(checkAdmin).mockResolvedValue(true);
@@ -149,6 +149,6 @@ describe('GET /api/analytics/revenue', () => {
 
     const res = await GET(makeRequest({ org_id: 'org-xyz' }));
     expect(res.status).toBe(200);
-    expect(vi.mocked(fetchRevenueSnapshot)).toHaveBeenCalledWith('30d', 'org-xyz');
+    expect(vi.mocked(fetchRevenueSnapshot)).toHaveBeenCalledWith('30d');
   });
 });

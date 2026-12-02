@@ -50,7 +50,7 @@ export async function listUserOrganizations(
           orgId: r.org_id,
           orgName: r.name,
           slug: r.slug,
-          role: (r.role || 'member') as OrgRole,
+          role: (typeof r.role === 'string' ? r.role.trim() : '') as OrgRole,
           tier,
           maxSeats,
           isOwner: r.role === 'owner',

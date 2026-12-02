@@ -71,7 +71,7 @@ async function lookupMembershipRole(
 
     return typeof row.role === 'string' && row.role.trim().length > 0
       ? row.role.trim()
-      : 'member';
+      : '';
   } catch (error) {
     logger.warn('[security] request_workspace_membership_lookup_error', {
       orgId,
@@ -158,7 +158,7 @@ export async function resolveRequestWorkspace(
     return {
       ok: true,
       workspaceId: rows[0].org_id,
-      role: rows[0].role || 'member',
+      role: typeof rows[0].role === 'string' ? rows[0].role.trim() : '',
       isSolo: false,
     };
   }
@@ -176,7 +176,7 @@ export async function resolveRequestWorkspace(
     return {
       ok: true,
       workspaceId: rows[0].org_id,
-      role: rows[0].role || 'member',
+      role: typeof rows[0].role === 'string' ? rows[0].role.trim() : '',
       isSolo: false,
     };
   }
