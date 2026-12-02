@@ -66,19 +66,7 @@ export async function executeFiatRailExport(
     )
     .run();
 
-  for (const item of vietQrItems) {
-    await d1
-      .prepare(
-        `UPDATE affiliate_partners
-         SET pending_payout_cents = MAX(0, pending_payout_cents - ?),
-             updated_at = ?
-         WHERE id = ?`,
-      )
-      .bind(item.amountCents, nowMs, item.affiliateId)
-      .run();
-  }
-
-  logger.info('[dual-rail-payout-engine] VietQR export generated', {
+  logger.info('[dual-rail-payout-engine] VietQR export generated (pending manual bank settlement confirmation)', {
     batchId,
     itemCount: vietQrItems.length,
     exportFilename,

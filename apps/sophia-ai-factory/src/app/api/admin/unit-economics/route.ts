@@ -9,6 +9,8 @@ export const dynamic = 'force-dynamic';
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { isUserAdminWithRole } from '@/seed/auth/is-user-admin';
 import { getUnitEconomicsSummary } from '@/land/economics/unit-economics-service';
 import { createLogger } from '@/seed/utils/logger-utility';
 
@@ -16,6 +18,22 @@ const logger = createLogger('api/admin/unit-economics');
 
 export async function GET(request: NextRequest) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized' },
+        { status: 401 },
+      );
+    }
+
+    const { isAdmin } = await isUserAdminWithRole(user);
+    if (!isAdmin) {
+      return NextResponse.json(
+        { success: false, error: 'Forbidden — Platform Super Admin role required' },
+        { status: 403 },
+      );
+    }
+
     const { searchParams } = new URL(request.url);
     const daysParam = searchParams.get('days');
     const days = daysParam ? parseInt(daysParam, 10) : 30;

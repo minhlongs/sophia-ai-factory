@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { isUserAdminWithRole } from '@/seed/auth/is-user-admin';
 import { getD1 } from '@/seed/db/client';
-import { resolveUserTier } from '@/seed/db/resolve-user-tier';
 import { logger } from '@/seed/utils/logger-utility';
 import { revalidatePath } from 'next/cache';
 import {
@@ -27,9 +27,9 @@ export async function approveSopListing(listingId: string): Promise<ApproveResul
       return { success: false, code: unavailable.code, error: unavailable.message };
     }
 
-    // Check admin tier
-    const tier = await resolveUserTier(user.id);
-    if (tier !== 'MASTER' && tier !== 'ENTERPRISE') {
+    // Require verified Platform Super Admin (DB user_profiles.role === 'admin')
+    const { isAdmin } = await isUserAdminWithRole(user);
+    if (!isAdmin) {
       return { success: false, error: 'Admin access required' };
     }
 
@@ -57,7 +57,6 @@ export async function approveSopListing(listingId: string): Promise<ApproveResul
     logger.info('[AdminSOPReview] Listing approved', undefined, {
       listingId,
       approvedBy: user.id,
-      tier,
     });
 
     revalidatePath('/dashboard/admin/sop-reviews');

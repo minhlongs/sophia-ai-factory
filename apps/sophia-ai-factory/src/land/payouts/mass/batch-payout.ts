@@ -46,31 +46,32 @@ export async function queueBatch(input: BatchQueueInput): Promise<{ externalPaym
   let externalPaymentId: string;
 
   if (!apiKey) {
-    externalPaymentId = `mock_${input.batchId}_${now}`;
-    await sleep(RATE_LIMIT_MS);
-  } else {
-    const plainAddr = await decryptSecret(
-      input.recipientAddrEncrypted,
-      process.env.PAYOUT_ENC_KEY,
-    );
-    const callbackUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? ''}/api/webhooks/nowpayments-payout`;
-    const amountUsdt = fromCents(input.totalCents);
-
-    try {
-      externalPaymentId = await sendSinglePayout(apiKey, {
-        address: plainAddr,
-        currency: 'usdttrc20',
-        amountUsdt,
-        ipn_callback_url: callbackUrl,
-        extraId: input.batchId,
-      });
-    } catch (err) {
-      const safeMsg = sanitizeErrorText(err instanceof Error ? err.message : String(err));
-      await markBatchFailedAndLog(db, input.batchId, safeMsg);
-      throw new Error(safeMsg);
-    }
-    await sleep(RATE_LIMIT_MS);
+    const safeMsg = 'NOWPAYMENTS_API_KEY is not configured; payout dispatch blocked fail-closed';
+    await markBatchFailedAndLog(db, input.batchId, safeMsg);
+    throw new Error(safeMsg);
   }
+
+  const plainAddr = await decryptSecret(
+    input.recipientAddrEncrypted,
+    process.env.PAYOUT_ENC_KEY,
+  );
+  const callbackUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? ''}/api/webhooks/nowpayments-payout`;
+  const amountUsdt = fromCents(input.totalCents);
+
+  try {
+    externalPaymentId = await sendSinglePayout(apiKey, {
+      address: plainAddr,
+      currency: 'usdttrc20',
+      amountUsdt,
+      ipn_callback_url: callbackUrl,
+      extraId: input.batchId,
+    });
+  } catch (err) {
+    const safeMsg = sanitizeErrorText(err instanceof Error ? err.message : String(err));
+    await markBatchFailedAndLog(db, input.batchId, safeMsg);
+    throw new Error(safeMsg);
+  }
+  await sleep(RATE_LIMIT_MS);
 
   await db
     .prepare(`UPDATE payout_batches SET external_payment_id = ? WHERE id = ?`)

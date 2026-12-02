@@ -50,7 +50,7 @@ export default async function BareAdminUnitEconomicsPage() {
   }
 
   const { isAdmin } = await isUserAdminWithRole(user);
-  if (!isAdmin && user.role !== 'admin') {
+  if (!isAdmin) {
     redirect(`/${resolvedLocale}/dashboard?error=admin_required`);
   }
 
