@@ -12,6 +12,9 @@ import type { BrandingSettings } from '@/seed/tenant-settings/defaults';
 import { DEFAULT_BRANDING } from '@/seed/tenant-settings/defaults';
 import type { CustomDomainRecord } from '@/seed/types/custom-domains';
 
+const DEFAULT_WHITE_LABEL_PRIMARY = '#4338CA';
+const DEFAULT_WHITE_LABEL_ACCENT = '#B45309';
+
 export interface WhiteLabelInitialBranding {
   orgId: string;
   agencyName: string | null;
@@ -79,8 +82,14 @@ export async function loadAdminWhiteLabelContext(userId: string): Promise<AdminW
         agencyName: tenantSettings?.agencyName ?? orgBranding?.agency_name ?? null,
         logoUrl: tenantSettings?.logoUrl ?? orgBranding?.logo_url ?? null,
         faviconUrl: tenantSettings?.faviconUrl ?? DEFAULT_BRANDING.faviconUrl,
-        primaryColor: tenantSettings?.primaryColor ?? orgBranding?.primary_color ?? DEFAULT_BRANDING.primaryColor,
-        accentColor: tenantSettings?.accentColor ?? DEFAULT_BRANDING.accentColor ?? '#F59E0B',
+        primaryColor:
+          tenantSettings?.primaryColor ??
+          orgBranding?.primary_color ??
+          DEFAULT_WHITE_LABEL_PRIMARY,
+        accentColor:
+          tenantSettings?.accentColor ??
+          DEFAULT_BRANDING.accentColor ??
+          DEFAULT_WHITE_LABEL_ACCENT,
         pageTitle: tenantSettings?.socialMeta?.title ?? null,
         footerText: tenantSettings?.emailFooter ?? null,
         welcomeMessage: tenantSettings?.welcomeMessage ?? DEFAULT_BRANDING.welcomeMessage,

@@ -1,13 +1,21 @@
 export const dynamic = 'force-dynamic';
 
-import DashboardPage from '@/components/stitch/screens/dashboard/dashboard-page';
+import { U06ScreenSwitch } from '@/components/stitch/v2/u06/u06-screen-switch';
 import { fetchCurrentUserDashboard } from '@/forest/dashboard/metrics';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { verifyUserReadiness } from '@/tree/readiness/readiness-checker';
 
-export default async function DashboardRoute() {
+interface DashboardRouteProps {
+  params?: Promise<{ locale?: string }>;
+}
+
+export default async function DashboardRoute({ params }: DashboardRouteProps = {}) {
+  const resolvedParams = params ? await params : {};
+  const locale = resolvedParams.locale === 'en' ? 'en' : 'vi';
   const user = await getCurrentUser();
-  const initialData = user ? await fetchCurrentUserDashboard() : { ok: false, error: 'Unauthenticated' } as const;
+  const initialData = user
+    ? await fetchCurrentUserDashboard()
+    : ({ ok: false, error: 'Unauthenticated' } as const);
 
   let readiness = null;
   if (user) {
@@ -18,16 +26,26 @@ export default async function DashboardRoute() {
         emailVerified: (user as { emailVerified?: boolean }).emailVerified,
       });
     } catch {
-      // Graceful fallback if readiness check encounters issues
       readiness = null;
     }
   }
 
   return (
-    <DashboardPage
+    <U06ScreenSwitch
+      locale={locale}
       initialData={initialData.ok ? initialData.data : undefined}
       loadFailed={!initialData.ok}
       readiness={readiness}
+      user={
+        user
+          ? {
+              name: (user as { name?: string | null }).name ?? null,
+              email: user.email ?? null,
+              tier: readiness?.tier ?? 'BASIC',
+            }
+          : null
+      }
+      isAuthenticated={Boolean(user)}
     />
   );
 }

@@ -41,7 +41,7 @@ export function WhiteLabelManager({
   });
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-8 text-zinc-100">
+    <div className="w-full max-w-7xl mx-auto space-y-8 text-on-surface">
       <HeaderTabs
         activeTab={state.activeTab}
         setActiveTab={state.setActiveTab}

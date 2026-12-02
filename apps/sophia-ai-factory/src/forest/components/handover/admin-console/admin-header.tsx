@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { ShieldCheck, RefreshCw, Play, Layers, Download, X } from 'lucide-react';
 import { cn } from '@/seed/utils/cn';
 
@@ -32,24 +32,26 @@ export function AdminHeader({
   onExportEnv,
 }: AdminHeaderProps) {
   const t = useTranslations('admin.handover');
+  const locale = useLocale();
+  const isVi = locale !== 'en';
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-6">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-outline-variant/25 pb-5">
         <div>
-          <div className="flex items-center gap-2 mb-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              OPERATOR COCKPIT
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-primary-container text-on-primary-container border border-outline-variant/20">
+              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+              {isVi ? 'BẢNG ĐIỀU HÀNH' : 'OPERATOR COCKPIT'}
             </span>
-            <span className="text-xs font-medium text-muted-foreground">
-              Phase 20 Closeout Engine
+            <span className="text-xs font-medium text-on-surface-variant">
+              {isVi ? 'Quy Trình Bàn Giao & Nghiệm Thu' : 'Handover Closeout Engine'}
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-on-surface">
             {t('title')}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1 max-w-3xl">
+          </h2>
+          <p className="text-sm text-on-surface-variant mt-1 max-w-3xl">
             {t('subtitle')}
           </p>
         </div>
@@ -61,16 +63,16 @@ export function AdminHeader({
             onClick={onRunVerification}
             disabled={isVerifying}
             className={cn(
-              'inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold shadow-sm transition-all',
+              'min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-bold shadow-xs transition-colors',
               isVerifying
-                ? 'bg-muted text-muted-foreground cursor-not-allowed'
-                : 'bg-primary text-primary-foreground hover:bg-primary/90 hover:scale-[1.01]',
+                ? 'bg-surface-container-high text-on-surface-variant cursor-not-allowed'
+                : 'bg-primary-container text-on-primary-container hover:opacity-90',
             )}
           >
             {isVerifying ? (
-              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
             ) : (
-              <Play className="w-3.5 h-3.5 fill-current" />
+              <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
             )}
             {isVerifying ? t('actions.runningVerification') : t('actions.runVerification')}
           </button>
@@ -79,12 +81,12 @@ export function AdminHeader({
             type="button"
             onClick={onRunDrDrill}
             disabled={isDrilling}
-            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border transition-all"
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-surface-container-high text-on-surface hover:bg-surface-container-highest border border-outline-variant/30 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isDrilling ? (
-              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
             ) : (
-              <Layers className="w-3.5 h-3.5 text-primary" />
+              <Layers className="w-3.5 h-3.5 text-secondary" aria-hidden="true" />
             )}
             {isDrilling ? t('actions.runningDrill') : t('actions.runDrill')}
           </button>
@@ -93,24 +95,27 @@ export function AdminHeader({
             type="button"
             onClick={onExportEnv}
             disabled={isExportingEnv}
-            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border transition-all"
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold bg-surface-container-high text-on-surface hover:bg-surface-container-highest border border-outline-variant/30 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
             {isExportingEnv ? t('actions.exportingEnv') : t('actions.exportEnv')}
           </button>
         </div>
       </div>
 
       {exportNotice && (
-        <div className="p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-medium flex items-center justify-between">
+        <div
+          role="status"
+          className="p-3.5 rounded-2xl bg-tertiary-container border border-outline-variant/25 text-on-tertiary-container text-xs font-medium flex items-center justify-between gap-3"
+        >
           <span>{exportNotice}</span>
           <button
             type="button"
             onClick={onDismissExportNotice}
-            aria-label={t('actions.dismiss') || 'Dismiss'}
-            className="p-1 hover:opacity-75"
+            aria-label={t('actions.dismiss') || (isVi ? 'Đóng' : 'Dismiss')}
+            className="min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center rounded-full hover:bg-surface-container-high/40 transition-colors"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       )}

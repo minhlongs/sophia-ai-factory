@@ -19,12 +19,16 @@ vi.mock('@/seed/auth/better-auth-session', () => ({
 vi.mock('@/seed/db/client', () => ({
   getD1: mocks.getD1,
 }));
-vi.mock('@/seed/auth/workspace-access', () => ({
-  resolveRequestWorkspace: mocks.resolveRequestWorkspace,
-  verifyWorkspaceAccess: mocks.verifyWorkspaceAccess,
-}));
+vi.mock('@/seed/auth/workspace-access', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/seed/auth/workspace-access')>();
+  return {
+    ...actual,
+    resolveRequestWorkspace: mocks.resolveRequestWorkspace,
+    verifyWorkspaceAccess: mocks.verifyWorkspaceAccess,
+  };
+});
 
-import { GET } from '../route';
+import { DELETE, GET } from '../route';
 
 function createSqliteD1(sqlite: DatabaseSync): D1Database {
   return {
@@ -398,5 +402,236 @@ describe('GET /api/publish/queue', () => {
     const res2 = await GET(makeRequest());
     expect(res2.status).toBe(500);
     expect(await res2.json()).toEqual({ error: 'Failed to load queue' });
+  });
+});
+
+function makeDeleteRequest(body: unknown): NextRequest {
+  return new NextRequest('http://localhost/api/publish/queue', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  });
+}
+
+describe('DELETE /api/publish/queue', () => {
+  let sqlite: DatabaseSync;
+  let db: D1Database;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sqlite = new DatabaseSync(':memory:');
+    sqlite.exec(`
+      CREATE TABLE publishing_jobs (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL,
+        video_id TEXT NOT NULL,
+        channel_id TEXT NOT NULL,
+        provider TEXT NOT NULL,
+        status TEXT NOT NULL,
+        caption TEXT,
+        scheduled_at INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER,
+        retry_count INTEGER NOT NULL DEFAULT 0,
+        error TEXT
+      );
+    `);
+    db = createSqliteD1(sqlite);
+
+    mocks.getCurrentUser.mockResolvedValue({ id: 'user-1', email: 'u1@example.com' });
+    mocks.getD1.mockResolvedValue(db);
+    mocks.resolveRequestWorkspace.mockResolvedValue({
+      ok: true,
+      workspaceId: 'ws-1',
+      role: 'OWNER',
+      isSolo: true,
+    });
+  });
+
+  afterEach(() => {
+    sqlite.close();
+  });
+
+  it('returns 401 when unauthenticated', async () => {
+    mocks.getCurrentUser.mockResolvedValueOnce(null);
+    const res = await DELETE(makeDeleteRequest({ jobId: 'j-1' }));
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: 'Authentication required' });
+  });
+
+  it('returns 503 when database is unavailable', async () => {
+    mocks.getD1.mockResolvedValueOnce(null);
+    const res = await DELETE(makeDeleteRequest({ jobId: 'j-1' }));
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: 'Database unavailable' });
+  });
+
+  it('returns 400 when body is invalid or jobId is missing', async () => {
+    const resInvalidJson = await DELETE(makeDeleteRequest('{not-json'));
+    expect(resInvalidJson.status).toBe(400);
+    expect(await resInvalidJson.json()).toEqual({ error: 'Invalid jobId' });
+
+    const resEmpty = await DELETE(makeDeleteRequest({ jobId: '   ' }));
+    expect(resEmpty.status).toBe(400);
+    expect(await resEmpty.json()).toEqual({ error: 'Invalid jobId' });
+    expect(mocks.resolveRequestWorkspace).not.toHaveBeenCalled();
+  });
+
+  it('returns 403 INSUFFICIENT_WORKSPACE_ROLE when non-solo workspace role is VIEWER', async () => {
+    mocks.resolveRequestWorkspace.mockResolvedValueOnce({
+      ok: true,
+      workspaceId: 'org-1',
+      role: 'VIEWER',
+      isSolo: false,
+    });
+
+    const res = await DELETE(makeDeleteRequest({ jobId: 'j-1', workspaceId: 'org-1' }));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({
+      code: 'INSUFFICIENT_WORKSPACE_ROLE',
+      error: 'Operator or admin role required to cancel publishing jobs',
+    });
+  });
+
+  it('forwards explicitWorkspaceId for org workspaces and omits it for solo userId', async () => {
+    sqlite
+      .prepare(
+        `INSERT INTO publishing_jobs (id, tenant_id, video_id, channel_id, provider, status, caption, scheduled_at, created_at)
+         VALUES
+           ('j-org', 'org-9', 'v1', 'ch-yt', 'youtube', 'scheduled', 'Cap', 1700001000, 1700000100),
+           ('j-solo', 'user-1', 'v1', 'ch-yt', 'youtube', 'scheduled', 'Cap', 1700001000, 1700000100)`,
+      )
+      .run();
+
+    mocks.resolveRequestWorkspace.mockResolvedValueOnce({
+      ok: true,
+      workspaceId: 'org-9',
+      role: 'OPERATOR',
+      isSolo: false,
+    });
+    const orgRes = await DELETE(makeDeleteRequest({ jobId: 'j-org', workspaceId: 'org-9' }));
+    expect(orgRes.status).toBe(200);
+    expect(mocks.resolveRequestWorkspace).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        userId: 'user-1',
+        explicitWorkspaceId: 'org-9',
+        isMutation: true,
+      }),
+    );
+
+    mocks.resolveRequestWorkspace.mockResolvedValueOnce({
+      ok: true,
+      workspaceId: 'user-1',
+      role: 'OWNER',
+      isSolo: true,
+    });
+    const soloRes = await DELETE(makeDeleteRequest({ jobId: 'j-solo', workspaceId: 'user-1' }));
+    expect(soloRes.status).toBe(200);
+    expect(mocks.resolveRequestWorkspace).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        userId: 'user-1',
+        explicitWorkspaceId: undefined,
+        isMutation: true,
+      }),
+    );
+  });
+
+  it('returns 404 for non-scheduled jobs (quiescence guard) or other-tenant jobs', async () => {
+    sqlite
+      .prepare(
+        `INSERT INTO publishing_jobs (id, tenant_id, video_id, channel_id, provider, status, caption, scheduled_at, created_at)
+         VALUES
+           ('j-uploading', 'ws-1', 'v1', 'ch-yt', 'youtube', 'uploading', 'Cap', 1700001000, 1700000100),
+           ('j-live', 'ws-1', 'v1', 'ch-yt', 'youtube', 'live', 'Cap', 1700001000, 1700000100),
+           ('j-other-tenant', 'ws-2', 'v1', 'ch-yt', 'youtube', 'scheduled', 'Cap', 1700001000, 1700000100)`,
+      )
+      .run();
+
+    const resUploading = await DELETE(makeDeleteRequest({ jobId: 'j-uploading' }));
+    expect(resUploading.status).toBe(404);
+    expect(await resUploading.json()).toEqual({ error: 'Scheduled job not found' });
+
+    const resLive = await DELETE(makeDeleteRequest({ jobId: 'j-live' }));
+    expect(resLive.status).toBe(404);
+
+    const resOtherTenant = await DELETE(makeDeleteRequest({ jobId: 'j-other-tenant' }));
+    expect(resOtherTenant.status).toBe(404);
+
+    const row = sqlite
+      .prepare(`SELECT status FROM publishing_jobs WHERE id = 'j-uploading'`)
+      .get() as { status: string };
+    expect(row.status).toBe('uploading');
+  });
+
+  it('returns 200 and marks scheduled job cancelled when modern schema is present', async () => {
+    sqlite
+      .prepare(
+        `INSERT INTO publishing_jobs (id, tenant_id, video_id, channel_id, provider, status, caption, scheduled_at, created_at)
+         VALUES ('j-sched', 'ws-1', 'v1', 'ch-yt', 'youtube', 'scheduled', 'Cap', 1700001000, 1700000100)`,
+      )
+      .run();
+
+    const res = await DELETE(makeDeleteRequest({ jobId: 'j-sched' }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, id: 'j-sched' });
+
+    const row = sqlite
+      .prepare(`SELECT status, updated_at FROM publishing_jobs WHERE id = 'j-sched'`)
+      .get() as { status: string; updated_at: number | null };
+    expect(row.status).toBe('cancelled');
+    expect(row.updated_at).toBeTypeOf('number');
+  });
+
+  it('returns 200 and deletes scheduled job under legacy schema fallback (no updated_at + CHECK constraint)', async () => {
+    const legacySqlite = new DatabaseSync(':memory:');
+    try {
+      legacySqlite.exec(`
+        CREATE TABLE publishing_jobs (
+          id TEXT PRIMARY KEY,
+          tenant_id TEXT NOT NULL,
+          video_id TEXT NOT NULL,
+          channel_id TEXT NOT NULL,
+          provider TEXT NOT NULL,
+          status TEXT NOT NULL CHECK(status IN ('scheduled','uploading','processing','live','failed')),
+          caption TEXT,
+          scheduled_at INTEGER NOT NULL,
+          created_at INTEGER NOT NULL,
+          retry_count INTEGER NOT NULL DEFAULT 0,
+          error TEXT
+        );
+      `);
+      legacySqlite
+        .prepare(
+          `INSERT INTO publishing_jobs (id, tenant_id, video_id, channel_id, provider, status, caption, scheduled_at, created_at)
+           VALUES
+             ('j-legacy-sched', 'ws-1', 'v1', 'ch-yt', 'youtube', 'scheduled', 'Cap', 1700001000, 1700000100),
+             ('j-legacy-uploading', 'ws-1', 'v1', 'ch-yt', 'youtube', 'uploading', 'Cap', 1700001000, 1700000100)`,
+        )
+        .run();
+
+      const legacyDb = createSqliteD1(legacySqlite);
+      mocks.getD1.mockResolvedValue(legacyDb);
+
+      const res = await DELETE(makeDeleteRequest({ jobId: 'j-legacy-sched' }));
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ ok: true, id: 'j-legacy-sched' });
+
+      const deletedRow = legacySqlite
+        .prepare(`SELECT id FROM publishing_jobs WHERE id = 'j-legacy-sched'`)
+        .get();
+      expect(deletedRow).toBeUndefined();
+
+      // Quiescence guard still holds under legacy fallback
+      const resUploading = await DELETE(makeDeleteRequest({ jobId: 'j-legacy-uploading' }));
+      expect(resUploading.status).toBe(404);
+      const stillUploading = legacySqlite
+        .prepare(`SELECT status FROM publishing_jobs WHERE id = 'j-legacy-uploading'`)
+        .get() as { status: string };
+      expect(stillUploading.status).toBe('uploading');
+    } finally {
+      legacySqlite.close();
+    }
   });
 });

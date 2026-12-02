@@ -8,11 +8,44 @@
  */
 
 import React from 'react';
+import { useLocale } from 'next-intl';
 import { HardDrive, Loader2, CheckCircle2, AlertCircle, ExternalLink } from 'lucide-react';
 import { useStorageSettings } from './use-storage-settings';
 import { StorageCredentialsFields } from './storage-credentials-fields';
 
+const STORAGE_COPY = {
+  vi: {
+    loading: 'Đang tải cấu hình lưu trữ...',
+    title: 'Lưu trữ đám mây Cloudflare R2 (BYOS)',
+    subtitle: 'Lưu video, bản xem trước và tệp âm thanh trực tiếp vào kho lưu trữ Cloudflare R2 của riêng bạn.',
+    consoleLink: 'Bảng điều khiển R2',
+    toggleLabel: 'Bật lưu trữ riêng (BYOS)',
+    toggleDescription: 'Tự động chuyển tệp đa phương tiện đã tạo sang kho Cloudflare R2 của bạn.',
+    saving: 'Đang lưu cấu hình lưu trữ...',
+    save: 'Lưu cấu hình lưu trữ',
+  },
+  en: {
+    loading: 'Loading storage configuration...',
+    title: 'Cloudflare R2 Storage (BYOS)',
+    subtitle: 'Store generated videos, previews, and audio assets in your own Cloudflare R2 bucket.',
+    consoleLink: 'R2 Console',
+    toggleLabel: 'Enable BYOS Object Storage',
+    toggleDescription: 'Offload synthesized media directly to your Cloudflare R2 bucket.',
+    saving: 'Saving Storage Settings...',
+    save: 'Save Storage Configuration',
+  },
+} as const;
+
+function useIsVi(): boolean {
+  try {
+    return useLocale() === 'vi';
+  } catch {
+    return false;
+  }
+}
+
 export function StorageSettingsForm() {
+  const copy = useIsVi() ? STORAGE_COPY.vi : STORAGE_COPY.en;
   const {
     formData,
     isMasked,
@@ -33,7 +66,7 @@ export function StorageSettingsForm() {
     return (
       <div className="flex items-center justify-center p-12 text-muted-foreground">
         <Loader2 className="w-6 h-6 animate-spin mr-2" />
-        <span>Loading storage configuration...</span>
+        <span>{copy.loading}</span>
       </div>
     );
   }
@@ -44,19 +77,17 @@ export function StorageSettingsForm() {
         <div>
           <h2 className="text-xl font-semibold text-foreground dark:text-white flex items-center gap-2">
             <HardDrive className="w-5 h-5 text-primary dark:text-indigo-400" />
-            Cloudflare R2 Storage (BYOS)
+            {copy.title}
           </h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            Store generated videos, previews, and audio assets in your own Cloudflare R2 bucket.
-          </p>
+          <p className="text-sm text-muted-foreground mt-1">{copy.subtitle}</p>
         </div>
         <a
           href="https://dash.cloudflare.com/?to=/:account/r2"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs text-primary dark:text-indigo-400 hover:underline"
+          className="inline-flex min-h-[44px] items-center gap-1 text-xs text-primary dark:text-indigo-400 hover:underline"
         >
-          R2 Console <ExternalLink className="w-3.5 h-3.5" />
+          {copy.consoleLink} <ExternalLink className="w-3.5 h-3.5" />
         </a>
       </div>
 
@@ -82,28 +113,30 @@ export function StorageSettingsForm() {
         <div className="flex items-center justify-between p-4 rounded-xl bg-background/60 dark:bg-white/[0.02] border border-border dark:border-white/10">
           <div>
             <label htmlFor="use-tenant-storage-toggle" className="text-sm font-medium text-foreground dark:text-white cursor-pointer">
-              Enable BYOS Object Storage
+              {copy.toggleLabel}
             </label>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Offload synthesized media directly to your Cloudflare R2 bucket.
-            </p>
+            <p className="text-xs text-muted-foreground mt-0.5">{copy.toggleDescription}</p>
           </div>
           <button
             id="use-tenant-storage-toggle"
             type="button"
             role="switch"
             aria-checked={formData.useTenantStorage}
-            aria-label="Enable BYOS Object Storage"
+            aria-label={copy.toggleLabel}
             onClick={() => updateField('useTenantStorage', !formData.useTenantStorage)}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-              formData.useTenantStorage ? 'bg-indigo-600' : 'bg-muted dark:bg-white/20'
-            }`}
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                formData.useTenantStorage ? 'translate-x-6' : 'translate-x-1'
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                formData.useTenantStorage ? 'bg-indigo-600' : 'bg-muted dark:bg-white/20'
               }`}
-            />
+            >
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                  formData.useTenantStorage ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </span>
           </button>
         </div>
 
@@ -117,10 +150,10 @@ export function StorageSettingsForm() {
         <button
           type="submit"
           disabled={isSaving}
-          className="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm transition-colors disabled:opacity-50"
+          className="inline-flex min-h-[44px] items-center px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm transition-colors disabled:opacity-50"
         >
           {isSaving ? <Loader2 className="w-4 h-4 animate-spin inline mr-2" /> : null}
-          {isSaving ? 'Saving Storage Settings...' : 'Save Storage Configuration'}
+          {isSaving ? copy.saving : copy.save}
         </button>
       </form>
     </div>

@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { Search } from 'lucide-react';
-import { Card, Button, Input } from '@/components/stitch/ui';
-import { DashboardLayout } from '@/components/stitch/layouts';
+import React, { useId, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { Loader2, Search } from 'lucide-react';
+import { Button, Input } from '@/components/stitch/ui';
 import {
   ProvenanceRecordsTable,
   type ProvenanceRecord,
@@ -15,6 +14,9 @@ export type { ProvenanceRecord };
 export function ProvenanceChainClient({ workspaceId: _workspaceId }: { workspaceId: string }) {
   void _workspaceId;
   const t = useTranslations('dashboard.provenance');
+  const locale = useLocale();
+  const isVi = locale === 'vi';
+  const assetInputId = useId();
   const [assetId, setAssetId] = useState('');
   const [records, setRecords] = useState<ProvenanceRecord[]>([]);
   const [derivatives, setDerivatives] = useState<ProvenanceRecord[]>([]);
@@ -42,10 +44,22 @@ export function ProvenanceChainClient({ workspaceId: _workspaceId }: { workspace
         setRecords(data.chain ?? []);
         setDerivatives(data.derivatives ?? []);
       } else {
-        setTraceError(data.error ?? `HTTP ${res.status}`);
+        const httpFallback = isVi
+          ? `Không thể tra cứu chuỗi nguồn gốc (mã lỗi HTTP ${res.status}).`
+          : `Unable to trace provenance chain (HTTP ${res.status}).`;
+        setTraceError(data.error?.trim() ? data.error : httpFallback);
       }
     } catch (err) {
-      setTraceError(err instanceof Error ? err.message : 'Network error');
+      const networkFallback = isVi
+        ? 'Lỗi kết nối mạng. Vui lòng kiểm tra đường truyền và thử lại.'
+        : 'Network error. Please check your connection and try again.';
+      const rawMessage = err instanceof Error ? err.message.trim() : '';
+      const isGenericFetchError =
+        !rawMessage ||
+        rawMessage === 'Failed to fetch' ||
+        rawMessage === 'Network error' ||
+        rawMessage.toLowerCase().includes('networkerror');
+      setTraceError(isGenericFetchError ? networkFallback : rawMessage);
     } finally {
       setLoading(false);
     }
@@ -54,38 +68,57 @@ export function ProvenanceChainClient({ workspaceId: _workspaceId }: { workspace
   const allRecords = [...records, ...derivatives];
 
   return (
-    <DashboardLayout title={t('title')} subtitle={t('subtitle')}>
-      <Card padding="lg">
-        <h2 className="text-title-lg">{t('create.title')}</h2>
-        <p className="mt-1 text-body-sm text-on-surface-variant">{t('create.subtitle')}</p>
+    <div className="flex flex-col gap-6">
+      <div className="rounded-2xl bg-surface-container p-6 border border-outline-variant/25">
+        <h2 className="font-headline text-lg font-semibold text-on-surface">
+          {t('create.title')}
+        </h2>
+        <p className="mt-1 text-sm text-on-surface-variant">{t('create.subtitle')}</p>
         <form className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end" onSubmit={trace}>
           <div className="flex-1">
-            <label className="mb-1 block text-label-sm text-on-surface-variant">
+            <label
+              htmlFor={assetInputId}
+              className="mb-1.5 block text-xs font-medium text-on-surface-variant"
+            >
               {t('create.assetId')}
             </label>
             <Input
+              id={assetInputId}
+              className="h-auto min-h-[44px] bg-surface-container-low border-outline-variant/25 text-on-surface placeholder:text-on-surface-variant/70"
               placeholder={t('create.assetIdPlaceholder')}
               value={assetId}
               onChange={(e) => setAssetId(e.target.value)}
             />
           </div>
-          <Button type="submit" variant="primary" disabled={loading}>
-            <Search className="h-4 w-4" />
-            {loading ? '...' : t('create.submit')}
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={loading}
+            className="h-auto min-h-[44px] rounded-full px-5"
+          >
+            {loading ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Search className="h-4 w-4" aria-hidden="true" />
+            )}
+            {loading ? t('list.loading') : t('create.submit')}
           </Button>
         </form>
         {traceError ? (
-          <p role="alert" className="mt-3 text-xs font-medium text-destructive">
+          <p
+            role="alert"
+            className="mt-3 rounded-xl bg-error/10 px-3.5 py-2.5 text-xs font-medium text-error border border-error/25"
+          >
             {traceError}
           </p>
         ) : null}
-      </Card>
+      </div>
 
       <ProvenanceRecordsTable
         records={allRecords}
         traced={traced}
         loading={loading}
       />
-    </DashboardLayout>
+    </div>
   );
 }

@@ -41,6 +41,7 @@ const translations: Record<string, string> = {
 // Mock next-intl translations
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => translations[key] || key,
+  useLocale: () => 'en',
 }));
 
 // Mock next/navigation
@@ -166,7 +167,7 @@ describe('Customer Handover UI Components (Forest Layer)', () => {
       expect(screen.getAllByText('Vanguard Media Group').length).toBeGreaterThan(0);
       expect(screen.getAllByText(/ho_comp_test/).length).toBeGreaterThan(0);
       expect(screen.getAllByText('SCALE').length).toBeGreaterThan(0);
-      expect(screen.getAllByText('active').length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/^Active$/i).length).toBeGreaterThan(0);
     });
   });
 

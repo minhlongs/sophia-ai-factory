@@ -28,6 +28,8 @@ import {
   verifyEnterpriseAuditChainAction,
 } from '@/land/admin/enterprise-audit-actions';
 import type { EnterpriseAuditEvent, ChainVerificationResult } from '@/seed/types/enterprise-audit';
+import { createA21Telemetry } from '@/components/stitch/v2/a21/a21-contract';
+import { A21ScreenSwitch } from '@/components/stitch/v2/a21/a21-screen-switch';
 
 interface PageProps {
   params: Promise<{
@@ -44,8 +46,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       ? 'Kho Nhật Ký Kiểm Toán Mật Mã — Sophia Admin'
       : 'Cryptographic Hash-Chain Audit Vault — Sophia Admin',
     description: isVi
-      ? 'Nhật ký kiểm toán bảo mật bất biến theo chuẩn SOC 2 CC7.2 với chuỗi băm SHA-256 chống thay đổi.'
-      : 'Immutable, tamper-evident security audit ledger conforming to SOC 2 CC7.2 standards.',
+      ? 'Sổ cái kiểm toán bảo mật bất biến trên D1 với chuỗi băm mật mã SHA-256 chống giả mạo.'
+      : 'Immutable, tamper-evident security audit ledger backed by SHA-256 cryptographic hash chaining on D1.',
   };
 }
 
@@ -107,17 +109,31 @@ export default async function AdminAuditVaultPage({ params }: PageProps) {
     }
   }
 
+  const telemetry = createA21Telemetry({
+    orgId: effectiveOrgId,
+    totalEvents: initialTotal,
+    loadedEventsCount: initialEvents.length,
+    verification: initialVerification,
+    d1Connected: Boolean(db),
+  });
+
   return (
-    <main className="min-h-screen bg-zinc-950 px-4 py-8 md:px-8">
-      <AuditVaultExplorer
-        orgId={effectiveOrgId}
-        initialEvents={initialEvents}
-        initialTotal={initialTotal}
-        initialVerification={initialVerification}
-        actions={{
-          queryEvents: queryEnterpriseAuditEventsAction,
-          verifyChain: verifyEnterpriseAuditChainAction,
-        }}
+    <main className="min-h-screen w-full">
+      <A21ScreenSwitch
+        locale={locale}
+        telemetry={telemetry}
+        explorerSlot={
+          <AuditVaultExplorer
+            orgId={effectiveOrgId}
+            initialEvents={initialEvents}
+            initialTotal={initialTotal}
+            initialVerification={initialVerification}
+            actions={{
+              queryEvents: queryEnterpriseAuditEventsAction,
+              verifyChain: verifyEnterpriseAuditChainAction,
+            }}
+          />
+        }
       />
     </main>
   );

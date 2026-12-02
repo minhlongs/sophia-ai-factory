@@ -13,6 +13,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Loader2, ShieldCheck } from 'lucide-react';
 import { affiliateSelfSignupAction } from '@/forest/actions/affiliate-self-signup';
 
@@ -21,7 +22,6 @@ export interface JoinFormProps {
   isSignedIn: boolean;
   loginHref: string;
   termsHref: string;
-  t: (key: string) => string;
 }
 
 type Outcome =
@@ -32,7 +32,8 @@ type Outcome =
   | { kind: 'unauthorized' }
   | { kind: 'error'; message: string };
 
-export function JoinForm({ isSignedIn, loginHref, termsHref, t }: JoinFormProps) {
+export function JoinForm({ isSignedIn, loginHref, termsHref }: JoinFormProps) {
+  const t = useTranslations('affiliateProgram');
   const [accepted, setAccepted] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' });
 

@@ -7,6 +7,7 @@
 
 export interface ColorSwatch {
   name: string;
+  nameVi?: string;
   hex: string;
 }
 
@@ -66,10 +67,10 @@ export interface BrandingFormLabels {
 }
 
 export const PRESET_SWATCHES: ColorSwatch[] = [
-  { name: 'Electric Indigo', hex: '#6366F1' },
-  { name: 'Purple Royalty', hex: '#7C3AED' },
-  { name: 'Emerald Mint', hex: '#10B981' },
-  { name: 'Crimson Rose', hex: '#F43F5E' },
-  { name: 'Cyber Amber', hex: '#F59E0B' },
-  { name: 'Neon Cyan', hex: '#06B6D4' },
+  { name: 'Electric Indigo', nameVi: 'Tím Indigo Điện Quang', hex: '#4338CA' },
+  { name: 'Purple Royalty', nameVi: 'Tím Hoàng Gia', hex: '#7C3AED' },
+  { name: 'Emerald Mint', nameVi: 'Xanh Ngọc Lục Bảo', hex: '#047857' },
+  { name: 'Crimson Rose', nameVi: 'Đỏ Hoa Hồng', hex: '#BE123C' },
+  { name: 'Executive Amber', nameVi: 'Hổ Phách Doanh Nghiệp', hex: '#B45309' },
+  { name: 'Neon Cyan', nameVi: 'Xanh Neon Cyan', hex: '#0E7490' },
 ];

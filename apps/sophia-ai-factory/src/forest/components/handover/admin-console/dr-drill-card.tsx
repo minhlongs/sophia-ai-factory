@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Layers } from 'lucide-react';
 import { Card } from '@/seed/components/ui/card';
 import type { DrDrillReport } from './types';
@@ -17,6 +17,8 @@ interface DrDrillCardProps {
 
 export function DrDrillCard({ report }: DrDrillCardProps) {
   const t = useTranslations('admin.handover');
+  const locale = useLocale();
+  const isVi = locale !== 'en';
 
   if (!report) return null;
 
@@ -38,7 +40,7 @@ export function DrDrillCard({ report }: DrDrillCardProps) {
             {t('drDrill.tablesVerified')}
           </span>
           <span className="text-sm font-bold text-foreground">
-            {report.tablesVerified} Tables
+            {report.tablesVerified} {isVi ? 'bảng' : 'Tables'}
           </span>
         </div>
         <div className="p-3 rounded-lg bg-background border border-border/50">
@@ -46,7 +48,7 @@ export function DrDrillCard({ report }: DrDrillCardProps) {
             {t('drDrill.readWriteProbe')}
           </span>
           <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-            Atomic Pass
+            {isVi ? 'Đạt chuẩn nguyên tử' : 'Atomic Pass'}
           </span>
         </div>
         <div className="p-3 rounded-lg bg-background border border-border/50">

@@ -32,6 +32,8 @@ vi.mock('@/navigation', () => ({
     href: string;
     children: React.ReactNode;
   }) => <a href={href}>{children}</a>,
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => '/privacy',
 }));
 
 vi.mock('@/seed/auth/better-auth-session', () => ({
@@ -110,8 +112,8 @@ vi.mock('@/components/stitch/screens/login', () => ({
   ),
 }));
 
-vi.mock('@/components/stitch/screens/auth/register-page', () => ({
-  default: ({
+vi.mock('@/components/stitch/v2/u01/u01-screen-switch', () => ({
+  U01ScreenSwitch: ({
     redirectTo,
     emailOtpEnabled,
   }: {

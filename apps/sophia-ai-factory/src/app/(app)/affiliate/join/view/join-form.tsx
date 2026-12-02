@@ -16,15 +16,15 @@ export function JoinForm({
   const t = useTranslations('stitch.affiliates.join');
 
   return (
-    <div className="max-w-xl mx-auto my-12 p-6 sm:p-8 rounded-2xl bg-card/85 dark:bg-[#12141F]/80 backdrop-blur-xl border border-white/[0.08] shadow-2xl space-y-6">
+    <div className="max-w-xl mx-auto my-12 p-6 sm:p-8 rounded-2xl bg-surface-container border border-outline-variant/25 shadow-2xl space-y-6">
       <div className="text-center space-y-2">
-        <div className="inline-flex p-3 rounded-2xl bg-primary/10 border border-primary/20 text-primary mb-1">
-          <Sparkles className="w-6 h-6 text-indigo-400" />
+        <div className="inline-flex p-3 rounded-2xl bg-primary-container border border-primary/20 text-on-primary-container mb-1">
+          <Sparkles className="w-6 h-6" aria-hidden="true" />
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground dark:text-white">
+        <h2 className="text-2xl font-bold tracking-tight text-on-surface">
           {t('welcomePartner', { name: invite.partnerName })}
-        </h1>
-        <p className="text-sm text-muted-foreground">
+        </h2>
+        <p className="text-sm text-on-surface-variant">
           {t('subtitle')}
         </p>
       </div>
@@ -47,6 +47,7 @@ export function JoinForm({
           variant="primary"
           size="lg"
           fullWidth
+          className="min-h-[44px]"
           loading={isAccepting}
           disabled={isAccepting}
           onClick={onAccept}

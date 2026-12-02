@@ -18,6 +18,7 @@ interface CheckoutContentProps {
   couponCode: string;
   setCouponCode: (code: string) => void;
   loading: boolean;
+  errorMessage?: string | null;
   checkoutData: CheckoutData | null;
   isCheckoutOpen: boolean;
   setIsCheckoutOpen: (open: boolean) => void;
@@ -39,6 +40,7 @@ export function CheckoutContent({
   couponCode,
   setCouponCode,
   loading,
+  errorMessage,
   checkoutData,
   isCheckoutOpen,
   setIsCheckoutOpen,
@@ -77,6 +79,7 @@ export function CheckoutContent({
             paymentMethod={paymentMethod}
             displayPrice={displayPrice}
             loading={loading}
+            errorMessage={errorMessage}
             onStartCheckout={handleStartCheckout}
           />
         </div>

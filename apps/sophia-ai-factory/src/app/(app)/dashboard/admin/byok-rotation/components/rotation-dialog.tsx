@@ -72,6 +72,7 @@ export function RotationDialog({
           <Button
             type="button"
             variant="outline"
+            className="min-h-[44px]"
             onClick={() => {
               onOpenChange(false);
               onReasonChange('');
@@ -83,6 +84,7 @@ export function RotationDialog({
           <Button
             type="button"
             variant="default"
+            className="min-h-[44px]"
             onClick={onConfirm}
             disabled={isRotating}
           >

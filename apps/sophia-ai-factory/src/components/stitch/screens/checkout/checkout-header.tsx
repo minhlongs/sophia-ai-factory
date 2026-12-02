@@ -2,9 +2,8 @@
 
 // i18n-namespace: stitch.checkout
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Sparkles } from 'lucide-react';
-import { cn } from '@/seed/utils/cn';
 
 interface CheckoutHeaderProps {
   errorMessage: string | null;
@@ -13,35 +12,39 @@ interface CheckoutHeaderProps {
 }
 
 export function CheckoutHeader({ errorMessage, setErrorMessage, t }: CheckoutHeaderProps) {
-  return (
-    <div className="min-h-screen bg-background py-12 px-4 sm:px-6">
-      <div className="max-w-5xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold mb-3">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Official Billing Gateways</span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight mb-2">
-            {t('payment.title')}
-          </h1>
-          <p className="text-sm sm:text-base text-muted-foreground max-w-xl mx-auto">
-            {t('payment.subtitle')}
-          </p>
-        </div>
+  const isVi = useLocale() === 'vi';
 
-        {errorMessage && (
-          <div className="mb-6 p-4 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-300 text-sm flex items-center justify-between">
-            <span>{errorMessage}</span>
-            <button
-              onClick={() => setErrorMessage(null)}
-              className="text-xs underline hover:text-white ml-4"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
+  return (
+    <div className="max-w-5xl mx-auto mb-8">
+      {/* Header */}
+      <div className="text-center mb-8">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-container border border-primary/20 text-on-primary-container text-xs font-semibold mb-3">
+          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>{isVi ? 'Cổng thanh toán chính thức' : 'Official Billing Gateways'}</span>
+        </div>
+        <h2 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight mb-2">
+          {t('payment.title')}
+        </h2>
+        <p className="text-sm sm:text-base text-on-surface-variant max-w-xl mx-auto">
+          {t('payment.subtitle')}
+        </p>
       </div>
+
+      {errorMessage && (
+        <div
+          role="alert"
+          className="mb-6 p-4 rounded-xl border border-error/30 bg-error-container text-on-error-container text-sm flex items-center justify-between gap-4"
+        >
+          <span>{errorMessage}</span>
+          <button
+            type="button"
+            onClick={() => setErrorMessage(null)}
+            className="inline-flex min-h-[44px] items-center px-3 rounded-lg text-xs font-semibold underline text-on-error-container hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error focus-visible:ring-offset-2 shrink-0"
+          >
+            {isVi ? 'Đóng' : 'Dismiss'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

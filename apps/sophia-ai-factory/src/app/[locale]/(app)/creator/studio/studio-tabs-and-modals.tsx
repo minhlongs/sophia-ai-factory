@@ -45,23 +45,25 @@ export function StudioTabsSection({
 }: StudioTabsSectionProps) {
   return (
     <>
-      <div className="flex items-center gap-4 border-b border-zinc-800">
+      <div className="flex items-center gap-4 border-b border-outline-variant/25">
         <button
+          type="button"
           onClick={() => onSelectTab('templates')}
-          className={`pb-3 font-medium text-sm transition-all border-b-2 ${
+          className={`min-h-[44px] inline-flex items-center pb-3 font-medium text-sm transition-all border-b-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-t-md ${
             activeTab === 'templates'
-              ? 'border-indigo-500 text-indigo-400 font-semibold'
-              : 'border-transparent text-zinc-400 hover:text-zinc-200'
+              ? 'border-primary text-primary font-semibold'
+              : 'border-transparent text-on-surface-variant hover:text-on-surface'
           }`}
         >
           {isVi ? 'Mẫu Video Của Bạn' : 'My Video Templates'} ({templates.length})
         </button>
         <button
+          type="button"
           onClick={() => onSelectTab('withdrawals')}
-          className={`pb-3 font-medium text-sm transition-all border-b-2 ${
+          className={`min-h-[44px] inline-flex items-center pb-3 font-medium text-sm transition-all border-b-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-t-md ${
             activeTab === 'withdrawals'
-              ? 'border-indigo-500 text-indigo-400 font-semibold'
-              : 'border-transparent text-zinc-400 hover:text-zinc-200'
+              ? 'border-primary text-primary font-semibold'
+              : 'border-transparent text-on-surface-variant hover:text-on-surface'
           }`}
         >
           {isVi ? 'Lịch Sử Rút Tiền' : 'Withdrawal History'} ({withdrawals.length})

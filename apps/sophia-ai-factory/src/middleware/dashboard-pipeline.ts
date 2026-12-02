@@ -40,6 +40,7 @@ const APP_ONLY_DASHBOARD_PREFIXES = [
 
 function isAppOnlyDashboardRoute(cleanPath: string): boolean {
   const normalized = cleanPath.length > 1 ? cleanPath.replace(/\/+$/, '') : cleanPath;
+  if (normalized === '/admin') return true;
   return APP_ONLY_DASHBOARD_PREFIXES.some(
     (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`),
   );
@@ -85,18 +86,6 @@ export async function handleDashboardPipeline(
         return NextResponse.redirect(new URL('/dashboard?error=admin_required', request.url));
       }
 
-      const row = await db
-        .prepare(
-          `SELECT tier, plan FROM subscriptions
-           WHERE user_id = ?1 AND status = 'active'
-           ORDER BY created_at DESC LIMIT 1`,
-        )
-        .bind(session.user.id)
-        .first<{ tier: string | null; plan: string | null }>();
-
-      const raw = row?.tier ?? row?.plan ?? null;
-      const isMaster = raw === 'MASTER' || raw === 'master';
-
       const profileRow = await db
         .prepare(`SELECT role FROM user_profiles WHERE user_id = ?1 LIMIT 1`)
         .bind(session.user.id)
@@ -104,11 +93,8 @@ export async function handleDashboardPipeline(
 
       const userRole = profileRow?.role ?? null;
       const isAdminRole = userRole === 'admin';
-      const isFounderOnlyDomainsRoute =
-        cleanPath === '/dashboard/admin/domains' ||
-        cleanPath.startsWith('/dashboard/admin/domains/');
 
-      if (isFounderOnlyDomainsRoute ? !isAdminRole : !isMaster && !isAdminRole) {
+      if (!isAdminRole) {
         return NextResponse.redirect(new URL('/dashboard?error=admin_required', request.url));
       }
       } catch (tierErr) {
@@ -131,6 +117,19 @@ export async function handleDashboardPipeline(
     rewriteRes.cookies.set('NEXT_LOCALE', locale, { path: '/', maxAge: 31536000 });
     applySecurityHeaders(rewriteRes, nonce, needsCsrfSeed);
     return rewriteRes;
+  }
+
+  // Unprefixed `(app)`-only dashboard routes (e.g. `/admin` or internal rewrite target):
+  // serve directly without `intlMiddleware` redirecting back to `/[locale]/admin` (prevents 307 loop).
+  if ((!pathLocale || !SUPPORTED_LOCALE_SET.has(pathLocale)) && isAppOnlyDashboardRoute(cleanPath)) {
+    const cookieLocale = request.cookies.get('NEXT_LOCALE')?.value;
+    const resolvedLocale =
+      requestHeaders.get('x-next-intl-locale') ||
+      (cookieLocale && SUPPORTED_LOCALE_SET.has(cookieLocale) ? cookieLocale : locale);
+    requestHeaders.set('x-next-intl-locale', resolvedLocale);
+    const appRes = NextResponse.next({ request: { headers: requestHeaders } });
+    applySecurityHeaders(appRes, nonce, needsCsrfSeed);
+    return appRes;
   }
 
   // Build dashboard response with intl + CSP

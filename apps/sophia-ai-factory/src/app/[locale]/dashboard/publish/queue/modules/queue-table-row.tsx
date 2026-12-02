@@ -10,6 +10,7 @@ export interface QueueTableRowProps {
   job: PublishJob;
   locale: string;
   approvingJobId: string | null;
+  retryingJobId?: string | null;
   onApprove: (id: string) => void;
   onRetry: (id: string) => void;
   t: (key: string) => string;
@@ -36,6 +37,7 @@ export function QueueTableRow({
   job,
   locale,
   approvingJobId,
+  retryingJobId = null,
   onApprove,
   onRetry,
   t,
@@ -46,27 +48,29 @@ export function QueueTableRow({
     job.status === 'uploading' || job.status === 'processing' || job.status === 'live'
       ? fallbackLabel
       : (t(`status.${job.status}`) || fallbackLabel);
+  const isApproving = approvingJobId === job.id;
+  const isRetrying = retryingJobId === job.id;
 
   return (
-    <tr className="hover:bg-muted/30 transition-colors">
+    <tr className="hover:bg-surface-container-low/60 transition-colors">
       <td className="px-4 py-4">
         <div>
-          <p className="font-medium text-foreground truncate max-w-xs">
+          <p className="font-medium text-on-surface truncate max-w-xs">
             {job.videoTitle || `Video ${job.videoId.slice(0, 8)}...`}
           </p>
-          <p className="text-xs text-muted-foreground">{job.videoId}</p>
+          <p className="text-xs font-mono text-on-surface-variant">{job.videoId}</p>
         </div>
       </td>
       <td className="px-4 py-4">
         <div className="flex items-center gap-2">
-          <MessageCircle className="w-4 h-4 text-green-600" />
-          <span className="text-sm text-foreground">
-            {job.templateName || `Template #${job.templateId}`}
+          <MessageCircle className="w-4 h-4 text-secondary shrink-0" aria-hidden="true" />
+          <span className="text-sm text-on-surface">
+            {job.templateName || `${locale === 'vi' ? 'Mẫu' : 'Template'} #${job.templateId}`}
           </span>
         </div>
       </td>
       <td className="px-4 py-4">
-        <span className="text-sm font-mono text-foreground">{formatPublishTarget(job.target)}</span>
+        <span className="text-sm font-mono text-on-surface">{formatPublishTarget(job.target)}</span>
       </td>
       <td className="px-4 py-4">
         <span
@@ -80,7 +84,7 @@ export function QueueTableRow({
           {translatedStatus}
         </span>
       </td>
-      <td className="px-4 py-4 text-sm text-muted-foreground">
+      <td className="px-4 py-4 text-sm text-on-surface-variant tabular-nums">
         {formatPublishQueueDate(job.createdAt, locale)}
       </td>
       <td className="px-4 py-4 text-right">
@@ -89,13 +93,13 @@ export function QueueTableRow({
             <Button
               size="sm"
               onClick={() => onApprove(job.id)}
-              disabled={approvingJobId === job.id}
-              className="bg-orange-600 hover:bg-orange-700 text-white"
+              disabled={isApproving}
+              className="min-h-[44px] rounded-full border border-tertiary/30 bg-tertiary-container text-on-tertiary-container hover:opacity-90"
             >
-              {approvingJobId === job.id ? (
-                <Loader2 className="w-3 h-3 animate-spin" />
+              {isApproving ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
               ) : (
-                <Shield className="w-3 h-3" />
+                <Shield className="w-3.5 h-3.5" aria-hidden="true" />
               )}
               {t('actions.approve') || (locale === 'vi' ? 'Phê duyệt' : 'Approve')}
             </Button>
@@ -104,14 +108,19 @@ export function QueueTableRow({
             <Button
               size="sm"
               onClick={() => onRetry(job.id)}
-              className="bg-blue-600 hover:bg-blue-700 text-white"
+              disabled={isRetrying}
+              className="min-h-[44px] rounded-full border border-outline-variant/30 bg-primary-container text-on-primary-container hover:opacity-90"
             >
-              <RefreshCw className="w-3 h-3" />
+              {isRetrying ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
               {t('actions.retry') || (locale === 'vi' ? 'Thử lại' : 'Retry')}
             </Button>
           )}
           {(job.status === 'sent' || job.status === 'live') && (
-            <span className="px-3 py-1.5 text-xs text-green-600 font-medium">
+            <span className="inline-flex items-center rounded-full bg-secondary-container px-3 py-1.5 text-xs font-medium text-on-secondary-container">
               {job.status === 'live'
                 ? (locale === 'vi' ? 'Đã đăng' : 'Live')
                 : (t('actions.delivered') || (locale === 'vi' ? 'Đã gửi' : 'Delivered'))}

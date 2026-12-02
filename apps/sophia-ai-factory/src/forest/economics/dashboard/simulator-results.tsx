@@ -8,6 +8,11 @@
 import React from 'react';
 import type { CostArbitrageDecision } from '@/seed/types/unit-economics-types';
 import { StageCostBreakdown } from './simulator-stage-breakdown';
+import {
+  formatDashboardCurrencyUsd,
+  formatDashboardInteger,
+  formatDashboardPercent,
+} from './formatters';
 
 interface SimulatorResultsProps {
   simResult: CostArbitrageDecision;
@@ -23,72 +28,81 @@ export function SimulatorResults({
   const isVi = locale === 'vi';
 
   return (
-    <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-6">
+    <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-5">
       {/* Box 1: Hybrid Mekong Edge Arbitrage */}
-      <div className="bg-zinc-950/80 border border-emerald-500/30 rounded-2xl p-6 flex flex-col justify-between">
+      <div className="bg-surface-container-lowest border border-primary/30 rounded-2xl p-6 flex flex-col justify-between">
         <div>
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase text-emerald-400 tracking-wider">
-              {isVi ? 'Định Tuyến Tối Ưu (Hybrid Edge)' : 'Arbitraged Hybrid Routing'}
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-xs font-semibold uppercase text-secondary tracking-wider">
+              {isVi ? 'Định Tuyến Tối Ưu (Nút Biên Lai)' : 'Arbitraged Hybrid Routing'}
             </span>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              {simResult.isMekongGpuAccelerated ? 'GPU Accelerated' : 'Cloud BYOK'}
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container border border-primary/20 shrink-0">
+              {simResult.isMekongGpuAccelerated
+                ? isVi
+                  ? 'Tăng Tốc GPU'
+                  : 'GPU Accelerated'
+                : isVi
+                  ? 'Cloud Tự Cấp Khóa'
+                  : 'Cloud BYOK'}
             </span>
           </div>
 
           <div className="mt-4">
-            <div className="text-4xl font-extrabold text-emerald-400">
-              ${simResult.totalEstimatedCostUsd.toFixed(4)}
+            <div className="font-headline text-3xl sm:text-4xl font-bold text-primary tabular-nums lining-nums">
+              {formatDashboardCurrencyUsd(simResult.totalEstimatedCostUsd, locale, 4)}
             </div>
-            <div className="text-xs text-zinc-400 mt-1">
-              ${simResult.costPerSecondUsd.toFixed(6)}{' '}
+            <div className="font-body text-xs text-on-surface-variant mt-1 tabular-nums">
+              {formatDashboardCurrencyUsd(simResult.costPerSecondUsd, locale, 6)}{' '}
               {isVi ? 'trên mỗi giây video' : 'per second'}
             </div>
           </div>
 
           <StageCostBreakdown
             decision={simResult}
+            locale={locale}
             labels={{
-              script: isVi ? 'Kịch bản (Script):' : 'Script Cost:',
-              visuals: isVi ? 'Khung hình (Visuals):' : 'Visuals Cost:',
-              audio: isVi ? 'Giọng đọc (Audio):' : 'Audio Cost:',
-              render: isVi ? 'Dựng video (Render):' : 'Render Cost:',
+              script: isVi ? 'Kịch bản:' : 'Script Cost:',
+              visuals: isVi ? 'Khung hình:' : 'Visuals Cost:',
+              audio: isVi ? 'Giọng đọc:' : 'Audio Cost:',
+              render: isVi ? 'Dựng video:' : 'Render Cost:',
             }}
           />
         </div>
 
-        <div className="mt-6 p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-xs text-emerald-300 flex items-center justify-between">
+        <div className="mt-5 p-3 bg-primary-container border border-primary/20 rounded-xl text-xs text-on-primary-container flex items-center justify-between gap-2">
           <span>{isVi ? 'Tiết kiệm so với Cloud:' : 'Savings vs Cloud:'}</span>
-          <span className="font-bold font-mono">
-            ${simResult.savingsVsCloudUsd.toFixed(4)} ({simResult.savingsPercentage}%)
+          <span className="font-bold font-mono tabular-nums">
+            {formatDashboardCurrencyUsd(simResult.savingsVsCloudUsd, locale, 4)} (
+            {formatDashboardPercent(simResult.savingsPercentage, locale)})
           </span>
         </div>
       </div>
 
       {/* Box 2: Pure Cloud Baseline */}
-      <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-6 flex flex-col justify-between">
+      <div className="bg-surface-container-lowest border border-outline-variant/25 rounded-2xl p-6 flex flex-col justify-between">
         <div>
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase text-zinc-400 tracking-wider">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-xs font-semibold uppercase text-on-surface-variant tracking-wider">
               {isVi ? 'Chuẩn Cloud Thuần Túy' : 'Pure Cloud Baseline'}
             </span>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">
-              100% BYOK
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant shrink-0">
+              {isVi ? '100% Tự Cấp Khóa' : '100% BYOK'}
             </span>
           </div>
 
           <div className="mt-4">
-            <div className="text-4xl font-extrabold text-zinc-200">
-              ${cloudSimResult.totalEstimatedCostUsd.toFixed(4)}
+            <div className="font-headline text-3xl sm:text-4xl font-bold text-on-surface tabular-nums lining-nums">
+              {formatDashboardCurrencyUsd(cloudSimResult.totalEstimatedCostUsd, locale, 4)}
             </div>
-            <div className="text-xs text-zinc-400 mt-1">
-              ${cloudSimResult.costPerSecondUsd.toFixed(6)}{' '}
+            <div className="font-body text-xs text-on-surface-variant mt-1 tabular-nums">
+              {formatDashboardCurrencyUsd(cloudSimResult.costPerSecondUsd, locale, 6)}{' '}
               {isVi ? 'trên mỗi giây video' : 'per second'}
             </div>
           </div>
 
           <StageCostBreakdown
             decision={cloudSimResult}
+            locale={locale}
             labels={{
               script: isVi ? 'Kịch bản (DeepSeek):' : 'Script (DeepSeek):',
               visuals: isVi ? 'Khung hình (fal Flux):' : 'Visuals (fal Flux):',
@@ -98,10 +112,14 @@ export function SimulatorResults({
           />
         </div>
 
-        <div className="mt-6 p-3 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-zinc-400 flex items-center justify-between">
-          <span>{isVi ? 'Chi phí cho 1,000 video:' : 'Cost for 1,000 videos:'}</span>
-          <span className="font-bold font-mono text-zinc-200">
-            ${(cloudSimResult.totalEstimatedCostUsd * 1000).toFixed(2)}
+        <div className="mt-5 p-3 bg-surface-container-low border border-outline-variant/20 rounded-xl text-xs text-on-surface-variant flex items-center justify-between gap-2">
+          <span>
+            {isVi
+              ? `Chi phí cho ${formatDashboardInteger(1000, locale)} video:`
+              : `Cost for ${formatDashboardInteger(1000, locale)} videos:`}
+          </span>
+          <span className="font-bold font-mono text-on-surface tabular-nums">
+            {formatDashboardCurrencyUsd(cloudSimResult.totalEstimatedCostUsd * 1000, locale, 2)}
           </span>
         </div>
       </div>

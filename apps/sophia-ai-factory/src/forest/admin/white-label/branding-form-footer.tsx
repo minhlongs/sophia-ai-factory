@@ -25,13 +25,13 @@ export function BrandingTextField({
 }: BrandingTextFieldProps) {
   return (
     <div className="space-y-1.5">
-      <label className="text-xs font-semibold text-zinc-300">{label}</label>
+      <label className="text-xs font-semibold text-on-surface">{label}</label>
       <input
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-primary"
+        className="w-full min-h-[44px] bg-surface-container-low border border-outline-variant/25 rounded-xl px-3.5 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-primary"
       />
     </div>
   );
@@ -55,24 +55,27 @@ export function BrandingFormFooter({
   return (
     <>
       {brandingError && (
-        <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 flex-shrink-0" />
+        <div
+          role="alert"
+          className="p-3 rounded-xl bg-error/10 border border-error/25 text-error text-sm flex items-center gap-2"
+        >
+          <AlertCircle className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
           <span>{brandingError}</span>
         </div>
       )}
 
       {brandingSuccess && (
-        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+        <div className="p-3 rounded-xl bg-success/10 border border-success/25 text-success text-sm flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
           <span>{brandingSuccess}</span>
         </div>
       )}
 
-      <div className="flex items-center justify-between pt-4 border-t border-zinc-800">
+      <div className="flex items-center justify-between pt-4 border-t border-outline-variant/25">
         <button
           type="button"
           onClick={onResetDefaults}
-          className="text-xs text-zinc-400 hover:text-white transition-colors"
+          className="inline-flex min-h-[44px] items-center px-3 rounded-xl text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"
         >
           {labels.actions.reset}
         </button>
@@ -80,16 +83,16 @@ export function BrandingFormFooter({
         <button
           type="submit"
           disabled={isSavingBranding}
-          className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground text-sm font-semibold px-6 py-2.5 rounded-xl shadow-lg transition-all"
+          className="inline-flex min-h-[44px] items-center gap-2 bg-primary-container hover:bg-primary-container/90 disabled:opacity-50 text-on-primary-container text-sm font-semibold px-6 py-2.5 rounded-xl shadow-sm transition-all"
         >
           {isSavingBranding ? (
             <>
-              <RefreshCw className="w-4 h-4 animate-spin" />
+              <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />
               {labels.actions.saving}
             </>
           ) : (
             <>
-              <Sparkles className="w-4 h-4" />
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
               {labels.actions.save}
             </>
           )}

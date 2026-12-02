@@ -7,6 +7,7 @@
 
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { isExplicitLocalPreviewRuntime } from '@/seed/domain/technical-identity'
 import {
   timingSafeEqual,
   pathnameWithoutLocale,
@@ -50,7 +51,8 @@ export function generateCsrfToken(): string {
 
 /** Attach a csrf-token cookie to the response. */
 export function setCsrfCookie(response: NextResponse, token: string): void {
-  const isProduction = process.env.NODE_ENV === 'production'
+  const isProduction =
+    process.env.NODE_ENV === 'production' && !isExplicitLocalPreviewRuntime()
   const cookieOptions = [
     `${CSRF_COOKIE_NAME}=${token}`,
     'Path=/',

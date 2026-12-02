@@ -13,12 +13,29 @@ import { VerticalSafeZonePlayer } from '../vertical-safe-zone-player';
 import { ChannelCredentialsGrid, type ChannelCardData } from '../channel-credentials-grid';
 import { SocialPublisherCockpit } from '../social-publisher-cockpit';
 
+vi.mock('@/navigation', () => ({
+  Link: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: React.ReactNode;
+    [key: string]: unknown;
+  }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
 describe('Social Publisher UI Components', () => {
   describe('VerticalSafeZonePlayer', () => {
-    it('renders placeholder state when no video URL is provided', () => {
+    it('renders placeholder state in Vietnamese when no video URL is provided', () => {
       const handlePlatformChange = vi.fn();
       render(
         <VerticalSafeZonePlayer
+          locale="vi"
           activePlatform="TIKTOK_V2"
           onPlatformChange={handlePlatformChange}
           title="Thử nghiệm video 9:16"
@@ -27,14 +44,15 @@ describe('Social Publisher UI Components', () => {
       );
 
       expect(screen.getByText('Thử nghiệm video 9:16')).toBeDefined();
-      expect(screen.getByText('Safe 9:16')).toBeDefined();
+      expect(screen.getByText('Vùng an toàn 9:16')).toBeDefined();
       expect(screen.getByText('TikTok')).toBeDefined();
     });
 
-    it('toggles safe zone guides on and off', () => {
+    it('toggles safe zone guides on and off in English', () => {
       const handlePlatformChange = vi.fn();
       render(
         <VerticalSafeZonePlayer
+          locale="en"
           activePlatform="YOUTUBE_SHORTS"
           onPlatformChange={handlePlatformChange}
         />,
@@ -72,13 +90,15 @@ describe('Social Publisher UI Components', () => {
       },
     ];
 
-    it('renders channel cards with status badges and daily quota', () => {
+    it('renders channel cards with status badges and settings link when onReconnect is absent', () => {
       render(<ChannelCredentialsGrid channels={mockChannels} />);
 
       expect(screen.getByText('Alpha Shorts')).toBeDefined();
       expect(screen.getByText('Beta TikTok')).toBeDefined();
-      expect(screen.getByText('Khóa dừng / Locked')).toBeDefined();
-      expect(screen.getByText('Hoạt động / Ready')).toBeDefined();
+      expect(screen.getByText('Đang tạm dừng')).toBeDefined();
+      expect(screen.getByText('Đang hoạt động')).toBeDefined();
+      const settingsLinks = screen.getAllByRole('link', { name: /Cài đặt kênh/i });
+      expect(settingsLinks.length).toBe(2);
     });
 
     it('triggers kill switch toggle callback when clicked', () => {
@@ -90,21 +110,33 @@ describe('Social Publisher UI Components', () => {
         />,
       );
 
-      const lockButtons = screen.getAllByRole('button', { name: /Dừng \/ Lock|Bật lại \/ Unlock/i });
+      const lockButtons = screen.getAllByRole('button', { name: /Tạm dừng|Mở lại/i });
       fireEvent.click(lockButtons[0]);
       expect(handleKillSwitch).toHaveBeenCalledWith('yt_123', false);
     });
   });
 
   describe('SocialPublisherCockpit', () => {
-    it('renders dispatch form and handles validation errors', async () => {
-      render(<SocialPublisherCockpit />);
+    it('renders dispatch form in Vietnamese and surfaces validation errors in role="alert"', async () => {
+      render(<SocialPublisherCockpit locale="vi" />);
 
-      expect(screen.getByText('Xuất Bản Đa Kênh Trực Tiếp')).toBeDefined();
-      const submitBtn = screen.getByRole('button', { name: /Xuất Bản Ngẫu Nhiên/i });
+      expect(screen.getByText('Xuất bản đa kênh trực tiếp')).toBeDefined();
+      const submitBtn = screen.getByRole('button', { name: /Lên lịch đăng bài/i });
       fireEvent.click(submitBtn);
 
-      expect(await screen.findByText(/Vui lòng nhập tiêu đề video/i)).toBeDefined();
+      const alertEl = await screen.findByRole('alert');
+      expect(alertEl.textContent).toContain('Vui lòng nhập tiêu đề video.');
+    });
+
+    it('renders pure English copy when locale="en"', async () => {
+      render(<SocialPublisherCockpit locale="en" />);
+
+      expect(screen.getByText('Direct Multi-Channel Publishing')).toBeDefined();
+      const submitBtn = screen.getByRole('button', { name: /Schedule Publish/i });
+      fireEvent.click(submitBtn);
+
+      const alertEl = await screen.findByRole('alert');
+      expect(alertEl.textContent).toContain('Please enter a video title.');
     });
   });
 });

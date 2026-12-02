@@ -17,80 +17,92 @@ interface MilestoneMetricCardsProps {
 }
 
 export function MilestoneMetricCards({ mrrProgress, isVi }: MilestoneMetricCardsProps) {
+  const numLocale = isVi ? 'vi-VN' : 'en-US';
+  const formatUsd = (value: number) =>
+    isVi ? `${value.toLocaleString('vi-VN')} USD` : `$${value.toLocaleString('en-US')}`;
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
       {/* Metric Card 1: MRR Milestone */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 backdrop-blur-sm relative overflow-hidden group hover:border-emerald-500/40 transition">
-        <div className="flex items-center justify-between text-zinc-400 mb-2">
+      <div className="rounded-2xl border border-outline-variant/25 bg-surface-container p-5 relative overflow-hidden group hover:border-outline-variant/50 transition">
+        <div className="flex items-center justify-between text-on-surface-variant mb-2">
           <span className="text-xs font-semibold uppercase tracking-wider">
-            {isVi ? 'Cột Mốc Doanh Thu MRR' : 'MRR Milestone Goal'}
+            {isVi ? 'Cột Mốc Doanh Thu Định Kỳ' : 'MRR Milestone Goal'}
           </span>
-          <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
-            <DollarSign className="w-4 h-4" />
+          <div className="p-2 rounded-xl bg-secondary/10 text-secondary">
+            <DollarSign className="w-4 h-4" aria-hidden="true" />
           </div>
         </div>
         <div className="flex items-baseline gap-2">
-          <span className="text-3xl font-bold text-white tracking-tight">
-            ${mrrProgress.currentMrrUsd.toLocaleString()}
+          <span className="text-3xl font-bold text-on-surface tracking-tight tabular-nums">
+            {formatUsd(mrrProgress.currentMrrUsd)}
           </span>
-          <span className="text-sm font-medium text-zinc-400">
-            / ${mrrProgress.targetMrrUsd.toLocaleString()}
+          <span className="text-sm font-medium text-on-surface-variant tabular-nums">
+            / {formatUsd(mrrProgress.targetMrrUsd)}
           </span>
         </div>
 
         <div className="mt-4 space-y-1.5">
           <div className="flex justify-between text-xs font-medium">
-            <span className="text-zinc-400">{isVi ? 'Tiến độ' : 'Progress'}</span>
-            <span className="text-emerald-400 font-semibold">{mrrProgress.progressPct}%</span>
+            <span className="text-on-surface-variant">{isVi ? 'Tiến độ' : 'Progress'}</span>
+            <span className="text-secondary font-semibold tabular-nums">
+              {mrrProgress.progressPct.toLocaleString(numLocale)}%
+            </span>
           </div>
-          <div className="w-full bg-zinc-800 rounded-full h-2.5 overflow-hidden">
+          <div className="w-full bg-surface-container-highest rounded-full h-2.5 overflow-hidden">
             <div
-              className="bg-gradient-to-r from-emerald-500 to-teal-400 h-2.5 rounded-full transition-all duration-500"
+              className="bg-secondary h-2.5 rounded-full transition-all duration-500"
               style={{ width: `${Math.min(100, mrrProgress.progressPct)}%` }}
             />
           </div>
-          <div className="text-[11px] text-zinc-500 flex justify-between pt-1">
-            <span>{isVi ? 'Còn thiếu:' : 'Remaining gap:'} ${mrrProgress.gapToTargetUsd.toLocaleString()}</span>
-            <span>{isVi ? 'Mục tiêu: $5K' : 'Target: $5K'}</span>
+          <div className="text-[11px] text-on-surface-variant flex justify-between pt-1 tabular-nums">
+            <span>
+              {isVi ? 'Còn thiếu:' : 'Remaining gap:'} {formatUsd(mrrProgress.gapToTargetUsd)}
+            </span>
+            <span>{isVi ? 'Mục tiêu: 5.000 USD' : 'Target: $5K'}</span>
           </div>
         </div>
       </div>
 
       {/* Metric Card 2: 10 Paying Customers Milestone */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 backdrop-blur-sm relative overflow-hidden group hover:border-violet-500/40 transition">
-        <div className="flex items-center justify-between text-zinc-400 mb-2">
+      <div className="rounded-2xl border border-outline-variant/25 bg-surface-container p-5 relative overflow-hidden group hover:border-outline-variant/50 transition">
+        <div className="flex items-center justify-between text-on-surface-variant mb-2">
           <span className="text-xs font-semibold uppercase tracking-wider">
             {isVi ? 'Mục Tiêu 10 Khách Trả Phí' : 'First 10 Customers'}
           </span>
-          <div className="p-2 rounded-lg bg-violet-500/10 text-violet-400">
-            <Users className="w-4 h-4" />
+          <div className="p-2 rounded-xl bg-primary-container text-on-primary-container">
+            <Users className="w-4 h-4" aria-hidden="true" />
           </div>
         </div>
         <div className="flex items-baseline gap-2">
-          <span className="text-3xl font-bold text-white tracking-tight">
-            {mrrProgress.currentPayingCustomers}
+          <span className="text-3xl font-bold text-on-surface tracking-tight tabular-nums">
+            {mrrProgress.currentPayingCustomers.toLocaleString(numLocale)}
           </span>
-          <span className="text-sm font-medium text-zinc-400">
-            / {mrrProgress.targetPayingCustomers} {isVi ? 'khách' : 'active'}
+          <span className="text-sm font-medium text-on-surface-variant tabular-nums">
+            / {mrrProgress.targetPayingCustomers.toLocaleString(numLocale)}{' '}
+            {isVi ? 'khách' : 'active'}
           </span>
         </div>
 
         <div className="mt-4 space-y-1.5">
           <div className="flex justify-between text-xs font-medium">
-            <span className="text-zinc-400">{isVi ? 'Tiến độ' : 'Progress'}</span>
-            <span className="text-violet-400 font-semibold">
-              {mrrProgress.customerProgressPct}%
+            <span className="text-on-surface-variant">{isVi ? 'Tiến độ' : 'Progress'}</span>
+            <span className="text-secondary font-semibold tabular-nums">
+              {mrrProgress.customerProgressPct.toLocaleString(numLocale)}%
             </span>
           </div>
-          <div className="w-full bg-zinc-800 rounded-full h-2.5 overflow-hidden">
+          <div className="w-full bg-surface-container-highest rounded-full h-2.5 overflow-hidden">
             <div
-              className="bg-gradient-to-r from-violet-500 to-indigo-500 h-2.5 rounded-full transition-all duration-500"
+              className="bg-primary h-2.5 rounded-full transition-all duration-500"
               style={{ width: `${Math.min(100, mrrProgress.customerProgressPct)}%` }}
             />
           </div>
-          <div className="text-[11px] text-zinc-500 flex justify-between pt-1">
-            <span>{isVi ? 'Còn lại:' : 'Remaining:'} {mrrProgress.customerGap} {isVi ? 'khách' : 'users'}</span>
-            <span>10 Customers Goal</span>
+          <div className="text-[11px] text-on-surface-variant flex justify-between pt-1 tabular-nums">
+            <span>
+              {isVi ? 'Còn lại:' : 'Remaining:'}{' '}
+              {mrrProgress.customerGap.toLocaleString(numLocale)} {isVi ? 'khách' : 'users'}
+            </span>
+            <span>{isVi ? 'Mục tiêu 10 khách hàng' : '10 Customers Goal'}</span>
           </div>
         </div>
       </div>

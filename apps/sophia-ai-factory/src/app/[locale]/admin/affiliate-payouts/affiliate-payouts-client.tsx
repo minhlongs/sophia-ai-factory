@@ -26,6 +26,7 @@ interface AffiliatePayoutsClientProps {
 interface DecisionState {
   [payoutId: string]: {
     pending: boolean;
+    pendingAction: 'approve' | 'reject' | null;
     error: string | null;
   };
 }
@@ -41,8 +42,6 @@ function formatMoney(cents: number, currency: string, locale: 'vi' | 'en'): stri
 export function AffiliatePayoutsClient({
   initialPayouts,
   locale,
-  loadError,
-  adminId,
 }: AffiliatePayoutsClientProps) {
   const isVi = locale === 'vi';
   const [payouts, setPayouts] = useState<PayoutListRow[]>(initialPayouts);
@@ -51,11 +50,22 @@ export function AffiliatePayoutsClient({
 
   const t = (vi: string, en: string) => (isVi ? vi : en);
 
-  function setRowState(payoutId: string, next: { pending?: boolean; error?: string | null }) {
+  function setRowState(
+    payoutId: string,
+    next: {
+      pending?: boolean;
+      pendingAction?: 'approve' | 'reject' | null;
+      error?: string | null;
+    },
+  ) {
     setState((prev) => ({
       ...prev,
       [payoutId]: {
         pending: next.pending ?? prev[payoutId]?.pending ?? false,
+        pendingAction:
+          next.pendingAction !== undefined
+            ? next.pendingAction
+            : prev[payoutId]?.pendingAction ?? null,
         error: next.error !== undefined ? next.error : prev[payoutId]?.error ?? null,
       },
     }));
@@ -64,11 +74,16 @@ export function AffiliatePayoutsClient({
   async function submitDecision(payout: PayoutListRow, decision: 'approve' | 'reject') {
     const reason = reasons[payout.id]?.trim() ?? '';
     if (decision === 'reject' && reason.length < 3) {
-      setRowState(payout.id, { error: t('Vui lòng nhập lý do (tối thiểu 3 ký tự).', 'A reason of at least 3 characters is required.') });
+      setRowState(payout.id, {
+        error: t(
+          'Vui lòng nhập lý do (tối thiểu 3 ký tự).',
+          'A reason of at least 3 characters is required.',
+        ),
+      });
       return;
     }
 
-    setRowState(payout.id, { pending: true, error: null });
+    setRowState(payout.id, { pending: true, pendingAction: decision, error: null });
 
     try {
       const { getCsrfHeaders } = await import('@/seed/security/use-csrf-token');
@@ -87,7 +102,11 @@ export function AffiliatePayoutsClient({
       if (response.status === 409) {
         setRowState(payout.id, {
           pending: false,
-          error: t('Người quản trị khác đã xử lý khoản này.', 'Another admin already actioned this payout.'),
+          pendingAction: null,
+          error: t(
+            'Người quản trị khác đã xử lý khoản này.',
+            'Another admin already actioned this payout.',
+          ),
         });
         return;
       }
@@ -96,6 +115,7 @@ export function AffiliatePayoutsClient({
         const payload = (await response.json().catch(() => ({}))) as { error?: string };
         setRowState(payout.id, {
           pending: false,
+          pendingAction: null,
           error: payload.error ?? t('Xử lý thất bại.', 'Request failed.'),
         });
         return;
@@ -105,93 +125,103 @@ export function AffiliatePayoutsClient({
     } catch (err) {
       setRowState(payout.id, {
         pending: false,
+        pendingAction: null,
         error: err instanceof Error ? err.message : t('Lỗi kết nối.', 'Network error.'),
       });
     }
   }
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold text-amber-400 md:text-3xl">
-          {t('Duyệt Chi Trả Hoa Hồng', 'Approve Affiliate Payouts')}
-        </h1>
-        <p className="text-sm text-zinc-400 md:text-base">
-          {t(
-            'Các khoản trên $500 cần quản trị viên phê duyệt. Từ chối bắt buộc ghi rõ lý do để đối tác biết.',
-            'Payouts above $500 require admin approval. Rejections require a reason the partner can read.',
-          )}
-        </p>
-        <p className="text-xs text-zinc-500">
-          {t('Đăng nhập với', 'Signed in as')}: {adminId}
-        </p>
-      </header>
-
-      {loadError ? (
-        <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">
-          {t('Không tải được danh sách chi trả.', 'Could not load the payout queue.')}
-        </div>
-      ) : null}
-
+    <div className="space-y-6 font-body text-on-surface">
       {payouts.length === 0 ? (
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-8 text-center text-sm text-zinc-400">
+        <div className="rounded-2xl border border-outline-variant/25 bg-surface-container-low p-8 text-center font-body text-sm text-on-surface-variant">
           {t('Không có khoản chi trả nào chờ duyệt.', 'No payouts are awaiting approval.')}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-zinc-800">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="bg-zinc-900 text-xs uppercase tracking-wide text-zinc-500">
+        <div className="overflow-x-auto rounded-2xl border border-outline-variant/25 bg-surface-container-low">
+          <table className="w-full min-w-[640px] text-left font-body text-sm">
+            <thead className="bg-surface-container font-headline text-xs uppercase tracking-wide text-on-surface-variant">
               <tr>
-                <th scope="col" className="px-4 py-3">{t('Mã payout', 'Reference')}</th>
-                <th scope="col" className="px-4 py-3">{t('Đối tác', 'Partner')}</th>
-                <th scope="col" className="px-4 py-3 text-right">{t('Số tiền', 'Amount')}</th>
-                <th scope="col" className="px-4 py-3 text-right">{t('Số hoa hồng', 'Commissions')}</th>
-                <th scope="col" className="px-4 py-3">{t('Quyết định', 'Decision')}</th>
+                <th scope="col" className="px-4 py-3">
+                  {t('Mã chi trả', 'Reference')}
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  {t('Đối tác', 'Partner')}
+                </th>
+                <th scope="col" className="px-4 py-3 text-right">
+                  {t('Số tiền', 'Amount')}
+                </th>
+                <th scope="col" className="px-4 py-3 text-right">
+                  {t('Số hoa hồng', 'Commissions')}
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  {t('Quyết định', 'Decision')}
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800">
+            <tbody className="divide-y divide-outline-variant/25">
               {payouts.map((payout) => {
                 const rowState = state[payout.id];
+                const isPending = rowState?.pending === true;
                 const reason = reasons[payout.id] ?? '';
 
                 return (
-                  <tr key={payout.id} className="bg-zinc-950">
-                    <td className="px-4 py-3 font-mono text-xs text-zinc-300">{payout.payout_reference}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-zinc-400">{payout.partner_id}</td>
-                    <td className="px-4 py-3 text-right font-semibold text-zinc-100">
+                  <tr key={payout.id} className="bg-surface-container-low">
+                    <td className="px-4 py-3">
+                      <span className="inline-flex items-center rounded-full bg-primary-container px-2.5 py-1 font-mono text-xs font-semibold text-on-primary-container">
+                        {payout.payout_reference}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-on-surface-variant">
+                      {payout.partner_id}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono font-semibold text-on-surface tabular-nums">
                       {formatMoney(payout.amount_cents, payout.currency, locale)}
                     </td>
-                    <td className="px-4 py-3 text-right text-zinc-400">{payout.commission_count}</td>
-                    <td className="space-y-2 px-4 py-3">
+                    <td className="px-4 py-3 text-right font-mono text-on-surface-variant tabular-nums">
+                      {payout.commission_count.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')}
+                    </td>
+                    <td className="space-y-2.5 px-4 py-3">
                       <input
                         type="text"
                         value={reason}
+                        disabled={isPending}
+                        aria-label={t('Lý do từ chối (bắt buộc)', 'Rejection reason (required)')}
                         onChange={(event) =>
                           setReasons((prev) => ({ ...prev, [payout.id]: event.target.value }))
                         }
                         placeholder={t('Lý do từ chối (bắt buộc)', 'Rejection reason (required)')}
-                        className="w-full rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-200 placeholder:text-zinc-600"
+                        className="min-h-[44px] w-full rounded-xl border border-outline-variant/40 bg-surface-container-lowest px-3 py-2 font-body text-sm text-on-surface placeholder:text-on-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
                       />
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
-                          disabled={rowState?.pending === true}
+                          disabled={isPending}
                           onClick={() => submitDecision(payout, 'approve')}
-                          className="rounded bg-emerald-600 px-3 py-1 text-xs font-medium text-white disabled:opacity-50"
+                          className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-700 px-4 py-2 font-headline text-xs font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:opacity-50"
                         >
-                          {t('Duyệt', 'Approve')}
+                          {isPending && rowState?.pendingAction === 'approve'
+                            ? t('Đang xử lý…', 'Working…')
+                            : t('Duyệt', 'Approve')}
                         </button>
                         <button
                           type="button"
-                          disabled={rowState?.pending === true}
+                          disabled={isPending}
                           onClick={() => submitDecision(payout, 'reject')}
-                          className="rounded bg-red-600 px-3 py-1 text-xs font-medium text-white disabled:opacity-50"
+                          className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-error-container px-4 py-2 font-headline text-xs font-semibold text-on-error-container transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error focus-visible:ring-offset-2 disabled:opacity-50"
                         >
-                          {t('Từ chối', 'Reject')}
+                          {isPending && rowState?.pendingAction === 'reject'
+                            ? t('Đang xử lý…', 'Working…')
+                            : t('Từ chối', 'Reject')}
                         </button>
                       </div>
                       {rowState?.error ? (
-                        <p role="alert" className="text-xs text-red-400">{rowState.error}</p>
+                        <p
+                          role="alert"
+                          className="rounded-xl bg-error-container px-3 py-2 font-body text-xs font-medium text-on-error-container"
+                        >
+                          {rowState.error}
+                        </p>
                       ) : null}
                     </td>
                   </tr>

@@ -17,7 +17,7 @@ export const UPGRADE_MODAL_COPY = {
     closeBtn: 'Đóng',
     benefitsTitle: 'Đặc quyền khi nâng cấp lên Sophia Managed Cloud:',
     benefits: [
-      'Hạ tầng Cloudflare D1 + R2 + Inngest vận hành sẵn (không cần tự quản lý queue/worker)',
+      'Hạ tầng đám mây Cloudflare vận hành sẵn (không cần tự quản lý máy chủ hay hàng đợi)',
       'Growth Triad v14: Thompson Sampling Bandit & phân bổ ngân sách Half-Kelly',
       'White-Label Agency Subaccount Portal, Custom Domain & Merkle IPO Audit Vault',
     ],

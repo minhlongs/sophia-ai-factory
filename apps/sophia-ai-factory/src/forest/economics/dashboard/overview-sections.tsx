@@ -4,81 +4,112 @@
  */
 
 import React from 'react';
-import { Layers, CheckCircle2, Server } from 'lucide-react';
+import { Layers, Server, ShieldCheck } from 'lucide-react';
+import {
+  formatDashboardCurrencyUsd,
+  formatDashboardInteger,
+  type DashboardLocale,
+} from './formatters';
 
-export function ArbitrageMatrixCard({ isVi }: { isVi: boolean }) {
+export function ArbitrageMatrixCard({ locale }: { locale: DashboardLocale }) {
+  const isVi = locale === 'vi';
+
   return (
-    <div className="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-6">
-      <div className="flex items-center justify-between mb-6">
+    <div className="bg-surface-container-low border border-outline-variant/25 rounded-2xl p-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
         <div>
-          <h3 className="text-lg font-semibold text-zinc-100 flex items-center gap-2">
-            <Layers className="w-5 h-5 text-emerald-400" />
+          <h3 className="font-headline text-lg font-semibold text-on-surface flex items-center gap-2">
+            <Layers className="w-5 h-5 text-primary" aria-hidden="true" />
             {isVi
-              ? 'Bộ Định Tuyến Tối Ưu Chi Phí Đa Mô Hình (Multi-Model Arbitrage)'
+              ? 'Bảng Tham Chiếu Định Tuyến Chi Phí Đa Mô Hình'
               : 'Multimodal AI Cost Arbitrage Matrix'}
           </h3>
-          <p className="text-xs text-zinc-400 mt-1">
+          <p className="font-body text-xs text-on-surface-variant mt-1">
             {isVi
-              ? 'So sánh chi phí per-second giữa OpenRouter, fal.ai, ElevenLabs và Mekong GPU'
-              : 'Per-second cost comparison across OpenRouter, fal.ai, ElevenLabs and Mekong GPU'}
+              ? 'So sánh đơn giá tham chiếu theo công đoạn giữa OpenRouter, fal.ai, ElevenLabs và Mekong GPU'
+              : 'Reference per-stage unit pricing across OpenRouter, fal.ai, ElevenLabs and Mekong GPU'}
           </p>
         </div>
-        <span className="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full flex items-center gap-1.5">
-          <CheckCircle2 className="w-3.5 h-3.5" />
-          {isVi ? 'Circuit Breaker: Hoạt Động' : 'Circuit Breaker: Healthy'}
+        <span className="inline-flex items-center gap-1.5 w-fit font-mono text-xs bg-surface-container-high text-on-surface-variant border border-outline-variant/25 px-3 py-1.5 rounded-full">
+          <ShieldCheck className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+          {isVi ? 'Chính Sách Định Tuyến' : 'Routing Policy'}
         </span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-4">
-          <div className="flex items-center justify-between text-xs text-zinc-400 mb-2">
-            <span className="font-semibold uppercase text-zinc-300">
+        <div className="bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-4">
+          <div className="flex items-center justify-between gap-2 text-xs text-on-surface-variant mb-2">
+            <span className="font-semibold uppercase text-on-surface">
               {isVi ? '1. Kịch Bản (LLM)' : '1. Script Gen (LLM)'}
             </span>
-            <span className="text-emerald-400 font-mono">~$0.0003</span>
-          </div>
-          <div className="text-sm font-medium text-zinc-100">OpenRouter DeepSeek</div>
-          <div className="text-xs text-zinc-400 mt-1">
-            $0.14-$0.28 / 1M tokens | {isVi ? 'Dự phòng:' : 'Fallback:'} Mekong / Claude
-          </div>
-        </div>
-
-        <div className="bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-4">
-          <div className="flex items-center justify-between text-xs text-zinc-400 mb-2">
-            <span className="font-semibold uppercase text-zinc-300">
-              {isVi ? '2. Khung Hình (Images)' : '2. Visual Frames'}
+            <span className="text-secondary font-mono tabular-nums">
+              ~{formatDashboardCurrencyUsd(0.0003, locale, 4)}
             </span>
-            <span className="text-cyan-400 font-mono">$0.010 / frame</span>
           </div>
-          <div className="text-sm font-medium text-zinc-100">fal.ai Flux Schnell</div>
-          <div className="text-xs text-zinc-400 mt-1">
-            6 frames = $0.060 | {isVi ? 'Dự phòng:' : 'Fallback:'} Mekong SDXL ($0.00)
+          <div className="font-headline text-sm font-medium text-on-surface">
+            OpenRouter DeepSeek
+          </div>
+          <div className="font-body text-xs text-on-surface-variant mt-1">
+            {isVi
+              ? '0,14–0,28 USD / 1 triệu token | Dự phòng: Mekong / Claude'
+              : '$0.14–$0.28 / 1M tokens | Fallback: Mekong / Claude'}
           </div>
         </div>
 
-        <div className="bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-4">
-          <div className="flex items-center justify-between text-xs text-zinc-400 mb-2">
-            <span className="font-semibold uppercase text-zinc-300">
+        <div className="bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-4">
+          <div className="flex items-center justify-between gap-2 text-xs text-on-surface-variant mb-2">
+            <span className="font-semibold uppercase text-on-surface">
+              {isVi ? '2. Khung Hình' : '2. Visual Frames'}
+            </span>
+            <span className="text-secondary font-mono tabular-nums">
+              {formatDashboardCurrencyUsd(0.01, locale, 3)} / {isVi ? 'khung' : 'frame'}
+            </span>
+          </div>
+          <div className="font-headline text-sm font-medium text-on-surface">
+            fal.ai Flux Schnell
+          </div>
+          <div className="font-body text-xs text-on-surface-variant mt-1">
+            {isVi
+              ? '6 khung hình = 0,06 USD | Dự phòng: Mekong SDXL (0,00 USD)'
+              : '6 frames = $0.060 | Fallback: Mekong SDXL ($0.00)'}
+          </div>
+        </div>
+
+        <div className="bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-4">
+          <div className="flex items-center justify-between gap-2 text-xs text-on-surface-variant mb-2">
+            <span className="font-semibold uppercase text-on-surface">
               {isVi ? '3. Giọng Đọc (TTS)' : '3. Neural Voice'}
             </span>
-            <span className="text-indigo-400 font-mono">$0.00003 / char</span>
+            <span className="text-tertiary font-mono tabular-nums">
+              {formatDashboardCurrencyUsd(0.00003, locale, 5)} / {isVi ? 'ký tự' : 'char'}
+            </span>
           </div>
-          <div className="text-sm font-medium text-zinc-100">ElevenLabs Turbo v2.5</div>
-          <div className="text-xs text-zinc-400 mt-1">
-            420 chars = $0.0126 | {isVi ? 'Dự phòng:' : 'Fallback:'} Mekong Kokoro
+          <div className="font-headline text-sm font-medium text-on-surface">
+            ElevenLabs Turbo v2.5
+          </div>
+          <div className="font-body text-xs text-on-surface-variant mt-1">
+            {isVi
+              ? '420 ký tự = 0,0126 USD | Dự phòng: Mekong Kokoro'
+              : '420 chars = $0.0126 | Fallback: Mekong Kokoro'}
           </div>
         </div>
 
-        <div className="bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-4">
-          <div className="flex items-center justify-between text-xs text-zinc-400 mb-2">
-            <span className="font-semibold uppercase text-zinc-300">
-              {isVi ? '4. Dựng & Xuất (Render)' : '4. Video Synthesis'}
+        <div className="bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-4">
+          <div className="flex items-center justify-between gap-2 text-xs text-on-surface-variant mb-2">
+            <span className="font-semibold uppercase text-on-surface">
+              {isVi ? '4. Dựng & Xuất Video' : '4. Video Synthesis'}
             </span>
-            <span className="text-amber-400 font-mono">$0.005 flat</span>
+            <span className="text-secondary font-mono tabular-nums">
+              {formatDashboardCurrencyUsd(0.005, locale, 3)} {isVi ? 'cố định' : 'flat'}
+            </span>
           </div>
-          <div className="text-sm font-medium text-zinc-100">CF Worker / Mekong Edge</div>
-          <div className="text-xs text-zinc-400 mt-1">
-            Fast FFmpeg assembly | {isVi ? 'Chi phí biên:' : 'Marginal:'} ~$0.0001/sec
+          <div className="font-headline text-sm font-medium text-on-surface">
+            CF Worker / Mekong Edge
+          </div>
+          <div className="font-body text-xs text-on-surface-variant mt-1">
+            {isVi
+              ? 'Ghép video FFmpeg nhanh | Chi phí biên: ~0,0001 USD/giây'
+              : 'Fast FFmpeg assembly | Marginal: ~$0.0001/sec'}
           </div>
         </div>
       </div>
@@ -86,43 +117,87 @@ export function ArbitrageMatrixCard({ isVi }: { isVi: boolean }) {
   );
 }
 
-export function MekongEdgeStatusCard({ isVi }: { isVi: boolean }) {
+interface MekongEdgeStatusCardProps {
+  locale: DashboardLocale;
+  activeEdgeNodes: number;
+  edgeNodeSavingsUsd: number;
+}
+
+export function MekongEdgeStatusCard({
+  locale,
+  activeEdgeNodes,
+  edgeNodeSavingsUsd,
+}: MekongEdgeStatusCardProps) {
+  const isVi = locale === 'vi';
+  const hasActiveNodes = activeEdgeNodes > 0;
+
   return (
-    <div className="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-6">
-      <h3 className="text-lg font-semibold text-zinc-100 flex items-center gap-2 mb-4">
-        <Server className="w-5 h-5 text-amber-400" />
-        {isVi ? 'Hạ Tầng Mekong GPU Edge' : 'Mekong Edge Infrastructure'}
+    <div className="bg-surface-container-low border border-outline-variant/25 rounded-2xl p-6">
+      <h3 className="font-headline text-lg font-semibold text-on-surface flex items-center gap-2 mb-4">
+        <Server className="w-5 h-5 text-secondary" aria-hidden="true" />
+        {isVi ? 'Hạ Tầng Nút Biên Mekong GPU' : 'Mekong Edge Infrastructure'}
       </h3>
       <div className="space-y-4">
-        <div className="flex items-center justify-between p-3 rounded-xl bg-zinc-950/60 border border-zinc-800">
-          <div>
-            <div className="text-sm font-medium text-zinc-200">Apple Silicon M1 Max</div>
-            <div className="text-xs text-zinc-400">32-core GPU | 64GB Unified RAM</div>
+        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant/20">
+          <div className="min-w-0">
+            <div className="font-headline text-sm font-semibold text-on-surface">
+              {hasActiveNodes
+                ? isVi
+                  ? `${formatDashboardInteger(activeEdgeNodes, locale)} nút biên đang kết nối`
+                  : `${formatDashboardInteger(activeEdgeNodes, locale)} active edge node(s)`
+                : isVi
+                  ? 'Chưa có nút biên trực tuyến'
+                  : 'No active edge nodes'}
+            </div>
+            <div className="font-body text-xs text-on-surface-variant mt-0.5">
+              {isVi ? 'Tiết kiệm ghi nhận:' : 'Recorded savings:'}{' '}
+              {formatDashboardCurrencyUsd(edgeNodeSavingsUsd, locale, 2)}
+            </div>
           </div>
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            ONLINE
+          <span
+            className={`shrink-0 inline-flex items-center px-2.5 py-1 rounded-full font-mono text-xs font-semibold ${
+              hasActiveNodes
+                ? 'bg-primary-container text-on-primary-container border border-primary/25'
+                : 'bg-surface-container-high text-on-surface-variant border border-outline-variant/25'
+            }`}
+          >
+            {hasActiveNodes
+              ? isVi
+                ? 'Đang hoạt động'
+                : 'Active'
+              : isVi
+                ? 'Chưa kết nối'
+                : 'Inactive'}
           </span>
         </div>
 
-        <div className="p-3 bg-zinc-950/50 rounded-xl border border-zinc-800 text-xs space-y-2">
-          <div className="flex justify-between">
-            <span className="text-zinc-400">{isVi ? 'Giao thức kết nối:' : 'Tunnel Protocol:'}</span>
-            <span className="text-zinc-200 font-mono">Cloudflare Tunnel</span>
+        <div className="p-3.5 bg-surface-container-lowest rounded-xl border border-outline-variant/20 text-xs space-y-2">
+          <div className="flex justify-between gap-2">
+            <span className="text-on-surface-variant">
+              {isVi ? 'Giao thức kết nối:' : 'Tunnel Protocol:'}
+            </span>
+            <span className="text-on-surface font-mono">Cloudflare Tunnel</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-zinc-400">{isVi ? 'Mã hóa đầu cuối:' : 'Encryption:'}</span>
-            <span className="text-zinc-200 font-mono">AES-256-GCM</span>
+          <div className="flex justify-between gap-2">
+            <span className="text-on-surface-variant">
+              {isVi ? 'Mã hóa đầu cuối:' : 'Encryption:'}
+            </span>
+            <span className="text-on-surface font-mono">AES-256-GCM</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-zinc-400">{isVi ? 'Thời gian nhịp tim:' : 'Heartbeat Check:'}</span>
-            <span className="text-emerald-400 font-mono">&lt; 15,000ms</span>
+          <div className="flex justify-between gap-2">
+            <span className="text-on-surface-variant">
+              {isVi ? 'Ngưỡng chuyển dự phòng:' : 'Failover Threshold:'}
+            </span>
+            <span className="text-secondary font-mono">
+              {isVi ? '< 15.000 ms' : '< 15,000 ms'}
+            </span>
           </div>
         </div>
 
-        <div className="text-xs text-zinc-400 leading-normal">
+        <div className="font-body text-xs text-on-surface-variant leading-relaxed">
           {isVi
-            ? 'Tự động kích hoạt dự phòng Transparent Cloud Fallback khi nút cạnh mất kết nối hoặc độ trễ vượt 2.5s.'
-            : 'Automatic failover to Cloud BYOK if edge nodes drop heartbeat or latency exceeds 2.5s.'}
+            ? 'Tự động kích hoạt dự phòng Cloud tự động khi nút biên mất tín hiệu hoặc độ trễ vượt quá 2,5 giây.'
+            : 'Automatic failover to Cloud BYOK when edge nodes drop heartbeat or latency exceeds 2.5s.'}
         </div>
       </div>
     </div>

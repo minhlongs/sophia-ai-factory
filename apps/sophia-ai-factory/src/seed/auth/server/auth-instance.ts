@@ -1,6 +1,6 @@
 import { betterAuth } from 'better-auth';
 import { getD1 } from '@/seed/db/client';
-import { onAllowedHostsUpdated } from '@/seed/domain';
+import { isExplicitLocalPreviewRuntime, onAllowedHostsUpdated } from '@/seed/domain';
 import { hashPassword, verifyPassword } from '@/seed/security/password-hash';
 import type { AuthInstance } from './types';
 import {
@@ -52,6 +52,8 @@ export async function getAuth(): Promise<AuthInstance> {
 
   const fallbackBaseURL = resolveBaseURL();
   const isProduction = process.env.NODE_ENV === 'production';
+  const isLocalPreview = isExplicitLocalPreviewRuntime();
+  const useSecureCookies = process.env.NODE_ENV !== 'development' && !isLocalPreview;
 
   if (!_unsubscribeHosts) {
     _unsubscribeHosts = onAllowedHostsUpdated(() => {
@@ -65,7 +67,7 @@ export async function getAuth(): Promise<AuthInstance> {
     baseURL: {
       allowedHosts: _dynamicAllowedHosts,
       fallback: fallbackBaseURL,
-      protocol: isProduction ? 'https' : 'auto',
+      protocol: isProduction && !isLocalPreview ? 'https' : 'auto',
     },
     basePath: '/api/auth',
     trustedOrigins: async () => resolveTrustedOrigins(fallbackBaseURL),
@@ -96,10 +98,10 @@ export async function getAuth(): Promise<AuthInstance> {
       cookieCache: { enabled: true, maxAge: 5 * 60 },
     },
     advanced: {
-      useSecureCookies: process.env.NODE_ENV !== 'development',
+      useSecureCookies,
       defaultCookieAttributes: {
         sameSite: 'lax',
-        secure: process.env.NODE_ENV !== 'development',
+        secure: useSecureCookies,
         httpOnly: true,
         path: '/',
       },

@@ -14,7 +14,17 @@ describe('RSS 2.0 Feed (/blog/feed.xml)', () => {
     expect(xml).toContain('10-affiliate-networks-cex-saas-ltv-blueprint');
 
     for (const post of POSTS) {
-      expect(xml).toContain(`#${post.slug}</link>`);
+      if (post.href.includes('#')) {
+        expect(xml).toContain(`?post=${encodeURIComponent(post.slug)}#`);
+      } else {
+        expect(xml).toContain(`#${post.slug}</link>`);
+      }
+    }
+
+    const links = [...xml.matchAll(/<link>([^<]+)<\/link>/g)].map((match) => match[1]);
+    expect(links.length).toBe(POSTS.length + 1);
+    for (const link of links) {
+      expect((link.match(/#/g) ?? []).length).toBeLessThanOrEqual(1);
     }
   });
 });

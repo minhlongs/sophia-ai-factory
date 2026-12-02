@@ -8,6 +8,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { useLocale } from 'next-intl';
 import { useCsrfToken } from '@/seed/security/use-csrf-token';
 import {
   type StorageFormData,
@@ -19,7 +20,16 @@ import {
 
 export { type StorageFormData, INITIAL_STORAGE_FORM, MASKED_PLACEHOLDER };
 
+function useIsVi(): boolean {
+  try {
+    return useLocale() === 'vi';
+  } catch {
+    return false;
+  }
+}
+
 export function useStorageSettings() {
+  const isVi = useIsVi();
   const csrfHeaders = useCsrfToken();
   const [formData, setFormData] = useState<StorageFormData>(INITIAL_STORAGE_FORM);
   const [isMasked, setIsMasked] = useState<{ accessKey: boolean; secretKey: boolean }>({
@@ -42,11 +52,14 @@ export function useStorageSettings() {
         setIsMasked(loaded.isMasked);
       }
     } catch {
-      setStatusMessage({ type: 'error', text: 'Failed to load storage configuration.' });
+      setStatusMessage({
+        type: 'error',
+        text: isVi ? 'Không thể tải cấu hình lưu trữ.' : 'Failed to load storage configuration.',
+      });
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [isVi]);
 
   useEffect(() => {
     void loadSettings();
@@ -68,18 +81,26 @@ export function useStorageSettings() {
     try {
       const result = await patchStorageSettings(formData, csrfHeaders);
       if (!result.ok) {
-        setStatusMessage({ type: 'error', text: result.errorText });
+        setStatusMessage({
+          type: 'error',
+          text: isVi ? 'Không thể lưu cấu hình lưu trữ. Vui lòng thử lại.' : result.errorText,
+        });
         return false;
       }
 
       setStatusMessage({
         type: 'success',
-        text: 'Cloudflare R2 storage credentials saved successfully.',
+        text: isVi
+          ? 'Đã lưu thông tin lưu trữ Cloudflare R2 thành công.'
+          : 'Cloudflare R2 storage credentials saved successfully.',
       });
       setIsMasked(result.isMasked);
       return true;
     } catch {
-      setStatusMessage({ type: 'error', text: 'Network error saving storage settings.' });
+      setStatusMessage({
+        type: 'error',
+        text: isVi ? 'Lỗi kết nối mạng khi lưu cấu hình lưu trữ.' : 'Network error saving storage settings.',
+      });
       return false;
     } finally {
       setIsSaving(false);

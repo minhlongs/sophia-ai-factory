@@ -1,8 +1,8 @@
 import { redirect } from "@/navigation";
-import { LandingHero } from "@/components/stitch/screens/landing-hero";
+import { M01ScreenSwitch } from "@/components/stitch/v2/m01/m01-screen-switch";
 import { buildCorePagePayload } from "@/seed/aeo";
 import { normalizeAeoLocale } from "@/tree/aeo";
-import { DualReadPageSection } from "@/forest/components/aeo";
+import { JsonLdScript } from "@/forest/components/aeo";
 import { buildSignupEntryHref } from "@/tree/affiliate/onboarding/entry-params";
 import { buildHomeMetadata } from "./home-metadata";
 
@@ -31,14 +31,12 @@ export default async function Home({
   }
 
   const aeoPayload = buildCorePagePayload('home', normalizeAeoLocale(locale));
+  const m01Locale = locale === 'en' ? 'en' : 'vi';
 
   return (
-    <LandingHero
-      beforeFooterSlot={
-        <div className="mwg-offscreen-section">
-          <DualReadPageSection payload={aeoPayload} />
-        </div>
-      }
+    <M01ScreenSwitch
+      locale={m01Locale}
+      beforeFooterSlot={<JsonLdScript payload={aeoPayload} />}
     />
   );
 }

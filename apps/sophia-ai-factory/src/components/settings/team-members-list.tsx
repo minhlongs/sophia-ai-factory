@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useLocale } from 'next-intl';
 import { Users, UserPlus, Trash2, Loader2, CheckCircle2 } from 'lucide-react';
 import { Input } from '@/seed/components/ui/input';
 import type { TeamMember } from '@/land/account/ownership-management';
@@ -32,21 +33,30 @@ export function TeamMembersList({
   onRoleChange,
   onRemove,
 }: TeamMembersListProps) {
+  const isVi = useLocale() === 'vi';
+
   return (
-    <section className="bg-[#18181B] rounded-2xl p-6 shadow-xl border border-outline-variant/20 space-y-6">
+    <section className="bg-surface-container rounded-2xl p-6 shadow-sm border border-outline-variant/25 space-y-6">
       <div className="flex justify-between items-center">
         <div>
           <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
             <Users className="w-5 h-5 text-primary" />
-            Team Members & Collaboration
+            {isVi ? 'Thành viên & Cộng tác' : 'Team Members & Collaboration'}
           </h3>
-          <p className="text-xs text-on-surface-variant mt-0.5">Control role access across OWNER, EDITOR, and VIEWER tiers.</p>
+          <p className="text-xs text-on-surface-variant mt-0.5">
+            {isVi
+              ? 'Quản lý quyền truy cập theo vai trò OWNER, EDITOR và VIEWER.'
+              : 'Control role access across OWNER, EDITOR, and VIEWER tiers.'}
+          </p>
         </div>
       </div>
 
       {feedback && (
-        <div className="p-3 bg-primary/10 border border-primary/30 rounded-xl text-xs text-primary flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4" />
+        <div
+          role="status"
+          className="p-3 bg-primary/10 border border-primary/30 rounded-xl text-xs text-primary flex items-center gap-2"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
           {feedback}
         </div>
       )}
@@ -58,13 +68,14 @@ export function TeamMembersList({
             placeholder="colleague@agency.com"
             value={inviteEmail}
             onChange={(e) => setInviteEmail(e.target.value)}
-            className="flex-1 text-xs bg-surface-container-lowest"
+            className="flex-1 min-h-[44px] text-xs bg-surface-container-low border-outline-variant/25 text-on-surface"
             required
           />
           <select
             value={inviteRole}
             onChange={(e) => setInviteRole(e.target.value as 'EDITOR' | 'VIEWER')}
-            className="bg-surface-container-highest border border-outline-variant/30 text-on-surface text-xs rounded-lg px-3 py-2"
+            aria-label={isVi ? 'Vai trò thành viên' : 'Member role'}
+            className="min-h-[44px] bg-surface-container-low border border-outline-variant/25 text-on-surface text-xs rounded-lg px-3 py-2"
           >
             <option value="EDITOR">EDITOR</option>
             <option value="VIEWER">VIEWER</option>
@@ -72,29 +83,41 @@ export function TeamMembersList({
           <button
             type="submit"
             disabled={inviteLoading || !inviteEmail.trim()}
-            className="bg-primary hover:bg-primary/90 text-white font-bold text-xs px-4 py-2 rounded-lg flex items-center justify-center gap-1.5 shadow-md shadow-primary/20"
+            className="min-h-[44px] bg-primary hover:bg-primary/90 disabled:opacity-50 text-on-primary font-bold text-xs px-4 py-2 rounded-lg flex items-center justify-center gap-1.5 shadow-sm transition-colors"
           >
             {inviteLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserPlus className="w-3.5 h-3.5" />}
-            Invite Member
+            {inviteLoading
+              ? isVi
+                ? 'Đang mời…'
+                : 'Inviting…'
+              : isVi
+                ? 'Mời thành viên'
+                : 'Invite Member'}
           </button>
         </form>
       )}
 
-      <div className="divide-y divide-outline-variant/15">
+      <div className="divide-y divide-outline-variant/20">
         {members.map((m) => (
           <div key={m.id} className="py-3 flex items-center justify-between gap-4">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-on-surface truncate">{m.email}</p>
-              <p className="text-xs text-on-surface-variant">Joined {new Date(m.joinedAt).toLocaleDateString()}</p>
+              <p className="text-xs text-on-surface-variant">
+                {isVi ? 'Tham gia' : 'Joined'}{' '}
+                {new Date(m.joinedAt).toLocaleDateString(isVi ? 'vi-VN' : 'en-US')}
+              </p>
             </div>
             <div className="flex items-center gap-3">
               {m.role === 'OWNER' ? (
-                <span className="text-[11px] font-bold text-primary bg-primary/15 px-2.5 py-1 rounded-md">OWNER</span>
+                <span className="text-[11px] font-bold text-primary bg-primary/15 px-2.5 py-1 rounded-md">
+                  OWNER
+                </span>
               ) : isOwner ? (
                 <select
                   value={m.role}
                   onChange={(e) => onRoleChange(m.id, e.target.value as 'EDITOR' | 'VIEWER')}
-                  className="bg-surface-container-highest border border-outline-variant/30 text-on-surface text-xs rounded-md px-2 py-1"
+                  aria-label={isVi ? `Vai trò của ${m.email}` : `Role for ${m.email}`}
+                  className="min-h-[44px] bg-surface-container-low border border-outline-variant/25 text-on-surface text-xs rounded-md px-2.5 py-1"
                 >
                   <option value="EDITOR">EDITOR</option>
                   <option value="VIEWER">VIEWER</option>
@@ -103,7 +126,13 @@ export function TeamMembersList({
                 <span className="text-xs text-on-surface-variant font-semibold">{m.role}</span>
               )}
               {isOwner && m.role !== 'OWNER' && (
-                <button onClick={() => onRemove(m.id)} className="text-on-surface-variant hover:text-error p-1.5 transition-colors" title="Remove">
+                <button
+                  type="button"
+                  onClick={() => onRemove(m.id)}
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-on-surface-variant hover:text-destructive hover:bg-surface-container-low transition-colors"
+                  title={isVi ? 'Xóa thành viên' : 'Remove'}
+                  aria-label={isVi ? `Xóa ${m.email}` : `Remove ${m.email}`}
+                >
                   <Trash2 className="w-4 h-4" />
                 </button>
               )}

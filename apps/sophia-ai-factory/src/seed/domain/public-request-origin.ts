@@ -13,6 +13,7 @@ import { NextResponse } from 'next/server';
 import {
   getDefaultPublicOrigin,
   getTechnicalRuntimeIdentity,
+  isExplicitLocalPreviewRuntime,
 } from './technical-identity';
 import {
   getDynamicActiveHosts,
@@ -121,15 +122,18 @@ export function resolvePublicRequestOrigin(
 
   const isLocal = isLocalDevHost(effective.hostname);
   const isProd = env.NODE_ENV === 'production';
+  const allowLocalLoopbackHttp =
+    isLocal && (!isProd || isExplicitLocalPreviewRuntime(env));
 
   // Reject non-standard ports in production to prevent Host header port injection
-  if (isProd && effective.port && effective.port !== '443') {
+  // (except explicitly opted-in local Wrangler preview on loopback hosts).
+  if (isProd && !allowLocalLoopbackHttp && effective.port && effective.port !== '443') {
     return null;
   }
 
   const rawProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
   let protocol: 'https:' | 'http:' = 'https:';
-  if (isLocal && !isProd) {
+  if (allowLocalLoopbackHttp) {
     protocol = rawProto === 'https' ? 'https:' : 'http:';
   } else if (rawProto === 'http' && isProd) {
     // Never generate plaintext http origins in production
@@ -137,8 +141,7 @@ export function resolvePublicRequestOrigin(
   }
 
   const includePort =
-    !isProd &&
-    isLocal &&
+    allowLocalLoopbackHttp &&
     Boolean(effective.port) &&
     !((protocol === 'https:' && effective.port === '443') ||
       (protocol === 'http:' && effective.port === '80'));

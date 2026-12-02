@@ -52,14 +52,15 @@ export function TriggerPipelineButton({ channelConfigId }: TriggerPipelineButton
         type="button"
         variant="glow"
         size="lg"
+        className="min-h-[44px]"
         disabled={busy}
         onClick={handleTrigger}
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
         {busy ? t('triggering') : t('triggerPipeline')}
       </Button>
-      {message && <p className="mt-2 text-xs text-emerald-600">{message}</p>}
-      {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
+      {message && <p role="status" className="mt-2 text-xs text-emerald-600">{message}</p>}
+      {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
     </div>
   );
 }

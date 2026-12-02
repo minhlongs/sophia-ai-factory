@@ -46,13 +46,13 @@ export function FilterToolbarFields({
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {/* Action Filter */}
       <div>
-        <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+        <label className="mb-1.5 block text-xs font-medium text-on-surface-variant">
           {t('filters.action')}
         </label>
         <select
           value={selectedAction}
           onChange={(e) => setSelectedAction(e.target.value)}
-          className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200 outline-none focus:border-indigo-500"
+          className="min-h-[44px] w-full rounded-lg border border-outline-variant/25 bg-surface-container-low px-3 py-2 text-sm text-on-surface outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
         >
           <option value="all">{t('filters.allActions')}</option>
           {AUDIT_ACTION_OPTIONS.map((action) => (
@@ -65,44 +65,47 @@ export function FilterToolbarFields({
 
       {/* Actor Query */}
       <div>
-        <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+        <label className="mb-1.5 block text-xs font-medium text-on-surface-variant">
           {t('table.actor')}
         </label>
         <div className="relative">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant"
+            aria-hidden="true"
+          />
           <input
             type="text"
             placeholder={t('filters.searchActor')}
             value={actorQuery}
             onChange={(e) => setActorQuery(e.target.value)}
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-900 py-2 pl-9 pr-3 text-sm text-zinc-200 outline-none focus:border-indigo-500"
+            className="min-h-[44px] w-full rounded-lg border border-outline-variant/25 bg-surface-container-low py-2 pl-9 pr-3 text-sm text-on-surface placeholder:text-on-surface-variant outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
           />
         </div>
       </div>
 
       {/* From Date */}
       <div>
-        <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+        <label className="mb-1.5 block text-xs font-medium text-on-surface-variant">
           {t('filters.from')}
         </label>
         <input
           type="date"
           value={fromDate}
           onChange={(e) => setFromDate(e.target.value)}
-          className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200 outline-none focus:border-indigo-500"
+          className="min-h-[44px] w-full rounded-lg border border-outline-variant/25 bg-surface-container-low px-3 py-2 text-sm text-on-surface outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
         />
       </div>
 
       {/* To Date */}
       <div>
-        <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+        <label className="mb-1.5 block text-xs font-medium text-on-surface-variant">
           {t('filters.to')}
         </label>
         <input
           type="date"
           value={toDate}
           onChange={(e) => setToDate(e.target.value)}
-          className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200 outline-none focus:border-indigo-500"
+          className="min-h-[44px] w-full rounded-lg border border-outline-variant/25 bg-surface-container-low px-3 py-2 text-sm text-on-surface outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
         />
       </div>
     </div>

@@ -8,6 +8,8 @@ import type { SocialPlatform } from '@/seed/types/social-publisher-types';
 import type { StoredPublishJob } from '@/land/social/publish-job-store';
 import type { ChannelCardData } from './channel-credentials-grid';
 
+export type SocialPublisherLocale = 'vi' | 'en';
+
 export interface PublishFormPayload {
   title: string;
   caption: string;
@@ -17,6 +19,7 @@ export interface PublishFormPayload {
 }
 
 export interface SocialPublisherCockpitProps {
+  locale?: SocialPublisherLocale;
   initialChannels?: ChannelCardData[];
   initialDrafts?: StoredPublishJob[];
   onDispatch?: (payload: PublishFormPayload) => Promise<{ ok: boolean; message: string }>;

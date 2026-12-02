@@ -53,12 +53,13 @@ export function ByokRotationView({
       <div className="max-w-6xl mx-auto">
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-foreground">{t('title')}</h1>
+            <h2 className="text-3xl font-bold text-foreground">{t('title')}</h2>
             <p className="text-muted-foreground mt-1">{t('subtitle')}</p>
           </div>
           <Button
             type="button"
             variant="default"
+            className="min-h-[44px]"
             onClick={() => setIsDialogOpen(true)}
             disabled={isRotating}
           >

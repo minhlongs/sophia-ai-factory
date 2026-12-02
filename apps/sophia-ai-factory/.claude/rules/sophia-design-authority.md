@@ -28,6 +28,7 @@
 
 - **Checksums != Approval**: `EVIDENCE_MANIFEST_SHA256.json` proves disk byte integrity only (`INTEGRITY_ONLY_NOT_APPROVAL`).
 - **Human-Only Sign-Off**: Agents must never self-approve Stitch exports. Every unlocked route group must reference a Founder-signed entry (`APPROVE` or `DIRECTION_APPROVED_IMPLEMENTATION_HOLD` for Wave B foundation) in `FOUNDER_STITCH_APPROVAL_REGISTER.md`.
+- **Stitch Skills Compatibility (Candidate-Evidence-Only)**: Project-scoped TSX AST and loopback-only capture rules live in `apps/sophia-ai-factory/design/governance/STITCH_SKILLS_COMPATIBILITY.md` and `apps/sophia-ai-factory/scripts/validate-stitch-tsx.mjs` (pinned upstream `73941662988b4a04752ad0fe9f44d6a29a42bd3f`, Apache-2.0). AST validation never claims behavioral or visual parity and remains strictly subordinate to this Authority Order.
 
 ## 15-Archetype-to-43-Route Slot Grammar
 

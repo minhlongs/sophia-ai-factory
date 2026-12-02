@@ -54,8 +54,8 @@ describe('theme-resolver', () => {
       expect(blackLum).toBeCloseTo(0.0, 2);
     });
 
-    it('selects white foreground for dark/rich backgrounds', () => {
-      const indigoContrast = computeContrastColor('#6366F1');
+    it('selects white foreground for dark/rich backgrounds meeting WCAG AA 4.5:1', () => {
+      const indigoContrast = computeContrastColor('#4338CA');
       expect(indigoContrast.hex).toBe(CANONICAL_THEME_FALLBACKS.white);
       expect(indigoContrast.isLightForeground).toBe(true);
 
@@ -64,7 +64,11 @@ describe('theme-resolver', () => {
       expect(purpleContrast.isLightForeground).toBe(true);
     });
 
-    it('selects dark obsidian foreground for light backgrounds to ensure WCAG AA compliance', () => {
+    it('selects dark obsidian foreground for backgrounds below WCAG AA 4.5:1 with white', () => {
+      const midIndigoContrast = computeContrastColor('#6366F1');
+      expect(midIndigoContrast.hex).toBe(CANONICAL_THEME_FALLBACKS.darkBackground);
+      expect(midIndigoContrast.isLightForeground).toBe(false);
+
       const whiteContrast = computeContrastColor('#FFFFFF');
       expect(whiteContrast.hex).toBe(CANONICAL_THEME_FALLBACKS.darkBackground);
       expect(whiteContrast.isLightForeground).toBe(false);

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { redactSentryDsn } from '@/components/stitch/v2/a23/a23-contract';
 
 export function MonitoringDetailCards({
   isVi,
@@ -9,46 +9,48 @@ export function MonitoringDetailCards({
   sentryOk: boolean;
   sentryDsn: string;
 }) {
+  const maskedDsn = redactSentryDsn(sentryDsn);
+
   return (
     <>
       {/* Health endpoint link */}
       <div className="rounded-lg border border-border bg-card text-card-foreground shadow-sm p-6">
-        <h2 className="text-lg font-semibold mb-2">
-          {isVi ? 'API Health Check' : 'API Health Check'}
-        </h2>
+        <h3 className="text-lg font-semibold mb-2">
+          {isVi ? 'Kiểm tra sức khỏe hệ thống' : 'API Health Check'}
+        </h3>
         <p className="text-sm text-muted-foreground mb-3">
           {isVi
-            ? 'Kiểm tra trạng thái hoạt động của server.'
+            ? 'Kiểm tra trạng thái hoạt động của máy chủ.'
             : 'Verify the runtime is alive and responding.'}
         </p>
-        <Link
+        <a
           href="/api/health"
-          className="inline-flex items-center rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+          className="inline-flex min-h-[44px] items-center rounded-md bg-primary-container px-4 py-2 text-sm font-medium text-on-primary-container hover:bg-primary-container/90 transition-colors"
           target="_blank"
           rel="noopener noreferrer"
         >
-          {isVi ? 'Mở /api/health' : 'Open /api/health'}
-        </Link>
+          {isVi ? 'Kiểm tra trạng thái hệ thống' : 'Open /api/health'}
+        </a>
       </div>
 
       {/* Sentry DSN detail (only when configured) */}
       {sentryOk && (
         <div className="rounded-lg border border-border bg-card text-card-foreground shadow-sm p-6">
-          <h2 className="text-lg font-semibold mb-2">
+          <h3 className="text-lg font-semibold mb-2">
             {isVi ? 'Chi Tiết Sentry' : 'Sentry Details'}
-          </h2>
+          </h3>
           <div className="text-sm space-y-1">
             <div className="flex justify-between">
               <span className="text-muted-foreground">
                 {isVi ? 'DSN (rút gọn)' : 'DSN (truncated)'}
               </span>
               <code className="rounded bg-muted px-1.5 py-0.5 text-xs font-mono max-w-[300px] truncate">
-                {sentryDsn}
+                {maskedDsn}
               </code>
             </div>
             <div className="flex justify-between pt-1">
               <span className="text-muted-foreground">
-                {isVi ? 'Release' : 'Release'}
+                {isVi ? 'Phiên bản phát hành' : 'Release'}
               </span>
               <span className="font-medium">
                 {process.env.COMMIT_SHA || process.env.SENTRY_RELEASE || 'local'}

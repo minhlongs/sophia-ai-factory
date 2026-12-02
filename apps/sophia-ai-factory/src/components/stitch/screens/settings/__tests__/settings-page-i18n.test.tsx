@@ -99,9 +99,9 @@ describe('SettingsPage VI/EN localization & catalog compatibility (Wave A.1)', (
 
     for (const tabLabel of [
       'Hồ sơ',
-      'Bảo mật (Passkeys & 2FA)',
-      'Khóa API (BYOK)',
-      'Lưu trữ (R2 BYOS)',
+      'Bảo mật & Xác thực',
+      'Khóa kết nối AI',
+      'Lưu trữ riêng',
       'Đo lường trực tiếp',
       'Đội ngũ & Quyền sở hữu',
       'Open-Core & Di chuyển dữ liệu',

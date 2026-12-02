@@ -105,11 +105,16 @@ describe('Theme Resolver — Unit Tests', () => {
     });
 
     it('selects crisp white text for low-luminance (dark) backgrounds', () => {
-      // Electric Indigo
-      const indigo = computeContrastColor('#6366F1');
-      expect(indigo.isLightForeground).toBe(true);
-      expect(indigo.hex).toBe('#FFFFFF');
-      expect(indigo.hsl).toBe('0 0% 100%');
+      // Deep Indigo (#4338CA meets WCAG 2.1 AA >= 4.5:1 with white)
+      const deepIndigo = computeContrastColor('#4338CA');
+      expect(deepIndigo.isLightForeground).toBe(true);
+      expect(deepIndigo.hex).toBe('#FFFFFF');
+      expect(deepIndigo.hsl).toBe('0 0% 100%');
+
+      // Mid Indigo (#6366F1 is ~4.47:1 with white, so AA >= 4.5:1 selects dark obsidian foreground)
+      const midIndigo = computeContrastColor('#6366F1');
+      expect(midIndigo.isLightForeground).toBe(false);
+      expect(midIndigo.hex).toBe(CANONICAL_THEME_FALLBACKS.darkBackground);
 
       // Pure Black & Navy
       const black = computeContrastColor('#000000');

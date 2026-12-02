@@ -118,9 +118,10 @@ describe('initiateCheckoutRequest', () => {
     expect(params.onUpdateCheckoutData).toHaveBeenCalledTimes(1);
   });
 
-  it('uses the response message and then a stable fallback for API errors', async () => {
+  it('uses the response message and then a localized fallback for API errors', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(jsonResponse({ message: 'Payment unavailable' }, 503))
+      .mockResolvedValueOnce(jsonResponse({}, 500))
       .mockResolvedValueOnce(jsonResponse({}, 500));
     vi.stubGlobal('fetch', fetchMock);
 
@@ -128,8 +129,37 @@ describe('initiateCheckoutRequest', () => {
     await initiateCheckoutRequest(withMessage);
     expect(withMessage.onError).toHaveBeenCalledWith('Payment unavailable');
 
-    const withoutMessage = makeParams();
-    await initiateCheckoutRequest(withoutMessage);
-    expect(withoutMessage.onError).toHaveBeenCalledWith('Unable to initiate payment. Please try again.');
+    const withoutMessageVi = makeParams({ locale: 'vi' });
+    await initiateCheckoutRequest(withoutMessageVi);
+    expect(withoutMessageVi.onError).toHaveBeenCalledWith(
+      'Không thể khởi tạo thanh toán. Vui lòng thử lại.',
+    );
+
+    const withoutMessageEn = makeParams({ locale: 'en' });
+    await initiateCheckoutRequest(withoutMessageEn);
+    expect(withoutMessageEn.onError).toHaveBeenCalledWith(
+      'Unable to initiate payment. Please try again.',
+    );
+  });
+
+  it('closes checkout and surfaces localized fallback when HTTP 200 returns invalid or empty JSON', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response('not-json', { status: 200 }))
+      .mockResolvedValueOnce(jsonResponse({}, 200));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const invalidJsonParams = makeParams({ locale: 'vi' });
+    await initiateCheckoutRequest(invalidJsonParams);
+    expect(invalidJsonParams.onSetCheckoutOpen).toHaveBeenNthCalledWith(2, false);
+    expect(invalidJsonParams.onError).toHaveBeenCalledWith(
+      'Không thể khởi tạo thanh toán. Vui lòng thử lại.',
+    );
+
+    const emptyJsonParams = makeParams({ locale: 'en' });
+    await initiateCheckoutRequest(emptyJsonParams);
+    expect(emptyJsonParams.onSetCheckoutOpen).toHaveBeenNthCalledWith(2, false);
+    expect(emptyJsonParams.onError).toHaveBeenCalledWith(
+      'Unable to initiate payment. Please try again.',
+    );
   });
 });

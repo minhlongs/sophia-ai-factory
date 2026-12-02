@@ -8330,7 +8330,7 @@
   },
   "auditVault": {
     "title": "Cryptographic Hash-Chain Audit Vault",
-    "subtitle": "Immutable, tamper-evident security audit ledger conforming to SOC 2 CC7.2 standards.",
+    "subtitle": "Immutable, tamper-evident security audit ledger backed by a cryptographic SHA-256 hash chain on D1.",
     "verifyChain": "Verify Hash Chain",
     "verifying": "Verifying...",
     "verifiedBadge": "Chain Verified ✅ ({count} events validated)",

@@ -6,6 +6,7 @@ import {
   PILOT_TECHNICAL_ORIGIN,
   getTechnicalRuntimeIdentity,
   getDefaultPublicOrigin,
+  isExplicitLocalPreviewRuntime,
   isValidExactHostname,
   normalizeExactHostname,
   getStaticAllowedHosts,
@@ -226,5 +227,59 @@ describe('seed/domain — technical identity & fail-closed host security', () =>
 
     registerDynamicActiveHosts(['expired.brand.io'], -1);
     expect(getEffectiveAllowedHosts(PROD_ENV).has('expired.brand.io')).toBe(false);
+  });
+
+  it('permits loopback HTTP only under explicit local Wrangler preview while keeping Production and Pilot fail-closed', () => {
+    const localPreviewEnv = {
+      NODE_ENV: 'production',
+      SOPHIA_LOCAL_WRANGLER_PREVIEW: 'true',
+      ALLOWED_HOSTS: `127.0.0.1,localhost,${PRODUCTION_TECHNICAL_HOSTNAME}`,
+    } as const;
+
+    expect(isExplicitLocalPreviewRuntime(PROD_ENV)).toBe(false);
+    expect(isExplicitLocalPreviewRuntime(localPreviewEnv)).toBe(true);
+    expect(
+      isExplicitLocalPreviewRuntime({
+        ...localPreviewEnv,
+        SOPHIA_PILOT_MODE: 'true',
+      }),
+    ).toBe(false);
+    expect(
+      isExplicitLocalPreviewRuntime({
+        ...localPreviewEnv,
+        PILOT_INVITE_ONLY: 'true',
+      }),
+    ).toBe(false);
+
+    // Production without opt-in fails closed on 127.0.0.1:8787
+    const loopbackReq = new Request('http://127.0.0.1:8787/vi/login', {
+      headers: { host: '127.0.0.1:8787' },
+    });
+    expect(enforceAllowedRequestHost(loopbackReq, PROD_ENV)?.status).toBe(421);
+
+    // Pilot fails closed EVEN IF SOPHIA_LOCAL_WRANGLER_PREVIEW=true is set
+    const pilotEnv = {
+      ...localPreviewEnv,
+      SOPHIA_PILOT_MODE: 'true',
+    } as const;
+    expect(enforceAllowedRequestHost(loopbackReq, pilotEnv)?.status).toBe(421);
+
+    // Explicit local Wrangler preview resolves http://127.0.0.1:8787
+    const resolved = resolvePublicRequestOrigin(loopbackReq, localPreviewEnv);
+    expect(resolved).not.toBeNull();
+    expect(resolved?.origin).toBe('http://127.0.0.1:8787');
+    expect(resolved?.protocol).toBe('http:');
+    expect(enforceAllowedRequestHost(loopbackReq, localPreviewEnv)).toBeNull();
+
+    // Even in local preview, non-loopback non-443 ports and unknown hosts still fail closed
+    const badProdPort = new Request(`https://${PRODUCTION_TECHNICAL_HOSTNAME}:8787/login`, {
+      headers: { host: `${PRODUCTION_TECHNICAL_HOSTNAME}:8787` },
+    });
+    expect(enforceAllowedRequestHost(badProdPort, localPreviewEnv)?.status).toBe(421);
+
+    const unknownHost = new Request('http://evil.example.com:8787/login', {
+      headers: { host: 'evil.example.com:8787' },
+    });
+    expect(enforceAllowedRequestHost(unknownHost, localPreviewEnv)?.status).toBe(421);
   });
 });

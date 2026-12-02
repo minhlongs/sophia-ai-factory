@@ -10,6 +10,23 @@ vi.mock('next-intl', () => ({
 vi.mock('next-intl/server', () => ({
   getTranslations: async () => (key: string) => key,
 }));
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers({ 'x-next-intl-locale': 'en' }),
+}));
+vi.mock('next/navigation', () => ({
+  redirect: vi.fn(),
+}));
+vi.mock('@/seed/auth/better-auth-session', () => ({
+  getCurrentUser: async () => ({ id: 'admin-1', email: 'admin@example.com', role: 'admin' }),
+}));
+vi.mock('@/seed/auth/is-user-admin', () => ({
+  isUserAdminWithRole: async () => ({ isAdmin: true, role: 'admin' }),
+}));
+vi.mock('@/components/stitch/v2/a27/a27-screen-switch', () => ({
+  A27ScreenSwitch: ({ consoleSlot }: { consoleSlot: React.ReactNode }) => (
+    <div data-testid="a27-screen-switch">{consoleSlot}</div>
+  ),
+}));
 
 const getD1Mock = vi.hoisted(() => vi.fn());
 const sendEmailMock = vi.hoisted(() => vi.fn());
@@ -69,7 +86,8 @@ describe('Domain decoupling coverage across decoupled entrypoints', () => {
   });
 
   it('renders AdminDomainsPage, home metadata, robots, and CORS allowlist without agencyos.network', async () => {
-    const { getByTestId } = render(<AdminDomainsPage />);
+    const pageElement = await AdminDomainsPage();
+    const { getByTestId } = render(pageElement);
     expect(getByTestId('brand-domains-console')).toBeTruthy();
 
     const meta = await buildHomeMetadata('en');

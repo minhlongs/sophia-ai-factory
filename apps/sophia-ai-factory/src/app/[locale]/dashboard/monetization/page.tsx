@@ -14,8 +14,13 @@ import { getWorkspaceROI, getTopROIChannels, type ROIAggregate } from '@/tree/ro
 import { aggregateRevenueAttribution } from '@/forest/analytics/queries/revenue-attribution';
 import { getDynamicMultiplier } from '@/land/billing/dynamic-pricing-config';
 import { VIDEO_MCU_COSTS } from '@/land/billing/video-mcu-cost-config';
-import { SummaryCards } from './summary-cards';
 import { ChannelTable } from './channel-table';
+import { U28ScreenSwitch } from '@/components/stitch/v2/u28/u28-screen-switch';
+import type {
+  U28ChannelSummary,
+  U28Locale,
+  U28Metrics,
+} from '@/components/stitch/v2/u28/u28-contract';
 
 export interface MonetizationData {
   aggregate: {
@@ -50,8 +55,89 @@ export interface MonetizationData {
   };
 }
 
-export default async function MonetizationPage() {
-  const t = await getTranslations('monetization');
+interface MonetizationPageProps {
+  params?: Promise<{ locale?: string }>;
+}
+
+function formatUsdCents(cents: number, numberLocale: 'vi-VN' | 'en-US'): string {
+  return new Intl.NumberFormat(numberLocale, {
+    style: 'currency',
+    currency: 'USD',
+  }).format(cents / 100);
+}
+
+function formatRoiPercent(value: number): string {
+  return `${value >= 0 ? '+' : ''}${value.toFixed(1)}%`;
+}
+
+function buildU28ViewModel(
+  data: MonetizationData,
+  locale: U28Locale,
+  numberLocale: 'vi-VN' | 'en-US',
+): { metrics: U28Metrics; topChannels: U28ChannelSummary[] } {
+  const totalFlowCents = data.aggregate.totalRevenueCents + data.aggregate.totalCostCents;
+  const revenueProgressPercent =
+    totalFlowCents > 0
+      ? Math.min(100, Math.round((data.aggregate.totalRevenueCents / totalFlowCents) * 100))
+      : 0;
+  const costRatioPercent =
+    totalFlowCents > 0
+      ? Math.min(100, Math.round((data.aggregate.totalCostCents / totalFlowCents) * 100))
+      : 0;
+  const netProfitCents = data.aggregate.totalRevenueCents - data.aggregate.totalCostCents;
+
+  const metrics: U28Metrics = {
+    totalRevenueCents: data.aggregate.totalRevenueCents,
+    totalCostCents: data.aggregate.totalCostCents,
+    netProfitCents,
+    roi: data.aggregate.roi,
+    unitCount: data.aggregate.unitCount,
+    totalRevenueFormatted: formatUsdCents(data.aggregate.totalRevenueCents, numberLocale),
+    totalCostFormatted: formatUsdCents(data.aggregate.totalCostCents, numberLocale),
+    netProfitFormatted: formatUsdCents(netProfitCents, numberLocale),
+    avgRevenueFormatted: formatUsdCents(data.aggregate.avgRevenuePerUnit, numberLocale),
+    avgCostFormatted: formatUsdCents(data.aggregate.avgCostPerUnit, numberLocale),
+    roiFormatted: formatRoiPercent(data.aggregate.roi),
+    unitCountFormatted: new Intl.NumberFormat(numberLocale).format(data.aggregate.unitCount),
+    revenueProgressPercent,
+    costRatioPercent,
+    tier: data.dynamicPricing.tier,
+    baseCostMCU: data.dynamicPricing.baseCostMCU,
+    adjustedCostMCU: data.dynamicPricing.adjustedCostMCU,
+    multiplier: data.dynamicPricing.multiplier,
+    topChannelCount: data.topChannels.length,
+    attributionCount: data.revenueAttribution.length,
+    hasFinancialData:
+      data.aggregate.totalRevenueCents > 0 ||
+      data.aggregate.totalCostCents > 0 ||
+      data.aggregate.unitCount > 0,
+  };
+
+  const directLabel = locale === 'vi' ? 'Trực tiếp' : 'Direct';
+  const totalTopRevenueCents = data.topChannels.reduce(
+    (acc, ch) => acc + Math.max(0, ch.totalRevenueCents),
+    0,
+  );
+  const topChannels: U28ChannelSummary[] = data.topChannels.map((ch) => ({
+    channel: ch.channel && ch.channel.trim().length > 0 ? ch.channel.trim() : directLabel,
+    revenueFormatted: formatUsdCents(ch.totalRevenueCents, numberLocale),
+    costFormatted: formatUsdCents(ch.totalCostCents, numberLocale),
+    roiFormatted: formatRoiPercent(ch.roi),
+    unitCount: ch.unitCount,
+    revenueSharePercent:
+      totalTopRevenueCents > 0
+        ? Math.min(100, Math.round((Math.max(0, ch.totalRevenueCents) / totalTopRevenueCents) * 100))
+        : 0,
+  }));
+
+  return { metrics, topChannels };
+}
+
+export default async function MonetizationPage(props?: MonetizationPageProps) {
+  const resolvedParams = props?.params ? await props.params : undefined;
+  const locale: U28Locale = resolvedParams?.locale === 'en' ? 'en' : 'vi';
+  const numberLocale = locale === 'vi' ? 'vi-VN' : 'en-US';
+  const t = await getTranslations({ locale, namespace: 'monetization' });
 
   const user = await getCurrentUser();
   if (!user) {
@@ -153,32 +239,45 @@ export default async function MonetizationPage() {
     error = t('fetchError');
   }
 
-  return (
-    <div className="mx-auto max-w-6xl px-4 py-6">
-      <header className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground">{t('pageTitle')}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t('pageDescription')}</p>
-      </header>
+  if (error || !data) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-6">
+        {pageHeader}
+        {error ? (
+          <div
+            role="alert"
+            className="rounded-2xl border border-destructive/35 bg-[var(--error-container)] p-4 text-sm text-[var(--on-error-container)]"
+          >
+            {error}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">{t('loading')}</p>
+        )}
+      </div>
+    );
+  }
 
-      {error ? (
-        <div
-          role="alert"
-          className="rounded-2xl border border-destructive/35 bg-[var(--error-container)] p-4 text-sm text-[var(--on-error-container)]"
-        >
-          {error}
-        </div>
-      ) : !data ? (
-        <p className="text-sm text-muted-foreground">{t('loading')}</p>
-      ) : (
-        <>
-          <SummaryCards aggregate={data.aggregate} dynamicPricing={data.dynamicPricing} t={(k) => t(k)} />
-          <ChannelTable
-            topChannels={data.topChannels}
-            revenueAttribution={data.revenueAttribution}
-            t={(k) => t(k)}
-          />
-        </>
-      )}
-    </div>
+  const { metrics, topChannels } = buildU28ViewModel(data, locale, numberLocale);
+
+  const channelTableSlot = (
+    <ChannelTable
+      topChannels={data.topChannels}
+      revenueAttribution={data.revenueAttribution}
+      locale={locale}
+      t={(k) => t(k)}
+    />
+  );
+
+  return (
+    <U28ScreenSwitch
+      locale={locale}
+      title={t('pageTitle')}
+      subtitle={t('pageDescription')}
+      metrics={metrics}
+      topChannels={topChannels}
+      summaryCardsSlot={null}
+      channelTableSlot={channelTableSlot}
+      userName={user.full_name || user.email || undefined}
+    />
   );
 }

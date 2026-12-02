@@ -38,12 +38,14 @@ export function formatAuditEventTimestamp(ts: string | number): string {
     typeof ts === 'string'
       ? Math.floor(new Date(ts).getTime() / 1000)
       : ts;
-  return new Date(epochSec * 1000).toLocaleString(undefined, {
+  return new Date(epochSec * 1000).toLocaleString('en-US', {
+    timeZone: 'UTC',
     year: 'numeric',
     month: 'short',
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
+    hour12: false,
   });
 }

@@ -196,7 +196,8 @@ describe('Admin BYOK Rotation Page (Server Component)', () => {
 
     expect(jsx).toBeDefined();
     expect(requireMasterTierMock).toHaveBeenCalledWith({
-      denyRedirect: '/dashboard?error=admin_required',
+      loginRedirect: '/en/login',
+      denyRedirect: '/en/dashboard?error=admin_required',
     });
   });
 

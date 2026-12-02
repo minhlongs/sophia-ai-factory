@@ -23,6 +23,12 @@ import {
   getDealsPipelineMetrics,
 } from '@/tree/sales/enterprise-deal-repo';
 import type { EnterpriseDeal } from '@/seed/types/enterprise-deal';
+import {
+  createA16Telemetry,
+  type A16DealsMetricsInput,
+  type A16Locale,
+} from '@/components/stitch/v2/a16/a16-contract';
+import { A16ScreenSwitch } from '@/components/stitch/v2/a16/a16-screen-switch';
 
 interface PageProps {
   params: Promise<{
@@ -46,51 +52,65 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function AdminDealsPage({ params }: PageProps) {
   const resolved = await params;
-  const locale = resolved.locale === 'vi' ? 'vi' : 'en';
+  const resolvedLocale: A16Locale = resolved.locale === 'en' ? 'en' : 'vi';
 
   const user = await getCurrentUser();
   if (!user) {
-    redirect(`/${locale}/login?redirect=/admin/deals`);
+    redirect(`/${resolvedLocale}/login?redirect=/admin/deals`);
   }
 
   const { isAdmin } = await isUserAdminWithRole(user);
   if (!isAdmin && user.role !== 'admin') {
-    redirect(`/${locale}/dashboard?error=admin_required`);
+    redirect(`/${resolvedLocale}/dashboard?error=admin_required`);
   }
 
-  const db = await getD1();
   let initialDeals: EnterpriseDeal[] = [];
-  let initialMetrics: {
-    totalDeals: number;
-    hotDeals: number;
-    warmDeals: number;
-    coldDeals: number;
-    totalEstimatedValueCents: number;
-    avgBantScore: number;
-    wonDeals: number;
-  } | undefined = undefined;
+  let initialMetrics: A16DealsMetricsInput | undefined = undefined;
+  let loadError: string | null = null;
 
-  if (db) {
-    try {
-      const dealsRes = await queryEnterpriseDeals(db, { limit: 50 });
-      initialDeals = dealsRes.deals;
-    } catch {
-      initialDeals = [];
-    }
+  try {
+    const db = await getD1();
+    if (!db) {
+      loadError = 'D1 database binding unavailable';
+    } else {
+      try {
+        const dealsRes = await queryEnterpriseDeals(db, { limit: 50 });
+        initialDeals = dealsRes.deals;
+      } catch (err) {
+        initialDeals = [];
+        loadError = String(err);
+      }
 
-    try {
-      initialMetrics = await getDealsPipelineMetrics(db);
-    } catch {
-      initialMetrics = undefined;
+      try {
+        initialMetrics = await getDealsPipelineMetrics(db);
+      } catch (err) {
+        initialMetrics = undefined;
+        loadError = loadError ?? String(err);
+      }
     }
+  } catch (err) {
+    loadError = String(err);
   }
+
+  const telemetry = createA16Telemetry({
+    adminId: user.id,
+    deals: initialDeals,
+    metrics: initialMetrics,
+    loadError,
+  });
 
   return (
-    <main className="min-h-screen bg-zinc-950 px-4 py-8 md:px-8">
-      <DealsAdminDashboard
-        initialDeals={initialDeals}
-        initialMetrics={initialMetrics}
-        locale={locale}
+    <main className="min-h-screen w-full">
+      <A16ScreenSwitch
+        locale={resolvedLocale}
+        telemetry={telemetry}
+        dealsSlot={
+          <DealsAdminDashboard
+            initialDeals={initialDeals}
+            initialMetrics={initialMetrics}
+            locale={resolvedLocale}
+          />
+        }
       />
     </main>
   );

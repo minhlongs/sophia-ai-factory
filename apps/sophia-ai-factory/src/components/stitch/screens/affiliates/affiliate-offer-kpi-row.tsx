@@ -31,20 +31,20 @@ export function AffiliateOfferKpiRow({
 
       <div className="text-center p-2 rounded-lg bg-black/[0.02] dark:bg-white/[0.02]">
         <div className="flex items-center justify-center gap-1 text-[11px] text-muted-foreground font-medium">
-          <DollarSign className="w-3 h-3 text-emerald-400" />
+          <DollarSign className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
           <span>{t('epc')}</span>
         </div>
-        <div className="text-sm font-bold text-emerald-400 mt-0.5">
+        <div className="text-sm font-bold text-emerald-700 dark:text-emerald-400 mt-0.5">
           ${epcValue}
         </div>
       </div>
 
       <div className="text-center p-2 rounded-lg bg-black/[0.02] dark:bg-white/[0.02]">
         <div className="flex items-center justify-center gap-1 text-[11px] text-muted-foreground font-medium">
-          <TrendingUp className="w-3 h-3 text-indigo-400" />
+          <TrendingUp className="w-3 h-3 text-primary dark:text-secondary" />
           <span>{t('convRate')}</span>
         </div>
-        <div className="text-sm font-bold text-indigo-400 mt-0.5">
+        <div className="text-sm font-bold text-primary dark:text-secondary mt-0.5">
           {convRateValue}%
         </div>
       </div>

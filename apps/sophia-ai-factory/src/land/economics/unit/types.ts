@@ -13,6 +13,14 @@ export type {
   UnitEconomicsSummary,
 } from '@/seed/types/unit-economics-types';
 
+import type { UnitEconomicsSummary } from '@/seed/types/unit-economics-types';
+
+export type UnitEconomicsDataSource = 'live_d1' | 'empty_d1' | 'd1_error';
+
+export interface UnitEconomicsSummaryWithProvenance extends UnitEconomicsSummary {
+  dataSource?: UnitEconomicsDataSource;
+}
+
 export interface ProviderStatsBucket {
   jobs: number;
   success: number;

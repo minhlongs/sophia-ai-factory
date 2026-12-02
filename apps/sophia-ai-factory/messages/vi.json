@@ -6,7 +6,10 @@
     "conversion_rate": "Tỷ lệ chuyển đổi",
     "revenue_timeline": "Dòng thời gian doanh thu",
     "roi_dashboard": "Bảng điều khiển ROI",
-    "chart_empty": "Không có dữ liệu"
+    "chart_empty": "Không có dữ liệu",
+    "status_winner": "Hiệu quả cao",
+    "status_culled": "Đã tạm dừng",
+    "status_pending": "Đang theo dõi"
   },
   "agency": {
     "cockpitTitle": "Bảng Điều Khiển Quản Trị Doanh Nghiệp",
@@ -2731,7 +2734,7 @@
         "archived": "Đã lưu trữ"
       },
       "actor": {
-        "agent": "Agent",
+        "agent": "Tác tử AI",
         "human": "Con người"
       },
       "list": {
@@ -5276,8 +5279,8 @@
       "loading": "Đang tải hàng đợi...",
       "empty": {
         "title": "Chưa có Công việc Xuất bản",
-        "message": "Lên lịch đăng video đầu tiên từ Affiliate Studio hoặc AI Missions.",
-        "cta": "Mở Affiliate Studio"
+        "message": "Chưa có công việc xuất bản nào. Tạo chiến dịch đầu tiên tại Trung tâm Tiếp thị Liên kết hoặc Chiến dịch AI.",
+        "cta": "Mở Trung tâm Chiến dịch"
       },
       "table": {
         "video": "Video",
@@ -6965,15 +6968,15 @@
     },
     "checkout": {
       "payment": {
-        "title": "Complete Your Purchase",
-        "subtitle": "You're just one step away from unlocking premium features",
+        "title": "Hoàn tất đăng ký gói",
+        "subtitle": "Chỉ còn một bước nữa để kích hoạt không gian sản xuất video tự động.",
         "yourPlan": "Your Plan",
-        "orderSummary": "Order Summary",
+        "orderSummary": "Tóm tắt đơn hàng",
         "monthlySubscription": "Monthly subscription",
         "taxes": "Taxes",
-        "total": "Total",
+        "total": "Tổng thanh toán",
         "payNow": "Pay Now",
-        "processing": "Processing...",
+        "processing": "Đang xử lý...",
         "paymentDetails": "Chi tiết thanh toán",
         "secureEncrypted": "Mọi giao dịch đều được bảo mật và mã hóa",
         "cardNumber": "Số thẻ",
@@ -7787,9 +7790,9 @@
       "viewBillingMetering": "Xem đo lường cước phí",
       "tabs": {
         "account": "Hồ sơ",
-        "security": "Bảo mật (Passkeys & 2FA)",
-        "apiKeys": "Khóa API (BYOK)",
-        "storage": "Lưu trữ (R2 BYOS)",
+        "security": "Bảo mật & Xác thực",
+        "apiKeys": "Khóa kết nối AI",
+        "storage": "Lưu trữ riêng",
         "usage": "Đo lường trực tiếp",
         "team": "Đội ngũ & Quyền sở hữu",
         "openCore": "Open-Core & Di chuyển dữ liệu",
@@ -8271,7 +8274,7 @@
   },
   "monetization": {
     "pageTitle": "Quản lý Thu nhập",
-    "pageDescription": "Tổng quan doanh thu, chi phí và hiệu quả kinh doanh của workspace",
+    "pageDescription": "Tổng quan doanh thu, chi phí và hiệu quả kinh doanh của không gian làm việc",
     "totalRevenue": "Tổng Doanh thu",
     "totalCost": "Tổng Chi phí",
     "roi": "Tỷ suất ROI",
@@ -8287,8 +8290,8 @@
     "attribution": "Phân bổ Doanh thu",
     "dynamicPricing": "Giá động",
     "currentTier": "Gói hiện tại",
-    "baseCostMCU": "Chi phí gốc / MCU",
-    "adjustedCostMCU": "Chi phí điều chỉnh / MCU",
+    "baseCostMCU": "Chi phí gốc / đơn vị tính toán",
+    "adjustedCostMCU": "Chi phí điều chỉnh / đơn vị tính toán",
     "multiplier": "Hệ số",
     "noData": "Chưa có dữ liệu doanh thu. Hãy bắt đầu tạo nội dung để theo dõi.",
     "loading": "Đang tải...",
@@ -8940,7 +8943,7 @@
     },
     "domains": {
       "title": "Danh Sách Tên Miền Đã Đăng Ký",
-      "description": "Trỏ tên miền đại lý của bạn về Sophia AI Factory. Chúng tôi tự động cấp phát chứng chỉ SSL tại Edge qua Cloudflare for SaaS.",
+      "description": "Trỏ tên miền đại lý của bạn về Sophia AI Factory. Hệ thống tự động cấp phát chứng chỉ bảo mật SSL cho tên miền riêng.",
       "inputPlaceholder": "portal.dailycuaban.com",
       "addButton": "Thêm Tên Miền Tùy Chỉnh",
       "adding": "Đang đăng ký...",
@@ -8955,7 +8958,7 @@
       "status": {
         "active": "Đang Hoạt Động",
         "pendingValidation": "Đang Xác Minh SSL",
-        "pendingDeployment": "Đang Triển Khai SSL Edge",
+        "pendingDeployment": "Đang Triển Khai Chứng Chỉ SSL",
         "error": "Lỗi SSL",
         "revoked": "Đã Thu Hồi",
         "verified": "Đã Xác Minh",
@@ -8967,7 +8970,7 @@
         "subtitle": "Thêm các bản ghi DNS sau tại nhà quản lý tên miền của bạn (Cloudflare, Namecheap, GoDaddy, PA Vietnam, Mat Bao...):",
         "cnameLabel": "Bản Ghi CNAME (Định Tuyến Máy Chủ)",
         "cnameHost": "Host / Tên Miền Phụ",
-        "cnameTarget": "Giá Trị Đích (Points To)",
+        "cnameTarget": "Giá Trị Đích Trỏ Về",
         "txtLabel": "Bản Ghi TXT (Xác Minh Quyền Sở Hữu)",
         "txtHost": "Tên Bản Ghi TXT",
         "txtValue": "Giá Trị / Mã Xác Minh TXT",
@@ -8998,9 +9001,9 @@
         "logoUrlPlaceholder": "https://example.com/logo.png",
         "faviconUrl": "Đường Dẫn Favicon",
         "faviconUrlPlaceholder": "https://example.com/favicon.ico",
-        "primaryColor": "Màu Chủ Đạo (Primary Color)",
+        "primaryColor": "Màu Chủ Đạo",
         "primaryColorHelp": "Được áp dụng cho các nút bấm chính, viền tiêu điểm và điểm nhấn thương hiệu.",
-        "accentColor": "Màu Điểm Nhấn (Accent Color)",
+        "accentColor": "Màu Điểm Nhấn",
         "accentColorHelp": "Được áp dụng cho huy hiệu, thanh nổi bật và các thành phần gây chú ý phụ.",
         "pageTitle": "Tiêu Đề Trang Trình Duyệt",
         "pageTitlePlaceholder": "VD: Alpha Media — Nền Tảng Video AI",
@@ -9045,7 +9048,7 @@
   },
   "auditVault": {
     "title": "Kho Nhật Ký Kiểm Toán Mật Mã",
-    "subtitle": "Sổ cái kiểm toán bảo mật bất biến theo chuẩn SOC 2 CC7.2 với cơ chế phát hiện giả mạo chuỗi băm.",
+    "subtitle": "Sổ cái kiểm toán bảo mật bất biến sử dụng chuỗi băm mật mã SHA-256 chống thay đổi trên D1.",
     "verifyChain": "Xác Thực Chuỗi Băm",
     "verifying": "Đang xác thực...",
     "verifiedBadge": "Chuỗi Hợp Lệ ✅ (Đã kiểm tra {count} sự kiện)",
@@ -10079,7 +10082,7 @@
   },
   "adminDomains": {
     "title": "Quản lý Tên miền Thương hiệu & Độc lập Cloudflare",
-    "subtitle": "Gắn tên miền thương hiệu mới vào Worker hiện tại mà không cần rebuild, không di cư cơ sở dữ liệu.",
+    "subtitle": "Quản lý danh sách tên miền thương hiệu, trạng thái xác minh và kích hoạt cho nền tảng không cần xây dựng lại.",
     "technicalCardTitle": "Định danh Kỹ thuật Cloudflare (Fallback Độc lập)",
     "workerLabel": "Worker",
     "technicalUrlLabel": "Địa chỉ kỹ thuật workers.dev",
@@ -10089,15 +10092,15 @@
     "hostnamePlaceholder": "ví dụ: app.thuonghieu.com",
     "zoneIdPlaceholder": "Cloudflare Zone ID (tuỳ chọn)",
     "tenantIdPlaceholder": "Tenant ID (tuỳ chọn)",
-    "registerButton": "Đăng ký (PENDING)",
+    "registerButton": "Đăng ký chờ xác minh",
     "registering": "Đang đăng ký...",
     "domainsTitle": "Danh sách Tên miền Thương hiệu",
     "emptyDomains": "Chưa có tên miền thương hiệu nào trong D1 Registry.",
     "gatesProgress": "Cổng sẵn sàng",
-    "verifyButton": "Đánh dấu VERIFIED",
-    "activateButton": "Kích hoạt ACTIVE",
+    "verifyButton": "Đánh dấu đã xác minh",
+    "activateButton": "Kích hoạt sử dụng",
     "suspendButton": "Tạm ngưng",
-    "rollbackButton": "Rollback",
+    "rollbackButton": "Khôi phục về mặc định",
     "externalNoticeTitle": "Lưu ý Callback bên thứ ba",
     "externalNoticeBody": "Kích hoạt tên miền thương hiệu không tự động cập nhật OAuth Redirect URI (Google/TikTok/YouTube) hay Webhook (NOWPayments/PayOS/HeyGen/Telegram). Hãy giữ webhook kỹ thuật trên workers.dev hoặc cập nhật riêng tại nhà cung cấp.",
     "auditTitle": "Nhật ký Kiểm toán Bất biến (Audit Trail)",
@@ -10115,6 +10118,14 @@
       "noPublicBypassVerified": "8. Không có lỗ hổng public bypass",
       "externalCallbacksReviewed": "9. Đã rà soát OAuth/Webhook bên thứ ba",
       "smokeVerified": "10. Đã chạy smoke test độc lập trên tên miền"
-    }
+    },
+    "fallbackNote": "Tên miền kỹ thuật mặc định vẫn hoạt động độc lập khi tên miền tùy chỉnh tạm dừng.",
+    "workerTarget": "Đích chạy nền tảng",
+    "allowedHostsLabel": "Danh sách tên miền được phép",
+    "registryTitle": "Danh bạ tên miền trên D1",
+    "checkDns": "Bản ghi DNS đã trỏ đúng về hệ thống và đang hoạt động",
+    "checkTenant": "Tên miền đã được gắn đúng tổ chức khách hàng",
+    "checkPublic": "Không có đường dẫn công khai nào bị bỏ qua bảo mật",
+    "checkSmoke": "Đã kiểm tra vận hành thực tế đạt chuẩn"
   }
 }

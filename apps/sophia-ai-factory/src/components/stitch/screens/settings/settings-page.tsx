@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { User, Key, BarChart3, Users, Languages, HardDrive, Shield, Fingerprint, Link2 } from 'lucide-react';
 import { cn } from '@/seed/utils/cn';
 import { Link } from '@/navigation';
@@ -24,67 +24,78 @@ interface SettingsPageProps {
   periodEnd?: string | null;
   completedOrderCount?: number;
   initialTab?: string;
+  embedded?: boolean;
 }
 
 const NAV_TAB_SPECS = [
-  { id: 'connections', labelKey: 'tabs.apiKeys', fallbackLabel: 'Connections', icon: Link2 },
-  { id: 'account', labelKey: 'tabs.account', fallbackLabel: '', icon: User },
-  { id: 'security', labelKey: 'tabs.security', fallbackLabel: '', icon: Fingerprint },
-  { id: 'apiKeys', labelKey: 'tabs.apiKeys', fallbackLabel: '', icon: Key },
-  { id: 'storage', labelKey: 'tabs.storage', fallbackLabel: '', icon: HardDrive },
-  { id: 'usage', labelKey: 'tabs.usage', fallbackLabel: '', icon: BarChart3 },
-  { id: 'team', labelKey: 'tabs.team', fallbackLabel: '', icon: Users },
-  { id: 'openCore', labelKey: 'tabs.openCore', fallbackLabel: '', icon: Shield },
-  { id: 'preferences', labelKey: 'tabs.preferences', fallbackLabel: '', icon: Languages },
+  { id: 'connections', labelKey: null, icon: Link2 },
+  { id: 'account', labelKey: 'tabs.account', icon: User },
+  { id: 'security', labelKey: 'tabs.security', icon: Fingerprint },
+  { id: 'apiKeys', labelKey: 'tabs.apiKeys', icon: Key },
+  { id: 'storage', labelKey: 'tabs.storage', icon: HardDrive },
+  { id: 'usage', labelKey: 'tabs.usage', icon: BarChart3 },
+  { id: 'team', labelKey: 'tabs.team', icon: Users },
+  { id: 'openCore', labelKey: 'tabs.openCore', icon: Shield },
+  { id: 'preferences', labelKey: 'tabs.preferences', icon: Languages },
 ] as const;
 
 export default function SettingsPage({
   userName = '',
   userEmail = '',
   initialTab = 'connections',
+  embedded = false,
 }: SettingsPageProps = {}) {
   const [activeTab, setActiveTab] = useState(initialTab);
   const t = useTranslations('stitch.settingsPage');
+  const isVi = useLocale() === 'vi';
+  const HeadingTag = embedded ? 'h2' : 'h1';
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-border pb-6">
-          <div>
-            <h1 className="text-3xl font-black tracking-tight text-foreground">
-              {t('title')}
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-              {t('subtitle')}
-            </p>
+    <div className="text-on-surface">
+      <div className={embedded ? 'space-y-6' : 'max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8'}>
+        {!embedded && (
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-outline-variant/25 pb-6">
+            <div>
+              <HeadingTag className="text-2xl sm:text-3xl font-black tracking-tight text-on-surface">
+                {t('title')}
+              </HeadingTag>
+              <p className="text-xs sm:text-sm text-on-surface-variant mt-1">
+                {t('subtitle')}
+              </p>
+            </div>
+            <Link
+              href="/settings/usage"
+              className="inline-flex min-h-[44px] items-center gap-2 bg-primary/10 hover:bg-primary/20 text-primary-text border border-primary/30 px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all shadow-sm"
+            >
+              <BarChart3 className="w-4 h-4" />
+              {t('viewBillingMetering')}
+            </Link>
           </div>
-          <Link
-            href="/settings/usage"
-            className="inline-flex items-center gap-2 bg-primary/10 hover:bg-primary/20 text-primary-text border border-primary/30 px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all shadow-sm"
-          >
-            <BarChart3 className="w-4 h-4" />
-            {t('viewBillingMetering')}
-          </Link>
-        </div>
+        )}
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-border custom-scrollbar">
+        <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-outline-variant/25">
           {NAV_TAB_SPECS.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
+            const tabLabel = tab.labelKey
+              ? t(tab.labelKey)
+              : isVi
+                ? 'Kết nối'
+                : 'Connections';
             return (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  'flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap',
+                  'flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap',
                   isActive
-                    ? 'bg-primary text-primary-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted',
+                    ? 'bg-primary-container text-on-primary-container shadow-sm'
+                    : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high',
                 )}
               >
                 <Icon className="w-4 h-4" />
-                <span>{tab.fallbackLabel || t(tab.labelKey)}</span>
+                <span>{tabLabel}</span>
               </button>
             );
           })}
@@ -101,22 +112,22 @@ export default function SettingsPage({
           {activeTab === 'security' && <SettingsSecuritySection />}
           {activeTab === 'apiKeys' && <ApiKeysManager />}
           {activeTab === 'storage' && (
-            <div className="bg-card rounded-2xl p-6 sm:p-8 shadow-sm border border-border">
+            <div className="bg-card rounded-2xl p-6 sm:p-8 shadow-sm border border-outline-variant/25">
               <StorageSettingsForm />
             </div>
           )}
           {activeTab === 'usage' && (
-            <div className="bg-card rounded-2xl p-8 shadow-sm border border-border text-center space-y-4">
+            <div className="bg-card rounded-2xl p-8 shadow-sm border border-outline-variant/25 text-center space-y-4">
               <BarChart3 className="w-10 h-10 text-primary mx-auto" />
               <div className="max-w-md mx-auto space-y-2">
-                <h3 className="text-lg font-bold text-foreground">{t('usagePanel.title')}</h3>
-                <p className="text-xs text-muted-foreground">
+                <h3 className="text-lg font-bold text-on-surface">{t('usagePanel.title')}</h3>
+                <p className="text-xs text-on-surface-variant">
                   {t('usagePanel.description')}
                 </p>
               </div>
               <Link
                 href="/settings/usage"
-                className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground dark:bg-primary-600 dark:hover:bg-primary-500 dark:text-white text-xs font-mono font-bold px-5 py-2.5 rounded-xl shadow-sm transition-all active:scale-95"
+                className="inline-flex min-h-[44px] items-center gap-2 bg-primary-container hover:bg-primary-container/90 text-on-primary-container text-xs font-mono font-bold px-5 py-2.5 rounded-xl shadow-sm transition-all active:scale-95"
               >
                 {t('usagePanel.cta')}
               </Link>

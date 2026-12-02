@@ -2,30 +2,40 @@
 
 import React from 'react';
 import { Zap, Shield } from 'lucide-react';
+import type { SocialPublisherLocale } from './social-publisher-types';
 
-export function SocialPublisherCockpitHeader() {
+export function SocialPublisherCockpitHeader({
+  locale = 'vi',
+}: {
+  locale?: SocialPublisherLocale;
+}) {
+  const isVi = locale === 'vi';
+
   return (
-    <div className="flex flex-col md:flex-row md:items-center justify-between p-4 rounded-xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 gap-3 shadow-sm">
-      <div className="space-y-0.5">
-        <div className="flex items-center gap-2">
-          <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-[#4F46E5]/10 text-[#4F46E5] border border-[#4F46E5]/20 uppercase">
-            Direct Publisher
+    <div className="flex flex-col md:flex-row md:items-center justify-between p-4 rounded-xl bg-surface-container border border-outline-variant/25 gap-3 font-body">
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-primary-container text-on-primary-container uppercase tracking-wide">
+            {isVi ? 'Đăng bài trực tiếp' : 'Direct Publisher'}
           </span>
-          <span className="flex items-center gap-1 text-[11px] text-success font-semibold">
-            <Zap className="w-3 h-3" /> Pacing Engine Active
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-semibold">
+            <Zap className="w-3 h-3" aria-hidden="true" />
+            {isVi ? 'Điều phối nhịp đăng tự động' : 'Natural Pacing Active'}
           </span>
         </div>
-        <h2 className="text-xl font-bold text-slate-900 dark:text-white">Xuất Bản Đa Kênh Trực Tiếp</h2>
-        <p className="text-xs text-slate-500">
-          Autonomous anti-detection distribution with organic jitter pacing.
+        <h2 className="font-headline text-xl font-bold text-on-surface">
+          {isVi ? 'Xuất bản đa kênh trực tiếp' : 'Direct Multi-Channel Publishing'}
+        </h2>
+        <p className="text-xs text-on-surface-variant">
+          {isVi
+            ? 'Phân phối video tự động với khoảng cách thời gian tự nhiên giữa các nền tảng.'
+            : 'Automated video distribution with natural spacing between platforms.'}
         </p>
       </div>
       <div className="flex items-center gap-2 text-xs">
-        <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-mono text-[11px]">
-          OCC Lock: v1.4
-        </span>
-        <span className="px-2.5 py-1 rounded-lg bg-[#F59E0B]/10 text-[#F59E0B] border border-[#F59E0B]/30 font-semibold flex items-center gap-1">
-          <Shield className="w-3 h-3" /> Anti-Detection
+        <span className="px-3 py-1.5 rounded-full bg-tertiary-container text-on-tertiary-container font-semibold inline-flex items-center gap-1.5">
+          <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+          {isVi ? 'Bảo vệ tài khoản' : 'Account Protection'}
         </span>
       </div>
     </div>

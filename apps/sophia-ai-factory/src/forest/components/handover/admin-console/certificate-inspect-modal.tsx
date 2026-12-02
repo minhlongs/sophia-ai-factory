@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { ShieldCheck, Check, Copy, X } from 'lucide-react';
 import type { CustomerHandoverRecord } from '@/seed/handover/handover-types';
 
@@ -24,6 +24,8 @@ export function CertificateInspectModal({
   onClose,
 }: CertificateInspectModalProps) {
   const t = useTranslations('admin.handover');
+  const locale = useLocale();
+  const isVi = locale !== 'en';
 
   if (!record) return null;
 
@@ -39,7 +41,7 @@ export function CertificateInspectModal({
             type="button"
             onClick={onClose}
             aria-label={t('certModal.close') || 'Close inspection modal'}
-            className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -57,10 +59,10 @@ export function CertificateInspectModal({
               <button
                 type="button"
                 onClick={() => onCopyHash(record.certificate_hash!)}
-                className="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] bg-background border border-border font-medium hover:bg-muted"
+                className="mt-2 inline-flex min-h-[44px] items-center gap-1 px-3 py-1 rounded text-[11px] bg-background border border-border font-medium hover:bg-muted"
               >
                 {copiedHash ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
-                {copiedHash ? 'Copied' : 'Copy Hash'}
+                {copiedHash ? (isVi ? 'Đã sao chép' : 'Copied') : (isVi ? 'Sao chép mã băm' : 'Copy Hash')}
               </button>
             )}
           </div>
@@ -91,7 +93,7 @@ export function CertificateInspectModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg text-xs font-semibold bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border transition-colors"
+            className="min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border transition-colors"
           >
             {t('certModal.close')}
           </button>

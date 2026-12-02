@@ -74,4 +74,45 @@ describe('G5 — Better Auth multi-domain & CORS fail-closed checks', () => {
       else delete process.env.CORS_ALLOWED_ORIGINS;
     }
   });
+
+  it('allows http://127.0.0.1:8787 in Better Auth ONLY under explicit local Wrangler preview, not Production or Pilot', () => {
+    const env = process.env as Record<string, string | undefined>;
+    const saved = {
+      NODE_ENV: env.NODE_ENV,
+      SOPHIA_LOCAL_WRANGLER_PREVIEW: env.SOPHIA_LOCAL_WRANGLER_PREVIEW,
+      SOPHIA_PILOT_MODE: env.SOPHIA_PILOT_MODE,
+      ALLOWED_HOSTS: env.ALLOWED_HOSTS,
+      BETTER_AUTH_URL: env.BETTER_AUTH_URL,
+      TRUSTED_ORIGINS: env.TRUSTED_ORIGINS,
+    };
+
+    try {
+      env.NODE_ENV = 'production';
+      env.ALLOWED_HOSTS = `127.0.0.1,localhost,${PRODUCTION_TECHNICAL_HOSTNAME}`;
+      env.BETTER_AUTH_URL = 'http://127.0.0.1:8787';
+      env.TRUSTED_ORIGINS = 'http://127.0.0.1:8787,http://localhost:8787';
+
+      // Production without opt-in: rejects loopback HTTP
+      delete env.SOPHIA_LOCAL_WRANGLER_PREVIEW;
+      delete env.SOPHIA_PILOT_MODE;
+      expect(resolveBaseURL()).toBe(PRODUCTION_TECHNICAL_ORIGIN);
+      expect(resolveTrustedOrigins()).not.toContain('http://127.0.0.1:8787');
+
+      // Explicit local Wrangler preview: accepts loopback HTTP
+      env.SOPHIA_LOCAL_WRANGLER_PREVIEW = 'true';
+      expect(resolveBaseURL()).toBe('http://127.0.0.1:8787');
+      expect(resolveTrustedOrigins()).toContain('http://127.0.0.1:8787');
+      expect(resolveTrustedOrigins()).toContain('http://localhost:8787');
+
+      // Pilot overrides local preview: remains fail-closed
+      env.SOPHIA_PILOT_MODE = 'true';
+      expect(resolveBaseURL()).not.toContain('127.0.0.1');
+      expect(resolveTrustedOrigins()).not.toContain('http://127.0.0.1:8787');
+    } finally {
+      for (const [k, v] of Object.entries(saved)) {
+        if (v !== undefined) env[k] = v;
+        else delete env[k];
+      }
+    }
+  });
 });

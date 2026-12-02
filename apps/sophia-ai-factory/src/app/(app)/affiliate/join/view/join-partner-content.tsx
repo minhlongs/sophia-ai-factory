@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 import {
   validateAffiliateInviteAction,
@@ -13,10 +12,18 @@ import { ActivatedInviteView } from './activated-invite-view';
 import { JoinForm } from './join-form';
 import type { ValidateAffiliateInviteResult, AcceptAffiliateInviteResult } from './types';
 
-export function JoinPartnerContent() {
+export interface JoinPartnerContentProps {
+  initialToken?: string;
+}
+
+export function JoinPartnerContent({ initialToken = '' }: JoinPartnerContentProps) {
   const t = useTranslations('stitch.affiliates.join');
-  const searchParams = useSearchParams();
-  const token = searchParams.get('token') || '';
+  const locale = useLocale();
+  const fallbackAcceptError =
+    locale === 'vi'
+      ? 'Không thể chấp nhận lời mời đối tác. Vui lòng thử lại.'
+      : 'Failed to accept invitation';
+  const token = initialToken;
 
   const [isValidating, setIsValidating] = useState(true);
   const [validationResult, setValidationResult] = useState<ValidateAffiliateInviteResult | null>(null);
@@ -71,10 +78,10 @@ export function JoinPartnerContent() {
       if (result.success) {
         setAcceptResult(result);
       } else {
-        setAcceptError(result.error || 'Failed to accept invitation');
+        setAcceptError(result.error || fallbackAcceptError);
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to accept invitation';
+      const msg = err instanceof Error ? err.message : fallbackAcceptError;
       setAcceptError(msg);
     } finally {
       setIsAccepting(false);

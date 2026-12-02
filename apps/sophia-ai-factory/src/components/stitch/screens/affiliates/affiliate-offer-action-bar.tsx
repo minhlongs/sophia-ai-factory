@@ -32,7 +32,7 @@ export function AffiliateOfferActionBar({
         size="sm"
         onClick={onOpenDetails}
         disabled={isConverting}
-        className="flex-1"
+        className="flex-1 min-h-[44px] sm:min-h-[44px] h-auto"
         iconLeft={<Sparkles className="w-3.5 h-3.5" />}
       >
         {isConverting ? t('adopting') : t('adoptOffer')}
@@ -42,9 +42,10 @@ export function AffiliateOfferActionBar({
         variant="outline"
         size="sm"
         onClick={onCopy}
+        className="min-h-[44px] sm:min-h-[44px] h-auto"
         iconLeft={
           copied ? (
-            <Check className="w-3.5 h-3.5 text-emerald-400" />
+            <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
           ) : (
             <Copy className="w-3.5 h-3.5" />
           )
@@ -59,7 +60,7 @@ export function AffiliateOfferActionBar({
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`${t('visitSite')} - ${displayName}`}
-          className="p-2 rounded-lg text-muted-foreground hover:text-foreground dark:hover:text-white hover:bg-white/[0.06] transition-colors"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted-foreground hover:text-foreground dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.06] transition-colors"
         >
           <ExternalLink className="w-4 h-4" />
         </a>

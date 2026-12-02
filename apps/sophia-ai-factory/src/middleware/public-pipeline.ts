@@ -11,7 +11,6 @@ import { handleAeoMarkdownNegotiation } from './aeo-negotiation';
 const SUPPORTED_LOCALE_SET: ReadonlySet<string> = new Set(SUPPORTED_LOCALES);
 
 const BARE_AUTH_APP_ROUTES = new Set([
-  'reset-password',
   'dashboard', 'checkout', 'settings', 'products',
   'payments', 'admin', 'affiliates', 'affiliate-portal',
   'subscribers', 'webhook', 'investor-room',
@@ -93,7 +92,15 @@ export async function handlePublicPipeline(
   if (location) {
     const pathLocale = request.nextUrl.pathname.split('/')[1];
     if (BARE_AUTH_APP_ROUTES.has(pathLocale || '')) {
-      const bypass = NextResponse.rewrite(new URL(request.url), { request: { headers: requestHeaders } });
+      if (!localeForCookie) {
+        const cookieLocale = request.cookies.get('NEXT_LOCALE')?.value;
+        if (cookieLocale === 'vi' || cookieLocale === 'en') {
+          requestHeaders.set('x-next-intl-locale', cookieLocale);
+        }
+      }
+      const bypass = stripped
+        ? NextResponse.rewrite(new URL(stripped, request.url), { request: { headers: requestHeaders } })
+        : NextResponse.next({ request: { headers: requestHeaders } });
       if (localeForCookie) {
         bypass.cookies.set('NEXT_LOCALE', localeForCookie, { path: '/', maxAge: 31536000 });
       }

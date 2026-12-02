@@ -8,6 +8,7 @@
 
 import React from 'react';
 import { Globe, Shield, CheckCircle2 } from 'lucide-react';
+import { PRODUCTION_TECHNICAL_HOSTNAME } from '@/seed/domain';
 import type { AgencyDomainInput } from '@/seed/types';
 
 interface StepDomainProps {
@@ -52,8 +53,8 @@ export function StepDomain({ domain, setDomain, isVi }: StepDomainProps) {
           </div>
           <p className="text-xs text-muted-foreground">
             {isVi
-              ? 'Bạn có thể để trống nếu chỉ muốn dùng đường dẫn mặc định: agencyos.network/portal/[slug]'
-              : 'Optional. Leave blank to use the default URL: agencyos.network/portal/[slug]'}
+              ? `Bạn có thể để trống nếu chỉ muốn dùng đường dẫn mặc định: ${PRODUCTION_TECHNICAL_HOSTNAME}/portal/[slug]`
+              : `Optional. Leave blank to use the default URL: ${PRODUCTION_TECHNICAL_HOSTNAME}/portal/[slug]`}
           </p>
         </div>
 

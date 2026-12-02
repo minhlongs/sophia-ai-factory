@@ -12,26 +12,22 @@ const logger = createLogger('land/economics/unit/d1-queries');
 
 export async function querySettledRevenue(db: D1Database): Promise<number> {
   let settledRevenueUsd = 0;
-  try {
-    const paymentStmt = db.prepare(`
+  const paymentStmt = db.prepare(`
       SELECT payload
       FROM payment_events
       WHERE processed = 1
     `);
-    const paymentRows = await paymentStmt.all<{ payload: string }>();
-    for (const row of paymentRows.results ?? []) {
-      try {
-        const data = JSON.parse(row.payload || '{}');
-        const amount = Number(data.price_amount || data.amount || 0);
-        if (!isNaN(amount) && amount > 0) {
-          settledRevenueUsd += amount;
-        }
-      } catch {
-        // non-fatal
+  const paymentRows = await paymentStmt.all<{ payload: string }>();
+  for (const row of paymentRows.results ?? []) {
+    try {
+      const data = JSON.parse(row.payload || '{}');
+      const amount = Number(data.price_amount || data.amount || 0);
+      if (!isNaN(amount) && amount > 0) {
+        settledRevenueUsd += amount;
       }
+    } catch {
+      // Malformed payload row is skipped without aborting ledger sum
     }
-  } catch (err) {
-    logger.warn('PAYMENT_EVENTS_QUERY_FAILED', { error: String(err) });
   }
   return settledRevenueUsd;
 }

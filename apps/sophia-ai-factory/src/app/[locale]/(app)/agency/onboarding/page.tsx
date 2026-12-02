@@ -28,6 +28,7 @@ import {
   submitAgencyOnboardingAction,
 } from '@/land/agency/agency-portal-actions';
 import { AgencyOnboardingWizard } from '@/forest/agency';
+import { U03ScreenSwitch } from '@/components/stitch/v2/u03/u03-screen-switch';
 
 interface PageProps {
   params: Promise<{
@@ -61,29 +62,30 @@ export default async function AgencyOnboardingPage({ params }: PageProps) {
   const db = await getD1();
   const orgId = (await resolveOrgId(user.id, db)) || user.id;
 
-  return (
-    <main className="min-h-screen bg-background py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto mb-8 text-center space-y-2">
-        <h1 className="text-3xl font-extrabold tracking-tight text-foreground">
-          {locale === 'vi'
-            ? 'Khởi Tạo Khách Hàng Doanh Nghiệp'
-            : 'Agency Client Onboarding'}
-        </h1>
-        <p className="text-sm text-muted-foreground max-w-xl mx-auto">
-          {locale === 'vi'
-            ? 'Thiết lập không gian làm việc thương hiệu riêng, tên miền tùy chỉnh và trợ lý AI tự động cho khách hàng.'
-            : 'Provision sovereign client workspaces with white-label branding, custom domain mapping, and autonomous seed agents.'}
-        </p>
-      </div>
+  const title =
+    locale === 'vi'
+      ? 'Khởi Tạo Khách Hàng Doanh Nghiệp'
+      : 'Agency Client Onboarding';
+  const subtitle =
+    locale === 'vi'
+      ? 'Thiết lập không gian làm việc thương hiệu riêng, tên miền tùy chỉnh và trợ lý AI tự động cho khách hàng.'
+      : 'Provision sovereign client workspaces with white-label branding, custom domain mapping, and autonomous seed agents.';
 
-      <AgencyOnboardingWizard
-        agencyOrgId={orgId}
-        locale={locale}
-        actions={{
-          validateStep: validateOnboardingStepAction,
-          submitOnboarding: submitAgencyOnboardingAction,
-        }}
-      />
-    </main>
+  return (
+    <U03ScreenSwitch
+      locale={locale}
+      title={title}
+      subtitle={subtitle}
+      wizardSlot={
+        <AgencyOnboardingWizard
+          agencyOrgId={orgId}
+          locale={locale}
+          actions={{
+            validateStep: validateOnboardingStepAction,
+            submitOnboarding: submitAgencyOnboardingAction,
+          }}
+        />
+      }
+    />
   );
 }

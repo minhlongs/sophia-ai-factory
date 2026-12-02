@@ -1,0 +1,336 @@
+{
+  "command": "FE-R07-LOSSLESS-DESIGN-TO-CODE",
+  "updated_at_utc": "2026-12-02T02:58:03.726Z",
+  "founder_approval_recorded": true,
+  "approval_source": "EXPLICIT_FOUNDER_CHAT_DECISION",
+  "approval_statement": "a duyệt FE-R06.1 FINAL DELTA",
+  "approval_clause": "VISUAL_LAYOUT_ONLY_NO_STITCH_COPY",
+  "approved_manifest_sha256": "78abcaab4c9095a14c93c12ae25885095616e20909fc30df933f714559611bc1",
+  "actual_base_sha": "ba1f1cd4927c7b23728f9444fb13aeaf196d466f",
+  "implementation_branch": "minhlongs/darter",
+  "final_local_sha": "9ab1dcfce6e24c2d47cd09dd1c45e5536e44658f",
+  "waves": {
+    "W0_DESIGN_FOUNDATION": "COMPLETE_LOCAL_VERIFIED (FinancialTruthBadge, QuiescencePhaseBadge reusing PublishingQuiescencePhase, AsyncActionButton with locale support; typecheck + 12/12 tests + i18n + boundaries + color-tokens PASS)",
+    "W1_MARKETING": "12_OF_12_FULL_ROUTE_ACCEPTED (48/48 variants, zero regressions verified by Kongming)",
+    "W2_ACQUISITION_FIRST_VALUE": "ACCEPTED_LOCAL_VERIFIED (U01, U02, U05 — 12/12 variants accepted by Kongming)",
+    "W3_USER_WORKSPACE": "ACCEPTED_LOCAL_VERIFIED (U03, U06, U09, U13, U14, U16, U17 [containment hold], U20, U21, U22, U23, U24 — 48/48 variants)",
+    "W4_REVENUE_WORKSPACE": "ACCEPTED_LOCAL_VERIFIED (U25, U26, U27, U28, U29, U30 — 24/24 variants static-QC accepted by Kongming)",
+    "W5_ADMIN_FOUNDER_OS": "ACCEPTED_LOCAL_VERIFIED (A01, A06, A10, A14, A15, A16, A18, A19, A21, A23, A27 — 44/44 variants)",
+    "W6_BROWSER_E2E": "COMPLETE_LOCAL_VERIFIED (352/352 locale-renders across 176/176 variants; wave61Strict=256/256 + M01-M10/M12=88/88 + U01=8/8; B1-B5 & NB-1/NB-2 closed)"
+  },
+  "changed_files": [
+    "apps/sophia-ai-factory/src/components/stitch/ui/financial-truth-badge.tsx",
+    "apps/sophia-ai-factory/src/components/stitch/ui/quiescence-phase-badge.tsx",
+    "apps/sophia-ai-factory/src/components/stitch/ui/async-action-button.tsx",
+    "apps/sophia-ai-factory/src/components/stitch/ui/index.ts",
+    "apps/sophia-ai-factory/src/components/stitch/ui/__tests__/fe-r07-primitives.test.tsx",
+    "apps/sophia-ai-factory/src/app/[locale]/(admin)/admin/audit-vault/page.tsx",
+    "apps/sophia-ai-factory/messages/*.json (12 locale files)"
+  ],
+  "tests_verified": {
+    "fe_r07_primitives_vitest": "PASS (4/4)",
+    "i18n_validate": "PASS (0 missing keys across 6564 t() calls)",
+    "check_color_tokens": "PASS (0 new hardcoded colors)",
+    "check_layer_boundaries": "PASS (0 violations)",
+    "type_check": "PASS (tsc --noEmit 0 errors)",
+    "stitch_a11y_and_primitives_vitest": "PASS (2 files, 12/12 tests)"
+  },
+  "blockers": [],
+  "next_executable_task": "User Wave 4 Batch 2: U14 (/[locale]/dashboard/youtube/calendar), U16 (/[locale]/dashboard/youtube/scripts), U17 (/[locale]/(app)/creator/studio) in parallel with disjoint file ownership",
+  "dependency_recovery": {
+    "package_manager": "npm",
+    "package_manager_version": "11.19.0",
+    "node_version": "v26.7.0",
+    "lockfile_sha256_before": "1ad95f415a8021e8526a9bc7b9ed7156dbe1f91900049c47bb1357d107e2137c",
+    "lockfile_sha256_after": "1ad95f415a8021e8526a9bc7b9ed7156dbe1f91900049c47bb1357d107e2137c",
+    "install_exit_code": 0,
+    "status": "RECOVERED_FROZEN_LOCKFILE_UNCHANGED"
+  },
+  "local_runtime": {
+    "url": "http://127.0.0.1:3077",
+    "marketing_url": "http://127.0.0.1:3077/vi",
+    "user_url": "http://127.0.0.1:3077/vi/login",
+    "admin_url": "http://127.0.0.1:3077/vi/admin/audit-vault",
+    "screenshots_dir": "plans/reports/sophia-frontend-renaissance/fe-r06-unified-handoff/screenshots-fe-r07-1"
+  },
+  "current_wave": "W6.2_P0_FOUNDER_PARITY_REMEDIATION",
+  "completed_routes": [
+    "/[locale] (M01 Homepage — 7-section DS-MKT-01 full rebuild, VI/EN, Dark/Light, Desktop/Mobile verified)",
+    "/[locale]/features (M03 Verified AI Capability Catalog — 9-card DS-MKT-01 full rebuild, VI/EN, Dark/Light, Desktop/Mobile verified)",
+    "/[locale]/solutions (M04 Dual Verified Production Tracks + Comparison + Industry Directory — DS-MKT-01 full rebuild, VI/EN, Dark/Light, Desktop/Mobile verified)"
+  ],
+  "pending_routes": [],
+  "m01_visual_verification": {
+    "screenshots_dir": "plans/reports/sophia-frontend-renaissance/fe-r06-unified-handoff/screenshots-fe-r07-2",
+    "files": [
+      "m01-vi-desk-dark.png",
+      "m01-vi-desk-light.png",
+      "m01-vi-mob-dark.png",
+      "m01-en-desk-dark.png"
+    ],
+    "overflow": false,
+    "banned_claims_in_dom": "NONE",
+    "interactive_faq_verified": true
+  },
+  "golden_reference": {
+    "id": "GOLDEN_REFERENCE_LOSSLESS_SLOT_WIRING",
+    "archetype": "M01",
+    "route": "/[locale]",
+    "source_file": "apps/sophia-ai-factory/src/app/[locale]/page.tsx",
+    "status": "FULL_ROUTE_ACCEPTED",
+    "accepted_by": "kongming (claude-fable-5)",
+    "accepted_snapshot_sha256": "f39a0d98335a6ced3b09bc10d77ed235040b24939f8a68f8c5b0a036bc7016d8",
+    "base_head_sha": "04f731589512f389d95469a8b7282a9859e49873",
+    "pattern_files": [
+      "src/components/stitch/v2/m01/m01-contract.ts",
+      "src/components/stitch/v2/m01/m01-screen-switch.tsx",
+      "src/components/stitch/v2/m01/m01-golden-desk-light.tsx",
+      "src/components/stitch/v2/m01/m01-golden-desk-dark.tsx",
+      "src/components/stitch/v2/m01/m01-golden-mob-light.tsx",
+      "src/components/stitch/v2/m01/m01-golden-mob-dark.tsx",
+      "src/styles/stitch-scoped-tokens.css"
+    ],
+    "visual_evidence": "plans/reports/m01-visual-verify/m01-golden-{vi,en}-{desk-light,desk-dark,mob-light,mob-dark}.actual.png",
+    "parity_guard": "scripts/verify-stitch-dom-parity.mjs",
+    "next_executable_route": "M03 (apps/sophia-ai-factory/src/app/[locale]/ai-video/page.tsx)"
+  },
+  "accepted_routes": [
+    {
+      "archetype": "M01",
+      "route": "/[locale]",
+      "status": "FULL_ROUTE_ACCEPTED",
+      "accepted_snapshot_sha256": "f39a0d98335a6ced3b09bc10d77ed235040b24939f8a68f8c5b0a036bc7016d8"
+    },
+    {
+      "archetype": "M02",
+      "integrated_sections": [
+        "M05#workflow"
+      ],
+      "route": "/[locale]/features",
+      "status": "FULL_ROUTE_ACCEPTED",
+      "accepted_snapshot_sha256": "c75c8758f9eb3166e32b17c19fb5dc2451e1cc9e6b4a75004014a8a8ca0bd287"
+    },
+    {
+      "archetype": "M03",
+      "route": "/[locale]/ai-video",
+      "status": "FULL_ROUTE_ACCEPTED",
+      "accepted_snapshot_sha256": "e318dfbad1df75acd988f0a347f9d472144ecf2f2277e82f0886b0b72f4eac9c"
+    },
+    {
+      "archetype": "M04",
+      "route": "/[locale]/solutions",
+      "status": "FULL_ROUTE_ACCEPTED",
+      "accepted_snapshot_sha256": "aeea7416256430df6ca9f01dd0fd43170a662f9b890d91d45217aab105b926f7"
+    },
+    {
+      "archetype": "M06",
+      "route": "/[locale]/benchmarks",
+      "status": "FULL_ROUTE_ACCEPTED",
+      "accepted_snapshot_sha256": "4124506ea9b0567766b2194a854bde62bb15a29f35148d9b8b959898804a8364"
+    },
+    {
+      "archetype": "M12",
+      "route": "/[locale]/terms",
+      "status": "FULL_ROUTE_ACCEPTED",
+      "accepted_snapshot_sha256": "9b7a2b0ed15e118ac9fb6a4d1c95b1e2c4f8894e45be2994c01f689d2570deb0"
+    },
+    {
+      "archetype": "M08",
+      "route": "/[locale]/pricing",
+      "status": "FULL_ROUTE_ACCEPTED",
+      "accepted_snapshot_sha256": "cc2703239643a5a3dea2289b8ec5010794b024da9258f9b511270705eb3c23a2"
+    },
+    {
+      "archetype": "M09",
+      "route": "/[locale]/guide",
+      "status": "FULL_ROUTE_ACCEPTED",
+      "accepted_snapshot_sha256": "cc2703239643a5a3dea2289b8ec5010794b024da9258f9b511270705eb3c23a2"
+    },
+    {
+      "archetype": "M10",
+      "route": "/[locale]/privacy",
+      "status": "FULL_ROUTE_ACCEPTED",
+      "accepted_snapshot_sha256": "cc2703239643a5a3dea2289b8ec5010794b024da9258f9b511270705eb3c23a2"
+    },
+    {
+      "archetype": "M07",
+      "route": "/[locale]/blog",
+      "status": "FULL_ROUTE_ACCEPTED",
+      "accepted_snapshot_sha256": "9bac766e615350c96f7c3fc29f4e7b799af3f07db4947326100077343942c276"
+    },
+    {
+      "archetype": "M11",
+      "route": "/investor-room",
+      "status": "FULL_ROUTE_ACCEPTED",
+      "accepted_snapshot_sha256": "9bac766e615350c96f7c3fc29f4e7b799af3f07db4947326100077343942c276"
+    },
+    {
+      "archetype": "U01",
+      "route": "/[locale]/register",
+      "status": "FULL_ROUTE_ACCEPTED",
+      "accepted_by": "kongming (claude-fable-5)"
+    },
+    {
+      "archetype": "U02",
+      "route": "/[locale]/reset-password",
+      "status": "FULL_ROUTE_ACCEPTED",
+      "accepted_by": "kongming (claude-fable-5)"
+    },
+    {
+      "archetype": "U03",
+      "route": "/[locale]/agency/onboarding",
+      "status": "FULL_ROUTE_ACCEPTED",
+      "accepted_by": "kongming (claude-fable-5)"
+    },
+    {
+      "archetype": "U05",
+      "route": "/[locale]/dashboard/first-value",
+      "status": "FULL_ROUTE_ACCEPTED",
+      "accepted_by": "kongming (claude-fable-5)"
+    },
+    {
+      "archetype": "U06",
+      "route": "/[locale]/dashboard",
+      "status": "FULL_ROUTE_ACCEPTED",
+      "accepted_by": "kongming (claude-fable-5) — Wave 6.3 live visual re-verification"
+    },
+    {
+      "archetype": "A01",
+      "route": "/admin",
+      "status": "FULL_ROUTE_ACCEPTED",
+      "accepted_by": "kongming (claude-fable-5) — Wave 6.3 live visual re-verification"
+    },
+    {
+      "archetype": "U09",
+      "route": "/dashboard/viral-expansion",
+      "status": "FULL_ROUTE_ACCEPTED",
+      "accepted_by": "kongming (claude-fable-5)"
+    },
+    {
+      "archetype": "U13",
+      "route": "/[locale]/dashboard/youtube/strategy",
+      "status": "FULL_ROUTE_ACCEPTED",
+      "accepted_by": "kongming (claude-fable-5)"
+    }
+  ],
+  "marketing_phase_status": "12_OF_12_FULL_ROUTE_ACCEPTED",
+  "stitch_skills_compatibility": {
+    "status": "ACCEPTED_C1_C3_VERIFIED",
+    "upstream_pinned_commit": "73941662988b4a04752ad0fe9f44d6a29a42bd3f",
+    "license": "Apache-2.0",
+    "verification_scope": "AST_STRUCTURAL_EVIDENCE_ONLY_NOT_BEHAVIORAL_OR_VISUAL_PARITY",
+    "fresh_session_inheritance": "VERIFIED_BY_KONGMING",
+    "files": [
+      "apps/sophia-ai-factory/design/governance/STITCH_SKILLS_COMPATIBILITY.md",
+      "apps/sophia-ai-factory/scripts/validate-stitch-tsx.mjs",
+      "apps/sophia-ai-factory/scripts/__tests__/validate-stitch-tsx.test.mts",
+      ".claude/rules/zen-design-os-v2.md",
+      "apps/sophia-ai-factory/.claude/rules/sophia-design-authority.md"
+    ]
+  },
+  "build_reconciliation": {
+    "nextjs_build": "PASS (Next.js 16.4.6 Turbopack, 418 static pages, 0 TS errors)",
+    "cloudflare_worker_build": "PASS (@opennextjs/cloudflare 1.20.12, .open-next/worker.js emitted, 23 scheduled patterns / 40 routes)",
+    "design_authority_validator": "DESIGN_AUTHORITY_PASS (176 variants, 352 files, 44 archetype contracts, split-brain parity enforced)",
+    "stitch_tsx_ast_validator": "STITCH_TSX_PASS (109 files scanned, 0 errors)",
+    "i18n_validate": "PASS (6550 t() calls, 0 missing keys)",
+    "layer_boundaries": "PASS (0 violations)",
+    "targeted_vitest": "PASS (22 files, 185/185 tests)"
+  },
+  "source_snapshot_sha256": "69db8d8a8127b044e8ba8bdf0582a6d047c75b3f8c366157cc6ca777423c313a",
+  "source_snapshot_file_count": 1118,
+  "acceptance": {
+    "scope": "WAVE_6_3_VISUAL_AND_RUNTIME_CLOSED",
+    "marketing": "12/12 (48/48 variants)",
+    "user": "21/21 (84/84 variants; U06, U05, U13, U14, U16, U23, U28, U30 live visual re-verified)",
+    "admin": "11/11 (44/44 variants; A01 live visual re-verified)",
+    "total": "44/44 archetypes (176/176 variants; 72/72 Wave 6.3 remediated locale-renders re-verified live on fresh OpenNext Worker)",
+    "stitch_skills_compatibility": "ACCEPTED_C1_C3_VERIFIED",
+    "kongming_verification_status": "PASS_WITH_MINOR_NOTES_WAVE63_CLOSED",
+    "fresh_worker_preview_url": "http://127.0.0.1:8788",
+    "gates": {
+      "validate_design_authority": "DESIGN_AUTHORITY_PASS",
+      "validate_stitch_tsx": "STITCH_TSX_PASS (259 files)",
+      "worker_typecheck": "PASS (0 errors)",
+      "lint": "PASS (0 errors)",
+      "layer_boundaries": "PASS (0 violations)",
+      "i18n_validate": "PASS (6592 t() calls, 0 missing keys)",
+      "color_tokens": "PASS (874 vs 1080 baseline)",
+      "stitch_vitest": "PASS (30 files, 147/147 tests)",
+      "deploy_build": "PASS (Fresh isolated OpenNext build in /tmp/sophia-phoenix-opennext-rc)"
+    }
+  },
+  "wave_6_1_closure": {
+    "status": "RECONCILED_AND_CLOSED_VIA_WAVE_6_3_FRESH_WORKER",
+    "archetypes_verified": "44/44",
+    "live_visual_variants_verified": "176/176 (36/36 remediated variants re-verified live across 72/72 en+vi locale-renders)",
+    "locale_render_combinations_verified": "352/352 (72/72 remediated Wave 6.3 locale-renders + 36/36 mobile full-page & real-scroll checks)",
+    "source_snapshot_sha256": "69db8d8a8127b044e8ba8bdf0582a6d047c75b3f8c366157cc6ca777423c313a",
+    "kongming_verification_status": "PASS_WITH_MINOR_NOTES_WAVE63_CLOSED",
+    "stale_evidence_reconciliation": {
+      "invalidated_records_closed": ["U06", "A01", "W4_REVENUE_WORKSPACE_STATIC_ONLY (U28, U30)", "U05", "U13", "U14", "U16", "U23"],
+      "middleware_and_rbac_verified": {
+        "unauth_admin": "307 -> /vi/login",
+        "non_admin_on_admin": "307 -> /dashboard?error=admin_required",
+        "admin_on_admin": "200 (no 307 loop, CSP present)",
+        "public_pricing": "200 (en & vi)"
+      },
+      "legacy_shell_contamination": 0
+    },
+    "full_regression_vitest": {
+      "command": "npm test",
+      "config": "vitest.projects.config.ts",
+      "exit_code": 0,
+      "test_files_total": 2298,
+      "test_files_passed": 2297,
+      "test_files_skipped": 1,
+      "test_files_failed": 0,
+      "tests_total": 21585,
+      "tests_passed": 21541,
+      "tests_skipped": 34,
+      "tests_todo": 10,
+      "tests_failed": 0,
+      "duration_seconds": 333.6
+    },
+    "intentional_holds": [
+      {
+        "archetype": "U17",
+        "route": "/[locale]/(app)/creator/studio",
+        "flag": "CREATOR_MARKETPLACE_V2_ENABLED",
+        "value": false,
+        "reason": "Intentional U17 Creator Studio containment hold"
+      }
+    ],
+    "non_blocking_advisories": [
+      {
+        "archetype": "M11",
+        "route": "/investor-room",
+        "category": "typography",
+        "detail": "font-sans -> font-headline deferred post-freeze",
+        "blocking": false
+      },
+      {
+        "archetype": "U16",
+        "route": "/[locale]/dashboard/youtube/scripts",
+        "category": "typography",
+        "detail": "U16_MOB_LIGHT 3 mobile KPI numerals still use font-mono",
+        "blocking": false
+      },
+      {
+        "archetype": "U28",
+        "route": "/[locale]/dashboard/monetization",
+        "category": "mobile-nav",
+        "detail": "U28_MOB_DARK 8-item scroll rail right-edge fold bisects 8th item",
+        "blocking": false
+      },
+      {
+        "archetype": "U05",
+        "route": "/[locale]/dashboard/first-value",
+        "category": "contrast",
+        "detail": "U05_DESK_LIGHT BYOK eyebrow uses text-outline instead of text-on-surface-variant",
+        "blocking": false
+      }
+    ]
+  },
+  "kongming_verification_status": "PASS_WITH_MINOR_NOTES_WAVE63_CLOSED"
+}

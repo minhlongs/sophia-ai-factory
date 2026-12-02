@@ -128,8 +128,8 @@ export function SettingsJurisdictionPicker() {
 
   if (isLoading) {
     return (
-      <section className="bg-card dark:bg-[#11131F] rounded-2xl p-6 shadow-sm border border-border dark:border-white/[0.08]">
-        <div className="flex items-center justify-center p-8 text-sm text-muted-foreground">
+      <section className="bg-surface-container rounded-2xl p-6 shadow-sm border border-outline-variant/25">
+        <div className="flex items-center justify-center p-8 text-sm text-on-surface-variant">
           <Loader2 className="w-5 h-5 animate-spin mr-2" />
           <span>{t('loading')}</span>
         </div>
@@ -146,20 +146,20 @@ export function SettingsJurisdictionPicker() {
     : null;
 
   return (
-    <section className="bg-card dark:bg-[#11131F] rounded-2xl p-6 shadow-sm border border-border dark:border-white/[0.08] space-y-4">
+    <section className="bg-surface-container rounded-2xl p-6 shadow-sm border border-outline-variant/25 space-y-4">
       <div>
-        <h3 className="text-lg font-bold text-foreground dark:text-white mb-2 flex items-center gap-2">
+        <h3 className="text-lg font-bold text-on-surface mb-2 flex items-center gap-2">
           <Globe className="w-5 h-5 text-primary" />
           {t('title')}
         </h3>
-        <p className="text-xs text-muted-foreground max-w-2xl">{t('description')}</p>
+        <p className="text-xs text-on-surface-variant max-w-2xl">{t('description')}</p>
       </div>
 
       <form onSubmit={save} className="space-y-4">
         <div>
           <label
             htmlFor="target-jurisdiction"
-            className="block text-xs font-semibold text-muted-foreground mb-1.5"
+            className="block text-xs font-semibold text-on-surface-variant mb-1.5"
           >
             {t('jurisdictionLabel')}
           </label>
@@ -169,7 +169,7 @@ export function SettingsJurisdictionPicker() {
             value={selected}
             onChange={(e) => setSelected(e.target.value)}
             disabled={isSaving}
-            className="w-full sm:max-w-md h-[50px] px-4 rounded-xl border border-border dark:border-white/[0.08] bg-background dark:bg-[#090A10] text-sm text-foreground dark:text-white disabled:opacity-50"
+            className="w-full sm:max-w-md h-[50px] px-4 rounded-xl border border-outline-variant/25 bg-surface-container-low text-sm text-on-surface disabled:opacity-50"
           >
             {JURISDICTION_OPTIONS.map((option) => (
               <option
@@ -190,7 +190,7 @@ export function SettingsJurisdictionPicker() {
           <WarningBanner tone="red">{t('blockedWarning')}</WarningBanner>
         )}
 
-        {optionNote && <p className="text-xs text-muted-foreground max-w-2xl">{optionNote}</p>}
+        {optionNote && <p className="text-xs text-on-surface-variant max-w-2xl">{optionNote}</p>}
 
         {feedback && (
           <div
@@ -214,12 +214,12 @@ export function SettingsJurisdictionPicker() {
           <button
             type="submit"
             disabled={isSaving}
-            className="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm transition-colors disabled:opacity-50"
+            className="min-h-[44px] px-5 py-2.5 rounded-lg bg-primary hover:bg-primary/90 text-on-primary font-medium text-sm transition-colors disabled:opacity-50"
           >
             {isSaving ? <Loader2 className="w-4 h-4 animate-spin inline mr-2" /> : null}
             {isSaving ? t('saving') : t('save')}
           </button>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs text-on-surface-variant">
             {t('currentRegion')}: {jurisdictionLabel(declaredCode, locale)}
           </span>
         </div>
