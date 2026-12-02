@@ -12,8 +12,8 @@ vi.mock('@/seed/auth/better-auth-session', () => ({
   getCurrentUser: vi.fn(),
 }));
 
-vi.mock('@/seed/db/resolve-user-tier', () => ({
-  resolveUserTier: vi.fn(),
+vi.mock('@/seed/auth/is-user-admin', () => ({
+  isUserAdminWithRole: vi.fn(),
 }));
 
 // These cases verify the existing authorized workflow; the default-off gate is
@@ -54,7 +54,7 @@ vi.mock('@/seed/db/client', () => ({
 }));
 
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
-import { resolveUserTier } from '@/seed/db/resolve-user-tier';
+import { isUserAdminWithRole } from '@/seed/auth/is-user-admin';
 import type { User } from '@/seed/db/client';
 
 describe('Admin SOP Reviews Routes', () => {
@@ -81,7 +81,7 @@ describe('Admin SOP Reviews Routes', () => {
 
     it('returns 400 when user does not have admin tier (fail-closed)', async () => {
       vi.mocked(getCurrentUser).mockResolvedValueOnce(regularUser);
-      vi.mocked(resolveUserTier).mockResolvedValueOnce('BASIC');
+      vi.mocked(isUserAdminWithRole).mockResolvedValueOnce({ isAdmin: false, dbRole: 'user' });
 
       const res = await approvePost(new Request('http://localhost'), {
         params: Promise.resolve({ id: 'sop_123' }),
@@ -95,7 +95,7 @@ describe('Admin SOP Reviews Routes', () => {
 
     it('returns 400 when listing is not found or not in pending_review', async () => {
       vi.mocked(getCurrentUser).mockResolvedValueOnce(adminUser);
-      vi.mocked(resolveUserTier).mockResolvedValueOnce('MASTER');
+      vi.mocked(isUserAdminWithRole).mockResolvedValueOnce({ isAdmin: true, dbRole: 'admin' });
 
       mockDb.prepare.mockReturnValueOnce({
         bind: vi.fn().mockReturnValueOnce({
@@ -115,7 +115,7 @@ describe('Admin SOP Reviews Routes', () => {
 
     it('approves pending listing for MASTER tier admin', async () => {
       vi.mocked(getCurrentUser).mockResolvedValueOnce(adminUser);
-      vi.mocked(resolveUserTier).mockResolvedValueOnce('MASTER');
+      vi.mocked(isUserAdminWithRole).mockResolvedValueOnce({ isAdmin: true, dbRole: 'admin' });
 
       mockDb.prepare
         .mockReturnValueOnce({
@@ -161,7 +161,7 @@ describe('Admin SOP Reviews Routes', () => {
 
     it('rejects pending listing with reason for ENTERPRISE tier admin', async () => {
       vi.mocked(getCurrentUser).mockResolvedValueOnce(adminUser);
-      vi.mocked(resolveUserTier).mockResolvedValueOnce('ENTERPRISE');
+      vi.mocked(isUserAdminWithRole).mockResolvedValueOnce({ isAdmin: true, dbRole: 'admin' });
 
       mockDb.prepare
         .mockReturnValueOnce({

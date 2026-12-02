@@ -36,7 +36,7 @@ export async function assertBillingAccess(
   }
 
   const { isAdmin } = await isUserAdminWithRole(user);
-  if (isAdmin || user.role === 'admin') {
+  if (isAdmin) {
     const adminGate = await enforceCommercialFeatureForUser(
       user.id,
       'multi_tenant_saas_billing',

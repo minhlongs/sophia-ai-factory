@@ -46,7 +46,7 @@ export async function authenticateAgencyPortalUser(options?: {
     return { authorized: false, error: 'UNAUTHORIZED' };
   }
 
-  const isPlatformAdmin = user.role === 'admin' || (await isUserAdmin(user));
+  const isPlatformAdmin = await isUserAdmin(user);
   const tierOpts = isPlatformAdmin ? ({ resolvedTier: 'ENTERPRISE' } as const) : undefined;
 
   const portalGate = await enforceCommercialFeatureForUser(

@@ -235,14 +235,12 @@ describe('EMPIRICAL ADVERSARIAL CHALLENGE: Tenant Isolation & Role Hierarchy', (
       expect(normalizeWorkspaceRole('ADMIN')).toBe('ADMIN');
       expect(normalizeWorkspaceRole('Owner')).toBe('OWNER');
 
-      // Edge case: Unknown role strings default to 'MEMBER' (Level 20)
-      // Note: An unrecognized role string does NOT default to the least-privilege role VIEWER (10),
-      // it defaults to MEMBER (20)
-      expect(normalizeWorkspaceRole('unrecognized_role')).toBe('MEMBER');
-      expect(normalizeWorkspaceRole('guest')).toBe('MEMBER');
-      expect(normalizeWorkspaceRole('')).toBe('MEMBER');
-      expect(normalizeWorkspaceRole(null)).toBe('MEMBER');
-      expect(normalizeWorkspaceRole(undefined)).toBe('MEMBER');
+      // Fail-closed: Unknown or nullish role strings default to the least-privilege role VIEWER (10)
+      expect(normalizeWorkspaceRole('unrecognized_role')).toBe('VIEWER');
+      expect(normalizeWorkspaceRole('guest')).toBe('VIEWER');
+      expect(normalizeWorkspaceRole('')).toBe('VIEWER');
+      expect(normalizeWorkspaceRole(null)).toBe('VIEWER');
+      expect(normalizeWorkspaceRole(undefined)).toBe('VIEWER');
     });
   });
 

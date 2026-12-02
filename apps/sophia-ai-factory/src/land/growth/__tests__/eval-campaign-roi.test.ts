@@ -7,6 +7,10 @@ vi.mock('@/seed/auth/better-auth-session', () => ({
   getCurrentUser: vi.fn(),
 }));
 
+vi.mock('@/seed/auth/is-user-admin', () => ({
+  isUserAdmin: vi.fn().mockResolvedValue(true),
+}));
+
 vi.mock('../winner-take-all-bidding', () => ({
   executeWinnerTakeAllBidding: vi.fn(),
 }));

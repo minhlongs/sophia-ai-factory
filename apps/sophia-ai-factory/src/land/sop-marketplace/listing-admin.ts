@@ -6,6 +6,7 @@
 'use server';
 
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { isUserAdminWithRole } from '@/seed/auth/is-user-admin';
 import { getD1 } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
 import { success, failure, type Result } from '@/seed/types/result';
@@ -32,6 +33,10 @@ export async function approveListingAdmin(
     }
     if (!CREATOR_MARKETPLACE_V2_ENABLED) {
       return failure(marketplaceTemporarilyUnavailableError());
+    }
+    const { isAdmin } = await isUserAdminWithRole(user);
+    if (!isAdmin) {
+      return failure({ code: 'FORBIDDEN', message: 'Platform administrator privileges required' });
     }
 
     const d1 = await getD1();
@@ -83,6 +88,10 @@ export async function rejectListingAdmin(
     }
     if (!CREATOR_MARKETPLACE_V2_ENABLED) {
       return failure(marketplaceTemporarilyUnavailableError());
+    }
+    const { isAdmin } = await isUserAdminWithRole(user);
+    if (!isAdmin) {
+      return failure({ code: 'FORBIDDEN', message: 'Platform administrator privileges required' });
     }
 
     const d1 = await getD1();

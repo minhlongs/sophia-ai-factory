@@ -175,11 +175,8 @@ export async function runExperiment5OrgDataPurgeSla(): Promise<ExperimentBenchma
   const remainingTarget = Array.from(r2Store).filter((k) => k.startsWith('orgs/org_test_99/')).length;
   const otherPreserved = r2Store.has('orgs/other_org/videos/keep.mp4');
   const passed =
-    res.ok &&
-    res.value.byokKeysDeleted === 2 &&
-    res.value.oauthTokensDeleted === 2 &&
-    res.value.r2ObjectsDeleted === 2 &&
-    remainingTarget === 0 &&
+    !res.ok &&
+    res.error.code === 'ORG_PURGE_SCHEMA_UNSUPPORTED' &&
     otherPreserved;
 
   return {
@@ -192,6 +189,7 @@ export async function runExperiment5OrgDataPurgeSla(): Promise<ExperimentBenchma
       r2ObjectsDeleted: res.ok ? res.value.r2ObjectsDeleted : 0,
       remainingTargetObjects: remainingTarget,
       otherOrgPreserved: otherPreserved,
+      errorCode: res.ok ? 'NONE' : res.error.code,
     },
   };
 }

@@ -8,7 +8,7 @@
  * @module tree/security/org-data-purge
  */
 
-import { failure, success, type Result } from '@/seed/types/result';
+import { failure, type Result } from '@/seed/types/result';
 import { logger } from '@/seed/utils/logger-utility';
 
 export interface PurgeD1BindingLike {
@@ -58,62 +58,14 @@ export async function purgeOrganizationData(
     });
   }
 
-  const r2Prefix = `orgs/${orgId}/`;
+  logger.warn('org/data.purge blocked: fail-closed due to unsupported D1 org-credential schema', {
+    orgId,
+    requestedByUserId: input.requestedByUserId,
+  });
 
-  try {
-    const byokRes = await input.d1
-      .prepare('DELETE FROM user_api_keys WHERE user_id = ?1 OR tenant_id = ?1')
-      .bind(orgId)
-      .run();
-    const byokKeysDeleted = Number(byokRes.meta?.changes ?? 0);
-
-    const oauthRes = await input.d1
-      .prepare('DELETE FROM social_connections WHERE organization_id = ?1 OR user_id = ?1')
-      .bind(orgId)
-      .run();
-    const oauthTokensDeleted = Number(oauthRes.meta?.changes ?? 0);
-
-    let r2ObjectsDeleted = 0;
-    if (input.r2Bucket) {
-      let cursor: string | undefined;
-      do {
-        const listed = await input.r2Bucket.list({ prefix: r2Prefix, ...(cursor ? { cursor } : {}) });
-        const keys = listed.objects
-          .map((o) => o.key)
-          .filter((k) => k.startsWith(r2Prefix));
-        for (let i = 0; i < keys.length; i += 1000) {
-          const batch = keys.slice(i, i + 1000);
-          await input.r2Bucket.delete(batch);
-          r2ObjectsDeleted += batch.length;
-        }
-        cursor = listed.truncated ? listed.cursor : undefined;
-      } while (cursor);
-    }
-
-    const receipt: OrgDataPurgeReceipt = {
-      orgId,
-      r2PrefixPurged: r2Prefix,
-      byokKeysDeleted,
-      oauthTokensDeleted,
-      r2ObjectsDeleted,
-      purgedAtIso: new Date().toISOString(),
-    };
-
-    logger.info('org/data.purge completed', {
-      orgId,
-      requestedByUserId: input.requestedByUserId,
-      byokKeysDeleted,
-      oauthTokensDeleted,
-      r2ObjectsDeleted,
-    });
-
-    return success(receipt);
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    logger.error('org/data.purge failed', { orgId, error: msg });
-    return failure({
-      code: 'ORG_PURGE_FAILED',
-      message: msg,
-    });
-  }
+  return failure({
+    code: 'ORG_PURGE_SCHEMA_UNSUPPORTED',
+    message:
+      'Organization data purge is disabled: production D1 schema lacks org-scoped credential columns (user_api_keys.tenant_id) and social_connections table. Failing closed to prevent partial purge.',
+  });
 }

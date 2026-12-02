@@ -29,7 +29,7 @@ export async function assertMasterTierAndOrgAccess(
   const { isAdmin } = await isUserAdminWithRole(user);
 
   // Platform admins bypass org check and tier requirements, but still enforce commercial edition/license
-  if (isAdmin || user.role === 'admin') {
+  if (isAdmin) {
     const adminGate = await enforceCommercialFeatureForUser(user.id, featureId, {
       resolvedTier: 'MASTER',
     });

@@ -18,7 +18,7 @@ export async function loadWhiteLabelData(
   const orgId = await resolveOrgId(user.id, db);
 
   let isMasterOrEnterprise =
-    isAdmin || user.role === 'admin' || userTier === 'MASTER' || userTier === 'ENTERPRISE';
+    isAdmin || userTier === 'MASTER' || userTier === 'ENTERPRISE';
 
   if (!isMasterOrEnterprise && db && orgId) {
     try {

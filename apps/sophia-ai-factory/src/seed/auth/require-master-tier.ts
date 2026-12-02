@@ -18,19 +18,19 @@
 
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
-import { resolveUserTier } from '@/seed/db/resolve-user-tier';
+import { isUserAdminWithRole } from '@/seed/auth/is-user-admin';
 import type { User } from '@/seed/db/client';
 
 export interface RequireMasterTierOptions {
   /** Redirect target when no session is present (default: `/login`). */
   loginRedirect?: string;
-  /** Redirect target when session exists but tier !== MASTER (default: `/dashboard?error=admin_required`). */
+  /** Redirect target when session exists but caller is not a verified Platform Super Admin. */
   denyRedirect?: string;
 }
 
 /**
- * Throws via `redirect()` (return type `never`) if user is missing or non-MASTER tier;
- * otherwise returns the resolved `User`.
+ * Throws via `redirect()` (return type `never`) if user is missing or not a verified
+ * Platform Super Admin (`user_profiles.role === 'admin'`); otherwise returns `User`.
  *
  * Server Component / Server Action only — uses `next/headers` transitively.
  */
@@ -45,8 +45,8 @@ export async function requireMasterTier(
     redirect(loginRedirect);
   }
 
-  const tier = await resolveUserTier(user.id);
-  if (tier !== 'MASTER') {
+  const { isAdmin } = await isUserAdminWithRole(user);
+  if (!isAdmin) {
     redirect(denyRedirect);
   }
 

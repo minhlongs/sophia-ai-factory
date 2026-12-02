@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import React from 'react';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { isUserAdminWithRole } from '@/seed/auth/is-user-admin';
 import { getUserTier } from '@/seed/db/get-user-tier';
 import { getMcuMonthlyLimit } from '@/seed/config/tiers/unified-limits';
 import { isPilotInviteOnlyEnabled } from '@/seed/pilot/pilot-access-policy';
@@ -43,8 +44,12 @@ export default async function DashboardLayout({
     } catch {
       userTier = 'PRO' as Tier;
     }
-    const role = (user as { role?: string }).role;
-    isAdmin = role === 'admin' || userTier === 'MASTER';
+    try {
+      const adminCheck = await isUserAdminWithRole(user);
+      isAdmin = adminCheck.isAdmin;
+    } catch {
+      isAdmin = false;
+    }
 
     try {
       const monthlyAllowance = getMcuMonthlyLimit(userTier);

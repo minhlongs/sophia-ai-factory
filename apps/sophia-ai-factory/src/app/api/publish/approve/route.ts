@@ -71,6 +71,16 @@ export async function POST(request: NextRequest) {
   }
   const { workspaceId } = workspace;
 
+  if (!workspace.isSolo) {
+    const isReviewer = await verifyWorkspaceRole(workspaceId, user.id, 'ADMIN', db);
+    if (!isReviewer) {
+      return NextResponse.json(
+        { error: 'Only workspace owner or admin can resolve publish approvals' },
+        { status: 403 },
+      );
+    }
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -106,7 +116,7 @@ export async function POST(request: NextRequest) {
     if (job.provider === 'whatsapp') {
       const result = await db
         .prepare(`UPDATE whatsapp_templates SET whatsapp_approved = 1 WHERE user_id = ?1`)
-        .bind(user.id)
+        .bind(workspaceId)
         .run();
 
       if ((result.meta?.changes ?? 0) === 0) {
@@ -117,16 +127,6 @@ export async function POST(request: NextRequest) {
       }
 
       return NextResponse.json({ approved: true, jobId: job.id, provider: job.provider });
-    }
-
-    if (!workspace.isSolo) {
-      const isReviewer = await verifyWorkspaceRole(workspaceId, user.id, 'ADMIN', db);
-      if (!isReviewer) {
-        return NextResponse.json(
-          { error: 'Only workspace owner or admin can resolve publish approvals' },
-          { status: 403 },
-        );
-      }
     }
 
     if (job.provider.toLowerCase() === 'tiktok') {
@@ -141,39 +141,33 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Resolve canonical mediaRef for the target job's video first
+    // Resolve canonical mediaRef for the target job's video (fail-closed on cross-tenant video)
     let mediaRef = '';
     try {
       mediaRef = await getCanonicalVideoUrl(job.video_id, workspaceId);
-    } catch {
+    } catch (videoErr) {
+      const errName = videoErr instanceof Error ? videoErr.name : '';
+      if (errName === 'VideoUnauthorizedError') {
+        return NextResponse.json({ error: 'Video does not belong to authorized workspace' }, { status: 403 });
+      }
+      if (errName === 'VideoNotFoundError') {
+        return NextResponse.json({ error: 'Video not found' }, { status: 404 });
+      }
       const videoRow = await db
-        .prepare('SELECT video_url FROM videos WHERE id = ?1 LIMIT 1')
-        .bind(job.video_id)
+        .prepare('SELECT video_url FROM videos WHERE id = ?1 AND user_id = ?2 LIMIT 1')
+        .bind(job.video_id, workspaceId)
         .first<{ video_url: string | null }>();
-      mediaRef = videoRow?.video_url ?? '';
+      mediaRef = videoRow?.video_url ?? job.video_id;
     }
 
-    let existingLedger: { media_ref: string } | null = null;
-    if (mediaRef) {
-      existingLedger = await db
-        .prepare(
-          `SELECT media_ref FROM publish_ledger
-           WHERE tenant_id = ?1 AND channel_id = ?2 AND platform = ?3 AND media_ref = ?4 AND decision = 'pending'
-           LIMIT 1`,
-        )
-        .bind(workspaceId, job.channel_id, job.provider, mediaRef)
-        .first<{ media_ref: string }>();
-    } else {
-      existingLedger = await db
-        .prepare(
-          `SELECT media_ref FROM publish_ledger
-           WHERE tenant_id = ?1 AND channel_id = ?2 AND platform = ?3 AND decision = 'pending'
-           ORDER BY created_at DESC LIMIT 1`,
-        )
-        .bind(workspaceId, job.channel_id, job.provider)
-        .first<{ media_ref: string }>();
-      mediaRef = existingLedger?.media_ref || job.video_id;
-    }
+    const existingLedger = await db
+      .prepare(
+        `SELECT media_ref FROM publish_ledger
+         WHERE tenant_id = ?1 AND channel_id = ?2 AND platform = ?3 AND media_ref = ?4 AND decision = 'pending'
+         LIMIT 1`,
+      )
+      .bind(workspaceId, job.channel_id, job.provider, mediaRef)
+      .first<{ media_ref: string }>();
 
     if (!existingLedger) {
       const expiresAt = Math.floor(Date.now() / 1000) + 24 * 3600;

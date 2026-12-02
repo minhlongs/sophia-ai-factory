@@ -19,32 +19,48 @@ export const WORKSPACE_ROLE_HIERARCHY: Record<WorkspaceRole, number> = {
 export const ROLE_HIERARCHY = WORKSPACE_ROLE_HIERARCHY;
 
 /**
- * Normalizes input role string to canonical WorkspaceRole (case-insensitive, trimmed).
- * Defaults to fallback ('MEMBER' by default for backward compatibility, or 'VIEWER' for least-privilege).
+ * Parses an input role string into a canonical WorkspaceRole (case-insensitive, trimmed).
+ * Maps canonical 5-tier 'CREATOR' to 'OPERATOR' so creators retain operational/publishing
+ * capabilities without gaining ADMIN approval privileges.
+ * Returns null for unknown, empty, or unsupported roles (fail-closed, zero privilege).
  */
-export function normalizeWorkspaceRole(
-  role: string | null | undefined,
-  fallback: WorkspaceRole = 'MEMBER'
-): WorkspaceRole {
-  if (!role || typeof role !== 'string') return fallback;
+export function parseWorkspaceRole(role: string | null | undefined): WorkspaceRole | null {
+  if (!role || typeof role !== 'string') return null;
   const upper = role.trim().toUpperCase();
   if (upper === 'OWNER' || upper === 'ADMIN' || upper === 'OPERATOR' || upper === 'MEMBER' || upper === 'VIEWER') {
     return upper;
   }
-  return fallback;
+  if (upper === 'CREATOR') {
+    return 'OPERATOR';
+  }
+  return null;
+}
+
+/**
+ * Normalizes input role string to canonical WorkspaceRole (case-insensitive, trimmed).
+ * Fails closed to lowest privilege ('VIEWER') for unknown, empty, or unsupported roles.
+ */
+export function normalizeWorkspaceRole(
+  role: string | null | undefined,
+  fallback: WorkspaceRole = 'VIEWER'
+): WorkspaceRole {
+  return parseWorkspaceRole(role) ?? fallback;
 }
 
 /**
  * Checks if userRole satisfies the minimum requiredRole according to WORKSPACE_ROLE_HIERARCHY.
- * Enforces least-privilege 'VIEWER' normalization for untrusted userRole inputs.
+ * Fails closed (returns false) whenever userRole or requiredRole is unknown, empty, or nullish.
  */
 export function hasMinimumRole(
   userRole: WorkspaceRole | string | null | undefined,
   requiredRole: WorkspaceRole | string | null | undefined
 ): boolean {
-  const normalizedUser = normalizeWorkspaceRole(userRole, 'VIEWER');
-  const normalizedReq = normalizeWorkspaceRole(requiredRole, 'MEMBER');
-  return WORKSPACE_ROLE_HIERARCHY[normalizedUser] >= WORKSPACE_ROLE_HIERARCHY[normalizedReq];
+  const parsedUser = parseWorkspaceRole(userRole);
+  const parsedReq = parseWorkspaceRole(requiredRole);
+  if (!parsedUser || !parsedReq) {
+    return false;
+  }
+  return WORKSPACE_ROLE_HIERARCHY[parsedUser] >= WORKSPACE_ROLE_HIERARCHY[parsedReq];
 }
 
 export class WorkspaceAccessError extends Error {

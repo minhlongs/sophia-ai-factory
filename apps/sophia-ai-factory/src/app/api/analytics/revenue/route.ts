@@ -9,16 +9,14 @@
  *   org_id  — cross-tenant filter    (admin only)
  *
  * RBAC:
- *   Admin / MASTER — full data, org_id filter allowed
- *   ENTERPRISE     — own aggregates only
- *   BASIC/PREMIUM  — 403 (revenue is ENTERPRISE+ feature)
+ *   Platform Admin — full platform-wide snapshot, optional org_id filter allowed
+ *   Non-admin      — 403 (snapshot includes platform-wide prior-period & payment trend data)
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
-import { resolveUserTier } from '@/seed/db/resolve-user-tier';
-import { checkAdmin, canAccessRevenue } from '@/land/analytics/rbac';
+import { checkAdmin } from '@/land/analytics/rbac';
 import { fetchRevenueSnapshot } from '@/land/analytics/queries/revenue-nowpayments';
 import { logger } from '@/seed/utils/logger-utility';
 
@@ -27,7 +25,6 @@ import { logger } from '@/seed/utils/logger-utility';
 
 const revenueQuerySchema = z.object({
   period: z.enum(['30d', '90d', '12m']).default('30d'),
-  org_id: z.string().optional(),
 });
 
 // ── Route handler ───────────────────────────────────────────────────────────
@@ -47,7 +44,6 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const validation = revenueQuerySchema.safeParse({
       period: searchParams.get('period') ?? undefined,
-      org_id: searchParams.get('org_id') ?? undefined,
     });
 
     if (!validation.success) {
@@ -57,39 +53,25 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const { period, org_id } = validation.data;
+    const { period } = validation.data;
 
-    // RBAC
-    const [userTier, isAdmin] = await Promise.all([
-      resolveUserTier(user.id),
-      checkAdmin(user.id),
-    ]);
-
-    if (!canAccessRevenue(userTier, isAdmin)) {
+    // RBAC — platform-wide revenue snapshot (prior-period licenses & payment events) is admin-only
+    const isAdmin = await checkAdmin(user.id);
+    if (!isAdmin) {
       return NextResponse.json(
-        { error: 'Access denied - revenue metrics require ENTERPRISE tier or admin role' },
-        { status: 403 },
-      );
-    }
-
-    // org_id cross-tenant filter is admin-only
-    if (org_id && !isAdmin) {
-      return NextResponse.json(
-        { error: 'Access denied - org_id filter is admin only' },
+        { error: 'Access denied - platform admin role required for revenue analytics' },
         { status: 403 },
       );
     }
 
     logger.info('[Analytics Revenue] Querying snapshot', {
       userId: user.id,
-      userTier,
       isAdmin,
       period,
-      org_id,
     });
 
-    // Fetch snapshot
-    const snapshot = await fetchRevenueSnapshot(period, org_id);
+    // Fetch platform-wide snapshot
+    const snapshot = await fetchRevenueSnapshot(period);
 
     return NextResponse.json({
       ...snapshot,

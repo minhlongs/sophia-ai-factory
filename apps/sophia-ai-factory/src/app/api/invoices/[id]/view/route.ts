@@ -32,7 +32,7 @@ export async function GET(
   }
 
   const { isAdmin } = await isUserAdminWithRole(user);
-  const effectiveAdmin = isAdmin || user.role === 'admin';
+  const effectiveAdmin = isAdmin;
   const gate = await enforceCommercialFeatureForUser(
     user.id,
     'multi_tenant_saas_billing',

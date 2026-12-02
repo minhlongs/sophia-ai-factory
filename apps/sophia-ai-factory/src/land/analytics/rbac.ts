@@ -7,7 +7,6 @@
  */
 
 import { Tier } from '@/seed/types';
-import { resolveUserTier } from '@/seed/db/resolve-user-tier';
 import { verifyLicenseAccess, getUserLicenseNonce } from './rbac-license';
 import {
   resolveAnalyticsAccessMatrix,
@@ -27,16 +26,10 @@ export function getAnalyticsAccess(
 }
 
 /**
- * Check if user is admin (MASTER tier or has admin role)
+ * Check if user is a verified Platform Super Admin (user_profiles.role === 'admin').
+ * Commercial subscription tiers (including MASTER) do NOT grant platform admin status.
  */
 export async function checkAdmin(userId: string): Promise<boolean> {
-  // MASTER tier users are considered admins
-  const tier = await resolveUserTier(userId);
-  if (tier === 'MASTER') {
-    return true;
-  }
-
-  // Check for admin role in user profile
   try {
     const { createServerClient } = await import('@/seed/db/client');
     const db = createServerClient();

@@ -220,9 +220,9 @@ describe('Dual-Rail Affiliate Payout Engine', () => {
       expect(result.vietQrCsv).toBeDefined();
       expect(result.exportedCount).toBe(2);
 
-      // Verify D1 balance deductions were triggered for both partners
+      // Verify D1 balance deduction triggered only for confirmed USDT, NOT prematurely on VietQR CSV export
       expect(updateUsdtBalanceStmt.bind).toHaveBeenCalledWith(10000, expect.any(Number), 'p_usdt');
-      expect(updateVietQrBalanceStmt.bind).toHaveBeenCalledWith(10000, expect.any(Number), 'p_vietqr');
+      expect(updateVietQrBalanceStmt.bind).not.toHaveBeenCalled();
 
       executeMultiPayoutSpy.mockRestore();
     });

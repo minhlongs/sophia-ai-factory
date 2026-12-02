@@ -60,7 +60,7 @@ export default async function LocalizedAdminUnitEconomicsPage({ params }: PagePr
   }
 
   const { isAdmin } = await isUserAdminWithRole(user);
-  if (!isAdmin && user.role !== 'admin') {
+  if (!isAdmin) {
     redirect(`/${locale}/dashboard?error=admin_required`);
   }
 

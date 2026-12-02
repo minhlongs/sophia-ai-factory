@@ -5,18 +5,12 @@
  */
 
 import type { Tier } from '@/seed/types';
-import { resolveUserTier } from '@/seed/db/resolve-user-tier';
 
 /**
- * Check if user is admin (MASTER tier or has admin role)
+ * Check if user is a verified platform admin (explicit admin role in user_profiles).
+ * Subscription tiers (including MASTER) never escalate to platform admin.
  */
 export async function checkAdmin(userId: string): Promise<boolean> {
-  // MASTER tier users are considered admins
-  const tier = await resolveUserTier(userId);
-  if (tier === 'MASTER') {
-    return true;
-  }
-
   // Check for admin role in user profile
   try {
     const { createServerClient } = await import('@/seed/db/client');
