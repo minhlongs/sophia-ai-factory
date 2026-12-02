@@ -6,6 +6,7 @@
 'use server';
 
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { isUserAdminWithRole } from '@/seed/auth/is-user-admin';
 import { getD1 } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
 import { success, failure, type Result } from '@/seed/types/result';
@@ -29,6 +30,10 @@ export async function approveListingAdmin(
     const user = await getCurrentUser();
     if (!user) {
       return failure({ code: 'NOT_AUTHENTICATED', message: 'Authentication required' });
+    }
+    const { isAdmin } = await isUserAdminWithRole(user);
+    if (!isAdmin) {
+      return failure({ code: 'FORBIDDEN', message: 'Platform administrator privileges required' });
     }
     if (!CREATOR_MARKETPLACE_V2_ENABLED) {
       return failure(marketplaceTemporarilyUnavailableError());
@@ -80,6 +85,10 @@ export async function rejectListingAdmin(
     const user = await getCurrentUser();
     if (!user) {
       return failure({ code: 'NOT_AUTHENTICATED', message: 'Authentication required' });
+    }
+    const { isAdmin } = await isUserAdminWithRole(user);
+    if (!isAdmin) {
+      return failure({ code: 'FORBIDDEN', message: 'Platform administrator privileges required' });
     }
     if (!CREATOR_MARKETPLACE_V2_ENABLED) {
       return failure(marketplaceTemporarilyUnavailableError());

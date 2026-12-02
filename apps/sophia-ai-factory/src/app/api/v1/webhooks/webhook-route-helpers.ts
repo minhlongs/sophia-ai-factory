@@ -67,7 +67,9 @@ export async function hasWebhookPermission(
   orgId: string,
   user: { id: string; role?: string },
 ): Promise<boolean> {
-  if (user.role === 'admin') {
+  const { isUserAdminWithRole } = await import('@/seed/auth/is-user-admin');
+  const { isAdmin } = await isUserAdminWithRole({ id: user.id, email: '' });
+  if (isAdmin) {
     return true;
   }
 

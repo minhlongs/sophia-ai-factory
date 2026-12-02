@@ -23,7 +23,7 @@ export async function assertContractAccess(
   }
 
   const { isAdmin } = await isUserAdminWithRole(user);
-  if (isAdmin || user.role === 'admin') {
+  if (isAdmin) {
     return success({ userId: user.id, isAdmin: true });
   }
 

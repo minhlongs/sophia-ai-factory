@@ -22,7 +22,7 @@ export async function evalCampaignRoiAction(params: {
 }): Promise<Result<WtaBiddingResult, ErrorResponse>> {
   try {
     const user = await getCurrentUser();
-    const isAdmin = Boolean(user && (user.role === 'admin' || (await isUserAdmin(user))));
+    const isAdmin = Boolean(user && (await isUserAdmin(user)));
     if (!user || !isAdmin) {
       return failure({
         code: 'UNAUTHORIZED',

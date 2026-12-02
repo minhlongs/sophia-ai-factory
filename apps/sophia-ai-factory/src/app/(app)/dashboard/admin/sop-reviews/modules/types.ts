@@ -27,15 +27,14 @@ export async function checkAdminAccess(): Promise<{
   userId: string | null;
 }> {
   const { getCurrentUser } = await import('@/seed/auth/better-auth-session');
-  const { resolveUserTier } = await import('@/seed/db/resolve-user-tier');
+  const { isUserAdminWithRole } = await import('@/seed/auth/is-user-admin');
 
   const user = await getCurrentUser();
   if (!user) {
     return { hasAccess: false, isAdmin: false, userId: null };
   }
 
-  const tier = await resolveUserTier(user.id);
-  const isAdmin = tier === 'MASTER' || tier === 'ENTERPRISE';
+  const { isAdmin } = await isUserAdminWithRole(user);
 
   return { hasAccess: isAdmin, isAdmin, userId: user.id };
 }

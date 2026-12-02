@@ -22,7 +22,7 @@ export async function assertVaultAccess(
   }
 
   const { isAdmin } = await isUserAdminWithRole(user);
-  if (isAdmin || user.role === 'admin') {
+  if (isAdmin) {
     return success({ userId: user.id, userEmail: user.email, isAdmin: true });
   }
 
