@@ -86,7 +86,7 @@ describe('Phase 9: Customer Onboarding Journey', () => {
 
       expect(mockFetch).toHaveBeenCalledWith('https://api.fal.ai/v1/models?limit=1', expect.objectContaining({
         method: 'GET',
-        headers: { Authorization: 'Key fal-prod-live-key-9999' },
+        headers: { Authorization: 'Key fal-prod-live-key-9999', Accept: 'application/json' },
       }));
     });
 
