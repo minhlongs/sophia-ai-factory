@@ -14,7 +14,7 @@ const APOLLO_RE = /^[A-Za-z0-9_-]{20,}$/;
 const HUNTER_RE = /^[A-Za-z0-9_-]{20,}$/;
 const REPLICATE_RE = /^r8_[A-Za-z0-9_-]{32,}$/;
 const HEYGEN_RE = /^[A-Za-z0-9+/=_-]{16,}$/;
-const DID_EMAIL_PASSWORD_RE = /^[^@\s]+@[^@\s:]+\.[^@\s:]+:[^@\s]+$/;
+const DID_USERNAME_PASSWORD_RE = /^[^:\s]+:\S+$/;
 const DID_BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 
 function testRegex(key: string, regex: RegExp, errorKey: string): ValidatorResult {
@@ -37,12 +37,16 @@ export function validateElevenLabs(key: string): ValidatorResult {
 
 export function validateDID(key: string): ValidatorResult {
   const trimmed = sanitizeCredential(key);
-  if (trimmed.length < MIN_LENGTH) return shortFail();
-  if (DID_EMAIL_PASSWORD_RE.test(trimmed)) {
-    const encoded = safeBase64(trimmed);
-    return encoded === trimmed ? { ok: false, errorKey: 'byok.validate.did.format' } : { ok: true, autoEncoded: encoded };
-  }
-  return DID_BASE64_RE.test(trimmed) ? { ok: true } : { ok: false, errorKey: 'byok.validate.did.format' };
+  const token = trimmed.replace(/^Basic\s+/i, '');
+  if (token.length < MIN_LENGTH) return shortFail();
+  if (DID_USERNAME_PASSWORD_RE.test(token)) return { ok: true, autoEncoded: safeBase64(token) };
+  if (!DID_BASE64_RE.test(token)) return { ok: false, errorKey: 'byok.validate.did.format' };
+  return token === trimmed ? { ok: true } : { ok: true, autoEncoded: token };
+}
+
+export function getDIDAuthHeaders(key: string): { Authorization: string } | null {
+  const validated = validateDID(key);
+  return validated.ok ? { Authorization: `Basic ${validated.autoEncoded ?? sanitizeCredential(key)}` } : null;
 }
 
 export function validateMuapi(key: string): ValidatorResult {

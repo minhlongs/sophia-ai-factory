@@ -7,11 +7,12 @@
  */
 
 import type { ProviderHealthStatus } from '@/tree/byok/provider-health-checker';
+import { getDIDAuthHeaders } from './validators/provider-rules';
 
 export interface ProbeTarget {
   url: string;
   method: 'GET' | 'POST';
-  headers: (k: string) => Record<string, string>;
+  headers: (k: string) => Record<string, string> | null;
 }
 
 export const PROBE_TARGETS: Record<string, ProbeTarget> = {
@@ -35,9 +36,7 @@ export const PROBE_TARGETS: Record<string, ProbeTarget> = {
   'd-id': {
     url: 'https://api.d-id.com/credits',
     method: 'GET',
-    headers: (k) => ({
-      Authorization: `Basic ${k.includes(':') ? Buffer.from(k, 'utf-8').toString('base64') : k.replace(/^Basic\s+/i, '')}`,
-    }),
+    headers: getDIDAuthHeaders,
   },
   heygen: {
     url: 'https://api.heygen.com/v3/users/me',

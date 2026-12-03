@@ -44,7 +44,7 @@ describe('video-generate-visual — visual polling & circuit breaker hardening',
 
     it('polls and returns completed videoUrl when done', async () => {
       vi.spyOn(circuitBreaker, 'shouldAllowRequest').mockReturnValue(true);
-      vi.spyOn(userApiKeyStore, 'lookupUserApiKey').mockResolvedValue({ status: 'FOUND', key: 'test-did-key' });
+      vi.spyOn(userApiKeyStore, 'lookupUserApiKey').mockResolvedValue({ status: 'FOUND', key: 'c3ludGhldGljOnNlY3JldA==' });
       vi.spyOn(didClient, 'createDidTalk').mockResolvedValue({ id: 'talk-123' } as never);
       const recordSuccessSpy = vi.spyOn(circuitBreaker, 'recordSuccess').mockReturnValue({} as never);
 
@@ -65,7 +65,7 @@ describe('video-generate-visual — visual polling & circuit breaker hardening',
 
     it('trips circuit breaker and breaks on non-ok HTTP responses', async () => {
       vi.spyOn(circuitBreaker, 'shouldAllowRequest').mockReturnValue(true);
-      vi.spyOn(userApiKeyStore, 'lookupUserApiKey').mockResolvedValue({ status: 'FOUND', key: 'test-did-key' });
+      vi.spyOn(userApiKeyStore, 'lookupUserApiKey').mockResolvedValue({ status: 'FOUND', key: 'c3ludGhldGljOnNlY3JldA==' });
       vi.spyOn(didClient, 'createDidTalk').mockResolvedValue({ id: 'talk-123' } as never);
       const recordFailureSpy = vi.spyOn(circuitBreaker, 'recordFailure').mockReturnValue({} as never);
 

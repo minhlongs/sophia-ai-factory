@@ -16,6 +16,7 @@
 import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyError } from '@/seed/types/failure-kind';
+import { getDIDAuthHeaders } from '@/tree/byok/key-format-validators';
 
 const DID_TALKS_URL = 'https://api.d-id.com/talks';
 
@@ -57,6 +58,11 @@ export async function createDidTalk(apiKey: string, req: DidTalkRequest): Promis
     } as DidErrorResponse;
   }
 
+  const authHeaders = getDIDAuthHeaders(apiKey);
+  if (!authHeaders) {
+    throw { code: 'did_invalid_key_format', status: 400, message: 'Invalid D-ID key format' } satisfies DidErrorResponse;
+  }
+
   const payload = {
     source_url: req.sourceUrl,
     script: {
@@ -73,7 +79,7 @@ export async function createDidTalk(apiKey: string, req: DidTalkRequest): Promis
     const res = await fetch(DID_TALKS_URL, {
       method: 'POST',
       headers: {
-        Authorization: `Basic ${apiKey}`,
+        ...authHeaders,
         'Content-Type': 'application/json',
         Accept: 'application/json',
       },

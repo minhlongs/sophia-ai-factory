@@ -12,6 +12,7 @@ import {
   validateAnthropic,
   validateElevenLabs,
   validateDID,
+  getDIDAuthHeaders,
   validateMuapi,
   validateApollo,
   validateHunter,
@@ -77,6 +78,24 @@ describe('validateElevenLabs', () => {
 })
 
 describe('validateDID', () => {
+  it.each([
+    'studio-user:synthetic:password',
+    'studio-user:pássword',
+    'user@example.com:secret123',
+  ])('normalizes a Studio credential consistently: %s', (raw) => {
+    const encoded = Buffer.from(raw, 'utf8').toString('base64')
+    expect(validateDID(raw)).toEqual({ ok: true, autoEncoded: encoded })
+    expect(getDIDAuthHeaders(raw)).toEqual({ Authorization: `Basic ${encoded}` })
+    expect(getDIDAuthHeaders(encoded)).toEqual({ Authorization: `Basic ${encoded}` })
+    expect(getDIDAuthHeaders(`Basic ${encoded}`)).toEqual({ Authorization: `Basic ${encoded}` })
+    expect(getDIDAuthHeaders(`basic ${encoded}`)).toEqual({ Authorization: `Basic ${encoded}` })
+  })
+
+  it.each(['', 'Basic ', 'studio-user:', ':synthetic-password', 'Basic Basic c3ludGhldGljOnNlY3JldA=='])('rejects malformed credentials without an auth header: %s', (raw) => {
+    expect(validateDID(raw).ok).toBe(false)
+    expect(getDIDAuthHeaders(raw)).toBeNull()
+  })
+
   it('accepts properly base64-encoded key', () => {
     // Pre-encoded "user@example.com:secret123"
     const encoded = 'dXNlckBleGFtcGxlLmNvbTpzZWNyZXQxMjM='

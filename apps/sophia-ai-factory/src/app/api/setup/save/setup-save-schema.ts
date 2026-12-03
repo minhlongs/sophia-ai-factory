@@ -57,7 +57,7 @@ export const setupSaveSchema = z
   .superRefine((data, ctx) => {
     for (const [field, provider] of Object.entries(PROVIDER_MAP)) {
       const val = data.config[field as keyof typeof data.config];
-      if (val && val.length > 0) {
+      if (val?.trim()) {
         const validation = validateProviderKey(provider as ValidatorProvider, val);
         if (!validation.ok) {
           ctx.addIssue({
@@ -79,7 +79,7 @@ export async function persistConfiguredApiKeys(
   const saved: string[] = [];
   for (const [field, provider] of Object.entries(PROVIDER_MAP)) {
     const value = config[field as keyof SetupConfigInput];
-    if (value && value.length > 0) {
+    if (value?.trim()) {
       const validation = validateProviderKey(provider as ValidatorProvider, value);
       const finalValue = validation.ok && validation.autoEncoded ? validation.autoEncoded : value;
       await setUserApiKey(userId, provider, finalValue);

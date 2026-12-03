@@ -72,9 +72,23 @@ export async function probeProviderApiKey(
   }
 
   try {
+    const headers = target.headers(trimmedKey);
+    if (!headers) {
+      return {
+        ok: false,
+        valid: false,
+        provider,
+        status: 'INVALID',
+        latencyMs: 0,
+        httpStatus: 400,
+        message: 'Invalid D-ID key format. Use the key from D-ID Studio.',
+        message_vi: 'Định dạng khóa D-ID không hợp lệ. Hãy dùng khóa từ D-ID Studio.',
+        maskedKey,
+      };
+    }
     const res = await fetch(target.url, {
       method: target.method,
-      headers: target.headers(trimmedKey),
+      headers,
       signal: AbortSignal.timeout(timeoutMs),
     });
 

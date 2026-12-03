@@ -68,6 +68,21 @@ function makeRequest(body?: unknown): NextRequest {
 }
 
 describe('POST /api/setup/save', () => {
+  it('saves a Studio D-ID pair and leaves whitespace-only optional keys untouched', async () => {
+    mockGetCurrentUser.mockResolvedValue(MOCK_USER as never);
+    const raw = 'studio-user:synthetic:password';
+    const response = await POST(makeRequest({ config: {
+      OPENROUTER_API_KEY: 'sk-or-synthetic-token',
+      DID_API_KEY: raw,
+      HEYGEN_API_KEY: ' \t ',
+      FAL_API_KEY: '',
+    } }));
+    expect(response.status).toBe(200);
+    expect(mockSetUserApiKey).toHaveBeenCalledWith('user-1', 'd-id', Buffer.from(raw).toString('base64'));
+    expect(mockSetUserApiKey).toHaveBeenCalledTimes(2);
+    expect(mockSetUserApiKey).not.toHaveBeenCalledWith('user-1', 'heygen', expect.anything());
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     // Restore default mock implementations after clearAllMocks
