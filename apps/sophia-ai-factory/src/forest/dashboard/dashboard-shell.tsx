@@ -1,26 +1,28 @@
 "use client";
 
 /**
- * Obsidian Cyber-Glass Dashboard Shell Component
- * Layer: forest/dashboard (Infrastructure Orchestrators & UI; imports from @/seed)
+ * Canonical Stitch-Only User Application Shell
+ * Layer: forest/dashboard (Infrastructure Orchestrators & UI)
  *
- * Orchestrates:
- * 1. Canonical DashboardSidebarNav (desktop persistent + mobile drawer)
- * 2. Obsidian TopBar with search, notifications, locale switch, and user profile
- * 3. Responsive main content wrapper with proper topbar & sidebar padding
+ * Single authoritative presentation shell for all authenticated User Workspace
+ * routes outside self-shelled Stitch Golden Views. Reuses the exact approved
+ * U06 Stitch v2 sidebar, workspace selector, header, account strip, and mobile
+ * bottom navigation — zero legacy Obsidian Cyber-Glass sidebar/header/card.
+ *
+ * Preserves: CmdK, Publishing Quiescence, Dual-Theme (mounted-safe), VI/EN
+ * locale switching, RBAC isAdmin link, and mobile safe-area insets.
  *
  * @module forest/dashboard/dashboard-shell
  */
 
 import React, { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { LayoutDashboard, Sparkles, Send, Menu } from "lucide-react";
 import { Link } from "@/navigation";
 import { cn } from "@/seed/utils/cn";
-import { DashboardSidebarNav, type DashboardUserProps } from "./dashboard-sidebar-nav";
-import { DashboardTopBar } from "./dashboard-topbar";
+import { ThemeToggle } from "@/forest/components/theme-toggle";
 import { CmdKPalette } from "../components/cmd-k/cmd-k-palette";
+import type { DashboardUserProps } from "./dashboard-nav-modules";
 
 export interface PublishingQuiescenceSummary {
   readonly active: boolean;
@@ -39,6 +41,74 @@ export interface DashboardShellProps {
   bypassChromeOnDashboardIndex?: boolean;
 }
 
+interface StitchShellNavItem {
+  readonly id: string;
+  readonly href: string;
+  readonly icon: string;
+  readonly labelVi: string;
+  readonly labelEn: string;
+  readonly match: (path: string) => boolean;
+}
+
+const STITCH_USER_NAV_ITEMS: readonly StitchShellNavItem[] = [
+  {
+    id: "dashboard",
+    href: "/dashboard",
+    icon: "dashboard",
+    labelVi: "Tổng quan",
+    labelEn: "Dashboard",
+    match: (p) => /^\/(?:[a-z]{2}\/)?dashboard\/?$/.test(p),
+  },
+  {
+    id: "first-value",
+    href: "/dashboard/first-value",
+    icon: "movie_creation",
+    labelVi: "Tạo Video AI",
+    labelEn: "Video Studio",
+    match: (p) => p.includes("/dashboard/first-value") || p.includes("/dashboard/niche-studio"),
+  },
+  {
+    id: "campaigns",
+    href: "/dashboard/campaigns",
+    icon: "campaign",
+    labelVi: "Chiến dịch",
+    labelEn: "Campaigns",
+    match: (p) => p.includes("/dashboard/campaigns") || p.includes("/dashboard/missions"),
+  },
+  {
+    id: "analytics",
+    href: "/dashboard/youtube/analytics",
+    icon: "monitoring",
+    labelVi: "Phân tích",
+    labelEn: "Analytics",
+    match: (p) => p.includes("/dashboard/youtube"),
+  },
+  {
+    id: "publish",
+    href: "/dashboard/publish/queue",
+    icon: "send",
+    labelVi: "Xuất bản",
+    labelEn: "Publishing",
+    match: (p) => p.includes("/dashboard/publish") || p.includes("/dashboard/approvals"),
+  },
+  {
+    id: "monetization",
+    href: "/dashboard/monetization",
+    icon: "payments",
+    labelVi: "Doanh thu",
+    labelEn: "Monetization",
+    match: (p) => p.includes("/dashboard/monetization") || p.includes("/dashboard/affiliate"),
+  },
+  {
+    id: "settings",
+    href: "/dashboard/settings",
+    icon: "settings",
+    labelVi: "Cài đặt",
+    labelEn: "Settings",
+    match: (p) => p.includes("/dashboard/settings") || p.includes("/setup"),
+  },
+];
+
 export function DashboardShell({
   children,
   user,
@@ -54,11 +124,13 @@ export function DashboardShell({
   const [isCmdKOpen, setIsCmdKOpen] = useState(false);
   const cmdKOpenerRef = useRef<HTMLElement | null>(null);
   const pathnameFromHook = usePathname();
+  const router = useRouter();
   const { resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
   }, []);
+
   const stitchEnvelope = mounted && resolvedTheme === "light" ? "mkt-light" : "mkt-dark";
   const activePath = currentPath || pathnameFromHook || "";
   const isStitchSelfShelledRoute =
@@ -84,6 +156,16 @@ export function DashboardShell({
       if (opener && opener !== document.body && opener.isConnected) {
         requestAnimationFrame(() => opener.focus());
       }
+    }
+  };
+
+  const handleToggleLocale = () => {
+    if (activePath.startsWith("/vi")) {
+      router.push(activePath.replace(/^\/vi/, "/en") || "/en/dashboard");
+    } else if (activePath.startsWith("/en")) {
+      router.push(activePath.replace(/^\/en/, "/vi") || "/vi/dashboard");
+    } else {
+      router.push(`/${isVi ? "en" : "vi"}${activePath || "/dashboard"}`);
     }
   };
 
@@ -115,33 +197,227 @@ export function DashboardShell({
     );
   }
 
+  const displayName = user?.name || user?.email || (isVi ? "Nhà Sáng Lập Sophia" : "Sophia Founder");
+  const tierLabel = user?.tier || "PRO";
+
   return (
     <div
       data-stitch-envelope={stitchEnvelope}
+      data-stitch-shell="canonical-user-shell"
       className={cn(
-        "stitch-v2-scope min-h-dvh bg-[var(--st-background,var(--background))] text-[var(--st-on-surface,var(--foreground))] flex",
+        "stitch-v2-scope min-h-dvh bg-[var(--st-background,var(--background))] text-[var(--st-on-surface,var(--foreground))] font-sans antialiased flex",
         className,
       )}
     >
-      {/* Canonical Sidebar Navigation (Desktop & Mobile Drawer) */}
-      <DashboardSidebarNav
-        currentPath={currentPath}
-        isAdmin={isAdmin}
-        isVi={isVi}
-        user={user}
-        isMobileOpen={isMobileDrawerOpen}
-        onCloseMobile={() => setIsMobileDrawerOpen(false)}
-      />
+      {/* Canonical Stitch Desktop Left Sidebar (256px — matches U06) */}
+      <aside
+        aria-label={isVi ? "Điều hướng không gian làm việc" : "Workspace navigation"}
+        className="hidden lg:flex fixed left-0 top-0 h-full w-64 bg-[var(--st-surface-container-low)] z-40 flex-col pt-6 pb-8 border-r border-[var(--st-outline-variant)]/20"
+      >
+        <div className="px-6 mb-8 flex items-center justify-between">
+          <Link href="/dashboard" className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-[var(--st-primary-container)] flex items-center justify-center">
+              <span
+                className="material-symbols-outlined text-[var(--st-on-primary-container)] text-[20px]"
+                aria-hidden="true"
+              >
+                neurology
+              </span>
+            </div>
+            <span className="text-lg font-semibold text-[var(--st-on-surface)] tracking-tight">
+              Sophia AI
+            </span>
+          </Link>
+        </div>
 
-      {/* Main Content Area (2026 240px Sticky Rail + 64px Sticky TopBar) */}
-      <div className="flex-1 flex flex-col min-h-dvh min-w-0">
-        {/* Executive TopBar */}
-        <DashboardTopBar
-          onOpenMobileDrawer={() => setIsMobileDrawerOpen(true)}
-          onOpenCmdK={enableCmdK ? handleOpenCmdK : undefined}
-          unreadNotificationCount={0}
-          user={user}
-        />
+        {/* Workspace Selector Pill */}
+        <div className="px-4 mb-6">
+          <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-[var(--st-surface-container)] border border-[var(--st-outline-variant)]/30 text-[var(--st-on-surface)]">
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className="material-symbols-outlined text-[var(--st-primary)] text-[18px]"
+                aria-hidden="true"
+              >
+                dns
+              </span>
+              <span className="text-sm font-medium truncate">
+                {isVi ? "Không gian Sophia" : "Sophia Workspace"}
+              </span>
+            </div>
+            <span
+              className="material-symbols-outlined text-[var(--st-on-surface-variant)] text-[16px]"
+              aria-hidden="true"
+            >
+              unfold_more
+            </span>
+          </div>
+        </div>
+
+        {/* Primary Stitch Navigation */}
+        <nav className="flex-1 px-4 space-y-1 overflow-y-auto" aria-label="Primary navigation">
+          {STITCH_USER_NAV_ITEMS.map((item) => {
+            const isActive = item.match(activePath);
+            return (
+              <Link
+                key={item.id}
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={
+                  isActive
+                    ? "flex items-center px-3 py-2.5 rounded-xl bg-[var(--st-primary-container)] text-[var(--st-on-primary-container)] font-semibold transition-all"
+                    : "flex items-center px-3 py-2.5 rounded-xl text-[var(--st-on-surface-variant)] hover:bg-[var(--st-surface-container-high)] hover:text-[var(--st-on-surface)] transition-all"
+                }
+              >
+                <span className="material-symbols-outlined mr-3 text-[20px]" aria-hidden="true">
+                  {item.icon}
+                </span>
+                <span className="text-sm">{isVi ? item.labelVi : item.labelEn}</span>
+              </Link>
+            );
+          })}
+          {isAdmin && (
+            <Link
+              href="/admin"
+              aria-current={activePath.includes("/admin") ? "page" : undefined}
+              className={
+                activePath.includes("/admin")
+                  ? "flex items-center px-3 py-2.5 rounded-xl bg-[var(--st-primary-container)] text-[var(--st-on-primary-container)] font-semibold transition-all"
+                  : "flex items-center px-3 py-2.5 rounded-xl text-[var(--st-on-surface-variant)] hover:bg-[var(--st-surface-container-high)] hover:text-[var(--st-on-surface)] transition-all"
+              }
+            >
+              <span className="material-symbols-outlined mr-3 text-[20px]" aria-hidden="true">
+                shield_person
+              </span>
+              <span className="text-sm">{isVi ? "Quản trị" : "Admin"}</span>
+            </Link>
+          )}
+        </nav>
+
+        {/* Canonical Stitch Account Strip */}
+        <div className="px-4 pt-4 border-t border-[var(--st-outline-variant)]/20">
+          <Link href="/dashboard/settings" className="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-[var(--st-surface-container-high)] transition-colors">
+            <div className="w-8 h-8 rounded-full bg-[var(--st-primary)] flex items-center justify-center shrink-0">
+              <span
+                className="material-symbols-outlined text-[var(--st-on-primary)] text-[18px]"
+                aria-hidden="true"
+              >
+                person
+              </span>
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-medium text-[var(--st-on-surface)] truncate">{displayName}</p>
+              <p className="font-mono text-[11px] text-[var(--st-on-surface-variant)] truncate uppercase">
+                {tierLabel}
+              </p>
+            </div>
+          </Link>
+        </div>
+      </aside>
+
+      {/* Mobile Drawer Overlay */}
+      {isMobileDrawerOpen && (
+        <div
+          data-testid="mobile-drawer-backdrop"
+          className="fixed inset-0 z-50 lg:hidden bg-black/60 backdrop-blur-sm"
+          onClick={() => setIsMobileDrawerOpen(false)}
+          role="presentation"
+        >
+          <aside
+            data-testid="mobile-drawer"
+            className="w-72 max-w-[85vw] h-full bg-[var(--st-surface-container-low)] border-r border-[var(--st-outline-variant)]/20 flex flex-col pt-6 pb-8 px-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-2 mb-6">
+              <Link href="/dashboard" onClick={() => setIsMobileDrawerOpen(false)} className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-[var(--st-primary-container)] flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[var(--st-on-primary-container)] text-[20px]" aria-hidden="true">
+                    neurology
+                  </span>
+                </div>
+                <span className="text-lg font-semibold text-[var(--st-on-surface)]">Sophia AI</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setIsMobileDrawerOpen(false)}
+                aria-label={isVi ? "Đóng menu" : "Close menu"}
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-[var(--st-on-surface-variant)] hover:bg-[var(--st-surface-container-high)]"
+              >
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <nav className="flex-1 space-y-1 overflow-y-auto">
+              {STITCH_USER_NAV_ITEMS.map((item) => {
+                const isActive = item.match(activePath);
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    onClick={() => setIsMobileDrawerOpen(false)}
+                    aria-current={isActive ? "page" : undefined}
+                    className={
+                      isActive
+                        ? "flex items-center px-3 py-3 rounded-xl bg-[var(--st-primary-container)] text-[var(--st-on-primary-container)] font-semibold"
+                        : "flex items-center px-3 py-3 rounded-xl text-[var(--st-on-surface-variant)] hover:bg-[var(--st-surface-container-high)]"
+                    }
+                  >
+                    <span className="material-symbols-outlined mr-3 text-[20px]" aria-hidden="true">{item.icon}</span>
+                    <span className="text-sm">{isVi ? item.labelVi : item.labelEn}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </aside>
+        </div>
+      )}
+
+      {/* Main Column */}
+      <div className="flex-1 flex flex-col min-h-dvh min-w-0 lg:pl-64">
+        {/* Canonical Stitch 64px TopBar */}
+        <header className="sticky top-0 h-16 bg-[var(--st-surface,var(--background))]/85 backdrop-blur-xl z-30 flex items-center justify-between px-4 sm:px-6 lg:px-8 border-b border-[var(--st-outline-variant)]/20">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              data-testid="mobile-drawer-trigger"
+              onClick={() => setIsMobileDrawerOpen(true)}
+              aria-label={isVi ? "Mở menu" : "Open menu"}
+              className="lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl bg-[var(--st-surface-container)] text-[var(--st-on-surface-variant)]"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+            </button>
+            {enableCmdK && (
+              <button
+                type="button"
+                data-testid="dashboard-cmdk-trigger"
+                onClick={handleOpenCmdK}
+                className="flex items-center gap-2 bg-[var(--st-surface-container)] px-3 py-1.5 rounded-xl border border-[var(--st-outline-variant)]/30 text-[var(--st-on-surface-variant)] hover:text-[var(--st-on-surface)] transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+                <span className="text-sm hidden sm:inline">
+                  {isVi ? "Tìm nhanh (⌘K)" : "Quick search (⌘K)"}
+                </span>
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={handleToggleLocale}
+              aria-label="Toggle language"
+              className="h-9 px-3 rounded-xl bg-[var(--st-surface-container)] hover:bg-[var(--st-surface-container-high)] border border-[var(--st-outline-variant)]/30 text-xs font-mono font-semibold text-[var(--st-on-surface)] transition-colors"
+            >
+              {isVi ? "VI" : "EN"}
+            </button>
+            <ThemeToggle />
+            <Link
+              href="/dashboard/settings"
+              aria-label={isVi ? "Cài đặt tài khoản" : "Account settings"}
+              className="w-9 h-9 rounded-xl bg-[var(--st-surface-container)] hover:bg-[var(--st-surface-container-high)] flex items-center justify-center text-[var(--st-on-surface-variant)] transition-colors"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            </Link>
+          </div>
+        </header>
 
         {enableCmdK && (
           <CmdKPalette
@@ -154,7 +430,7 @@ export function DashboardShell({
         {/* Page Content Viewport */}
         <main
           id="main-content"
-          className="flex-1 px-4 sm:px-6 lg:px-8 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-6 max-w-[1600px] w-full mx-auto"
+          className="flex-1 px-4 sm:px-6 lg:px-8 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8 max-w-[1600px] w-full mx-auto"
         >
           {publishingQuiescence && (publishingQuiescence.active || !publishingQuiescence.known) && (
             <div
@@ -170,41 +446,35 @@ export function DashboardShell({
           {children}
         </main>
 
-        {/* M3 Compact (<600px) Bottom Navigation Bar — Real OPC Destinations */}
+        {/* Canonical Stitch Mobile Bottom Navigation Bar */}
         <nav
           aria-label={isVi ? "Điều hướng chính di động" : "Mobile primary navigation"}
-          className="fixed bottom-0 inset-x-0 z-30 flex sm:hidden items-center justify-around border-t border-border bg-[var(--md-sys-color-surface-container-lowest)]/95 backdrop-blur px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
+          className="fixed bottom-0 inset-x-0 z-40 flex lg:hidden items-center justify-around border-t border-[var(--st-outline-variant)]/20 bg-[var(--st-surface,var(--background))]/95 backdrop-blur-xl px-2 pt-1.5 pb-safe"
         >
-          <Link
-            href="/dashboard"
-            aria-current={activePath.endsWith("/dashboard") ? "page" : undefined}
-            className="inline-flex min-h-[44px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] font-medium text-muted-foreground hover:text-foreground aria-[current=page]:bg-primary/15 aria-[current=page]:text-primary"
-          >
-            <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-            <span>{isVi ? "Hôm nay" : "Today"}</span>
-          </Link>
-          <Link
-            href="/dashboard/first-value"
-            aria-current={activePath.includes("/first-value") ? "page" : undefined}
-            className="inline-flex min-h-[44px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] font-medium text-muted-foreground hover:text-foreground aria-[current=page]:bg-primary/15 aria-[current=page]:text-primary"
-          >
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
-            <span>{isVi ? "Tạo video" : "Studio"}</span>
-          </Link>
-          <Link
-            href="/dashboard/publish/queue"
-            aria-current={activePath.includes("/publish/queue") ? "page" : undefined}
-            className="inline-flex min-h-[44px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] font-medium text-muted-foreground hover:text-foreground aria-[current=page]:bg-primary/15 aria-[current=page]:text-primary"
-          >
-            <Send className="h-4 w-4" aria-hidden="true" />
-            <span>{isVi ? "Phân phối" : "Queue"}</span>
-          </Link>
+          {STITCH_USER_NAV_ITEMS.slice(0, 4).map((item) => {
+            const isActive = item.match(activePath);
+            return (
+              <Link
+                key={item.id}
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={
+                  isActive
+                    ? "inline-flex min-h-[44px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] font-semibold bg-[var(--st-primary-container)] text-[var(--st-on-primary-container)]"
+                    : "inline-flex min-h-[44px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] font-medium text-[var(--st-on-surface-variant)]"
+                }
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{item.icon}</span>
+                <span>{isVi ? item.labelVi : item.labelEn}</span>
+              </Link>
+            );
+          })}
           <button
             type="button"
             onClick={() => setIsMobileDrawerOpen(true)}
-            className="inline-flex min-h-[44px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+            className="inline-flex min-h-[44px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] font-medium text-[var(--st-on-surface-variant)]"
           >
-            <Menu className="h-4 w-4" aria-hidden="true" />
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">menu</span>
             <span>{isVi ? "Thêm" : "More"}</span>
           </button>
         </nav>
@@ -212,5 +482,3 @@ export function DashboardShell({
     </div>
   );
 }
-
-export default DashboardShell;

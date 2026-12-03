@@ -71,29 +71,47 @@ describe('DashboardShell adaptive bottom nav & server-projected quiescence banne
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('opens mobile drawer from Compact bottom navigation More button and marks active routes', () => {
-    const { rerender } = render(
-      <DashboardShell isVi currentPath="/vi/dashboard">
-        <div>Today</div>
+  it('opens mobile drawer from Compact bottom navigation More button and marks active routes in canonical Stitch shell', () => {
+    const { container, rerender } = render(
+      <DashboardShell isVi currentPath="/vi/dashboard/youtube/analytics">
+        <div>Analytics</div>
       </DashboardShell>,
     );
-    expect(screen.getByTestId('sidebar-state').textContent).toBe('drawer-closed');
+    expect(container.querySelector('[data-stitch-shell="canonical-user-shell"]')).not.toBeNull();
+    expect(screen.queryByTestId('sidebar-state')).toBeNull();
+    expect(screen.queryByTestId('mobile-drawer')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Thêm' }));
-    expect(screen.getByTestId('sidebar-state').textContent).toBe('drawer-open');
+    expect(screen.getByTestId('mobile-drawer')).toBeDefined();
 
     rerender(
-      <DashboardShell isVi={false} currentPath="/en/dashboard/first-value">
-        <div>Studio</div>
+      <DashboardShell isVi={false} currentPath="/en/dashboard/youtube/analytics">
+        <div>Analytics</div>
       </DashboardShell>,
     );
-    expect(screen.getByRole('link', { name: 'Studio' }).getAttribute('aria-current')).toBe('page');
+    const analyticsLinks = screen.getAllByRole('link', { name: 'Analytics' });
+    expect(analyticsLinks.some((el) => el.getAttribute('aria-current') === 'page')).toBe(true);
 
     rerender(
-      <DashboardShell isVi={false} currentPath="/en/dashboard/publish/queue">
-        <div>Queue</div>
+      <DashboardShell isVi={false} currentPath="/en/dashboard/campaigns">
+        <div>Campaigns</div>
       </DashboardShell>,
     );
-    expect(screen.getByRole('link', { name: 'Queue' }).getAttribute('aria-current')).toBe('page');
+    const campaignLinks = screen.getAllByRole('link', { name: 'Campaigns' });
+    expect(campaignLinks.some((el) => el.getAttribute('aria-current') === 'page')).toBe(true);
+  });
+
+  it('exercises locale toggle, mobile drawer close button, and conditional admin nav link', () => {
+    render(
+      <DashboardShell isVi isAdmin currentPath="/vi/dashboard/youtube/analytics">
+        <div>Analytics</div>
+      </DashboardShell>,
+    );
+    expect(screen.getByRole('link', { name: 'Quản trị' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle language' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm' }));
+    expect(screen.getByTestId('mobile-drawer')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng menu' }));
+    expect(screen.queryByTestId('mobile-drawer')).toBeNull();
   });
 });
 
