@@ -3,6 +3,7 @@
  * Layer: TREE (Business Logic)
  */
 
+import { bytesToBase64 } from '../crypto/types';
 import type { ValidatorResult } from './types';
 
 const ZERO_WIDTH_AND_BOM_RE = new RegExp('[\\u200B-\\u200D\\uFEFF]', 'g');
@@ -21,18 +22,9 @@ export function sanitizeCredential(value: string): string {
     .trim();
 }
 
-/**
- * Base64-encode using browser-safe btoa when available, Buffer fallback for tests.
- * Returns the value as-is if encoding fails (caller falls back to "invalid").
- */
+/** Encode the UTF-8 bytes consistently in the browser and Worker. */
 export function safeBase64(value: string): string {
-  try {
-    if (typeof btoa === 'function') return btoa(value);
-    // Node.js fallback (Vitest env)
-    return Buffer.from(value, 'utf-8').toString('base64');
-  } catch {
-    return value;
-  }
+  return bytesToBase64(new TextEncoder().encode(value));
 }
 
 export function shortFail(): ValidatorResult {

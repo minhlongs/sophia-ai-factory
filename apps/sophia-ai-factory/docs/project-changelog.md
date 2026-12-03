@@ -1,5 +1,10 @@
 # Project Changelog
 
+## 2026-12-04 — D-ID Setup Wizard
+
+- **EN:** Continue now accepts the same D-ID Studio key as Verify, even when the username is not an email address. Keys still go to the encrypted vault; leaving optional fields blank keeps previously saved keys.
+- **VI:** Nút Tiếp tục hiện chấp nhận cùng khóa D-ID Studio như nút Xác minh, kể cả khi tên người dùng không phải địa chỉ email. Khóa vẫn được lưu trong kho mã hóa; để trống các mục không bắt buộc sẽ giữ nguyên khóa đã lưu.
+
 ## 2026-12-03 — ElevenLabs verification correction (not deployed / chưa triển khai)
 
 - **EN:** Unrecognized or unreadable ElevenLabs HTTP 400 responses now remain unverified instead of being labeled as invalid keys. Recognized invalid-key and quota responses retain their distinct handling. Other providers are unchanged. The actual account failure still requires an authenticated verification; no paid speech generation was performed.

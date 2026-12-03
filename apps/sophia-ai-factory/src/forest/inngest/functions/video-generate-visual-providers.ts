@@ -6,6 +6,7 @@
 
 import { logger } from '@/seed/utils/logger-utility';
 import { lookupUserApiKey } from '@/tree/byok/user-api-key-store';
+import { getDIDAuthHeaders } from '@/tree/byok/key-format-validators';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyHttpStatus, classifyError } from '@/seed/types/failure-kind';
 import { createDidTalk } from '@/forest/did/did-client';
@@ -43,6 +44,8 @@ export async function pollDidVideo(
     return { videoUrl: null, provider: 'd-id' };
   }
   const didKey = didLookup.key;
+  const headers = getDIDAuthHeaders(didKey);
+  if (!headers) return { videoUrl: null, provider: 'd-id' };
 
   let talkId: string;
   try {
@@ -66,7 +69,7 @@ export async function pollDidVideo(
 
     try {
       const pollRes = await fetch(`https://api.d-id.com/talks/${talkId}`, {
-        headers: { Authorization: `Basic ${didKey}` },
+        headers,
         signal: AbortSignal.timeout(30_000),
       });
 

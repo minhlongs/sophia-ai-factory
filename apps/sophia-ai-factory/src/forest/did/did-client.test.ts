@@ -27,7 +27,7 @@ describe('createDidTalk', () => {
       new Response(JSON.stringify({ id: 'talk_abc', status: 'created' }), { status: 201 }),
     )
 
-    const result = await createDidTalk('basic-key', {
+    const result = await createDidTalk('c3ludGhldGljOnNlY3JldA==', {
       sourceUrl: 'https://r2.example/p.png',
       script: 'Hello',
     })
@@ -38,9 +38,24 @@ describe('createDidTalk', () => {
     const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ id: 't' }), { status: 201 }))
 
-    await createDidTalk('my-key', { sourceUrl: 'https://x/p.png', script: 'hi' })
+    await createDidTalk('c3ludGhldGljOnNlY3JldA==', { sourceUrl: 'https://x/p.png', script: 'hi' })
     const args = fetchMock.mock.calls[0]
-    expect((args[1] as RequestInit).headers).toMatchObject({ Authorization: 'Basic my-key' })
+    expect((args[1] as RequestInit).headers).toMatchObject({ Authorization: 'Basic c3ludGhldGljOnNlY3JldA==' })
+  })
+
+  it.each(['synthetic:secret', 'Basic c3ludGhldGljOnNlY3JldA=='])('normalizes credentials before generating a talk: %s', async (key) => {
+    const fetchMock = vi.mocked(globalThis.fetch)
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ id: 't' }), { status: 201 }))
+    await createDidTalk(key, { sourceUrl: 'https://x/p.png', script: 'hi' })
+    expect(fetchMock).toHaveBeenCalledWith('https://api.d-id.com/talks', expect.objectContaining({
+      headers: expect.objectContaining({ Authorization: 'Basic c3ludGhldGljOnNlY3JldA==' }),
+    }))
+  })
+
+  it('rejects malformed credentials without calling the provider', async () => {
+    await expect(createDidTalk('invalid-key', { sourceUrl: 'https://x/p.png', script: 'hi' }))
+      .rejects.toMatchObject({ code: 'did_invalid_key_format', status: 400 })
+    expect(globalThis.fetch).not.toHaveBeenCalled()
   })
 
   it('throws DidErrorResponse on non-2xx', async () => {
@@ -48,7 +63,7 @@ describe('createDidTalk', () => {
     fetchMock.mockResolvedValueOnce(new Response('forbidden', { status: 403 }))
 
     await expect(
-      createDidTalk('bad-key', { sourceUrl: 'https://x/p.png', script: 'hi' }),
+      createDidTalk('c3ludGhldGljOnNlY3JldA==', { sourceUrl: 'https://x/p.png', script: 'hi' }),
     ).rejects.toMatchObject({ code: 'did_403', status: 403 })
   })
 
@@ -57,7 +72,7 @@ describe('createDidTalk', () => {
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ status: 'created' }), { status: 201 }))
 
     await expect(
-      createDidTalk('key', { sourceUrl: 'https://x/p.png', script: 'hi' }),
+      createDidTalk('c3ludGhldGljOnNlY3JldA==', { sourceUrl: 'https://x/p.png', script: 'hi' }),
     ).rejects.toMatchObject({ code: 'did_no_id' })
   })
 
@@ -65,7 +80,7 @@ describe('createDidTalk', () => {
     const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ id: 't' }), { status: 201 }))
 
-    await createDidTalk('key', { sourceUrl: 'https://x/p.png', script: 'hi' })
+    await createDidTalk('c3ludGhldGljOnNlY3JldA==', { sourceUrl: 'https://x/p.png', script: 'hi' })
     const body = JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)
     expect(body.script.provider.voice_id).toBe('en-US-JennyNeural')
   })

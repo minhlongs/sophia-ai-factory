@@ -16,6 +16,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { lookupUserApiKey, type ByokProvider } from '@/tree/byok/user-api-key-store';
+import { getDIDAuthHeaders } from '@/tree/byok/key-format-validators';
 import { logger } from '@/seed/utils/logger-utility';
 import { globalRateLimiter, getClientIpIdentifier, createRateLimitResponse } from '@/forest/middleware/rate-limiter';
 
@@ -27,7 +28,7 @@ const Body = z.object({
 
 interface TestUrlSpec {
   url: string;
-  authHeader: (key: string) => Record<string, string>;
+  authHeader: (key: string) => Record<string, string> | null;
 }
 
 // Hunter excluded: ?api_key= leaks via wrangler tail logs. Validate via mission call instead.
@@ -49,7 +50,7 @@ const TEST_ENDPOINT: Record<TestableProvider, TestUrlSpec> = {
   },
   'd-id': {
     url: 'https://api.d-id.com/credits',
-    authHeader: (k) => ({ Authorization: `Basic ${k}` }),
+    authHeader: getDIDAuthHeaders,
   },
   muapi: {
     url: 'https://api.muapi.ai/v1/account',
@@ -118,13 +119,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const stored = lookup.key;
 
   const spec = TEST_ENDPOINT[provider];
+  const headers = spec.authHeader(stored);
+  if (!headers) {
+    return NextResponse.json({ ok: false, error: 'Invalid D-ID key format' }, { status: 400 });
+  }
   const t0 = Date.now();
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8_000);
     const res = await fetch(spec.url, {
       method: 'GET',
-      headers: spec.authHeader(stored),
+      headers,
       signal: controller.signal,
     });
     clearTimeout(timer);
