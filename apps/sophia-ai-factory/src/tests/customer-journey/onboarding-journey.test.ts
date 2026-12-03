@@ -113,7 +113,11 @@ describe('Phase 9: Customer Onboarding Journey', () => {
 
     it('probes real upstream for elevenlabs with xi-api-key header', async () => {
       vi.mocked(getCurrentUser).mockResolvedValue({ id: 'usr_ceo_1', email: 'ceo@test.com' } as never);
-      const mockFetch = vi.fn().mockResolvedValue({ ok: true, status: 200 } as Response);
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ user_id: 'synthetic-elevenlabs-user' }),
+      } as Response);
       global.fetch = mockFetch;
 
       const req = new NextRequest('http://localhost/api/setup-wizard/validate-key', {

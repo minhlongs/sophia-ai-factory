@@ -17,6 +17,12 @@ import {
   type ProbeResult,
   type ProbeTarget,
 } from './provider-probe-endpoints';
+import {
+  classifyElevenLabsHttp400,
+  elevenLabsResult,
+  elevenLabsUnknownResult,
+  validateElevenLabsUserResponse,
+} from './elevenlabs-probe-response';
 
 export { PROBE_TARGETS, type ProbeResult, type ProbeTarget };
 
@@ -81,6 +87,17 @@ export async function probeProviderApiKey(
     });
 
     if (isProbeOk) {
+      if (provider === 'elevenlabs') {
+        let payload: unknown;
+        try {
+          payload = await res.json();
+        } catch {
+          return elevenLabsUnknownResult(provider, maskedKey, latencyMs, res.status);
+        }
+        if (!validateElevenLabsUserResponse(payload)) {
+          return elevenLabsUnknownResult(provider, maskedKey, latencyMs, res.status);
+        }
+      }
       if (provider === 'openrouter' && typeof res.json === 'function') {
         const payload = (await res.json().catch(() => null)) as {
           data?: { limit?: number | null; limit_remaining?: number | null };
@@ -128,6 +145,19 @@ export async function probeProviderApiKey(
           : 'Kết nối thành công và khóa đang hoạt động',
         maskedKey,
       };
+    }
+
+    if (provider === 'elevenlabs' && res.status === 400) {
+      let payload: unknown;
+      try {
+        payload = await res.json();
+      } catch {
+        payload = null;
+      }
+      const classification = classifyElevenLabsHttp400(payload);
+      if (classification) {
+        return elevenLabsResult(provider, maskedKey, latencyMs, classification, res.status);
+      }
     }
 
     const isInvalidKey = res.status === 401;
