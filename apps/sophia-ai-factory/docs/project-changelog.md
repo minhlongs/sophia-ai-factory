@@ -1,5 +1,10 @@
 # Project Changelog
 
+## 2026-12-03 — ElevenLabs verification correction (not deployed / chưa triển khai)
+
+- **EN:** Unrecognized or unreadable ElevenLabs HTTP 400 responses now remain unverified instead of being labeled as invalid keys. Recognized invalid-key and quota responses retain their distinct handling. Other providers are unchanged. The actual account failure still requires an authenticated verification; no paid speech generation was performed.
+- **VI:** Khi ElevenLabs trả về lỗi 400 không xác định hoặc không đọc được, Sophia giữ trạng thái chưa xác minh thay vì kết luận khóa sai. Lỗi khóa sai và hết hạn mức đã nhận diện vẫn được xử lý riêng. Các nhà cung cấp khác không thay đổi. Cần xác minh trong phiên đăng nhập để biết nguyên nhân thực tế; chưa tạo giọng nói có tính phí.
+
 **Last Updated:** 2026-10-11 | **Current Version:** 1.63.0 | **Honest Score:** 100/100 (Supreme Customer Operational Independence)
 
 ---
