@@ -317,6 +317,7 @@ export function DashboardShell({
       {/* Mobile Drawer Overlay */}
       {isMobileDrawerOpen && (
         <div
+          data-testid="mobile-drawer-backdrop"
           className="fixed inset-0 z-50 lg:hidden bg-black/60 backdrop-blur-sm"
           onClick={() => setIsMobileDrawerOpen(false)}
           role="presentation"
@@ -386,7 +387,7 @@ export function DashboardShell({
             {enableCmdK && (
               <button
                 type="button"
-                data-testid="cmdk-trigger"
+                data-testid="dashboard-cmdk-trigger"
                 onClick={handleOpenCmdK}
                 className="flex items-center gap-2 bg-[var(--st-surface-container)] px-3 py-1.5 rounded-xl border border-[var(--st-outline-variant)]/30 text-[var(--st-on-surface-variant)] hover:text-[var(--st-on-surface)] transition-colors"
               >
