@@ -31,6 +31,7 @@ vi.mock('@/seed/utils/logger-utility', () => ({
 }));
 vi.mock('@/tree/clients/muapi-media-client', () => ({
   submitMediaJob: mocks.submitMediaJob,
+  estimateMuApiCost: vi.fn(() => 0.24),
   getJobStatus: mocks.getJobStatus,
   isModelSupported: (type: string, model: string) =>
     (type === 'video' && model === 'kling-3.0') || (type === 'audio' && model === 'suno-v4'),

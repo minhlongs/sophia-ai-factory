@@ -201,3 +201,14 @@ describe('sanitizeCredential', () => {
     expect(sanitizeCredential('key-\x00value\x0F-1234\x1F56')).toBe('key-value-123456')
   })
 })
+
+
+describe('fal-ai opaque credential format', () => {
+  it.each(['synthetic-id:synthetic-secret', 'opaque_synthetic_token', 'key-legacy-synthetic'])('accepts printable opaque tokens without claiming authentication', (key) => {
+    expect(validateProviderKey('fal-ai', key).ok).toBe(true)
+  })
+
+  it.each(['short', 'synthetic token', 'synthetic\nkey-token', 'synthetic\x00key-token', 'x'.repeat(4097)])('rejects invalid or oversized tokens', (key) => {
+    expect(validateProviderKey('fal-ai', key).ok).toBe(false)
+  })
+})

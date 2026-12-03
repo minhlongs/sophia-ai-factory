@@ -98,6 +98,24 @@ export function ExtraProviders({
           isRevoking={revokingProvider === 'fal-ai'}
         />
       </div>
+
+      <div className="mt-4">
+        <ApiKeyInput
+          id="heygen"
+          label={`${t('heygen.label')}  (${t('heygen.optionalBadge')})`}
+          value={config.HEYGEN_API_KEY ?? ''}
+          onChange={(v) => updateConfig('HEYGEN_API_KEY', v)}
+          onVerify={() => verifyKey('heygen', 'HEYGEN_API_KEY', config.HEYGEN_API_KEY ?? '')}
+          status={status.HEYGEN_API_KEY ?? 'idle'}
+          errorMessage={errors.HEYGEN_API_KEY}
+          placeholder={t('heygen.placeholder')}
+          helpText={t('heygen.help')}
+          latency={latencies?.HEYGEN_API_KEY}
+          saved={savedProviders.includes('heygen')}
+          onRevoke={onRevokeProvider ? () => onRevokeProvider('heygen', 'HEYGEN_API_KEY') : undefined}
+          isRevoking={revokingProvider === 'heygen'}
+        />
+      </div>
     </>
   );
 }

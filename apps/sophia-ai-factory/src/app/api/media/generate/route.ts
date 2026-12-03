@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import {
   submitMediaJob,
+  estimateMuApiCost,
   isModelSupported,
   SUPPORTED_MODELS,
   type MediaType,
@@ -116,6 +117,13 @@ export async function POST(req: NextRequest) {
         },
         { status: 422 },
       )
+    }
+
+    // Closed before quota reservation: no authoritative quote/spend grant issuer exists.
+    // Client prices/approval, BYOK ownership and MCU quota cannot authorize external spend.
+    if (estimateMuApiCost(type, model, parsed.data.duration) === undefined) {
+      return NextResponse.json({ error: 'Trusted MuAPI pricing and spending authorization required',
+        code: 'COST_AUTHORIZATION_REQUIRED' }, { status: 403 })
     }
 
     const d1 = await getD1()

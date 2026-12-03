@@ -235,6 +235,12 @@
         "help": "Get your key at replicate.com/account/api-tokens",
         "optionalBadge": "Add later"
       },
+      "heygen": {
+        "label": "HeyGen API Key (Avatar)",
+        "placeholder": "HeyGen API token",
+        "help": "Get your key at app.heygen.com → Settings.",
+        "optionalBadge": "Add later"
+      },
       "falai": {
         "label": "fal-ai API Key (Images)",
         "placeholder": "key-...",

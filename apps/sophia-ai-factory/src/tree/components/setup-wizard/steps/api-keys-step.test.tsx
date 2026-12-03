@@ -34,6 +34,7 @@ vi.mock('next-intl', () => ({
       'replicate.placeholder': 'r8_...',
       'replicate.help': 'Get your key at replicate.com/account/api-tokens',
       'replicate.optionalBadge': 'Add later',
+      'heygen.label': 'HeyGen API Key (Avatar)',
       'falai.label': 'fal-ai API Key (Images)',
       'falai.placeholder': 'key-...',
       'falai.help': 'Get your key at fal.ai/dashboard/keys',
@@ -86,7 +87,7 @@ describe('ApiKeysStep', () => {
     expect(screen.getByText('Enter API keys for the AI services powering Sophia.')).toBeDefined();
   });
 
-  it('renders all 7 provider fields', () => {
+  it('renders all 8 provider fields', () => {
     render(
       <ApiKeysStep
         config={defaultConfig}
@@ -106,7 +107,7 @@ describe('ApiKeysStep', () => {
     expect(screen.getByLabelText(/fal-ai API Key/i)).toBeDefined();
   });
 
-  it('does not render HeyGen field (removed from provider list)', () => {
+  it('renders HeyGen password field in the active wizard', () => {
     render(
       <ApiKeysStep
         config={defaultConfig}
@@ -117,7 +118,9 @@ describe('ApiKeysStep', () => {
         onNext={vi.fn()}
       />
     );
-    expect(screen.queryByLabelText(/HeyGen/i)).toBeNull();
+    expect(screen.getByLabelText(/HeyGen/i).getAttribute('type')).toBe('password');
+    fireEvent.change(screen.getByLabelText(/HeyGen/i), { target: { value: 'synthetic-heygen-token' } });
+    expect(mockUpdateConfig).toHaveBeenCalledWith('HEYGEN_API_KEY', 'synthetic-heygen-token');
   });
 
   it('renders the Anthropic field with correct label', () => {
@@ -165,7 +168,7 @@ describe('ApiKeysStep', () => {
 
     // Render order: openrouter(0), elevenlabs(1), did(2), anthropic(3), muapi(4), replicate(5), fal-ai(6)
     const verifyButtons = screen.getAllByText('Verify');
-    expect(verifyButtons.length).toBe(7);
+    expect(verifyButtons.length).toBe(8);
     fireEvent.click(verifyButtons[3]);
     expect(mockVerifyKey).toHaveBeenCalledWith('anthropic', 'ANTHROPIC_API_KEY', 'sk-ant-test-123');
   });
@@ -180,6 +183,7 @@ describe('ApiKeysStep', () => {
       MUAPI_API_KEY: 'key5',
       REPLICATE_API_KEY: 'key6',
       FAL_API_KEY: 'key7',
+      HEYGEN_API_KEY: 'key8',
     };
     render(
       <ApiKeysStep
@@ -193,7 +197,7 @@ describe('ApiKeysStep', () => {
     );
 
     const verifyButtons = screen.getAllByText('Verify');
-    expect(verifyButtons.length).toBe(7);
+    expect(verifyButtons.length).toBe(8);
 
     fireEvent.click(verifyButtons[0]);
     expect(mockVerifyKey).toHaveBeenCalledWith('openrouter', 'OPENROUTER_API_KEY', 'key1');
@@ -215,6 +219,8 @@ describe('ApiKeysStep', () => {
 
     fireEvent.click(verifyButtons[6]);
     expect(mockVerifyKey).toHaveBeenCalledWith('fal-ai', 'FAL_API_KEY', 'key7');
+    fireEvent.click(verifyButtons[7]);
+    expect(mockVerifyKey).toHaveBeenCalledWith('heygen', 'HEYGEN_API_KEY', 'key8');
   });
 
   it('renders saved badges and triggers revoke when savedProviders are provided', () => {

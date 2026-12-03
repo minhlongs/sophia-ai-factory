@@ -79,7 +79,7 @@ export function useSetupWizard() {
         }
         return true;
       }
-      setStatus(prev => ({ ...prev, [keyName]: 'invalid' }));
+      setStatus(prev => ({ ...prev, [keyName]: result.unverified ? 'idle' : 'invalid' }));
       setErrors(prev => ({ ...prev, [keyName]: result.errorMessage || t('errors.verificationFailed') }));
       clearReceiptForKey(keyName);
       return false;

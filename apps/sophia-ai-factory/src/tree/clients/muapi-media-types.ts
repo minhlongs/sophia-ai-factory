@@ -5,10 +5,10 @@
 
 import { SUPPORTED_IMAGE_MODELS } from '@/seed/config/tiers/supported-image-models';
 
-export const MUAPI_BASE = 'https://api.muapi.ai/v1';
+export const MUAPI_BASE = 'https://api.muapi.ai/api/v1';
 
 export type MediaType = 'image' | 'video' | 'audio';
-export type JobStatus = 'pending' | 'processing' | 'completed' | 'failed';
+export type JobStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled';
 
 /**
  * Explicit funding source for every MuAPI transport call.
@@ -65,7 +65,7 @@ export const SUPPORTED_MODELS: Record<MediaType, string[]> = {
 };
 
 /**
- * Resolves the bearer credential from an explicit `MuApiFunding` union.
+ * Resolves the API credential from an explicit `MuApiFunding` union.
  *
  * - `{ fund: 'byok', apiKey }` never reads `process.env.MUAPI_API_KEY`; blank
  *   or non-string `apiKey` values fail closed with `NO_API_KEY`.
@@ -154,6 +154,8 @@ export function normalizeMuApiJobStatus(
   if (!normalized) {
     return fallback ?? null;
   }
+  if (normalized === 'queued') return 'pending';
+  if (normalized === 'cancelled') return 'cancelled';
   if (
     normalized === 'pending' ||
     normalized === 'processing' ||

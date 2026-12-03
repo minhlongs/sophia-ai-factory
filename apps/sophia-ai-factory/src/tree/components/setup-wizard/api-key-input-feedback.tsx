@@ -68,6 +68,12 @@ export function ApiKeyStatusMessages({
         </p>
       )}
 
+      {status === 'idle' && errorMessage && (
+        <p role="alert" className="text-xs text-muted-foreground mt-1">
+          {errorMessage}
+        </p>
+      )}
+
       {status === 'invalid' && errorMessage && (
         <p className="text-xs text-destructive mt-1 flex items-center gap-1.5 font-medium">
           <XCircle className="w-3.5 h-3.5 shrink-0" />
