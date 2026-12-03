@@ -84,7 +84,9 @@ describe("Director's Control Deck Design System Verification", () => {
     // The shell surface comes from the semantic token. `--background` in `.dark`
     // already resolves to #090A10, so a `dark:bg-[#…]` literal would only freeze
     // the component against a future theme change (same invariant as card/table).
-    expect(dashboardShellTsx).toContain('bg-background text-foreground');
+    expect(dashboardShellTsx).toContain(
+      'bg-[var(--st-background,var(--background))] text-[var(--st-on-surface,var(--foreground))]',
+    );
     expect(dashboardShellTsx).not.toMatch(/dark:bg-\[#[0-9a-fA-F]{6}\]/);
     expect(dashboardShellTsx).not.toMatch(/dark:text-\[#[0-9a-fA-F]{6}\]/);
     expect(marketingNavTsx).toContain('studio-glass');
