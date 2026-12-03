@@ -99,6 +99,20 @@ describe('DashboardShell adaptive bottom nav & server-projected quiescence banne
     const campaignLinks = screen.getAllByRole('link', { name: 'Campaigns' });
     expect(campaignLinks.some((el) => el.getAttribute('aria-current') === 'page')).toBe(true);
   });
+
+  it('exercises locale toggle, mobile drawer close button, and conditional admin nav link', () => {
+    render(
+      <DashboardShell isVi isAdmin currentPath="/vi/dashboard/youtube/analytics">
+        <div>Analytics</div>
+      </DashboardShell>,
+    );
+    expect(screen.getByRole('link', { name: 'Quản trị' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle language' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm' }));
+    expect(screen.getByTestId('mobile-drawer')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng menu' }));
+    expect(screen.queryByTestId('mobile-drawer')).toBeNull();
+  });
 });
 
 describe('PilotWorkspaceShell fail-closed engines shortcut', () => {
