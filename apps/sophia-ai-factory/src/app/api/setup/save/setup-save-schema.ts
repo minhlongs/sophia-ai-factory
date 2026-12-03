@@ -15,10 +15,12 @@ export const PROVIDER_MAP: Record<string, ByokProvider> = {
   ANTHROPIC_API_KEY: 'anthropic',
   ELEVENLABS_API_KEY: 'elevenlabs',
   DID_API_KEY: 'd-id',
+  HEYGEN_API_KEY: 'heygen',
   MUAPI_API_KEY: 'muapi',
   APOLLO_API_KEY: 'apollo',
   HUNTER_API_KEY: 'hunter',
   REPLICATE_API_KEY: 'replicate',
+  FAL_API_KEY: 'fal-ai',
 };
 
 const optionalSanitizedKey = () =>
@@ -34,10 +36,13 @@ export const setupSaveSchema = z
       ANTHROPIC_API_KEY: optionalSanitizedKey(),
       ELEVENLABS_API_KEY: optionalSanitizedKey(),
       DID_API_KEY: optionalSanitizedKey(),
+      HEYGEN_API_KEY: optionalSanitizedKey(),
       MUAPI_API_KEY: optionalSanitizedKey(),
       APOLLO_API_KEY: optionalSanitizedKey(),
       HUNTER_API_KEY: optionalSanitizedKey(),
       REPLICATE_API_KEY: optionalSanitizedKey(),
+      // Preserve opaque fal tokens so validation rejects embedded controls rather than rewriting them.
+      FAL_API_KEY: z.string().optional(),
     }),
   })
   .refine(

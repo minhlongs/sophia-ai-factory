@@ -6,7 +6,6 @@
 
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyError } from '@/seed/types/failure-kind';
-import { toError } from '@/seed/utils/to-error';
 import {
   MUAPI_BASE,
   resolveMuApiFunding,
@@ -24,81 +23,38 @@ import {
  * credentials by omitting an argument.
  */
 export async function getJobStatus(
-  jobId: string,
-  funding: MuApiFunding,
+  jobId: string, funding: MuApiFunding, context?: { type: MediaType; model: string },
 ): Promise<MediaGenerationResult> {
-  const resolvedFunding = resolveMuApiFunding(funding);
-  if (!resolvedFunding.ok) {
-    return {
-      success: false,
-      error: resolvedFunding.error,
-      code: resolvedFunding.code,
-    };
-  }
-
-  if (!isSafeMuApiJobId(jobId)) {
-    return {
-      success: false,
-      error: 'Invalid jobId',
-      code: 'INVALID_JOB_ID',
-    };
-  }
-
-  const keyRef = await resolveMuApiBreakerKeyRef(resolvedFunding);
-  if (!shouldAllowRequest('muapi', keyRef)) {
-    return { success: false, error: 'Circuit breaker open for muapi' };
-  }
+  const resolved = resolveMuApiFunding(funding);
+  if (!resolved.ok) return { success: false, code: resolved.code, error: resolved.error };
+  if (!isSafeMuApiJobId(jobId)) return { success: false, code: 'INVALID_JOB_ID', error: 'Invalid jobId' };
+  const keyRef = await resolveMuApiBreakerKeyRef(resolved);
+  if (!shouldAllowRequest('muapi', keyRef)) return { success: false, error: 'Circuit breaker open for muapi' };
   try {
-    const res = await fetch(`${MUAPI_BASE}/jobs/${encodeURIComponent(jobId)}`, {
-      headers: { Authorization: `Bearer ${resolvedFunding.apiKey}` },
-      signal: AbortSignal.timeout(10_000),
+    const response = await fetch(`${MUAPI_BASE}/predictions/${encodeURIComponent(jobId)}/result`, {
+      headers: { 'x-api-key': resolved.apiKey }, signal: AbortSignal.timeout(10_000),
     });
-
-    if (!res.ok) {
-      return { success: false, error: `MuAPI ${res.status}` };
+    if (!response.ok) {
+      recordFailure('muapi', classifyError({ status: response.status }), keyRef);
+      return { success: false, error: `MuAPI error: ${response.status}` };
     }
-
-    const data = (await res.json()) as {
-      id?: unknown;
-      status?: unknown;
-      type?: unknown;
-      model?: unknown;
-      result_url?: string;
-      thumbnail_url?: string;
-      progress?: number;
-      error?: string;
-      created_at?: string;
-      completed_at?: string;
-    } | null;
-
-    const resolvedId = typeof data?.id === 'string' && data.id.trim() ? data.id.trim() : jobId;
-    const normalizedStatus = normalizeMuApiJobStatus(data?.status);
-    if (!normalizedStatus) {
-      return {
-        success: false,
-        error: 'Invalid MuAPI job status response',
-        code: 'INVALID_PROVIDER_RESPONSE',
-      };
+    const data: unknown = await response.json();
+    if (!data || typeof data !== 'object') throw new Error('Invalid response');
+    const result = data as Record<string, unknown>;
+    const status = normalizeMuApiJobStatus(result.status);
+    if (result.id !== jobId || !status) throw new Error('Invalid identity/status');
+    const outputs = result.outputs;
+    if (status === 'completed' && (!Array.isArray(outputs) || !outputs.length
+      || !outputs.every((url: unknown) => typeof url === 'string' && /^https:\/\//.test(url)))) {
+      throw new Error('Invalid outputs');
     }
-
     recordSuccess('muapi', keyRef);
-    return {
-      success: true,
-      job: {
-        id: resolvedId,
-        status: normalizedStatus,
-        type: (typeof data?.type === 'string' ? data.type : 'video') as MediaType,
-        model: typeof data?.model === 'string' ? data.model : '',
-        resultUrl: data?.result_url,
-        thumbnailUrl: data?.thumbnail_url,
-        progress: data?.progress,
-        error: data?.error,
-        createdAt: typeof data?.created_at === 'string' && data.created_at ? data.created_at : new Date(0).toISOString(),
-        completedAt: data?.completed_at,
-      },
-    };
+    return { success: true, job: { id: jobId, status, type: context?.type ?? 'video', model: context?.model ?? '',
+      resultUrl: status === 'completed' ? (outputs as string[])[0] : undefined,
+      error: status === 'failed' || status === 'cancelled' ? `MuAPI job ${status}` : undefined,
+      createdAt: new Date().toISOString() } };
   } catch (err) {
     recordFailure('muapi', classifyError(err), keyRef);
-    return { success: false, error: toError(err).message };
+    return { success: false, code: 'INVALID_PROVIDER_RESPONSE', error: 'Invalid or unavailable MuAPI status response' };
   }
 }

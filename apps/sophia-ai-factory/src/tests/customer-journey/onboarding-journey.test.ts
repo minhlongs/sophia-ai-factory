@@ -84,7 +84,7 @@ describe('Phase 9: Customer Onboarding Journey', () => {
       expect(json.status).toBe('ACTIVE');
       expect(json.maskedKey).toBe('****...9999');
 
-      expect(mockFetch).toHaveBeenCalledWith('https://queue.fal.run/', expect.objectContaining({
+      expect(mockFetch).toHaveBeenCalledWith('https://api.fal.ai/v1/models/requests/by-endpoint?endpoint_id=fal-ai%2Fflux%2Fdev&limit=1', expect.objectContaining({
         method: 'GET',
         headers: { Authorization: 'Key fal-prod-live-key-9999' },
       }));

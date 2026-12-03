@@ -5,6 +5,7 @@ export interface ApiKeysConfig {
   ANTHROPIC_API_KEY: string;
   ELEVENLABS_API_KEY: string;
   DID_API_KEY: string;
+  HEYGEN_API_KEY?: string;
   MUAPI_API_KEY: string;
   REPLICATE_API_KEY: string;
   FAL_API_KEY: string;

@@ -33,7 +33,8 @@ export async function probeProviderApiKey(
   timeoutMs = 5_000,
 ): Promise<ProbeResult> {
   const target = PROBE_TARGETS[provider];
-  const maskedKey = maskApiKey(apiKey);
+  const trimmedKey = apiKey.trim();
+  const maskedKey = maskApiKey(trimmedKey);
   const start = Date.now();
 
   if (!target) {
@@ -50,10 +51,24 @@ export async function probeProviderApiKey(
     };
   }
 
+  if (!trimmedKey) {
+    return {
+      ok: false,
+      valid: false,
+      provider,
+      status: 'INVALID',
+      latencyMs: 0,
+      httpStatus: 400,
+      message: 'API key is required',
+      message_vi: 'Vui lòng nhập khóa API',
+      maskedKey,
+    };
+  }
+
   try {
     const res = await fetch(target.url, {
       method: target.method,
-      headers: target.headers(apiKey),
+      headers: target.headers(trimmedKey),
       signal: AbortSignal.timeout(timeoutMs),
     });
 
@@ -105,36 +120,57 @@ export async function probeProviderApiKey(
         status,
         latencyMs,
         httpStatus: res.status,
-        message: 'Connection successful and key is active',
-        message_vi: 'Kết nối thành công và khóa đang hoạt động',
+        message: provider === 'fal-ai'
+          ? 'API key authenticated for request listing; generation permissions and balance were not checked'
+          : 'Connection successful and key is active',
+        message_vi: provider === 'fal-ai'
+          ? 'Khóa API đã xác thực quyền đọc yêu cầu; chưa kiểm tra quyền tạo nội dung hoặc số dư'
+          : 'Kết nối thành công và khóa đang hoạt động',
         maskedKey,
       };
     }
 
-    const isAuthFail = res.status === 401 || res.status === 403;
+    const isInvalidKey = res.status === 401;
+    const isForbiddenScope = res.status === 403;
+    const isEndpointNotFound = res.status === 404;
     const isCreditExhausted = res.status === 402;
     const isQuotaFail = res.status === 429 || isCreditExhausted;
+    const isTransientServer = res.status >= 500;
+    const effectiveStatus = isEndpointNotFound ? 'PROVIDER_UNAVAILABLE' : status;
+
     return {
       ok: false,
       valid: false,
       provider,
-      status,
+      status: effectiveStatus,
       latencyMs,
       httpStatus: res.status,
-      message: isAuthFail
+      message: isInvalidKey
         ? 'Invalid API key credentials'
-        : isCreditExhausted
-          ? 'Provider account or API key has insufficient credits (402)'
-          : isQuotaFail
-            ? `Provider quota or rate limit reached (${res.status})`
-            : `Provider returned status ${res.status}`,
-      message_vi: isAuthFail
+        : isForbiddenScope
+          ? 'Provider denied access: key may be invalid or lack required permission or scope (403)'
+          : isEndpointNotFound
+            ? 'Provider verification endpoint not found (404)'
+            : isCreditExhausted
+              ? 'Provider account or API key has insufficient credits (402)'
+              : isQuotaFail
+                ? `Provider quota or rate limit reached (${res.status})`
+                : isTransientServer
+                  ? `Provider temporarily unavailable (${res.status})`
+                  : `Provider returned status ${res.status}`,
+      message_vi: isInvalidKey
         ? 'Khóa API không hợp lệ hoặc đã bị thu hồi'
-        : isCreditExhausted
-          ? 'Tài khoản hoặc khóa API đã hết tín dụng (credit) (402)'
-          : isQuotaFail
-            ? `Nhà cung cấp đã đạt giới hạn tần suất hoặc hết hạn mức (${res.status})`
-            : `Nhà cung cấp trả về mã lỗi ${res.status}`,
+        : isForbiddenScope
+          ? 'Nhà cung cấp từ chối truy cập: khóa có thể không hợp lệ hoặc thiếu quyền truy cập (403)'
+          : isEndpointNotFound
+            ? 'Không tìm thấy điểm cuối xác minh của nhà cung cấp (404)'
+            : isCreditExhausted
+              ? 'Tài khoản hoặc khóa API đã hết tín dụng (credit) (402)'
+              : isQuotaFail
+                ? `Nhà cung cấp đã đạt giới hạn tần suất hoặc hết hạn mức (${res.status})`
+                : isTransientServer
+                  ? `Nhà cung cấp tạm thời không khả dụng (${res.status})`
+                  : `Nhà cung cấp trả về mã lỗi ${res.status}`,
       maskedKey,
     };
   } catch (err) {

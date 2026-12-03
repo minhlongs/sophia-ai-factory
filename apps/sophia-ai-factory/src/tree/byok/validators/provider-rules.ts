@@ -61,8 +61,11 @@ export function validateReplicate(key: string): ValidatorResult {
   return testRegex(key, REPLICATE_RE, 'byok.validate.replicate.format');
 }
 
+// fal credentials are opaque; syntax checks do not authenticate the key.
+const FAL_AI_RE = /^[\x21-\x7E]{10,4096}$/;
+
 export function validateFalAI(key: string): ValidatorResult {
-  return testRegex(key, /^key-[A-Za-z0-9_-]+$/, 'byok.validate.falai.format');
+  return FAL_AI_RE.test(key) ? { ok: true } : { ok: false, errorKey: 'byok.validate.falai.format' };
 }
 
 export function validateHeyGen(key: string): ValidatorResult {

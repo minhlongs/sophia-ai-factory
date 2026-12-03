@@ -212,3 +212,35 @@ describe('POST /api/setup/save', () => {
     expect(run).toHaveBeenCalledTimes(2);
   });
 });
+
+
+describe('Setup provider persistence regression', () => {
+  it('rejects control characters in opaque fal tokens without persisting', async () => {
+    vi.clearAllMocks();
+    mockVerifyCsrfToken.mockReturnValue(true);
+    mockGetCurrentUser.mockResolvedValue(MOCK_USER as never);
+    const response = await POST(makeRequest({ config: { OPENROUTER_API_KEY: 'sk-or-synthetic-token', FAL_API_KEY: 'synthetic\nkey-token' } }));
+    expect(response.status).toBe(400);
+    expect(mockSetUserApiKey).not.toHaveBeenCalled();
+  });
+  it.each([
+    ['HEYGEN_API_KEY', 'heygen', 'synthetic-heygen-token-12345'],
+    ['FAL_API_KEY', 'fal-ai', 'synthetic-id:synthetic-secret'],
+    ['REPLICATE_API_KEY', 'replicate', 'r8_' + 's'.repeat(32)],
+    ['ELEVENLABS_API_KEY', 'elevenlabs', 'synthetic-elevenlabs-token'],
+    ['MUAPI_API_KEY', 'muapi', 'synthetic-muapi-token-12345'],
+    ['ANTHROPIC_API_KEY', 'anthropic', 'sk-ant-synthetic-token'],
+    ['DID_API_KEY', 'd-id', 'c3ludGhldGljLXRlc3QtdG9rZW4='],
+  ])('persists %s under the consumer provider ID', async (field, provider, key) => {
+    vi.clearAllMocks();
+    mockVerifyCsrfToken.mockReturnValue(true);
+    mockGetCurrentUser.mockResolvedValue(MOCK_USER as never);
+    mockSetUserApiKey.mockResolvedValue(undefined);
+    mockGetD1.mockResolvedValue({ prepare: onboardingPrepare } as never);
+    const response = await POST(makeRequest({ config: {
+      OPENROUTER_API_KEY: 'sk-or-synthetic-token', [field]: key,
+    } }));
+    expect(response.status).toBe(200);
+    expect(mockSetUserApiKey).toHaveBeenCalledWith('user-1', provider, key);
+  });
+});

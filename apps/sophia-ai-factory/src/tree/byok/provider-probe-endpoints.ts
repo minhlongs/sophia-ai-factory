@@ -16,7 +16,9 @@ export interface ProbeTarget {
 
 export const PROBE_TARGETS: Record<string, ProbeTarget> = {
   'fal-ai': {
-    url: 'https://queue.fal.run/',
+    // Authenticated, read-only request listing (API preset); never submits a model job.
+    // Confirms access to this endpoint, not generation permissions or available credit.
+    url: 'https://api.fal.ai/v1/models/requests/by-endpoint?endpoint_id=fal-ai%2Fflux%2Fdev&limit=1',
     method: 'GET',
     headers: (k) => ({ Authorization: `Key ${k}` }),
   },
@@ -38,19 +40,19 @@ export const PROBE_TARGETS: Record<string, ProbeTarget> = {
     }),
   },
   heygen: {
-    url: 'https://api.heygen.com/v2/voices?limit=1',
+    url: 'https://api.heygen.com/v3/users/me',
     method: 'GET',
-    headers: (k) => ({ 'X-Api-Key': k, accept: 'application/json' }),
+    headers: (k) => ({ 'x-api-key': k, accept: 'application/json' }),
   },
   anthropic: {
-    url: 'https://api.anthropic.com/v1/models',
+    url: 'https://api.anthropic.com/v1/models?limit=1',
     method: 'GET',
     headers: (k) => ({ 'x-api-key': k, 'anthropic-version': '2023-06-01' }),
   },
   muapi: {
-    url: 'https://api.muapi.ai/v1/account',
+    url: 'https://api.muapi.ai/api/v1/key/info',
     method: 'GET',
-    headers: (k) => ({ Authorization: `Bearer ${k}` }),
+    headers: (k) => ({ 'x-api-key': k }),
   },
   replicate: {
     url: 'https://api.replicate.com/v1/account',

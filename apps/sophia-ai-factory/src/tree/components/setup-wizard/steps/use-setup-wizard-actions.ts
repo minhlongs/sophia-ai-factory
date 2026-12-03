@@ -11,6 +11,7 @@ import { KEY_TO_PROVIDER, type WizardKeyConfig } from './use-setup-wizard-helper
 
 export interface ValidateKeyResponse {
   valid: boolean;
+  unverified?: boolean;
   latencyMs: number;
   errorMessage?: string;
   receipt?: ValidationReceipt;
@@ -29,6 +30,7 @@ export async function requestKeyValidation(
   });
   const data = (await res.json()) as {
     valid?: boolean;
+    status?: string;
     message?: string;
     message_vi?: string;
     latencyMs?: number;
@@ -39,7 +41,7 @@ export async function requestKeyValidation(
     return { valid: true, latencyMs, receipt: data.receipt };
   }
   const errorMessage = data.message_vi || data.message || fallbackError;
-  return { valid: false, latencyMs, errorMessage, receipt: data.receipt };
+  return { valid: false, unverified: data.status === 'UNKNOWN', latencyMs, errorMessage, receipt: data.receipt };
 }
 
 export async function requestProviderRevoke(provider: string): Promise<boolean> {

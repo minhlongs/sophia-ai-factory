@@ -235,6 +235,12 @@
         "help": "Lấy key tại replicate.com/account/api-tokens",
         "optionalBadge": "Thêm sau"
       },
+      "heygen": {
+        "label": "Khóa API HeyGen (Avatar)",
+        "placeholder": "Token API HeyGen",
+        "help": "Lấy khóa tại app.heygen.com → Settings.",
+        "optionalBadge": "Thêm sau"
+      },
       "falai": {
         "label": "fal-ai API Key (Hình Ảnh)",
         "placeholder": "key-...",
