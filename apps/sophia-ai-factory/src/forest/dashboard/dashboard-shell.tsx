@@ -109,7 +109,12 @@ export function DashboardShell({
   }
 
   return (
-    <div className={cn("min-h-dvh bg-background text-foreground flex", className)}>
+    <div
+      className={cn(
+        "stitch-v2-scope min-h-dvh bg-[var(--md-sys-color-surface,var(--background))] text-foreground flex",
+        className,
+      )}
+    >
       {/* Canonical Sidebar Navigation (Desktop & Mobile Drawer) */}
       <DashboardSidebarNav
         currentPath={currentPath}

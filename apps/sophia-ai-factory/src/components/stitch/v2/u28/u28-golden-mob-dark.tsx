@@ -231,7 +231,7 @@ export function U28GoldenMobDark({
 
       {/* Fixed Mobile Dark Bottom Nav */}
       <nav
-        className="fixed bottom-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl shadow-[0_-1px_8px_rgba(0,0,0,0.04)] border-t border-outline-variant/15"
+        className="fixed bottom-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl shadow-[0_-1px_8px_rgba(0,0,0,0.04)] border-t border-outline-variant/15 pb-safe"
         aria-label="Mobile navigation"
       >
         <div className="flex justify-start gap-1 items-center h-20 px-2 overflow-x-auto">

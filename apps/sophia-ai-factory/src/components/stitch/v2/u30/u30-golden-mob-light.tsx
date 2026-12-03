@@ -157,7 +157,7 @@ export function U30GoldenMobLight({
 
       {/* Fixed Mobile Light Bottom Nav */}
       <nav
-        className="fixed bottom-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl overflow-x-auto border-t border-outline-variant/15"
+        className="fixed bottom-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl overflow-x-auto border-t border-outline-variant/15 pb-safe"
         aria-label="Mobile navigation"
       >
         <div className="flex justify-start items-center h-20 px-4 gap-2 min-w-max">

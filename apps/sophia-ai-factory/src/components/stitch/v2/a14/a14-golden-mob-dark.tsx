@@ -247,7 +247,7 @@ export function A14GoldenMobDark({
         {/* Bottom Admin Quick Nav */}
         <nav
           aria-label={content.quickNavTitle}
-          className="fixed bottom-0 inset-x-0 z-40 bg-surface/95 backdrop-blur-xl border-t border-outline-variant/20 px-3 py-2"
+          className="fixed bottom-0 inset-x-0 z-40 bg-surface/95 backdrop-blur-xl border-t border-outline-variant/20 px-3 py-2 pb-safe"
         >
           <div className="mx-auto grid max-w-xl grid-cols-4 gap-1">
             {content.quickNavItems.map((item) => (

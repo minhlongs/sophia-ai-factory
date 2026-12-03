@@ -205,7 +205,7 @@ export function U23GoldenMobDark({
       {/* Fixed 80px Bottom Tab Bar (USER_U23_MOB_DARK.html — 8 items) */}
       <nav
         aria-label="Mobile workspace navigation"
-        className="fixed bottom-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl shadow-[0_-1px_8px_rgba(0,0,0,0.04)] border-t border-outline-variant/15"
+        className="fixed bottom-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl shadow-[0_-1px_8px_rgba(0,0,0,0.04)] border-t border-outline-variant/15 pb-safe"
       >
         <div className="flex justify-around items-center h-20 px-4 overflow-x-auto gap-1">
           {content.mobDarkNav.map((item) => (
