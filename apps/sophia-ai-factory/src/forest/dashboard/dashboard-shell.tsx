@@ -14,6 +14,7 @@
 
 import React, { useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { useTheme } from "next-themes";
 import { LayoutDashboard, Sparkles, Send, Menu } from "lucide-react";
 import { Link } from "@/navigation";
 import { cn } from "@/seed/utils/cn";
@@ -53,6 +54,8 @@ export function DashboardShell({
   const [isCmdKOpen, setIsCmdKOpen] = useState(false);
   const cmdKOpenerRef = useRef<HTMLElement | null>(null);
   const pathnameFromHook = usePathname();
+  const { resolvedTheme } = useTheme();
+  const stitchEnvelope = resolvedTheme === "light" ? "mkt-light" : "mkt-dark";
   const activePath = currentPath || pathnameFromHook || "";
   const isStitchSelfShelledRoute =
     /^\/(?:[a-z]{2}\/)?dashboard(?:\/(?:first-value|youtube\/(?:strategy|calendar|scripts)|publish\/queue|monetization|settings))?\/?$/.test(
@@ -110,8 +113,9 @@ export function DashboardShell({
 
   return (
     <div
+      data-stitch-envelope={stitchEnvelope}
       className={cn(
-        "stitch-v2-scope min-h-dvh bg-[var(--md-sys-color-surface,var(--background))] text-foreground flex",
+        "stitch-v2-scope min-h-dvh bg-[var(--st-background,var(--background))] text-[var(--st-on-surface,var(--foreground))] flex",
         className,
       )}
     >
