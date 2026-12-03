@@ -12,7 +12,7 @@
  * @module forest/dashboard/dashboard-shell
  */
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { LayoutDashboard, Sparkles, Send, Menu } from "lucide-react";
@@ -55,7 +55,11 @@ export function DashboardShell({
   const cmdKOpenerRef = useRef<HTMLElement | null>(null);
   const pathnameFromHook = usePathname();
   const { resolvedTheme } = useTheme();
-  const stitchEnvelope = resolvedTheme === "light" ? "mkt-light" : "mkt-dark";
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+  const stitchEnvelope = mounted && resolvedTheme === "light" ? "mkt-light" : "mkt-dark";
   const activePath = currentPath || pathnameFromHook || "";
   const isStitchSelfShelledRoute =
     /^\/(?:[a-z]{2}\/)?dashboard(?:\/(?:first-value|youtube\/(?:strategy|calendar|scripts)|publish\/queue|monetization|settings))?\/?$/.test(
