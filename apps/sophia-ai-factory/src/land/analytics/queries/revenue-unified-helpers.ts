@@ -32,7 +32,8 @@ export async function fetchSaasDailySeries(
       `SELECT substr(created_at, 1, 10) AS day,
               payload
        FROM payment_events
-       WHERE created_at >= ? AND created_at <= ?`,
+       WHERE processed = 1
+         AND created_at >= ? AND created_at <= ?`,
     )
     .bind(fromTs, toTs)
     .all<{ day: string; payload: string }>();
@@ -66,7 +67,7 @@ export async function fetchAffiliateDailySeries(
        JOIN affiliate_links al ON al.id = cv.link_id
        JOIN affiliate_offers ao ON ao.id = al.offer_id
        LEFT JOIN affiliate_networks an ON an.id = ao.network_id
-       WHERE cv.status IN ('approved', 'paid')
+       WHERE cv.status = 'paid'
          AND cv.attributed_at >= unixepoch(?)
          AND cv.attributed_at <= unixepoch(?)
        GROUP BY day, vertical`,

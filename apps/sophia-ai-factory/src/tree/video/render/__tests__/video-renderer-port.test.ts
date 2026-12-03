@@ -84,9 +84,18 @@ describe('BP-03 SophiaVideoTimelineSchema & VideoRendererPort', () => {
     expect(metrics.totalFrames).toBe(300);
     expect(metrics.durationSec).toBe(10);
 
-    const defaultRender = await createVideoRenderer('hyperframes').renderTimeline(timeline);
-    expect(defaultRender.outputUrl).toBe('orgs/org_alpha/timelines/tl_bp03_001/hyperframes-final.mp4');
-    expect(defaultRender.segments[0].segmentUrl).toMatch(
+    await expect(createVideoRenderer('hyperframes').renderTimeline(timeline)).rejects.toThrow(
+      /Real video renderer backend is not configured/i,
+    );
+
+    const rendered = await createVideoRenderer('hyperframes', {
+      renderSceneSegment: async (scene, cacheKey, engine) => ({
+        segmentUrl: `orgs/org_alpha/timelines/tl_bp03_001/${engine}-${scene.sceneId}-${cacheKey.slice(0, 12)}.mp4`,
+        renderTimeMs: 42,
+      }),
+    }).renderTimeline(timeline);
+    expect(rendered.outputUrl).toBe('orgs/org_alpha/timelines/tl_bp03_001/hyperframes-final.mp4');
+    expect(rendered.segments[0].segmentUrl).toMatch(
       /^orgs\/org_alpha\/timelines\/tl_bp03_001\/hyperframes-scene_hook-[a-f0-9]{12}\.mp4$/,
     );
   });
@@ -166,8 +175,22 @@ describe('BP-03 SophiaVideoTimelineSchema & VideoRendererPort', () => {
     );
     await expect(cacheBravo.get('deadbeef1234')).resolves.toBeNull();
 
-    const rendererAlpha = createVideoRenderer('hyperframes', { cacheStore: cacheAlpha });
-    const rendererBravo = createVideoRenderer('hyperframes', { cacheStore: cacheBravo });
+    const mockSegmentRenderer = async (
+      scene: { sceneId: string },
+      cacheKey: string,
+      engine: string,
+    ) => ({
+      segmentUrl: `orgs/rendered/${engine}-${scene.sceneId}-${cacheKey.slice(0, 12)}.mp4`,
+      renderTimeMs: 25,
+    });
+    const rendererAlpha = createVideoRenderer('hyperframes', {
+      cacheStore: cacheAlpha,
+      renderSceneSegment: mockSegmentRenderer,
+    });
+    const rendererBravo = createVideoRenderer('hyperframes', {
+      cacheStore: cacheBravo,
+      renderSceneSegment: mockSegmentRenderer,
+    });
     const firstAlpha = await rendererAlpha.renderTimeline(buildSampleTimeline('org_alpha'));
     const secondAlpha = await rendererAlpha.renderTimeline(buildSampleTimeline('org_alpha'));
     const firstBravo = await rendererBravo.renderTimeline(buildSampleTimeline('org_bravo'));

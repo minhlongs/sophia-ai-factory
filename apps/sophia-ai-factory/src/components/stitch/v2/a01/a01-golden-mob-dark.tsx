@@ -287,7 +287,7 @@ export function A01GoldenMobDark({
       {/* Fixed Bottom Navigation Bar */}
       <nav
         aria-label={content.navSectionTitle}
-        className="fixed bottom-0 inset-x-0 z-50 bg-surface-container-low/95 backdrop-blur-xl border-t border-outline-variant/15"
+        className="fixed bottom-0 inset-x-0 z-50 bg-surface-container-low/95 backdrop-blur-xl border-t border-outline-variant/15 pb-safe"
       >
         <div className="flex justify-around items-center gap-1 h-20 px-2">
           {bottomTabs.map((tab) => (

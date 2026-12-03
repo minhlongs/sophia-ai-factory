@@ -186,7 +186,7 @@ export function U06GoldenMobDark({
       {/* Fixed Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl border-t border-outline-variant/15"
+        className="fixed bottom-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl border-t border-outline-variant/15 pb-safe"
       >
         <div className="flex justify-around items-center h-16 px-2">
           {content.mobDarkNav.map((item) => (

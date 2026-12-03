@@ -46,9 +46,9 @@ export function PortalMetricsBanner({ agency, isVi, deliverablesCount }: PortalM
           <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             {isVi ? 'Chiến dịch Đang chạy' : 'Active Campaigns'}
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-white">8</div>
-          <div className="text-xs text-emerald-400 font-medium">
-            {isVi ? '✓ 100% Đúng tiến độ' : '✓ 100% On Schedule'}
+          <div className="text-2xl sm:text-3xl font-bold tabular-nums text-white">—</div>
+          <div className="text-xs text-slate-400 font-medium">
+            {isVi ? 'Chưa đồng bộ telemetry' : 'Telemetry not connected'}
           </div>
         </div>
 
@@ -56,9 +56,9 @@ export function PortalMetricsBanner({ agency, isVi, deliverablesCount }: PortalM
           <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             {isVi ? 'Video Bàn giao' : 'Videos Rendered'}
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-white">{deliverablesCount + 124}</div>
+          <div className="text-2xl sm:text-3xl font-bold tabular-nums text-white">{deliverablesCount}</div>
           <div className="text-xs text-slate-400">
-            {isVi ? '+18 video trong tháng này' : '+18 this month'}
+            {isVi ? 'Tổng số bàn giao thực tế' : 'Verified portal deliverables'}
           </div>
         </div>
 
@@ -66,9 +66,9 @@ export function PortalMetricsBanner({ agency, isVi, deliverablesCount }: PortalM
           <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             {isVi ? 'Hạn mức MCU Còn lại' : 'MCU Compute Quota'}
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-white">6,850</div>
-          <div className="text-xs text-cyan-400 font-medium">
-            {isVi ? '68.5% Dung lượng khả dụng' : '68.5% Available'}
+          <div className="text-2xl sm:text-3xl font-bold tabular-nums text-white">—</div>
+          <div className="text-xs text-slate-400 font-medium">
+            {isVi ? 'Xem chi tiết trong Cài đặt' : 'View in Workspace Settings'}
           </div>
         </div>
 
@@ -76,9 +76,9 @@ export function PortalMetricsBanner({ agency, isVi, deliverablesCount }: PortalM
           <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             {isVi ? 'Trạng thái Dịch vụ' : 'Service SLA Status'}
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-emerald-400">99.9%</div>
-          <div className="text-xs text-emerald-500 font-medium">
-            {isVi ? 'Edge Node 0ms Độ trễ' : 'Edge Node 0ms Latency'}
+          <div className="text-2xl sm:text-3xl font-bold tabular-nums text-slate-200">—</div>
+          <div className="text-xs text-slate-400 font-medium">
+            {isVi ? 'Kiểm tra tại /api/health' : 'Check /api/health'}
           </div>
         </div>
       </section>

@@ -257,7 +257,7 @@ export function A01GoldenMobLight({
       {/* Fixed Bottom Navigation Bar */}
       <nav
         aria-label={content.navSectionTitle}
-        className="fixed bottom-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl border-t border-outline-variant/20"
+        className="fixed bottom-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl border-t border-outline-variant/20 pb-safe"
       >
         <div className="flex justify-around items-center gap-1 h-20 px-3">
           {content.mobileNavItems.map((nav, index) => (
