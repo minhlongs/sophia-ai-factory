@@ -4,6 +4,12 @@ import { PROVIDERS as API_PROVIDERS, PostSchema } from '@/app/api/user/byok/byok
 import { validateProviderKey } from '@/tree/byok/key-format-validators';
 
 describe('Model B Self-Serve BYOK HeyGen integration', () => {
+  it('exposes all eight existing providers in Settings', () => {
+    expect(UI_PROVIDERS.map(({ id }) => id)).toEqual(expect.arrayContaining([
+      'openrouter', 'anthropic', 'elevenlabs', 'd-id', 'heygen', 'muapi', 'fal-ai', 'replicate',
+    ]));
+    expect(UI_PROVIDERS).toHaveLength(8);
+  });
   it('exposes heygen in Settings ProviderKeyCard UI list', () => {
     const heygenUi = UI_PROVIDERS.find((p) => p.id === 'heygen');
     expect(heygenUi).toBeDefined();

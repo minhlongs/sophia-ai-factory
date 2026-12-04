@@ -27,6 +27,11 @@ export function safeBase64(value: string): string {
   return bytesToBase64(new TextEncoder().encode(value));
 }
 
+/** Masked UI placeholders are never replacement credentials, including opaque tokens. */
+export function isMaskedCredential(value: string): boolean {
+  return /\*{3}|[•●…]|\.{3}/u.test(value);
+}
+
 export function shortFail(): ValidatorResult {
   return { ok: false, errorKey: 'byok.validate.too_short' };
 }

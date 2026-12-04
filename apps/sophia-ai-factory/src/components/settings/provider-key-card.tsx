@@ -17,6 +17,9 @@ export const PROVIDERS: ProviderConfig[] = [
   { id: 'fal-ai', name: 'fal.ai (Image & Diffusion)', hint: 'key-...' },
   { id: 'd-id', name: 'D-ID (Avatar Animation)', hint: 'Basic token or email:pass' },
   { id: 'heygen', name: 'HeyGen (AI Avatar Video)', hint: 'X-Api-Key token...' },
+  { id: 'anthropic', name: 'Anthropic (LLM Scripting)', hint: 'sk-ant-...' },
+  { id: 'muapi', name: 'MuAPI (Media Generation)', hint: 'API key...' },
+  { id: 'replicate', name: 'Replicate (Image & Video)', hint: 'r8_...' },
 ];
 
 export interface ProviderKeyCardProps {

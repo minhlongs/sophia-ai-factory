@@ -223,4 +223,21 @@ describe('provider-probe', () => {
     expect(transientRes.status).toBe('PROVIDER_UNAVAILABLE');
     expect(transientRes.message).toContain('temporarily unavailable (503)');
   });
+  it.each(['sk-token••••••••suffix', 'sk-token********suffix'])('rejects masked credentials before network I/O', async (key) => {
+    globalThis.fetch = vi.fn();
+    const result = await probeProviderApiKey('muapi', key);
+    expect(result.valid).toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each(['service-user:secret123', 'Basic service-user:secret123', 'Basic c2VydmljZS11c2VyOnNlY3JldDEyMw=='])(
+    'sends exactly one Basic encoding for D-ID %s', async (key) => {
+      globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+      expect((await probeProviderApiKey('d-id', key)).valid).toBe(true);
+      expect(fetch).toHaveBeenCalledWith('https://api.d-id.com/credits', expect.objectContaining({
+        headers: { Authorization: 'Basic c2VydmljZS11c2VyOnNlY3JldDEyMw==' },
+      }));
+    },
+  );
+
 });

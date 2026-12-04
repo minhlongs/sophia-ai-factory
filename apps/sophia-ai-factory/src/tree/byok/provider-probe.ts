@@ -24,6 +24,8 @@ import {
   validateElevenLabsUserResponse,
 } from './elevenlabs-probe-response';
 
+import { sanitizeCredential, isMaskedCredential, validateDID } from './key-format-validators';
+
 export { PROBE_TARGETS, type ProbeResult, type ProbeTarget };
 
 /**
@@ -39,7 +41,7 @@ export async function probeProviderApiKey(
   timeoutMs = 5_000,
 ): Promise<ProbeResult> {
   const target = PROBE_TARGETS[provider];
-  const trimmedKey = apiKey.trim();
+  const trimmedKey = provider === 'fal-ai' ? apiKey.trim() : sanitizeCredential(apiKey);
   const maskedKey = maskApiKey(trimmedKey);
   const start = Date.now();
 
@@ -57,7 +59,7 @@ export async function probeProviderApiKey(
     };
   }
 
-  if (!trimmedKey) {
+  if (!trimmedKey || isMaskedCredential(trimmedKey) || (provider === 'd-id' && !validateDID(trimmedKey).ok)) {
     return {
       ok: false,
       valid: false,

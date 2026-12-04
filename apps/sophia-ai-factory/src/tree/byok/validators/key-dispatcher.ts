@@ -4,7 +4,7 @@
  */
 
 import { MIN_LENGTH, type ValidatorProvider, type ValidatorResult } from './types';
-import { sanitizeCredential, shortFail } from './credential-sanitizer';
+import { sanitizeCredential, shortFail, isMaskedCredential } from './credential-sanitizer';
 import {
   validateOpenRouter,
   validateAnthropic,
@@ -23,6 +23,7 @@ import {
  * check for any provider not explicitly enumerated (defensive forward-compat).
  */
 export function validateProviderKey(provider: ValidatorProvider, key: string): ValidatorResult {
+  if (isMaskedCredential(key)) return { ok: false, errorKey: 'byok.validate.too_short' };
   switch (provider) {
     case 'openrouter':
       return validateOpenRouter(key);
