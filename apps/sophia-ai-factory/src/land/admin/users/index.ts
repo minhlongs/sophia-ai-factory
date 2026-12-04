@@ -168,7 +168,7 @@ export async function patchAdminUser(
   if (body.tier) {
     const plan = body.tier.toLowerCase();
     const tier = body.tier;
-    const { data: existing } = await db
+    const existingRow = await db
       .prepare('SELECT id FROM subscriptions WHERE user_id = ?1 ORDER BY updated_at DESC LIMIT 1')
       .bind(targetUserId)
       .first<{ id: string }>();
@@ -178,12 +178,12 @@ export async function patchAdminUser(
       .prepare('SELECT org_id FROM org_members WHERE user_id = ?1 ORDER BY created_at DESC LIMIT 1')
       .bind(targetUserId)
       .first<{ org_id: string | null }>();
-    if (existing) {
+    if (existingRow) {
       await db
         .prepare(
           `UPDATE subscriptions SET plan = ?1, tier = ?2, status = 'active', updated_at = ?3 WHERE id = ?4`,
         )
-        .bind(plan, tier, now, existing.id)
+        .bind(plan, tier, now, existingRow.id)
         .run();
     } else {
       await db

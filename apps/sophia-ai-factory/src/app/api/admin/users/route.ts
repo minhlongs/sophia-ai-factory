@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
     });
     return NextResponse.json({ success: true, data: result });
   } catch (err) {
-    logger.error('[admin/users GET] Failed', err instanceof Error ? err.message : String(err));
+    logger.error('[admin/users GET] Failed', err instanceof Error ? err : new Error(String(err)));
     return NextResponse.json({ success: false, error: 'Failed to list users' }, { status: 500 });
   }
 }
