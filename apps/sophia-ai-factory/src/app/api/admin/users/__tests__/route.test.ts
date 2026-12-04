@@ -243,7 +243,7 @@ describe('PATCH /api/admin/users/[id]', () => {
         body: JSON.stringify({ tier: 'PREMIUM' }),
         headers: { 'content-type': 'application/json', cookie: 'session=admin-1' },
       }),
-      { params: Promise.resolve({}) },
+      { params: Promise.resolve({ id: '' }) },
     );
     expect(res.status).toBe(400);
   });

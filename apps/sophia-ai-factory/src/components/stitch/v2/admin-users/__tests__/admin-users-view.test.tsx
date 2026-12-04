@@ -49,7 +49,7 @@ function t(key: string, values?: Record<string, string | number>): string {
   };
   let text = map[key] ?? key;
   if (typeof text === 'function') {
-    text = (text as (tier: string) => string)(values?.tier ?? '');
+    text = (text as (tier: string) => string)(String(values?.tier ?? ''));
     values = undefined;
   }
   if (values) {
