@@ -26,11 +26,11 @@ interface ConfirmState {
 
 type T = (key: string, values?: Record<string, string | number>) => string;
 
-function resolveT(source: T | AdminUsersTranslations): T {
+function resolveT(source: T): T {
   if (typeof source === 'function') return source;
   const flat = source as Record<string, unknown>;
   return (key, values) => {
-    let text: string | undefined;
+    let text: string = key;
     // Support both flat keys ("table.user") and nested AdminUsersTranslations.
     const direct = flat[key];
     if (typeof direct === 'string') {
@@ -41,11 +41,13 @@ function resolveT(source: T | AdminUsersTranslations): T {
       for (const part of parts) {
         value = (value as Record<string, unknown> | undefined)?.[part];
       }
-      text = typeof value === 'string' ? value : key;
+      if (typeof value === 'string') {
+        text = value;
+      }
     }
     if (values) {
       for (const [k, v] of Object.entries(values)) {
-        text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
+        text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v ?? ''));
       }
     }
     return text;
