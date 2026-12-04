@@ -157,7 +157,7 @@ export async function patchAdminUser(
     .prepare('SELECT id, email, role FROM "user" WHERE id = ?1')
     .bind(targetUserId)
     .first<{ id: string; email: string; role: string | null }>();
-  if (!target) {
+  if (!target || target.role === undefined) {
     const err = new Error(`Target user ${targetUserId} not found`);
     (err as { status?: number }).status = 404;
     throw err;
