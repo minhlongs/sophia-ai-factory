@@ -67,7 +67,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     if ((err as { status?: number }).status === 404) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
-    logger.error('[admin/users PATCH] Failed', err instanceof Error ? err.message : String(err));
+    logger.error('[admin/users PATCH] Failed', err instanceof Error ? err : new Error(String(err)));
     return NextResponse.json({ error: 'Update failed' }, { status: 500 });
   }
 }
