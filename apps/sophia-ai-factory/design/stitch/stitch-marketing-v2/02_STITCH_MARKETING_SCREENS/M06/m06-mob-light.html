@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "surface-container-high": "#e9e5ff", "error-container": "#ffdad6", "tertiary": "#632900", "tertiary-fixed-dim": "#ffb68e", "secondary-container": "#8f8bff", "tertiary-container": "#873b00", "primary-fixed-dim": "#c3c0ff", "on-tertiary-container": "#ffb389", "on-primary-fixed": "#100069", "on-secondary-fixed-variant": "#3b35a7", "primary-container": "#4338ca", "primary-fixed": "#e3dfff", "on-background": "#181445", "inverse-primary": "#c3c0ff", "on-secondary-container": "#231791", "surface-container-lowest": "#ffffff", "on-secondary": "#ffffff", "surface-container": "#efebff", "on-tertiary-fixed": "#331200", "surface-container-low": "#f6f2ff", "tertiary-fixed": "#ffdbca", "on-error": "#ffffff", "background": "#fcf8ff", "outline-variant": "#c7c4d7", "surface": "#fcf8ff", "secondary-fixed": "#e2dfff", "on-error-container": "#93000a", "on-primary": "#ffffff", "on-surface": "#181445", "secondary-fixed-dim": "#c3c0ff", "inverse-on-surface": "#f3eeff", "on-primary-container": "#c1beff", "secondary": "#544fc0", "primary": "#2a14b4", "surface-variant": "#e3dfff", "surface-container-highest": "#e3dfff", "surface-dim": "#dad6ff", "inverse-surface": "#2d2a5b", "on-secondary-fixed": "#0f0069", "error": "#ba1a1a", "on-tertiary": "#ffffff", "on-primary-fixed-variant": "#372abf", "surface-bright": "#fcf8ff", "on-surface-variant": "#464554", "surface-tint": "#5148d7", "on-tertiary-fixed-variant": "#763300", "outline": "#777586" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-xl": "2.5rem", "space-lg": "1.5rem", "margin-mobile": "1rem", "space-md": "1rem", "space-sm": "0.5rem", "gutter": "1.5rem", "space-xs": "0.25rem", "margin-tablet": "2rem", "margin": "3rem", "gutter-mobile": "1rem" }, "fontFamily": { "body-lg": ["Plus Jakarta Sans"], "body-sm": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "label-sm": ["JetBrains Mono"], "display-lg": ["Plus Jakarta Sans"], "headline-lg": ["Plus Jakarta Sans"], "body-md": ["Plus Jakarta Sans"], "label-lg": ["JetBrains Mono"], "headline-md": ["Plus Jakarta Sans"], "label-md": ["JetBrains Mono"], "headline-lg-mobile": ["Plus Jakarta Sans"] }, "fontSize": { "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }], "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }], "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }], "label-sm": ["10px", { "lineHeight": "14px", "fontWeight": "500" }], "display-lg": ["56px", { "lineHeight": "68px", "fontWeight": "700" }], "headline-lg": ["36px", { "lineHeight": "44px", "fontWeight": "700" }], "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }], "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }], "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }], "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }], "headline-lg-mobile": ["28px", { "lineHeight": "36px", "fontWeight": "700" }] } } } }</script><style>@layer base{html,body{width:100%;margin:0;padding:0;background-color:#fcf8ff;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-on-surface antialiased min-h-full flex flex-col"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(30,27,75,0.04)]"><div class="h-16 px-margin-mobile flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-on-primary shadow-sm"><span class="material-symbols-outlined text-[20px]">neurology</span></div><div class="flex flex-col"><span class="font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface leading-tight">Sophia AI</span><span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Factory OS</span></div></div><div class="flex items-center gap-space-xs"><button class="min-w-[44px] min-h-[44px] px-space-xs flex items-center justify-center" type="button"><div class="h-7 px-2.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm flex items-center justify-center transition-colors"><span>VI/EN</span></div></button><button aria-label="Menu" class="min-w-[44px] min-h-[44px] flex items-center justify-center text-on-surface rounded-full hover:bg-surface-container transition-colors" type="button"><span class="material-symbols-outlined text-[22px]">menu</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ml-space-xs"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 w-full bg-surface pt-16 pb-20 px-margin-mobile flex flex-col"><div class="flex flex-col w-full pb-24 gap-y-space-xl">
+<!-- Hero Header Section -->
+<section class="flex flex-col gap-y-space-md">
+<!-- Eyebrow Badge -->
+<div class="flex items-center">
+<div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+<span class="tracking-wide">VERIFIED ARTIFACTS · SPEC V2.4 STRICT</span>
+</div>
+</div>
+<!-- Main Headline -->
+<div class="flex flex-col gap-y-space-xs">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface tracking-tight">
+        Auditable Proof, <span class="text-primary-container">Not Marketing Claims</span>
+</h1>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+<span class="font-semibold text-on-surface">Minh bạch mã nguồn và cam kết kỹ thuật có thể kiểm chứng.</span>
+        Every Sophia AI Factory capability is backed by public repositories, live OpenAPI 3.1 specs, and cryptographic build SHA parity.
+      </p>
+</div>
+<!-- Cluster Edge Telemetry Strip -->
+<div class="grid grid-cols-2 gap-space-xs p-space-md rounded-2xl bg-surface-container-low shadow-sm">
+<div class="flex flex-col p-2.5 rounded-xl bg-surface-container-lowest">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Edge Region</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+<span class="font-label-md text-label-md text-on-surface font-semibold">SG-01 (14ms)</span>
+</div>
+</div>
+<div class="flex flex-col p-2.5 rounded-xl bg-surface-container-lowest">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Commits</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="material-symbols-outlined text-primary text-[14px]">verified</span>
+<span class="font-label-md text-label-md text-on-surface font-semibold">100% Signed</span>
+</div>
+</div>
+<div class="flex flex-col p-2.5 rounded-xl bg-surface-container-lowest">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Build SHA</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="material-symbols-outlined text-primary text-[14px]">fingerprint</span>
+<span class="font-label-md text-label-md text-on-surface font-semibold">Matched (2.4.8)</span>
+</div>
+</div>
+<div class="flex flex-col p-2.5 rounded-xl bg-surface-container-lowest">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Git Secrets</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="material-symbols-outlined text-primary text-[14px]">format_image_left</span>
+<span class="font-label-md text-label-md text-on-surface font-semibold">0 Attested</span>
+</div>
+</div>
+</div>
+<!-- Primary Stacked Action Buttons -->
+<div class="flex flex-col gap-y-space-xs pt-space-xs">
+<a class="min-h-[48px] h-12 w-full px-6 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-body-md font-semibold shadow-md active:scale-[0.99] transition-transform" href="https://github.com/minhlongs/sophia-github-webhook-security-demo" rel="noopener noreferrer" target="_blank">
+<span>View GitHub Security Demo</span>
+<span class="material-symbols-outlined text-[18px] ml-1.5">north_east</span>
+</a>
+<button class="min-h-[48px] h-12 w-full px-6 rounded-full bg-surface-container text-primary flex items-center justify-center font-body-md font-semibold active:bg-surface-variant transition-colors" onclick="navigator.clipboard.writeText('https://factory.sophia.ai/api/openapi.json'); alert('OpenAPI URL copied to clipboard');" type="button">
+<span class="material-symbols-outlined text-[18px] mr-1.5">terminal</span>
+<span>Inspect /api/openapi.json</span>
+</button>
+</div>
+</section>
+<!-- Live Production Telemetry Section -->
+<section class="flex flex-col gap-y-space-md">
+<div class="flex flex-col gap-y-1">
+<span class="font-label-sm text-label-sm uppercase tracking-widest text-primary font-semibold">MACHINE-READABLE SPECIFICATIONS · LIVE EDGE</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Three Deterministic Contracts You Can Curl Right Now</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+        Tự động kiểm định trực tiếp qua cURL hoặc Postman mà không cần xác thực.
+      </p>
+</div>
+<!-- Contract Cards Stack -->
+<div class="flex flex-col gap-y-space-md">
+<!-- Card 1: /api/version -->
+<div class="flex flex-col p-5 rounded-3xl bg-surface-container-lowest shadow-sm gap-y-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md font-semibold text-primary">GET /api/version</span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm">200 OK · 12ms Edge</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Automated SHA parity guarantee. Returns real-time commit fingerprint matching repository tree.
+        </p>
+<div class="p-3.5 rounded-2xl bg-on-background text-inverse-on-surface font-label-sm text-label-sm overflow-x-auto">
+<code>{ "version": "2.4.8", "commit": "8f3b29c", "edge_parity": true, "cluster": "sg-01" }</code>
+</div>
+<button class="min-h-[44px] h-11 w-full px-4 rounded-full bg-surface-container-low text-primary flex items-center justify-between font-label-md text-label-md active:bg-surface-container transition-colors" onclick="navigator.clipboard.writeText('curl -s https://factory.sophia.ai/api/version'); alert('cURL copied!');" type="button">
+<span class="font-mono">curl /api/version</span>
+<span class="material-symbols-outlined text-[18px]">content_copy</span>
+</button>
+</div>
+<!-- Card 2: /api/health -->
+<div class="flex flex-col p-5 rounded-3xl bg-surface-container-lowest shadow-sm gap-y-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md font-semibold text-primary">GET /api/health</span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm">200 OK · 18ms SLA</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Multi-point health check covering Cloudflare Worker isolation, D1 database replica latency, and zero queued dispatch tasks.
+        </p>
+<div class="p-3.5 rounded-2xl bg-on-background text-inverse-on-surface font-label-sm text-label-sm overflow-x-auto">
+<code>{ "status": "healthy", "d1_latency_ms": 4, "inngest_queue": 0, "circuit_breaker": "armed" }</code>
+</div>
+<button class="min-h-[44px] h-11 w-full px-4 rounded-full bg-surface-container-low text-primary flex items-center justify-between font-label-md text-label-md active:bg-surface-container transition-colors" onclick="navigator.clipboard.writeText('curl -s https://factory.sophia.ai/api/health'); alert('Probe cURL copied!');" type="button">
+<span>Inspect Health Probe</span>
+<span class="material-symbols-outlined text-[18px]">vital_signs</span>
+</button>
+</div>
+<!-- Card 3: /api/openapi.json -->
+<div class="flex flex-col p-5 rounded-3xl bg-surface-container-lowest shadow-sm gap-y-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md font-semibold text-primary">GET /api/openapi.json</span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm">200 OK · 42 Endpoints</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Complete OpenAPI 3.1 JSON schema validation. Typed models for BYOK script synthesis, voice gen, and WebCodecs remux pipelines.
+        </p>
+<div class="p-3.5 rounded-2xl bg-on-background text-inverse-on-surface font-label-sm text-label-sm overflow-x-auto">
+<code>{ "openapi": "3.1.0", "info": { "title": "Sophia Factory Engine", "security": "HMAC-SHA256" } }</code>
+</div>
+<button class="min-h-[44px] h-11 w-full px-4 rounded-full bg-surface-container-low text-primary flex items-center justify-between font-label-md text-label-md active:bg-surface-container transition-colors" onclick="window.open('https://factory.sophia.ai/api/openapi.json', '_blank');" type="button">
+<span>Inspect Full OpenAPI Spec</span>
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Featured GitHub Security Demo Card -->
+<section class="flex flex-col p-5 rounded-3xl bg-surface-container-lowest shadow-sm gap-y-space-md">
+<div class="flex flex-col gap-y-2">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-primary font-semibold">REFERENCE SECURITY IMPLEMENTATION · PUBLIC MIT REPO</span>
+<a class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm self-start break-all" href="https://github.com/minhlongs/sophia-github-webhook-security-demo" rel="noopener noreferrer" target="_blank">
+<span class="material-symbols-outlined text-[16px]">code</span>
+<span>github.com/minhlongs/...-demo</span>
+<span class="material-symbols-outlined text-[14px]">north_east</span>
+</a>
+<h3 class="font-headline-sm text-headline-sm text-on-surface mt-1">Production-Grade Webhook Signature Verification</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+        Deterministic security core deployed across all Sophia BYOK pipelines. Prevents replay attacks, side-channel timing leaks, and CPU exhaustion.
+      </p>
+</div>
+<!-- 4 Security Guarantee Rows -->
+<div class="flex flex-col gap-y-2.5">
+<div class="flex items-start gap-2.5 p-3 rounded-2xl bg-surface-container-low">
+<span class="material-symbols-outlined text-primary text-[20px] shrink-0 mt-0.5">lock_clock</span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md font-semibold text-on-surface">crypto.timingSafeEqual()</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Constant-time buffer comparison eliminates timing discrepancy vulnerabilities.</span>
+</div>
+</div>
+<div class="flex items-start gap-2.5 p-3 rounded-2xl bg-surface-container-low">
+<span class="material-symbols-outlined text-primary text-[20px] shrink-0 mt-0.5">history_toggle_off</span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md font-semibold text-on-surface">5-Minute Replay Protection</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Strict chronological window checking (Δt &lt; 300,000ms) with NTP drift validation.</span>
+</div>
+</div>
+<div class="flex items-start gap-2.5 p-3 rounded-2xl bg-surface-container-low">
+<span class="material-symbols-outlined text-primary text-[20px] shrink-0 mt-0.5">chevron_backward</span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md font-semibold text-on-surface">Fail-Closed Ingestion Gate</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Payload discarded pre-allocation if headers or signature deviate from spec.</span>
+</div>
+</div>
+<div class="flex items-start gap-2.5 p-3 rounded-2xl bg-surface-container-low">
+<span class="material-symbols-outlined text-primary text-[20px] shrink-0 mt-0.5">fingerprint</span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md font-semibold text-on-surface">Constant-Time Hex Digest</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Zero-drift byte matching across Node 20, Bun, and Cloudflare V8 isolates.</span>
+</div>
+</div>
+</div>
+<!-- Code Terminal -->
+<div class="flex flex-col rounded-2xl bg-on-background overflow-hidden text-inverse-on-surface">
+<!-- Terminal Header -->
+<div class="flex items-center justify-between px-3.5 py-2.5 bg-inverse-surface">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-error"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary-fixed-dim"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-secondary-container"></span>
+</div>
+<span class="font-label-sm text-label-sm text-outline-variant truncate max-w-[210px]">verifyWebhookSignature.ts · TS 5.4</span>
+</div>
+<!-- Code Body -->
+<div class="p-3.5 font-label-sm text-label-sm overflow-x-auto space-y-1">
+<div class="text-secondary-fixed"><span class="text-primary-fixed-dim">import</span> { timingSafeEqual, createHmac } <span class="text-primary-fixed-dim">from</span> 'node:crypto';</div>
+<div class="pt-1"><span class="text-primary-fixed-dim">export async function</span> <span class="text-tertiary-fixed">verifyWebhookSignature</span>(</div>
+<div class="pl-3">payload: <span class="text-secondary-fixed">string</span>,</div>
+<div class="pl-3">signatureHeader: <span class="text-secondary-fixed">string</span>,</div>
+<div class="pl-3">secret: <span class="text-secondary-fixed">string</span></div>
+<div>): <span class="text-secondary-fixed">Promise&lt;boolean&gt;</span> {</div>
+<div class="pl-3 text-outline-variant">// Fail closed on missing headers</div>
+<div class="pl-3"><span class="text-primary-fixed-dim">if</span> (!signatureHeader || !signatureHeader.startsWith('sha256=')) <span class="text-primary-fixed-dim">return false</span>;</div>
+<div class="pl-3 pt-1"><span class="text-primary-fixed-dim">const</span> expectedSig = createHmac('sha256', secret)</div>
+<div class="pl-6">.update(payload)</div>
+<div class="pl-6">.digest('hex');</div>
+<div class="pl-3 pt-1"><span class="text-primary-fixed-dim">return</span> timingSafeEqual(</div>
+<div class="pl-6">Buffer.from(signatureHeader.slice(7)),</div>
+<div class="pl-6">Buffer.from(expectedSig)</div>
+<div class="pl-3">);</div>
+<div>}</div>
+</div>
+<!-- Terminal Footer -->
+<div class="px-3.5 py-2 bg-inverse-surface font-label-sm text-label-sm text-outline-variant flex items-center justify-between">
+<span class="truncate">SHA256: e3b0c44...55</span>
+<span class="text-secondary-fixed shrink-0">100% Coverage</span>
+</div>
+</div>
+<!-- Action CTA -->
+<a class="min-h-[48px] h-12 w-full px-6 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-body-md font-semibold active:scale-[0.99] transition-transform" href="https://github.com/minhlongs/sophia-github-webhook-security-demo" rel="noopener noreferrer" target="_blank">
+<span>Open GitHub Repository</span>
+<span class="material-symbols-outlined text-[18px] ml-1.5">north_east</span>
+</a>
+</section>
+<!-- Sovereignty & Structural Isolation Invariants -->
+<section class="flex flex-col gap-y-space-md">
+<div class="flex flex-col gap-y-1">
+<span class="font-label-sm text-label-sm uppercase tracking-widest text-primary font-semibold">SOVEREIGNTY &amp; STRUCTURAL ISOLATION</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Architectural Invariants</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+        Designed under Zen Design OS principles. Cryptographic determinism guarantees non-interference between tenant models, secrets, and raw assets.
+      </p>
+</div>
+<div class="flex flex-col gap-y-space-sm">
+<!-- Invariant 01 -->
+<div class="flex flex-col p-4 rounded-2xl bg-surface-container-lowest shadow-sm gap-y-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Invariant 01</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm">0 Violations Detected</span>
+</div>
+<h4 class="font-headline-sm text-[16px] leading-snug text-on-surface">Layer Boundary Enforcement</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Strict one-way dependency rules: Seed → Tree → Forest → Land. Zero circular bleed. Prevents BYOK keys from crossing into render matrices.
+        </p>
+<span class="font-label-sm text-label-sm text-primary font-medium">Tool: Dependency Cruiser · CI Enforcement</span>
+</div>
+<!-- Invariant 02 -->
+<div class="flex flex-col p-4 rounded-2xl bg-surface-container-lowest shadow-sm gap-y-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Invariant 02</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm">SOC 2 Type II In-Scope</span>
+</div>
+<h4 class="font-headline-sm text-[16px] leading-snug text-on-surface">Zero-Secret BYOK Encryption</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Client-side PBKDF2 derivation with AES-256-GCM envelope encryption. Decryption strictly in ephemeral memory; 0 plaintext keys in persistent disk, telemetry, or logs.
+        </p>
+<span class="font-label-sm text-label-sm text-primary font-medium">Scope: SOC 2 Type II · Memory Sanitization</span>
+</div>
+<!-- Invariant 03 -->
+<div class="flex flex-col p-4 rounded-2xl bg-surface-container-lowest shadow-sm gap-y-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Invariant 03</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm">Pre-Merge Gate Active</span>
+</div>
+<h4 class="font-headline-sm text-[16px] leading-snug text-on-surface">Automated CI/CD Quality Gates</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Strict TypeScript compiler flags, ESLint AST security policies, and Vitest suite requiring 100% path coverage on all webhook, signature, and cryptographic dispatch modules.
+        </p>
+<span class="font-label-sm text-label-sm text-primary font-medium">Pipeline: GitHub Actions · Pre-Merge Gate</span>
+</div>
+</div>
+</section>
+<!-- Audit CTA Section -->
+<section class="flex flex-col p-6 rounded-3xl bg-surface-container shadow-sm text-center items-center gap-y-space-sm">
+<div class="w-12 h-12 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-md">
+<span class="material-symbols-outlined text-[26px]">shield_person</span>
+</div>
+<div class="flex flex-col gap-y-1">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Ready to Audit the Production Architecture?</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+<span class="font-medium text-on-surface">Kiểm tra trực tiếp các hợp đồng OpenAPI và kho mã nguồn mẫu.</span> Không có bí mật ẩn giấu, không có cam kết viển vông. Public repositories and live probe endpoints are verifiable 24/7.
+      </p>
+</div>
+<div class="flex flex-col gap-y-space-xs w-full pt-space-xs">
+<a class="min-h-[48px] h-12 w-full px-6 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-body-md font-semibold active:scale-[0.99] transition-transform" href="https://github.com/minhlongs/sophia-github-webhook-security-demo" rel="noopener noreferrer" target="_blank">
+<span>Inspect GitHub Repository</span>
+<span class="material-symbols-outlined text-[18px] ml-1.5">north_east</span>
+</a>
+<button class="min-h-[48px] h-12 w-full px-6 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center font-body-md font-semibold active:bg-surface-container-low transition-colors shadow-sm" type="button">
+<span>Read Documentation &amp; Specs</span>
+</button>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant pt-2 leading-relaxed">
+      🔒 Cryptographic Sovereign Engineering · Cam kết 100% kiểm chứng độc lập · Tuân thủ Nghị định 13/2023/NĐ-CP &amp; ISO/IEC 27001
+    </p>
+</section>
+<!-- Comprehensive Mobile Footer -->
+<footer class="flex flex-col gap-y-space-md pt-space-sm border-t-0">
+<div class="flex flex-col gap-y-2">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-lg bg-primary flex items-center justify-center text-on-primary text-xs">
+<span class="material-symbols-outlined text-[14px]">neurology</span>
+</div>
+<span class="font-headline-sm text-[16px] font-bold tracking-tight text-on-surface">Sophia AI Factory</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+        Governed BYOK AI Video Factory engineered for cryptographically attested media generation, autonomous multi-model pipeline execution, and sovereign tenant-isolated infra.
+      </p>
+</div>
+<!-- Cluster Status Indicator -->
+<div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-surface-container-low">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="font-label-sm text-label-sm text-on-surface font-medium">Cluster SG-01 Enclave Active (100% SLA)</span>
+</div>
+<!-- Grouped Links -->
+<div class="grid grid-cols-2 gap-space-sm pt-space-xs font-body-sm text-body-sm text-on-surface-variant">
+<div class="flex flex-col gap-1.5">
+<span class="font-label-sm text-label-sm font-semibold uppercase text-on-surface">Platform</span>
+<a class="hover:text-primary transition-colors" href="#">Edge Runimes</a>
+<a class="hover:text-primary transition-colors" href="#">BYOK Vault</a>
+<a class="hover:text-primary transition-colors" href="#">Video Dispatch</a>
+</div>
+<div class="flex flex-col gap-1.5">
+<span class="font-label-sm text-label-sm font-semibold uppercase text-on-surface">Governance</span>
+<a class="hover:text-primary transition-colors" href="#">Audit Telemetry</a>
+<a class="hover:text-primary transition-colors" href="#">ISO/IEC 27001</a>
+<a class="hover:text-primary transition-colors" href="#">Nghị định 13 PDP</a>
+</div>
+</div>
+<!-- Statutory & Copyright -->
+<div class="flex flex-col gap-y-2 pt-2">
+<div class="p-2.5 rounded-xl bg-surface-container font-label-sm text-label-sm text-on-surface-variant leading-snug">
+        Tuân thủ Nghị định 13/2023/NĐ-CP · ISO/IEC 27001 Ready · SOC 2 Type II BYOK
+      </div>
+<span class="font-label-sm text-label-sm text-outline">
+        © 2025 Sophia AI Factory Inc. All rights reserved. Built with Zen Design OS.
+      </span>
+</div>
+</footer>
+</div></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/85 backdrop-blur-xl shadow-[0_-2px_12px_rgba(30,27,75,0.05)]" data-active-classes="text-primary font-bold"><div class="h-16 flex items-center justify-around px-space-xs"><a aria-current="page" class="flex flex-col items-center justify-center min-w-[44px] min-h-[44px] flex-1 py-1 transition-colors text-primary font-bold" data-path="evidence" href="#"><span class="material-symbols-outlined text-[22px]">verified</span><span class="font-label-sm text-label-sm mt-0.5">Evidence</span></a><a class="flex flex-col items-center justify-center min-w-[44px] min-h-[44px] flex-1 py-1 text-on-surface-variant hover:text-on-surface transition-colors" data-path="endpoints" href="#"><span class="material-symbols-outlined text-[22px]">hub</span><span class="font-label-sm text-label-sm mt-0.5">Endpoints</span></a><a class="flex flex-col items-center justify-center min-w-[44px] min-h-[44px] flex-1 py-1 text-on-surface-variant hover:text-on-surface transition-colors" data-path="security" href="#"><span class="material-symbols-outlined text-[22px]">shield_lock</span><span class="font-label-sm text-label-sm mt-0.5">Security</span></a><a class="flex flex-col items-center justify-center min-w-[44px] min-h-[44px] flex-1 py-1 text-on-surface-variant hover:text-on-surface transition-colors" data-path="docs" href="#"><span class="material-symbols-outlined text-[22px]">description</span><span class="font-label-sm text-label-sm mt-0.5">Docs</span></a></div></nav></body></html>

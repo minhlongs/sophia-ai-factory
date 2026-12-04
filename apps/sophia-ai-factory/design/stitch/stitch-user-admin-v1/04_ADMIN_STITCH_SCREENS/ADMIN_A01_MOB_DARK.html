@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;background-color:#090A10;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {darkMode: "class", theme: {extend: {colors: {"inverse-on-surface": "#2f3037", "surface-container-high": "#292930", "surface": "#121319", "tertiary-fixed-dim": "#ffb783", "on-primary-container": "#0d0096", "secondary-container": "#ee9800", "on-tertiary-fixed-variant": "#703700", "on-primary-fixed-variant": "#2f2ebe", "secondary": "#ffb95f", "on-tertiary": "#4f2500", "on-surface": "#e3e1eb", "on-error": "#690005", "primary-container": "#8083ff", "tertiary-fixed": "#ffdcc5", "on-secondary": "#472a00", "primary": "#c0c1ff", "surface-container-lowest": "#0d0e14", "on-tertiary-fixed": "#301400", "surface-bright": "#383940", "surface-container-low": "#1a1b22", "on-secondary-fixed": "#2a1700", "on-tertiary-container": "#452000", "secondary-fixed-dim": "#ffb95f", "error": "#ffb4ab", "surface-variant": "#34343b", "on-error-container": "#ffdad6", "surface-container": "#1e1f26", "surface-container-highest": "#34343b", "error-container": "#93000a", "tertiary": "#ffb783", "surface-dim": "#121319", "primary-fixed-dim": "#c0c1ff", "inverse-surface": "#e3e1eb", "surface-tint": "#c0c1ff", "on-background": "#e3e1eb", "on-secondary-fixed-variant": "#653e00", "background": "#121319", "on-secondary-container": "#5b3800", "on-primary": "#1000a9", "on-surface-variant": "#c7c4d7", "outline-variant": "#464554", "inverse-primary": "#494bd6", "primary-fixed": "#e1e0ff", "outline": "#908fa0", "on-primary-fixed": "#07006c", "tertiary-container": "#d97721"}, fontFamily: { "label-md": ["JetBrains Mono"], "headline-md": ["Geist"], "body-md": ["Geist"], "body-lg": ["Geist"] }}};</script><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-[#090A10] text-on-surface font-body flex flex-col min-h-screen"><header class="fixed top-0 inset-x-0 z-50 bg-[#11131C]/80 backdrop-blur-xl pt-safe"><div class="h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="w-2 h-2 rounded-full bg-secondary"></div><span class="font-headline-sm font-semibold tracking-tight uppercase text-on-surface">Command Center</span></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs px-space-sm py-space-xs rounded-full bg-[#181B28]"><span class="w-1.5 h-1.5 rounded-full bg-primary"></span><span class="text-label-sm font-label-md text-primary">ACTIVE</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full px-gutter pt-16 pb-24 bg-[#090A10] flex-1"><div class="flex flex-col w-full pb-16 space-y-space-lg">
+<!-- Status Banner: Fail-Closed Warning -->
+<div class="w-full bg-surface-container rounded-2xl p-space-md flex items-center justify-between border border-error/20 relative overflow-hidden">
+<div class="absolute inset-0 bg-gradient-to-r from-error/10 via-transparent to-transparent"></div>
+<div class="flex items-center gap-space-md relative z-10">
+<div class="w-10 h-10 rounded-full bg-error-container flex items-center justify-center text-error flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">gpp_maybe</span>
+</div>
+<div>
+<div class="flex items-center gap-space-xs">
+<span class="text-label-sm font-label-md text-error tracking-wider uppercase">Quiescence Phase</span>
+<span class="w-1.5 h-1.5 rounded-full bg-error animate-pulse"></span>
+</div>
+<p class="text-body-md font-headline-md text-on-surface font-semibold">FAIL-CLOSED ENFORCED</p>
+</div>
+</div>
+<button class="relative z-10 px-space-sm py-space-xs rounded-full bg-surface-bright text-on-surface text-label-sm font-label-md hover:bg-surface-variant transition-colors">
+      Override
+    </button>
+</div>
+<!-- Cash Flow & Sovereign Treasury Burn Metrics -->
+<div class="grid grid-cols-1 gap-space-md">
+<!-- Authorized Spend Card -->
+<div class="w-full bg-[#11131C] rounded-2xl p-space-lg relative border border-outline-variant/20 flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">account_balance_wallet</span>
+<span class="text-label-md font-label-md text-on-surface-variant uppercase">Authorized Spend</span>
+</div>
+<span class="px-space-sm py-0.5 rounded-full bg-primary/10 text-primary text-label-sm font-label-md">REAL-TIME</span>
+</div>
+<div class="flex items-baseline justify-between">
+<div>
+<span class="text-display-lg font-headline-lg font-semibold font-code-display text-on-surface">$0.00</span>
+<span class="text-body-sm text-on-surface-variant ml-space-xs">USD / mo</span>
+</div>
+<div class="text-right">
+<span class="text-label-sm font-label-md text-secondary block">0.00% BURN</span>
+<span class="text-body-sm text-on-surface-variant">Sovereign Treasury</span>
+</div>
+</div>
+<!-- Mini Sparkline Graph -->
+<div class="mt-space-md pt-space-md border-t border-outline-variant/10 flex items-end justify-between h-12">
+<div class="w-2 bg-surface-bright rounded-t h-3"></div>
+<div class="w-2 bg-surface-bright rounded-t h-4"></div>
+<div class="w-2 bg-surface-bright rounded-t h-2"></div>
+<div class="w-2 bg-surface-bright rounded-t h-5"></div>
+<div class="w-2 bg-surface-bright rounded-t h-6"></div>
+<div class="w-2 bg-surface-bright rounded-t h-4"></div>
+<div class="w-2 bg-primary rounded-t h-10"></div>
+<div class="w-2 bg-surface-bright rounded-t h-3"></div>
+<div class="w-2 bg-surface-bright rounded-t h-2"></div>
+</div>
+</div>
+</div>
+<!-- Founder Approval Queue Section -->
+<div class="flex flex-col space-y-space-md">
+<div class="flex items-center justify-between px-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-secondary text-[20px]">pending_actions</span>
+<h2 class="text-headline-sm font-headline-md text-on-surface">Approval Queue</h2>
+</div>
+<div class="flex items-center gap-space-xs bg-[#181B28] px-space-sm py-1 rounded-full border border-outline-variant/20">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="text-label-sm font-label-md text-secondary">04 PENDING</span>
+</div>
+</div>
+<!-- High Risk Financial Action Card -->
+<div class="w-full bg-[#11131C] rounded-2xl p-space-lg relative border border-secondary/30 shadow-lg flex flex-col space-y-space-md">
+<div class="absolute top-0 right-0 transform translate-x-2 -translate-y-2">
+<span class="px-space-sm py-1 rounded-full bg-secondary text-on-secondary text-label-sm font-label-md font-bold shadow-md">RISK 9.8/10</span>
+</div>
+<div class="flex items-start gap-space-md">
+<div class="w-12 h-12 rounded-2xl bg-[#181B28] flex items-center justify-center text-secondary flex-shrink-0 border border-secondary/20">
+<span class="material-symbols-outlined text-[24px]">hub</span>
+</div>
+<div class="flex-1 min-w-0">
+<span class="text-label-sm font-label-md text-secondary uppercase tracking-wider block">Multi-Tenant Treasury</span>
+<h3 class="text-headline-sm font-headline-md text-on-surface truncate">Liquidation Protocol #884</h3>
+<p class="text-body-md text-on-surface-variant mt-1">Initiating automated asset redistribution across isolated enclave nodes.</p>
+</div>
+</div>
+<div class="bg-[#181B28] rounded-xl p-space-md border border-outline-variant/10 space-y-space-sm font-code-body">
+<div class="flex justify-between text-body-sm">
+<span class="text-on-surface-variant">Target Enclave</span>
+<span class="text-on-surface font-semibold">us-east-secur-01</span>
+</div>
+<div class="flex justify-between text-body-sm">
+<span class="text-on-surface-variant">Protocol Enc</span>
+<span class="text-primary">ECDSA-Secp256k1</span>
+</div>
+<div class="flex justify-between text-body-sm">
+<span class="text-on-surface-variant">Auth Method</span>
+<span class="text-secondary">Hardware Token Required</span>
+</div>
+</div>
+<!-- YubiKey Hardware Approval CTA -->
+<button class="w-full h-12 rounded-full bg-primary text-on-primary font-headline-md text-body-md font-medium flex items-center justify-center gap-space-sm hover:brightness-115 transition-all shadow-[0_0_24px_-4px_rgba(192,193,255,0.35)] cursor-pointer" onclick="triggerYubikeyAuth(this)">
+<span class="material-symbols-outlined text-[20px]">key</span>
+<span>Authorize via YubiKey Hardware</span>
+</button>
+</div>
+<!-- Secondary Queue Item Card -->
+<div class="w-full bg-[#11131C] rounded-2xl p-space-lg border border-outline-variant/20 flex items-center justify-between">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-xl bg-[#181B28] flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">security_update</span>
+</div>
+<div>
+<h4 class="text-body-lg font-headline-md text-on-surface font-medium">Kernel Patch v4.9.2</h4>
+<p class="text-body-sm text-on-surface-variant">Pending secure enclave signature</p>
+</div>
+</div>
+<button class="px-space-md py-2 rounded-full border border-outline-variant/30 text-on-surface text-label-md font-label-md hover:bg-surface-bright transition-all">
+        Review
+      </button>
+</div>
+<!-- Third Queue Item Card -->
+<div class="w-full bg-[#11131C] rounded-2xl p-space-lg border border-outline-variant/20 flex items-center justify-between">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-xl bg-[#181B28] flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">dns</span>
+</div>
+<div>
+<h4 class="text-body-lg font-headline-md text-on-surface font-medium">Node Cluster Provision</h4>
+<p class="text-body-sm text-on-surface-variant">Auto-scaling group expansion</p>
+</div>
+</div>
+<button class="px-space-md py-2 rounded-full border border-outline-variant/30 text-on-surface text-label-md font-label-md hover:bg-surface-bright transition-all">
+        Review
+      </button>
+</div>
+</div>
+<script>
+    function triggerYubikeyAuth(btn) {
+      const originalHTML = btn.innerHTML;
+      btn.innerHTML = '<span class="material-symbols-outlined text-[20px] animate-spin">progress_activity</span><span>Touch Hardware Token...</span>';
+      btn.disabled = true;
+      setTimeout(() => {
+        btn.innerHTML = '<span class="material-symbols-outlined text-[20px]">check_circle</span><span>Enclave Attested & Approved</span>';
+        btn.classList.remove('bg-primary', 'text-on-primary');
+        btn.classList.add('bg-surface-bright', 'text-secondary');
+      }, 2000);
+    }
+  </script>
+</div></main><nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-[#11131C]/90 backdrop-blur-xl" data-active-classes="text-primary bg-[#181B28]"><div class="flex justify-around items-center h-20 px-space-md"><a aria-current="page" class="flex flex-col items-center justify-center gap-space-xs w-16 h-16 rounded-full transition-all text-primary bg-[#181B28]" data-path="command-center" href="#"><span class="material-symbols-outlined text-[24px]">dashboard</span><span class="text-label-sm">Hub</span></a><a class="flex flex-col items-center justify-center gap-space-xs w-16 h-16 rounded-full text-on-surface-variant hover:text-on-surface transition-all" data-path="metrics" href="#"><span class="material-symbols-outlined text-[24px]">monitoring</span><span class="text-label-sm">Metrics</span></a><a class="flex flex-col items-center justify-center gap-space-xs w-16 h-16 rounded-full text-on-surface-variant hover:text-on-surface transition-all" data-path="network" href="#"><span class="material-symbols-outlined text-[24px]">hub</span><span class="text-label-sm">Network</span></a><a class="flex flex-col items-center justify-center gap-space-xs w-16 h-16 rounded-full text-on-surface-variant hover:text-on-surface transition-all" data-path="settings" href="#"><span class="material-symbols-outlined text-[24px]">settings</span><span class="text-label-sm">Config</span></a></div></nav></body></html>

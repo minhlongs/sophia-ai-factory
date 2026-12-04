@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface": "#f8f9fc",
+          "inverse-primary": "#c3c0ff",
+          "error": "#ba1a1a",
+          "surface-tint": "#5148d7",
+          "on-tertiary-container": "#ffb393",
+          "on-secondary-fixed-variant": "#763300",
+          "on-secondary-fixed": "#331200",
+          "on-surface-variant": "#464554",
+          "secondary": "#9b4500",
+          "on-primary-fixed": "#100069",
+          "on-error-container": "#93000a",
+          "secondary-fixed": "#ffdbca",
+          "tertiary": "#692400",
+          "tertiary-fixed": "#ffdbcd",
+          "on-background": "#191c1e",
+          "tertiary-container": "#8f3400",
+          "primary-container": "#4338ca",
+          "on-secondary-container": "#682c00",
+          "surface-variant": "#e1e2e5",
+          "secondary-container": "#fd8a42",
+          "surface-container-low": "#f2f3f6",
+          "on-tertiary": "#ffffff",
+          "inverse-surface": "#2e3133",
+          "on-tertiary-fixed": "#360f00",
+          "secondary-fixed-dim": "#ffb68e",
+          "outline": "#777586",
+          "primary": "#2a14b4",
+          "error-container": "#ffdad6",
+          "on-surface": "#191c1e",
+          "surface-container-high": "#e7e8eb",
+          "on-primary-container": "#c1beff",
+          "on-secondary": "#ffffff",
+          "outline-variant": "#c7c4d7",
+          "primary-fixed": "#e3dfff",
+          "surface-bright": "#f8f9fc",
+          "on-tertiary-fixed-variant": "#7d2d00",
+          "on-primary-fixed-variant": "#372abf",
+          "surface-container": "#edeef1",
+          "on-primary": "#ffffff",
+          "surface-container-highest": "#e1e2e5",
+          "surface-container-lowest": "#ffffff",
+          "on-error": "#ffffff",
+          "primary-fixed-dim": "#c3c0ff",
+          "background": "#f8f9fc",
+          "tertiary-fixed-dim": "#ffb597",
+          "surface-dim": "#d9dadd",
+          "inverse-on-surface": "#f0f1f4"
+        },
+        "borderRadius": {
+          "DEFAULT": "1rem",
+          "lg": "2rem",
+          "xl": "3rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "space-md": "1rem",
+          "space-xs": "0.25rem",
+          "gutter": "1.5rem",
+          "space-sm": "0.5rem",
+          "space-xl": "2.5rem",
+          "space-lg": "1.5rem",
+          "margin": "2rem"
+        },
+        "fontFamily": {
+          "headline-lg": ["Google Sans Flex"],
+          "body-sm": ["Google Sans Flex"],
+          "label-md": ["JetBrains Mono"],
+          "label-sm": ["JetBrains Mono"],
+          "headline-md": ["Google Sans Flex"],
+          "headline-sm": ["Google Sans Flex"],
+          "body-lg": ["Google Sans Flex"],
+          "body-md": ["Google Sans Flex"],
+          "headline-xl": ["Google Sans Flex"]
+        },
+        "fontSize": {
+          "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+          "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+          "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+          "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "400"}],
+          "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "500"}],
+          "headline-sm": ["18px", {"lineHeight": "24px", "fontWeight": "500"}],
+          "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+          "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+          "headline-xl": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600"}]
+        }
+      }
+    }
+  }</script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@100..900&amp;family=JetBrains+Mono:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/></head><body class="bg-surface font-body-md text-on-surface"><header class="fixed top-0 right-0 left-64 z-40 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-lg"><span class="font-headline-md font-bold text-primary">EXECUTIVE STUDIO</span><nav class="hidden md:flex items-center gap-4"><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="content-calendar" href="#">Content Calendar</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="publishing-queue" href="#">Publishing Queue</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="affiliate-discovery" href="#">Affiliate Discovery</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="revenue-and-cost-intelligence" href="#">Revenue &amp; Cost Intelligence</a></nav></div><div class="flex items-center gap-space-md"><div class="flex items-center bg-surface-container-high rounded-full p-1 text-label-md"><button class="px-2 py-1 rounded-full bg-primary text-on-primary">EN</button><button class="px-2 py-1 rounded-full text-on-surface-variant hover:text-on-surface">VI</button></div><a class="bg-primary text-on-primary px-space-lg py-2 rounded-full font-label-md hover:bg-surface-tint transition-all" data-path="login" href="#">Sign In</a></div></div></header><aside class="fixed top-0 left-0 bottom-0 w-64 bg-surface-container-lowest border-r border-surface-variant z-50 flex flex-col justify-between py-6 px-4"><div class="flex flex-col gap-6"><div class="flex items-center gap-3 px-2"><span class="material-symbols-outlined text-primary text-2xl">hub</span><span class="font-headline-sm font-bold text-on-surface">Studio Navigator</span></div><nav class="flex flex-col gap-1" data-active-classes="bg-primary-container text-on-primary-container font-bold rounded-lg px-3 py-2.5"><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="overview" href="#"><span class="material-symbols-outlined text-lg">dashboard</span>Overview</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="models" href="#"><span class="material-symbols-outlined text-lg">neurology</span>Models</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="compute" href="#"><span class="material-symbols-outlined text-lg">memory</span>Compute</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="content-calendar" href="#"><span class="material-symbols-outlined text-lg">calendar_month</span>Content Calendar</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="publishing-queue" href="#"><span class="material-symbols-outlined text-lg">queue</span>Publishing Queue</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="affiliate-discovery" href="#"><span class="material-symbols-outlined text-lg">partner_exchange</span>Affiliate Discovery</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="revenue-and-cost-intelligence" href="#"><span class="material-symbols-outlined text-lg">payments</span>Revenue &amp; Cost Intelligence</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="documentation" href="#"><span class="material-symbols-outlined text-lg">description</span>Documentation</a></nav></div><div class="px-2 text-body-sm text-on-surface-variant"><span>© 2024 Executive Studio</span></div></aside><main class="w-full pl-64 pt-16 bg-surface min-h-[calc(100vh-140px)]"><div class="flex flex-col w-full p-gutter md:p-margin gap-space-xl">
+<!-- Commercial Spend Gated Banner -->
+<div class="relative overflow-hidden bg-surface-container-low rounded-lg p-space-lg md:p-space-xl shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-space-lg">
+<div class="absolute -right-16 -top-16 w-64 h-64 bg-primary-fixed/30 rounded-full blur-3xl pointer-events-none"></div>
+<div class="flex items-start gap-space-md z-10">
+<div class="p-3 bg-secondary-fixed text-secondary rounded-full">
+<span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1;">lock_person</span>
+</div>
+<div>
+<div class="flex items-center gap-2 mb-1">
+<span class="font-label-md text-secondary uppercase tracking-wider">Commercial Spend Gated</span>
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-secondary font-label-sm">BYOK Gateway Active</span>
+</div>
+<h2 class="font-headline-lg text-on-surface">Authorization Limit: <span class="font-label-md text-on-surface-variant font-bold">$0.00 Authorized Spend Limit</span></h2>
+<p class="font-body-sm text-on-surface-variant mt-1 max-w-xl">Your workspace is currently operating under the Zero-Markup BYOK Self-Hosted tier. Direct upstream API routing is active without platform surcharges.</p>
+</div>
+</div>
+<div class="flex items-center gap-space-md z-10 w-full md:w-auto">
+<button class="w-full md:w-auto bg-primary text-on-primary px-space-xl py-3 rounded-full font-label-md hover:bg-surface-tint transition-all shadow-md flex items-center justify-center gap-2" onclick="alert('Opening BYOK Gateway &amp; Commercial Authorization Modal')">
+<span class="material-symbols-outlined text-lg">verified</span>
+        Authorize Commercial Spend
+      </button>
+</div>
+</div>
+<!-- Main Grid: Active Plan & Prepaid Balance -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg">
+<!-- Active Plan Summary Card -->
+<div class="lg:col-span-7 bg-surface-container-lowest rounded-lg p-space-xl shadow-sm flex flex-col justify-between relative overflow-hidden">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<span class="font-label-md text-primary bg-primary-fixed px-3 py-1 rounded-full">Current Subscription Tier</span>
+<span class="font-label-md text-on-surface-variant">Active 24/7</span>
+</div>
+<h3 class="font-headline-xl text-on-surface mb-2">Developer (BYOK Self-Hosted)</h3>
+<p class="font-body-md text-on-surface-variant mb-space-lg">Zero markup on inference routing, unlimited custom pipelines, and direct upstream credential passthrough.</p>
+<div class="grid grid-cols-2 gap-space-md mb-space-lg">
+<div class="bg-surface-container-low p-space-md rounded-lg">
+<span class="font-label-sm text-on-surface-variant uppercase">Inference Markup</span>
+<div class="font-headline-md text-primary mt-1">0.00%</div>
+</div>
+<div class="bg-surface-container-low p-space-md rounded-lg">
+<span class="font-label-sm text-on-surface-variant uppercase">Custom Pipelines</span>
+<div class="font-headline-md text-on-surface mt-1">Unlimited</div>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-md border-t border-surface-variant/20">
+<span class="font-body-sm text-on-surface-variant">Need enterprise SLAs or managed clusters?</span>
+<button class="text-primary font-label-md hover:underline flex items-center gap-1">
+          Explore Enterprise Plan <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Prepaid Balance & Quota Card -->
+<div class="lg:col-span-5 bg-surface-container-lowest rounded-lg p-space-xl shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<span class="font-label-md text-secondary bg-secondary-fixed px-3 py-1 rounded-full">Platform Credits</span>
+<span class="font-label-md text-on-surface-variant">Auto-Refill Off</span>
+</div>
+<div class="flex items-baseline gap-2 mb-2">
+<span class="font-headline-xl text-on-surface">$0.00</span>
+<span class="font-body-sm text-on-surface-variant">USD available</span>
+</div>
+<p class="font-body-sm text-on-surface-variant mb-space-lg">Monthly hard spend cap is currently restricted to $0.00 via BYOK mode.</p>
+<div class="space-y-3 mb-space-lg">
+<div>
+<div class="flex justify-between font-label-sm mb-1">
+<span class="text-on-surface-variant">Monthly Hard Spend Cap</span>
+<span class="text-on-surface font-bold">$0.00 / $100.00</span>
+</div>
+<div class="w-full h-2 bg-surface-container-high rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 0%"></div>
+</div>
+</div>
+</div>
+</div>
+<div class="flex gap-space-md">
+<button class="flex-1 bg-surface-container-high text-on-surface py-2.5 rounded-full font-label-md hover:bg-surface-variant transition-all text-center">Add Funds</button>
+<button class="flex-1 bg-primary text-on-primary py-2.5 rounded-full font-label-md hover:bg-surface-tint transition-all text-center">Configure Cap</button>
+</div>
+</div>
+</div>
+<!-- Payment Gateways Section -->
+<div class="bg-surface-container-lowest rounded-lg p-space-xl shadow-sm">
+<div class="flex flex-col md:flex-row md:items-center justify-between mb-space-lg gap-space-md">
+<div>
+<h3 class="font-headline-lg text-on-surface">Payment Gateways &amp; Multi-Rail Routing</h3>
+<p class="font-body-sm text-on-surface-variant">Connected crypto &amp; fiat gateways for instant ledger top-ups and enterprise billing.</p>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+<span class="font-label-md text-on-surface">All Gateways Operational</span>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<!-- NOWPayments -->
+<div class="bg-surface-container-low p-space-lg rounded-lg flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-surface-container-high flex items-center justify-center text-primary font-bold">
+            NP
+          </div>
+<div>
+<div class="flex items-center gap-2">
+<h4 class="font-headline-sm text-on-surface">NOWPayments</h4>
+<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 font-label-sm rounded-full">Connected</span>
+</div>
+<p class="font-body-sm text-on-surface-variant">Crypto, USDT, BTC, ETH multi-asset settlement</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-primary">check_circle</span>
+</div>
+<!-- PayOS Multi-Rail -->
+<div class="bg-surface-container-low p-space-lg rounded-lg flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-surface-container-high flex items-center justify-center text-primary font-bold">
+            PO
+          </div>
+<div>
+<div class="flex items-center gap-2">
+<h4 class="font-headline-sm text-on-surface">PayOS Multi-Rail</h4>
+<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 font-label-sm rounded-full">Connected</span>
+</div>
+<p class="font-body-sm text-on-surface-variant">Instant Bank Transfer, VietQR, Local Clearing</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-primary">check_circle</span>
+</div>
+</div>
+</div>
+<!-- Passthrough Analytics & Daily Ingestion -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg">
+<!-- Passthrough Analytics Table -->
+<div class="lg:col-span-7 bg-surface-container-lowest rounded-lg p-space-xl shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<h3 class="font-headline-lg text-on-surface">Direct Model Inference Usage</h3>
+<span class="font-label-md text-on-surface-variant bg-surface-container-high px-3 py-1 rounded-full">Last 30 Days</span>
+</div>
+<p class="font-body-sm text-on-surface-variant mb-space-lg">Token ingestion tracked directly through your API keys with $0.00 platform markup.</p>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-surface-variant/20 font-label-md text-on-surface-variant">
+<th class="py-3 px-2">Model Identifier</th>
+<th class="py-3 px-2 text-right">Ingested Tokens</th>
+<th class="py-3 px-2 text-right">Upstream Cost</th>
+<th class="py-3 px-2 text-right">Sophia Fee</th>
+</tr>
+</thead>
+<tbody class="font-body-sm text-on-surface">
+<tr class="border-b border-surface-variant/10 hover:bg-surface-container-low transition-colors">
+<td class="py-3 px-2 font-medium flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+                  Claude 3.5 Sonnet
+                </td>
+<td class="py-3 px-2 text-right font-mono">184,291,040</td>
+<td class="py-3 px-2 text-right font-mono">$28.40</td>
+<td class="py-3 px-2 text-right font-mono text-primary font-bold">$0.00 (0%)</td>
+</tr>
+<tr class="border-b border-surface-variant/10 hover:bg-surface-container-low transition-colors">
+<td class="py-3 px-2 font-medium flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+                  GPT-4o
+                </td>
+<td class="py-3 px-2 text-right font-mono">92,410,500</td>
+<td class="py-3 px-2 text-right font-mono">$12.15</td>
+<td class="py-3 px-2 text-right font-mono text-primary font-bold">$0.00 (0%)</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="py-3 px-2 font-medium flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-amber-600"></span>
+                  DeepSeek-V3 / R1
+                </td>
+<td class="py-3 px-2 text-right font-mono">410,880,100</td>
+<td class="py-3 px-2 text-right font-mono">$4.13</td>
+<td class="py-3 px-2 text-right font-mono text-primary font-bold">$0.00 (0%)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="mt-space-lg pt-space-md border-t border-surface-variant/20 flex items-center justify-between text-body-sm text-on-surface-variant">
+<span>Total Upstream Raw Cost: <strong class="text-on-surface font-mono">$44.68</strong></span>
+<span>Total Sophia Platform Surcharge: <strong class="text-primary font-mono">$0.00</strong></span>
+</div>
+</div>
+<!-- Daily Ingestion Volume Chart Simulation -->
+<div class="lg:col-span-5 bg-surface-container-lowest rounded-lg p-space-xl shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<h3 class="font-headline-lg text-on-surface">Daily Ingestion Volume</h3>
+<span class="font-label-md text-secondary bg-secondary-fixed px-3 py-1 rounded-full">Zero Cost Profile</span>
+</div>
+<p class="font-body-sm text-on-surface-variant mb-space-lg">Aggregated token throughput across all active BYOK provider endpoints.</p>
+<!-- Simulated Bar Chart -->
+<div class="h-48 flex items-end justify-between gap-2 pt-6 px-2 bg-surface-container-low rounded-lg mb-space-md">
+<div class="w-full bg-primary-fixed hover:bg-primary-fixed-dim transition-all rounded-t-sm h-[40%] relative group">
+<span class="absolute -top-6 left-1/2 -translate-x-1/2 text-[10px] font-mono opacity-0 group-hover:opacity-100 bg-surface px-1 rounded shadow">12M</span>
+</div>
+<div class="w-full bg-primary-fixed hover:bg-primary-fixed-dim transition-all rounded-t-sm h-[65%] relative group">
+<span class="absolute -top-6 left-1/2 -translate-x-1/2 text-[10px] font-mono opacity-0 group-hover:opacity-100 bg-surface px-1 rounded shadow">21M</span>
+</div>
+<div class="w-full bg-primary-fixed hover:bg-primary-fixed-dim transition-all rounded-t-sm h-[45%] relative group">
+<span class="absolute -top-6 left-1/2 -translate-x-1/2 text-[10px] font-mono opacity-0 group-hover:opacity-100 bg-surface px-1 rounded shadow">15M</span>
+</div>
+<div class="w-full bg-primary-fixed hover:bg-primary-fixed-dim transition-all rounded-t-sm h-[85%] relative group">
+<span class="absolute -top-6 left-1/2 -translate-x-1/2 text-[10px] font-mono opacity-0 group-hover:opacity-100 bg-surface px-1 rounded shadow">28M</span>
+</div>
+<div class="w-full bg-primary-fixed hover:bg-primary-fixed-dim transition-all rounded-t-sm h-[95%] relative group">
+<span class="absolute -top-6 left-1/2 -translate-x-1/2 text-[10px] font-mono opacity-0 group-hover:opacity-100 bg-surface px-1 rounded shadow">32M</span>
+</div>
+<div class="w-full bg-primary-container hover:bg-primary transition-all rounded-t-sm h-[70%] relative group">
+<span class="absolute -top-6 left-1/2 -translate-x-1/2 text-[10px] font-mono opacity-0 group-hover:opacity-100 bg-surface px-1 rounded shadow">24M</span>
+</div>
+<div class="w-full bg-primary-container hover:bg-primary transition-all rounded-t-sm h-[90%] relative group">
+<span class="absolute -top-6 left-1/2 -translate-x-1/2 text-[10px] font-mono opacity-0 group-hover:opacity-100 bg-surface px-1 rounded shadow">30M</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between text-body-sm text-on-surface-variant">
+<span>Peak: 32M tokens/day</span>
+<span class="font-mono text-primary font-bold">Platform Markup: $0.00</span>
+</div>
+</div>
+</div>
+<!-- Billing & Invoices Section -->
+<div class="bg-surface-container-lowest rounded-lg p-space-xl shadow-sm">
+<div class="flex flex-col md:flex-row md:items-center justify-between mb-space-lg gap-space-md">
+<div>
+<h3 class="font-headline-lg text-on-surface">Billing &amp; Invoices</h3>
+<p class="font-body-sm text-on-surface-variant">Access monthly statements, tax documents, and platform fee breakdowns.</p>
+</div>
+<button class="bg-surface-container-high text-on-surface px-space-lg py-2 rounded-full font-label-md hover:bg-surface-variant transition-all">
+        Download Tax Profile
+      </button>
+</div>
+<!-- Empty State / Zero-Markup Explanation -->
+<div class="bg-surface-container-low rounded-lg p-space-xl text-center flex flex-col items-center justify-center">
+<div class="w-16 h-16 rounded-full bg-surface-container-high flex items-center justify-center text-primary mb-space-md">
+<span class="material-symbols-outlined text-3xl">receipt_long</span>
+</div>
+<h4 class="font-headline-md text-on-surface mb-1">No invoices generated yet</h4>
+<p class="font-body-sm text-on-surface-variant max-w-md mb-space-lg">Because you are operating under the Developer BYOK Self-Hosted tier, all inference expenses are billed directly by your upstream model providers (Anthropic, OpenAI, DeepSeek). Sophia AI Factory charges $0.00 platform markup.</p>
+<div class="flex items-center gap-2 text-label-md text-primary bg-primary-fixed px-4 py-2 rounded-full">
+<span class="material-symbols-outlined text-sm">info</span>
+        Zero-Markup BYOK Guarantee Active
+      </div>
+</div>
+</div>
+<!-- Professional Footer -->
+<footer class="pt-space-lg pb-space-xl border-t border-surface-variant/20 flex flex-col md:flex-row items-center justify-between gap-space-md text-body-sm text-on-surface-variant">
+<div>
+<span>© 2024 Executive Studio · Sophia AI Factory. All rights reserved.</span>
+</div>
+<div class="flex items-center gap-space-lg">
+<a class="hover:text-on-surface transition-colors" href="#">Security &amp; Trust</a>
+<a class="hover:text-on-surface transition-colors" href="#">BYOK Compliance</a>
+<a class="hover:text-on-surface transition-colors" href="#">API Terms</a>
+<a class="hover:text-on-surface transition-colors" href="#">Support Portal</a>
+</div>
+</footer>
+</div></main></body></html>

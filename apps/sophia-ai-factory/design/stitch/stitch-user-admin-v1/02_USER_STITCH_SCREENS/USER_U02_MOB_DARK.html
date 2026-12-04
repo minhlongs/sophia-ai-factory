@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_blank" name="shell-type"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "on-secondary": "#472a00", "on-secondary-container": "#5b3800", "inverse-on-surface": "#2f3037", "tertiary-fixed-dim": "#ffb783", "on-error": "#690005", "on-primary-fixed": "#07006c", "primary": "#c0c1ff", "primary-fixed-dim": "#c0c1ff", "surface-bright": "#383940", "background": "#121319", "secondary": "#ffb95f", "secondary-container": "#ee9800", "error-container": "#93000a", "surface-container": "#1e1f26", "on-primary": "#1000a9", "on-background": "#e3e1eb", "outline-variant": "#464554", "secondary-fixed-dim": "#ffb95f", "on-surface": "#e3e1eb", "on-primary-container": "#0d0096", "on-tertiary": "#4f2500", "surface-variant": "#34343b", "surface-container-low": "#1a1b22", "tertiary-fixed": "#ffdcc5", "surface-tint": "#c0c1ff", "inverse-surface": "#e3e1eb", "primary-container": "#8083ff", "tertiary-container": "#d97721", "surface": "#121319", "inverse-primary": "#494bd6", "surface-container-highest": "#34343b", "surface-dim": "#121319", "outline": "#908fa0", "error": "#ffb4ab", "on-secondary-fixed-variant": "#653e00", "on-tertiary-fixed-variant": "#703700", "on-surface-variant": "#c7c4d7", "on-tertiary-container": "#452000", "surface-container-high": "#292930", "on-error-container": "#ffdad6", "on-secondary-fixed": "#2a1700", "tertiary": "#ffb783", "primary-fixed": "#e1e0ff", "secondary-fixed": "#ffddb8", "surface-container-lowest": "#0d0e14" } } } }</script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-on-surface pt-safe pb-safe flex flex-col min-h-screen"><header class="w-full flex items-center justify-between px-gutter-mobile py-space-md bg-surface"><div class="flex items-center gap-space-sm"><span class="font-headline-sm font-bold tracking-tight text-primary">Sophia AI</span><span class="text-label-sm px-2 py-0.5 rounded-full bg-surface-variant text-on-surface-variant">Factory</span></div><div class="flex items-center gap-2 bg-surface-variant/60 rounded-full p-1 border border-outline/10"><button class="px-3 py-1 rounded-full text-label-sm font-medium bg-primary text-on-primary transition-all">EN</button><button class="px-3 py-1 rounded-full text-label-sm font-medium text-on-surface-variant hover:text-on-surface transition-all">VI</button></div></header><main class="flex flex-col relative w-full flex-1 px-gutter-mobile bg-surface"><div class="flex flex-col w-full pb-8 pt-2">
+<!-- Step Indicator -->
+<div class="flex items-center justify-between mb-space-lg px-2">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-code-display text-body-sm shadow-lg shadow-primary/20">01</div>
+<div class="flex flex-col">
+<span class="text-label-sm text-primary uppercase tracking-wider">Step 1 of 3</span>
+<span class="text-body-md font-medium text-on-surface">Verify Identity</span>
+</div>
+</div>
+<div class="flex items-center gap-1">
+<div class="w-8 h-1 rounded-full bg-primary"></div>
+<div class="w-3 h-1 rounded-full bg-surface-variant"></div>
+<div class="w-3 h-1 rounded-full bg-surface-variant"></div>
+</div>
+</div>
+<!-- Main Recovery Card -->
+<div class="bg-surface-container-low rounded-[28px] p-6 mb-space-lg relative overflow-hidden">
+<!-- Ambient glow effect -->
+<div class="absolute -top-24 -right-24 w-48 h-48 bg-primary/10 rounded-full blur-3xl pointer-events-none"></div>
+<div class="flex items-center gap-3 mb-space-md">
+<div class="w-12 h-12 rounded-2xl bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1;">lock_reset</span>
+</div>
+<div>
+<h1 class="text-headline-sm font-semibold text-on-surface tracking-tight">Factory Access Recovery</h1>
+<p class="text-body-sm text-on-surface-variant">Enterprise Infrastructure Credentials</p>
+</div>
+</div>
+<p class="text-body-md text-on-surface-variant mb-space-lg leading-relaxed">
+      Enter your registered corporate email address. Sophia AI Factory will dispatch a secure cryptographic recovery challenge to verify your clearance level.
+    </p>
+<!-- Recovery Form -->
+<form class="flex flex-col gap-space-md" id="recovery-form" onsubmit="event.preventDefault(); triggerRecovery();">
+<div class="flex flex-col gap-space-xs">
+<label class="text-label-md text-on-surface font-medium flex items-center justify-between" for="corporate-email">
+<span>Corporate Email</span>
+<span class="text-label-sm text-primary font-code-display">LDAP / SSO Connected</span>
+</label>
+<div class="relative flex items-center">
+<span class="absolute left-4 material-symbols-outlined text-outline text-xl">alternate_email</span>
+<input class="w-full h-[48px] pl-12 pr-4 bg-surface-container rounded-xl text-on-surface placeholder:text-outline/60 text-body-md font-code-body outline-none focus:ring-1 focus:ring-primary transition-all shadow-inner" id="corporate-email" placeholder="engineer@sophia-factory.ai" required="" type="email"/>
+</div>
+</div>
+<!-- Security Trust Notice -->
+<div class="p-3.5 rounded-xl bg-surface-container-high flex items-start gap-3 mt-1">
+<span class="material-symbols-outlined text-secondary text-lg mt-0.5" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+<div class="flex flex-col">
+<span class="text-label-sm text-on-surface font-medium">Zero-Knowledge Verification</span>
+<p class="text-body-sm text-on-surface-variant text-xs mt-0.5">Recovery links expire strictly in 15 minutes and require hardware token attestation if 2FA is active.</p>
+</div>
+</div>
+<!-- Primary Action -->
+<button class="w-full h-[48px] mt-2 rounded-full bg-primary text-on-primary font-medium text-body-md flex items-center justify-center gap-2 hover:brightness-110 transition-all shadow-lg shadow-primary/25 active:scale-[0.98]" id="submit-btn" type="submit">
+<span>Send Recovery Link</span>
+<span class="material-symbols-outlined text-xl">arrow_forward</span>
+</button>
+</form>
+</div>
+<!-- Success State Container (Hidden by default, toggled via JS) -->
+<div class="hidden bg-surface-container-low rounded-[28px] p-6 mb-space-lg text-center relative overflow-hidden animate-fadeIn" id="success-state">
+<div class="w-16 h-16 rounded-full bg-primary/10 text-primary mx-auto flex items-center justify-center mb-space-md">
+<span class="material-symbols-outlined text-3xl" style="font-variation-settings: 'FILL' 1;">mark_email_read</span>
+</div>
+<h2 class="text-headline-sm font-semibold text-on-surface mb-2">Recovery Challenge Dispatched</h2>
+<p class="text-body-md text-on-surface-variant mb-space-lg">
+      We've dispatched a secure token to <span class="text-primary font-code-body" id="sent-email-target"></span>. Follow the instructions to re-initialize your factory clearance.
+    </p>
+<div class="flex flex-col gap-3">
+<button class="w-full h-[48px] rounded-full bg-surface-container-high text-on-surface font-medium text-body-md hover:bg-surface-container transition-all" onclick="resetForm()">
+        Resend Challenge Link
+      </button>
+</div>
+</div>
+<!-- Footer Navigation -->
+<div class="flex items-center justify-center gap-2 text-body-sm text-on-surface-variant mt-auto py-2">
+<span>Remembered your cryptographic key?</span>
+<a class="text-primary font-medium hover:underline flex items-center gap-1" href="#">
+<span>Sign In</span>
+<span class="material-symbols-outlined text-sm">login</span>
+</a>
+</div>
+<!-- Interactive Script -->
+<script>
+    function triggerRecovery() {
+      const emailInput = document.getElementById('corporate-email').value;
+      if(!emailInput) return;
+      
+      const formCard = document.getElementById('recovery-form').closest('.bg-surface-container-low');
+      const successCard = document.getElementById('success-state');
+      const targetSpan = document.getElementById('sent-email-target');
+      
+      targetSpan.textContent = emailInput;
+      formCard.style.display = 'none';
+      successCard.classList.remove('hidden');
+      
+      // Update step indicator visually
+      const stepIndicatorContainer = document.querySelector('.flex.items-center.justify-between.mb-space-lg');
+      stepIndicatorContainer.innerHTML = `
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-code-display text-body-sm shadow-lg shadow-primary/20">02</div>
+          <div class="flex flex-col">
+            <span class="text-label-sm text-primary uppercase tracking-wider">Step 2 of 3</span>
+            <span class="text-body-md font-medium text-on-surface">Link Dispatched</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-1">
+          <div class="w-3 h-1 rounded-full bg-primary"></div>
+          <div class="w-8 h-1 rounded-full bg-primary"></div>
+          <div class="w-3 h-1 rounded-full bg-surface-variant"></div>
+        </div>
+      `;
+    }
+
+    function resetForm() {
+      const formCard = document.getElementById('recovery-form').closest('.bg-surface-container-low');
+      const successCard = document.getElementById('success-state');
+      
+      successCard.classList.add('hidden');
+      formCard.style.display = 'block';
+      document.getElementById('corporate-email').value = '';
+    }
+  </script>
+</div></main></body></html>

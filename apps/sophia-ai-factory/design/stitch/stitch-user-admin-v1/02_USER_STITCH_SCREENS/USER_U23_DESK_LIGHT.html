@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface": "#f8f9fc",
+          "inverse-primary": "#c3c0ff",
+          "error": "#ba1a1a",
+          "surface-tint": "#5148d7",
+          "on-tertiary-container": "#ffb393",
+          "on-secondary-fixed-variant": "#763300",
+          "on-secondary-fixed": "#331200",
+          "on-surface-variant": "#464554",
+          "secondary": "#9b4500",
+          "on-primary-fixed": "#100069",
+          "on-error-container": "#93000a",
+          "secondary-fixed": "#ffdbca",
+          "tertiary": "#692400",
+          "tertiary-fixed": "#ffdbcd",
+          "on-background": "#191c1e",
+          "tertiary-container": "#8f3400",
+          "primary-container": "#4338ca",
+          "on-secondary-container": "#682c00",
+          "surface-variant": "#e1e2e5",
+          "secondary-container": "#fd8a42",
+          "surface-container-low": "#f2f3f6",
+          "on-tertiary": "#ffffff",
+          "inverse-surface": "#2e3133",
+          "on-tertiary-fixed": "#360f00",
+          "secondary-fixed-dim": "#ffb68e",
+          "outline": "#777586",
+          "primary": "#2a14b4",
+          "error-container": "#ffdad6",
+          "on-surface": "#191c1e",
+          "surface-container-high": "#e7e8eb",
+          "on-primary-container": "#c1beff",
+          "on-secondary": "#ffffff",
+          "outline-variant": "#c7c4d7",
+          "primary-fixed": "#e3dfff",
+          "surface-bright": "#f8f9fc",
+          "on-tertiary-fixed-variant": "#7d2d00",
+          "on-primary-fixed-variant": "#372abf",
+          "surface-container": "#edeef1",
+          "on-primary": "#ffffff",
+          "surface-container-highest": "#e1e2e5",
+          "surface-container-lowest": "#ffffff",
+          "on-error": "#ffffff",
+          "primary-fixed-dim": "#c3c0ff",
+          "background": "#f8f9fc",
+          "tertiary-fixed-dim": "#ffb597",
+          "surface-dim": "#d9dadd",
+          "inverse-on-surface": "#f0f1f4"
+        },
+        "borderRadius": {
+          "DEFAULT": "1rem",
+          "lg": "2rem",
+          "xl": "3rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "space-md": "1rem",
+          "space-xs": "0.25rem",
+          "gutter": "1.5rem",
+          "space-sm": "0.5rem",
+          "space-xl": "2.5rem",
+          "space-lg": "1.5rem",
+          "margin": "2rem"
+        },
+        "fontFamily": {
+          "headline-lg": ["Google Sans Flex"],
+          "body-sm": ["Google Sans Flex"],
+          "label-md": ["JetBrains Mono"],
+          "label-sm": ["JetBrains Mono"],
+          "headline-md": ["Google Sans Flex"],
+          "headline-sm": ["Google Sans Flex"],
+          "body-lg": ["Google Sans Flex"],
+          "body-md": ["Google Sans Flex"],
+          "headline-xl": ["Google Sans Flex"]
+        },
+        "fontSize": {
+          "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+          "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+          "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+          "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "400"}],
+          "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "500"}],
+          "headline-sm": ["18px", {"lineHeight": "24px", "fontWeight": "500"}],
+          "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+          "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+          "headline-xl": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600"}]
+        }
+      }
+    }
+  }</script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@100..900&amp;family=JetBrains+Mono:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/></head><body class="bg-surface font-body-md text-on-surface"><header class="fixed top-0 right-0 left-64 z-40 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-lg"><span class="font-headline-md font-bold text-primary">EXECUTIVE STUDIO</span><nav class="hidden md:flex items-center gap-4"><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="content-calendar" href="#">Content Calendar</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="publishing-queue" href="#">Publishing Queue</a></nav></div><div class="flex items-center gap-space-md"><div class="flex items-center bg-surface-container-high rounded-full p-1 text-label-md"><button class="px-2 py-1 rounded-full bg-primary text-on-primary">EN</button><button class="px-2 py-1 rounded-full text-on-surface-variant hover:text-on-surface">VI</button></div><a class="bg-primary text-on-primary px-space-lg py-2 rounded-full font-label-md hover:bg-surface-tint transition-all" data-path="login" href="#">Sign In</a></div></div></header><aside class="fixed top-0 left-0 bottom-0 w-64 bg-surface-container-lowest border-r border-surface-variant z-50 flex flex-col justify-between py-6 px-4"><div class="flex flex-col gap-6"><div class="flex items-center gap-3 px-2"><span class="material-symbols-outlined text-primary text-2xl">hub</span><span class="font-headline-sm font-bold text-on-surface">Studio Navigator</span></div><nav class="flex flex-col gap-1" data-active-classes="bg-primary-container text-on-primary-container font-bold rounded-lg px-3 py-2.5"><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="overview" href="#"><span class="material-symbols-outlined text-lg">dashboard</span>Overview</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="models" href="#"><span class="material-symbols-outlined text-lg">neurology</span>Models</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="compute" href="#"><span class="material-symbols-outlined text-lg">memory</span>Compute</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="content-calendar" href="#"><span class="material-symbols-outlined text-lg">calendar_month</span>Content Calendar</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="publishing-queue" href="#"><span class="material-symbols-outlined text-lg">queue</span>Publishing Queue</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="documentation" href="#"><span class="material-symbols-outlined text-lg">description</span>Documentation</a></nav></div><div class="px-2 text-body-sm text-on-surface-variant"><span>© 2024 Executive Studio</span></div></aside><main class="w-full pl-64 pt-16 bg-surface min-h-[calc(100vh-140px)]"><div class="flex flex-col w-full p-8 gap-8 max-w-[1600px] mx-auto">
+<!-- 1. Header Area -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-2 text-label-md text-on-surface-variant font-label-md">
+<span>Multichannel Editorial</span>
+<span class="text-outline">/</span>
+<span class="text-primary font-bold">Publishing Queue</span>
+</div>
+<h1 class="font-headline-xl text-on-surface">Publishing &amp; Distribution Command</h1>
+</div>
+<div class="flex flex-wrap items-center gap-3">
+<!-- Live UTC Clock & Quota Badge -->
+<div class="flex items-center gap-3 bg-surface-container-high px-4 py-2.5 rounded-full text-label-md">
+<div class="flex items-center gap-1.5 text-on-surface-variant">
+<span class="material-symbols-outlined text-base">schedule</span>
+<span id="utc-clock">00:35:21 UTC</span>
+</div>
+<div class="w-px h-4 bg-outline-variant"></div>
+<div class="flex items-center gap-1.5 text-on-surface">
+<span class="material-symbols-outlined text-base text-primary">data_usage</span>
+<span>14,200 / 15,000 req/h</span>
+</div>
+</div>
+<!-- Action Buttons -->
+<button class="flex items-center gap-2 bg-surface-container-high text-on-surface px-5 py-3 rounded-full font-label-md hover:bg-surface-variant transition-all min-h-[44px]">
+<span class="material-symbols-outlined text-lg">download</span>
+        Export ICS
+      </button>
+<button class="flex items-center gap-2 bg-surface-container-high text-on-surface px-5 py-3 rounded-full font-label-md hover:bg-surface-variant transition-all min-h-[44px]">
+<span class="material-symbols-outlined text-lg">shield</span>
+        Run Quiescence Check
+      </button>
+<button class="flex items-center gap-2 bg-primary text-on-primary px-6 py-3 rounded-full font-label-md hover:bg-surface-tint transition-all min-h-[44px] shadow-sm">
+<span class="material-symbols-outlined text-lg">add</span>
+        Schedule Item
+      </button>
+</div>
+</div>
+<!-- 2. Publishing Quiescence Safety Banner -->
+<div class="flex items-start gap-4 p-5 rounded-[28px] bg-amber-50 border border-amber-200 text-amber-900 shadow-sm relative overflow-hidden">
+<div class="p-2 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">warning</span>
+</div>
+<div class="flex flex-col gap-1 flex-1">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-amber-900">Egress Threshold Warning &amp; Autonomous Fallback Routing Engaged</span>
+<span class="font-label-md bg-amber-200/60 px-3 py-1 rounded-full text-amber-900">SYS-ALERT-884</span>
+</div>
+<p class="text-body-md text-amber-800">
+        Primary Substack and LinkedIn API endpoints are approaching hourly quota saturation. Automated rate-limiting mitigation has throttled non-critical payloads. Autonomous fallback routing is successfully multiplexing traffic through secondary gateway clusters with zero packet loss.
+      </p>
+</div>
+</div>
+<!-- 3. Metric Summary Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+<!-- Card 1 -->
+<div class="flex flex-col justify-between p-6 rounded-[28px] bg-surface-container-lowest shadow-sm hover:shadow-md transition-all gap-4">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-on-surface-variant uppercase tracking-wider">Total Queued</span>
+<span class="p-2 rounded-full bg-primary-fixed text-primary">
+<span class="material-symbols-outlined text-lg">queue</span>
+</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-xl text-on-surface">1,482</span>
+<span class="text-label-md text-primary font-bold">+12% vs last hr</span>
+</div>
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 74%;"></div>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="flex flex-col justify-between p-6 rounded-[28px] bg-surface-container-lowest shadow-sm hover:shadow-md transition-all gap-4">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-on-surface-variant uppercase tracking-wider">Active Channels</span>
+<span class="p-2 rounded-full bg-primary-fixed text-primary">
+<span class="material-symbols-outlined text-lg">hub</span>
+</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-xl text-on-surface">12 / 12</span>
+<span class="text-label-md text-emerald-600 font-bold">Optimal Sync</span>
+</div>
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-emerald-500 h-full rounded-full" style="width: 100%;"></div>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="flex flex-col justify-between p-6 rounded-[28px] bg-surface-container-lowest shadow-sm hover:shadow-md transition-all gap-4">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-on-surface-variant uppercase tracking-wider">Publishing Velocity</span>
+<span class="p-2 rounded-full bg-primary-fixed text-primary">
+<span class="material-symbols-outlined text-lg">bolt</span>
+</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-xl text-on-surface">42.8<span class="text-body-lg text-on-surface-variant">/s</span></span>
+<span class="text-label-md text-primary font-bold">Stable Load</span>
+</div>
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 85%;"></div>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="flex flex-col justify-between p-6 rounded-[28px] bg-surface-container-lowest shadow-sm hover:shadow-md transition-all gap-4">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-on-surface-variant uppercase tracking-wider">Error Rate</span>
+<span class="p-2 rounded-full bg-amber-100 text-amber-800">
+<span class="material-symbols-outlined text-lg">error</span>
+</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-xl text-amber-800">0.04%</span>
+<span class="text-label-md text-amber-800 font-bold">Substack API Note</span>
+</div>
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-amber-600 h-full rounded-full" style="width: 4%;"></div>
+</div>
+</div>
+</div>
+<!-- 4. Inline Error Slot -->
+<div class="flex items-center justify-between p-5 rounded-[28px] bg-error-container text-on-error-container shadow-sm" role="alert">
+<div class="flex items-center gap-4">
+<div class="p-3 rounded-full bg-error text-on-error flex items-center justify-center">
+<span class="material-symbols-outlined text-xl">wifi_off</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-3">
+<span class="font-headline-sm text-on-error-container">Substack API Rate Limit Exceeded (HTTP 429)</span>
+<span class="font-label-md bg-error/10 px-2.5 py-0.5 rounded-full text-on-error-container font-mono">#JOB-9942-SUBSTACK</span>
+</div>
+<p class="text-body-sm text-on-error-container/80">Automatic exponential backoff scheduled. Retrying payload broadcast in 45 seconds via backup relay node.</p>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="px-4 py-2 bg-on-error text-error rounded-full font-label-md hover:bg-surface transition-all">Force Retry Now</button>
+<button class="px-4 py-2 bg-transparent text-on-error-container hover:bg-error/10 rounded-full font-label-md transition-all">Dismiss</button>
+</div>
+</div>
+<!-- 5. Active Distribution Queue Table -->
+<div class="flex flex-col rounded-[28px] bg-surface-container-lowest shadow-sm overflow-hidden">
+<div class="p-6 border-b border-surface-variant/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="flex flex-col">
+<h2 class="font-headline-md text-on-surface">Active Distribution Queue</h2>
+<p class="text-body-sm text-on-surface-variant">Real-time telemetry and payload staging across 12 registered federation channels.</p>
+</div>
+<div class="flex items-center gap-3">
+<div class="flex items-center bg-surface-container px-4 py-2 rounded-full gap-2">
+<span class="material-symbols-outlined text-on-surface-variant text-lg">search</span>
+<input class="bg-transparent border-none outline-none text-body-md text-on-surface placeholder:text-on-surface-variant/60 w-64" placeholder="Filter job ID, title or hash..." type="text"/>
+</div>
+<button class="flex items-center gap-2 bg-surface-container px-4 py-2.5 rounded-full text-label-md text-on-surface hover:bg-surface-container-high transition-all">
+<span class="material-symbols-outlined text-lg">filter_list</span>
+          Filter
+        </button>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low text-label-md text-on-surface-variant uppercase tracking-wider">
+<th class="py-4 px-6 font-medium">Job ID &amp; Title</th>
+<th class="py-4 px-6 font-medium">Channel</th>
+<th class="py-4 px-6 font-medium">Payload Type</th>
+<th class="py-4 px-6 font-medium">Status</th>
+<th class="py-4 px-6 font-medium text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-variant/30 text-body-md text-on-surface">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-6">
+<div class="flex flex-col">
+<span class="font-bold text-on-surface">Q3 Enterprise Architecture Deep Dive</span>
+<span class="font-label-sm text-on-surface-variant font-mono">#JOB-9948-YOUTUBE</span>
+</div>
+</td>
+<td class="py-4 px-6">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-lg">smart_display</span>
+<span>YouTube</span>
+</div>
+</td>
+<td class="py-4 px-6">
+<span class="font-label-sm bg-surface-container px-3 py-1 rounded-full font-mono text-on-surface-variant">4K_PRORES_HDR</span>
+</td>
+<td class="py-4 px-6">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-label-md bg-primary-fixed text-on-primary-fixed font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+                QUEUED
+              </span>
+</td>
+<td class="py-4 px-6 text-right">
+<div class="flex items-center justify-end gap-2">
+<button class="p-2 rounded-full hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="Inspect Payload">
+<span class="material-symbols-outlined text-lg">visibility</span>
+</button>
+<button class="p-2 rounded-full hover:bg-surface-container text-on-surface-variant hover:text-error transition-colors" title="Cancel">
+<span class="material-symbols-outlined text-lg">cancel</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-6">
+<div class="flex flex-col">
+<span class="font-bold text-on-surface">Autonomous Agent Swarms in FinTech</span>
+<span class="font-label-sm text-on-surface-variant font-mono">#JOB-9942-SUBSTACK</span>
+</div>
+</td>
+<td class="py-4 px-6">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-amber-700 text-lg">article</span>
+<span>Substack</span>
+</div>
+</td>
+<td class="py-4 px-6">
+<span class="font-label-sm bg-surface-container px-3 py-1 rounded-full font-mono text-on-surface-variant">MARKDOWN_BUNDLE</span>
+</td>
+<td class="py-4 px-6">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-label-md bg-error-container text-on-error-container font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+                FAILED
+              </span>
+</td>
+<td class="py-4 px-6 text-right">
+<div class="flex items-center justify-end gap-2">
+<button class="p-2 rounded-full hover:bg-surface-container text-on-surface-variant hover:text-primary transition-colors" title="Retry Job">
+<span class="material-symbols-outlined text-lg">refresh</span>
+</button>
+<button class="p-2 rounded-full hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="Inspect Payload">
+<span class="material-symbols-outlined text-lg">visibility</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-6">
+<div class="flex flex-col">
+<span class="font-bold text-on-surface">Executive Studio SDK v4.2 Release Notes</span>
+<span class="font-label-sm text-on-surface-variant font-mono">#JOB-9940-GITHUB</span>
+</div>
+</td>
+<td class="py-4 px-6">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-on-surface text-lg">code</span>
+<span>GitHub</span>
+</div>
+</td>
+<td class="py-4 px-6">
+<span class="font-label-sm bg-surface-container px-3 py-1 rounded-full font-mono text-on-surface-variant">SIGNED_RELEASE</span>
+</td>
+<td class="py-4 px-6">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-label-md bg-emerald-100 text-emerald-800 font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                PUBLISHED
+              </span>
+</td>
+<td class="py-4 px-6 text-right">
+<div class="flex items-center justify-end gap-2">
+<button class="p-2 rounded-full hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="Inspect Payload">
+<span class="material-symbols-outlined text-lg">visibility</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-6">
+<div class="flex flex-col">
+<span class="font-bold text-on-surface">Global Liquidity Shifts Q4 Briefing</span>
+<span class="font-label-sm text-on-surface-variant font-mono">#JOB-9939-LINKEDIN</span>
+</div>
+</td>
+<td class="py-4 px-6">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-lg">share</span>
+<span>LinkedIn</span>
+</div>
+</td>
+<td class="py-4 px-6">
+<span class="font-label-sm bg-surface-container px-3 py-1 rounded-full font-mono text-on-surface-variant">CAROUSEL_PDF</span>
+</td>
+<td class="py-4 px-6">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-label-md bg-surface-container-high text-on-surface-variant font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+                QUIESCED_LOCKED
+              </span>
+</td>
+<td class="py-4 px-6 text-right">
+<div class="flex items-center justify-end gap-2">
+<button class="p-2 rounded-full hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="Inspect Payload">
+<span class="material-symbols-outlined text-lg">visibility</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-6">
+<div class="flex flex-col">
+<span class="font-bold text-on-surface">Sovereign Cloud Security Compliance Whitepaper</span>
+<span class="font-label-sm text-on-surface-variant font-mono">#JOB-9935-SUBSTACK</span>
+</div>
+</td>
+<td class="py-4 px-6">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-amber-700 text-lg">article</span>
+<span>Substack</span>
+</div>
+</td>
+<td class="py-4 px-6">
+<span class="font-label-sm bg-surface-container px-3 py-1 rounded-full font-mono text-on-surface-variant">MARKDOWN_BUNDLE</span>
+</td>
+<td class="py-4 px-6">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-label-md bg-surface-container text-on-surface font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-on-surface-variant"></span>
+                IDLE
+              </span>
+</td>
+<td class="py-4 px-6 text-right">
+<div class="flex items-center justify-end gap-2">
+<button class="p-2 rounded-full hover:bg-surface-container text-on-surface-variant hover:text-primary transition-colors" title="Retry">
+<span class="material-symbols-outlined text-lg">play_arrow</span>
+</button>
+<button class="p-2 rounded-full hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="Inspect Payload">
+<span class="material-symbols-outlined text-lg">visibility</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Pagination & Merkle Verification Footer -->
+<div class="p-6 border-t border-surface-variant/50 flex flex-col md:flex-row items-center justify-between gap-4 bg-surface-container-low/30">
+<div class="flex items-center gap-2 font-label-md text-on-surface-variant">
+<span>Showing 1-5 of 1,482 jobs</span>
+<span class="text-outline">•</span>
+<span class="font-mono text-xs">Merkle Root Hash: <span class="text-primary font-bold">0x8f9c...3a21e</span></span>
+</div>
+<div class="flex items-center gap-2">
+<button class="p-2.5 rounded-full bg-surface-container text-outline cursor-not-allowed" disabled="">
+<span class="material-symbols-outlined text-lg">chevron_left</span>
+</button>
+<button class="w-10 h-10 rounded-full bg-primary text-on-primary font-label-md flex items-center justify-center">1</button>
+<button class="w-10 h-10 rounded-full hover:bg-surface-container text-on-surface font-label-md flex items-center justify-center transition-colors">2</button>
+<button class="w-10 h-10 rounded-full hover:bg-surface-container text-on-surface font-label-md flex items-center justify-center transition-colors">3</button>
+<span class="text-on-surface-variant px-1">...</span>
+<button class="w-10 h-10 rounded-full hover:bg-surface-container text-on-surface font-label-md flex items-center justify-center transition-colors">297</button>
+<button class="p-2.5 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors">
+<span class="material-symbols-outlined text-lg">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+  // Simple live UTC clock updater
+  setInterval(() => {
+    const now = new Date();
+    const utcString = now.toISOString().slice(11, 19) + " UTC";
+    const clockEl = document.getElementById('utc-clock');
+    if (clockEl) {
+      clockEl.textContent = utcString;
+    }
+  }, 1000);
+</script></main></body></html>

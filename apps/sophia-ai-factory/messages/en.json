@@ -3327,12 +3327,41 @@
     },
     "users": {
       "title": "User Management",
+      "subtitle": "View and assign product entitlements for platform users. Data read live from D1.",
       "invite": "Invite New Client",
       "email": "Email",
       "tier": "Tier",
       "status": "Status",
       "invited": "Invited",
-      "active": "Active"
+      "active": "Active",
+      "searchPlaceholder": "Search by email or user ID…",
+      "refresh": "Refresh",
+      "table": {
+        "user": "User",
+        "id": "ID",
+        "globalRole": "Global Role",
+        "workspace": "Workspace / Role",
+        "tier": "Product Tier",
+        "subscriptionStatus": "Subscription",
+        "renderQuota": "Render Quota",
+        "byok": "BYOK",
+        "action": "Action"
+      },
+      "empty": "Không tìm thấy người dùng nào.",
+      "confirm": {
+        "title": "Confirm Product Tier Assignment",
+        "email": "Email",
+        "id": "User ID",
+        "currentTier": "Current Tier",
+        "proposedTier": "Proposed Tier",
+        "note": "This action changes product tier only. Global role and workspace role are not changed.",
+        "cancel": "Cancel",
+        "confirm": "Confirm {tier}"
+      },
+      "alert": {
+        "success": "Product tier updated for {email} to {tier}.",
+        "error": "Failed to update product tier."
+      }
     },
     "promoCodes": {
       "title": "Promo Codes",

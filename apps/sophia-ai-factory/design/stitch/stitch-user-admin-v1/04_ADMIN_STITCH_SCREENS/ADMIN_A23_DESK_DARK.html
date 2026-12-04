@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "surface-container-lowest": "#0d0e14", "secondary-fixed": "#e2dfff", "primary-fixed-dim": "#c0c1ff", "secondary": "#c3c0ff", "on-tertiary": "#00354a", "error": "#ffb4ab", "tertiary-container": "#009bd1", "on-tertiary-fixed-variant": "#004c69", "inverse-primary": "#494bd6", "surface-container-highest": "#34343b", "outline": "#908fa0", "on-secondary-container": "#b3b1ff", "on-error-container": "#ffdad6", "surface": "#121319", "surface-tint": "#c0c1ff", "on-surface-variant": "#c7c4d7", "inverse-surface": "#e3e1eb", "tertiary-fixed": "#c4e7ff", "secondary-container": "#3626ce", "surface-variant": "#34343b", "primary-fixed": "#e1e0ff", "on-primary-fixed-variant": "#2f2ebe", "tertiary": "#7bd0ff", "on-secondary-fixed": "#0f0069", "secondary-fixed-dim": "#c3c0ff", "on-primary-container": "#0d0096", "surface-container": "#1e1f26", "on-error": "#690005", "tertiary-fixed-dim": "#7bd0ff", "background": "#121319", "surface-container-low": "#1a1b22", "inverse-on-surface": "#2f3037", "primary-container": "#8083ff", "outline-variant": "#464554", "on-tertiary-fixed": "#001e2c", "surface-dim": "#121319", "on-secondary-fixed-variant": "#3323cc", "on-primary-fixed": "#07006c", "error-container": "#93000a", "on-surface": "#e3e1eb", "primary": "#c0c1ff", "surface-bright": "#383940", "on-tertiary-container": "#002d40", "on-secondary": "#1d00a5", "surface-container-high": "#292930", "on-primary": "#1000a9", "on-background": "#e3e1eb" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-xl": "2.5rem", "space-sm": "0.5rem", "margin": "2rem", "space-xs": "0.25rem", "space-md": "1rem", "margin-mobile": "1rem", "gutter": "1.5rem", "space-lg": "1.5rem" }, "fontFamily": { "headline-lg-mobile": ["Plus Jakarta Sans"], "body-sm": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "body-md": ["Plus Jakarta Sans"], "headline-md": ["Plus Jakarta Sans"], "label-sm": ["JetBrains Mono"], "label-md": ["JetBrains Mono"], "body-lg": ["Plus Jakarta Sans"], "headline-lg": ["Plus Jakarta Sans"] }, "fontSize": { "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }], "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }], "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }], "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }], "label-sm": ["11px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "500" }], "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "500" }], "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }], "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }] } } } }</script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100..900&amp;family=Plus+Jakarta+Sans:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/></head><body class="bg-surface font-body-md text-on-surface"><aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-low z-50 flex flex-col pt-space-xl pb-space-xl"><div class="px-space-lg mb-space-xl flex items-center gap-space-sm"><div class="w-3 h-3 rounded-full bg-primary animate-pulse shadow-[0_0_12px_rgba(192,193,255,0.4)]"></div><span class="font-headline-sm text-on-surface tracking-tight">Sophia AI Factory</span></div><nav class="flex-1 px-space-md space-y-space-xs flex flex-col" data-active-classes="bg-primary-container text-on-primary-container font-semibold rounded-xl"><a class="flex items-center px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="overview" href="#"><span class="material-symbols-outlined mr-space-md text-[20px]">grid_view</span>Overview</a><a class="flex items-center px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="neural-orchestration" href="#"><span class="material-symbols-outlined mr-space-md text-[20px]">neurology</span>Neural Orchestration</a><a class="flex items-center px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="prompt-studio" href="#"><span class="material-symbols-outlined mr-space-md text-[20px]">terminal</span>Prompt Studio</a><a class="flex items-center px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="telemetry-metrics" href="#"><span class="material-symbols-outlined mr-space-md text-[20px]">monitoring</span>Telemetry &amp; Metrics</a><a class="flex items-center px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="system-settings" href="#"><span class="material-symbols-outlined mr-space-md text-[20px]">settings</span>System Settings</a></nav><div class="px-space-lg pt-space-md"><div class="p-space-md rounded-xl bg-surface-container border border-outline-variant/30 flex items-center justify-between"><span class="font-label-sm text-outline">ENV: U30_DARK</span><span class="w-2 h-2 rounded-full bg-tertiary"></span></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-20 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-xl"><div class="flex items-center gap-space-md"><span class="font-label-md text-outline">WORKSPACE / USER_U30_DESK</span></div><div class="flex items-center gap-space-md"><button class="p-space-sm rounded-xl hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[20px]">search</span></button><button class="p-space-sm rounded-xl hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="relative pt-20 bg-surface min-h-screen"><div class="flex flex-col w-full pb-16 space-y-space-xl">
+<!-- 1. Top Header Banner -->
+<section class="px-space-xl pt-space-lg flex flex-col md:flex-row md:items-center justify-between gap-space-md bg-surface-container-low/60 backdrop-blur-md py-space-lg">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_12px_rgba(52,211,153,0.5)]"></span>
+<span class="font-label-sm text-emerald-400 tracking-wider uppercase">Cluster Health: Optimal</span>
+<span class="text-outline">/</span>
+<span class="font-label-sm text-outline">Sync State: Synchronized</span>
+</div>
+<h1 class="font-headline-lg text-on-surface">ADMIN_A23_DESK_DARK // FOUNDER CONSOLE</h1>
+</div>
+<div class="flex items-center gap-space-md">
+<div class="hidden lg:flex flex-col text-right">
+<span class="font-label-sm text-outline">GLOBAL NODES</span>
+<span class="font-label-md text-on-surface">284 Edge Workers Active</span>
+</div>
+<button class="flex items-center gap-space-sm px-space-lg py-space-md rounded-xl bg-primary text-on-primary hover:bg-primary-fixed-dim transition-all shadow-[0_0_20px_rgba(192,193,255,0.2)] font-headline-sm text-body-md" onclick="triggerSync(this)">
+<span class="material-symbols-outlined text-[20px]">sync</span>
+        Execute Cluster Sync
+      </button>
+</div>
+</section>
+<!-- 2. Grid Metrics Overview (4 primary cards) -->
+<section class="px-space-xl">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-lg">
+<!-- Compute Runtime -->
+<div class="p-space-lg rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex flex-col justify-between gap-space-lg shadow-xl">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-primary">Compute Runtime</span>
+<span class="material-symbols-outlined text-primary text-[20px]">cloud_queue</span>
+</div>
+<div>
+<div class="font-headline-lg text-on-surface">Cloudflare Workers</div>
+<p class="font-body-sm text-on-surface-variant mt-space-xs">Edge global orchestration active across 284 regions worldwide.</p>
+</div>
+<div class="flex items-center justify-between pt-space-sm border-t border-outline-variant/20">
+<span class="font-label-sm text-outline">STATUS</span>
+<span class="font-label-sm text-emerald-400 flex items-center gap-space-xs">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> 99.99% Uptime
+          </span>
+</div>
+</div>
+<!-- State Replicas -->
+<div class="p-space-lg rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex flex-col justify-between gap-space-lg shadow-xl">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-primary">State Replicas</span>
+<span class="material-symbols-outlined text-primary text-[20px]">database</span>
+</div>
+<div>
+<div class="font-headline-lg text-on-surface">D1 SQLite State</div>
+<p class="font-body-sm text-on-surface-variant mt-space-xs">Replicated tables and strict schema parity across edge endpoints.</p>
+</div>
+<div class="flex items-center justify-between pt-space-sm border-t border-outline-variant/20">
+<span class="font-label-sm text-outline">SYNC PARITY</span>
+<span class="font-label-sm text-primary">100% Consistent</span>
+</div>
+</div>
+<!-- Object Vaults -->
+<div class="p-space-lg rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex flex-col justify-between gap-space-lg shadow-xl">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-primary">Object Vaults</span>
+<span class="material-symbols-outlined text-primary text-[20px]">folder_managed</span>
+</div>
+<div>
+<div class="font-headline-lg text-on-surface">R2 Storage Vault</div>
+<p class="font-body-sm text-on-surface-variant mt-space-xs">Encrypted object storage holding neural weight checkpoints &amp; tokenizers.</p>
+</div>
+<div class="flex items-center justify-between pt-space-sm border-t border-outline-variant/20">
+<span class="font-label-sm text-outline">CAPACITY</span>
+<span class="font-label-sm text-on-surface">42.8 TB / 100 TB</span>
+</div>
+</div>
+<!-- Event Orchestration -->
+<div class="p-space-lg rounded-xl bg-surface-container-low hover:bg-surface-container transition-all flex flex-col justify-between gap-space-lg shadow-xl">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-primary">Event Orchestration</span>
+<span class="material-symbols-outlined text-primary text-[20px]">hub</span>
+</div>
+<div>
+<div class="font-headline-lg text-on-surface">Inngest Queue</div>
+<p class="font-body-sm text-on-surface-variant mt-space-xs">Durable background functions &amp; resilient asynchronous event workflows.</p>
+</div>
+<div class="flex items-center justify-between pt-space-sm border-t border-outline-variant/20">
+<span class="font-label-sm text-outline">ACTIVE JOBS</span>
+<span class="font-label-sm text-primary">1,402 Running</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Security & BYOK Enclave section -->
+<section class="px-space-xl">
+<div class="p-space-xl rounded-2xl bg-surface-container-low border border-outline-variant/20 flex flex-col lg:flex-row gap-space-xl items-start justify-between">
+<div class="flex flex-col gap-space-md max-w-xl">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[24px]">vpn_key</span>
+<span class="font-label-md text-primary uppercase tracking-wider">Hardware Enclave &amp; Session Guard</span>
+</div>
+<h2 class="font-headline-md text-on-surface">AES-256-GCM BYOK Vault &amp; Better Auth</h2>
+<p class="font-body-md text-on-surface-variant">
+          Complete cryptographic isolation of tenant encryption keys. Better Auth session synchronization ensures zero-trust validation across all edge worker instances with automatic key rotation pipelines.
+        </p>
+<div class="flex flex-wrap gap-space-md mt-space-sm">
+<div class="px-space-md py-space-sm rounded-xl bg-surface-container flex items-center gap-space-sm">
+<span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+<span class="font-label-sm text-on-surface">Enclave Status: Locked &amp; Secured</span>
+</div>
+<div class="px-space-md py-space-sm rounded-xl bg-surface-container flex items-center gap-space-sm">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="font-label-sm text-on-surface">Better Auth: Active Guard</span>
+</div>
+</div>
+</div>
+<div class="w-full lg:w-96 flex flex-col gap-space-md p-space-lg rounded-xl bg-surface-container">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-outline">ACTIVE KEY ENCLAVE</span>
+<span class="font-label-sm text-primary font-bold">SHA-256</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<div class="flex justify-between text-body-sm">
+<span class="text-on-surface-variant">Key Rotation Cycle</span>
+<span class="text-on-surface">14 Days Remaining</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-variant overflow-hidden">
+<div class="w-3/4 h-full bg-primary rounded-full"></div>
+</div>
+</div>
+<button class="w-full py-space-sm rounded-xl bg-surface-container-high hover:bg-primary-container text-on-surface transition-all font-label-md text-center" onclick="rotateKey(this)">
+          Force Key Rotation
+        </button>
+</div>
+</div>
+</section>
+<!-- 4. Payment Gateways & Revenue Streams -->
+<section class="px-space-xl">
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-space-lg">
+<!-- NOWPayments -->
+<div class="p-space-xl rounded-2xl bg-surface-container-low border border-outline-variant/20 flex flex-col justify-between gap-space-lg">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[24px]">currency_bitcoin</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-on-surface">NOWPayments Node</h3>
+<p class="font-body-sm text-on-surface-variant">Decentralized crypto settlement gateway</p>
+</div>
+</div>
+<span class="px-space-md py-space-xs rounded-full bg-emerald-400/10 text-emerald-400 font-label-sm">Operational</span>
+</div>
+<div class="grid grid-cols-2 gap-space-md p-space-md rounded-xl bg-surface-container">
+<div>
+<span class="font-label-sm text-outline">24H VOLUME</span>
+<div class="font-headline-md text-on-surface mt-space-xs">48.25 ETH</div>
+</div>
+<div>
+<span class="font-label-sm text-outline">SETTLEMENT QUEUE</span>
+<div class="font-headline-md text-primary mt-space-xs">Instant</div>
+</div>
+</div>
+<div class="flex items-center justify-between text-body-sm text-on-surface-variant">
+<span>Supported Assets: BTC, ETH, SOL, USDC</span>
+<span class="text-primary font-label-sm">Node ID: NP_7749X</span>
+</div>
+</div>
+<!-- PayOS -->
+<div class="p-space-xl rounded-2xl bg-surface-container-low border border-outline-variant/20 flex flex-col justify-between gap-space-lg">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[24px]">payments</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-on-surface">PayOS Integration</h3>
+<p class="font-body-sm text-on-surface-variant">High-throughput fiat checkout infrastructure</p>
+</div>
+</div>
+<span class="px-space-md py-space-xs rounded-full bg-emerald-400/10 text-emerald-400 font-label-sm">Connected</span>
+</div>
+<div class="grid grid-cols-2 gap-space-md p-space-md rounded-xl bg-surface-container">
+<div>
+<span class="font-label-sm text-outline">24H FIAT VOLUME</span>
+<div class="font-headline-md text-on-surface mt-space-xs">$128,450.00</div>
+</div>
+<div>
+<span class="font-label-sm text-outline">SUCCESS RATE</span>
+<div class="font-headline-md text-primary mt-space-xs">99.8%</div>
+</div>
+</div>
+<div class="flex items-center justify-between text-body-sm text-on-surface-variant">
+<span>Routing: Global Multicurrency</span>
+<span class="text-primary font-label-sm">Node ID: POS_9921B</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 5. Active Neural Pipelines Table -->
+<section class="px-space-xl">
+<div class="p-space-xl rounded-2xl bg-surface-container-low border border-outline-variant/20 flex flex-col gap-space-lg">
+<div class="flex items-center justify-between">
+<div>
+<h2 class="font-headline-md text-on-surface">Active Neural Pipelines</h2>
+<p class="font-body-sm text-on-surface-variant mt-space-xs">Real-time model weights deployment &amp; worker allocations</p>
+</div>
+<span class="font-label-sm text-primary px-space-md py-space-xs rounded-lg bg-primary/10">3 Models Loaded</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant/20 text-label-sm text-outline">
+<th class="py-space-md px-space-md">MODEL IDENTIFIER</th>
+<th class="py-space-md px-space-md">PARAMETER SCALE</th>
+<th class="py-space-md px-space-md">GATEWAY / WORKER</th>
+<th class="py-space-md px-space-md">INFERENCE STATUS</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/10 text-body-md text-on-surface">
+<tr>
+<td class="py-space-md px-space-md font-semibold flex items-center gap-space-sm">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+                Sophia-Ultra-70B
+              </td>
+<td class="py-space-md px-space-md font-label-md text-outline">70 Billion</td>
+<td class="py-space-md px-space-md text-on-surface-variant">Cloudflare Workers // US-EAST</td>
+<td class="py-space-md px-space-md"><span class="px-space-sm py-space-xs rounded bg-emerald-400/10 text-emerald-400 font-label-sm">Active Inference</span></td>
+</tr>
+<tr>
+<td class="py-space-md px-space-md font-semibold flex items-center gap-space-sm">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+                Vision-Render-V4
+              </td>
+<td class="py-space-md px-space-md font-label-md text-outline">32 Billion</td>
+<td class="py-space-md px-space-md text-on-surface-variant">Cloudflare Workers // EU-WEST</td>
+<td class="py-space-md px-space-md"><span class="px-space-sm py-space-xs rounded bg-emerald-400/10 text-emerald-400 font-label-sm">Active Inference</span></td>
+</tr>
+<tr>
+<td class="py-space-md px-space-md font-semibold flex items-center gap-space-sm">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+                Code-Synth-V2
+              </td>
+<td class="py-space-md px-space-md font-label-md text-outline">14 Billion</td>
+<td class="py-space-md px-space-md text-on-surface-variant">Cloudflare Workers // AP-SOUTH</td>
+<td class="py-space-md px-space-md"><span class="px-space-sm py-space-xs rounded bg-emerald-400/10 text-emerald-400 font-label-sm">Active Inference</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<!-- 6. R2 Object Storage Vault Feeds -->
+<section class="px-space-xl">
+<div class="p-space-xl rounded-2xl bg-surface-container-low border border-outline-variant/20 flex flex-col gap-space-lg">
+<div class="flex items-center justify-between">
+<div>
+<h2 class="font-headline-md text-on-surface">R2 Object Storage Vault Feeds</h2>
+<p class="font-body-sm text-on-surface-variant mt-space-xs">Streaming direct from R2 live preview widgets with checksum verification</p>
+</div>
+<span class="font-label-sm text-outline">SHA-256 CHECKED</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-lg">
+<!-- Feed 1 -->
+<div class="rounded-xl overflow-hidden bg-surface-container flex flex-col">
+<div class="h-48 bg-cover bg-center relative" data-alt="A cinematic dark room AI neural weight checkpoint visualization glowing with electric indigo light (#6366F1), showing intricate data streams and matrix nodes across a obsidian dark surface." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBeT3FARGxfkiLWlQN5_gNLKabkG3MVW5tUZi73RGtRIRVGMhb0MtcOl3rQ-IoMmSGf2BTWfPisrx-pnjXMtkiu6ck0tfLFDCwFdW2SSern9hR_TZoHe6yc2ct0t553p375jNrZHZvF3M_5Q6XIisMSTvBCCfcmAokjRo9irL60TK9KuRbw32SKO3A_gPlrI0aNCuYzflAcFGxEfcGzKfwyNwo2ADcQlwJaNXG_PPeFirlgVGBYqsHQshZ0SrviZKs')">
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container via-transparent to-transparent"></div>
+<span class="absolute top-space-sm right-space-sm px-space-sm py-space-xs rounded bg-surface/80 backdrop-blur font-label-sm text-on-surface">CHK_991A</span>
+</div>
+<div class="p-space-md flex flex-col gap-space-xs">
+<span class="font-label-sm text-primary">CHECKPOINT_WEIGHTS_70B.bin</span>
+<span class="font-body-sm text-on-surface-variant">Verified via R2 stream at 4.2 GB/s throughput</span>
+</div>
+</div>
+<!-- Feed 2 -->
+<div class="rounded-xl overflow-hidden bg-surface-container flex flex-col">
+<div class="h-48 bg-cover bg-center relative" data-alt="A futuristic tokenizer cache visual representation featuring glowing typographic nodes and index trees in electric indigo and dark slate hues." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDsOsWekKOPt4CueiLo8Uaqj0T81qiuo-NqDfmFZBo1sfTbvaa88WBoGSXjVR0pVIHHzVuZPBDV1gxNccmMfO0vXPnTJHArZ1DqBrLiXQnau8xcpMQZIwe8PEYRSfSFgobompUommS7I71xgIVzh3mm3IYTax4Fj25IuKlOeu4pTNFHdCPVDWfUEYUySilVTfGoiDgnAegOa9tIOjxIYSHTcXHEsFcdsP0FzQM0uCUbQJ8-76kerS5uVsMqOOdRsRc')">
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container via-transparent to-transparent"></div>
+<span class="absolute top-space-sm right-space-sm px-space-sm py-space-xs rounded bg-surface/80 backdrop-blur font-label-sm text-on-surface">CHK_882B</span>
+</div>
+<div class="p-space-md flex flex-col gap-space-xs">
+<span class="font-label-sm text-primary">TOKENIZER_VOCAB_V4.enc</span>
+<span class="font-body-sm text-on-surface-variant">Verified via R2 stream at 8.9 GB/s throughput</span>
+</div>
+</div>
+<!-- Feed 3 -->
+<div class="rounded-xl overflow-hidden bg-surface-container flex flex-col">
+<div class="h-48 bg-cover bg-center relative" data-alt="An abstract quantum neural embedding vector space with deep indigo lighting, floating data points, and cryptographic hashes securely indexed." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDttJtLYNwAKCxq4fMMupwT5CtCB8ehuoRgr5bs4hL_nTTTYVHKpyW3bCYuAlrEj5SiVtiv4fe1Ilo1OmBtjfqCXaru_B1EGNzGF5GDHQkdOBXtKPPsdwsulp5ZYPxxTsyVGAKVuf7ufnvMgyTZ3AG-73ucu4BA5gk6AkyHjf6TVhikrOU1iaX_YCs5S_qTdJg0_61cwXHVbu2EIfAW9OESbbEhUMkoGE-60Vq1j5I7dDab9y_wnoYZC39Hos37DV0')">
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container via-transparent to-transparent"></div>
+<span class="absolute top-space-sm right-space-sm px-space-sm py-space-xs rounded bg-surface/80 backdrop-blur font-label-sm text-on-surface">CHK_773C</span>
+</div>
+<div class="p-space-md flex flex-col gap-space-xs">
+<span class="font-label-sm text-primary">EMBEDDING_TENSOR_CACHE.safetensors</span>
+<span class="font-body-sm text-on-surface-variant">Verified via R2 stream at 6.1 GB/s throughput</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<script>
+    function triggerSync(btn) {
+      const originalText = btn.innerHTML;
+      btn.innerHTML = '<span class="material-symbols-outlined text-[20px] animate-spin">sync</span> Synchronizing...';
+      btn.disabled = true;
+      setTimeout(() => {
+        btn.innerHTML = '<span class="material-symbols-outlined text-[20px]">check</span> Cluster Synchronized';
+        btn.classList.remove('bg-primary', 'hover:bg-primary-fixed-dim');
+        btn.classList.add('bg-emerald-600', 'text-white');
+        setTimeout(() => {
+          btn.innerHTML = originalText;
+          btn.disabled = false;
+          btn.classList.remove('bg-emerald-600', 'text-white');
+          btn.classList.add('bg-primary');
+        }, 2500);
+      }, 1500);
+    }
+
+    function rotateKey(btn) {
+      const originalText = btn.innerText;
+      btn.innerText = 'Rotating Enclave...';
+      btn.disabled = true;
+      setTimeout(() => {
+        btn.innerText = 'Key Rotation Complete';
+        setTimeout(() => {
+          btn.innerText = originalText;
+          btn.disabled = false;
+        }, 2000);
+      }, 1500);
+    }
+  </script>
+</div></main></div></body></html>

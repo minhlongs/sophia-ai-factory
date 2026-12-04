@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface": "#f8f9fc",
+          "inverse-primary": "#c3c0ff",
+          "error": "#ba1a1a",
+          "surface-tint": "#5148d7",
+          "on-tertiary-container": "#ffb393",
+          "on-secondary-fixed-variant": "#763300",
+          "on-secondary-fixed": "#331200",
+          "on-surface-variant": "#464554",
+          "secondary": "#9b4500",
+          "on-primary-fixed": "#100069",
+          "on-error-container": "#93000a",
+          "secondary-fixed": "#ffdbca",
+          "tertiary": "#692400",
+          "tertiary-fixed": "#ffdbcd",
+          "on-background": "#191c1e",
+          "tertiary-container": "#8f3400",
+          "primary-container": "#4338ca",
+          "on-secondary-container": "#682c00",
+          "surface-variant": "#e1e2e5",
+          "secondary-container": "#fd8a42",
+          "surface-container-low": "#f2f3f6",
+          "on-tertiary": "#ffffff",
+          "inverse-surface": "#2e3133",
+          "on-tertiary-fixed": "#360f00",
+          "secondary-fixed-dim": "#ffb68e",
+          "outline": "#777586",
+          "primary": "#2a14b4",
+          "error-container": "#ffdad6",
+          "on-surface": "#191c1e",
+          "surface-container-high": "#e7e8eb",
+          "on-primary-container": "#c1beff",
+          "on-secondary": "#ffffff",
+          "outline-variant": "#c7c4d7",
+          "primary-fixed": "#e3dfff",
+          "surface-bright": "#f8f9fc",
+          "on-tertiary-fixed-variant": "#7d2d00",
+          "on-primary-fixed-variant": "#372abf",
+          "surface-container": "#edeef1",
+          "on-primary": "#ffffff",
+          "surface-container-highest": "#e1e2e5",
+          "surface-container-lowest": "#ffffff",
+          "on-error": "#ffffff",
+          "primary-fixed-dim": "#c3c0ff",
+          "background": "#f8f9fc",
+          "tertiary-fixed-dim": "#ffb597",
+          "surface-dim": "#d9dadd",
+          "inverse-on-surface": "#f0f1f4"
+        },
+        "borderRadius": {
+          "DEFAULT": "1rem",
+          "lg": "2rem",
+          "xl": "3rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "space-md": "1rem",
+          "space-xs": "0.25rem",
+          "gutter": "1.5rem",
+          "space-sm": "0.5rem",
+          "space-xl": "2.5rem",
+          "space-lg": "1.5rem",
+          "margin": "2rem"
+        },
+        "fontFamily": {
+          "headline-lg": ["Google Sans Flex"],
+          "body-sm": ["Google Sans Flex"],
+          "label-md": ["JetBrains Mono"],
+          "label-sm": ["JetBrains Mono"],
+          "headline-md": ["Google Sans Flex"],
+          "headline-sm": ["Google Sans Flex"],
+          "body-lg": ["Google Sans Flex"],
+          "body-md": ["Google Sans Flex"],
+          "headline-xl": ["Google Sans Flex"]
+        },
+        "fontSize": {
+          "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+          "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+          "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+          "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "400"}],
+          "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "500"}],
+          "headline-sm": ["18px", {"lineHeight": "24px", "fontWeight": "500"}],
+          "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+          "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+          "headline-xl": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600"}]
+        }
+      }
+    }
+  }</script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@100..900&amp;family=JetBrains+Mono:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/></head><body class="bg-surface font-body-md text-on-surface"><header class="fixed top-0 right-0 left-64 z-40 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-lg"><span class="font-headline-md font-bold text-primary">EXECUTIVE STUDIO</span><nav class="hidden md:flex items-center gap-4"><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="content-calendar" href="#">Content Calendar</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="publishing-queue" href="#">Publishing Queue</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="affiliate-discovery" href="#">Affiliate Discovery</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="revenue-and-cost-intelligence" href="#">Revenue &amp; Cost Intelligence</a></nav></div><div class="flex items-center gap-space-md"><div class="flex items-center bg-surface-container-high rounded-full p-1 text-label-md"><button class="px-2 py-1 rounded-full bg-primary text-on-primary">EN</button><button class="px-2 py-1 rounded-full text-on-surface-variant hover:text-on-surface">VI</button></div><a class="bg-primary text-on-primary px-space-lg py-2 rounded-full font-label-md hover:bg-surface-tint transition-all" data-path="login" href="#">Sign In</a></div></div></header><aside class="fixed top-0 left-0 bottom-0 w-64 bg-surface-container-lowest border-r border-surface-variant z-50 flex flex-col justify-between py-6 px-4"><div class="flex flex-col gap-6"><div class="flex items-center gap-3 px-2"><span class="material-symbols-outlined text-primary text-2xl">hub</span><span class="font-headline-sm font-bold text-on-surface">Studio Navigator</span></div><nav class="flex flex-col gap-1" data-active-classes="bg-primary-container text-on-primary-container font-bold rounded-lg px-3 py-2.5"><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="overview" href="#"><span class="material-symbols-outlined text-lg">dashboard</span>Overview</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="models" href="#"><span class="material-symbols-outlined text-lg">neurology</span>Models</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="compute" href="#"><span class="material-symbols-outlined text-lg">memory</span>Compute</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="content-calendar" href="#"><span class="material-symbols-outlined text-lg">calendar_month</span>Content Calendar</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="publishing-queue" href="#"><span class="material-symbols-outlined text-lg">queue</span>Publishing Queue</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="affiliate-discovery" href="#"><span class="material-symbols-outlined text-lg">partner_exchange</span>Affiliate Discovery</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="revenue-and-cost-intelligence" href="#"><span class="material-symbols-outlined text-lg">payments</span>Revenue &amp; Cost Intelligence</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="documentation" href="#"><span class="material-symbols-outlined text-lg">description</span>Documentation</a></nav></div><div class="px-2 text-body-sm text-on-surface-variant"><span>© 2024 Executive Studio</span></div></aside><main class="w-full pl-64 pt-16 bg-surface min-h-[calc(100vh-140px)]"><div class="flex flex-col w-full p-8 gap-8">
+<!-- Top Summary Metric Cards (Bento Grid layout) -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+<!-- Active Key Slots -->
+<div class="bg-surface-container-lowest rounded-[28px] p-6 shadow-sm flex flex-col justify-between transition-all hover:shadow-md">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-on-surface-variant uppercase tracking-wider">Active Key Slots</span>
+<span class="material-symbols-outlined text-primary text-xl">vpn_key</span>
+</div>
+<div class="my-4">
+<div class="font-headline-xl text-on-surface">3/3 <span class="font-headline-md text-primary font-normal">Bound</span></div>
+<div class="font-body-sm text-on-surface-variant mt-1">All secure enclaves fully allocated</div>
+</div>
+<div class="w-full bg-surface-container h-2 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 100%;"></div>
+</div>
+</div>
+<!-- Vault Policy & Ingress -->
+<div class="bg-surface-container-low rounded-[28px] p-6 shadow-sm flex flex-col justify-between transition-all hover:shadow-md">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-on-surface-variant uppercase tracking-wider">Vault Policy &amp; Ingress</span>
+<span class="material-symbols-outlined text-secondary text-xl" style="font-variation-settings: 'FILL' 1;">shield_locked</span>
+</div>
+<div class="my-4">
+<div class="font-headline-md text-secondary font-bold">FAIL-CLOSED</div>
+<div class="font-body-sm text-on-surface-variant mt-1">Strict Isolation Protocol</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm">Enforced</span>
+</div>
+</div>
+<!-- Next Auto Rotation -->
+<div class="bg-surface-container-lowest rounded-[28px] p-6 shadow-sm flex flex-col justify-between transition-all hover:shadow-md">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-on-surface-variant uppercase tracking-wider">Next Auto Rotation</span>
+<span class="material-symbols-outlined text-primary text-xl">timer</span>
+</div>
+<div class="my-4">
+<div class="font-headline-xl text-on-surface font-mono">T-48h 12m</div>
+<div class="font-body-sm text-on-surface-variant mt-1">Scheduled HSM key rollover</div>
+</div>
+<div class="w-full bg-surface-container h-2 rounded-full overflow-hidden">
+<div class="bg-primary-container h-full rounded-full" style="width: 78%;"></div>
+</div>
+</div>
+<!-- Raw Memory Footprint -->
+<div class="bg-surface-container-low rounded-[28px] p-6 shadow-sm flex flex-col justify-between transition-all hover:shadow-md">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-on-surface-variant uppercase tracking-wider">Memory Footprint</span>
+<span class="material-symbols-outlined text-primary text-xl">memory</span>
+</div>
+<div class="my-4">
+<div class="font-headline-xl text-on-surface font-mono">0 BYTES</div>
+<div class="font-body-sm text-on-surface-variant mt-1">Ephemeral Envelope Active</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm">Zero Persistence</span>
+</div>
+</div>
+</div>
+<!-- Sovereign Vault Cryptographic Ingress Guard Banner -->
+<div class="bg-primary-container text-on-primary-container rounded-[28px] p-8 relative overflow-hidden shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+<div class="absolute -right-12 -bottom-12 opacity-10 pointer-events-none">
+<span class="material-symbols-outlined text-[200px]">lock_reset</span>
+</div>
+<div class="flex flex-col gap-2 z-10 max-w-2xl">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-primary-container text-2xl" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+<h2 class="font-headline-lg text-on-primary">Sovereign Vault Cryptographic Ingress Guard</h2>
+</div>
+<p class="font-body-md text-on-primary-container/90">
+        All BYOK traffic is securely routed through Hardware Security Modules. Plaintext keys never touch host memory. Zero-persistence envelope enforced by runtime attestation.
+      </p>
+</div>
+<div class="flex flex-wrap items-center gap-4 z-10 font-label-md">
+<div class="bg-primary px-4 py-3 rounded-full text-on-primary flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        Vault Mode: Fail-Closed Strict
+      </div>
+<div class="bg-primary/40 px-4 py-3 rounded-full text-on-primary font-mono">
+        HSM_SLOT_02
+      </div>
+</div>
+</div>
+<!-- Registered Provider Keys Table -->
+<div class="bg-surface-container-lowest rounded-[28px] p-8 shadow-sm flex flex-col gap-6">
+<div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+<div>
+<h3 class="font-headline-md text-on-surface">Registered Provider Keys</h3>
+<p class="font-body-sm text-on-surface-variant">Manage HSM-bound external intelligence and rendering nodes</p>
+</div>
+<div class="flex items-center gap-3">
+<button class="bg-surface-container-high text-on-surface px-4 py-2.5 rounded-full font-label-md hover:bg-surface-variant transition-all flex items-center gap-2">
+<span class="material-symbols-outlined text-lg">filter_list</span> Filter Enclaves
+        </button>
+<button class="bg-primary text-on-primary px-5 py-2.5 rounded-full font-label-md hover:bg-surface-tint transition-all flex items-center gap-2">
+<span class="material-symbols-outlined text-lg">rotate_left</span> Register New Key
+        </button>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-surface-variant text-label-md text-on-surface-variant uppercase">
+<th class="py-4 px-4 font-medium">Provider Service</th>
+<th class="py-4 px-4 font-medium">Key in Enclave</th>
+<th class="py-4 px-4 font-medium">Governance Policy</th>
+<th class="py-4 px-4 font-medium">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container font-body-md text-on-surface">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="py-4 px-4 flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary font-bold">
+                OR
+              </div>
+<div>
+<div class="font-headline-sm text-on-surface">OpenRouter Core Gateway</div>
+<div class="font-label-sm text-on-surface-variant font-mono">UUID: 8f9b-44a1-ee92</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<div class="flex items-center gap-2 font-mono bg-surface-container px-3 py-1.5 rounded-full w-fit">
+<span class="material-symbols-outlined text-sm text-primary">lock</span>
+<span>or-live-••••••••••••49a2</span>
+<button class="material-symbols-outlined text-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" onclick="alert('Masked key copied to secure clipboard buffer.')">content_copy</button>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="px-3 py-1 rounded-full bg-[#FEF3C7] text-[#B45309] font-label-sm font-medium flex items-center gap-1.5 w-fit">
+<span class="material-symbols-outlined text-xs">gavel</span> Raw Prohibited
+              </span>
+</td>
+<td class="py-4 px-4">
+<div class="flex items-center gap-2">
+<button class="bg-surface-container hover:bg-surface-variant text-on-surface px-3.5 py-2 rounded-full font-label-md transition-all flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm">refresh</span> Rotate
+                </button>
+<button class="bg-primary/10 hover:bg-primary/20 text-primary px-3.5 py-2 rounded-full font-label-md transition-all flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm">verified</span> Test Handshake
+                </button>
+</div>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="py-4 px-4 flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed flex items-center justify-center text-secondary font-bold">
+                EL
+              </div>
+<div>
+<div class="font-headline-sm text-on-surface">ElevenLabs Voice Synthesis</div>
+<div class="font-label-sm text-on-surface-variant font-mono">UUID: 22c1-90fa-11bb</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<div class="flex items-center gap-2 font-mono bg-surface-container px-3 py-1.5 rounded-full w-fit">
+<span class="material-symbols-outlined text-sm text-primary">lock</span>
+<span>el-key-••••••••••••81bc</span>
+<button class="material-symbols-outlined text-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" onclick="alert('Masked key copied to secure clipboard buffer.')">content_copy</button>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="px-3 py-1 rounded-full bg-[#FEF3C7] text-[#B45309] font-label-sm font-medium flex items-center gap-1.5 w-fit">
+<span class="material-symbols-outlined text-xs">gavel</span> Raw Prohibited
+              </span>
+</td>
+<td class="py-4 px-4">
+<div class="flex items-center gap-2">
+<button class="bg-surface-container hover:bg-surface-variant text-on-surface px-3.5 py-2 rounded-full font-label-md transition-all flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm">refresh</span> Rotate
+                </button>
+<button class="bg-primary/10 hover:bg-primary/20 text-primary px-3.5 py-2 rounded-full font-label-md transition-all flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm">verified</span> Test Handshake
+                </button>
+</div>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="py-4 px-4 flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface font-bold">
+                DI
+              </div>
+<div>
+<div class="font-headline-sm text-on-surface">D-ID Multimodal Avatar Pipeline</div>
+<div class="font-label-sm text-on-surface-variant font-mono">UUID: 55e4-1188-cc77</div>
+</div>
+</td>
+<td class="py-4 px-4">
+<div class="flex items-center gap-2 font-mono bg-surface-container px-3 py-1.5 rounded-full w-fit">
+<span class="material-symbols-outlined text-sm text-primary">lock</span>
+<span>did-api-••••••••••••9930</span>
+<button class="material-symbols-outlined text-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" onclick="alert('Masked key copied to secure clipboard buffer.')">content_copy</button>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="px-3 py-1 rounded-full bg-[#FEF3C7] text-[#B45309] font-label-sm font-medium flex items-center gap-1.5 w-fit">
+<span class="material-symbols-outlined text-xs">gavel</span> Raw Prohibited
+              </span>
+</td>
+<td class="py-4 px-4">
+<div class="flex items-center gap-2">
+<button class="bg-surface-container hover:bg-surface-variant text-on-surface px-3.5 py-2 rounded-full font-label-md transition-all flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm">refresh</span> Rotate
+                </button>
+<button class="bg-primary/10 hover:bg-primary/20 text-primary px-3.5 py-2 rounded-full font-label-md transition-all flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm">verified</span> Test Handshake
+                </button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Tamper-Evident Ledger at the Bottom -->
+<div class="bg-surface-container-low rounded-[28px] p-8 shadow-sm flex flex-col gap-6">
+<div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<div class="p-3 bg-surface-container-lowest rounded-full text-primary shadow-sm">
+<span class="material-symbols-outlined text-2xl">account_tree</span>
+</div>
+<div>
+<h3 class="font-headline-md text-on-surface">Tamper-Evident Ledger</h3>
+<p class="font-body-sm text-on-surface-variant">Cryptographically verifiable immutable audit trail</p>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="bg-surface-container-lowest px-4 py-2 rounded-full flex items-center gap-2 shadow-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+<span class="font-label-md text-on-surface">Sync Status: <strong class="font-mono">Synced (0ms lag)</strong></span>
+</div>
+</div>
+</div>
+<!-- Merkle Root Hash Bar -->
+<div class="bg-surface-container-lowest p-4 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">qr_code_2</span>
+<div>
+<span class="font-label-md text-on-surface-variant uppercase">Current Merkle Root Hash</span>
+<div class="font-mono text-on-surface text-sm">sha256:8f4c92b1a37e55d89f0a211bcde4421098ef7732a11b65e43900ff21a812b4e5</div>
+</div>
+</div>
+<button class="bg-surface-container hover:bg-surface-variant text-on-surface px-4 py-2 rounded-full font-label-md transition-all flex items-center gap-1.5 shrink-0" onclick="alert('Merkle root cryptographic proof exported.')">
+<span class="material-symbols-outlined text-sm">download</span> Export Proof
+      </button>
+</div>
+<!-- SHA-256 Event Stream Logs -->
+<div class="bg-[#191c1e] text-[#f0f1f4] rounded-2xl p-6 font-mono text-xs flex flex-col gap-3 shadow-inner max-h-64 overflow-y-auto">
+<div class="flex items-center justify-between text-outline-variant border-b border-outline/20 pb-2 mb-1">
+<span>TIMESTAMP (UTC)</span>
+<span>EVENT TYPE &amp; HASH STREAM</span>
+<span>STATUS</span>
+</div>
+<div class="flex items-center justify-between hover:bg-white/5 p-1 rounded transition-colors">
+<span class="text-primary-fixed">2024-10-24 14:02:11.482</span>
+<span class="text-on-tertiary-container">BYOK_ROTATION_DRYRUN [h: 9a41...c22f]</span>
+<span class="text-emerald-400 font-bold">VERIFIED</span>
+</div>
+<div class="flex items-center justify-between hover:bg-white/5 p-1 rounded transition-colors">
+<span class="text-primary-fixed">2024-10-24 12:00:00.104</span>
+<span class="text-on-tertiary-container">POLICY_ENFORCE (Fail-Closed) [h: 44b2...10aa]</span>
+<span class="text-emerald-400 font-bold">ENFORCED</span>
+</div>
+<div class="flex items-center justify-between hover:bg-white/5 p-1 rounded transition-colors">
+<span class="text-primary-fixed">2024-10-24 09:15:33.891</span>
+<span class="text-on-tertiary-container">MERKLE_SEAL (Block #89421) [h: 11ff...ee89]</span>
+<span class="text-emerald-400 font-bold">SEALED</span>
+</div>
+<div class="flex items-center justify-between hover:bg-white/5 p-1 rounded transition-colors">
+<span class="text-primary-fixed">2024-10-24 06:00:00.000</span>
+<span class="text-on-tertiary-container">HSM_ATTESTATION_CHECK [h: 77a1...3b21]</span>
+<span class="text-emerald-400 font-bold">SECURE</span>
+</div>
+</div>
+</div>
+</div></main></body></html>

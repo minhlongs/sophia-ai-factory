@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {darkMode: "class",theme: {extend: {colors: {"on-surface-variant": "#464554", "secondary-fixed": "#e1e0ff", "on-background": "#1b1b23", "tertiary-container": "#8f3400", "surface-dim": "#dcd8e4", "surface-tint": "#5148d7", "primary-fixed": "#e3dfff", "surface-container-lowest": "#ffffff", "on-primary": "#ffffff", "on-tertiary-fixed-variant": "#7d2d00", "background": "#fcf8ff", "error": "#ba1a1a", "on-secondary-container": "#fffbff", "primary-container": "#4338ca", "outline": "#777586", "on-tertiary-fixed": "#360f00", "secondary-container": "#6063ee", "tertiary-fixed": "#ffdbcd", "on-primary-fixed-variant": "#372abf", "on-error": "#ffffff", "on-primary-fixed": "#100069", "on-error-container": "#93000a", "surface-bright": "#fcf8ff", "tertiary": "#692400", "surface-container-high": "#eae6f3", "on-tertiary": "#ffffff", "outline-variant": "#c7c4d7", "on-secondary-fixed-variant": "#2f2ebe", "inverse-primary": "#c3c0ff", "on-secondary-fixed": "#07006c", "inverse-surface": "#302f39", "secondary": "#4648d4", "primary-fixed-dim": "#c3c0ff", "surface-container-low": "#f6f2fe", "on-tertiary-container": "#ffb393", "on-primary-container": "#c1beff", "surface-container-highest": "#e4e1ed", "surface-container": "#f0ecf8", "surface": "#fcf8ff", "on-secondary": "#ffffff", "on-surface": "#1b1b23", "error-container": "#ffdad6", "primary": "#2a14b4", "inverse-on-surface": "#f3effb", "secondary-fixed-dim": "#c0c1ff", "tertiary-fixed-dim": "#ffb597", "surface-variant": "#e4e1ed"}, borderRadius: {DEFAULT: "0.125rem", lg: "0.25rem", xl: "0.5rem", full: "0.75rem"}, spacing: {"space-sm": "0.5rem", "space-xs": "0.25rem", "gutter": "1.5rem", "margin": "2rem", "space-md": "1rem", "space-lg": "1.5rem", "space-xl": "2.5rem"}},}};</script><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-on-surface flex flex-col min-h-screen"><header class="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl pt-safe"><div class="h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-md"><span class="text-headline-sm font-headline-sm text-on-surface uppercase">Command Center</span><span class="px-space-sm py-space-xs rounded-full bg-primary-container text-on-primary-container text-label-sm">FOUNDER PRO</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="flex flex-col relative w-full px-gutter pt-16 pb-24 bg-surface flex-1"><div class="flex flex-col w-full pb-12">
+<!-- Header Section -->
+<div class="mb-6">
+<h1 class="text-headline-lg font-headline-lg text-on-surface">Provider &amp; BYOK Key Rotation</h1>
+<p class="text-body-md text-on-surface-variant mt-1">Enterprise cryptosecurity &amp; API health telemetry</p>
+</div>
+<!-- Quick Overview Stats -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+<div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm flex items-center justify-between">
+<div>
+<p class="text-label-sm text-on-surface-variant uppercase">Total Active Keys</p>
+<p class="text-headline-md font-headline-md text-on-surface mt-1">5</p>
+</div>
+<div class="w-10 h-10 rounded-xl bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">vpn_key</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm flex items-center justify-between">
+<div>
+<p class="text-label-sm text-on-surface-variant uppercase">Cryptographic Std</p>
+<p class="text-label-md font-label-md text-on-surface mt-1">AES-256-GCM</p>
+</div>
+<div class="w-10 h-10 rounded-xl bg-surface-container-high flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">lock</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm flex items-center justify-between">
+<div>
+<p class="text-label-sm text-on-surface-variant uppercase">Enclave Status</p>
+<p class="text-body-md font-body-md text-on-surface mt-1 flex items-center gap-1.5 font-medium text-emerald-600">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Hardware Secure
+        </p>
+</div>
+<div class="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
+<span class="material-symbols-outlined">shield</span>
+</div>
+</div>
+</div>
+<!-- Stacked Provider Health & Key Rotation Cards -->
+<div class="space-y-4 mb-8">
+<!-- 1. OpenRouter -->
+<div class="bg-surface-container-lowest rounded-xl p-5 shadow-sm transition-all hover:shadow-md">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="flex items-start gap-3">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-primary font-bold shrink-0">
+            OR
+          </div>
+<div>
+<div class="flex items-center gap-2">
+<h3 class="text-headline-sm font-headline-sm text-on-surface">OpenRouter</h3>
+<span class="flex items-center gap-1 text-label-sm text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Active
+              </span>
+</div>
+<p class="text-body-sm text-on-surface-variant">LLM Gateway Inference</p>
+<div class="flex items-center gap-3 mt-2 text-label-sm font-label-sm text-on-surface-variant">
+<span>Key Age: <strong class="text-on-surface">14d ago</strong></span>
+<span>•</span>
+<span class="text-amber-700 bg-amber-50 px-2 py-0.5 rounded flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">security</span> AES-256-GCM
+              </span>
+</div>
+</div>
+</div>
+<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+<div class="w-36">
+<div class="flex justify-between text-label-sm font-label-sm mb-1">
+<span class="text-on-surface-variant">Rate-limit</span>
+<span class="text-on-surface font-bold">68%</span>
+</div>
+<div class="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 68%;"></div>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="px-3 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-body-sm font-medium transition-colors flex items-center gap-1" onclick="alert('Pinging OpenRouter enclave endpoint... Latency: 42ms')">
+<span class="material-symbols-outlined text-[16px]">bolt</span> Test Ping
+            </button>
+<button class="px-3 py-2 rounded-lg bg-surface-container text-on-surface-variant opacity-60 cursor-not-allowed text-body-sm font-medium flex items-center gap-1" disabled="" title="Requires hardware security key authorization">
+<span class="material-symbols-outlined text-[16px]">lock_person</span> Rotate (Gated)
+            </button>
+</div>
+</div>
+</div>
+</div>
+<!-- 2. ElevenLabs -->
+<div class="bg-surface-container-lowest rounded-xl p-5 shadow-sm transition-all hover:shadow-md">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="flex items-start gap-3">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-primary font-bold shrink-0">
+            EL
+          </div>
+<div>
+<div class="flex items-center gap-2">
+<h3 class="text-headline-sm font-headline-sm text-on-surface">ElevenLabs</h3>
+<span class="flex items-center gap-1 text-label-sm text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Active
+              </span>
+</div>
+<p class="text-body-sm text-on-surface-variant">Neural Voice Synthesis</p>
+<div class="flex items-center gap-3 mt-2 text-label-sm font-label-sm text-on-surface-variant">
+<span>Key Age: <strong class="text-on-surface">22d ago</strong></span>
+<span>•</span>
+<span class="text-amber-700 bg-amber-50 px-2 py-0.5 rounded flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">security</span> AES-256-GCM
+              </span>
+</div>
+</div>
+</div>
+<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+<div class="w-36">
+<div class="flex justify-between text-label-sm font-label-sm mb-1">
+<span class="text-on-surface-variant">Rate-limit</span>
+<span class="text-on-surface font-bold">42%</span>
+</div>
+<div class="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 42%;"></div>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="px-3 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-body-sm font-medium transition-colors flex items-center gap-1" onclick="alert('Pinging ElevenLabs neural endpoint... Latency: 88ms')">
+<span class="material-symbols-outlined text-[16px]">bolt</span> Test Ping
+            </button>
+<button class="px-3 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-body-sm font-medium transition-colors flex items-center gap-1" onclick="alert('Initiating zero-downtime key rotation for ElevenLabs...')">
+<span class="material-symbols-outlined text-[16px]">refresh</span> Rotate Key
+            </button>
+</div>
+</div>
+</div>
+</div>
+<!-- 3. D-ID Agents -->
+<div class="bg-surface-container-lowest rounded-xl p-5 shadow-sm transition-all hover:shadow-md">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="flex items-start gap-3">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-primary font-bold shrink-0">
+            DID
+          </div>
+<div>
+<div class="flex items-center gap-2">
+<h3 class="text-headline-sm font-headline-sm text-on-surface">D-ID Agents</h3>
+<span class="flex items-center gap-1 text-label-sm text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Active
+              </span>
+</div>
+<p class="text-body-sm text-on-surface-variant">Real-time Avatar Streaming</p>
+<div class="flex items-center gap-3 mt-2 text-label-sm font-label-sm text-on-surface-variant">
+<span>Key Age: <strong class="text-on-surface">45d ago</strong></span>
+<span>•</span>
+<span class="text-amber-700 bg-amber-50 px-2 py-0.5 rounded flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">security</span> AES-256-GCM
+              </span>
+</div>
+</div>
+</div>
+<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+<div class="w-36">
+<div class="flex justify-between text-label-sm font-label-sm mb-1">
+<span class="text-on-surface-variant">Rate-limit</span>
+<span class="text-on-surface font-bold">15%</span>
+</div>
+<div class="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 15%;"></div>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="px-3 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-body-sm font-medium transition-colors flex items-center gap-1" onclick="alert('Pinging D-ID streaming websocket... Latency: 120ms')">
+<span class="material-symbols-outlined text-[16px]">bolt</span> Test Ping
+            </button>
+<button class="px-3 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-body-sm font-medium transition-colors flex items-center gap-1" onclick="alert('Initiating zero-downtime key rotation for D-ID Agents...')">
+<span class="material-symbols-outlined text-[16px]">refresh</span> Rotate Key
+            </button>
+</div>
+</div>
+</div>
+</div>
+<!-- 4. NOWPayments -->
+<div class="bg-surface-container-lowest rounded-xl p-5 shadow-sm transition-all hover:shadow-md">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="flex items-start gap-3">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-primary font-bold shrink-0">
+            NOW
+          </div>
+<div>
+<div class="flex items-center gap-2">
+<h3 class="text-headline-sm font-headline-sm text-on-surface">NOWPayments</h3>
+<span class="flex items-center gap-1 text-label-sm text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Active
+              </span>
+</div>
+<p class="text-body-sm text-on-surface-variant">Crypto Escrow &amp; Payouts</p>
+<div class="flex items-center gap-3 mt-2 text-label-sm font-label-sm text-on-surface-variant">
+<span>Key Age: <strong class="text-on-surface">7d ago</strong></span>
+<span>•</span>
+<span class="text-amber-700 bg-amber-50 px-2 py-0.5 rounded flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">security</span> AES-256-GCM
+              </span>
+</div>
+</div>
+</div>
+<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+<div class="w-36">
+<div class="flex justify-between text-label-sm font-label-sm mb-1">
+<span class="text-on-surface-variant">Rate-limit</span>
+<span class="text-amber-600 font-bold">88%</span>
+</div>
+<div class="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-amber-500 rounded-full" style="width: 88%;"></div>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="px-3 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-body-sm font-medium transition-colors flex items-center gap-1" onclick="alert('Pinging NOWPayments gateway... Latency: 31ms')">
+<span class="material-symbols-outlined text-[16px]">bolt</span> Test Ping
+            </button>
+<button class="px-3 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-body-sm font-medium transition-colors flex items-center gap-1" onclick="alert('Initiating zero-downtime key rotation for NOWPayments...')">
+<span class="material-symbols-outlined text-[16px]">refresh</span> Rotate Key
+            </button>
+</div>
+</div>
+</div>
+</div>
+<!-- 5. PayOS Vietnam -->
+<div class="bg-surface-container-lowest rounded-xl p-5 shadow-sm transition-all hover:shadow-md">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="flex items-start gap-3">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-primary font-bold shrink-0">
+            POS
+          </div>
+<div>
+<div class="flex items-center gap-2">
+<h3 class="text-headline-sm font-headline-sm text-on-surface">PayOS Vietnam</h3>
+<span class="flex items-center gap-1 text-label-sm text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Active
+              </span>
+</div>
+<p class="text-body-sm text-on-surface-variant">Local Gateway QR</p>
+<div class="flex items-center gap-3 mt-2 text-label-sm font-label-sm text-on-surface-variant">
+<span>Key Age: <strong class="text-on-surface">30d ago</strong></span>
+<span>•</span>
+<span class="text-amber-700 bg-amber-50 px-2 py-0.5 rounded flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">security</span> AES-256-GCM
+              </span>
+</div>
+</div>
+</div>
+<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+<div class="w-36">
+<div class="flex justify-between text-label-sm font-label-sm mb-1">
+<span class="text-on-surface-variant">Rate-limit</span>
+<span class="text-on-surface font-bold">32%</span>
+</div>
+<div class="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 32%;"></div>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="px-3 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-body-sm font-medium transition-colors flex items-center gap-1" onclick="alert('Pinging PayOS webhook endpoint... Latency: 55ms')">
+<span class="material-symbols-outlined text-[16px]">bolt</span> Test Ping
+            </button>
+<button class="px-3 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-body-sm font-medium transition-colors flex items-center gap-1" onclick="alert('Initiating zero-downtime key rotation for PayOS Vietnam...')">
+<span class="material-symbols-outlined text-[16px]">refresh</span> Rotate Key
+            </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Global Security Action Bar -->
+<div class="bg-surface-container-low rounded-xl p-6 flex flex-col md:flex-row items-center justify-between gap-4">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-xl bg-error-container text-error flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined">warning</span>
+</div>
+<div>
+<h4 class="text-headline-sm font-headline-sm text-on-surface">Emergency Cryptographic Protocol</h4>
+<p class="text-body-sm text-on-surface-variant">Instantly rotate and re-encrypt all provider vault credentials across decentralized worker nodes.</p>
+</div>
+</div>
+<button class="w-full md:w-auto px-5 py-3 rounded-xl bg-error text-on-error hover:opacity-90 font-medium text-body-md transition-all flex items-center justify-center gap-2 shrink-0" onclick="confirm('Are you sure you want to trigger emergency global key rotation across all clusters? This will temporarily pause outgoing webhooks.') &amp;&amp; alert('Emergency key rotation initiated successfully.')">
+<span class="material-symbols-outlined">gpp_maybe</span> Force Emergency Key Rotation across all clusters
+    </button>
+</div>
+</div></main><nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/90 backdrop-blur-xl" data-active-classes="bg-primary-container text-on-primary-container"><div class="flex justify-around items-center h-20 px-space-md"><a class="flex flex-col items-center justify-center gap-space-xs w-16 h-16 text-on-surface-variant hover:text-on-surface transition-all rounded-xl" data-path="command-center" href="#"><span class="material-symbols-outlined">dashboard</span><span class="text-label-md">Center</span></a><a class="flex flex-col items-center justify-center gap-space-xs w-16 h-16 text-on-surface-variant hover:text-on-surface transition-all rounded-xl" data-path="governance" href="#"><span class="material-symbols-outlined">gavel</span><span class="text-label-md">Gov</span></a><a class="flex flex-col items-center justify-center gap-space-xs w-16 h-16 text-on-surface-variant hover:text-on-surface transition-all rounded-xl" data-path="payout-controls" href="#"><span class="material-symbols-outlined">payments</span><span class="text-label-md">Payouts</span></a><a class="flex flex-col items-center justify-center gap-space-xs w-16 h-16 text-on-surface-variant hover:text-on-surface transition-all rounded-xl" data-path="admin-providers" href="#"><span class="material-symbols-outlined">vpn_key</span><span class="text-label-md">Providers</span></a></div></nav></body></html>

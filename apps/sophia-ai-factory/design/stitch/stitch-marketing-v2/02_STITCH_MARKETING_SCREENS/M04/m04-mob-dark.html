@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;background-color:#090A10;color:#F8F9FC;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: 'class', theme: { extend: { colors: { surface: { DEFAULT: '#090A10', dark: '#090A10', light: '#F8F9FC' }, 'surface-container-low': '#11131C', 'surface-container-high': '#181B28', 'on-surface': '#F8F9FC', 'on-surface-variant': '#94A3B8', primary: { DEFAULT: '#6366F1', dark: '#6366F1', light: '#4338CA' }, 'on-primary': '#FFFFFF', tertiary: { DEFAULT: '#F59E0B', dark: '#F59E0B', light: '#B45309' }, 'on-tertiary': '#090A10', outline: '#2D3348' }, fontFamily: { sans: ['Google Sans Flex', 'sans-serif'], headline: ['Google Sans Flex', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-sans text-on-surface flex flex-col min-h-screen selection:bg-primary/30"><header class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.4)]"><div class="h-16 px-4 flex items-center justify-between"><div class="flex items-center gap-3"><button aria-label="Menu" class="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface active:bg-surface-container-low transition-colors"><span class="material-symbols-outlined text-[24px]">menu</span></button><div class="flex flex-col"><span class="font-headline font-bold text-sm tracking-tight text-on-surface uppercase flex items-center gap-1.5">Sophia <span class="text-primary font-mono text-xs font-semibold px-1.5 py-0.5 rounded bg-primary/10 text-primary">FACTORY</span></span><span class="text-[10px] font-mono text-tertiary tracking-wider uppercase font-medium">Governed BYOK AI</span></div></div><div class="flex items-center gap-2"><button aria-label="Toggle Vietnamese or English Language" class="min-h-[44px] px-3 py-1 rounded-full bg-surface-container-low text-on-surface flex items-center gap-1 text-xs font-mono font-medium hover:bg-surface-container-high transition-colors"><span class="text-primary font-semibold">EN</span><span class="text-on-surface-variant text-[10px]">/</span><span class="text-on-surface-variant hover:text-on-surface">VN</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 pb-24 bg-surface flex-1"><div class="flex flex-col w-full text-on-surface px-4 py-5 gap-6">
+<!-- 1. Top System Status Badge & Audit Breadcrumb -->
+<header class="flex flex-col gap-2">
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+<div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low text-xs font-mono shadow-sm">
+<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+<span class="tracking-tight text-on-surface">SOLUTIONS &amp; USE CASES</span>
+<span class="text-on-surface-variant font-mono">//</span>
+<span class="text-primary font-mono font-medium">M04 • SPEC V2.4</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-[11px] font-mono text-on-surface-variant px-1">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-emerald-400">shield_lock</span>
+<span>SG-01-VPC</span>
+<span class="text-outline">•</span>
+<span class="text-emerald-400 font-semibold">14ms Latency</span>
+</div>
+<div class="flex items-center gap-1 text-tertiary">
+<span class="material-symbols-outlined text-[13px]">lock</span>
+<span>BYOK Enclave</span>
+</div>
+</div>
+</header>
+<!-- 2. Mobile Hero Section -->
+<section class="flex flex-col gap-3">
+<div class="flex flex-col gap-1.5">
+<h1 class="text-2xl sm:text-3xl font-headline font-bold tracking-tight text-on-surface leading-tight">
+        Two Verified Production Tracks. <span class="text-primary">Zero Vaporware.</span>
+</h1>
+<p class="text-xs font-mono text-tertiary tracking-wide uppercase font-medium">
+        Hai luồng sản xuất thực chiến đã kiểm chứng — Không công nghệ ảo tưởng.
+      </p>
+</div>
+<p class="text-sm text-on-surface-variant leading-relaxed">
+      Sophia AI Factory delivers deterministic, production-ready video synthesis pipelines for engineering and executive teams. Built strictly on client-side <span class="text-on-surface font-mono text-xs bg-surface-container-low px-1.5 py-0.5 rounded">WebCodecs</span> and durable Inngest workflows with transparent BYOK cost isolation.
+    </p>
+<!-- Quick Telemetry Chips Row -->
+<div class="flex items-center gap-2 overflow-x-auto pb-1 pt-1 no-scrollbar">
+<div class="flex items-center gap-2 px-3 py-2 rounded-full bg-surface-container-high flex-shrink-0 shadow-sm">
+<span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+<span class="text-xs font-mono font-medium text-on-surface">2 Active Tracks</span>
+</div>
+<div class="flex items-center gap-2 px-3 py-2 rounded-full bg-surface-container-high flex-shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-xs text-primary">key</span>
+<span class="text-xs font-mono font-medium text-on-surface">100% BYOK Billing</span>
+</div>
+<div class="flex items-center gap-2 px-3 py-2 rounded-full bg-surface-container-high flex-shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-xs text-tertiary">bolt</span>
+<span class="text-xs font-mono font-medium text-tertiary">$0.00 Cloud Render Tax</span>
+</div>
+</div>
+</section>
+<!-- Visual Break / Technical Diagram Placeholder -->
+<div class="w-full h-44 rounded-2xl bg-surface-container-low relative overflow-hidden flex flex-col justify-end p-4 shadow-md">
+<div class="absolute inset-0 bg-cover bg-center opacity-30 mix-blend-screen" data-alt="Futuristic dark-themed cinematic visualization of automated modular video production nodes, glowing indigo and neon amber data streams, clean cryptographic hashes, edge servers, highly professional engineering telemetry UI." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuD6kTCuYjEtLhwhljklDV4tXIhZIMhdIuugLsiiuhh5yfr8jUe3lu0ebsyoAlTvDmhsJxAmfGtjDKP-RUEz0Z971UwhRF3Pcm8L7iVfY7Ey9QJKutEEnYiK6pF3fZD5vNjz_HhQdF-3E4CFvlWMvSzAJ23bveer-_qRoGAoi2OhZ0rEI6oZ_ctv1qNAPUja7rciXYcN30Y2ivIVCmX5UWzgbBMF7k8EKyhg7cgFhXvbpJE1g6TtRql2vpOEADIdX-c')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-surface via-surface/60 to-transparent"></div>
+<div class="relative z-10 flex flex-col gap-1">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-mono text-[10px] uppercase font-bold">Client-Side Engine Active</span>
+<span class="text-[10px] font-mono text-on-surface-variant">Chromium H.264 WebCodecs</span>
+</div>
+<p class="text-xs font-mono text-on-surface-variant truncate">sha256:7c92b84ef3381e4a0980bc241d993e50692f440a12e3290b</p>
+</div>
+</div>
+<!-- 3. Stacked Active Production Track Cards -->
+<section class="flex flex-col gap-5">
+<div class="flex items-center justify-between">
+<h2 class="text-xs font-mono uppercase tracking-wider text-on-surface-variant font-semibold flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm text-primary">tune</span>
+        Live Execution Architecture
+      </h2>
+<span class="text-[10px] font-mono text-emerald-400 font-medium">REALTIME AUDITED</span>
+</div>
+<!-- Card 1: Track A+ -->
+<article class="flex flex-col rounded-[28px] bg-surface-container-low p-5 gap-4 shadow-lg transition-transform active:scale-[0.99]">
+<div class="flex items-start justify-between gap-3">
+<div class="flex flex-col">
+<div class="flex items-center gap-2 mb-1">
+<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-mono text-[10px] font-semibold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              ACTIVE // 9:16 VERTICAL
+            </span>
+<span class="text-[11px] font-mono text-on-surface-variant">ID: TRK-A+</span>
+</div>
+<h3 class="text-lg font-headline font-bold text-on-surface leading-tight">Evidence-Backed Technical Affiliate Media</h3>
+<span class="text-xs font-mono text-tertiary mt-0.5">Phân phối Tiếp thị Kỹ thuật Tỷ lệ 9:16 Tự động hóa</span>
+</div>
+</div>
+<p class="text-xs text-on-surface-variant leading-relaxed">
+        High-velocity short-form media engineered for technical developer conversion. Employs kinetic typography, synchronized bilingual captions, dynamic AST-parsed syntax blocks, and cryptographically verified attribution redirects.
+      </p>
+<!-- Core Architectural Primitives -->
+<div class="flex flex-col gap-2.5">
+<div class="p-3 rounded-xl bg-surface-container-high flex flex-col gap-1 shadow-sm">
+<div class="flex items-center justify-between">
+<span class="font-mono text-xs font-semibold text-primary flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm">terminal</span>
+              BYOK Prompt Synthesis
+            </span>
+<span class="text-[10px] font-mono text-on-surface-variant">Client-Key Enclave</span>
+</div>
+<p class="text-[11px] text-on-surface-variant leading-snug">Direct streaming Claude 3.5 Sonnet &amp; GPT-4o multi-hook generation with zero intermediary token logging.</p>
+</div>
+<div class="p-3 rounded-xl bg-surface-container-high flex flex-col gap-1 shadow-sm">
+<div class="flex items-center justify-between">
+<span class="font-mono text-xs font-semibold text-primary flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm">memory</span>
+              Browser 9:16 WebCodecs
+            </span>
+<span class="text-[10px] font-mono text-emerald-400">&gt;4.2x Realtime</span>
+</div>
+<p class="text-[11px] text-on-surface-variant leading-snug">Deterministic 1080x1920 MP4 compilation purely within Chromium hardware canvas. Zero GPU rental fees.</p>
+</div>
+<div class="p-3 rounded-xl bg-surface-container-high flex flex-col gap-1 shadow-sm">
+<div class="flex items-center justify-between">
+<span class="font-mono text-xs font-semibold text-primary flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm">alt_route</span>
+              Worker KV Edge Attribution
+            </span>
+<span class="text-[10px] font-mono text-on-surface-variant">SHA-256 Stamp</span>
+</div>
+<p class="text-[11px] text-on-surface-variant leading-snug"><code class="text-tertiary">/api/r/[code]</code> fast zero-PII referral tracking with tamper-evident cryptographic watermark integration.</p>
+</div>
+</div>
+<!-- Performance Specs Grid -->
+<div class="grid grid-cols-3 gap-2 pt-1">
+<div class="flex flex-col p-2.5 rounded-xl bg-surface-container-high/60 items-center text-center">
+<span class="text-[10px] font-mono text-on-surface-variant uppercase">Monthly Vol</span>
+<span class="font-mono text-xs font-bold text-on-surface mt-0.5">120+ Shorts</span>
+</div>
+<div class="flex flex-col p-2.5 rounded-xl bg-surface-container-high/60 items-center text-center">
+<span class="text-[10px] font-mono text-on-surface-variant uppercase">Throughput</span>
+<span class="font-mono text-xs font-bold text-emerald-400 mt-0.5">&gt; 4.2x Realtime</span>
+</div>
+<div class="flex flex-col p-2.5 rounded-xl bg-surface-container-high/60 items-center text-center">
+<span class="text-[10px] font-mono text-on-surface-variant uppercase">Egress Cost</span>
+<span class="font-mono text-xs font-bold text-primary mt-0.5">$0.00 R2 HLS</span>
+</div>
+</div>
+<!-- CTA Buttons -->
+<div class="flex flex-col gap-2 pt-1">
+<button class="w-full min-h-[44px] rounded-full bg-primary hover:bg-primary/90 text-on-primary font-medium text-xs font-mono flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.98]">
+<span>Launch Track A+ Pipeline</span>
+<span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+<button class="w-full min-h-[44px] rounded-full bg-surface-container-high hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-medium text-xs font-mono flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]">
+<span class="material-symbols-outlined text-sm">code</span>
+<span>Inspect WebCodecs Engine</span>
+</button>
+</div>
+</article>
+<!-- Card 2: Track D-Async -->
+<article class="flex flex-col rounded-[28px] bg-surface-container-low p-5 gap-4 shadow-lg transition-transform active:scale-[0.99]">
+<div class="flex items-start justify-between gap-3">
+<div class="flex flex-col">
+<div class="flex items-center gap-2 mb-1">
+<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-mono text-[10px] font-semibold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              ACTIVE // 16:9 LANDSCAPE
+            </span>
+<span class="text-[11px] font-mono text-on-surface-variant">ID: TRK-D</span>
+</div>
+<h3 class="text-lg font-headline font-bold text-on-surface leading-tight">Productized B2B Technical Briefings &amp; Synthesis</h3>
+<span class="text-xs font-mono text-tertiary mt-0.5">Nội dung Doanh nghiệp B2B Chuyên sâu &amp; Báo cáo Bất đồng bộ</span>
+</div>
+</div>
+<p class="text-xs text-on-surface-variant leading-relaxed">
+        Confidential engineering governance reviews converted into executive video briefs. Employs deterministic slide timecoding, precise PiP presenter positioning, and strict compliance isolation.
+      </p>
+<!-- Core Architectural Primitives -->
+<div class="flex flex-col gap-2.5">
+<div class="p-3 rounded-xl bg-surface-container-high flex flex-col gap-1 shadow-sm">
+<div class="flex items-center justify-between">
+<span class="font-mono text-xs font-semibold text-primary flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm">account_tree</span>
+              Async Inngest DAG Workflows
+            </span>
+<span class="text-[10px] font-mono text-on-surface-variant">State Memoized</span>
+</div>
+<p class="text-[11px] text-on-surface-variant leading-snug">Multi-step distributed orchestration with automatic step retries, circuit breaking, and strict state persistence.</p>
+</div>
+<div class="p-3 rounded-xl bg-surface-container-high flex flex-col gap-1 shadow-sm">
+<div class="flex items-center justify-between">
+<span class="font-mono text-xs font-semibold text-primary flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm">visibility_off</span>
+              Private Cloudflare R2 HLS
+            </span>
+<span class="text-[10px] font-mono text-emerald-400">Time-Signed</span>
+</div>
+<p class="text-[11px] text-on-surface-variant leading-snug">Encrypted streaming video chunks delivered directly to zero-egress buckets with temporary token access.</p>
+</div>
+<div class="p-3 rounded-xl bg-surface-container-high flex flex-col gap-1 shadow-sm">
+<div class="flex items-center justify-between">
+<span class="font-mono text-xs font-semibold text-primary flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm">translate</span>
+              Bilingual Phoneme Alignment
+            </span>
+<span class="text-[10px] font-mono text-on-surface-variant">Dual-Track VTT</span>
+</div>
+<p class="text-[11px] text-on-surface-variant leading-snug">Acoustic pitch preservation across English technical jargon and Vietnamese semantic context.</p>
+</div>
+</div>
+<!-- Enterprise Governance Specs Grid -->
+<div class="grid grid-cols-3 gap-2 pt-1">
+<div class="flex flex-col p-2.5 rounded-xl bg-surface-container-high/60 items-center text-center">
+<span class="text-[10px] font-mono text-on-surface-variant uppercase">Spec Output</span>
+<span class="font-mono text-xs font-bold text-on-surface mt-0.5">1080p 60fps</span>
+</div>
+<div class="flex flex-col p-2.5 rounded-xl bg-surface-container-high/60 items-center text-center">
+<span class="text-[10px] font-mono text-on-surface-variant uppercase">Storage Tax</span>
+<span class="font-mono text-xs font-bold text-emerald-400 mt-0.5">$0.00 Egress</span>
+</div>
+<div class="flex flex-col p-2.5 rounded-xl bg-surface-container-high/60 items-center text-center">
+<span class="text-[10px] font-mono text-on-surface-variant uppercase">Data Leaks</span>
+<span class="font-mono text-xs font-bold text-primary mt-0.5">0 Bytes Public</span>
+</div>
+</div>
+<!-- CTA Buttons -->
+<div class="flex flex-col gap-2 pt-1">
+<button class="w-full min-h-[44px] rounded-full bg-primary hover:bg-primary/90 text-on-primary font-medium text-xs font-mono flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.98]">
+<span>Configure Track D-Async</span>
+<span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+<button class="w-full min-h-[44px] rounded-full bg-surface-container-high hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-medium text-xs font-mono flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]">
+<span class="material-symbols-outlined text-sm">schema</span>
+<span>View Inngest Workflow DAG</span>
+</button>
+</div>
+</article>
+</section>
+<!-- 4. Frozen Tracks Governance Card -->
+<section class="flex flex-col rounded-[28px] bg-surface-container-low p-5 gap-3 shadow-lg">
+<div class="flex items-center justify-between">
+<span class="px-3 py-1 rounded-full bg-tertiary/15 text-tertiary font-mono text-[10px] font-bold flex items-center gap-1.5">
+<span class="material-symbols-outlined text-xs">pause_circle</span>
+        FROZEN // PENDING AUDIT
+      </span>
+<span class="text-[10px] font-mono text-on-surface-variant">GOV-CHARTER-V2</span>
+</div>
+<div class="flex flex-col gap-1">
+<h3 class="text-base font-headline font-bold text-on-surface">Track B &amp; Track C — Architectural Freeze</h3>
+<p class="text-xs font-mono text-tertiary">Đóng băng Luồng B &amp; C để đảm bảo Tính Toàn vẹn và Pháp lý</p>
+</div>
+<p class="text-xs text-on-surface-variant leading-relaxed">
+      In strict adherence to our Zero-Vaporware charter and Decree 13/2023/ND-CP compliance, Track B (Interactive Real-time Avatars) and Track C (Autonomous Web Scraping Media) are explicitly frozen until verifiable zero-leakage attestation is certified.
+    </p>
+<!-- Audit Status Checklist -->
+<div class="flex flex-col gap-2 pt-1">
+<div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-surface-container-high text-xs">
+<span class="material-symbols-outlined text-sm text-tertiary shrink-0 mt-0.5">cancel</span>
+<div class="flex flex-col">
+<span class="font-mono font-medium text-on-surface text-[11px]">[FROZEN] Track B: Latency Jitter</span>
+<span class="text-on-surface-variant text-[11px]">Sub-optimal 800ms jitter fails executive real-time SLA standards.</span>
+</div>
+</div>
+<div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-surface-container-high text-xs">
+<span class="material-symbols-outlined text-sm text-tertiary shrink-0 mt-0.5">cancel</span>
+<div class="flex flex-col">
+<span class="font-mono font-medium text-on-surface text-[11px]">[FROZEN] Track C: Unverified Scraping</span>
+<span class="text-on-surface-variant text-[11px]">Unsupervised web scrapers pose intellectual property and DMCA risks.</span>
+</div>
+</div>
+<div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-emerald-500/10 text-xs">
+<span class="material-symbols-outlined text-sm text-emerald-400 shrink-0 mt-0.5">verified</span>
+<div class="flex flex-col">
+<span class="font-mono font-medium text-emerald-400 text-[11px]">[GOVERNED] Zero Compromise Strategy</span>
+<span class="text-on-surface-variant text-[11px]">Engineering velocity remains 100% committed to rock-solid Tracks A+ and D.</span>
+</div>
+</div>
+</div>
+<!-- Attestation Hash / Code Block -->
+<div class="p-3 rounded-xl bg-surface text-[11px] font-mono text-on-surface-variant flex flex-col gap-1 overflow-x-auto shadow-inner">
+<div class="flex items-center justify-between text-tertiary">
+<span>FREEZE_MANIFEST_ATTESTATION</span>
+<span class="text-[9px] text-on-surface-variant">ENCLAVE_SIGN</span>
+</div>
+<code class="text-on-surface break-all">sha256:4f8e9a22d0b67cf982e0a42d88190c102a7b8e9f5643a1290345ff8a93d7c502</code>
+</div>
+</section>
+<!-- 5. Comparison / Architectural Reality Matrix -->
+<section class="flex flex-col gap-3">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm text-primary">balance</span>
+<h3 class="text-xs font-mono uppercase tracking-wider text-on-surface-variant font-semibold">
+        Architectural Reality Matrix
+      </h3>
+</div>
+<div class="flex flex-col rounded-2xl bg-surface-container-low overflow-hidden shadow-md">
+<!-- Traditional SaaS Row -->
+<div class="p-4 flex flex-col gap-2 bg-surface-container-low/40">
+<div class="flex items-center justify-between">
+<span class="text-xs font-mono text-tertiary font-bold uppercase tracking-tight flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+            Traditional SaaS Video Platforms
+          </span>
+<span class="text-[10px] font-mono text-on-surface-variant">VAPORWARE RISK</span>
+</div>
+<ul class="text-xs text-on-surface-variant space-y-1.5 pl-1 font-mono text-[11px]">
+<li class="flex items-center gap-2">
+<span class="text-tertiary text-xs">✕</span>
+<span>300% – 800% token arbitrage markups</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="text-tertiary text-xs">✕</span>
+<span>Shared multi-tenant database API keys</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="text-tertiary text-xs">✕</span>
+<span>$0.15/min phantom cloud GPU fees</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="text-tertiary text-xs">✕</span>
+<span>Proprietary closed render silos &amp; lock-in</span>
+</li>
+</ul>
+</div>
+<!-- Sophia Governed BYOK Row -->
+<div class="p-4 flex flex-col gap-2 bg-surface-container-high">
+<div class="flex items-center justify-between">
+<span class="text-xs font-mono text-emerald-400 font-bold uppercase tracking-tight flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            Sophia AI Factory (Governed BYOK)
+          </span>
+<span class="text-[10px] font-mono text-emerald-400 font-semibold">VERIFIED OS</span>
+</div>
+<ul class="text-xs text-on-surface space-y-1.5 pl-1 font-mono text-[11px]">
+<li class="flex items-center gap-2">
+<span class="text-emerald-400 text-xs">✓</span>
+<span>$0.00 platform token markup (Direct provider invoice)</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="text-emerald-400 text-xs">✓</span>
+<span>Ephemeral WebCrypto client-side RAM isolation</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="text-emerald-400 text-xs">✓</span>
+<span>$0.00 cloud rendering tax (Browser WebCodecs)</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="text-emerald-400 text-xs">✓</span>
+<span>100% open standards export (Standard MP4 &amp; HLS)</span>
+</li>
+</ul>
+</div>
+</div>
+</section>
+<!-- 6. Bottom Conversion CTA Section -->
+<section class="flex flex-col rounded-[28px] bg-surface-container-high p-5 gap-4 shadow-xl">
+<div class="flex flex-col gap-1 text-center items-center">
+<div class="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary mb-1">
+<span class="material-symbols-outlined text-xl">rocket_launch</span>
+</div>
+<h2 class="text-xl font-headline font-bold text-on-surface">Ready to Deploy Governed Video Tracks?</h2>
+<p class="text-xs font-mono text-tertiary">Khởi tạo luồng sản xuất video AI có kiểm chứng ngay hôm nay.</p>
+</div>
+<div class="flex flex-col gap-2.5">
+<button class="w-full min-h-[44px] rounded-full bg-primary hover:bg-primary/90 text-on-primary font-medium text-xs font-mono flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.98]">
+<span>Launch Setup Wizard (BYOK)</span>
+<span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+<button class="w-full min-h-[44px] rounded-full bg-surface-container-low hover:bg-surface text-on-surface font-medium text-xs font-mono flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]">
+<span class="material-symbols-outlined text-sm">code</span>
+<span>Inspect OpenAPI 3.1 &amp; Repo</span>
+</button>
+</div>
+<!-- Trust Badges -->
+<div class="flex flex-wrap items-center justify-center gap-2 pt-1 text-[10px] font-mono text-on-surface-variant">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px] text-emerald-400">check_circle</span>
+        Zero Lock-In
+      </span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px] text-primary">security</span>
+        AES-256 Isolation
+      </span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px] text-tertiary">policy</span>
+        Decree 13/2023/NĐ-CP
+      </span>
+</div>
+</section>
+<!-- 7. Complete Mobile Footer -->
+<footer class="flex flex-col gap-5 pt-3 pb-6 text-on-surface-variant">
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="font-headline font-bold text-sm tracking-tight text-on-surface uppercase flex items-center gap-1.5">
+          Sophia <span class="text-primary font-mono text-[10px] font-semibold px-1 py-0.5 rounded bg-primary/10">FACTORY</span>
+</span>
+<span class="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          Cluster SG-01: 100% Operational
+        </span>
+</div>
+<p class="text-[11px] font-mono text-on-surface-variant">Zen Design OS v2.4 • Cryptographic Governance Layer</p>
+</div>
+<!-- Mobile Navigation Grid -->
+<div class="grid grid-cols-2 gap-y-2 gap-x-4 text-xs font-mono">
+<a class="hover:text-primary transition-colors py-1" href="#">Capabilities</a>
+<a class="hover:text-primary transition-colors py-1" href="#">Security Whitepaper</a>
+<a class="hover:text-primary transition-colors py-1" href="#">Production Tracks</a>
+<a class="hover:text-primary transition-colors py-1" href="#">Decree 13 DPA</a>
+<a class="hover:text-primary transition-colors py-1" href="#">BYOK Vault</a>
+<a class="hover:text-primary transition-colors py-1" href="#">OpenAPI Specs</a>
+</div>
+<!-- Copyright & Legal Attestation -->
+<div class="flex flex-col gap-1 text-[10px] font-mono text-on-surface-variant/80 pt-2">
+<p>© 2025 Sophia AI Factory. Strictly compliant with Vietnam Decree 13/2023/NĐ-CP and ISO/IEC 27001 data protection standards.</p>
+<p class="text-[9px] text-on-surface-variant/60">Node Enclave: BYOK-SG01-VPC • Deterministic WebCodecs Execution</p>
+</div>
+</footer>
+</div>
+<script>
+  // Simple micro-interaction feedback for buttons
+  document.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const originalText = btn.innerHTML;
+      btn.classList.add('opacity-80');
+      setTimeout(() => {
+        btn.classList.remove('opacity-80');
+      }, 150);
+    });
+  });
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/85 backdrop-blur-xl shadow-[0_-1px_12px_rgba(0,0,0,0.5)]" data-active-classes="text-primary font-semibold"><div class="flex justify-around items-center h-16 px-2"><a aria-current="page" class="flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-2 transition-colors group text-primary font-semibold" data-path="solutions" href="#"><span class="material-symbols-outlined text-[22px] transition-transform group-active:scale-95">layers</span><span class="text-[11px] font-mono tracking-tight">Solutions</span></a><a class="flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-2 text-on-surface-variant transition-colors group" data-path="tracks" href="#"><span class="material-symbols-outlined text-[22px] transition-transform group-active:scale-95">alt_route</span><span class="text-[11px] font-mono tracking-tight">Tracks</span></a><a class="flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-2 text-on-surface-variant transition-colors group" data-path="governance" href="#"><span class="material-symbols-outlined text-[22px] transition-transform group-active:scale-95">verified_user</span><span class="text-[11px] font-mono tracking-tight">Governance</span></a><a class="flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-2 text-on-surface-variant transition-colors group" data-path="vault" href="#"><span class="material-symbols-outlined text-[22px] transition-transform group-active:scale-95">lock</span><span class="text-[11px] font-mono tracking-tight">Vault</span></a></div></nav></body></html>

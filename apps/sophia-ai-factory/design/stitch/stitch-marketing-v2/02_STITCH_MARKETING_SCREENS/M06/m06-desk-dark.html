@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:'class',theme:{extend:{colors:{surface:'#090A10','surface-container-low':'#11131C','surface-container-high':'#181B28','on-surface':'#F8F9FC','on-surface-variant':'#94A3B8',primary:'#6366F1','primary-hover':'#4F46E5','on-primary':'#FFFFFF',tertiary:'#F59E0B','on-tertiary':'#000000'},fontFamily:{headline:['"Google Sans Flex"','sans-serif'],body:['"Google Sans Flex"','sans-serif'],mono:['"JetBrains Mono"','monospace']},borderRadius:{card:'28px',pill:'9999px'}}}}</script></head><body class="bg-surface font-body text-on-surface antialiased selection:bg-primary/30 selection:text-on-surface"><header class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.25)]"><div class="h-16 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-6"><div class="flex items-center gap-8"><a class="flex items-center gap-3 group" data-path="overview" href="#"><div class="w-9 h-9 rounded-xl bg-surface-container-high flex items-center justify-center transition-colors group-hover:bg-primary/20"><span class="material-symbols-outlined text-primary text-[20px]">auto_videocam</span></div><div class="flex flex-col"><span class="font-headline font-bold text-sm tracking-tight text-on-surface uppercase">Sophia AI Factory</span><span class="font-mono text-[10px] text-on-surface-variant tracking-wider uppercase leading-none">Sovereign BYOK</span></div></a><nav class="hidden md:flex items-center gap-6" data-active-classes="text-on-surface font-semibold"><a aria-current="page" class="transition-colors text-on-surface font-semibold" data-path="evidence" href="#">Evidence</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="services" href="#">Services</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="availability" href="#">Availability</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="docs" href="#">Docs</a></nav></div><div class="flex items-center gap-4"><div class="inline-flex items-center bg-surface-container-low p-1 rounded-pill"><button class="px-2.5 py-1 text-xs font-mono font-medium rounded-pill text-on-surface bg-surface-container-high transition-colors" type="button">EN</button><button class="px-2.5 py-1 text-xs font-mono font-medium rounded-pill text-on-surface-variant hover:text-on-surface transition-colors" type="button">VI</button></div><a class="hidden sm:inline-flex items-center gap-2 h-10 px-5 rounded-pill bg-primary hover:bg-primary-hover text-on-primary text-xs font-semibold tracking-wide uppercase transition-all shadow-[0_4px_16px_rgba(99,102,241,0.24)]" data-path="live-endpoints" href="#"><span class="material-symbols-outlined text-[16px]">terminal</span><span>Inspect Live Endpoints</span></a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)]"><div class="flex flex-col w-full">
+<!-- Top Background Ambient Glow -->
+<div class="relative w-full overflow-hidden">
+<div class="absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] h-[360px] bg-gradient-to-b from-primary/15 via-primary/5 to-transparent blur-3xl pointer-events-none -z-10"></div>
+<div class="absolute top-20 right-10 w-96 h-96 bg-tertiary/5 rounded-full blur-[100px] pointer-events-none -z-10"></div>
+<!-- SECTION 1: HERO SECTION -->
+<section class="max-w-7xl mx-auto px-6 lg:px-12 pt-12 pb-16 w-full">
+<div class="flex flex-col items-start gap-8 max-w-4xl">
+<!-- Eyebrow Badge -->
+<div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-pill bg-[#11131D] text-xs font-mono text-on-surface shadow-sm">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+</span>
+<span class="tracking-wider uppercase font-semibold text-emerald-400">Verifiable Engineering Proof</span>
+<span class="text-on-surface-variant">•</span>
+<span class="text-tertiary font-medium">Public Contracts</span>
+</div>
+<!-- Headline & Subtitle -->
+<div class="space-y-4">
+<h1 class="font-headline font-bold text-4xl sm:text-5xl lg:text-6xl text-on-surface tracking-tight leading-[1.1]">
+            Don't Trust Marketing Claims.<br/>
+<span class="text-transparent bg-clip-text bg-gradient-to-r from-on-surface via-primary to-on-surface">Inspect Our Live Production Endpoints.</span>
+</h1>
+<p class="font-body text-base sm:text-lg text-on-surface-variant max-w-3xl leading-relaxed">
+            Every Sophia AI Factory deployment is cryptographically verifiable via live SHA parity, public OpenAPI 3.1 contract specifications, and open-source security reference implementations.
+          </p>
+</div>
+<!-- Action CTAs -->
+<div class="flex flex-wrap items-center gap-4 pt-2">
+<a class="inline-flex items-center gap-3 px-6 py-3 rounded-pill bg-primary hover:bg-primary-hover text-on-primary font-headline text-sm font-semibold tracking-wide transition-all shadow-[0_8px_24px_rgba(99,102,241,0.25)] hover:shadow-[0_12px_28px_rgba(99,102,241,0.4)]" href="https://github.com/minhlongs/sophia-github-webhook-security-demo" rel="noopener noreferrer" target="_blank">
+<span class="material-symbols-outlined text-[20px]">code</span>
+<span>View GitHub Security Demo</span>
+</a>
+<a class="inline-flex items-center gap-2.5 px-6 py-3 rounded-pill bg-[#181B29] hover:bg-[#1E2235] text-on-surface font-headline text-sm font-medium transition-all shadow-sm" href="#openapi-spec">
+<span class="material-symbols-outlined text-primary text-[18px]">terminal</span>
+<span>Open /api/openapi.json</span>
+</a>
+</div>
+<!-- Terminal Status Metadata Chip -->
+<div class="w-full sm:w-auto inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-[#11131D] text-xs font-mono text-on-surface-variant overflow-x-auto shadow-inner">
+<span class="material-symbols-outlined text-tertiary text-[16px] shrink-0">verified</span>
+<span class="text-on-surface">Active Cluster: <span class="text-emerald-400">edge.cloudflare.worker</span></span>
+<span class="text-on-surface-variant/40 hidden sm:inline">|</span>
+<span>Runtime: <span class="text-on-surface">v2.4.8-release</span></span>
+<span class="text-on-surface-variant/40 hidden sm:inline">|</span>
+<span class="text-emerald-400 font-medium">Zero Drift Verified</span>
+</div>
+</div>
+</section>
+<!-- SECTION 2: LIVE PRODUCTION TELEMETRY & PARITY STRIP -->
+<section class="max-w-7xl mx-auto px-6 lg:px-12 py-10 w-full">
+<div class="flex flex-col gap-4 mb-6">
+<div class="flex items-center justify-between">
+<span class="font-mono text-xs uppercase tracking-widest text-on-surface-variant">Live Production Telemetry &amp; SHA Checksums</span>
+<span class="font-mono text-xs text-emerald-400 flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Live Telemetry Active
+          </span>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<!-- Card 1: /api/version -->
+<div class="flex flex-col justify-between rounded-card bg-[#11131D] p-6 shadow-md hover:bg-[#181B29] transition-all group">
+<div class="space-y-4">
+<div class="flex items-center justify-between gap-2">
+<span class="font-mono text-xs font-semibold text-primary px-2.5 py-1 rounded-md bg-primary/10">GET /api/version</span>
+<span class="font-mono text-[11px] text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-full flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> 200 OK • 12ms
+              </span>
+</div>
+<div class="text-xs text-on-surface-variant font-headline">Live Edge SHA Parity &amp; Commit Fingerprint</div>
+<!-- Code preview -->
+<div class="bg-[#090A10] p-3.5 rounded-xl font-mono text-[11px] leading-relaxed text-on-surface overflow-x-auto shadow-inner">
+<p><span class="text-primary-hover">"version"</span>: <span class="text-tertiary">"2.4.8"</span>,</p>
+<p><span class="text-primary-hover">"commit"</span>: <span class="text-emerald-400">"8f3b29c"</span>,</p>
+<p><span class="text-primary-hover">"edge_parity"</span>: <span class="text-primary">true</span>,</p>
+<p><span class="text-primary-hover">"env"</span>: <span class="text-on-surface-variant">"production"</span></p>
+</div>
+</div>
+<p class="font-body text-xs text-on-surface-variant mt-4 pt-3 text-opacity-80">
+            Automated SHA sync with main branch release tag on Cloudflare Workers edge nodes.
+          </p>
+</div>
+<!-- Card 2: /api/health -->
+<div class="flex flex-col justify-between rounded-card bg-[#11131D] p-6 shadow-md hover:bg-[#181B29] transition-all group">
+<div class="space-y-4">
+<div class="flex items-center justify-between gap-2">
+<span class="font-mono text-xs font-semibold text-primary px-2.5 py-1 rounded-md bg-primary/10">GET /api/health</span>
+<span class="font-mono text-[11px] text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-full flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> 200 OK • 18ms
+              </span>
+</div>
+<div class="text-xs text-on-surface-variant font-headline">Production Health Probe &amp; Worker Ingress</div>
+<!-- Code preview -->
+<div class="bg-[#090A10] p-3.5 rounded-xl font-mono text-[11px] leading-relaxed text-on-surface overflow-x-auto shadow-inner">
+<p><span class="text-primary-hover">"status"</span>: <span class="text-emerald-400">"healthy"</span>,</p>
+<p><span class="text-primary-hover">"d1_latency_ms"</span>: <span class="text-tertiary">4</span>,</p>
+<p><span class="text-primary-hover">"queue_depth"</span>: <span class="text-tertiary">0</span>,</p>
+<p><span class="text-primary-hover">"fail_closed"</span>: <span class="text-primary">"active"</span></p>
+</div>
+</div>
+<p class="font-body text-xs text-on-surface-variant mt-4 pt-3 text-opacity-80">
+            Zero-latency D1 database sync &amp; edge worker telemetry heartbeats in Tokyo &amp; SG nodes.
+          </p>
+</div>
+<!-- Card 3: /api/openapi.json -->
+<div class="flex flex-col justify-between rounded-card bg-[#11131D] p-6 shadow-md hover:bg-[#181B29] transition-all group" id="openapi-spec">
+<div class="space-y-4">
+<div class="flex items-center justify-between gap-2">
+<span class="font-mono text-xs font-semibold text-primary px-2.5 py-1 rounded-md bg-primary/10">GET /api/openapi.json</span>
+<span class="font-mono text-[11px] text-primary bg-primary/15 px-2 py-0.5 rounded-full flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">schema</span> 200 OK • 42 Endpoints
+              </span>
+</div>
+<div class="text-xs text-on-surface-variant font-headline">OpenAPI 3.1 Spec Public Contract</div>
+<!-- Code preview -->
+<div class="bg-[#090A10] p-3.5 rounded-xl font-mono text-[11px] leading-relaxed text-on-surface overflow-x-auto shadow-inner">
+<p><span class="text-primary-hover">"openapi"</span>: <span class="text-tertiary">"3.1.0"</span>,</p>
+<p><span class="text-primary-hover">"info"</span>: {</p>
+<p class="pl-3"><span class="text-primary-hover">"title"</span>: <span class="text-on-surface">"Sophia Factory Engine"</span>,</p>
+<p class="pl-3"><span class="text-primary-hover">"security"</span>: <span class="text-emerald-400">"HMAC-SHA256"</span></p>
+<p>}</p>
+</div>
+</div>
+<p class="font-body text-xs text-on-surface-variant mt-4 pt-3 text-opacity-80">
+            Strict contract-first type generation with automated bi-directional runtime validation.
+          </p>
+</div>
+</div>
+</section>
+<!-- SECTION 3: FEATURED TECHNICAL PROOF CASE STUDY -->
+<section class="max-w-7xl mx-auto px-6 lg:px-12 py-16 w-full">
+<div class="rounded-card bg-gradient-to-br from-[#11131D] via-[#141624] to-[#181B29] p-8 lg:p-12 shadow-xl">
+<div class="flex flex-col lg:flex-row gap-12 items-start">
+<!-- Left Column: Deep Architectural Breakdown -->
+<div class="w-full lg:w-1/2 flex flex-col gap-6">
+<div class="space-y-3">
+<div class="inline-flex items-center gap-2 font-mono text-xs text-primary uppercase tracking-wider">
+<span class="material-symbols-outlined text-[16px]">verified_user</span>
+<span>Reference Security Implementation</span>
+</div>
+<h2 class="font-headline font-bold text-2xl lg:text-3xl text-on-surface leading-tight">
+                Production-Grade Webhook Signature Verification
+              </h2>
+<p class="font-body text-sm text-on-surface-variant leading-relaxed">
+                Anchored directly on our public audit repository:
+                <a class="text-primary underline hover:text-primary-hover font-mono break-all inline-block mt-1" href="https://github.com/minhlongs/sophia-github-webhook-security-demo" rel="noopener noreferrer" target="_blank">
+                  github.com/minhlongs/sophia-github-webhook-security-demo
+                </a>
+</p>
+</div>
+<!-- Specifications Checklist -->
+<div class="space-y-4 pt-2">
+<div class="flex items-start gap-3.5 p-3.5 rounded-xl bg-[#090A10]/60">
+<div class="w-7 h-7 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-emerald-400 text-[18px]">lock_clock</span>
+</div>
+<div>
+<h3 class="text-xs font-mono font-semibold text-on-surface">HMAC-SHA256 Timing-Safe Comparison</h3>
+<p class="text-xs text-on-surface-variant leading-relaxed mt-1">
+                    Uses <code class="font-mono text-primary bg-primary/10 px-1 py-0.5 rounded">crypto.timingSafeEqual</code> across digest buffers, eliminating non-constant-time vulnerability vectors and side-channel sniffing.
+                  </p>
+</div>
+</div>
+<div class="flex items-start gap-3.5 p-3.5 rounded-xl bg-[#090A10]/60">
+<div class="w-7 h-7 rounded-lg bg-tertiary/10 flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-tertiary text-[18px]">history_toggle_off</span>
+</div>
+<div>
+<h3 class="text-xs font-mono font-semibold text-on-surface">5-Minute Replay Protection Window</h3>
+<p class="text-xs text-on-surface-variant leading-relaxed mt-1">
+                    Enforces strict chronological drift tolerances. Ingress timestamps older than 300,000ms or skewed into the future are aborted immediately without downstream processing.
+                  </p>
+</div>
+</div>
+<div class="flex items-start gap-3.5 p-3.5 rounded-xl bg-[#090A10]/60">
+<div class="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-primary text-[18px]">security_update_good</span>
+</div>
+<div>
+<h3 class="text-xs font-mono font-semibold text-on-surface">Fail-Closed Ingestion Gate</h3>
+<p class="text-xs text-on-surface-variant leading-relaxed mt-1">
+                    Malformed headers and unauthorized payloads are dropped at the raw TCP/Worker stream level before JSON serialization, preventing memory saturation and prototype pollution.
+                  </p>
+</div>
+</div>
+<div class="flex items-start gap-3.5 p-3.5 rounded-xl bg-[#090A10]/60">
+<div class="w-7 h-7 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-emerald-400 text-[18px]">memory</span>
+</div>
+<div>
+<h3 class="text-xs font-mono font-semibold text-on-surface">Constant-Time Hex Digest Serialization</h3>
+<p class="text-xs text-on-surface-variant leading-relaxed mt-1">
+                    Zero dynamic buffer re-allocation in edge V8 runtime. Clean deterministic byte comparison matching cryptographic audit standards.
+                  </p>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Interactive Code & Architecture Enclave -->
+<div class="w-full lg:w-1/2 flex flex-col gap-3">
+<div class="flex items-center justify-between px-4 py-2.5 bg-[#090A10] rounded-t-xl text-xs font-mono text-on-surface-variant">
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-red-500/80"></span>
+<span class="w-3 h-3 rounded-full bg-yellow-500/80"></span>
+<span class="w-3 h-3 rounded-full bg-green-500/80"></span>
+<span class="ml-2 text-on-surface text-[11px]">crypto/verifyWebhookSignature.ts</span>
+</div>
+<span class="text-[10px] text-tertiary">TypeScript 5.4 • Zero-Trust Edge</span>
+</div>
+<!-- IDE Code Snippet Terminal -->
+<div class="bg-[#090A10] rounded-b-xl p-5 font-mono text-xs text-on-surface overflow-x-auto shadow-2xl leading-relaxed">
+<div class="table w-full">
+<div class="table-row text-on-surface-variant/40">
+<span class="table-cell pr-4 select-none text-right">01</span>
+<span class="table-cell text-primary-hover">import</span> <span class="text-on-surface">{ timingSafeEqual, createHmac }</span> <span class="text-primary-hover">from</span> <span class="text-tertiary">'node:crypto'</span>;
+                </div>
+<div class="table-row text-on-surface-variant/40">
+<span class="table-cell pr-4 select-none text-right">02</span>
+<span class="table-cell text-on-surface-variant">// Zero-allocation timing-safe HMAC assertion</span>
+</div>
+<div class="table-row text-on-surface-variant/40">
+<span class="table-cell pr-4 select-none text-right">03</span>
+<span class="table-cell"><span class="text-primary-hover">export function</span> <span class="text-on-surface font-semibold">verifySignature</span>(</span>
+</div>
+<div class="table-row text-on-surface-variant/40">
+<span class="table-cell pr-4 select-none text-right">04</span>
+<span class="table-cell pl-4">secret: <span class="text-tertiary">string</span>,</span>
+</div>
+<div class="table-row text-on-surface-variant/40">
+<span class="table-cell pr-4 select-none text-right">05</span>
+<span class="table-cell pl-4">payload: <span class="text-tertiary">string</span>,</span>
+</div>
+<div class="table-row text-on-surface-variant/40">
+<span class="table-cell pr-4 select-none text-right">06</span>
+<span class="table-cell pl-4">headerSignature: <span class="text-tertiary">string</span></span>
+</div>
+<div class="table-row text-on-surface-variant/40">
+<span class="table-cell pr-4 select-none text-right">07</span>
+<span class="table-cell">): <span class="text-emerald-400">boolean</span> {</span>
+</div>
+<div class="table-row text-on-surface-variant/40">
+<span class="table-cell pr-4 select-none text-right">08</span>
+<span class="table-cell pl-4"><span class="text-primary-hover">if</span> (!headerSignature.startsWith(<span class="text-tertiary">'sha256='</span>)) <span class="text-primary-hover">return false</span>;</span>
+</div>
+<div class="table-row text-on-surface-variant/40">
+<span class="table-cell pr-4 select-none text-right">09</span>
+<span class="table-cell pl-4"><span class="text-primary-hover">const</span> expected = createHmac(<span class="text-tertiary">'sha256'</span>, secret)</span>
+</div>
+<div class="table-row text-on-surface-variant/40">
+<span class="table-cell pr-4 select-none text-right">10</span>
+<span class="table-cell pl-8">.update(payload)</span>
+</div>
+<div class="table-row text-on-surface-variant/40">
+<span class="table-cell pr-4 select-none text-right">11</span>
+<span class="table-cell pl-8">.digest();</span>
+</div>
+<div class="table-row text-on-surface-variant/40">
+<span class="table-cell pr-4 select-none text-right">12</span>
+<span class="table-cell pl-4"><span class="text-primary-hover">const</span> received = Buffer.from(headerSignature.slice(7), <span class="text-tertiary">'hex'</span>);</span>
+</div>
+<div class="table-row text-on-surface-variant/40">
+<span class="table-cell pr-4 select-none text-right">13</span>
+<span class="table-cell pl-4"><span class="text-primary-hover">if</span> (expected.length !== received.length) <span class="text-primary-hover">return false</span>;</span>
+</div>
+<div class="table-row text-on-surface-variant/40">
+<span class="table-cell pr-4 select-none text-right">14</span>
+<span class="table-cell pl-4"><span class="text-on-surface-variant">// Constant-time byte evaluation preventing side-channel leaks</span></span>
+</div>
+<div class="table-row text-on-surface-variant/40">
+<span class="table-cell pr-4 select-none text-right">15</span>
+<span class="table-cell pl-4"><span class="text-primary-hover">return</span> <span class="text-emerald-400 font-semibold">timingSafeEqual</span>(expected, received);</span>
+</div>
+<div class="table-row text-on-surface-variant/40">
+<span class="table-cell pr-4 select-none text-right">16</span>
+<span class="table-cell">}</span>
+</div>
+</div>
+</div>
+<!-- Audit Hash Strip -->
+<div class="p-3 bg-[#11131D] rounded-xl flex items-center justify-between text-[11px] font-mono text-on-surface-variant">
+<span>SHA256 CHECKSUM</span>
+<span class="text-on-surface font-semibold truncate max-w-[240px]">e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 4: ARCHITECTURE & GOVERNANCE EVIDENCE GRID -->
+<section class="max-w-7xl mx-auto px-6 lg:px-12 py-10 w-full">
+<div class="space-y-2 mb-8">
+<span class="font-mono text-xs uppercase tracking-widest text-primary">Sovereignty &amp; Structural Isolation</span>
+<h2 class="font-headline font-bold text-2xl lg:text-3xl text-on-surface">Architecture &amp; Governance Evidence Grid</h2>
+<p class="font-body text-sm text-on-surface-variant max-w-2xl">
+          Zero-trust mathematical guarantees enforced on every deploy. Verified continuous CI/CD policy engines enforce customer BYOK ownership.
+        </p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<!-- Card 1: Layer Boundary Enforcement -->
+<div class="flex flex-col justify-between rounded-card bg-[#11131D] p-7 shadow-md hover:bg-[#181B29] transition-all">
+<div class="space-y-4">
+<div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[22px]">account_tree</span>
+</div>
+<h3 class="font-headline font-bold text-lg text-on-surface">Layer Boundary Enforcement</h3>
+<p class="font-body text-xs text-on-surface-variant leading-relaxed">
+              Strict one-way dependency rules (Seed → Tree → Forest → Land) preventing circular bleeding. Seed primitives are unencumbered; Domain logic remains quarantined in Tree modules; Forest clusters coordinate execution; Land enclaves manage immutable persistence.
+            </p>
+</div>
+<div class="mt-8 pt-4 bg-[#090A10] p-4 rounded-xl flex items-center justify-between">
+<span class="font-mono text-[11px] text-on-surface-variant">CI Enforcement:</span>
+<span class="font-mono text-xs font-semibold text-emerald-400">0 Violations Detected</span>
+</div>
+</div>
+<!-- Card 2: Zero-Secret BYOK Encryption at Rest -->
+<div class="flex flex-col justify-between rounded-card bg-[#11131D] p-7 shadow-md hover:bg-[#181B29] transition-all">
+<div class="space-y-4">
+<div class="w-10 h-10 rounded-xl bg-tertiary/10 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[22px]">vpn_key</span>
+</div>
+<h3 class="font-headline font-bold text-lg text-on-surface">Zero-Secret BYOK Encryption</h3>
+<p class="font-body text-xs text-on-surface-variant leading-relaxed">
+              Client-side PBKDF2 derivation with AES-256-GCM envelope encryption. Sophia server nodes never receive raw LLM, ElevenLabs, or D-ID API keys in plaintext. Decryption occurs ephemerally inside hardware memory enclaves only during active render invocations.
+            </p>
+</div>
+<div class="mt-8 pt-4 bg-[#090A10] p-4 rounded-xl flex items-center justify-between">
+<span class="font-mono text-[11px] text-on-surface-variant">Memory Sanitization:</span>
+<span class="font-mono text-xs font-semibold text-emerald-400">0 Plaintext Keys Logged</span>
+</div>
+</div>
+<!-- Card 3: Automated CI/CD Quality Gates -->
+<div class="flex flex-col justify-between rounded-card bg-[#11131D] p-7 shadow-md hover:bg-[#181B29] transition-all">
+<div class="space-y-4">
+<div class="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400">
+<span class="material-symbols-outlined text-[22px]">checklist_rtl</span>
+</div>
+<h3 class="font-headline font-bold text-lg text-on-surface">Automated CI/CD Quality Gates</h3>
+<p class="font-body text-xs text-on-surface-variant leading-relaxed">
+              Multi-stage pipeline enforcement on every Pull Request: strict TypeScript typechecking (no <code class="text-tertiary">any</code>), ESLint security rule plugins, Vitest test suite with 100% path coverage on cryptographic handlers, and automated i18n key-parity validation (VI/EN).
+            </p>
+</div>
+<div class="mt-8 pt-4 bg-[#090A10] p-4 rounded-xl flex items-center justify-between">
+<span class="font-mono text-[11px] text-on-surface-variant">Gate Status:</span>
+<span class="font-mono text-xs font-semibold text-emerald-400">100% Verified Pre-Deploy</span>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 5: BOTTOM CTA AUDIT BAND -->
+<section class="max-w-7xl mx-auto px-6 lg:px-12 py-16 w-full">
+<div class="relative overflow-hidden rounded-card bg-[#11131D] p-10 lg:p-14 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-8">
+<div class="absolute -right-20 -bottom-20 w-80 h-80 bg-primary/10 rounded-full blur-3xl pointer-events-none"></div>
+<div class="space-y-3 max-w-2xl z-10">
+<div class="inline-flex items-center gap-2 text-xs font-mono text-emerald-400 uppercase tracking-widest">
+<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Independent Verification Available
+          </div>
+<h2 class="font-headline font-bold text-3xl sm:text-4xl text-on-surface tracking-tight">
+            Ready to Audit the Production Architecture?
+          </h2>
+<p class="font-body text-sm text-on-surface-variant leading-relaxed">
+            Inspect our live GitHub security repository, verify public schemas, or request direct infrastructure access for your enterprise security team.
+          </p>
+</div>
+<div class="flex flex-col sm:flex-row gap-4 w-full md:w-auto shrink-0 z-10">
+<a class="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-pill bg-primary hover:bg-primary-hover text-on-primary font-headline text-sm font-semibold tracking-wide transition-all shadow-[0_8px_24px_rgba(99,102,241,0.25)]" href="https://github.com/minhlongs/sophia-github-webhook-security-demo" rel="noopener noreferrer" target="_blank">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+<span>Inspect GitHub Repository</span>
+</a>
+<a class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-pill bg-[#181B29] hover:bg-[#1E2235] text-on-surface font-headline text-sm font-medium transition-all shadow-sm" href="#openapi-spec">
+<span>Read Documentation &amp; Specs</span>
+</a>
+</div>
+</div>
+</section>
+</div>
+</div></main><footer class="w-full bg-surface-container-low mt-20"><div class="max-w-7xl mx-auto px-6 lg:px-12 pt-16 pb-12"><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-10 pb-12"><div class="lg:col-span-2 flex flex-col gap-4"><div class="flex items-center gap-3"><div class="w-8 h-8 rounded-xl bg-surface-container-high flex items-center justify-center"><span class="material-symbols-outlined text-primary text-[18px]">neurology</span></div><span class="font-headline font-bold text-base tracking-tight text-on-surface uppercase">Sophia AI Factory</span></div><p class="text-sm text-on-surface-variant leading-relaxed max-w-sm">Governed BYOK AI Video Factory engineered for cryptographically attested media generation, autonomous multi-model pipeline execution, and sovereign tenant-isolated infra.</p><div class="flex items-center gap-2 font-mono text-xs text-on-surface-variant"><span class="w-2 h-2 rounded-full bg-tertiary"></span><span>Autonomous Zero-Trust Runtime v4.11-PROD</span></div></div><div class="flex flex-col gap-3"><span class="font-mono text-xs font-semibold uppercase tracking-wider text-on-surface">Platform</span><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="services" href="#">Inference Engines</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="live-endpoints" href="#">BYOK Orchestrator</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="services" href="#">Render Clusters</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="availability" href="#">SLA Telemetry</a></div><div class="flex flex-col gap-3"><span class="font-mono text-xs font-semibold uppercase tracking-wider text-on-surface">Evidence</span><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="evidence" href="#">Cryptographic Proofs</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="evidence" href="#">Frame Hash Attestation</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="evidence" href="#">Audit Ledger</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="evidence" href="#">Model Provenance</a></div><div class="flex flex-col gap-3"><span class="font-mono text-xs font-semibold uppercase tracking-wider text-on-surface">Resources</span><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="docs" href="#">API Documentation</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="docs" href="#">SDKs &amp; Tooling</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="docs" href="#">Pipeline Benchmarks</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="availability" href="#">System Status</a></div><div class="flex flex-col gap-3"><span class="font-mono text-xs font-semibold uppercase tracking-wider text-on-surface">Legal</span><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="legal" href="#">Sovereign Data Policy</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="legal" href="#">Model Governance Charter</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="legal" href="#">Zero-Data Retention SLA</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="legal" href="#">Compliance Verifier</a></div></div><div class="pt-8 bg-surface-container-high/40 rounded-card p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8"><div class="flex items-center gap-3"><span class="material-symbols-outlined text-primary">verified_user</span><div><p class="font-mono text-xs font-semibold text-on-surface tracking-tight">CRYPTOGRAPHIC SOVEREIGN ENGINEERING // KỸ THUẬT CHỦ QUYỀN MẬT MÃ</p><p class="text-xs text-on-surface-variant leading-relaxed mt-0.5">Model weights, compute jobs, and video generation payloads are isolated within customer hardware boundaries. Khóa mật mã và dữ liệu huấn luyện tuyệt đối thuộc quyền sở hữu của khách hàng theo chuẩn BYOK độc lập.</p></div></div><div class="font-mono text-[11px] text-on-surface-variant bg-surface px-3 py-1.5 rounded-pill shrink-0">STATUS: 100% AIRGAPPED READY</div></div><div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 text-xs text-on-surface-variant font-mono"><p>© 2025 Sophia AI Factory. All rights reserved. Sovereign Intelligence Core.</p><p>Equinix SG3 / Tokyo / Frankfurt Nodes Active</p></div></div></footer></body></html>

@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "on-secondary-fixed-variant": "#653e00",
+          "on-primary-fixed": "#07006c",
+          "on-error": "#690005",
+          "error-container": "#93000a",
+          "on-secondary-container": "#5b3800",
+          "on-tertiary-fixed": "#301400",
+          "background": "#121319",
+          "outline": "#908fa0",
+          "secondary-container": "#ee9800",
+          "tertiary": "#ffb783",
+          "tertiary-fixed": "#ffdcc5",
+          "surface-container": "#1e1f26",
+          "secondary-fixed-dim": "#ffb95f",
+          "surface-container-highest": "#34343b",
+          "on-primary": "#1000a9",
+          "secondary": "#ffb95f",
+          "on-background": "#e3e1eb",
+          "on-primary-container": "#0d0096",
+          "on-surface": "#e3e1eb",
+          "primary-container": "#8083ff",
+          "on-secondary": "#472a00",
+          "primary": "#c0c1ff",
+          "on-tertiary": "#4f2500",
+          "inverse-surface": "#e3e1eb",
+          "secondary-fixed": "#ffddb8",
+          "surface-container-low": "#1a1b22",
+          "tertiary-container": "#d97721",
+          "inverse-primary": "#494bd6",
+          "primary-fixed-dim": "#c0c1ff",
+          "surface-variant": "#34343b",
+          "tertiary-fixed-dim": "#ffb783",
+          "surface-bright": "#383940",
+          "surface-container-high": "#292930",
+          "on-primary-fixed-variant": "#2f2ebe",
+          "surface-container-lowest": "#0d0e14",
+          "on-surface-variant": "#c7c4d7",
+          "on-error-container": "#ffdad6",
+          "on-tertiary-fixed-variant": "#703700",
+          "surface": "#121319",
+          "primary-fixed": "#e1e0ff",
+          "surface-tint": "#c0c1ff",
+          "on-tertiary-container": "#452000",
+          "error": "#ffb4ab",
+          "outline-variant": "#464554",
+          "surface-dim": "#121319",
+          "inverse-on-surface": "#2f3037",
+          "on-secondary-fixed": "#2a1700"
+        },
+        "borderRadius": {
+          "DEFAULT": "1rem",
+          "lg": "2rem",
+          "xl": "3rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "space-xs": "0.25rem",
+          "space-sm": "0.5rem",
+          "gutter": "1.5rem",
+          "gutter-mobile": "1rem",
+          "margin": "3rem",
+          "space-xl": "2.5rem",
+          "space-md": "1rem",
+          "space-lg": "1.5rem",
+          "margin-mobile": "1.25rem"
+        },
+        "fontFamily": {
+          "headline-lg": [
+            "Geist"
+          ],
+          "display-lg": [
+            "Geist"
+          ],
+          "headline-sm": [
+            "Geist"
+          ],
+          "headline-md": [
+            "Geist"
+          ],
+          "body-sm": [
+            "Geist"
+          ],
+          "label-md": [
+            "JetBrains Mono"
+          ],
+          "body-md": [
+            "Geist"
+          ],
+          "body-lg": [
+            "Geist"
+          ],
+          "code-display": [
+            "JetBrains Mono"
+          ],
+          "code-body": [
+            "JetBrains Mono"
+          ],
+          "label-sm": [
+            "JetBrains Mono"
+          ]
+        },
+        "fontSize": {
+          "headline-lg": [
+            "32px",
+            {
+              "lineHeight": "40px",
+              "letterSpacing": "-0.015em",
+              "fontWeight": "600"
+            }
+          ],
+          "display-lg": [
+            "48px",
+            {
+              "lineHeight": "56px",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "600"
+            }
+          ],
+          "headline-sm": [
+            "20px",
+            {
+              "lineHeight": "28px",
+              "fontWeight": "500"
+            }
+          ],
+          "headline-md": [
+            "24px",
+            {
+              "lineHeight": "32px",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "500"
+            }
+          ],
+          "body-sm": [
+            "12px",
+            {
+              "lineHeight": "16px",
+              "fontWeight": "400"
+            }
+          ],
+          "label-md": [
+            "12px",
+            {
+              "lineHeight": "16px",
+              "letterSpacing": "0.05em",
+              "fontWeight": "500"
+            }
+          ],
+          "body-md": [
+            "14px",
+            {
+              "lineHeight": "20px",
+              "fontWeight": "400"
+            }
+          ],
+          "body-lg": [
+            "16px",
+            {
+              "lineHeight": "24px",
+              "fontWeight": "400"
+            }
+          ],
+          "code-display": [
+            "28px",
+            {
+              "lineHeight": "36px",
+              "letterSpacing": "0.15em",
+              "fontWeight": "600"
+            }
+          ],
+          "code-body": [
+            "14px",
+            {
+              "lineHeight": "20px",
+              "letterSpacing": "0.02em",
+              "fontWeight": "400"
+            }
+          ],
+          "label-sm": [
+            "11px",
+            {
+              "lineHeight": "14px",
+              "letterSpacing": "0.06em",
+              "fontWeight": "500"
+            }
+          ]
+        }
+      },
+    },
+  }</script></head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-lowest z-50 flex flex-col justify-between py-space-lg px-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col gap-space-lg"><div class="flex items-center gap-space-sm px-space-sm"><div class="w-9 h-9 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container shadow-[0_0_24px_-4px_rgba(99,102,241,0.35)]"><span class="material-symbols-outlined text-[20px]">auto_awesome</span></div><div class="flex flex-col"><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight leading-none">Sophia AI</span><span class="font-label-sm text-label-sm text-primary tracking-widest uppercase mt-0.5">Factory OS</span></div></div><div class="px-space-xs"><div class="flex items-center justify-between p-space-sm bg-surface-container-low rounded-lg transition-colors cursor-pointer"><div class="flex items-center gap-space-sm"><div class="w-6 h-6 rounded bg-surface-container-high flex items-center justify-center text-primary"><span class="material-symbols-outlined text-[16px]">domain</span></div><div class="flex flex-col"><span class="font-body-sm text-body-sm text-on-surface font-medium truncate max-w-[130px]">Enterprise Core</span><span class="font-label-sm text-label-sm text-on-surface-variant">v4.2 Production</span></div></div><span class="material-symbols-outlined text-on-surface-variant text-[18px]">unfold_more</span></div></div><nav class="flex flex-col gap-space-xs px-space-xs" data-active-classes="bg-primary-container text-on-primary-container font-medium rounded-full shadow-[0_0_24px_-4px_rgba(99,102,241,0.35)]"><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="repurpose-studio" href="#"><span class="material-symbols-outlined text-[20px]">transform</span><span class="font-body-md text-body-md">Repurpose Studio</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="batch-pipelines" href="#"><span class="material-symbols-outlined text-[20px]">splitscreen</span><span class="font-body-md text-body-md">Batch Pipelines</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="media-vault" href="#"><span class="material-symbols-outlined text-[20px]">folder_data</span><span class="font-body-md text-body-md">Media Vault</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="prompt-templates" href="#"><span class="material-symbols-outlined text-[20px]">terminal</span><span class="font-body-md text-body-md">Prompt Templates</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="analytics" href="#"><span class="material-symbols-outlined text-[20px]">insights</span><span class="font-body-md text-body-md">Analytics</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="settings" href="#"><span class="material-symbols-outlined text-[20px]">tune</span><span class="font-body-md text-body-md">Settings</span></a></nav></div><div class="flex flex-col gap-space-md px-space-xs"><div class="bg-surface-container-low p-space-md rounded-lg flex flex-col gap-space-xs"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Node Latency</span><span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span></div><span class="font-code-body text-code-body text-secondary">24ms / US-EAST</span></div><div class="flex items-center justify-between px-space-xs"><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="flex flex-col"><span class="font-body-sm text-body-sm text-on-surface font-medium leading-none">Architect</span><span class="font-label-sm text-label-sm text-on-surface-variant">Root Access</span></div></div><button class="text-on-surface-variant hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[20px]">logout</span></button></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface/80 backdrop-blur-xl z-40 shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="w-full h-16 px-space-gutter flex items-center justify-between"><div class="flex items-center gap-space-sm text-on-surface-variant"><span class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant">Studio</span><span class="material-symbols-outlined text-[16px]">chevron_right</span><span class="font-body-sm text-body-sm text-on-surface font-medium">Content Repurposer</span><span class="material-symbols-outlined text-[16px]">chevron_right</span><div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface-container-high"><span class="w-1.5 h-1.5 rounded-full bg-primary"></span><span class="font-label-sm text-label-sm text-on-surface">Session #4092-B</span></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs px-space-sm py-1 rounded-full bg-surface-container-low shadow-[0_0_20px_-4px_rgba(245,158,11,0.2)]"><span class="material-symbols-outlined text-secondary text-[16px]">bolt</span><span class="font-label-sm text-label-sm text-secondary font-medium tracking-tight">84,250 CREDITS</span></div><div class="h-4 w-[1px] bg-outline-variant"></div><button class="flex items-center justify-center w-8 h-8 rounded-full bg-surface-container-high hover:bg-surface-bright text-on-surface-variant hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[18px]">help_outline</span></button><button class="flex items-center justify-center w-8 h-8 rounded-full bg-surface-container-high hover:bg-surface-bright text-on-surface-variant hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[18px]">notifications</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-16 bg-surface"><div class="flex flex-col w-full">
+<div class="px-space-gutter py-space-lg flex flex-col gap-space-lg max-w-[1520px] mx-auto w-full">
+<!-- Section 1: Executive Founder Context & Status Bar -->
+<section class="flex flex-col lg:flex-row lg:items-end justify-between gap-space-md pb-space-xs">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest">Sophia AI Factory</span>
+<span class="material-symbols-outlined text-[13px] text-outline-variant">chevron_right</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest">Founder OS</span>
+<span class="material-symbols-outlined text-[13px] text-outline-variant">chevron_right</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest">Capital &amp; Treasury</span>
+<span class="material-symbols-outlined text-[13px] text-outline-variant">chevron_right</span>
+<span class="font-label-sm text-label-sm text-primary tracking-wider uppercase font-semibold">Unit Economics &amp; Allocation</span>
+<span class="ml-2 font-code-body text-label-sm px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">A18_DESK_DARK</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight font-semibold mt-1">
+          Unit Economics &amp; Capital Allocation
+        </h1>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-3xl">
+          Sovereign cryptographic treasury telemetry, gated commercial allocations, and zero-spend BYOK infrastructure ledger with zero enterprise markups.
+        </p>
+</div>
+<!-- Telemetry Governance Badges -->
+<div class="flex flex-wrap items-center gap-space-xs">
+<div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low shadow-[0_0_16px_-4px_rgba(245,158,11,0.25)]">
+<span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-secondary font-medium tracking-tight">AUTH: ROOT_FOUNDER // HW_KEY_VERIFIED</span>
+</div>
+<div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-high">
+<span class="material-symbols-outlined text-primary text-[15px]">lock_clock</span>
+<span class="font-label-sm text-label-sm text-primary font-medium tracking-tight">SAFEGUARD: SPEND_FREEZE_ACTIVE</span>
+</div>
+<div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-lowest">
+<span class="font-label-sm text-label-sm text-on-surface-variant">REV_2025_02_PHASE_0B</span>
+</div>
+</div>
+</section>
+<!-- Section 2: Top Primary Financial Evidence Banner (Strict Separation Realized vs Proposed) -->
+<section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-space-md">
+<!-- Card 1: Actual Cash Spent -->
+<div class="rounded-lg bg-surface-container-low p-6 flex flex-col justify-between relative overflow-hidden transition-all hover:bg-surface-container">
+<div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-primary-container/10 blur-2xl pointer-events-none"></div>
+<div class="flex items-center justify-between mb-4">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest">Settled Outflow</span>
+<span class="material-symbols-outlined text-[20px] text-primary">account_balance_wallet</span>
+</div>
+<div class="flex flex-col gap-1 my-2">
+<span class="font-code-display text-code-display text-on-surface tabular-nums tracking-normal font-semibold">$0.00 <span class="font-code-body text-headline-sm text-on-surface-variant">USD</span></span>
+<span class="font-label-sm text-label-sm text-primary tracking-wider uppercase font-medium">ACTUAL_SETTLED CASH OUTFLOW</span>
+</div>
+<div class="mt-4 pt-3 flex items-center justify-between">
+<span class="font-code-body text-body-sm text-on-surface-variant">Platform Surcharge: 0.00%</span>
+<span class="font-label-sm text-label-sm px-2.5 py-0.5 rounded-full bg-primary/10 text-primary">100% BYOK</span>
+</div>
+</div>
+<!-- Card 2: Authorized Commercial Spend -->
+<div class="rounded-lg bg-surface-container-low p-6 flex flex-col justify-between relative overflow-hidden transition-all hover:bg-surface-container">
+<div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-secondary/10 blur-2xl pointer-events-none"></div>
+<div class="flex items-center justify-between mb-4">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest">Authorized Budget</span>
+<span class="material-symbols-outlined text-[20px] text-secondary">verified_user</span>
+</div>
+<div class="flex flex-col gap-1 my-2">
+<span class="font-code-display text-code-display text-secondary tabular-nums tracking-normal font-semibold">$0.00 <span class="font-code-body text-headline-sm text-secondary/70">USD</span></span>
+<span class="font-label-sm text-label-sm text-secondary tracking-wider uppercase font-medium">AUTHORIZED SPEND LIMIT</span>
+</div>
+<div class="mt-4 pt-3 flex items-center justify-between">
+<span class="font-code-body text-body-sm text-on-surface-variant">Hardware Multi-Sig</span>
+<span class="font-label-sm text-label-sm px-2.5 py-0.5 rounded-full bg-secondary/15 text-secondary">ACTIVE LOCK</span>
+</div>
+</div>
+<!-- Card 3: Phase 0B Proposed Allocation Cap -->
+<div class="rounded-lg bg-surface-container-low p-6 flex flex-col justify-between relative overflow-hidden transition-all hover:bg-surface-container">
+<div class="flex items-center justify-between mb-4">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest">Phase 0B Ceiling</span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">hourglass_top</span>
+</div>
+<div class="flex flex-col gap-1 my-2">
+<span class="font-code-display text-code-display text-on-surface tabular-nums tracking-normal font-semibold">$150.00 <span class="font-code-body text-headline-sm text-on-surface-variant">USD</span></span>
+<span class="font-label-sm text-label-sm text-secondary tracking-wider uppercase font-medium">NOT AUTHORIZED // PENDING VOTE</span>
+</div>
+<div class="mt-4 pt-3 flex items-center justify-between">
+<span class="font-code-body text-body-sm text-on-surface-variant truncate max-w-[170px]" title="Staging gateway seed buffer">Staging Gateway Buffer</span>
+<span class="font-label-sm text-label-sm px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">UNSETTLED</span>
+</div>
+</div>
+<!-- Card 4: 90-Day Proposed Runway Cap -->
+<div class="rounded-lg bg-surface-container-low p-6 flex flex-col justify-between relative overflow-hidden transition-all hover:bg-surface-container">
+<div class="flex items-center justify-between mb-4">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest">90-Day Forecast Cap</span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">query_stats</span>
+</div>
+<div class="flex flex-col gap-1 my-2">
+<span class="font-code-display text-code-display text-on-surface tabular-nums tracking-normal font-semibold">$1,500.00 <span class="font-code-body text-headline-sm text-on-surface-variant">USD</span></span>
+<span class="font-label-sm text-label-sm text-secondary tracking-wider uppercase font-medium">NOT AUTHORIZED // STAGED</span>
+</div>
+<div class="mt-4 pt-3 flex items-center justify-between">
+<span class="font-code-body text-body-sm text-on-surface-variant">Cold Backup &amp; Replicas</span>
+<span class="font-label-sm text-label-sm px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">ESTIMATE</span>
+</div>
+</div>
+</section>
+<!-- Section 3: Separated Financial Evidence & Cost Accounting Matrix -->
+<section class="rounded-lg bg-surface-container-low p-space-lg flex flex-col gap-space-md">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm pb-space-xs">
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">account_tree</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">Financial Ledger &amp; Cost Attribution Matrix</h2>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Zero-deviation sovereign accounting comparing settled balance vs direct API customer-side spend.</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<div class="px-3 py-1 rounded-full bg-surface-container flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+<span class="font-code-body text-label-sm text-on-surface">VARIANCE: +$0.00 (0.00%)</span>
+</div>
+<button class="flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" id="refreshLedgerBtn">
+<span class="material-symbols-outlined text-[16px]">sync</span>
+<span class="font-label-sm text-label-sm">Re-Attest</span>
+</button>
+</div>
+</div>
+<!-- Ledger Table -->
+<div class="overflow-x-auto w-full">
+<table class="w-full text-left font-body-sm text-body-sm">
+<thead>
+<tr class="text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider bg-surface-container-lowest/60">
+<th class="py-3 px-4 rounded-l-lg">Cost Center / Service</th>
+<th class="py-3 px-4">Ingestion Volume</th>
+<th class="py-3 px-4">Billing Model</th>
+<th class="py-3 px-4 text-right">Settled Outflow</th>
+<th class="py-3 px-4 text-right">Direct Incurred Cost</th>
+<th class="py-3 px-4 text-right rounded-r-lg">Audit Status</th>
+</tr>
+</thead>
+<tbody class="font-code-body divide-y divide-surface-container-lowest">
+<tr class="hover:bg-surface-container/50 transition-colors">
+<td class="py-3.5 px-4 font-body-md text-on-surface flex items-center gap-2.5">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span>Anthropic API (Direct Engine)</span>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant tabular-nums">1.42M In / 380k Out</td>
+<td class="py-3.5 px-4">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface text-label-sm font-label-sm font-medium">Founder BYOK</span>
+</td>
+<td class="py-3.5 px-4 text-right text-on-surface tabular-nums font-semibold">$0.00</td>
+<td class="py-3.5 px-4 text-right text-on-surface-variant tabular-nums">$22.40 (Absorbed)</td>
+<td class="py-3.5 px-4 text-right">
+<span class="px-2.5 py-1 rounded-full bg-primary/10 text-primary text-label-sm font-label-sm">VERIFIED_ZERO</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container/50 transition-colors">
+<td class="py-3.5 px-4 font-body-md text-on-surface flex items-center gap-2.5">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span>OpenAI BYOK Gateway</span>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant tabular-nums">980k In / 210k Out</td>
+<td class="py-3.5 px-4">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface text-label-sm font-label-sm font-medium">Founder BYOK</span>
+</td>
+<td class="py-3.5 px-4 text-right text-on-surface tabular-nums font-semibold">$0.00</td>
+<td class="py-3.5 px-4 text-right text-on-surface-variant tabular-nums">$14.18 (Absorbed)</td>
+<td class="py-3.5 px-4 text-right">
+<span class="px-2.5 py-1 rounded-full bg-primary/10 text-primary text-label-sm font-label-sm">VERIFIED_ZERO</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container/50 transition-colors">
+<td class="py-3.5 px-4 font-body-md text-on-surface flex items-center gap-2.5">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span>DeepSeek-V3 / R1 Shard</span>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant tabular-nums">4.10M In / 920k Out</td>
+<td class="py-3.5 px-4">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface text-label-sm font-label-sm font-medium">Local / P2P Pool</span>
+</td>
+<td class="py-3.5 px-4 text-right text-on-surface tabular-nums font-semibold">$0.00</td>
+<td class="py-3.5 px-4 text-right text-on-surface-variant tabular-nums">$8.10 (Absorbed)</td>
+<td class="py-3.5 px-4 text-right">
+<span class="px-2.5 py-1 rounded-full bg-primary/10 text-primary text-label-sm font-label-sm">VERIFIED_ZERO</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container/50 transition-colors">
+<td class="py-3.5 px-4 font-body-md text-on-surface flex items-center gap-2.5">
+<span class="w-2 h-2 rounded-full bg-outline"></span>
+<span>NOWPayments Sovereign Rails</span>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant tabular-nums">0 Non-Custodial Tx</td>
+<td class="py-3.5 px-4">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface text-label-sm font-label-sm font-medium">Smart Contracts</span>
+</td>
+<td class="py-3.5 px-4 text-right text-on-surface tabular-nums font-semibold">$0.00</td>
+<td class="py-3.5 px-4 text-right text-on-surface-variant tabular-nums">$0.00</td>
+<td class="py-3.5 px-4 text-right">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-label-sm font-label-sm">DORMANT_GATED</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container/50 transition-colors">
+<td class="py-3.5 px-4 font-body-md text-on-surface flex items-center gap-2.5">
+<span class="w-2 h-2 rounded-full bg-outline"></span>
+<span>PayOS Fiat Off-Ramp Bridge</span>
+</td>
+<td class="py-3.5 px-4 text-on-surface-variant tabular-nums">0 Inbound / 0 Outbound</td>
+<td class="py-3.5 px-4">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface text-label-sm font-label-sm font-medium">Commercial Fiat</span>
+</td>
+<td class="py-3.5 px-4 text-right text-on-surface tabular-nums font-semibold">$0.00</td>
+<td class="py-3.5 px-4 text-right text-on-surface-variant tabular-nums">$0.00</td>
+<td class="py-3.5 px-4 text-right">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-label-sm font-label-sm">DORMANT_GATED</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Accounting Footnote Bar -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-space-sm pt-space-xs text-on-surface-variant font-label-sm text-label-sm">
+<div class="p-3 rounded-lg bg-surface-container-lowest flex flex-col gap-1">
+<span class="text-on-surface-variant uppercase">ACTUAL_SETTLED</span>
+<span class="font-code-body text-headline-sm text-on-surface font-semibold">$0.00</span>
+<span class="text-on-surface-variant text-body-sm font-body-sm">Zero out-of-pocket treasury burn</span>
+</div>
+<div class="p-3 rounded-lg bg-surface-container-lowest flex flex-col gap-1">
+<span class="text-on-surface-variant uppercase">PENDING_ATTRIBUTION</span>
+<span class="font-code-body text-headline-sm text-on-surface font-semibold">$0.00</span>
+<span class="text-on-surface-variant text-body-sm font-body-sm">0 unallocated execution jobs</span>
+</div>
+<div class="p-3 rounded-lg bg-surface-container-lowest flex flex-col gap-1">
+<span class="text-on-surface-variant uppercase">DIRECT_INCURRED_API</span>
+<span class="font-code-body text-headline-sm text-on-surface font-semibold">$44.68</span>
+<span class="text-on-surface-variant text-body-sm font-body-sm">Absorbed on user local keys</span>
+</div>
+<div class="p-3 rounded-lg bg-surface-container-lowest flex flex-col gap-1">
+<span class="text-on-surface-variant uppercase">NET_CAPITAL_DEVIATION</span>
+<span class="font-code-body text-headline-sm text-primary font-semibold">0.00%</span>
+<span class="text-on-surface-variant text-body-sm font-body-sm">Cryptographically sealed limit</span>
+</div>
+</div>
+</section>
+<!-- Section 4: Commercial Governance Gates (F1 through F7 Pipeline) -->
+<section class="flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[20px]">shield</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">Commercial Precondition Gates (F1 – F7)</h2>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Continuous deterministic audit locks for capital protection and multi-sig authorization enforcement.</span>
+</div>
+<span class="font-code-body text-label-sm px-3 py-1 rounded-full bg-surface-container text-secondary">CIRCUIT: ARMED</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-7 gap-space-sm">
+<!-- Gate F1 -->
+<div class="rounded-lg bg-surface-container-low p-4 flex flex-col justify-between hover:bg-surface-container transition-all">
+<div class="flex items-center justify-between mb-2">
+<span class="font-code-body text-label-sm text-primary font-bold">F1</span>
+<span class="material-symbols-outlined text-primary text-[18px]">verified</span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-body-sm text-body-sm text-on-surface font-medium leading-tight">Key Isolation</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Sovereign BYOK Key Partitioning</span>
+</div>
+<div class="mt-4 pt-2">
+<span class="font-label-sm text-label-sm text-primary uppercase tracking-wider font-semibold">ENFORCED</span>
+</div>
+</div>
+<!-- Gate F2 -->
+<div class="rounded-lg bg-surface-container-low p-4 flex flex-col justify-between hover:bg-surface-container transition-all">
+<div class="flex items-center justify-between mb-2">
+<span class="font-code-body text-label-sm text-secondary font-bold">F2</span>
+<span class="material-symbols-outlined text-secondary text-[18px]">encrypted</span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-body-sm text-body-sm text-on-surface font-medium leading-tight">Hardware Multi-Sig</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Spend Approval Physical HSM</span>
+</div>
+<div class="mt-4 pt-2">
+<span class="font-label-sm text-label-sm text-secondary uppercase tracking-wider font-semibold">ACTIVE_LOCK</span>
+</div>
+</div>
+<!-- Gate F3 -->
+<div class="rounded-lg bg-surface-container-low p-4 flex flex-col justify-between hover:bg-surface-container transition-all">
+<div class="flex items-center justify-between mb-2">
+<span class="font-code-body text-label-sm text-secondary font-bold">F3</span>
+<span class="material-symbols-outlined text-secondary text-[18px]">bolt</span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-body-sm text-body-sm text-on-surface font-medium leading-tight">Circuit Breaker</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">$0.00 Absolute Hard Ceiling</span>
+</div>
+<div class="mt-4 pt-2">
+<span class="font-label-sm text-label-sm text-secondary uppercase tracking-wider font-semibold">TRIGGERED_SAFE</span>
+</div>
+</div>
+<!-- Gate F4 -->
+<div class="rounded-lg bg-surface-container-low p-4 flex flex-col justify-between hover:bg-surface-container transition-all">
+<div class="flex items-center justify-between mb-2">
+<span class="font-code-body text-label-sm text-primary font-bold">F4</span>
+<span class="material-symbols-outlined text-primary text-[18px]">money_off</span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-body-sm text-body-sm text-on-surface font-medium leading-tight">Fee Verification</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Zero Platform Surcharge Audit</span>
+</div>
+<div class="mt-4 pt-2">
+<span class="font-label-sm text-label-sm text-primary uppercase tracking-wider font-semibold">100% BYOK</span>
+</div>
+</div>
+<!-- Gate F5 -->
+<div class="rounded-lg bg-surface-container-low p-4 flex flex-col justify-between hover:bg-surface-container transition-all">
+<div class="flex items-center justify-between mb-2">
+<span class="font-code-body text-label-sm text-on-surface-variant font-bold">F5</span>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">play_pause</span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-body-sm text-body-sm text-on-surface font-medium leading-tight">Liquidity Dry-Run</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Gateway Liquidity Settlement Test</span>
+</div>
+<div class="mt-4 pt-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">STAGED_READY</span>
+</div>
+</div>
+<!-- Gate F6 -->
+<div class="rounded-lg bg-surface-container-low p-4 flex flex-col justify-between hover:bg-surface-container transition-all">
+<div class="flex items-center justify-between mb-2">
+<span class="font-code-body text-label-sm text-primary font-bold">F6</span>
+<span class="material-symbols-outlined text-primary text-[18px]">receipt_long</span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-body-sm text-body-sm text-on-surface font-medium leading-tight">Royalty Reconciliation</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">0 Node Bounty Debts</span>
+</div>
+<div class="mt-4 pt-2">
+<span class="font-label-sm text-label-sm text-primary uppercase tracking-wider font-semibold">CLEARED</span>
+</div>
+</div>
+<!-- Gate F7 -->
+<div class="rounded-lg bg-surface-container-low p-4 flex flex-col justify-between hover:bg-surface-container transition-all">
+<div class="flex items-center justify-between mb-2">
+<span class="font-code-body text-label-sm text-primary font-bold">F7</span>
+<span class="material-symbols-outlined text-primary text-[18px]">hub</span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-body-sm text-body-sm text-on-surface font-medium leading-tight">Merkle Attestation</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Root #SK-90812-F</span>
+</div>
+<div class="mt-4 pt-2">
+<span class="font-label-sm text-label-sm text-primary uppercase tracking-wider font-semibold">SYNCED</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 5: Release Flight Stages & Capital Release Gates (Phase 0A, 0B, 1.0) -->
+<section class="grid grid-cols-1 lg:grid-cols-3 gap-space-md">
+<!-- Release A -->
+<div class="rounded-lg bg-surface-container-low p-6 flex flex-col justify-between relative overflow-hidden">
+<div class="flex items-start justify-between">
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm px-2.5 py-0.5 rounded-full bg-primary/10 text-primary font-medium">STAGE 0A</span>
+<span class="font-label-sm text-label-sm text-primary font-bold tracking-wider">ACTIVE</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold mt-2">Foundation BYOK &amp; Zero Surcharge Engine</h3>
+</div>
+</div>
+<div class="my-4 py-3 bg-surface-container-lowest rounded-lg p-3 flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Hard Capital Cap</span>
+<span class="font-code-body text-on-surface font-semibold">$0.00 USD</span>
+</div>
+<ul class="space-y-2 mb-4 font-body-sm text-body-sm text-on-surface-variant">
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[16px]">check_circle</span>
+<span>Founder-supplied personal API keys only</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[16px]">check_circle</span>
+<span>Zero middleman ingestion margins</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[16px]">check_circle</span>
+<span>Stateless local telemetry logging</span>
+</li>
+</ul>
+<div class="pt-3 flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-primary">STATUS: 100% COMPLETE</span>
+<span class="font-code-body text-label-sm text-on-surface-variant">BLOCK_HASH: #0A-882E</span>
+</div>
+</div>
+<!-- Release B -->
+<div class="rounded-lg bg-surface-container-low p-6 flex flex-col justify-between relative overflow-hidden">
+<div class="flex items-start justify-between">
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm px-2.5 py-0.5 rounded-full bg-secondary/10 text-secondary font-medium">STAGE 0B</span>
+<span class="font-label-sm text-label-sm text-secondary font-bold tracking-wider">PROPOSED</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold mt-2">Controlled Staging &amp; Bridge Gateway Pilot</h3>
+</div>
+</div>
+<div class="my-4 py-3 bg-surface-container-lowest rounded-lg p-3 flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Proposed Spend Cap</span>
+<span class="font-code-body text-secondary font-semibold">$150.00 USD</span>
+</div>
+<ul class="space-y-2 mb-4 font-body-sm text-body-sm text-on-surface-variant">
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[16px]">pending</span>
+<span>Requires Founder YubiKey FIDO2 sign-off</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[16px]">lock</span>
+<span>NOWPayments &amp; PayOS smart contract testnets</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[16px]">lock</span>
+<span>Single-use escrow container sandbox</span>
+</li>
+</ul>
+<div class="pt-3 flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-secondary">LOCKED // PENDING PROTOCOL VOTE</span>
+<span class="font-code-body text-label-sm text-on-surface-variant">GATE: F2_MULTI_SIG</span>
+</div>
+</div>
+<!-- Release D -->
+<div class="rounded-lg bg-surface-container-low p-6 flex flex-col justify-between relative overflow-hidden">
+<div class="flex items-start justify-between">
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-medium">STAGE 1.0</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-bold tracking-wider">SCHEDULED</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold mt-2">Decentralized Node Settlement &amp; Multi-Asset Treasury</h3>
+</div>
+</div>
+<div class="my-4 py-3 bg-surface-container-lowest rounded-lg p-3 flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Projected 90-Day Ceiling</span>
+<span class="font-code-body text-on-surface-variant font-semibold">$1,500.00 USD</span>
+</div>
+<ul class="space-y-2 mb-4 font-body-sm text-body-sm text-on-surface-variant">
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-on-surface-variant text-[16px]">lock</span>
+<span>Multi-region inference replication buffer</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-on-surface-variant text-[16px]">lock</span>
+<span>Automated node operator bounty payouts</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-on-surface-variant text-[16px]">lock</span>
+<span>Gated by external Merkle root attestation</span>
+</li>
+</ul>
+<div class="pt-3 flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">SCHEDULED FOR AUDIT CHECK</span>
+<span class="font-code-body text-label-sm text-on-surface-variant">ROOT: #Q1-2025</span>
+</div>
+</div>
+</section>
+<!-- Section 6: Capital Allocation Breakdown & Telemetry Controls -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-space-md mb-space-lg">
+<!-- Left 7 cols: Unit Economics Breakdown by Model -->
+<div class="lg:col-span-7 rounded-lg bg-surface-container-low p-6 flex flex-col justify-between">
+<div class="flex flex-col gap-1 pb-4">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Unit Economics: Direct Inference Ingestion</h3>
+<span class="font-label-sm text-label-sm px-2.5 py-0.5 rounded-full bg-primary/10 text-primary">SOPHIA FEE: $0.00</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Comparison of direct downstream cloud model compute vs zero-margin founder pass-through.</span>
+</div>
+<div class="flex flex-col gap-4 my-2">
+<!-- Item 1: Claude 3.5 Sonnet -->
+<div class="p-4 rounded-lg bg-surface-container-lowest flex flex-col gap-2">
+<div class="flex items-center justify-between font-body-sm">
+<span class="font-medium text-on-surface">Claude 3.5 Sonnet (Direct Anthropic)</span>
+<span class="font-code-body text-primary font-semibold">$22.40 Direct Incurred</span>
+</div>
+<!-- Progress Bar -->
+<div class="w-full bg-surface-container rounded-full h-2 overflow-hidden flex">
+<div class="bg-primary h-2" style="width: 50%"></div>
+<div class="bg-secondary h-2" style="width: 0%"></div>
+</div>
+<div class="flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant">
+<span>Tokens: 1,800,000 processed</span>
+<span>Sophia Platform Margin: $0.00 (0%)</span>
+</div>
+</div>
+<!-- Item 2: GPT-4o -->
+<div class="p-4 rounded-lg bg-surface-container-lowest flex flex-col gap-2">
+<div class="flex items-center justify-between font-body-sm">
+<span class="font-medium text-on-surface">OpenAI GPT-4o Ingestion</span>
+<span class="font-code-body text-primary font-semibold">$14.18 Direct Incurred</span>
+</div>
+<!-- Progress Bar -->
+<div class="w-full bg-surface-container rounded-full h-2 overflow-hidden flex">
+<div class="bg-primary h-2" style="width: 32%"></div>
+<div class="bg-secondary h-2" style="width: 0%"></div>
+</div>
+<div class="flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant">
+<span>Tokens: 1,190,000 processed</span>
+<span>Sophia Platform Margin: $0.00 (0%)</span>
+</div>
+</div>
+<!-- Item 3: DeepSeek-V3 / R1 -->
+<div class="p-4 rounded-lg bg-surface-container-lowest flex flex-col gap-2">
+<div class="flex items-center justify-between font-body-sm">
+<span class="font-medium text-on-surface">DeepSeek-V3 / R1 Reasoning Core</span>
+<span class="font-code-body text-primary font-semibold">$8.10 Direct Incurred</span>
+</div>
+<!-- Progress Bar -->
+<div class="w-full bg-surface-container rounded-full h-2 overflow-hidden flex">
+<div class="bg-primary h-2" style="width: 18%"></div>
+<div class="bg-secondary h-2" style="width: 0%"></div>
+</div>
+<div class="flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant">
+<span>Tokens: 5,020,000 processed</span>
+<span>Sophia Platform Margin: $0.00 (0%)</span>
+</div>
+</div>
+</div>
+<div class="pt-4 flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+<span>AGGREGATE CLIENT API BURN: $44.68</span>
+<span class="text-primary font-semibold">TREASURY LIABILITY: ZERO</span>
+</div>
+</div>
+<!-- Right 5 cols: Treasury Circuit Breaker & Safeguard Controls -->
+<div class="lg:col-span-5 rounded-lg bg-surface-container-low p-6 flex flex-col justify-between">
+<div class="flex flex-col gap-1 pb-4">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Treasury Circuit Controls</h3>
+<span class="w-2.5 h-2.5 rounded-full bg-secondary animate-ping"></span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Cryptographic governance override and proof extraction commands.</span>
+</div>
+<!-- Telemetry Key-Value Box -->
+<div class="flex flex-col gap-2 my-2">
+<div class="p-3 rounded-lg bg-surface-container-lowest flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Spend Freeze Mechanism</span>
+<span class="font-code-body text-label-sm text-secondary font-bold">STATE: HARD_STOP_0.00</span>
+</div>
+<div class="p-3 rounded-lg bg-surface-container-lowest flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Active Key Slot</span>
+<span class="font-code-body text-label-sm text-on-surface truncate max-w-[190px]">HSM_SLOT_0 // YUBI_5C</span>
+</div>
+<div class="p-3 rounded-lg bg-surface-container-lowest flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Attestation Merkle Root</span>
+<span class="font-code-body text-label-sm text-primary">0x9f88...71ca</span>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex flex-col gap-2 pt-4">
+<button class="w-full h-11 px-6 rounded-full bg-surface-container-high hover:bg-surface-bright text-on-surface font-body-md text-body-md font-medium transition-all flex items-center justify-center gap-2" id="auditMerkleBtn">
+<span class="material-symbols-outlined text-[18px] text-primary">fingerprint</span>
+<span>Verify Merkle State Proof</span>
+</button>
+<button class="w-full h-11 px-6 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-body-md text-body-md font-medium transition-all flex items-center justify-center gap-2" id="exportCsvBtn">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>Export Allocation Ledger CSV</span>
+</button>
+<button class="w-full h-11 px-6 rounded-full bg-surface-container-lowest text-secondary hover:bg-surface-container transition-all flex items-center justify-center gap-2" id="unfreezeBtn">
+<span class="material-symbols-outlined text-[18px] text-secondary">key</span>
+<span>Request Multi-Sig Unfreeze</span>
+</button>
+</div>
+</div>
+</section>
+</div>
+<!-- Interactive Modal / Alert Toast Mock via Vanilla JS -->
+<div class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none" id="toastNotification">
+<div class="flex items-center gap-3 px-5 py-3 rounded-full bg-surface-container-high text-on-surface shadow-xl">
+<span class="material-symbols-outlined text-primary text-[20px]" id="toastIcon">check_circle</span>
+<span class="font-body-sm text-body-sm font-medium" id="toastMessage">Attestation verified.</span>
+</div>
+</div>
+<script>
+    (function() {
+      const toast = document.getElementById('toastNotification');
+      const toastMsg = document.getElementById('toastMessage');
+      const toastIcon = document.getElementById('toastIcon');
+
+      function showToast(message, isWarning = false) {
+        toastMsg.textContent = message;
+        if (isWarning) {
+          toastIcon.textContent = 'warning';
+          toastIcon.className = 'material-symbols-outlined text-secondary text-[20px]';
+        } else {
+          toastIcon.textContent = 'check_circle';
+          toastIcon.className = 'material-symbols-outlined text-primary text-[20px]';
+        }
+        toast.classList.remove('translate-y-24', 'opacity-0');
+        toast.classList.add('translate-y-0', 'opacity-100');
+
+        setTimeout(() => {
+          toast.classList.add('translate-y-24', 'opacity-0');
+          toast.classList.remove('translate-y-0', 'opacity-100');
+        }, 3200);
+      }
+
+      document.getElementById('refreshLedgerBtn')?.addEventListener('click', () => {
+        showToast('Ledger Merkle tree verified against root state #SK-90812-F.');
+      });
+
+      document.getElementById('auditMerkleBtn')?.addEventListener('click', () => {
+        showToast('Cryptographic signature valid. 0 unverified transactions.');
+      });
+
+      document.getElementById('exportCsvBtn')?.addEventListener('click', () => {
+        showToast('Ledger export generated: A18_SOPHIA_ALLOCATION_2025.csv');
+      });
+
+      document.getElementById('unfreezeBtn')?.addEventListener('click', () => {
+        showToast('Spend freeze protected. Connect Hardware FIDO2 key to broadcast unlock request.', true);
+      });
+    })();
+  </script>
+</div></main></div></body></html>
