@@ -40,7 +40,7 @@ export function validateDID(key: string): ValidatorResult {
   const token = trimmed.replace(/^Basic\s+/i, '');
   if (token.length < MIN_LENGTH) return shortFail();
   if (DID_USERNAME_PASSWORD_RE.test(token)) return { ok: true, autoEncoded: safeBase64(token) };
-  if (!DID_BASE64_RE.test(token)) return { ok: false, errorKey: 'byok.validate.did.format' };
+  if (!DID_BASE64_RE.test(token) || token.length % 4 === 1) return { ok: false, errorKey: 'byok.validate.did.format' };
   return token === trimmed ? { ok: true } : { ok: true, autoEncoded: token };
 }
 

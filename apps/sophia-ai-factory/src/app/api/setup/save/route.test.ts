@@ -38,7 +38,7 @@ import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { setUserApiKey } from '@/tree/byok/user-api-key-store';
 import { verifyCsrfToken } from '@/seed/security/csrf';
 import { getD1 } from '@/seed/db/client';
-import { markSetupOnboardingComplete } from './setup-save-schema';
+import { markSetupOnboardingComplete, persistConfiguredApiKeys } from './setup-save-schema';
 
 const mockGetCurrentUser = vi.mocked(getCurrentUser);
 const mockSetUserApiKey = vi.mocked(setUserApiKey);
@@ -90,6 +90,16 @@ describe('POST /api/setup/save', () => {
     mockSetUserApiKey.mockResolvedValue(undefined);
     onboardingRun.mockResolvedValue({});
     mockGetD1.mockResolvedValue({ prepare: onboardingPrepare } as never);
+  });
+
+  it.each(['', '   '])('skips a blank setup credential without overwriting an existing key', async (key) => {
+    await expect(persistConfiguredApiKeys('user-1', { REPLICATE_API_KEY: key })).resolves.toEqual([]);
+    expect(mockSetUserApiKey).not.toHaveBeenCalled();
+  });
+
+  it.each(['sk-abc••••••••xyz', '****...1234'])('rejects masked setup credentials before persistence', async (key) => {
+    await expect(persistConfiguredApiKeys('user-1', { REPLICATE_API_KEY: key })).rejects.toThrow('Invalid format');
+    expect(mockSetUserApiKey).not.toHaveBeenCalled();
   });
 
   it('returns 401 when no authenticated user', async () => {

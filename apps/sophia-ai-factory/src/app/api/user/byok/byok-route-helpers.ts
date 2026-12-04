@@ -65,16 +65,16 @@ export async function upsertVerifiedByokKey(
   validateLive?: boolean,
 ): Promise<NextResponse> {
   const validation = validateProviderKey(provider as ValidatorProvider, key)
-  const finalKey = validation.ok && validation.autoEncoded ? validation.autoEncoded : key
+  if (!validation.ok) {
+    return NextResponse.json({ error: `Invalid ${provider} key format` }, { status: 400 })
+  }
+  const finalKey = validation.autoEncoded ?? (provider === 'fal-ai' ? key.trim() : sanitizeCredential(key))
 
   let maskedKey: string | undefined
   if (validateLive) {
     const probe = await probeProviderApiKey(provider, finalKey)
     maskedKey = probe.maskedKey
-    if (
-      !probe.valid &&
-      (probe.status === 'INVALID' || probe.httpStatus === 401 || probe.httpStatus === 403)
-    ) {
+    if (!probe.valid) {
       // A refused key still reports its capabilities and budget, so the customer
       // learns what the key can spend before they retry with a different one.
       const { payload: receipt } = await buildReceiptPayload({

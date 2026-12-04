@@ -231,3 +231,22 @@ describe('fal-ai opaque credential format', () => {
     expect(validateProviderKey('fal-ai', key).ok).toBe(false)
   })
 })
+
+
+describe('BYOK replacement credential boundaries', () => {
+  it.each(['service-user:secret123', 'user@example.com:secret123'])('normalizes raw and Basic D-ID credentials %s', (raw) => {
+    const encoded = Buffer.from(raw).toString('base64');
+    expect(validateDID(raw)).toEqual({ ok: true, autoEncoded: encoded });
+    expect(validateDID(`Basic ${raw}`)).toEqual({ ok: true, autoEncoded: encoded });
+    expect(validateDID(`Basic ${encoded}`)).toEqual({ ok: true, autoEncoded: encoded });
+    expect(validateDID(encoded)).toEqual({ ok: true });
+  });
+
+  it.each(['heygen', 'muapi', 'apollo', 'hunter', 'replicate', 'anthropic', 'openrouter', 'd-id'] as const)(
+    'rejects masked replacements for %s', (provider) => {
+      expect(validateProviderKey(provider, 'sk-abc••••••••xyz').ok).toBe(false);
+      expect(validateProviderKey(provider, 'sk-abc********xyz').ok).toBe(false);
+      expect(validateProviderKey(provider, 'sk-abc...xyz').ok).toBe(false);
+    },
+  );
+});

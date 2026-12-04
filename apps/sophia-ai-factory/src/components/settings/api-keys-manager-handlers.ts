@@ -7,6 +7,7 @@
  */
 
 import { getCsrfHeaders } from '@/seed/security/use-csrf-token';
+import { isMaskedCredential, sanitizeCredential } from '@/tree/byok/key-format-validators';
 
 export async function handleTestAndSave(
   providerId: string,
@@ -14,7 +15,7 @@ export async function handleTestAndSave(
   locale: 'vi' | 'en' = 'en',
 ): Promise<{ ok: boolean; message?: string }> {
   const isVi = locale === 'vi';
-  if (!inputKey.trim()) {
+  if (!sanitizeCredential(inputKey) || isMaskedCredential(inputKey)) {
     return { ok: false, message: isVi ? 'Khóa API không được để trống.' : 'Key cannot be empty' };
   }
   try {

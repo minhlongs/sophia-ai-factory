@@ -58,7 +58,7 @@ describe('POST /api/user/byok/test', () => {
       string,
       { headers: Record<string, string> },
     ];
-    expect(url).toBe('https://openrouter.ai/api/v1/models');
+    expect(url).toBe('https://openrouter.ai/api/v1/auth/key');
     expect(init.headers.Authorization).toBe('Bearer sk-or-valid-key');
   });
 
@@ -74,4 +74,20 @@ describe('POST /api/user/byok/test', () => {
       expect(globalThis.fetch).not.toHaveBeenCalled();
     },
   );
+  it.each([
+    ['replicate', 'r8_exampletoken123456789', 'https://api.replicate.com/v1/account', 'Bearer r8_exampletoken123456789'],
+    ['heygen', 'heygen-token-1234567890', 'https://api.heygen.com/v3/users/me', undefined],
+  ])('tests stored %s through shared probe', async (provider, key, url, authorization) => {
+    mocks.lookupUserApiKey.mockResolvedValue({ status: 'FOUND', key });
+    vi.mocked(globalThis.fetch).mockResolvedValue(new Response('{}', { status: 200 }));
+    const response = await POST(new NextRequest('http://localhost/api/user/byok/test', {
+      method: 'POST', body: JSON.stringify({ provider }),
+    }));
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ ok: true, provider });
+    expect(globalThis.fetch).toHaveBeenCalledWith(url, expect.objectContaining({
+      headers: authorization ? { Authorization: authorization } : { 'x-api-key': key, accept: 'application/json' },
+    }));
+  });
+
 });

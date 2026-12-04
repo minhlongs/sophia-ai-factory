@@ -53,6 +53,11 @@ export const PROBE_TARGETS: Record<string, ProbeTarget> = {
     method: 'GET',
     headers: (k) => ({ 'x-api-key': k }),
   },
+  apollo: {
+    url: 'https://api.apollo.io/api/v1/auth/health',
+    method: 'GET',
+    headers: (k) => ({ 'x-api-key': k }),
+  },
   replicate: {
     url: 'https://api.replicate.com/v1/account',
     method: 'GET',

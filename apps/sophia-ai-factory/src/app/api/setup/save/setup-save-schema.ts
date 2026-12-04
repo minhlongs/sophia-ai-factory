@@ -81,7 +81,8 @@ export async function persistConfiguredApiKeys(
     const value = config[field as keyof SetupConfigInput];
     if (value?.trim()) {
       const validation = validateProviderKey(provider as ValidatorProvider, value);
-      const finalValue = validation.ok && validation.autoEncoded ? validation.autoEncoded : value;
+      if (!validation.ok) throw new Error(`Invalid format for ${provider}`);
+      const finalValue = validation.autoEncoded ?? (provider === 'fal-ai' ? value.trim() : sanitizeCredential(value));
       await setUserApiKey(userId, provider, finalValue);
       saved.push(provider);
     }

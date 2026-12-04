@@ -93,6 +93,22 @@ describe('GET /api/user/byok', () => {
 })
 
 describe('POST /api/user/byok', () => {
+  it.each(['muapi', 'heygen', 'replicate'])('refuses masked %s without replacing a stored key', async (provider) => {
+    vi.mocked(getCurrentUser).mockResolvedValue(USER)
+    const res = await POST(makeRequest('POST', { provider, key: 'sk-abc••••••••xyz' }))
+    expect(res.status).toBe(400)
+    expect(setUserApiKey).not.toHaveBeenCalled()
+  })
+
+  it.each(['service-user:secret123', 'Basic service-user:secret123', 'Basic c2VydmljZS11c2VyOnNlY3JldDEyMw=='])(
+    'stores canonical D-ID credential %s', async (key) => {
+      vi.mocked(getCurrentUser).mockResolvedValue(USER)
+        const res = await POST(makeRequest('POST', { provider: 'd-id', key }))
+      expect(res.status).toBe(200)
+      expect(setUserApiKey).toHaveBeenCalledWith('user-abc', 'd-id', 'c2VydmljZS11c2VyOnNlY3JldDEyMw==')
+    },
+  )
+
   beforeEach(() => {
     vi.clearAllMocks()
     globalRateLimiter.clear()
