@@ -52,14 +52,22 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   }
 
   try {
-    const db = createServerClient(await getD1());
-    const result = await patchAdminUser(db, auth.user.id, id, parsed.data);
-    return NextResponse.json({ success: true, userId: id, ...result });
+    const db = await getD1();
+    if (!db) {
+      return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
+    }
+    const result = await patchAdminUser(createServerClient(db), auth.user.id, id, parsed.data);
+    return NextResponse.json({
+      success: result.success,
+      userId: result.userId,
+      applied: result.applied,
+      entitlement: result.entitlement,
+    });
   } catch (err) {
     if ((err as { status?: number }).status === 404) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
-    logger.error('[admin/users PATCH] Failed', err instanceof Error ? err : undefined);
+    logger.error('[admin/users PATCH] Failed', err instanceof Error ? err.message : String(err));
     return NextResponse.json({ error: 'Update failed' }, { status: 500 });
   }
 }
