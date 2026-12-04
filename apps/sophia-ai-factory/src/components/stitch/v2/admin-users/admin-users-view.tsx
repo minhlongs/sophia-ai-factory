@@ -336,11 +336,15 @@ export function AdminUsersViewClient({ translations }: { translations?: T }) {
       if (!res.ok) {
         throw new Error(res.status === 401 || res.status === 403 ? t('alert.error') : 'Không tải được danh sách người dùng');
       }
-      const json = await res.json();
+      const json = (await res.json()) as {
+        success: boolean;
+        data?: { users: AdminUser[]; pagination?: { total?: number } };
+        error?: string;
+      };
       if (!json.success) throw new Error(json.error || 'Không tải được danh sách người dùng');
-      setUsers(json.data.users ?? []);
-      setTotal(json.data.pagination?.total ?? 0);
-      setTotalPages(Math.max(1, Math.ceil((json.data.pagination?.total ?? 0) / pageSize)));
+      setUsers(json.data?.users ?? []);
+      setTotal(json.data?.pagination?.total ?? 0);
+      setTotalPages(Math.max(1, Math.ceil((json.data?.pagination?.total ?? 0) / pageSize)));
     } catch (err) {
       setAlert({ kind: 'error', message: err instanceof Error ? err.message : 'Lỗi không xác định' });
     } finally {
@@ -383,10 +387,15 @@ export function AdminUsersViewClient({ translations }: { translations?: T }) {
         body: JSON.stringify(body),
       });
       if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
+        const errJson = (await res.json().catch(() => ({}))) as {
+          error?: string;
+        };
         throw new Error(errJson.error || `Thất bại (${res.status})`);
       }
-      const json = await res.json();
+      const json = (await res.json()) as {
+        success: boolean;
+        error?: string;
+      };
       if (!json.success) throw new Error(json.error || 'Thất bại khi cập nhật gói sản phẩm');
       await loadUsers();
       setAlert({
