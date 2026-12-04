@@ -8,6 +8,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient, getD1 } from '@/seed/db/client';
+import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE } from '@/land/admin/users/types';
 import { requireAdmin } from '@/seed/auth/admin';
 import { logger } from '@/seed/utils/logger-utility';
 import { listAdminUsers } from '@/land/admin/users';
@@ -27,14 +28,17 @@ export async function GET(request: NextRequest) {
       );
     }
     const { searchParams } = new URL(request.url);
+    const page = Number(searchParams.get('page')) || DEFAULT_PAGE;
+    const pageSize = Number(searchParams.get('pageSize')) || DEFAULT_PAGE_SIZE;
+    const search = searchParams.get('search') ?? undefined;
     const result = await listAdminUsers(createServerClient(db), {
-      page: searchParams.get('page') ?? undefined,
-      pageSize: searchParams.get('pageSize') ?? undefined,
-      search: searchParams.get('search') ?? undefined,
+      page,
+      pageSize,
+      search,
     });
     return NextResponse.json({ success: true, data: result });
   } catch (err) {
-    logger.error('[admin/users GET] Failed', err instanceof Error ? err.message : String(err));
+    logger.error('[admin/users GET] Failed', err instanceof Error ? err : new Error(String(err)));
     return NextResponse.json({ success: false, error: 'Failed to list users' }, { status: 500 });
   }
 }
