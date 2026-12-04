@@ -75,9 +75,10 @@ describe('POST /api/user/byok/test', () => {
     },
   );
   it.each([
-    ['replicate', 'r8_exampletoken123456789', 'https://api.replicate.com/v1/account', 'Bearer r8_exampletoken123456789'],
-    ['heygen', 'heygen-token-1234567890', 'https://api.heygen.com/v3/users/me', undefined],
-  ])('tests stored %s through shared probe', async (provider, key, url, authorization) => {
+    ['replicate', 'r8_exampletoken123456789', 'https://api.replicate.com/v1/account', { Authorization: 'Bearer r8_exampletoken123456789' }],
+    ['heygen', 'heygen-token-1234567890', 'https://api.heygen.com/v3/users/me', { 'x-api-key': 'heygen-token-1234567890', accept: 'application/json' }],
+    ['apollo', 'apollo-test-key-1234567890', 'https://api.apollo.io/api/v1/auth/health', { 'x-api-key': 'apollo-test-key-1234567890' }],
+  ])('tests stored %s through shared probe', async (provider, key, url, headers) => {
     mocks.lookupUserApiKey.mockResolvedValue({ status: 'FOUND', key });
     vi.mocked(globalThis.fetch).mockResolvedValue(new Response('{}', { status: 200 }));
     const response = await POST(new NextRequest('http://localhost/api/user/byok/test', {
@@ -85,9 +86,7 @@ describe('POST /api/user/byok/test', () => {
     }));
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({ ok: true, provider });
-    expect(globalThis.fetch).toHaveBeenCalledWith(url, expect.objectContaining({
-      headers: authorization ? { Authorization: authorization } : { 'x-api-key': key, accept: 'application/json' },
-    }));
+    expect(globalThis.fetch).toHaveBeenCalledWith(url, expect.objectContaining({ method: 'GET', headers }));
   });
 
 });
