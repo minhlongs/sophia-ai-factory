@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><title>Sophia AI Factory</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"error":"#ba1a1a","secondary":"#544fc0","inverse-on-surface":"#f3eeff","surface-container-highest":"#e3dfff","on-tertiary-fixed-variant":"#763300","on-secondary-container":"#231791","surface-container-low":"#f6f2ff","on-error":"#ffffff","primary-container":"#4338ca","on-primary-fixed-variant":"#372abf","tertiary":"#632900","outline":"#777586","surface-container-lowest":"#ffffff","inverse-primary":"#c3c0ff","tertiary-fixed":"#ffdbca","surface-dim":"#dad6ff","secondary-fixed":"#e2dfff","outline-variant":"#c7c4d7","on-primary":"#ffffff","secondary-fixed-dim":"#c3c0ff","on-primary-container":"#c1beff","surface-container-high":"#e9e5ff","surface-container":"#efebff","on-primary-fixed":"#100069","on-tertiary-container":"#ffb389","primary":"#2a14b4","tertiary-container":"#873b00","tertiary-fixed-dim":"#ffb68e","primary-fixed-dim":"#c3c0ff","surface-tint":"#5148d7","background":"#fcf8ff","secondary-container":"#8f8bff","surface-variant":"#e3dfff","primary-fixed":"#e3dfff","inverse-surface":"#2d2a5b","on-surface-variant":"#464554","on-tertiary":"#ffffff","on-background":"#181445","on-secondary":"#ffffff","surface":"#fcf8ff","on-error-container":"#93000a","on-secondary-fixed":"#0f0069","surface-bright":"#fcf8ff","on-secondary-fixed-variant":"#3b35a7","on-surface":"#181445","error-container":"#ffdad6","on-tertiary-fixed":"#331200"},borderRadius:{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},spacing:{"gutter-mobile":"1rem","space-md":"1rem","gutter":"1.5rem","space-sm":"0.5rem","space-xs":"0.25rem","margin-mobile":"1rem","space-xl":"2.5rem","margin-tablet":"2rem","margin":"3rem","space-lg":"1.5rem"},fontFamily:{"body-md":["Plus Jakarta Sans"],"body-lg":["Plus Jakarta Sans"],"headline-md":["Plus Jakarta Sans"],"label-md":["JetBrains Mono"],"headline-lg":["Plus Jakarta Sans"],"display-lg":["Plus Jakarta Sans"],"headline-lg-mobile":["Plus Jakarta Sans"],"label-sm":["JetBrains Mono"],"headline-sm":["Plus Jakarta Sans"],"body-sm":["Plus Jakarta Sans"],"label-lg":["JetBrains Mono"]},fontSize:{"body-md":["14px",{lineHeight:"22px",fontWeight:"400"}],"body-lg":["16px",{lineHeight:"26px",fontWeight:"400"}],"headline-md":["24px",{lineHeight:"32px",fontWeight:"600"}],"label-md":["12px",{lineHeight:"16px",fontWeight:"500"}],"headline-lg":["36px",{lineHeight:"44px",fontWeight:"700"}],"display-lg":["56px",{lineHeight:"68px",fontWeight:"700"}],"headline-lg-mobile":["28px",{lineHeight:"36px",fontWeight:"700"}],"label-sm":["10px",{lineHeight:"14px",fontWeight:"500"}],"headline-sm":["20px",{lineHeight:"28px",fontWeight:"600"}],"body-sm":["12px",{lineHeight:"18px",fontWeight:"400"}],"label-lg":["14px",{lineHeight:"20px",fontWeight:"500"}]}}}}</script></head><body class="bg-background font-body-md text-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 z-50 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(30,27,75,0.04)]"><div class="h-20 max-w-[1440px] mx-auto px-gutter lg:px-margin flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-lg"><a class="flex items-center gap-space-sm group" data-path="platform" href="#"><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight font-bold">Sophia</span><span class="font-headline-sm text-headline-sm text-primary tracking-tight font-bold">AI</span><div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-container-high"><span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span><span class="font-label-sm text-label-sm text-primary tracking-wider uppercase font-semibold">Factory</span></div></a><nav class="hidden xl:flex items-center gap-space-xs p-1 rounded-full bg-surface-container-low" data-active-classes="bg-surface-container-high text-primary font-semibold rounded-full"><a class="px-4 py-1.5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all" data-path="platform" href="#">Platform</a><a class="px-4 py-1.5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all" data-path="workflows" href="#">Workflows</a><a class="px-4 py-1.5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all" data-path="security" href="#">Security</a><a aria-current="page" class="px-4 py-1.5 transition-all bg-surface-container-high text-primary font-semibold rounded-full" data-path="about" href="#">About</a><a class="px-4 py-1.5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all" data-path="faq" href="#">FAQ</a></nav></div><div class="flex items-center gap-space-md"><div class="hidden sm:inline-flex items-center rounded-full bg-surface-container-low p-1 text-on-surface-variant"><button class="px-2.5 py-1 rounded-full bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-[0_1px_3px_rgba(30,27,75,0.04)]" type="button">EN</button><span class="text-outline-variant font-label-sm text-label-sm px-0.5">|</span><button class="px-2.5 py-1 rounded-full text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm font-medium transition-colors" type="button">VI</button></div><a class="hidden md:inline-flex text-on-surface-variant hover:text-on-surface font-body-md text-body-md font-medium px-2 py-1 transition-colors" data-path="login" href="#">Sign In</a><a class="inline-flex items-center gap-2 bg-primary-container text-on-primary px-5 py-2.5 rounded-full font-body-md text-body-md font-semibold hover:bg-primary transition-all shadow-[0_1px_3px_rgba(30,27,75,0.04),0_10px_24px_-4px_rgba(67,56,202,0.12)]" data-path="setup" href="#"><span class="material-symbols-outlined text-[18px] text-on-primary">arrow_forward</span>Start Setup</a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-20 bg-background"><div class="flex flex-col w-full">
+<!-- Top Anchor Container -->
+<div class="max-w-[1440px] w-full mx-auto px-gutter lg:px-margin pt-space-md pb-space-xl flex flex-col gap-space-xl">
+<!-- 1. HERO SECTION -->
+<section class="relative w-full rounded-[28px] bg-surface-container-lowest p-space-lg lg:p-space-xl shadow-[0_1px_3px_rgba(30,27,75,0.04),0_10px_24px_-4px_rgba(67,56,202,0.06)] overflow-hidden">
+<!-- Ambient Zen Grid backdrop accent -->
+<div class="absolute -right-20 -top-20 w-96 h-96 rounded-full bg-surface-container-highest/60 blur-3xl pointer-events-none"></div>
+<div class="absolute right-1/4 -bottom-16 w-80 h-80 rounded-full bg-secondary-fixed/30 blur-2xl pointer-events-none"></div>
+<div class="relative z-10 flex flex-col gap-space-lg">
+<!-- Top Metadata Label Pill -->
+<div class="flex flex-wrap items-center gap-space-sm">
+<div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container-low text-primary shadow-[0_1px_2px_rgba(30,27,75,0.03)]">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+<span class="font-label-sm text-label-sm tracking-wider uppercase font-semibold">FOUNDER MISSION &amp; EXECUTIVE ARCHITECTURE • M11</span>
+</div>
+<span class="font-label-sm text-label-sm text-outline font-medium px-2 py-0.5 rounded-full bg-surface-container">SYSTEM SPEC V3.4.1</span>
+</div>
+<!-- Main Headline with Indigo emphasis -->
+<div class="flex flex-col gap-space-xs max-w-4xl">
+<h1 class="font-display-lg text-headline-lg lg:text-display-lg text-on-surface tracking-tight font-extrabold leading-tight">
+            Built for Non-Technical CEOs <span class="text-primary-container">Who Ship Fast</span>
+</h1>
+<p class="font-headline-sm text-headline-sm text-secondary font-medium tracking-normal mt-1">
+            Xây dựng cho các Nhà sáng lập &amp; Lãnh đạo không chuyên kỹ thuật cần tự chủ sản xuất video AI tốc độ cao.
+          </p>
+</div>
+<!-- Narrative Manifesto -->
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-3xl leading-relaxed">
+          Sophia AI Factory was founded on a singular premise: executive teams need sovereign video generation pipelines without managing DevOps, Docker containers, GPU clusters, or vendor markup traps. We eliminate the middlemen with true Bring-Your-Own-Key (BYOK) architecture where keys stay in client-side secure memory and synthetic media renders directly at edge speed.
+        </p>
+<!-- Highlights Row -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-sm pt-2">
+<div class="flex items-center gap-2.5 p-3 rounded-2xl bg-surface-container-low">
+<span class="material-symbols-outlined text-[18px] text-tertiary">lock_reset</span>
+<span class="font-label-md text-label-md text-on-surface font-semibold truncate">0% SaaS Token Reselling</span>
+</div>
+<div class="flex items-center gap-2.5 p-3 rounded-2xl bg-surface-container-low">
+<span class="material-symbols-outlined text-[18px] text-primary">memory</span>
+<span class="font-label-md text-label-md text-on-surface font-semibold truncate">AES-256 Client-Derived BYOK</span>
+</div>
+<div class="flex items-center gap-2.5 p-3 rounded-2xl bg-surface-container-low">
+<span class="material-symbols-outlined text-[18px] text-secondary">verified_user</span>
+<span class="font-label-md text-label-md text-on-surface font-semibold truncate">Decree 13/2023 &amp; GDPR Compliant</span>
+</div>
+<div class="flex items-center gap-2.5 p-3 rounded-2xl bg-surface-container-low">
+<span class="material-symbols-outlined text-[18px] text-tertiary-container">smart_toy</span>
+<span class="font-label-md text-label-md text-on-surface font-semibold truncate">Telegram Bot: @Sophia_Bbot</span>
+</div>
+</div>
+<!-- Hero Actions -->
+<div class="flex flex-wrap items-center gap-space-md pt-space-xs">
+<a class="inline-flex items-center gap-2 bg-primary-container text-on-primary px-6 py-3 rounded-full font-label-lg text-label-lg font-semibold hover:bg-primary transition-all shadow-[0_1px_3px_rgba(30,27,75,0.04),0_10px_24px_-4px_rgba(67,56,202,0.12)]" href="#faq">
+<span>Explore Architecture &amp; FAQ</span>
+<span class="material-symbols-outlined text-[18px]">arrow_downward</span>
+</a>
+<a class="inline-flex items-center gap-2 bg-surface-container-low text-primary px-6 py-3 rounded-full font-label-lg text-label-lg font-semibold hover:bg-surface-container hover:text-on-surface transition-all" href="https://t.me/Sophia_Bbot" rel="noopener noreferrer" target="_blank">
+<span class="material-symbols-outlined text-[18px]">send</span>
+<span>Open Official Telegram Channel</span>
+</a>
+<span class="font-label-sm text-label-sm text-outline flex items-center gap-1.5 ml-auto">
+<span class="inline-block w-2 h-2 rounded-full bg-primary"></span>
+            Tokyo &amp; SG Edges Active
+          </span>
+</div>
+</div>
+</section>
+<!-- 2. PRODUCT DOCTRINE & OPERATING PRINCIPLES (3-Card Grid) -->
+<section class="flex flex-col gap-space-lg">
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-space-xs">
+<div class="flex flex-col gap-1">
+<div class="inline-flex items-center gap-1.5 text-tertiary">
+<span class="font-label-sm text-label-sm font-semibold tracking-wider uppercase">CORE PHILOSOPHY</span>
+</div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface font-bold tracking-tight">
+            Our 3 Core Operating Doctrines
+          </h2>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-2xl">
+            The mathematical and governance commitments that guide every video synthesis pipeline we engineer.
+          </p>
+</div>
+<div class="font-label-sm text-label-sm text-outline px-3 py-1 rounded-full bg-surface-container-low self-start md:self-auto">
+          INVARIANT ENFORCEMENT • M11-GATE
+        </div>
+</div>
+<!-- 3-Card Grid Bento -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-lg">
+<!-- Doctrine 1 -->
+<div class="flex flex-col justify-between rounded-[28px] bg-surface-container-lowest p-space-lg shadow-[0_1px_3px_rgba(30,27,75,0.04),0_10px_24px_-4px_rgba(67,56,202,0.06)] hover:shadow-lg transition-all duration-300">
+<div class="flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="w-12 h-12 rounded-2xl bg-surface-container-low flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[26px]">key</span>
+</div>
+<span class="font-label-sm text-label-sm px-2.5 py-1 rounded-full bg-surface-container font-semibold text-primary">
+                PRINCIPLE 01 // SOVEREIGN KEYS
+              </span>
+</div>
+<div class="flex flex-col gap-2">
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">
+                Zero-Markup, Zero-Retention BYOK
+              </h3>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+                Connect your enterprise accounts for OpenRouter, Claude 3.5, ElevenLabs, Runway Gen-3, or D-ID directly. Sophia never marks up token bills, never resells credits, and never stores plaintext API credentials on central database servers. Client-side PBKDF2 + AES-256 hardware memory derivation guarantees absolute tenant sovereignty.
+              </p>
+</div>
+</div>
+<div class="mt-space-lg pt-space-sm">
+<div class="rounded-xl bg-surface-container-low p-3 flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-outline uppercase font-medium">Verification Token</span>
+<span class="font-label-sm text-label-sm text-on-surface font-semibold tracking-tight">
+                Billing: 100% Direct Provider Ledger • 0.00% Platform Markup
+              </span>
+</div>
+</div>
+</div>
+<!-- Doctrine 2 -->
+<div class="flex flex-col justify-between rounded-[28px] bg-surface-container-lowest p-space-lg shadow-[0_1px_3px_rgba(30,27,75,0.04),0_10px_24px_-4px_rgba(67,56,202,0.06)] hover:shadow-lg transition-all duration-300">
+<div class="flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="w-12 h-12 rounded-2xl bg-surface-container-low flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[26px]">translate</span>
+</div>
+<span class="font-label-sm text-label-sm px-2.5 py-1 rounded-full bg-surface-container font-semibold text-secondary">
+                PRINCIPLE 02 // BILINGUAL NATIVE
+              </span>
+</div>
+<div class="flex flex-col gap-2">
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">
+                Bilingual Vietnamese + English Native
+              </h3>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+                Engineered from day one for cross-border Southeast Asian and global market velocity. From automated kinetic Vietnamese typography with accurate tonal diacritics, localized speech synthesis cadence, to bilingual legal compliance under Vietnam Decree 13/2023/NĐ-CP and EU GDPR standards.
+              </p>
+</div>
+</div>
+<div class="mt-space-lg pt-space-sm">
+<div class="rounded-xl bg-surface-container-low p-3 flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-outline uppercase font-medium">Dialect Alignment</span>
+<span class="font-label-sm text-label-sm text-on-surface font-semibold tracking-tight">
+                Locales: VI-VN / EN-US • Tone-Preserving Phoneme Clones
+              </span>
+</div>
+</div>
+</div>
+<!-- Doctrine 3 -->
+<div class="flex flex-col justify-between rounded-[28px] bg-surface-container-lowest p-space-lg shadow-[0_1px_3px_rgba(30,27,75,0.04),0_10px_24px_-4px_rgba(67,56,202,0.06)] hover:shadow-lg transition-all duration-300">
+<div class="flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="w-12 h-12 rounded-2xl bg-surface-container-low flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[26px]">format_image_left</span>
+</div>
+<span class="font-label-sm text-label-sm px-2.5 py-1 rounded-full bg-surface-container font-semibold text-tertiary">
+                PRINCIPLE 03 // DETERMINISTIC SAFETY
+              </span>
+</div>
+<div class="flex flex-col gap-2">
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">
+                Calm Autonomous Execution &amp; Quiescence
+              </h3>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+                Designed to run quietly in the background without panicked 3 AM fire drills. Automated circuit breakers halt rendering if anomalous token consumption or content guardrail drifts occur within 50ms. High-velocity 9:16 vertical shorts and 16:9 executive briefings compile cleanly into Cloudflare R2 with deterministic edge shortlinks.
+              </p>
+</div>
+</div>
+<div class="mt-space-lg pt-space-sm">
+<div class="rounded-xl bg-surface-container-low p-3 flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-outline uppercase font-medium">Circuit Boundary</span>
+<span class="font-label-sm text-label-sm text-on-surface font-semibold tracking-tight">
+                Safety SLA: &lt; 50ms Circuit Quiescence • Ingest to R2
+              </span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. STRUCTURED TECHNICAL FAQ ACCORDION -->
+<section class="flex flex-col gap-space-lg scroll-mt-24" id="faq">
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-space-xs">
+<div class="flex flex-col gap-1">
+<div class="inline-flex items-center gap-1.5 text-primary">
+<span class="font-label-sm text-label-sm font-semibold tracking-wider uppercase">VERIFIABLE SPECIFICATIONS</span>
+</div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface font-bold tracking-tight">
+            Frequently Addressed Inquiries
+          </h2>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-2xl">
+            Clear, verifiable technical answers on billing, cryptographic security, Telegram orchestration, and compliance.
+          </p>
+</div>
+<div class="flex items-center gap-2">
+<button class="px-4 py-1.5 rounded-full bg-surface-container-low text-primary font-label-sm text-label-sm font-semibold hover:bg-surface-container transition-all" id="faq-expand-all" type="button">
+            Expand All Spec Nodes
+          </button>
+</div>
+</div>
+<!-- Accordion Container -->
+<div class="flex flex-col gap-space-sm" id="accordion-root">
+<!-- FAQ Item 1 (Default Open) -->
+<div class="faq-item rounded-[28px] bg-surface-container-lowest overflow-hidden shadow-[0_1px_3px_rgba(30,27,75,0.04),0_10px_24px_-4px_rgba(67,56,202,0.06)] transition-all">
+<button aria-expanded="true" class="faq-trigger w-full px-space-lg py-5 flex items-center justify-between text-left gap-space-md" type="button">
+<div class="flex items-center gap-space-md">
+<span class="font-label-sm text-label-sm font-semibold text-primary px-2.5 py-1 rounded-full bg-surface-container-low">Q.01</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">How does the BYOK (Bring-Your-Own-Key) setup work and where are my keys stored?</span>
+<span class="font-body-sm text-body-sm text-outline mt-0.5">Mô hình BYOK hoạt động ra sao và khoá API bảo mật được lưu giữ ở đâu?</span>
+</div>
+</div>
+<div class="w-8 h-8 rounded-full bg-surface-container-low flex items-center justify-center text-primary faq-icon shrink-0 transition-transform duration-200 rotate-180">
+<span class="material-symbols-outlined text-[20px]">keyboard_arrow_down</span>
+</div>
+</button>
+<div class="faq-content px-space-lg pb-space-lg pt-1 block">
+<div class="p-space-md rounded-2xl bg-surface-container-low flex flex-col gap-space-xs">
+<p class="font-body-md text-body-md text-on-surface leading-relaxed">
+                Sophia AI Factory utilizes client-side WebCrypto PBKDF2 key wrapping with AES-256-GCM. When you input keys for OpenRouter, ElevenLabs, or D-ID, they are encrypted in browser memory and dispatched strictly into ephemeral execution worker RAM buffers with zero disk writes. Sophia's central databases never store plaintext credentials.
+              </p>
+<div class="flex items-center gap-2 pt-2 text-primary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px]">verified</span>
+<span>Cryptographic Protocol: RFC-2898 (PBKDF2) + FIPS 197 AES-GCM-256 in WebCrypto Subtle API</span>
+</div>
+</div>
+</div>
+</div>
+<!-- FAQ Item 2 -->
+<div class="faq-item rounded-[28px] bg-surface-container-lowest overflow-hidden shadow-[0_1px_3px_rgba(30,27,75,0.04),0_10px_24px_-4px_rgba(67,56,202,0.06)] transition-all">
+<button aria-expanded="false" class="faq-trigger w-full px-space-lg py-5 flex items-center justify-between text-left gap-space-md" type="button">
+<div class="flex items-center gap-space-md">
+<span class="font-label-sm text-label-sm font-semibold text-primary px-2.5 py-1 rounded-full bg-surface-container-low">Q.02</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">How do executive teams trigger workflows via Telegram (@Sophia_Bbot)?</span>
+<span class="font-body-sm text-body-sm text-outline mt-0.5">Lãnh đạo vận hành pipeline tạo video trực tiếp qua Telegram như thế nào?</span>
+</div>
+</div>
+<div class="w-8 h-8 rounded-full bg-surface-container-low flex items-center justify-center text-primary faq-icon shrink-0 transition-transform duration-200">
+<span class="material-symbols-outlined text-[20px]">keyboard_arrow_down</span>
+</div>
+</button>
+<div class="faq-content px-space-lg pb-space-lg pt-1 hidden">
+<div class="p-space-md rounded-2xl bg-surface-container-low flex flex-col gap-space-xs">
+<p class="font-body-md text-body-md text-on-surface leading-relaxed">
+                Authorized executives can trigger end-to-end video synthesis directly from Telegram without opening a desktop browser. Send commands like <code class="font-label-sm text-label-sm bg-surface-container px-2 py-0.5 rounded text-primary">/render_briefing [doc_url]</code>, <code class="font-label-sm text-label-sm bg-surface-container px-2 py-0.5 rounded text-primary">/short_batch [topic]</code>, or <code class="font-label-sm text-label-sm bg-surface-container px-2 py-0.5 rounded text-primary">/status</code> to the authenticated bot. The bot verifies your 2FA Telegram ID, prompts for execution approval, and dispatches the job to the Inngest workflow pipeline.
+              </p>
+<div class="flex items-center gap-2 pt-2 text-primary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px]">send</span>
+<span>Bot ID: @Sophia_Bbot • Inngest Edge Webhook Dispatch &lt; 200ms</span>
+</div>
+</div>
+</div>
+</div>
+<!-- FAQ Item 3 -->
+<div class="faq-item rounded-[28px] bg-surface-container-lowest overflow-hidden shadow-[0_1px_3px_rgba(30,27,75,0.04),0_10px_24px_-4px_rgba(67,56,202,0.06)] transition-all">
+<button aria-expanded="false" class="faq-trigger w-full px-space-lg py-5 flex items-center justify-between text-left gap-space-md" type="button">
+<div class="flex items-center gap-space-md">
+<span class="font-label-sm text-label-sm font-semibold text-primary px-2.5 py-1 rounded-full bg-surface-container-low">Q.03</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">How does billing work with NOWPayments and PayOS?</span>
+<span class="font-body-sm text-body-sm text-outline mt-0.5">Phương thức thanh toán minh bạch qua PayOS (QR VN) và NOWPayments xử lý ra sao?</span>
+</div>
+</div>
+<div class="w-8 h-8 rounded-full bg-surface-container-low flex items-center justify-center text-primary faq-icon shrink-0 transition-transform duration-200">
+<span class="material-symbols-outlined text-[20px]">keyboard_arrow_down</span>
+</div>
+</button>
+<div class="faq-content px-space-lg pb-space-lg pt-1 hidden">
+<div class="p-space-md rounded-2xl bg-surface-container-low flex flex-col gap-space-xs">
+<p class="font-body-md text-body-md text-on-surface leading-relaxed">
+                Sophia AI Factory eliminates opaque credit bundles. Platform orchestration fees and guided enterprise onboarding are billed transparently via PayOS (Vietnamese domestic QR &amp; bank transfer) and NOWPayments (crypto sovereign rail). Model token usage is billed directly to your own LLM and voice provider invoices at cost with zero reseller surcharge.
+              </p>
+<div class="flex items-center gap-2 pt-2 text-primary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px]">receipt_long</span>
+<span>Zero Reseller Markup • Native VietQR Instant Reconciliation + Multi-Crypto Settlement</span>
+</div>
+</div>
+</div>
+</div>
+<!-- FAQ Item 4 -->
+<div class="faq-item rounded-[28px] bg-surface-container-lowest overflow-hidden shadow-[0_1px_3px_rgba(30,27,75,0.04),0_10px_24px_-4px_rgba(67,56,202,0.06)] transition-all">
+<button aria-expanded="false" class="faq-trigger w-full px-space-lg py-5 flex items-center justify-between text-left gap-space-md" type="button">
+<div class="flex items-center gap-space-md">
+<span class="font-label-sm text-label-sm font-semibold text-primary px-2.5 py-1 rounded-full bg-surface-container-low">Q.04</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">What is your data privacy and customer media training policy?</span>
+<span class="font-body-sm text-body-sm text-outline mt-0.5">Chính sách bảo vệ dữ liệu và cam kết không dùng nội dung khách hàng để huấn luyện AI?</span>
+</div>
+</div>
+<div class="w-8 h-8 rounded-full bg-surface-container-low flex items-center justify-center text-primary faq-icon shrink-0 transition-transform duration-200">
+<span class="material-symbols-outlined text-[20px]">keyboard_arrow_down</span>
+</div>
+</button>
+<div class="faq-content px-space-lg pb-space-lg pt-1 hidden">
+<div class="p-space-md rounded-2xl bg-surface-container-low flex flex-col gap-space-xs">
+<p class="font-body-md text-body-md text-on-surface leading-relaxed">
+                Strictly zero training. We explicitly enforce <code class="font-label-sm text-label-sm bg-surface-container px-2 py-0.5 rounded text-primary">X-No-Store: 1</code> and <code class="font-label-sm text-label-sm bg-surface-container px-2 py-0.5 rounded text-primary">Training: Disabled</code> API headers across all upstream model integrations. Your executive scripts, voice clones, likeness parameters, and rendered B-roll are never retained for foundational AI model training.
+              </p>
+<div class="flex items-center gap-2 pt-2 text-primary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px]">privacy_tip</span>
+<span>Decree 13/2023/NĐ-CP &amp; EU GDPR Art. 17 Complete Right-to-Erasure Conformance</span>
+</div>
+</div>
+</div>
+</div>
+<!-- FAQ Item 5 -->
+<div class="faq-item rounded-[28px] bg-surface-container-lowest overflow-hidden shadow-[0_1px_3px_rgba(30,27,75,0.04),0_10px_24px_-4px_rgba(67,56,202,0.06)] transition-all">
+<button aria-expanded="false" class="faq-trigger w-full px-space-lg py-5 flex items-center justify-between text-left gap-space-md" type="button">
+<div class="flex items-center gap-space-md">
+<span class="font-label-sm text-label-sm font-semibold text-primary px-2.5 py-1 rounded-full bg-surface-container-low">Q.05</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">What is 'Fail-Closed Publish Quiescence' and how does it protect my enterprise?</span>
+<span class="font-body-sm text-body-sm text-outline mt-0.5">Cơ chế 'Fail-Closed Publish Quiescence' hoạt động ngắt mạch bảo vệ an toàn như thế nào?</span>
+</div>
+</div>
+<div class="w-8 h-8 rounded-full bg-surface-container-low flex items-center justify-center text-primary faq-icon shrink-0 transition-transform duration-200">
+<span class="material-symbols-outlined text-[20px]">keyboard_arrow_down</span>
+</div>
+</button>
+<div class="faq-content px-space-lg pb-space-lg pt-1 hidden">
+<div class="p-space-md rounded-2xl bg-surface-container-low flex flex-col gap-space-xs">
+<p class="font-body-md text-body-md text-on-surface leading-relaxed">
+                Fail-Closed Quiescence is an automated deterministic safety circuit breaker. If token consumption spikes unexpectedly, prompt injection is detected, or content safety thresholds are tripped, the pipeline automatically enters safe quiescence within 50ms, freezing media dispatch until manual executive review.
+              </p>
+<div class="flex items-center gap-2 pt-2 text-tertiary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px]">bolt</span>
+<span>Latency Threshold: &lt; 50ms Automatic Freeze Trigger • Zero Runaway Cost Leaks</span>
+</div>
+</div>
+</div>
+</div>
+<!-- FAQ Item 6 -->
+<div class="faq-item rounded-[28px] bg-surface-container-lowest overflow-hidden shadow-[0_1px_3px_rgba(30,27,75,0.04),0_10px_24px_-4px_rgba(67,56,202,0.06)] transition-all">
+<button aria-expanded="false" class="faq-trigger w-full px-space-lg py-5 flex items-center justify-between text-left gap-space-md" type="button">
+<div class="flex items-center gap-space-md">
+<span class="font-label-sm text-label-sm font-semibold text-primary px-2.5 py-1 rounded-full bg-surface-container-low">Q.06</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Does Sophia provide native Vietnamese customer support and SLAs?</span>
+<span class="font-body-sm text-body-sm text-outline mt-0.5">Sophia có đội ngũ hỗ trợ kỹ thuật bản địa tiếng Việt và cam kết SLA ra sao?</span>
+</div>
+</div>
+<div class="w-8 h-8 rounded-full bg-surface-container-low flex items-center justify-center text-primary faq-icon shrink-0 transition-transform duration-200">
+<span class="material-symbols-outlined text-[20px]">keyboard_arrow_down</span>
+</div>
+</button>
+<div class="faq-content px-space-lg pb-space-lg pt-1 hidden">
+<div class="p-space-md rounded-2xl bg-surface-container-low flex flex-col gap-space-xs">
+<p class="font-body-md text-body-md text-on-surface leading-relaxed">
+                Yes. We provide dual-language support in Vietnamese and English with direct engineering access for enterprise pilot teams. Our technical infrastructure operates across Cloudflare Singapore and Tokyo edge clusters with 99.98% operational uptime guarantees.
+              </p>
+<div class="flex items-center gap-2 pt-2 text-primary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px]">support_agent</span>
+<span>Dual-Tier SLA: 99.98% Edge Uptime • SG &amp; Tokyo Low-Latency Direct Pipeline</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 4. AUTHORIZED CONTACT & VERIFIED INQUIRY CHANNEL -->
+<section class="flex flex-col gap-space-lg">
+<div class="flex flex-col gap-1">
+<div class="inline-flex items-center gap-1.5 text-secondary">
+<span class="font-label-sm text-label-sm font-semibold tracking-wider uppercase">DIRECT ACCESS</span>
+</div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface font-bold tracking-tight">
+          Authorized Executive Inquiry Channel
+        </h2>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-2xl">
+          Connect directly with our engineering and deployment team. We do not use generic call centers, offshore ticket queues, or spam forms.
+        </p>
+</div>
+<!-- Two-Column Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+<!-- Left Column: Form -->
+<div class="lg:col-span-7 rounded-[28px] bg-surface-container-lowest p-space-lg lg:p-space-xl shadow-[0_1px_3px_rgba(30,27,75,0.04),0_10px_24px_-4px_rgba(67,56,202,0.06)] flex flex-col gap-space-md">
+<div class="flex items-center justify-between pb-2">
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Executive Pilot &amp; BYOK Inquiry</h3>
+<span class="font-label-sm text-label-sm px-2.5 py-1 rounded-full bg-surface-container text-primary font-semibold">FORM-ENG-01</span>
+</div>
+<form class="flex flex-col gap-space-md" id="executive-inquiry-form" onsubmit="event.preventDefault(); document.getElementById('form-success-banner').classList.remove('hidden');">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface font-semibold" for="contact-name">
+                  Full Name <span class="text-tertiary">*</span>
+</label>
+<input class="px-4 py-3 rounded-2xl bg-surface-container-low text-on-surface font-body-md text-body-md placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary-container transition-all" id="contact-name" placeholder="Nguyen Van An" required="" type="text"/>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface font-semibold" for="contact-email">
+                  Work Email <span class="text-tertiary">*</span>
+</label>
+<input class="px-4 py-3 rounded-2xl bg-surface-container-low text-on-surface font-body-md text-body-md placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary-container transition-all" id="contact-email" placeholder="an.nguyen@enterprise.com" required="" type="email"/>
+</div>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface font-semibold" for="contact-topic">
+                Inquiry Topic <span class="text-tertiary">*</span>
+</label>
+<div class="relative">
+<select class="w-full appearance-none px-4 py-3 rounded-2xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary-container transition-all cursor-pointer" id="contact-topic">
+<option value="pilot">Enterprise Pilot Access (BYOK Sovereignty)</option>
+<option value="inngest">Custom Inngest Workflow Integration &amp; Edge Triggers</option>
+<option value="compliance">Security &amp; Vietnam Decree 13/2023 Review</option>
+<option value="general">General Architecture &amp; Key Wrap Specs</option>
+</select>
+<span class="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-outline text-[20px]">expand_more</span>
+</div>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface font-semibold" for="contact-context">
+                Project Context &amp; Key Pipeline Requirements
+              </label>
+<textarea class="px-4 py-3 rounded-2xl bg-surface-container-low text-on-surface font-body-md text-body-md placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary-container transition-all resize-none" id="contact-context" placeholder="Briefly describe your media generation volume, target languages (Vietnamese/English), and current API provider stack..." rows="4"></textarea>
+</div>
+<div class="hidden p-3 rounded-2xl bg-surface-container-high text-primary flex items-center gap-2 font-label-md text-label-md font-semibold" id="form-success-banner">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+<span>Inquiry received. Lead engineer will dispatch verification reply within 2 business hours.</span>
+</div>
+<div class="flex flex-col sm:flex-row items-center justify-between gap-space-md pt-2">
+<button class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-primary-container text-on-primary px-7 py-3 rounded-full font-label-lg text-label-lg font-semibold hover:bg-primary transition-all shadow-[0_1px_3px_rgba(30,27,75,0.04),0_10px_24px_-4px_rgba(67,56,202,0.12)]" type="submit">
+<span>Submit Executive Inquiry</span>
+<span class="material-symbols-outlined text-[18px]">send</span>
+</button>
+<div class="flex items-center gap-1.5 text-outline">
+<span class="material-symbols-outlined text-[16px] text-primary">verified_user</span>
+<span class="font-label-sm text-label-sm">256-Bit TLS Encrypted Form</span>
+</div>
+</div>
+</form>
+</div>
+<!-- Right Column: Official Communications Channels -->
+<div class="lg:col-span-5 flex flex-col gap-space-md">
+<!-- Telegram Channel Card -->
+<div class="rounded-[28px] bg-surface-container-lowest p-space-lg shadow-[0_1px_3px_rgba(30,27,75,0.04),0_10px_24px_-4px_rgba(67,56,202,0.06)] flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="w-10 h-10 rounded-2xl bg-surface-container-low flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[22px]">smart_toy</span>
+</div>
+<span class="font-label-sm text-label-sm px-2.5 py-0.5 rounded-full bg-surface-container-high text-primary font-semibold">DIRECT ESCALATION</span>
+</div>
+<div class="flex flex-col gap-1">
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">Official Support Bot &amp; Channel</h4>
+<p class="font-label-sm text-label-sm text-primary font-semibold">@Sophia_Bbot / @SophiaAIFactory</p>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+              For direct pilot onboarding requests, API integration guidance, and real-time status alerts. Response time &lt; 2 hours during SG/VN business hours.
+            </p>
+<a class="mt-2 inline-flex items-center justify-center gap-2 bg-surface-container-low text-primary px-5 py-2.5 rounded-full font-label-md text-label-md font-semibold hover:bg-surface-container hover:text-on-surface transition-all" href="https://t.me/Sophia_Bbot" rel="noopener noreferrer" target="_blank">
+<span class="material-symbols-outlined text-[16px]">open_in_new</span>
+<span>Open @Sophia_Bbot on Telegram</span>
+</a>
+</div>
+<!-- Security Channel Card -->
+<div class="rounded-[28px] bg-surface-container-lowest p-space-lg shadow-[0_1px_3px_rgba(30,27,75,0.04),0_10px_24px_-4px_rgba(67,56,202,0.06)] flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="w-10 h-10 rounded-2xl bg-surface-container-low flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[22px]">fingerprint</span>
+</div>
+<span class="font-label-sm text-label-sm px-2.5 py-0.5 rounded-full bg-surface-container text-tertiary font-semibold">SECURITY DISCLOSURE</span>
+</div>
+<div class="flex flex-col gap-1">
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">Security &amp; Vulnerability Disclosure</h4>
+<p class="font-label-sm text-label-sm text-tertiary font-semibold">security@sophiaaifactory.com</p>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+              PGP Fingerprint verified on GitHub security disclosures. Enterprise audit reports available under signed mutual NDA.
+            </p>
+<div class="p-2.5 rounded-xl bg-surface-container-low font-label-sm text-label-sm text-on-surface break-all">
+              PGP: 4A89 9C21 88DF E109 031B 4599 EE80
+            </div>
+</div>
+<!-- Sovereign Cluster Real-time Spec -->
+<div class="rounded-[28px] bg-surface-container-high p-4 flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-primary animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">
+                SG-01-VPC • Tokyo Edge: Latency 14ms
+              </span>
+</div>
+<span class="font-label-sm text-label-sm text-primary font-bold uppercase">All Nodes Online</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 5. CALL TO ACTION BANNER -->
+<section class="rounded-[28px] bg-surface-container-lowest p-space-lg lg:p-space-xl shadow-[0_1px_3px_rgba(30,27,75,0.04),0_10px_24px_-4px_rgba(67,56,202,0.06)] flex flex-col md:flex-row items-center justify-between gap-space-lg">
+<div class="flex flex-col gap-1 text-center md:text-left">
+<h3 class="font-headline-lg text-headline-sm lg:text-headline-md text-on-surface font-bold">
+          Ready to operationalize sovereign AI video for your enterprise?
+        </h3>
+<p class="font-body-md text-body-md text-on-surface-variant">
+          Deploy customer-owned keys and bilingual render pipelines with zero vendor lock-in.
+        </p>
+</div>
+<div class="flex flex-wrap items-center justify-center gap-space-sm shrink-0">
+<a class="inline-flex items-center gap-2 bg-primary-container text-on-primary px-6 py-3 rounded-full font-label-lg text-label-lg font-semibold hover:bg-primary transition-all shadow-[0_1px_3px_rgba(30,27,75,0.04),0_10px_24px_-4px_rgba(67,56,202,0.12)]" data-path="setup" href="#">
+<span class="material-symbols-outlined text-[18px]">play_arrow</span>
+<span>Launch Setup Wizard</span>
+</a>
+<a class="inline-flex items-center gap-2 bg-surface-container-low text-primary px-6 py-3 rounded-full font-label-lg text-label-lg font-semibold hover:bg-surface-container hover:text-on-surface transition-all" data-path="security" href="#">
+<span class="material-symbols-outlined text-[18px]">terminal</span>
+<span>Inspect Enclave Specs</span>
+</a>
+</div>
+</section>
+</div>
+<!-- Interactive Accordion JavaScript logic -->
+<script>
+    (function() {
+      const accordionItems = document.querySelectorAll('#accordion-root .faq-item');
+      const expandAllBtn = document.getElementById('faq-expand-all');
+      let allExpanded = false;
+
+      accordionItems.forEach(item => {
+        const trigger = item.querySelector('.faq-trigger');
+        const content = item.querySelector('.faq-content');
+        const icon = item.querySelector('.faq-icon');
+
+        trigger.addEventListener('click', () => {
+          const isExpanded = trigger.getAttribute('aria-expanded') === 'true';
+
+          if (isExpanded) {
+            trigger.setAttribute('aria-expanded', 'false');
+            content.classList.add('hidden');
+            content.classList.remove('block');
+            icon.classList.remove('rotate-180');
+          } else {
+            trigger.setAttribute('aria-expanded', 'true');
+            content.classList.remove('hidden');
+            content.classList.add('block');
+            icon.classList.add('rotate-180');
+          }
+        });
+      });
+
+      if (expandAllBtn) {
+        expandAllBtn.addEventListener('click', () => {
+          allExpanded = !allExpanded;
+          accordionItems.forEach(item => {
+            const trigger = item.querySelector('.faq-trigger');
+            const content = item.querySelector('.faq-content');
+            const icon = item.querySelector('.faq-icon');
+
+            if (allExpanded) {
+              trigger.setAttribute('aria-expanded', 'true');
+              content.classList.remove('hidden');
+              content.classList.add('block');
+              icon.classList.add('rotate-180');
+            } else {
+              trigger.setAttribute('aria-expanded', 'false');
+              content.classList.add('hidden');
+              content.classList.remove('block');
+              icon.classList.remove('rotate-180');
+            }
+          });
+          expandAllBtn.textContent = allExpanded ? 'Collapse All Spec Nodes' : 'Expand All Spec Nodes';
+        });
+      }
+    })();
+  </script>
+</div></main><footer class="w-full bg-surface-container-low pt-space-xl pb-space-lg"><div class="max-w-[1440px] mx-auto px-gutter lg:px-margin"><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-space-xl pb-space-xl"><div class="lg:col-span-5 flex flex-col gap-space-md"><div class="flex items-center gap-space-sm"><span class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">Sophia</span><span class="font-headline-sm text-headline-sm text-primary font-bold tracking-tight">AI Factory</span></div><p class="text-on-surface-variant font-body-md text-body-md max-w-md">Sophia AI Factory — Governed BYOK AI Video Factory engineered for non-technical executive teams and sovereign media generation.</p><div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-high w-fit"><span class="w-2 h-2 rounded-full bg-primary"></span><span class="font-label-sm text-label-sm text-on-surface font-medium">Cluster Status: Online • SG-01 / Tokyo • Zero-Retention Sovereign Mode</span></div></div><div class="lg:col-span-2 sm:col-span-1 flex flex-col gap-space-sm"><h4 class="font-label-lg text-label-lg text-on-surface font-bold uppercase tracking-wider mb-space-xs">Architecture &amp; Workflows</h4><ul class="flex flex-col gap-2.5"><li class="leading-none"><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="platform" href="#">Core Engine</a></li><li class="leading-none"><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="workflows" href="#">BYOK Orchestration</a></li><li class="leading-none"><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="workflows" href="#">Batch Render Pipeline</a></li><li class="leading-none"><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="platform" href="#">Executive Review Flow</a></li></ul></div><div class="lg:col-span-2 sm:col-span-1 flex flex-col gap-space-sm"><h4 class="font-label-lg text-label-lg text-on-surface font-bold uppercase tracking-wider mb-space-xs">Security &amp; Governance</h4><ul class="flex flex-col gap-2.5"><li class="leading-none"><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="security" href="#">Zero-Data Retention</a></li><li class="leading-none"><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="security" href="#">Sovereign Keys (KMS)</a></li><li class="leading-none"><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="security" href="#">Audit &amp; Traceability</a></li><li class="leading-none"><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="security" href="#">SOC 2 Type II Alignment</a></li></ul></div><div class="lg:col-span-3 sm:col-span-1 flex flex-col gap-space-sm"><h4 class="font-label-lg text-label-lg text-on-surface font-bold uppercase tracking-wider mb-space-xs">Legal &amp; Transparency</h4><ul class="flex flex-col gap-2.5"><li class="leading-none"><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="terms-of-service" href="#">Terms of Service</a></li><li class="leading-none"><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="privacy-policy" href="#">Privacy Policy</a></li><li class="leading-none"><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="refund-policy" href="#">Refund Policy</a></li><li class="leading-none"><a class="font-body-sm text-body-sm text-on-surface-variant hover:text-primary transition-colors" data-path="decree-compliance" href="#">Decree 13/2023/NĐ-CP Compliance</a></li></ul></div></div><div class="pt-space-lg flex flex-col sm:flex-row items-center justify-between gap-space-md text-on-surface-variant"><span class="font-body-sm text-body-sm">© 2025 Sophia AI Factory Inc. All rights reserved.</span><div class="flex items-center gap-space-md"><span class="font-label-sm text-label-sm text-on-surface-variant">ISO/IEC 27001 Certified Ready</span><span class="font-label-sm text-label-sm text-on-surface-variant">•</span><span class="font-label-sm text-label-sm text-on-surface-variant">Tokyo / Singapore VPC</span></div></div></div></footer></body></html>

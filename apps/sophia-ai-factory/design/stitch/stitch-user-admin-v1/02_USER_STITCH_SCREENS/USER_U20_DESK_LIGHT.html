@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface": "#f8f9fc",
+          "inverse-primary": "#c3c0ff",
+          "error": "#ba1a1a",
+          "surface-tint": "#5148d7",
+          "on-tertiary-container": "#ffb393",
+          "on-secondary-fixed-variant": "#763300",
+          "on-secondary-fixed": "#331200",
+          "on-surface-variant": "#464554",
+          "secondary": "#9b4500",
+          "on-primary-fixed": "#100069",
+          "on-error-container": "#93000a",
+          "secondary-fixed": "#ffdbca",
+          "tertiary": "#692400",
+          "tertiary-fixed": "#ffdbcd",
+          "on-background": "#191c1e",
+          "tertiary-container": "#8f3400",
+          "primary-container": "#4338ca",
+          "on-secondary-container": "#682c00",
+          "surface-variant": "#e1e2e5",
+          "secondary-container": "#fd8a42",
+          "surface-container-low": "#f2f3f6",
+          "on-tertiary": "#ffffff",
+          "inverse-surface": "#2e3133",
+          "on-tertiary-fixed": "#360f00",
+          "secondary-fixed-dim": "#ffb68e",
+          "outline": "#777586",
+          "primary": "#2a14b4",
+          "error-container": "#ffdad6",
+          "on-surface": "#191c1e",
+          "surface-container-high": "#e7e8eb",
+          "on-primary-container": "#c1beff",
+          "on-secondary": "#ffffff",
+          "outline-variant": "#c7c4d7",
+          "primary-fixed": "#e3dfff",
+          "surface-bright": "#f8f9fc",
+          "on-tertiary-fixed-variant": "#7d2d00",
+          "on-primary-fixed-variant": "#372abf",
+          "surface-container": "#edeef1",
+          "on-primary": "#ffffff",
+          "surface-container-highest": "#e1e2e5",
+          "surface-container-lowest": "#ffffff",
+          "on-error": "#ffffff",
+          "primary-fixed-dim": "#c3c0ff",
+          "background": "#f8f9fc",
+          "tertiary-fixed-dim": "#ffb597",
+          "surface-dim": "#d9dadd",
+          "inverse-on-surface": "#f0f1f4"
+        },
+        "borderRadius": {
+          "DEFAULT": "1rem",
+          "lg": "2rem",
+          "xl": "3rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "space-md": "1rem",
+          "space-xs": "0.25rem",
+          "gutter": "1.5rem",
+          "space-sm": "0.5rem",
+          "space-xl": "2.5rem",
+          "space-lg": "1.5rem",
+          "margin": "2rem"
+        },
+        "fontFamily": {
+          "headline-lg": ["Google Sans Flex"],
+          "body-sm": ["Google Sans Flex"],
+          "label-md": ["JetBrains Mono"],
+          "label-sm": ["JetBrains Mono"],
+          "headline-md": ["Google Sans Flex"],
+          "headline-sm": ["Google Sans Flex"],
+          "body-lg": ["Google Sans Flex"],
+          "body-md": ["Google Sans Flex"],
+          "headline-xl": ["Google Sans Flex"]
+        },
+        "fontSize": {
+          "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+          "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+          "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+          "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "400"}],
+          "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "500"}],
+          "headline-sm": ["18px", {"lineHeight": "24px", "fontWeight": "500"}],
+          "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+          "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+          "headline-xl": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600"}]
+        }
+      }
+    }
+  }</script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@100..900&amp;family=JetBrains+Mono:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/></head><body class="bg-surface font-body-md text-on-surface"><header class="fixed top-0 right-0 left-64 z-40 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-lg"><span class="font-headline-md font-bold text-primary">EXECUTIVE STUDIO</span><nav class="hidden md:flex items-center gap-4"><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="content-calendar" href="#">Content Calendar</a></nav></div><div class="flex items-center gap-space-md"><div class="flex items-center bg-surface-container-high rounded-full p-1 text-label-md"><button class="px-2 py-1 rounded-full bg-primary text-on-primary">EN</button><button class="px-2 py-1 rounded-full text-on-surface-variant hover:text-on-surface">VI</button></div><a class="bg-primary text-on-primary px-space-lg py-2 rounded-full font-label-md hover:bg-surface-tint transition-all" data-path="login" href="#">Sign In</a></div></div></header><aside class="fixed top-0 left-0 bottom-0 w-64 bg-surface-container-lowest border-r border-surface-variant z-50 flex flex-col justify-between py-6 px-4"><div class="flex flex-col gap-6"><div class="flex items-center gap-3 px-2"><span class="material-symbols-outlined text-primary text-2xl">hub</span><span class="font-headline-sm font-bold text-on-surface">Studio Navigator</span></div><nav class="flex flex-col gap-1" data-active-classes="bg-primary-container text-on-primary-container font-bold rounded-lg px-3 py-2.5"><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="overview" href="#"><span class="material-symbols-outlined text-lg">dashboard</span>Overview</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="models" href="#"><span class="material-symbols-outlined text-lg">neurology</span>Models</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="compute" href="#"><span class="material-symbols-outlined text-lg">memory</span>Compute</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="content-calendar" href="#"><span class="material-symbols-outlined text-lg">calendar_month</span>Content Calendar</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="documentation" href="#"><span class="material-symbols-outlined text-lg">description</span>Documentation</a></nav></div><div class="px-2 text-body-sm text-on-surface-variant"><span>© 2024 Executive Studio</span></div><main class="w-full pl-64 pt-16 bg-surface min-h-[calc(100vh-140px)]"><div class="flex flex-col w-full p-8 max-w-[1600px] mx-auto gap-space-xl">
+<!-- 1. Top breadcrumb -->
+<div class="flex items-center gap-space-sm text-label-md text-on-surface-variant font-label-md">
+<span class="hover:text-primary cursor-pointer transition-colors">MULTICHANNEL EDITORIAL</span>
+<span class="material-symbols-outlined text-sm">chevron_right</span>
+<span class="text-primary font-bold">Asset Library &amp; Provenance Chain</span>
+</div>
+<!-- 2. Header title & subtitle -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-space-lg">
+<div class="flex flex-col gap-space-xs">
+<h1 class="text-headline-xl text-on-surface font-headline-xl">Asset Library &amp; Provenance Chain <span class="text-primary font-normal">/ Thư Viện Tài Sản &amp; Chuỗi Truy Xuất</span></h1>
+<p class="text-body-lg text-on-surface-variant max-w-3xl">
+        Private R2 <code class="bg-surface-container px-2 py-0.5 rounded text-label-md text-primary font-label-md">MEDIA_BUCKET</code> storage secured with SHA-256 verifiable cryptographic signatures and uncompromising zero-leakage enforcement across all multi-agent pipelines.
+      </p>
+</div>
+<div class="flex items-center gap-space-md">
+<button class="bg-primary hover:bg-surface-tint text-on-primary px-space-xl py-3 rounded-full font-label-md flex items-center gap-space-sm shadow-lg transition-all h-[44px]">
+<span class="material-symbols-outlined text-lg">upload_file</span>
+        Ingest Asset
+      </button>
+<button class="bg-surface-container-high hover:bg-surface-container-highest text-on-surface px-space-lg py-3 rounded-full font-label-md flex items-center gap-space-sm transition-all h-[44px]">
+<span class="material-symbols-outlined text-lg">verified_user</span>
+        Audit Trail
+      </button>
+</div>
+</div>
+<!-- 3. Quick Stats & Storage Metrics banner -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-lg">
+<!-- Storage Quota Card -->
+<div class="bg-surface-container-lowest p-space-lg rounded-lg shadow-sm flex flex-col justify-between gap-space-md">
+<div class="flex items-center justify-between">
+<span class="text-label-md text-on-surface-variant uppercase">Storage Used</span>
+<span class="material-symbols-outlined text-primary">hard_drive</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<div class="flex justify-between items-baseline">
+<span class="text-headline-lg font-headline-lg text-on-surface">1.42 TB</span>
+<span class="text-label-md text-on-surface-variant">/ 10 TB Quota</span>
+</div>
+<div class="w-full bg-surface-container h-2 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 14.2%;"></div>
+</div>
+</div>
+<div class="flex items-center gap-space-xs text-body-sm text-primary">
+<span class="material-symbols-outlined text-sm">bolt</span>
+        Optimal Performance (R2-US-EAST)
+      </div>
+</div>
+<!-- Signatures Card -->
+<div class="bg-surface-container-lowest p-space-lg rounded-lg shadow-sm flex flex-col justify-between gap-space-md">
+<div class="flex items-center justify-between">
+<span class="text-label-md text-on-surface-variant uppercase">SHA-256 Signatures</span>
+<span class="material-symbols-outlined text-primary">key</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<div class="flex justify-between items-baseline">
+<span class="text-headline-lg font-headline-lg text-on-surface">48 / 48</span>
+<span class="text-label-md text-primary font-bold">100% Verified</span>
+</div>
+<div class="w-full bg-surface-container h-2 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 100%;"></div>
+</div>
+</div>
+<div class="flex items-center gap-space-xs text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-sm text-primary">check_circle</span>
+        Zero cryptographic collision detected
+      </div>
+</div>
+<!-- P2P Sync Status Card -->
+<div class="bg-surface-container-lowest p-space-lg rounded-lg shadow-sm flex flex-col justify-between gap-space-md">
+<div class="flex items-center justify-between">
+<span class="text-label-md text-on-surface-variant uppercase">P2P Sync Status</span>
+<span class="material-symbols-outlined text-primary">hub</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<div class="flex justify-between items-baseline">
+<span class="text-headline-lg font-headline-lg text-on-surface">Synchronized</span>
+<span class="text-label-md text-primary font-bold">0% Egress Leak</span>
+</div>
+<div class="w-full bg-surface-container h-2 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 100%;"></div>
+</div>
+</div>
+<div class="flex items-center gap-space-xs text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-sm text-primary">router</span>
+        14 active edge validator nodes
+      </div>
+</div>
+</div>
+<!-- 4. Filter Bar & Amber Warning Notice -->
+<div class="flex flex-col gap-space-md">
+<div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-space-md">
+<!-- Tabs -->
+<div class="flex items-center gap-space-sm bg-surface-container-low p-1.5 rounded-full self-start">
+<button class="px-4 py-2 rounded-full bg-primary text-on-primary font-label-md text-label-md transition-all">All Assets (48)</button>
+<button class="px-4 py-2 rounded-full text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all">Videos (18)</button>
+<button class="px-4 py-2 rounded-full text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all">Audio (15)</button>
+<button class="px-4 py-2 rounded-full text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all">Scripts (15)</button>
+</div>
+<!-- Search Input -->
+<div class="relative flex-1 max-w-md">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline">search</span>
+<input class="w-full pl-12 pr-4 py-3 bg-surface-container-lowest rounded-full text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-sm" placeholder="Search by SHA-256 hash or tag..." type="text"/>
+</div>
+</div>
+<!-- Amber warning notice -->
+<div class="bg-amber-50 border-l-4 border-[#B45309] p-space-md rounded-r-lg flex items-center justify-between text-body-sm text-[#78350F]">
+<div class="flex items-center gap-space-md">
+<span class="material-symbols-outlined text-[#B45309]">warning</span>
+<span><strong>Notice:</strong> R2 bucket egress threshold is currently operating at nominal levels. Direct bucket access restricted to authorized Sophia AI daemon endpoints.</span>
+</div>
+<span class="font-label-md text-xs uppercase tracking-wider text-[#B45309]">Policy: STRICT_SEAL</span>
+</div>
+</div>
+<!-- 5. Grid of Asset Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-space-lg">
+<!-- Card 1 (Video) -->
+<div class="bg-surface-container-lowest rounded-lg p-space-lg shadow-sm flex flex-col justify-between gap-space-lg hover:shadow-md transition-shadow">
+<div class="flex flex-col gap-space-md">
+<!-- Thumbnail / Video Preview -->
+<div class="relative w-full h-56 rounded-lg overflow-hidden bg-surface-container flex items-center justify-center group" data-alt="Cinematic 4K render of Sophia AI neural studio environment with glowing indigo data streams, holographic timelines, and high-tech minimalist workstation UI overlay." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDB1G0dF43-Tk2XDJCDn0YT8e8ucixyR5_pPLV-Sdy60kfQsC4DX6cNFM2I-VfwcNbDHZSOMcn_WUDIEaVJrBWkSDXgZEeLNs_QnPm826GOOqN94TKDjRp-PuzEZ5kHhJ_agY0p9wKp4TEl6863iR-dD_CihR-p9HSm2Kj6NUbwJyBKUw0K3uhFXirVv1FA08TOxiWFq0WqHYdU7ozv5jgpDzW3kZoKZaEz5kWhPKZ4Kt7pLp0ZP56ARr4STGaG7qw')">
+<div class="absolute inset-0 bg-black/30 group-hover:bg-black/10 transition-colors"></div>
+<div class="absolute inset-0 flex items-center justify-center">
+<button class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+</div>
+<div class="absolute top-3 left-3 bg-surface/90 backdrop-blur-md px-2.5 py-1 rounded-full text-label-sm font-label-md text-on-surface">
+            4K 60FPS • 48:12
+          </div>
+<div class="absolute bottom-3 right-3 bg-surface/90 backdrop-blur-md px-2.5 py-1 rounded-full text-label-sm font-label-md text-on-surface">
+            2.4 GB
+          </div>
+</div>
+<!-- Asset Title & Meta -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-on-surface font-semibold">sophia_master_render_v4.mp4</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-label-sm font-label-md">Video / MP4</span>
+</div>
+<p class="text-body-sm text-on-surface-variant line-clamp-1">Primary render output featuring autonomous multi-agent script alignment and color graded LUTs.</p>
+</div>
+<!-- Provenance Badge -->
+<div class="bg-surface-container-low p-space-sm rounded-lg flex items-center justify-between">
+<div class="flex items-center gap-space-sm overflow-hidden">
+<span class="material-symbols-outlined text-primary text-sm shrink-0">verified</span>
+<code class="text-label-sm font-label-md text-on-surface-variant truncate">SHA256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</code>
+</div>
+<span class="text-label-sm font-label-md text-primary bg-primary-fixed px-2 py-0.5 rounded shrink-0">R2-US-EAST</span>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center gap-space-sm pt-2">
+<button class="flex-1 bg-primary text-on-primary py-2.5 rounded-full font-label-md text-label-md flex items-center justify-center gap-space-xs hover:bg-surface-tint transition-all h-[44px]">
+<span class="material-symbols-outlined text-base">visibility</span>
+          Preview
+        </button>
+<button class="flex-1 bg-surface-container-high text-on-surface py-2.5 rounded-full font-label-md text-label-md flex items-center justify-center gap-space-xs hover:bg-surface-container-highest transition-all h-[44px]">
+<span class="material-symbols-outlined text-base">security</span>
+          Verify
+        </button>
+<button class="bg-surface-container-high text-on-surface p-2.5 rounded-full hover:bg-surface-container-highest transition-all h-[44px] w-[44px] flex items-center justify-center" title="Download Asset">
+<span class="material-symbols-outlined text-base">download</span>
+</button>
+</div>
+</div>
+<!-- Card 2 (Audio) -->
+<div class="bg-surface-container-lowest rounded-lg p-space-lg shadow-sm flex flex-col justify-between gap-space-lg hover:shadow-md transition-shadow">
+<div class="flex flex-col gap-space-md">
+<!-- Waveform / Audio Preview -->
+<div class="relative w-full h-56 rounded-lg overflow-hidden bg-surface-container flex flex-col items-center justify-center p-space-lg gap-space-md" data-alt="Abstract acoustic waveform visualization with indigo and amber glowing nodes representing multi-channel neural voice stems in an enterprise recording studio." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBJzv_rLFxN2xWPTVhTk7BVKLHEMxyU5mzJIyBDS7sr043KlrNcfcYZiBpMZ6ogDW4QvjqsnifZFT-6bdwyFYgo7CwNVFIlbPmB5bxrAxttuugzd0pEUJmNZuhuHALo2RtZwNTFKiuvMFQyurJtI0B3LxnuTe7YuRTUgBSwvap8oDiohzNhqwdjSE6XGNzB1sQhjpW950YT5Pt7mC2h4oSH4LSWsrxg3J30RJetv4qUDDs0lEqJ_CBTITkOqlFTUsE')">
+<div class="absolute inset-0 bg-surface/90 backdrop-blur-sm"></div>
+<div class="relative z-10 w-full flex flex-col items-center gap-space-md">
+<div class="flex items-center gap-1 w-full h-16 justify-center">
+<div class="w-1.5 bg-primary rounded-full h-8 animate-pulse"></div>
+<div class="w-1.5 bg-primary rounded-full h-12"></div>
+<div class="w-1.5 bg-primary rounded-full h-6"></div>
+<div class="w-1.5 bg-primary rounded-full h-14"></div>
+<div class="w-1.5 bg-primary rounded-full h-10"></div>
+<div class="w-1.5 bg-primary rounded-full h-16"></div>
+<div class="w-1.5 bg-primary rounded-full h-12"></div>
+<div class="w-1.5 bg-primary rounded-full h-8"></div>
+<div class="w-1.5 bg-primary rounded-full h-14"></div>
+<div class="w-1.5 bg-primary rounded-full h-10"></div>
+<div class="w-1.5 bg-primary rounded-full h-6"></div>
+<div class="w-1.5 bg-primary rounded-full h-12"></div>
+</div>
+<div class="flex items-center gap-space-md">
+<button class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shadow">
+<span class="material-symbols-outlined text-lg" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+<span class="text-label-md font-label-md text-on-surface">14:22 mins • 850 MB</span>
+</div>
+</div>
+<div class="absolute top-3 left-3 bg-surface-container-lowest/90 px-2.5 py-1 rounded-full text-label-sm font-label-md text-on-surface z-10">
+            24-bit / 96kHz FLAC
+          </div>
+</div>
+<!-- Asset Title & Meta -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-on-surface font-semibold">sophia_neural_voice_stems_master.flac</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-label-sm font-label-md">Audio / FLAC</span>
+</div>
+<p class="text-body-sm text-on-surface-variant line-clamp-1">Uncompressed lossless multi-track neural voice stems for multilingual dubbing synchronization.</p>
+</div>
+<!-- Provenance Badge -->
+<div class="bg-surface-container-low p-space-sm rounded-lg flex items-center justify-between">
+<div class="flex items-center gap-space-sm overflow-hidden">
+<span class="material-symbols-outlined text-primary text-sm shrink-0">verified</span>
+<code class="text-label-sm font-label-md text-on-surface-variant truncate">SHA256: 8f434346648fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852f9a</code>
+</div>
+<span class="text-label-sm font-label-md text-primary bg-primary-fixed px-2 py-0.5 rounded shrink-0">R2-US-EAST</span>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center gap-space-sm pt-2">
+<button class="flex-1 bg-primary text-on-primary py-2.5 rounded-full font-label-md text-label-md flex items-center justify-center gap-space-xs hover:bg-surface-tint transition-all h-[44px]">
+<span class="material-symbols-outlined text-base">visibility</span>
+          Preview
+        </button>
+<button class="flex-1 bg-surface-container-high text-on-surface py-2.5 rounded-full font-label-md text-label-md flex items-center justify-center gap-space-xs hover:bg-surface-container-highest transition-all h-[44px]">
+<span class="material-symbols-outlined text-base">security</span>
+          Verify
+        </button>
+<button class="bg-surface-container-high text-on-surface p-2.5 rounded-full hover:bg-surface-container-highest transition-all h-[44px] w-[44px] flex items-center justify-center" title="Download Asset">
+<span class="material-symbols-outlined text-base">download</span>
+</button>
+</div>
+</div>
+<!-- Card 3 (Script) -->
+<div class="bg-surface-container-lowest rounded-lg p-space-lg shadow-sm flex flex-col justify-between gap-space-lg hover:shadow-md transition-shadow">
+<div class="flex flex-col gap-space-md">
+<!-- Code / Script Preview -->
+<div class="relative w-full h-56 rounded-lg overflow-hidden bg-inverse-surface p-space-md flex flex-col justify-between font-label-md text-xs text-inverse-primary">
+<div class="flex items-center justify-between border-b border-outline/30 pb-2">
+<div class="flex items-center gap-space-sm">
+<span class="w-3 h-3 rounded-full bg-error inline-block"></span>
+<span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>
+<span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
+<span class="text-inverse-on-surface ml-2">core_agent.py</span>
+</div>
+<span class="text-outline">Python / Rust</span>
+</div>
+<div class="font-mono text-inverse-primary/90 leading-relaxed overflow-hidden">
+<p><span class="text-secondary-fixed">async def</span> <span class="text-primary-fixed">execute_provenance_audit</span>(asset_id: str):</p>
+<p class="pl-4">hasher = hashlib.sha256()</p>
+<p class="pl-4"><span class="text-secondary-fixed">async for</span> chunk in r2_bucket.stream(asset_id):</p>
+<p class="pl-8">hasher.update(chunk)</p>
+<p class="pl-4"><span class="text-secondary-fixed">return</span> hasher.hexdigest() == verified_ledger[asset_id]</p>
+</div>
+<div class="flex items-center justify-between pt-2 text-outline text-[11px]">
+<span>1,420 words • 45 KB</span>
+<span>UTF-8 Encrypted</span>
+</div>
+</div>
+<!-- Asset Title & Meta -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-on-surface font-semibold">enterprise_autonomous_agent_core.py</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-label-sm font-label-md">Script / Code</span>
+</div>
+<p class="text-body-sm text-on-surface-variant line-clamp-1">Core orchestration script governing multi-agent handoffs and runtime cryptographic validation.</p>
+</div>
+<!-- Provenance Badge -->
+<div class="bg-surface-container-low p-space-sm rounded-lg flex items-center justify-between">
+<div class="flex items-center gap-space-sm overflow-hidden">
+<span class="material-symbols-outlined text-primary text-sm shrink-0">verified</span>
+<code class="text-label-sm font-label-md text-on-surface-variant truncate">SHA256: 9c2b1d3489fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852c77d</code>
+</div>
+<span class="text-label-sm font-label-md text-primary bg-primary-fixed px-2 py-0.5 rounded shrink-0">R2-US-EAST</span>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center gap-space-sm pt-2">
+<button class="flex-1 bg-primary text-on-primary py-2.5 rounded-full font-label-md text-label-md flex items-center justify-center gap-space-xs hover:bg-surface-tint transition-all h-[44px]">
+<span class="material-symbols-outlined text-base">visibility</span>
+          Preview
+        </button>
+<button class="flex-1 bg-surface-container-high text-on-surface py-2.5 rounded-full font-label-md text-label-md flex items-center justify-center gap-space-xs hover:bg-surface-container-highest transition-all h-[44px]">
+<span class="material-symbols-outlined text-base">security</span>
+          Verify
+        </button>
+<button class="bg-surface-container-high text-on-surface p-2.5 rounded-full hover:bg-surface-container-highest transition-all h-[44px] w-[44px] flex items-center justify-center" title="Download Asset">
+<span class="material-symbols-outlined text-base">download</span>
+</button>
+</div>
+</div>
+<!-- Card 4 (Video B-roll) -->
+<div class="bg-surface-container-lowest rounded-lg p-space-lg shadow-sm flex flex-col justify-between gap-space-lg hover:shadow-md transition-shadow">
+<div class="flex flex-col gap-space-md">
+<!-- Thumbnail / B-roll Preview -->
+<div class="relative w-full h-56 rounded-lg overflow-hidden bg-surface-container flex items-center justify-center group" data-alt="Dynamic generative b-roll suite showing abstract neural network visualization, glowing circuit pathways, and corporate executive studio backdrop in cool indigo lighting." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuChGDIqXg2yGgEqyiuAYt0OpQBAhtvMe1_TooIcr7fIAWJ1wywqvCo56PDcnQuOzZgO3e2o-6q1Ci5aDe0wb6MyCoRPfEmub19XVQtRLNRGgyi6diuCb7TDS2gJpU3VjXX_nga7szlGxjzf5B9ymNP7mv0ruVWwaxZPyhz_MmcpVFV7nIgIw_-a028iV418RtN7FWuGGlNnlEca9asDJFGjA8pnj3w0Z6jQxxep-onMHu3Wewz3S-LIBzpWieC5pHo')">
+<div class="absolute inset-0 bg-black/30 group-hover:bg-black/10 transition-colors"></div>
+<div class="absolute inset-0 flex items-center justify-center">
+<button class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+</div>
+<div class="absolute top-3 left-3 bg-surface/90 backdrop-blur-md px-2.5 py-1 rounded-full text-label-sm font-label-md text-on-surface">
+            1080p 30FPS • 01:10:00
+          </div>
+<div class="absolute bottom-3 right-3 bg-surface/90 backdrop-blur-md px-2.5 py-1 rounded-full text-label-sm font-label-md text-on-surface">
+            1.8 GB
+          </div>
+</div>
+<!-- Asset Title & Meta -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-on-surface font-semibold">generative_b_roll_suite_09.mp4</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-label-sm font-label-md">Video / B-roll</span>
+</div>
+<p class="text-body-sm text-on-surface-variant line-clamp-1">Curated b-roll suite synthesized via latent diffusion models for executive keynote introductions.</p>
+</div>
+<!-- Provenance Badge -->
+<div class="bg-surface-container-low p-space-sm rounded-lg flex items-center justify-between">
+<div class="flex items-center gap-space-sm overflow-hidden">
+<span class="material-symbols-outlined text-primary text-sm shrink-0">verified</span>
+<code class="text-label-sm font-label-md text-on-surface-variant truncate">SHA256: 4d1a2c5689fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852a33f</code>
+</div>
+<span class="text-label-sm font-label-md text-primary bg-primary-fixed px-2 py-0.5 rounded shrink-0">R2-US-EAST</span>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center gap-space-sm pt-2">
+<button class="flex-1 bg-primary text-on-primary py-2.5 rounded-full font-label-md text-label-md flex items-center justify-center gap-space-xs hover:bg-surface-tint transition-all h-[44px]">
+<span class="material-symbols-outlined text-base">visibility</span>
+          Preview
+        </button>
+<button class="flex-1 bg-surface-container-high text-on-surface py-2.5 rounded-full font-label-md text-label-md flex items-center justify-center gap-space-xs hover:bg-surface-container-highest transition-all h-[44px]">
+<span class="material-symbols-outlined text-base">security</span>
+          Verify
+        </button>
+<button class="bg-surface-container-high text-on-surface p-2.5 rounded-full hover:bg-surface-container-highest transition-all h-[44px] w-[44px] flex items-center justify-center" title="Download Asset">
+<span class="material-symbols-outlined text-base">download</span>
+</button>
+</div>
+</div>
+</div>
+<!-- 6. Honest Empty State / Archive Footer -->
+<div class="bg-surface-container-low rounded-lg p-space-xl flex flex-col md:flex-row items-center justify-between gap-space-lg text-center md:text-left shadow-sm">
+<div class="flex items-center gap-space-lg">
+<div class="w-14 h-14 rounded-full bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-2xl">shield_locked</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<h4 class="font-headline-sm text-on-surface font-semibold">Active R2 Vault Synchronization &amp; Live Audit Trail</h4>
+<p class="text-body-sm text-on-surface-variant">All 48 assets are continuously cross-verified against decentralized validator nodes. No unauthorized egress detected in the last 720 hours.</p>
+</div>
+</div>
+<div class="flex items-center gap-space-md shrink-0">
+<div class="flex flex-col items-end">
+<span class="text-label-md text-primary font-bold">LEDGER STATUS: HEALTHY</span>
+<span class="text-label-sm text-on-surface-variant">Block #14,289,102</span>
+</div>
+<button class="bg-surface-container-highest text-on-surface px-space-lg py-2.5 rounded-full font-label-md text-label-md hover:bg-surface-dim transition-all">
+        Export Ledger Log
+      </button>
+</div>
+</div>
+</div></main></aside></body></html>

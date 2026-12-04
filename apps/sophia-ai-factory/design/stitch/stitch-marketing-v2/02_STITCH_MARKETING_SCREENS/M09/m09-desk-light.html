@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+
+<html class="scroll-smooth" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><title>Sophia AI Factory — Enterprise Architecture &amp; Intelligence Infrastructure</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"inverse-primary":"#c3c0ff","on-primary":"#ffffff","on-tertiary-container":"#ffb389","tertiary":"#632900","surface-container-highest":"#e3dfff","on-tertiary-fixed-variant":"#763300","surface-container-lowest":"#ffffff","on-primary-fixed":"#100069","surface":"#fcf8ff","surface-container":"#efebff","outline":"#777586","on-secondary":"#ffffff","on-tertiary":"#ffffff","on-primary-fixed-variant":"#372abf","on-secondary-container":"#231791","secondary-container":"#8f8bff","surface-container-high":"#e9e5ff","primary-container":"#4338ca","on-surface-variant":"#464554","surface-container-low":"#f6f2ff","tertiary-container":"#873b00","inverse-surface":"#2d2a5b","surface-dim":"#dad6ff","on-primary-container":"#c1beff","secondary-fixed-dim":"#c3c0ff","secondary-fixed":"#e2dfff","on-tertiary-fixed":"#331200","on-error-container":"#93000a","surface-tint":"#5148d7","surface-bright":"#fcf8ff","primary-fixed-dim":"#c3c0ff","on-secondary-fixed-variant":"#3b35a7","surface-variant":"#e3dfff","primary-fixed":"#e3dfff","outline-variant":"#c7c4d7","background":"#fcf8ff","on-background":"#181445","tertiary-fixed":"#ffdbca","error-container":"#ffdad6","secondary":"#544fc0","error":"#ba1a1a","on-surface":"#181445","inverse-on-surface":"#f3eeff","tertiary-fixed-dim":"#ffb68e","on-error":"#ffffff","primary":"#2a14b4","on-secondary-fixed":"#0f0069"},borderRadius:{DEFAULT:"0.25rem",lg:"0.5rem",xl:"0.75rem",full:"9999px"},spacing:{"margin-mobile":"1rem",margin:"3rem","gutter-mobile":"1rem","space-md":"1rem","space-lg":"1.5rem","margin-tablet":"2rem","space-xs":"0.25rem","space-xl":"2.5rem","space-sm":"0.5rem",gutter:"1.5rem"},fontFamily:{"label-lg":["JetBrains Mono"],"headline-lg":["Plus Jakarta Sans"],"label-md":["JetBrains Mono"],"label-sm":["JetBrains Mono"],"body-md":["Plus Jakarta Sans"],"headline-sm":["Plus Jakarta Sans"],"body-sm":["Plus Jakarta Sans"],"body-lg":["Plus Jakarta Sans"],"headline-md":["Plus Jakarta Sans"],"display-lg":["Plus Jakarta Sans"],"headline-lg-mobile":["Plus Jakarta Sans"]},fontSize:{"label-lg":["14px",{lineHeight:"20px",fontWeight:"500"}],"headline-lg":["36px",{lineHeight:"44px",fontWeight:"700"}],"label-md":["12px",{lineHeight:"16px",fontWeight:"500"}],"label-sm":["10px",{lineHeight:"14px",fontWeight:"500"}],"body-md":["14px",{lineHeight:"22px",fontWeight:"400"}],"headline-sm":["20px",{lineHeight:"28px",fontWeight:"600"}],"body-sm":["12px",{lineHeight:"18px",fontWeight:"400"}],"body-lg":["16px",{lineHeight:"26px",fontWeight:"400"}],"headline-md":["24px",{lineHeight:"32px",fontWeight:"600"}],"display-lg":["56px",{lineHeight:"68px",fontWeight:"700"}],"headline-lg-mobile":["28px",{lineHeight:"36px",fontWeight:"700"}]}}}};</script></head><body class="bg-surface font-body-md text-on-surface antialiased selection:bg-primary selection:text-on-primary min-h-screen flex flex-col justify-between"><header class="fixed top-0 left-0 right-0 z-50 bg-surface/90 backdrop-blur-xl border-b border-outline-variant/30 shadow-[0_1px_8px_rgba(0,0,0,0.03)]"><div class="h-16 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4"><div class="flex items-center gap-6"><a class="flex items-center gap-3 group" data-path="product" href="#"><div class="w-9 h-9 rounded-xl bg-primary flex items-center justify-center shadow-[0_2px_10px_rgba(42,20,180,0.25)] ring-1 ring-primary-container"><span class="material-symbols-outlined text-on-primary text-[20px]">hub</span></div><div class="flex flex-col"><span class="font-headline-sm text-[16px] leading-tight font-bold tracking-tight text-on-surface group-hover:text-primary transition-colors">Sophia AI</span><span class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-wider">Factory OS</span></div></a><div class="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high border border-outline-variant/40"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span class="font-label-sm text-on-surface-variant font-medium tracking-tight">v2.4-STABLE</span></div></div><nav class="hidden lg:flex items-center gap-6" data-active-classes="text-primary font-semibold relative after:absolute after:-bottom-[19px] after:left-0 after:right-0 after:h-0.5 after:bg-primary"><a class="font-body-md text-on-surface-variant hover:text-on-surface transition-colors py-1" data-path="product" href="#">Product</a><a class="font-body-md text-on-surface-variant hover:text-on-surface transition-colors py-1" data-path="evidence" href="#">Evidence</a><a class="font-body-md text-on-surface-variant hover:text-on-surface transition-colors py-1" data-path="services" href="#">Services</a><a class="font-body-md text-on-surface-variant hover:text-on-surface transition-colors py-1" data-path="availability" href="#">Availability</a><a aria-current="page" class="transition-colors py-1 text-primary font-semibold relative after:absolute after:-bottom-[19px] after:left-0 after:right-0 after:h-0.5 after:bg-primary" data-path="documentation" href="#">Docs</a></nav><div class="flex items-center gap-3"><button class="hidden md:flex items-center gap-3 px-3.5 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant/60 text-on-surface-variant hover:border-primary/50 transition-all shadow-[0_1px_3px_rgba(0,0,0,0.02)] group" type="button"><span class="material-symbols-outlined text-[18px] text-on-surface-variant group-hover:text-primary transition-colors">search</span><span class="font-body-sm text-on-surface-variant/80">Quick search...</span><kbd class="flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-sm text-[10px] border border-outline-variant/50">⌘K</kbd></button><div class="flex items-center p-0.5 rounded-full bg-surface-container-high border border-outline-variant/40 text-[11px] font-label-sm"><button class="px-2 py-0.5 rounded-full bg-surface-container-lowest text-primary font-semibold shadow-sm" type="button">EN</button><button class="px-2 py-0.5 rounded-full text-on-surface-variant hover:text-on-surface transition-colors" type="button">VI</button></div><a class="hidden sm:inline-flex items-center gap-2 px-5 py-2 rounded-full bg-primary text-on-primary font-headline-sm text-[13px] font-semibold hover:bg-primary-container transition-all shadow-[0_2px_8px_rgba(42,20,180,0.2)] active:scale-[0.98]" data-path="setup-wizard" href="#"><span>Open Setup Wizard</span><span class="material-symbols-outlined text-[16px]">arrow_forward</span></a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div><div class="w-full bg-surface-container-lowest border-t border-outline-variant/20 overflow-x-auto"><div class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-8 flex items-center justify-between text-on-surface-variant font-label-sm text-[11px] whitespace-nowrap gap-6"><div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span class="font-medium text-on-surface">SECURE ISOLATION ENCLAVE</span><span class="text-outline-variant">·</span><span class="tracking-wide">OPERATOR V2.4-STABLE</span><span class="text-outline-variant">·</span><span class="text-primary font-semibold">ED25519 VERIFIED</span></div><div class="hidden md:flex items-center gap-6 text-on-surface-variant/90"><span>Zero Plaintext Disk Writes</span><span class="text-outline-variant">·</span><span>Volatile RAM Scrub &lt;12ms</span><span class="text-outline-variant">·</span><span class="text-emerald-700 font-medium">AES-256-GCM Active</span></div></div></div></header><main class="w-full pt-24 bg-surface min-h-[calc(100vh-280px)]"><div class="flex flex-col w-full">
+<div class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<div class="flex flex-col lg:flex-row items-start gap-8 relative">
+<!-- LEFT SIDEBAR: DOCUMENTATION INDEX -->
+<aside class="w-full lg:w-64 shrink-0 lg:sticky lg:top-24 lg:h-[calc(100vh-7rem)] overflow-y-auto pr-2 pb-8">
+<div class="flex flex-col gap-6">
+<!-- Search / Quick Switcher -->
+<div class="flex items-center gap-2 p-2 rounded-xl bg-surface-container-lowest shadow-sm">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">search</span>
+<input class="bg-transparent font-body-sm text-body-sm text-on-surface outline-none w-full placeholder:text-on-surface-variant/60" placeholder="Lọc tài liệu..." type="text"/>
+<kbd class="font-label-sm text-label-sm bg-surface-container px-1.5 py-0.5 rounded text-on-surface-variant text-[10px]">⌘K</kbd>
+</div>
+<!-- Section: GETTING STARTED -->
+<div class="flex flex-col gap-1.5">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant px-3 font-semibold">GETTING STARTED</span>
+<nav class="flex flex-col space-y-0.5">
+<a class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors font-body-sm text-body-sm" href="#overview">
+<span class="material-symbols-outlined text-[16px]">menu_book</span>
+<span>Overview &amp; Philosophy</span>
+</a>
+<a class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-surface-container-high text-primary font-semibold font-body-sm text-body-sm relative shadow-sm" href="#setup-wizard">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-3 rounded-full bg-primary -ml-1"></span>
+<span class="material-symbols-outlined text-[16px] text-primary">auto_fix_high</span>
+<span>Setup Wizard (BYOK)</span>
+</div>
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+</a>
+<a class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors font-body-sm text-body-sm" href="#encryption">
+<span class="material-symbols-outlined text-[16px]">vpn_key</span>
+<span>Key Encryption &amp; Isolation</span>
+</a>
+</nav>
+</div>
+<!-- Section: OPERATIONAL DISPATCH -->
+<div class="flex flex-col gap-1.5">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant px-3 font-semibold">OPERATIONAL DISPATCH</span>
+<nav class="flex flex-col space-y-0.5">
+<a class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors font-body-sm text-body-sm" href="#telegram-dispatch">
+<span class="material-symbols-outlined text-[16px]">send</span>
+<span>Telegram Bot (@Sophia_Bbot)</span>
+</a>
+<a class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors font-body-sm text-body-sm" href="#bilingual-audio">
+<span class="material-symbols-outlined text-[16px]">graphic_eq</span>
+<span>Bilingual Audio &amp; Prosody</span>
+</a>
+<a class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors font-body-sm text-body-sm" href="#webcodecs-muxing">
+<span class="material-symbols-outlined text-[16px]">movie</span>
+<span>WebCodecs Video Muxing</span>
+</a>
+</nav>
+</div>
+<!-- Section: GATEWAYS & COMMERCE -->
+<div class="flex flex-col gap-1.5">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant px-3 font-semibold">GATEWAYS &amp; COMMERCE</span>
+<nav class="flex flex-col space-y-0.5">
+<a class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors font-body-sm text-body-sm" href="#payos-vietqr">
+<span class="material-symbols-outlined text-[16px]">qr_code_2</span>
+<span>PayOS (VietQR) Settlement</span>
+</a>
+<a class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors font-body-sm text-body-sm" href="#nowpayments-ipn">
+<span class="material-symbols-outlined text-[16px]">account_balance_wallet</span>
+<span>NOWPayments Webhook IPN</span>
+</a>
+</nav>
+</div>
+<!-- Section: AUDIT & RUNTIME -->
+<div class="flex flex-col gap-1.5">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant px-3 font-semibold">AUDIT &amp; RUNTIME</span>
+<nav class="flex flex-col space-y-0.5">
+<a class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors font-body-sm text-body-sm" href="#openapi-spec">
+<span class="material-symbols-outlined text-[16px]">integration_instructions</span>
+<span>OpenAPI 3.1 Contract</span>
+</a>
+<a class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors font-body-sm text-body-sm" href="#layer-boundary">
+<span class="material-symbols-outlined text-[16px]">shield</span>
+<span>Layer Boundary Enforcement</span>
+</a>
+<a class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors font-body-sm text-body-sm" href="#fail-closed-sla">
+<span class="material-symbols-outlined text-[16px]">gavel</span>
+<span>Fail-Closed Quiescence SLA</span>
+</a>
+</nav>
+</div>
+<!-- Section: SUPPORT & RUNBOOKS -->
+<div class="flex flex-col gap-1.5">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant px-3 font-semibold">SUPPORT &amp; RUNBOOKS</span>
+<nav class="flex flex-col space-y-0.5">
+<a class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors font-body-sm text-body-sm" href="#token-drift">
+<span class="material-symbols-outlined text-[16px]">sync_problem</span>
+<span>Troubleshooting Token Drift</span>
+</a>
+<a class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors font-body-sm text-body-sm" href="#circuit-reset">
+<span class="material-symbols-outlined text-[16px]">restart_alt</span>
+<span>Quiescence Circuit Reset</span>
+</a>
+</nav>
+</div>
+<!-- Hardware Attestation Footer Badge -->
+<div class="mt-4 p-3 rounded-2xl bg-surface-container-low shadow-sm flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">RUNTIME ISOLATION</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary font-medium">x86_64</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant leading-tight">
+              ENGINE RUNTIME: EDGE-READY v2.4.8 (x86_64-musl)
+            </p>
+<div class="bg-surface-container-lowest px-2 py-1 rounded font-label-sm text-label-sm text-on-surface-variant truncate">
+              SHA256: 9b2d06f0...8a1c
+            </div>
+</div>
+</div>
+</aside>
+<!-- CENTER READING CANVASES: EXECUTIVE MANUAL -->
+<main class="flex-1 min-w-0 max-w-3xl pb-20">
+<!-- Header Eyebrow -->
+<div class="flex flex-wrap items-center gap-3 mb-4">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container text-primary shadow-sm">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<span class="font-label-sm text-label-sm font-semibold tracking-wide uppercase">BILINGUAL OPERATOR GUIDE · VI / EN · DECREE 13 SECURE</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">REV 2.4 — JAN 2025</span>
+</div>
+<!-- H1 Document Title -->
+<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight mb-3">
+          Setup Wizard &amp; BYOK Quickstart Guide
+        </h1>
+<!-- Bilingual Subtitle -->
+<p class="font-body-lg text-body-lg text-on-surface-variant leading-relaxed mb-8">
+          Hướng dẫn cài đặt &amp; vận hành dây chuyền sản xuất video AI tự chủ cho Lãnh đạo và Kỹ sư vận hành. Zero plaintext risk, autonomous continuous dispatch.
+        </p>
+<!-- Visual Highlight Card: BYOK Sovereign Architecture -->
+<div class="p-6 sm:p-8 rounded-[28px] bg-surface-container-lowest shadow-md mb-12 relative overflow-hidden">
+<div class="absolute top-0 right-0 w-64 h-64 bg-primary-container/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
+<div class="flex flex-col gap-6 relative">
+<div class="flex items-center justify-between flex-wrap gap-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[24px]">key_visualizer</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">
+                    Autonomous Sovereign BYOK Architecture
+                  </h2>
+<span class="font-label-sm text-label-sm text-primary font-medium tracking-wide">ZERO-MARKUP DIRECT ROUTING</span>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-label-sm text-label-sm font-semibold">
+                ACTIVE RING: TRANS_RAM
+              </span>
+</div>
+<!-- Two-column bilingual comparison note -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="p-4 rounded-2xl bg-surface-container-low flex flex-col gap-2">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded font-label-sm text-label-sm bg-surface-container text-on-surface-variant font-bold">VI</span>
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">Độc lập &amp; Tuyệt mật dữ liệu</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                  Mô hình Bring-Your-Own-Key (BYOK) đảm bảo doanh nghiệp kết nối trực tiếp với nhà cung cấp nền tảng AI (OpenRouter, ElevenLabs, HeyGen). Sophia AI Factory hoàn toàn không lưu trữ API Key ở dạng Plaintext trên ổ đĩa; mọi thông tin được mã hóa tức thì bằng WebCrypto (AES-256-GCM) ngay tại trình duyệt và giải mã an toàn trong bộ nhớ tạm (volatile RAM).
+                </p>
+</div>
+<div class="p-4 rounded-2xl bg-surface-container-low flex flex-col gap-2">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded font-label-sm text-label-sm bg-surface-container text-on-surface-variant font-bold">EN</span>
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">Direct Compute Transparency</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                  The Bring-Your-Own-Key (BYOK) architecture grants direct billing and compute transparency without vendor markup. API credentials are cryptographically enveloped via WebCrypto AES-256-GCM prior to transmission, running exclusively in transient isolated memory rings with zero disk persistence.
+                </p>
+</div>
+</div>
+<!-- Security pill footer -->
+<div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-surface-container">
+<div class="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] text-primary">security</span>
+<span>PBKDF2 Salt Iterations: 100,000 rounds</span>
+<span class="text-outline-variant">·</span>
+<span class="font-semibold text-on-surface">EAL4+ EQUIVALENT HARDENING</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">VOLATILE SCRUB &lt; 12ms</span>
+</div>
+</div>
+</div>
+<!-- STEP 01 -->
+<section class="mb-14 scroll-mt-28" id="step-01">
+<div class="flex items-center gap-3 mb-2">
+<span class="w-7 h-7 rounded-full bg-primary text-on-primary font-label-md text-label-md flex items-center justify-center font-bold">01</span>
+<h2 class="font-headline-md text-headline-md font-bold text-on-surface">
+              Provision BYOK Provider Keys
+            </h2>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed mb-6">
+            Khởi tạo các khóa truy cập API độc lập từ ba nhà cung cấp thành phần để xây dựng dây chuyền sản xuất video tự động không bị ngắt quãng. Cấu hình này giúp bạn kiểm soát ngân sách điện toán theo thời gian thực mà không qua trung gian.
+          </p>
+<!-- 3 Provider Input Mockup Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+<!-- OpenRouter -->
+<div class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col justify-between gap-4">
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-[15px] font-bold text-on-surface">OpenRouter</span>
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">LLM SCRIPT &amp; PROSODY ENGINE</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+                  Sinh kịch bản song ngữ và chỉ dẫn ngữ điệu nhân vật tự động.
+                </p>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant">PROVIDER API KEY</label>
+<div class="px-3 py-2 rounded-xl bg-surface-container-low font-label-sm text-label-sm text-on-surface flex items-center justify-between shadow-inner">
+<span class="truncate">sk-or-v1-••••••••••••</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">lock</span>
+</div>
+</div>
+</div>
+<!-- ElevenLabs -->
+<div class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col justify-between gap-4">
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-[15px] font-bold text-on-surface">ElevenLabs</span>
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">DUAL VOICE SYNTHESIS v3</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+                  Giọng đọc truyền cảm chuẩn hóa ngữ điệu tiếng Việt &amp; tiếng Anh.
+                </p>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant">PROVIDER API KEY</label>
+<div class="px-3 py-2 rounded-xl bg-surface-container-low font-label-sm text-label-sm text-on-surface flex items-center justify-between shadow-inner">
+<span class="truncate">xi-api-key-••••••••••••</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">lock</span>
+</div>
+</div>
+</div>
+<!-- HeyGen / D-ID -->
+<div class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col justify-between gap-4">
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-[15px] font-bold text-on-surface">HeyGen / D-ID</span>
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">AVATAR SYNTH MESH (4K)</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+                  Khớp khẩu hình vi mô với độ trễ cực thấp trên cụm GPU.
+                </p>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant">PROVIDER API KEY</label>
+<div class="px-3 py-2 rounded-xl bg-surface-container-low font-label-sm text-label-sm text-on-surface flex items-center justify-between shadow-inner">
+<span class="truncate">hg_live_key_••••••••••••</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">lock</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Security Callout Box -->
+<div class="p-5 rounded-2xl bg-surface-container flex items-start gap-3.5">
+<span class="material-symbols-outlined text-[22px] text-primary shrink-0 mt-0.5">verified_user</span>
+<div class="flex flex-col gap-1">
+<span class="font-body-md text-body-md font-semibold text-on-surface">
+                Cam kết An Toàn Phần Cứng &amp; Client-Side WebCrypto (AES-256-GCM)
+              </span>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                Phương thức mã hóa gọi trực tiếp <code class="font-label-sm text-label-sm bg-surface-container-lowest px-1.5 py-0.5 rounded text-primary">crypto.subtle.encrypt</code> ngay trên Sandbox trình duyệt trước khi đẩy qua kênh truyền Edge. Sophia AI Factory không bao giờ ghi lại API Key vào cơ sở dữ liệu vĩnh cửu hay tệp log.
+              </p>
+</div>
+</div>
+</section>
+<!-- STEP 02 -->
+<section class="mb-14 scroll-mt-28" id="step-02">
+<div class="flex items-center gap-3 mb-2">
+<span class="w-7 h-7 rounded-full bg-primary text-on-primary font-label-md text-label-md flex items-center justify-center font-bold">02</span>
+<h2 class="font-headline-md text-headline-md font-bold text-on-surface">
+              Connect &amp; Command via Telegram (@Sophia_Bbot)
+            </h2>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed mb-6">
+            Tận dụng giao diện điều hành di động tức thời. Lãnh đạo hoặc kỹ sư chỉ cần gửi chỉ thị văn bản ngắn qua bot Telegram bảo mật để kích hoạt dây chuyền xử lý đồ họa, duyệt bản xem trước (preview draft) và phân phối thành phẩm 4K.
+          </p>
+<!-- Interactive Style Terminal Mockup -->
+<div class="rounded-2xl bg-inverse-surface shadow-xl overflow-hidden mb-6">
+<!-- Window header -->
+<div class="px-4 py-3 bg-inverse-surface/90 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-rose-500/80"></span>
+<span class="w-3 h-3 rounded-full bg-amber-500/80"></span>
+<span class="w-3 h-3 rounded-full bg-emerald-500/80"></span>
+<span class="font-label-sm text-label-sm text-inverse-on-surface/60 ml-2">operator_console@sophia-cluster:~</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded font-label-sm text-[10px] bg-primary text-on-primary">TELEGRAM BOT PROTOCOL</span>
+<span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+</div>
+</div>
+<!-- Terminal Content -->
+<div class="p-5 font-label-sm text-label-sm flex flex-col gap-2.5 text-inverse-on-surface/90 selection:bg-primary-container">
+<div class="flex items-center gap-2 text-emerald-400">
+<span class="text-inverse-on-surface/40">01</span>
+<span class="font-bold">sophia-cli $</span>
+<span class="text-inverse-on-surface">/campaign --track A+ --topic "FinTech Q3" --lang VN+EN</span>
+</div>
+<div class="pl-6 text-inverse-on-surface/70 flex flex-col gap-1">
+<div><span class="text-inverse-on-surface/40">[14:02:18]</span> <span class="text-primary-fixed font-semibold">INGEST:</span> Prompt received. Slicing narrative into 12 bilingual storyboard beats.</div>
+<div><span class="text-inverse-on-surface/40">[14:02:19]</span> <span class="text-primary-fixed font-semibold">SYNTH:</span> Generating voice masters via ElevenLabs Dual Engine (v3.2).</div>
+<div><span class="text-inverse-on-surface/40">[14:02:22]</span> <span class="text-primary-fixed font-semibold">AVATAR:</span> Render node pool assigned: 4x NVIDIA L40S in ap-southeast-1.</div>
+</div>
+<div class="flex items-center gap-2 text-emerald-400 mt-2">
+<span class="text-inverse-on-surface/40">02</span>
+<span class="font-bold">sophia-cli $</span>
+<span class="text-inverse-on-surface">/status --job #inn_94f28ae109b</span>
+</div>
+<div class="pl-6 py-2">
+<div class="p-3 rounded-xl bg-inverse-surface/60 font-label-sm text-label-sm text-primary-fixed-dim">
+                  { "job_id": "#inn_94f28ae109b", "stage": "MUXING_WEBCODECS", "progress": "87%", "eta_sec": 8 }
+                </div>
+</div>
+<div class="flex items-center gap-2 text-emerald-400 mt-1">
+<span class="text-inverse-on-surface/40">03</span>
+<span class="font-bold">sophia-cli $</span>
+<span class="text-inverse-on-surface">/results --export hls_4k --signed</span>
+</div>
+<div class="pl-6 text-emerald-300 font-medium">
+                ✔ SUCCESS: Video bundle assembled. Cloudflare Stream R2 Presigned URI broadcasted to Telegram approval gate.
+              </div>
+</div>
+</div>
+<!-- 3 Pipeline Badges -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+<div class="p-3 rounded-xl bg-surface-container-lowest shadow-sm flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary font-bold">1</div>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">1080p Web Preview</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Tức thì &lt;1.2s</span>
+</div>
+</div>
+<div class="p-3 rounded-xl bg-surface-container-lowest shadow-sm flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary font-bold">2</div>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">1-Click Passkey Sign</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Duyệt lệnh trực tiếp</span>
+</div>
+</div>
+<div class="p-3 rounded-xl bg-surface-container-lowest shadow-sm flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary font-bold">3</div>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">Multi-Channel Dispatch</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Phát hành tự động</span>
+</div>
+</div>
+</div>
+</section>
+<!-- STEP 03 -->
+<section class="mb-14 scroll-mt-28" id="step-03">
+<div class="flex items-center gap-3 mb-2">
+<span class="w-7 h-7 rounded-full bg-primary text-on-primary font-label-md text-label-md flex items-center justify-center font-bold">03</span>
+<h2 class="font-headline-md text-headline-md font-bold text-on-surface">
+              Verify Edge Health &amp; Cryptographic Integrity
+            </h2>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed mb-6">
+            Thực hiện kiểm tra thực tế trên hạ tầng biên Edge Nodes bằng lệnh curl để đảm bảo runtime ở trạng thái zero drift, không ghi tệp đệm và đồng bộ phiên bản sản xuất.
+          </p>
+<div class="flex flex-col gap-4 mb-6">
+<!-- Command 1 -->
+<div class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm font-semibold text-on-surface">1. LIVE RUNTIME HEALTH ATTESTATION</span>
+<button class="font-label-sm text-label-sm text-primary hover:underline flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[14px]">content_copy</span>
+<span>Sao chép</span>
+</button>
+</div>
+<div class="p-3 rounded-xl bg-surface-container-low font-label-sm text-label-sm text-on-surface flex items-center justify-between">
+<code>curl -s https://factory.sophia.ai/health | jq</code>
+</div>
+</div>
+<!-- Command 2 -->
+<div class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm font-semibold text-on-surface">2. VERSION COMMIT HASH &amp; LAYER ISOLATION CHECK</span>
+<button class="font-label-sm text-label-sm text-primary hover:underline flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[14px]">content_copy</span>
+<span>Sao chép</span>
+</button>
+</div>
+<div class="p-3 rounded-xl bg-surface-container-low font-label-sm text-label-sm text-on-surface flex items-center justify-between">
+<code>curl -s https://factory.sophia.ai/version | jq</code>
+</div>
+</div>
+</div>
+<!-- Attestation JSON Payload Card -->
+<div class="p-6 rounded-2xl bg-surface-container-lowest shadow-md flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-bold">EDGE JSON PAYLOAD ATTESTATION</span>
+<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-label-sm text-label-sm font-semibold">200 OK · VERIFIED</span>
+</div>
+<pre class="p-4 rounded-xl bg-surface-container-low font-label-sm text-label-sm text-on-surface overflow-x-auto leading-relaxed"><code>{
+  "status": "HEALTHY",
+  "isolation_mode": "ENCLAVE_VOLATILE_MEMORY",
+  "disk_writes_detected": 0,
+  "commit_sha": "7f8b092d6e3c1a9f062341d5b4a8e",
+  "providers": {
+    "openrouter": "REACHABLE_TLS13",
+    "elevenlabs": "REACHABLE_TLS13",
+    "heygen_render_cluster": "ACTIVE"
+  },
+  "circuit_breaker": "ARMED_FAIL_CLOSED",
+  "decree_13_compliance": "ATTESTED"
+}</code></pre>
+</div>
+</section>
+<!-- STEP 04 -->
+<section class="mb-14 scroll-mt-28" id="step-04">
+<div class="flex items-center gap-3 mb-2">
+<span class="w-7 h-7 rounded-full bg-primary text-on-primary font-label-md text-label-md flex items-center justify-center font-bold">04</span>
+<h2 class="font-headline-md text-headline-md font-bold text-on-surface">
+              Attestation &amp; Production Launch Checklist
+            </h2>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed mb-6">
+            Hoàn thiện 4 tiêu chuẩn bắt buộc dưới đây trước khi bàn giao quyền điều hành sản xuất video cho nhân sự truyền thông hoặc kênh đại lý:
+          </p>
+<div class="flex flex-col gap-3">
+<!-- Checklist Item 1 -->
+<div class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm flex items-start justify-between gap-4">
+<div class="flex items-start gap-3">
+<div class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md text-body-md font-semibold text-on-surface">
+                    1. AES-256 Key Envelope Bound
+                  </span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                    Master passkey hashed with PBKDF2; ephemeral token storage active and verified in local hardware ring.
+                  </p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-surface-container text-emerald-700 font-label-sm text-label-sm font-semibold shrink-0">
+                VERIFIED
+              </span>
+</div>
+<!-- Checklist Item 2 -->
+<div class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm flex items-start justify-between gap-4">
+<div class="flex items-start gap-3">
+<div class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md text-body-md font-semibold text-on-surface">
+                    2. Telegram Operator Bot Linked
+                  </span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                    @Sophia_Bbot authenticated with 2-Factor Ed25519 webhook handshakes and zero broadcast leakage.
+                  </p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-surface-container text-emerald-700 font-label-sm text-label-sm font-semibold shrink-0">
+                VERIFIED
+              </span>
+</div>
+<!-- Checklist Item 3 -->
+<div class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm flex items-start justify-between gap-4">
+<div class="flex items-start gap-3">
+<div class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md text-body-md font-semibold text-on-surface">
+                    3. Cloudflare R2 Egress Whitelisted
+                  </span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                    Presigned zero-egress fee streaming bucket linked with strict IP firewall rules and short TTL access.
+                  </p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-surface-container text-emerald-700 font-label-sm text-label-sm font-semibold shrink-0">
+                VERIFIED
+              </span>
+</div>
+<!-- Checklist Item 4 -->
+<div class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm flex items-start justify-between gap-4">
+<div class="flex items-start gap-3">
+<div class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md text-body-md font-semibold text-on-surface">
+                    4. Circuit Breaker Armed (&lt;50ms Latency Trip)
+                  </span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                    Automated fail-closed mechanism halts execution if downstream anomaly exceeds SLA limits.
+                  </p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-surface-container text-emerald-700 font-label-sm text-label-sm font-semibold shrink-0">
+                VERIFIED
+              </span>
+</div>
+</div>
+</section>
+<!-- Chapter Navigation Footer -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-8">
+<a class="p-5 rounded-2xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-shadow flex flex-col gap-1" href="#">
+<span class="font-label-sm text-label-sm text-on-surface-variant">← PREVIOUS CHAPTER</span>
+<span class="font-headline-sm text-[16px] font-bold text-on-surface">Architectural Scope &amp; Freedom</span>
+</a>
+<a class="p-5 rounded-2xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-shadow flex flex-col gap-1 sm:text-right" href="#">
+<span class="font-label-sm text-label-sm text-on-surface-variant">NEXT CHAPTER →</span>
+<span class="font-headline-sm text-[16px] font-bold text-primary">Telegram Bot Dispatch Protocols</span>
+</a>
+</div>
+</main>
+<!-- RIGHT TABLE OF CONTENTS & OPERATIONAL METRICS -->
+<aside class="w-64 shrink-0 sticky top-24 h-fit hidden xl:flex flex-col gap-6 pl-2">
+<!-- On This Page Index -->
+<div class="flex flex-col gap-3">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-bold">ON THIS PAGE</span>
+<nav class="flex flex-col space-y-2 font-body-sm text-body-sm text-on-surface-variant">
+<a class="hover:text-on-surface transition-colors" href="#overview">Overview &amp; Philosophy</a>
+<a class="text-primary font-semibold flex items-center gap-1.5" href="#step-01">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+<span>Step 1: Provision BYOK Keys</span>
+</a>
+<a class="hover:text-on-surface transition-colors" href="#step-02">Step 2: Telegram Dispatch</a>
+<a class="hover:text-on-surface transition-colors" href="#step-03">Step 3: Edge Verification</a>
+<a class="hover:text-on-surface transition-colors" href="#step-04">Step 4: Launch Checklist</a>
+<a class="hover:text-on-surface transition-colors" href="#encryption">Cryptographic Guarantee</a>
+</nav>
+</div>
+<!-- Latency Budget & TLS Status Meter -->
+<div class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">LATENCY BUDGET</span>
+<span class="font-label-sm text-label-sm text-emerald-600 font-bold">&lt; 45ms</span>
+</div>
+<!-- Meter Bar -->
+<div class="w-full bg-surface-container-high rounded-full h-2 overflow-hidden">
+<div class="bg-primary h-2 rounded-full w-[38%]"></div>
+</div>
+<div class="flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant pt-1">
+<span>TLS 1.3</span>
+<span>ChaCha20-Poly1305</span>
+</div>
+</div>
+<!-- Enterprise Assistance Card -->
+<div class="p-5 rounded-2xl bg-surface-container-high shadow-sm flex flex-col gap-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-primary">support_agent</span>
+<span class="font-headline-sm text-[15px] font-bold text-on-surface">Need Enterprise Onboarding?</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+            Trực tiếp thiết lập và cấu hình cụm máy chủ riêng cùng Trưởng nhóm Kiến trúc sư hệ thống.
+          </p>
+<button class="w-full py-2.5 px-4 rounded-full bg-primary text-on-primary font-body-sm text-body-sm font-semibold hover:bg-primary-container transition-colors shadow-sm" type="button">
+            Contact Lead Architect
+          </button>
+</div>
+</aside>
+</div>
+</div>
+</div></main><footer class="w-full bg-surface-container-lowest border-t border-outline-variant/30 mt-auto"><div class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12"><div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 lg:gap-12 pb-12 border-b border-outline-variant/20"><div class="col-span-2 lg:col-span-1 flex flex-col gap-4"><div class="flex items-center gap-2.5"><div class="w-7 h-7 rounded-lg bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[16px]">hub</span></div><span class="font-headline-sm text-[16px] font-bold text-on-surface">Sophia AI Factory</span></div><p class="font-body-sm text-on-surface-variant leading-relaxed">Deterministic, sovereign generative runtime infrastructure engineered for Tier-1 financial institutions and regulated sovereign clouds.</p><div class="flex items-center gap-2 pt-2"><span class="px-2 py-0.5 rounded font-label-sm text-[10px] bg-surface-container text-on-surface-variant border border-outline-variant/40">FIPS 140-3</span><span class="px-2 py-0.5 rounded font-label-sm text-[10px] bg-surface-container text-on-surface-variant border border-outline-variant/40">SOC2 TYPE II</span></div></div><div class="flex flex-col gap-3"><span class="font-label-md text-on-surface font-semibold uppercase tracking-wider text-[11px]">Platform</span><ul class="flex flex-col gap-2 font-body-sm text-on-surface-variant"><li class="hover:text-on-surface transition-colors cursor-pointer">Hardware Matrix</li><li class="hover:text-on-surface transition-colors cursor-pointer">Isolation Enclaves</li><li class="hover:text-on-surface transition-colors cursor-pointer">Deterministic LLM Runtime</li><li class="hover:text-on-surface transition-colors cursor-pointer">Orchestration Engine</li><li class="hover:text-on-surface transition-colors cursor-pointer">Audit Stream API</li></ul></div><div class="flex flex-col gap-3"><span class="font-label-md text-on-surface font-semibold uppercase tracking-wider text-[11px]">Docs</span><ul class="flex flex-col gap-2 font-body-sm text-on-surface-variant"><li class="hover:text-on-surface transition-colors cursor-pointer">Architecture Blueprint</li><li class="hover:text-on-surface transition-colors cursor-pointer">Node Deployment SDK</li><li class="hover:text-on-surface transition-colors cursor-pointer">Cryptographic Primitives</li><li class="hover:text-on-surface transition-colors cursor-pointer">Decree 13 Verification</li><li class="hover:text-on-surface transition-colors cursor-pointer">Telemetry &amp; SLOs</li></ul></div><div class="flex flex-col gap-3"><span class="font-label-md text-on-surface font-semibold uppercase tracking-wider text-[11px]">Evidence</span><ul class="flex flex-col gap-2 font-body-sm text-on-surface-variant"><li class="hover:text-on-surface transition-colors cursor-pointer">Attestation Proofs</li><li class="hover:text-on-surface transition-colors cursor-pointer">Penetration Reports</li><li class="hover:text-on-surface transition-colors cursor-pointer">Benchmark Telemetry</li><li class="hover:text-on-surface transition-colors cursor-pointer">Sovereign Enclave Audits</li><li class="hover:text-on-surface transition-colors cursor-pointer">Zero-Knowledge Receipts</li></ul></div><div class="flex flex-col gap-3"><span class="font-label-md text-on-surface font-semibold uppercase tracking-wider text-[11px]">Legal &amp; Compliance</span><ul class="flex flex-col gap-2 font-body-sm text-on-surface-variant"><li class="hover:text-on-surface transition-colors cursor-pointer">Personal Data Protection</li><li class="hover:text-on-surface transition-colors cursor-pointer">Terms of Enterprise Service</li><li class="hover:text-on-surface transition-colors cursor-pointer">Data Residency Guarantees</li><li class="hover:text-on-surface transition-colors cursor-pointer">Responsible AI Charter</li><li class="hover:text-on-surface transition-colors cursor-pointer">Vulnerability Disclosure</li></ul></div></div><div class="pt-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 font-body-sm text-on-surface-variant text-[12px]"><div class="flex flex-col gap-1"><p class="text-on-surface-variant font-normal">Statutory Compliance: Personal Data Protection Decree No. 13/2023/NĐ-CP (Vietnam) &amp; ISO/IEC 27001:2022 ISMS certified infrastructure.</p><p class="text-on-surface-variant/80 font-label-sm text-[11px]">© 2025 Sophia AI Factory Inc. All sovereignty rights reserved globally.</p></div><div class="flex items-center gap-6 font-label-sm text-[11px]"><span class="hover:text-on-surface transition-colors cursor-pointer">Security Status: Operational</span><span class="text-outline-variant">·</span><span class="hover:text-on-surface transition-colors cursor-pointer">Hanoi DC-01</span><span class="text-outline-variant">·</span><span class="hover:text-on-surface transition-colors cursor-pointer">Singapore Enclave</span></div></div></div></footer></body></html>

@@ -3327,12 +3327,41 @@
     },
     "users": {
       "title": "Quản lý người dùng",
+      "subtitle": "Xem và gói gói sản phẩm cho người dùng nền tảng. Dữ liệu đọc trực tiếp từ D1.",
       "invite": "Mời khách hàng mới",
       "email": "Email",
       "tier": "Gói",
       "status": "Trạng thái",
       "invited": "Đã mời",
-      "active": "Đang hoạt động"
+      "active": "Đang hoạt động",
+      "searchPlaceholder": "Tìm theo email hoặc ID người dùng…",
+      "refresh": "Làm mới",
+      "table": {
+        "user": "Người dùng",
+        "id": "ID",
+        "globalRole": "Vai trò toàn hệ thống",
+        "workspace": "Phân vùng / Vai trò",
+        "tier": "Gói sản phẩm",
+        "subscriptionStatus": "Thuê bao",
+        "renderQuota": "Hạn mức render",
+        "byok": "BYOK",
+        "action": "Thao tác"
+      },
+      "empty": "Không tìm thấy người dùng nào.",
+      "confirm": {
+        "title": "Xác nhận gói gói sản phẩm",
+        "email": "Email",
+        "id": "ID người dùng",
+        "currentTier": "Gói hiện tại",
+        "proposedTier": "Gói đề xuất",
+        "note": "Thao tác này chỉ thay đổi gói sản phẩm. Vai trò toàn hệ thống và phân vùng không được thay đổi.",
+        "cancel": "Hủy",
+        "confirm": "Xác nhận gói {tier}"
+      },
+      "alert": {
+        "success": "Đã cập nhật gói sản phẩm cho {email} thành {tier}.",
+        "error": "Không thể cập nhật gói sản phẩm."
+      }
     },
     "promoCodes": {
       "title": "Quản lý mã khuyến mãi",

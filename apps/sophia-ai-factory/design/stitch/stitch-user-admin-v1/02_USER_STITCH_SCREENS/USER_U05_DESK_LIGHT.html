@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface": "#f8f9fc",
+          "inverse-primary": "#c3c0ff",
+          "error": "#ba1a1a",
+          "surface-tint": "#5148d7",
+          "on-tertiary-container": "#ffb393",
+          "on-secondary-fixed-variant": "#763300",
+          "on-secondary-fixed": "#331200",
+          "on-surface-variant": "#464554",
+          "secondary": "#9b4500",
+          "on-primary-fixed": "#100069",
+          "on-error-container": "#93000a",
+          "secondary-fixed": "#ffdbca",
+          "tertiary": "#692400",
+          "tertiary-fixed": "#ffdbcd",
+          "on-background": "#191c1e",
+          "tertiary-container": "#8f3400",
+          "primary-container": "#4338ca",
+          "on-secondary-container": "#682c00",
+          "surface-variant": "#e1e2e5",
+          "secondary-container": "#fd8a42",
+          "surface-container-low": "#f2f3f6",
+          "on-tertiary": "#ffffff",
+          "inverse-surface": "#2e3133",
+          "on-tertiary-fixed": "#360f00",
+          "secondary-fixed-dim": "#ffb68e",
+          "outline": "#777586",
+          "primary": "#2a14b4",
+          "error-container": "#ffdad6",
+          "on-surface": "#191c1e",
+          "surface-container-high": "#e7e8eb",
+          "on-primary-container": "#c1beff",
+          "on-secondary": "#ffffff",
+          "outline-variant": "#c7c4d7",
+          "primary-fixed": "#e3dfff",
+          "surface-bright": "#f8f9fc",
+          "on-tertiary-fixed-variant": "#7d2d00",
+          "on-primary-fixed-variant": "#372abf",
+          "surface-container": "#edeef1",
+          "on-primary": "#ffffff",
+          "surface-container-highest": "#e1e2e5",
+          "surface-container-lowest": "#ffffff",
+          "on-error": "#ffffff",
+          "primary-fixed-dim": "#c3c0ff",
+          "background": "#f8f9fc",
+          "tertiary-fixed-dim": "#ffb597",
+          "surface-dim": "#d9dadd",
+          "inverse-on-surface": "#f0f1f4"
+        },
+        "borderRadius": {
+          "DEFAULT": "1rem",
+          "lg": "2rem",
+          "xl": "3rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "space-md": "1rem",
+          "space-xs": "0.25rem",
+          "gutter": "1.5rem",
+          "space-sm": "0.5rem",
+          "space-xl": "2.5rem",
+          "space-lg": "1.5rem",
+          "margin": "2rem"
+        },
+        "fontFamily": {
+          "headline-lg": ["Google Sans Flex"],
+          "body-sm": ["Google Sans Flex"],
+          "label-md": ["JetBrains Mono"],
+          "label-sm": ["JetBrains Mono"],
+          "headline-md": ["Google Sans Flex"],
+          "headline-sm": ["Google Sans Flex"],
+          "body-lg": ["Google Sans Flex"],
+          "body-md": ["Google Sans Flex"],
+          "headline-xl": ["Google Sans Flex"]
+        },
+        "fontSize": {
+          "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+          "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+          "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+          "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "400"}],
+          "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "500"}],
+          "headline-sm": ["18px", {"lineHeight": "24px", "fontWeight": "500"}],
+          "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+          "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+          "headline-xl": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600"}]
+        }
+      }
+    }
+  }</script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@100..900&amp;family=JetBrains+Mono:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/></head><body class="bg-surface font-body-md text-on-surface"><header class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 max-w-7xl mx-auto px-gutter flex items-center justify-between"><div class="flex items-center gap-space-lg"><span class="font-headline-md font-bold text-primary">EXECUTIVE STUDIO</span><nav class="hidden md:flex items-center gap-space-md" data-active-classes="bg-primary-container text-on-primary-container font-bold rounded-lg px-3 py-1.5"><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1.5" data-path="overview" href="#">Overview</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1.5" data-path="models" href="#">Models</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1.5" data-path="compute" href="#">Compute</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1.5" data-path="documentation" href="#">Documentation</a></nav></div><div class="flex items-center gap-space-md"><div class="flex items-center bg-surface-container-high rounded-full p-1 text-label-md"><button class="px-2 py-1 rounded-full bg-primary text-on-primary">EN</button><button class="px-2 py-1 rounded-full text-on-surface-variant hover:text-on-surface">VI</button></div><a class="bg-primary text-on-primary px-space-lg py-2 rounded-full font-label-md hover:bg-surface-tint transition-all" data-path="login" href="#">Sign In</a></div></div></header><main class="w-full pt-16 bg-surface min-h-[calc(100vh-140px)]"><div class="flex flex-col w-full">
+<!-- Hero / Overview Banner -->
+<section class="max-w-7xl mx-auto px-gutter pt-8 pb-12 w-full">
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+<div class="max-w-2xl">
+<div class="flex items-center gap-2 mb-3">
+<span class="px-3 py-1 bg-primary-fixed text-on-primary-fixed rounded-full text-label-md">SOPHIA AI FACTORY</span>
+<span class="text-label-md text-outline font-mono">FIPS 140-3 SOVEREIGN</span>
+</div>
+<h1 class="text-headline-xl text-on-surface tracking-tight mb-3">First Value Experience</h1>
+<p class="text-body-lg text-on-surface-variant">Execute zero-latency generative video pipelines locally or via Bring-Your-Own-Key cryptography. Configure scripts, inspect real-time WebGPU waveforms, and export high-fidelity deliverables.</p>
+</div>
+<div class="flex items-center gap-3">
+<div class="bg-surface-container-high rounded-full p-2 flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl p-2 bg-white rounded-full shadow-sm">verified_user</span>
+<div class="pr-4">
+<div class="text-label-sm text-outline">CRYPTOGRAPHIC SOVEREIGNTY</div>
+<div class="text-body-sm font-bold text-on-surface">Zero Telemetry Guarantee</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Interactive 4-Step Pipeline Dashboard -->
+<section class="max-w-7xl mx-auto px-gutter pb-24 w-full">
+<div class="bg-surface-container-low rounded-[28px] p-8 shadow-sm">
+<!-- Stepper Header Navigation -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-10 pb-6 border-b border-surface-variant/40">
+<!-- Step 1 -->
+<button class="flex flex-col text-left p-4 rounded-2xl bg-primary text-on-primary transition-all shadow-md group cursor-pointer" id="step-btn-1" onclick="switchStep(1)">
+<div class="flex items-center justify-between mb-2">
+<span class="text-label-md font-mono px-2 py-0.5 rounded bg-white/20">STEP 01</span>
+<span class="material-symbols-outlined text-sm">edit_note</span>
+</div>
+<div class="text-headline-sm font-bold">Script Input</div>
+<div class="text-body-sm opacity-80 mt-1">Bilingual script &amp; telemetry</div>
+</button>
+<!-- Step 2 -->
+<button class="flex flex-col text-left p-4 rounded-2xl bg-surface-container hover:bg-surface-container-high text-on-surface transition-all group cursor-pointer" id="step-btn-2" onclick="switchStep(2)">
+<div class="flex items-center justify-between mb-2">
+<span class="text-label-md font-mono px-2 py-0.5 rounded bg-surface-variant/60 text-on-surface-variant">STEP 02</span>
+<span class="material-symbols-outlined text-sm text-outline">play_circle</span>
+</div>
+<div class="text-headline-sm font-bold">Local Preview</div>
+<div class="text-body-sm text-on-surface-variant mt-1">WebGPU waveform &amp; player</div>
+</button>
+<!-- Step 3 -->
+<button class="flex flex-col text-left p-4 rounded-2xl bg-surface-container hover:bg-surface-container-high text-on-surface transition-all group cursor-pointer" id="step-btn-3" onclick="switchStep(3)">
+<div class="flex items-center justify-between mb-2">
+<span class="text-label-md font-mono px-2 py-0.5 rounded bg-surface-variant/60 text-on-surface-variant">STEP 03</span>
+<span class="material-symbols-outlined text-sm text-outline">key</span>
+</div>
+<div class="text-headline-sm font-bold">Connect BYOK</div>
+<div class="text-body-sm text-on-surface-variant mt-1">Secure API key vault</div>
+</button>
+<!-- Step 4 -->
+<button class="flex flex-col text-left p-4 rounded-2xl bg-surface-container hover:bg-surface-container-high text-on-surface transition-all group cursor-pointer" id="step-btn-4" onclick="switchStep(4)">
+<div class="flex items-center justify-between mb-2">
+<span class="text-label-md font-mono px-2 py-0.5 rounded bg-surface-variant/60 text-on-surface-variant">STEP 04</span>
+<span class="material-symbols-outlined text-sm text-outline">download</span>
+</div>
+<div class="text-headline-sm font-bold">Export MP4</div>
+<div class="text-body-sm text-on-surface-variant mt-1">Cloud dispatch or ProRes</div>
+</button>
+</div>
+<!-- STEP 1 CONTENT: Script Input -->
+<div class="step-content space-y-6" id="step-content-1">
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+<!-- Main Editor Area -->
+<div class="lg:col-span-2 bg-white rounded-[28px] p-6 shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">description</span>
+<h3 class="text-headline-sm font-bold text-on-surface">Dual-Language Master Script</h3>
+</div>
+<div class="flex items-center bg-surface-container-low rounded-full p-1 text-label-md">
+<button class="px-3 py-1 rounded-full bg-primary text-on-primary transition-all" id="lang-en" onclick="setLang('en')">English (US)</button>
+<button class="px-3 py-1 rounded-full text-on-surface-variant hover:text-on-surface transition-all" id="lang-vi" onclick="setLang('vi')">Tiếng Việt</button>
+</div>
+</div>
+<!-- Textarea Editor -->
+<div class="relative mb-4">
+<textarea class="w-full bg-surface-container-low rounded-2xl p-4 text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary resize-none font-body-md" id="script-textarea" placeholder="Enter voiceover script and scene cues here..." rows="8">[SCENE_01] Welcome to Sophia AI Factory. We demonstrate uncompromised generative video synthesis running completely locally via secure hardware acceleration. 
+[SCENE_02] Proceed to Step 2 to inspect live WebGPU preview waveforms and speaker profile adjustments.</textarea>
+</div>
+</div>
+<!-- Telemetry Footer inside Editor -->
+<div class="flex flex-wrap items-center justify-between pt-4 border-t border-surface-variant/20 text-body-sm text-on-surface-variant gap-4">
+<div class="flex items-center gap-6">
+<div>Words: <span class="font-mono font-bold text-on-surface" id="word-count">42</span></div>
+<div>Tokens: <span class="font-mono font-bold text-on-surface" id="token-count">58 tok</span></div>
+<div>Est. Runtime: <span class="font-mono font-bold text-on-surface">02:35</span></div>
+</div>
+<button class="bg-primary text-on-primary px-6 py-3 rounded-full font-label-md hover:bg-surface-tint transition-all flex items-center gap-2 min-h-[44px]" onclick="switchStep(2)">
+                Proceed to Preview
+                <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Sidebar Settings & Speaker Profiles -->
+<div class="space-y-6">
+<div class="bg-white rounded-[28px] p-6 shadow-sm">
+<h4 class="text-headline-sm font-bold text-on-surface mb-4">Speaker Profiles</h4>
+<div class="space-y-3">
+<div class="p-3 bg-primary-fixed/30 border border-primary/20 rounded-2xl flex items-center justify-between cursor-pointer">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-cover bg-center" data-alt="Portrait of executive persona Sophia, sharp professional lighting, corporate attire, minimalist background" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuA_5uUFvxfOInf9WI9ipF5XuCdUzTeHpZwpCn6UutsDexXEUgDoSMTOTL1rDPEPY76GDLqfB8VdcyDi7dMTYqRebnq3sRKXlfGimfY-q5_Z3H4ZPDGZT2eGKFJY4VePVebZOOfd9jVp_fbQWWwvvlXWy4zgMCQRZZ-Z965ReQhBGzS2KDrAb2X3UfR7fMRvab7ZwjCKNuQU_XEoNGY7k1X3RQHkt0d74WhPiV8wyzmGFhuUwdJt5mZx0wG68IPxynE')"></div>
+<div>
+<div class="font-bold text-body-md text-on-surface">Sophia (Executive)</div>
+<div class="text-label-sm text-outline font-mono">ElevenLabs Neural v2</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-primary">check_circle</span>
+</div>
+<div class="p-3 bg-surface-container-low rounded-2xl flex items-center justify-between cursor-pointer hover:bg-surface-container">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-cover bg-center" data-alt="Portrait of technical persona Marcus, engineering lead style, modern studio lighting" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDJ21wh44aKFj_HTStInkmqYgg4DAYrDoUlEyGYJ3tE5y_YYXlgrDKmPEigTVDzzbPV4u3pgYBrPtS_Wi1Ay8yCCZu6vYS8jRg3nsSJhvfcgti67c2ankhxy526b5SLvW7MXrgBs4TUdluux0YXST94FyZGcwlRt6phnR7p3jHQO9ar4iCsf-eR-o24WF3UODSvMKN2QEWDCaawRqp2gSaw0ySFQUkdN-ZcpgSiRxzH-3sbAcqUwujMVyEa2CP7euM')"></div>
+<div>
+<div class="font-bold text-body-md text-on-surface">Marcus (Technical)</div>
+<div class="text-label-sm text-outline font-mono">OpenRouter Ultra</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline">radio_button_unchecked</span>
+</div>
+</div>
+</div>
+<!-- Alert Slot -->
+<div class="bg-error-container text-on-error-container p-4 rounded-2xl flex items-start gap-3 shadow-sm" role="alert">
+<span class="material-symbols-outlined text-error text-xl mt-0.5">error</span>
+<div>
+<div class="font-bold text-body-md">Token Validation Warning</div>
+<div class="text-body-sm opacity-90 mt-0.5">API key missing for cloud fallback mode. Local WebGPU fallback remains fully operational.</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- STEP 2 CONTENT: Local Preview -->
+<div class="step-content hidden space-y-6" id="step-content-2">
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+<!-- Video Simulation Player -->
+<div class="lg:col-span-2 bg-white rounded-[28px] p-6 shadow-sm flex flex-col">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">play_arrow</span>
+<h3 class="text-headline-sm font-bold text-on-surface">WebGPU Zero-Key Stream</h3>
+</div>
+<span class="px-3 py-1 bg-secondary-fixed text-on-secondary-fixed rounded-full text-label-md font-mono">WebGPU Active</span>
+</div>
+<!-- Video Simulation Screen -->
+<div class="relative w-full h-80 rounded-2xl bg-cover bg-center overflow-hidden mb-4 shadow-inner flex items-end justify-start p-6" data-alt="High-tech executive studio setting with glowing data visualizer overlays, corporate presentation backdrop, immaculate lighting" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBn0NQmxpIxfmkum4qQPwdT9C8AQnpw-GTiwjPVFXDsjGK78yYtTz0LiwvdPo9BTgTrUcXQ_1qTrqeXSwBkavQtb_UPpeMXfp9xvJwyP0xH1yhBSPZAI3jUhWp1sHaFSRt6LlsfC7xfZj_BhnQy0URdcgUDSNLGgvxnk77j1qZ1h0HWnMXR8w3Cb9_-BPk6oE9Ev5WPS62Td6-mGiRH9S5zvLJL9kLABgrZw7iTbnYXehc53YMvSaksCPjGb-Mxkrw')">
+<div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+<div class="relative z-10 text-white">
+<div class="text-label-md font-mono text-secondary-fixed-dim mb-1">SCENE 01 / 03</div>
+<div class="text-headline-md font-bold">Executive Studio Ivory Live Render</div>
+</div>
+</div>
+<!-- Scrubber & Timeline -->
+<div class="space-y-2 mb-4">
+<div class="flex justify-between text-label-md font-mono text-on-surface-variant">
+<span>02:35</span>
+<span>03:00</span>
+</div>
+<input class="w-full accent-primary h-2 bg-surface-container rounded-lg cursor-pointer" max="180" min="0" type="range" value="155"/>
+</div>
+<!-- Player Controls -->
+<div class="flex items-center justify-between pt-4 border-t border-surface-variant/20">
+<div class="flex items-center gap-3">
+<button class="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-surface-tint transition-all shadow-sm">
+<span class="material-symbols-outlined">pause</span>
+</button>
+<button class="w-11 h-11 rounded-full bg-surface-container-low text-on-surface flex items-center justify-center hover:bg-surface-container transition-all">
+<span class="material-symbols-outlined">replay_10</span>
+</button>
+<button class="w-11 h-11 rounded-full bg-surface-container-low text-on-surface flex items-center justify-center hover:bg-surface-container transition-all">
+<span class="material-symbols-outlined">forward_10</span>
+</button>
+</div>
+<button class="bg-primary text-on-primary px-6 py-3 rounded-full font-label-md hover:bg-surface-tint transition-all flex items-center gap-2 min-h-[44px]" onclick="switchStep(3)">
+                Proceed to BYOK Keys
+                <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Waveform & Telemetry Inspector -->
+<div class="space-y-6">
+<div class="bg-white rounded-[28px] p-6 shadow-sm">
+<h4 class="text-headline-sm font-bold text-on-surface mb-4">Audio Waveform</h4>
+<div class="h-32 bg-surface-container-low rounded-2xl flex items-center justify-center p-4">
+<!-- Inline SVG Waveform Simulation -->
+<svg class="w-full h-full text-primary" fill="none" viewbox="0 0 300 100" xmlns="http://www.w3.org/2000/svg">
+<path d="M0 50 Q 15 20, 30 50 T 60 50 T 90 20 T 120 80 T 150 50 T 180 30 T 210 70 T 240 50 T 270 40 T 300 50" stroke="currentColor" stroke-linecap="round" stroke-width="3"></path>
+<path d="M0 50 Q 15 70, 30 50 T 60 30 T 90 70 T 120 20 T 150 50 T 180 80 T 210 30 T 240 60 T 270 50 T 300 50" stroke="#fd8a42" stroke-linecap="round" stroke-opacity="0.8" stroke-width="2"></path>
+</svg>
+</div>
+<div class="mt-4 flex justify-between text-body-sm text-on-surface-variant">
+<span>Sample Rate: 48kHz</span>
+<span>Bitrate: 320kbps</span>
+</div>
+</div>
+<div class="bg-white rounded-[28px] p-6 shadow-sm">
+<h4 class="text-headline-sm font-bold text-on-surface mb-3">Hardware Acceleration</h4>
+<div class="space-y-2 text-body-sm text-on-surface-variant">
+<div class="flex justify-between py-1 border-b border-surface-variant/20">
+<span>Renderer</span>
+<span class="font-mono text-on-surface">WebGPU / M3 Max</span>
+</div>
+<div class="flex justify-between py-1 border-b border-surface-variant/20">
+<span>Memory Usage</span>
+<span class="font-mono text-on-surface">3.4 GB / 36 GB</span>
+</div>
+<div class="flex justify-between py-1">
+<span>Latency</span>
+<span class="font-mono text-secondary">12.4 ms</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- STEP 3 CONTENT: Connect BYOK Keys -->
+<div class="step-content hidden space-y-6" id="step-content-3">
+<div class="max-w-3xl mx-auto bg-white rounded-[28px] p-8 shadow-sm">
+<div class="text-center max-w-xl mx-auto mb-8">
+<h3 class="text-headline-lg font-bold text-on-surface mb-2">Secure Key Vault</h3>
+<p class="text-body-md text-on-surface-variant">Bring your own cryptographic API keys. Keys remain entirely within client memory under FIPS 140-3 sovereign volatility guarantees with zero server persistence.</p>
+</div>
+<div class="space-y-6">
+<!-- OpenRouter API Key -->
+<div>
+<label class="block text-label-md font-mono text-on-surface mb-2">OPENROUTER_API_KEY</label>
+<div class="relative">
+<input class="w-full bg-surface-container-low rounded-2xl px-4 py-3 text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-mono" type="password" value="sk-or-v1-93a8e7f1b2c3d4e5f6..."/>
+<button class="absolute right-3 top-3 text-outline hover:text-on-surface">
+<span class="material-symbols-outlined text-sm">visibility</span>
+</button>
+</div>
+</div>
+<!-- ElevenLabs API Key -->
+<div>
+<label class="block text-label-md font-mono text-on-surface mb-2">ELEVENLABS_API_KEY</label>
+<div class="relative">
+<input class="w-full bg-surface-container-low rounded-2xl px-4 py-3 text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-mono" type="password" value="el_key_8492038493202934..."/>
+<button class="absolute right-3 top-3 text-outline hover:text-on-surface">
+<span class="material-symbols-outlined text-sm">visibility</span>
+</button>
+</div>
+</div>
+<!-- D-ID API Key -->
+<div>
+<label class="block text-label-md font-mono text-on-surface mb-2">DID_API_KEY</label>
+<div class="relative">
+<input class="w-full bg-surface-container-low rounded-2xl px-4 py-3 text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-mono" type="password" value="did_auth_758493029192..."/>
+<button class="absolute right-3 top-3 text-outline hover:text-on-surface">
+<span class="material-symbols-outlined text-sm">visibility</span>
+</button>
+</div>
+</div>
+<div class="p-4 bg-surface-container-low rounded-2xl flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">lock</span>
+<div class="text-body-sm text-on-surface-variant">
+                Keys are hashed locally using SHA-256 and never transmitted outside your authorized secure enclave session.
+              </div>
+</div>
+<div class="flex justify-end pt-4">
+<button class="bg-primary text-on-primary px-8 py-3 rounded-full font-label-md hover:bg-surface-tint transition-all flex items-center gap-2 min-h-[44px]" onclick="switchStep(4)">
+                Proceed to Export
+                <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- STEP 4 CONTENT: Export MP4 -->
+<div class="step-content hidden space-y-6" id="step-content-4">
+<div class="max-w-3xl mx-auto bg-white rounded-[28px] p-8 shadow-sm text-center">
+<div class="w-16 h-16 bg-primary-fixed text-primary rounded-full flex items-center justify-center mx-auto mb-4">
+<span class="material-symbols-outlined text-3xl">movie</span>
+</div>
+<h3 class="text-headline-lg font-bold text-on-surface mb-2">Ready for Final Render</h3>
+<p class="text-body-md text-on-surface-variant max-w-lg mx-auto mb-8">Choose your export target. Render directly on local hardware via ProRes 422HQ or dispatch to cloud nodes securely.</p>
+<!-- Honest Indeterminate Progress Bar -->
+<div class="space-y-3 mb-8">
+<div class="flex justify-between text-label-md font-mono text-on-surface-variant">
+<span>PIPELINE STATUS</span>
+<span id="status-text">Ready for render dispatch</span>
+</div>
+<div class="w-full h-3 bg-surface-container-low rounded-full overflow-hidden">
+<div class="h-full bg-primary transition-all duration-500 w-0" id="progress-bar"></div>
+</div>
+</div>
+<div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+<button class="w-full sm:w-auto bg-primary text-on-primary px-8 py-3 rounded-full font-label-md hover:bg-surface-tint transition-all flex items-center justify-center gap-2 min-h-[44px]" onclick="startRender()">
+<span class="material-symbols-outlined text-sm">download</span>
+              Render &amp; Export Local ProRes
+            </button>
+<button class="w-full sm:w-auto bg-surface-container text-on-surface px-8 py-3 rounded-full font-label-md hover:bg-surface-container-high transition-all flex items-center justify-center gap-2 min-h-[44px]">
+<span class="material-symbols-outlined text-sm">cloud_upload</span>
+              Dispatch to Cloud Enclave
+            </button>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Script & Interaction Controller Script -->
+<script>
+    function switchStep(stepNum) {
+      // Hide all content
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById('step-content-' + i).classList.add('hidden');
+        const btn = document.getElementById('step-btn-' + i);
+        btn.className = "flex flex-col text-left p-4 rounded-2xl bg-surface-container hover:bg-surface-container-high text-on-surface transition-all group cursor-pointer";
+        const badge = btn.querySelector('.font-mono');
+        badge.className = "text-label-md font-mono px-2 py-0.5 rounded bg-surface-variant/60 text-on-surface-variant";
+      }
+
+      // Show active content
+      document.getElementById('step-content-' + stepNum).classList.remove('hidden');
+      const activeBtn = document.getElementById('step-btn-' + stepNum);
+      activeBtn.className = "flex flex-col text-left p-4 rounded-2xl bg-primary text-on-primary transition-all shadow-md group cursor-pointer";
+      const activeBadge = activeBtn.querySelector('.font-mono');
+      activeBadge.className = "text-label-md font-mono px-2 py-0.5 rounded bg-white/20 text-on-primary";
+    }
+
+    function setLang(lang) {
+      const btnEn = document.getElementById('lang-en');
+      const btnVi = document.getElementById('lang-vi');
+      const textarea = document.getElementById('script-textarea');
+      
+      if (lang === 'en') {
+        btnEn.className = "px-3 py-1 rounded-full bg-primary text-on-primary transition-all";
+        btnVi.className = "px-3 py-1 rounded-full text-on-surface-variant hover:text-on-surface transition-all";
+        textarea.value = "[SCENE_01] Welcome to Sophia AI Factory. We demonstrate uncompromised generative video synthesis running completely locally via secure hardware acceleration.\n[SCENE_02] Proceed to Step 2 to inspect live WebGPU preview waveforms and speaker profile adjustments.";
+      } else {
+        btnVi.className = "px-3 py-1 rounded-full bg-primary text-on-primary transition-all";
+        btnEn.className = "px-3 py-1 rounded-full text-on-surface-variant hover:text-on-surface transition-all";
+        textarea.value = "[SCENE_01] Chào mừng đến với Sophia AI Factory. Chúng tôi trình diễn tổng hợp video thế hệ mới không thỏa hiệp chạy hoàn toàn cục bộ qua phần cứng tăng tốc bảo mật.\n[SCENE_02] Chuyển sang Bước 2 để kiểm tra dạng sóng xem trước WebGPU trực tiếp và điều chỉnh cấu hình giọng nói.";
+      }
+    }
+
+    function startRender() {
+      const progressBar = document.getElementById('progress-bar');
+      const statusText = document.getElementById('status-text');
+      progressBar.style.width = '30%';
+      statusText.innerText = 'Initializing WebGPU encoder...';
+      
+      setTimeout(() => {
+        progressBar.style.width = '70%';
+        statusText.innerText = 'Encoding ProRes 422HQ stream...';
+      }, 1200);
+
+      setTimeout(() => {
+        progressBar.style.width = '100%';
+        statusText.innerText = 'Render complete. File saved to local downloads.';
+      }, 2500);
+    }
+  </script>
+</div></main><footer class="w-full bg-surface-container-low py-space-xl"><div class="max-w-7xl mx-auto px-gutter flex flex-col md:flex-row items-center justify-between gap-space-md text-on-surface-variant text-body-sm"><span>© 2024 Executive Studio Ivory. All rights reserved.</span><div class="flex gap-space-lg"><a class="hover:text-on-surface" href="#">Privacy Policy</a><a class="hover:text-on-surface" href="#">Terms of Service</a><a class="hover:text-on-surface" href="#">Security</a></div></div></footer></body></html>

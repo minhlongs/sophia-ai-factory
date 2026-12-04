@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface": "#f8f9fc",
+          "inverse-primary": "#c3c0ff",
+          "error": "#ba1a1a",
+          "surface-tint": "#5148d7",
+          "on-tertiary-container": "#ffb393",
+          "on-secondary-fixed-variant": "#763300",
+          "on-secondary-fixed": "#331200",
+          "on-surface-variant": "#464554",
+          "secondary": "#9b4500",
+          "on-primary-fixed": "#100069",
+          "on-error-container": "#93000a",
+          "secondary-fixed": "#ffdbca",
+          "tertiary": "#692400",
+          "tertiary-fixed": "#ffdbcd",
+          "on-background": "#191c1e",
+          "tertiary-container": "#8f3400",
+          "primary-container": "#4338ca",
+          "on-secondary-container": "#682c00",
+          "surface-variant": "#e1e2e5",
+          "secondary-container": "#fd8a42",
+          "surface-container-low": "#f2f3f6",
+          "on-tertiary": "#ffffff",
+          "inverse-surface": "#2e3133",
+          "on-tertiary-fixed": "#360f00",
+          "secondary-fixed-dim": "#ffb68e",
+          "outline": "#777586",
+          "primary": "#2a14b4",
+          "error-container": "#ffdad6",
+          "on-surface": "#191c1e",
+          "surface-container-high": "#e7e8eb",
+          "on-primary-container": "#c1beff",
+          "on-secondary": "#ffffff",
+          "outline-variant": "#c7c4d7",
+          "primary-fixed": "#e3dfff",
+          "surface-bright": "#f8f9fc",
+          "on-tertiary-fixed-variant": "#7d2d00",
+          "on-primary-fixed-variant": "#372abf",
+          "surface-container": "#edeef1",
+          "on-primary": "#ffffff",
+          "surface-container-highest": "#e1e2e5",
+          "surface-container-lowest": "#ffffff",
+          "on-error": "#ffffff",
+          "primary-fixed-dim": "#c3c0ff",
+          "background": "#f8f9fc",
+          "tertiary-fixed-dim": "#ffb597",
+          "surface-dim": "#d9dadd",
+          "inverse-on-surface": "#f0f1f4"
+        },
+        "borderRadius": {
+          "DEFAULT": "1rem",
+          "lg": "2rem",
+          "xl": "3rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "space-md": "1rem",
+          "space-xs": "0.25rem",
+          "gutter": "1.5rem",
+          "space-sm": "0.5rem",
+          "space-xl": "2.5rem",
+          "space-lg": "1.5rem",
+          "margin": "2rem"
+        },
+        "fontFamily": {
+          "headline-lg": ["Google Sans Flex"],
+          "body-sm": ["Google Sans Flex"],
+          "label-md": ["JetBrains Mono"],
+          "label-sm": ["JetBrains Mono"],
+          "headline-md": ["Google Sans Flex"],
+          "headline-sm": ["Google Sans Flex"],
+          "body-lg": ["Google Sans Flex"],
+          "body-md": ["Google Sans Flex"],
+          "headline-xl": ["Google Sans Flex"]
+        },
+        "fontSize": {
+          "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+          "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+          "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+          "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "400"}],
+          "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "500"}],
+          "headline-sm": ["18px", {"lineHeight": "24px", "fontWeight": "500"}],
+          "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+          "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+          "headline-xl": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600"}]
+        }
+      }
+    }
+  }</script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@100..900&amp;family=JetBrains+Mono:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/></head><body class="bg-surface font-body-md text-on-surface"><header class="fixed top-0 right-0 left-64 z-40 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-lg"><span class="font-headline-md font-bold text-primary">EXECUTIVE STUDIO</span><nav class="hidden md:flex items-center gap-4"><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="content-calendar" href="#">Content Calendar</a></nav></div><div class="flex items-center gap-space-md"><div class="flex items-center bg-surface-container-high rounded-full p-1 text-label-md"><button class="px-2 py-1 rounded-full bg-primary text-on-primary">EN</button><button class="px-2 py-1 rounded-full text-on-surface-variant hover:text-on-surface">VI</button></div><a class="bg-primary text-on-primary px-space-lg py-2 rounded-full font-label-md hover:bg-surface-tint transition-all" data-path="login" href="#">Sign In</a></div></div></header><aside class="fixed top-0 left-0 bottom-0 w-64 bg-surface-container-lowest border-r border-surface-variant z-50 flex flex-col justify-between py-6 px-4"><div class="flex flex-col gap-6"><div class="flex items-center gap-3 px-2"><span class="material-symbols-outlined text-primary text-2xl">hub</span><span class="font-headline-sm font-bold text-on-surface">Studio Navigator</span></div><nav class="flex flex-col gap-1" data-active-classes="bg-primary-container text-on-primary-container font-bold rounded-lg px-3 py-2.5"><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="overview" href="#"><span class="material-symbols-outlined text-lg">dashboard</span>Overview</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="models" href="#"><span class="material-symbols-outlined text-lg">neurology</span>Models</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="compute" href="#"><span class="material-symbols-outlined text-lg">memory</span>Compute</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="content-calendar" href="#"><span class="material-symbols-outlined text-lg">calendar_month</span>Content Calendar</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="documentation" href="#"><span class="material-symbols-outlined text-lg">description</span>Documentation</a></nav></div><div class="px-2 text-body-sm text-on-surface-variant"><span>© 2024 Executive Studio</span></div><main class="w-full pl-64 pt-16 bg-surface min-h-[calc(100vh-140px)]"><div class="flex flex-col w-full pb-24">
+<!-- Breadcrumb & Top Header -->
+<div class="px-space-xl pt-space-xl pb-space-lg flex flex-col gap-space-sm">
+<div class="flex items-center gap-2 font-label-md text-on-surface-variant">
+<span>Multichannel Editorial</span>
+<span class="material-symbols-outlined text-sm">chevron_right</span>
+<span class="text-primary font-bold">Content Repurpose Studio</span>
+</div>
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+<div>
+<h1 class="font-headline-xl text-on-surface">Content Repurpose Studio</h1>
+<p class="font-body-md text-on-surface-variant">Studio Pipeline Orchestrator with Whisper-v3 + dual-pass YUV engine indicator, 4.8x target density.</p>
+</div>
+<!-- GPU & System Indicators -->
+<div class="flex items-center gap-space-md bg-surface-container-lowest p-2 rounded-full shadow-sm">
+<div class="flex items-center gap-2 px-3 py-1 bg-primary-fixed/30 rounded-full">
+<span class="material-symbols-outlined text-primary text-lg">memory</span>
+<span class="font-label-md text-primary font-bold">1,420 / 2,000 GPU sec</span>
+</div>
+<div class="flex items-center gap-2 px-3 py-1 bg-surface-container rounded-full">
+<span class="material-symbols-outlined text-surface-tint text-lg">bolt</span>
+<span class="font-label-md text-on-surface">Whisper-v3 + YUV</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Top Alert Banner -->
+<div class="px-space-xl mb-space-lg">
+<div class="bg-secondary-fixed/55 p-space-md rounded-lg flex items-start gap-space-md shadow-sm" role="alert">
+<span class="material-symbols-outlined text-secondary text-2xl mt-0.5" style="font-variation-settings: 'FILL' 1;">warning</span>
+<div class="flex-1">
+<h4 class="font-headline-sm text-on-secondary-fixed font-bold">Audio Stream Drift Detected in Section 2 (08:22)</h4>
+<p class="font-body-sm text-on-secondary-fixed-variant mt-1">Repurpose Studio auto-resynced speech alignment using Whisper-Large timestamp anchors. Keyframes re-anchored at 08:22.410 without audio pitch distortion.</p>
+</div>
+<button class="px-3 py-1.5 bg-secondary text-on-secondary rounded-full font-label-md hover:bg-secondary-container transition-all">Dismiss</button>
+</div>
+</div>
+<!-- Main Grid Layout -->
+<div class="px-space-xl grid grid-cols-1 lg:grid-cols-3 gap-space-lg items-start">
+<!-- 1. Source Ingestion Panel -->
+<div class="bg-surface-container-lowest p-space-lg rounded-lg shadow-sm flex flex-col gap-space-lg">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-on-surface font-bold flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">source</span>
+          Source Ingestion
+        </h3>
+<span class="font-label-md bg-surface-container px-2.5 py-1 rounded-full text-on-surface-variant">Active Stream</span>
+</div>
+<!-- Selector Tabs -->
+<div class="flex bg-surface-container p-1 rounded-full">
+<button class="flex-1 py-2 rounded-full bg-surface-container-lowest text-primary font-label-md shadow-sm">Video / MP3</button>
+<button class="flex-1 py-2 rounded-full text-on-surface-variant font-label-md hover:text-on-surface">Cloud URL</button>
+</div>
+<!-- Master Keynote Active Source Card -->
+<div class="relative bg-surface-container rounded-lg overflow-hidden group">
+<div class="h-48 bg-cover bg-center" data-alt="A cinematic widescreen view of an executive keynote speaker on a dimly lit futuristic stage with deep indigo lighting, glowing neural network data overlays, and a massive curved screen displaying complex financial graphs." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCMS-hpo7l7mECO-r0VlGLAbtujwPGF2kBJMPfFUtvIcXWtSP8RuusmpWvGwJ1UCKeNoNKQx9Pn2LU5rf5HM5uXxc7qosH4HkaQL-F3SkqiwQ6EcpwWvqTnw_xwz9J0iO2p9YfNGRC4tb8wdnCqqhFYR9fEFZ1S87-8hKMkRQAny-5p8EHrrHVtFPXE9QLeNAHR9kV_0Zza7tCZtvRZNgjDdvnqP7zlDBoJ0w1TNfdtKtfb55-Z2nCwM-aCY9p3WdE')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-4">
+<span class="font-label-md text-inverse-primary">MASTER KEYNOTE — Q4_STRATEGY_FINAL.MP4</span>
+<h4 class="font-headline-sm text-white">AI Transformation &amp; Autonomous Systems</h4>
+</div>
+<button class="absolute top-3 right-3 p-2 bg-black/40 backdrop-blur-md rounded-full text-white hover:bg-black/60 transition-all">
+<span class="material-symbols-outlined text-sm">fullscreen</span>
+</button>
+</div>
+<!-- Audio Peak Spectral Graph -->
+<div class="flex flex-col gap-2">
+<div class="flex justify-between items-center text-label-md text-on-surface-variant">
+<span>Audio Spectrum (-14.2 LUFS target)</span>
+<span class="text-primary font-bold">Optimal</span>
+</div>
+<div class="h-16 bg-surface-container rounded-lg flex items-end gap-1 p-2">
+<div class="flex-1 bg-primary/40 rounded-t h-4"></div>
+<div class="flex-1 bg-primary/60 rounded-t h-8"></div>
+<div class="flex-1 bg-primary rounded-t h-12"></div>
+<div class="flex-1 bg-primary/80 rounded-t h-6"></div>
+<div class="flex-1 bg-secondary rounded-t h-16" title="Drift point"></div>
+<div class="flex-1 bg-primary/90 rounded-t h-10"></div>
+<div class="flex-1 bg-primary/50 rounded-t h-7"></div>
+<div class="flex-1 bg-primary/70 rounded-t h-9"></div>
+<div class="flex-1 bg-primary/30 rounded-t h-5"></div>
+<div class="flex-1 bg-primary/80 rounded-t h-11"></div>
+</div>
+</div>
+<!-- Active Clip Window Scrubber -->
+<div class="flex flex-col gap-2">
+<div class="flex justify-between text-label-md text-on-surface-variant">
+<span>Clip Window: 04:15 - 18:40</span>
+<span>Marker: 'Agentic Loop'</span>
+</div>
+<div class="relative h-3 bg-surface-container rounded-full overflow-hidden">
+<div class="absolute left-1/4 right-1/3 h-full bg-primary rounded-full"></div>
+</div>
+<div class="flex justify-between font-label-sm text-on-surface-variant">
+<span>00:00</span>
+<span>24:50</span>
+</div>
+</div>
+</div>
+<!-- 2. Target Output Formats -->
+<div class="bg-surface-container-lowest p-space-lg rounded-lg shadow-sm flex flex-col gap-space-lg">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-on-surface font-bold flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">output</span>
+          Target Output Formats
+        </h3>
+<span class="font-label-md bg-primary-fixed text-on-primary-fixed px-2.5 py-1 rounded-full">4 Formats Ready</span>
+</div>
+<!-- Output Formats List -->
+<div class="flex flex-col gap-space-md">
+<!-- Format 1 -->
+<div class="p-space-md bg-surface-container rounded-lg flex flex-col gap-2 hover:bg-surface-container-high transition-all cursor-pointer">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-on-surface font-bold">YouTube Shorts</span>
+<span class="font-label-md bg-primary text-on-primary px-2 py-0.5 rounded-full">9:16</span>
+</div>
+<p class="font-body-sm text-on-surface-variant">~45s auto-cut, Smart Face Tracking with center framing algorithms.</p>
+<div class="flex gap-2 mt-1">
+<span class="font-label-sm bg-surface-container-lowest px-2 py-0.5 rounded text-primary">High Retention</span>
+<span class="font-label-sm bg-surface-container-lowest px-2 py-0.5 rounded text-on-surface-variant">Auto-Captions</span>
+</div>
+</div>
+<!-- Format 2 -->
+<div class="p-space-md bg-surface-container rounded-lg flex flex-col gap-2 hover:bg-surface-container-high transition-all cursor-pointer">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-on-surface font-bold">TikTok Reel</span>
+<span class="font-label-md bg-secondary text-on-secondary px-2 py-0.5 rounded-full">9:16</span>
+</div>
+<p class="font-body-sm text-on-surface-variant">Hook Score: <strong class="text-secondary">94/100</strong>, Dynamic Word-by-Word Kinetic Subs.</p>
+<div class="flex gap-2 mt-1">
+<span class="font-label-sm bg-surface-container-lowest px-2 py-0.5 rounded text-secondary">Viral Hook</span>
+<span class="font-label-sm bg-surface-container-lowest px-2 py-0.5 rounded text-on-surface-variant">B-Roll Insert</span>
+</div>
+</div>
+<!-- Format 3 -->
+<div class="p-space-md bg-surface-container rounded-lg flex flex-col gap-2 hover:bg-surface-container-high transition-all cursor-pointer">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-on-surface font-bold">LinkedIn Carousel</span>
+<span class="font-label-md bg-surface-container-high text-on-surface px-2 py-0.5 rounded-full">4:5</span>
+</div>
+<p class="font-body-sm text-on-surface-variant">8-slide architectural deck generated from transcript semantic clustering.</p>
+<div class="flex gap-2 mt-1">
+<span class="font-label-sm bg-surface-container-lowest px-2 py-0.5 rounded text-primary">Executive Summary</span>
+</div>
+</div>
+<!-- Format 4 -->
+<div class="p-space-md bg-surface-container rounded-lg flex flex-col gap-2 hover:bg-surface-container-high transition-all cursor-pointer">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-on-surface font-bold">Technical Brief &amp; Code</span>
+<span class="font-label-md bg-surface-container-high text-on-surface px-2 py-0.5 rounded-full">Markdown</span>
+</div>
+<p class="font-body-sm text-on-surface-variant">Extracted code snippets, architecture diagrams, and clean markdown export.</p>
+</div>
+</div>
+<!-- Primary Action Button -->
+<button class="w-full h-12 bg-primary text-on-primary rounded-full font-label-md font-bold flex items-center justify-center gap-2 hover:bg-surface-tint transition-all shadow-md">
+<span class="material-symbols-outlined">auto_awesome</span>
+        Run Sophia Repurpose Pipeline (4 Credits)
+      </button>
+</div>
+<!-- 3. Processing & Preview Section -->
+<div class="bg-surface-container-lowest p-space-lg rounded-lg shadow-sm flex flex-col gap-space-lg">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-on-surface font-bold flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">psychology</span>
+          Neural Pipeline &amp; Preview
+        </h3>
+<span class="font-label-md text-primary animate-pulse flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+          Processing
+        </span>
+</div>
+<!-- Active Neural Transformation Pipeline progress card -->
+<div class="bg-primary-fixed/20 p-space-md rounded-lg flex flex-col gap-3 border border-primary-fixed">
+<div class="flex justify-between items-center">
+<span class="font-label-md text-primary font-bold">Stage 2/4 Active</span>
+<span class="font-label-sm text-on-surface-variant">45% Complete</span>
+</div>
+<p class="font-body-md text-on-surface font-medium">Transcribing &amp; Segmenting Semantic Hooks...</p>
+<div class="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full w-[45%] transition-all duration-500"></div>
+</div>
+</div>
+<!-- Live Preview Card for YouTube Shorts -->
+<div class="flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-on-surface">Live Preview: YouTube Short</span>
+<div class="flex items-center gap-1 bg-surface-container px-2 py-1 rounded-full text-label-md">
+<span class="material-symbols-outlined text-sm text-primary" style="font-variation-settings: 'FILL' 1;">verified</span>
+<span>Confidence: 98.4%</span>
+</div>
+</div>
+<!-- 9:16 Preview Container -->
+<div class="relative w-full aspect-[9/16] max-h-[320px] bg-surface-container rounded-lg overflow-hidden flex items-center justify-center group shadow-sm">
+<div class="absolute inset-0 bg-cover bg-center" data-alt="Vertical 9:16 mobile video frame showing an executive speaker perfectly centered in a professional studio setting, with kinetic typography overlays displaying key highlights in bright white and indigo." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuB_dYL_6OMMCkX43iIJ7rsaTZVp_WejxkxJmCAw0_1csa1rM-qbQqndZF1ecXlJtPkVtKITWrvGkX2UaseRlnkgSinlZ_6v7QTMkYNY0m6uvrrHq2sKDkrfFgaHAdKyY2LUa3nXNp2pQQjjuKgJFz8VdUOcel4NgB8qFyVUIeLVmk8pxOUwfw170lbmXowBuTttkobGqKZmkq1UL0J4tS68QCoY2V-6tx0duAnd0jG3BCVPcgGNxNEegM-wKmehfxg')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 flex flex-col justify-between p-4">
+<div class="flex justify-between items-center">
+<span class="font-label-sm bg-black/40 backdrop-blur-md text-white px-2 py-1 rounded-full">Speaker Centered</span>
+<span class="font-label-sm bg-primary text-on-primary px-2 py-1 rounded-full">0:38 / 0:45</span>
+</div>
+<div class="text-center">
+<p class="font-headline-sm text-white font-bold drop-shadow-md">"Autonomous systems are reshaping enterprise velocity."</p>
+</div>
+</div>
+</div>
+<!-- Refine & Export buttons -->
+<div class="grid grid-cols-2 gap-3 mt-2">
+<button class="h-11 bg-surface-container text-on-surface rounded-full font-label-md font-bold hover:bg-surface-container-high transition-all flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm">tune</span>
+            Refine Cuts
+          </button>
+<button class="h-11 bg-primary text-on-primary rounded-full font-label-md font-bold hover:bg-surface-tint transition-all flex items-center justify-center gap-2 shadow-sm">
+<span class="material-symbols-outlined text-sm">download</span>
+            Export Clip
+          </button>
+</div>
+</div>
+</div>
+</div>
+</div></main></aside></body></html>

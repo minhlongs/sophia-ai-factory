@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100%;margin:0;padding:0;min-height:100%;}body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-background": "#181445", "primary-container": "#4338ca", "surface": "#fcf8ff", "on-primary-fixed": "#100069", "on-tertiary-fixed": "#331200", "outline-variant": "#c7c4d7", "primary-fixed-dim": "#c3c0ff", "on-surface-variant": "#464554", "on-primary-container": "#c1beff", "surface-container-lowest": "#ffffff", "on-primary-fixed-variant": "#372abf", "primary": "#2a14b4", "outline": "#777586", "on-tertiary-fixed-variant": "#763300", "surface-container": "#efebff", "on-tertiary": "#ffffff", "surface-container-low": "#f6f2ff", "secondary-fixed": "#e2dfff", "tertiary": "#632900", "surface-dim": "#dad6ff", "on-secondary-fixed-variant": "#3b35a7", "inverse-on-surface": "#f3eeff", "surface-container-highest": "#e3dfff", "error-container": "#ffdad6", "inverse-surface": "#2d2a5b", "tertiary-fixed": "#ffdbca", "on-secondary-fixed": "#0f0069", "surface-variant": "#e3dfff", "on-secondary-container": "#231791", "tertiary-fixed-dim": "#ffb68e", "surface-tint": "#5148d7", "surface-bright": "#fcf8ff", "on-error": "#ffffff", "on-tertiary-container": "#ffb389", "secondary-fixed-dim": "#c3c0ff", "on-primary": "#ffffff", "inverse-primary": "#c3c0ff", "on-surface": "#181445", "surface-container-high": "#e9e5ff", "on-error-container": "#93000a", "on-secondary": "#ffffff", "primary-fixed": "#e3dfff", "secondary-container": "#8f8bff", "secondary": "#544fc0", "error": "#ba1a1a", "tertiary-container": "#873b00", "background": "#fcf8ff" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "margin": "3rem", "space-xs": "0.25rem", "gutter": "1.5rem", "margin-tablet": "2rem", "margin-mobile": "1rem", "space-lg": "1.5rem", "space-sm": "0.5rem", "space-xl": "2.5rem", "gutter-mobile": "1rem", "space-md": "1rem" }, "fontFamily": { "body-sm": ["Plus Jakarta Sans"], "headline-lg-mobile": ["Plus Jakarta Sans"], "headline-lg": ["Plus Jakarta Sans"], "label-sm": ["JetBrains Mono"], "body-md": ["Plus Jakarta Sans"], "body-lg": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "display-lg": ["Plus Jakarta Sans"], "label-lg": ["JetBrains Mono"], "headline-md": ["Plus Jakarta Sans"], "label-md": ["JetBrains Mono"] }, "fontSize": { "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }], "headline-lg-mobile": ["28px", { "lineHeight": "36px", "fontWeight": "700" }], "headline-lg": ["36px", { "lineHeight": "44px", "fontWeight": "700" }], "label-sm": ["10px", { "lineHeight": "14px", "fontWeight": "500" }], "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }], "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }], "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }], "display-lg": ["56px", { "lineHeight": "68px", "fontWeight": "700" }], "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }], "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }], "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-on-surface flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(30,27,75,0.04)]"><div class="h-16 px-gutter-mobile flex items-center justify-between gap-space-xs"><div class="flex items-center gap-space-sm"><div class="flex items-center gap-1.5"><div class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-on-primary shadow-sm"><span class="material-symbols-outlined text-[18px]">neurology</span></div><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Sophia</span></div><span class="h-6 px-2 rounded-full bg-surface-container text-primary-container font-label-sm text-label-sm flex items-center justify-center border border-primary-container/10">D-Async</span></div><div class="flex items-center gap-space-xs"><button aria-label="Language Toggle" class="h-11 px-2.5 rounded-full flex items-center justify-center gap-1 bg-surface-container-low text-on-surface-variant hover:text-on-surface" type="button"><span class="font-label-md text-label-md font-semibold text-primary-container">VI</span><span class="font-label-sm text-label-sm text-outline">/</span><span class="font-label-md text-label-md text-on-surface-variant">EN</span></button><button aria-label="Account profile" class="w-11 h-11 flex items-center justify-center rounded-full hover:bg-surface-container-low" type="button"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></button></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-20 bg-surface px-gutter-mobile"><div class="flex flex-col w-full pb-6 space-y-4">
+<!-- TOP TELEMETRY & STATUS BAR -->
+<section class="flex flex-col gap-2 pt-2">
+<div class="flex items-center justify-between gap-2 overflow-x-auto py-1">
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-primary-container">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-semibold">TRACK D-ASYNC · SPEC V2.4</span>
+</div>
+<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px] text-primary">verified_user</span>
+<span class="font-label-sm text-label-sm font-medium">SHA-256 Validated</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant px-1">
+<div class="flex items-center gap-1 font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px] text-tertiary">bolt</span>
+<span>SG-01 Enclave (14ms)</span>
+</div>
+<span class="font-label-sm text-label-sm text-outline">·</span>
+<div class="font-label-sm text-label-sm">
+<span>SLA: <strong class="text-on-surface font-semibold">Zero-Meeting</strong></span>
+</div>
+<span class="font-label-sm text-label-sm text-outline">·</span>
+<div class="font-label-sm text-label-sm text-primary-container font-medium">
+<span>VN / EN Dual-Core</span>
+</div>
+</div>
+</section>
+<!-- HERO SECTION -->
+<section class="bg-surface-container-lowest rounded-[28px] p-5 shadow-sm space-y-4">
+<div class="space-y-2">
+<div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px]">code_blocks</span>
+<span>Productized B2B Video &amp; Engineering Content</span>
+</div>
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface tracking-tight font-bold">
+        Productized Technical Content, Delivered with <span class="text-primary-container">Cryptographic Provenance</span>.
+      </h1>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+        Dịch vụ sản xuất nội dung kỹ thuật B2B bất đồng bộ — Video tóm tắt kiến trúc hệ thống, hướng dẫn API, và tài liệu kỹ thuật chuyên sâu bàn giao trọn gói kèm bằng chứng mã hóa, không cần họp hành tốn thời gian.
+      </p>
+</div>
+<!-- Stacked Action Buttons -->
+<div class="flex flex-col gap-2.5 pt-1">
+<a class="h-[46px] w-full px-6 rounded-full bg-primary-container text-on-primary font-body-md text-body-md font-semibold flex items-center justify-center gap-2 shadow-sm hover:opacity-95 active:scale-[0.99] transition-all" href="#client-portal">
+<span>Inspect Client Review Portal</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</a>
+<a class="h-[46px] w-full px-6 rounded-full bg-surface-container text-primary-container font-body-md text-body-md font-semibold flex items-center justify-center gap-2 hover:bg-surface-container-high transition-colors" href="#handover-checklist">
+<span class="material-symbols-outlined text-[18px]">fact_check</span>
+<span>View Handover Checklist (6-Point)</span>
+</a>
+</div>
+<!-- Micro-telemetry horizontal chip row -->
+<div class="pt-2 flex items-center gap-1.5 overflow-x-auto pb-1">
+<div class="flex-shrink-0 px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px] text-primary-container">dns</span>
+<span>SG-01 (14ms)</span>
+</div>
+<div class="flex-shrink-0 px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px] text-tertiary">videocam</span>
+<span>1080p / 4K ProRes</span>
+</div>
+<div class="flex-shrink-0 px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px] text-primary">schedule_send</span>
+<span>Zero-Meeting SLA</span>
+</div>
+<div class="flex-shrink-0 px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px] text-secondary">security</span>
+<span>Decree 13 Compliant</span>
+</div>
+</div>
+</section>
+<!-- 4-STAGE ASYNCHRONOUS ENGINEERING DELIVERY -->
+<section class="space-y-3">
+<div class="px-1 flex items-center justify-between">
+<div>
+<p class="font-label-sm text-label-sm text-primary-container font-semibold uppercase tracking-wider">Zero-Meeting Pipeline</p>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">4-Stage Asynchronous Delivery</h2>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">SPEC V2.4</span>
+</div>
+<!-- Stepper Container -->
+<div class="bg-surface-container-lowest rounded-[28px] p-5 shadow-sm space-y-4">
+<!-- Step 01 -->
+<div class="flex items-start gap-3">
+<div class="flex flex-col items-center">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary font-label-md text-label-md font-bold flex items-center justify-center">
+            01
+          </div>
+<div class="w-0.5 h-16 bg-surface-container-highest my-1"></div>
+</div>
+<div class="flex-1 space-y-1.5 pt-0.5">
+<div class="flex items-center justify-between">
+<h3 class="font-body-md text-body-md text-on-surface font-semibold">Brief &amp; Repo Ingestion</h3>
+<span class="font-label-sm text-label-sm text-primary font-medium">Stage 01</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Ingest OpenAPI 3.1 YAML/JSON specs, GitHub commit SHAs, architecture RFCs, and Figma assets via secure CLI. AST parser extracts verified endpoints without kickoff calls.
+          </p>
+<div class="flex flex-wrap gap-1.5 pt-1">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-surface-container text-primary font-medium">git clone</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">OpenAPI 3.1</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">AST Parser</span>
+</div>
+</div>
+</div>
+<!-- Step 02 -->
+<div class="flex items-start gap-3">
+<div class="flex flex-col items-center">
+<div class="w-8 h-8 rounded-full bg-surface-container text-primary-container font-label-md text-label-md font-bold flex items-center justify-center">
+            02
+          </div>
+<div class="w-0.5 h-16 bg-surface-container-highest my-1"></div>
+</div>
+<div class="flex-1 space-y-1.5 pt-0.5">
+<div class="flex items-center justify-between">
+<h3 class="font-body-md text-body-md text-on-surface font-semibold">Automated Script &amp; Code Checks</h3>
+<span class="font-label-sm text-label-sm text-tertiary font-medium">Stage 02</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Multi-turn technical LLM synthesis with factual AST code verification. Dual-track bilingual phoneme synthesis (VN/EN) guarantees exact technical terminology without mispronunciations.
+          </p>
+<div class="flex flex-wrap gap-1.5 pt-1">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">Factual Validation</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-surface-container text-primary font-medium">Dual-Track VTT</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">AST Verified</span>
+</div>
+</div>
+</div>
+<!-- Step 03 -->
+<div class="flex items-start gap-3">
+<div class="flex flex-col items-center">
+<div class="w-8 h-8 rounded-full bg-surface-container text-primary-container font-label-md text-label-md font-bold flex items-center justify-center">
+            03
+          </div>
+<div class="w-0.5 h-16 bg-surface-container-highest my-1"></div>
+</div>
+<div class="flex-1 space-y-1.5 pt-0.5">
+<div class="flex items-center justify-between">
+<h3 class="font-body-md text-body-md text-on-surface font-semibold">Client Review Portal</h3>
+<span class="font-label-sm text-label-sm text-primary-container font-semibold">Active Portal</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Token-gated web terminal access at <code class="font-label-sm text-label-sm bg-surface-container px-1 py-0.5 rounded text-primary">/api/client-review/[token]</code>. Leave frame-accurate timestamp notes or trigger one-click Ed25519 cryptographic approval.
+          </p>
+<div class="flex flex-wrap gap-1.5 pt-1">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-surface-container text-primary font-medium">Token-Gated</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">Timestamp Notes</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">Single-Click OK</span>
+</div>
+</div>
+</div>
+<!-- Step 04 -->
+<div class="flex items-start gap-3">
+<div class="flex flex-col items-center">
+<div class="w-8 h-8 rounded-full bg-surface-container text-primary-container font-label-md text-label-md font-bold flex items-center justify-center">
+            04
+          </div>
+</div>
+<div class="flex-1 space-y-1.5 pt-0.5">
+<div class="flex items-center justify-between">
+<h3 class="font-body-md text-body-md text-on-surface font-semibold">Signed Provenance Bundle</h3>
+<span class="font-label-sm text-label-sm text-secondary font-medium">Final State</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Tamper-evident release bundle with 4K ProRes/AV1 masters, Markdown scripts, precise commit citations, and an immutable SHA-256 ledger checksum delivered to your BYOK R2 bucket.
+          </p>
+<div class="flex flex-wrap gap-1.5 pt-1">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-surface-container text-primary font-medium">SHA-256 Ledger</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">Zero-Egress R2</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">100% Client IP</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- CLIENT REVIEW PORTAL INTERACTIVE MOCKUP CARD -->
+<section class="space-y-2" id="client-portal">
+<div class="px-1 flex items-center justify-between">
+<div>
+<p class="font-label-sm text-label-sm text-primary-container font-semibold uppercase tracking-wider">Live Mockup · Step 03</p>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Client Review Portal</h2>
+</div>
+<div class="flex items-center gap-1 font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-amber-50 text-amber-800">
+<span class="material-symbols-outlined text-[13px]">timer</span>
+<span>TTL 67h 14m</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-[28px] p-4 shadow-md space-y-3.5">
+<!-- Ephemeral Token & Security Badge -->
+<div class="flex items-center justify-between gap-2 px-1">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">Authenticated Session: Ed25519 Verified</span>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-surface-container text-primary-container font-medium">TLS 1.3 Strict</span>
+</div>
+<!-- Browser Mock URL Input -->
+<div class="flex items-center gap-2 bg-surface-container px-3 py-2 rounded-xl text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] text-primary-container">lock</span>
+<span class="font-label-sm text-label-sm truncate flex-1 text-on-surface select-all">
+          factory.sophia.ai/api/client-review/tok_7f9b2c89e14a
+        </span>
+<button aria-label="Copy review link" class="flex items-center text-outline hover:text-on-surface" type="button">
+<span class="material-symbols-outlined text-[16px]">content_copy</span>
+</button>
+</div>
+<!-- Embedded Video Preview Container -->
+<div class="rounded-2xl overflow-hidden bg-on-background text-inverse-on-surface flex flex-col relative shadow-inner">
+<!-- Top bar of video player -->
+<div class="px-3 py-2 bg-inverse-surface/80 flex items-center justify-between text-surface-dim font-label-sm text-label-sm">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+<span class="ml-1 text-surface-tint font-mono">ENCLAVE_KERNEL.rs</span>
+</div>
+<span class="px-1.5 py-0.2 bg-primary/20 text-on-primary-container rounded text-[9px] font-mono">1080p 60fps</span>
+</div>
+<!-- Simulated code terminal screen overlay -->
+<div class="p-3 font-mono text-[11px] leading-relaxed text-slate-300 space-y-1">
+<div class="text-indigo-300 font-semibold">// Architecture Brief: Kernel Attestation</div>
+<div class="text-emerald-400">pub async fn verify_client_signature(token: &amp;Ed25519Token) -&gt; Result&lt;EnclaveOk&gt; {</div>
+<div class="pl-3 text-slate-300">let enclave_digest = sha256::digest(token.payload());</div>
+<div class="pl-3 text-amber-300">assert_eq!(enclave_digest, "9fa0..bb3c", "Zero-trust breach!");</div>
+<div class="pl-3 text-indigo-200">Enclave::commit_audit_trail(&amp;enclave_digest).await</div>
+<div class="text-emerald-400">}</div>
+</div>
+<!-- Video Player Overlay Scrim & Dual-Track Subtitle Bar -->
+<div class="bg-inverse-surface/90 p-2.5 flex flex-col gap-1.5 mt-2">
+<div class="flex items-center justify-between text-surface-dim font-label-sm text-label-sm">
+<span class="text-on-primary-container font-semibold">Dual-Track Subtitle (Phonetic Synced)</span>
+<span class="text-surface-tint">CC: VN / EN Active</span>
+</div>
+<div class="bg-inverse-surface rounded-lg p-2 space-y-1">
+<p class="font-body-sm text-body-sm text-on-primary flex items-start gap-1">
+<span class="font-label-sm text-label-sm px-1 py-0.2 rounded bg-primary text-on-primary text-[9px] mt-0.5">EN</span>
+<span>"All API keys remain client-side, verified in zero-knowledge enclave."</span>
+</p>
+<p class="font-body-sm text-body-sm text-surface-variant flex items-start gap-1">
+<span class="font-label-sm text-label-sm px-1 py-0.2 rounded bg-surface-container-highest text-on-surface-variant text-[9px] mt-0.5">VI</span>
+<span>"Toàn bộ API key đều lưu trữ phía client, xác thực qua enclave ZK."</span>
+</p>
+</div>
+<!-- Audio Waveform / Scrubber Bar -->
+<div class="space-y-1 pt-1">
+<div class="flex items-center justify-between font-label-sm text-label-sm text-surface-dim">
+<span class="font-mono text-on-primary-container">02:14 / 04:30</span>
+<span class="font-mono text-amber-300 font-semibold">48.2% Reviewed</span>
+</div>
+<!-- Progress Line with simulated audio bars -->
+<div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden flex items-center">
+<div class="bg-primary-container h-full w-[48%] relative"></div>
+<div class="w-1.5 h-3 bg-on-primary rounded-full -ml-1 shadow-sm"></div>
+<div class="bg-slate-600 h-full w-[52%]"></div>
+</div>
+<div class="flex justify-between items-center h-2 pt-0.5 px-1 opacity-70">
+<span class="w-0.5 h-1.5 bg-slate-400"></span>
+<span class="w-0.5 h-2 bg-indigo-400"></span>
+<span class="w-0.5 h-2.5 bg-indigo-300"></span>
+<span class="w-0.5 h-1.5 bg-indigo-400"></span>
+<span class="w-0.5 h-2 bg-indigo-200"></span>
+<span class="w-0.5 h-2.5 bg-slate-400"></span>
+<span class="w-0.5 h-1.5 bg-slate-500"></span>
+<span class="w-0.5 h-2 bg-slate-500"></span>
+<span class="w-0.5 h-2.5 bg-slate-500"></span>
+</div>
+</div>
+</div>
+</div>
+<!-- Reviewer Metadata -->
+<div class="flex items-center justify-between text-on-surface-variant bg-surface-container-low p-2.5 rounded-xl">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-full bg-primary-container flex items-center justify-center text-on-primary font-bold text-xs">
+            CT
+          </div>
+<div>
+<p class="font-body-sm text-body-sm font-semibold text-on-surface">Client Architecture Lead</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant font-mono">Session ID: #ed25519-8a901f</p>
+</div>
+</div>
+<div class="text-right">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold font-mono">
+            Signed 256-bit
+          </span>
+</div>
+</div>
+<!-- 2 Timestamped Inline Comments -->
+<div class="space-y-2">
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold px-1">
+          Asynchronous Review Feed (2 Inline Notes)
+        </p>
+<div class="bg-surface-container-low rounded-xl p-3 space-y-1">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm font-mono px-2 py-0.5 rounded bg-surface-container-highest text-primary-container font-semibold">00:45</span>
+<span class="font-label-sm text-label-sm text-outline">Lead Architect · 2h ago</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface">
+            "Code snippet matches commit <code class="font-label-sm text-label-sm bg-surface-container px-1 py-0.5 rounded font-mono text-primary font-semibold">8f3b29c</code> exactly on main branch. Perfect visual timing."
+          </p>
+</div>
+<div class="bg-surface-container-low rounded-xl p-3 space-y-1">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm font-mono px-2 py-0.5 rounded bg-surface-container-highest text-primary-container font-semibold">01:30</span>
+<span class="font-label-sm text-label-sm text-outline">VN Localization Engineer · 45m ago</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface">
+            "Vietnamese technical tone cadence verified for enterprise release. Cloud-native terms kept intact."
+          </p>
+</div>
+</div>
+<!-- Review Action Buttons -->
+<div class="flex flex-col gap-2 pt-1">
+<button class="h-[46px] w-full px-6 rounded-full bg-primary-container text-on-primary font-body-md text-body-md font-semibold flex items-center justify-center gap-2 shadow-sm hover:opacity-95 active:scale-[0.99] transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+<span>Sign &amp; Approve Deliverable (Ed25519)</span>
+</button>
+<button class="h-[44px] w-full px-6 rounded-full bg-surface-container text-on-surface font-body-md text-body-md font-medium flex items-center justify-center gap-2 hover:bg-surface-container-high transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px] text-tertiary">edit_note</span>
+<span>Request Asynchronous Revision</span>
+</button>
+</div>
+<!-- Micro disclaimer -->
+<p class="font-label-sm text-label-sm text-center text-on-surface-variant leading-tight px-2">
+        Cryptographic sign-off commits approval hash to immutable provenance audit trail. Zero meetings required.
+      </p>
+</div>
+</section>
+<!-- 6-ITEM PRODUCTION HANDOVER CHECKLIST -->
+<section class="space-y-3" id="handover-checklist">
+<div class="px-1 flex items-center justify-between">
+<div>
+<p class="font-label-sm text-label-sm text-primary-container font-semibold uppercase tracking-wider">Audit Protocol</p>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">6-Item Handover Checklist</h2>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold font-mono">100% COMPLETE</span>
+</div>
+<div class="space-y-2">
+<!-- Item 1 -->
+<div class="bg-surface-container-lowest rounded-[20px] p-3.5 shadow-sm flex items-start gap-3">
+<div class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mt-0.5 flex-shrink-0">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div class="flex-1 space-y-0.5">
+<div class="flex items-center justify-between">
+<h4 class="font-body-md text-body-md font-semibold text-on-surface">1. Master Video Assets</h4>
+<span class="font-label-sm text-label-sm font-mono text-primary">ProRes / AV1</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            1080p &amp; 4K ProRes 422 HQ archival masters plus Web-ready AV1/H.264 streams optimized for latency.
+          </p>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="bg-surface-container-lowest rounded-[20px] p-3.5 shadow-sm flex items-start gap-3">
+<div class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mt-0.5 flex-shrink-0">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div class="flex-1 space-y-0.5">
+<div class="flex items-center justify-between">
+<h4 class="font-body-md text-body-md font-semibold text-on-surface">2. Bilingual Captions</h4>
+<span class="font-label-sm text-label-sm font-mono text-primary">WebVTT / SRT</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Sidecar dual-track captions (VN &amp; EN) with exact phonetic alignment and zero diacritic line wrap conflicts.
+          </p>
+</div>
+</div>
+<!-- Item 3 -->
+<div class="bg-surface-container-lowest rounded-[20px] p-3.5 shadow-sm flex items-start gap-3">
+<div class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mt-0.5 flex-shrink-0">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div class="flex-1 space-y-0.5">
+<div class="flex items-center justify-between">
+<h4 class="font-body-md text-body-md font-semibold text-on-surface">3. Source Technical Scripts</h4>
+<span class="font-label-sm text-label-sm font-mono text-primary">MD + 48kHz Stem</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Markdown voiceover screenplay, UI animation timeline metadata, and standalone 48kHz neural voice stems.
+          </p>
+</div>
+</div>
+<!-- Item 4 -->
+<div class="bg-surface-container-lowest rounded-[20px] p-3.5 shadow-sm flex items-start gap-3">
+<div class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mt-0.5 flex-shrink-0">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div class="flex-1 space-y-0.5">
+<div class="flex items-center justify-between">
+<h4 class="font-body-md text-body-md font-semibold text-on-surface">4. Verification Manifest</h4>
+<span class="font-label-sm text-label-sm font-mono text-primary">Git Citations</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Direct mapping file correlating code snippets and architecture diagrams to specific GitHub commit hashes.
+          </p>
+</div>
+</div>
+<!-- Item 5 -->
+<div class="bg-surface-container-lowest rounded-[20px] p-3.5 shadow-sm flex items-start gap-3">
+<div class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mt-0.5 flex-shrink-0">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div class="flex-1 space-y-0.5">
+<div class="flex items-center justify-between">
+<h4 class="font-body-md text-body-md font-semibold text-on-surface">5. Commercial Clearance</h4>
+<span class="font-label-sm text-label-sm font-mono text-primary">Perpetual IP</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            100% Client-Owned perpetual commercial IP certificate, zero recurring seat licenses, full worldwide rights.
+          </p>
+</div>
+</div>
+<!-- Item 6 -->
+<div class="bg-surface-container-lowest rounded-[20px] p-3.5 shadow-sm flex items-start gap-3">
+<div class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mt-0.5 flex-shrink-0">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div class="flex-1 space-y-0.5">
+<div class="flex items-center justify-between">
+<h4 class="font-body-md text-body-md font-semibold text-on-surface">6. Tamper-Proof Cryptographic Hash</h4>
+<span class="font-label-sm text-label-sm font-mono text-primary">SHA-256 Ledger</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Root merkle tree hash and SHA-256 deliverable checksum published to immutable Cloudflare edge ledger.
+          </p>
+</div>
+</div>
+</div>
+</section>
+<!-- CRYPTOGRAPHIC TERMINAL LOG -->
+<section class="space-y-2">
+<div class="px-1 flex items-center justify-between">
+<div>
+<p class="font-label-sm text-label-sm text-primary-container font-semibold uppercase tracking-wider">Provenance Ledger</p>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Cryptographic Terminal Log</h2>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono">JSON</span>
+</div>
+<div class="bg-surface-container-lowest rounded-[28px] p-4 shadow-sm space-y-3">
+<div class="flex items-center justify-between border-b pb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">terminal</span>
+<span class="font-label-md text-label-md font-mono text-on-surface font-semibold">provenance-manifest.json</span>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono font-medium">ED25519-SIGNED</span>
+</div>
+<!-- JSON Syntax Block -->
+<div class="bg-surface-container rounded-xl p-3 font-mono text-[11px] leading-5 text-on-surface overflow-x-auto">
+<div class="text-on-surface-variant">{</div>
+<div class="pl-3"><span class="text-primary-container">"bundle_id"</span>: <span class="text-indigo-600">"SOPHIA-ASYNC-2025-V2.4"</span>,</div>
+<div class="pl-3"><span class="text-primary-container">"client_node"</span>: <span class="text-indigo-600">"sg-cloud-01.sophia.internal"</span>,</div>
+<div class="pl-3"><span class="text-primary-container">"commit_sha"</span>: <span class="text-emerald-700">"7b22a89c9e0114f6"</span>,</div>
+<div class="pl-3"><span class="text-primary-container">"reviewer_signature"</span>: <span class="text-tertiary">"ed25519:3fe4..991a"</span>,</div>
+<div class="pl-3"><span class="text-primary-container">"deliverable_sha256"</span>: <span class="text-emerald-700">"9fa0bb3c..771d"</span>,</div>
+<div class="pl-3"><span class="text-primary-container">"decree_13_compliance"</span>: <span class="text-emerald-700">"PASSED_ZERO_PII"</span>,</div>
+<div class="pl-3"><span class="text-primary-container">"egress_boundary"</span>: <span class="text-indigo-600">"ISOLATED_BYOK_R2"</span></div>
+<div class="text-on-surface-variant">}</div>
+</div>
+<div class="pt-1">
+<button class="h-10 w-full px-4 rounded-full bg-surface-container text-primary-container font-label-md text-label-md font-semibold flex items-center justify-center gap-2 hover:bg-surface-container-high transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">fingerprint</span>
+<span>Verify SHA-256 Checksum on Edge</span>
+</button>
+</div>
+</div>
+</section>
+<!-- BOTTOM PILOT CTA CARD -->
+<section class="bg-primary-container text-on-primary rounded-[28px] p-5 shadow-lg space-y-4">
+<div class="space-y-1.5">
+<div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-on-primary/10 text-on-primary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px]">rocket_launch</span>
+<span>Asynchronous Engagement Model</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-primary font-bold">
+        Start a Track D-Async Delivery Pilot
+      </h3>
+<p class="font-body-md text-body-md text-on-primary-container leading-relaxed">
+        Test our zero-meeting technical delivery on a single API guide or architecture brief. Full commercial sovereignty, signed cryptographic provenance, and fixed 5-day turnaround.
+      </p>
+</div>
+<!-- Pilot CTA buttons -->
+<div class="flex flex-col gap-2 pt-1">
+<button class="h-[46px] w-full px-6 rounded-full bg-surface-container-lowest text-primary-container font-body-md text-body-md font-semibold flex items-center justify-center gap-2 hover:bg-surface shadow-sm active:scale-[0.99] transition-all" type="button">
+<span>Request Pilot Scope &amp; Consultation</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+<button class="h-[44px] w-full px-6 rounded-full bg-on-primary/10 text-on-primary font-body-md text-body-md font-medium flex items-center justify-center gap-2 hover:bg-on-primary/20 transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">visibility</span>
+<span>Inspect Sample Deliverable</span>
+</button>
+</div>
+<!-- Trust Badges -->
+<div class="pt-2 flex flex-wrap items-center justify-center gap-2 text-on-primary-container font-label-sm text-label-sm">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">gavel</span>
+<span>Vietnam Decree 13/2023/NĐ-CP</span>
+</div>
+<span>·</span>
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">shield</span>
+<span>ISO/IEC 27001 Aligned</span>
+</div>
+<span>·</span>
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">lock</span>
+<span>SOC 2 Type II BYOK</span>
+</div>
+</div>
+</section>
+<!-- COMPREHENSIVE FOOTER -->
+<footer class="pt-4 pb-2 space-y-4">
+<!-- Bilingual Engineering Guarantee Card -->
+<div class="bg-surface-container rounded-[20px] p-4 space-y-2">
+<div class="flex items-center gap-2 text-primary-container font-semibold">
+<span class="material-symbols-outlined text-[18px]">balance</span>
+<span class="font-body-md text-body-md">Cam Kết Kỹ Thuật Bất Đồng Bộ</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+        Chúng tôi loại bỏ hoàn toàn các cuộc họp hành kéo dài không hiệu quả. Mọi đóng góp kỹ thuật, kịch bản, và mã nguồn đều được kiểm tra tự động và bàn giao qua chữ ký điện tử mã hóa với quyền sở hữu 100% thuộc về doanh nghiệp của bạn.
+      </p>
+</div>
+<!-- Navigation links -->
+<div class="grid grid-cols-2 gap-4 px-2 py-1">
+<div class="space-y-2">
+<p class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">Platform</p>
+<ul class="space-y-1.5 font-body-sm text-body-sm text-on-surface-variant">
+<li><a class="hover:text-primary transition-colors" href="#">Track D-Async Spec</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">Client Review Token</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">Provenance Ledger</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">B2B Content Pricing</a></li>
+</ul>
+</div>
+<div class="space-y-2">
+<p class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">Compliance &amp; Legal</p>
+<ul class="space-y-1.5 font-body-sm text-body-sm text-on-surface-variant">
+<li><a class="hover:text-primary transition-colors" href="#">Nghị định 13/2023/NĐ-CP</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">Zero-Egress BYOK Policy</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">Ed25519 Sign-off Guide</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">Security Architecture</a></li>
+</ul>
+</div>
+</div>
+<!-- Copyright & Node Info -->
+<div class="pt-2 text-center space-y-1">
+<p class="font-label-sm text-label-sm text-outline font-mono">
+        SOPHIA AI FACTORY · SG-01 ENCLAVE · COMMIT #7B22A89
+      </p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+        © 2025 Sophia AI Factory. Tất cả quyền sở hữu trí tuệ được bảo lưu theo tiêu chuẩn quốc tế.
+      </p>
+</div>
+</footer>
+</div>
+<script>
+  // Simple micro-interaction for review actions
+  document.addEventListener('DOMContentLoaded', () => {
+    const approveBtn = document.querySelector('button:has(.material-symbols-outlined:contains("verified"))') || document.querySelector('button');
+    if (approveBtn) {
+      approveBtn.addEventListener('click', () => {
+        // Subtle haptic response feel
+        const originalText = approveBtn.innerHTML;
+        approveBtn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">refresh</span><span>Verifying Ed25519 Token...</span>';
+        setTimeout(() => {
+          approveBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">check_circle</span><span>Deliverable Approved & Signed</span>';
+          approveBtn.classList.remove('bg-primary-container');
+          approveBtn.classList.add('bg-emerald-700');
+        }, 800);
+      });
+    }
+  });
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/85 backdrop-blur-xl shadow-[0_-1px_12px_rgba(30,27,75,0.05)]" data-active-classes="text-primary-container font-semibold"><div class="flex justify-around items-center h-16 px-space-xs"><a aria-current="page" class="flex flex-col items-center justify-center gap-0.5 min-w-[56px] min-h-[44px] transition-colors text-primary-container font-semibold" data-path="services" href="#"><span class="material-symbols-outlined text-[22px]">dashboard_customize</span><span class="font-label-md text-label-md tracking-tight">Services</span></a><a class="flex flex-col items-center justify-center gap-0.5 min-w-[56px] min-h-[44px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="review" href="#"><span class="material-symbols-outlined text-[22px]">rate_review</span><span class="font-label-md text-label-md tracking-tight">Review</span></a><a class="flex flex-col items-center justify-center gap-0.5 min-w-[56px] min-h-[44px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="checklist" href="#"><span class="material-symbols-outlined text-[22px]">fact_check</span><span class="font-label-md text-label-md tracking-tight">Checklist</span></a><a class="flex flex-col items-center justify-center gap-0.5 min-w-[56px] min-h-[44px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="audit" href="#"><span class="material-symbols-outlined text-[22px]">verified_user</span><span class="font-label-md text-label-md tracking-tight">Audit</span></a></div></nav></body></html>

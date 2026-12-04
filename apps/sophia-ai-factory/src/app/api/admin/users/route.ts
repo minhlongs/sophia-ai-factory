@@ -1,0 +1,40 @@
+/**
+ * GET /api/admin/users — paginated/searchable admin user list.
+ *
+ * Auth: platform admin only via requireAdmin (RBAC).
+ * Delegates all data access to @/land/admin/users so behavior is shared
+ * across admin clients.
+ */
+
+import { NextRequest, NextResponse } from 'next/server';
+import { createServerClient, getD1 } from '@/seed/db/client';
+import { requireAdmin } from '@/seed/auth/admin';
+import { logger } from '@/seed/utils/logger-utility';
+import { listAdminUsers } from '@/land/admin/users';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET(request: NextRequest) {
+  const auth = await requireAdmin(request);
+  if (auth instanceof Response) return auth;
+
+  try {
+    const db = await getD1();
+    if (!db) {
+      return NextResponse.json(
+        { success: false, error: 'Database unavailable' },
+        { status: 503 },
+      );
+    }
+    const { searchParams } = new URL(request.url);
+    const result = await listAdminUsers(createServerClient(db), {
+      page: searchParams.get('page') ?? undefined,
+      pageSize: searchParams.get('pageSize') ?? undefined,
+      search: searchParams.get('search') ?? undefined,
+    });
+    return NextResponse.json({ success: true, data: result });
+  } catch (err) {
+    logger.error('[admin/users GET] Failed', err instanceof Error ? err : undefined);
+    return NextResponse.json({ success: false, error: 'Failed to list users' }, { status: 500 });
+  }
+}

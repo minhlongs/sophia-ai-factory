@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_blank" name="shell-type"/><title>Sophia AI Factory</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-secondary-fixed-variant": "#3b35a7", "surface-container-high": "#e9e5ff", "surface-bright": "#fcf8ff", "tertiary": "#632900", "primary-container": "#4338ca", "background": "#fcf8ff", "on-error": "#ffffff", "secondary": "#544fc0", "inverse-on-surface": "#f3eeff", "on-error-container": "#93000a", "error": "#ba1a1a", "secondary-fixed-dim": "#c3c0ff", "primary-fixed": "#e3dfff", "on-primary-container": "#c1beff", "on-secondary-container": "#231791", "on-tertiary-fixed": "#331200", "surface-container-lowest": "#ffffff", "surface-container-highest": "#e3dfff", "surface-dim": "#dad6ff", "surface-variant": "#e3dfff", "error-container": "#ffdad6", "surface-container": "#efebff", "on-surface-variant": "#464554", "on-secondary": "#ffffff", "tertiary-fixed-dim": "#ffb68e", "outline": "#777586", "on-primary-fixed-variant": "#372abf", "inverse-primary": "#c3c0ff", "surface-tint": "#5148d7", "surface": "#fcf8ff", "on-background": "#181445", "on-tertiary-container": "#ffb389", "on-surface": "#181445", "surface-container-low": "#f6f2ff", "primary-fixed-dim": "#c3c0ff", "on-secondary-fixed": "#0f0069", "inverse-surface": "#2d2a5b", "outline-variant": "#c7c4d7", "tertiary-container": "#873b00", "on-primary-fixed": "#100069", "on-tertiary": "#ffffff", "primary": "#2a14b4", "on-tertiary-fixed-variant": "#763300", "secondary-fixed": "#e2dfff", "secondary-container": "#8f8bff", "tertiary-fixed": "#ffdbca", "on-primary": "#ffffff" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "margin-mobile": "1rem", "space-xs": "0.25rem", "space-sm": "0.5rem", "space-xl": "2.5rem", "margin-tablet": "2rem", "margin": "3rem", "gutter-mobile": "1rem", "space-md": "1rem", "space-lg": "1.5rem", "gutter": "1.5rem" }, "fontFamily": { "headline-lg": [ "Plus Jakarta Sans" ], "body-sm": [ "Plus Jakarta Sans" ], "body-lg": [ "Plus Jakarta Sans" ], "label-sm": [ "JetBrains Mono" ], "body-md": [ "Plus Jakarta Sans" ], "headline-md": [ "Plus Jakarta Sans" ], "headline-sm": [ "Plus Jakarta Sans" ], "label-md": [ "JetBrains Mono" ], "display-lg": [ "Plus Jakarta Sans" ], "headline-lg-mobile": [ "Plus Jakarta Sans" ], "label-lg": [ "JetBrains Mono" ] }, "fontSize": { "headline-lg": [ "36px", { "lineHeight": "44px", "fontWeight": "700" } ], "body-sm": [ "12px", { "lineHeight": "18px", "fontWeight": "400" } ], "body-lg": [ "16px", { "lineHeight": "26px", "fontWeight": "400" } ], "label-sm": [ "10px", { "lineHeight": "14px", "fontWeight": "500" } ], "body-md": [ "14px", { "lineHeight": "22px", "fontWeight": "400" } ], "headline-md": [ "24px", { "lineHeight": "32px", "fontWeight": "600" } ], "headline-sm": [ "20px", { "lineHeight": "28px", "fontWeight": "600" } ], "label-md": [ "12px", { "lineHeight": "16px", "fontWeight": "500" } ], "display-lg": [ "56px", { "lineHeight": "68px", "fontWeight": "700" } ], "headline-lg-mobile": [ "28px", { "lineHeight": "36px", "fontWeight": "700" } ], "label-lg": [ "14px", { "lineHeight": "20px", "fontWeight": "500" } ] } } } };</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><main class="min-h-screen w-full flex items-center justify-center p-margin bg-surface"><div class="flex flex-col w-full">
+<!-- Interactive Enclave & Legal Engine Component -->
+<div class="max-w-[1440px] w-full mx-auto px-margin-mobile md:px-margin-tablet lg:px-margin flex flex-col gap-space-xl">
+<!-- 1. Enclave Metadata Bar & Live Trust Telemetry -->
+<section class="flex flex-col gap-space-md pt-4">
+<div class="flex flex-wrap items-center justify-between gap-space-sm pb-2">
+<div class="flex items-center gap-space-sm">
+<span class="inline-flex items-center justify-center w-2 h-2 rounded-full bg-primary-container animate-pulse"></span>
+<span class="font-label-md text-label-md text-primary tracking-wider uppercase">SPEC M12 // AUTHENTICATION &amp; LEGAL COMPLIANCE PROTOCOL // LIGHT EDITION</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-sm text-primary">verified_user</span>
+<span>SESSION: <span class="text-on-surface font-semibold">ENCLAVE-88219-SEC</span></span>
+<span class="text-outline-variant">•</span>
+<span>REVISION: <span class="text-on-surface font-semibold">2.4.1-SG</span></span>
+</div>
+</div>
+<!-- Live Cryptographic Trust Strip -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-space-sm p-space-sm bg-surface-container-low rounded-xl">
+<div class="flex items-center gap-2 px-3 py-2 bg-surface-container-lowest rounded-lg shadow-sm">
+<span class="material-symbols-outlined text-primary text-base" style="font-variation-settings: 'FILL' 1;">shield</span>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm text-outline uppercase truncate">Transport Protocol</span>
+<span class="font-label-md text-label-md text-on-surface font-medium truncate">TLS 1.3 Ed25519 Verified</span>
+</div>
+</div>
+<div class="flex items-center gap-2 px-3 py-2 bg-surface-container-lowest rounded-lg shadow-sm">
+<span class="material-symbols-outlined text-primary text-base" style="font-variation-settings: 'FILL' 1;">memory</span>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm text-outline uppercase truncate">State Enclave</span>
+<span class="font-label-md text-label-md text-on-surface font-medium truncate">Zero-Knowledge Ephemeral</span>
+</div>
+</div>
+<div class="flex items-center gap-2 px-3 py-2 bg-surface-container-lowest rounded-lg shadow-sm">
+<span class="material-symbols-outlined text-tertiary-container text-base" style="font-variation-settings: 'FILL' 1;">key</span>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm text-outline uppercase truncate">MFA Defense</span>
+<span class="font-label-md text-label-md text-on-surface font-medium truncate">FIDO2 / TOTP Step-Up</span>
+</div>
+</div>
+<div class="flex items-center gap-2 px-3 py-2 bg-surface-container-lowest rounded-lg shadow-sm">
+<span class="material-symbols-outlined text-primary text-base" style="font-variation-settings: 'FILL' 1;">gavel</span>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm text-outline uppercase truncate">Jurisdiction Shield</span>
+<span class="font-label-md text-label-md text-on-surface font-medium truncate">Decree 13/2023/NĐ-CP Compliant</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 2. Split-Column Hero: Executive Sign-in & Legal Policy Digest -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter items-start">
+<!-- Left Column (5 Cols): Executive Sign-In & Better Auth Gateway -->
+<div class="lg:col-span-5 flex flex-col gap-space-lg bg-surface-container-lowest p-6 md:p-8 rounded-[28px] shadow-sm">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="px-3 py-1 rounded-full bg-surface-container-high text-primary font-label-sm text-label-sm font-semibold tracking-wider uppercase">
+              Better Auth Session Enclave
+            </span>
+<span class="flex items-center gap-1 font-label-sm text-label-sm text-on-surface-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+              Live Gateway
+            </span>
+</div>
+<h1 class="font-headline-md text-headline-md text-on-surface mt-2 tracking-tight">Executive Studio Sign-In</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">
+            Calm, zero-trust authentication gateway engineered exclusively for non-technical enterprise CEOs and platform architects.
+          </p>
+</div>
+<!-- Form Interface -->
+<form class="flex flex-col gap-space-md" onsubmit="event.preventDefault(); triggerAuthSim();">
+<!-- Work Email -->
+<div class="flex flex-col gap-1.5">
+<label class="font-body-sm text-body-sm font-medium text-on-surface flex items-center justify-between" for="work-email">
+<span>Executive Work Email</span>
+<span class="font-label-sm text-label-sm text-outline">SSO Auto-Detect</span>
+</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3.5 text-on-surface-variant text-lg">alternate_email</span>
+<input class="w-full bg-surface pl-10 pr-4 py-3 rounded-xl font-body-md text-body-md text-on-surface placeholder:text-outline-variant focus:outline-none focus:bg-surface-container-low transition-all" id="work-email" placeholder="ceo@enterprise-holdings.com" required="" type="email" value="ceo@enterprise-holdings.com"/>
+</div>
+</div>
+<!-- Enterprise Password -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<label class="font-body-sm text-body-sm font-medium text-on-surface" for="ent-password">Vault Master Passphrase</label>
+<button class="font-label-sm text-label-sm text-primary hover:underline" type="button">Forgot Vault Key?</button>
+</div>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3.5 text-on-surface-variant text-lg">lock</span>
+<input class="w-full bg-surface pl-10 pr-10 py-3 rounded-xl font-body-md text-body-md text-on-surface placeholder:text-outline-variant focus:outline-none focus:bg-surface-container-low transition-all" id="ent-password" placeholder="••••••••••••••••••••" required="" type="password" value="SovereignFactory2025!"/>
+<button aria-label="Toggle password visibility" class="absolute right-3.5 text-on-surface-variant hover:text-on-surface" id="eye-toggle" onclick="togglePasswordVisibility()" type="button">
+<span class="material-symbols-outlined text-lg">visibility</span>
+</button>
+</div>
+</div>
+<!-- 6-digit TOTP Step-Up Authenticator -->
+<div class="flex flex-col gap-2 pt-1">
+<div class="flex items-center justify-between">
+<label class="font-body-sm text-body-sm font-medium text-on-surface flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm text-tertiary-container">phonelink_lock</span>
+<span>TOTP Hardware MFA (RFC 6238)</span>
+</label>
+<span class="font-label-sm text-label-sm text-tertiary-container font-medium">Step-Up Armed</span>
+</div>
+<div class="grid grid-cols-6 gap-2" id="totp-inputs">
+<input class="totp-box w-full aspect-square text-center font-label-lg text-headline-sm font-bold bg-surface-container-low text-on-surface rounded-xl focus:bg-surface-container-highest focus:outline-none transition-all" maxlength="1" type="text" value="7"/>
+<input class="totp-box w-full aspect-square text-center font-label-lg text-headline-sm font-bold bg-surface-container-low text-on-surface rounded-xl focus:bg-surface-container-highest focus:outline-none transition-all" maxlength="1" type="text" value="4"/>
+<input class="totp-box w-full aspect-square text-center font-label-lg text-headline-sm font-bold bg-surface-container-low text-on-surface rounded-xl focus:bg-surface-container-highest focus:outline-none transition-all" maxlength="1" type="text" value="2"/>
+<input class="totp-box w-full aspect-square text-center font-label-lg text-headline-sm font-bold bg-surface-container-low text-on-surface rounded-xl focus:bg-surface-container-highest focus:outline-none transition-all" maxlength="1" type="text" value="9"/>
+<input class="totp-box w-full aspect-square text-center font-label-lg text-headline-sm font-bold bg-surface-container-low text-on-surface rounded-xl focus:bg-surface-container-highest focus:outline-none transition-all" maxlength="1" type="text" value="1"/>
+<input class="totp-box w-full aspect-square text-center font-label-lg text-headline-sm font-bold bg-surface-container-low text-on-surface rounded-xl focus:bg-surface-container-highest focus:outline-none transition-all" maxlength="1" type="text" value="0"/>
+</div>
+<p class="font-label-sm text-label-sm text-outline">Ephemeral token expires in <span class="text-on-surface font-semibold" id="totp-timer">24s</span>. Auto-synchronizing with enterprise authenticator.</p>
+</div>
+<!-- Sign In Primary CTA -->
+<button class="w-full mt-2 py-3.5 px-6 rounded-full bg-primary hover:bg-primary-container text-on-primary font-body-md text-body-md font-semibold shadow-md transition-all flex items-center justify-center gap-2 group cursor-pointer" id="auth-submit-btn" type="submit">
+<span>Authenticate &amp; Enter Studio</span>
+<span class="material-symbols-outlined text-lg group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</button>
+<!-- Secondary Hardware Auth Options -->
+<div class="grid grid-cols-2 gap-space-sm pt-2">
+<button class="py-2.5 px-3 rounded-full bg-surface-container hover:bg-surface-container-high text-primary font-body-sm text-body-sm font-medium transition-colors flex items-center justify-center gap-1.5 truncate" type="button">
+<span class="material-symbols-outlined text-base">fingerprint</span>
+<span>Passkey / FIDO2</span>
+</button>
+<button class="py-2.5 px-3 rounded-full bg-surface-container hover:bg-surface-container-high text-primary font-body-sm text-body-sm font-medium transition-colors flex items-center justify-center gap-1.5 truncate" type="button">
+<span class="material-symbols-outlined text-base">outgoing_mail</span>
+<span>Magic Link</span>
+</button>
+</div>
+</form>
+<!-- Downstream Protected Enclave Dispatches -->
+<div class="pt-4 flex flex-col gap-space-xs bg-surface-container-low p-4 rounded-2xl">
+<span class="font-label-sm text-label-sm uppercase text-outline tracking-wider">Synchronized Dispatch Enclaves</span>
+<div class="flex flex-col gap-2 pt-1 font-body-sm text-body-sm text-on-surface">
+<div class="flex items-center justify-between">
+<span class="flex items-center gap-2">
+<span class="material-symbols-outlined text-base text-primary">auto_fix_high</span>
+<span>Setup Wizard Access</span>
+</span>
+<span class="font-label-sm text-label-sm text-primary font-medium">Ready</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="flex items-center gap-2">
+<span class="material-symbols-outlined text-base text-primary">send</span>
+<span>Telegram @Sophia_Bbot Dispatch</span>
+</span>
+<span class="font-label-sm text-label-sm text-primary font-medium">Listening</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="flex items-center gap-2">
+<span class="material-symbols-outlined text-base text-primary">account_balance_wallet</span>
+<span>NOWPayments / PayOS Billing Vault</span>
+</span>
+<span class="font-label-sm text-label-sm text-primary font-medium">Encrypted</span>
+</div>
+</div>
+<div class="mt-2 pt-2 text-[11px] font-body-sm text-outline flex items-center gap-1.5">
+<span class="material-symbols-outlined text-xs">cookie_off</span>
+<span>Zero third-party tracking pixels. Client-side ephemeral tokens only.</span>
+</div>
+</div>
+</div>
+<!-- Right Column (7 Cols): Executive Legal & Refund Policy Summary Panel -->
+<div class="lg:col-span-7 flex flex-col gap-space-lg">
+<!-- Interactive Executive Summary Card -->
+<div class="bg-surface-container-lowest p-6 md:p-8 rounded-[28px] shadow-sm flex flex-col gap-space-md">
+<div class="flex flex-wrap items-center justify-between gap-space-sm pb-2">
+<div>
+<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">Legal Protocol Digest</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">Executive Governance &amp; BYOK Doctrine</h2>
+</div>
+<span class="px-3 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-semibold">
+              Zero-Markup Architecture
+            </span>
+</div>
+<!-- Plain Language Executive Cards -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+<!-- Principle 1: True BYOK -->
+<div class="flex flex-col gap-2 p-4 rounded-2xl bg-surface-container-low hover:bg-surface-container transition-colors">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-md text-label-md font-bold">
+                01
+              </div>
+<h3 class="font-body-md text-body-md font-bold text-on-surface">True BYOK Ownership</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Sophia acts purely as zero-markup orchestrator. Your OpenRouter, ElevenLabs, and D-ID credentials stay private. Sophia never trains models on your voice or synthetic likeness.
+              </p>
+</div>
+<!-- Principle 2: Transparent Billing -->
+<div class="flex flex-col gap-2 p-4 rounded-2xl bg-surface-container-low hover:bg-surface-container transition-colors">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-md text-label-md font-bold">
+                02
+              </div>
+<h3 class="font-body-md text-body-md font-bold text-on-surface">Direct Gateways</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Direct infrastructure settlement via licensed payment gateways (NOWPayments crypto/USDT and PayOS Vietnam QR VNPay/VietQR). Zero recurring lock-ins.
+              </p>
+</div>
+<!-- Principle 3: 14-Day Pilot Refund -->
+<div class="flex flex-col gap-2 p-4 rounded-2xl bg-surface-container-low hover:bg-surface-container transition-colors">
+<div class="w-8 h-8 rounded-full bg-tertiary-container text-on-tertiary flex items-center justify-center font-label-md text-label-md font-bold">
+                03
+              </div>
+<h3 class="font-body-md text-body-md font-bold text-on-surface">14-Day Pilot Refund</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                If node synchronization fails or automated circuit breakers trigger during onboarding, full unused credits and deployment fees refund within 48 hours.
+              </p>
+</div>
+</div>
+<!-- Fast-Action Links for Boardrooms -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm pt-2">
+<a class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-surface-container hover:bg-surface-container-high text-primary font-body-sm text-body-sm font-semibold transition-colors" href="#legal-clauses-doc">
+<span>Read Full Legal Clauses Below</span>
+<span class="material-symbols-outlined text-base">arrow_downward</span>
+</a>
+<button class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-surface-container-lowest hover:bg-surface-container text-on-surface font-body-sm text-body-sm font-medium shadow-sm transition-all" onclick="downloadSignedAttestation()">
+<span class="material-symbols-outlined text-base text-primary">verified</span>
+<span>Signed Legal PDF (SHA-256)</span>
+</button>
+</div>
+</div>
+<!-- Visual Architectural Proof & Data Sovereignty Graphic -->
+<div class="p-6 rounded-[28px] bg-surface-container-low flex flex-col md:flex-row items-center gap-6">
+<div class="flex-1 flex flex-col gap-2">
+<span class="font-label-sm text-label-sm uppercase text-outline tracking-wider">Bilingual Enterprise Assurance</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-bold">Quyền Tự Quyết Dữ Liệu &amp; Không Lưu Trữ</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+              Sophia AI Factory operates in strict compliance with Vietnam Decree 13/2023/NĐ-CP on Personal Data Protection. Ephemeral buffers flush within 50ms of audio-video pipeline dispatch.
+            </p>
+</div>
+<!-- Cryptographic SVG Seal -->
+<div class="shrink-0 w-32 h-32 relative flex items-center justify-center p-2 rounded-2xl bg-surface-container-lowest shadow-sm">
+<svg class="w-full h-full text-primary" fill="none" viewbox="0 0 100 100">
+<circle class="opacity-40" cx="50" cy="50" r="44" stroke="currentColor" stroke-dasharray="3 3" stroke-width="1.5"></circle>
+<polygon class="opacity-80" points="50,15 80,32 80,68 50,85 20,68 20,32" stroke="currentColor" stroke-width="2"></polygon>
+<circle class="opacity-10" cx="50" cy="50" fill="currentColor" r="16"></circle>
+<path d="M43 50L48 55L57 44" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+</svg>
+<div class="absolute bottom-1 font-label-sm text-[9px] text-outline uppercase tracking-wider">DECREE 13</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Full Structured Legal & Terms of Service Document Section -->
+<section class="pt-8 pb-12" id="legal-clauses-doc">
+<div class="flex flex-col gap-2 mb-8">
+<span class="font-label-sm text-label-sm uppercase text-primary font-bold tracking-widest">EXECUTED TERMS &amp; JURISPRUDENTIAL CODE</span>
+<h2 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Enterprise Master Agreement &amp; Enclave Compliance</h2>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-3xl">
+          Legally binding parameters regulating the Sophia AI Factory headless video generation engine, BYOK cryptographic wrappers, and client financial settlements.
+        </p>
+</div>
+<!-- 2-Column Split: Sticky Sidebar TOC + Scrollable Clauses -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter items-start">
+<!-- Left TOC Navigation (Sticky 4 Cols) -->
+<div class="lg:col-span-4 sticky top-6 flex flex-col gap-space-md p-6 bg-surface-container-lowest rounded-[28px] shadow-sm">
+<div class="flex flex-col gap-1 pb-4">
+<span class="font-label-sm text-label-sm text-outline uppercase">Master Document Index</span>
+<span class="font-body-md text-body-md font-bold text-on-surface">SPEC M12.2.4 — Live Attestation</span>
+<div class="flex items-center gap-2 mt-1">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Effective: March 2025</span>
+</div>
+</div>
+<nav class="flex flex-col gap-1 font-body-sm text-body-sm text-on-surface-variant">
+<a class="px-3 py-2 rounded-xl hover:bg-surface-container text-on-surface hover:text-primary transition-colors flex items-center justify-between" href="#clause-1">
+<span>§ 1. Sovereign BYOK Architecture</span>
+<span class="material-symbols-outlined text-xs">arrow_forward_ios</span>
+</a>
+<a class="px-3 py-2 rounded-xl hover:bg-surface-container text-on-surface hover:text-primary transition-colors flex items-center justify-between" href="#clause-2">
+<span>§ 2. Better Auth &amp; TOTP Step-Up</span>
+<span class="material-symbols-outlined text-xs">arrow_forward_ios</span>
+</a>
+<a class="px-3 py-2 rounded-xl hover:bg-surface-container text-on-surface hover:text-primary transition-colors flex items-center justify-between" href="#clause-3">
+<span>§ 3. Billing (NOWPayments &amp; PayOS)</span>
+<span class="material-symbols-outlined text-xs">arrow_forward_ios</span>
+</a>
+<a class="px-3 py-2 rounded-xl hover:bg-surface-container text-on-surface hover:text-primary transition-colors flex items-center justify-between" href="#clause-4">
+<span>§ 4. 14-Day Pilot Refund Guarantee</span>
+<span class="material-symbols-outlined text-xs">arrow_forward_ios</span>
+</a>
+<a class="px-3 py-2 rounded-xl hover:bg-surface-container text-on-surface hover:text-primary transition-colors flex items-center justify-between" href="#clause-5">
+<span>§ 5. Decree 13 Non-Retention</span>
+<span class="material-symbols-outlined text-xs">arrow_forward_ios</span>
+</a>
+<a class="px-3 py-2 rounded-xl hover:bg-surface-container text-on-surface hover:text-primary transition-colors flex items-center justify-between" href="#clause-6">
+<span>§ 6. Fail-Closed Circuit Breaker SLA</span>
+<span class="material-symbols-outlined text-xs">arrow_forward_ios</span>
+</a>
+<a class="px-3 py-2 rounded-xl hover:bg-surface-container text-on-surface hover:text-primary transition-colors flex items-center justify-between" href="#clause-7">
+<span>§ 7. Jurisdiction &amp; Dispute Forum</span>
+<span class="material-symbols-outlined text-xs">arrow_forward_ios</span>
+</a>
+</nav>
+<!-- Attestation Hash Box -->
+<div class="mt-4 p-3 bg-surface-container-low rounded-xl flex flex-col gap-1">
+<span class="font-label-sm text-label-sm uppercase text-outline">Merkle Legal Digest (SHA-256)</span>
+<code class="font-label-sm text-[11px] text-primary truncate select-all">e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</code>
+<span class="text-[10px] text-on-surface-variant font-label-sm">Immutable cryptographic anchoring verified via notary enclave.</span>
+</div>
+</div>
+<!-- Right Content Area (8 Cols) -->
+<div class="lg:col-span-8 flex flex-col gap-space-xl bg-surface-container-lowest p-6 md:p-10 rounded-[28px] shadow-sm">
+<!-- Clause 1 -->
+<article class="flex flex-col gap-3" id="clause-1">
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-semibold">§ 1.0</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Sovereign Architecture &amp; BYOK Doctrine</h3>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              1.1 Sophia AI Factory enforces a strict "Bring-Your-Own-Key" (BYOK) paradigm. Under no operational circumstance does the Platform resell, intermediate, or place an arbitrary surcharge on raw machine learning inference models. The Customer directly supplies their cryptographic API tokens for third-party inference providers, including but not limited to <strong>OpenRouter, ElevenLabs, Runway Gen-2, and D-ID</strong>.
+            </p>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              1.2 Client credentials are encapsulated using envelope encryption (AES-GCM-256) client-side prior to transit. Master decrypt keys remain ephemeral within server enclave RAM and are destroyed immediately upon pipeline task execution.
+            </p>
+<div class="p-4 bg-surface-container-low rounded-2xl flex items-start gap-3">
+<span class="material-symbols-outlined text-primary text-xl mt-0.5">lock_reset</span>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">No Derivative Model Training Guarantee</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Your voice prompts, video renders, script scripts, and synthesis outputs remain strictly your intellectual property. Sophia AI Factory contracts never grant derivative training rights to internal model pools.</span>
+</div>
+</div>
+</article>
+<!-- Clause 2 -->
+<article class="flex flex-col gap-3" id="clause-2">
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-semibold">§ 2.0</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Account Security &amp; Better Auth TOTP MFA</h3>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              2.1 Access to the Studio Console is mediated by Better Auth Session Enclaves. High-assurance administrative functions (e.g., API Secret Rotation, Webhook Dispatch Configuration, High-Volume Rendering Triggers) strictly mandate secondary authentication via <strong>RFC 6238 Time-Based One-Time Passwords (TOTP)</strong> or FIDO2/WebAuthn Hardware Authenticators (e.g., YubiKey).
+            </p>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              2.2 Session states auto-terminate after twenty-four (24) minutes of idle telemetry. Recovery protocols require multi-factor quorum validation involving the designated corporate secondary contact.
+            </p>
+</article>
+<!-- Clause 3 -->
+<article class="flex flex-col gap-3" id="clause-3">
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-semibold">§ 3.0</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Billing, Payment Processing (NOWPayments &amp; PayOS)</h3>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              3.1 Invoicing is strictly segregated between <strong>Sophia Software Orchestration Subscriptions</strong> and <strong>Underlying Provider Compute Consumption</strong>. Compute consumption is billed direct-to-vendor via your BYOK credentials.
+            </p>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm mt-2">
+<div class="p-4 bg-surface rounded-2xl flex flex-col gap-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">qr_code_2</span>
+<span class="font-body-sm text-body-sm font-bold text-on-surface">PayOS (Vietnam Banking)</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                  Processed under state license via VietQR and Napas247 in Vietnamese Đồng (VND). Automated real-time reconciliation with immediate VAT e-invoice issuance.
+                </p>
+</div>
+<div class="p-4 bg-surface rounded-2xl flex flex-col gap-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">currency_bitcoin</span>
+<span class="font-body-sm text-body-sm font-bold text-on-surface">NOWPayments Gateway</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                  Global settlement in USDT (TRC20/ERC20) and leading liquid stablecoins. Immediate on-chain verification with zero intermediary FX markups.
+                </p>
+</div>
+</div>
+</article>
+<!-- Clause 4 -->
+<article class="flex flex-col gap-3" id="clause-4">
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary font-label-sm text-label-sm font-semibold">§ 4.0</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">14-Day Pilot Refund Policy &amp; Cancellation Terms</h3>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              4.1 <strong>The Executive Pilot Guarantee:</strong> Any enterprise customer initiating onboarding via a Sophia Pilot License may request a 100% unconditional refund within fourteen (14) calendar days of initial token provisioning if the orchestration engine experiences unresolvable provider synthesis failure or pipeline timeout exceeding documented SLA standards.
+            </p>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              4.2 Refunds are remitted via the original settlement channel (PayOS direct bank reversal or NOWPayments return TX) within forty-eight (48) hours of executive ticket dispatch. Unspent orchestration license fees will be remitted in full without administrative deduction.
+            </p>
+</article>
+<!-- Clause 5 -->
+<article class="flex flex-col gap-3" id="clause-5">
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-semibold">§ 5.0</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Data Privacy, Non-Retention &amp; Vietnam Decree 13 Compliance</h3>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              5.1 In formal compliance with <strong>Decree No. 13/2023/NĐ-CP on Personal Data Protection (PDPD)</strong> and cross-border data transfer regulations, Sophia AI Factory acts strictly as a "Personal Data Processor" (Bên Xử Lý Dữ Liệu Cá Nhân).
+            </p>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              5.2 The Platform operates a <strong>Zero Residual Synthetic Footprint</strong> policy: upon conclusion of client render delivery, raw audio inputs, voice clone tensors, facial keypoint matrices, and rendering queues are scrubbed from cache using single-pass cryptographic shredding.
+            </p>
+</article>
+<!-- Clause 6 -->
+<article class="flex flex-col gap-3" id="clause-6">
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-semibold">§ 6.0</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Executive SLA &amp; Fail-Closed Circuit Breaker</h3>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              6.1 Guaranteed Ingest-to-Render pipeline completion within 90 seconds for standard synthetic avatar formats under nominal network latency.
+            </p>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              6.2 <strong>Fail-Closed Circuit Breaker:</strong> In the event of upstream API token drift, quota exhaustion, or anomalous rendering degradation, Sophia AI Factory's automated circuit breaker trips within 50ms, halting token consumption and alerting the executive operator via Telegram (@Sophia_Bbot) to prevent billing overages.
+            </p>
+</article>
+<!-- Clause 7 -->
+<article class="flex flex-col gap-3" id="clause-7">
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-semibold">§ 7.0</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Jurisdiction, Dispute Resolution &amp; Governing Law</h3>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              7.1 This Agreement is governed by the laws of Singapore with full bilateral recognition under Vietnam commercial regulations. Any unresolved dispute arising under this Agreement shall be referred to and final resolved by arbitration administered by the Singapore International Arbitration Centre (SIAC).
+            </p>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              7.2 The language of the arbitration shall be English, with certified bilingual Vietnamese translation records maintained in official docket repositories.
+            </p>
+</article>
+</div>
+</div>
+</section>
+<!-- 4. Minimal Executive Footer & Bilingual Support Notice -->
+<footer class="pt-8 pb-12 flex flex-col gap-space-lg">
+<div class="p-6 md:p-8 bg-surface-container-low rounded-[28px] flex flex-col md:flex-row items-center justify-between gap-6">
+<div class="flex flex-col gap-1 text-center md:text-left">
+<span class="font-label-sm text-label-sm uppercase text-primary font-bold">Bilingual Executive Concierge</span>
+<p class="font-headline-sm text-headline-sm font-bold text-on-surface">
+            Hỗ trợ Pháp lý &amp; Vận hành Song ngữ Việt - Anh dành riêng cho Ban Giám Đốc.
+          </p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Direct executive escalation line: <span class="font-label-md text-on-surface font-semibold">security@sophiaaifactory.com</span>
+</p>
+</div>
+<div class="flex items-center gap-3">
+<a class="px-6 py-3 rounded-full bg-primary hover:bg-primary-container text-on-primary font-body-sm text-body-sm font-semibold transition-colors flex items-center gap-2" href="mailto:security@sophiaaifactory.com">
+<span class="material-symbols-outlined text-base">support_agent</span>
+<span>Contact Security Enclave</span>
+</a>
+</div>
+</div>
+<div class="flex flex-col md:flex-row items-center justify-between gap-4 font-body-sm text-body-sm text-on-surface-variant">
+<div class="flex flex-wrap items-center gap-4 text-xs font-label-md">
+<a class="hover:text-primary transition-colors" href="#clause-1">Privacy Policy</a>
+<span class="text-outline-variant">•</span>
+<a class="hover:text-primary transition-colors" href="#clause-2">Terms of Service</a>
+<span class="text-outline-variant">•</span>
+<a class="hover:text-primary transition-colors" href="#clause-4">14-Day Refund Policy</a>
+<span class="text-outline-variant">•</span>
+<a class="hover:text-primary transition-colors" href="#clause-5">Decree 13 DPA Attestation</a>
+<span class="text-outline-variant">•</span>
+<span class="text-outline">PGP Fingerprint: 4F2A 9D81 33C0 77E1</span>
+</div>
+<div class="text-xs text-outline text-center md:text-right">
+          © 2025 Sophia AI Factory Inc. Governed BYOK AI Video Factory. All rights reserved.
+        </div>
+</div>
+</footer>
+</div>
+</div>
+<script>
+  function togglePasswordVisibility() {
+    const passwordInput = document.getElementById('ent-password');
+    const eyeToggle = document.getElementById('eye-toggle');
+    if (!passwordInput || !eyeToggle) return;
+
+    if (passwordInput.type === 'password') {
+      passwordInput.type = 'text';
+      eyeToggle.innerHTML = '<span class="material-symbols-outlined text-lg">visibility_off</span>';
+    } else {
+      passwordInput.type = 'password';
+      eyeToggle.innerHTML = '<span class="material-symbols-outlined text-lg">visibility</span>';
+    }
+  }
+
+  function triggerAuthSim() {
+    const btn = document.getElementById('auth-submit-btn');
+    if (!btn) return;
+    const originalContent = btn.innerHTML;
+    btn.innerHTML = '<span class="material-symbols-outlined text-lg animate-spin">refresh</span><span>Verifying Zero-Knowledge Proof...</span>';
+    btn.classList.add('opacity-80', 'pointer-events-none');
+
+    setTimeout(() => {
+      btn.innerHTML = '<span class="material-symbols-outlined text-lg text-on-primary">done</span><span>Enclave Verified • Forwarding to Studio</span>';
+      setTimeout(() => {
+        btn.innerHTML = originalContent;
+        btn.classList.remove('opacity-80', 'pointer-events-none');
+      }, 2500);
+    }, 1400);
+  }
+
+  function downloadSignedAttestation() {
+    const dummyHash = "SHA256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+    alert("Cryptographic Attestation Ready\n" + dummyHash + "\n\nDownloading digital attestation docket for Sophia AI Factory Master Terms...");
+  }
+
+  // TOTP Auto-advance between the 6 segment boxes
+  document.addEventListener('DOMContentLoaded', () => {
+    const boxes = document.querySelectorAll('.totp-box');
+    boxes.forEach((box, index) => {
+      box.addEventListener('input', (e) => {
+        if (box.value.length === 1 && index < boxes.length - 1) {
+          boxes[index + 1].focus();
+        }
+      });
+      box.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !box.value && index > 0) {
+          boxes[index - 1].focus();
+        }
+      });
+    });
+
+    // Dynamic countdown display for TOTP token
+    let timeLeft = 24;
+    const timerElem = document.getElementById('totp-timer');
+    if (timerElem) {
+      setInterval(() => {
+        timeLeft = timeLeft <= 1 ? 30 : timeLeft - 1;
+        timerElem.textContent = timeLeft + 's';
+      }, 1000);
+    }
+  });
+</script></main></body></html>
