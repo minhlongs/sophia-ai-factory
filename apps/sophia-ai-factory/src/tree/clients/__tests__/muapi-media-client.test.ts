@@ -13,6 +13,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { classifyError } from '@/seed/types/failure-kind'
 import * as circuitBreaker from '@/seed/security/circuit-breaker'
 import {
+  estimateMuApiCost,
   submitMediaJob,
   getJobStatus,
   resolveMuApiFunding,
@@ -240,5 +241,74 @@ describe('documented result polling', () => {
   it.each(['', '../secret', 'job?admin=1'])('rejects unsafe job path %s before fetch', async id => {
     expect((await getJobStatus(id, BYOK_FUNDING)).success).toBe(false)
     expect(mockFetch).not.toHaveBeenCalled()
+  })
+})
+
+describe('documented estimateMuApiCost pricing contract', () => {
+  it.each([
+    ['kling-3.0', 5, 'kling-v3.0-standard-text-to-video', 0.6, { prompt: 'cost-estimate', aspect_ratio: '16:9', duration: 5, generate_audio: true }],
+    ['seedance-2.0', 10, 'seedance-2-text-to-video', 2.5, { prompt: 'cost-estimate', aspect_ratio: '16:9', duration: 10, resolution: '720p', high_bitrate: false }],
+    ['veo3', undefined, 'veo3-text-to-video', 2.5, { prompt: 'cost-estimate', aspect_ratio: '16:9' }],
+    ['seedance', 5, 'seedance-pro-t2v', 0.18, { prompt: 'cost-estimate', aspect_ratio: '16:9', duration: 5, resolution: '480p' }],
+    ['kling', 10, 'kling-v2.1-master-t2v', 2.4, { prompt: 'cost-estimate', aspect_ratio: '16:9', duration: 10 }],
+  ] as const)('quotes documented %s USD price via /models/%s/estimate-cost', async (model, duration, endpoint, expectedCost, expectedBody) => {
+    mockFetch.mockResolvedValueOnce(jsonResponse({
+      model: endpoint,
+      cost: expectedCost,
+      currency: 'USD',
+      dynamic_pricing: true,
+    }))
+
+    const cost = await estimateMuApiCost('video', model, duration)
+
+    expect(cost).toBe(expectedCost)
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+    const [url, init] = mockFetch.mock.calls[0]
+    expect(url).toBe(`https://api.muapi.ai/api/v1/models/${endpoint}/estimate-cost`)
+    expect(init.method).toBe('POST')
+    expect(init.headers).toEqual({ 'Content-Type': 'application/json' })
+    expect(JSON.parse(init.body)).toEqual(expectedBody)
+    expect(circuitBreaker.recordSuccess).toHaveBeenCalledWith('muapi', 'pricing')
+  })
+
+  it.each([
+    ['image', 'flux-schnell', undefined],
+    ['audio', 'suno-v4', undefined],
+    ['audio', 'mmaudio', undefined],
+    ['video', 'kling-lip-sync', 5],
+    ['video', 'unknown-model', 5],
+    ['video', 'veo3', 5],
+    ['video', 'kling', 8],
+    ['video', 'kling-3.0', 30],
+  ] as const)('fails closed with undefined before fetch for unpriced or invalid (%s, %s, %s)', async (type, model, duration) => {
+    await expect(estimateMuApiCost(type, model, duration)).resolves.toBeUndefined()
+    expect(mockFetch).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['zero cost', { model: 'kling-v3.0-standard-text-to-video', cost: 0, currency: 'USD' }],
+    ['negative cost', { model: 'kling-v3.0-standard-text-to-video', cost: -0.6, currency: 'USD' }],
+    ['NaN cost', { model: 'kling-v3.0-standard-text-to-video', cost: Number.NaN, currency: 'USD' }],
+    ['string cost', { model: 'kling-v3.0-standard-text-to-video', cost: '0.6', currency: 'USD' }],
+    ['non-USD currency', { model: 'kling-v3.0-standard-text-to-video', cost: 0.6, currency: 'CREDITS' }],
+    ['mismatched model', { model: 'veo3-text-to-video', cost: 0.6, currency: 'USD' }],
+    ['null payload', null],
+  ])('never substitutes zero or invented pricing on malformed quote (%s)', async (_label, payload) => {
+    mockFetch.mockResolvedValueOnce(jsonResponse(payload))
+    await expect(estimateMuApiCost('video', 'kling-3.0', 5)).resolves.toBeUndefined()
+    expect(circuitBreaker.recordSuccess).not.toHaveBeenCalled()
+    expect(circuitBreaker.recordFailure).toHaveBeenCalled()
+  })
+
+  it('fails closed with undefined on HTTP errors, timeouts, and open circuit breaker', async () => {
+    mockFetch.mockResolvedValueOnce(errorResponse(503, 'pricing unavailable'))
+    await expect(estimateMuApiCost('video', 'kling-3.0', 5)).resolves.toBeUndefined()
+
+    mockFetch.mockRejectedValueOnce(new DOMException('timeout', 'TimeoutError'))
+    await expect(estimateMuApiCost('video', 'kling-3.0', 5)).resolves.toBeUndefined()
+
+    vi.spyOn(circuitBreaker, 'shouldAllowRequest').mockReturnValueOnce(false)
+    await expect(estimateMuApiCost('video', 'kling-3.0', 5)).resolves.toBeUndefined()
+    expect(mockFetch).toHaveBeenCalledTimes(2)
   })
 })

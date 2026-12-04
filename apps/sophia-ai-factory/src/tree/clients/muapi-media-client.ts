@@ -1,6 +1,6 @@
 /** MuAPI transport: documented video endpoints; all paid submissions fail closed by default. */
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
-import { classifyError } from '@/seed/types/failure-kind';
+import { classifyError, classifyHttpStatus, FailureKind } from '@/seed/types/failure-kind';
 import { buildVideoSubmission, checkMuApiSpend, type MuApiSpendAuthorizer } from './muapi-media-client-policy';
 import {
   MUAPI_BASE, resolveMuApiFunding, resolveMuApiBreakerKeyRef,
@@ -12,9 +12,80 @@ export type { MediaType, JobStatus, MediaGenerationRequest, MediaJob, MediaGener
 export { SUPPORTED_MODELS, isModelSupported, resolveMuApiFunding, resolveMuApiBreakerKeyRef } from './muapi-media-types';
 export { getJobStatus } from './muapi-job-poller';
 
-/** No authoritative pre-submit pricing source is wired. Never substitute a guessed price. */
-export function estimateMuApiCost(_type: MediaType, _model: string, _duration?: number): undefined {
-  return undefined;
+export type EstimateMuApiCostOptions = Pick<
+  MediaGenerationRequest,
+  'prompt' | 'aspectRatio' | 'negativePrompt' | 'style' | 'imageUrl'
+>;
+
+const PRICING_BREAKER_KEY_REF = 'pricing';
+
+/**
+ * Queries MuAPI's documented pricing contract (`POST /api/v1/models/{endpoint}/estimate-cost`)
+ * with the exact validated submission payload. Fails closed (`undefined`) on any unsupported
+ * request, breaker trip, transport error, non-USD currency, or non-positive/non-finite cost.
+ */
+export async function estimateMuApiCost(
+  type: MediaType,
+  model: string,
+  duration?: number,
+  options?: EstimateMuApiCostOptions,
+): Promise<number | undefined> {
+  const prompt =
+    options && Object.hasOwn(options, 'prompt') && options.prompt !== undefined
+      ? options.prompt
+      : 'cost-estimate';
+  const submission = buildVideoSubmission({
+    type,
+    model,
+    prompt,
+    duration,
+    aspectRatio: options?.aspectRatio,
+    negativePrompt: options?.negativePrompt,
+    style: options?.style,
+    imageUrl: options?.imageUrl,
+  });
+  if (!submission) return undefined;
+  if (!shouldAllowRequest('muapi', PRICING_BREAKER_KEY_REF)) return undefined;
+
+  try {
+    const response = await fetch(
+      `${MUAPI_BASE}/models/${encodeURIComponent(submission.endpoint)}/estimate-cost`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(submission.body),
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+    if (!response.ok) {
+      recordFailure('muapi', classifyHttpStatus(response.status), PRICING_BREAKER_KEY_REF);
+      return undefined;
+    }
+    const data: unknown = await response.json();
+    if (!data || typeof data !== 'object') {
+      recordFailure('muapi', FailureKind.UNKNOWN, PRICING_BREAKER_KEY_REF);
+      return undefined;
+    }
+    const quote = data as Record<string, unknown>;
+    const quotedModel = typeof quote.model === 'string' ? quote.model.trim() : '';
+    const currency = typeof quote.currency === 'string' ? quote.currency.trim().toUpperCase() : '';
+    const cost = quote.cost;
+    if (
+      quotedModel !== submission.endpoint ||
+      currency !== 'USD' ||
+      typeof cost !== 'number' ||
+      !Number.isFinite(cost) ||
+      cost <= 0
+    ) {
+      recordFailure('muapi', FailureKind.UNKNOWN, PRICING_BREAKER_KEY_REF);
+      return undefined;
+    }
+    recordSuccess('muapi', PRICING_BREAKER_KEY_REF);
+    return cost;
+  } catch (err) {
+    recordFailure('muapi', classifyError(err), PRICING_BREAKER_KEY_REF);
+    return undefined;
+  }
 }
 
 /** The third argument is trusted server policy, not an HTTP approval/price field.

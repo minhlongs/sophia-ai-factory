@@ -19,7 +19,10 @@ vi.mock('@/seed/auth/founder-bootstrap', () => ({ bootstrapFounderIfConfigured: 
 vi.mock('@/seed/email/email-sender', () => ({ sendSeedEmail: mocks.sendSeedEmail }));
 vi.mock('./plugin-configs', () => ({ buildWelcomeHtml: mocks.buildWelcomeHtml }));
 
+import { D1Client } from '@/seed/db/d1-client-rpc';
+import { NodeSqliteD1Database } from '@/seed/db/node-sqlite-d1';
 import {
+  ensureCanonicalUserProfile,
   handleUserCreateBefore,
   provisionNewUser,
   sanitizeAndResolveUserName,
@@ -80,7 +83,8 @@ describe('user provisioning helpers', () => {
     expect(inserted[1].row).toEqual(expect.objectContaining({ user_id: 'user-2', role: 'owner' }));
     expect(inserted[2].row).toEqual(expect.objectContaining({ balance: 50 }));
     expect(inserted[3].row).toEqual(expect.objectContaining({ user_id: 'user-2', plan: 'basic', tier: 'BASIC', status: 'active' }));
-    expect(inserted[4].row).toEqual(expect.objectContaining({ user_id: 'user-2', display_name: 'Verified User' }));
+    expect(inserted[4].row).toEqual({ user_id: 'user-2', subscription_tier: 'BASIC', role: 'user' });
+    expect(inserted[4].row).not.toHaveProperty('display_name');
     expect(mocks.grantSignupBonusCredits).toHaveBeenCalledWith('user-2', 50);
     expect(mocks.bootstrapFounderIfConfigured).toHaveBeenCalledTimes(1);
     expect(mocks.sendSeedEmail).toHaveBeenCalledWith(expect.objectContaining({
@@ -137,5 +141,101 @@ describe('user provisioning helpers', () => {
     );
     expect(mocks.grantSignupBonusCredits).not.toHaveBeenCalled();
     expect(mocks.sendSeedEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it('treats duplicate user_profiles.user_id constraints as idempotent without retrying org creation', async () => {
+    const insertedTables: string[] = [];
+    const db = makeDb(async (table) => {
+      insertedTables.push(table);
+      if (table === 'user_profiles') {
+        throw new Error('D1_ERROR: UNIQUE constraint failed: user_profiles.user_id: SQLITE_CONSTRAINT');
+      }
+      return { success: true };
+    });
+    mocks.createServerClient.mockReturnValue(db);
+
+    await provisionNewUser({ id: 'user-dup', name: 'Existing Profile', email: 'dup@example.com' });
+
+    expect(insertedTables).toEqual([
+      'organizations', 'org_members', 'org_balances', 'subscriptions', 'user_profiles',
+    ]);
+    expect(mocks.logger.error).not.toHaveBeenCalled();
+    expect(mocks.grantSignupBonusCredits).toHaveBeenCalledWith('user-dup', 50);
+  });
+
+  it('provisions canonical user_profiles on real SQLite schema and preserves existing roles on repeat runs', async () => {
+    const rawD1 = new NodeSqliteD1Database(':memory:');
+    await rawD1.exec(`
+      DROP TABLE IF EXISTS organizations;
+      DROP TABLE IF EXISTS org_members;
+      DROP TABLE IF EXISTS org_balances;
+      DROP TABLE IF EXISTS subscriptions;
+      DROP TABLE IF EXISTS user_profiles;
+      CREATE TABLE organizations (id TEXT PRIMARY KEY, name TEXT NOT NULL, slug TEXT UNIQUE NOT NULL);
+      CREATE TABLE org_members (id TEXT DEFAULT (lower(hex(randomblob(16)))), org_id TEXT NOT NULL, user_id TEXT NOT NULL, role TEXT NOT NULL);
+      CREATE TABLE org_balances (org_id TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 0);
+      CREATE TABLE subscriptions (
+        id TEXT PRIMARY KEY, user_id TEXT, org_id TEXT NOT NULL,
+        plan TEXT NOT NULL, tier TEXT, status TEXT NOT NULL
+      );
+      CREATE TABLE user_profiles (
+        id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
+        user_id TEXT UNIQUE NOT NULL,
+        settings TEXT DEFAULT '{}',
+        api_keys TEXT DEFAULT '{}',
+        created_at TEXT DEFAULT (datetime('now')),
+        updated_at TEXT DEFAULT (datetime('now')),
+        subscription_tier TEXT DEFAULT 'BASIC' CHECK (subscription_tier IN ('BASIC','PREMIUM','ENTERPRISE','MASTER')),
+        telegram_chat_id TEXT,
+        onboarding_completed_at INTEGER,
+        role TEXT DEFAULT 'user'
+      );
+    `);
+    const realClient = new D1Client(rawD1);
+    mocks.createServerClient.mockReturnValue(realClient);
+
+    await provisionNewUser({ id: 'user-sql-1', name: 'SQLite User', email: 'sqlite@example.com' });
+
+    const created = await rawD1
+      .prepare('SELECT user_id, subscription_tier, role, settings, api_keys FROM user_profiles WHERE user_id = ?1')
+      .bind('user-sql-1')
+      .first<{ user_id: string; subscription_tier: string; role: string; settings: string; api_keys: string }>();
+
+    expect(created).toEqual({
+      user_id: 'user-sql-1',
+      subscription_tier: 'BASIC',
+      role: 'user',
+      settings: '{}',
+      api_keys: '{}',
+    });
+
+    await rawD1
+      .prepare("UPDATE user_profiles SET role = 'admin', subscription_tier = 'MASTER' WHERE user_id = ?1")
+      .bind('user-sql-1')
+      .run();
+
+    await ensureCanonicalUserProfile(realClient as unknown as NonNullable<ReturnType<typeof mocks.createServerClient>>, 'user-sql-1');
+    await provisionNewUser({ id: 'user-sql-1', name: 'SQLite User', email: 'sqlite@example.com' });
+
+    const countRow = await rawD1
+      .prepare('SELECT COUNT(*) AS cnt FROM user_profiles WHERE user_id = ?1')
+      .bind('user-sql-1')
+      .first<{ cnt: number }>();
+    const preserved = await rawD1
+      .prepare('SELECT subscription_tier, role FROM user_profiles WHERE user_id = ?1')
+      .bind('user-sql-1')
+      .first<{ subscription_tier: string; role: string }>();
+
+    expect(countRow?.cnt).toBe(1);
+    expect(preserved).toEqual({ subscription_tier: 'MASTER', role: 'admin' });
+    expect(mocks.logger.error).not.toHaveBeenCalled();
+
+    await rawD1.exec('DROP TABLE user_profiles;');
+    await expect(
+      ensureCanonicalUserProfile(
+        realClient as unknown as NonNullable<ReturnType<typeof mocks.createServerClient>>,
+        'user-missing-table',
+      ),
+    ).rejects.toThrow(/no such table: user_profiles/i);
   });
 });

@@ -26,6 +26,35 @@ export async function handleUserCreateBefore<T extends { name?: unknown; email?:
   return { data: { ...user, name } };
 }
 
+function isDuplicateUserProfileError(error: unknown): boolean {
+  return /UNIQUE constraint failed:\s*user_profiles\.user_id/i.test(toError(error).message);
+}
+
+export async function ensureCanonicalUserProfile(
+  db: NonNullable<ReturnType<typeof createServerClient>>,
+  userId: string,
+): Promise<void> {
+  try {
+    const result = (await db.from('user_profiles').insert({
+      user_id: userId,
+      subscription_tier: 'BASIC',
+      role: 'user',
+    })) as { error?: { message?: string } | null } | undefined;
+    if (result?.error) {
+      const insertErr = new Error(result.error.message || 'user_profiles insert failed');
+      if (isDuplicateUserProfileError(insertErr)) {
+        return;
+      }
+      throw insertErr;
+    }
+  } catch (err) {
+    if (isDuplicateUserProfileError(err)) {
+      return;
+    }
+    throw err;
+  }
+}
+
 async function insertDefaultOrgRecords(
   db: NonNullable<ReturnType<typeof createServerClient>>,
   orgId: string,
@@ -39,9 +68,7 @@ async function insertDefaultOrgRecords(
   await db.from('subscriptions').insert({
     id: crypto.randomUUID(), user_id: user.id, org_id: orgId, plan: 'basic', tier: 'BASIC', status: 'active',
   });
-  await db.from('user_profiles').insert({
-    user_id: user.id, display_name: user.name || null, subscription_tier: 'BASIC',
-  });
+  await ensureCanonicalUserProfile(db, user.id);
 }
 
 async function createOrgWithRetries(
