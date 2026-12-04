@@ -119,9 +119,10 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Closed before quota reservation: no authoritative quote/spend grant issuer exists.
+    // Closed before quota reservation: require an authoritative positive USD quote.
     // Client prices/approval, BYOK ownership and MCU quota cannot authorize external spend.
-    if (estimateMuApiCost(type, model, parsed.data.duration) === undefined) {
+    const estimatedCostUsd = await estimateMuApiCost(type, model, parsed.data.duration, parsed.data)
+    if (estimatedCostUsd === undefined) {
       return NextResponse.json({ error: 'Trusted MuAPI pricing and spending authorization required',
         code: 'COST_AUTHORIZATION_REQUIRED' }, { status: 403 })
     }
@@ -165,6 +166,15 @@ export async function POST(req: NextRequest) {
             error: toError(releaseError).message,
           })
         }
+      }
+      if (result.code === 'COST_AUTHORIZATION_REQUIRED' || result.code === 'COST_LIMIT_EXCEEDED') {
+        return NextResponse.json(
+          {
+            error: result.error || 'Trusted MuAPI pricing and spending authorization required',
+            code: result.code,
+          },
+          { status: 403 },
+        )
       }
       return NextResponse.json(
         { error: result.error || 'Generation failed' },

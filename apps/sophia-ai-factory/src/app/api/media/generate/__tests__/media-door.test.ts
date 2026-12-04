@@ -61,7 +61,7 @@ vi.mock('@/seed/utils/logger-utility', () => ({
 
 vi.mock('@/tree/clients/muapi-media-client', () => ({
   submitMediaJob: mockSubmitMediaJob,
-  estimateMuApiCost: vi.fn(() => 0.24),
+  estimateMuApiCost: vi.fn(async () => 0.24),
   SUPPORTED_MODELS: {
     image: ['flux-schnell', 'flux-dev', 'midjourney'],
     video: ['kling-3.0', 'seedance-2.0', 'veo3'],
@@ -135,7 +135,7 @@ function stubHealthyD1() {
 describe('POST /api/media/generate refuses image generation', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(estimateMuApiCost).mockReset().mockReturnValue(0.24 as never);
+    vi.mocked(estimateMuApiCost).mockReset().mockResolvedValue(0.24);
     vi.stubEnv('MUAPI_API_KEY', 'operator_platform_secret_key');
     vi.mocked(getCurrentUser).mockResolvedValue(TEST_USER);
     vi.mocked(resolveUserTier).mockResolvedValue('PREMIUM');
@@ -205,7 +205,7 @@ describe('POST /api/media/generate refuses image generation', () => {
 describe('POST /api/media/generate enforces customer BYOK and D1 persistence for video and audio', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(estimateMuApiCost).mockReset().mockReturnValue(0.24 as never);
+    vi.mocked(estimateMuApiCost).mockReset().mockResolvedValue(0.24);
     vi.stubEnv('MUAPI_API_KEY', 'operator_platform_secret_key');
     vi.mocked(getCurrentUser).mockResolvedValue(TEST_USER);
     vi.mocked(resolveUserTier).mockResolvedValue('PREMIUM');
@@ -246,7 +246,7 @@ describe('POST /api/media/generate enforces customer BYOK and D1 persistence for
   });
 
   it('blocks absent authoritative price/grant before quota, DB or fetch', async () => {
-    vi.mocked(estimateMuApiCost).mockReturnValueOnce(undefined)
+    vi.mocked(estimateMuApiCost).mockResolvedValueOnce(undefined)
     const res = await POST(createRequest({ type: 'video', model: 'kling-3.0', prompt: 'test' }))
     expect(res.status).toBe(403)
     expect(await res.json()).toMatchObject({ code: 'COST_AUTHORIZATION_REQUIRED' })
@@ -256,11 +256,27 @@ describe('POST /api/media/generate enforces customer BYOK and D1 persistence for
   })
 
   it('does not treat client-supplied price/approval as spending authorization', async () => {
-    vi.mocked(estimateMuApiCost).mockReturnValueOnce(undefined)
+    vi.mocked(estimateMuApiCost).mockResolvedValueOnce(undefined)
     const res = await POST(createRequest({ type: 'video', model: 'kling-3.0', prompt: 'test', approved: true, price: 0 }))
     expect(res.status).toBe(403)
     expect(mockSubmitMediaJob).not.toHaveBeenCalled()
     expect(mockReserveVideoSlot).not.toHaveBeenCalled()
+  })
+
+  it('releases reserved video slot and returns 403 when submitMediaJob enforces fail-closed spend authorization', async () => {
+    vi.mocked(estimateMuApiCost).mockResolvedValueOnce(0.6)
+    mockSubmitMediaJob.mockResolvedValueOnce({
+      success: false,
+      code: 'COST_AUTHORIZATION_REQUIRED',
+      error: 'MuAPI submission blocked: trusted pricing and spending authorization required',
+    })
+
+    const res = await POST(createRequest({ type: 'video', model: 'kling-3.0', prompt: 'A wave', duration: 5 }))
+    const body = (await res.json()) as { code: string }
+
+    expect(res.status).toBe(403)
+    expect(body.code).toBe('COST_AUTHORIZATION_REQUIRED')
+    expect(mockReleaseVideoSlot).toHaveBeenCalledWith('user-1')
   })
 
   it('fails closed with 500 DB_ERROR before spending customer BYOK when D1 is unavailable', async () => {
