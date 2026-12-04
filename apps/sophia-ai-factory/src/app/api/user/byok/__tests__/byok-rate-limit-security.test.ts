@@ -287,7 +287,7 @@ describe('BYOK & Setup Wizard adversarial rate-limit security', () => {
     for (const r of throttled) {
       assertStandard429Headers(r, 10);
     }
-    expect(globalThis.fetch).toHaveBeenCalledTimes(10);
+    expect(mocks.probeProviderApiKey).toHaveBeenCalledTimes(10);
 
     // Also verify HeyGen probe (cap = 10/min) and webhook auto-register (cap = 5/min)
     const heygenBurst = await Promise.all(
@@ -465,7 +465,7 @@ describe('BYOK & Setup Wizard adversarial rate-limit security', () => {
     const valBody = (await valRes.json()) as { status: string };
     expect(valBody.status).toBe('PROVIDER_UNAVAILABLE');
 
-    // POST /api/user/byok with validateLive allows storing a format-valid key when upstream is temporarily 429
+    // A failed live check must not overwrite a previously stored credential.
     mocks.probeProviderApiKey.mockResolvedValueOnce({
       ok: false,
       valid: false,
@@ -488,8 +488,8 @@ describe('BYOK & Setup Wizard adversarial rate-limit security', () => {
         }),
       }),
     );
-    expect(saveRes.status).toBe(200);
-    expect(mocks.setUserApiKey).toHaveBeenCalledWith('user-alpha', 'openrouter', VALID_OPENROUTER_KEY);
+    expect(saveRes.status).toBe(422);
+    expect(mocks.setUserApiKey).not.toHaveBeenCalled();
   });
 
   it('enforces per-user/per-IP caps on /api/setup/save, /api/setup/skip, and /api/setup-wizard/test-resend', async () => {
