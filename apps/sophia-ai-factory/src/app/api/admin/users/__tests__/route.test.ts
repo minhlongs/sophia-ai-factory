@@ -14,6 +14,7 @@ import { NodeSqliteD1Database } from '@/seed/db/node-sqlite/database';
 const sessionMock = vi.hoisted(() => vi.fn());
 const auditMock = vi.hoisted(() => vi.fn());
 const tierMock = vi.hoisted(() => vi.fn());
+const patchAdminUserMock = vi.hoisted(() => vi.fn());
 
 vi.mock('@/seed/auth/better-auth-session', () => ({
   getCurrentUserFromHeaders: sessionMock,
@@ -24,6 +25,13 @@ vi.mock('@/tree/admin/audit-log', () => ({
 vi.mock('@/seed/db/get-user-tier', () => ({
   getUserTier: tierMock,
 }));
+vi.mock('@/land/admin/users', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/land/admin/users')>();
+  return {
+    ...actual,
+    patchAdminUser: patchAdminUserMock.mockImplementation(actual.patchAdminUser),
+  };
+});
 
 const ADMIN_USER = { id: 'admin-1', email: 'admin@example.com', role: 'admin' };
 const NORMAL_USER = { id: 'user-1', email: 'user@example.com', role: 'user' };
@@ -243,7 +251,7 @@ describe('PATCH /api/admin/users/[id]', () => {
         body: JSON.stringify({ tier: 'PREMIUM' }),
         headers: { 'content-type': 'application/json', cookie: 'session=admin-1' },
       }),
-      { params: Promise.resolve({}) },
+      { params: Promise.resolve({ id: '' }) },
     );
     expect(res.status).toBe(400);
   });
@@ -346,5 +354,39 @@ describe('PATCH /api/admin/users/[id]', () => {
     const audit = auditMock.mock.calls[0][0];
     expect(audit.actionType).toBe('reset_tier');
     expect(audit.payload.applied).toEqual({ tier: 'MASTER', role: 'admin' });
+  });
+
+  it('returns 500 and logs when patchAdminUser throws an Error', async () => {
+    sessionMock.mockResolvedValue(ADMIN_USER);
+    patchAdminUserMock.mockRejectedValue(new Error('D1 write failed'));
+
+    const res = await PATCH(
+      new NextRequest('http://localhost/api/admin/users/target-1', {
+        method: 'PATCH',
+        body: JSON.stringify({ tier: 'PREMIUM' }),
+        headers: { 'content-type': 'application/json', cookie: 'session=admin-1' },
+      }),
+      { params: Promise.resolve({ id: 'target-1' }) },
+    );
+    expect(res.status).toBe(500);
+    const body = (await res.json()) as { error: string };
+    expect(body.error).toBe('Update failed');
+  });
+
+  it('returns 500 when patchAdminUser throws a non-Error value', async () => {
+    sessionMock.mockResolvedValue(ADMIN_USER);
+    patchAdminUserMock.mockRejectedValue('string failure');
+
+    const res = await PATCH(
+      new NextRequest('http://localhost/api/admin/users/target-1', {
+        method: 'PATCH',
+        body: JSON.stringify({ tier: 'PREMIUM' }),
+        headers: { 'content-type': 'application/json', cookie: 'session=admin-1' },
+      }),
+      { params: Promise.resolve({ id: 'target-1' }) },
+    );
+    expect(res.status).toBe(500);
+    const body = (await res.json()) as { error: string };
+    expect(body.error).toBe('Update failed');
   });
 });
