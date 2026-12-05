@@ -13,9 +13,12 @@ import {
   estimateMuApiCost,
   isModelSupported,
   SUPPORTED_MODELS,
+  createMuApiSpendAuthorizer,
   type MediaType,
+  type MediaGenerationRequest,
 } from '@/tree/clients/muapi-media-client'
 import { resolveUserApiKey } from '@/tree/byok/resolve-user-api-key'
+import { requireOrgMembership } from '@/seed/db/org-membership'
 import { TIER_RANK, type Tier } from '@/seed/types'
 import { CostClassification } from '@/seed/types/creative-job-economics'
 import { toError } from '@/seed/utils/to-error'
@@ -60,6 +63,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    const orgResult = await requireOrgMembership(user.id)
+    if (!orgResult.authorized) {
+      return NextResponse.json({ error: 'Forbidden: user is not a member of any organization', code: 'ORG_MEMBERSHIP_REQUIRED' }, { status: 403 })
+    }
+    const tenantId = orgResult.orgId
+
     const tier = await resolveUserTier(user.id)
     if (!isPaidMediaTier(tier)) {
       return NextResponse.json(
@@ -154,7 +163,15 @@ export async function POST(req: NextRequest) {
       videoSlotReserved = true
     }
 
-    const result = await submitMediaJob(parsed.data, { fund: 'byok', apiKey })
+    // Authorized spend grant before any provider call. Idempotency key binds
+    // the grant to user + tenant + job, preventing replay/double reservation.
+    const jobIdForGrant = crypto.randomUUID()
+    const authorize = createMuApiSpendAuthorizer(user.id, tenantId, jobIdForGrant, 'muapi', {
+      idempotencyKey: `media:generate:${user.id}:${tenantId}:${jobIdForGrant}`,
+      resolvePrice: (request: Readonly<MediaGenerationRequest>) => estimateMuApiCost(request.type as MediaType, request.model, request.duration, request),
+    })
+
+    const result = await submitMediaJob(parsed.data, { fund: 'byok', apiKey }, authorize)
 
     if (!result.success || !result.job) {
       if (videoSlotReserved) {
