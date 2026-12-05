@@ -20,18 +20,22 @@ const mocks = vi.hoisted(() => ({
   resolveUserApiKey: vi.fn(),
   submitMediaJob: vi.fn(),
   getJobStatus: vi.fn(),
+  requireOrgMembership: vi.fn(),
+  createMuApiSpendAuthorizer: vi.fn(),
 }));
 
 vi.mock('@/seed/auth/better-auth-session', () => ({ getCurrentUser: mocks.getCurrentUser }));
 vi.mock('@/seed/db/client', () => ({ createServerClient: vi.fn(), getD1: mocks.getD1 }));
 vi.mock('@/seed/db/resolve-user-tier', () => ({ resolveUserTier: vi.fn().mockResolvedValue('PREMIUM') }));
 vi.mock('@/tree/byok/resolve-user-api-key', () => ({ resolveUserApiKey: mocks.resolveUserApiKey }));
+vi.mock('@/seed/db/org-membership', () => ({ requireOrgMembership: mocks.requireOrgMembership }));
 vi.mock('@/seed/utils/logger-utility', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/tree/clients/muapi-media-client', () => ({
   submitMediaJob: mocks.submitMediaJob,
   estimateMuApiCost: vi.fn(() => 0.24),
+  createMuApiSpendAuthorizer: mocks.createMuApiSpendAuthorizer,
   getJobStatus: mocks.getJobStatus,
   isModelSupported: (type: string, model: string) =>
     (type === 'video' && model === 'kling-3.0') || (type === 'audio' && model === 'suno-v4'),
@@ -110,6 +114,10 @@ describe('POST /api/media/generate → GET /api/media/status BYOK & ownership ro
     vi.stubEnv('MUAPI_API_KEY', 'operator_platform_secret_key');
     mocks.getCurrentUser.mockResolvedValue(USER);
     mocks.resolveUserApiKey.mockResolvedValue('customer_byok_muapi_key');
+    mocks.requireOrgMembership.mockResolvedValue({ authorized: true, orgId: 'test-org' });
+    mocks.createMuApiSpendAuthorizer.mockReturnValue(
+      vi.fn(async () => ({ estimatedUpperBoundUsd: 0.24, reservedCapUsd: 0.24, expiresAt: Date.now() + 60000 })),
+    );
   });
 
   it('persists provider = muapi, cost_classification = UNMETERED, and every NOT NULL column', async () => {
@@ -127,6 +135,7 @@ describe('POST /api/media/generate → GET /api/media/status BYOK & ownership ro
     expect(mocks.submitMediaJob).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'video', model: 'kling-3.0', prompt: 'A wave', duration: 5 }),
       { fund: 'byok', apiKey: 'customer_byok_muapi_key' },
+      expect.any(Function),
     );
 
     const row = raw.prepare('SELECT * FROM media_jobs WHERE id = ?').get('job_v1') as

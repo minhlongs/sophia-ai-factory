@@ -9,6 +9,7 @@ import {
   SophiaVideoTimelineSchema, computeSegmentCacheKey, getTimelineMetrics,
   type SophiaVideoTimeline, type VideoTimelineScene,
 } from '@/seed/types/video-timeline-schema';
+import { createFfmpegSegmentAdapter, type FfmpegSegmentAdapterConfig } from './ffmpeg';
 import { logger } from '@/seed/utils/logger-utility';
 
 export type VideoRendererEngine = 'hyperframes' | 'remotion';
@@ -188,4 +189,13 @@ export function createVideoRenderer(
   options?: RendererAdapterOptions,
 ): VideoRendererPort {
   return engine === 'remotion' ? new RemotionRenderer(options) : new HyperFramesRenderer(options);
+}
+
+/**
+ * Create a HyperFrames renderer wired with the real ffmpeg segment adapter.
+ * Each scene is composited locally (asset + audio slice + timed captions +
+ * FTC disclosure overlay) into a segment MP4 keyed by the SHA-256 cache key.
+ */
+export function createFfmpegRenderer(config: FfmpegSegmentAdapterConfig): VideoRendererPort {
+  return createVideoRenderer('hyperframes', createFfmpegSegmentAdapter(config));
 }

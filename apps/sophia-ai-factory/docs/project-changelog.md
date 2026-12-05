@@ -1,5 +1,10 @@
 # Project Changelog
 
+## 2026-12-05 — Sophia Video Factory Core (local, zero-spend integration)
+
+- **EN:** Integrated Sophia Video Factory Core: BYOK MuAPI spend authorization wired into media generation (`/api/media/generate`), video generation Inngest pipeline, and ffmpeg segment renderer. End-to-end local MP4 render verified (30s, 1080×1920 h264). No paid provider calls; no operator credentials; no direct push to main. Requires Founder release authorization before production deploy.
+- **VI:** Tích hợp lõi Sophia Video Factory: chi phí chi tiêu MuAPI theo BYOK đã được kết nối vào tạo phương tiện (`/api/media/generate`), pipeline video Inngest, và trình xuất đoạn ffmpeg. Hoạt động đầu-cuối cục bộ MP4 đã được xác minh (30s, 1080×1920 h264). Không gọi nhà cung cấp trả phí; không yêu cầu thông tin đăng nhập của nhà vận hành; không push trực tiếp lên main. Cần cấp phép phát hành của Founder trước khi triển khai sản xuất.
+
 ## 2026-12-04 — D-ID Setup Wizard
 
 - **EN:** Continue now accepts the same D-ID Studio key as Verify, even when the username is not an email address. Keys still go to the encrypted vault; leaving optional fields blank keeps previously saved keys.

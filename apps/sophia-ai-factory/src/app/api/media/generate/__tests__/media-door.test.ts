@@ -33,6 +33,8 @@ const {
   mockRun,
   mockReserveVideoSlot,
   mockReleaseVideoSlot,
+  mockRequireOrgMembership,
+  mockCreateMuApiSpendAuthorizer,
 } = vi.hoisted(() => ({
   mockSubmitMediaJob: vi.fn(),
   mockResolveUserApiKey: vi.fn(),
@@ -40,10 +42,16 @@ const {
   mockRun: vi.fn(),
   mockReserveVideoSlot: vi.fn(),
   mockReleaseVideoSlot: vi.fn(),
+  mockRequireOrgMembership: vi.fn(),
+  mockCreateMuApiSpendAuthorizer: vi.fn(),
 }));
 
 vi.mock('@/tree/byok/resolve-user-api-key', () => ({
   resolveUserApiKey: mockResolveUserApiKey,
+}));
+
+vi.mock('@/seed/db/org-membership', () => ({
+  requireOrgMembership: mockRequireOrgMembership,
 }));
 
 vi.mock('@/seed/db/client', () => ({
@@ -62,6 +70,7 @@ vi.mock('@/seed/utils/logger-utility', () => ({
 vi.mock('@/tree/clients/muapi-media-client', () => ({
   submitMediaJob: mockSubmitMediaJob,
   estimateMuApiCost: vi.fn(async () => 0.24),
+  createMuApiSpendAuthorizer: mockCreateMuApiSpendAuthorizer,
   SUPPORTED_MODELS: {
     image: ['flux-schnell', 'flux-dev', 'midjourney'],
     video: ['kling-3.0', 'seedance-2.0', 'veo3'],
@@ -122,7 +131,7 @@ function createRequest(body: unknown): NextRequest {
 }
 
 function stubHealthyD1() {
-  mockRun.mockResolvedValue({ success: true });
+  mockRun.mockResolvedValue({ success: true, meta: { changes: 1 } });
   mockGetD1.mockResolvedValue({
     prepare: vi.fn(() => ({
       bind: vi.fn(() => ({
@@ -140,11 +149,15 @@ describe('POST /api/media/generate refuses image generation', () => {
     vi.mocked(getCurrentUser).mockResolvedValue(TEST_USER);
     vi.mocked(resolveUserTier).mockResolvedValue('PREMIUM');
     mockResolveUserApiKey.mockResolvedValue('customer_byok_muapi_key');
+    mockRequireOrgMembership.mockResolvedValue({ authorized: true, orgId: 'test-org' });
     stubHealthyD1();
     mockSubmitMediaJob.mockResolvedValue({
       success: true,
       job: { id: 'job-1', status: 'pending', type: 'image', model: 'flux-schnell' },
     });
+    mockCreateMuApiSpendAuthorizer.mockReturnValue(
+      vi.fn(async () => ({ estimatedUpperBoundUsd: 0.24, reservedCapUsd: 0.24, expiresAt: Date.now() + 60000 })),
+    );
   });
 
   describe.each(IMAGE_MODELS)('image model %s', (model) => {
@@ -210,6 +223,7 @@ describe('POST /api/media/generate enforces customer BYOK and D1 persistence for
     vi.mocked(getCurrentUser).mockResolvedValue(TEST_USER);
     vi.mocked(resolveUserTier).mockResolvedValue('PREMIUM');
     mockResolveUserApiKey.mockResolvedValue('customer_byok_muapi_key');
+    mockRequireOrgMembership.mockResolvedValue({ authorized: true, orgId: 'test-org' });
     stubHealthyD1();
     mockSubmitMediaJob.mockResolvedValue({
       success: true,
@@ -369,6 +383,7 @@ describe('POST /api/media/generate enforces customer BYOK and D1 persistence for
     expect(mockSubmitMediaJob).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'video', model: 'kling-3.0', prompt: 'A wave', duration: 5 }),
       { fund: 'byok', apiKey: 'customer_byok_muapi_key' },
+      expect.any(Function),
     );
   });
 
@@ -384,6 +399,7 @@ describe('POST /api/media/generate enforces customer BYOK and D1 persistence for
     expect(mockSubmitMediaJob).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'audio', model: 'suno-v4', prompt: 'A calm song' }),
       { fund: 'byok', apiKey: 'customer_byok_muapi_key' },
+      expect.any(Function),
     );
   });
 
