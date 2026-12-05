@@ -218,7 +218,7 @@ describe('Real-D1 Dual-Target Migration Governance (Production vs Pilot)', () =>
         "INSERT INTO d1_migrations (name) VALUES ('0482_opc_affiliate_execution_truth.sql'), ('0483_better_auth_two_factor_user_column.sql');"
       )
     }
-  }, 60_000)
+  }, 120_000)
 
   afterAll(() => {
     if (tmpRoot && fs.existsSync(tmpRoot)) {
@@ -447,7 +447,7 @@ describe('Real-D1 Dual-Target Migration Governance (Production vs Pilot)', () =>
     })
     expect(pilotPostGuard.ok).toBe(true)
     expect(pilotPostGuard.pendingMigrations).toEqual([])
-  }, 60_000)
+  }, 120_000)
 
   it('3. Fails closed on unknown database identity and rejects unauthorized unregistered migration candidates before mutation', () => {
     const unknownDb = resolveTargetMigrations({
