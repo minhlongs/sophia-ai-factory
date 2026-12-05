@@ -19,8 +19,6 @@ import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { isUserAdminWithRole } from '@/seed/auth/is-user-admin';
 import { AdminUsersViewClient } from '@/components/stitch/v2/admin-users/admin-users-view';
 
-export const dynamic = 'force-dynamic';
-
 export default async function AdminUsersRoute() {
   const headerList = await headers();
   const resolvedLocale = headerList.get('x-next-intl-locale')?.toLowerCase() === 'en'
