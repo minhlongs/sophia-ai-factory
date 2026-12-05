@@ -57,8 +57,9 @@ function isBlockedIpv4(ip: string): boolean {
  * would otherwise slip past the IPv6-only checks above.
  */
 function isBlockedIpv6(ip: string): boolean {
-  if (ip.startsWith('::ffff:')) return isBlockedIpv4(ip.slice('::ffff:'.length));
-  if (ip === '::1' || ip.startsWith('fe80:') || ip.startsWith('fc00:') || ip.startsWith('ff00:')) return true;
+  const lower = ip.toLowerCase();
+  if (lower.startsWith('::ffff:')) return isBlockedIpv4(lower.slice('::ffff:'.length));
+  if (ip === '::1' || lower.startsWith('fe80:') || lower.startsWith('fc00:') || lower.startsWith('ff00:')) return true;
   return false;
 }
 
@@ -107,6 +108,9 @@ async function assertSafeHttpUrl(url: string): Promise<string> {
 
   return url;
 }
+
+// Exported for unit-test coverage of the SSRF host-validation logic.
+export { assertSafeHttpUrl, isBlockedIpv4, isBlockedIpv6 };
 
 /**
  * Fetches an http(s) URL without following redirects. Redirect targets are not
