@@ -96,7 +96,7 @@ describe('GET /api/videos/status/[jobId] — dual-auth', () => {
     const { GET } = await import('./route');
     const res = await GET(makeReq(), { params: Promise.resolve({ jobId: 'job-abc' }) });
     expect(res.status).toBe(403);
-    const body = await res.json();
+    const body = (await res.json()) as { error: string };
     expect(body.error).toBe('Forbidden');
   });
 });
