@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   getCurrentUserOrOpenClaw: vi.fn(),
   isAuthError: vi.fn(),
   createServerClient: vi.fn(),
+  resolveOrgId: vi.fn(),
 }));
 
 vi.mock('@/seed/auth/get-current-user-or-openclaw', () => ({
@@ -19,6 +20,9 @@ vi.mock('@/seed/auth/get-current-user-or-openclaw', () => ({
 vi.mock('@/seed/db/client', () => ({
   getD1: vi.fn(),
   createServerClient: mocks.createServerClient,
+}));
+vi.mock('@/seed/auth/resolve-org-id', () => ({
+  resolveOrgId: mocks.resolveOrgId,
 }));
 vi.mock('@/land/video/video-job-fsm', () => ({
   STATUS_PROGRESS: { queued: 0, processing: 50, done: 100, error: 0 },
@@ -45,6 +49,7 @@ describe('GET /api/videos/status/[jobId] — dual-auth', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.isAuthError.mockImplementation((r: { _type: string }) => r._type === 'auth_error');
+    mocks.resolveOrgId.mockResolvedValue('u1');
 
     const single = vi.fn().mockResolvedValue({
       data: { status: 'done', tenant_id: 'u1', error: null },

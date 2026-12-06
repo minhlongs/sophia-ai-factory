@@ -8,6 +8,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUserOrOpenClaw, isAuthError } from '@/seed/auth/get-current-user-or-openclaw';
 import { createServerClient } from '@/seed/db/client';
+import { resolveOrgId } from '@/seed/auth/resolve-org-id';
 import { STATUS_PROGRESS } from '@/land/video/generation/video-job-fsm';
 import type { VideoJobStatus } from '@/land/video/generation/video-job-fsm';
 
@@ -25,13 +26,18 @@ export async function GET(
   if (isAuthError(auth)) return auth.toNextResponse();
 
   const { jobId } = await params;
-  const tenantId = auth.userId;
 
   const db = createServerClient();
+  const orgId = await resolveOrgId(auth.userId, db);
+  if (!orgId) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
   const { data, error } = await db
     .from('video_jobs')
     .select('status, tenant_id, error')
     .eq('id', jobId)
+    .eq('tenant_id', orgId)
     .single();
 
   if (error || !data) {
@@ -39,10 +45,6 @@ export async function GET(
   }
 
   const row = data as unknown as VideoJobStatusRow;
-
-  if (row.tenant_id !== tenantId) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
 
   return NextResponse.json({
     status: row.status,

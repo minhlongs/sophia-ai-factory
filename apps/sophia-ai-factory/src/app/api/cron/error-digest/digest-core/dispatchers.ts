@@ -1,11 +1,10 @@
 import { sendOpsAlert } from '@/seed/observability/ops-alert';
-import { resolveUserApiKey } from '@/tree/byok/resolve-user-api-key';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind';
 import { ErrorRow } from './types';
 
 export async function callOpenRouter(fingerprints: ErrorRow[]): Promise<string> {
-  const openRouterKey = await resolveUserApiKey(null, 'openrouter', process.env.OPENROUTER_API_KEY);
+  const openRouterKey = process.env.OPENROUTER_API_KEY ?? null;
   if (!openRouterKey || !fingerprints.length) {
     return 'No errors in the past 24 hours.';
   }

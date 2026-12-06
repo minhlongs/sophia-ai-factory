@@ -18,18 +18,24 @@ export async function fetchLaneCandidates(
   db: D1Database,
   lane: QueueLane,
   now: number,
+  orgId?: string,
 ): Promise<VideoRenderRow[]> {
+  const normalizedOrgId = orgId?.trim().toLowerCase();
+  if (!normalizedOrgId || normalizedOrgId === 'all' || normalizedOrgId === '*') {
+    return [];
+  }
+
   const candidates = await db
     .prepare(
       `SELECT * FROM video_render_jobs
-       WHERE lane = ? AND (
+       WHERE lane = ? AND org_id = ? AND (
          status = 'queued' OR
          (status = 'leased' AND leased_until < ?)
        )
        ORDER BY priority_score DESC, created_at ASC
        LIMIT 25`,
     )
-    .bind(lane, now)
+    .bind(lane, orgId, now)
     .all<VideoRenderRow>();
 
   return candidates.results ?? [];

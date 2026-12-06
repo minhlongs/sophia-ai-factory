@@ -64,7 +64,7 @@ export async function executeFalImageGeneration(
     return { success: true, jobId: duplicateJobId };
   }
 
-  const apiKey = await resolveUserApiKey(userId, 'fal-ai', process.env.FAL_KEY);
+  const apiKey = await resolveUserApiKey(userId, 'fal-ai');
   if (!apiKey) {
     return { success: false, error: 'fal.ai API key not configured', code: 'NO_API_KEY' };
   }

@@ -35,9 +35,11 @@ export async function enqueueVideoRenderJobAction(
       return { success: false, error: 'database_unavailable' };
     }
 
-    // Resolve tenant organization with fallback to user.id
-    const resolvedOrg = (await resolveOrgId(user.id, d1)) ?? user.id;
-    const orgId = input.orgIdOverride || resolvedOrg;
+    // Resolve tenant organization — require explicit authorized tenant context
+    const orgId = await resolveOrgId(user.id, d1);
+    if (!orgId) {
+      return { success: false, error: 'tenant_required' };
+    }
 
     // Detect user's current subscription tier
     const tier = await getUserTier(user.id);

@@ -40,7 +40,10 @@ export async function getQueueStatusAction(
       return { success: false, error: 'database_unavailable' };
     }
 
-    const orgId = (await resolveOrgId(user.id, d1)) ?? user.id;
+    const orgId = await resolveOrgId(user.id, d1);
+    if (!orgId) {
+      return { success: false, error: 'tenant_required' };
+    }
 
     if (jobId) {
       const job = await getJobById(d1, jobId, orgId);
@@ -50,7 +53,7 @@ export async function getQueueStatusAction(
       return { success: true, job };
     }
 
-    const metrics = await getQueueMetrics(d1);
+    const metrics = await getQueueMetrics(d1, orgId);
     return { success: true, metrics };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -76,7 +79,10 @@ export async function cancelVideoJobAction(
       return { success: false, error: 'database_unavailable' };
     }
 
-    const orgId = (await resolveOrgId(user.id, d1)) ?? user.id;
+    const orgId = await resolveOrgId(user.id, d1);
+    if (!orgId) {
+      return { success: false, error: 'tenant_required' };
+    }
     const cancelled = await cancelJob(d1, jobId, orgId);
 
     if (!cancelled) {
@@ -111,7 +117,12 @@ export async function leaseNextJobAction(
       return { success: false, error: 'database_unavailable' };
     }
 
-    const result = await leaseNextJob(d1, workerId, leaseDurationSeconds, lanePreference);
+    const orgId = await resolveOrgId(user.id, d1);
+    if (!orgId) {
+      return { success: false, error: 'tenant_required' };
+    }
+
+    const result = await leaseNextJob(d1, workerId, orgId, leaseDurationSeconds, lanePreference);
     return { success: true, result };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);

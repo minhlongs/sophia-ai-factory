@@ -12,6 +12,8 @@
  */
 
 import { getD1 } from '@/seed/db/client'
+import { verifyWorkspaceAccess } from '@/seed/auth/workspace'
+import { TenantAccessDeniedError } from '@/tree/credentials/user-credentials-repo'
 import { getActiveKeyVersion, decryptApiKey, encryptApiKey } from '@/tree/byok/byok-crypto'
 
 export { clearUserApiKey, listUserApiKeyProviders } from '@/tree/byok/user-api-key-store-queries'
@@ -39,15 +41,30 @@ function toBytes(blob: ArrayBuffer | Uint8Array): Uint8Array {
 /**
  * Upsert a user's API key. Idempotent — re-calling rotates the stored key.
  * Throws on missing D1 or missing BYOK_MASTER_KEY (caller must surface).
+ * Requires optional tenantId — when provided, verifies workspace access before writing.
  */
 export async function setUserApiKey(
   userId: string,
   provider: ByokProvider,
   plainKey: string,
+  tenantId?: string | null,
 ): Promise<void> {
   if (!userId || !provider || !plainKey) {
     throw new Error('BYOK_SET_INVALID_ARGS')
   }
+
+  // Verify tenant membership fail-closed whenever tenantId is passed
+  if (tenantId !== undefined) {
+    const normalized = tenantId?.trim().toLowerCase()
+    if (!normalized || normalized === 'all' || normalized === '*') {
+      throw new TenantAccessDeniedError(userId, tenantId)
+    }
+    const hasAccess = await verifyWorkspaceAccess(tenantId as string, userId)
+    if (!hasAccess) {
+      throw new TenantAccessDeniedError(userId, tenantId)
+    }
+  }
+
   const _db = await getD1()
   if (!_db) throw new Error('BYOK_D1_UNAVAILABLE')
   const d1 = _db
@@ -97,8 +114,21 @@ export async function setUserApiKey(
 export async function lookupUserApiKey(
   userId: string,
   provider: ByokProvider,
+  tenantId?: string | null,
 ): Promise<UserApiKeyLookupResult> {
   if (!userId || !provider) return { status: 'NOT_CONFIGURED' }
+
+  // Verify tenant membership fail-closed whenever tenantId is passed
+  if (tenantId !== undefined) {
+    const normalized = tenantId?.trim().toLowerCase()
+    if (!normalized || normalized === 'all' || normalized === '*') {
+      return { status: 'NOT_CONFIGURED' }
+    }
+    const hasAccess = await verifyWorkspaceAccess(tenantId as string, userId)
+    if (!hasAccess) {
+      return { status: 'NOT_CONFIGURED' }
+    }
+  }
 
   let d1
   try {

@@ -13,50 +13,57 @@ import type {
 } from '@/seed/types/video-render-queue';
 import { mapRowToJob } from '@/seed/types/video-render-queue';
 
+function isInvalidTenantId(orgId: string | null | undefined): boolean {
+  const normalized = orgId?.trim().toLowerCase();
+  return !normalized || normalized === 'all' || normalized === '*';
+}
+
 /**
- * Cancel a job if it has not yet reached a terminal state
+ * Cancel a job if it has not yet reached a terminal state.
+ * orgId is now required — missing or invalid tenant context rejects before data access.
  */
 export async function cancelJob(
   db: D1Database,
   jobId: string,
-  orgId?: string,
+  orgId: string,
 ): Promise<boolean> {
+  if (isInvalidTenantId(orgId)) {
+    return false;
+  }
+
   const now = Math.floor(Date.now() / 1000);
-  let query = `UPDATE video_render_jobs
+  const res = await db
+    .prepare(
+      `UPDATE video_render_jobs
                SET status = 'failed',
                    error_message = 'Cancelled by user or operator',
                    leased_by = NULL,
                    leased_until = NULL,
                    updated_at = ?
-               WHERE id = ? AND status IN ('queued', 'leased')`;
-  const params: unknown[] = [now, jobId];
-
-  if (orgId) {
-    query += ` AND org_id = ?`;
-    params.push(orgId);
-  }
-
-  const res = await db.prepare(query).bind(...params).run();
+               WHERE id = ? AND org_id = ? AND status IN ('queued', 'leased')`,
+    )
+    .bind(now, jobId, orgId)
+    .run();
   return (res.meta?.changes ?? 0) > 0;
 }
 
 /**
- * Get job by ID with optional tenant isolation check
+ * Get job by ID with required tenant isolation check.
+ * orgId is now required — missing tenant context rejects before data access.
  */
 export async function getJobById(
   db: D1Database,
   jobId: string,
-  orgId?: string,
+  orgId: string,
 ): Promise<VideoRenderJob | null> {
-  let query = `SELECT * FROM video_render_jobs WHERE id = ?`;
-  const params: unknown[] = [jobId];
-
-  if (orgId) {
-    query += ` AND org_id = ?`;
-    params.push(orgId);
+  if (isInvalidTenantId(orgId)) {
+    return null;
   }
 
-  const row = await db.prepare(query).bind(...params).first<VideoRenderRow>();
+  const row = await db
+    .prepare(`SELECT * FROM video_render_jobs WHERE id = ? AND org_id = ?`)
+    .bind(jobId, orgId)
+    .first<VideoRenderRow>();
   if (!row) return null;
   return mapRowToJob(row);
 }

@@ -96,7 +96,7 @@ describe('the semantic readers never throw on a credential-store outage', () => 
     const { resolveUserApiKey } = await import('@/tree/byok/resolve-user-api-key');
 
     await expect(getUserApiKey('u_owner', 'elevenlabs')).resolves.toBeNull();
-    await expect(resolveUserApiKey('u_owner', 'elevenlabs', 'env-key')).resolves.toBe('env-key');
+    await expect(resolveUserApiKey('u_owner', 'elevenlabs')).resolves.toBeNull();
   });
 
   it('reports the failure status through the status-aware reader', async () => {

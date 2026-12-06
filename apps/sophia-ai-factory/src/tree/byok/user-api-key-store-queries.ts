@@ -5,17 +5,37 @@
  */
 
 import { getD1 } from '@/seed/db/client'
+import { verifyWorkspaceAccess } from '@/seed/auth/workspace'
+import { TenantAccessDeniedError } from '@/tree/credentials/user-credentials-repo'
 import type { ByokProvider } from '@/tree/byok/user-api-key-store'
+
+function isInvalidTenantId(tenantId: string | null): boolean {
+  const normalized = tenantId?.trim().toLowerCase()
+  return !normalized || normalized === 'all' || normalized === '*'
+}
 
 /**
  * Remove a stored key. Idempotent — no-op on missing row.
  * Throws on missing D1 (surfaces to admin UI).
+ * When tenantId is provided (including empty/null), verifies tenant membership fail-closed.
  */
 export async function clearUserApiKey(
   userId: string,
   provider: ByokProvider,
+  tenantId?: string | null,
 ): Promise<void> {
   if (!userId || !provider) throw new Error('BYOK_CLEAR_INVALID_ARGS')
+
+  if (tenantId !== undefined) {
+    if (isInvalidTenantId(tenantId)) {
+      throw new TenantAccessDeniedError(userId, tenantId)
+    }
+    const hasAccess = await verifyWorkspaceAccess(tenantId as string, userId)
+    if (!hasAccess) {
+      throw new TenantAccessDeniedError(userId, tenantId)
+    }
+  }
+
   const _db = await getD1()
   if (!_db) throw new Error('D1 binding not available')
   const d1 = _db
@@ -29,12 +49,25 @@ export async function clearUserApiKey(
 
 /**
  * List providers for which a user has stored a key. Returns empty array
- * on failure. Used by /dashboard/api-keys UI (future).
+ * on failure. When tenantId is provided (including empty/null), verifies
+ * tenant membership fail-closed before querying D1.
  */
 export async function listUserApiKeyProviders(
   userId: string,
+  tenantId?: string | null,
 ): Promise<ByokProvider[]> {
   if (!userId) return []
+
+  if (tenantId !== undefined) {
+    if (isInvalidTenantId(tenantId)) {
+      return []
+    }
+    const hasAccess = await verifyWorkspaceAccess(tenantId as string, userId)
+    if (!hasAccess) {
+      return []
+    }
+  }
+
   const _db = await getD1()
   if (!_db) throw new Error('D1 binding not available')
   const d1 = _db

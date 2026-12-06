@@ -73,8 +73,8 @@ describe('generateScript — Phase 7B BYOK wire & v16 Prior Steering', () => {
     mockResilientChatCompletion.mockResolvedValue(VALID_LLM_SCRIPT_JSON)
     resetOpenRouterCircuit()
     registerApiKeyResolver(mockResolveUserApiKey as never)
-    mockResolveUserApiKey.mockImplementation((_u, _p, envFallback) =>
-      Promise.resolve(envFallback ?? null),
+    mockResolveUserApiKey.mockImplementation((_u, provider) =>
+      Promise.resolve(provider === 'openrouter' ? 'sk-byok-user' : null),
     )
   })
 

@@ -8,6 +8,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
 import { createServerClient } from '@/seed/db/client';
+import { resolveOrgId } from '@/seed/auth/resolve-org-id';
 import { getVideoBucket } from '@/land/video/storage/r2-binding';
 import type { VideoJobStatus } from '@/land/video/generation/video-job-fsm';
 
@@ -38,13 +39,18 @@ export async function GET(
   }
 
   const { jobId } = await params;
-  const tenantId = user.id;
 
   const db = createServerClient();
+  const orgId = await resolveOrgId(user.id, db);
+  if (!orgId) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
   const { data, error } = await db
     .from('video_jobs')
     .select('*')
     .eq('id', jobId)
+    .eq('tenant_id', orgId)
     .single();
 
   if (error || !data) {
@@ -52,10 +58,6 @@ export async function GET(
   }
 
   const row = data as unknown as VideoJobRow;
-
-  if (row.tenant_id !== tenantId) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
 
   let videoUrl: string | null = null;
 

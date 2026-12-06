@@ -17,7 +17,6 @@ export interface EnqueueVideoRenderJobInput {
   payload: Record<string, unknown> | string;
   subaccountId?: string | null;
   preferredProvider?: GpuProvider;
-  orgIdOverride?: string;
 }
 
 export interface EnqueueVideoRenderJobResult {

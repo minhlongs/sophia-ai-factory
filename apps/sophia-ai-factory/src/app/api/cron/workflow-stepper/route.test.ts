@@ -38,10 +38,7 @@ vi.mock('@/seed/ai/anthropic-adapter', () => ({
 }))
 
 vi.mock('@/tree/byok/resolve-user-api-key', () => ({
-  // Default: pass-through env fallback (matches BYOK-off real behavior).
-  resolveUserApiKey: vi.fn((_userId, _provider, envFallback) =>
-    Promise.resolve(envFallback ?? null),
-  ),
+  resolveUserApiKey: vi.fn((_userId, _provider) => Promise.resolve(null)),
 }))
 
 // ── Imports after mocks ───────────────────────────────────────────────────────
@@ -108,8 +105,8 @@ describe('executeStep — Phase 4G gate', () => {
     vi.stubGlobal('fetch', vi.fn())
     mockRouteLlm.mockReturnValue(defaultDecision)
     // Default BYOK key for openrouter live-LLM workflow tests; anthropic keeps envFallback mock.
-    mockResolveUserApiKey.mockImplementation((_u, provider, envFallback) =>
-      Promise.resolve(provider === 'openrouter' ? 'sk-byok-user' : (envFallback ?? null)),
+    mockResolveUserApiKey.mockImplementation((_u, provider) =>
+      Promise.resolve(provider === 'openrouter' ? 'sk-byok-user' : null),
     )
   })
 
@@ -398,10 +395,11 @@ describe('executeStep — Phase 4G gate', () => {
 
   // ── Test 9 (Phase 4J) ─────────────────────────────────────────────────────
 
-  it('anthropic + ANTHROPIC_API_KEY set → calls adapter, recordLlmCall ok:true', async () => {
+  it('anthropic + BYOK key set → calls adapter with BYOK key (never env), recordLlmCall ok:true', async () => {
     vi.stubEnv('WORKFLOW_REAL_LLM_ENABLED', '1')
     vi.stubEnv('OPENROUTER_API_KEY', 'sk-or-unused')
-    vi.stubEnv('ANTHROPIC_API_KEY', 'sk-ant-real')
+    vi.stubEnv('ANTHROPIC_API_KEY', 'sk-ant-env-unused')
+    mockResolveUserApiKey.mockResolvedValueOnce('sk-ant-byok-real')
 
     const anthropicDecision: RouteDecision = {
       provider:   'anthropic',
@@ -429,7 +427,7 @@ describe('executeStep — Phase 4G gate', () => {
     expect(mockCallAnthropic).toHaveBeenCalledWith(
       expect.objectContaining({
         model:  'claude-sonnet-4-6',
-        apiKey: 'sk-ant-real',
+        apiKey: 'sk-ant-byok-real',
       }),
     )
 

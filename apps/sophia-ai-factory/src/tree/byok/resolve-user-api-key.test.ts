@@ -1,8 +1,8 @@
 /**
- * Tests for resolve-user-api-key — Phase 4G-BYOK.
+ * Tests for resolve-user-api-key — Phase 4G-BYOK (fail-closed).
  *
- * Covers env gating, user-key preference, absence-only fallback, and
- * fail-closed behavior for store and crypto failures.
+ * Covers env gating, user-key resolution, absence handling, and
+ * fail-closed behavior — never falls back to platform/env keys.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -32,18 +32,18 @@ describe('resolve-user-api-key', () => {
   })
 
   describe('resolveUserApiKey', () => {
-    it('returns envFallback when BYOK disabled (never queries store)', async () => {
+    it('returns null when BYOK disabled (never queries store)', async () => {
       const spy = vi.spyOn(store, 'lookupUserApiKey').mockResolvedValue({ status: 'FOUND', key: 'sk-user' })
-      const result = await resolveUserApiKey('u-1', 'openrouter', 'env-key')
-      expect(result).toBe('env-key')
+      const result = await resolveUserApiKey('u-1', 'openrouter')
+      expect(result).toBeNull()
       expect(spy).not.toHaveBeenCalled()
     })
 
-    it('returns envFallback when userId missing (cron context)', async () => {
+    it('returns null when userId missing (cron context)', async () => {
       process.env.BYOK_ENABLED = '1'
       const spy = vi.spyOn(store, 'lookupUserApiKey').mockResolvedValue({ status: 'FOUND', key: 'sk-user' })
-      const result = await resolveUserApiKey(null, 'openrouter', 'env-key')
-      expect(result).toBe('env-key')
+      const result = await resolveUserApiKey(null, 'openrouter')
+      expect(result).toBeNull()
       expect(spy).not.toHaveBeenCalled()
     })
 
@@ -51,19 +51,19 @@ describe('resolve-user-api-key', () => {
       process.env.BYOK_ENABLED = '1'
       vi.spyOn(store, 'lookupUserApiKey').mockResolvedValue({ status: 'FOUND', key: 'sk-user-byok' })
 
-      const result = await resolveUserApiKey('u-1', 'openrouter', 'env-key')
+      const result = await resolveUserApiKey('u-1', 'openrouter')
       expect(result).toBe('sk-user-byok')
     })
 
-    it('falls back to env key when user has no stored key', async () => {
+    it('returns null when user has no stored key (no env fallback)', async () => {
       process.env.BYOK_ENABLED = '1'
       vi.spyOn(store, 'lookupUserApiKey').mockResolvedValue({ status: 'NOT_CONFIGURED' })
 
-      const result = await resolveUserApiKey('u-noop', 'openrouter', 'env-key')
-      expect(result).toBe('env-key')
+      const result = await resolveUserApiKey('u-noop', 'openrouter')
+      expect(result).toBeNull()
     })
 
-    it('returns null when BYOK on, no user key, no env fallback', async () => {
+    it('returns null when BYOK on, no user key', async () => {
       process.env.BYOK_ENABLED = '1'
       vi.spyOn(store, 'lookupUserApiKey').mockResolvedValue({ status: 'NOT_CONFIGURED' })
 
@@ -72,19 +72,11 @@ describe('resolve-user-api-key', () => {
     })
 
     it.each(['STORE_UNAVAILABLE', 'DECRYPT_FAILED', 'KEY_VERSION_UNSUPPORTED'] as const)(
-      'stays non-throwing on an unreadable store for %s, so un-migrated callers survive', async (status) => {
+      'stays non-throwing on an unreadable store for %s, returning null', async (status) => {
       process.env.BYOK_ENABLED = '1'
       const spy = vi.spyOn(store, 'lookupUserApiKey').mockResolvedValue({ status })
 
-      // This reader is the wide compatibility path shared by ~35 call sites.
-      // It must not throw on a store outage, or an un-migrated caller crashes
-      // on a transient D1 blip. The consequence is that an unreadable
-      // credential is indistinguishable from an absent one *here* — which is
-      // exactly why the protected flows that must fail closed read
-      // `lookupUserApiKey` and inspect its status instead of using this.
-      await expect(
-        resolveUserApiKey('u-1', 'openrouter', 'env-key'),
-      ).resolves.toBe('env-key')
+      await expect(resolveUserApiKey('u-1', 'openrouter')).resolves.toBeNull()
       expect(spy).toHaveBeenCalledWith('u-1', 'openrouter')
     })
 
@@ -95,7 +87,7 @@ describe('resolve-user-api-key', () => {
         key: 'sk-ant-key',
       })
 
-      await resolveUserApiKey('u-1', 'anthropic', 'env-a')
+      await resolveUserApiKey('u-1', 'anthropic')
       expect(spy).toHaveBeenCalledWith('u-1', 'anthropic')
     })
   })

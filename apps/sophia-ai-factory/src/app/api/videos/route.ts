@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUserOrOpenclawBearer } from "@/seed/auth/openclaw-token";
 import { createServerClient } from "@/seed/db/client";
+import { resolveOrgId } from "@/seed/auth/resolve-org-id";
 
 const listQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
@@ -13,6 +14,12 @@ export async function GET(req: Request) {
     const user = await getCurrentUserOrOpenclawBearer(req.headers);
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const db = createServerClient();
+    const orgId = await resolveOrgId(user.id, db);
+    if (!orgId) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const url = new URL(req.url);
@@ -28,7 +35,6 @@ export async function GET(req: Request) {
     }
 
     const { limit, offset } = parsed.data;
-    const db = createServerClient();
     const { data, error } = await db
       .from("videos")
       .select(

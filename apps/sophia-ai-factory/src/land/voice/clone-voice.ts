@@ -51,18 +51,14 @@ interface ElevenLabsAddVoiceResponse {
 export async function cloneVoice(input: CloneVoiceInput): Promise<CloneVoiceResult> {
   validateCloneInput(input);
 
-  const keyOrNull = await resolveUserApiKey(
-    input.userId,
-    'elevenlabs',
-    process.env.ELEVENLABS_API_KEY ?? undefined,
-  );
+  const keyOrNull = await resolveUserApiKey(input.userId, 'elevenlabs');
   if (!keyOrNull) {
     throw new VoiceCloneConfigurationError(
       'BYOK_REQUIRED',
       'Voice cloning requires an ElevenLabs key. Add yours in the Setup Wizard.',
     );
   }
-  const source: 'user' | 'platform' = process.env.ELEVENLABS_API_KEY === keyOrNull ? 'platform' : 'user';
+  const source: 'user' | 'platform' = 'user';
 
   const samples = await Promise.all(input.audioUrls.map((u) => fetchSample(u)));
   const form = buildVoiceMultipartForm(input, samples);

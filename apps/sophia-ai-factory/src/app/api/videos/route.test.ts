@@ -7,12 +7,17 @@ vi.mock("@/seed/auth/openclaw-token", () => ({
 vi.mock("@/seed/db/client", () => ({
   createServerClient: vi.fn(),
 }));
+vi.mock("@/seed/auth/resolve-org-id", () => ({
+  resolveOrgId: vi.fn(),
+}));
 
 import { getCurrentUserOrOpenclawBearer } from "@/seed/auth/openclaw-token";
 import { createServerClient } from "@/seed/db/client";
+import { resolveOrgId } from "@/seed/auth/resolve-org-id";
 
 const mockedGetCurrentUser = vi.mocked(getCurrentUserOrOpenclawBearer);
 const mockedCreateServerClient = vi.mocked(createServerClient);
+const mockedResolveOrgId = vi.mocked(resolveOrgId);
 
 function buildDbStub(result: { data?: unknown[]; error?: unknown }) {
   const chain = {
@@ -27,12 +32,28 @@ function buildDbStub(result: { data?: unknown[]; error?: unknown }) {
 }
 
 describe("GET /api/videos", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedResolveOrgId.mockResolvedValue("org-1");
+  });
 
   it("401 when no auth", async () => {
     mockedGetCurrentUser.mockResolvedValue(null);
     const res = await GET(new Request("http://localhost/api/videos"));
     expect(res.status).toBe(401);
+  });
+
+  it("403 when tenant context cannot be resolved", async () => {
+    mockedGetCurrentUser.mockResolvedValue({
+      id: "u1",
+      email: "a@b.c",
+      full_name: undefined,
+      avatar_url: undefined,
+      role: "user",
+    });
+    mockedResolveOrgId.mockResolvedValueOnce(null);
+    const res = await GET(new Request("http://localhost/api/videos"));
+    expect(res.status).toBe(403);
   });
 
   it("400 when limit invalid", async () => {

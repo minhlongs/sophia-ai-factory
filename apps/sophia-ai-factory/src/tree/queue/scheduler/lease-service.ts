@@ -27,15 +27,22 @@ import {
 } from './lease-candidate-sql';
 
 /**
- * Lease the next available job for a worker using atomic CAS and fair-share arbitration
+ * Lease the next available job for a worker using atomic CAS and fair-share arbitration.
+ * orgId is now required — missing tenant context rejects before data access.
  */
 export async function leaseNextJob(
   db: D1Database,
   workerId: string,
+  orgId: string,
   leaseDurationSeconds = 60,
   lanePreference?: QueueLane,
   customConfig?: Partial<SchedulerConfig>,
 ): Promise<LeaseJobResult> {
+  const normalizedOrgId = orgId?.trim().toLowerCase();
+  if (!normalizedOrgId || normalizedOrgId === 'all' || normalizedOrgId === '*') {
+    return { leased: false, reason: 'TENANT_REQUIRED' };
+  }
+
   const config: SchedulerConfig = { ...DEFAULT_SCHEDULER_CONFIG, ...customConfig };
   const now = Math.floor(Date.now() / 1000);
   const leasedUntil = now + (leaseDurationSeconds || config.defaultLeaseDurationSeconds || 60);
@@ -49,7 +56,7 @@ export async function leaseNextJob(
   let throttledCount = 0;
 
   for (const lane of lanesToScan) {
-    const rows = await fetchLaneCandidates(db, lane, now);
+    const rows = await fetchLaneCandidates(db, lane, now, orgId);
     if (rows.length === 0) {
       continue;
     }

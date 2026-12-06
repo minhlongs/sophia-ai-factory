@@ -6,7 +6,6 @@
 import { logger } from '@/seed/utils/logger-utility'
 import { getErrorMessage } from '@/seed/utils/to-error'
 import { lookupCache, writeCache, type CacheKey } from '@/land/llm/cache/llm-cache'
-import { resolveUserApiKey } from '@/tree/byok/resolve-user-api-key'
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker'
 import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind'
 
@@ -61,7 +60,7 @@ export function buildEventSummaryText(events: PostHogEvent[]): string {
 }
 
 export async function summarizeWithAI(eventsSummary: string): Promise<string> {
-  const openRouterKey = await resolveUserApiKey(null, 'openrouter', process.env.OPENROUTER_API_KEY)
+  const openRouterKey = process.env.OPENROUTER_API_KEY ?? null
   if (!openRouterKey) return eventsSummary
 
   const prompt = [

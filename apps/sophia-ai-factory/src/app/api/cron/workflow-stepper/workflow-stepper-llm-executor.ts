@@ -22,11 +22,7 @@ export async function callAnthropicWithByok(
   stepType: string,
 ): Promise<LlmCallResult> {
   const ownerUserId = await resolveOrgOwnerUserId(workflow.org_id)
-  const anthropicKey = await resolveUserApiKey(
-    ownerUserId,
-    'anthropic',
-    process.env.ANTHROPIC_API_KEY,
-  )
+  const anthropicKey = await resolveUserApiKey(ownerUserId, 'anthropic')
 
   if (!anthropicKey) {
     logger.warn('[workflow-stepper] ANTHROPIC_API_KEY not set, falling back to mock', {

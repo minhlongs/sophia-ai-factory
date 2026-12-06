@@ -15,9 +15,25 @@ import type {
 import { logger } from '@/seed/utils/logger-utility';
 
 /**
- * Aggregate queue metrics across lanes and statuses
+ * Aggregate queue metrics across lanes and statuses for a single tenant.
+ * orgId is now required — missing tenant context rejects before data access.
  */
-export async function getQueueMetrics(db: D1Database): Promise<QueueMetrics> {
+export async function getQueueMetrics(
+  db: D1Database,
+  orgId: string,
+): Promise<QueueMetrics> {
+  const normalizedOrgId = orgId?.trim().toLowerCase();
+  if (!normalizedOrgId || normalizedOrgId === 'all' || normalizedOrgId === '*') {
+    return {
+      priority: { queued: 0, leased: 0, rendering: 0, completed: 0, failed: 0, dlq: 0 },
+      standard: { queued: 0, leased: 0, rendering: 0, completed: 0, failed: 0, dlq: 0 },
+      totalActive: 0,
+      totalQueued: 0,
+      totalDlq: 0,
+      timestamp: Math.floor(Date.now() / 1000),
+    };
+  }
+
   const emptyStatuses: Record<JobStatus, number> = {
     queued: 0,
     leased: 0,
@@ -41,8 +57,10 @@ export async function getQueueMetrics(db: D1Database): Promise<QueueMetrics> {
       .prepare(
         `SELECT lane, status, COUNT(*) as count
          FROM video_render_jobs
+         WHERE org_id = ?
          GROUP BY lane, status`,
       )
+      .bind(orgId)
       .all<{ lane: QueueLane; status: JobStatus; count: number }>();
 
     for (const r of rows.results ?? []) {

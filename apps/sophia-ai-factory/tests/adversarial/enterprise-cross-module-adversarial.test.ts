@@ -655,7 +655,7 @@ describe('Enterprise Scale Engine Cross-Module Adversarial Verification', () => 
       expect(priorityJob.priorityScore).toBe(100);
 
       // Worker polling without lane restriction must lease the Priority job first
-      const leaseResult = await leaseNextJob(db, 'worker_node_1');
+      const leaseResult = await leaseNextJob(db, 'worker_node_1', 'org_enterprise_vip');
       expect(leaseResult.leased).toBe(true);
       expect(leaseResult.job).toBeDefined();
       expect(leaseResult.job?.id).toBe(priorityJob.id);
@@ -696,7 +696,7 @@ describe('Enterprise Scale Engine Cross-Module Adversarial Verification', () => 
       });
 
       // Worker leasing must bypass throttled noisy tenant and lease the unthrottled fair tenant's job
-      const leaseResult = await leaseNextJob(db, 'worker_node_2');
+      const leaseResult = await leaseNextJob(db, 'worker_node_2', fairOrgId);
       expect(leaseResult.leased).toBe(true);
       expect(leaseResult.job?.id).toBe(fairJob.id);
       expect(leaseResult.job?.orgId).toBe(fairOrgId);
@@ -716,7 +716,7 @@ describe('Enterprise Scale Engine Cross-Module Adversarial Verification', () => 
 
       // 20 workers concurrently attempt to lease
       const workerIds = Array.from({ length: 20 }, (_, idx) => `worker_thread_${idx + 1}`);
-      const leasePromises = workerIds.map((wid) => leaseNextJob(db, wid));
+      const leasePromises = workerIds.map((wid) => leaseNextJob(db, wid, `org_race_${((workerIds.indexOf(wid) % 3) + 1)}`));
       const results = await Promise.all(leasePromises);
 
       // Filter successful leases

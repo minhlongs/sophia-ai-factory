@@ -33,11 +33,7 @@ export async function generateVoiceover(input: GenerateVoiceoverInput): Promise<
   const { text, tier, voiceId, userId, licenseKey, licenseNonce } = input;
   const context = getUsageContext();
   const finalUserId = userId || context?.userId || 'unknown';
-  const apiKey = await resolveUserApiKey(
-    finalUserId,
-    'elevenlabs',
-    process.env.ELEVENLABS_API_KEY,
-  );
+  const apiKey = await resolveUserApiKey(finalUserId, 'elevenlabs');
   const stopTimer = startTimer();
 
   const finalLicenseKey = licenseKey || '';
