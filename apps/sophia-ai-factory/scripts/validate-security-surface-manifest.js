@@ -83,6 +83,18 @@ function main() {
       if (!fs.existsSync(fullPath)) {
         console.error(`❌ Surface ${surface.id} path not found on disk: ${surface.path}`);
         errors++;
+      } else if (surface.handler) {
+        const source = fs.readFileSync(fullPath, 'utf8');
+        const escaped = surface.handler.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const exportPattern = new RegExp(
+          `export\\s+(?:async\\s+)?(?:function|const|let|var)\\s+${escaped}\\b|export\\s*\\{[^}]*\\b${escaped}\\b[^}]*\\}`
+        );
+        if (!exportPattern.test(source)) {
+          console.error(
+            `❌ Surface ${surface.id} handler "${surface.handler}" not exported in ${surface.path}`
+          );
+          errors++;
+        }
       }
     }
   }

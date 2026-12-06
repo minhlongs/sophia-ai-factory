@@ -2,7 +2,7 @@
  * GET /api/videos/status/[jobId]
  *
  * Returns { status, progressPct, error? }
- * Tenant-scoped — returns 403 if job belongs to another tenant.
+ * Tenant- and user-scoped — returns 404 without leaking existence for unauthorized access.
  */
 
 import { NextResponse } from 'next/server';
@@ -11,10 +11,30 @@ import { createServerClient } from '@/seed/db/client';
 import { resolveOrgId } from '@/seed/auth/resolve-org-id';
 import { STATUS_PROGRESS } from '@/land/video/generation/video-job-fsm';
 import type { VideoJobStatus } from '@/land/video/generation/video-job-fsm';
+import { isInvalidTenantId } from '@/tree/queue/scheduler/job-lookup-cancel';
+
+const FORBIDDEN_TENANT_QUERY_PARAMS = new Set([
+  'tenantid',
+  'tenant_id',
+  'orgid',
+  'org_id',
+  'orgidoverride',
+  'tenantidoverride',
+]);
+
+function hasManipulatedTenantParam(url: URL): boolean {
+  for (const key of url.searchParams.keys()) {
+    if (FORBIDDEN_TENANT_QUERY_PARAMS.has(key.toLowerCase())) {
+      return true;
+    }
+  }
+  return false;
+}
 
 interface VideoJobStatusRow {
   status: VideoJobStatus;
   tenant_id: string;
+  user_id: string;
   error: string | null;
 }
 
@@ -22,6 +42,11 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ jobId: string }> },
 ): Promise<NextResponse> {
+  const url = new URL(request.url, 'http://localhost');
+  if (hasManipulatedTenantParam(url)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
   const auth = await getCurrentUserOrOpenClaw(request, { requiredScope: 'video:read' });
   if (isAuthError(auth)) return auth.toNextResponse();
 
@@ -29,15 +54,17 @@ export async function GET(
 
   const db = createServerClient();
   const orgId = await resolveOrgId(auth.userId, db);
-  if (!orgId) {
+  if (isInvalidTenantId(orgId)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
+  const validOrgId = orgId!.trim();
 
   const { data, error } = await db
     .from('video_jobs')
-    .select('status, tenant_id, error')
+    .select('status, tenant_id, user_id, error')
     .eq('id', jobId)
-    .eq('tenant_id', orgId)
+    .eq('tenant_id', validOrgId)
+    .eq('user_id', auth.userId)
     .single();
 
   if (error || !data) {

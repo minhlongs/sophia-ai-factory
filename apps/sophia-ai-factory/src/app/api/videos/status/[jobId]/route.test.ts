@@ -87,4 +87,65 @@ describe('GET /api/videos/status/[jobId] — dual-auth', () => {
     const res = await GET(makeReq(), { params: Promise.resolve({ jobId: 'job-abc' }) });
     expect(res.status).toBe(403);
   });
+
+  it('scopes video_jobs query by both tenant_id and user_id', async () => {
+    const single = vi.fn().mockResolvedValue({
+      data: { status: 'done', tenant_id: 'org-1', user_id: 'u1', error: null },
+      error: null,
+    });
+    const eq = vi.fn().mockReturnThis();
+    const eqChain = { eq, single };
+    const from = vi.fn().mockReturnValue({ select: vi.fn().mockReturnValue(eqChain) });
+    mocks.createServerClient.mockReturnValue({ from });
+    mocks.resolveOrgId.mockResolvedValueOnce('org-1');
+    mocks.getCurrentUserOrOpenClaw.mockResolvedValueOnce(makeAuthOk('u1', 'cookie'));
+
+    const { GET } = await import('./route');
+    const res = await GET(makeReq(), { params: Promise.resolve({ jobId: 'job-abc' }) });
+    expect(res.status).toBe(200);
+    expect(eq).toHaveBeenCalledWith('id', 'job-abc');
+    expect(eq).toHaveBeenCalledWith('tenant_id', 'org-1');
+    expect(eq).toHaveBeenCalledWith('user_id', 'u1');
+  });
+
+  it('returns 404 without existence leak when same-tenant unauthorized user or cross-tenant queries job', async () => {
+    const single = vi.fn().mockResolvedValue({ data: null, error: null });
+    const eq = vi.fn().mockReturnThis();
+    const from = vi.fn().mockReturnValue({ select: vi.fn().mockReturnValue({ eq, single }) });
+    mocks.createServerClient.mockReturnValue({ from });
+    mocks.resolveOrgId.mockResolvedValueOnce('org-1');
+    mocks.getCurrentUserOrOpenClaw.mockResolvedValueOnce(makeAuthOk('u2', 'cookie'));
+
+    const { GET } = await import('./route');
+    const res = await GET(makeReq(), { params: Promise.resolve({ jobId: 'job-abc' }) });
+    expect(res.status).toBe(404);
+    expect(eq).toHaveBeenCalledWith('tenant_id', 'org-1');
+    expect(eq).toHaveBeenCalledWith('user_id', 'u2');
+  });
+
+  it.each([null, '', 'all', '*', 'all-tenants'])(
+    'returns 403 before DB query when resolved tenant is invalid (%j)',
+    async (badOrg) => {
+      const from = vi.fn();
+      mocks.createServerClient.mockReturnValue({ from });
+      mocks.resolveOrgId.mockResolvedValueOnce(badOrg);
+      mocks.getCurrentUserOrOpenClaw.mockResolvedValueOnce(makeAuthOk('u1', 'cookie'));
+
+      const { GET } = await import('./route');
+      const res = await GET(makeReq(), { params: Promise.resolve({ jobId: 'job-abc' }) });
+      expect(res.status).toBe(403);
+      expect(from).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    'http://localhost/api/videos/status/job-abc?tenantId=org-2',
+    'http://localhost/api/videos/status/job-abc?orgId=org-2',
+    'http://localhost/api/videos/status/job-abc?orgIdOverride=all',
+  ])('returns 403 before DB access when tenant query param is manipulated (%s)', async (url) => {
+    const { GET } = await import('./route');
+    const res = await GET(new Request(url), { params: Promise.resolve({ jobId: 'job-abc' }) });
+    expect(res.status).toBe(403);
+    expect(mocks.createServerClient).not.toHaveBeenCalled();
+  });
 });

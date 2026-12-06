@@ -55,9 +55,34 @@ describe("GET /api/videos/[id]", () => {
   it("403 when tenant context cannot be resolved", async () => {
     mockedGetCurrentUser.mockResolvedValue(mockUser);
     mockedResolveOrgId.mockResolvedValueOnce(null);
-    mockedCreateServerClient.mockReturnValue(buildDbStub({ data: null }));
+    const stub = buildDbStub({ data: null });
+    mockedCreateServerClient.mockReturnValue(stub);
     const res = await GET(baseReq, { params: Promise.resolve({ id: "v1" }) });
     expect(res.status).toBe(403);
+    expect(stub.from).not.toHaveBeenCalled();
+  });
+
+  it.each(["", "all", "*", "all-tenants"])(
+    "403 before DB access when resolved tenant is invalid or wildcard (%j)",
+    async (badOrg) => {
+      mockedGetCurrentUser.mockResolvedValue(mockUser);
+      mockedResolveOrgId.mockResolvedValueOnce(badOrg);
+      const stub = buildDbStub({ data: null });
+      mockedCreateServerClient.mockReturnValue(stub);
+      const res = await GET(baseReq, { params: Promise.resolve({ id: "v1" }) });
+      expect(res.status).toBe(403);
+      expect(stub.from).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    "http://localhost/api/videos/v1?tenantId=org-2",
+    "http://localhost/api/videos/v1?orgId=org-2",
+    "http://localhost/api/videos/v1?orgIdOverride=org-2",
+  ])("403 before DB access when request manipulates tenant query param (%s)", async (url) => {
+    const res = await GET(new Request(url), { params: Promise.resolve({ id: "v1" }) });
+    expect(res.status).toBe(403);
+    expect(mockedCreateServerClient).not.toHaveBeenCalled();
   });
 
   it("404 when not found", async () => {

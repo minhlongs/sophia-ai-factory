@@ -25,6 +25,7 @@ import {
   fetchLaneCandidates,
   tryAtomicLeaseCandidate,
 } from './lease-candidate-sql';
+import { isInvalidTenantId } from './job-lookup-cancel';
 
 /**
  * Lease the next available job for a worker using atomic CAS and fair-share arbitration.
@@ -38,11 +39,11 @@ export async function leaseNextJob(
   lanePreference?: QueueLane,
   customConfig?: Partial<SchedulerConfig>,
 ): Promise<LeaseJobResult> {
-  const normalizedOrgId = orgId?.trim().toLowerCase();
-  if (!normalizedOrgId || normalizedOrgId === 'all' || normalizedOrgId === '*') {
+  if (isInvalidTenantId(orgId)) {
     return { leased: false, reason: 'TENANT_REQUIRED' };
   }
 
+  const trimmedOrgId = orgId.trim();
   const config: SchedulerConfig = { ...DEFAULT_SCHEDULER_CONFIG, ...customConfig };
   const now = Math.floor(Date.now() / 1000);
   const leasedUntil = now + (leaseDurationSeconds || config.defaultLeaseDurationSeconds || 60);
@@ -56,7 +57,7 @@ export async function leaseNextJob(
   let throttledCount = 0;
 
   for (const lane of lanesToScan) {
-    const rows = await fetchLaneCandidates(db, lane, now, orgId);
+    const rows = await fetchLaneCandidates(db, lane, now, trimmedOrgId);
     if (rows.length === 0) {
       continue;
     }

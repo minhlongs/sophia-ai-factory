@@ -2,12 +2,36 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/seed/auth/better-auth-session";
 import { createServerClient } from "@/seed/db/client";
 import { resolveOrgId } from "@/seed/auth/resolve-org-id";
+import { isInvalidTenantId } from "@/tree/queue/scheduler/job-lookup-cancel";
+
+const FORBIDDEN_TENANT_QUERY_PARAMS = new Set([
+  "tenantid",
+  "tenant_id",
+  "orgid",
+  "org_id",
+  "orgidoverride",
+  "tenantidoverride",
+]);
+
+function hasManipulatedTenantParam(url: URL): boolean {
+  for (const key of url.searchParams.keys()) {
+    if (FORBIDDEN_TENANT_QUERY_PARAMS.has(key.toLowerCase())) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const url = new URL(req.url, "http://localhost");
+    if (hasManipulatedTenantParam(url)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
     const user = await getCurrentUser();
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -15,7 +39,7 @@ export async function GET(
 
     const db = createServerClient();
     const orgId = await resolveOrgId(user.id, db);
-    if (!orgId) {
+    if (isInvalidTenantId(orgId)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

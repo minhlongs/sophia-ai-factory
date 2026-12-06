@@ -49,17 +49,18 @@ export async function setUserApiKey(
   plainKey: string,
   tenantId?: string | null,
 ): Promise<void> {
-  if (!userId || !provider || !plainKey) {
+  if (!userId || !userId.trim() || !provider || !plainKey) {
     throw new Error('BYOK_SET_INVALID_ARGS')
   }
 
   // Verify tenant membership fail-closed whenever tenantId is passed
   if (tenantId !== undefined) {
-    const normalized = tenantId?.trim().toLowerCase()
+    const trimmed = tenantId?.trim() ?? ''
+    const normalized = trimmed.toLowerCase()
     if (!normalized || normalized === 'all' || normalized === '*') {
       throw new TenantAccessDeniedError(userId, tenantId)
     }
-    const hasAccess = await verifyWorkspaceAccess(tenantId as string, userId)
+    const hasAccess = await verifyWorkspaceAccess(trimmed, userId)
     if (!hasAccess) {
       throw new TenantAccessDeniedError(userId, tenantId)
     }
@@ -116,15 +117,21 @@ export async function lookupUserApiKey(
   provider: ByokProvider,
   tenantId?: string | null,
 ): Promise<UserApiKeyLookupResult> {
-  if (!userId || !provider) return { status: 'NOT_CONFIGURED' }
+  if (!userId || !userId.trim() || !provider) return { status: 'NOT_CONFIGURED' }
 
   // Verify tenant membership fail-closed whenever tenantId is passed
   if (tenantId !== undefined) {
-    const normalized = tenantId?.trim().toLowerCase()
+    const trimmed = tenantId?.trim() ?? ''
+    const normalized = trimmed.toLowerCase()
     if (!normalized || normalized === 'all' || normalized === '*') {
       return { status: 'NOT_CONFIGURED' }
     }
-    const hasAccess = await verifyWorkspaceAccess(tenantId as string, userId)
+    let hasAccess: boolean
+    try {
+      hasAccess = await verifyWorkspaceAccess(trimmed, userId)
+    } catch {
+      return { status: 'STORE_UNAVAILABLE' }
+    }
     if (!hasAccess) {
       return { status: 'NOT_CONFIGURED' }
     }
@@ -185,7 +192,10 @@ export async function lookupUserApiKey(
 export async function getUserApiKey(
   userId: string,
   provider: ByokProvider,
+  tenantId?: string | null,
 ): Promise<string | null> {
-  const result = await lookupUserApiKey(userId, provider)
+  const result = tenantId !== undefined
+    ? await lookupUserApiKey(userId, provider, tenantId)
+    : await lookupUserApiKey(userId, provider)
   return result.status === 'FOUND' ? result.key : null
 }

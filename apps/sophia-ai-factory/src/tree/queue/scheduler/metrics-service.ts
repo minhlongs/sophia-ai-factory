@@ -13,6 +13,7 @@ import type {
   JobStatus,
 } from '@/seed/types/video-render-queue';
 import { logger } from '@/seed/utils/logger-utility';
+import { isInvalidTenantId } from './job-lookup-cancel';
 
 /**
  * Aggregate queue metrics across lanes and statuses for a single tenant.
@@ -22,8 +23,7 @@ export async function getQueueMetrics(
   db: D1Database,
   orgId: string,
 ): Promise<QueueMetrics> {
-  const normalizedOrgId = orgId?.trim().toLowerCase();
-  if (!normalizedOrgId || normalizedOrgId === 'all' || normalizedOrgId === '*') {
+  if (isInvalidTenantId(orgId)) {
     return {
       priority: { queued: 0, leased: 0, rendering: 0, completed: 0, failed: 0, dlq: 0 },
       standard: { queued: 0, leased: 0, rendering: 0, completed: 0, failed: 0, dlq: 0 },
@@ -33,6 +33,8 @@ export async function getQueueMetrics(
       timestamp: Math.floor(Date.now() / 1000),
     };
   }
+
+  const trimmedOrgId = orgId.trim();
 
   const emptyStatuses: Record<JobStatus, number> = {
     queued: 0,
@@ -60,7 +62,7 @@ export async function getQueueMetrics(
          WHERE org_id = ?
          GROUP BY lane, status`,
       )
-      .bind(orgId)
+      .bind(trimmedOrgId)
       .all<{ lane: QueueLane; status: JobStatus; count: number }>();
 
     for (const r of rows.results ?? []) {

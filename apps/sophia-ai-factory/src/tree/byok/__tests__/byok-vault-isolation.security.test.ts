@@ -34,6 +34,7 @@ vi.mock('@/seed/auth/workspace', () => ({
 import {
   setUserApiKey,
   lookupUserApiKey,
+  getUserApiKey,
   clearUserApiKey,
   listUserApiKeyProviders,
 } from '@/tree/byok/user-api-key-store';
@@ -267,5 +268,167 @@ describe('BYOK Vault Security & Tenant Isolation Matrix', () => {
     // Authorized clear deletes key
     await clearUserApiKey('user-a', 'openrouter', 'tenant-a');
     expect(await lookupUserApiKey('user-a', 'openrouter', 'tenant-a')).toEqual({ status: 'NOT_CONFIGURED' });
+    expect(await resolveUserApiKey('user-a', 'openrouter', 'tenant-a')).toBeNull();
+  });
+
+  it('resolves authorized credentials through resolveUserApiKey and getUserApiKey and denies cross-tenant', async () => {
+    const syntheticSecret = 'sk-synthetic-authorized-resolve-123';
+    await setUserApiKey('user-a', 'openrouter', syntheticSecret, 'tenant-a');
+
+    expect(await resolveUserApiKey('user-a', 'openrouter', 'tenant-a')).toBe(syntheticSecret);
+    expect(await getUserApiKey('user-a', 'openrouter', 'tenant-a')).toBe(syntheticSecret);
+
+    // Cross-tenant resolution fails closed
+    mocks.verifyWorkspaceAccess.mockResolvedValueOnce(false);
+    expect(await resolveUserApiKey('user-a', 'openrouter', 'tenant-other')).toBeNull();
+
+    mocks.verifyWorkspaceAccess.mockResolvedValueOnce(false);
+    expect(await getUserApiKey('user-a', 'openrouter', 'tenant-other')).toBeNull();
+
+    // Workspace verification error fails closed without throwing
+    mocks.verifyWorkspaceAccess.mockRejectedValueOnce(new Error('workspace db unavailable'));
+    expect(await lookupUserApiKey('user-a', 'openrouter', 'tenant-a')).toEqual({ status: 'STORE_UNAVAILABLE' });
+
+    mocks.verifyWorkspaceAccess.mockRejectedValueOnce(new Error('workspace db unavailable'));
+    expect(await listUserApiKeyProviders('user-a', 'tenant-a')).toEqual([]);
+  });
+
+  it('prevents same-tenant user B from listing, reading, overwriting, or revoking user A credentials in both tables', async () => {
+    const secretA = 'sk-user-a-shared-tenant-secret';
+    const credA = 'sk-heygen-user-a-shared-tenant';
+    await setUserApiKey('user-a', 'openrouter', secretA, 'tenant-shared');
+    await setUserCredential('user-a', 'heygen', credA, 'tenant-shared');
+
+    // User B in same tenant sees nothing and cannot resolve or delete User A's keys
+    expect(await resolveUserApiKey('user-b', 'openrouter', 'tenant-shared')).toBeNull();
+    expect(await listUserApiKeyProviders('user-b', 'tenant-shared')).toEqual([]);
+    await clearUserApiKey('user-b', 'openrouter', 'tenant-shared');
+    expect(await lookupUserApiKey('user-a', 'openrouter', 'tenant-shared')).toEqual({
+      status: 'FOUND',
+      key: secretA,
+    });
+
+    // Same-tenant isolation on user_provider_credentials
+    expect(await getUserCredential('user-b', 'heygen', 'tenant-shared')).toBeNull();
+    await deleteUserCredential('user-b', 'heygen', 'tenant-shared');
+    expect(await getUserCredential('user-a', 'heygen', 'tenant-shared')).toBe(credA);
+  });
+
+  it('encrypts user_provider_credentials at rest (not plaintext), rejects tampering, and fails closed when CREDENTIALS_MASTER_KEY is missing', async () => {
+    const syntheticCred = 'sk-heygen-synthetic-vault-88888';
+    await setUserCredential('user-a', 'heygen', syntheticCred, 'tenant-a');
+
+    // Raw DB row must NOT contain plaintext secret
+    const rawRow = sqlite
+      .prepare('SELECT encrypted_value, display_hint FROM user_provider_credentials WHERE user_id = ? AND provider = ?')
+      .get('user-a', 'heygen') as { encrypted_value: string; display_hint: string | null };
+    expect(rawRow).toBeDefined();
+    expect(rawRow.encrypted_value).not.toContain(syntheticCred);
+    expect(rawRow.display_hint ?? '').not.toContain(syntheticCred);
+
+    // Tamper stored encrypted_value -> decryption must fail closed (reject or return null)
+    const tamperedValue = rawRow.encrypted_value.slice(0, -4) + 'AAAA';
+    sqlite
+      .prepare('UPDATE user_provider_credentials SET encrypted_value = ? WHERE user_id = ? AND provider = ?')
+      .run(tamperedValue, 'user-a', 'heygen');
+    let tamperResult: string | null | 'THREW' = null;
+    try {
+      tamperResult = await getUserCredential('user-a', 'heygen', 'tenant-a');
+    } catch {
+      tamperResult = 'THREW';
+    }
+    expect(tamperResult === 'THREW' || tamperResult === null).toBe(true);
+    expect(tamperResult).not.toBe(syntheticCred);
+
+    // Missing CREDENTIALS_MASTER_KEY (and BYOK_MASTER_KEY) fails closed on write
+    delete process.env.CREDENTIALS_MASTER_KEY;
+    delete process.env.BYOK_MASTER_KEY;
+    await expect(
+      setUserCredential('user-a', 'heygen', 'sk-heygen-nokey', 'tenant-a'),
+    ).rejects.toThrow();
+  });
+
+  it('fails closed on read when BYOK_MASTER_KEY is missing and never leaks secret in list responses', async () => {
+    const syntheticSecret = 'sk-synthetic-masterkey-loss-777';
+    await setUserApiKey('user-a', 'openrouter', syntheticSecret, 'tenant-a');
+
+    // List response returns only provider identifiers, never raw credentials
+    const providers = await listUserApiKeyProviders('user-a', 'tenant-a');
+    expect(providers).toEqual(['openrouter']);
+    expect(JSON.stringify(providers)).not.toContain(syntheticSecret);
+
+    // Removing BYOK_MASTER_KEY causes lookup/resolve to fail closed
+    delete process.env.BYOK_MASTER_KEY;
+    const lookup = await lookupUserApiKey('user-a', 'openrouter', 'tenant-a');
+    expect(lookup.status).toBe('DECRYPT_FAILED');
+    expect(await resolveUserApiKey('user-a', 'openrouter', 'tenant-a')).toBeNull();
+  });
+
+  it('prevents credential ownership hijacking via parameter manipulation or cross-user ciphertext replay (AAD)', async () => {
+    const secretA = 'sk-user-a-aad-bound-secret';
+    await setUserApiKey('user-a', 'openrouter', secretA, 'tenant-a');
+
+    // Copy User A's encrypted blob directly into User B's row in SQLite
+    const rowA = sqlite
+      .prepare('SELECT encrypted_key, key_version FROM user_api_keys WHERE user_id = ? AND provider = ?')
+      .get('user-a', 'openrouter') as { encrypted_key: Uint8Array; key_version: number };
+    sqlite
+      .prepare('INSERT INTO user_api_keys (user_id, provider, encrypted_key, key_version) VALUES (?, ?, ?, ?)')
+      .run('user-b', 'openrouter', rowA.encrypted_key, rowA.key_version);
+
+    // User B cannot decrypt User A's ciphertext because AES-GCM AAD binds to user_id
+    const replayLookup = await lookupUserApiKey('user-b', 'openrouter', 'tenant-a');
+    expect(replayLookup.status).toBe('DECRYPT_FAILED');
+    expect(await resolveUserApiKey('user-b', 'openrouter', 'tenant-a')).toBeNull();
+
+    // User B writing their own key cannot overwrite User A's key
+    await setUserApiKey('user-b', 'openrouter', 'sk-user-b-own', 'tenant-a');
+    expect(await lookupUserApiKey('user-a', 'openrouter', 'tenant-a')).toEqual({
+      status: 'FOUND',
+      key: secretA,
+    });
+  });
+
+  it('never falls back to Founder-funded platform env keys on invalid BYOK, tampered key, disabled flag, or cross-tenant denial', async () => {
+    process.env.OPENROUTER_API_KEY = 'sk-founder-platform-secret-never-leak';
+    process.env.HEYGEN_API_KEY = 'sk-founder-heygen-secret-never-leak';
+
+    // 1. Tampered ciphertext -> null (never platform env key)
+    await setUserApiKey('user-a', 'openrouter', 'sk-user-a-valid', 'tenant-a');
+    const rawRow = sqlite
+      .prepare('SELECT encrypted_key FROM user_api_keys WHERE user_id = ? AND provider = ?')
+      .get('user-a', 'openrouter') as { encrypted_key: Uint8Array };
+    const tampered = new Uint8Array(rawRow.encrypted_key);
+    tampered[tampered.length - 1] ^= 0xff;
+    sqlite
+      .prepare('UPDATE user_api_keys SET encrypted_key = ? WHERE user_id = ? AND provider = ?')
+      .run(tampered, 'user-a', 'openrouter');
+
+    const tamperedResolved = await resolveUserApiKey('user-a', 'openrouter', 'tenant-a');
+    expect(tamperedResolved).toBeNull();
+    expect(tamperedResolved).not.toBe(process.env.OPENROUTER_API_KEY);
+
+    // 2. Cross-tenant denial -> null (never platform env key)
+    mocks.verifyWorkspaceAccess.mockResolvedValueOnce(false);
+    const crossTenantResolved = await resolveUserApiKey('user-a', 'openrouter', 'tenant-other');
+    expect(crossTenantResolved).toBeNull();
+    expect(crossTenantResolved).not.toBe(process.env.OPENROUTER_API_KEY);
+
+    // 3. BYOK_ENABLED=0 -> null (never platform env key)
+    process.env.BYOK_ENABLED = '0';
+    const disabledResolved = await resolveUserApiKey('user-a', 'openrouter', 'tenant-a');
+    expect(disabledResolved).toBeNull();
+    expect(disabledResolved).not.toBe(process.env.OPENROUTER_API_KEY);
+
+    // 4. Vault getSafeKey with missing user credential -> never returns Founder env key
+    process.env.BYOK_ENABLED = '1';
+    const provider = { id: 'heygen', name: 'HeyGen' } as ProviderConfig;
+    let vaultKey: string | null = null;
+    try {
+      vaultKey = await getSafeKey('tenant-a', provider, 'user-without-heygen');
+    } catch {
+      vaultKey = null;
+    }
+    expect(vaultKey).not.toBe(process.env.HEYGEN_API_KEY);
   });
 });

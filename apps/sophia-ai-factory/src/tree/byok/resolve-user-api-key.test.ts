@@ -6,6 +6,15 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+vi.mock('@/seed/db/client', () => ({
+  getD1: vi.fn(),
+}))
+
+vi.mock('@/seed/auth/workspace', () => ({
+  verifyWorkspaceAccess: vi.fn().mockResolvedValue(true),
+}))
+
 import { resolveUserApiKey, isByokEnabled } from '@/tree/byok/resolve-user-api-key'
 import * as store from '@/tree/byok/user-api-key-store'
 
@@ -89,6 +98,44 @@ describe('resolve-user-api-key', () => {
 
       await resolveUserApiKey('u-1', 'anthropic')
       expect(spy).toHaveBeenCalledWith('u-1', 'anthropic')
+    })
+
+    it('forwards tenantId to lookupUserApiKey when provided', async () => {
+      process.env.BYOK_ENABLED = '1'
+      const spy = vi.spyOn(store, 'lookupUserApiKey').mockResolvedValue({
+        status: 'FOUND',
+        key: 'sk-tenant-key',
+      })
+
+      const result = await resolveUserApiKey('u-1', 'openrouter', 'tenant-a')
+      expect(result).toBe('sk-tenant-key')
+      expect(spy).toHaveBeenCalledWith('u-1', 'openrouter', 'tenant-a')
+    })
+
+    it('returns null for whitespace-only userId without querying store', async () => {
+      process.env.BYOK_ENABLED = '1'
+      const spy = vi.spyOn(store, 'lookupUserApiKey').mockResolvedValue({
+        status: 'FOUND',
+        key: 'sk-user',
+      })
+
+      const result = await resolveUserApiKey('   ', 'openrouter', 'tenant-a')
+      expect(result).toBeNull()
+      expect(spy).not.toHaveBeenCalled()
+    })
+
+    it('never falls back to process.env platform key when lookup fails', async () => {
+      process.env.BYOK_ENABLED = '1'
+      const origKey = process.env.OPENROUTER_API_KEY
+      process.env.OPENROUTER_API_KEY = 'sk-founder-platform-never-use'
+      try {
+        vi.spyOn(store, 'lookupUserApiKey').mockResolvedValue({ status: 'DECRYPT_FAILED' })
+        const result = await resolveUserApiKey('u-1', 'openrouter', 'tenant-a')
+        expect(result).toBeNull()
+      } finally {
+        if (origKey === undefined) delete process.env.OPENROUTER_API_KEY
+        else process.env.OPENROUTER_API_KEY = origKey
+      }
     })
   })
 })

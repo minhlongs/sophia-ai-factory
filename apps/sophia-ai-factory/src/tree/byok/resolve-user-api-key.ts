@@ -32,8 +32,8 @@ export async function resolveUserApiKey(
   provider:  ByokProvider,
   tenantId?: string | null,
 ): Promise<string | null> {
-  if (!isByokEnabled())       return null
-  if (!userId)                return null
+  if (!isByokEnabled())          return null
+  if (!userId || !userId.trim()) return null
 
   const result = tenantId !== undefined
     ? await lookupUserApiKey(userId, provider, tenantId)

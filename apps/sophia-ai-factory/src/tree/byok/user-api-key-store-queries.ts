@@ -24,21 +24,20 @@ export async function clearUserApiKey(
   provider: ByokProvider,
   tenantId?: string | null,
 ): Promise<void> {
-  if (!userId || !provider) throw new Error('BYOK_CLEAR_INVALID_ARGS')
+  if (!userId || !userId.trim() || !provider) throw new Error('BYOK_CLEAR_INVALID_ARGS')
 
   if (tenantId !== undefined) {
     if (isInvalidTenantId(tenantId)) {
       throw new TenantAccessDeniedError(userId, tenantId)
     }
-    const hasAccess = await verifyWorkspaceAccess(tenantId as string, userId)
+    const trimmed = (tenantId as string).trim()
+    const hasAccess = await verifyWorkspaceAccess(trimmed, userId)
     if (!hasAccess) {
       throw new TenantAccessDeniedError(userId, tenantId)
     }
   }
 
-  const _db = await getD1()
-  if (!_db) throw new Error('D1 binding not available')
-  const d1 = _db
+  const d1 = await getD1()
   if (!d1) throw new Error('BYOK_D1_UNAVAILABLE')
 
   await d1
@@ -56,21 +55,29 @@ export async function listUserApiKeyProviders(
   userId: string,
   tenantId?: string | null,
 ): Promise<ByokProvider[]> {
-  if (!userId) return []
+  if (!userId || !userId.trim()) return []
 
   if (tenantId !== undefined) {
     if (isInvalidTenantId(tenantId)) {
       return []
     }
-    const hasAccess = await verifyWorkspaceAccess(tenantId as string, userId)
-    if (!hasAccess) {
+    try {
+      const trimmed = (tenantId as string).trim()
+      const hasAccess = await verifyWorkspaceAccess(trimmed, userId)
+      if (!hasAccess) {
+        return []
+      }
+    } catch {
       return []
     }
   }
 
-  const _db = await getD1()
-  if (!_db) throw new Error('D1 binding not available')
-  const d1 = _db
+  let d1
+  try {
+    d1 = await getD1()
+  } catch {
+    return []
+  }
   if (!d1) return []
 
   try {
