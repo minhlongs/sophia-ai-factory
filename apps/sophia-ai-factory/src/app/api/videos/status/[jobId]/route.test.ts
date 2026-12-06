@@ -82,4 +82,21 @@ describe('GET /api/videos/status/[jobId] — dual-auth', () => {
     const res = await GET(makeReq(), { params: Promise.resolve({ jobId: 'job-abc' }) });
     expect(res.status).toBe(403);
   });
+
+  it('returns 403 when job belongs to another tenant (cross-tenant rejection)', async () => {
+    mocks.getCurrentUserOrOpenClaw.mockResolvedValueOnce(makeAuthOk('u1', 'cookie'));
+    const single = vi.fn().mockResolvedValue({
+      data: { status: 'done', tenant_id: 'u2', error: null },
+      error: null,
+    });
+    const eqChain = { eq: vi.fn().mockReturnThis(), single };
+    const from = vi.fn().mockReturnValue({ select: vi.fn().mockReturnValue(eqChain) });
+    mocks.createServerClient.mockReturnValue({ from });
+
+    const { GET } = await import('./route');
+    const res = await GET(makeReq(), { params: Promise.resolve({ jobId: 'job-abc' }) });
+    expect(res.status).toBe(403);
+    const body = (await res.json()) as { error: string };
+    expect(body.error).toBe('Forbidden');
+  });
 });

@@ -93,3 +93,35 @@ jobs:
             exit 1
           fi
           echo "PASS"
+
+      - name: Gate 3d — Command-Surface Manifest Validation
+        run: |
+          MANIFEST="dna/command-surface.json"
+          if [ ! -f "$MANIFEST" ]; then
+            echo "FAIL: command-surface manifest missing at $MANIFEST"
+            exit 1
+          fi
+          # Validate JSON schema
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const m = JSON.parse(readFileSync(process.argv[1], 'utf8'));
+          if (!m.schema || !m.version || !m.description || !Array.isArray(m.commands)) {
+            console.error('FAIL: manifest missing required fields');
+            process.exit(1);
+          }
+          if (!m.security || !m.security.tenantScoping || !m.security.crossTenantResponse || !m.security.wildcardTenant) {
+            console.error('FAIL: manifest missing security fields');
+            process.exit(1);
+          }
+          if (m.security.wildcardTenant !== 'prohibited — no \'all\' or \'*\' tenant value accepted') {
+            console.error('FAIL: wildcardTenant must prohibit all/* values');
+            process.exit(1);
+          }
+          console.log('PASS: command-surface manifest valid');
+          NODE
+          # Assert no wildcard tenant bypass in video/byok routes
+          if grep -rnE "tenant_id == \"all\"|org_id == \"all\"|user_id == \"all\"|tenant === \"all\"|org === \"all\"" src/land/video src/app/api/videos src/tree/byok src/app/api/user/byok 2>/dev/null; then
+            echo "FAIL: wildcard/all tenant bypass detected in video or byok routes"
+            exit 1
+          fi
+          echo "PASS: no wildcard tenant bypass"

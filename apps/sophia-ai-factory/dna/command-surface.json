@@ -1,0 +1,25 @@
+{
+  "schema": "sophia.command_surface.v1",
+  "version": "2026.12.06",
+  "description": "Sophia AI Factory video & credential command surface. Tenant-scoped by design: every data-reading command binds tenant_id from the authenticated caller and returns 403/404 uniformly for cross-tenant access — never leaks another tenant's data. Removes any 'all' / wildcard tenant bypass in list jobs. Credential storage uses real AES-256-GCM envelope encryption (BYOK), key versioning, userId-bound AAD — the 'encrypted at rest' claim is honest for Sophia, unlike Mekong-CLI's plaintext vault. / Bề mặt lệnh video & credential của Sophia AI Factory. Đã được thiết kế cô lập tenant: mọi lệnh đọc dữ liệu gán tenant_id từ người gọi đã xác thực và trả về 403/404 đồng nhất khi truy cập xuyên tenant — không bao giờ rò rỉ dữ liệu của tenant khác. Loại bỏ mọi bypass 'all' / wildcard tenant trong liệt kê công việc. Lưu trữ credential sử dụng mã hóa phong bì AES-256-GCM thực sự (BYOK), phiên bản key, AAD gán userId — tuyên bố 'mã hóa khi nghỉ ngơi' là đúng đắn đối với Sophia, khác với kho plaintext của Mekong-CLI.",
+  "commands": [
+    "render-video",
+    "list-jobs",
+    "status",
+    "cancel-job",
+    "api-key-store",
+    "api-key-list",
+    "api-key-revoke",
+    "avatars",
+    "voices",
+    "templates",
+    "cost"
+  ],
+  "security": {
+    "tenantScoping": "every data-reading command binds tenant_id from authenticated caller",
+    "crossTenantResponse": "403 Forbidden / 404 Not Found uniformly, no data leakage",
+    "wildcardTenant": "prohibited — no 'all' or '*' tenant value accepted",
+    "credentialEncryption": "AES-256-GCM envelope encryption, key versioning, userId-bound AAD",
+    "claimHonesty": "encrypted at rest claim is TRUE (verified against byok-crypto implementation)"
+  }
+}
