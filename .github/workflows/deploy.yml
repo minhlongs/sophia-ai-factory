@@ -90,6 +90,9 @@ jobs:
       - name: Gate 1g — Open-Core Catalog & Edge SHA-256 Snapshot Parity
         run: npm run verify:open-core
 
+      - name: Gate 1h — Security Surface Manifest Validation
+        run: npm run validate:security-manifest
+
   # =========================================================================
   # STAGE 2 & 3: Cloudflare Build, D1 Migration & Edge Deploy
   # =========================================================================

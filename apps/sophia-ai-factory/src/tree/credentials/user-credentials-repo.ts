@@ -11,6 +11,7 @@
  */
 
 import { getD1 } from '@/seed/db/client'
+import { verifyWorkspaceAccess } from '@/seed/auth/workspace'
 import { getActiveKeyVersion } from '@/tree/byok/byok-crypto'
 import { encryptValue, decryptValue } from '@/tree/credentials/encryption'
 import {
@@ -28,6 +29,17 @@ export {
   type ProviderType,
   type CredentialSummary,
 }
+/**
+ * Tenant access error thrown when a credential operation is attempted
+ * without verified tenant membership.
+ */
+export class TenantAccessDeniedError extends Error {
+  constructor(public readonly userId: string, public readonly tenantId: string | null) {
+    super(`Tenant access denied: user ${userId} not a member of tenant ${tenantId ?? 'null'}`);
+    this.name = 'TenantAccessDeniedError';
+  }
+}
+
 
 /**
  * Retrieve and decrypt a user's provider credential.
@@ -37,8 +49,22 @@ export {
 export async function getUserCredential(
   userId: string,
   provider: ProviderType,
+  tenantId?: string | null,
 ): Promise<string | null> {
   if (!userId || !provider) return null
+
+  // Verify tenant membership fail-closed whenever tenantId is passed
+  if (tenantId !== undefined) {
+    const normalized = tenantId?.trim().toLowerCase()
+    if (!normalized || normalized === 'all' || normalized === '*') {
+      throw new TenantAccessDeniedError(userId, tenantId)
+    }
+    const hasAccess = await verifyWorkspaceAccess(tenantId as string, userId)
+    if (!hasAccess) {
+      throw new TenantAccessDeniedError(userId, tenantId)
+    }
+  }
+
   const db = await getD1()
   if (!db) throw new Error('D1 database binding not available')
   const d1 = db
@@ -84,10 +110,24 @@ export async function setUserCredential(
   userId: string,
   provider: ProviderType,
   plaintext: string,
+  tenantId?: string | null,
 ): Promise<void> {
   if (!userId || !provider || !plaintext) {
     throw new Error('setUserCredential: userId, provider and plaintext are required')
   }
+
+  // Verify tenant membership fail-closed whenever tenantId is passed
+  if (tenantId !== undefined) {
+    const normalized = tenantId?.trim().toLowerCase()
+    if (!normalized || normalized === 'all' || normalized === '*') {
+      throw new TenantAccessDeniedError(userId, tenantId)
+    }
+    const hasAccess = await verifyWorkspaceAccess(tenantId as string, userId)
+    if (!hasAccess) {
+      throw new TenantAccessDeniedError(userId, tenantId)
+    }
+  }
+
   const d1 = await getD1();
   if (!d1) throw new Error('D1 database binding not available');
   const encryptedValue = await encryptValue(plaintext, userId)
@@ -117,8 +157,22 @@ export async function setUserCredential(
 export async function deleteUserCredential(
   userId: string,
   provider: ProviderType,
+  tenantId?: string | null,
 ): Promise<void> {
   if (!userId || !provider) throw new Error('deleteUserCredential: userId and provider required')
+
+  // Verify tenant membership fail-closed whenever tenantId is passed
+  if (tenantId !== undefined) {
+    const normalized = tenantId?.trim().toLowerCase()
+    if (!normalized || normalized === 'all' || normalized === '*') {
+      throw new TenantAccessDeniedError(userId, tenantId)
+    }
+    const hasAccess = await verifyWorkspaceAccess(tenantId as string, userId)
+    if (!hasAccess) {
+      throw new TenantAccessDeniedError(userId, tenantId)
+    }
+  }
+
   const d1 = await getD1();
   if (!d1) throw new Error('D1 database binding not available');
   await d1

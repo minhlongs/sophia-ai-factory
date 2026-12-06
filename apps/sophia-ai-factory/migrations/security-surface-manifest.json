@@ -1,0 +1,120 @@
+{
+  "version": "1.0",
+  "description": "Sophia S01 security surface manifest — tenant isolation & BYOK hardening",
+  "surfaces": [
+    {
+      "id": "video-jobs-list",
+      "path": "apps/sophia-ai-factory/src/app/api/videos/route.ts",
+      "method": "GET",
+      "handler": "GET",
+      "tenantRequired": true,
+      "permission": "video:read",
+      "description": "List user videos — tenant-scoped via resolveOrgId, rejects missing tenant before DB access"
+    },
+    {
+      "id": "video-job-get",
+      "path": "apps/sophia-ai-factory/src/app/api/videos/[id]/route.ts",
+      "method": "GET",
+      "handler": "GET",
+      "tenantRequired": true,
+      "permission": "video:read",
+      "description": "Get single video — filters by user_id in query, cross-tenant denied"
+    },
+    {
+      "id": "video-job-status",
+      "path": "apps/sophia-ai-factory/src/app/api/videos/status/[jobId]/route.ts",
+      "method": "GET",
+      "handler": "GET",
+      "tenantRequired": true,
+      "permission": "video:read",
+      "description": "Video job status — resolves orgId via resolveOrgId, filters tenant_id in query"
+    },
+    {
+      "id": "video-job-get-full",
+      "path": "apps/sophia-ai-factory/src/app/api/videos/jobs/[jobId]/route.ts",
+      "method": "GET",
+      "handler": "GET",
+      "tenantRequired": true,
+      "permission": "video:read",
+      "description": "Get full video job row — resolves orgId, filters tenant_id in query"
+    },
+    {
+      "id": "video-job-cancel",
+      "path": "apps/sophia-ai-factory/src/land/video/queue-actions/status-actions.ts",
+      "handler": "cancelVideoJobAction",
+      "tenantRequired": true,
+      "permission": "video:write",
+      "description": "Cancel video job — requires orgId, no wildcard bypass, rejects missing tenant before mutation"
+    },
+    {
+      "id": "video-job-status-action",
+      "path": "apps/sophia-ai-factory/src/land/video/queue-actions/status-actions.ts",
+      "handler": "getQueueStatusAction",
+      "tenantRequired": true,
+      "permission": "video:read",
+      "description": "Get queue status/job — requires orgId, scopes metrics to tenant"
+    },
+    {
+      "id": "video-job-lease",
+      "path": "apps/sophia-ai-factory/src/land/video/queue-actions/status-actions.ts",
+      "handler": "leaseNextJobAction",
+      "tenantRequired": true,
+      "permission": "video:write",
+      "description": "Lease next render job — requires orgId, tenant-scoped candidate fetch"
+    },
+    {
+      "id": "video-job-enqueue",
+      "path": "apps/sophia-ai-factory/src/land/video/queue-actions/enqueue-action.ts",
+      "handler": "enqueueVideoRenderJobAction",
+      "tenantRequired": true,
+      "permission": "video:write",
+      "description": "Enqueue render job — requires orgId, removed orgIdOverride bypass"
+    },
+    {
+      "id": "byok-credential-create",
+      "path": "apps/sophia-ai-factory/src/tree/byok/user-api-key-store.ts",
+      "handler": "setUserApiKey",
+      "tenantRequired": true,
+      "permission": "credentials:write",
+      "description": "Create/update user BYOK credential — verifies tenant membership before insert"
+    },
+    {
+      "id": "byok-credential-resolve",
+      "path": "apps/sophia-ai-factory/src/tree/byok/user-api-key-store.ts",
+      "handler": "lookupUserApiKey",
+      "tenantRequired": true,
+      "permission": "credentials:read",
+      "description": "Resolve user BYOK credential — verifies tenant membership before read"
+    },
+    {
+      "id": "byok-credential-list",
+      "path": "apps/sophia-ai-factory/src/tree/byok/user-api-key-store.ts",
+      "handler": "listUserApiKeyProviders",
+      "tenantRequired": true,
+      "permission": "credentials:read",
+      "description": "List user credential providers — tenant-scoped"
+    },
+    {
+      "id": "byok-credential-revoke",
+      "path": "apps/sophia-ai-factory/src/tree/credentials/user-credentials-repo.ts",
+      "handler": "deleteUserCredential",
+      "tenantRequired": true,
+      "permission": "credentials:write",
+      "description": "Revoke user credential — verifies tenant membership before delete"
+    },
+    {
+      "id": "byok-vault-get",
+      "path": "apps/sophia-ai-factory/src/tree/credentials/vault.ts",
+      "handler": "getSafeKey",
+      "tenantRequired": true,
+      "permission": "credentials:read",
+      "description": "Get decrypted user BYOK credential from vault — verifies tenant membership before lookup, no platform key fallback"
+    }
+  ],
+  "permissions": [
+    { "id": "video:read", "description": "Read video jobs and status" },
+    { "id": "video:write", "description": "Create/cancel/lease video jobs" },
+    { "id": "credentials:read", "description": "Read/resolve BYOK credentials" },
+    { "id": "credentials:write", "description": "Create/revoke BYOK credentials" }
+  ]
+}

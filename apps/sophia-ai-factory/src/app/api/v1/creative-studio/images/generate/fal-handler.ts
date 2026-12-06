@@ -49,7 +49,7 @@ export async function handleFalGeneration(
     return NextResponse.json({ jobId: duplicateJobId }, { status: 201 });
   }
 
-  const apiKey = await resolveUserApiKey(user.id, 'fal-ai', process.env.FAL_KEY);
+  const apiKey = await resolveUserApiKey(user.id, 'fal-ai');
   if (!apiKey) {
     return NextResponse.json({ message: 'fal.ai API key not configured' }, { status: 502 });
   }

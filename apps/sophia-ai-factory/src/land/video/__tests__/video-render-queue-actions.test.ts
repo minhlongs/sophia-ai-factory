@@ -263,16 +263,39 @@ describe('Video Render Queue Server Actions', () => {
   });
 
   describe('leaseNextJobAction', () => {
-    it('leases next job successfully for an active worker', async () => {
+    it('leases next job successfully for an authorized admin worker', async () => {
       mockGetUserTier.mockResolvedValueOnce('ENTERPRISE');
       const enq = await enqueueVideoRenderJobAction({ payload: 'work item' });
 
+      mockGetCurrentUser.mockResolvedValueOnce({ ...mockUser, role: 'admin' });
       const leaseResult = await leaseNextJobAction('worker_node_42', 60);
 
       expect(leaseResult.success).toBe(true);
       expect(leaseResult.result?.leased).toBe(true);
       expect(leaseResult.result?.job?.id).toBe(enq.job!.id);
       expect(leaseResult.result?.job?.leasedBy).toBe('worker_node_42');
+    });
+
+    it('denies same-tenant non-admin user from leasing another user job without mutating state', async () => {
+      mockGetUserTier.mockResolvedValueOnce('ENTERPRISE');
+      const enq = await enqueueVideoRenderJobAction({ payload: 'private user A payload' });
+
+      mockGetCurrentUser.mockResolvedValueOnce({
+        id: 'usr_same_tenant_other',
+        email: 'other@agencyos.network',
+        name: 'Other Member',
+        role: 'user',
+      });
+      const leaseResult = await leaseNextJobAction('attacker_worker', 86400);
+
+      expect(leaseResult.success).toBe(false);
+      expect(leaseResult.error).toBe('forbidden');
+
+      // Verify original job remains untouched and queued for owner
+      const status = await getQueueStatusAction(enq.job!.id);
+      expect(status.success).toBe(true);
+      expect(status.job?.status).toBe('queued');
+      expect(status.job?.leasedBy).toBeNull();
     });
   });
 });

@@ -16,6 +16,7 @@ import {
   cancelJob,
   getQueueMetrics,
 } from '@/tree/queue/fair-share-gpu-scheduler';
+import { isInvalidTenantId } from '@/tree/queue/scheduler/job-lookup-cancel';
 import { logger } from '@/seed/utils/logger-utility';
 import type {
   GetQueueStatusResult,
@@ -24,7 +25,7 @@ import type {
 } from './types';
 
 /**
- * Get queue metrics or a specific job status with tenant isolation enforcement
+ * Get queue metrics or a specific job status with tenant isolation and per-user ownership enforcement
  */
 export async function getQueueStatusAction(
   jobId?: string,
@@ -40,17 +41,25 @@ export async function getQueueStatusAction(
       return { success: false, error: 'database_unavailable' };
     }
 
-    const orgId = (await resolveOrgId(user.id, d1)) ?? user.id;
+    const orgId = await resolveOrgId(user.id, d1);
+    if (isInvalidTenantId(orgId)) {
+      return { success: false, error: 'tenant_required' };
+    }
+    const validOrgId = orgId!.trim();
+    const isAdmin = user.role === 'admin';
 
     if (jobId) {
-      const job = await getJobById(d1, jobId, orgId);
+      const job = await getJobById(d1, jobId, validOrgId, {
+        userId: user.id,
+        isAdmin,
+      });
       if (!job) {
         return { success: false, error: 'job_not_found' };
       }
       return { success: true, job };
     }
 
-    const metrics = await getQueueMetrics(d1);
+    const metrics = await getQueueMetrics(d1, validOrgId);
     return { success: true, metrics };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -60,7 +69,7 @@ export async function getQueueStatusAction(
 }
 
 /**
- * Cancel a pending or leased video job belonging to the authenticated tenant organization
+ * Cancel a pending or leased video job belonging to the authenticated tenant organization and owner
  */
 export async function cancelVideoJobAction(
   jobId: string,
@@ -76,14 +85,26 @@ export async function cancelVideoJobAction(
       return { success: false, error: 'database_unavailable' };
     }
 
-    const orgId = (await resolveOrgId(user.id, d1)) ?? user.id;
-    const cancelled = await cancelJob(d1, jobId, orgId);
+    const orgId = await resolveOrgId(user.id, d1);
+    if (isInvalidTenantId(orgId)) {
+      return { success: false, error: 'tenant_required' };
+    }
+    const validOrgId = orgId!.trim();
+    const isAdmin = user.role === 'admin';
+
+    const cancelled = await cancelJob(d1, jobId, validOrgId, {
+      userId: user.id,
+      isAdmin,
+    });
 
     if (!cancelled) {
       return { success: false, error: 'job_not_cancellable_or_not_found' };
     }
 
-    logger.info('[video-queue-actions] cancelVideoJobAction success', { jobId, orgId });
+    logger.info('[video-queue-actions] cancelVideoJobAction success', {
+      jobId,
+      orgId: validOrgId,
+    });
     return { success: true };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -93,7 +114,9 @@ export async function cancelVideoJobAction(
 }
 
 /**
- * Worker action: lease the next available job using fair-share arbitration
+ * Worker action: lease the next available job using fair-share arbitration.
+ * Restricted to explicit admin/operator role to prevent same-tenant non-admin users
+ * from hijacking or reading another user's queued render job payload.
  */
 export async function leaseNextJobAction(
   workerId: string,
@@ -106,12 +129,25 @@ export async function leaseNextJobAction(
       return { success: false, error: 'unauthorized' };
     }
 
+    if (user.role !== 'admin') {
+      return { success: false, error: 'forbidden' };
+    }
+
     const d1 = await getD1();
     if (!d1) {
       return { success: false, error: 'database_unavailable' };
     }
 
-    const result = await leaseNextJob(d1, workerId, leaseDurationSeconds, lanePreference);
+    const orgId = await resolveOrgId(user.id, d1);
+    if (isInvalidTenantId(orgId)) {
+      return { success: false, error: 'tenant_required' };
+    }
+    const validOrgId = orgId!.trim();
+    const boundedLeaseSeconds = Number.isFinite(leaseDurationSeconds)
+      ? Math.min(600, Math.max(10, Math.floor(leaseDurationSeconds)))
+      : 60;
+
+    const result = await leaseNextJob(d1, workerId, validOrgId, boundedLeaseSeconds, lanePreference);
     return { success: true, result };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);

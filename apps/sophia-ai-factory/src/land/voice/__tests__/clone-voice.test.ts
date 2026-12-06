@@ -104,19 +104,20 @@ describe('cloneVoice', () => {
     expect(result.source).toBe('user');
   });
 
-  it('marks source=platform when env key used', async () => {
+  it('never falls back to platform env key when user BYOK key is missing', async () => {
     process.env.ELEVENLABS_API_KEY = 'env-key';
-    mockResolveUserApiKey.mockResolvedValue('env-key');
-    stubFetchSequence([
-      { ok: true, blobSize: 1000 },
-      { ok: true, body: { voice_id: 'v_env' } },
-    ]);
-    const result = await cloneVoice({
-      userId: 'u1',
-      name: 'Bot voice',
-      audioUrls: ['https://r2.example/a.mp3'],
-    });
-    expect(result.source).toBe('platform');
+    mockResolveUserApiKey.mockResolvedValue(null);
+    try {
+      await cloneVoice({
+        userId: 'u1',
+        name: 'Bot voice',
+        audioUrls: ['https://r2.example/a.mp3'],
+      });
+      throw new Error('should have thrown');
+    } catch (err) {
+      expect(err).toBeInstanceOf(VoiceCloneConfigurationError);
+      expect((err as VoiceCloneConfigurationError).code).toBe('BYOK_REQUIRED');
+    }
   });
 
   it('rejects sample > 11 MB with SAMPLE_TOO_LARGE', async () => {

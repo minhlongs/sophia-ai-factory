@@ -197,13 +197,13 @@ describe('Fair-Share GPU Scheduler Service', () => {
       });
 
       // Lease next job without preference -> Priority lane must be leased first!
-      const lease1 = await leaseNextJob(db, 'worker_gpu_1', 60);
+      const lease1 = await leaseNextJob(db, 'worker_gpu_1', ORG_ENTERPRISE, 60);
       expect(lease1.leased).toBe(true);
       expect(lease1.job?.id).toBe(enterpriseJob.id);
       expect(lease1.job?.lane).toBe('priority');
 
-      // Next lease gets the standard lane job
-      const lease2 = await leaseNextJob(db, 'worker_gpu_2', 60);
+      // Next lease gets the standard lane job (basic org)
+      const lease2 = await leaseNextJob(db, 'worker_gpu_2', ORG_BASIC, 60);
       expect(lease2.leased).toBe(true);
       expect(lease2.job?.id).toBe(basicJob.id);
       expect(lease2.job?.lane).toBe('standard');
@@ -224,7 +224,7 @@ describe('Fair-Share GPU Scheduler Service', () => {
         payload: { title: 'Master job 200' },
       });
 
-      const lease = await leaseNextJob(db, 'worker_gpu_1', 60);
+      const lease = await leaseNextJob(db, 'worker_gpu_1', ORG_MASTER, 60);
       expect(lease.leased).toBe(true);
       expect(lease.job?.id).toBe(masterJob.id);
       expect(lease.job?.priorityScore).toBe(200);
@@ -244,7 +244,7 @@ describe('Fair-Share GPU Scheduler Service', () => {
       });
 
       // Explicitly ask for standard lane
-      const lease = await leaseNextJob(db, 'worker_gpu_std', 60, 'standard');
+      const lease = await leaseNextJob(db, 'worker_gpu_std', ORG_BASIC, 60, 'standard');
       expect(lease.leased).toBe(true);
       expect(lease.job?.id).toBe(standardJob.id);
       expect(lease.job?.lane).toBe('standard');
@@ -274,22 +274,23 @@ describe('Fair-Share GPU Scheduler Service', () => {
       const entJob = await enqueueJob(db, { orgId: ORG_ENTERPRISE, tier: 'enterprise', payload: 'ent-1' });
 
       // Worker 1 leases job 1 for Basic
-      const l1 = await leaseNextJob(db, 'w1', 60, 'standard', customConfig);
+      // Worker 1 leases job 1 for Basic
+      const l1 = await leaseNextJob(db, 'w1', ORG_BASIC, 60, 'standard', customConfig);
       expect(l1.leased).toBe(true);
 
       // Worker 2 leases job 2 for Basic -> Basic org now has 2 active renders (limit reached!)
-      const l2 = await leaseNextJob(db, 'w2', 60, 'standard', customConfig);
+      const l2 = await leaseNextJob(db, 'w2', ORG_BASIC, 60, 'standard', customConfig);
       expect(l2.leased).toBe(true);
 
       // Worker 3 requests next job: Basic's 3rd job is skipped because Basic hit its limit (2).
       // The scheduler instead leases the Enterprise job!
-      const l3 = await leaseNextJob(db, 'w3', 60, undefined, customConfig);
+      const l3 = await leaseNextJob(db, 'w3', ORG_ENTERPRISE, 60, undefined, customConfig);
       expect(l3.leased).toBe(true);
       expect(l3.job?.id).toBe(entJob.id);
       expect(l3.job?.orgId).toBe(ORG_ENTERPRISE);
 
       // Worker 4 requests next job: only remaining job is Basic's 3rd job, which is throttled
-      const l4 = await leaseNextJob(db, 'w4', 60, 'standard', customConfig);
+      const l4 = await leaseNextJob(db, 'w4', ORG_BASIC, 60, 'standard', customConfig);
       expect(l4.leased).toBe(false);
       expect(l4.reason).toBe('TENANT_CONCURRENCY_LIMIT');
     });
@@ -310,7 +311,7 @@ describe('Fair-Share GPU Scheduler Service', () => {
 
       expect(await getTenantActiveRenderCount(db, ORG_BASIC, now)).toBe(0);
 
-      await leaseNextJob(db, 'w1', 60);
+      await leaseNextJob(db, 'w1', ORG_BASIC, 60);
       expect(await getTenantActiveRenderCount(db, ORG_BASIC, now)).toBe(1);
 
       await markJobRendering(db, job1.id, 'w1', 'fal');
@@ -324,7 +325,7 @@ describe('Fair-Share GPU Scheduler Service', () => {
   describe('Atomic Leasing, Renewal & Expired Leases', () => {
     it('renews lease for the owning worker', async () => {
       const job = await enqueueJob(db, { orgId: ORG_ENTERPRISE, tier: 'enterprise', payload: 'video' });
-      const lease = await leaseNextJob(db, 'worker_alpha', 60);
+      const lease = await leaseNextJob(db, 'worker_alpha', ORG_ENTERPRISE, 60);
 
       expect(lease.leased).toBe(true);
 
@@ -353,13 +354,13 @@ describe('Fair-Share GPU Scheduler Service', () => {
       const recovered = await recoverExpiredLeases(db, now);
       expect(recovered).toBe(1);
 
-      const reloaded = await getJobById(db, job.id);
+      const reloaded = await getJobById(db, job.id, ORG_BASIC);
       expect(reloaded?.status).toBe('queued');
       expect(reloaded?.leasedBy).toBeNull();
       expect(reloaded?.leasedUntil).toBeNull();
 
       // Now another worker can lease it cleanly
-      const newLease = await leaseNextJob(db, 'worker_beta', 60);
+      const newLease = await leaseNextJob(db, 'worker_beta', ORG_BASIC, 60);
       expect(newLease.leased).toBe(true);
       expect(newLease.job?.id).toBe(job.id);
     });
@@ -370,20 +371,20 @@ describe('Fair-Share GPU Scheduler Service', () => {
       const job = await enqueueJob(db, { orgId: ORG_ENTERPRISE, tier: 'enterprise', payload: { spec: 1 } });
       expect(job.status).toBe('queued');
 
-      const lease = await leaseNextJob(db, 'worker_1', 60);
+      const lease = await leaseNextJob(db, 'worker_1', ORG_ENTERPRISE, 60);
       expect(lease.job?.status).toBe('leased');
 
       const rendering = await markJobRendering(db, job.id, 'worker_1', 'fal');
       expect(rendering).toBe(true);
 
-      const inFlight = await getJobById(db, job.id);
+      const inFlight = await getJobById(db, job.id, ORG_ENTERPRISE);
       expect(inFlight?.status).toBe('rendering');
       expect(inFlight?.provider).toBe('fal');
 
       const completed = await completeJob(db, job.id, 'https://r2.storage/final.mp4');
       expect(completed).toBe(true);
 
-      const finalJob = await getJobById(db, job.id);
+      const finalJob = await getJobById(db, job.id, ORG_ENTERPRISE);
       expect(finalJob?.status).toBe('completed');
       expect(finalJob?.resultUrl).toBe('https://r2.storage/final.mp4');
       expect(finalJob?.leasedBy).toBeNull();
@@ -391,14 +392,14 @@ describe('Fair-Share GPU Scheduler Service', () => {
 
     it('increments retry count on transient failure and re-queues', async () => {
       const job = await enqueueJob(db, { orgId: ORG_BASIC, tier: 'basic', payload: 'test' });
-      await leaseNextJob(db, 'worker_1', 60);
+      await leaseNextJob(db, 'worker_1', ORG_BASIC, 60);
 
       const failResult = await failJob(db, job.id, '504 Gateway Timeout from GPU provider');
       expect(failResult.status).toBe('queued');
       expect(failResult.retryCount).toBe(1);
       expect(failResult.shouldDlq).toBe(false);
 
-      const reloaded = await getJobById(db, job.id);
+      const reloaded = await getJobById(db, job.id, ORG_BASIC);
       expect(reloaded?.status).toBe('queued');
       expect(reloaded?.retryCount).toBe(1);
       expect(reloaded?.errorMessage).toBe('504 Gateway Timeout from GPU provider');
@@ -413,18 +414,18 @@ describe('Fair-Share GPU Scheduler Service', () => {
       });
 
       // Attempt 1 fails -> queued
-      await leaseNextJob(db, 'w1', 60);
+      await leaseNextJob(db, 'w1', ORG_BASIC, 60);
       await failJob(db, job.id, 'Error 1');
 
       // Attempt 2 fails -> reaches max_retries (2) -> DLQ!
-      await leaseNextJob(db, 'w2', 60);
+      await leaseNextJob(db, 'w2', ORG_BASIC, 60);
       const fail2 = await failJob(db, job.id, 'Fatal GPU memory allocation failure');
 
       expect(fail2.status).toBe('dlq');
       expect(fail2.retryCount).toBe(2);
       expect(fail2.shouldDlq).toBe(true);
 
-      const dlqJob = await getJobById(db, job.id);
+      const dlqJob = await getJobById(db, job.id, ORG_BASIC);
       expect(dlqJob?.status).toBe('dlq');
       expect(dlqJob?.dlqReason).toBe('MAX_RETRIES_EXCEEDED');
       expect(dlqJob?.errorMessage).toBe('Fatal GPU memory allocation failure');
@@ -441,7 +442,7 @@ describe('Fair-Share GPU Scheduler Service', () => {
       const cancelled = await cancelJob(db, job.id, ORG_ENTERPRISE);
       expect(cancelled).toBe(true);
 
-      const cancelledJob = await getJobById(db, job.id);
+      const cancelledJob = await getJobById(db, job.id, ORG_ENTERPRISE);
       expect(cancelledJob?.status).toBe('failed');
       expect(cancelledJob?.errorMessage).toContain('Cancelled');
     });
@@ -449,22 +450,30 @@ describe('Fair-Share GPU Scheduler Service', () => {
 
   describe('Queue Metrics Aggregator', () => {
     it('aggregates counts by lane and status accurately', async () => {
-      // 2 priority queued
+      // 2 priority queued across different orgs
       await enqueueJob(db, { orgId: ORG_ENTERPRISE, tier: 'enterprise', payload: '1' });
       await enqueueJob(db, { orgId: ORG_MASTER, tier: 'master', payload: '2' });
 
-      // 1 standard queued
+      // 1 standard queued in Basic org
       const stdJob = await enqueueJob(db, { orgId: ORG_BASIC, tier: 'basic', payload: '3' });
 
-      // Lease and complete 1 standard job
-      await leaseNextJob(db, 'w1', 60, 'standard');
+      // Lease and complete the Basic org standard job
+      await leaseNextJob(db, 'w1', ORG_BASIC, 60, 'standard');
       await completeJob(db, stdJob.id, 'https://cdn/done.mp4');
 
-      const metrics = await getQueueMetrics(db);
-      expect(metrics.priority.queued).toBe(2);
-      expect(metrics.standard.completed).toBe(1);
-      expect(metrics.totalQueued).toBe(2);
-      expect(metrics.totalActive).toBe(0);
+      // Tenant-scoped metrics — check each org separately
+      const entMetrics = await getQueueMetrics(db, ORG_ENTERPRISE);
+      expect(entMetrics.priority.queued).toBe(1);
+      expect(entMetrics.totalQueued).toBe(1);
+
+      const mastMetrics = await getQueueMetrics(db, ORG_MASTER);
+      expect(mastMetrics.priority.queued).toBe(1);
+      expect(mastMetrics.totalQueued).toBe(1);
+
+      const basicMetrics = await getQueueMetrics(db, ORG_BASIC);
+      expect(basicMetrics.standard.completed).toBe(1);
+      expect(basicMetrics.totalQueued).toBe(0);
+      expect(basicMetrics.totalActive).toBe(0);
     });
   });
 });

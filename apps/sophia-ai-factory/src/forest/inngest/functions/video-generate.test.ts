@@ -38,6 +38,9 @@ const {
   mockGetDefaultStrategyForTier,
   mockBuildProviderPool,
   mockSelectWithStrategy,
+  mockCheckVideoBudget,
+  mockCreateMuApiSpendAuthorizer,
+  mockEstimateMuApiCost,
 } = vi.hoisted(() => ({
   mockGenerateSpeech: vi.fn(),
   mockGenerateVideo: vi.fn(),
@@ -59,6 +62,14 @@ const {
     { provider: 'openrouter', model: 'openai/gpt-4o-mini', hasUserKey: false, costPerUnit: 0.002, healthScore: 1, quotaRemaining: 100, usageCount: 0, estimatedCost: 0.2 },
   ]),
   mockSelectWithStrategy: vi.fn().mockReturnValue({ provider: 'elevenlabs', model: 'elevenlabs-multilingual-v2', strategy: 'cost-optimized', reason: 'test', candidatesConsidered: 2 }),
+  mockCheckVideoBudget: vi.fn().mockResolvedValue({
+    allowed: true,
+    estimatedCostUsd: 0.18,
+    estimatedCredits: 2,
+    creditsRemaining: 10,
+  }),
+  mockCreateMuApiSpendAuthorizer: vi.fn(),
+  mockEstimateMuApiCost: vi.fn(),
 }));
 
 // ── Module mocks ──────────────────────────────────────────────────────────────
@@ -76,6 +87,9 @@ vi.mock('@/land/video/storage/r2-binding', () => ({
   tenantScopedKey: vi.fn((tenantId: string, jobId: string, filename: string) => `video-jobs/${tenantId}/${jobId}/${filename}`),
 }));
 vi.mock('@/land/video/templates/cost-ledger', () => ({ recordCost: mockRecordCost }));
+vi.mock('@/land/video/templates/cost-guardrail', () => ({
+  checkVideoBudget: mockCheckVideoBudget,
+}));
 vi.mock('@/seed/utils/logger-utility', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
@@ -95,6 +109,17 @@ vi.mock('@/forest/quota/provider-pool', () => ({
 
 vi.mock('@/forest/quota/routing-strategy', () => ({
   selectWithStrategy: mockSelectWithStrategy,
+}));
+
+vi.mock('@/tree/byok/user-api-key-store', () => ({
+  lookupUserApiKey: vi.fn().mockResolvedValue({ status: 'FOUND', key: 'test-byok-key' }),
+}));
+
+vi.mock('@/land/heygen/heygen-client', () => ({
+  getHeyGenClient: vi.fn().mockResolvedValue({
+    createVideo: vi.fn().mockResolvedValue({ id: 'heygen-video-1' }),
+    getVideoStatus: vi.fn().mockResolvedValue({ status: 'completed', video_url: 'https://heygen.example.com/video.mp4' }),
+  }),
 }));
 
 vi.mock('@/land/video/generation/wan21-client', () => {
@@ -134,9 +159,16 @@ vi.mock('@/land/video/assembly/ffmpeg-muxer', () => ({
   muxVideoAudio: mockMuxVideoAudio,
 }));
 
+vi.mock('@/tree/clients/muapi-media-client', () => ({
+  createMuApiSpendAuthorizer: mockCreateMuApiSpendAuthorizer,
+  estimateMuApiCost: mockEstimateMuApiCost,
+}));
+
 // ── Import SUT ────────────────────────────────────────────────────────────────
 
 import { videoGenerate } from './video-generate';
+import { getHeyGenClient } from '@/land/heygen/heygen-client';
+import type { HeyGenClient } from '@/land/heygen/client/heygen-service';
 
 // ── Handler cast ──────────────────────────────────────────────────────────────
 
@@ -177,16 +209,32 @@ describe('videoGenerate Inngest function', () => {
     mockGetDefaultStrategyForTier.mockReset();
     mockBuildProviderPool.mockReset();
     mockSelectWithStrategy.mockReset();
+    mockCreateMuApiSpendAuthorizer.mockReset();
+    mockEstimateMuApiCost.mockReset();
     mockFetch.mockReset();
 
     mockGetUserTier.mockResolvedValue('PREMIUM');
     mockGetUserRoutingStrategy.mockResolvedValue(null);
     mockGetDefaultStrategyForTier.mockReturnValue('cost-optimized');
     mockBuildProviderPool.mockResolvedValue([
-      { provider: 'elevenlabs', model: 'elevenlabs-multilingual-v2', hasUserKey: false, costPerUnit: 0.0003, healthScore: 1, quotaRemaining: 100, usageCount: 0, estimatedCost: 0.1 },
-      { provider: 'openrouter', model: 'openai/gpt-4o-mini', hasUserKey: false, costPerUnit: 0.002, healthScore: 1, quotaRemaining: 100, usageCount: 0, estimatedCost: 0.2 },
+      { provider: 'heygen', model: 'heygen-v2', hasUserKey: false, costPerUnit: 0.02, healthScore: 1, quotaRemaining: 10, usageCount: 0, estimatedCost: 0.05 },
+      { provider: 'd-id', model: 'd-id-studio', hasUserKey: false, costPerUnit: 0.025, healthScore: 1, quotaRemaining: 10, usageCount: 0, estimatedCost: 0.07 },
     ]);
-    mockSelectWithStrategy.mockReturnValue({ provider: 'elevenlabs', model: 'elevenlabs-multilingual-v2', strategy: 'cost-optimized', reason: 'test', candidatesConsidered: 2 });
+    mockSelectWithStrategy.mockReturnValue({ provider: 'heygen', model: 'heygen-v2', strategy: 'cost-optimized', reason: 'test', candidatesConsidered: 2 });
+
+    mockEstimateMuApiCost.mockResolvedValue(0.24);
+
+    vi.mocked(getHeyGenClient).mockResolvedValue({
+      createVideo: vi.fn().mockResolvedValue({ id: 'heygen-video-1' }),
+      getVideoStatus: vi.fn().mockResolvedValue({ status: 'completed', video_url: 'https://heygen.example.com/video.mp4' }),
+    } as unknown as HeyGenClient);
+    mockCreateMuApiSpendAuthorizer.mockReturnValue(
+      vi.fn().mockResolvedValue({
+        estimatedUpperBoundUsd: 0.24,
+        reservedCapUsd: 0.24,
+        expiresAt: Date.now() + 60_000,
+      }),
+    );
 
     mockGetBrandKit.mockResolvedValue(null);
     mockGenerateSubtitles.mockResolvedValue({
@@ -305,8 +353,11 @@ describe('videoGenerate Inngest function', () => {
     ).rejects.toThrow('missionId is required');
   });
 
-  it('throws when Wan job reports failed during polling', async () => {
-    mockGetJobStatus.mockResolvedValue({ status: 'failed', error: 'NSFW content' });
+  it('throws when visual provider fails during polling', async () => {
+    vi.mocked(getHeyGenClient).mockResolvedValue({
+      createVideo: vi.fn().mockResolvedValue({ id: 'heygen-video-1' }),
+      getVideoStatus: vi.fn().mockResolvedValue({ status: 'failed', error: 'NSFW content' }),
+    } as unknown as HeyGenClient);
 
     const step = buildStep();
     await expect(
@@ -314,7 +365,7 @@ describe('videoGenerate Inngest function', () => {
         event: { data: { missionId: 'm1', tenantId: 't', userId: 'u', prompt: 'x' } },
         step,
       }),
-    ).rejects.toThrow('failed');
+    ).rejects.toMatchObject({ name: 'VisualStepBlockedError', code: 'TIMEOUT' });
   });
 
   it('R2 upload uses convention video-jobs/{missionId}/audio.mp3 and video.mp4', async () => {

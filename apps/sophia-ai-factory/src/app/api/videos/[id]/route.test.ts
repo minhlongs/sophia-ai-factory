@@ -7,12 +7,17 @@ vi.mock("@/seed/auth/better-auth-session", () => ({
 vi.mock("@/seed/db/client", () => ({
   createServerClient: vi.fn(),
 }));
+vi.mock("@/seed/auth/resolve-org-id", () => ({
+  resolveOrgId: vi.fn(),
+}));
 
 import { getCurrentUser } from "@/seed/auth/better-auth-session";
 import { createServerClient } from "@/seed/db/client";
+import { resolveOrgId } from "@/seed/auth/resolve-org-id";
 
 const mockedGetCurrentUser = vi.mocked(getCurrentUser);
 const mockedCreateServerClient = vi.mocked(createServerClient);
+const mockedResolveOrgId = vi.mocked(resolveOrgId);
 
 function buildDbStub(result: { data?: unknown; error?: unknown }) {
   const chain = {
@@ -36,12 +41,48 @@ const mockUser = {
 const baseReq = new Request("http://localhost/api/videos/v1");
 
 describe("GET /api/videos/[id]", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedResolveOrgId.mockResolvedValue("org-1");
+  });
 
   it("401 when no auth", async () => {
     mockedGetCurrentUser.mockResolvedValue(null);
     const res = await GET(baseReq, { params: Promise.resolve({ id: "v1" }) });
     expect(res.status).toBe(401);
+  });
+
+  it("403 when tenant context cannot be resolved", async () => {
+    mockedGetCurrentUser.mockResolvedValue(mockUser);
+    mockedResolveOrgId.mockResolvedValueOnce(null);
+    const stub = buildDbStub({ data: null });
+    mockedCreateServerClient.mockReturnValue(stub);
+    const res = await GET(baseReq, { params: Promise.resolve({ id: "v1" }) });
+    expect(res.status).toBe(403);
+    expect(stub.from).not.toHaveBeenCalled();
+  });
+
+  it.each(["", "all", "*", "all-tenants"])(
+    "403 before DB access when resolved tenant is invalid or wildcard (%j)",
+    async (badOrg) => {
+      mockedGetCurrentUser.mockResolvedValue(mockUser);
+      mockedResolveOrgId.mockResolvedValueOnce(badOrg);
+      const stub = buildDbStub({ data: null });
+      mockedCreateServerClient.mockReturnValue(stub);
+      const res = await GET(baseReq, { params: Promise.resolve({ id: "v1" }) });
+      expect(res.status).toBe(403);
+      expect(stub.from).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    "http://localhost/api/videos/v1?tenantId=org-2",
+    "http://localhost/api/videos/v1?orgId=org-2",
+    "http://localhost/api/videos/v1?orgIdOverride=org-2",
+  ])("403 before DB access when request manipulates tenant query param (%s)", async (url) => {
+    const res = await GET(new Request(url), { params: Promise.resolve({ id: "v1" }) });
+    expect(res.status).toBe(403);
+    expect(mockedCreateServerClient).not.toHaveBeenCalled();
   });
 
   it("404 when not found", async () => {
@@ -51,13 +92,15 @@ describe("GET /api/videos/[id]", () => {
     expect(res.status).toBe(404);
   });
 
-  it("403 when user_id mismatch", async () => {
+  it("404 without existence leak when user_id filter matches no row", async () => {
     mockedGetCurrentUser.mockResolvedValue(mockUser);
-    mockedCreateServerClient.mockReturnValue(
-      buildDbStub({ data: { id: "v1", user_id: "OTHER", title: "T" } })
-    );
+    const stub = buildDbStub({ data: null });
+    mockedCreateServerClient.mockReturnValue(stub);
     const res = await GET(baseReq, { params: Promise.resolve({ id: "v1" }) });
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(404);
+    const chain = (stub.from as ReturnType<typeof vi.fn>).mock.results[0].value;
+    expect(chain.eq).toHaveBeenCalledWith("id", "v1");
+    expect(chain.eq).toHaveBeenCalledWith("user_id", "u1");
   });
 
   it("returns video when owner matches", async () => {

@@ -2,14 +2,34 @@
  * GET /api/videos/jobs/[jobId]
  *
  * Returns full video_jobs row + R2 URL when status=published.
- * Tenant-scoped — returns 403 for cross-tenant access.
+ * Tenant- and user-scoped — returns 404 without leaking existence for unauthorized access.
  */
 
 import { NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
 import { createServerClient } from '@/seed/db/client';
+import { resolveOrgId } from '@/seed/auth/resolve-org-id';
 import { getVideoBucket } from '@/land/video/storage/r2-binding';
 import type { VideoJobStatus } from '@/land/video/generation/video-job-fsm';
+import { isInvalidTenantId } from '@/tree/queue/scheduler/job-lookup-cancel';
+
+const FORBIDDEN_TENANT_QUERY_PARAMS = new Set([
+  'tenantid',
+  'tenant_id',
+  'orgid',
+  'org_id',
+  'orgidoverride',
+  'tenantidoverride',
+]);
+
+function hasManipulatedTenantParam(url: URL): boolean {
+  for (const key of url.searchParams.keys()) {
+    if (FORBIDDEN_TENANT_QUERY_PARAMS.has(key.toLowerCase())) {
+      return true;
+    }
+  }
+  return false;
+}
 
 interface VideoJobRow {
   id: string;
@@ -32,19 +52,31 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ jobId: string }> },
 ): Promise<NextResponse> {
+  const url = new URL(request.url, 'http://localhost');
+  if (hasManipulatedTenantParam(url)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
   const user = await getCurrentUserFromHeaders(request.headers);
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   const { jobId } = await params;
-  const tenantId = user.id;
 
   const db = createServerClient();
+  const orgId = await resolveOrgId(user.id, db);
+  if (isInvalidTenantId(orgId)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+  const validOrgId = orgId!.trim();
+
   const { data, error } = await db
     .from('video_jobs')
     .select('*')
     .eq('id', jobId)
+    .eq('tenant_id', validOrgId)
+    .eq('user_id', user.id)
     .single();
 
   if (error || !data) {
@@ -52,10 +84,6 @@ export async function GET(
   }
 
   const row = data as unknown as VideoJobRow;
-
-  if (row.tenant_id !== tenantId) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
 
   let videoUrl: string | null = null;
 

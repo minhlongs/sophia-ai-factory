@@ -171,7 +171,7 @@ export function buildU06Content(locale: U06Locale): U06Content {
     creditsUnit: 'MCU',
     deskDarkNav: [
       { id: 'studio', href: '/dashboard', icon: 'smart_toy', label: 'Studio', active: true },
-      { id: 'video-studio', href: '/dashboard/niche-studio', icon: 'videocam', label: isVi ? 'Video Studio' : 'Video Studio' },
+      { id: 'video-studio', href: '/video-studio', icon: 'videocam', label: isVi ? 'Video Studio' : 'Video Studio' },
       { id: 'pipeline', href: '/dashboard/campaigns', icon: 'account_tree', label: isVi ? 'Chiến dịch' : 'Pipeline' },
       { id: 'analytics', href: '/dashboard/youtube/analytics', icon: 'analytics', label: isVi ? 'Phân tích' : 'Analytics' },
       { id: 'billing', href: '/dashboard/monetization', icon: 'receipt_long', label: isVi ? 'Thanh toán' : 'Billing' },

@@ -217,21 +217,24 @@ describe('Milestone 4 Adversarial Stress Testing & Empirical Challenge Suite', (
         payload: { prompt: 'Master Live Broadcast Stream' },
       });
 
-      // Verify queue metrics before leasing
-      const metricsBefore = await getQueueMetrics(db);
-      expect(metricsBefore.priority.queued).toBe(2);
-      expect(metricsBefore.standard.queued).toBe(55);
-      expect(metricsBefore.totalQueued).toBe(57);
+      // Verify tenant-scoped queue metrics before leasing
+      const masterMetricsBefore = await getQueueMetrics(db, 'org_master_media');
+      expect(masterMetricsBefore.priority.queued).toBe(1);
+      expect(masterMetricsBefore.totalQueued).toBe(1);
+
+      const entMetricsBefore = await getQueueMetrics(db, 'org_enterprise_corp');
+      expect(entMetricsBefore.priority.queued).toBe(1);
+      expect(entMetricsBefore.totalQueued).toBe(1);
 
       // Lease 1: Must be Master tier priority job (score 200)
-      const lease1 = await leaseNextJob(db, 'worker_node_1', 60);
+      const lease1 = await leaseNextJob(db, 'worker_node_1', 'org_master_media', 60);
       expect(lease1.leased).toBe(true);
       expect(lease1.job?.id).toBe('master_urgent_job');
       expect(lease1.job?.lane).toBe('priority');
       expect(lease1.job?.priorityScore).toBe(200);
 
       // Lease 2: Must be Enterprise tier priority job (score 100)
-      const lease2 = await leaseNextJob(db, 'worker_node_2', 60);
+      const lease2 = await leaseNextJob(db, 'worker_node_2', 'org_enterprise_corp', 60);
       expect(lease2.leased).toBe(true);
       expect(lease2.job?.id).toBe('enterprise_urgent_job');
       expect(lease2.job?.lane).toBe('priority');
@@ -239,18 +242,26 @@ describe('Milestone 4 Adversarial Stress Testing & Empirical Challenge Suite', (
 
       // Lease 3: Priority lane is now empty; must fall back to standard lane
       // and pick a PRO job (score 25), NOT a basic job (score 10)
-      const lease3 = await leaseNextJob(db, 'worker_node_3', 60);
+      const lease3 = await leaseNextJob(db, 'worker_node_3', 'org_pro_1', 60);
       expect(lease3.leased).toBe(true);
       expect(lease3.job?.lane).toBe('standard');
       expect(lease3.job?.priorityScore).toBe(25);
       expect(lease3.job?.tier).toBe('pro');
 
-      // Verify metrics after 3 priority-based leases
-      const metricsAfter = await getQueueMetrics(db);
-      expect(metricsAfter.priority.queued).toBe(0);
-      expect(metricsAfter.priority.leased).toBe(2);
-      expect(metricsAfter.standard.leased).toBe(1);
-      expect(metricsAfter.totalActive).toBe(3);
+      // Verify tenant-scoped metrics after 3 leases
+      const masterMetricsAfter = await getQueueMetrics(db, 'org_master_media');
+      expect(masterMetricsAfter.priority.queued).toBe(0);
+      expect(masterMetricsAfter.priority.leased).toBe(1);
+      expect(masterMetricsAfter.totalActive).toBe(1);
+
+      const entMetricsAfter = await getQueueMetrics(db, 'org_enterprise_corp');
+      expect(entMetricsAfter.priority.queued).toBe(0);
+      expect(entMetricsAfter.priority.leased).toBe(1);
+      expect(entMetricsAfter.totalActive).toBe(1);
+
+      const proMetricsAfter = await getQueueMetrics(db, 'org_pro_1');
+      expect(proMetricsAfter.standard.leased).toBe(1);
+      expect(proMetricsAfter.totalActive).toBe(1);
     });
 
     it('empirical challenge: tenant exceeding active limit is blocked from leasing until renders complete', async () => {
@@ -272,7 +283,7 @@ describe('Milestone 4 Adversarial Stress Testing & Empirical Challenge Suite', (
 
       // Lease up to the exact limit (15 jobs)
       for (let i = 1; i <= enterpriseLimit; i++) {
-        const leaseRes = await leaseNextJob(db, `worker_ent_${i}`, 60);
+        const leaseRes = await leaseNextJob(db, `worker_ent_${i}`, orgEnterprise, 60);
         expect(leaseRes.leased).toBe(true);
         expect(leaseRes.job?.orgId).toBe(orgEnterprise);
       }
@@ -282,7 +293,7 @@ describe('Milestone 4 Adversarial Stress Testing & Empirical Challenge Suite', (
       expect(activeCount).toBe(15);
 
       // Attempt 16th lease: Must be blocked by tenant concurrency limit
-      const blockedLease = await leaseNextJob(db, 'worker_ent_16', 60);
+      const blockedLease = await leaseNextJob(db, 'worker_ent_16', orgEnterprise, 60);
       expect(blockedLease.leased).toBe(false);
       expect(blockedLease.reason).toBe('TENANT_CONCURRENCY_LIMIT');
 
@@ -294,7 +305,7 @@ describe('Milestone 4 Adversarial Stress Testing & Empirical Challenge Suite', (
       expect(activeAfterCompletion).toBe(14);
 
       // Attempt 16th lease again: Must now SUCCEED because active count dropped below limit
-      const unblockedLease = await leaseNextJob(db, 'worker_ent_16', 60);
+      const unblockedLease = await leaseNextJob(db, 'worker_ent_16', orgEnterprise, 60);
       expect(unblockedLease.leased).toBe(true);
       expect(unblockedLease.job?.id).toBe('ent_job_16');
     });
@@ -317,12 +328,12 @@ describe('Milestone 4 Adversarial Stress Testing & Empirical Challenge Suite', (
 
       // Lease 5 jobs
       for (let i = 1; i <= 5; i++) {
-        const lease = await leaseNextJob(db, `worker_starter_${i}`, 60);
+        const lease = await leaseNextJob(db, `worker_starter_${i}`, orgStarter, 60);
         expect(lease.leased).toBe(true);
       }
 
       // 6th lease blocked
-      const lease6 = await leaseNextJob(db, 'worker_starter_6', 60);
+      const lease6 = await leaseNextJob(db, 'worker_starter_6', orgStarter, 60);
       expect(lease6.leased).toBe(false);
       expect(lease6.reason).toBe('TENANT_CONCURRENCY_LIMIT');
     });
@@ -343,7 +354,7 @@ describe('Milestone 4 Adversarial Stress Testing & Empirical Challenge Suite', (
         });
       }
       for (let i = 1; i <= 5; i++) {
-        await leaseNextJob(db, `worker_sat_${i}`, 60);
+        await leaseNextJob(db, `worker_sat_${i}`, orgSaturated, 60);
       }
 
       // Healthy tenant enqueues 1 job
@@ -358,7 +369,7 @@ describe('Milestone 4 Adversarial Stress Testing & Empirical Challenge Suite', (
 
       // Next worker attempts lease: sat_job_6 is first in queue but saturated org is throttled
       // Scheduler MUST skip sat_job_6 and lease healthy_job_1 without blocking the cluster
-      const bypassLease = await leaseNextJob(db, 'worker_fair_share', 60);
+      const bypassLease = await leaseNextJob(db, 'worker_fair_share', orgHealthy, 60);
       expect(bypassLease.leased).toBe(true);
       expect(bypassLease.job?.id).toBe('healthy_job_1');
       expect(bypassLease.job?.orgId).toBe(orgHealthy);
@@ -383,7 +394,7 @@ describe('Milestone 4 Adversarial Stress Testing & Empirical Challenge Suite', (
       });
 
       // Dedicated worker with lanePreference: 'standard'
-      const stdLease = await leaseNextJob(db, 'worker_std_only', 60, 'standard');
+      const stdLease = await leaseNextJob(db, 'worker_std_only', 'org_std', 60, 'standard');
       expect(stdLease.leased).toBe(true);
       expect(stdLease.job?.id).toBe('std_job_b');
       expect(stdLease.job?.lane).toBe('standard');
@@ -408,7 +419,7 @@ describe('Milestone 4 Adversarial Stress Testing & Empirical Challenge Suite', (
       // Simulate 10 workers concurrently racing to lease the single job
       const workerCount = 10;
       const workerPromises = Array.from({ length: workerCount }, (_, index) =>
-        leaseNextJob(db, `worker_race_${index + 1}`, 60),
+        leaseNextJob(db, `worker_race_${index + 1}`, 'org_contested', 60),
       );
 
       const leaseResults = await Promise.all(workerPromises);
@@ -431,7 +442,7 @@ describe('Milestone 4 Adversarial Stress Testing & Empirical Challenge Suite', (
       }
 
       // Verify database record has exactly the winning worker and updated status
-      const dbJob = await getJobById(db, 'contested_single_job');
+      const dbJob = await getJobById(db, 'contested_single_job', 'org_contested');
       expect(dbJob?.status).toBe('leased');
       expect(dbJob?.leasedBy).toBe(winner.job?.leasedBy);
     });
@@ -452,7 +463,7 @@ describe('Milestone 4 Adversarial Stress Testing & Empirical Challenge Suite', (
 
       // 20 workers concurrently attempt to lease
       const workers = Array.from({ length: 20 }, (_, i) => `pool_worker_${i + 1}`);
-      const results = await Promise.all(workers.map((w) => leaseNextJob(db, w, 60)));
+      const results = await Promise.all(workers.map((w) => leaseNextJob(db, w, 'org_multi_race', 60)));
 
       const successful = results.filter((r) => r.leased === true);
       const failed = results.filter((r) => r.leased === false);
@@ -485,7 +496,7 @@ describe('Milestone 4 Adversarial Stress Testing & Empirical Challenge Suite', (
       });
 
       // Worker 1 leases job with 30s lease duration
-      const initialLease = await leaseNextJob(db, 'crashed_worker_node', 30);
+      const initialLease = await leaseNextJob(db, 'crashed_worker_node', 'org_crashed', 30);
       expect(initialLease.leased).toBe(true);
       expect(initialLease.job?.id).toBe('job_crashed_worker');
       expect(initialLease.job?.leasedBy).toBe('crashed_worker_node');
@@ -497,13 +508,13 @@ describe('Milestone 4 Adversarial Stress Testing & Empirical Challenge Suite', (
         .run();
 
       // Healthy worker 2 calls leaseNextJob: must recover the expired lease and lease it
-      const recoveredLease = await leaseNextJob(db, 'healthy_worker_node', 60);
+      const recoveredLease = await leaseNextJob(db, 'healthy_worker_node', 'org_crashed', 60);
       expect(recoveredLease.leased).toBe(true);
       expect(recoveredLease.job?.id).toBe('job_crashed_worker');
       expect(recoveredLease.job?.leasedBy).toBe('healthy_worker_node');
 
       // Verify DB record
-      const dbJob = await getJobById(db, 'job_crashed_worker');
+      const dbJob = await getJobById(db, 'job_crashed_worker', 'org_crashed');
       expect(dbJob?.status).toBe('leased');
       expect(dbJob?.leasedBy).toBe('healthy_worker_node');
     });
@@ -521,14 +532,14 @@ describe('Milestone 4 Adversarial Stress Testing & Empirical Challenge Suite', (
       });
 
       // Leased until now + 300s
-      await leaseNextJob(db, 'busy_worker', 300);
+      await leaseNextJob(db, 'busy_worker', 'org_active', 300);
 
       // Attempt recovery at current time
       const recoveredCount = await recoverExpiredLeases(db, now);
       expect(recoveredCount).toBe(0);
 
       // Job is still leased by busy_worker
-      const job = await getJobById(db, 'job_active_healthy');
+      const job = await getJobById(db, 'job_active_healthy', 'org_active');
       expect(job?.status).toBe('leased');
       expect(job?.leasedBy).toBe('busy_worker');
     });
@@ -757,34 +768,34 @@ describe('Milestone 4 Adversarial Stress Testing & Empirical Challenge Suite', (
       });
 
       // Lease initial
-      await leaseNextJob(db, 'worker_retry_node', 60);
+      await leaseNextJob(db, 'worker_retry_node', 'org_retry_corp', 60);
 
       // Attempt 1 failure
       const fail1 = await failJob(db, jobId, 'Connection reset by peer');
       expect(fail1.status).toBe('queued');
       expect(fail1.retryCount).toBe(1);
       expect(fail1.shouldDlq).toBe(false);
-      let jobState = await getJobById(db, jobId);
+      let jobState = await getJobById(db, jobId, 'org_retry_corp');
       expect(jobState?.status).toBe('queued');
       expect(jobState?.retryCount).toBe(1);
       expect(jobState?.leasedBy).toBeNull(); // Lease cleared for retry
 
       // Attempt 2 failure
-      await leaseNextJob(db, 'worker_retry_node_2', 60);
+      await leaseNextJob(db, 'worker_retry_node_2', 'org_retry_corp', 60);
       const fail2 = await failJob(db, jobId, 'GPU out of memory');
       expect(fail2.status).toBe('queued');
       expect(fail2.retryCount).toBe(2);
       expect(fail2.shouldDlq).toBe(false);
 
       // Attempt 3 failure: reaches max_retries (3) -> routes to DLQ!
-      await leaseNextJob(db, 'worker_retry_node_3', 60);
+      await leaseNextJob(db, 'worker_retry_node_3', 'org_retry_corp', 60);
       const fail3 = await failJob(db, jobId, 'CUDA kernel crash');
       expect(fail3.status).toBe('dlq');
       expect(fail3.retryCount).toBe(3);
       expect(fail3.shouldDlq).toBe(true);
 
       // Verify in DB
-      jobState = await getJobById(db, jobId);
+      jobState = await getJobById(db, jobId, 'org_retry_corp');
       expect(jobState?.status).toBe('dlq');
       expect(jobState?.dlqReason).toBe('MAX_RETRIES_EXCEEDED');
       expect(jobState?.errorMessage).toBe('CUDA kernel crash');
@@ -792,7 +803,7 @@ describe('Milestone 4 Adversarial Stress Testing & Empirical Challenge Suite', (
       expect(jobState?.leasedUntil).toBeNull();
 
       // Subsequent lease calls will NOT pick up this DLQ job
-      const nextLease = await leaseNextJob(db, 'worker_post_dlq', 60);
+      const nextLease = await leaseNextJob(db, 'worker_post_dlq', 'org_retry_corp', 60);
       expect(nextLease.leased).toBe(false);
       expect(nextLease.reason).toBe('NO_JOBS');
     });
@@ -813,7 +824,7 @@ describe('Milestone 4 Adversarial Stress Testing & Empirical Challenge Suite', (
       expect(dlqJob.dlqReason).toBe('INVALID_SPEC_SYNTAX');
       expect(dlqJob.errorMessage).toBe('JSON schema validation failed');
 
-      const dbRow = await getJobById(db, jobId);
+      const dbRow = await getJobById(db, jobId, 'org_syntax_error');
       expect(dbRow?.status).toBe('dlq');
       expect(dbRow?.dlqReason).toBe('INVALID_SPEC_SYNTAX');
     });

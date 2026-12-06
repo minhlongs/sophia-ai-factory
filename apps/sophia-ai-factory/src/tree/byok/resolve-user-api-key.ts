@@ -1,23 +1,20 @@
 /**
- * BYOK resolver — Phase 4G-BYOK.
+ * BYOK resolver — Phase 4G-BYOK (fail-closed).
  *
- * Thin indirection for callers that want to "try user key first, fall
- * back to env". Keeps existing env-driven callers working when a user
- * has no key stored, while opting-in users get their own key used.
+ * Thin indirection for callers that resolve user-owned BYOK keys.
+ * Never falls back to operator/env keys — returns null when no user key
+ * is available, so callers must degrade gracefully rather than silently
+ * using a platform-funded credential.
  *
- * Gated by `BYOK_ENABLED=1`. When off, always returns `envFallback` —
- * the table is inert and the store is never queried.
+ * Gated by `BYOK_ENABLED=1`. When off, always returns null — the table
+ * is inert and the store is never queried.
  *
  * Contract:
- *   - BYOK off              → envFallback
+ *   - BYOK off              → null
  *   - BYOK on, user has key → user's decrypted key
- *   - BYOK on, user missing → envFallback
- *   - BYOK on, no user      → envFallback (e.g. cron with no userId)
- *
- * A store or decryption failure also resolves to `envFallback` rather than
- * throwing, because most callers here predate status-aware lookups and have no
- * handler for one. Callers that must fail closed — or must never fall back to a
- * platform key — should use `lookupUserApiKey` and inspect its status directly.
+ *   - BYOK on, user missing → null
+ *   - BYOK on, no user      → null
+ *   - store/decrypt failure → null (fail closed)
  */
 
 import {
@@ -31,18 +28,17 @@ export function isByokEnabled(): boolean {
 }
 
 export async function resolveUserApiKey(
-  userId:       string | null | undefined,
-  provider:     ByokProvider,
-  envFallback?: string,
+  userId:    string | null | undefined,
+  provider:  ByokProvider,
+  tenantId?: string | null,
 ): Promise<string | null> {
-  const fallback = envFallback ?? null
+  if (!isByokEnabled())          return null
+  if (!userId || !userId.trim()) return null
 
-  if (!isByokEnabled())       return fallback
-  if (!userId)                return fallback
-
-  const result = await lookupUserApiKey(userId, provider)
-  if (result.status === 'FOUND') return result.key
-  return fallback
+  const result = tenantId !== undefined
+    ? await lookupUserApiKey(userId, provider, tenantId)
+    : await lookupUserApiKey(userId, provider)
+  return result.status === 'FOUND' ? result.key : null
 }
 
 export type { ByokProvider } from './user-api-key-store'

@@ -9,10 +9,18 @@ import { logger } from '@/seed/utils/logger-utility';
 import { muxVideoAudio } from '@/land/video/assembly/ffmpeg-muxer';
 import { generateSubtitles } from '@/land/video/assembly/subtitle-generator';
 import { composeFinalVideo } from '@/land/video/assembly/composer-ffmpeg';
+import { checkVideoBudget } from '@/land/video/templates/cost-guardrail';
 import type { VideoGenerateRequestedEvent } from '@/land/video/templates/types';
 import { emitProgress, writeStageCheckpoint } from './video-generate-helpers';
 import { executeTtsStep } from './video-generate-tts';
 import { executeVisualStep } from './video-generate-poll';
+import {
+  createMuApiSpendAuthorizer,
+  estimateMuApiCost,
+  type MediaGenerationRequest,
+  type MuApiFunding,
+} from '@/tree/clients/muapi-media-client';
+import type { MediaType } from '@/tree/clients/muapi-media-types';
 import {
   isMissionAlreadyProcessed,
   parseVideoInputStep,
@@ -37,6 +45,24 @@ export const videoGenerate = inngest.createFunction(
       return { skipped: true, missionId: data.missionId };
     }
 
+    // Budget enforcement: deny BEFORE any billable operation (TTS, visual generation, mux).
+    // Fail closed if balance lookup fails.
+    const budget = await checkVideoBudget(data.userId, 'path-a');
+    if (!budget.allowed) {
+      logger.warn('[videoGenerate] Job rejected — insufficient credits', {
+        missionId: data.missionId, userId: data.userId,
+        creditsRemaining: budget.creditsRemaining, estimatedCredits: budget.estimatedCredits,
+      });
+      await emitProgress(data.missionId, 'error', 0, budget.hint ?? 'Không đủ số dư / Insufficient credits.');
+      return {
+        skipped: true,
+        missionId: data.missionId,
+        reason: 'insufficient_credits',
+        estimatedCredits: budget.estimatedCredits,
+        creditsRemaining: budget.creditsRemaining,
+      };
+    }
+
     await emitProgress(data.missionId, 'tts', 5, 'Bắt đầu tạo video / Starting video generation pipeline');
     const { missionId, tenantId, userId, prompt, voiceoverText } = await step.run('parse-input', () =>
       parseVideoInputStep(data),
@@ -58,9 +84,42 @@ export const videoGenerate = inngest.createFunction(
     });
 
     await emitProgress(missionId, 'visual', 25, 'Đang tạo video AI / AI video generation in progress');
+
+    // Spend authorization gate: resolve a grant before any billable provider call.
+    // Fail closed if the grant cannot be established.
+    const authorize = createMuApiSpendAuthorizer(userId, tenantId, missionId, 'muapi', {
+      idempotencyKey: `video:generate:${userId}:${tenantId}:${missionId}`,
+      resolvePrice: async (request: Readonly<MediaGenerationRequest>) => {
+        const cost = await estimateMuApiCost(
+          request.type as MediaType,
+          request.model,
+          request.duration,
+          request,
+        );
+        return cost;
+      },
+    });
+    const visualRequest: MediaGenerationRequest = {
+      type: 'video',
+      model: 'seedance-2.0',
+      prompt,
+      duration: 5,
+      aspectRatio: '16:9',
+    };
+    const funding: MuApiFunding = { fund: 'byok', apiKey: '' };
+    const spendGrant = await authorize(visualRequest, funding);
+    if (!spendGrant) {
+      await emitProgress(missionId, 'error', 0, 'Không đủ số dư / Cost authorization required.');
+      return {
+        skipped: true,
+        missionId,
+        reason: 'cost_authorization_required',
+      };
+    }
+
     const sleepFn = (label: string, ms: number) => step.sleep(label, `${Math.ceil(ms / 1000)}s`);
     const { finalVideoUrl, selectedVisualProvider, wanJobId } = await step.run('poll-video-ready', () =>
-      executeVisualStep({ userId, tenantId, missionId, prompt, routingStrategy, sleep: sleepFn }),
+      executeVisualStep({ userId, tenantId, missionId, prompt, routingStrategy, sleep: sleepFn, spendGrant }),
     );
     await writeStageCheckpoint(missionId, 'poll_video_ready', 'completed', tenantId, {
       asset_manifest: { audioR2Key, brandKitApplied: false, assets: [{ type: 'audio', r2Key: audioR2Key, mimeType: 'audio/mpeg' }, { type: 'video', r2Key: '', mimeType: 'video/mp4' }] },

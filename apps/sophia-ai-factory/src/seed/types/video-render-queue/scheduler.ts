@@ -51,7 +51,7 @@ export const DEFAULT_SCHEDULER_CONFIG: SchedulerConfig = {
 export interface LeaseJobResult {
   leased: boolean;
   job?: VideoRenderJob;
-  reason?: 'NO_JOBS' | 'TENANT_CONCURRENCY_LIMIT' | 'DATABASE_BUSY' | 'LOCK_CONTENTION';
+  reason?: 'NO_JOBS' | 'TENANT_CONCURRENCY_LIMIT' | 'TENANT_REQUIRED' | 'DATABASE_BUSY' | 'LOCK_CONTENTION';
 }
 
 /**

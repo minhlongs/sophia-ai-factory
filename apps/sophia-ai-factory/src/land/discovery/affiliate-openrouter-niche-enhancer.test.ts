@@ -10,8 +10,8 @@ import { enhanceNicheScoreWithAI } from './affiliate-openrouter-niche-enhancer';
 import { resetOpenRouterCircuit } from '@/seed/inference/openrouter-client';
 
 vi.mock('@/tree/byok/resolve-user-api-key', () => ({
-  resolveUserApiKey: vi.fn((_userId, _provider, envFallback) =>
-    Promise.resolve(envFallback ?? null),
+  resolveUserApiKey: vi.fn((_userId, provider) =>
+    Promise.resolve(provider === 'openrouter' ? 'sk-byok-user' : null),
   ),
 }));
 
@@ -32,8 +32,8 @@ describe('enhanceNicheScoreWithAI()', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     delete process.env.OPENROUTER_API_KEY;
-    mockResolveByokKey.mockImplementation((_u, _p, envFallback) =>
-      Promise.resolve(envFallback ?? null),
+    mockResolveByokKey.mockImplementation((_u, provider) =>
+      Promise.resolve(provider === 'openrouter' ? 'sk-byok-user' : null),
     );
     resetOpenRouterCircuit();
     // Stub fetch globally for tests that hit OpenRouter
@@ -46,6 +46,7 @@ describe('enhanceNicheScoreWithAI()', () => {
   });
 
   it('returns null when OpenRouter key is not set', async () => {
+    mockResolveByokKey.mockResolvedValueOnce(null);
     const score = await enhanceNicheScoreWithAI(program, 'fintech');
     expect(score).toBeNull();
   });

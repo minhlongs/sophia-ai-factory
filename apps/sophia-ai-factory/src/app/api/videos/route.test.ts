@@ -7,12 +7,17 @@ vi.mock("@/seed/auth/openclaw-token", () => ({
 vi.mock("@/seed/db/client", () => ({
   createServerClient: vi.fn(),
 }));
+vi.mock("@/seed/auth/resolve-org-id", () => ({
+  resolveOrgId: vi.fn(),
+}));
 
 import { getCurrentUserOrOpenclawBearer } from "@/seed/auth/openclaw-token";
 import { createServerClient } from "@/seed/db/client";
+import { resolveOrgId } from "@/seed/auth/resolve-org-id";
 
 const mockedGetCurrentUser = vi.mocked(getCurrentUserOrOpenclawBearer);
 const mockedCreateServerClient = vi.mocked(createServerClient);
+const mockedResolveOrgId = vi.mocked(resolveOrgId);
 
 function buildDbStub(result: { data?: unknown[]; error?: unknown }) {
   const chain = {
@@ -27,12 +32,62 @@ function buildDbStub(result: { data?: unknown[]; error?: unknown }) {
 }
 
 describe("GET /api/videos", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedResolveOrgId.mockResolvedValue("org-1");
+  });
 
   it("401 when no auth", async () => {
     mockedGetCurrentUser.mockResolvedValue(null);
     const res = await GET(new Request("http://localhost/api/videos"));
     expect(res.status).toBe(401);
+  });
+
+  it("403 when tenant context cannot be resolved", async () => {
+    mockedGetCurrentUser.mockResolvedValue({
+      id: "u1",
+      email: "a@b.c",
+      full_name: undefined,
+      avatar_url: undefined,
+      role: "user",
+    });
+    const stub = buildDbStub({ data: [] });
+    mockedCreateServerClient.mockReturnValue(stub);
+    mockedResolveOrgId.mockResolvedValueOnce(null);
+    const res = await GET(new Request("http://localhost/api/videos"));
+    expect(res.status).toBe(403);
+    expect(stub.from).not.toHaveBeenCalled();
+  });
+
+  it.each(["", "   ", "all", "ALL", "*", "org_*", "all-tenants"])(
+    "403 before DB access when resolved tenant is invalid or wildcard (%j)",
+    async (badOrg) => {
+      mockedGetCurrentUser.mockResolvedValue({
+        id: "u1",
+        email: "a@b.c",
+        full_name: undefined,
+        avatar_url: undefined,
+        role: "user",
+      });
+      const stub = buildDbStub({ data: [] });
+      mockedCreateServerClient.mockReturnValue(stub);
+      mockedResolveOrgId.mockResolvedValueOnce(badOrg);
+      const res = await GET(new Request("http://localhost/api/videos"));
+      expect(res.status).toBe(403);
+      expect(stub.from).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    "http://localhost/api/videos?tenantId=org-2",
+    "http://localhost/api/videos?orgId=org-2",
+    "http://localhost/api/videos?org_id=all",
+    "http://localhost/api/videos?tenant_id=*",
+    "http://localhost/api/videos?orgIdOverride=org-2",
+  ])("403 before DB access when request manipulates tenant query param (%s)", async (url) => {
+    const res = await GET(new Request(url));
+    expect(res.status).toBe(403);
+    expect(mockedCreateServerClient).not.toHaveBeenCalled();
   });
 
   it("400 when limit invalid", async () => {
