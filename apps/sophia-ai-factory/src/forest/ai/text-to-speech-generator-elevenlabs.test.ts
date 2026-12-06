@@ -33,12 +33,12 @@ describe('text-to-speech-generator-elevenlabs', () => {
     vi.clearAllMocks();
     mockTrackUsage.mockResolvedValue(undefined);
     mockGenerateMockVoiceover.mockResolvedValue({
-      audioUrl: 'mock://audio.mp3',
-      durationSec: 5,
+      audio_url: 'mock://audio.mp3',
+      duration_sec: 5,
     });
     mockGenerateElevenLabsVoiceover.mockResolvedValue({
-      audioUrl: 'https://cdn.example/voice.mp3',
-      durationSec: 6,
+      audio_url: 'https://cdn.example/voice.mp3',
+      duration_sec: 6,
     });
   });
 
@@ -54,7 +54,7 @@ describe('text-to-speech-generator-elevenlabs', () => {
     expect(mockResolveUserApiKey).toHaveBeenCalledWith('user-no-key', 'elevenlabs');
     expect(mockGenerateElevenLabsVoiceover).not.toHaveBeenCalled();
     expect(mockGenerateMockVoiceover).toHaveBeenCalledOnce();
-    expect(out.audioUrl).toBe('mock://audio.mp3');
+    expect(out.audio_url).toBe('mock://audio.mp3');
   });
 
   it('invokes ElevenLabs with resolved user BYOK key when configured', async () => {
@@ -74,6 +74,6 @@ describe('text-to-speech-generator-elevenlabs', () => {
       'sk-synthetic-user-eleven',
       'voice-1',
     );
-    expect(out.audioUrl).toBe('https://cdn.example/voice.mp3');
+    expect(out.audio_url).toBe('https://cdn.example/voice.mp3');
   });
 });
