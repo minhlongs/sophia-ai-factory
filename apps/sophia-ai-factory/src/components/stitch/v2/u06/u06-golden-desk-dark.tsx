@@ -331,7 +331,7 @@ export function U06GoldenDeskDark({
                   </div>
                   <p className="text-xs text-on-surface-variant mb-4">{content.studioCardBody}</p>
                   <Link
-                    href="/dashboard/first-value"
+                    href="/video-studio"
                     className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary-container hover:opacity-90 transition-opacity"
                   >
                     <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
