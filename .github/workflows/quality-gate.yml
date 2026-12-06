@@ -118,7 +118,7 @@ jobs:
             process.exit(1);
           }
           console.log('PASS: command-surface manifest valid');
-          NODE "$MANIFEST"
+          NODE
           # Assert no wildcard tenant bypass in video/byok routes
           if grep -rnE "tenant_id == \"all\"|org_id == \"all\"|user_id == \"all\"|tenant === \"all\"|org === \"all\"" src/land/video src/app/api/videos src/tree/byok src/app/api/user/byok 2>/dev/null; then
             echo "FAIL: wildcard/all tenant bypass detected in video or byok routes"
