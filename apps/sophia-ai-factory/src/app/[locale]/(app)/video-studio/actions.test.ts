@@ -252,6 +252,12 @@ describe('submitVideoGeneration', () => {
         resolvePrice: expect.any(Function),
       }),
     );
+
+    const configArg = mockCreateMuApiSpendAuthorizer.mock.calls[0]?.[4] as {
+      resolvePrice?: (req: typeof request) => Promise<number | undefined>;
+    };
+    const resolvedPrice = await configArg.resolvePrice?.(request);
+    expect(resolvedPrice).toBe(2.5);
   });
 
   it('returns COST_LIMIT_EXCEEDED when submitMediaJob returns that code', async () => {

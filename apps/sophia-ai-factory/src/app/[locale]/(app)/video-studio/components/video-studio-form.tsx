@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, type FormEvent } from 'react';
+import { useState, useEffect, useRef, type FormEvent } from 'react';
 
 import { useTranslations } from 'next-intl';
 import {
@@ -61,7 +61,7 @@ export function VideoStudioForm({
   const [progress, setProgress] = useState(0);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pollTimer, setPollTimer] = useState<ReturnType<typeof setInterval> | null>(null);
+  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // ── Derived ──
   const isPaidTier = userContext.isPaidTier;
@@ -100,9 +100,9 @@ export function VideoStudioForm({
   // ── Poll status ──
   useEffect(() => {
     if (!jobId || stage !== 'generating') {
-      if (pollTimer) {
-        clearInterval(pollTimer);
-        setPollTimer(null);
+      if (pollTimerRef.current) {
+        clearInterval(pollTimerRef.current);
+        pollTimerRef.current = null;
       }
       return;
     }
@@ -122,11 +122,11 @@ export function VideoStudioForm({
           setProgress(100);
           setResultUrl(data.result_url ?? null);
           setStage('completed');
-          if (pollTimer) clearInterval(pollTimer);
+          if (pollTimerRef.current) clearInterval(pollTimerRef.current);
         } else if (jobStatus === 'failed') {
           setProgress(0);
           setStage('failed');
-          if (pollTimer) clearInterval(pollTimer);
+          if (pollTimerRef.current) clearInterval(pollTimerRef.current);
         } else {
           setProgress(jobStatus === 'processing' ? 60 : 30);
         }
@@ -137,9 +137,9 @@ export function VideoStudioForm({
 
     poll();
     const timer = setInterval(poll, 3000);
-    setPollTimer(timer);
+    pollTimerRef.current = timer;
     return () => clearInterval(timer);
-  }, [jobId, stage, pollTimer]);
+  }, [jobId, stage]);
 
   // ── Handlers ──
   const handleAddScene = () => {

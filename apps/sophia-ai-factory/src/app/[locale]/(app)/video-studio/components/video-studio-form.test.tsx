@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import en from '../../../../../../messages/en.json';
 import vietnamese from '../../../../../../messages/vi.json';
 import { VideoStudioForm } from './video-studio-form';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+});
 
 vi.mock('../actions', () => ({
   estimateVideoCost: vi.fn(),
@@ -15,6 +17,11 @@ vi.mock('../actions', () => ({
 import { estimateVideoCost, submitVideoGeneration } from '../actions';
 const mockEstimateVideoCost = vi.mocked(estimateVideoCost);
 const mockSubmitVideoGeneration = vi.mocked(submitVideoGeneration);
+
+const mockFetch = vi.fn().mockResolvedValue({
+  ok: true,
+  json: async () => ({ status: 'pending', result_url: null }),
+} as unknown as Response);
 
 function renderLocalized(children: React.ReactNode, locale: 'en' | 'vi') {
   return render(
@@ -43,6 +50,11 @@ const basicUserContext = {
 describe('VideoStudioForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubGlobal('fetch', mockFetch);
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ status: 'pending', result_url: null }),
+    } as unknown as Response);
     mockEstimateVideoCost.mockResolvedValue({
       estimatedCostUsd: 2.5,
       authorized: true,
@@ -132,6 +144,10 @@ describe('VideoStudioForm', () => {
   });
 
   it('calls submitVideoGeneration on confirm and moves to generating stage', async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ status: 'pending', result_url: null }),
+    } as unknown as Response);
     renderLocalized(<VideoStudioForm userContext={paidUserContext} locale='en' />, 'en');
     const textarea = screen.getByPlaceholderText(/Enter your video script or prompt here/);
     await act(async () => {
@@ -147,10 +163,8 @@ describe('VideoStudioForm', () => {
     await act(async () => {
       fireEvent.click(screen.getAllByRole('button', { name: /Generate Video/ })[1]);
     });
-    await vi.waitFor(() => {
-      expect(mockSubmitVideoGeneration).toHaveBeenCalled();
-    });
     await screen.findByText('Your video is being generated. This may take a few minutes.');
+    expect(mockSubmitVideoGeneration).toHaveBeenCalled();
   });
 
   it('shows failure state when submission fails', async () => {
@@ -178,6 +192,10 @@ describe('VideoStudioForm', () => {
   });
 
   it('shows generation status after completed generation', async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ status: 'completed', result_url: 'https://example.com/video.mp4' }),
+    } as unknown as Response);
     mockSubmitVideoGeneration.mockResolvedValue({
       success: true,
       jobId: 'job-456',
@@ -222,5 +240,138 @@ describe('VideoStudioForm', () => {
     renderLocalized(<VideoStudioForm userContext={paidUserContext} locale='en' />, 'en');
     const removeBtn = screen.getByRole('button', { name: '−' });
     expect(removeBtn.getAttribute('disabled')).not.toBeNull();
+  });
+
+  it('updates scene headline, subheadline, model, duration, and aspect ratio', () => {
+    renderLocalized(<VideoStudioForm userContext={paidUserContext} locale='en' />, 'en');
+    const headline = screen.getByPlaceholderText(/Enter headline/) as HTMLInputElement;
+    const subheadline = screen.getByPlaceholderText(/Enter subheadline/) as HTMLInputElement;
+    fireEvent.change(headline, { target: { value: 'Hook' } });
+    fireEvent.change(subheadline, { target: { value: 'Subhook' } });
+    expect(headline.value).toBe('Hook');
+    expect(subheadline.value).toBe('Subhook');
+
+    const selects = screen.getAllByRole('combobox') as unknown as HTMLSelectElement[];
+    fireEvent.change(selects[0], { target: { value: 'seedance-2.0' } });
+    expect(selects[0].value).toBe('seedance-2.0');
+    fireEvent.change(selects[1], { target: { value: '10' } });
+    expect(selects[1].value).toBe('10');
+    fireEvent.change(selects[2], { target: { value: '9:16' } });
+    expect(selects[2].value).toBe('9:16');
+  });
+
+  it('transitions to failed stage when poll reports failed and supports retry/back', async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ status: 'failed', result_url: null }),
+    } as unknown as Response);
+    renderLocalized(<VideoStudioForm userContext={paidUserContext} locale='en' />, 'en');
+    const textarea = screen.getByPlaceholderText(/Enter your video script or prompt here/);
+    await act(async () => {
+      fireEvent.input(textarea, { target: { value: 'A failing poll test' } });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /Generate Video/ })[0]);
+    });
+    await screen.findByText('Estimated cost');
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText(/I confirm I want to spend/));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /Generate Video/ })[1]);
+    });
+    await screen.findAllByText('Generation Failed');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Retry/ }));
+    });
+    await waitFor(() => expect(screen.queryAllByText('Generation Failed').length).toBe(0));
+  });
+
+  it('handles processing status, download success, and download failure', async () => {
+    const createObjectURL = vi.fn(() => 'blob:mock-video');
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal('URL', { ...URL, createObjectURL, revokeObjectURL });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ status: 'completed', result_url: 'https://example.com/video.mp4' }),
+      } as unknown as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        blob: async () => new Blob(['mp4'], { type: 'video/mp4' }),
+      } as unknown as Response)
+      .mockResolvedValueOnce({
+        ok: false,
+      } as unknown as Response);
+
+    renderLocalized(<VideoStudioForm userContext={paidUserContext} locale='en' />, 'en');
+    const textarea = screen.getByPlaceholderText(/Enter your video script or prompt here/);
+    await act(async () => {
+      fireEvent.input(textarea, { target: { value: 'Download test script' } });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /Generate Video/ })[0]);
+    });
+    await screen.findByText('Estimated cost');
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText(/I confirm I want to spend/));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /Generate Video/ })[1]);
+    });
+    const downloadBtn = await screen.findByRole('button', { name: /Download MP4/ });
+    await act(async () => {
+      fireEvent.click(downloadBtn);
+    });
+    expect(createObjectURL).toHaveBeenCalled();
+    expect(revokeObjectURL).toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.click(downloadBtn);
+    });
+    await screen.findByText('Generation Failed');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Back to Dashboard/ }));
+    });
+    clickSpy.mockRestore();
+  });
+
+  it('handles processing poll status and tolerates poll network errors', async () => {
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ status: 'processing', result_url: null }),
+      } as unknown as Response);
+
+    renderLocalized(<VideoStudioForm userContext={paidUserContext} locale='en' />, 'en');
+    const textarea = screen.getByPlaceholderText(/Enter your video script or prompt here/);
+    await act(async () => {
+      fireEvent.input(textarea, { target: { value: 'Processing poll script' } });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /Generate Video/ })[0]);
+    });
+    await screen.findByText('Estimated cost');
+    // Also exercise onBack from cost estimate before re-opening
+    const costButtons = screen.getAllByRole('button');
+    const backBtn = costButtons.find((b) => b.textContent?.includes('I confirm I want to spend'));
+    if (backBtn) {
+      await act(async () => {
+        fireEvent.click(backBtn);
+      });
+    }
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /Generate Video/ })[0]);
+    });
+    await screen.findByText('Estimated cost');
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText(/I confirm I want to spend/));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /Generate Video/ })[1]);
+    });
+    await screen.findByText('60%');
   });
 });

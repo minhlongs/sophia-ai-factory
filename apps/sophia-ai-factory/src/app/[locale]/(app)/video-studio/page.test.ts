@@ -10,7 +10,7 @@ vi.mock('./components/video-studio-form', () => ({
   VideoStudioForm: vi.fn(() => null as never),
 }));
 
-import VideoStudioPage from './page';
+import VideoStudioPage, { generateMetadata } from './page';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { getVideoStudioUserContext } from './actions';
 
@@ -67,5 +67,15 @@ describe('VideoStudioPage', () => {
 
     expect(mockGetVideoStudioUserContext).toHaveBeenCalledTimes(1);
     expect(result).toBeTruthy();
+  });
+
+  it('generates localized metadata for en and vi', async () => {
+    const enMeta = await generateMetadata({ params: Promise.resolve({ locale: 'en' }) });
+    const viMeta = await generateMetadata({ params: Promise.resolve({ locale: 'vi' }) });
+
+    expect(enMeta.title).toContain('Video Studio');
+    expect(enMeta.alternates?.canonical).toBe('/en/video-studio');
+    expect(viMeta.title).toContain('Video Studio');
+    expect(viMeta.alternates?.canonical).toBe('/vi/video-studio');
   });
 });
