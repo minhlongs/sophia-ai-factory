@@ -413,9 +413,7 @@ export async function recordFeedbackOnce(
     // If the event was previously 'deferred', update it to 'applied' with applied_at = now.
     // Otherwise insert new record with status = 'applied'.
     // Gated by cohort balance and adjustment ownership so failing callers don't leave rogue rows.
-    let eventStmtIndex = -1;
     if (existingEvent?.status === 'deferred') {
-      eventStmtIndex = stmts.length;
       stmts.push(
         db.prepare(
           `UPDATE opc_feedback_events
@@ -433,7 +431,6 @@ export async function recordFeedbackOnce(
         ),
       );
     } else {
-      eventStmtIndex = stmts.length;
       const eventStmt = hasPayloadHash
         ? db
             .prepare(

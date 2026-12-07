@@ -31,6 +31,71 @@ function buildSafeFilename(prompt: string | null, jobId: string): string {
   return `${prefix}-${shortId}.png`;
 }
 
+function buildDownloadHeaders(
+  contentType: string,
+  filename: string,
+  contentLength?: string | null,
+): Headers {
+  const headers = new Headers();
+  headers.set('Content-Type', contentType);
+  headers.set('Content-Disposition', `attachment; filename="${filename}"`);
+  headers.set('Cache-Control', 'private, no-transform, max-age=3600');
+  if (contentLength) {
+    headers.set('Content-Length', contentLength);
+  }
+  return headers;
+}
+
+async function tryServeFromR2(
+  storageKey: string,
+  fallbackMime: string,
+  filename: string,
+): Promise<Response | null> {
+  const r2 = await getVideoBucket();
+  if (!r2) return null;
+  const object = await r2.bucket.get(storageKey);
+  if (!object?.body) return null;
+  const contentType = object.httpMetadata?.contentType || fallbackMime;
+  const contentLength = typeof object.size === 'number' && object.size > 0 ? String(object.size) : null;
+  return new Response(object.body, {
+    status: 200,
+    headers: buildDownloadHeaders(contentType, filename, contentLength),
+  });
+}
+
+async function proxyFromUpstreamUrl(
+  id: string,
+  resultUrl: string,
+  fallbackMime: string,
+  filename: string,
+): Promise<Response> {
+  if (!shouldAllowRequest('image-download')) {
+    return NextResponse.json(
+      { message: 'Download service temporarily unavailable' },
+      { status: 503 },
+    );
+  }
+
+  try {
+    const upstream = await fetch(resultUrl, { signal: AbortSignal.timeout(15_000) });
+    if (!upstream.ok || !upstream.body) {
+      recordFailure('image-download', classifyError(new Error(`HTTP ${upstream.status}`)));
+      return NextResponse.json({ message: 'Failed to retrieve image from storage' }, { status: 502 });
+    }
+    recordSuccess('image-download');
+    const contentType = upstream.headers.get('content-type') || fallbackMime;
+    const headers = buildDownloadHeaders(contentType, filename, upstream.headers.get('content-length'));
+    return new Response(upstream.body, { status: 200, headers });
+  } catch (fetchErr) {
+    recordFailure('image-download', classifyError(fetchErr));
+    logger.warn('[creative-studio/images/download] Upstream fetch failed', {
+      id,
+      error: fetchErr instanceof Error ? fetchErr.message : String(fetchErr),
+    });
+    return NextResponse.json({ message: 'Failed to retrieve image from storage' }, { status: 502 });
+  }
+}
+
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -58,71 +123,14 @@ export async function GET(
     }
 
     const filename = buildSafeFilename(job.prompt, job.id);
+    const fallbackMime = job.mime || 'image/png';
 
-    // 1. Try R2 bucket first when storage_key is recorded
     if (job.storage_key) {
-      const r2 = await getVideoBucket();
-      if (r2) {
-        const object = await r2.bucket.get(job.storage_key);
-        if (object && object.body) {
-          const headers = new Headers();
-          headers.set('Content-Type', object.httpMetadata?.contentType || job.mime || 'image/png');
-          headers.set('Content-Disposition', `attachment; filename="${filename}"`);
-          headers.set('Cache-Control', 'private, no-transform, max-age=3600');
-          if (typeof object.size === 'number' && object.size > 0) {
-            headers.set('Content-Length', String(object.size));
-          }
-          return new Response(object.body, { status: 200, headers });
-        }
-      }
+      const r2Response = await tryServeFromR2(job.storage_key, fallbackMime, filename);
+      if (r2Response) return r2Response;
     }
 
-    // 2. Fallback: proxy from result_url (R2 public CDN, fal.ai CDN, or MuAPI CDN)
-    if (!shouldAllowRequest('image-download')) {
-      return NextResponse.json(
-        { message: 'Download service temporarily unavailable' },
-        { status: 503 },
-      );
-    }
-
-    try {
-      const upstream = await fetch(job.result_url, {
-        signal: AbortSignal.timeout(15_000),
-      });
-
-      if (!upstream.ok || !upstream.body) {
-        recordFailure('image-download', classifyError(new Error(`HTTP ${upstream.status}`)));
-        return NextResponse.json(
-          { message: 'Failed to retrieve image from storage' },
-          { status: 502 },
-        );
-      }
-
-      recordSuccess('image-download');
-
-      const contentType = upstream.headers.get('content-type') || job.mime || 'image/png';
-      const headers = new Headers();
-      headers.set('Content-Type', contentType);
-      headers.set('Content-Disposition', `attachment; filename="${filename}"`);
-      headers.set('Cache-Control', 'private, no-transform, max-age=3600');
-
-      const contentLength = upstream.headers.get('content-length');
-      if (contentLength) {
-        headers.set('Content-Length', contentLength);
-      }
-
-      return new Response(upstream.body, { status: 200, headers });
-    } catch (fetchErr) {
-      recordFailure('image-download', classifyError(fetchErr));
-      logger.warn('[creative-studio/images/download] Upstream fetch failed', {
-        id,
-        error: fetchErr instanceof Error ? fetchErr.message : String(fetchErr),
-      });
-      return NextResponse.json(
-        { message: 'Failed to retrieve image from storage' },
-        { status: 502 },
-      );
-    }
+    return await proxyFromUpstreamUrl(id, job.result_url, fallbackMime, filename);
   } catch (err) {
     logger.error(
       '[creative-studio/images/download] Unexpected error',
