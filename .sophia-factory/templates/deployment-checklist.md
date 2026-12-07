@@ -69,7 +69,7 @@ wrangler pages deploy .next --project-name sophia-ai-factory
 ## Post-Deploy Verification
 
 ### Production Health
-- [ ] `curl -sI https://sophia.agencyos.network | head -1` → HTTP 200
+- [ ] `curl -sI https://sophia-ai-factory.agencyos-openclaw.workers.dev | head -1` → HTTP 200
 - [ ] `/api/health` → `{"status":"ok"}`
 - [ ] `/api/version` → commit SHA matches: `{sha}`
 

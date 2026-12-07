@@ -19,7 +19,7 @@ case "$ENVIRONMENT" in
     WORKER="sophia-ai-factory-staging"
     ;;
   production)
-    URL="https://sophia.agencyos.network"
+    URL="https://sophia-ai-factory.agencyos-openclaw.workers.dev"
     DATASET="sophia-prod"
     WORKER="sophia-ai-factory"
     ;;

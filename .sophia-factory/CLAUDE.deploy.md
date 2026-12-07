@@ -58,7 +58,7 @@ done
 ### Step 3 — Production Smoke Test
 
 ```bash
-PROD="https://sophia.agencyos.network"
+PROD="https://sophia-ai-factory.agencyos-openclaw.workers.dev"
 HTTP=$(curl -sI "$PROD" | head -1 | awk '{print $2}')
 echo "Production: $HTTP"
 
@@ -122,7 +122,7 @@ Write `.sophia-factory/journal/YYYYMMDD-deploy-{slug}.md`:
 
 Report to founder:
 ```
-✅ {Feature name} is live on https://sophia.agencyos.network
+✅ {Feature name} is live on https://sophia-ai-factory.agencyos-openclaw.workers.dev
 Commit: {sha}
 Tests: {N} passed
 Deploy time: {duration}

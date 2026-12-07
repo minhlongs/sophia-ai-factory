@@ -234,8 +234,8 @@ verify_api() {
     echo "     - RAAS_LICENSE_SECRET"
     echo ""
 
-    read -p "Enter your production URL (default: https://sophia.agencyos.network): " PROD_URL
-    PROD_URL="${PROD_URL:-https://sophia.agencyos.network}"
+    read -p "Enter your production URL (default: https://sophia-ai-factory.agencyos-openclaw.workers.dev): " PROD_URL
+    PROD_URL="${PROD_URL:-https://sophia-ai-factory.agencyos-openclaw.workers.dev}"
 
     read -p "Enter admin username (default: admin): " ADMIN_USER
     ADMIN_USER="${ADMIN_USER:-admin}"
@@ -281,7 +281,7 @@ main() {
     echo "  1. Update .env.local with SUPABASE_SERVICE_ROLE_KEY"
     echo "  2. Set environment variables on Cloudflare dashboard"
     echo "  3. Deploy: git push origin main"
-    echo "  4. Verify production: curl https://sophia.agencyos.network"
+    echo "  4. Verify production: curl https://sophia-ai-factory.agencyos-openclaw.workers.dev"
     echo ""
 }
 

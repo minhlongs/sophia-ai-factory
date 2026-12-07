@@ -32,7 +32,7 @@ cat > "$REPORT_FILE" << 'EOF'
 
 **Date:** <DATE>
 **Review Period:** Q<QUARTER> <YEAR>
-**Production URL:** https://sophia.agencyos.network
+**Production URL:** https://sophia-ai-factory.agencyos-openclaw.workers.dev
 **Database:** sophia-raas-db (Cloudflare D1)
 
 ---
@@ -340,7 +340,7 @@ log_info "  2. Take action on recommended items"
 log_info "  3. Sign-off and archive the report"
 log_info ""
 log_info "To submit for compliance:"
-log_info "  - Upload to: https://sophia.agencyos.network/dashboard/admin/compliance-reports"
+log_info "  - Upload to: https://sophia-ai-factory.agencyos-openclaw.workers.dev/dashboard/admin/compliance-reports"
 log_info "  - Or email: compliance@mekongmind.com"
 
 # Update risk level in report based on findings

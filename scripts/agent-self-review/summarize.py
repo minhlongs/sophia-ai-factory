@@ -103,7 +103,7 @@ def call_openrouter(prompt: str, api_key: str) -> str:
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
-            "HTTP-Referer": "https://sophia.agencyos.network",
+            "HTTP-Referer": "https://sophia-ai-factory.agencyos-openclaw.workers.dev",
             "X-Title": "Sophia Agent Self-Review",
         },
     )

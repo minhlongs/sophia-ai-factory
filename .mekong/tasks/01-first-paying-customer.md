@@ -21,7 +21,7 @@ This validates the entire stack: auth → BYOK setup → payment → tier activa
 - [x] Video generation pipeline (HeyGen E2E)
 - [x] Campaign dashboard with preview/download
 - [x] Email delivery (mekongmind.com verified, Resend)
-- [x] Production live (sophia.agencyos.network HTTP 200)
+- [x] Production live (sophia-ai-factory.agencyos-openclaw.workers.dev HTTP 200)
 - [x] 863 tests passing
 
 ## Steps

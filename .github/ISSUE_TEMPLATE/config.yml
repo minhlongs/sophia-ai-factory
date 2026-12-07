@@ -1,10 +1,10 @@
 blank_issues_enabled: false
 contact_links:
   - name: ☁️ Launch on Sophia Managed Cloud ($199 - $799/mo)
-    url: https://sophia.agencyos.network/pricing
+    url: https://sophia-ai-factory.agencyos-openclaw.workers.dev/pricing
     about: Skip infrastructure & OAuth app reviews — run your AI video empire on official Sophia Cloud.
   - name: 🔑 Purchase Enterprise / Master White-Label License ($4,999)
-    url: https://sophia.agencyos.network/pricing?tier=MASTER
+    url: https://sophia-ai-factory.agencyos-openclaw.workers.dev/pricing?tier=MASTER
     about: Unlock White-Label Agency Subaccounts, Custom Domains, Growth Triad v14 & Merkle IPO Audit Vault.
   - name: 🛡️ Report a Security Vulnerability (Private)
     url: mailto:security@agencyos.network

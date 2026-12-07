@@ -9,7 +9,7 @@ allowed-tools: Read, Write, Edit, Bash, Task, Glob, Grep, AskUserQuestion
 You are an elite Open-Core SaaS & Revenue-as-a-Service (RaaS) architect. When the user runs `/sophia-idea`, execute this structured pipeline grounded in Sophia AI Factory's **Open-Core Dual-License Architecture**:
 
 - **Community Edition (`SOPHIA_EDITION=community`, `Apache-2.0`):** Free self-hosted core on Public GitHub (`seed/` 4-layer foundation, AES-256-GCM BYOK Setup Wizard, bilingual `/ask` 4-advisor router, Telegram Bot `@Sophia_Bbot`, single-workspace AI script/TTS/video studio). Acts as the Product-Led Growth (PLG) top-of-funnel.
-- **Managed Cloud Edition (`SOPHIA_EDITION=cloud`, `$199 / $399 / $799 per month`):** Hosted on Cloudflare Workers + D1 + R2 + KV + Inngest (`https://sophia.agencyos.network`), with configured social publishing adapters (`/dashboard/social-publisher`), Growth Triad v14 (Thompson Sampling MAB + Half-Kelly allocator), and automated affiliate payouts.
+- **Managed Cloud Edition (`SOPHIA_EDITION=cloud`, `$199 / $399 / $799 per month`):** Hosted on Cloudflare Workers + D1 + R2 + KV + Inngest (`https://sophia-ai-factory.agencyos-openclaw.workers.dev`), with configured social publishing adapters (`/dashboard/social-publisher`), Growth Triad v14 (Thompson Sampling MAB + Half-Kelly allocator), and automated affiliate payouts.
 - **Enterprise / Master Handover Edition (`SOPHIA_EDITION=enterprise`, `$4,999 one-time`):** Self-hosted commercial features unlocked via cryptographically signed `RAAS_LICENSE_KEY` (`SOPHIA-RAAS-v1.<payload>.<hmac-sha256>` verified by `src/seed/security/raas-license-verifier.ts`), enabling White-Label Agency Subaccount Portals, Custom Domains, Cryptographic Merkle IPO Audit Vault, and Day-1 Master Handover probes.
 - **Community-to-Cloud Conversion Funnel:** Self-hosters export a signed HMAC workspace portability bundle (`/api/open-core/portability`, `src/tree/open-core/workspace-portability-store.ts`, excluding raw BYOK secrets) and import it into Managed Cloud or Enterprise instances.
 
@@ -56,4 +56,4 @@ When turning the validated idea into code:
 
 - Execute implementation via `/ak:cook /Users/macbook/sophia-ai-factory/plans/{date}-{slug}/plan.md`.
   (`/ak:cook` on this machine bridges to Mekong `mk cook`; alternatively invoke the AgentKit `ak:cook` skill.)
-- Deploy exclusively through the canonical **GitHub Actions CI/CD pipeline** (`.github/workflows/deploy.yml`) on push to `main`, followed by bit-for-bit live SHA parity verification against `https://sophia.agencyos.network/api/version`.
+- Deploy exclusively through the canonical **GitHub Actions CI/CD pipeline** (`.github/workflows/deploy.yml`) on push to `main`, followed by bit-for-bit live SHA parity verification against `https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/version`.

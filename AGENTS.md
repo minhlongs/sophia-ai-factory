@@ -88,7 +88,7 @@ Production deploy is automated via GitHub Actions CI/CD on Cloudflare Workers ed
   ```bash
   EMERGENCY_CF_DIRECT=1 npm run deploy:full
   ```
-- **Verification Mandate**: HTTP 200 is not proof. The live edge SHA from `https://sophia.agencyos.network/api/version` must match the commit SHA bit-for-bit.
+- **Verification Mandate**: HTTP 200 is not proof. The live edge SHA from `https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/version` must match the commit SHA bit-for-bit. (Do NOT use retired `sophia.agencyos.network`.)
 
 ## Payment Rules
 

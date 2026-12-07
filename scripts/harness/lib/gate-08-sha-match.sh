@@ -13,7 +13,7 @@ gate_register "sha-match"
 cd "$APP_DIR"
 START_MS=$(date +%s%N)
 
-PROD_URL="${HARNESS_PROD_URL:-https://sophia.agencyos.network}"
+PROD_URL="${HARNESS_PROD_URL:-https://sophia-ai-factory.agencyos-openclaw.workers.dev}"
 LOCAL_SHA=$(git rev-parse HEAD | cut -c1-8)
 
 # Fetch live SHA from /api/version
