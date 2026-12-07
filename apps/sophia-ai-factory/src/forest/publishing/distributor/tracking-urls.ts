@@ -35,6 +35,15 @@ export function buildFunnelTrackingUrl(options: TrackingUrlOptions): string {
   return url.toString();
 }
 
+const TELEGRAM_PLATFORM_CODES: Record<string, string> = {
+  x: 'tw',
+  twitter: 'tw',
+  youtube_shorts: 'yt',
+  tiktok: 'tt',
+  instagram_reels: 'ig',
+  facebook_reels: 'fb',
+};
+
 /**
  * Construct Telegram Bot deep link for instant interactive lead qualification.
  */
@@ -52,18 +61,9 @@ export function buildTelegramDeepLink(options: TelegramDeepLinkOptions): string 
     return `https://t.me/${botUsername}?start=${encodeURIComponent(customStart.trim())}`;
   }
 
-  const cleanPlatform =
-    platform === 'x' || platform === 'twitter'
-      ? 'tw'
-      : platform === 'youtube_shorts'
-        ? 'yt'
-        : platform === 'tiktok'
-          ? 'tt'
-          : platform === 'instagram_reels'
-            ? 'ig'
-            : platform === 'facebook_reels'
-              ? 'fb'
-              : 'so';
+  const cleanPlatform = Object.hasOwn(TELEGRAM_PLATFORM_CODES, platform)
+    ? TELEGRAM_PLATFORM_CODES[platform]
+    : 'so';
   const cleanVideoId = videoId.startsWith('vid_') ? videoId.slice(4) : videoId;
   const startPayload = referralCode
     ? `vid_${cleanVideoId}_${cleanPlatform}_ref_${referralCode}`

@@ -23,6 +23,51 @@ export type SleepFn = (label: string, ms: number) => Promise<void>;
 
 // ── D-ID ──────────────────────────────────────────────────────────────────
 
+type DidPollStepResult =
+  | { state: 'done'; videoUrl: string }
+  | { state: 'pending' }
+  | { state: 'abort' };
+
+async function pollDidTalkOnce(
+  talkId: string,
+  headers: Record<string, string>,
+): Promise<DidPollStepResult> {
+  if (!shouldAllowRequest('did')) {
+    logger.warn('[videoGenerate] D-ID circuit breaker open during poll loop');
+    return { state: 'abort' };
+  }
+
+  try {
+    const pollRes = await fetch(`https://api.d-id.com/talks/${talkId}`, {
+      headers,
+      signal: AbortSignal.timeout(30_000),
+    });
+
+    if (!pollRes.ok) {
+      const kind = classifyHttpStatus(pollRes.status);
+      recordFailure('did', kind);
+      logger.warn('[videoGenerate] D-ID poll response not ok', { status: pollRes.status, kind });
+      return { state: 'abort' };
+    }
+
+    recordSuccess('did');
+    const pollData = (await pollRes.json()) as { status?: string; result_url?: string };
+    if (pollData.status === 'done' && pollData.result_url) {
+      return { state: 'done', videoUrl: pollData.result_url };
+    }
+    if (pollData.status === 'failed' || pollData.status === 'error') {
+      logger.warn('[videoGenerate] D-ID talk failed', { talkId, status: pollData.status });
+      return { state: 'abort' };
+    }
+    return { state: 'pending' };
+  } catch (err) {
+    const kind = classifyError(err);
+    recordFailure('did', kind);
+    logger.warn('[videoGenerate] D-ID poll fetch error', { error: err, kind });
+    return { state: 'abort' };
+  }
+}
+
 export async function pollDidVideo(
   userId: string,
   prompt: string,
@@ -33,9 +78,6 @@ export async function pollDidVideo(
     return { videoUrl: null, provider: 'd-id' };
   }
 
-  // A store or decryption failure means the credential state is unknown, so
-  // this provider must not run and the caller falls back to Wan 2.1. An absent
-  // key is the same outcome here, but the reason is distinct for the log.
   const didLookup = await lookupUserApiKey(userId, 'd-id');
   if (didLookup.status !== 'FOUND') {
     if (didLookup.status !== 'NOT_CONFIGURED') {
@@ -43,13 +85,12 @@ export async function pollDidVideo(
     }
     return { videoUrl: null, provider: 'd-id' };
   }
-  const didKey = didLookup.key;
-  const headers = getDIDAuthHeaders(didKey);
+  const headers = getDIDAuthHeaders(didLookup.key);
   if (!headers) return { videoUrl: null, provider: 'd-id' };
 
   let talkId: string;
   try {
-    const talk = await createDidTalk(didKey, {
+    const talk = await createDidTalk(didLookup.key, {
       sourceUrl: 'https://studio.d-id.com/agents/default-avatar.png',
       script: prompt,
     });
@@ -61,40 +102,9 @@ export async function pollDidVideo(
 
   for (let attempt = 0; attempt < POLL_MAX_ATTEMPTS; attempt++) {
     await sleep(`did-poll-${attempt}`, POLL_INTERVAL_MS);
-
-    if (!shouldAllowRequest('did')) {
-      logger.warn('[videoGenerate] D-ID circuit breaker open during poll loop');
-      break;
-    }
-
-    try {
-      const pollRes = await fetch(`https://api.d-id.com/talks/${talkId}`, {
-        headers,
-        signal: AbortSignal.timeout(30_000),
-      });
-
-      if (!pollRes.ok) {
-        const kind = classifyHttpStatus(pollRes.status);
-        recordFailure('did', kind);
-        logger.warn('[videoGenerate] D-ID poll response not ok', { status: pollRes.status, kind });
-        break;
-      }
-
-      recordSuccess('did');
-      const pollData = (await pollRes.json()) as { status?: string; result_url?: string };
-      if (pollData.status === 'done' && pollData.result_url) {
-        return { videoUrl: pollData.result_url, provider: 'd-id' };
-      }
-      if (pollData.status === 'failed' || pollData.status === 'error') {
-        logger.warn('[videoGenerate] D-ID talk failed', { talkId, status: pollData.status });
-        break;
-      }
-    } catch (err) {
-      const kind = classifyError(err);
-      recordFailure('did', kind);
-      logger.warn('[videoGenerate] D-ID poll fetch error', { error: err, kind });
-      break;
-    }
+    const step = await pollDidTalkOnce(talkId, headers);
+    if (step.state === 'done') return { videoUrl: step.videoUrl, provider: 'd-id' };
+    if (step.state === 'abort') break;
   }
 
   return { videoUrl: null, provider: 'd-id' };
