@@ -368,6 +368,7 @@ describe('Challenger 2 Empirical Verification: R3 Affiliate & Payouts', () => {
         partnerCode: 'CHALLENGER_CODE',
         orderAmountCents: 10000, // $100.00 -> 20% = 2,000 cents
         buyerUserId: 'customer_ext_1',
+        tenantId: 'tenant_challenger_1',
         timestamp: 1710000000000,
       };
 
