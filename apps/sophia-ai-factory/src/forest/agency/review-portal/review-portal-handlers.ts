@@ -68,7 +68,7 @@ export async function handleDecision(
     setIsSubmittingDecision: (val: boolean) => void;
   }
 ) {
-  const { review, decision, decisionNote, authorName, isVi, onDecisionSubmit, setReview, setComments, setActiveModal, setDecisionNote, setErrorMessage, setIsSubmittingDecision } = props;
+  const { review, decision, decisionNote, authorName, onDecisionSubmit, setReview, setComments, setActiveModal, setDecisionNote, setErrorMessage, setIsSubmittingDecision } = props;
   setIsSubmittingDecision(true);
   setErrorMessage(null);
   const resolvedAuthor = authorName.trim() || (decision === 'approve' ? 'Client Approver' : 'Client Reviewer');

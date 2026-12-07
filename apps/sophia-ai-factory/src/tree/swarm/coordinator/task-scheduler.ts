@@ -11,7 +11,7 @@ import type {
 } from '@/seed/types/autonomous-swarm';
 import { logger } from '@/seed/utils/logger-utility';
 import { DEFAULT_HEARTBEAT_TIMEOUT_MS } from './types';
-import { getSwarmNodeById, listSwarmNodes } from './swarm-node-queries';
+import { listSwarmNodes } from './swarm-node-queries';
 
 export { getSwarmNodeById, listSwarmNodes } from './swarm-node-queries';
 

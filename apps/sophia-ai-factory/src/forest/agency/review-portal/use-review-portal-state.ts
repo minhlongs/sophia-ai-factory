@@ -14,7 +14,7 @@ import { handleAddComment, handleDecision } from './review-portal-handlers';
 export function useReviewPortalState(props: ClientVideoReviewPortalProps) {
   const baseState = useReviewPortalStateBase(props);
 
-  const handleAddCommentWrapper = (e: React.FormEvent) => {
+  const handleAddCommentWrapper = (_e: React.FormEvent) => {
     handleAddComment({
       ...baseState,
       review: props.review,

@@ -715,7 +715,6 @@ export async function recordFeedbackOnce(
     // Atomic D1 batch execution prevents partial state on crash / network glitch
     const results = await db.batch(stmts);
     const adjChanges = adjStmtIndex >= 0 ? (results[adjStmtIndex]?.meta?.changes ?? 0) : 1;
-    const eventChanges = eventStmtIndex >= 0 ? (results[eventStmtIndex]?.meta?.changes ?? 0) : 0;
     const lockChanges = results[applyLockStmtIndex]?.meta?.changes ?? 0;
     const armChanges = results[armStmtIndex]?.meta?.changes ?? 0;
 

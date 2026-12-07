@@ -13,16 +13,8 @@ import type {
   AgencyDomainInput,
   SeedAgentDeploymentConfig,
 } from '@/seed/types';
-import { DEFAULT_SEED_AGENTS } from './types';
 import type { AgencyOnboardingWizardActions } from './types';
 import { executeWizardNextStep, executeWizardLaunch } from './wizard-step-actions';
-import {
-  createInitialAgencyProfile,
-  createInitialAgencyBranding,
-  createInitialAgencyDomain,
-  toAgencySlug,
-  createSeedAgentUpdaters,
-} from './wizard-state-util';
 
 type BaseState = {
   currentStep: AgencyOnboardingStep;

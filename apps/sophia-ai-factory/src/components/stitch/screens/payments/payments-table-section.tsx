@@ -3,7 +3,7 @@
 import React from 'react';
 import { useTranslations } from 'next-intl';
 import { Eye, CreditCard } from 'lucide-react';
-import { Card, Button, Badge, Table } from '@/components/stitch';
+import { Card, Badge, Table } from '@/components/stitch';
 import type { PaymentItem } from './payments-page';
 
 interface PaymentsTableSectionProps {

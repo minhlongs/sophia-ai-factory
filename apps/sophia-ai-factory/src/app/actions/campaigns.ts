@@ -7,17 +7,14 @@
  * Delegates data operations and quota checks to Land campaigns domain service.
  */
 
-import { resolveOrgId } from "@/seed/auth/workspace-access";
 import { getCurrentUser } from "@/seed/auth/better-auth-session";
 import { resolveUserTier } from "@/seed/db/resolve-user-tier";
-import { createServerClient, getD1 } from "@/seed/db/client";
 import {
   checkMonthlyCampaignLimit,
   insertCampaignRecord,
   linkAffiliateOffer,
 } from "@/land/campaigns";
 import { revalidatePath } from "next/cache";
-import { tierGuard } from "@/land/tier-guard";
 import { updateCampaignStatus } from "@/land/video/generation/generate-campaign-db";
 import { toError } from "@/seed/utils/to-error";
 import { logger } from "@/seed/utils/logger-utility";
@@ -42,7 +39,7 @@ export async function createCampaign(formData: FormData) {
     return { success: false, message: authResult.error };
   }
 
-  const { userId, orgId, d1db, tier } = authResult;
+  const { userId, orgId, tier } = authResult;
   if (platforms && platforms.length > 1) {
     const multiChannelAccess = await checkMultiChannelAccess(userId);
     if (!multiChannelAccess) {
