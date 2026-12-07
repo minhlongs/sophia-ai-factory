@@ -31,11 +31,11 @@ if [ "$LOCAL_SHA" != "$LIVE_SHA" ]; then
   exit 1
 fi
 
-HTTP_STATUS="$(curl -fsS -o /dev/null -w '%{http_code}' "$PROD_URL")"
+HTTP_STATUS="$(curl -fsSL -o /dev/null -w '%{http_code}' "$PROD_URL")"
 echo "HTTP:      $HTTP_STATUS"
 
 if [ "$HTTP_STATUS" != "200" ]; then
-  echo "ERROR: production root did not return HTTP 200."
+  echo "ERROR: production root did not return HTTP 200 (after redirects)."
   exit 1
 fi
 
