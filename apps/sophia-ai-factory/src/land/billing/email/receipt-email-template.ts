@@ -40,90 +40,131 @@ export interface ReceiptOutput {
   text: string
 }
 
-export function renderReceipt(input: ReceiptInput): ReceiptOutput {
-  const isVi = input.locale === 'vi'
-  const tierName = TIER_NAMES[input.tier]?.[isVi ? 'vi' : 'en'] ?? input.tier
-  const periodLabel = PERIOD_LABELS[input.period]?.[isVi ? 'vi' : 'en'] ?? input.period
-  const paymentIdShort = input.paymentId.slice(0, 8)
+function validatePilotReceipt(input: ReceiptInput): boolean {
   const isPilot = input.period === 'pilot_14d'
-  if (isPilot && input.activationStatus !== 'ACTIVE_14D') throw new Error('Pilot receipt requires ACTIVE_14D activation')
-  if (isPilot && (input.paymentMethod === 'manual_bank' || input.paymentMethod === 'payos') &&
-      (!Number.isSafeInteger(input.amountVnd) || (input.amountVnd ?? 0) <= 0)) {
+  if (!isPilot) return false
+  if (input.activationStatus !== 'ACTIVE_14D') {
+    throw new Error('Pilot receipt requires ACTIVE_14D activation')
+  }
+  const requiresVnd = input.paymentMethod === 'manual_bank' || input.paymentMethod === 'payos'
+  if (requiresVnd && (!Number.isSafeInteger(input.amountVnd) || (input.amountVnd ?? 0) <= 0)) {
     throw new Error('Pilot receipt requires actual settled VND amount')
   }
+  return true
+}
+
+function formatReceiptAmount(input: ReceiptInput, isPilot: boolean, isVi: boolean): string {
   const resolvedVnd = typeof input.amountVnd === 'number' && input.amountVnd > 0 ? input.amountVnd : null
-  const amountFormatted = resolvedVnd
-    ? isPilot ? `${resolvedVnd.toLocaleString(isVi ? 'vi-VN' : 'en-US')} VND`
-      : `${resolvedVnd.toLocaleString(isVi ? 'vi-VN' : 'en-US')} VND ($${input.amountUsd.toFixed(2)} USD)`
-    : `$${input.amountUsd.toFixed(2)} USD`
+  if (!resolvedVnd) return `$${input.amountUsd.toFixed(2)} USD`
+  const vndFormatted = resolvedVnd.toLocaleString(isVi ? 'vi-VN' : 'en-US')
+  return isPilot ? `${vndFormatted} VND` : `${vndFormatted} VND ($${input.amountUsd.toFixed(2)} USD)`
+}
+
+function resolvePayMethodLabel(method: ReceiptInput['paymentMethod'], isVi: boolean): string {
+  if (method === 'payos') return 'PayOS VND'
+  if (method === 'manual_bank') {
+    return isVi ? 'Chuyển khoản ngân hàng thủ công (VND)' : 'Manual Bank Transfer (VND)'
+  }
+  return 'NOWPayments (USDT/Crypto)'
+}
+
+const RECEIPT_COPY = {
+  vi: {
+    lang: 'vi',
+    heading: 'Hóa đơn thanh toán',
+    thanks: 'Cảm ơn bạn đã sử dụng Sophia AI Factory!',
+    orderId: 'Mã đơn hàng',
+    paymentId: 'Mã thanh toán',
+    plan: 'Gói dịch vụ',
+    period: 'Chu kỳ',
+    method: 'Phương thức',
+    date: 'Ngày',
+    total: 'Tổng cộng',
+    needHelp: 'Cần hỗ trợ?',
+    support: 'Hỗ trợ',
+    vatHtml: `<p style="font-size:12px;color:#888;">Lưu ý: Dịch vụ số tại Việt Nam chịu thuế VAT 10% theo quy định pháp luật. Giá trên đã bao gồm VAT. Hóa đơn này là xác nhận thanh toán, không phải hóa đơn VAT chính thức.</p>`,
+    vatText: 'Lưu ý thuế VAT: Dịch vụ số 10% VAT (đã bao gồm trong giá). Không phải hóa đơn VAT chính thức.',
+    subject: (tierName: string) => `Hóa đơn — Sophia AI Factory — Gói ${tierName}`,
+  },
+  en: {
+    lang: 'en',
+    heading: 'Payment Receipt',
+    thanks: 'Thank you for choosing Sophia AI Factory!',
+    orderId: 'Order ID',
+    paymentId: 'Payment ID',
+    plan: 'Plan',
+    period: 'Billing period',
+    method: 'Payment method',
+    date: 'Date',
+    total: 'Total',
+    needHelp: 'Need help?',
+    support: 'Support',
+    vatHtml: `<p style="font-size:12px;color:#888;">VAT Notice: Digital services in Vietnam are subject to 10% VAT per Vietnamese law. The amount above is inclusive of VAT. This receipt is a payment confirmation, not an official VAT invoice.</p>`,
+    vatText: 'VAT Notice: Digital services 10% VAT included. This is not an official VAT invoice.',
+    subject: (tierName: string) => `Receipt — Sophia AI Factory — ${tierName} Plan`,
+  },
+} as const
+
+export function renderReceipt(input: ReceiptInput): ReceiptOutput {
+  const localeKey = input.locale === 'vi' ? 'vi' : 'en'
+  const isVi = localeKey === 'vi'
+  const copy = RECEIPT_COPY[localeKey]
+  const tierName = TIER_NAMES[input.tier]?.[localeKey] ?? input.tier
+  const periodLabel = PERIOD_LABELS[input.period]?.[localeKey] ?? input.period
+  const paymentIdShort = input.paymentId.slice(0, 8)
+  const isPilot = validatePilotReceipt(input)
+  const amountFormatted = formatReceiptAmount(input, isPilot, isVi)
   const date = new Date().toLocaleDateString(isVi ? 'vi-VN' : 'en-US', { dateStyle: 'long' })
-  const payMethodLabel =
-    input.paymentMethod === 'payos'
-      ? 'PayOS VND'
-      : input.paymentMethod === 'manual_bank'
-        ? (isVi ? 'Chuyển khoản ngân hàng thủ công (VND)' : 'Manual Bank Transfer (VND)')
-        : 'NOWPayments (USDT/Crypto)'
-  const pilotCopy = OPTION_A_PILOT_COPY[isVi ? 'vi' : 'en']
+  const payMethodLabel = resolvePayMethodLabel(input.paymentMethod, isVi)
+  const pilotCopy = OPTION_A_PILOT_COPY[localeKey]
   const pilotScopeNotice = isPilot ? `<p>${pilotCopy.scope}</p><p>${pilotCopy.refund}</p>` : ''
-
-  const subject = isVi
-    ? `Hóa đơn — Sophia AI Factory — Gói ${tierName}`
-    : `Receipt — Sophia AI Factory — ${tierName} Plan`
-
-  // VAT notice: Vietnamese digital services (dịch vụ số) 10% VAT
-  const vatNotice = isVi
-    ? `<p style="font-size:12px;color:#888;">Lưu ý: Dịch vụ số tại Việt Nam chịu thuế VAT 10% theo quy định pháp luật. Giá trên đã bao gồm VAT. Hóa đơn này là xác nhận thanh toán, không phải hóa đơn VAT chính thức.</p>`
-    : `<p style="font-size:12px;color:#888;">VAT Notice: Digital services in Vietnam are subject to 10% VAT per Vietnamese law. The amount above is inclusive of VAT. This receipt is a payment confirmation, not an official VAT invoice.</p>`
-
-  const vatTextNotice = isVi
-    ? 'Lưu ý thuế VAT: Dịch vụ số 10% VAT (đã bao gồm trong giá). Không phải hóa đơn VAT chính thức.'
-    : 'VAT Notice: Digital services 10% VAT included. This is not an official VAT invoice.'
+  const subject = copy.subject(tierName)
 
   const html = `<!DOCTYPE html>
-<html lang="${isVi ? 'vi' : 'en'}">
+<html lang="${copy.lang}">
 <head><meta charset="utf-8"><title>${subject}</title></head>
 <body style="font-family:Arial,sans-serif;background:#0a0a0a;color:#e0e0e0;padding:40px 20px;margin:0;">
   <div style="max-width:560px;margin:0 auto;background:#111;border:1px solid #333;border-radius:12px;padding:32px;">
-    <h1 style="color:#7c3aed;margin-top:0;">${isVi ? 'Hóa đơn thanh toán' : 'Payment Receipt'}</h1>
-    <p style="color:#aaa;">${isVi ? 'Cảm ơn bạn đã sử dụng Sophia AI Factory!' : 'Thank you for choosing Sophia AI Factory!'}</p>
+    <h1 style="color:#7c3aed;margin-top:0;">${copy.heading}</h1>
+    <p style="color:#aaa;">${copy.thanks}</p>
 
     <table style="width:100%;border-collapse:collapse;margin:24px 0;">
       <tr style="border-bottom:1px solid #333;">
-        <td style="padding:10px 0;color:#888;">${isVi ? 'Mã đơn hàng' : 'Order ID'}</td>
+        <td style="padding:10px 0;color:#888;">${copy.orderId}</td>
         <td style="padding:10px 0;text-align:right;font-family:monospace;">${input.orderId.slice(-16)}</td>
       </tr>
       <tr style="border-bottom:1px solid #333;">
-        <td style="padding:10px 0;color:#888;">${isVi ? 'Mã thanh toán' : 'Payment ID'}</td>
+        <td style="padding:10px 0;color:#888;">${copy.paymentId}</td>
         <td style="padding:10px 0;text-align:right;font-family:monospace;">${paymentIdShort}***</td>
       </tr>
       <tr style="border-bottom:1px solid #333;">
-        <td style="padding:10px 0;color:#888;">${isVi ? 'Gói dịch vụ' : 'Plan'}</td>
+        <td style="padding:10px 0;color:#888;">${copy.plan}</td>
         <td style="padding:10px 0;text-align:right;font-weight:bold;color:#7c3aed;">${tierName}</td>
       </tr>
       <tr style="border-bottom:1px solid #333;">
-        <td style="padding:10px 0;color:#888;">${isVi ? 'Chu kỳ' : 'Billing period'}</td>
+        <td style="padding:10px 0;color:#888;">${copy.period}</td>
         <td style="padding:10px 0;text-align:right;">${periodLabel}</td>
       </tr>
       <tr style="border-bottom:1px solid #333;">
-        <td style="padding:10px 0;color:#888;">${isVi ? 'Phương thức' : 'Payment method'}</td>
+        <td style="padding:10px 0;color:#888;">${copy.method}</td>
         <td style="padding:10px 0;text-align:right;">${payMethodLabel}</td>
       </tr>
       <tr style="border-bottom:1px solid #333;">
-        <td style="padding:10px 0;color:#888;">${isVi ? 'Ngày' : 'Date'}</td>
+        <td style="padding:10px 0;color:#888;">${copy.date}</td>
         <td style="padding:10px 0;text-align:right;">${date}</td>
       </tr>
       <tr>
-        <td style="padding:10px 0;font-weight:bold;">${isVi ? 'Tổng cộng' : 'Total'}</td>
+        <td style="padding:10px 0;font-weight:bold;">${copy.total}</td>
         <td style="padding:10px 0;text-align:right;font-weight:bold;color:#10b981;">${amountFormatted}</td>
       </tr>
     </table>
 
     ${pilotScopeNotice}
-    ${vatNotice}
+    ${copy.vatHtml}
 
     <hr style="border:none;border-top:1px solid #333;margin:24px 0;">
     <p style="font-size:13px;color:#666;">
-      ${isVi ? 'Cần hỗ trợ?' : 'Need help?'}
+      ${copy.needHelp}
       <a href="mailto:support@mekongmind.com" style="color:#7c3aed;">support@mekongmind.com</a>
     </p>
     <p style="font-size:12px;color:#444;">Sophia AI Factory — AgencyOS</p>
@@ -134,20 +175,20 @@ export function renderReceipt(input: ReceiptInput): ReceiptOutput {
   const text = [
     subject,
     '',
-    isVi ? 'Cảm ơn bạn đã sử dụng Sophia AI Factory!' : 'Thank you for choosing Sophia AI Factory!',
+    copy.thanks,
     '',
-    `${isVi ? 'Mã đơn hàng' : 'Order ID'}: ${input.orderId.slice(-16)}`,
-    `${isVi ? 'Mã thanh toán' : 'Payment ID'}: ${paymentIdShort}***`,
-    `${isVi ? 'Gói dịch vụ' : 'Plan'}: ${tierName}`,
-    `${isVi ? 'Chu kỳ' : 'Billing period'}: ${periodLabel}`,
-    `${isVi ? 'Phương thức' : 'Payment method'}: ${payMethodLabel}`,
-    `${isVi ? 'Ngày' : 'Date'}: ${date}`,
-    `${isVi ? 'Tổng cộng' : 'Total'}: ${amountFormatted}`,
+    `${copy.orderId}: ${input.orderId.slice(-16)}`,
+    `${copy.paymentId}: ${paymentIdShort}***`,
+    `${copy.plan}: ${tierName}`,
+    `${copy.period}: ${periodLabel}`,
+    `${copy.method}: ${payMethodLabel}`,
+    `${copy.date}: ${date}`,
+    `${copy.total}: ${amountFormatted}`,
     '',
     isPilot ? `${pilotCopy.scope} ${pilotCopy.refund}` : '',
-    vatTextNotice,
+    copy.vatText,
     '',
-    `${isVi ? 'Hỗ trợ' : 'Support'}: support@mekongmind.com`,
+    `${copy.support}: support@mekongmind.com`,
     'Sophia AI Factory — AgencyOS',
   ].join('\n')
 

@@ -9,12 +9,28 @@ type AffiliateRaw = Omit<Affiliate, 'id' | 'tenantId' | 'discoveredAt'>;
 const API_BASE = 'https://api.linksynergy.com/v1';
 const SAAS_RE = /software|saas|cloud|crm|erp|platform|analytics|email|seo|accounting|project|marketing/i;
 interface RakAdv { advertiser_id?: string | number; advertiser_name?: string; advertiser_url?: string; category?: string; description?: string; seven_day_epc?: string | number; three_month_epc?: string | number; commission_flat_usd?: string | number; commission_pct?: string | number; }
+function parseOptionalFloat(value: string | number | undefined): number | undefined {
+  if (value === undefined || String(value) === '') return undefined;
+  const parsed = parseFloat(String(value));
+  return Number.isNaN(parsed) ? undefined : parsed;
+}
+
 function map(a: RakAdv): AffiliateRaw {
-  const cp = a.commission_pct !== undefined && String(a.commission_pct) !== '' ? parseFloat(String(a.commission_pct)) : undefined;
-  const cf = a.commission_flat_usd !== undefined && String(a.commission_flat_usd) !== '' ? parseFloat(String(a.commission_flat_usd)) : undefined;
-  const ep = a.three_month_epc !== undefined && String(a.three_month_epc) !== '' ? parseFloat(String(a.three_month_epc)) : a.seven_day_epc !== undefined && String(a.seven_day_epc) !== '' ? parseFloat(String(a.seven_day_epc)) : undefined;
+  const ep = parseOptionalFloat(a.three_month_epc) ?? parseOptionalFloat(a.seven_day_epc);
   const dom = a.advertiser_url ? String(a.advertiser_url).replace(/^https?:\/\//, '').split('/')[0] : undefined;
-  return { network: 'rakuten', externalId: String(a.advertiser_id ?? ''), productName: String(a.advertiser_name ?? ''), productUrl: a.advertiser_url ? String(a.advertiser_url) : undefined, commissionPct: cp !== undefined && !isNaN(cp) ? cp : undefined, commissionFlatUsd: cf !== undefined && !isNaN(cf) ? cf : undefined, category: a.category ? String(a.category) : undefined, description: a.description ? String(a.description).slice(0, 500) : undefined, epc: ep !== undefined && !isNaN(ep) ? ep : undefined, domain: dom, rawPayload: JSON.stringify(a) } satisfies AffiliateRaw;
+  return {
+    network: 'rakuten',
+    externalId: String(a.advertiser_id ?? ''),
+    productName: String(a.advertiser_name ?? ''),
+    productUrl: a.advertiser_url ? String(a.advertiser_url) : undefined,
+    commissionPct: parseOptionalFloat(a.commission_pct),
+    commissionFlatUsd: parseOptionalFloat(a.commission_flat_usd),
+    category: a.category ? String(a.category) : undefined,
+    description: a.description ? String(a.description).slice(0, 500) : undefined,
+    epc: ep,
+    domain: dom,
+    rawPayload: JSON.stringify(a),
+  } satisfies AffiliateRaw;
 }
 export const rakutenClient: NetworkClient = {
   network: 'rakuten',
