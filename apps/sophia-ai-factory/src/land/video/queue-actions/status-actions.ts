@@ -6,7 +6,9 @@
 
 'use server';
 
+import { z } from 'zod';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { isUserAdminWithRole } from '@/seed/auth/is-user-admin';
 import { getD1 } from '@/seed/db/client';
 import { resolveOrgId } from '@/seed/auth/resolve-org-id';
 import type { QueueLane } from '@/seed/types/video-render-queue';
@@ -24,6 +26,9 @@ import type {
   LeaseNextJobResult,
 } from './types';
 
+const NonEmptyIdSchema = z.string().trim().min(1).max(128);
+const QueueLaneSchema = z.enum(['priority', 'standard']);
+
 /**
  * Get queue metrics or a specific job status with tenant isolation and per-user ownership enforcement
  */
@@ -36,6 +41,10 @@ export async function getQueueStatusAction(
       return { success: false, error: 'unauthorized' };
     }
 
+    if (jobId !== undefined && !NonEmptyIdSchema.safeParse(jobId).success) {
+      return { success: false, error: 'invalid_job_id' };
+    }
+
     const d1 = await getD1();
     if (!d1) {
       return { success: false, error: 'database_unavailable' };
@@ -46,7 +55,7 @@ export async function getQueueStatusAction(
       return { success: false, error: 'tenant_required' };
     }
     const validOrgId = orgId!.trim();
-    const isAdmin = user.role === 'admin';
+    const { isAdmin } = await isUserAdminWithRole(user);
 
     if (jobId) {
       const job = await getJobById(d1, jobId, validOrgId, {
@@ -64,7 +73,7 @@ export async function getQueueStatusAction(
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     logger.error('[video-queue-actions] getQueueStatusAction failed', { error: msg });
-    return { success: false, error: msg };
+    return { success: false, error: 'internal_error' };
   }
 }
 
@@ -80,6 +89,11 @@ export async function cancelVideoJobAction(
       return { success: false, error: 'unauthorized' };
     }
 
+    const parsedJobId = NonEmptyIdSchema.safeParse(jobId);
+    if (!parsedJobId.success) {
+      return { success: false, error: 'invalid_job_id' };
+    }
+
     const d1 = await getD1();
     if (!d1) {
       return { success: false, error: 'database_unavailable' };
@@ -90,9 +104,9 @@ export async function cancelVideoJobAction(
       return { success: false, error: 'tenant_required' };
     }
     const validOrgId = orgId!.trim();
-    const isAdmin = user.role === 'admin';
+    const { isAdmin } = await isUserAdminWithRole(user);
 
-    const cancelled = await cancelJob(d1, jobId, validOrgId, {
+    const cancelled = await cancelJob(d1, parsedJobId.data, validOrgId, {
       userId: user.id,
       isAdmin,
     });
@@ -102,20 +116,20 @@ export async function cancelVideoJobAction(
     }
 
     logger.info('[video-queue-actions] cancelVideoJobAction success', {
-      jobId,
+      jobId: parsedJobId.data,
       orgId: validOrgId,
     });
     return { success: true };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     logger.error('[video-queue-actions] cancelVideoJobAction failed', { error: msg });
-    return { success: false, error: msg };
+    return { success: false, error: 'internal_error' };
   }
 }
 
 /**
  * Worker action: lease the next available job using fair-share arbitration.
- * Restricted to explicit admin/operator role to prevent same-tenant non-admin users
+ * Restricted to DB-verified admin/operator role to prevent same-tenant non-admin users
  * from hijacking or reading another user's queued render job payload.
  */
 export async function leaseNextJobAction(
@@ -129,8 +143,18 @@ export async function leaseNextJobAction(
       return { success: false, error: 'unauthorized' };
     }
 
-    if (user.role !== 'admin') {
+    const { isAdmin } = await isUserAdminWithRole(user);
+    if (!isAdmin) {
       return { success: false, error: 'forbidden' };
+    }
+
+    const parsedWorkerId = NonEmptyIdSchema.safeParse(workerId);
+    if (!parsedWorkerId.success) {
+      return { success: false, error: 'invalid_worker_id' };
+    }
+
+    if (lanePreference !== undefined && !QueueLaneSchema.safeParse(lanePreference).success) {
+      return { success: false, error: 'invalid_lane_preference' };
     }
 
     const d1 = await getD1();
@@ -147,11 +171,17 @@ export async function leaseNextJobAction(
       ? Math.min(600, Math.max(10, Math.floor(leaseDurationSeconds)))
       : 60;
 
-    const result = await leaseNextJob(d1, workerId, validOrgId, boundedLeaseSeconds, lanePreference);
+    const result = await leaseNextJob(
+      d1,
+      parsedWorkerId.data,
+      validOrgId,
+      boundedLeaseSeconds,
+      lanePreference,
+    );
     return { success: true, result };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     logger.error('[video-queue-actions] leaseNextJobAction failed', { error: msg });
-    return { success: false, error: msg };
+    return { success: false, error: 'internal_error' };
   }
 }

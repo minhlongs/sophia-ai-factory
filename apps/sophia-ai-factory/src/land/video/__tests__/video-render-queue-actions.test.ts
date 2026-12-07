@@ -25,6 +25,13 @@ vi.mock('@/seed/auth/better-auth-session', () => ({
   getCurrentUser: () => mockGetCurrentUser(),
 }));
 
+vi.mock('@/seed/auth/is-user-admin', () => ({
+  isUserAdminWithRole: async (user: { role?: string }) => ({
+    isAdmin: user?.role === 'admin',
+    dbRole: user?.role ?? null,
+  }),
+}));
+
 vi.mock('@/seed/db/client', () => ({
   getD1: () => mockGetD1(),
 }));

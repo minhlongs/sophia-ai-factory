@@ -6,6 +6,7 @@
 
 'use server';
 
+import { z } from 'zod';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { getD1 } from '@/seed/db/client';
 import { getUserTier } from '@/seed/db/get-user-tier';
@@ -18,6 +19,14 @@ import type {
   EnqueueVideoRenderJobInput,
   EnqueueVideoRenderJobResult,
 } from './types';
+
+const MAX_PAYLOAD_BYTES = 65_536;
+
+const EnqueueVideoRenderJobSchema = z.object({
+  subaccountId: z.string().trim().min(1).max(128).nullable().optional(),
+  preferredProvider: z.enum(['fal', 'runpod', 'replicate', 'mekong']).optional(),
+  payload: z.union([z.string().max(MAX_PAYLOAD_BYTES), z.record(z.string(), z.unknown())]),
+});
 
 const FORBIDDEN_TENANT_INPUT_KEYS = [
   'orgId',
@@ -70,6 +79,19 @@ export async function enqueueVideoRenderJobAction(
       return { success: false, error: 'unauthorized' };
     }
 
+    const parsed = EnqueueVideoRenderJobSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: 'invalid_input' };
+    }
+
+    const serializedPayloadSize =
+      typeof parsed.data.payload === 'string'
+        ? parsed.data.payload.length
+        : JSON.stringify(parsed.data.payload).length;
+    if (serializedPayloadSize > MAX_PAYLOAD_BYTES) {
+      return { success: false, error: 'payload_too_large' };
+    }
+
     const d1 = await getD1();
     if (!d1) {
       return { success: false, error: 'database_unavailable' };
@@ -86,16 +108,16 @@ export async function enqueueVideoRenderJobAction(
     const tier = await getUserTier(user.id);
     const { lane, priorityScore } = resolveTierPriority(tier);
 
-    const ownedPayload = attachPayloadOwner(input.payload, user.id);
+    const ownedPayload = attachPayloadOwner(parsed.data.payload, user.id);
 
     const job = await enqueueJob(d1, {
       orgId: validOrgId,
-      subaccountId: input.subaccountId,
+      subaccountId: parsed.data.subaccountId,
       tier,
       lane,
       priorityScore,
       payload: ownedPayload,
-      preferredProvider: input.preferredProvider,
+      preferredProvider: parsed.data.preferredProvider,
     });
 
     logger.info('[video-queue-actions] enqueueVideoRenderJobAction success', {
@@ -110,6 +132,6 @@ export async function enqueueVideoRenderJobAction(
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     logger.error('[video-queue-actions] enqueueVideoRenderJobAction failed', { error: msg });
-    return { success: false, error: msg };
+    return { success: false, error: 'internal_error' };
   }
 }
