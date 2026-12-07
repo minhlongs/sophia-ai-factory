@@ -9,7 +9,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
-import { resolveOrgId } from '@/seed/auth/resolve-org-id';
+import { resolveOrgId } from '@/seed/auth/org-resolver';
 import {
   isValidTenantId,
   hasForbiddenTenantOverrideKey,

@@ -12,6 +12,7 @@
  */
 
 import { inngest } from '@/seed/inngest/client'
+import { isValidTenantId } from '@/seed/auth/tenant-validation'
 import { TikTokShopProvider } from '@/land/affiliates/providers/tiktok-shop'
 import { AccessTradeProvider } from '@/land/affiliates/providers/accesstrade'
 import { ClickBankProvider } from '@/land/affiliates/providers/clickbank'
@@ -36,22 +37,28 @@ const PROVIDERS: OfferProvider[] = [
   new ShareASaleProvider(),
 ]
 
-/** Default tenant used when syncing global (non-tenant-specific) offers */
-const GLOBAL_TENANT_ID = process.env.SOPHIA_TENANT_ID ?? 'sophia-global'
+export function resolveOfferSyncTenantId(rawTenantId = process.env.SOPHIA_TENANT_ID): string {
+  if (!isValidTenantId(rawTenantId)) {
+    throw new Error('SOPHIA_TENANT_ID is missing or invalid; refusing to sync offers')
+  }
+  return rawTenantId.trim()
+}
 
 export const offerSyncCron = inngest.createFunction(
   { id: 'offers-sync-hourly', name: 'Affiliate Offers Sync (Hourly)' },
   { cron: '0 * * * *' },
   async ({ step }) => {
+    const tenantId = resolveOfferSyncTenantId()
     const results: UpsertResult[] = await step.run('sync-all-networks', async () => {
       const db = await getOfferSyncD1()
+      if (!db) {
+        throw new Error('D1 database binding unavailable for offer sync')
+      }
       const settled = await Promise.allSettled(
         PROVIDERS.map(async provider => {
           try {
             const offers = await provider.listOffers({ limit: 50 })
-            const count = db
-              ? await upsertOffers(db, provider.networkSlug, offers, GLOBAL_TENANT_ID)
-              : offers.length
+            const count = await upsertOffers(db, provider.networkSlug, offers, tenantId)
             return { network: provider.networkSlug, synced: count } as UpsertResult
           } catch (err) {
             const error = err instanceof Error ? err.message : String(err)

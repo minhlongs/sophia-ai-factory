@@ -33,7 +33,7 @@ jobs:
         run: npm ci --legacy-peer-deps
 
       - name: Gate 1a — TypeScript type check
-        run: npx tsc --noEmit
+        run: npm run type-check
 
       - name: Gate 1b — ESLint
         run: npm run lint

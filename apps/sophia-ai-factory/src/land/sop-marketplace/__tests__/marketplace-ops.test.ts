@@ -368,7 +368,7 @@ describe('createCreatorProfile', () => {
       payout_method: 'nowpayments',
       payout_address: 'TRC20-addr-123',
       status: 'pending',
-    });
+    }, 'org_tenant_1');
 
     expect(profile.id).toBeDefined();
     expect(profile.user_id).toBe('user-1');
@@ -382,20 +382,31 @@ describe('createCreatorProfile', () => {
     expect(profile.created_at).toBeGreaterThan(0);
     expect(profile.updated_at).toBeGreaterThan(0);
   });
+
+  it('rejects invalid or fallback tenantId before querying D1', async () => {
+    const db = makeD1Mock();
+    await expect(
+      createCreatorProfile(db as unknown as D1Database, {
+        user_id: 'user-1',
+        display_name: 'Test Creator',
+      }, 'default'),
+    ).rejects.toThrow('Invalid or missing tenantId');
+    expect(db.prepare).not.toHaveBeenCalled();
+  });
 });
 
 describe('getCreatorProfile', () => {
   it('returns a profile by userId', async () => {
     const profiles = new Map<string, Record<string, unknown>>();
     profiles.set('p1', {
-      id: 'p1', user_id: 'user-2', display_name: 'Fetch Tester',
+      id: 'p1', user_id: 'user-2', tenant_id: 'org_tenant_1', display_name: 'Fetch Tester',
       bio: null, avatar_url: null, payout_method: null, payout_address: null,
       total_earnings_cents: 0, total_paid_cents: 0,
       status: 'active', created_at: 1000, updated_at: 1000,
     });
     const db = makeD1Mock({ creatorProfiles: profiles });
 
-    const fetched = await getCreatorProfile(db as unknown as D1Database, 'user-2');
+    const fetched = await getCreatorProfile(db as unknown as D1Database, 'user-2', 'org_tenant_1');
     expect(fetched).not.toBeNull();
     expect(fetched!.id).toBe('p1');
     expect(fetched!.display_name).toBe('Fetch Tester');
@@ -403,8 +414,16 @@ describe('getCreatorProfile', () => {
 
   it('returns null for unknown userId', async () => {
     const db = makeD1Mock();
-    const fetched = await getCreatorProfile(db as unknown as D1Database, 'nonexistent');
+    const fetched = await getCreatorProfile(db as unknown as D1Database, 'nonexistent', 'org_tenant_1');
     expect(fetched).toBeNull();
+  });
+
+  it('rejects invalid tenantId before querying D1', async () => {
+    const db = makeD1Mock();
+    await expect(
+      getCreatorProfile(db as unknown as D1Database, 'user-2', 'sophia-global'),
+    ).rejects.toThrow('Invalid or missing tenantId');
+    expect(db.prepare).not.toHaveBeenCalled();
   });
 });
 
@@ -412,7 +431,7 @@ describe('updateCreatorProfile', () => {
   it('updates provided fields', async () => {
     const profiles = new Map<string, Record<string, unknown>>();
     profiles.set('p2', {
-      id: 'p2', user_id: 'user-3', display_name: 'Original Name',
+      id: 'p2', user_id: 'user-3', tenant_id: 'org_tenant_1', display_name: 'Original Name',
       bio: null, avatar_url: null, payout_method: null, payout_address: null,
       total_earnings_cents: 0, total_paid_cents: 0,
       status: 'pending', created_at: 1000, updated_at: 1000,
@@ -423,7 +442,7 @@ describe('updateCreatorProfile', () => {
       display_name: 'Updated Name',
       bio: 'New bio text',
       status: 'active',
-    });
+    }, 'org_tenant_1');
 
     expect(updated).not.toBeNull();
     expect(updated!.display_name).toBe('Updated Name');
@@ -435,8 +454,16 @@ describe('updateCreatorProfile', () => {
     const db = makeD1Mock();
     const updated = await updateCreatorProfile(db as unknown as D1Database, 'unknown', {
       display_name: 'Nope',
-    });
+    }, 'org_tenant_1');
     expect(updated).toBeNull();
+  });
+
+  it('rejects blank tenantId before querying D1', async () => {
+    const db = makeD1Mock();
+    await expect(
+      updateCreatorProfile(db as unknown as D1Database, 'user-3', { display_name: 'Nope' }, '   '),
+    ).rejects.toThrow('Invalid or missing tenantId');
+    expect(db.prepare).not.toHaveBeenCalled();
   });
 });
 

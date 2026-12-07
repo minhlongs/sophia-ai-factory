@@ -4,27 +4,34 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { CRON_ROUTES } from '../inject-scheduled-handler.mjs';
+
 const WORKFLOWS_DIR = path.resolve(process.cwd(), '../../.github/workflows');
+const WRANGLER_TOML_PATH = path.resolve(process.cwd(), 'wrangler.toml');
 
 const CRON_WORKFLOW_SPECS = [
   {
     file: 'cron-fulfillment-reconcile.yml',
     cron: '0 6 * * *',
+    route: '/api/cron/fulfillment-reconcile',
     url: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/cron/fulfillment-reconcile',
   },
   {
     file: 'cron-fulfillment-retry.yml',
     cron: '*/2 * * * *',
+    route: '/api/cron/fulfillment-retry',
     url: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/cron/fulfillment-retry',
   },
   {
     file: 'cron-smoke-one-time.yml',
     cron: '*/15 * * * *',
+    route: '/api/cron/smoke-one-time',
     url: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/cron/smoke-one-time',
   },
   {
     file: 'cron-video-status-sync.yml',
     cron: '*/5 * * * *',
+    route: '/api/cron/video-status-sync',
     url: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/cron/video-status-sync',
   },
 ] as const;
@@ -154,15 +161,29 @@ describe('sophia-ingestion.yml and cron-*.yml workflow contracts', () => {
     }
   });
 
-  it('preserves existing cron schedules and targets canonical production endpoints', () => {
+  it('retains manual workflow_dispatch without duplicate schedule crons and verifies Cloudflare Workers scheduled coverage', () => {
     const ingestion = readWorkflow('sophia-ingestion.yml');
-    expect(ingestion).toContain("- cron: '0 2 * * *'");
+    expect(ingestion).toMatch(/^\s+workflow_dispatch:/m);
+    expect(ingestion).not.toMatch(/^\s+schedule:/m);
+    expect(ingestion).not.toContain('- cron:');
     expect(ingestion).toContain('https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/ingestion/trigger');
+
+    const wranglerToml = fs.readFileSync(WRANGLER_TOML_PATH, 'utf8');
+    const triggersBlock = wranglerToml.match(/^\[triggers\]\s*\n([\s\S]*?)(?=^\[|$(?![\s\S]))/m)?.[1] ?? '';
+    const cronsMatch = triggersBlock.match(/^crons\s*=\s*(\[[\s\S]*?\])/m)?.[1] ?? '[]';
+    const configuredCrons = new Set<string>(JSON.parse(cronsMatch) as string[]);
 
     for (const spec of CRON_WORKFLOW_SPECS) {
       const wf = readWorkflow(spec.file);
-      expect(wf).toContain(`- cron: '${spec.cron}'`);
+      expect(wf).toMatch(/^\s+workflow_dispatch:/m);
+      expect(wf).not.toMatch(/^\s+schedule:/m);
+      expect(wf).not.toContain('- cron:');
       expect(wf).toContain(spec.url);
+
+      // Verify Cloudflare Workers native scheduled() covers this route on the exact cron expression
+      expect(configuredCrons.has(spec.cron)).toBe(true);
+      const mappedRoutes = (CRON_ROUTES as Record<string, string[]>)[spec.cron] ?? [];
+      expect(mappedRoutes).toContain(spec.route);
     }
   });
 

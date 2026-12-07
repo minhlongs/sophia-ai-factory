@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
+import * as dbClient from '@/seed/db/client';
 import {
   reconcileDailyFinancials,
   runDailyFinancialReconciliation,
@@ -208,6 +209,95 @@ describe('Financial Reconciliation (forest/jobs/financial-reconciliation)', () =
     it('exposes Inngest cron configuration with 04:00 daily schedule', () => {
       expect(financialReconciliationCron).toBeDefined();
       expect(financialReconciliationCron).toHaveProperty('name');
+    });
+
+    it('emits payout.reconcile.alert with batch tenant_id and skips batches without valid tenant_id', async () => {
+      const tenantDb = new DatabaseSync(':memory:');
+      tenantDb.exec(`
+        CREATE TABLE commission_ledger (
+          id TEXT PRIMARY KEY,
+          affiliate_id TEXT NOT NULL,
+          network TEXT NOT NULL,
+          external_conversion_id TEXT NOT NULL,
+          commission_cents INTEGER NOT NULL DEFAULT 0,
+          status TEXT NOT NULL DEFAULT 'paying',
+          payout_batch_id TEXT,
+          created_at INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE payout_batches (
+          id TEXT PRIMARY KEY,
+          tenant_id TEXT,
+          rail TEXT NOT NULL,
+          total_amount_cents INTEGER NOT NULL DEFAULT 0,
+          recipient_count INTEGER NOT NULL DEFAULT 0,
+          status TEXT NOT NULL DEFAULT 'processing',
+          tx_hash TEXT,
+          created_at INTEGER NOT NULL DEFAULT 0,
+          confirmed_at INTEGER
+        );
+      `);
+
+      tenantDb.prepare(
+        `INSERT INTO payout_batches (id, tenant_id, rail, total_amount_cents, recipient_count, status)
+         VALUES ('batch_t1', 'org_alpha', 'nowpayments_usdt', 5000, 1, 'processing'),
+                ('batch_bad', 'sophia-global', 'nowpayments_usdt', 5000, 1, 'processing')`,
+      ).run();
+      tenantDb.prepare(
+        `INSERT INTO commission_ledger (id, affiliate_id, network, external_conversion_id, commission_cents, status, payout_batch_id)
+         VALUES ('cl_1', 'aff_1', 'tiktok_shop', 'conv_a', 9000, 'paying', 'batch_t1'),
+                ('cl_2', 'aff_2', 'tiktok_shop', 'conv_b', 9000, 'paying', 'batch_bad')`,
+      ).run();
+
+      const d1Mock = {
+        prepare(sql: string) {
+          const stmt = tenantDb.prepare(sql);
+          return {
+            bind: (...params: unknown[]) => ({
+              first: async <T>() => stmt.get(...params) as T | undefined,
+              run: async () => {
+                const r = stmt.run(...params);
+                return { success: true, meta: { changes: Number(r.changes ?? 0) } };
+              },
+              all: async <T>() => ({ results: stmt.all(...params) as T[], meta: { changes: 0 } }),
+            }),
+            first: async <T>() => stmt.get() as T | undefined,
+            run: async () => {
+              const r = stmt.run();
+              return { success: true, meta: { changes: Number(r.changes ?? 0) } };
+            },
+            all: async <T>() => ({ results: stmt.all() as T[], meta: { changes: 0 } }),
+          };
+        },
+      } as unknown as D1Database;
+
+      const spyGetD1 = vi.spyOn(dbClient, 'getD1').mockResolvedValue(d1Mock);
+      const step = {
+        run: vi.fn(async (_name: string, fn: () => Promise<unknown>) => fn()),
+        sendEvent: vi.fn().mockResolvedValue(undefined),
+      };
+
+      try {
+        const handler = (financialReconciliationCron as unknown as {
+          fn: (args: { step: typeof step }) => Promise<{ failedCount: number }>;
+        }).fn;
+        const report = await handler({ step });
+        expect(report.failedCount).toBe(2);
+        expect(step.sendEvent).toHaveBeenCalledTimes(1);
+        expect(step.sendEvent).toHaveBeenCalledWith(
+          'emit-reconciliation-alert-batch_t1',
+          expect.objectContaining({
+            name: 'payout.reconcile.alert',
+            data: expect.objectContaining({
+              tenantId: 'org_alpha',
+              ledgerTotalCents: 9000,
+              batchTotalCents: 5000,
+              diffCents: 4000,
+            }),
+          }),
+        );
+      } finally {
+        spyGetD1.mockRestore();
+      }
     });
   });
 

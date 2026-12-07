@@ -9,9 +9,17 @@
  */
 
 import type { D1Database } from '@cloudflare/workers-types';
+import { isValidTenantId } from '@/seed/auth/tenant-validation';
 import { toError } from '@/seed/utils/to-error';
 import type { CreateCreatorProfileInput, CreatorProfile } from './marketplace-types';
 import { buildCreatorProfileRecord, buildProfileUpdateClause } from './marketplace-profile-helpers';
+
+function requireValidTenantId(tenantId: string): string {
+  if (!isValidTenantId(tenantId)) {
+    throw new Error('Invalid or missing tenantId');
+  }
+  return tenantId.trim();
+}
 
 // ── Creator Profile Operations ─────────────────────────────────────────────
 
@@ -22,9 +30,9 @@ import { buildCreatorProfileRecord, buildProfileUpdateClause } from './marketpla
 export async function createCreatorProfile(
   db: D1Database,
   input: CreateCreatorProfileInput,
-  tenantId?: string,
+  tenantId: string,
 ): Promise<CreatorProfile> {
-  const resolvedTenantId = tenantId ?? 'default';
+  const resolvedTenantId = requireValidTenantId(tenantId);
   const profile = buildCreatorProfileRecord(input);
 
   try {
@@ -62,9 +70,9 @@ export async function createCreatorProfile(
 export async function getCreatorProfile(
   db: D1Database,
   userId: string,
-  tenantId?: string,
+  tenantId: string,
 ): Promise<CreatorProfile | null> {
-  const resolvedTenantId = tenantId ?? 'default';
+  const resolvedTenantId = requireValidTenantId(tenantId);
 
   try {
     const row = await db
@@ -87,9 +95,9 @@ export async function updateCreatorProfile(
   db: D1Database,
   userId: string,
   input: Partial<CreateCreatorProfileInput>,
-  tenantId?: string,
+  tenantId: string,
 ): Promise<CreatorProfile | null> {
-  const resolvedTenantId = tenantId ?? 'default';
+  const resolvedTenantId = requireValidTenantId(tenantId);
   const { fields, values } = buildProfileUpdateClause(userId, input);
 
   try {

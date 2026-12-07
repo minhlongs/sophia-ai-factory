@@ -14,7 +14,9 @@
  */
 
 import { inngest } from '@/seed/inngest/client';
+import { isValidTenantId } from '@/seed/auth/tenant-validation';
 import { getD1 } from '@/seed/db/client';
+import { logger } from '@/seed/utils/logger-utility';
 import {
   reconcileDailyFinancials,
   runDailyFinancialReconciliation,
@@ -47,16 +49,26 @@ export const financialReconciliationCron = inngest.createFunction(
     });
 
     if (report.failedCount > 0) {
-      const failedResult = report.results.find((r) => !r.isReconciled);
-      await step.sendEvent('emit-reconciliation-alert', {
-        name: 'payout.reconcile.alert',
-        data: {
-          tenantId: 'sophia-global',
-          ledgerTotalCents: failedResult?.ledgerClaimedCents ?? 0,
-          batchTotalCents: failedResult?.externalConfirmedCents ?? 0,
-          diffCents: failedResult?.diffCents ?? 0,
-        },
-      });
+      const failedResults = report.results.filter((r) => !r.isReconciled);
+      for (const failedResult of failedResults) {
+        if (!isValidTenantId(failedResult.tenantId)) {
+          logger.error('[FinancialReconciliation] Missing or invalid tenantId; skipping reconcile alert emit', {
+            batchId: failedResult.batchId,
+            diffCents: failedResult.diffCents,
+          });
+          continue;
+        }
+
+        await step.sendEvent(`emit-reconciliation-alert-${failedResult.batchId}`, {
+          name: 'payout.reconcile.alert',
+          data: {
+            tenantId: failedResult.tenantId.trim(),
+            ledgerTotalCents: failedResult.ledgerClaimedCents,
+            batchTotalCents: failedResult.externalConfirmedCents,
+            diffCents: failedResult.diffCents,
+          },
+        });
+      }
     }
 
     return report;

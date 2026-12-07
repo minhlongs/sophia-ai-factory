@@ -19,7 +19,7 @@ vi.mock('@/seed/auth/better-auth-session', () => ({
   getCurrentUser: mocks.getCurrentUser,
 }));
 
-vi.mock('@/seed/auth/resolve-org-id', () => ({
+vi.mock('@/seed/auth/org-resolver', () => ({
   resolveOrgId: mocks.resolveOrgId,
 }));
 

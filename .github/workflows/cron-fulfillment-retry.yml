@@ -1,9 +1,6 @@
 name: Fulfillment Retry
 
 on:
-  schedule:
-    # Every 2 minutes — retry queued video fulfillments with backoff.
-    - cron: '*/2 * * * *'
   workflow_dispatch: {}
 
 permissions:

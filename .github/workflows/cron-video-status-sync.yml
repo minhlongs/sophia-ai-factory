@@ -1,9 +1,6 @@
 name: Video Status Sync
 
 on:
-  schedule:
-    # Every 5 minutes — poll pending HeyGen jobs to terminal state.
-    - cron: '*/5 * * * *'
   workflow_dispatch: {}
 
 permissions:

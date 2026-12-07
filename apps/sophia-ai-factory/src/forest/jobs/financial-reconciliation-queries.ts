@@ -72,20 +72,39 @@ export async function markBatchReconciliationFailed(
 
 export async function fetchUnreconciledBatches(
   db: D1Database,
-): Promise<Array<{ id: string; total_amount_cents: number }> | null> {
+): Promise<Array<{ id: string; total_amount_cents: number; tenant_id?: string | null }> | null> {
   try {
     const result = await db
       .prepare(
-        `SELECT id, total_amount_cents
+        `SELECT id, total_amount_cents, tenant_id
          FROM payout_batches
          WHERE status IN ('processing', 'pending')`,
       )
-      .all<{ id: string; total_amount_cents: number }>();
+      .all<{ id: string; total_amount_cents: number; tenant_id?: string | null }>();
     return result.results ?? [];
-  } catch (err) {
+  } catch (tenantColErr) {
+    const message = tenantColErr instanceof Error ? tenantColErr.message : String(tenantColErr);
+    if (message.includes('no such column: tenant_id')) {
+      try {
+        const legacyResult = await db
+          .prepare(
+            `SELECT id, total_amount_cents
+             FROM payout_batches
+             WHERE status IN ('processing', 'pending')`,
+          )
+          .all<{ id: string; total_amount_cents: number }>();
+        return legacyResult.results ?? [];
+      } catch (fallbackErr) {
+        logger.error(
+          '[FinancialReconciliation] Error fetching unreconciled batches',
+          fallbackErr instanceof Error ? fallbackErr : new Error(String(fallbackErr)),
+        );
+        return null;
+      }
+    }
     logger.error(
       '[FinancialReconciliation] Error fetching unreconciled batches',
-      err instanceof Error ? err : new Error(String(err)),
+      tenantColErr instanceof Error ? tenantColErr : new Error(message),
     );
     return null;
   }
