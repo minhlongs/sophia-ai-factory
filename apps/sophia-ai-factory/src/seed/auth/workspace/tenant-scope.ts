@@ -17,6 +17,25 @@ import {
 import { resolveClient } from './tenant-resolver';
 import { requireWorkspaceAccess, requireWorkspaceRole } from './access-verifier';
 
+async function workspaceExistsInDb(
+  client: ReturnType<typeof resolveClient>,
+  workspaceId: string,
+): Promise<boolean> {
+  const queries = [
+    'SELECT 1 FROM organizations WHERE id = ? LIMIT 1',
+    'SELECT 1 FROM org_members WHERE org_id = ? LIMIT 1',
+  ];
+  for (const sql of queries) {
+    try {
+      const row = await client.prepare(sql).bind(workspaceId).first();
+      if (row !== null && row !== undefined) return true;
+    } catch {
+      // table may not exist in minimal schemas; try fallback
+    }
+  }
+  return false;
+}
+
 /**
  * Executes a scoped callback within a verified workspace tenant boundary.
  * Supports interactive user sessions as well as background workers (Inngest / cron).
@@ -44,43 +63,10 @@ export async function withTenantScope<T>(
       ? await requireWorkspaceRole(workspaceId, userId, requiredRole, client)
       : await requireWorkspaceAccess(workspaceId, userId, client);
 
-    const scope: TenantScopeContext = {
-      workspaceId,
-      userId,
-      role: membership.role,
-      db: client,
-    };
-    return await fn(scope);
+    return await fn({ workspaceId, userId, role: membership.role, db: client });
   }
 
-  // Background worker context (no userId provided):
-  let exists = false;
-  try {
-    const orgRow = await client
-      .prepare('SELECT 1 FROM organizations WHERE id = ? LIMIT 1')
-      .bind(workspaceId)
-      .first();
-    if (orgRow !== null && orgRow !== undefined) {
-      exists = true;
-    }
-  } catch {
-    // organizations table query failed or not present, fallback
-  }
-
-  if (!exists) {
-    try {
-      const memberRow = await client
-        .prepare('SELECT 1 FROM org_members WHERE org_id = ? LIMIT 1')
-        .bind(workspaceId)
-        .first();
-      if (memberRow !== null && memberRow !== undefined) {
-        exists = true;
-      }
-    } catch {
-      // ignore fallback error
-    }
-  }
-
+  const exists = await workspaceExistsInDb(client, workspaceId);
   if (!exists) {
     logger.warn('[security] workspace_access_denied', {
       workspaceId,
@@ -107,11 +93,5 @@ export async function withTenantScope<T>(
     );
   }
 
-  const scope: TenantScopeContext = {
-    workspaceId,
-    role: backgroundRole,
-    db: client,
-  };
-
-  return await fn(scope);
+  return await fn({ workspaceId, role: backgroundRole, db: client });
 }
