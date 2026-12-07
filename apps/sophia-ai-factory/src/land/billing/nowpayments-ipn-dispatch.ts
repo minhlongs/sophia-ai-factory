@@ -41,8 +41,7 @@ export async function dispatchFinished(ipn: NowPaymentsIpnPayload, db?: D1Client
     logger.warn('[IPNDispatch] finished: missing invoice_id — falling through to subscription handler', {
       paymentId: ipn.payment_id,
     })
-    await throwOnError(handleFinished(ipn))
-    return true
+    return unwrapFinishedOutcome(handleFinished(ipn))
   }
 
   const lookup = lookupInvoice(invoiceId)
@@ -54,17 +53,15 @@ export async function dispatchFinished(ipn: NowPaymentsIpnPayload, db?: D1Client
         orderId: ipn.order_id,
         paymentId: ipn.payment_id,
       })
-      await throwOnError(handleFinished(ipn))
-      return true
+      return unwrapFinishedOutcome(handleFinished(ipn))
     }
     logger.warn('[IPNDispatch] finished: unknown invoice_id and no order_id', { invoiceId, paymentId: ipn.payment_id })
-    return true
+    return false
   }
 
   if (lookup.kind === 'one_time') {
     logger.info('[IPNDispatch] Routing to one-time handler', { invoiceId, skuId: lookup.sku.id })
-    await throwOnError(handleOneTimeFinished(ipn, lookup.sku))
-      return true
+    return unwrapFinishedOutcome(handleOneTimeFinished(ipn, lookup.sku))
   }
 
   // Subscription path: atomic lock in processNowPaymentsIpn (INSERT ON CONFLICT
@@ -73,8 +70,7 @@ export async function dispatchFinished(ipn: NowPaymentsIpnPayload, db?: D1Client
   // time, not in the IPN handler. The previous SELECT-based guard here ran
   // outside the atomic lock and introduced a TOCTOU race condition.
   logger.info('[IPNDispatch] Routing to subscription handler', { invoiceId, tier: lookup.tier })
-  await throwOnError(handleFinished(ipn))
-  return true
+  return unwrapFinishedOutcome(handleFinished(ipn))
 }
 
 // ── dispatchRefunded ──────────────────────────────────────────────────────────
@@ -124,6 +120,16 @@ export async function dispatchRefunded(ipn: NowPaymentsIpnPayload, db?: D1Client
   }
 
   await throwOnError(handleRefunded(ipn))
+}
+
+/**
+ * Unwrap a Result<boolean | void, E> promise, throwing on failure.
+ * Returns false only when the handler explicitly rejected the finished IPN.
+ */
+async function unwrapFinishedOutcome<E>(promise: Promise<Result<boolean | void, E>>): Promise<boolean> {
+  const result = await promise;
+  if (!result.ok) throw result.error;
+  return result.value !== false;
 }
 
 /**

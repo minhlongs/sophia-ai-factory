@@ -13,14 +13,25 @@
  * @module land/video/render/render-adapter
  */
 
-import { createHeyGenVideo, HEYGEN_API_URL } from '@/land/video/templates/heygen-helpers';
-import { shouldAllowRequest } from '@/seed/security/circuit-breaker';
+import {
+  createHeyGenVideo,
+  HEYGEN_STATUS_URL,
+  resolveHeyGenBreakerRef,
+  shouldRecordHeyGenHttpFailure,
+} from '@/land/video/templates/heygen-helpers';
+import {
+  recordFailure,
+  recordSuccess,
+  shouldAllowRequest,
+} from '@/seed/security/circuit-breaker';
+import { classifyError, classifyHttpStatus, FailureKind } from '@/seed/types/failure-kind';
 import { logger } from '@/seed/utils/logger-utility';
 
 export interface RenderSubmitInput {
   scriptBody: string;
   title: string;
   apiKey: string;
+  userId?: string;
   avatarId?: string;
   voiceId?: string;
 }
@@ -39,7 +50,7 @@ export interface RenderAdapter {
   readonly provider: string;
   submit(input: RenderSubmitInput): Promise<{ providerJobId: string }>;
   /** Single-shot status read. Polling cadence is the caller's decision. */
-  fetchStatus(providerJobId: string, apiKey: string): Promise<RenderStatusResult>;
+  fetchStatus(providerJobId: string, apiKey: string, userId?: string): Promise<RenderStatusResult>;
   /** Guarded media download. Rejects non-provider hosts, redirects, oversize. */
   downloadBytes(mediaUrl: string): Promise<Uint8Array>;
 }
@@ -134,6 +145,7 @@ export const heyGenRenderAdapter: RenderAdapter = {
       script: input.scriptBody,
       title: input.title,
       apiKey: input.apiKey,
+      userId: input.userId,
       avatarId: input.avatarId,
       voiceId: input.voiceId,
       // No callback_url: completion is observed by polling the provider API
@@ -143,17 +155,37 @@ export const heyGenRenderAdapter: RenderAdapter = {
     return { providerJobId: created.videoId };
   },
 
-  async fetchStatus(providerJobId: string, apiKey: string): Promise<RenderStatusResult> {
-    if (!shouldAllowRequest('heygen')) {
+  async fetchStatus(
+    providerJobId: string,
+    apiKey: string,
+    userId?: string,
+  ): Promise<RenderStatusResult> {
+    const breakerRef = resolveHeyGenBreakerRef(userId, apiKey);
+    if (!shouldAllowRequest('heygen', breakerRef)) {
       throw new Error('Circuit breaker open for HeyGen — too many failures');
     }
-    const res = await fetch(`${HEYGEN_API_URL}/video/${providerJobId}`, {
-      headers: { 'X-Api-Key': apiKey },
-      signal: AbortSignal.timeout(10_000),
-    });
+
+    const url = `${HEYGEN_STATUS_URL}?video_id=${encodeURIComponent(providerJobId)}`;
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        headers: { Accept: 'application/json', 'X-Api-Key': apiKey },
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch (err) {
+      const kind = classifyError(err);
+      recordFailure('heygen', kind === FailureKind.UNKNOWN ? FailureKind.NETWORK : kind, breakerRef);
+      throw err;
+    }
+
     if (!res.ok) {
+      if (shouldRecordHeyGenHttpFailure(res.status)) {
+        recordFailure('heygen', classifyHttpStatus(res.status), breakerRef);
+      }
       throw new Error(`HeyGen status ${res.status}`);
     }
+
+    recordSuccess('heygen', breakerRef);
     const json = (await res.json()) as {
       data?: {
         status?: string;

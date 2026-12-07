@@ -17,17 +17,17 @@ import { activateSubscriptionForOrg } from './nowpayments-subscription-activate'
 import { setupDatabaseAndContext } from './nowpayments-ipn-finished-context'
 import { checkCryptoPaidAmount } from './ipn-amount-check'
 
-export async function handleFinished(ipn: NowPaymentsIpnPayload): Promise<Result<void, IPNError>> {
+export async function handleFinished(ipn: NowPaymentsIpnPayload): Promise<Result<boolean | void, IPNError>> {
   try {
     const userId = await validateIpnAndGetUserId(ipn)
-    if (!userId) return success(undefined)
+    if (!userId) return success(false)
     const ctx = await setupDatabaseAndContext(ipn, userId)
-    if (!ctx) return success(undefined)
+    if (!ctx) return success(false)
     const { d1, db, tier, billingPeriod, periodEnd, now, orgId } = ctx
     await activateSubscriptionForOrg(orgId, userId, tier, billingPeriod, periodEnd, now, ipn, d1, db)
     await runPostActivationWorkflow(userId, tier, billingPeriod, periodEnd, orgId, ipn, d1, db)
     logger.info('[NOWPayments] Payment finished — subscription activated', { userId, orgId, tier, isLifetime: billingPeriod === 'lifetime', periodEnd, paymentId: ipn.payment_id })
-    return success(undefined)
+    return success(true)
   } catch (err) {
     return failure(new IPNError('HANDLE_FINISHED_FAILED', err))
   }
@@ -72,6 +72,24 @@ function resolveUserFromOrderAndConfig(
   pendingOrder: Awaited<ReturnType<typeof getOrderById>>,
 ): string | null {
   const parsedUserId = parseUserIdFromOrderId(ipn.order_id || '')
+  if (pendingOrder) {
+    if (pendingOrder.payment_method !== 'nowpayments') {
+      logger.warn('[NOWPayments] finished: pending_orders payment_method mismatch', {
+        orderId: ipn.order_id,
+        paymentMethod: pendingOrder.payment_method,
+        paymentId: ipn.payment_id,
+      })
+      return null
+    }
+    if (pendingOrder.status !== 'pending') {
+      logger.warn('[NOWPayments] finished: pending_orders status is not pending', {
+        orderId: ipn.order_id,
+        status: pendingOrder.status,
+        paymentId: ipn.payment_id,
+      })
+      return null
+    }
+  }
   if (!tierConfig) {
     if (!pendingOrder) {
       logger.warn('[NOWPayments] finished: unknown invoice_id and no pending_order match', {
@@ -81,7 +99,7 @@ function resolveUserFromOrderAndConfig(
       })
       return null
     }
-    if (parsedUserId && pendingOrder.user_id && parsedUserId !== pendingOrder.user_id) {
+    if (!pendingOrder.user_id || (parsedUserId && parsedUserId !== pendingOrder.user_id)) {
       logger.warn('[NOWPayments] finished: order_id user mismatch against pending_orders owner', {
         orderId: ipn.order_id,
         parsedUserId,
@@ -90,7 +108,7 @@ function resolveUserFromOrderAndConfig(
       })
       return null
     }
-    return pendingOrder.user_id || parsedUserId || null
+    return pendingOrder.user_id
   }
   if (!pendingOrder?.user_id) return parsedUserId || null
   if (parsedUserId && parsedUserId !== pendingOrder.user_id) {

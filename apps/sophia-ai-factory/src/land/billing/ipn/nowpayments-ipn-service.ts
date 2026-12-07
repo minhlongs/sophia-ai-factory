@@ -23,17 +23,17 @@ import { runOneTimePostPaymentEffects } from './one-time-post-payment-effects';
 export async function handleOneTimeFinished(
   ipn: NowPaymentsIpnPayload,
   sku: OneTimeSku,
-): Promise<Result<void, IPNError>> {
+): Promise<Result<boolean | void, IPNError>> {
   try {
     const userId = parseUserIdFromOrderId(ipn.order_id ?? '');
     if (!userId) {
       logger.warn('[IPN/OneTime] finished: cannot parse userId', { orderId: ipn.order_id, paymentId: ipn.payment_id });
-      return success(undefined);
+      return success(false);
     }
 
     const verification = await verifyPaymentAmountAndUnderpayment(ipn, sku, userId);
     if (!verification.ok) {
-      return success(undefined);
+      return success(false);
     }
 
     const expiresAt = Math.floor(addMonths(new Date(), sku.ttlMonths).getTime() / 1000);
@@ -66,7 +66,7 @@ export async function handleOneTimeFinished(
     // Non-fatal post-payment side effects (pending_orders, audit, auto-handover, fulfillment)
     await runOneTimePostPaymentEffects(ipn, sku, userId, purchaseId, expiresAt);
 
-    return success(undefined);
+    return success(true);
   } catch (err) {
     return failure(new IPNError('HANDLE_ONE_TIME_FINISHED_FAILED', err));
   }

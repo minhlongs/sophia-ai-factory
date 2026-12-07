@@ -16,6 +16,9 @@ import {
   heyGenRenderAdapter,
   sha256Hex,
 } from '../render-adapter';
+import { resolveHeyGenBreakerRef } from '@/land/video/templates/heygen-helpers';
+import { getState, reset } from '@/seed/security/circuit-breaker';
+import { CircuitState } from '@/seed/types/failure-kind';
 
 const MP4_PREFIX = new Uint8Array([
   0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d,
@@ -182,24 +185,60 @@ describe('heyGenRenderAdapter.downloadBytes', () => {
   });
 });
 
+describe('heyGenRenderAdapter.submit', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('submits render job via createHeyGenVideo with userId-scoped breaker', async () => {
+    const userId = 'u-adapter-submit';
+    const apiKey = 'key-adapter-submit';
+    const ref = resolveHeyGenBreakerRef(userId, apiKey);
+    reset('heygen', ref);
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        expect(url).toBe('https://api.heygen.com/v2/video/generate');
+        return Response.json({ data: { video_id: 'vid_sub_1' } });
+      }),
+    );
+
+    const out = await heyGenRenderAdapter.submit({
+      scriptBody: 'Hello render',
+      title: 'Demo',
+      apiKey,
+      userId,
+    });
+    expect(out).toEqual({ providerJobId: 'vid_sub_1' });
+    reset('heygen', ref);
+  });
+});
+
 describe('heyGenRenderAdapter.fetchStatus', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it('parses completed/failed/processing', async () => {
+  it('calls v1/video_status.get?video_id=... (never /v2/video/...) and parses completed/failed/processing', async () => {
+    const calledUrls: string[] = [];
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () =>
-        Response.json({ data: { status: 'completed', video_url: 'https://cdn.heygen.ai/a.mp4', duration: 9 } }),
-      ),
+      vi.fn(async (url: string) => {
+        calledUrls.push(url);
+        return Response.json({
+          data: { status: 'completed', video_url: 'https://cdn.heygen.ai/a.mp4', duration: 9 },
+        });
+      }),
     );
-    const done = await heyGenRenderAdapter.fetchStatus('vid_1', 'key_test');
+    const done = await heyGenRenderAdapter.fetchStatus('vid/1 2', 'key_test', 'u-status-parse');
     expect(done).toEqual({
       status: 'completed',
       mediaUrl: 'https://cdn.heygen.ai/a.mp4',
       durationSec: 9,
     });
+    expect(calledUrls).toEqual(['https://api.heygen.com/v1/video_status.get?video_id=vid%2F1%202']);
+    expect(calledUrls[0]).not.toContain('/v2/video/');
 
     vi.stubGlobal(
       'fetch',
@@ -207,12 +246,94 @@ describe('heyGenRenderAdapter.fetchStatus', () => {
         Response.json({ data: { status: 'failed', error: { message: 'avatar busy' } } }),
       ),
     );
-    const failed = await heyGenRenderAdapter.fetchStatus('vid_1', 'key_test');
+    const failed = await heyGenRenderAdapter.fetchStatus('vid_1', 'key_test', 'u-status-parse');
     expect(failed.status).toBe('failed');
     expect(failed.errorMessage).toBe('avatar busy');
 
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ data: { status: 'processing' } })));
-    const pending = await heyGenRenderAdapter.fetchStatus('vid_1', 'key_test');
+    const pending = await heyGenRenderAdapter.fetchStatus('vid_1', 'key_test', 'u-status-parse');
     expect(pending).toEqual({ status: 'processing' });
+
+    reset('heygen', resolveHeyGenBreakerRef('u-status-parse', 'key_test'));
+  });
+
+  it('does NOT trip circuit breaker on HTTP 401, 402, or 403', async () => {
+    const userId = 'u-adapter-auth';
+    const apiKey = 'key-adapter-auth';
+    const ref = resolveHeyGenBreakerRef(userId, apiKey);
+    reset('heygen', ref);
+
+    for (const status of [401, 402, 403]) {
+      vi.stubGlobal('fetch', vi.fn(async () => new Response('denied', { status })));
+      for (let i = 0; i < 6; i += 1) {
+        await expect(
+          heyGenRenderAdapter.fetchStatus('vid_auth', apiKey, userId),
+        ).rejects.toThrow(`HeyGen status ${status}`);
+      }
+      expect(getState('heygen', ref).state).toBe(CircuitState.CLOSED);
+      expect(getState('heygen', ref).failureCount).toBe(0);
+    }
+
+    reset('heygen', ref);
+  });
+
+  it('isolates 5xx circuit breaker per user so User A failing does not block User B', async () => {
+    const refA = resolveHeyGenBreakerRef('u-adapter-iso-a', 'key-a');
+    const refB = resolveHeyGenBreakerRef('u-adapter-iso-b', 'key-b');
+    reset('heygen', refA);
+    reset('heygen', refB);
+
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('down', { status: 503 })));
+    for (let i = 0; i < 6; i += 1) {
+      await expect(
+        heyGenRenderAdapter.fetchStatus('vid_a', 'key-a', 'u-adapter-iso-a'),
+      ).rejects.toThrow();
+    }
+    expect(getState('heygen', refA).state).toBe(CircuitState.OPEN);
+    await expect(
+      heyGenRenderAdapter.fetchStatus('vid_a', 'key-a', 'u-adapter-iso-a'),
+    ).rejects.toThrow('Circuit breaker open for HeyGen');
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ data: { status: 'processing' } })),
+    );
+    const resB = await heyGenRenderAdapter.fetchStatus('vid_b', 'key-b', 'u-adapter-iso-b');
+    expect(resB).toEqual({ status: 'processing' });
+
+    reset('heygen', refA);
+    reset('heygen', refB);
+  });
+
+  it('isolates 5xx circuit breaker per apiKey when userId is omitted and records network errors', async () => {
+    const keyA = 'adapter-byok-key-A';
+    const keyB = 'adapter-byok-key-B';
+    const refA = resolveHeyGenBreakerRef(undefined, keyA);
+    const refB = resolveHeyGenBreakerRef(undefined, keyB);
+    reset('heygen', refA);
+    reset('heygen', refB);
+
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      throw new TypeError('fetch failed');
+    }));
+    await expect(heyGenRenderAdapter.fetchStatus('vid_net', keyA)).rejects.toThrow('fetch failed');
+    expect(getState('heygen', refA).failureCount).toBe(1);
+
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('rate limited', { status: 429 })));
+    for (let i = 0; i < 5; i += 1) {
+      await expect(heyGenRenderAdapter.fetchStatus('vid_rl', keyA)).rejects.toThrow();
+    }
+    expect(getState('heygen', refA).state).toBe(CircuitState.OPEN);
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ data: { status: 'processing' } })),
+    );
+    await expect(heyGenRenderAdapter.fetchStatus('vid_b', keyB)).resolves.toEqual({
+      status: 'processing',
+    });
+
+    reset('heygen', refA);
+    reset('heygen', refB);
   });
 });
