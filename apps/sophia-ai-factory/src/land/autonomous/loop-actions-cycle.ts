@@ -20,6 +20,7 @@ import {
   AutonomousStateTransitionError,
 } from '@/tree/autonomous/state-machine';
 import { resolveDb, ensureTenantLoopState } from './loop-actions-db';
+import { authorizeAutonomousAction } from './loop-actions-auth';
 import { executeDueTasks } from './loop-actions-task-executor';
 import {
   validatePreCycleState,
@@ -34,15 +35,21 @@ import {
 export async function triggerAutonomousCycleAction(
   options: TriggerCycleOptions = {},
 ): Promise<AutonomousActionResult<AutonomousCycleTelemetry>> {
-  const tenantId = options.tenantId ?? 'default';
   const force = options.force ?? false;
   const availableMcu = options.availableMcu ?? 50000;
   const maxTokensPerCycle = options.maxTokensPerCycle ?? 50000;
   const cycleId = `cycle_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   const startTime = Date.now();
   const nowSec = Math.floor(startTime / 1000);
+  let tenantId = options.tenantId;
 
   try {
+    const auth = await authorizeAutonomousAction(options.tenantId);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    tenantId = auth.tenantId;
+
     const db = resolveDb(options.dbOverride);
     const current = await ensureTenantLoopState(db, tenantId);
 
@@ -74,6 +81,7 @@ export async function triggerAutonomousCycleAction(
       nowSec,
       current.id,
       current.version,
+      tenantId,
     );
     if (!acquired) {
       return { success: false, error: 'Failed to acquire execution lease: state was updated concurrently.' };

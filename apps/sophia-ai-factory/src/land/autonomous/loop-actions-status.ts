@@ -16,43 +16,50 @@ import type {
   AutonomousCockpitStatus,
 } from '@/seed/types/autonomous-engine';
 import { resolveDb, ensureTenantLoopState } from './loop-actions-db';
+import { authorizeAutonomousAction } from './loop-actions-auth';
 
 /**
  * Action: Query entire Autonomous Operations Cockpit state.
  */
 export async function getAutonomousLoopStatusAction(
-  tenantId: string = 'default',
+  tenantId?: string,
   dbOverride?: unknown,
 ): Promise<AutonomousActionResult<AutonomousCockpitStatus>> {
   try {
+    const auth = await authorizeAutonomousAction(tenantId);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const verifiedTenantId = auth.tenantId;
+
     const db = resolveDb(dbOverride);
-    const loopState = await ensureTenantLoopState(db, tenantId);
+    const loopState = await ensureTenantLoopState(db, verifiedTenantId);
 
     const tasksResult = await db
       .prepare(
         `SELECT * FROM autonomous_schedule_tasks
-         WHERE tenant_id = ?1 OR tenant_id = 'default'
+         WHERE tenant_id = ?1
          ORDER BY priority ASC, next_run_at ASC`,
       )
-      .bind(tenantId)
+      .bind(verifiedTenantId)
       .all<AutonomousScheduleTaskRow>();
 
     const runsResult = await db
       .prepare(
         `SELECT * FROM autonomous_cycle_runs
-         WHERE tenant_id = ?1 OR tenant_id = 'default'
+         WHERE tenant_id = ?1
          ORDER BY created_at DESC LIMIT 10`,
       )
-      .bind(tenantId)
+      .bind(verifiedTenantId)
       .all<AutonomousCycleRunRow>();
 
     const dlqResult = await db
       .prepare(
         `SELECT * FROM autonomous_dead_letter_queue
-         WHERE (tenant_id = ?1 OR tenant_id = 'default') AND status = 'dead'
+         WHERE tenant_id = ?1 AND status = 'dead'
          ORDER BY created_at DESC LIMIT 10`,
       )
-      .bind(tenantId)
+      .bind(verifiedTenantId)
       .all<AutonomousDeadLetterRow>();
 
     return {

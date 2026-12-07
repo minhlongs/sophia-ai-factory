@@ -33,6 +33,7 @@ export interface ClosedLoopConversionInput {
   attributionToken?: string;
   directPartnerCode?: string;
   subId?: string;
+  tenantId?: string;
 }
 
 export async function processClosedLoopConversion(
@@ -59,6 +60,7 @@ export async function processClosedLoopConversion(
       grossAmountCents: input.grossAmountCents,
       partnerCode: touchpoint.partnerCode,
       subId: input.subId,
+      tenantId: input.tenantId,
     });
 
     if (!recResult.success) {

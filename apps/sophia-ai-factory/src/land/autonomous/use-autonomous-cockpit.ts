@@ -33,7 +33,7 @@ export function useAutonomousCockpit({
   initialTasks,
   initialRecentRuns,
   initialDlqTasks,
-  tenantId = 'default',
+  tenantId,
 }: UseAutonomousCockpitProps) {
   const t = useTranslations('autonomous');
   const [isPending, startTransition] = useTransition();

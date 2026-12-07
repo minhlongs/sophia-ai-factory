@@ -9,7 +9,13 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
-import { getD1 } from '@/seed/db/client';
+import { resolveOrgId } from '@/seed/auth/resolve-org-id';
+import {
+  isValidTenantId,
+  hasForbiddenTenantOverrideKey,
+  hasForbiddenTenantQueryParam,
+} from '@/seed/auth/tenant-validation';
+import { createServerClient, getD1 } from '@/seed/db/client';
 import {
   listCreatorTemplates,
   createCreatorTemplate,
@@ -29,6 +35,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   if (!user?.id) {
     return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
   }
+  const url = new URL(request.url, 'http://localhost');
+  if (hasForbiddenTenantQueryParam(url)) {
+    return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+  }
   if (!CREATOR_MARKETPLACE_V2_ENABLED) {
     const unavailable = marketplaceTemporarilyUnavailableError();
     return NextResponse.json(
@@ -37,18 +47,25 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     );
   }
 
+  const orgId = await resolveOrgId(user.id, createServerClient());
+  if (!isValidTenantId(orgId)) {
+    return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+  }
+  const verifiedTenantId = orgId.trim();
+
   const db = await getD1();
   if (!db) {
     return NextResponse.json({ error: 'DATABASE_UNAVAILABLE' }, { status: 503 });
   }
 
-  const { searchParams } = new URL(request.url);
+  const { searchParams } = url;
   const statusParam = searchParams.get('status') as TemplateStatus | null;
   const limitParam = parseInt(searchParams.get('limit') ?? '20', 10);
   const offsetParam = parseInt(searchParams.get('offset') ?? '0', 10);
 
   try {
     const res = await listCreatorTemplates(db, user.id, {
+      tenantId: verifiedTenantId,
       status: statusParam ?? undefined,
       limit: limitParam,
       offset: offsetParam,
@@ -66,6 +83,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!user?.id) {
     return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
   }
+  const url = new URL(request.url, 'http://localhost');
+  if (hasForbiddenTenantQueryParam(url)) {
+    return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+  }
   if (!CREATOR_MARKETPLACE_V2_ENABLED) {
     const unavailable = marketplaceTemporarilyUnavailableError();
     return NextResponse.json(
@@ -74,16 +95,34 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
+  let body: Record<string, unknown>;
+  try {
+    const parsed = (await request.json()) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return NextResponse.json({ error: 'INVALID_REQUEST_BODY' }, { status: 400 });
+    }
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: 'INVALID_JSON' }, { status: 400 });
+  }
+
+  if (hasForbiddenTenantOverrideKey(body)) {
+    return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+  }
+
+  const orgId = await resolveOrgId(user.id, createServerClient());
+  if (!isValidTenantId(orgId)) {
+    return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+  }
+  const verifiedTenantId = orgId.trim();
+
   const db = await getD1();
   if (!db) {
     return NextResponse.json({ error: 'DATABASE_UNAVAILABLE' }, { status: 503 });
   }
 
   try {
-    const body = (await request.json()) as Record<string, unknown>;
-    const tenantId = (body.tenantId as string) || (user as { tenantId?: string }).tenantId || 'default';
-
-    const res = await createCreatorTemplate(db, user.id, tenantId, body as never);
+    const res = await createCreatorTemplate(db, user.id, verifiedTenantId, body as never);
 
     if (!res.success) {
       return NextResponse.json({ error: res.error }, { status: 400 });

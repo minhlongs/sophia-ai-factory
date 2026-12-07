@@ -4,6 +4,8 @@
  */
 
 import { calculatePartnerCommission } from '../affiliate-partner-service';
+import { isValidTenantId } from '@/seed/auth/tenant-validation';
+import { logger } from '@/seed/utils/logger-utility';
 import type { AffiliatePartnerRow } from '@/seed/types/affiliate';
 import type {
   CommissionWebhookPayload,
@@ -19,10 +21,17 @@ export async function recordTieredCommissionEntries(params: {
   activeSalesCount: number;
 }): Promise<{ entries: CommissionLedgerEntry[]; payableAt: number }> {
   const { db, partnerRow, payload, activeSalesCount } = params;
+  if (!isValidTenantId(payload.tenantId)) {
+    logger.warn('[AffiliateLedgerRecorder] Rejecting commission ledger write: missing or invalid tenantId', {
+      conversionEventId: payload.conversionEventId,
+      tenantId: payload.tenantId,
+    });
+    throw new Error('INVALID_TENANT_ID');
+  }
   const now = payload.timestamp ?? Date.now();
   const payableAt = calculatePayableTimestamp(now);
   const nowSec = Math.floor(now / 1000);
-  const tenantId = payload.tenantId || 'sophia-global';
+  const tenantId = payload.tenantId.trim();
   const offerId = payload.offerId || 'sophia_subscription';
   const entries: CommissionLedgerEntry[] = [];
 

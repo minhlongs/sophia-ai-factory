@@ -87,6 +87,7 @@ describe('E2E Commerce, Attribution & Affiliate Settlement Flow', () => {
       grossAmountCents: 10000, // $100.00
       attributionToken: videoMeta.attributionToken,
       subId: 'spring_drop',
+      tenantId: 'org_e2e_1',
     });
 
     expect(conversionResult.success).toBe(true);

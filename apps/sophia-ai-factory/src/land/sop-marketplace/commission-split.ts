@@ -6,6 +6,8 @@
  * 14-day payout hold covers refund window.
  */
 
+import { isValidTenantId } from '@/seed/auth/tenant-validation';
+
 const CREATOR_COMMISSION_PCT = 0.70;
 const PAYOUT_DELAY_MS = 14 * 24 * 60 * 60 * 1000; // 14-day hold for refund window
 
@@ -48,8 +50,10 @@ export async function recordSopSaleCommission(
 ): Promise<string> {
   if (!input.creatorId) throw new Error('creatorId is required');
   if (!input.licenseId) throw new Error('licenseId is required');
+  if (!isValidTenantId(input.tenantId)) throw new Error('Valid tenantId is required');
   if (input.priceCents < 0) throw new RangeError('priceCents must be non-negative');
 
+  const tenantId = input.tenantId.trim();
   const { commissionPct, creatorCents } = calculateCreatorCommission(input.priceCents);
   const id = crypto.randomUUID();
   const now = Date.now();
@@ -65,7 +69,7 @@ export async function recordSopSaleCommission(
     )
     .bind(
       id,
-      input.tenantId ?? 'default',
+      tenantId,
       input.creatorId,
       input.licenseId,
       input.priceCents,

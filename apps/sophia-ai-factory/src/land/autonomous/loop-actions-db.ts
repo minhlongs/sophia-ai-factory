@@ -12,7 +12,11 @@ import type { AutonomousLoopStateRow } from '@/seed/types/autonomous-engine';
  * Resolves active D1 database binding using createServerClient() (synchronous).
  */
 export function resolveDb(dbOverride?: unknown): D1Database {
-  if (dbOverride && typeof (dbOverride as D1Database).prepare === 'function') {
+  if (
+    process.env.NODE_ENV === 'test' &&
+    dbOverride &&
+    typeof (dbOverride as D1Database).prepare === 'function'
+  ) {
     if (
       'unwrap' in (dbOverride as Record<string, unknown>) &&
       typeof (dbOverride as { unwrap: () => D1Database }).unwrap === 'function'

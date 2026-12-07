@@ -18,6 +18,7 @@ const mockUser = { id: 'user-test-001', email: 'test@example.com' };
 
 const mockFreeListing = {
   id: 'listing-free-001',
+  tenant_id: 'test-org',
   creator_id: 'creator-001',
   sop_template_id: 'tpl-001',
   price_cents: 0,

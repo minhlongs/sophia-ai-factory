@@ -4,6 +4,8 @@
  * Convention: offer_id = 'sop_{templateId}' to distinguish from network offers.
  */
 
+import { isValidTenantId } from '@/seed/auth/tenant-validation';
+
 function generateCode(): string {
   const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
   let code = '';
@@ -17,12 +19,17 @@ export async function generateSopAffiliateLink(
   db: D1Database,
   userId: string,
   templateId: string,
-  tenantId = 'default'
+  tenantId: string
 ): Promise<{ code: string; id: string }> {
+  if (!isValidTenantId(tenantId)) {
+    throw new Error('Valid tenantId is required');
+  }
+  const verifiedTenantId = tenantId.trim();
+
   // Check if link already exists
   const existing = await db.prepare(
     `SELECT id, code FROM affiliate_links WHERE user_id = ?1 AND offer_id = ?2 AND tenant_id = ?3 LIMIT 1`
-  ).bind(userId, `sop_${templateId}`, tenantId).first<{ id: string; code: string }>();
+  ).bind(userId, `sop_${templateId}`, verifiedTenantId).first<{ id: string; code: string }>();
 
   if (existing) return existing;
 
@@ -33,7 +40,7 @@ export async function generateSopAffiliateLink(
   await db.prepare(`
     INSERT INTO affiliate_links (id, tenant_id, offer_id, user_id, code, campaign_name, created_at)
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-  `).bind(id, tenantId, `sop_${templateId}`, userId, code, `sop-referral`, now).run();
+  `).bind(id, verifiedTenantId, `sop_${templateId}`, userId, code, `sop-referral`, now).run();
 
   return { code, id };
 }
@@ -42,11 +49,16 @@ export async function getSopAffiliateLink(
   db: D1Database,
   userId: string,
   templateId: string,
-  tenantId = 'default'
+  tenantId: string
 ): Promise<{ code: string; id: string } | null> {
+  if (!isValidTenantId(tenantId)) {
+    throw new Error('Valid tenantId is required');
+  }
+  const verifiedTenantId = tenantId.trim();
+
   const row = await db.prepare(
     `SELECT id, code FROM affiliate_links WHERE user_id = ?1 AND offer_id = ?2 AND tenant_id = ?3 LIMIT 1`
-  ).bind(userId, `sop_${templateId}`, tenantId).first<{ id: string; code: string }>();
+  ).bind(userId, `sop_${templateId}`, verifiedTenantId).first<{ id: string; code: string }>();
   return row ?? null;
 }
 

@@ -4,6 +4,7 @@
  */
 
 import { logger } from '@/seed/utils/logger-utility';
+import { isValidTenantId } from '@/seed/auth/tenant-validation';
 
 export interface YouTubeWebhookPayload {
   videoId?: string;
@@ -52,12 +53,20 @@ export async function ingestYouTubePerformanceEvent(
   tenantId: string,
   merged: { views: number; likes: number; comments: number },
 ): Promise<void> {
+  if (!isValidTenantId(tenantId)) {
+    logger.warn('[youtube-notification] Skipping performance event: missing or invalid tenantId', {
+      videoId,
+      tenantId,
+    });
+    return;
+  }
+
   try {
     const { recordPerformanceEventIdempotent } = await import('@/tree/performance/events');
     const today = new Date().toISOString().slice(0, 10);
     await recordPerformanceEventIdempotent({
       id: `pevt_yt_${videoId}_${today}`,
-      workspaceId: tenantId || 'sophia-global',
+      workspaceId: tenantId.trim(),
       assetId: videoId,
       projectId: videoId,
       entityType: 'video',

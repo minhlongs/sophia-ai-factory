@@ -44,6 +44,7 @@ export interface CreateSopListingInput {
 
 export interface SopListing extends Required<CreateSopListingInput> {
   id: string;
+  tenant_id?: string;
   install_count: number;
   rating: number;
   created_at: number;

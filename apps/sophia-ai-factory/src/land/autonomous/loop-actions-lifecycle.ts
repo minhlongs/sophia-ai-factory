@@ -17,7 +17,7 @@ import { performLifecycleTransition } from './loop-lifecycle-transition';
  * Action: Start the autonomous execution loop (IDLE -> RUNNING).
  */
 export async function startAutonomousLoopAction(
-  tenantId: string = 'default',
+  tenantId?: string,
   dbOverride?: unknown,
 ): Promise<AutonomousActionResult<StateTransitionResult>> {
   return performLifecycleTransition(
@@ -33,7 +33,7 @@ export async function startAutonomousLoopAction(
  */
 export async function pauseAutonomousLoopAction(
   reason: string = 'Manual operator pause',
-  tenantId: string = 'default',
+  tenantId?: string,
   dbOverride?: unknown,
 ): Promise<AutonomousActionResult<StateTransitionResult>> {
   return performLifecycleTransition(
@@ -48,7 +48,7 @@ export async function pauseAutonomousLoopAction(
  * Action: Resume the autonomous execution loop from PAUSED to IDLE.
  */
 export async function resumeAutonomousLoopAction(
-  tenantId: string = 'default',
+  tenantId?: string,
   dbOverride?: unknown,
 ): Promise<AutonomousActionResult<StateTransitionResult>> {
   return performLifecycleTransition(
@@ -64,7 +64,7 @@ export async function resumeAutonomousLoopAction(
  */
 export async function emergencyHaltAutonomousLoopAction(
   reason: string = 'Emergency stop triggered by operator',
-  tenantId: string = 'default',
+  tenantId?: string,
   dbOverride?: unknown,
 ): Promise<AutonomousActionResult<StateTransitionResult>> {
   return performLifecycleTransition(
@@ -79,7 +79,7 @@ export async function emergencyHaltAutonomousLoopAction(
  * Action: Reset Circuit Breaker (CIRCUIT_BROKEN -> IDLE).
  */
 export async function resetAutonomousCircuitBreakerAction(
-  tenantId: string = 'default',
+  tenantId?: string,
   dbOverride?: unknown,
 ): Promise<AutonomousActionResult<StateTransitionResult>> {
   return performLifecycleTransition(
