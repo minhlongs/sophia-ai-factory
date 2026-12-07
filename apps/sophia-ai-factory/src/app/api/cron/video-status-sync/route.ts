@@ -19,6 +19,26 @@ import {
 
 export const dynamic = 'force-dynamic';
 
+async function syncPendingChunks(
+  db: D1Database,
+  pending: VideoRow[],
+  cutoff: number,
+  summary: SyncSummary,
+): Promise<void> {
+  for (let i = 0; i < pending.length; i += CONCURRENCY_LIMIT) {
+    const chunk = pending.slice(i, i + CONCURRENCY_LIMIT);
+    const results = await Promise.allSettled(
+      chunk.map((row) => processSyncRow(db, row, cutoff, summary)),
+    );
+    for (const r of results) {
+      if (r.status === 'rejected') {
+        summary.errors += 1;
+        logger.error('[video-status-sync] poll failed', r.reason instanceof Error ? r.reason : undefined);
+      }
+    }
+  }
+}
+
 export async function GET(req: NextRequest) {
   const authError = verifyCronAuth(req);
   if (authError) return authError;
@@ -48,30 +68,14 @@ export async function GET(req: NextRequest) {
 
     const pending = rows.results ?? [];
     summary.checked = pending.length;
-    const cutoff = Date.now() - TIMEOUT_MS;
-
-    for (let i = 0; i < pending.length; i += CONCURRENCY_LIMIT) {
-      const chunk = pending.slice(i, i + CONCURRENCY_LIMIT);
-      const results = await Promise.allSettled(
-        chunk.map((row) => processSyncRow(db!, row, cutoff, summary)),
-      );
-      for (const r of results) {
-        if (r.status === 'rejected') {
-          summary.errors += 1;
-          logger.error(
-            '[video-status-sync] poll failed',
-            r.reason instanceof Error ? r.reason : undefined,
-          );
-        }
-      }
-    }
+    await syncPendingChunks(db, pending, Date.now() - TIMEOUT_MS, summary);
 
     await recordCronRun(db, CRON_NAME, 'success');
     finishCronCheckIn(cronCtx, CRON_NAME);
     return NextResponse.json({ ok: true, ...summary });
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'unknown';
-    if (db) await recordCronRun(db, CRON_NAME, 'failure', msg);
+    await recordCronRun(db, CRON_NAME, 'failure', msg);
     logger.error('[video-status-sync] fatal', err instanceof Error ? err : undefined);
     failCronCheckIn(cronCtx, CRON_NAME, err);
     return NextResponse.json({ error: 'sync_failed' }, { status: 500 });

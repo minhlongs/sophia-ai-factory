@@ -46,6 +46,31 @@ function detectPilotCandidate(candidate: unknown): { isPilot: boolean; hasPilotS
   return { isPilot, hasPilotSku };
 }
 
+async function handlePilotOfflineCheckout(
+  body: unknown,
+  params: { userId: string; tier: Tier; promoCode?: string; customerEmail?: string },
+): Promise<NextResponse> {
+  if (params.promoCode) {
+    return NextResponse.json({ error: 'Promo codes cannot be combined with the 14-Day Paid Pilot offer' }, { status: 400 });
+  }
+  const consent = PilotConsentSchema.safeParse(body);
+  if (!consent.success) {
+    return NextResponse.json(
+      { code: 'PILOT_AGREEMENT_REQUIRED', error: 'Affirmative current pilot agreement acceptance is required' },
+      { status: 400 },
+    );
+  }
+  return dispatchManualPilotOfflineCheckout({
+    userId: params.userId,
+    tier: params.tier,
+    period: 'pilot_14d',
+    paymentMethod: 'offline_bank_transfer',
+    customerEmail: params.customerEmail,
+    agreement: consent.data.agreement,
+    orgId: consent.data.orgId,
+  });
+}
+
 export const POST = withRateLimit(async function POST(request: NextRequest) {
   try {
     const body: unknown = await request.json();
@@ -65,7 +90,6 @@ export const POST = withRateLimit(async function POST(request: NextRequest) {
     const { tier: rawTier, period: rawPeriod, paymentMethod: rawMethod, promoCode, customerEmail } = parsed.data;
     const paymentMethod = (rawMethod ?? 'nowpayments') as PaymentMethod;
     const tier = rawTier as Tier;
-
     if (!NOWPAYMENTS_TIERS[tier]) {
       return NextResponse.json({ error: `Unknown tier: ${tier}` }, { status: 400 });
     }
@@ -73,14 +97,10 @@ export const POST = withRateLimit(async function POST(request: NextRequest) {
     const userId = await getUserId(request);
     if (!userId) {
       return NextResponse.json(
-        {
-          error: 'Login required before checkout. Please sign in first.',
-          redirectTo: `/vi/login?next=${encodeURIComponent('/vi/pricing')}`,
-        },
+        { error: 'Login required before checkout. Please sign in first.', redirectTo: `/vi/login?next=${encodeURIComponent('/vi/pricing')}` },
         { status: 401 },
       );
     }
-
     if (!verifyCsrfToken(request)) {
       return NextResponse.json({ error: 'CSRF token missing or invalid' }, { status: 403 });
     }
@@ -93,25 +113,7 @@ export const POST = withRateLimit(async function POST(request: NextRequest) {
     }
 
     if (period === 'pilot_14d') {
-      if (promoCode) {
-        return NextResponse.json({ error: 'Promo codes cannot be combined with the 14-Day Paid Pilot offer' }, { status: 400 });
-      }
-      const consent = PilotConsentSchema.safeParse(body);
-      if (!consent.success) {
-        return NextResponse.json(
-          { code: 'PILOT_AGREEMENT_REQUIRED', error: 'Affirmative current pilot agreement acceptance is required' },
-          { status: 400 },
-        );
-      }
-      return await dispatchManualPilotOfflineCheckout({
-        userId,
-        tier,
-        period,
-        paymentMethod: 'offline_bank_transfer',
-        customerEmail,
-        agreement: consent.data.agreement,
-        orgId: consent.data.orgId,
-      });
+      return await handlePilotOfflineCheckout(body, { userId, tier, promoCode, customerEmail });
     }
 
     const dedupedResponse = await tryReusePendingOrder({ userId, tier, period, paymentMethod });
