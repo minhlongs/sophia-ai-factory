@@ -37,11 +37,11 @@ export async function handleLegacyCron(
 
     if (tableMissing) {
       logger.info('[scheduled-campaigns] Table not yet created — skipping');
-      return finishEmptyLegacyRun(d1, cronCtx, 'Table not yet available');
+      return await finishEmptyLegacyRun(d1, cronCtx, 'Table not yet available');
     }
 
     if (!schedules || schedules.length === 0) {
-      return finishEmptyLegacyRun(d1, cronCtx, 'No scheduled campaigns due');
+      return await finishEmptyLegacyRun(d1, cronCtx, 'No scheduled campaigns due');
     }
 
     if (fetchError) throw fetchError;

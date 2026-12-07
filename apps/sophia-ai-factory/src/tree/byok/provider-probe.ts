@@ -214,8 +214,8 @@ export async function probeProviderApiKey(
     const latencyMs = Date.now() - start;
     const status = resolveProviderHealthStatus({ hasKey: true, probeSuccess: res.ok, httpStatus: res.status });
     return res.ok
-      ? handleProbeSuccessResponse(provider, res, status, latencyMs, maskedKey)
-      : handleProbeFailureResponse(provider, res, status, latencyMs, maskedKey);
+      ? await handleProbeSuccessResponse(provider, res, status, latencyMs, maskedKey)
+      : await handleProbeFailureResponse(provider, res, status, latencyMs, maskedKey);
   } catch (err) {
     const latencyMs = Date.now() - start;
     const msg = err instanceof Error ? err.message : String(err);

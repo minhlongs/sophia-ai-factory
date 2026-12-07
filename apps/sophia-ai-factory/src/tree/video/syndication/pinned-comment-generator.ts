@@ -51,7 +51,9 @@ const PINNED_COMMENT_TEMPLATES = {
 
 export function generatePinnedComment(input: GeneratePinnedCommentInput): PinnedCommentSpec {
   const { productName, trackedUrl, niche, vanityCoupon, locale = 'en' } = input;
-  const tpl = PINNED_COMMENT_TEMPLATES[niche][locale];
+  const nicheKey = niche === 'crypto_global' ? 'crypto_global' : 'saas_global';
+  const localeKey = locale === 'en' ? 'en' : 'vi';
+  const tpl = PINNED_COMMENT_TEMPLATES[nicheKey][localeKey];
   const cta = tpl.cta(productName);
   const codePart = vanityCoupon ? `\n🔑 ${tpl.codeLabel}: ${vanityCoupon}` : '';
   const linkPart = `👉 ${tpl.linkLabel}: ${trackedUrl}`;
