@@ -3,7 +3,15 @@
 > **Open-Core Dual-License Architecture** (`Apache-2.0` Community Core + `Sophia Commercial / FSL-1.1` Enterprise & Cloud Modules)
 > **Official Managed Cloud SaaS:** [https://sophia-ai-factory.agencyos-openclaw.workers.dev](https://sophia-ai-factory.agencyos-openclaw.workers.dev) | **Pricing & Enterprise Licensing:** [https://sophia-ai-factory.agencyos-openclaw.workers.dev/pricing](https://sophia-ai-factory.agencyos-openclaw.workers.dev/pricing)
 
-**Sophia AI Factory** is an edge-native, bilingual (Vietnamese + English) autonomous AI video production and affiliate revenue engine built on **Next.js 16**, **Cloudflare Workers / D1 / R2 / KV**, and **Inngest**.
+**Sophia AI Factory** is an edge-native, bilingual (Vietnamese + English) **Autonomous AI Affiliate Video Factory** built on **Next.js 16**, **Cloudflare Workers / D1 / R2 / KV**, and **Inngest**.
+
+### 🎯 Product Scope (Affiliate AI Video Factory ONLY)
+1. **BYOK AI Video Studio** — script → voice → avatar/video render (OpenRouter, ElevenLabs, HeyGen, D-ID)
+2. **Short-Form Video Distribution** — YouTube Shorts, TikTok, Instagram Reels + `@Sophia_Bbot` Telegram ops
+3. **Affiliate Link Attribution, Conversion Tracking & Payouts** — including Partner-Resell Kit
+4. **SaaS Billing & Onboarding** — Setup Wizard (BYOK), NOWPayments USDT primary, PayOS VN optional backup
+
+> **Out of Scope / Deprecated:** Generic "Creative Economy OS" sprawl, blog/article-factory CMS, e-commerce digital-product storefronts, Shopify/WooCommerce/WordPress integrations, B2B cold-lead scraping (Apollo/Hunter), Mastodon/generic text social networks, and creator marketplaces.
 
 ---
 

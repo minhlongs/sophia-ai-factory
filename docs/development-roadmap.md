@@ -1,10 +1,12 @@
 # Development Roadmap — Sophia AI Factory
 
 > Product milestones and progress tracking (2026)
+> **Product North Star (NON-NEGOTIABLE — 2026-12-07):** Sophia AI Factory is **STRICTLY an Autonomous AI Affiliate Video Factory ONLY**: (1) BYOK AI Video Studio (OpenRouter / ElevenLabs / HeyGen / D-ID), (2) Short-Form Video Distribution (YouTube Shorts, TikTok, Instagram Reels + `@Sophia_Bbot`), (3) Affiliate Link Attribution, Conversion Tracking & Payouts (incl. Partner-Resell Kit), (4) SaaS Billing & Onboarding (Setup Wizard, NOWPayments USDT primary, PayOS VN backup).
+> **OUT OF SCOPE / DEPRECATED (Frozen Legacy — Do Not Expand):** Generic "Creative Economy OS" sprawl, blog/`article-factory` publishing, e-commerce digital-product storefronts, Shopify/WooCommerce/WordPress integrations, B2B cold-lead scraping (Apollo/Hunter), Mastodon/generic text social networks, and creator/integrations marketplaces.
 
-**Last Updated:** 2026-10-08 (Social Direct Publisher & OAuth Cockpit Shipped — Web Crypto HKDF vault, OCC lock, TikTok/YouTube/IG adapters, pacing engine, Obsidian Cyber-Glass cockpit, 44/44 vitests passing)
+**Last Updated:** 2026-12-07 (Strict Affiliate-Video-Only realignment + canonical URL `https://sophia-ai-factory.agencyos-openclaw.workers.dev`)
 **Target:** $1M ARR, 100/100 a16z solo company score
-**Go-Live Shipped (2026-05-03):** Production deployment https://sophia.agencyos.network (SHA 5b1f711f). GAP1: Magic-link E2E validation PASS (setup-wizard cookie chain verified, 5 regression tests). GAP2: Self-serve checkout (public /pricing monthly+yearly, NOWPayments invoice, PayOS VN QR, idempotent IPN, atomic D1 tier upgrade, bilingual receipt email VAT 10%, dashboard period_end). GAP3: Mission control handover (durable D1 email outbox, /onboarding 3-step resumable, D1 API keys, mission control widget, public /status page 90d uptime, D+1/D+7 lifecycle emails). Infrastructure: 9 smoke tests PASS (200 HTTP), 4431 tests 100% pass, build < 10s, 0 TS errors.
+**Go-Live Shipped (2026-05-03):** Production deployment https://sophia-ai-factory.agencyos-openclaw.workers.dev (SHA 5b1f711f). GAP1: Magic-link E2E validation PASS (setup-wizard cookie chain verified, 5 regression tests). GAP2: Self-serve checkout (public /pricing monthly+yearly, NOWPayments invoice, PayOS VN QR, idempotent IPN, atomic D1 tier upgrade, bilingual receipt email VAT 10%, dashboard period_end). GAP3: Mission control handover (durable D1 email outbox, /onboarding 3-step resumable, D1 API keys, mission control widget, public /status page 90d uptime, D+1/D+7 lifecycle emails). Infrastructure: 9 smoke tests PASS (200 HTTP), 4431 tests 100% pass, build < 10s, 0 TS errors.
 
 ---
 
@@ -64,11 +66,11 @@ Plan: `plans/260517-0310-next-sweep-inngest-export-hardening-playbook/` · Produ
 | Phase | Status | Completion | Details |
 |-------|--------|-----------|---------|
 | **P01: Inngest `video_jobs` Chain Deprecation** | ✅ DONE | 2026-05-17 | Audit confirmed chain dormant. Path C executed: removed from Inngest serve handler, ADR 0007 committed. No prod regression. Commit `4bca4710`. |
-| **P02: `lead:export` Mission Beta → Live** | ✅ DONE | 2026-05-17 | Apollo bulk integration via BYOK (stub fallback). CSV RFC 4180 escaped. 6+ vitest cases. Command-registry status flipped live. Commit `4bca4710`. |
+| **P02: `lead:export` Mission Beta → Live *(LEGACY — OUT OF SCOPE / DEPRECATED)*** | ✅ DONE *(Frozen)* | 2026-05-17 | Historical Apollo bulk integration via BYOK (stub fallback). **DEPRECATED / OUT OF SCOPE** under Affiliate-Video-Only doctrine — do not expand. Commit `4bca4710`. |
 | **P03: 10-Layer Hardening Sweep** | ✅ DONE | 2026-05-17 | Per-layer audit (L1-L10) completed. Logger PII redaction + verify-d1-backup.sh shipped. Honest score preserved 87.5/100 per doctrine v1.28.1. Commit `4bca4710`. |
 | **P04: Operator Playbook Bundle** | ✅ DONE | 2026-05-17 | 4 docs under `docs/operator-playbook/`: smoke-test-walkthrough (bilingual), blog-content-brief (10 articles), pricing-trial-matrix, phase-06-prep-checklist. No code; published. |
 
-**Verification:** 4431/4431 tests pass (4431 vs prior 4428 = +3 from logger + BYOK tests), 0 TS errors, production SHA `4bca4710` live at https://sophia.agencyos.network (HTTP 200, verified).
+**Verification:** 4431/4431 tests pass (4431 vs prior 4428 = +3 from logger + BYOK tests), 0 TS errors, production SHA `4bca4710` live at https://sophia-ai-factory.agencyos-openclaw.workers.dev (HTTP 200, verified).
 
 ---
 
@@ -87,7 +89,7 @@ Plan: `plans/260516-1948-raas-zero-bug-handover/` · Handover doc: `plans/report
 | **P06: Final Handover Sign-Off** | ✅ DONE | 2026-05-16 | Bilingual handover doc shipped. Matrix close 17 PASS / 0 FAIL / 4 PARTIAL. Residual drift fix on Master tier `uptime_sla`. |
 | **P10: Telegram Command Surface** | ✅ DONE | 2026-05-17 | Honest-pivot clarification: "18 AI commands via REST API; Telegram bot offers guided campaign flow." Copy updated to reflect operator-guided model vs AI-autonomous. Commit `bd674ad8`. |
 | **P12: Workflow Diagram** | ✅ DONE | 2026-05-17 | Profit step renamed to "Track Revenue" for clarity. Diagram matches actual customer flow. Commit `b642b897`. |
-| **P05/P09: Apollo + Hunter Integration** | ✅ DONE | 2026-05-17 | `lead:find` + `lead:enrich` handlers BYOK-aware. ApolloClient + HunterClient extended via ByokProvider. 12 new test cases; tenant isolation verified. Commit `b642b897`. |
+| **P05/P09: Apollo + Hunter Integration *(LEGACY — OUT OF SCOPE / DEPRECATED)*** | ✅ DONE *(Frozen)* | 2026-05-17 | Historical `lead:find` + `lead:enrich` handlers. **DEPRECATED / OUT OF SCOPE** under Affiliate-Video-Only doctrine — do not expand. Commit `b642b897`. |
 | **P27: Video Render Benchmark** | ✅ DONE | 2026-05-17 | Migration 0113 adds `videos.completed_at`. New aggregator module + `/api/admin/video-render-benchmark` endpoint. 7 test cases. Initial commit targeted wrong table (video_jobs); fixed in `9f40a39b` to production `videos` table. |
 
 **Verification (RaaS Zero-Bug final):** 4366/4398 tests pass (32 skipped), 0 TS errors, build exit 0, production SHA match `c7aab382`. Code review PASS 9.5/10 (independent). No-tech doctrine v1.28.1 preserved end-to-end.
@@ -106,7 +108,7 @@ Plan: `plans/260516-1948-raas-zero-bug-handover/` · Handover doc: `plans/report
 | **W20-P04: Account Self-Service** | ✅ DONE | 2026-05-10 | Editable email + "Update Email" → POST `/api/account/change-email` writes single-use token to Better Auth `verification` table, mails bilingual confirmation link to NEW address; GET `/verify` validates + UPDATEs `user.email`. Race-safe at verify time. "Export Data" wires existing GDPR export endpoint. Commit `1577e1e7`. **DELETE flow deferred to Wave 21.** |
 | **W20-P05: Schema Rename** | ✅ DONE | 2026-05-10 | `publishing_jobs.video_job_id → video_id` (10 source files + 2 test files swept). `engine_missions.video_job_id` intentionally untouched. Migration `0101` rewritten as idempotent CREATE during deploy (discovery: `publishing_jobs` table never applied to remote D1). Commit `33999bcd`. |
 
-**Verification (Wave 20 final):** 3129/3129 tests pass, 0 TS errors, build exit 0. All 5 phases SHA-verified GREEN against `https://sophia.agencyos.network`.
+**Verification (Wave 20 final):** 3129/3129 tests pass, 0 TS errors, build exit 0. All 5 phases SHA-verified GREEN against `https://sophia-ai-factory.agencyos-openclaw.workers.dev`.
 
 **Last Updated:** 2026-05-10 (Wave 20 closed)
 
@@ -182,7 +184,7 @@ Plan: `plans/260516-1948-raas-zero-bug-handover/` · Handover doc: `plans/report
 |-------|--------|-----------|---------|
 | **Q1-P1: RaaS Core** | ✅ DONE | 2026-02-01 | Mission pipeline, D1 database, Better Auth |
 | **Q1-P2: MCU Billing** | ✅ DONE | 2026-02-15 | Tiers (Starter→Master), NOWPayments integration |
-| **Q1-P3: Cloudflare Migration** | ✅ DONE | 2026-03-24 | Workers + D1 + R2, sophia.agencyos.network |
+| **Q1-P3: Cloudflare Migration** | ✅ DONE | 2026-03-24 | Workers + D1 + R2, sophia-ai-factory.agencyos-openclaw.workers.dev |
 | **Q1-P4: Security Audit** | ✅ DONE | 2026-03-26 | Score 83→97/100 (HSTS, CSP, tenant isolation) |
 | **Q1-P5: a16z 100/100** | ✅ DONE | 2026-04-15 | Solopreneur-first, async ops, SEO, viral growth |
 
@@ -232,7 +234,7 @@ Plan: `plans/260516-1948-raas-zero-bug-handover/` · Handover doc: `plans/report
 ### Sophia Factory RaaS Solo Summary
 - **Total:** 4,622 LOC, 854 tests (100% pass)
 - **Architecture:** BYOK (clients bring own API keys) + tier metering + admin control + self-serve dashboard
-- **Production URL:** https://sophia.agencyos.network (HTTP 200 ✅)
+- **Production URL:** https://sophia-ai-factory.agencyos-openclaw.workers.dev (HTTP 200 ✅)
 - **Commits:** 4 PRs merged to main
 
 ---
@@ -511,22 +513,22 @@ Plan: `plans/260516-1948-raas-zero-bug-handover/` · Handover doc: `plans/report
 - [ ] Cost attribution per feature (MCU → margin)
 
 ### Agent Autonomy Improvements
-- [ ] CMO auto-publishing blog posts (scheduled cadence)
-- [ ] CSO auto-outreach campaigns (lead scoring)
+- ~~CMO auto-publishing blog posts (scheduled cadence)~~ — **OUT OF SCOPE / DEPRECATED** (short-form affiliate video only)
+- ~~CSO auto-outreach campaigns (lead scoring)~~ — **OUT OF SCOPE / DEPRECATED** (no B2B cold-lead scraping/outreach)
 - [ ] COO auto-ticket response (support chatbot)
 - [ ] CTO auto-security patch (vulnerability remediation)
 
 ### Scale Infrastructure
 - [ ] Multi-region D1 replica for DR
 - [ ] Edge compute optimization (Workers KV for session cache)
-- [ ] Async queue system (Bull for long-running missions)
+- [ ] Async queue system (Inngest durable workflows for long-running video jobs)
 - [ ] Webhook retry strategy with exponential backoff
 
 ### Customer Features
-- [ ] Custom integrations marketplace
+- ~~Custom integrations marketplace~~ — **OUT OF SCOPE / DEPRECATED** (no creator/integrations marketplace)
 - [ ] White-label branding (MASTER tier)
 - [ ] Team collaboration (multi-user orgs)
-- [ ] Advanced reporting + export (CSV/PDF)
+- [ ] Advanced affiliate-video reporting + export (CSV/PDF)
 
 ---
 
@@ -622,7 +624,7 @@ Plan: `plans/260516-1948-raas-zero-bug-handover/` · Handover doc: `plans/report
 | **2026-05-03** | **GAP1: Magic-Link E2E Validation (cookie chain verified, setup-wizard go-live unblocked)** | **✅ SHIPPED** |
 | **2026-05-03** | **GAP2: Self-Serve Checkout (public /pricing, NOWPayments invoice, PayOS VN, idempotent IPN, atomic tier upgrade, bilingual receipt VAT 10%, period_end widget)** | **✅ SHIPPED** |
 | **2026-05-03** | **GAP3: Mission Control Handover (durable email outbox, /onboarding 3-step resumable, D1 API keys, mission widget, /status page 90d uptime, D+1/D+7 emails)** | **✅ SHIPPED** |
-| **2026-05-03** | **MILESTONE: Sophia AI Factory Go-Live Production Deploy** — SHA 5b1f711f deployed to https://sophia.agencyos.network. 9 smoke tests PASS (all 200 HTTP). 2546 tests 100% pass, 31 skipped. Build < 10s, 0 TS errors. All gaps closed. Production-ready for customer onboarding. | **✅ COMPLETE** |
+| **2026-05-03** | **MILESTONE: Sophia AI Factory Go-Live Production Deploy** — SHA 5b1f711f deployed to https://sophia-ai-factory.agencyos-openclaw.workers.dev. 9 smoke tests PASS (all 200 HTTP). 2546 tests 100% pass, 31 skipped. Build < 10s, 0 TS errors. All gaps closed. Production-ready for customer onboarding. | **✅ COMPLETE** |
 | **2026-05-13** | **Admin Ops Consistency Batch** — support contact standardized to `support@mekongmind.com`, customer billing docs aligned to NOWPayments + PayOS, admin-ops source-of-truth pack added, release workflow corrected to current green contract. | **✅ COMPLETE** |
 | **2026-05-28** | **Agent Orchestration Upgrade** — Phase 1-3: D1-native checkpoint/resume, fleet spawner circuit breaker + bounded exponential retry, typed prompt contracts with Zod validation, 100% tests pass. | **✅ COMPLETE** |
 | **2026-06-18** | **SOC 2 Type I Evidence Pack Finalized** — Auditor selected (Barr Advisory), controls walkthrough complete, vendor SOC2 reports collected (AWS, Cloudflare, Resend, Sentry, Stripe, Upstash), evidence index published. | **✅ COMPLETE** |
@@ -651,7 +653,7 @@ All decisions documented in `.sophia-factory/journal/` for audit trail.
 
 ## Current Status Summary (2026-09-21)
 
-**Production Status:** ✅ LIVE — https://sophia.agencyos.network (CF Workers + D1 + R2)
+**Production Status:** ✅ LIVE — https://sophia-ai-factory.agencyos-openclaw.workers.dev (CF Workers + D1 + R2)
 **Production SHA:** `287b2c28` (M1-M4 Real Logic Certification Suite + Migration 0281)
 
 **Completed Milestones (Q3 2026):**
