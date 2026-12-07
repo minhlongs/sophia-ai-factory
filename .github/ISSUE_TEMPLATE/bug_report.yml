@@ -13,7 +13,7 @@ body:
       label: Sophia Edition
       options:
         - Community Self-Hosted (Apache-2.0)
-        - Sophia Managed Cloud (sophia.agencyos.network)
+        - Sophia Managed Cloud (sophia-ai-factory.agencyos-openclaw.workers.dev)
         - Enterprise / Master Licensed ($4,999)
     validations:
       required: true

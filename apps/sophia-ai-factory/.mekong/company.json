@@ -5,7 +5,7 @@
   "stage_label": "Zero → Problem-Solution Fit",
   "stage_as_of": "2026-10-17",
   "founded": "2026-03 (repository profile; legal establishment date not verified)",
-  "domain": "sophia.agencyos.network",
+  "domain": "sophia-ai-factory.agencyos-openclaw.workers.dev",
   "region": "Vietnam first; Southeast Asia expansion only after validation",
   "industry": "Open-Core AI SaaS / AI Video Production / Revenue-as-a-Service (RaaS)",
   "model": "Open-Core Dual-License: Apache-2.0 Community Core + Sophia Commercial / FSL-1.1 Cloud SaaS & Enterprise RaaS",
@@ -26,7 +26,7 @@
         "edition_flag": "SOPHIA_EDITION=cloud",
         "license": "Sophia Commercial License (FSL-1.1-style, see LICENSE-COMMERCIAL.md)",
         "price": "BASIC $199/mo | PREMIUM $399/mo | ENTERPRISE $799/mo",
-        "distribution": "https://sophia.agencyos.network",
+        "distribution": "https://sophia-ai-factory.agencyos-openclaw.workers.dev",
         "scope": "Fully managed Cloudflare Workers edge deployment, 24/7 Inngest durable queues, Direct Social Publisher Cockpit (/dashboard/social-publisher with anti-detection pacing and OCC killswitches), Growth Triad v14 (Thompson Sampling MAB + Half-Kelly allocator), and automated affiliate payouts.",
         "target": "Non-technical CEOs, growing agencies, and marketing teams."
       },
@@ -159,7 +159,7 @@
       "paying_customers": 0,
       "total_users": "Unvalidated in production ledger",
       "deployment_status": "Live & verified on Cloudflare Workers edge",
-      "production_url": "https://sophia.agencyos.network"
+      "production_url": "https://sophia-ai-factory.agencyos-openclaw.workers.dev"
     },
     "targets_next_six_months": [
       "Close and onboard the first paying customer through the real payment, tier activation, BYOK setup, and first-video path.",

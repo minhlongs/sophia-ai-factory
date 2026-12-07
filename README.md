@@ -1,7 +1,7 @@
 # Sophia AI Factory — Autonomous AI Video & Revenue-as-a-Service (RaaS) Platform
 
 > **Open-Core Dual-License Architecture** (`Apache-2.0` Community Core + `Sophia Commercial / FSL-1.1` Enterprise & Cloud Modules)
-> **Official Managed Cloud SaaS:** [https://sophia.agencyos.network](https://sophia.agencyos.network) | **Pricing & Enterprise Licensing:** [https://sophia.agencyos.network/pricing](https://sophia.agencyos.network/pricing)
+> **Official Managed Cloud SaaS:** [https://sophia-ai-factory.agencyos-openclaw.workers.dev](https://sophia-ai-factory.agencyos-openclaw.workers.dev) | **Pricing & Enterprise Licensing:** [https://sophia-ai-factory.agencyos-openclaw.workers.dev/pricing](https://sophia-ai-factory.agencyos-openclaw.workers.dev/pricing)
 
 **Sophia AI Factory** is an edge-native, bilingual (Vietnamese + English) autonomous AI video production and affiliate revenue engine built on **Next.js 16**, **Cloudflare Workers / D1 / R2 / KV**, and **Inngest**.
 
@@ -23,7 +23,7 @@ Looking for managed Cloudflare edge hosting, Inngest durable workflow execution,
 | **White-Label Agency Subaccount Portal & Custom Domains** | 🔒 Enterprise | ✅ **Included (ENTERPRISE)** | ✅ Unlocked via `RAAS_LICENSE_KEY` |
 | **Cryptographic Merkle IPO Audit Vault & 10-Gate Handover** | 🔒 Enterprise | ✅ **Included (ENTERPRISE)** | ✅ Unlocked via `RAAS_LICENSE_KEY` |
 
-👉 **[Start on Sophia Cloud](https://sophia.agencyos.network/pricing)** | **[Self-Hosting Guide (`docs/SELF_HOSTING.md`)](docs/SELF_HOSTING.md)**
+👉 **[Start on Sophia Cloud](https://sophia-ai-factory.agencyos-openclaw.workers.dev/pricing)** | **[Self-Hosting Guide (`docs/SELF_HOSTING.md`)](docs/SELF_HOSTING.md)**
 
 ---
 

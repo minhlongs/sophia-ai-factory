@@ -13,7 +13,7 @@ Vietnamese SMBs searching for "tạo video AI" and related keywords.
 
 ## Steps
 
-1. Audit current landing page (sophia.agencyos.network)
+1. Audit current landing page (sophia-ai-factory.agencyos-openclaw.workers.dev)
 2. Add Vietnamese SEO content: hero, features, pricing, testimonials
 3. Create 5 blog posts targeting keywords:
    - "tạo video AI tự động"

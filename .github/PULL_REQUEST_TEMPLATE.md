@@ -42,7 +42,7 @@ Required reading: apps/sophia-ai-factory/.claude/rules/sophia-deploy-verify.md
 
 ```
 # Paste smoke test command(s) + observed output, e.g.
-# curl -sI https://sophia.agencyos.network/api/<path> | head -3
+# curl -sI https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/<path> | head -3
 ```
 
 ## Test discipline (INC-2026-03 lesson)
