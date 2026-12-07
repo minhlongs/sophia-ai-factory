@@ -35,16 +35,24 @@ function isSafeHttpsPublicUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl);
     if (parsed.protocol !== 'https:') return false;
-    const host = parsed.hostname.toLowerCase();
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '');
     if (
+      !host ||
       host === 'localhost' ||
+      host.endsWith('.localhost') ||
+      host.endsWith('.internal') ||
+      host.endsWith('.local') ||
+      host === '::' ||
       host === '::1' ||
-      host === '[::1]' ||
+      host.startsWith('0.') ||
       host.startsWith('127.') ||
       host.startsWith('10.') ||
       host.startsWith('169.254.') ||
       host.startsWith('192.168.') ||
       /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
+      /^100\.(6[4-9]|[7-9]\d|1[0-1]\d|12[0-7])\./.test(host) ||
+      /^f[cd][0-9a-f]{2}:/.test(host) ||
+      /^fe[89ab][0-9a-f]:/.test(host) ||
       host.includes('::ffff:')
     ) {
       return false;
