@@ -55,7 +55,8 @@ async function queryOffersFromD1(
       binds.push(wildcard, wildcard);
     }
 
-    const orderClause = SORT_ORDER_SQL[options.sortBy ?? 'epc'] ?? SORT_ORDER_SQL.epc;
+    const sortKey = options.sortBy ?? 'epc';
+    const orderClause = Object.hasOwn(SORT_ORDER_SQL, sortKey) ? SORT_ORDER_SQL[sortKey] : SORT_ORDER_SQL.epc;
     query += ` ${orderClause} LIMIT ? OFFSET ?`;
     binds.push(limit, offset);
 
@@ -95,7 +96,8 @@ function queryOffersFromSeed(
     filtered = filtered.filter((p) => p.programName.toLowerCase().includes(q) || p.commissionTerms.toLowerCase().includes(q));
   }
 
-  const comparator = SORT_COMPARATORS[options.sortBy ?? 'epc'] ?? SORT_COMPARATORS.epc;
+  const sortKey = options.sortBy ?? 'epc';
+  const comparator = Object.hasOwn(SORT_COMPARATORS, sortKey) ? SORT_COMPARATORS[sortKey] : SORT_COMPARATORS.epc;
   filtered.sort(comparator);
 
   return { offers: filtered.slice(offset, offset + limit), total: filtered.length };

@@ -24,24 +24,42 @@ export const GET = withRateLimit(handleCheckoutGet, {
   config: { intervalMs: 60000, maxRequests: 10 },
 });
 
+const PilotConsentSchema = z.object({
+  agreement: z.object({
+    accepted: z.literal(true),
+    version: z.string(),
+    hash: z.string().regex(/^[0-9a-f]{64}$/),
+    locale: z.enum(['vi', 'en']),
+    channel: z.enum(['web_checkout', 'pricing_banner', 'api_checkout']).optional(),
+  }),
+  orgId: z.string().trim().min(1).max(200).optional(),
+});
+
+function detectPilotCandidate(candidate: unknown): { isPilot: boolean; hasPilotSku: boolean } {
+  if (typeof candidate !== 'object' || candidate === null) {
+    return { isPilot: false, hasPilotSku: false };
+  }
+  const isPilot = 'period' in candidate && candidate.period === 'pilot_14d';
+  const hasPilotSku =
+    ('skuId' in candidate && candidate.skuId === 'BASIC_PILOT_14D') ||
+    ('skuCode' in candidate && candidate.skuCode === 'BASIC_PILOT_14D');
+  return { isPilot, hasPilotSku };
+}
+
 export const POST = withRateLimit(async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const body: unknown = await request.json();
+    const { isPilot, hasPilotSku } = detectPilotCandidate(body);
 
-    const candidate: unknown = body;
-    const isPilot = typeof candidate === 'object' && candidate !== null && 'period' in candidate && candidate.period === 'pilot_14d';
-    const hasPilotSku = typeof candidate === 'object' && candidate !== null &&
-      (('skuId' in candidate && candidate.skuId === 'BASIC_PILOT_14D') ||
-       ('skuCode' in candidate && candidate.skuCode === 'BASIC_PILOT_14D'));
     if (hasPilotSku && !isPilot) {
-      return NextResponse.json({ code: 'PILOT_OFFLINE_REQUIRED', paymentMethod: 'offline_bank_transfer', error: 'Pilot checkout requires period pilot_14d' }, { status: 400 });
-    }
-    const parsed = checkoutSchema.safeParse(isPilot ? { ...candidate, paymentMethod: 'offline' } : candidate);
-    if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Invalid request', details: parsed.error.flatten() },
-        { status: 400 }
+        { code: 'PILOT_OFFLINE_REQUIRED', paymentMethod: 'offline_bank_transfer', error: 'Pilot checkout requires period pilot_14d' },
+        { status: 400 },
       );
+    }
+    const parsed = checkoutSchema.safeParse(isPilot ? { ...(body as Record<string, unknown>), paymentMethod: 'offline' } : body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid request', details: parsed.error.flatten() }, { status: 400 });
     }
 
     const { tier: rawTier, period: rawPeriod, paymentMethod: rawMethod, promoCode, customerEmail } = parsed.data;
@@ -59,7 +77,7 @@ export const POST = withRateLimit(async function POST(request: NextRequest) {
           error: 'Login required before checkout. Please sign in first.',
           redirectTo: `/vi/login?next=${encodeURIComponent('/vi/pricing')}`,
         },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -71,59 +89,41 @@ export const POST = withRateLimit(async function POST(request: NextRequest) {
     try {
       assertPeriodAllowed(tier, period);
     } catch (err) {
-      return NextResponse.json(
-        { error: err instanceof Error ? err.message : 'Invalid period' },
-        { status: 400 }
-      );
-    }
-
-    if (period === 'pilot_14d' && promoCode) {
-      return NextResponse.json(
-        { error: 'Promo codes cannot be combined with the 14-Day Paid Pilot offer' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: err instanceof Error ? err.message : 'Invalid period' }, { status: 400 });
     }
 
     if (period === 'pilot_14d') {
-      const consent = z.object({
-        agreement: z.object({ accepted: z.literal(true), version: z.string(), hash: z.string().regex(/^[0-9a-f]{64}$/), locale: z.enum(['vi', 'en']), channel: z.enum(['web_checkout', 'pricing_banner', 'api_checkout']).optional() }),
-        orgId: z.string().trim().min(1).max(200).optional(),
-      }).safeParse(body);
-      if (!consent.success) return NextResponse.json({ code: 'PILOT_AGREEMENT_REQUIRED', error: 'Affirmative current pilot agreement acceptance is required' }, { status: 400 });
-      return await dispatchManualPilotOfflineCheckout({ userId, tier, period, paymentMethod: 'offline_bank_transfer', customerEmail, agreement: consent.data.agreement, orgId: consent.data.orgId });
+      if (promoCode) {
+        return NextResponse.json({ error: 'Promo codes cannot be combined with the 14-Day Paid Pilot offer' }, { status: 400 });
+      }
+      const consent = PilotConsentSchema.safeParse(body);
+      if (!consent.success) {
+        return NextResponse.json(
+          { code: 'PILOT_AGREEMENT_REQUIRED', error: 'Affirmative current pilot agreement acceptance is required' },
+          { status: 400 },
+        );
+      }
+      return await dispatchManualPilotOfflineCheckout({
+        userId,
+        tier,
+        period,
+        paymentMethod: 'offline_bank_transfer',
+        customerEmail,
+        agreement: consent.data.agreement,
+        orgId: consent.data.orgId,
+      });
     }
 
-    const dedupedResponse = await tryReusePendingOrder({
-      userId,
-      tier,
-      period,
-      paymentMethod,
-    });
+    const dedupedResponse = await tryReusePendingOrder({ userId, tier, period, paymentMethod });
     if (dedupedResponse) return dedupedResponse;
 
-    const freeOrderResponse = await tryHandleFreePromoOrder({
-      userId,
-      tier,
-      period,
-      promoCode,
-      customerEmail,
-    });
+    const freeOrderResponse = await tryHandleFreePromoOrder({ userId, tier, period, promoCode, customerEmail });
     if (freeOrderResponse) return freeOrderResponse;
 
-    return await dispatchPaymentMethod({
-      paymentMethod,
-      tier,
-      userId,
-      period,
-      promoCode,
-      customerEmail,
-    });
+    return await dispatchPaymentMethod({ paymentMethod, tier, userId, period, promoCode, customerEmail });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     logger.error('[Checkout] Unexpected error', new Error(errorMessage), {});
-    return NextResponse.json(
-      { error: `Failed to create checkout session: ${errorMessage}` },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: `Failed to create checkout session: ${errorMessage}` }, { status: 500 });
   }
 }, { addHeaders: true, config: { intervalMs: 60000, maxRequests: 10 } });
