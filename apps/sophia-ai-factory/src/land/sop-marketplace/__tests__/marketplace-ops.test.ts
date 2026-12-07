@@ -182,7 +182,8 @@ function makeD1Mock(initialData?: {
           // ── UPDATE creator_profiles ──
           if (sql.includes('UPDATE creator_profiles')) {
             parseUpdateCreatorProfile(sql, binds, profiles);
-            const userId = binds[binds.length - 1] as string;
+            const hasTenantFilter = sql.includes('AND tenant_id = ?');
+            const userId = (hasTenantFilter ? binds[binds.length - 2] : binds[binds.length - 1]) as string;
             const profile = Array.from(profiles.values()).find((p) => p.user_id === userId);
             return {
               run: vi.fn().mockResolvedValue({ success: true, meta: { changes: profile ? 1 : 0 } }),
@@ -341,7 +342,8 @@ function parseUpdateCreatorProfile(
   binds: unknown[],
   profiles: Map<string, Record<string, unknown>>,
 ): void {
-  const userId = binds[binds.length - 1] as string;
+  const hasTenantFilter = sql.includes('AND tenant_id = ?');
+  const userId = (hasTenantFilter ? binds[binds.length - 2] : binds[binds.length - 1]) as string;
   const profile = Array.from(profiles.values()).find((p) => p.user_id === userId);
   if (!profile) return;
 

@@ -6,6 +6,7 @@
 'use server';
 
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { isValidTenantId } from '@/seed/auth/tenant-validation';
 import { getD1 } from '@/seed/db/client';
 import { requireOrgMembership } from '@/seed/db/org-membership';
 import { resolveUserTier } from '@/seed/db/resolve-user-tier';
@@ -33,6 +34,12 @@ export async function installSop(listingId: string): Promise<InstallResult> {
       return failure(marketplaceTemporarilyUnavailableError());
     }
 
+    const orgResult = await requireOrgMembership(user.id);
+    if (!orgResult.authorized || !isValidTenantId(orgResult.orgId)) {
+      return failure({ code: 'FORBIDDEN', message: 'Valid organization membership is required' });
+    }
+    const tenantId = orgResult.orgId.trim();
+
     const d1 = await getD1();
     if (!d1) {
       return failure({ code: 'DB_ERROR', message: 'Database not available' });
@@ -53,8 +60,8 @@ export async function installSop(listingId: string): Promise<InstallResult> {
     }
 
     const existingRow = await d1
-      .prepare(`SELECT COUNT(*) as count FROM sop_installs WHERE user_id = ? AND listing_id = ? AND status = 'active'`)
-      .bind(user.id, listingId)
+      .prepare(`SELECT COUNT(*) as count FROM sop_installs WHERE user_id = ? AND listing_id = ? AND tenant_id = ? AND status = 'active'`)
+      .bind(user.id, listingId, tenantId)
       .first<{ count: number }>();
 
     if (existingRow && existingRow.count > 0) {
@@ -76,8 +83,6 @@ export async function installSop(listingId: string): Promise<InstallResult> {
       });
     }
 
-    const orgResult = await requireOrgMembership(user.id);
-    const tenantId = orgResult.authorized ? orgResult.orgId : 'default';
     const licenseId = crypto.randomUUID();
 
     try {

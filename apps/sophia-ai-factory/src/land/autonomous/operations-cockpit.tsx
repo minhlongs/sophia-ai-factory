@@ -37,7 +37,7 @@ export function OperationsCockpit({
   initialTasks,
   initialRecentRuns,
   initialDlqTasks,
-  tenantId = 'default',
+  tenantId,
 }: OperationsCockpitProps) {
   const {
     state,

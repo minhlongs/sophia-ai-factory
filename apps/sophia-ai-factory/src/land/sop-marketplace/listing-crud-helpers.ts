@@ -4,6 +4,7 @@
  */
 
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { isValidTenantId } from '@/seed/auth/tenant-validation';
 import { getD1 } from '@/seed/db/client';
 import { requireOrgMembership } from '@/seed/db/org-membership';
 import { failure, success, type Result } from '@/seed/types/result';
@@ -43,7 +44,10 @@ export async function requireAuthenticatedMarketplaceContext(): Promise<
   }
 
   const orgResult = await requireOrgMembership(user.id);
-  const tenantId = orgResult.authorized ? orgResult.orgId : 'default';
+  if (!orgResult.authorized || !isValidTenantId(orgResult.orgId)) {
+    return failure({ code: 'FORBIDDEN', message: 'Valid organization membership is required' });
+  }
+  const tenantId = orgResult.orgId.trim();
 
   return success({ userId: user.id, d1, tenantId });
 }

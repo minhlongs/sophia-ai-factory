@@ -1,6 +1,7 @@
 'use server';
 
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { isValidTenantId } from '@/seed/auth/tenant-validation';
 import { getD1 } from '@/seed/db/client';
 import { requireOrgMembership } from '@/seed/db/org-membership';
 import { logger } from '@/seed/utils/logger-utility';
@@ -28,7 +29,10 @@ export async function getCreatorProfile(): Promise<Result<CreatorProfileView, Cr
     if (!d1) return failure({ code: 'DB_ERROR', message: 'Database not available' });
 
     const orgResult = await requireOrgMembership(user.id);
-    const tenantId = orgResult.authorized ? orgResult.orgId : 'default';
+    if (!orgResult.authorized || !isValidTenantId(orgResult.orgId)) {
+      return failure({ code: 'FORBIDDEN', message: 'Valid organization membership is required' });
+    }
+    const tenantId = orgResult.orgId.trim();
 
     const profile = await dbGetCreatorProfile(d1, user.id, tenantId);
     if (!profile) return failure({ code: 'PROFILE_NOT_FOUND', message: 'Creator profile not found' });
@@ -67,7 +71,10 @@ export async function updateCreatorProfile(
     if (!d1) return failure({ code: 'DB_ERROR', message: 'Database not available' });
 
     const orgResult = await requireOrgMembership(user.id);
-    const tenantId = orgResult.authorized ? orgResult.orgId : 'default';
+    if (!orgResult.authorized || !isValidTenantId(orgResult.orgId)) {
+      return failure({ code: 'FORBIDDEN', message: 'Valid organization membership is required' });
+    }
+    const tenantId = orgResult.orgId.trim();
 
     const existing = await dbGetCreatorProfile(d1, user.id, tenantId);
     if (!existing) return failure({ code: 'PROFILE_NOT_FOUND', message: 'Creator profile not found' });

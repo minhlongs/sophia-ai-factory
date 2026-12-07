@@ -7,6 +7,7 @@ import {
   HOLD_PERIOD_DAYS,
   HOLD_PERIOD_MS,
 } from '../affiliate-webhook-verifier';
+import { recordTieredCommissionEntries } from '../verifier/affiliate-ledger-recorder';
 import { generateAffiliateHmac } from '@/tree/affiliate/hmac-verifier';
 import * as dbClient from '@/seed/db/client';
 
@@ -180,6 +181,7 @@ describe('AffiliateWebhookVerifier — Anti-Fraud & 14-Day Hold Tests', () => {
         conversionEventId: 'evt_2',
         partnerCode: 'NOT_FOUND_CODE',
         orderAmountCents: 19900,
+        tenantId: 'org_test_aff',
       });
       expect(res.success).toBe(false);
       expect(res.error).toBe('PARTNER_NOT_FOUND');
@@ -233,6 +235,7 @@ describe('AffiliateWebhookVerifier — Anti-Fraud & 14-Day Hold Tests', () => {
         partnerCode: 'TOPLEAD',
         orderAmountCents: 19900, // $199.00 -> 20% = $39.80 = 3,980 cents
         buyerUserId: 'usr_customer_1',
+        tenantId: 'org_test_aff',
         timestamp: now,
       });
 
@@ -310,6 +313,7 @@ describe('AffiliateWebhookVerifier — Anti-Fraud & 14-Day Hold Tests', () => {
         partnerCode: 'SUB_PARTNER',
         orderAmountCents: 39900, // $399.00: 30% Tier 1 = 11,970 cents, 5% Tier 2 = 1,995 cents
         buyerUserId: 'usr_buyer_real',
+        tenantId: 'org_test_aff',
         timestamp: now,
       });
 
@@ -351,10 +355,53 @@ describe('AffiliateWebhookVerifier — Anti-Fraud & 14-Day Hold Tests', () => {
         conversionEventId: 'conv_repeat_123',
         partnerCode: 'TOPLEAD',
         orderAmountCents: 19900,
+        tenantId: 'org_test_aff',
       });
 
       expect(res.success).toBe(true);
       expect(res.entries).toHaveLength(0);
+    });
+
+    it.each([undefined, '', 'default', 'sophia-global', 'all', '*'])(
+      'fails closed with INVALID_TENANT_ID without DB queries when tenantId is %s',
+      async (badTenant) => {
+        const res = await processAffiliateCommissionWebhook({
+          conversionEventId: 'conv_bad_tenant',
+          partnerCode: 'TOPLEAD',
+          orderAmountCents: 19900,
+          tenantId: badTenant,
+        });
+
+        expect(res.success).toBe(false);
+        expect(res.error).toBe('INVALID_TENANT_ID');
+        expect(mockDb.prepare).not.toHaveBeenCalled();
+      },
+    );
+
+    it('recordTieredCommissionEntries throws INVALID_TENANT_ID directly when tenantId is missing or sophia-global', async () => {
+      await expect(
+        recordTieredCommissionEntries({
+          db: mockDb,
+          partnerRow: {
+            id: 'aff_1',
+            user_id: 'usr_1',
+            partner_code: 'TOPLEAD',
+            tier: 'STANDARD',
+            commission_rate_pct: 20,
+            tier2_rate_pct: 5,
+            parent_partner_id: null,
+            status: 'active',
+          } as never,
+          payload: {
+            conversionEventId: 'conv_direct_bad',
+            partnerCode: 'TOPLEAD',
+            orderAmountCents: 19900,
+            tenantId: 'sophia-global',
+          },
+          activeSalesCount: 0,
+        }),
+      ).rejects.toThrow('INVALID_TENANT_ID');
+      expect(mockDb.prepare).not.toHaveBeenCalled();
     });
   });
 });

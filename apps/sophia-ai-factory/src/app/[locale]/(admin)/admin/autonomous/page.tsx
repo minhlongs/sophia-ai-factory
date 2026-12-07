@@ -17,6 +17,9 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { isUserAdminWithRole } from '@/seed/auth/is-user-admin';
+import { resolveOrgId } from '@/seed/auth/resolve-org-id';
+import { isValidTenantId } from '@/seed/auth/tenant-validation';
+import { createServerClient } from '@/seed/db/client';
 import { getAutonomousLoopStatusAction } from '@/land/autonomous/loop-actions-status';
 import { OperationsCockpit } from '@/land/autonomous/operations-cockpit';
 
@@ -50,15 +53,21 @@ export default async function AdminAutonomousPage({ params }: PageProps) {
   }
 
   const { isAdmin } = await isUserAdminWithRole(user);
-  if (!isAdmin && user.role !== 'admin') {
+  if (!isAdmin) {
     redirect(`/${locale}/dashboard?error=admin_required`);
   }
 
-  const res = await getAutonomousLoopStatusAction('default');
+  const resolvedOrgId = await resolveOrgId(user.id, createServerClient());
+  if (!isValidTenantId(resolvedOrgId)) {
+    redirect(`/${locale}/dashboard?error=org_required`);
+  }
+  const tenantId = resolvedOrgId.trim();
+
+  const res = await getAutonomousLoopStatusAction(tenantId);
 
   const initialState = res.data?.loopState ?? {
-    id: 'singleton_default',
-    tenant_id: 'default',
+    id: `singleton_${tenantId}`,
+    tenant_id: tenantId,
     state: 'IDLE',
     current_cycle_id: null,
     consecutive_failures: 0,
@@ -85,7 +94,7 @@ export default async function AdminAutonomousPage({ params }: PageProps) {
         initialTasks={initialTasks}
         initialRecentRuns={initialRecentRuns}
         initialDlqTasks={initialDlqTasks}
-        tenantId="default"
+        tenantId={tenantId}
       />
     </div>
   );

@@ -7,6 +7,7 @@ import type { Result } from '@/seed/types/result';
 
 export type InstallErrorCode =
   | 'NOT_AUTHENTICATED'
+  | 'FORBIDDEN'
   | 'LISTING_NOT_FOUND'
   | 'LISTING_NOT_PUBLISHED'
   | 'PAYMENT_REQUIRED'

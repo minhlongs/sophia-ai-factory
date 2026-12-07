@@ -14,6 +14,7 @@ import type {
 } from '@/seed/types/autonomous-engine';
 import { transitionAutonomousState } from '@/tree/autonomous/state-machine';
 import { resolveDb, ensureTenantLoopState } from './loop-actions-db';
+import { authorizeAutonomousAction } from './loop-actions-auth';
 
 export interface LifecycleOpts {
   pauseReason?: string;
@@ -23,14 +24,20 @@ export interface LifecycleOpts {
 }
 
 export async function performLifecycleTransition(
-  tenantId: string,
+  tenantId: string | undefined,
   event: AutonomousStateEvent,
   opts: LifecycleOpts = {},
   dbOverride?: unknown,
 ): Promise<AutonomousActionResult<StateTransitionResult>> {
   try {
+    const auth = await authorizeAutonomousAction(tenantId);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+    const verifiedTenantId = auth.tenantId;
+
     const db = resolveDb(dbOverride);
-    const current = await ensureTenantLoopState(db, tenantId);
+    const current = await ensureTenantLoopState(db, verifiedTenantId);
     const now = Math.floor(Date.now() / 1000);
 
     const transition = transitionAutonomousState(
@@ -54,7 +61,7 @@ export async function performLifecycleTransition(
         `UPDATE autonomous_loop_state
          SET state = ?1, version = version + 1, updated_at = ?2,
              last_heartbeat_at = ?3, consecutive_failures = ?4, last_error = ?5
-         WHERE id = ?6 AND version = ?7`,
+         WHERE id = ?6 AND version = ?7 AND tenant_id = ?8`,
       )
       .bind(
         transition.nextState,
@@ -64,6 +71,7 @@ export async function performLifecycleTransition(
         lastError,
         current.id,
         current.version,
+        verifiedTenantId,
       )
       .run();
 

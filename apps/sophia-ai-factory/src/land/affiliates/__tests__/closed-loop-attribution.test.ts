@@ -72,6 +72,7 @@ describe('Atomic Commission Recorder & Closed-Loop Engine', () => {
       customerUserId: 'user_cust_1',
       grossAmountCents: 10000, // $100.00
       partnerCode: 'VIP_ALEX',
+      tenantId: 'org_test_1',
     });
 
     expect(res.success).toBe(true);
@@ -94,11 +95,30 @@ describe('Atomic Commission Recorder & Closed-Loop Engine', () => {
       customerUserId: 'user_cust_1',
       grossAmountCents: 5000,
       partnerCode: 'VIP_ALEX',
+      tenantId: 'org_test_1',
     });
 
     expect(res.success).toBe(true);
     expect(res.alreadyRecorded).toBe(true);
   });
+
+  it.each([undefined, '', 'default', 'sophia-global', 'all', '*'])(
+    'fails closed without DB access when tenantId is missing or invalid (%s)',
+    async (badTenant) => {
+      const res = await recordAtomicCommission({
+        paymentProvider: 'nowpayments',
+        paymentId: 'pay_invalid_tenant',
+        customerUserId: 'user_cust_1',
+        grossAmountCents: 5000,
+        partnerCode: 'VIP_ALEX',
+        tenantId: badTenant,
+      });
+
+      expect(res.success).toBe(false);
+      expect(res.error).toContain('tenantId');
+      expect(dbClient.getD1).not.toHaveBeenCalled();
+    },
+  );
 
   it('processes closed-loop conversions and dispatches Inngest event', async () => {
     const mockDb = {
@@ -122,6 +142,7 @@ describe('Atomic Commission Recorder & Closed-Loop Engine', () => {
       customerUserId: 'user_buyer',
       grossAmountCents: 15000,
       attributionToken: 'ATTR_TOKEN_1',
+      tenantId: 'org_test_1',
     });
 
     expect(result.success).toBe(true);

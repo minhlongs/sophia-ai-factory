@@ -89,15 +89,16 @@ export async function updateCreatorProfile(
   input: Partial<CreateCreatorProfileInput>,
   tenantId?: string,
 ): Promise<CreatorProfile | null> {
+  const resolvedTenantId = tenantId ?? 'default';
   const { fields, values } = buildProfileUpdateClause(userId, input);
 
   try {
     await db
-      .prepare(`UPDATE creator_profiles SET ${fields.join(', ')} WHERE user_id = ?`)
-      .bind(...values)
+      .prepare(`UPDATE creator_profiles SET ${fields.join(', ')} WHERE user_id = ? AND tenant_id = ?`)
+      .bind(...values, resolvedTenantId)
       .run();
 
-    return getCreatorProfile(db, userId, tenantId);
+    return getCreatorProfile(db, userId, resolvedTenantId);
   } catch (error) {
     throw toError(error);
   }

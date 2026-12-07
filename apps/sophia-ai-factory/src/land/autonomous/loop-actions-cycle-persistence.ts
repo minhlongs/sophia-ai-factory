@@ -36,12 +36,13 @@ export async function acquireCycleExecutionLease(
   nowSec: number,
   stateId: string,
   version: number,
+  tenantId: string,
 ): Promise<boolean> {
   const leaseRes = await db
     .prepare(
-      `UPDATE autonomous_loop_state SET state = ?1, current_cycle_id = ?2, version = version + 1, last_heartbeat_at = ?3, updated_at = ?4 WHERE id = ?5 AND version = ?6`,
+      `UPDATE autonomous_loop_state SET state = ?1, current_cycle_id = ?2, version = version + 1, last_heartbeat_at = ?3, updated_at = ?4 WHERE id = ?5 AND version = ?6 AND tenant_id = ?7`,
     )
-    .bind(nextState, cycleId, nowSec, nowSec, stateId, version)
+    .bind(nextState, cycleId, nowSec, nowSec, stateId, version, tenantId)
     .run();
   return Boolean(leaseRes.meta.changes);
 }
@@ -53,7 +54,7 @@ export async function queryDueScheduleTasks(
 ): Promise<AutonomousScheduleTaskRow[]> {
   const dueTasksResult = await db
     .prepare(
-      `SELECT * FROM autonomous_schedule_tasks WHERE (tenant_id = ?1 OR tenant_id = 'default') AND enabled = 1 AND (next_run_at IS NULL OR next_run_at <= ?2) ORDER BY priority ASC, next_run_at ASC`,
+      `SELECT * FROM autonomous_schedule_tasks WHERE tenant_id = ?1 AND enabled = 1 AND (next_run_at IS NULL OR next_run_at <= ?2) ORDER BY priority ASC, next_run_at ASC`,
     )
     .bind(tenantId, nowSec)
     .all<AutonomousScheduleTaskRow>();
@@ -95,9 +96,9 @@ export async function finalizeCycleTelemetryAndState(p: FinalizeCycleParams): Pr
   const nowSecEnd = Math.floor(Date.now() / 1000);
   await db
     .prepare(
-      `UPDATE autonomous_loop_state SET state = ?1, current_cycle_id = NULL, consecutive_failures = ?2, daily_mcu_consumed = daily_mcu_consumed + ?3, monthly_mcu_consumed = monthly_mcu_consumed + ?4, last_heartbeat_at = ?5, version = version + 1, updated_at = ?6 WHERE id = ?7`,
+      `UPDATE autonomous_loop_state SET state = ?1, current_cycle_id = NULL, consecutive_failures = ?2, daily_mcu_consumed = daily_mcu_consumed + ?3, monthly_mcu_consumed = monthly_mcu_consumed + ?4, last_heartbeat_at = ?5, version = version + 1, updated_at = ?6 WHERE id = ?7 AND tenant_id = ?8`,
     )
-    .bind(stateAfter, newFailures, totals.mcuConsumed, totals.mcuConsumed, nowSecEnd, nowSecEnd, stateId)
+    .bind(stateAfter, newFailures, totals.mcuConsumed, totals.mcuConsumed, nowSecEnd, nowSecEnd, stateId, tenantId)
     .run();
 
   return {

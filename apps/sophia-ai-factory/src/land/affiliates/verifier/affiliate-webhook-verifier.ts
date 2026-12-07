@@ -4,6 +4,7 @@
  */
 
 import { getD1 } from '@/seed/db/client';
+import { isValidTenantId } from '@/seed/auth/tenant-validation';
 import { logger } from '@/seed/utils/logger-utility';
 import type { AffiliatePartnerRow } from '@/seed/types/affiliate';
 import type {
@@ -34,6 +35,14 @@ export async function processAffiliateCommissionWebhook(
       });
       return { success: false, error: 'INVALID_SIGNATURE' };
     }
+  }
+
+  if (!isValidTenantId(payload.tenantId)) {
+    logger.warn('[AffiliateWebhookVerifier] Rejecting webhook: missing or invalid tenantId', {
+      conversionEventId: payload.conversionEventId,
+      tenantId: payload.tenantId,
+    });
+    return { success: false, error: 'INVALID_TENANT_ID' };
   }
 
   const existingLedger = await db

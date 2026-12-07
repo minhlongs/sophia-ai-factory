@@ -23,7 +23,7 @@ export interface CockpitStatusMessage {
 }
 
 export interface CockpitHandlerDeps {
-  tenantId: string;
+  tenantId?: string;
   t: (key: string) => string;
   startTransition: TransitionStartFunction;
   setStatusMessage: (msg: CockpitStatusMessage | null) => void;

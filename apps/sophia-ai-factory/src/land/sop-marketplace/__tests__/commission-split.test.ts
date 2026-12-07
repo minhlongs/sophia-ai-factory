@@ -96,18 +96,19 @@ describe('recordSopSaleCommission', () => {
     const db = makeD1Mock();
     await recordSopSaleCommission(db as unknown as D1Database, {
       creatorId: 'c1', listingId: 'l1', templateId: 't1', licenseId: 'lic1',
-      priceCents: 19900, paymentId: 'p1',
+      priceCents: 19900, paymentId: 'p1', tenantId: 'org_test_1',
     });
     const insert = insertCalls.find((c) => c.sql.includes('INSERT'));
     expect(insert).toBeDefined();
     expect(insert!.sql).toContain("'sop_marketplace'");
+    expect(insert!.binds[1]).toBe('org_test_1');
   });
 
   it('stores 70/30 split for 19900 cents', async () => {
     const db = makeD1Mock();
     await recordSopSaleCommission(db as unknown as D1Database, {
       creatorId: 'c2', listingId: 'l2', templateId: 't2', licenseId: 'lic2',
-      priceCents: 19900, paymentId: 'p2',
+      priceCents: 19900, paymentId: 'p2', tenantId: 'org_test_1',
     });
     const insert = insertCalls.find((c) => c.sql.includes('INSERT'));
     expect(insert!.binds[5]).toBe(0.7);
@@ -118,7 +119,7 @@ describe('recordSopSaleCommission', () => {
     const db = makeD1Mock();
     await recordSopSaleCommission(db as unknown as D1Database, {
       creatorId: 'c3', listingId: 'l3', templateId: 't3', licenseId: 'lic3',
-      priceCents: 5000, paymentId: 'p3',
+      priceCents: 5000, paymentId: 'p3', tenantId: 'org_test_1',
     });
     const insert = insertCalls.find((c) => c.sql.includes('INSERT'));
     const payableAt = insert!.binds[7] as number;
@@ -130,10 +131,24 @@ describe('recordSopSaleCommission', () => {
     const db = makeD1Mock();
     await recordSopSaleCommission(db as unknown as D1Database, {
       creatorId: 'c4', listingId: 'l4', templateId: 't4', licenseId: 'lic4',
-      priceCents: 3000, paymentId: 'p4',
+      priceCents: 3000, paymentId: 'p4', tenantId: 'org_test_1',
     });
     const insert = insertCalls.find((c) => c.sql.includes('INSERT'));
     expect(insert!.sql).toContain("'pending'");
   });
+
+  it.each([undefined, '', 'default', 'sophia-global', 'all', '*'])(
+    'rejects missing or invalid tenantId (%s) before DB write',
+    async (badTenant) => {
+      const db = makeD1Mock();
+      await expect(
+        recordSopSaleCommission(db as unknown as D1Database, {
+          creatorId: 'c5', listingId: 'l5', templateId: 't5', licenseId: 'lic5',
+          priceCents: 3000, paymentId: 'p5', tenantId: badTenant,
+        }),
+      ).rejects.toThrow('Valid tenantId is required');
+      expect(db.prepare).not.toHaveBeenCalled();
+    },
+  );
 });
 

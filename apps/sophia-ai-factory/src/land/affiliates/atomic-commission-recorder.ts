@@ -9,6 +9,7 @@
  */
 
 import { getD1 } from '@/seed/db/client';
+import { isValidTenantId } from '@/seed/auth/tenant-validation';
 import { logger } from '@/seed/utils/logger-utility';
 import { toError } from '@/seed/utils/to-error';
 
@@ -38,6 +39,15 @@ export async function recordAtomicCommission(
   params: RecordCommissionWebhookParams
 ): Promise<CommissionRecordResult> {
   try {
+    if (!isValidTenantId(params.tenantId)) {
+      logger.warn('[commission-recorder] Rejecting commission record: missing or invalid tenantId', {
+        paymentId: params.paymentId,
+        tenantId: params.tenantId,
+      });
+      return { success: false, error: 'Valid tenantId is required' };
+    }
+    const tenantId = params.tenantId.trim();
+
     const db = await getD1();
     if (!db) {
       logger.warn('[commission-recorder] D1 unavailable, commission deferred', { paymentId: params.paymentId });
@@ -62,7 +72,6 @@ export async function recordAtomicCommission(
     const now = Date.now();
     const payableAt = now + HOLD_DURATION_MS;
 
-    const tenantId = params.tenantId?.trim() || 'default';
     const metadata = JSON.stringify({
       subId: params.subId,
       orderId: params.orderId,

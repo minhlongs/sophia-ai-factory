@@ -4,6 +4,7 @@
  */
 
 import { logger } from '@/seed/utils/logger-utility';
+import { isValidTenantId } from '@/seed/auth/tenant-validation';
 
 export interface TikTokWebhookEvent {
   event?: string;
@@ -60,12 +61,20 @@ export async function ingestTikTokPerformanceEvent(
   tenantId: string,
   merged: { views: unknown; likes: unknown; comments: unknown; shares: unknown },
 ): Promise<void> {
+  if (!isValidTenantId(tenantId)) {
+    logger.warn('[tiktok-notification] Skipping performance event: missing or invalid tenantId', {
+      publishId,
+      tenantId,
+    });
+    return;
+  }
+
   try {
     const { recordPerformanceEventIdempotent } = await import('@/tree/performance/events');
     const today = new Date().toISOString().slice(0, 10);
     await recordPerformanceEventIdempotent({
       id: `pevt_tt_${publishId}_${today}`,
-      workspaceId: tenantId || 'sophia-global',
+      workspaceId: tenantId.trim(),
       assetId: publishId,
       projectId: publishId,
       entityType: 'video',

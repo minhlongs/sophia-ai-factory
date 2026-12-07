@@ -62,9 +62,9 @@ export async function executeDueTasks(
         .prepare(
           `UPDATE autonomous_schedule_tasks
            SET last_run_at = ?1, next_run_at = ?2, run_count = run_count + 1, updated_at = ?3
-           WHERE id = ?4`,
+           WHERE id = ?4 AND tenant_id = ?5`,
         )
-        .bind(nowSec, nextRunSec, nowSec, task.id)
+        .bind(nowSec, nextRunSec, nowSec, task.id, tenantId)
         .run();
     } else {
       totals.tasksFailed++;
@@ -81,9 +81,9 @@ export async function executeDueTasks(
 
       await db
         .prepare(
-          'UPDATE autonomous_schedule_tasks SET failure_count = failure_count + 1, updated_at = ?1 WHERE id = ?2',
+          'UPDATE autonomous_schedule_tasks SET failure_count = failure_count + 1, updated_at = ?1 WHERE id = ?2 AND tenant_id = ?3',
         )
-        .bind(nowSec, task.id)
+        .bind(nowSec, task.id, tenantId)
         .run();
     }
   }

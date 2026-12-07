@@ -4,6 +4,7 @@
  */
 
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { isValidTenantId } from '@/seed/auth/tenant-validation';
 import { getD1 } from '@/seed/db/client';
 import { requireOrgMembership } from '@/seed/db/org-membership';
 import { success, failure, type Result } from '@/seed/types/result';
@@ -47,7 +48,10 @@ export async function loadOwnedListingContext(
   }
 
   const orgResult = await requireOrgMembership(user.id);
-  const tenantId = orgResult.authorized ? orgResult.orgId : 'default';
+  if (!orgResult.authorized || !isValidTenantId(orgResult.orgId)) {
+    return failure({ code: 'FORBIDDEN', message: 'Valid organization membership is required' });
+  }
+  const tenantId = orgResult.orgId.trim();
 
   const listing = await dbGetSopListing(d1, listingId);
   if (!listing) {
@@ -55,7 +59,7 @@ export async function loadOwnedListingContext(
   }
 
   const profile = await dbGetCreatorProfile(d1, user.id, tenantId);
-  if (!profile || listing.creator_id !== profile.id) {
+  if (!profile || listing.creator_id !== profile.id || (listing.tenant_id && listing.tenant_id !== tenantId)) {
     return failure({ code: 'FORBIDDEN', message: 'You do not own this listing' });
   }
 

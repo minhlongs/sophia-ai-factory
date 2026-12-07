@@ -14,6 +14,7 @@ export interface CreatorProfileView {
 
 export type CreatorErrorCode =
   | 'NOT_AUTHENTICATED'
+  | 'FORBIDDEN'
   | 'ALREADY_REGISTERED'
   | 'VALIDATION_ERROR'
   | 'INVITE_INVALID'
