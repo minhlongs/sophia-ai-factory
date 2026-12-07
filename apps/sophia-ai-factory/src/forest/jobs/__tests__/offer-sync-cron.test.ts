@@ -33,4 +33,22 @@ describe('offer-sync-cron tenant fail-closed guard', () => {
     await expect(handler({ step })).rejects.toThrow(/SOPHIA_TENANT_ID/);
     expect(step.run).not.toHaveBeenCalled();
   });
+
+  it('fails closed in offerSyncCron when D1 binding is unavailable', async () => {
+    process.env.SOPHIA_TENANT_ID = 'org_catalog_prod';
+    const g = globalThis as Record<string, unknown>;
+    const prevD1 = g.__D1_DB;
+    const prevEnv = g.__env;
+    delete g.__D1_DB;
+    delete g.__env;
+
+    try {
+      const step = { run: vi.fn(async (_name: string, fn: () => Promise<unknown>) => fn()) };
+      const handler = (offerSyncCron as unknown as { fn: CronHandler }).fn;
+      await expect(handler({ step })).rejects.toThrow(/D1 database binding unavailable/);
+    } finally {
+      if (prevD1 !== undefined) g.__D1_DB = prevD1;
+      if (prevEnv !== undefined) g.__env = prevEnv;
+    }
+  });
 });

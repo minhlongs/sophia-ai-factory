@@ -198,6 +198,57 @@ describe('Affiliate Payout Server Actions', () => {
       expect(res.kpi?.totalSettledCents).toBe(50000);
       expect(res.kpi?.defaultRail).toBe('USDT');
     });
+
+    it('resolves own partner record scoped by user_id and tenant_id when partnerId is omitted and masks bank destination', async () => {
+      const mockDb = {
+        prepare: vi.fn().mockReturnThis(),
+        bind: vi.fn().mockReturnThis(),
+        first: vi.fn()
+          .mockResolvedValueOnce({
+            id: 'partner_self',
+            user_id: mockUser.id,
+            tenant_id: 'org_tenant_alpha',
+            partner_code: 'SELF_01',
+            commission_rate_pct: 20,
+            payout_rail: 'VIETQR',
+            bank_account_number: '1234567890',
+            bank_bin: '970422',
+          })
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce(null),
+      };
+      vi.mocked(dbClient.getD1).mockResolvedValue(mockDb as never);
+
+      const res = await fetchPartnerLedgerDataAction();
+      expect(res.success).toBe(true);
+      expect(res.kpi?.availablePayoutCents).toBe(0);
+      expect(res.kpi?.pendingHoldCents).toBe(0);
+      expect(res.kpi?.totalSettledCents).toBe(0);
+      expect(res.kpi?.maskedDestination).toBe('••••••••7890 (970422)');
+      expect(res.kpi?.defaultRail).toBe('VIETQR');
+    });
+
+    it('fails closed before D1 read when caller organization is invalid', async () => {
+      vi.mocked(orgResolver.resolveOrgId).mockResolvedValue('default');
+      const res = await fetchPartnerLedgerDataAction('partner_own');
+      expect(res.success).toBe(false);
+      expect(res.error).toMatch(/organization context/i);
+      expect(dbClient.getD1).not.toHaveBeenCalled();
+    });
+
+    it('masks internal D1 errors in fetchPartnerLedgerDataAction', async () => {
+      const mockDb = {
+        prepare: vi.fn().mockImplementation(() => {
+          throw new Error('SQLITE_ERROR: no such table affiliate_partners');
+        }),
+      };
+      vi.mocked(dbClient.getD1).mockResolvedValue(mockDb as never);
+
+      const res = await fetchPartnerLedgerDataAction('partner_own');
+      expect(res.success).toBe(false);
+      expect(res.error).toBe('Failed to fetch partner ledger');
+    });
   });
 
   describe('redeemAffiliateInviteAction', () => {
@@ -327,6 +378,49 @@ describe('Affiliate Payout Server Actions', () => {
       const insertBinds = boundCalls[insertIdx];
       expect(insertBinds[1]).toBe(mockUser.id);
       expect(insertBinds[2]).toBe('org_tenant_alpha');
+    });
+
+    it('rolls back inserted partner row when invite claim loses a race and masks unexpected SQL errors', async () => {
+      const preparedSqls: string[] = [];
+      let runCount = 0;
+      const mockDb = {
+        prepare: vi.fn((sql: string) => {
+          preparedSqls.push(sql);
+          return {
+            bind: vi.fn(() => ({
+              first: vi.fn().mockResolvedValue({
+                id: 'invite_race',
+                inviter_user_id: 'inviter_alpha',
+                email: mockUser.email,
+                status: 'pending',
+                expires_at: Date.now() + 60_000,
+                custom_commission_rate_pct: null,
+              }),
+              run: vi.fn().mockImplementation(async () => {
+                runCount += 1;
+                if (runCount === 2) return { success: true, meta: { changes: 0 } };
+                return { success: true, meta: { changes: 1 } };
+              }),
+            })),
+          };
+        }),
+      };
+      vi.mocked(dbClient.getD1).mockResolvedValue(mockDb as never);
+
+      const raceRes = await redeemAffiliateInviteAction(validInviteInput);
+      expect(raceRes.success).toBe(false);
+      expect(raceRes.error).toBe('Invite claimed by another request');
+      expect(preparedSqls.some((s) => s.includes('DELETE FROM affiliate_partners'))).toBe(true);
+
+      const throwingDb = {
+        prepare: vi.fn().mockImplementation(() => {
+          throw new Error('SQLITE_CONSTRAINT: UNIQUE affiliate_partners.partner_code');
+        }),
+      };
+      vi.mocked(dbClient.getD1).mockResolvedValue(throwingDb as never);
+      const errRes = await redeemAffiliateInviteAction(validInviteInput);
+      expect(errRes.success).toBe(false);
+      expect(errRes.error).toBe('Failed to redeem invitation');
     });
   });
 });

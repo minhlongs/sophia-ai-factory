@@ -22,6 +22,10 @@ describe('POST /api/offers/sync/[network]', () => {
 
   it('returns 401 when x-cron-secret is missing or invalid', async () => {
     process.env.SOPHIA_TENANT_ID = 'org_valid_tenant';
+    const missingReq = new NextRequest('http://localhost/api/offers/sync/clickbank', { method: 'POST' });
+    const missingRes = await POST(missingReq, { params: Promise.resolve({ network: 'clickbank' }) });
+    expect(missingRes.status).toBe(401);
+
     const req = new NextRequest('http://localhost/api/offers/sync/clickbank', {
       method: 'POST',
       headers: { 'x-cron-secret': 'wrong-secret' },
@@ -81,6 +85,41 @@ describe('POST /api/offers/sync/[network]', () => {
     } finally {
       if (prevD1 !== undefined) g.__D1_DB = prevD1;
       if (prevEnv !== undefined) g.__env = prevEnv;
+    }
+  });
+
+  it('upserts offers with validated tenantId when D1 binding is present', async () => {
+    process.env.SOPHIA_TENANT_ID = ' org_valid_tenant ';
+    const boundTenants: unknown[] = [];
+    const mockDb = {
+      prepare: vi.fn(() => ({
+        bind: vi.fn((...args: unknown[]) => {
+          boundTenants.push(args[1]);
+          return { run: vi.fn().mockResolvedValue({ success: true }) };
+        }),
+      })),
+    };
+    const g = globalThis as Record<string, unknown>;
+    const prevEnv = g.__env;
+    g.__env = { DB: mockDb };
+
+    try {
+      const req = new NextRequest('http://localhost/api/offers/sync/clickbank', {
+        method: 'POST',
+        headers: { 'x-cron-secret': 'test-cron-secret-value' },
+      });
+
+      const res = await POST(req, { params: Promise.resolve({ network: 'clickbank' }) });
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as { network: string; synced: number };
+      expect(body.network).toBe('clickbank');
+      expect(body.synced).toBeGreaterThanOrEqual(0);
+      for (const t of boundTenants) {
+        expect(t).toBe('org_valid_tenant');
+      }
+    } finally {
+      if (prevEnv !== undefined) g.__env = prevEnv;
+      else delete g.__env;
     }
   });
 });
