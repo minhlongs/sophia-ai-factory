@@ -59,7 +59,12 @@ export async function loadOwnedListingContext(
   }
 
   const profile = await dbGetCreatorProfile(d1, user.id, tenantId);
-  if (!profile || listing.creator_id !== profile.id || (listing.tenant_id && listing.tenant_id !== tenantId)) {
+  if (
+    !profile ||
+    listing.creator_id !== profile.id ||
+    !isValidTenantId(listing.tenant_id) ||
+    listing.tenant_id.trim() !== tenantId
+  ) {
     return failure({ code: 'FORBIDDEN', message: 'You do not own this listing' });
   }
 

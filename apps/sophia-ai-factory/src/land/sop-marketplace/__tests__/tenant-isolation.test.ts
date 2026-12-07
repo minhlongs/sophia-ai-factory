@@ -126,4 +126,27 @@ describe('SOP Marketplace Fail-Closed Tenant Resolution', () => {
     }
     expect(mockD1.prepare).not.toHaveBeenCalled();
   });
+
+  it.each([undefined, '', 'default', 'org_other'])(
+    'loadOwnedListingContext fails closed when listing tenant_id is missing or mismatched (%s)',
+    async (listingTenantId) => {
+      mocks.requireOrgMembership.mockResolvedValue({ authorized: true, orgId: 'org_caller' });
+      mocks.getSopListing.mockResolvedValue({
+        id: 'listing_1',
+        creator_id: 'profile_1',
+        tenant_id: listingTenantId,
+      });
+      mocks.getCreatorProfile.mockResolvedValue({
+        id: 'profile_1',
+        user_id: 'user_1',
+        status: 'active',
+      });
+
+      const res = await loadOwnedListingContext('listing_1');
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.error.code).toBe('FORBIDDEN');
+      }
+    },
+  );
 });
