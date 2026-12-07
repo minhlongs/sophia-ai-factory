@@ -73,6 +73,21 @@ describe('payOsCanonicalize', () => {
     const canonical = payOsCanonicalize(rawBody)
     expect(canonical).toBe('amount=1000&items=[{"a":1,"z":2}]&meta={"a":"x","b":true}&nullable=')
   })
+  it('handles __proto__ keys safely without polluting Object.prototype', () => {
+    const rawBody = '{"data":{"meta":{"__proto__":{"polluted":true},"a":1}}}'
+    const canonical = payOsCanonicalize(rawBody)
+    expect(canonical).toBe('meta={"__proto__":{"polluted":true},"a":1}')
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+  })
+
+  it('rejects payloads exceeding maximum nesting depth (depth > 20)', () => {
+    let nested: Record<string, unknown> = { leaf: 1 }
+    for (let i = 0; i < 25; i++) {
+      nested = { child: nested }
+    }
+    const rawBody = JSON.stringify({ data: { deep: nested } })
+    expect(() => payOsCanonicalize(rawBody)).toThrow(/maximum nesting depth/i)
+  })
 })
 
 describe('verifyPayOsWebhook', () => {
@@ -101,6 +116,16 @@ describe('verifyPayOsWebhook', () => {
   it('rejects garbage signature', async () => {
     const rawBody = buildRawBody(SAMPLE_IPN_DATA)
     const result = await verifyPayOsWebhook(rawBody, 'not-a-valid-hex', CHECKSUM_KEY)
+    expect(result).toBe(false)
+  })
+
+  it('returns false cleanly when payload exceeds maximum nesting depth', async () => {
+    let nested: Record<string, unknown> = { leaf: 1 }
+    for (let i = 0; i < 25; i++) {
+      nested = { child: nested }
+    }
+    const rawBody = JSON.stringify({ data: { deep: nested } })
+    const result = await verifyPayOsWebhook(rawBody, 'a'.repeat(64), CHECKSUM_KEY)
     expect(result).toBe(false)
   })
 })

@@ -6,7 +6,6 @@
 
 import { getTierByInvoiceId, NOWPAYMENTS_TIERS } from '@/tree/clients/nowpayments-client'
 import { logger } from '@/seed/utils/logger-utility'
-import { safeCatch } from '@/seed/utils/safe-catch'
 import { UNIFIED_TIERS } from '@/seed/config/tiers'
 import { getD1 } from '@/seed/db/client'
 import type { Tier } from '@/seed/types'
@@ -38,18 +37,45 @@ async function safeLoadOrder(orderId: string | undefined) {
   }
 }
 
-function resolveValidatedTier(
+function isValidNowPaymentsPendingOrder(
   ipn: NowPaymentsIpnPayload,
   userId: string,
-  pendingOrder: Awaited<ReturnType<typeof getOrderById>>,
-): Tier | null {
-  if (pendingOrder?.user_id && pendingOrder.user_id !== userId) {
+  pendingOrder: NonNullable<Awaited<ReturnType<typeof getOrderById>>>,
+): boolean {
+  if (pendingOrder.user_id !== userId) {
     logger.warn('[NOWPayments] Resolved userId mismatch against authoritative pending_orders.user_id', {
       paymentId: ipn.payment_id,
       orderId: ipn.order_id,
       resolvedUserId: userId,
       orderUserId: pendingOrder.user_id,
     })
+    return false
+  }
+  if (pendingOrder.payment_method !== 'nowpayments') {
+    logger.warn('[NOWPayments] pending_orders.payment_method mismatch — rejecting subscription activation', {
+      paymentId: ipn.payment_id,
+      orderId: ipn.order_id,
+      paymentMethod: pendingOrder.payment_method,
+    })
+    return false
+  }
+  if (pendingOrder.status !== 'pending') {
+    logger.warn('[NOWPayments] pending_orders.status is not pending — rejecting subscription activation', {
+      paymentId: ipn.payment_id,
+      orderId: ipn.order_id,
+      status: pendingOrder.status,
+    })
+    return false
+  }
+  return true
+}
+
+function resolveValidatedTier(
+  ipn: NowPaymentsIpnPayload,
+  userId: string,
+  pendingOrder: Awaited<ReturnType<typeof getOrderById>>,
+): Tier | null {
+  if (pendingOrder && !isValidNowPaymentsPendingOrder(ipn, userId, pendingOrder)) {
     return null
   }
   const tierConfig = ipn.invoice_id ? getTierByInvoiceId(ipn.invoice_id) : null
@@ -81,7 +107,18 @@ function verifyUsdPriceMatch(
   const expectedPrice = authoritativeOrderUsd ?? (billingPeriod === 'yearly'
     ? (UNIFIED_TIERS[tier]?.yearlyPrice ?? NOWPAYMENTS_TIERS[tier]?.yearlyPrice)
     : NOWPAYMENTS_TIERS[tier]?.price)
-  if (expectedPrice === undefined || ipn.price_amount === undefined) return true
+  if (expectedPrice === undefined || !Number.isFinite(expectedPrice) || expectedPrice <= 0) {
+    logger.warn('[NOWPayments] Missing or invalid expected price — rejecting subscription activation', {
+      paymentId: ipn.payment_id, tier, billingPeriod, expectedPrice: expectedPrice ?? null,
+    })
+    return false
+  }
+  if (ipn.price_amount === undefined || !Number.isFinite(ipn.price_amount)) {
+    logger.warn('[NOWPayments] Missing or invalid IPN price_amount — rejecting subscription activation', {
+      paymentId: ipn.payment_id, tier, expectedPrice, receivedAmount: ipn.price_amount ?? null,
+    })
+    return false
+  }
   const receivedCurrency = ipn.price_currency?.trim().toLowerCase()
   if (receivedCurrency !== 'usd') {
     logger.warn('[NOWPayments] Non-USD or missing price currency — rejecting subscription activation', {
@@ -113,7 +150,7 @@ export async function setupDatabaseAndContext(
   if (!tier) return null
 
   const isLifetime = UNIFIED_TIERS[tier]?.billingType === 'lifetime'
-  const billingPeriod = await resolveBillingPeriod(ipn, isLifetime)
+  const billingPeriod = resolveBillingPeriod(pendingOrder, isLifetime)
   if (!verifyUsdPriceMatch(ipn, tier, billingPeriod, pendingOrder)) {
     return null
   }
@@ -124,20 +161,14 @@ export async function setupDatabaseAndContext(
   return { d1, db, tier, billingPeriod, periodEnd, now, orgId }
 }
 
-async function resolveBillingPeriod(
-  ipn: NowPaymentsIpnPayload,
+function resolveBillingPeriod(
+  pendingOrder: Awaited<ReturnType<typeof getOrderById>>,
   isLifetime: boolean
-): Promise<'monthly' | 'yearly' | 'lifetime'> {
+): 'monthly' | 'yearly' | 'lifetime' {
   if (isLifetime) return 'lifetime'
-  let billingPeriod: 'monthly' | 'yearly' | 'lifetime' = 'monthly'
-  if (ipn.order_id) {
-    try {
-      const pendingOrder = await getOrderById(ipn.order_id)
-      if (pendingOrder?.period === 'yearly') billingPeriod = 'yearly'
-      else if (pendingOrder?.period === 'lifetime') billingPeriod = 'lifetime'
-    } catch (e) { safeCatch('Billing period lookup')(e) }
-  }
-  return billingPeriod
+  if (pendingOrder?.period === 'yearly') return 'yearly'
+  if (pendingOrder?.period === 'lifetime') return 'lifetime'
+  return 'monthly'
 }
 
 async function findOrgIdForUser(

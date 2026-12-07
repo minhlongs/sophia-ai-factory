@@ -64,9 +64,29 @@ export function parseIpnWebhook(
   return sdkEventToInternalPayload(event, payload);
 }
 
-function nowPaymentsCanonicalize(rawBody: string): string {
-  const parsed = JSON.parse(rawBody) as Record<string, unknown>;
-  return JSON.stringify(parsed, Object.keys(parsed).sort());
+const MAX_CANONICAL_DEPTH = 20;
+
+function sortKeysDeep(value: unknown, depth = 0): unknown {
+  if (depth > MAX_CANONICAL_DEPTH) {
+    throw new Error('NOWPayments payload exceeds maximum nesting depth');
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => sortKeysDeep(item, depth + 1));
+  }
+  if (value !== null && typeof value === 'object') {
+    const obj = value as Record<string, unknown>;
+    const sorted = Object.create(null) as Record<string, unknown>;
+    for (const key of Object.keys(obj).sort()) {
+      sorted[key] = sortKeysDeep(obj[key], depth + 1);
+    }
+    return sorted;
+  }
+  return value;
+}
+
+export function nowPaymentsCanonicalize(rawBody: string): string {
+  const parsed: unknown = JSON.parse(rawBody);
+  return JSON.stringify(sortKeysDeep(parsed));
 }
 
 /**

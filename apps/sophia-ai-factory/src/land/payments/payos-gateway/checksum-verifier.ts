@@ -1,17 +1,21 @@
 import { verifyInboundWebhook } from '@/land/webhooks/signature';
 
-function sortDeep(value: unknown): unknown {
+const MAX_SORT_DEPTH = 20;
+
+function sortDeep(value: unknown, depth = 0): unknown {
+  if (depth > MAX_SORT_DEPTH) {
+    throw new Error('PayOS payload exceeds maximum nesting depth');
+  }
   if (Array.isArray(value)) {
-    return value.map(sortDeep);
+    return value.map((item) => sortDeep(item, depth + 1));
   }
   if (value !== null && typeof value === 'object') {
     const obj = value as Record<string, unknown>;
-    return Object.keys(obj)
-      .sort()
-      .reduce<Record<string, unknown>>((acc, key) => {
-        acc[key] = sortDeep(obj[key]);
-        return acc;
-      }, {});
+    const acc = Object.create(null) as Record<string, unknown>;
+    for (const key of Object.keys(obj).sort()) {
+      acc[key] = sortDeep(obj[key], depth + 1);
+    }
+    return acc;
   }
   return value;
 }

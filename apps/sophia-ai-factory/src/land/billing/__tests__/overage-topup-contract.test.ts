@@ -239,4 +239,83 @@ describe('processTopupIpn', () => {
     const result = await processTopupIpn(ipn)
     expect(result.success).toBe(true)
   })
+
+  it('rejects top-up with non-USD price_currency (no credits granted)', async () => {
+    d1MockState.prepareBindFirstResult = {
+      id: 'tu_004',
+      user_id: 'user1',
+      invoice_id: 'topup_inv_004',
+      mcu_amount: 100,
+      price_cents: 1000,
+      status: 'pending',
+    }
+    d1MockState.prepareBindRunResult = { meta: { changes: 1 } }
+
+    const ipn = makeTopupIpn({
+      payment_id: 'np_pay_eur',
+      invoice_id: 'topup_inv_004',
+      order_id: 'topup_user1_456',
+      price_amount: 10,
+      price_currency: 'EUR',
+      actually_paid: 10,
+    })
+
+    const result = await processTopupIpn(ipn)
+
+    expect(result.success).toBe(false)
+    expect(result.message).toContain('USD')
+  })
+
+  it('rejects top-up with tampered price_amount mismatching pending_topups.price_cents', async () => {
+    d1MockState.prepareBindFirstResult = {
+      id: 'tu_005',
+      user_id: 'user1',
+      invoice_id: 'topup_inv_005',
+      mcu_amount: 100,
+      price_cents: 1000,
+      status: 'pending',
+    }
+    d1MockState.prepareBindRunResult = { meta: { changes: 1 } }
+
+    const ipn = makeTopupIpn({
+      payment_id: 'np_pay_tampered',
+      invoice_id: 'topup_inv_005',
+      order_id: 'topup_user1_789',
+      price_amount: 1,
+      price_currency: 'USD',
+      pay_amount: 1,
+      actually_paid: 1,
+    })
+
+    const result = await processTopupIpn(ipn)
+
+    expect(result.success).toBe(false)
+    expect(result.message.toLowerCase()).toContain('price mismatch')
+  })
+
+  it('rejects top-up when actually_paid is missing (not-reported)', async () => {
+    d1MockState.prepareBindFirstResult = {
+      id: 'tu_006',
+      user_id: 'user1',
+      invoice_id: 'topup_inv_006',
+      mcu_amount: 100,
+      price_cents: 1000,
+      status: 'pending',
+    }
+    d1MockState.prepareBindRunResult = { meta: { changes: 1 } }
+
+    const ipn = makeTopupIpn({
+      payment_id: 'np_pay_missing_paid',
+      invoice_id: 'topup_inv_006',
+      order_id: 'topup_user1_999',
+      price_amount: 10,
+      price_currency: 'USD',
+      actually_paid: undefined,
+    })
+
+    const result = await processTopupIpn(ipn)
+
+    expect(result.success).toBe(false)
+    expect(result.message.toLowerCase()).toContain('cannot be verified')
+  })
 })

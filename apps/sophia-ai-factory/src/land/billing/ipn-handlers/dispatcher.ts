@@ -73,16 +73,18 @@ export async function processNowPaymentsIpn(
     }
   }
 
-  const lock = await acquireIpnLock(db, eventId, ipn, now);
-  if (lock.status !== 'acquired') {
-    if (terminalLockAcquired && terminalStatus) {
-      if (lock.status === 'already_processed') await markTerminalIpnProcessed(db, ipn, terminalStatus);
-      else await releaseTerminalIpnLock(db, payment_id);
-    }
-    return mapNonAcquiredLockResponse(lock.status);
-  }
-
+  let eventLockAcquired = false;
   try {
+    const lock = await acquireIpnLock(db, eventId, ipn, now);
+    if (lock.status !== 'acquired') {
+      if (terminalLockAcquired && terminalStatus) {
+        if (lock.status === 'already_processed') await markTerminalIpnProcessed(db, ipn, terminalStatus);
+        else await releaseTerminalIpnLock(db, payment_id);
+      }
+      return mapNonAcquiredLockResponse(lock.status);
+    }
+    eventLockAcquired = true;
+
     const shouldRunPostPaymentSideEffects = await dispatchPaymentStatus(db, ipn);
     await db
       .prepare('UPDATE payment_events SET processed = 1 WHERE event_id = ?1')
@@ -96,15 +98,17 @@ export async function processNowPaymentsIpn(
     const err = error instanceof Error ? error : new Error(String(error));
     logger.error('[NOWPayments] IPN processing failed', err, { payment_id, payment_status });
 
-    if (isPermanentFailure(err)) {
-      if (terminalLockAcquired) await releaseTerminalIpnLock(db, payment_id);
-      return handleIpnDlq(db, eventId, ipn, err);
-    }
+    if (eventLockAcquired) {
+      if (isPermanentFailure(err)) {
+        if (terminalLockAcquired) await releaseTerminalIpnLock(db, payment_id);
+        return handleIpnDlq(db, eventId, ipn, err);
+      }
 
-    try {
-      await db.prepare('DELETE FROM payment_events WHERE event_id = ?1').bind(eventId).run();
-    } catch (delErr) {
-      logger.warn('[NOWPayments] Failed to release lock on failure', { payment_id, error: String(delErr) });
+      try {
+        await db.prepare('DELETE FROM payment_events WHERE event_id = ?1').bind(eventId).run();
+      } catch (delErr) {
+        logger.warn('[NOWPayments] Failed to release lock on failure', { payment_id, error: String(delErr) });
+      }
     }
 
     if (terminalLockAcquired) {
