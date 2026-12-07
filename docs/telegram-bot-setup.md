@@ -6,7 +6,7 @@ Configure @Sophia_Bbot from scratch or reactivate after token rotation.
 
 ## Prerequisites
 
-- Cloudflare Workers deployment live at `https://sophia.agencyos.network`
+- Cloudflare Workers deployment live at `https://sophia-ai-factory.agencyos-openclaw.workers.dev`
 - `wrangler` CLI authenticated (`npx wrangler whoami`)
 - Telegram BotFather token for @Sophia_Bbot
 
@@ -19,45 +19,39 @@ Configure @Sophia_Bbot from scratch or reactivate after token rotation.
 
 ---
 
-## Step 1 — Store the token as a Wrangler secret
+## Step 1 — Store the bot token and webhook secret in Wrangler
+
+Both `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` are **required** in production. If `TELEGRAM_WEBHOOK_SECRET` is unset, `POST /api/webhooks/telegram` fails closed with HTTP `500` (`{"error":"Webhook secret not configured"}`) and rejects incoming Telegram updates.
 
 ```bash
 cd apps/sophia-ai-factory
 npx wrangler secret put TELEGRAM_BOT_TOKEN
 # Paste the BotFather token when prompted
+
+# Generate a strong webhook secret (keep it in your password manager, never commit it):
+openssl rand -hex 32
+
+npx wrangler secret put TELEGRAM_WEBHOOK_SECRET
+# Paste the generated 64-char hex secret when prompted
 ```
 
-Verify the secret is stored:
+Verify both secrets are stored (names only — values are never printed):
 
 ```bash
 npx wrangler secret list
-# Should show: TELEGRAM_BOT_TOKEN
-```
-
-Optional — add a webhook secret to prevent spoofed requests:
-
-```bash
-npx wrangler secret put TELEGRAM_WEBHOOK_SECRET
-# Use a random string, e.g.: openssl rand -hex 32
+# Should include: TELEGRAM_BOT_TOKEN and TELEGRAM_WEBHOOK_SECRET
 ```
 
 ---
 
 ## Step 2 — Register the webhook with Telegram
 
-Replace `<TOKEN>` with your actual BotFather token.
+Replace `<TOKEN>` with your BotFather token and `<YOUR_WEBHOOK_SECRET>` with the exact `TELEGRAM_WEBHOOK_SECRET` stored in Step 1.
 
 ```bash
-curl -F "url=https://sophia.agencyos.network/api/webhooks/telegram" \
-  https://api.telegram.org/bot<TOKEN>/setWebhook
-```
-
-If you set `TELEGRAM_WEBHOOK_SECRET`, add the secret header:
-
-```bash
-curl -F "url=https://sophia.agencyos.network/api/webhooks/telegram" \
-     -F "secret_token=<YOUR_WEBHOOK_SECRET>" \
-  https://api.telegram.org/bot<TOKEN>/setWebhook
+curl -sS --form-string "url=https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/webhooks/telegram" \
+     --form-string "secret_token=<YOUR_WEBHOOK_SECRET>" \
+  "https://api.telegram.org/bot<TOKEN>/setWebhook"
 ```
 
 Expected response:
@@ -66,11 +60,20 @@ Expected response:
 {"ok":true,"result":true,"description":"Webhook was set"}
 ```
 
-Verify webhook is active:
+Verify Telegram's webhook registration:
 
 ```bash
-curl https://api.telegram.org/bot<TOKEN>/getWebhookInfo
-# Should show: "url": "https://sophia.agencyos.network/api/webhooks/telegram"
+curl -sS "https://api.telegram.org/bot<TOKEN>/getWebhookInfo"
+# Should show: "url": "https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/webhooks/telegram"
+```
+
+Verify fail-closed webhook authentication (non-spending probe — must return `401`, not `500`):
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" -X POST \
+  "https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/webhooks/telegram" \
+  -H "Content-Type: application/json" -d '{}'
+# Expected: 401
 ```
 
 ---
@@ -100,27 +103,33 @@ Open a Telegram chat with @Sophia_Bbot and send each command. Expected responses
 Check Telegram's view of the webhook:
 
 ```bash
-curl https://api.telegram.org/bot<TOKEN>/getWebhookInfo
+curl -sS "https://api.telegram.org/bot<TOKEN>/getWebhookInfo"
 ```
 
 Look for `"last_error_message"` — common values:
 
-- `"Wrong response from the webhook: 401 Unauthorized"` — `TELEGRAM_WEBHOOK_SECRET` mismatch. Re-run setWebhook with correct `-F "secret_token=..."`.
-- `"Wrong response from the webhook: 500"` — server error. Check Cloudflare Workers logs: `npx wrangler tail`.
-- `"Connection timeout"` — webhook URL unreachable. Verify `curl -I https://sophia.agencyos.network/api/webhooks/telegram` returns 200.
+- `"Wrong response from the webhook: 401 Unauthorized"` — `TELEGRAM_WEBHOOK_SECRET` mismatch. Re-run `setWebhook` with the matching `--form-string "secret_token=..."`.
+- `"Wrong response from the webhook: 500"` — `TELEGRAM_WEBHOOK_SECRET` is missing in Cloudflare Workers secrets (or an unhandled runtime error occurred). Verify `npx wrangler secret list` includes `TELEGRAM_WEBHOOK_SECRET` and inspect `npx wrangler tail`.
+- `"Connection timeout"` — webhook URL unreachable. Verify `curl -s -o /dev/null -w "%{http_code}\n" -X POST https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/webhooks/telegram -H "Content-Type: application/json" -d '{}'` returns `401`.
 
 ### 401 responses
 
-Cause: `TELEGRAM_WEBHOOK_SECRET` set in Wrangler but not passed in setWebhook call (or wrong value).
+Cause: `TELEGRAM_WEBHOOK_SECRET` set in Wrangler does not match the `secret_token` registered with Telegram.
 
 Fix:
 
 ```bash
 # Re-run setWebhook with matching secret_token value
-curl -F "url=https://sophia.agencyos.network/api/webhooks/telegram" \
-     -F "secret_token=<SAME_VALUE_AS_WRANGLER_SECRET>" \
-  https://api.telegram.org/bot<TOKEN>/setWebhook
+curl -sS --form-string "url=https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/webhooks/telegram" \
+     --form-string "secret_token=<SAME_VALUE_AS_WRANGLER_SECRET>" \
+  "https://api.telegram.org/bot<TOKEN>/setWebhook"
 ```
+
+### 500 responses (`Webhook secret not configured`)
+
+Cause: `TELEGRAM_BOT_TOKEN` is configured, but `TELEGRAM_WEBHOOK_SECRET` is missing in Cloudflare Workers secrets.
+
+Fix: Run `npx wrangler secret put TELEGRAM_WEBHOOK_SECRET` (Step 1), then register the matching `secret_token` with `setWebhook` (Step 2).
 
 ### Bot dormant — no responses
 
@@ -156,5 +165,5 @@ npx wrangler d1 execute sophia-raas-db \
 After revoking and regenerating the BotFather token:
 
 1. Update Wrangler secret (Step 1) with the new token
-2. Re-run setWebhook (Step 2) — old webhook is automatically invalidated by Telegram when the token changes
+2. Re-run `setWebhook` (Step 2) with the existing `TELEGRAM_WEBHOOK_SECRET` — old webhook is automatically invalidated by Telegram when the token changes
 3. Re-smoke-test (Step 3)
