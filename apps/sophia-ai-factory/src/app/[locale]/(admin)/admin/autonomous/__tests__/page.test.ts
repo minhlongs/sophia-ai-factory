@@ -30,7 +30,7 @@ vi.mock('@/seed/auth/is-user-admin', () => ({
   isUserAdminWithRole: mocks.isUserAdminWithRole,
 }));
 
-vi.mock('@/seed/auth/resolve-org-id', () => ({
+vi.mock('@/seed/auth/org-resolver', () => ({
   resolveOrgId: mocks.resolveOrgId,
 }));
 

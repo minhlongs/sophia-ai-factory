@@ -25,6 +25,7 @@ export {
 
 export interface ReconciliationResult {
   batchId: string;
+  tenantId?: string | null;
   ledgerClaimedCents: number;
   externalConfirmedCents: number;
   diffCents: number;
@@ -108,7 +109,7 @@ export async function runDailyFinancialReconciliation(
 
   for (const b of batches) {
     const recon = await reconcileDailyFinancials(db, b.id, b.total_amount_cents, nowMs);
-    results.push(recon);
+    results.push({ ...recon, tenantId: b.tenant_id ?? null });
     if (recon.isReconciled) reconciledCount++;
     else failedCount++;
   }

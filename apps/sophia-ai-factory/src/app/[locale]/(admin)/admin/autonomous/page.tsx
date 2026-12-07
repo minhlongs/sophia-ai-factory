@@ -17,7 +17,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { isUserAdminWithRole } from '@/seed/auth/is-user-admin';
-import { resolveOrgId } from '@/seed/auth/resolve-org-id';
+import { resolveOrgId } from '@/seed/auth/org-resolver';
 import { isValidTenantId } from '@/seed/auth/tenant-validation';
 import { createServerClient } from '@/seed/db/client';
 import { getAutonomousLoopStatusAction } from '@/land/autonomous/loop-actions-status';

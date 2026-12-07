@@ -55,6 +55,8 @@ export function AffiliateInviteForm({ token, onSuccess }: AffiliateInviteFormPro
         setError(res.error || 'Failed to claim invitation');
       } else if (res.partnerCode) {
         onSuccess(res.partnerCode);
+      } else {
+        setError('Invitation accepted but no partner code was returned');
       }
     } catch {
       setError('Network communication failed');
@@ -79,7 +81,7 @@ export function AffiliateInviteForm({ token, onSuccess }: AffiliateInviteFormPro
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         {error && (
-          <div className="rounded-lg bg-rose-500/10 p-3 text-xs text-rose-500">{error}</div>
+          <div role="alert" className="rounded-lg bg-rose-500/10 p-3 text-xs text-rose-500">{error}</div>
         )}
 
         <AffiliateInviteFields

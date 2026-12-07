@@ -1,9 +1,6 @@
 name: Smoke Monitor — One-Time Fulfillment
 
 on:
-  schedule:
-    # Every 15 minutes — synthetic end-to-end fulfillment check.
-    - cron: '*/15 * * * *'
   workflow_dispatch: {}
 
 permissions:
