@@ -62,68 +62,32 @@ async function resolveTenantSecretFallback(
   return rec.api_secret ?? rec.api_key ?? null;
 }
 
-export async function handlePostbackRoute(
+async function parsePostbackJsonBody(
   request: NextRequest,
-  { params }: { params: Promise<{ network: string }> },
-): Promise<NextResponse> {
-  const { network } = await params;
-
-  if (!KNOWN_NETWORKS.has(network)) {
-    return NextResponse.json({ error: 'Unknown network' }, { status: 404 });
-  }
-
-  if (UNSUPPORTED_VERIFIER_NETWORKS.has(network)) {
-    // Fail closed with an actionable error instead of a misleading 401:
-    // no verifier branch exists for this slug yet, so no signature could pass.
-    return NextResponse.json(
-      {
-        error: 'network_not_supported',
-        network,
-        guidance:
-          `No signature verifier is configured for '${network}' yet. ` +
-          'Store the network credential in the workspace and use a supported ' +
-          `network slug. ${TENANT_GUIDANCE}`,
-      },
-      { status: 501 },
-    );
-  }
-
+): Promise<{ ok: true; rawBody: string; body: Record<string, unknown> } | { ok: false; response: NextResponse }> {
   let rawBody: string;
   try {
     rawBody = await request.text();
   } catch {
-    return NextResponse.json({ error: 'Failed to read request body' }, { status: 400 });
+    return { ok: false, response: NextResponse.json({ error: 'Failed to read request body' }, { status: 400 }) };
   }
 
-  let body: Record<string, unknown>;
   try {
-    body = JSON.parse(rawBody) as Record<string, unknown>;
-  } catch {
-    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
-  }
-
-  const isDomainB = DOMAIN_B_NETWORKS.has(network);
-  const candidateLinkId = extractCandidateLinkId(request, body);
-  const explicitTenantId = extractExplicitTenantId(request, body);
-
-  if (!isDomainB) {
-    const parsed = PostbackSchema.safeParse(body);
-    if (!parsed.success) {
-      return NextResponse.json({ error: 'Missing required field: link_id' }, { status: 422 });
+    const parsedJson: unknown = JSON.parse(rawBody);
+    if (parsedJson === null || typeof parsedJson !== 'object' || Array.isArray(parsedJson)) {
+      return { ok: false, response: NextResponse.json({ error: 'Invalid JSON object' }, { status: 400 }) };
     }
-  } else if (!candidateLinkId && !explicitTenantId) {
-    return NextResponse.json(
-      { error: 'Missing required field: link_id or tenant_id' },
-      { status: 422 },
-    );
+    return { ok: true, rawBody, body: parsedJson as Record<string, unknown> };
+  } catch {
+    return { ok: false, response: NextResponse.json({ error: 'Invalid JSON' }, { status: 400 }) };
   }
+}
 
-  const db = await getD1();
-  if (!db) {
-    logger.error('[postback] D1 unavailable');
-    return NextResponse.json({ error: 'service_unavailable' }, { status: 503 });
-  }
-
+async function resolvePostbackTenant(
+  db: D1Database,
+  candidateLinkId: string | null,
+  explicitTenantId: string | null,
+): Promise<{ ok: true; tenantId: string } | { ok: false; response: NextResponse }> {
   const linkRow = candidateLinkId
     ? await db
         .prepare('SELECT tenant_id FROM tracking_links WHERE id = ? LIMIT 1')
@@ -132,7 +96,7 @@ export async function handlePostbackRoute(
     : null;
 
   if (candidateLinkId && !linkRow) {
-    return NextResponse.json({ error: 'Tracking link not found' }, { status: 404 });
+    return { ok: false, response: NextResponse.json({ error: 'Tracking link not found' }, { status: 404 }) };
   }
 
   // No 'default'/global tenant fallback: without a verified link or an explicit
@@ -140,73 +104,96 @@ export async function handlePostbackRoute(
   // attributed to any workspace and must fail closed.
   const tenantId = linkRow?.tenant_id ?? explicitTenantId;
   if (!tenantId) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: 'tenant_unresolvable', guidance: TENANT_GUIDANCE },
+        { status: 422 },
+      ),
+    };
+  }
+  return { ok: true, tenantId };
+}
+
+async function handleDomainBPostback(args: {
+  db: D1Database;
+  network: string;
+  domainBNet: SaasCryptoNetwork;
+  tenantId: string;
+  candidateLinkId: string | null;
+  rawBody: string;
+  request: NextRequest;
+}): Promise<NextResponse> {
+  const { db, network, domainBNet, tenantId, candidateLinkId, rawBody, request } = args;
+  const secret =
+    (candidateLinkId ? await resolveNetworkSecret(db, network, candidateLinkId) : null) ??
+    (await resolveTenantSecretFallback(db, domainBNet, tenantId)) ??
+    '';
+  const sigHeader =
+    request.headers.get('x-signature') ||
+    request.headers.get('pstack-signature') ||
+    request.headers.get('x-rewardful-signature') ||
+    '';
+
+  const outcome = await processSaasCryptoPostback({
+    db,
+    tenantId,
+    network: domainBNet,
+    rawBody,
+    signature: sigHeader,
+    secret,
+  });
+
+  if (!outcome.success) {
+    const errCode = outcome.error ?? 'UNKNOWN';
+    const st = DOMAIN_B_STATUS[errCode] ?? 500;
     return NextResponse.json(
-      { error: 'tenant_unresolvable', guidance: TENANT_GUIDANCE },
-      { status: 422 },
+      st === 200 ? { ok: true, skipped: 'ZERO_COMMISSION' } : { ok: false, error: errCode },
+      { status: st },
     );
   }
-  const route = `/api/postback/${network}`;
 
+  return NextResponse.json(
+    {
+      ok: true,
+      eventId: outcome.eventId,
+      duplicate: outcome.isIdempotentDuplicate ?? false,
+    },
+    { status: 200 },
+  );
+}
+
+async function verifySignatureOrReject(args: {
+  db: D1Database;
+  network: string;
+  keyHint: string;
+  candidateLinkId: string | null;
+  rawBody: string;
+  request: NextRequest;
+  body: Record<string, unknown>;
+}): Promise<NextResponse | null> {
+  const { db, network, keyHint, candidateLinkId, rawBody, request, body } = args;
+  const route = `/api/postback/${network}`;
   try {
-    const valid = await verifyPostbackSignature(
-      db,
-      network,
-      candidateLinkId ?? tenantId,
-      rawBody,
-      request,
-      body,
-    );
+    const valid = await verifyPostbackSignature(db, network, keyHint, rawBody, request, body);
     if (!valid) {
       logger.error('[postback] Invalid signature — rejected', { network, linkId: candidateLinkId });
       await logInvalidSignature(db, network, route);
       return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
     }
+    return null;
   } catch (sigErr) {
     const msg = sigErr instanceof Error ? sigErr.message : String(sigErr);
     logger.error('[postback] Signature verification error', { network, error: msg });
     return NextResponse.json({ error: 'Signature verification failed' }, { status: 500 });
   }
+}
 
-  const domainBNet = normalizeDomainBNetwork(network);
-  if (domainBNet && isDomainB) {
-    const secret =
-      (candidateLinkId ? await resolveNetworkSecret(db, network, candidateLinkId) : null) ??
-      (await resolveTenantSecretFallback(db, domainBNet, tenantId)) ??
-      '';
-    const sigHeader =
-      request.headers.get('x-signature') ||
-      request.headers.get('pstack-signature') ||
-      request.headers.get('x-rewardful-signature') ||
-      '';
-
-    const outcome = await processSaasCryptoPostback({
-      db,
-      tenantId,
-      network: domainBNet,
-      rawBody,
-      signature: sigHeader,
-      secret,
-    });
-
-    if (!outcome.success) {
-      const errCode = outcome.error ?? 'UNKNOWN';
-      const st = DOMAIN_B_STATUS[errCode] ?? 500;
-      return NextResponse.json(
-        st === 200 ? { ok: true, skipped: 'ZERO_COMMISSION' } : { ok: false, error: errCode },
-        { status: st },
-      );
-    }
-
-    return NextResponse.json(
-      {
-        ok: true,
-        eventId: outcome.eventId,
-        duplicate: outcome.isIdempotentDuplicate ?? false,
-      },
-      { status: 200 },
-    );
-  }
-
+async function recordGenericConversion(
+  db: D1Database,
+  network: string,
+  body: Record<string, unknown>,
+): Promise<NextResponse> {
   try {
     const linkId = String(body.link_id);
     const recorded = await recordConversionIdempotent(db, linkId, network, {
@@ -225,4 +212,83 @@ export async function handlePostbackRoute(
     // instead of recording a false success or a misleading validation error.
     return NextResponse.json({ ok: false, error: 'db_write_failed' }, { status: 503 });
   }
+}
+
+export async function handlePostbackRoute(
+  request: NextRequest,
+  { params }: { params: Promise<{ network: string }> },
+): Promise<NextResponse> {
+  const { network } = await params;
+
+  if (!KNOWN_NETWORKS.has(network)) {
+    return NextResponse.json({ error: 'Unknown network' }, { status: 404 });
+  }
+
+  if (UNSUPPORTED_VERIFIER_NETWORKS.has(network)) {
+    return NextResponse.json(
+      {
+        error: 'network_not_supported',
+        network,
+        guidance:
+          `No signature verifier is configured for '${network}' yet. ` +
+          'Store the network credential in the workspace and use a supported ' +
+          `network slug. ${TENANT_GUIDANCE}`,
+      },
+      { status: 501 },
+    );
+  }
+
+  const parsedBodyRes = await parsePostbackJsonBody(request);
+  if (!parsedBodyRes.ok) return parsedBodyRes.response;
+  const { rawBody, body } = parsedBodyRes;
+
+  const isDomainB = DOMAIN_B_NETWORKS.has(network);
+  const candidateLinkId = extractCandidateLinkId(request, body);
+  const explicitTenantId = extractExplicitTenantId(request, body);
+
+  if (!isDomainB && !PostbackSchema.safeParse(body).success) {
+    return NextResponse.json({ error: 'Missing required field: link_id' }, { status: 422 });
+  }
+  if (isDomainB && !candidateLinkId && !explicitTenantId) {
+    return NextResponse.json(
+      { error: 'Missing required field: link_id or tenant_id' },
+      { status: 422 },
+    );
+  }
+
+  const db = await getD1();
+  if (!db) {
+    logger.error('[postback] D1 unavailable');
+    return NextResponse.json({ error: 'service_unavailable' }, { status: 503 });
+  }
+
+  const tenantRes = await resolvePostbackTenant(db, candidateLinkId, explicitTenantId);
+  if (!tenantRes.ok) return tenantRes.response;
+  const { tenantId } = tenantRes;
+
+  const sigRejection = await verifySignatureOrReject({
+    db,
+    network,
+    keyHint: candidateLinkId ?? tenantId,
+    candidateLinkId,
+    rawBody,
+    request,
+    body,
+  });
+  if (sigRejection) return sigRejection;
+
+  const domainBNet = normalizeDomainBNetwork(network);
+  if (domainBNet && isDomainB) {
+    return handleDomainBPostback({
+      db,
+      network,
+      domainBNet,
+      tenantId,
+      candidateLinkId,
+      rawBody,
+      request,
+    });
+  }
+
+  return recordGenericConversion(db, network, body);
 }

@@ -193,6 +193,10 @@ describe('Dual-Rail Affiliate Payout Engine', () => {
         ],
       };
 
+      const selectEligibleStmt = {
+        bind: vi.fn().mockReturnThis(),
+        all: vi.fn().mockResolvedValue({ results: [{ id: 'p_usdt' }] }),
+      };
       const updateUsdtBalanceStmt = {
         bind: vi.fn().mockReturnThis(),
         run: vi.fn().mockResolvedValue({ success: true }),
@@ -207,6 +211,7 @@ describe('Dual-Rail Affiliate Payout Engine', () => {
       };
 
       mockD1.prepare
+        .mockReturnValueOnce(selectEligibleStmt)
         .mockReturnValueOnce(updateUsdtBalanceStmt)
         .mockReturnValueOnce(insertExportStmt)
         .mockReturnValueOnce(updateVietQrBalanceStmt);

@@ -717,12 +717,19 @@ describe('Adversarial Stress Suite: Milestone 3 (R3 Affiliate Expansion & Dual-R
       };
 
       let capturedSql = '';
+      const selectEligibleStmt = {
+        bind: vi.fn().mockReturnThis(),
+        all: vi.fn().mockResolvedValue({ results: [{ id: 'p_over' }] }),
+      };
       const updateStmt = {
         bind: vi.fn().mockReturnThis(),
         run: vi.fn().mockResolvedValue({ success: true }),
       };
 
       mockD1.prepare.mockImplementation((sql: string) => {
+        if (sql.includes('SELECT id FROM affiliate_partners')) {
+          return selectEligibleStmt;
+        }
         capturedSql = sql;
         return updateStmt;
       });

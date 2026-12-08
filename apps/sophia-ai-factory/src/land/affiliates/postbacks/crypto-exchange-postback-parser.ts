@@ -27,11 +27,25 @@ function resolveReconciliationStatus(rawStatus: unknown): DomainBReconciliationS
   return 'approved';
 }
 
+function canonicalizeJson(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(canonicalizeJson);
+  }
+  if (value !== null && typeof value === 'object') {
+    const sorted: Record<string, unknown> = {};
+    for (const key of Object.keys(value as Record<string, unknown>).sort()) {
+      sorted[key] = canonicalizeJson((value as Record<string, unknown>)[key]);
+    }
+    return sorted;
+  }
+  return value;
+}
+
 export function computeDeterministicTxFingerprint(
   prefix: string,
   payload: Record<string, unknown>,
 ): string {
-  const canonical = JSON.stringify(payload, Object.keys(payload).sort());
+  const canonical = JSON.stringify(canonicalizeJson(payload));
   let h1 = 0x811c9dc5;
   let h2 = 0x01000193;
   for (let i = 0; i < canonical.length; i++) {

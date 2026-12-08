@@ -38,13 +38,18 @@ export interface ClosedLoopConversionInput {
 
 export async function processClosedLoopConversion(
   input: ClosedLoopConversionInput
-): Promise<{ success: boolean; commissionCents?: number; error?: string }> {
+): Promise<{ success: boolean; commissionCents?: number; alreadyRecorded?: boolean; error?: string }> {
   try {
+    if (!Number.isSafeInteger(input.grossAmountCents) || input.grossAmountCents <= 0) {
+      return { success: false, error: 'grossAmountCents must be a positive integer' };
+    }
+
     const touchpoint = await resolveAttributionTouchpoint({
       attributionToken: input.attributionToken,
       partnerCode: input.directPartnerCode,
       subId: input.subId,
       userId: input.customerUserId,
+      tenantId: input.tenantId,
     });
 
     if (!touchpoint.attributed || !touchpoint.partnerCode) {
@@ -67,6 +72,11 @@ export async function processClosedLoopConversion(
       return { success: false, error: recResult.error };
     }
 
+    // Do not re-emit Inngest conversion events on idempotent duplicate replays
+    if (recResult.alreadyRecorded) {
+      return { success: true, commissionCents: recResult.commissionCents, alreadyRecorded: true };
+    }
+
     // Dispatch background event via Inngest client
     await inngest.send({
       name: 'affiliate/conversion.recorded',
@@ -81,7 +91,7 @@ export async function processClosedLoopConversion(
       logger.warn('[closed-loop-attribution] Inngest event dispatch failed', { error: toError(err).message });
     });
 
-    return { success: true, commissionCents: recResult.commissionCents };
+    return { success: true, commissionCents: recResult.commissionCents, alreadyRecorded: false };
   } catch (err) {
     const error = toError(err);
     logger.error('[closed-loop-attribution] Error processing conversion', { error: error.message });

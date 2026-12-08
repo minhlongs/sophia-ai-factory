@@ -83,12 +83,15 @@ export async function executeDualRailBatch(
   options?: {
     nowpaymentsApiKey?: string;
     exchangeRateVnd?: number;
+    tenantId?: string;
   }
 ): Promise<DualRailBatchExecutionResult> {
   const usdtItems = batch.items.filter((i) => i.rail === 'USDT');
   const vietQrItems = batch.items.filter((i) => i.rail === 'VIETQR');
 
-  const usdtResult = await executeCryptoRailBatch(d1, usdtItems, batch.batchId);
+  const usdtResult = await executeCryptoRailBatch(d1, usdtItems, batch.batchId, {
+    tenantId: options?.tenantId,
+  });
 
   let vietQrCsv: string | undefined;
   if (vietQrItems.length > 0) {

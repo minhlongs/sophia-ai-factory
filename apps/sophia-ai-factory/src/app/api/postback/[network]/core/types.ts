@@ -20,7 +20,7 @@ export const KNOWN_NETWORKS = new Set([
 export const PostbackSchema = z.object({
   link_id: z.string().min(8).max(8),
   external_id: z.string().optional(),
-  amount_usd: z.number().optional(),
+  amount_usd: z.number().finite().nonnegative().optional(),
 });
 
 export type PostbackPayload = z.infer<typeof PostbackSchema>;
