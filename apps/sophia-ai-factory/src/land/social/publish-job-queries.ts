@@ -9,6 +9,7 @@ import type {
   SocialPlatform,
   SocialPublishResult,
 } from '@/seed/types/social-publisher-types';
+import { canonicalizeVideoIdentifier } from '@/tree/social/publisher/publish-idempotency';
 
 export const PUBLISH_JOBS_TABLE = 'social_publish_jobs';
 
@@ -97,11 +98,36 @@ export async function ensurePublishJobsTable(overrideDb?: D1Database): Promise<v
   )`).run();
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_pub_jobs_user ON ${PUBLISH_JOBS_TABLE}(user_id, status)`).run();
   await db.prepare(`CREATE INDEX IF NOT EXISTS idx_pub_jobs_channel ON ${PUBLISH_JOBS_TABLE}(channel_id, created_at DESC)`).run();
+  await db.prepare(`CREATE INDEX IF NOT EXISTS idx_pub_jobs_dedup ON ${PUBLISH_JOBS_TABLE}(user_id, channel_id, platform, video_url, status)`).run();
 }
 
 export async function getPublishJob(id: string, overrideDb?: D1Database): Promise<StoredPublishJob | null> {
   const db = await resolvePublishJobsDb(overrideDb);
   const row = await db.prepare(`SELECT * FROM ${PUBLISH_JOBS_TABLE} WHERE id = ?1 LIMIT 1`).bind(id).first<PublishJobRow>();
+  return row ? mapPublishJobRow(row) : null;
+}
+
+export interface PublishDuplicateLookupScope {
+  readonly userId: string;
+  readonly channelId: string;
+  readonly platform: SocialPlatform;
+  readonly videoUrl: string;
+}
+
+export async function findActiveOrPublishedDuplicateJob(
+  scope: PublishDuplicateLookupScope,
+  overrideDb?: D1Database,
+): Promise<StoredPublishJob | null> {
+  const db = await resolvePublishJobsDb(overrideDb);
+  const canonicalUrl = canonicalizeVideoIdentifier(scope.videoUrl);
+  const row = await db.prepare(
+    `SELECT * FROM ${PUBLISH_JOBS_TABLE}
+     WHERE user_id = ?1 AND channel_id = ?2 AND platform = ?3 AND video_url IN (?4, ?5)
+       AND status IN ('PENDING', 'PACED', 'AWAITING_APPROVAL', 'UPLOADING', 'PUBLISHED')
+     ORDER BY created_at ASC LIMIT 1`,
+  )
+    .bind(scope.userId, scope.channelId, scope.platform, scope.videoUrl, canonicalUrl)
+    .first<PublishJobRow>();
   return row ? mapPublishJobRow(row) : null;
 }
 

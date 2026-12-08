@@ -10,17 +10,34 @@ import type {
   PublishJobStatus,
   SocialPublishJobInput,
 } from '@/seed/types/social-publisher-types';
-import { PUBLISH_JOBS_TABLE, mapPublishJobRow, resolvePublishJobsDb, getPublishJob, type PublishJobRow, type StoredPublishJob } from './publish-job-queries';
+import { computeDeterministicPublishJobId } from '@/tree/social/publisher/publish-idempotency';
+import {
+  PUBLISH_JOBS_TABLE,
+  mapPublishJobRow,
+  resolvePublishJobsDb,
+  getPublishJob,
+  findActiveOrPublishedDuplicateJob,
+  type PublishJobRow,
+  type StoredPublishJob,
+} from './publish-job-queries';
 
 export {
   PUBLISH_JOBS_TABLE,
   mapPublishJobRow,
   ensurePublishJobsTable,
   getPublishJob,
+  findActiveOrPublishedDuplicateJob,
   toSocialPublishResult,
+  type PublishDuplicateLookupScope,
   type PublishJobRow,
   type StoredPublishJob,
 } from './publish-job-queries';
+
+export interface IdempotentPublishJobResult {
+  readonly job: StoredPublishJob;
+  readonly deduplicated: boolean;
+  readonly idempotencyKey: string;
+}
 
 export async function createPublishJob(input: SocialPublishJobInput, overrideDb?: D1Database): Promise<StoredPublishJob> {
   const db = await resolvePublishJobsDb(overrideDb);
@@ -40,6 +57,83 @@ export async function createPublishJob(input: SocialPublishJobInput, overrideDb?
   const job = await getPublishJob(id, overrideDb);
   if (!job) throw new Error('Failed to retrieve created publish job');
   return job;
+}
+
+/**
+ * Atomically creates or deduplicates a short-form publish job scoped by
+ * `(userId, videoUrl, platform, channelId)` using a deterministic SHA-256 PK
+ * and `INSERT ... ON CONFLICT(id) DO NOTHING` (zero D1 migrations required).
+ * If a previous attempt FAILED, atomically re-arms it to PENDING for retry.
+ */
+export async function createIdempotentPublishJob(
+  input: SocialPublishJobInput,
+  overrideDb?: D1Database,
+): Promise<IdempotentPublishJobResult> {
+  const db = await resolvePublishJobsDb(overrideDb);
+  const { jobId, idempotencyKey } = await computeDeterministicPublishJobId({
+    tenantId: input.userId,
+    videoId: input.videoUrl,
+    platform: input.platform,
+    accountId: input.channelId,
+  });
+
+  const activeDup = await findActiveOrPublishedDuplicateJob(
+    {
+      userId: input.userId,
+      channelId: input.channelId,
+      platform: input.platform,
+      videoUrl: input.videoUrl,
+    },
+    db,
+  );
+  if (activeDup) {
+    return { job: activeDup, deduplicated: true, idempotencyKey };
+  }
+
+  const now = Date.now();
+  const tagsJson = input.tags ? JSON.stringify(input.tags) : null;
+  const initialStatus = input.status ?? 'PENDING';
+
+  const insertRes = await db.prepare(
+    `INSERT INTO ${PUBLISH_JOBS_TABLE} (
+      id, user_id, channel_id, platform, video_url, title, description,
+      tags_json, status, scheduled_for, created_at, updated_at
+    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11)
+    ON CONFLICT(id) DO NOTHING`,
+  )
+    .bind(
+      jobId, input.userId, input.channelId, input.platform, input.videoUrl,
+      input.title, input.description, tagsJson, initialStatus, input.scheduledFor ?? null, now,
+    )
+    .run();
+
+  if ((insertRes.meta?.changes ?? 0) > 0) {
+    const created = await getPublishJob(jobId, db);
+    if (!created) throw new Error('Failed to retrieve idempotent publish job');
+    return { job: created, deduplicated: false, idempotencyKey };
+  }
+
+  const existing = await getPublishJob(jobId, db);
+  if (!existing) throw new Error('Failed to resolve existing idempotent publish job');
+
+  if (existing.status === 'FAILED' || (existing.status === 'DRAFT' && initialStatus !== 'DRAFT')) {
+    const rearmRes = await db.prepare(
+      `UPDATE ${PUBLISH_JOBS_TABLE}
+       SET status = ?1, title = ?2, description = ?3, tags_json = ?4,
+           scheduled_for = ?5, error_message = NULL, completed_at = NULL, updated_at = ?6
+       WHERE id = ?7 AND status = ?8`,
+    )
+      .bind(
+        initialStatus, input.title, input.description, tagsJson,
+        input.scheduledFor ?? null, now, jobId, existing.status,
+      )
+      .run();
+    const current = await getPublishJob(jobId, db);
+    if (!current) throw new Error('Failed to retrieve re-armed publish job');
+    return { job: current, deduplicated: (rearmRes.meta?.changes ?? 0) === 0, idempotencyKey };
+  }
+
+  return { job: existing, deduplicated: true, idempotencyKey };
 }
 
 export async function listUserDraftJobs(userId: string, limit = 20, overrideDb?: D1Database): Promise<StoredPublishJob[]> {
@@ -89,28 +183,34 @@ export async function updatePublishJobStatus(
 
 /** Statuses a delivery may still claim for upload. */
 const CLAIMABLE_STATUSES: readonly PublishJobStatus[] = ['PENDING', 'PACED'];
+/** Matches social-direct-publish-steps.ts: stranded UPLOADING rows older than 15m are resumable. */
+const UPLOADING_STALE_AFTER_MS = 15 * 60 * 1000;
 
-/**
- * Atomically claims a job for upload by moving it to `UPLOADING`.
- *
- * The claim is the only thing that stands between two concurrent deliveries of
- * the same event and two posts on one channel, so it must be a
- * compare-and-set, not a read-then-write. Two retries can both pass a status
- * check because they read the row before either writes it; with a guarded
- * UPDATE only the one that actually won the write proceeds, and `meta.changes`
- * is the proof of ownership. D1 has no transactions, which is exactly why the
- * ownership check is on the write itself.
- *
- * Returns null when the job was already claimed or is no longer claimable.
- */
 export async function claimPublishJobForUpload(id: string, overrideDb?: D1Database): Promise<StoredPublishJob | null> {
   const db = await resolvePublishJobsDb(overrideDb);
+  const now = Date.now();
+  const staleCutoff = now - UPLOADING_STALE_AFTER_MS;
   const placeholders = CLAIMABLE_STATUSES.map((_, i) => `?${i + 2}`).join(', ');
+  const idParam = CLAIMABLE_STATUSES.length + 2;
+  const cutoffParam = CLAIMABLE_STATUSES.length + 3;
   const res = await db.prepare(
     `UPDATE ${PUBLISH_JOBS_TABLE} SET status = 'UPLOADING', updated_at = ?1
-     WHERE id = ?${CLAIMABLE_STATUSES.length + 2} AND status IN (${placeholders})`
+     WHERE id = ?${idParam}
+       AND status IN (${placeholders})
+       AND NOT EXISTS (
+         SELECT 1 FROM ${PUBLISH_JOBS_TABLE} AS dup
+         WHERE dup.id != ${PUBLISH_JOBS_TABLE}.id
+           AND dup.user_id = ${PUBLISH_JOBS_TABLE}.user_id
+           AND dup.channel_id = ${PUBLISH_JOBS_TABLE}.channel_id
+           AND dup.platform = ${PUBLISH_JOBS_TABLE}.platform
+           AND dup.video_url = ${PUBLISH_JOBS_TABLE}.video_url
+           AND (
+             dup.status = 'PUBLISHED'
+             OR (dup.status = 'UPLOADING' AND dup.updated_at > ?${cutoffParam})
+           )
+       )`
   )
-    .bind(Date.now(), ...CLAIMABLE_STATUSES, id)
+    .bind(now, ...CLAIMABLE_STATUSES, id, staleCutoff)
     .run();
 
   if ((res.meta?.changes ?? 0) === 0) return null;
