@@ -120,6 +120,23 @@ describe('sendCloudflareEmail', () => {
     });
   });
 
+  it('HTML-escapes plain text when generating fallback <pre> HTML', async () => {
+    const mockSend = vi.fn().mockResolvedValue({ messageId: 'cf-msg-esc' });
+    mockGetCloudflareContext.mockResolvedValue({ env: { EMAIL: { send: mockSend } } });
+
+    await sendCloudflareEmail({
+      to: 'ceo@example.com',
+      subject: 'Alert <script>alert(1)</script>',
+      text: 'Value: <img src=x onerror=alert(1)> & "quotes" \'single\'',
+    });
+
+    const sentPayload = mockSend.mock.calls[0][0] as { html?: string; text?: string };
+    expect(sentPayload.html).toBe(
+      '<pre>Value: &lt;img src=x onerror=alert(1)&gt; &amp; &quot;quotes&quot; &#39;single&#39;</pre>',
+    );
+    expect(sentPayload.text).toBe('Value: <img src=x onerror=alert(1)> & "quotes" \'single\'');
+  });
+
   it('returns error result when Workers EMAIL binding throws', async () => {
     const mockSend = vi.fn().mockRejectedValue(new Error('E_SENDER_NOT_VERIFIED'));
     mockGetCloudflareContext.mockResolvedValue({ env: { EMAIL: { send: mockSend } } });

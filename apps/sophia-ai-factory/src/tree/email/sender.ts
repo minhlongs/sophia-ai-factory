@@ -79,7 +79,7 @@ export async function sendEmail(params: EmailParams): Promise<EmailResult> {
     to: params.to,
     from,
     subject: params.subject,
-    html: finalHtml ?? `<pre>${finalText ?? params.subject}</pre>`,
+    html: finalHtml,
     text: finalText,
     replyTo,
   });

@@ -79,6 +79,18 @@ export function parseEmailAddress(raw: string): CloudflareEmailAddress {
 }
 
 /**
+ * Escape HTML special characters when wrapping plain text into fallback `<pre>` markup.
+ */
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
  * Lightweight HTML-to-plain-text fallback so every email includes both `html` and `text`.
  */
 export function stripHtmlToText(html: string): string {
@@ -260,7 +272,7 @@ export async function sendCloudflareEmail(
   params: SendCloudflareEmailParams,
 ): Promise<SendCloudflareEmailResult> {
   const parsedFrom = parseEmailAddress(resolveDefaultFrom(params.from));
-  const finalHtml = params.html ?? `<pre>${params.text ?? params.subject}</pre>`;
+  const finalHtml = params.html ?? `<pre>${escapeHtml(params.text ?? params.subject)}</pre>`;
   const finalText = params.text?.trim() || stripHtmlToText(finalHtml) || params.subject;
 
   const binding = await getCloudflareEmailBinding();
