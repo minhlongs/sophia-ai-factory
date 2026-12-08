@@ -24,7 +24,7 @@ import { getLatestMetrics } from '@/tree/audience/metrics-store';
 import type { AudienceMetrics, AudienceSegment } from '@/tree/audience/types';
 
 const schema = z.object({
-  workspaceId: z.string().min(1, 'Workspace ID is required'),
+  workspaceId: z.string().trim().min(1, 'Workspace ID is required').max(128),
 });
 
 export interface AudienceMetricsSummaryItem {
@@ -82,10 +82,18 @@ export async function getAudienceSummary(
     ]);
 
     if (!segmentsResult.ok) {
-      return failure({ code: 'INTERNAL', message: segmentsResult.error.message });
+      logger.error('[audience] getAudienceSummary segments failed', {
+        workspaceId: parsed.data.workspaceId,
+        code: segmentsResult.error.code,
+      });
+      return failure({ code: 'INTERNAL', message: 'Failed to load audience segments' });
     }
     if (!metricsResult.ok) {
-      return failure({ code: 'INTERNAL', message: metricsResult.error.message });
+      logger.error('[audience] getAudienceSummary metrics failed', {
+        workspaceId: parsed.data.workspaceId,
+        code: metricsResult.error.code,
+      });
+      return failure({ code: 'INTERNAL', message: 'Failed to load audience metrics' });
     }
 
     const metrics: AudienceMetricsSummaryItem[] = metricsResult.value.map((m) => ({

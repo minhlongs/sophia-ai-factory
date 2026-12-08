@@ -34,3 +34,30 @@ export {
   markDistributionAssetFailed,
   isValidAssetTransition,
 } from './assets';
+
+export {
+  SHORT_FORM_VIDEO_CHANNELS,
+  PUBLISH_FAILURE_CATEGORIES,
+  PIPELINE_MONITOR_THRESHOLDS,
+  normalizeShortFormChannel,
+  isShortFormVideoChannel,
+  normalizeTimestampMs,
+  classifyPublishFailure,
+  computeP95LatencyMs,
+  groupShortFormRows,
+  evaluateShortFormChannelHealth,
+} from './pipeline-monitor';
+export type {
+  ShortFormVideoChannel,
+  PublishFailureCategory,
+  PipelineAlertReason,
+  PipelinePostSample,
+  ChannelHealthEvaluation,
+  WorkspaceChannelGroup,
+} from './pipeline-monitor';
+
+export { aggregateDistributionAnalytics } from './analytics';
+export type {
+  ChannelDistributionAnalytics,
+  DistributionAnalyticsSummary,
+} from './analytics';

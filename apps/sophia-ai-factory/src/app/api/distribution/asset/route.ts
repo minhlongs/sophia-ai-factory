@@ -2,28 +2,39 @@
  * POST /api/distribution/asset — create distribution asset
  * GET  /api/distribution/asset?workspaceId=X&planId=Y&platform=Z — list assets
  *
- * Nested asset routes for a specific plan live at /api/distribution/[id]/asset.
+ * Strictly enforces short-form video channels (youtube, tiktok, instagram),
+ * fail-closed auth, workspace membership verification, and sanitized errors.
  */
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { verifyWorkspaceAccess } from '@/seed/auth/workspace-access';
-import { getErrorMessage } from '@/seed/utils/to-error';
+import { logger } from '@/seed/utils/logger-utility';
+import { toError } from '@/seed/utils/to-error';
 import {
   createDistributionAsset,
+  DistributionError,
+  getDistributionPlan,
   listDistributionAssets,
 } from '@/tree/distribution';
+import { SHORT_FORM_VIDEO_CHANNELS } from '@/tree/distribution/pipeline-monitor';
 
 export const dynamic = 'force-dynamic';
 
 // ─── Validation ─────────────────────────────────────────────────────────────
 
 const CreateAssetBody = z.object({
-  workspaceId: z.string().min(1),
-  planId: z.string().min(1),
-  platform: z.string().min(1),
-  assetUrl: z.string().min(1),
+  workspaceId: z.string().trim().min(1).max(128),
+  planId: z.string().trim().min(1).max(128),
+  platform: z.enum(SHORT_FORM_VIDEO_CHANNELS),
+  assetUrl: z.string().trim().min(1).max(2048),
   metadata: z.record(z.string(), z.unknown()).optional(),
+});
+
+const ListAssetsQuery = z.object({
+  workspaceId: z.string().trim().min(1, 'workspaceId is required').max(128),
+  planId: z.string().trim().min(1).max(128).optional(),
+  platform: z.enum(SHORT_FORM_VIDEO_CHANNELS).optional(),
 });
 
 // ─── POST ───────────────────────────────────────────────────────────────────
@@ -54,6 +65,8 @@ export async function POST(request: Request) {
   }
 
   try {
+    await getDistributionPlan(planId, workspaceId);
+
     const asset = await createDistributionAsset({
       workspaceId,
       planId,
@@ -66,8 +79,12 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ asset }, { status: 201 });
   } catch (err) {
+    if (err instanceof DistributionError && err.code === 'NOT_FOUND') {
+      return NextResponse.json({ error: 'Plan not found' }, { status: 404 });
+    }
+    logger.error('[api/distribution/asset] POST failed', toError(err), { workspaceId, planId });
     return NextResponse.json(
-      { error: getErrorMessage(err) },
+      { error: 'Failed to create distribution asset' },
       { status: 500 },
     );
   }
@@ -82,13 +99,20 @@ export async function GET(request: Request) {
   }
 
   const { searchParams } = new URL(request.url);
-  const workspaceId = searchParams.get('workspaceId');
-  const planId = searchParams.get('planId') ?? undefined;
-  const platform = searchParams.get('platform') ?? undefined;
+  const queryParsed = ListAssetsQuery.safeParse({
+    workspaceId: searchParams.get('workspaceId') ?? '',
+    planId: searchParams.get('planId') ?? undefined,
+    platform: searchParams.get('platform') ?? undefined,
+  });
 
-  if (!workspaceId) {
-    return NextResponse.json({ error: 'workspaceId is required' }, { status: 400 });
+  if (!queryParsed.success) {
+    return NextResponse.json(
+      { error: 'Invalid query parameters', details: queryParsed.error.flatten().fieldErrors },
+      { status: 400 },
+    );
   }
+
+  const { workspaceId, planId, platform } = queryParsed.data;
 
   if (!(await verifyWorkspaceAccess(workspaceId, user.id))) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
@@ -103,8 +127,9 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ assets });
   } catch (err) {
+    logger.error('[api/distribution/asset] GET failed', toError(err), { workspaceId, planId });
     return NextResponse.json(
-      { error: getErrorMessage(err) },
+      { error: 'Failed to list distribution assets' },
       { status: 500 },
     );
   }
