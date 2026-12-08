@@ -1,5 +1,13 @@
 import { z } from 'zod/v4';
 
+export const SHORT_FORM_PLATFORMS = [
+  'youtube',
+  'tiktok',
+  'instagram',
+] as const;
+
+export type ShortFormPlatform = (typeof SHORT_FORM_PLATFORMS)[number];
+
 export const SUPPORTED_PLATFORMS = [
   'youtube',
   'tiktok',
@@ -12,10 +20,19 @@ export const SUPPORTED_PLATFORMS = [
 
 export type Platform = (typeof SUPPORTED_PLATFORMS)[number];
 
+export const ShortFormDistributionPlanSchema = z.object({
+  workspaceId: z.string().trim().min(1),
+  projectId: z.string().trim().min(1),
+  assetId: z.string().trim().min(1),
+  channels: z.array(z.enum(SHORT_FORM_PLATFORMS)).min(1),
+  scheduleAt: z.number().int().positive().optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
+});
+
 export const DistributionPlanSchema = z.object({
-  workspaceId: z.string().min(1),
-  projectId: z.string().min(1),
-  assetId: z.string().min(1),
+  workspaceId: z.string().trim().min(1),
+  projectId: z.string().trim().min(1),
+  assetId: z.string().trim().min(1),
   channels: z.array(z.enum(SUPPORTED_PLATFORMS)).min(1),
   scheduleAt: z.number().int().positive().optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),

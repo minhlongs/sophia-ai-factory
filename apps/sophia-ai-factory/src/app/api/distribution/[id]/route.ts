@@ -1,5 +1,5 @@
 /**
- * GET  /api/distribution/[id] — fetch single distribution plan
+ * GET   /api/distribution/[id] — fetch single distribution plan
  * PATCH /api/distribution/[id] — update plan status
  */
 import { NextResponse } from 'next/server';
@@ -7,7 +7,8 @@ import { z } from 'zod';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { verifyWorkspaceAccess } from '@/seed/auth/workspace-access';
 import { createServerClient } from '@/seed/db/client';
-import { getErrorMessage } from '@/seed/utils/to-error';
+import { logger } from '@/seed/utils/logger-utility';
+import { toError } from '@/seed/utils/to-error';
 import {
   getDistributionPlan,
   updateDistributionPlanStatus,
@@ -17,14 +18,20 @@ import type { DistributionPlan } from '@/tree/distribution/types';
 
 export const dynamic = 'force-dynamic';
 
-// ─── Constants ──────────────────────────────────────────────────────────────
+// ─── Validation ─────────────────────────────────────────────────────────────
 
-const VALID_PLAN_STATUSES: readonly DistributionPlan['status'][] = [
-  'draft', 'scheduled', 'publishing', 'published', 'failed',
-];
+const VALID_PLAN_STATUSES = [
+  'draft',
+  'scheduled',
+  'publishing',
+  'published',
+  'failed',
+] as const satisfies readonly DistributionPlan['status'][];
+
+const PlanIdSchema = z.string().trim().min(1).max(128);
 
 const PatchBody = z.object({
-  status: z.enum(VALID_PLAN_STATUSES as unknown as [string, ...string[]]),
+  status: z.enum(VALID_PLAN_STATUSES),
 });
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -49,9 +56,14 @@ export async function GET(
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  try {
-    const { id } = await params;
+  const rawParams = await params;
+  const idParsed = PlanIdSchema.safeParse(rawParams.id);
+  if (!idParsed.success) {
+    return NextResponse.json({ error: 'Invalid plan id' }, { status: 400 });
+  }
+  const id = idParsed.data;
 
+  try {
     const workspaceId = await lookupWorkspaceId(id);
     if (!workspaceId) {
       return NextResponse.json({ error: 'Plan not found' }, { status: 404 });
@@ -63,9 +75,12 @@ export async function GET(
     const plan = await getDistributionPlan(id, workspaceId);
     return NextResponse.json({ plan });
   } catch (err) {
-    const msg = getErrorMessage(err);
-    const status = msg.includes('not found') ? 404 : 500;
-    return NextResponse.json({ error: msg }, { status });
+    const error = toError(err);
+    if (error.message.includes('not found')) {
+      return NextResponse.json({ error: 'Plan not found' }, { status: 404 });
+    }
+    logger.error('[api/distribution/[id]] GET failed', error, { planId: id });
+    return NextResponse.json({ error: 'Failed to load distribution plan' }, { status: 500 });
   }
 }
 
@@ -93,9 +108,14 @@ export async function PATCH(
     );
   }
 
-  try {
-    const { id } = await params;
+  const rawParams = await params;
+  const idParsed = PlanIdSchema.safeParse(rawParams.id);
+  if (!idParsed.success) {
+    return NextResponse.json({ error: 'Invalid plan id' }, { status: 400 });
+  }
+  const id = idParsed.data;
 
+  try {
     const workspaceId = await lookupWorkspaceId(id);
     if (!workspaceId) {
       return NextResponse.json({ error: 'Plan not found' }, { status: 404 });
@@ -105,7 +125,7 @@ export async function PATCH(
     }
 
     const existing = await getDistributionPlan(id, workspaceId);
-    const newStatus = parsed.data.status as DistributionPlan['status'];
+    const newStatus = parsed.data.status;
 
     if (!isValidPlanTransition(existing.status, newStatus)) {
       return NextResponse.json(
@@ -117,8 +137,9 @@ export async function PATCH(
     const updated = await updateDistributionPlanStatus(id, newStatus, workspaceId);
     return NextResponse.json({ plan: updated });
   } catch (err) {
+    logger.error('[api/distribution/[id]] PATCH failed', toError(err), { planId: id });
     return NextResponse.json(
-      { error: getErrorMessage(err) },
+      { error: 'Failed to update distribution plan' },
       { status: 500 },
     );
   }

@@ -68,17 +68,36 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
          dpost.posted_at
        FROM distribution_posts dpost
        JOIN distribution_plans dp ON dp.id = dpost.plan_id
-       WHERE dpost.created_at >= ?`
+       WHERE (CASE WHEN dpost.created_at < 1000000000000 THEN dpost.created_at * 1000 ELSE dpost.created_at END) >= ?`
     );
     const { results } = await stmt.bind(sevenDaysAgo).all<DistPostRow>();
     const rows = (results ?? []) as DistPostRow[];
 
-    const byWorkspacePlatform = groupRowsByWorkspacePlatform(rows);
-    scanned = byWorkspacePlatform.size;
+    const groups = groupRowsByWorkspacePlatform(rows);
+    scanned = groups.length;
 
-    for (const [key, platformRows] of byWorkspacePlatform) {
-      const [workspaceId, platform] = key.split(':');
+    const channelHealth: Array<{
+      workspaceId: string;
+      platform: string;
+      publishSuccessRate: number;
+      failureRate: number;
+      p95LatencyMs: number;
+      zeroPostStall: boolean;
+      failureTaxonomy: Record<string, number>;
+    }> = [];
+
+    for (const { workspaceId, platform, rows: platformRows } of groups) {
       const metrics = evaluateWorkspacePlatformMetrics(platformRows, hourAgo, sevenDaysAgo);
+
+      channelHealth.push({
+        workspaceId,
+        platform,
+        publishSuccessRate: metrics.publishSuccessRate,
+        failureRate: metrics.failureRate,
+        p95LatencyMs: metrics.p95LatencyMs,
+        zeroPostStall: metrics.zeroPostStall,
+        failureTaxonomy: metrics.failureTaxonomy,
+      });
 
       if (!metrics.shouldAlert) continue;
 
@@ -108,7 +127,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
     await recordCronRun(db, CRON_NAME, 'success');
     finishCronCheckIn(checkInCtx, CRON_NAME);
-    return NextResponse.json({ status: 'ok', scanned, alerted, throttled });
+    return NextResponse.json({ status: 'ok', scanned, alerted, throttled, channels: channelHealth });
   } catch (err) {
     const error = err instanceof Error ? err : new Error(String(err));
     logger.error(`[cron/${CRON_NAME}] scan failed`, { error: error.message });
