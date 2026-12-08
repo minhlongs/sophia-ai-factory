@@ -45,6 +45,9 @@ export interface YouTubeInitInput {
 }
 
 export function buildYouTubeInitRequest(input: YouTubeInitInput) {
+  if (!Number.isFinite(input.totalSizeBytes) || input.totalSizeBytes <= 0) {
+    throw new Error('totalSizeBytes must be greater than 0');
+  }
   const hasShorts = (input.title + (input.description ?? '')).toLowerCase().includes('#shorts');
   const description = hasShorts ? (input.description ?? '') : `${input.description ?? ''} #Shorts`.trim();
   const tags = Array.from(new Set([...(input.tags ?? []), 'Shorts', 'YouTubeShorts']));

@@ -10,12 +10,23 @@ export interface InstagramContainerInput {
   readonly thumbOffsetMs?: number;
 }
 
+const SAFE_GRAPH_ID_RE = /^[A-Za-z0-9_-]+$/;
+
+function assertSafeGraphId(value: string, fieldName: string): string {
+  const trimmed = value.trim();
+  if (!trimmed || !SAFE_GRAPH_ID_RE.test(trimmed)) {
+    throw new Error(`INVALID_INSTAGRAM_ID: ${fieldName} must be a non-empty Graph API identifier`);
+  }
+  return trimmed;
+}
+
 export function buildInstagramContainerInit(igUserId: string, input: InstagramContainerInput) {
+  const safeUserId = assertSafeGraphId(igUserId, 'igUserId');
   if (!input.videoUrl.startsWith('https://')) {
     throw new Error('videoUrl must be a secure public HTTPS URL (e.g. Cloudflare R2)');
   }
   return {
-    endpoint: `https://graph.facebook.com/v21.0/${igUserId}/media`,
+    endpoint: `https://graph.facebook.com/v21.0/${safeUserId}/media`,
     body: {
       media_type: 'REELS' as const,
       video_url: input.videoUrl,
@@ -27,8 +38,9 @@ export function buildInstagramContainerInit(igUserId: string, input: InstagramCo
 }
 
 export function buildInstagramStatusCheck(creationId: string) {
+  const safeCreationId = assertSafeGraphId(creationId, 'creationId');
   return {
-    endpoint: `https://graph.facebook.com/v21.0/${creationId}`,
+    endpoint: `https://graph.facebook.com/v21.0/${safeCreationId}`,
     params: { fields: 'status_code,status' },
   };
 }
@@ -49,8 +61,10 @@ export function parseInstagramContainerStatus(response: unknown): {
 }
 
 export function buildInstagramPublishRequest(igUserId: string, creationId: string) {
+  const safeUserId = assertSafeGraphId(igUserId, 'igUserId');
+  const safeCreationId = assertSafeGraphId(creationId, 'creationId');
   return {
-    endpoint: `https://graph.facebook.com/v21.0/${igUserId}/media_publish`,
-    body: { creation_id: creationId },
+    endpoint: `https://graph.facebook.com/v21.0/${safeUserId}/media_publish`,
+    body: { creation_id: safeCreationId },
   };
 }

@@ -98,6 +98,7 @@ export async function executePlatformUploadAdapter(
     videoUrl: data.videoUrl,
     jobId: data.jobId,
     channelId: data.channelId,
+    tenantId: data.tenantId ?? data.userId,
     title: data.title,
     description: data.description,
     tags: data.tags,

@@ -74,6 +74,9 @@ export async function processSocialDirectPublishJob({
     return decision;
   });
 
+  if (!pacingResult.allowed && pacingResult.reason === 'DUPLICATE_PUBLISH_BLOCKED') {
+    return { status: 'SKIPPED_DUPLICATE', jobId: data.jobId, reason: pacingResult.reason };
+  }
   if (!pacingResult.allowed && pacingResult.reason === 'DAILY_CAP_EXCEEDED') {
     return { status: 'HALTED_DAILY_CAP', jobId: data.jobId, reason: pacingResult.reason };
   }

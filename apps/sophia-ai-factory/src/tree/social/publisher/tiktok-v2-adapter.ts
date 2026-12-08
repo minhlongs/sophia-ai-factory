@@ -89,9 +89,13 @@ export function buildTikTokInitPayload(input: TikTokInitInput) {
 }
 
 export function buildTikTokStatusPollingRequest(publishId: string) {
+  const trimmed = publishId.trim();
+  if (!trimmed) {
+    throw new Error('INVALID_TIKTOK_PUBLISH_ID: publishId must be non-empty');
+  }
   return {
     endpoint: 'https://open.tiktokapis.com/v2/post/publish/status/fetch/',
-    body: { publish_id: publishId },
+    body: { publish_id: trimmed },
   };
 }
 

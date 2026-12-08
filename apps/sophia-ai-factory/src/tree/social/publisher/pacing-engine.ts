@@ -54,6 +54,22 @@ export function evaluateChannelPacing(
   const effectivePublishedToday = isRolledOver ? 0 : state.todayPublishedCount;
   const remainingToday = Math.max(0, cap - effectivePublishedToday);
 
+  // 0. Duplicate Publish Guard (same tenant + video + platform + account already active/published)
+  if (
+    options?.idempotencyKey &&
+    options.activeIdempotencyKeys?.has(options.idempotencyKey)
+  ) {
+    return {
+      allowed: false,
+      reason: 'DUPLICATE_PUBLISH_BLOCKED',
+      delayMs: 0,
+      scheduledForMs: nowMs,
+      dailyCap: cap,
+      remainingToday,
+      jitterMs: 0,
+    };
+  }
+
   // 1. Daily Cap Check
   if (effectivePublishedToday >= cap) {
     const endOfDay = getEndOfDayMs(nowMs);

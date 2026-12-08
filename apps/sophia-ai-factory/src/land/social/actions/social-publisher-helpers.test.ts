@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   encryptTokenVault: vi.fn(),
   getCredential: vi.fn(),
   upsertCredential: vi.fn(),
-  createPublishJob: vi.fn(),
+  createIdempotentPublishJob: vi.fn(),
   toSocialPublishResult: vi.fn(),
 }));
 
@@ -16,7 +16,7 @@ vi.mock('@/land/social/platform-credentials-store', () => ({
   upsertCredential: mocks.upsertCredential,
 }));
 vi.mock('@/land/social/publish-job-store', () => ({
-  createPublishJob: mocks.createPublishJob,
+  createIdempotentPublishJob: mocks.createIdempotentPublishJob,
   toSocialPublishResult: mocks.toSocialPublishResult,
 }));
 
@@ -46,7 +46,11 @@ describe('social direct publishing execution helpers', () => {
     vi.clearAllMocks();
     mocks.send.mockResolvedValue({ ids: ['event-1'] });
     mocks.getCredential.mockResolvedValue({ killSwitchActive: false });
-    mocks.createPublishJob.mockResolvedValue({ id: 'job-1' });
+    mocks.createIdempotentPublishJob.mockResolvedValue({
+      job: { id: 'job-1' },
+      deduplicated: false,
+      idempotencyKey: 'pub_idem:v1:user-1:YOUTUBE_SHORTS:channel-1:https%3A%2F%2Fcdn.example.test%2Fvideo.mp4',
+    });
     mocks.toSocialPublishResult.mockReturnValue({
       jobId: 'job-1', platform: 'YOUTUBE_SHORTS', status: 'PENDING',
     });
@@ -62,7 +66,7 @@ describe('social direct publishing execution helpers', () => {
 
       expect(result).toMatchObject({ success: false, code: 'VALIDATION_ERROR' });
       expect(mocks.getCredential).not.toHaveBeenCalled();
-      expect(mocks.createPublishJob).not.toHaveBeenCalled();
+      expect(mocks.createIdempotentPublishJob).not.toHaveBeenCalled();
     });
 
     it('fails when channel credentials are missing', async () => {
@@ -71,7 +75,7 @@ describe('social direct publishing execution helpers', () => {
       await expect(executeDispatchSocialPublish('user-1', dispatchInput)).resolves.toEqual({
         success: false, error: 'Channel credentials not configured', code: 'NOT_FOUND',
       });
-      expect(mocks.createPublishJob).not.toHaveBeenCalled();
+      expect(mocks.createIdempotentPublishJob).not.toHaveBeenCalled();
     });
 
     it('blocks publishing when the channel emergency kill switch is active', async () => {
@@ -80,7 +84,7 @@ describe('social direct publishing execution helpers', () => {
       await expect(executeDispatchSocialPublish('user-1', dispatchInput)).resolves.toEqual({
         success: false, error: 'Channel emergency kill switch active', code: 'KILL_SWITCH_ACTIVE',
       });
-      expect(mocks.createPublishJob).not.toHaveBeenCalled();
+      expect(mocks.createIdempotentPublishJob).not.toHaveBeenCalled();
       expect(mocks.send).not.toHaveBeenCalled();
     });
 
@@ -91,7 +95,7 @@ describe('social direct publishing execution helpers', () => {
         success: true, data: { jobId: 'job-1', platform: 'YOUTUBE_SHORTS', status: 'PENDING' },
       });
       expect(mocks.getCredential).toHaveBeenCalledWith('user-1', 'YOUTUBE_SHORTS', 'channel-1');
-      expect(mocks.createPublishJob).toHaveBeenCalledWith({
+      expect(mocks.createIdempotentPublishJob).toHaveBeenCalledWith({
         userId: 'user-1', channelId: 'channel-1', platform: 'YOUTUBE_SHORTS',
         videoUrl: 'https://cdn.example.test/video.mp4', title: 'A short video',
         description: '', tags: ['demo', 'ai'], scheduledFor: 123_456,
@@ -105,6 +109,21 @@ describe('social direct publishing execution helpers', () => {
           provenance: { containsSyntheticMedia: true },
         },
       });
+    });
+
+    it('skips duplicate Inngest dispatch when idempotent job store reports deduplicated', async () => {
+      mocks.createIdempotentPublishJob.mockResolvedValueOnce({
+        job: { id: 'job-1' },
+        deduplicated: true,
+        idempotencyKey: 'pub_idem:v1:user-1:YOUTUBE_SHORTS:channel-1:https%3A%2F%2Fcdn.example.test%2Fvideo.mp4',
+      });
+
+      const result = await executeDispatchSocialPublish('user-1', dispatchInput);
+
+      expect(result).toEqual({
+        success: true, data: { jobId: 'job-1', platform: 'YOUTUBE_SHORTS', status: 'PENDING' },
+      });
+      expect(mocks.send).not.toHaveBeenCalled();
     });
 
     it('does not hide a queue dispatch failure', async () => {

@@ -12,7 +12,10 @@ import {
   getCredential,
   upsertCredential,
 } from '@/land/social/platform-credentials-store';
-import { createPublishJob, toSocialPublishResult } from '@/land/social/publish-job-store';
+import {
+  createIdempotentPublishJob,
+  toSocialPublishResult,
+} from '@/land/social/publish-job-store';
 import {
   dispatchSocialPublishSchema,
   updateChannelCredentialsSchema,
@@ -42,7 +45,7 @@ export async function executeDispatchSocialPublish(
     description,
   });
 
-  const job = await createPublishJob({
+  const { job, deduplicated } = await createIdempotentPublishJob({
     userId,
     channelId: parsed.data.channelId,
     platform: parsed.data.platform,
@@ -53,20 +56,22 @@ export async function executeDispatchSocialPublish(
     scheduledFor: parsed.data.scheduledFor,
   });
 
-  await inngest.send({
-    name: 'social.publish.dispatched',
-    data: {
-      jobId: job.id,
-      userId,
-      channelId: parsed.data.channelId,
-      platform: parsed.data.platform,
-      videoUrl: parsed.data.videoUrl,
-      title: parsed.data.title,
-      description,
-      tags: parsed.data.tags ?? [],
-      provenance,
-    },
-  });
+  if (!deduplicated) {
+    await inngest.send({
+      name: 'social.publish.dispatched',
+      data: {
+        jobId: job.id,
+        userId,
+        channelId: parsed.data.channelId,
+        platform: parsed.data.platform,
+        videoUrl: parsed.data.videoUrl,
+        title: parsed.data.title,
+        description,
+        tags: parsed.data.tags ?? [],
+        provenance,
+      },
+    });
+  }
 
   return { success: true, data: toSocialPublishResult(job) };
 }
