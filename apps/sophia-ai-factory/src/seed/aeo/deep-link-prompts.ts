@@ -3,7 +3,6 @@
  * Layer: seed/aeo
  */
 
-import { SOPHIA_BASE_URL } from './ground-truth-catalog';
 import { redactSecretsFromText } from './pii-secret-redactor';
 
 export interface DeepLinkPromptOptions {

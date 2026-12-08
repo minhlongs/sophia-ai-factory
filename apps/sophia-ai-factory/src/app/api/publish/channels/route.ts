@@ -56,6 +56,44 @@ const BodySchema = z.object({
   displayName: z.string().max(120).optional(),
 });
 
+async function resolveAuthorizedChannelTenant(
+  userId: string,
+): Promise<{ ok: true; tenantId: string } | { ok: false; response: NextResponse }> {
+  const db = await getD1();
+  const orgId = await resolveOrgId(userId, db ?? createServerClient());
+  const tenantId = orgId ?? userId;
+  if (tenantId === userId) return { ok: true, tenantId };
+
+  if (!db) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: 'DATABASE_UNAVAILABLE', message: 'Database not available for workspace role check' },
+        { status: 503 },
+      ),
+    };
+  }
+
+  try {
+    const isAdmin = await hasWorkspaceRole(tenantId, userId, 'ADMIN', db);
+    if (!isAdmin) {
+      return { ok: false, response: NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 }) };
+    }
+    return { ok: true, tenantId };
+  } catch (roleErr) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error: 'DATABASE_UNAVAILABLE',
+          message: roleErr instanceof Error ? roleErr.message : 'Workspace role lookup failed',
+        },
+        { status: 503 },
+      ),
+    };
+  }
+}
+
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const user = await getCurrentUserOrOpenclawBearer(req.headers);
   if (!user) {
@@ -78,33 +116,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   try {
-    const db = await getD1();
-    const orgId = await resolveOrgId(user.id, db ?? createServerClient());
-    const tenantId = orgId ?? user.id;
-    if (tenantId !== user.id && !db) {
-      return NextResponse.json(
-        { error: 'DATABASE_UNAVAILABLE', message: 'Database not available for workspace role check' },
-        { status: 503 },
-      );
-    }
-    let isAdmin = tenantId === user.id;
-    if (!isAdmin) {
-      try {
-        isAdmin = await hasWorkspaceRole(tenantId, user.id, 'ADMIN', db!);
-      } catch (roleErr) {
-        return NextResponse.json(
-          {
-            error: 'DATABASE_UNAVAILABLE',
-            message: roleErr instanceof Error ? roleErr.message : 'Workspace role lookup failed',
-          },
-          { status: 503 },
-        );
-      }
-    }
-    if (!isAdmin) {
-      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
-    }
-    const result = await registerPublishingChannel({ userId: user.id, tenantId, ...parsed.data });
+    const tenant = await resolveAuthorizedChannelTenant(user.id);
+    if (!tenant.ok) return tenant.response;
+
+    const result = await registerPublishingChannel({ userId: user.id, tenantId: tenant.tenantId, ...parsed.data });
     return NextResponse.json(result, { status: result.alreadyExisted ? 200 : 201 });
   } catch (err) {
     if (err instanceof RegisterChannelError) {

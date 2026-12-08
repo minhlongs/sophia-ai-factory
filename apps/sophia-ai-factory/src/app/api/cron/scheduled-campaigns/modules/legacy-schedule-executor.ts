@@ -16,6 +16,16 @@ import {
 
 export { processLegacyScheduleRow, fetchLegacySchedules };
 
+async function finishEmptyLegacyRun(
+  d1: D1Database | null,
+  cronCtx: CronRunContext,
+  message: string,
+): Promise<NextResponse> {
+  if (d1) await recordCronRun(d1, CRON_NAME, 'success');
+  finishCronCheckIn(cronCtx, CRON_NAME);
+  return NextResponse.json({ success: true, created: 0, message });
+}
+
 export async function handleLegacyCron(
   today: string,
   d1: D1Database | null,
@@ -27,48 +37,31 @@ export async function handleLegacyCron(
 
     if (tableMissing) {
       logger.info('[scheduled-campaigns] Table not yet created — skipping');
-      if (d1) await recordCronRun(d1, CRON_NAME, 'success');
-      finishCronCheckIn(cronCtx, CRON_NAME);
-      return NextResponse.json({
-        success: true,
-        created: 0,
-        message: 'Table not yet available',
-      });
+      return await finishEmptyLegacyRun(d1, cronCtx, 'Table not yet available');
     }
 
     if (!schedules || schedules.length === 0) {
-      if (d1) await recordCronRun(d1, CRON_NAME, 'success');
-      finishCronCheckIn(cronCtx, CRON_NAME);
-      return NextResponse.json({
-        success: true,
-        created: 0,
-        message: 'No scheduled campaigns due',
-      });
+      return await finishEmptyLegacyRun(d1, cronCtx, 'No scheduled campaigns due');
     }
 
-    if (fetchError) {
-      throw fetchError;
-    }
+    if (fetchError) throw fetchError;
 
     let created = 0;
     const failures: string[] = [];
-
     for (const schedule of schedules) {
       const res = await processLegacyScheduleRow(schedule, today, db);
-      if (res.failureId) {
-        failures.push(res.failureId);
-      } else if (res.created) {
-        created++;
-      }
+      if (res.failureId) failures.push(res.failureId);
+      else if (res.created) created++;
     }
 
     logger.info(`[scheduled-campaigns] Done: created=${created} failures=${failures.length}`);
+    const hasFailures = failures.length > 0;
     if (d1) {
       await recordCronRun(
         d1,
         CRON_NAME,
-        failures.length > 0 ? 'failure' : 'success',
-        failures.length > 0 ? `Failed schedules: ${failures.join(', ')}` : undefined,
+        hasFailures ? 'failure' : 'success',
+        hasFailures ? `Failed schedules: ${failures.join(', ')}` : undefined,
       );
     }
 
@@ -77,7 +70,7 @@ export async function handleLegacyCron(
       success: true,
       created,
       total: schedules.length,
-      failures: failures.length > 0 ? failures : undefined,
+      failures: hasFailures ? failures : undefined,
     });
   } catch (e) {
     const message = toError(e).message;

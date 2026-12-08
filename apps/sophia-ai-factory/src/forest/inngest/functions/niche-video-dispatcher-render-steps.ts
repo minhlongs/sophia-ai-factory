@@ -40,6 +40,21 @@ export type QueueReservationResult =
       alreadyAdvanced: false;
     };
 
+async function consumeApprovalBestEffort(
+  db: NonNullable<Awaited<ReturnType<typeof getD1>>>,
+  tenantId: string,
+  approvalId?: string,
+): Promise<void> {
+  if (!approvalId) return;
+  const consumed = await markApprovalExecuted(db, tenantId, approvalId);
+  if (!consumed.ok) {
+    logger.warn('nicheVideoDispatcher: approval could not be marked executed', {
+      approvalId,
+      error: consumed.error.code,
+    });
+  }
+}
+
 export async function persistRenderQueuedRunStep(params: {
   data: NicheVideoDispatchData;
   tenantId: string;
@@ -50,11 +65,9 @@ export async function persistRenderQueuedRunStep(params: {
   const db = await getD1();
   if (!db) {
     return {
-      ok: false,
-      blockedReason: 'DB_UNAVAILABLE',
+      ok: false, blockedReason: 'DB_UNAVAILABLE',
       errorDetail: 'D1 database is unavailable for atomic budget reservation',
-      run: null,
-      alreadyAdvanced: false,
+      run: null, alreadyAdvanced: false,
     };
   }
   const created = await beginExecutionRun(db, {
@@ -69,13 +82,11 @@ export async function persistRenderQueuedRunStep(params: {
     reservedCostCents: data.maxRenderCostCents ?? DEFAULT_MAX_RENDER_COST_CENTS,
   });
   if (!created.ok) {
+    const isBudgetCap = created.error === 'BUDGET_CAP_EXCEEDED';
     return {
       ok: false,
-      blockedReason: created.error === 'BUDGET_CAP_EXCEEDED' ? 'BUDGET_EXCEEDED' : 'RESERVATION_FAILED',
-      errorDetail:
-        created.error === 'BUDGET_CAP_EXCEEDED'
-          ? 'Cumulative or single-run pilot budget ceiling exceeded'
-          : created.error,
+      blockedReason: isBudgetCap ? 'BUDGET_EXCEEDED' : 'RESERVATION_FAILED',
+      errorDetail: isBudgetCap ? 'Cumulative or single-run pilot budget ceiling exceeded' : created.error,
       run: null,
       alreadyAdvanced: false,
     };
@@ -88,21 +99,10 @@ export async function persistRenderQueuedRunStep(params: {
 
   const moved = await transitionRun(db, tenantId, created.value.id, 'approval_pending', 'render_queued', {});
   if (moved.ok) {
-    if (data.approvalId) {
-      const consumed = await markApprovalExecuted(db, tenantId, data.approvalId);
-      if (!consumed.ok) {
-        logger.warn('nicheVideoDispatcher: approval could not be marked executed', {
-          approvalId: data.approvalId,
-          error: consumed.error.code,
-        });
-      }
-    }
+    await consumeApprovalBestEffort(db, tenantId, data.approvalId);
     return {
-      ok: true,
-      blockedReason: null,
-      errorDetail: null,
-      run: moved.value,
-      alreadyAdvanced: Boolean(moved.value.replayed),
+      ok: true, blockedReason: null, errorDetail: null,
+      run: moved.value, alreadyAdvanced: Boolean(moved.value.replayed),
     };
   }
 
@@ -112,11 +112,8 @@ export async function persistRenderQueuedRunStep(params: {
   }
 
   return {
-    ok: false,
-    blockedReason: 'RESERVATION_TRANSITION_FAILED',
-    errorDetail: String(moved.error),
-    run: null,
-    alreadyAdvanced: false,
+    ok: false, blockedReason: 'RESERVATION_TRANSITION_FAILED',
+    errorDetail: String(moved.error), run: null, alreadyAdvanced: false,
   };
 }
 

@@ -30,6 +30,32 @@ function getD1(): D1Database | null {
   }
 }
 
+async function importNamespaceEntry(
+  db: D1Database,
+  userId: string,
+  ns: string,
+  value: unknown,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!SETTINGS_NAMESPACES.includes(ns as SettingsNamespace)) {
+    return { ok: false, error: 'Unknown namespace — skipped' };
+  }
+  const namespace = ns as SettingsNamespace;
+  const locked = await enforceNamespaceGate(userId, namespace);
+  if (locked) {
+    return { ok: false, error: 'FEATURE_LOCKED — skipped' };
+  }
+  try {
+    await set(db, userId, namespace, value, validatorFor(namespace));
+    return { ok: true };
+  } catch (err) {
+    const msg =
+      err instanceof SettingsValidationError || err instanceof Error
+        ? err.message
+        : 'Unknown error';
+    return { ok: false, error: msg };
+  }
+}
+
 export const POST = withRateLimit(async function POST(req: NextRequest) {
   const user = await getCurrentUserFromHeaders(req.headers);
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -49,27 +75,11 @@ export const POST = withRateLimit(async function POST(req: NextRequest) {
   let imported = 0;
 
   for (const [ns, value] of Object.entries(body as Record<string, unknown>)) {
-    if (!SETTINGS_NAMESPACES.includes(ns as SettingsNamespace)) {
-      importErrors.push({ namespace: ns, error: 'Unknown namespace — skipped' });
-      continue;
-    }
-    const namespace = ns as SettingsNamespace;
-    const locked = await enforceNamespaceGate(user.id, namespace);
-    if (locked) {
-      importErrors.push({ namespace, error: 'FEATURE_LOCKED — skipped' });
-      continue;
-    }
-    try {
-      await set(db, user.id, namespace, value, validatorFor(namespace));
+    const outcome = await importNamespaceEntry(db, user.id, ns, value);
+    if (outcome.ok) {
       imported++;
-    } catch (err) {
-      const msg =
-        err instanceof SettingsValidationError
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : 'Unknown error';
-      importErrors.push({ namespace, error: msg });
+    } else {
+      importErrors.push({ namespace: ns, error: outcome.error });
     }
   }
 

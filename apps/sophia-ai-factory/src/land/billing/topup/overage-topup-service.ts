@@ -23,6 +23,54 @@ import {
 } from '../ipn-handlers/terminal-lock-manager';
 import { mapNonAcquiredLockResponse } from '../ipn-handlers/status-dispatcher';
 
+async function acquireTerminalTopupGuard(
+  db: ReturnType<typeof createServerClient>,
+  ipn: TopupIpnPayload,
+  now: string,
+): Promise<{ ok: true; acquired: true } | { ok: false; response: ProcessTopupResult }> {
+  const { payment_id, payment_status } = ipn;
+  const terminalLock = await acquireTerminalIpnLock(db, ipn, now);
+  if (terminalLock.status !== 'acquired') {
+    return { ok: false, response: mapNonAcquiredLockResponse(terminalLock.status) };
+  }
+  try {
+    if (payment_status === 'refunded') {
+      await recordNowPaymentsRefundBarrier(db, payment_id);
+      return { ok: true, acquired: true };
+    }
+    if (await hasNowPaymentsRefundBarrier(db, payment_id)) {
+      await markTerminalIpnProcessed(db, ipn, 'refunded');
+      return { ok: false, response: { success: true, message: 'Ignored finished event after refund' } };
+    }
+    return { ok: true, acquired: true };
+  } catch (error) {
+    await releaseTerminalIpnLock(db, payment_id);
+    return {
+      ok: false,
+      response: { success: false, message: error instanceof Error ? error.message : 'Terminal payment guard failed' },
+    };
+  }
+}
+
+async function releaseTopupLocksBestEffort(
+  db: ReturnType<typeof createServerClient>,
+  eventId: string,
+  paymentId: TopupIpnPayload['payment_id'],
+  terminalLockAcquired: boolean,
+): Promise<void> {
+  try {
+    await db.prepare('DELETE FROM payment_events WHERE event_id = ?1').bind(eventId).run();
+  } catch {
+    // Non-fatal — lock release best-effort
+  }
+  if (!terminalLockAcquired) return;
+  try {
+    await releaseTerminalIpnLock(db, paymentId);
+  } catch {
+    // Terminal lock release is best-effort; the refund barrier remains durable.
+  }
+}
+
 /**
  * Process a top-up IPN (Instant Payment Notification).
  *
@@ -48,20 +96,9 @@ export async function processTopupIpn(
   let terminalLockAcquired = false;
 
   if (terminalStatus) {
-    const terminalLock = await acquireTerminalIpnLock(db, ipn, now);
-    if (terminalLock.status !== 'acquired') return mapNonAcquiredLockResponse(terminalLock.status);
+    const guard = await acquireTerminalTopupGuard(db, ipn, now);
+    if (!guard.ok) return guard.response;
     terminalLockAcquired = true;
-    try {
-      if (payment_status === 'refunded') {
-        await recordNowPaymentsRefundBarrier(db, payment_id);
-      } else if (await hasNowPaymentsRefundBarrier(db, payment_id)) {
-        await markTerminalIpnProcessed(db, ipn, 'refunded');
-        return { success: true, message: 'Ignored finished event after refund' };
-      }
-    } catch (error) {
-      await releaseTerminalIpnLock(db, payment_id);
-      return { success: false, message: error instanceof Error ? error.message : 'Terminal payment guard failed' };
-    }
   }
 
   let lockOutcome: Awaited<ReturnType<typeof acquireTopupEventLock>>;
@@ -86,18 +123,7 @@ export async function processTopupIpn(
     return await executeLockedTopupFulfillment(db, ipn, eventId, terminalStatus);
   } catch (error) {
     logger.error('[OverageTopup] Processing failed', toError(error));
-    try {
-      await db.prepare('DELETE FROM payment_events WHERE event_id = ?1').bind(eventId).run();
-    } catch {
-      // Non-fatal — lock release best-effort
-    }
-    if (terminalLockAcquired) {
-      try {
-        await releaseTerminalIpnLock(db, payment_id);
-      } catch {
-        // Terminal lock release is best-effort; the refund barrier remains durable.
-      }
-    }
+    await releaseTopupLocksBestEffort(db, eventId, payment_id, terminalLockAcquired);
     return { success: false, message: error instanceof Error ? error.message : 'Processing failed' };
   }
 }

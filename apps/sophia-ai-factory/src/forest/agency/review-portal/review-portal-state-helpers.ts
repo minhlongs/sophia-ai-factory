@@ -15,7 +15,7 @@ export function useReviewPortalStateBase(props: {
   onFeedbackSubmit?: (comment: FeedbackComment) => Promise<void>;
   onDecisionSubmit?: (decision: 'approve' | 'changes' | 'request_changes', note?: string) => Promise<void>;
 }) {
-  const { review: initialReview, locale: initialLocale = 'vi', onFeedbackSubmit, onDecisionSubmit } = props;
+  const { review: initialReview, locale: initialLocale = 'vi' } = props;
 
   const [locale, setLocale] = useState<'en' | 'vi'>(initialLocale);
   const isVi = locale === 'vi';

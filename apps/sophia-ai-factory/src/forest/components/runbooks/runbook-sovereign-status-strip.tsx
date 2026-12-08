@@ -17,7 +17,7 @@ export function RunbookSovereignStatusStrip({
   certificateHash = null,
   installedSopCount = 0,
   readinessScore = 100,
-  readyForMissions = true,
+  readyForMissions: _readyForMissions = true,
 }: RunbookSovereignStatusStripProps) {
   const shortHash = certificateHash ? certificateHash.slice(0, 12) : null;
 

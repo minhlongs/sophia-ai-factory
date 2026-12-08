@@ -57,7 +57,7 @@ interface PortableDatabase {
 
 export interface FakeD1 {
   prepare(sql: string): FakeD1Statement;
-  batch<T = unknown>(statements: FakeD1Statement[]): Promise<FakeD1RunResult[]>;
+  batch<_T = unknown>(statements: FakeD1Statement[]): Promise<FakeD1RunResult[]>;
   _db: PortableDatabase;
   /** Which SQLite driver backs this instance — useful in verification logs. */
   _driver: 'better-sqlite3' | 'node:sqlite';
@@ -136,7 +136,7 @@ export function createFakeD1(schemaStatements: string[] = []): FakeD1 {
     prepare(sql: string): FakeD1Statement {
       return makeStatement(sql);
     },
-    async batch<T = unknown>(statements: FakeD1Statement[]): Promise<FakeD1RunResult[]> {
+    async batch<_T = unknown>(statements: FakeD1Statement[]): Promise<FakeD1RunResult[]> {
       db.exec('BEGIN TRANSACTION;');
       try {
         const batchResults: FakeD1RunResult[] = [];

@@ -45,6 +45,52 @@ interface PublishJobRow {
   status: string;
 }
 
+async function resolveJobMediaRef(
+  db: D1Database,
+  videoId: string,
+  workspaceId: string,
+): Promise<{ ok: true; mediaRef: string } | { ok: false; response: NextResponse }> {
+  try {
+    const mediaRef = await getCanonicalVideoUrl(videoId, workspaceId);
+    return { ok: true, mediaRef };
+  } catch (videoErr) {
+    const errName = videoErr instanceof Error ? videoErr.name : '';
+    if (errName === 'VideoUnauthorizedError') {
+      return {
+        ok: false,
+        response: NextResponse.json({ error: 'Video does not belong to authorized workspace' }, { status: 403 }),
+      };
+    }
+    if (errName === 'VideoNotFoundError') {
+      return { ok: false, response: NextResponse.json({ error: 'Video not found' }, { status: 404 }) };
+    }
+    const videoRow = await db
+      .prepare('SELECT video_url FROM videos WHERE id = ?1 AND user_id = ?2 LIMIT 1')
+      .bind(videoId, workspaceId)
+      .first<{ video_url: string | null }>();
+    return { ok: true, mediaRef: videoRow?.video_url ?? videoId };
+  }
+}
+
+async function approveWhatsAppJob(
+  db: D1Database,
+  workspaceId: string,
+  job: PublishJobRow,
+): Promise<NextResponse> {
+  const result = await db
+    .prepare(`UPDATE whatsapp_templates SET whatsapp_approved = 1 WHERE user_id = ?1`)
+    .bind(workspaceId)
+    .run();
+
+  if ((result.meta?.changes ?? 0) === 0) {
+    return NextResponse.json(
+      { error: 'No WhatsApp credentials found — please configure in Setup Wizard first' },
+      { status: 400 },
+    );
+  }
+  return NextResponse.json({ approved: true, jobId: job.id, provider: job.provider });
+}
+
 export async function POST(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) {
@@ -71,14 +117,11 @@ export async function POST(request: NextRequest) {
   }
   const { workspaceId } = workspace;
 
-  if (!workspace.isSolo) {
-    const isReviewer = await verifyWorkspaceRole(workspaceId, user.id, 'ADMIN', db);
-    if (!isReviewer) {
-      return NextResponse.json(
-        { error: 'Only workspace owner or admin can resolve publish approvals' },
-        { status: 403 },
-      );
-    }
+  if (!workspace.isSolo && !(await verifyWorkspaceRole(workspaceId, user.id, 'ADMIN', db))) {
+    return NextResponse.json(
+      { error: 'Only workspace owner or admin can resolve publish approvals' },
+      { status: 403 },
+    );
   }
 
   let body: unknown;
@@ -114,51 +157,22 @@ export async function POST(request: NextRequest) {
     }
 
     if (job.provider === 'whatsapp') {
-      const result = await db
-        .prepare(`UPDATE whatsapp_templates SET whatsapp_approved = 1 WHERE user_id = ?1`)
-        .bind(workspaceId)
-        .run();
-
-      if ((result.meta?.changes ?? 0) === 0) {
-        return NextResponse.json(
-          { error: 'No WhatsApp credentials found — please configure in Setup Wizard first' },
-          { status: 400 },
-        );
-      }
-
-      return NextResponse.json({ approved: true, jobId: job.id, provider: job.provider });
+      return await approveWhatsAppJob(db, workspaceId, job);
     }
 
-    if (job.provider.toLowerCase() === 'tiktok') {
-      if (!compliance?.privacyLevel || compliance.musicUsageConfirmed !== true) {
-        return NextResponse.json(
-          {
-            code: 'TIKTOK_COMPLIANCE_REQUIRED',
-            error: 'TikTok publishing approval requires explicit privacyLevel and musicUsageConfirmed=true',
-          },
-          { status: 400 },
-        );
-      }
+    if (job.provider.toLowerCase() === 'tiktok' && (!compliance?.privacyLevel || compliance.musicUsageConfirmed !== true)) {
+      return NextResponse.json(
+        {
+          code: 'TIKTOK_COMPLIANCE_REQUIRED',
+          error: 'TikTok publishing approval requires explicit privacyLevel and musicUsageConfirmed=true',
+        },
+        { status: 400 },
+      );
     }
 
-    // Resolve canonical mediaRef for the target job's video (fail-closed on cross-tenant video)
-    let mediaRef = '';
-    try {
-      mediaRef = await getCanonicalVideoUrl(job.video_id, workspaceId);
-    } catch (videoErr) {
-      const errName = videoErr instanceof Error ? videoErr.name : '';
-      if (errName === 'VideoUnauthorizedError') {
-        return NextResponse.json({ error: 'Video does not belong to authorized workspace' }, { status: 403 });
-      }
-      if (errName === 'VideoNotFoundError') {
-        return NextResponse.json({ error: 'Video not found' }, { status: 404 });
-      }
-      const videoRow = await db
-        .prepare('SELECT video_url FROM videos WHERE id = ?1 AND user_id = ?2 LIMIT 1')
-        .bind(job.video_id, workspaceId)
-        .first<{ video_url: string | null }>();
-      mediaRef = videoRow?.video_url ?? job.video_id;
-    }
+    const mediaRefRes = await resolveJobMediaRef(db, job.video_id, workspaceId);
+    if (!mediaRefRes.ok) return mediaRefRes.response;
+    const { mediaRef } = mediaRefRes;
 
     const existingLedger = await db
       .prepare(
@@ -170,7 +184,6 @@ export async function POST(request: NextRequest) {
       .first<{ media_ref: string }>();
 
     if (!existingLedger) {
-      const expiresAt = Math.floor(Date.now() / 1000) + 24 * 3600;
       await claimPublishApprovalRequest(
         {
           tenantId: workspaceId,
@@ -178,7 +191,7 @@ export async function POST(request: NextRequest) {
           platform: job.provider,
           mediaRef,
           requesterId: user.id,
-          expiresAt,
+          expiresAt: Math.floor(Date.now() / 1000) + 24 * 3600,
         },
         db,
       );

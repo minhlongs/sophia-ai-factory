@@ -6,8 +6,6 @@
  */
 
 import type {
-  AgencyOnboardingResult,
-  AgencyOnboardingStep,
   AgencyProfileInput,
   AgencyBrandingInput,
   AgencyDomainInput,

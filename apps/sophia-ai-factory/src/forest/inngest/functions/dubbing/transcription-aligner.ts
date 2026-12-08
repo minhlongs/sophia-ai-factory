@@ -16,6 +16,65 @@ export function getLocalizedDialogueFallback(locale: ApacLocale): string {
   return CANONICAL_SCRIPTS[locale] || 'Welcome to Sophia AI Factory.';
 }
 
+async function resolveAudioBytes(
+  audioSource?: string | ArrayBuffer | Uint8Array | null,
+): Promise<Uint8Array | null> {
+  if (audioSource instanceof Uint8Array) return audioSource;
+  if (audioSource instanceof ArrayBuffer) return new Uint8Array(audioSource);
+  if (typeof audioSource !== 'string' || !audioSource.trim()) return null;
+  const bucket = await getR2Bucket();
+  const r2Obj = bucket ? await bucket.get(audioSource.trim()) : null;
+  if (!r2Obj) return null;
+  return new Uint8Array(await r2Obj.arrayBuffer());
+}
+
+function splitTextToTimedWords(text: string, durationSec: number, confidence: number): TranscriptWord[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  const timePerWord = durationSec / Math.max(1, words.length);
+  return words.map((word, index) => ({
+    word,
+    start: Math.round(index * timePerWord * 100) / 100,
+    end: Math.round((index + 1) * timePerWord * 100) / 100,
+    confidence,
+  }));
+}
+
+async function runWhisperTranscription(
+  ai: NonNullable<Awaited<ReturnType<typeof getAiBinding>>>,
+  audioBytes: Uint8Array,
+  durationSec: number,
+  locale: ApacLocale,
+): Promise<TranscriptWord[] | null> {
+  logger.info('[VideoVoiceDubbing] Executing Whisper STT via @cf/openai/whisper', {
+    byteLength: audioBytes.byteLength,
+    locale,
+  });
+
+  const whisperResult = (await ai.run('@cf/openai/whisper', {
+    audio: Array.from(audioBytes),
+  })) as {
+    text?: string;
+    words?: Array<{ word: string; start: number; end: number; confidence?: number }>;
+    vtt?: string;
+  };
+
+  if (whisperResult?.words && whisperResult.words.length > 0) {
+    const validWords = whisperResult.words.filter((w) => typeof w?.word === 'string' && w.word.trim().length > 0);
+    const normalized = alignWordTimestamps(validWords, durationSec);
+    return normalized.map((w, idx) => ({
+      word: w.word,
+      start: w.start,
+      end: w.end,
+      confidence: typeof validWords[idx]?.confidence === 'number' ? validWords[idx].confidence : 0.95,
+    }));
+  }
+
+  if (whisperResult?.text && whisperResult.text.trim()) {
+    return splitTextToTimedWords(whisperResult.text, durationSec, 0.92);
+  }
+  return null;
+}
+
 /**
  * Transcribe audio to timestamped words using Cloudflare Workers AI (@cf/openai/whisper).
  */
@@ -25,62 +84,12 @@ export async function transcribeAudioSample(
   audioSource?: string | ArrayBuffer | Uint8Array | null,
 ): Promise<TranscriptWord[]> {
   const ai = await getAiBinding();
-
   if (ai) {
     try {
-      let audioBytes: Uint8Array | null = null;
-
-      if (audioSource instanceof Uint8Array) {
-        audioBytes = audioSource;
-      } else if (audioSource instanceof ArrayBuffer) {
-        audioBytes = new Uint8Array(audioSource);
-      } else if (typeof audioSource === 'string' && audioSource.trim()) {
-        const bucket = await getR2Bucket();
-        const r2Obj = bucket ? await bucket.get(audioSource.trim()) : null;
-        if (r2Obj) {
-          const buf = await r2Obj.arrayBuffer();
-          audioBytes = new Uint8Array(buf);
-        }
-      }
-
+      const audioBytes = await resolveAudioBytes(audioSource);
       if (audioBytes && audioBytes.byteLength > 0) {
-        logger.info('[VideoVoiceDubbing] Executing Whisper STT via @cf/openai/whisper', {
-          byteLength: audioBytes.byteLength,
-          locale,
-        });
-
-        const whisperResult = (await ai.run('@cf/openai/whisper', {
-          audio: Array.from(audioBytes),
-        })) as {
-          text?: string;
-          words?: Array<{ word: string; start: number; end: number; confidence?: number }>;
-          vtt?: string;
-        };
-
-        if (whisperResult?.words && whisperResult.words.length > 0) {
-          const validWords = whisperResult.words.filter((w) => typeof w?.word === 'string' && w.word.trim().length > 0);
-          const normalized = alignWordTimestamps(validWords, durationSec);
-          return normalized.map((w, idx) => ({
-            word: w.word,
-            start: w.start,
-            end: w.end,
-            confidence:
-              typeof validWords[idx]?.confidence === 'number'
-                ? validWords[idx].confidence
-                : 0.95,
-          }));
-        }
-
-        if (whisperResult?.text && whisperResult.text.trim()) {
-          const textWords = whisperResult.text.trim().split(/\s+/).filter(Boolean);
-          const timePerWord = durationSec / Math.max(1, textWords.length);
-          return textWords.map((word, index) => ({
-            word,
-            start: Math.round(index * timePerWord * 100) / 100,
-            end: Math.round((index + 1) * timePerWord * 100) / 100,
-            confidence: 0.92,
-          }));
-        }
+        const transcribed = await runWhisperTranscription(ai, audioBytes, durationSec, locale);
+        if (transcribed) return transcribed;
       }
     } catch (whisperErr) {
       logger.warn('[VideoVoiceDubbing] Workers AI Whisper transcription failed, falling back', {
@@ -89,17 +98,7 @@ export async function transcribeAudioSample(
     }
   }
 
-  // Graceful fallback for synthetic testing & when AI binding is unconfigured
-  const sampleText = getLocalizedDialogueFallback(locale);
-  const words = sampleText.split(/\s+/).filter(Boolean);
-  const timePerWord = durationSec / Math.max(1, words.length);
-
-  return words.map((word, index) => ({
-    word,
-    start: Math.round(index * timePerWord * 100) / 100,
-    end: Math.round((index + 1) * timePerWord * 100) / 100,
-    confidence: 0.95,
-  }));
+  return splitTextToTimedWords(getLocalizedDialogueFallback(locale), durationSec, 0.95);
 }
 
 /**

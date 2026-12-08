@@ -8,12 +8,8 @@
 import type {
   AgencyOnboardingResult,
   AgencyOnboardingStep,
-  AgencyProfileInput,
-  AgencyBrandingInput,
-  AgencyDomainInput,
-  SeedAgentDeploymentConfig,
 } from '@/seed/types';
-import { DEFAULT_SEED_AGENTS, type AgencyOnboardingWizardActions } from './types';
+import type { AgencyOnboardingWizardActions } from './types';
 import { useWizardStateBase } from './use-wizard-state-base';
 import { executeWizardNextStep, executeWizardLaunch } from './wizard-step-actions';
 

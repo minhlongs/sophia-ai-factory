@@ -9,7 +9,7 @@
 
 import { logger } from '@/seed/utils/logger-utility';
 import { BudgetMode } from './budget-modes';
-import { BudgetExceededError, ApprovalRequiredError, KeyError } from './budget-errors';
+import { KeyError } from './budget-errors';
 import {
   EntryStatus,
   type BudgetEntry,

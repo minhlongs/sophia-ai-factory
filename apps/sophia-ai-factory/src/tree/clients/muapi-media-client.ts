@@ -1,7 +1,7 @@
 /** MuAPI transport: documented video endpoints; all paid submissions fail closed by default. */
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyError, classifyHttpStatus, FailureKind } from '@/seed/types/failure-kind';
-import { buildVideoSubmission, checkMuApiSpend, createMuApiSpendAuthorizer, type MuApiSpendAuthorizer } from './muapi-media-client-policy';
+import { buildVideoSubmission, checkMuApiSpend, type MuApiSpendAuthorizer } from './muapi-media-client-policy';
 import {
   MUAPI_BASE, resolveMuApiFunding, resolveMuApiBreakerKeyRef,
   normalizeMuApiJobStatus, isSafeMuApiJobId,

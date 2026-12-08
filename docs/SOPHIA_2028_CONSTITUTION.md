@@ -1,10 +1,11 @@
 # Sophia 2028 Constitution / Hiến pháp Sophia 2028
 
-> Version: 2.0 · Effective: 2026-09-01 (supersedes v1.1, effective 2026-08-25)
-> Codename: Creative Economy OS
+> Version: 2.1 · Effective: 2026-12-07 (amends v2.0, effective 2026-09-01; supersedes v1.1, effective 2026-08-25)
+> Codename: Autonomous AI Affiliate Video Factory (retires legacy "Creative Economy OS" sprawl)
 > **Supersedes `SOPHIA_2027_CONSTITUTION.md` v1.1 (`docs/strategy/`).** That document is now a historical reference — do not edit it.
 > Canonical copy: this file (repo-root `docs/`). App-side copies are mirrors — do not edit them.
-> Code citations use symbol anchors (verified against HEAD `d7ba0c83` on 2026-09-01).
+> Canonical Production URL: `https://sophia-ai-factory.agencyos-openclaw.workers.dev`
+> Code citations use symbol anchors (verified against HEAD `d7ba0c83` on 2026-09-01 and realigned to Affiliate-Video-Only on 2026-12-07).
 
 ---
 
@@ -41,15 +42,15 @@
 
 ### EN
 
-Sophia AI Factory transforms non-technical CEOs into autonomous media business operators. AI generates content. Agents orchestrate workflows. **Human owns taste and final creative authority.**
+Sophia AI Factory transforms non-technical CEOs into autonomous **AI Affiliate Video Factory** operators. AI generates short-form affiliate videos. Agents orchestrate distribution and attribution workflows. **Human owns taste and final creative authority.**
 
-Sophia's mission is to provide the economic infrastructure that turns a single creative idea into revenue-generating content across multiple platforms, with the operator retaining full creative control at every stage.
+Sophia's mission is to provide the focused, end-to-end infrastructure that turns an affiliate product idea into rendered short-form video, distributes it to YouTube Shorts, TikTok, and Instagram Reels (with `@Sophia_Bbot` Telegram ops), attributes affiliate conversions, and automates USDT payouts — with the operator retaining full creative control at every stage.
 
 ### VN
 
-Sophia AI Factory chuyển đổi các CEO không biết kỹ thuật thành những nhà vận hành doanh nghiệp truyền thông tự động. AI tạo nội dung. Agent điều phối quy trình. **Con người sở hữu gu thẩm mỹ và quyền sáng tạo cuối cùng.**
+Sophia AI Factory chuyển đổi các CEO không biết kỹ thuật thành những nhà vận hành **Nhà máy Video Affiliate AI tự động**. AI tạo video affiliate ngắn. Agent điều phối quy trình phân phối và ghi nhận chuyển đổi. **Con người sở hữu gu thẩm mỹ và quyền sáng tạo cuối cùng.**
 
-Sứ mệnh của Sophia là cung cấp hạ tầng kinh tế biến một ý tưởng sáng tạo duy nhất thành nội dung tạo ra doanh thu trên nhiều nền tảng, với người vận hành giữ toàn quyền kiểm soát sáng tạo ở mọi giai đoạn.
+Sứ mệnh của Sophia là cung cấp hạ tầng tập trung, trọn gói biến ý tưởng sản phẩm affiliate thành video ngắn hoàn chỉnh, phân phối lên YouTube Shorts, TikTok và Instagram Reels (kèm vận hành Telegram `@Sophia_Bbot`), ghi nhận chuyển đổi affiliate và chi trả USDT tự động — với người vận hành giữ toàn quyền kiểm soát sáng tạo ở mọi giai đoạn.
 
 ---
 
@@ -57,19 +58,26 @@ Sứ mệnh của Sophia là cung cấp hạ tầng kinh tế biến một ý t�
 
 ### EN
 
-- **What it is:** A Creative Economy Operating System -- a SaaS platform that helps creators produce, distribute, and monetize content at scale.
-- **What it is NOT:** An AI video factory, a content farm, a social media scheduler, or a replacement for human creativity.
-- **Target user:** Non-technical CEOs running Revenue-as-a-Service (RaaS) businesses.
-- **Core value proposition:** Turn creative ideas into economic output with full ownership and provenance.
-- **Shipped state (2026-09-01):** Agent protocol, Creative Memory, Provenance, Mission Lifecycle, Autonomy Levels, Experiment Engine, Distribution OS, Commerce modules, Reality Loop v1 (11/13 emitters wired), revenue ingestion (YouTube + TikTok Shop), bilingual Creative Economy dashboard, internal Reality Loop dashboard, and Production Hardening (alerts + budget governance) are live in production. 8682 tests pass on HEAD `d7ba0c83`. See the [2028 Roadmap](../roadmap/SOPHIA_2028_ROADMAP.md).
+- **What it is (STRICTLY Affiliate AI Video Factory ONLY):**
+  1. **BYOK AI Video Studio** — script -> voice -> avatar/video render via OpenRouter / ElevenLabs / HeyGen / D-ID.
+  2. **Short-Form Video Distribution** — YouTube Shorts, TikTok, Instagram Reels + `@Sophia_Bbot` Telegram ops.
+  3. **Affiliate Link Attribution, Conversion Tracking & Payouts** — including Partner-Resell Kit.
+  4. **SaaS Billing & Onboarding** — Setup Wizard (BYOK), NOWPayments USDT primary, PayOS VN optional backup.
+- **What it is NOT (OUT OF SCOPE / DEPRECATED):** A generic "Creative Economy OS", a blog/article-factory CMS, an e-commerce digital-product storefront, a Shopify/WooCommerce/WordPress integration hub, a B2B cold-lead scraper (Apollo/Hunter), a Mastodon/generic text social network scheduler, or a creator marketplace.
+- **Target user:** Non-technical CEOs and affiliate operators running Autonomous AI Affiliate Video Factories.
+- **Core value proposition:** Turn affiliate offers into high-converting short-form videos with verified attribution, automated payouts, and full ownership.
+- **Shipped state:** BYOK AI Video Studio, Social Direct Publisher (YouTube Shorts, TikTok, Instagram Reels), Telegram Bot (`@Sophia_Bbot`), Affiliate Attribution & Payout Ledger, NOWPayments/PayOS Billing, Reality Loop v1 (11/13 emitters wired), and Production Hardening (alerts + budget governance) are live on `https://sophia-ai-factory.agencyos-openclaw.workers.dev`. Legacy off-mission modules (generic commerce storefronts, article-factory, text social adapters, Apollo/Hunter scraping) are frozen and marked **DEPRECATED / OUT OF SCOPE**. See the [2028 Roadmap](./roadmap/SOPHIA_2028_ROADMAP.md).
 
 ### VN
 
-- **Nó là gì:** Hệ điều hành Kinh tế Sáng tạo -- nền tảng SaaS giúp người sáng tạo sản xuất, phân phối và kiếm tiền từ nội dung ở quy mô lớn.
-- **Nó KHÔNG phải là:** Nhà máy video AI, trang trại nội dung, trình lập lịch mạng xã hội, hay sự thay thế cho sáng tạo của con người.
-- **Người dùng mục tiêu:** CEO không biết kỹ thuật vận hành doanh nghiệp Dịch vụ dưới dạng Doanh thu (RaaS).
-- **Giá trị cốt lõi:** Biến ý tưởng sáng tạo thành đầu ra kinh tế với toàn quyền sở hữu và truy xuất nguồn gốc.
-- **Trạng thái đã triển khai (2026-09-01):** Agent protocol, Bộ nhớ Sáng tạo, Truy xuất nguồn gốc, Vòng đời Mission, Mức Tự động hóa, Experiment Engine, Hệ thống Phân phối, Module Thương mại, Reality Loop v1 (11/13 emitter hoạt động), ingestion doanh thu (YouTube + TikTok Shop), dashboard Kinh tế Sáng tạo song ngữ, dashboard Reality Loop nội bộ, và Bảo vệ Production (cảnh báo + quản trị ngân sách) đã hoạt động trên production. 8682 bài kiểm tra pass trên HEAD `d7ba0c83`. Xem [Lộ trình 2028](../roadmap/SOPHIA_2028_ROADMAP.md).
+- **Nó là gì (CHỈ LÀ Nhà máy Video Affiliate AI tự động):**
+  1. **BYOK AI Video Studio** — kịch bản -> giọng nói -> render avatar/video qua OpenRouter / ElevenLabs / HeyGen / D-ID.
+  2. **Phân phối Video Ngắn** — YouTube Shorts, TikTok, Instagram Reels + vận hành Telegram `@Sophia_Bbot`.
+  3. **Ghi nhận Affiliate, Chuyển đổi & Chi trả** — bao gồm Partner-Resell Kit.
+  4. **Thanh toán SaaS & Onboarding** — Setup Wizard (BYOK), NOWPayments USDT chính, PayOS VN dự phòng.
+- **Nó KHÔNG phải là (NGOÀI PHẠM VI / ĐÃ NGỪNG MỞ RỘNG):** Hệ điều hành "Creative Economy OS" dàn trải, nhà máy viết blog/article-factory, cửa hàng e-commerce sản phẩm số, tích hợp Shopify/WooCommerce/WordPress, công cụ cào lead B2B (Apollo/Hunter), mạng xã hội chữ như Mastodon/X/Bluesky/Threads, hay chợ creator marketplace.
+- **Người dùng mục tiêu:** CEO không biết kỹ thuật và nhà vận hành hệ thống video affiliate tự động.
+- **Giá trị cốt lõi:** Biến sản phẩm affiliate thành video ngắn chuyển đổi cao với attribution minh bạch, chi trả tự động và toàn quyền sở hữu.
 
 ---
 
@@ -77,25 +85,29 @@ Sứ mệnh của Sophia là cung cấp hạ tầng kinh tế biến một ý t�
 
 ### EN
 
-Sophia explicitly does NOT aim to:
+Sophia explicitly does NOT aim to (and marks legacy drift as **OUT OF SCOPE / DEPRECATED**):
 
-1. **Replace human creative judgment.** AI generates options; humans decide.
-2. **Maximize video count.** Quality and economic output per creative unit matter more than volume.
-3. **Become a general-purpose AI platform.** Sophia is a creative-economy-focused product, not an AI model hub.
-4. **Generate deepfakes or misleading content.** All content must be ethical, legal, and transparent.
-5. **Own the creator's IP.** The operator owns everything -- Sophia is infrastructure, not a content owner.
-6. **Handle operator-level infrastructure.** No third-party cron registrations, no operator observability tokens per the No-Tech Doctrine.
+1. **Expand into generic "Creative Economy OS" sprawl.** Sophia stays laser-focused on the 4 Affiliate AI Video Factory pillars.
+2. **Build blog / `article-factory` publishing or CMS features.** Short-form affiliate video only.
+3. **Build e-commerce digital-product storefronts or Shopify / WooCommerce / WordPress integrations.** Affiliate link attribution and payouts only.
+4. **Build or expand B2B cold-lead scraping (Apollo / Hunter).** Frozen legacy surface — never expand or promote.
+5. **Support Mastodon or generic text social networks (X, Bluesky, Threads).** Short-form video platforms (YouTube Shorts, TikTok, Instagram Reels) + `@Sophia_Bbot` only.
+6. **Build a creator marketplace or exchange.**
+7. **Replace human creative judgment or generate deepfakes/misleading content.** All content must be ethical, legal, and FTC-compliant (`#ad`).
+8. **Own the creator's IP or manage operator-level third-party credentials.** BYOK + No-Tech Doctrine apply unconditionally.
 
 ### VN
 
-Sophia rõ ràng KHÔNG nhằm:
+Sophia rõ ràng KHÔNG nhằm (và đánh dấu các phần lệch hướng cũ là **NGOÀI PHẠM VI / DEPRECATED**):
 
-1. **Thay thế phán đoán sáng tạo của con người.** AI tạo ra các phương án; con người quyết định.
-2. **Tối đa số lượng video.** Chất lượng và đầu ra kinh tế trên mỗi đơn vị sáng tạo quan trọng hơn số lượng.
-3. **Trở thành nền tảng AI tổng quát.** Sophia là sản phẩm tập trung vào kinh tế sáng tạo, không phải trung tâm model AI.
-4. **Tạo nội dung deepfake hoặc gây hiểu lầm.** Tất cả nội dung phải đạo đức, hợp pháp và minh bạch.
-5. **Sở hữu IP của người sáng tạo.** Người vận hành sở hữu tất cả -- Sophia là hạ tầng, không phải chủ sở hữu nội dung.
-6. **Quản lý hạ tầng cấp vận hành.** Không đăng ký cron bên ngoài, không token observability cho vận hành theo Giáo lý Không-Tech.
+1. **Mở rộng dàn trải thành "Creative Economy OS".** Sophia chỉ tập trung vào 4 trụ cột Nhà máy Video Affiliate AI.
+2. **Xây dựng blog / `article-factory` hoặc CMS.** Chỉ video affiliate ngắn.
+3. **Xây dựng cửa hàng e-commerce sản phẩm số hoặc tích hợp Shopify / WooCommerce / WordPress.** Chỉ attribution affiliate và chi trả.
+4. **Xây dựng hoặc mở rộng cào lead B2B (Apollo / Hunter).** Đóng băng — không bao giờ mở rộng hay quảng bá.
+5. **Hỗ trợ Mastodon hoặc mạng xã hội chữ (X, Bluesky, Threads).** Chỉ phân phối video ngắn (YouTube Shorts, TikTok, Instagram Reels) + `@Sophia_Bbot`.
+6. **Xây dựng chợ creator marketplace.**
+7. **Thay thế phán đoán sáng tạo của con người hoặc tạo deepfake/nội dung gây hiểu lầm.** Tất cả nội dung phải tuân thủ đạo đức, pháp luật và FTC (`#ad`).
+8. **Sở hữu IP của người sáng tạo hoặc quản lý credential bên thứ ba phía vận hành.** Tuân thủ BYOK và Giáo lý Không-Tech.
 
 ---
 
@@ -269,8 +281,8 @@ Sophia tracks four interconnected graphs that together model the entire creative
 - Detailed spec: see [CONTENT_GRAPH.md](../architecture/CONTENT_GRAPH.md)
 
 ### 8.4 Distribution Graph / Đồ thị Phân phối
-- Multi-platform publishing: YouTube, TikTok, X, Instagram, blog.
-- Tracks per-platform performance and optimization.
+- Short-form video publishing ONLY: YouTube Shorts, TikTok, Instagram Reels + `@Sophia_Bbot` Telegram ops. (Legacy blog/X/Mastodon/generic text adapters are frozen and OUT OF SCOPE.)
+- Tracks per-platform performance and affiliate click-through optimization.
 - Defined by `DistributionPlan`, `ChannelConfig`, `DistributionAsset` (interfaces in `seed/types/creative-domain.ts`)
 
 ### EN
@@ -735,6 +747,14 @@ Theo Giáo lý Không-Tech, trần điểm thành thật dưới ràng buộc kh
 ---
 
 ## Amendment Changelog / Nhật ký Sửa đổi
+
+### v2.1 — 2026-12-07 (Strict Affiliate-Video-Only Product Realignment)
+
+| Change | Why |
+|--------|-----|
+| Codename & §1–§3 realigned to **Autonomous AI Affiliate Video Factory ONLY** (4 core pillars: BYOK AI Video Studio, Short-Form Video Distribution YT Shorts/TikTok/IG Reels + `@Sophia_Bbot`, Affiliate Link Attribution/Conversions/Payouts + Partner-Resell Kit, SaaS Billing NOWPayments/PayOS) | Eliminates off-mission scope drift toward generic "Creative Economy OS", blog/article-factory, e-commerce digital-product storefronts, Shopify/WooCommerce/WordPress, B2B lead scraping (Apollo/Hunter), Mastodon/text social networks, and creator marketplaces |
+| §8.4 Distribution Graph narrowed to YouTube Shorts, TikTok, Instagram Reels + `@Sophia_Bbot` | Removes blog and text-social network drift from constitutional scope |
+| Canonical production URL pinned to `https://sophia-ai-factory.agencyos-openclaw.workers.dev` | Replaces retired domain reference across governance docs |
 
 ### v2.0 — 2026-09-01 (ratified alongside Reality Loop v1 ship + Production Hardening)
 

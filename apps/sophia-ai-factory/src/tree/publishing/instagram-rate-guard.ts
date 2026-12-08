@@ -41,52 +41,52 @@ function normalizeUsageEntry(entry: RawUsageEntry): InstagramUsageSnapshot {
   };
 }
 
+const EMPTY_USAGE_SNAPSHOT: InstagramUsageSnapshot = {
+  callCount: 0,
+  totalCpuTime: 0,
+  totalTime: 0,
+  estimatedTimeToRegainAccess: 0,
+};
+
+function collectBucCandidates(record: Record<string, unknown>): InstagramUsageSnapshot[] {
+  if ('call_count' in record || 'total_cputime' in record || 'total_time' in record) {
+    return [normalizeUsageEntry(record as RawUsageEntry)];
+  }
+  const candidates: InstagramUsageSnapshot[] = [];
+  for (const val of Object.values(record)) {
+    if (!Array.isArray(val)) continue;
+    for (const item of val) {
+      if (item && typeof item === 'object') {
+        candidates.push(normalizeUsageEntry(item as RawUsageEntry));
+      }
+    }
+  }
+  return candidates;
+}
+
+function maxUsagePct(snapshot: InstagramUsageSnapshot): number {
+  return Math.max(snapshot.callCount, snapshot.totalCpuTime, snapshot.totalTime);
+}
+
 /**
  * Parses Meta `x-business-use-case-usage` (keyed by business object ID to array of entries)
  * or `x-app-usage` (flat object) JSON header into the highest-utilization snapshot.
  */
 export function parseInstagramBucHeader(headerValue: string | null | undefined): InstagramUsageSnapshot {
-  const empty: InstagramUsageSnapshot = {
-    callCount: 0,
-    totalCpuTime: 0,
-    totalTime: 0,
-    estimatedTimeToRegainAccess: 0,
-  };
-  if (!headerValue || typeof headerValue !== 'string') return empty;
+  if (!headerValue || typeof headerValue !== 'string') return { ...EMPTY_USAGE_SNAPSHOT };
 
   try {
     const parsed = JSON.parse(headerValue) as unknown;
-    if (!parsed || typeof parsed !== 'object') return empty;
+    if (!parsed || typeof parsed !== 'object') return { ...EMPTY_USAGE_SNAPSHOT };
 
-    const candidates: InstagramUsageSnapshot[] = [];
-    const record = parsed as Record<string, unknown>;
+    const candidates = collectBucCandidates(parsed as Record<string, unknown>);
+    if (candidates.length === 0) return { ...EMPTY_USAGE_SNAPSHOT };
 
-    if (
-      'call_count' in record ||
-      'total_cputime' in record ||
-      'total_time' in record
-    ) {
-      candidates.push(normalizeUsageEntry(record as RawUsageEntry));
-    } else {
-      for (const val of Object.values(record)) {
-        if (Array.isArray(val)) {
-          for (const item of val) {
-            if (item && typeof item === 'object') {
-              candidates.push(normalizeUsageEntry(item as RawUsageEntry));
-            }
-          }
-        }
-      }
-    }
-
-    if (candidates.length === 0) return empty;
-    return candidates.reduce((best, curr) => {
-      const bestMax = Math.max(best.callCount, best.totalCpuTime, best.totalTime);
-      const currMax = Math.max(curr.callCount, curr.totalCpuTime, curr.totalTime);
-      return currMax > bestMax ? curr : best;
-    });
+    return candidates.reduce((best, curr) =>
+      maxUsagePct(curr) > maxUsagePct(best) ? curr : best,
+    );
   } catch {
-    return empty;
+    return { ...EMPTY_USAGE_SNAPSHOT };
   }
 }
 

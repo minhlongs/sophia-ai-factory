@@ -413,9 +413,7 @@ export async function recordFeedbackOnce(
     // If the event was previously 'deferred', update it to 'applied' with applied_at = now.
     // Otherwise insert new record with status = 'applied'.
     // Gated by cohort balance and adjustment ownership so failing callers don't leave rogue rows.
-    let eventStmtIndex = -1;
     if (existingEvent?.status === 'deferred') {
-      eventStmtIndex = stmts.length;
       stmts.push(
         db.prepare(
           `UPDATE opc_feedback_events
@@ -433,7 +431,6 @@ export async function recordFeedbackOnce(
         ),
       );
     } else {
-      eventStmtIndex = stmts.length;
       const eventStmt = hasPayloadHash
         ? db
             .prepare(
@@ -715,7 +712,6 @@ export async function recordFeedbackOnce(
     // Atomic D1 batch execution prevents partial state on crash / network glitch
     const results = await db.batch(stmts);
     const adjChanges = adjStmtIndex >= 0 ? (results[adjStmtIndex]?.meta?.changes ?? 0) : 1;
-    const eventChanges = eventStmtIndex >= 0 ? (results[eventStmtIndex]?.meta?.changes ?? 0) : 0;
     const lockChanges = results[applyLockStmtIndex]?.meta?.changes ?? 0;
     const armChanges = results[armStmtIndex]?.meta?.changes ?? 0;
 

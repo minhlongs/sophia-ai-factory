@@ -9,24 +9,31 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { getD1 } from '@/seed/db/client';
 import { runAutonomousVideoPipeline } from '@/forest/video/autonomous-video-orchestrator';
+import { withRateLimit } from '@/forest/middleware/rate-limit-wrapper';
 import { inngest } from '@/seed/inngest/client';
 import { errorResponse, handleThrownError } from '@/seed/api';
 
 export const dynamic = 'force-dynamic';
 
+const HttpsUrlSchema = z
+  .string()
+  .url()
+  .refine((u) => u.startsWith('https://'), 'URL must use https://');
+
 const AutonomousVideoSchema = z.object({
-  campaignId: z.string().min(1),
+  campaignId: z.string().min(1).max(128),
   niche: z.enum(['saas_global', 'crypto_global']),
-  productName: z.string().min(1),
-  productUrl: z.string().url(),
-  productDescription: z.string().min(5),
+  productName: z.string().min(1).max(200),
+  productUrl: HttpsUrlSchema,
+  productDescription: z.string().min(5).max(4000),
   targetDurationSeconds: z.number().min(5).max(60).optional().default(15.0),
-  affiliateBaseUrl: z.string().url(),
+  affiliateBaseUrl: HttpsUrlSchema,
   asyncExecution: z.boolean().optional().default(false),
 });
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function handlePost(request: NextRequest): Promise<NextResponse> {
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -61,11 +68,27 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   } = parsed.data;
 
   try {
+    const db = await getD1();
+    if (!db) {
+      return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
+    }
+
+    const ownedCampaign = await db
+      .prepare('SELECT id FROM campaigns WHERE id = ?1 AND user_id = ?2 LIMIT 1')
+      .bind(campaignId, user.id)
+      .first<{ id: string }>();
+
+    if (!ownedCampaign) {
+      return NextResponse.json({ error: 'Campaign not found' }, { status: 404 });
+    }
+
     if (asyncExecution) {
       await inngest.send({
         name: 'autonomous.video.pipeline.requested',
         data: {
           campaignId,
+          userId: user.id,
+          tenantId: user.id,
           niche,
           productName,
           productUrl,
@@ -108,3 +131,5 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return handleThrownError(err, 'Failed to execute autonomous video pipeline', 'PIPELINE_EXECUTION_ERROR', 500);
   }
 }
+
+export const POST = withRateLimit(handlePost);

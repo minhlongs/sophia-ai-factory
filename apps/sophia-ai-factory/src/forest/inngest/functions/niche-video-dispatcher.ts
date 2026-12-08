@@ -44,6 +44,45 @@ function resolveStableCampaignId(data: NicheVideoDispatchData, tenantId: string,
     : data.idempotencyKey;
 }
 
+function buildFinalRunResult(params: {
+  run: { id: string; state: string; artifactId?: string | null };
+  summary: {
+    planId: string;
+    blueprintId: string;
+    scenesCount: number;
+    durationMs: number;
+    trackedUrl: string;
+    isAllowed: boolean;
+    jurisdiction: string;
+  };
+  plan: NicheVideoCampaignPlan;
+  script: ReturnType<typeof synthesizeNicheScript>;
+  alreadyAdvanced: boolean;
+  voiceover?: Awaited<ReturnType<typeof generateNicheCampaignVoiceover>>;
+  manifest?: ReturnType<typeof composeNicheRenderManifest>;
+}) {
+  const { run, summary, plan, script, alreadyAdvanced, voiceover, manifest } = params;
+  const nextAction = (run.state === 'render_queued' ? 'render_worker' : 'review_run') as
+    | 'review_run'
+    | 'render_worker';
+  return {
+    status: (alreadyAdvanced ? 'RUN_ALREADY_ADVANCED' : 'RENDER_QUEUED') as
+      | 'RUN_ALREADY_ADVANCED'
+      | 'RENDER_QUEUED',
+    state: run.state,
+    runId: run.id,
+    summary,
+    plan,
+    script,
+    ...(voiceover ? { voiceover } : {}),
+    ...(manifest ? { manifest } : {}),
+    manifestIsMedia: false,
+    mediaReady: Boolean(run.artifactId),
+    artifactId: run.artifactId ?? null,
+    nextAction,
+  };
+}
+
 export const nicheVideoDispatcher = inngest.createFunction(
   { id: 'niche-video-dispatcher', name: 'Niche Video Campaign Dispatcher', retries: 2 },
   { event: 'niche.video.campaign.requested' },
@@ -94,8 +133,6 @@ export const nicheVideoDispatcher = inngest.createFunction(
     const approvalPayload = buildApprovalPayload(data, plan, script.fullNarration);
     const currentHash = await computeApprovalPayloadHash(approvalPayload);
 
-    // Draft-first: every campaign without an explicit approved `approvalId`
-    // (or with unassessed jurisdiction / unverified terms) halts at $0.00.
     const needsCeoApproval =
       !data.approvalId ||
       plan.requiresCeoApproval ||
@@ -142,13 +179,7 @@ export const nicheVideoDispatcher = inngest.createFunction(
           name: 'execution.render.requested', data: { tenantId, runId: run.id },
         });
       }
-      return {
-        status: 'RUN_ALREADY_ADVANCED' as const, state: run.state, runId: run.id,
-        summary: stageSummary, plan, script, manifestIsMedia: false,
-        mediaReady: Boolean(run.artifactId), artifactId: run.artifactId ?? null,
-        nextAction: (run.state === 'render_queued' ? 'render_worker' : 'review_run') as
-          | 'review_run' | 'render_worker',
-      };
+      return buildFinalRunResult({ run, summary: stageSummary, plan, script, alreadyAdvanced: true });
     }
 
     const voiceover = await step.run('generate-voiceover', async () =>
@@ -178,21 +209,12 @@ export const nicheVideoDispatcher = inngest.createFunction(
       return composeNicheRenderManifest({ plan, script, visuals: visualResult.assets, voiceover });
     });
 
-    const durableState = run.state;
-    const alreadyAdvanced = durableState !== 'render_queued';
+    const alreadyAdvanced = run.state !== 'render_queued';
     if (!alreadyAdvanced && tenantId) {
       await step.sendEvent('request-execution-render', {
         name: 'execution.render.requested', data: { tenantId, runId: run.id },
       });
     }
-    return {
-      status: (alreadyAdvanced ? 'RUN_ALREADY_ADVANCED' : 'RENDER_QUEUED') as
-        | 'RUN_ALREADY_ADVANCED' | 'RENDER_QUEUED',
-      state: durableState, runId: run.id, summary: stageSummary,
-      plan, script, voiceover, manifest, manifestIsMedia: false,
-      mediaReady: Boolean(run.artifactId), artifactId: run.artifactId ?? null,
-      nextAction: (alreadyAdvanced ? 'review_run' : 'render_worker') as
-        | 'review_run' | 'render_worker',
-    };
+    return buildFinalRunResult({ run, summary: stageSummary, plan, script, alreadyAdvanced, voiceover, manifest });
   },
 );

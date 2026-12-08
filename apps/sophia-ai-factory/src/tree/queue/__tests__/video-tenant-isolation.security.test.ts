@@ -43,6 +43,12 @@ vi.mock('@/seed/auth/better-auth-session', () => ({
   getCurrentUserFromHeaders: (...args: unknown[]) => mockGetCurrentUserFromHeaders(...args),
   getCurrentUser: (...args: unknown[]) => mockGetCurrentUser(...args),
 }));
+vi.mock('@/seed/auth/is-user-admin', () => ({
+  isUserAdminWithRole: async (user: { role?: string }) => ({
+    isAdmin: user?.role === 'admin',
+    dbRole: user?.role ?? null,
+  }),
+}));
 vi.mock('@/seed/db/client', () => ({
   createServerClient: (...args: unknown[]) => mockCreateServerClient(...args),
   getD1: (...args: unknown[]) => mockGetD1(...args),

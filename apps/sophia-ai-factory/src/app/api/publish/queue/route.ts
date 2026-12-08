@@ -39,6 +39,97 @@ interface QueueRow {
   pendingApprovalPlatform: string | null;
 }
 
+async function checkEntityWorkspaceAccess(
+  ownerUserId: string,
+  callerUserId: string,
+  workspaceId: string,
+  db: D1Database,
+): Promise<boolean> {
+  if (ownerUserId === callerUserId) return true;
+  return verifyWorkspaceAccess(workspaceId, ownerUserId, db).catch(() => false);
+}
+
+async function resolveCampaignVideoIds(
+  db: D1Database,
+  campaignId: string,
+  videoUrl: string | null,
+): Promise<Set<string>> {
+  const videoIds = new Set<string>();
+
+  try {
+    const runRows = await db
+      .prepare(
+        `SELECT DISTINCT video_id FROM affiliate_execution_runs
+         WHERE campaign_id = ?1 AND video_id IS NOT NULL`,
+      )
+      .bind(campaignId)
+      .all<{ video_id: string }>();
+    for (const r of runRows.results ?? []) {
+      if (r.video_id) videoIds.add(r.video_id);
+    }
+  } catch {
+    // affiliate_execution_runs may not exist in minimal test schemas
+  }
+
+  if (videoUrl) {
+    const matchedVideos = await db
+      .prepare('SELECT id FROM videos WHERE video_url = ?1')
+      .bind(videoUrl)
+      .all<{ id: string }>();
+    for (const v of matchedVideos.results ?? []) {
+      if (v.id) videoIds.add(v.id);
+    }
+  }
+
+  return videoIds;
+}
+
+async function resolveAllowedVideoIds(
+  db: D1Database,
+  userId: string,
+  workspaceId: string,
+  videoIdFilter: string,
+  campaignIdFilter: string,
+): Promise<{ ok: true; ids: string[] | null } | { ok: false; response: NextResponse }> {
+  let allowedVideoIds: string[] | null = null;
+
+  if (videoIdFilter) {
+    const videoRow = await db
+      .prepare('SELECT id, user_id FROM videos WHERE id = ?1 LIMIT 1')
+      .bind(videoIdFilter)
+      .first<{ id: string; user_id: string }>();
+    if (!videoRow) {
+      return { ok: false, response: NextResponse.json({ error: 'Video not found' }, { status: 404 }) };
+    }
+    const allowed = await checkEntityWorkspaceAccess(videoRow.user_id, userId, workspaceId, db);
+    if (!allowed) {
+      return { ok: false, response: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
+    }
+    allowedVideoIds = [videoIdFilter];
+  }
+
+  if (campaignIdFilter) {
+    const campaignRow = await db
+      .prepare('SELECT id, user_id, video_url FROM campaigns WHERE id = ?1 LIMIT 1')
+      .bind(campaignIdFilter)
+      .first<{ id: string; user_id: string; video_url: string | null }>();
+    if (!campaignRow) {
+      return { ok: false, response: NextResponse.json({ error: 'Campaign not found' }, { status: 404 }) };
+    }
+    const allowed = await checkEntityWorkspaceAccess(campaignRow.user_id, userId, workspaceId, db);
+    if (!allowed) {
+      return { ok: false, response: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
+    }
+    const campaignVideoIdSet = await resolveCampaignVideoIds(db, campaignIdFilter, campaignRow.video_url);
+    allowedVideoIds =
+      allowedVideoIds !== null
+        ? allowedVideoIds.filter((id) => campaignVideoIdSet.has(id))
+        : Array.from(campaignVideoIdSet);
+  }
+
+  return { ok: true, ids: allowedVideoIds };
+}
+
 export async function GET(request?: NextRequest) {
   const user = await getCurrentUser();
   if (!user) {
@@ -70,76 +161,9 @@ export async function GET(request?: NextRequest) {
   const campaignIdFilter = request?.nextUrl?.searchParams.get('campaignId')?.trim() || '';
 
   try {
-    let allowedVideoIds: string[] | null = null;
-
-    if (videoIdFilter) {
-      const videoRow = await db
-        .prepare('SELECT id, user_id FROM videos WHERE id = ?1 LIMIT 1')
-        .bind(videoIdFilter)
-        .first<{ id: string; user_id: string }>();
-
-      if (!videoRow) {
-        return NextResponse.json({ error: 'Video not found' }, { status: 404 });
-      }
-      if (videoRow.user_id !== user.id) {
-        const hasAccess = await verifyWorkspaceAccess(workspaceId, videoRow.user_id, db).catch(() => false);
-        if (!hasAccess) {
-          return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-        }
-      }
-      allowedVideoIds = [videoIdFilter];
-    }
-
-    if (campaignIdFilter) {
-      const campaignRow = await db
-        .prepare('SELECT id, user_id, video_url FROM campaigns WHERE id = ?1 LIMIT 1')
-        .bind(campaignIdFilter)
-        .first<{ id: string; user_id: string; video_url: string | null }>();
-
-      if (!campaignRow) {
-        return NextResponse.json({ error: 'Campaign not found' }, { status: 404 });
-      }
-      if (campaignRow.user_id !== user.id) {
-        const hasAccess = await verifyWorkspaceAccess(workspaceId, campaignRow.user_id, db).catch(() => false);
-        if (!hasAccess) {
-          return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-        }
-      }
-
-      const campaignVideoIdSet = new Set<string>();
-
-      try {
-        const runRows = await db
-          .prepare(
-            `SELECT DISTINCT video_id FROM affiliate_execution_runs
-             WHERE campaign_id = ?1 AND video_id IS NOT NULL`,
-          )
-          .bind(campaignIdFilter)
-          .all<{ video_id: string }>();
-        for (const r of runRows.results ?? []) {
-          if (r.video_id) campaignVideoIdSet.add(r.video_id);
-        }
-      } catch {
-        // affiliate_execution_runs may not exist in minimal test schemas
-      }
-
-      if (campaignRow.video_url) {
-        const matchedVideos = await db
-          .prepare('SELECT id FROM videos WHERE video_url = ?1')
-          .bind(campaignRow.video_url)
-          .all<{ id: string }>();
-        for (const v of matchedVideos.results ?? []) {
-          if (v.id) campaignVideoIdSet.add(v.id);
-        }
-      }
-
-      const campaignVideoIds = Array.from(campaignVideoIdSet);
-      if (allowedVideoIds !== null) {
-        allowedVideoIds = allowedVideoIds.filter((id) => campaignVideoIdSet.has(id));
-      } else {
-        allowedVideoIds = campaignVideoIds;
-      }
-    }
+    const resolved = await resolveAllowedVideoIds(db, user.id, workspaceId, videoIdFilter, campaignIdFilter);
+    if (!resolved.ok) return resolved.response;
+    const allowedVideoIds = resolved.ids;
 
     // Check if user has approved WhatsApp sends
     const approvalRow = await db

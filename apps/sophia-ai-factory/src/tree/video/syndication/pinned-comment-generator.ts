@@ -18,49 +18,46 @@ export interface GeneratePinnedCommentInput {
   locale?: 'en' | 'vi';
 }
 
+const PINNED_COMMENT_TEMPLATES = {
+  crypto_global: {
+    en: {
+      cta: (name: string) => `🎁 Claim exclusive bonus & fee discount on ${name}`,
+      codeLabel: 'Promo Code',
+      linkLabel: 'Access link',
+      disclaimer: '\n⚠️ Disclaimer: Crypto trading involves risk. Not financial advice (FTC/MiCA).',
+    },
+    vi: {
+      cta: (name: string) => `🎁 Nhận thưởng nạp và giảm phí độc quyền trên ${name}`,
+      codeLabel: 'Mã giới thiệu',
+      linkLabel: 'Link đăng ký',
+      disclaimer: '\n⚠️ Lưu ý: Giao dịch Crypto có rủi ro. Không phải lời khuyên tài chính.',
+    },
+  },
+  saas_global: {
+    en: {
+      cta: (name: string) => `🚀 Unlock ${name} exclusive free trial & discount`,
+      codeLabel: 'Discount Code',
+      linkLabel: 'Link here',
+      disclaimer: '\nℹ️ Ad disclosure: We may earn a commission if you sign up via this link.',
+    },
+    vi: {
+      cta: (name: string) => `🚀 Trải nghiệm ${name} với ưu đãi giảm giá độc quyền`,
+      codeLabel: 'Mã giảm giá',
+      linkLabel: 'Bấm vào đây',
+      disclaimer: '\nℹ️ Minh bạch: Kênh có thể nhận hoa hồng nếu bạn đăng ký qua link này.',
+    },
+  },
+} as const;
+
 export function generatePinnedComment(input: GeneratePinnedCommentInput): PinnedCommentSpec {
   const { productName, trackedUrl, niche, vanityCoupon, locale = 'en' } = input;
-  const isEn = locale === 'en';
-  const isCrypto = niche === 'crypto_global';
-
-  let cta: string;
-  let text: string;
-
-  if (isCrypto) {
-    cta = isEn
-      ? `🎁 Claim exclusive bonus & fee discount on ${productName}`
-      : `🎁 Nhận thưởng nạp và giảm phí độc quyền trên ${productName}`;
-
-    const codePart = vanityCoupon
-      ? isEn
-        ? `\n🔑 Promo Code: ${vanityCoupon}`
-        : `\n🔑 Mã giới thiệu: ${vanityCoupon}`
-      : '';
-
-    const linkPart = isEn ? `👉 Access link: ${trackedUrl}` : `👉 Link đăng ký: ${trackedUrl}`;
-    const disclaimerPart = isEn
-      ? '\n⚠️ Disclaimer: Crypto trading involves risk. Not financial advice (FTC/MiCA).'
-      : '\n⚠️ Lưu ý: Giao dịch Crypto có rủi ro. Không phải lời khuyên tài chính.';
-
-    text = `${cta}${codePart}\n${linkPart}${disclaimerPart}`;
-  } else {
-    cta = isEn
-      ? `🚀 Unlock ${productName} exclusive free trial & discount`
-      : `🚀 Trải nghiệm ${productName} với ưu đãi giảm giá độc quyền`;
-
-    const codePart = vanityCoupon
-      ? isEn
-        ? `\n🔑 Discount Code: ${vanityCoupon}`
-        : `\n🔑 Mã giảm giá: ${vanityCoupon}`
-      : '';
-
-    const linkPart = isEn ? `👉 Link here: ${trackedUrl}` : `👉 Bấm vào đây: ${trackedUrl}`;
-    const disclosurePart = isEn
-      ? '\nℹ️ Ad disclosure: We may earn a commission if you sign up via this link.'
-      : '\nℹ️ Minh bạch: Kênh có thể nhận hoa hồng nếu bạn đăng ký qua link này.';
-
-    text = `${cta}${codePart}\n${linkPart}${disclosurePart}`;
-  }
+  const nicheKey = niche === 'crypto_global' ? 'crypto_global' : 'saas_global';
+  const localeKey = locale === 'en' ? 'en' : 'vi';
+  const tpl = PINNED_COMMENT_TEMPLATES[nicheKey][localeKey];
+  const cta = tpl.cta(productName);
+  const codePart = vanityCoupon ? `\n🔑 ${tpl.codeLabel}: ${vanityCoupon}` : '';
+  const linkPart = `👉 ${tpl.linkLabel}: ${trackedUrl}`;
+  const text = `${cta}${codePart}\n${linkPart}${tpl.disclaimer}`;
 
   return {
     text,

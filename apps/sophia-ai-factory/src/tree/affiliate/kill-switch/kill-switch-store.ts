@@ -38,6 +38,20 @@ function resolveD1KillSwitchKey(tenantId: string): PlatformConfigKey {
   return `affiliate_kill_switch_active:${tenantId}`;
 }
 
+async function readKillSwitchFromKv(tenantId: string): Promise<boolean | null> {
+  const kv = getKv();
+  if (!kv) return null;
+  try {
+    const kvVal = await kv.get(`affiliate:kill_switch:${tenantId}`);
+    return kvVal !== null ? kvVal === 'true' : null;
+  } catch (err) {
+    logger.warn('[kill-switch-store] KV read failed, falling back to D1', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return null;
+  }
+}
+
 async function isSingleKillSwitchActive(tenantId: string, strict = false): Promise<boolean> {
   const cacheKey = `kill_switch:${tenantId}`;
   const now = Date.now();
@@ -47,24 +61,12 @@ async function isSingleKillSwitchActive(tenantId: string, strict = false): Promi
     return cached.active;
   }
 
-  // 1. Check Cloudflare KV
-  const kv = getKv();
-  if (kv) {
-    try {
-      const kvVal = await kv.get(`affiliate:kill_switch:${tenantId}`);
-      if (kvVal !== null) {
-        const isActive = kvVal === 'true';
-        inMemoryCache.set(cacheKey, { active: isActive, cachedAtMs: now });
-        return isActive;
-      }
-    } catch (err) {
-      logger.warn('[kill-switch-store] KV read failed, falling back to D1', {
-        error: err instanceof Error ? err.message : String(err),
-      });
-    }
+  const kvResult = await readKillSwitchFromKv(tenantId);
+  if (kvResult !== null) {
+    inMemoryCache.set(cacheKey, { active: kvResult, cachedAtMs: now });
+    return kvResult;
   }
 
-  // 2. Check tenant-scoped D1 platform config
   try {
     const d1Key = resolveD1KillSwitchKey(tenantId);
     const configVal = await getPlatformConfigStrict(d1Key);
@@ -76,8 +78,6 @@ async function isSingleKillSwitchActive(tenantId: string, strict = false): Promi
       error: err instanceof Error ? err.message : String(err),
     });
     if (strict) throw err instanceof Error ? err : new Error(String(err));
-    // Legacy boolean helper keeps its historical fail-open behaviour. New
-    // gates MUST use getAffiliateKillSwitchState() instead.
     return false;
   }
 }

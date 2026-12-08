@@ -14,6 +14,32 @@ import { withRateLimit } from '@/forest/middleware/rate-limit-wrapper';
 
 export const dynamic = 'force-dynamic';
 
+async function validateOrgScope(
+  auth: { userId?: string; orgId?: string; authKind?: string },
+  requestedOrgId: unknown,
+): Promise<{ ok: true; orgId: string | undefined } | { ok: false; response: NextResponse }> {
+  const orgId = requestedOrgId ?? auth.orgId;
+  if (orgId === undefined) return { ok: true, orgId: undefined };
+
+  if (typeof orgId !== 'string' || !orgId || (auth.orgId && auth.orgId !== orgId)) {
+    return { ok: false, response: NextResponse.json({ error: 'Organization scope mismatch' }, { status: 403 }) };
+  }
+  if (auth.authKind === 'api_key' && !auth.orgId) {
+    return { ok: false, response: NextResponse.json({ error: 'API key has no organization binding' }, { status: 403 }) };
+  }
+  const db = await getD1();
+  const member =
+    db &&
+    (await db
+      .prepare('SELECT 1 FROM org_members WHERE user_id=? AND org_id=?')
+      .bind(auth.userId!, orgId)
+      .first());
+  if (!member) {
+    return { ok: false, response: NextResponse.json({ error: 'Organization membership required' }, { status: 403 }) };
+  }
+  return { ok: true, orgId };
+}
+
 export const POST = withRateLimit(async function POST(request: NextRequest): Promise<NextResponse> {
   const auth = await validateMissionApiKey(
     request.headers.get('authorization'),
@@ -33,18 +59,10 @@ export const POST = withRateLimit(async function POST(request: NextRequest): Pro
       );
     }
 
-    const orgId=body.orgId ?? auth.orgId;
-    if(orgId !== undefined) {
-      if(typeof orgId !== 'string' || !orgId || (auth.orgId && auth.orgId!==orgId))
-        return NextResponse.json({error:'Organization scope mismatch'},{status:403});
-      // Legacy user-only keys may not opt into another organization implicitly.
-      if(auth.authKind==='api_key' && !auth.orgId)
-        return NextResponse.json({error:'API key has no organization binding'},{status:403});
-      const db=await getD1();
-      const member=db && await db.prepare('SELECT 1 FROM org_members WHERE user_id=? AND org_id=?')
-        .bind(auth.userId!,orgId).first();
-      if(!member) return NextResponse.json({error:'Organization membership required'},{status:403});
-    }
+    const orgScope = await validateOrgScope(auth, body.orgId);
+    if (!orgScope.ok) return orgScope.response;
+    const { orgId } = orgScope;
+
     const reason = body.reason || 'sdk_consume';
     const missionId = body.missionId || `consume_${Date.now()}`;
 
@@ -56,7 +74,7 @@ export const POST = withRateLimit(async function POST(request: NextRequest): Pro
       );
     }
 
-    const currentBalance = await getBalance(auth.userId!,orgId);
+    const currentBalance = await getBalance(auth.userId!, orgId);
     return NextResponse.json({
       success: true,
       credits_consumed: amount,

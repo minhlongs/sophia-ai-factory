@@ -8,12 +8,12 @@
 
 import { Check } from 'lucide-react';
 import { cn } from '@/seed/utils/cn';
-import type { BillingPeriod, TierId, PricingTier } from './pricing-types';
+import type { BillingPeriod, PricingTier } from './pricing-types';
 import type { useTranslations } from 'next-intl';
 
 type UseTranslationsReturnType = ReturnType<typeof useTranslations>;
 
-export function getCardClasses(tier: PricingTier, isPremium: boolean, isEnterprise: boolean) {
+export function getCardClasses(tier: PricingTier, isPremium: boolean, _isEnterprise: boolean) {
   return cn(
     'relative flex flex-col rounded-2xl p-8',
     'transition-all duration-300',

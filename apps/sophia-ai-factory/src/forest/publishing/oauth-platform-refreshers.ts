@@ -48,6 +48,57 @@ export function buildBlueskyRefreshResult(apiResult: { accessJwt: string; refres
 
 // ── Dispatch ───────────────────────────────────────────────────────────────
 
+type ProviderRefresher = (
+  channel: PublishingChannel,
+  decryptedToken: string,
+  refreshToken: string | null,
+) => Promise<RefreshResult>;
+
+function requireRefreshToken(refreshToken: string | null, label: string): string {
+  if (!refreshToken) throw new Error(`${label} missing`);
+  return refreshToken;
+}
+
+const PROVIDER_REFRESHERS: Record<string, ProviderRefresher> = {
+  tiktok: async (_ch, _tok, rt) => {
+    const r = await refreshTikTok(requireRefreshToken(rt, 'TikTok refresh token'));
+    return { accessToken: r.access_token, expiresIn: r.expires_in, rotatedRefreshToken: null };
+  },
+  youtube: async (_ch, _tok, rt) => {
+    const r = await refreshYouTube(requireRefreshToken(rt, 'YouTube refresh token'));
+    return { accessToken: r.access_token, expiresIn: r.expires_in, rotatedRefreshToken: null };
+  },
+  instagram: async (_ch, tok) => {
+    const r = await refreshInstagramLongLivedToken(tok);
+    return { accessToken: r.access_token, expiresIn: r.expires_in, rotatedRefreshToken: null };
+  },
+  pinterest: async (_ch, _tok, rt) => {
+    const r = await refreshPinterestToken(requireRefreshToken(rt, 'Pinterest refresh token'));
+    return { accessToken: r.access_token, expiresIn: r.expires_in, rotatedRefreshToken: null };
+  },
+  linkedin: async (_ch, _tok, rt) => {
+    const r = await refreshLinkedInToken(requireRefreshToken(rt, 'LinkedIn refresh token'));
+    return { accessToken: r.access_token, expiresIn: r.expires_in, rotatedRefreshToken: null };
+  },
+  zalo: async (_ch, _tok, rt) => {
+    const r = await refreshZaloToken(requireRefreshToken(rt, 'Zalo refresh token'));
+    return { accessToken: r.access_token, expiresIn: r.expires_in, rotatedRefreshToken: null };
+  },
+  twitter: async (_ch, _tok, rt) => buildTwitterRefreshResult(await refreshTwitter(requireRefreshToken(rt, 'Twitter refresh token'))),
+  reddit: async (_ch, _tok, rt) => {
+    const r = await refreshReddit(requireRefreshToken(rt, 'Reddit refresh token'));
+    return { accessToken: r.access_token, expiresIn: r.expires_in, rotatedRefreshToken: r.refresh_token ?? null };
+  },
+  bluesky: async (_ch, _tok, rt) => {
+    const token = requireRefreshToken(rt, 'Bluesky refresh token (refreshJwt)');
+    const r = await refreshAtprotoSession(token);
+    return buildBlueskyRefreshResult({ ...r, originalRefreshToken: token });
+  },
+  facebook: async (_ch, tok) => buildFacebookRefreshResult(tok),
+  mastodon: (ch, tok, rt) => refreshMastodonToken(ch, tok, rt),
+  threads: async (_ch, tok) => buildThreadsRefreshResult(await refreshThreadsToken(tok)),
+};
+
 /**
  * Dispatch token refresh based on provider.
  * Returns the new token, expiry, and optionally a rotated refresh token.
@@ -57,57 +108,8 @@ export async function dispatchProviderRefresh(
   decryptedToken: string,
   refreshToken: string | null,
 ): Promise<RefreshResult> {
-  switch (channel.provider) {
-    case 'tiktok': {
-      if (!refreshToken) throw new Error('TikTok refresh token missing');
-      const r = await refreshTikTok(refreshToken);
-      return { accessToken: r.access_token, expiresIn: r.expires_in, rotatedRefreshToken: null };
-    }
-    case 'youtube': {
-      if (!refreshToken) throw new Error('YouTube refresh token missing');
-      const r = await refreshYouTube(refreshToken);
-      return { accessToken: r.access_token, expiresIn: r.expires_in, rotatedRefreshToken: null };
-    }
-    case 'instagram': {
-      const r = await refreshInstagramLongLivedToken(decryptedToken);
-      return { accessToken: r.access_token, expiresIn: r.expires_in, rotatedRefreshToken: null };
-    }
-    case 'pinterest': {
-      if (!refreshToken) throw new Error('Pinterest refresh token missing');
-      const r = await refreshPinterestToken(refreshToken);
-      return { accessToken: r.access_token, expiresIn: r.expires_in, rotatedRefreshToken: null };
-    }
-    case 'linkedin': {
-      if (!refreshToken) throw new Error('LinkedIn refresh token missing');
-      const r = await refreshLinkedInToken(refreshToken);
-      return { accessToken: r.access_token, expiresIn: r.expires_in, rotatedRefreshToken: null };
-    }
-    case 'zalo': {
-      if (!refreshToken) throw new Error('Zalo refresh token missing');
-      const r = await refreshZaloToken(refreshToken);
-      return { accessToken: r.access_token, expiresIn: r.expires_in, rotatedRefreshToken: null };
-    }
-    case 'twitter': {
-      if (!refreshToken) throw new Error('Twitter refresh token missing');
-      const r = await refreshTwitter(refreshToken);
-      return buildTwitterRefreshResult(r);
-    }
-    case 'reddit': {
-      if (!refreshToken) throw new Error('Reddit refresh token missing');
-      const r = await refreshReddit(refreshToken);
-      return { accessToken: r.access_token, expiresIn: r.expires_in, rotatedRefreshToken: r.refresh_token ?? null };
-    }
-    case 'bluesky': {
-      if (!refreshToken) throw new Error('Bluesky refresh token (refreshJwt) missing');
-      const r = await refreshAtprotoSession(refreshToken);
-      return buildBlueskyRefreshResult({ ...r, originalRefreshToken: refreshToken });
-    }
-    case 'facebook': return buildFacebookRefreshResult(decryptedToken);
-    case 'mastodon': return refreshMastodonToken(channel, decryptedToken, refreshToken);
-    case 'threads': {
-      const r = await refreshThreadsToken(decryptedToken);
-      return buildThreadsRefreshResult(r);
-    }
-    default: throw new Error(`Unknown provider: ${channel.provider}`);
+  if (!Object.hasOwn(PROVIDER_REFRESHERS, channel.provider)) {
+    throw new Error(`Unknown provider: ${channel.provider}`);
   }
+  return PROVIDER_REFRESHERS[channel.provider](channel, decryptedToken, refreshToken);
 }
