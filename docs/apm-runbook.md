@@ -1,378 +1,70 @@
-# APM/Observability Runbook — Sophia AI Factory (P3 OTEL)
+# APM & Observability Runbook — Sophia AI Factory
 
-**Phase:** P3 — OpenTelemetry with Honeycomb
-**Effective:** 2026-06-22
-**APM Vendor:** Honeycomb (OTLP export)
-**Service Name:** sophia-api
+**Baseline:** 2028 Affiliate-Video-Only Foundation (Phase 1 Hardening)
+**Last Updated:** 2026-12-08
+**Canonical Production URL:** `https://sophia-ai-factory.agencyos-openclaw.workers.dev`
+**Service Name:** `sophia-api`
+**Product Scope:** Affiliate Video ONLY — BYOK AI Video generation -> Short-Form YT Shorts/TikTok/IG Reels + `@Sophia_Bbot` -> Affiliate Attribution/Payouts -> NOWPayments/PayOS.
 
 ---
 
 ## Overview
 
-Sophia AI Factory uses OpenTelemetry for distributed tracing and metrics, exporting to Honeycomb for APM (Application Performance Monitoring). This runbook covers:
+Sophia AI Factory combines Cloudflare Worker real-time logs (`wrangler tail`), structured logging (`apps/sophia-ai-factory/src/seed/utils/logger-utility.ts`), D1-backed platform alerts (`apps/sophia-ai-factory/src/forest/alerts/`), `/api/metrics`, and optional OpenTelemetry OTLP export (`apps/sophia-ai-factory/src/seed/telemetry/`) to Honeycomb.
 
-- Configuration and deployment
-- Trace verification and troubleshooting
-- Honeycomb dashboard and alert setup
-- SLO definitions and monitoring
-- Incident response procedures
+Per the No-Code / No-Tech doctrine (`apps/sophia-ai-factory/.claude/rules/sophia-no-tech-doctrine.md`), third-party APM tokens (`HONEYCOMB_API_KEY`, `SENTRY_AUTH_TOKEN`) are **optional** platform enhancements — core observability (`wrangler tail`, `/api/health`, `/api/version`, `/api/metrics`, and `user_alerts`) functions out of the box with zero operator third-party credentials.
 
 ---
 
-## Environment Variables
+## Environment Variables (Optional OTLP Export)
 
 | Variable | Where | Description | Required |
 |----------|-------|-------------|----------|
-| `HONEYCOMB_API_KEY` | CF Worker secret | Honeycomb API key (team or personal) | Yes |
-| `HONEYCOMB_DATASET` | CF var | Dataset name (default: `sophia-prod`) | No |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | CF var | OTLP endpoint (default: `https://api.honeycomb.io`) | No |
-| `OTEL_SERVICE_NAME` | CF var | Service name (default: `sophia-api`) | No |
-| `OTEL_SAMPLERATE` | CF var | Trace sampling rate 0-1 (default: `0.01` = 1%) | No |
+| `HONEYCOMB_API_KEY` | CF Worker secret | Honeycomb OTLP API key | Optional |
+| `HONEYCOMB_DATASET` | `wrangler.toml` `[vars]` | Dataset name (default: `sophia-prod`) | Optional |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | `wrangler.toml` `[vars]` | OTLP endpoint (default: `https://api.honeycomb.io`) | Optional |
+| `OTEL_SERVICE_NAME` | `wrangler.toml` `[vars]` | Service name (default: `sophia-api`) | Optional |
+| `OTEL_SAMPLERATE` | `wrangler.toml` `[vars]` | Trace sampling rate `0`-`1` (default: `0.01` = 1%) | Optional |
 
-**Production values:**
-- `HONEYCOMB_DATASET=sophia-prod`
-- `OTEL_SAMPLERATE=0.01` (1% sampling for cost control)
-
-**Staging values:**
-- `HONEYCOMB_DATASET=sophia-staging`
-- `OTEL_SAMPLERATE=1.0` (100% sampling for debugging)
+**Production defaults:** `HONEYCOMB_DATASET=sophia-prod`, `OTEL_SAMPLERATE=0.01`.
+**Staging defaults (`apps/sophia-ai-factory/wrangler.staging.toml`):** `HONEYCOMB_DATASET=sophia-staging`, `OTEL_SAMPLERATE=1.0`.
 
 ---
 
-## Provisioning Steps
+## Deployment & Verification
 
-### 1. Create Honeycomb Account and API Key
+Canonical production deployment runs via GitHub Actions (`.github/workflows/deploy.yml`) on push to `main`. Local `npm run deploy:full` is blocked without `EMERGENCY_CF_DIRECT=1` and must **never** be executed while a Cloudflare account billing hold is active.
 
-1. Sign up at https://ui.honeycomb.io/signup
-2. Create a new team or use existing
-3. Navigate to **Account → API Keys**
-4. Create a new API key with permissions:
-   - `Create events` (for traces and metrics)
-   - `Read events` (for dashboards)
-5. Copy the API key (starts with `hny_`)
-
-### 2. Set Secrets on Cloudflare Workers
-
-#### Production:
-```bash
-cd apps/sophia-ai-factory
-npx wrangler secret put HONEYCOMB_API_KEY --name sophia-ai-factory
-# Enter the API key when prompted
-```
-
-#### Staging:
-```bash
-cd apps/sophia-ai-factory
-npx wrangler secret put HONEYCOMB_API_KEY --config wrangler.staging.toml --name sophia-ai-factory-staging
-```
-
-### 3. Set Environment Variables
-
-Add to wrangler.toml [vars] block:
-
-```toml
-[vars]
-HONEYCOMB_DATASET = "sophia-prod"
-OTEL_EXPORTER_OTLP_ENDPOINT = "https://api.honeycomb.io"
-OTEL_SERVICE_NAME = "sophia-api"
-OTEL_SAMPLERATE = "0.01"
-```
-
-For staging (wrangler.staging.toml):
-
-```toml
-[vars]
-ENVIRONMENT = "staging"
-HONEYCOMB_DATASET = "sophia-staging"
-OTEL_EXPORTER_OTLP_ENDPOINT = "https://api.honeycomb.io"
-OTEL_SERVICE_NAME = "sophia-api-staging"
-OTEL_SAMPLERATE = "1.0"
-```
-
----
-
-## Deployment
-
-### Staging Deployment
+### Canonical Verification Commands
 
 ```bash
-cd apps/sophia-ai-factory
-bash scripts/deploy-staging.sh
+# 1. Verify production edge version & SHA parity
+LOCAL_SHA=$(git rev-parse HEAD | cut -c1-8)
+LIVE_SHA=$(curl -s "https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/version?t=$(date +%s)" | jq -r .shortSha)
+echo "Local: $LOCAL_SHA  Live: $LIVE_SHA"
+
+# 2. Verify production health
+curl -s https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/health | jq .
+
+# 3. Verify localized entry routes (/login -> 307, /vi/login -> 200)
+curl -s -o /dev/null -w "/login=%{http_code}\n" https://sophia-ai-factory.agencyos-openclaw.workers.dev/login
+curl -s -o /dev/null -w "/vi/login=%{http_code}\n" https://sophia-ai-factory.agencyos-openclaw.workers.dev/vi/login
+
+# 4. Stream live Worker logs
+cd apps/sophia-ai-factory && npx wrangler tail --name sophia-ai-factory
 ```
 
-Staging URL: https://sophia-ai-factory-staging.agencyos-openclaw.workers.dev
-
-### Production Deployment
-
-```bash
-cd apps/sophia-ai-factory
-npm run deploy:full
-```
-
-Production URL: https://sophia.agencyos.network
+Staging verification uses `https://sophia-ai-factory-staging.agencyos-openclaw.workers.dev/api/version` (deployed via `apps/sophia-ai-factory/scripts/deploy-staging.sh`).
 
 ---
 
-## Verification
+## Code Instrumentation (Verified Paths)
 
-### 1. Check OTEL Initialization
-
-```bash
-# Staging
-curl -s https://sophia-ai-factory-staging.agencyos-openclaw.workers.dev/api/version | jq .
-
-# Should return JSON with shortSha and deployedAt
-```
-
-### 2. Generate Test Traces
-
-Make a few requests to the staging environment to generate traffic:
-
-```bash
-# Test homepage
-curl -s https://sophia-ai-factory-staging.agencyos-openclaw.workers.dev/en > /dev/null
-
-# Test API routes
-curl -s https://sophia-ai-factory-staging.agencyos-openclaw.workers.dev/api/version > /dev/null
-
-# Repeat to generate multiple spans
-for i in {1..10}; do
-  curl -s https://sophia-ai-factory-staging.agencyos-openclaw.workers.dev/en > /dev/null &
-done
-wait
-```
-
-### 3. Verify Traces in Honeycomb
-
-1. Log into Honeycomb UI
-2. Select dataset `sophia-staging`
-3. Go to **Traces** tab
-4. Set time range to "Last 5 minutes"
-5. You should see traces with service name `sophia-api-staging`
-6. Click a trace to see span details:
-   - `api.get.` or `api.post.` spans for HTTP handlers
-   - `inngest.*` spans for background jobs
-   - Child spans show parent-child relationships
-
-### 4. Verify Metrics
-
-In Honeycomb, run a query:
-
-```
-COUNT() over the last 5 minutes
-GROUP BY service_name
-```
-
-Should show metrics from the staging service.
-
----
-
-## Honeycomb Dashboard Configuration
-
-### Create Dataset
-
-1. Go to **Environments → Datasets**
-2. Create dataset `sophia-staging` for staging
-3. Create dataset `sophia-prod` for production (or use existing)
-4. Copy dataset ID (format: `bed0a...`) for board references
-
-### Recommended Dashboard: "Sophia API Overview"
-
-Create a new board and add these graphs:
-
-#### Graph 1: Request Rate
-```
-Query: COUNT()
-Where: service_name=sophia-api[-staging]
-Visualization: Time Series (1-minute buckets)
-```
-
-#### Graph 2: Error Rate
-```
-Query: COUNT(where: http.status_code >= 400) / COUNT()
-Where: service_name=sophia-api[-staging]
-Visualization: Number (percentage)
-Alert: > 5% for 5 minutes
-```
-
-#### Graph 3: P50/P95/P99 Latency
-```
-Query: AVG(duration_ms), P95(duration_ms), P99(duration_ms)
-Where: service_name=sophia-api[-staging] AND component=api
-Visualization: Number
-```
-
-#### Graph 4: Top Slowest Endpoints
-```
-Query: P95(duration_ms)
-Where: service_name=sophia-api[-staging] AND component=api
-Group by: http.route
-Visualization: Bar Chart (top 10)
-```
-
-#### Graph 5: Inngest Job Duration
-```
-Query: AVG(duration_ms), MAX(duration_ms)
-Where: service_name=sophia-api[-staging] AND component=inngest
-Group by: inngest.event
-Visualization: Bar Chart
-```
-
-#### Graph 6: Trace Volume by Service
-```
-Query: COUNT()
-Group by: service_name
-Visualization: Single Value (total spans)
-```
-
----
-
-## Alert Rules (Honeycomb SLOs)
-
-Create alerts in Honeycomb: **Alerts → Create Alert**
-
-### Alert 1: High Error Rate
-```
-Name: Sophia API High Error Rate
-Condition: Error rate > 5% over 5 minutes
-Query: COUNT(where: http.status_code >= 400) / COUNT() > 0.05
-Dataset: sophia-prod (and sophia-staging for staging)
-Notification: Slack #alerts, Telegram operator
-Severity: P1
-```
-
-### Alert 2: Elevated Latency (p95)
-```
-Name: Sophia API High Latency
-Condition: p95(duration_ms) > 2000ms over 5 minutes
-Query: P95(duration_ms WHERE component='api') > 2000
-Dataset: sophia-prod
-Notification: Slack #alerts, Telegram operator
-Severity: P2
-```
-
-### Alert 3: Service Down (No Traces)
-```
-Name: Sophia API No Traces
-Condition: COUNT() = 0 over 2 minutes
-Query: COUNT() = 0
-Dataset: sophia-prod
-Notification: Slack #alerts, Telegram operator, PagerDuty (if configured)
-Severity: P0
-```
-
-### Alert 4: Inngest Job Failures
-```
-Name: Inngest Job Error Rate
-Condition: Error count > 10 over 10 minutes
-Query: COUNT(where: span.status_code='ERROR' AND component='inngest') > 10
-Dataset: sophia-prod
-Notification: Slack #alerts
-Severity: P2
-```
-
----
-
-## SLO Definitions
-
-| SLO | Target | Measurement | Window |
-|-----|--------|-------------|--------|
-| **Availability** | 99.9% | Successful HTTP responses (2xx, 3xx) | 30 days |
-| **Latency p95** | < 1000ms | API endpoint response time | 7 days |
-| **Latency p99** | < 2000ms | API endpoint response time | 7 days |
-| **Error Budget** | 0.1% | Error rate (5xx + 4xx) | 30 days |
-| **Trace Success Rate** | 99% | Traces reaching Honeycomb | 24 hours |
-
-### Error Budget Burn Rate
-
-Monitor burn rate to detect issues early:
-
-```
-Burn rate = (current error rate) / (SLO error budget rate)
-
-If burn rate > 2 → warning
-If burn rate > 14 → critical
-```
-
----
-
-## Sample Queries Library
-
-Save these as Honeycomb Heatmap or Graph queries:
-
-### Query: Top Slowest Routes (Last 1h)
-```
-P95(duration_ms)
-WHERE component='api'
-GROUP BY http.route
-ORDER BY P95 DESC
-LIMIT 10
-```
-
-### Query: Error Rate by Endpoint
-```
-COUNT(where: http.status_code >= 400) / COUNT() as error_rate
-WHERE component='api'
-GROUP BY http.route
-ORDER BY error_rate DESC
-LIMIT 10
-```
-
-### Query: Inngest Job Durations
-```
-AVG(duration_ms), P95(duration_ms), MAX(duration_ms)
-WHERE component='inngest'
-GROUP BY inngest.event
-ORDER BY AVG DESC
-```
-
-### Query: User Journey Analysis
-```
-Trace tree
-WHERE trace.parent_span_id is null
-ORDER BY start_time DESC
-LIMIT 5
-```
-
----
-
-## Troubleshooting
-
-### Traces Not Appearing in Honeycomb
-
-1. **Check API key is set:**
-   ```bash
-   npx wrangler secret list --name sophia-ai-factory | grep HONEYCOMB
-   ```
-
-2. **Verify OTEL initialization in logs:**
-   ```bash
-   npx wrangler tail --name sophia-ai-factory 2>/dev/null | grep -i otel
-   ```
-
-3. **Test OTLP export locally:**
-   ```bash
-   HONEYCOMB_API_KEY=your_key npm run test:otel
-   ```
-
-4. **Check sampler rate:** If `OTEL_SAMPLERATE=0.01`, only 1% of traces sent. Set to `1.0` for testing.
-
-5. **Check for export errors:** Look for OTel errors in worker logs:
-   ```
-   [OTel] Exporter error: ...
-   ```
-
-### High Latency in Honeycomb but Not in App
-
-This indicates OTEL instrumentation overhead:
-
-1. Check trace buffer sizes and flush intervals
-2. Consider reducing span attributes (fewer dimensions = less overhead)
-3. Increase `OTEL_SAMPLERATE` to reduce volume (counterintuitive but fewer spans = less work)
-
-### Missing Spans for Certain Routes
-
-Routes must be wrapped with `instrumentRoute()`:
+- **OTel setup:** `apps/sophia-ai-factory/src/seed/telemetry/opentelemetry-setup.ts`
+- **API route instrumentation:** `apps/sophia-ai-factory/src/seed/telemetry/instrument-api.ts` (`instrumentRoute`)
+- **Inngest workflow instrumentation:** `apps/sophia-ai-factory/src/seed/telemetry/instrument-inngest.ts` (`instrumentInngest`)
+- **Metrics endpoint:** `apps/sophia-ai-factory/src/app/api/metrics/route.ts`
+- **Structured logger:** `apps/sophia-ai-factory/src/seed/utils/logger-utility.ts`
 
 ```typescript
 import { instrumentRoute } from '@/seed/telemetry/instrument-api';
@@ -381,158 +73,111 @@ export const GET = instrumentRoute(
   { route: '/api/campaigns', method: 'GET' },
   async (request) => {
     // handler logic
-  }
+  },
 );
 ```
 
-### Inngest Spans Not Showing
+---
 
-Inngest functions must use `instrumentInngest()`:
+## Platform Alerting & KV Throttling (`src/forest/alerts/`)
 
-```typescript
-import { instrumentInngest } from '@/seed/telemetry/instrument-inngest';
+Platform alerts dispatch to `user_alerts` in D1 via `createRealtimeAlert` and suppress duplicate storms using `EXPERIMENT_KV` (`apps/sophia-ai-factory/src/forest/alerts/alert-throttle.ts:38`). When `EXPERIMENT_KV` is unavailable, throttling degrades safely to unthrottled dispatch so observability is never silently dropped.
 
-export const generateCampaign = instrumentInngest('generate_campaign', async ({ event, step }) => {
-  // handler logic
-});
-```
+| Alert | Module | Cron Scanner | Throttle Key / Window | Recipient |
+|---|---|---|---|---|
+| **Billing Anomaly** | `apps/sophia-ai-factory/src/forest/alerts/billing-anomaly-alert.ts:20` | `apps/sophia-ai-factory/src/app/api/cron/billing-anomaly-scan/route.ts` | `billing_alert:<workspaceId>` (6h) | Workspace owner (`userId`) |
+| **Mission Abandon Spike** | `apps/sophia-ai-factory/src/forest/alerts/mission-abandon-alert.ts:21` | `apps/sophia-ai-factory/src/app/api/cron/mission-abandon-scan/route.ts` | `abandon_alert:global` (2h) | `SYNTHETIC_USER_ID` |
+| **Circuit Breaker OPEN** | `apps/sophia-ai-factory/src/forest/alerts/circuit-breaker-alert.ts:20` | `apps/sophia-ai-factory/src/app/api/cron/circuit-breaker-scan/route.ts` | `cb_alert:<service>:<keyRef>` (15m) | `SYNTHETIC_USER_ID` |
 
 ---
 
-## Cost Management
+## SLO Definitions
 
-Honeycomb pricing is event-based. To control costs:
+| SLO | Target | Measurement | Window |
+|-----|--------|-------------|--------|
+| **Availability** | 99.9% | Successful HTTP responses (`2xx`, `3xx`) on `https://sophia-ai-factory.agencyos-openclaw.workers.dev` | 30 days |
+| **Latency p95** | < 1000ms | API endpoint response time | 7 days |
+| **Latency p99** | < 2000ms | API endpoint response time | 7 days |
+| **Error Budget** | 0.1% | Server error rate (`5xx`) | 30 days |
+| **Protected Flow Integrity** | 100% | Setup Wizard BYOK, `@Sophia_Bbot`, NOWPayments/PayOS IPN | Continuous |
 
-1. **Sampling:** Use `OTEL_SAMPLERATE=0.01` (1%) in production
-2. **Attribute filtering:** Avoid high-cardinality attributes (user IDs, request IDs)
-3. **Dataset retention:** Set retention to 7 days (default) or 30 days max
-4. **Monitor events/month:** Honeycomb UI shows usage; set alerts at 80% of plan limit
-
-### Estimated Monthly Events
-
-| Traffic | Samplerate | Events/Month |
-|---------|------------|--------------|
-| 100K req/day | 0.01 | ~300K traces |
-| 1M req/day | 0.01 | ~3M traces |
-| 100K req/day | 1.0 | ~30M traces (expensive!) |
+### Error Budget Burn Rate
+- `burn_rate > 2` -> warning (investigate top failing routes)
+- `burn_rate > 14` -> critical (page on-call / initiate incident response)
 
 ---
 
-## Security Considerations
+## Incident Triage Playbooks
 
-- **HONEYCOMB_API_KEY** is a secret; never expose to browser
-- API key stored as CF Worker secret (encrypted at rest)
-- OTel spans may contain request data — ensure PII scrubbing in handlers
-- Dataset access controlled via Honeycomb team permissions
-- Export endpoint uses HTTPS with API key authentication
+### 1. Cloudflare Billing Hold (`[code: 10042]` / `[code: 10089]`) or Edge `503 (1102)`
+1. Confirm error signature:
+   - CI/Wrangler errors containing `[code: 10042]` or `[code: 10089]` indicate Cloudflare account billing/restriction hold.
+   - HTTP `503` with Cloudflare error `1102` on `https://sophia-ai-factory.agencyos-openclaw.workers.dev` indicates Worker execution limit or account suspension.
+2. **Freeze Cloudflare mutations immediately:** Do not run `wrangler deploy`, `npm run deploy:full`, or mutate secrets; hold merges to `main` (keep PRs open & CI-green).
+3. Verify edge health read-only (`/api/health` and `/api/version`).
+4. Cross-reference `docs/INCIDENT_RESPONSE.md` (Section 3) and execute Plan-B cutover via `docs/admin-ops/cloudflare-account-isolation-runbook.md` if edge availability is impacted.
 
----
+### 2. Telegram Webhook Fail-Closed `500` (`TELEGRAM_WEBHOOK_SECRET` Unset)
+1. **Detection:** `POST /api/webhooks/telegram` returns HTTP `500` (`{"error":"Webhook secret not configured"}`) and logs `[telegram-webhook] TELEGRAM_WEBHOOK_SECRET not configured` (`apps/sophia-ai-factory/src/app/api/webhooks/telegram/route.ts:45-54`).
+2. **Diagnosis:** Verify `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` exist in `npx wrangler secret list --name sophia-ai-factory` (never print secret values).
+3. **Mitigation:** Configure `TELEGRAM_WEBHOOK_SECRET` on the Worker and register matching `secret_token` on `@Sophia_Bbot` webhook URL `https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/webhooks/telegram` (outside CF billing hold). Confirm `/status` succeeds and unauthenticated requests return `401`.
 
-## Integration with Existing Observability
+### 3. High Error Rate (`5xx` > 5% over 5m)
+1. Inspect `wrangler tail --name sophia-ai-factory` (and Honeycomb error-rate board if `HONEYCOMB_API_KEY` is configured).
+2. Isolate failing `http.route` (check D1 connectivity, BYOK AI provider circuit breakers, Inngest video-generation steps).
+3. If caused by a recent commit, rollback via `npx wrangler rollback --name sophia-ai-factory --yes` or revert on `main`.
 
-Sophia uses **multi-layer observability**:
+### 4. Elevated Latency (p95 > 2000ms)
+1. Check `/api/metrics` and slowest spans in Honeycomb (if enabled).
+2. Inspect external BYOK AI video calls (OpenRouter, ElevenLabs, D-ID, HeyGen) and D1 query indexes.
+3. Confirm long-running video generation runs in Inngest (`apps/sophia-ai-factory/src/forest/inngest/`) and never in the synchronous request path.
 
-| Layer | Tool | Purpose |
-|-------|------|---------|
-| Logs | Better Stack (Logtail) | Structured logging, PII-scrubbed |
-| Metrics | Better Stack `/api/metrics` + in-memory ring buffer | Quick per-route stats |
-| Traces | **Honeycomb (OTLP)** | Distributed tracing, latency analysis |
-| Errors | Sentry (optional, source maps not uploaded) | Error grouping and stack traces |
-| Uptime | Better Stack Heartbeats | Liveness monitoring |
-
-These work together:
-- **/api/metrics** gives immediate per-route p50/p95/p99 (low-latency, no external calls)
-- **Honeycomb** gives detailed trace analysis, dependency mapping, slow query identification
-- **Better Stack Logs** gives structured log search with PII scrubbing
-- **Sentry** gives error exception grouping (stack traces may be minified)
-
----
-
-## Runbook Reference
-
-### Incident: High Error Rate Detected
-
-1. Check Honeycomb dashboard for error rate spike
-2. Identify affected endpoints (`http.route` dimension)
-3. Check corresponding logs in Better Stack:
+### 5. No Traces in Honeycomb (> 2m, when OTLP enabled)
+1. Check worker liveness:
    ```bash
-   # Filter logs by route and time range
-   wrangler tail --name sophia-ai-factory 2>/dev/null | grep "route=/api/..."
+   curl -s https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/version | jq .
    ```
-4. If 5xx errors: check D1 connectivity, external API status
-5. If 4xx errors: check auth, validation, client request format
-6. Apply fix and redeploy
-7. Verify error rate returns to baseline
-
-### Incident: Elevated Latency
-
-1. Identify slow endpoints in Honeycomb "Top Slowest Routes" graph
-2. Drill into specific traces to find slow spans
-3. Check for:
-   - External API calls (OpenRouter, ElevenLabs, HeyGen)
-   - D1 queries (missing indexes)
-   - Large response payloads
-4. Optimize identified bottleneck
-5. Rerun queries to confirm improvement
-
-### Incident: No Traces for >2 Minutes
-
-1. Check worker is running:
-   ```bash
-   curl -s https://sophia.agencyos.network/api/version
-   ```
-2. Check HONEYCOMB_API_KEY is valid (not expired/revoked)
-3. Check Honeycomb service status: https://status.honeycomb.io
-4. Check worker logs for OTel exporter errors
-5. If needed, temporarily increase `OTEL_SAMPLERATE` to `1.0` to force export
-6. Redeploy if configuration changed
+2. Verify `HONEYCOMB_API_KEY` is listed in `npx wrangler secret list --name sophia-ai-factory`.
+3. Check `OTEL_SAMPLERATE` (`0.01` exports 1% of traces; low-traffic periods may show zero traces).
+4. Inspect `wrangler tail` for `[OTel]` exporter errors and check https://status.honeycomb.io.
 
 ---
 
-## Monthly APM Review Cadence (Task #39)
+## Multi-Layer Observability Summary
 
-**Schedule:** First Monday of each month
-
-**Agenda:**
-1. Review trace volume and cost (Honeycomb usage)
-2. Review top error-prone endpoints
-3. Review latency trends (p95, p99)
-4. Adjust sampling rate if needed
-5. Review and refine alert rules
-6. Update dashboard with new metrics of interest
-7. Document any incidents from past month
-
-**Output:** Update this runbook with:
-- Current sampling rate and cost
-- New alert rules added
-- Dashboard changes made
-- SLO compliance status
+| Layer | Mechanism | Purpose |
+|-------|-----------|---------|
+| **Live Logs** | `wrangler tail` + `src/seed/utils/logger-utility.ts` | Canonical real-time structured JSON logs |
+| **Metrics** | `apps/sophia-ai-factory/src/app/api/metrics/route.ts` | Per-route p50/p95/p99 latency & status counts |
+| **Platform Alerts** | `apps/sophia-ai-factory/src/forest/alerts/` + `user_alerts` D1 | Billing anomaly, mission abandon spike, circuit-breaker OPEN |
+| **Traces (Optional)** | OpenTelemetry OTLP -> Honeycomb | Distributed tracing across API + Inngest video jobs |
+| **Errors (Optional)** | Sentry SDK | Exception grouping (source maps optional) |
 
 ---
 
-## Upgrade Path
+## Cost Management (Honeycomb OTLP)
 
-Future enhancements:
+1. Keep `OTEL_SAMPLERATE=0.01` in production; use `1.0` only in staging.
+2. Avoid high-cardinality span attributes (raw user IDs, request payloads, PII).
+3. Keep dataset retention at 7-30 days and set Honeycomb usage alert at 80% of plan limit.
 
-1. **Service Graph:** Enable Honeycomb Service Map for dependency visualization
-2. **Correlation:** Link traces to logs via trace_id (already embedded in logs)
-3. **SLO Burn Rate Alerts:** Implement burn rate calculations in alerts
-4. **Custom Instrumentation:** Add business-specific spans (video generation stages, payment flows)
-5. **OTLP Logs Export:** Consider consolidating logs to Honeycomb (currently using Better Stack)
+---
+
+## Monthly APM Review Cadence
+
+**Schedule:** First Monday of each month.
+1. Review `user_alerts` volume (billing anomalies, mission abandon spikes, circuit trips).
+2. Review top error-prone and slowest endpoints from `/api/metrics` and OTel traces.
+3. Verify SLO compliance and error budget burn rate.
+4. Confirm canonical production URL (`https://sophia-ai-factory.agencyos-openclaw.workers.dev`) parity and validate Protected Flow health.
 
 ---
 
 ## References
 
-- [OpenTelemetry Specification](https://opentelemetry.io/docs/specs/otel/)
-- [Honeycomb OTLP Ingestion](https://docs.honeycomb.io/ingest-otlp/)
-- [Honeycomb SLOs](https://docs.honeycomb.io/using-honeycomb/slos/)
-- [OpenTelemetry JS API](https://opentelemetry.io/docs/languages/js/)
-- `apps/sophia-ai-factory/src/seed/telemetry/` — OTEL setup code
-- `docs/observability-runbook.md` — P2 Better Stack documentation
-
----
-
-**Last Updated:** 2026-06-22
-**Owner:** CTO / Platform Engineering
-**Review Cycle:** Monthly
+- `apps/sophia-ai-factory/src/seed/telemetry/` — OTel setup and instrumentation helpers
+- `apps/sophia-ai-factory/src/forest/alerts/` — Platform alert dispatchers and KV throttle
+- `docs/INCIDENT_RESPONSE.md` — Incident response & containment runbook
+- `docs/disaster-recovery.md` — Disaster recovery plan
+- `docs/admin-ops/cloudflare-account-isolation-runbook.md` — Plan-B Cloudflare account isolation runbook
+- `docs/observability-runbook.md` — Observability stack overview
