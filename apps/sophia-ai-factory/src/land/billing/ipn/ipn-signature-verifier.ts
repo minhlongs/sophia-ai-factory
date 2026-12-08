@@ -31,6 +31,15 @@ export async function verifyPaymentAmountAndUnderpayment(
   // H8 fix: Cross-check IPN price_amount and price_currency against USD SKU price
   const skuPriceUsd = sku.priceUsd ?? ipn.price_amount;
   const ipnPriceUsd = ipn.price_amount;
+  if (!Number.isFinite(ipnPriceUsd) || ipnPriceUsd <= 0 || !Number.isFinite(skuPriceUsd) || skuPriceUsd <= 0) {
+    logger.error('[IPN/OneTime] Invalid or non-positive price amount — rejecting fulfillment', {
+      userId,
+      paymentId: ipn.payment_id,
+      ipnPriceAmount: ipnPriceUsd,
+      skuPriceUsd,
+    });
+    return { ok: false };
+  }
   const receivedCurrency = ipn.price_currency?.trim().toLowerCase();
   if (skuPriceUsd > 0 && receivedCurrency !== 'usd') {
     logger.error('[IPN/OneTime] Non-USD or missing price currency — rejecting fulfillment', {

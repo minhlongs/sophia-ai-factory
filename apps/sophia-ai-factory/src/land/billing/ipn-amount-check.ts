@@ -13,7 +13,15 @@ export function checkCryptoPaidAmount(
 ): CryptoAmountCheck {
   if (actuallyPaid === undefined || actuallyPaid === null) return { status: 'not-reported' }
   if (payAmount === undefined || payAmount === null) return { status: 'missing-expected' }
-  if (!Number.isFinite(actuallyPaid) || actuallyPaid < 0 || !Number.isFinite(payAmount) || payAmount <= 0) {
+  if (
+    !Number.isFinite(actuallyPaid) ||
+    actuallyPaid < 0 ||
+    !Number.isFinite(payAmount) ||
+    payAmount <= 0 ||
+    !Number.isFinite(threshold) ||
+    threshold <= 0 ||
+    threshold > 1
+  ) {
     return { status: 'invalid' }
   }
 

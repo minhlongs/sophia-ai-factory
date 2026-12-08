@@ -44,7 +44,8 @@ export const DUNNING_TIER_CONFIGS: Record<Tier, DunningTierConfig> = {
  * Calculate next retry date using configured intervals.
  */
 export function calculateNextRetry(attemptNumber: number, config: DunningTierConfig): Date {
-  const intervalIndex = Math.min(attemptNumber - 1, config.retryIntervals.length - 1);
+  const safeAttempt = Number.isFinite(attemptNumber) ? Math.max(1, Math.floor(attemptNumber)) : 1;
+  const intervalIndex = Math.min(safeAttempt - 1, config.retryIntervals.length - 1);
   const daysUntilRetry = config.retryIntervals[intervalIndex] || 7;
   const nextRetry = new Date();
   nextRetry.setDate(nextRetry.getDate() + daysUntilRetry);
@@ -89,8 +90,13 @@ export function determineAccess(
   if (dunningState === 'delinquent') {
     return { allowed: false, blockReason: 'Account delinquent - payment required to restore access' };
   }
-  if (dunningState === 'past_due' && gracePeriodEndsAt && gracePeriodEndsAt < new Date()) {
-    return { allowed: false, blockReason: 'Grace period expired - account suspended' };
+  if (dunningState === 'past_due') {
+    if (!gracePeriodEndsAt) {
+      return { allowed: false, blockReason: 'Grace period unavailable - payment required' };
+    }
+    if (gracePeriodEndsAt < new Date()) {
+      return { allowed: false, blockReason: 'Grace period expired - account suspended' };
+    }
   }
   return { allowed: true };
 }
@@ -106,5 +112,7 @@ export function calculateGracePeriodEnd(
 ): Date | null {
   if (dunningState !== 'past_due' || !stateChangedAt) return null;
   const changedAt = new Date(stateChangedAt);
-  return new Date(changedAt.getTime() + gracePeriodDays * 24 * 60 * 60 * 1000);
+  if (Number.isNaN(changedAt.getTime())) return null;
+  const safeDays = Number.isFinite(gracePeriodDays) && gracePeriodDays > 0 ? gracePeriodDays : 0;
+  return new Date(changedAt.getTime() + safeDays * 24 * 60 * 60 * 1000);
 }

@@ -8,3 +8,4 @@
 export * from './types';
 export * from './ipn-signature-verifier';
 export * from './nowpayments-ipn-service';
+export * from './four-tier-billing-validator';

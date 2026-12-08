@@ -8,7 +8,7 @@
 import { z } from 'zod'
 
 export const ipnPayloadSchema = z.object({
-  payment_id: z.string().min(1),
+  payment_id: z.string().trim().min(1),
   payment_status: z.enum([
     'waiting',
     'confirming',
@@ -21,15 +21,15 @@ export const ipnPayloadSchema = z.object({
     'expired',
   ]),
   pay_address: z.string().optional(),
-  price_amount: z.number().positive(),
-  price_currency: z.string().min(1),
-  pay_amount: z.number().positive().optional(),
-  pay_currency: z.string().min(1).optional(),
+  price_amount: z.number().finite().positive(),
+  price_currency: z.string().trim().min(1),
+  pay_amount: z.number().finite().positive().optional(),
+  pay_currency: z.string().trim().min(1).optional(),
   order_id: z.string().optional(),
   order_description: z.string().optional(),
   invoice_id: z.string().optional(),
-  actually_paid: z.number().optional(),
-  outcome_amount: z.number().optional(),
+  actually_paid: z.number().finite().nonnegative().optional(),
+  outcome_amount: z.number().finite().nonnegative().optional(),
   outcome_currency: z.string().optional(),
   customer_email: z.string().email().optional(),
 })
