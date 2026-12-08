@@ -56,11 +56,14 @@ export async function listUserAnalyticsSnapshots(
   filter?: AnalyticsQueryFilter,
   dbOverride?: D1Database,
 ): Promise<VideoAnalyticsSnapshot[]> {
+  const safeUserId = userId.trim();
+  if (!safeUserId) return [];
+
   const db = dbOverride ?? (await getD1());
   if (!db) return [];
 
   const clauses = ['user_id = ?'];
-  const params: unknown[] = [userId];
+  const params: unknown[] = [safeUserId];
 
   if (filter?.platform) {
     clauses.push('platform = ?');
@@ -70,16 +73,21 @@ export async function listUserAnalyticsSnapshots(
     clauses.push('channel_id = ?');
     params.push(filter.channelId);
   }
-  if (filter?.startDate) {
+  if (filter?.startDate !== undefined && Number.isFinite(filter.startDate)) {
     clauses.push('recorded_at >= ?');
-    params.push(filter.startDate);
+    params.push(Math.trunc(filter.startDate));
   }
-  if (filter?.endDate) {
+  if (filter?.endDate !== undefined && Number.isFinite(filter.endDate)) {
     clauses.push('recorded_at <= ?');
-    params.push(filter.endDate);
+    params.push(Math.trunc(filter.endDate));
   }
 
-  params.push(filter?.limit ?? 50, filter?.offset ?? 0);
+  const rawLimit = filter?.limit ?? 50;
+  const safeLimit = Number.isFinite(rawLimit) ? Math.min(100, Math.max(1, Math.trunc(rawLimit))) : 50;
+  const rawOffset = filter?.offset ?? 0;
+  const safeOffset = Number.isFinite(rawOffset) ? Math.max(0, Math.trunc(rawOffset)) : 0;
+
+  params.push(safeLimit, safeOffset);
   const query = `SELECT * FROM ${ANALYTICS_TABLE} WHERE ${clauses.join(' AND ')} ORDER BY recorded_at DESC LIMIT ? OFFSET ?`;
   const result = await db.prepare(query).bind(...params).all<AnalyticsSnapshotRow>();
 
@@ -90,12 +98,15 @@ export async function getUserAggregateMetrics(
   userId: string,
   dbOverride?: D1Database,
 ): Promise<ChannelAggregateMetrics> {
+  const safeUserId = userId.trim();
+  if (!safeUserId) return EMPTY_AGGREGATE_METRICS;
+
   const db = dbOverride ?? (await getD1());
   if (!db) return EMPTY_AGGREGATE_METRICS;
 
   const row = await db
     .prepare(AGGREGATE_METRICS_SQL)
-    .bind(userId)
+    .bind(safeUserId)
     .first<AggregateQueryRow>();
 
   return mapAggregateRow(row);

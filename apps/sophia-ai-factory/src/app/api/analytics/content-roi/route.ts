@@ -20,19 +20,68 @@ import { z } from 'zod';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { resolveUserTier } from '@/seed/db/resolve-user-tier';
 import { checkAdmin } from '@/land/analytics/rbac';
-import { resolveContentRoi } from '@/forest/analytics/queries/content-roi-resolver';
+import {
+  resolveContentRoi,
+  type WorkspaceContentRoi,
+} from '@/forest/analytics/queries/content-roi-resolver';
 import { logger } from '@/seed/utils/logger-utility';
 
 export const dynamic = 'force-dynamic';
 
 const querySchema = z.object({
-  org_id: z.string().optional(),
+  org_id: z.string().trim().min(1, 'org_id must not be empty').max(128).optional(),
 });
+
+function roundFinite(value: number, factor = 1): number {
+  if (!Number.isFinite(value)) return 0;
+  const rounded = Math.round(value * factor) / factor;
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+function computeRoasRatio(revenueCents: number, costCents: number): number {
+  if (costCents <= 0) return 0;
+  return roundFinite(revenueCents / costCents, 100);
+}
+
+function sanitizeWorkspaceContentRoi(result: WorkspaceContentRoi): WorkspaceContentRoi {
+  const totalRevenueCents = roundFinite(result.totalRevenueCents);
+  const totalCostCents = Math.max(0, roundFinite(result.totalCostCents));
+
+  return {
+    ...result,
+    totalRevenueCents,
+    totalCostCents,
+    roi: computeRoasRatio(totalRevenueCents, totalCostCents),
+    projects: result.projects.map((p) => {
+      const projRevenue = roundFinite(p.totalRevenueCents);
+      const projCost = Math.max(0, roundFinite(p.totalCostCents));
+      return {
+        ...p,
+        budgetCents: Math.max(0, roundFinite(p.budgetCents)),
+        totalRevenueCents: projRevenue,
+        totalCostCents: projCost,
+        roi: computeRoasRatio(projRevenue, projCost),
+        events: Math.max(0, Math.trunc(roundFinite(p.events))),
+        channels: p.channels.map((ch) => {
+          const chRevenue = roundFinite(ch.revenueCents);
+          const chCost = Math.max(0, roundFinite(ch.costCents));
+          return {
+            ...ch,
+            revenueCents: chRevenue,
+            costCents: chCost,
+            roi: computeRoasRatio(chRevenue, chCost),
+            events: Math.max(0, Math.trunc(roundFinite(ch.events))),
+          };
+        }),
+      };
+    }),
+  };
+}
 
 export async function GET(request: NextRequest) {
   try {
     const user = await getCurrentUser();
-    if (!user) {
+    if (!user || !user.id?.trim()) {
       return NextResponse.json(
         { error: 'Unauthorized - authentication required' },
         { status: 401 },
@@ -65,14 +114,16 @@ export async function GET(request: NextRequest) {
     }
 
     const tier = await resolveUserTier(user.id);
-    if (tier === 'BASIC' || tier === 'PREMIUM') {
+    // Fail-closed allowlist: only verified admins or ENTERPRISE/MASTER tiers may query content ROI
+    if (!isAdmin && tier !== 'ENTERPRISE' && tier !== 'MASTER') {
       return NextResponse.json(
         { error: 'Access denied - content ROI requires ENTERPRISE tier or admin' },
         { status: 403 },
       );
     }
 
-    const result = await resolveContentRoi(workspaceId);
+    const rawResult = await resolveContentRoi(workspaceId);
+    const result = sanitizeWorkspaceContentRoi(rawResult);
 
     logger.info('[Content ROI] Dashboard query', {
       userId: user.id,

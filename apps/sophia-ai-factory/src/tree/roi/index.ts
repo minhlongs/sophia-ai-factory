@@ -3,5 +3,11 @@
  * Layer: tree (domain-specific reusable)
  */
 
-export { recordROI, getWorkspaceROI, getTopROIChannels } from './tracker';
-export type { ROIRecord, ROIAggregate } from './tracker';
+export {
+  recordROI,
+  getWorkspaceROI,
+  getTopROIChannels,
+  computeRoiPercent,
+  sanitizeCents,
+} from './tracker';
+export type { ROIRecord, ROIRecordInput, ROIAggregate } from './tracker';
