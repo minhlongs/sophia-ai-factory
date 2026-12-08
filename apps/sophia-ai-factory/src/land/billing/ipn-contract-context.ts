@@ -111,7 +111,8 @@ export function findSharedContractBreach(
   if (ctx.order.provider_payment_id && ctx.order.provider_payment_id !== ipn.invoice_id) return 'provider-invoice'
   if (ctx.invoice.currency !== 'USD') return 'currency'
   if (ctx.invoice.total_amount_cents !== ctx.order.amount_usd_cents) return 'order-amount'
-  if (ipn.price_currency.toUpperCase() !== 'USD') return 'price-currency'
+  if ((ipn.price_currency ?? '').trim().toUpperCase() !== 'USD') return 'price-currency'
+  if (!Number.isFinite(ipn.price_amount) || ipn.price_amount <= 0) return 'price-amount'
   if (Math.round(ipn.price_amount * 100) !== ctx.invoice.total_amount_cents) return 'price-amount'
   return null
 }

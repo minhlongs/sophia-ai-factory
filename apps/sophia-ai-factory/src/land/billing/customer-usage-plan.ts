@@ -66,13 +66,16 @@ export function calculateOverageAndRemaining(
   remaining: CustomerUsageRemaining;
   overage: CustomerUsageOverage;
 } {
+  const safeUsed = Number.isFinite(mcuUsed) && mcuUsed > 0 ? mcuUsed : 0;
+  const safeLimit = Number.isFinite(mcuMonthlyLimit) && mcuMonthlyLimit > 0 ? mcuMonthlyLimit : 0;
+
   const percentUsed =
-    mcuMonthlyLimit > 0
-      ? Math.min(Math.round((mcuUsed / mcuMonthlyLimit) * 1000) / 10, 100)
+    safeLimit > 0
+      ? Math.min(Math.round((safeUsed / safeLimit) * 1000) / 10, 100)
       : 0;
 
-  const mcuRemaining = Math.max(0, mcuMonthlyLimit - mcuUsed);
-  const overageCredits = Math.max(0, mcuUsed - mcuMonthlyLimit);
+  const mcuRemaining = Math.max(0, safeLimit - safeUsed);
+  const overageCredits = Math.max(0, safeUsed - safeLimit);
   const pricePerCredit = TOPUP_PRICE_PER_MCU;
   const estimatedOverageCost = Math.round(overageCredits * pricePerCredit * 100) / 100;
   const isAccruing = overageCredits > 0;
