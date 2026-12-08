@@ -7,6 +7,7 @@
 
 import { logger } from '@/seed/utils/logger-utility';
 import type { PayoutBatchItem } from './types';
+import { filterEligibleActivePartners } from './crypto-rail-executor';
 import {
   getExchangeRateVnd,
   escapeCsvField,
@@ -22,15 +23,27 @@ export {
 };
 
 /**
- * Process VietQR export items in D1: record batch audit and deduct pending partner balances.
+ * Process VietQR export items in D1: verify active partner & tenant eligibility,
+ * then generate VietQR CSV and record batch audit in affiliate_payout_exports.
  */
 export async function executeFiatRailExport(
   d1: D1Database,
   vietQrItems: PayoutBatchItem[],
   batchId: string,
-  options?: { exchangeRateVnd?: number },
-): Promise<string> {
-  const vietQrCsv = generateVietQrCsv(vietQrItems, {
+  options?: { exchangeRateVnd?: number; tenantId?: string },
+): Promise<string | undefined> {
+  if (vietQrItems.length === 0) return undefined;
+
+  const validItems = vietQrItems.filter(
+    (item) => Number.isSafeInteger(item.amountCents) && item.amountCents > 0,
+  );
+  if (validItems.length === 0) return undefined;
+
+  const scopedTenantId = options?.tenantId?.trim() || undefined;
+  const eligibleItems = await filterEligibleActivePartners(d1, validItems, scopedTenantId);
+  if (eligibleItems.length === 0) return undefined;
+
+  const vietQrCsv = generateVietQrCsv(eligibleItems, {
     exchangeRateVnd: options?.exchangeRateVnd,
     batchId: `${batchId}_VIETQR`,
   });
@@ -57,18 +70,18 @@ export async function executeFiatRailExport(
       exportId,
       batchId,
       'VIETQR',
-      vietQrItems.reduce((acc, i) => acc + i.amountUsd, 0),
-      vietQrItems.reduce((acc, i) => acc + (i.bankDetails?.amountVnd || 0), 0),
-      vietQrItems.length,
+      eligibleItems.reduce((acc, i) => acc + i.amountUsd, 0),
+      eligibleItems.reduce((acc, i) => acc + (i.bankDetails?.amountVnd || 0), 0),
+      eligibleItems.length,
       exportFilename,
-      JSON.stringify(vietQrItems),
+      JSON.stringify(eligibleItems),
       nowMs,
     )
     .run();
 
   logger.info('[dual-rail-payout-engine] VietQR export generated (pending manual bank settlement confirmation)', {
     batchId,
-    itemCount: vietQrItems.length,
+    itemCount: eligibleItems.length,
     exportFilename,
   });
 

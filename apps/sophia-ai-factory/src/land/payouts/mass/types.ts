@@ -14,6 +14,8 @@ export interface WithdrawalResponse {
 export interface BatchQueueInput {
   batchId: string;
   affiliateId: string;
+  /** Optional tenant scope for batch isolation */
+  tenantId?: string;
   /** Payout amount in INTEGER cents */
   totalCents: number;
   recipientAddrEncrypted: string;
@@ -40,6 +42,8 @@ export interface MultiPayoutBatchResult {
   successCount: number;
   failureCount: number;
   externalPaymentIds: Record<string, string>;
+  /** Partner IDs whose batch was already sending/confirmed or lost the atomic race (must not double-decrement balances). */
+  skippedPartnerIds?: string[];
   failures: Array<{ partnerId: string; error: string }>;
 }
 
