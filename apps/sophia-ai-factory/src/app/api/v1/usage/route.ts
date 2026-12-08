@@ -27,20 +27,22 @@ import { z } from 'zod';
 import type { BatchUsageRecord } from '@/tree/usage-metering/types';
 import { withRateLimit } from '@/forest/middleware/rate-limit-wrapper';
 
+export const dynamic = 'force-dynamic';
+
 /**
  * Zod schema for single usage record
  */
 const usageRecordSchema = z.object({
   tenant_id: z.string().uuid(),
-  feature_key: z.string().includes('.'),
+  feature_key: z.string().min(3).max(128).includes('.'),
   timestamp: z.number().int(),
   consumed_units: z.number().min(0),
   request_count: z.number().min(1),
   tokens_input: z.number().min(0).optional().default(0),
   tokens_output: z.number().min(0).optional().default(0),
-  license_nonce: z.string().min(1),
+  license_nonce: z.string().min(1).max(128),
   service: z.enum(['heygen', 'elevenlabs', 'openrouter']),
-  action: z.string(),
+  action: z.string().min(1).max(128),
   status: z.enum(['success', 'error']),
   response_time_ms: z.number().nullable().optional(),
 }).transform((val) => ({
@@ -85,7 +87,7 @@ export const POST = withRateLimit(async function POST(req: NextRequest) {
     if (!parseResult.success) {
       return NextResponse.json({
         error: 'Invalid request body',
-        details: parseResult.error.issues,
+        details: parseResult.error.flatten().fieldErrors,
         total: 0,
         accepted: 0,
         rejected: 0,
@@ -95,6 +97,23 @@ export const POST = withRateLimit(async function POST(req: NextRequest) {
     }
 
     const { records } = parseResult.data;
+
+    // Fail-closed cross-tenant guard: every record must belong to authenticated user.
+    const crossTenantRecord = records.find((r) => r.tenant_id !== user.id);
+    if (crossTenantRecord) {
+      logger.warn('[Batch Ingest API] Cross-tenant usage submission blocked', {
+        userId: user.id,
+        attemptedTenantId: crossTenantRecord.tenant_id,
+      });
+      return NextResponse.json({
+        error: 'Cross-tenant usage ingestion denied',
+        total: 0,
+        accepted: 0,
+        rejected: records.length,
+        results: [],
+        timestamp: new Date().toISOString(),
+      }, { status: 403 });
+    }
 
     const result = await batchIngestUsage(records, user.id);
 
@@ -118,4 +137,4 @@ export const POST = withRateLimit(async function POST(req: NextRequest) {
       timestamp: new Date().toISOString(),
     }, { status: 500 });
   }
-}, { addHeaders: true });
+}, { addHeaders: true, config: { intervalMs: 60_000, maxRequests: 60 } });

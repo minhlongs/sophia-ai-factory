@@ -28,12 +28,12 @@ export async function GET(
           return authCheck.response;
         }
 
-        const { userId, rateLimitRemaining, rateLimitResetAt } = authCheck.context;
+        const { userId, tenantId: safeTenantId, rateLimitRemaining, rateLimitResetAt } = authCheck.context;
 
-        const typedLicense = await fetchActiveTenantLicense(tenantId);
+        const typedLicense = await fetchActiveTenantLicense(safeTenantId);
         if (!typedLicense) {
           logger.warn('[Quota API] No active license found for tenant', {
-            tenantId,
+            tenantId: safeTenantId,
             userId,
           });
           return NextResponse.json(
@@ -56,14 +56,14 @@ export async function GET(
 
         logger.debug('[Quota API] Quota status fetched', {
           userId,
-          tenantId,
+          tenantId: safeTenantId,
           status: quotaStatus.status,
           rateLimitRemaining,
         });
 
         return NextResponse.json(
           {
-            tenantId,
+            tenantId: safeTenantId,
             tier: typedLicense.tier,
             ...formattedResponse,
           },
@@ -85,6 +85,6 @@ export async function GET(
         );
       }
     },
-    { addHeaders: true, config: { intervalMs: 60_000, maxRequests: 120 } }
+    { addHeaders: false, config: { intervalMs: 60_000, maxRequests: 120 } }
   )(request);
 }

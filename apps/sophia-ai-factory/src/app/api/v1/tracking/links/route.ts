@@ -18,10 +18,58 @@ import { errorResponse } from '@/seed/api';
 
 export const dynamic = 'force-dynamic';
 
+function isPrivateOrReservedHost(rawHost: string): boolean {
+  const host = rawHost.toLowerCase().replace(/\.+$/, '').replace(/^\[|\]$/g, '');
+  if (!host) return true;
+  if (
+    host === 'localhost' ||
+    host === 'metadata.google.internal' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal')
+  ) {
+    return true;
+  }
+  if (
+    /^0\./.test(host) ||
+    /^10\./.test(host) ||
+    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(host) ||
+    /^127\./.test(host) ||
+    /^169\.254\./.test(host) ||
+    /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
+    /^192\.168\./.test(host) ||
+    /^(22[4-9]|23\d)\./.test(host) ||
+    /^(24\d|25[0-5])\./.test(host)
+  ) {
+    return true;
+  }
+  return (
+    host === '::' ||
+    host === '::1' ||
+    host.startsWith('::ffff:') ||
+    host.startsWith('64:ff9b:') ||
+    /^f[cd][0-9a-f]{2}:/.test(host) ||
+    /^fe[89ab][0-9a-f]:/.test(host) ||
+    /^ff[0-9a-f]{2}:/.test(host)
+  );
+}
+
+function isSafePublicHttpUrl(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+    return !isPrivateOrReservedHost(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
 const CreateLinkSchema = z.object({
-  destinationUrl: z.string().url(),
-  affiliateId: z.string().optional(),
-  campaignId: z.string().optional(),
+  destinationUrl: z.string().trim().max(2048).url().refine(isSafePublicHttpUrl, {
+    message: 'Destination URL must be a public HTTP(S) URL',
+  }),
+  affiliateId: z.string().trim().min(1).max(128).optional(),
+  campaignId: z.string().trim().min(1).max(128).optional(),
 });
 
 export const POST = withRateLimit(async function POST(request: NextRequest): Promise<NextResponse> {

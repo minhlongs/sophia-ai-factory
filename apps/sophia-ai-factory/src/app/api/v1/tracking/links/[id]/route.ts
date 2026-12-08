@@ -8,6 +8,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { getTrackingLink } from '@/land/tracking/edge-link';
 import { createServerClient } from '@/seed/db/client';
@@ -15,6 +16,13 @@ import { logger } from '@/seed/utils/logger-utility';
 import { withRateLimit } from '@/forest/middleware/rate-limit-wrapper';
 
 export const dynamic = 'force-dynamic';
+
+const LinkIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(128)
+  .regex(/^[a-zA-Z0-9_-]+$/, 'Invalid link id');
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -29,22 +37,35 @@ export async function GET(
     }
 
     const { id } = await params;
-    const link = await getTrackingLink(user.id, id);
-    if (!link) {
-      return NextResponse.json({ error: 'Link not found' }, { status: 404 });
+    const parsedId = LinkIdSchema.safeParse(id);
+    if (!parsedId.success) {
+      return NextResponse.json({ error: 'Invalid link id' }, { status: 400 });
     }
 
-    let clickCount = 0;
     try {
-      const db = createServerClient();
-      const { data: clicks } = await db
-        .from('tracking_clicks')
-        .select('id')
-        .eq('link_id', id);
-      clickCount = (clicks as unknown[])?.length ?? 0;
-    } catch { /* non-fatal */ }
+      const link = await getTrackingLink(user.id, parsedId.data);
+      if (!link) {
+        return NextResponse.json({ error: 'Link not found' }, { status: 404 });
+      }
 
-    return NextResponse.json({ ...link, clickCount });
+      let clickCount = 0;
+      try {
+        const db = createServerClient();
+        const { count } = await db
+          .from('tracking_clicks')
+          .select('id', { count: 'exact', head: true })
+          .eq('link_id', parsedId.data);
+        clickCount = count ?? 0;
+      } catch { /* non-fatal */ }
+
+      return NextResponse.json({ ...link, clickCount });
+    } catch (err) {
+      logger.error('[tracking] Get link failed', err instanceof Error ? err : new Error(String(err)), {
+        userId: user.id,
+        linkId: parsedId.data,
+      });
+      return NextResponse.json({ error: 'Failed to fetch link' }, { status: 500 });
+    }
   }, { addHeaders: true, config: { intervalMs: 60_000, maxRequests: 60 } })(_request);
 }
 
@@ -59,25 +80,33 @@ export async function DELETE(
     }
 
     const { id } = await params;
-
-    const link = await getTrackingLink(user.id, id);
-    if (!link) {
-      return NextResponse.json({ error: 'Link not found' }, { status: 404 });
+    const parsedId = LinkIdSchema.safeParse(id);
+    if (!parsedId.success) {
+      return NextResponse.json({ error: 'Invalid link id' }, { status: 400 });
     }
 
     try {
+      const link = await getTrackingLink(user.id, parsedId.data);
+      if (!link) {
+        return NextResponse.json({ error: 'Link not found' }, { status: 404 });
+      }
+
       const db = createServerClient();
-      await db
+      const { error } = await db
         .from('tracking_links')
         .update({ active: 0 })
-        .eq('id', id)
+        .eq('id', parsedId.data)
         .eq('tenant_id', user.id);
+
+      if (error) {
+        throw new Error('Tracking link update failed');
+      }
 
       return NextResponse.json({ success: true });
     } catch (err) {
       logger.error('[tracking] Delete link failed', err instanceof Error ? err : new Error(String(err)), {
         userId: user.id,
-        linkId: id,
+        linkId: parsedId.data,
       });
       return NextResponse.json({ error: 'Failed to delete link' }, { status: 500 });
     }

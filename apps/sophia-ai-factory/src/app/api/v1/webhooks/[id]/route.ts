@@ -8,10 +8,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
+import { resolveOrgId } from '@/seed/auth/resolve-org-id';
 import { getById, update, remove } from '@/land/webhooks/registry';
 import { logger } from '@/seed/utils/logger-utility';
 import { withRateLimit } from '@/forest/middleware/rate-limit-wrapper';
 import type { WebhookEvent } from '@/land/webhooks/types';
+import { WebhookIdSchema, hasWebhookPermission } from '../webhook-route-helpers';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +26,7 @@ const PatchSchema = z.object({
     'error.threshold',
     'affiliate.discovered',
   ] as const)).min(1).optional(),
-  description: z.string().max(256).optional(),
+  description: z.string().trim().max(256).optional(),
 });
 
 interface RouteParams {
@@ -47,11 +49,14 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { id } = await params;
+    const parsedId = WebhookIdSchema.safeParse(id);
+    if (!parsedId.success) return NextResponse.json({ error: 'Invalid webhook id' }, { status: 400 });
+
     const db = await getD1();
     if (!db) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
 
     try {
-      const endpoint = await getById(db, id, user.id);
+      const endpoint = await getById(db, parsedId.data, user.id);
       if (!endpoint) return NextResponse.json({ error: 'Not found' }, { status: 404 });
       return NextResponse.json({ endpoint });
     } catch (err) {
@@ -67,6 +72,9 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { id } = await params;
+    const parsedId = WebhookIdSchema.safeParse(id);
+    if (!parsedId.success) return NextResponse.json({ error: 'Invalid webhook id' }, { status: 400 });
+
     const body = await r.json().catch(() => null);
     const parsed = PatchSchema.safeParse(body);
     if (!parsed.success) {
@@ -77,7 +85,13 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
     if (!db) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
 
     try {
-      const endpoint = await update(db, id, user.id, {
+      const orgId = (await resolveOrgId(user.id, db)) ?? user.id;
+      const allowed = await hasWebhookPermission(db, orgId, user);
+      if (!allowed) {
+        return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 });
+      }
+
+      const endpoint = await update(db, parsedId.data, user.id, {
         ...parsed.data,
         events: parsed.data.events as WebhookEvent[] | undefined,
       });
@@ -96,11 +110,20 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { id } = await params;
+    const parsedId = WebhookIdSchema.safeParse(id);
+    if (!parsedId.success) return NextResponse.json({ error: 'Invalid webhook id' }, { status: 400 });
+
     const db = await getD1();
     if (!db) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
 
     try {
-      const deleted = await remove(db, id, user.id);
+      const orgId = (await resolveOrgId(user.id, db)) ?? user.id;
+      const allowed = await hasWebhookPermission(db, orgId, user);
+      if (!allowed) {
+        return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 });
+      }
+
+      const deleted = await remove(db, parsedId.data, user.id);
       if (!deleted) return NextResponse.json({ error: 'Not found' }, { status: 404 });
       return new NextResponse(null, { status: 204 });
     } catch (err) {

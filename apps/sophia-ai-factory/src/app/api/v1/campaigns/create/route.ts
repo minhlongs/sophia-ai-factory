@@ -43,7 +43,13 @@ export const POST = withRateLimit(
         );
       }
 
-      const body = await request.json();
+      let body: unknown;
+      try {
+        body = await request.json();
+      } catch {
+        log.warn("RaaS campaign create: invalid JSON body");
+        return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+      }
       const parsed = createCampaignBodySchema.safeParse(body);
 
       if (!parsed.success) {

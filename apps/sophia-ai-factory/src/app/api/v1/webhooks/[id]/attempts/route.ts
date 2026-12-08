@@ -8,6 +8,7 @@ import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
 import { getById, listAttempts } from '@/land/webhooks/registry';
 import { logger } from '@/seed/utils/logger-utility';
 import { withRateLimit } from '@/forest/middleware/rate-limit-wrapper';
+import { WebhookIdSchema } from '../../webhook-route-helpers';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,15 +32,19 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { id } = await params;
+    const parsedId = WebhookIdSchema.safeParse(id);
+    if (!parsedId.success) return NextResponse.json({ error: 'Invalid webhook id' }, { status: 400 });
+
     const db = await getD1();
     if (!db) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
 
     try {
-      const endpoint = await getById(db, id, user.id);
+      const endpoint = await getById(db, parsedId.data, user.id);
       if (!endpoint) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-      const attempts = await listAttempts(db, id, 50);
-      return NextResponse.json({ attempts });
+      const attempts = await listAttempts(db, parsedId.data, 50);
+      const scopedAttempts = attempts.filter((a) => a.tenantId === user.id);
+      return NextResponse.json({ attempts: scopedAttempts });
     } catch (err) {
       logger.error('[Webhooks] List attempts failed', err instanceof Error ? err : undefined);
       return NextResponse.json({ error: 'Server error' }, { status: 500 });
