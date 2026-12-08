@@ -97,6 +97,7 @@ export async function executeDualRailBatch(
   if (vietQrItems.length > 0) {
     vietQrCsv = await executeFiatRailExport(d1, vietQrItems, batch.batchId, {
       exchangeRateVnd: options?.exchangeRateVnd,
+      tenantId: options?.tenantId,
     });
   }
 

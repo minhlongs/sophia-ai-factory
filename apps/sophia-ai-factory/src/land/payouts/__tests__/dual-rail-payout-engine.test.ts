@@ -193,13 +193,17 @@ describe('Dual-Rail Affiliate Payout Engine', () => {
         ],
       };
 
-      const selectEligibleStmt = {
+      const selectEligibleUsdtStmt = {
         bind: vi.fn().mockReturnThis(),
         all: vi.fn().mockResolvedValue({ results: [{ id: 'p_usdt' }] }),
       };
       const updateUsdtBalanceStmt = {
         bind: vi.fn().mockReturnThis(),
         run: vi.fn().mockResolvedValue({ success: true }),
+      };
+      const selectEligibleVietQrStmt = {
+        bind: vi.fn().mockReturnThis(),
+        all: vi.fn().mockResolvedValue({ results: [{ id: 'p_vietqr' }] }),
       };
       const insertExportStmt = {
         bind: vi.fn().mockReturnThis(),
@@ -211,8 +215,9 @@ describe('Dual-Rail Affiliate Payout Engine', () => {
       };
 
       mockD1.prepare
-        .mockReturnValueOnce(selectEligibleStmt)
+        .mockReturnValueOnce(selectEligibleUsdtStmt)
         .mockReturnValueOnce(updateUsdtBalanceStmt)
+        .mockReturnValueOnce(selectEligibleVietQrStmt)
         .mockReturnValueOnce(insertExportStmt)
         .mockReturnValueOnce(updateVietQrBalanceStmt);
 

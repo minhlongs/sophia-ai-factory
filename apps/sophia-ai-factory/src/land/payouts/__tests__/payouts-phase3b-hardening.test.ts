@@ -31,6 +31,7 @@ import { getPayableLedgerIds } from '../commission-ledger-queries';
 import { queueBatch } from '../mass/batch-payout';
 import { sendSinglePayout } from '../mass/single-payout';
 import { executeCryptoRailBatch } from '../dual-rail/crypto-rail-executor';
+import { executeFiatRailExport } from '../dual-rail/fiat-rail-executor';
 import {
   __setStripeClientForTesting,
   transferToConnectedAccount,
@@ -419,6 +420,81 @@ describe('Phase 3B: Double-payout race protection, USDT address validation & ERC
     expect(rowA?.pending_payout_cents).toBe(5000);
     expect(rowRev?.pending_payout_cents).toBe(10000);
     expect(rowB?.pending_payout_cents).toBe(10000);
+  });
+
+  it('executeFiatRailExport enforces active status and tenant_id parity before generating VietQR CSV', async () => {
+    const fakeDb = createPayoutsD1();
+    await fakeDb
+      .prepare(
+        `CREATE TABLE IF NOT EXISTS affiliate_payout_exports (
+          id TEXT PRIMARY KEY,
+          batch_id TEXT NOT NULL,
+          rail TEXT NOT NULL,
+          total_amount_usd REAL NOT NULL,
+          total_amount_vnd INTEGER NOT NULL,
+          item_count INTEGER NOT NULL,
+          export_filename TEXT NOT NULL,
+          payload_json TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        )`,
+      )
+      .run();
+
+    const now = Date.now();
+    await fakeDb
+      .prepare(
+        `INSERT INTO affiliate_partners (id, user_id, partner_code, status, pending_payout_cents, tenant_id, created_at, updated_at)
+         VALUES ('p_vn_a', 'u1', 'VN_ACTIVE_A', 'active', 10000, 'tenant_a', ?, ?),
+                ('p_vn_rev', 'u2', 'VN_REVIEW_A', 'under_review', 10000, 'tenant_a', ?, ?),
+                ('p_vn_b', 'u3', 'VN_ACTIVE_B', 'active', 10000, 'tenant_b', ?, ?)`,
+      )
+      .bind(now, now, now, now, now, now)
+      .run();
+
+    const csv = await executeFiatRailExport(
+      fakeDb as unknown as D1Database,
+      [
+        {
+          affiliateId: 'p_vn_a',
+          partnerCode: 'VN_ACTIVE_A',
+          amountUsd: 50,
+          amountCents: 5000,
+          rail: 'VIETQR',
+          bankDetails: { bin: '970422', accountNumber: '111', accountName: 'A', amountVnd: 1272500 },
+          memo: 'm1',
+        },
+        {
+          affiliateId: 'p_vn_rev',
+          partnerCode: 'VN_REVIEW_A',
+          amountUsd: 50,
+          amountCents: 5000,
+          rail: 'VIETQR',
+          bankDetails: { bin: '970422', accountNumber: '222', accountName: 'R', amountVnd: 1272500 },
+          memo: 'm2',
+        },
+        {
+          affiliateId: 'p_vn_b',
+          partnerCode: 'VN_ACTIVE_B',
+          amountUsd: 50,
+          amountCents: 5000,
+          rail: 'VIETQR',
+          bankDetails: { bin: '970422', accountNumber: '333', accountName: 'B', amountVnd: 1272500 },
+          memo: 'm3',
+        },
+      ],
+      'batch_fiat_1',
+      { tenantId: 'tenant_a' },
+    );
+
+    expect(csv).toBeDefined();
+    expect(csv).toContain('VN_ACTIVE_A');
+    expect(csv).not.toContain('VN_REVIEW_A');
+    expect(csv).not.toContain('VN_ACTIVE_B');
+
+    const exportRow = await fakeDb
+      .prepare(`SELECT item_count FROM affiliate_payout_exports WHERE batch_id = 'batch_fiat_1'`)
+      .first<{ item_count: number }>();
+    expect(exportRow?.item_count).toBe(1);
   });
 });
 

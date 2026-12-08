@@ -13,7 +13,7 @@ import {
 } from '../nowpayments-mass-payout';
 import type { PayoutBatchItem } from './types';
 
-async function filterEligibleActivePartners(
+export async function filterEligibleActivePartners(
   d1: D1Database,
   items: PayoutBatchItem[],
   scopedTenantId?: string,
