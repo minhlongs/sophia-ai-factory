@@ -15,28 +15,74 @@ export interface RoiCalculationInput {
   byokCostUsd?: number;
   additionalAssetCostUsd?: number;
   revenueUsd: number;
+  /** Optional verified affiliate commission clawback/reversal in USD (>= 0). */
+  clawbackUsd?: number;
+}
+
+function normalizeZero(value: number): number {
+  return Object.is(value, -0) ? 0 : value;
+}
+
+function safeNonNegativeFinite(value: number | undefined, fallback = 0): number {
+  if (value === undefined || !Number.isFinite(value) || value < 0) return fallback;
+  return normalizeZero(value);
+}
+
+function safeFinite(value: number | undefined, fallback = 0): number {
+  if (value === undefined || !Number.isFinite(value)) return fallback;
+  return normalizeZero(value);
+}
+
+function toCents(usd: number): number {
+  if (!Number.isFinite(usd)) return 0;
+  return normalizeZero(Math.round(usd * 100));
+}
+
+function fromCents(cents: number): number {
+  if (!Number.isFinite(cents)) return 0;
+  return normalizeZero(Math.round(cents) / 100);
+}
+
+function roundTo(value: number, decimals: number): number {
+  if (!Number.isFinite(value)) return 0;
+  const factor = 10 ** decimals;
+  return normalizeZero(Math.round(value * factor) / factor);
 }
 
 export function calculateFinancialAttribution(input: RoiCalculationInput): VideoFinancialAttribution {
-  const mcuUnitCost = input.costPerMcuUsd ?? BASE_RENDER_COST_PER_MCU_USD;
-  const mcuCostUsd = Math.max(0, input.mcuCost * mcuUnitCost);
-  const byokCost = Math.max(0, input.byokCostUsd ?? 0);
-  const assetCost = Math.max(0, input.additionalAssetCostUsd ?? 0);
-  const totalCostUsd = Math.round((mcuCostUsd + byokCost + assetCost) * 100) / 100;
-  const revenueUsd = Math.round(Math.max(0, input.revenueUsd) * 100) / 100;
+  const mcuCost = safeNonNegativeFinite(input.mcuCost);
+  const mcuUnitCost = safeNonNegativeFinite(input.costPerMcuUsd, BASE_RENDER_COST_PER_MCU_USD);
+  const mcuCostUsd = roundTo(mcuCost * mcuUnitCost, 4);
+  const byokCost = roundTo(safeNonNegativeFinite(input.byokCostUsd), 4);
+  const assetCost = roundTo(safeNonNegativeFinite(input.additionalAssetCostUsd), 4);
 
-  const netMarginUsd = Math.round((revenueUsd - totalCostUsd) * 100) / 100;
+  const totalCostCents = toCents(mcuCostUsd + byokCost + assetCost);
+  const totalCostUsd = fromCents(totalCostCents);
 
-  const roiPercent = totalCostUsd > 0
-    ? Math.round(((revenueUsd - totalCostUsd) / totalCostUsd) * 1000) / 10
-    : revenueUsd > 0 ? 1000 : 0;
+  const grossRevenueCents = toCents(safeNonNegativeFinite(input.revenueUsd));
+  const clawbackCents = toCents(safeNonNegativeFinite(input.clawbackUsd));
+  const netRevenueCents = normalizeZero(grossRevenueCents - clawbackCents);
+  const revenueUsd = fromCents(netRevenueCents);
 
-  const roiPerMcu = input.mcuCost > 0
-    ? Math.round(((revenueUsd - byokCost) / input.mcuCost) * 10000) / 10000
-    : 0;
+  const netMarginCents = normalizeZero(netRevenueCents - totalCostCents);
+  const netMarginUsd = fromCents(netMarginCents);
+
+  const roiPercent =
+    totalCostCents > 0
+      ? roundTo(((netRevenueCents - totalCostCents) / totalCostCents) * 100, 1)
+      : netRevenueCents > 0
+        ? 1000
+        : netRevenueCents < 0
+          ? -100
+          : 0;
+
+  const roiPerMcu =
+    mcuCost > 0
+      ? roundTo((revenueUsd - byokCost) / mcuCost, 4)
+      : 0;
 
   return {
-    mcuCost: input.mcuCost,
+    mcuCost,
     mcuCostUsd,
     byokCostUsd: byokCost,
     totalCostUsd,
@@ -64,22 +110,39 @@ export function aggregateChannelRoi(attributions: VideoFinancialAttribution[]): 
     };
   }
 
-  const totalRevenue = attributions.reduce((sum, a) => sum + a.revenueUsd, 0);
-  const totalCost = attributions.reduce((sum, a) => sum + a.totalCostUsd, 0);
-  const totalNetMargin = Math.round((totalRevenue - totalCost) * 100) / 100;
-  const overallRoiPercent = totalCost > 0
-    ? Math.round(((totalRevenue - totalCost) / totalCost) * 1000) / 10
-    : 0;
+  let totalRevenueCents = 0;
+  let totalCostCents = 0;
+  let totalMcu = 0;
 
-  const totalMcu = attributions.reduce((sum, a) => sum + a.mcuCost, 0);
-  const avgRoiPerMcu = totalMcu > 0
-    ? Math.round((totalRevenue / totalMcu) * 10000) / 10000
-    : 0;
+  for (const attr of attributions) {
+    totalRevenueCents += toCents(safeFinite(attr.revenueUsd));
+    totalCostCents += toCents(safeNonNegativeFinite(attr.totalCostUsd));
+    totalMcu += safeNonNegativeFinite(attr.mcuCost);
+  }
+
+  const totalNetMarginCents = normalizeZero(totalRevenueCents - totalCostCents);
+  const totalRevenueUsd = fromCents(totalRevenueCents);
+  const totalCostUsd = fromCents(totalCostCents);
+  const totalNetMarginUsd = fromCents(totalNetMarginCents);
+
+  const overallRoiPercent =
+    totalCostCents > 0
+      ? roundTo(((totalRevenueCents - totalCostCents) / totalCostCents) * 100, 1)
+      : totalRevenueCents > 0
+        ? 1000
+        : totalRevenueCents < 0
+          ? -100
+          : 0;
+
+  const avgRoiPerMcu =
+    totalMcu > 0
+      ? roundTo(totalRevenueUsd / totalMcu, 4)
+      : 0;
 
   return {
-    totalRevenueUsd: Math.round(totalRevenue * 100) / 100,
-    totalCostUsd: Math.round(totalCost * 100) / 100,
-    totalNetMarginUsd: totalNetMargin,
+    totalRevenueUsd,
+    totalCostUsd,
+    totalNetMarginUsd,
     overallRoiPercent,
     avgRoiPerMcu,
   };

@@ -74,4 +74,120 @@ describe('ROI Calculator', () => {
     expect(aggregate.totalNetMarginUsd).toBe(0);
     expect(aggregate.overallRoiPercent).toBe(0);
   });
+
+  it('handles zero spend and zero conversions without NaN or Infinity', () => {
+    const result = calculateFinancialAttribution({
+      mcuCost: 0,
+      byokCostUsd: 0,
+      revenueUsd: 0,
+    });
+
+    expect(result.totalCostUsd).toBe(0);
+    expect(result.revenueUsd).toBe(0);
+    expect(result.netMarginUsd).toBe(0);
+    expect(result.roiPercent).toBe(0);
+    expect(result.roiPerMcu).toBe(0);
+  });
+
+  it('handles zero spend with positive affiliate commission deterministically', () => {
+    const result = calculateFinancialAttribution({
+      mcuCost: 0,
+      byokCostUsd: 0,
+      revenueUsd: 42.5,
+    });
+
+    expect(result.totalCostUsd).toBe(0);
+    expect(result.revenueUsd).toBe(42.5);
+    expect(result.netMarginUsd).toBe(42.5);
+    expect(result.roiPercent).toBe(1000);
+    expect(result.roiPerMcu).toBe(0);
+  });
+
+  it('deducts affiliate clawback adjustments accurately including net-negative revenue', () => {
+    const partial = calculateFinancialAttribution({
+      mcuCost: 20, // $0.10
+      byokCostUsd: 0.9, // total cost = $1.00
+      revenueUsd: 5.0,
+      clawbackUsd: 2.0, // net revenue = $3.00 -> net margin = $2.00 -> ROI = 200%
+    });
+    expect(partial.revenueUsd).toBe(3);
+    expect(partial.netMarginUsd).toBe(2);
+    expect(partial.roiPercent).toBe(200);
+
+    const exceeded = calculateFinancialAttribution({
+      mcuCost: 20, // $0.10
+      byokCostUsd: 0.9, // total cost = $1.00
+      revenueUsd: 2.0,
+      clawbackUsd: 5.0, // net revenue = -$3.00 -> net margin = -$4.00 -> ROI = -400%
+    });
+    expect(exceeded.revenueUsd).toBe(-3);
+    expect(exceeded.netMarginUsd).toBe(-4);
+    expect(exceeded.roiPercent).toBe(-400);
+
+    const zeroCostClawback = calculateFinancialAttribution({
+      mcuCost: 0,
+      revenueUsd: 0,
+      clawbackUsd: 10,
+    });
+    expect(zeroCostClawback.revenueUsd).toBe(-10);
+    expect(zeroCostClawback.roiPercent).toBe(-100);
+  });
+
+  it('guards against NaN, Infinity, -Infinity, and negative raw inputs', () => {
+    const result = calculateFinancialAttribution({
+      mcuCost: Number.NaN,
+      costPerMcuUsd: Number.POSITIVE_INFINITY,
+      byokCostUsd: -10,
+      additionalAssetCostUsd: Number.NEGATIVE_INFINITY,
+      revenueUsd: Number.NaN,
+      clawbackUsd: Number.POSITIVE_INFINITY,
+    });
+
+    for (const val of Object.values(result)) {
+      expect(Number.isFinite(val)).toBe(true);
+      expect(Object.is(val, -0)).toBe(false);
+    }
+    expect(result.totalCostUsd).toBe(0);
+    expect(result.revenueUsd).toBe(0);
+    expect(result.roiPercent).toBe(0);
+  });
+
+  it('eliminates IEEE-754 float accumulation drift in aggregateChannelRoi', () => {
+    const attrs = Array.from({ length: 10 }, () =>
+      calculateFinancialAttribution({
+        mcuCost: 20, // $0.10
+        byokCostUsd: 0.2, // total = $0.30
+        revenueUsd: 0.3,
+      }),
+    );
+
+    const agg = aggregateChannelRoi(attrs);
+    expect(agg.totalCostUsd).toBe(3);
+    expect(agg.totalRevenueUsd).toBe(3);
+    expect(agg.totalNetMarginUsd).toBe(0);
+    expect(agg.overallRoiPercent).toBe(0);
+    expect(BASE_RENDER_COST_PER_MCU_USD).toBe(0.005);
+  });
+
+  it('sanitizes corrupted NaN/Infinity entries in aggregateChannelRoi', () => {
+    const agg = aggregateChannelRoi([
+      {
+        mcuCost: Number.NaN,
+        mcuCostUsd: Number.NaN,
+        byokCostUsd: Number.POSITIVE_INFINITY,
+        totalCostUsd: Number.NaN,
+        revenueUsd: Number.POSITIVE_INFINITY,
+        netMarginUsd: Number.NaN,
+        roiPercent: Number.NaN,
+        roiPerMcu: Number.NaN,
+      },
+      calculateFinancialAttribution({ mcuCost: 0, revenueUsd: 10 }),
+    ]);
+
+    expect(agg.totalRevenueUsd).toBe(10);
+    expect(agg.totalCostUsd).toBe(0);
+    expect(agg.totalNetMarginUsd).toBe(10);
+    expect(agg.overallRoiPercent).toBe(1000);
+    expect(agg.avgRoiPerMcu).toBe(0);
+  });
 });

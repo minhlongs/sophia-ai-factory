@@ -26,12 +26,27 @@ export async function computeUserAggregateRoi(
   valuePerCredit: number,
   calculateSingleLicenseRoi: (licenseNonce: string, valuePerCredit: number) => Promise<ROIMetrics>,
 ): Promise<ROIMetrics> {
+  const safeUserId = userId.trim();
+  if (!safeUserId) {
+    return {
+      projectedAnnual: 0,
+      actualYTD: 0,
+      paybackMonths: 0,
+      costPerUsage: 0,
+      roiPercent: 0,
+      licenseCost: 0,
+      totalCredits: 0,
+    };
+  }
+
+  const safeValuePerCredit =
+    Number.isFinite(valuePerCredit) && valuePerCredit > 0 ? valuePerCredit : 0.01;
   const db = createServerClient();
 
   const { data: rawLicenses } = await db
     .from('raas_licenses')
     .select('nonce, tier, created_at, metadata')
-    .eq('created_by', userId)
+    .eq('created_by', safeUserId)
     .eq('is_revoked', false);
   const licenses = rawLicenses as RaasLicenseRoiRow[] | null;
 
@@ -47,16 +62,16 @@ export async function computeUserAggregateRoi(
     };
   }
 
-  let totalProjectedAnnual = 0;
-  let totalActualYTD = 0;
-  let totalCost = 0;
+  let totalProjectedAnnualCents = 0;
+  let totalActualYTDCents = 0;
+  let totalCostCents = 0;
 
   for (const license of licenses) {
     if (!license.nonce) continue;
-    const metrics = await calculateSingleLicenseRoi(license.nonce, valuePerCredit);
-    totalProjectedAnnual += metrics.projectedAnnual;
-    totalActualYTD += metrics.actualYTD;
-    totalCost += extractLicenseCost(license.metadata);
+    const metrics = await calculateSingleLicenseRoi(license.nonce, safeValuePerCredit);
+    totalProjectedAnnualCents += Math.round((Number.isFinite(metrics.projectedAnnual) ? metrics.projectedAnnual : 0) * 100);
+    totalActualYTDCents += Math.round((Number.isFinite(metrics.actualYTD) ? metrics.actualYTD : 0) * 100);
+    totalCostCents += Math.round(extractLicenseCost(license.metadata) * 100);
   }
 
   const thirtyDaysAgo = Math.floor(Date.now() / 1000) - 30 * 86400;
@@ -72,9 +87,9 @@ export async function computeUserAggregateRoi(
   const totalCreditsUsed = sumUsageCredits(rawAggUsageEvents as UsageEventCreditRow[] | null);
 
   return formatRoiMetrics({
-    projectedAnnual: totalProjectedAnnual,
-    actualYTD: totalActualYTD,
-    licenseCost: totalCost,
+    projectedAnnual: totalProjectedAnnualCents / 100,
+    actualYTD: totalActualYTDCents / 100,
+    licenseCost: totalCostCents / 100,
     totalCreditsUsed,
   });
 }

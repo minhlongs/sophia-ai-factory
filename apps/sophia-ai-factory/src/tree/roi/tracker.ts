@@ -17,9 +17,13 @@ export interface ROIRecord {
   entityId: string;
   revenueCents: number;
   costCents: number;
-  roi: number; // (revenue - cost) / cost * 100, or 0 if cost=0
+  roi: number; // (revenue - cost) / cost * 100, or 100 / -100 / 0 if cost=0
   channel?: string;
   recordedAt: number;
+}
+
+export interface ROIRecordInput extends Omit<ROIRecord, 'roi'> {
+  clawbackCents?: number;
 }
 
 export interface ROIAggregate {
@@ -33,18 +37,74 @@ export interface ROIAggregate {
   avgCostPerUnit: number;
 }
 
-export async function recordROI(record: Omit<ROIRecord, 'roi'>): Promise<ROIRecord> {
+function normalizeZero(value: number): number {
+  return Object.is(value, -0) ? 0 : value;
+}
+
+/**
+ * Coerce a numeric cent value to a finite integer.
+ * Non-finite inputs (NaN, Infinity, -Infinity) fail closed to 0.
+ */
+export function sanitizeCents(value: number, allowNegative = false): number {
+  if (!Number.isFinite(value)) return 0;
+  const rounded = Math.round(value);
+  if (!allowNegative && rounded < 0) return 0;
+  return normalizeZero(rounded);
+}
+
+/**
+ * Deterministic ROI percentage from integer cents.
+ * Guards against division-by-zero, negative cost, and NaN/Infinity leakage.
+ */
+export function computeRoiPercent(revenueCents: number, costCents: number): number {
+  const safeRevenue = sanitizeCents(revenueCents, true);
+  const safeCost = sanitizeCents(costCents, false);
+
+  if (safeCost > 0) {
+    const raw = ((safeRevenue - safeCost) / safeCost) * 100;
+    if (!Number.isFinite(raw)) return 0;
+    return normalizeZero(Math.round(raw * 100) / 100);
+  }
+
+  if (safeRevenue > 0) return 100;
+  if (safeRevenue < 0) return -100;
+  return 0;
+}
+
+export async function recordROI(record: ROIRecordInput): Promise<ROIRecord> {
+  const workspaceId = record.workspaceId.trim();
+  const entityId = record.entityId.trim();
+  if (!workspaceId || !entityId) {
+    throw new PerformanceError('INSERT_FAILED', 'workspaceId and entityId are required');
+  }
+
   const db = await getD1();
   if (!db) throw new PerformanceError('D1_UNAVAILABLE', 'D1 not available');
 
-  const roi =
-    record.costCents > 0
-      ? ((record.revenueCents - record.costCents) / record.costCents) * 100
-      : record.revenueCents > 0
-        ? 100
-        : 0;
+  const grossRevenueCents = sanitizeCents(record.revenueCents, true);
+  const clawbackCents = sanitizeCents(record.clawbackCents ?? 0, false);
+  const netRevenueCents = normalizeZero(grossRevenueCents - clawbackCents);
+  const safeCostCents = sanitizeCents(record.costCents, false);
+  const safeRecordedAt =
+    Number.isFinite(record.recordedAt) && record.recordedAt > 0
+      ? Math.trunc(record.recordedAt)
+      : Date.now();
+  const channel = record.channel?.trim() || undefined;
 
-  const roiRecord: ROIRecord = { ...record, roi };
+  const roi = computeRoiPercent(netRevenueCents, safeCostCents);
+
+  const roiRecord: ROIRecord = {
+    workspaceId,
+    entityType: record.entityType,
+    entityId,
+    revenueCents: netRevenueCents,
+    costCents: safeCostCents,
+    roi,
+    channel,
+    recordedAt: safeRecordedAt,
+  };
+
+  const id = `roi_${crypto.randomUUID()}`;
 
   await db
     .prepare(
@@ -52,18 +112,18 @@ export async function recordROI(record: Omit<ROIRecord, 'roi'>): Promise<ROIReco
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
-      `roi_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-      record.workspaceId,
+      id,
+      workspaceId,
       record.entityType,
-      record.entityId,
-      record.revenueCents,
-      record.costCents,
+      entityId,
+      netRevenueCents,
+      safeCostCents,
       roi,
-      record.channel ?? null,
-      record.recordedAt,
+      channel ?? null,
+      safeRecordedAt,
     )
     .run();
 
-  logger.info('[roi-tracker] recorded', { workspaceId: record.workspaceId, entityId: record.entityId, roi });
+  logger.info('[roi-tracker] recorded', { workspaceId, entityId, roi });
   return roiRecord;
 }

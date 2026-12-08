@@ -20,6 +20,10 @@ import { calculateRoiMetrics } from '@/land/analytics/roi-calculator';
 import { verifyLicenseAccess, checkAdmin } from '@/land/analytics/rbac';
 import { analyticsRoiQuerySchema } from '@/land/validation/services';
 
+export const dynamic = 'force-dynamic';
+
+const MAX_VALUE_PER_CREDIT_USD = 1000;
+
 export async function GET(request: NextRequest) {
   try {
     // Step 1: Get authenticated user
@@ -34,9 +38,26 @@ export async function GET(request: NextRequest) {
 
     // Step 2: Parse query params with Zod schema
     const searchParams = request.nextUrl.searchParams;
+    const rawNonce = searchParams.get('licenseNonce')?.trim() ?? '';
+    const rawValuePerCredit = searchParams.get('valuePerCredit') ?? undefined;
+
+    if (!rawNonce || rawNonce.length > 128) {
+      return NextResponse.json(
+        { error: 'Invalid query params' },
+        { status: 400 }
+      );
+    }
+
+    if (rawValuePerCredit !== undefined && !/^\d+(\.\d+)?$/.test(rawValuePerCredit.trim())) {
+      return NextResponse.json(
+        { error: 'Invalid valuePerCredit - must be a finite positive number' },
+        { status: 400 }
+      );
+    }
+
     const validation = analyticsRoiQuerySchema.safeParse({
-      licenseNonce: searchParams.get('licenseNonce'),
-      valuePerCredit: searchParams.get('valuePerCredit'),
+      licenseNonce: rawNonce,
+      valuePerCredit: rawValuePerCredit,
     });
 
     if (!validation.success) {
@@ -48,10 +69,14 @@ export async function GET(request: NextRequest) {
 
     const { licenseNonce, valuePerCredit } = validation.data;
 
-    // Validate valuePerCredit
-    if (isNaN(valuePerCredit) || valuePerCredit <= 0) {
+    // Validate valuePerCredit is finite and within safe bounds
+    if (
+      !Number.isFinite(valuePerCredit) ||
+      valuePerCredit <= 0 ||
+      valuePerCredit > MAX_VALUE_PER_CREDIT_USD
+    ) {
       return NextResponse.json(
-        { error: 'Invalid valuePerCredit - must be a positive number' },
+        { error: 'Invalid valuePerCredit - must be a finite positive number' },
         { status: 400 }
       );
     }
@@ -61,8 +86,9 @@ export async function GET(request: NextRequest) {
     const access = await verifyLicenseAccess(user.id, licenseNonce, isAdmin);
 
     if (!access.allowed) {
+      // Uniform 403 error prevents cross-tenant license nonce enumeration
       return NextResponse.json(
-        { error: access.error || 'Access denied' },
+        { error: 'Access denied' },
         { status: 403 }
       );
     }
