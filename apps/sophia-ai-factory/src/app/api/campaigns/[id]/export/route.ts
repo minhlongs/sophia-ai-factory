@@ -54,6 +54,22 @@ function sanitizeFilenameSegment(rawId: string): string {
   return cleaned.length > 0 ? cleaned : 'export';
 }
 
+function formatSceneMarkdown(candidate: unknown, index: number): string[] {
+  if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return [];
+  const scene = candidate as Record<string, unknown>;
+  const sceneNum = typeof scene.scene_number === 'number' ? scene.scene_number : index + 1;
+  const duration = typeof scene.duration_estimate === 'number' ? ` (${scene.duration_estimate}s)` : '';
+  const out = [`### Scene ${sceneNum}${duration}`];
+  if (typeof scene.visual_description === 'string' && scene.visual_description.trim()) {
+    out.push(`- **Visual:** ${scene.visual_description.trim()}`);
+  }
+  if (typeof scene.narration === 'string' && scene.narration.trim()) {
+    out.push(`- **Narration:** ${scene.narration.trim()}`);
+  }
+  out.push('');
+  return out;
+}
+
 function renderScriptMarkdown(params: {
   campaignId: string;
   title: string;
@@ -84,20 +100,7 @@ function renderScriptMarkdown(params: {
   if (scenes && scenes.length > 0) {
     lines.push('', '## Scenes', '');
     for (let i = 0; i < scenes.length; i++) {
-      const candidate: unknown = scenes[i];
-      if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) continue;
-      const scene = candidate as Record<string, unknown>;
-      const sceneNum = typeof scene.scene_number === 'number' ? scene.scene_number : i + 1;
-      const duration =
-        typeof scene.duration_estimate === 'number' ? ` (${scene.duration_estimate}s)` : '';
-      lines.push(`### Scene ${sceneNum}${duration}`);
-      if (typeof scene.visual_description === 'string' && scene.visual_description.trim()) {
-        lines.push(`- **Visual:** ${scene.visual_description.trim()}`);
-      }
-      if (typeof scene.narration === 'string' && scene.narration.trim()) {
-        lines.push(`- **Narration:** ${scene.narration.trim()}`);
-      }
-      lines.push('');
+      lines.push(...formatSceneMarkdown(scenes[i], i));
     }
   } else {
     lines.push('', '## Script', '', '```json', JSON.stringify(script, null, 2), '```', '');

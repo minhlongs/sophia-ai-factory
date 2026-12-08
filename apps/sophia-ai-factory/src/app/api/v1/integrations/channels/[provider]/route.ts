@@ -36,6 +36,83 @@ interface CountRow {
 
 type Params = { params: Promise<{ provider: string }> };
 
+async function disconnectByProvider(
+  db: D1Database,
+  workspaceId: string,
+  provider: string,
+  nowSec: number,
+): Promise<NextResponse> {
+  const countRow = await db
+    .prepare(
+      `SELECT COUNT(*) AS cnt
+       FROM publishing_channels
+       WHERE tenant_id = ?1 AND provider = ?2 AND status != 'disconnected'`,
+    )
+    .bind(workspaceId, provider)
+    .first<CountRow>();
+
+  const activeCount = Number(countRow?.cnt ?? 0);
+  if (activeCount > 1) {
+    return NextResponse.json(
+      {
+        error:
+          'Multiple accounts connected for this provider. Specify channelId via DELETE /api/v1/integrations/channels?channelId=<id>.',
+        code: 'MULTIPLE_ACCOUNTS_USE_CHANNEL_ID',
+      },
+      { status: 409 },
+    );
+  }
+  if (activeCount === 0) {
+    return NextResponse.json(
+      { error: 'No active channel found for provider', code: 'CHANNEL_NOT_FOUND' },
+      { status: 404 },
+    );
+  }
+
+  await db
+    .prepare(
+      `UPDATE publishing_channels
+       SET status = 'disconnected',
+           access_token = '',
+           refresh_token = NULL,
+           refreshing_at = NULL,
+           updated_at = ?1
+       WHERE tenant_id = ?2 AND provider = ?3 AND status != 'disconnected'`,
+    )
+    .bind(nowSec, workspaceId, provider)
+    .run();
+
+  return NextResponse.json({ success: true });
+}
+
+async function disconnectByChannelId(
+  db: D1Database,
+  workspaceId: string,
+  channelId: string,
+  nowSec: number,
+): Promise<NextResponse> {
+  const result = await db
+    .prepare(
+      `UPDATE publishing_channels
+       SET status = 'disconnected',
+           access_token = '',
+           refresh_token = NULL,
+           refreshing_at = NULL,
+           updated_at = ?1
+       WHERE id = ?2 AND tenant_id = ?3`,
+    )
+    .bind(nowSec, channelId, workspaceId)
+    .run();
+
+  if ((result.meta?.changes ?? 0) === 0) {
+    return NextResponse.json(
+      { error: 'Channel not found in active workspace', code: 'CHANNEL_NOT_FOUND' },
+      { status: 404 },
+    );
+  }
+  return NextResponse.json({ success: true, channelId });
+}
+
 export async function DELETE(req: NextRequest, { params }: Params) {
   const { provider: rawParam } = await params;
   const param = rawParam.trim();
@@ -78,74 +155,10 @@ export async function DELETE(req: NextRequest, { params }: Params) {
       }
 
       const nowSec = Math.floor(Date.now() / 1000);
-
       try {
-        if (ALLOWED_PROVIDERS.has(param)) {
-          const countRow = await db
-            .prepare(
-              `SELECT COUNT(*) AS cnt
-               FROM publishing_channels
-               WHERE tenant_id = ?1 AND provider = ?2 AND status != 'disconnected'`,
-            )
-            .bind(workspace.workspaceId, param)
-            .first<CountRow>();
-
-          const activeCount = Number(countRow?.cnt ?? 0);
-          if (activeCount > 1) {
-            return NextResponse.json(
-              {
-                error:
-                  'Multiple accounts connected for this provider. Specify channelId via DELETE /api/v1/integrations/channels?channelId=<id>.',
-                code: 'MULTIPLE_ACCOUNTS_USE_CHANNEL_ID',
-              },
-              { status: 409 },
-            );
-          }
-
-          if (activeCount === 0) {
-            return NextResponse.json(
-              { error: 'No active channel found for provider', code: 'CHANNEL_NOT_FOUND' },
-              { status: 404 },
-            );
-          }
-
-          await db
-            .prepare(
-              `UPDATE publishing_channels
-               SET status = 'disconnected',
-                   access_token = '',
-                   refresh_token = NULL,
-                   refreshing_at = NULL,
-                   updated_at = ?1
-               WHERE tenant_id = ?2 AND provider = ?3 AND status != 'disconnected'`,
-            )
-            .bind(nowSec, workspace.workspaceId, param)
-            .run();
-
-          return NextResponse.json({ success: true });
-        }
-
-        const result = await db
-          .prepare(
-            `UPDATE publishing_channels
-             SET status = 'disconnected',
-                 access_token = '',
-                 refresh_token = NULL,
-                 refreshing_at = NULL,
-                 updated_at = ?1
-             WHERE id = ?2 AND tenant_id = ?3`,
-          )
-          .bind(nowSec, param, workspace.workspaceId)
-          .run();
-
-        if ((result.meta?.changes ?? 0) === 0) {
-          return NextResponse.json(
-            { error: 'Channel not found in active workspace', code: 'CHANNEL_NOT_FOUND' },
-            { status: 404 },
-          );
-        }
-
-        return NextResponse.json({ success: true, channelId: param });
+        return ALLOWED_PROVIDERS.has(param)
+          ? await disconnectByProvider(db, workspace.workspaceId, param, nowSec)
+          : await disconnectByChannelId(db, workspace.workspaceId, param, nowSec);
       } catch (err) {
         logger.error('[channels] DELETE failed', err instanceof Error ? err : undefined);
         return NextResponse.json({ error: 'Server error' }, { status: 500 });

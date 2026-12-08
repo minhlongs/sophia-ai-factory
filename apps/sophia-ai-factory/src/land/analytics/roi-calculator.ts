@@ -27,12 +27,19 @@ export async function calculateRoiMetrics(
   licenseNonce: string,
   valuePerCredit: number = 0.01
 ): Promise<ROIMetrics> {
+  const safeNonce = licenseNonce.trim();
+  if (!safeNonce) {
+    throw new Error('License not found');
+  }
+  const safeValuePerCredit =
+    Number.isFinite(valuePerCredit) && valuePerCredit > 0 ? valuePerCredit : 0.01;
+
   const db = createServerClient();
 
   const { data: rawLicense } = await db
     .from('raas_licenses')
     .select('tier, created_at, metadata')
-    .eq('nonce', licenseNonce)
+    .eq('nonce', safeNonce)
     .single();
   const license = rawLicense as RaasLicenseRoiRow | null;
 
@@ -46,7 +53,7 @@ export async function calculateRoiMetrics(
   const { data: rawUsageEvents } = await db
     .from('usage_events')
     .select('credits_used, created_at')
-    .eq('license_nonce', licenseNonce)
+    .eq('license_nonce', safeNonce)
     .gte('created_at', thirtyDaysAgo);
   const totalCreditsUsed = sumUsageCredits(rawUsageEvents as UsageEventCreditRow[] | null);
 
@@ -55,16 +62,21 @@ export async function calculateRoiMetrics(
   const { data: rawYtdUsage } = await db
     .from('usage_events')
     .select('credits_used')
-    .eq('license_nonce', licenseNonce)
+    .eq('license_nonce', safeNonce)
     .gte('created_at', yearStart);
   const ytdCredits = sumUsageCredits(rawYtdUsage as UsageEventCreditRow[] | null);
 
-  const actualYTD = ytdCredits * valuePerCredit;
+  const actualYTD = ytdCredits * safeValuePerCredit;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const createdAtSec = Number.isFinite(license.created_at) ? license.created_at : nowSec;
+  const elapsedMonthsSinceCreation = Math.floor((nowSec - createdAtSec) / (30 * 86400));
   const monthsSinceCreation = Math.max(
     1,
-    Math.floor((Date.now() / 1000 - license.created_at) / (30 * 86400))
+    Number.isFinite(elapsedMonthsSinceCreation) ? elapsedMonthsSinceCreation : 1,
   );
-  const projectedAnnual = (actualYTD / monthsSinceCreation) * 12;
+  const elapsedMonthsYtd = Math.max(1, Math.ceil((nowSec - yearStart) / (30 * 86400)));
+  const activeMonthsYtd = Math.min(monthsSinceCreation, elapsedMonthsYtd);
+  const projectedAnnual = (actualYTD / activeMonthsYtd) * 12;
 
   return formatRoiMetrics({
     projectedAnnual,

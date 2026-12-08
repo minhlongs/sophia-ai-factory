@@ -50,7 +50,11 @@ export function reconcileEcommerceBatch(
   currentTimestampMs = Date.now(),
 ): ReconciliationSummary {
   const { tenantId, orders } = input;
-  const holdbackRate = (input.defaultHoldbackRatePercent ?? 10) / 100;
+  const rawHoldbackPct = input.defaultHoldbackRatePercent ?? 10;
+  const clampedHoldbackPct = Number.isFinite(rawHoldbackPct)
+    ? Math.min(100, Math.max(0, rawHoldbackPct))
+    : 10;
+  const holdbackRate = clampedHoldbackPct / 100;
 
   let totalGross = 0;
   let totalRefunded = 0;
@@ -62,7 +66,10 @@ export function reconcileEcommerceBatch(
 
   for (const order of orders) {
     const isRefunded = order.status === 'ORDER_REFUNDED' || order.status === 'ORDER_CANCELLED';
-    const gross = order.commissionCents;
+    const gross =
+      Number.isFinite(order.commissionCents) && order.commissionCents > 0
+        ? Math.round(order.commissionCents)
+        : 0;
     totalGross += gross;
 
     if (isRefunded) {

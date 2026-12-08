@@ -10,14 +10,70 @@ import { getCurrentUser, getCurrentUserFromHeaders } from '@/seed/auth/better-au
 import { canConfigureWebhooks } from '@/tree/rbac/permissions';
 import type { OrgRole } from '@/seed/types/rbac-matrix';
 
+export const WebhookIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(128)
+  .regex(/^[a-zA-Z0-9_-]+$/, 'Invalid webhook id');
+
+function isPrivateOrReservedHost(rawHost: string): boolean {
+  const host = rawHost.toLowerCase().replace(/\.+$/, '').replace(/^\[|\]$/g, '');
+  if (!host) return true;
+  if (
+    host === 'localhost' ||
+    host === 'metadata.google.internal' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal')
+  ) {
+    return true;
+  }
+  if (
+    /^0\./.test(host) ||
+    /^10\./.test(host) ||
+    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(host) ||
+    /^127\./.test(host) ||
+    /^169\.254\./.test(host) ||
+    /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
+    /^192\.168\./.test(host) ||
+    /^(22[4-9]|23\d)\./.test(host) ||
+    /^(24\d|25[0-5])\./.test(host)
+  ) {
+    return true;
+  }
+  return (
+    host === '::' ||
+    host === '::1' ||
+    host.startsWith('::ffff:') ||
+    host.startsWith('64:ff9b:') ||
+    /^f[cd][0-9a-f]{2}:/.test(host) ||
+    /^fe[89ab][0-9a-f]:/.test(host) ||
+    /^ff[0-9a-f]{2}:/.test(host)
+  );
+}
+
+export function isSafeWebhookHttpsUrl(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'https:') return false;
+    return !isPrivateOrReservedHost(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
 export const CreateEndpointSchema = z.object({
-  orgId: z.string().optional(),
-  url: z.string().url().refine((u) => u.startsWith('https://'), {
-    message: 'INVALID_WEBHOOK_URL: Webhook URL must use HTTPS protocol',
+  orgId: z.string().trim().min(1).max(128).optional(),
+  url: z.string().trim().max(2048).url().refine(isSafeWebhookHttpsUrl, {
+    message: 'INVALID_WEBHOOK_URL: Webhook URL must use HTTPS and target a public host',
   }),
-  events: z.array(z.string().min(1)).min(1, { message: 'Must subscribe to at least one event' }),
-  description: z.string().max(256).optional().default(''),
-  secret: z.string().optional(),
+  events: z
+    .array(z.string().trim().min(1).max(64))
+    .min(1, { message: 'Must subscribe to at least one event' })
+    .max(20),
+  description: z.string().trim().max(256).optional().default(''),
+  secret: z.string().min(16).max(256).optional(),
 });
 
 export type CreatePayload = z.infer<typeof CreateEndpointSchema>;

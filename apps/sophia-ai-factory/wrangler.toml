@@ -27,13 +27,13 @@ DEPLOYED_AT = "${DEPLOYED_AT}"
 HEALTH_CHECK_SECRET = "${HEALTH_CHECK_SECRET}"
 
 [env.health.d1_databases]
-DB = { binding = "DB", database_name = "sophia-raas-db", database_id = "78bd1961-b62d-43bb-b551-0c5d7d389506" }
+DB = { binding = "DB", database_name = "sophia-raas-db", database_id = "eb213806-eb8d-4d5b-8a49-6d0a9b8e56fa" }
 
 [env.health.r2_buckets]
 NEXT_INC_CACHE_R2_BUCKET = { binding = "NEXT_INC_CACHE_R2_BUCKET", bucket_name = "sophia-ai-factory-opennext-cache" }
 
 [env.health.kv_namespaces]
-EXPERIMENT_KV = { binding = "EXPERIMENT_KV", id = "c3857792e4014334ba31b62b19d2f32a" }
+EXPERIMENT_KV = { binding = "EXPERIMENT_KV", id = "ec4c5bb221ef413d822c5d9dbc288cdd" }
 
 [env.health.durable_objects]
 # No Durable Objects for health worker
@@ -64,7 +64,7 @@ bucket_name = "sophia-private-media"
 [[d1_databases]]
 binding = "DB"
 database_name = "sophia-raas-db"
-database_id = "78bd1961-b62d-43bb-b551-0c5d7d389506"
+database_id = "eb213806-eb8d-4d5b-8a49-6d0a9b8e56fa"
 migrations_dir = "migrations"
 
 # OpenNext tag cache (Fullstack Phase 5.1 G11 — 2026-05-13).
@@ -75,7 +75,7 @@ migrations_dir = "migrations"
 [[d1_databases]]
 binding = "NEXT_TAG_CACHE_D1"
 database_name = "sophia-tag-cache"
-database_id = "7b1d4fd4-8aa2-4006-828a-ef2b76652a46"
+database_id = "85b2861c-3350-4537-a339-bb7488ef2b94"
 
 [[analytics_engine_datasets]]
 binding = "WAE"
@@ -142,28 +142,28 @@ crons = ["* * * * *", "*/2 * * * *", "*/5 * * * *", "*/10 * * * *", "*/15 * * * 
 # Run: wrangler kv namespace create EXPERIMENT_KV  →  paste id below
 [[kv_namespaces]]
 binding = "EXPERIMENT_KV"
-id = "c3857792e4014334ba31b62b19d2f32a"
-preview_id = "1f440b4e8566471d841aff66e90644ff"
+id = "ec4c5bb221ef413d822c5d9dbc288cdd"
+preview_id = "3e2eef2e47d14bc9bdfaac160c689b39"
 
 [[kv_namespaces]]
 binding = "KV_KV"
-id = "ba8c93a931524b7e97027dbad43b31c0"
-preview_id = "f2cf595dec5543dc96f6370bebbc8754"
+id = "be0c0ad9af2b48aeb9da66bea1433ec0"
+preview_id = "ce3172fdaa13473db95adf66d8e47abd"
 # === P3-KV-END ===
 
 [vars]
 # Technical Worker identity (Cloudflare-owned, independent of brand domain renewal)
-HOSTNAME = "sophia-ai-factory.agencyos-openclaw.workers.dev"
-WORKER_TECHNICAL_URL = "https://sophia-ai-factory.agencyos-openclaw.workers.dev"
-ALLOWED_HOSTS = "sophia-ai-factory.agencyos-openclaw.workers.dev"
+HOSTNAME = "sophia-ai-factory.minhlong-rice.workers.dev"
+WORKER_TECHNICAL_URL = "https://sophia-ai-factory.minhlong-rice.workers.dev"
+ALLOWED_HOSTS = "sophia-ai-factory.minhlong-rice.workers.dev"
 
 # Auth canonical URLs (Workers runtime env parity — dynamic per-request host via Better Auth allowedHosts)
-BETTER_AUTH_URL = "https://sophia-ai-factory.agencyos-openclaw.workers.dev"
-APP_URL = "https://sophia-ai-factory.agencyos-openclaw.workers.dev"
+BETTER_AUTH_URL = "https://sophia-ai-factory.minhlong-rice.workers.dev"
+APP_URL = "https://sophia-ai-factory.minhlong-rice.workers.dev"
 
 # NEXT_PUBLIC_MOCK_AI_SERVICES — set in .dev.vars for local dev only
 # Production uses real AI services (BYOK keys from customer)
-# R2_PUBLIC_BASE_URL — public base URL for VIDEO_BUCKET (e.g., https://videos.sophia-ai-factory.agencyos-openclaw.workers.dev).
+# R2_PUBLIC_BASE_URL — public base URL for VIDEO_BUCKET (e.g., https://videos.sophia-ai-factory.minhlong-rice.workers.dev).
 # When unset, video storage falls back to original HeyGen CDN URL (volatile).
 
 # === WAVE17-DISTRIBUTE-BEGIN ===
@@ -263,4 +263,4 @@ compatibility_date = "2026-07-22"
 compatibility_flags = ["nodejs_compat"]
 
 [env.ultracode.d1_databases]
-DB = { binding = "DB", database_name = "sophia-raas-db", database_id = "78bd1961-b62d-43bb-b551-0c5d7d389506" }
+DB = { binding = "DB", database_name = "sophia-raas-db", database_id = "eb213806-eb8d-4d5b-8a49-6d0a9b8e56fa" }

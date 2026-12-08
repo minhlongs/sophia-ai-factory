@@ -53,8 +53,45 @@ async function lookupUserIdByEmail(db: D1Binding, email: string): Promise<string
   }
 }
 
+async function precheckAccountLock(
+  db: D1Binding | null,
+  email: string | null,
+): Promise<{ userId: string | null; lockedResponse: Response | null }> {
+  if (!db || !email) return { userId: null, lockedResponse: null };
+  const userId = await lookupUserIdByEmail(db, email);
+  if (!userId) return { userId: null, lockedResponse: null };
+  try {
+    const lock = await checkAccountLock(db, userId);
+    if (lock.locked) {
+      logger.warn('[F01] sign-in blocked — account locked', { userId, lockedUntil: lock.lockedUntil });
+      return {
+        userId,
+        lockedResponse: NextResponse.json(
+          { error: 'Account temporarily locked due to too many failed login attempts.', lockedUntil: lock.lockedUntil },
+          { status: 423 },
+        ),
+      };
+    }
+  } catch (err) {
+    logger.error('[F01] pre-check lock failed (allowing through)', toError(err));
+  }
+  return { userId, lockedResponse: null };
+}
+
+async function updatePostSignInLockout(db: D1Binding | null, userId: string | null, status: number): Promise<void> {
+  if (!db || !userId) return;
+  try {
+    if (status === 401) {
+      await incrementFailedLogin(db, userId);
+    } else if (status >= 200 && status < 300) {
+      await resetFailedLogin(db, userId);
+    }
+  } catch (err) {
+    logger.error('[F01] post-inspect lockout update failed', toError(err));
+  }
+}
+
 export async function POST(request: Request): Promise<Response> {
-  // Clone body so we can both read email and forward to Better Auth.
   let email: string | null = null;
   let bodyText: string;
   try {
@@ -62,14 +99,11 @@ export async function POST(request: Request): Promise<Response> {
     const parsed = JSON.parse(bodyText) as { email?: unknown };
     if (typeof parsed.email === 'string') email = parsed.email;
   } catch {
-    // Malformed body — let Better Auth respond with its own 400.
     bodyText = '';
   }
 
   const pilotBlocked = enforcePilotAuthAllowlist('/api/auth/sign-in/email', bodyText);
-  if (pilotBlocked) {
-    return pilotBlocked;
-  }
+  if (pilotBlocked) return pilotBlocked;
 
   const forwarded = new Request(request.url, {
     method: 'POST',
@@ -82,51 +116,12 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ error: 'Authentication service unavailable' }, { status: 503 });
   }
 
-  const db = await getD1();
-  let userId: string | null = null;
-
-  // Pre-check lock (best-effort — never block sign-in on infra errors).
-  if (db && email) {
-    userId = await lookupUserIdByEmail(db, email);
-    if (userId) {
-      try {
-        const lock = await checkAccountLock(db, userId);
-        if (lock.locked) {
-          logger.warn('[F01] sign-in blocked — account locked', {
-            userId,
-            lockedUntil: lock.lockedUntil,
-          });
-          return NextResponse.json(
-            {
-              error: 'Account temporarily locked due to too many failed login attempts.',
-              lockedUntil: lock.lockedUntil,
-            },
-            { status: 423 },
-          );
-        }
-      } catch (err) {
-        logger.error('[F01] pre-check lock failed (allowing through)', toError(err));
-      }
-    }
-  }
+  const db = getD1();
+  const { userId, lockedResponse } = await precheckAccountLock(db, email);
+  if (lockedResponse) return lockedResponse;
 
   const { POST: handler } = toNextJsHandler(auth);
   const response = await handler(forwarded);
-
-  // Post-inspect: increment on 401 (bad credentials), reset on 2xx (success).
-  // Only act if we resolved a userId — anonymous failures (typo'd email) are
-  // not tracked to avoid leaking account existence via lockout state.
-  if (db && userId) {
-    try {
-      if (response.status === 401) {
-        await incrementFailedLogin(db, userId);
-      } else if (response.status >= 200 && response.status < 300) {
-        await resetFailedLogin(db, userId);
-      }
-    } catch (err) {
-      logger.error('[F01] post-inspect lockout update failed', toError(err));
-    }
-  }
-
+  await updatePostSignInLockout(db, userId, response.status);
   return response;
 }

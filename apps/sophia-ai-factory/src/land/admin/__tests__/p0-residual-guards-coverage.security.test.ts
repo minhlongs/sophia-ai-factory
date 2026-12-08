@@ -172,7 +172,7 @@ describe('P0 residual authorization guards & payout fail-closed coverage', () =>
     const prevKey = process.env.NOWPAYMENTS_API_KEY;
     process.env.NOWPAYMENTS_API_KEY = 'test-np-key';
     mocks.getD1.mockResolvedValue(makeMockD1(null));
-    mocks.decryptSecret.mockResolvedValue('TWalletAddr123');
+    mocks.decryptSecret.mockResolvedValue('TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t');
     mocks.sendSinglePayout.mockResolvedValueOnce('ext_np_999');
 
     const ok = await queueBatch({

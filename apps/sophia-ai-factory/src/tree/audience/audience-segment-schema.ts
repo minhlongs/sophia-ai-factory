@@ -20,12 +20,20 @@ export interface SegmentError {
 
 /** Input schema for creating a segment. */
 export const AudienceSegmentInputSchema = z.object({
-  workspaceId: z.string().min(1),
-  name: z.string().min(1).max(120),
+  workspaceId: z.string().trim().min(1).max(128),
+  name: z.string().trim().min(1).max(120),
   platforms: z.array(z.enum(AUDIENCE_PLATFORMS)).min(1),
   contentTypes: z.array(z.enum(CONTENT_TYPES)).min(1),
   ageBuckets: z.array(z.enum(AGE_BUCKETS)).default([]),
-  countries: z.array(z.string().length(2)).default([]),
+  countries: z
+    .array(
+      z
+        .string()
+        .trim()
+        .regex(/^[A-Za-z]{2}$/, 'Country must be a 2-letter ISO code')
+        .transform((code) => code.toUpperCase()),
+    )
+    .default([]),
 });
 
 export type AudienceSegmentInput = z.infer<typeof AudienceSegmentInputSchema>;

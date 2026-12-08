@@ -15,8 +15,8 @@ import { errorResponse, handleThrownError } from '@/seed/api';
 export const dynamic = 'force-dynamic';
 
 const CreateKeySchema = z.object({
-  name: z.string().min(1).max(64),
-  permissions: z.array(z.string()).optional().default([]),
+  name: z.string().trim().min(1).max(64),
+  permissions: z.array(z.string().trim().min(1).max(64)).max(20).optional().default([]),
 });
 
 function getD1(): D1Database | null {
@@ -29,7 +29,7 @@ function getD1(): D1Database | null {
   } catch { return null; }
 }
 
-export async function GET(req: NextRequest) {
+export const GET = withRateLimit(async function GET(req: NextRequest) {
   const user = await getCurrentUserFromHeaders(req.headers);
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     return handleThrownError(err, 'Failed to list API keys', 'API_KEY_LIST_FAILED');
   }
-}
+}, { addHeaders: true, config: { intervalMs: 60_000, maxRequests: 60 } });
 
 // Cap key creation at 5/min per session to prevent hostile creation spam.
 export const POST = withRateLimit(async function POST(req: NextRequest) {

@@ -490,10 +490,14 @@ describe('socialDirectPublishJob & Server Actions', () => {
     vi.mocked(credStore.setChannelKillSwitch).mockResolvedValue(true);
     vi.mocked(credStore.upsertCredential).mockResolvedValue(sampleCred);
     vi.mocked(vault.encryptTokenVault).mockResolvedValue('encrypted:tokens');
-    vi.mocked(jobStore.createPublishJob).mockResolvedValue({
-      id: 'pub_1', userId: 'user_1', channelId: 'c', platform: 'YOUTUBE_SHORTS',
-      videoUrl: 'https://cdn.example.com/v.mp4', title: 'T', description: '',
-      status: 'PENDING', createdAt: Date.now(), updatedAt: Date.now(),
+    vi.mocked(jobStore.createIdempotentPublishJob).mockResolvedValue({
+      job: {
+        id: 'pub_1', userId: 'user_1', channelId: 'c', platform: 'YOUTUBE_SHORTS',
+        videoUrl: 'https://cdn.example.com/v.mp4', title: 'T', description: '',
+        status: 'PENDING', createdAt: Date.now(), updatedAt: Date.now(),
+      },
+      deduplicated: false,
+      idempotencyKey: 'pub_idem:v1:user_1:YOUTUBE_SHORTS:c:https%3A%2F%2Fcdn.example.com%2Fv.mp4',
     });
     vi.mocked(jobStore.toSocialPublishResult).mockReturnValue({ jobId: 'pub_1', platform: 'YOUTUBE_SHORTS', status: 'PENDING' });
 

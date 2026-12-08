@@ -44,7 +44,7 @@ export async function getPayableLedgerIds(
   const result = await db
     .prepare(
       `SELECT id FROM commission_ledger
-       WHERE tenant_id = ? AND affiliate_id = ? AND status = 'payable'`,
+       WHERE tenant_id = ? AND affiliate_id = ? AND status = 'payable' AND payout_batch_id IS NULL`,
     )
     .bind(tenantId, affiliateId)
     .all<{ id: string }>()

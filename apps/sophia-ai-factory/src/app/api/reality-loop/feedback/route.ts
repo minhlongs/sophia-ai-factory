@@ -23,7 +23,6 @@ import { saveFeedback, type FeedbackStored } from '@/land/reality-loop/feedback-
 import {
   authenticateAndValidate,
   createSuccessResponse,
-  createErrorResponse,
   logFeedbackSubmission,
 } from './feedback-helpers';
 
@@ -65,7 +64,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       JSON.parse(await successResponse.text()),
       { status: successResponse.status, headers: successResponse.headers }
     );
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -24,21 +24,56 @@ interface MediaJobRow {
   provider: string | null;
 }
 
+async function refreshInFlightMuApiJob(
+  db: ReturnType<typeof createServerClient>,
+  userId: string,
+  job: MediaJobRow,
+): Promise<NextResponse | null> {
+  try {
+    const apiKey = await resolveUserApiKey(userId, 'muapi');
+    const pollResult = apiKey ? await getJobStatus(job.id, { fund: 'byok', apiKey }) : { success: false };
+    if (!pollResult.success || !pollResult.job) return null;
+
+    const remote = pollResult.job;
+    if (remote.status === job.status && !remote.resultUrl) return null;
+
+    const now = Math.floor(Date.now() / 1000);
+    await db
+      .from('media_jobs')
+      .update({
+        status: remote.status,
+        result_url: remote.resultUrl ?? null,
+        thumbnail_url: remote.thumbnailUrl ?? null,
+        ...(remote.status === 'completed' || remote.status === 'failed' ? { completed_at: now } : {}),
+      })
+      .eq('id', job.id)
+      .eq('user_id', userId);
+
+    return NextResponse.json({
+      id: job.id,
+      status: remote.status,
+      resultUrl: remote.resultUrl ?? null,
+      thumbnailUrl: remote.thumbnailUrl ?? null,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    logger.warn('[creative-studio/images/status] MuAPI poll failed', { id: job.id, error: message });
+    return null;
+  }
+}
+
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ): Promise<NextResponse> {
   const { id } = await params;
 
-  // Auth
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
   }
 
   const db = createServerClient();
-
-  // Fetch job — IDOR protection: user_id must match
   const { data: job, error: fetchError } = await db
     .from('media_jobs')
     .select('id, status, result_url, thumbnail_url, provider')
@@ -55,52 +90,9 @@ export async function GET(
     return errorResponse('Job not found', 'NOT_FOUND', 404);
   }
 
-  // fal-ai jobs are terminal on creation — return cached row without polling
-  if (job.provider === 'fal-ai') {
-    return NextResponse.json({
-      id: job.id,
-      status: job.status,
-      resultUrl: job.result_url,
-      thumbnailUrl: job.thumbnail_url,
-    });
-  }
-
-  // If still in-flight, refresh from MuAPI using the customer's own BYOK key
-  if (job.status === 'pending' || job.status === 'processing') {
-    try {
-      const apiKey = await resolveUserApiKey(user.id, 'muapi');
-      const pollResult = apiKey ? await getJobStatus(id, { fund: 'byok', apiKey }) : { success: false };
-      if (pollResult.success && pollResult.job) {
-        const remote = pollResult.job;
-        const statusChanged = remote.status !== job.status;
-        const hasResult = Boolean(remote.resultUrl);
-
-        if (statusChanged || hasResult) {
-          const now = Math.floor(Date.now() / 1000);
-          // Ownership predicate repeated on the write: the row was read under
-          // `.eq('user_id', user.id)`, and the update must not widen that scope.
-          await db.from('media_jobs').update({
-            status: remote.status,
-            result_url: remote.resultUrl ?? null,
-            thumbnail_url: remote.thumbnailUrl ?? null,
-            ...(remote.status === 'completed' || remote.status === 'failed'
-              ? { completed_at: now }
-              : {}),
-          }).eq('id', id).eq('user_id', user.id);
-
-          return NextResponse.json({
-            id,
-            status: remote.status,
-            resultUrl: remote.resultUrl ?? null,
-            thumbnailUrl: remote.thumbnailUrl ?? null,
-          });
-        }
-      }
-    } catch (err) {
-      // Non-fatal: return cached status if MuAPI poll fails
-      const message = err instanceof Error ? err.message : String(err);
-      logger.warn('[creative-studio/images/status] MuAPI poll failed', { id, error: message });
-    }
+  if (job.provider !== 'fal-ai' && (job.status === 'pending' || job.status === 'processing')) {
+    const refreshed = await refreshInFlightMuApiJob(db, user.id, job);
+    if (refreshed) return refreshed;
   }
 
   return NextResponse.json({

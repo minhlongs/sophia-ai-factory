@@ -97,6 +97,7 @@ describe('authorizeQuotaRequest', () => {
       ok: true,
       context: {
         userId: 'user-1',
+        tenantId: 'tenant-1',
         rateLimitRemaining: 99,
         rateLimitResetAt: 1_700_000_000_000,
       },

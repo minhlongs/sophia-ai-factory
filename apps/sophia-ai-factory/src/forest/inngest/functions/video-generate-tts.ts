@@ -50,105 +50,113 @@ export interface TtsStepResult {
   ttsProvider: string;
 }
 
+async function selectTtsRoutingDecision(
+  ttsPool: Awaited<ReturnType<typeof buildProviderPool>>,
+  ttsContext: RoutingContext,
+  params: Pick<TtsStepParams, 'missionId' | 'tenantId' | 'routingStrategy'>,
+): Promise<{ provider: string; strategy: string } | null> {
+  if (ttsPool.length === 0) {
+    logger.info('[videoGenerate] TTS provider pool empty, falling back to Fish Speech', { strategy: params.routingStrategy });
+    return null;
+  }
+  try {
+    const decision = selectWithStrategy(ttsPool, ttsContext, params.routingStrategy);
+    return { provider: decision.provider, strategy: decision.strategy };
+  } catch (err) {
+    if (err instanceof NoProvidersAvailableError) {
+      logger.info('[videoGenerate] No TTS providers available, falling back to Fish Speech', { strategy: params.routingStrategy });
+      await emitProgress(params.missionId, 'error', 0, 'Không có nhà cung cấp khả dụng / No providers available for tts');
+      await writeStageCheckpoint(params.missionId, 'generate_tts', 'failed', params.tenantId, {}, 'no_providers_available');
+      return null;
+    }
+    throw err;
+  }
+}
+
+async function tryElevenLabsTts(params: TtsStepParams): Promise<TtsStepResult | null> {
+  const { userId, audioR2Key, voiceoverText, routingStrategy } = params;
+  const elevenLookup = await lookupUserApiKey(userId, 'elevenlabs');
+  if (elevenLookup.status !== 'FOUND' && elevenLookup.status !== 'NOT_CONFIGURED') {
+    throw new ByokLookupFailedError('ElevenLabs', elevenLookup.status);
+  }
+  if (elevenLookup.status !== 'FOUND') return null;
+
+  try {
+    const tier = await resolveUserTier(userId);
+    const uploadToR2 = async (data: ArrayBuffer, mime: string, _key: string): Promise<string> => {
+      await uploadBufferToR2(audioR2Key, data, mime);
+      const ref = await getVideoBucket();
+      const base = ref?.publicBaseUrl?.replace(/\/$/, '');
+      if (base) return `${base}/${audioR2Key}`;
+      return `data:${mime};base64,${Buffer.from(data).toString('base64')}`;
+    };
+    const elevenResult = await generateElevenLabsVoiceover(voiceoverText, tier, elevenLookup.key, undefined, { uploadToR2 });
+    logger.info('[videoGenerate] ElevenLabs TTS complete', { audioR2Key, duration: elevenResult.duration, strategy: routingStrategy });
+    return { durationSec: elevenResult.duration, ttsProvider: 'elevenlabs' };
+  } catch (err) {
+    logger.warn('[videoGenerate] ElevenLabs TTS failed, falling back to Fish Speech', {
+      strategy: routingStrategy,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return null;
+  }
+}
+
+async function tryKokoroTts(params: TtsStepParams): Promise<TtsStepResult | null> {
+  const kokoroResult = await synthesizeWithKokoroOrByok({
+    planId: params.missionId,
+    userId: params.userId,
+    tenantId: params.tenantId,
+    text: params.voiceoverText,
+  });
+  if (kokoroResult.success && kokoroResult.audioBytes) {
+    const arrayBuf = kokoroResult.audioBytes.buffer.slice(
+      kokoroResult.audioBytes.byteOffset,
+      kokoroResult.audioBytes.byteOffset + kokoroResult.audioBytes.byteLength,
+    ) as ArrayBuffer;
+    await uploadBufferToR2(params.audioR2Key, arrayBuf, 'audio/mpeg');
+    return { durationSec: kokoroResult.durationSec ?? 1, ttsProvider: 'kokoro' };
+  }
+  if (kokoroResult.success && kokoroResult.audioUrl) {
+    const audioBuffer = await downloadToBuffer(kokoroResult.audioUrl);
+    await uploadBufferToR2(params.audioR2Key, audioBuffer, 'audio/mpeg');
+    return { durationSec: kokoroResult.durationSec ?? 1, ttsProvider: kokoroResult.provider };
+  }
+  return null;
+}
+
 /**
  * Execute TTS generation with routing-strategy provider selection.
  * Returns audio duration in seconds and provider used. Uploads audio to R2 at `audioR2Key`.
  */
 export async function executeTtsStep(params: TtsStepParams): Promise<TtsStepResult> {
-  const { userId, tenantId, missionId, audioR2Key, voiceoverText, routingStrategy } = params;
+  const { userId, audioR2Key, voiceoverText, routingStrategy } = params;
 
   const ttsContext: RoutingContext = { taskType: 'tts', estimatedInputTokens: voiceoverText.length };
   const ttsPool = await buildProviderPool(userId, ttsContext);
+  const ttsDecision = await selectTtsRoutingDecision(ttsPool, ttsContext, params);
 
-  let ttsDecision: { provider: string; strategy: string } | null = null;
-  if (ttsPool.length > 0) {
-    try {
-      const decision = selectWithStrategy(ttsPool, ttsContext, routingStrategy);
-      ttsDecision = { provider: decision.provider, strategy: decision.strategy };
-    } catch (err) {
-      if (err instanceof NoProvidersAvailableError) {
-        logger.info('[videoGenerate] No TTS providers available, falling back to Fish Speech', { strategy: routingStrategy });
-        await emitProgress(missionId, 'error', 0, 'Không có nhà cung cấp khả dụng / No providers available for tts');
-        await writeStageCheckpoint(missionId, 'generate_tts', 'failed', tenantId, {}, 'no_providers_available');
-      } else {
-        throw err;
-      }
-    }
-  } else {
-    logger.info('[videoGenerate] TTS provider pool empty, falling back to Fish Speech', { strategy: routingStrategy });
-  }
-
-  // ElevenLabs (BYOK) — preferred if selected and key available
-  const hasElevenLabsKey = ttsPool.find(c => c.provider === 'elevenlabs')?.hasUserKey;
+  const hasElevenLabsKey = ttsPool.find((c) => c.provider === 'elevenlabs')?.hasUserKey;
   if (ttsDecision?.provider === 'elevenlabs' && hasElevenLabsKey) {
-    // Key-store and decryption failures must stop the workflow. Falling through
-    // would spend another provider after the selected BYOK credential became unknown.
-    const elevenLookup = await lookupUserApiKey(userId, 'elevenlabs');
-    if (elevenLookup.status !== 'FOUND' && elevenLookup.status !== 'NOT_CONFIGURED') {
-      // The credential state is unknown, so this workflow must stop. Falling
-      // through would spend Fish Speech after the BYOK key could not be read.
-      throw new ByokLookupFailedError('ElevenLabs', elevenLookup.status);
-    }
-    const elevenLabsKey = elevenLookup.status === 'FOUND' ? elevenLookup.key : null;
-    if (elevenLabsKey) {
-      try {
-        const tier = await resolveUserTier(userId);
-        // Upload directly to final audioR2Key and return full public URL
-        const uploadToR2 = async (data: ArrayBuffer, mime: string, _key: string): Promise<string> => {
-          await uploadBufferToR2(audioR2Key, data, mime);
-          const ref = await getVideoBucket();
-          const base = ref?.publicBaseUrl?.replace(/\/$/, '');
-          if (base) {
-            return `${base}/${audioR2Key}`;
-          }
-          // Fallback: data URI if R2 public URL not configured
-          const base64 = Buffer.from(data).toString('base64');
-          return `data:${mime};base64,${base64}`;
-        };
-        const elevenResult = await generateElevenLabsVoiceover(voiceoverText, tier, elevenLabsKey, undefined, { uploadToR2 });
-        // Audio already uploaded to audioR2Key — no download/re-upload needed
-        logger.info('[videoGenerate] ElevenLabs TTS complete', { audioR2Key, duration: elevenResult.duration, strategy: routingStrategy });
-        return { durationSec: elevenResult.duration, ttsProvider: 'elevenlabs' };
-      } catch (err) {
-        logger.warn('[videoGenerate] ElevenLabs TTS failed, falling back to Fish Speech', {
-          strategy: routingStrategy,
-          error: err instanceof Error ? err.message : String(err),
-        });
-      }
-    }
+    const elevenRes = await tryElevenLabsTts(params);
+    if (elevenRes) return elevenRes;
   }
 
-  // Kokoro-82M / BYOK hybrid voice adapter when routed to kokoro
   if (ttsDecision?.provider === 'kokoro') {
-    const kokoroResult = await synthesizeWithKokoroOrByok({
-      planId: missionId,
-      userId,
-      tenantId,
-      text: voiceoverText,
-    });
-    if (kokoroResult.success && kokoroResult.audioBytes) {
-      const arrayBuf = kokoroResult.audioBytes.buffer.slice(
-        kokoroResult.audioBytes.byteOffset,
-        kokoroResult.audioBytes.byteOffset + kokoroResult.audioBytes.byteLength,
-      ) as ArrayBuffer;
-      await uploadBufferToR2(audioR2Key, arrayBuf, 'audio/mpeg');
-      return { durationSec: kokoroResult.durationSec ?? 1, ttsProvider: 'kokoro' };
-    }
-    if (kokoroResult.success && kokoroResult.audioUrl) {
-      const audioBuffer = await downloadToBuffer(kokoroResult.audioUrl);
-      await uploadBufferToR2(audioR2Key, audioBuffer, 'audio/mpeg');
-      return { durationSec: kokoroResult.durationSec ?? 1, ttsProvider: kokoroResult.provider };
-    }
+    const kokoroRes = await tryKokoroTts(params);
+    if (kokoroRes) return kokoroRes;
   }
 
-  // Fish Speech fallback (default behavior)
   const ttsClient = getFishSpeechClient();
-  const ttsResult = await ttsClient.generateSpeech({ text: voiceoverText });
-  const { audioUrl, durationSec } = ttsResult;
-
+  const { audioUrl, durationSec } = await ttsClient.generateSpeech({ text: voiceoverText });
   const audioBuffer = await downloadToBuffer(audioUrl);
   await uploadBufferToR2(audioR2Key, audioBuffer, 'audio/mpeg');
 
-  logger.info('[videoGenerate] Audio uploaded to R2', { audioR2Key, durationSec, strategy: routingStrategy, ttsProvider: ttsDecision?.provider ?? 'fish-speech' });
+  logger.info('[videoGenerate] Audio uploaded to R2', {
+    audioR2Key,
+    durationSec,
+    strategy: routingStrategy,
+    ttsProvider: ttsDecision?.provider ?? 'fish-speech',
+  });
   return { durationSec, ttsProvider: 'fish-speech' };
 }

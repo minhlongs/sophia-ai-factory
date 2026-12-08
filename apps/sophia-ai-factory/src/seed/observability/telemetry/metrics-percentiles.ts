@@ -34,7 +34,7 @@ export function emitRouteSentrySample(route: string, stats: RouteStats): void {
     },
     {
       name: 'error.rate',
-      value: stats.errors / stats.count,
+      value: stats.count > 0 ? stats.errors / stats.count : 0,
       unit: 'ratio',
       tags: { route },
     },

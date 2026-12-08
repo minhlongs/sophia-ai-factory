@@ -12,12 +12,21 @@ import type {
   NormalizedEcommercePostbackEvent,
   EcommerceOrderStatus,
 } from './ecommerce-postback-types';
+import { computeDeterministicTxFingerprint } from './crypto-exchange-postback-parser';
+
+function toSafeCents(raw: unknown): number {
+  const n = Number(raw || 0);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Math.round(n * 100);
+}
 
 export function parseTikTokShopWebhook(
   payload: Record<string, unknown>,
 ): NormalizedEcommercePostbackEvent {
   const data = (payload.data as Record<string, unknown>) || payload;
-  const orderId = String(data.order_id || payload.order_id || `tt_${Date.now()}`);
+  const orderId = String(
+    data.order_id || payload.order_id || computeDeterministicTxFingerprint('tt', data),
+  );
   const rawStatus = String(data.order_status || payload.status || 'SETTLED').toUpperCase();
 
   let status: EcommerceOrderStatus = 'ORDER_PLACED';
@@ -29,10 +38,10 @@ export function parseTikTokShopWebhook(
     status = 'ORDER_REFUNDED';
   }
 
-  const commissionAmt = Number(data.estimated_commission || payload.commission || 0);
-  const commissionCents = Math.round(commissionAmt * 100);
-  const itemPriceAmt = Number(data.item_price || payload.price || 0);
-  const itemPriceCents = Math.round(itemPriceAmt * 100);
+  const commissionCents = toSafeCents(data.estimated_commission ?? payload.commission);
+  const itemPriceCents = toSafeCents(data.item_price ?? payload.price);
+  const rawQty = Number(data.quantity ?? payload.quantity ?? 1);
+  const itemCount = Number.isFinite(rawQty) && rawQty > 0 ? Math.round(rawQty) : 1;
   const now = Date.now();
   // 14 days clearance window for physical goods return policy
   const clearanceDaysMs = 14 * 24 * 60 * 60 * 1000;
@@ -46,7 +55,7 @@ export function parseTikTokShopWebhook(
     subId: data.sub_id ? String(data.sub_id) : null,
     productSku: String(data.product_sku || payload.sku || 'SKU_UNKNOWN'),
     productTitle: String(data.product_title || payload.title || 'TikTok Shop Product'),
-    itemCount: Number(data.quantity || payload.quantity || 1),
+    itemCount,
     itemPriceCents,
     commissionCents,
     currency: String(data.currency || payload.currency || 'USD').toUpperCase(),
@@ -61,7 +70,9 @@ export function parseTikTokShopWebhook(
 export function parseShopeeWebhook(
   payload: Record<string, unknown>,
 ): NormalizedEcommercePostbackEvent {
-  const orderSn = String(payload.order_sn || payload.order_id || `shp_${Date.now()}`);
+  const orderSn = String(
+    payload.order_sn || payload.order_id || computeDeterministicTxFingerprint('shp', payload),
+  );
   const rawStatus = Number(payload.order_status ?? 3); // 3 = Completed/Settled in Shopee API
 
   let status: EcommerceOrderStatus = 'ORDER_PLACED';
@@ -73,10 +84,10 @@ export function parseShopeeWebhook(
     status = 'ORDER_REFUNDED';
   }
 
-  const commission = Number(payload.commission_amount || payload.commission || 0);
-  const commissionCents = Math.round(commission * 100);
-  const itemPrice = Number(payload.item_price || payload.amount || 0);
-  const itemPriceCents = Math.round(itemPrice * 100);
+  const commissionCents = toSafeCents(payload.commission_amount ?? payload.commission);
+  const itemPriceCents = toSafeCents(payload.item_price ?? payload.amount);
+  const rawItemCount = Number(payload.item_count ?? 1);
+  const itemCount = Number.isFinite(rawItemCount) && rawItemCount > 0 ? Math.round(rawItemCount) : 1;
   const now = Date.now();
   // 7 days return policy window for Shopee Mall/Standard
   const clearanceDaysMs = 7 * 24 * 60 * 60 * 1000;
@@ -90,7 +101,7 @@ export function parseShopeeWebhook(
     subId: payload.sub_id ? String(payload.sub_id) : null,
     productSku: String(payload.item_id || payload.sku || 'SHOPEE_ITEM'),
     productTitle: String(payload.item_name || payload.title || 'Shopee Product'),
-    itemCount: Number(payload.item_count || 1),
+    itemCount,
     itemPriceCents,
     commissionCents,
     currency: String(payload.currency || 'VND').toUpperCase(),

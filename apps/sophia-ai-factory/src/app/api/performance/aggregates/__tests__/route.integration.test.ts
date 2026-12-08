@@ -86,4 +86,27 @@ describe('GET /api/performance/aggregates', () => {
     expect(body.windowHours).toBe(24);
     expect(Array.isArray(body.channels)).toBe(true);
   });
+
+  it('returns 400 when windowHours or limit is out of bounds', async () => {
+    authed();
+    grantAccess();
+    const url = new URL('http://localhost/api/performance/aggregates');
+    url.searchParams.set('workspaceId', 'ws_001');
+    url.searchParams.set('windowHours', '9999');
+    const res = await GET(new Request(url.toString()) as never);
+    expect(res.status).toBe(400);
+  });
+
+  it('returns sanitized 500 error without leaking internal DB errors', async () => {
+    authed();
+    grantAccess();
+    mockDbAll.mockRejectedValueOnce(new Error('SQLITE_CORRUPT: secret_table'));
+    const url = new URL('http://localhost/api/performance/aggregates');
+    url.searchParams.set('workspaceId', 'ws_001');
+    const res = await GET(new Request(url.toString()) as never);
+    expect(res.status).toBe(500);
+    const body = await json<{ error: string; details?: string }>(res);
+    expect(body.error).not.toContain('SQLITE_CORRUPT');
+    expect(body.details).toBeUndefined();
+  });
 });

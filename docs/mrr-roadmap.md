@@ -1,8 +1,10 @@
-# MRR Roadmap — Sophia AI Factory
+# MRR Roadmap — Sophia AI Factory (Affiliate Video Factory Only)
 
-**Date:** 2026-06-03  
+**Date:** 2026-12-07 *(originally drafted 2026-06-03; realigned to Affiliate-Video-Only)*  
 **Gate:** 8 — First $1M MRR  
-**Stage:** Scale Ready → $1M MRR
+**Stage:** Scale Ready → $1M MRR  
+**Product Scope:** Autonomous AI Affiliate Video Factory ONLY (BYOK AI Video Studio -> Short-Form Distribution YT Shorts / TikTok / IG Reels + `@Sophia_Bbot` -> Affiliate Attribution, Conversions & Payouts incl. Partner-Resell Kit -> NOWPayments/PayOS SaaS Billing).  
+**Out of Scope / Deprecated:** Creator marketplaces, Shopify/WooCommerce/WordPress integrations, generic e-commerce digital-product storefronts, blog/article-factory publishing, B2B cold-lead scraping (Apollo/Hunter), and Mastodon/generic text social networks.
 
 ---
 
@@ -46,7 +48,7 @@ This is the ultimate milestone — reaching $1M in monthly recurring revenue.
 |---------|-----------|-----|-----------|------------|
 | Q1 2027 | $100K MRR | $99,500 | 500 | Multi-language, APAC expansion |
 | Q2 2027 | $200K MRR | $199,000 | 1,000 | Enterprise sales team |
-| Q3 2027 | $400K MRR | $399,000 | 2,000 | Marketplace + integrations |
+| Q3 2027 | $400K MRR | $399,000 | 2,000 | Partner-Resell Kit + affiliate payout scale *(creator marketplace deprecated/out of scope)* |
 | Q4 2027 | $600K MRR | $599,000 | 3,000 | Partner channels |
 | Q1 2028 | $800K MRR | $799,000 | 4,000 | Global expansion |
 | **Q2 2028** | **$1M MRR 🏆** | **$999,500** | **5,000** | **All systems scaled** |

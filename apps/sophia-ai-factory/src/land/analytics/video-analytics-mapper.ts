@@ -103,21 +103,39 @@ export function mapSnapshotRow(r: AnalyticsSnapshotRow): VideoAnalyticsSnapshot 
   };
 }
 
+function safeFinite(val: number | null | undefined, fallback = 0): number {
+  if (typeof val !== 'number' || !Number.isFinite(val)) return fallback;
+  return Object.is(val, -0) ? 0 : val;
+}
+
 export function mapAggregateRow(row: AggregateQueryRow | null): ChannelAggregateMetrics {
-  if (!row || !row.job_count) return EMPTY_AGGREGATE_METRICS;
-  const totalRev = Math.round((row.total_revenue ?? 0) * 100) / 100;
-  const totalCost = Math.round((row.total_cost ?? 0) * 100) / 100;
-  const netMargin = Math.round((totalRev - totalCost) * 100) / 100;
-  const roiPct = totalCost > 0 ? Math.round(((totalRev - totalCost) / totalCost) * 1000) / 10 : 0;
+  if (!row || !Number.isFinite(row.job_count) || row.job_count <= 0) return EMPTY_AGGREGATE_METRICS;
+  const totalRevCents = Math.round(safeFinite(row.total_revenue) * 100);
+  const totalCostCents = Math.max(0, Math.round(safeFinite(row.total_cost) * 100));
+  const netMarginCents = totalRevCents - totalCostCents;
+  const totalRev = totalRevCents / 100;
+  const totalCost = totalCostCents / 100;
+  const netMargin = netMarginCents / 100;
+  const roiPct =
+    totalCostCents > 0
+      ? Math.round(((totalRevCents - totalCostCents) / totalCostCents) * 1000) / 10
+      : totalRevCents > 0
+        ? 1000
+        : totalRevCents < 0
+          ? -100
+          : 0;
+
+  const avgHook = Math.min(100, Math.max(0, safeFinite(row.avg_hook)));
+  const avgRetention = Math.min(100, Math.max(0, safeFinite(row.avg_retention)));
 
   return {
-    totalViews: row.total_views ?? 0,
-    totalRevenueUsd: totalRev,
-    totalCostUsd: totalCost,
-    totalNetMarginUsd: netMargin,
-    avgHookScore: Math.round((row.avg_hook ?? 0) * 10) / 10,
-    avgRetentionScore: Math.round((row.avg_retention ?? 0) * 10) / 10,
-    roiPercent: roiPct,
-    publishedCount: row.job_count,
+    totalViews: Math.max(0, Math.trunc(safeFinite(row.total_views))),
+    totalRevenueUsd: Object.is(totalRev, -0) ? 0 : totalRev,
+    totalCostUsd: Object.is(totalCost, -0) ? 0 : totalCost,
+    totalNetMarginUsd: Object.is(netMargin, -0) ? 0 : netMargin,
+    avgHookScore: Math.round(avgHook * 10) / 10,
+    avgRetentionScore: Math.round(avgRetention * 10) / 10,
+    roiPercent: Object.is(roiPct, -0) ? 0 : roiPct,
+    publishedCount: Math.trunc(row.job_count),
   };
 }

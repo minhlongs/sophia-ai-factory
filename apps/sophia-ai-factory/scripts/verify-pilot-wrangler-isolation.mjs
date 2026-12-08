@@ -56,7 +56,7 @@ if (pilotName !== 'sophia-ai-factory-pilot') {
 }
 if (!/^\s*workers_dev\s*=\s*true\b/m.test(pilotActive)) {
   errors.push(
-    'Missing required `workers_dev = true` in wrangler.pilot.toml (required for Cloudflare Access-protected sophia-ai-factory-pilot.agencyos-openclaw.workers.dev)',
+    'Missing required `workers_dev = true` in wrangler.pilot.toml (required for Cloudflare Access-protected sophia-ai-factory-pilot.minhlong-rice.workers.dev)',
   );
 }
 if (!/^\s*preview_urls\s*=\s*false\b/m.test(pilotActive)) {
@@ -113,8 +113,8 @@ for (const key of urlVars) {
   if (!rawUrl.includes('REPLACE_WITH_')) {
     try {
       const parsed = new URL(rawUrl);
-      if (parsed.hostname.toLowerCase() === 'sophia-ai-factory.agencyos-openclaw.workers.dev') {
-        errors.push(`${key} points to production hostname "sophia-ai-factory.agencyos-openclaw.workers.dev"`);
+      if (parsed.hostname.toLowerCase() === 'sophia-ai-factory.minhlong-rice.workers.dev') {
+        errors.push(`${key} points to production hostname "sophia-ai-factory.minhlong-rice.workers.dev"`);
       }
     } catch {
       errors.push(`${key} is not a valid URL: "${rawUrl}"`);
@@ -129,9 +129,9 @@ if (!allowedHostsMatch) {
   allowedHostsMatch[1]
     .split(',')
     .map((h) => h.trim().toLowerCase())
-    .includes('sophia-ai-factory.agencyos-openclaw.workers.dev')
+    .includes('sophia-ai-factory.minhlong-rice.workers.dev')
 ) {
-  errors.push('ALLOWED_HOSTS contains production hostname "sophia-ai-factory.agencyos-openclaw.workers.dev"');
+  errors.push('ALLOWED_HOSTS contains production hostname "sophia-ai-factory.minhlong-rice.workers.dev"');
 }
 
 // 4. Zero crons, queues, or Durable Objects

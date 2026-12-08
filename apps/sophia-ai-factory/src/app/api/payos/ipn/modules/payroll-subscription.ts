@@ -26,7 +26,7 @@ export async function commitPayOsSubscriptionBatch(params: {
   lockCreatedAt: string;
   order: PendingOrder;
 }): Promise<void> {
-  const { d1, userId, orgId, tier, billingPeriod, now, orderCode, orderId, amount, eventId, lockCreatedAt, order } = params;
+  const { d1, userId, orgId, tier, billingPeriod, now, orderCode, orderId, eventId, lockCreatedAt, order } = params;
   if (order.period === 'pilot_14d' || billingPeriod === 'pilot_14d') {
     throw new Error('Pilot payment requires manual review / Thanh toán Pilot cần được kiểm tra thủ công');
   }

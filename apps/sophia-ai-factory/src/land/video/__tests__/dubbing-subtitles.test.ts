@@ -16,8 +16,16 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
+const mockD1First = vi.fn();
+const mockD1Bind = vi.fn(() => ({ first: mockD1First }));
+const mockD1Prepare = vi.fn(() => ({ bind: mockD1Bind }));
+
 vi.mock('@/seed/auth/better-auth-session', () => ({
   getCurrentUser: vi.fn(),
+}));
+
+vi.mock('@/seed/db/client', () => ({
+  getD1: vi.fn(),
 }));
 
 vi.mock('@/seed/inngest/client', () => ({
@@ -37,6 +45,7 @@ vi.mock('@/seed/utils/logger-utility', () => ({
 }));
 
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { getD1 } from '@/seed/db/client';
 import { inngest } from '@/seed/inngest/client';
 import {
   formatSrtTimestamp,
@@ -437,21 +446,80 @@ describe('APAC Video Dubbing & Subtitles Engine', () => {
       expect(result.error).toContain('INVALID_INPUT');
     });
 
-    it('successfully processes valid requestDubbingAction for authenticated user', async () => {
+    it('successfully processes valid requestDubbingAction for authenticated user owning the video', async () => {
       vi.mocked(getCurrentUser).mockResolvedValue({
         id: 'usr-42',
         email: 'creator@sophia.io',
         tenantId: 'tenant-apac-1',
       } as never);
+      vi.mocked(getD1).mockResolvedValue({ prepare: mockD1Prepare } as never);
+      mockD1First.mockResolvedValue({ id: 'video-apac-2026' });
 
       const result = await requestDubbingAction({
         videoId: 'video-apac-2026',
         targetLocales: ['ja', 'ko', 'th', 'en'],
         sourceLocale: 'vi',
+        sourceAudioR2Key: 'tenants/usr-42/videos/video-apac-2026/audio.mp3',
       });
 
       expect(result.success).toBe(true);
       expect(result.jobId).toBeDefined();
+      expect(mockD1Bind).toHaveBeenCalledWith('video-apac-2026', 'usr-42');
+    });
+
+    it('rejects cross-tenant videoId in requestDubbingAction (IDOR protection)', async () => {
+      vi.mocked(getCurrentUser).mockResolvedValue({
+        id: 'usr-attacker',
+        email: 'attacker@example.com',
+      } as never);
+      vi.mocked(getD1).mockResolvedValue({ prepare: mockD1Prepare } as never);
+      mockD1First.mockResolvedValue(null);
+
+      const result = await requestDubbingAction({
+        videoId: 'video-victim-999',
+        targetLocales: ['ja'],
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('VIDEO_NOT_FOUND_OR_FORBIDDEN');
+    });
+
+    it('rejects cross-tenant or traversal sourceAudioR2Key in requestDubbingAction', async () => {
+      vi.mocked(getCurrentUser).mockResolvedValue({
+        id: 'usr-attacker',
+        email: 'attacker@example.com',
+      } as never);
+
+      const crossTenant = await requestDubbingAction({
+        videoId: 'video-1',
+        targetLocales: ['ja'],
+        sourceAudioR2Key: 'tenants/usr-victim/videos/video-1/audio.mp3',
+      });
+      expect(crossTenant.success).toBe(false);
+      expect(crossTenant.error).toBe('FORBIDDEN_R2_KEY');
+
+      const traversal = await requestDubbingAction({
+        videoId: 'video-1',
+        targetLocales: ['ja'],
+        sourceAudioR2Key: 'tenants/usr-attacker/../usr-victim/audio.mp3',
+      });
+      expect(traversal.success).toBe(false);
+      expect(traversal.error).toBe('FORBIDDEN_R2_KEY');
+    });
+
+    it('rejects non-HTTPS or private-network sourceVideoUrl in requestDubbingAction', async () => {
+      vi.mocked(getCurrentUser).mockResolvedValue({
+        id: 'usr-42',
+        email: 'creator@sophia.io',
+      } as never);
+
+      const ssrf = await requestDubbingAction({
+        videoId: 'video-1',
+        targetLocales: ['ja'],
+        sourceVideoUrl: 'https://169.254.169.254/latest/meta-data/',
+      });
+      expect(ssrf.success).toBe(false);
+      expect(ssrf.error).toContain('INVALID_INPUT');
     });
   });
 

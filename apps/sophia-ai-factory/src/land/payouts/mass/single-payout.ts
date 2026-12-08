@@ -35,7 +35,7 @@ export async function sendSinglePayout(
         withdrawals: [
           {
             address: payload.address,
-            currency: 'usdttrc20',
+            currency: payload.currency || 'usdttrc20',
             amount: payload.amountUsdt,
             ipn_callback_url: payload.ipn_callback_url,
             extra_id: payload.extraId,

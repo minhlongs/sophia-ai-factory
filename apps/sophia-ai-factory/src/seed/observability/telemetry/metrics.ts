@@ -18,9 +18,16 @@ import {
 export type { RouteStats };
 
 const MAX_DURATIONS = 1000;
+const MAX_ROUTES = 500;
 
 // Emit to Sentry every N requests (to avoid rate limiting)
 const SENTRY_EMIT_INTERVAL = 100;
+
+// Stable per-isolate identifier (computed once per Worker isolate)
+const ISOLATE_ID =
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : Math.random().toString(36).slice(2);
 
 // Isolate-scoped map — persists across requests within same Worker instance
 const statsMap = new Map<string, RouteStats>();
@@ -38,20 +45,29 @@ export function getWAEBindingForMetrics(): AnalyticsEngineDataset | undefined {
   return waeBinding;
 }
 
+function getOrCreateRouteStats(route: string): RouteStats {
+  const existing = statsMap.get(route);
+  if (existing) return existing;
+  if (statsMap.size >= MAX_ROUTES) {
+    const oldestKey = statsMap.keys().next().value;
+    if (oldestKey !== undefined) statsMap.delete(oldestKey);
+  }
+  const created: RouteStats = { count: 0, errors: 0, durations: [], sentryEmitCounter: 0 };
+  statsMap.set(route, created);
+  return created;
+}
+
 export function record(
   route: string,
   durationMs: number,
   isError: boolean,
   options?: { method?: string; status?: number }
 ): void {
-  let s = statsMap.get(route);
-  if (!s) {
-    s = { count: 0, errors: 0, durations: [], sentryEmitCounter: 0 };
-    statsMap.set(route, s);
-  }
+  const safeDuration = Number.isFinite(durationMs) && durationMs >= 0 ? durationMs : 0;
+  const s = getOrCreateRouteStats(route);
   s.count++;
   if (isError) s.errors++;
-  s.durations.push(durationMs);
+  s.durations.push(safeDuration);
   if (s.durations.length > MAX_DURATIONS) {
     s.durations.shift();
   }
@@ -62,19 +78,23 @@ export function record(
       route,
       method: options?.method || 'UNKNOWN',
       status: options?.status || (isError ? 500 : 200),
-      durationMs,
+      durationMs: safeDuration,
       isError,
       timestamp: Date.now(),
-      workerId: crypto.randomUUID?.() || Math.random().toString(36).slice(2),
+      workerId: ISOLATE_ID,
     };
     writeToWAE(waeBinding, point);
   }
 
-  // Periodically emit to Sentry for real-time alerting
+  // Periodically emit to Sentry for real-time alerting (fail-safe)
   s.sentryEmitCounter++;
   if (s.sentryEmitCounter >= SENTRY_EMIT_INTERVAL) {
     s.sentryEmitCounter = 0;
-    emitRouteSentrySample(route, s);
+    try {
+      emitRouteSentrySample(route, s);
+    } catch {
+      // Never throw from metrics recording in request paths
+    }
   }
 }
 

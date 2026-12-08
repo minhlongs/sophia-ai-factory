@@ -27,7 +27,10 @@ function sanitizeError(raw: string | null): string | null {
   if (!raw) return null;
   return raw
     .replace(/Bearer\s+\S+/gi, 'Bearer [REDACTED]')
-    .replace(/token=[^\s&]*/gi, 'token=[REDACTED]')
+    .replace(/(?:token|api_key|key|secret|password)=[^\s&]*/gi, '[REDACTED]')
+    .replace(/(?:SQLITE|D1)_[A-Z_]+:[^\n]*/gi, 'Database operation failed')
+    .replace(/\s+at\s+\S+[\s\S]*$/i, '')
+    .trim()
     .slice(0, 200);
 }
 
@@ -60,61 +63,69 @@ export async function GET(
       return NextResponse.json({ error: 'Invalid videoId — must be a UUID' }, { status: 400 });
     }
 
-    const db = createServerClient().unwrap();
+    try {
+      const db = createServerClient().unwrap();
 
-    // Verify video exists and belongs to current user
-    const videoRow = await db
-      .prepare('SELECT user_id FROM videos WHERE id = ? LIMIT 1')
-      .bind(videoId)
-      .first<{ user_id: string }>();
+      // Verify video exists and belongs to current user
+      const videoRow = await db
+        .prepare('SELECT user_id FROM videos WHERE id = ? LIMIT 1')
+        .bind(parsed.data)
+        .first<{ user_id: string }>();
 
-    if (!videoRow || videoRow.user_id !== user.id) {
-      return NextResponse.json({ error: 'Video not found' }, { status: 404 });
-    }
+      if (!videoRow || videoRow.user_id !== user.id) {
+        return NextResponse.json({ error: 'Video not found' }, { status: 404 });
+      }
 
-    // Fetch jobs:
-    //   - OAuth providers: JOIN publishing_channels to enforce user ownership
-    //   - Telegram: tenant_id = user.id (no publishing_channels row)
-    //   UNION approach keeps query simple and covers both cases.
-    const { results } = await db
-      .prepare(
-        `SELECT pj.id, pj.channel_id, pj.provider, pj.status, pj.retry_count,
-                pj.error, pj.created_at AS updated_at
-         FROM publishing_jobs pj
-         JOIN publishing_channels pc ON pj.channel_id = pc.id
-         WHERE pc.user_id = ? AND pj.video_id = ?
-         UNION
-         SELECT pj.id, pj.channel_id, pj.provider, pj.status, pj.retry_count,
-                pj.error, pj.created_at AS updated_at
-         FROM publishing_jobs pj
-         WHERE pj.provider = 'telegram' AND pj.tenant_id = ? AND pj.video_id = ?
-         ORDER BY updated_at ASC`,
-      )
-      .bind(user.id, videoId, user.id, videoId)
-      .all<JobRow>();
+      // Fetch jobs:
+      //   - OAuth providers: JOIN publishing_channels to enforce user ownership
+      //   - Telegram: tenant_id = user.id (no publishing_channels row)
+      //   UNION approach keeps query simple and covers both cases.
+      const { results } = await db
+        .prepare(
+          `SELECT pj.id, pj.channel_id, pj.provider, pj.status, pj.retry_count,
+                  pj.error, pj.created_at AS updated_at
+           FROM publishing_jobs pj
+           JOIN publishing_channels pc ON pj.channel_id = pc.id
+           WHERE pc.user_id = ? AND pj.video_id = ?
+           UNION
+           SELECT pj.id, pj.channel_id, pj.provider, pj.status, pj.retry_count,
+                  pj.error, pj.created_at AS updated_at
+           FROM publishing_jobs pj
+           WHERE pj.provider = 'telegram' AND pj.tenant_id = ? AND pj.video_id = ?
+           ORDER BY updated_at ASC`,
+        )
+        .bind(user.id, parsed.data, user.id, parsed.data)
+        .all<JobRow>();
 
-    const jobs = (results ?? []).map((row) => ({
-      id: row.id,
-      channelId: row.channel_id,
-      provider: row.provider,
-      status: row.status,
-      attempts: row.retry_count,
-      lastError: sanitizeError(row.error),
-      updatedAt: row.updated_at,
-    }));
+      const jobs = (results ?? []).map((row) => ({
+        id: row.id,
+        channelId: row.channel_id,
+        provider: row.provider,
+        status: row.status,
+        attempts: row.retry_count,
+        lastError: sanitizeError(row.error),
+        updatedAt: row.updated_at,
+      }));
 
-    logger.info('[distribute/jobs/status] Returning jobs', { userId: user.id, videoId, count: jobs.length });
+      logger.info('[distribute/jobs/status] Returning jobs', { userId: user.id, videoId: parsed.data, count: jobs.length });
 
-    return NextResponse.json(
-      { jobs },
-      {
-        status: 200,
-        headers: {
-          'Cache-Control': 'no-store',
-          'CDN-Cache-Control': 'no-store',
-          Vary: 'Authorization',
+      return NextResponse.json(
+        { jobs },
+        {
+          status: 200,
+          headers: {
+            'Cache-Control': 'no-store',
+            'CDN-Cache-Control': 'no-store',
+            Vary: 'Authorization',
+          },
         },
-      },
-    );
+      );
+    } catch (err) {
+      logger.error('[distribute/jobs/status] Query failed', err instanceof Error ? err : new Error(String(err)), {
+        userId: user.id,
+        videoId: parsed.data,
+      });
+      return NextResponse.json({ error: 'Failed to retrieve job status' }, { status: 500 });
+    }
   }, { addHeaders: true, config: { intervalMs: 60_000, maxRequests: 60 } })(request);
 }

@@ -14,6 +14,37 @@ function isTransientError(err: unknown): boolean {
   return msg.includes('network') || msg.includes('503') || msg.includes('timeout') || msg.includes('econnreset')
 }
 
+type PollStatus = Awaited<ReturnType<typeof checkVideoGenerationStatus>>
+
+function delay(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms))
+}
+
+async function fetchStatusWithTransientRetry(
+  videoJobId: string,
+  tier: Tier,
+  campaignId: string,
+  attempt: number,
+  pollIntervalMs: number,
+): Promise<{ ok: true; status: PollStatus } | { ok: false; retryable: boolean; error: unknown }> {
+  try {
+    return { ok: true, status: await checkVideoGenerationStatus(videoJobId, tier) }
+  } catch (err) {
+    if (!isTransientError(err)) {
+      return { ok: false, retryable: false, error: err }
+    }
+    logger.warn(`[poll-video-status] Transient error on attempt ${attempt}, retrying once`, { campaignId })
+    await delay(pollIntervalMs)
+    try {
+      return { ok: true, status: await checkVideoGenerationStatus(videoJobId, tier) }
+    } catch (retryErr) {
+      logger.error(`[poll-video-status] Retry also failed`, retryErr instanceof Error ? retryErr : undefined, { campaignId })
+      await delay(pollIntervalMs)
+      return { ok: false, retryable: true, error: retryErr }
+    }
+  }
+}
+
 export async function pollVideoStatus(
   videoJobId: string,
   tier: Tier,
@@ -27,44 +58,29 @@ export async function pollVideoStatus(
   const { onUpdate, onNotify, topic } = callbacks
   const maxAttempts = 120
   const pollIntervalMs = 5000
-  let attempts = 0
 
-  while (attempts < maxAttempts) {
-    let status: Awaited<ReturnType<typeof checkVideoGenerationStatus>>
-    try {
-      status = await checkVideoGenerationStatus(videoJobId, tier)
-    } catch (err) {
-      if (isTransientError(err)) {
-        logger.warn(`[poll-video-status] Transient error on attempt ${attempts}, retrying once`, { campaignId })
-        await new Promise(r => setTimeout(r, pollIntervalMs))
-        try {
-          status = await checkVideoGenerationStatus(videoJobId, tier)
-        } catch (retryErr) {
-          logger.error(`[poll-video-status] Retry also failed`, retryErr instanceof Error ? retryErr : undefined, { campaignId })
-          await new Promise(r => setTimeout(r, pollIntervalMs))
-          attempts++
-          continue
-        }
-      } else {
-        const errMsg = getErrorMessage(err)
-        logger.error(`[poll-video-status] Permanent error`, err instanceof Error ? err : undefined, { campaignId })
-        await onUpdate('failed', 70, { error_message: errMsg })
-        await onNotify(`❌ **Sophia AI**: Video generation failed for "${topic}". Error: ${errMsg}`)
-        throw new Error(errMsg)
-      }
+  for (let attempts = 0; attempts < maxAttempts; attempts++) {
+    const polled = await fetchStatusWithTransientRetry(videoJobId, tier, campaignId, attempts, pollIntervalMs)
+    if (!polled.ok) {
+      if (polled.retryable) continue
+      const errMsg = getErrorMessage(polled.error)
+      logger.error(`[poll-video-status] Permanent error`, polled.error instanceof Error ? polled.error : undefined, { campaignId })
+      await onUpdate('failed', 70, { error_message: errMsg })
+      await onNotify(`❌ **Sophia AI**: Video generation failed for "${topic}". Error: ${errMsg}`)
+      throw new Error(errMsg)
     }
 
-    if (status!.status === 'completed' && status!.output) return status!.output
-    if (status!.status === 'failed') {
-      const errMsg = status!.error || 'Video generation failed'
+    const { status } = polled
+    if (status.status === 'completed' && status.output) return status.output
+    if (status.status === 'failed') {
+      const errMsg = status.error || 'Video generation failed'
       logger.error(`[poll-video-status] HeyGen reported failure`, { campaignId, error: errMsg })
       await onUpdate('failed', 70, { error_message: errMsg })
       await onNotify(`❌ **Sophia AI**: Video generation failed for "${topic}". Error: ${errMsg}`)
       throw new Error(errMsg)
     }
 
-    await new Promise(r => setTimeout(r, pollIntervalMs))
-    attempts++
+    await delay(pollIntervalMs)
   }
 
   logger.warn(`[poll-video-status] Timed out after ${maxAttempts} attempts`, { campaignId })

@@ -24,43 +24,42 @@ function safeScrubUnknown(value: unknown): unknown {
   }
 }
 
+function buildScrubbedFromErrorInstance(rawError: Error): {
+  entryError: NonNullable<LogEntry['error']>;
+  sentryError: Error;
+} {
+  const errRecord = rawError as Error & { code?: unknown; details?: unknown; hint?: unknown };
+  const safeName = scrubText(rawError.name || 'Error');
+  const safeMessage = scrubText(rawError.message || '');
+  const safeStack = rawError.stack ? scrubText(rawError.stack) : undefined;
+  const safeCode = typeof errRecord.code === 'string' ? scrubText(errRecord.code) : errRecord.code;
+  const safeDetails = errRecord.details !== undefined ? safeScrubUnknown(errRecord.details) : undefined;
+  const safeHint = errRecord.hint !== undefined ? safeScrubUnknown(errRecord.hint) : undefined;
+
+  const entryError: NonNullable<LogEntry['error']> = {
+    name: safeName,
+    message: safeMessage,
+    stack: safeStack,
+    ...(safeCode !== undefined && { code: safeCode }),
+    ...(safeDetails !== undefined && { details: safeDetails }),
+    ...(safeHint !== undefined && { hint: safeHint }),
+  };
+
+  const sentryError = new Error(safeMessage) as Error & { code?: unknown; details?: unknown; hint?: unknown };
+  sentryError.name = safeName;
+  if (safeStack !== undefined) sentryError.stack = safeStack;
+  if (safeCode !== undefined) sentryError.code = safeCode;
+  if (safeDetails !== undefined) sentryError.details = safeDetails;
+  if (safeHint !== undefined) sentryError.hint = safeHint;
+
+  return { entryError, sentryError };
+}
+
 function buildScrubbedError(rawError: unknown): {
   entryError: NonNullable<LogEntry['error']>;
   sentryError: Error;
 } {
-  if (rawError instanceof Error) {
-    const errRecord = rawError as Error & { code?: unknown; details?: unknown; hint?: unknown };
-    const safeName = scrubText(rawError.name || 'Error');
-    const safeMessage = scrubText(rawError.message || '');
-    const safeStack = rawError.stack ? scrubText(rawError.stack) : undefined;
-    const safeCode = typeof errRecord.code === 'string' ? scrubText(errRecord.code) : errRecord.code;
-    const safeDetails = errRecord.details !== undefined ? safeScrubUnknown(errRecord.details) : undefined;
-    const safeHint = errRecord.hint !== undefined ? safeScrubUnknown(errRecord.hint) : undefined;
-
-    const entryError: NonNullable<LogEntry['error']> = {
-      name: safeName,
-      message: safeMessage,
-      stack: safeStack,
-      ...(safeCode !== undefined && { code: safeCode }),
-      ...(safeDetails !== undefined && { details: safeDetails }),
-      ...(safeHint !== undefined && { hint: safeHint }),
-    };
-
-    const sentryError = new Error(safeMessage) as Error & {
-      code?: unknown;
-      details?: unknown;
-      hint?: unknown;
-    };
-    sentryError.name = safeName;
-    if (safeStack !== undefined) {
-      sentryError.stack = safeStack;
-    }
-    if (safeCode !== undefined) sentryError.code = safeCode;
-    if (safeDetails !== undefined) sentryError.details = safeDetails;
-    if (safeHint !== undefined) sentryError.hint = safeHint;
-
-    return { entryError, sentryError };
-  }
+  if (rawError instanceof Error) return buildScrubbedFromErrorInstance(rawError);
 
   let safeMessage: string;
   if (typeof rawError === 'string') {
@@ -73,13 +72,46 @@ function buildScrubbedError(rawError: unknown): {
     }
   }
 
-  const entryError: NonNullable<LogEntry['error']> = {
-    name: 'NonErrorThrowable',
-    message: safeMessage,
-  };
   const sentryError = new Error(safeMessage);
   sentryError.name = 'NonErrorThrowable';
-  return { entryError, sentryError };
+  return { entryError: { name: 'NonErrorThrowable', message: safeMessage }, sentryError };
+}
+
+function emitFormattedLog(
+  level: LogLevel,
+  formatted: string,
+  entry: LogEntry,
+  scrubbedSentryError?: Error,
+): void {
+  if (isDevelopment) console.log(formatted);
+  if (level === 'error') {
+    console.error(formatted);
+    const errSummary = entry.error
+      ? { name: entry.error.name, message: entry.error.message, stack: entry.error.stack }
+      : undefined;
+    pushToBetterStack('error', entry.message, entry.metadata, entry.requestId, errSummary);
+    if (scrubbedSentryError) {
+      captureToSentry(scrubbedSentryError, entry.metadata).catch(() => { /* no-op */ });
+    } else {
+      void forwardToSentry({
+        level: 'error',
+        message: entry.message,
+        extra: entry.metadata as Record<string, string> | undefined,
+      });
+    }
+    return;
+  }
+  if (level === 'warn') {
+    console.warn(`[logger-fallback] ${formatted}`);
+    pushToBetterStack('warn', entry.message, entry.metadata, entry.requestId);
+    return;
+  }
+  if (level === 'debug') {
+    pushToBetterStack('debug', entry.message, entry.metadata, entry.requestId);
+    console.debug(formatted);
+    return;
+  }
+  pushToBetterStack('info', entry.message, entry.metadata, entry.requestId);
 }
 
 export const log = (
@@ -92,9 +124,7 @@ export const log = (
   let safeMetadata: Record<string, unknown> | undefined;
   let safeMessage: string;
   try {
-    safeMetadata = metadata
-      ? (scrubUnknown(metadata) as Record<string, unknown>)
-      : undefined;
+    safeMetadata = metadata ? (scrubUnknown(metadata) as Record<string, unknown>) : undefined;
     safeMessage = scrubText(message);
   } catch {
     safeMetadata = metadata ? { _scrub_error: 'PII scrub failed' } : undefined;
@@ -112,9 +142,9 @@ export const log = (
   let scrubbedSentryError: Error | undefined;
   if (error !== undefined && error !== null) {
     try {
-      const { entryError, sentryError } = buildScrubbedError(error);
-      entry.error = entryError;
-      scrubbedSentryError = sentryError;
+      const scrubbed = buildScrubbedError(error);
+      entry.error = scrubbed.entryError;
+      scrubbedSentryError = scrubbed.sentryError;
     } catch {
       entry.error = { name: 'Error', message: '[ERROR_SCRUB_FAILED]' };
       scrubbedSentryError = new Error('[ERROR_SCRUB_FAILED]');
@@ -134,37 +164,7 @@ export const log = (
   }
   addLogBreadcrumbToSentry(level, safeMessage, breadcrumbMetadata);
 
-  const formatted = formatLogEntry(entry);
-
-  switch (level) {
-    case 'error':
-      if (isDevelopment) console.log(formatted);
-      console.error(formatted);
-      pushToBetterStack('error', entry.message, entry.metadata, entry.requestId, entry.error ? { name: entry.error.name, message: entry.error.message, stack: entry.error.stack } : undefined);
-      if (scrubbedSentryError) {
-        captureToSentry(scrubbedSentryError, entry.metadata).catch(() => { /* no-op */ });
-      } else {
-        void forwardToSentry({
-          level: 'error',
-          message: entry.message,
-          extra: entry.metadata as Record<string, string> | undefined,
-        });
-      }
-      break;
-    case 'warn':
-      if (isDevelopment) console.log(formatted);
-      console.warn(`[logger-fallback] ${formatted}`);
-      pushToBetterStack('warn', entry.message, entry.metadata, entry.requestId);
-      break;
-    case 'debug':
-      if (isDevelopment) console.log(formatted);
-      pushToBetterStack('debug', entry.message, entry.metadata, entry.requestId);
-      console.debug(formatted);
-      break;
-    default:
-      if (isDevelopment) console.log(formatted);
-      pushToBetterStack('info', entry.message, entry.metadata, entry.requestId);
-  }
+  emitFormattedLog(level, formatLogEntry(entry), entry, scrubbedSentryError);
 };
 
 export function dispatch(

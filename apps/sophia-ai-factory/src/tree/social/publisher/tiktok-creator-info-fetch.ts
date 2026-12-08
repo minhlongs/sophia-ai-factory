@@ -9,7 +9,7 @@
  */
 
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
-import { classifyError, FailureKind } from '@/seed/types/failure-kind';
+import { classifyError, classifyHttpStatus, FailureKind } from '@/seed/types/failure-kind';
 import {
   CreatorInfoUnavailableError,
   parseCreatorInfoResponse,
@@ -26,8 +26,13 @@ export const TIKTOK_CREATOR_INFO_ENDPOINT = 'https://open.tiktokapis.com/v2/post
 export async function fetchTikTokCreatorInfo(
   accessToken: string,
   fetchImpl: typeof fetch = globalThis.fetch as typeof fetch,
+  tenantId?: string,
 ): Promise<TikTokCreatorCapabilities> {
-  if (!shouldAllowRequest('tiktok')) {
+  if (!accessToken || accessToken.trim().length === 0) {
+    throw new CreatorInfoUnavailableError('missing or empty tiktok access token');
+  }
+
+  if (!shouldAllowRequest('tiktok') || (tenantId && !shouldAllowRequest('tiktok', tenantId))) {
     throw new CreatorInfoUnavailableError('circuit breaker open for tiktok');
   }
 
@@ -42,13 +47,19 @@ export async function fetchTikTokCreatorInfo(
     });
 
     if (!res.ok) {
-      recordFailure('tiktok', classifyError(new Error(`HTTP ${res.status}`)));
+      const kind = classifyHttpStatus(res.status);
+      if (kind === FailureKind.AUTH_FAILURE && tenantId) {
+        recordFailure('tiktok', kind, tenantId);
+      } else {
+        recordFailure('tiktok', kind);
+      }
       throw new CreatorInfoUnavailableError(`tiktok answered HTTP ${res.status}`, { status: res.status });
     }
 
     const payload = (await res.json()) as unknown;
     const capabilities = parseCreatorInfoResponse(payload);
     recordSuccess('tiktok');
+    if (tenantId) recordSuccess('tiktok', tenantId);
     return capabilities;
   } catch (err: unknown) {
     if (err instanceof CreatorInfoUnavailableError) throw err;

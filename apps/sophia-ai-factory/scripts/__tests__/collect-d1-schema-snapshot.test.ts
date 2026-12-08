@@ -232,7 +232,7 @@ describe('collect-d1-schema-snapshot', () => {
       }
 
       const collectedAt = '2026-12-02T01:44:00.000Z'
-      const expectedDatabaseId = '78bd1961-b62d-43bb-b551-0c5d7d389506'
+      const expectedDatabaseId = 'eb213806-eb8d-4d5b-8a49-6d0a9b8e56fa'
       collectD1SchemaSnapshot(
         {
           dbName: 'sophia-raas-db',
@@ -298,7 +298,7 @@ describe('collect-d1-schema-snapshot', () => {
       const repoRoot = findRepoRoot()
       const wranglerToml = path.resolve(repoRoot, 'apps/sophia-ai-factory/wrangler.toml')
       expect(resolveDatabaseIdFromConfig(wranglerToml, 'sophia-raas-db')).toBe(
-        '78bd1961-b62d-43bb-b551-0c5d7d389506'
+        'eb213806-eb8d-4d5b-8a49-6d0a9b8e56fa'
       )
       expect(() => resolveDatabaseIdFromConfig(wranglerToml, 'nonexistent-db')).toThrow(
         /not declared in \[\[d1_databases\]\]/
@@ -306,7 +306,7 @@ describe('collect-d1-schema-snapshot', () => {
     })
 
     it('rejects incomplete or unauthorized introspection results', () => {
-      const databaseId = '78bd1961-b62d-43bb-b551-0c5d7d389506'
+      const databaseId = 'eb213806-eb8d-4d5b-8a49-6d0a9b8e56fa'
       const collectedAt = '2026-12-02T01:44:00.000Z'
 
       expect(() =>
@@ -426,10 +426,10 @@ describe('collect-d1-schema-snapshot', () => {
 
       const summary = JSON.parse(stdout)
       expect(summary.ok).toBe(true)
-      expect(summary.databaseId).toBe('78bd1961-b62d-43bb-b551-0c5d7d389506')
+      expect(summary.databaseId).toBe('eb213806-eb8d-4d5b-8a49-6d0a9b8e56fa')
 
       const ledgerJson = JSON.parse(fs.readFileSync(ledgerFile, 'utf8'))
-      expect(ledgerJson.databaseId).toBe('78bd1961-b62d-43bb-b551-0c5d7d389506')
+      expect(ledgerJson.databaseId).toBe('eb213806-eb8d-4d5b-8a49-6d0a9b8e56fa')
       expect(ledgerJson.dbName).toBe('sophia-raas-db')
       expect(ledgerJson.targetEnv).toBe('local-test')
       expect(typeof ledgerJson.collectedAt).toBe('string')
@@ -439,7 +439,7 @@ describe('collect-d1-schema-snapshot', () => {
       ])
 
       const schemaJson = JSON.parse(fs.readFileSync(schemaFile, 'utf8'))
-      expect(schemaJson.databaseId).toBe('78bd1961-b62d-43bb-b551-0c5d7d389506')
+      expect(schemaJson.databaseId).toBe('eb213806-eb8d-4d5b-8a49-6d0a9b8e56fa')
       expect(schemaJson.dbName).toBe('sophia-raas-db')
       expect(schemaJson.targetEnv).toBe('local-test')
       expect(typeof schemaJson.collectedAt).toBe('string')

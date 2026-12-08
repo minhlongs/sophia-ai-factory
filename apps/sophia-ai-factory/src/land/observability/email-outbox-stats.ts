@@ -15,7 +15,6 @@ import {
   mapRecent,
   type OutboxStatus,
   type OutboxStatusCount,
-  type OutboxRecentRow,
   type OutboxSnapshot,
   type RawCount,
   type RawRecent,

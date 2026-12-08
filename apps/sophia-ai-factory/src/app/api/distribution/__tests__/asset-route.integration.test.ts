@@ -6,13 +6,20 @@ import { POST, GET } from '../asset/route';
 
 const {
   mockGetCurrentUser,
+  mockGetDistributionPlan,
   mockCreateDistributionAsset,
   mockListDistributionAssets,
 } = vi.hoisted(() => {
   const mockGetCurrentUser = vi.fn();
+  const mockGetDistributionPlan = vi.fn().mockResolvedValue({ id: 'p1', workspaceId: 'ws_1' });
   const mockCreateDistributionAsset = vi.fn();
   const mockListDistributionAssets = vi.fn();
-  return { mockGetCurrentUser, mockCreateDistributionAsset, mockListDistributionAssets };
+  return {
+    mockGetCurrentUser,
+    mockGetDistributionPlan,
+    mockCreateDistributionAsset,
+    mockListDistributionAssets,
+  };
 });
 
 vi.mock('@/seed/auth/better-auth-session', () => ({
@@ -28,10 +35,15 @@ vi.mock('@/seed/db/client', () => {
   return { createServerClient: vi.fn().mockReturnValue(mockD1) };
 });
 
-vi.mock('@/tree/distribution', () => ({
-  createDistributionAsset: mockCreateDistributionAsset,
-  listDistributionAssets: mockListDistributionAssets,
-}));
+vi.mock('@/tree/distribution', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/tree/distribution')>();
+  return {
+    ...actual,
+    getDistributionPlan: mockGetDistributionPlan,
+    createDistributionAsset: mockCreateDistributionAsset,
+    listDistributionAssets: mockListDistributionAssets,
+  };
+});
 
 describe('POST /api/distribution/asset', () => {
   it('returns 401 when unauthenticated', async () => {
@@ -98,6 +110,31 @@ describe('POST /api/distribution/asset', () => {
     expect(res.status).toBe(201);
     const data = (await res.json()) as { asset: { channel: string } };
     expect(data.asset.channel).toBe('youtube');
+  });
+
+  it('returns 404 when planId does not belong to workspaceId (cross-tenant IDOR prevention)', async () => {
+    const { DistributionError } = await import('@/tree/distribution');
+    mockGetCurrentUser.mockResolvedValueOnce({ id: 'user1' } as never);
+    const { createServerClient } = await import('@/seed/db/client');
+    const mockClient = createServerClient() as unknown as {
+      prepare: () => { first: { mockResolvedValueOnce: (v: unknown) => void } };
+    };
+    mockClient.prepare().first.mockResolvedValueOnce({});
+    mockGetDistributionPlan.mockRejectedValueOnce(new DistributionError('NOT_FOUND', 'Plan not found'));
+
+    const res = await POST(
+      new Request('http://localhost/api/distribution/asset', {
+        method: 'POST',
+        body: JSON.stringify({
+          workspaceId: 'ws_1',
+          planId: 'foreign_plan',
+          platform: 'youtube',
+          assetUrl: 'https://example.com/a.mp4',
+        }),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    expect(res.status).toBe(404);
   });
 });
 

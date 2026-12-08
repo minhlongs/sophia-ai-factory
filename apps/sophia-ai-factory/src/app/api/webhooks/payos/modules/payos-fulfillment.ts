@@ -23,49 +23,50 @@ export interface PayOsFulfillmentParams {
   isLifetime: boolean;
 }
 
-export async function processPayOsPostFulfillment(params: PayOsFulfillmentParams): Promise<void> {
-  const { db, userId, tier, order, paymentLinkId, amount, orgId, periodEnd, isLifetime } = params;
-  const orderId = order.order_id;
+interface RawPreparedDb {
+  prepare?: (sql: string) => {
+    bind: (...args: unknown[]) => { run?: () => Promise<{ meta?: { changes?: number } }> };
+  };
+}
 
-  // 0. Provision initial MCU credits idempotently via payment_reference
+async function provisionInitialMcuCredits(params: PayOsFulfillmentParams): Promise<void> {
+  const { db, userId, tier, order, paymentLinkId, amount } = params;
+  const mcuGrant = resolvePayOsInitialMcuGrant(tier, order.period);
+  if (mcuGrant <= 0) return;
+
+  const rawDb = db.unwrap() as RawPreparedDb;
+  if (typeof rawDb?.prepare !== 'function') return;
+
   try {
-    const mcuGrant = resolvePayOsInitialMcuGrant(tier, order.period);
-    if (mcuGrant > 0) {
-      const rawDb = db.unwrap() as {
-        prepare?: (sql: string) => { bind: (...args: unknown[]) => { run?: () => Promise<{ meta?: { changes?: number } }> } };
-      };
-      if (typeof rawDb?.prepare === 'function') {
-        const nowSec = Math.floor(Date.now() / 1000);
-        const paymentRef = `payos_order_${orderId}`;
-        const txStmt = rawDb
-          .prepare(
-            `INSERT INTO mcu_transactions (user_id, delta, reason, metadata, payment_reference)
-             VALUES (?1, ?2, 'PAYOS_SUBSCRIPTION_ACTIVATION', ?3, ?4)
-             ON CONFLICT(payment_reference) WHERE payment_reference IS NOT NULL DO NOTHING`,
-          )
-          .bind(
-            userId,
-            mcuGrant,
-            JSON.stringify({ orderId, tier, period: order.period ?? 'monthly', amountVnd: amount }),
-            paymentRef,
-          );
-        const txRes = typeof txStmt.run === 'function' ? await txStmt.run() : { meta: { changes: 0 } };
-        if (txRes?.meta?.changes === 1) {
-          const balStmt = rawDb
-            .prepare(
-              `INSERT INTO user_mcu_balance (user_id, credits_remaining, credits_total_purchased, updated_at)
-               VALUES (?1, ?2, ?2, ?3)
-               ON CONFLICT(user_id) DO UPDATE SET
-                 credits_remaining = credits_remaining + excluded.credits_remaining,
-                 credits_total_purchased = credits_total_purchased + excluded.credits_total_purchased,
-                 updated_at = excluded.updated_at`,
-            )
-            .bind(userId, mcuGrant, nowSec);
-          if (typeof balStmt.run === 'function') {
-            await balStmt.run();
-          }
-        }
-      }
+    const nowSec = Math.floor(Date.now() / 1000);
+    const paymentRef = `payos_order_${order.order_id}`;
+    const txStmt = rawDb
+      .prepare(
+        `INSERT INTO mcu_transactions (user_id, delta, reason, metadata, payment_reference)
+         VALUES (?1, ?2, 'PAYOS_SUBSCRIPTION_ACTIVATION', ?3, ?4)
+         ON CONFLICT(payment_reference) WHERE payment_reference IS NOT NULL DO NOTHING`,
+      )
+      .bind(
+        userId,
+        mcuGrant,
+        JSON.stringify({ orderId: order.order_id, tier, period: order.period ?? 'monthly', amountVnd: amount }),
+        paymentRef,
+      );
+    const txRes = typeof txStmt.run === 'function' ? await txStmt.run() : { meta: { changes: 0 } };
+    if (txRes?.meta?.changes !== 1) return;
+
+    const balStmt = rawDb
+      .prepare(
+        `INSERT INTO user_mcu_balance (user_id, credits_remaining, credits_total_purchased, updated_at)
+         VALUES (?1, ?2, ?2, ?3)
+         ON CONFLICT(user_id) DO UPDATE SET
+           credits_remaining = credits_remaining + excluded.credits_remaining,
+           credits_total_purchased = credits_total_purchased + excluded.credits_total_purchased,
+           updated_at = excluded.updated_at`,
+      )
+      .bind(userId, mcuGrant, nowSec);
+    if (typeof balStmt.run === 'function') {
+      await balStmt.run();
     }
   } catch (mcuErr) {
     logger.warn('[PayOS Webhook] Initial MCU provisioning skipped (non-fatal)', {
@@ -74,8 +75,10 @@ export async function processPayOsPostFulfillment(params: PayOsFulfillmentParams
       error: String(mcuErr),
     });
   }
+}
 
-  // 1. Non-blocking affiliate attribution (denominated strictly in USD cents, NEVER raw VND)
+async function recordPayOsAffiliateAttribution(params: PayOsFulfillmentParams): Promise<void> {
+  const { userId, order, paymentLinkId, amount } = params;
   try {
     const d1 = await getD1Raw();
     const usdAmountCents =
@@ -86,12 +89,12 @@ export async function processPayOsPostFulfillment(params: PayOsFulfillmentParams
       {
         provider: 'payos',
         paymentId: String(paymentLinkId),
-        orderId,
+        orderId: order.order_id,
         customerId: userId,
         grossAmountCents: usdAmountCents,
         currency: 'USD',
       },
-      d1
+      d1,
     );
   } catch (affErr) {
     logger.warn('[PayOS Webhook] Affiliate attribution failed (non-fatal)', {
@@ -99,8 +102,14 @@ export async function processPayOsPostFulfillment(params: PayOsFulfillmentParams
       error: String(affErr),
     });
   }
+}
 
-  // 2. Audit trail
+export async function processPayOsPostFulfillment(params: PayOsFulfillmentParams): Promise<void> {
+  const { userId, tier, paymentLinkId, amount, orgId, periodEnd, isLifetime } = params;
+
+  await provisionInitialMcuCredits(params);
+  await recordPayOsAffiliateAttribution(params);
+
   try {
     const d1 = await getD1Raw();
     await recordAudit(d1, {
@@ -122,7 +131,6 @@ export async function processPayOsPostFulfillment(params: PayOsFulfillmentParams
     /* non-fatal */
   }
 
-  // 3. Telemetry
   track(
     D1Events.PAYMENT_SUCCESS,
     'webhook',
@@ -132,7 +140,7 @@ export async function processPayOsPostFulfillment(params: PayOsFulfillmentParams
       amount_vnd: amount,
       tier,
     },
-    userId
+    userId,
   );
   track(
     D1Events.TIER_CONVERSION,
@@ -142,7 +150,7 @@ export async function processPayOsPostFulfillment(params: PayOsFulfillmentParams
       provider: 'payos',
       amount_vnd: amount,
     },
-    userId
+    userId,
   );
 
   logger.info('[PayOS Webhook] Tier activated', { userId, tier, orgId, isLifetime, periodEnd });

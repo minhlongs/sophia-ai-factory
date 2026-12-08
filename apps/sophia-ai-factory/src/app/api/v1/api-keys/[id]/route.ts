@@ -4,13 +4,20 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
 import { revokeApiKey } from '@/forest/api-keys/d1-store';
-import { globalRateLimiter, getClientIdentifier, createRateLimitResponse } from '@/forest/middleware/rate-limiter';
 import { logger } from '@/seed/utils/logger-utility';
 import { withRateLimit } from '@/forest/middleware/rate-limit-wrapper';
 
 export const dynamic = 'force-dynamic';
+
+const KeyIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(128)
+  .regex(/^[a-zA-Z0-9_-]+$/, 'Invalid key id');
 
 function getD1(): D1Database | null {
   try {
@@ -32,17 +39,14 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
     const user = await getCurrentUserFromHeaders(r.headers);
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // Cap revoke at 10/min — slower than create/rotate to allow batch cleanup.
-    const rl = globalRateLimiter.checkLimit(getClientIdentifier(r), { intervalMs: 60_000, maxRequests: 10 });
-    if (!rl.allowed) return createRateLimitResponse(rl);
-
-    if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 });
+    const parsedId = KeyIdSchema.safeParse(id);
+    if (!parsedId.success) return NextResponse.json({ error: 'Invalid key id' }, { status: 400 });
 
     const db = await getD1();
     if (!db) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
 
     try {
-      const success = await revokeApiKey(db, id, user.id);
+      const success = await revokeApiKey(db, parsedId.data, user.id);
       if (!success) return NextResponse.json({ error: 'Key not found or already revoked' }, { status: 404 });
       return new NextResponse(null, { status: 204 });
     } catch (err) {

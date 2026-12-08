@@ -56,6 +56,39 @@ interface UserTierRow {
   current_period_end?: string | null;
 }
 
+const PILOT_MAX_WINDOW_MS = 15 * 24 * 60 * 60 * 1000;
+
+function isEligibleForMonthlyReset(row: UserTierRow, nowMs: number): boolean {
+  if (!row.user_id) return false;
+  if (!row.current_period_end) return true;
+  const endMs = Date.parse(row.current_period_end);
+  if (Number.isFinite(endMs) && endMs <= nowMs) return false;
+  if (row.current_period_start && Number.isFinite(endMs)) {
+    const startMs = Date.parse(row.current_period_start);
+    if (Number.isFinite(startMs) && endMs > startMs && endMs - startMs <= PILOT_MAX_WINDOW_MS) {
+      return false;
+    }
+  }
+  return true;
+}
+
+async function creditMonthlyUser(user: UserTierRow, month: string): Promise<'processed' | 'skipped' | 'error'> {
+  try {
+    const rawTier = user.tier ?? user.plan ?? '';
+    const tierKey = Object.hasOwn(TIER_MAP, rawTier) ? TIER_MAP[rawTier] : undefined;
+    if (!tierKey || !user.user_id) return 'skipped';
+
+    const monthlyMcu = UNIFIED_TIERS[tierKey].mcuMonthly;
+    if (monthlyMcu <= 0) return 'skipped';
+
+    await addCredits(user.user_id, monthlyMcu, 'monthly_subscription_reset', { tier: tierKey, month });
+    return 'processed';
+  } catch (err) {
+    logger.error('[mcu-monthly-reset] Error processing user', { userId: user.user_id, err });
+    return 'error';
+  }
+}
+
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const authError = verifyCronAuth(request);
   if (authError) return authError;
@@ -73,52 +106,22 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   let errorCount = 0;
 
   try {
-    // Fetch all users with active subscriptions and filter out expired periods or 14-day pilots.
     const nowMs = Date.now();
-    const PILOT_MAX_WINDOW_MS = 15 * 24 * 60 * 60 * 1000;
     const { data: users } = await db
       .from('subscriptions')
       .select('user_id, tier, plan, current_period_start, current_period_end')
       .eq('status', 'active') as { data: UserTierRow[] | null; error: unknown };
 
-    const activeUsers = (users ?? []).filter((row) => {
-      if (!row.user_id) return false;
-      if (!row.current_period_end) return true;
-      const endMs = Date.parse(row.current_period_end);
-      if (Number.isFinite(endMs) && endMs <= nowMs) return false;
-      if (row.current_period_start && Number.isFinite(endMs)) {
-        const startMs = Date.parse(row.current_period_start);
-        if (Number.isFinite(startMs) && endMs > startMs && endMs - startMs <= PILOT_MAX_WINDOW_MS) {
-          return false;
-        }
-      }
-      return true;
-    });
+    const activeUsers = (users ?? []).filter((row) => isEligibleForMonthlyReset(row, nowMs));
+    const month = new Date().toISOString().slice(0, 7);
 
     for (const user of activeUsers) {
-      try {
-        const rawTier = user.tier ?? user.plan ?? '';
-        const tierKey = TIER_MAP[rawTier];
-        if (!tierKey || !user.user_id) continue;
-
-        const tierConfig = UNIFIED_TIERS[tierKey];
-        const monthlyMcu = tierConfig.mcuMonthly;
-
-        if (monthlyMcu <= 0) continue;
-
-        await addCredits(user.user_id, monthlyMcu, 'monthly_subscription_reset', {
-          tier: tierKey,
-          month: new Date().toISOString().slice(0, 7),
-        });
-        processedCount++;
-      } catch (err) {
-        logger.error('[mcu-monthly-reset] Error processing user', { userId: user.user_id, err });
-        errorCount++;
-      }
+      const outcome = await creditMonthlyUser(user, month);
+      if (outcome === 'processed') processedCount++;
+      else if (outcome === 'error') errorCount++;
     }
 
     if (d1) await recordCronRun(d1, CRON_NAME, 'success');
-
     finishCronCheckIn(cronCtx, CRON_NAME);
     return NextResponse.json({
       ok: true,

@@ -1,23 +1,29 @@
 # Sophia AI Factory — Roadmap 2028
 
-> **Version:** 1.0 · **Effective:** 2026-09-01 · **Supersedes:** `SOPHIA_2027_ROADMAP.md` (no version header — see Escrow MED-3 lineage note below)
-> **Vision:** Từ nền tảng đã được xác nhận kiến trúc (architecturally validated) → hệ thống được xác nhận bằng dữ liệu thực tế (empirically validated) — hardening, vận hành phân phối, thương mại, và mở rộng quy mô.
-> From an architecturally validated platform → an empirically validated system — hardening, distribution operations, commerce, and scale.
+> **Version:** 1.1 · **Effective:** 2026-12-07 · **Supersedes:** `SOPHIA_2027_ROADMAP.md` (no version header — see Escrow MED-3 lineage note below)
+> **Product North Star (NON-NEGOTIABLE):** Sophia AI Factory is **STRICTLY an Autonomous AI Affiliate Video Factory ONLY**:
+> 1. **BYOK AI Video Studio** (script -> voice -> avatar/video render via OpenRouter / ElevenLabs / HeyGen / D-ID)
+> 2. **Short-Form Video Distribution** (YouTube Shorts, TikTok, Instagram Reels + `@Sophia_Bbot` Telegram ops)
+> 3. **Affiliate Link Attribution, Conversion Tracking & Payouts** (including Partner-Resell Kit)
+> 4. **SaaS Billing & Onboarding** (Setup Wizard, NOWPayments USDT primary, PayOS VN optional backup)
+>
+> **Vision:** Từ nền tảng sản xuất video affiliate AI đã được xác nhận kiến trúc → hệ thống Affiliate Video Factory được xác nhận bằng dữ liệu thực tế — hardening, vận hành phân phối video ngắn đa kênh, attribution & chi trả affiliate, và mở rộng quy mô multi-tenant.
+> From an architecturally validated AI affiliate video platform → an empirically validated Affiliate Video Factory — hardening, short-form video distribution operations, affiliate attribution & payouts, and multi-tenant scale.
 
 ---
 
 ## Lineage / Tổ tiên
 
-`SOPHIA_2027_ROADMAP.md` (effective 2026-08-22, **no explicit Version header** — this was Escrow MED-3 in the Sun Tzu plan-gate verdict lineage). 2028 roadmap adds the explicit `Version: 1.0` header to make lineage auditable. 2027 phases 0–10 are reclassified as **completed foundation** below; 2028 phases 1–4 are forward-looking with measurable exit criteria only.
+`SOPHIA_2027_ROADMAP.md` (effective 2026-08-22, **no explicit Version header** — this was Escrow MED-3 in the Sun Tzu plan-gate verdict lineage). 2028 roadmap adds the explicit `Version` header to make lineage auditable. Version 1.1 (2026-12-07) realigns all forward-looking phases strictly to **Affiliate AI Video Factory ONLY** and marks legacy off-mission drift as **OUT OF SCOPE / DEPRECATED**. 2027 phases 0–5 are reclassified as **historical foundation** below; 2028 phases 1–4 are forward-looking with measurable exit criteria only.
 
 ---
 
 ## Baseline / Cơ sở
 
-- **Production SHA:** `d7ba0c83` (2026-09-01, killer-test GREEN, escrows MED-3 + LOW-1 closed)
-- **Tests:** 8679 passed / 0 failed
-- **Deploy:** CF-direct, `https://sophia.agencyos.network`, SHA-verified
-- **Protected flows:** Setup Wizard, Telegram Bot @Sophia_Bbot, NOWPayments IPN — zero-diff vs baseline
+- **Production URL:** `https://sophia-ai-factory.agencyos-openclaw.workers.dev` (canonical Cloudflare Workers edge URL)
+- **Deploy Pipeline:** Automated GitHub Actions CI/CD (`.github/workflows/deploy.yml`), SHA-verified via `/api/version`
+- **Historical 2026-09-01 Baseline SHA:** `d7ba0c83` (killer-test GREEN, escrows MED-3 + LOW-1 closed, 8679 tests)
+- **Protected flows:** Setup Wizard (BYOK), Telegram Bot `@Sophia_Bbot`, NOWPayments IPN webhook -> tier activation — zero regressions allowed
 
 ---
 
@@ -52,10 +58,10 @@ Raise the platform from "architecturally validated" to "empirically validated" �
 - [x] **Governance docs** — `docs/INCIDENT_RESPONSE.md`, `docs/disaster-recovery.md`, `docs/apm-runbook.md`, `docs/observability-runbook.md`, `docs/ops-runbook.md` *(pre-existing, refresh status TBD in Phase 1)*
 - [x] **Escrow MED-3 closed** — insights.ts rewritten to read `creative_missions` status (source of truth) instead of non-existent `performance_events` event_type *(done 2026-09-01, `land/reality-loop/insights.ts:69-80`)*
 - [x] **Escrow LOW-1 closed** — `listFeedbackByMission` now workspace-scoped (`feedback-store.ts:209,216`)*(done 2026-09-01)*
-- [ ] **Sentry symbolication opt-in path** — `src/seed/observability/sentry-symbolication-opt-in.ts` *(NOT STARTED — Phase 3 hardening)*
-- [ ] **CF-native alert wrappers (3)** — circuit-breaker trip, billing anomaly, mission-abandon spike in `src/forest/alerts/` *(NOT STARTED — Phase 3 hardening)*
-- [ ] **Reality Loop emitter-health endpoint** — `src/app/api/reality-loop/health/route.ts` + `src/tree/performance/emitter-health.ts` *(NOT STARTED — Phase 3 hardening)*
-- [ ] **Constitution v2.0** — `docs/SOPHIA_2028_CONSTITUTION.md` *(NOT STARTED — Phase 1)*
+- [x] **Sentry symbolication opt-in path** — `apps/sophia-ai-factory/src/seed/observability/sentry-symbolication-opt-in.ts:1-60` + `src/seed/observability/__tests__/sentry-symbolication-opt-in.test.ts` *(verified in repo)*
+- [x] **CF-native alert wrappers (3)** — `src/forest/alerts/circuit-breaker-alert.ts`, `src/forest/alerts/billing-anomaly-alert.ts`, `src/forest/alerts/mission-abandon-alert.ts` + cron routes `src/app/api/cron/{circuit-breaker-scan,billing-anomaly-scan,mission-abandon-scan}/route.ts` + `src/forest/alerts/__tests__/alert-throttle.test.ts` *(verified in repo; dedicated unit tests for billing-anomaly & mission-abandon remain open in Phase 1)*
+- [x] **Reality Loop emitter-health endpoint** — `src/app/api/reality-loop/health/route.ts:1-30` + `src/tree/performance/emitter-health.ts` + `src/tree/performance/__tests__/emitter-health.test.ts` *(verified in repo)*
+- [x] **Constitution v2.0 -> v2.1** — `docs/SOPHIA_2028_CONSTITUTION.md` *(ratified v2.0 2026-09-01, realigned to Affiliate-Video-Only v2.1 2026-12-07)*
 
 ### Dependencies
 - 2027 phases 0–10 complete (evidence-backed below)
@@ -96,15 +102,15 @@ Củng cố nền tảng kỹ thuật: quan sát khả nụng hoàn chỉnh, c�
 Solidify the technical foundation: complete observability, automated alerting, operations governance, and stable Reality Loop measurement.
 
 ### Deliverables
-- [ ] **Sentry symbolication opt-in** — sourcemap upload only when `SENTRY_AUTH_TOKEN` present; skip (not error) when absent
-- [ ] **CF-native alert wrappers (3)** — circuit-breaker trip, billing anomaly (>3× median spend), mission-abandon spike (>20% rate); reuse `tree/alerts/createRealtimeAlert` → `user_alerts` D1 table
-- [ ] **Reality Loop emitter-health endpoint** — public (status only) + authenticated (per-event wired/deferred/lag counts)
-- [ ] **Governance docs refresh** — `INCIDENT_RESPONSE.md`, `disaster-recovery.md`, `apm-runbook.md` updated to 2028 baseline
-- [ ] **Constitution v2.0** — `docs/SOPHIA_2028_CONSTITUTION.md` (vision, product doctrine, architecture principles, layer governance)
-- [ ] **Reality Loop emitter-lag metric** — wired emitters report `now - last-emitted-at`; stale detection > 24h
-- [ ] **Alert throttle tests** — assert 1 alert/service/15min KV throttle suppresses duplicates
-- [ ] **Billing anomaly tests** — assert fires when spend > 3× median, no fire when normal
-- [ ] **Mission-abandon spike tests** — assert fires when abandon rate > 20%
+- [x] **Sentry symbolication opt-in** — `src/seed/observability/sentry-symbolication-opt-in.ts` + `sentry-symbolication-opt-in.test.ts`: sourcemap upload only when `SENTRY_AUTH_TOKEN` present; skip (not error) when absent
+- [x] **CF-native alert wrappers (3)** — `src/forest/alerts/{circuit-breaker-alert,billing-anomaly-alert,mission-abandon-alert}.ts` wired into `src/app/api/cron/*-scan/route.ts`
+- [x] **Reality Loop emitter-health endpoint** — `src/app/api/reality-loop/health/route.ts` (public status + authenticated `HEALTH_TOKEN` component view)
+- [ ] **Governance docs refresh** — `INCIDENT_RESPONSE.md`, `disaster-recovery.md`, `apm-runbook.md` updated to 2028 baseline *(still dated 2026-05/06)*
+- [x] **Constitution v2.0 / v2.1** — `docs/SOPHIA_2028_CONSTITUTION.md` (Affiliate-Video-Only vision, product doctrine, architecture principles, layer governance)
+- [x] **Reality Loop emitter-lag metric** — `src/tree/performance/emitter-health.ts` + `emitter-health.test.ts` report lag & stale detection
+- [x] **Alert throttle tests** — `src/forest/alerts/__tests__/alert-throttle.test.ts` asserts KV throttle suppresses duplicates
+- [ ] **Billing anomaly unit tests** — dedicated unit test file for `src/forest/alerts/billing-anomaly-alert.ts`
+- [ ] **Mission-abandon spike unit tests** — dedicated unit test file for `src/forest/alerts/mission-abandon-alert.ts`
 
 ### Dependencies
 - Phase 0 exit criteria met
@@ -131,149 +137,149 @@ Solidify the technical foundation: complete observability, automated alerting, o
 
 ---
 
-## Phase 2 — Distribution Operations (2027-Q1)
+## Phase 2 — Short-Form Video Distribution Operations (2027-Q1)
 
 ### Muc Tieu / Objective
-Vận hành hệ thống phân phối nội dung đa kênh ổn định — từ production graph đến publish thực tế.
-Operate the multi-channel content distribution system reliably — from production graph to actual publish.
+Vận hành hệ thống phân phối video ngắn đa kênh ổn định — từ BYOK AI Video Studio đến publish thực tế trên YouTube Shorts, TikTok, Instagram Reels và điều phối qua `@Sophia_Bbot`.
+Operate the short-form affiliate video distribution system reliably — from BYOK AI Video Studio to live publishing on YouTube Shorts, TikTok, Instagram Reels, and `@Sophia_Bbot` Telegram ops.
 
 ### Deliverables
-- [ ] **Distribution adapter hardening** — YouTube, TikTok, Instagram, Facebook adapters with retry + circuit breaker
-- [ ] **Publish pipeline monitoring** — track publish success rate, latency, failure taxonomy per channel
-- [ ] **Audience intelligence v1** — audience analysis + targeting engine (≥ 3 major markets)
-- [ ] **Distribution analytics dashboard** — per-channel performance, reach, engagement metrics
-- [ ] **Cross-channel deduplication** — prevent duplicate publishes across platforms
+- [ ] **Short-form video adapter hardening** — YouTube Shorts, TikTok, Instagram Reels adapters (plus `@Sophia_Bbot` Telegram ops) with retry + circuit breaker
+- [ ] **Publish pipeline monitoring** — track video publish success rate, latency, failure taxonomy per short-form channel
+- [ ] **Affiliate audience targeting v1** — short-form video hook/retention & market targeting (≥ 3 major markets)
+- [ ] **Video distribution analytics dashboard** — per-channel views, retention, affiliate click-through metrics
+- [ ] **Cross-channel video deduplication** — prevent duplicate video publishes across YT Shorts / TikTok / IG Reels
 
 ### Dependencies
 - Phase 1 hardening complete
-- Production graph stable (3 templates: article-factory, video-brief, repurpose-derivative)
-- Distribution-fanout.ts operational
+- BYOK AI Video Studio pipeline stable (script -> voice -> avatar/video render via OpenRouter / ElevenLabs / HeyGen / D-ID)
+- Social direct publisher (`src/tree/social/publisher/platform-adapters.ts`) & Inngest publish jobs operational
 
 ### Risks
 - R1: Platform API changes break adapters → adapter abstraction layer + circuit breaker
-- R2: Rate limiting across platforms → per-channel rate limiter + backoff
-- R3: Content policy violations per platform → pre-publish policy check
+- R2: Rate limiting across platforms → per-channel rate limiter + organic pacing engine
+- R3: Content policy violations per platform → pre-publish FTC `#ad` / disclosure check
 
 ### KPIs
 - Publish success rate > 95%
-- Distribution to ≥ 4 platforms
+- Distribution across all 3 core short-form video platforms (YouTube Shorts, TikTok, Instagram Reels) + `@Sophia_Bbot`
 - Publish latency < 30s (p95)
-- 0 cross-channel duplicate publishes
+- 0 cross-channel duplicate video publishes
 
 ### Exit Criteria
-- ≥ 4 distribution adapters operational with circuit breaker
+- YouTube Shorts, TikTok, and Instagram Reels adapters operational with circuit breaker
 - Publish pipeline monitoring live
-- Audience intelligence covers ≥ 3 major markets
-- Distribution analytics dashboard operational
+- Audience targeting covers ≥ 3 major markets
+- Video distribution analytics dashboard operational
 
 ---
 
-## Phase 3 — Commerce (2027-Q2)
+## Phase 3 — Affiliate Attribution, Conversion Tracking & Payouts (2027-Q2)
 
 ### Muc Tieu / Objective
-Kết nối hệ thống sáng tạo với thương mại — từ nội dung đến monetization có thể đo lường được.
-Connect creative systems to commerce — from content to measurable monetization.
+Kết nối nhà máy video AI với doanh thu affiliate — từ video ngắn đến link tracking, ghi nhận chuyển đổi, Partner-Resell Kit, và chi trả USDT tự động.
+Connect the AI video factory to affiliate revenue — from short-form videos to link attribution, conversion tracking, Partner-Resell Kit, and automated USDT payouts.
 
 ### Deliverables
-- [ ] **Revenue event pipeline** — event-driven revenue tracking (ad revenue, sponsorships, affiliate)
-- [ ] **Commerce interfaces v1** — e-commerce integration for digital products
-- [ ] **Creative Economics v2** — ROI modeling for creative investments (validated against actual revenue)
-- [ ] **Billing consolidation** — multi-tier support (BASIC/PREMIUM/ENTERPRISE/MASTER) with usage metering
-- [ ] **Revenue attribution** — tie revenue events back to missions + creative outputs
+- [ ] **Affiliate conversion & revenue event pipeline** — signed postback/webhook ingestion for affiliate networks (TikTok Shop, ClickBank, Awin, AccessTrade, Amazon)
+- [ ] **Partner-Resell Kit & affiliate attribution v1** — tenant-scoped affiliate link generation, click-to-conversion attribution, and commission ledger reconciliation
+- [ ] **Video-to-Affiliate ROI v2** — per-video cost vs. verified affiliate commission ROI modeling
+- [ ] **SaaS billing consolidation** — 4-tier support (BASIC/PREMIUM/ENTERPRISE/MASTER) via NOWPayments USDT primary + PayOS VN optional backup with usage metering
+- [ ] **Automated affiliate payout operations** — 14-day clawback enforcement, payout batches, and NOWPayments USDT mass-payout reconciliation
 
 ### Dependencies
-- Phase 2 distribution operations stable
+- Phase 2 short-form video distribution operations stable
 - NOWPayments + PayOS billing operational
-- Economic snapshot writer (mig 0263) stable
+- Economic snapshot writer (mig 0263) & commission ledger stable
 
 ### Risks
-- R1: Revenue tracking accuracy hard to validate → reconcile against platform reports monthly
-- R2: Privacy regulations vary by region → workspace-scoped data + regional compliance
-- R3: Attribution complexity (multi-touch) → start with last-touch, iterate
+- R1: Affiliate network postback accuracy → reconcile against network reports monthly
+- R2: Privacy & tenant boundaries → strict `tenant_id` / `user_id` isolation on all affiliate & payout queries
+- R3: Attribution complexity → deterministic last-touch click-ID attribution first, iterate
 
 ### KPIs
-- Revenue event accuracy > 95% (vs platform reports)
-- Billing system handles 4 tiers without manual intervention
-- Creative ROI model validated against ≥ 3 months actual revenue
-- Revenue attribution covers ≥ 80% of tracked revenue
+- Affiliate conversion attribution accuracy > 95% (vs network reports)
+- Billing system handles 4 tiers via NOWPayments/PayOS without manual intervention
+- Video-to-Affiliate ROI model validated against ≥ 3 months actual conversions
+- Revenue attribution covers ≥ 80% of tracked affiliate commissions
 
 ### Exit Criteria
-- Revenue pipeline operational with ≥ 3 revenue sources
-- Commerce interfaces handle digital product sales
-- Billing consolidation complete (4 tiers)
-- Creative economics model validated against actual revenue
+- Affiliate conversion pipeline operational with verified HMAC/signed postbacks
+- Partner-Resell Kit & commission ledger reconciled end-to-end
+- Billing consolidation complete (4 tiers, NOWPayments primary + PayOS backup)
+- Video-to-Affiliate ROI validated against actual affiliate revenue
 
 ---
 
-## Phase 4 — Scale (2027-Q3/Q4)
+## Phase 4 — Multi-Tenant Scale (2027-Q3/Q4)
 
 ### Muc Tieu / Objective
-Mở rộng quy mô — multi-tenant, hiệu năng, và ecosystem APIs.
-Scale the platform — multi-tenant, performance, and ecosystem APIs.
+Mở rộng quy mô — multi-tenant isolation nghiêm ngặt, hiệu năng, và public affiliate-video APIs.
+Scale the Affiliate Video Factory — strict multi-tenant isolation, performance, and public video/affiliate APIs.
 
 ### Deliverables
-- [ ] **Multi-tenant scaling** — support multiple organizations/creators with data isolation
-- [ ] **Performance optimization** — p95 response time < 200ms, throughput ≥ 100 concurrent missions
-- [ ] **Ecosystem APIs v1** — public APIs for third-party integrations (documented + versioned)
-- [ ] **Template library expansion** — ≥ 10 creator/business templates
+- [ ] **Multi-tenant scaling** — support multiple affiliate video operators/agencies with strict tenant data isolation
+- [ ] **Performance optimization** — p95 response time < 200ms, throughput ≥ 100 concurrent video jobs
+- [ ] **Affiliate-Video APIs v1** — versioned, tenant-scoped public APIs for video generation, short-form publish, and affiliate reporting
+- [ ] **Affiliate video blueprint expansion** — ≥ 10 proven short-form affiliate video script/hook blueprints
 - [ ] **Observability maturity** — mature monitoring, alerting, governance policies
 
 ### Dependencies
-- Phase 3 commerce stable
+- Phase 3 affiliate revenue & payout operations stable
 - All previous phases exit criteria met
 - Infrastructure scaling ready (CF Workers + D1 + R2 + KV)
 
 ### Risks
-- R1: Multi-tenant complexity increases exponentially → strict data isolation testing
-- R2: Public API requires extensive documentation + versioning → API-first design
+- R1: Multi-tenant complexity increases exponentially → strict data isolation regression tests
+- R2: Public API requires strict auth + Zod validation → API-first schema enforcement
 - R3: Performance degradation at scale → load testing + circuit breaker tuning
 
 ### KPIs
 - Multi-tenant supports ≥ 100 concurrent organizations
 - System response time < 200ms (p95)
 - Public API uptime > 99.9%
-- Template library covers ≥ 10 creator types
-- 0 data leakage incidents across tenants
+- Video blueprint library covers ≥ 10 affiliate niches
+- 0 cross-tenant data leakage incidents
 
 ### Exit Criteria
-- Multi-tenant isolated (no data leakage)
-- Performance targets met (p95 < 200ms, ≥ 100 concurrent missions)
+- Multi-tenant isolated (0 cross-tenant leakage, regression-tested)
+- Performance targets met (p95 < 200ms, ≥ 100 concurrent video jobs)
 - Public API documented + tested + versioned
-- Template library validated by ≥ 3 real creators
+- Video blueprint library validated by ≥ 3 real affiliate operators
 - Observability + governance policies enforced
 
 ---
 
-## 2027 Phases — Completed Foundation / Nền tảng đã hoàn thành
+## 2027 Phases — Historical Foundation / Nền tảng lịch sử
 
-> SOPHIA_2027_ROADMAP.md khai báo 6 giai đoạn (0–5). Tất cả đã ship với bằng chứng (evidence-backed).
-> SOPHIA_2027_ROADMAP.md declares 6 phases (0–5). All shipped with evidence-backed proof.
+> SOPHIA_2027_ROADMAP.md khai báo 6 giai đoạn (0–5). Ghi nhận dưới đây là bằng chứng lịch sử; mọi phạm vi ngoài Affiliate Video Factory (commerce storefront, blog/article-factory, text social networks) đã bị đóng băng và đánh dấu **DEPRECATED / OUT OF SCOPE** từ v1.1 (2026-12-07).
+> SOPHIA_2027_ROADMAP.md declared 6 phases (0–5). Recorded below as historical evidence; all off-mission scope outside Affiliate Video Factory (e-commerce storefronts, blog/article-factory, text social networks) is frozen and marked **DEPRECATED / OUT OF SCOPE** as of v1.1 (2026-12-07).
 
 | Phase | Period | Focus | Status | Evidence |
 |-------|--------|-------|--------|----------|
 | 0 | 2026-08 | Recon + Constitution | ✅ Complete | `REPO_RECONNAISSANCE_2026-08-17.md`, `SOPHIA_2027_CONSTITUTION.md v1.1`, `SOPHIA_2027_ROADMAP.md` Step B/C/D ✅ |
-| 1 | 2026-Q3/Q4 | Creative Foundation | ✅ Complete | SHA `1df573d8` (Sophia 2027 Phase 1 Domain Shipped) — identity/memory/mission/agent-protocol models |
-| 2 | 2027-Q1 | Creative Intelligence | ✅ Complete | SHA `7f0b33347` — signals/trend/graphs/experiment-rescue, migs 0254-0256, 8213 tests |
-| 3 | 2027-Q2 | Autonomous Factory | ✅ Complete | SHA `90bb9d0e` — production graph engine + graph agents + runner wiring (`production-graph-runner.ts`); approval gates, autonomy levels, retry/resume shipped in same phase |
-| 4 | 2027-Q3 | Distribution + Commerce | ✅ Complete | SHA `fd37f3534` — distribution adapters (YouTube/TikTok/Instagram/X/Bluesky/Reddish/Threads/Facebook), audience engine, revenue ingestion, commerce, migs 0258-0261, 8546 tests, COMMERCE.md |
-| 5 | 2027-Q4 | Creative Economy OS | ✅ Complete | Phase 4 distribution + creative economics (`fd37f3534`); Reality Loop v1 (13 canonical events, 11 wired), Killer Test (8679 tests), design-partner bundles, economic snapshot (mig 0262+0263) |
+| 1 | 2026-Q3/Q4 | Domain Foundation | ✅ Complete | SHA `1df573d8` — identity/memory/mission/agent-protocol models |
+| 2 | 2027-Q1 | Signal & Experiment Foundation | ✅ Complete | SHA `7f0b33347` — signals/trend/graphs/experiment-rescue, migs 0254-0256, 8213 tests |
+| 3 | 2027-Q2 | Autonomous Production Pipeline | ✅ Complete | SHA `90bb9d0e` — production graph engine + runner wiring (`production-graph-runner.ts`), approval gates, autonomy levels |
+| 4 | 2027-Q3 | Distribution + Revenue Ingestion | ✅ Complete *(off-mission adapters/commerce frozen)* | SHA `fd37f3534` — YT/TikTok/IG adapters kept active; X/Bluesky/Threads/Facebook & generic commerce frozen as OUT OF SCOPE |
+| 5 | 2027-Q4 | Reality Loop & Hardening *(legacy "Creative Economy OS" label retired)* | ✅ Complete | Reality Loop v1 (13 canonical events, 11 wired), Killer Test (8679 tests), economic snapshot (mig 0262+0263) |
 
 ---
 
-## NON-GOALS / Không phải mục tiêu (binding)
+## NON-GOALS & OUT OF SCOPE / DEPRECATED (binding)
 
-> Những gì 2028 roadmap KHÔNG làm. Không ngoại trừ.
-> What the 2028 roadmap does NOT do. No exceptions.
+> Những gì Sophia AI Factory KHÔNG làm và KHÔNG mở rộng. Không ngoại trừ.
+> What Sophia AI Factory does NOT build, promote, or expand. No exceptions.
 
-- ❌ **No new product feature** — hardening + measurement only in Phase 0–1
-- ❌ **No marketplace** — no creator marketplace, no exchange
-- ❌ **No new agent framework** — reuse existing `agent-protocol/` + `graph-agents.ts`
-- ❌ **No new memory system** — reuse existing `CreativeMemoryStore` (validated 8/8)
+- ❌ **OUT OF SCOPE / DEPRECATED: Generic "Creative Economy OS" sprawl** — Sophia is strictly an Autonomous AI Affiliate Video Factory ONLY
+- ❌ **OUT OF SCOPE / DEPRECATED: Blog / `article-factory` publishing** — short-form affiliate video only, no long-form blogging or CMS
+- ❌ **OUT OF SCOPE / DEPRECATED: E-commerce digital-product storefronts** — affiliate link attribution & payouts only, no storefront/checkout builder
+- ❌ **OUT OF SCOPE / DEPRECATED: Shopify / WooCommerce / WordPress integrations** — permanently out of scope
+- ❌ **OUT OF SCOPE / DEPRECATED: B2B cold-lead scraping (Apollo / Hunter)** — legacy integrations frozen, never expand or promote
+- ❌ **OUT OF SCOPE / DEPRECATED: Mastodon & generic text social networks (X, Bluesky, Threads)** — distribute strictly to YouTube Shorts, TikTok, Instagram Reels + `@Sophia_Bbot`
+- ❌ **OUT OF SCOPE / DEPRECATED: Creator marketplaces / exchanges** — no marketplace, no exchange
 - ❌ **No operator-side credentials** — no-tech doctrine: operator manages PLATFORM ONLY
-- ❌ **No Shopify/WooCommerce yet** — commerce integrations deferred to Phase 3+
-- ❌ **No DB schema changes** — mig budget 0262+0263 already consumed; new needs require explicit approval
-- ❌ **No new orchestration engine** — Inngest + graph runner only
-- ❌ **No 20-platform integration** — focus on ≤ 4 core platforms in Phase 2
+- ❌ **No new orchestration engine** — Inngest + existing pipeline only
 
 ---
 

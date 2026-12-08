@@ -10,6 +10,7 @@ export interface TouchpointResolutionInput {
   partnerCode?: string;
   subId?: string;
   userId?: string;
+  tenantId?: string;
   ipHash?: string;
   userAgent?: string;
 }
@@ -28,15 +29,31 @@ export async function resolveAttributionTouchpoint(
 ): Promise<TouchpointResolutionResult> {
   const db = await getD1();
   if (!db) return { attributed: false };
+  const scopedTenantId = input.tenantId?.trim() || null;
 
-  // 1. Try resolving via specific attribution token
+  // 1. Try resolving via specific attribution token (enforce active partner + tenant scope)
   if (input.attributionToken) {
-    const referral = await db
-      .prepare(`SELECT r.id, r.partner_id, r.partner_code, r.created_at
-                FROM affiliate_referrals r
-                WHERE r.attribution_token = ?1 LIMIT 1`)
-      .bind(input.attributionToken)
-      .first<{ id: string; partner_id: string; partner_code: string; created_at: number }>();
+    const referral = scopedTenantId
+      ? await db
+          .prepare(
+            `SELECT r.id, r.partner_id, r.partner_code, r.created_at
+             FROM affiliate_referrals r
+             INNER JOIN affiliate_partners p ON p.id = r.partner_id
+             WHERE r.attribution_token = ? AND p.status = 'active' AND p.tenant_id = ?
+             LIMIT 1`,
+          )
+          .bind(input.attributionToken, scopedTenantId)
+          .first<{ id: string; partner_id: string; partner_code: string; created_at: number }>()
+      : await db
+          .prepare(
+            `SELECT r.id, r.partner_id, r.partner_code, r.created_at
+             FROM affiliate_referrals r
+             INNER JOIN affiliate_partners p ON p.id = r.partner_id
+             WHERE r.attribution_token = ? AND p.status = 'active'
+             LIMIT 1`,
+          )
+          .bind(input.attributionToken)
+          .first<{ id: string; partner_id: string; partner_code: string; created_at: number }>();
 
     if (referral && Date.now() - referral.created_at <= ATTRIBUTION_WINDOW_MS) {
       return {
@@ -48,12 +65,23 @@ export async function resolveAttributionTouchpoint(
     }
   }
 
-  // 2. Direct partner code fallback
+  // 2. Direct partner code fallback (enforce active partner + tenant scope)
   if (input.partnerCode) {
-    const partner = await db
-      .prepare('SELECT id, partner_code FROM affiliate_partners WHERE partner_code = ?1 AND status = "active" LIMIT 1')
-      .bind(input.partnerCode)
-      .first<{ id: string; partner_code: string }>();
+    const partner = scopedTenantId
+      ? await db
+          .prepare(
+            `SELECT id, partner_code FROM affiliate_partners
+             WHERE partner_code = ? AND status = 'active' AND tenant_id = ? LIMIT 1`,
+          )
+          .bind(input.partnerCode, scopedTenantId)
+          .first<{ id: string; partner_code: string }>()
+      : await db
+          .prepare(
+            `SELECT id, partner_code FROM affiliate_partners
+             WHERE partner_code = ? AND status = 'active' LIMIT 1`,
+          )
+          .bind(input.partnerCode)
+          .first<{ id: string; partner_code: string }>();
 
     if (partner) {
       return {

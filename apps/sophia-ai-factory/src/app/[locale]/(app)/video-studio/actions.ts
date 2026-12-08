@@ -182,7 +182,7 @@ export async function submitVideoGeneration(
     })
     const funding: MuApiFunding = { fund: 'byok', apiKey }
 
-    const result = await submitMediaJob(request, { fund: 'byok', apiKey }, authorize)
+    const result = await submitMediaJob(request, funding, authorize)
 
     if (!result.success || !result.job) {
       if (result.code === 'COST_AUTHORIZATION_REQUIRED' || result.code === 'COST_LIMIT_EXCEEDED') {

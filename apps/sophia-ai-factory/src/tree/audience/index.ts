@@ -11,3 +11,4 @@ export * from './targeting-engine';
 export * from './metrics-store';
 export * from './metrics-fetcher';
 export * from './persona-gender-resolver';
+export * from './affiliate-market-targeting';

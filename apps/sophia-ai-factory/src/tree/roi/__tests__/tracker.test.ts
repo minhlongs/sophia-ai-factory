@@ -26,7 +26,13 @@ CREATE TABLE IF NOT EXISTS roi_records (
 const { mockGetD1 } = vi.hoisted(() => ({ mockGetD1: vi.fn() }));
 vi.mock('@/seed/db/client', () => ({ getD1: mockGetD1 }));
 
-import { recordROI, getWorkspaceROI, getTopROIChannels } from '../tracker';
+import {
+  recordROI,
+  getWorkspaceROI,
+  getTopROIChannels,
+  computeRoiPercent,
+  sanitizeCents,
+} from '../tracker';
 
 function makeD1(db: InstanceType<typeof Database>) {
   return {
@@ -361,5 +367,172 @@ describe('getTopROIChannels', () => {
 
     expect(results).toHaveLength(1);
     expect(results[0]!.channel).toBe('tiktok');
+  });
+
+  it('excludes null/empty channels in SQL before applying LIMIT', async () => {
+    const d1 = createTestDb();
+    mockGetD1.mockResolvedValue(d1);
+
+    await d1
+      .prepare(
+        `INSERT INTO roi_records (id, workspace_id, entity_type, entity_id, revenue_cents, cost_cents, roi, channel, recorded_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind('r-null', 'ws-null-ch', 'mission', 'm-0', 99999, 100, 100, null, 1000)
+      .run();
+    await d1
+      .prepare(
+        `INSERT INTO roi_records (id, workspace_id, entity_type, entity_id, revenue_cents, cost_cents, roi, channel, recorded_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind('r-yt', 'ws-null-ch', 'mission', 'm-1', 1000, 500, 100, 'youtube', 1000)
+      .run();
+
+    const results = await getTopROIChannels('ws-null-ch', 1);
+    expect(results).toHaveLength(1);
+    expect(results[0]!.channel).toBe('youtube');
+  });
+
+  it('clamps non-finite and out-of-range limit values safely', async () => {
+    const d1 = createTestDb();
+    mockGetD1.mockResolvedValue(d1);
+
+    await d1
+      .prepare(
+        `INSERT INTO roi_records (id, workspace_id, entity_type, entity_id, revenue_cents, cost_cents, roi, channel, recorded_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind('r1', 'ws-clamp', 'mission', 'm-1', 1000, 500, 100, 'youtube', 1000)
+      .run();
+
+    expect(await getTopROIChannels('ws-clamp', Number.NaN)).toHaveLength(1);
+    expect(await getTopROIChannels('ws-clamp', -5)).toHaveLength(1);
+    expect(await getTopROIChannels('', 10)).toEqual([]);
+  });
+});
+
+describe('Phase 3C ROI v2 hardening — clawbacks, finite guards & multi-tenant isolation', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('sanitizeCents & computeRoiPercent never leak NaN, Infinity, or -0', () => {
+    expect(sanitizeCents(Number.NaN)).toBe(0);
+    expect(sanitizeCents(Number.POSITIVE_INFINITY)).toBe(0);
+    expect(sanitizeCents(Number.NEGATIVE_INFINITY)).toBe(0);
+    expect(sanitizeCents(-500, false)).toBe(0);
+    expect(sanitizeCents(-500, true)).toBe(-500);
+    expect(sanitizeCents(123.6)).toBe(124);
+
+    expect(computeRoiPercent(Number.NaN, 1000)).toBe(-100);
+    expect(computeRoiPercent(1000, Number.NaN)).toBe(100);
+    expect(computeRoiPercent(Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY)).toBe(0);
+    expect(computeRoiPercent(-500, 0)).toBe(-100);
+    expect(computeRoiPercent(500, -100)).toBe(100);
+    expect(Object.is(computeRoiPercent(0, 0), -0)).toBe(false);
+  });
+
+  it('applies clawbackCents deduction and persists net revenue accurately', async () => {
+    const d1 = createTestDb();
+    mockGetD1.mockResolvedValue(d1);
+
+    // Gross $10.00 (1000c) - $12.00 clawback (1200c) = -$2.00 (-200c) on $5.00 (500c) cost
+    // ROI = (-200 - 500) / 500 * 100 = -140%
+    const record = await recordROI({
+      workspaceId: 'ws-clawback',
+      entityType: 'asset',
+      entityId: 'vid-1',
+      revenueCents: 1000,
+      costCents: 500,
+      clawbackCents: 1200,
+      channel: 'youtube_shorts',
+      recordedAt: 1700000000000,
+    });
+
+    expect(record.revenueCents).toBe(-200);
+    expect(record.costCents).toBe(500);
+    expect(record.roi).toBe(-140);
+    expect(Number.isFinite(record.roi)).toBe(true);
+  });
+
+  it('rejects empty/whitespace workspaceId or entityId', async () => {
+    mockGetD1.mockResolvedValue(createTestDb());
+
+    await expect(
+      recordROI({
+        workspaceId: '   ',
+        entityType: 'asset',
+        entityId: 'vid-1',
+        revenueCents: 100,
+        costCents: 50,
+        recordedAt: Date.now(),
+      }),
+    ).rejects.toThrow('workspaceId and entityId are required');
+  });
+
+  it('strictly isolates Tenant A and Tenant B ROI aggregates and top channels', async () => {
+    const d1 = createTestDb();
+    mockGetD1.mockResolvedValue(d1);
+
+    await recordROI({
+      workspaceId: 'tenant_a',
+      entityType: 'asset',
+      entityId: 'a-vid-1',
+      revenueCents: 5000,
+      costCents: 1000,
+      channel: 'youtube',
+      recordedAt: 1700000001000,
+    });
+    await recordROI({
+      workspaceId: 'tenant_b',
+      entityType: 'asset',
+      entityId: 'b-vid-1',
+      revenueCents: 99000,
+      costCents: 1000,
+      channel: 'tiktok',
+      recordedAt: 1700000002000,
+    });
+
+    const aggA = await getWorkspaceROI('tenant_a');
+    const aggB = await getWorkspaceROI('tenant_b');
+    const channelsA = await getTopROIChannels('tenant_a');
+    const channelsB = await getTopROIChannels('tenant_b');
+
+    expect(aggA?.totalRevenueCents).toBe(5000);
+    expect(aggA?.unitCount).toBe(1);
+    expect(aggB?.totalRevenueCents).toBe(99000);
+    expect(aggB?.unitCount).toBe(1);
+
+    expect(channelsA.map((c) => c.channel)).toEqual(['youtube']);
+    expect(channelsB.map((c) => c.channel)).toEqual(['tiktok']);
+    expect(await getWorkspaceROI('   ')).toBeNull();
+  });
+
+  it('computes consistent zero-cost ROI in getWorkspaceROI for free revenue and clawbacks', async () => {
+    const d1 = createTestDb();
+    mockGetD1.mockResolvedValue(d1);
+
+    await recordROI({
+      workspaceId: 'ws-free',
+      entityType: 'asset',
+      entityId: 'v-free',
+      revenueCents: 2500,
+      costCents: 0,
+      channel: 'youtube',
+      recordedAt: 1700000001000,
+    });
+    await recordROI({
+      workspaceId: 'ws-claw',
+      entityType: 'asset',
+      entityId: 'v-claw',
+      revenueCents: 0,
+      costCents: 0,
+      clawbackCents: 800,
+      channel: 'tiktok',
+      recordedAt: 1700000001000,
+    });
+
+    expect((await getWorkspaceROI('ws-free'))?.roi).toBe(100);
+    expect((await getWorkspaceROI('ws-claw'))?.roi).toBe(-100);
   });
 });

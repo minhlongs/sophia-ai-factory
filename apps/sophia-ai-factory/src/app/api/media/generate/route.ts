@@ -56,46 +56,43 @@ function isPaidMediaTier(tier: unknown): tier is Exclude<Tier, 'BASIC'> {
   return typeof tier === 'string' && Object.hasOwn(TIER_RANK, tier) && tier !== 'BASIC'
 }
 
-export async function POST(req: NextRequest) {
-  const user = await getCurrentUser()
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+type GenerateMediaPayload = z.infer<typeof generateSchema>
+type D1Handle = NonNullable<Awaited<ReturnType<typeof getD1>>>
+type SubmittedJob = NonNullable<Awaited<ReturnType<typeof submitMediaJob>>['job']>
+
+async function parseAndValidateMediaRequest(
+  req: NextRequest,
+  userId: string,
+): Promise<
+  | { ok: false; response: NextResponse }
+  | { ok: true; tenantId: string; tier: Exclude<Tier, 'BASIC'>; data: GenerateMediaPayload; apiKey: string; d1: D1Handle }
+> {
+  const orgResult = await requireOrgMembership(userId)
+  if (!orgResult.authorized) {
+    return { ok: false, response: NextResponse.json({ error: 'Forbidden: user is not a member of any organization', code: 'ORG_MEMBERSHIP_REQUIRED' }, { status: 403 }) }
   }
 
+  const tier = await resolveUserTier(userId)
+  if (!isPaidMediaTier(tier)) {
+    return { ok: false, response: NextResponse.json({ error: 'Media generation requires PREMIUM or higher tier', code: 'TIER_GATE' }, { status: 403 }) }
+  }
+
+  let body: unknown
   try {
-    const orgResult = await requireOrgMembership(user.id)
-    if (!orgResult.authorized) {
-      return NextResponse.json({ error: 'Forbidden: user is not a member of any organization', code: 'ORG_MEMBERSHIP_REQUIRED' }, { status: 403 })
-    }
-    const tenantId = orgResult.orgId
+    body = await req.json()
+  } catch {
+    return { ok: false, response: NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 }) }
+  }
+  const parsed = generateSchema.safeParse(body)
+  if (!parsed.success) {
+    return { ok: false, response: NextResponse.json({ error: 'Invalid request', details: parsed.error.flatten().fieldErrors }, { status: 400 }) }
+  }
 
-    const tier = await resolveUserTier(user.id)
-    if (!isPaidMediaTier(tier)) {
-      return NextResponse.json(
-        { error: 'Media generation requires PREMIUM or higher tier', code: 'TIER_GATE' },
-        { status: 403 },
-      )
-    }
-
-    let body: unknown
-    try {
-      body = await req.json()
-    } catch {
-      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
-    }
-    const parsed = generateSchema.safeParse(body)
-
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: 'Invalid request', details: parsed.error.flatten().fieldErrors },
-        { status: 400 },
-      )
-    }
-
-    const { type, model } = parsed.data
-
-    if (type === 'image') {
-      return NextResponse.json(
+  const { type, model } = parsed.data
+  if (type === 'image') {
+    return {
+      ok: false,
+      response: NextResponse.json(
         {
           error:
             'Image generation is not available on this endpoint. ' +
@@ -103,159 +100,129 @@ export async function POST(req: NextRequest) {
             `e.g. "fal-ai/flux-schnell" (requested model: "${model}").`,
         },
         { status: 403 },
-      )
+      ),
     }
+  }
 
-    if (!isModelSupported(type as MediaType, model)) {
-      return NextResponse.json(
-        {
-          error: `Model "${model}" not supported for type "${type}"`,
-          supported: SUPPORTED_MODELS[type as MediaType],
-        },
-        { status: 400 },
-      )
+  if (!isModelSupported(type as MediaType, model)) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: `Model "${model}" not supported for type "${type}"`, supported: SUPPORTED_MODELS[type as MediaType] }, { status: 400 }),
     }
+  }
 
-    const rawApiKey = await resolveUserApiKey(user.id, 'muapi')
-    const apiKey = typeof rawApiKey === 'string' ? rawApiKey.trim() : ''
-    if (!apiKey) {
-      return NextResponse.json(
-        {
-          error: 'MuAPI API key not configured. Add your MuAPI key in the Setup Wizard.',
-          code: 'NO_API_KEY',
-        },
-        { status: 422 },
-      )
+  const rawApiKey = await resolveUserApiKey(userId, 'muapi')
+  const apiKey = typeof rawApiKey === 'string' ? rawApiKey.trim() : ''
+  if (!apiKey) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: 'MuAPI API key not configured. Add your MuAPI key in the Setup Wizard.', code: 'NO_API_KEY' }, { status: 422 }),
     }
+  }
 
-    // Closed before quota reservation: require an authoritative positive USD quote.
-    // Client prices/approval, BYOK ownership and MCU quota cannot authorize external spend.
-    const estimatedCostUsd = await estimateMuApiCost(type, model, parsed.data.duration, parsed.data)
-    if (estimatedCostUsd === undefined) {
-      return NextResponse.json({ error: 'Trusted MuAPI pricing and spending authorization required',
-        code: 'COST_AUTHORIZATION_REQUIRED' }, { status: 403 })
+  const estimatedCostUsd = await estimateMuApiCost(type, model, parsed.data.duration, parsed.data)
+  if (estimatedCostUsd === undefined) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: 'Trusted MuAPI pricing and spending authorization required', code: 'COST_AUTHORIZATION_REQUIRED' }, { status: 403 }),
     }
+  }
 
-    const d1 = await getD1()
-    if (!d1) {
-      logger.error('[media/generate] D1 unavailable before job submission')
-      return NextResponse.json(
-        { error: 'Failed to record job', code: 'DB_ERROR' },
-        { status: 500 },
-      )
+  const d1 = await getD1()
+  if (!d1) {
+    logger.error('[media/generate] D1 unavailable before job submission')
+    return { ok: false, response: NextResponse.json({ error: 'Failed to record job', code: 'DB_ERROR' }, { status: 500 }) }
+  }
+
+  return { ok: true, tenantId: orgResult.orgId, tier, data: parsed.data, apiKey, d1 }
+}
+
+async function persistSubmittedMediaJob(
+  d1: D1Handle,
+  userId: string,
+  prompt: string,
+  job: SubmittedJob,
+): Promise<NextResponse | null> {
+  const nowSec = Math.floor(Date.now() / 1000)
+  const pendingResponse = () =>
+    NextResponse.json(
+      {
+        error: 'Provider accepted the job, but persistence is pending. Keep the job ID for reconciliation.',
+        code: 'JOB_ACCEPTED_PERSISTENCE_PENDING',
+        jobId: job.id,
+        status: job.status,
+      },
+      { status: 202 },
+    )
+
+  try {
+    const insertResult = (await withD1Retry(() =>
+      d1
+        .prepare(
+          'INSERT INTO media_jobs (id, user_id, type, model, prompt, status, provider, cost_classification, created_at, requested_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)',
+        )
+        .bind(job.id, userId, job.type, job.model, prompt, job.status, 'muapi', CostClassification.UNMETERED, nowSec, nowSec)
+        .run(),
+    )) as { success?: boolean } | null | undefined
+
+    if (insertResult && insertResult.success === false) {
+      logger.error('[media/generate] media_jobs insert returned unsuccessful result', { userId, jobId: job.id, type: job.type, model: job.model })
+      return pendingResponse()
     }
+    return null
+  } catch (dbErr) {
+    logger.error('[media/generate] media_jobs insert failed', { userId, jobId: job.id, type: job.type, model: job.model, error: toError(dbErr).message })
+    return pendingResponse()
+  }
+}
 
+export async function POST(req: NextRequest) {
+  const user = await getCurrentUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  try {
+    const validated = await parseAndValidateMediaRequest(req, user.id)
+    if (!validated.ok) return validated.response
+
+    const { tenantId, tier, data, apiKey, d1 } = validated
     let videoSlotReserved = false
-    if (type === 'video') {
+    if (data.type === 'video') {
       const reservation = await reserveVideoSlot(user.id, tier)
       if (!reservation.reserved) {
         return NextResponse.json(
-          {
-            error: 'Video quota exceeded. Please upgrade your plan or wait for quota reset.',
-            code: 'QUOTA_EXCEEDED',
-            used: reservation.used,
-            limit: reservation.limit,
-            resetsAt: reservation.resetAt,
-          },
+          { error: 'Video quota exceeded. Please upgrade your plan or wait for quota reset.', code: 'QUOTA_EXCEEDED', used: reservation.used, limit: reservation.limit, resetsAt: reservation.resetAt },
           { status: 429 },
         )
       }
       videoSlotReserved = true
     }
 
-    // Authorized spend grant before any provider call. Idempotency key binds
-    // the grant to user + tenant + job, preventing replay/double reservation.
     const jobIdForGrant = crypto.randomUUID()
     const authorize = createMuApiSpendAuthorizer(user.id, tenantId, jobIdForGrant, 'muapi', {
       idempotencyKey: `media:generate:${user.id}:${tenantId}:${jobIdForGrant}`,
       resolvePrice: (request: Readonly<MediaGenerationRequest>) => estimateMuApiCost(request.type as MediaType, request.model, request.duration, request),
     })
 
-    const result = await submitMediaJob(parsed.data, { fund: 'byok', apiKey }, authorize)
-
+    const result = await submitMediaJob(data, { fund: 'byok', apiKey }, authorize)
     if (!result.success || !result.job) {
       if (videoSlotReserved) {
         try {
           await releaseVideoSlot(user.id)
         } catch (releaseError) {
-          logger.error('[media/generate] Failed to release video quota after provider rejection', {
-            userId: user.id,
-            error: toError(releaseError).message,
-          })
+          logger.error('[media/generate] Failed to release video quota after provider rejection', { userId: user.id, error: toError(releaseError).message })
         }
       }
-      if (result.code === 'COST_AUTHORIZATION_REQUIRED' || result.code === 'COST_LIMIT_EXCEEDED') {
-        return NextResponse.json(
-          {
-            error: result.error || 'Trusted MuAPI pricing and spending authorization required',
-            code: result.code,
-          },
-          { status: 403 },
-        )
-      }
+      const isCostRejection = result.code === 'COST_AUTHORIZATION_REQUIRED' || result.code === 'COST_LIMIT_EXCEEDED'
       return NextResponse.json(
-        { error: result.error || 'Generation failed' },
-        { status: 502 },
+        isCostRejection
+          ? { error: result.error || 'Trusted MuAPI pricing and spending authorization required', code: result.code }
+          : { error: result.error || 'Generation failed' },
+        { status: isCostRejection ? 403 : 502 },
       )
     }
 
-    const nowSec = Math.floor(Date.now() / 1000)
-    try {
-      const insertResult = (await withD1Retry(() =>
-        d1
-          .prepare(
-            'INSERT INTO media_jobs (id, user_id, type, model, prompt, status, provider, cost_classification, created_at, requested_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)',
-          )
-          .bind(
-            result.job!.id,
-            user.id,
-            result.job!.type,
-            result.job!.model,
-            parsed.data.prompt,
-            result.job!.status,
-            'muapi',
-            CostClassification.UNMETERED,
-            nowSec,
-            nowSec,
-          )
-          .run(),
-      )) as { success?: boolean } | null | undefined
-
-      if (insertResult && insertResult.success === false) {
-        logger.error('[media/generate] media_jobs insert returned unsuccessful result', {
-          userId: user.id,
-          jobId: result.job.id,
-          type: result.job.type,
-          model: result.job.model,
-        })
-        return NextResponse.json(
-          {
-            error: 'Provider accepted the job, but persistence is pending. Keep the job ID for reconciliation.',
-            code: 'JOB_ACCEPTED_PERSISTENCE_PENDING',
-            jobId: result.job.id,
-            status: result.job.status,
-          },
-          { status: 202 },
-        )
-      }
-    } catch (dbErr) {
-      logger.error('[media/generate] media_jobs insert failed', {
-        userId: user.id,
-        jobId: result.job.id,
-        type: result.job.type,
-        model: result.job.model,
-        error: toError(dbErr).message,
-      })
-      return NextResponse.json(
-        {
-          error: 'Provider accepted the job, but persistence is pending. Keep the job ID for reconciliation.',
-          code: 'JOB_ACCEPTED_PERSISTENCE_PENDING',
-          jobId: result.job.id,
-          status: result.job.status,
-        },
-        { status: 202 },
-      )
-    }
+    const pendingErr = await persistSubmittedMediaJob(d1, user.id, data.prompt, result.job)
+    if (pendingErr) return pendingErr
 
     return NextResponse.json({
       jobId: result.job.id,

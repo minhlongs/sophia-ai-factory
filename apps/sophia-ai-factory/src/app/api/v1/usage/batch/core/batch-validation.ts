@@ -23,7 +23,7 @@ type BatchValidationResult = {
 };
 
 export async function validateBatchRequest(request: NextRequest): Promise<BatchValidationResult> {
-  const requestId = `batch_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+  const requestId = `batch_${crypto.randomUUID()}`;
 
   // Step 1: Validate API key
   const apiKey = request.headers.get('x-api-key');

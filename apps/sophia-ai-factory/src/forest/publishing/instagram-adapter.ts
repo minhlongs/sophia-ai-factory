@@ -1,7 +1,7 @@
 import type { PlatformAdapter, PublishParams, PublishResult } from './platform-adapter';
 import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
-import { classifyError, classifyHttpStatus, FailureKind } from '@/seed/types/failure-kind';
+import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind';
 import { shouldThrottleInstagramPublish } from '@/tree/publishing/instagram-rate-guard';
 import {
   IG_SERVICE_NAME,

@@ -31,6 +31,7 @@ import { getD1 } from '@/seed/db/client'
 export async function claimLedgerRows(
   ledgerIds: string[],
   batchId: string,
+  tenantId?: string,
 ): Promise<number> {
   if (ledgerIds.length === 0) return 0
   const _db = await getD1();
@@ -38,13 +39,18 @@ export async function claimLedgerRows(
   const db = _db;
   const placeholders = ledgerIds.map(() => '?').join(',')
   const now = Math.floor(Date.now() / 1000)
-  const result = await db
-    .prepare(
-      `UPDATE commission_ledger
+  const scopedTenant = tenantId?.trim() || null
+  const sql = scopedTenant
+    ? `UPDATE commission_ledger
        SET status = 'paying', payout_batch_id = ?, updated_at = ?
-       WHERE status = 'payable' AND id IN (${placeholders}) AND payout_batch_id IS NULL`,
-    )
-    .bind(batchId, now, ...ledgerIds)
+       WHERE status = 'payable' AND id IN (${placeholders}) AND payout_batch_id IS NULL AND tenant_id = ?`
+    : `UPDATE commission_ledger
+       SET status = 'paying', payout_batch_id = ?, updated_at = ?
+       WHERE status = 'payable' AND id IN (${placeholders}) AND payout_batch_id IS NULL`
+  const binds = scopedTenant ? [batchId, now, ...ledgerIds, scopedTenant] : [batchId, now, ...ledgerIds]
+  const result = await db
+    .prepare(sql)
+    .bind(...binds)
     .run()
   return result.meta?.changes ?? 0
 }
@@ -55,6 +61,7 @@ export async function claimLedgerRows(
 export async function markLedgerPaid(
   ledgerIds: string[],
   batchId: string,
+  tenantId?: string,
 ): Promise<void> {
   if (ledgerIds.length === 0) return
   const _db = await getD1();
@@ -62,13 +69,20 @@ export async function markLedgerPaid(
   const db = _db;
   const now = Math.floor(Date.now() / 1000)
   const placeholders = ledgerIds.map(() => '?').join(',')
-  await db
-    .prepare(
-      `UPDATE commission_ledger
+  const scopedTenant = tenantId?.trim() || null
+  const sql = scopedTenant
+    ? `UPDATE commission_ledger
        SET status = 'paid', paid_at = ?, updated_at = ?
-       WHERE id IN (${placeholders}) AND status = 'paying' AND payout_batch_id = ?`,
-    )
-    .bind(now, now, ...ledgerIds, batchId)
+       WHERE id IN (${placeholders}) AND status = 'paying' AND payout_batch_id = ? AND tenant_id = ?`
+    : `UPDATE commission_ledger
+       SET status = 'paid', paid_at = ?, updated_at = ?
+       WHERE id IN (${placeholders}) AND status = 'paying' AND payout_batch_id = ?`
+  const binds = scopedTenant
+    ? [now, now, ...ledgerIds, batchId, scopedTenant]
+    : [now, now, ...ledgerIds, batchId]
+  await db
+    .prepare(sql)
+    .bind(...binds)
     .run()
 }
 
@@ -76,18 +90,23 @@ export async function markLedgerPaid(
  * Rollback paying → payable on NOWPayments failure (C3).
  * Allows next cron run to retry the same affiliate.
  */
-export async function rollbackPayingRows(batchId: string): Promise<void> {
+export async function rollbackPayingRows(batchId: string, tenantId?: string): Promise<void> {
   const _db = await getD1();
   if (!_db) throw new Error('D1 database binding not available');
   const db = _db;
   const now = Math.floor(Date.now() / 1000)
-  await db
-    .prepare(
-      `UPDATE commission_ledger
+  const scopedTenant = tenantId?.trim() || null
+  const sql = scopedTenant
+    ? `UPDATE commission_ledger
        SET status = 'payable', payout_batch_id = NULL, updated_at = ?
-       WHERE status = 'paying' AND payout_batch_id = ?`,
-    )
-    .bind(now, batchId)
+       WHERE status = 'paying' AND payout_batch_id = ? AND tenant_id = ?`
+    : `UPDATE commission_ledger
+       SET status = 'payable', payout_batch_id = NULL, updated_at = ?
+       WHERE status = 'paying' AND payout_batch_id = ?`
+  const binds = scopedTenant ? [now, batchId, scopedTenant] : [now, batchId]
+  await db
+    .prepare(sql)
+    .bind(...binds)
     .run()
 }
 

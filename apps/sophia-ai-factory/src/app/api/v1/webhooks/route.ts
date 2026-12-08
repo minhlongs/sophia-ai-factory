@@ -14,6 +14,7 @@ import { resolveOrgId } from '@/seed/auth/resolve-org-id';
 import { getD1 } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
 import { assertTenantScope, CrossTenantViolationError } from '@/forest/tenant/isolation-guard';
+import { withRateLimit } from '@/forest/middleware/rate-limit-wrapper';
 import { createWebhookEndpoint, listWebhookEndpointsByOrg } from '@/tree/webhooks/subscription-repo';
 import {
   resolveRequestUser,
@@ -23,34 +24,63 @@ import {
 
 export const runtime = 'edge';
 
-export async function GET(req: NextRequest): Promise<Response> {
+async function resolveWebhookContext(req: NextRequest): Promise<
+  | { ok: true; user: { id: string; role?: string }; db: D1Database; orgId: string }
+  | { ok: false; response: NextResponse }
+> {
   const user = await resolveRequestUser(req);
   if (!user) {
-    return NextResponse.json({ error: 'UNAUTHORIZED', message: 'Not authenticated' }, { status: 401 });
+    return {
+      ok: false,
+      response: NextResponse.json({ error: 'UNAUTHORIZED', message: 'Not authenticated' }, { status: 401 }),
+    };
   }
 
   const db = await getD1();
   if (!db) {
-    return NextResponse.json({ error: 'DB_UNAVAILABLE', message: 'Database connection unavailable' }, { status: 503 });
+    return {
+      ok: false,
+      response: NextResponse.json({ error: 'DB_UNAVAILABLE', message: 'Database connection unavailable' }, { status: 503 }),
+    };
   }
 
-  const currentOrgId = await resolveOrgId(user.id, db);
-  if (!currentOrgId) {
-    return NextResponse.json({ error: 'FORBIDDEN', message: 'No active organization found' }, { status: 403 });
+  const orgId = await resolveOrgId(user.id, db);
+  if (!orgId) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: 'FORBIDDEN', message: 'No active organization found' }, { status: 403 }),
+    };
   }
 
-  const requestedOrgId = (req.nextUrl.searchParams.get('org_id') || req.nextUrl.searchParams.get('orgId') || currentOrgId).trim();
+  return { ok: true, user, db, orgId };
+}
+
+function checkTenantScope(currentOrgId: string, targetOrgId: string): NextResponse | null {
   try {
-    assertTenantScope(currentOrgId, requestedOrgId);
+    assertTenantScope(currentOrgId, targetOrgId);
+    return null;
   } catch (err) {
     if (err instanceof CrossTenantViolationError) {
-      return NextResponse.json({ error: 'CROSS_TENANT_VIOLATION', message: err.message }, { status: 403 });
+      return NextResponse.json(
+        { error: 'CROSS_TENANT_VIOLATION', message: 'Cross-tenant access denied' },
+        { status: 403 },
+      );
     }
-    throw err;
+    logger.error('[API:Webhooks] Unexpected tenant guard error', err instanceof Error ? err : undefined);
+    return NextResponse.json({ error: 'INTERNAL_ERROR', message: 'Tenant verification failed' }, { status: 500 });
   }
+}
+
+export const GET = withRateLimit(async function GET(req: NextRequest): Promise<NextResponse> {
+  const ctx = await resolveWebhookContext(req);
+  if (!ctx.ok) return ctx.response;
+
+  const requestedOrgId = (req.nextUrl.searchParams.get('org_id') || req.nextUrl.searchParams.get('orgId') || ctx.orgId).trim();
+  const scopeError = checkTenantScope(ctx.orgId, requestedOrgId);
+  if (scopeError) return scopeError;
 
   try {
-    const endpoints = await listWebhookEndpointsByOrg(db, requestedOrgId);
+    const endpoints = await listWebhookEndpointsByOrg(ctx.db, requestedOrgId);
     const masked = endpoints.map((ep) => {
       const { secret: _secret, ...rest } = ep;
       return rest;
@@ -61,41 +91,43 @@ export async function GET(req: NextRequest): Promise<Response> {
     logger.error('[API:Webhooks] Failed to list endpoints', { error: err instanceof Error ? err.message : String(err) });
     return NextResponse.json({ error: 'INTERNAL_ERROR', message: 'Failed to retrieve endpoints' }, { status: 500 });
   }
+}, { addHeaders: true, config: { intervalMs: 60_000, maxRequests: 60 } });
+
+function buildCreateWebhookErrorResponse(err: unknown, orgId: string): NextResponse {
+  const rawMessage = err instanceof Error ? err.message : String(err);
+  const isUrlError = rawMessage.includes('INVALID_WEBHOOK_URL');
+  logger.error('[API:Webhooks] Failed to create endpoint', err instanceof Error ? err : new Error(rawMessage), {
+    orgId,
+  });
+  return NextResponse.json(
+    {
+      error: isUrlError ? 'INVALID_WEBHOOK_URL' : 'INTERNAL_ERROR',
+      message: isUrlError
+        ? 'Webhook URL must use HTTPS and target a public host'
+        : 'Failed to create webhook endpoint',
+    },
+    { status: isUrlError ? 400 : 500 },
+  );
 }
 
-export async function POST(req: NextRequest): Promise<Response> {
-  const user = await resolveRequestUser(req);
-  if (!user) {
-    return NextResponse.json({ error: 'UNAUTHORIZED', message: 'Not authenticated' }, { status: 401 });
-  }
+export const POST = withRateLimit(async function POST(req: NextRequest): Promise<NextResponse> {
+  const ctx = await resolveWebhookContext(req);
+  if (!ctx.ok) return ctx.response;
 
-  const db = await getD1();
-  if (!db) {
-    return NextResponse.json({ error: 'DB_UNAVAILABLE', message: 'Database connection unavailable' }, { status: 503 });
-  }
-
-  const currentOrgId = await resolveOrgId(user.id, db);
-  if (!currentOrgId) {
-    return NextResponse.json({ error: 'FORBIDDEN', message: 'No active organization found' }, { status: 403 });
-  }
-
-  const body = await req.json().catch(() => ({}));
-  const validation = parseCreatePayload(body);
-  if (!validation.ok) {
-    return validation.response;
-  }
-
-  const targetOrgId = (validation.data.orgId || currentOrgId).trim();
+  let body: unknown;
   try {
-    assertTenantScope(currentOrgId, targetOrgId);
-  } catch (err) {
-    if (err instanceof CrossTenantViolationError) {
-      return NextResponse.json({ error: 'CROSS_TENANT_VIOLATION', message: err.message }, { status: 403 });
-    }
-    throw err;
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'INVALID_JSON', message: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const allowed = await hasWebhookPermission(db, currentOrgId, user);
+  const validation = parseCreatePayload(body);
+  if (!validation.ok) return validation.response as NextResponse;
+
+  const scopeError = checkTenantScope(ctx.orgId, (validation.data.orgId || ctx.orgId).trim());
+  if (scopeError) return scopeError;
+
+  const allowed = await hasWebhookPermission(ctx.db, ctx.orgId, ctx.user);
   if (!allowed) {
     return NextResponse.json(
       { error: 'INSUFFICIENT_PERMISSIONS', message: 'User lacks permission canConfigureWebhooks' },
@@ -104,7 +136,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   }
 
   try {
-    const endpoint = await createWebhookEndpoint(db, currentOrgId, {
+    const endpoint = await createWebhookEndpoint(ctx.db, ctx.orgId, {
       url: validation.data.url,
       secret: validation.data.secret,
       description: validation.data.description,
@@ -113,16 +145,11 @@ export async function POST(req: NextRequest): Promise<Response> {
 
     logger.info('[API:Webhooks] Created subscription endpoint', {
       endpointId: endpoint.id,
-      orgId: currentOrgId,
+      orgId: ctx.orgId,
     });
 
     return NextResponse.json({ endpoint }, { status: 201 });
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    const isUrlError = message.includes('INVALID_WEBHOOK_URL');
-    return NextResponse.json(
-      { error: isUrlError ? 'INVALID_WEBHOOK_URL' : 'INTERNAL_ERROR', message },
-      { status: isUrlError ? 400 : 500 },
-    );
+    return buildCreateWebhookErrorResponse(err, ctx.orgId);
   }
-}
+}, { addHeaders: true, config: { intervalMs: 60_000, maxRequests: 20 } });

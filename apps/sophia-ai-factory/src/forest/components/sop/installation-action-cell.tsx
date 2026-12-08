@@ -58,7 +58,7 @@ export function InstallationActionCell({
       alert(err instanceof Error ? err.message : 'Failed to start run');
       setPhase('idle');
     }
-  }, [installationId, locale]);
+  }, [installationId]);
 
   // Poll for run status once we have a runId
   useEffect(() => {

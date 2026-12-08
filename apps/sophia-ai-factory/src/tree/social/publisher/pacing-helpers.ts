@@ -23,7 +23,11 @@ export interface ChannelPacingState {
   readonly lastPublishedAtMs: number | null;
 }
 
-export type PacingReason = 'OK' | 'DAILY_CAP_EXCEEDED' | 'CHANNEL_COOLDOWN_ACTIVE';
+export type PacingReason =
+  | 'OK'
+  | 'DAILY_CAP_EXCEEDED'
+  | 'CHANNEL_COOLDOWN_ACTIVE'
+  | 'DUPLICATE_PUBLISH_BLOCKED';
 
 export interface PacingDecision {
   readonly allowed: boolean;
@@ -40,6 +44,8 @@ export interface PacingOptions {
   readonly baseJitterMs?: number;
   readonly maxVarianceMs?: number;
   readonly randomFn?: () => number;
+  readonly idempotencyKey?: string;
+  readonly activeIdempotencyKeys?: ReadonlySet<string>;
 }
 
 export function getDailyCap(platform: SocialPlatform): number {

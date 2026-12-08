@@ -54,20 +54,30 @@ export function processUsageRow(
   const rowMs = (row.created_at ?? startSec) * 1000;
   const day = getOrCreateDay(formatDate(rowMs));
   const sName = (row.service_name ?? '').toLowerCase();
-  const credits = row.credits_used ?? 0;
+  const rawCredits = row.credits_used ?? 0;
+  const credits = Number.isFinite(rawCredits) && rawCredits > 0 ? rawCredits : 0;
   day.creditsUsed += credits;
   totals.totalCredits += credits;
+
+  const safeTokensIn =
+    typeof row.tokens_input === 'number' && Number.isFinite(row.tokens_input) && row.tokens_input > 0
+      ? row.tokens_input
+      : 0;
+  const safeTokensOut =
+    typeof row.tokens_output === 'number' && Number.isFinite(row.tokens_output) && row.tokens_output > 0
+      ? row.tokens_output
+      : 0;
 
   if (sName.includes('fal') || sName.includes('image')) {
     day.falAiImages += 1;
     totals.falAiImages += 1;
   } else if (sName.includes('eleven') || sName.includes('voice') || sName.includes('tts')) {
-    const chars = (row.tokens_input ?? 0) + (row.tokens_output ?? 0);
+    const chars = safeTokensIn + safeTokensOut;
     const effectiveChars = chars > 0 ? chars : 150;
     day.elevenLabsChars += effectiveChars;
     totals.elevenLabsChars += effectiveChars;
   } else if (sName.includes('openrouter') || sName.includes('llm') || sName.includes('anthropic')) {
-    const tokens = (row.tokens_input ?? 0) + (row.tokens_output ?? 0);
+    const tokens = safeTokensIn + safeTokensOut;
     day.openRouterTokens += tokens;
     totals.openRouterTokens += tokens;
   }

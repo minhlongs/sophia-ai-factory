@@ -8,6 +8,7 @@
  */
 
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { isUserAdminWithRole } from '@/seed/auth/is-user-admin';
 import { getD1 } from '@/seed/db/client';
 import type {
   MrrMilestoneProgress,
@@ -33,6 +34,11 @@ export async function requireAuthenticatedD1(): Promise<
   const user = await getCurrentUser();
   if (!user) {
     return { ok: false, error: 'UNAUTHORIZED: Authentication required' };
+  }
+
+  const { isAdmin } = await isUserAdminWithRole(user);
+  if (!isAdmin) {
+    return { ok: false, error: 'FORBIDDEN: Admin access required' };
   }
 
   const db = await getD1();

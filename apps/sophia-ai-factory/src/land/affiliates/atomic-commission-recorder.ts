@@ -46,6 +46,13 @@ export async function recordAtomicCommission(
       });
       return { success: false, error: 'Valid tenantId is required' };
     }
+    if (!Number.isSafeInteger(params.grossAmountCents) || params.grossAmountCents <= 0) {
+      logger.warn('[commission-recorder] Rejecting commission record: invalid grossAmountCents', {
+        paymentId: params.paymentId,
+        grossAmountCents: params.grossAmountCents,
+      });
+      return { success: false, error: 'grossAmountCents must be a positive integer' };
+    }
     const tenantId = params.tenantId.trim();
 
     const db = await getD1();
@@ -54,10 +61,15 @@ export async function recordAtomicCommission(
       return { success: false, error: 'Database unavailable' };
     }
 
-    // Resolve partner details
+    // Resolve partner details strictly scoped to tenant_id
     const partner = await db
-      .prepare('SELECT id, commission_rate_pct, status FROM affiliate_partners WHERE partner_code = ?1 LIMIT 1')
-      .bind(params.partnerCode)
+      .prepare(
+        `SELECT id, commission_rate_pct, status
+         FROM affiliate_partners
+         WHERE partner_code = ? AND tenant_id = ?
+         LIMIT 1`,
+      )
+      .bind(params.partnerCode, tenantId)
       .first<{ id: string; commission_rate_pct: number; status: string }>();
 
     if (!partner || partner.status !== 'active') {
@@ -65,7 +77,8 @@ export async function recordAtomicCommission(
       return { success: false, error: 'Partner code not active' };
     }
 
-    const ratePct = partner.commission_rate_pct ?? 20.0;
+    const rawRate = partner.commission_rate_pct ?? 20.0;
+    const ratePct = Number.isFinite(rawRate) ? Math.min(100, Math.max(0, rawRate)) : 20.0;
     const commissionCents = Math.round((params.grossAmountCents * ratePct) / 100);
     const eventKey = `comm_${params.paymentProvider}_${params.paymentId}`;
     const commissionId = `comm_${crypto.randomUUID().slice(0, 12)}`;
@@ -85,7 +98,7 @@ export async function recordAtomicCommission(
         customer_user_id, gross_amount_cents, commission_rate_pct, commission_cents,
         tier_level, currency, status, hold_days, payable_at, version,
         metadata_json, created_at, updated_at
-      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 'TIER1', ?12, 'pending', 14, ?13, 1, ?14, ?15, ?15)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'TIER1', ?, 'pending', 14, ?, 1, ?, ?, ?)
       ON CONFLICT(event_key) DO NOTHING`)
       .bind(
         commissionId,
@@ -102,6 +115,7 @@ export async function recordAtomicCommission(
         params.currency || 'USD',
         payableAt,
         metadata,
+        now,
         now
       )
       .run();
@@ -111,10 +125,14 @@ export async function recordAtomicCommission(
       return { success: true, alreadyRecorded: true, commissionCents };
     }
 
-    // Atomically increment partner's pending payout cents
+    // Atomically increment partner's pending payout cents within tenant scope
     await db
-      .prepare('UPDATE affiliate_partners SET pending_payout_cents = pending_payout_cents + ?1, updated_at = ?2 WHERE id = ?3')
-      .bind(commissionCents, now, partner.id)
+      .prepare(
+        `UPDATE affiliate_partners
+         SET pending_payout_cents = pending_payout_cents + ?, updated_at = ?
+         WHERE id = ? AND tenant_id = ? AND status = 'active'`,
+      )
+      .bind(commissionCents, now, partner.id, tenantId)
       .run();
 
     logger.info('[commission-recorder] Commission recorded successfully', {

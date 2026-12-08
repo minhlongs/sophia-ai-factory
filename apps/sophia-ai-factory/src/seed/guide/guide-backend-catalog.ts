@@ -4,7 +4,7 @@
  * Layer: seed/guide
  */
 
-import type { BackendPillar, PipelineStage } from './guide-backend-pillars';
+import type { PipelineStage } from './guide-backend-pillars';
 
 export const GUIDE_BACKEND_STATS = {
   apiRoutesCount: 350,

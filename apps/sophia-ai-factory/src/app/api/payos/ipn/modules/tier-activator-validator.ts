@@ -70,7 +70,7 @@ export async function findAndValidatePayOsOrder(params: {
   amount: number;
   eventId: string;
 }): Promise<{ ok: true; data: ValidatedPayOsOrder } | { ok: false; error: string; status: number }> {
-  const { db, orderCode, paymentLinkId, amount, eventId } = params;
+  const { db, orderCode, paymentLinkId, amount } = params;
   const releaseEvent = async () => {}; // The route owns lease-qualified cleanup.
 
   const { data: pendingOrders, error: pendingOrdersError } = await db

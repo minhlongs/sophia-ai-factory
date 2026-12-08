@@ -15,7 +15,7 @@ import {
   isValidTicketStatus,
 } from './ticket-route-helpers';
 
-async function authenticateUser(request: NextRequest) {
+async function authenticateUser(_request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json(

@@ -16,6 +16,7 @@ export async function verifyHmacSha256Hex(
   body: string,
   signatureHex: string,
 ): Promise<boolean> {
+  if (!secret || !signatureHex) return false;
   try {
     const key = await crypto.subtle.importKey(
       'raw',
@@ -41,6 +42,7 @@ export async function verifyHmacSha256Base64(
   body: string,
   signatureBase64: string,
 ): Promise<boolean> {
+  if (!secret || !signatureBase64) return false;
   try {
     const key = await crypto.subtle.importKey(
       'raw',
@@ -77,13 +79,13 @@ export async function computeHmacSha256Hex(secret: string, data: string): Promis
 // Internal helpers
 // ---------------------------------------------------------------------------
 
+const HEX_RE = /^[0-9a-fA-F]+$/;
+
 function hexToBytes(hex: string): Uint8Array | null {
-  if (hex.length % 2 !== 0) return null;
+  if (hex.length === 0 || hex.length % 2 !== 0 || !HEX_RE.test(hex)) return null;
   const arr = new Uint8Array(hex.length / 2);
   for (let i = 0; i < hex.length; i += 2) {
-    const byte = parseInt(hex.slice(i, i + 2), 16);
-    if (isNaN(byte)) return null;
-    arr[i / 2] = byte;
+    arr[i / 2] = parseInt(hex.slice(i, i + 2), 16);
   }
   return arr;
 }
