@@ -190,4 +190,34 @@ describe('ROI Calculator', () => {
     expect(agg.overallRoiPercent).toBe(1000);
     expect(agg.avgRoiPerMcu).toBe(0);
   });
+
+  it('preserves sub-cent BYOK/MCU spend without snapping to zero-cost 1000% sentinel', () => {
+    const micro = calculateFinancialAttribution({
+      mcuCost: 0,
+      byokCostUsd: 0.004,
+      revenueUsd: 0.5,
+    });
+
+    expect(micro.byokCostUsd).toBe(0.004);
+    expect(micro.totalCostUsd).toBe(0.004);
+    expect(micro.netMarginUsd).toBe(0.496);
+    expect(micro.roiPercent).toBe(12400);
+
+    const batch = Array.from({ length: 1000 }, () => micro);
+    const agg = aggregateChannelRoi(batch);
+    expect(agg.totalCostUsd).toBe(4);
+    expect(agg.totalRevenueUsd).toBe(500);
+    expect(agg.totalNetMarginUsd).toBe(496);
+    expect(agg.overallRoiPercent).toBe(12400);
+  });
+
+  it('keeps single-video aggregateChannelRoi avgRoiPerMcu consistent with roiPerMcu when BYOK > 0', () => {
+    const single = calculateFinancialAttribution({
+      mcuCost: 20,
+      byokCostUsd: 0.05,
+      revenueUsd: 1.5,
+    });
+    const agg = aggregateChannelRoi([single]);
+    expect(agg.avgRoiPerMcu).toBe(single.roiPerMcu);
+  });
 });

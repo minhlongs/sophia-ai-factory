@@ -150,6 +150,28 @@ describe('GET /api/analytics/content-roi', () => {
     expect(body.projects[0]!.channels[0]!.events).toBe(0);
   });
 
+  it('recomputes roi from sanitized cost/revenue when resolver returns corrupted negative cost', async () => {
+    mockResolveContentRoi.mockResolvedValueOnce({
+      workspaceId: 'tenant_a',
+      totalRevenueCents: 1000,
+      totalCostCents: -50,
+      roi: -20,
+      hasData: true,
+      projects: [],
+    });
+
+    const res = await GET(makeReq());
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      totalRevenueCents: number;
+      totalCostCents: number;
+      roi: number;
+    };
+    expect(body.totalRevenueCents).toBe(1000);
+    expect(body.totalCostCents).toBe(0);
+    expect(body.roi).toBe(0);
+  });
+
   it('returns sanitized 500 error on resolver throw', async () => {
     mockResolveContentRoi.mockRejectedValueOnce(new Error('SQLITE_SECRET_FAILURE'));
     const res = await GET(makeReq());

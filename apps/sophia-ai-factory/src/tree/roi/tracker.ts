@@ -12,6 +12,7 @@ import { PerformanceError } from '@/tree/performance/errors';
 export { getWorkspaceROI, getTopROIChannels } from './roi-queries';
 
 export interface ROIRecord {
+  id?: string;
   workspaceId: string;
   entityType: 'mission' | 'asset' | 'campaign';
   entityId: string;
@@ -22,7 +23,7 @@ export interface ROIRecord {
   recordedAt: number;
 }
 
-export interface ROIRecordInput extends Omit<ROIRecord, 'roi'> {
+export interface ROIRecordInput extends Omit<ROIRecord, 'roi' | 'id'> {
   clawbackCents?: number;
 }
 
@@ -93,7 +94,10 @@ export async function recordROI(record: ROIRecordInput): Promise<ROIRecord> {
 
   const roi = computeRoiPercent(netRevenueCents, safeCostCents);
 
+  const id = `roi_${crypto.randomUUID()}`;
+
   const roiRecord: ROIRecord = {
+    id,
     workspaceId,
     entityType: record.entityType,
     entityId,
@@ -103,8 +107,6 @@ export async function recordROI(record: ROIRecordInput): Promise<ROIRecord> {
     channel,
     recordedAt: safeRecordedAt,
   };
-
-  const id = `roi_${crypto.randomUUID()}`;
 
   await db
     .prepare(

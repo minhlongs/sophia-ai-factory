@@ -67,10 +67,16 @@ export async function calculateRoiMetrics(
   const ytdCredits = sumUsageCredits(rawYtdUsage as UsageEventCreditRow[] | null);
 
   const actualYTD = ytdCredits * safeValuePerCredit;
-  const createdAtSec = Number.isFinite(license.created_at) ? license.created_at : Date.now() / 1000;
-  const elapsedMonths = Math.floor((Date.now() / 1000 - createdAtSec) / (30 * 86400));
-  const monthsSinceCreation = Math.max(1, Number.isFinite(elapsedMonths) ? elapsedMonths : 1);
-  const projectedAnnual = (actualYTD / monthsSinceCreation) * 12;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const createdAtSec = Number.isFinite(license.created_at) ? license.created_at : nowSec;
+  const elapsedMonthsSinceCreation = Math.floor((nowSec - createdAtSec) / (30 * 86400));
+  const monthsSinceCreation = Math.max(
+    1,
+    Number.isFinite(elapsedMonthsSinceCreation) ? elapsedMonthsSinceCreation : 1,
+  );
+  const elapsedMonthsYtd = Math.max(1, Math.ceil((nowSec - yearStart) / (30 * 86400)));
+  const activeMonthsYtd = Math.min(monthsSinceCreation, elapsedMonthsYtd);
+  const projectedAnnual = (actualYTD / activeMonthsYtd) * 12;
 
   return formatRoiMetrics({
     projectedAnnual,

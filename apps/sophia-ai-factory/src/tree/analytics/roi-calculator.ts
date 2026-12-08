@@ -33,14 +33,16 @@ function safeFinite(value: number | undefined, fallback = 0): number {
   return normalizeZero(value);
 }
 
-function toCents(usd: number): number {
+const MICROS_PER_USD = 10_000;
+
+function toMicros(usd: number): number {
   if (!Number.isFinite(usd)) return 0;
-  return normalizeZero(Math.round(usd * 100));
+  return normalizeZero(Math.round(usd * MICROS_PER_USD));
 }
 
-function fromCents(cents: number): number {
-  if (!Number.isFinite(cents)) return 0;
-  return normalizeZero(Math.round(cents) / 100);
+function fromMicros(micros: number): number {
+  if (!Number.isFinite(micros)) return 0;
+  return normalizeZero(Math.round(micros) / MICROS_PER_USD);
 }
 
 function roundTo(value: number, decimals: number): number {
@@ -52,33 +54,36 @@ function roundTo(value: number, decimals: number): number {
 export function calculateFinancialAttribution(input: RoiCalculationInput): VideoFinancialAttribution {
   const mcuCost = safeNonNegativeFinite(input.mcuCost);
   const mcuUnitCost = safeNonNegativeFinite(input.costPerMcuUsd, BASE_RENDER_COST_PER_MCU_USD);
-  const mcuCostUsd = roundTo(mcuCost * mcuUnitCost, 4);
-  const byokCost = roundTo(safeNonNegativeFinite(input.byokCostUsd), 4);
-  const assetCost = roundTo(safeNonNegativeFinite(input.additionalAssetCostUsd), 4);
+  const mcuCostMicros = toMicros(mcuCost * mcuUnitCost);
+  const byokCostMicros = toMicros(safeNonNegativeFinite(input.byokCostUsd));
+  const assetCostMicros = toMicros(safeNonNegativeFinite(input.additionalAssetCostUsd));
 
-  const totalCostCents = toCents(mcuCostUsd + byokCost + assetCost);
-  const totalCostUsd = fromCents(totalCostCents);
+  const mcuCostUsd = fromMicros(mcuCostMicros);
+  const byokCost = fromMicros(byokCostMicros);
+  const totalCostMicros = normalizeZero(mcuCostMicros + byokCostMicros + assetCostMicros);
+  const totalCostUsd = fromMicros(totalCostMicros);
 
-  const grossRevenueCents = toCents(safeNonNegativeFinite(input.revenueUsd));
-  const clawbackCents = toCents(safeNonNegativeFinite(input.clawbackUsd));
-  const netRevenueCents = normalizeZero(grossRevenueCents - clawbackCents);
-  const revenueUsd = fromCents(netRevenueCents);
+  const grossRevenueMicros = toMicros(safeNonNegativeFinite(input.revenueUsd));
+  const clawbackMicros = toMicros(safeNonNegativeFinite(input.clawbackUsd));
+  const netRevenueMicros = normalizeZero(grossRevenueMicros - clawbackMicros);
+  const revenueUsd = fromMicros(netRevenueMicros);
 
-  const netMarginCents = normalizeZero(netRevenueCents - totalCostCents);
-  const netMarginUsd = fromCents(netMarginCents);
+  const netMarginMicros = normalizeZero(netRevenueMicros - totalCostMicros);
+  const netMarginUsd = fromMicros(netMarginMicros);
 
+  // Zero-cost video attribution sentinel: +1000% for net-positive affiliate revenue, -100% for net clawback, 0% for break-even
   const roiPercent =
-    totalCostCents > 0
-      ? roundTo(((netRevenueCents - totalCostCents) / totalCostCents) * 100, 1)
-      : netRevenueCents > 0
+    totalCostMicros > 0
+      ? roundTo(((netRevenueMicros - totalCostMicros) / totalCostMicros) * 100, 1)
+      : netRevenueMicros > 0
         ? 1000
-        : netRevenueCents < 0
+        : netRevenueMicros < 0
           ? -100
           : 0;
 
   const roiPerMcu =
     mcuCost > 0
-      ? roundTo((revenueUsd - byokCost) / mcuCost, 4)
+      ? roundTo(fromMicros(netRevenueMicros - byokCostMicros) / mcuCost, 4)
       : 0;
 
   return {
@@ -110,33 +115,35 @@ export function aggregateChannelRoi(attributions: VideoFinancialAttribution[]): 
     };
   }
 
-  let totalRevenueCents = 0;
-  let totalCostCents = 0;
+  let totalRevenueMicros = 0;
+  let totalCostMicros = 0;
+  let totalByokCostMicros = 0;
   let totalMcu = 0;
 
   for (const attr of attributions) {
-    totalRevenueCents += toCents(safeFinite(attr.revenueUsd));
-    totalCostCents += toCents(safeNonNegativeFinite(attr.totalCostUsd));
+    totalRevenueMicros += toMicros(safeFinite(attr.revenueUsd));
+    totalCostMicros += toMicros(safeNonNegativeFinite(attr.totalCostUsd));
+    totalByokCostMicros += toMicros(safeNonNegativeFinite(attr.byokCostUsd));
     totalMcu += safeNonNegativeFinite(attr.mcuCost);
   }
 
-  const totalNetMarginCents = normalizeZero(totalRevenueCents - totalCostCents);
-  const totalRevenueUsd = fromCents(totalRevenueCents);
-  const totalCostUsd = fromCents(totalCostCents);
-  const totalNetMarginUsd = fromCents(totalNetMarginCents);
+  const totalNetMarginMicros = normalizeZero(totalRevenueMicros - totalCostMicros);
+  const totalRevenueUsd = fromMicros(totalRevenueMicros);
+  const totalCostUsd = fromMicros(totalCostMicros);
+  const totalNetMarginUsd = fromMicros(totalNetMarginMicros);
 
   const overallRoiPercent =
-    totalCostCents > 0
-      ? roundTo(((totalRevenueCents - totalCostCents) / totalCostCents) * 100, 1)
-      : totalRevenueCents > 0
+    totalCostMicros > 0
+      ? roundTo(((totalRevenueMicros - totalCostMicros) / totalCostMicros) * 100, 1)
+      : totalRevenueMicros > 0
         ? 1000
-        : totalRevenueCents < 0
+        : totalRevenueMicros < 0
           ? -100
           : 0;
 
   const avgRoiPerMcu =
     totalMcu > 0
-      ? roundTo(totalRevenueUsd / totalMcu, 4)
+      ? roundTo(fromMicros(totalRevenueMicros - totalByokCostMicros) / totalMcu, 4)
       : 0;
 
   return {

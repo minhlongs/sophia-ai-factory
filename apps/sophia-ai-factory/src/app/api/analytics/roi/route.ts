@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
     // Step 1: Get authenticated user
     const user = await getCurrentUser();
 
-    if (!user) {
+    if (!user || !user.id?.trim()) {
       return NextResponse.json(
         { error: 'Unauthorized - authentication required' },
         { status: 401 }

@@ -37,7 +37,8 @@ const mockUser = { id: 'user_001', email: 'test@example.com', full_name: 'Test U
 
 function authed() { vi.mocked(getCurrentUser).mockResolvedValue(mockUser); }
 function unauthed() { vi.mocked(getCurrentUser).mockResolvedValue(null); }
-function grantAccess() { mockDbFirst.mockResolvedValue({ 1: 1 }); }
+function grantAccess() { mockDbFirst.mockResolvedValue({ role: 'OPERATOR' }); }
+function grantViewerAccess() { mockDbFirst.mockResolvedValue({ role: 'VIEWER' }); }
 function denyAccess() { mockDbFirst.mockResolvedValue(null); }
 
 async function json<T>(res: NextResponse): Promise<T> {
@@ -167,7 +168,27 @@ describe('POST /api/roi', () => {
     expect(res.status).toBe(403);
   });
 
-  it('records ROI with clawbackCents deduction and returns 201', async () => {
+  it('returns 403 when read-only VIEWER attempts to POST ROI/clawback records', async () => {
+    authed();
+    grantViewerAccess();
+    const req = new Request('http://localhost/api/roi', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspaceId: 'ws_001',
+        entityType: 'asset',
+        entityId: 'vid_forged',
+        revenueCents: 0,
+        costCents: 0,
+        clawbackCents: 1_000_000,
+      }),
+      headers: { 'Content-Type': 'application/json' },
+    });
+    const res = await POST(req as never);
+    expect(res.status).toBe(403);
+    expect(mockDbRun).not.toHaveBeenCalled();
+  });
+
+  it('records ROI with clawbackCents deduction and returns persisted UUID id with 201', async () => {
     authed();
     grantAccess();
     const req = new Request('http://localhost/api/roi', {
@@ -186,7 +207,7 @@ describe('POST /api/roi', () => {
     const res = await POST(req as never);
     expect(res.status).toBe(201);
     const body = await json<{ id: string; roi: number; revenueCents: number }>(res);
-    expect(body.id).toBe('roi_vid_1');
+    expect(body.id).toMatch(/^roi_[0-9a-f-]{36}$/);
     expect(body.revenueCents).toBe(-200);
     expect(body.roi).toBe(-140);
   });

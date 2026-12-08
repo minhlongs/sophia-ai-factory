@@ -38,27 +38,43 @@ function roundFinite(value: number, factor = 1): number {
   return Object.is(rounded, -0) ? 0 : rounded;
 }
 
+function computeRoasRatio(revenueCents: number, costCents: number): number {
+  if (costCents <= 0) return 0;
+  return roundFinite(revenueCents / costCents, 100);
+}
+
 function sanitizeWorkspaceContentRoi(result: WorkspaceContentRoi): WorkspaceContentRoi {
+  const totalRevenueCents = roundFinite(result.totalRevenueCents);
+  const totalCostCents = Math.max(0, roundFinite(result.totalCostCents));
+
   return {
     ...result,
-    totalRevenueCents: roundFinite(result.totalRevenueCents),
-    totalCostCents: Math.max(0, roundFinite(result.totalCostCents)),
-    roi: roundFinite(result.roi, 100),
-    projects: result.projects.map((p) => ({
-      ...p,
-      budgetCents: Math.max(0, roundFinite(p.budgetCents)),
-      totalRevenueCents: roundFinite(p.totalRevenueCents),
-      totalCostCents: Math.max(0, roundFinite(p.totalCostCents)),
-      roi: roundFinite(p.roi, 100),
-      events: Math.max(0, Math.trunc(roundFinite(p.events))),
-      channels: p.channels.map((ch) => ({
-        ...ch,
-        revenueCents: roundFinite(ch.revenueCents),
-        costCents: Math.max(0, roundFinite(ch.costCents)),
-        roi: roundFinite(ch.roi, 100),
-        events: Math.max(0, Math.trunc(roundFinite(ch.events))),
-      })),
-    })),
+    totalRevenueCents,
+    totalCostCents,
+    roi: computeRoasRatio(totalRevenueCents, totalCostCents),
+    projects: result.projects.map((p) => {
+      const projRevenue = roundFinite(p.totalRevenueCents);
+      const projCost = Math.max(0, roundFinite(p.totalCostCents));
+      return {
+        ...p,
+        budgetCents: Math.max(0, roundFinite(p.budgetCents)),
+        totalRevenueCents: projRevenue,
+        totalCostCents: projCost,
+        roi: computeRoasRatio(projRevenue, projCost),
+        events: Math.max(0, Math.trunc(roundFinite(p.events))),
+        channels: p.channels.map((ch) => {
+          const chRevenue = roundFinite(ch.revenueCents);
+          const chCost = Math.max(0, roundFinite(ch.costCents));
+          return {
+            ...ch,
+            revenueCents: chRevenue,
+            costCents: chCost,
+            roi: computeRoasRatio(chRevenue, chCost),
+            events: Math.max(0, Math.trunc(roundFinite(ch.events))),
+          };
+        }),
+      };
+    }),
   };
 }
 

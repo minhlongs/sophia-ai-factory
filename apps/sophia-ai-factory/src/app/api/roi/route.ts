@@ -8,7 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
-import { verifyWorkspaceAccess } from '@/seed/auth/workspace-access';
+import { verifyWorkspaceAccess, verifyWorkspaceRole } from '@/seed/auth/workspace-access';
 import { logger } from '@/seed/utils/logger-utility';
 import { getWorkspaceROI, getTopROIChannels, recordROI } from '@/tree/roi';
 
@@ -46,7 +46,7 @@ const recordSchema = z.object({
 export async function GET(request: NextRequest) {
   try {
     const user = await getCurrentUser();
-    if (!user) {
+    if (!user || !user.id?.trim()) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -105,7 +105,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const user = await getCurrentUser();
-    if (!user) {
+    if (!user || !user.id?.trim()) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -124,8 +124,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const hasAccess = await verifyWorkspaceAccess(parsed.data.workspaceId, user.id);
-    if (!hasAccess) {
+    const hasOperatorAccess = await verifyWorkspaceRole(
+      parsed.data.workspaceId,
+      user.id,
+      'OPERATOR',
+    );
+    if (!hasOperatorAccess) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -141,7 +145,11 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json(
-      { id: `roi_${result.entityId}`, roi: result.roi, revenueCents: result.revenueCents },
+      {
+        id: result.id ?? `roi_${result.entityId}`,
+        roi: result.roi,
+        revenueCents: result.revenueCents,
+      },
       { status: 201 },
     );
   } catch (err) {
