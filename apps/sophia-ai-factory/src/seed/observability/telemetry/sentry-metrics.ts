@@ -40,9 +40,8 @@ export function emitSentryMetric(config: SentryMetricConfig): void {
     } else {
       Sentry.metrics.count(fullName, config.value, { attributes, unit: config.unit });
     }
-  } catch (e) {
+  } catch {
     // Never throw — metrics loss acceptable
-    console.debug('[Sentry Metrics] emit failed', e);
   }
 }
 

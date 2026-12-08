@@ -6,7 +6,8 @@
  */
 
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker'
-import { classifyError } from '@/seed/types/failure-kind'
+import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind'
+import { scrubTelegramTelemetry } from './telegram-telemetry-filter'
 
 export interface SentryForwardEvent {
   level: 'error' | 'warning'
@@ -20,14 +21,47 @@ const ALLOWED_EXTRA_KEYS = new Set([
   'cronName', 'orphanCount', 'attemptCount', 'provider',
 ])
 
-/** Remove PII fields and restrict to allowlist. */
+const SENSITIVE_TAG_KEY = /token|secret|password|key|auth|email|phone|payment/i
+const MAX_SCRUB_DEPTH = 10
+
+function scrubValue(
+  value: unknown,
+  seen: WeakSet<object> = new WeakSet<object>(),
+  depth: number = 0,
+): unknown {
+  if (typeof value === 'string') return scrubTelegramTelemetry(value)
+  if (!value || typeof value !== 'object') return value
+  if (seen.has(value)) return '[Circular]'
+  if (depth >= MAX_SCRUB_DEPTH) return '[Truncated]'
+  seen.add(value)
+  if (Array.isArray(value)) {
+    return value.map((item) => scrubValue(item, seen, depth + 1))
+  }
+  const copy: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    copy[k] = SENSITIVE_TAG_KEY.test(k) ? '[Filtered]' : scrubValue(v, seen, depth + 1)
+  }
+  return copy
+}
+
+function scrubTags(tags?: Record<string, string>): Record<string, string> | undefined {
+  if (!tags) return undefined
+  const cleaned: Record<string, string> = {}
+  for (const [key, value] of Object.entries(tags)) {
+    if (SENSITIVE_TAG_KEY.test(key)) continue
+    cleaned[key] = typeof value === 'string' ? scrubTelegramTelemetry(value) : String(value)
+  }
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined
+}
+
+/** Remove PII fields, restrict to allowlist, and scrub string values for embedded secrets. */
 export function stripPii(
   extra?: Record<string, unknown>,
 ): Record<string, unknown> | undefined {
   if (!extra) return undefined
   const cleaned: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(extra)) {
-    if (ALLOWED_EXTRA_KEYS.has(key)) cleaned[key] = value
+    if (ALLOWED_EXTRA_KEYS.has(key)) cleaned[key] = scrubValue(value)
   }
   return Object.keys(cleaned).length > 0 ? cleaned : undefined
 }
@@ -79,28 +113,36 @@ export async function forwardToSentry(evt: SentryForwardEvent): Promise<void> {
   const authHeader = buildSentryAuthHeader(dsn)
   if (!endpoint || !projectId || !authHeader) return
 
-  const body = JSON.stringify({
-    level: evt.level,
-    message: evt.message,
-    tags: evt.tags,
-    extra: stripPii(evt.extra),
-    timestamp: new Date().toISOString(),
-    platform: 'javascript',
-    logger: 'sophia.forwarder',
-  })
-
-  const envelopeHeader = JSON.stringify({ dsn, sdk: { name: 'sophia-http-forwarder', version: '1' } })
-  const itemHeader = JSON.stringify({ type: 'event', content_type: 'application/json' })
-  const envelope = `${envelopeHeader}\n${itemHeader}\n${body}`
-
   try {
     if (!shouldAllowRequest('sentry')) return
-    await fetch(`${endpoint}/api/${projectId}/envelope/`, {
+
+    const body = JSON.stringify({
+      level: evt.level,
+      message: scrubTelegramTelemetry(evt.message),
+      tags: scrubTags(evt.tags),
+      extra: stripPii(evt.extra),
+      timestamp: new Date().toISOString(),
+      platform: 'javascript',
+      logger: 'sophia.forwarder',
+    })
+
+    const envelopeHeader = JSON.stringify({
+      dsn,
+      sdk: { name: 'sophia-http-forwarder', version: '1' },
+    })
+    const itemHeader = JSON.stringify({ type: 'event', content_type: 'application/json' })
+    const envelope = `${envelopeHeader}\n${itemHeader}\n${body}`
+
+    const response = await fetch(`${endpoint}/api/${projectId}/envelope/`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-sentry-envelope', 'X-Sentry-Auth': authHeader },
       body: envelope,
       signal: AbortSignal.timeout(2000),
     })
+    if (response && !response.ok) {
+      recordFailure('sentry', classifyHttpStatus(response.status))
+      return
+    }
     recordSuccess('sentry')
   } catch (error) {
     recordFailure('sentry', classifyError(error))

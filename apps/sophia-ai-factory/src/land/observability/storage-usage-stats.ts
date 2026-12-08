@@ -55,39 +55,55 @@ export const STALE_AFTER_SEC = 24 * 3600;
 
 /**
  * Snapshot: global summary + top-N tenants by `total_bytes`.
- * `limit` clamped to [1, 100].
+ * `limit` clamped to [1, 100]. Optional `tenantId` scopes both queries to one tenant.
  */
 export async function getStorageSnapshot(
   limit: number,
   staleAfterSec: number = STALE_AFTER_SEC,
+  tenantId?: string,
 ): Promise<StorageSnapshot> {
-  const safeLimit = Math.max(1, Math.min(100, Math.floor(limit)));
+  const safeLimit = Number.isFinite(limit) ? Math.max(1, Math.min(100, Math.floor(limit))) : 25;
+  const safeStaleAfterSec = Number.isFinite(staleAfterSec)
+    ? Math.max(0, Math.floor(staleAfterSec))
+    : STALE_AFTER_SEC;
+  const scopedTenantId = tenantId?.trim() || undefined;
   const nowSec = Math.floor(Date.now() / 1000);
-  const staleCutoff = nowSec - staleAfterSec;
+  const staleCutoff = nowSec - safeStaleAfterSec;
   const db = await getD1();
   if (!db) throw new Error('D1 database binding not available');
 
+  const summarySql = scopedTenantId
+    ? `SELECT
+         COUNT(*) AS tenant_count,
+         COALESCE(SUM(total_bytes), 0) AS total_bytes,
+         COALESCE(SUM(video_count), 0) AS total_videos,
+         SUM(CASE WHEN last_calculated_at < ?1 THEN 1 ELSE 0 END) AS stale_count
+       FROM tenant_storage_usage
+       WHERE tenant_id = ?2`
+    : `SELECT
+         COUNT(*) AS tenant_count,
+         COALESCE(SUM(total_bytes), 0) AS total_bytes,
+         COALESCE(SUM(video_count), 0) AS total_videos,
+         SUM(CASE WHEN last_calculated_at < ?1 THEN 1 ELSE 0 END) AS stale_count
+       FROM tenant_storage_usage`;
+
+  const topSql = scopedTenantId
+    ? `SELECT tenant_id, total_bytes, video_count, last_calculated_at
+       FROM tenant_storage_usage
+       WHERE tenant_id = ?1
+       ORDER BY total_bytes DESC
+       LIMIT ?2`
+    : `SELECT tenant_id, total_bytes, video_count, last_calculated_at
+       FROM tenant_storage_usage
+       ORDER BY total_bytes DESC
+       LIMIT ?1`;
+
+  const summaryBinds: unknown[] = scopedTenantId ? [staleCutoff, scopedTenantId] : [staleCutoff];
+  const topBinds: unknown[] = scopedTenantId ? [scopedTenantId, safeLimit] : [safeLimit];
+
   const [summaryRow, topRes] = await Promise.all([
-    db
-      .prepare(
-        `SELECT
-           COUNT(*) AS tenant_count,
-           COALESCE(SUM(total_bytes), 0) AS total_bytes,
-           COALESCE(SUM(video_count), 0) AS total_videos,
-           SUM(CASE WHEN last_calculated_at < ?1 THEN 1 ELSE 0 END) AS stale_count
-         FROM tenant_storage_usage`,
-      )
-      .bind(staleCutoff)
-      .first<RawSummary>(),
-    db
-      .prepare(
-        `SELECT tenant_id, total_bytes, video_count, last_calculated_at
-         FROM tenant_storage_usage
-         ORDER BY total_bytes DESC
-         LIMIT ?1`,
-      )
-      .bind(safeLimit)
-      .all<RawTenantRow>(),
+    db.prepare(summarySql).bind(...summaryBinds).first<RawSummary>(),
+    db.prepare(topSql).bind(...topBinds).all<RawTenantRow>(),
   ]);
 
   const global: StorageGlobalSummary = {

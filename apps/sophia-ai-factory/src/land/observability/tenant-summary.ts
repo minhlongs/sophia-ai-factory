@@ -57,11 +57,12 @@ export interface TenantSummary {
  * Build the cross-table summary for one tenant. Returns null if user not found.
  */
 export async function getTenantSummary(tenantId: string): Promise<TenantSummary | null> {
-  if (!tenantId) return null;
+  const trimmedTenantId = tenantId?.trim();
+  if (!trimmedTenantId) return null;
   const db = await getD1();
   if (!db) throw new Error('D1 database binding not available');
 
-  const user = await fetchTenantUserRow(db, tenantId);
+  const user = await fetchTenantUserRow(db, trimmedTenantId);
   if (!user) return null;
 
   const [
@@ -71,7 +72,7 @@ export async function getTenantSummary(tenantId: string): Promise<TenantSummary 
     referralRow,
     auditCountRow,
     recentAuditRes,
-  ] = await fetchTenantSnapshotRows(db, tenantId);
+  ] = await fetchTenantSnapshotRows(db, trimmedTenantId);
 
   return {
     user: {

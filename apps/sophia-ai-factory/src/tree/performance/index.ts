@@ -64,3 +64,13 @@ export {
   emitMemoryCorrected,
   emitMissionCostRecorded,
 } from './loop-emitters-cost';
+
+export {
+  TARGET_CONCURRENT_VIDEO_JOBS,
+  MAX_CONCURRENCY_LIMIT,
+  API_P95_LATENCY_BUDGET_MS,
+  clampConcurrencyLimit,
+  runWithConcurrencyLimit,
+  evaluateScaleSlo,
+  type ScaleSloEvaluation,
+} from './scale-budget';

@@ -12,22 +12,43 @@ import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { verifyWorkspaceAccess } from '@/seed/auth/workspace-access';
 import { recordPerformanceEvent, newPerformanceEventId } from '@/tree/performance';
 import type { PerformanceEvent } from '@/seed/types/creative-domain';
-import { getErrorMessage } from '@/seed/utils/to-error';
+import { createLogger } from '@/seed/utils/logger-utility';
 
 export const dynamic = 'force-dynamic';
 
+const logger = createLogger('api/performance/events');
+
+const MAX_RAW_DATA_KEYS = 50;
+const MAX_RAW_DATA_BYTES = 16_384;
+
 const eventSchema = z.object({
-  workspaceId: z.string().min(1),
-  assetId: z.string().min(1),
-  projectId: z.string().optional(),
-  entityType: z.string().min(1),
-  entityId: z.string().min(1),
-  eventType: z.string().min(1),
-  count: z.number().int().positive().default(1),
-  valueCents: z.number().int().nonnegative().default(0),
-  channel: z.string().optional(),
-  rawData: z.record(z.string(), z.unknown()).optional(),
-  recordedAt: z.number().int().optional(),
+  workspaceId: z.string().trim().min(1).max(128),
+  assetId: z.string().trim().min(1).max(128),
+  projectId: z.string().trim().max(128).optional(),
+  entityType: z.string().trim().min(1).max(64),
+  entityId: z.string().trim().min(1).max(128),
+  eventType: z.string().trim().min(1).max(64),
+  count: z.number().int().positive().max(1_000_000).default(1),
+  valueCents: z.number().int().nonnegative().max(1_000_000_000).default(0),
+  channel: z.string().trim().max(64).optional(),
+  rawData: z
+    .record(z.string().max(64), z.unknown())
+    .refine(
+      (obj) => Object.keys(obj).length <= MAX_RAW_DATA_KEYS,
+      `rawData cannot exceed ${MAX_RAW_DATA_KEYS} keys`,
+    )
+    .refine(
+      (obj) => {
+        try {
+          return new TextEncoder().encode(JSON.stringify(obj)).byteLength <= MAX_RAW_DATA_BYTES;
+        } catch {
+          return false;
+        }
+      },
+      `rawData exceeds ${MAX_RAW_DATA_BYTES} byte limit`,
+    )
+    .optional(),
+  recordedAt: z.number().int().nonnegative().max(4_102_444_800_000).optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -37,7 +58,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+    }
+
     const parsed = eventSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -56,7 +83,7 @@ export async function POST(request: NextRequest) {
       eventType: parsed.data.eventType,
       count: parsed.data.count,
       valueCents: parsed.data.valueCents,
-      channel: parsed.data.channel ?? 'unknown',
+      channel: parsed.data.channel || 'unknown',
       rawData: parsed.data.rawData ?? {},
       recordedAt: parsed.data.recordedAt ?? Date.now(),
     };
@@ -70,8 +97,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ id: event.id, status: 'recorded' }, { status: 201 });
   } catch (err) {
+    logger.error('PERFORMANCE_EVENT_RECORD_ERROR', { error: String(err) });
     return NextResponse.json(
-      { error: 'internal_error', details: getErrorMessage(err) },
+      { error: 'Failed to record performance event' },
       { status: 500 },
     );
   }

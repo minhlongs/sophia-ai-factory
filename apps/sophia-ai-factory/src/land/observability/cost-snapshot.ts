@@ -53,14 +53,19 @@ export interface CostSnapshot {
   monthlyProjectionUsd: number;
 }
 
-/** Compute the cost snapshot over the window. `limit` clamped to [1, 100]. */
+/** Compute the cost snapshot over the window. `limit` clamped to [1, 100]. Optional `tenantId` scopes all breakdowns to one tenant. */
 export async function getCostSnapshot(
   fromTs: number,
   toTs: number,
   limit: number = 25,
+  tenantId?: string,
 ): Promise<CostSnapshot> {
+  if (!Number.isFinite(fromTs) || !Number.isFinite(toTs)) {
+    throw new Error('fromTs and toTs must be finite numbers');
+  }
   if (fromTs > toTs) throw new Error('fromTs must be <= toTs');
-  const safeLimit = Math.max(1, Math.min(100, Math.floor(limit)));
+  const safeLimit = Number.isFinite(limit) ? Math.max(1, Math.min(100, Math.floor(limit))) : 25;
+  const scopedTenantId = tenantId?.trim() || undefined;
   const db = await getD1();
   if (!db) throw new Error('D1 database binding not available');
 
@@ -69,6 +74,7 @@ export async function getCostSnapshot(
     fromTs,
     toTs,
     safeLimit,
+    scopedTenantId,
   );
 
   const windowSec = Math.max(1, toTs - fromTs);
