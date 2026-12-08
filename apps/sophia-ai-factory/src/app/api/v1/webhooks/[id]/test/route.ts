@@ -5,9 +5,14 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
-import { globalRateLimiter, getClientIdentifier, createRateLimitResponse } from '@/forest/middleware/rate-limiter';
+import { resolveOrgId } from '@/seed/auth/resolve-org-id';
 import { logger } from '@/seed/utils/logger-utility';
 import { withRateLimit } from '@/forest/middleware/rate-limit-wrapper';
+import {
+  WebhookIdSchema,
+  hasWebhookPermission,
+  isSafeWebhookHttpsUrl,
+} from '../../webhook-route-helpers';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,57 +36,44 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     const user = await getCurrentUserFromHeaders(r.headers);
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // Cap test fires at 5/min per session — endpoint can be used as outbound
-    // probe / DoS amplifier. SSRF protection lives in sender.ts (must block
-    // private CIDR + 169.254.169.254). Defense-in-depth.
-    const rl = globalRateLimiter.checkLimit(getClientIdentifier(r), { intervalMs: 60_000, maxRequests: 5 });
-    if (!rl.allowed) return createRateLimitResponse(rl);
+    const parsedId = WebhookIdSchema.safeParse(id);
+    if (!parsedId.success) return NextResponse.json({ error: 'Invalid webhook id' }, { status: 400 });
+    const endpointId = parsedId.data;
 
     const db = await getD1();
     if (!db) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
 
     try {
-      const { getById, recordAttempt } = await import('@/land/webhooks/registry');
+      const orgId = (await resolveOrgId(user.id, db)) ?? user.id;
+      const allowed = await hasWebhookPermission(db, orgId, user);
+      if (!allowed) {
+        return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 });
+      }
+
+      const { getById, recordAttempt, getActiveEndpointsForEvent } = await import('@/land/webhooks/registry');
       const { sendWebhook } = await import('@/land/webhooks/sender');
 
-      const endpoint = await getById(db, id, user.id);
+      const endpoint = await getById(db, endpointId, user.id);
       if (!endpoint) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-      const { getActiveEndpointsForEvent } = await import('@/land/webhooks/registry');
-      const endpointsWithSecret = await getActiveEndpointsForEvent(db, user.id, 'webhook.test');
-      const epWithSecret = endpointsWithSecret.find(e => e.id === id);
+      if (!isSafeWebhookHttpsUrl(endpoint.url)) {
+        return NextResponse.json(
+          { error: 'INVALID_WEBHOOK_URL', message: 'Webhook URL must use HTTPS and target a public host' },
+          { status: 400 },
+        );
+      }
 
-      const secret = epWithSecret?.secret;
+      const endpointsWithSecret = await getActiveEndpointsForEvent(db, user.id, 'webhook.test');
+      const epWithSecret = endpointsWithSecret.find((e) => e.id === endpointId);
+
+      let secret = epWithSecret?.secret;
       if (!secret) {
         const row = await db
           .prepare(`SELECT secret FROM webhook_endpoints WHERE id = ?1 AND tenant_id = ?2`)
-          .bind(id, user.id)
+          .bind(endpointId, user.id)
           .first<{ secret: string }>();
         if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-
-        const payload = {
-          id: crypto.randomUUID(),
-          event: 'webhook.test' as const,
-          tenantId: user.id,
-          timestamp: new Date().toISOString(),
-          data: { message: 'Hello from Sophia', timestamp: new Date().toISOString() },
-        };
-
-        const result = await sendWebhook({ url: endpoint.url, secret: row.secret }, 'webhook.test', payload);
-        await recordAttempt(db, {
-          id: crypto.randomUUID(),
-          endpointId: id,
-          tenantId: user.id,
-          event: 'webhook.test',
-          payload: JSON.stringify(payload),
-          attemptNum: 1,
-          status: result.success ? 'success' : 'failed',
-          httpStatus: result.httpStatus,
-          responseBody: result.responseBody,
-          errorMessage: result.error,
-          completedAt: new Date().toISOString(),
-        });
-        return NextResponse.json({ result });
+        secret = row.secret;
       }
 
       const payload = {
@@ -95,7 +87,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       const result = await sendWebhook({ url: endpoint.url, secret }, 'webhook.test', payload);
       await recordAttempt(db, {
         id: crypto.randomUUID(),
-        endpointId: id,
+        endpointId,
         tenantId: user.id,
         event: 'webhook.test',
         payload: JSON.stringify(payload),
@@ -107,7 +99,13 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
         completedAt: new Date().toISOString(),
       });
 
-      return NextResponse.json({ result });
+      return NextResponse.json({
+        result: {
+          success: result.success,
+          httpStatus: result.httpStatus,
+          error: result.error ? result.error.slice(0, 200) : undefined,
+        },
+      });
     } catch (err) {
       logger.error('[Webhooks] Test failed', err instanceof Error ? err : undefined);
       return NextResponse.json({ error: 'Server error' }, { status: 500 });
