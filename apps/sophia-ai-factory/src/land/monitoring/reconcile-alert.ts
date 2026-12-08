@@ -1,23 +1,20 @@
 /**
  * Reconciliation alert — sends email to support@ when orphan purchases detected.
- * Uses Resend directly (same pattern as billing emails).
- * Falls back to logger.error if Resend is not configured (monitoring picks up from error log).
+ * Uses Cloudflare Email Service (native [[send_email]] binding).
+ * Falls back to logger.error if Cloudflare Email Service is not configured.
  *
- * @module lib/monitoring/reconcile-alert
+ * @module land/monitoring/reconcile-alert
  */
 
-import { Resend } from 'resend'
 import { logger } from '@/seed/utils/logger-utility'
+import {
+  isCloudflareEmailConfigured,
+  sendCloudflareEmail,
+} from '@/seed/email/cloudflare-email-client'
 import type { ReconcileResult } from './reconcile-query'
 
 const SUPPORT_EMAIL = 'support@mekongmind.com'
 const FROM_EMAIL = 'Sophia AI <ops@sophia-ai-factory.agencyos-openclaw.workers.dev>'
-
-function getResend(): Resend | null {
-  const key = process.env.RESEND_API_KEY
-  if (!key) return null
-  return new Resend(key)
-}
 
 function buildAlertEmail(result: ReconcileResult): { subject: string; text: string; html: string } {
   const subject = `[ALERT] ${result.orphanCount} orphan purchase(s) detected — fulfillment drift`
@@ -60,33 +57,32 @@ function buildAlertEmail(result: ReconcileResult): { subject: string; text: stri
 
 /**
  * Send reconciliation alert email to support.
- * Non-throwing — falls back to structured error log if Resend unavailable.
+ * Non-throwing — falls back to structured error log if Cloudflare Email Service unavailable.
  */
 export async function sendReconcileAlert(result: ReconcileResult): Promise<void> {
-  const resend = getResend()
+  const configured = await isCloudflareEmailConfigured()
   const { subject, text, html } = buildAlertEmail(result)
 
-  if (!resend) {
-    logger.error('[ReconcileAlert] Resend not configured — alert email not sent', undefined, {
+  if (!configured) {
+    logger.error('[ReconcileAlert] Cloudflare Email Service not configured — alert email not sent', undefined, {
       orphanCount: result.orphanCount,
       subject,
     })
     return
   }
 
-  const { error } = await resend.emails.send({
+  const res = await sendCloudflareEmail({
     from: FROM_EMAIL,
     to: SUPPORT_EMAIL,
     subject,
     text,
     html,
-    tags: [{ name: 'type', value: 'reconcile_alert' }],
   })
 
-  if (error) {
-    logger.error('[ReconcileAlert] Resend API error', undefined, {
+  if (!res.success) {
+    logger.error('[ReconcileAlert] Cloudflare Email error', undefined, {
       orphanCount: result.orphanCount,
-      resendError: error.message,
+      emailError: res.error,
     })
     return
   }

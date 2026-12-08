@@ -1,16 +1,15 @@
 /**
  * Email dispatchers and D1 downgrade helpers for promo-trial-expiry cron.
+ * Uses Cloudflare Email Service (native [[send_email]] binding).
  * @module app/api/cron/promo-trial-expiry/promo-trial-helpers
  */
 
-import { Resend } from 'resend';
 import { resolveOrgId } from '@/seed/auth/resolve-org-id';
 import { logger } from '@/seed/utils/logger-utility';
-
-function getResend(): Resend | null {
-  const key = process.env.RESEND_API_KEY;
-  return key ? new Resend(key) : null;
-}
+import {
+  isCloudflareEmailConfigured,
+  sendCloudflareEmail,
+} from '@/seed/email/cloudflare-email-client';
 
 export async function downgradeExpiredTrial(db: D1Database, userId: string): Promise<void> {
   const nowSec = Math.floor(Date.now() / 1000);
@@ -55,11 +54,12 @@ export async function getTrialEndingSoon(
 }
 
 export async function sendTrialEndedEmail(email: string): Promise<void> {
-  const resend = getResend();
-  if (!resend || !email) return;
+  if (!email) return;
+  const configured = await isCloudflareEmailConfigured();
+  if (!configured) return;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
   try {
-    await resend.emails.send({
+    const res = await sendCloudflareEmail({
       from: 'Sophia AI <noreply@mekongmind.com>',
       to: [email],
       subject: 'Your Sophia AI free trial has ended | Dùng thử Sophia AI đã kết thúc',
@@ -85,17 +85,21 @@ export async function sendTrialEndedEmail(email: string): Promise<void> {
 </body>
 </html>`,
     });
+    if (!res.success) {
+      logger.warn('[PromoTrialExpiry] Email failed', { email, error: res.error });
+    }
   } catch (err) {
     logger.warn('[PromoTrialExpiry] Email failed', { email, error: err instanceof Error ? err.message : String(err) });
   }
 }
 
 export async function sendTrialWarningEmail(email: string, daysLeft: number): Promise<void> {
-  const resend = getResend();
-  if (!resend || !email) return;
+  if (!email) return;
+  const configured = await isCloudflareEmailConfigured();
+  if (!configured) return;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
   try {
-    await resend.emails.send({
+    const res = await sendCloudflareEmail({
       from: 'Sophia AI <noreply@mekongmind.com>',
       to: [email],
       subject: `${daysLeft} days left on your Sophia AI trial | Còn ${daysLeft} ngày dùng thử`,
@@ -119,6 +123,9 @@ export async function sendTrialWarningEmail(email: string, daysLeft: number): Pr
 </body>
 </html>`,
     });
+    if (!res.success) {
+      logger.warn('[PromoTrialExpiry] Warning email failed', { email, daysLeft, error: res.error });
+    }
   } catch (err) {
     logger.warn('[PromoTrialExpiry] Warning email failed', { email, daysLeft, error: err instanceof Error ? err.message : String(err) });
   }

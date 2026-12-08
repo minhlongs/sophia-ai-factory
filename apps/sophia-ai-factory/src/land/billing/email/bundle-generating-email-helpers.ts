@@ -6,7 +6,11 @@
 import { createServerClient } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
 import { getErrorMessage } from '@/seed/utils/to-error';
-import { getResend, EMAIL_TYPE } from './resend-client';
+import {
+  EMAIL_TYPE,
+  isCloudflareEmailConfigured,
+  sendCloudflareEmail,
+} from './resend-client';
 import { buildBundleGeneratingEmail, type BundleGeneratingContext } from './templates/bundle-generating';
 
 async function isAlreadySent(purchaseId: string): Promise<boolean> {
@@ -56,33 +60,31 @@ export async function sendBundleGeneratingEmail(
   };
 
   const { subject, text, html } = buildBundleGeneratingEmail(templateCtx);
-  const resend = getResend();
+  const configured = await isCloudflareEmailConfigured();
 
   try {
-    if (!resend) {
-      logger.warn('[BundleGeneratingEmail] Resend not configured — logging only', {
+    if (!configured) {
+      logger.warn('[BundleGeneratingEmail] Cloudflare Email Service not configured — logging only', {
         to: ctx.userEmail,
         purchaseId: ctx.purchaseId,
       });
     } else {
-      const { data, error } = await resend.emails.send({
+      const res = await sendCloudflareEmail({
         from: 'Sophia AI <billing@sophia-ai-factory.agencyos-openclaw.workers.dev>',
         to: ctx.userEmail,
         subject,
         text,
         html,
-        tags: [
-          { name: 'type', value: EMAIL_TYPE },
-          { name: 'purchase_id', value: ctx.purchaseId.slice(0, 16) },
-        ],
       });
 
-      if (error) throw new Error(`Resend API error: ${error.message}`);
+      if (!res.success) {
+        throw new Error(`Cloudflare Email error: ${res.error ?? 'Unknown error'}`);
+      }
 
-      logger.info('[BundleGeneratingEmail] Sent', { to: ctx.userEmail, emailId: data?.id });
+      logger.info('[BundleGeneratingEmail] Sent', { to: ctx.userEmail, emailId: res.messageId });
     }
 
-    // Audit log (always, even when Resend not configured)
+    // Audit log (always, even when Cloudflare Email Service not configured)
     const db = createServerClient();
     await db.from('billing_events').insert({
       user_id: ctx.userId,
@@ -90,7 +92,7 @@ export async function sendBundleGeneratingEmail(
       event_type: EMAIL_TYPE,
       event_category: 'notification',
       event_data: { purchase_id: ctx.purchaseId, sku: ctx.sku },
-      email_sent: !!resend,
+      email_sent: configured,
       email_template: EMAIL_TYPE,
       email_recipient: ctx.userEmail,
       email_sent_at: new Date().toISOString(),

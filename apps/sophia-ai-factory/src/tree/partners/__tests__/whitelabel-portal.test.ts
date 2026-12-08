@@ -495,14 +495,14 @@ describe('Advanced White-Label & Custom Domain Federation Test Suite', () => {
       expect(result.spfMxRecord).toBeDefined();
       expect(result.spfMxRecord?.record).toBe('SPF');
       expect(result.spfMxRecord?.type).toBe('MX');
-      expect(result.spfMxRecord?.value).toContain('amazonses.com');
+      expect(result.spfMxRecord?.value).toContain('cloudflare.net');
       expect(result.spfMxRecord?.priority).toBe(10);
 
       // Verify SPF TXT record
       expect(result.spfTxtRecord).toBeDefined();
       expect(result.spfTxtRecord?.record).toBe('SPF');
       expect(result.spfTxtRecord?.type).toBe('TXT');
-      expect(result.spfTxtRecord?.value).toContain('v=spf1 include:amazonses.com');
+      expect(result.spfTxtRecord?.value).toContain('v=spf1 include:_spf.mx.cloudflare.net');
     });
 
     it('rejects provisioning invalid domain names', async () => {

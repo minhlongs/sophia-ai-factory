@@ -80,15 +80,14 @@ describe('sendReceiptEmail idempotency (skips when receipt_sent=1)', () => {
     // Pre-mark as sent
     receiptSentMap.set('nowpayments_pay_idempotent', 1)
 
-    // Mock resend to fail if called — should never be called
-    vi.doMock('resend', () => ({
-      Resend: vi.fn(() => ({
-        emails: { send: vi.fn().mockRejectedValue(new Error('Should not be called')) },
-      })),
+    // Mock Cloudflare Email client to fail if called — should never be called
+    vi.doMock('@/seed/email/cloudflare-email-client', () => ({
+      isCloudflareEmailConfigured: vi.fn().mockResolvedValue(true),
+      sendCloudflareEmail: vi.fn().mockRejectedValue(new Error('Should not be called')),
     }))
 
     const { sendReceiptEmail } = await import('../receipt-email-sender')
-    // Should NOT throw even though Resend would fail (idempotent skip)
+    // Should NOT throw even though email sender would fail (idempotent skip)
     await expect(sendReceiptEmail({ ...baseInput, paymentId: 'pay_idempotent' })).resolves.toBeUndefined()
   })
 })

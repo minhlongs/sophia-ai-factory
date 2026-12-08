@@ -1,19 +1,21 @@
 /**
- * Resend client singleton
+ * Billing Email Client — Cloudflare Email Service adapter
+ *
+ * Replaces the legacy Resend SDK singleton with native Cloudflare Email Service.
+ * Keeps `EMAIL_TYPE` and a backward-compatible `getResend` export returning null
+ * so existing callers don't break on import.
+ *
  * @module land/billing/email/resend-client
  */
 
-import { Resend } from 'resend';
+export {
+  isCloudflareEmailConfigured,
+  sendCloudflareEmail,
+} from '@/seed/email/cloudflare-email-client';
 
-let resendClient: Resend | null = null;
-
-export function getResend(): Resend | null {
-  if (!resendClient) {
-    const key = process.env.RESEND_API_KEY;
-    if (!key) return null;
-    resendClient = new Resend(key);
-  }
-  return resendClient;
+/** @deprecated Legacy Resend SDK removed; use sendCloudflareEmail from @/seed/email/cloudflare-email-client. */
+export function getResend(): null {
+  return null;
 }
 
 export const EMAIL_TYPE = 'bundle_generating';

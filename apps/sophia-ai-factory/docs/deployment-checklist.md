@@ -4,7 +4,8 @@
 - [ ] **Env Vars**: All secrets set in Cloudflare Workers (`npx wrangler secret list`)
   - `BETTER_AUTH_SECRET`, `NOWPAYMENTS_API_KEY`, `NOWPAYMENTS_IPN_SECRET`
   - `HEYGEN_API_KEY`, `ELEVENLABS_API_KEY`, `OPENROUTER_API_KEY`
-  - `TELEGRAM_BOT_TOKEN`, `CRON_SECRET`, `RESEND_API_KEY`
+  - `TELEGRAM_BOT_TOKEN`, `CRON_SECRET`
+  - **Cloudflare Email Service** (replaces Resend — zero API keys needed in Workers): onboard sender domain via `npx wrangler email sending enable <domain>` (binding `[[send_email]]` `name = "EMAIL"` in `wrangler.toml`)
   - `SENTRY_AUTH_TOKEN`, `INTERNAL_API_SECRET`
   - `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` (Phase 1: Facebook publisher)
   - `TWITTER_CLIENT_ID`, `TWITTER_CLIENT_SECRET` (Phase 1: X/Twitter publisher)

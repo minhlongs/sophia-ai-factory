@@ -221,15 +221,15 @@ describe('White-Label Email Styler — Unit Tests', () => {
   });
 
   describe('7. Sender Integration with White-Label Options', () => {
-    const originalApiKey = process.env.RESEND_API_KEY;
+    const originalToken = process.env.CLOUDFLARE_EMAIL_API_TOKEN;
 
     beforeEach(() => {
-      delete process.env.RESEND_API_KEY;
+      delete process.env.CLOUDFLARE_EMAIL_API_TOKEN;
     });
 
     afterEach(() => {
-      if (originalApiKey) {
-        process.env.RESEND_API_KEY = originalApiKey;
+      if (originalToken) {
+        process.env.CLOUDFLARE_EMAIL_API_TOKEN = originalToken;
       }
     });
 
@@ -248,7 +248,7 @@ describe('White-Label Email Styler — Unit Tests', () => {
 
       expect(result.provider).toBe('dry-run');
       expect(result.success).toBe(false);
-      expect(result.error).toBe('RESEND_API_KEY not configured');
+      expect(result.error).toBe('Cloudflare Email Service not configured');
     });
   });
 });

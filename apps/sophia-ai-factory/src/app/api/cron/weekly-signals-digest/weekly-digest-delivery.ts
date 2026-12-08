@@ -1,50 +1,50 @@
 /**
  * Email + Telegram delivery helpers for weekly digest
+ * Uses Cloudflare Email Service (native [[send_email]] binding).
  * @module api/cron/weekly-signals-digest/weekly-digest-delivery
  */
 
 import { logger } from '@/seed/utils/logger-utility'
 import { getErrorMessage } from '@/seed/utils/to-error'
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker'
-import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind'
+import { classifyError, classifyHttpStatus, FailureKind } from '@/seed/types/failure-kind'
 import { getD1Sync } from '@/seed/db/client'
+import { isCloudflareEmailConfigured, sendCloudflareEmail } from '@/seed/email/cloudflare-email-client'
 
-const SERVICE_NAME_RESEND = 'resend-email'
+const SERVICE_NAME_EMAIL = 'cloudflare-email-digest'
 const SERVICE_NAME_TELEGRAM = 'telegram-bot'
 
 export async function sendEmail(summary: string): Promise<void> {
-  const resendKey = process.env.RESEND_API_KEY
   const founderEmail = process.env.FOUNDER_EMAIL
-  if (!resendKey || !founderEmail) { logger.warn('[digest] RESEND_API_KEY or FOUNDER_EMAIL not set — skipping email'); return }
+  const configured = await isCloudflareEmailConfigured()
+  if (!configured || !founderEmail) {
+    logger.warn('[digest] Cloudflare Email Service or FOUNDER_EMAIL not configured — skipping email')
+    return
+  }
 
-  if (!shouldAllowRequest(SERVICE_NAME_RESEND)) {
-    throw new Error(`[${SERVICE_NAME_RESEND}] Circuit breaker open`)
+  if (!shouldAllowRequest(SERVICE_NAME_EMAIL)) {
+    throw new Error(`[${SERVICE_NAME_EMAIL}] Circuit breaker open`)
   }
 
   const weekStr = new Date().toISOString().slice(0, 10)
   try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from: 'Sophia Digest <digest@sophia-ai-factory.agencyos-openclaw.workers.dev>',
-        to: [founderEmail],
-        subject: `[Sophia] Weekly Signals Digest — ${weekStr} / Báo Cáo Tín Hiệu Tuần`,
-        text: summary,
-      }),
+    const res = await sendCloudflareEmail({
+      from: 'Sophia Digest <digest@sophia-ai-factory.agencyos-openclaw.workers.dev>',
+      to: [founderEmail],
+      subject: `[Sophia] Weekly Signals Digest — ${weekStr} / Báo Cáo Tín Hiệu Tuần`,
+      text: summary,
     })
-    if (!res.ok) {
-      const kind = classifyHttpStatus(res.status)
-      recordFailure(SERVICE_NAME_RESEND, kind)
-      logger.warn('[digest] Resend email non-OK', { status: res.status })
+    if (!res.success) {
+      recordFailure(SERVICE_NAME_EMAIL, FailureKind.SERVER_ERROR)
+      logger.warn('[digest] Cloudflare Email send failed', { error: res.error })
       return
     }
-    recordSuccess(SERVICE_NAME_RESEND)
+    recordSuccess(SERVICE_NAME_EMAIL)
   } catch (err) {
     if (err instanceof Error && err.message.includes('Circuit breaker open')) throw err
     const kind = classifyError(err)
-    recordFailure(SERVICE_NAME_RESEND, kind)
-    logger.warn('[digest] Resend email failed', { error: getErrorMessage(err) })
+    recordFailure(SERVICE_NAME_EMAIL, kind)
+    logger.warn('[digest] Cloudflare Email failed', { error: getErrorMessage(err) })
   }
 }
 

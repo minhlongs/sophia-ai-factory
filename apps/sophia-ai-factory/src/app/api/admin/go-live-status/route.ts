@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/seed/auth/require-admin'
 import { getD1 } from '@/seed/db/client'
+import { isCloudflareEmailConfigured } from '@/seed/email/cloudflare-email-client'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,7 +29,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   // Env var checks
   const envChecks: Array<{ key: string; env: string; label_vi: string; label_en: string }> = [
     { key: 'heygen_key', env: 'HEYGEN_API_KEY', label_vi: 'Khóa HeyGen nền tảng', label_en: 'HeyGen platform key' },
-    { key: 'resend_key', env: 'RESEND_API_KEY', label_vi: 'Khóa Resend', label_en: 'Resend platform key' },
     { key: 'nowpayments_ipn', env: 'NOWPAYMENTS_IPN_SECRET_KEY', label_vi: 'NOWPayments IPN secret', label_en: 'NOWPayments IPN secret' },
     { key: 'master_key', env: 'CREDENTIALS_MASTER_KEY', label_vi: 'CREDENTIALS_MASTER_KEY', label_en: 'CREDENTIALS_MASTER_KEY' },
     { key: 'cron_secret', env: 'CRON_SECRET', label_vi: 'CRON_SECRET', label_en: 'CRON_SECRET' },
@@ -42,6 +42,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       pass: !!process.env[c.env],
     })
   }
+
+  const cfEmailReady = await isCloudflareEmailConfigured()
+  checks.push({
+    key: 'cloudflare_email',
+    label_vi: 'Cloudflare Email Service (EMAIL binding)',
+    label_en: 'Cloudflare Email Service (EMAIL binding)',
+    pass: cfEmailReady,
+    detail: cfEmailReady ? 'EMAIL binding or REST credentials active' : 'Run: npx wrangler email sending enable <domain>',
+  })
 
   // Cron last firing within 5 min
   try {

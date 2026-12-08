@@ -1,0 +1,281 @@
+/**
+ * Cloudflare Email Service Client (Seed Layer)
+ *
+ * 100% Cloudflare-native transactional email sender.
+ * Priority:
+ *   1. Native Workers `[[send_email]]` binding (`env.EMAIL.send(...)`) — zero API keys needed
+ *   2. Optional Cloudflare Email Sending REST API (`CLOUDFLARE_EMAIL_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`)
+ *   3. Safe dry-run fallback in local dev / unit tests when neither is configured
+ *
+ * Layer: seed
+ * Allowed imports: @/seed/* and dynamic @opennextjs/cloudflare runtime binding
+ *
+ * @module seed/email/cloudflare-email-client
+ */
+
+import { logger } from '@/seed/utils/logger-utility';
+import { toError } from '@/seed/utils/to-error';
+
+export interface CloudflareEmailAddress {
+  email: string;
+  name?: string;
+}
+
+export interface CloudflareSendEmailPayload {
+  to: string | string[];
+  from: string | CloudflareEmailAddress;
+  subject: string;
+  html?: string;
+  text?: string;
+  replyTo?: string | CloudflareEmailAddress;
+  cc?: string | string[];
+  bcc?: string | string[];
+  headers?: Record<string, string>;
+}
+
+export interface CloudflareSendEmailResponse {
+  messageId?: string;
+}
+
+export interface CloudflareSendEmailBinding {
+  send(message: CloudflareSendEmailPayload): Promise<CloudflareSendEmailResponse>;
+}
+
+export interface SendCloudflareEmailParams {
+  to: string | string[];
+  from?: string;
+  subject: string;
+  html?: string;
+  text?: string;
+  replyTo?: string;
+  cc?: string | string[];
+  bcc?: string | string[];
+  headers?: Record<string, string>;
+}
+
+export interface SendCloudflareEmailResult {
+  success: boolean;
+  messageId?: string;
+  error?: string;
+  provider: 'cloudflare-email' | 'dry-run';
+}
+
+const DEFAULT_FROM_ADDRESS = 'Sophia AI <noreply@mekongmind.com>';
+const REST_TIMEOUT_MS = 10_000;
+
+/**
+ * Parse `"Display Name <email@domain>"`, `"<email@domain>"`, or bare `"email@domain"`
+ * into Cloudflare Workers `{ email, name? }` structure.
+ */
+export function parseEmailAddress(raw: string): CloudflareEmailAddress {
+  const trimmed = raw.trim();
+  const angleMatch = trimmed.match(/^(?:"?([^"<]*?)"?\s*)?<([^>\s]+@[^>\s]+)>$/);
+  if (angleMatch) {
+    const name = angleMatch[1]?.trim();
+    const email = angleMatch[2].trim();
+    return name ? { email, name } : { email };
+  }
+  return { email: trimmed };
+}
+
+/**
+ * Lightweight HTML-to-plain-text fallback so every email includes both `html` and `text`.
+ */
+export function stripHtmlToText(html: string): string {
+  return html
+    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
+    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/[ \t]*\n[ \t]*/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/**
+ * Resolve Cloudflare Workers `EMAIL` binding via `@opennextjs/cloudflare`.
+ * Returns null outside the Workers runtime (local dev, unit tests, CI).
+ */
+export async function getCloudflareEmailBinding(): Promise<CloudflareSendEmailBinding | null> {
+  try {
+    const { getCloudflareContext } = await import('@opennextjs/cloudflare');
+    const ctx = await getCloudflareContext();
+    const env = ctx.env as Record<string, unknown> | undefined;
+    const binding = env?.EMAIL as Partial<CloudflareSendEmailBinding> | undefined;
+    if (binding && typeof binding.send === 'function') {
+      return binding as CloudflareSendEmailBinding;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function getRestCredentials(): { token: string; accountId: string } | null {
+  const token = process.env.CLOUDFLARE_EMAIL_API_TOKEN?.trim();
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  if (!token || !accountId) return null;
+  return { token, accountId };
+}
+
+/**
+ * Check whether Cloudflare Email Service is ready via Workers binding or REST API credentials.
+ */
+export async function isCloudflareEmailConfigured(): Promise<boolean> {
+  const binding = await getCloudflareEmailBinding();
+  if (binding) return true;
+  return getRestCredentials() !== null;
+}
+
+function resolveDefaultFrom(from?: string): string {
+  return (
+    from?.trim() ||
+    process.env.EMAIL_FROM?.trim() ||
+    process.env.CLOUDFLARE_EMAIL_FROM?.trim() ||
+    DEFAULT_FROM_ADDRESS
+  );
+}
+
+async function sendViaWorkersBinding(
+  binding: CloudflareSendEmailBinding,
+  params: SendCloudflareEmailParams,
+  parsedFrom: CloudflareEmailAddress,
+  finalHtml: string,
+  finalText: string,
+): Promise<SendCloudflareEmailResult> {
+  try {
+    const payload: CloudflareSendEmailPayload = {
+      to: params.to,
+      from: parsedFrom,
+      subject: params.subject,
+      html: finalHtml,
+      text: finalText,
+      ...(params.replyTo ? { replyTo: parseEmailAddress(params.replyTo) } : {}),
+      ...(params.cc ? { cc: params.cc } : {}),
+      ...(params.bcc ? { bcc: params.bcc } : {}),
+      ...(params.headers ? { headers: params.headers } : {}),
+    };
+    const res = await binding.send(payload);
+    return {
+      success: true,
+      messageId: res?.messageId,
+      provider: 'cloudflare-email',
+    };
+  } catch (err) {
+    const message = toError(err).message;
+    logger.warn('[cloudflare-email] Workers binding send failed', {
+      subject: params.subject,
+      error: message,
+    });
+    return {
+      success: false,
+      error: message,
+      provider: 'cloudflare-email',
+    };
+  }
+}
+
+function buildRestReplyTo(replyTo?: string): { address: string; name: string } | string | undefined {
+  if (!replyTo) return undefined;
+  const parsed = parseEmailAddress(replyTo);
+  return parsed.name ? { address: parsed.email, name: parsed.name } : parsed.email;
+}
+
+async function sendViaCloudflareRest(
+  rest: { token: string; accountId: string },
+  params: SendCloudflareEmailParams,
+  parsedFrom: CloudflareEmailAddress,
+  finalHtml: string,
+  finalText: string,
+): Promise<SendCloudflareEmailResult> {
+  try {
+    const restFrom = parsedFrom.name
+      ? { address: parsedFrom.email, name: parsedFrom.name }
+      : { address: parsedFrom.email };
+    const restReplyTo = buildRestReplyTo(params.replyTo);
+
+    const res = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${rest.accountId}/email/sending/send`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${rest.token}`,
+        },
+        body: JSON.stringify({
+          to: params.to,
+          from: restFrom,
+          subject: params.subject,
+          html: finalHtml,
+          text: finalText,
+          ...(restReplyTo ? { reply_to: restReplyTo } : {}),
+          ...(params.cc ? { cc: params.cc } : {}),
+          ...(params.bcc ? { bcc: params.bcc } : {}),
+          ...(params.headers ? { headers: params.headers } : {}),
+        }),
+        signal: AbortSignal.timeout(REST_TIMEOUT_MS),
+      },
+    );
+
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => '');
+      return {
+        success: false,
+        error: `Cloudflare Email REST ${res.status}: ${errBody.slice(0, 200)}`,
+        provider: 'cloudflare-email',
+      };
+    }
+
+    const data = (await res.json()) as {
+      success?: boolean;
+      errors?: Array<{ code?: number; message?: string }>;
+    };
+    if (data.success === false) {
+      const msg = data.errors?.map((e) => e.message).filter(Boolean).join('; ') || 'Unknown REST error';
+      return { success: false, error: msg, provider: 'cloudflare-email' };
+    }
+
+    return {
+      success: true,
+      messageId: `cf-rest-${Date.now()}`,
+      provider: 'cloudflare-email',
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: toError(err).message,
+      provider: 'cloudflare-email',
+    };
+  }
+}
+
+/**
+ * Send a transactional email via Cloudflare Email Service.
+ * Uses native Workers `env.EMAIL.send` first, optional Cloudflare REST API second,
+ * and returns a clean dry-run result when neither is configured.
+ */
+export async function sendCloudflareEmail(
+  params: SendCloudflareEmailParams,
+): Promise<SendCloudflareEmailResult> {
+  const parsedFrom = parseEmailAddress(resolveDefaultFrom(params.from));
+  const finalHtml = params.html ?? `<pre>${params.text ?? params.subject}</pre>`;
+  const finalText = params.text?.trim() || stripHtmlToText(finalHtml) || params.subject;
+
+  const binding = await getCloudflareEmailBinding();
+  if (binding) {
+    return sendViaWorkersBinding(binding, params, parsedFrom, finalHtml, finalText);
+  }
+
+  const rest = getRestCredentials();
+  if (rest) {
+    return sendViaCloudflareRest(rest, params, parsedFrom, finalHtml, finalText);
+  }
+
+  return {
+    success: false,
+    error: 'Cloudflare Email Service not configured',
+    provider: 'dry-run',
+  };
+}

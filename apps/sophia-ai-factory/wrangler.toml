@@ -91,6 +91,11 @@ binding = "IMAGES"
 [ai]
 binding = "AI"
 
+# Cloudflare Email Service (native transactional email — replaces Resend)
+# Domain onboarding: npx wrangler email sending enable <domain>
+[[send_email]]
+name = "EMAIL"
+
 [triggers]
 # Cron schedule:
 # "*/5 * * * *" — every 5 min → /api/cron/uptime-check (self-monitoring + Telegram alert)

@@ -1,29 +1,21 @@
 /**
- * Send "One-Time Bundle Ready" email via Resend.
- * Idempotent: checks email_log before sending to avoid duplicates.
+ * Send "One-Time Bundle Ready" email via Cloudflare Email Service.
+ * Idempotent: checks billing_events before sending to avoid duplicates.
  *
- * @module lib/billing/email/send-one-time-bundle-ready-email
+ * @module land/billing/email/send-one-time-bundle-ready-email
  */
 
-import { Resend } from 'resend'
 import { logger } from '@/seed/utils/logger-utility'
 import { getErrorMessage } from '@/seed/utils/to-error'
 import { createServerClient } from '@/seed/db/client'
 import {
+  isCloudflareEmailConfigured,
+  sendCloudflareEmail,
+} from '@/seed/email/cloudflare-email-client'
+import {
   buildOneTimeBundleReadyEmail,
   type OneTimeBundleReadyContext,
 } from './templates/one-time-bundle-ready'
-
-let resendClient: Resend | null = null
-
-function getResend(): Resend | null {
-  if (!resendClient) {
-    const key = process.env.RESEND_API_KEY
-    if (!key) return null
-    resendClient = new Resend(key)
-  }
-  return resendClient
-}
 
 const EMAIL_TYPE = 'one_time_bundle_ready'
 
@@ -56,30 +48,30 @@ export async function sendOneTimeBundleReadyEmail(
   }
 
   const { subject, text, html } = buildOneTimeBundleReadyEmail(ctx)
-  const resend = getResend()
+  const configured = await isCloudflareEmailConfigured()
 
   try {
-    if (!resend) {
-      logger.info('[OneTimeBundleEmail] Resend not configured — logged only', {
+    let emailId: string | undefined
+    if (!configured) {
+      logger.info('[OneTimeBundleEmail] Cloudflare Email Service not configured — logged only', {
         to: ctx.userEmail,
         subject,
       })
     } else {
-      const { data, error } = await resend.emails.send({
+      const res = await sendCloudflareEmail({
         from: 'Sophia AI <billing@sophia-ai-factory.agencyos-openclaw.workers.dev>',
         to: ctx.userEmail,
         subject,
         text,
         html,
-        tags: [
-          { name: 'type', value: EMAIL_TYPE },
-          { name: 'purchase_id', value: ctx.purchaseId.slice(0, 16) },
-        ],
       })
 
-      if (error) throw new Error(`Resend API error: ${error.message}`)
+      if (!res.success) {
+        throw new Error(`Cloudflare Email error: ${res.error ?? 'Unknown error'}`)
+      }
 
-      logger.info('[OneTimeBundleEmail] Sent', { to: ctx.userEmail, emailId: data?.id })
+      emailId = res.messageId
+      logger.info('[OneTimeBundleEmail] Sent', { to: ctx.userEmail, emailId })
     }
 
     // Log to billing_events (using purchaseId as user_id for idempotency key)
@@ -98,7 +90,7 @@ export async function sendOneTimeBundleReadyEmail(
       processed_at: new Date().toISOString(),
     })
 
-    return { success: true }
+    return { success: true, emailId }
   } catch (err) {
     logger.error('[OneTimeBundleEmail] Failed to send', err instanceof Error ? err : undefined, {
       to: ctx.userEmail,

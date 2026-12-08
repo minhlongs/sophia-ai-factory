@@ -71,12 +71,13 @@ vi.mock('@/seed/db/client', () => ({
   createServerClient: vi.fn(),
 }))
 
-const mockEmailSend = vi.fn().mockResolvedValue({ data: { id: 'email-1' }, error: null })
+const { mockEmailSend } = vi.hoisted(() => ({
+  mockEmailSend: vi.fn().mockResolvedValue({ success: true, messageId: 'cf-email-1', provider: 'cloudflare-email' }),
+}))
 
-vi.mock('resend', () => ({
-  Resend: class MockResend {
-    emails = { send: mockEmailSend }
-  },
+vi.mock('@/seed/email/cloudflare-email-client', () => ({
+  isCloudflareEmailConfigured: vi.fn().mockResolvedValue(true),
+  sendCloudflareEmail: mockEmailSend,
 }))
 
 import { createServerClient } from '@/seed/db/client'

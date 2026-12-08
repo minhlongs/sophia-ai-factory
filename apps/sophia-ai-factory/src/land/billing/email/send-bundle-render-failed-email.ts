@@ -1,26 +1,18 @@
 /**
- * Send "Bundle Render Failed" email via Resend.
+ * Send "Bundle Render Failed" email via Cloudflare Email Service.
  * Idempotent: checks billing_events before sending to avoid duplicates.
  *
- * @module lib/billing/email/send-bundle-render-failed-email
+ * @module land/billing/email/send-bundle-render-failed-email
  */
 
-import { Resend } from 'resend'
 import { logger } from '@/seed/utils/logger-utility'
 import { getErrorMessage } from '@/seed/utils/to-error'
 import { createServerClient } from '@/seed/db/client'
-import { buildBundleRenderFailedEmail,  } from './templates/bundle-render-failed'
-
-let resendClient: Resend | null = null
-
-function getResend(): Resend | null {
-  if (!resendClient) {
-    const key = process.env.RESEND_API_KEY
-    if (!key) return null
-    resendClient = new Resend(key)
-  }
-  return resendClient
-}
+import {
+  isCloudflareEmailConfigured,
+  sendCloudflareEmail,
+} from '@/seed/email/cloudflare-email-client'
+import { buildBundleRenderFailedEmail } from './templates/bundle-render-failed'
 
 const EMAIL_TYPE = 'bundle_render_failed'
 
@@ -60,7 +52,7 @@ export async function sendBundleRenderFailedEmail(
   }
 
   const { subject, text, html } = buildBundleRenderFailedEmail(ctx)
-  const resend = getResend()
+  const configured = await isCloudflareEmailConfigured()
   const toEmail = ctx.userEmail
 
   try {
@@ -68,28 +60,26 @@ export async function sendBundleRenderFailedEmail(
       logger.warn('[BundleRenderFailedEmail] No email address — logging only', {
         purchaseId: ctx.purchaseId,
       })
-    } else if (!resend) {
-      logger.warn('[BundleRenderFailedEmail] Resend not configured — logging only', {
+    } else if (!configured) {
+      logger.warn('[BundleRenderFailedEmail] Cloudflare Email Service not configured — logging only', {
         to: toEmail,
         subject,
         purchaseId: ctx.purchaseId,
       })
     } else {
-      const { data, error } = await resend.emails.send({
+      const res = await sendCloudflareEmail({
         from: 'Sophia AI <billing@sophia-ai-factory.agencyos-openclaw.workers.dev>',
         to: toEmail,
         subject,
         text,
         html,
-        tags: [
-          { name: 'type', value: EMAIL_TYPE },
-          { name: 'purchase_id', value: ctx.purchaseId.slice(0, 16) },
-        ],
       })
 
-      if (error) throw new Error(`Resend API error: ${error.message}`)
+      if (!res.success) {
+        throw new Error(`Cloudflare Email error: ${res.error ?? 'Unknown error'}`)
+      }
 
-      logger.info('[BundleRenderFailedEmail] Sent', { to: toEmail, emailId: data?.id })
+      logger.info('[BundleRenderFailedEmail] Sent', { to: toEmail, emailId: res.messageId })
     }
 
     // Audit log (always, even if email skipped due to missing address)
@@ -100,7 +90,7 @@ export async function sendBundleRenderFailedEmail(
       event_type: EMAIL_TYPE,
       event_category: 'notification',
       event_data: { purchase_id: ctx.purchaseId },
-      email_sent: !!toEmail && !!resend,
+      email_sent: !!toEmail && configured,
       email_template: EMAIL_TYPE,
       email_recipient: toEmail ?? null,
       email_sent_at: new Date().toISOString(),

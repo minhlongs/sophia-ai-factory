@@ -7,6 +7,7 @@
 
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyError } from '@/seed/types/failure-kind';
+import { isCloudflareEmailConfigured } from '@/seed/email/cloudflare-email-client';
 import type { CheckResult, AuditEnv } from '@/tree/audit/zero-gap-types'
 
 interface ProviderResult {
@@ -35,24 +36,16 @@ async function checkHeyGen(apiKey?: string): Promise<ProviderResult> {
   }
 }
 
-async function checkResend(apiKey?: string): Promise<ProviderResult> {
-  if (!apiKey) return { name: 'Resend', ok: false, detail: 'RESEND_API_KEY not configured' }
-  if (!shouldAllowRequest('resend')) {
-    return { name: 'Resend', ok: false, detail: 'Circuit breaker open for resend' }
+async function checkCloudflareEmail(): Promise<ProviderResult> {
+  const configured = await isCloudflareEmailConfigured();
+  if (!configured) {
+    return {
+      name: 'Cloudflare Email',
+      ok: false,
+      detail: 'Cloudflare Email Service binding (EMAIL) or REST credentials not configured',
+    };
   }
-  try {
-    const controller = new AbortController()
-    setTimeout(() => controller.abort(), 8000)
-    const res = await fetch('https://api.resend.com/domains', {
-      headers: { Authorization: `Bearer ${apiKey}` },
-      signal: controller.signal,
-    })
-    recordSuccess('resend');
-    return { name: 'Resend', ok: res.status === 200, detail: `HTTP ${res.status}` }
-  } catch (error) {
-    recordFailure('resend', classifyError(error));
-    return { name: 'Resend', ok: false, detail: 'Connection timeout or refused' }
-  }
+  return { name: 'Cloudflare Email', ok: true, detail: 'Native Cloudflare Email Service ready' };
 }
 
 async function checkNowPayments(): Promise<ProviderResult> {
@@ -93,7 +86,7 @@ export async function runProviderChecks(env: AuditEnv): Promise<CheckResult[]> {
   const start = Date.now()
   const results = await Promise.all([
     checkHeyGen(env.HEYGEN_API_KEY),
-    checkResend(env.RESEND_API_KEY),
+    checkCloudflareEmail(),
     checkNowPayments(),
     checkSupabase(env.SUPABASE_SERVICE_KEY),
   ])

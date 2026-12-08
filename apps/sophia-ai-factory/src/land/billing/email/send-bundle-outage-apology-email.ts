@@ -1,30 +1,21 @@
 /**
- * Send "Bundle Outage Apology" email via Resend.
+ * Send "Bundle Outage Apology" email via Cloudflare Email Service.
  * Idempotent: checks billing_events for prior send to avoid duplicate emails.
- * Uses event kind 'outage_apology_sent_<purchase_id_prefix>' as dedup key.
  *
- * @module lib/billing/email/send-bundle-outage-apology-email
+ * @module land/billing/email/send-bundle-outage-apology-email
  */
 
-import { Resend } from 'resend'
 import { logger } from '@/seed/utils/logger-utility'
 import { getErrorMessage } from '@/seed/utils/to-error'
 import { createServerClient } from '@/seed/db/client'
 import {
+  isCloudflareEmailConfigured,
+  sendCloudflareEmail,
+} from '@/seed/email/cloudflare-email-client'
+import {
   buildBundleOutageApologyEmail,
   type BundleOutageApologyContext,
 } from './templates/bundle-outage-apology'
-
-let resendClient: Resend | null = null
-
-function getResend(): Resend | null {
-  if (!resendClient) {
-    const key = process.env.RESEND_API_KEY
-    if (!key) return null
-    resendClient = new Resend(key)
-  }
-  return resendClient
-}
 
 const EMAIL_TYPE = 'outage_apology_sent'
 
@@ -64,7 +55,7 @@ export async function sendBundleOutageApologyEmail(
   }
 
   const { subject, text, html } = buildBundleOutageApologyEmail(ctx)
-  const resend = getResend()
+  const configured = await isCloudflareEmailConfigured()
   const toEmail = ctx.userEmail
 
   try {
@@ -72,28 +63,26 @@ export async function sendBundleOutageApologyEmail(
       logger.warn('[BundleOutageApologyEmail] No email address — logging only', {
         purchaseId: ctx.purchaseId,
       })
-    } else if (!resend) {
-      logger.warn('[BundleOutageApologyEmail] Resend not configured — logging only', {
+    } else if (!configured) {
+      logger.warn('[BundleOutageApologyEmail] Cloudflare Email Service not configured — logging only', {
         to: toEmail,
         subject,
         purchaseId: ctx.purchaseId,
       })
     } else {
-      const { data, error } = await resend.emails.send({
+      const res = await sendCloudflareEmail({
         from: 'Sophia AI <billing@sophia-ai-factory.agencyos-openclaw.workers.dev>',
         to: toEmail,
         subject,
         text,
         html,
-        tags: [
-          { name: 'type', value: EMAIL_TYPE },
-          { name: 'purchase_id', value: ctx.purchaseId.slice(0, 16) },
-        ],
       })
 
-      if (error) throw new Error(`Resend API error: ${error.message}`)
+      if (!res.success) {
+        throw new Error(`Cloudflare Email error: ${res.error ?? 'Unknown error'}`)
+      }
 
-      logger.info('[BundleOutageApologyEmail] Sent', { to: toEmail, emailId: data?.id })
+      logger.info('[BundleOutageApologyEmail] Sent', { to: toEmail, emailId: res.messageId })
     }
 
     // Audit log (always — even when skipped due to missing address)
@@ -104,7 +93,7 @@ export async function sendBundleOutageApologyEmail(
       event_type: EMAIL_TYPE,
       event_category: 'notification',
       event_data: { purchase_id: ctx.purchaseId, opened_at: ctx.openedAt },
-      email_sent: !!toEmail && !!resend,
+      email_sent: !!toEmail && configured,
       email_template: EMAIL_TYPE,
       email_recipient: toEmail ?? null,
       email_sent_at: new Date().toISOString(),

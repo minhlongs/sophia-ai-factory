@@ -1,39 +1,42 @@
-import { Redis } from '@upstash/redis'
-import { logger } from '@/seed/utils/logger-utility'
+/**
+ * Cache Redis Client — optional Upstash Redis with native Cloudflare KV fallback.
+ * Degrades gracefully to Cloudflare KV (`KV_KV` / `EXPERIMENT_KV`) or in-memory Map
+ * when Upstash env vars are absent.
+ *
+ * @module seed/cache/redis
+ */
 
-let _redis: Redis | null = null
+import { Redis } from '@upstash/redis';
+import { createCloudflareKvFallback } from '@/seed/kv/cloudflare-kv-fallback';
 
-function createRedis(): Redis {
-  const url = process.env.UPSTASH_REDIS_REST_URL
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN
+let _redis: Redis | null = null;
+const _cfFallback = createCloudflareKvFallback();
 
+function createRedis(): Redis | null {
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !token) {
-    if (process.env.NODE_ENV === 'production') {
-      throw new Error('Redis: UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN must be set in production')
-    }
-    logger.warn('Redis: env vars missing, using dummy fallback (dev/build only)')
-    return new Redis({
-      url: 'https://dummy-url.upstash.io',
-      token: 'dummy_token',
-    })
+    return null;
   }
-
-  return new Redis({ url, token })
+  return new Redis({ url, token });
 }
 
 export const redis: Redis = new Proxy({} as Redis, {
   get(_target, prop, receiver) {
     if (!_redis) {
-      _redis = createRedis()
+      _redis = createRedis();
     }
-    return Reflect.get(_redis, prop, receiver)
+    if (!_redis) {
+      return Reflect.get(_cfFallback, prop, _cfFallback);
+    }
+    return Reflect.get(_redis, prop, receiver);
   },
-})
+});
 
-/** Returns the Redis client or null if env vars are missing (non-production) */
+/** Returns the Upstash Redis client when configured, or null to let callers use native Cloudflare KV / D1. */
 export function getKvClient(): Redis | null {
-  const url = process.env.UPSTASH_REDIS_REST_URL
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN
-  if (!url || !token) return null
-  return redis
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) return null;
+  return redis;
 }

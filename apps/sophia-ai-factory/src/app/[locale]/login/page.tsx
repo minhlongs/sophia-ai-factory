@@ -1,5 +1,6 @@
 import { LoginPage } from '@/components/stitch/screens/login';
 import { isPilotInviteOnlyEnabled } from '@/seed/pilot/pilot-access-policy';
+import { isCloudflareEmailConfigured } from '@/seed/email/cloudflare-email-client';
 import { redirect } from 'next/navigation';
 
 interface LoginRouteProps {
@@ -23,7 +24,7 @@ export default async function LocaleLoginRoute({ params, searchParams }: LoginRo
   const isPilot = isPilotInviteOnlyEnabled();
   const effectiveRedirectTo =
     next ?? (isPilot ? '/dashboard/first-value' : undefined);
-  const emailOtpEnabled = !isPilot || Boolean(process.env.RESEND_API_KEY?.trim());
+  const emailOtpEnabled = !isPilot || (await isCloudflareEmailConfigured());
 
   return <LoginPage redirectTo={effectiveRedirectTo} emailOtpEnabled={emailOtpEnabled} />;
 }

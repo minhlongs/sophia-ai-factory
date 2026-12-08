@@ -20,9 +20,9 @@ NOWPAYMENTS_API_KEY=
 NOWPAYMENTS_IPN_SECRET=
 FEATURE_PAYOS=0
 
-# ─── Email & Notifications ───────────────────────────────────────────────────
-RESEND_API_KEY=
-RESEND_FROM_EMAIL=noreply@sophia-ai-factory.agencyos-openclaw.workers.dev
+# ─── Email & Notifications (Cloudflare Email Service: [[send_email]] EMAIL) ──
+# Domain onboarding: npx wrangler email sending enable <domain>
+EMAIL_FROM=Sophia AI <noreply@sophia-ai-factory.agencyos-openclaw.workers.dev>
 SUPPORT_EMAIL=support@sophia-ai-factory.agencyos-openclaw.workers.dev
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_WEBHOOK_SECRET=

@@ -1,58 +1,52 @@
-// Dynamic import to avoid bundling @upstash/redis in SSR bundle
-let Redis: unknown = null
+/**
+ * Seed Redis Client — optional Upstash Redis with native Cloudflare KV fallback.
+ * Never throws in production when Upstash env vars are absent.
+ *
+ * @module seed/redis
+ */
 
-async function loadRedis() {
-  if (Redis) return Redis
+import { logger } from '@/seed/utils/logger-utility';
+import { toError } from '@/seed/utils/to-error';
+import {
+  createCloudflareKvFallback,
+  type CloudflareKvFallbackClient,
+} from '@/seed/kv/cloudflare-kv-fallback';
+
+let RedisCtor: (new (config: { url: string; token: string }) => unknown) | null = null;
+
+async function loadUpstashRedis() {
+  if (RedisCtor) return RedisCtor;
   try {
-    const mod = await import('@upstash/redis')
-    Redis = mod.Redis
-    return Redis
+    const mod = await import('@upstash/redis');
+    RedisCtor = mod.Redis as new (config: { url: string; token: string }) => unknown;
+    return RedisCtor;
   } catch (e) {
-   logger.warn('Redis: dynamic import failed — Redis features disabled', toError(e))
-   return null
+    logger.warn('Redis: dynamic import failed — falling back to Cloudflare KV', toError(e));
+    return null;
   }
 }
 
-import { logger } from '@/seed/utils/logger-utility'
-import { toError } from '@/seed/utils/to-error'
-
-function createRedis(): { url: string; token: string } | null {
-  const url = process.env.UPSTASH_REDIS_REST_URL
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN
-
-  if (!url || !token) {
-    if (process.env.NODE_ENV === 'production') {
-      logger.warn('Redis: UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN not set — Redis features disabled')
-      return null
-    }
-    logger.warn('Redis: env vars missing, using dummy fallback (dev/build only)')
-    // In dev, we still want to load the module if available
-    return { url: '', token: '' }
-  }
-
-  return { url, token }
-}
-
-let _redis: unknown = null
+let _client: unknown = null;
+const _cfFallback: CloudflareKvFallbackClient = createCloudflareKvFallback();
 
 export const redis = new Proxy({} as object, {
   async get(_target, prop, receiver) {
-    if (_redis === null || _redis === undefined) {
-      const RedisCls = await loadRedis()
-      if (!RedisCls) {
-        // No-op for disabled Redis
-        const noop = () => undefined
-        return noop
-      }
-      _redis = new (RedisCls as { new (config: { url: string; token: string }): unknown })(createRedis() || { url: '', token: '' })
+    const url = process.env.UPSTASH_REDIS_REST_URL;
+    const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+    if (!url || !token) {
+      return Reflect.get(_cfFallback, prop, _cfFallback);
     }
-    return Reflect.get(_redis as Record<string, unknown>, prop, receiver)
+    if (_client === null) {
+      const Ctor = await loadUpstashRedis();
+      _client = Ctor ? new Ctor({ url, token }) : _cfFallback;
+    }
+    return Reflect.get(_client as Record<string, unknown>, prop, receiver);
   },
-})
+});
 
 export function getKvClient() {
-  const url = process.env.UPSTASH_REDIS_REST_URL
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN
-  if (!url || !token) return null
-  return redis
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) return null;
+  return redis;
 }
