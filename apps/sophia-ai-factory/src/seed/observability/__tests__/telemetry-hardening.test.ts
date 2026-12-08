@@ -13,6 +13,7 @@ import {
 import { forwardToSentry, stripPii } from '../sentry-forwarder';
 import { writeToWAE, writeVideoJobToWAE, writeBatchToWAE } from '../telemetry/wae-client';
 import { record, reset, snapshot, setWAEBinding } from '../telemetry/metrics';
+import { emitRouteSentrySample } from '../telemetry/metrics-percentiles';
 import { reset as resetCircuit, getState } from '@/seed/security/circuit-breaker';
 
 describe('Telegram & secret telemetry scrubbing', () => {
@@ -218,5 +219,32 @@ describe('WAE & metrics fail-safe degradation and memory bounds', () => {
     }
     const snap = snapshot();
     expect(snap.length).toBeLessThanOrEqual(500);
+  });
+
+  it('emitRouteSentrySample handles both count > 0 and count === 0 without throwing', () => {
+    expect(() =>
+      emitRouteSentrySample('/api/test', {
+        count: 10,
+        errors: 1,
+        durations: [10, 20, 30],
+        sentryEmitCounter: 0,
+      }),
+    ).not.toThrow();
+
+    expect(() =>
+      emitRouteSentrySample('/api/empty', {
+        count: 0,
+        errors: 0,
+        durations: [],
+        sentryEmitCounter: 0,
+      }),
+    ).not.toThrow();
+  });
+
+  it('scrubs frozen arrays cleanly without throwing', () => {
+    const frozenArr = Object.freeze(['ceo@acme.io', Object.freeze(['Bearer secret_token_12345'])]);
+    const res = scrubTelegramTelemetry(frozenArr);
+    expect(res[0]).toBe('[Filtered]');
+    expect((res[1] as string[])[0]).toBe('Bearer [Filtered]');
   });
 });
