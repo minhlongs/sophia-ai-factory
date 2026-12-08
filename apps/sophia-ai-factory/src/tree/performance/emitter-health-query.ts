@@ -14,7 +14,8 @@ export const STALE_EMITTER_WINDOW_MS = 24 * 60 * 60 * 1000; // 24h
 
 interface EventAggRow {
   event_type: string;
-  cnt: number;
+  cnt_24h?: number;
+  cnt?: number;
   last_ms: number | null;
 }
 
@@ -38,7 +39,11 @@ export async function queryEventCounts(): Promise<Map<string, { count24h: number
       .all<EventAggRow>();
     const out = new Map<string, { count24h: number; lastMs: number | null }>();
     for (const row of (results ?? []) as EventAggRow[]) {
-      out.set(row.event_type, { count24h: row.cnt ?? 0, lastMs: row.last_ms ?? null });
+      const count24h = Number(row.cnt_24h ?? row.cnt ?? 0);
+      out.set(row.event_type, {
+        count24h: Number.isFinite(count24h) ? count24h : 0,
+        lastMs: row.last_ms !== null && row.last_ms !== undefined ? Number(row.last_ms) : null,
+      });
     }
     return out;
   } catch {

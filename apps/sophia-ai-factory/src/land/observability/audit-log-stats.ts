@@ -53,18 +53,37 @@ interface RawRow {
  * Time window is open at both ends if not provided.
  */
 export async function searchAuditLog(input: AuditSearchInput): Promise<AuditLogRow[]> {
-  const limit = Math.max(1, Math.min(500, Math.floor(input.limit ?? 100)));
-  const offset = Math.max(0, Math.floor(input.offset ?? 0));
+  if (input.fromTs !== undefined && !Number.isFinite(input.fromTs)) {
+    throw new Error('fromTs must be a finite number');
+  }
+  if (input.toTs !== undefined && !Number.isFinite(input.toTs)) {
+    throw new Error('toTs must be a finite number');
+  }
+  if (
+    input.fromTs !== undefined &&
+    input.toTs !== undefined &&
+    input.fromTs > input.toTs
+  ) {
+    throw new Error('fromTs must be <= toTs');
+  }
+  const rawLimit = input.limit ?? 100;
+  const rawOffset = input.offset ?? 0;
+  const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(500, Math.floor(rawLimit))) : 100;
+  const offset = Number.isFinite(rawOffset)
+    ? Math.max(0, Math.min(100_000, Math.floor(rawOffset)))
+    : 0;
 
   const where: string[] = [];
   const binds: unknown[] = [];
-  if (input.tenantId) {
+  const tenantId = input.tenantId?.trim();
+  const action = input.action?.trim();
+  if (tenantId) {
     where.push(`tenant_id = ?`);
-    binds.push(input.tenantId);
+    binds.push(tenantId);
   }
-  if (input.action) {
+  if (action) {
     where.push(`action = ?`);
-    binds.push(input.action);
+    binds.push(action);
   }
   if (input.fromTs !== undefined) {
     where.push(`ts >= ?`);

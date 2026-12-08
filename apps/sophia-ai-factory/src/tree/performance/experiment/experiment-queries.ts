@@ -13,14 +13,24 @@ import {
   variantRowToDomain,
 } from './variant-allocator';
 
-export async function getExperiment(id: string): Promise<Experiment> {
+const DEFAULT_EXPERIMENTS_LIMIT = 100;
+const MAX_EXPERIMENTS_LIMIT = 500;
+const MAX_EXPERIMENTS_OFFSET = 100_000;
+
+export async function getExperiment(id: string, workspaceId?: string): Promise<Experiment> {
   const db = await getD1();
   if (!db) throw new PerformanceError('D1_UNAVAILABLE', 'D1 not available');
 
-  const expRow = await db
-    .prepare('SELECT * FROM experiments WHERE id = ?1')
-    .bind(id)
-    .first<ExperimentRow>();
+  const scopedWorkspaceId = workspaceId?.trim() || undefined;
+  const expRow = scopedWorkspaceId
+    ? await db
+        .prepare('SELECT * FROM experiments WHERE id = ?1 AND workspace_id = ?2')
+        .bind(id, scopedWorkspaceId)
+        .first<ExperimentRow>()
+    : await db
+        .prepare('SELECT * FROM experiments WHERE id = ?1')
+        .bind(id)
+        .first<ExperimentRow>();
 
   if (!expRow) throw new PerformanceError('NOT_FOUND', `Experiment ${id} not found`);
 
@@ -35,13 +45,27 @@ export async function getExperiment(id: string): Promise<Experiment> {
 
 export async function listExperiments(
   workspaceId: string,
-  opts?: { projectId?: string; status?: ExperimentStatus },
+  opts?: { projectId?: string; status?: ExperimentStatus; limit?: number; offset?: number },
 ): Promise<Experiment[]> {
+  const trimmedWorkspaceId = workspaceId?.trim();
+  if (!trimmedWorkspaceId) {
+    throw new PerformanceError('INVALID_INPUT', 'workspaceId is required');
+  }
+
   const db = await getD1();
   if (!db) throw new PerformanceError('D1_UNAVAILABLE', 'D1 not available');
 
+  const rawLimit = opts?.limit ?? DEFAULT_EXPERIMENTS_LIMIT;
+  const rawOffset = opts?.offset ?? 0;
+  const safeLimit = Number.isFinite(rawLimit)
+    ? Math.max(1, Math.min(MAX_EXPERIMENTS_LIMIT, Math.floor(rawLimit)))
+    : DEFAULT_EXPERIMENTS_LIMIT;
+  const safeOffset = Number.isFinite(rawOffset)
+    ? Math.max(0, Math.min(MAX_EXPERIMENTS_OFFSET, Math.floor(rawOffset)))
+    : 0;
+
   const conditions = ['workspace_id = ?1'];
-  const params: unknown[] = [workspaceId];
+  const params: unknown[] = [trimmedWorkspaceId];
   let idx = 2;
 
   if (opts?.projectId) {
@@ -55,9 +79,17 @@ export async function listExperiments(
     idx++;
   }
 
+  const limitParam = `?${idx}`;
+  params.push(safeLimit);
+  idx++;
+  const offsetParam = `?${idx}`;
+  params.push(safeOffset);
+
   const where = conditions.join(' AND ');
   const result = await db
-    .prepare(`SELECT * FROM experiments WHERE ${where} ORDER BY created_at DESC`)
+    .prepare(
+      `SELECT * FROM experiments WHERE ${where} ORDER BY created_at DESC LIMIT ${limitParam} OFFSET ${offsetParam}`,
+    )
     .bind(...params)
     .all<ExperimentRow>();
 

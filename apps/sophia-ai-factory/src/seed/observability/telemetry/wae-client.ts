@@ -39,6 +39,12 @@ export interface VideoJobMetricPoint {
 
 const _DATASET_NAME = 'sophia_slo_metrics';
 
+const MAX_WAE_BATCH_SIZE = 500;
+
+function safeFinite(value: number): number {
+  return Number.isFinite(value) ? value : 0;
+}
+
 /**
  * Write a metric point to Workers Analytics Engine
  * Uses fire-and-forget; WAE handles batching and sampling
@@ -47,7 +53,7 @@ export function writeToWAE(
   binding: AnalyticsEngineDataset | undefined,
   point: SLOMetricPoint
 ): void {
-  if (!binding) {
+  if (!binding || typeof binding.writeDataPoint !== 'function') {
     // WAE binding not available (local dev) — skip silently
     return;
   }
@@ -65,15 +71,14 @@ export function writeToWAE(
     ];
 
     const doubles = [
-      point.durationMs,               // double 0: latency in ms
-      point.timestamp,                // double 1: Unix timestamp
+      safeFinite(point.durationMs),   // double 0: latency in ms
+      safeFinite(point.timestamp),    // double 1: Unix timestamp
       point.isError ? 1 : 0,          // double 2: error flag (for rate calc)
     ];
 
     binding.writeDataPoint({ indexes, blobs, doubles });
-  } catch (e) {
+  } catch {
     // Never throw — metrics loss is acceptable, request failure is not
-    console.debug('[WAE] write failed', e);
   }
 }
 
@@ -88,7 +93,7 @@ export function writeVideoJobToWAE(
   binding: AnalyticsEngineDataset | undefined,
   point: VideoJobMetricPoint
 ): void {
-  if (!binding) {
+  if (!binding || typeof binding.writeDataPoint !== 'function') {
     // WAE binding not available (local dev) — skip silently
     return;
   }
@@ -101,8 +106,8 @@ export function writeVideoJobToWAE(
       ],
       blobs: [point.jobId, point.tenantId],
       doubles: [
-        point.durationSeconds,            // double 0: seconds to first playable
-        point.timestamp,                  // double 1: Unix timestamp
+        safeFinite(point.durationSeconds), // double 0: seconds to first playable
+        safeFinite(point.timestamp),       // double 1: Unix timestamp
       ],
     });
   } catch {
@@ -111,20 +116,21 @@ export function writeVideoJobToWAE(
 }
 
 /**
- * Batch write multiple points (for cron aggregation jobs)
+ * Batch write multiple points (for cron aggregation jobs). Bounded to MAX_WAE_BATCH_SIZE.
  */
 export function writeBatchToWAE(
   binding: AnalyticsEngineDataset | undefined,
   points: SLOMetricPoint[]
 ): void {
-  if (!binding || points.length === 0) return;
+  if (!binding || typeof binding.writeDataPoint !== 'function' || points.length === 0) return;
 
   try {
-    for (const point of points) {
-      writeToWAE(binding, point);
+    const limit = Math.min(points.length, MAX_WAE_BATCH_SIZE);
+    for (let i = 0; i < limit; i++) {
+      writeToWAE(binding, points[i]);
     }
-  } catch (e) {
-    console.debug('[WAE] batch write failed', e);
+  } catch {
+    // Never throw — metrics loss is acceptable, caller stability is not.
   }
 }
 

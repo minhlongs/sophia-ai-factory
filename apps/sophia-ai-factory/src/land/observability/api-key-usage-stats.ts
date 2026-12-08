@@ -46,24 +46,28 @@ interface RawRow {
 
 /**
  * Per-key usage stats within [fromTs, toTs]. Sorted DESC by request count.
- * `limit` clamped to [1, 200].
+ * `limit` clamped to [1, 200]. Optional `tenantId` scopes results to a single org.
  */
 export async function getApiKeyUsageStats(
   fromTs: number,
   toTs: number,
   limit: number = 50,
+  tenantId?: string,
 ): Promise<ApiKeyUsageRow[]> {
+  if (!Number.isFinite(fromTs) || !Number.isFinite(toTs)) {
+    throw new Error('fromTs and toTs must be finite numbers');
+  }
   if (fromTs > toTs) throw new Error('fromTs must be <= toTs');
-  const safeLimit = Math.max(1, Math.min(200, Math.floor(limit)));
+  const safeLimit = Number.isFinite(limit) ? Math.max(1, Math.min(200, Math.floor(limit))) : 50;
+  const scopedTenantId = tenantId?.trim() || undefined;
   const db = await getD1();
   if (!db) throw new Error('D1 database binding not available');
 
   const fromIso = new Date(fromTs * 1000).toISOString();
   const toIso = new Date(toTs * 1000).toISOString();
 
-  const result = await db
-    .prepare(
-      `SELECT
+  const tenantWhere = scopedTenantId ? 'WHERE k.org_id = ?4' : '';
+  const sql = `SELECT
          k.id   AS api_key_id,
          k.org_id,
          k.name,
@@ -87,10 +91,17 @@ export async function getApiKeyUsageStats(
            AND datetime(created_at) <= datetime(?2)
          GROUP BY api_key_id
        ) u ON u.api_key_id = k.id
+       ${tenantWhere}
        ORDER BY request_count DESC, k.created_at DESC
-       LIMIT ?3`,
-    )
-    .bind(fromIso, toIso, safeLimit)
+       LIMIT ?3`;
+
+  const binds: unknown[] = scopedTenantId
+    ? [fromIso, toIso, safeLimit, scopedTenantId]
+    : [fromIso, toIso, safeLimit];
+
+  const result = await db
+    .prepare(sql)
+    .bind(...binds)
     .all<RawRow>();
 
   return (result.results ?? []).map((r) => {

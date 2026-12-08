@@ -113,4 +113,55 @@ describe('POST /api/performance/events', () => {
     expect(data).toHaveProperty('id');
     expect(data.status).toBe('recorded');
   });
+
+  it('returns 400 on malformed JSON body', async () => {
+    authed();
+    const req = new Request('http://localhost/api/performance/events', {
+      method: 'POST',
+      body: '{invalid-json',
+    });
+    const res = await POST(req as never);
+    expect(res.status).toBe(400);
+  });
+
+  it('returns 400 when rawData exceeds key limit', async () => {
+    authed();
+    grantAccess();
+    const rawData: Record<string, number> = {};
+    for (let i = 0; i < 60; i++) rawData[`k${i}`] = i;
+    const req = new Request('http://localhost/api/performance/events', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspaceId: 'ws_001',
+        assetId: 'asset_001',
+        entityType: 'asset',
+        entityId: 'asset_001',
+        eventType: 'view',
+        rawData,
+      }),
+    });
+    const res = await POST(req as never);
+    expect(res.status).toBe(400);
+  });
+
+  it('returns sanitized 500 error without leaking internal DB errors', async () => {
+    authed();
+    grantAccess();
+    mockRecord.mockRejectedValueOnce(new Error('D1_INTERNAL_LEAK'));
+    const req = new Request('http://localhost/api/performance/events', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspaceId: 'ws_001',
+        assetId: 'asset_001',
+        entityType: 'asset',
+        entityId: 'asset_001',
+        eventType: 'view',
+      }),
+    });
+    const res = await POST(req as never);
+    expect(res.status).toBe(500);
+    const data = await json<{ error: string; details?: string }>(res);
+    expect(data.error).not.toContain('D1_INTERNAL_LEAK');
+    expect(data.details).toBeUndefined();
+  });
 });

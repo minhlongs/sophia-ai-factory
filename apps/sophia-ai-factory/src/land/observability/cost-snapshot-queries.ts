@@ -33,12 +33,21 @@ export async function queryCostBreakdowns(
   fromTs: number,
   toTs: number,
   safeLimit: number,
+  tenantId?: string,
 ): Promise<{
   global: CostGlobalSummary;
   byStage: CostBucketRow[];
   byProvider: CostBucketRow[];
   topTenants: CostTenantRow[];
 }> {
+  const tenantJoin = tenantId ? 'JOIN video_jobs v ON v.id = c.job_id' : '';
+  const tenantFilter = tenantId ? 'AND v.tenant_id = ?3' : '';
+  const baseBinds: unknown[] = tenantId ? [fromTs, toTs, tenantId] : [fromTs, toTs];
+  const tenantQueryBinds: unknown[] = tenantId
+    ? [fromTs, toTs, tenantId, safeLimit]
+    : [fromTs, toTs, safeLimit];
+  const tenantLimitParam = tenantId ? '?4' : '?3';
+
   const [globalRow, stageRes, providerRes, tenantRes] = await Promise.all([
     db
       .prepare(
@@ -48,9 +57,10 @@ export async function queryCostBreakdowns(
            COUNT(*)                     AS line_count,
            COUNT(DISTINCT c.job_id)     AS job_count
          FROM video_cost_log c
-         WHERE c.recorded_at >= ?1 AND c.recorded_at <= ?2`,
+         ${tenantJoin}
+         WHERE c.recorded_at >= ?1 AND c.recorded_at <= ?2 ${tenantFilter}`,
       )
-      .bind(fromTs, toTs)
+      .bind(...baseBinds)
       .first<RawGlobal>(),
     db
       .prepare(
@@ -59,11 +69,12 @@ export async function queryCostBreakdowns(
                 COALESCE(SUM(c.units), 0)    AS units,
                 COUNT(*)                     AS n
          FROM video_cost_log c
-         WHERE c.recorded_at >= ?1 AND c.recorded_at <= ?2
+         ${tenantJoin}
+         WHERE c.recorded_at >= ?1 AND c.recorded_at <= ?2 ${tenantFilter}
          GROUP BY c.stage
          ORDER BY cost DESC`,
       )
-      .bind(fromTs, toTs)
+      .bind(...baseBinds)
       .all<RawBucket>(),
     db
       .prepare(
@@ -72,11 +83,12 @@ export async function queryCostBreakdowns(
                 COALESCE(SUM(c.units), 0)    AS units,
                 COUNT(*)                     AS n
          FROM video_cost_log c
-         WHERE c.recorded_at >= ?1 AND c.recorded_at <= ?2
+         ${tenantJoin}
+         WHERE c.recorded_at >= ?1 AND c.recorded_at <= ?2 ${tenantFilter}
          GROUP BY c.provider
          ORDER BY cost DESC`,
       )
-      .bind(fromTs, toTs)
+      .bind(...baseBinds)
       .all<RawBucket>(),
     db
       .prepare(
@@ -86,12 +98,12 @@ export async function queryCostBreakdowns(
                 COUNT(DISTINCT c.job_id)       AS job_count
          FROM video_cost_log c
          JOIN video_jobs v ON v.id = c.job_id
-         WHERE c.recorded_at >= ?1 AND c.recorded_at <= ?2
+         WHERE c.recorded_at >= ?1 AND c.recorded_at <= ?2 ${tenantFilter}
          GROUP BY v.tenant_id
          ORDER BY cost DESC
-         LIMIT ?3`,
+         LIMIT ${tenantLimitParam}`,
       )
-      .bind(fromTs, toTs, safeLimit)
+      .bind(...tenantQueryBinds)
       .all<RawTenant>(),
   ]);
 
