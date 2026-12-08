@@ -22,7 +22,7 @@ export const EXPECTED_PROD_WORKER_NAME = 'sophia-ai-factory';
 export const EXPECTED_PILOT_D1_NAME = 'sophia-pilot-db';
 export const EXPECTED_PILOT_D1_ID = 'd50fc9d9-dc3b-4fcd-bd3a-9efbf7524ed6';
 export const FORBIDDEN_PROD_D1_NAME = 'sophia-raas-db';
-export const FORBIDDEN_PROD_D1_ID = '78bd1961-b62d-43bb-b551-0c5d7d389506';
+export const FORBIDDEN_PROD_D1_ID = 'eb213806-eb8d-4d5b-8a49-6d0a9b8e56fa';
 
 export const EXPECTED_0522_FILENAME = '0522_pilot_affiliate_performance_tenant_isolation.sql';
 export const EXPECTED_0523_FILENAME = '0523_pilot_feedback_status_reply.sql';

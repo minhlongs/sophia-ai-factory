@@ -190,7 +190,7 @@ jobs:
         if: ${{ inputs.skip_migrations != true && inputs.dry_run != true }}
         env:
           # Decoupled from brand domain: targets Worker technical URL when vars.DEPLOY_VERIFY_URL is configured.
-          DEPLOY_VERIFY_URL: ${{ vars.DEPLOY_VERIFY_URL || 'https://sophia-ai-factory.agencyos-openclaw.workers.dev' }}
+          DEPLOY_VERIFY_URL: ${{ vars.DEPLOY_VERIFY_URL || 'https://sophia-ai-factory.minhlong-rice.workers.dev' }}
         run: |
           set -euo pipefail
           echo "==> Fetching current live SHA to calculate migration delta..."
@@ -264,8 +264,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Decoupled from brand domain: set repo variable DEPLOY_VERIFY_URL to
-      # https://sophia-ai-factory.agencyos-openclaw.workers.dev once production workers.dev is enabled.
-      DEPLOY_VERIFY_URL: ${{ vars.DEPLOY_VERIFY_URL || 'https://sophia-ai-factory.agencyos-openclaw.workers.dev' }}
+      # https://sophia-ai-factory.minhlong-rice.workers.dev once production workers.dev is enabled.
+      DEPLOY_VERIFY_URL: ${{ vars.DEPLOY_VERIFY_URL || 'https://sophia-ai-factory.minhlong-rice.workers.dev' }}
     defaults:
       run:
         working-directory: apps/sophia-ai-factory
@@ -437,7 +437,7 @@ jobs:
         env:
           GITHUB_SHA: ${{ github.sha }}
           PROD_VERSION_BEFORE: ${{ steps.pilot-release-guards.outputs.prod_version_before }}
-          PILOT_VERIFY_URL: ${{ vars.PILOT_VERIFY_URL || 'https://sophia-ai-factory-pilot.agencyos-openclaw.workers.dev' }}
+          PILOT_VERIFY_URL: ${{ vars.PILOT_VERIFY_URL || 'https://sophia-ai-factory-pilot.minhlong-rice.workers.dev' }}
           PILOT_CF_ACCESS_CLIENT_ID: ${{ secrets.PILOT_CF_ACCESS_CLIENT_ID }}
           PILOT_CF_ACCESS_CLIENT_SECRET: ${{ secrets.PILOT_CF_ACCESS_CLIENT_SECRET }}
         run: node scripts/verify-pilot-post-deploy.mjs

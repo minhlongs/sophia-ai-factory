@@ -10,8 +10,8 @@
 
 import type { DomainEnvLike, TechnicalRuntimeIdentity } from './types';
 
-export const CLOUDFLARE_ACCOUNT_ID = 'f691e83094f776311a1bfe3f8b126f1c';
-export const CLOUDFLARE_WORKERS_SUBDOMAIN = 'agencyos-openclaw';
+export const CLOUDFLARE_ACCOUNT_ID = '7e2ca7477002f8a69e8535cf46817721';
+export const CLOUDFLARE_WORKERS_SUBDOMAIN = 'minhlong-rice';
 
 export const PRODUCTION_WORKER_NAME = 'sophia-ai-factory';
 export const PILOT_WORKER_NAME = 'sophia-ai-factory-pilot';

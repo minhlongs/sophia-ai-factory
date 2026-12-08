@@ -80,20 +80,20 @@ describe('Better Auth Server Configuration & Hardening', () => {
 
   describe('R1: Canonical Trusted Origins & Base URL Resolution', () => {
     it('defines CANONICAL_TRUSTED_ORIGINS containing Cloudflare workers.dev technical origins', () => {
-      expect(CANONICAL_TRUSTED_ORIGINS).toContain('https://sophia-ai-factory.agencyos-openclaw.workers.dev');
-      expect(CANONICAL_TRUSTED_ORIGINS).toContain('https://sophia-ai-factory-pilot.agencyos-openclaw.workers.dev');
+      expect(CANONICAL_TRUSTED_ORIGINS).toContain('https://sophia-ai-factory.minhlong-rice.workers.dev');
+      expect(CANONICAL_TRUSTED_ORIGINS).toContain('https://sophia-ai-factory-pilot.minhlong-rice.workers.dev');
     });
 
     it('resolveTrustedOrigins includes technical workers.dev origin and excludes localhost in production', () => {
       vi.stubEnv('NODE_ENV', 'production');
       const origins = resolveTrustedOrigins();
-      expect(origins).toContain('https://sophia-ai-factory.agencyos-openclaw.workers.dev');
+      expect(origins).toContain('https://sophia-ai-factory.minhlong-rice.workers.dev');
       expect(origins).not.toContain('http://localhost:3000');
       expect(origins).not.toContain('http://127.0.0.1:3000');
     });
 
     it('resolveTrustedOrigins merges and deduplicates dynamic origins from environment variables', () => {
-      vi.stubEnv('TRUSTED_ORIGINS', 'https://preview.agencyos.network, https://sophia-ai-factory.agencyos-openclaw.workers.dev');
+      vi.stubEnv('TRUSTED_ORIGINS', 'https://preview.agencyos.network, https://sophia-ai-factory.minhlong-rice.workers.dev');
       vi.stubEnv('BETTER_AUTH_TRUSTED_ORIGINS', 'https://custom-partner.com/');
       const origins = resolveTrustedOrigins();
 
@@ -108,7 +108,7 @@ describe('Better Auth Server Configuration & Hardening', () => {
       vi.stubEnv('NODE_ENV', 'production');
       vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
       const baseURL = resolveBaseURL();
-      expect(baseURL).toBe('https://sophia-ai-factory.agencyos-openclaw.workers.dev');
+      expect(baseURL).toBe('https://sophia-ai-factory.minhlong-rice.workers.dev');
     });
 
     it('resolveBaseURL in production accepts valid external URL', () => {
@@ -154,9 +154,9 @@ describe('Better Auth Server Configuration & Hardening', () => {
       expect(varsSectionIndex).toBeGreaterThan(-1);
 
       const varsBlock = content.slice(varsSectionIndex);
-      expect(varsBlock).toMatch(/BETTER_AUTH_URL\s*=\s*"https:\/\/sophia-ai-factory\.agencyos-openclaw\.workers\.dev"/);
-      expect(varsBlock).toMatch(/APP_URL\s*=\s*"https:\/\/sophia-ai-factory\.agencyos-openclaw\.workers\.dev"/);
-      expect(varsBlock).toMatch(/ALLOWED_HOSTS\s*=\s*"[^"]*sophia-ai-factory\.agencyos-openclaw\.workers\.dev[^"]*"/);
+      expect(varsBlock).toMatch(/BETTER_AUTH_URL\s*=\s*"https:\/\/sophia-ai-factory\.minhlong-rice\.workers\.dev"/);
+      expect(varsBlock).toMatch(/APP_URL\s*=\s*"https:\/\/sophia-ai-factory\.minhlong-rice\.workers\.dev"/);
+      expect(varsBlock).toMatch(/ALLOWED_HOSTS\s*=\s*"[^"]*sophia-ai-factory\.minhlong-rice\.workers\.dev[^"]*"/);
     });
   });
 
@@ -269,9 +269,9 @@ describe('Better Auth Server Configuration & Hardening', () => {
         typeof passedOptions.trustedOrigins === 'function'
           ? await passedOptions.trustedOrigins()
           : passedOptions.trustedOrigins;
-      expect(resolvedOrigins).toContain('https://sophia-ai-factory.agencyos-openclaw.workers.dev');
-      expect(passedOptions.baseURL.fallback).toBe('https://sophia-ai-factory.agencyos-openclaw.workers.dev');
-      expect(passedOptions.baseURL.allowedHosts).toContain('sophia-ai-factory.agencyos-openclaw.workers.dev');
+      expect(resolvedOrigins).toContain('https://sophia-ai-factory.minhlong-rice.workers.dev');
+      expect(passedOptions.baseURL.fallback).toBe('https://sophia-ai-factory.minhlong-rice.workers.dev');
+      expect(passedOptions.baseURL.allowedHosts).toContain('sophia-ai-factory.minhlong-rice.workers.dev');
       expect(passedOptions.baseURL.protocol).toBe('https');
       expect(passedOptions.user?.additionalFields?.role).toMatchObject({
         defaultValue: 'user',

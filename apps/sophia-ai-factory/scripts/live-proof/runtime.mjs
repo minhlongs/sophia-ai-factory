@@ -11,7 +11,7 @@ try {
 export function usage() {
   console.log(`Usage:
   SOPHIA_LIVE_CONFIRM=run-real-provider-flow \\
-  SOPHIA_LIVE_BASE_URL=https://sophia-ai-factory.agencyos-openclaw.workers.dev \\
+  SOPHIA_LIVE_BASE_URL=https://sophia-ai-factory.minhlong-rice.workers.dev \\
   SOPHIA_LIVE_EMAIL=user@example.com \\
   SOPHIA_LIVE_PASSWORD='...' \\
   SOPHIA_LIVE_EXPECTED_TIER=BASIC \\

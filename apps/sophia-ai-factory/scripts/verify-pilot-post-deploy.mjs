@@ -24,7 +24,7 @@ import {
   verifyRemotePilotD1Schema,
 } from './verify-pilot-release-guards.mjs';
 
-export const DEFAULT_PILOT_URL = 'https://sophia-ai-factory-pilot.agencyos-openclaw.workers.dev';
+export const DEFAULT_PILOT_URL = 'https://sophia-ai-factory-pilot.minhlong-rice.workers.dev';
 
 export const REQUIRED_PILOT_FEATURE_FLAGS = {
   CF_WORKER_NAME: EXPECTED_PILOT_WORKER_NAME,
