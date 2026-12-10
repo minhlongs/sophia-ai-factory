@@ -1,5 +1,4 @@
 import { defineCloudflareConfig } from "@opennextjs/cloudflare";
-import r2IncrementalCache from "@opennextjs/cloudflare/overrides/incremental-cache/r2-incremental-cache";
 import d1NextTagCache from "@opennextjs/cloudflare/overrides/tag-cache/d1-next-tag-cache";
 
 const config = {
@@ -18,7 +17,7 @@ const config = {
         "@sentry/core", "@sentry/react", "@sentry/nextjs", "@sentry/node",
         "@opentelemetry/*",
         "better-sqlite3",
-        "@upstash/redis", "upstash", "uncrypto",
+        "@upstash/redis", "@redis/client", "ioredis", "redis", "upstash", "uncrypto",
         "@better-auth/kysely-adapter",
       ],
     },
@@ -55,7 +54,7 @@ const config = {
         "@sentry/*",
         "@opentelemetry/*",
         "better-sqlite3",
-        "@upstash/redis", "upstash", "uncrypto",
+        "@upstash/redis", "@redis/client", "ioredis", "redis", "upstash", "uncrypto",
         "@better-auth/kysely-adapter",
       ],
     },
