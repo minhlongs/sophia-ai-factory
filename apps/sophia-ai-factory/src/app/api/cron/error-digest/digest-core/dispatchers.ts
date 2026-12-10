@@ -1,7 +1,11 @@
 import { sendOpsAlert } from '@/seed/observability/ops-alert';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyError, FailureKind } from '@/seed/types/failure-kind';
-import { isCloudflareEmailConfigured, sendCloudflareEmail } from '@/seed/email/cloudflare-email-client';
+import {
+  formatEmailFrom,
+  isCloudflareEmailConfigured,
+  sendCloudflareEmail,
+} from '@/seed/email/cloudflare-email-client';
 import { ErrorRow } from './types';
 
 export async function callOpenRouter(fingerprints: ErrorRow[]): Promise<string> {
@@ -50,7 +54,7 @@ export async function sendFounderEmail(to: string, subject: string, body: string
 
   try {
     const res = await sendCloudflareEmail({
-      from: 'Sophia Monitor <noreply@sophia-ai-factory.agencyos-openclaw.workers.dev>',
+      from: formatEmailFrom('Sophia Monitor'),
       to: [to],
       subject,
       text: body,

@@ -30,17 +30,23 @@ let _client: unknown = null;
 const _cfFallback: CloudflareKvFallbackClient = createCloudflareKvFallback();
 
 export const redis = new Proxy({} as object, {
-  async get(_target, prop, receiver) {
-    const url = process.env.UPSTASH_REDIS_REST_URL;
-    const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-    if (!url || !token) {
-      return Reflect.get(_cfFallback, prop, _cfFallback);
-    }
-    if (_client === null) {
-      const Ctor = await loadUpstashRedis();
-      _client = Ctor ? new Ctor({ url, token }) : _cfFallback;
-    }
-    return Reflect.get(_client as Record<string, unknown>, prop, receiver);
+  get(_target, prop) {
+    if (prop === 'then') return undefined;
+    return async (...args: unknown[]) => {
+      const url = process.env.UPSTASH_REDIS_REST_URL;
+      const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+      if (!url || !token) {
+        const fn = Reflect.get(_cfFallback, prop, _cfFallback);
+        return typeof fn === 'function' ? fn.apply(_cfFallback, args) : fn;
+      }
+      if (_client === null) {
+        const Ctor = await loadUpstashRedis();
+        _client = Ctor ? new Ctor({ url, token }) : _cfFallback;
+      }
+      const clientTarget = _client as Record<PropertyKey, unknown>;
+      const fn = Reflect.get(clientTarget, prop, clientTarget);
+      return typeof fn === 'function' ? fn.apply(clientTarget, args) : fn;
+    };
   },
 });
 

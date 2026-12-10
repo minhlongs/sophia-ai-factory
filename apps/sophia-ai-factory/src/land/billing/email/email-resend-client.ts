@@ -48,7 +48,6 @@ export async function sendBillingEmail(
     }
 
     const res = await sendCloudflareEmail({
-      from: 'Sophia AI <billing@sophia-ai-factory.agencyos-openclaw.workers.dev>',
       to: context.userEmail,
       subject,
       text,

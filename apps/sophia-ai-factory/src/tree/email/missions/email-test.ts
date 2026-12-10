@@ -48,7 +48,6 @@ export async function handle(ctx: MissionContext): Promise<MissionHandlerResult>
 
   try {
     const resp = await sendCloudflareEmail({
-      from: 'Sophia AI <noreply@sophia-ai-factory.agencyos-openclaw.workers.dev>',
       to: [toEmail],
       subject: 'Sophia AI — Test Email',
       html: '<h1>Test email</h1><p>Your Sophia AI Cloudflare Email integration is working correctly.</p>',

@@ -15,9 +15,11 @@ vi.mock('@opennextjs/cloudflare', () => ({
 }));
 
 import {
+  formatEmailFrom,
   getCloudflareEmailBinding,
   isCloudflareEmailConfigured,
   parseEmailAddress,
+  sanitizeHeaderValue,
   sendCloudflareEmail,
   stripHtmlToText,
 } from '../cloudflare-email-client';
@@ -62,6 +64,13 @@ describe('parseEmailAddress', () => {
       email: 'ops@mekongmind.com',
     });
   });
+
+  it('formats branded sender without nested angle brackets and strips CRLF', () => {
+    expect(formatEmailFrom('Acme\r\nBcc: evil@attacker.com', 'Sophia AI <noreply@mekongmind.com>')).toBe(
+      'Acme Bcc: evil@attacker.com <noreply@mekongmind.com>',
+    );
+    expect(sanitizeHeaderValue('Hello\r\nWorld')).toBe('Hello World');
+  });
 });
 
 describe('stripHtmlToText', () => {
@@ -93,6 +102,7 @@ describe('sendCloudflareEmail', () => {
     mockGetCloudflareContext.mockResolvedValue({ env: { EMAIL: { send: mockSend } } });
 
     expect(await getCloudflareEmailBinding()).not.toBeNull();
+    expect(mockGetCloudflareContext).toHaveBeenCalledWith({ async: true });
     expect(await isCloudflareEmailConfigured()).toBe(true);
 
     const res = await sendCloudflareEmail({
@@ -164,7 +174,7 @@ describe('sendCloudflareEmail', () => {
       ok: true,
       json: async () => ({
         success: true,
-        result: { delivered: ['ceo@example.com'], permanent_bounces: [], queued: [] },
+        result: { message_id: 'cf-server-msg-99', delivered: ['ceo@example.com'], permanent_bounces: [], queued: [] },
       }),
     });
     globalThis.fetch = fetchMock as unknown as typeof fetch;
@@ -173,12 +183,13 @@ describe('sendCloudflareEmail', () => {
       to: 'ceo@example.com',
       from: 'Sophia AI <noreply@mekongmind.com>',
       replyTo: 'support@mekongmind.com',
-      subject: 'REST Test',
+      subject: 'REST Test\r\nInjected',
       html: '<p>Hello REST</p>',
       text: 'Hello REST',
     });
 
     expect(res.success).toBe(true);
+    expect(res.messageId).toBe('cf-server-msg-99');
     expect(res.provider).toBe('cloudflare-email');
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
@@ -187,6 +198,7 @@ describe('sendCloudflareEmail', () => {
     const parsedBody = JSON.parse(String(init.body)) as Record<string, unknown>;
     expect(parsedBody.from).toEqual({ address: 'noreply@mekongmind.com', name: 'Sophia AI' });
     expect(parsedBody.reply_to).toBe('support@mekongmind.com');
+    expect(parsedBody.subject).toBe('REST Test Injected');
   });
 
   it('returns error result when Cloudflare REST API responds non-OK', async () => {

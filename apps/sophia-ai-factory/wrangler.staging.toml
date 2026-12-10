@@ -52,6 +52,10 @@ service = "sophia-ai-factory-staging"
 [images]
 binding = "IMAGES"
 
+# Cloudflare Email Service (native transactional email — replaces Resend)
+[[send_email]]
+name = "EMAIL"
+
 # Crons intentionally REMOVED for staging. Re-enable via [triggers] block
 # if a specific Phase requires testing scheduled jobs in staging.
 

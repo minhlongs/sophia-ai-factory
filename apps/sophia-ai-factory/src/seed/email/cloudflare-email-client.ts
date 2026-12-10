@@ -64,11 +64,35 @@ const DEFAULT_FROM_ADDRESS = 'Sophia AI <noreply@mekongmind.com>';
 const REST_TIMEOUT_MS = 10_000;
 
 /**
+ * Strip CR/LF control characters from header/address values to prevent header/MIME injection.
+ */
+export function sanitizeHeaderValue(raw: string): string {
+  return raw.replace(/[\r\n]+/g, ' ').trim();
+}
+
+function sanitizeRecipients(value: string | string[]): string | string[] {
+  return Array.isArray(value)
+    ? value.map((item) => sanitizeHeaderValue(item))
+    : sanitizeHeaderValue(value);
+}
+
+function sanitizeHeaders(headers: Record<string, string>): Record<string, string> {
+  const clean: Record<string, string> = {};
+  for (const [key, value] of Object.entries(headers)) {
+    const cleanKey = sanitizeHeaderValue(key);
+    if (cleanKey) {
+      clean[cleanKey] = sanitizeHeaderValue(value);
+    }
+  }
+  return clean;
+}
+
+/**
  * Parse `"Display Name <email@domain>"`, `"<email@domain>"`, or bare `"email@domain"`
  * into Cloudflare Workers `{ email, name? }` structure.
  */
 export function parseEmailAddress(raw: string): CloudflareEmailAddress {
-  const trimmed = raw.trim();
+  const trimmed = sanitizeHeaderValue(raw);
   const angleMatch = trimmed.match(/^(?:"?([^"<]*?)"?\s*)?<([^>\s]+@[^>\s]+)>$/);
   if (angleMatch) {
     const name = angleMatch[1]?.trim();
@@ -113,7 +137,7 @@ export function stripHtmlToText(html: string): string {
 export async function getCloudflareEmailBinding(): Promise<CloudflareSendEmailBinding | null> {
   try {
     const { getCloudflareContext } = await import('@opennextjs/cloudflare');
-    const ctx = await getCloudflareContext();
+    const ctx = await getCloudflareContext({ async: true });
     const env = ctx.env as Record<string, unknown> | undefined;
     const binding = env?.EMAIL as Partial<CloudflareSendEmailBinding> | undefined;
     if (binding && typeof binding.send === 'function') {
@@ -141,13 +165,28 @@ export async function isCloudflareEmailConfigured(): Promise<boolean> {
   return getRestCredentials() !== null;
 }
 
-function resolveDefaultFrom(from?: string): string {
+/**
+ * Resolve the verified default sender address (`EMAIL_FROM` > `CLOUDFLARE_EMAIL_FROM` > fallback).
+ */
+export function resolveDefaultFrom(from?: string): string {
   return (
     from?.trim() ||
     process.env.EMAIL_FROM?.trim() ||
     process.env.CLOUDFLARE_EMAIL_FROM?.trim() ||
     DEFAULT_FROM_ADDRESS
   );
+}
+
+/**
+ * Format `"Display Name <bare@domain>"` safely even when `overrideFrom` or `EMAIL_FROM`
+ * already includes a display name (avoids nested angle brackets).
+ */
+export function formatEmailFrom(displayName?: string | null, overrideFrom?: string): string {
+  const resolved = resolveDefaultFrom(overrideFrom);
+  const cleanDisplay = displayName ? sanitizeHeaderValue(displayName) : '';
+  if (!cleanDisplay) return resolved;
+  const bareEmail = parseEmailAddress(resolved).email;
+  return `${cleanDisplay} <${bareEmail}>`;
 }
 
 async function sendViaWorkersBinding(
@@ -158,16 +197,17 @@ async function sendViaWorkersBinding(
   finalText: string,
 ): Promise<SendCloudflareEmailResult> {
   try {
+    const cleanSubject = sanitizeHeaderValue(params.subject);
     const payload: CloudflareSendEmailPayload = {
-      to: params.to,
+      to: sanitizeRecipients(params.to),
       from: parsedFrom,
-      subject: params.subject,
+      subject: cleanSubject,
       html: finalHtml,
       text: finalText,
       ...(params.replyTo ? { replyTo: parseEmailAddress(params.replyTo) } : {}),
-      ...(params.cc ? { cc: params.cc } : {}),
-      ...(params.bcc ? { bcc: params.bcc } : {}),
-      ...(params.headers ? { headers: params.headers } : {}),
+      ...(params.cc ? { cc: sanitizeRecipients(params.cc) } : {}),
+      ...(params.bcc ? { bcc: sanitizeRecipients(params.bcc) } : {}),
+      ...(params.headers ? { headers: sanitizeHeaders(params.headers) } : {}),
     };
     const res = await binding.send(payload);
     return {
@@ -207,9 +247,10 @@ async function sendViaCloudflareRest(
       ? { address: parsedFrom.email, name: parsedFrom.name }
       : { address: parsedFrom.email };
     const restReplyTo = buildRestReplyTo(params.replyTo);
+    const cleanSubject = sanitizeHeaderValue(params.subject);
 
     const res = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${rest.accountId}/email/sending/send`,
+      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(rest.accountId)}/email/sending/send`,
       {
         method: 'POST',
         headers: {
@@ -217,15 +258,15 @@ async function sendViaCloudflareRest(
           Authorization: `Bearer ${rest.token}`,
         },
         body: JSON.stringify({
-          to: params.to,
+          to: sanitizeRecipients(params.to),
           from: restFrom,
-          subject: params.subject,
+          subject: cleanSubject,
           html: finalHtml,
           text: finalText,
           ...(restReplyTo ? { reply_to: restReplyTo } : {}),
-          ...(params.cc ? { cc: params.cc } : {}),
-          ...(params.bcc ? { bcc: params.bcc } : {}),
-          ...(params.headers ? { headers: params.headers } : {}),
+          ...(params.cc ? { cc: sanitizeRecipients(params.cc) } : {}),
+          ...(params.bcc ? { bcc: sanitizeRecipients(params.bcc) } : {}),
+          ...(params.headers ? { headers: sanitizeHeaders(params.headers) } : {}),
         }),
         signal: AbortSignal.timeout(REST_TIMEOUT_MS),
       },
@@ -242,6 +283,7 @@ async function sendViaCloudflareRest(
 
     const data = (await res.json()) as {
       success?: boolean;
+      result?: { message_id?: string; id?: string };
       errors?: Array<{ code?: number; message?: string }>;
     };
     if (data.success === false) {
@@ -249,9 +291,10 @@ async function sendViaCloudflareRest(
       return { success: false, error: msg, provider: 'cloudflare-email' };
     }
 
+    const serverMessageId = data.result?.message_id ?? data.result?.id;
     return {
       success: true,
-      messageId: `cf-rest-${Date.now()}`,
+      messageId: serverMessageId || `cf-rest-${Date.now()}`,
       provider: 'cloudflare-email',
     };
   } catch (err) {

@@ -14,7 +14,6 @@ import {
 import type { ReconcileResult } from './reconcile-query'
 
 const SUPPORT_EMAIL = 'support@mekongmind.com'
-const FROM_EMAIL = 'Sophia AI <ops@sophia-ai-factory.agencyos-openclaw.workers.dev>'
 
 function buildAlertEmail(result: ReconcileResult): { subject: string; text: string; html: string } {
   const subject = `[ALERT] ${result.orphanCount} orphan purchase(s) detected — fulfillment drift`
@@ -72,7 +71,6 @@ export async function sendReconcileAlert(result: ReconcileResult): Promise<void>
   }
 
   const res = await sendCloudflareEmail({
-    from: FROM_EMAIL,
     to: SUPPORT_EMAIL,
     subject,
     text,

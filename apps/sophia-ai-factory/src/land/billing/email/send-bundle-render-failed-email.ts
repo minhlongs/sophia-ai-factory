@@ -68,7 +68,6 @@ export async function sendBundleRenderFailedEmail(
       })
     } else {
       const res = await sendCloudflareEmail({
-        from: 'Sophia AI <billing@sophia-ai-factory.agencyos-openclaw.workers.dev>',
         to: toEmail,
         subject,
         text,

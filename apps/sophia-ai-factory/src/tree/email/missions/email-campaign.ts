@@ -4,7 +4,11 @@
  * Sends a transactional campaign batch via Cloudflare Email Service.
  */
 
-import { isCloudflareEmailConfigured, sendCloudflareEmail } from '@/seed/email/cloudflare-email-client';
+import {
+  formatEmailFrom,
+  isCloudflareEmailConfigured,
+  sendCloudflareEmail,
+} from '@/seed/email/cloudflare-email-client';
 import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest } from '@/seed/security/circuit-breaker';
 import type { MissionHandlerResult, MissionContext } from '@/seed/types/missions';
@@ -18,7 +22,8 @@ export async function handle(ctx: MissionContext): Promise<MissionHandlerResult>
   const subject = (params?.subject as string) ?? 'Message from Sophia AI Factory';
   const body = (params?.body as string) ?? '';
   const fromName = (params?.from_name as string) ?? 'Sophia AI';
-  const fromEmail = (params?.from_email as string) ?? 'noreply@sophia-ai-factory.agencyos-openclaw.workers.dev';
+  const fromEmail = params?.from_email as string | undefined;
+  const fromHeader = formatEmailFrom(fromName, fromEmail);
 
   if (!recipients.length) {
     return { ok: false, error: 'params.recipients (array of emails) is required' };
@@ -39,7 +44,7 @@ export async function handle(ctx: MissionContext): Promise<MissionHandlerResult>
   for (const to of recipients) {
     try {
       const resp = await sendCloudflareEmail({
-        from: `${fromName} <${fromEmail}>`,
+        from: fromHeader,
         to: [to],
         subject,
         html: body,

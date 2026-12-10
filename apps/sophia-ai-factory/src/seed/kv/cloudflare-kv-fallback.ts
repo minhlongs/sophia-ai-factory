@@ -16,12 +16,31 @@ export interface CloudflareKvFallbackClient {
   expire(key: string, ttlSeconds: number): Promise<number>;
 }
 
+const MAX_MEMORY_ENTRIES = 1000;
 const memoryStore = new Map<string, { value: string; expiresAt: number | null }>();
+
+function setMemoryEntry(key: string, value: string, expiresAt: number | null): void {
+  if (!memoryStore.has(key) && memoryStore.size >= MAX_MEMORY_ENTRIES) {
+    const now = Date.now();
+    for (const [existingKey, existingEntry] of memoryStore) {
+      if (existingEntry.expiresAt !== null && now > existingEntry.expiresAt) {
+        memoryStore.delete(existingKey);
+      }
+    }
+    if (memoryStore.size >= MAX_MEMORY_ENTRIES) {
+      const oldestKey = memoryStore.keys().next().value;
+      if (oldestKey !== undefined) {
+        memoryStore.delete(oldestKey);
+      }
+    }
+  }
+  memoryStore.set(key, { value, expiresAt });
+}
 
 async function resolveCloudflareKv(): Promise<KVNamespace | null> {
   try {
     const { getCloudflareContext } = await import('@opennextjs/cloudflare');
-    const ctx = await getCloudflareContext();
+    const ctx = await getCloudflareContext({ async: true });
     const env = ctx.env as Record<string, unknown> | undefined;
     const kv = (env?.KV_KV ?? env?.EXPERIMENT_KV) as KVNamespace | undefined;
     return kv && typeof kv.get === 'function' ? kv : null;
@@ -64,7 +83,7 @@ export function createCloudflareKvFallback(): CloudflareKvFallbackClient {
         return 'OK';
       }
       const expiresAt = opts?.ex ? Date.now() + opts.ex * 1000 : null;
-      memoryStore.set(key, { value: serialized, expiresAt });
+      setMemoryEntry(key, serialized, expiresAt);
       return 'OK';
     },
 
@@ -83,9 +102,20 @@ export function createCloudflareKvFallback(): CloudflareKvFallbackClient {
     },
 
     async incr(key: string): Promise<number> {
-      const current = await this.get<string | number>(key);
-      const next = (Number(current) || 0) + 1;
-      await this.set(key, String(next));
+      const kv = await resolveCloudflareKv();
+      if (kv) {
+        // Note: Cloudflare KV does not expose remaining TTL on get(), so KV incr is non-atomic without TTL preservation.
+        const current = await this.get<string | number>(key);
+        const next = (Number(current) || 0) + 1;
+        await kv.put(key, String(next));
+        return next;
+      }
+      const existing = memoryStore.get(key);
+      const isExpired = existing?.expiresAt !== null && existing !== undefined && Date.now() > existing.expiresAt;
+      const currentNum = existing && !isExpired ? Number(existing.value) || 0 : 0;
+      const next = currentNum + 1;
+      const preservedExpiresAt = existing && !isExpired ? existing.expiresAt : null;
+      setMemoryEntry(key, String(next), preservedExpiresAt);
       return next;
     },
 

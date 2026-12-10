@@ -9,7 +9,11 @@ import { getErrorMessage } from '@/seed/utils/to-error'
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker'
 import { classifyError, classifyHttpStatus, FailureKind } from '@/seed/types/failure-kind'
 import { getD1Sync } from '@/seed/db/client'
-import { isCloudflareEmailConfigured, sendCloudflareEmail } from '@/seed/email/cloudflare-email-client'
+import {
+  formatEmailFrom,
+  isCloudflareEmailConfigured,
+  sendCloudflareEmail,
+} from '@/seed/email/cloudflare-email-client'
 
 const SERVICE_NAME_EMAIL = 'cloudflare-email-digest'
 const SERVICE_NAME_TELEGRAM = 'telegram-bot'
@@ -29,7 +33,7 @@ export async function sendEmail(summary: string): Promise<void> {
   const weekStr = new Date().toISOString().slice(0, 10)
   try {
     const res = await sendCloudflareEmail({
-      from: 'Sophia Digest <digest@sophia-ai-factory.agencyos-openclaw.workers.dev>',
+      from: formatEmailFrom('Sophia Digest'),
       to: [founderEmail],
       subject: `[Sophia] Weekly Signals Digest — ${weekStr} / Báo Cáo Tín Hiệu Tuần`,
       text: summary,

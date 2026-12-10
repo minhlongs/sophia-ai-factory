@@ -10,10 +10,14 @@ const { mockIsConfigured, mockSendCloudflareEmail, mockSingle } = vi.hoisted(() 
   mockSingle: vi.fn(),
 }));
 
-vi.mock('@/seed/email/cloudflare-email-client', () => ({
-  isCloudflareEmailConfigured: mockIsConfigured,
-  sendCloudflareEmail: mockSendCloudflareEmail,
-}));
+vi.mock('@/seed/email/cloudflare-email-client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/seed/email/cloudflare-email-client')>();
+  return {
+    ...actual,
+    isCloudflareEmailConfigured: mockIsConfigured,
+    sendCloudflareEmail: mockSendCloudflareEmail,
+  };
+});
 
 vi.mock('@/seed/db/client', () => ({
   createServerClient: () => ({

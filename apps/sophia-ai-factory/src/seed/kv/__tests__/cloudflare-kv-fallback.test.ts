@@ -36,6 +36,11 @@ describe('createCloudflareKvFallback', () => {
     expect(await client.incr('counter-key')).toBe(1);
     expect(await client.incr('counter-key')).toBe(2);
 
+    // Preserves existing TTL when incrementing a rate-limit counter
+    expect(await client.set('ttl-counter', '1', { ex: 60 })).toBe('OK');
+    expect(await client.incr('ttl-counter')).toBe(2);
+    expect(await client.get<number>('ttl-counter')).toBe(2);
+
     expect(await client.expire('missing-expire', 10)).toBe(0);
     expect(await client.expire('raw-key', 10)).toBe(1);
 
@@ -43,7 +48,7 @@ describe('createCloudflareKvFallback', () => {
     expect(await client.set('expired-key', 'gone', { ex: -1 })).toBe('OK');
     expect(await client.get('expired-key')).toBeNull();
 
-    expect(await client.del('json-key', 'raw-key', 'counter-key', 'nonexistent')).toBe(3);
+    expect(await client.del('json-key', 'raw-key', 'counter-key', 'ttl-counter', 'nonexistent')).toBe(4);
     expect(await client.get('json-key')).toBeNull();
   });
 
@@ -62,6 +67,7 @@ describe('createCloudflareKvFallback', () => {
 
     const client = createCloudflareKvFallback();
     expect(await client.get('absent')).toBeNull();
+    expect(mockGetCloudflareContext).toHaveBeenCalledWith({ async: true });
     await client.set('cf-json', { count: 42 }, { ex: 30 });
     expect(kvMock.put).toHaveBeenCalledWith('cf-json', '{"count":42}', { expirationTtl: 60 });
     expect(await client.get<{ count: number }>('cf-json')).toEqual({ count: 42 });
@@ -100,10 +106,9 @@ describe('seed Redis wrappers degrade gracefully without Upstash env vars', () =
     await (utilRedis as unknown as { set: (k: string, v: string) => Promise<string> }).set('k2', 'v2');
     expect(await (utilRedis as unknown as { get: (k: string) => Promise<string | null> }).get('k2')).toBe('v2');
 
-    const seedSet = await (seedRedis as unknown as { set: Promise<(k: string, v: string) => Promise<string>> }).set;
-    await seedSet('k3', 'v3');
-    const seedGet = await (seedRedis as unknown as { get: Promise<(k: string) => Promise<string | null>> }).get;
-    expect(await seedGet('k3')).toBe('v3');
+    await (seedRedis as unknown as { set: (k: string, v: string) => Promise<string> }).set('k3', 'v3');
+    expect(await (seedRedis as unknown as { get: (k: string) => Promise<string | null> }).get('k3')).toBe('v3');
+    expect((seedRedis as unknown as { then?: unknown }).then).toBeUndefined();
   });
 
   it('returns client from getKvClient when Upstash env vars are set', () => {

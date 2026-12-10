@@ -14,7 +14,7 @@
 
 import { shouldAllowRequest } from '@/seed/security/circuit-breaker';
 import { registerEmailSender } from '@/seed/email/email-sender';
-import { sendCloudflareEmail } from '@/seed/email/cloudflare-email-client';
+import { formatEmailFrom, sendCloudflareEmail } from '@/seed/email/cloudflare-email-client';
 import { htmlToText } from '@/tree/email/templates/shared-layout';
 import {
   formatWhiteLabelEmail,
@@ -52,7 +52,7 @@ export async function sendEmail(params: EmailParams): Promise<EmailResult> {
     if (params.branding?.emailFromName && params.branding?.customDomain) {
       from = `${params.branding.emailFromName} <noreply@${params.branding.customDomain}>`;
     } else if (params.branding?.emailFromName) {
-      from = `${params.branding.emailFromName} <noreply@sophia-ai-factory.agencyos-openclaw.workers.dev>`;
+      from = formatEmailFrom(params.branding.emailFromName);
     } else {
       from = process.env.EMAIL_FROM ?? 'Sophia AI <noreply@mekongmind.com>';
     }

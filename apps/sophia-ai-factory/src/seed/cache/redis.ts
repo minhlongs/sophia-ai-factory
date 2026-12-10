@@ -22,14 +22,17 @@ function createRedis(): Redis | null {
 }
 
 export const redis: Redis = new Proxy({} as Redis, {
-  get(_target, prop, receiver) {
+  get(_target, prop) {
+    if (prop === 'then') return undefined;
     if (!_redis) {
       _redis = createRedis();
     }
     if (!_redis) {
-      return Reflect.get(_cfFallback, prop, _cfFallback);
+      const val = Reflect.get(_cfFallback, prop, _cfFallback);
+      return typeof val === 'function' ? val.bind(_cfFallback) : val;
     }
-    return Reflect.get(_redis, prop, receiver);
+    const val = Reflect.get(_redis, prop, _redis);
+    return typeof val === 'function' ? val.bind(_redis) : val;
   },
 });
 
