@@ -40,14 +40,29 @@ export async function createWebhookEndpoint(
   const now = Date.now();
 
   try {
-    await db
-      .prepare(
-        `INSERT INTO webhook_endpoints
-         (id, org_id, url, secret, description, events, status, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'active', ?7, ?8)`
-      )
-      .bind(id, cleanOrgId, input.url.trim(), secret, description, eventsJson, now, now)
-      .run();
+    try {
+      await db
+        .prepare(
+          `INSERT INTO webhook_endpoints
+           (id, org_id, tenant_id, url, secret, description, events, status, created_at, updated_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'active', ?8, ?9)`
+        )
+        .bind(id, cleanOrgId, cleanOrgId, input.url.trim(), secret, description, eventsJson, now, now)
+        .run();
+    } catch (insertErr) {
+      const msg = insertErr instanceof Error ? insertErr.message : String(insertErr);
+      if (!/no (?:such )?column(?: named)?:?\s*tenant_id/i.test(msg)) {
+        throw insertErr;
+      }
+      await db
+        .prepare(
+          `INSERT INTO webhook_endpoints
+           (id, org_id, url, secret, description, events, status, created_at, updated_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'active', ?7, ?8)`
+        )
+        .bind(id, cleanOrgId, input.url.trim(), secret, description, eventsJson, now, now)
+        .run();
+    }
 
     logger.info('[webhooks] endpoint created', { endpointId: id, orgId: cleanOrgId });
 

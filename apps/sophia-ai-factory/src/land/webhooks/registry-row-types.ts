@@ -5,11 +5,13 @@
 
 export interface EndpointRow {
   id: string;
-  tenant_id: string;
+  tenant_id: string | null;
+  org_id?: string | null;
   url: string;
   secret: string;
   events: string;
-  active: number;
+  active?: number | null;
+  status?: string | null;
   description: string | null;
   created_at: string;
   updated_at: string;

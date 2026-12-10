@@ -8,19 +8,36 @@ import type { EndpointRow } from './registry-row-types';
 
 export const MAX_ENDPOINTS_PER_TENANT = 50;
 
+export function isMissingColumnError(err: unknown, column: 'org_id' | 'status'): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return new RegExp(`no (?:such )?column(?: named)?:?\\s*${column}`, 'i').test(msg);
+}
+
+export function isMissingOrgIdColumnError(err: unknown): boolean {
+  return isMissingColumnError(err, 'org_id');
+}
+
+export function isForeignKeyConstraintError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return /FOREIGN KEY constraint failed/i.test(msg);
+}
+
 export function rowToEndpoint(row: EndpointRow, includeSecret = false): WebhookEndpoint {
+  const isActive =
+    (row.active === undefined || row.active === null || row.active === 1) &&
+    row.status !== 'disabled';
   const ep: WebhookEndpoint = {
     id: row.id,
-    tenantId: row.tenant_id,
+    tenantId: row.tenant_id || row.org_id || '',
     url: row.url,
     events: JSON.parse(row.events) as WebhookEvent[],
-    active: row.active === 1,
+    active: isActive,
     description: row.description ?? undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     lastSuccessAt: row.last_success_at ?? undefined,
     lastFailureAt: row.last_failure_at ?? undefined,
-    failureCount: row.failure_count,
+    failureCount: row.failure_count ?? 0,
   };
   if (includeSecret) ep.secret = row.secret;
   return ep;
@@ -62,12 +79,25 @@ export async function getActiveEndpointsForEvent(
   tenantId: string,
   event: WebhookEvent,
 ): Promise<(WebhookEndpoint & { secret: string })[]> {
-  const result = await db
-    .prepare(`SELECT * FROM webhook_endpoints WHERE tenant_id = ?1 AND active = 1`)
-    .bind(tenantId)
-    .all<EndpointRow>();
+  const cleanTenantId = tenantId.trim();
+  if (!cleanTenantId) return [];
+
+  let result: { results?: EndpointRow[] };
+  try {
+    result = await db
+      .prepare(`SELECT * FROM webhook_endpoints WHERE (tenant_id = ?1 OR org_id = ?1) AND active = 1`)
+      .bind(cleanTenantId)
+      .all<EndpointRow>();
+  } catch (err) {
+    if (!isMissingOrgIdColumnError(err)) throw err;
+    result = await db
+      .prepare(`SELECT * FROM webhook_endpoints WHERE tenant_id = ?1 AND active = 1`)
+      .bind(cleanTenantId)
+      .all<EndpointRow>();
+  }
 
   return (result.results ?? [])
+    .filter((row) => row.status !== 'disabled')
     .filter((row) => {
       try {
         return (JSON.parse(row.events) as string[]).includes(event);
