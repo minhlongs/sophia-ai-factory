@@ -1,17 +1,24 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
-import { classifyHttpStatus, classifyError } from '@/seed/types/failure-kind';
+import { classifyError, FailureKind } from '@/seed/types/failure-kind';
+import {
+  isCloudflareEmailConfigured,
+  sendCloudflareEmail,
+} from '@/seed/email/cloudflare-email-client';
 
 export const RESEND_TEST_WIZARD_SERVICE = 'resend-test-wizard';
 
+/**
+ * Backward-compatible schema for /api/setup-wizard/test-resend.
+ * Cloudflare Email Service uses the native Workers `EMAIL` binding (no Resend API key required).
+ */
 export const testResendSchema = z.object({
-  api_key: z.string().min(1, 'api_key is required'),
+  api_key: z.string().optional(),
 });
 
 export async function sendResendTestEmail(
-  apiKey: string,
+  _apiKey: string | undefined,
   toEmail: string,
   keyRef?: string,
 ): Promise<NextResponse> {
@@ -24,58 +31,52 @@ export async function sendResendTestEmail(
     }, { status: 503 });
   }
 
+  const configured = await isCloudflareEmailConfigured();
+  if (!configured) {
+    // Domain / binding not configured is a validation/setup state, not a transient outage.
+    return NextResponse.json({
+      ok: false,
+      valid: false,
+      provider: 'cloudflare-email',
+      message: 'Cloudflare Email Service binding (EMAIL) is not configured. Run `npx wrangler email sending enable <domain>`.',
+      message_vi: 'Cloudflare Email Service (EMAIL binding) chưa được cấu hình. Chạy `npx wrangler email sending enable <domain>`.',
+    }, { status: 422 });
+  }
+
   try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        from: 'Sophia AI <noreply@mekongmind.com>',
-        to: [toEmail],
-        subject: 'Sophia AI — Resend key test',
-        html: '<p>Your Resend API key is working correctly. / Khóa Resend API của bạn hoạt động đúng.</p>',
-      }),
-      signal: AbortSignal.timeout(10_000),
+    const res = await sendCloudflareEmail({
+      from: 'Sophia AI <noreply@mekongmind.com>',
+      to: [toEmail],
+      subject: 'Sophia AI — Cloudflare Email Service test',
+      html: '<p>Your Cloudflare Email Service binding is working correctly. / Dịch vụ email Cloudflare của bạn hoạt động đúng.</p>',
+      text: 'Your Cloudflare Email Service binding is working correctly. / Dịch vụ email Cloudflare của bạn hoạt động đúng.',
     });
 
-    if (res.ok) {
+    if (res.success) {
       recordSuccess(RESEND_TEST_WIZARD_SERVICE, keyRef);
       return NextResponse.json({
         ok: true,
         valid: true,
-        message: `Test email sent to ${toEmail}`,
-        message_vi: `Email kiểm tra đã gửi đến ${toEmail}`,
+        provider: 'cloudflare-email',
+        messageId: res.messageId,
+        message: `Test email sent to ${toEmail} via Cloudflare Email Service`,
+        message_vi: `Email kiểm tra đã gửi đến ${toEmail} qua Cloudflare Email Service`,
       });
     }
-    if (res.status === 401 || res.status === 403) {
-      // Customer credential validation errors (401/403) must NOT record an AUTH_FAILURE
-      // on the circuit breaker — otherwise a single typo locks the user (or other tenants)
-      // into a 5-minute 503 circuit-open window. Rate-limiting already bounds probing.
-      return NextResponse.json({
-        ok: false,
-        valid: false,
-        message: 'Invalid Resend API key',
-        message_vi: 'Khoá Resend API không hợp lệ',
-      }, { status: 422 });
+
+    const errMsg = res.error ?? 'Unknown Cloudflare Email error';
+    const isConfigOrAuthError = /E_SENDER_NOT_VERIFIED|E_VALIDATION_ERROR|401|403/i.test(errMsg);
+    if (!isConfigOrAuthError) {
+      recordFailure(RESEND_TEST_WIZARD_SERVICE, FailureKind.SERVER_ERROR, keyRef);
     }
-    const errText = await res.text().catch((err) => {
-      logger.warn('Failed to read response body', {
-        error: String(err),
-        context: 'POST /api/setup-wizard/test-resend',
-      });
-      return '';
-    });
-    if (res.status >= 500 || res.status === 429) {
-      recordFailure(RESEND_TEST_WIZARD_SERVICE, classifyHttpStatus(res.status), keyRef);
-    }
+
     return NextResponse.json(
       {
         ok: false,
         valid: false,
-        message: `Resend returned ${res.status}: ${errText.slice(0, 100)}`,
-        message_vi: `Resend trả về ${res.status}`,
+        provider: 'cloudflare-email',
+        message: `Cloudflare Email error: ${errMsg.slice(0, 150)}`,
+        message_vi: `Lỗi Cloudflare Email: ${errMsg.slice(0, 150)}`,
       },
       { status: 422 },
     );
@@ -85,8 +86,9 @@ export async function sendResendTestEmail(
     return NextResponse.json({
       ok: false,
       valid: false,
-      message: `Network error: ${msg}`,
-      message_vi: `Lỗi mạng: ${msg}`,
+      provider: 'cloudflare-email',
+      message: `Email delivery error: ${msg}`,
+      message_vi: `Lỗi gửi email: ${msg}`,
     }, { status: 502 });
   }
 }

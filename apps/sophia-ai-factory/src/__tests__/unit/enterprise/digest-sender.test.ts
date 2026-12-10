@@ -214,9 +214,9 @@ describe('Unit Tests: Executive BI Digest Senders & Dispatcher', () => {
       expect(formatted).toContain('Monthly Recurring Revenue');
     });
 
-    it('operates in dry-run mode when RESEND_API_KEY is not configured', async () => {
-      const prevKey = process.env.RESEND_API_KEY;
-      delete process.env.RESEND_API_KEY;
+    it('operates in dry-run mode when Cloudflare Email Service is not configured', async () => {
+      const prevToken = process.env.CLOUDFLARE_EMAIL_API_TOKEN;
+      delete process.env.CLOUDFLARE_EMAIL_API_TOKEN;
 
       const res = await sendEmailExecutiveDigest(
         undefined,
@@ -225,9 +225,9 @@ describe('Unit Tests: Executive BI Digest Senders & Dispatcher', () => {
       );
 
       expect(res.provider).toBe('dry-run');
-      expect(res.error).toBe('RESEND_API_KEY not configured');
+      expect(res.error).toBe('Cloudflare Email Service not configured');
 
-      if (prevKey) process.env.RESEND_API_KEY = prevKey;
+      if (prevToken) process.env.CLOUDFLARE_EMAIL_API_TOKEN = prevToken;
     });
 
     it('returns error if recipientEmail is empty', async () => {

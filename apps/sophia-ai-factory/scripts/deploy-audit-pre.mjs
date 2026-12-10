@@ -74,7 +74,7 @@ function gateEnvVars() {
   const doc = readFileSync(path, 'utf-8');
   const required = ['BETTER_AUTH_SECRET', 'NOWPAYMENTS_API_KEY', 'HEYGEN_API_KEY',
     'ELEVENLABS_API_KEY', 'OPENROUTER_API_KEY', 'TELEGRAM_BOT_TOKEN',
-    'CRON_SECRET', 'RESEND_API_KEY', 'INTERNAL_API_SECRET'];
+    'CRON_SECRET', 'INTERNAL_API_SECRET'];
   const missing = required.filter(v => !doc.includes(v));
   if (missing.length > 0) {
     console.error(`FAIL: missing from checklist: ${missing.join(', ')}`);

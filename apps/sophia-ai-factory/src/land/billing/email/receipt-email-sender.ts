@@ -1,28 +1,21 @@
 /**
- * Receipt email orchestrator — idempotent send via Resend.
+ * Receipt email orchestrator — idempotent send via Cloudflare Email Service.
  * Checks payment_events.receipt_sent before sending to avoid duplicates.
  * @module billing/email/receipt-email-sender
  */
 
-import { Resend } from 'resend'
 import { createServerClient } from '@/seed/db/client'
 import { logger } from '@/seed/utils/logger-utility'
+import {
+  formatEmailFrom,
+  isCloudflareEmailConfigured,
+  sendCloudflareEmail,
+} from '@/seed/email/cloudflare-email-client'
 import { renderReceipt } from './receipt-email-template'
 import type { ReceiptInput } from './receipt-email-template'
 import { resolveEmailBranding, appendEmailFooter, buildLogoImgTag } from './tenant-branding-resolver'
 
 export type { ReceiptInput }
-
-let resendClient: Resend | null = null
-
-function getResend(): Resend | null {
-  if (!resendClient) {
-    const key = process.env.RESEND_API_KEY
-    if (!key) return null
-    resendClient = new Resend(key)
-  }
-  return resendClient
-}
 
 /**
  * Send receipt email for a completed payment.
@@ -48,10 +41,10 @@ export async function sendReceiptEmail(input: ReceiptInput): Promise<void> {
   } catch { /* no row yet — proceed */ }
 
   const { subject, html: rawHtml, text } = renderReceipt(input)
-  const resend = getResend()
+  const configured = await isCloudflareEmailConfigured()
 
-  if (!resend) {
-    logger.warn('[Receipt] Resend not configured — email logged only', { to: input.email, subject })
+  if (!configured) {
+    logger.warn('[Receipt] Cloudflare Email Service not configured — email logged only', { to: input.email, subject })
     return
   }
 
@@ -67,19 +60,27 @@ export async function sendReceiptEmail(input: ReceiptInput): Promise<void> {
   }
   finalHtml = appendEmailFooter(finalHtml, tenantBranding.footerMarkdown)
 
-  const FROM_DEFAULT = process.env.RESEND_FROM_EMAIL || 'noreply@sophia-ai-factory.agencyos-openclaw.workers.dev'
-  const fromDisplay = tenantBranding.fromName
-    ? `${tenantBranding.fromName} <${FROM_DEFAULT}>`
-    : FROM_DEFAULT
+  const fromDisplay = formatEmailFrom(
+    tenantBranding.fromName,
+    process.env.EMAIL_FROM || process.env.RESEND_FROM_EMAIL,
+  )
 
-  await resend.emails.send({
+  const result = await sendCloudflareEmail({
     from: fromDisplay,
     to: input.email,
     subject,
     html: finalHtml,
     text,
-    tags: [{ name: 'type', value: 'receipt' }],
   })
+
+  if (!result.success) {
+    logger.error('[Receipt] Cloudflare Email send failed', undefined, {
+      to: input.email,
+      paymentId: input.paymentId,
+      error: result.error,
+    })
+    return
+  }
 
   // Mark sent
   try {

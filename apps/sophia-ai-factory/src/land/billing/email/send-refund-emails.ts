@@ -1,13 +1,16 @@
 /**
- * Send refund lifecycle emails via Resend.
- * Falls back to no-op if Resend not configured.
+ * Send refund lifecycle emails via Cloudflare Email Service.
+ * Falls back to no-op if Cloudflare Email Service is not configured.
  *
- * @module lib/billing/email/send-refund-emails
+ * @module land/billing/email/send-refund-emails
  */
 
-import { Resend } from 'resend'
 import { logger } from '@/seed/utils/logger-utility'
 import { getErrorMessage } from '@/seed/utils/to-error'
+import {
+  isCloudflareEmailConfigured,
+  sendCloudflareEmail,
+} from '@/seed/email/cloudflare-email-client'
 import {
   buildRefundReceivedEmail,
   buildRefundApprovedEmail,
@@ -18,12 +21,6 @@ import {
 
 const SUPPORT_FROM = 'Sophia AI <support@mekongmind.com>'
 
-function getResend(): Resend | null {
-  const key = process.env.RESEND_API_KEY
-  if (!key) return null
-  return new Resend(key)
-}
-
 async function sendEmail(
   to: string,
   subject: string,
@@ -31,15 +28,17 @@ async function sendEmail(
   text: string,
   tag: string,
 ): Promise<void> {
-  const resend = getResend()
-  if (!resend) {
-    logger.info('[RefundEmail] Resend not configured — skipping', { to, tag })
+  const configured = await isCloudflareEmailConfigured()
+  if (!configured) {
+    logger.info('[RefundEmail] Cloudflare Email Service not configured — skipping', { to, tag })
     return
   }
   try {
-    const { error } = await resend.emails.send({ from: SUPPORT_FROM, to, subject, html, text, tags: [{ name: 'type', value: tag }] })
-    if (error) throw new Error(error.message)
-    logger.info('[RefundEmail] Sent', { to, tag })
+    const res = await sendCloudflareEmail({ from: SUPPORT_FROM, to, subject, html, text })
+    if (!res.success) {
+      throw new Error(res.error ?? 'Cloudflare Email send failed')
+    }
+    logger.info('[RefundEmail] Sent', { to, tag, messageId: res.messageId })
   } catch (err) {
     logger.error('[RefundEmail] Failed', err instanceof Error ? err : undefined, { to, tag })
     throw new Error(getErrorMessage(err))

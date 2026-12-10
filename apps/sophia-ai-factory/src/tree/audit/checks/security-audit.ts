@@ -65,7 +65,7 @@ const PROBES: SecurityProbe[] = [
     name: 'required-env-vars-set',
     description: 'Critical environment secrets are configured',
     check: async (_baseUrl) => {
-      const required = ['HEYGEN_API_KEY', 'RESEND_API_KEY', 'CRON_SECRET', 'CREDENTIALS_MASTER_KEY']
+      const required = ['HEYGEN_API_KEY', 'CRON_SECRET', 'CREDENTIALS_MASTER_KEY']
       const missing = required.filter((k) => !process.env[k])
       return {
         ok: missing.length === 0,

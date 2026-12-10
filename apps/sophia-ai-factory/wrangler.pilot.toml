@@ -86,3 +86,7 @@ bucket_name = "sophia-pilot-opennext-cache"
 [[services]]
 binding = "WORKER_SELF_REFERENCE"
 service = "sophia-ai-factory-pilot"
+
+# Cloudflare Email Service (native transactional email — replaces Resend)
+[[send_email]]
+name = "EMAIL"

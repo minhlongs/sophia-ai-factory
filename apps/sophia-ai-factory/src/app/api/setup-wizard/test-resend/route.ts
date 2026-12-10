@@ -1,8 +1,8 @@
 /**
  * POST /api/setup-wizard/test-resend
  *
- * Tests a Resend API key by sending a test email to the user's own address.
- * Returns ok/fail without persisting the key.
+ * Backward-compatible endpoint that validates Cloudflare Email Service readiness
+ * by sending a test email to the user's own address via the native EMAIL binding.
  * Auth required.
  *
  * @module app/api/setup-wizard/test-resend

@@ -65,7 +65,7 @@ export async function sendOnboardingVideoEmail(
     }
 
     if (result.provider === 'dry-run') {
-      logger.warn('[OnboardingEmail] Dry-run — email NOT sent (missing RESEND_API_KEY)', { userId, videoId });
+      logger.warn('[OnboardingEmail] Dry-run — email NOT sent (Cloudflare Email Service not configured)', { userId, videoId });
     }
     logger.warn('[OnboardingEmail] Send failed', { userId, videoId, error: result.error });
     return false;

@@ -81,9 +81,9 @@ CREDENTIALS_MASTER_KEY=
 AUDIT_RECEIPT_SECRET=
 AUDIT_HASH_SALT=
 
-# ─── Email / Notifications ───────────────────────────────────────────────────
-RESEND_API_KEY=
-RESEND_FROM_EMAIL=noreply@sophia-ai-factory.agencyos-openclaw.workers.dev
+# ─── Email / Notifications (Cloudflare Email Service: [[send_email]] EMAIL) ──
+# Domain onboarding: npx wrangler email sending enable <domain>
+EMAIL_FROM=Sophia AI <noreply@sophia-ai-factory.agencyos-openclaw.workers.dev>
 SUPPORT_EMAIL=support@sophia-ai-factory.agencyos-openclaw.workers.dev
 FOUNDER_EMAIL=
 

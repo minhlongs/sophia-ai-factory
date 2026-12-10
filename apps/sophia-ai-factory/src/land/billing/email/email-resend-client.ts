@@ -1,42 +1,34 @@
 /**
- * Resend Core Client & Email Sender
+ * Billing Email Sender (Cloudflare Email Service)
  *
- * @module billing/email/email-resend-client
+ * Replaces legacy Resend SDK with native Cloudflare Email Service (`[[send_email]]` binding).
+ *
+ * @module land/billing/email/email-resend-client
  */
 
-import { Resend } from 'resend';
 import { logger } from '@/seed/utils/logger-utility';
 import { toError, getErrorMessage } from '@/seed/utils/to-error';
+import {
+  isCloudflareEmailConfigured,
+  sendCloudflareEmail,
+} from '@/seed/email/cloudflare-email-client';
 import { buildHtmlTemplate, buildTextTemplate, getEmailSubject } from './email-template-builder';
 import { logEmailDelivery } from './email-tracking-service';
 import type { EmailTemplateType, BillingEmailContext } from './types';
 
-/** Resend client singleton */
-let resendClient: Resend | null = null;
-
-/**
- * Get or create Resend client instance
- */
-export function getResendClient(): Resend | null {
-  if (!resendClient) {
-    const apiKey = process.env.RESEND_API_KEY;
-    if (!apiKey) {
-      logger.warn('[Resend] API key not configured, emails will be logged only');
-      return null;
-    }
-    resendClient = new Resend(apiKey);
-  }
-  return resendClient;
+/** @deprecated Legacy Resend SDK removed; emails now use Cloudflare Email Service. */
+export function getResendClient(): null {
+  return null;
 }
 
 /**
- * Send billing email via Resend
+ * Send billing email via Cloudflare Email Service
  */
 export async function sendBillingEmail(
   type: EmailTemplateType,
   context: BillingEmailContext,
 ): Promise<{ success: boolean; emailId?: string; error?: string }> {
-  const resend = getResendClient();
+  const configured = await isCloudflareEmailConfigured();
   const language = context.language || 'en';
 
   const subject = getEmailSubject(type, context, language);
@@ -44,8 +36,8 @@ export async function sendBillingEmail(
   const html = buildHtmlTemplate(type, context, language);
 
   try {
-    if (!resend) {
-      logger.info('[Resend] Email logged (not configured)', {
+    if (!configured) {
+      logger.info('[BillingEmail] Cloudflare Email Service not configured — email logged only', {
         type,
         to: context.userEmail,
         subject,
@@ -55,34 +47,28 @@ export async function sendBillingEmail(
       return { success: true };
     }
 
-    const { data, error } = await resend.emails.send({
-      from: 'Sophia AI <billing@sophia-ai-factory.agencyos-openclaw.workers.dev>',
+    const res = await sendCloudflareEmail({
       to: context.userEmail,
       subject,
       text,
       html,
-      tags: [
-        { name: 'type', value: type },
-        { name: 'license_nonce', value: context.licenseNonce.slice(0, 8) },
-        { name: 'tier', value: context.tier },
-      ],
     });
 
-    if (error) {
-      throw new Error(`Resend API error: ${error.message}`);
+    if (!res.success) {
+      throw new Error(`Cloudflare Email error: ${res.error ?? 'Unknown error'}`);
     }
 
-    logger.info('[Resend] Email sent', {
+    logger.info('[BillingEmail] Email sent via Cloudflare Email Service', {
       type,
       to: context.userEmail,
-      emailId: data?.id,
+      emailId: res.messageId,
     });
 
-    await logEmailDelivery(context, type, subject, true, data?.id);
+    await logEmailDelivery(context, type, subject, true, res.messageId);
 
-    return { success: true, emailId: data?.id };
+    return { success: true, emailId: res.messageId };
   } catch (error) {
-    logger.error('[Resend] Failed to send email', toError(error), {
+    logger.error('[BillingEmail] Failed to send email', toError(error), {
       type,
       to: context.userEmail,
     });

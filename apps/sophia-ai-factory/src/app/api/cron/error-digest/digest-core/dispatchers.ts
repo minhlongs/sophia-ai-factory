@@ -1,6 +1,11 @@
 import { sendOpsAlert } from '@/seed/observability/ops-alert';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
-import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind';
+import { classifyError, FailureKind } from '@/seed/types/failure-kind';
+import {
+  formatEmailFrom,
+  isCloudflareEmailConfigured,
+  sendCloudflareEmail,
+} from '@/seed/email/cloudflare-email-client';
 import { ErrorRow } from './types';
 
 export async function callOpenRouter(fingerprints: ErrorRow[]): Promise<string> {
@@ -41,31 +46,23 @@ export async function sendTelegram(_message: string) {
 }
 
 export async function sendFounderEmail(to: string, subject: string, body: string): Promise<void> {
-  const resendKey = process.env.RESEND_API_KEY;
-  if (!resendKey) return;
+  const configured = await isCloudflareEmailConfigured();
+  if (!configured) return;
 
-  const SERVICE = 'resend-error-digest';
+  const SERVICE = 'cloudflare-email-error-digest';
   if (!shouldAllowRequest(SERVICE)) return;
 
   try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${resendKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: 'Sophia Monitor <noreply@sophia-ai-factory.agencyos-openclaw.workers.dev>',
-        to: [to],
-        subject,
-        text: body,
-      }),
+    const res = await sendCloudflareEmail({
+      from: formatEmailFrom('Sophia Monitor'),
+      to: [to],
+      subject,
+      text: body,
     });
-    if (res.ok) {
+    if (res.success) {
       recordSuccess(SERVICE);
     } else {
-      const kind = classifyHttpStatus(res.status);
-      recordFailure(SERVICE, kind);
+      recordFailure(SERVICE, FailureKind.SERVER_ERROR);
     }
   } catch (err) {
     if (err instanceof Error && err.message.includes('Circuit breaker open')) throw err;

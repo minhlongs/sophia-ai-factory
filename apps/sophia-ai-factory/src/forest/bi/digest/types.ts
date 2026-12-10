@@ -26,6 +26,6 @@ export interface EmailDigestResult {
   success: boolean;
   messageId?: string;
   recipientCount: number;
-  provider: 'resend' | 'dry-run';
+  provider: 'cloudflare-email' | 'dry-run';
   error?: string;
 }
