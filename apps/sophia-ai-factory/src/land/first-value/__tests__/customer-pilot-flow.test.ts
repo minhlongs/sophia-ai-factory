@@ -14,6 +14,7 @@ import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ScriptOutput } from '@/seed/ai/script-generator';
 import { NodeSqliteD1Database } from '@/seed/db/node-sqlite-d1';
+import { PILOT_TECHNICAL_ORIGIN } from '@/seed/domain/technical-identity';
 import { PILOT_POLICY_VERSION, type PilotEnvSource } from '@/seed/pilot/pilot-access-policy';
 import { CSRF_COOKIE_NAME, CSRF_HEADER_NAME, verifyCsrfToken } from '@/seed/security/csrf';
 import {
@@ -301,7 +302,7 @@ describe('CUSTOMER-01 First Real Customer Pilot Journey (Isolated SQLite D1, Moc
         maxTokens: 2048,
         maxRetries: 1,
         timeoutMs: 45000,
-        referer: 'https://sophia-ai-factory-pilot.agencyos-openclaw.workers.dev',
+        referer: PILOT_TECHNICAL_ORIGIN,
       }),
     );
 
