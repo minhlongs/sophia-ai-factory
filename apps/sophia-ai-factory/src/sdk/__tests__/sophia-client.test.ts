@@ -45,6 +45,24 @@ describe('SophiaClient SDK', () => {
       );
     });
 
+    it('initializes with string token and default canonical baseUrl', async () => {
+      const client = new SophiaClient('token_default');
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ credits_remaining: 75, credits_total_purchased: 75, credits_total_used: 0 }),
+      });
+
+      await client.credits.balance();
+      expect(mockFetch).toHaveBeenCalledWith(
+        'https://sophia-ai-factory.minhlong-rice.workers.dev/api/v1/credits',
+        expect.objectContaining({
+          headers: expect.objectContaining({
+            Authorization: 'Bearer token_default',
+          }),
+        }),
+      );
+    });
+
     it('accepts token property in options object as alias for apiKey', async () => {
       const client = new SophiaClient({ token: 'token_xyz' });
       mockFetch.mockResolvedValueOnce({
