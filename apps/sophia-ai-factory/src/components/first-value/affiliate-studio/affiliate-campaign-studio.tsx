@@ -109,6 +109,385 @@ export interface AffiliateCampaignStudioProps {
   }) => Promise<SupportSubmissionReceipt | null>;
 }
 
+function buildVideoScriptReview(
+  activeCampaign: PilotAffiliateCampaignRecord | null,
+  fallbackReview: DurableFirstValueReview | null | undefined,
+): DurableFirstValueReview | null {
+  if (!activeCampaign) return fallbackReview ?? null;
+  const reviewState =
+    activeCampaign.reviewState === 'approved'
+      ? 'accepted'
+      : activeCampaign.reviewState === 'rejected'
+        ? 'rejected'
+        : 'pending_review';
+  return {
+    artifactId: activeCampaign.id,
+    orgId: activeCampaign.orgId,
+    userId: activeCampaign.userId,
+    missionId: activeCampaign.offerId,
+    idempotencyKey: activeCampaign.idempotencyKey,
+    payloadHash: activeCampaign.payloadHash,
+    reviewState,
+    version: activeCampaign.version,
+    provenance: activeCampaign.provenance,
+    provenanceLabel: activeCampaign.provenanceLabel,
+    topic: activeCampaign.campaignName,
+    audience: activeCampaign.targetMarket,
+    durationSec: activeCampaign.pack.shortFormScript.total_duration,
+    publicPublished: false,
+    mcuCharged: 0,
+    mcuAccountingRef: 'pilot:customer_byok',
+    privateArtifactRef: `private://${activeCampaign.orgId}/campaign/${activeCampaign.id}`,
+    receiptId: 'pilot:customer_byok',
+    script: activeCampaign.pack.shortFormScript,
+    acceptedAtIso: activeCampaign.approvedAtIso,
+    acceptedByUserId: activeCampaign.approvedByUserId,
+    rejectedAtIso: activeCampaign.rejectedAtIso,
+    rejectionReason: activeCampaign.rejectionReason,
+    createdAtIso: activeCampaign.createdAtIso,
+    updatedAtIso: activeCampaign.updatedAtIso,
+  };
+}
+
+function useCampaignStudioHandlers(params: {
+  readonly orgId: string;
+  readonly postAction: AffiliateCampaignStudioProps['postAction'];
+  readonly onReloadStatus: AffiliateCampaignStudioProps['onReloadStatus'];
+  readonly activeOffer: AffiliateStudioSnapshot['offers'][number] | null;
+  readonly activeCampaign: PilotAffiliateCampaignRecord | null;
+  readonly selectedOfferId: string | null;
+  readonly setSelectedOfferId: (id: string | null) => void;
+  readonly setSelectedCampaignId: (id: string | null) => void;
+  readonly setExportPayload: (payload: string | null) => void;
+}) {
+  const {
+    orgId,
+    postAction,
+    onReloadStatus,
+    activeOffer,
+    activeCampaign,
+    selectedOfferId,
+    setSelectedOfferId,
+    setSelectedCampaignId,
+    setExportPayload,
+  } = params;
+
+  async function handleSaveOffer(input: NewAffiliateOfferInput): Promise<boolean> {
+    const res = await postAction({ action: 'save_affiliate_offer', orgId, ...input });
+    const saved = res?.offer as { id?: string } | undefined;
+    if (saved?.id) {
+      setSelectedOfferId(saved.id);
+      await onReloadStatus();
+      return true;
+    }
+    return false;
+  }
+
+  async function handleArchiveOffer(offerId: string): Promise<boolean> {
+    const res = await postAction({ action: 'archive_affiliate_offer', orgId, offerId });
+    if (res?.archived) {
+      if (selectedOfferId === offerId) setSelectedOfferId(null);
+      await onReloadStatus();
+      return true;
+    }
+    return false;
+  }
+
+  async function handleGenerateCampaign(
+    durationSec: number,
+    contentLocale?: CampaignContentLocale,
+  ): Promise<void> {
+    if (!activeOffer) return;
+    const effectiveLocale =
+      contentLocale ?? resolveDefaultContentLocaleForMarket(activeOffer.targetMarket);
+    const key = `aff-gen-${crypto.randomUUID()}`;
+    const res = await postAction(
+      {
+        action: 'generate_affiliate_campaign',
+        orgId,
+        offerId: activeOffer.id,
+        durationSec,
+        locale: effectiveLocale,
+        contentLanguage: effectiveLocale,
+        provenance: 'live_provider',
+        idempotencyKey: key,
+      },
+      key,
+    );
+    const created = res?.campaign as PilotAffiliateCampaignRecord | undefined;
+    if (created?.id) {
+      setSelectedCampaignId(created.id);
+      setExportPayload(null);
+      await onReloadStatus();
+    }
+  }
+
+  async function handleSaveEdit(pack: AffiliateCampaignPack): Promise<boolean> {
+    if (!activeCampaign) return false;
+    const effectiveLocale =
+      pack.contentLanguage ??
+      activeCampaign.pack.contentLanguage ??
+      resolveDefaultContentLocaleForMarket(activeCampaign.targetMarket);
+    const key = `aff-edit-${crypto.randomUUID()}`;
+    const res = await postAction(
+      {
+        action: 'edit_affiliate_campaign',
+        orgId,
+        campaignId: activeCampaign.id,
+        expectedVersion: activeCampaign.version,
+        pack,
+        locale: effectiveLocale,
+        contentLanguage: effectiveLocale,
+        idempotencyKey: key,
+      },
+      key,
+    );
+    if (res?.campaign) {
+      await onReloadStatus();
+      return true;
+    }
+    return false;
+  }
+
+  async function handleApprove(): Promise<boolean> {
+    if (!activeCampaign) return false;
+    const key = `aff-approve-${crypto.randomUUID()}`;
+    const res = await postAction(
+      {
+        action: 'approve_affiliate_campaign',
+        orgId,
+        campaignId: activeCampaign.id,
+        expectedVersion: activeCampaign.version,
+        explicitUserAction: true,
+        idempotencyKey: key,
+      },
+      key,
+    );
+    if (res?.campaign) {
+      await onReloadStatus();
+      return true;
+    }
+    return false;
+  }
+
+  async function handleExport(format: 'markdown' | 'json'): Promise<void> {
+    if (!activeCampaign) return;
+    const key = `aff-export-${crypto.randomUUID()}`;
+    const res = await postAction(
+      { action: 'export_affiliate_campaign', orgId, campaignId: activeCampaign.id, format, idempotencyKey: key },
+      key,
+    );
+    const exp = res?.export as { content?: unknown } | undefined;
+    if (exp?.content !== undefined) {
+      setExportPayload(
+        typeof exp.content === 'string' ? exp.content : JSON.stringify(exp.content, null, 2),
+      );
+    }
+  }
+
+  async function handleRecordPerformance(input: RecordPerformanceFormInput): Promise<boolean> {
+    const res = await postAction({ action: 'record_partner_performance', orgId, ...input });
+    if (res?.performanceEntry) {
+      await onReloadStatus();
+      return true;
+    }
+    return false;
+  }
+
+  return {
+    handleSaveOffer,
+    handleArchiveOffer,
+    handleGenerateCampaign,
+    handleSaveEdit,
+    handleApprove,
+    handleExport,
+    handleRecordPerformance,
+  };
+}
+
+function useStudioMediaHandlers(params: {
+  readonly orgId: string;
+  readonly postAction: AffiliateCampaignStudioProps['postAction'];
+  readonly onReloadStatus: AffiliateCampaignStudioProps['onReloadStatus'];
+  readonly artifactId: string | null;
+}) {
+  const { orgId, postAction, onReloadStatus, artifactId } = params;
+
+  async function handleCreateAffiliateShortlink(input: {
+    readonly destinationUrl: string;
+    readonly ctaText: string;
+    readonly networkHint:
+      | 'generic'
+      | 'shopee'
+      | 'tiktok_shop'
+      | 'accesstrade'
+      | 'clickbank'
+      | 'amazon'
+      | 'awin';
+    readonly disclosureTag: '#QuảngCáo' | '#ad';
+  }): Promise<PilotAffiliateLinkSummary | null> {
+    const res = await postAction({
+      action: 'create_affiliate_shortlink',
+      orgId,
+      artifactId,
+      ...input,
+    });
+    const link = res?.affiliateLink as PilotAffiliateLinkSummary | undefined;
+    if (link?.id) {
+      await onReloadStatus();
+      return link;
+    }
+    return null;
+  }
+
+  async function handleRecordBrowserMp4(input: {
+    readonly artifactId: string;
+    readonly sha256Hex: string;
+    readonly byteSize: number;
+    readonly durationSec: number;
+    readonly width: number;
+    readonly height: number;
+    readonly ctaText: string;
+    readonly shortCode: string;
+    readonly referralUrl: string;
+  }): Promise<boolean> {
+    const res = await postAction({ action: 'record_mp4_export', orgId, ...input });
+    if (res?.mp4Export) {
+      await onReloadStatus();
+      return true;
+    }
+    return false;
+  }
+
+  async function handleSaveHeyGenKey(apiKey: string): Promise<boolean> {
+    const res = await postAction({ action: 'save_byok_key', orgId, provider: 'heygen', apiKey });
+    if (res?.heygenByokConfigured) {
+      await onReloadStatus();
+      return true;
+    }
+    return false;
+  }
+
+  async function handleClearHeyGenKey(): Promise<boolean> {
+    const res = await postAction({ action: 'clear_byok_key', orgId, provider: 'heygen' });
+    if (res && res.heygenByokConfigured === false) {
+      await onReloadStatus();
+      return true;
+    }
+    return false;
+  }
+
+  async function handleSubmitHeyGenMp4(input: {
+    readonly artifactId: string;
+    readonly ctaText: string;
+    readonly shortCode: string;
+    readonly referralUrl: string;
+  }): Promise<boolean> {
+    const res = await postAction({ action: 'submit_heygen_mp4', orgId, ...input });
+    if (res?.mp4Export) {
+      await onReloadStatus();
+      return true;
+    }
+    return false;
+  }
+
+  async function handlePollHeyGenMp4(exportId: string): Promise<PilotMp4ExportSummary | null> {
+    const res = await postAction({ action: 'poll_heygen_mp4', orgId, exportId });
+    const polled = (res?.mp4Export as PilotMp4ExportSummary | undefined) ?? null;
+    if (polled) {
+      await onReloadStatus();
+    }
+    return polled;
+  }
+
+  async function handleRecordManualPublish(input: {
+    readonly artifactId: string | null;
+    readonly mp4ExportId: string | null;
+    readonly linkId: string | null;
+    readonly platform: 'tiktok' | 'youtube_shorts' | 'instagram_reels' | 'facebook_reels' | 'other';
+    readonly publishedPostUrl: string;
+    readonly reportedViews: number | null;
+    readonly reportedConversions: number | null;
+    readonly reportedCommissionAmount: number | null;
+    readonly reportedCommissionCurrency: 'VND' | 'USD' | 'USDT' | null;
+    readonly evidenceNote: string | null;
+  }): Promise<boolean> {
+    const res = await postAction({ action: 'record_manual_publish', orgId, ...input });
+    if (res?.manualPublish) {
+      await onReloadStatus();
+      return true;
+    }
+    return false;
+  }
+
+  return {
+    handleCreateAffiliateShortlink,
+    handleRecordBrowserMp4,
+    handleSaveHeyGenKey,
+    handleClearHeyGenKey,
+    handleSubmitHeyGenMp4,
+    handlePollHeyGenMp4,
+    handleRecordManualPublish,
+  };
+}
+
+function buildActiveCampaignScriptText(
+  activeCampaign: PilotAffiliateCampaignRecord | null,
+): string {
+  if (!activeCampaign) return '';
+  return [
+    activeCampaign.pack.hook,
+    ...activeCampaign.pack.shortFormScript.scenes.map((s) => s.narration),
+  ].join(' ');
+}
+
+function OpsTabSection({
+  revenue,
+  campaigns,
+  entries,
+  busy,
+  activeCampaignId,
+  feedbackItems,
+  supportRequests,
+  onRecordPerformance,
+  onSubmitFeedback,
+  onSubmitSupportRequest,
+}: {
+  readonly revenue: AffiliateRevenueSnapshot;
+  readonly campaigns: readonly PilotAffiliateCampaignRecord[];
+  readonly entries: AffiliateStudioSnapshot['performanceEntries'];
+  readonly busy: boolean;
+  readonly activeCampaignId: string | null;
+  readonly feedbackItems: NonNullable<PilotStatusSnapshot['feedbackItems']>;
+  readonly supportRequests: NonNullable<PilotStatusSnapshot['supportRequests']>;
+  readonly onRecordPerformance: (input: RecordPerformanceFormInput) => Promise<boolean>;
+  readonly onSubmitFeedback: AffiliateCampaignStudioProps['onSubmitFeedback'];
+  readonly onSubmitSupportRequest: AffiliateCampaignStudioProps['onSubmitSupportRequest'];
+}) {
+  return (
+    <>
+      <AffiliateRevenueDashboardCard
+        revenue={revenue}
+        campaigns={campaigns}
+        entries={entries}
+        busy={busy}
+        onRecordPerformance={onRecordPerformance}
+      />
+      <FirstValueFeedbackCard
+        busy={busy}
+        artifactId={activeCampaignId}
+        feedbackItems={feedbackItems}
+        onSubmitFeedback={onSubmitFeedback}
+      />
+      <FirstValueSupportCard
+        busy={busy}
+        requests={supportRequests}
+        onSubmitRequest={onSubmitSupportRequest}
+      />
+    </>
+  );
+}
+
 export function AffiliateCampaignStudio(props: AffiliateCampaignStudioProps) {
   const offers = props.studio?.offers ?? [];
   const campaigns = props.studio?.campaigns ?? [];
@@ -135,314 +514,26 @@ export function AffiliateCampaignStudio(props: AffiliateCampaignStudioProps) {
       (props.pilot?.quota.remainingGenerations ?? 0) > 0,
   );
 
-  async function handleSaveOffer(input: NewAffiliateOfferInput): Promise<boolean> {
-    const res = await props.postAction({
-      action: 'save_affiliate_offer',
-      orgId: props.orgId,
-      ...input,
-    });
-    const saved = res?.offer as { id?: string } | undefined;
-    if (saved?.id) {
-      setSelectedOfferId(saved.id);
-      await props.onReloadStatus();
-      return true;
-    }
-    return false;
-  }
+  const videoScriptReview = buildVideoScriptReview(activeCampaign, props.fallbackReview);
 
-  async function handleArchiveOffer(offerId: string): Promise<boolean> {
-    const res = await props.postAction({
-      action: 'archive_affiliate_offer',
-      orgId: props.orgId,
-      offerId,
-    });
-    if (res?.archived) {
-      if (selectedOfferId === offerId) setSelectedOfferId(null);
-      await props.onReloadStatus();
-      return true;
-    }
-    return false;
-  }
+  const campaignHandlers = useCampaignStudioHandlers({
+    orgId: props.orgId,
+    postAction: props.postAction,
+    onReloadStatus: props.onReloadStatus,
+    activeOffer,
+    activeCampaign,
+    selectedOfferId,
+    setSelectedOfferId,
+    setSelectedCampaignId,
+    setExportPayload,
+  });
 
-  async function handleGenerateCampaign(
-    durationSec: number,
-    contentLocale?: CampaignContentLocale,
-  ): Promise<void> {
-    if (!activeOffer) return;
-    const effectiveLocale =
-      contentLocale ?? resolveDefaultContentLocaleForMarket(activeOffer.targetMarket);
-    const key = `aff-gen-${crypto.randomUUID()}`;
-    const res = await props.postAction(
-      {
-        action: 'generate_affiliate_campaign',
-        orgId: props.orgId,
-        offerId: activeOffer.id,
-        durationSec,
-        locale: effectiveLocale,
-        contentLanguage: effectiveLocale,
-        provenance: 'live_provider',
-        idempotencyKey: key,
-      },
-      key,
-    );
-    const created = res?.campaign as PilotAffiliateCampaignRecord | undefined;
-    if (created?.id) {
-      setSelectedCampaignId(created.id);
-      setExportPayload(null);
-      await props.onReloadStatus();
-    }
-  }
-
-  async function handleSaveEdit(pack: AffiliateCampaignPack): Promise<boolean> {
-    if (!activeCampaign) return false;
-    const effectiveLocale =
-      pack.contentLanguage ??
-      activeCampaign.pack.contentLanguage ??
-      resolveDefaultContentLocaleForMarket(activeCampaign.targetMarket);
-    const key = `aff-edit-${crypto.randomUUID()}`;
-    const res = await props.postAction(
-      {
-        action: 'edit_affiliate_campaign',
-        orgId: props.orgId,
-        campaignId: activeCampaign.id,
-        expectedVersion: activeCampaign.version,
-        pack,
-        locale: effectiveLocale,
-        contentLanguage: effectiveLocale,
-        idempotencyKey: key,
-      },
-      key,
-    );
-    if (res?.campaign) {
-      await props.onReloadStatus();
-      return true;
-    }
-    return false;
-  }
-
-  async function handleApprove(): Promise<boolean> {
-    if (!activeCampaign) return false;
-    const key = `aff-approve-${crypto.randomUUID()}`;
-    const res = await props.postAction(
-      {
-        action: 'approve_affiliate_campaign',
-        orgId: props.orgId,
-        campaignId: activeCampaign.id,
-        expectedVersion: activeCampaign.version,
-        explicitUserAction: true,
-        idempotencyKey: key,
-      },
-      key,
-    );
-    if (res?.campaign) {
-      await props.onReloadStatus();
-      return true;
-    }
-    return false;
-  }
-
-  async function handleExport(format: 'markdown' | 'json'): Promise<void> {
-    if (!activeCampaign) return;
-    const key = `aff-export-${crypto.randomUUID()}`;
-    const res = await props.postAction(
-      {
-        action: 'export_affiliate_campaign',
-        orgId: props.orgId,
-        campaignId: activeCampaign.id,
-        format,
-        idempotencyKey: key,
-      },
-      key,
-    );
-    const exp = res?.export as { content?: unknown } | undefined;
-    if (exp?.content !== undefined) {
-      setExportPayload(
-        typeof exp.content === 'string'
-          ? exp.content
-          : JSON.stringify(exp.content, null, 2),
-      );
-    }
-  }
-
-  async function handleRecordPerformance(input: RecordPerformanceFormInput): Promise<boolean> {
-    const res = await props.postAction({
-      action: 'record_partner_performance',
-      orgId: props.orgId,
-      ...input,
-    });
-    if (res?.performanceEntry) {
-      await props.onReloadStatus();
-      return true;
-    }
-    return false;
-  }
-
-  const videoScriptReview: DurableFirstValueReview | null = activeCampaign
-    ? {
-        artifactId: activeCampaign.id,
-        orgId: activeCampaign.orgId,
-        userId: activeCampaign.userId,
-        missionId: activeCampaign.offerId,
-        idempotencyKey: activeCampaign.idempotencyKey,
-        payloadHash: activeCampaign.payloadHash,
-        reviewState:
-          activeCampaign.reviewState === 'approved'
-            ? 'accepted'
-            : activeCampaign.reviewState === 'rejected'
-              ? 'rejected'
-              : 'pending_review',
-        version: activeCampaign.version,
-        provenance: activeCampaign.provenance,
-        provenanceLabel: activeCampaign.provenanceLabel,
-        topic: activeCampaign.campaignName,
-        audience: activeCampaign.targetMarket,
-        durationSec: activeCampaign.pack.shortFormScript.total_duration,
-        publicPublished: false,
-        mcuCharged: 0,
-        mcuAccountingRef: 'pilot:customer_byok',
-        privateArtifactRef: `private://${activeCampaign.orgId}/campaign/${activeCampaign.id}`,
-        receiptId: 'pilot:customer_byok',
-        script: activeCampaign.pack.shortFormScript,
-        acceptedAtIso: activeCampaign.approvedAtIso,
-        acceptedByUserId: activeCampaign.approvedByUserId,
-        rejectedAtIso: activeCampaign.rejectedAtIso,
-        rejectionReason: activeCampaign.rejectionReason,
-        createdAtIso: activeCampaign.createdAtIso,
-        updatedAtIso: activeCampaign.updatedAtIso,
-      }
-    : (props.fallbackReview ?? null);
-
-  async function handleCreateAffiliateShortlink(input: {
-    readonly destinationUrl: string;
-    readonly ctaText: string;
-    readonly networkHint:
-      | 'generic'
-      | 'shopee'
-      | 'tiktok_shop'
-      | 'accesstrade'
-      | 'clickbank'
-      | 'amazon'
-      | 'awin';
-    readonly disclosureTag: '#QuảngCáo' | '#ad';
-  }): Promise<PilotAffiliateLinkSummary | null> {
-    const res = await props.postAction({
-      action: 'create_affiliate_shortlink',
-      orgId: props.orgId,
-      artifactId: videoScriptReview?.artifactId ?? null,
-      ...input,
-    });
-    const link = res?.affiliateLink as PilotAffiliateLinkSummary | undefined;
-    if (link?.id) {
-      await props.onReloadStatus();
-      return link;
-    }
-    return null;
-  }
-
-  async function handleRecordBrowserMp4(input: {
-    readonly artifactId: string;
-    readonly sha256Hex: string;
-    readonly byteSize: number;
-    readonly durationSec: number;
-    readonly width: number;
-    readonly height: number;
-    readonly ctaText: string;
-    readonly shortCode: string;
-    readonly referralUrl: string;
-  }): Promise<boolean> {
-    const res = await props.postAction({
-      action: 'record_mp4_export',
-      orgId: props.orgId,
-      ...input,
-    });
-    if (res?.mp4Export) {
-      await props.onReloadStatus();
-      return true;
-    }
-    return false;
-  }
-
-  async function handleSaveHeyGenKey(apiKey: string): Promise<boolean> {
-    const res = await props.postAction({
-      action: 'save_byok_key',
-      orgId: props.orgId,
-      provider: 'heygen',
-      apiKey,
-    });
-    if (res?.heygenByokConfigured) {
-      await props.onReloadStatus();
-      return true;
-    }
-    return false;
-  }
-
-  async function handleClearHeyGenKey(): Promise<boolean> {
-    const res = await props.postAction({
-      action: 'clear_byok_key',
-      orgId: props.orgId,
-      provider: 'heygen',
-    });
-    if (res && res.heygenByokConfigured === false) {
-      await props.onReloadStatus();
-      return true;
-    }
-    return false;
-  }
-
-  async function handleSubmitHeyGenMp4(input: {
-    readonly artifactId: string;
-    readonly ctaText: string;
-    readonly shortCode: string;
-    readonly referralUrl: string;
-  }): Promise<boolean> {
-    const res = await props.postAction({
-      action: 'submit_heygen_mp4',
-      orgId: props.orgId,
-      ...input,
-    });
-    if (res?.mp4Export) {
-      await props.onReloadStatus();
-      return true;
-    }
-    return false;
-  }
-
-  async function handlePollHeyGenMp4(exportId: string): Promise<PilotMp4ExportSummary | null> {
-    const res = await props.postAction({
-      action: 'poll_heygen_mp4',
-      orgId: props.orgId,
-      exportId,
-    });
-    const polled = (res?.mp4Export as PilotMp4ExportSummary | undefined) ?? null;
-    if (polled) {
-      await props.onReloadStatus();
-    }
-    return polled;
-  }
-
-  async function handleRecordManualPublish(input: {
-    readonly artifactId: string | null;
-    readonly mp4ExportId: string | null;
-    readonly linkId: string | null;
-    readonly platform: 'tiktok' | 'youtube_shorts' | 'instagram_reels' | 'facebook_reels' | 'other';
-    readonly publishedPostUrl: string;
-    readonly reportedViews: number | null;
-    readonly reportedConversions: number | null;
-    readonly reportedCommissionAmount: number | null;
-    readonly reportedCommissionCurrency: 'VND' | 'USD' | 'USDT' | null;
-    readonly evidenceNote: string | null;
-  }): Promise<boolean> {
-    const res = await props.postAction({
-      action: 'record_manual_publish',
-      orgId: props.orgId,
-      ...input,
-    });
-    if (res?.manualPublish) {
-      await props.onReloadStatus();
-      return true;
-    }
-    return false;
-  }
+  const mediaHandlers = useStudioMediaHandlers({
+    orgId: props.orgId,
+    postAction: props.postAction,
+    onReloadStatus: props.onReloadStatus,
+    artifactId: videoScriptReview?.artifactId ?? null,
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -502,8 +593,8 @@ export function AffiliateCampaignStudio(props: AffiliateCampaignStudioProps) {
           selectedOfferId={activeOffer?.id ?? null}
           busy={props.busy}
           onSelectOffer={setSelectedOfferId}
-          onSaveOffer={handleSaveOffer}
-          onArchiveOffer={handleArchiveOffer}
+          onSaveOffer={campaignHandlers.handleSaveOffer}
+          onArchiveOffer={campaignHandlers.handleArchiveOffer}
         />
       </div>
 
@@ -519,18 +610,11 @@ export function AffiliateCampaignStudio(props: AffiliateCampaignStudioProps) {
             setSelectedCampaignId(id);
             setExportPayload(null);
           }}
-          onGenerate={handleGenerateCampaign}
+          onGenerate={campaignHandlers.handleGenerateCampaign}
         />
 
         <StudioAlgorithmsPanel
-          scriptText={
-            activeCampaign
-              ? [
-                  activeCampaign.pack.hook,
-                  ...activeCampaign.pack.shortFormScript.scenes.map((s) => s.narration),
-                ].join(' ')
-              : ''
-          }
+          scriptText={buildActiveCampaignScriptText(activeCampaign)}
           vertical={activeOffer?.vertical ?? 'crypto'}
         />
 
@@ -538,9 +622,9 @@ export function AffiliateCampaignStudio(props: AffiliateCampaignStudioProps) {
           campaign={activeCampaign}
           exportPayload={exportPayload}
           busy={props.busy}
-          onSaveEdit={handleSaveEdit}
-          onApprove={handleApprove}
-          onExport={handleExport}
+          onSaveEdit={campaignHandlers.handleSaveEdit}
+          onApprove={campaignHandlers.handleApprove}
+          onExport={campaignHandlers.handleExport}
           onGoToStudio={() => setActiveTab('studio')}
         />
       </div>
@@ -555,12 +639,12 @@ export function AffiliateCampaignStudio(props: AffiliateCampaignStudioProps) {
           heygenConfigured={Boolean(props.pilot?.heygenByokConfigured)}
           affiliateLinks={props.pilot?.affiliateLinks ?? []}
           mp4Exports={props.pilot?.mp4Exports ?? []}
-          onCreateShortlink={handleCreateAffiliateShortlink}
-          onRecordBrowserMp4={handleRecordBrowserMp4}
-          onSaveHeyGenKey={handleSaveHeyGenKey}
-          onClearHeyGenKey={handleClearHeyGenKey}
-          onSubmitHeyGenMp4={handleSubmitHeyGenMp4}
-          onPollHeyGenMp4={handlePollHeyGenMp4}
+          onCreateShortlink={mediaHandlers.handleCreateAffiliateShortlink}
+          onRecordBrowserMp4={mediaHandlers.handleRecordBrowserMp4}
+          onSaveHeyGenKey={mediaHandlers.handleSaveHeyGenKey}
+          onClearHeyGenKey={mediaHandlers.handleClearHeyGenKey}
+          onSubmitHeyGenMp4={mediaHandlers.handleSubmitHeyGenMp4}
+          onPollHeyGenMp4={mediaHandlers.handlePollHeyGenMp4}
         />
 
         <FirstValueManualPublishCard
@@ -570,30 +654,22 @@ export function AffiliateCampaignStudio(props: AffiliateCampaignStudioProps) {
           affiliateLinks={props.pilot?.affiliateLinks ?? []}
           mp4Exports={props.pilot?.mp4Exports ?? []}
           manualPublishes={props.pilot?.manualPublishes ?? []}
-          onRecordManualPublish={handleRecordManualPublish}
+          onRecordManualPublish={mediaHandlers.handleRecordManualPublish}
         />
       </div>
 
       <div className={isTabVisible('ops') ? 'flex flex-col gap-6' : 'hidden'}>
-        <AffiliateRevenueDashboardCard
+        <OpsTabSection
           revenue={revenue}
           campaigns={campaigns}
           entries={entries}
           busy={props.busy}
-          onRecordPerformance={handleRecordPerformance}
-        />
-
-        <FirstValueFeedbackCard
-          busy={props.busy}
-          artifactId={activeCampaign?.id ?? null}
+          activeCampaignId={activeCampaign?.id ?? null}
           feedbackItems={props.pilot?.feedbackItems ?? []}
+          supportRequests={props.pilot?.supportRequests ?? []}
+          onRecordPerformance={campaignHandlers.handleRecordPerformance}
           onSubmitFeedback={props.onSubmitFeedback}
-        />
-
-        <FirstValueSupportCard
-          busy={props.busy}
-          requests={props.pilot?.supportRequests ?? []}
-          onSubmitRequest={props.onSubmitSupportRequest}
+          onSubmitSupportRequest={props.onSubmitSupportRequest}
         />
       </div>
     </div>

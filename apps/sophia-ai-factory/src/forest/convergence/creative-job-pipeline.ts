@@ -41,6 +41,72 @@ function finalizeSliceOutput(
   });
 }
 
+function buildStageArtifactForInput(
+  input: RunCreativeJobSliceInput,
+  stageId: (typeof CREATIVE_JOB_12_STAGES)[number]['stageId'],
+  kind: NonNullable<(typeof CREATIVE_JOB_12_STAGES)[number]['producesArtifactKind']>
+): ArtifactManifestEntry {
+  if (input.artifactRootDir) {
+    return materializeLocalStageArtifact({
+      artifactRootDir: input.artifactRootDir, workspaceId: input.workspaceId, jobId: input.jobId,
+      stageId, kind, goal: input.goal, corruptMedia: input.simulateCorruptMedia,
+    });
+  }
+  return buildDeterministicStageArtifact(input.jobId, stageId, kind, input.simulateCorruptMedia);
+}
+
+function collectPipelineStageArtifacts(
+  input: RunCreativeJobSliceInput
+): { manifest: ArtifactManifestEntry[]; actualCostUsd: number; ceoRejected: boolean } {
+  const manifest: ArtifactManifestEntry[] = [];
+  let actualCostUsd = 0;
+
+  for (const st of CREATIVE_JOB_12_STAGES) {
+    if (st.stageId === 'crash_quarantine_recovery') continue;
+    actualCostUsd += st.costUsd;
+    if (st.producesArtifactKind) {
+      manifest.push(buildStageArtifactForInput(input, st.stageId, st.producesArtifactKind));
+    }
+    if (st.stageId === 'ceo_approval_gate' && input.ceoDecision === 'reject') {
+      return { manifest, actualCostUsd, ceoRejected: true };
+    }
+  }
+
+  return { manifest, actualCostUsd, ceoRejected: false };
+}
+
+function evaluateSimulatedAttempt1Crash(
+  repo: ConvergenceLedgerRepo,
+  current: ConvergenceLedgerRecord,
+  leaseToken: string,
+  input: RunCreativeJobSliceInput
+): { retryCostUsd: number; terminalResult: Result<CreativeJobSliceOutput, { code: string; message: string }> | null } {
+  const crash = input.simulateCrashOnAttempt1;
+  if (!crash) return { retryCostUsd: 0, terminalResult: null };
+
+  const preserved = inspectAndPreserveCrashedAttempt({
+    crashedWorktreeDir: crash.crashedWorktreeDir,
+    quarantineRootDir: crash.quarantineRootDir,
+    baseTaskId: input.idempotencyKey, crashedAttemptNo: 1,
+  });
+  const gate = evaluateCrashRetryGate({
+    baseTaskId: input.idempotencyKey, crashedAttemptNo: 1,
+    sideEffectUncertain: crash.sideEffectUncertain, preservedPath: preserved.preservedPath,
+  });
+  const retryCostUsd = 0.15;
+  if (gate.allowAutoRetry) return { retryCostUsd, terminalResult: null };
+
+  const quarantined = repo.transitionCas({
+    jobId: current.jobId, workspaceId: current.workspaceId, expectedVersion: current.version, leaseToken,
+    lifecycleStage: 'crash_quarantine_recovery', sideEffectUncertain: true, crashPreservedPath: preserved.preservedPath,
+    retryCostUsd, axes: { executionOutcome: 'crashed', businessOutcome: 'human_review_required' },
+  });
+  return {
+    retryCostUsd,
+    terminalResult: quarantined.ok ? finalizeSliceOutput(repo, quarantined.value, null, false) : failure(quarantined.error),
+  };
+}
+
 export function runCreativeJobVerticalSlice(
   repo: ConvergenceLedgerRepo, input: RunCreativeJobSliceInput
 ): Result<CreativeJobSliceOutput, { code: string; message: string }> {
@@ -59,30 +125,10 @@ export function runCreativeJobVerticalSlice(
   const leased = repo.acquireLease(input.jobId, input.workspaceId, leaseToken, 60000);
   if (!leased.ok) return failure(leased.error);
   const current = leased.value;
-  const manifest: ArtifactManifestEntry[] = [];
-  let actualCostUsd = 0;
-  let retryCostUsd = 0;
 
-  if (input.simulateCrashOnAttempt1) {
-    const preserved = inspectAndPreserveCrashedAttempt({
-      crashedWorktreeDir: input.simulateCrashOnAttempt1.crashedWorktreeDir,
-      quarantineRootDir: input.simulateCrashOnAttempt1.quarantineRootDir,
-      baseTaskId: input.idempotencyKey, crashedAttemptNo: 1,
-    });
-    const gate = evaluateCrashRetryGate({
-      baseTaskId: input.idempotencyKey, crashedAttemptNo: 1,
-      sideEffectUncertain: input.simulateCrashOnAttempt1.sideEffectUncertain, preservedPath: preserved.preservedPath,
-    });
-    retryCostUsd = 0.15;
-    if (!gate.allowAutoRetry) {
-      const quarantined = repo.transitionCas({
-        jobId: current.jobId, workspaceId: current.workspaceId, expectedVersion: current.version, leaseToken,
-        lifecycleStage: 'crash_quarantine_recovery', sideEffectUncertain: true, crashPreservedPath: preserved.preservedPath,
-        retryCostUsd, axes: { executionOutcome: 'crashed', businessOutcome: 'human_review_required' },
-      });
-      return quarantined.ok ? finalizeSliceOutput(repo, quarantined.value, null, false) : failure(quarantined.error);
-    }
-  }
+  const crashCheck = evaluateSimulatedAttempt1Crash(repo, current, leaseToken, input);
+  if (crashCheck.terminalResult) return crashCheck.terminalResult;
+  const retryCostUsd = crashCheck.retryCostUsd;
 
   const attemptNo = input.simulateCrashOnAttempt1 ? 2 : 1;
   const submitRes = client.submitTask({
@@ -91,28 +137,15 @@ export function runCreativeJobVerticalSlice(
   if (!submitRes.ok) return failure(submitRes.error);
   const ticketId = submitRes.value.ticket.ticket_id;
 
-  for (const st of CREATIVE_JOB_12_STAGES) {
-    if (st.stageId === 'crash_quarantine_recovery') continue;
-    actualCostUsd += st.costUsd;
-    if (st.producesArtifactKind) {
-      manifest.push(
-        input.artifactRootDir
-          ? materializeLocalStageArtifact({
-              artifactRootDir: input.artifactRootDir, workspaceId: input.workspaceId, jobId: input.jobId,
-              stageId: st.stageId, kind: st.producesArtifactKind, goal: input.goal, corruptMedia: input.simulateCorruptMedia,
-            })
-          : buildDeterministicStageArtifact(input.jobId, st.stageId, st.producesArtifactKind, input.simulateCorruptMedia)
-      );
-    }
-    if (st.stageId === 'ceo_approval_gate' && input.ceoDecision === 'reject') {
-      const rej = repo.transitionCas({
-        jobId: current.jobId, workspaceId: current.workspaceId, expectedVersion: current.version, leaseToken,
-        lifecycleStage: 'ceo_approval_gate', mekongJobId: ticketId, actualCostUsd, retryCostUsd,
-        costStatus: input.costStatus, retryBudget: input.retryBudget, artifactManifest: manifest,
-        axes: { executionOutcome: 'cancelled', businessOutcome: 'rejected' },
-      });
-      return rej.ok ? finalizeSliceOutput(repo, rej.value, ticketId, false) : failure(rej.error);
-    }
+  const { manifest, actualCostUsd, ceoRejected } = collectPipelineStageArtifacts(input);
+  if (ceoRejected) {
+    const rej = repo.transitionCas({
+      jobId: current.jobId, workspaceId: current.workspaceId, expectedVersion: current.version, leaseToken,
+      lifecycleStage: 'ceo_approval_gate', mekongJobId: ticketId, actualCostUsd, retryCostUsd,
+      costStatus: input.costStatus, retryBudget: input.retryBudget, artifactManifest: manifest,
+      axes: { executionOutcome: 'cancelled', businessOutcome: 'rejected' },
+    });
+    return rej.ok ? finalizeSliceOutput(repo, rej.value, ticketId, false) : failure(rej.error);
   }
 
   const verificationReport = verifyMediaArtifactManifest(manifest, `verif_${input.jobId}_att${attemptNo}`);

@@ -8,6 +8,35 @@ import {
 import { computeCtr, computeAgeHours } from './ctr-math';
 import { chiSquareTest } from './chi-square';
 
+function evaluatePostWindow(
+  experimentId: string,
+  ctrA: number,
+  ctrB: number,
+  pValue: number
+): WinnerEvaluation {
+  const ctrDiffPct = Math.abs(ctrA - ctrB) * 100;
+  // Use small epsilon to handle floating point precision (e.g., 0.105 - 0.1 = 0.004999...)
+  const eps = 1e-10;
+  if (ctrDiffPct >= MIN_CTR_DIFF_PCT - eps) {
+    const winner: WinnerVariant = ctrA > ctrB ? 'a' : 'b';
+    return {
+      experimentId,
+      winner,
+      ctrA,
+      ctrB,
+      reason: `Max window (${MAX_WINDOW_HOURS}h) reached. No statistical significance (p=${pValue.toFixed(4)}), but CTR difference (${ctrDiffPct.toFixed(2)}pp) >= ${MIN_CTR_DIFF_PCT}pp. Marginal winner: variant ${winner.toUpperCase()}.`,
+    };
+  }
+
+  return {
+    experimentId,
+    winner: 'no_winner',
+    ctrA,
+    ctrB,
+    reason: `Max window (${MAX_WINDOW_HOURS}h) reached. No statistical significance (p=${pValue.toFixed(4)}), CTR difference (${ctrDiffPct.toFixed(2)}pp) < ${MIN_CTR_DIFF_PCT}pp. No clear winner.`,
+  };
+}
+
 /**
  * Evaluate whether a winner can be declared for a single experiment.
  *
@@ -61,27 +90,7 @@ export function evaluateWinner(experiment: AbExperiment): WinnerEvaluation | nul
   // Rule 3: Max window reached without significance
   const ageHours = computeAgeHours(experiment.createdAt);
   if (ageHours >= MAX_WINDOW_HOURS) {
-    const ctrDiffPct = Math.abs(ctrA - ctrB) * 100;
-    // Use small epsilon to handle floating point precision (e.g., 0.105 - 0.1 = 0.004999...)
-    const eps = 1e-10;
-    if (ctrDiffPct >= MIN_CTR_DIFF_PCT - eps) {
-      const winner: WinnerVariant = ctrA > ctrB ? 'a' : 'b';
-      return {
-        experimentId: experiment.id,
-        winner,
-        ctrA,
-        ctrB,
-        reason: `Max window (${MAX_WINDOW_HOURS}h) reached. No statistical significance (p=${pValue.toFixed(4)}), but CTR difference (${ctrDiffPct.toFixed(2)}pp) >= ${MIN_CTR_DIFF_PCT}pp. Marginal winner: variant ${winner.toUpperCase()}.`,
-      };
-    }
-
-    return {
-      experimentId: experiment.id,
-      winner: 'no_winner',
-      ctrA,
-      ctrB,
-      reason: `Max window (${MAX_WINDOW_HOURS}h) reached. No statistical significance (p=${pValue.toFixed(4)}), CTR difference (${ctrDiffPct.toFixed(2)}pp) < ${MIN_CTR_DIFF_PCT}pp. No clear winner.`,
-    };
+    return evaluatePostWindow(experiment.id, ctrA, ctrB, pValue);
   }
 
   // Rule 4: Still within window, no significance yet

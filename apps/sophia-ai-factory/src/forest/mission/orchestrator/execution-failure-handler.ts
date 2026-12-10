@@ -16,52 +16,40 @@ import {
 import { MissionError } from '@/tree/mission/types';
 import { saveCheckpoint, transitionStatusCAS } from './checkpoint-cas';
 
-export async function handleExecutionFailure(params: {
-  err: unknown;
-  missionId: string;
-  workspaceId: string;
-  trackStatus: MissionTrackStatus;
-  resultTracks: MultiTrackExecutionResult['tracks'];
-  signal?: AbortSignal;
-  checkpointCallback?: (trackStatus: MissionTrackStatus, phase: string) => Promise<void> | void;
-}): Promise<MultiTrackExecutionResult> {
-  const {
-    err,
-    missionId,
-    workspaceId,
-    trackStatus,
-    resultTracks,
-    signal,
-    checkpointCallback,
-  } = params;
-
-  const isCancelled =
+function isExecutionCancelled(err: unknown, signal?: AbortSignal): boolean {
+  return (
     (err instanceof MissionError && err.code === 'MISSION_CANCELLED') ||
     Boolean(signal?.aborted) ||
-    (err instanceof Error && err.message.toLowerCase().includes("'cancelled'"));
+    (err instanceof Error && err.message.toLowerCase().includes("'cancelled'"))
+  );
+}
 
-  const error =
-    err instanceof MissionError
-      ? `[${err.code}] ${err.message}`
-      : err instanceof Error
-      ? err.message
-      : String(err);
+function formatExecutionError(err: unknown): string {
+  if (err instanceof MissionError) {
+    return `[${err.code}] ${err.message}`;
+  }
+  return err instanceof Error ? err.message : String(err);
+}
 
-  if (trackStatus.script === 'running') trackStatus.script = isCancelled ? 'cancelled' : 'failed';
-  if (trackStatus.audio === 'running') trackStatus.audio = isCancelled ? 'cancelled' : 'failed';
-  if (trackStatus.visual === 'running') trackStatus.visual = isCancelled ? 'cancelled' : 'failed';
-  if (trackStatus.video === 'running') trackStatus.video = isCancelled ? 'cancelled' : 'failed';
+function markRunningTracksStopped(
+  trackStatus: MissionTrackStatus,
+  terminalTrackState: 'cancelled' | 'failed',
+): void {
+  const keys: Array<keyof MissionTrackStatus> = ['script', 'audio', 'visual', 'video'];
+  for (const key of keys) {
+    if (trackStatus[key] === 'running') {
+      trackStatus[key] = terminalTrackState;
+    }
+  }
+}
 
-  logger.error('[MultiTrackOrchestrator] Multi-track execution failed', {
-    missionId,
-    trackStatus,
-    isCancelled,
-    error,
-  });
-
-  const targetStatus: CreativeMissionStatus = isCancelled ? 'cancelled' : 'failed';
-  const targetPhase = isCancelled ? 'cancelled' : 'failed';
-
+async function persistFailureState(
+  missionId: string,
+  trackStatus: MissionTrackStatus,
+  targetStatus: CreativeMissionStatus,
+  targetPhase: string,
+  checkpointCallback?: (trackStatus: MissionTrackStatus, phase: string) => Promise<void> | void,
+): Promise<void> {
   try {
     await transitionStatusCAS(missionId, 'running', targetStatus, targetPhase);
   } catch {
@@ -82,6 +70,42 @@ export async function handleExecutionFailure(params: {
       // non-fatal
     }
   }
+}
+
+export async function handleExecutionFailure(params: {
+  err: unknown;
+  missionId: string;
+  workspaceId: string;
+  trackStatus: MissionTrackStatus;
+  resultTracks: MultiTrackExecutionResult['tracks'];
+  signal?: AbortSignal;
+  checkpointCallback?: (trackStatus: MissionTrackStatus, phase: string) => Promise<void> | void;
+}): Promise<MultiTrackExecutionResult> {
+  const {
+    err,
+    missionId,
+    workspaceId,
+    trackStatus,
+    resultTracks,
+    signal,
+    checkpointCallback,
+  } = params;
+
+  const isCancelled = isExecutionCancelled(err, signal);
+  const error = formatExecutionError(err);
+  const targetStatus: CreativeMissionStatus = isCancelled ? 'cancelled' : 'failed';
+  const targetPhase = isCancelled ? 'cancelled' : 'failed';
+
+  markRunningTracksStopped(trackStatus, isCancelled ? 'cancelled' : 'failed');
+
+  logger.error('[MultiTrackOrchestrator] Multi-track execution failed', {
+    missionId,
+    trackStatus,
+    isCancelled,
+    error,
+  });
+
+  await persistFailureState(missionId, trackStatus, targetStatus, targetPhase, checkpointCallback);
 
   return {
     success: false,

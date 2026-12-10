@@ -25,6 +25,56 @@ import {
   nextCronAt,
 } from './sop-runner-helpers';
 
+async function executePlaybookSteps(
+  db: D1Database,
+  runId: string,
+  userId: string,
+  steps: ReturnType<typeof parsePlaybook>,
+  triggerPayload: RunContext['triggerPayload'],
+  configValues: Record<string, unknown>,
+  stepResults: StepResult[],
+): Promise<Record<string, unknown>> {
+  for (const step of steps) {
+    const resolvedArgs = resolveArgs(step.args, stepResults, triggerPayload, configValues);
+    const missionId = await dispatchStep(db, userId, step.command, resolvedArgs);
+
+    await appendMissionId(db, runId, missionId);
+
+    const missionResult = await awaitMissionResult(db, missionId);
+    if (!missionResult.ok) throw new StepFailed(step.order, missionResult.error ?? 'unknown');
+
+    stepResults.push({
+      order: step.order,
+      command: step.command,
+      missionId,
+      output: missionResult.output,
+    });
+  }
+
+  const aggregate: Record<string, unknown> = {};
+  for (const r of stepResults) Object.assign(aggregate, r.output);
+  return aggregate;
+}
+
+async function handleSopRunFailure(
+  db: D1Database,
+  runId: string,
+  err: unknown,
+  completedStepsCount: number,
+): Promise<RunResult> {
+  const isPartial = err instanceof StepFailed && completedStepsCount > 0;
+  const errMsg = err instanceof Error ? err.message : String(err);
+  const status = isPartial ? 'paused' : 'failed';
+
+  await updateRunStatus(db, runId, {
+    status,
+    errorMessage: errMsg,
+    completedAt: nowSec(),
+  });
+  logger.error('[sop-runner] run failed', err instanceof Error ? err : new Error(errMsg), { runId });
+  return { runId, status, errorMessage: errMsg };
+}
+
 /**
  * Main SOP run orchestrator.
  * Parses template, executes steps sequentially, validates output, advances schedule.
@@ -64,27 +114,20 @@ export async function runSop(
   await updateRunStatus(db, run.id, { status: 'running', startedAt: nowSec() });
 
   const stepResults: StepResult[] = [];
-  let requiresApproval = false;
 
   try {
-    for (const step of steps) {
-      const resolvedArgs = resolveArgs(step.args, stepResults, ctx.triggerPayload, configValues);
-      const missionId = await dispatchStep(db, inst.user_id, step.command, resolvedArgs);
+    const aggregate = await executePlaybookSteps(
+      db,
+      run.id,
+      inst.user_id,
+      steps,
+      ctx.triggerPayload,
+      configValues,
+      stepResults,
+    );
 
-      await appendMissionId(db, run.id, missionId);
-
-      const missionResult = await awaitMissionResult(db, missionId);
-      if (!missionResult.ok) throw new StepFailed(step.order, missionResult.error ?? 'unknown');
-
-      stepResults.push({ order: step.order, command: step.command, missionId, output: missionResult.output });
-    }
-
-    const aggregate: Record<string, unknown> = {};
-    for (const r of stepResults) Object.assign(aggregate, r.output);
-
-    if (tpl.output_schema.includes('"requiresApproval"')) {
-      requiresApproval = aggregate.requiresApproval === true;
-    }
+    const requiresApproval =
+      tpl.output_schema.includes('"requiresApproval"') && aggregate.requiresApproval === true;
 
     validateOutput(aggregate, tpl.output_schema, tpl.id);
 
@@ -103,14 +146,6 @@ export async function runSop(
 
     return { runId: run.id, status: 'completed', summary: aggregate };
   } catch (e) {
-    const isPartial = e instanceof StepFailed && stepResults.length > 0;
-    const errMsg = e instanceof Error ? e.message : String(e);
-    await updateRunStatus(db, run.id, {
-      status: isPartial ? 'paused' : 'failed',
-      errorMessage: errMsg,
-      completedAt: nowSec(),
-    });
-    logger.error('[sop-runner] run failed', e instanceof Error ? e : new Error(errMsg), { runId: run.id });
-    return { runId: run.id, status: isPartial ? 'paused' : 'failed', errorMessage: errMsg };
+    return handleSopRunFailure(db, run.id, e, stepResults.length);
   }
 }

@@ -42,18 +42,204 @@ export interface FirstValueManualPublishCardProps {
   }) => Promise<boolean>;
 }
 
+type PublishPlatform = 'tiktok' | 'youtube_shorts' | 'instagram_reels' | 'facebook_reels' | 'other';
+type CommissionCurrency = 'VND' | 'USD' | 'USDT';
+
+function buildReadyCaptionPack(
+  review: DurableFirstValueReview | null,
+  activeLink: PilotAffiliateLinkSummary | null,
+): string | null {
+  if (!review || !activeLink) return null;
+  return [
+    review.script.title,
+    '',
+    review.script.scenes[0]?.narration ?? '',
+    '',
+    `👉 ${activeLink.ctaText}`,
+    `🔗 ${activeLink.shortUrl}`,
+    '',
+    `${activeLink.disclosureTag} #SophiaAIFactory`,
+  ].join('\n');
+}
+
+function ManualPublishFormFields({
+  busy,
+  platform,
+  publishedPostUrl,
+  reportedViews,
+  reportedConversions,
+  reportedCommissionAmount,
+  reportedCommissionCurrency,
+  evidenceNote,
+  onPlatformChange,
+  onPostUrlChange,
+  onViewsChange,
+  onConversionsChange,
+  onCommissionAmountChange,
+  onCommissionCurrencyChange,
+  onEvidenceNoteChange,
+}: {
+  readonly busy: boolean;
+  readonly platform: PublishPlatform;
+  readonly publishedPostUrl: string;
+  readonly reportedViews: string;
+  readonly reportedConversions: string;
+  readonly reportedCommissionAmount: string;
+  readonly reportedCommissionCurrency: CommissionCurrency;
+  readonly evidenceNote: string;
+  readonly onPlatformChange: (v: PublishPlatform) => void;
+  readonly onPostUrlChange: (v: string) => void;
+  readonly onViewsChange: (v: string) => void;
+  readonly onConversionsChange: (v: string) => void;
+  readonly onCommissionAmountChange: (v: string) => void;
+  readonly onCommissionCurrencyChange: (v: CommissionCurrency) => void;
+  readonly onEvidenceNoteChange: (v: string) => void;
+}) {
+  const t = useTranslations('firstValue');
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+        {t('pilotPlatformLabel')}
+        <select
+          value={platform}
+          disabled={busy}
+          onChange={(e) => onPlatformChange(e.target.value as PublishPlatform)}
+          className="rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground"
+        >
+          <option value="tiktok">TikTok</option>
+          <option value="youtube_shorts">YouTube Shorts</option>
+          <option value="instagram_reels">Instagram Reels</option>
+          <option value="facebook_reels">Facebook Reels</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+        {t('pilotPostUrlLabel')}
+        <input
+          type="url"
+          value={publishedPostUrl}
+          disabled={busy}
+          placeholder="https://www.tiktok.com/@.../video/..."
+          onChange={(e) => onPostUrlChange(e.target.value)}
+          className="rounded-lg border border-input bg-background px-3 py-2 font-mono text-xs text-foreground"
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+        {t('pilotReportedViewsLabel')}
+        <input
+          type="number"
+          min={0}
+          value={reportedViews}
+          disabled={busy}
+          placeholder="0"
+          onChange={(e) => onViewsChange(e.target.value)}
+          className="rounded-lg border border-input bg-background px-3 py-2 font-mono text-xs text-foreground"
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+        {t('pilotReportedConversionsLabel')}
+        <input
+          type="number"
+          min={0}
+          value={reportedConversions}
+          disabled={busy}
+          placeholder={t('pilotLeaveBlankIfNone')}
+          onChange={(e) => onConversionsChange(e.target.value)}
+          className="rounded-lg border border-input bg-background px-3 py-2 font-mono text-xs text-foreground"
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+        {t('pilotReportedCommissionLabel')}
+        <div className="flex gap-2">
+          <input
+            type="number"
+            min={0}
+            step="any"
+            value={reportedCommissionAmount}
+            disabled={busy}
+            placeholder={t('pilotLeaveBlankIfNone')}
+            onChange={(e) => onCommissionAmountChange(e.target.value)}
+            className="flex-1 rounded-lg border border-input bg-background px-3 py-2 font-mono text-xs text-foreground"
+          />
+          <select
+            value={reportedCommissionCurrency}
+            disabled={busy}
+            onChange={(e) => onCommissionCurrencyChange(e.target.value as CommissionCurrency)}
+            className="rounded-lg border border-input bg-background px-2 py-2 font-mono text-xs text-foreground"
+          >
+            <option value="VND">VND</option>
+            <option value="USD">USD</option>
+            <option value="USDT">USDT</option>
+          </select>
+        </div>
+      </label>
+      <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+        {t('pilotEvidenceNoteLabel')}
+        <input
+          type="text"
+          maxLength={1000}
+          value={evidenceNote}
+          disabled={busy}
+          placeholder={t('pilotEvidenceNotePlaceholder')}
+          onChange={(e) => onEvidenceNoteChange(e.target.value)}
+          className="rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground"
+        />
+      </label>
+    </div>
+  );
+}
+
+function ManualPublishHistoryList({
+  manualPublishes,
+}: {
+  readonly manualPublishes: readonly PilotManualPublishSummary[];
+}) {
+  const t = useTranslations('firstValue');
+  return (
+    <div className="space-y-2 border-t border-border pt-3">
+      <div className="text-xs font-semibold text-foreground">
+        {t('pilotManualPublishHistoryTitle')}
+      </div>
+      {manualPublishes.slice(0, 5).map((entry) => (
+        <div
+          key={entry.id}
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 p-2.5 text-xs"
+        >
+          <div className="space-y-0.5">
+            <a
+              href={entry.publishedPostUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-mono font-medium text-primary underline"
+            >
+              [{entry.platform}] {entry.publishedPostUrl.slice(0, 64)}
+            </a>
+            <div className="font-mono text-muted-foreground">
+              {entry.provenance}
+              {entry.reportedViews != null ? ` • views:${entry.reportedViews}` : ''}
+              {entry.reportedConversions != null
+                ? ` • conversions:${entry.reportedConversions}`
+                : ''}
+              {entry.reportedCommissionAmount != null
+                ? ` • commission:${entry.reportedCommissionAmount} ${entry.reportedCommissionCurrency ?? ''}`
+                : ''}
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function FirstValueManualPublishCard(props: FirstValueManualPublishCardProps) {
   const t = useTranslations('firstValue');
-  const [platform, setPlatform] = useState<
-    'tiktok' | 'youtube_shorts' | 'instagram_reels' | 'facebook_reels' | 'other'
-  >('tiktok');
+  const [platform, setPlatform] = useState<PublishPlatform>('tiktok');
   const [publishedPostUrl, setPublishedPostUrl] = useState('');
   const [reportedViews, setReportedViews] = useState('');
   const [reportedConversions, setReportedConversions] = useState('');
   const [reportedCommissionAmount, setReportedCommissionAmount] = useState('');
-  const [reportedCommissionCurrency, setReportedCommissionCurrency] = useState<
-    'VND' | 'USD' | 'USDT'
-  >('VND');
+  const [reportedCommissionCurrency, setReportedCommissionCurrency] =
+    useState<CommissionCurrency>('VND');
   const [evidenceNote, setEvidenceNote] = useState('');
   const [copiedPack, setCopiedPack] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -73,19 +259,7 @@ export function FirstValueManualPublishCard(props: FirstValueManualPublishCardPr
     props.mp4Exports.find((m) => m.status === 'completed') ??
     null;
 
-  const readyCaptionPack =
-    props.review && activeLink
-      ? [
-          props.review.script.title,
-          '',
-          props.review.script.scenes[0]?.narration ?? '',
-          '',
-          `👉 ${activeLink.ctaText}`,
-          `🔗 ${activeLink.shortUrl}`,
-          '',
-          `${activeLink.disclosureTag} #SophiaAIFactory`,
-        ].join('\n')
-      : null;
+  const readyCaptionPack = buildReadyCaptionPack(props.review, activeLink);
 
   async function handleCopyPack() {
     if (!readyCaptionPack || typeof navigator === 'undefined' || !navigator.clipboard) return;
@@ -179,97 +353,23 @@ export function FirstValueManualPublishCard(props: FirstValueManualPublishCardPr
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-          {t('pilotPlatformLabel')}
-          <select
-            value={platform}
-            disabled={props.busy}
-            onChange={(e) => setPlatform(e.target.value as typeof platform)}
-            className="rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground"
-          >
-            <option value="tiktok">TikTok</option>
-            <option value="youtube_shorts">YouTube Shorts</option>
-            <option value="instagram_reels">Instagram Reels</option>
-            <option value="facebook_reels">Facebook Reels</option>
-            <option value="other">Other</option>
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-          {t('pilotPostUrlLabel')}
-          <input
-            type="url"
-            value={publishedPostUrl}
-            disabled={props.busy}
-            placeholder="https://www.tiktok.com/@.../video/..."
-            onChange={(e) => setPublishedPostUrl(e.target.value)}
-            className="rounded-lg border border-input bg-background px-3 py-2 font-mono text-xs text-foreground"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-          {t('pilotReportedViewsLabel')}
-          <input
-            type="number"
-            min={0}
-            value={reportedViews}
-            disabled={props.busy}
-            placeholder="0"
-            onChange={(e) => setReportedViews(e.target.value)}
-            className="rounded-lg border border-input bg-background px-3 py-2 font-mono text-xs text-foreground"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-          {t('pilotReportedConversionsLabel')}
-          <input
-            type="number"
-            min={0}
-            value={reportedConversions}
-            disabled={props.busy}
-            placeholder={t('pilotLeaveBlankIfNone')}
-            onChange={(e) => setReportedConversions(e.target.value)}
-            className="rounded-lg border border-input bg-background px-3 py-2 font-mono text-xs text-foreground"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-          {t('pilotReportedCommissionLabel')}
-          <div className="flex gap-2">
-            <input
-              type="number"
-              min={0}
-              step="any"
-              value={reportedCommissionAmount}
-              disabled={props.busy}
-              placeholder={t('pilotLeaveBlankIfNone')}
-              onChange={(e) => setReportedCommissionAmount(e.target.value)}
-              className="flex-1 rounded-lg border border-input bg-background px-3 py-2 font-mono text-xs text-foreground"
-            />
-            <select
-              value={reportedCommissionCurrency}
-              disabled={props.busy}
-              onChange={(e) =>
-                setReportedCommissionCurrency(e.target.value as 'VND' | 'USD' | 'USDT')
-              }
-              className="rounded-lg border border-input bg-background px-2 py-2 font-mono text-xs text-foreground"
-            >
-              <option value="VND">VND</option>
-              <option value="USD">USD</option>
-              <option value="USDT">USDT</option>
-            </select>
-          </div>
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-          {t('pilotEvidenceNoteLabel')}
-          <input
-            type="text"
-            maxLength={1000}
-            value={evidenceNote}
-            disabled={props.busy}
-            placeholder={t('pilotEvidenceNotePlaceholder')}
-            onChange={(e) => setEvidenceNote(e.target.value)}
-            className="rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground"
-          />
-        </label>
-      </div>
+      <ManualPublishFormFields
+        busy={props.busy}
+        platform={platform}
+        publishedPostUrl={publishedPostUrl}
+        reportedViews={reportedViews}
+        reportedConversions={reportedConversions}
+        reportedCommissionAmount={reportedCommissionAmount}
+        reportedCommissionCurrency={reportedCommissionCurrency}
+        evidenceNote={evidenceNote}
+        onPlatformChange={setPlatform}
+        onPostUrlChange={setPublishedPostUrl}
+        onViewsChange={setReportedViews}
+        onConversionsChange={setReportedConversions}
+        onCommissionAmountChange={setReportedCommissionAmount}
+        onCommissionCurrencyChange={setReportedCommissionCurrency}
+        onEvidenceNoteChange={setEvidenceNote}
+      />
 
       <div className="flex flex-wrap items-center gap-3">
         <button
@@ -288,38 +388,7 @@ export function FirstValueManualPublishCard(props: FirstValueManualPublishCardPr
       </div>
 
       {props.manualPublishes.length > 0 && (
-        <div className="space-y-2 border-t border-border pt-3">
-          <div className="text-xs font-semibold text-foreground">
-            {t('pilotManualPublishHistoryTitle')}
-          </div>
-          {props.manualPublishes.slice(0, 5).map((entry) => (
-            <div
-              key={entry.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 p-2.5 text-xs"
-            >
-              <div className="space-y-0.5">
-                <a
-                  href={entry.publishedPostUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-mono font-medium text-primary underline"
-                >
-                  [{entry.platform}] {entry.publishedPostUrl.slice(0, 64)}
-                </a>
-                <div className="font-mono text-muted-foreground">
-                  {entry.provenance}
-                  {entry.reportedViews != null ? ` • views:${entry.reportedViews}` : ''}
-                  {entry.reportedConversions != null
-                    ? ` • conversions:${entry.reportedConversions}`
-                    : ''}
-                  {entry.reportedCommissionAmount != null
-                    ? ` • commission:${entry.reportedCommissionAmount} ${entry.reportedCommissionCurrency ?? ''}`
-                    : ''}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+        <ManualPublishHistoryList manualPublishes={props.manualPublishes} />
       )}
     </section>
   );

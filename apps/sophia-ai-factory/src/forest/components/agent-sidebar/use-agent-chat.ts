@@ -48,6 +48,20 @@ function appendLastAssistantField(
   return next;
 }
 
+function applySseEvent(
+  event: SseEvent,
+  setMessages: React.Dispatch<React.SetStateAction<ChatMessage[]>>,
+  setError: React.Dispatch<React.SetStateAction<string | null>>,
+): void {
+  if (event.type === 'token') {
+    setMessages((prev) => appendLastAssistantField(prev, 'content', event.data));
+  } else if (event.type === 'reasoning') {
+    setMessages((prev) => appendLastAssistantField(prev, 'reasoning', event.data));
+  } else if (event.type === 'error') {
+    setError(event.message);
+  }
+}
+
 export function useAgentChat(): UseAgentChatReturn {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [sending, setSending] = useState(false);
@@ -93,13 +107,7 @@ export function useAgentChat(): UseAgentChatReturn {
         partial = lines.pop() ?? '';
 
         for (const event of lines.flatMap(parseSseChunk)) {
-          if (event.type === 'token') {
-            setMessages((prev) => appendLastAssistantField(prev, 'content', event.data));
-          } else if (event.type === 'reasoning') {
-            setMessages((prev) => appendLastAssistantField(prev, 'reasoning', event.data));
-          } else if (event.type === 'error') {
-            setError(event.message);
-          }
+          applySseEvent(event, setMessages, setError);
         }
       }
     } catch (err) {

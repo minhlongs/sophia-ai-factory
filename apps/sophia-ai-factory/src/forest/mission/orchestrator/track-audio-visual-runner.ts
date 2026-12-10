@@ -17,6 +17,46 @@ import type { MultiTrackProviders } from '@/forest/ai/provider-factory';
 import { runAudioTrack } from './track-audio';
 import { runVisualTrack } from './track-visual';
 
+function isAbortError(reason: unknown): boolean {
+  return (
+    (reason instanceof MissionError && reason.code === 'ABORTED') ||
+    (reason instanceof Error && reason.message.toLowerCase().includes('cancelled'))
+  );
+}
+
+function linkAbortController(signal?: AbortSignal): AbortController {
+  const abortController = new AbortController();
+  if (signal?.aborted) {
+    abortController.abort(signal.reason);
+  } else if (signal) {
+    signal.addEventListener('abort', () => abortController.abort(signal?.reason), { once: true });
+  }
+  return abortController;
+}
+
+function resolveParallelTrackError(
+  audioSettled: PromiseSettledResult<MultiTrackAudioResult>,
+  visualSettled: PromiseSettledResult<MultiTrackVisualResult>,
+  trackStatus: MissionTrackStatus,
+): unknown {
+  let rootErr: unknown;
+  if (audioSettled.status === 'rejected' && visualSettled.status === 'rejected') {
+    rootErr = !isAbortError(audioSettled.reason) ? audioSettled.reason : visualSettled.reason;
+  } else if (audioSettled.status === 'rejected') {
+    rootErr = audioSettled.reason;
+  } else {
+    rootErr = (visualSettled as PromiseRejectedResult).reason;
+  }
+
+  if (audioSettled.status === 'rejected' && trackStatus.audio === 'running') {
+    trackStatus.audio = isAbortError(audioSettled.reason) ? 'cancelled' : 'failed';
+  }
+  if (visualSettled.status === 'rejected' && trackStatus.visual === 'running') {
+    trackStatus.visual = isAbortError(visualSettled.reason) ? 'cancelled' : 'failed';
+  }
+  return rootErr;
+}
+
 export async function runAudioAndVisualTracks(params: {
   providers: MultiTrackProviders;
   scenes: ScriptScene[];
@@ -49,13 +89,8 @@ export async function runAudioAndVisualTracks(params: {
     signal,
   } = params;
 
-  const abortController = new AbortController();
+  const abortController = linkAbortController(signal);
   const { signal: parallelSignal } = abortController;
-  if (signal?.aborted) {
-    abortController.abort(signal.reason);
-  } else if (signal) {
-    signal.addEventListener('abort', () => abortController.abort(signal?.reason), { once: true });
-  }
 
   const [audioSettled, visualSettled] = await Promise.allSettled([
     runAudioTrack({
@@ -84,30 +119,11 @@ export async function runAudioAndVisualTracks(params: {
   ]);
 
   if (audioSettled.status === 'rejected' || visualSettled.status === 'rejected') {
-    const isAbortErr = (r: unknown) =>
-      (r instanceof MissionError && r.code === 'ABORTED') ||
-      (r instanceof Error && r.message.toLowerCase().includes('cancelled'));
-
-    let rootErr: unknown;
-    if (audioSettled.status === 'rejected' && visualSettled.status === 'rejected') {
-      rootErr = !isAbortErr(audioSettled.reason) ? audioSettled.reason : visualSettled.reason;
-    } else if (audioSettled.status === 'rejected') {
-      rootErr = audioSettled.reason;
-    } else {
-      rootErr = (visualSettled as PromiseRejectedResult).reason;
-    }
-
-    if (audioSettled.status === 'rejected' && trackStatus.audio === 'running') {
-      trackStatus.audio = isAbortErr(audioSettled.reason) ? 'cancelled' : 'failed';
-    }
-    if (visualSettled.status === 'rejected' && trackStatus.visual === 'running') {
-      trackStatus.visual = isAbortErr(visualSettled.reason) ? 'cancelled' : 'failed';
-    }
-    throw rootErr;
+    throw resolveParallelTrackError(audioSettled, visualSettled, trackStatus);
   }
 
   return {
-    audioResult: (audioSettled as PromiseFulfilledResult<MultiTrackAudioResult>).value,
-    visualResult: (visualSettled as PromiseFulfilledResult<MultiTrackVisualResult>).value,
+    audioResult: audioSettled.value,
+    visualResult: visualSettled.value,
   };
 }

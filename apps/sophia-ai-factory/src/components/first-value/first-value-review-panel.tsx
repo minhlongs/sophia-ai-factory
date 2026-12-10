@@ -22,6 +22,238 @@ export interface FirstValueReviewPanelProps {
   readonly onEdit?: (script: ScriptOutput) => Promise<boolean>;
 }
 
+function downloadReviewExport(
+  exportPayload: string,
+  artifactId: string,
+  format: 'json' | 'markdown',
+): void {
+  if (typeof document === 'undefined') return;
+  const ext = format === 'json' ? 'json' : 'md';
+  const mime = format === 'json' ? 'application/json' : 'text/markdown';
+  const blob = new Blob([exportPayload], { type: `${mime};charset=utf-8` });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `sophia-script-${artifactId}.${ext}`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+function ReviewScriptEditor({
+  draftScript,
+  busy,
+  onChange,
+  onSave,
+  onCancel,
+}: {
+  readonly draftScript: ScriptOutput;
+  readonly busy: boolean;
+  readonly onChange: (next: ScriptOutput) => void;
+  readonly onSave: () => void;
+  readonly onCancel: () => void;
+}) {
+  const t = useTranslations('firstValue');
+  return (
+    <div className="flex flex-col gap-3">
+      <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+        {t('scriptTitleLabel')}
+        <input
+          type="text"
+          value={draftScript.title}
+          disabled={busy}
+          onChange={(e) => onChange({ ...draftScript, title: e.target.value })}
+          className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
+        />
+      </label>
+      {draftScript.scenes.map((scene, idx) => (
+        <div
+          key={scene.scene_number}
+          className="flex flex-col gap-2 rounded-lg border border-border/80 bg-background p-3"
+        >
+          <div className="font-mono text-xs font-medium text-primary">
+            {t('sceneHeading')} {scene.scene_number} ({scene.duration_estimate}s)
+          </div>
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            {t('sceneTitleLabel')}
+            <input
+              type="text"
+              maxLength={200}
+              value={scene.title ?? ''}
+              placeholder={`${t('sceneHeading')} ${scene.scene_number}`}
+              disabled={busy}
+              onChange={(e) => {
+                const nextScenes = draftScript.scenes.map((item, i) =>
+                  i === idx ? { ...item, title: e.target.value } : item,
+                );
+                onChange({ ...draftScript, scenes: nextScenes });
+              }}
+              className="rounded-lg border border-input bg-background px-3 py-1.5 text-sm text-foreground"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            {t('visualLabel')}
+            <textarea
+              rows={2}
+              value={scene.visual_description}
+              disabled={busy}
+              onChange={(e) => {
+                const nextScenes = draftScript.scenes.map((item, i) =>
+                  i === idx ? { ...item, visual_description: e.target.value } : item,
+                );
+                onChange({ ...draftScript, scenes: nextScenes });
+              }}
+              className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            {t('narrationLabel')}
+            <textarea
+              rows={2}
+              value={scene.narration}
+              disabled={busy}
+              onChange={(e) => {
+                const nextScenes = draftScript.scenes.map((item, i) =>
+                  i === idx ? { ...item, narration: e.target.value } : item,
+                );
+                onChange({ ...draftScript, scenes: nextScenes });
+              }}
+              className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
+            />
+          </label>
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-3">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onSave}
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+        >
+          {busy ? t('loading') : t('saveEditsBtn')}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onCancel}
+          className="rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
+        >
+          {t('cancelEditBtn')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ReviewScriptPreview({ script }: { readonly script: ScriptOutput }) {
+  const t = useTranslations('firstValue');
+  return (
+    <>
+      <h3 className="mb-3 text-sm font-semibold text-foreground">{script.title}</h3>
+      <div className="flex flex-col gap-3">
+        {script.scenes.map((scene) => (
+          <article
+            key={scene.scene_number}
+            className="rounded-lg border border-border/80 bg-background p-3 text-sm"
+          >
+            <div className="mb-1 font-mono text-xs font-medium text-primary">
+              {t('sceneHeading')} {scene.scene_number}
+              {scene.title ? `: ${scene.title}` : ''} ({scene.duration_estimate}s)
+            </div>
+            <p className="text-xs text-muted-foreground">
+              <strong className="text-foreground">{t('visualLabel')}:</strong>{' '}
+              {scene.visual_description}
+            </p>
+            <p className="mt-1 text-sm text-foreground">
+              <strong>{t('narrationLabel')}:</strong> {scene.narration}
+            </p>
+          </article>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function ReviewExportSection({
+  isAccepted,
+  busy,
+  exportPayload,
+  copied,
+  onTriggerExport,
+  onCopyExport,
+  onDownloadExport,
+}: {
+  readonly isAccepted: boolean;
+  readonly busy: boolean;
+  readonly exportPayload: string | null;
+  readonly copied: boolean;
+  readonly onTriggerExport: (format: 'json' | 'markdown') => void;
+  readonly onCopyExport: () => void;
+  readonly onDownloadExport: () => void;
+}) {
+  const t = useTranslations('firstValue');
+  return (
+    <section className="rounded-xl border border-border bg-card p-5">
+      <h2 className="mb-2 text-base font-semibold text-foreground">{t('exportTitle')}</h2>
+      {!isAccepted ? (
+        <p className="text-sm text-muted-foreground">{t('exportLocked')}</p>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onTriggerExport('json')}
+              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            >
+              {t('exportJsonBtn')}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onTriggerExport('markdown')}
+              className="rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
+            >
+              {t('exportMarkdownBtn')}
+            </button>
+            {exportPayload && (
+              <>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={onCopyExport}
+                  className="rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
+                >
+                  {copied ? t('copiedBtn') : t('copyExportBtn')}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={onDownloadExport}
+                  className="rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
+                >
+                  {t('downloadExportBtn')}
+                </button>
+              </>
+            )}
+          </div>
+          {exportPayload && (
+            <div className="flex flex-col gap-2">
+              <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                {t('exportSuccess')}
+              </p>
+              <pre className="max-h-72 overflow-auto rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs text-foreground">
+                {exportPayload}
+              </pre>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function FirstValueReviewPanel({
   review,
   busy,
@@ -105,21 +337,6 @@ export function FirstValueReviewPanel({
     }
   }
 
-  function downloadExport() {
-    if (!exportPayload || !review || typeof document === 'undefined') return;
-    const ext = lastExportFormat === 'json' ? 'json' : 'md';
-    const mime = lastExportFormat === 'json' ? 'application/json' : 'text/markdown';
-    const blob = new Blob([exportPayload], { type: `${mime};charset=utf-8` });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `sophia-script-${review.artifactId}.${ext}`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
-  }
-
   return (
     <div className="flex flex-col gap-6">
       <section className="rounded-xl border border-border bg-card p-5">
@@ -170,120 +387,18 @@ export function FirstValueReviewPanel({
         )}
 
         {editing && draftScript ? (
-          <div className="flex flex-col gap-3">
-            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-              {t('scriptTitleLabel')}
-              <input
-                type="text"
-                value={draftScript.title}
-                disabled={busy}
-                onChange={(e) => setDraftScript({ ...draftScript, title: e.target.value })}
-                className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
-              />
-            </label>
-            {draftScript.scenes.map((scene, idx) => (
-              <div
-                key={scene.scene_number}
-                className="flex flex-col gap-2 rounded-lg border border-border/80 bg-background p-3"
-              >
-                <div className="font-mono text-xs font-medium text-primary">
-                  {t('sceneHeading')} {scene.scene_number} ({scene.duration_estimate}s)
-                </div>
-                <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                  {t('sceneTitleLabel')}
-                  <input
-                    type="text"
-                    maxLength={200}
-                    value={scene.title ?? ''}
-                    placeholder={`${t('sceneHeading')} ${scene.scene_number}`}
-                    disabled={busy}
-                    onChange={(e) => {
-                      const nextScenes = draftScript.scenes.map((item, i) =>
-                        i === idx ? { ...item, title: e.target.value } : item,
-                      );
-                      setDraftScript({ ...draftScript, scenes: nextScenes });
-                    }}
-                    className="rounded-lg border border-input bg-background px-3 py-1.5 text-sm text-foreground"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                  {t('visualLabel')}
-                  <textarea
-                    rows={2}
-                    value={scene.visual_description}
-                    disabled={busy}
-                    onChange={(e) => {
-                      const nextScenes = draftScript.scenes.map((item, i) =>
-                        i === idx ? { ...item, visual_description: e.target.value } : item,
-                      );
-                      setDraftScript({ ...draftScript, scenes: nextScenes });
-                    }}
-                    className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                  {t('narrationLabel')}
-                  <textarea
-                    rows={2}
-                    value={scene.narration}
-                    disabled={busy}
-                    onChange={(e) => {
-                      const nextScenes = draftScript.scenes.map((item, i) =>
-                        i === idx ? { ...item, narration: e.target.value } : item,
-                      );
-                      setDraftScript({ ...draftScript, scenes: nextScenes });
-                    }}
-                    className="rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
-                  />
-                </label>
-              </div>
-            ))}
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void saveEdits()}
-                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-              >
-                {busy ? t('loading') : t('saveEditsBtn')}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  setEditing(false);
-                  setDraftScript(null);
-                }}
-                className="rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
-              >
-                {t('cancelEditBtn')}
-              </button>
-            </div>
-          </div>
+          <ReviewScriptEditor
+            draftScript={draftScript}
+            busy={busy}
+            onChange={setDraftScript}
+            onSave={() => void saveEdits()}
+            onCancel={() => {
+              setEditing(false);
+              setDraftScript(null);
+            }}
+          />
         ) : (
-          <>
-            <h3 className="mb-3 text-sm font-semibold text-foreground">{review.script.title}</h3>
-            <div className="flex flex-col gap-3">
-              {review.script.scenes.map((scene) => (
-                <article
-                  key={scene.scene_number}
-                  className="rounded-lg border border-border/80 bg-background p-3 text-sm"
-                >
-                  <div className="mb-1 font-mono text-xs font-medium text-primary">
-                    {t('sceneHeading')} {scene.scene_number}
-                    {scene.title ? `: ${scene.title}` : ''} ({scene.duration_estimate}s)
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    <strong className="text-foreground">{t('visualLabel')}:</strong>{' '}
-                    {scene.visual_description}
-                  </p>
-                  <p className="mt-1 text-sm text-foreground">
-                    <strong>{t('narrationLabel')}:</strong> {scene.narration}
-                  </p>
-                </article>
-              ))}
-            </div>
-          </>
+          <ReviewScriptPreview script={review.script} />
         )}
 
         <div className="mt-5 flex flex-col gap-3 border-t border-border pt-4">
@@ -322,63 +437,17 @@ export function FirstValueReviewPanel({
         </div>
       </section>
 
-      <section className="rounded-xl border border-border bg-card p-5">
-        <h2 className="mb-2 text-base font-semibold text-foreground">{t('exportTitle')}</h2>
-        {!isAccepted ? (
-          <p className="text-sm text-muted-foreground">{t('exportLocked')}</p>
-        ) : (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void triggerExport('json')}
-                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-              >
-                {t('exportJsonBtn')}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void triggerExport('markdown')}
-                className="rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
-              >
-                {t('exportMarkdownBtn')}
-              </button>
-              {exportPayload && (
-                <>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void copyExport()}
-                    className="rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
-                  >
-                    {copied ? t('copiedBtn') : t('copyExportBtn')}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={downloadExport}
-                    className="rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
-                  >
-                    {t('downloadExportBtn')}
-                  </button>
-                </>
-              )}
-            </div>
-            {exportPayload && (
-              <div className="flex flex-col gap-2">
-                <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                  {t('exportSuccess')}
-                </p>
-                <pre className="max-h-72 overflow-auto rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs text-foreground">
-                  {exportPayload}
-                </pre>
-              </div>
-            )}
-          </div>
-        )}
-      </section>
+      <ReviewExportSection
+        isAccepted={isAccepted}
+        busy={busy}
+        exportPayload={exportPayload}
+        copied={copied}
+        onTriggerExport={(fmt) => void triggerExport(fmt)}
+        onCopyExport={() => void copyExport()}
+        onDownloadExport={() => {
+          if (exportPayload) downloadReviewExport(exportPayload, review.artifactId, lastExportFormat);
+        }}
+      />
     </div>
   );
 }

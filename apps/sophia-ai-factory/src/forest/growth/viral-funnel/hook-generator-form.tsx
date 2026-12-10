@@ -25,6 +25,41 @@ const FIELD_CLASS =
   'w-full px-3 py-2 rounded-lg text-sm bg-neutral-800 border border-neutral-700 text-white focus:outline-none focus:ring-1 focus:ring-emerald-500';
 const LABEL_CLASS = 'block text-xs font-medium text-neutral-400 mb-1.5';
 
+const HOOK_FORM_COPY = {
+  vi: {
+    targetNiche: 'Lĩnh Vực Mục Tiêu',
+    nicheAiAutomation: 'Tự Động Hóa AI',
+    nicheEcommerce: 'Thương Mại Điện Tử',
+    nicheSolopreneur: 'Kinh Doanh Độc Lập',
+    hookArchetype: 'Loại Hook (Tâm Lý)',
+    archetypeCuriosityGap: 'Khoảng Trống Tò Mò',
+    archetypeShockStat: 'Số Liệu Gây Sốc',
+    archetypeDirectQuestion: 'Câu Hỏi Trực Diện',
+    archetypeProblemSolution: 'Đảo Ngược Vấn Đề',
+    archetypeContrarian: 'Quan Điểm Ngược Dòng',
+    topicLabel: 'Chủ Đề Hoặc Ưu Đãi',
+    topicPlaceholder: 'Ví dụ: Khóa học AI 1 người...',
+    generating: 'Đang Tạo...',
+    generate: 'Tạo Biến Thể Hook',
+  },
+  en: {
+    targetNiche: 'Target Niche',
+    nicheAiAutomation: 'AI Automation',
+    nicheEcommerce: 'E-commerce',
+    nicheSolopreneur: 'Solopreneur',
+    hookArchetype: 'Hook Archetype',
+    archetypeCuriosityGap: 'Curiosity Gap',
+    archetypeShockStat: 'Shocking Stat',
+    archetypeDirectQuestion: 'Direct Question',
+    archetypeProblemSolution: 'Problem-Solution',
+    archetypeContrarian: 'Contrarian',
+    topicLabel: 'Custom Topic / Offer',
+    topicPlaceholder: 'e.g. 1-person AI stack...',
+    generating: 'Generating...',
+    generate: 'Generate Hook Variants',
+  },
+} as const;
+
 export function HookGeneratorForm({
   isVi,
   genNiche,
@@ -36,42 +71,44 @@ export function HookGeneratorForm({
   isGenerating,
   handleGenerateHooks,
 }: HookGeneratorFormProps) {
+  const copy = isVi ? HOOK_FORM_COPY.vi : HOOK_FORM_COPY.en;
+
   return (
     <>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
-          <label className={LABEL_CLASS}>{isVi ? 'Lĩnh Vực Mục Tiêu' : 'Target Niche'}</label>
+          <label className={LABEL_CLASS}>{copy.targetNiche}</label>
           <select
             value={genNiche}
             onChange={(e) => setGenNiche(e.target.value as ViralNiche)}
             className={FIELD_CLASS}
           >
-            <option value="ai_automation">{isVi ? 'Tự Động Hóa AI' : 'AI Automation'}</option>
-            <option value="ecommerce">{isVi ? 'Thương Mại Điện Tử' : 'E-commerce'}</option>
-            <option value="solopreneur">{isVi ? 'Kinh Doanh Độc Lập' : 'Solopreneur'}</option>
+            <option value="ai_automation">{copy.nicheAiAutomation}</option>
+            <option value="ecommerce">{copy.nicheEcommerce}</option>
+            <option value="solopreneur">{copy.nicheSolopreneur}</option>
           </select>
         </div>
 
         <div>
-          <label className={LABEL_CLASS}>{isVi ? 'Loại Hook (Tâm Lý)' : 'Hook Archetype'}</label>
+          <label className={LABEL_CLASS}>{copy.hookArchetype}</label>
           <select
             value={genArchetype}
             onChange={(e) => setGenArchetype(e.target.value as HookArchetype)}
             className={FIELD_CLASS}
           >
-            <option value="curiosity_gap">{isVi ? 'Khoảng Trống Tò Mò' : 'Curiosity Gap'}</option>
-            <option value="shock_stat">{isVi ? 'Số Liệu Gây Sốc' : 'Shocking Stat'}</option>
-            <option value="direct_question">{isVi ? 'Câu Hỏi Trực Diện' : 'Direct Question'}</option>
-            <option value="problem_solution">{isVi ? 'Đảo Ngược Vấn Đề' : 'Problem-Solution'}</option>
-            <option value="contrarian">{isVi ? 'Quan Điểm Ngược Dòng' : 'Contrarian'}</option>
+            <option value="curiosity_gap">{copy.archetypeCuriosityGap}</option>
+            <option value="shock_stat">{copy.archetypeShockStat}</option>
+            <option value="direct_question">{copy.archetypeDirectQuestion}</option>
+            <option value="problem_solution">{copy.archetypeProblemSolution}</option>
+            <option value="contrarian">{copy.archetypeContrarian}</option>
           </select>
         </div>
 
         <div>
-          <label className={LABEL_CLASS}>{isVi ? 'Chủ Đề Hoặc Ưu Đãi' : 'Custom Topic / Offer'}</label>
+          <label className={LABEL_CLASS}>{copy.topicLabel}</label>
           <input
             type="text"
-            placeholder={isVi ? 'Ví dụ: Khóa học AI 1 người...' : 'e.g. 1-person AI stack...'}
+            placeholder={copy.topicPlaceholder}
             value={genTopic}
             onChange={(e) => setGenTopic(e.target.value)}
             className={`${FIELD_CLASS} placeholder-neutral-500`}
@@ -85,9 +122,7 @@ export function HookGeneratorForm({
           disabled={isGenerating}
           className="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors disabled:opacity-50"
         >
-          {isGenerating
-            ? isVi ? 'Đang Tạo...' : 'Generating...'
-            : isVi ? 'Tạo Biến Thể Hook' : 'Generate Hook Variants'}
+          {isGenerating ? copy.generating : copy.generate}
         </button>
       </div>
     </>

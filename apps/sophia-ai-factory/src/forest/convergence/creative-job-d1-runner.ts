@@ -40,6 +40,64 @@ export interface RunCreativeJobD1Input extends RunCreativeJobSliceInput {
   nowMs?: number;
 }
 
+function collectStageArtifacts(
+  input: RunCreativeJobD1Input,
+  initialManifest: readonly ArtifactManifestEntry[]
+): { manifest: ArtifactManifestEntry[]; actualCostUsd: number; ceoRejected: boolean } {
+  const manifest: ArtifactManifestEntry[] = [...initialManifest];
+  let actualCostUsd = 0;
+
+  for (const st of CREATIVE_JOB_12_STAGES) {
+    if (st.stageId === 'crash_quarantine_recovery') continue;
+    actualCostUsd += st.costUsd;
+    if (st.producesArtifactKind && !manifest.some((m) => m.stageId === st.stageId)) {
+      manifest.push(buildOrMaterializeStageArtifact(input, st.stageId, st.producesArtifactKind));
+    }
+    if (st.stageId === 'ceo_approval_gate' && input.ceoDecision === 'reject') {
+      return { manifest, actualCostUsd, ceoRejected: true };
+    }
+  }
+
+  return { manifest, actualCostUsd, ceoRejected: false };
+}
+
+async function completePostSubmissionD1(
+  d1: D1Database,
+  input: RunCreativeJobD1Input,
+  cur: Awaited<ReturnType<typeof acquireConvergenceLeaseD1>> extends Result<infer T, unknown> ? T : never,
+  leaseToken: string,
+  ticketId: string,
+  attemptNo: number
+): Promise<Result<CreativeJobSliceOutput, { code: string; message: string }>> {
+  const { manifest, actualCostUsd, ceoRejected } = collectStageArtifacts(input, cur.artifactManifest);
+  if (ceoRejected) {
+    const rej = await transitionConvergenceCasD1(d1, {
+      jobId: cur.jobId, workspaceId: cur.workspaceId, expectedVersion: cur.version, leaseToken, nowMs: input.nowMs,
+      lifecycleStage: 'ceo_approval_gate', mekongJobId: ticketId, actualCostUsd, artifactManifest: manifest,
+      axes: { executionOutcome: 'cancelled', businessOutcome: 'rejected' },
+    });
+    return rej.ok ? finalizeD1Slice(d1, rej.value, ticketId, false) : failure(rej.error);
+  }
+
+  const verificationReport = verifyMediaArtifactManifest(manifest, `verif_${input.jobId}_att${attemptNo}`);
+  if (input.simulateCrashWindow && isMidPipelineCrashWindow(input.simulateCrashWindow)) {
+    const partial = await applyMidPipelineCrashWindowD1(d1, cur, leaseToken, ticketId, input.simulateCrashWindow, manifest, verificationReport, input.nowMs);
+    return partial.ok ? finalizeD1Slice(d1, partial.value, ticketId, false) : failure(partial.error);
+  }
+
+  const fin = await transitionConvergenceCasD1(d1, {
+    jobId: cur.jobId, workspaceId: cur.workspaceId, expectedVersion: cur.version, leaseToken,
+    lifecycleStage: 'converged_terminal', mekongJobId: ticketId, actualCostUsd, attemptNo, nowMs: input.nowMs,
+    costStatus: input.costStatus, retryBudget: input.retryBudget, artifactManifest: manifest, verificationReport,
+    axes: {
+      executionOutcome: 'succeeded', verificationOutcome: verificationReport.hasVerifiedMedia ? 'verified' : 'failed',
+      deliveryOutcome: input.simulateDeliveryFailure ? 'failed' : 'confirmed',
+      businessOutcome: input.ceoDecision === 'hold' ? 'human_review_required' : 'accepted',
+    },
+  });
+  return fin.ok ? finalizeD1Slice(d1, fin.value, ticketId, false) : failure(fin.error);
+}
+
 export async function runCreativeJobVerticalSliceD1(
   d1: D1Database,
   input: RunCreativeJobD1Input
@@ -77,37 +135,5 @@ export async function runCreativeJobVerticalSliceD1(
   const ticketId = sub.value.ticket.ticket_id;
   if (input.simulateCrashWindow === 'W03_AFTER_MEKONG_BEFORE_RECORD') return finalizeD1Slice(d1, cur, ticketId, false);
 
-  const manifest: ArtifactManifestEntry[] = [...cur.artifactManifest];
-  let actualCostUsd = 0;
-  for (const st of CREATIVE_JOB_12_STAGES) {
-    if (st.stageId === 'crash_quarantine_recovery') continue;
-    actualCostUsd += st.costUsd;
-    if (st.producesArtifactKind && !manifest.some((m) => m.stageId === st.stageId)) {
-      manifest.push(buildOrMaterializeStageArtifact(input, st.stageId, st.producesArtifactKind));
-    }
-    if (st.stageId === 'ceo_approval_gate' && input.ceoDecision === 'reject') {
-      const rej = await transitionConvergenceCasD1(d1, {
-        jobId: cur.jobId, workspaceId: cur.workspaceId, expectedVersion: cur.version, leaseToken, nowMs: input.nowMs,
-        lifecycleStage: 'ceo_approval_gate', mekongJobId: ticketId, actualCostUsd, artifactManifest: manifest,
-        axes: { executionOutcome: 'cancelled', businessOutcome: 'rejected' },
-      });
-      return rej.ok ? finalizeD1Slice(d1, rej.value, ticketId, false) : failure(rej.error);
-    }
-  }
-  const verificationReport = verifyMediaArtifactManifest(manifest, `verif_${input.jobId}_att${attemptNo}`);
-  if (input.simulateCrashWindow && isMidPipelineCrashWindow(input.simulateCrashWindow)) {
-    const partial = await applyMidPipelineCrashWindowD1(d1, cur, leaseToken, ticketId, input.simulateCrashWindow, manifest, verificationReport, input.nowMs);
-    return partial.ok ? finalizeD1Slice(d1, partial.value, ticketId, false) : failure(partial.error);
-  }
-  const fin = await transitionConvergenceCasD1(d1, {
-    jobId: cur.jobId, workspaceId: cur.workspaceId, expectedVersion: cur.version, leaseToken,
-    lifecycleStage: 'converged_terminal', mekongJobId: ticketId, actualCostUsd, attemptNo, nowMs: input.nowMs,
-    costStatus: input.costStatus, retryBudget: input.retryBudget, artifactManifest: manifest, verificationReport,
-    axes: {
-      executionOutcome: 'succeeded', verificationOutcome: verificationReport.hasVerifiedMedia ? 'verified' : 'failed',
-      deliveryOutcome: input.simulateDeliveryFailure ? 'failed' : 'confirmed',
-      businessOutcome: input.ceoDecision === 'hold' ? 'human_review_required' : 'accepted',
-    },
-  });
-  return fin.ok ? finalizeD1Slice(d1, fin.value, ticketId, false) : failure(fin.error);
+  return completePostSubmissionD1(d1, input, cur, leaseToken, ticketId, attemptNo);
 }

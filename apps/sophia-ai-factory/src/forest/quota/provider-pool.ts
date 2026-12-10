@@ -54,6 +54,60 @@ export function estimateTaskCost(
   return costPerUnit;
 }
 
+/** Map video provider IDs to registry ProviderIds for health lookup. */
+const PROVIDER_HEALTH_MAP: Record<VideoProvider, ProviderId | undefined> = {
+  openrouter: 'openrouter',
+  elevenlabs: 'elevenlabs',
+  'd-id': undefined,
+  heygen: undefined,
+};
+
+const CIRCUIT_HEALTH_SCORE: Record<'closed' | 'half-open' | 'open', number> = {
+  closed: 1.0,
+  'half-open': 0.5,
+  open: 0.1,
+};
+
+async function resolveProviderCredentials(
+  userId: string,
+  provider: VideoProvider,
+): Promise<{ resolvedKey: string; hasUserKey: boolean } | null> {
+  const envKey = process.env[PROVIDER_ENV_FALLBACK[provider]] ?? null;
+  if (!isByokEnabled()) {
+    return envKey ? { resolvedKey: envKey, hasUserKey: false } : null;
+  }
+
+  // A store or decryption failure means this provider's credential state is
+  // unknown, so omit only that candidate instead of aborting the pool. An
+  // absent key is the only status that may resolve to the platform env var.
+  const keyLookup = await lookupUserApiKey(userId, provider);
+  if (keyLookup.status === 'FOUND' && keyLookup.key) {
+    return { resolvedKey: keyLookup.key, hasUserKey: true };
+  }
+  if (keyLookup.status === 'NOT_CONFIGURED' && envKey) {
+    return { resolvedKey: envKey, hasUserKey: false };
+  }
+  return null;
+}
+
+async function resolveProviderHealthScore(
+  provider: VideoProvider,
+  registry: ReturnType<typeof getSharedRegistry>,
+): Promise<number> {
+  // HeyGen uses KV-backed circuit breaker: closed=1.0, half-open=0.5, open=0.1
+  if (provider === 'heygen') {
+    const circuitStatus = await getCircuitState();
+    return CIRCUIT_HEALTH_SCORE[circuitStatus.state] ?? 1;
+  }
+
+  const registryProviderId = PROVIDER_HEALTH_MAP[provider];
+  const health = registryProviderId ? registry.getHealth(registryProviderId) : undefined;
+  if (!health) return 1;
+  // Healthy = 1.0, in cooldown = 0.5, unhealthy = 0.1
+  if (health.healthy) return 1;
+  return health.inCooldown ? 0.5 : 0.1;
+}
+
 /**
  * Build the candidate pool for a user and task. Only providers the user has
  * a usable key for (BYOK or platform fallback) are considered.
@@ -65,72 +119,18 @@ export async function buildProviderPool(
   const tier = await resolveUserTier(userId);
   const quota = await checkVideoQuota(userId, tier);
   const candidates: ProviderCandidate[] = [];
-
-  // Get shared registry for health scores (circuit breaker state)
   const registry = getSharedRegistry();
 
-  // Map video provider IDs to registry ProviderIds for health lookup
-  const providerHealthMap: Record<VideoProvider, ProviderId | undefined> = {
-    openrouter: 'openrouter',
-    elevenlabs: 'elevenlabs',
-    'd-id': undefined,
-    heygen: undefined,
-  };
-
   for (const provider of PROVIDER_PRIORITY[context.taskType]) {
-    const envKey = process.env[PROVIDER_ENV_FALLBACK[provider]];
-    // A store or decryption failure means this provider's credential state is
-    // unknown, so omit only that candidate instead of aborting the pool. An
-    // absent key is the only status that may resolve to the platform env var.
-    let resolvedKey: string | null = null;
-    const keyLookup = isByokEnabled() ? await lookupUserApiKey(userId, provider) : null;
-    if (keyLookup) {
-      if (keyLookup.status === 'FOUND') {
-        resolvedKey = keyLookup.key;
-      } else if (keyLookup.status === 'NOT_CONFIGURED') {
-        resolvedKey = envKey ?? null;
-      }
-      // STORE_UNAVAILABLE / DECRYPT_FAILED / KEY_VERSION_UNSUPPORTED leave
-      // resolvedKey null, so this candidate is omitted and the pool survives.
-    } else {
-      resolvedKey = envKey ?? null;
-    }
-    if (!resolvedKey) continue;
+    const credentials = await resolveProviderCredentials(userId, provider);
+    if (!credentials) continue;
 
-    // Distinguish user-owned keys (BYOK) from platform fallback for audit.
-    // A store or decryption failure here must not abort pool building: treat
-    // the ownership lookup as unknown and keep the candidate.
-    const userKey = keyLookup?.status === 'FOUND' ? keyLookup.key : null;
-
-    // Get health score from circuit breaker (HeyGen) or provider registry (others)
-    // HeyGen uses KV-backed circuit breaker: closed=1.0, half-open=0.5, open=0.1
-    let healthScore = 1;
-    if (provider === 'heygen') {
-      const circuitStatus = await getCircuitState();
-      switch (circuitStatus.state) {
-        case 'closed':
-          healthScore = 1.0;
-          break;
-        case 'half-open':
-          healthScore = 0.5;
-          break;
-        case 'open':
-          healthScore = 0.1;
-          break;
-      }
-    } else {
-      const registryProviderId = providerHealthMap[provider];
-      const health = registryProviderId ? registry.getHealth(registryProviderId) : undefined;
-      if (health) {
-        // Healthy = 1.0, in cooldown = 0.5, unhealthy = 0.1
-        healthScore = health.healthy ? 1 : health.inCooldown ? 0.5 : 0.1;
-      }
-    }
+    const healthScore = await resolveProviderHealthScore(provider, registry);
 
     candidates.push({
       provider,
       model: PROVIDER_DEFAULT_MODEL[provider],
-      hasUserKey: userKey !== null,
+      hasUserKey: credentials.hasUserKey,
       costPerUnit: getProviderCost(provider, context.taskType),
       healthScore,
       quotaRemaining: Math.max(0, quota.limit - quota.used),

@@ -88,6 +88,212 @@ const MUTABLE_STATES = new Set([
   'APPROVED',
 ]);
 
+interface PublishGateReviewSectionProps {
+  readonly record: PublishGateRecord;
+  readonly busy: boolean;
+  readonly approveDisabled: boolean;
+  readonly onPostAction: (body: Record<string, unknown>) => Promise<void>;
+}
+
+function PublishGateReviewSection({
+  record,
+  busy,
+  approveDisabled,
+  onPostAction,
+}: PublishGateReviewSectionProps) {
+  const t = useTranslations('publishGate');
+
+  return (
+    <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">
+          <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
+          {t('phaseBTitle')}
+        </h2>
+        <span className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-semibold text-foreground">
+          {record.state}
+        </span>
+      </div>
+
+      <dl className="grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
+        <div>
+          <dt className="font-medium text-foreground">{t('digestLabel')}</dt>
+          <dd className="break-all font-mono">{record.payloadDigestSha256}</dd>
+        </div>
+        <div>
+          <dt className="font-medium text-foreground">{t('modeLabel')}</dt>
+          <dd className="font-mono">{record.publicationMode}</dd>
+        </div>
+      </dl>
+
+      {record.capabilitySnapshot && record.capabilitySnapshot.blockReasons.length > 0 && (
+        <ul className="list-disc pl-5 text-xs text-destructive">
+          {record.capabilitySnapshot.blockReasons.map((reason) => (
+            <li key={reason}>{reason}</li>
+          ))}
+        </ul>
+      )}
+
+      <div className="flex flex-wrap gap-3">
+        {record.state === 'READY_FOR_REVIEW' && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              onPostAction({ action: 'submit_for_approval', requestId: record.requestId })
+            }
+            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+          >
+            {t('submitForApprovalButton')}
+          </button>
+        )}
+        {record.state === 'AWAITING_HUMAN_APPROVAL' && (
+          <>
+            <button
+              type="button"
+              disabled={approveDisabled}
+              onClick={() =>
+                onPostAction({
+                  action: 'approve',
+                  requestId: record.requestId,
+                  approvalNonce: record.approvalNonce,
+                  payloadDigestSha256: record.payloadDigestSha256,
+                  approvalVersion: record.approvalVersion,
+                })
+              }
+              className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+            >
+              {t('approveButton')}
+            </button>
+            <button
+              type="button"
+              disabled={busy || !record.approvalNonce}
+              onClick={() =>
+                onPostAction({
+                  action: 'reject',
+                  requestId: record.requestId,
+                  approvalNonce: record.approvalNonce,
+                  payloadDigestSha256: record.payloadDigestSha256,
+                  approvalVersion: record.approvalVersion,
+                  rejectionReason: 'REJECTED_IN_UI',
+                })
+              }
+              className="rounded-md border border-border bg-background px-4 py-2 text-sm font-medium text-foreground disabled:opacity-50"
+            >
+              {t('rejectButton')}
+            </button>
+          </>
+        )}
+        {record.state === 'APPROVED' && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              onPostAction({
+                action: 'execute_mock',
+                requestId: record.requestId,
+                payloadDigestSha256: record.payloadDigestSha256,
+              })
+            }
+            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+          >
+            {t('executeMockButton')}
+          </button>
+        )}
+      </div>
+
+      {record.mockReceipt && (
+        <div className="flex flex-col gap-1 rounded-lg border border-border bg-muted/40 p-4 text-xs">
+          <p className="flex items-center gap-1.5 font-semibold text-foreground">
+            <CheckCircle2 className="h-4 w-4 text-primary" aria-hidden="true" />
+            {t('receiptTitle')} ({record.mockReceipt.simulatedStatus})
+          </p>
+          <p className="text-muted-foreground">{record.mockReceipt.message}</p>
+          <p className="font-mono text-muted-foreground">
+            {record.mockReceipt.mockReceiptId}
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+async function sendPublishGateRequest(
+  body: Record<string, unknown>,
+): Promise<{ record?: PublishGateRecord; error?: string }> {
+  try {
+    const res = await fetch('/api/publish-gate', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-csrf-token': readCsrfCookie(),
+      },
+      body: JSON.stringify(body),
+    });
+    const data = (await res.json()) as { record?: PublishGateRecord; error?: string };
+    if (!res.ok) {
+      return { record: data.record, error: data.error ?? `HTTP_${res.status}` };
+    }
+    return { record: data.record };
+  } catch {
+    return { error: 'NETWORK_ERROR' };
+  }
+}
+
+interface BuildPayloadArgs {
+  readonly orgId: string;
+  readonly platform: PublishGatePlatform;
+  readonly destinationAccountId: string;
+  readonly caption: string;
+  readonly title: string;
+  readonly compliance: PublishGateCompliance;
+}
+
+function buildPublishGatePayload({
+  orgId,
+  platform,
+  destinationAccountId,
+  caption,
+  title,
+  compliance,
+}: BuildPayloadArgs) {
+  return {
+    campaignId: `camp_${orgId || 'demo'}`,
+    mediaArtifactId: 'artifact_b2_demo_v1',
+    mediaContentDigest: 'sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+    mediaDurationSec: 30,
+    platform,
+    destinationAccountId,
+    destinationAccountHandle: `@${destinationAccountId}`,
+    caption,
+    title: platform === 'youtube' ? title : undefined,
+    payloadVersion: 1,
+    publicationMode: 'MOCK_ONLY' as const,
+    compliance,
+  };
+}
+
+function defaultAccountIdForPlatform(platform: PublishGatePlatform): string {
+  if (platform === 'tiktok') return 'tt_unaudited_demo_01';
+  if (platform === 'youtube') return 'yt_channel_demo_01';
+  return 'ig_business_demo_01';
+}
+
+function MockOnlyBanner({ title, body }: { readonly title: string; readonly body: string }) {
+  return (
+    <div
+      role="status"
+      className="flex items-start gap-3 rounded-xl border border-border bg-muted/50 p-4 text-sm text-foreground"
+    >
+      <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+      <div>
+        <p className="font-semibold">{title}</p>
+        <p className="text-muted-foreground">{body}</p>
+      </div>
+    </div>
+  );
+}
+
 export function PublishGateClient({ orgId }: PublishGateClientProps) {
   const t = useTranslations('publishGate');
   const [platform, setPlatform] = useState<PublishGatePlatform>('tiktok');
@@ -104,52 +310,30 @@ export function PublishGateClient({ orgId }: PublishGateClientProps) {
   const postAction = async (body: Record<string, unknown>) => {
     setBusy(true);
     setErrorMsg(null);
-    try {
-      const res = await fetch('/api/publish-gate', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-csrf-token': readCsrfCookie(),
-        },
-        body: JSON.stringify(body),
-      });
-      const data = (await res.json()) as { record?: PublishGateRecord; error?: string };
-      if (!res.ok) {
-        setErrorMsg(data.error ?? `HTTP_${res.status}`);
-        if (data.record) {
-          setRecord(data.record);
-        }
-        return;
-      }
-      if (data.record) {
-        setRecord(data.record);
-      }
-    } catch {
-      setErrorMsg('NETWORK_ERROR');
-    } finally {
-      setBusy(false);
+    const result = await sendPublishGateRequest(body);
+    if (result.error) {
+      setErrorMsg(result.error);
     }
+    if (result.record) {
+      setRecord(result.record);
+    }
+    setBusy(false);
   };
 
-  const buildPayload = () => ({
-    campaignId: `camp_${orgId || 'demo'}`,
-    mediaArtifactId: 'artifact_b2_demo_v1',
-    mediaContentDigest: 'sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
-    mediaDurationSec: 30,
-    platform,
-    destinationAccountId,
-    destinationAccountHandle: `@${destinationAccountId}`,
-    caption,
-    title: platform === 'youtube' ? title : undefined,
-    payloadVersion: 1,
-    publicationMode: 'MOCK_ONLY' as const,
-    compliance,
-  });
+  const currentPayload = () =>
+    buildPublishGatePayload({
+      orgId,
+      platform,
+      destinationAccountId,
+      caption,
+      title,
+      compliance,
+    });
 
   const handleCreate = () =>
     postAction({
       action: 'create',
-      payload: buildPayload(),
+      payload: currentPayload(),
     });
 
   const handleMutate = () => {
@@ -159,7 +343,7 @@ export function PublishGateClient({ orgId }: PublishGateClientProps) {
     return postAction({
       action: 'mutate_payload',
       requestId: record.requestId,
-      payload: buildPayload(),
+      payload: currentPayload(),
     });
   };
 
@@ -173,16 +357,7 @@ export function PublishGateClient({ orgId }: PublishGateClientProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div
-        role="status"
-        className="flex items-start gap-3 rounded-xl border border-border bg-muted/50 p-4 text-sm text-foreground"
-      >
-        <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-        <div>
-          <p className="font-semibold">{t('mockBannerTitle')}</p>
-          <p className="text-muted-foreground">{t('mockBannerBody')}</p>
-        </div>
-      </div>
+      <MockOnlyBanner title={t('mockBannerTitle')} body={t('mockBannerBody')} />
 
       <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
         <h2 className="text-lg font-semibold text-foreground">{t('phaseATitle')}</h2>
@@ -199,13 +374,7 @@ export function PublishGateClient({ orgId }: PublishGateClientProps) {
                 setPlatform(next);
                 setCompliance(defaultComplianceForPlatform(next));
                 setRecord(null);
-                setDestinationAccountId(
-                  next === 'tiktok'
-                    ? 'tt_unaudited_demo_01'
-                    : next === 'youtube'
-                      ? 'yt_channel_demo_01'
-                      : 'ig_business_demo_01',
-                );
+                setDestinationAccountId(defaultAccountIdForPlatform(next));
               }}
               className="rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"
             >
@@ -301,117 +470,12 @@ export function PublishGateClient({ orgId }: PublishGateClientProps) {
       )}
 
       {record && (
-        <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-card-foreground">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">
-              <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
-              {t('phaseBTitle')}
-            </h2>
-            <span className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-semibold text-foreground">
-              {record.state}
-            </span>
-          </div>
-
-          <dl className="grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
-            <div>
-              <dt className="font-medium text-foreground">{t('digestLabel')}</dt>
-              <dd className="break-all font-mono">{record.payloadDigestSha256}</dd>
-            </div>
-            <div>
-              <dt className="font-medium text-foreground">{t('modeLabel')}</dt>
-              <dd className="font-mono">{record.publicationMode}</dd>
-            </div>
-          </dl>
-
-          {record.capabilitySnapshot && record.capabilitySnapshot.blockReasons.length > 0 && (
-            <ul className="list-disc pl-5 text-xs text-destructive">
-              {record.capabilitySnapshot.blockReasons.map((reason) => (
-                <li key={reason}>{reason}</li>
-              ))}
-            </ul>
-          )}
-
-          <div className="flex flex-wrap gap-3">
-            {record.state === 'READY_FOR_REVIEW' && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() =>
-                  postAction({ action: 'submit_for_approval', requestId: record.requestId })
-                }
-                className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
-              >
-                {t('submitForApprovalButton')}
-              </button>
-            )}
-            {record.state === 'AWAITING_HUMAN_APPROVAL' && (
-              <>
-                <button
-                  type="button"
-                  disabled={approveDisabled}
-                  onClick={() =>
-                    postAction({
-                      action: 'approve',
-                      requestId: record.requestId,
-                      approvalNonce: record.approvalNonce,
-                      payloadDigestSha256: record.payloadDigestSha256,
-                      approvalVersion: record.approvalVersion,
-                    })
-                  }
-                  className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
-                >
-                  {t('approveButton')}
-                </button>
-                <button
-                  type="button"
-                  disabled={busy || !record.approvalNonce}
-                  onClick={() =>
-                    postAction({
-                      action: 'reject',
-                      requestId: record.requestId,
-                      approvalNonce: record.approvalNonce,
-                      payloadDigestSha256: record.payloadDigestSha256,
-                      approvalVersion: record.approvalVersion,
-                      rejectionReason: 'REJECTED_IN_UI',
-                    })
-                  }
-                  className="rounded-md border border-border bg-background px-4 py-2 text-sm font-medium text-foreground disabled:opacity-50"
-                >
-                  {t('rejectButton')}
-                </button>
-              </>
-            )}
-            {record.state === 'APPROVED' && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() =>
-                  postAction({
-                    action: 'execute_mock',
-                    requestId: record.requestId,
-                    payloadDigestSha256: record.payloadDigestSha256,
-                  })
-                }
-                className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
-              >
-                {t('executeMockButton')}
-              </button>
-            )}
-          </div>
-
-          {record.mockReceipt && (
-            <div className="flex flex-col gap-1 rounded-lg border border-border bg-muted/40 p-4 text-xs">
-              <p className="flex items-center gap-1.5 font-semibold text-foreground">
-                <CheckCircle2 className="h-4 w-4 text-primary" aria-hidden="true" />
-                {t('receiptTitle')} ({record.mockReceipt.simulatedStatus})
-              </p>
-              <p className="text-muted-foreground">{record.mockReceipt.message}</p>
-              <p className="font-mono text-muted-foreground">
-                {record.mockReceipt.mockReceiptId}
-              </p>
-            </div>
-          )}
-        </section>
+        <PublishGateReviewSection
+          record={record}
+          busy={busy}
+          approveDisabled={approveDisabled}
+          onPostAction={postAction}
+        />
       )}
     </div>
   );

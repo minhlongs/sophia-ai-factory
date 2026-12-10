@@ -8,12 +8,47 @@ interface PodiumRankingsProps {
   topAffiliates: LeaderboardEntry[];
 }
 
+function PodiumEntryDetails({
+  entry,
+  isVi,
+  isChampion,
+}: {
+  entry: LeaderboardEntry;
+  isVi: boolean;
+  isChampion?: boolean;
+}) {
+  const badge = getTierBadge(entry.tier, isVi);
+  const badgeSpacing = isChampion ? 'px-3 py-0.5 mt-1.5' : 'px-2.5 py-0.5 mt-1';
+  const containerMargin = isChampion ? 'mt-5' : 'mt-4';
+  const mrrClass = isChampion ? 'font-bold text-lg text-amber-300' : 'font-bold text-slate-200';
+  const bonusClass = isChampion ? 'font-bold text-lg text-emerald-400' : 'font-bold text-emerald-400';
+
+  return (
+    <>
+      <span className={`text-xs font-semibold rounded-full border ${badgeSpacing} ${badge.bg}`}>
+        {badge.label}
+      </span>
+      <div className={`${containerMargin} w-full border-t border-slate-800 pt-3 flex justify-around text-xs`}>
+        <div>
+          <div className="text-slate-400">{isVi ? 'Doanh số MRR' : 'MRR Vol'}</div>
+          <div className={mrrClass}>${entry.monthlyMrrUsd.toLocaleString()}</div>
+        </div>
+        <div>
+          <div className="text-slate-400">{isVi ? 'Thưởng Thêm' : 'Bonus'}</div>
+          <div className={bonusClass}>+${entry.bonusRewardUsd}</div>
+        </div>
+      </div>
+    </>
+  );
+}
+
 export function PodiumRankings({ isVi, topAffiliates }: PodiumRankingsProps) {
   if (topAffiliates.length === 0) return null;
 
   const top1 = topAffiliates.find((a) => a.rank === 1);
   const top2 = topAffiliates.find((a) => a.rank === 2);
   const top3 = topAffiliates.find((a) => a.rank === 3);
+  const openSlotLabel = isVi ? 'Đang mở' : 'Available';
 
   return (
     <div className="space-y-4">
@@ -32,25 +67,9 @@ export function PodiumRankings({ isVi, topAffiliates }: PodiumRankingsProps) {
             <Medal className="w-8 h-8 text-slate-300" />
           </div>
           <div className="text-lg font-bold text-white">
-            {top2 ? top2.maskedCode : isVi ? 'Đang mở' : 'Available'}
+            {top2 ? top2.maskedCode : openSlotLabel}
           </div>
-          {top2 && (
-            <>
-              <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border mt-1 ${getTierBadge(top2.tier, isVi).bg}`}>
-                {getTierBadge(top2.tier, isVi).label}
-              </span>
-              <div className="mt-4 w-full border-t border-slate-800 pt-3 flex justify-around text-xs">
-                <div>
-                  <div className="text-slate-400">{isVi ? 'Doanh số MRR' : 'MRR Vol'}</div>
-                  <div className="font-bold text-slate-200">${top2.monthlyMrrUsd.toLocaleString()}</div>
-                </div>
-                <div>
-                  <div className="text-slate-400">{isVi ? 'Thưởng Thêm' : 'Bonus'}</div>
-                  <div className="font-bold text-emerald-400">+${top2.bonusRewardUsd}</div>
-                </div>
-              </div>
-            </>
-          )}
+          {top2 && <PodiumEntryDetails entry={top2} isVi={isVi} />}
         </div>
 
         {/* Rank 1 - Champion */}
@@ -63,25 +82,9 @@ export function PodiumRankings({ isVi, topAffiliates }: PodiumRankingsProps) {
             <Trophy className="w-10 h-10 text-slate-950" />
           </div>
           <div className="text-xl font-extrabold text-white">
-            {top1 ? top1.maskedCode : isVi ? 'Đang mở' : 'Available'}
+            {top1 ? top1.maskedCode : openSlotLabel}
           </div>
-          {top1 && (
-            <>
-              <span className={`text-xs font-semibold px-3 py-0.5 rounded-full border mt-1.5 ${getTierBadge(top1.tier, isVi).bg}`}>
-                {getTierBadge(top1.tier, isVi).label}
-              </span>
-              <div className="mt-5 w-full border-t border-slate-800 pt-3 flex justify-around text-xs">
-                <div>
-                  <div className="text-slate-400">{isVi ? 'Doanh số MRR' : 'MRR Vol'}</div>
-                  <div className="font-bold text-lg text-amber-300">${top1.monthlyMrrUsd.toLocaleString()}</div>
-                </div>
-                <div>
-                  <div className="text-slate-400">{isVi ? 'Thưởng Thêm' : 'Bonus'}</div>
-                  <div className="font-bold text-lg text-emerald-400">+${top1.bonusRewardUsd}</div>
-                </div>
-              </div>
-            </>
-          )}
+          {top1 && <PodiumEntryDetails entry={top1} isVi={isVi} isChampion />}
         </div>
 
         {/* Rank 3 - Bronze */}
@@ -93,25 +96,9 @@ export function PodiumRankings({ isVi, topAffiliates }: PodiumRankingsProps) {
             <Award className="w-8 h-8 text-amber-600" />
           </div>
           <div className="text-lg font-bold text-white">
-            {top3 ? top3.maskedCode : isVi ? 'Đang mở' : 'Available'}
+            {top3 ? top3.maskedCode : openSlotLabel}
           </div>
-          {top3 && (
-            <>
-              <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border mt-1 ${getTierBadge(top3.tier, isVi).bg}`}>
-                {getTierBadge(top3.tier, isVi).label}
-              </span>
-              <div className="mt-4 w-full border-t border-slate-800 pt-3 flex justify-around text-xs">
-                <div>
-                  <div className="text-slate-400">{isVi ? 'Doanh số MRR' : 'MRR Vol'}</div>
-                  <div className="font-bold text-slate-200">${top3.monthlyMrrUsd.toLocaleString()}</div>
-                </div>
-                <div>
-                  <div className="text-slate-400">{isVi ? 'Thưởng Thêm' : 'Bonus'}</div>
-                  <div className="font-bold text-emerald-400">+${top3.bonusRewardUsd}</div>
-                </div>
-              </div>
-            </>
-          )}
+          {top3 && <PodiumEntryDetails entry={top3} isVi={isVi} />}
         </div>
       </div>
     </div>

@@ -13,6 +13,25 @@ interface Props {
   locale: string;
 }
 
+const STATUS_LABELS_VI: Record<string, string> = {
+  completed: 'Hoàn thành',
+  failed: 'Thất bại',
+  running: 'Đang chạy',
+};
+
+const STATUS_LABELS_EN: Record<string, string> = {
+  completed: 'Completed',
+  failed: 'Failed',
+  running: 'Running',
+};
+
+function getStatusLabel(status: string, locale: string): string {
+  if (locale === 'vi') {
+    return STATUS_LABELS_VI[status] ?? 'Chờ xử lý';
+  }
+  return STATUS_LABELS_EN[status] ?? 'Queued';
+}
+
 export function WorkflowStatusBanner({ status, locale }: Props) {
   const isRunning = status === 'running';
   const isTerminal = ['completed', 'failed'].includes(status);
@@ -22,21 +41,7 @@ export function WorkflowStatusBanner({ status, locale }: Props) {
       <span
         className={`text-sm font-medium px-3 py-1 rounded-full ${classForStatus(status)}`}
       >
-        {locale === 'vi'
-          ? status === 'completed'
-            ? 'Hoàn thành'
-            : status === 'failed'
-              ? 'Thất bại'
-              : status === 'running'
-                ? 'Đang chạy'
-                : 'Chờ xử lý'
-          : status === 'completed'
-            ? 'Completed'
-            : status === 'failed'
-              ? 'Failed'
-              : status === 'running'
-                ? 'Running'
-                : 'Queued'}
+        {getStatusLabel(status, locale)}
       </span>
       {isRunning && (
         <span className="material-symbols-outlined text-base text-primary motion-safe:animate-spin">

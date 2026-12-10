@@ -7,6 +7,23 @@ import { AgentToolName } from '../tool-registry';
 import type { SseEvent } from '../types';
 import type { ParsedToolCall } from './types';
 
+function tryParseToolUseBlock(
+  data: unknown,
+): { id: string; name: string; input: Record<string, unknown> } | null {
+  if (typeof data !== 'string' || !/"type"\s*:\s*"tool_use"/.test(data)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(data) as { id?: string; name?: string; input?: Record<string, unknown> };
+    if (parsed.id && parsed.name) {
+      return { id: parsed.id, name: parsed.name, input: parsed.input ?? {} };
+    }
+  } catch {
+    // Partial JSON — will be completed in subsequent chunks
+  }
+  return null;
+}
+
 /**
  * Parse tool_use content blocks from Anthropic SSE events.
  * Extracts tool calls from content_block_start + content_block_delta events.
@@ -26,14 +43,10 @@ export function parseToolCallsFromEvents(events: SseEvent[]): ParsedToolCall[] {
     }
 
     // Also parse from raw Anthropic content_block events if present in token stream
-    if (event.type === 'token' && typeof event.data === 'string' && /"type"\s*:\s*"tool_use"/.test(event.data)) {
-      try {
-        const parsed = JSON.parse(event.data) as { id?: string; name?: string; input?: Record<string, unknown> };
-        if (parsed.id && parsed.name) {
-          pendingBlocks.set(parsed.id, { name: parsed.name, input: parsed.input ?? {} });
-        }
-      } catch {
-        // Partial JSON — will be completed in subsequent chunks
+    if (event.type === 'token') {
+      const block = tryParseToolUseBlock(event.data);
+      if (block) {
+        pendingBlocks.set(block.id, { name: block.name, input: block.input });
       }
     }
   }

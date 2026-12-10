@@ -29,6 +29,31 @@ export interface ChannelCredentialCardProps {
   isPending?: boolean;
 }
 
+const CHANNEL_CARD_COPY = {
+  vi: {
+    notLinked: 'Chưa liên kết',
+    dailyQuota: 'Hạn mức hôm nay',
+    renewalLabel: 'Hạn kết nối:',
+    notConnected: 'Chưa kết nối',
+    reconnect: 'Kết nối lại',
+    settings: 'Cài đặt kênh',
+    pauseTitle: 'Tạm dừng đăng bài cho kênh này',
+    resume: 'Mở lại',
+    pause: 'Tạm dừng',
+  },
+  en: {
+    notLinked: 'Not connected',
+    dailyQuota: 'Daily Quota',
+    renewalLabel: 'Renewal:',
+    notConnected: 'N/A',
+    reconnect: 'Reconnect',
+    settings: 'Channel Settings',
+    pauseTitle: 'Pause publishing for this channel',
+    resume: 'Resume',
+    pause: 'Pause',
+  },
+} as const;
+
 export function ChannelCredentialCard({
   locale: localeProp,
   channel: ch,
@@ -38,12 +63,18 @@ export function ChannelCredentialCard({
 }: ChannelCredentialCardProps) {
   const contextLocale = useSocialPublisherLocale();
   const locale = localeProp ?? contextLocale;
-  const isVi = locale === 'vi';
+  const copy = CHANNEL_CARD_COPY[locale === 'vi' ? 'vi' : 'en'];
   const meta = PLATFORM_META[ch.platform];
   const quotaPct = Math.min(
     100,
     Math.round((ch.dailyPostsUsed / Math.max(1, ch.dailyPostsMax)) * 100),
   );
+  const renewalText = ch.connected
+    ? formatExpiryDays(ch.tokenExpiresAt, locale)
+    : copy.notConnected;
+  const killSwitchClass = ch.killSwitchActive
+    ? 'bg-error-container text-on-error-container border-error/40 hover:bg-error-container/90'
+    : 'bg-surface-container-low text-error border-error/40 hover:bg-error-container hover:text-on-error-container';
 
   return (
     <div className="flex flex-col justify-between p-4 rounded-xl bg-surface-container border border-outline-variant/25 transition-colors hover:border-outline-variant/50 font-body">
@@ -56,7 +87,7 @@ export function ChannelCredentialCard({
         </div>
         <div>
           <h4 className="font-headline text-sm font-bold text-on-surface truncate">
-            {ch.channelName || (isVi ? 'Chưa liên kết' : 'Not connected')}
+            {ch.channelName || copy.notLinked}
           </h4>
           <p className="text-[11px] text-on-surface-variant font-mono truncate">
             ID: {ch.channelId}
@@ -67,7 +98,7 @@ export function ChannelCredentialCard({
       <div className="my-4 space-y-3 pt-3 border-t border-outline-variant/25 text-xs">
         <div className="space-y-1">
           <div className="flex justify-between text-on-surface-variant font-medium text-[11px]">
-            <span>{isVi ? 'Hạn mức hôm nay' : 'Daily Quota'}</span>
+            <span>{copy.dailyQuota}</span>
             <span className="font-mono text-on-surface">
               {ch.dailyPostsUsed} / {ch.dailyPostsMax}
             </span>
@@ -82,16 +113,8 @@ export function ChannelCredentialCard({
           </div>
         </div>
         <div className="flex justify-between items-center text-[11px]">
-          <span className="text-on-surface-variant">
-            {isVi ? 'Hạn kết nối:' : 'Renewal:'}
-          </span>
-          <span className="font-mono font-semibold text-on-surface">
-            {ch.connected
-              ? formatExpiryDays(ch.tokenExpiresAt, locale)
-              : isVi
-                ? 'Chưa kết nối'
-                : 'N/A'}
-          </span>
+          <span className="text-on-surface-variant">{copy.renewalLabel}</span>
+          <span className="font-mono font-semibold text-on-surface">{renewalText}</span>
         </div>
       </div>
 
@@ -104,7 +127,7 @@ export function ChannelCredentialCard({
             className="flex-1 min-h-[44px] flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-medium border border-outline-variant/25 bg-surface-container-low hover:bg-surface-container-high text-on-surface transition-colors disabled:opacity-50"
           >
             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{isVi ? 'Kết nối lại' : 'Reconnect'}</span>
+            <span>{copy.reconnect}</span>
           </button>
         ) : (
           <Link
@@ -112,7 +135,7 @@ export function ChannelCredentialCard({
             className="flex-1 min-h-[44px] flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-xs font-medium border border-outline-variant/25 bg-surface-container-low hover:bg-surface-container-high text-on-surface transition-colors"
           >
             <Settings className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{isVi ? 'Cài đặt kênh' : 'Channel Settings'}</span>
+            <span>{copy.settings}</span>
           </Link>
         )}
 
@@ -120,27 +143,11 @@ export function ChannelCredentialCard({
           type="button"
           disabled={isPending}
           onClick={() => onToggleKillSwitch?.(ch.channelId, ch.killSwitchActive)}
-          className={`min-h-[44px] flex items-center justify-center gap-1.5 py-2 px-3.5 rounded-full text-xs font-semibold border transition-colors disabled:opacity-50 ${
-            ch.killSwitchActive
-              ? 'bg-error-container text-on-error-container border-error/40 hover:bg-error-container/90'
-              : 'bg-surface-container-low text-error border-error/40 hover:bg-error-container hover:text-on-error-container'
-          }`}
-          title={
-            isVi
-              ? 'Tạm dừng đăng bài cho kênh này'
-              : 'Pause publishing for this channel'
-          }
+          className={`min-h-[44px] flex items-center justify-center gap-1.5 py-2 px-3.5 rounded-full text-xs font-semibold border transition-colors disabled:opacity-50 ${killSwitchClass}`}
+          title={copy.pauseTitle}
         >
           <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>
-            {ch.killSwitchActive
-              ? isVi
-                ? 'Mở lại'
-                : 'Resume'
-              : isVi
-                ? 'Tạm dừng'
-                : 'Pause'}
-          </span>
+          <span>{ch.killSwitchActive ? copy.resume : copy.pause}</span>
         </button>
       </div>
     </div>

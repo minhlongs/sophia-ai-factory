@@ -81,197 +81,140 @@ const FEEDBACK_COPY: Record<
   },
 };
 
-export function BrandDomainsConsole({
-  initialData,
-  isMobile,
-  locale,
-  embedded,
-}: BrandDomainsConsoleProps = {}) {
-  const t = useTranslations('adminDomains');
-  const router = useRouter();
-  const effectiveLocale: BrandDomainsLocale = locale ?? initialData?.locale ?? 'vi';
-  const copy = FEEDBACK_COPY[effectiveLocale];
-  const isEmbedded = embedded ?? Boolean(initialData);
-
-  const [data, setData] = useState<RegistryResponse | null>(() =>
-    initialData
-      ? {
-          technicalIdentity: initialData.technicalIdentity,
-          staticAllowedHosts: initialData.staticAllowedHosts,
-          domains: initialData.domains,
-          auditEvents: initialData.auditEvents,
-        }
-      : null,
-  );
-  const [loading, setLoading] = useState(!initialData);
-  const [busyState, setBusyState] = useState<{
-    domainId: string;
-    action: DomainActionType | 'check';
-  } | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [registerFeedback, setRegisterFeedback] = useState<DomainCardFeedback | null>(null);
-  const [domainFeedback, setDomainFeedback] = useState<
-    Record<string, DomainCardFeedback | undefined>
-  >({});
-
-  const [hostname, setHostname] = useState('');
-  const [zoneId, setZoneId] = useState('');
-  const [tenantId, setTenantId] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-
-  const loadRegistry = useCallback(async () => {
-    setLoadError(null);
-    try {
-      const res = await fetch('/api/admin/domains', { cache: 'no-store' });
-      const json = (await res.json().catch(() => ({}))) as Partial<RegistryResponse>;
-      if (!res.ok || !json.technicalIdentity) {
-        setLoadError(json.error || t('loadError'));
-      } else {
-        setData({
-          technicalIdentity: json.technicalIdentity,
-          staticAllowedHosts: json.staticAllowedHosts ?? [],
-          domains: json.domains ?? [],
-          auditEvents: json.auditEvents ?? [],
-        });
-      }
-    } catch {
-      setLoadError(t('loadError'));
-    } finally {
-      setLoading(false);
+async function sendDomainMutation(
+  url: string,
+  method: 'POST' | 'PATCH',
+  payload: Record<string, unknown>,
+  fallbackError: string,
+  networkError: string,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  try {
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
+      body: JSON.stringify(payload),
+    });
+    const json = (await res.json().catch(() => ({}))) as ActionResultPayload;
+    if (!res.ok) {
+      return { ok: false, message: json.error || fallbackError };
     }
-  }, [t]);
-
-  useEffect(() => {
-    if (!initialData) {
-      void loadRegistry();
-    }
-  }, [initialData, loadRegistry]);
-
-  async function handleRegister(e: React.FormEvent) {
-    e.preventDefault();
-    if (!hostname.trim()) return;
-    setSubmitting(true);
-    setRegisterFeedback(null);
-    try {
-      const res = await fetch('/api/admin/domains', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
-        body: JSON.stringify({
-          hostname: hostname.trim(),
-          cloudflareZoneId: zoneId.trim() || undefined,
-          tenantId: tenantId.trim() || undefined,
-        }),
-      });
-      const json = (await res.json().catch(() => ({}))) as ActionResultPayload;
-      if (!res.ok) {
-        setRegisterFeedback({
-          type: 'error',
-          message: json.error || t('loadError'),
-        });
-      } else {
-        setHostname('');
-        setZoneId('');
-        setTenantId('');
-        setRegisterFeedback({ type: 'success', message: copy.registerSuccess });
-        await loadRegistry();
-        router.refresh();
-      }
-    } catch {
-      setRegisterFeedback({ type: 'error', message: copy.networkError });
-    } finally {
-      setSubmitting(false);
-    }
+    return { ok: true };
+  } catch {
+    return { ok: false, message: networkError };
   }
+}
 
-  async function handleToggleCheck(
+async function fetchDomainRegistry(
+  fallbackError: string,
+): Promise<{ ok: true; data: RegistryResponse } | { ok: false; message: string }> {
+  try {
+    const res = await fetch('/api/admin/domains', { cache: 'no-store' });
+    const json = (await res.json().catch(() => ({}))) as Partial<RegistryResponse>;
+    if (!res.ok || !json.technicalIdentity) {
+      return { ok: false, message: json.error || fallbackError };
+    }
+    return {
+      ok: true,
+      data: {
+        technicalIdentity: json.technicalIdentity,
+        staticAllowedHosts: json.staticAllowedHosts ?? [],
+        domains: json.domains ?? [],
+        auditEvents: json.auditEvents ?? [],
+      },
+    };
+  } catch {
+    return { ok: false, message: fallbackError };
+  }
+}
+
+interface BrandDomainsListSectionProps {
+  title: string;
+  emptyLabel: string;
+  domains: BrandDomainIdentity[];
+  busyState: { domainId: string; action: DomainActionType | 'check' } | null;
+  domainFeedback: Record<string, DomainCardFeedback | undefined>;
+  isMobile?: boolean;
+  locale: BrandDomainsLocale;
+  onToggleCheck: (
     domainId: string,
     key: keyof BrandDomainReadinessChecks,
     value: boolean,
-  ) {
-    setBusyState({ domainId, action: 'check' });
-    setDomainFeedback((prev) => ({ ...prev, [domainId]: undefined }));
-    try {
-      const res = await fetch(`/api/admin/domains/${domainId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
-        body: JSON.stringify({ action: 'update_checks', checks: { [key]: value } }),
-      });
-      const json = (await res.json().catch(() => ({}))) as ActionResultPayload;
-      if (!res.ok) {
-        setDomainFeedback((prev) => ({
-          ...prev,
-          [domainId]: { type: 'error', message: json.error || t('loadError') },
-        }));
-      } else {
-        setDomainFeedback((prev) => ({
-          ...prev,
-          [domainId]: { type: 'success', message: copy.checkUpdated },
-        }));
-        await loadRegistry();
-        router.refresh();
-      }
-    } catch {
-      setDomainFeedback((prev) => ({
-        ...prev,
-        [domainId]: { type: 'error', message: copy.networkError },
-      }));
-    } finally {
-      setBusyState(null);
-    }
-  }
+  ) => Promise<void>;
+  onAction: (domainId: string, action: DomainActionType) => Promise<void>;
+}
 
-  async function handleAction(domainId: string, action: DomainActionType) {
-    setBusyState({ domainId, action });
-    setDomainFeedback((prev) => ({ ...prev, [domainId]: undefined }));
-    const successMessages: Record<DomainActionType, string> = {
-      verify: copy.verifySuccess,
-      activate: copy.activateSuccess,
-      suspend: copy.suspendSuccess,
-      rollback: copy.rollbackSuccess,
-    };
-
-    try {
-      const res = await fetch(`/api/admin/domains/${domainId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
-        body: JSON.stringify({ action }),
-      });
-      const json = (await res.json().catch(() => ({}))) as ActionResultPayload;
-      if (!res.ok) {
-        setDomainFeedback((prev) => ({
-          ...prev,
-          [domainId]: { type: 'error', message: json.error || t('loadError') },
-        }));
-      } else {
-        setDomainFeedback((prev) => ({
-          ...prev,
-          [domainId]: { type: 'success', message: successMessages[action] },
-        }));
-        await loadRegistry();
-        router.refresh();
-      }
-    } catch {
-      setDomainFeedback((prev) => ({
-        ...prev,
-        [domainId]: { type: 'error', message: copy.networkError },
-      }));
-    } finally {
-      setBusyState(null);
-    }
-  }
-
-  if (loading) {
-    return <p className="text-sm text-on-surface-variant">{t('loading')}</p>;
-  }
-
+function BrandDomainsListSection({
+  title,
+  emptyLabel,
+  domains,
+  busyState,
+  domainFeedback,
+  isMobile,
+  locale,
+  onToggleCheck,
+  onAction,
+}: BrandDomainsListSectionProps) {
   return (
-    <div className="space-y-6">
+    <section className="space-y-3">
+      <h2 className="font-headline text-sm font-semibold text-on-surface">{title}</h2>
+      {domains.length === 0 ? (
+        <p className="text-sm text-on-surface-variant">{emptyLabel}</p>
+      ) : (
+        domains.map((domain) => (
+          <DomainReadinessPanel
+            key={domain.id}
+            domain={domain}
+            busy={busyState?.domainId === domain.id}
+            activeAction={busyState?.domainId === domain.id ? busyState.action : null}
+            feedback={domainFeedback[domain.id] ?? null}
+            isMobile={isMobile}
+            locale={locale}
+            onToggleCheck={onToggleCheck}
+            onAction={onAction}
+          />
+        ))
+      )}
+    </section>
+  );
+}
+
+function toRegistryState(initialData?: BrandDomainsInitialData): RegistryResponse | null {
+  if (!initialData) return null;
+  return {
+    technicalIdentity: initialData.technicalIdentity,
+    staticAllowedHosts: initialData.staticAllowedHosts,
+    domains: initialData.domains,
+    auditEvents: initialData.auditEvents,
+  };
+}
+
+interface BrandDomainsHeaderSectionProps {
+  isEmbedded: boolean;
+  title: string;
+  subtitle: string;
+  loadError: string | null;
+  data: RegistryResponse | null;
+  noticeTitle: string;
+  noticeBody: string;
+}
+
+function BrandDomainsHeaderSection({
+  isEmbedded,
+  title,
+  subtitle,
+  loadError,
+  data,
+  noticeTitle,
+  noticeBody,
+}: BrandDomainsHeaderSectionProps) {
+  return (
+    <>
       {!isEmbedded && (
         <header className="space-y-1">
           <h2 className="font-headline text-xl font-semibold tracking-tight text-on-surface">
-            {t('title')}
+            {title}
           </h2>
-          <p className="text-sm text-on-surface-variant">{t('subtitle')}</p>
+          <p className="text-sm text-on-surface-variant">{subtitle}</p>
         </header>
       )}
 
@@ -292,9 +235,163 @@ export function BrandDomainsConsole({
       )}
 
       <section className="rounded-2xl border border-tertiary/30 bg-tertiary-container/60 p-4 text-xs text-on-tertiary-container">
-        <p className="font-semibold">{t('externalNoticeTitle')}</p>
-        <p className="mt-1">{t('externalNoticeBody')}</p>
+        <p className="font-semibold">{noticeTitle}</p>
+        <p className="mt-1">{noticeBody}</p>
       </section>
+    </>
+  );
+}
+
+export function BrandDomainsConsole({
+  initialData,
+  isMobile,
+  locale,
+  embedded,
+}: BrandDomainsConsoleProps = {}) {
+  const t = useTranslations('adminDomains');
+  const router = useRouter();
+  const effectiveLocale: BrandDomainsLocale = locale ?? initialData?.locale ?? 'vi';
+  const copy = FEEDBACK_COPY[effectiveLocale];
+  const isEmbedded = embedded ?? Boolean(initialData);
+
+  const [data, setData] = useState<RegistryResponse | null>(() => toRegistryState(initialData));
+  const [loading, setLoading] = useState(!initialData);
+  const [busyState, setBusyState] = useState<{
+    domainId: string;
+    action: DomainActionType | 'check';
+  } | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [registerFeedback, setRegisterFeedback] = useState<DomainCardFeedback | null>(null);
+  const [domainFeedback, setDomainFeedback] = useState<
+    Record<string, DomainCardFeedback | undefined>
+  >({});
+
+  const [hostname, setHostname] = useState('');
+  const [zoneId, setZoneId] = useState('');
+  const [tenantId, setTenantId] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const loadRegistry = useCallback(async () => {
+    setLoadError(null);
+    const result = await fetchDomainRegistry(t('loadError'));
+    if (!result.ok) {
+      setLoadError(result.message);
+    } else {
+      setData(result.data);
+    }
+    setLoading(false);
+  }, [t]);
+
+  useEffect(() => {
+    if (!initialData) {
+      void loadRegistry();
+    }
+  }, [initialData, loadRegistry]);
+
+  async function handleRegister(e: React.FormEvent) {
+    e.preventDefault();
+    if (!hostname.trim()) return;
+    setSubmitting(true);
+    setRegisterFeedback(null);
+    try {
+      const result = await sendDomainMutation(
+        '/api/admin/domains',
+        'POST',
+        {
+          hostname: hostname.trim(),
+          cloudflareZoneId: zoneId.trim() || undefined,
+          tenantId: tenantId.trim() || undefined,
+        },
+        t('loadError'),
+        copy.networkError,
+      );
+      if (!result.ok) {
+        setRegisterFeedback({ type: 'error', message: result.message });
+      } else {
+        setHostname('');
+        setZoneId('');
+        setTenantId('');
+        setRegisterFeedback({ type: 'success', message: copy.registerSuccess });
+        await loadRegistry();
+        router.refresh();
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function runDomainPatch(
+    domainId: string,
+    busyAction: DomainActionType | 'check',
+    payload: Record<string, unknown>,
+    successMessage: string,
+  ) {
+    setBusyState({ domainId, action: busyAction });
+    setDomainFeedback((prev) => ({ ...prev, [domainId]: undefined }));
+    try {
+      const result = await sendDomainMutation(
+        `/api/admin/domains/${domainId}`,
+        'PATCH',
+        payload,
+        t('loadError'),
+        copy.networkError,
+      );
+      if (!result.ok) {
+        setDomainFeedback((prev) => ({
+          ...prev,
+          [domainId]: { type: 'error', message: result.message },
+        }));
+      } else {
+        setDomainFeedback((prev) => ({
+          ...prev,
+          [domainId]: { type: 'success', message: successMessage },
+        }));
+        await loadRegistry();
+        router.refresh();
+      }
+    } finally {
+      setBusyState(null);
+    }
+  }
+
+  async function handleToggleCheck(
+    domainId: string,
+    key: keyof BrandDomainReadinessChecks,
+    value: boolean,
+  ) {
+    await runDomainPatch(
+      domainId,
+      'check',
+      { action: 'update_checks', checks: { [key]: value } },
+      copy.checkUpdated,
+    );
+  }
+
+  async function handleAction(domainId: string, action: DomainActionType) {
+    const successMessages: Record<DomainActionType, string> = {
+      verify: copy.verifySuccess,
+      activate: copy.activateSuccess,
+      suspend: copy.suspendSuccess,
+      rollback: copy.rollbackSuccess,
+    };
+    await runDomainPatch(domainId, action, { action }, successMessages[action]);
+  }
+
+  if (loading) {
+    return <p className="text-sm text-on-surface-variant">{t('loading')}</p>;
+  }
+
+  return (
+    <div className="space-y-6">
+      <BrandDomainsHeaderSection
+        isEmbedded={isEmbedded}
+        title={t('title')}
+        subtitle={t('subtitle')}
+        loadError={loadError}
+        data={data}
+        noticeTitle={t('externalNoticeTitle')}
+        noticeBody={t('externalNoticeBody')}
+      />
 
       <RegisterDomainForm
         hostname={hostname}
@@ -317,30 +414,17 @@ export function BrandDomainsConsole({
         onSubmit={(e) => void handleRegister(e)}
       />
 
-      <section className="space-y-3">
-        <h2 className="font-headline text-sm font-semibold text-on-surface">
-          {t('domainsTitle')}
-        </h2>
-        {!data || data.domains.length === 0 ? (
-          <p className="text-sm text-on-surface-variant">{t('emptyDomains')}</p>
-        ) : (
-          data.domains.map((domain) => (
-            <DomainReadinessPanel
-              key={domain.id}
-              domain={domain}
-              busy={busyState?.domainId === domain.id}
-              activeAction={
-                busyState?.domainId === domain.id ? busyState.action : null
-              }
-              feedback={domainFeedback[domain.id] ?? null}
-              isMobile={isMobile}
-              locale={effectiveLocale}
-              onToggleCheck={handleToggleCheck}
-              onAction={handleAction}
-            />
-          ))
-        )}
-      </section>
+      <BrandDomainsListSection
+        title={t('domainsTitle')}
+        emptyLabel={t('emptyDomains')}
+        domains={data?.domains ?? []}
+        busyState={busyState}
+        domainFeedback={domainFeedback}
+        isMobile={isMobile}
+        locale={effectiveLocale}
+        onToggleCheck={handleToggleCheck}
+        onAction={handleAction}
+      />
 
       <AuditEventsSection events={data?.auditEvents ?? []} locale={effectiveLocale} />
     </div>
