@@ -22,6 +22,81 @@ export {
   type ApiKeyAuthResult,
 } from "./api-key-auth-helpers";
 
+function handleAuthDbError(logMessage: string, err: unknown): ApiKeyAuthResult {
+  const error = err instanceof Error ? err : new Error(String(err));
+  logger.error(logMessage, error);
+  void forwardToSentry({
+    level: "error",
+    message: "[ApiKeyAuth] db_unreachable",
+    tags: { "auth.error_type": "db_unreachable" },
+    extra: { errorMessage: error.message },
+  });
+  return {
+    valid: false,
+    error: "Authentication error",
+    errorType: "db_unreachable",
+  };
+}
+
+async function validateSessionFallback(): Promise<ApiKeyAuthResult> {
+  try {
+    const user = await getCurrentUser();
+    if (user) {
+      return { valid: true, userId: user.id, authKind: 'session' };
+    }
+  } catch (err) {
+    return handleAuthDbError("[ApiKeyAuth] Session fallback error", err);
+  }
+  return {
+    valid: false,
+    error:
+      "Missing API key. Provide Authorization: Bearer <key> header or authenticate via session.",
+    errorType: "missing_credentials",
+  };
+}
+
+function validateApiKeyRow(data: ApiKeyRow | null): ApiKeyAuthResult {
+  if (!data) {
+    void forwardToSentry({
+      level: "warning",
+      message: "[ApiKeyAuth] invalid_key",
+      tags: { "auth.error_type": "invalid_key" },
+    });
+    return {
+      valid: false,
+      error: "Invalid API key",
+      errorType: "invalid_key",
+    };
+  }
+
+  if (!data.is_active) {
+    void forwardToSentry({
+      level: "warning",
+      message: "[ApiKeyAuth] inactive key",
+      tags: { "auth.error_type": "inactive" },
+    });
+    return {
+      valid: false,
+      error: "API key is inactive",
+      errorType: "inactive",
+    };
+  }
+
+  if (data.expires_at && Date.now() >= new Date(data.expires_at).getTime()) {
+    return {
+      valid: false,
+      error: "API key has expired",
+      errorType: "inactive",
+    };
+  }
+
+  if (!data.user_id) {
+    return { valid: false, error: 'API key has no user principal', errorType: 'invalid_key' };
+  }
+
+  return { valid: true, userId: data.user_id, orgId: data.org_id, apiKeyId: data.id, authKind: 'api_key' };
+}
+
 /**
  * Validate API key from Authorization header or x-api-key header.
  * If neither header is present, falls back to Better Auth session cookie.
@@ -34,34 +109,7 @@ export async function validateMissionApiKey(
   const rawKey = extractRawApiKey(authHeader, xApiKey);
 
   if (!rawKey) {
-    try {
-      const user = await getCurrentUser();
-      if (user) {
-        return { valid: true, userId: user.id, authKind: 'session' };
-      }
-    } catch (err) {
-      logger.error(
-        "[ApiKeyAuth] Session fallback error",
-        err instanceof Error ? err : new Error(String(err)),
-      );
-      void forwardToSentry({
-        level: "error",
-        message: "[ApiKeyAuth] db_unreachable",
-        tags: { "auth.error_type": "db_unreachable" },
-        extra: { errorMessage: err instanceof Error ? err.message : String(err) },
-      });
-      return {
-        valid: false,
-        error: "Authentication error",
-        errorType: "db_unreachable",
-      };
-    }
-    return {
-      valid: false,
-      error:
-        "Missing API key. Provide Authorization: Bearer <key> header or authenticate via session.",
-      errorType: "missing_credentials",
-    };
+    return validateSessionFallback();
   }
 
   try {
@@ -83,54 +131,8 @@ export async function validateMissionApiKey(
       .eq("key_hash", keyHash)
       .single()) as { data: ApiKeyRow | null; error: unknown };
 
-    if (!data) {
-      void forwardToSentry({
-        level: "warning",
-        message: "[ApiKeyAuth] invalid_key",
-        tags: { "auth.error_type": "invalid_key" },
-      });
-      return {
-        valid: false,
-        error: "Invalid API key",
-        errorType: "invalid_key",
-      };
-    }
-
-    if (!data.is_active) {
-      void forwardToSentry({
-        level: "warning",
-        message: "[ApiKeyAuth] inactive key",
-        tags: { "auth.error_type": "inactive" },
-      });
-      return {
-        valid: false,
-        error: "API key is inactive",
-        errorType: "inactive",
-      };
-    }
-
-    if (data.expires_at && Date.now() >= new Date(data.expires_at).getTime()) {
-      return {
-        valid: false,
-        error: "API key has expired",
-        errorType: "inactive",
-      };
-    }
-    if (!data.user_id) return { valid:false,error:'API key has no user principal',errorType:'invalid_key' };
-    return { valid: true, userId: data.user_id, orgId: data.org_id, apiKeyId:data.id, authKind:'api_key' };
+    return validateApiKeyRow(data);
   } catch (err) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    logger.error("[ApiKeyAuth] Validation error", error);
-    void forwardToSentry({
-      level: "error",
-      message: "[ApiKeyAuth] db_unreachable",
-      tags: { "auth.error_type": "db_unreachable" },
-      extra: { errorMessage: error.message },
-    });
-    return {
-      valid: false,
-      error: "Authentication error",
-      errorType: "db_unreachable",
-    };
+    return handleAuthDbError("[ApiKeyAuth] Validation error", err);
   }
 }

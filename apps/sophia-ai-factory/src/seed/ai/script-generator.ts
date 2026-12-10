@@ -32,6 +32,45 @@ export function registerApiKeyResolver(resolver: ApiKeyResolver | null): void {
   globalApiKeyResolver = resolver;
 }
 
+async function parseAndValidateLlmScript(
+  content: string,
+  deps: ScriptGenDeps | undefined,
+  durationSec: number | undefined,
+  baseUsage: Record<string, unknown>,
+  responseTimeMs: number,
+): Promise<ScriptOutput> {
+  let parsed: unknown;
+  try {
+    parsed = parseScriptJsonFromLlm(content);
+  } catch {
+    await deps?.trackUsage?.({
+      ...baseUsage,
+      errorMessage: 'JSON parse failed',
+      responseTimeMs,
+      creditsUsed: 0,
+    });
+    throw new Error('Invalid JSON from LLM');
+  }
+
+  try {
+    return validateParsedScriptStructure(parsed, {
+      minScenes: deps?.minScenes,
+      targetDurationSec: durationSec,
+    });
+  } catch (validationError) {
+    await deps?.trackUsage?.({
+      ...baseUsage,
+      errorMessage:
+        validationError instanceof Error
+          ? validationError.message
+          : 'Invalid script structure',
+      responseTimeMs,
+      creditsUsed: 0,
+    });
+    throw validationError;
+  }
+}
+
 /**
  * Generates a video script using OpenRouter via resilient client.
  * Falls back to mock if API key is not configured.
@@ -56,9 +95,8 @@ export async function generateScript(input: GenerateScriptInput, deps?: ScriptGe
 
   const context = deps?.getUsageContext?.();
   const finalUserId = userId || context?.userId || 'unknown';
-  const finalLicenseKey = licenseKey || '';
   const finalLicenseNonce = licenseNonce || context?.licenseNonce || 'unknown';
-  const licenseKeyHash = deps?.hashLicenseKey?.(finalLicenseKey || 'unknown') || 'unknown';
+  const licenseKeyHash = deps?.hashLicenseKey?.(licenseKey || 'unknown') || 'unknown';
 
   const resolvedUserId = finalUserId === 'unknown' ? null : finalUserId;
   const resolveKey = deps?.resolveUserApiKey ?? globalApiKeyResolver;
@@ -71,32 +109,40 @@ export async function generateScript(input: GenerateScriptInput, deps?: ScriptGe
 
   if (!apiKey) {
     const mockResult = generateMockScript(topic, audience);
-    if (deps?.trackUsage) {
-      await deps.trackUsage({
-        userId: finalUserId,
-        licenseKeyHash: 'mock',
-        licenseNonce: finalLicenseNonce,
-        service: 'openrouter',
-        endpoint: '/mock',
-        action: 'chat_completion_mock',
-        creditsUsed: 1,
-        tierAtRequest: tier,
-        statusCode: 200,
-        responseTimeMs: stopTimer?.(),
-      });
-    }
+    await deps?.trackUsage?.({
+      userId: finalUserId,
+      licenseKeyHash: 'mock',
+      licenseNonce: finalLicenseNonce,
+      service: 'openrouter',
+      endpoint: '/mock',
+      action: 'chat_completion_mock',
+      creditsUsed: 1,
+      tierAtRequest: tier,
+      statusCode: 200,
+      responseTimeMs: stopTimer?.(),
+    });
     return mockResult;
   }
 
   const model = deps?.model ?? selectModelForTier(tier);
-  const messages = [
-    { role: 'system', content: SCRIPT_SYSTEM_PROMPT },
-    { role: 'user',   content: buildScriptUserPrompt(topic, audience, affiliateOffer, steering, durationSec, referenceScript) },
-  ];
+  const prompt = [
+    `System: ${SCRIPT_SYSTEM_PROMPT}`,
+    `User: ${buildScriptUserPrompt(topic, audience, affiliateOffer, steering, durationSec, referenceScript)}`,
+  ].join('\n\n');
+
+  const baseUsage = {
+    userId: finalUserId,
+    licenseKeyHash,
+    licenseNonce: finalLicenseNonce,
+    service: 'openrouter',
+    endpoint: '/chat/completions',
+    action: 'chat_completion',
+    tierAtRequest: tier,
+  };
 
   try {
     const content = await (await import('@/seed/inference/openrouter-client')).resilientChatCompletion(
-      messages.map(m => `${m.role === 'user' ? 'User' : 'System'}: ${m.content}`).join('\n\n'),
+      prompt,
       {
         openRouterKey: apiKey,
         anthropicKey: undefined,
@@ -111,69 +157,14 @@ export async function generateScript(input: GenerateScriptInput, deps?: ScriptGe
     );
 
     const responseTime = stopTimer?.() ?? 0;
+    const validated = await parseAndValidateLlmScript(content, deps, durationSec, baseUsage, responseTime);
 
-    let parsed: unknown;
-    try {
-      parsed = parseScriptJsonFromLlm(content);
-    } catch {
-      if (deps?.trackUsage) {
-        await deps.trackUsage({
-          userId: finalUserId,
-          licenseKeyHash,
-          licenseNonce: finalLicenseNonce,
-          service: 'openrouter',
-          endpoint: '/chat/completions',
-          action: 'chat_completion',
-          tierAtRequest: tier,
-          errorMessage: 'JSON parse failed',
-          responseTimeMs: responseTime,
-          creditsUsed: 0,
-        });
-      }
-      throw new Error('Invalid JSON from LLM');
-    }
-
-    let validated: ScriptOutput;
-    try {
-      validated = validateParsedScriptStructure(parsed, {
-        minScenes: deps?.minScenes,
-        targetDurationSec: durationSec,
-      });
-    } catch (validationError) {
-      if (deps?.trackUsage) {
-        await deps.trackUsage({
-          userId: finalUserId,
-          licenseKeyHash,
-          licenseNonce: finalLicenseNonce,
-          service: 'openrouter',
-          endpoint: '/chat/completions',
-          action: 'chat_completion',
-          tierAtRequest: tier,
-          errorMessage:
-            validationError instanceof Error
-              ? validationError.message
-              : 'Invalid script structure',
-          responseTimeMs: responseTime,
-          creditsUsed: 0,
-        });
-      }
-      throw validationError;
-    }
-
-    if (deps?.trackUsage) {
-      await deps.trackUsage({
-        userId: finalUserId,
-        licenseKeyHash,
-        licenseNonce: finalLicenseNonce,
-        service: 'openrouter',
-        endpoint: '/chat/completions',
-        action: 'chat_completion',
-        tierAtRequest: tier,
-        statusCode: 200,
-        responseTimeMs: responseTime,
-        creditsUsed: 1,
-      });
-    }
+    await deps?.trackUsage?.({
+      ...baseUsage,
+      statusCode: 200,
+      responseTimeMs: responseTime,
+      creditsUsed: 1,
+    });
 
     return validated;
   } catch (error) {

@@ -97,6 +97,48 @@ async function readConnectedNetworks(d1: D1Database, orgId: string): Promise<rea
   }
 }
 
+function computeCommissionSummary(
+  domainB: DomainBReconciliationSummary | null,
+  estimatedAiCostUsd: number,
+): {
+  readonly isSingle: boolean;
+  readonly currency: string;
+  readonly pendingCommissionUsd: number | null;
+  readonly confirmedCommissionUsd: number | null;
+  readonly netRevenueUsd: number | null;
+  readonly netRevenueUnavailableReason: 'MULTI_CURRENCY' | 'NON_USD_COMMISSION' | null;
+} {
+  const isSingle = domainB ? Boolean(domainB.isSingleCurrency) : true;
+  const currency =
+    domainB && domainB.currencies && domainB.currencies.length === 1
+      ? domainB.currencies[0]
+      : 'USD';
+  const scale = currencySubunitScale(currency);
+  const pendingCommissionUsd =
+    domainB && isSingle ? domainB.pendingCents / scale : domainB ? null : 0;
+  const confirmedCommissionUsd =
+    domainB && isSingle ? domainB.effectiveCommissionCents / scale : domainB ? null : 0;
+
+  let netRevenueUsd: number | null = null;
+  let netRevenueUnavailableReason: 'MULTI_CURRENCY' | 'NON_USD_COMMISSION' | null = null;
+  if (!isSingle) {
+    netRevenueUnavailableReason = 'MULTI_CURRENCY';
+  } else if (currency !== 'USD') {
+    netRevenueUnavailableReason = 'NON_USD_COMMISSION';
+  } else if (confirmedCommissionUsd !== null) {
+    netRevenueUsd = Number((confirmedCommissionUsd - estimatedAiCostUsd).toFixed(2));
+  }
+
+  return {
+    isSingle,
+    currency,
+    pendingCommissionUsd,
+    confirmedCommissionUsd,
+    netRevenueUsd,
+    netRevenueUnavailableReason,
+  };
+}
+
 export async function buildAffiliateStudioSnapshot(
   d1: D1Database,
   args: { readonly orgId: string; readonly userId: string; readonly maxGenerations?: number },
@@ -147,26 +189,14 @@ export async function buildAffiliateStudioSnapshot(
     0,
   );
 
-  const isSingle = domainB ? Boolean(domainB.isSingleCurrency) : true;
-  const currency =
-    domainB && domainB.currencies && domainB.currencies.length === 1
-      ? domainB.currencies[0]
-      : 'USD';
-  const scale = currencySubunitScale(currency);
-  const pendingCommissionUsd =
-    domainB && isSingle ? domainB.pendingCents / scale : domainB ? null : 0;
-  const confirmedCommissionUsd =
-    domainB && isSingle ? domainB.effectiveCommissionCents / scale : domainB ? null : 0;
-
-  let netRevenueUsd: number | null = null;
-  let netRevenueUnavailableReason: 'MULTI_CURRENCY' | 'NON_USD_COMMISSION' | null = null;
-  if (!isSingle) {
-    netRevenueUnavailableReason = 'MULTI_CURRENCY';
-  } else if (currency !== 'USD') {
-    netRevenueUnavailableReason = 'NON_USD_COMMISSION';
-  } else if (confirmedCommissionUsd !== null) {
-    netRevenueUsd = Number((confirmedCommissionUsd - estimatedAiCostUsd).toFixed(2));
-  }
+  const {
+    isSingle,
+    currency,
+    pendingCommissionUsd,
+    confirmedCommissionUsd,
+    netRevenueUsd,
+    netRevenueUnavailableReason,
+  } = computeCommissionSummary(domainB, estimatedAiCostUsd);
 
   return {
     offers,

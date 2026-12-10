@@ -287,6 +287,102 @@ function DeskLightAuditPanel({
   );
 }
 
+function DeskLightPostureAndHealth({
+  content,
+  telemetry,
+  qHealth,
+}: {
+  content: A01Content;
+  telemetry: A01Telemetry;
+  qHealth: ReturnType<typeof resolveA01HealthQuiescence>;
+}) {
+  return (
+    <aside className="lg:col-span-5 flex flex-col gap-6">
+      <section
+        aria-label={content.postureSectionTitle}
+        className="rounded-xl bg-surface-container-lowest p-6 border border-outline-variant/25 shadow-sm flex flex-col gap-4"
+      >
+        <h2 className="font-headline text-base font-bold text-on-surface">
+          {content.postureSectionTitle}
+        </h2>
+        <div className="flex flex-col gap-3">
+          {content.postureCards.map((card) => (
+            <div
+              key={card.id}
+              className="rounded-lg bg-surface-container-low p-3.5 flex items-start justify-between gap-3"
+            >
+              <div className="flex items-start gap-3 min-w-0">
+                <span className="material-symbols-outlined text-[20px] text-primary shrink-0" aria-hidden="true">
+                  {card.icon}
+                </span>
+                <div className="min-w-0">
+                  <p className="font-headline text-sm font-semibold text-on-surface">
+                    {card.title}
+                  </p>
+                  <p className="mt-0.5 font-body text-xs text-on-surface-variant">
+                    {card.description}
+                  </p>
+                </div>
+              </div>
+              <span className="font-mono text-xs font-semibold text-primary shrink-0">
+                {card.statusLabel}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section
+        aria-label={content.overviewSectionTitle}
+        className="rounded-xl bg-surface-container-lowest p-6 border border-outline-variant/25 shadow-sm flex flex-col gap-4"
+      >
+        <h2 className="font-headline text-base font-bold text-on-surface">
+          {content.overviewSectionTitle}
+        </h2>
+        <div
+          role={telemetry.dataLoadFailed ? 'alert' : undefined}
+          className="rounded-lg bg-surface-container-low p-3.5 flex items-center justify-between gap-3"
+        >
+          <div className="min-w-0">
+            <p className="font-headline text-sm font-semibold text-on-surface">
+              {content.d1Heading}
+            </p>
+            <p className="font-body text-xs text-on-surface-variant">
+              {telemetry.dataLoadFailed ? content.d1FailedDesc : content.d1ConnectedDesc}
+            </p>
+          </div>
+          <span
+            className={`shrink-0 font-mono text-xs font-semibold ${
+              telemetry.dataLoadFailed ? 'text-error' : 'text-primary'
+            }`}
+          >
+            {telemetry.dataLoadFailed ? content.d1FailedBadge : content.d1ConnectedBadge}
+          </span>
+        </div>
+
+        <div
+          role={!telemetry.quiescenceKnown ? 'alert' : undefined}
+          className="rounded-lg bg-surface-container-low p-3.5 flex items-center justify-between gap-3"
+        >
+          <div className="min-w-0">
+            <p className="font-headline text-sm font-semibold text-on-surface">
+              {content.metricQuiescenceLabel}
+            </p>
+            <p className="font-body text-xs text-on-surface-variant">{qHealth.desc}</p>
+          </div>
+          <span
+            className={`shrink-0 font-mono text-xs font-semibold ${
+              qHealth.isError ? 'text-error' : 'text-primary'
+            }`}
+          >
+            {qHealth.badge}
+          </span>
+        </div>
+      </section>
+    </aside>
+  );
+}
+
 export function A01GoldenDeskLight({
   content,
   telemetry,
@@ -452,89 +548,11 @@ export function A01GoldenDeskLight({
                 </section>
               </div>
 
-              <aside className="lg:col-span-5 flex flex-col gap-6">
-                <section
-                  aria-label={content.postureSectionTitle}
-                  className="rounded-xl bg-surface-container-lowest p-6 border border-outline-variant/25 shadow-sm flex flex-col gap-4"
-                >
-                  <h2 className="font-headline text-base font-bold text-on-surface">
-                    {content.postureSectionTitle}
-                  </h2>
-                  <div className="flex flex-col gap-3">
-                    {content.postureCards.map((card) => (
-                      <div
-                        key={card.id}
-                        className="rounded-lg bg-surface-container-low p-3.5 flex items-start justify-between gap-3"
-                      >
-                        <div className="flex items-start gap-3 min-w-0">
-                          <span className="material-symbols-outlined text-[20px] text-primary shrink-0" aria-hidden="true">
-                            {card.icon}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="font-headline text-sm font-semibold text-on-surface">
-                              {card.title}
-                            </p>
-                            <p className="mt-0.5 font-body text-xs text-on-surface-variant">
-                              {card.description}
-                            </p>
-                          </div>
-                        </div>
-                        <span className="font-mono text-xs font-semibold text-primary shrink-0">
-                          {card.statusLabel}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-
-                <section
-                  aria-label={content.overviewSectionTitle}
-                  className="rounded-xl bg-surface-container-lowest p-6 border border-outline-variant/25 shadow-sm flex flex-col gap-4"
-                >
-                  <h2 className="font-headline text-base font-bold text-on-surface">
-                    {content.overviewSectionTitle}
-                  </h2>
-                  <div
-                    role={telemetry.dataLoadFailed ? 'alert' : undefined}
-                    className="rounded-lg bg-surface-container-low p-3.5 flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-headline text-sm font-semibold text-on-surface">
-                        {content.d1Heading}
-                      </p>
-                      <p className="font-body text-xs text-on-surface-variant">
-                        {telemetry.dataLoadFailed ? content.d1FailedDesc : content.d1ConnectedDesc}
-                      </p>
-                    </div>
-                    <span
-                      className={`shrink-0 font-mono text-xs font-semibold ${
-                        telemetry.dataLoadFailed ? 'text-error' : 'text-primary'
-                      }`}
-                    >
-                      {telemetry.dataLoadFailed ? content.d1FailedBadge : content.d1ConnectedBadge}
-                    </span>
-                  </div>
-
-                  <div
-                    role={!telemetry.quiescenceKnown ? 'alert' : undefined}
-                    className="rounded-lg bg-surface-container-low p-3.5 flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-headline text-sm font-semibold text-on-surface">
-                        {content.metricQuiescenceLabel}
-                      </p>
-                      <p className="font-body text-xs text-on-surface-variant">{qHealth.desc}</p>
-                    </div>
-                    <span
-                      className={`shrink-0 font-mono text-xs font-semibold ${
-                        qHealth.isError ? 'text-error' : 'text-primary'
-                      }`}
-                    >
-                      {qHealth.badge}
-                    </span>
-                  </div>
-                </section>
-              </aside>
+              <DeskLightPostureAndHealth
+                content={content}
+                telemetry={telemetry}
+                qHealth={qHealth}
+              />
             </div>
           </div>
         </main>

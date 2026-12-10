@@ -58,6 +58,37 @@ function parseChecksPayload(
   return parsed;
 }
 
+const VALID_ACTIONS: ReadonlySet<unknown> = new Set<DomainPatchAction>([
+  'update_checks',
+  'verify',
+  'activate',
+  'suspend',
+  'rollback',
+]);
+
+const CONFLICT_ERROR_MARKERS = [
+  'Cannot activate',
+  'Cannot verify',
+  'Cannot uncheck',
+  'must be verified',
+  'must be VERIFIED',
+];
+
+function mapDomainPatchError(error: unknown): NextResponse {
+  const err = toError(error);
+  if (err.message.includes('not found')) {
+    return NextResponse.json({ error: err.message }, { status: 404 });
+  }
+  if (CONFLICT_ERROR_MARKERS.some((marker) => err.message.includes(marker))) {
+    return NextResponse.json({ error: err.message }, { status: 409 });
+  }
+  logger.error('[admin/domains/[id]] PATCH failed', err);
+  return NextResponse.json(
+    { error: 'Failed to update brand domain' },
+    { status: 500 },
+  );
+}
+
 export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
@@ -78,13 +109,7 @@ export async function PATCH(
   }
 
   const action = body.action;
-  if (
-    action !== 'update_checks' &&
-    action !== 'verify' &&
-    action !== 'activate' &&
-    action !== 'suspend' &&
-    action !== 'rollback'
-  ) {
+  if (!VALID_ACTIONS.has(action)) {
     return NextResponse.json(
       { error: 'Unsupported action' },
       { status: 400 },
@@ -134,23 +159,6 @@ export async function PATCH(
       { headers: { 'Cache-Control': 'private, no-store' } },
     );
   } catch (error) {
-    const err = toError(error);
-    if (err.message.includes('not found')) {
-      return NextResponse.json({ error: err.message }, { status: 404 });
-    }
-    if (
-      err.message.includes('Cannot activate') ||
-      err.message.includes('Cannot verify') ||
-      err.message.includes('Cannot uncheck') ||
-      err.message.includes('must be verified') ||
-      err.message.includes('must be VERIFIED')
-    ) {
-      return NextResponse.json({ error: err.message }, { status: 409 });
-    }
-    logger.error('[admin/domains/[id]] PATCH failed', err);
-    return NextResponse.json(
-      { error: 'Failed to update brand domain' },
-      { status: 500 },
-    );
+    return mapDomainPatchError(error);
   }
 }

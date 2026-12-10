@@ -6,55 +6,49 @@
 
 import type { AgencyEmailSenderConfig } from './types';
 
+function extractRawSenderParts(config: AgencyEmailSenderConfig): {
+  extractedName?: string;
+  rawEmail: string;
+} {
+  if (config.customEmailSender && typeof config.customEmailSender === 'string') {
+    const trimmed = config.customEmailSender.trim();
+    const angleMatch = trimmed.match(/^([^<]+)<([^>]+)>/);
+    if (angleMatch) {
+      return { extractedName: angleMatch[1].trim(), rawEmail: angleMatch[2].trim() };
+    }
+    const bareAngle = trimmed.match(/<([^>]+)>/);
+    return { rawEmail: bareAngle ? bareAngle[1].trim() : trimmed };
+  }
+  if (config.senderEmail && typeof config.senderEmail === 'string') {
+    return { rawEmail: config.senderEmail.trim() };
+  }
+  if (config.customDomain || config.domainName) {
+    const domain = (config.customDomain || config.domainName || '').trim().toLowerCase();
+    return { rawEmail: `marketing@${domain}` };
+  }
+  return { rawEmail: 'marketing@agencybrand.com' };
+}
+
+function stripAfterNewline(value: string): string {
+  return value.includes('\r') || value.includes('\n') ? value.split(/[\r\n]/)[0].trim() : value;
+}
+
 /**
  * Formats a clean agency outbound sender string (e.g. "Apex Media <marketing@apexmedia.com>").
  * Prevents email header injection and eliminates all vendor references.
  */
 export function getAgencyEmailSender(config: AgencyEmailSenderConfig): string {
-  let extractedName: string | undefined;
-  let rawEmail = '';
-
-  if (config.customEmailSender && typeof config.customEmailSender === 'string') {
-    const trimmed = config.customEmailSender.trim();
-    const angleMatch = trimmed.match(/^([^<]+)<([^>]+)>/);
-    if (angleMatch) {
-      extractedName = angleMatch[1].trim();
-      rawEmail = angleMatch[2].trim();
-    } else {
-      const bareAngle = trimmed.match(/<([^>]+)>/);
-      if (bareAngle) {
-        rawEmail = bareAngle[1].trim();
-      } else {
-        rawEmail = trimmed;
-      }
-    }
-  } else if (config.senderEmail && typeof config.senderEmail === 'string') {
-    rawEmail = config.senderEmail.trim();
-  } else if (config.customDomain || config.domainName) {
-    const domain = (config.customDomain || config.domainName || '')
-      .trim()
-      .toLowerCase();
-    rawEmail = `marketing@${domain}`;
-  } else {
-    rawEmail = 'marketing@agencybrand.com';
-  }
+  const { extractedName, rawEmail: initialEmail } = extractRawSenderParts(config);
 
   // 1. Resolve sender display name
-  let rawName =
+  const rawName = stripAfterNewline(
     config.senderName ||
-    config.brandName ||
-    config.agencyName ||
-    extractedName ||
-    'Agency Partner';
-
-  // If name or email contains CRLF newlines, discard everything after the newline (header injection defense)
-  if (rawName.includes('\r') || rawName.includes('\n')) {
-    rawName = rawName.split(/[\r\n]/)[0].trim();
-  }
-
-  if (rawEmail.includes('\r') || rawEmail.includes('\n')) {
-    rawEmail = rawEmail.split(/[\r\n]/)[0].trim();
-  }
+      config.brandName ||
+      config.agencyName ||
+      extractedName ||
+      'Agency Partner'
+  );
+  const rawEmail = stripAfterNewline(initialEmail);
 
   // Sanitize name: remove SMTP header keywords, carriage returns, newlines, null bytes, quotes, angle brackets
   const cleanName = rawName

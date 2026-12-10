@@ -32,6 +32,50 @@ const CRON_NAME = 'weekly-signals-digest'
 /** Weekly — skip if ran within last 3 days */
 const IDEMPOTENCY_WINDOW_MS = 3 * 24 * 60 * 60 * 1000
 
+async function publishD1WeeklyDigest(
+  db: NonNullable<Awaited<ReturnType<typeof getD1>>>,
+  summary: string,
+  eventSummaryText: string,
+): Promise<{ issueUrl: string | null; telegramOk: boolean }> {
+  const weekLabel = buildIssueTitle(new Date())
+
+  const [signups, conversions, payments, byokProviders, agentDispatches] = await Promise.all([
+    querySignupStats(db).catch(() => ({ count: 0 })),
+    queryConversionsByTier(db).catch(() => []),
+    queryPaymentStats(db).catch(() => ({ success_count: 0, failed_count: 0, total_usd: 0 })),
+    queryTopByokProviders(db).catch(() => []),
+    queryAgentDispatches(db).catch(() => []),
+  ])
+
+  const digestData: DigestData = {
+    weekLabel, signups, conversions, payments, byokProviders, agentDispatches,
+    posthogSummary: summary !== eventSummaryText ? summary : undefined,
+  }
+
+  const markdownBody = renderDigestMarkdown(digestData)
+  const tldr = buildTldr(digestData)
+
+  const [ghResult] = await Promise.allSettled([
+    upsertGithubIssue({ title: weekLabel, body: markdownBody }),
+    Promise.resolve(null),
+  ])
+
+  const issueUrl = ghResult.status === 'fulfilled' && ghResult.value ? ghResult.value.url : null
+
+  const tgFinal = await postTelegramDigest({ tldr, issueUrl, weekLabel }).catch((err) => {
+    logger.warn('[digest] Telegram post threw', { error: getErrorMessage(err) })
+    return { ok: false, reason: 'thrown' }
+  })
+  const telegramOk = tgFinal.ok
+
+  logger.info('[digest] D1 digest complete', {
+    issueUrl,
+    issueAction: ghResult.status === 'fulfilled' ? ghResult.value?.action : 'failed',
+    telegramOk,
+  })
+  return { issueUrl, telegramOk }
+}
+
 export async function GET(req: NextRequest) {
   const auth = await requireCron(req)
   if (auth instanceof Response) return auth
@@ -59,39 +103,9 @@ export async function GET(req: NextRequest) {
     if (!db) {
       logger.warn('[digest] D1 binding not available — skipping D1 aggregates')
     } else {
-      const now = new Date()
-      const weekLabel = buildIssueTitle(now)
-
-      const [signups, conversions, payments, byokProviders, agentDispatches] = await Promise.all([
-        querySignupStats(db).catch(() => ({ count: 0 })),
-        queryConversionsByTier(db).catch(() => []),
-        queryPaymentStats(db).catch(() => ({ success_count: 0, failed_count: 0, total_usd: 0 })),
-        queryTopByokProviders(db).catch(() => []),
-        queryAgentDispatches(db).catch(() => []),
-      ])
-
-      const digestData: DigestData = {
-        weekLabel, signups, conversions, payments, byokProviders, agentDispatches,
-        posthogSummary: summary !== eventSummaryText ? summary : undefined,
-      }
-
-      const markdownBody = renderDigestMarkdown(digestData)
-      const tldr = buildTldr(digestData)
-
-      const [ghResult] = await Promise.allSettled([
-        upsertGithubIssue({ title: weekLabel, body: markdownBody }),
-        Promise.resolve(null),
-      ])
-
-      issueUrl = ghResult.status === 'fulfilled' && ghResult.value ? ghResult.value.url : null
-
-      const tgFinal = await postTelegramDigest({ tldr, issueUrl, weekLabel }).catch((err) => {
-        logger.warn('[digest] Telegram post threw', { error: getErrorMessage(err) })
-        return { ok: false, reason: 'thrown' }
-      })
-      telegramOk = tgFinal.ok
-
-      logger.info('[digest] D1 digest complete', { issueUrl, issueAction: ghResult.status === 'fulfilled' ? ghResult.value?.action : 'failed', telegramOk })
+      const d1Digest = await publishD1WeeklyDigest(db, summary, eventSummaryText)
+      issueUrl = d1Digest.issueUrl
+      telegramOk = d1Digest.telegramOk
     }
 
     logger.info('[digest] Weekly signals digest sent')

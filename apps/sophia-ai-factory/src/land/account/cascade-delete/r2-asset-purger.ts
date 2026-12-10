@@ -2,6 +2,25 @@ import type { R2Bucket, D1Database } from '@cloudflare/workers-types';
 import { logger } from '@/seed/utils/logger-utility';
 import type { R2DeleteSummary } from './types';
 
+async function collectQueryR2Keys<T>(
+  db: D1Database,
+  sql: string,
+  tenantId: string,
+  keys: Set<string>,
+  extract: (row: T) => Array<string | null>,
+): Promise<void> {
+  try {
+    const { results } = await db.prepare(sql).bind(tenantId).all<T>();
+    for (const row of results ?? []) {
+      for (const key of extract(row)) {
+        if (key) keys.add(key);
+      }
+    }
+  } catch {
+    // non-fatal: continue with other sources
+  }
+}
+
 /**
  * Collect all R2 keys associated with this tenant before the D1 cascade
  * removes the rows. Uses a Set to deduplicate keys that appear in multiple
@@ -13,63 +32,66 @@ export async function collectTenantR2Keys(
 ): Promise<string[]> {
   const keys = new Set<string>();
 
-  // video_jobs: tenant-scoped — fetch all staged keys in one query
-  try {
-    const { results } = await db
-      .prepare(
-        `SELECT audio_r2_key, visual_r2_key, final_r2_key
-         FROM video_jobs
-         WHERE tenant_id = ?`,
-      )
-      .bind(tenantId)
-      .all<{ audio_r2_key: string | null; visual_r2_key: string | null; final_r2_key: string | null }>();
-    for (const row of results ?? []) {
-      if (row.audio_r2_key) keys.add(row.audio_r2_key);
-      if (row.visual_r2_key) keys.add(row.visual_r2_key);
-      if (row.final_r2_key) keys.add(row.final_r2_key);
-    }
-  } catch {
-    // non-fatal: continue with other sources
-  }
+  await collectQueryR2Keys<{
+    audio_r2_key: string | null;
+    visual_r2_key: string | null;
+    final_r2_key: string | null;
+  }>(
+    db,
+    `SELECT audio_r2_key, visual_r2_key, final_r2_key
+     FROM video_jobs
+     WHERE tenant_id = ?`,
+    tenantId,
+    keys,
+    (row) => [row.audio_r2_key, row.visual_r2_key, row.final_r2_key],
+  );
 
-  // batch_jobs: user-scoped — need user_id→tenant_id join
-  try {
-    const { results: batchRows } = await db
-      .prepare(
-        `SELECT b.input_r2_key
-         FROM batch_jobs b
-         JOIN users u ON b.user_id = u.id
-         WHERE u.tenant_id = ?`,
-      )
-      .bind(tenantId)
-      .all<{ input_r2_key: string | null }>();
-    for (const row of batchRows ?? []) {
-      if (row.input_r2_key) keys.add(row.input_r2_key);
-    }
-  } catch {
-    // non-fatal
-  }
+  await collectQueryR2Keys<{ input_r2_key: string | null }>(
+    db,
+    `SELECT b.input_r2_key
+     FROM batch_jobs b
+     JOIN users u ON b.user_id = u.id
+     WHERE u.tenant_id = ?`,
+    tenantId,
+    keys,
+    (row) => [row.input_r2_key],
+  );
 
-  // thumbnail_variants: user-scoped — need user_id→tenant_id join
-  try {
-    const { results: thumbRows } = await db
-      .prepare(
-        `SELECT t.r2_key, t.preview_r2_key
-         FROM thumbnail_variants t
-         JOIN users u ON t.user_id = u.id
-         WHERE u.tenant_id = ?`,
-      )
-      .bind(tenantId)
-      .all<{ r2_key: string | null; preview_r2_key: string | null }>();
-    for (const row of thumbRows ?? []) {
-      if (row.r2_key) keys.add(row.r2_key);
-      if (row.preview_r2_key) keys.add(row.preview_r2_key);
-    }
-  } catch {
-    // non-fatal
-  }
+  await collectQueryR2Keys<{ r2_key: string | null; preview_r2_key: string | null }>(
+    db,
+    `SELECT t.r2_key, t.preview_r2_key
+     FROM thumbnail_variants t
+     JOIN users u ON t.user_id = u.id
+     WHERE u.tenant_id = ?`,
+    tenantId,
+    keys,
+    (row) => [row.r2_key, row.preview_r2_key],
+  );
 
   return [...keys];
+}
+
+async function deleteSingleR2Object(
+  bucket: R2Bucket,
+  key: string,
+  maxRetries: number,
+): Promise<boolean> {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      await bucket.delete(key);
+      return true;
+    } catch (err) {
+      if (attempt === maxRetries) {
+        logger.error(
+          `[cascade-delete] R2 delete failed permanently for key "${key}" after ${maxRetries + 1} attempts:`,
+          err instanceof Error ? err : { message: String(err) },
+        );
+        return false;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50 * (attempt + 1)));
+    }
+  }
+  return false;
 }
 
 /**
@@ -89,22 +111,10 @@ export async function deleteR2Objects(
   const failedKeys: string[] = [];
 
   for (const key of keys) {
-    for (let attempt = 0; attempt <= maxRetries; attempt++) {
-      try {
-        await bucket.delete(key);
-        deleted++;
-        break;
-      } catch (err) {
-        if (attempt === maxRetries) {
-          logger.error(
-            `[cascade-delete] R2 delete failed permanently for key "${key}" after ${maxRetries + 1} attempts:`,
-            err instanceof Error ? err : { message: String(err) },
-          );
-          failedKeys.push(key);
-        } else {
-          await new Promise((resolve) => setTimeout(resolve, 50 * (attempt + 1)));
-        }
-      }
+    if (await deleteSingleR2Object(bucket, key, maxRetries)) {
+      deleted++;
+    } else {
+      failedKeys.push(key);
     }
   }
 

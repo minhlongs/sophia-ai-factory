@@ -23,6 +23,43 @@ export interface ActivationSweepCounts {
   firstSuccess: number;
 }
 
+type ActivationEvaluator = typeof evaluateActivationReminderEmails;
+
+async function runCandidateSweep(
+  db: D1Database,
+  candidates: ActivationCandidateRow[],
+  evaluator: ActivationEvaluator,
+  label: string,
+  logTitle: string,
+  now: number,
+  nowSec: number,
+): Promise<number> {
+  let sent = 0;
+  for (const cand of candidates) {
+    try {
+      const signupMs = Date.parse(cand.createdAt);
+      if (Number.isNaN(signupMs)) continue;
+      const firstLoginMs = cand.first_login_at ? Date.parse(cand.first_login_at) : NaN;
+
+      const decisions = evaluator(
+        {
+          signupAt: signupMs,
+          firstLoginAt: Number.isFinite(firstLoginMs) ? firstLoginMs : null,
+          firstVideoCreatedAt: cand.first_video_at ? cand.first_video_at * 1000 : null,
+          ownerFullName: cand.name ?? cand.email.split('@')[0],
+          locale: 'en',
+        },
+        now,
+      );
+
+      sent += await processDecisions(db, cand.id, cand.email, decisions, nowSec, `${label} ${cand.id}`);
+    } catch (e) {
+      logger.error(`[email-drip] ${logTitle} sweep failed for ${cand.id}`, toError(e));
+    }
+  }
+  return sent;
+}
+
 /**
  * Run activation, tools-nudge, re-engagement, win-back, post-purchase, first-success sweeps.
  */
@@ -31,15 +68,6 @@ export async function runActivationAndRestSweeps(
   now: number,
   nowSec: number,
 ): Promise<ActivationSweepCounts> {
-  const counts: ActivationSweepCounts = {
-    activation: 0,
-    toolsNudge: 0,
-    reEngagement: 0,
-    winBack: 0,
-    postPurchaseNudge: 0,
-    firstSuccess: 0,
-  };
-
   // ── Activation reminder sweep (D+1 no-first-login) ──────────────────
   const activationCandidates = await db
     .prepare(
@@ -52,31 +80,15 @@ export async function runActivationAndRestSweeps(
     )
     .all<ActivationCandidateRow>();
 
-  for (const cand of activationCandidates.results ?? []) {
-    try {
-      const signupMs = Date.parse(cand.createdAt);
-      if (Number.isNaN(signupMs)) continue;
-      const firstLoginMs = cand.first_login_at ? Date.parse(cand.first_login_at) : NaN;
-
-      const decisions = evaluateActivationReminderEmails(
-        {
-          signupAt: signupMs,
-          firstLoginAt: Number.isFinite(firstLoginMs) ? firstLoginMs : null,
-          firstVideoCreatedAt: cand.first_video_at ? cand.first_video_at * 1000 : null,
-          ownerFullName: cand.name ?? cand.email.split('@')[0],
-          locale: 'en',
-        },
-        now,
-      );
-
-      counts.activation += await processDecisions(
-        db, cand.id, cand.email, decisions, nowSec,
-        `activation ${cand.id}`,
-      );
-    } catch (e) {
-      logger.error(`[email-drip] Activation sweep failed for ${cand.id}`, toError(e));
-    }
-  }
+  const activation = await runCandidateSweep(
+    db,
+    activationCandidates.results ?? [],
+    evaluateActivationReminderEmails,
+    'activation',
+    'Activation',
+    now,
+    nowSec,
+  );
 
   // ── Tools-nudge sweep (Day-4 — active users who shipped first video) ────
   const toolsNudgeCandidates = await db
@@ -90,37 +102,22 @@ export async function runActivationAndRestSweeps(
     )
     .all<ActivationCandidateRow>();
 
-  for (const cand of toolsNudgeCandidates.results ?? []) {
-    try {
-      const signupMs = Date.parse(cand.createdAt);
-      if (Number.isNaN(signupMs)) continue;
-      const firstLoginMs = cand.first_login_at ? Date.parse(cand.first_login_at) : NaN;
-
-      const decisions = evaluateToolsNudgeEmails(
-        {
-          signupAt: signupMs,
-          firstLoginAt: Number.isFinite(firstLoginMs) ? firstLoginMs : null,
-          firstVideoCreatedAt: cand.first_video_at ? cand.first_video_at * 1000 : null,
-          ownerFullName: cand.name ?? cand.email.split('@')[0],
-          locale: 'en',
-        },
-        now,
-      );
-
-      counts.toolsNudge += await processDecisions(
-        db, cand.id, cand.email, decisions, nowSec,
-        `tools-nudge ${cand.id}`,
-      );
-    } catch (e) {
-      logger.error(`[email-drip] Tools-nudge sweep failed for ${cand.id}`, toError(e));
-    }
-  }
+  const toolsNudge = await runCandidateSweep(
+    db,
+    toolsNudgeCandidates.results ?? [],
+    evaluateToolsNudgeEmails,
+    'tools-nudge',
+    'Tools-nudge',
+    now,
+    nowSec,
+  );
 
   // ── Remaining sweeps (delegated) ────────────────────────────────────
   const restCounts = await runNonActivationSweeps(db, now, nowSec);
 
   return {
-    ...counts,
+    activation,
+    toolsNudge,
     ...restCounts,
   };
 }

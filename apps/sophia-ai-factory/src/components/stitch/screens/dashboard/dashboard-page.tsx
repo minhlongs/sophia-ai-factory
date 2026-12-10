@@ -32,6 +32,85 @@ interface DashboardPageProps {
   readiness?: SystemReadiness | null;
 }
 
+interface DashboardHeaderProps {
+  t: (key: string) => string;
+  studioLocale: 'vi' | 'en';
+  exportStatus: 'idle' | 'loading' | 'success' | 'error';
+  exportMessage: string | null;
+  onExportData: () => void;
+}
+
+function DashboardHeader({
+  t,
+  studioLocale,
+  exportStatus,
+  exportMessage,
+  onExportData,
+}: DashboardHeaderProps) {
+  return (
+    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
+      <div className="min-w-0">
+        <p className="eyebrow !mb-1.5">
+          <span className="dot" aria-hidden="true" />
+          <span>{t('eyebrow')}</span>
+        </p>
+        <h1 className="text-2xl font-bold text-foreground dark:text-white tracking-tight">{t('title')}</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">{t('subtitle')}</p>
+      </div>
+      <div className="flex flex-col items-end gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onExportData}
+            disabled={exportStatus === 'loading'}
+            iconLeft={
+              exportStatus === 'loading' ? (
+                <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4 shrink-0" />
+              )
+            }
+            className="whitespace-nowrap min-h-[44px]"
+            data-testid="dashboard-export-data-btn"
+          >
+            {exportStatus === 'loading'
+              ? studioLocale === 'vi'
+                ? 'Đang xuất…'
+                : 'Exporting…'
+              : t('actions.exportData')}
+          </Button>
+          <Button
+            href="/dashboard/monetization"
+            iconLeft={<Plus className="w-4 h-4 shrink-0" />}
+            className="whitespace-nowrap min-h-[44px]"
+          >
+            {t('actions.addProduct')}
+          </Button>
+        </div>
+        {exportStatus === 'success' && exportMessage && (
+          <p
+            role="status"
+            data-testid="dashboard-export-status"
+            className="text-xs text-emerald-700 dark:text-emerald-400"
+          >
+            {exportMessage}
+          </p>
+        )}
+        {exportStatus === 'error' && exportMessage && (
+          <p
+            role="alert"
+            data-testid="dashboard-export-error"
+            className="text-xs text-destructive"
+          >
+            {exportMessage}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function DashboardPage({ initialData, loadFailed, readiness }: DashboardPageProps) {
   const rawLocale = useLocale();
   const studioLocale: 'vi' | 'en' = rawLocale === 'en' ? 'en' : 'vi';
@@ -123,66 +202,13 @@ export default function DashboardPage({ initialData, loadFailed, readiness }: Da
   return (
     <div className="space-y-6" data-testid="dashboard-overview-content">
       {/* Dashboard Page Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
-        <div className="min-w-0">
-          <p className="eyebrow !mb-1.5">
-            <span className="dot" aria-hidden="true" />
-            <span>{t('eyebrow')}</span>
-          </p>
-          <h1 className="text-2xl font-bold text-foreground dark:text-white tracking-tight">{t('title')}</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">{t('subtitle')}</p>
-        </div>
-        <div className="flex flex-col items-end gap-2 shrink-0">
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleExportData}
-              disabled={exportStatus === 'loading'}
-              iconLeft={
-                exportStatus === 'loading' ? (
-                  <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
-                ) : (
-                  <Download className="w-4 h-4 shrink-0" />
-                )
-              }
-              className="whitespace-nowrap min-h-[44px]"
-              data-testid="dashboard-export-data-btn"
-            >
-              {exportStatus === 'loading'
-                ? studioLocale === 'vi'
-                  ? 'Đang xuất…'
-                  : 'Exporting…'
-                : t('actions.exportData')}
-            </Button>
-            <Button
-              href="/dashboard/monetization"
-              iconLeft={<Plus className="w-4 h-4 shrink-0" />}
-              className="whitespace-nowrap min-h-[44px]"
-            >
-              {t('actions.addProduct')}
-            </Button>
-          </div>
-          {exportStatus === 'success' && exportMessage && (
-            <p
-              role="status"
-              data-testid="dashboard-export-status"
-              className="text-xs text-emerald-700 dark:text-emerald-400"
-            >
-              {exportMessage}
-            </p>
-          )}
-          {exportStatus === 'error' && exportMessage && (
-            <p
-              role="alert"
-              data-testid="dashboard-export-error"
-              className="text-xs text-destructive"
-            >
-              {exportMessage}
-            </p>
-          )}
-        </div>
-      </div>
+      <DashboardHeader
+        t={t}
+        studioLocale={studioLocale}
+        exportStatus={exportStatus}
+        exportMessage={exportMessage}
+        onExportData={handleExportData}
+      />
 
       {/* Single context-aware action banner (never stack two redundant banners) */}
       {readiness?.readyForMissions ? (

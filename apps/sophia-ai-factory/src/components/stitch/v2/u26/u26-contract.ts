@@ -319,58 +319,50 @@ const STATIC_COPY: Record<
   },
 };
 
-export function buildU26Content(
+function buildOffersCatalogKpi(
   locale: U26Locale,
   stats: U26TelemetryStats,
-): U26Content {
-  const copy = STATIC_COPY[locale];
+): U26KpiCard {
   const isVi = locale === 'vi';
+  const hasReferrals = stats.currentPartnerReferrals > 0;
+  const referralCount = formatInteger(stats.currentPartnerReferrals, locale);
+  const convPct = stats.currentPartnerConversionPct.toFixed(1);
+  const badgeVi = hasReferrals ? `${referralCount} giới thiệu` : 'Danh mục thực';
+  const badgeEn = hasReferrals ? `${referralCount} referrals` : 'Live catalog';
+  const footnoteVi = hasReferrals
+    ? `Tỷ lệ chuyển đổi ${convPct}%`
+    : 'Sẵn sàng tạo chiến dịch';
+  const footnoteEn = hasReferrals
+    ? `${convPct}% conversion rate`
+    : 'Ready for campaign adoption';
 
-  const totalLedgerPool = stats.pendingCommissionCents + stats.settledCommissionCents;
-  const pendingBarPercent =
-    totalLedgerPool > 0
-      ? clampPercent((stats.pendingCommissionCents / totalLedgerPool) * 100)
-      : 0;
-  const settledBarPercent =
-    totalLedgerPool > 0
-      ? clampPercent((stats.settledCommissionCents / totalLedgerPool) * 100)
-      : 0;
+  return {
+    id: 'offers-catalog',
+    label: isVi ? 'Chương trình sẵn có' : 'Available Offers',
+    value: formatInteger(stats.availableOffersCount, locale),
+    badge: isVi ? badgeVi : badgeEn,
+    footnote: isVi ? footnoteVi : footnoteEn,
+    icon: 'campaign',
+    accent: 'primary',
+  };
+}
 
-  const kpis: U26KpiCard[] = [
+function buildU26Kpis(locale: U26Locale, stats: U26TelemetryStats): U26KpiCard[] {
+  const isVi = locale === 'vi';
+  const totalAffiliates = formatInteger(stats.totalAffiliates, locale);
+  const totalRecorded = formatUsdFromCents(stats.totalCommissionCents, locale);
+
+  return [
     {
       id: 'active-partners',
       label: isVi ? 'Đối tác đang hoạt động' : 'Active Partners',
       value: formatInteger(stats.activeAffiliates, locale),
-      badge: isVi
-        ? `${formatInteger(stats.totalAffiliates, locale)} tổng`
-        : `${formatInteger(stats.totalAffiliates, locale)} total`,
+      badge: isVi ? `${totalAffiliates} tổng` : `${totalAffiliates} total`,
       footnote: isVi ? 'Đối tác đã xác minh trong sổ cái' : 'Verified partners in ledger',
       icon: 'group',
       accent: 'primary',
     },
-    {
-      id: 'offers-catalog',
-      label: isVi ? 'Chương trình sẵn có' : 'Available Offers',
-      value: formatInteger(stats.availableOffersCount, locale),
-      badge:
-        stats.currentPartnerReferrals > 0
-          ? isVi
-            ? `${formatInteger(stats.currentPartnerReferrals, locale)} giới thiệu`
-            : `${formatInteger(stats.currentPartnerReferrals, locale)} referrals`
-          : isVi
-            ? 'Danh mục thực'
-            : 'Live catalog',
-      footnote:
-        stats.currentPartnerReferrals > 0
-          ? isVi
-            ? `Tỷ lệ chuyển đổi ${stats.currentPartnerConversionPct.toFixed(1)}%`
-            : `${stats.currentPartnerConversionPct.toFixed(1)}% conversion rate`
-          : isVi
-            ? 'Sẵn sàng tạo chiến dịch'
-            : 'Ready for campaign adoption',
-      icon: 'campaign',
-      accent: 'primary',
-    },
+    buildOffersCatalogKpi(locale, stats),
     {
       id: 'pending-commission',
       label: isVi ? 'Hoa hồng chờ đối soát' : 'Pending Attribution',
@@ -385,44 +377,72 @@ export function buildU26Content(
       label: isVi ? 'Đã thanh toán thực tế' : 'Actual Settled',
       value: formatUsdFromCents(stats.settledCommissionCents, locale),
       badge: isVi ? 'MINH BẠCH' : 'VERIFIED',
-      footnote: isVi
-        ? `Tổng ghi nhận: ${formatUsdFromCents(stats.totalCommissionCents, locale)}`
-        : `Total recorded: ${formatUsdFromCents(stats.totalCommissionCents, locale)}`,
+      footnote: isVi ? `Tổng ghi nhận: ${totalRecorded}` : `Total recorded: ${totalRecorded}`,
       icon: 'verified',
       accent: 'tertiary',
     },
   ];
+}
 
-  const partners: U26FormattedPartner[] = stats.partners.map((item) => {
-    const statusLabel =
-      item.status === 'active'
-        ? copy.statusActive
-        : item.status === 'suspended'
-          ? copy.statusSuspended
-          : copy.statusPending;
+function formatU26Partner(
+  item: U26TelemetryStats['partners'][number],
+  locale: U26Locale,
+  copy: (typeof STATIC_COPY)[U26Locale],
+): U26FormattedPartner {
+  const statusLabels: Record<U26FormattedPartner['status'], string> = {
+    active: copy.statusActive,
+    suspended: copy.statusSuspended,
+    pending: copy.statusPending,
+  };
 
-    return {
-      id: item.id,
-      name: item.name,
-      codeOrEmail: item.codeOrEmail,
-      routingPath: item.routingPath,
-      tierLabel: item.tierLabel,
-      rateFormatted: `${item.commissionRatePct}%`,
-      status: item.status,
-      statusLabel,
-      totalEarningsFormatted: formatUsdFromCents(item.totalEarningsCents, locale),
-      pendingFormatted: formatUsdFromCents(item.pendingPayoutCents, locale),
-      settledFormatted: formatUsdFromCents(item.settledPayoutCents, locale),
-      createdDateFormatted: formatDateMs(item.createdAtMs, locale),
-    };
-  });
+  return {
+    id: item.id,
+    name: item.name,
+    codeOrEmail: item.codeOrEmail,
+    routingPath: item.routingPath,
+    tierLabel: item.tierLabel,
+    rateFormatted: `${item.commissionRatePct}%`,
+    status: item.status,
+    statusLabel: statusLabels[item.status],
+    totalEarningsFormatted: formatUsdFromCents(item.totalEarningsCents, locale),
+    pendingFormatted: formatUsdFromCents(item.pendingPayoutCents, locale),
+    settledFormatted: formatUsdFromCents(item.settledPayoutCents, locale),
+    createdDateFormatted: formatDateMs(item.createdAtMs, locale),
+  };
+}
 
-  const partnerBannerMeta =
-    stats.currentPartnerCode && stats.currentPartnerRatePct != null
-      ? isVi
-        ? `Hạng ${stats.currentPartnerTier ?? 'SILVER'} • Hoa hồng ${stats.currentPartnerRatePct}%`
-        : `Tier ${stats.currentPartnerTier ?? 'SILVER'} • ${stats.currentPartnerRatePct}% Commission`
-      : null;
+function buildPartnerBannerMeta(
+  locale: U26Locale,
+  stats: U26TelemetryStats,
+): string | null {
+  if (!stats.currentPartnerCode || stats.currentPartnerRatePct == null) {
+    return null;
+  }
+  const tier = stats.currentPartnerTier ?? 'SILVER';
+  return locale === 'vi'
+    ? `Hạng ${tier} • Hoa hồng ${stats.currentPartnerRatePct}%`
+    : `Tier ${tier} • ${stats.currentPartnerRatePct}% Commission`;
+}
+
+export function buildU26Content(
+  locale: U26Locale,
+  stats: U26TelemetryStats,
+): U26Content {
+  const copy = STATIC_COPY[locale];
+
+  const totalLedgerPool = stats.pendingCommissionCents + stats.settledCommissionCents;
+  const pendingBarPercent =
+    totalLedgerPool > 0
+      ? clampPercent((stats.pendingCommissionCents / totalLedgerPool) * 100)
+      : 0;
+  const settledBarPercent =
+    totalLedgerPool > 0
+      ? clampPercent((stats.settledCommissionCents / totalLedgerPool) * 100)
+      : 0;
+
+  const kpis = buildU26Kpis(locale, stats);
+  const partners = stats.partners.map((item) => formatU26Partner(item, locale, copy));
+  const partnerBannerMeta = buildPartnerBannerMeta(locale, stats);
 
   return {
     locale,

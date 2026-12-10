@@ -12,6 +12,76 @@ import type { EnterpriseContract } from '@/seed/types/enterprise-contracts';
 import { PERMITTED_MONTHLY_DOWNTIME_FORMATTED } from './types';
 import { formatUsd } from './clause-builder';
 
+const CONTRACT_HTML_LABELS = {
+  vi: {
+    heading: 'HỢP ĐỒNG DỊCH VỤ ĐIỆN TOÁN DOANH NGHIỆP & CAM KẾT SLA',
+    contractNumber: 'Số hợp đồng',
+    status: 'Trạng thái',
+    effectiveDate: 'Ngày hiệu lực',
+    expirationDate: 'Ngày kết thúc',
+    termsVersion: 'Phiên bản điều khoản',
+    orgId: 'Tổ chức khách hàng',
+    section1Title: '1. Định Mức Dung Lượng & Biểu Phí',
+    metric: 'Chỉ tiêu',
+    value: 'Giá trị',
+    monthlyMcu: 'Dung lượng MCU hàng tháng',
+    unitPrice: 'Đơn vị tính đơn giá ưu đãi',
+    discount: 'chiết khấu',
+    billingCadence: 'Chu kỳ thanh toán',
+    monthlyCommitment: 'Cam kết phí hàng tháng',
+    annualCommitment: 'Cam kết phí cả năm',
+    section2Title: '2. Cam Kết SLA 99.9% & Biểu Bồi Thường',
+    monthlyUptime: 'Mức độ sẵn sàng',
+    creditRemedy: 'Tỷ lệ hoàn tiền tín dụng',
+    slaMet: 'Đạt cam kết SLA',
+    cycleCredit: 'tín dụng chu kỳ',
+    section3Title: '3. Xác Thực Chữ Ký Điện Tử SHA-256',
+    digest: 'Mã băm toàn vẹn',
+    customerSigTitle: 'Chữ ký Khách Hàng Doanh Nghiệp',
+    signer: 'Người ký',
+    sigHash: 'Mã chữ ký',
+    platformSigTitle: 'Chữ ký Nền Tảng Sophia AI Factory',
+    counterSigHash: 'Mã chữ ký',
+  },
+  en: {
+    heading: 'ENTERPRISE COMPUTE SERVICE & SLA AGREEMENT',
+    contractNumber: 'Contract #',
+    status: 'Status',
+    effectiveDate: 'Effective Date',
+    expirationDate: 'Expiration Date',
+    termsVersion: 'Terms Version',
+    orgId: 'Organization ID',
+    section1Title: '1. Capacity Commitment & Rates',
+    metric: 'Metric',
+    value: 'Value',
+    monthlyMcu: 'Monthly MCU Allocation',
+    unitPrice: 'Contracted Unit Price',
+    discount: 'discount',
+    billingCadence: 'Billing Cadence',
+    monthlyCommitment: 'Monthly Commitment',
+    annualCommitment: 'Annual Commitment',
+    section2Title: '2. 99.9% Uptime SLA & Service Credit Remedies',
+    monthlyUptime: 'Monthly Uptime',
+    creditRemedy: 'Service Credit Remedy',
+    slaMet: 'SLA Target Met',
+    cycleCredit: 'cycle credit',
+    section3Title: '3. Cryptographic Signatures (SHA-256)',
+    digest: 'Canonical SHA-256 Digest',
+    customerSigTitle: 'Customer Digital Signature',
+    signer: 'Signer',
+    sigHash: 'Signature Hash',
+    platformSigTitle: 'Sophia AI Factory Platform Counter-Signature',
+    counterSigHash: 'Counter-Signature Hash',
+  },
+} as const;
+
+function buildSlaCommitmentCopy(locale: 'vi' | 'en', slaUptimePercent: number): string {
+  if (locale === 'vi') {
+    return `Sophia AI Factory cam kết thời gian hoạt động tối thiểu <strong>${slaUptimePercent}%</strong>. Thời gian gián đoạn tối đa cho phép là <strong>${PERMITTED_MONTHLY_DOWNTIME_FORMATTED}</strong> mỗi tháng.`;
+  }
+  return `Sophia AI Factory commits to <strong>${slaUptimePercent}%</strong> monthly uptime. Maximum permitted unscheduled downtime is <strong>${PERMITTED_MONTHLY_DOWNTIME_FORMATTED}</strong> per month.`;
+}
+
 /**
  * Generate clean, responsive, print-ready HTML document for the enterprise SLA contract.
  */
@@ -19,11 +89,12 @@ export function generateContractHtml(
   contract: EnterpriseContract,
   locale: 'vi' | 'en' = 'vi',
 ): string {
-  const isVi = locale === 'vi';
+  const labels = CONTRACT_HTML_LABELS[locale];
   const monthlyUsd = formatUsd(contract.monthlyCommitmentCents);
   const annualUsd = formatUsd(contract.annualCommitmentCents);
   const unitPriceUsd = `$${(contract.unitPricePerMcuCents / 100).toFixed(4)}`;
   const discountDisplay = `${(contract.volumeDiscountPercent * 100).toFixed(0)}%`;
+  const slaParagraph = buildSlaCommitmentCopy(locale, contract.slaUptimePercent);
 
   return `<!DOCTYPE html>
 <html lang="${locale}">
@@ -45,50 +116,50 @@ export function generateContractHtml(
   </style>
 </head>
 <body>
-  <h1>${isVi ? 'HỢP ĐỒNG DỊCH VỤ ĐIỆN TOÁN DOANH NGHIỆP & CAM KẾT SLA' : 'ENTERPRISE COMPUTE SERVICE & SLA AGREEMENT'}</h1>
+  <h1>${labels.heading}</h1>
   <div class="meta-box">
     <div class="grid">
-      <div><strong>${isVi ? 'Số hợp đồng' : 'Contract #'}:</strong> ${contract.contractNumber}</div>
-      <div><strong>${isVi ? 'Trạng thái' : 'Status'}:</strong> <span class="badge">${contract.status.toUpperCase()}</span></div>
-      <div><strong>${isVi ? 'Ngày hiệu lực' : 'Effective Date'}:</strong> ${contract.effectiveDate}</div>
-      <div><strong>${isVi ? 'Ngày kết thúc' : 'Expiration Date'}:</strong> ${contract.expirationDate}</div>
-      <div><strong>${isVi ? 'Phiên bản điều khoản' : 'Terms Version'}:</strong> ${contract.termsVersion}</div>
-      <div><strong>${isVi ? 'Tổ chức khách hàng' : 'Organization ID'}:</strong> ${contract.orgId}</div>
+      <div><strong>${labels.contractNumber}:</strong> ${contract.contractNumber}</div>
+      <div><strong>${labels.status}:</strong> <span class="badge">${contract.status.toUpperCase()}</span></div>
+      <div><strong>${labels.effectiveDate}:</strong> ${contract.effectiveDate}</div>
+      <div><strong>${labels.expirationDate}:</strong> ${contract.expirationDate}</div>
+      <div><strong>${labels.termsVersion}:</strong> ${contract.termsVersion}</div>
+      <div><strong>${labels.orgId}:</strong> ${contract.orgId}</div>
     </div>
   </div>
 
-  <h2>${isVi ? '1. Định Mức Dung Lượng & Biểu Phí' : '1. Capacity Commitment & Rates'}</h2>
+  <h2>${labels.section1Title}</h2>
   <table>
-    <tr><th>${isVi ? 'Chỉ tiêu' : 'Metric'}</th><th>${isVi ? 'Giá trị' : 'Value'}</th></tr>
-    <tr><td>${isVi ? 'Dung lượng MCU hàng tháng' : 'Monthly MCU Allocation'}</td><td><strong>${contract.mcuCapacityMonthly.toLocaleString()} MCU</strong></td></tr>
-    <tr><td>${isVi ? 'Đơn vị tính đơn giá ưu đãi' : 'Contracted Unit Price'}</td><td>${unitPriceUsd} / MCU (${discountDisplay} ${isVi ? 'chiết khấu' : 'discount'})</td></tr>
-    <tr><td>${isVi ? 'Chu kỳ thanh toán' : 'Billing Cadence'}</td><td>${contract.billingCycle.toUpperCase()}</td></tr>
-    <tr><td>${isVi ? 'Cam kết phí hàng tháng' : 'Monthly Commitment'}</td><td>${monthlyUsd}</td></tr>
-    <tr><td>${isVi ? 'Cam kết phí cả năm' : 'Annual Commitment'}</td><td><strong>${annualUsd}</strong></td></tr>
+    <tr><th>${labels.metric}</th><th>${labels.value}</th></tr>
+    <tr><td>${labels.monthlyMcu}</td><td><strong>${contract.mcuCapacityMonthly.toLocaleString()} MCU</strong></td></tr>
+    <tr><td>${labels.unitPrice}</td><td>${unitPriceUsd} / MCU (${discountDisplay} ${labels.discount})</td></tr>
+    <tr><td>${labels.billingCadence}</td><td>${contract.billingCycle.toUpperCase()}</td></tr>
+    <tr><td>${labels.monthlyCommitment}</td><td>${monthlyUsd}</td></tr>
+    <tr><td>${labels.annualCommitment}</td><td><strong>${annualUsd}</strong></td></tr>
   </table>
 
-  <h2>${isVi ? '2. Cam Kết SLA 99.9% & Biểu Bồi Thường' : '2. 99.9% Uptime SLA & Service Credit Remedies'}</h2>
-  <p>${isVi ? `Sophia AI Factory cam kết thời gian hoạt động tối thiểu <strong>${contract.slaUptimePercent}%</strong>. Thời gian gián đoạn tối đa cho phép là <strong>${PERMITTED_MONTHLY_DOWNTIME_FORMATTED}</strong> mỗi tháng.` : `Sophia AI Factory commits to <strong>${contract.slaUptimePercent}%</strong> monthly uptime. Maximum permitted unscheduled downtime is <strong>${PERMITTED_MONTHLY_DOWNTIME_FORMATTED}</strong> per month.`}</p>
+  <h2>${labels.section2Title}</h2>
+  <p>${slaParagraph}</p>
   <table>
-    <tr><th>${isVi ? 'Mức độ sẵn sàng' : 'Monthly Uptime'}</th><th>${isVi ? 'Tỷ lệ hoàn tiền tín dụng' : 'Service Credit Remedy'}</th></tr>
-    <tr><td>&ge; 99.90%</td><td>0% (${isVi ? 'Đạt cam kết SLA' : 'SLA Target Met'})</td></tr>
-    <tr><td>99.00% &ndash; 99.89%</td><td><strong>10%</strong> ${isVi ? 'tín dụng chu kỳ' : 'cycle credit'}</td></tr>
-    <tr><td>95.00% &ndash; 98.99%</td><td><strong>25%</strong> ${isVi ? 'tín dụng chu kỳ' : 'cycle credit'}</td></tr>
-    <tr><td>&lt; 95.00%</td><td><strong>50%</strong> ${isVi ? 'tín dụng chu kỳ' : 'cycle credit'}</td></tr>
+    <tr><th>${labels.monthlyUptime}</th><th>${labels.creditRemedy}</th></tr>
+    <tr><td>&ge; 99.90%</td><td>0% (${labels.slaMet})</td></tr>
+    <tr><td>99.00% &ndash; 99.89%</td><td><strong>10%</strong> ${labels.cycleCredit}</td></tr>
+    <tr><td>95.00% &ndash; 98.99%</td><td><strong>25%</strong> ${labels.cycleCredit}</td></tr>
+    <tr><td>&lt; 95.00%</td><td><strong>50%</strong> ${labels.cycleCredit}</td></tr>
   </table>
 
-  <h2>${isVi ? '3. Xác Thực Chữ Ký Điện Tử SHA-256' : '3. Cryptographic Signatures (SHA-256)'}</h2>
-  <p><strong>${isVi ? 'Mã băm toàn vẹn' : 'Canonical SHA-256 Digest'}:</strong><br/><span class="code">${contract.contractSha256}</span></p>
+  <h2>${labels.section3Title}</h2>
+  <p><strong>${labels.digest}:</strong><br/><span class="code">${contract.contractSha256}</span></p>
 
   <div class="signature-card">
-    <strong>${isVi ? 'Chữ ký Khách Hàng Doanh Nghiệp' : 'Customer Digital Signature'}:</strong><br/>
-    ${isVi ? 'Người ký' : 'Signer'}: ${contract.customerSignerName || 'N/A'} (${contract.customerSignerTitle || 'N/A'}) &lt;${contract.customerSignerEmail || 'N/A'}&gt;<br/>
-    ${isVi ? 'Mã chữ ký' : 'Signature Hash'}: <span class="code">${contract.customerSignatureHash || 'PENDING'}</span>
+    <strong>${labels.customerSigTitle}:</strong><br/>
+    ${labels.signer}: ${contract.customerSignerName || 'N/A'} (${contract.customerSignerTitle || 'N/A'}) &lt;${contract.customerSignerEmail || 'N/A'}&gt;<br/>
+    ${labels.sigHash}: <span class="code">${contract.customerSignatureHash || 'PENDING'}</span>
   </div>
 
   <div class="signature-card">
-    <strong>${isVi ? 'Chữ ký Nền Tảng Sophia AI Factory' : 'Sophia AI Factory Platform Counter-Signature'}:</strong><br/>
-    ${isVi ? 'Mã chữ ký' : 'Counter-Signature Hash'}: <span class="code">${contract.platformSignatureHash || 'PENDING'}</span>
+    <strong>${labels.platformSigTitle}:</strong><br/>
+    ${labels.counterSigHash}: <span class="code">${contract.platformSignatureHash || 'PENDING'}</span>
   </div>
 </body>
 </html>`;

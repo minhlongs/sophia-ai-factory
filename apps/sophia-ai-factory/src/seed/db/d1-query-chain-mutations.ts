@@ -13,26 +13,33 @@ import {
   type QueryState,
 } from './d1-query-chain-executors'
 
+async function fetchInsertedRow(
+  state: QueryState,
+  table: string,
+  row: Record<string, unknown>,
+): Promise<unknown> {
+  const selectCols = state.returnCols ?? state.selectCols
+  const idCol = row.id ? 'id' : row.key_hash ? 'key_hash' : 'email'
+  const idVal = row.id ?? row.key_hash ?? row.email
+  const fetched = idVal
+    ? await state.db.prepare(`SELECT ${selectCols} FROM ${table} WHERE ${idCol} = ? LIMIT 1`).bind(idVal).first()
+    : await state.db.prepare(`SELECT ${selectCols} FROM ${table} ORDER BY rowid DESC LIMIT 1`).first()
+  return parseJsonFields(fetched)
+}
+
 export async function execInsert(state: QueryState): Promise<QueryResult<unknown>> {
   const rows = Array.isArray(state.payload) ? state.payload : [state.payload]
   if (rows.length > D1_BATCH_LIMIT) {
     return { data: null, error: { message: `Batch size ${rows.length} exceeds D1_BATCH_LIMIT (${D1_BATCH_LIMIT}); chunk the payload before calling insert()`, code: 'BATCH_LIMIT_EXCEEDED' } }
   }
   const table = sanitizeIdentifier(state.table)
+  const shouldFetch = Boolean(state.returnCols || state.selectCols !== '*')
   const results: unknown[] = []
   for (const row of rows) {
     const cols = sanitizeCols(Object.keys(row))
     const vals = Object.values(row).map(serializeValue)
     await state.db.prepare(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`).bind(...vals).run()
-    if (state.returnCols || state.selectCols !== '*') {
-      const selectCols = state.returnCols ?? state.selectCols
-      const idVal = (row as Record<string, unknown>).id ?? (row as Record<string, unknown>).key_hash ?? (row as Record<string, unknown>).email
-      const idCol = (row as Record<string, unknown>).id ? 'id' : (row as Record<string, unknown>).key_hash ? 'key_hash' : 'email'
-      const fetched = idVal
-        ? await state.db.prepare(`SELECT ${selectCols} FROM ${table} WHERE ${idCol} = ? LIMIT 1`).bind(idVal).first()
-        : await state.db.prepare(`SELECT ${selectCols} FROM ${table} ORDER BY rowid DESC LIMIT 1`).first()
-      results.push(parseJsonFields(fetched))
-    } else results.push(row)
+    results.push(shouldFetch ? await fetchInsertedRow(state, table, row as Record<string, unknown>) : row)
   }
   return { data: state.isSingle ? results[0] ?? null : results, error: null }
 }

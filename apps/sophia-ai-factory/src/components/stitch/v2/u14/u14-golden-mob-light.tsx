@@ -5,6 +5,71 @@ import { Link } from '@/navigation';
 import { getU14StatusLabel } from './u14-contract';
 import type { U14GoldenVariantProps } from './u14-golden-desk-dark';
 
+function U14MobLightHeader({
+  brandName,
+  totalScheduled,
+}: {
+  brandName: string;
+  totalScheduled: number;
+}) {
+  return (
+    <header className="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl pt-safe border-b border-outline-variant/20">
+      <div className="h-16 px-4 flex items-center justify-between gap-2">
+        <Link href="/dashboard" className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center shrink-0">
+            <span className="material-symbols-outlined text-on-primary text-[20px]" aria-hidden="true">
+              smart_toy
+            </span>
+          </div>
+          <span className="text-base font-semibold text-on-surface truncate">{brandName}</span>
+        </Link>
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high font-mono text-xs text-on-surface-variant">
+            <span className="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">
+              bolt
+            </span>
+            <span className="tabular-nums">{totalScheduled}</span>
+          </div>
+          <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+            <span className="material-symbols-outlined text-on-primary text-[18px]" aria-hidden="true">
+              person
+            </span>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function U14MobLightBottomNav({ content }: { content: U14GoldenVariantProps['content'] }) {
+  return (
+    <nav
+      aria-label={content.mobileNavAriaLabel}
+      className="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/90 backdrop-blur-xl border-t border-outline-variant/20 overflow-x-auto"
+    >
+      <div className="flex justify-around items-center h-20 px-3 gap-2 min-w-max">
+        {content.mobLightNav.map((item) => (
+          <Link
+            key={item.id}
+            href={item.href}
+            aria-current={item.active ? 'page' : undefined}
+            className={
+              item.active
+                ? 'flex flex-col items-center justify-center gap-1 w-16 h-14 rounded-xl transition-all shrink-0 bg-primary-container text-on-primary-container font-medium'
+                : 'flex flex-col items-center justify-center gap-1 w-16 h-14 rounded-xl text-on-surface-variant hover:text-on-surface transition-all shrink-0'
+            }
+          >
+            <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
+              {item.icon}
+            </span>
+            <span className="text-[10px] truncate max-w-full">{item.label}</span>
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
 export function U14GoldenMobLight({
   content,
   title,
@@ -22,31 +87,7 @@ export function U14GoldenMobLight({
       data-stitch-variant="U14_MOB_LIGHT"
     >
       {/* Fixed Mobile Top Header (Approved USER_U14_MOB_LIGHT Shell) */}
-      <header className="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl pt-safe border-b border-outline-variant/20">
-        <div className="h-16 px-4 flex items-center justify-between gap-2">
-          <Link href="/dashboard" className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-on-primary text-[20px]" aria-hidden="true">
-                smart_toy
-              </span>
-            </div>
-            <span className="text-base font-semibold text-on-surface truncate">{content.brandName}</span>
-          </Link>
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high font-mono text-xs text-on-surface-variant">
-              <span className="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">
-                bolt
-              </span>
-              <span className="tabular-nums">{metrics.totalScheduled}</span>
-            </div>
-            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
-              <span className="material-symbols-outlined text-on-primary text-[18px]" aria-hidden="true">
-                person
-              </span>
-            </div>
-          </div>
-        </div>
-      </header>
+      <U14MobLightHeader brandName={content.brandName} totalScheduled={metrics.totalScheduled} />
 
       <main id="main-content" className="flex flex-col relative w-full pt-16 pb-24 bg-surface flex-grow">
         <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pt-6 pb-8">
@@ -205,30 +246,7 @@ export function U14GoldenMobLight({
       </main>
 
       {/* Fixed Bottom Navigation (Approved USER_U14_MOB_LIGHT Shell) */}
-      <nav
-        aria-label={content.mobileNavAriaLabel}
-        className="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/90 backdrop-blur-xl border-t border-outline-variant/20 overflow-x-auto"
-      >
-        <div className="flex justify-around items-center h-20 px-3 gap-2 min-w-max">
-          {content.mobLightNav.map((item) => (
-            <Link
-              key={item.id}
-              href={item.href}
-              aria-current={item.active ? 'page' : undefined}
-              className={
-                item.active
-                  ? 'flex flex-col items-center justify-center gap-1 w-16 h-14 rounded-xl transition-all shrink-0 bg-primary-container text-on-primary-container font-medium'
-                  : 'flex flex-col items-center justify-center gap-1 w-16 h-14 rounded-xl text-on-surface-variant hover:text-on-surface transition-all shrink-0'
-              }
-            >
-              <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
-                {item.icon}
-              </span>
-              <span className="text-[10px] truncate max-w-full">{item.label}</span>
-            </Link>
-          ))}
-        </div>
-      </nav>
+      <U14MobLightBottomNav content={content} />
     </div>
   );
 }

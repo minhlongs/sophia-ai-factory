@@ -75,6 +75,41 @@ export function resolveAllowedAuthHosts(): string[] {
   return Array.from(hosts);
 }
 
+function addAllowedHostOrigins(originsSet: Set<string>, allowLocalHttp: boolean): void {
+  for (const host of resolveAllowedAuthHosts()) {
+    if (host === 'localhost' || host === '127.0.0.1') {
+      if (allowLocalHttp) {
+        originsSet.add(`http://${host}:3000`);
+        originsSet.add(`http://${host}:8787`);
+      }
+      continue;
+    }
+    originsSet.add(`https://${host}`);
+  }
+}
+
+function parseTrustedOriginCandidate(candidate: string | undefined, allowLocalHttp: boolean): string | null {
+  if (typeof candidate !== 'string') return null;
+  const trimmed = candidate.trim().replace(/\/+$/, '');
+  if (!trimmed || trimmed.includes('*') || trimmed.includes('REPLACE_WITH_')) return null;
+
+  try {
+    const parsed = new URL(trimmed);
+    const isHttps = parsed.protocol === 'https:';
+    const isAllowedDevHttp =
+      allowLocalHttp &&
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+    if (!isHttps && !isAllowedDevHttp) return null;
+
+    const normalized = normalizeExactHostname(parsed.hostname);
+    return normalized && isValidExactHostname(normalized) ? parsed.origin : null;
+  } catch {
+    // Ignore malformed origin entries (fail-closed)
+    return null;
+  }
+}
+
 /**
  * Resolves exact trusted origins for Better Auth CSRF & Origin validation.
  * Rejects wildcards (`*`) and malformed entries; only emits exact origins.
@@ -87,16 +122,7 @@ export function resolveTrustedOrigins(customBaseURL?: string): string[] {
   const originsSet = new Set<string>();
 
   // Every exact allowed host is a trusted HTTPS origin
-  for (const host of resolveAllowedAuthHosts()) {
-    if (host === 'localhost' || host === '127.0.0.1') {
-      if (allowLocalHttp) {
-        originsSet.add(`http://${host}:3000`);
-        originsSet.add(`http://${host}:8787`);
-      }
-      continue;
-    }
-    originsSet.add(`https://${host}`);
-  }
+  addAllowedHostOrigins(originsSet, allowLocalHttp);
 
   if (allowLocalHttp) {
     for (const localOrigin of LOCAL_DEV_TRUSTED_ORIGINS) {
@@ -111,32 +137,12 @@ export function resolveTrustedOrigins(customBaseURL?: string): string[] {
     env.NEXT_PUBLIC_APP_URL,
     env.WORKER_TECHNICAL_URL,
     ...(env.TRUSTED_ORIGINS ? env.TRUSTED_ORIGINS.split(',') : []),
-    ...(env.BETTER_AUTH_TRUSTED_ORIGINS
-      ? env.BETTER_AUTH_TRUSTED_ORIGINS.split(',')
-      : []),
+    ...(env.BETTER_AUTH_TRUSTED_ORIGINS ? env.BETTER_AUTH_TRUSTED_ORIGINS.split(',') : []),
   ];
 
   for (const candidate of explicitCandidates) {
-    if (typeof candidate !== 'string') continue;
-    const trimmed = candidate.trim().replace(/\/+$/, '');
-    if (!trimmed || trimmed.includes('*') || trimmed.includes('REPLACE_WITH_')) {
-      continue;
-    }
-    try {
-      const parsed = new URL(trimmed);
-      const isHttps = parsed.protocol === 'https:';
-      const isAllowedDevHttp =
-        allowLocalHttp &&
-        parsed.protocol === 'http:' &&
-        (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
-      if (!isHttps && !isAllowedDevHttp) continue;
-      const normalized = normalizeExactHostname(parsed.hostname);
-      if (normalized && isValidExactHostname(normalized)) {
-        originsSet.add(parsed.origin);
-      }
-    } catch {
-      // Ignore malformed origin entries (fail-closed)
-    }
+    const origin = parseTrustedOriginCandidate(candidate, allowLocalHttp);
+    if (origin) originsSet.add(origin);
   }
 
   return Array.from(originsSet);

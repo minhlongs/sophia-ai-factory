@@ -132,6 +132,34 @@ const SELECT_COLUMNS = `id, tenant_id, campaign_id, offer_id, approval_id, idemp
   actual_cost_cents, failure_reason, provider_job_id, render_attempts,
   created_at, updated_at`;
 
+function resolveExecutionNiche(input: BeginRunInput): PilotVerticalNiche | null {
+  if (input.niche !== undefined && input.niche !== null) return input.niche;
+  if (input.offerId?.includes('_cex_') || input.campaignId.includes('crypto')) {
+    return 'crypto_global';
+  }
+  if (input.offerId?.includes('_saas_') || input.campaignId.includes('saas')) {
+    return 'saas_global';
+  }
+  return null;
+}
+
+function validateReplayConsistency(
+  record: ExecutionRunRecord,
+  input: BeginRunInput,
+  reservedCostCents: number,
+): string | null {
+  if (record.campaignId !== input.campaignId) {
+    return 'IDEMPOTENCY_KEY_CAMPAIGN_MISMATCH';
+  }
+  if ((input.approvalId ?? null) !== (record.approvalId ?? null) && input.approvalId !== undefined) {
+    return 'IDEMPOTENCY_KEY_APPROVAL_MISMATCH';
+  }
+  if (input.reservedCostCents !== undefined && record.reservedCostCents !== reservedCostCents) {
+    return 'IDEMPOTENCY_KEY_COST_MISMATCH';
+  }
+  return null;
+}
+
 export async function beginExecutionRun(
   db: D1Database,
   input: BeginRunInput,
@@ -146,13 +174,7 @@ export async function beginExecutionRun(
 
   const now = input.nowMs ?? Date.now();
   const id = input.id ?? `run_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`;
-  const resolvedNiche: PilotVerticalNiche | null =
-    input.niche ??
-    (input.offerId?.includes('_cex_') || input.campaignId.includes('crypto')
-      ? 'crypto_global'
-      : input.offerId?.includes('_saas_') || input.campaignId.includes('saas')
-        ? 'saas_global'
-        : null);
+  const resolvedNiche = resolveExecutionNiche(input);
   const applicableCapCents = resolvedNiche
     ? PROPOSED_GATE1_VERTICAL_CAP_CENTS
     : PROPOSED_GATE1_TOTAL_CAP_CENTS;
@@ -216,15 +238,8 @@ export async function beginExecutionRun(
     const record = toRecord(row);
     const replayed = row.id !== id;
     if (replayed) {
-      if (record.campaignId !== input.campaignId) {
-        return failure('IDEMPOTENCY_KEY_CAMPAIGN_MISMATCH');
-      }
-      if ((input.approvalId ?? null) !== (record.approvalId ?? null) && input.approvalId !== undefined) {
-        return failure('IDEMPOTENCY_KEY_APPROVAL_MISMATCH');
-      }
-      if (input.reservedCostCents !== undefined && record.reservedCostCents !== reservedCostCents) {
-        return failure('IDEMPOTENCY_KEY_COST_MISMATCH');
-      }
+      const replayError = validateReplayConsistency(record, input, reservedCostCents);
+      if (replayError) return failure(replayError);
     }
     return success({ ...record, replayed });
   } catch (err) {

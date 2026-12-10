@@ -176,6 +176,31 @@ async function persistSubmittedMediaJob(
   }
 }
 
+async function handleProviderRejection(
+  userId: string,
+  videoSlotReserved: boolean,
+  result: { error?: string; code?: string },
+): Promise<NextResponse> {
+  if (videoSlotReserved) {
+    try {
+      await releaseVideoSlot(userId)
+    } catch (releaseError) {
+      logger.error('[media/generate] Failed to release video quota after provider rejection', {
+        userId,
+        error: toError(releaseError).message,
+      })
+    }
+  }
+  const isCostRejection =
+    result.code === 'COST_AUTHORIZATION_REQUIRED' || result.code === 'COST_LIMIT_EXCEEDED'
+  return NextResponse.json(
+    isCostRejection
+      ? { error: result.error || 'Trusted MuAPI pricing and spending authorization required', code: result.code }
+      : { error: result.error || 'Generation failed' },
+    { status: isCostRejection ? 403 : 502 },
+  )
+}
+
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -205,20 +230,7 @@ export async function POST(req: NextRequest) {
 
     const result = await submitMediaJob(data, { fund: 'byok', apiKey }, authorize)
     if (!result.success || !result.job) {
-      if (videoSlotReserved) {
-        try {
-          await releaseVideoSlot(user.id)
-        } catch (releaseError) {
-          logger.error('[media/generate] Failed to release video quota after provider rejection', { userId: user.id, error: toError(releaseError).message })
-        }
-      }
-      const isCostRejection = result.code === 'COST_AUTHORIZATION_REQUIRED' || result.code === 'COST_LIMIT_EXCEEDED'
-      return NextResponse.json(
-        isCostRejection
-          ? { error: result.error || 'Trusted MuAPI pricing and spending authorization required', code: result.code }
-          : { error: result.error || 'Generation failed' },
-        { status: isCostRejection ? 403 : 502 },
-      )
+      return await handleProviderRejection(user.id, videoSlotReserved, result)
     }
 
     const pendingErr = await persistSubmittedMediaJob(d1, user.id, data.prompt, result.job)

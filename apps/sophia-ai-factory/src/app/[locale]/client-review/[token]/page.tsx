@@ -57,62 +57,79 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   }
 }
 
-export default async function ClientReviewPage(props: PageProps) {
-  const { locale, token } = await props.params;
-  const isVi = locale === 'vi';
+function formatReviewLoadError(err: unknown, isVi: boolean): string {
+  const message = err instanceof Error ? err.message : String(err);
+  if (message.includes('REVIEW_NOT_FOUND')) {
+    return isVi
+      ? 'Liên kết duyệt video không tồn tại hoặc mã truy cập không chính xác.'
+      : 'This video review link does not exist or the token is invalid.';
+  }
+  return isVi
+    ? 'Không thể tải bản thảo video. Vui lòng liên hệ Agency phụ trách.'
+    : 'Unable to load video draft. Please contact your managing agency.';
+}
 
-  let review: VideoReviewPayload | null = null;
-  let errorState: string | null = null;
-
+async function loadClientReview(
+  token: string,
+  isVi: boolean,
+): Promise<{ review: VideoReviewPayload | null; errorState: string | null }> {
   try {
     const db = await getD1();
     if (!db) {
-      errorState = isVi
-        ? 'Dịch vụ lưu trữ dữ liệu tạm thời không khả dụng. Vui lòng thử lại sau.'
-        : 'Database service is temporarily unavailable. Please refresh or try again shortly.';
-    } else {
-      review = await resolveReviewByToken(db, token);
-      if (review.isExpired) {
-        errorState = isVi
-          ? 'Liên kết duyệt video này đã hết hạn. Vui lòng liên hệ agency để nhận liên kết mới.'
-          : 'This video review link has expired. Please contact your managing agency for a new link.';
-        review = null;
-      }
+      return {
+        review: null,
+        errorState: isVi
+          ? 'Dịch vụ lưu trữ dữ liệu tạm thời không khả dụng. Vui lòng thử lại sau.'
+          : 'Database service is temporarily unavailable. Please refresh or try again shortly.',
+      };
     }
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    if (message.includes('REVIEW_NOT_FOUND')) {
-      errorState = isVi
-        ? 'Liên kết duyệt video không tồn tại hoặc mã truy cập không chính xác.'
-        : 'This video review link does not exist or the token is invalid.';
-    } else {
-      errorState = isVi
-        ? 'Không thể tải bản thảo video. Vui lòng liên hệ Agency phụ trách.'
-        : 'Unable to load video draft. Please contact your managing agency.';
-    }
-  }
 
-  if (errorState || !review) {
-    return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
-        <div className="max-w-md w-full p-8 rounded-2xl border border-red-500/30 bg-slate-900/90 text-center space-y-4 shadow-2xl">
-          <div className="w-12 h-12 rounded-2xl bg-red-500/20 text-red-400 mx-auto flex items-center justify-center">
-            <ShieldAlert className="w-6 h-6" />
-          </div>
-          <h1 className="text-lg font-bold text-white">
-            {isVi ? 'Không thể truy cập bản thảo' : 'Unable to Access Video Review'}
-          </h1>
-          <p className="text-xs text-slate-300 leading-relaxed">
-            {errorState || (isVi ? 'Liên kết không hợp lệ.' : 'Invalid link.')}
-          </p>
-          <div className="pt-2 text-[11px] text-slate-500">
-            {isVi
-              ? 'Nếu bạn cho rằng đây là sự cố, vui lòng liên hệ trực tiếp với người gửi.'
-              : 'If you believe this is an error, please reach out to your agency contact.'}
-          </div>
+    const review = await resolveReviewByToken(db, token);
+    if (review.isExpired) {
+      return {
+        review: null,
+        errorState: isVi
+          ? 'Liên kết duyệt video này đã hết hạn. Vui lòng liên hệ agency để nhận liên kết mới.'
+          : 'This video review link has expired. Please contact your managing agency for a new link.',
+      };
+    }
+
+    return { review, errorState: null };
+  } catch (err: unknown) {
+    return { review: null, errorState: formatReviewLoadError(err, isVi) };
+  }
+}
+
+function ClientReviewErrorCard({ isVi, errorState }: { isVi: boolean; errorState: string | null }) {
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
+      <div className="max-w-md w-full p-8 rounded-2xl border border-red-500/30 bg-slate-900/90 text-center space-y-4 shadow-2xl">
+        <div className="w-12 h-12 rounded-2xl bg-red-500/20 text-red-400 mx-auto flex items-center justify-center">
+          <ShieldAlert className="w-6 h-6" />
+        </div>
+        <h1 className="text-lg font-bold text-white">
+          {isVi ? 'Không thể truy cập bản thảo' : 'Unable to Access Video Review'}
+        </h1>
+        <p className="text-xs text-slate-300 leading-relaxed">
+          {errorState || (isVi ? 'Liên kết không hợp lệ.' : 'Invalid link.')}
+        </p>
+        <div className="pt-2 text-[11px] text-slate-500">
+          {isVi
+            ? 'Nếu bạn cho rằng đây là sự cố, vui lòng liên hệ trực tiếp với người gửi.'
+            : 'If you believe this is an error, please reach out to your agency contact.'}
         </div>
       </div>
-    );
+    </div>
+  );
+}
+
+export default async function ClientReviewPage(props: PageProps) {
+  const { locale, token } = await props.params;
+  const isVi = locale === 'vi';
+  const { review, errorState } = await loadClientReview(token, isVi);
+
+  if (errorState || !review) {
+    return <ClientReviewErrorCard isVi={isVi} errorState={errorState} />;
   }
 
   return (

@@ -11,14 +11,7 @@ const BUNSETSU_PARTICLES = [
 
 const JAPANESE_PUNCTUATION = ['、', '。', '！', '？', '!', '?', '…', '・'];
 
-/**
- * Break Japanese text into natural grammatical chunks (Bunsetsu).
- * Avoids breaking words mid-compound while keeping line length under maxCpl.
- */
-export function breakJapaneseBunsetsu(text: string, maxCpl = 16): string[] {
-  if (!text) return [];
-  if (text.length <= maxCpl) return [text];
-
+function splitIntoBunsetsuChunks(text: string): string[] {
   const chunks: string[] = [];
   let currentChunk = '';
 
@@ -31,49 +24,66 @@ export function breakJapaneseBunsetsu(text: string, maxCpl = 16): string[] {
     const isPunctuation = JAPANESE_PUNCTUATION.includes(char);
     const isTwoCharParticle = BUNSETSU_PARTICLES.includes(twoChar);
     const isOneCharParticle = BUNSETSU_PARTICLES.includes(char) && !isTwoCharParticle;
+    const isBoundary = isPunctuation || isOneCharParticle || (isTwoCharParticle && currentChunk.length >= 4);
 
-    if (isPunctuation || isOneCharParticle || (isTwoCharParticle && currentChunk.length >= 4)) {
-      if (currentChunk.length >= 6 || isPunctuation) {
-        chunks.push(currentChunk);
-        currentChunk = '';
-      }
+    if (isBoundary && (currentChunk.length >= 6 || isPunctuation)) {
+      chunks.push(currentChunk);
+      currentChunk = '';
     }
   }
 
   if (currentChunk.length > 0) {
     chunks.push(currentChunk);
   }
+  return chunks;
+}
 
+function packChunksIntoLines(chunks: string[], maxCpl: number): string[] {
   const lines: string[] = [];
   let currentLine = '';
 
   for (const chunk of chunks) {
     if (currentLine.length + chunk.length <= maxCpl) {
       currentLine += chunk;
-    } else {
-      if (currentLine.length > 0) {
-        lines.push(currentLine);
-      }
-      currentLine = chunk;
+      continue;
     }
+    if (currentLine.length > 0) {
+      lines.push(currentLine);
+    }
+    currentLine = chunk;
   }
 
   if (currentLine.length > 0) {
     lines.push(currentLine);
   }
+  return lines;
+}
 
+function enforceMaxLineLength(lines: string[], maxCpl: number): string[] {
   const finalLines: string[] = [];
   for (const line of lines) {
     if (line.length <= maxCpl) {
       finalLines.push(line);
-    } else {
-      for (let j = 0; j < line.length; j += maxCpl) {
-        finalLines.push(line.slice(j, j + maxCpl));
-      }
+      continue;
+    }
+    for (let j = 0; j < line.length; j += maxCpl) {
+      finalLines.push(line.slice(j, j + maxCpl));
     }
   }
-
   return finalLines;
+}
+
+/**
+ * Break Japanese text into natural grammatical chunks (Bunsetsu).
+ * Avoids breaking words mid-compound while keeping line length under maxCpl.
+ */
+export function breakJapaneseBunsetsu(text: string, maxCpl = 16): string[] {
+  if (!text) return [];
+  if (text.length <= maxCpl) return [text];
+
+  const chunks = splitIntoBunsetsuChunks(text);
+  const lines = packChunksIntoLines(chunks, maxCpl);
+  return enforceMaxLineLength(lines, maxCpl);
 }
 
 /**

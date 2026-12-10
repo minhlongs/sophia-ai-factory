@@ -4,20 +4,23 @@ import { sleep } from './circuit-guard'
 import { DEFAULT_MODEL } from './openrouter-caller'
 import type { MultiProviderResilientOptions } from './types'
 
-export async function multiProviderResilientChat(
-  prompt: string,
-  messages: ChatMessage[],
+function resolveProviderModel(
+  providerId: string,
+  explicitModel: string | undefined,
+): string {
+  return explicitModel ?? (providerId === 'openrouter' ? DEFAULT_MODEL : 'claude-sonnet-4-6')
+}
+
+async function runPrimaryWithRetries(
+  chatMessages: ChatMessage[],
   options: MultiProviderResilientOptions,
-): Promise<string> {
-  const maxRetries = options.maxRetriesPerProvider ?? 3
-  const timeoutMs = options.timeoutMs ?? 120_000
-
-  const chatMessages: ChatMessage[] =
-    messages.length > 0 ? messages : [{ role: 'user', content: prompt }]
-
+  maxRetries: number,
+  timeoutMs: number,
+): Promise<{ content: string; error: null } | { content: null; error: Error | null }> {
   const primaryProvider = options.primary.provider
-
+  const model = resolveProviderModel(primaryProvider.id, options.primary.model)
   let lastError: Error | null = null
+
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     if (attempt > 0) {
       const backoff = Math.min(1000 * 2 ** attempt, 30000)
@@ -25,21 +28,12 @@ export async function multiProviderResilientChat(
     }
 
     try {
-      const response = await primaryProvider.chat(chatMessages, {
-        model:
-          options.primary.model ??
-          (primaryProvider.id === 'openrouter' ? DEFAULT_MODEL : 'claude-sonnet-4-6'),
-        apiKey: '',
-        timeoutMs,
-      })
-      return response.content
+      const response = await primaryProvider.chat(chatMessages, { model, apiKey: '', timeoutMs })
+      return { content: response.content, error: null }
     } catch (err) {
       lastError = err instanceof Error ? err : new Error(String(err))
       const retryable = (lastError as Error & { retryable?: boolean }).retryable ?? true
-
-      if (!retryable) {
-        break
-      }
+      if (!retryable) break
 
       if (attempt === maxRetries) {
         logger.warn('[multiProviderResilientChat] Primary provider exhausted', {
@@ -57,6 +51,22 @@ export async function multiProviderResilientChat(
     }
   }
 
+  return { content: null, error: lastError }
+}
+
+export async function multiProviderResilientChat(
+  prompt: string,
+  messages: ChatMessage[],
+  options: MultiProviderResilientOptions,
+): Promise<string> {
+  const maxRetries = options.maxRetriesPerProvider ?? 3
+  const timeoutMs = options.timeoutMs ?? 120_000
+  const chatMessages: ChatMessage[] =
+    messages.length > 0 ? messages : [{ role: 'user', content: prompt }]
+
+  const primary = await runPrimaryWithRetries(chatMessages, options, maxRetries, timeoutMs)
+  if (primary.content !== null) return primary.content
+
   if (options.fallback) {
     const fallbackProvider = options.fallback.provider
     logger.info('[multiProviderResilientChat] Trying fallback provider', {
@@ -65,9 +75,7 @@ export async function multiProviderResilientChat(
 
     try {
       const response = await fallbackProvider.chat(chatMessages, {
-        model:
-          options.fallback.model ??
-          (fallbackProvider.id === 'openrouter' ? DEFAULT_MODEL : 'claude-sonnet-4-6'),
+        model: resolveProviderModel(fallbackProvider.id, options.fallback.model),
         apiKey: '',
         timeoutMs,
       })
@@ -79,9 +87,9 @@ export async function multiProviderResilientChat(
         provider: fallbackProvider.id,
         error: fallbackError.message,
       })
-      throw lastError ?? fallbackError
+      throw primary.error ?? fallbackError
     }
   }
 
-  throw lastError ?? new Error('All providers failed')
+  throw primary.error ?? new Error('All providers failed')
 }

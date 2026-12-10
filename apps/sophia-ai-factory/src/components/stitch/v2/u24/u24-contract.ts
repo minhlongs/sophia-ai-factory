@@ -332,6 +332,47 @@ function buildAttentionKpi(
   };
 }
 
+function buildActiveChannelKpi(
+  isVi: boolean,
+  totalChannels: number,
+  healthyCount: number
+): U24KpiCard {
+  const hasHealthy = healthyCount > 0;
+  const deltaVi = hasHealthy ? 'Sẵn sàng đăng' : 'Chưa có kênh bật';
+  const deltaEn = hasHealthy ? 'Ready to publish' : 'None connected';
+  return {
+    id: 'active-channels',
+    label: isVi ? 'Đang hoạt động' : 'Active Connected',
+    value: String(healthyCount),
+    delta: isVi ? deltaVi : deltaEn,
+    footnote: isVi
+      ? `${healthyCount}/${totalChannels} kênh sẵn sàng phân phối`
+      : `${healthyCount}/${totalChannels} channels ready`,
+    icon: 'check_circle',
+    accent: 'secondary',
+    progressPercent:
+      totalChannels > 0 ? clampPercent((healthyCount / totalChannels) * 100) : 0,
+  };
+}
+
+function buildPendingDraftsKpi(isVi: boolean, draftsCount: number): U24KpiCard {
+  const hasDrafts = draftsCount > 0;
+  const deltaVi = hasDrafts ? 'Đang chờ xử lý' : 'Trống';
+  const deltaEn = hasDrafts ? 'Awaiting review' : 'Empty';
+  return {
+    id: 'pending-drafts',
+    label: isVi ? 'Bản nháp chờ duyệt' : 'Pending Drafts',
+    value: String(draftsCount),
+    delta: isVi ? deltaVi : deltaEn,
+    footnote: isVi
+      ? 'Duyệt bản nháp ngay trong bảng điều khiển bên dưới'
+      : 'Review and approve drafts directly below',
+    icon: 'drafts',
+    accent: hasDrafts ? 'primary' : 'secondary',
+    progressPercent: clampPercent((draftsCount / 20) * 100),
+  };
+}
+
 function buildU24Kpis(
   locale: U24Locale,
   channels: readonly ChannelCardData[],
@@ -342,8 +383,6 @@ function buildU24Kpis(
   const healthyCount = channels.filter((c) => c.status === 'HEALTHY').length;
   const expiringCount = channels.filter((c) => c.status === 'EXPIRING_SOON').length;
   const pausedCount = channels.filter((c) => c.status === 'KILL_SWITCH_ACTIVE').length;
-  const hasHealthy = healthyCount > 0;
-  const hasDrafts = drafts.length > 0;
 
   return [
     {
@@ -358,36 +397,9 @@ function buildU24Kpis(
       accent: 'primary',
       progressPercent: 100,
     },
-    {
-      id: 'active-channels',
-      label: isVi ? 'Đang hoạt động' : 'Active Connected',
-      value: String(healthyCount),
-      delta: isVi
-        ? hasHealthy ? 'Sẵn sàng đăng' : 'Chưa có kênh bật'
-        : hasHealthy ? 'Ready to publish' : 'None connected',
-      footnote: isVi
-        ? `${healthyCount}/${totalChannels} kênh sẵn sàng phân phối`
-        : `${healthyCount}/${totalChannels} channels ready`,
-      icon: 'check_circle',
-      accent: 'secondary',
-      progressPercent:
-        totalChannels > 0 ? clampPercent((healthyCount / totalChannels) * 100) : 0,
-    },
+    buildActiveChannelKpi(isVi, totalChannels, healthyCount),
     buildAttentionKpi(isVi, totalChannels, expiringCount, pausedCount),
-    {
-      id: 'pending-drafts',
-      label: isVi ? 'Bản nháp chờ duyệt' : 'Pending Drafts',
-      value: String(drafts.length),
-      delta: isVi
-        ? hasDrafts ? 'Đang chờ xử lý' : 'Trống'
-        : hasDrafts ? 'Awaiting review' : 'Empty',
-      footnote: isVi
-        ? 'Duyệt bản nháp ngay trong bảng điều khiển bên dưới'
-        : 'Review and approve drafts directly below',
-      icon: 'drafts',
-      accent: hasDrafts ? 'primary' : 'secondary',
-      progressPercent: clampPercent((drafts.length / 20) * 100),
-    },
+    buildPendingDraftsKpi(isVi, drafts.length),
   ];
 }
 

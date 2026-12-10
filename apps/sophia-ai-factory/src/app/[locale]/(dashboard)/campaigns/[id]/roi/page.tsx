@@ -90,6 +90,157 @@ export async function generateMetadata({
   };
 }
 
+interface CampaignQueryParams {
+  d1: ReturnType<typeof createServerClient>;
+  userId: string;
+  workspaceId: string;
+  campaignId: string;
+  campaignLinkIdPrefix: string;
+  campaignTitle: string;
+  locale: U27Locale;
+}
+
+async function loadCampaignAttributionLinks(
+  params: CampaignQueryParams & { fallbackTitle: string | null },
+): Promise<U27LinkAttributionRow[]> {
+  try {
+    const linkRows = await params.d1
+      .prepare(
+        `SELECT
+           al.id,
+           al.code,
+           al.campaign_name AS campaignName,
+           ao.product_url AS targetUrl,
+           COALESCE(cl.clicks, 0) AS clicks,
+           COALESCE(cv.conversions, 0) AS conversions,
+           COALESCE(cv.pending_usd, 0) AS pendingUsd,
+           COALESCE(cv.settled_usd, 0) AS settledUsd
+         FROM affiliate_links al
+         LEFT JOIN affiliate_offers ao ON ao.id = al.offer_id
+         LEFT JOIN (
+           SELECT link_id, COUNT(*) AS clicks
+           FROM click_events
+           GROUP BY link_id
+         ) cl ON cl.link_id = al.id
+         LEFT JOIN (
+           SELECT
+             link_id,
+             COUNT(*) AS conversions,
+             SUM(CASE WHEN status = 'pending' THEN commission_usd ELSE 0 END) AS pending_usd,
+             SUM(CASE WHEN status IN ('approved', 'paid') THEN commission_usd ELSE 0 END) AS settled_usd
+           FROM conversion_events
+           GROUP BY link_id
+         ) cv ON cv.link_id = al.id
+         WHERE (al.user_id = ?1 OR (?2 != '' AND al.tenant_id = ?2))
+           AND (
+             EXISTS (
+               SELECT 1
+               FROM affiliate_offers_selected aos
+               WHERE aos.campaign_id = ?3
+                 AND aos.short_code = al.code
+             )
+             OR al.id LIKE ?4
+             OR (?5 != '' AND al.campaign_name = ?5)
+           )
+         ORDER BY al.created_at DESC
+         LIMIT 50`,
+      )
+      .bind(
+        params.userId,
+        params.workspaceId,
+        params.campaignId,
+        params.campaignLinkIdPrefix,
+        params.campaignTitle,
+      )
+      .all<AttributionLinkQueryRow>();
+
+    return (linkRows.results ?? []).map((row) => {
+      const clicks = Number(row.clicks ?? 0);
+      const conversions = Number(row.conversions ?? 0);
+      const pendingUsd = Number(row.pendingUsd ?? 0);
+      const settledUsd = Number(row.settledUsd ?? 0);
+
+      return {
+        id: row.id,
+        name:
+          row.campaignName ||
+          params.fallbackTitle ||
+          (params.locale === 'vi' ? 'Liên kết chiến dịch' : 'Campaign Link'),
+        code: row.code,
+        targetUrl: row.targetUrl || '—',
+        routingEndpoint: `/api/r/${row.code}`,
+        clicks,
+        conversions,
+        conversionRatePct: clicks > 0 ? (conversions / clicks) * 100 : 0,
+        pendingUsd,
+        settledUsd,
+        status: deriveLinkStatus(clicks, pendingUsd, settledUsd),
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+async function loadCampaignTimeline(
+  params: CampaignQueryParams,
+): Promise<U27TimelinePoint[]> {
+  try {
+    const timelineRows = await params.d1
+      .prepare(
+        `SELECT
+           date(cv.attributed_at, 'unixepoch') AS day,
+           COALESCE(SUM(cv.commission_usd), 0) AS revenueUsd,
+           COALESCE(SUM(CASE WHEN cv.status = 'pending' THEN cv.commission_usd ELSE 0 END), 0) AS pendingUsd,
+           COALESCE(SUM(CASE WHEN cv.status IN ('approved', 'paid') THEN cv.commission_usd ELSE 0 END), 0) AS settledUsd,
+           COUNT(cv.id) AS conversions
+         FROM conversion_events cv
+         JOIN affiliate_links al ON al.id = cv.link_id
+         WHERE (al.user_id = ?1 OR (?2 != '' AND al.tenant_id = ?2))
+           AND (
+             EXISTS (
+               SELECT 1
+               FROM affiliate_offers_selected aos
+               WHERE aos.campaign_id = ?3
+                 AND aos.short_code = al.code
+             )
+             OR al.id LIKE ?4
+             OR (?5 != '' AND al.campaign_name = ?5)
+           )
+           AND cv.status IN ('pending', 'approved', 'paid')
+         GROUP BY day
+         ORDER BY day DESC
+         LIMIT 90`,
+      )
+      .bind(
+        params.userId,
+        params.workspaceId,
+        params.campaignId,
+        params.campaignLinkIdPrefix,
+        params.campaignTitle,
+      )
+      .all<TimelineQueryRow>();
+
+    const convSuffix = params.locale === 'vi' ? 'chuyển đổi' : 'conversions';
+    return (timelineRows.results ?? [])
+      .filter((row) => Boolean(row.day))
+      .reverse()
+      .map((row) => {
+        const count = Number(row.conversions ?? 0);
+        return {
+          date: row.day,
+          revenue: Number(row.revenueUsd ?? 0),
+          label: `${count} ${convSuffix}`,
+          conversions: count,
+          pendingRevenue: Number(row.pendingUsd ?? 0),
+          settledRevenue: Number(row.settledUsd ?? 0),
+        };
+      });
+  } catch {
+    return [];
+  }
+}
+
 export default async function CampaignRoiPage({
   params,
 }: CampaignRoiPageProps) {
@@ -140,132 +291,21 @@ export default async function CampaignRoiPage({
     activeCampaignCount = 1;
   }
 
-  const campaignLinkIdPrefix = `link_${campaignId}_%`;
-  const campaignTitle = campaignRow.title?.trim() ?? '';
+  const queryParams: CampaignQueryParams = {
+    d1,
+    userId: user.id,
+    workspaceId,
+    campaignId,
+    campaignLinkIdPrefix: `link_${campaignId}_%`,
+    campaignTitle: campaignRow.title?.trim() ?? '',
+    locale,
+  };
 
-  let links: U27LinkAttributionRow[] = [];
-  try {
-    const linkRows = await d1
-      .prepare(
-        `SELECT
-           al.id,
-           al.code,
-           al.campaign_name AS campaignName,
-           ao.product_url AS targetUrl,
-           COALESCE(cl.clicks, 0) AS clicks,
-           COALESCE(cv.conversions, 0) AS conversions,
-           COALESCE(cv.pending_usd, 0) AS pendingUsd,
-           COALESCE(cv.settled_usd, 0) AS settledUsd
-         FROM affiliate_links al
-         LEFT JOIN affiliate_offers ao ON ao.id = al.offer_id
-         LEFT JOIN (
-           SELECT link_id, COUNT(*) AS clicks
-           FROM click_events
-           GROUP BY link_id
-         ) cl ON cl.link_id = al.id
-         LEFT JOIN (
-           SELECT
-             link_id,
-             COUNT(*) AS conversions,
-             SUM(CASE WHEN status = 'pending' THEN commission_usd ELSE 0 END) AS pending_usd,
-             SUM(CASE WHEN status IN ('approved', 'paid') THEN commission_usd ELSE 0 END) AS settled_usd
-           FROM conversion_events
-           GROUP BY link_id
-         ) cv ON cv.link_id = al.id
-         WHERE (al.user_id = ?1 OR (?2 != '' AND al.tenant_id = ?2))
-           AND (
-             EXISTS (
-               SELECT 1
-               FROM affiliate_offers_selected aos
-               WHERE aos.campaign_id = ?3
-                 AND aos.short_code = al.code
-             )
-             OR al.id LIKE ?4
-             OR (?5 != '' AND al.campaign_name = ?5)
-           )
-         ORDER BY al.created_at DESC
-         LIMIT 50`,
-      )
-      .bind(user.id, workspaceId, campaignId, campaignLinkIdPrefix, campaignTitle)
-      .all<AttributionLinkQueryRow>();
-
-    links = (linkRows.results ?? []).map((row) => {
-      const clicks = Number(row.clicks ?? 0);
-      const conversions = Number(row.conversions ?? 0);
-      const pendingUsd = Number(row.pendingUsd ?? 0);
-      const settledUsd = Number(row.settledUsd ?? 0);
-      const conversionRatePct = clicks > 0 ? (conversions / clicks) * 100 : 0;
-
-      return {
-        id: row.id,
-        name:
-          row.campaignName ||
-          campaignRow.title ||
-          (locale === 'vi' ? 'Liên kết chiến dịch' : 'Campaign Link'),
-        code: row.code,
-        targetUrl: row.targetUrl || '—',
-        routingEndpoint: `/api/r/${row.code}`,
-        clicks,
-        conversions,
-        conversionRatePct,
-        pendingUsd,
-        settledUsd,
-        status: deriveLinkStatus(clicks, pendingUsd, settledUsd),
-      };
-    });
-  } catch {
-    links = [];
-  }
-
-  let timeline: U27TimelinePoint[] = [];
-  try {
-    const timelineRows = await d1
-      .prepare(
-        `SELECT
-           date(cv.attributed_at, 'unixepoch') AS day,
-           COALESCE(SUM(cv.commission_usd), 0) AS revenueUsd,
-           COALESCE(SUM(CASE WHEN cv.status = 'pending' THEN cv.commission_usd ELSE 0 END), 0) AS pendingUsd,
-           COALESCE(SUM(CASE WHEN cv.status IN ('approved', 'paid') THEN cv.commission_usd ELSE 0 END), 0) AS settledUsd,
-           COUNT(cv.id) AS conversions
-         FROM conversion_events cv
-         JOIN affiliate_links al ON al.id = cv.link_id
-         WHERE (al.user_id = ?1 OR (?2 != '' AND al.tenant_id = ?2))
-           AND (
-             EXISTS (
-               SELECT 1
-               FROM affiliate_offers_selected aos
-               WHERE aos.campaign_id = ?3
-                 AND aos.short_code = al.code
-             )
-             OR al.id LIKE ?4
-             OR (?5 != '' AND al.campaign_name = ?5)
-           )
-           AND cv.status IN ('pending', 'approved', 'paid')
-         GROUP BY day
-         ORDER BY day DESC
-         LIMIT 90`,
-      )
-      .bind(user.id, workspaceId, campaignId, campaignLinkIdPrefix, campaignTitle)
-      .all<TimelineQueryRow>();
-
-    const convSuffix = locale === 'vi' ? 'chuyển đổi' : 'conversions';
-    timeline = (timelineRows.results ?? [])
-      .filter((row) => Boolean(row.day))
-      .reverse()
-      .map((row) => {
-        const count = Number(row.conversions ?? 0);
-        return {
-          date: row.day,
-          revenue: Number(row.revenueUsd ?? 0),
-          label: `${count} ${convSuffix}`,
-          conversions: count,
-          pendingRevenue: Number(row.pendingUsd ?? 0),
-          settledRevenue: Number(row.settledUsd ?? 0),
-        };
-      });
-  } catch {
-    timeline = [];
-  }
+  const links = await loadCampaignAttributionLinks({
+    ...queryParams,
+    fallbackTitle: campaignRow.title,
+  });
+  const timeline = await loadCampaignTimeline(queryParams);
 
   const totalSettledUsd = links.reduce((sum, item) => sum + item.settledUsd, 0);
   const roiStatus = deriveCampaignRoiStatus(campaignRow.status, totalSettledUsd);

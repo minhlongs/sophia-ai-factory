@@ -51,91 +51,169 @@ export interface U13Content {
   backToYoutubeLabel: string;
 }
 
-export function buildU13Content(locale: U13Locale): U13Content {
-  const isVi = locale === 'vi';
-
-  return {
-    locale,
+const U13_CONTENT_BY_LOCALE: Record<U13Locale, U13Content> = {
+  vi: {
+    locale: 'vi',
     brandName: 'Sophia AI',
-    brandSubtitle: isVi ? 'YOUTUBE STUDIO' : 'YOUTUBE STUDIO',
+    brandSubtitle: 'YOUTUBE STUDIO',
     brandExecutive: 'EXECUTIVE STUDIO',
-    studioNavigatorTitle: isVi ? 'Điều hướng Studio' : 'Studio Navigator',
-    navAriaLabel: isVi ? 'Điều hướng YouTube Studio' : 'YouTube Studio navigation',
-    mobileNavAriaLabel: isVi ? 'Điều hướng di động' : 'Mobile navigation',
+    studioNavigatorTitle: 'Điều hướng Studio',
+    navAriaLabel: 'Điều hướng YouTube Studio',
+    mobileNavAriaLabel: 'Điều hướng di động',
     deskDarkNav: [
-      { id: 'overview', label: isVi ? 'Tổng quan' : 'Overview', href: '/dashboard', icon: 'grid_view' },
-      { id: 'youtube', label: isVi ? 'Kênh YouTube' : 'YouTube Hub', href: '/dashboard/youtube', icon: 'smart_display' },
-      { id: 'strategy', label: isVi ? 'Chiến lược' : 'Strategy', href: '/dashboard/youtube/strategy', icon: 'strategy', active: true },
-      { id: 'calendar', label: isVi ? 'Lịch nội dung' : 'Calendar', href: '/dashboard/youtube/calendar', icon: 'calendar_month' },
-      { id: 'videos', label: isVi ? 'Video Studio' : 'Video Studio', href: '/dashboard/first-value', icon: 'videocam' },
-      { id: 'analytics', label: isVi ? 'Phân tích' : 'Analytics', href: '/dashboard/youtube/analytics', icon: 'analytics' },
-      { id: 'settings', label: isVi ? 'Cài đặt' : 'Settings', href: '/dashboard/settings', icon: 'settings' },
+      { id: 'overview', label: 'Tổng quan', href: '/dashboard', icon: 'grid_view' },
+      { id: 'youtube', label: 'Kênh YouTube', href: '/dashboard/youtube', icon: 'smart_display' },
+      { id: 'strategy', label: 'Chiến lược', href: '/dashboard/youtube/strategy', icon: 'strategy', active: true },
+      { id: 'calendar', label: 'Lịch nội dung', href: '/dashboard/youtube/calendar', icon: 'calendar_month' },
+      { id: 'videos', label: 'Video Studio', href: '/dashboard/first-value', icon: 'videocam' },
+      { id: 'analytics', label: 'Phân tích', href: '/dashboard/youtube/analytics', icon: 'analytics' },
+      { id: 'settings', label: 'Cài đặt', href: '/dashboard/settings', icon: 'settings' },
     ],
     deskLightNav: [
-      { id: 'overview', label: isVi ? 'Tổng quan' : 'Overview', href: '/dashboard', icon: 'dashboard' },
-      { id: 'youtube', label: isVi ? 'YouTube' : 'YouTube', href: '/dashboard/youtube', icon: 'smart_display' },
-      { id: 'strategy', label: isVi ? 'Chiến lược' : 'Strategy', href: '/dashboard/youtube/strategy', icon: 'neurology', active: true },
-      { id: 'calendar', label: isVi ? 'Lịch nội dung' : 'Calendar', href: '/dashboard/youtube/calendar', icon: 'calendar_month' },
+      { id: 'overview', label: 'Tổng quan', href: '/dashboard', icon: 'dashboard' },
+      { id: 'youtube', label: 'YouTube', href: '/dashboard/youtube', icon: 'smart_display' },
+      { id: 'strategy', label: 'Chiến lược', href: '/dashboard/youtube/strategy', icon: 'neurology', active: true },
+      { id: 'calendar', label: 'Lịch nội dung', href: '/dashboard/youtube/calendar', icon: 'calendar_month' },
     ],
     mobDarkNav: [
-      { id: 'home', label: isVi ? 'Trang chủ' : 'Home', href: '/dashboard', icon: 'home' },
+      { id: 'home', label: 'Trang chủ', href: '/dashboard', icon: 'home' },
       { id: 'studio', label: 'Studio', href: '/dashboard/first-value', icon: 'neurology' },
-      { id: 'strategy', label: isVi ? 'Chiến lược' : 'Strategy', href: '/dashboard/youtube/strategy', icon: 'strategy', active: true },
-      { id: 'calendar', label: isVi ? 'Lịch' : 'Calendar', href: '/dashboard/youtube/calendar', icon: 'calendar_month' },
-      { id: 'campaigns', label: isVi ? 'Chiến dịch' : 'Campaigns', href: '/dashboard/campaigns', icon: 'grid_view' },
-      { id: 'profile', label: isVi ? 'Hồ sơ' : 'Profile', href: '/dashboard/settings', icon: 'account_circle' },
+      { id: 'strategy', label: 'Chiến lược', href: '/dashboard/youtube/strategy', icon: 'strategy', active: true },
+      { id: 'calendar', label: 'Lịch', href: '/dashboard/youtube/calendar', icon: 'calendar_month' },
+      { id: 'campaigns', label: 'Chiến dịch', href: '/dashboard/campaigns', icon: 'grid_view' },
+      { id: 'profile', label: 'Hồ sơ', href: '/dashboard/settings', icon: 'account_circle' },
     ],
     mobLightNav: [
-      { id: 'home', label: isVi ? 'Trang chủ' : 'Home', href: '/dashboard', icon: 'home' },
+      { id: 'home', label: 'Trang chủ', href: '/dashboard', icon: 'home' },
       { id: 'studio', label: 'Studio', href: '/dashboard/first-value', icon: 'neurology' },
       { id: 'youtube', label: 'YouTube', href: '/dashboard/youtube', icon: 'smart_display' },
-      { id: 'strategy', label: isVi ? 'Chiến lược' : 'Strategy', href: '/dashboard/youtube/strategy', icon: 'article', active: true },
-      { id: 'calendar', label: isVi ? 'Lịch' : 'Calendar', href: '/dashboard/youtube/calendar', icon: 'calendar_month' },
-      { id: 'settings', label: isVi ? 'Cài đặt' : 'Settings', href: '/dashboard/settings', icon: 'settings' },
+      { id: 'strategy', label: 'Chiến lược', href: '/dashboard/youtube/strategy', icon: 'article', active: true },
+      { id: 'calendar', label: 'Lịch', href: '/dashboard/youtube/calendar', icon: 'calendar_month' },
+      { id: 'settings', label: 'Cài đặt', href: '/dashboard/settings', icon: 'settings' },
     ],
-    eyebrow: isVi ? 'CHIẾN LƯỢC YOUTUBE' : 'YOUTUBE STRATEGY',
-    statusLabel: isVi ? 'Đồng bộ D1' : 'D1 Synced',
-    kpiChannelConfigsLabel: isVi ? 'Cấu hình kênh' : 'Channel Configs',
-    kpiStrategiesLabel: isVi ? 'Chiến lược đã tạo' : 'Generated Strategies',
-    kpiContentTypesLabel: isVi ? 'Định dạng nội dung' : 'Content Formats',
-    kpiLatestRunLabel: isVi ? 'Lần tạo gần nhất' : 'Latest Run',
-    channelSectionTitle: isVi ? 'Kích hoạt pipeline chiến lược' : 'Trigger Strategy Pipeline',
-    channelSectionSubtitle: isVi
-      ? 'Chạy luồng tạo chiến lược nội dung mới dựa trên cấu hình kênh YouTube của bạn.'
-      : 'Run a new content strategy generation flow using your active YouTube channel configuration.',
-    historySectionEyebrow: isVi ? 'LỊCH SỬ CHIẾN LƯỢC' : 'STRATEGY HISTORY',
-    historySectionTitle: isVi ? 'Danh sách chiến lược gần đây' : 'Recent Strategy Runs',
-    pillarsTitle: isVi ? 'Nguyên tắc vận hành chiến lược' : 'Strategy Execution Pillars',
-    pillarsBadge: isVi ? '3 bước' : '3 Pillars',
-    backToYoutubeLabel: isVi ? 'Quay lại YouTube' : 'Back to YouTube',
+    eyebrow: 'CHIẾN LƯỢC YOUTUBE',
+    statusLabel: 'Đồng bộ D1',
+    kpiChannelConfigsLabel: 'Cấu hình kênh',
+    kpiStrategiesLabel: 'Chiến lược đã tạo',
+    kpiContentTypesLabel: 'Định dạng nội dung',
+    kpiLatestRunLabel: 'Lần tạo gần nhất',
+    channelSectionTitle: 'Kích hoạt pipeline chiến lược',
+    channelSectionSubtitle:
+      'Chạy luồng tạo chiến lược nội dung mới dựa trên cấu hình kênh YouTube của bạn.',
+    historySectionEyebrow: 'LỊCH SỬ CHIẾN LƯỢC',
+    historySectionTitle: 'Danh sách chiến lược gần đây',
+    pillarsTitle: 'Nguyên tắc vận hành chiến lược',
+    pillarsBadge: '3 bước',
+    backToYoutubeLabel: 'Quay lại YouTube',
     pillars: [
       {
         id: 'channel-sync',
         icon: 'tune',
-        title: isVi ? 'Cấu hình kênh chuẩn hóa' : 'Channel Configuration',
-        description: isVi
-          ? 'Mỗi chiến lược kế thừa trực tiếp chủ đề, ngôn ngữ và định hướng từ cấu hình kênh đã lưu.'
-          : 'Every strategy inherits topic focus, language, and positioning directly from your saved channel config.',
+        title: 'Cấu hình kênh chuẩn hóa',
+        description:
+          'Mỗi chiến lược kế thừa trực tiếp chủ đề, ngôn ngữ và định hướng từ cấu hình kênh đã lưu.',
         accent: 'primary',
       },
       {
         id: 'pipeline-trigger',
         icon: 'play_circle',
-        title: isVi ? 'Kích hoạt theo yêu cầu' : 'On-Demand Pipeline Trigger',
-        description: isVi
-          ? 'Khởi chạy pipeline bất đồng bộ qua Inngest mà không chặn phiên làm việc hiện tại.'
-          : 'Dispatch durable async pipeline runs via Inngest without blocking your active workspace session.',
+        title: 'Kích hoạt theo yêu cầu',
+        description:
+          'Khởi chạy pipeline bất đồng bộ qua Inngest mà không chặn phiên làm việc hiện tại.',
         accent: 'secondary',
       },
       {
         id: 'history-audit',
         icon: 'history',
-        title: isVi ? 'Theo dõi lịch sử & trạng thái' : 'History & Status Tracking',
-        description: isVi
-          ? 'Kiểm tra chủ đề, loại nội dung và trạng thái xử lý của tối đa 20 chiến lược gần nhất.'
-          : 'Inspect topic, content format, and live processing status across your 20 most recent strategy runs.',
+        title: 'Theo dõi lịch sử & trạng thái',
+        description:
+          'Kiểm tra chủ đề, loại nội dung và trạng thái xử lý của tối đa 20 chiến lược gần nhất.',
         accent: 'tertiary',
       },
     ],
-  };
+  },
+  en: {
+    locale: 'en',
+    brandName: 'Sophia AI',
+    brandSubtitle: 'YOUTUBE STUDIO',
+    brandExecutive: 'EXECUTIVE STUDIO',
+    studioNavigatorTitle: 'Studio Navigator',
+    navAriaLabel: 'YouTube Studio navigation',
+    mobileNavAriaLabel: 'Mobile navigation',
+    deskDarkNav: [
+      { id: 'overview', label: 'Overview', href: '/dashboard', icon: 'grid_view' },
+      { id: 'youtube', label: 'YouTube Hub', href: '/dashboard/youtube', icon: 'smart_display' },
+      { id: 'strategy', label: 'Strategy', href: '/dashboard/youtube/strategy', icon: 'strategy', active: true },
+      { id: 'calendar', label: 'Calendar', href: '/dashboard/youtube/calendar', icon: 'calendar_month' },
+      { id: 'videos', label: 'Video Studio', href: '/dashboard/first-value', icon: 'videocam' },
+      { id: 'analytics', label: 'Analytics', href: '/dashboard/youtube/analytics', icon: 'analytics' },
+      { id: 'settings', label: 'Settings', href: '/dashboard/settings', icon: 'settings' },
+    ],
+    deskLightNav: [
+      { id: 'overview', label: 'Overview', href: '/dashboard', icon: 'dashboard' },
+      { id: 'youtube', label: 'YouTube', href: '/dashboard/youtube', icon: 'smart_display' },
+      { id: 'strategy', label: 'Strategy', href: '/dashboard/youtube/strategy', icon: 'neurology', active: true },
+      { id: 'calendar', label: 'Calendar', href: '/dashboard/youtube/calendar', icon: 'calendar_month' },
+    ],
+    mobDarkNav: [
+      { id: 'home', label: 'Home', href: '/dashboard', icon: 'home' },
+      { id: 'studio', label: 'Studio', href: '/dashboard/first-value', icon: 'neurology' },
+      { id: 'strategy', label: 'Strategy', href: '/dashboard/youtube/strategy', icon: 'strategy', active: true },
+      { id: 'calendar', label: 'Calendar', href: '/dashboard/youtube/calendar', icon: 'calendar_month' },
+      { id: 'campaigns', label: 'Campaigns', href: '/dashboard/campaigns', icon: 'grid_view' },
+      { id: 'profile', label: 'Profile', href: '/dashboard/settings', icon: 'account_circle' },
+    ],
+    mobLightNav: [
+      { id: 'home', label: 'Home', href: '/dashboard', icon: 'home' },
+      { id: 'studio', label: 'Studio', href: '/dashboard/first-value', icon: 'neurology' },
+      { id: 'youtube', label: 'YouTube', href: '/dashboard/youtube', icon: 'smart_display' },
+      { id: 'strategy', label: 'Strategy', href: '/dashboard/youtube/strategy', icon: 'article', active: true },
+      { id: 'calendar', label: 'Calendar', href: '/dashboard/youtube/calendar', icon: 'calendar_month' },
+      { id: 'settings', label: 'Settings', href: '/dashboard/settings', icon: 'settings' },
+    ],
+    eyebrow: 'YOUTUBE STRATEGY',
+    statusLabel: 'D1 Synced',
+    kpiChannelConfigsLabel: 'Channel Configs',
+    kpiStrategiesLabel: 'Generated Strategies',
+    kpiContentTypesLabel: 'Content Formats',
+    kpiLatestRunLabel: 'Latest Run',
+    channelSectionTitle: 'Trigger Strategy Pipeline',
+    channelSectionSubtitle:
+      'Run a new content strategy generation flow using your active YouTube channel configuration.',
+    historySectionEyebrow: 'STRATEGY HISTORY',
+    historySectionTitle: 'Recent Strategy Runs',
+    pillarsTitle: 'Strategy Execution Pillars',
+    pillarsBadge: '3 Pillars',
+    backToYoutubeLabel: 'Back to YouTube',
+    pillars: [
+      {
+        id: 'channel-sync',
+        icon: 'tune',
+        title: 'Channel Configuration',
+        description:
+          'Every strategy inherits topic focus, language, and positioning directly from your saved channel config.',
+        accent: 'primary',
+      },
+      {
+        id: 'pipeline-trigger',
+        icon: 'play_circle',
+        title: 'On-Demand Pipeline Trigger',
+        description:
+          'Dispatch durable async pipeline runs via Inngest without blocking your active workspace session.',
+        accent: 'secondary',
+      },
+      {
+        id: 'history-audit',
+        icon: 'history',
+        title: 'History & Status Tracking',
+        description:
+          'Inspect topic, content format, and live processing status across your 20 most recent strategy runs.',
+        accent: 'tertiary',
+      },
+    ],
+  },
+};
+
+export function buildU13Content(locale: U13Locale): U13Content {
+  return U13_CONTENT_BY_LOCALE[locale];
 }

@@ -179,6 +179,19 @@ export const NON_CALCULATING_ENGINE_CLASSIFICATIONS: Readonly<
   },
 };
 
+function resolveCalculatingDataProvenance(
+  engineId: string,
+  telemetrySource: PipelineTelemetrySource,
+  isDemoMode: boolean,
+): EngineDataProvenance {
+  if (!FINANCIAL_ENGINE_IDS.has(engineId)) {
+    return isDemoMode ? 'demo_fixture' : 'customer_input';
+  }
+  if (telemetrySource === 'live_d1') return 'live_d1';
+  if (telemetrySource === 'customer_input') return 'customer_input';
+  return 'demo_fixture';
+}
+
 export function normalizeEngineTelemetry(
   item: EngineLiveTelemetry,
   telemetrySource: PipelineTelemetrySource,
@@ -186,33 +199,24 @@ export function normalizeEngineTelemetry(
 ): CanonicalEngineTelemetry {
   const nonCalc = NON_CALCULATING_ENGINE_CLASSIFICATIONS[item.engineId];
   if (nonCalc) {
+    const isBlocked = item.state === 'blocked';
     return {
       ...item,
       // Never report 'passed' for an engine that did not perform its intended calculation
-      state: item.state === 'blocked' ? 'blocked' : 'warning',
-      resultStatus: item.state === 'blocked' ? 'failed' : nonCalc.resultStatus,
+      state: isBlocked ? 'blocked' : 'warning',
+      resultStatus: isBlocked ? 'failed' : nonCalc.resultStatus,
       dataProvenance: nonCalc.dataProvenance,
       customerEligibility: nonCalc.customerEligibility,
-      workflowCompleted: item.state !== 'blocked',
+      workflowCompleted: !isBlocked,
     };
   }
 
   if (CALCULATING_ENGINE_IDS.has(item.engineId)) {
     const isFailed = item.state === 'blocked';
-    const dataProvenance: EngineDataProvenance = FINANCIAL_ENGINE_IDS.has(item.engineId)
-      ? telemetrySource === 'live_d1'
-        ? 'live_d1'
-        : telemetrySource === 'customer_input'
-          ? 'customer_input'
-          : 'demo_fixture'
-      : isDemoMode
-        ? 'demo_fixture'
-        : 'customer_input';
-
     return {
       ...item,
       resultStatus: isFailed ? 'failed' : 'calculated',
-      dataProvenance,
+      dataProvenance: resolveCalculatingDataProvenance(item.engineId, telemetrySource, isDemoMode),
       customerEligibility: 'customer_ready',
       workflowCompleted: !isFailed,
     };

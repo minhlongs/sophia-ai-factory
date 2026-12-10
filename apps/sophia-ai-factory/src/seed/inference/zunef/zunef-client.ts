@@ -4,6 +4,25 @@ import { ZUNEF_BASE_URL, type ZuneFResponse } from './types';
 import { getOrCreateDeviceId, getOrRefreshToken } from './token-manager';
 import { sleep } from './circuit-state';
 
+async function parseZunefResponse(res: Response): Promise<string> {
+  if (res.status >= 500) {
+    const text = await res.text();
+    if (text.includes('cooldown') || text.includes('cooling down')) {
+      throw new Error(`ZuneF cooldown: ${text}`);
+    }
+    throw new Error(`ZuneF error ${res.status}: ${text}`);
+  }
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`ZuneF error ${res.status}: ${text}`);
+  }
+
+  const data: ZuneFResponse = await res.json();
+  recordSuccess('openrouter');
+  return data.choices[0]?.message?.content || '';
+}
+
 export async function zunefChatCompletion(
   messages: Array<{ role: string; content: string }>,
   options: { model?: string } = {},
@@ -34,33 +53,13 @@ export async function zunefChatCompletion(
       });
 
       if (res.status === 429) {
-        const retryAfter = parseInt(
-          res.headers.get('Retry-After') || '5',
-          10,
-        );
+        const retryAfter = parseInt(res.headers.get('Retry-After') || '5', 10);
         await sleep((retryAfter + Math.random()) * 1_000);
         attempt++;
         continue;
       }
 
-      if (res.status >= 500) {
-        const text = await res.text();
-
-        if (text.includes('cooldown') || text.includes('cooling down')) {
-          throw new Error(`ZuneF cooldown: ${text}`);
-        }
-
-        throw new Error(`ZuneF error ${res.status}: ${text}`);
-      }
-
-      if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`ZuneF error ${res.status}: ${text}`);
-      }
-
-      const data: ZuneFResponse = await res.json();
-      recordSuccess('openrouter');
-      return data.choices[0]?.message?.content || '';
+      return await parseZunefResponse(res);
     } catch (err) {
       attempt++;
       if (attempt >= maxRetries) {
@@ -68,10 +67,7 @@ export async function zunefChatCompletion(
         throw err;
       }
 
-      const delay = Math.min(
-        1_000 * 2 ** attempt + Math.random() * 1_000,
-        30_000,
-      );
+      const delay = Math.min(1_000 * 2 ** attempt + Math.random() * 1_000, 30_000);
       await sleep(delay);
     }
   }

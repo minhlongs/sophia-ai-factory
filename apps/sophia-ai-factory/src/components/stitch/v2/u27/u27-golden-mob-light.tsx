@@ -23,6 +23,80 @@ const MOB_LIGHT_STATUS_TONE: Record<U27LinkStatus, string> = {
   dormant: 'bg-surface-container-highest text-on-surface-variant',
 };
 
+function U27MobLightLinksSection({ content }: { content: U27GoldenVariantProps['content'] }) {
+  return (
+    <section aria-label={content.mobileLinksTitle} className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="font-headline text-base font-semibold text-on-surface">
+            {content.mobileLinksTitle}
+          </h2>
+          <span className="rounded-full bg-surface-container-highest px-2 py-0.5 font-mono text-[11px] text-on-surface-variant">
+            {content.mobileLinksAllTimeBadge}
+          </span>
+        </div>
+        <span className="font-mono text-xs text-on-surface-variant tabular-nums">
+          {formatInteger(content.links.length, content.locale)}
+        </span>
+      </div>
+
+      {content.links.length === 0 ? (
+        <div className="rounded-xl bg-surface-container-low p-5 text-center">
+          <p className="font-headline text-sm font-semibold text-on-surface">
+            {content.emptyLedgerTitle}
+          </p>
+          <p className="mt-1 text-xs text-on-surface-variant">
+            {content.emptyLedgerDescription}
+          </p>
+        </div>
+      ) : (
+        content.links.map((row) => (
+          <article
+            key={row.id}
+            className="flex flex-col gap-3 rounded-xl bg-surface-container-low p-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-container text-on-primary-container">
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    link
+                  </span>
+                </div>
+                <div className="min-w-0">
+                  <h3 className="truncate font-headline text-sm font-semibold text-on-surface">
+                    {row.name}
+                  </h3>
+                  <span className="font-mono text-xs text-on-surface-variant tabular-nums">
+                    {formatCurrencyUsd(row.settledUsd, content.locale)} ·{' '}
+                    {formatPercent(row.conversionRatePct, content.locale)}
+                  </span>
+                </div>
+              </div>
+              <span
+                className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium ${MOB_LIGHT_STATUS_TONE[row.status]}`}
+              >
+                {content.statusLabels[row.status]}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 border-t border-outline-variant/15 pt-2 text-xs text-on-surface-variant tabular-nums">
+              <span className="rounded bg-surface-container-highest px-2 py-0.5 font-mono text-[11px]">
+                {row.routingEndpoint}
+              </span>
+              <span>
+                {content.mobileClicksLabel}: {formatInteger(row.clicks, content.locale)}
+              </span>
+              <span>
+                {content.mobilePendingLabel}: {formatCurrencyUsd(row.pendingUsd, content.locale)}
+              </span>
+            </div>
+          </article>
+        ))
+      )}
+    </section>
+  );
+}
+
 export function U27GoldenMobLight({
   content,
   statusBadgeSlot,
@@ -192,75 +266,7 @@ export function U27GoldenMobLight({
           </section>
 
           {/* All-Time Tracked Links Ledger */}
-          <section aria-label={content.mobileLinksTitle} className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-headline text-base font-semibold text-on-surface">
-                  {content.mobileLinksTitle}
-                </h2>
-                <span className="rounded-full bg-surface-container-highest px-2 py-0.5 font-mono text-[11px] text-on-surface-variant">
-                  {content.mobileLinksAllTimeBadge}
-                </span>
-              </div>
-              <span className="font-mono text-xs text-on-surface-variant tabular-nums">
-                {formatInteger(content.links.length, content.locale)}
-              </span>
-            </div>
-
-            {content.links.length === 0 ? (
-              <div className="rounded-xl bg-surface-container-low p-5 text-center">
-                <p className="font-headline text-sm font-semibold text-on-surface">
-                  {content.emptyLedgerTitle}
-                </p>
-                <p className="mt-1 text-xs text-on-surface-variant">
-                  {content.emptyLedgerDescription}
-                </p>
-              </div>
-            ) : (
-              content.links.map((row) => (
-                <article
-                  key={row.id}
-                  className="flex flex-col gap-3 rounded-xl bg-surface-container-low p-4"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-container text-on-primary-container">
-                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                          link
-                        </span>
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="truncate font-headline text-sm font-semibold text-on-surface">
-                          {row.name}
-                        </h3>
-                        <span className="font-mono text-xs text-on-surface-variant tabular-nums">
-                          {formatCurrencyUsd(row.settledUsd, content.locale)} ·{' '}
-                          {formatPercent(row.conversionRatePct, content.locale)}
-                        </span>
-                      </div>
-                    </div>
-                    <span
-                      className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium ${MOB_LIGHT_STATUS_TONE[row.status]}`}
-                    >
-                      {content.statusLabels[row.status]}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 border-t border-outline-variant/15 pt-2 text-xs text-on-surface-variant tabular-nums">
-                    <span className="rounded bg-surface-container-highest px-2 py-0.5 font-mono text-[11px]">
-                      {row.routingEndpoint}
-                    </span>
-                    <span>
-                      {content.mobileClicksLabel}: {formatInteger(row.clicks, content.locale)}
-                    </span>
-                    <span>
-                      {content.mobilePendingLabel}: {formatCurrencyUsd(row.pendingUsd, content.locale)}
-                    </span>
-                  </div>
-                </article>
-              ))
-            )}
-          </section>
+          <U27MobLightLinksSection content={content} />
         </div>
 
         {/* Bottom Primary CTA */}

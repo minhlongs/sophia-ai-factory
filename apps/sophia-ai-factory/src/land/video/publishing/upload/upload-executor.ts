@@ -46,16 +46,80 @@ function isAmbiguousDispatchError(err: unknown, rawErrorMsg: string): boolean {
   );
 }
 
-export async function uploadToProvider(
-  args: UploadToProviderArgs & { deferRetryScheduling?: boolean },
-): Promise<{
+type UploadOutcome = {
   externalPostId: string;
   shouldRetry: boolean;
   reconciliationRequired?: boolean;
   retryDelayMs?: number;
   error?: string;
-}> {
-  const { channel, accessToken, videoUrl, job, db, jobId, retryCount, scheduleRetry, tenantId, userId, compliance, provenance } = args;
+};
+
+function buildProviderUploadMeta(
+  args: Pick<UploadToProviderArgs, 'job' | 'compliance' | 'provenance' | 'tenantId'>,
+  resolvedOwnerUserId: string | undefined,
+): Parameters<ReturnType<typeof buildPublisher>['upload']>[1] {
+  const { job, compliance, provenance, tenantId } = args;
+  return {
+    caption: job.caption ?? '',
+    hashtags: job.hashtags_json ? JSON.parse(job.hashtags_json) : [],
+    ...(job.title ? { title: job.title } : {}),
+    ...(job.product_link ? { productLink: job.product_link } : {}),
+    ...(job.privacy_status ? { privacyStatus: job.privacy_status } : {}),
+    ...(compliance?.privacyLevel ? { tiktokPrivacyLevel: compliance.privacyLevel } : {}),
+    ...(typeof compliance?.brandOrganicToggle === 'boolean'
+      ? { brandOrganicToggle: compliance.brandOrganicToggle }
+      : {}),
+    ...(typeof compliance?.brandContentToggle === 'boolean'
+      ? { brandContentToggle: compliance.brandContentToggle }
+      : {}),
+    ...(typeof compliance?.containsSyntheticMedia === 'boolean'
+      ? { containsSyntheticMedia: compliance.containsSyntheticMedia }
+      : {}),
+    ...(provenance ? { provenance } : {}),
+    ownerOrgId: tenantId,
+    ...(resolvedOwnerUserId ? { ownerUserId: resolvedOwnerUserId } : {}),
+  } as Parameters<ReturnType<typeof buildPublisher>['upload']>[1];
+}
+
+async function handleProviderUploadFailure(
+  args: UploadToProviderArgs & { deferRetryScheduling?: boolean },
+  uploadErr: unknown,
+): Promise<UploadOutcome> {
+  const { db, jobId, retryCount, scheduleRetry, tenantId, userId } = args;
+  const rawErrorMsg = sanitizeError(uploadErr);
+  const isAmbiguous = isAmbiguousDispatchError(uploadErr, rawErrorMsg);
+  const errorMsg = isAmbiguous ? `AMBIGUOUS_UPLOAD_TIMEOUT: ${rawErrorMsg}` : rawErrorMsg;
+  const nonRetriable = isAmbiguous || isNonRetriableUploadError(uploadErr);
+  const nextStatus = nonRetriable || retryCount >= MAX_RETRIES ? 'failed' : 'scheduled';
+  const retryDelayMs = nextStatus === 'scheduled' ? extractRetryAfterMs(uploadErr) : undefined;
+
+  await db.from('publishing_jobs').update({
+    status: nextStatus,
+    retry_count: retryCount,
+    error: errorMsg,
+    claim_token: null,
+    claimed_at: null,
+    ...(isAmbiguous ? { reconciliation_state: 'reconciliation_required' } : {}),
+    finished_at: nextStatus === 'failed' ? Math.floor(Date.now() / 1000) : null,
+  }).eq('id', jobId);
+
+  if (nextStatus === 'scheduled' && !args.deferRetryScheduling) {
+    await scheduleRetry(jobId, tenantId, userId, retryCount + 1, retryDelayMs);
+  }
+
+  return {
+    externalPostId: '',
+    shouldRetry: nextStatus === 'scheduled',
+    ...(isAmbiguous ? { reconciliationRequired: true } : {}),
+    ...(retryDelayMs !== undefined ? { retryDelayMs } : {}),
+    error: errorMsg,
+  };
+}
+
+export async function uploadToProvider(
+  args: UploadToProviderArgs & { deferRetryScheduling?: boolean },
+): Promise<UploadOutcome> {
+  const { channel, accessToken, videoUrl, job, userId } = args;
   // Duplicate-event guard: if provider already returned an externalPostId, never re-upload.
   const existingExternalPostId = (job as { external_post_id?: string | null }).external_post_id;
   if (existingExternalPostId) {
@@ -65,56 +129,13 @@ export async function uploadToProvider(
   const resolvedOwnerUserId = userId && userId !== 'system' ? userId : channel.user_id;
 
   try {
-    const externalPostId = await pub.upload(videoUrl, {
-      caption: job.caption ?? '',
-      hashtags: job.hashtags_json ? JSON.parse(job.hashtags_json) : [],
-      ...(job.title ? { title: job.title } : {}),
-      ...(job.product_link ? { productLink: job.product_link } : {}),
-      ...(job.privacy_status ? { privacyStatus: job.privacy_status } : {}),
-      ...(compliance?.privacyLevel ? { tiktokPrivacyLevel: compliance.privacyLevel } : {}),
-      ...(typeof compliance?.brandOrganicToggle === 'boolean'
-        ? { brandOrganicToggle: compliance.brandOrganicToggle }
-        : {}),
-      ...(typeof compliance?.brandContentToggle === 'boolean'
-        ? { brandContentToggle: compliance.brandContentToggle }
-        : {}),
-      ...(typeof compliance?.containsSyntheticMedia === 'boolean'
-        ? { containsSyntheticMedia: compliance.containsSyntheticMedia }
-        : {}),
-      ...(provenance ? { provenance } : {}),
-      ownerOrgId: tenantId,
-      ...(resolvedOwnerUserId ? { ownerUserId: resolvedOwnerUserId } : {}),
-    } as Parameters<typeof pub.upload>[1]);
+    const externalPostId = await pub.upload(
+      videoUrl,
+      buildProviderUploadMeta(args, resolvedOwnerUserId),
+    );
     return { externalPostId, shouldRetry: false };
   } catch (uploadErr) {
-    const rawErrorMsg = sanitizeError(uploadErr);
-    const isAmbiguous = isAmbiguousDispatchError(uploadErr, rawErrorMsg);
-    const errorMsg = isAmbiguous ? `AMBIGUOUS_UPLOAD_TIMEOUT: ${rawErrorMsg}` : rawErrorMsg;
-    const nonRetriable = isAmbiguous || isNonRetriableUploadError(uploadErr);
-    const nextStatus = nonRetriable || retryCount >= MAX_RETRIES ? 'failed' : 'scheduled';
-    const retryDelayMs = nextStatus === 'scheduled' ? extractRetryAfterMs(uploadErr) : undefined;
-
-    await db.from('publishing_jobs').update({
-      status: nextStatus,
-      retry_count: retryCount,
-      error: errorMsg,
-      claim_token: null,
-      claimed_at: null,
-      ...(isAmbiguous ? { reconciliation_state: 'reconciliation_required' } : {}),
-      finished_at: nextStatus === 'failed' ? Math.floor(Date.now() / 1000) : null,
-    }).eq('id', jobId);
-
-    if (nextStatus === 'scheduled' && !args.deferRetryScheduling) {
-      await scheduleRetry(jobId, tenantId, userId, retryCount + 1, retryDelayMs);
-    }
-
-    return {
-      externalPostId: '',
-      shouldRetry: nextStatus === 'scheduled',
-      ...(isAmbiguous ? { reconciliationRequired: true } : {}),
-      ...(retryDelayMs !== undefined ? { retryDelayMs } : {}),
-      error: errorMsg,
-    };
+    return handleProviderUploadFailure(args, uploadErr);
   }
 }
 

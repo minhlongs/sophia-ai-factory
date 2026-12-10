@@ -29,6 +29,44 @@ const generateScriptSchema = z.object({
   durationSec: z.number().int().min(10).max(300).optional().default(30),
 });
 
+function mapScriptGenerationError(
+  error: unknown,
+  log: ReturnType<typeof logger.withRequestId>,
+  ctx: { userId: string; topicLength: number; durationSec: number },
+): NextResponse {
+  if (error instanceof ProviderInvalidKeyError) {
+    return NextResponse.json({
+      error: 'OpenRouter rejected your key. Reconnect it in Settings. / OpenRouter từ chối khóa của bạn. Kết nối lại trong Cài đặt.',
+      code: 'OPENROUTER_KEY_INVALID',
+    }, { status: 422 });
+  }
+  if (error instanceof ProviderQuotaExceededError) {
+    return NextResponse.json({
+      error: 'Your OpenRouter credits are exhausted. Add credits with your provider and retry. / Tín dụng OpenRouter đã hết. Nạp thêm tại nhà cung cấp rồi thử lại.',
+      code: 'OPENROUTER_CREDITS_EXHAUSTED',
+    }, { status: 402 });
+  }
+  if (error instanceof InvalidScriptStructureError) {
+    log.error("Script output failed contract validation", {
+      userId: ctx.userId,
+      topicLength: ctx.topicLength,
+      durationSec: ctx.durationSec,
+      errorName: error.name,
+      errorCode: "INVALID_SCRIPT_OUTPUT",
+    });
+    return NextResponse.json({
+      error: 'Generated script failed validation. Please retry. / Kịch bản tạo ra không hợp lệ. Vui lòng thử lại.',
+      code: 'INVALID_SCRIPT_OUTPUT',
+    }, { status: 502 });
+  }
+  log.error("Script generation failed", {
+    userId: ctx.userId,
+    topicLength: ctx.topicLength,
+    errorName: error instanceof Error ? error.name : "UnknownError",
+  });
+  return NextResponse.json({ error: "Script generation failed" }, { status: 500 });
+}
+
 export async function POST(request: Request): Promise<NextResponse> {
   const requestId = crypto.randomUUID();
   const log = logger.withRequestId(requestId);
@@ -131,36 +169,10 @@ export async function POST(request: Request): Promise<NextResponse> {
       },
     });
   } catch (error) {
-    if (error instanceof ProviderInvalidKeyError) {
-      return NextResponse.json({
-        error: 'OpenRouter rejected your key. Reconnect it in Settings. / OpenRouter từ chối khóa của bạn. Kết nối lại trong Cài đặt.',
-        code: 'OPENROUTER_KEY_INVALID',
-      }, { status: 422 });
-    }
-    if (error instanceof ProviderQuotaExceededError) {
-      return NextResponse.json({
-        error: 'Your OpenRouter credits are exhausted. Add credits with your provider and retry. / Tín dụng OpenRouter đã hết. Nạp thêm tại nhà cung cấp rồi thử lại.',
-        code: 'OPENROUTER_CREDITS_EXHAUSTED',
-      }, { status: 402 });
-    }
-    if (error instanceof InvalidScriptStructureError) {
-      log.error("Script output failed contract validation", {
-        userId: user.id,
-        topicLength: topic.length,
-        durationSec,
-        errorName: error.name,
-        errorCode: "INVALID_SCRIPT_OUTPUT",
-      });
-      return NextResponse.json({
-        error: 'Generated script failed validation. Please retry. / Kịch bản tạo ra không hợp lệ. Vui lòng thử lại.',
-        code: 'INVALID_SCRIPT_OUTPUT',
-      }, { status: 502 });
-    }
-    log.error("Script generation failed", {
+    return mapScriptGenerationError(error, log, {
       userId: user.id,
       topicLength: topic.length,
-      errorName: error instanceof Error ? error.name : "UnknownError",
+      durationSec,
     });
-    return NextResponse.json({ error: "Script generation failed" }, { status: 500 });
   }
 }

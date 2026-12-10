@@ -29,6 +29,26 @@ export interface AffiliateOfferCta {
   shortUrl: string;
 }
 
+function buildSteeringLines(steering: PriorScriptSteering | undefined): string {
+  if (!steering) return '';
+  const parts: string[] = [];
+  if (steering.targetHookDropoffThreshold !== undefined) {
+    parts.push(`- Hook Dropoff Constraint: Target <${steering.targetHookDropoffThreshold}% viewer dropoff in the first 3 seconds.`);
+  }
+  if (steering.winningHookArchetype) {
+    parts.push(`- Hook Archetype: Use "${steering.winningHookArchetype}" pattern for Scene 1.`);
+  }
+  if (steering.pacingDirective) {
+    parts.push(`- Pacing & Rhythm: ${steering.pacingDirective}`);
+  }
+  if (steering.expectedRetentionMultiplier && steering.expectedRetentionMultiplier > 1.0) {
+    parts.push(`- Retention Optimization: Apply high-retention cadence (retention multiplier ${steering.expectedRetentionMultiplier}x).`);
+  }
+  return parts.length > 0
+    ? `\n\nEmpirical Performance Constraints (Growth Feedback Prior):\n${parts.join('\n')}`
+    : '';
+}
+
 /**
  * Build the user prompt for script generation.
  * If affiliateOffer is provided, injects a CTA line into the last scene instructions.
@@ -47,35 +67,13 @@ export function buildScriptUserPrompt(
     ? `\n- End scene must include CTA: "Get ${affiliateOffer.productName} now at ${affiliateOffer.shortUrl}"`
     : '';
 
-  const durationRequirement =
-    typeof durationSec === 'number' && Number.isFinite(durationSec) && durationSec > 0
-      ? `Total duration: approximately ${durationSec} seconds (strictly within ${Math.ceil(Math.max(5, durationSec * 0.5))}-${Math.floor(durationSec * 1.5)} seconds)`
-      : 'Total duration: 15-30 seconds';
+  const hasValidDuration = typeof durationSec === 'number' && Number.isFinite(durationSec) && durationSec > 0;
+  const durationRequirement = hasValidDuration
+    ? `Total duration: approximately ${durationSec} seconds (strictly within ${Math.ceil(Math.max(5, durationSec * 0.5))}-${Math.floor(durationSec * 1.5)} seconds)`
+    : 'Total duration: 15-30 seconds';
+  const exampleTotalDuration = hasValidDuration ? durationSec : 16;
 
-  const exampleTotalDuration =
-    typeof durationSec === 'number' && Number.isFinite(durationSec) && durationSec > 0
-      ? durationSec
-      : 16;
-
-  let steeringLines = '';
-  if (steering) {
-    const parts: string[] = [];
-    if (steering.targetHookDropoffThreshold !== undefined) {
-      parts.push(`- Hook Dropoff Constraint: Target <${steering.targetHookDropoffThreshold}% viewer dropoff in the first 3 seconds.`);
-    }
-    if (steering.winningHookArchetype) {
-      parts.push(`- Hook Archetype: Use "${steering.winningHookArchetype}" pattern for Scene 1.`);
-    }
-    if (steering.pacingDirective) {
-      parts.push(`- Pacing & Rhythm: ${steering.pacingDirective}`);
-    }
-    if (steering.expectedRetentionMultiplier && steering.expectedRetentionMultiplier > 1.0) {
-      parts.push(`- Retention Optimization: Apply high-retention cadence (retention multiplier ${steering.expectedRetentionMultiplier}x).`);
-    }
-    if (parts.length > 0) {
-      steeringLines = `\n\nEmpirical Performance Constraints (Growth Feedback Prior):\n${parts.join('\n')}`;
-    }
-  }
+  const steeringLines = buildSteeringLines(steering);
 
   const trimmedReference = referenceScript?.trim();
   const referenceBlock = trimmedReference

@@ -16,15 +16,23 @@ export const ORG_QUOTA_MULTIPLIER: Record<Tier, number> = {
   MASTER: 100,
 };
 
+const DEFAULT_RESOURCE_QUOTAS: Record<Tier, { credentials: number; webhooks: number; apiKeys: number }> = {
+  BASIC: { credentials: 2, webhooks: 1, apiKeys: 2 },
+  PREMIUM: { credentials: 6, webhooks: 3, apiKeys: 10 },
+  ENTERPRISE: { credentials: 20, webhooks: 10, apiKeys: 50 },
+  MASTER: { credentials: 100, webhooks: 100, apiKeys: 999 },
+};
+
 export function getOrgQuota(tier: Tier, _userCount?: number): OrgQuota {
   const base = UNIFIED_TIERS[tier];
   const multiplier = ORG_QUOTA_MULTIPLIER[tier];
+  const defaults = DEFAULT_RESOURCE_QUOTAS[tier];
   return {
     missions: base.campaignsPerMonth * multiplier,
     members: base.teamMembers * multiplier,
     // Defaults for resources without explicit per-user limits:
-    credentials: tier === 'BASIC' ? 2 : tier === 'PREMIUM' ? 6 : tier === 'ENTERPRISE' ? 20 : 100,
-    webhooks: base.webhooks ? (tier === 'BASIC' ? 1 : tier === 'PREMIUM' ? 3 : tier === 'ENTERPRISE' ? 10 : 100) : 0,
-    apiKeys: tier === 'BASIC' ? 2 : tier === 'PREMIUM' ? 10 : tier === 'ENTERPRISE' ? 50 : 999,
+    credentials: defaults.credentials,
+    webhooks: base.webhooks ? defaults.webhooks : 0,
+    apiKeys: defaults.apiKeys,
   };
 }

@@ -25,6 +25,59 @@ import {
   resolveVoiceAndLanguage,
 } from './tts-precheck';
 
+async function synthesizeAndUploadCoquiAudio(params: {
+  coquiUrl: string | undefined;
+  text: string;
+  resolvedVoiceRef: string | null;
+  resolvedLanguage: string;
+  jobId: string;
+  r2Key: string;
+}): Promise<NextResponse> {
+  const { coquiUrl, text, resolvedVoiceRef, resolvedLanguage, jobId, r2Key } = params;
+  try {
+    if (!shouldAllowRequest(CIRCUIT_SERVICE)) {
+      throw new Error(`[circuit-breaker] Circuit open for ${CIRCUIT_SERVICE}`);
+    }
+
+    const coquiResp = await fetch(`${coquiUrl}/synth`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, voice_ref_url: resolvedVoiceRef, language: resolvedLanguage }),
+    });
+
+    if (!coquiResp.ok) {
+      const kind = classifyHttpStatus(coquiResp.status);
+      recordFailure(CIRCUIT_SERVICE, kind);
+      const errText = await coquiResp.text().catch((err) => {
+        logger.warn('Failed to read response text', { error: String(err), context: 'ttsInternal' });
+        return 'unknown';
+      });
+      logger.warn('[TTS] Coqui error', { status: coquiResp.status, errText, jobId });
+      return NextResponse.json({ error: `Coqui TTS failed: ${coquiResp.status}` }, { status: 502 });
+    }
+
+    const durationSec = Number(coquiResp.headers.get('x-duration-sec') ?? '0');
+    const wavBuffer = await coquiResp.arrayBuffer();
+    recordSuccess(CIRCUIT_SERVICE);
+
+    const bucketRef = await getVideoBucket();
+    if (!bucketRef) {
+      return NextResponse.json({ error: 'R2 bucket unavailable' }, { status: 503 });
+    }
+
+    await uploadToR2({ bucket: bucketRef.bucket, key: r2Key, data: wavBuffer });
+
+    logger.info('[TTS] Synthesis complete', { jobId, r2Key, durationSec });
+    return NextResponse.json({ r2Key, durationSec, costUsd: 0 });
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('[circuit-breaker]')) throw err;
+    const kind = classifyError(err);
+    recordFailure(CIRCUIT_SERVICE, kind);
+    logger.warn('[TTS] Unexpected error', { jobId, error: String(err) });
+    return NextResponse.json({ error: 'Internal TTS error' }, { status: 500 });
+  }
+}
+
 export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!verifyInternalToken(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -70,47 +123,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return earlyResponse;
   }
 
-  // Fetch from Coqui XTTS v2
-  try {
-    if (!shouldAllowRequest(CIRCUIT_SERVICE)) {
-      throw new Error(`[circuit-breaker] Circuit open for ${CIRCUIT_SERVICE}`);
-    }
-
-    const coquiResp = await fetch(`${coquiUrl}/synth`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, voice_ref_url: resolvedVoiceRef, language: resolvedLanguage }),
-    });
-
-    if (!coquiResp.ok) {
-      const kind = classifyHttpStatus(coquiResp.status);
-      recordFailure(CIRCUIT_SERVICE, kind);
-      const errText = await coquiResp.text().catch((err) => {
-        logger.warn('Failed to read response text', { error: String(err), context: 'ttsInternal' });
-        return 'unknown';
-      });
-      logger.warn('[TTS] Coqui error', { status: coquiResp.status, errText, jobId });
-      return NextResponse.json({ error: `Coqui TTS failed: ${coquiResp.status}` }, { status: 502 });
-    }
-
-    const durationSec = Number(coquiResp.headers.get('x-duration-sec') ?? '0');
-    const wavBuffer = await coquiResp.arrayBuffer();
-    recordSuccess(CIRCUIT_SERVICE);
-
-    const bucketRef = await getVideoBucket();
-    if (!bucketRef) {
-      return NextResponse.json({ error: 'R2 bucket unavailable' }, { status: 503 });
-    }
-
-    await uploadToR2({ bucket: bucketRef.bucket, key: r2Key, data: wavBuffer });
-
-    logger.info('[TTS] Synthesis complete', { jobId, r2Key, durationSec });
-    return NextResponse.json({ r2Key, durationSec, costUsd: 0 });
-  } catch (err) {
-    if (err instanceof Error && err.message.includes('[circuit-breaker]')) throw err;
-    const kind = classifyError(err);
-    recordFailure(CIRCUIT_SERVICE, kind);
-    logger.warn('[TTS] Unexpected error', { jobId, error: String(err) });
-    return NextResponse.json({ error: 'Internal TTS error' }, { status: 500 });
-  }
+  return synthesizeAndUploadCoquiAudio({
+    coquiUrl,
+    text,
+    resolvedVoiceRef,
+    resolvedLanguage,
+    jobId,
+    r2Key,
+  });
 }

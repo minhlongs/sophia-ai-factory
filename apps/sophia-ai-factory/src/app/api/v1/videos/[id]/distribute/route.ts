@@ -130,6 +130,50 @@ async function resolveDistributionTargets(
   return { ok: true, targets: [] };
 }
 
+async function scheduleDistributionTargets(
+  db: D1Handle,
+  params: {
+    targets: ResolvedChannelTarget[];
+    videoId: string;
+    workspaceId: string;
+    userId: string;
+    caption?: string;
+    scheduledAt?: number;
+  },
+): Promise<NextResponse> {
+  const { targets, videoId, workspaceId, userId, caption, scheduledAt } = params;
+  const jobIds: string[] = [];
+
+  for (const target of targets) {
+    try {
+      const { jobId } = await schedulePublish(db, {
+        channelId: target.channelId,
+        videoId,
+        tenantId: workspaceId,
+        userId,
+        caption,
+        scheduledAt,
+        provider: target.provider,
+      });
+      jobIds.push(jobId);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (/UNIQUE constraint/i.test(msg)) {
+        return NextResponse.json(
+          { code: 'JOB_ALREADY_SCHEDULED', error: `Active publish job already exists for channel: ${target.channelId}`, jobIds },
+          { status: 409 },
+        );
+      }
+      logger.error('[distribute] schedulePublish failed', err instanceof Error ? err : undefined, {
+        provider: target.provider, channelId: target.channelId, videoId, workspaceId,
+      });
+      return NextResponse.json({ error: `Failed to schedule publish for provider: ${target.provider}`, jobIds }, { status: 500 });
+    }
+  }
+
+  return NextResponse.json({ jobIds }, { status: 200 });
+}
+
 export async function POST(
   request: NextRequest,
   { params }: RouteContext,
@@ -176,31 +220,13 @@ export async function POST(
     const targetRes = await resolveDistributionTargets(db, workspaceId, user.id, channelIds, channelProviders);
     if (!targetRes.ok) return targetRes.response;
 
-    const resolvedScheduledAt = clampDistributeScheduleTime(scheduledAt);
-    const jobIds: string[] = [];
-
-    for (const target of targetRes.targets) {
-      try {
-        const { jobId } = await schedulePublish(db, {
-          channelId: target.channelId, videoId, tenantId: workspaceId, userId: user.id,
-          caption, scheduledAt: resolvedScheduledAt, provider: target.provider,
-        });
-        jobIds.push(jobId);
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        if (/UNIQUE constraint/i.test(msg)) {
-          return NextResponse.json(
-            { code: 'JOB_ALREADY_SCHEDULED', error: `Active publish job already exists for channel: ${target.channelId}`, jobIds },
-            { status: 409 },
-          );
-        }
-        logger.error('[distribute] schedulePublish failed', err instanceof Error ? err : undefined, {
-          provider: target.provider, channelId: target.channelId, videoId, workspaceId,
-        });
-        return NextResponse.json({ error: `Failed to schedule publish for provider: ${target.provider}`, jobIds }, { status: 500 });
-      }
-    }
-
-    return NextResponse.json({ jobIds }, { status: 200 });
+    return scheduleDistributionTargets(db, {
+      targets: targetRes.targets,
+      videoId,
+      workspaceId,
+      userId: user.id,
+      caption,
+      scheduledAt: clampDistributeScheduleTime(scheduledAt),
+    });
   }, { addHeaders: true, config: { intervalMs: 60_000, maxRequests: 10 } })(request);
 }

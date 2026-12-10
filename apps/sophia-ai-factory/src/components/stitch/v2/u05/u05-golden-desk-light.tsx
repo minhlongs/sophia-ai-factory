@@ -10,6 +10,69 @@ const ACCENT_CLASSES: Record<'primary' | 'tertiary' | 'secondary', string> = {
   secondary: 'bg-secondary/10 text-secondary',
 };
 
+interface U05DeskLightHeaderProps {
+  content: U05GoldenVariantProps['content'];
+  backToDashboardLabel: string;
+}
+
+function U05DeskLightHeader({ content, backToDashboardLabel }: U05DeskLightHeaderProps) {
+  return (
+    <header className="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl border-b border-outline-variant/20 shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+      <div className="h-16 max-w-7xl mx-auto px-6 flex items-center justify-between">
+        <div className="flex items-center gap-6">
+          <Link href="/dashboard" className="text-base font-bold text-primary tracking-tight">
+            {content.brandExecutive}
+          </Link>
+          <nav className="hidden md:flex items-center gap-2" aria-label={content.navAriaLabel}>
+            {content.deskLightNav.map((item) => (
+              <Link
+                key={item.id}
+                href={item.href}
+                aria-current={item.active ? 'page' : undefined}
+                className={
+                  item.active
+                    ? 'text-sm bg-primary-container text-on-primary-container font-bold rounded-lg px-3 py-1.5 transition-colors'
+                    : 'text-sm text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1.5 rounded-lg'
+                }
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center bg-surface-container-high rounded-full p-1 text-xs font-mono">
+            <span
+              className={
+                content.locale === 'en'
+                  ? 'px-2.5 py-1 rounded-full bg-primary text-on-primary font-semibold'
+                  : 'px-2.5 py-1 rounded-full text-on-surface-variant'
+              }
+            >
+              EN
+            </span>
+            <span
+              className={
+                content.locale === 'vi'
+                  ? 'px-2.5 py-1 rounded-full bg-primary text-on-primary font-semibold'
+                  : 'px-2.5 py-1 rounded-full text-on-surface-variant'
+              }
+            >
+              VI
+            </span>
+          </div>
+          <Link
+            href="/dashboard"
+            className="bg-primary text-on-primary px-4 py-2 rounded-full text-xs font-semibold hover:bg-primary/90 transition-all"
+          >
+            {backToDashboardLabel}
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
 export function U05GoldenDeskLight({
   content,
   title,
@@ -26,59 +89,7 @@ export function U05GoldenDeskLight({
       data-stitch-variant="U05_DESK_LIGHT"
     >
       {/* Fixed 64px Top Header (Approved USER_U05_DESK_LIGHT Shell) */}
-      <header className="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl border-b border-outline-variant/20 shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-        <div className="h-16 max-w-7xl mx-auto px-6 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <Link href="/dashboard" className="text-base font-bold text-primary tracking-tight">
-              {content.brandExecutive}
-            </Link>
-            <nav className="hidden md:flex items-center gap-2" aria-label={content.navAriaLabel}>
-              {content.deskLightNav.map((item) => (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  aria-current={item.active ? 'page' : undefined}
-                  className={
-                    item.active
-                      ? 'text-sm bg-primary-container text-on-primary-container font-bold rounded-lg px-3 py-1.5 transition-colors'
-                      : 'text-sm text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1.5 rounded-lg'
-                  }
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center bg-surface-container-high rounded-full p-1 text-xs font-mono">
-              <span
-                className={
-                  content.locale === 'en'
-                    ? 'px-2.5 py-1 rounded-full bg-primary text-on-primary font-semibold'
-                    : 'px-2.5 py-1 rounded-full text-on-surface-variant'
-                }
-              >
-                EN
-              </span>
-              <span
-                className={
-                  content.locale === 'vi'
-                    ? 'px-2.5 py-1 rounded-full bg-primary text-on-primary font-semibold'
-                    : 'px-2.5 py-1 rounded-full text-on-surface-variant'
-                }
-              >
-                VI
-              </span>
-            </div>
-            <Link
-              href="/dashboard"
-              className="bg-primary text-on-primary px-4 py-2 rounded-full text-xs font-semibold hover:bg-primary/90 transition-all"
-            >
-              {backToDashboardLabel}
-            </Link>
-          </div>
-        </div>
-      </header>
+      <U05DeskLightHeader content={content} backToDashboardLabel={backToDashboardLabel} />
 
       <main id="main-content" className="w-full pt-16 bg-surface min-h-screen">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-6 pt-8 pb-24">

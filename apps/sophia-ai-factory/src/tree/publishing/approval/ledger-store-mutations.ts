@@ -63,6 +63,57 @@ export async function claimPublishApprovalRequest(
   return { claimed: changes === 1, key };
 }
 
+async function updatePendingApprovalRow(
+  db: D1Database,
+  params: {
+    decision: PublishApprovalDecision;
+    reviewerId: string;
+    comment: string | null;
+    approvedAt: number | null;
+    complianceJson: string | null;
+    key: string;
+    tenantId: string;
+  },
+): Promise<unknown> {
+  try {
+    return await db
+      .prepare(
+        `UPDATE ${PUBLISH_LEDGER_TABLE}
+            SET decision = ?1, reviewer_id = ?2, comment = ?3, approved_at = ?4, compliance_json = ?5
+          WHERE idempotency_key = ?6 AND tenant_id = ?7 AND decision = 'pending'`,
+      )
+      .bind(
+        params.decision,
+        params.reviewerId,
+        params.comment,
+        params.approvedAt,
+        params.complianceJson,
+        params.key,
+        params.tenantId,
+      )
+      .run();
+  } catch (colErr) {
+    if (!String(colErr).includes('compliance_json')) {
+      throw colErr;
+    }
+    return db
+      .prepare(
+        `UPDATE ${PUBLISH_LEDGER_TABLE}
+            SET decision = ?1, reviewer_id = ?2, comment = ?3, approved_at = ?4
+          WHERE idempotency_key = ?5 AND tenant_id = ?6 AND decision = 'pending'`,
+      )
+      .bind(
+        params.decision,
+        params.reviewerId,
+        params.comment,
+        params.approvedAt,
+        params.key,
+        params.tenantId,
+      )
+      .run();
+  }
+}
+
 /**
  * Writes the human's terminal decision. Guarded on `pending`, so a late-arriving
  * duplicate resolution cannot overwrite a decision that already landed — the
@@ -87,45 +138,15 @@ export async function resolvePublishApproval(
       input.compliance && Object.keys(input.compliance).length > 0
         ? JSON.stringify(input.compliance)
         : null;
-    let res: unknown;
-    try {
-      res = await db
-        .prepare(
-          `UPDATE ${PUBLISH_LEDGER_TABLE}
-              SET decision = ?1, reviewer_id = ?2, comment = ?3, approved_at = ?4, compliance_json = ?5
-            WHERE idempotency_key = ?6 AND tenant_id = ?7 AND decision = 'pending'`,
-        )
-        .bind(
-          input.decision,
-          input.reviewerId,
-          input.comment ?? null,
-          input.decision === 'approved' ? now : null,
-          complianceJson,
-          key,
-          input.subject.tenantId,
-        )
-        .run();
-    } catch (colErr) {
-      if (String(colErr).includes('compliance_json')) {
-        res = await db
-          .prepare(
-            `UPDATE ${PUBLISH_LEDGER_TABLE}
-                SET decision = ?1, reviewer_id = ?2, comment = ?3, approved_at = ?4
-              WHERE idempotency_key = ?5 AND tenant_id = ?6 AND decision = 'pending'`,
-          )
-          .bind(
-            input.decision,
-            input.reviewerId,
-            input.comment ?? null,
-            input.decision === 'approved' ? now : null,
-            key,
-            input.subject.tenantId,
-          )
-          .run();
-      } else {
-        throw colErr;
-      }
-    }
+    const res = await updatePendingApprovalRow(db, {
+      decision: input.decision,
+      reviewerId: input.reviewerId,
+      comment: input.comment ?? null,
+      approvedAt: input.decision === 'approved' ? now : null,
+      complianceJson,
+      key,
+      tenantId: input.subject.tenantId,
+    });
     const changes = (res as { meta?: { changes?: number } })?.meta?.changes ?? 0;
     if (changes === 0) {
       return failure({

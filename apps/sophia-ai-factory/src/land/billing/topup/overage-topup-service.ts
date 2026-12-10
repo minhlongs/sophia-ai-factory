@@ -71,6 +71,45 @@ async function releaseTopupLocksBestEffort(
   }
 }
 
+async function finalizeNonAcquiredTopupLock(
+  db: ReturnType<typeof createServerClient>,
+  ipn: TopupIpnPayload,
+  response: ProcessTopupResult,
+  terminalStatus: 'finished' | 'refunded' | null,
+): Promise<ProcessTopupResult> {
+  if (terminalStatus) {
+    if (response.message === 'Already processed') {
+      await markTerminalIpnProcessed(db, ipn, terminalStatus);
+    } else {
+      await releaseTerminalIpnLock(db, ipn.payment_id);
+    }
+  }
+  return response;
+}
+
+async function tryAcquireTopupEventLock(
+  db: ReturnType<typeof createServerClient>,
+  eventId: string,
+  ipn: TopupIpnPayload,
+  now: string,
+  terminalStatus: 'finished' | 'refunded' | null,
+): Promise<{ ok: true } | { ok: false; response: ProcessTopupResult }> {
+  try {
+    const lockOutcome = await acquireTopupEventLock(db, eventId, ipn, now);
+    if (!lockOutcome.acquired) {
+      const response = await finalizeNonAcquiredTopupLock(db, ipn, lockOutcome.response, terminalStatus);
+      return { ok: false, response };
+    }
+    return { ok: true };
+  } catch (error) {
+    if (terminalStatus) await releaseTerminalIpnLock(db, ipn.payment_id);
+    return {
+      ok: false,
+      response: { success: false, message: error instanceof Error ? error.message : 'Database query failure' },
+    };
+  }
+}
+
 /**
  * Process a top-up IPN (Instant Payment Notification).
  *
@@ -101,23 +140,14 @@ export async function processTopupIpn(
     terminalLockAcquired = true;
   }
 
-  let lockOutcome: Awaited<ReturnType<typeof acquireTopupEventLock>>;
-  try {
-    lockOutcome = await acquireTopupEventLock(db, eventId, ipn, now);
-  } catch (error) {
-    if (terminalLockAcquired) await releaseTerminalIpnLock(db, payment_id);
-    return { success: false, message: error instanceof Error ? error.message : 'Database query failure' };
-  }
-  if (!lockOutcome.acquired) {
-    if (terminalLockAcquired) {
-      if (lockOutcome.response.message === 'Already processed' && terminalStatus) {
-        await markTerminalIpnProcessed(db, ipn, terminalStatus);
-      } else {
-        await releaseTerminalIpnLock(db, payment_id);
-      }
-    }
-    return lockOutcome.response;
-  }
+  const eventLock = await tryAcquireTopupEventLock(
+    db,
+    eventId,
+    ipn,
+    now,
+    terminalLockAcquired ? terminalStatus : null,
+  );
+  if (!eventLock.ok) return eventLock.response;
 
   try {
     return await executeLockedTopupFulfillment(db, ipn, eventId, terminalStatus);

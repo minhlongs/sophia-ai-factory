@@ -27,6 +27,53 @@ import type {
 const G1_VERIFIED_DATE = '2026-11-22';
 const CONSERVATIVE_24H_PUBLISH_CAP = 50;
 
+type InstagramCompliance = NonNullable<PreflightContext['payload']['compliance']['instagram']>;
+
+function collectBrandedContentBlockReasons(
+  ig: InstagramCompliance,
+  destinationAccountId: string,
+): string[] {
+  if (!ig.isPaidPartnership && ig.brandedContentSponsorIds.length === 0) {
+    return [];
+  }
+  const reasons: string[] = [];
+  if (ig.loginProvider !== 'facebook_login') {
+    reasons.push('INSTAGRAM_BRANDED_CONTENT_REQUIRES_FACEBOOK_LOGIN');
+  }
+  if (ig.brandedContentSponsorIds.length > 2) {
+    reasons.push('INSTAGRAM_BRANDED_CONTENT_MAX_TWO_SPONSORS');
+  }
+  if (ig.brandedContentSponsorIds.includes(destinationAccountId)) {
+    reasons.push('INSTAGRAM_BRANDED_CONTENT_SELF_TAG_FORBIDDEN');
+  }
+  if (ig.isCloseFriendsOnly) {
+    reasons.push('INSTAGRAM_BRANDED_CONTENT_CLOSE_FRIENDS_FORBIDDEN');
+  }
+  return reasons;
+}
+
+function collectInstagramBlockReasons(
+  payload: PreflightContext['payload'],
+  failureInjection: PreflightContext['failureInjection'],
+): string[] {
+  const ig = payload.compliance.instagram;
+  if (!ig) {
+    return ['INSTAGRAM_COMPLIANCE_FIELDS_REQUIRED'];
+  }
+  const blockReasons: string[] = [];
+  if (ig.accountType === 'PERSONAL' || failureInjection === 'non_professional_account') {
+    blockReasons.push('INSTAGRAM_PROFESSIONAL_ACCOUNT_REQUIRED');
+  }
+  if (!ig.containerReady || failureInjection === 'container_error') {
+    blockReasons.push('INSTAGRAM_MEDIA_CONTAINER_NOT_READY');
+  }
+  if (failureInjection === 'rate_limit_429') {
+    blockReasons.push('INSTAGRAM_24H_PUBLISH_CAP_EXHAUSTED');
+  }
+  blockReasons.push(...collectBrandedContentBlockReasons(ig, payload.destinationAccountId));
+  return blockReasons;
+}
+
 export const instagramMockAdapter: PublishGateAdapter = {
   platform: 'instagram',
   mode: 'MOCK_ONLY',
@@ -34,42 +81,11 @@ export const instagramMockAdapter: PublishGateAdapter = {
   preflight(ctx: PreflightContext): PreflightEvaluation {
     const { payload, failureInjection } = ctx;
     const verifiedDate = ctx.verifiedDate ?? G1_VERIFIED_DATE;
-    const blockReasons: string[] = [];
     const warnings: string[] = [
       'INSTAGRAM_24H_LIMIT_CONSERVATIVE_FLOOR_50_ENFORCED',
     ];
-
     const ig = payload.compliance.instagram;
-    if (!ig) {
-      blockReasons.push('INSTAGRAM_COMPLIANCE_FIELDS_REQUIRED');
-    } else {
-      if (ig.accountType === 'PERSONAL' || failureInjection === 'non_professional_account') {
-        blockReasons.push('INSTAGRAM_PROFESSIONAL_ACCOUNT_REQUIRED');
-      }
-
-      if (!ig.containerReady || failureInjection === 'container_error') {
-        blockReasons.push('INSTAGRAM_MEDIA_CONTAINER_NOT_READY');
-      }
-
-      if (failureInjection === 'rate_limit_429') {
-        blockReasons.push('INSTAGRAM_24H_PUBLISH_CAP_EXHAUSTED');
-      }
-
-      if (ig.isPaidPartnership || ig.brandedContentSponsorIds.length > 0) {
-        if (ig.loginProvider !== 'facebook_login') {
-          blockReasons.push('INSTAGRAM_BRANDED_CONTENT_REQUIRES_FACEBOOK_LOGIN');
-        }
-        if (ig.brandedContentSponsorIds.length > 2) {
-          blockReasons.push('INSTAGRAM_BRANDED_CONTENT_MAX_TWO_SPONSORS');
-        }
-        if (ig.brandedContentSponsorIds.includes(payload.destinationAccountId)) {
-          blockReasons.push('INSTAGRAM_BRANDED_CONTENT_SELF_TAG_FORBIDDEN');
-        }
-        if (ig.isCloseFriendsOnly) {
-          blockReasons.push('INSTAGRAM_BRANDED_CONTENT_CLOSE_FRIENDS_FORBIDDEN');
-        }
-      }
-    }
+    const blockReasons = collectInstagramBlockReasons(payload, failureInjection);
 
     const requiredScopes =
       ig?.loginProvider === 'instagram_login'

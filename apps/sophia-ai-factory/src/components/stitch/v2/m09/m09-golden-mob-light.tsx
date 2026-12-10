@@ -1,7 +1,214 @@
 'use client';
 
 import { Link } from '@/navigation';
-import type { M09GoldenViewProps } from './m09-contract';
+import type { M09Content, M09GoldenViewProps, M09Locale } from './m09-contract';
+
+interface M09MobLightHeaderProps {
+  content: M09Content;
+  isVi: boolean;
+  onSwitchLocale: (next: M09Locale) => void;
+  onToggleTheme: () => void;
+}
+
+function M09MobLightHeader({
+  content,
+  isVi,
+  onSwitchLocale,
+  onToggleTheme,
+}: M09MobLightHeaderProps) {
+  return (
+    <header className="fixed top-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(15,23,42,0.08)] pt-safe">
+      <div className="h-16 px-4 flex items-center justify-between gap-2">
+        <Link className="flex items-center gap-2.5 min-w-0" href="/">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            alt="Sophia AI Factory Logo"
+            className="h-7 w-auto object-contain shrink-0"
+            src="/stitch/m01/logo-light.png"
+          />
+          <div className="flex flex-col min-w-0">
+            <span className="font-sans font-bold text-sm tracking-tight text-on-surface truncate">
+              Sophia
+            </span>
+            <span className="text-[10px] font-mono text-tertiary uppercase tracking-wider truncate">
+              {content.brandSubtitle}
+            </span>
+          </div>
+        </Link>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div
+            aria-label="Language Selector"
+            className="flex items-center bg-surface-container rounded-full p-0.5"
+            role="group"
+          >
+            <button
+              aria-pressed={isVi}
+              className={
+                isVi
+                  ? 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-semibold bg-primary text-on-primary'
+                  : 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-medium text-on-surface-variant'
+              }
+              onClick={() => onSwitchLocale('vi')}
+              type="button"
+            >
+              VI
+            </button>
+            <button
+              aria-pressed={!isVi}
+              className={
+                !isVi
+                  ? 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-semibold bg-primary text-on-primary'
+                  : 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-medium text-on-surface-variant'
+              }
+              onClick={() => onSwitchLocale('en')}
+              type="button"
+            >
+              EN
+            </button>
+          </div>
+          <button
+            aria-label={isVi ? 'Đổi giao diện Sáng/Tối' : 'Toggle theme'}
+            className="w-11 h-11 flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface transition-colors"
+            data-testid="m09-theme-toggle"
+            onClick={onToggleTheme}
+            type="button"
+          >
+            <span className="material-symbols-outlined text-[20px]">dark_mode</span>
+          </button>
+          <Link
+            aria-label={content.ctaSecondary}
+            className="w-11 h-11 flex items-center justify-center rounded-full bg-primary text-on-primary"
+            href={content.studioLoginHref}
+          >
+            <span className="material-symbols-outlined text-[20px]">login</span>
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function M09MobLightSteps({ content }: { content: M09Content }) {
+  return (
+    <>
+      <section id="byok-keys" className="scroll-mt-20 space-y-4">
+        <div className="space-y-1.5">
+          <p className="font-mono text-[11px] uppercase tracking-widest text-primary">
+            {content.step1Eyebrow}
+          </p>
+          <h2 className="font-sans font-bold text-xl text-on-surface">
+            {content.step1Heading}
+          </h2>
+          <p className="text-sm text-on-surface-variant">{content.step1Body}</p>
+        </div>
+        <div className="space-y-3">
+          {content.providerKeys.map((item) => (
+            <div
+              key={item.provider}
+              className="rounded-2xl bg-surface-container-lowest p-4 border border-outline-variant/40 shadow-sm space-y-2"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-sans font-semibold text-sm text-on-surface">
+                  {item.provider}
+                </span>
+                <span className="px-2 py-0.5 rounded-pill bg-primary/10 text-primary font-mono text-[10px] font-semibold">
+                  BYOK
+                </span>
+              </div>
+              <p className="text-xs text-on-surface-variant">{item.role}</p>
+              <code className="block rounded-lg bg-surface-container px-3 py-1.5 font-mono text-xs text-tertiary">
+                {item.envHint}
+              </code>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="telegram" className="scroll-mt-20 space-y-4">
+        <div className="space-y-1.5">
+          <p className="font-mono text-[11px] uppercase tracking-widest text-primary">
+            {content.step2Eyebrow}
+          </p>
+          <h2 className="font-sans font-bold text-xl text-on-surface">
+            {content.step2Heading}
+          </h2>
+          <p className="text-sm text-on-surface-variant">{content.step2Body}</p>
+        </div>
+        <div className="space-y-3">
+          {content.telegramCommands.map((cmd) => (
+            <div
+              key={cmd.command}
+              className="rounded-2xl bg-surface-container-lowest p-4 border border-outline-variant/40 shadow-sm space-y-1.5"
+            >
+              <code className="font-mono text-sm font-semibold text-primary">
+                {cmd.command}
+              </code>
+              <p className="text-xs text-on-surface-variant">{cmd.description}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="edge-health" className="scroll-mt-20 space-y-4">
+        <div className="space-y-1.5">
+          <p className="font-mono text-[11px] uppercase tracking-widest text-primary">
+            {content.step3Eyebrow}
+          </p>
+          <h2 className="font-sans font-bold text-xl text-on-surface">
+            {content.step3Heading}
+          </h2>
+          <p className="text-sm text-on-surface-variant">{content.step3Body}</p>
+        </div>
+        <div className="space-y-3">
+          {content.verificationRoutes.map((route) => (
+            <a
+              key={route.path}
+              className="block rounded-2xl bg-surface-container-lowest p-4 border border-outline-variant/40 shadow-sm space-y-1.5"
+              href={route.path}
+            >
+              <div className="flex items-center gap-2 font-mono text-xs">
+                <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-semibold">
+                  {route.method}
+                </span>
+                <span className="text-on-surface">{route.path}</span>
+              </div>
+              <p className="text-xs text-on-surface-variant">{route.description}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section id="launch-checklist" className="scroll-mt-20 space-y-4">
+        <div className="space-y-1.5">
+          <p className="font-mono text-[11px] uppercase tracking-widest text-primary">
+            {content.step4Eyebrow}
+          </p>
+          <h2 className="font-sans font-bold text-xl text-on-surface">
+            {content.step4Heading}
+          </h2>
+          <p className="text-sm text-on-surface-variant">{content.step4Body}</p>
+        </div>
+        <div className="space-y-3">
+          {content.checklistItems.map((item) => (
+            <div
+              key={item.id}
+              className="rounded-2xl bg-surface-container-lowest p-4 border border-outline-variant/40 shadow-sm space-y-1.5"
+            >
+              <div className="flex items-center gap-2 text-primary">
+                <span className="material-symbols-outlined text-[18px]">check_circle</span>
+                <h3 className="font-sans font-semibold text-sm text-on-surface">
+                  {item.title}
+                </h3>
+              </div>
+              <p className="text-xs text-on-surface-variant">{item.detail}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
 
 export function M09GoldenMobLight({
   content,
@@ -18,75 +225,12 @@ export function M09GoldenMobLight({
       data-stitch-envelope="mkt-light"
       data-stitch-variant="M09_MOB_LIGHT"
     >
-      <header className="fixed top-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(15,23,42,0.08)] pt-safe">
-        <div className="h-16 px-4 flex items-center justify-between gap-2">
-          <Link className="flex items-center gap-2.5 min-w-0" href="/">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              alt="Sophia AI Factory Logo"
-              className="h-7 w-auto object-contain shrink-0"
-              src="/stitch/m01/logo-light.png"
-            />
-            <div className="flex flex-col min-w-0">
-              <span className="font-sans font-bold text-sm tracking-tight text-on-surface truncate">
-                Sophia
-              </span>
-              <span className="text-[10px] font-mono text-tertiary uppercase tracking-wider truncate">
-                {content.brandSubtitle}
-              </span>
-            </div>
-          </Link>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            <div
-              aria-label="Language Selector"
-              className="flex items-center bg-surface-container rounded-full p-0.5"
-              role="group"
-            >
-              <button
-                aria-pressed={isVi}
-                className={
-                  isVi
-                    ? 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-semibold bg-primary text-on-primary'
-                    : 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-medium text-on-surface-variant'
-                }
-                onClick={() => onSwitchLocale('vi')}
-                type="button"
-              >
-                VI
-              </button>
-              <button
-                aria-pressed={!isVi}
-                className={
-                  !isVi
-                    ? 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-semibold bg-primary text-on-primary'
-                    : 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-medium text-on-surface-variant'
-                }
-                onClick={() => onSwitchLocale('en')}
-                type="button"
-              >
-                EN
-              </button>
-            </div>
-            <button
-              aria-label={isVi ? 'Đổi giao diện Sáng/Tối' : 'Toggle theme'}
-              className="w-11 h-11 flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface transition-colors"
-              data-testid="m09-theme-toggle"
-              onClick={onToggleTheme}
-              type="button"
-            >
-              <span className="material-symbols-outlined text-[20px]">dark_mode</span>
-            </button>
-            <Link
-              aria-label={content.ctaSecondary}
-              className="w-11 h-11 flex items-center justify-center rounded-full bg-primary text-on-primary"
-              href={content.studioLoginHref}
-            >
-              <span className="material-symbols-outlined text-[20px]">login</span>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <M09MobLightHeader
+        content={content}
+        isVi={isVi}
+        onSwitchLocale={onSwitchLocale}
+        onToggleTheme={onToggleTheme}
+      />
 
       <main className="flex-1 pt-20 pb-28 px-4">
         <div className="max-w-xl mx-auto space-y-10">
@@ -137,120 +281,7 @@ export function M09GoldenMobLight({
             </div>
           </section>
 
-          <section id="byok-keys" className="scroll-mt-20 space-y-4">
-            <div className="space-y-1.5">
-              <p className="font-mono text-[11px] uppercase tracking-widest text-primary">
-                {content.step1Eyebrow}
-              </p>
-              <h2 className="font-sans font-bold text-xl text-on-surface">
-                {content.step1Heading}
-              </h2>
-              <p className="text-sm text-on-surface-variant">{content.step1Body}</p>
-            </div>
-            <div className="space-y-3">
-              {content.providerKeys.map((item) => (
-                <div
-                  key={item.provider}
-                  className="rounded-2xl bg-surface-container-lowest p-4 border border-outline-variant/40 shadow-sm space-y-2"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-sans font-semibold text-sm text-on-surface">
-                      {item.provider}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-pill bg-primary/10 text-primary font-mono text-[10px] font-semibold">
-                      BYOK
-                    </span>
-                  </div>
-                  <p className="text-xs text-on-surface-variant">{item.role}</p>
-                  <code className="block rounded-lg bg-surface-container px-3 py-1.5 font-mono text-xs text-tertiary">
-                    {item.envHint}
-                  </code>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section id="telegram" className="scroll-mt-20 space-y-4">
-            <div className="space-y-1.5">
-              <p className="font-mono text-[11px] uppercase tracking-widest text-primary">
-                {content.step2Eyebrow}
-              </p>
-              <h2 className="font-sans font-bold text-xl text-on-surface">
-                {content.step2Heading}
-              </h2>
-              <p className="text-sm text-on-surface-variant">{content.step2Body}</p>
-            </div>
-            <div className="space-y-3">
-              {content.telegramCommands.map((cmd) => (
-                <div
-                  key={cmd.command}
-                  className="rounded-2xl bg-surface-container-lowest p-4 border border-outline-variant/40 shadow-sm space-y-1.5"
-                >
-                  <code className="font-mono text-sm font-semibold text-primary">
-                    {cmd.command}
-                  </code>
-                  <p className="text-xs text-on-surface-variant">{cmd.description}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section id="edge-health" className="scroll-mt-20 space-y-4">
-            <div className="space-y-1.5">
-              <p className="font-mono text-[11px] uppercase tracking-widest text-primary">
-                {content.step3Eyebrow}
-              </p>
-              <h2 className="font-sans font-bold text-xl text-on-surface">
-                {content.step3Heading}
-              </h2>
-              <p className="text-sm text-on-surface-variant">{content.step3Body}</p>
-            </div>
-            <div className="space-y-3">
-              {content.verificationRoutes.map((route) => (
-                <a
-                  key={route.path}
-                  className="block rounded-2xl bg-surface-container-lowest p-4 border border-outline-variant/40 shadow-sm space-y-1.5"
-                  href={route.path}
-                >
-                  <div className="flex items-center gap-2 font-mono text-xs">
-                    <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-semibold">
-                      {route.method}
-                    </span>
-                    <span className="text-on-surface">{route.path}</span>
-                  </div>
-                  <p className="text-xs text-on-surface-variant">{route.description}</p>
-                </a>
-              ))}
-            </div>
-          </section>
-
-          <section id="launch-checklist" className="scroll-mt-20 space-y-4">
-            <div className="space-y-1.5">
-              <p className="font-mono text-[11px] uppercase tracking-widest text-primary">
-                {content.step4Eyebrow}
-              </p>
-              <h2 className="font-sans font-bold text-xl text-on-surface">
-                {content.step4Heading}
-              </h2>
-              <p className="text-sm text-on-surface-variant">{content.step4Body}</p>
-            </div>
-            <div className="space-y-3">
-              {content.checklistItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="rounded-2xl bg-surface-container-lowest p-4 border border-outline-variant/40 shadow-sm space-y-1.5"
-                >
-                  <div className="flex items-center gap-2 text-primary">
-                    <span className="material-symbols-outlined text-[18px]">check_circle</span>
-                    <h3 className="font-sans font-semibold text-sm text-on-surface">
-                      {item.title}
-                    </h3>
-                  </div>
-                  <p className="text-xs text-on-surface-variant">{item.detail}</p>
-                </div>
-              ))}
-            </div>
-          </section>
+          <M09MobLightSteps content={content} />
 
           <section id="interactive-workbench" className="scroll-mt-20 space-y-4">
             <div className="space-y-1.5">

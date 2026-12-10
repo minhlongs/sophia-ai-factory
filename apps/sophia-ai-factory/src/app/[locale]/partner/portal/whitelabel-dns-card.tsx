@@ -11,6 +11,68 @@ interface WhitelabelDnsCardProps {
   onVerifyDns: () => void;
 }
 
+function DnsVerificationDetails({
+  isVi,
+  customDomain,
+  verificationToken,
+  isSslActive,
+  dnsVerifyMsg,
+  isPending,
+  onVerifyDns,
+}: {
+  isVi: boolean;
+  customDomain: string;
+  verificationToken: string | null | undefined;
+  isSslActive: boolean | undefined;
+  dnsVerifyMsg: string | null;
+  isPending: boolean;
+  onVerifyDns: () => void;
+}) {
+  const sslLabel = isSslActive
+    ? (isVi ? 'SSL Hoạt Động' : 'SSL Active')
+    : (isVi ? 'Chờ Xác Thực DNS' : 'Pending DNS');
+
+  return (
+    <div className="space-y-4 text-xs">
+      <div className="p-3 rounded-lg bg-zinc-950 border border-zinc-800 space-y-1 font-mono">
+        <span className="text-zinc-500 uppercase text-[10px]">TXT Host:</span>
+        <p className="text-zinc-200">_sophia-verify.{customDomain}</p>
+      </div>
+
+      <div className="p-3 rounded-lg bg-zinc-950 border border-zinc-800 space-y-1 font-mono break-all">
+        <span className="text-zinc-500 uppercase text-[10px]">TXT Value / Token:</span>
+        <p className="text-cyan-400">
+          {verificationToken || 'Token pending save'}
+        </p>
+      </div>
+
+      <div className="flex items-center justify-between pt-2">
+        <div className="flex items-center gap-1.5">
+          <span
+            className={`w-2 h-2 rounded-full ${
+              isSslActive ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'
+            }`}
+          />
+          <span className="text-xs text-zinc-300">{sslLabel}</span>
+        </div>
+
+        <button
+          type="button"
+          onClick={onVerifyDns}
+          disabled={isPending}
+          className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium transition-colors"
+        >
+          {isVi ? 'Kiểm Tra DNS' : 'Verify DNS'}
+        </button>
+      </div>
+
+      {dnsVerifyMsg && (
+        <p className="text-[11px] text-cyan-400 pt-1">{dnsVerifyMsg}</p>
+      )}
+    </div>
+  );
+}
+
 export function WhitelabelDnsCard({
   isVi,
   wlConfig,
@@ -32,51 +94,15 @@ export function WhitelabelDnsCard({
       </div>
 
       {wlConfig?.custom_domain ? (
-        <div className="space-y-4 text-xs">
-          <div className="p-3 rounded-lg bg-zinc-950 border border-zinc-800 space-y-1 font-mono">
-            <span className="text-zinc-500 uppercase text-[10px]">TXT Host:</span>
-            <p className="text-zinc-200">_sophia-verify.{wlConfig.custom_domain}</p>
-          </div>
-
-          <div className="p-3 rounded-lg bg-zinc-950 border border-zinc-800 space-y-1 font-mono break-all">
-            <span className="text-zinc-500 uppercase text-[10px]">TXT Value / Token:</span>
-            <p className="text-cyan-400">
-              {wlConfig.dns_txt_verification_token || 'Token pending save'}
-            </p>
-          </div>
-
-          <div className="flex items-center justify-between pt-2">
-            <div className="flex items-center gap-1.5">
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  wlConfig.is_ssl_active ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'
-                }`}
-              />
-              <span className="text-xs text-zinc-300">
-                {wlConfig.is_ssl_active
-                  ? isVi
-                    ? 'SSL Hoạt Động'
-                    : 'SSL Active'
-                  : isVi
-                  ? 'Chờ Xác Thực DNS'
-                  : 'Pending DNS'}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={onVerifyDns}
-              disabled={isPending}
-              className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium transition-colors"
-            >
-              {isVi ? 'Kiểm Tra DNS' : 'Verify DNS'}
-            </button>
-          </div>
-
-          {dnsVerifyMsg && (
-            <p className="text-[11px] text-cyan-400 pt-1">{dnsVerifyMsg}</p>
-          )}
-        </div>
+        <DnsVerificationDetails
+          isVi={isVi}
+          customDomain={wlConfig.custom_domain}
+          verificationToken={wlConfig.dns_txt_verification_token}
+          isSslActive={Boolean(wlConfig.is_ssl_active)}
+          dnsVerifyMsg={dnsVerifyMsg}
+          isPending={isPending}
+          onVerifyDns={onVerifyDns}
+        />
       ) : (
         <p className="text-xs text-zinc-500">
           {isVi

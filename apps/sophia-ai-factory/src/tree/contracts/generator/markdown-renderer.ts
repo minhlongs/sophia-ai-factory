@@ -12,21 +12,47 @@ import type { EnterpriseContract } from '@/seed/types/enterprise-contracts';
 import { PERMITTED_MONTHLY_DOWNTIME_FORMATTED } from './types';
 import { formatUsd } from './clause-builder';
 
-/**
- * Generate full bilingual (VI/EN) markdown contract terms document.
- */
-export function generateContractLegalTerms(
-  contract: EnterpriseContract,
-  locale: 'vi' | 'en' = 'vi',
-): string {
-  const isVi = locale === 'vi';
-  const monthlyUsd = formatUsd(contract.monthlyCommitmentCents);
-  const annualUsd = formatUsd(contract.annualCommitmentCents);
-  const unitPriceUsd = `$${(contract.unitPricePerMcuCents / 100).toFixed(4)}`;
-  const discountDisplay = `${(contract.volumeDiscountPercent * 100).toFixed(0)}%`;
+interface FormattedContractPricing {
+  monthlyUsd: string;
+  annualUsd: string;
+  unitPriceUsd: string;
+  discountDisplay: string;
+}
 
-  if (isVi) {
-    return `# HỢP ĐỒNG DỊCH VỤ ĐIỆN TOÁN DOANH NGHIỆP & CAM KẾT CHẤT LƯỢNG DỊCH VỤ (SLA)
+function formatSignatureStatus(
+  hash: string | null | undefined,
+  signedAt: number | null | undefined,
+  signedLabel: string,
+  pendingLabel: string,
+): string {
+  if (!hash) return pendingLabel;
+  const timestamp = signedAt ? new Date(signedAt * 1000).toISOString() : 'N/A';
+  return `\`${hash}\` (${signedLabel} ${timestamp})`;
+}
+
+function renderViContractTerms(
+  contract: EnterpriseContract,
+  pricing: FormattedContractPricing,
+): string {
+  const signerLine = contract.customerSignerName
+    ? `- Đại diện ký kết: **${contract.customerSignerName}** (${contract.customerSignerTitle || 'Đại diện được ủy quyền'})`
+    : '';
+  const emailLine = contract.customerSignerEmail ? `- Email liên hệ: ${contract.customerSignerEmail}` : '';
+  const billingCycleLabel = contract.billingCycle === 'annual' ? 'Hàng năm (Tiết kiệm 17%)' : 'Hàng tháng';
+  const customerSig = formatSignatureStatus(
+    contract.customerSignatureHash,
+    contract.customerSignedAt,
+    'Đã ký lúc',
+    'Chờ ký điện tử',
+  );
+  const platformSig = formatSignatureStatus(
+    contract.platformSignatureHash,
+    contract.platformSignedAt,
+    'Đã ký lúc',
+    'Chờ đối soát hệ thống',
+  );
+
+  return `# HỢP ĐỒNG DỊCH VỤ ĐIỆN TOÁN DOANH NGHIỆP & CAM KẾT CHẤT LƯỢNG DỊCH VỤ (SLA)
 **Mã số hợp đồng:** ${contract.contractNumber}
 **Phiên bản điều khoản:** ${contract.termsVersion}
 **Mã băm toàn vẹn SHA-256:** \`${contract.contractSha256}\`
@@ -38,19 +64,19 @@ export function generateContractLegalTerms(
 1. **Bên Cung Cấp Dịch Vụ:** CÔNG TY CỔ PHẦN CÔNG NGHỆ SOPHIA AI FACTORY
    - Nền tảng: Hệ thống Nhà máy Sản xuất Video AI & Lưới Điện toán Đám mây Cạnh Toàn cầu (Cloudflare Edge).
 2. **Bên Sử Dụng Dịch Vụ (Khách Hàng Doanh Nghiệp):** Tổ chức ID: \`${contract.orgId}\`
-   ${contract.customerSignerName ? `- Đại diện ký kết: **${contract.customerSignerName}** (${contract.customerSignerTitle || 'Đại diện được ủy quyền'})` : ''}
-   ${contract.customerSignerEmail ? `- Email liên hệ: ${contract.customerSignerEmail}` : ''}
+   ${signerLine}
+   ${emailLine}
 
 ---
 
 ### ĐIỀU 2: PHẠM VI DỊCH VỤ & DUNG LƯỢNG ĐIỆN TOÁN CAM KẾT (MCU)
 1. **Hạn mức dung lượng hàng tháng:** **${contract.mcuCapacityMonthly.toLocaleString('vi-VN')} MCU** (Model Compute Units)/tháng.
-2. **Đơn giá ưu đãi theo khối lượng:** **${unitPriceUsd}/MCU** (Đã áp dụng chiết khấu khối lượng **${discountDisplay}** so với đơn giá tiêu chuẩn $0.050/MCU).
-3. **Chu kỳ thanh toán:** **${contract.billingCycle === 'annual' ? 'Hàng năm (Tiết kiệm 17%)' : 'Hàng tháng'}**
+2. **Đơn giá ưu đãi theo khối lượng:** **${pricing.unitPriceUsd}/MCU** (Đã áp dụng chiết khấu khối lượng **${pricing.discountDisplay}** so với đơn giá tiêu chuẩn $0.050/MCU).
+3. **Chu kỳ thanh toán:** **${billingCycleLabel}**
 4. **Cam kết phí định kỳ:**
-   - Giá trị thanh toán hàng tháng: **${monthlyUsd}**
-   - Giá trị cam kết cả năm: **${annualUsd}**
-5. **Cơ chế điện toán vượt định mức (Burst Overage):** Mọi dung lượng tính toán phát sinh ngoài hạn mức cam kết trong chu kỳ sẽ được áp dụng trực tiếp đơn giá ưu đãi hợp đồng (**${unitPriceUsd}/MCU**), bảo vệ doanh nghiệp khỏi đơn giá công khai $0.10/MCU.
+   - Giá trị thanh toán hàng tháng: **${pricing.monthlyUsd}**
+   - Giá trị cam kết cả năm: **${pricing.annualUsd}**
+5. **Cơ chế điện toán vượt định mức (Burst Overage):** Mọi dung lượng tính toán phát sinh ngoài hạn mức cam kết trong chu kỳ sẽ được áp dụng trực tiếp đơn giá ưu đãi hợp đồng (**${pricing.unitPriceUsd}/MCU**), bảo vệ doanh nghiệp khỏi đơn giá công khai $0.10/MCU.
 
 ---
 
@@ -69,14 +95,36 @@ export function generateContractLegalTerms(
 ### ĐIỀU 4: TOÀN VẸN MẬT MÃ & CHỮ KÝ ĐIỆN TỬ
 1. Hợp đồng này được mã hóa toàn vẹn bằng thuật toán SHA-256 chuẩn RFC-8785 JSON Canonicalization.
 2. Bất kỳ thay đổi nào đối với các điều khoản, giá trị cam kết hoặc dung lượng sẽ làm sai lệch mã băm \`${contract.contractSha256}\` và tự động làm vô hiệu hóa hợp đồng.
-3. **Chữ ký Khách Hàng:** ${contract.customerSignatureHash ? `\`${contract.customerSignatureHash}\` (Đã ký lúc ${contract.customerSignedAt ? new Date(contract.customerSignedAt * 1000).toISOString() : 'N/A'})` : 'Chờ ký điện tử'}
-4. **Chữ ký Đối tác Nền tảng:** ${contract.platformSignatureHash ? `\`${contract.platformSignatureHash}\` (Đã ký lúc ${contract.platformSignedAt ? new Date(contract.platformSignedAt * 1000).toISOString() : 'N/A'})` : 'Chờ đối soát hệ thống'}
+3. **Chữ ký Khách Hàng:** ${customerSig}
+4. **Chữ ký Đối tác Nền tảng:** ${platformSig}
 
 ---
 *Văn bản này có giá trị pháp lý ràng buộc điện tử giữa các bên theo Luật Giao dịch Điện tử.*`;
-  }
+}
 
-  // English version
+function renderEnContractTerms(
+  contract: EnterpriseContract,
+  pricing: FormattedContractPricing,
+): string {
+  const signerLine = contract.customerSignerName
+    ? `- Authorized Signatory: **${contract.customerSignerName}** (${contract.customerSignerTitle || 'Authorized Representative'})`
+    : '';
+  const emailLine = contract.customerSignerEmail ? `- Contact Email: ${contract.customerSignerEmail}` : '';
+  const billingCycleLabel =
+    contract.billingCycle === 'annual' ? 'Annual (17% Prepayment Savings Applied)' : 'Monthly';
+  const customerSig = formatSignatureStatus(
+    contract.customerSignatureHash,
+    contract.customerSignedAt,
+    'Executed on',
+    'Pending digital execution',
+  );
+  const platformSig = formatSignatureStatus(
+    contract.platformSignatureHash,
+    contract.platformSignedAt,
+    'Executed on',
+    'Pending platform verification',
+  );
+
   return `# ENTERPRISE COMPUTE SERVICE AGREEMENT & SERVICE LEVEL COMMITMENT (SLA)
 **Contract Number:** ${contract.contractNumber}
 **Terms Version:** ${contract.termsVersion}
@@ -89,19 +137,19 @@ export function generateContractLegalTerms(
 1. **Service Provider:** SOPHIA AI FACTORY TECHNOLOGY JOINT STOCK COMPANY
    - Platform: Autonomous AI Video Factory & Global Edge CDN Compute Mesh (Cloudflare Edge).
 2. **Enterprise Customer:** Organization ID: \`${contract.orgId}\`
-   ${contract.customerSignerName ? `- Authorized Signatory: **${contract.customerSignerName}** (${contract.customerSignerTitle || 'Authorized Representative'})` : ''}
-   ${contract.customerSignerEmail ? `- Contact Email: ${contract.customerSignerEmail}` : ''}
+   ${signerLine}
+   ${emailLine}
 
 ---
 
 ### SECTION 2: COMMITTED COMPUTE CAPACITY & VOLUME PRICING
 1. **Committed Monthly Capacity:** **${contract.mcuCapacityMonthly.toLocaleString('en-US')} MCU** (Model Compute Units)/month.
-2. **Volume Discounted Unit Rate:** **${unitPriceUsd}/MCU** (Reflects a **${discountDisplay}** volume discount against baseline $0.050/MCU rate).
-3. **Billing Cycle:** **${contract.billingCycle === 'annual' ? 'Annual (17% Prepayment Savings Applied)' : 'Monthly'}**
+2. **Volume Discounted Unit Rate:** **${pricing.unitPriceUsd}/MCU** (Reflects a **${pricing.discountDisplay}** volume discount against baseline $0.050/MCU rate).
+3. **Billing Cycle:** **${billingCycleLabel}**
 4. **Recurring Commitment Totals:**
-   - Monthly Commitment Value: **${monthlyUsd}**
-   - Annualized Commitment Value: **${annualUsd}**
-5. **Burst Compute & Overage Protection:** Any compute consumption beyond the committed allocation during a billing period is billed at the contracted effective unit rate (**${unitPriceUsd}/MCU**), protecting the enterprise from the default on-demand rate ($0.10/MCU).
+   - Monthly Commitment Value: **${pricing.monthlyUsd}**
+   - Annualized Commitment Value: **${pricing.annualUsd}**
+5. **Burst Compute & Overage Protection:** Any compute consumption beyond the committed allocation during a billing period is billed at the contracted effective unit rate (**${pricing.unitPriceUsd}/MCU**), protecting the enterprise from the default on-demand rate ($0.10/MCU).
 
 ---
 
@@ -120,9 +168,27 @@ export function generateContractLegalTerms(
 ### SECTION 4: CRYPTOGRAPHIC SIGNATURE & AUDIT TRAIL
 1. This agreement is cryptographically anchored via SHA-256 RFC-8785 JSON Canonicalization.
 2. Any tampering or alteration of terms, capacity numbers, or price parameters invalidates the canonical digest \`${contract.contractSha256}\`.
-3. **Customer Signature:** ${contract.customerSignatureHash ? `\`${contract.customerSignatureHash}\` (Executed on ${contract.customerSignedAt ? new Date(contract.customerSignedAt * 1000).toISOString() : 'N/A'})` : 'Pending digital execution'}
-4. **Platform Counter-Signature:** ${contract.platformSignatureHash ? `\`${contract.platformSignatureHash}\` (Executed on ${contract.platformSignedAt ? new Date(contract.platformSignedAt * 1000).toISOString() : 'N/A'})` : 'Pending platform verification'}
+3. **Customer Signature:** ${customerSig}
+4. **Platform Counter-Signature:** ${platformSig}
 
 ---
 *This digital instrument represents a legally binding agreement under applicable electronic transactions law.*`;
+}
+
+/**
+ * Generate full bilingual (VI/EN) markdown contract terms document.
+ */
+export function generateContractLegalTerms(
+  contract: EnterpriseContract,
+  locale: 'vi' | 'en' = 'vi',
+): string {
+  const pricing: FormattedContractPricing = {
+    monthlyUsd: formatUsd(contract.monthlyCommitmentCents),
+    annualUsd: formatUsd(contract.annualCommitmentCents),
+    unitPriceUsd: `$${(contract.unitPricePerMcuCents / 100).toFixed(4)}`,
+    discountDisplay: `${(contract.volumeDiscountPercent * 100).toFixed(0)}%`,
+  };
+  return locale === 'vi'
+    ? renderViContractTerms(contract, pricing)
+    : renderEnContractTerms(contract, pricing);
 }

@@ -50,6 +50,32 @@ function defaultRedirect(url: string): void {
   window.location.href = url;
 }
 
+function resolveUnauthorizedRedirect(redirectTo: string | undefined): string {
+  if (isSafeRelativePath(redirectTo)) return redirectTo;
+  const activeSeg =
+    typeof window !== 'undefined'
+      ? window.location.pathname.split('/')[1] || 'vi'
+      : 'vi';
+  const safeLoc = /^[a-z]{2}$/.test(activeSeg) ? activeSeg : 'vi';
+  return `/${safeLoc}/login?next=${encodeURIComponent(`/${safeLoc}/pricing`)}`;
+}
+
+interface FallbackDetails {
+  amountVnd: number;
+  transferReference: string | null;
+  supportEmail: string;
+  bankInstructions: ManualPilotBankInstructions | null;
+}
+
+function buildFallbackDetails(data: PaidPilotCheckoutResponse): FallbackDetails {
+  return {
+    amountVnd: typeof data.amountVnd === 'number' ? data.amountVnd : 1_990_000,
+    transferReference: typeof data.transferReference === 'string' ? data.transferReference : null,
+    supportEmail: typeof data.supportEmail === 'string' ? data.supportEmail : 'support@mekongmind.com',
+    bankInstructions: data.bankInstructions ?? null,
+  };
+}
+
 export function PaidPilotBanner({ onRedirect = defaultRedirect }: PaidPilotBannerProps) {
   const t = useTranslations('stitch.pricingPage');
   const csrfHeaders = useCsrfToken();
@@ -58,12 +84,7 @@ export function PaidPilotBanner({ onRedirect = defaultRedirect }: PaidPilotBanne
   const [loading, setLoading] = useState(false);
   const [fallbackActive, setFallbackActive] = useState(false);
   const [reservedOrderId, setReservedOrderId] = useState<string | null>(null);
-  const [fallbackDetails, setFallbackDetails] = useState<{
-    amountVnd: number;
-    transferReference: string | null;
-    supportEmail: string;
-    bankInstructions: ManualPilotBankInstructions | null;
-  } | null>(null);
+  const [fallbackDetails, setFallbackDetails] = useState<FallbackDetails | null>(null);
   const [errorActive, setErrorActive] = useState(false);
 
   const handleStartPilot = useCallback(async () => {
@@ -84,27 +105,12 @@ export function PaidPilotBanner({ onRedirect = defaultRedirect }: PaidPilotBanne
       const data = (await res.json().catch(() => ({}))) as PaidPilotCheckoutResponse;
 
       if (res.status === 401) {
-        const activeSeg =
-          typeof window !== 'undefined'
-            ? window.location.pathname.split('/')[1] || 'vi'
-            : 'vi';
-        const safeLoc = /^[a-z]{2}$/.test(activeSeg) ? activeSeg : 'vi';
-        const fallbackLogin = `/${safeLoc}/login?next=${encodeURIComponent(`/${safeLoc}/pricing`)}`;
-        onRedirect(isSafeRelativePath(data.redirectTo) ? data.redirectTo : fallbackLogin);
+        onRedirect(resolveUnauthorizedRedirect(data.redirectTo));
         return;
       }
-      if (!res.ok) {
-        setErrorActive(true);
-        return;
-      }
-      if (data.status === 'pending_manual_payment' && data.paymentMethod === 'offline_bank_transfer') {
+      if (res.ok && data.status === 'pending_manual_payment' && data.paymentMethod === 'offline_bank_transfer') {
         setReservedOrderId(typeof data.orderId === 'string' && data.orderId.length > 0 ? data.orderId : null);
-        setFallbackDetails({
-          amountVnd: typeof data.amountVnd === 'number' ? data.amountVnd : 1_990_000,
-          transferReference: typeof data.transferReference === 'string' ? data.transferReference : null,
-          supportEmail: typeof data.supportEmail === 'string' ? data.supportEmail : 'support@mekongmind.com',
-          bankInstructions: data.bankInstructions ?? null,
-        });
+        setFallbackDetails(buildFallbackDetails(data));
         setFallbackActive(true);
         return;
       }

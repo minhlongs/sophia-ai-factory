@@ -617,29 +617,321 @@ async function resolveLegacyCommissionOwnership(
   throw new AmbiguousLegacyCommissionOwnershipError(args.orgId, args.externalRefId);
 }
 
+interface PartnerPerformanceReportInput {
+  readonly id: string;
+  readonly orgId: string;
+  readonly userId: string;
+  readonly campaignId: string;
+  readonly offerId: string;
+  readonly vertical: AffiliateStudioVertical;
+  readonly reportSource: string;
+  readonly reportPeriod: string;
+  readonly externalRefId: string;
+  readonly clicksCount: number | null;
+  readonly signupsCount: number;
+  readonly qualifiedConversions: number;
+  readonly pendingCommissionCents: number;
+  readonly confirmedCommissionCents: number;
+  readonly currency: string;
+  readonly notes: string | null;
+  readonly nowIso: string;
+  readonly nowMs: number;
+  readonly eventKind?: 'report' | 'reversal' | 'correction';
+}
+
+type LegacyOwnership = 'none' | 'owned_by_caller' | 'owned_by_other_user';
+
+interface CommissionWriteContext {
+  readonly d1: D1Database;
+  readonly input: PartnerPerformanceReportInput;
+  readonly currency: string;
+  readonly niche: string;
+  readonly rawMeta: string;
+}
+
+async function insertCommissionAtomically(
+  ctx: CommissionWriteContext,
+  params: {
+    readonly id: string;
+    readonly scopedTxId: string;
+    readonly legacyTxId: string;
+    readonly eventType: string;
+    readonly status: 'pending' | 'approved' | 'reversed';
+    readonly commissionCents: number;
+    readonly legacyOwnership: LegacyOwnership;
+  },
+): Promise<void> {
+  if (params.legacyOwnership === 'owned_by_caller') {
+    // Historical legacy row already credited this caller's economic event — never double-credit
+    return;
+  }
+
+  await ctx.d1
+    .prepare(
+      `INSERT INTO workspace_external_commissions
+       (id, tenant_id, campaign_id, network, niche, external_tx_id, event_type, status,
+        gross_amount_cents, commission_cents, platform_fee_cents, currency, raw_payload,
+        occurred_at, created_at)
+       SELECT ?, ?, ?, 'customer_partner_report', ?, ?, ?, ?,
+              0, ?, 0, ?, ?, ?, ?
+       WHERE NOT EXISTS (
+         SELECT 1 FROM workspace_external_commissions
+         WHERE tenant_id = ? AND network = 'customer_partner_report' AND status = ?
+           AND (external_tx_id = ? OR (external_tx_id = ? AND campaign_id = ?))
+       )
+       ON CONFLICT (tenant_id, network, external_tx_id, status) DO NOTHING`,
+    )
+    .bind(
+      params.id,
+      ctx.input.orgId,
+      ctx.input.campaignId,
+      ctx.niche,
+      params.scopedTxId,
+      params.eventType,
+      params.status,
+      params.commissionCents,
+      ctx.currency,
+      ctx.rawMeta,
+      ctx.input.nowMs,
+      ctx.input.nowMs,
+      ctx.input.orgId,
+      params.status,
+      params.scopedTxId,
+      params.legacyTxId,
+      ctx.input.campaignId,
+    )
+    .run();
+}
+
+async function writeNewPerformanceCommissions(
+  ctx: CommissionWriteContext,
+  eventKind: 'report' | 'reversal' | 'correction',
+  pendingLegacyOwnership: LegacyOwnership,
+  confirmedLegacyOwnership: LegacyOwnership,
+): Promise<void> {
+  const { input } = ctx;
+  if (eventKind === 'reversal') {
+    await insertCommissionAtomically(ctx, {
+      id: `wec_rev_${input.id}`,
+      scopedTxId: `${input.userId}:${input.externalRefId}:reversed`,
+      legacyTxId: `${input.externalRefId}:reversed`,
+      eventType: 'partner_statement_reversed',
+      status: 'reversed',
+      commissionCents: -Math.abs(input.confirmedCommissionCents || input.pendingCommissionCents),
+      legacyOwnership: 'none',
+    });
+    return;
+  }
+
+  if (input.pendingCommissionCents > 0) {
+    await insertCommissionAtomically(ctx, {
+      id: `wec_pend_${input.id}`,
+      scopedTxId: `${input.userId}:${input.externalRefId}:pending`,
+      legacyTxId: `${input.externalRefId}:pending`,
+      eventType: 'partner_statement_pending',
+      status: 'pending',
+      commissionCents: input.pendingCommissionCents,
+      legacyOwnership: pendingLegacyOwnership,
+    });
+  }
+
+  if (input.confirmedCommissionCents > 0) {
+    await insertCommissionAtomically(ctx, {
+      id: `wec_conf_${input.id}`,
+      scopedTxId: `${input.userId}:${input.externalRefId}:confirmed`,
+      legacyTxId: `${input.externalRefId}:confirmed`,
+      eventType: 'partner_statement_confirmed',
+      status: 'approved',
+      commissionCents: input.confirmedCommissionCents,
+      legacyOwnership: confirmedLegacyOwnership,
+    });
+  }
+}
+
+async function applyPendingToConfirmedTransition(
+  ctx: CommissionWriteContext,
+  existingRow: PerfDbRow,
+  confirmedLegacyOwnership: LegacyOwnership,
+): Promise<void> {
+  const { d1, input } = ctx;
+  await d1
+    .prepare(
+      `UPDATE pilot_affiliate_performance_entries
+       SET pending_commission_cents = 0, confirmed_commission_cents = ?, updated_at_iso = ?
+       WHERE id = ? AND org_id = ? AND user_id = ?`,
+    )
+    .bind(input.confirmedCommissionCents, input.nowIso, existingRow.id, input.orgId, input.userId)
+    .run();
+
+  // Zero out pending ledger row (scoped or owned-legacy) so pending + approved are never double-counted
+  await d1
+    .prepare(
+      `UPDATE workspace_external_commissions
+       SET commission_cents = 0
+       WHERE tenant_id = ? AND network = 'customer_partner_report' AND status = 'pending'
+         AND (external_tx_id = ? OR (external_tx_id = ? AND campaign_id = ?))`,
+    )
+    .bind(
+      input.orgId,
+      `${input.userId}:${input.externalRefId}:pending`,
+      `${input.externalRefId}:pending`,
+      input.campaignId,
+    )
+    .run();
+
+  await insertCommissionAtomically(ctx, {
+    id: `wec_conf_${input.id}`,
+    scopedTxId: `${input.userId}:${input.externalRefId}:confirmed`,
+    legacyTxId: `${input.externalRefId}:confirmed`,
+    eventType: 'partner_statement_confirmed',
+    status: 'approved',
+    commissionCents: input.confirmedCommissionCents,
+    legacyOwnership: confirmedLegacyOwnership,
+  });
+}
+
+async function applyExistingReversal(
+  ctx: CommissionWriteContext,
+  existingRow: PerfDbRow,
+): Promise<boolean> {
+  const { d1, input, niche, currency, rawMeta } = ctx;
+  const reversalAmount = Math.abs(
+    input.confirmedCommissionCents || Number(existingRow.confirmed_commission_cents),
+  );
+  const revRes = await d1
+    .prepare(
+      `INSERT INTO workspace_external_commissions
+       (id, tenant_id, campaign_id, network, niche, external_tx_id, event_type, status,
+        gross_amount_cents, commission_cents, platform_fee_cents, currency, raw_payload,
+        occurred_at, created_at)
+       VALUES (?, ?, ?, 'customer_partner_report', ?, ?, 'partner_statement_reversed', 'reversed',
+               0, ?, 0, ?, ?, ?, ?)
+       ON CONFLICT (tenant_id, network, external_tx_id, status) DO NOTHING`,
+    )
+    .bind(
+      `wec_rev_${input.id}`,
+      input.orgId,
+      input.campaignId,
+      niche,
+      `${input.userId}:${input.externalRefId}:reversed`,
+      -reversalAmount,
+      currency,
+      rawMeta,
+      input.nowMs,
+      input.nowMs,
+    )
+    .run();
+
+  await d1
+    .prepare(
+      `UPDATE pilot_affiliate_performance_entries
+       SET pending_commission_cents = 0, confirmed_commission_cents = 0, updated_at_iso = ?
+       WHERE id = ? AND org_id = ? AND user_id = ?`,
+    )
+    .bind(input.nowIso, existingRow.id, input.orgId, input.userId)
+    .run();
+
+  return Number(revRes.meta?.changes ?? 0) === 0;
+}
+
+async function applyExistingCorrection(
+  ctx: CommissionWriteContext,
+  existingRow: PerfDbRow,
+): Promise<boolean> {
+  const { d1, input } = ctx;
+  const alreadySame =
+    Number(existingRow.pending_commission_cents) === input.pendingCommissionCents &&
+    Number(existingRow.confirmed_commission_cents) === input.confirmedCommissionCents;
+
+  if (alreadySame) return true;
+
+  const auditPayload = JSON.stringify({
+    provenance: 'customer_reported_partner_statement',
+    reportSource: input.reportSource,
+    reportPeriod: input.reportPeriod,
+    userId: input.userId,
+    eventKind: 'correction',
+    previousConfirmedCommissionCents: Number(existingRow.confirmed_commission_cents),
+    correctedConfirmedCommissionCents: input.confirmedCommissionCents,
+    correctedAtIso: input.nowIso,
+  });
+
+  await d1
+    .prepare(
+      `UPDATE pilot_affiliate_performance_entries
+       SET pending_commission_cents = ?, confirmed_commission_cents = ?, notes = ?, updated_at_iso = ?
+       WHERE id = ? AND org_id = ? AND user_id = ?`,
+    )
+    .bind(
+      input.pendingCommissionCents,
+      input.confirmedCommissionCents,
+      input.notes,
+      input.nowIso,
+      existingRow.id,
+      input.orgId,
+      input.userId,
+    )
+    .run();
+
+  await d1
+    .prepare(
+      `UPDATE workspace_external_commissions
+       SET commission_cents = ?, raw_payload = ?
+       WHERE tenant_id = ? AND network = 'customer_partner_report' AND status = 'approved'
+         AND (external_tx_id = ? OR (external_tx_id = ? AND campaign_id = ?))`,
+    )
+    .bind(
+      input.confirmedCommissionCents,
+      auditPayload,
+      input.orgId,
+      `${input.userId}:${input.externalRefId}:confirmed`,
+      `${input.externalRefId}:confirmed`,
+      input.campaignId,
+    )
+    .run();
+
+  return false;
+}
+
+async function reconcileExistingPerformanceEntry(
+  ctx: CommissionWriteContext,
+  eventKind: 'report' | 'reversal' | 'correction',
+  confirmedLegacyOwnership: LegacyOwnership,
+): Promise<boolean> {
+  const { d1, input } = ctx;
+  const existingRow = await d1
+    .prepare(
+      `SELECT * FROM pilot_affiliate_performance_entries
+       WHERE org_id = ? AND user_id = ? AND external_ref_id = ? LIMIT 1`,
+    )
+    .bind(input.orgId, input.userId, input.externalRefId)
+    .first<PerfDbRow>();
+
+  if (!existingRow) return true;
+
+  const isPendingToConfirmed =
+    eventKind === 'report' &&
+    Number(existingRow.pending_commission_cents) > 0 &&
+    input.pendingCommissionCents === 0 &&
+    input.confirmedCommissionCents > 0 &&
+    Number(existingRow.confirmed_commission_cents) === 0;
+
+  if (isPendingToConfirmed) {
+    await applyPendingToConfirmedTransition(ctx, existingRow, confirmedLegacyOwnership);
+    return false;
+  }
+  if (eventKind === 'reversal') {
+    return applyExistingReversal(ctx, existingRow);
+  }
+  if (eventKind === 'correction') {
+    return applyExistingCorrection(ctx, existingRow);
+  }
+  return true;
+}
+
 export async function recordPartnerPerformanceReport(
   d1: D1Database,
-  input: {
-    readonly id: string;
-    readonly orgId: string;
-    readonly userId: string;
-    readonly campaignId: string;
-    readonly offerId: string;
-    readonly vertical: AffiliateStudioVertical;
-    readonly reportSource: string;
-    readonly reportPeriod: string;
-    readonly externalRefId: string;
-    readonly clicksCount: number | null;
-    readonly signupsCount: number;
-    readonly qualifiedConversions: number;
-    readonly pendingCommissionCents: number;
-    readonly confirmedCommissionCents: number;
-    readonly currency: string;
-    readonly notes: string | null;
-    readonly nowIso: string;
-    readonly nowMs: number;
-    readonly eventKind?: 'report' | 'reversal' | 'correction';
-  },
+  input: PartnerPerformanceReportInput,
 ): Promise<{ readonly entry: PilotAffiliatePerformanceEntry; readonly duplicate: boolean }> {
   const currency = (input.currency || 'USD').trim().toUpperCase();
   const eventKind = input.eventKind ?? 'report';
@@ -707,244 +999,14 @@ export async function recordPartnerPerformanceReport(
     )
     .run();
 
+  const ctx: CommissionWriteContext = { d1, input, currency, niche, rawMeta };
   const insertedNewPerf = Number(res.meta?.changes ?? 0) > 0;
   let duplicate = !insertedNewPerf;
 
-  const insertCommissionAtomically = async (params: {
-    readonly id: string;
-    readonly scopedTxId: string;
-    readonly legacyTxId: string;
-    readonly eventType: string;
-    readonly status: 'pending' | 'approved' | 'reversed';
-    readonly commissionCents: number;
-    readonly legacyOwnership: 'none' | 'owned_by_caller' | 'owned_by_other_user';
-  }): Promise<void> => {
-    if (params.legacyOwnership === 'owned_by_caller') {
-      // Historical legacy row already credited this caller's economic event — never double-credit
-      return;
-    }
-
-    await d1
-      .prepare(
-        `INSERT INTO workspace_external_commissions
-         (id, tenant_id, campaign_id, network, niche, external_tx_id, event_type, status,
-          gross_amount_cents, commission_cents, platform_fee_cents, currency, raw_payload,
-          occurred_at, created_at)
-         SELECT ?, ?, ?, 'customer_partner_report', ?, ?, ?, ?,
-                0, ?, 0, ?, ?, ?, ?
-         WHERE NOT EXISTS (
-           SELECT 1 FROM workspace_external_commissions
-           WHERE tenant_id = ? AND network = 'customer_partner_report' AND status = ?
-             AND (external_tx_id = ? OR (external_tx_id = ? AND campaign_id = ?))
-         )
-         ON CONFLICT (tenant_id, network, external_tx_id, status) DO NOTHING`,
-      )
-      .bind(
-        params.id,
-        input.orgId,
-        input.campaignId,
-        niche,
-        params.scopedTxId,
-        params.eventType,
-        params.status,
-        params.commissionCents,
-        currency,
-        rawMeta,
-        input.nowMs,
-        input.nowMs,
-        input.orgId,
-        params.status,
-        params.scopedTxId,
-        params.legacyTxId,
-        input.campaignId,
-      )
-      .run();
-  };
-
   if (insertedNewPerf) {
-    if (eventKind === 'reversal') {
-      await insertCommissionAtomically({
-        id: `wec_rev_${input.id}`,
-        scopedTxId: `${input.userId}:${input.externalRefId}:reversed`,
-        legacyTxId: `${input.externalRefId}:reversed`,
-        eventType: 'partner_statement_reversed',
-        status: 'reversed',
-        commissionCents: -Math.abs(input.confirmedCommissionCents || input.pendingCommissionCents),
-        legacyOwnership: 'none',
-      });
-    } else {
-      if (input.pendingCommissionCents > 0) {
-        await insertCommissionAtomically({
-          id: `wec_pend_${input.id}`,
-          scopedTxId: `${input.userId}:${input.externalRefId}:pending`,
-          legacyTxId: `${input.externalRefId}:pending`,
-          eventType: 'partner_statement_pending',
-          status: 'pending',
-          commissionCents: input.pendingCommissionCents,
-          legacyOwnership: pendingLegacyOwnership,
-        });
-      }
-
-      if (input.confirmedCommissionCents > 0) {
-        await insertCommissionAtomically({
-          id: `wec_conf_${input.id}`,
-          scopedTxId: `${input.userId}:${input.externalRefId}:confirmed`,
-          legacyTxId: `${input.externalRefId}:confirmed`,
-          eventType: 'partner_statement_confirmed',
-          status: 'approved',
-          commissionCents: input.confirmedCommissionCents,
-          legacyOwnership: confirmedLegacyOwnership,
-        });
-      }
-    }
+    await writeNewPerformanceCommissions(ctx, eventKind, pendingLegacyOwnership, confirmedLegacyOwnership);
   } else {
-    // Existing performance entry for (org_id, user_id, external_ref_id):
-    // Handle legitimate state transitions (pending -> confirmed, reversal, correction)
-    const existingRow = await d1
-      .prepare(
-        `SELECT * FROM pilot_affiliate_performance_entries
-         WHERE org_id = ? AND user_id = ? AND external_ref_id = ? LIMIT 1`,
-      )
-      .bind(input.orgId, input.userId, input.externalRefId)
-      .first<PerfDbRow>();
-
-    if (existingRow) {
-      const isPendingToConfirmed =
-        eventKind === 'report' &&
-        Number(existingRow.pending_commission_cents) > 0 &&
-        input.pendingCommissionCents === 0 &&
-        input.confirmedCommissionCents > 0 &&
-        Number(existingRow.confirmed_commission_cents) === 0;
-
-      if (isPendingToConfirmed) {
-        await d1
-          .prepare(
-            `UPDATE pilot_affiliate_performance_entries
-             SET pending_commission_cents = 0, confirmed_commission_cents = ?, updated_at_iso = ?
-             WHERE id = ? AND org_id = ? AND user_id = ?`,
-          )
-          .bind(input.confirmedCommissionCents, input.nowIso, existingRow.id, input.orgId, input.userId)
-          .run();
-
-        // Zero out pending ledger row (scoped or owned-legacy) so pending + approved are never double-counted
-        await d1
-          .prepare(
-            `UPDATE workspace_external_commissions
-             SET commission_cents = 0
-             WHERE tenant_id = ? AND network = 'customer_partner_report' AND status = 'pending'
-               AND (external_tx_id = ? OR (external_tx_id = ? AND campaign_id = ?))`,
-          )
-          .bind(
-            input.orgId,
-            `${input.userId}:${input.externalRefId}:pending`,
-            `${input.externalRefId}:pending`,
-            input.campaignId,
-          )
-          .run();
-
-        await insertCommissionAtomically({
-          id: `wec_conf_${input.id}`,
-          scopedTxId: `${input.userId}:${input.externalRefId}:confirmed`,
-          legacyTxId: `${input.externalRefId}:confirmed`,
-          eventType: 'partner_statement_confirmed',
-          status: 'approved',
-          commissionCents: input.confirmedCommissionCents,
-          legacyOwnership: confirmedLegacyOwnership,
-        });
-        duplicate = false;
-      } else if (eventKind === 'reversal') {
-        const reversalAmount = Math.abs(
-          input.confirmedCommissionCents || Number(existingRow.confirmed_commission_cents),
-        );
-        const revRes = await d1
-          .prepare(
-            `INSERT INTO workspace_external_commissions
-             (id, tenant_id, campaign_id, network, niche, external_tx_id, event_type, status,
-              gross_amount_cents, commission_cents, platform_fee_cents, currency, raw_payload,
-              occurred_at, created_at)
-             VALUES (?, ?, ?, 'customer_partner_report', ?, ?, 'partner_statement_reversed', 'reversed',
-                     0, ?, 0, ?, ?, ?, ?)
-             ON CONFLICT (tenant_id, network, external_tx_id, status) DO NOTHING`,
-          )
-          .bind(
-            `wec_rev_${input.id}`,
-            input.orgId,
-            input.campaignId,
-            niche,
-            `${input.userId}:${input.externalRefId}:reversed`,
-            -reversalAmount,
-            currency,
-            rawMeta,
-            input.nowMs,
-            input.nowMs,
-          )
-          .run();
-
-        await d1
-          .prepare(
-            `UPDATE pilot_affiliate_performance_entries
-             SET pending_commission_cents = 0, confirmed_commission_cents = 0, updated_at_iso = ?
-             WHERE id = ? AND org_id = ? AND user_id = ?`,
-          )
-          .bind(input.nowIso, existingRow.id, input.orgId, input.userId)
-          .run();
-
-        duplicate = Number(revRes.meta?.changes ?? 0) === 0;
-      } else if (eventKind === 'correction') {
-        const alreadySame =
-          Number(existingRow.pending_commission_cents) === input.pendingCommissionCents &&
-          Number(existingRow.confirmed_commission_cents) === input.confirmedCommissionCents;
-
-        if (!alreadySame) {
-          const auditPayload = JSON.stringify({
-            provenance: 'customer_reported_partner_statement',
-            reportSource: input.reportSource,
-            reportPeriod: input.reportPeriod,
-            userId: input.userId,
-            eventKind: 'correction',
-            previousConfirmedCommissionCents: Number(existingRow.confirmed_commission_cents),
-            correctedConfirmedCommissionCents: input.confirmedCommissionCents,
-            correctedAtIso: input.nowIso,
-          });
-
-          await d1
-            .prepare(
-              `UPDATE pilot_affiliate_performance_entries
-               SET pending_commission_cents = ?, confirmed_commission_cents = ?, notes = ?, updated_at_iso = ?
-               WHERE id = ? AND org_id = ? AND user_id = ?`,
-            )
-            .bind(
-              input.pendingCommissionCents,
-              input.confirmedCommissionCents,
-              input.notes,
-              input.nowIso,
-              existingRow.id,
-              input.orgId,
-              input.userId,
-            )
-            .run();
-
-          await d1
-            .prepare(
-              `UPDATE workspace_external_commissions
-               SET commission_cents = ?, raw_payload = ?
-               WHERE tenant_id = ? AND network = 'customer_partner_report' AND status = 'approved'
-                 AND (external_tx_id = ? OR (external_tx_id = ? AND campaign_id = ?))`,
-            )
-            .bind(
-              input.confirmedCommissionCents,
-              auditPayload,
-              input.orgId,
-              `${input.userId}:${input.externalRefId}:confirmed`,
-              `${input.externalRefId}:confirmed`,
-              input.campaignId,
-            )
-            .run();
-
-          duplicate = false;
-        }
-      }
-    }
+    duplicate = await reconcileExistingPerformanceEntry(ctx, eventKind, confirmedLegacyOwnership);
   }
 
   const row = await d1

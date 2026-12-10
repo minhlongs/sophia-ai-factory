@@ -12,21 +12,11 @@ import type { D1Database } from '@cloudflare/workers-types';
 const MAX_HIERARCHY_DEPTH = 50;
 const MAX_DESCENDANT_ITERATIONS = 500;
 
-/**
- * Checks for circular references between a proposed Master and Sub agency relationship.
- * Walks both up ancestors of Master and down descendants of Sub.
- */
-export async function detectHierarchyCycle(
+async function hasAncestorCycle(
   db: D1Database,
   masterPartnerId: string,
   subPartnerId: string,
 ): Promise<boolean> {
-  // Direct cycle check
-  if (masterPartnerId === subPartnerId) {
-    return true;
-  }
-
-  // 1. Walk up ancestor hierarchy from masterPartnerId
   let currentAncestorId: string | null = masterPartnerId;
   const visitedAncestors = new Set<string>();
   let depth = 0;
@@ -57,7 +47,14 @@ export async function detectHierarchyCycle(
     depth++;
   }
 
-  // 2. Walk down descendant hierarchy from subPartnerId
+  return false;
+}
+
+async function hasDescendantCycle(
+  db: D1Database,
+  masterPartnerId: string,
+  subPartnerId: string,
+): Promise<boolean> {
   const queue: string[] = [subPartnerId];
   const seenDescendants = new Set<string>([subPartnerId]);
   let descIterations = 0;
@@ -83,4 +80,24 @@ export async function detectHierarchyCycle(
   }
 
   return false;
+}
+
+/**
+ * Checks for circular references between a proposed Master and Sub agency relationship.
+ * Walks both up ancestors of Master and down descendants of Sub.
+ */
+export async function detectHierarchyCycle(
+  db: D1Database,
+  masterPartnerId: string,
+  subPartnerId: string,
+): Promise<boolean> {
+  if (masterPartnerId === subPartnerId) {
+    return true;
+  }
+
+  if (await hasAncestorCycle(db, masterPartnerId, subPartnerId)) {
+    return true;
+  }
+
+  return hasDescendantCycle(db, masterPartnerId, subPartnerId);
 }

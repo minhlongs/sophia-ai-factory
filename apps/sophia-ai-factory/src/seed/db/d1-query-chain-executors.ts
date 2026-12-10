@@ -48,14 +48,19 @@ export function sanitizeCols(cols: string[]): string[] {
   return cols.map(sanitizeIdentifier)
 }
 
+function formatFilterCondition(f: FilterOp, params: unknown[]): string {
+  const col = sanitizeIdentifier(f.col)
+  if (f.op === 'IS' && f.val === null) return `${col} IS NULL`
+  if (f.op === 'IS NOT' && f.val === null) return `${col} IS NOT NULL`
+  params.push(f.val)
+  return `${col} ${f.op} ?`
+}
+
 export function buildWhere(state: QueryState): { clause: string; params: unknown[] } {
   const parts: string[] = []
   const params: unknown[] = []
   for (const f of state.filters) {
-    const col = sanitizeIdentifier(f.col)
-    if (f.op === 'IS' && f.val === null) parts.push(`${col} IS NULL`)
-    else if (f.op === 'IS NOT' && f.val === null) parts.push(`${col} IS NOT NULL`)
-    else { parts.push(`${col} ${f.op} ?`); params.push(f.val) }
+    parts.push(formatFilterCondition(f, params))
   }
   for (const inf of state.inFilters) {
     const col = sanitizeIdentifier(inf.col)
@@ -63,13 +68,7 @@ export function buildWhere(state: QueryState): { clause: string; params: unknown
     params.push(...inf.vals)
   }
   for (const group of state.orFilters ?? []) {
-    const groupParts: string[] = []
-    for (const f of group) {
-      const col = sanitizeIdentifier(f.col)
-      if (f.op === 'IS' && f.val === null) groupParts.push(`${col} IS NULL`)
-      else if (f.op === 'IS NOT' && f.val === null) groupParts.push(`${col} IS NOT NULL`)
-      else { groupParts.push(`${col} ${f.op} ?`); params.push(f.val) }
-    }
+    const groupParts = group.map((f) => formatFilterCondition(f, params))
     if (groupParts.length > 0) parts.push(`(${groupParts.join(' OR ')})`)
   }
   return { clause: parts.length > 0 ? ` WHERE ${parts.join(' AND ')}` : '', params }

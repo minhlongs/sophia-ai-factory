@@ -126,155 +126,190 @@ export async function handlePublishGateGet(
   );
 }
 
-export async function handlePublishGatePost(
+type PublishGatePostAction = ReturnType<typeof publishGatePostActionSchema.parse>;
+
+async function authorizePublishGatePost(
   req: Request,
   deps: PublishGateHttpDeps,
-): Promise<Response> {
+): Promise<
+  | {
+      ok: true;
+      d1: NonNullable<Awaited<ReturnType<PublishGateHttpDeps['getD1']>>>;
+      user: NonNullable<Awaited<ReturnType<PublishGateHttpDeps['getCurrentUser']>>>;
+      orgId: string;
+      action: PublishGatePostAction;
+    }
+  | { ok: false; response: Response }
+> {
   if (!deps.isFeatureEnabled()) {
-    return jsonPrivate({ error: 'FEATURE_DISABLED' }, 404);
+    return { ok: false, response: jsonPrivate({ error: 'FEATURE_DISABLED' }, 404) };
   }
   const user = await deps.getCurrentUser();
   if (!user) {
-    return jsonPrivate({ error: 'UNAUTHORIZED' }, 401);
+    return { ok: false, response: jsonPrivate({ error: 'UNAUTHORIZED' }, 401) };
   }
   const csrfOk = await deps.verifyCsrf(req);
   if (!csrfOk) {
-    return jsonPrivate({ error: 'CSRF_VALIDATION_FAILED' }, 403);
+    return { ok: false, response: jsonPrivate({ error: 'CSRF_VALIDATION_FAILED' }, 403) };
   }
   const d1 = await deps.getD1();
   if (!d1) {
-    return jsonPrivate({ error: 'DATABASE_UNAVAILABLE' }, 503);
+    return { ok: false, response: jsonPrivate({ error: 'DATABASE_UNAVAILABLE' }, 503) };
   }
   const orgId = deps.resolveUserOrgId
     ? (await deps.resolveUserOrgId(user.id, d1)) ?? ''
     : user.orgId;
   if (!orgId) {
-    return jsonPrivate({ error: 'FORBIDDEN' }, 403);
+    return { ok: false, response: jsonPrivate({ error: 'FORBIDDEN' }, 403) };
   }
   const canWrite = deps.verifyWorkspaceWriteRole
     ? await deps.verifyWorkspaceWriteRole(user.id, orgId, d1)
     : await deps.verifyWorkspaceAccess(user.id, orgId, d1);
   if (!canWrite) {
-    return jsonPrivate({ error: 'FORBIDDEN' }, 403);
+    return { ok: false, response: jsonPrivate({ error: 'FORBIDDEN' }, 403) };
   }
 
   let rawBody: unknown;
   try {
     rawBody = await req.json();
   } catch {
-    return jsonPrivate({ error: 'INVALID_JSON' }, 400);
+    return { ok: false, response: jsonPrivate({ error: 'INVALID_JSON' }, 400) };
   }
 
   const parsed = publishGatePostActionSchema.safeParse(rawBody);
   if (!parsed.success) {
-    return jsonPrivate(
-      { error: 'VALIDATION_FAILED', details: parsed.error.flatten().fieldErrors },
-      400,
-    );
+    return {
+      ok: false,
+      response: jsonPrivate(
+        { error: 'VALIDATION_FAILED', details: parsed.error.flatten().fieldErrors },
+        400,
+      ),
+    };
   }
 
+  return { ok: true, d1, user, orgId, action: parsed.data };
+}
+
+async function handleCreatePublishGateAction(
+  ctx: ActionContext,
+  action: Extract<PublishGatePostAction, { action: 'create' }>,
+): Promise<Response> {
+  const result = await createOrReplayPublishGateRequest(ctx.d1, {
+    orgId: ctx.orgId,
+    userId: ctx.userId,
+    payload: toCanonicalPayload(action.payload),
+    nowIso: ctx.nowIso,
+  });
+  if (result.status === 'idempotency_conflict') {
+    return jsonPrivate(
+      { error: 'IDEMPOTENCY_PAYLOAD_CONFLICT', existingRequestId: result.existingRequestId },
+      409,
+    );
+  }
+  return jsonPrivate(
+    {
+      record: sanitizeRecordForCaller(result.record, ctx.isAdmin),
+      replayed: result.status === 'replayed',
+    },
+    result.status === 'created' ? 201 : 200,
+  );
+}
+
+async function handlePreflightPublishGateAction(
+  ctx: ActionContext,
+  action: Extract<PublishGatePostAction, { action: 'preflight' }>,
+): Promise<Response> {
+  const existing = await getPublishGateById(ctx.d1, ctx.orgId, action.requestId);
+  if (!existing) {
+    return jsonPrivate({ error: 'NOT_FOUND' }, 404);
+  }
+  if (
+    existing.state !== 'DRAFT' &&
+    existing.state !== 'PREFLIGHT_REQUIRED' &&
+    existing.state !== 'PREFLIGHT_BLOCKED'
+  ) {
+    return jsonPrivate({ error: 'INVALID_STATE_FOR_PREFLIGHT', state: existing.state }, 409);
+  }
+  const adapter = getMockPublishGateAdapter(existing.platform);
+  const evaluation = adapter.preflight({
+    payload: existing.payload,
+    failureInjection: action.failureInjection,
+  });
+  const updated = await recordPreflightOutcomeAtomic(ctx.d1, {
+    orgId: ctx.orgId,
+    requestId: existing.requestId,
+    actorUserId: ctx.userId,
+    expectedVersion: existing.version,
+    expectedState: existing.state,
+    passed: evaluation.passed,
+    snapshot: evaluation.snapshot,
+    payloadDigestSha256: existing.payloadDigestSha256,
+    nowIso: ctx.nowIso,
+  });
+  if (!updated) {
+    return jsonPrivate({ error: 'CONCURRENT_STATE_CONFLICT' }, 409);
+  }
+  return jsonPrivate(
+    { record: sanitizeRecordForCaller(updated, ctx.isAdmin), preflight: evaluation },
+    200,
+  );
+}
+
+async function handleSubmitForApprovalAction(
+  ctx: ActionContext,
+  action: Extract<PublishGatePostAction, { action: 'submit_for_approval' }>,
+  nowMs: number,
+  emitGateRequested: PublishGateHttpDeps['emitGateRequested'],
+): Promise<Response> {
+  const existing = await getPublishGateById(ctx.d1, ctx.orgId, action.requestId);
+  if (!existing) {
+    return jsonPrivate({ error: 'NOT_FOUND' }, 404);
+  }
+  if (existing.state !== 'READY_FOR_REVIEW') {
+    return jsonPrivate({ error: 'PREFLIGHT_REQUIRED_BEFORE_APPROVAL', state: existing.state }, 409);
+  }
+  const expiresAtIso = new Date(nowMs + APPROVAL_WINDOW_MS).toISOString();
+  const updated = await submitForHumanApprovalAtomic(ctx.d1, {
+    orgId: ctx.orgId,
+    requestId: existing.requestId,
+    actorUserId: ctx.userId,
+    expectedVersion: existing.version,
+    payloadDigestSha256: existing.payloadDigestSha256,
+    expiresAtIso,
+    nowIso: ctx.nowIso,
+  });
+  if (!updated) {
+    return jsonPrivate({ error: 'CONCURRENT_STATE_CONFLICT' }, 409);
+  }
+  if (emitGateRequested) {
+    try {
+      await emitGateRequested({
+        requestId: updated.requestId,
+        orgId: ctx.orgId,
+        campaignId: updated.campaignId,
+        platform: updated.platform,
+        payloadDigestSha256: updated.payloadDigestSha256,
+        approvalVersion: updated.approvalVersion,
+        publicationMode: 'MOCK_ONLY',
+      });
+    } catch {
+      // Best-effort Inngest event; D1 ledger commit is authoritative.
+    }
+  }
+  return jsonPrivate({ record: sanitizeRecordForCaller(updated, ctx.isAdmin) }, 200);
+}
+
+export async function handlePublishGatePost(
+  req: Request,
+  deps: PublishGateHttpDeps,
+): Promise<Response> {
+  const auth = await authorizePublishGatePost(req, deps);
+  if (!auth.ok) return auth.response;
+
+  const { d1, user, orgId, action } = auth;
   const nowMs = (deps.nowMs ?? Date.now)();
   const nowIso = new Date(nowMs).toISOString();
-  const action = parsed.data;
   const isAdmin = await deps.verifyWorkspaceAdminRole(user.id, orgId, d1);
-
-  if (action.action === 'create') {
-    const result = await createOrReplayPublishGateRequest(d1, {
-      orgId,
-      userId: user.id,
-      payload: toCanonicalPayload(action.payload),
-      nowIso,
-    });
-    if (result.status === 'idempotency_conflict') {
-      return jsonPrivate(
-        { error: 'IDEMPOTENCY_PAYLOAD_CONFLICT', existingRequestId: result.existingRequestId },
-        409,
-      );
-    }
-    return jsonPrivate(
-      {
-        record: sanitizeRecordForCaller(result.record, isAdmin),
-        replayed: result.status === 'replayed',
-      },
-      result.status === 'created' ? 201 : 200,
-    );
-  }
-
-  if (action.action === 'preflight') {
-    const existing = await getPublishGateById(d1, orgId, action.requestId);
-    if (!existing) {
-      return jsonPrivate({ error: 'NOT_FOUND' }, 404);
-    }
-    if (
-      existing.state !== 'DRAFT' &&
-      existing.state !== 'PREFLIGHT_REQUIRED' &&
-      existing.state !== 'PREFLIGHT_BLOCKED'
-    ) {
-      return jsonPrivate({ error: 'INVALID_STATE_FOR_PREFLIGHT', state: existing.state }, 409);
-    }
-    const adapter = getMockPublishGateAdapter(existing.platform);
-    const evaluation = adapter.preflight({
-      payload: existing.payload,
-      failureInjection: action.failureInjection,
-    });
-    const updated = await recordPreflightOutcomeAtomic(d1, {
-      orgId,
-      requestId: existing.requestId,
-      actorUserId: user.id,
-      expectedVersion: existing.version,
-      expectedState: existing.state,
-      passed: evaluation.passed,
-      snapshot: evaluation.snapshot,
-      payloadDigestSha256: existing.payloadDigestSha256,
-      nowIso,
-    });
-    if (!updated) {
-      return jsonPrivate({ error: 'CONCURRENT_STATE_CONFLICT' }, 409);
-    }
-    return jsonPrivate(
-      { record: sanitizeRecordForCaller(updated, isAdmin), preflight: evaluation },
-      200,
-    );
-  }
-
-  if (action.action === 'submit_for_approval') {
-    const existing = await getPublishGateById(d1, orgId, action.requestId);
-    if (!existing) {
-      return jsonPrivate({ error: 'NOT_FOUND' }, 404);
-    }
-    if (existing.state !== 'READY_FOR_REVIEW') {
-      return jsonPrivate({ error: 'PREFLIGHT_REQUIRED_BEFORE_APPROVAL', state: existing.state }, 409);
-    }
-    const expiresAtIso = new Date(nowMs + APPROVAL_WINDOW_MS).toISOString();
-    const updated = await submitForHumanApprovalAtomic(d1, {
-      orgId,
-      requestId: existing.requestId,
-      actorUserId: user.id,
-      expectedVersion: existing.version,
-      payloadDigestSha256: existing.payloadDigestSha256,
-      expiresAtIso,
-      nowIso,
-    });
-    if (!updated) {
-      return jsonPrivate({ error: 'CONCURRENT_STATE_CONFLICT' }, 409);
-    }
-    if (deps.emitGateRequested) {
-      try {
-        await deps.emitGateRequested({
-          requestId: updated.requestId,
-          orgId,
-          campaignId: updated.campaignId,
-          platform: updated.platform,
-          payloadDigestSha256: updated.payloadDigestSha256,
-          approvalVersion: updated.approvalVersion,
-          publicationMode: 'MOCK_ONLY',
-        });
-      } catch {
-        // Best-effort Inngest event; D1 ledger commit is authoritative.
-      }
-    }
-    return jsonPrivate({ record: sanitizeRecordForCaller(updated, isAdmin) }, 200);
-  }
 
   const actionCtx: ActionContext = {
     d1,
@@ -285,6 +320,15 @@ export async function handlePublishGatePost(
     emitHumanApproved: deps.emitHumanApproved,
   };
 
+  if (action.action === 'create') {
+    return handleCreatePublishGateAction(actionCtx, action);
+  }
+  if (action.action === 'preflight') {
+    return handlePreflightPublishGateAction(actionCtx, action);
+  }
+  if (action.action === 'submit_for_approval') {
+    return handleSubmitForApprovalAction(actionCtx, action, nowMs, deps.emitGateRequested);
+  }
   if (action.action === 'approve' || action.action === 'reject') {
     return handleApprovalDecisionAction(actionCtx, action);
   }

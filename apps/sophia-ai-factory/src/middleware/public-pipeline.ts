@@ -38,6 +38,46 @@ function stripLocalePrefix(pathname: string) {
   return null;
 }
 
+const BARE_REDIRECTS: Record<string, string> = {
+  '/dashboard/login': '/login',
+  '/dashboard/signup': '/signup',
+};
+
+function resolveDirectRedirect(path: string): string | null {
+  if (BARE_REDIRECTS[path]) return BARE_REDIRECTS[path];
+  // Canonical onboarding redirect: /setup-wizard → /[locale]/setup
+  if (path === '/setup-wizard' || path === '/setup-wizard/') return '/vi/setup';
+  const setupWizardMatch = path.match(/^\/([^/]+)\/setup-wizard\/?$/);
+  if (setupWizardMatch && SUPPORTED_LOCALE_SET.has(setupWizardMatch[1])) {
+    return `/${setupWizardMatch[1]}/setup`;
+  }
+  return null;
+}
+
+function buildBareAuthBypassResponse(
+  request: NextRequest,
+  requestHeaders: Headers,
+  stripped: string | null,
+  localeForCookie: string | null,
+  nonce: string,
+  needsCsrfSeed: boolean,
+): NextResponse {
+  if (!localeForCookie) {
+    const cookieLocale = request.cookies.get('NEXT_LOCALE')?.value;
+    if (cookieLocale === 'vi' || cookieLocale === 'en') {
+      requestHeaders.set('x-next-intl-locale', cookieLocale);
+    }
+  }
+  const bypass = stripped
+    ? NextResponse.rewrite(new URL(stripped, request.url), { request: { headers: requestHeaders } })
+    : NextResponse.next({ request: { headers: requestHeaders } });
+  if (localeForCookie) {
+    bypass.cookies.set('NEXT_LOCALE', localeForCookie, { path: '/', maxAge: 31536000 });
+  }
+  applySecurityHeaders(bypass, nonce, needsCsrfSeed);
+  return bypass;
+}
+
 export async function handlePublicPipeline(
   request: NextRequest,
   origin: string | null,
@@ -45,39 +85,16 @@ export async function handlePublicPipeline(
   nonce: string,
   needsCsrfSeed: boolean,
 ): Promise<NextResponse> {
-  const path = request.nextUrl.pathname;
-  const BARE_REDIRECTS: Record<string, string> = {
-    '/dashboard/login': '/login',
-    '/dashboard/signup': '/signup',
-  };
-  if (BARE_REDIRECTS[path]) {
-    const target = new URL(BARE_REDIRECTS[path], request.url);
-    const redirectRes = applyCorsHeaders(NextResponse.redirect(target), origin);
-    applySecurityHeaders(redirectRes, nonce, needsCsrfSeed);
-    return redirectRes;
-  }
-
-  // Canonical onboarding redirect: /setup-wizard → /[locale]/setup
-  if (path === '/setup-wizard' || path === '/setup-wizard/') {
-    const target = new URL('/vi/setup', request.url);
-    const redirectRes = applyCorsHeaders(NextResponse.redirect(target), origin);
-    applySecurityHeaders(redirectRes, nonce, needsCsrfSeed);
-    return redirectRes;
-  }
-  const setupWizardMatch = path.match(/^\/([^/]+)\/setup-wizard\/?$/);
-  if (setupWizardMatch && SUPPORTED_LOCALE_SET.has(setupWizardMatch[1])) {
-    const locale = setupWizardMatch[1];
-    const target = new URL(`/${locale}/setup`, request.url);
-    const redirectRes = applyCorsHeaders(NextResponse.redirect(target), origin);
+  const directRedirect = resolveDirectRedirect(request.nextUrl.pathname);
+  if (directRedirect) {
+    const redirectRes = applyCorsHeaders(NextResponse.redirect(new URL(directRedirect, request.url)), origin);
     applySecurityHeaders(redirectRes, nonce, needsCsrfSeed);
     return redirectRes;
   }
 
   // Dual-Read AEO/GEO Markdown negotiation (runs before next-intl 307 redirects)
   const aeoRes = handleAeoMarkdownNegotiation(request, requestHeaders, nonce, needsCsrfSeed);
-  if (aeoRes) {
-    return aeoRes;
-  }
+  if (aeoRes) return aeoRes;
 
   const stripped = stripLocalePrefix(request.nextUrl.pathname);
   let localeForCookie: string | null = null;
@@ -102,24 +119,8 @@ export async function handlePublicPipeline(
   if (location) {
     const pathLocale = request.nextUrl.pathname.split('/')[1];
     if (BARE_AUTH_APP_ROUTES.has(pathLocale || '')) {
-      if (!localeForCookie) {
-        const cookieLocale = request.cookies.get('NEXT_LOCALE')?.value;
-        if (cookieLocale === 'vi' || cookieLocale === 'en') {
-          requestHeaders.set('x-next-intl-locale', cookieLocale);
-        }
-      }
-      const bypass = stripped
-        ? NextResponse.rewrite(new URL(stripped, request.url), { request: { headers: requestHeaders } })
-        : NextResponse.next({ request: { headers: requestHeaders } });
-      if (localeForCookie) {
-        bypass.cookies.set('NEXT_LOCALE', localeForCookie, { path: '/', maxAge: 31536000 });
-      }
-      applySecurityHeaders(bypass, nonce, needsCsrfSeed);
-      return bypass;
+      return buildBareAuthBypassResponse(request, requestHeaders, stripped, localeForCookie, nonce, needsCsrfSeed);
     }
-  }
-
-  if (location) {
     const redirectRes = applyCorsHeaders(NextResponse.redirect(new URL(location, request.url)), origin);
     mergeIntlResponseHeaders(redirectRes, intlRes, { skipLocation: true });
     applySecurityHeaders(redirectRes, nonce, needsCsrfSeed);

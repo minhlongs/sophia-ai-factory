@@ -10,6 +10,157 @@ const ACCENT_CLASSES: Record<'primary' | 'secondary' | 'tertiary', string> = {
   tertiary: 'bg-tertiary-container text-on-tertiary-container',
 };
 
+function U13DeskLightSidebar({ content }: { content: U13GoldenVariantProps['content'] }) {
+  return (
+    <aside className="fixed top-0 left-0 bottom-0 w-64 bg-surface-container-lowest border-r border-outline-variant/25 z-50 flex flex-col justify-between py-6 px-4">
+      <div className="flex flex-col gap-6">
+        <Link href="/dashboard" className="flex items-center gap-3 px-2">
+          <span className="material-symbols-outlined text-primary text-2xl" aria-hidden="true">
+            hub
+          </span>
+          <span className="text-base font-bold text-on-surface">{content.studioNavigatorTitle}</span>
+        </Link>
+        <nav className="flex flex-col gap-1" aria-label={content.navAriaLabel}>
+          {content.deskLightNav.map((item) => (
+            <Link
+              key={item.id}
+              href={item.href}
+              aria-current={item.active ? 'page' : undefined}
+              className={
+                item.active
+                  ? 'text-sm bg-primary-container text-on-primary-container font-bold rounded-lg px-3 py-2.5 flex items-center gap-3 transition-colors'
+                  : 'text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3'
+              }
+            >
+              <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                {item.icon}
+              </span>
+              <span>{item.label}</span>
+            </Link>
+          ))}
+        </nav>
+      </div>
+      <div className="px-2 font-mono text-xs text-on-surface-variant">
+        <span>{content.brandName}</span>
+      </div>
+    </aside>
+  );
+}
+
+function U13DeskLightHeader({ content }: { content: U13GoldenVariantProps['content'] }) {
+  return (
+    <header className="fixed top-0 right-0 left-64 z-40 bg-surface/80 backdrop-blur-xl border-b border-outline-variant/20 shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+      <div className="h-16 px-6 flex items-center justify-between">
+        <span className="text-base font-bold text-primary tracking-tight">{content.brandExecutive}</span>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center bg-surface-container-high rounded-full p-1 text-xs font-mono">
+            <span
+              className={
+                content.locale === 'en'
+                  ? 'px-2.5 py-1 rounded-full bg-primary text-on-primary font-semibold'
+                  : 'px-2.5 py-1 rounded-full text-on-surface-variant'
+              }
+            >
+              EN
+            </span>
+            <span
+              className={
+                content.locale === 'vi'
+                  ? 'px-2.5 py-1 rounded-full bg-primary text-on-primary font-semibold'
+                  : 'px-2.5 py-1 rounded-full text-on-surface-variant'
+              }
+            >
+              VI
+            </span>
+          </div>
+          <Link
+            href="/dashboard/youtube"
+            className="bg-primary text-on-primary px-4 py-2 rounded-full text-xs font-semibold hover:bg-primary/90 transition-all"
+          >
+            {content.backToYoutubeLabel}
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function U13DeskLightKpiRow({
+  content,
+  metrics,
+}: {
+  content: U13GoldenVariantProps['content'];
+  metrics: U13GoldenVariantProps['metrics'];
+}) {
+  return (
+    <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="rounded-3xl bg-surface-container-lowest p-5 border border-outline-variant/30 shadow-sm flex flex-col justify-between gap-3">
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-xs uppercase tracking-wider text-on-surface-variant">
+            {content.kpiChannelConfigsLabel}
+          </span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-primary-fixed/50 text-primary">
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              tune
+            </span>
+          </span>
+        </div>
+        <div className="font-headline text-3xl font-bold tabular-nums text-on-surface">
+          {metrics.channelConfigCount}
+        </div>
+      </div>
+
+      <div className="rounded-3xl bg-surface-container-lowest p-5 border border-outline-variant/30 shadow-sm flex flex-col justify-between gap-3">
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-xs uppercase tracking-wider text-on-surface-variant">
+            {content.kpiStrategiesLabel}
+          </span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-secondary-fixed/50 text-secondary">
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              campaign
+            </span>
+          </span>
+        </div>
+        <div className="font-headline text-3xl font-bold tabular-nums text-on-surface">
+          {metrics.totalStrategies}
+        </div>
+      </div>
+
+      <div className="rounded-3xl bg-surface-container-lowest p-5 border border-outline-variant/30 shadow-sm flex flex-col justify-between gap-3">
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-xs uppercase tracking-wider text-on-surface-variant">
+            {content.kpiContentTypesLabel}
+          </span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-tertiary-fixed/50 text-tertiary">
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              donut_large
+            </span>
+          </span>
+        </div>
+        <div className="font-headline text-3xl font-bold tabular-nums text-on-surface">
+          {metrics.uniqueContentTypes}
+        </div>
+      </div>
+
+      <div className="rounded-3xl bg-surface-container-lowest p-5 border border-outline-variant/30 shadow-sm flex flex-col justify-between gap-3">
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-xs uppercase tracking-wider text-on-surface-variant">
+            {content.kpiLatestRunLabel}
+          </span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-primary-fixed/50 text-primary">
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              history
+            </span>
+          </span>
+        </div>
+        <div className="font-mono text-lg font-semibold tabular-nums text-on-surface">
+          {metrics.latestStrategyDate}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function U13GoldenDeskLight({
   content,
   title,
@@ -26,73 +177,10 @@ export function U13GoldenDeskLight({
       data-stitch-variant="U13_DESK_LIGHT"
     >
       {/* Fixed 256px Left Sidebar (Approved USER_U13_DESK_LIGHT Shell) */}
-      <aside className="fixed top-0 left-0 bottom-0 w-64 bg-surface-container-lowest border-r border-outline-variant/25 z-50 flex flex-col justify-between py-6 px-4">
-        <div className="flex flex-col gap-6">
-          <Link href="/dashboard" className="flex items-center gap-3 px-2">
-            <span className="material-symbols-outlined text-primary text-2xl" aria-hidden="true">
-              hub
-            </span>
-            <span className="text-base font-bold text-on-surface">{content.studioNavigatorTitle}</span>
-          </Link>
-          <nav className="flex flex-col gap-1" aria-label={content.navAriaLabel}>
-            {content.deskLightNav.map((item) => (
-              <Link
-                key={item.id}
-                href={item.href}
-                aria-current={item.active ? 'page' : undefined}
-                className={
-                  item.active
-                    ? 'text-sm bg-primary-container text-on-primary-container font-bold rounded-lg px-3 py-2.5 flex items-center gap-3 transition-colors'
-                    : 'text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3'
-                }
-              >
-                <span className="material-symbols-outlined text-lg" aria-hidden="true">
-                  {item.icon}
-                </span>
-                <span>{item.label}</span>
-              </Link>
-            ))}
-          </nav>
-        </div>
-        <div className="px-2 font-mono text-xs text-on-surface-variant">
-          <span>{content.brandName}</span>
-        </div>
-      </aside>
+      <U13DeskLightSidebar content={content} />
 
       {/* Fixed 64px Top Header */}
-      <header className="fixed top-0 right-0 left-64 z-40 bg-surface/80 backdrop-blur-xl border-b border-outline-variant/20 shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-        <div className="h-16 px-6 flex items-center justify-between">
-          <span className="text-base font-bold text-primary tracking-tight">{content.brandExecutive}</span>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center bg-surface-container-high rounded-full p-1 text-xs font-mono">
-              <span
-                className={
-                  content.locale === 'en'
-                    ? 'px-2.5 py-1 rounded-full bg-primary text-on-primary font-semibold'
-                    : 'px-2.5 py-1 rounded-full text-on-surface-variant'
-                }
-              >
-                EN
-              </span>
-              <span
-                className={
-                  content.locale === 'vi'
-                    ? 'px-2.5 py-1 rounded-full bg-primary text-on-primary font-semibold'
-                    : 'px-2.5 py-1 rounded-full text-on-surface-variant'
-                }
-              >
-                VI
-              </span>
-            </div>
-            <Link
-              href="/dashboard/youtube"
-              className="bg-primary text-on-primary px-4 py-2 rounded-full text-xs font-semibold hover:bg-primary/90 transition-all"
-            >
-              {content.backToYoutubeLabel}
-            </Link>
-          </div>
-        </div>
-      </header>
+      <U13DeskLightHeader content={content} />
 
       <main id="main-content" className="w-full pl-64 pt-16 bg-surface min-h-screen">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 pt-8 pb-24">
@@ -127,71 +215,7 @@ export function U13GoldenDeskLight({
         </section>
 
         {/* 4-Card KPI Row (Real D1 Metrics) */}
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-3xl bg-surface-container-lowest p-5 border border-outline-variant/30 shadow-sm flex flex-col justify-between gap-3">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs uppercase tracking-wider text-on-surface-variant">
-                {content.kpiChannelConfigsLabel}
-              </span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-primary-fixed/50 text-primary">
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  tune
-                </span>
-              </span>
-            </div>
-            <div className="font-headline text-3xl font-bold tabular-nums text-on-surface">
-              {metrics.channelConfigCount}
-            </div>
-          </div>
-
-          <div className="rounded-3xl bg-surface-container-lowest p-5 border border-outline-variant/30 shadow-sm flex flex-col justify-between gap-3">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs uppercase tracking-wider text-on-surface-variant">
-                {content.kpiStrategiesLabel}
-              </span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-secondary-fixed/50 text-secondary">
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  campaign
-                </span>
-              </span>
-            </div>
-            <div className="font-headline text-3xl font-bold tabular-nums text-on-surface">
-              {metrics.totalStrategies}
-            </div>
-          </div>
-
-          <div className="rounded-3xl bg-surface-container-lowest p-5 border border-outline-variant/30 shadow-sm flex flex-col justify-between gap-3">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs uppercase tracking-wider text-on-surface-variant">
-                {content.kpiContentTypesLabel}
-              </span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-tertiary-fixed/50 text-tertiary">
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  donut_large
-                </span>
-              </span>
-            </div>
-            <div className="font-headline text-3xl font-bold tabular-nums text-on-surface">
-              {metrics.uniqueContentTypes}
-            </div>
-          </div>
-
-          <div className="rounded-3xl bg-surface-container-lowest p-5 border border-outline-variant/30 shadow-sm flex flex-col justify-between gap-3">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs uppercase tracking-wider text-on-surface-variant">
-                {content.kpiLatestRunLabel}
-              </span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-primary-fixed/50 text-primary">
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  history
-                </span>
-              </span>
-            </div>
-            <div className="font-mono text-lg font-semibold tabular-nums text-on-surface">
-              {metrics.latestStrategyDate}
-            </div>
-          </div>
-        </section>
+        <U13DeskLightKpiRow content={content} metrics={metrics} />
 
         {/* Channel Config Status Strip */}
         <section className="rounded-2xl bg-surface-container-low p-5 border border-outline-variant/30 flex flex-wrap items-center justify-between gap-4">

@@ -86,6 +86,39 @@ export function buildYouTubeMetadata(meta: PublishMeta) {
 
 export type YouTubeUploadMetadata = ReturnType<typeof buildYouTubeMetadata>;
 
+async function resolveYouTubeUploadBlob(
+  videoUrl: string,
+  meta: PublishMeta,
+): Promise<{ videoBlob: Blob; contentType: string }> {
+  if (isCanonicalPrivateR2Uri(videoUrl)) {
+    const ownedMeta = meta as PublishMeta & { ownerUserId?: string; ownerOrgId?: string };
+    const resolved = await resolvePrivateMediaFromR2({
+      uri: videoUrl,
+      expectedUserId: ownedMeta.ownerUserId ?? '',
+      ...(ownedMeta.ownerOrgId ? { expectedOrgId: ownedMeta.ownerOrgId } : {}),
+    });
+    return {
+      videoBlob: new Blob([resolved.bytes as BlobPart], { type: resolved.contentType }),
+      contentType: resolved.contentType,
+    };
+  }
+
+  const videoRes = await fetch(videoUrl, { redirect: 'manual' });
+  if (!videoRes.ok) throw new Error(`Failed to fetch video: ${videoRes.status}`);
+  const declaredLen = Number(videoRes.headers.get('content-length') ?? '0');
+  if (Number.isFinite(declaredLen) && declaredLen > MAX_RESOLVED_PRIVATE_MEDIA_BYTES) {
+    throw new Error(`Video exceeds ${MAX_RESOLVED_PRIVATE_MEDIA_BYTES} byte upload limit`);
+  }
+  const videoBlob = await videoRes.blob();
+  if (videoBlob.size > MAX_RESOLVED_PRIVATE_MEDIA_BYTES) {
+    throw new Error(`Video exceeds ${MAX_RESOLVED_PRIVATE_MEDIA_BYTES} byte upload limit`);
+  }
+  return {
+    videoBlob,
+    contentType: videoRes.headers.get('content-type') ?? 'video/mp4',
+  };
+}
+
 export async function performResumableYouTubeUpload(
   accessToken: string,
   videoUrl: string,
@@ -101,32 +134,7 @@ export async function performResumableYouTubeUpload(
     );
   }
 
-  let videoBlob: Blob;
-  let contentType: string;
-
-  if (isCanonicalPrivateR2Uri(videoUrl)) {
-    const ownerUserId = (meta as PublishMeta & { ownerUserId?: string; ownerOrgId?: string }).ownerUserId ?? '';
-    const ownerOrgId = (meta as PublishMeta & { ownerUserId?: string; ownerOrgId?: string }).ownerOrgId;
-    const resolved = await resolvePrivateMediaFromR2({
-      uri: videoUrl,
-      expectedUserId: ownerUserId,
-      ...(ownerOrgId ? { expectedOrgId: ownerOrgId } : {}),
-    });
-    videoBlob = new Blob([resolved.bytes as BlobPart], { type: resolved.contentType });
-    contentType = resolved.contentType;
-  } else {
-    const videoRes = await fetch(videoUrl, { redirect: 'manual' });
-    if (!videoRes.ok) throw new Error(`Failed to fetch video: ${videoRes.status}`);
-    const declaredLen = Number(videoRes.headers.get('content-length') ?? '0');
-    if (Number.isFinite(declaredLen) && declaredLen > MAX_RESOLVED_PRIVATE_MEDIA_BYTES) {
-      throw new Error(`Video exceeds ${MAX_RESOLVED_PRIVATE_MEDIA_BYTES} byte upload limit`);
-    }
-    videoBlob = await videoRes.blob();
-    if (videoBlob.size > MAX_RESOLVED_PRIVATE_MEDIA_BYTES) {
-      throw new Error(`Video exceeds ${MAX_RESOLVED_PRIVATE_MEDIA_BYTES} byte upload limit`);
-    }
-    contentType = videoRes.headers.get('content-type') ?? 'video/mp4';
-  }
+  const { videoBlob, contentType } = await resolveYouTubeUploadBlob(videoUrl, meta);
 
   const initRes = await fetch(egress.uploadInitUrl, {
     method: 'POST',

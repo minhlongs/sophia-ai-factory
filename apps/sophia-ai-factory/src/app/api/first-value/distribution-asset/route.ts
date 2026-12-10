@@ -81,6 +81,30 @@ export async function readBoundedStream(
   return { ok: true, bytes: merged };
 }
 
+async function readValidatedMp4Body(request: NextRequest): Promise<Uint8Array | NextResponse> {
+  if (!request.body) {
+    return NextResponse.json({ code: 'INVALID_MP4_BYTES', error: 'Empty request body' }, { status: 400 });
+  }
+
+  const bounded = await readBoundedStream(request.body, MAX_DISTRIBUTION_MP4_BYTES);
+  if (!bounded.ok) {
+    const isTooLarge = bounded.code === 'PAYLOAD_TOO_LARGE';
+    return NextResponse.json(
+      {
+        code: bounded.code,
+        error: isTooLarge ? 'Streamed upload exceeds 25 MB limit' : 'Upload stream interrupted',
+      },
+      { status: isTooLarge ? 413 : 400 },
+    );
+  }
+
+  if (bounded.bytes.byteLength < MIN_DISTRIBUTION_MP4_BYTES) {
+    return NextResponse.json({ code: 'INVALID_MP4_BYTES', error: 'MP4 file is too small' }, { status: 400 });
+  }
+
+  return bounded.bytes;
+}
+
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const user = await getCurrentUser();
   if (!user) {
@@ -117,31 +141,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  if (!request.body) {
-    return NextResponse.json({ code: 'INVALID_MP4_BYTES', error: 'Empty request body' }, { status: 400 });
-  }
-
-  const bounded = await readBoundedStream(request.body, MAX_DISTRIBUTION_MP4_BYTES);
-  if (!bounded.ok) {
-    return NextResponse.json(
-      {
-        code: bounded.code,
-        error: bounded.code === 'PAYLOAD_TOO_LARGE' ? 'Streamed upload exceeds 25 MB limit' : 'Upload stream interrupted',
-      },
-      { status: bounded.code === 'PAYLOAD_TOO_LARGE' ? 413 : 400 },
-    );
-  }
-
-  if (bounded.bytes.byteLength < MIN_DISTRIBUTION_MP4_BYTES) {
-    return NextResponse.json({ code: 'INVALID_MP4_BYTES', error: 'MP4 file is too small' }, { status: 400 });
-  }
+  const mp4Bytes = await readValidatedMp4Body(request);
+  if (mp4Bytes instanceof NextResponse) return mp4Bytes;
 
   const result = await saveApprovedMp4ForDistribution(d1, r2, {
     orgId,
     userId: user.id,
     artifactId,
     durationSec,
-    mp4Bytes: bounded.bytes,
+    mp4Bytes,
   });
 
   if (!result.ok) {

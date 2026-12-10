@@ -5,9 +5,138 @@ import {
   formatA01Number,
   formatA01Timestamp,
   resolveA01QuiescenceStatus,
+  type A01Content,
+  type A01Telemetry,
 } from './a01-contract';
 import type { A01GoldenVariantProps } from './a01-golden-desk-dark';
 import { A01SignupsList } from './a01-health-signups';
+
+function MobLightMetricGrid({
+  content,
+  telemetry,
+  quiescence,
+}: {
+  content: A01Content;
+  telemetry: A01Telemetry;
+  quiescence: ReturnType<typeof resolveA01QuiescenceStatus>;
+}) {
+  return (
+    <section className="grid grid-cols-2 gap-3">
+      <div className="rounded-xl bg-surface-container-lowest p-4 border border-outline-variant/25 shadow-sm flex flex-col justify-between gap-2">
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-[11px] uppercase text-on-surface-variant">
+            {content.metricUsersLabel}
+          </span>
+          <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">
+            group
+          </span>
+        </div>
+        <p className="font-headline text-xl font-bold text-on-surface tabular-nums">
+          {formatA01Number(telemetry.totalUsersCount, content.locale)}
+        </p>
+      </div>
+
+      <div className="rounded-xl bg-surface-container-lowest p-4 border border-outline-variant/25 shadow-sm flex flex-col justify-between gap-2">
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-[11px] uppercase text-on-surface-variant">
+            {content.metricSubscriptionsLabel}
+          </span>
+          <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">
+            grid_view
+          </span>
+        </div>
+        <p className="font-headline text-xl font-bold text-on-surface tabular-nums">
+          {formatA01Number(telemetry.activeSubscriptionsCount, content.locale)}
+        </p>
+      </div>
+
+      <div className="rounded-xl bg-surface-container-lowest p-4 border border-outline-variant/25 shadow-sm flex flex-col justify-between gap-2">
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-[11px] uppercase text-on-surface-variant">
+            {content.metricPayoutsLabel}
+          </span>
+          <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">
+            payments
+          </span>
+        </div>
+        <p className="font-headline text-xl font-bold text-on-surface tabular-nums">
+          {formatA01Number(telemetry.pendingPayoutsCount, content.locale)}
+        </p>
+      </div>
+
+      <div className="rounded-xl bg-surface-container-lowest p-4 border border-outline-variant/25 shadow-sm flex flex-col justify-between gap-2">
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-[11px] uppercase text-on-surface-variant">
+            {content.metricQuiescenceLabel}
+          </span>
+          <span
+            className={quiescence.isAlert ? 'h-2 w-2 rounded-full bg-error' : 'h-2 w-2 rounded-full bg-primary'}
+            aria-hidden="true"
+          />
+        </div>
+        <p className="font-headline text-sm font-bold text-on-surface">{quiescence.label}</p>
+      </div>
+    </section>
+  );
+}
+
+function MobLightAuditSection({
+  content,
+  telemetry,
+}: {
+  content: A01Content;
+  telemetry: A01Telemetry;
+}) {
+  return (
+    <section
+      aria-label={content.auditSectionTitle}
+      className="rounded-xl bg-surface-container-lowest p-4 border border-outline-variant/25 shadow-sm flex flex-col gap-3"
+    >
+      <div className="flex items-center justify-between">
+        <h2 className="font-headline text-sm font-bold text-on-surface">
+          {content.auditSectionTitle}
+        </h2>
+        <Link
+          href="/admin/audit-vault"
+          className="inline-flex min-h-[44px] items-center font-mono text-xs font-semibold text-primary"
+        >
+          {content.auditViewAllLabel}
+        </Link>
+      </div>
+      {telemetry.recentAuditEvents.length === 0 ? (
+        <p className="font-body text-xs text-on-surface-variant">
+          {content.auditEmptyTitle}
+        </p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {telemetry.recentAuditEvents.map((event) => (
+            <div
+              key={event.id}
+              className="rounded-xl bg-surface-container-low p-3 flex items-start gap-2.5"
+            >
+              <span className="material-symbols-outlined text-[16px] text-primary mt-0.5 shrink-0" aria-hidden="true">
+                bolt
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-semibold text-on-surface truncate">
+                    {event.actionType}
+                  </span>
+                  <span className="font-body text-[11px] text-on-surface-variant shrink-0 tabular-nums">
+                    {formatA01Timestamp(event.createdAtEpoch, content.locale)}
+                  </span>
+                </div>
+                <p className="mt-0.5 font-mono text-[11px] text-on-surface-variant truncate">
+                  {event.actorUserId}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
 
 export function A01GoldenMobLight({
   content,
@@ -77,62 +206,7 @@ export function A01GoldenMobLight({
           )}
 
           {/* Executive Ivory 2x2 Shadowed Metric Grid */}
-          <section className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl bg-surface-container-lowest p-4 border border-outline-variant/25 shadow-sm flex flex-col justify-between gap-2">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] uppercase text-on-surface-variant">
-                  {content.metricUsersLabel}
-                </span>
-                <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">
-                  group
-                </span>
-              </div>
-              <p className="font-headline text-xl font-bold text-on-surface tabular-nums">
-                {formatA01Number(telemetry.totalUsersCount, content.locale)}
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-surface-container-lowest p-4 border border-outline-variant/25 shadow-sm flex flex-col justify-between gap-2">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] uppercase text-on-surface-variant">
-                  {content.metricSubscriptionsLabel}
-                </span>
-                <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">
-                  grid_view
-                </span>
-              </div>
-              <p className="font-headline text-xl font-bold text-on-surface tabular-nums">
-                {formatA01Number(telemetry.activeSubscriptionsCount, content.locale)}
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-surface-container-lowest p-4 border border-outline-variant/25 shadow-sm flex flex-col justify-between gap-2">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] uppercase text-on-surface-variant">
-                  {content.metricPayoutsLabel}
-                </span>
-                <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">
-                  payments
-                </span>
-              </div>
-              <p className="font-headline text-xl font-bold text-on-surface tabular-nums">
-                {formatA01Number(telemetry.pendingPayoutsCount, content.locale)}
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-surface-container-lowest p-4 border border-outline-variant/25 shadow-sm flex flex-col justify-between gap-2">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] uppercase text-on-surface-variant">
-                  {content.metricQuiescenceLabel}
-                </span>
-                <span
-                  className={quiescence.isAlert ? 'h-2 w-2 rounded-full bg-error' : 'h-2 w-2 rounded-full bg-primary'}
-                  aria-hidden="true"
-                />
-              </div>
-              <p className="font-headline text-sm font-bold text-on-surface">{quiescence.label}</p>
-            </div>
-          </section>
+          <MobLightMetricGrid content={content} telemetry={telemetry} quiescence={quiescence} />
 
           {/* Governance Actions Stack */}
           <section aria-label={content.governanceActionsTitle} className="flex flex-col gap-3">
@@ -183,53 +257,7 @@ export function A01GoldenMobLight({
           </section>
 
           {/* Recent Admin Activity */}
-          <section
-            aria-label={content.auditSectionTitle}
-            className="rounded-xl bg-surface-container-lowest p-4 border border-outline-variant/25 shadow-sm flex flex-col gap-3"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="font-headline text-sm font-bold text-on-surface">
-                {content.auditSectionTitle}
-              </h2>
-              <Link
-                href="/admin/audit-vault"
-                className="inline-flex min-h-[44px] items-center font-mono text-xs font-semibold text-primary"
-              >
-                {content.auditViewAllLabel}
-              </Link>
-            </div>
-            {telemetry.recentAuditEvents.length === 0 ? (
-              <p className="font-body text-xs text-on-surface-variant">
-                {content.auditEmptyTitle}
-              </p>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {telemetry.recentAuditEvents.map((event) => (
-                  <div
-                    key={event.id}
-                    className="rounded-xl bg-surface-container-low p-3 flex items-start gap-2.5"
-                  >
-                    <span className="material-symbols-outlined text-[16px] text-primary mt-0.5 shrink-0" aria-hidden="true">
-                      bolt
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-semibold text-on-surface truncate">
-                          {event.actionType}
-                        </span>
-                        <span className="font-body text-[11px] text-on-surface-variant shrink-0 tabular-nums">
-                          {formatA01Timestamp(event.createdAtEpoch, content.locale)}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 font-mono text-[11px] text-on-surface-variant truncate">
-                        {event.actorUserId}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
+          <MobLightAuditSection content={content} telemetry={telemetry} />
 
           {/* Recent User Signups */}
           <section

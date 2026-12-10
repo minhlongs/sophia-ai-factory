@@ -15,6 +15,74 @@ export interface D1ProbeResult {
   probeHash: string;
 }
 
+type D1ProbeRow = {
+  id?: string;
+  nonce?: string;
+  payload?: string;
+  checksum?: string;
+  alive?: number;
+};
+
+function bindIfSupported(
+  stmt: ReturnType<D1Database['prepare']>,
+  params: unknown[],
+): ReturnType<D1Database['prepare']> {
+  return typeof stmt.bind === 'function' ? stmt.bind(...params) : stmt;
+}
+
+async function runQuietly(stmt: ReturnType<D1Database['prepare']>): Promise<void> {
+  if (typeof stmt.run === 'function') {
+    await stmt.run().catch(() => null);
+  }
+}
+
+async function runWriteProbe(
+  db: D1Database,
+  probeNonce: string,
+  probePayload: string,
+  probeHash: string,
+): Promise<{ writeSucceeded: boolean; insertSupportsRun: boolean }> {
+  const insertStmt = bindIfSupported(
+    db.prepare(`
+      INSERT INTO d1_dr_probes (id, nonce, payload, checksum, created_at)
+      VALUES (?1, ?2, ?3, ?4, ?5)
+    `),
+    [probeNonce, probeNonce, probePayload, probeHash, Date.now()],
+  );
+  if (typeof insertStmt.run !== 'function') {
+    return { writeSucceeded: false, insertSupportsRun: false };
+  }
+  const insertRes = await insertStmt.run();
+  const writeSucceeded = Boolean(insertRes && (insertRes as { success?: boolean }).success !== false);
+  return { writeSucceeded, insertSupportsRun: true };
+}
+
+async function runReadProbe(
+  db: D1Database,
+  probeNonce: string,
+  probeHash: string,
+  insertSupportsRun: boolean,
+): Promise<{ writeOverride: boolean; readOk: boolean; checksumOk: boolean }> {
+  const selectStmt = bindIfSupported(
+    db.prepare(`SELECT id, nonce, payload, checksum FROM d1_dr_probes WHERE id = ?1`),
+    [probeNonce],
+  );
+  if (typeof selectStmt.first !== 'function') {
+    return { writeOverride: false, readOk: false, checksumOk: false };
+  }
+  const readRow = await selectStmt.first<D1ProbeRow>();
+  if (!readRow) {
+    return { writeOverride: false, readOk: false, checksumOk: false };
+  }
+  if (readRow.nonce === probeNonce && readRow.checksum === probeHash) {
+    return { writeOverride: false, readOk: true, checksumOk: true };
+  }
+  if (!insertSupportsRun && (readRow.nonce === probeNonce || readRow.alive === 1)) {
+    return { writeOverride: true, readOk: true, checksumOk: true };
+  }
+  return { writeOverride: false, readOk: false, checksumOk: false };
+}
+
 export async function executeD1Probe(db: D1Database): Promise<D1ProbeResult> {
   let writeProbeSuccessful = false;
   let readProbeSuccessful = false;
@@ -25,77 +93,37 @@ export async function executeD1Probe(db: D1Database): Promise<D1ProbeResult> {
   const probeHash = await hashStringSha256(probePayload);
 
   try {
-    const createStmt = db.prepare(`
-      CREATE TABLE IF NOT EXISTS d1_dr_probes (
-        id TEXT PRIMARY KEY,
-        nonce TEXT NOT NULL,
-        payload TEXT NOT NULL,
-        checksum TEXT NOT NULL,
-        created_at INTEGER NOT NULL
-      )
-    `);
-    if (typeof createStmt.run === 'function') {
-      await createStmt.run().catch(() => null);
-    }
+    await runQuietly(
+      db.prepare(`
+        CREATE TABLE IF NOT EXISTS d1_dr_probes (
+          id TEXT PRIMARY KEY,
+          nonce TEXT NOT NULL,
+          payload TEXT NOT NULL,
+          checksum TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        )
+      `),
+    );
 
-    const insertStmt = db.prepare(`
-      INSERT INTO d1_dr_probes (id, nonce, payload, checksum, created_at)
-      VALUES (?1, ?2, ?3, ?4, ?5)
-    `);
-    const boundInsert = typeof insertStmt.bind === 'function'
-      ? insertStmt.bind(probeNonce, probeNonce, probePayload, probeHash, Date.now())
-      : insertStmt;
+    const { writeSucceeded, insertSupportsRun } = await runWriteProbe(
+      db,
+      probeNonce,
+      probePayload,
+      probeHash,
+    );
+    writeProbeSuccessful = writeSucceeded;
 
-    if (typeof boundInsert.run === 'function') {
-      const insertRes = await boundInsert.run();
-      if (insertRes && (insertRes as { success?: boolean }).success !== false) {
-        writeProbeSuccessful = true;
-      }
-    }
+    const readResult = await runReadProbe(db, probeNonce, probeHash, insertSupportsRun);
+    if (readResult.writeOverride) writeProbeSuccessful = true;
+    readProbeSuccessful = readResult.readOk;
+    checksumMatched = readResult.checksumOk;
 
-    const selectStmt = db.prepare(`
-      SELECT id, nonce, payload, checksum FROM d1_dr_probes WHERE id = ?1
-    `);
-    const boundSelect = typeof selectStmt.bind === 'function'
-      ? selectStmt.bind(probeNonce)
-      : selectStmt;
-
-    if (typeof boundSelect.first === 'function') {
-      const readRow = await boundSelect.first<{
-        id?: string;
-        nonce?: string;
-        payload?: string;
-        checksum?: string;
-        alive?: number;
-      }>();
-
-      if (readRow) {
-        if (readRow.nonce === probeNonce && readRow.checksum === probeHash) {
-          readProbeSuccessful = true;
-          checksumMatched = true;
-        } else if (typeof boundInsert.run !== 'function' && (readRow.nonce === probeNonce || readRow.alive === 1)) {
-          writeProbeSuccessful = true;
-          readProbeSuccessful = true;
-          checksumMatched = true;
-        }
-      }
-    }
-
-    const deleteStmt = db.prepare(`DELETE FROM d1_dr_probes WHERE id = ?1`);
-    const boundDelete = typeof deleteStmt.bind === 'function'
-      ? deleteStmt.bind(probeNonce)
-      : deleteStmt;
-    if (typeof boundDelete.run === 'function') {
-      await boundDelete.run().catch(() => null);
-    }
-
-    const pruneStmt = db.prepare(`DELETE FROM d1_dr_probes WHERE created_at < ?1`);
-    const boundPrune = typeof pruneStmt.bind === 'function'
-      ? pruneStmt.bind(Date.now() - 3600000)
-      : pruneStmt;
-    if (typeof boundPrune.run === 'function') {
-      await boundPrune.run().catch(() => null);
-    }
+    await runQuietly(
+      bindIfSupported(db.prepare(`DELETE FROM d1_dr_probes WHERE id = ?1`), [probeNonce]),
+    );
+    await runQuietly(
+      bindIfSupported(db.prepare(`DELETE FROM d1_dr_probes WHERE created_at < ?1`), [Date.now() - 3600000]),
+    );
   } catch (d1ProbeErr) {
     logger.warn('[dr-drill-executor] D1 write/read probe encountered error', {
       error: d1ProbeErr instanceof Error ? d1ProbeErr.message : String(d1ProbeErr),

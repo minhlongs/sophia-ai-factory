@@ -111,6 +111,35 @@ export async function setUserApiKey(
   }
 }
 
+async function verifyTenantLookupAccess(
+  userId: string,
+  tenantId: string | null,
+): Promise<UserApiKeyLookupResult | null> {
+  const trimmed = tenantId?.trim() ?? ''
+  const normalized = trimmed.toLowerCase()
+  if (!normalized || normalized === 'all' || normalized === '*') {
+    return { status: 'NOT_CONFIGURED' }
+  }
+  try {
+    const hasAccess = await verifyWorkspaceAccess(trimmed, userId)
+    return hasAccess ? null : { status: 'NOT_CONFIGURED' }
+  } catch {
+    return { status: 'STORE_UNAVAILABLE' }
+  }
+}
+
+function classifyDecryptError(error: unknown): UserApiKeyLookupResult {
+  if (error instanceof Error) {
+    if (error.message.startsWith('BYOK_DECRYPT_VERSION_UNSUPPORTED')) {
+      return { status: 'KEY_VERSION_UNSUPPORTED' }
+    }
+    if (error.message === 'BYOK_KEY_VERSION_STORE_UNAVAILABLE') {
+      return { status: 'STORE_UNAVAILABLE' }
+    }
+  }
+  return { status: 'DECRYPT_FAILED' }
+}
+
 /** Read and decrypt a key while preserving absence vs infrastructure/crypto failure. */
 export async function lookupUserApiKey(
   userId: string,
@@ -121,20 +150,8 @@ export async function lookupUserApiKey(
 
   // Verify tenant membership fail-closed whenever tenantId is passed
   if (tenantId !== undefined) {
-    const trimmed = tenantId?.trim() ?? ''
-    const normalized = trimmed.toLowerCase()
-    if (!normalized || normalized === 'all' || normalized === '*') {
-      return { status: 'NOT_CONFIGURED' }
-    }
-    let hasAccess: boolean
-    try {
-      hasAccess = await verifyWorkspaceAccess(trimmed, userId)
-    } catch {
-      return { status: 'STORE_UNAVAILABLE' }
-    }
-    if (!hasAccess) {
-      return { status: 'NOT_CONFIGURED' }
-    }
+    const denied = await verifyTenantLookupAccess(userId, tenantId)
+    if (denied) return denied
   }
 
   let d1
@@ -169,15 +186,7 @@ export async function lookupUserApiKey(
     )
     return { status: 'FOUND', key }
   } catch (error) {
-    if (error instanceof Error) {
-      if (error.message.startsWith('BYOK_DECRYPT_VERSION_UNSUPPORTED')) {
-        return { status: 'KEY_VERSION_UNSUPPORTED' }
-      }
-      if (error.message === 'BYOK_KEY_VERSION_STORE_UNAVAILABLE') {
-        return { status: 'STORE_UNAVAILABLE' }
-      }
-    }
-    return { status: 'DECRYPT_FAILED' }
+    return classifyDecryptError(error)
   }
 }
 

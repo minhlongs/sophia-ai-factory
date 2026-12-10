@@ -34,6 +34,31 @@ function parseParams(mission: StepMissionRow): StepParams {
 
 // ── computeNext ───────────────────────────────────────────────────────────────
 
+function findUnblockableMission(sorted: StepMissionRow[]): NextAction | null {
+  for (const mission of sorted) {
+    if (mission.status !== 'blocked') continue
+    const { step_order, depends_on } = parseParams(mission)
+    if (step_order <= 1 && (!depends_on || depends_on.length === 0)) {
+      // Step 1 with no explicit deps should never be blocked; skip
+      continue
+    }
+    // If step has explicit depends_on, ALL must be completed
+    const deps = depends_on && depends_on.length > 0 ? depends_on : [step_order - 1]
+    const allDepsCompleted = deps.every(depOrder => {
+      const depMission = sorted.find(m => parseParams(m).step_order === depOrder)
+      return depMission?.status === 'completed'
+    })
+    if (allDepsCompleted) {
+      return {
+        action: 'unblock',
+        nextMissionId: mission.id,
+        reason: `Step ${step_order} unblocked (all dependencies completed)`,
+      }
+    }
+  }
+  return null
+}
+
 /**
  * Determine the single next action the cron stepper should take for one workflow.
  *
@@ -72,29 +97,8 @@ export function computeNext(workflow: WorkflowRow, missions: StepMissionRow[]): 
   }
 
   // Rule 4 — lowest blocked mission whose dependencies are all completed
-  for (const mission of sorted) {
-    if (mission.status !== 'blocked') continue
-    const { step_order, depends_on } = parseParams(mission)
-    if (step_order <= 1 && (!depends_on || depends_on.length === 0)) {
-      // Step 1 with no explicit deps should never be blocked; skip
-      continue
-    }
-    // If step has explicit depends_on, ALL must be completed
-    const deps = depends_on && depends_on.length > 0
-      ? depends_on
-      : [step_order - 1]
-    const allDepsCompleted = deps.every(depOrder => {
-      const depMission = sorted.find(m => parseParams(m).step_order === depOrder)
-      return depMission?.status === 'completed'
-    })
-    if (allDepsCompleted) {
-      return {
-        action: 'unblock',
-        nextMissionId: mission.id,
-        reason: `Step ${step_order} unblocked (all dependencies completed)`,
-      }
-    }
-  }
+  const unblockAction = findUnblockableMission(sorted)
+  if (unblockAction) return unblockAction
 
   // Rule 5 — lowest queued mission
   const queued = sorted.find(m => m.status === 'queued')

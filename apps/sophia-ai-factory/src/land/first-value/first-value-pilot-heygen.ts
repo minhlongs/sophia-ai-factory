@@ -123,6 +123,21 @@ export interface PilotCommercialDeps {
   }>;
 }
 
+function respondToFailedHeyGenProbe(probe: ProbeResult, userId: string): NextResponse {
+  const isAuth = probe.httpStatus === 401 || probe.httpStatus === 403;
+  const isCredit = probe.httpStatus === 402;
+  if (!isAuth && !isCredit) {
+    recordFailure('heygen-probe', probe.httpStatus ? classifyHttpStatus(probe.httpStatus) : FailureKind.TIMEOUT, userId);
+  }
+  return jsonPrivate(
+    {
+      code: isAuth ? 'BYOK_KEY_REJECTED' : isCredit ? 'BYOK_KEY_QUOTA_EXCEEDED' : 'BYOK_PROVIDER_UNREACHABLE',
+      error: `${probe.message} / ${probe.message_vi}`,
+    },
+    isAuth || isCredit ? 422 : 502,
+  );
+}
+
 export async function handleSaveHeyGenByokKey(
   d1: D1Database,
   user: PilotLiveUser,
@@ -160,18 +175,7 @@ export async function handleSaveHeyGenByokKey(
   }
 
   if (!probe.ok || !probe.valid) {
-    const isAuth = probe.httpStatus === 401 || probe.httpStatus === 403;
-    const isCredit = probe.httpStatus === 402;
-    if (!isAuth && !isCredit) {
-      recordFailure('heygen-probe', probe.httpStatus ? classifyHttpStatus(probe.httpStatus) : FailureKind.TIMEOUT, user.id);
-    }
-    return jsonPrivate(
-      {
-        code: isAuth ? 'BYOK_KEY_REJECTED' : isCredit ? 'BYOK_KEY_QUOTA_EXCEEDED' : 'BYOK_PROVIDER_UNREACHABLE',
-        error: `${probe.message} / ${probe.message_vi}`,
-      },
-      isAuth || isCredit ? 422 : 502,
-    );
+    return respondToFailedHeyGenProbe(probe, user.id);
   }
 
   recordSuccess('heygen-probe', user.id);
@@ -337,6 +341,70 @@ function formatHeyGenFailureCode(rawMessage?: string): string {
   return cleaned ? `HEYGEN_RENDER_FAILED: ${cleaned}` : 'HEYGEN_RENDER_FAILED';
 }
 
+function buildPendingHeyGenPollResponse(
+  target: NonNullable<Awaited<ReturnType<typeof getPilotMp4ExportByIdForUser>>>,
+  statusRes: { readonly assetPending?: boolean; readonly warningCode?: string },
+  nowIso: string,
+  currentMs: number,
+): NextResponse {
+  if (statusRes.assetPending) {
+    return jsonPrivate(
+      {
+        mp4Export: target,
+        checkedAtIso: nowIso,
+        assetPending: true,
+        warningCode: statusRes.warningCode ?? 'HEYGEN_COMPLETED_ASSET_PENDING',
+        publicPublished: false,
+        paidInferenceExecuted: false,
+      },
+      200,
+    );
+  }
+  const createdMs = Date.parse(target.createdAtIso);
+  const HEYGEN_STALE_TIMEOUT_MS = 15 * 60 * 1000;
+  if (Number.isFinite(createdMs) && currentMs - createdMs >= HEYGEN_STALE_TIMEOUT_MS) {
+    return jsonPrivate(
+      {
+        mp4Export: target,
+        checkedAtIso: nowIso,
+        localTimeoutExceeded: true,
+        warningCode: 'HEYGEN_LOCAL_POLL_TIMEOUT_15M',
+        publicPublished: false,
+        paidInferenceExecuted: false,
+      },
+      200,
+    );
+  }
+  return jsonPrivate(
+    { mp4Export: target, checkedAtIso: nowIso, publicPublished: false, paidInferenceExecuted: false },
+    200,
+  );
+}
+
+function mapHeyGenPollErrorResponse(err: unknown): NextResponse {
+  const errMsg = err instanceof Error ? err.message : '';
+  const errName = err instanceof Error ? err.name : '';
+  if (errName === 'TimeoutError' || errName === 'AbortError' || /timeout|aborted/i.test(errMsg)) {
+    return jsonPrivate(
+      { code: 'HEYGEN_POLL_TIMEOUT', error: 'HeyGen status check timed out. Please retry shortly.' },
+      504,
+    );
+  }
+  if (errMsg === 'HEYGEN_STATUS_HTTP_429') {
+    return jsonPrivate(
+      { code: 'HEYGEN_RATE_LIMITED', error: 'HeyGen rate limit reached. Please wait a moment before checking again.' },
+      429,
+    );
+  }
+  if (errMsg === 'HEYGEN_STATUS_HTTP_401' || errMsg === 'HEYGEN_STATUS_HTTP_403') {
+    return jsonPrivate(
+      { code: 'HEYGEN_KEY_REJECTED', error: 'HeyGen rejected your API key. Please verify your HeyGen BYOK key.' },
+      422,
+    );
+  }
+  return jsonPrivate({ code: 'HEYGEN_POLL_FAILED', error: 'Unable to poll HeyGen status right now' }, 502);
+}
+
 export async function handlePollHeyGenMp4(
   d1: D1Database,
   user: PilotLiveUser,
@@ -360,7 +428,8 @@ export async function handlePollHeyGenMp4(
     return jsonPrivate({ code: 'HEYGEN_BYOK_REQUIRED', error: 'HeyGen BYOK key required' }, 422);
   }
 
-  const nowIso = new Date(deps.nowMs ? deps.nowMs() : Date.now()).toISOString();
+  const currentMs = deps.nowMs ? deps.nowMs() : Date.now();
+  const nowIso = new Date(currentMs).toISOString();
   try {
     const statusRes = await deps.fetchHeyGenVideoStatus({
       userId: user.id,
@@ -411,61 +480,8 @@ export async function handlePollHeyGenMp4(
         200,
       );
     }
-    if (statusRes.assetPending) {
-      return jsonPrivate(
-        {
-          mp4Export: target,
-          checkedAtIso: nowIso,
-          assetPending: true,
-          warningCode: statusRes.warningCode ?? 'HEYGEN_COMPLETED_ASSET_PENDING',
-          publicPublished: false,
-          paidInferenceExecuted: false,
-        },
-        200,
-      );
-    }
-    const createdMs = Date.parse(target.createdAtIso);
-    const currentMs = deps.nowMs ? deps.nowMs() : Date.now();
-    const HEYGEN_STALE_TIMEOUT_MS = 15 * 60 * 1000;
-    if (Number.isFinite(createdMs) && currentMs - createdMs >= HEYGEN_STALE_TIMEOUT_MS) {
-      return jsonPrivate(
-        {
-          mp4Export: target,
-          checkedAtIso: nowIso,
-          localTimeoutExceeded: true,
-          warningCode: 'HEYGEN_LOCAL_POLL_TIMEOUT_15M',
-          publicPublished: false,
-          paidInferenceExecuted: false,
-        },
-        200,
-      );
-    }
-
-    return jsonPrivate(
-      { mp4Export: target, checkedAtIso: nowIso, publicPublished: false, paidInferenceExecuted: false },
-      200,
-    );
+    return buildPendingHeyGenPollResponse(target, statusRes, nowIso, currentMs);
   } catch (err) {
-    const errMsg = err instanceof Error ? err.message : '';
-    const errName = err instanceof Error ? err.name : '';
-    if (errName === 'TimeoutError' || errName === 'AbortError' || /timeout|aborted/i.test(errMsg)) {
-      return jsonPrivate(
-        { code: 'HEYGEN_POLL_TIMEOUT', error: 'HeyGen status check timed out. Please retry shortly.' },
-        504,
-      );
-    }
-    if (errMsg === 'HEYGEN_STATUS_HTTP_429') {
-      return jsonPrivate(
-        { code: 'HEYGEN_RATE_LIMITED', error: 'HeyGen rate limit reached. Please wait a moment before checking again.' },
-        429,
-      );
-    }
-    if (errMsg === 'HEYGEN_STATUS_HTTP_401' || errMsg === 'HEYGEN_STATUS_HTTP_403') {
-      return jsonPrivate(
-        { code: 'HEYGEN_KEY_REJECTED', error: 'HeyGen rejected your API key. Please verify your HeyGen BYOK key.' },
-        422,
-      );
-    }
-    return jsonPrivate({ code: 'HEYGEN_POLL_FAILED', error: 'Unable to poll HeyGen status right now' }, 502);
+    return mapHeyGenPollErrorResponse(err);
   }
 }

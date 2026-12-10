@@ -66,29 +66,37 @@ async function recordOverpaymentAuditIfNeeded(ipn: NowPaymentsIpnPayload): Promi
   }
 }
 
+function isPendingOrderEligible(
+  ipn: NowPaymentsIpnPayload,
+  pendingOrder: NonNullable<Awaited<ReturnType<typeof getOrderById>>>,
+): boolean {
+  if (pendingOrder.payment_method !== 'nowpayments') {
+    logger.warn('[NOWPayments] finished: pending_orders payment_method mismatch', {
+      orderId: ipn.order_id,
+      paymentMethod: pendingOrder.payment_method,
+      paymentId: ipn.payment_id,
+    })
+    return false
+  }
+  if (pendingOrder.status !== 'pending') {
+    logger.warn('[NOWPayments] finished: pending_orders status is not pending', {
+      orderId: ipn.order_id,
+      status: pendingOrder.status,
+      paymentId: ipn.payment_id,
+    })
+    return false
+  }
+  return true
+}
+
 function resolveUserFromOrderAndConfig(
   ipn: NowPaymentsIpnPayload,
   tierConfig: ReturnType<typeof getTierByInvoiceId>,
   pendingOrder: Awaited<ReturnType<typeof getOrderById>>,
 ): string | null {
   const parsedUserId = parseUserIdFromOrderId(ipn.order_id || '')
-  if (pendingOrder) {
-    if (pendingOrder.payment_method !== 'nowpayments') {
-      logger.warn('[NOWPayments] finished: pending_orders payment_method mismatch', {
-        orderId: ipn.order_id,
-        paymentMethod: pendingOrder.payment_method,
-        paymentId: ipn.payment_id,
-      })
-      return null
-    }
-    if (pendingOrder.status !== 'pending') {
-      logger.warn('[NOWPayments] finished: pending_orders status is not pending', {
-        orderId: ipn.order_id,
-        status: pendingOrder.status,
-        paymentId: ipn.payment_id,
-      })
-      return null
-    }
+  if (pendingOrder && !isPendingOrderEligible(ipn, pendingOrder)) {
+    return null
   }
   if (!tierConfig) {
     if (!pendingOrder) {

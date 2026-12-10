@@ -25,70 +25,87 @@ export interface RenderedEmail {
   subject: string;
 }
 
+const WIN_BACK_COPY = {
+  vi: {
+    localeSegment: 'vi',
+    defaultSubject: 'Chúng tôi nhớ bạn — Sophia có gì mới',
+    discountSubject: (pct: number) => `Quay lại Sophia với ${pct}% off — chỉ tháng đầu`,
+    greeting: (name: string) => `Xin chào ${name},`,
+    intro:
+      'Đã 60 ngày từ khi bạn rời Sophia AI Factory. Chúng tôi không gửi email lung tung — chỉ ping một lần để cập nhật những gì mới và xem bạn có muốn quay lại không.',
+    updatesTitle: 'Cập nhật từ khi bạn rời:',
+    updates: [
+      'Affiliate engine — kiếm 30% recurring khi giới thiệu creator',
+      'Multi-channel publishing — TikTok, YouTube, Telegram',
+      'Voice library mở rộng — 10+ giọng đọc preset',
+      'Thanh toán fiat qua Stripe Connect (USDT vẫn instant)',
+    ],
+    discountHeading: 'Mã giảm giá đặc biệt:',
+    discountDetail: (pct: number) => `${pct}% off tháng đầu — áp dụng tại checkout`,
+    ctaLabel: 'Xem Lại Pricing',
+    noThanks: 'Không quan tâm? Bạn có thể bỏ qua email này — chúng tôi không spam thêm.',
+    cancelledMeta: (date: string) => `Tài khoản hủy: ${date}.`,
+  },
+  en: {
+    localeSegment: 'en',
+    defaultSubject: "We miss you — what's new at Sophia",
+    discountSubject: (pct: number) => `Come back to Sophia — ${pct}% off your first month`,
+    greeting: (name: string) => `Hello ${name},`,
+    intro:
+      "It's been 60 days since you left Sophia AI Factory. We don't spam — this is a single ping to share what's new and see if you'd like to come back.",
+    updatesTitle: 'Since you left:',
+    updates: [
+      'Affiliate engine — earn 30% recurring on creator referrals',
+      'Multi-channel publishing — TikTok, YouTube, Telegram',
+      'Expanded voice library — 10+ voice presets',
+      'Fiat payouts via Stripe Connect (USDT still instant)',
+    ],
+    discountHeading: 'Your special code:',
+    discountDetail: (pct: number) => `${pct}% off your first month — apply at checkout`,
+    ctaLabel: 'See Pricing',
+    noThanks: "Not interested? Feel free to ignore — we won't keep emailing you.",
+    cancelledMeta: (date: string) => `Subscription cancelled on ${date}.`,
+  },
+} as const;
+
+function buildDiscountBlock(
+  copy: (typeof WIN_BACK_COPY)['vi'] | (typeof WIN_BACK_COPY)['en'],
+  discountCode: string,
+  discountPercent: number,
+): string {
+  return `
+    <div style="background:rgba(124,58,237,0.10);border:1px solid rgba(124,58,237,0.25);border-radius:8px;padding:20px;margin:0 0 16px;text-align:center">
+      <p style="margin:0 0 6px;font-size:13px;color:#a1a1aa">${copy.discountHeading}</p>
+      <p style="margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:22px;font-weight:700;letter-spacing:0.08em;color:#c084fc">${discountCode}</p>
+      <p style="margin:8px 0 0;font-size:13px;color:#d4d4d8">${copy.discountDetail(discountPercent)}</p>
+    </div>`;
+}
+
 export function renderWinBack(data: WinBackData): RenderedEmail {
-  const isVi = data.locale.startsWith('vi');
-  const name = data.ownerFullName;
-  const pricingUrl = `${BASE_URL}/${isVi ? 'vi' : 'en'}/pricing?utm_source=email&utm_campaign=winback&utm_medium=lifecycle`;
-  const hasDiscount = !!(data.discountCode && data.discountPercent);
+  const copy = data.locale.startsWith('vi') ? WIN_BACK_COPY.vi : WIN_BACK_COPY.en;
+  const pricingUrl = `${BASE_URL}/${copy.localeSegment}/pricing?utm_source=email&utm_campaign=winback&utm_medium=lifecycle`;
+  const hasDiscount = Boolean(data.discountCode && data.discountPercent);
 
   const subject = hasDiscount
-    ? isVi
-      ? `Quay lại Sophia với ${data.discountPercent}% off — chỉ tháng đầu`
-      : `Come back to Sophia — ${data.discountPercent}% off your first month`
-    : isVi
-      ? 'Chúng tôi nhớ bạn — Sophia có gì mới'
-      : "We miss you — what's new at Sophia";
-
-  const greeting = isVi ? `Xin chào ${name},` : `Hello ${name},`;
-  const intro = isVi
-    ? `Đã 60 ngày từ khi bạn rời Sophia AI Factory. Chúng tôi không gửi email lung tung — chỉ ping một lần để cập nhật những gì mới và xem bạn có muốn quay lại không.`
-    : `It's been 60 days since you left Sophia AI Factory. We don't spam — this is a single ping to share what's new and see if you'd like to come back.`;
-
-  const updatesTitle = isVi ? 'Cập nhật từ khi bạn rời:' : 'Since you left:';
-  const updates = isVi
-    ? [
-        'Affiliate engine — kiếm 30% recurring khi giới thiệu creator',
-        'Multi-channel publishing — TikTok, YouTube, Telegram',
-        'Voice library mở rộng — 10+ giọng đọc preset',
-        'Thanh toán fiat qua Stripe Connect (USDT vẫn instant)',
-      ]
-    : [
-        'Affiliate engine — earn 30% recurring on creator referrals',
-        'Multi-channel publishing — TikTok, YouTube, Telegram',
-        'Expanded voice library — 10+ voice presets',
-        'Fiat payouts via Stripe Connect (USDT still instant)',
-      ];
+    ? copy.discountSubject(data.discountPercent as number)
+    : copy.defaultSubject;
 
   const discountBlock = hasDiscount
-    ? `
-    <div style="background:rgba(124,58,237,0.10);border:1px solid rgba(124,58,237,0.25);border-radius:8px;padding:20px;margin:0 0 16px;text-align:center">
-      <p style="margin:0 0 6px;font-size:13px;color:#a1a1aa">${isVi ? 'Mã giảm giá đặc biệt:' : 'Your special code:'}</p>
-      <p style="margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:22px;font-weight:700;letter-spacing:0.08em;color:#c084fc">${data.discountCode}</p>
-      <p style="margin:8px 0 0;font-size:13px;color:#d4d4d8">${isVi ? `${data.discountPercent}% off tháng đầu — áp dụng tại checkout` : `${data.discountPercent}% off your first month — apply at checkout`}</p>
-    </div>`
+    ? buildDiscountBlock(copy, data.discountCode as string, data.discountPercent as number)
     : '';
 
-  const ctaLabel = isVi ? 'Xem Lại Pricing' : 'See Pricing';
-  const noThanks = isVi
-    ? 'Không quan tâm? Bạn có thể bỏ qua email này — chúng tôi không spam thêm.'
-    : "Not interested? Feel free to ignore — we won't keep emailing you.";
-
-  const cancelledMeta = isVi
-    ? `Tài khoản hủy: ${data.cancelledAt}.`
-    : `Subscription cancelled on ${data.cancelledAt}.`;
-
   const content = `
-    <p style="margin:0 0 16px">${greeting}</p>
-    <p style="margin:0 0 24px;line-height:1.6">${intro}</p>
-    <p style="font-size:13px;color:#a1a1aa;margin:0 0 8px"><strong>${updatesTitle}</strong></p>
+    <p style="margin:0 0 16px">${copy.greeting(data.ownerFullName)}</p>
+    <p style="margin:0 0 24px;line-height:1.6">${copy.intro}</p>
+    <p style="font-size:13px;color:#a1a1aa;margin:0 0 8px"><strong>${copy.updatesTitle}</strong></p>
     <ul style="color:#d4d4d8;font-size:13px;padding-left:20px;margin:0 0 20px;line-height:2">
-      ${updates.map((s) => `<li>${s}</li>`).join('')}
+      ${copy.updates.map((s) => `<li>${s}</li>`).join('')}
     </ul>
     ${discountBlock}
-    ${ctaButton(ctaLabel, pricingUrl, 'linear-gradient(135deg,#7c3aed,#06b6d4)')}
+    ${ctaButton(copy.ctaLabel, pricingUrl, 'linear-gradient(135deg,#7c3aed,#06b6d4)')}
     <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:24px 0">
-    <p style="color:#71717a;font-size:12px;margin:0 0 4px">${cancelledMeta}</p>
-    <p style="color:#71717a;font-size:12px;margin:0">${noThanks}</p>`;
+    <p style="color:#71717a;font-size:12px;margin:0 0 4px">${copy.cancelledMeta(data.cancelledAt)}</p>
+    <p style="color:#71717a;font-size:12px;margin:0">${copy.noThanks}</p>`;
 
   const html = htmlWrapper(content, 'rgba(124,58,237,0.10)');
   return { html, text: htmlToText(html), subject };

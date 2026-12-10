@@ -68,6 +68,79 @@ function unwrapOkErrorForParser(
   return raw;
 }
 
+type ParsedCreatorInfo = ReturnType<typeof parseCreatorInfoResponse>;
+
+function buildCreatorInfoUnavailableEvaluation(
+  verifiedDate: string,
+  err: unknown,
+): PreflightEvaluation {
+  const reason =
+    err instanceof CreatorInfoUnavailableError
+      ? err.reason
+      : 'creator_info_parse_failed';
+  const failedSnapshot: PlatformCapabilitySnapshot = {
+    platform: 'tiktok',
+    capabilityStatus: 'RESTRICTED',
+    verifiedDate,
+    isAuditedApp: false,
+    allowedPrivacyOptions: [],
+    maxVideoDurationSec: 0,
+    commentDisabled: true,
+    duetDisabled: true,
+    stitchDisabled: true,
+    dailyPublishLimit: 5,
+    dailyPublishUsed: 0,
+    requiredScopes: ['video.publish', 'video.upload'],
+    warnings: [],
+    blockReasons: [`TIKTOK_CREATOR_INFO_UNAVAILABLE:${reason}`],
+  };
+  return {
+    passed: false,
+    snapshot: failedSnapshot,
+    blockReasons: failedSnapshot.blockReasons,
+    warnings: [],
+  };
+}
+
+function collectTikTokComplianceBlockReasons(
+  payload: PreflightContext['payload'],
+  parsed: ParsedCreatorInfo,
+): string[] {
+  const tt = payload.compliance.tiktok;
+  if (!tt) {
+    return ['TIKTOK_COMPLIANCE_FIELDS_REQUIRED'];
+  }
+
+  const blockReasons: string[] = [];
+  if (tt.privacyLevel === null) {
+    blockReasons.push('TIKTOK_PRIVACY_EXPLICIT_SELECTION_REQUIRED');
+  } else if (
+    !parsed.availablePrivacyLevels.includes(
+      tt.privacyLevel as 'PUBLIC_TO_EVERYONE' | 'MUTUAL_FOLLOW_FRIENDS' | 'SELF_ONLY',
+    ) &&
+    !tt.useDraftInboxFallback
+  ) {
+    blockReasons.push('TIKTOK_UNAUDITED_CLIENT_CAN_ONLY_POST_TO_PRIVATE_ACCOUNTS');
+  }
+
+  if (payload.mediaDurationSec > parsed.maxVideoDurationSeconds) {
+    blockReasons.push('TIKTOK_VIDEO_DURATION_EXCEEDS_CREATOR_MAX');
+  }
+  if (tt.commercialContentToggle && !tt.brandOrganicToggle && !tt.brandContentToggle) {
+    blockReasons.push('TIKTOK_COMMERCIAL_DISCLOSURE_OPTION_REQUIRED');
+  }
+  if (tt.brandContentToggle && tt.privacyLevel === 'SELF_ONLY') {
+    blockReasons.push('TIKTOK_BRANDED_CONTENT_FORBIDDEN_WITH_SELF_ONLY');
+  }
+  if (!tt.musicUsageConfirmed) {
+    blockReasons.push('TIKTOK_MUSIC_USAGE_CONFIRMATION_REQUIRED');
+  }
+  if (tt.brandContentToggle && !tt.brandedContentPolicyConfirmed) {
+    blockReasons.push('TIKTOK_BRANDED_CONTENT_POLICY_CONFIRMATION_REQUIRED');
+  }
+  return blockReasons;
+}
+
 export const tiktokMockAdapter: PublishGateAdapter = {
   platform: 'tiktok',
   mode: 'MOCK_ONLY',
@@ -75,7 +148,6 @@ export const tiktokMockAdapter: PublishGateAdapter = {
   preflight(ctx: PreflightContext): PreflightEvaluation {
     const { payload, failureInjection } = ctx;
     const verifiedDate = ctx.verifiedDate ?? G1_VERIFIED_DATE;
-    const blockReasons: string[] = [];
     const warnings: string[] = [];
 
     const rawFixture = buildFixtureCreatorInfoResponse(
@@ -83,36 +155,11 @@ export const tiktokMockAdapter: PublishGateAdapter = {
       failureInjection,
     );
 
-    let parsed;
+    let parsed: ParsedCreatorInfo;
     try {
       parsed = parseCreatorInfoResponse(unwrapOkErrorForParser(rawFixture));
     } catch (err) {
-      const reason =
-        err instanceof CreatorInfoUnavailableError
-          ? err.reason
-          : 'creator_info_parse_failed';
-      const failedSnapshot: PlatformCapabilitySnapshot = {
-        platform: 'tiktok',
-        capabilityStatus: 'RESTRICTED',
-        verifiedDate,
-        isAuditedApp: false,
-        allowedPrivacyOptions: [],
-        maxVideoDurationSec: 0,
-        commentDisabled: true,
-        duetDisabled: true,
-        stitchDisabled: true,
-        dailyPublishLimit: 5,
-        dailyPublishUsed: 0,
-        requiredScopes: ['video.publish', 'video.upload'],
-        warnings: [],
-        blockReasons: [`TIKTOK_CREATOR_INFO_UNAVAILABLE:${reason}`],
-      };
-      return {
-        passed: false,
-        snapshot: failedSnapshot,
-        blockReasons: failedSnapshot.blockReasons,
-        warnings: [],
-      };
+      return buildCreatorInfoUnavailableEvaluation(verifiedDate, err);
     }
 
     const isAuditedApp = parsed.publiclyPublishable;
@@ -121,40 +168,7 @@ export const tiktokMockAdapter: PublishGateAdapter = {
     }
 
     const tt = payload.compliance.tiktok;
-    if (!tt) {
-      blockReasons.push('TIKTOK_COMPLIANCE_FIELDS_REQUIRED');
-    } else {
-      if (tt.privacyLevel === null) {
-        blockReasons.push('TIKTOK_PRIVACY_EXPLICIT_SELECTION_REQUIRED');
-      } else if (
-        !parsed.availablePrivacyLevels.includes(
-          tt.privacyLevel as 'PUBLIC_TO_EVERYONE' | 'MUTUAL_FOLLOW_FRIENDS' | 'SELF_ONLY',
-        ) &&
-        !tt.useDraftInboxFallback
-      ) {
-        blockReasons.push('TIKTOK_UNAUDITED_CLIENT_CAN_ONLY_POST_TO_PRIVATE_ACCOUNTS');
-      }
-
-      if (payload.mediaDurationSec > parsed.maxVideoDurationSeconds) {
-        blockReasons.push('TIKTOK_VIDEO_DURATION_EXCEEDS_CREATOR_MAX');
-      }
-
-      if (tt.commercialContentToggle && !tt.brandOrganicToggle && !tt.brandContentToggle) {
-        blockReasons.push('TIKTOK_COMMERCIAL_DISCLOSURE_OPTION_REQUIRED');
-      }
-
-      if (tt.brandContentToggle && tt.privacyLevel === 'SELF_ONLY') {
-        blockReasons.push('TIKTOK_BRANDED_CONTENT_FORBIDDEN_WITH_SELF_ONLY');
-      }
-
-      if (!tt.musicUsageConfirmed) {
-        blockReasons.push('TIKTOK_MUSIC_USAGE_CONFIRMATION_REQUIRED');
-      }
-
-      if (tt.brandContentToggle && !tt.brandedContentPolicyConfirmed) {
-        blockReasons.push('TIKTOK_BRANDED_CONTENT_POLICY_CONFIRMATION_REQUIRED');
-      }
-    }
+    const blockReasons = collectTikTokComplianceBlockReasons(payload, parsed);
 
     const snapshot: PlatformCapabilitySnapshot = {
       platform: 'tiktok',

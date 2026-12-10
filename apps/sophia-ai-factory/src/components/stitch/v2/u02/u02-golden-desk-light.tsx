@@ -3,6 +3,100 @@
 import { Link } from '@/navigation';
 import type { U02GoldenViewProps } from './u02-contract';
 
+interface U02DeskLightHeaderProps {
+  content: U02GoldenViewProps['content'];
+  isVi: boolean;
+  onSwitchLocale: U02GoldenViewProps['onSwitchLocale'];
+  onToggleTheme: U02GoldenViewProps['onToggleTheme'];
+}
+
+function U02DeskLightHeader({
+  content,
+  isVi,
+  onSwitchLocale,
+  onToggleTheme,
+}: U02DeskLightHeaderProps) {
+  return (
+    <header className="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+      <div className="h-16 max-w-7xl mx-auto px-6 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-6">
+          <Link className="flex items-center gap-2.5 shrink-0" href="/">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              alt="Sophia AI Factory Logo"
+              className="h-8 w-auto object-contain"
+              src="/stitch/m01/logo-light.png"
+            />
+            <span className="font-headline text-lg font-bold text-primary tracking-tight">
+              {content.brandTitle}
+            </span>
+          </Link>
+          <nav aria-label="Primary" className="hidden md:flex items-center gap-2">
+            {content.navLinks.map((item) => (
+              <Link
+                key={item.id}
+                className="text-sm text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1.5 rounded-lg"
+                href={item.href}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div
+            aria-label="Language Selector"
+            className="flex items-center bg-surface-container-high rounded-full p-1 font-mono text-xs"
+          >
+            <button
+              aria-pressed={!isVi}
+              className={
+                !isVi
+                  ? 'min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-full bg-primary text-on-primary transition-colors'
+                  : 'min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface transition-colors'
+              }
+              onClick={() => onSwitchLocale('en')}
+              type="button"
+            >
+              EN
+            </button>
+            <button
+              aria-pressed={isVi}
+              className={
+                isVi
+                  ? 'min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-full bg-primary text-on-primary transition-colors'
+                  : 'min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface transition-colors'
+              }
+              onClick={() => onSwitchLocale('vi')}
+              type="button"
+            >
+              VI
+            </button>
+          </div>
+
+          <button
+            aria-label={content.toggleThemeLabel}
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors"
+            data-testid="u02-theme-toggle"
+            onClick={onToggleTheme}
+            type="button"
+          >
+            <span className="material-symbols-outlined text-[18px]">dark_mode</span>
+          </button>
+
+          <Link
+            className="bg-primary text-on-primary px-5 py-2 rounded-full font-mono text-xs font-medium hover:opacity-95 transition-all"
+            href="/login"
+          >
+            {content.signInLabel}
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
 export function U02GoldenDeskLight({
   content,
   onSwitchLocale,
@@ -17,83 +111,12 @@ export function U02GoldenDeskLight({
       data-stitch-envelope="mkt-light"
       data-stitch-variant="U02_DESK_LIGHT"
     >
-      <header className="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-        <div className="h-16 max-w-7xl mx-auto px-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
-            <Link className="flex items-center gap-2.5 shrink-0" href="/">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                alt="Sophia AI Factory Logo"
-                className="h-8 w-auto object-contain"
-                src="/stitch/m01/logo-light.png"
-              />
-              <span className="font-headline text-lg font-bold text-primary tracking-tight">
-                {content.brandTitle}
-              </span>
-            </Link>
-            <nav aria-label="Primary" className="hidden md:flex items-center gap-2">
-              {content.navLinks.map((item) => (
-                <Link
-                  key={item.id}
-                  className="text-sm text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1.5 rounded-lg"
-                  href={item.href}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div
-              aria-label="Language Selector"
-              className="flex items-center bg-surface-container-high rounded-full p-1 font-mono text-xs"
-            >
-              <button
-                aria-pressed={!isVi}
-                className={
-                  !isVi
-                    ? 'min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-full bg-primary text-on-primary transition-colors'
-                    : 'min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface transition-colors'
-                }
-                onClick={() => onSwitchLocale('en')}
-                type="button"
-              >
-                EN
-              </button>
-              <button
-                aria-pressed={isVi}
-                className={
-                  isVi
-                    ? 'min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-full bg-primary text-on-primary transition-colors'
-                    : 'min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface transition-colors'
-                }
-                onClick={() => onSwitchLocale('vi')}
-                type="button"
-              >
-                VI
-              </button>
-            </div>
-
-            <button
-              aria-label={content.toggleThemeLabel}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors"
-              data-testid="u02-theme-toggle"
-              onClick={onToggleTheme}
-              type="button"
-            >
-              <span className="material-symbols-outlined text-[18px]">dark_mode</span>
-            </button>
-
-            <Link
-              className="bg-primary text-on-primary px-5 py-2 rounded-full font-mono text-xs font-medium hover:opacity-95 transition-all"
-              href="/login"
-            >
-              {content.signInLabel}
-            </Link>
-          </div>
-        </div>
-      </header>
+      <U02DeskLightHeader
+        content={content}
+        isVi={isVi}
+        onSwitchLocale={onSwitchLocale}
+        onToggleTheme={onToggleTheme}
+      />
 
       <main
         className="w-full pt-16 bg-surface flex-1 flex flex-col"

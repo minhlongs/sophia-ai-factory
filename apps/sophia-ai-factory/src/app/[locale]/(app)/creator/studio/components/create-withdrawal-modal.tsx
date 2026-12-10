@@ -17,6 +17,52 @@ interface CreateWithdrawalModalProps {
   onSubmit: (e: React.FormEvent) => void;
 }
 
+function PayoutRailSelector({
+  isVi,
+  rail,
+  onSelect,
+}: {
+  isVi: boolean;
+  rail: WithdrawFormData['rail'];
+  onSelect: (rail: WithdrawFormData['rail']) => void;
+}) {
+  const railButtonClass = (active: boolean) =>
+    `p-3 rounded-lg border flex flex-col items-center gap-1.5 transition-all text-center ${
+      active
+        ? 'border-indigo-500 bg-indigo-500/10 text-indigo-300'
+        : 'border-zinc-700 bg-zinc-800/40 text-zinc-400 hover:border-zinc-600'
+    }`;
+
+  return (
+    <div>
+      <label className="block text-xs font-medium text-zinc-400 mb-2">
+        {isVi ? 'Chọn Cổng Nhận Tiền *' : 'Select Payout Rail *'}
+      </label>
+      <div className="grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={() => onSelect('USDT')}
+          className={railButtonClass(rail === 'USDT')}
+        >
+          <Coins className="h-5 w-5 text-cyan-400" />
+          <span className="font-semibold text-xs">USDT (TRC-20)</span>
+          <span className="text-[10px] text-zinc-500">{isVi ? 'Toàn Cầu / Web3' : 'Global / Web3'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSelect('VIETQR')}
+          className={railButtonClass(rail === 'VIETQR')}
+        >
+          <Building2 className="h-5 w-5 text-rose-400" />
+          <span className="font-semibold text-xs">VietQR (NAPAS 247)</span>
+          <span className="text-[10px] text-zinc-500">{isVi ? 'Ngân Hàng Nội Địa VN' : 'Vietnam Domestic Bank'}</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function CreateWithdrawalModal({
   isVi,
   isOpen,
@@ -28,6 +74,10 @@ export function CreateWithdrawalModal({
   onSubmit,
 }: CreateWithdrawalModalProps) {
   if (!isOpen) return null;
+
+  const submitLabel = submitting
+    ? isVi ? 'Đang gửi...' : 'Processing...'
+    : isVi ? 'Xác Nhận Rút' : 'Confirm Withdrawal';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
@@ -65,40 +115,11 @@ export function CreateWithdrawalModal({
             </span>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-zinc-400 mb-2">
-              {isVi ? 'Chọn Cổng Nhận Tiền *' : 'Select Payout Rail *'}
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => onChange({ ...formData, rail: 'USDT' })}
-                className={`p-3 rounded-lg border flex flex-col items-center gap-1.5 transition-all text-center ${
-                  formData.rail === 'USDT'
-                    ? 'border-indigo-500 bg-indigo-500/10 text-indigo-300'
-                    : 'border-zinc-700 bg-zinc-800/40 text-zinc-400 hover:border-zinc-600'
-                }`}
-              >
-                <Coins className="h-5 w-5 text-cyan-400" />
-                <span className="font-semibold text-xs">USDT (TRC-20)</span>
-                <span className="text-[10px] text-zinc-500">{isVi ? 'Toàn Cầu / Web3' : 'Global / Web3'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onChange({ ...formData, rail: 'VIETQR' })}
-                className={`p-3 rounded-lg border flex flex-col items-center gap-1.5 transition-all text-center ${
-                  formData.rail === 'VIETQR'
-                    ? 'border-indigo-500 bg-indigo-500/10 text-indigo-300'
-                    : 'border-zinc-700 bg-zinc-800/40 text-zinc-400 hover:border-zinc-600'
-                }`}
-              >
-                <Building2 className="h-5 w-5 text-rose-400" />
-                <span className="font-semibold text-xs">VietQR (NAPAS 247)</span>
-                <span className="text-[10px] text-zinc-500">{isVi ? 'Ngân Hàng Nội Địa VN' : 'Vietnam Domestic Bank'}</span>
-              </button>
-            </div>
-          </div>
+          <PayoutRailSelector
+            isVi={isVi}
+            rail={formData.rail}
+            onSelect={(rail) => onChange({ ...formData, rail })}
+          />
 
           <WithdrawalRailDestinationFields isVi={isVi} formData={formData} onChange={onChange} />
 
@@ -115,9 +136,7 @@ export function CreateWithdrawalModal({
               disabled={submitting}
               className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium disabled:opacity-50"
             >
-              {submitting
-                ? isVi ? 'Đang gửi...' : 'Processing...'
-                : isVi ? 'Xác Nhận Rút' : 'Confirm Withdrawal'}
+              {submitLabel}
             </button>
           </div>
         </form>

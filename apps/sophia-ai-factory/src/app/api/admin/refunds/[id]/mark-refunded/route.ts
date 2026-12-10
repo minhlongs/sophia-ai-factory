@@ -24,6 +24,16 @@ import {
 
 export const dynamic = 'force-dynamic'
 
+function mapProcessRefundError(error: { code: string; message: string }): NextResponse {
+  if (error.code === 'DUPLICATE_REFUND') {
+    return NextResponse.json({ error: 'Already refunded' }, { status: 409 })
+  }
+  if (error.code === 'NOT_FOUND') {
+    return NextResponse.json({ error: 'Refund request not found' }, { status: 404 })
+  }
+  return NextResponse.json({ error: error.message, code: error.code }, { status: 500 })
+}
+
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
@@ -75,13 +85,7 @@ export async function POST(
     })
 
     if (!result.ok) {
-      if (result.error.code === 'DUPLICATE_REFUND') {
-        return NextResponse.json({ error: 'Already refunded' }, { status: 409 })
-      }
-      if (result.error.code === 'NOT_FOUND') {
-        return NextResponse.json({ error: 'Refund request not found' }, { status: 404 })
-      }
-      return NextResponse.json({ error: result.error.message, code: result.error.code }, { status: 500 })
+      return mapProcessRefundError(result.error)
     }
 
     await runPostRefundSideEffects({

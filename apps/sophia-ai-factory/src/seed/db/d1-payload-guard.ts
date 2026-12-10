@@ -25,23 +25,17 @@ export interface D1PayloadViolation {
 
 function findBase64MediaField(value: unknown, path = 'root'): string | null {
   if (typeof value === 'string') {
-    if (BASE64_MEDIA_DATA_URI_REGEX.test(value.trim())) {
-      return path;
-    }
-    return null;
+    return BASE64_MEDIA_DATA_URI_REGEX.test(value.trim()) ? path : null;
   }
-  if (Array.isArray(value)) {
-    for (let i = 0; i < value.length; i++) {
-      const hit = findBase64MediaField(value[i], `${path}[${i}]`);
-      if (hit) return hit;
-    }
-    return null;
-  }
-  if (value !== null && typeof value === 'object') {
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      const hit = findBase64MediaField(v, `${path}.${k}`);
-      if (hit) return hit;
-    }
+  if (!value || typeof value !== 'object') return null;
+
+  const entries: Array<[string, unknown]> = Array.isArray(value)
+    ? value.map((item, i) => [`${path}[${i}]`, item])
+    : Object.entries(value as Record<string, unknown>).map(([k, v]) => [`${path}.${k}`, v]);
+
+  for (const [childPath, childVal] of entries) {
+    const hit = findBase64MediaField(childVal, childPath);
+    if (hit) return hit;
   }
   return null;
 }

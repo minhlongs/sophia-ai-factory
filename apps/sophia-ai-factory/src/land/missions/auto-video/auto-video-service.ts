@@ -22,6 +22,55 @@ import {
   markMissionSucceeded,
 } from './auto-video-persistence';
 
+function resolveMissionStatus(
+  video: AutoVideoMissionResult['video'],
+  publish: AutoVideoMissionResult['publish'],
+): {
+  status: AutoVideoMissionResult['status'];
+  blockReason?: AutoVideoMissionResult['blockReason'];
+} {
+  const publishIncomplete = Boolean(publish && ('skipped' in publish || 'failed' in publish));
+  if (!video?.videoId) {
+    return { status: 'blocked', blockReason: 'NO_BYOK' };
+  }
+  if (publishIncomplete) {
+    return { status: 'blocked', blockReason: 'PUBLISH_FAILED' };
+  }
+  if (video.status !== 'completed') {
+    // A submitted HeyGen job is a queued render, not a finished video.
+    return { status: 'render_queued' };
+  }
+  return { status: 'succeeded' };
+}
+
+async function persistMissionOutcome(
+  missionId: string,
+  result: AutoVideoMissionResult,
+): Promise<void> {
+  if (result.status === 'succeeded') {
+    await markMissionSucceeded(missionId, result);
+  } else if (result.status === 'render_queued') {
+    await markMissionInProgress(missionId, result);
+  } else {
+    await markMissionBlocked(missionId, result.blockReason ?? 'UNKNOWN', result);
+  }
+}
+
+async function recordAndRethrowMissionError(
+  err: unknown,
+  missionId: string,
+): Promise<never> {
+  if (err instanceof AutoVideoMissionError) {
+    if (err.missionId) {
+      await markMissionFailed(err.missionId, err.code, err.message);
+    }
+    throw err;
+  }
+  const msg = err instanceof Error ? err.message : String(err);
+  await markMissionFailed(missionId, 'PERSIST_FAILED', msg);
+  throw new AutoVideoMissionError('PERSIST_FAILED', msg, missionId);
+}
+
 /** End-to-end autonomous mission. Persists progress; throws AutoVideoMissionError on any failure. */
 export async function runAutoVideoMission(
   input: AutoVideoMissionInput,
@@ -54,35 +103,15 @@ export async function runAutoVideoMission(
     const description = await buildMissionDescription(input, script.primary.body, missionId);
 
     // Step 4: Optional HeyGen video render submit
-    const video = await submitMissionVideo(
-      input,
-      script.primary.body,
-      script.primary.suggestedTitles[0] ?? input.topic,
-      missionId,
-    );
+    const title = script.primary.suggestedTitles[0] ?? input.topic;
+    const video = await submitMissionVideo(input, script.primary.body, title, missionId);
 
     // Step 5: Optional publish schedule. Caption keeps the approved affiliate
     // link from the description when one is present; a title alone is not a CTA.
-    const title = script.primary.suggestedTitles[0] ?? input.topic;
     const caption = description.body.includes('http') ? `${title}\n\n${description.body}` : title;
     const publish = await scheduleMissionPublish(input, video, caption, missionId);
 
-    const publishIncomplete = Boolean(
-      publish && ('skipped' in publish || 'failed' in publish),
-    );
-    let status: AutoVideoMissionResult['status'] = 'succeeded';
-    let blockReason: AutoVideoMissionResult['blockReason'];
-    if (!video?.videoId) {
-      status = 'blocked';
-      blockReason = 'NO_BYOK';
-    } else if (publishIncomplete) {
-      status = 'blocked';
-      blockReason = 'PUBLISH_FAILED';
-    } else if (video.status !== 'completed') {
-      // A submitted HeyGen job is a queued render, not a finished video.
-      status = 'render_queued';
-    }
-
+    const { status, blockReason } = resolveMissionStatus(video, publish);
     const result: AutoVideoMissionResult = {
       missionId,
       script,
@@ -93,23 +122,9 @@ export async function runAutoVideoMission(
       ...(blockReason ? { blockReason } : {}),
     };
 
-    if (status === 'succeeded') {
-      await markMissionSucceeded(missionId, result);
-    } else if (status === 'render_queued') {
-      await markMissionInProgress(missionId, result);
-    } else {
-      await markMissionBlocked(missionId, blockReason ?? 'UNKNOWN', result);
-    }
+    await persistMissionOutcome(missionId, result);
     return result;
   } catch (err) {
-    if (err instanceof AutoVideoMissionError) {
-      if (err.missionId) {
-        await markMissionFailed(err.missionId, err.code, err.message);
-      }
-      throw err;
-    }
-    const msg = err instanceof Error ? err.message : String(err);
-    await markMissionFailed(missionId, 'PERSIST_FAILED', msg);
-    throw new AutoVideoMissionError('PERSIST_FAILED', msg, missionId);
+    return recordAndRethrowMissionError(err, missionId);
   }
 }

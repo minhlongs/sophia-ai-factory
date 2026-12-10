@@ -22,6 +22,66 @@ export function resolveRecordCostStatus(rec: ConvergenceLedgerRecord): CostMeasu
   return 'measured';
 }
 
+interface EconomicsAccumulator {
+  totalActualCostUsd: number;
+  totalRetryCostUsd: number;
+  verifiedJobsCount: number;
+  knownCostVerifiedJobsCount: number;
+  acceptedJobsCount: number;
+  knownCostAcceptedArtifactsCount: number;
+  executedJobsCount: number;
+  unknownCostJobsCount: number;
+  hasEstimatedCost: boolean;
+}
+
+function safeRatio(numerator: number, denominator: number): number {
+  return denominator > 0 ? roundMetric(numerator / denominator) : 0;
+}
+
+function accumulateLedgerRecord(acc: EconomicsAccumulator, rec: ConvergenceLedgerRecord): void {
+  const status = resolveRecordCostStatus(rec);
+  const isUnknownCost = status === 'unknown';
+  if (isUnknownCost) acc.unknownCostJobsCount += 1;
+  if (status === 'estimated') acc.hasEstimatedCost = true;
+
+  if (!isUnknownCost) {
+    acc.totalActualCostUsd += Math.max(0, rec.actualCostUsd || 0);
+    acc.totalRetryCostUsd += Math.max(0, rec.retryCostUsd || 0);
+  }
+
+  if (rec.executionOutcome !== 'pending') {
+    acc.executedJobsCount += 1;
+  }
+
+  const isVerified =
+    rec.verificationOutcome === 'verified' && rec.verificationReport.hasVerifiedMedia;
+  if (!isVerified) return;
+
+  acc.verifiedJobsCount += 1;
+  if (!isUnknownCost) acc.knownCostVerifiedJobsCount += 1;
+
+  if (rec.businessOutcome === 'accepted') {
+    acc.acceptedJobsCount += 1;
+    if (!isUnknownCost) {
+      const verifiedArtifacts = rec.artifactManifest.filter((a) => a.verified).length;
+      acc.knownCostAcceptedArtifactsCount += Math.max(1, verifiedArtifacts);
+    }
+  }
+}
+
+function resolveCostStatusFields(
+  unknownCostJobsCount: number,
+  hasEstimatedCost: boolean,
+): Partial<Pick<UnitEconomicsSummary, 'unknownCostJobsCount' | 'costStatus'>> {
+  if (unknownCostJobsCount > 0) {
+    return { unknownCostJobsCount, costStatus: 'unknown' as const };
+  }
+  if (hasEstimatedCost) {
+    return { costStatus: 'estimated' as const };
+  }
+  return {};
+}
+
 export function calculateUnitEconomics(records: ConvergenceLedgerRecord[]): UnitEconomicsSummary {
   if (records.length === 0) {
     return {
@@ -33,74 +93,30 @@ export function calculateUnitEconomics(records: ConvergenceLedgerRecord[]): Unit
     };
   }
 
-  let totalActualCostUsd = 0;
-  let totalRetryCostUsd = 0;
-  let verifiedJobsCount = 0;
-  let knownCostVerifiedJobsCount = 0;
-  let acceptedJobsCount = 0;
-  let knownCostAcceptedArtifactsCount = 0;
-  let executedJobsCount = 0;
-  let unknownCostJobsCount = 0;
-  let hasEstimatedCost = false;
+  const acc: EconomicsAccumulator = {
+    totalActualCostUsd: 0,
+    totalRetryCostUsd: 0,
+    verifiedJobsCount: 0,
+    knownCostVerifiedJobsCount: 0,
+    acceptedJobsCount: 0,
+    knownCostAcceptedArtifactsCount: 0,
+    executedJobsCount: 0,
+    unknownCostJobsCount: 0,
+    hasEstimatedCost: false,
+  };
 
   for (const rec of records) {
-    const status = resolveRecordCostStatus(rec);
-    const isUnknownCost = status === 'unknown';
-    if (isUnknownCost) unknownCostJobsCount += 1;
-    if (status === 'estimated') hasEstimatedCost = true;
-
-    const actual = isUnknownCost ? 0 : Math.max(0, rec.actualCostUsd || 0);
-    const retry = isUnknownCost ? 0 : Math.max(0, rec.retryCostUsd || 0);
-    totalActualCostUsd += actual;
-    totalRetryCostUsd += retry;
-
-    if (rec.executionOutcome !== 'pending') {
-      executedJobsCount += 1;
-    }
-
-    const isVerified =
-      rec.verificationOutcome === 'verified' && rec.verificationReport.hasVerifiedMedia;
-    if (isVerified) {
-      verifiedJobsCount += 1;
-      if (!isUnknownCost) knownCostVerifiedJobsCount += 1;
-    }
-
-    if (isVerified && rec.businessOutcome === 'accepted') {
-      acceptedJobsCount += 1;
-      if (!isUnknownCost) {
-        const verifiedArtifacts = rec.artifactManifest.filter((a) => a.verified).length;
-        knownCostAcceptedArtifactsCount += verifiedArtifacts > 0 ? verifiedArtifacts : 1;
-      }
-    }
+    accumulateLedgerRecord(acc, rec);
   }
 
-  const totalSpendUsd = totalActualCostUsd + totalRetryCostUsd;
-
-  const costPerVerifiedJob =
-    knownCostVerifiedJobsCount > 0 ? roundMetric(totalSpendUsd / knownCostVerifiedJobsCount) : 0;
-
-  const costPerAcceptedArtifact =
-    knownCostAcceptedArtifactsCount > 0 ? roundMetric(totalSpendUsd / knownCostAcceptedArtifactsCount) : 0;
-
-  const verificationYield =
-    executedJobsCount > 0 ? roundMetric(verifiedJobsCount / executedJobsCount) : 0;
-
-  const businessAcceptanceYield =
-    verifiedJobsCount > 0 ? roundMetric(acceptedJobsCount / verifiedJobsCount) : 0;
-
-  const retryOverhead =
-    totalSpendUsd > 0 ? roundMetric(totalRetryCostUsd / totalSpendUsd) : 0;
+  const totalSpendUsd = acc.totalActualCostUsd + acc.totalRetryCostUsd;
 
   return {
-    costPerVerifiedJob,
-    costPerAcceptedArtifact,
-    verificationYield,
-    businessAcceptanceYield,
-    retryOverhead,
-    ...(unknownCostJobsCount > 0
-      ? { unknownCostJobsCount, costStatus: 'unknown' as const }
-      : hasEstimatedCost
-        ? { costStatus: 'estimated' as const }
-        : {}),
+    costPerVerifiedJob: safeRatio(totalSpendUsd, acc.knownCostVerifiedJobsCount),
+    costPerAcceptedArtifact: safeRatio(totalSpendUsd, acc.knownCostAcceptedArtifactsCount),
+    verificationYield: safeRatio(acc.verifiedJobsCount, acc.executedJobsCount),
+    businessAcceptanceYield: safeRatio(acc.acceptedJobsCount, acc.verifiedJobsCount),
+    retryOverhead: safeRatio(acc.totalRetryCostUsd, totalSpendUsd),
+    ...resolveCostStatusFields(acc.unknownCostJobsCount, acc.hasEstimatedCost),
   };
 }

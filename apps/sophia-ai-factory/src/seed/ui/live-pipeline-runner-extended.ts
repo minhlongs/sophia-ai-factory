@@ -36,20 +36,61 @@ function formatSrtTimestamp(totalMs: number): string {
   return `${hours}:${mins}:${secs},${ms}`;
 }
 
-/**
- * Evaluates the 12 extended engines in `SOPHIA_STUDIO_CAPABILITIES`.
- * Returns `null` if `engineId` is not one of the 12 extended engines.
- */
-export function evaluateExtendedEngineLive(
-  engineId: string,
+type ExtendedEngineEvaluator = (
   input: LivePipelineInput,
   elapsed: () => number,
-): EngineLiveTelemetry | null {
-  if (engineId === 'schema-aligned-repair') {
+) => EngineLiveTelemetry;
+
+interface StaticWarningSpec {
+  readonly metricOutput: string;
+  readonly vi: string;
+  readonly en: string;
+}
+
+const STATIC_WARNING_ENGINES: Record<string, StaticWarningSpec> = {
+  'capi-webhook-verifier': {
+    metricOutput: 'INTERNAL_ONLY • Webhook boundary',
+    vi: 'INTERNAL_ONLY: Xác thực chữ ký HMAC webhook/CAPI chỉ chạy phía máy chủ khi nhận sự kiện thật.',
+    en: 'INTERNAL_ONLY: HMAC webhook & CAPI signature verification executes server-side on live inbound events.',
+  },
+  'concierge-funnel-fsm': {
+    metricOutput: 'EXTERNAL_DEPENDENCY_REQUIRED',
+    vi: 'EXTERNAL_DEPENDENCY_REQUIRED: Phễu Telegram @Sophia_Bbot cần sự kiện webhook thật (không tự gửi tin nhắn).',
+    en: 'EXTERNAL_DEPENDENCY_REQUIRED: Telegram @Sophia_Bbot concierge FSM requires live webhook events (no unsolicited sends).',
+  },
+  'cookieless-attribution': {
+    metricOutput: 'INSUFFICIENT_DATA • 0 live clicks',
+    vi: 'INSUFFICIENT_DATA: Cần dữ liệu click rút gọn & postback thật từ D1 để ghi nhận chuyển đổi không cookie.',
+    en: 'INSUFFICIENT_DATA: Requires verified first-party redirect clicks and postbacks in D1 (zero synthetic clicks).',
+  },
+  'offer-drift-detector': {
+    metricOutput: 'EXTERNAL_DEPENDENCY_REQUIRED',
+    vi: 'EXTERNAL_DEPENDENCY_REQUIRED: Phát hiện biến động offer cần ảnh chụp trạng thái mạng affiliate trực tiếp.',
+    en: 'EXTERNAL_DEPENDENCY_REQUIRED: Offer drift detection requires live affiliate network endpoint snapshots.',
+  },
+  'comment-to-dm-fsm': {
+    metricOutput: 'EXTERNAL_DEPENDENCY_REQUIRED',
+    vi: 'EXTERNAL_DEPENDENCY_REQUIRED: Luồng bình luận sang DM cần webhook nền tảng được cấp quyền (không tự gửi DM).',
+    en: 'EXTERNAL_DEPENDENCY_REQUIRED: Comment-to-DM FSM requires authorized platform comment webhooks (no unsolicited DMs).',
+  },
+  'byok-key-rotation': {
+    metricOutput: 'INTERNAL_ONLY • Vault protected',
+    vi: 'INTERNAL_ONLY: Xoay vòng khóa BYOK chỉ thực hiện chủ động trong Setup Wizard — không tự xoay khi xem trước.',
+    en: 'INTERNAL_ONLY: BYOK key rotation is a protected Setup Wizard vault action — never auto-rotated in preview.',
+  },
+  'byok-fallback-router': {
+    metricOutput: 'INTERNAL_ONLY • Live inference',
+    vi: 'INTERNAL_ONLY: Bộ định tuyến dự phòng BYOK đánh giá sức khỏe nhà cung cấp khi gọi AI thật (không probe khóa).',
+    en: 'INTERNAL_ONLY: BYOK fallback router evaluates live provider health during real inference calls (no preview probing).',
+  },
+};
+
+const DYNAMIC_EXTENDED_EVALUATORS: Record<string, ExtendedEngineEvaluator> = {
+  'schema-aligned-repair': (input, elapsed) => {
     const samplePayload = `\`\`\`json\n{"script": ${JSON.stringify(input.script.slice(0, 160))}, "platform": ${JSON.stringify(input.platform)},}\n\`\`\``;
     const res = parseLlmJsonWithRepair(samplePayload);
     return {
-      engineId,
+      engineId: 'schema-aligned-repair',
       state: res.ok ? 'passed' : 'blocked',
       metricOutput: res.ok ? (res.repaired ? 'Repaired • Valid JSON' : 'Valid JSON') : 'Repair Failed',
       detail: {
@@ -62,14 +103,14 @@ export function evaluateExtendedEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'autogeo-citation-rules') {
+  'autogeo-citation-rules': (input, elapsed) => {
     const locale = input.country === 'VN' ? 'vi' : 'en';
     const promptInstruction = buildAutoGeoPromptInstruction(locale);
     const hasQuantifiedFact = /\d+%|\$\d+|\d+\s*(s|sec|seconds|giây|ngày|days)/i.test(input.script);
     return {
-      engineId,
+      engineId: 'autogeo-citation-rules',
       state: hasQuantifiedFact ? 'passed' : 'warning',
       metricOutput: `${AUTOGEO_CITATION_RULES.length} rules • ${hasQuantifiedFact ? 'Fact-backed' : 'Add stat'}`,
       detail: {
@@ -82,9 +123,9 @@ export function evaluateExtendedEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'timeline-isolated-srt') {
+  'timeline-isolated-srt': (input, elapsed) => {
     const sentences = input.script
       .split(/[.!?]+/)
       .map((s) => s.trim())
@@ -101,7 +142,7 @@ export function evaluateExtendedEngineLive(
     const reassembled = reassembleLocalizedSubtitle(isolated, isolated.contentLines);
     const intact = isolated.contentLines.length === lines.length && reassembled.includes('-->');
     return {
-      engineId,
+      engineId: 'timeline-isolated-srt',
       state: intact ? 'passed' : 'blocked',
       metricOutput: `${isolated.contentLines.length} SRT cues • 0ms drift`,
       detail: {
@@ -114,17 +155,16 @@ export function evaluateExtendedEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'youtube-preflight-validator') {
+  'youtube-preflight-validator': (input, elapsed) => {
     const firstSentence = input.script.split(/[.!?]+/).map((s) => s.trim()).find(Boolean) ?? input.script;
-    const title = firstSentence.slice(0, 60);
     const res = validateYouTubeMetadataPreflight({
-      title,
+      title: firstSentence.slice(0, 60),
       description: input.script,
     });
     return {
-      engineId,
+      engineId: 'youtube-preflight-validator',
       state: res.valid ? (res.warnings.length === 0 ? 'passed' : 'warning') : 'blocked',
       metricOutput: `${res.titleChars}c title • ${res.descriptionUtf8Bytes}B`,
       detail: {
@@ -137,9 +177,9 @@ export function evaluateExtendedEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'kinetic-captions') {
+  'kinetic-captions': (input, elapsed) => {
     const tokens = input.script.trim().split(/\s+/).filter(Boolean);
     const wordTimings: WordTiming[] = tokens.map((text, index) => ({
       text,
@@ -149,7 +189,7 @@ export function evaluateExtendedEngineLive(
     const beats = chunkWordsIntoKineticBeats(wordTimings);
     const totalSec = ((tokens.length * 320) / 1000).toFixed(1);
     return {
-      engineId,
+      engineId: 'kinetic-captions',
       state: beats.length > 0 ? 'passed' : 'warning',
       metricOutput: `${beats.length} beats • ${totalSec}s`,
       detail: {
@@ -158,95 +198,34 @@ export function evaluateExtendedEngineLive(
       },
       durationMs: elapsed(),
     };
+  },
+};
+
+/**
+ * Evaluates the 12 extended engines in `SOPHIA_STUDIO_CAPABILITIES`.
+ * Returns `null` if `engineId` is not one of the 12 extended engines.
+ */
+export function evaluateExtendedEngineLive(
+  engineId: string,
+  input: LivePipelineInput,
+  elapsed: () => number,
+): EngineLiveTelemetry | null {
+  const dynamicEvaluator = Object.hasOwn(DYNAMIC_EXTENDED_EVALUATORS, engineId)
+    ? DYNAMIC_EXTENDED_EVALUATORS[engineId]
+    : undefined;
+  if (dynamicEvaluator) {
+    return dynamicEvaluator(input, elapsed);
   }
 
-  if (engineId === 'capi-webhook-verifier') {
+  const staticWarning = Object.hasOwn(STATIC_WARNING_ENGINES, engineId)
+    ? STATIC_WARNING_ENGINES[engineId]
+    : undefined;
+  if (staticWarning) {
     return {
       engineId,
       state: 'warning',
-      metricOutput: 'INTERNAL_ONLY • Webhook boundary',
-      detail: {
-        vi: 'INTERNAL_ONLY: Xác thực chữ ký HMAC webhook/CAPI chỉ chạy phía máy chủ khi nhận sự kiện thật.',
-        en: 'INTERNAL_ONLY: HMAC webhook & CAPI signature verification executes server-side on live inbound events.',
-      },
-      durationMs: elapsed(),
-    };
-  }
-
-  if (engineId === 'concierge-funnel-fsm') {
-    return {
-      engineId,
-      state: 'warning',
-      metricOutput: 'EXTERNAL_DEPENDENCY_REQUIRED',
-      detail: {
-        vi: 'EXTERNAL_DEPENDENCY_REQUIRED: Phễu Telegram @Sophia_Bbot cần sự kiện webhook thật (không tự gửi tin nhắn).',
-        en: 'EXTERNAL_DEPENDENCY_REQUIRED: Telegram @Sophia_Bbot concierge FSM requires live webhook events (no unsolicited sends).',
-      },
-      durationMs: elapsed(),
-    };
-  }
-
-  if (engineId === 'cookieless-attribution') {
-    return {
-      engineId,
-      state: 'warning',
-      metricOutput: 'INSUFFICIENT_DATA • 0 live clicks',
-      detail: {
-        vi: 'INSUFFICIENT_DATA: Cần dữ liệu click rút gọn & postback thật từ D1 để ghi nhận chuyển đổi không cookie.',
-        en: 'INSUFFICIENT_DATA: Requires verified first-party redirect clicks and postbacks in D1 (zero synthetic clicks).',
-      },
-      durationMs: elapsed(),
-    };
-  }
-
-  if (engineId === 'offer-drift-detector') {
-    return {
-      engineId,
-      state: 'warning',
-      metricOutput: 'EXTERNAL_DEPENDENCY_REQUIRED',
-      detail: {
-        vi: 'EXTERNAL_DEPENDENCY_REQUIRED: Phát hiện biến động offer cần ảnh chụp trạng thái mạng affiliate trực tiếp.',
-        en: 'EXTERNAL_DEPENDENCY_REQUIRED: Offer drift detection requires live affiliate network endpoint snapshots.',
-      },
-      durationMs: elapsed(),
-    };
-  }
-
-  if (engineId === 'comment-to-dm-fsm') {
-    return {
-      engineId,
-      state: 'warning',
-      metricOutput: 'EXTERNAL_DEPENDENCY_REQUIRED',
-      detail: {
-        vi: 'EXTERNAL_DEPENDENCY_REQUIRED: Luồng bình luận sang DM cần webhook nền tảng được cấp quyền (không tự gửi DM).',
-        en: 'EXTERNAL_DEPENDENCY_REQUIRED: Comment-to-DM FSM requires authorized platform comment webhooks (no unsolicited DMs).',
-      },
-      durationMs: elapsed(),
-    };
-  }
-
-  if (engineId === 'byok-key-rotation') {
-    return {
-      engineId,
-      state: 'warning',
-      metricOutput: 'INTERNAL_ONLY • Vault protected',
-      detail: {
-        vi: 'INTERNAL_ONLY: Xoay vòng khóa BYOK chỉ thực hiện chủ động trong Setup Wizard — không tự xoay khi xem trước.',
-        en: 'INTERNAL_ONLY: BYOK key rotation is a protected Setup Wizard vault action — never auto-rotated in preview.',
-      },
-      durationMs: elapsed(),
-    };
-  }
-
-  if (engineId === 'byok-fallback-router') {
-    return {
-      engineId,
-      state: 'warning',
-      metricOutput: 'INTERNAL_ONLY • Live inference',
-      detail: {
-        vi: 'INTERNAL_ONLY: Bộ định tuyến dự phòng BYOK đánh giá sức khỏe nhà cung cấp khi gọi AI thật (không probe khóa).',
-        en: 'INTERNAL_ONLY: BYOK fallback router evaluates live provider health during real inference calls (no preview probing).',
-      },
+      metricOutput: staticWarning.metricOutput,
+      detail: { vi: staticWarning.vi, en: staticWarning.en },
       durationMs: elapsed(),
     };
   }

@@ -4,32 +4,44 @@
  * @module app/actions/brand-kit/mime-detector
  */
 
+interface MagicSignature {
+  mime: string;
+  checks: ReadonlyArray<{ offset: number; bytes: readonly number[] }>;
+}
+
+const MAGIC_SIGNATURES: readonly MagicSignature[] = [
+  { mime: 'image/png', checks: [{ offset: 0, bytes: [0x89, 0x50, 0x4e, 0x47] }] },
+  { mime: 'image/jpeg', checks: [{ offset: 0, bytes: [0xff, 0xd8, 0xff] }] },
+  {
+    mime: 'image/webp',
+    checks: [
+      { offset: 0, bytes: [0x52, 0x49, 0x46, 0x46] },
+      { offset: 8, bytes: [0x57, 0x45, 0x42, 0x50] },
+    ],
+  },
+  { mime: 'image/gif', checks: [{ offset: 0, bytes: [0x47, 0x49, 0x46] }] },
+  { mime: 'image/svg+xml', checks: [{ offset: 0, bytes: [0x3c, 0x3f, 0x78, 0x6d] }] },
+  { mime: 'video/mp4', checks: [{ offset: 4, bytes: [0x66, 0x79, 0x70] }] },
+  { mime: 'video/webm', checks: [{ offset: 0, bytes: [0x1a, 0x45, 0xdf, 0xa3] }] },
+  { mime: 'font/ttf', checks: [{ offset: 0, bytes: [0x00, 0x01, 0x00, 0x00] }] },
+  { mime: 'font/otf', checks: [{ offset: 0, bytes: [0x4f, 0x54, 0x54, 0x4f] }] },
+  { mime: 'font/woff', checks: [{ offset: 0, bytes: [0x77, 0x4f, 0x46, 0x46] }] },
+  { mime: 'font/woff2', checks: [{ offset: 0, bytes: [0x77, 0x4f, 0x46, 0x32] }] },
+];
+
+function matchesBytes(buffer: Buffer, offset: number, bytes: readonly number[]): boolean {
+  for (let i = 0; i < bytes.length; i += 1) {
+    if (buffer[offset + i] !== bytes[i]) return false;
+  }
+  return true;
+}
+
 /** Detect MIME type from file magic bytes (first 12 bytes). */
 export function detectMimeType(buffer: Buffer): string | null {
-  // PNG
-  if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) return 'image/png';
-  // JPEG
-  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'image/jpeg';
-  // WEBP
-  if (
-    buffer[0] === 0x52 && buffer[1] === 0x49 && buffer[2] === 0x46 && buffer[3] === 0x46 &&
-    buffer[8] === 0x57 && buffer[9] === 0x45 && buffer[10] === 0x42 && buffer[11] === 0x50
-  ) return 'image/webp';
-  // GIF
-  if (buffer[0] === 0x47 && buffer[1] === 0x49 && buffer[2] === 0x46) return 'image/gif';
-  // SVG (text-based, check first bytes)
-  if (buffer[0] === 0x3c && buffer[1] === 0x3f && buffer[2] === 0x78 && buffer[3] === 0x6d) return 'image/svg+xml';
-  // MP4
-  if (buffer[4] === 0x66 && buffer[5] === 0x79 && buffer[6] === 0x70) return 'video/mp4';
-  // WEBM
-  if (buffer[0] === 0x1a && buffer[1] === 0x45 && buffer[2] === 0xdf && buffer[3] === 0xa3) return 'video/webm';
-  // TTF
-  if (buffer[0] === 0x00 && buffer[1] === 0x01 && buffer[2] === 0x00 && buffer[3] === 0x00) return 'font/ttf';
-  // OTF
-  if (buffer[0] === 0x4f && buffer[1] === 0x54 && buffer[2] === 0x54 && buffer[3] === 0x4f) return 'font/otf';
-  // WOFF
-  if (buffer[0] === 0x77 && buffer[1] === 0x4f && buffer[2] === 0x46 && buffer[3] === 0x46) return 'font/woff';
-  // WOFF2
-  if (buffer[0] === 0x77 && buffer[1] === 0x4f && buffer[2] === 0x46 && buffer[3] === 0x32) return 'font/woff2';
+  for (const sig of MAGIC_SIGNATURES) {
+    if (sig.checks.every(({ offset, bytes }) => matchesBytes(buffer, offset, bytes))) {
+      return sig.mime;
+    }
+  }
   return null;
 }

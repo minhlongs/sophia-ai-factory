@@ -64,6 +64,20 @@ function computeDelay(attempt: number, opts: D1RetryOptions): number {
   return Math.round(capped * jitterFactor);
 }
 
+function notifyRetryCallback(
+  onRetry: D1RetryOptions['onRetry'],
+  err: unknown,
+  nextAttempt: number,
+  delayMs: number,
+): void {
+  if (!onRetry) return;
+  try {
+    onRetry(err, nextAttempt, delayMs);
+  } catch {
+    // ignore callback error
+  }
+}
+
 /**
  * Executes a D1 database operation with exponential backoff retries on transient errors.
  *
@@ -85,11 +99,8 @@ export async function withD1Retry<T>(
       lastError = err;
 
       // Fail-fast immediately on non-transient errors (e.g. constraints, syntax, column missing)
-      if (!isD1TransientError(err)) {
-        throw err;
-      }
+      if (!isD1TransientError(err)) throw err;
 
-      // If retries exhausted, throw
       if (attempt >= opts.maxRetries) {
         logger.warn('[D1Retry] Exhausted retries for transient D1 error', {
           attempt,
@@ -100,14 +111,7 @@ export async function withD1Retry<T>(
       }
 
       const delayMs = computeDelay(attempt, opts);
-      if (opts.onRetry) {
-        try {
-          opts.onRetry(err, attempt + 1, delayMs);
-        } catch {
-          // ignore callback error
-        }
-      }
-
+      notifyRetryCallback(opts.onRetry, err, attempt + 1, delayMs);
       await sleep(delayMs);
     }
   }

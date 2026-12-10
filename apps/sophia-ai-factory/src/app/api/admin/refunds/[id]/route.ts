@@ -24,6 +24,60 @@ const patchSchema = z.object({
 
 interface UserRow { email: string }
 
+async function recordRefundReviewAudit(params: {
+  actorUserId: string
+  action: 'approve' | 'reject'
+  refundId: string
+  targetUserId: string
+  purchaseId: string
+  adminNotes?: string
+}): Promise<void> {
+  const actionType = params.action === 'approve' ? 'refund_approved' : 'refund_rejected'
+  const payload = { refundId: params.refundId, purchaseId: params.purchaseId, adminNotes: params.adminNotes }
+  try {
+    const db = await getD1()
+    if (db) {
+      const now = Math.floor(Date.now() / 1000)
+      await db.batch([
+        db.prepare(
+          `INSERT INTO audit_log (actor_user_id, action_type, target_user_id, payload, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5)`,
+        ).bind(params.actorUserId, actionType, params.targetUserId, JSON.stringify(payload), now),
+      ])
+    } else {
+      await writeAuditLog({
+        actorUserId: params.actorUserId,
+        actionType,
+        targetUserId: params.targetUserId,
+        payload,
+      })
+    }
+  } catch (auditErr) {
+    logger.error('[AdminRefunds] Audit log failed (non-fatal)', auditErr instanceof Error ? auditErr : undefined)
+  }
+}
+
+async function notifyRefundReviewDecision(params: {
+  action: 'approve' | 'reject'
+  userId: string
+  purchaseId: string
+  adminNotes?: string
+}): Promise<void> {
+  const db = await getD1()
+  if (!db) throw new Error('D1 database binding not available')
+  const userRow = await db.prepare('SELECT email FROM user WHERE id = ?1').bind(params.userId).first<UserRow>()
+  if (!userRow) return
+  if (params.action === 'approve') {
+    sendRefundApprovedEmail({ userEmail: userRow.email, purchaseId: params.purchaseId }).catch(() => null)
+  } else {
+    sendRefundRejectedEmail({
+      userEmail: userRow.email,
+      purchaseId: params.purchaseId,
+      adminNotes: params.adminNotes,
+    }).catch(() => null)
+  }
+}
+
 export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
@@ -54,49 +108,21 @@ export async function PATCH(
       return NextResponse.json({ error: 'Already reviewed by concurrent request', status: 'reviewed' }, { status: 409 })
     }
 
-    // M17 fix (2026-07-01): Audit log AFTER status update, batched for atomicity
-    // Previous behavior wrote audit log after update — if audit failed silently,
-    // the status change was unlogged. D1 batch ties them together.
-    try {
-      const db = await getD1();
-      if (db) {
-        const now = Math.floor(Date.now() / 1000)
-        await db.batch([
-          db.prepare(
-            `INSERT INTO audit_log (actor_user_id, action_type, target_user_id, payload, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5)`,
-          ).bind(
-            auth.user.id,
-            body.action === 'approve' ? 'refund_approved' : 'refund_rejected',
-            refund.user_id,
-            JSON.stringify({ refundId: id, purchaseId: refund.purchase_id, adminNotes: body.adminNotes }),
-            now,
-          ),
-        ])
-      } else {
-        // Fallback to legacy audit for backward compatibility
-        await writeAuditLog({
-          actorUserId: auth.user.id,
-          actionType: body.action === 'approve' ? 'refund_approved' : 'refund_rejected',
-          targetUserId: refund.user_id,
-          payload: { refundId: id, purchaseId: refund.purchase_id, adminNotes: body.adminNotes },
-        })
-      }
-    } catch (auditErr) {
-      logger.error('[AdminRefunds] Audit log failed (non-fatal)', auditErr instanceof Error ? auditErr : undefined)
-    }
+    await recordRefundReviewAudit({
+      actorUserId: auth.user.id,
+      action: body.action,
+      refundId: id,
+      targetUserId: refund.user_id,
+      purchaseId: refund.purchase_id,
+      adminNotes: body.adminNotes,
+    })
 
-    // Fetch user email for notification
-    const db = await getD1();
-    if (!db) throw new Error('D1 database binding not available');
-    const userRow = await db.prepare('SELECT email FROM user WHERE id = ?1').bind(refund.user_id).first<UserRow>()
-    if (userRow) {
-      if (body.action === 'approve') {
-        sendRefundApprovedEmail({ userEmail: userRow.email, purchaseId: refund.purchase_id }).catch(() => null)
-      } else {
-        sendRefundRejectedEmail({ userEmail: userRow.email, purchaseId: refund.purchase_id, adminNotes: body.adminNotes }).catch(() => null)
-      }
-    }
+    await notifyRefundReviewDecision({
+      action: body.action,
+      userId: refund.user_id,
+      purchaseId: refund.purchase_id,
+      adminNotes: body.adminNotes,
+    })
 
     return NextResponse.json({ id, status: newStatus })
   } catch (err) {

@@ -30,6 +30,52 @@ export { resumePoint, resetFrom };
 const DEFAULT_MAX_ATTEMPTS = 2;
 const DEFAULT_BASE_DELAY_MS = 1000;
 
+async function tryReuseCompletedCheckpoint<T>(
+  store: CheckpointStore,
+  jobId: string,
+  stage: GenerationStage,
+): Promise<{ hit: true; artifact: T } | { hit: false }> {
+  const checkpoint = await store.getGenerationCheckpoint(jobId, stage);
+  if (checkpoint?.status !== 'completed') {
+    return { hit: false };
+  }
+  if (validateArtifact(stage, checkpoint.artifact)) {
+    return { hit: true, artifact: checkpoint.artifact as T };
+  }
+  const stageIndex = GENERATION_STAGES.indexOf(stage);
+  await store.deleteGenerationCheckpoints(jobId, GENERATION_STAGES.slice(stageIndex + 1));
+  await store.saveGenerationCheckpoint(jobId, stage, {
+    status: 'invalid',
+    error: 'The saved artifact is missing or no longer valid',
+    completedAt: null,
+  });
+  return { hit: false };
+}
+
+async function handleStageAttemptFailure(
+  store: CheckpointStore,
+  jobId: string,
+  stage: GenerationStage,
+  err: unknown,
+  attempt: number,
+  maxAttempts: number,
+  baseDelayMs: number,
+): Promise<Error> {
+  const lastError = err instanceof Error ? err : new Error(String(err));
+  const cancelled = (err as { code?: string }).code === 'JOB_CANCELLED';
+  await store.saveGenerationCheckpoint(jobId, stage, {
+    status: cancelled ? 'cancelled' : 'failed',
+    error: lastError.message,
+    completedAt: new Date().toISOString(),
+  });
+  if (cancelled || attempt >= maxAttempts || !isRetryable(err)) {
+    throw lastError;
+  }
+  const delayMs = baseDelayMs * Math.pow(2, attempt - 1);
+  if (delayMs > 0) await sleep(delayMs);
+  return lastError;
+}
+
 /**
  * Run a generation stage with checkpointing and retry.
  */
@@ -43,18 +89,9 @@ export async function runStage<T>(
   const maxAttempts = Math.max(1, options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS);
   const baseDelayMs = Math.max(0, options.baseDelayMs ?? DEFAULT_BASE_DELAY_MS);
 
-  const checkpoint = await store.getGenerationCheckpoint(jobId, stage);
-  if (checkpoint?.status === 'completed') {
-    if (validateArtifact(stage, checkpoint.artifact)) {
-      return checkpoint.artifact as T;
-    }
-    const stageIndex = GENERATION_STAGES.indexOf(stage);
-    await store.deleteGenerationCheckpoints(jobId, GENERATION_STAGES.slice(stageIndex + 1));
-    await store.saveGenerationCheckpoint(jobId, stage, {
-      status: 'invalid',
-      error: 'The saved artifact is missing or no longer valid',
-      completedAt: null,
-    });
+  const cached = await tryReuseCompletedCheckpoint<T>(store, jobId, stage);
+  if (cached.hit) {
+    return cached.artifact;
   }
 
   let lastError: Error | null = null;
@@ -79,17 +116,15 @@ export async function runStage<T>(
       });
       return artifact;
     } catch (err) {
-      lastError = err instanceof Error ? err : new Error(String(err));
-      await store.saveGenerationCheckpoint(jobId, stage, {
-        status: (err as { code?: string }).code === 'JOB_CANCELLED' ? 'cancelled' : 'failed',
-        error: lastError.message,
-        completedAt: new Date().toISOString(),
-      });
-      if ((err as { code?: string }).code === 'JOB_CANCELLED' || attempt >= maxAttempts || !isRetryable(err)) {
-        throw lastError;
-      }
-      const delayMs = baseDelayMs * Math.pow(2, attempt - 1);
-      if (delayMs > 0) await sleep(delayMs);
+      lastError = await handleStageAttemptFailure(
+        store,
+        jobId,
+        stage,
+        err,
+        attempt,
+        maxAttempts,
+        baseDelayMs,
+      );
     }
   }
   throw lastError ?? new Error(`Stage ${stage} failed after ${maxAttempts} attempts`);

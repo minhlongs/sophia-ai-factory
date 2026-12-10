@@ -11,15 +11,23 @@ export class SpecCompliantHeaders {
     if (!init) return;
     if (Array.isArray(init)) {
       for (const [k, v] of init) this.append(k, v);
-    } else if (init instanceof SpecCompliantHeaders) {
+      return;
+    }
+    if (init instanceof SpecCompliantHeaders) {
       init.forEach((v, k) => this.append(k, v));
-    } else if (typeof init === 'object') {
-      for (const [k, v] of Object.entries(init)) {
-        if (Array.isArray(v)) {
-          for (const val of v) this.append(k, val);
-        } else {
-          this.append(k, v);
-        }
+      return;
+    }
+    if (typeof init === 'object') {
+      this.appendRecord(init as Record<string, string | string[]>);
+    }
+  }
+
+  private appendRecord(record: Record<string, string | string[]>) {
+    for (const [k, v] of Object.entries(record)) {
+      if (Array.isArray(v)) {
+        for (const val of v) this.append(k, val);
+      } else {
+        this.append(k, v);
       }
     }
   }

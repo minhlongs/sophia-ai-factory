@@ -91,6 +91,95 @@ async function approveWhatsAppJob(
   return NextResponse.json({ approved: true, jobId: job.id, provider: job.provider });
 }
 
+async function parseApproveRequest(
+  request: NextRequest,
+): Promise<z.infer<typeof approveSchema> | NextResponse> {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
+  const parsed = approveSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: 'Invalid request body', details: parsed.error.issues.map((e) => e.message) },
+      { status: 400 },
+    );
+  }
+  return parsed.data;
+}
+
+async function resolveStandardPublishApproval(params: {
+  db: D1Database;
+  job: PublishJobRow;
+  workspaceId: string;
+  userId: string;
+  comment?: string;
+  compliance?: z.infer<typeof complianceSchema>;
+}): Promise<NextResponse> {
+  const { db, job, workspaceId, userId, comment, compliance } = params;
+  if (job.provider.toLowerCase() === 'tiktok' && (!compliance?.privacyLevel || compliance.musicUsageConfirmed !== true)) {
+    return NextResponse.json(
+      {
+        code: 'TIKTOK_COMPLIANCE_REQUIRED',
+        error: 'TikTok publishing approval requires explicit privacyLevel and musicUsageConfirmed=true',
+      },
+      { status: 400 },
+    );
+  }
+
+  const mediaRefRes = await resolveJobMediaRef(db, job.video_id, workspaceId);
+  if (!mediaRefRes.ok) return mediaRefRes.response;
+  const { mediaRef } = mediaRefRes;
+
+  const existingLedger = await db
+    .prepare(
+      `SELECT media_ref FROM publish_ledger
+       WHERE tenant_id = ?1 AND channel_id = ?2 AND platform = ?3 AND media_ref = ?4 AND decision = 'pending'
+       LIMIT 1`,
+    )
+    .bind(workspaceId, job.channel_id, job.provider, mediaRef)
+    .first<{ media_ref: string }>();
+
+  if (!existingLedger) {
+    await claimPublishApprovalRequest(
+      {
+        tenantId: workspaceId,
+        channelId: job.channel_id,
+        platform: job.provider,
+        mediaRef,
+        requesterId: userId,
+        expiresAt: Math.floor(Date.now() / 1000) + 24 * 3600,
+      },
+      db,
+    );
+  }
+
+  const outcome = await resolveAndAnnouncePublishApproval({
+    tenantId: workspaceId,
+    channelId: job.channel_id,
+    platform: job.provider,
+    mediaRef,
+    decision: 'approved',
+    reviewerId: userId,
+    comment,
+    compliance,
+    db,
+  });
+
+  if (outcome.error) {
+    return NextResponse.json({ error: outcome.error }, { status: 500 });
+  }
+
+  return NextResponse.json({
+    approved: true,
+    jobId: job.id,
+    provider: job.provider,
+    alreadyResolved: outcome.alreadyResolved,
+  });
+}
+
 export async function POST(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) {
@@ -124,22 +213,9 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
-  }
-
-  const parsed = approveSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: 'Invalid request body', details: parsed.error.issues.map((e) => e.message) },
-      { status: 400 },
-    );
-  }
-
-  const { jobId, comment, compliance } = parsed.data;
+  const parsed = await parseApproveRequest(request);
+  if (parsed instanceof NextResponse) return parsed;
+  const { jobId, comment, compliance } = parsed;
 
   try {
     const job = await db
@@ -160,64 +236,13 @@ export async function POST(request: NextRequest) {
       return await approveWhatsAppJob(db, workspaceId, job);
     }
 
-    if (job.provider.toLowerCase() === 'tiktok' && (!compliance?.privacyLevel || compliance.musicUsageConfirmed !== true)) {
-      return NextResponse.json(
-        {
-          code: 'TIKTOK_COMPLIANCE_REQUIRED',
-          error: 'TikTok publishing approval requires explicit privacyLevel and musicUsageConfirmed=true',
-        },
-        { status: 400 },
-      );
-    }
-
-    const mediaRefRes = await resolveJobMediaRef(db, job.video_id, workspaceId);
-    if (!mediaRefRes.ok) return mediaRefRes.response;
-    const { mediaRef } = mediaRefRes;
-
-    const existingLedger = await db
-      .prepare(
-        `SELECT media_ref FROM publish_ledger
-         WHERE tenant_id = ?1 AND channel_id = ?2 AND platform = ?3 AND media_ref = ?4 AND decision = 'pending'
-         LIMIT 1`,
-      )
-      .bind(workspaceId, job.channel_id, job.provider, mediaRef)
-      .first<{ media_ref: string }>();
-
-    if (!existingLedger) {
-      await claimPublishApprovalRequest(
-        {
-          tenantId: workspaceId,
-          channelId: job.channel_id,
-          platform: job.provider,
-          mediaRef,
-          requesterId: user.id,
-          expiresAt: Math.floor(Date.now() / 1000) + 24 * 3600,
-        },
-        db,
-      );
-    }
-
-    const outcome = await resolveAndAnnouncePublishApproval({
-      tenantId: workspaceId,
-      channelId: job.channel_id,
-      platform: job.provider,
-      mediaRef,
-      decision: 'approved',
-      reviewerId: user.id,
+    return await resolveStandardPublishApproval({
+      db,
+      job,
+      workspaceId,
+      userId: user.id,
       comment,
       compliance,
-      db,
-    });
-
-    if (outcome.error) {
-      return NextResponse.json({ error: outcome.error }, { status: 500 });
-    }
-
-    return NextResponse.json({
-      approved: true,
-      jobId: job.id,
-      provider: job.provider,
-      alreadyResolved: outcome.alreadyResolved,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Approval failed';

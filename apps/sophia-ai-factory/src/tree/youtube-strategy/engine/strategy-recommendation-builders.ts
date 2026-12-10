@@ -34,37 +34,57 @@ const DIMENSIONS = [
   { key: 'titleLength', metric: 'ctr', label: 'title style', minimumDifference: 1.25 },
 ] as const;
 
+type DimensionSpec = (typeof DIMENSIONS)[number];
+
+const DIMENSION_METRIC_LABELS: Record<DimensionSpec['metric'], string> = {
+  ctr: 'CTR',
+  retention: 'retention',
+  performanceScore: 'performance score',
+};
+
+function buildSingleDimensionRecommendation(
+  dim: DimensionSpec,
+  snapshots: readonly PerformanceSnapshot[],
+): LearningRecommendation | null {
+  const groups = new Map<string, number[]>();
+  for (const s of snapshots) {
+    const val = s.contentAttributes[dim.key as keyof ContentAttributes];
+    const mVal = toNumber(s.metrics[dim.metric as keyof PerformanceMetrics]);
+    if (!val || val === 'unknown' || !Number.isFinite(mVal)) continue;
+    const bucket = groups.get(val) ?? [];
+    bucket.push(mVal);
+    groups.set(val, bucket);
+  }
+  const ranked = [...groups.entries()]
+    .filter(([, v]) => v.length >= 2)
+    .map(([value, values]) => ({ value, count: values.length, average: average(values) }))
+    .sort((a, b) => b.average - a.average);
+  if (ranked.length < 2 || ranked[0].average - ranked[ranked.length - 1].average < dim.minimumDifference) {
+    return null;
+  }
+
+  const [best, weakest] = [ranked[0], ranked[ranked.length - 1]];
+  const metricLabel = DIMENSION_METRIC_LABELS[dim.metric];
+  return {
+    category: dim.key,
+    title: `Favor ${readable(best.value)} over ${readable(weakest.value)} ${dim.label}`,
+    rationale: `${readable(best.value)} ${dim.label} averaged ${metric(best.average, dim.metric)} ${metricLabel} across ${best.count} videos versus ${metric(weakest.average, dim.metric)} across ${weakest.count}.`,
+    evidence: { dimension: dim.key, metric: dim.metric, best, weakest },
+    proposedChange: { target: 'future_plans', dimension: dim.key, prefer: best.value, deprioritize: weakest.value },
+    confidence: best.count >= 4 && weakest.count >= 4 ? 'high' : 'medium',
+    status: 'pending',
+  };
+}
+
 export function buildDimensionRecommendations(
   snapshots: readonly PerformanceSnapshot[],
 ): LearningRecommendation[] {
   const recommendations: LearningRecommendation[] = [];
-
   for (const dim of DIMENSIONS) {
-    const groups = new Map<string, number[]>();
-    for (const s of snapshots) {
-      const val = s.contentAttributes[dim.key as keyof ContentAttributes];
-      const mVal = toNumber(s.metrics[dim.metric as keyof PerformanceMetrics]);
-      if (!val || val === 'unknown' || !Number.isFinite(mVal)) continue;
-      if (!groups.has(val)) groups.set(val, []);
-      groups.get(val)!.push(mVal);
+    const rec = buildSingleDimensionRecommendation(dim, snapshots);
+    if (rec) {
+      recommendations.push(rec);
     }
-    const ranked = [...groups.entries()]
-      .filter(([, v]) => v.length >= 2)
-      .map(([value, values]) => ({ value, count: values.length, average: average(values) }))
-      .sort((a, b) => b.average - a.average);
-    if (ranked.length < 2 || ranked[0].average - ranked[ranked.length - 1].average < dim.minimumDifference) continue;
-
-    const [best, weakest] = [ranked[0], ranked[ranked.length - 1]];
-    const metricLabel = dim.metric === 'ctr' ? 'CTR' : dim.metric === 'retention' ? 'retention' : 'performance score';
-    recommendations.push({
-      category: dim.key,
-      title: `Favor ${readable(best.value)} over ${readable(weakest.value)} ${dim.label}`,
-      rationale: `${readable(best.value)} ${dim.label} averaged ${metric(best.average, dim.metric)} ${metricLabel} across ${best.count} videos versus ${metric(weakest.average, dim.metric)} across ${weakest.count}.`,
-      evidence: { dimension: dim.key, metric: dim.metric, best, weakest },
-      proposedChange: { target: 'future_plans', dimension: dim.key, prefer: best.value, deprioritize: weakest.value },
-      confidence: best.count >= 4 && weakest.count >= 4 ? 'high' : 'medium',
-      status: 'pending',
-    });
   }
   return recommendations;
 }

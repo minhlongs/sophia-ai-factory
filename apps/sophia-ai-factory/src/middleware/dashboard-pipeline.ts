@@ -46,6 +46,92 @@ function isAppOnlyDashboardRoute(cleanPath: string): boolean {
   );
 }
 
+async function verifyAdminRole(request: NextRequest, userId: string): Promise<NextResponse | null> {
+  const adminRedirect = () => NextResponse.redirect(new URL('/dashboard?error=admin_required', request.url));
+  try {
+    const db = await getD1();
+    if (!db) {
+      logger.error('[Middleware] Database unavailable for admin check');
+      return adminRedirect();
+    }
+
+    const profileRow = await db
+      .prepare(`SELECT role FROM user_profiles WHERE user_id = ?1 LIMIT 1`)
+      .bind(userId)
+      .first<{ role: string | null }>();
+
+    if ((profileRow?.role ?? null) !== 'admin') {
+      return adminRedirect();
+    }
+    return null;
+  } catch (tierErr) {
+    logger.error('[Middleware] Admin tier check failed', toError(tierErr));
+    return adminRedirect();
+  }
+}
+
+async function checkDashboardAuth(
+  request: NextRequest,
+  cleanPath: string,
+  locale: string,
+): Promise<NextResponse | null> {
+  const authResult = await requireAuth(request, locale);
+  if (authResult instanceof NextResponse) {
+    const isDemoPreview =
+      process.env.NODE_ENV !== 'production' && request.nextUrl.searchParams.get('demo') === '1';
+    return isDemoPreview ? null : authResult;
+  }
+
+  const { session } = authResult;
+  const mfaResponse = await enforceMfaGate(session.session.id, cleanPath, request);
+  if (mfaResponse) return mfaResponse;
+
+  const isAdminPath = cleanPath.startsWith('/dashboard/admin') || cleanPath.startsWith('/admin');
+  if (isAdminPath && session.user?.id) {
+    return verifyAdminRole(request, session.user.id);
+  }
+  return null;
+}
+
+function handleAppOnlyDashboardRoute(
+  request: NextRequest,
+  cleanPath: string,
+  pathLocale: string | undefined,
+  locale: string,
+  requestHeaders: Headers,
+  nonce: string,
+  needsCsrfSeed: boolean,
+): NextResponse | null {
+  if (!isAppOnlyDashboardRoute(cleanPath)) return null;
+
+  const hasSupportedPathLocale = Boolean(pathLocale && SUPPORTED_LOCALE_SET.has(pathLocale));
+  if (hasSupportedPathLocale) {
+    // Localized requests targeting `(app)`-only dashboard pages (e.g. `/en/dashboard/admin/byok-rotation`)
+    // have no matching `[locale]/dashboard/...` segment and would 404 on `NextResponse.next()`.
+    // Rewrite to `cleanPath` while forwarding `x-next-intl-locale` for `(app)/layout.tsx`.
+    requestHeaders.set('x-next-intl-locale', locale);
+    const rewriteUrl = request.nextUrl.clone();
+    rewriteUrl.pathname = cleanPath;
+    const rewriteRes = NextResponse.rewrite(rewriteUrl, {
+      request: { headers: requestHeaders },
+    });
+    rewriteRes.cookies.set('NEXT_LOCALE', locale, { path: '/', maxAge: 31536000 });
+    applySecurityHeaders(rewriteRes, nonce, needsCsrfSeed);
+    return rewriteRes;
+  }
+
+  // Unprefixed `(app)`-only dashboard routes (e.g. `/admin` or internal rewrite target):
+  // serve directly without `intlMiddleware` redirecting back to `/[locale]/admin` (prevents 307 loop).
+  const cookieLocale = request.cookies.get('NEXT_LOCALE')?.value;
+  const resolvedLocale =
+    requestHeaders.get('x-next-intl-locale') ||
+    (cookieLocale && SUPPORTED_LOCALE_SET.has(cookieLocale) ? cookieLocale : locale);
+  requestHeaders.set('x-next-intl-locale', resolvedLocale);
+  const appRes = NextResponse.next({ request: { headers: requestHeaders } });
+  applySecurityHeaders(appRes, nonce, needsCsrfSeed);
+  return appRes;
+}
+
 export async function handleDashboardPipeline(
   request: NextRequest,
   pathLocale: string | undefined,
@@ -62,75 +148,20 @@ export async function handleDashboardPipeline(
   if (cleanPath === '/dashboard/login' || cleanPath === '/dashboard/signup') return null;
 
   // Authentication check — validate pathLocale is a real locale, otherwise fallback to 'vi'
-  const locale = (pathLocale && (SUPPORTED_LOCALES as readonly string[]).includes(pathLocale)) ? pathLocale : 'vi';
-  const authResult = await requireAuth(request, locale);
-  if (authResult instanceof NextResponse) {
-    const isDemoPreview =
-      process.env.NODE_ENV !== 'production' && request.nextUrl.searchParams.get('demo') === '1';
-    if (!isDemoPreview) {
-      return authResult;
-    }
-  } else {
-    const { session } = authResult;
+  const locale = pathLocale && SUPPORTED_LOCALE_SET.has(pathLocale) ? pathLocale : 'vi';
+  const authBlocked = await checkDashboardAuth(request, cleanPath, locale);
+  if (authBlocked) return authBlocked;
 
-    // MFA enforcement
-    const mfaResponse = await enforceMfaGate(session.session.id, cleanPath, request);
-    if (mfaResponse) return mfaResponse;
-
-    // Admin tier/role gate for /dashboard/admin/* and /admin/*
-    if ((cleanPath.startsWith('/dashboard/admin') || cleanPath.startsWith('/admin')) && session.user?.id) {
-    try {
-      const db = await getD1();
-      if (!db) {
-        logger.error('[Middleware] Database unavailable for admin check');
-        return NextResponse.redirect(new URL('/dashboard?error=admin_required', request.url));
-      }
-
-      const profileRow = await db
-        .prepare(`SELECT role FROM user_profiles WHERE user_id = ?1 LIMIT 1`)
-        .bind(session.user.id)
-        .first<{ role: string | null }>();
-
-      const userRole = profileRow?.role ?? null;
-      const isAdminRole = userRole === 'admin';
-
-      if (!isAdminRole) {
-        return NextResponse.redirect(new URL('/dashboard?error=admin_required', request.url));
-      }
-      } catch (tierErr) {
-        logger.error('[Middleware] Admin tier check failed', toError(tierErr));
-        return NextResponse.redirect(new URL('/dashboard?error=admin_required', request.url));
-      }
-    }
-  }
-
-  // Localized requests targeting `(app)`-only dashboard pages (e.g. `/en/dashboard/admin/byok-rotation`)
-  // have no matching `[locale]/dashboard/...` segment and would 404 on `NextResponse.next()`.
-  // Rewrite to `cleanPath` while forwarding `x-next-intl-locale` for `(app)/layout.tsx`.
-  if (pathLocale && SUPPORTED_LOCALE_SET.has(pathLocale) && isAppOnlyDashboardRoute(cleanPath)) {
-    requestHeaders.set('x-next-intl-locale', locale);
-    const rewriteUrl = request.nextUrl.clone();
-    rewriteUrl.pathname = cleanPath;
-    const rewriteRes = NextResponse.rewrite(rewriteUrl, {
-      request: { headers: requestHeaders },
-    });
-    rewriteRes.cookies.set('NEXT_LOCALE', locale, { path: '/', maxAge: 31536000 });
-    applySecurityHeaders(rewriteRes, nonce, needsCsrfSeed);
-    return rewriteRes;
-  }
-
-  // Unprefixed `(app)`-only dashboard routes (e.g. `/admin` or internal rewrite target):
-  // serve directly without `intlMiddleware` redirecting back to `/[locale]/admin` (prevents 307 loop).
-  if ((!pathLocale || !SUPPORTED_LOCALE_SET.has(pathLocale)) && isAppOnlyDashboardRoute(cleanPath)) {
-    const cookieLocale = request.cookies.get('NEXT_LOCALE')?.value;
-    const resolvedLocale =
-      requestHeaders.get('x-next-intl-locale') ||
-      (cookieLocale && SUPPORTED_LOCALE_SET.has(cookieLocale) ? cookieLocale : locale);
-    requestHeaders.set('x-next-intl-locale', resolvedLocale);
-    const appRes = NextResponse.next({ request: { headers: requestHeaders } });
-    applySecurityHeaders(appRes, nonce, needsCsrfSeed);
-    return appRes;
-  }
+  const appOnlyRes = handleAppOnlyDashboardRoute(
+    request,
+    cleanPath,
+    pathLocale,
+    locale,
+    requestHeaders,
+    nonce,
+    needsCsrfSeed,
+  );
+  if (appOnlyRes) return appOnlyRes;
 
   // Build dashboard response with intl + CSP
   const dashRes = NextResponse.next({ request: { headers: requestHeaders } });

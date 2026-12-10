@@ -16,6 +16,24 @@ export const dynamic = 'force-dynamic';
 
 const MAX_REPORT_BYTES = 16 * 1024; // 16KB cap mitigates DoS via large reports.
 
+function parseAndScrubCspReport(text: string): unknown {
+  let parsed: unknown = text;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return parsed;
+  }
+  if (!parsed || typeof parsed !== 'object' || !('csp-report' in (parsed as Record<string, unknown>))) {
+    return parsed;
+  }
+  const report = (parsed as Record<string, unknown>)['csp-report'] as Record<string, unknown> | null;
+  if (report) {
+    if (report['document-uri']) report['document-uri'] = '[redacted]';
+    if (report.referrer) report.referrer = '[redacted]';
+  }
+  return parsed;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const len = Number(request.headers.get('content-length') ?? '0');
@@ -27,20 +45,8 @@ export async function POST(request: NextRequest) {
     if (text.length > MAX_REPORT_BYTES) {
       return new NextResponse(null, { status: 413 });
     }
-    let parsed: unknown = text;
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      /* keep raw text */
-    }
     // M4: scrub PII (document-uri, referrer may contain auth tokens or private URLs)
-    if (parsed && typeof parsed === 'object' && 'csp-report' in (parsed as Record<string,unknown>)) {
-      const report = (parsed as Record<string,unknown>)['csp-report'] as Record<string,unknown>;
-      if (report) {
-        if (report['document-uri']) report['document-uri'] = '[redacted]';
-        if (report.referrer) report.referrer = '[redacted]';
-      }
-    }
+    const parsed = parseAndScrubCspReport(text);
     logger.warn('[csp-report] CSP violation received', {
       ua: request.headers.get('user-agent') ?? 'unknown',
       report: parsed,

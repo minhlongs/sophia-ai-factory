@@ -8,6 +8,76 @@ import {
 } from './u06-contract';
 import { U06ExportButton } from './u06-export-button';
 
+function MobLightHeader({
+  brandName,
+  mcuBalance,
+  creditsUnit,
+}: {
+  brandName: string;
+  mcuBalance: number;
+  creditsUnit: string;
+}) {
+  return (
+    <header className="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl border-b border-outline-variant/20">
+      <div className="h-16 px-4 flex items-center justify-between">
+        <Link href="/dashboard" className="flex items-center gap-2">
+          <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center">
+            <span className="material-symbols-outlined text-on-primary text-[20px]" aria-hidden="true">
+              smart_toy
+            </span>
+          </div>
+          <span className="text-base font-semibold text-on-surface">{brandName}</span>
+        </Link>
+
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container-high font-mono text-xs text-on-surface-variant tabular-nums">
+            <span className="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">
+              bolt
+            </span>
+            <span>
+              {mcuBalance} {creditsUnit}
+            </span>
+          </div>
+          <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+            <span className="material-symbols-outlined text-on-primary text-[18px]" aria-hidden="true">
+              person
+            </span>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function MobLightBottomNav({ navItems }: { navItems: U06VariantProps['content']['mobLightNav'] }) {
+  return (
+    <nav
+      aria-label="Mobile navigation"
+      className="fixed bottom-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl border-t border-outline-variant/20 pb-safe"
+    >
+      <div className="flex justify-around items-center h-16 px-2">
+        {navItems.map((item) => (
+          <Link
+            key={item.id}
+            href={item.href}
+            aria-current={item.active ? 'page' : undefined}
+            className={
+              item.active
+                ? 'flex flex-col items-center justify-center gap-0.5 min-w-[60px] min-h-[44px] rounded-xl bg-primary-container text-on-primary-container font-medium px-2'
+                : 'flex flex-col items-center justify-center gap-0.5 min-w-[60px] min-h-[44px] rounded-xl text-on-surface-variant hover:text-on-surface px-2'
+            }
+          >
+            <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+              {item.icon}
+            </span>
+            <span className="text-[10px]">{item.label}</span>
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
 export function U06GoldenMobLight({
   content,
   initialData,
@@ -27,34 +97,11 @@ export function U06GoldenMobLight({
       data-stitch-variant="U06_MOB_LIGHT"
     >
       {/* Fixed Mobile Top Header */}
-      <header className="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl border-b border-outline-variant/20">
-        <div className="h-16 px-4 flex items-center justify-between">
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center">
-              <span className="material-symbols-outlined text-on-primary text-[20px]" aria-hidden="true">
-                smart_toy
-              </span>
-            </div>
-            <span className="text-base font-semibold text-on-surface">{content.brandName}</span>
-          </Link>
-
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container-high font-mono text-xs text-on-surface-variant tabular-nums">
-              <span className="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">
-                bolt
-              </span>
-              <span>
-                {readiness?.mcuBalance ?? 0} {content.creditsUnit}
-              </span>
-            </div>
-            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
-              <span className="material-symbols-outlined text-on-primary text-[18px]" aria-hidden="true">
-                person
-              </span>
-            </div>
-          </div>
-        </div>
-      </header>
+      <MobLightHeader
+        brandName={content.brandName}
+        mcuBalance={readiness?.mcuBalance ?? 0}
+        creditsUnit={content.creditsUnit}
+      />
 
       <main id="main-content" className="flex flex-col relative w-full px-4 pt-20 pb-24 bg-surface flex-grow">
         <div className="flex flex-col w-full space-y-5">
@@ -219,30 +266,7 @@ export function U06GoldenMobLight({
       </main>
 
       {/* Fixed Mobile Bottom Navigation Bar */}
-      <nav
-        aria-label="Mobile navigation"
-        className="fixed bottom-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl border-t border-outline-variant/20 pb-safe"
-      >
-        <div className="flex justify-around items-center h-16 px-2">
-          {content.mobLightNav.map((item) => (
-            <Link
-              key={item.id}
-              href={item.href}
-              aria-current={item.active ? 'page' : undefined}
-              className={
-                item.active
-                  ? 'flex flex-col items-center justify-center gap-0.5 min-w-[60px] min-h-[44px] rounded-xl bg-primary-container text-on-primary-container font-medium px-2'
-                  : 'flex flex-col items-center justify-center gap-0.5 min-w-[60px] min-h-[44px] rounded-xl text-on-surface-variant hover:text-on-surface px-2'
-              }
-            >
-              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                {item.icon}
-              </span>
-              <span className="text-[10px]">{item.label}</span>
-            </Link>
-          ))}
-        </div>
-      </nav>
+      <MobLightBottomNav navItems={content.mobLightNav} />
     </div>
   );
 }

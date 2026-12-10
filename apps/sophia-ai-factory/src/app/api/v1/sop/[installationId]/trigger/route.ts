@@ -27,6 +27,48 @@ export const dynamic = 'force-dynamic';
 
 const MAX_BODY_BYTES = 64 * 1024;  // 64KB limit
 
+async function readBoundedTriggerBody(r: NextRequest): Promise<string | NextResponse> {
+  try {
+    const reader = r.body?.getReader();
+    if (!reader) return '';
+    const chunks: Uint8Array[] = [];
+    let totalSize = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalSize += value.byteLength;
+      if (totalSize > MAX_BODY_BYTES) {
+        return NextResponse.json({ error: 'Payload too large (max 64KB)' }, { status: 413 });
+      }
+      chunks.push(value);
+    }
+    return new TextDecoder().decode(
+      chunks.reduce((acc, chunk) => {
+        const merged = new Uint8Array(acc.byteLength + chunk.byteLength);
+        merged.set(acc, 0);
+        merged.set(chunk, acc.byteLength);
+        return merged;
+      }, new Uint8Array(0)),
+    );
+  } catch {
+    return NextResponse.json({ error: 'Failed to read request body' }, { status: 400 });
+  }
+}
+
+async function verifyTriggerWebhookSignature(
+  r: NextRequest,
+  bodyText: string,
+  webhookSecret: string | undefined,
+): Promise<NextResponse | null> {
+  if (!webhookSecret) return null;
+  const signatureHeader = r.headers.get('x-sophia-signature');
+  if (!signatureHeader) {
+    return NextResponse.json({ error: 'Missing X-Sophia-Signature header' }, { status: 401 });
+  }
+  const valid = await verifySignature(bodyText, signatureHeader, webhookSecret);
+  return valid ? null : NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
+}
+
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ installationId: string }> },
@@ -48,50 +90,16 @@ export async function POST(
       return NextResponse.json({ error: 'Installation disabled' }, { status: 403 });
     }
 
-    // Read body (size-limited)
-    let bodyText = '';
-    try {
-      const reader = r.body?.getReader();
-      if (reader) {
-        const chunks: Uint8Array[] = [];
-        let totalSize = 0;
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          totalSize += value.byteLength;
-          if (totalSize > MAX_BODY_BYTES) {
-            return NextResponse.json({ error: 'Payload too large (max 64KB)' }, { status: 413 });
-          }
-          chunks.push(value);
-        }
-        bodyText = new TextDecoder().decode(
-          chunks.reduce((acc, chunk) => {
-            const merged = new Uint8Array(acc.byteLength + chunk.byteLength);
-            merged.set(acc, 0);
-            merged.set(chunk, acc.byteLength);
-            return merged;
-          }, new Uint8Array(0)),
-        );
-      }
-    } catch {
-      return NextResponse.json({ error: 'Failed to read request body' }, { status: 400 });
-    }
+    const bodyResult = await readBoundedTriggerBody(r);
+    if (bodyResult instanceof NextResponse) return bodyResult;
+    const bodyText = bodyResult;
 
-    // HMAC verification
-    const signatureHeader = r.headers.get('x-sophia-signature');
     const customizations: SopCustomizations = inst.customizations
       ? (JSON.parse(inst.customizations) as SopCustomizations)
       : {};
 
-    if (customizations.webhookSecret) {
-      if (!signatureHeader) {
-        return NextResponse.json({ error: 'Missing X-Sophia-Signature header' }, { status: 401 });
-      }
-      const valid = await verifySignature(bodyText, signatureHeader, customizations.webhookSecret);
-      if (!valid) {
-        return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
-      }
-    }
+    const sigError = await verifyTriggerWebhookSignature(r, bodyText, customizations.webhookSecret);
+    if (sigError) return sigError;
 
     // Parse body as trigger payload
     let triggerPayload: Record<string, unknown> = {};

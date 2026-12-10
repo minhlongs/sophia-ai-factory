@@ -11,6 +11,34 @@ import { translateScript, TranslateConfigurationError } from '@/land/i18n/transl
 import { buildVideoDescription } from '@/land/affiliates/video-description-injector';
 import { AutoVideoMissionError, type AutoVideoMissionInput, type AutoVideoMissionResult } from './types';
 
+async function translateMissionScriptIfNeeded(
+  input: AutoVideoMissionInput,
+  primaryLanguage: 'en' | 'vi',
+  scriptBody: string,
+  missionId: string,
+): Promise<AutoVideoMissionResult['script']['secondary']> {
+  if (!input.secondaryLanguage || input.secondaryLanguage === primaryLanguage) {
+    return undefined;
+  }
+  try {
+    const t = await translateScript({
+      userId: input.userId,
+      text: scriptBody,
+      fromLang: primaryLanguage,
+      toLang: input.secondaryLanguage,
+      tone: 'natural',
+    });
+    return { language: input.secondaryLanguage, body: t.translated };
+  } catch (err) {
+    const code =
+      err instanceof TranslateConfigurationError && err.code === 'BYOK_REQUIRED'
+        ? 'BYOK_REQUIRED'
+        : 'TRANSLATE_FAILED';
+    const msg = err instanceof Error ? err.message : 'translate step failed';
+    throw new AutoVideoMissionError(code, msg, missionId);
+  }
+}
+
 /**
  * Step 1 & 2: SEO Script Generation and optional translation.
  */
@@ -36,23 +64,12 @@ export async function buildMissionScript(
     throw new AutoVideoMissionError(code, msg, missionId);
   }
 
-  let secondary: AutoVideoMissionResult['script']['secondary'];
-  if (input.secondaryLanguage && input.secondaryLanguage !== primaryLanguage) {
-    try {
-      const t = await translateScript({
-        userId: input.userId,
-        text: scriptResult.script,
-        fromLang: primaryLanguage,
-        toLang: input.secondaryLanguage,
-        tone: 'natural',
-      });
-      secondary = { language: input.secondaryLanguage, body: t.translated };
-    } catch (err) {
-      const code = err instanceof TranslateConfigurationError && err.code === 'BYOK_REQUIRED' ? 'BYOK_REQUIRED' : 'TRANSLATE_FAILED';
-      const msg = err instanceof Error ? err.message : 'translate step failed';
-      throw new AutoVideoMissionError(code, msg, missionId);
-    }
-  }
+  const secondary = await translateMissionScriptIfNeeded(
+    input,
+    primaryLanguage,
+    scriptResult.script,
+    missionId,
+  );
 
   return {
     primary: {

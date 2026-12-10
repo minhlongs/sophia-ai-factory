@@ -42,6 +42,26 @@ export async function getCustomerHealthMetrics(
   return metrics;
 }
 
+function matchesHealthFilter(
+  metric: CustomerHealthMetrics,
+  options?: {
+    minScore?: number;
+    maxScore?: number;
+    riskLevel?: ChurnRiskLevel;
+  },
+): boolean {
+  if (options?.riskLevel && metric.status !== options.riskLevel) {
+    return false;
+  }
+  if (options?.minScore !== undefined && metric.totalHealthScore < options.minScore) {
+    return false;
+  }
+  if (options?.maxScore !== undefined && metric.totalHealthScore > options.maxScore) {
+    return false;
+  }
+  return true;
+}
+
 /**
  * Lists health metrics for all monitored customers with filtering options.
  */
@@ -69,23 +89,7 @@ export async function listAllCustomerHealthMetrics(options?: {
     const list: CustomerHealthMetrics[] = [];
     for (const u of users.results) {
       const metric = await getCustomerHealthMetrics(u.id);
-      if (!metric) continue;
-
-      if (options?.riskLevel && metric.status !== options.riskLevel) {
-        continue;
-      }
-      if (
-        options?.minScore !== undefined &&
-        metric.totalHealthScore < options.minScore
-      ) {
-        continue;
-      }
-      if (
-        options?.maxScore !== undefined &&
-        metric.totalHealthScore > options.maxScore
-      ) {
-        continue;
-      }
+      if (!metric || !matchesHealthFilter(metric, options)) continue;
 
       list.push(metric);
       if (list.length >= limit) break;

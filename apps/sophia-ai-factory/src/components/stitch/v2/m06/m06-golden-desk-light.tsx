@@ -4,7 +4,143 @@ import { Link } from '@/navigation';
 import { StatusBadge } from '@/app/[locale]/benchmarks/components/status-badge';
 import { ProviderComparisonTable } from '@/app/[locale]/benchmarks/components/provider-comparison-table';
 import { ArchitectureNotes } from '@/app/[locale]/benchmarks/components/architecture-notes';
-import type { M06GoldenViewProps } from './m06-contract';
+import type { M06Content, M06GoldenViewProps, M06Locale } from './m06-contract';
+
+function M06DeskLightHeader({
+  content,
+  isVi,
+  onSwitchLocale,
+  onToggleTheme,
+}: {
+  content: M06Content;
+  isVi: boolean;
+  onSwitchLocale: (next: M06Locale) => void;
+  onToggleTheme: () => void;
+}) {
+  return (
+    <header className="fixed top-0 left-0 right-0 z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(30,27,75,0.06)]">
+      <div className="h-20 max-w-[1440px] mx-auto px-margin flex items-center justify-between gap-6">
+        <Link className="min-h-[44px] inline-flex items-center gap-3 shrink-0" href="/">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            alt="Sophia AI Factory Logo"
+            className="w-8 h-8 rounded-full object-cover"
+            src="/stitch/m01/logo-light.png"
+          />
+          <div className="flex flex-col">
+            <span className="font-sans font-bold text-sm leading-none tracking-tight text-on-surface uppercase">
+              {content.brandTitle}
+            </span>
+            <span className="font-mono text-[10px] uppercase tracking-widest text-on-surface-variant">
+              {content.brandSubtitle}
+            </span>
+          </div>
+        </Link>
+
+        <nav
+          aria-label="Primary"
+          className="hidden lg:flex items-center gap-1 bg-surface-container-low p-1 rounded-full"
+        >
+          {content.navLinks.map((item) => (
+            <Link
+              key={item.id}
+              aria-current={item.active ? 'page' : undefined}
+              className={
+                item.active
+                  ? 'min-h-[44px] inline-flex items-center px-4 rounded-full bg-surface-container-high text-primary font-semibold text-sm transition-colors'
+                  : 'min-h-[44px] inline-flex items-center px-4 rounded-full text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors'
+              }
+              href={item.href}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-3 shrink-0">
+          <div
+            aria-label="Language Selector"
+            className="inline-flex items-center bg-surface-container rounded-full p-1"
+            role="group"
+          >
+            <button
+              aria-pressed={isVi}
+              className={
+                isVi
+                  ? 'min-w-[44px] min-h-[44px] px-2.5 rounded-full font-sans text-xs font-semibold bg-surface-container-lowest text-primary shadow-sm'
+                  : 'min-w-[44px] min-h-[44px] px-2.5 rounded-full font-sans text-xs font-semibold text-on-surface-variant hover:text-on-surface transition-colors'
+              }
+              onClick={() => onSwitchLocale('vi')}
+              type="button"
+            >
+              VI
+            </button>
+            <span className="text-outline-variant text-xs">|</span>
+            <button
+              aria-pressed={!isVi}
+              className={
+                !isVi
+                  ? 'min-w-[44px] min-h-[44px] px-2.5 rounded-full font-sans text-xs font-semibold bg-surface-container-lowest text-primary shadow-sm'
+                  : 'min-w-[44px] min-h-[44px] px-2.5 rounded-full font-sans text-xs font-semibold text-on-surface-variant hover:text-on-surface transition-colors'
+              }
+              onClick={() => onSwitchLocale('en')}
+              type="button"
+            >
+              EN
+            </button>
+          </div>
+          <button
+            aria-label={isVi ? 'Đổi giao diện Sáng/Tối' : 'Toggle theme'}
+            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container transition-colors"
+            data-testid="m06-theme-toggle"
+            onClick={onToggleTheme}
+            type="button"
+          >
+            <span className="material-symbols-outlined text-[20px]">dark_mode</span>
+          </button>
+          <Link
+            className="hidden sm:inline-flex items-center justify-center min-h-[44px] px-5 rounded-full bg-primary-container hover:bg-primary text-on-primary text-sm font-semibold transition-all shadow-sm"
+            href={content.studioLoginHref}
+          >
+            <span>{content.ctaSecondary}</span>
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function M06DeskLightAuditCta({ content }: { content: M06Content }) {
+  return (
+    <section className="rounded-[28px] bg-surface-container p-8 lg:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="space-y-2 max-w-2xl">
+        <h2 className="font-sans font-bold text-2xl text-on-surface">
+          {content.auditCtaHeading}
+        </h2>
+        <p className="font-sans text-sm text-on-surface-variant leading-relaxed">
+          {content.auditCtaBody}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-3 shrink-0">
+        <a
+          className="inline-flex items-center gap-2 min-h-[48px] px-6 rounded-full bg-primary-container hover:bg-primary text-on-primary font-sans text-sm font-semibold transition-all shadow-sm"
+          href={content.githubDemoUrl}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          <span>{content.auditCtaPrimary}</span>
+          <span className="material-symbols-outlined text-[18px]">open_in_new</span>
+        </a>
+        <Link
+          className="inline-flex items-center gap-2 min-h-[48px] px-6 rounded-full bg-surface-container-lowest text-primary hover:bg-surface-container-low font-sans text-sm font-semibold transition-all shadow-sm"
+          href="/guide"
+        >
+          <span>{content.auditCtaSecondary}</span>
+        </Link>
+      </div>
+    </section>
+  );
+}
 
 export function M06GoldenDeskLight({
   content,
@@ -21,95 +157,12 @@ export function M06GoldenDeskLight({
       data-stitch-envelope="mkt-light"
       data-stitch-variant="M06_DESK_LIGHT"
     >
-      <header className="fixed top-0 left-0 right-0 z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(30,27,75,0.06)]">
-        <div className="h-20 max-w-[1440px] mx-auto px-margin flex items-center justify-between gap-6">
-          <Link className="min-h-[44px] inline-flex items-center gap-3 shrink-0" href="/">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              alt="Sophia AI Factory Logo"
-              className="w-8 h-8 rounded-full object-cover"
-              src="/stitch/m01/logo-light.png"
-            />
-            <div className="flex flex-col">
-              <span className="font-sans font-bold text-sm leading-none tracking-tight text-on-surface uppercase">
-                {content.brandTitle}
-              </span>
-              <span className="font-mono text-[10px] uppercase tracking-widest text-on-surface-variant">
-                {content.brandSubtitle}
-              </span>
-            </div>
-          </Link>
-
-          <nav
-            aria-label="Primary"
-            className="hidden lg:flex items-center gap-1 bg-surface-container-low p-1 rounded-full"
-          >
-            {content.navLinks.map((item) => (
-              <Link
-                key={item.id}
-                aria-current={item.active ? 'page' : undefined}
-                className={
-                  item.active
-                    ? 'min-h-[44px] inline-flex items-center px-4 rounded-full bg-surface-container-high text-primary font-semibold text-sm transition-colors'
-                    : 'min-h-[44px] inline-flex items-center px-4 rounded-full text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors'
-                }
-                href={item.href}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <div
-              aria-label="Language Selector"
-              className="inline-flex items-center bg-surface-container rounded-full p-1"
-              role="group"
-            >
-              <button
-                aria-pressed={isVi}
-                className={
-                  isVi
-                    ? 'min-w-[44px] min-h-[44px] px-2.5 rounded-full font-sans text-xs font-semibold bg-surface-container-lowest text-primary shadow-sm'
-                    : 'min-w-[44px] min-h-[44px] px-2.5 rounded-full font-sans text-xs font-semibold text-on-surface-variant hover:text-on-surface transition-colors'
-                }
-                onClick={() => onSwitchLocale('vi')}
-                type="button"
-              >
-                VI
-              </button>
-              <span className="text-outline-variant text-xs">|</span>
-              <button
-                aria-pressed={!isVi}
-                className={
-                  !isVi
-                    ? 'min-w-[44px] min-h-[44px] px-2.5 rounded-full font-sans text-xs font-semibold bg-surface-container-lowest text-primary shadow-sm'
-                    : 'min-w-[44px] min-h-[44px] px-2.5 rounded-full font-sans text-xs font-semibold text-on-surface-variant hover:text-on-surface transition-colors'
-                }
-                onClick={() => onSwitchLocale('en')}
-                type="button"
-              >
-                EN
-              </button>
-            </div>
-            <button
-              aria-label={isVi ? 'Đổi giao diện Sáng/Tối' : 'Toggle theme'}
-              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container transition-colors"
-              data-testid="m06-theme-toggle"
-              onClick={onToggleTheme}
-              type="button"
-            >
-              <span className="material-symbols-outlined text-[20px]">dark_mode</span>
-            </button>
-            <Link
-              className="hidden sm:inline-flex items-center justify-center min-h-[44px] px-5 rounded-full bg-primary-container hover:bg-primary text-on-primary text-sm font-semibold transition-all shadow-sm"
-              href={content.studioLoginHref}
-            >
-              <span>{content.ctaSecondary}</span>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <M06DeskLightHeader
+        content={content}
+        isVi={isVi}
+        onSwitchLocale={onSwitchLocale}
+        onToggleTheme={onToggleTheme}
+      />
 
       <main className="w-full pt-20 bg-surface flex-1">
         <div className="max-w-[1440px] mx-auto px-margin w-full flex flex-col gap-12 pb-16">
@@ -246,33 +299,7 @@ export function M06GoldenDeskLight({
           </section>
 
           {/* SECTION 5: AUDIT CTA */}
-          <section className="rounded-[28px] bg-surface-container p-8 lg:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div className="space-y-2 max-w-2xl">
-              <h2 className="font-sans font-bold text-2xl text-on-surface">
-                {content.auditCtaHeading}
-              </h2>
-              <p className="font-sans text-sm text-on-surface-variant leading-relaxed">
-                {content.auditCtaBody}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <a
-                className="inline-flex items-center gap-2 min-h-[48px] px-6 rounded-full bg-primary-container hover:bg-primary text-on-primary font-sans text-sm font-semibold transition-all shadow-sm"
-                href={content.githubDemoUrl}
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                <span>{content.auditCtaPrimary}</span>
-                <span className="material-symbols-outlined text-[18px]">open_in_new</span>
-              </a>
-              <Link
-                className="inline-flex items-center gap-2 min-h-[48px] px-6 rounded-full bg-surface-container-lowest text-primary hover:bg-surface-container-low font-sans text-sm font-semibold transition-all shadow-sm"
-                href="/guide"
-              >
-                <span>{content.auditCtaSecondary}</span>
-              </Link>
-            </div>
-          </section>
+          <M06DeskLightAuditCta content={content} />
         </div>
       </main>
 

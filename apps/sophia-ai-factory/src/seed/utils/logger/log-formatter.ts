@@ -2,39 +2,44 @@ import { LogEntry, ResolvedErrorArgs } from './types';
 
 const isDevelopment = process.env.NODE_ENV !== 'production';
 
+function formatErrorSection(error: NonNullable<LogEntry['error']>): string {
+  let section = `\n  Error: ${error.name}: ${error.message}`;
+  const extras: Record<string, unknown> = {};
+  if (error.code !== undefined) extras.code = error.code;
+  if (error.details !== undefined) extras.details = error.details;
+  if (error.hint !== undefined) extras.hint = error.hint;
+  if (Object.keys(extras).length > 0) {
+    section += `\n  Details: ${JSON.stringify(extras)}`;
+  }
+  if (error.stack) {
+    section += `\n${error.stack}`;
+  }
+  return section;
+}
+
 export const formatLogEntry = (entry: LogEntry): string => {
-  if (isDevelopment) {
-    const parts = [
-      `[${entry.timestamp}]`,
-      `[${entry.level.toUpperCase()}]`,
-      entry.requestId ? `[${entry.requestId}]` : '',
-      entry.message,
-    ].filter(Boolean);
-
-    let output = parts.join(' ');
-
-    if (entry.metadata && Object.keys(entry.metadata).length > 0) {
-      output += `\n  Metadata: ${JSON.stringify(entry.metadata)}`;
-    }
-
-    if (entry.error) {
-      output += `\n  Error: ${entry.error.name}: ${entry.error.message}`;
-      const extras: Record<string, unknown> = {};
-      if (entry.error.code !== undefined) extras.code = entry.error.code;
-      if (entry.error.details !== undefined) extras.details = entry.error.details;
-      if (entry.error.hint !== undefined) extras.hint = entry.error.hint;
-      if (Object.keys(extras).length > 0) {
-        output += `\n  Details: ${JSON.stringify(extras)}`;
-      }
-      if (entry.error.stack) {
-        output += `\n${entry.error.stack}`;
-      }
-    }
-
-    return output;
+  if (!isDevelopment) {
+    return JSON.stringify(entry);
   }
 
-  return JSON.stringify(entry);
+  const parts = [
+    `[${entry.timestamp}]`,
+    `[${entry.level.toUpperCase()}]`,
+    entry.requestId ? `[${entry.requestId}]` : '',
+    entry.message,
+  ].filter(Boolean);
+
+  let output = parts.join(' ');
+
+  if (entry.metadata && Object.keys(entry.metadata).length > 0) {
+    output += `\n  Metadata: ${JSON.stringify(entry.metadata)}`;
+  }
+
+  if (entry.error) {
+    output += formatErrorSection(entry.error);
+  }
+
+  return output;
 };
 
 export function resolveErrorArgs(

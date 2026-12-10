@@ -4,6 +4,82 @@ import { ArrowRight, CreditCard, ShieldCheck, TrendingUp, Wallet } from 'lucide-
 import { Link } from '@/navigation';
 import type { U28GoldenVariantProps } from './u28-golden-desk-dark';
 
+function U28MobDarkHeader({
+  content,
+  adjustedCostMCU,
+}: {
+  content: U28GoldenVariantProps['content'];
+  adjustedCostMCU: number;
+}) {
+  return (
+    <header className="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b border-outline-variant/15">
+      <div className="h-16 px-4 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Link href="/dashboard" className="font-headline text-base font-bold text-primary tracking-tight">
+            SOPHIA
+          </Link>
+          <div className="flex items-center gap-1 bg-surface-container px-2 py-1 rounded-full font-mono text-[11px] text-tertiary tabular-nums">
+            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+              bolt
+            </span>
+            <span>{adjustedCostMCU} MCU</span>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/dashboard/monetization"
+            locale={content.locale === 'vi' ? 'en' : 'vi'}
+            className="flex items-center gap-1 text-on-surface-variant bg-surface-container px-2.5 py-1 rounded-lg text-xs font-medium"
+          >
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              language
+            </span>
+            <span>{content.locale.toUpperCase()}</span>
+          </Link>
+          <Link
+            href="/dashboard/settings"
+            aria-label={content.defaultUserLabel}
+            className="w-8 h-8 rounded-full bg-primary flex items-center justify-center"
+          >
+            <span className="material-symbols-outlined text-on-primary text-[18px]" aria-hidden="true">
+              person
+            </span>
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function U28MobDarkBottomNav({ content }: { content: U28GoldenVariantProps['content'] }) {
+  return (
+    <nav
+      className="fixed bottom-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl shadow-[0_-1px_8px_rgba(0,0,0,0.04)] border-t border-outline-variant/15 pb-safe"
+      aria-label="Mobile navigation"
+    >
+      <div className="flex justify-start gap-1 items-center h-20 px-2 overflow-x-auto">
+        {content.mobDarkNav.map((item) => (
+          <Link
+            key={item.id}
+            href={item.href}
+            aria-current={item.active ? 'page' : undefined}
+            className={
+              item.active
+                ? 'flex flex-col items-center justify-center gap-1 w-12 h-14 rounded-xl bg-primary-container/20 text-primary font-bold transition-all shrink-0'
+                : 'flex flex-col items-center justify-center gap-1 w-12 h-14 rounded-xl text-on-surface-variant hover:text-on-surface transition-all shrink-0'
+            }
+          >
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              {item.icon}
+            </span>
+            <span className="text-[10px] truncate max-w-[48px]">{item.label}</span>
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
 export function U28GoldenMobDark({
   content,
   title,
@@ -19,42 +95,7 @@ export function U28GoldenMobDark({
       data-stitch-variant="U28_MOB_DARK"
     >
       {/* Fixed Mobile Dark Topbar — Approved USER_U28_MOB_DARK Shell */}
-      <header className="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b border-outline-variant/15">
-        <div className="h-16 px-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Link href="/dashboard" className="font-headline text-base font-bold text-primary tracking-tight">
-              SOPHIA
-            </Link>
-            <div className="flex items-center gap-1 bg-surface-container px-2 py-1 rounded-full font-mono text-[11px] text-tertiary tabular-nums">
-              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                bolt
-              </span>
-              <span>{metrics.adjustedCostMCU} MCU</span>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <Link
-              href="/dashboard/monetization"
-              locale={content.locale === 'vi' ? 'en' : 'vi'}
-              className="flex items-center gap-1 text-on-surface-variant bg-surface-container px-2.5 py-1 rounded-lg text-xs font-medium"
-            >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                language
-              </span>
-              <span>{content.locale.toUpperCase()}</span>
-            </Link>
-            <Link
-              href="/dashboard/settings"
-              aria-label={content.defaultUserLabel}
-              className="w-8 h-8 rounded-full bg-primary flex items-center justify-center"
-            >
-              <span className="material-symbols-outlined text-on-primary text-[18px]" aria-hidden="true">
-                person
-              </span>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <U28MobDarkHeader content={content} adjustedCostMCU={metrics.adjustedCostMCU} />
 
       <main className="flex flex-col relative w-full pt-16 pb-24 bg-surface flex-1">
         <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pt-6 pb-8">
@@ -230,30 +271,7 @@ export function U28GoldenMobDark({
       </main>
 
       {/* Fixed Mobile Dark Bottom Nav */}
-      <nav
-        className="fixed bottom-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl shadow-[0_-1px_8px_rgba(0,0,0,0.04)] border-t border-outline-variant/15 pb-safe"
-        aria-label="Mobile navigation"
-      >
-        <div className="flex justify-start gap-1 items-center h-20 px-2 overflow-x-auto">
-          {content.mobDarkNav.map((item) => (
-            <Link
-              key={item.id}
-              href={item.href}
-              aria-current={item.active ? 'page' : undefined}
-              className={
-                item.active
-                  ? 'flex flex-col items-center justify-center gap-1 w-12 h-14 rounded-xl bg-primary-container/20 text-primary font-bold transition-all shrink-0'
-                  : 'flex flex-col items-center justify-center gap-1 w-12 h-14 rounded-xl text-on-surface-variant hover:text-on-surface transition-all shrink-0'
-              }
-            >
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                {item.icon}
-              </span>
-              <span className="text-[10px] truncate max-w-[48px]">{item.label}</span>
-            </Link>
-          ))}
-        </div>
-      </nav>
+      <U28MobDarkBottomNav content={content} />
     </div>
   );
 }

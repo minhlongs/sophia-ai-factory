@@ -16,6 +16,34 @@ export interface ValidateOptions {
   sku?: string;
 }
 
+type PromoRow = NonNullable<Awaited<ReturnType<typeof getCodeByCode>>>;
+
+function checkPromoRowConstraints(
+  row: PromoRow,
+  opts: ValidateOptions,
+  nowSec: number,
+): ValidateResult | null {
+  if (row.status !== 'active') {
+    return { valid: false, reason: 'expired' };
+  }
+  if (row.valid_from > nowSec) {
+    return { valid: false, reason: 'not_started' };
+  }
+  if (row.valid_until !== null && row.valid_until < nowSec) {
+    return { valid: false, reason: 'expired' };
+  }
+  if (row.max_uses !== null && row.used_count >= row.max_uses) {
+    return { valid: false, reason: 'max_uses' };
+  }
+  if (row.applies_to_tier !== null && opts.tier && row.applies_to_tier.toUpperCase() !== opts.tier.toUpperCase()) {
+    return { valid: false, reason: 'wrong_tier' };
+  }
+  if (row.applies_to_sku !== null && opts.sku && row.applies_to_sku !== opts.sku) {
+    return { valid: false, reason: 'wrong_sku' };
+  }
+  return null;
+}
+
 /**
  * Validate a promo code against all constraints.
  * Returns ValidateResult with valid=true and details, or valid=false with reason.
@@ -29,39 +57,14 @@ export async function validatePromoCode(
   }
 
   const row = await getCodeByCode(code.trim().toUpperCase());
-
   if (!row) {
     return { valid: false, reason: 'not_found' };
   }
 
-  if (row.status !== 'active') {
-    return { valid: false, reason: 'expired' };
-  }
-
   const nowSec = Math.floor(Date.now() / 1000);
-
-  if (row.valid_from > nowSec) {
-    return { valid: false, reason: 'not_started' };
-  }
-
-  if (row.valid_until !== null && row.valid_until < nowSec) {
-    return { valid: false, reason: 'expired' };
-  }
-
-  if (row.max_uses !== null && row.used_count >= row.max_uses) {
-    return { valid: false, reason: 'max_uses' };
-  }
-
-  if (row.applies_to_tier !== null && opts.tier) {
-    if (row.applies_to_tier.toUpperCase() !== opts.tier.toUpperCase()) {
-      return { valid: false, reason: 'wrong_tier' };
-    }
-  }
-
-  if (row.applies_to_sku !== null && opts.sku) {
-    if (row.applies_to_sku !== opts.sku) {
-      return { valid: false, reason: 'wrong_sku' };
-    }
+  const constraintFailure = checkPromoRowConstraints(row, opts, nowSec);
+  if (constraintFailure) {
+    return constraintFailure;
   }
 
   if (opts.userId) {

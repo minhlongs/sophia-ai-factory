@@ -11,6 +11,83 @@ import type {
 } from '@/seed/types/enterprise-audit';
 import { computeEnterpriseContentHash } from './merkle-chain';
 
+function buildTamperedResult(
+  totalEvents: number,
+  tamperedIndex: number,
+  tamperedEventId: string,
+  reason: string,
+  verifiedAt: string,
+): ChainVerificationResult {
+  return {
+    valid: false,
+    totalEvents,
+    tamperedIndex,
+    tamperedEventId,
+    reason,
+    verifiedAt,
+  };
+}
+
+function verifyAuditRow(
+  row: EnterpriseAuditRow,
+  index: number,
+  expectedPrevHash: string | null,
+  totalEvents: number,
+  verifiedAt: string,
+): ChainVerificationResult | null {
+  if (index === 0 && row.prev_hash !== null) {
+    return buildTamperedResult(
+      totalEvents,
+      0,
+      row.id,
+      `Genesis event at index 0 must have prev_hash = null, but found "${row.prev_hash}"`,
+      verifiedAt,
+    );
+  }
+  if (index > 0 && row.prev_hash !== expectedPrevHash) {
+    return buildTamperedResult(
+      totalEvents,
+      index,
+      row.id,
+      `Broken hash link at index ${index}: event references prev_hash "${row.prev_hash}", expected "${expectedPrevHash}"`,
+      verifiedAt,
+    );
+  }
+
+  let parsedPayload: Record<string, unknown>;
+  try {
+    parsedPayload = JSON.parse(row.payload) as Record<string, unknown>;
+  } catch {
+    return buildTamperedResult(
+      totalEvents,
+      index,
+      row.id,
+      `Corrupted payload at index ${index}: invalid JSON payload string`,
+      verifiedAt,
+    );
+  }
+
+  const recomputedHash = computeEnterpriseContentHash(
+    row.prev_hash,
+    row.timestamp,
+    row.action,
+    row.actor_id,
+    parsedPayload,
+  );
+
+  if (row.content_hash !== recomputedHash) {
+    return buildTamperedResult(
+      totalEvents,
+      index,
+      row.id,
+      `Tampered content at index ${index}: recorded content_hash "${row.content_hash}" differs from recomputed "${recomputedHash}"`,
+      verifiedAt,
+    );
+  }
+
+  return null;
+}
+
 /**
  * Sequentially verifies the cryptographic hash chain for an organization (or global trail).
  * Recomputes all content hashes from the genesis record forward.
@@ -58,66 +135,10 @@ export async function verifyEnterpriseAuditChain(
 
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
-
-    // Check 1: prev_hash alignment
-    if (i === 0) {
-      if (row.prev_hash !== null) {
-        return {
-          valid: false,
-          totalEvents: rows.length,
-          tamperedIndex: 0,
-          tamperedEventId: row.id,
-          reason: `Genesis event at index 0 must have prev_hash = null, but found "${row.prev_hash}"`,
-          verifiedAt,
-        };
-      }
-    } else {
-      if (row.prev_hash !== expectedPrevHash) {
-        return {
-          valid: false,
-          totalEvents: rows.length,
-          tamperedIndex: i,
-          tamperedEventId: row.id,
-          reason: `Broken hash link at index ${i}: event references prev_hash "${row.prev_hash}", expected "${expectedPrevHash}"`,
-          verifiedAt,
-        };
-      }
+    const failure = verifyAuditRow(row, i, expectedPrevHash, rows.length, verifiedAt);
+    if (failure) {
+      return failure;
     }
-
-    // Check 2: Content hash re-computation
-    let parsedPayload: Record<string, unknown> = {};
-    try {
-      parsedPayload = JSON.parse(row.payload) as Record<string, unknown>;
-    } catch {
-      return {
-        valid: false,
-        totalEvents: rows.length,
-        tamperedIndex: i,
-        tamperedEventId: row.id,
-        reason: `Corrupted payload at index ${i}: invalid JSON payload string`,
-        verifiedAt,
-      };
-    }
-
-    const recomputedHash = computeEnterpriseContentHash(
-      row.prev_hash,
-      row.timestamp,
-      row.action,
-      row.actor_id,
-      parsedPayload,
-    );
-
-    if (row.content_hash !== recomputedHash) {
-      return {
-        valid: false,
-        totalEvents: rows.length,
-        tamperedIndex: i,
-        tamperedEventId: row.id,
-        reason: `Tampered content at index ${i}: recorded content_hash "${row.content_hash}" differs from recomputed "${recomputedHash}"`,
-        verifiedAt,
-      };
-    }
-
     expectedPrevHash = row.content_hash;
   }
 

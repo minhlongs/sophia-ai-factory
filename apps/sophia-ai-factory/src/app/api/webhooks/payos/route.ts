@@ -19,6 +19,71 @@ import {
 import { getContractById, fulfillPayOsContractOrder } from '@/land/contracts/quote-to-cash-workflow';
 import { resolveOrgId } from '@/seed/auth/org-resolver';
 
+async function releasePayOsEventLock(
+  db: ReturnType<typeof createServerClient>,
+  paymentLinkId: string,
+  lockCreatedAt: string,
+  reason: string,
+): Promise<void> {
+  try {
+    await db
+      .from('payment_events')
+      .delete()
+      .eq('event_id', `payos_${paymentLinkId}`)
+      .eq('created_at', lockCreatedAt)
+      .eq('processed', 0);
+  } catch (error) {
+    logger.warn(`[PayOS Webhook] Failed to release lock ${reason}`, {
+      paymentLinkId,
+      error: String(error),
+    });
+  }
+}
+
+async function fulfillPayOsContractWebhook(params: {
+  db: ReturnType<typeof createServerClient>;
+  order: Extract<Awaited<ReturnType<typeof validatePayOsPaymentIdentity>>, { ok: true }>['order'];
+  userId: string;
+  paymentLinkId: string;
+  expectedVndAmount: number;
+  lockCreatedAt: string;
+}): Promise<NextResponse> {
+  const { db, order, userId, paymentLinkId, expectedVndAmount, lockCreatedAt } = params;
+  const d1 = db.unwrap();
+  const contractId = order.contract_id;
+  const invoiceId = order.invoice_id;
+  if (!contractId || !invoiceId || order.provider_order_code == null) {
+    throw new Error('Contract payment correlation is incomplete');
+  }
+  const contract = await getContractById(d1, contractId);
+  if (!contract || contract.lastInvoiceId !== invoiceId) {
+    throw new Error('Contract invoice is missing or no longer current');
+  }
+  if (contract.paymentRail && contract.paymentRail !== 'PAYOS') {
+    throw new Error('Contract payment rail mismatch');
+  }
+  if (contract.status && contract.status !== 'signed' && contract.status !== 'active') {
+    throw new Error('Contract is not payable in current status');
+  }
+  if (contract.orgId && typeof d1?.prepare === 'function') {
+    const ownerOrgId = await resolveOrgId(userId, d1);
+    if (!ownerOrgId || ownerOrgId !== contract.orgId) {
+      throw new Error('Order owner does not belong to contract organization');
+    }
+  }
+  await fulfillPayOsContractOrder(d1, {
+    contract,
+    invoiceId,
+    orderId: order.order_id,
+    paidByUserId: userId,
+    paymentReference: String(paymentLinkId),
+    providerOrderCode: order.provider_order_code,
+    amountVnd: expectedVndAmount,
+    lockCreatedAt,
+  });
+  return NextResponse.json({ received: true, fulfillment: 'contract' });
+}
+
 export async function POST(request: NextRequest) {
   const checksumKey = process.env.PAYOS_CHECKSUM_KEY;
   const verification = await verifyPayOsRequest(request, checksumKey);
@@ -53,7 +118,6 @@ export async function POST(request: NextRequest) {
     return idempotency.response ?? NextResponse.json({ received: true });
   }
 
-  const validation = identity;
   const { order } = identity;
   const userId = order.user_id;
   if (!userId) {
@@ -61,19 +125,7 @@ export async function POST(request: NextRequest) {
       orderId: order.order_id,
       paymentLinkId,
     });
-    try {
-      await db
-        .from('payment_events')
-        .delete()
-        .eq('event_id', `payos_${paymentLinkId}`)
-        .eq('created_at', idempotency.lockCreatedAt)
-        .eq('processed', 0);
-    } catch (error) {
-      logger.warn('[PayOS Webhook] Failed to release lock for ownerless order', {
-        paymentLinkId,
-        error: String(error),
-      });
-    }
+    await releasePayOsEventLock(db, paymentLinkId, idempotency.lockCreatedAt, 'for ownerless order');
     return NextResponse.json({ error: 'Order owner unavailable' }, { status: 500 });
   }
 
@@ -85,39 +137,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ received: true });
     }
     if (order.purpose === 'contract') {
-      const d1 = db.unwrap();
-      const contractId = order.contract_id;
-      const invoiceId = order.invoice_id;
-      if (!contractId || !invoiceId || order.provider_order_code == null) {
-        throw new Error('Contract payment correlation is incomplete');
-      }
-      const contract = await getContractById(d1, contractId);
-      if (!contract || contract.lastInvoiceId !== invoiceId) {
-        throw new Error('Contract invoice is missing or no longer current');
-      }
-      if (contract.paymentRail && contract.paymentRail !== 'PAYOS') {
-        throw new Error('Contract payment rail mismatch');
-      }
-      if (contract.status && contract.status !== 'signed' && contract.status !== 'active') {
-        throw new Error('Contract is not payable in current status');
-      }
-      if (contract.orgId && typeof d1?.prepare === 'function') {
-        const ownerOrgId = await resolveOrgId(userId, d1);
-        if (!ownerOrgId || ownerOrgId !== contract.orgId) {
-          throw new Error('Order owner does not belong to contract organization');
-        }
-      }
-      await fulfillPayOsContractOrder(d1, {
-        contract,
-        invoiceId,
-        orderId: order.order_id,
-        paidByUserId: userId,
-        paymentReference: String(paymentLinkId),
-        providerOrderCode: order.provider_order_code,
-        amountVnd: validation.expectedVndAmount,
+      return await fulfillPayOsContractWebhook({
+        db,
+        order,
+        userId,
+        paymentLinkId,
+        expectedVndAmount: identity.expectedVndAmount,
         lockCreatedAt: idempotency.lockCreatedAt,
       });
-      return NextResponse.json({ received: true, fulfillment: 'contract' });
     }
 
     const activation = await activatePayOsSubscription({
@@ -146,16 +173,7 @@ export async function POST(request: NextRequest) {
     const msg = error instanceof Error ? error.message : String(error);
     logger.error('[PayOS Webhook] Activation failed', new Error(msg), { userId, tier });
     // Release lock on failure to enable retry
-    try {
-      await db
-        .from('payment_events')
-        .delete()
-        .eq('event_id', `payos_${paymentLinkId}`)
-        .eq('created_at', idempotency.lockCreatedAt)
-        .eq('processed', 0);
-    } catch (delErr) {
-      logger.warn('[PayOS Webhook] Failed to release lock on failure', { paymentLinkId, error: String(delErr) });
-    }
+    await releasePayOsEventLock(db, paymentLinkId, idempotency.lockCreatedAt, 'on failure');
     return NextResponse.json({ error: `Activation failed: ${msg}` }, { status: 500 });
   }
 }

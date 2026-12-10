@@ -55,6 +55,67 @@ export async function collectMetricsAndBuildUrl(args: {
   return { postUrl, metricsJson };
 }
 
+async function persistFinalizedJobStatus(args: {
+  db: ReturnType<typeof createServerClient>;
+  jobId: string;
+  dbStatus: 'live' | 'failed';
+  finalStatus: 'live' | 'failed' | 'timeout';
+  finishedAt: number;
+  errorMsg: string | null;
+  executionToken?: string;
+  externalPostId: string;
+}): Promise<boolean> {
+  const { db, jobId, dbStatus, finalStatus, finishedAt, errorMsg, executionToken, externalPostId } = args;
+  const rawDb = executionToken ? unwrapRawD1(db) : null;
+  if (executionToken && rawDb) {
+    const sql =
+      finalStatus === 'timeout'
+        ? `UPDATE publishing_jobs
+           SET status = ?1,
+               finished_at = ?2,
+               claim_token = NULL,
+               reconciliation_state = 'reconciliation_required',
+               error = ?3
+           WHERE id = ?4
+             AND status IN ('uploading', 'processing')
+             AND claim_token = ?5`
+        : `UPDATE publishing_jobs
+           SET status = ?1,
+               finished_at = ?2,
+               claim_token = NULL,
+               error = ?3
+           WHERE id = ?4
+             AND status IN ('uploading', 'processing')
+             AND claim_token = ?5`;
+    const updateRes = await rawDb
+      .prepare(sql)
+      .bind(dbStatus, finishedAt, errorMsg, jobId, executionToken)
+      .run();
+
+    if (Number(updateRes?.meta?.changes ?? 0) === 0) {
+      logger.warn('[publishExecute] CLAIM_OWNERSHIP_LOST_AT_FINALIZE', {
+        jobId,
+        finalStatus,
+        externalPostId,
+      });
+      return false;
+    }
+    return true;
+  }
+
+  await db
+    .from('publishing_jobs')
+    .update({
+      status: dbStatus,
+      finished_at: finishedAt,
+      claim_token: null,
+      ...(finalStatus === 'timeout' ? { reconciliation_state: 'reconciliation_required' } : {}),
+      error: errorMsg,
+    })
+    .eq('id', jobId);
+  return true;
+}
+
 export async function finalizePublishResult(args: {
   step: Step;
   db: ReturnType<typeof createServerClient>;
@@ -90,52 +151,17 @@ export async function finalizePublishResult(args: {
           ? 'Publish polling failed'
           : null;
 
-    const rawDb = executionToken ? unwrapRawD1(db) : null;
-    if (executionToken && rawDb) {
-      const updateRes = await rawDb
-        .prepare(
-          finalStatus === 'timeout'
-            ? `UPDATE publishing_jobs
-               SET status = ?1,
-                   finished_at = ?2,
-                   claim_token = NULL,
-                   reconciliation_state = 'reconciliation_required',
-                   error = ?3
-               WHERE id = ?4
-                 AND status IN ('uploading', 'processing')
-                 AND claim_token = ?5`
-            : `UPDATE publishing_jobs
-               SET status = ?1,
-                   finished_at = ?2,
-                   claim_token = NULL,
-                   error = ?3
-               WHERE id = ?4
-                 AND status IN ('uploading', 'processing')
-                 AND claim_token = ?5`,
-        )
-        .bind(dbStatus, finishedAt, errorMsg, jobId, executionToken)
-        .run();
-
-      if (Number(updateRes?.meta?.changes ?? 0) === 0) {
-        logger.warn('[publishExecute] CLAIM_OWNERSHIP_LOST_AT_FINALIZE', {
-          jobId,
-          finalStatus,
-          externalPostId,
-        });
-        return;
-      }
-    } else {
-      await db
-        .from('publishing_jobs')
-        .update({
-          status: dbStatus,
-          finished_at: finishedAt,
-          claim_token: null,
-          ...(finalStatus === 'timeout' ? { reconciliation_state: 'reconciliation_required' } : {}),
-          error: errorMsg,
-        })
-        .eq('id', jobId);
-    }
+    const owned = await persistFinalizedJobStatus({
+      db,
+      jobId,
+      dbStatus,
+      finalStatus,
+      finishedAt,
+      errorMsg,
+      executionToken,
+      externalPostId,
+    });
+    if (!owned) return;
 
     if (finalStatus === 'timeout') {
       logger.warn('[publishExecute] Job polling timed out; quarantined for reconciliation', {

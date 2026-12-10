@@ -90,6 +90,90 @@ function DeskLightTelemetryAside({
   );
 }
 
+function U16DeskLightShellSidebar({ content }: { content: U16GoldenVariantProps['content'] }) {
+  return (
+    <aside className="fixed left-0 top-0 h-full w-64 bg-surface-container-low z-50 flex flex-col pt-6 pb-8 border-r border-outline-variant/20">
+      <div className="px-8 mb-8 flex items-center justify-between">
+        <Link href="/dashboard" className="text-lg font-medium text-primary tracking-tight">
+          {content.brandName}
+        </Link>
+      </div>
+
+      <nav className="flex-1 px-4 space-y-1" aria-label="Workspace navigation">
+        {content.deskLightNav.map((item) => (
+          <Link
+            key={item.id}
+            href={item.href}
+            aria-current={item.active ? 'page' : undefined}
+            className={
+              item.active
+                ? 'flex items-center px-4 py-3 rounded-xl bg-primary-container text-on-primary-container font-bold transition-all'
+                : 'flex items-center px-4 py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all'
+            }
+          >
+            <span className="material-symbols-outlined mr-3 text-[20px]" aria-hidden="true">
+              {item.icon}
+            </span>
+            <span className="text-sm">{item.label}</span>
+          </Link>
+        ))}
+      </nav>
+    </aside>
+  );
+}
+
+function U16DeskLightTopbar({
+  content,
+  totalScripts,
+}: {
+  content: U16GoldenVariantProps['content'];
+  totalScripts: number;
+}) {
+  return (
+    <header className="fixed top-0 left-64 right-0 h-16 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-8 border-b border-outline-variant/15">
+      <div className="flex items-center gap-4">
+        <div className="flex items-center gap-1.5 bg-surface-container px-3 py-1.5 rounded-lg text-sm text-on-surface">
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            corporate_fare
+          </span>
+          <span>{content.workspaceLabel}</span>
+          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+            expand_more
+          </span>
+        </div>
+      </div>
+      <div className="flex items-center gap-6">
+        <div className="flex items-center gap-1.5 bg-surface-container-low px-3 py-1.5 rounded-lg font-mono text-xs font-medium text-primary tabular-nums">
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            bolt
+          </span>
+          <span>
+            {totalScripts} {content.scriptsUnit}
+          </span>
+        </div>
+        <Link
+          href="/dashboard/settings"
+          aria-label={content.notificationsLabel}
+          className="relative p-2 rounded-full hover:bg-surface-container transition-colors"
+        >
+          <span className="material-symbols-outlined text-on-surface-variant" aria-hidden="true">
+            notifications
+          </span>
+        </Link>
+        <Link
+          href="/dashboard/settings"
+          aria-label={content.defaultUserName}
+          className="w-8 h-8 rounded-full bg-primary flex items-center justify-center"
+        >
+          <span className="material-symbols-outlined text-on-primary text-[18px]" aria-hidden="true">
+            person
+          </span>
+        </Link>
+      </div>
+    </header>
+  );
+}
+
 export function U16GoldenDeskLight({
   content,
   title,
@@ -109,78 +193,12 @@ export function U16GoldenDeskLight({
       data-stitch-variant="U16_DESK_LIGHT"
     >
       {/* Fixed 256px Left Sidebar (USER_U16_DESK_LIGHT.html — 8 nav items, no footer user card) */}
-      <aside className="fixed left-0 top-0 h-full w-64 bg-surface-container-low z-50 flex flex-col pt-6 pb-8 border-r border-outline-variant/20">
-        <div className="px-8 mb-8 flex items-center justify-between">
-          <Link href="/dashboard" className="text-lg font-medium text-primary tracking-tight">
-            {content.brandName}
-          </Link>
-        </div>
-
-        <nav className="flex-1 px-4 space-y-1" aria-label="Workspace navigation">
-          {content.deskLightNav.map((item) => (
-            <Link
-              key={item.id}
-              href={item.href}
-              aria-current={item.active ? 'page' : undefined}
-              className={
-                item.active
-                  ? 'flex items-center px-4 py-3 rounded-xl bg-primary-container text-on-primary-container font-bold transition-all'
-                  : 'flex items-center px-4 py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all'
-              }
-            >
-              <span className="material-symbols-outlined mr-3 text-[20px]" aria-hidden="true">
-                {item.icon}
-              </span>
-              <span className="text-sm">{item.label}</span>
-            </Link>
-          ))}
-        </nav>
-      </aside>
+      <U16DeskLightShellSidebar content={content} />
 
       {/* Main Column */}
       <div className="pl-64">
         {/* Fixed 64px Topbar */}
-        <header className="fixed top-0 left-64 right-0 h-16 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-8 border-b border-outline-variant/15">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-1.5 bg-surface-container px-3 py-1.5 rounded-lg text-sm text-on-surface">
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                corporate_fare
-              </span>
-              <span>{content.workspaceLabel}</span>
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                expand_more
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-1.5 bg-surface-container-low px-3 py-1.5 rounded-lg font-mono text-xs font-medium text-primary tabular-nums">
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                bolt
-              </span>
-              <span>
-                {metrics.totalScripts} {content.scriptsUnit}
-              </span>
-            </div>
-            <Link
-              href="/dashboard/settings"
-              aria-label={content.notificationsLabel}
-              className="relative p-2 rounded-full hover:bg-surface-container transition-colors"
-            >
-              <span className="material-symbols-outlined text-on-surface-variant" aria-hidden="true">
-                notifications
-              </span>
-            </Link>
-            <Link
-              href="/dashboard/settings"
-              aria-label={content.defaultUserName}
-              className="w-8 h-8 rounded-full bg-primary flex items-center justify-center"
-            >
-              <span className="material-symbols-outlined text-on-primary text-[18px]" aria-hidden="true">
-                person
-              </span>
-            </Link>
-          </div>
-        </header>
+        <U16DeskLightTopbar content={content} totalScripts={metrics.totalScripts} />
 
         <main className="relative pt-16 bg-background min-h-screen p-8">
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-20">
