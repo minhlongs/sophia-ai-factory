@@ -2,7 +2,7 @@
 
 **Status:** Active — 2028 Affiliate-Video-Only Baseline (Phase 1 Hardening)
 **Last Updated:** 2026-12-08
-**Canonical Production URL:** `https://sophia-ai-factory.agencyos-openclaw.workers.dev`
+**Canonical Production URL:** `https://sophia-ai-factory.minhlong-rice.workers.dev`
 **Product Scope:** Affiliate Video ONLY (BYOK AI Video -> Short-Form YT Shorts/TikTok/IG Reels + `@Sophia_Bbot` -> Affiliate Attribution/Payouts -> NOWPayments/PayOS).
 
 ---
@@ -22,7 +22,7 @@
 - **Compute:** Cloudflare Workers (OpenNext build `.open-next/worker.js`, serverless global edge)
 - **Database:** Cloudflare D1 (`sophia-raas-db`, binding `DB`, accessed synchronously via `createServerClient()` in `apps/sophia-ai-factory/src/seed/db/client.ts`)
 - **Storage:** Cloudflare R2 (`sophia-ai-factory-opennext-cache` for ISR cache; `sophia-backups` / `BACKUPS_BUCKET` for D1 SQL backups)
-- **Edge Endpoint:** `https://sophia-ai-factory.agencyos-openclaw.workers.dev` (canonical Cloudflare Workers production URL)
+- **Edge Endpoint:** `https://sophia-ai-factory.minhlong-rice.workers.dev` (canonical Cloudflare Workers production URL)
 - **Source & CI/CD:** GitHub (`minhlongs/sophia-ai-factory`) with branch protection and automated GitHub Actions deployment (`.github/workflows/deploy.yml`)
 - **Protected Flows:** (1) BYOK Setup Wizard, (2) `@Sophia_Bbot` Telegram Bot (`apps/sophia-ai-factory/src/app/api/webhooks/telegram/route.ts`), (3) NOWPayments (primary) / PayOS (Vietnam backup) IPN tier activation. Polar.sh and PayPal are banned.
 
@@ -65,14 +65,14 @@
 
 **Detection:**
 - `wrangler` or `.github/workflows/deploy.yml` fails with `[code: 10042]` or `[code: 10089]`.
-- Edge (`https://sophia-ai-factory.agencyos-openclaw.workers.dev`) returns HTTP `503` (Cloudflare Worker error `1102`) or elevated `5xx`.
+- Edge (`https://sophia-ai-factory.minhlong-rice.workers.dev`) returns HTTP `503` (Cloudflare Worker error `1102`) or elevated `5xx`.
 
 **Recovery steps:**
 1. Check Cloudflare global status: https://status.cloudflare.com.
 2. Probe canonical production endpoints (read-only):
    ```bash
-   curl -sI https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/health
-   curl -s https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/version | jq .
+   curl -sI https://sophia-ai-factory.minhlong-rice.workers.dev/api/health
+   curl -s https://sophia-ai-factory.minhlong-rice.workers.dev/api/version | jq .
    ```
 3. **If Cloudflare account billing hold (`[code: 10042]` / `[code: 10089]`):**
    - **Freeze all Cloudflare mutations** (do not run `wrangler deploy`, `npm run deploy:full`, or `wrangler secret put`; keep PRs OPEN & CI-green without merging to `main`).
@@ -132,7 +132,7 @@
 3. **Verify parity:**
    ```bash
    LOCAL_SHA=$(git rev-parse HEAD | cut -c1-8)
-   LIVE_SHA=$(curl -s "https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/version?t=$(date +%s)" | jq -r .shortSha)
+   LIVE_SHA=$(curl -s "https://sophia-ai-factory.minhlong-rice.workers.dev/api/version?t=$(date +%s)" | jq -r .shortSha)
    echo "Local: $LOCAL_SHA Live: $LIVE_SHA"
    ```
 
@@ -155,7 +155,7 @@
 3. **Secret-specific follow-up:**
    - `BETTER_AUTH_SECRET`: Invalidates active sessions; users re-authenticate via `/vi/login` or `/en/login`.
    - `BYOK_MASTER_KEY`: Run `npm run byok:preflight:prod` and prompt customers to re-save BYOK keys in Setup Wizard if decryption key rotated without re-encryption.
-   - `TELEGRAM_WEBHOOK_SECRET`: Re-register Telegram webhook with matching `secret_token` pointing to `https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/webhooks/telegram`; confirm `POST /api/webhooks/telegram` stops returning `500` and rejects invalid tokens with `401`.
+   - `TELEGRAM_WEBHOOK_SECRET`: Re-register Telegram webhook with matching `secret_token` pointing to `https://sophia-ai-factory.minhlong-rice.workers.dev/api/webhooks/telegram`; confirm `POST /api/webhooks/telegram` stops returning `500` and rejects invalid tokens with `401`.
    - `NOWPAYMENTS_IPN_SECRET`: Regenerate IPN secret in NOWPayments dashboard and update Worker secret; test IPN HMAC signature validation.
 
 **RTO:** 15-30 minutes.

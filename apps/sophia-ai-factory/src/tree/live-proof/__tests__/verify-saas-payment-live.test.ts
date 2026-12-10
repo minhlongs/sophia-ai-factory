@@ -85,12 +85,15 @@ describe('verify-saas-payment-live', () => {
     expect(evidence).not.toContain('test-password-not-for-report');
   });
 
-  it('refuses a production target without the explicit production guard', () => {
+  it.each([
+    'https://sophia-ai-factory.minhlong-rice.workers.dev.',
+    'https://sophia-ai-factory.agencyos-openclaw.workers.dev.',
+  ])('refuses a production target (%s) without the explicit production guard', (baseUrl) => {
     const result = runScript({
       ...process.env,
       SOPHIA_PAYMENT_LIVE_CONFIRM: 'run-test-payment',
       SOPHIA_VERSION_INTROSPECT_TOKEN: 'full-sha-token',
-      SOPHIA_PAYMENT_LIVE_BASE_URL: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev.',
+      SOPHIA_PAYMENT_LIVE_BASE_URL: baseUrl,
       SOPHIA_PAYMENT_LIVE_EMAIL: 'test@example.com',
       SOPHIA_PAYMENT_LIVE_PASSWORD: 'test-password',
       SOPHIA_PAYMENT_LIVE_TIER: 'BASIC',

@@ -6,7 +6,7 @@ Configure @Sophia_Bbot from scratch or reactivate after token rotation.
 
 ## Prerequisites
 
-- Cloudflare Workers deployment live at `https://sophia-ai-factory.agencyos-openclaw.workers.dev`
+- Cloudflare Workers deployment live at `https://sophia-ai-factory.minhlong-rice.workers.dev`
 - `wrangler` CLI authenticated (`npx wrangler whoami`)
 - Telegram BotFather token for @Sophia_Bbot
 
@@ -49,7 +49,7 @@ npx wrangler secret list
 Replace `<TOKEN>` with your BotFather token and `<YOUR_WEBHOOK_SECRET>` with the exact `TELEGRAM_WEBHOOK_SECRET` stored in Step 1.
 
 ```bash
-curl -sS --form-string "url=https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/webhooks/telegram" \
+curl -sS --form-string "url=https://sophia-ai-factory.minhlong-rice.workers.dev/api/webhooks/telegram" \
      --form-string "secret_token=<YOUR_WEBHOOK_SECRET>" \
   "https://api.telegram.org/bot<TOKEN>/setWebhook"
 ```
@@ -64,14 +64,14 @@ Verify Telegram's webhook registration:
 
 ```bash
 curl -sS "https://api.telegram.org/bot<TOKEN>/getWebhookInfo"
-# Should show: "url": "https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/webhooks/telegram"
+# Should show: "url": "https://sophia-ai-factory.minhlong-rice.workers.dev/api/webhooks/telegram"
 ```
 
 Verify fail-closed webhook authentication (non-spending probe — must return `401`, not `500`):
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" -X POST \
-  "https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/webhooks/telegram" \
+  "https://sophia-ai-factory.minhlong-rice.workers.dev/api/webhooks/telegram" \
   -H "Content-Type: application/json" -d '{}'
 # Expected: 401
 ```
@@ -110,7 +110,7 @@ Look for `"last_error_message"` — common values:
 
 - `"Wrong response from the webhook: 401 Unauthorized"` — `TELEGRAM_WEBHOOK_SECRET` mismatch. Re-run `setWebhook` with the matching `--form-string "secret_token=..."`.
 - `"Wrong response from the webhook: 500"` — `TELEGRAM_WEBHOOK_SECRET` is missing in Cloudflare Workers secrets (or an unhandled runtime error occurred). Verify `npx wrangler secret list` includes `TELEGRAM_WEBHOOK_SECRET` and inspect `npx wrangler tail`.
-- `"Connection timeout"` — webhook URL unreachable. Verify `curl -s -o /dev/null -w "%{http_code}\n" -X POST https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/webhooks/telegram -H "Content-Type: application/json" -d '{}'` returns `401`.
+- `"Connection timeout"` — webhook URL unreachable. Verify `curl -s -o /dev/null -w "%{http_code}\n" -X POST https://sophia-ai-factory.minhlong-rice.workers.dev/api/webhooks/telegram -H "Content-Type: application/json" -d '{}'` returns `401`.
 
 ### 401 responses
 
@@ -120,7 +120,7 @@ Fix:
 
 ```bash
 # Re-run setWebhook with matching secret_token value
-curl -sS --form-string "url=https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/webhooks/telegram" \
+curl -sS --form-string "url=https://sophia-ai-factory.minhlong-rice.workers.dev/api/webhooks/telegram" \
      --form-string "secret_token=<SAME_VALUE_AS_WRANGLER_SECRET>" \
   "https://api.telegram.org/bot<TOKEN>/setWebhook"
 ```

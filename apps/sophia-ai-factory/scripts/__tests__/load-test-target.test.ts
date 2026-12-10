@@ -7,7 +7,12 @@ import {
 } from '../load-test-target.mjs';
 
 describe('validateLoadTestTarget', () => {
-  it.each(['https://sophia-ai-factory.agencyos-openclaw.workers.dev', 'https://www.sophia-ai-factory.agencyos-openclaw.workers.dev'])(
+  it.each([
+    'https://sophia-ai-factory.minhlong-rice.workers.dev',
+    'https://www.sophia-ai-factory.minhlong-rice.workers.dev',
+    'https://sophia-ai-factory.agencyos-openclaw.workers.dev',
+    'https://www.sophia-ai-factory.agencyos-openclaw.workers.dev',
+  ])(
     'always blocks production origin %s', (target) => {
       expect(() => validateLoadTestTarget(target, 'run-staging-load'))
         .toThrow('Load tests against Sophia production are disabled');

@@ -6,7 +6,7 @@
 #   bash scripts/deploy-staging.sh
 #   npm run deploy:staging
 #
-# Staging URL: https://sophia-ai-factory-staging.agencyos-openclaw.workers.dev
+# Staging URL: https://sophia-ai-factory-staging.minhlong-rice.workers.dev
 # Created: 2026-05-17 (plan 260517-2223-sophia-free100-handover Phase 02)
 
 set -euo pipefail
@@ -18,7 +18,7 @@ cd "$APP_DIR"
 
 CFG="wrangler.staging.toml"
 WORKER_NAME="sophia-ai-factory-staging"
-STAGING_URL="https://sophia-ai-factory-staging.agencyos-openclaw.workers.dev"
+STAGING_URL="https://sophia-ai-factory-staging.minhlong-rice.workers.dev"
 
 retry_cf() {
   local label="$1"; shift

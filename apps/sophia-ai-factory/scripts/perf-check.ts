@@ -18,6 +18,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = resolve(__dirname, '..');
 const RETIRED_DOMAIN_SUFFIX = ['agencyos', 'network'].join('.');
 const BLOCKED_PERF_HOSTS = new Set([
+  'sophia-ai-factory.minhlong-rice.workers.dev',
+  'www.sophia-ai-factory.minhlong-rice.workers.dev',
   'sophia-ai-factory.agencyos-openclaw.workers.dev',
   'www.sophia-ai-factory.agencyos-openclaw.workers.dev',
   `sophia.${RETIRED_DOMAIN_SUFFIX}`,

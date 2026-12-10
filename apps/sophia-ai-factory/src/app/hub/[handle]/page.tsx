@@ -11,7 +11,7 @@ import {
   SAFE_HUB_HANDLE_RE,
 } from '@/tree/aeo/storefront-hub-builder';
 
-const DEFAULT_CF_BASE_URL = 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+const DEFAULT_CF_BASE_URL = 'https://sophia-ai-factory.minhlong-rice.workers.dev';
 
 export default async function AffiliateStorefrontHubPage(props: {
   params: Promise<{ handle: string }>;

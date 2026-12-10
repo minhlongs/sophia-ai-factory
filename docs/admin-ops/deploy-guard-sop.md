@@ -22,7 +22,7 @@ Deploy Guard là cơ chế kiểm soát deployment, đảm bảo tuân thủ SOC
 
 ### 2.1 Xem danh sáchPending Approvals
 
-- Truy cập: `https://sophia.agencyos.network/dashboard/admin/deploy-guard`
+- Truy cập: `https://sophia-ai-factory.minhlong-rice.workers.dev/dashboard/admin/deploy-guard`
 - Bảng hiển thị: Commit, Branch, Operator, Attestations (x/y), Thời gian.
 - Nút **Details** mở trang chi tiết approval.
 
@@ -78,7 +78,7 @@ Deploy Guard là cơ chế kiểm soát deployment, đảm bảo tuân thủ SOC
 - File: `.husky/pre-push` gọi `scripts/deploy/guard-deploy.js --dry-run`.
 - Nếu không có PR merge, in thông báo với link UI:
   ```
-  → Attest via admin UI: https://sophia.agencyos.network/dashboard/admin/deploy-guard
+  → Attest via admin UI: https://sophia-ai-factory.minhlong-rice.workers.dev/dashboard/admin/deploy-guard
   ```
 - Nếu bị block, in link emergency override.
 

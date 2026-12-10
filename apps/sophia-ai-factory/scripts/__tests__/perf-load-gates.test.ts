@@ -41,18 +41,20 @@ const RETIRED_WWW_HOST = ['www', 'sophia', 'agencyos', 'network'].join('.');
 
 describe('Phase 4 Load Test Target & Production Safety Lock', () => {
   it.each([
+    'https://sophia-ai-factory.minhlong-rice.workers.dev',
+    'https://www.sophia-ai-factory.minhlong-rice.workers.dev',
+    'https://SOPHIA-AI-FACTORY.MINHLONG-RICE.WORKERS.DEV',
+    'https://sophia-ai-factory.minhlong-rice.workers.dev.',
+    'https://sophia-ai-factory.minhlong-rice.workers.dev..',
+    'https://sophia-ai-factory.minhlong-rice.workers.dev:443',
     'https://sophia-ai-factory.agencyos-openclaw.workers.dev',
     'https://www.sophia-ai-factory.agencyos-openclaw.workers.dev',
-    'https://SOPHIA-AI-FACTORY.AGENCYOS-OPENCLAW.WORKERS.DEV',
-    'https://sophia-ai-factory.agencyos-openclaw.workers.dev.',
-    'https://sophia-ai-factory.agencyos-openclaw.workers.dev..',
-    'https://sophia-ai-factory.agencyos-openclaw.workers.dev:443',
     `https://${RETIRED_HOST}`,
     `https://${RETIRED_WWW_HOST}`,
-    'https://sophia-ai-factory%2eagencyos-openclaw.workers.dev',
-    'https://%73ophia-ai-factory.agencyos-openclaw.workers.dev',
-    'https://sophia-ai-factory.agencyos-openclaw.workers.dev\\api\\health',
-    'https://sophia-ai-factory。agencyos-openclaw.workers.dev',
+    'https://sophia-ai-factory%2eminhlong-rice.workers.dev',
+    'https://%73ophia-ai-factory.minhlong-rice.workers.dev',
+    'https://sophia-ai-factory.minhlong-rice.workers.dev\\api\\health',
+    'https://sophia-ai-factory。minhlong-rice.workers.dev',
   ])('blocks production, retired, and adversarial URL normalization bypass %s', (target) => {
     expect(() => validateLoadTestTarget(target, 'run-staging-load')).toThrow();
   });
@@ -322,6 +324,9 @@ describe('Phase 4 p95 < 200ms Evaluation & Deterministic Percentiles', () => {
     expect(resolvePerfTargetUrl('https://staging-sophia.example.com/api/health')).toBe(
       'https://staging-sophia.example.com',
     );
+    expect(() =>
+      resolvePerfTargetUrl('https://sophia-ai-factory.minhlong-rice.workers.dev'),
+    ).toThrow('blocks production');
     expect(() =>
       resolvePerfTargetUrl('https://sophia-ai-factory.agencyos-openclaw.workers.dev'),
     ).toThrow('blocks production');

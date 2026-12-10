@@ -19,9 +19,9 @@
  *   node scripts/add-brand-domain.mjs --hostname app.newbrand.com --rollback --apply --confirm-founder
  */
 
-const ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || 'f691e83094f776311a1bfe3f8b126f1c';
+const ACCOUNT_ID = (process.env.CLOUDFLARE_ACCOUNT_ID || '').trim();
 const DEFAULT_WORKER = 'sophia-ai-factory';
-const TECHNICAL_SUBDOMAIN = 'agencyos-openclaw';
+const TECHNICAL_SUBDOMAIN = 'minhlong-rice';
 const EXACT_HOST_RE =
   /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
@@ -89,7 +89,7 @@ async function main() {
         mode,
         hostname: opts.hostname,
         worker: opts.worker,
-        accountId: ACCOUNT_ID,
+        accountId: ACCOUNT_ID || '<set CLOUDFLARE_ACCOUNT_ID>',
         preservedTechnicalFallback: technicalUrl,
       },
       null,
@@ -111,6 +111,10 @@ async function main() {
       return;
     }
     throw new Error('CLOUDFLARE_API_TOKEN is required for --apply');
+  }
+
+  if (!ACCOUNT_ID) {
+    throw new Error('CLOUDFLARE_ACCOUNT_ID is required for live Cloudflare API operations');
   }
 
   const existingDomains = await cfApi(

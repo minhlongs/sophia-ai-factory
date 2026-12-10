@@ -85,10 +85,13 @@ describe('verify-saas-payout-live', () => {
     expect(result.stderr).toContain('no real provider withdrawal reference');
   });
 
-  it('recognizes a trailing-dot production hostname and refuses the check without opt-in', () => {
+  it.each([
+    'https://sophia-ai-factory.minhlong-rice.workers.dev.',
+    'https://sophia-ai-factory.agencyos-openclaw.workers.dev.',
+  ])('recognizes a trailing-dot production hostname (%s) and refuses the check without opt-in', (baseUrl) => {
     const dir = mkdtempSync(join(tmpdir(), 'sophia-payout-production-guard-'));
     tempDirs.push(dir);
-    const { result } = runProof(dir, { baseUrl: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev.' });
+    const { result } = runProof(dir, { baseUrl });
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('production target requires SOPHIA_PAYOUT_ALLOW_PRODUCTION=1');
   });
