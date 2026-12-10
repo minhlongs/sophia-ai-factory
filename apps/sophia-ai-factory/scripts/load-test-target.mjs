@@ -1,5 +1,7 @@
 const RETIRED_DOMAIN_SUFFIX = ['agencyos', 'network'].join('.');
 const PRODUCTION_HOSTS = new Set([
+  'sophia-ai-factory.minhlong-rice.workers.dev',
+  'www.sophia-ai-factory.minhlong-rice.workers.dev',
   'sophia-ai-factory.agencyos-openclaw.workers.dev',
   'www.sophia-ai-factory.agencyos-openclaw.workers.dev',
   `sophia.${RETIRED_DOMAIN_SUFFIX}`,

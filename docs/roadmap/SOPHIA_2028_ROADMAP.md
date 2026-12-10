@@ -20,7 +20,7 @@
 
 ## Baseline / Cơ sở
 
-- **Production URL:** `https://sophia-ai-factory.agencyos-openclaw.workers.dev` (canonical Cloudflare Workers edge URL)
+- **Production URL:** `https://sophia-ai-factory.minhlong-rice.workers.dev` (canonical Cloudflare Workers edge URL)
 - **Deploy Pipeline:** Automated GitHub Actions CI/CD (`.github/workflows/deploy.yml`), SHA-verified via `/api/version`
 - **Historical 2026-09-01 Baseline SHA:** `d7ba0c83` (killer-test GREEN, escrows MED-3 + LOW-1 closed, 8679 tests)
 - **Protected flows:** Setup Wizard (BYOK), Telegram Bot `@Sophia_Bbot`, NOWPayments IPN webhook -> tier activation — zero regressions allowed

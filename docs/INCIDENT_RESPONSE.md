@@ -2,7 +2,7 @@
 
 **Baseline:** 2028 Affiliate-Video-Only Foundation (Phase 1 Hardening)
 **Last Updated:** 2026-12-08
-**Canonical Production URL:** `https://sophia-ai-factory.agencyos-openclaw.workers.dev`
+**Canonical Production URL:** `https://sophia-ai-factory.minhlong-rice.workers.dev`
 **Product Scope:** Affiliate Video ONLY — BYOK AI Video generation -> Short-Form distribution (YouTube Shorts, TikTok, Instagram Reels) + `@Sophia_Bbot` -> Affiliate Attribution/Payouts -> NOWPayments (primary) / PayOS (Vietnam backup).
 
 This runbook outlines procedures for diagnosing, containing, and resolving production incidents on the Sophia AI Factory platform while preserving the three Protected Flows (Setup Wizard BYOK onboarding, `@Sophia_Bbot` Telegram Bot, and NOWPayments/PayOS IPN tier activation).
@@ -26,17 +26,17 @@ Run these checks within the first 60 seconds of a suspected incident:
 
 ```bash
 # 1. Check edge HTTP status (canonical production URL)
-curl -sI https://sophia-ai-factory.agencyos-openclaw.workers.dev | head -5
+curl -sI https://sophia-ai-factory.minhlong-rice.workers.dev | head -5
 
 # 2. Check system health endpoint (must return HTTP 200)
-curl -s https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/health | jq .
+curl -s https://sophia-ai-factory.minhlong-rice.workers.dev/api/health | jq .
 
 # 3. Verify deployed edge SHA matches commit SHA bit-for-bit
-curl -s "https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/version?t=$(date +%s)" | jq .shortSha
+curl -s "https://sophia-ai-factory.minhlong-rice.workers.dev/api/version?t=$(date +%s)" | jq .shortSha
 
 # 4. Verify localized login flow (/login -> 307, /vi/login -> 200)
-curl -s -o /dev/null -w "/login=%{http_code}\n" https://sophia-ai-factory.agencyos-openclaw.workers.dev/login
-curl -s -o /dev/null -w "/vi/login=%{http_code}\n" https://sophia-ai-factory.agencyos-openclaw.workers.dev/vi/login
+curl -s -o /dev/null -w "/login=%{http_code}\n" https://sophia-ai-factory.minhlong-rice.workers.dev/login
+curl -s -o /dev/null -w "/vi/login=%{http_code}\n" https://sophia-ai-factory.minhlong-rice.workers.dev/vi/login
 
 # 5. Stream live Worker logs (read-only)
 cd apps/sophia-ai-factory && npx wrangler tail --name sophia-ai-factory
@@ -48,7 +48,7 @@ cd apps/sophia-ai-factory && npx wrangler tail --name sophia-ai-factory
 
 ### Symptoms
 - Cloudflare API or GitHub Actions `.github/workflows/deploy.yml` fails with **`[code: 10042]`** or **`[code: 10089]`** (account billing/payment hold, restricted Workers/D1/R2 mutations).
-- Production edge (`https://sophia-ai-factory.agencyos-openclaw.workers.dev`) returns **HTTP `503`** with Cloudflare Workers error **`1102`** (Worker exceeded CPU/resource limit or account-level execution restriction).
+- Production edge (`https://sophia-ai-factory.minhlong-rice.workers.dev`) returns **HTTP `503`** with Cloudflare Workers error **`1102`** (Worker exceeded CPU/resource limit or account-level execution restriction).
 
 ### Immediate Containment (HOLD Doctrine)
 1. **DO NOT mutate Cloudflare resources** while a billing hold or active Cloudflare Support case is open:
@@ -56,8 +56,8 @@ cd apps/sophia-ai-factory && npx wrangler tail --name sophia-ai-factory
    - Hold merges to `main` so `.github/workflows/deploy.yml` does not trigger failing production deploys; keep ready PRs **OPEN & CI-green** (Gate 1, Gate 2, Gate 4 passing).
 2. **Verify blast radius (read-only):**
    ```bash
-   curl -sI https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/health
-   curl -s https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/version | jq .
+   curl -sI https://sophia-ai-factory.minhlong-rice.workers.dev/api/health
+   curl -s https://sophia-ai-factory.minhlong-rice.workers.dev/api/version | jq .
    ```
    - If `/api/health` returns `200`, live edge traffic is still served while deploys are paused.
    - If edge returns `503` (error `1102`), classify as **P0** immediately.
@@ -91,7 +91,7 @@ This protects `@Sophia_Bbot` (`/campaign`, `/status`, `/results` and inline camp
    Both `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` must be present.
 3. **Restore fail-closed secret parity (only when Cloudflare account is not on billing hold):**
    - Generate a 32-byte hex secret and set it via `npx wrangler secret put TELEGRAM_WEBHOOK_SECRET --name sophia-ai-factory`.
-   - Re-register the Telegram webhook with the identical `secret_token` targeting `https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/webhooks/telegram`.
+   - Re-register the Telegram webhook with the identical `secret_token` targeting `https://sophia-ai-factory.minhlong-rice.workers.dev/api/webhooks/telegram`.
 4. **Verify Protected Flow recovery:**
    - Send `/status` to `@Sophia_Bbot` and confirm HTTP `200` delivery in logs and valid bot reply.
    - Verify unauthenticated `POST /api/webhooks/telegram` still returns `401` (never `200`).
@@ -115,7 +115,7 @@ git push origin main
 gh run watch || gh run list --workflow=deploy.yml
 
 # Verify rollback via /api/version bit-for-bit SHA match
-curl -s "https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/version?t=$(date +%s)" | jq .shortSha
+curl -s "https://sophia-ai-factory.minhlong-rice.workers.dev/api/version?t=$(date +%s)" | jq .shortSha
 ```
 
 ---
@@ -154,11 +154,11 @@ Deploy Guard enforces separation-of-duties approval for controlled deployments (
 
 ```bash
 # Pending approvals
-curl -s https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/admin/deploy-guard/pending \
+curl -s https://sophia-ai-factory.minhlong-rice.workers.dev/api/admin/deploy-guard/pending \
   -H "Authorization: Bearer $INTROSPECT_TOKEN" | jq .
 
 # Approval history (last 24h)
-curl -s https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/admin/deploy-guard/history \
+curl -s https://sophia-ai-factory.minhlong-rice.workers.dev/api/admin/deploy-guard/history \
   -H "Authorization: Bearer $INTROSPECT_TOKEN" | jq .
 
 # Query D1 directly
@@ -168,7 +168,7 @@ npx wrangler d1 execute sophia-raas-db --remote --command \
 ```
 
 ### Resolution
-- **Missing attestations:** Operators attest via `https://sophia-ai-factory.agencyos-openclaw.workers.dev/dashboard/admin/deploy-guard` until quorum is reached.
+- **Missing attestations:** Operators attest via `https://sophia-ai-factory.minhlong-rice.workers.dev/dashboard/admin/deploy-guard` until quorum is reached.
 - **Break-glass emergency override:** Use `EMERGENCY_CF_DIRECT=1 ./scripts/deploy-with-sha.sh --override "P0 incident reason"` (only during CI outage and outside CF billing holds). Audit override in `admin_audit_log` within 24 hours.
 - **Quarterly access review:** Follow `docs/admin-ops/quarterly-access-review.md`.
 

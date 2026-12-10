@@ -7,7 +7,7 @@ import { SophiaClient } from '../index';
 async function main() {
   const sophia = new SophiaClient({
     apiKey: process.env.SOPHIA_API_KEY ?? '',
-    baseUrl: process.env.SOPHIA_BASE_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev',
+    baseUrl: process.env.SOPHIA_BASE_URL ?? 'https://sophia-ai-factory.minhlong-rice.workers.dev',
    });
 
   const missionId = process.argv[2];

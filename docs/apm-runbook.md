@@ -2,7 +2,7 @@
 
 **Baseline:** 2028 Affiliate-Video-Only Foundation (Phase 1 Hardening)
 **Last Updated:** 2026-12-08
-**Canonical Production URL:** `https://sophia-ai-factory.agencyos-openclaw.workers.dev`
+**Canonical Production URL:** `https://sophia-ai-factory.minhlong-rice.workers.dev`
 **Service Name:** `sophia-api`
 **Product Scope:** Affiliate Video ONLY — BYOK AI Video generation -> Short-Form YT Shorts/TikTok/IG Reels + `@Sophia_Bbot` -> Affiliate Attribution/Payouts -> NOWPayments/PayOS.
 
@@ -40,21 +40,21 @@ Canonical production deployment runs via GitHub Actions (`.github/workflows/depl
 ```bash
 # 1. Verify production edge version & SHA parity
 LOCAL_SHA=$(git rev-parse HEAD | cut -c1-8)
-LIVE_SHA=$(curl -s "https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/version?t=$(date +%s)" | jq -r .shortSha)
+LIVE_SHA=$(curl -s "https://sophia-ai-factory.minhlong-rice.workers.dev/api/version?t=$(date +%s)" | jq -r .shortSha)
 echo "Local: $LOCAL_SHA  Live: $LIVE_SHA"
 
 # 2. Verify production health
-curl -s https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/health | jq .
+curl -s https://sophia-ai-factory.minhlong-rice.workers.dev/api/health | jq .
 
 # 3. Verify localized entry routes (/login -> 307, /vi/login -> 200)
-curl -s -o /dev/null -w "/login=%{http_code}\n" https://sophia-ai-factory.agencyos-openclaw.workers.dev/login
-curl -s -o /dev/null -w "/vi/login=%{http_code}\n" https://sophia-ai-factory.agencyos-openclaw.workers.dev/vi/login
+curl -s -o /dev/null -w "/login=%{http_code}\n" https://sophia-ai-factory.minhlong-rice.workers.dev/login
+curl -s -o /dev/null -w "/vi/login=%{http_code}\n" https://sophia-ai-factory.minhlong-rice.workers.dev/vi/login
 
 # 4. Stream live Worker logs
 cd apps/sophia-ai-factory && npx wrangler tail --name sophia-ai-factory
 ```
 
-Staging verification uses `https://sophia-ai-factory-staging.agencyos-openclaw.workers.dev/api/version` (deployed via `apps/sophia-ai-factory/scripts/deploy-staging.sh`).
+Staging verification uses `https://sophia-ai-factory-staging.minhlong-rice.workers.dev/api/version` (deployed via `apps/sophia-ai-factory/scripts/deploy-staging.sh`).
 
 ---
 
@@ -95,7 +95,7 @@ Platform alerts dispatch to `user_alerts` in D1 via `createRealtimeAlert` and su
 
 | SLO | Target | Measurement | Window |
 |-----|--------|-------------|--------|
-| **Availability** | 99.9% | Successful HTTP responses (`2xx`, `3xx`) on `https://sophia-ai-factory.agencyos-openclaw.workers.dev` | 30 days |
+| **Availability** | 99.9% | Successful HTTP responses (`2xx`, `3xx`) on `https://sophia-ai-factory.minhlong-rice.workers.dev` | 30 days |
 | **Latency p95** | < 1000ms | API endpoint response time | 7 days |
 | **Latency p99** | < 2000ms | API endpoint response time | 7 days |
 | **Error Budget** | 0.1% | Server error rate (`5xx`) | 30 days |
@@ -112,7 +112,7 @@ Platform alerts dispatch to `user_alerts` in D1 via `createRealtimeAlert` and su
 ### 1. Cloudflare Billing Hold (`[code: 10042]` / `[code: 10089]`) or Edge `503 (1102)`
 1. Confirm error signature:
    - CI/Wrangler errors containing `[code: 10042]` or `[code: 10089]` indicate Cloudflare account billing/restriction hold.
-   - HTTP `503` with Cloudflare error `1102` on `https://sophia-ai-factory.agencyos-openclaw.workers.dev` indicates Worker execution limit or account suspension.
+   - HTTP `503` with Cloudflare error `1102` on `https://sophia-ai-factory.minhlong-rice.workers.dev` indicates Worker execution limit or account suspension.
 2. **Freeze Cloudflare mutations immediately:** Do not run `wrangler deploy`, `npm run deploy:full`, or mutate secrets; hold merges to `main` (keep PRs open & CI-green).
 3. Verify edge health read-only (`/api/health` and `/api/version`).
 4. Cross-reference `docs/INCIDENT_RESPONSE.md` (Section 3) and execute Plan-B cutover via `docs/admin-ops/cloudflare-account-isolation-runbook.md` if edge availability is impacted.
@@ -120,7 +120,7 @@ Platform alerts dispatch to `user_alerts` in D1 via `createRealtimeAlert` and su
 ### 2. Telegram Webhook Fail-Closed `500` (`TELEGRAM_WEBHOOK_SECRET` Unset)
 1. **Detection:** `POST /api/webhooks/telegram` returns HTTP `500` (`{"error":"Webhook secret not configured"}`) and logs `[telegram-webhook] TELEGRAM_WEBHOOK_SECRET not configured` (`apps/sophia-ai-factory/src/app/api/webhooks/telegram/route.ts:45-54`).
 2. **Diagnosis:** Verify `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` exist in `npx wrangler secret list --name sophia-ai-factory` (never print secret values).
-3. **Mitigation:** Configure `TELEGRAM_WEBHOOK_SECRET` on the Worker and register matching `secret_token` on `@Sophia_Bbot` webhook URL `https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/webhooks/telegram` (outside CF billing hold). Confirm `/status` succeeds and unauthenticated requests return `401`.
+3. **Mitigation:** Configure `TELEGRAM_WEBHOOK_SECRET` on the Worker and register matching `secret_token` on `@Sophia_Bbot` webhook URL `https://sophia-ai-factory.minhlong-rice.workers.dev/api/webhooks/telegram` (outside CF billing hold). Confirm `/status` succeeds and unauthenticated requests return `401`.
 
 ### 3. High Error Rate (`5xx` > 5% over 5m)
 1. Inspect `wrangler tail --name sophia-ai-factory` (and Honeycomb error-rate board if `HONEYCOMB_API_KEY` is configured).
@@ -135,7 +135,7 @@ Platform alerts dispatch to `user_alerts` in D1 via `createRealtimeAlert` and su
 ### 5. No Traces in Honeycomb (> 2m, when OTLP enabled)
 1. Check worker liveness:
    ```bash
-   curl -s https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/version | jq .
+   curl -s https://sophia-ai-factory.minhlong-rice.workers.dev/api/version | jq .
    ```
 2. Verify `HONEYCOMB_API_KEY` is listed in `npx wrangler secret list --name sophia-ai-factory`.
 3. Check `OTEL_SAMPLERATE` (`0.01` exports 1% of traces; low-traffic periods may show zero traces).
@@ -169,7 +169,7 @@ Platform alerts dispatch to `user_alerts` in D1 via `createRealtimeAlert` and su
 1. Review `user_alerts` volume (billing anomalies, mission abandon spikes, circuit trips).
 2. Review top error-prone and slowest endpoints from `/api/metrics` and OTel traces.
 3. Verify SLO compliance and error budget burn rate.
-4. Confirm canonical production URL (`https://sophia-ai-factory.agencyos-openclaw.workers.dev`) parity and validate Protected Flow health.
+4. Confirm canonical production URL (`https://sophia-ai-factory.minhlong-rice.workers.dev`) parity and validate Protected Flow health.
 
 ---
 

@@ -14,25 +14,25 @@ const CRON_WORKFLOW_SPECS = [
     file: 'cron-fulfillment-reconcile.yml',
     cron: '0 6 * * *',
     route: '/api/cron/fulfillment-reconcile',
-    url: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/cron/fulfillment-reconcile',
+    url: 'https://sophia-ai-factory.minhlong-rice.workers.dev/api/cron/fulfillment-reconcile',
   },
   {
     file: 'cron-fulfillment-retry.yml',
     cron: '*/2 * * * *',
     route: '/api/cron/fulfillment-retry',
-    url: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/cron/fulfillment-retry',
+    url: 'https://sophia-ai-factory.minhlong-rice.workers.dev/api/cron/fulfillment-retry',
   },
   {
     file: 'cron-smoke-one-time.yml',
     cron: '*/15 * * * *',
     route: '/api/cron/smoke-one-time',
-    url: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/cron/smoke-one-time',
+    url: 'https://sophia-ai-factory.minhlong-rice.workers.dev/api/cron/smoke-one-time',
   },
   {
     file: 'cron-video-status-sync.yml',
     cron: '*/5 * * * *',
     route: '/api/cron/video-status-sync',
-    url: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/cron/video-status-sync',
+    url: 'https://sophia-ai-factory.minhlong-rice.workers.dev/api/cron/video-status-sync',
   },
 ] as const;
 
@@ -166,7 +166,7 @@ describe('sophia-ingestion.yml and cron-*.yml workflow contracts', () => {
     expect(ingestion).toMatch(/^\s+workflow_dispatch:/m);
     expect(ingestion).not.toMatch(/^\s+schedule:/m);
     expect(ingestion).not.toContain('- cron:');
-    expect(ingestion).toContain('https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/ingestion/trigger');
+    expect(ingestion).toContain('https://sophia-ai-factory.minhlong-rice.workers.dev/api/ingestion/trigger');
 
     const wranglerToml = fs.readFileSync(WRANGLER_TOML_PATH, 'utf8');
     const triggersBlock = wranglerToml.match(/^\[triggers\]\s*\n([\s\S]*?)(?=^\[|$(?![\s\S]))/m)?.[1] ?? '';
@@ -203,7 +203,7 @@ describe('sophia-ingestion.yml and cron-*.yml workflow contracts', () => {
       INPUT_NETWORKS: '',
     });
     expect(scheduledOk.status).toBe(0);
-    expect(scheduledOk.recordedArgs).toContain('https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/ingestion/trigger');
+    expect(scheduledOk.recordedArgs).toContain('https://sophia-ai-factory.minhlong-rice.workers.dev/api/ingestion/trigger');
     expect(scheduledOk.recordedArgs).toContain('{"networks":["clickbank","shareasale"]}');
     expect(scheduledOk.stdout + scheduledOk.stderr).not.toContain(token);
     expect(scheduledOk.stdout + scheduledOk.stderr).not.toContain('LEAKED_SECRET_BODY_PAYLOAD');

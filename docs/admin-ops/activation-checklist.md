@@ -4,12 +4,12 @@ Last updated: 2026-12-07
 
 Use this as the single operational checklist before a customer-facing launch. Fill the evidence column with links, screenshots, command output, or dashboard timestamps.
 
-> **Canonical Production URL:** `https://sophia-ai-factory.agencyos-openclaw.workers.dev`
+> **Canonical Production URL:** `https://sophia-ai-factory.minhlong-rice.workers.dev`
 > **Live Incident Note (2026-12-07T12:20Z–12:59Z):** After PR #402 (`31e36d046`) passed Stage 1 Quality Gates and merged to `main`, `deploy.yml` run `47809906545` failed twice at Stage 3a (`wrangler deploy`) with Cloudflare API `[code: 10089] You need to enable Analytics Engine`, and the live edge subsequently returned `HTTP 500 (error code: 1101)` / `HTTP 503 (error code: 1102)`. Check the Cloudflare Dashboard (Workers Paid plan / Analytics Engine enablement) and re-run `deploy.yml` before executing the Founder Final Activation Runbook below.
 
 | Area | Check | Status | Evidence |
 |---|---|---|---|
-| Production | `https://sophia-ai-factory.agencyos-openclaw.workers.dev` serves HTTP 200 on localized routes (`/vi`, `/vi/login`, `/vi/setup`, `/vi/pricing`) and HTTP 307 redirects on `/` and `/login` | DONE | Verified `2026-12-07T11:07:39Z` on `95f9694f`: `GET /` → `307`, `GET /vi` → `200`, `GET /login` → `307`, `GET /vi/login` → `200`, `GET /vi/setup` → `200`, `GET /vi/pricing` → `200`. (Note: edge hit CF `1101/1102` + `[code: 10089]` at `12:20Z–12:59Z`; re-verify with `apps/sophia-ai-factory/scripts/verify-production-deploy.sh` after CF account/Analytics Engine unblock.) |
+| Production | `https://sophia-ai-factory.minhlong-rice.workers.dev` serves HTTP 200 on localized routes (`/vi`, `/vi/login`, `/vi/setup`, `/vi/pricing`) and HTTP 307 redirects on `/` and `/login` | DONE | Verified `2026-12-07T11:07:39Z` on `95f9694f`: `GET /` → `307`, `GET /vi` → `200`, `GET /login` → `307`, `GET /vi/login` → `200`, `GET /vi/setup` → `200`, `GET /vi/pricing` → `200`. (Note: edge hit CF `1101/1102` + `[code: 10089]` at `12:20Z–12:59Z`; re-verify with `apps/sophia-ai-factory/scripts/verify-production-deploy.sh` after CF account/Analytics Engine unblock.) |
 | Production | `/api/health` and `/api/version` return healthy status and commit SHA parity | DONE | Verified `2026-12-07T11:02:03Z` on `95f9694f`: `/api/version` → `{"shortSha":"95f9694f","deployedAt":"2026-12-07T10:55:06Z","opennextVersion":"1.19.11"}`; `/api/health` → `{"status":"healthy","environment":"production"}`. PR #402 (`31e36d046`) merged to `main` at `11:25:11Z`. |
 | Cloudflare | Worker/D1/R2/KV bindings match `wrangler.toml` and production secrets are present (names only) | DONE | Verified in CI (`deploy.yml` run `47799145929` & `47809906545` D1 Schema Guard pass): D1 (`sophia-raas-db`, `sophia-tag-cache`), R2 (`sophia-ai-factory-opennext-cache`, `sophia-videos`, `sophia-backups`, `sophia-private-media`), KV (`EXPERIMENT_KV`, `KV_KV`). Production secret names verified present (values never logged): `BETTER_AUTH_SECRET`, `NOWPAYMENTS_API_KEY`, `NOWPAYMENTS_IPN_SECRET`, `NOWPAYMENTS_WALLET`, `HEYGEN_API_KEY`, `HEYGEN_API_URL`, `HEYGEN_WEBHOOK_SECRET`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `TELEGRAM_BOT_TOKEN`. |
 | CI Quality Gates | Gate 1 (`tsc`, `eslint`, layer boundaries, D1 migration prefix guard, security surface manifest, Vitest coverage), Gate 2 (Security), and Gate 4 (Dependency) pass | DONE | Verified `2026-12-07` on PR #402 (`47805464949`, `47805464842`, `47805464866`) and `main` Stage 1 (`47809906545`, 0 errors). |
@@ -35,7 +35,7 @@ Store launch evidence in `plans/reports/` or the active go-live plan folder. Kee
 
 ## Founder Final Activation Runbook (2 Steps to 100% Go-Live Green)
 
-> **Prerequisite:** Ensure Cloudflare Workers Paid / Analytics Engine is enabled in Cloudflare Dashboard (`https://dash.cloudflare.com` → Workers & Pages → Analytics Engine) and `deploy.yml` on `main` is green (`apps/sophia-ai-factory/scripts/verify-production-deploy.sh` passes against `https://sophia-ai-factory.agencyos-openclaw.workers.dev`).
+> **Prerequisite:** Ensure Cloudflare Workers Paid / Analytics Engine is enabled in Cloudflare Dashboard (`https://dash.cloudflare.com` → Workers & Pages → Analytics Engine) and `deploy.yml` on `main` is green (`apps/sophia-ai-factory/scripts/verify-production-deploy.sh` passes against `https://sophia-ai-factory.minhlong-rice.workers.dev`).
 
 ### Step 1 — Unblock Telegram Bot (`TELEGRAM_WEBHOOK_SECRET` + `setWebhook`)
 
@@ -51,7 +51,7 @@ printf '%s' "$SECRET_TOKEN" | npx wrangler secret put TELEGRAM_WEBHOOK_SECRET
 
 ```bash
 curl -sS \
-  --form-string "url=https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/webhooks/telegram" \
+  --form-string "url=https://sophia-ai-factory.minhlong-rice.workers.dev/api/webhooks/telegram" \
   --form-string "secret_token=$SECRET_TOKEN" \
   "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook"
 ```
@@ -60,7 +60,7 @@ curl -sS \
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" -X POST \
-  "https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/webhooks/telegram" \
+  "https://sophia-ai-factory.minhlong-rice.workers.dev/api/webhooks/telegram" \
   -H "Content-Type: application/json" -d '{}'
 # Expected: 401
 ```
@@ -75,7 +75,7 @@ Run both proofs from `apps/sophia-ai-factory/` using a **dedicated non-customer 
 cd apps/sophia-ai-factory
 SOPHIA_PAYMENT_LIVE_CONFIRM=run-test-payment \
 SOPHIA_PAYMENT_ALLOW_PRODUCTION=1 \
-SOPHIA_PAYMENT_LIVE_BASE_URL=https://sophia-ai-factory.agencyos-openclaw.workers.dev \
+SOPHIA_PAYMENT_LIVE_BASE_URL=https://sophia-ai-factory.minhlong-rice.workers.dev \
 SOPHIA_PAYMENT_LIVE_EMAIL='<TEST_TENANT_EMAIL>' \
 SOPHIA_PAYMENT_LIVE_PASSWORD='<TEST_TENANT_PASSWORD>' \
 SOPHIA_PAYMENT_LIVE_TIER=BASIC \
@@ -93,7 +93,7 @@ cd apps/sophia-ai-factory
 SOPHIA_LIVE_CONFIRM=run-real-provider-flow \
 SOPHIA_LIVE_TEST_TENANT=1 \
 SOPHIA_LIVE_ALLOW_PRODUCTION=1 \
-SOPHIA_LIVE_BASE_URL=https://sophia-ai-factory.agencyos-openclaw.workers.dev \
+SOPHIA_LIVE_BASE_URL=https://sophia-ai-factory.minhlong-rice.workers.dev \
 SOPHIA_LIVE_EMAIL='<TEST_TENANT_EMAIL>' \
 SOPHIA_LIVE_PASSWORD='<TEST_TENANT_PASSWORD>' \
 SOPHIA_LIVE_EXPECTED_TIER=BASIC \

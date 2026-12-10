@@ -42,12 +42,12 @@ describe('ak-xia Round 2: AutoGEO, Content Atomizer & A2A/x402 Live Wiring', () 
         ],
       },
       ctaText: 'Start here',
-      shortUrl: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/r/abc123',
+      shortUrl: 'https://sophia-ai-factory.minhlong-rice.workers.dev/api/r/abc123',
       disclosureTag: '#ad',
     });
 
     expect(pack.xThread.every((t) => t.length <= 280)).toBe(true);
-    expect(pack.telegramPost).toContain('https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/r/abc123');
+    expect(pack.telegramPost).toContain('https://sophia-ai-factory.minhlong-rice.workers.dev/api/r/abc123');
     expect(pack.redditPost).toContain('# Bybit 2026 Review');
   });
 
