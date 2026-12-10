@@ -30,6 +30,7 @@ export { BEARER_PREFIX, getJwksUri, getExpectedIssuer, getJwkSet, decodeJwt } fr
 export * from './jwt-validator-types';
 export * from './jwt-validator';
 export * from './prompt-guard';
+export * from './public-url-ssrf-guard';
 export * from './rate-limiter';
 // sql-rate-limiter excluded from wildcard — RateLimitResult/checkRateLimit/RATE_LIMITS clash with rate-limiter.
 // Selective re-exports for non-conflicting symbols only.

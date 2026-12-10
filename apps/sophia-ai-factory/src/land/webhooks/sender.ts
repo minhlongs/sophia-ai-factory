@@ -7,6 +7,7 @@
 import { signWebhook } from './signature';
 import type { WebhookEndpoint, WebhookEvent, WebhookPayload } from './types';
 import { logger } from '@/seed/utils/logger-utility';
+import { validatePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
 
 const TIMEOUT_MS = 10_000;
 
@@ -26,6 +27,11 @@ export async function sendWebhook(
   event: WebhookEvent,
   payload: WebhookPayload,
 ): Promise<SendResult> {
+  const urlCheck = validatePublicHttpsUrl(endpoint.url);
+  if (!urlCheck.ok) {
+    return { success: false, error: `Blocked webhook URL: ${urlCheck.reason}` };
+  }
+
   const deliveryId = crypto.randomUUID();
   const body = JSON.stringify(payload);
   const timestamp = Math.floor(Date.now() / 1000);
@@ -42,8 +48,9 @@ export async function sendWebhook(
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {
-    const response = await fetch(endpoint.url, {
+    const response = await fetch(urlCheck.url.toString(), {
       method: 'POST',
+      redirect: 'manual',
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
@@ -54,6 +61,15 @@ export async function sendWebhook(
       },
       body,
     });
+
+    if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
+      const status = response.status || 302;
+      return {
+        success: false,
+        httpStatus: status,
+        error: `Redirect blocked (HTTP ${status})`,
+      };
+    }
 
     const responseBody = await response.text().catch((err) => {
       logger.warn('Failed to read webhook response body', { error: String(err), context: 'sendWebhook' });

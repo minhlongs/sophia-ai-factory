@@ -2,22 +2,20 @@
  * Webhook URL validation, event matching, and ID/secret generators
  */
 
+import { validatePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
+
 /**
- * Validates that a webhook URL is present and strictly uses the HTTPS protocol.
+ * Validates that a webhook URL is present, uses HTTPS, and targets a public host.
  * Throws an Error with 'INVALID_WEBHOOK_URL' code if validation fails.
  */
 export function validateWebhookUrl(url: string | null | undefined): void {
-  if (!url || typeof url !== 'string' || !url.startsWith('https://')) {
+  if (!url || typeof url !== 'string') {
     throw new Error('INVALID_WEBHOOK_URL: Webhook URL must use HTTPS protocol');
   }
 
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== 'https:') {
-      throw new Error('INVALID_WEBHOOK_URL: Webhook URL must use HTTPS protocol');
-    }
-  } catch {
-    throw new Error('INVALID_WEBHOOK_URL: Webhook URL must use HTTPS protocol');
+  const check = validatePublicHttpsUrl(url);
+  if (!check.ok) {
+    throw new Error(`INVALID_WEBHOOK_URL: ${check.reason}`);
   }
 }
 

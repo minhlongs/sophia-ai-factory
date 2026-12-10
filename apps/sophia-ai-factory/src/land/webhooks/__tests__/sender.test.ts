@@ -155,4 +155,97 @@ describe('sendWebhook', () => {
     expect(result.success).toBe(false);
     expect(result.error).toContain('Network failure');
   });
+
+  it('passes redirect: "manual" to fetch so redirects are never followed automatically', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      status: 200,
+      text: async () => 'ok',
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    await sendWebhook(
+      { url: 'https://example.com/hook', secret: 'secret' },
+      'webhook.test',
+      samplePayload,
+    );
+
+    const requestInit = mockFetch.mock.calls[0][1] as RequestInit;
+    expect(requestInit.redirect).toBe('manual');
+  });
+
+  it('treats 3xx redirect responses (301/302/303/307/308) as failed deliveries without following Location', async () => {
+    for (const status of [301, 302, 303, 307, 308]) {
+      const mockFetch = vi.fn().mockResolvedValue({
+        status,
+        headers: new Headers({ Location: 'http://169.254.169.254/latest/meta-data/' }),
+        text: async () => 'Found',
+      });
+      vi.stubGlobal('fetch', mockFetch);
+
+      const result = await sendWebhook(
+        { url: 'https://example.com/redirect-hook', secret: 'secret' },
+        'webhook.test',
+        samplePayload,
+      );
+
+      expect(result.success).toBe(false);
+      expect(result.httpStatus).toBe(status);
+      expect(result.error).toMatch(/redirect/i);
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('treats opaqueredirect responses as failed deliveries', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      type: 'opaqueredirect',
+      status: 0,
+      text: async () => '',
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    const result = await sendWebhook(
+      { url: 'https://example.com/opaque-redirect', secret: 'secret' },
+      'webhook.test',
+      samplePayload,
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.error).toMatch(/redirect/i);
+  });
+
+  it('blocks SSRF target URLs before calling fetch', async () => {
+    const blockedUrls = [
+      'http://example.com/hook',
+      'https://169.254.169.254/latest/meta-data/',
+      'https://127.0.0.1/admin',
+      'https://10.0.0.1/internal',
+      'https://100.64.0.1/cgnat',
+      'https://172.16.0.1/private',
+      'https://192.168.1.1/router',
+      'https://[::1]/loopback',
+      'https://[::ffff:169.254.169.254]/meta',
+      'https://[64:ff9b::169.254.169.254]/nat64',
+      'https://[fc00::1]/ula',
+      'https://[fe80::1]/link-local',
+      'https://[ff02::1]/multicast',
+      'https://localhost/hook',
+      'https://metadata.google.internal/computeMetadata/v1/',
+      'https://example.com./trailing-dot',
+    ];
+
+    const mockFetch = vi.fn();
+    vi.stubGlobal('fetch', mockFetch);
+
+    for (const url of blockedUrls) {
+      const result = await sendWebhook(
+        { url, secret: 'secret' },
+        'webhook.test',
+        samplePayload,
+      );
+      expect(result.success).toBe(false);
+      expect(result.error).toMatch(/blocked/i);
+    }
+
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
 });

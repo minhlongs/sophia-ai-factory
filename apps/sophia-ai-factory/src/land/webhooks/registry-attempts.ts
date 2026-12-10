@@ -54,17 +54,54 @@ export async function recordAttempt(
     .run();
 }
 
+function clampAttemptLimit(rawLimit: number): number {
+  if (!Number.isFinite(rawLimit)) return 50;
+  return Math.max(1, Math.min(Math.floor(rawLimit), 200));
+}
+
 export async function listAttempts(
   db: D1Database,
   endpointId: string,
+  tenantId: string,
+  limit?: number,
+): Promise<WebhookAttempt[]>;
+/**
+ * @deprecated Pass `tenantId` as the third argument to enforce SQL-level tenant isolation.
+ */
+export async function listAttempts(
+  db: D1Database,
+  endpointId: string,
+  limit?: number,
+): Promise<WebhookAttempt[]>;
+export async function listAttempts(
+  db: D1Database,
+  endpointId: string,
+  tenantIdOrLimit?: string | number,
   limit = 50,
 ): Promise<WebhookAttempt[]> {
+  if (typeof tenantIdOrLimit === 'string') {
+    const cleanTenantId = tenantIdOrLimit.trim();
+    if (!cleanTenantId) {
+      return [];
+    }
+    const safeLimit = clampAttemptLimit(limit);
+    const result = await db
+      .prepare(
+        `SELECT * FROM webhook_attempts WHERE endpoint_id = ?1 AND tenant_id = ?2
+         ORDER BY created_at DESC LIMIT ?3`,
+      )
+      .bind(endpointId, cleanTenantId, safeLimit)
+      .all<AttemptRow>();
+    return (result.results ?? []).map(rowToAttempt);
+  }
+
+  const safeLimit = clampAttemptLimit(typeof tenantIdOrLimit === 'number' ? tenantIdOrLimit : limit);
   const result = await db
     .prepare(
       `SELECT * FROM webhook_attempts WHERE endpoint_id = ?1
        ORDER BY created_at DESC LIMIT ?2`,
     )
-    .bind(endpointId, limit)
+    .bind(endpointId, safeLimit)
     .all<AttemptRow>();
   return (result.results ?? []).map(rowToAttempt);
 }
