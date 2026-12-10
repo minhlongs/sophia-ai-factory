@@ -27,6 +27,43 @@ export interface SocialPublisherDispatchFormProps {
   onSubmit: (e: React.FormEvent) => void;
 }
 
+const DISPATCH_PLATFORM_OPTIONS: readonly { id: SocialPlatform; label: string }[] = [
+  { id: 'YOUTUBE_SHORTS', label: 'YouTube Shorts' },
+  { id: 'TIKTOK_V2', label: 'TikTok' },
+  { id: 'INSTAGRAM_REELS', label: 'Instagram Reels' },
+];
+
+const DISPATCH_FORM_COPY = {
+  vi: {
+    heading: 'Cấu hình bài đăng',
+    titleLabel: 'Tiêu đề video *',
+    titlePlaceholder: 'VD: 3 bí quyết xây dựng kênh video tự động',
+    captionLabel: 'Mô tả & thẻ chủ đề',
+    captionPlaceholder: '#video #tudonghoa #sangtaonoidung',
+    videoUrlLabel: 'Đường dẫn video (MP4)',
+    platformsLabel: 'Nền tảng đăng bài',
+    jitterTitle: 'Giãn cách thời gian tự nhiên',
+    jitterDescription:
+      'Thêm khoảng nghỉ ngẫu nhiên 3–15 phút giữa các nền tảng để bảo vệ tài khoản.',
+    submitting: 'Đang gửi yêu cầu...',
+    submit: 'Lên lịch đăng bài (+3–15 phút)',
+  },
+  en: {
+    heading: 'Post Configuration',
+    titleLabel: 'Video Title *',
+    titlePlaceholder: 'e.g. 3 tips for automated video channels',
+    captionLabel: 'Caption & Hashtags',
+    captionPlaceholder: '#video #automation #contentcreator',
+    videoUrlLabel: 'Video URL (MP4)',
+    platformsLabel: 'Target Platforms',
+    jitterTitle: 'Natural Publishing Spacing',
+    jitterDescription:
+      'Add a random 3–15 minute delay between platforms to protect your accounts.',
+    submitting: 'Scheduling...',
+    submit: 'Schedule Publish (+3–15 min)',
+  },
+} as const;
+
 export function SocialPublisherDispatchForm({
   locale = 'vi',
   title,
@@ -43,7 +80,7 @@ export function SocialPublisherDispatchForm({
   alert,
   onSubmit,
 }: SocialPublisherDispatchFormProps) {
-  const isVi = locale === 'vi';
+  const copy = DISPATCH_FORM_COPY[locale === 'vi' ? 'vi' : 'en'];
 
   return (
     <form
@@ -52,7 +89,7 @@ export function SocialPublisherDispatchForm({
     >
       <h3 className="font-headline text-sm font-bold text-on-surface flex items-center gap-1.5">
         <Sparkles className="w-4 h-4 text-tertiary" aria-hidden="true" />
-        {isVi ? 'Cấu hình bài đăng' : 'Post Configuration'}
+        {copy.heading}
       </h3>
 
       {alert && (
@@ -75,43 +112,35 @@ export function SocialPublisherDispatchForm({
 
       <div className="space-y-1.5">
         <label htmlFor="sp-title" className="block text-xs font-semibold text-on-surface">
-          {isVi ? 'Tiêu đề video *' : 'Video Title *'}
+          {copy.titleLabel}
         </label>
         <input
           id="sp-title"
           type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder={
-            isVi
-              ? 'VD: 3 bí quyết xây dựng kênh video tự động'
-              : 'e.g. 3 tips for automated video channels'
-          }
+          placeholder={copy.titlePlaceholder}
           className="w-full min-h-[44px] px-3.5 py-2 text-sm rounded-lg border border-outline-variant/25 bg-surface-container-low text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary"
         />
       </div>
 
       <div className="space-y-1.5">
         <label htmlFor="sp-caption" className="block text-xs font-semibold text-on-surface">
-          {isVi ? 'Mô tả & thẻ chủ đề' : 'Caption & Hashtags'}
+          {copy.captionLabel}
         </label>
         <textarea
           id="sp-caption"
           rows={3}
           value={caption}
           onChange={(e) => setCaption(e.target.value)}
-          placeholder={
-            isVi
-              ? '#video #tudonghoa #sangtaonoidung'
-              : '#video #automation #contentcreator'
-          }
+          placeholder={copy.captionPlaceholder}
           className="w-full min-h-[88px] px-3.5 py-2.5 text-sm rounded-lg border border-outline-variant/25 bg-surface-container-low text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary"
         />
       </div>
 
       <div className="space-y-1.5">
         <label htmlFor="sp-video-url" className="block text-xs font-semibold text-on-surface">
-          {isVi ? 'Đường dẫn video (MP4)' : 'Video URL (MP4)'}
+          {copy.videoUrlLabel}
         </label>
         <input
           id="sp-video-url"
@@ -124,24 +153,16 @@ export function SocialPublisherDispatchForm({
       </div>
 
       <div className="space-y-2 pt-1">
-        <span className="block text-xs font-semibold text-on-surface">
-          {isVi ? 'Nền tảng đăng bài' : 'Target Platforms'}
-        </span>
+        <span className="block text-xs font-semibold text-on-surface">{copy.platformsLabel}</span>
         <div className="flex flex-wrap gap-2">
-          {(['YOUTUBE_SHORTS', 'TIKTOK_V2', 'INSTAGRAM_REELS'] as const).map((p) => {
-            const selected = selectedPlatforms.includes(p);
-            const label =
-              p === 'YOUTUBE_SHORTS'
-                ? 'YouTube Shorts'
-                : p === 'TIKTOK_V2'
-                  ? 'TikTok'
-                  : 'Instagram Reels';
+          {DISPATCH_PLATFORM_OPTIONS.map(({ id, label }) => {
+            const selected = selectedPlatforms.includes(id);
             return (
               <button
-                key={p}
+                key={id}
                 type="button"
                 aria-pressed={selected}
-                onClick={() => togglePlatform(p)}
+                onClick={() => togglePlatform(id)}
                 className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold border transition-colors ${
                   selected
                     ? 'bg-primary-container text-on-primary-container border-primary/40'
@@ -160,14 +181,8 @@ export function SocialPublisherDispatchForm({
         className="flex items-center justify-between gap-3 min-h-[44px] p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/25 cursor-pointer"
       >
         <div className="space-y-0.5">
-          <span className="text-xs font-semibold text-on-surface">
-            {isVi ? 'Giãn cách thời gian tự nhiên' : 'Natural Publishing Spacing'}
-          </span>
-          <p className="text-[11px] text-on-surface-variant">
-            {isVi
-              ? 'Thêm khoảng nghỉ ngẫu nhiên 3–15 phút giữa các nền tảng để bảo vệ tài khoản.'
-              : 'Add a random 3–15 minute delay between platforms to protect your accounts.'}
-          </p>
+          <span className="text-xs font-semibold text-on-surface">{copy.jitterTitle}</span>
+          <p className="text-[11px] text-on-surface-variant">{copy.jitterDescription}</p>
         </div>
         <input
           id="sp-jitter"
@@ -184,15 +199,7 @@ export function SocialPublisherDispatchForm({
         className="w-full min-h-[44px] py-2.5 px-5 rounded-full bg-primary-container hover:bg-primary-container/90 text-on-primary-container font-semibold text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
       >
         <Send className="w-4 h-4" aria-hidden="true" />
-        <span>
-          {isSubmitting
-            ? isVi
-              ? 'Đang gửi yêu cầu...'
-              : 'Scheduling...'
-            : isVi
-              ? 'Lên lịch đăng bài (+3–15 phút)'
-              : 'Schedule Publish (+3–15 min)'}
-        </span>
+        <span>{isSubmitting ? copy.submitting : copy.submit}</span>
       </button>
     </form>
   );

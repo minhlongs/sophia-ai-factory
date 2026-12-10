@@ -11,6 +11,10 @@ import { resolveGeoFailoverOffer } from '@/seed/affiliate/geo-failover-router';
 import { evaluateCreatorCadence } from '@/seed/growth/creator-cadence-engine';
 import { allocateIntegerCentWaterfall } from '@/seed/finance/integer-cent-waterfall';
 
+function pickLocale(locale: 'vi' | 'en', vi: string, en: string): string {
+  return locale === 'vi' ? vi : en;
+}
+
 export function WorkbenchTabR21R25Engines({ locale }: { readonly locale: 'vi' | 'en' }) {
   const [country, setCountry] = useState<'VN' | 'US' | 'UK' | 'SG'>('VN');
   const [platform, setPlatform] = useState<ShortFormPlatform>('tiktok');
@@ -21,7 +25,7 @@ export function WorkbenchTabR21R25Engines({ locale }: { readonly locale: 'vi' | 
     () =>
       scoreFrame1VisualHook({
         platform,
-        headline: locale === 'vi' ? 'Giảm 40% Phí Giao Dịch 2026' : 'Cut Trading Fees 40% in 2026',
+        headline: pickLocale(locale, 'Giảm 40% Phí Giao Dịch 2026', 'Cut Trading Fees 40% in 2026'),
         textHex: `${String.fromCharCode(35)}FFFFFF`,
         bgHex: `${String.fromCharCode(35)}090A10`,
         textBox: { x: 100, y: 280, width: 700, height: 180 },
@@ -65,17 +69,25 @@ export function WorkbenchTabR21R25Engines({ locale }: { readonly locale: 'vi' | 
     ]);
   }, [grossUsd]);
 
+  const frame1Message = frame1.safeZoneClear
+    ? pickLocale(locale, '✅ Chữ nằm gọn trong vùng an toàn (không bị che nút Like/Share)', '✅ Text sits safely inside UI clear zone')
+    : frame1.warnings[0];
+
+  const cadenceMessage = cadence.status === 'ready'
+    ? pickLocale(locale, `✅ Còn ${cadence.remainingSlotsToday} suất đăng an toàn hôm nay`, `✅ ${cadence.remainingSlotsToday} safe slot(s) remaining today`)
+    : pickLocale(locale, '⏳ Đã đủ ngưỡng ngày — tự động dời sang ngày mai để tránh bị bóp reach', '⏳ Daily cap reached — deferring burst to tomorrow');
+
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {/* R22: Frame-1 Safe-Zone & Contrast */}
       <div className="rounded-2xl border border-border bg-card p-4 space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-wide text-primary-text">
-            {locale === 'vi' ? 'Khung Hình Đầu (Frame-1)' : 'Frame-1 Visual Hook'}
+            {pickLocale(locale, 'Khung Hình Đầu (Frame-1)', 'Frame-1 Visual Hook')}
           </span>
           <select
             value={platform}
-            aria-label={locale === 'vi' ? 'Chọn nền tảng video ngắn' : 'Select short-form platform'}
+            aria-label={pickLocale(locale, 'Chọn nền tảng video ngắn', 'Select short-form platform')}
             onChange={(e) => setPlatform(e.target.value as ShortFormPlatform)}
             className="rounded-lg border border-border bg-background px-2 py-1 text-xs"
           >
@@ -87,22 +99,18 @@ export function WorkbenchTabR21R25Engines({ locale }: { readonly locale: 'vi' | 
         <div className="md3-tabular-nums text-xl font-bold text-foreground">
           {frame1.score100}/100 • {frame1.contrastRatio}:1 WCAG
         </div>
-        <p className="text-xs text-muted-foreground">
-          {frame1.safeZoneClear
-            ? locale === 'vi' ? '✅ Chữ nằm gọn trong vùng an toàn (không bị che nút Like/Share)' : '✅ Text sits safely inside UI clear zone'
-            : frame1.warnings[0]}
-        </p>
+        <p className="text-xs text-muted-foreground">{frame1Message}</p>
       </div>
 
       {/* R23: Geo-Routing & Failover */}
       <div className="rounded-2xl border border-border bg-card p-4 space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-wide text-primary-text">
-            {locale === 'vi' ? 'Chuyển Hướng Theo Quốc Gia' : 'Edge Geo-Routing & Failover'}
+            {pickLocale(locale, 'Chuyển Hướng Theo Quốc Gia', 'Edge Geo-Routing & Failover')}
           </span>
           <select
             value={country}
-            aria-label={locale === 'vi' ? 'Chọn quốc gia người xem' : 'Select viewer country'}
+            aria-label={pickLocale(locale, 'Chọn quốc gia người xem', 'Select viewer country')}
             onChange={(e) => setCountry(e.target.value as 'VN' | 'US' | 'UK' | 'SG')}
             className="rounded-lg border border-border bg-background px-2 py-1 text-xs"
           >
@@ -121,10 +129,10 @@ export function WorkbenchTabR21R25Engines({ locale }: { readonly locale: 'vi' | 
       {/* R24: Anti-Burnout Publishing Cadence */}
       <div className="rounded-2xl border border-border bg-card p-4 space-y-2">
         <div className="text-xs font-semibold uppercase tracking-wide text-primary-text">
-          {locale === 'vi' ? 'Nhịp Đăng Bài Chống Spam' : 'Anti-Burnout Publishing Cadence'}
+          {pickLocale(locale, 'Nhịp Đăng Bài Chống Spam', 'Anti-Burnout Publishing Cadence')}
         </div>
         <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-          {locale === 'vi' ? `Số bài đã đăng hôm nay: ${postsToday} / 3` : `Posts today: ${postsToday} / 3`}
+          {pickLocale(locale, `Số bài đã đăng hôm nay: ${postsToday} / 3`, `Posts today: ${postsToday} / 3`)}
           <input
             type="range"
             min={0}
@@ -133,25 +141,21 @@ export function WorkbenchTabR21R25Engines({ locale }: { readonly locale: 'vi' | 
             onChange={(e) => setPostsToday(Number(e.target.value))}
           />
         </label>
-        <p className="text-xs font-medium text-foreground">
-          {cadence.status === 'ready'
-            ? locale === 'vi' ? `✅ Còn ${cadence.remainingSlotsToday} suất đăng an toàn hôm nay` : `✅ ${cadence.remainingSlotsToday} safe slot(s) remaining today`
-            : locale === 'vi' ? '⏳ Đã đủ ngưỡng ngày — tự động dời sang ngày mai để tránh bị bóp reach' : '⏳ Daily cap reached — deferring burst to tomorrow'}
-        </p>
+        <p className="text-xs font-medium text-foreground">{cadenceMessage}</p>
       </div>
 
       {/* R25: Integer-Cent 70/20/10 Revenue Split */}
       <div className="rounded-2xl border border-border bg-card p-4 space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-wide text-primary-text">
-            {locale === 'vi' ? 'Chia Hoa Hồng 70/20/10 (0 Sai Số)' : '70/20/10 Integer-Cent Split'}
+            {pickLocale(locale, 'Chia Hoa Hồng 70/20/10 (0 Sai Số)', '70/20/10 Integer-Cent Split')}
           </span>
           <input
             type="number"
             min={0}
             max={1000000000}
             step={10}
-            aria-label={locale === 'vi' ? 'Tổng doanh thu USD để chia hoa hồng' : 'Gross USD revenue to split'}
+            aria-label={pickLocale(locale, 'Tổng doanh thu USD để chia hoa hồng', 'Gross USD revenue to split')}
             value={grossUsd}
             onChange={(e) => setGrossUsd(Number(e.target.value) || 0)}
             className="w-24 rounded-lg border border-border bg-background px-2 py-1 text-right text-xs font-mono"

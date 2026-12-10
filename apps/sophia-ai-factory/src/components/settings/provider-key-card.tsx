@@ -35,6 +35,63 @@ export interface ProviderKeyCardProps {
   onRevoke: (providerId: string) => void;
 }
 
+function getEditTriggerLabel(isConfigured: boolean, isVi: boolean): string {
+  if (isConfigured) {
+    return isVi ? 'Đổi khóa' : 'Replace Key';
+  }
+  return isVi ? 'Kết nối' : 'Connect';
+}
+
+function getSaveKeyLabel(actionLoading: boolean, isVi: boolean): string {
+  if (actionLoading) {
+    return isVi ? 'Đang kiểm tra…' : 'Testing…';
+  }
+  return isVi ? 'Kiểm tra & Lưu' : 'Test & Save';
+}
+
+interface ProviderKeyEditFormProps {
+  provider: ProviderConfig;
+  inputKey: string;
+  actionLoading: boolean;
+  isVi: boolean;
+  onInputKeyChange: (val: string) => void;
+  onTestAndSave: (providerId: string) => void;
+}
+
+function ProviderKeyEditForm({
+  provider,
+  inputKey,
+  actionLoading,
+  isVi,
+  onInputKeyChange,
+  onTestAndSave,
+}: ProviderKeyEditFormProps) {
+  return (
+    <div className="mt-3 pt-3 border-t border-outline-variant/25 flex flex-col sm:flex-row gap-2">
+      <Input
+        type="password"
+        placeholder={isVi ? `Nhập khóa ${provider.name}` : `Enter ${provider.name} key`}
+        value={inputKey}
+        onChange={(e) => onInputKeyChange(e.target.value)}
+        className="flex-1 min-h-[44px] bg-surface-container text-on-surface border-outline-variant/25 text-xs font-mono"
+      />
+      <button
+        type="button"
+        onClick={() => onTestAndSave(provider.id)}
+        disabled={actionLoading || !inputKey.trim()}
+        className="min-h-[44px] bg-primary-container hover:bg-primary-container/90 disabled:opacity-50 text-on-primary-container font-bold text-xs px-4 py-2 rounded-lg flex items-center justify-center gap-1.5 shadow-sm transition-colors"
+      >
+        {actionLoading ? (
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+        ) : (
+          <RefreshCw className="w-3.5 h-3.5" />
+        )}
+        {getSaveKeyLabel(actionLoading, isVi)}
+      </button>
+    </div>
+  );
+}
+
 export function ProviderKeyCard({
   provider,
   isConfigured,
@@ -48,6 +105,10 @@ export function ProviderKeyCard({
   onRevoke,
 }: ProviderKeyCardProps) {
   const isVi = useLocale() === 'vi';
+  const revokeTitle = isVi ? 'Thu hồi khóa' : 'Revoke';
+  const revokeAriaLabel = isVi
+    ? `Thu hồi khóa ${provider.name}`
+    : `Revoke ${provider.name} key`;
 
   return (
     <div className="p-4 bg-surface-container-low rounded-xl border border-outline-variant/25">
@@ -69,8 +130,8 @@ export function ProviderKeyCard({
               onClick={() => onRevoke(provider.id)}
               disabled={actionLoading}
               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-on-surface-variant hover:text-destructive hover:bg-surface-container transition-colors"
-              title={isVi ? 'Thu hồi khóa' : 'Revoke'}
-              aria-label={isVi ? `Thu hồi khóa ${provider.name}` : `Revoke ${provider.name} key`}
+              title={revokeTitle}
+              aria-label={revokeAriaLabel}
             >
               <Trash2 className="w-4 h-4" />
             </button>
@@ -81,13 +142,7 @@ export function ProviderKeyCard({
               onClick={() => onStartEdit(provider.id)}
               className="inline-flex min-h-[44px] items-center justify-center text-xs font-semibold text-primary dark:text-secondary hover:underline px-3.5 py-2 border border-primary/30 rounded-lg hover:bg-primary/10 transition-colors"
             >
-              {isConfigured
-                ? isVi
-                  ? 'Đổi khóa'
-                  : 'Replace Key'
-                : isVi
-                  ? 'Kết nối'
-                  : 'Connect'}
+              {getEditTriggerLabel(isConfigured, isVi)}
             </button>
           ) : (
             <button
@@ -102,36 +157,14 @@ export function ProviderKeyCard({
       </div>
 
       {isEditing && (
-        <div className="mt-3 pt-3 border-t border-outline-variant/25 flex flex-col sm:flex-row gap-2">
-          <Input
-            type="password"
-            placeholder={
-              isVi ? `Nhập khóa ${provider.name}` : `Enter ${provider.name} key`
-            }
-            value={inputKey}
-            onChange={(e) => onInputKeyChange(e.target.value)}
-            className="flex-1 min-h-[44px] bg-surface-container text-on-surface border-outline-variant/25 text-xs font-mono"
-          />
-          <button
-            type="button"
-            onClick={() => onTestAndSave(provider.id)}
-            disabled={actionLoading || !inputKey.trim()}
-            className="min-h-[44px] bg-primary-container hover:bg-primary-container/90 disabled:opacity-50 text-on-primary-container font-bold text-xs px-4 py-2 rounded-lg flex items-center justify-center gap-1.5 shadow-sm transition-colors"
-          >
-            {actionLoading ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <RefreshCw className="w-3.5 h-3.5" />
-            )}
-            {actionLoading
-              ? isVi
-                ? 'Đang kiểm tra…'
-                : 'Testing…'
-              : isVi
-                ? 'Kiểm tra & Lưu'
-                : 'Test & Save'}
-          </button>
-        </div>
+        <ProviderKeyEditForm
+          provider={provider}
+          inputKey={inputKey}
+          actionLoading={actionLoading}
+          isVi={isVi}
+          onInputKeyChange={onInputKeyChange}
+          onTestAndSave={onTestAndSave}
+        />
       )}
     </div>
   );

@@ -27,6 +27,67 @@ export interface OrchestrationOptions extends Day1ProbeOptions {
   env?: Record<string, unknown>;
 }
 
+function summarizeCheckpoints(checkpoints: CheckpointResult[]): {
+  passedCount: number;
+  failedCount: number;
+  warningCount: number;
+  overallVerdict: 'PASS' | 'FAIL' | 'WARN';
+} {
+  let passedCount = 0;
+  let failedCount = 0;
+  let warningCount = 0;
+
+  for (const cp of checkpoints) {
+    if (cp.status === 'PASS') passedCount++;
+    else if (cp.status === 'FAIL') failedCount++;
+    else if (cp.status === 'WARN') warningCount++;
+  }
+
+  let overallVerdict: 'PASS' | 'FAIL' | 'WARN' = 'PASS';
+  if (failedCount > 0) {
+    overallVerdict = 'FAIL';
+  } else if (warningCount > 0) {
+    overallVerdict = 'WARN';
+  }
+
+  return { passedCount, failedCount, warningCount, overallVerdict };
+}
+
+async function persistVerificationReport(
+  report: VerificationRunReport,
+  handoverId: string,
+  providedDb?: D1Database,
+): Promise<void> {
+  try {
+    const db = providedDb ?? (await getD1());
+    if (!db) return;
+
+    const resultsJson = JSON.stringify(report);
+    const passedAt = report.overallVerdict === 'PASS' ? Date.now() : null;
+
+    await db
+      .prepare(`
+            UPDATE customer_handovers
+            SET
+              verification_results = ?1,
+              verification_passed_at = COALESCE(?2, verification_passed_at)
+            WHERE id = ?3
+          `)
+      .bind(resultsJson, passedAt, handoverId)
+      .run();
+
+    logger.info('[verification-orchestrator] Verification run report persisted to D1', {
+      handoverId,
+      runId: report.runId,
+      verdict: report.overallVerdict,
+    });
+  } catch (persistErr) {
+    logger.warn('[verification-orchestrator] Failed to persist report to D1 (non-fatal)', {
+      error: persistErr instanceof Error ? persistErr.message : String(persistErr),
+    });
+  }
+}
+
 /**
  * Executes the complete Day-1 Operational Verification Suite across all 11 checkpoints.
  */
@@ -48,23 +109,9 @@ export async function executeVerificationSuite(
   );
 
   // 2. Aggregate statistics
-  let passedCount = 0;
-  let failedCount = 0;
-  let warningCount = 0;
-
-  for (const cp of checkpoints) {
-    if (cp.status === 'PASS') passedCount++;
-    else if (cp.status === 'FAIL') failedCount++;
-    else if (cp.status === 'WARN') warningCount++;
-  }
-
+  const { passedCount, failedCount, warningCount, overallVerdict } =
+    summarizeCheckpoints(checkpoints);
   const durationMs = Date.now() - startTime;
-  let overallVerdict: 'PASS' | 'FAIL' | 'WARN' = 'PASS';
-  if (failedCount > 0) {
-    overallVerdict = 'FAIL';
-  } else if (warningCount > 0) {
-    overallVerdict = 'WARN';
-  }
 
   const report: VerificationRunReport = {
     runId,
@@ -83,34 +130,7 @@ export async function executeVerificationSuite(
 
   // 3. Optionally persist verification results to D1 customer_handovers
   if (options?.persist && options?.handoverId) {
-    try {
-      const db = options.db ?? (await getD1());
-      if (db) {
-        const resultsJson = JSON.stringify(report);
-        const passedAt = overallVerdict === 'PASS' ? Date.now() : null;
-
-        await db
-          .prepare(`
-            UPDATE customer_handovers
-            SET 
-              verification_results = ?1,
-              verification_passed_at = COALESCE(?2, verification_passed_at)
-            WHERE id = ?3
-          `)
-          .bind(resultsJson, passedAt, options.handoverId)
-          .run();
-
-        logger.info('[verification-orchestrator] Verification run report persisted to D1', {
-          handoverId: options.handoverId,
-          runId,
-          verdict: overallVerdict,
-        });
-      }
-    } catch (persistErr) {
-      logger.warn('[verification-orchestrator] Failed to persist report to D1 (non-fatal)', {
-        error: persistErr instanceof Error ? persistErr.message : String(persistErr),
-      });
-    }
+    await persistVerificationReport(report, options.handoverId, options.db);
   }
 
   return report;

@@ -6,6 +6,47 @@ import { ShieldAlert, ShieldCheck, Loader2, Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { PaymentQrSectionProps } from "./types";
 
+function VerifyStatusButtonContent({
+  checking,
+  paymentStatus,
+  t,
+}: {
+  checking: boolean;
+  paymentStatus: PaymentQrSectionProps["paymentStatus"];
+  t: ReturnType<typeof useTranslations<"checkoutPanel">>;
+}) {
+  if (checking) {
+    return (
+      <>
+        <Loader2 className="h-4 w-4 animate-spin text-primary-400" />
+        {t("verifying")}
+      </>
+    );
+  }
+  if (paymentStatus === "completed") {
+    return (
+      <>
+        <ShieldCheck className="h-4 w-4 text-emerald-400" />
+        {t("payment_success")}
+      </>
+    );
+  }
+  if (paymentStatus === "failed") {
+    return (
+      <>
+        <ShieldAlert className="h-4 w-4 text-rose-400" />
+        {t("payment_failed")}
+      </>
+    );
+  }
+  return (
+    <>
+      <Globe className="h-4 w-4 text-accent-400" />
+      {t("verify_status")}
+    </>
+  );
+}
+
 export function PaymentQrSection({
   checkoutUrl,
   qrCodeSrc,
@@ -48,22 +89,11 @@ export function PaymentQrSection({
               disabled={checking}
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-muted/30 py-2.5 text-xs font-semibold hover:bg-muted/50 transition disabled:opacity-50"
             >
-              {checking ? (
-                <Loader2 className="h-4 w-4 animate-spin text-primary-400" />
-              ) : paymentStatus === "completed" ? (
-                <ShieldCheck className="h-4 w-4 text-emerald-400" />
-              ) : paymentStatus === "failed" ? (
-                <ShieldAlert className="h-4 w-4 text-rose-400" />
-              ) : (
-                <Globe className="h-4 w-4 text-accent-400" />
-              )}
-              {checking
-                ? t("verifying")
-                : paymentStatus === "completed"
-                  ? t("payment_success")
-                  : paymentStatus === "failed"
-                    ? t("payment_failed")
-                    : t("verify_status")}
+              <VerifyStatusButtonContent
+                checking={checking}
+                paymentStatus={paymentStatus}
+                t={t}
+              />
             </button>
           </div>
         </>

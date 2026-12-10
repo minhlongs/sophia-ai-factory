@@ -21,6 +21,70 @@ interface VideoPlayerCardProps {
   onOpenModal: (type: ReviewDecisionType) => void;
 }
 
+function getReviewStatusBadge(
+  status: VideoReviewPayload['status'],
+  isVi: boolean
+): { className: string; label: string } {
+  if (status === 'APPROVED') {
+    return {
+      className: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
+      label: isVi ? 'ĐÃ DUYỆT' : 'APPROVED',
+    };
+  }
+  if (status === 'CHANGES_REQUESTED') {
+    return {
+      className: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
+      label: isVi ? 'YÊU CẦU SỬA' : 'REVISIONS',
+    };
+  }
+  return {
+    className: 'border-blue-500/40 bg-blue-500/10 text-blue-300',
+    label: isVi ? 'CHỜ PHÊ DUYỆT' : 'PENDING REVIEW',
+  };
+}
+
+function ReviewDecisionBar({
+  isVi,
+  accentColor,
+  onOpenModal,
+}: {
+  isVi: boolean;
+  accentColor: string;
+  onOpenModal: (type: ReviewDecisionType) => void;
+}) {
+  return (
+    <div className="p-5 rounded-2xl border border-slate-800 bg-slate-900/40 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div>
+        <h3 className="text-sm font-bold text-white">
+          {isVi ? 'Quyết định phê duyệt bản thảo' : 'Draft Approval Decision'}
+        </h3>
+        <p className="text-xs text-slate-400 mt-0.5">
+          {isVi
+            ? 'Bấm Phê duyệt để tự động phân phối, hoặc Yêu cầu chỉnh sửa kèm góp ý.'
+            : 'Approve to trigger distribution or request revision with notes.'}
+        </p>
+      </div>
+      <div className="flex items-center gap-3 w-full sm:w-auto">
+        <button
+          onClick={() => onOpenModal('request_changes')}
+          className="flex-1 sm:flex-none px-4 py-2.5 text-xs font-semibold rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition flex items-center justify-center gap-2"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+          {isVi ? 'Yêu cầu chỉnh sửa' : 'Request Changes'}
+        </button>
+        <button
+          onClick={() => onOpenModal('approve')}
+          className="flex-1 sm:flex-none px-5 py-2.5 text-xs font-semibold rounded-xl text-white shadow-lg transition flex items-center justify-center gap-2"
+          style={{ backgroundColor: accentColor }}
+        >
+          <Check className="w-4 h-4" />
+          {isVi ? 'Phê duyệt Video' : 'Approve Video'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function VideoPlayerCard({
   review,
   videoRef,
@@ -31,9 +95,8 @@ export function VideoPlayerCard({
   onTimeUpdate,
   onOpenModal,
 }: VideoPlayerCardProps) {
-  const isApproved = review.status === 'APPROVED';
-  const isChangesRequested = review.status === 'CHANGES_REQUESTED';
   const isPending = review.status === 'PENDING';
+  const statusBadge = getReviewStatusBadge(review.status, isVi);
 
   return (
     <div className="space-y-4">
@@ -75,55 +138,15 @@ export function VideoPlayerCard({
             </div>
           </div>
 
-          <span
-            className={`px-3 py-1 text-xs font-semibold rounded-full border ${
-              isApproved
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : isChangesRequested
-                  ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-                  : 'border-blue-500/40 bg-blue-500/10 text-blue-300'
-            }`}
-          >
-            {isApproved
-              ? (isVi ? 'ĐÃ DUYỆT' : 'APPROVED')
-              : isChangesRequested
-                ? (isVi ? 'YÊU CẦU SỬA' : 'REVISIONS')
-                : (isVi ? 'CHỜ PHÊ DUYỆT' : 'PENDING REVIEW')}
+          <span className={`px-3 py-1 text-xs font-semibold rounded-full border ${statusBadge.className}`}>
+            {statusBadge.label}
           </span>
         </div>
       </div>
 
       {/* Quick Action Decision Cards */}
       {!isExpired && isPending && (
-        <div className="p-5 rounded-2xl border border-slate-800 bg-slate-900/40 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>
-            <h3 className="text-sm font-bold text-white">
-              {isVi ? 'Quyết định phê duyệt bản thảo' : 'Draft Approval Decision'}
-            </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
-              {isVi
-                ? 'Bấm Phê duyệt để tự động phân phối, hoặc Yêu cầu chỉnh sửa kèm góp ý.'
-                : 'Approve to trigger distribution or request revision with notes.'}
-            </p>
-          </div>
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            <button
-              onClick={() => onOpenModal('request_changes')}
-              className="flex-1 sm:flex-none px-4 py-2.5 text-xs font-semibold rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition flex items-center justify-center gap-2"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              {isVi ? 'Yêu cầu chỉnh sửa' : 'Request Changes'}
-            </button>
-            <button
-              onClick={() => onOpenModal('approve')}
-              className="flex-1 sm:flex-none px-5 py-2.5 text-xs font-semibold rounded-xl text-white shadow-lg transition flex items-center justify-center gap-2"
-              style={{ backgroundColor: accentColor }}
-            >
-              <Check className="w-4 h-4" />
-              {isVi ? 'Phê duyệt Video' : 'Approve Video'}
-            </button>
-          </div>
-        </div>
+        <ReviewDecisionBar isVi={isVi} accentColor={accentColor} onOpenModal={onOpenModal} />
       )}
     </div>
   );

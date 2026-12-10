@@ -24,6 +24,35 @@ export interface VerticalSafeZonePlayerProps {
   caption?: string;
 }
 
+const PLATFORM_TABS: readonly { id: SocialPlatform; label: string }[] = [
+  { id: 'TIKTOK_V2', label: 'TikTok' },
+  { id: 'YOUTUBE_SHORTS', label: 'Shorts' },
+  { id: 'INSTAGRAM_REELS', label: 'Reels' },
+];
+
+const SAFE_ZONE_COPY = {
+  vi: {
+    toggleTitle: 'Bật hoặc tắt khung vùng an toàn',
+    safeMode: 'Vùng an toàn 9:16',
+    rawMode: 'Khung gốc',
+    emptyTitle: 'Chưa chọn video',
+    emptyCaption: 'Xem trước vùng hiển thị an toàn 9:16',
+    pauseVideo: 'Tạm dừng video',
+    playVideo: 'Phát video',
+    hint: 'Đặt phụ đề và sản phẩm trong khung viền đánh dấu để tránh bị che khuất bởi giao diện ứng dụng.',
+  },
+  en: {
+    toggleTitle: 'Toggle safe zone guide',
+    safeMode: 'Safe 9:16',
+    rawMode: 'Raw',
+    emptyTitle: 'No video selected',
+    emptyCaption: '9:16 safe-zone preview',
+    pauseVideo: 'Pause video',
+    playVideo: 'Play video',
+    hint: 'Keep captions and products inside the highlighted frame to avoid app UI overlap.',
+  },
+} as const;
+
 export function VerticalSafeZonePlayer({
   locale = 'vi',
   videoUrl,
@@ -32,23 +61,15 @@ export function VerticalSafeZonePlayer({
   title,
   caption,
 }: VerticalSafeZonePlayerProps) {
-  const isVi = locale === 'vi';
+  const copy = SAFE_ZONE_COPY[locale === 'vi' ? 'vi' : 'en'];
   const [isPlaying, setIsPlaying] = useState(false);
   const [showSafeZone, setShowSafeZone] = useState(true);
-
-  const safeZoneToggleTitle = isVi ? 'Bật hoặc tắt khung vùng an toàn' : 'Toggle safe zone guide';
 
   return (
     <div className="flex flex-col items-center gap-3 w-full font-body">
       <div className="flex flex-wrap items-center justify-between w-full max-w-[320px] px-1 gap-2">
         <div className="flex items-center gap-1 bg-surface-container-low p-1 rounded-full border border-outline-variant/25 text-xs font-medium">
-          {(
-            [
-              { id: 'TIKTOK_V2', label: 'TikTok' },
-              { id: 'YOUTUBE_SHORTS', label: 'Shorts' },
-              { id: 'INSTAGRAM_REELS', label: 'Reels' },
-            ] as const
-          ).map((item) => (
+          {PLATFORM_TABS.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -73,22 +94,14 @@ export function VerticalSafeZonePlayer({
               ? 'bg-tertiary-container text-on-tertiary-container border-outline-variant/25'
               : 'bg-surface-container-low text-on-surface-variant border-outline-variant/25 hover:text-on-surface'
           }`}
-          title={safeZoneToggleTitle}
+          title={copy.toggleTitle}
         >
           {showSafeZone ? (
             <Eye className="w-3.5 h-3.5" aria-hidden="true" />
           ) : (
             <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
           )}
-          <span>
-            {showSafeZone
-              ? isVi
-                ? 'Vùng an toàn 9:16'
-                : 'Safe 9:16'
-              : isVi
-                ? 'Khung gốc'
-                : 'Raw'}
-          </span>
+          <span>{showSafeZone ? copy.safeMode : copy.rawMode}</span>
         </button>
       </div>
 
@@ -108,10 +121,10 @@ export function VerticalSafeZonePlayer({
               <ShieldCheck className="w-6 h-6" aria-hidden="true" />
             </div>
             <p className="font-headline text-xs font-semibold text-on-surface">
-              {title || (isVi ? 'Chưa chọn video' : 'No video selected')}
+              {title || copy.emptyTitle}
             </p>
             <p className="text-[11px] text-on-surface-variant mt-1 max-w-[180px] line-clamp-2">
-              {caption || (isVi ? 'Xem trước vùng hiển thị an toàn 9:16' : '9:16 safe-zone preview')}
+              {caption || copy.emptyCaption}
             </p>
           </div>
         )}
@@ -119,15 +132,7 @@ export function VerticalSafeZonePlayer({
         <button
           type="button"
           onClick={() => setIsPlaying(!isPlaying)}
-          aria-label={
-            isPlaying
-              ? isVi
-                ? 'Tạm dừng video'
-                : 'Pause video'
-              : isVi
-                ? 'Phát video'
-                : 'Play video'
-          }
+          aria-label={isPlaying ? copy.pauseVideo : copy.playVideo}
           className="absolute inset-0 m-auto min-h-[44px] min-w-[44px] w-11 h-11 rounded-full bg-surface-container/90 border border-outline-variant/40 flex items-center justify-center text-on-surface hover:scale-105 active:scale-95 transition-transform z-20"
         >
           {isPlaying ? (
@@ -151,9 +156,7 @@ export function VerticalSafeZonePlayer({
       </div>
 
       <p className="text-[11px] text-on-surface-variant text-center max-w-[260px]">
-        {isVi
-          ? 'Đặt phụ đề và sản phẩm trong khung viền đánh dấu để tránh bị che khuất bởi giao diện ứng dụng.'
-          : 'Keep captions and products inside the highlighted frame to avoid app UI overlap.'}
+        {copy.hint}
       </p>
     </div>
   );

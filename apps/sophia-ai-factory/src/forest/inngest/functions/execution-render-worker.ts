@@ -323,6 +323,52 @@ async function pollForMedia(
   return { kind: 'timeout' };
 }
 
+async function handleNonCompletedPoll(
+  polled: Exclude<PollOutcome, { kind: 'completed' }>,
+  tenantId: string,
+  runId: string,
+) {
+  if (polled.kind === 'converged') {
+    return { status: 'RENDERED' as const, converged: true };
+  }
+  if (polled.kind === 'failed') {
+    const db = await getD1();
+    if (db) await failRun(db, tenantId, runId, `PROVIDER_FAILED: ${polled.errorMessage}`);
+    return { status: 'FAILED' as const, reason: 'PROVIDER_FAILED' };
+  }
+  const db = await getD1();
+  if (db) {
+    const res = await transitionRun(db, tenantId, runId, 'render_queued', 'blocked', {
+      failureReason: 'UNCERTAIN_OUTCOME: provider did not complete in time',
+    });
+    if (!res.ok) {
+      logger.warn('executionRenderWorker: could not record uncertain outcome block', { runId });
+    }
+  }
+  return { status: 'BLOCKED' as const, reason: 'UNCERTAIN_OUTCOME' as const };
+}
+
+async function emitPublishRequestedIfSupported(
+  step: unknown,
+  tenantId: string,
+  runId: string,
+): Promise<void> {
+  const maybeSendEvent = (
+    step as {
+      sendEvent?: (
+        id: string,
+        payload: { name: string; data: { tenantId: string; runId: string } },
+      ) => Promise<unknown>;
+    }
+  ).sendEvent;
+  if (typeof maybeSendEvent === 'function' && tenantId && runId) {
+    await maybeSendEvent('request-execution-publish', {
+      name: 'execution.publish.requested',
+      data: { tenantId, runId },
+    });
+  }
+}
+
 export function createExecutionRenderWorker(adapter: RenderAdapter = heyGenRenderAdapter) {
   return inngest.createFunction(
     { id: 'execution-render-worker', name: 'Execution Render Worker', retries: 3 },
@@ -358,25 +404,8 @@ export function createExecutionRenderWorker(adapter: RenderAdapter = heyGenRende
         sleep: (name: string, duration: string) => step.sleep(name, duration),
       };
       const polled = await pollForMedia(renderStep, adapter, tenantId, runId, submitted.providerJobId);
-      if (polled.kind === 'converged') {
-        return { status: 'RENDERED' as const, converged: true };
-      }
-      if (polled.kind === 'failed') {
-        const db = await getD1();
-        if (db) await failRun(db, tenantId, runId, `PROVIDER_FAILED: ${polled.errorMessage}`);
-        return { status: 'FAILED' as const, reason: 'PROVIDER_FAILED' };
-      }
-      if (polled.kind === 'timeout') {
-        const db = await getD1();
-        if (db) {
-          const res = await transitionRun(db, tenantId, runId, 'render_queued', 'blocked', {
-            failureReason: 'UNCERTAIN_OUTCOME: provider did not complete in time',
-          });
-          if (!res.ok) {
-            logger.warn('executionRenderWorker: could not record uncertain outcome block', { runId });
-          }
-        }
-        return { status: 'BLOCKED' as const, reason: 'UNCERTAIN_OUTCOME' as const };
+      if (polled.kind !== 'completed') {
+        return handleNonCompletedPoll(polled, tenantId, runId);
       }
 
       const stored = await step.run('verify-and-store', async () =>
@@ -386,17 +415,7 @@ export function createExecutionRenderWorker(adapter: RenderAdapter = heyGenRende
         runId,
         byteSize: stored.byteSize,
       });
-      const maybeSendEvent = (
-        step as unknown as {
-          sendEvent?: (id: string, payload: { name: string; data: { tenantId: string; runId: string } }) => Promise<unknown>;
-        }
-      ).sendEvent;
-      if (typeof maybeSendEvent === 'function' && tenantId && runId) {
-        await maybeSendEvent('request-execution-publish', {
-          name: 'execution.publish.requested',
-          data: { tenantId, runId },
-        });
-      }
+      await emitPublishRequestedIfSupported(step, tenantId, runId);
       return { status: 'RENDERED' as const, ...stored };
     },
   );

@@ -123,34 +123,71 @@ interface MekongEdgeStatusCardProps {
   edgeNodeSavingsUsd: number;
 }
 
+const EDGE_STATUS_COPY = {
+  vi: {
+    title: 'Hạ Tầng Nút Biên Mekong GPU',
+    noActiveNodes: 'Chưa có nút biên trực tuyến',
+    recordedSavings: 'Tiết kiệm ghi nhận:',
+    activeBadge: 'Đang hoạt động',
+    inactiveBadge: 'Chưa kết nối',
+    tunnelProtocol: 'Giao thức kết nối:',
+    encryption: 'Mã hóa đầu cuối:',
+    failoverThreshold: 'Ngưỡng chuyển dự phòng:',
+    failoverValue: '< 15.000 ms',
+    footer:
+      'Tự động kích hoạt dự phòng Cloud tự động khi nút biên mất tín hiệu hoặc độ trễ vượt quá 2,5 giây.',
+  },
+  en: {
+    title: 'Mekong Edge Infrastructure',
+    noActiveNodes: 'No active edge nodes',
+    recordedSavings: 'Recorded savings:',
+    activeBadge: 'Active',
+    inactiveBadge: 'Inactive',
+    tunnelProtocol: 'Tunnel Protocol:',
+    encryption: 'Encryption:',
+    failoverThreshold: 'Failover Threshold:',
+    failoverValue: '< 15,000 ms',
+    footer:
+      'Automatic failover to Cloud BYOK when edge nodes drop heartbeat or latency exceeds 2.5s.',
+  },
+} as const;
+
+function getActiveNodesLabel(
+  locale: DashboardLocale,
+  activeEdgeNodes: number,
+  hasActiveNodes: boolean,
+): string {
+  if (!hasActiveNodes) {
+    return EDGE_STATUS_COPY[locale].noActiveNodes;
+  }
+  const formattedCount = formatDashboardInteger(activeEdgeNodes, locale);
+  return locale === 'vi'
+    ? `${formattedCount} nút biên đang kết nối`
+    : `${formattedCount} active edge node(s)`;
+}
+
 export function MekongEdgeStatusCard({
   locale,
   activeEdgeNodes,
   edgeNodeSavingsUsd,
 }: MekongEdgeStatusCardProps) {
-  const isVi = locale === 'vi';
+  const copy = EDGE_STATUS_COPY[locale];
   const hasActiveNodes = activeEdgeNodes > 0;
 
   return (
     <div className="bg-surface-container-low border border-outline-variant/25 rounded-2xl p-6">
       <h3 className="font-headline text-lg font-semibold text-on-surface flex items-center gap-2 mb-4">
         <Server className="w-5 h-5 text-secondary" aria-hidden="true" />
-        {isVi ? 'Hạ Tầng Nút Biên Mekong GPU' : 'Mekong Edge Infrastructure'}
+        {copy.title}
       </h3>
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant/20">
           <div className="min-w-0">
             <div className="font-headline text-sm font-semibold text-on-surface">
-              {hasActiveNodes
-                ? isVi
-                  ? `${formatDashboardInteger(activeEdgeNodes, locale)} nút biên đang kết nối`
-                  : `${formatDashboardInteger(activeEdgeNodes, locale)} active edge node(s)`
-                : isVi
-                  ? 'Chưa có nút biên trực tuyến'
-                  : 'No active edge nodes'}
+              {getActiveNodesLabel(locale, activeEdgeNodes, hasActiveNodes)}
             </div>
             <div className="font-body text-xs text-on-surface-variant mt-0.5">
-              {isVi ? 'Tiết kiệm ghi nhận:' : 'Recorded savings:'}{' '}
+              {copy.recordedSavings}{' '}
               {formatDashboardCurrencyUsd(edgeNodeSavingsUsd, locale, 2)}
             </div>
           </div>
@@ -161,43 +198,27 @@ export function MekongEdgeStatusCard({
                 : 'bg-surface-container-high text-on-surface-variant border border-outline-variant/25'
             }`}
           >
-            {hasActiveNodes
-              ? isVi
-                ? 'Đang hoạt động'
-                : 'Active'
-              : isVi
-                ? 'Chưa kết nối'
-                : 'Inactive'}
+            {hasActiveNodes ? copy.activeBadge : copy.inactiveBadge}
           </span>
         </div>
 
         <div className="p-3.5 bg-surface-container-lowest rounded-xl border border-outline-variant/20 text-xs space-y-2">
           <div className="flex justify-between gap-2">
-            <span className="text-on-surface-variant">
-              {isVi ? 'Giao thức kết nối:' : 'Tunnel Protocol:'}
-            </span>
+            <span className="text-on-surface-variant">{copy.tunnelProtocol}</span>
             <span className="text-on-surface font-mono">Cloudflare Tunnel</span>
           </div>
           <div className="flex justify-between gap-2">
-            <span className="text-on-surface-variant">
-              {isVi ? 'Mã hóa đầu cuối:' : 'Encryption:'}
-            </span>
+            <span className="text-on-surface-variant">{copy.encryption}</span>
             <span className="text-on-surface font-mono">AES-256-GCM</span>
           </div>
           <div className="flex justify-between gap-2">
-            <span className="text-on-surface-variant">
-              {isVi ? 'Ngưỡng chuyển dự phòng:' : 'Failover Threshold:'}
-            </span>
-            <span className="text-secondary font-mono">
-              {isVi ? '< 15.000 ms' : '< 15,000 ms'}
-            </span>
+            <span className="text-on-surface-variant">{copy.failoverThreshold}</span>
+            <span className="text-secondary font-mono">{copy.failoverValue}</span>
           </div>
         </div>
 
         <div className="font-body text-xs text-on-surface-variant leading-relaxed">
-          {isVi
-            ? 'Tự động kích hoạt dự phòng Cloud tự động khi nút biên mất tín hiệu hoặc độ trễ vượt quá 2,5 giây.'
-            : 'Automatic failover to Cloud BYOK when edge nodes drop heartbeat or latency exceeds 2.5s.'}
+          {copy.footer}
         </div>
       </div>
     </div>

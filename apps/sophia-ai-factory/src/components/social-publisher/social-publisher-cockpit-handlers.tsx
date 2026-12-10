@@ -22,6 +22,34 @@ type HandlerProps = {
   onRefreshDrafts?: SocialPublisherCockpitProps['onRefreshDrafts'];
 };
 
+const HANDLER_COPY = {
+  vi: {
+    missingTitle: 'Vui lòng nhập tiêu đề video.',
+    missingPlatforms: 'Vui lòng chọn ít nhất 1 nền tảng.',
+    scheduled: 'Đã lên lịch đăng bài với giãn cách tự nhiên.',
+    publishFailed: 'Không thể gửi yêu cầu đăng bài.',
+  },
+  en: {
+    missingTitle: 'Please enter a video title.',
+    missingPlatforms: 'Please select at least 1 platform.',
+    scheduled: 'Scheduled for publishing with natural spacing.',
+    publishFailed: 'Failed to publish post.',
+  },
+} as const;
+
+function validateDispatchInputs(
+  state: SocialPublisherCockpitState,
+  copy: (typeof HANDLER_COPY)[keyof typeof HANDLER_COPY],
+): string | null {
+  if (!state.title.trim()) {
+    return copy.missingTitle;
+  }
+  if (state.selectedPlatforms.length === 0) {
+    return copy.missingPlatforms;
+  }
+  return null;
+}
+
 export function createCockpitHandlers({
   locale,
   state,
@@ -29,7 +57,7 @@ export function createCockpitHandlers({
   onToggleKillSwitch,
   onApproveDraft,
 }: HandlerProps) {
-  const isVi = locale === 'vi';
+  const copy = HANDLER_COPY[locale === 'vi' ? 'vi' : 'en'];
 
   const togglePlatform = (p: SocialPlatform) => {
     state.setSelectedPlatforms((prev) =>
@@ -65,17 +93,9 @@ export function createCockpitHandlers({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!state.title.trim()) {
-      return state.setAlert({
-        type: 'err',
-        text: isVi ? 'Vui lòng nhập tiêu đề video.' : 'Please enter a video title.',
-      });
-    }
-    if (state.selectedPlatforms.length === 0) {
-      return state.setAlert({
-        type: 'err',
-        text: isVi ? 'Vui lòng chọn ít nhất 1 nền tảng.' : 'Please select at least 1 platform.',
-      });
+    const validationError = validateDispatchInputs(state, copy);
+    if (validationError) {
+      return state.setAlert({ type: 'err', text: validationError });
     }
     state.setIsSubmitting(true);
     state.setAlert(null);
@@ -88,27 +108,15 @@ export function createCockpitHandlers({
             platforms: state.selectedPlatforms,
             useJitter: state.useJitter,
           })
-        : {
-            ok: true,
-            message: isVi
-              ? 'Đã lên lịch đăng bài với giãn cách tự nhiên.'
-              : 'Scheduled for publishing with natural spacing.',
-          };
+        : { ok: true, message: copy.scheduled };
       state.setAlert({ type: res.ok ? 'ok' : 'err', text: res.message });
       if (res.ok) {
         state.setTitle('');
         state.setCaption('');
       }
     } catch (err) {
-      state.setAlert({
-        type: 'err',
-        text:
-          err instanceof Error
-            ? err.message
-            : isVi
-              ? 'Không thể gửi yêu cầu đăng bài.'
-              : 'Failed to publish post.',
-      });
+      const message = err instanceof Error ? err.message : copy.publishFailed;
+      state.setAlert({ type: 'err', text: message });
     } finally {
       state.setIsSubmitting(false);
     }

@@ -21,6 +21,137 @@ const SOCIAL_PROVIDERS = [
   { id: 'instagram', label: 'Instagram' },
 ] as const;
 
+function getAccountStatusLabel(status: string, isVi: boolean): string {
+  if (status === 'active') {
+    return isVi ? 'Đang hoạt động' : 'ACTIVE';
+  }
+  if (status === 'expired') {
+    return isVi ? 'Cần ủy quyền lại' : 'REAUTHORIZATION_REQUIRED';
+  }
+  return status.toUpperCase();
+}
+
+function getProviderCountLabel(count: number, isVi: boolean): string {
+  if (count === 0) {
+    return isVi ? 'Chưa kết nối' : 'NOT_CONNECTED';
+  }
+  if (isVi) {
+    return `${count} tài khoản đã kết nối`;
+  }
+  return `${count} account${count > 1 ? 's' : ''} connected`;
+}
+
+function getProviderActionLabel(count: number, isVi: boolean): string {
+  if (count > 0) {
+    return isVi ? 'Thêm tài khoản' : 'Add Account';
+  }
+  return isVi ? 'Kết nối' : 'Connect';
+}
+
+interface ConnectedAccountCardProps {
+  account: ChannelAccount;
+  isBusy: boolean;
+  inlineError?: string;
+  isVi: boolean;
+  onDisconnect: (account: ChannelAccount) => void;
+}
+
+function ConnectedAccountCard({
+  account,
+  isBusy,
+  inlineError,
+  isVi,
+  onDisconnect,
+}: ConnectedAccountCardProps) {
+  const isActive = account.status === 'active';
+  const statusLabel = getAccountStatusLabel(account.status, isVi);
+
+  return (
+    <div
+      data-testid={`connected-account-${account.channelId}`}
+      className="rounded-2xl border border-border bg-muted/30 p-4 space-y-2.5"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-semibold text-foreground truncate">
+              {account.displayName || account.externalAccountId || account.provider}
+            </span>
+            {isActive ? (
+              <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+            ) : (
+              <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
+            )}
+          </div>
+          <p className="text-[11px] font-mono text-muted-foreground mt-0.5 truncate">
+            {account.provider.toUpperCase()} • {statusLabel}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          disabled={isBusy}
+          onClick={() => onDisconnect(account)}
+          className="inline-flex items-center justify-center gap-1.5 rounded-full border border-destructive/30 bg-destructive/5 px-4 min-h-[44px] text-xs font-semibold text-destructive hover:bg-destructive/15 transition-colors disabled:opacity-50 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
+        >
+          {isBusy ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              {isVi ? 'Đang xử lý…' : 'Working…'}
+            </>
+          ) : (
+            <>
+              <Unlink className="h-3.5 w-3.5" />
+              {isVi ? 'Ngắt kết nối' : 'Disconnect'}
+            </>
+          )}
+        </button>
+      </div>
+
+      {inlineError && (
+        <div
+          role="alert"
+          className="flex items-center gap-1.5 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-[11px] text-destructive"
+        >
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+          <span>{inlineError}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface ProviderConnectCardProps {
+  id: string;
+  label: string;
+  count: number;
+  isVi: boolean;
+}
+
+function ProviderConnectCard({ id, label, count, isVi }: ProviderConnectCardProps) {
+  return (
+    <div
+      data-testid={`connection-card-${id}`}
+      className="flex items-center justify-between rounded-2xl border border-border bg-background p-4"
+    >
+      <div>
+        <span className="text-sm font-semibold text-foreground">{label}</span>
+        <p className="text-[11px] font-mono text-muted-foreground mt-0.5">
+          {getProviderCountLabel(count, isVi)}
+        </p>
+      </div>
+
+      <a
+        href={`/api/oauth/${id}/connect`}
+        className="inline-flex items-center justify-center gap-1.5 rounded-full bg-primary px-4 min-h-[44px] text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <Link2 className="h-3.5 w-3.5" />
+        {getProviderActionLabel(count, isVi)}
+      </a>
+    </div>
+  );
+}
+
 export function SettingsConnectionsSection() {
   const locale = useLocale();
   const isVi = locale === 'vi';
@@ -173,75 +304,16 @@ export function SettingsConnectionsSection() {
                 {isVi ? 'Tài khoản đã kết nối' : 'Connected Accounts'}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {accounts.map((account) => {
-                  const isBusy = busyChannelId === account.channelId;
-                  const inlineError = accountErrors[account.channelId];
-                  const isActive = account.status === 'active';
-                  const statusLabel = isActive
-                    ? isVi
-                      ? 'Đang hoạt động'
-                      : 'ACTIVE'
-                    : account.status === 'expired'
-                      ? isVi
-                        ? 'Cần ủy quyền lại'
-                        : 'REAUTHORIZATION_REQUIRED'
-                      : account.status.toUpperCase();
-
-                  return (
-                    <div
-                      key={account.channelId}
-                      data-testid={`connected-account-${account.channelId}`}
-                      className="rounded-2xl border border-border bg-muted/30 p-4 space-y-2.5"
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-semibold text-foreground truncate">
-                              {account.displayName || account.externalAccountId || account.provider}
-                            </span>
-                            {isActive ? (
-                              <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
-                            ) : (
-                              <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
-                            )}
-                          </div>
-                          <p className="text-[11px] font-mono text-muted-foreground mt-0.5 truncate">
-                            {account.provider.toUpperCase()} • {statusLabel}
-                          </p>
-                        </div>
-
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => void handleDisconnect(account)}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-full border border-destructive/30 bg-destructive/5 px-4 min-h-[44px] text-xs font-semibold text-destructive hover:bg-destructive/15 transition-colors disabled:opacity-50 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
-                        >
-                          {isBusy ? (
-                            <>
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              {isVi ? 'Đang xử lý…' : 'Working…'}
-                            </>
-                          ) : (
-                            <>
-                              <Unlink className="h-3.5 w-3.5" />
-                              {isVi ? 'Ngắt kết nối' : 'Disconnect'}
-                            </>
-                          )}
-                        </button>
-                      </div>
-
-                      {inlineError && (
-                        <div
-                          role="alert"
-                          className="flex items-center gap-1.5 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-[11px] text-destructive"
-                        >
-                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                          <span>{inlineError}</span>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                {accounts.map((account) => (
+                  <ConnectedAccountCard
+                    key={account.channelId}
+                    account={account}
+                    isBusy={busyChannelId === account.channelId}
+                    inlineError={accountErrors[account.channelId]}
+                    isVi={isVi}
+                    onDisconnect={(acc) => void handleDisconnect(acc)}
+                  />
+                ))}
               </div>
             </div>
           )}
@@ -251,43 +323,15 @@ export function SettingsConnectionsSection() {
               {isVi ? 'Thêm kết nối nền tảng' : 'Connect a Provider'}
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {SOCIAL_PROVIDERS.map(({ id, label }) => {
-                const count = accounts.filter((a) => a.provider.toLowerCase() === id).length;
-                return (
-                  <div
-                    key={id}
-                    data-testid={`connection-card-${id}`}
-                    className="flex items-center justify-between rounded-2xl border border-border bg-background p-4"
-                  >
-                    <div>
-                      <span className="text-sm font-semibold text-foreground">{label}</span>
-                      <p className="text-[11px] font-mono text-muted-foreground mt-0.5">
-                        {count > 0
-                          ? isVi
-                            ? `${count} tài khoản đã kết nối`
-                            : `${count} account${count > 1 ? 's' : ''} connected`
-                          : isVi
-                            ? 'Chưa kết nối'
-                            : 'NOT_CONNECTED'}
-                      </p>
-                    </div>
-
-                    <a
-                      href={`/api/oauth/${id}/connect`}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-full bg-primary px-4 min-h-[44px] text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                    >
-                      <Link2 className="h-3.5 w-3.5" />
-                      {count > 0
-                        ? isVi
-                          ? 'Thêm tài khoản'
-                          : 'Add Account'
-                        : isVi
-                          ? 'Kết nối'
-                          : 'Connect'}
-                    </a>
-                  </div>
-                );
-              })}
+              {SOCIAL_PROVIDERS.map(({ id, label }) => (
+                <ProviderConnectCard
+                  key={id}
+                  id={id}
+                  label={label}
+                  count={accounts.filter((a) => a.provider.toLowerCase() === id).length}
+                  isVi={isVi}
+                />
+              ))}
             </div>
           </div>
         </div>

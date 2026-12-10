@@ -1,5 +1,44 @@
 import { TELEGRAM_MAX_MESSAGE_LENGTH } from './types';
 
+function findNaturalCutIndex(remaining: string, maxLength: number): number {
+  const window = remaining.slice(0, maxLength);
+  const minBoundary = maxLength * 0.3;
+
+  const doubleNewline = window.lastIndexOf('\n\n');
+  if (doubleNewline >= minBoundary) return doubleNewline + 2;
+
+  const singleNewline = window.lastIndexOf('\n');
+  if (singleNewline >= minBoundary) return singleNewline + 1;
+
+  const space = window.lastIndexOf(' ');
+  if (space >= minBoundary) return space + 1;
+
+  return maxLength;
+}
+
+function adjustCutIndexForSafety(remaining: string, cutIndex: number): number {
+  let safeIndex = cutIndex;
+
+  // Guard against surrogate pair splitting (high surrogate code unit)
+  if (safeIndex > 0) {
+    const prevCode = remaining.charCodeAt(safeIndex - 1);
+    if (prevCode >= 0xd800 && prevCode <= 0xdbff) {
+      safeIndex -= 1;
+    }
+  }
+
+  // Guard against severed escape sequences (odd trailing backslashes)
+  let backslashCount = 0;
+  for (let i = safeIndex - 1; i >= 0 && remaining[i] === '\\'; i--) {
+    backslashCount++;
+  }
+  if (backslashCount % 2 === 1) {
+    safeIndex -= 1;
+  }
+
+  return safeIndex;
+}
+
 /**
  * Splits an already-escaped or formatted MarkdownV2 string into chunks conforming to Telegram limits.
  * Guarantees that:
@@ -25,38 +64,8 @@ export function splitTelegramMarkdownV2(
       break;
     }
 
-    let cutIndex = maxLength;
-    const window = remaining.slice(0, maxLength);
-
-    // 1. Prefer natural boundaries: paragraph -> newline -> space
-    const doubleNewline = window.lastIndexOf('\n\n');
-    const singleNewline = window.lastIndexOf('\n');
-    const space = window.lastIndexOf(' ');
-
-    if (doubleNewline >= maxLength * 0.3) {
-      cutIndex = doubleNewline + 2;
-    } else if (singleNewline >= maxLength * 0.3) {
-      cutIndex = singleNewline + 1;
-    } else if (space >= maxLength * 0.3) {
-      cutIndex = space + 1;
-    }
-
-    // 2. Guard against surrogate pair splitting (high surrogate code unit)
-    if (cutIndex > 0) {
-      const prevCode = remaining.charCodeAt(cutIndex - 1);
-      if (prevCode >= 0xd800 && prevCode <= 0xdbff) {
-        cutIndex -= 1;
-      }
-    }
-
-    // 3. Guard against severed escape sequences (odd trailing backslashes)
-    let backslashCount = 0;
-    for (let i = cutIndex - 1; i >= 0 && remaining[i] === '\\'; i--) {
-      backslashCount++;
-    }
-    if (backslashCount % 2 === 1) {
-      cutIndex -= 1;
-    }
+    const naturalCut = findNaturalCutIndex(remaining, maxLength);
+    const cutIndex = adjustCutIndexForSafety(remaining, naturalCut);
 
     const currentChunk = remaining.slice(0, cutIndex).trimEnd();
     if (currentChunk.length > 0) {

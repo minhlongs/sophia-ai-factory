@@ -21,6 +21,54 @@ import {
 } from './stream-broadcaster';
 import { fetchNewCheckpoints, fetchCampaign } from './campaign-queries';
 
+const TERMINAL_CAMPAIGN_STATUSES = new Set(['completed', 'failed', 'video_timeout']);
+
+type StreamState = ReturnType<typeof createInitialState>;
+
+async function pollCampaignCycle(
+  campaignId: string,
+  state: StreamState,
+): Promise<{ events: CampaignStreamEvent[]; terminated: boolean }> {
+  const events: CampaignStreamEvent[] = [];
+
+  let nextCheckpointAt = state.lastCheckpointAt;
+  const checkpointEvents = await fetchNewCheckpoints(campaignId, state.lastCheckpointAt);
+  for (const event of checkpointEvents) {
+    if (event.type === 'step_complete') {
+      nextCheckpointAt = event.completedAt;
+    }
+    events.push(event);
+  }
+
+  const campaign = await fetchCampaign(campaignId);
+  state.lastCheckpointAt = nextCheckpointAt;
+  if (!campaign) {
+    return { events, terminated: false };
+  }
+
+  if (campaign.status !== state.lastStatus && state.lastStatus !== '') {
+    events.push(buildStatusChangeEvent(campaignId, state.lastStatus, campaign.status));
+  }
+  state.lastStatus = campaign.status;
+
+  if (campaign.progress !== state.lastProgress) {
+    events.push(buildProgressEvent(campaignId, campaign.progress));
+    state.lastProgress = campaign.progress;
+  }
+
+  const isTerminal = TERMINAL_CAMPAIGN_STATUSES.has(campaign.status);
+  if (isTerminal && campaign.status === 'failed') {
+    events.push(
+      buildErrorEvent(campaignId, 'CAMPAIGN_FAILED', 'Campaign processing failed', true),
+    );
+  }
+  if (isTerminal) {
+    events.push(buildStreamEndEvent(campaignId, campaign.status, campaign.progress));
+  }
+
+  return { events, terminated: isTerminal };
+}
+
 /**
  * Iterable that yields SSE events for a single campaign.
  */
@@ -46,53 +94,13 @@ export async function* campaignStream(
     yield buildHeartbeatEvent(campaignId, uptime);
 
     try {
-      // Fetch new checkpoints
-      const checkpointEvents = await fetchNewCheckpoints(
-        campaignId,
-        state.lastCheckpointAt,
-      );
-
-      for (const event of checkpointEvents) {
-        if (event.type === 'step_complete') {
-          state.lastCheckpointAt = event.completedAt;
-        }
+      const { events, terminated } = await pollCampaignCycle(campaignId, state);
+      for (const event of events) {
         yield event;
       }
-
-      // Fetch current campaign state
-      const campaign = await fetchCampaign(campaignId);
-
-      if (campaign) {
-        // Status change detection
-        if (campaign.status !== state.lastStatus && state.lastStatus !== '') {
-          yield buildStatusChangeEvent(campaignId, state.lastStatus, campaign.status);
-        }
-        state.lastStatus = campaign.status;
-
-        // Progress change detection
-        if (campaign.progress !== state.lastProgress) {
-          yield buildProgressEvent(campaignId, campaign.progress);
-          state.lastProgress = campaign.progress;
-        }
-
-        const isTerminal =
-          campaign.status === 'completed' ||
-          campaign.status === 'failed' ||
-          campaign.status === 'video_timeout';
-        if (isTerminal && campaign.status === 'failed') {
-          yield buildErrorEvent(
-            campaignId,
-            'CAMPAIGN_FAILED',
-            'Campaign processing failed',
-            true,
-          );
-        }
-        if (isTerminal) {
-          yield buildStreamEndEvent(campaignId, campaign.status, campaign.progress);
-          return;
-        }
+      if (terminated) {
+        return;
       }
-
       consecutiveErrors = 0;
     } catch (err) {
       consecutiveErrors++;

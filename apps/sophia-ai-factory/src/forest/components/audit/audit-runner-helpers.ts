@@ -18,13 +18,33 @@ export interface AuditSummary {
   failed: number;
 }
 
+interface AuditSseHandlers {
+  onCheck: (check: CheckResult) => void;
+  onComplete: (summary: AuditSummary) => void;
+  onError: (message: string) => void;
+}
+
+function dispatchAuditSseFrame(frame: string, handlers: AuditSseHandlers): void {
+  if (!frame.trim()) return;
+  const eventMatch = frame.match(/^event: (\w+)/);
+  const dataMatch = frame.match(/^data: (.+)$/m);
+  if (!eventMatch || !dataMatch) return;
+
+  const event = eventMatch[1];
+  const data = JSON.parse(dataMatch[1]);
+
+  if (event === 'check') {
+    handlers.onCheck(data as CheckResult);
+  } else if (event === 'complete') {
+    handlers.onComplete(data as AuditSummary);
+  } else if (event === 'error') {
+    handlers.onError((data as { message: string }).message);
+  }
+}
+
 export async function consumeAuditSseStream(
   body: ReadableStream<Uint8Array>,
-  handlers: {
-    onCheck: (check: CheckResult) => void;
-    onComplete: (summary: AuditSummary) => void;
-    onError: (message: string) => void;
-  },
+  handlers: AuditSseHandlers,
 ): Promise<void> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
@@ -39,21 +59,7 @@ export async function consumeAuditSseStream(
     buffer = frames.pop() ?? '';
 
     for (const frame of frames) {
-      if (!frame.trim()) continue;
-      const eventMatch = frame.match(/^event: (\w+)/);
-      const dataMatch = frame.match(/^data: (.+)$/m);
-      if (!eventMatch || !dataMatch) continue;
-
-      const event = eventMatch[1];
-      const data = JSON.parse(dataMatch[1]);
-
-      if (event === 'check') {
-        handlers.onCheck(data as CheckResult);
-      } else if (event === 'complete') {
-        handlers.onComplete(data as AuditSummary);
-      } else if (event === 'error') {
-        handlers.onError((data as { message: string }).message);
-      }
+      dispatchAuditSseFrame(frame, handlers);
     }
   }
 }

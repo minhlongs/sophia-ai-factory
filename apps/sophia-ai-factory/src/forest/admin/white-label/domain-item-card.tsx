@@ -34,6 +34,26 @@ interface DomainItemCardProps {
   };
 }
 
+function getSslBadgePresentation(
+  sslStatus: CustomDomainRecord['ssl_status'],
+  statusLabels: DomainItemCardProps['labels']['status']
+): { badgeClass: string; label: string } {
+  if (sslStatus === 'active') {
+    return { badgeClass: 'bg-success/10 text-success border-success/25', label: statusLabels.active };
+  }
+  const badgeClass =
+    sslStatus === 'error'
+      ? 'bg-error/10 text-error border-error/25'
+      : 'bg-tertiary/10 text-tertiary border-tertiary/25';
+  if (sslStatus === 'pending_validation') {
+    return { badgeClass, label: statusLabels.pendingValidation };
+  }
+  if (sslStatus === 'pending_deployment') {
+    return { badgeClass, label: statusLabels.pendingDeployment };
+  }
+  return { badgeClass, label: statusLabels.error };
+}
+
 export function DomainItemCard({
   dom,
   verifyingDomainId,
@@ -46,20 +66,7 @@ export function DomainItemCard({
 }: DomainItemCardProps) {
   const isSslActive = dom.ssl_status === 'active';
   const isVerified = dom.verification_status === 'verified' || dom.verification_status === 'active';
-
-  const sslBadgeClass = isSslActive
-    ? 'bg-success/10 text-success border-success/25'
-    : dom.ssl_status === 'error'
-      ? 'bg-error/10 text-error border-error/25'
-      : 'bg-tertiary/10 text-tertiary border-tertiary/25';
-
-  const sslLabel = isSslActive
-    ? labels.status.active
-    : dom.ssl_status === 'pending_validation'
-      ? labels.status.pendingValidation
-      : dom.ssl_status === 'pending_deployment'
-        ? labels.status.pendingDeployment
-        : labels.status.error;
+  const { badgeClass: sslBadgeClass, label: sslLabel } = getSslBadgePresentation(dom.ssl_status, labels.status);
 
   return (
     <div className="p-6 space-y-5">

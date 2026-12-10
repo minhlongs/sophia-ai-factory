@@ -23,6 +23,17 @@ const BYOK_SUPPORTED: ByokProvider[] = [
   'hunter',
 ];
 
+function mapToByokProvider(providerId: SupportedProviderId | string): ByokProvider | null {
+  if (providerId === 'kling' || providerId === 'kling-video') {
+    return 'fal-ai';
+  }
+  if (providerId === 'hunyuan' || providerId === 'hunyuan-video') {
+    return 'replicate';
+  }
+  const byokProvider = providerId as ByokProvider;
+  return BYOK_SUPPORTED.includes(byokProvider) ? byokProvider : null;
+}
+
 /**
  * Resolve the API key for a provider using BYOK-first strategy.
  *
@@ -37,18 +48,8 @@ export async function resolveApiKey(
   providerId: SupportedProviderId | string,
   platformFallback?: string,
 ): Promise<string | null> {
-  const byokProvider = providerId as ByokProvider;
-
   if (userId && isByokEnabled()) {
-    const lookupProvider =
-      providerId === 'kling' || providerId === 'kling-video'
-        ? 'fal-ai'
-        : providerId === 'hunyuan' || providerId === 'hunyuan-video'
-        ? 'replicate'
-        : BYOK_SUPPORTED.includes(byokProvider)
-        ? byokProvider
-        : null;
-
+    const lookupProvider = mapToByokProvider(providerId);
     if (lookupProvider) {
       const userKey = await resolveUserApiKey(userId, lookupProvider);
       if (userKey) {

@@ -41,6 +41,29 @@ export function TierCardFeatureList({ features }: { features: string[] }) {
   );
 }
 
+function getCtaButtonClass(ctaVariant: CardConfig['ctaVariant']): string {
+  if (ctaVariant === 'primary') {
+    return 'w-full rounded-lg bg-primary px-6 py-3 text-sm font-bold text-white transition-all duration-200 hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50';
+  }
+  if (ctaVariant === 'outline') {
+    return 'w-full rounded-lg border border-primary px-6 py-3 text-sm font-bold text-primary transition-all duration-200 hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50';
+  }
+  return 'w-full rounded-lg border border-[#484750] px-6 py-3 text-sm font-bold text-[#A1A1AA] transition-all duration-200 hover:border-primary/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-50';
+}
+
+function getCtaButtonLabel(
+  ctaVariant: CardConfig['ctaVariant'],
+  isMaster: boolean,
+  isLoading: boolean,
+  labels: TierCardLabels,
+): string {
+  if (isLoading) return labels.processing;
+  if (ctaVariant !== 'primary' && ctaVariant !== 'outline' && isMaster) {
+    return labels.contactSales;
+  }
+  return labels.getStarted;
+}
+
 export function TierCardCta({
   config,
   isMaster,
@@ -58,31 +81,13 @@ export function TierCardCta({
 }) {
   return (
     <>
-      {config.ctaVariant === 'primary' ? (
-        <button
-          onClick={() => onSelect(config.tier)}
-          disabled={isLoading}
-          className="w-full rounded-lg bg-primary px-6 py-3 text-sm font-bold text-white transition-all duration-200 hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {isLoading ? labels.processing : labels.getStarted}
-        </button>
-      ) : config.ctaVariant === 'outline' ? (
-        <button
-          onClick={() => onSelect(config.tier)}
-          disabled={isLoading}
-          className="w-full rounded-lg border border-primary px-6 py-3 text-sm font-bold text-primary transition-all duration-200 hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {isLoading ? labels.processing : labels.getStarted}
-        </button>
-      ) : (
-        <button
-          onClick={() => onSelect(config.tier)}
-          disabled={isLoading}
-          className="w-full rounded-lg border border-[#484750] px-6 py-3 text-sm font-bold text-[#A1A1AA] transition-all duration-200 hover:border-primary/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {isLoading ? labels.processing : isMaster ? labels.contactSales : labels.getStarted}
-        </button>
-      )}
+      <button
+        onClick={() => onSelect(config.tier)}
+        disabled={isLoading}
+        className={getCtaButtonClass(config.ctaVariant)}
+      >
+        {getCtaButtonLabel(config.ctaVariant, isMaster, isLoading, labels)}
+      </button>
 
       {!isMaster && (
         <p className="mt-3 text-center text-xs text-[#52525B]">

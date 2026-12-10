@@ -28,6 +28,50 @@ interface CredentialRow {
   encrypted_value: string;
 }
 
+async function attemptWebhookPost(
+  url: string,
+  payload: string,
+  signature: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'User-Agent': 'Sophia-AI-Factory/1.0',
+    };
+    if (signature) headers['x-sophia-signature'] = signature;
+
+    const resp = await fetch(url, { method: 'POST', headers, body: payload });
+    if (resp.ok) {
+      recordSuccess('webhooks');
+      return { ok: true };
+    }
+    const statusErr = `HTTP ${resp.status}`;
+    recordFailure('webhooks', classifyError(new Error(statusErr)));
+    return { ok: false, error: statusErr };
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    recordFailure('webhooks', classifyError(err));
+    return { ok: false, error: errMsg };
+  }
+}
+
+async function markMissionWebhookFired(
+  db: ReturnType<typeof createServerClient>,
+  missionId: string,
+): Promise<void> {
+  try {
+    await db
+      .from('engine_missions')
+      .update({ webhook_fired_at: Math.floor(Date.now() / 1000) })
+      .eq('id', missionId);
+  } catch (dbErr) {
+    logger.warn('[Webhook] Failed to record webhook_fired_at after delivery', {
+      missionId,
+      error: dbErr instanceof Error ? dbErr.message : String(dbErr),
+    });
+  }
+}
+
 /**
  * Fire webhook for a completed mission.
  * Updates webhook_fired_at on success.
@@ -82,30 +126,13 @@ export async function fireMissionWebhook(missionId: string, url: string): Promis
       // Exponential backoff: 1s, 2s
       await new Promise(res => setTimeout(res, 1000 * attempt));
     }
-    try {
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        'User-Agent': 'Sophia-AI-Factory/1.0',
-      };
-      if (signature) headers['x-sophia-signature'] = signature;
-
-      const resp = await fetch(url, { method: 'POST', headers, body: payload });
-      if (resp.ok) {
-        recordSuccess('webhooks');
-        // Mark fired
-        await db
-          .from('engine_missions')
-          .update({ webhook_fired_at: Math.floor(Date.now() / 1000) })
-          .eq('id', missionId);
-        logger.debug('[Webhook] Delivered', { missionId, url, attempt });
-        return;
-      }
-      lastError = `HTTP ${resp.status}`;
-      recordFailure('webhooks', classifyError(new Error(`HTTP ${resp.status}`)));
-    } catch (err) {
-      lastError = err instanceof Error ? err.message : String(err);
-      recordFailure('webhooks', classifyError(err));
+    const result = await attemptWebhookPost(url, payload, signature);
+    if (result.ok) {
+      await markMissionWebhookFired(db, missionId);
+      logger.debug('[Webhook] Delivered', { missionId, url, attempt });
+      return;
     }
+    lastError = result.error;
   }
 
   logger.error('[Webhook] Delivery failed after 3 attempts', { missionId, url, lastError });

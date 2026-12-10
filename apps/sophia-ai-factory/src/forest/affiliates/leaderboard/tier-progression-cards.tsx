@@ -7,6 +7,79 @@ interface TierProgressionCardsProps {
   isVi: boolean;
 }
 
+interface TierCardSpec {
+  borderClass: string;
+  titleClass: string;
+  badgeClass: string;
+  rateClass: string;
+  mrrLabel: string;
+  ratePct: string;
+  rateSubVi: string;
+  rateSubEn: string;
+  configKey: 'SILVER' | 'GOLD' | 'PLATINUM';
+}
+
+const TIER_CARD_SPECS: readonly TierCardSpec[] = [
+  {
+    borderClass: 'border-slate-800',
+    titleClass: 'text-slate-300',
+    badgeClass: 'bg-slate-800 px-2 py-0.5 rounded text-slate-400',
+    rateClass: 'text-slate-100',
+    mrrLabel: '$0 MRR',
+    ratePct: '20%',
+    rateSubVi: 'hoa hồng trọn đời',
+    rateSubEn: 'recurring',
+    configKey: 'SILVER',
+  },
+  {
+    borderClass: 'border-amber-500/30',
+    titleClass: 'text-amber-400',
+    badgeClass: 'bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded text-amber-300 font-semibold',
+    rateClass: 'text-amber-400',
+    mrrLabel: '$1,000+ MRR',
+    ratePct: '25%',
+    rateSubVi: 'hoa hồng trọn đời',
+    rateSubEn: 'recurring',
+    configKey: 'GOLD',
+  },
+  {
+    borderClass: 'border-sky-500/30',
+    titleClass: 'text-sky-400',
+    badgeClass: 'bg-sky-500/10 border border-sky-500/30 px-2 py-0.5 rounded text-sky-300 font-semibold',
+    rateClass: 'text-sky-400',
+    mrrLabel: '$5,000+ MRR',
+    ratePct: '30%',
+    rateSubVi: 'hoa hồng tối đa',
+    rateSubEn: 'max bracket',
+    configKey: 'PLATINUM',
+  },
+];
+
+function TierProgressionCard({ spec, isVi }: { spec: TierCardSpec; isVi: boolean }) {
+  const cfg = AFFILIATE_TIER_CONFIGS[spec.configKey];
+  return (
+    <div className={`bg-slate-900 border ${spec.borderClass} rounded-xl p-5 space-y-3`}>
+      <div className="flex items-center justify-between">
+        <span className={`text-sm font-bold ${spec.titleClass}`}>
+          {isVi ? cfg.badgeNameVi : cfg.badgeNameEn}
+        </span>
+        <span className={`text-xs ${spec.badgeClass}`}>
+          {spec.mrrLabel}
+        </span>
+      </div>
+      <div className={`text-2xl font-black ${spec.rateClass}`}>
+        {spec.ratePct} <span className="text-xs font-normal text-slate-400">{isVi ? spec.rateSubVi : spec.rateSubEn}</span>
+      </div>
+      <p className="text-xs text-slate-400 leading-relaxed">
+        {isVi ? cfg.descriptionVi : cfg.descriptionEn}
+      </p>
+      <div className="text-xs text-emerald-400 font-medium">
+        + 5% {isVi ? 'hoa hồng tầng 2 (Tier 2 Override)' : 'Tier 2 Override'}
+      </div>
+    </div>
+  );
+}
+
 export function TierProgressionCards({ isVi }: TierProgressionCardsProps) {
   return (
     <div className="space-y-6">
@@ -18,68 +91,9 @@ export function TierProgressionCards({ isVi }: TierProgressionCardsProps) {
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Silver */}
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-slate-300">
-                {isVi ? AFFILIATE_TIER_CONFIGS.SILVER.badgeNameVi : AFFILIATE_TIER_CONFIGS.SILVER.badgeNameEn}
-              </span>
-              <span className="text-xs bg-slate-800 px-2 py-0.5 rounded text-slate-400">
-                $0 MRR
-              </span>
-            </div>
-            <div className="text-2xl font-black text-slate-100">
-              20% <span className="text-xs font-normal text-slate-400">{isVi ? 'hoa hồng trọn đời' : 'recurring'}</span>
-            </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              {isVi ? AFFILIATE_TIER_CONFIGS.SILVER.descriptionVi : AFFILIATE_TIER_CONFIGS.SILVER.descriptionEn}
-            </p>
-            <div className="text-xs text-emerald-400 font-medium">
-              + 5% {isVi ? 'hoa hồng tầng 2 (Tier 2 Override)' : 'Tier 2 Override'}
-            </div>
-          </div>
-
-          {/* Gold */}
-          <div className="bg-slate-900 border border-amber-500/30 rounded-xl p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-amber-400">
-                {isVi ? AFFILIATE_TIER_CONFIGS.GOLD.badgeNameVi : AFFILIATE_TIER_CONFIGS.GOLD.badgeNameEn}
-              </span>
-              <span className="text-xs bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded text-amber-300 font-semibold">
-                $1,000+ MRR
-              </span>
-            </div>
-            <div className="text-2xl font-black text-amber-400">
-              25% <span className="text-xs font-normal text-slate-400">{isVi ? 'hoa hồng trọn đời' : 'recurring'}</span>
-            </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              {isVi ? AFFILIATE_TIER_CONFIGS.GOLD.descriptionVi : AFFILIATE_TIER_CONFIGS.GOLD.descriptionEn}
-            </p>
-            <div className="text-xs text-emerald-400 font-medium">
-              + 5% {isVi ? 'hoa hồng tầng 2 (Tier 2 Override)' : 'Tier 2 Override'}
-            </div>
-          </div>
-
-          {/* Platinum */}
-          <div className="bg-slate-900 border border-sky-500/30 rounded-xl p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-sky-400">
-                {isVi ? AFFILIATE_TIER_CONFIGS.PLATINUM.badgeNameVi : AFFILIATE_TIER_CONFIGS.PLATINUM.badgeNameEn}
-              </span>
-              <span className="text-xs bg-sky-500/10 border border-sky-500/30 px-2 py-0.5 rounded text-sky-300 font-semibold">
-                $5,000+ MRR
-              </span>
-            </div>
-            <div className="text-2xl font-black text-sky-400">
-              30% <span className="text-xs font-normal text-slate-400">{isVi ? 'hoa hồng tối đa' : 'max bracket'}</span>
-            </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              {isVi ? AFFILIATE_TIER_CONFIGS.PLATINUM.descriptionVi : AFFILIATE_TIER_CONFIGS.PLATINUM.descriptionEn}
-            </p>
-            <div className="text-xs text-emerald-400 font-medium">
-              + 5% {isVi ? 'hoa hồng tầng 2 (Tier 2 Override)' : 'Tier 2 Override'}
-            </div>
-          </div>
+          {TIER_CARD_SPECS.map((spec) => (
+            <TierProgressionCard key={spec.configKey} spec={spec} isVi={isVi} />
+          ))}
         </div>
       </div>
 

@@ -75,14 +75,13 @@ export async function claimNextConvergenceJobD1(
   return success({ claimed: true, record: current, leaseToken, mekongTicketId: ticketId });
 }
 
-export async function completeWorkerAttemptD1(
-  d1: D1Database, input: CompleteWorkerAttemptInput
-): Promise<Result<CreativeJobSliceOutput, { code: string; message: string }>> {
-  const curRes = await getConvergenceJobByIdD1(d1, input.jobId, input.workspaceId);
-  if (!curRes.ok) return curRes;
-  const cur = curRes.value;
-  const manifest: ArtifactManifestEntry[] = input.artifactManifest ? [...input.artifactManifest] : [...cur.artifactManifest];
+function buildWorkerManifestAndCost(
+  input: CompleteWorkerAttemptInput,
+  existingManifest: readonly ArtifactManifestEntry[]
+): { manifest: ArtifactManifestEntry[]; defaultCost: number } {
+  const manifest: ArtifactManifestEntry[] = input.artifactManifest ? [...input.artifactManifest] : [...existingManifest];
   let defaultCost = 0;
+
   for (const st of CREATIVE_JOB_12_STAGES) {
     if (st.stageId === 'crash_quarantine_recovery') continue;
     defaultCost += st.costUsd;
@@ -90,6 +89,42 @@ export async function completeWorkerAttemptD1(
       manifest.push(buildDeterministicStageArtifact(input.jobId, st.stageId, st.producesArtifactKind, input.simulateCorruptMedia));
     }
   }
+
+  return { manifest, defaultCost };
+}
+
+async function syncMekongTicketOutcomeD1(
+  d1: D1Database,
+  mekongJobId: string,
+  actualCostUsd: number,
+  execOutcome: ExecutionOutcome,
+  verifOutcome: 'verified' | 'failed',
+  delivOutcome: DeliveryOutcome,
+  nowMs: number
+): Promise<void> {
+  const claimOk = execOutcome === 'succeeded' && verifOutcome === 'verified' && delivOutcome === 'confirmed';
+  await d1.prepare(
+    `UPDATE mekong_contract_tickets SET truth_status = ?1, execution_outcome = ?2, verification_outcome = ?3,
+     delivery_outcome = ?4, verified_success_claim_permitted = ?5, actual_cost = ?6, updated_at = ?7 WHERE ticket_id = ?8`
+  ).bind(
+    claimOk ? 'VERIFIED_SUCCESS' : 'EXECUTION_FAILED',
+    execOutcome === 'succeeded' ? 'EXECUTED' : 'EXECUTION_FAILED',
+    verifOutcome === 'verified' ? 'VERIFIED_SUCCESS' : 'VERIFICATION_FAILED',
+    delivOutcome === 'confirmed' ? 'DELIVERED' : 'DELIVERY_FAILED',
+    claimOk ? 1 : 0,
+    actualCostUsd,
+    nowMs,
+    mekongJobId
+  ).run();
+}
+
+export async function completeWorkerAttemptD1(
+  d1: D1Database, input: CompleteWorkerAttemptInput
+): Promise<Result<CreativeJobSliceOutput, { code: string; message: string }>> {
+  const curRes = await getConvergenceJobByIdD1(d1, input.jobId, input.workspaceId);
+  if (!curRes.ok) return curRes;
+  const cur = curRes.value;
+  const { manifest, defaultCost } = buildWorkerManifestAndCost(input, cur.artifactManifest);
   const attemptNo = input.attemptNo ?? cur.attemptNo;
   const verificationReport = verifyMediaArtifactManifest(manifest, `verif_${input.jobId}_att${attemptNo}`);
   const execOutcome = input.executionOutcome ?? 'succeeded';
@@ -105,15 +140,9 @@ export async function completeWorkerAttemptD1(
   });
   if (!fin.ok) return fin;
   if (fin.value.mekongJobId) {
-    const claimOk = execOutcome === 'succeeded' && verifOutcome === 'verified' && delivOutcome === 'confirmed';
-    await d1.prepare(
-      `UPDATE mekong_contract_tickets SET truth_status = ?1, execution_outcome = ?2, verification_outcome = ?3,
-       delivery_outcome = ?4, verified_success_claim_permitted = ?5, actual_cost = ?6, updated_at = ?7 WHERE ticket_id = ?8`
-    ).bind(
-      claimOk ? 'VERIFIED_SUCCESS' : 'EXECUTION_FAILED', execOutcome === 'succeeded' ? 'EXECUTED' : 'EXECUTION_FAILED',
-      verifOutcome === 'verified' ? 'VERIFIED_SUCCESS' : 'VERIFICATION_FAILED', delivOutcome === 'confirmed' ? 'DELIVERED' : 'DELIVERY_FAILED',
-      claimOk ? 1 : 0, fin.value.actualCostUsd, input.nowMs ?? Date.now(), fin.value.mekongJobId
-    ).run();
+    await syncMekongTicketOutcomeD1(
+      d1, fin.value.mekongJobId, fin.value.actualCostUsd, execOutcome, verifOutcome, delivOutcome, input.nowMs ?? Date.now()
+    );
   }
   return finalizeD1Slice(d1, fin.value, fin.value.mekongJobId, false);
 }

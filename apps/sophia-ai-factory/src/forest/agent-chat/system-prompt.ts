@@ -26,6 +26,42 @@ export interface BuildSystemPromptOptions extends ChatContext {
   maxMemories?: number;
 }
 
+async function appendMemoryLines(
+  lines: string[],
+  userId: string,
+  maxMemories: number,
+  isVietnamese: boolean,
+): Promise<void> {
+  try {
+    const memories = await fetchRelevantMemories(userId, maxMemories);
+    if (memories.length === 0) return;
+
+    lines.push('');
+    lines.push(
+      isVietnamese
+        ? '--- Thông tin đã biết về người dùng ---'
+        : '--- Known user context ---',
+    );
+    for (const mem of memories) {
+      const text =
+        mem.content.text.length > 300
+          ? mem.content.text.slice(0, 300) + '...'
+          : mem.content.text;
+      lines.push(`[${mem.memoryType}] ${text}`);
+    }
+    lines.push(
+      isVietnamese
+        ? '--- Kết thúc thông tin người dùng ---'
+        : '--- End user context ---',
+    );
+  } catch (err) {
+    logger.warn('[SystemPrompt] Memory injection failed, proceeding without', {
+      userId,
+      error: getErrorMessage(err),
+    });
+  }
+}
+
 /**
  * Build a system prompt string for the chat session.
  */
@@ -42,34 +78,7 @@ export async function buildSystemPrompt(
   const lines: string[] = [base];
 
   if (injectMemories && userId) {
-    try {
-      const memories = await fetchRelevantMemories(userId, maxMemories);
-      if (memories.length > 0) {
-        lines.push('');
-        lines.push(
-          isVietnamese
-            ? '--- Thông tin đã biết về người dùng ---'
-            : '--- Known user context ---',
-        );
-        for (const mem of memories) {
-          const text =
-            mem.content.text.length > 300
-              ? mem.content.text.slice(0, 300) + '...'
-              : mem.content.text;
-          lines.push(`[${mem.memoryType}] ${text}`);
-        }
-        lines.push(
-          isVietnamese
-            ? '--- Kết thúc thông tin người dùng ---'
-            : '--- End user context ---',
-        );
-      }
-    } catch (err) {
-      logger.warn('[SystemPrompt] Memory injection failed, proceeding without', {
-        userId,
-        error: getErrorMessage(err),
-      });
-    }
+    await appendMemoryLines(lines, userId, maxMemories, isVietnamese);
   }
 
   appendPageAndSessionLines(lines, context, isVietnamese);

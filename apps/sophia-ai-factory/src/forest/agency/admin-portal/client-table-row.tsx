@@ -10,6 +10,35 @@ import { Sliders, CheckCircle2, Ban } from 'lucide-react';
 import { VelocityBadge } from './badges';
 import type { AgencyClientSummary, VelocityAlertStatus } from './types';
 
+const UTILIZATION_BAR_COLORS: Record<VelocityAlertStatus, string> = {
+  exceeded: 'bg-rose-500',
+  near_limit: 'bg-amber-500',
+  normal: 'bg-emerald-500',
+};
+
+function getVelocityAlertStatus(utilizationRate: number): VelocityAlertStatus {
+  if (utilizationRate >= 100) return 'exceeded';
+  if (utilizationRate >= 80) return 'near_limit';
+  return 'normal';
+}
+
+function ClientStatusBadge({ status, isVi }: { status: AgencyClientSummary['status']; isVi: boolean }) {
+  if (status === 'active') {
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full">
+        <CheckCircle2 className="w-3 h-3" />
+        {isVi ? 'Hoạt Động' : 'Active'}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-500 bg-rose-500/10 px-2 py-0.5 rounded-full">
+      <Ban className="w-3 h-3" />
+      {isVi ? 'Tạm Khóa' : 'Suspended'}
+    </span>
+  );
+}
+
 export function AgencyClientTableRow({
   client,
   isVi,
@@ -21,12 +50,7 @@ export function AgencyClientTableRow({
   onOpenQuotaModal: (client: AgencyClientSummary) => void;
   onToggleStatus: (subaccountId: string, newStatus: 'active' | 'suspended') => Promise<void>;
 }) {
-  const alertStatus: VelocityAlertStatus =
-    client.mcuUtilizationRate >= 100
-      ? 'exceeded'
-      : client.mcuUtilizationRate >= 80
-        ? 'near_limit'
-        : 'normal';
+  const alertStatus = getVelocityAlertStatus(client.mcuUtilizationRate);
 
   return (
     <tr className="hover:bg-muted/30 transition-colors">
@@ -35,17 +59,7 @@ export function AgencyClientTableRow({
         <div className="text-[11px] text-muted-foreground font-mono">{client.id}</div>
       </td>
       <td className="py-3.5 px-3">
-        {client.status === 'active' ? (
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full">
-            <CheckCircle2 className="w-3 h-3" />
-            {isVi ? 'Hoạt Động' : 'Active'}
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-500 bg-rose-500/10 px-2 py-0.5 rounded-full">
-            <Ban className="w-3 h-3" />
-            {isVi ? 'Tạm Khóa' : 'Suspended'}
-          </span>
-        )}
+        <ClientStatusBadge status={client.status} isVi={isVi} />
       </td>
       <td className="py-3.5 px-3">
         <div className="flex items-center gap-2">
@@ -58,13 +72,7 @@ export function AgencyClientTableRow({
         </div>
         <div className="w-32 bg-muted rounded-full h-1 mt-1.5 overflow-hidden">
           <div
-            className={`h-full rounded-full ${
-              alertStatus === 'exceeded'
-                ? 'bg-rose-500'
-                : alertStatus === 'near_limit'
-                  ? 'bg-amber-500'
-                  : 'bg-emerald-500'
-            }`}
+            className={`h-full rounded-full ${UTILIZATION_BAR_COLORS[alertStatus]}`}
             style={{
               width: `${Math.min(100, client.mcuUtilizationRate)}%`,
             }}

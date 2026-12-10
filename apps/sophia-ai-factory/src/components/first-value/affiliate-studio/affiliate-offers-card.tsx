@@ -52,6 +52,121 @@ export function normalizeOfferUrlInput(raw: string): string | null {
   }
 }
 
+function SavedOffersList({
+  offers,
+  selectedOfferId,
+  busy,
+  onSelectOffer,
+  onArchiveOffer,
+}: {
+  readonly offers: readonly PilotAffiliateOfferRecord[];
+  readonly selectedOfferId: string | null;
+  readonly busy: boolean;
+  readonly onSelectOffer: (offerId: string) => void;
+  readonly onArchiveOffer: (offerId: string) => Promise<boolean>;
+}) {
+  const t = useTranslations('firstValue');
+  return (
+    <div className="mt-5 border-t border-border pt-4">
+      <h3 className="mb-2 text-xs font-semibold text-foreground">{t('affSavedOffersTitle')}</h3>
+      <ul className="flex flex-col gap-2">
+        {offers.map((offer) => {
+          const active = offer.id === selectedOfferId;
+          return (
+            <li
+              key={offer.id}
+              className={
+                active
+                  ? 'flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary bg-primary/5 p-3 text-xs'
+                  : 'flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 p-3 text-xs'
+              }
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded bg-primary/15 px-2 py-0.5 font-mono font-semibold uppercase text-primary">
+                    {offer.vertical} · {offer.targetMarket}
+                  </span>
+                  <strong className="text-sm text-foreground">{offer.productName}</strong>
+                </div>
+                <p className="mt-1 truncate font-mono text-muted-foreground">
+                  {offer.referralUrl}
+                </p>
+                <p className="mt-0.5 text-muted-foreground">{offer.commissionTerms}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onSelectOffer(offer.id)}
+                  className="rounded-md border border-border bg-background px-3 py-1.5 font-medium text-foreground hover:bg-muted"
+                >
+                  {active ? t('affSelectedBadge') : t('affUseOfferBtn')}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void onArchiveOffer(offer.id)}
+                  className="rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-1.5 text-destructive hover:bg-destructive/20"
+                >
+                  {t('affArchiveBtn')}
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function VerticalSelector({
+  vertical,
+  busy,
+  onSelect,
+}: {
+  readonly vertical: AffiliateStudioVertical;
+  readonly busy: boolean;
+  readonly onSelect: (next: AffiliateStudioVertical) => void;
+}) {
+  const t = useTranslations('firstValue');
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label={t('affVerticalLabel')}>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => onSelect('crypto')}
+          className={
+            vertical === 'crypto'
+              ? 'rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground'
+              : 'rounded-lg border border-border bg-background px-3.5 py-2 text-xs font-medium text-foreground hover:bg-muted'
+          }
+        >
+          {t('affVerticalCrypto')}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => onSelect('saas')}
+          className={
+            vertical === 'saas'
+              ? 'rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground'
+              : 'rounded-lg border border-border bg-background px-3.5 py-2 text-xs font-medium text-foreground hover:bg-muted'
+          }
+        >
+          {t('affVerticalSaas')}
+        </button>
+      </div>
+
+      {vertical === 'crypto' && (
+        <p className="mb-3 rounded-lg border border-amber-500/40 bg-muted/40 p-2.5 text-xs text-foreground">
+          {t('affCryptoComplianceNote')}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function AffiliateOffersCard({
   offers,
   selectedOfferId,
@@ -120,38 +235,7 @@ export function AffiliateOffersCard({
       </div>
 
       {/* Step 2: Vertical Selector */}
-      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label={t('affVerticalLabel')}>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => switchVertical('crypto')}
-          className={
-            vertical === 'crypto'
-              ? 'rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground'
-              : 'rounded-lg border border-border bg-background px-3.5 py-2 text-xs font-medium text-foreground hover:bg-muted'
-          }
-        >
-          {t('affVerticalCrypto')}
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => switchVertical('saas')}
-          className={
-            vertical === 'saas'
-              ? 'rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground'
-              : 'rounded-lg border border-border bg-background px-3.5 py-2 text-xs font-medium text-foreground hover:bg-muted'
-          }
-        >
-          {t('affVerticalSaas')}
-        </button>
-      </div>
-
-      {vertical === 'crypto' && (
-        <p className="mb-3 rounded-lg border border-amber-500/40 bg-muted/40 p-2.5 text-xs text-foreground">
-          {t('affCryptoComplianceNote')}
-        </p>
-      )}
+      <VerticalSelector vertical={vertical} busy={busy} onSelect={switchVertical} />
 
       {/* Step 3: Add Affiliate Offer Form */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -256,55 +340,13 @@ export function AffiliateOffersCard({
       </div>
 
       {offers.length > 0 && (
-        <div className="mt-5 border-t border-border pt-4">
-          <h3 className="mb-2 text-xs font-semibold text-foreground">{t('affSavedOffersTitle')}</h3>
-          <ul className="flex flex-col gap-2">
-            {offers.map((offer) => {
-              const active = offer.id === selectedOfferId;
-              return (
-                <li
-                  key={offer.id}
-                  className={
-                    active
-                      ? 'flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary bg-primary/5 p-3 text-xs'
-                      : 'flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 p-3 text-xs'
-                  }
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded bg-primary/15 px-2 py-0.5 font-mono font-semibold uppercase text-primary">
-                        {offer.vertical} · {offer.targetMarket}
-                      </span>
-                      <strong className="text-sm text-foreground">{offer.productName}</strong>
-                    </div>
-                    <p className="mt-1 truncate font-mono text-muted-foreground">
-                      {offer.referralUrl}
-                    </p>
-                    <p className="mt-0.5 text-muted-foreground">{offer.commissionTerms}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => onSelectOffer(offer.id)}
-                      className="rounded-md border border-border bg-background px-3 py-1.5 font-medium text-foreground hover:bg-muted"
-                    >
-                      {active ? t('affSelectedBadge') : t('affUseOfferBtn')}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void onArchiveOffer(offer.id)}
-                      className="rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-1.5 text-destructive hover:bg-destructive/20"
-                    >
-                      {t('affArchiveBtn')}
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        <SavedOffersList
+          offers={offers}
+          selectedOfferId={selectedOfferId}
+          busy={busy}
+          onSelectOffer={onSelectOffer}
+          onArchiveOffer={onArchiveOffer}
+        />
       )}
     </section>
   );
