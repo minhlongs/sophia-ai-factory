@@ -44,7 +44,12 @@ type Creds = Awaited<ReturnType<typeof getCredentials>>;
 function createLegacyD1(): FakeD1 {
   const tracking = readFileSync(resolve(process.cwd(), 'migrations/0082-edge-tracking.sql'), 'utf8');
   const engine = readFileSync(resolve(process.cwd(), 'migrations/0035-affiliate-engine.sql'), 'utf8');
-  return createFakeD1([tracking, engine]);
+  const cb = readFileSync(resolve(process.cwd(), 'migrations/0022-affiliate-conversions.sql'), 'utf8');
+  const attr = readFileSync(
+    resolve(process.cwd(), 'migrations/0527_conversion_events_video_attribution.sql'),
+    'utf8',
+  );
+  return createFakeD1([tracking, engine, cb, attr]);
 }
 
 function mockCreds(secrets: Record<string, Record<string, string>>) {

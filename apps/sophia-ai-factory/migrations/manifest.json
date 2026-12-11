@@ -3789,6 +3789,11 @@
             "table": "affiliate_conversions",
             "column": "video_id"
           }
+        ],
+        "indexes": [
+          "idx_conv_events_video_id",
+          "idx_conv_events_campaign_id",
+          "idx_affiliate_conv_video_id"
         ]
       },
       "physicalInvariants": {
