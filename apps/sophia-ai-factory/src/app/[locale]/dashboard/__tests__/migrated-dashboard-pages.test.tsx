@@ -39,6 +39,15 @@ vi.mock('next-intl/server', () => ({
   getTranslations: async () => (key: string) => key,
 }));
 vi.mock('@/seed/auth/better-auth-session', () => ({ getCurrentUser: mockGetCurrentUser }));
+vi.mock('@/seed/auth/is-user-admin', () => ({
+  isUserAdminWithRole: vi.fn().mockResolvedValue({ isAdmin: false, role: 'user' }),
+}));
+vi.mock('@/app/(app)/dashboard/admin/domains/brand-domains-console', () => ({
+  BrandDomainsConsole: () => <div data-testid="brand-domains-console" />,
+}));
+vi.mock('@/components/stitch/v2/a27/a27-screen-switch', () => ({
+  A27ScreenSwitch: () => <div data-testid="a27" />,
+}));
 vi.mock('@/seed/auth/require-master-tier', () => ({ requireMasterTier: mockRequireMasterTier }));
 vi.mock('@/seed/db/client', () => ({
   getD1: mockGetD1,
@@ -118,6 +127,7 @@ vi.mock('@/tree/dubbing/dubbing-store', () => ({
 }));
 
 import MonitoringPage from '../admin/monitoring/page';
+import AdminDomainsPage from '../admin/domains/page';
 import AdminSOPReviewsPage from '../admin/sop-reviews/page';
 import ProvenancePage from '../provenance/page';
 import ScheduleManagementPage from '../publish/schedule/page';
@@ -178,6 +188,14 @@ describe('Migrated [locale]/dashboard/** server pages', () => {
   it('renders MonitoringPage for master user', async () => {
     const el = await MonitoringPage({ params: Promise.resolve({ locale: 'en' }) });
     expect(el).toBeTruthy();
+  });
+
+  it('redirects unauthenticated and non-admin users on AdminDomainsPage', async () => {
+    mockGetCurrentUser.mockResolvedValueOnce(null);
+    await expect(AdminDomainsPage()).rejects.toThrow('NEXT_REDIRECT:/en/login');
+
+    mockHeaders.mockResolvedValueOnce(new Headers({ 'x-next-intl-locale': 'vi' }));
+    await expect(AdminDomainsPage()).rejects.toThrow('NEXT_REDIRECT:/vi/dashboard?error=admin_required');
   });
 
   it('renders AdminSOPReviewsPage for admin and redirects non-admin', async () => {
@@ -305,5 +323,136 @@ describe('Migrated [locale]/dashboard/** server pages', () => {
     await expect(
       SOPCreatorListingPage({ params: Promise.resolve({ locale: 'en', id: 'lst-1' }) }),
     ).rejects.toThrow('NEXT_REDIRECT:/en/dashboard/sop-creator/apply');
+  });
+
+  it('covers vi fallback, empty D1, and populated rows/error branches across migrated pages', async () => {
+    mockHeaders.mockResolvedValue(new Headers());
+    mockGetD1.mockResolvedValue(null);
+    mockResolveOrgId.mockResolvedValue(null);
+    mockCreateServerClient.mockReturnValue(
+      makeQueryChain([
+        {
+          id: 'job-1',
+          videoId: 'v-1',
+          sourceVideoId: 'v-1',
+          userId: 'user-1',
+          target: 'youtube',
+          provider: 'youtube',
+          status: 'scheduled',
+          caption: 'hello',
+          scheduledAt: 1700000000,
+          createdAt: 1700000000,
+          retryCount: 0,
+        },
+      ]),
+    );
+    mockListUserCredentials.mockRejectedValueOnce(new Error('cred fail'));
+    mockListViralSounds.mockRejectedValueOnce(new Error('sound fail'));
+
+    expect(await MonitoringPage({ params: Promise.resolve({}) })).toBeTruthy();
+    expect(await ProvenancePage()).toBeTruthy();
+    expect(await ScheduleManagementPage()).toBeTruthy();
+    expect(await RepurposeWorkflowPage()).toBeTruthy();
+    expect(await SocialPublisherPage()).toBeTruthy();
+    expect(await ViralExpansionPage()).toBeTruthy();
+
+    // Populated provenance rows + credentials + viral sounds
+    mockGetD1.mockResolvedValue({
+      prepare: vi.fn(() => ({
+        bind: vi.fn(() => ({
+          first: vi.fn().mockResolvedValue({
+            total_records: 2,
+            distinct_assets: 1,
+            approved_count: 1,
+            derived_count: 1,
+            agent_count: 1,
+            human_count: 1,
+          }),
+          all: vi.fn().mockResolvedValue({
+            results: [
+              {
+                id: 'p1',
+                asset_id: 'a1',
+                action: 'generate',
+                actor_type: 'agent',
+                model: 'gpt-4o',
+                source_asset_id: null,
+                created_at: 1700000000,
+              },
+            ],
+          }),
+        })),
+      })),
+    });
+    mockResolveOrgId.mockResolvedValue('org-1');
+    mockListUserCredentials.mockResolvedValueOnce([
+      {
+        platform: 'youtube',
+        accountHandle: '@demo',
+        accountName: 'Demo',
+        status: 'connected',
+        expiresAt: Math.floor(Date.now() / 1000) + 3600,
+      },
+    ]);
+    mockListUserDraftJobs.mockResolvedValueOnce([]);
+    mockListViralSounds.mockResolvedValueOnce([{ id: 's1', title: 'Beat' }]);
+    mockListUserDubbingLineages.mockResolvedValueOnce([{ id: 'l1', locale: 'en' }]);
+
+    expect(await ProvenancePage()).toBeTruthy();
+    expect(await SocialPublisherPage()).toBeTruthy();
+    expect(await ViralExpansionPage()).toBeTruthy();
+
+    // Marketplace unavailable branches on ApplyPage, NewListingPage, SOPCreatorListingPage
+    mockCheckCreatorAccess.mockResolvedValueOnce({
+      userId: null,
+      marketplaceAvailable: true,
+      hasAccess: false,
+    });
+    await expect(
+      ApplyPage({ params: Promise.resolve({ locale: 'vi' }), searchParams: Promise.resolve({}) }),
+    ).rejects.toThrow('NEXT_REDIRECT:/vi/auth/login?redirect=/dashboard/sop-creator/apply');
+
+    mockCheckCreatorAccess.mockResolvedValueOnce({
+      userId: 'user-1',
+      marketplaceAvailable: false,
+      hasAccess: false,
+    });
+    expect(
+      await ApplyPage({ params: Promise.resolve({ locale: 'vi' }), searchParams: Promise.resolve({}) }),
+    ).toBeTruthy();
+
+    mockCheckCreatorAccess.mockResolvedValueOnce({
+      userId: 'user-1',
+      marketplaceAvailable: false,
+      hasAccess: false,
+    });
+    expect(await NewListingPage({ params: Promise.resolve({ locale: 'vi' }) })).toBeTruthy();
+
+    mockCheckCreatorAccess.mockResolvedValueOnce({
+      userId: 'user-1',
+      marketplaceAvailable: true,
+      hasAccess: false,
+    });
+    await expect(NewListingPage({ params: Promise.resolve({ locale: 'vi' }) })).rejects.toThrow(
+      'NEXT_REDIRECT:/vi/dashboard/sop-creator/apply',
+    );
+
+    mockCheckCreatorAccess.mockResolvedValueOnce({
+      userId: null,
+      marketplaceAvailable: true,
+      hasAccess: false,
+    });
+    await expect(
+      SOPCreatorListingPage({ params: Promise.resolve({ locale: 'vi', id: 'lst-1' }) }),
+    ).rejects.toThrow('NEXT_REDIRECT:/vi/auth/login?redirect=/dashboard/sop-creator/lst-1');
+
+    mockCheckCreatorAccess.mockResolvedValueOnce({
+      userId: 'user-1',
+      marketplaceAvailable: false,
+      hasAccess: false,
+    });
+    expect(
+      await SOPCreatorListingPage({ params: Promise.resolve({ locale: 'vi', id: 'lst-1' }) }),
+    ).toBeTruthy();
   });
 });
