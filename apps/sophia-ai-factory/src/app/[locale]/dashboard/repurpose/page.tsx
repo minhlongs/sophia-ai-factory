@@ -7,7 +7,7 @@ import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { createServerClient } from '@/seed/db/client';
 import { resolveOrgId } from '@/seed/auth/workspace-access';
 import { getTranslations } from 'next-intl/server';
-import { RepurposeWorkflowClient } from './RepurposeWorkflowClient';
+import { RepurposeWorkflowClient } from '@/app/(app)/dashboard/repurpose/RepurposeWorkflowClient';
 import { U21ScreenSwitch } from '@/components/stitch/v2/u21/u21-screen-switch';
 import type { U21Locale } from '@/components/stitch/v2/u21/u21-contract';
 

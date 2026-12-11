@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation';
-import { checkCreatorAccess } from '../ServerGate';
+import { checkCreatorAccess } from '@/app/(app)/dashboard/sop-creator/ServerGate';
 import { Suspense } from 'react';
 import { MarketplaceUnavailableNotice } from '@/components/sop-marketplace/marketplace-unavailable-notice';
-import { NewListingForm } from './new-listing-form';
+import { NewListingForm } from '@/app/(app)/dashboard/sop-creator/new/new-listing-form';
 
 interface PageProps {
   params: Promise<{ locale: string }>;

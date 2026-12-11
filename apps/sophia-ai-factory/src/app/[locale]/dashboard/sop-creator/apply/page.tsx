@@ -1,11 +1,11 @@
 import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
-import { checkCreatorAccess } from '../ServerGate';
+import { checkCreatorAccess } from '@/app/(app)/dashboard/sop-creator/ServerGate';
 import { Suspense } from 'react';
 import { Sparkles, CheckCircle, Check } from 'lucide-react';
-import { submitCreatorApplication } from './actions';
+import { submitCreatorApplication } from '@/app/(app)/dashboard/sop-creator/apply/actions';
 import { MarketplaceUnavailableNotice } from '@/components/sop-marketplace/marketplace-unavailable-notice';
-import { CreatorApplicationFormCard } from './apply-form-fields';
+import { CreatorApplicationFormCard } from '@/app/(app)/dashboard/sop-creator/apply/apply-form-fields';
 
 interface PageProps {
   params: Promise<{ locale: string }>;

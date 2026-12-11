@@ -120,7 +120,7 @@ vi.mock('@/seed/db/client', () => ({
   getD1: vi.fn(() => Promise.resolve(mockD1)),
 }));
 
-import AdminByokRotationPage from '../page';
+import AdminByokRotationPage from '@/app/[locale]/dashboard/admin/byok-rotation/page';
 import { ByokRotationClient } from '../byok-rotation-client';
 import { getD1 } from '@/seed/db/client';
 

@@ -18,7 +18,7 @@ import {
   type A06Locale,
 } from '@/components/stitch/v2/a06/a06-contract';
 import { A06ScreenSwitch } from '@/components/stitch/v2/a06/a06-screen-switch';
-import { ByokRotationClient } from './byok-rotation-client';
+import { ByokRotationClient } from '@/app/(app)/dashboard/admin/byok-rotation/byok-rotation-client';
 
 export const dynamic = 'force-dynamic';
 

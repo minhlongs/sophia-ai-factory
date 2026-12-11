@@ -5,7 +5,7 @@ import {
   type SopListing,
   checkAdminAccess,
   AdminSOPReviewsContent,
-} from './modules';
+} from '@/app/(app)/dashboard/admin/sop-reviews/modules';
 
 export type { SopListing, PageProps };
 export const dynamic = 'force-dynamic';

@@ -59,7 +59,7 @@ vi.mock('@/tree/handover/handover-email', () => ({
 vi.mock('@/tree/admin/audit-log', () => ({
   writeAuditLog: writeAuditLogMock,
 }));
-vi.mock('@/app/[locale]/dashboard/admin/domains/brand-domains-console', () => ({
+vi.mock('@/app/(app)/dashboard/admin/domains/brand-domains-console', () => ({
   BrandDomainsConsole: () => <div data-testid="brand-domains-console" />,
 }));
 

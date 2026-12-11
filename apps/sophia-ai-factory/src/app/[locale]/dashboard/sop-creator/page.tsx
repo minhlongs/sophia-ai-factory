@@ -1,8 +1,8 @@
 import { Suspense } from 'react';
-import { checkCreatorAccess } from './ServerGate';
+import { checkCreatorAccess } from '@/app/(app)/dashboard/sop-creator/ServerGate';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { SOPClientTabs } from './SOPClientTabs';
+import { SOPClientTabs } from '@/app/(app)/dashboard/sop-creator/SOPClientTabs';
 import { MarketplaceUnavailableNotice } from '@/components/sop-marketplace/marketplace-unavailable-notice';
 
 interface PageProps {

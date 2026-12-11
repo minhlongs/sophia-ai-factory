@@ -8,7 +8,7 @@ import { createServerClient } from '@/seed/db/client';
 import { resolveOrgId } from '@/seed/auth/workspace-access';
 import { logger } from '@/seed/utils/logger-utility';
 import { getTranslations } from 'next-intl/server';
-import { ScheduleManagementClient } from './ScheduleManagementClient';
+import { ScheduleManagementClient } from '@/app/(app)/dashboard/publish/schedule/ScheduleManagementClient';
 import { U22ScreenSwitch } from '@/components/stitch/v2/u22/u22-screen-switch';
 import type { U22Locale } from '@/components/stitch/v2/u22/u22-contract';
 

@@ -21,7 +21,7 @@ import {
   type A27Locale,
 } from '@/components/stitch/v2/a27/a27-contract';
 import { A27ScreenSwitch } from '@/components/stitch/v2/a27/a27-screen-switch';
-import { BrandDomainsConsole } from './brand-domains-console';
+import { BrandDomainsConsole } from '@/app/(app)/dashboard/admin/domains/brand-domains-console';
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },

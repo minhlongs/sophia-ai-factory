@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
-import { checkCreatorAccess } from '../ServerGate';
-import { type PageProps, ListingDetail } from './modules';
+import { checkCreatorAccess } from '@/app/(app)/dashboard/sop-creator/ServerGate';
+import { type PageProps, ListingDetail } from '@/app/(app)/dashboard/sop-creator/[id]/modules';
 import { MarketplaceUnavailableNotice } from '@/components/sop-marketplace/marketplace-unavailable-notice';
 
 export type { PageProps };

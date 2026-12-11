@@ -6,14 +6,14 @@ import {
   type A23Locale,
 } from '@/components/stitch/v2/a23/a23-contract';
 import { A23ScreenSwitch } from '@/components/stitch/v2/a23/a23-screen-switch';
-import { MonitoringDashboardView } from './components/monitoring-dashboard-view';
+import { MonitoringDashboardView } from '@/app/(app)/dashboard/admin/monitoring/components/monitoring-dashboard-view';
 import {
   getHoneycombDataset,
   getOtelSampleRate,
   getSentryDsn,
   hasHoneycombApiKey,
   hasSentryDsn,
-} from './components/monitoring-env';
+} from '@/app/(app)/dashboard/admin/monitoring/components/monitoring-env';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Monitoring | Admin | Sophia AI' };
