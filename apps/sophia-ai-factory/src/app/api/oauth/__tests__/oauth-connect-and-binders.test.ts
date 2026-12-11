@@ -10,10 +10,12 @@ const {
   mockEnforceCommercialFeatureForUser,
   mockResolveOauthTenantId,
   mockEncryptToken,
+  mockStoreOauthState,
   mockDbInsert,
   mockDbUpdate,
   mockDbSingle,
   mockCreateServerClient,
+  mockGetD1,
 } = vi.hoisted(() => {
   const insert = vi.fn().mockResolvedValue({ data: null, error: null });
   const updateEq = vi.fn().mockResolvedValue({ data: null, error: null });
@@ -33,10 +35,12 @@ const {
     mockEnforceCommercialFeatureForUser: vi.fn(),
     mockResolveOauthTenantId: vi.fn(),
     mockEncryptToken: vi.fn().mockResolvedValue('enc:token'),
+    mockStoreOauthState: vi.fn().mockResolvedValue('ig-nonce-123'),
     mockDbInsert: insert,
     mockDbUpdate: update,
     mockDbSingle: single,
     mockCreateServerClient: vi.fn().mockReturnValue(db),
+    mockGetD1: vi.fn().mockResolvedValue({}),
   };
 });
 
@@ -58,6 +62,11 @@ vi.mock('@/seed/auth/oauth-callback-helpers', async (importOriginal) => {
 
 vi.mock('@/seed/db/client', () => ({
   createServerClient: mockCreateServerClient,
+  getD1: mockGetD1,
+}));
+
+vi.mock('@/seed/auth/oauth-state-store', () => ({
+  storeOauthState: mockStoreOauthState,
 }));
 
 vi.mock('@/tree/crypto/token-crypto', () => ({
@@ -117,6 +126,8 @@ describe('OAuth connect & callback binders coverage', () => {
     mockEnforceCommercialFeatureForUser.mockResolvedValue({ ok: true });
     mockResolveOauthTenantId.mockResolvedValue({ ok: true, tenantId: 'org-workspace-1' });
     mockDbSingle.mockResolvedValue({ data: null, error: null });
+    mockGetD1.mockResolvedValue({});
+    mockStoreOauthState.mockResolvedValue('ig-nonce-123');
   });
 
   afterEach(() => {
@@ -152,7 +163,7 @@ describe('OAuth connect & callback binders coverage', () => {
       expect(location.searchParams.get('redirect_uri')).toBe('https://custom.example.com/ig/cb');
     });
 
-    it('falls back to resolveAppOrigin when INSTAGRAM_REDIRECT_URI is unset', async () => {
+    it('falls back to resolveAppOrigin when INSTAGRAM_REDIRECT_URI is unset and stores D1 nonce without PKCE params', async () => {
       const res = await instagramConnectGet(
         new Request('https://app.example.com/api/oauth/instagram/connect'),
       );
@@ -161,6 +172,23 @@ describe('OAuth connect & callback binders coverage', () => {
       expect(location.searchParams.get('redirect_uri')).toBe(
         'https://app.example.com/api/oauth/instagram/callback',
       );
+      expect(location.searchParams.get('state')).toBe('ig-nonce-123');
+      expect(location.searchParams.get('code_challenge')).toBeNull();
+      expect(mockStoreOauthState).toHaveBeenCalledWith(
+        'instagram',
+        'user-1',
+        { userId: 'user-1' },
+        expect.any(Object),
+      );
+    });
+
+    it('fails closed with 500 when D1 binding is missing on Instagram connect', async () => {
+      mockGetD1.mockResolvedValueOnce(null);
+      const res = await instagramConnectGet(
+        new Request('https://app.example.com/api/oauth/instagram/connect'),
+      );
+      expect(res.status).toBe(500);
+      expect(mockStoreOauthState).not.toHaveBeenCalled();
     });
   });
 

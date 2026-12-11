@@ -34,6 +34,10 @@ vi.mock('node:fs/promises', () => ({
 }));
 
 import { createFfmpegSegmentAdapter } from '../ffmpeg';
+import {
+  EdgeRuntimeUnsupportedError,
+  _setForceEdgeRuntimeForTest,
+} from '@/seed/runtime/node-process-guard';
 import type { VideoTimelineScene } from '@/seed/types/video-timeline-schema';
 
 function makeScene(overrides: Partial<VideoTimelineScene> = {}): VideoTimelineScene {
@@ -237,5 +241,22 @@ describe('createFfmpegSegmentAdapter', () => {
         'hyperframes',
       ),
     ).rejects.toThrow(/HTTP 404/);
+  });
+
+  it('fails closed with EdgeRuntimeUnsupportedError on Cloudflare Workers runtime', async () => {
+    _setForceEdgeRuntimeForTest(true);
+    try {
+      const adapter = createFfmpegSegmentAdapter({
+        fps: 30,
+        width: 1080,
+        height: 1920,
+        renderDisclosure: false,
+      });
+      await expect(
+        adapter.renderSceneSegment!(makeScene(), '1234567890abcdef', 'hyperframes'),
+      ).rejects.toBeInstanceOf(EdgeRuntimeUnsupportedError);
+    } finally {
+      _setForceEdgeRuntimeForTest(null);
+    }
   });
 });

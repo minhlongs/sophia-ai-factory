@@ -20,6 +20,7 @@ const {
   mockRevokeCampaignApproval,
   mockExchangeCodeForTokens,
   mockGetChannelInfo,
+  mockConsumeOauthState,
 } = vi.hoisted(() => ({
   mockGetCurrentUser: vi.fn(),
   mockGetCurrentUserFromHeaders: vi.fn(),
@@ -34,6 +35,7 @@ const {
   mockRevokeCampaignApproval: vi.fn(),
   mockExchangeCodeForTokens: vi.fn(),
   mockGetChannelInfo: vi.fn(),
+  mockConsumeOauthState: vi.fn(),
 }));
 
 vi.mock('@/seed/auth/better-auth-session', () => ({
@@ -48,6 +50,7 @@ vi.mock('@/seed/auth/workspace-access', () => ({
   hasWorkspaceRole: mockHasWorkspaceRole,
 }));
 vi.mock('@/seed/auth/resolve-org-id', () => ({ resolveOrgId: mockResolveOrgId }));
+vi.mock('@/seed/auth/oauth-state-store', () => ({ consumeOauthState: mockConsumeOauthState }));
 vi.mock('@/seed/db/client', () => ({ getD1: mockGetD1, createServerClient: vi.fn(() => ({})) }));
 vi.mock('@/land/youtube/youtube-oauth-client', () => ({
   exchangeCodeForTokens: mockExchangeCodeForTokens,
@@ -66,19 +69,6 @@ import { GET as listApprovalsGET } from '@/app/api/campaign-approvals/route';
 import { PATCH as resolveApprovalPATCH } from '@/app/api/campaign-approvals/[id]/route';
 import { POST as registerChannelPOST } from '@/app/api/publish/channels/route';
 import { GET as youtubeCallbackGET } from '@/app/api/oauth/youtube/callback/route';
-
-async function buildSignedOauthState(userId: string, secret: string): Promise<string> {
-  const payload = Buffer.from(JSON.stringify({ userId, ts: Date.now() })).toString('base64url');
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  const sigBuf = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
-  return `${payload}.${Buffer.from(sigBuf).toString('base64url')}`;
-}
 
 describe('W1 & S3 Route Handler Integration: Solo/Org Approvals & Fail-Closed Channels', () => {
   const soloUserId = 'usr_solo_ceo_01';
@@ -241,18 +231,19 @@ describe('W1 & S3 Route Handler Integration: Solo/Org Approvals & Fail-Closed Ch
     );
     expect(noD1Res.status).toBe(503);
 
-    const state = await buildSignedOauthState(soloUserId, process.env.OAUTH_STATE_SECRET!);
+    mockConsumeOauthState.mockResolvedValueOnce({ userId: soloUserId, codeVerifier: 'pkce-v1' });
     mockResolveOrgId.mockResolvedValueOnce(orgId);
     mockHasWorkspaceRole.mockResolvedValueOnce(false);
     const cbForbiddenRes = await youtubeCallbackGET(
-      new NextRequest(`https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/oauth/youtube/callback?code=c1&state=${state}`),
+      new NextRequest('https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/oauth/youtube/callback?code=c1&state=nonce-1'),
     );
     expect(cbForbiddenRes.headers.get('location')).toContain('error=workspace_forbidden');
     expect(mockExchangeCodeForTokens).not.toHaveBeenCalled();
 
+    mockConsumeOauthState.mockResolvedValueOnce({ userId: soloUserId, codeVerifier: 'pkce-v2' });
     mockResolveOrgId.mockRejectedValueOnce(new Error('D1_DOWN'));
     const cbErrRes = await youtubeCallbackGET(
-      new NextRequest(`https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/oauth/youtube/callback?code=c1&state=${state}`),
+      new NextRequest('https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/oauth/youtube/callback?code=c1&state=nonce-2'),
     );
     expect(cbErrRes.headers.get('location')).toContain('error=workspace_resolution_failed');
   });

@@ -19,12 +19,15 @@ import type { AuditLogEntry, HashChainVerificationResult } from '@/seed/security
  * @param logs - Array of audit logs sorted by created_at ASC
  * @returns Verification result with validity status and error details
  */
-export function verifyHashChain(logs: Record<string, unknown>[]): HashChainVerificationResult {
+export function verifyHashChain(
+  logs: Record<string, unknown>[],
+  initialPreviousHash: string | null = null,
+): HashChainVerificationResult {
   if (logs.length === 0) {
     return { valid: true }
   }
 
-  let previousHash: string | null = null
+  let previousHash: string | null = initialPreviousHash
 
   for (let i = 0; i < logs.length; i++) {
     const log = logs[i]

@@ -6,8 +6,26 @@
  * @module seed/crypto/token-crypto
  */
 
+import { logger } from '@/seed/utils/logger-utility';
+
 const AES_KEY_PREFIX = 'aes:';
 const AES_V1_PREFIX = 'aes:v1:';
+
+const legacyDecryptCounts = {
+  legacyEnc: 0,
+  plaintext: 0,
+};
+
+/** Inspect legacy/plaintext token decrypt telemetry counters (no secret values). */
+export function getLegacyTokenDecryptCounts(): Readonly<{ legacyEnc: number; plaintext: number }> {
+  return { ...legacyDecryptCounts };
+}
+
+/** Reset telemetry counters (for unit tests). */
+export function resetLegacyTokenDecryptCounts(): void {
+  legacyDecryptCounts.legacyEnc = 0;
+  legacyDecryptCounts.plaintext = 0;
+}
 
 /** Validate and import the AES-GCM key from a hex string. Throws on missing/short key. */
 async function importHexKey(rawKey: string, usage: 'encrypt' | 'decrypt', envVarName: string): Promise<CryptoKey> {
@@ -64,10 +82,18 @@ export async function encryptToken(plaintext: string): Promise<string> {
 
 /**
  * Decrypt a token encrypted by encryptToken ("aes:v1:", "aes:", "enc:", or plaintext).
+ * Emits structured warning telemetry (without secret values) on legacy `enc:` or
+ * unrecognized plaintext reads so unmigrated storage rows are observable.
  */
 export async function decryptToken(ciphertext: string): Promise<string> {
   if (!ciphertext) return ciphertext;
   if (ciphertext.startsWith('enc:')) {
+    legacyDecryptCounts.legacyEnc += 1;
+    logger.warn('[token-crypto] Legacy base64 enc: token decrypted — re-encryption required', {
+      format: 'legacy_enc',
+      metric: 'token_crypto.legacy_decrypt',
+      count: legacyDecryptCounts.legacyEnc,
+    });
     return Buffer.from(ciphertext.slice(4), 'base64').toString('utf8');
   }
 
@@ -77,6 +103,12 @@ export async function decryptToken(ciphertext: string): Promise<string> {
   } else if (ciphertext.startsWith(AES_KEY_PREFIX)) {
     payload = ciphertext.slice(AES_KEY_PREFIX.length);
   } else {
+    legacyDecryptCounts.plaintext += 1;
+    logger.warn('[token-crypto] Unencrypted plaintext token passthrough — re-encryption required', {
+      format: 'plaintext',
+      metric: 'token_crypto.plaintext_passthrough',
+      count: legacyDecryptCounts.plaintext,
+    });
     return ciphertext;
   }
 

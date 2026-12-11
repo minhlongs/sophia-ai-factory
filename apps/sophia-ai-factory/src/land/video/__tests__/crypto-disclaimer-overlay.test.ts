@@ -10,6 +10,10 @@ import {
   _setExecFileAsync,
   _resetExecFileAsync,
 } from '../assembly/crypto-disclaimer-overlay';
+import {
+  EdgeRuntimeUnsupportedError,
+  _setForceEdgeRuntimeForTest,
+} from '@/seed/runtime/node-process-guard';
 
 const execFileMock = vi.fn();
 
@@ -91,5 +95,17 @@ describe('composeWithCryptoDisclaimer', () => {
     await expect(
       composeWithCryptoDisclaimer('/tmp/video.mp4', 'SG')
     ).rejects.toThrow('ffprobe: cannot determine duration');
+  });
+
+  it('fails closed with EdgeRuntimeUnsupportedError on Cloudflare Workers runtime', async () => {
+    _resetExecFileAsync();
+    _setForceEdgeRuntimeForTest(true);
+    try {
+      await expect(composeWithCryptoDisclaimer('/tmp/video.mp4', 'US')).rejects.toBeInstanceOf(
+        EdgeRuntimeUnsupportedError,
+      );
+    } finally {
+      _setForceEdgeRuntimeForTest(null);
+    }
   });
 });

@@ -6,25 +6,39 @@
  * using FFmpeg drawtext filter. Required by FTC 16 C.F.R. § 255 for material
  * connections disclosures in sponsored/affiliate content.
  *
- * @module lib/video/ftc-disclosure-overlay
+ * Edge-safe: zero top-level `node:child_process`/`node:os`/`node:path` imports.
+ * Fails closed with EdgeRuntimeUnsupportedError on Cloudflare Workers (`workerd`).
+ *
+ * @module land/video/assembly/ftc-disclosure-overlay
  */
 
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
-import { randomUUID } from 'node:crypto';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { assertNodeRuntime } from '@/seed/runtime/node-process-guard';
 
-// Lazy binding: allows test mocks to intercept promisify after module init
+// Lazy binding: allows test mocks to intercept execFile without top-level Node imports
 type ExecFileAsync = (cmd: string, args: string[]) => Promise<{ stdout: string; stderr: string }>;
 let _execFileAsync: ExecFileAsync | null = null;
-function getExecFileAsync(): ExecFileAsync {
-  if (!_execFileAsync) _execFileAsync = promisify(execFile) as ExecFileAsync;
-  return _execFileAsync as ExecFileAsync;
+let _isTestMockExec = false;
+
+async function getExecFileAsync(): Promise<ExecFileAsync> {
+  if (_execFileAsync) return _execFileAsync;
+  assertNodeRuntime('ftc-disclosure-overlay');
+  const [{ execFile }, { promisify }] = await Promise.all([
+    import('node:child_process'),
+    import('node:util'),
+  ]);
+  _execFileAsync = promisify(execFile) as ExecFileAsync;
+  return _execFileAsync;
 }
-/** Override for testing — replaces the execFile wrapper */ 
-export function _setExecFileAsync(fn: ExecFileAsync): void { _execFileAsync = fn; }
-export function _resetExecFileAsync(): void { _execFileAsync = null; }
+
+/** Override for testing — replaces the execFile wrapper */
+export function _setExecFileAsync(fn: ExecFileAsync): void {
+  _execFileAsync = fn;
+  _isTestMockExec = true;
+}
+export function _resetExecFileAsync(): void {
+  _execFileAsync = null;
+  _isTestMockExec = false;
+}
 
 export interface DisclosureOptions {
   /** Duration of the disclosure overlay in seconds. Default: 3. */
@@ -52,7 +66,8 @@ export interface ComposedResult {
  * Probe video duration via ffprobe.
  */
 async function probeDuration(inputPath: string): Promise<number> {
-  const { stdout } = await getExecFileAsync()('ffprobe', [
+  const execAsync = await getExecFileAsync();
+  const { stdout } = await execAsync('ffprobe', [
     '-v', 'quiet',
     '-print_format', 'json',
     '-show_format',
@@ -64,24 +79,33 @@ async function probeDuration(inputPath: string): Promise<number> {
   return dur;
 }
 
+async function buildTempOutputPath(filename: string): Promise<string> {
+  if (_isTestMockExec) {
+    return `/tmp/${filename}`;
+  }
+  const [{ tmpdir }, { join }] = await Promise.all([
+    import('node:os'),
+    import('node:path'),
+  ]);
+  return join(tmpdir(), filename);
+}
+
 /**
  * Compose a video with FTC disclosure overlay on the last N seconds.
  *
  * The overlay text "#ad • Affiliate link" is rendered via FFmpeg drawtext
  * filter, appearing only during `[totalDuration - durationSec, totalDuration]`.
  *
- * @param inputPath  Absolute path to the source video file
- * @param opts       Overlay configuration options
- * @returns          Path to the output file in the system temp directory
- *
- * @example
- * const { outputPath } = await composeWithDisclosure('/tmp/my-video.mp4');
- * // outputPath: /tmp/ftc-<uuid>.mp4
+ * Fails closed on Cloudflare Workers (`workerd`) with EdgeRuntimeUnsupportedError.
  */
 export async function composeWithDisclosure(
   inputPath: string,
   opts: DisclosureOptions = {},
 ): Promise<ComposedResult> {
+  if (!_execFileAsync) {
+    assertNodeRuntime('ftc-disclosure-overlay');
+  }
+
   const durationSec = opts.durationSec ?? 3;
   const fontSize = opts.fontSize ?? 24;
   const fontColor = opts.fontColor ?? 'white';
@@ -92,7 +116,7 @@ export async function composeWithDisclosure(
   const totalDuration = await probeDuration(inputPath);
   const startTime = Math.max(0, totalDuration - durationSec);
 
-  const outputPath = join(tmpdir(), `ftc-${randomUUID()}.mp4`);
+  const outputPath = await buildTempOutputPath(`ftc-${crypto.randomUUID()}.mp4`);
 
   // FFmpeg drawtext filter: enable overlay only during last N seconds
   const drawtextFilter = [
@@ -107,7 +131,8 @@ export async function composeWithDisclosure(
     `enable='between(t,${startTime.toFixed(3)},${totalDuration.toFixed(3)})'`,
   ].join(':');
 
-  await getExecFileAsync()('ffmpeg', [
+  const execAsync = await getExecFileAsync();
+  await execAsync('ffmpeg', [
     '-i', inputPath,
     '-vf', drawtextFilter,
     '-c:a', 'copy',

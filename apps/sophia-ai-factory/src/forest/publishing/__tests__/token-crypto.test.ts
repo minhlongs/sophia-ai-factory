@@ -1,5 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { encryptToken, decryptToken, reEncryptToken } from '../token-crypto';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import {
+  encryptToken,
+  decryptToken,
+  reEncryptToken,
+  getLegacyTokenDecryptCounts,
+  resetLegacyTokenDecryptCounts,
+} from '@/seed/crypto/token-crypto';
+import { logger } from '@/seed/utils/logger-utility';
 
 describe('Token Crypto Utilities', () => {
   const originalEnv = { ...process.env };
@@ -10,6 +17,7 @@ describe('Token Crypto Utilities', () => {
   beforeEach(() => {
     process.env.OAUTH_TOKEN_ENC_KEY = keyCurrent;
     delete process.env.OAUTH_TOKEN_ENC_KEY_PREV;
+    resetLegacyTokenDecryptCounts();
   });
 
   afterEach(() => {
@@ -54,17 +62,33 @@ describe('Token Crypto Utilities', () => {
     );
   });
 
-  it('should fall back to base64 decode if the legacy enc: prefix is used', async () => {
+  it('should fall back to base64 decode if the legacy enc: prefix is used and emit warning telemetry without secrets', async () => {
+    const warnSpy = vi.spyOn(logger, 'warn').mockImplementation(() => {});
     const rawPlaintext = 'legacy-decrypted-value';
     const validLegacyCipher = 'enc:' + Buffer.from(rawPlaintext).toString('base64');
     const decrypted = await decryptToken(validLegacyCipher);
     expect(decrypted).toBe(rawPlaintext);
+    expect(getLegacyTokenDecryptCounts()).toEqual({ legacyEnc: 1, plaintext: 0 });
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('Legacy base64 enc:'),
+      expect.objectContaining({ format: 'legacy_enc', metric: 'token_crypto.legacy_decrypt', count: 1 }),
+    );
+    expect(JSON.stringify(warnSpy.mock.calls)).not.toContain(rawPlaintext);
+    warnSpy.mockRestore();
   });
 
-  it('should return original text if no encryption prefix matches', async () => {
+  it('should return original text if no encryption prefix matches and emit warning telemetry without secrets', async () => {
+    const warnSpy = vi.spyOn(logger, 'warn').mockImplementation(() => {});
     const plaintext = 'normal-unencrypted-text';
     const decrypted = await decryptToken(plaintext);
     expect(decrypted).toBe(plaintext);
+    expect(getLegacyTokenDecryptCounts()).toEqual({ legacyEnc: 0, plaintext: 1 });
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('Unencrypted plaintext token'),
+      expect.objectContaining({ format: 'plaintext', metric: 'token_crypto.plaintext_passthrough', count: 1 }),
+    );
+    expect(JSON.stringify(warnSpy.mock.calls)).not.toContain(plaintext);
+    warnSpy.mockRestore();
   });
 
   it('should return empty string or original falsy value if input is empty', async () => {

@@ -53,13 +53,21 @@ export async function storeOauthState(
 export async function consumeOauthState(
   nonce: string,
   db: D1Binding,
+  expectedProvider?: string,
 ): Promise<Record<string, unknown> | null> {
-  const row = await db
-    .prepare(
-      'SELECT payload_encrypted, expires_at FROM oauth_state_store WHERE state_nonce = ?1',
-    )
-    .bind(nonce)
-    .first<{ payload_encrypted: string; expires_at: number }>();
+  const row = expectedProvider
+    ? await db
+        .prepare(
+          'SELECT payload_encrypted, expires_at FROM oauth_state_store WHERE state_nonce = ?1 AND provider = ?2',
+        )
+        .bind(nonce, expectedProvider)
+        .first<{ payload_encrypted: string; expires_at: number }>()
+    : await db
+        .prepare(
+          'SELECT payload_encrypted, expires_at FROM oauth_state_store WHERE state_nonce = ?1',
+        )
+        .bind(nonce)
+        .first<{ payload_encrypted: string; expires_at: number }>();
 
   if (!row) return null;
 

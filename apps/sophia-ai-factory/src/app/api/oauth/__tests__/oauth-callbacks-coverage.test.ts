@@ -509,11 +509,14 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
     });
 
     it('redirects when resolveOauthTenantId returns forbidden or token exchange fails', async () => {
+      mockConsumeOauthState.mockResolvedValueOnce({
+        userId: 'user-1',
+        codeVerifier: 'yt-verifier-1',
+      });
       mockResolveOauthTenantId.mockResolvedValueOnce({ ok: false, errorCode: 'no_workspace' });
-      const state = await buildSignedState({ userId: 'user-1', ts: Date.now() }, SECRET);
       const forbiddenRes = await youtubeCallbackGet(
         new NextRequest(
-          `https://app.example.com/api/oauth/youtube/callback?code=yt-code&state=${encodeURIComponent(state)}`,
+          'https://app.example.com/api/oauth/youtube/callback?code=yt-code&state=yt-nonce-1',
         ),
       );
       expect(forbiddenRes.status).toBe(307);
@@ -521,10 +524,14 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
         'https://app.example.com/dashboard/niche-studio?error=no_workspace',
       );
 
+      mockConsumeOauthState.mockResolvedValueOnce({
+        userId: 'user-1',
+        codeVerifier: 'yt-verifier-2',
+      });
       mockYoutubeExchange.mockRejectedValueOnce(new Error('oauth failure'));
       const failRes = await youtubeCallbackGet(
         new NextRequest(
-          `https://app.example.com/api/oauth/youtube/callback?code=yt-code&state=${encodeURIComponent(state)}`,
+          'https://app.example.com/api/oauth/youtube/callback?code=yt-code&state=yt-nonce-2',
         ),
       );
       expect(failRes.status).toBe(307);
@@ -533,7 +540,11 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       );
     });
 
-    it('connects YouTube channel with workspace tenantId (insert and update)', async () => {
+    it('connects YouTube channel with workspace tenantId, forwards PKCE verifier, and rejects replayed state', async () => {
+      mockConsumeOauthState.mockResolvedValueOnce({
+        userId: 'user-1',
+        codeVerifier: 'yt-pkce-verifier',
+      });
       mockYoutubeExchange.mockResolvedValue({
         access_token: 'yt-tok',
         refresh_token: 'yt-ref',
@@ -541,15 +552,15 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       });
       mockYoutubeChannel.mockResolvedValue({ channelId: 'UC-123', title: 'Sophia Shorts' });
 
-      const state = await buildSignedState({ userId: 'user-1', ts: Date.now() }, SECRET);
       const req = new NextRequest(
-        `https://app.example.com/api/oauth/youtube/callback?code=yt-code&state=${encodeURIComponent(state)}`,
+        'https://app.example.com/api/oauth/youtube/callback?code=yt-code&state=yt-nonce-once',
       );
       const res = await youtubeCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
         'https://app.example.com/dashboard/niche-studio?connected=youtube',
       );
+      expect(mockYoutubeExchange).toHaveBeenCalledWith('yt-code', 'yt-pkce-verifier');
       expect(mockDbInsert).toHaveBeenCalledWith(
         expect.objectContaining({
           tenant_id: 'org-workspace-1',
@@ -558,6 +569,19 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
         }),
       );
 
+      // Replaying the same nonce returns 400 (consumeOauthState returns null)
+      mockConsumeOauthState.mockResolvedValueOnce(null);
+      const replayRes = await youtubeCallbackGet(req);
+      expect(replayRes.status).toBe(400);
+      expect((await replayRes.json()) as { error: string }).toEqual({
+        error: 'Invalid or expired state',
+      });
+
+      // Update branch with a fresh nonce
+      mockConsumeOauthState.mockResolvedValueOnce({
+        userId: 'user-1',
+        codeVerifier: 'yt-pkce-verifier-2',
+      });
       mockDbSingle.mockResolvedValueOnce({ data: { id: 'existing-yt-1' }, error: null });
       const resUpdate = await youtubeCallbackGet(req);
       expect(resUpdate.status).toBe(307);

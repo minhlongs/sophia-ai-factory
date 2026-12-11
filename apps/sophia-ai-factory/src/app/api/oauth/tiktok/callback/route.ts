@@ -1,8 +1,7 @@
 /**
  * GET /api/oauth/tiktok/callback
- * TikTok OAuth2 callback — exchanges code for tokens and upserts
- * a publishing_channels row with encrypted credentials.
- * Mirrors the Instagram callback flow.
+ * TikTok OAuth2 callback — consumes single-use D1 state nonce,
+ * exchanges code + PKCE verifier for tokens, and upserts a publishing_channels row.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -11,42 +10,12 @@ import {
   buildOauthDashboardRedirect,
   resolveOauthTenantId,
 } from '@/seed/auth/oauth-callback-helpers';
-import { createServerClient } from '@/seed/db/client';
+import { consumeOauthState } from '@/seed/auth/oauth-state-store';
+import { createServerClient, getD1 } from '@/seed/db/client';
 import { encryptToken } from '@/tree/crypto/token-crypto';
 import { exchangeCodeForTokens, getUserInfo } from '@/land/tiktok/tiktok-oauth-client';
 import { logger } from '@/seed/utils/logger-utility';
 import { randomUUID } from 'crypto';
-
-const STATE_MAX_AGE_MS = 10 * 60 * 1000; // 10 minutes
-
-function decodeBase64Url(str: string): string {
-  const padded = str.replace(/-/g, '+').replace(/_/g, '/');
-  const pad = padded.length % 4;
-  return atob(pad ? padded + '='.repeat(4 - pad) : padded);
-}
-
-async function verifyState(state: string): Promise<{ userId: string }> {
-  const dotIdx = state.lastIndexOf('.');
-  if (dotIdx === -1) throw new Error('Invalid state format');
-
-  const payload = state.slice(0, dotIdx);
-  const sig = state.slice(dotIdx + 1);
-
-  const secret = process.env.OAUTH_STATE_SECRET;
-  if (!secret) throw new Error('OAUTH_STATE_SECRET is not set');
-
-  const keyBytes = new TextEncoder().encode(secret);
-  const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
-
-  const sigBytes = Uint8Array.from(atob(sig.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
-  const valid = await crypto.subtle.verify('HMAC', key, sigBytes, new TextEncoder().encode(payload));
-  if (!valid) throw new Error('State signature invalid');
-
-  const { userId, ts } = JSON.parse(decodeBase64Url(payload)) as { userId: string; ts: number };
-  if (Date.now() - ts > STATE_MAX_AGE_MS) throw new Error('State expired');
-
-  return { userId };
-}
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -63,15 +32,26 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Missing code or state' }, { status: 400 });
   }
 
-  let stateData: { userId: string };
-  try {
-    stateData = await verifyState(stateParam);
-  } catch {
-    return NextResponse.json({ error: 'Invalid state' }, { status: 400 });
+  const d1 = await getD1();
+  if (!d1) {
+    return NextResponse.json({ error: 'Database unavailable' }, { status: 500 });
   }
 
+  const statePayload = await consumeOauthState(stateParam, d1, 'tiktok');
+  if (
+    !statePayload ||
+    typeof statePayload.userId !== 'string' ||
+    statePayload.userId.length === 0 ||
+    typeof statePayload.codeVerifier !== 'string' ||
+    statePayload.codeVerifier.length === 0
+  ) {
+    return NextResponse.json({ error: 'Invalid or expired state' }, { status: 400 });
+  }
+
+  const codeVerifier = statePayload.codeVerifier;
+
   const user = await getCurrentUserFromHeaders(request.headers);
-  if (!user || user.id !== stateData.userId) {
+  if (!user || user.id !== statePayload.userId) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -87,10 +67,13 @@ export async function GET(request: NextRequest) {
   let tokens: Awaited<ReturnType<typeof exchangeCodeForTokens>>;
   let userInfo: Awaited<ReturnType<typeof getUserInfo>>;
   try {
-    tokens = await exchangeCodeForTokens(code);
+    tokens = await exchangeCodeForTokens(code, codeVerifier);
     userInfo = await getUserInfo(tokens.access_token);
   } catch (err) {
-    logger.error('[oauth/tiktok/callback] Token exchange or user info fetch failed', err instanceof Error ? err : undefined);
+    logger.error(
+      '[oauth/tiktok/callback] Token exchange or user info fetch failed',
+      err instanceof Error ? err : undefined,
+    );
     return NextResponse.redirect(
       buildOauthDashboardRedirect(request, { error: 'connection_failed' }),
     );
@@ -138,6 +121,10 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  logger.info('[oauth/tiktok/callback] Channel connected', { userId: user.id, tenantId, openId: userInfo.open_id });
+  logger.info('[oauth/tiktok/callback] Channel connected', {
+    userId: user.id,
+    tenantId,
+    openId: userInfo.open_id,
+  });
   return NextResponse.redirect(buildOauthDashboardRedirect(request, { connected: 'tiktok' }));
 }

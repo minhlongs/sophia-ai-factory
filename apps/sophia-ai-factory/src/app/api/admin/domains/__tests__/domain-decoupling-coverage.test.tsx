@@ -63,7 +63,7 @@ vi.mock('@/app/(app)/dashboard/admin/domains/brand-domains-console', () => ({
   BrandDomainsConsole: () => <div data-testid="brand-domains-console" />,
 }));
 
-import AdminDomainsPage from '@/app/(app)/dashboard/admin/domains/page';
+import AdminDomainsPage from '@/app/[locale]/dashboard/admin/domains/page';
 import { buildHomeMetadata } from '@/app/[locale]/home-metadata';
 import robots from '@/app/robots';
 import { isOriginAllowed } from '@/seed/security/cors-security-configuration';

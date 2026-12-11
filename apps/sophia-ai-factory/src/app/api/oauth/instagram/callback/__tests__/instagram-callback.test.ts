@@ -5,11 +5,13 @@ import { handleInstagramOAuthCallback } from '@/app/api/oauth/instagram/callback
 const {
   mockGetCurrentUserFromHeaders,
   mockResolveOauthTenantId,
+  mockConsumeOauthState,
   mockEncryptToken,
   mockDbInsert,
   mockDbUpdate,
   mockDbSingle,
   mockCreateServerClient,
+  mockGetD1,
 } = vi.hoisted(() => {
   const insert = vi.fn().mockResolvedValue({ data: null, error: null });
   const updateEq = vi.fn().mockResolvedValue({ data: null, error: null });
@@ -27,11 +29,13 @@ const {
   return {
     mockGetCurrentUserFromHeaders: vi.fn(),
     mockResolveOauthTenantId: vi.fn(),
+    mockConsumeOauthState: vi.fn(),
     mockEncryptToken: vi.fn().mockResolvedValue('enc:token'),
     mockDbInsert: insert,
     mockDbUpdate: update,
     mockDbSingle: single,
     mockCreateServerClient: vi.fn().mockReturnValue(db),
+    mockGetD1: vi.fn().mockResolvedValue({}),
   };
 });
 
@@ -47,8 +51,13 @@ vi.mock('@/seed/auth/oauth-callback-helpers', async (importOriginal) => {
   };
 });
 
+vi.mock('@/seed/auth/oauth-state-store', () => ({
+  consumeOauthState: mockConsumeOauthState,
+}));
+
 vi.mock('@/seed/db/client', () => ({
   createServerClient: mockCreateServerClient,
+  getD1: mockGetD1,
 }));
 
 vi.mock('@/tree/crypto/token-crypto', () => ({
@@ -69,33 +78,20 @@ vi.mock('@/seed/utils/logger-utility', () => ({
   },
 }));
 
-async function buildSignedState(userId: string, secret: string): Promise<string> {
-  const payload = Buffer.from(JSON.stringify({ userId, ts: Date.now() })).toString('base64url');
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
-  return `${payload}.${Buffer.from(sig).toString('base64url')}`;
-}
-
 describe('Instagram OAuth callback', () => {
   const originalEnv = { ...process.env };
   const originalFetch = globalThis.fetch;
-  const SECRET = 'test-oauth-state-secret-32-chars!!';
 
   beforeEach(() => {
     vi.clearAllMocks();
-    process.env.OAUTH_STATE_SECRET = SECRET;
     process.env.INSTAGRAM_APP_ID = 'ig-app-id';
     process.env.INSTAGRAM_APP_SECRET = 'ig-app-secret';
     delete process.env.INSTAGRAM_REDIRECT_URI;
     delete process.env.NEXT_PUBLIC_APP_URL;
     delete process.env.APP_URL;
 
+    mockGetD1.mockResolvedValue({});
+    mockConsumeOauthState.mockResolvedValue({ userId: 'user-1' });
     mockGetCurrentUserFromHeaders.mockResolvedValue({ id: 'user-1' });
     mockResolveOauthTenantId.mockResolvedValue({ ok: true, tenantId: 'org-workspace-1' });
     mockDbSingle.mockResolvedValue({ data: null, error: null });
@@ -107,7 +103,6 @@ describe('Instagram OAuth callback', () => {
   });
 
   it('binds Instagram Business Account from /v19.0/me/accounts with workspace tenantId and unified redirect_uri', async () => {
-    const state = await buildSignedState('user-1', SECRET);
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
@@ -139,7 +134,7 @@ describe('Instagram OAuth callback', () => {
     globalThis.fetch = fetchMock;
 
     const req = new NextRequest(
-      `https://sophia-ai-factory.minhlong-rice.workers.dev/api/oauth/instagram/callback?code=ig-code&state=${encodeURIComponent(state)}`,
+      'https://sophia-ai-factory.minhlong-rice.workers.dev/api/oauth/instagram/callback?code=ig-code&state=ig-nonce-1',
     );
 
     const res = await handleInstagramOAuthCallback(req);
@@ -174,9 +169,33 @@ describe('Instagram OAuth callback', () => {
     expect(mockDbUpdate).not.toHaveBeenCalled();
   });
 
+  it('rejects replayed or expired state nonce with 400 Invalid or expired state', async () => {
+    mockConsumeOauthState.mockResolvedValueOnce(null);
+    const req = new NextRequest(
+      'https://sophia-ai-factory.minhlong-rice.workers.dev/api/oauth/instagram/callback?code=ig-code&state=replayed-nonce',
+    );
+
+    const res = await handleInstagramOAuthCallback(req);
+    expect(res.status).toBe(400);
+    expect((await res.json()) as { error: string }).toEqual({
+      error: 'Invalid or expired state',
+    });
+    expect(mockDbInsert).not.toHaveBeenCalled();
+  });
+
+  it('fails closed with 500 when D1 binding is missing', async () => {
+    mockGetD1.mockResolvedValueOnce(null);
+    const req = new NextRequest(
+      'https://sophia-ai-factory.minhlong-rice.workers.dev/api/oauth/instagram/callback?code=ig-code&state=ig-nonce-1',
+    );
+
+    const res = await handleInstagramOAuthCallback(req);
+    expect(res.status).toBe(500);
+    expect(mockConsumeOauthState).not.toHaveBeenCalled();
+  });
+
   it('uses INSTAGRAM_REDIRECT_URI when configured', async () => {
     process.env.INSTAGRAM_REDIRECT_URI = 'https://custom.example.com/api/oauth/instagram/callback';
-    const state = await buildSignedState('user-1', SECRET);
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
@@ -204,7 +223,7 @@ describe('Instagram OAuth callback', () => {
     globalThis.fetch = fetchMock;
 
     const req = new NextRequest(
-      `https://sophia-ai-factory.minhlong-rice.workers.dev/api/oauth/instagram/callback?code=ig-code&state=${encodeURIComponent(state)}`,
+      'https://sophia-ai-factory.minhlong-rice.workers.dev/api/oauth/instagram/callback?code=ig-code&state=ig-nonce-2',
     );
 
     await handleInstagramOAuthCallback(req);
@@ -217,7 +236,6 @@ describe('Instagram OAuth callback', () => {
   });
 
   it('returns 502 error when no Facebook Page has a linked Instagram Business Account', async () => {
-    const state = await buildSignedState('user-1', SECRET);
     globalThis.fetch = vi
       .fn()
       .mockResolvedValueOnce(
@@ -238,7 +256,7 @@ describe('Instagram OAuth callback', () => {
       );
 
     const req = new NextRequest(
-      `https://sophia-ai-factory.minhlong-rice.workers.dev/api/oauth/instagram/callback?code=ig-code&state=${encodeURIComponent(state)}`,
+      'https://sophia-ai-factory.minhlong-rice.workers.dev/api/oauth/instagram/callback?code=ig-code&state=ig-nonce-3',
     );
 
     const res = await handleInstagramOAuthCallback(req);
@@ -249,14 +267,13 @@ describe('Instagram OAuth callback', () => {
   });
 
   it('redirects to /dashboard/niche-studio?error=workspace_forbidden for non-ADMIN workspace member', async () => {
-    const state = await buildSignedState('user-1', SECRET);
     mockResolveOauthTenantId.mockResolvedValueOnce({
       ok: false,
       errorCode: 'workspace_forbidden',
     });
 
     const req = new NextRequest(
-      `https://sophia-ai-factory.minhlong-rice.workers.dev/api/oauth/instagram/callback?code=ig-code&state=${encodeURIComponent(state)}`,
+      'https://sophia-ai-factory.minhlong-rice.workers.dev/api/oauth/instagram/callback?code=ig-code&state=ig-nonce-4',
     );
 
     const res = await handleInstagramOAuthCallback(req);

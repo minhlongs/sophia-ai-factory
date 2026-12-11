@@ -5,12 +5,14 @@ import { GET } from '@/app/api/oauth/tiktok/callback/route';
 const {
   mockGetCurrentUserFromHeaders,
   mockResolveOauthTenantId,
+  mockConsumeOauthState,
   mockExchangeCodeForTokens,
   mockGetUserInfo,
   mockEncryptToken,
   mockDbInsert,
   mockDbSingle,
   mockCreateServerClient,
+  mockGetD1,
 } = vi.hoisted(() => {
   const insert = vi.fn().mockResolvedValue({ data: null, error: null });
   const updateEq = vi.fn().mockResolvedValue({ data: null, error: null });
@@ -28,12 +30,14 @@ const {
   return {
     mockGetCurrentUserFromHeaders: vi.fn(),
     mockResolveOauthTenantId: vi.fn(),
+    mockConsumeOauthState: vi.fn(),
     mockExchangeCodeForTokens: vi.fn(),
     mockGetUserInfo: vi.fn(),
     mockEncryptToken: vi.fn().mockResolvedValue('enc:tiktok'),
     mockDbInsert: insert,
     mockDbSingle: single,
     mockCreateServerClient: vi.fn().mockReturnValue(db),
+    mockGetD1: vi.fn().mockResolvedValue({}),
   };
 });
 
@@ -49,8 +53,13 @@ vi.mock('@/seed/auth/oauth-callback-helpers', async (importOriginal) => {
   };
 });
 
+vi.mock('@/seed/auth/oauth-state-store', () => ({
+  consumeOauthState: mockConsumeOauthState,
+}));
+
 vi.mock('@/seed/db/client', () => ({
   createServerClient: mockCreateServerClient,
+  getD1: mockGetD1,
 }));
 
 vi.mock('@/tree/crypto/token-crypto', () => ({
@@ -70,29 +79,19 @@ vi.mock('@/seed/utils/logger-utility', () => ({
   },
 }));
 
-async function buildSignedState(userId: string, secret: string): Promise<string> {
-  const payload = Buffer.from(JSON.stringify({ userId, ts: Date.now() })).toString('base64url');
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
-  return `${payload}.${Buffer.from(sig).toString('base64url')}`;
-}
-
 describe('TikTok OAuth callback', () => {
   const originalEnv = { ...process.env };
-  const SECRET = 'test-oauth-state-secret-32-chars!!';
 
   beforeEach(() => {
     vi.clearAllMocks();
-    process.env.OAUTH_STATE_SECRET = SECRET;
     delete process.env.NEXT_PUBLIC_APP_URL;
     delete process.env.APP_URL;
 
+    mockGetD1.mockResolvedValue({});
+    mockConsumeOauthState.mockResolvedValue({
+      userId: 'user-1',
+      codeVerifier: 'tt-pkce-verifier-123',
+    });
     mockGetCurrentUserFromHeaders.mockResolvedValue({ id: 'user-1' });
     mockResolveOauthTenantId.mockResolvedValue({ ok: true, tenantId: 'org-ws-99' });
     mockDbSingle.mockResolvedValue({ data: null, error: null });
@@ -113,10 +112,9 @@ describe('TikTok OAuth callback', () => {
     process.env = { ...originalEnv };
   });
 
-  it('uses request origin when NEXT_PUBLIC_APP_URL is unset, binds workspace tenantId, and redirects to /dashboard/niche-studio', async () => {
-    const state = await buildSignedState('user-1', SECRET);
+  it('uses request origin when NEXT_PUBLIC_APP_URL is unset, forwards PKCE verifier, binds workspace tenantId, and redirects to /dashboard/niche-studio', async () => {
     const req = new NextRequest(
-      `https://sophia-ai-factory.minhlong-rice.workers.dev/api/oauth/tiktok/callback?code=tt-code&state=${encodeURIComponent(state)}`,
+      'https://sophia-ai-factory.minhlong-rice.workers.dev/api/oauth/tiktok/callback?code=tt-code&state=tt-nonce-1',
     );
 
     const res = await GET(req);
@@ -125,6 +123,7 @@ describe('TikTok OAuth callback', () => {
     expect(res.headers.get('location')).toBe(
       'https://sophia-ai-factory.minhlong-rice.workers.dev/dashboard/niche-studio?connected=tiktok',
     );
+    expect(mockExchangeCodeForTokens).toHaveBeenCalledWith('tt-code', 'tt-pkce-verifier-123');
     expect(mockDbInsert).toHaveBeenCalledWith(
       expect.objectContaining({
         tenant_id: 'org-ws-99',
@@ -134,6 +133,33 @@ describe('TikTok OAuth callback', () => {
         display_name: 'Sophia TikTok',
       }),
     );
+  });
+
+  it('rejects replayed or expired state nonce with 400 Invalid or expired state', async () => {
+    mockConsumeOauthState.mockResolvedValueOnce(null);
+    const req = new NextRequest(
+      'https://sophia-ai-factory.minhlong-rice.workers.dev/api/oauth/tiktok/callback?code=tt-code&state=replayed-nonce',
+    );
+
+    const res = await GET(req);
+
+    expect(res.status).toBe(400);
+    expect((await res.json()) as { error: string }).toEqual({
+      error: 'Invalid or expired state',
+    });
+    expect(mockExchangeCodeForTokens).not.toHaveBeenCalled();
+  });
+
+  it('fails closed with 500 when D1 binding is missing', async () => {
+    mockGetD1.mockResolvedValueOnce(null);
+    const req = new NextRequest(
+      'https://sophia-ai-factory.minhlong-rice.workers.dev/api/oauth/tiktok/callback?code=tt-code&state=tt-nonce-1',
+    );
+
+    const res = await GET(req);
+
+    expect(res.status).toBe(500);
+    expect(mockConsumeOauthState).not.toHaveBeenCalled();
   });
 
   it('redirects to /dashboard/niche-studio?error=oauth_denied when provider returns error', async () => {
@@ -150,14 +176,13 @@ describe('TikTok OAuth callback', () => {
   });
 
   it('blocks non-ADMIN workspace members with workspace_forbidden redirect', async () => {
-    const state = await buildSignedState('user-1', SECRET);
     mockResolveOauthTenantId.mockResolvedValueOnce({
       ok: false,
       errorCode: 'workspace_forbidden',
     });
 
     const req = new NextRequest(
-      `https://sophia-ai-factory.minhlong-rice.workers.dev/api/oauth/tiktok/callback?code=tt-code&state=${encodeURIComponent(state)}`,
+      'https://sophia-ai-factory.minhlong-rice.workers.dev/api/oauth/tiktok/callback?code=tt-code&state=tt-nonce-2',
     );
 
     const res = await GET(req);

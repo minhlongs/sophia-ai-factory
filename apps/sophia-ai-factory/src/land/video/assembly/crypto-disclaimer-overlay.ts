@@ -6,28 +6,39 @@
  * final 15 seconds of a crypto-vertical video.
  *
  * Text is mandatory and NOT user-removable.
+ * Edge-safe: zero top-level `node:child_process`/`node:os`/`node:path` imports.
+ * Fails closed with EdgeRuntimeUnsupportedError on Cloudflare Workers (`workerd`).
  *
- * @module lib/video/crypto-disclaimer-overlay
+ * @module land/video/assembly/crypto-disclaimer-overlay
  */
 
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
-import { randomUUID } from 'node:crypto';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { getDisclaimerForJurisdiction } from '@/seed/config/crypto-disclaimer-registry';
+import { assertNodeRuntime } from '@/seed/runtime/node-process-guard';
 
 type ExecFileAsync = (cmd: string, args: string[]) => Promise<{ stdout: string; stderr: string }>;
 let _execFileAsync: ExecFileAsync | null = null;
+let _isTestMockExec = false;
 
-function getExecFileAsync(): ExecFileAsync {
-  if (!_execFileAsync) _execFileAsync = promisify(execFile) as ExecFileAsync;
-  return _execFileAsync as ExecFileAsync;
+async function getExecFileAsync(): Promise<ExecFileAsync> {
+  if (_execFileAsync) return _execFileAsync;
+  assertNodeRuntime('crypto-disclaimer-overlay');
+  const [{ execFile }, { promisify }] = await Promise.all([
+    import('node:child_process'),
+    import('node:util'),
+  ]);
+  _execFileAsync = promisify(execFile) as ExecFileAsync;
+  return _execFileAsync;
 }
 
 /** Override for testing. */
-export function _setExecFileAsync(fn: ExecFileAsync): void { _execFileAsync = fn; }
-export function _resetExecFileAsync(): void { _execFileAsync = null; }
+export function _setExecFileAsync(fn: ExecFileAsync): void {
+  _execFileAsync = fn;
+  _isTestMockExec = true;
+}
+export function _resetExecFileAsync(): void {
+  _execFileAsync = null;
+  _isTestMockExec = false;
+}
 
 export interface CryptoOverlayOptions {
   /** Duration of disclaimer end-card in seconds. Default: 15. */
@@ -50,7 +61,8 @@ export interface CryptoOverlayResult {
 }
 
 async function probeDuration(inputPath: string): Promise<number> {
-  const { stdout } = await getExecFileAsync()('ffprobe', [
+  const execAsync = await getExecFileAsync();
+  const { stdout } = await execAsync('ffprobe', [
     '-v', 'quiet',
     '-print_format', 'json',
     '-show_format',
@@ -62,21 +74,32 @@ async function probeDuration(inputPath: string): Promise<number> {
   return dur;
 }
 
+async function buildTempOutputPath(filename: string): Promise<string> {
+  if (_isTestMockExec) {
+    return `/tmp/${filename}`;
+  }
+  const [{ tmpdir }, { join }] = await Promise.all([
+    import('node:os'),
+    import('node:path'),
+  ]);
+  return join(tmpdir(), filename);
+}
+
 /**
  * Compose a video with a 15-second crypto regulatory disclaimer end-card.
  *
  * The overlay uses the FULL jurisdiction disclaimer (not the short caption version).
- * Text wraps at ~60 chars via FFmpeg drawtext.
- *
- * @param inputPath  Source video file path
- * @param jurisdiction  Target audience jurisdiction (e.g. 'US', 'EU')
- * @param opts  Overlay config
+ * Fails closed on Cloudflare Workers (`workerd`) with EdgeRuntimeUnsupportedError.
  */
 export async function composeWithCryptoDisclaimer(
   inputPath: string,
   jurisdiction: string,
   opts: CryptoOverlayOptions = {},
 ): Promise<CryptoOverlayResult> {
+  if (!_execFileAsync) {
+    assertNodeRuntime('crypto-disclaimer-overlay');
+  }
+
   const durationSec = opts.durationSec ?? 15;
   const fontSize = opts.fontSize ?? 20;
   const fontColor = opts.fontColor ?? 'white';
@@ -95,7 +118,7 @@ export async function composeWithCryptoDisclaimer(
   const totalDuration = await probeDuration(inputPath);
   const startTime = Math.max(0, totalDuration - durationSec);
 
-  const outputPath = join(tmpdir(), `crypto-disc-${randomUUID()}.mp4`);
+  const outputPath = await buildTempOutputPath(`crypto-disc-${crypto.randomUUID()}.mp4`);
 
   const drawtextFilter = [
     `drawtext=text='${escapedText}'`,
@@ -110,7 +133,8 @@ export async function composeWithCryptoDisclaimer(
     `enable='between(t,${startTime.toFixed(3)},${totalDuration.toFixed(3)})'`,
   ].join(':');
 
-  await getExecFileAsync()('ffmpeg', [
+  const execAsync = await getExecFileAsync();
+  await execAsync('ffmpeg', [
     '-i', inputPath,
     '-vf', drawtextFilter,
     '-c:a', 'copy',
