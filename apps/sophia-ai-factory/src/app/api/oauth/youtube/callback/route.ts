@@ -6,9 +6,11 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
-import { resolveOrgId } from '@/seed/auth/resolve-org-id';
-import { hasWorkspaceRole } from '@/seed/auth/workspace-access';
-import { createServerClient, getD1 } from '@/seed/db/client';
+import {
+  buildOauthDashboardRedirect,
+  resolveOauthTenantId,
+} from '@/seed/auth/oauth-callback-helpers';
+import { createServerClient } from '@/seed/db/client';
 import { encryptToken } from '@/tree/crypto/token-crypto';
 import { exchangeCodeForTokens, getChannelInfo } from '@/land/youtube/youtube-oauth-client';
 import { logger } from '@/seed/utils/logger-utility';
@@ -45,39 +47,15 @@ async function verifyState(state: string): Promise<{ userId: string }> {
   return { userId };
 }
 
-async function resolveOauthTenantId(
-  userId: string,
-  db: ReturnType<typeof createServerClient>,
-): Promise<
-  | { ok: true; tenantId: string }
-  | { ok: false; errorCode: 'workspace_forbidden' | 'workspace_resolution_failed' }
-> {
-  try {
-    const orgId = await resolveOrgId(userId, db);
-    if (!orgId) return { ok: true, tenantId: userId };
-    const d1 = await getD1();
-    const isAdmin = d1 ? await hasWorkspaceRole(orgId, userId, 'ADMIN', d1) : false;
-    if (!isAdmin) {
-      logger.warn('[oauth/youtube/callback] Non-admin workspace member blocked', { userId, orgId });
-      return { ok: false, errorCode: 'workspace_forbidden' };
-    }
-    return { ok: true, tenantId: orgId };
-  } catch (err) {
-    logger.error('[oauth/youtube/callback] Workspace resolution failed', err instanceof Error ? err : undefined);
-    return { ok: false, errorCode: 'workspace_resolution_failed' };
-  }
-}
-
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get('code');
   const stateParam = searchParams.get('state');
   const errorParam = searchParams.get('error');
-  const appOrigin = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
 
   if (errorParam) {
     logger.warn('[oauth/youtube/callback] OAuth error', { error: errorParam });
-    return NextResponse.redirect(`${appOrigin}/dashboard/niche-studio?error=oauth_denied`);
+    return NextResponse.redirect(buildOauthDashboardRedirect(request, { error: 'oauth_denied' }));
   }
 
   if (!code || !stateParam) {
@@ -97,9 +75,11 @@ export async function GET(request: NextRequest) {
   }
 
   const db = createServerClient();
-  const resolved = await resolveOauthTenantId(user.id, db);
+  const resolved = await resolveOauthTenantId(user.id, db, '[oauth/youtube/callback]');
   if (!resolved.ok) {
-    return NextResponse.redirect(`${appOrigin}/dashboard/niche-studio?error=${resolved.errorCode}`);
+    return NextResponse.redirect(
+      buildOauthDashboardRedirect(request, { error: resolved.errorCode }),
+    );
   }
   const { tenantId } = resolved;
 
@@ -110,7 +90,9 @@ export async function GET(request: NextRequest) {
     channelInfo = await getChannelInfo(tokens.access_token);
   } catch (err) {
     logger.error('[oauth/youtube/callback] Token exchange or channel info fetch failed', err instanceof Error ? err : undefined);
-    return NextResponse.redirect(`${appOrigin}/dashboard/niche-studio?error=connection_failed`);
+    return NextResponse.redirect(
+      buildOauthDashboardRedirect(request, { error: 'connection_failed' }),
+    );
   }
 
   const encryptedAccess = await encryptToken(tokens.access_token);
@@ -156,5 +138,5 @@ export async function GET(request: NextRequest) {
   }
 
   logger.info('[oauth/youtube/callback] Channel connected', { userId: user.id, tenantId, channelId: channelInfo.channelId });
-  return NextResponse.redirect(`${appOrigin}/dashboard/niche-studio?connected=youtube`);
+  return NextResponse.redirect(buildOauthDashboardRedirect(request, { connected: 'youtube' }));
 }

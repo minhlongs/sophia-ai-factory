@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
+import {
+  buildOauthDashboardRedirect,
+  resolveAppOrigin,
+  resolveOauthTenantId,
+} from '@/seed/auth/oauth-callback-helpers';
+import { createServerClient } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
 import type { LinkedInTokenResponse, LinkedInProfileResponse } from './types';
 import { verifyState, exchangeLinkedInCode, fetchLinkedInProfile } from './token-client';
@@ -13,7 +19,7 @@ export async function handleLinkedInCallback(request: NextRequest): Promise<Next
 
   if (errorParam) {
     logger.warn('[LinkedIn Callback] OAuth error', { error: errorParam });
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/dashboard/channels?error=oauth_denied`);
+    return NextResponse.redirect(buildOauthDashboardRedirect(request, { error: 'oauth_denied' }));
   }
 
   if (!code || !stateParam) {
@@ -32,7 +38,18 @@ export async function handleLinkedInCallback(request: NextRequest): Promise<Next
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/oauth/linkedin/callback`;
+  const db = createServerClient();
+  const resolved = await resolveOauthTenantId(user.id, db, '[LinkedIn Callback]');
+  if (!resolved.ok) {
+    return NextResponse.redirect(
+      buildOauthDashboardRedirect(request, { error: resolved.errorCode }),
+    );
+  }
+  const { tenantId } = resolved;
+
+  const redirectUri =
+    process.env.LINKEDIN_REDIRECT_URI ||
+    `${resolveAppOrigin(request)}/api/oauth/linkedin/callback`;
   let tokenData: LinkedInTokenResponse;
   try {
     tokenData = await exchangeLinkedInCode(code, redirectUri);
@@ -57,7 +74,7 @@ export async function handleLinkedInCallback(request: NextRequest): Promise<Next
     return NextResponse.json({ error: 'Missing LinkedIn profile ID' }, { status: 502 });
   }
 
-  await bindLinkedInChannel(user.id, tokenData, profile);
+  await bindLinkedInChannel(user.id, tenantId, tokenData, profile, db);
 
-  return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/dashboard/channels?connected=linkedin`);
+  return NextResponse.redirect(buildOauthDashboardRedirect(request, { connected: 'linkedin' }));
 }

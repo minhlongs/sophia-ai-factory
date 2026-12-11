@@ -733,15 +733,23 @@ describe('B1.1 Durable First-Value HTTP Journey (multi-isolate D1)', () => {
     expect((await readJson<ErrorResponseJson>(dbFailRes)).code).toBe('STORAGE_WRITE_FAILED');
   });
 
-  it('preserves cron policy regression (1 permitted / 39 blocked) and FEATURE_PAYOS=false', () => {
+  it('preserves cron policy regression (7 permitted / 33 blocked) and FEATURE_PAYOS=false', () => {
     const raw = cronPolicyJson as {
       registeredRoutes: string[];
       permittedRoutes: string[];
     };
     expect(raw.registeredRoutes).toHaveLength(40);
-    expect(raw.permittedRoutes).toEqual(['/api/cron/d1-backup']);
+    expect(raw.permittedRoutes).toEqual([
+      '/api/cron/clearance-promote',
+      '/api/cron/d1-backup',
+      '/api/cron/distribution-pipeline-scan',
+      '/api/cron/fulfillment-reconcile',
+      '/api/cron/fulfillment-retry',
+      '/api/cron/video-status-sync',
+      '/api/cron/wallet-rebuild',
+    ]);
     const blocked = raw.registeredRoutes.filter((r) => !raw.permittedRoutes.includes(r));
-    expect(blocked).toHaveLength(39);
+    expect(blocked).toHaveLength(33);
     expect(FEATURE_PAYOS).toBe(false);
     expect(isPayOsEnabled()).toBe(false);
   });

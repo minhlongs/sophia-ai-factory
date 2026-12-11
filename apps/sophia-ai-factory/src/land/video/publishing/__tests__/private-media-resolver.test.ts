@@ -6,6 +6,10 @@ import {
   isCanonicalPrivateR2Uri,
   parseCanonicalPrivateR2Uri,
   resolvePrivateMediaFromR2,
+  resolvePrivateMediaMeta,
+  resolvePrivateMediaStream,
+  readPrivateMediaRange,
+  MAX_PRIVATE_MEDIA_RANGE_BYTES,
   computeMediaApprovalDigest,
 } from '../private-media-resolver';
 import { assertSafeVideoUrl } from '../publish-url-utils';
@@ -24,6 +28,40 @@ function makeFakeMp4(size = 512): Uint8Array {
   buf[6] = 0x79;
   buf[7] = 0x70;
   return buf;
+}
+
+function streamFromBytes(bytes: Uint8Array): ReadableStream<Uint8Array> {
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(bytes);
+      controller.close();
+    },
+  });
+}
+
+function createMockR2Bucket(objectKey: string, bytes: Uint8Array, sha256HexMeta: string): R2Bucket {
+  return {
+    head: vi.fn(async (key: string) => {
+      if (key !== objectKey) return null;
+      return {
+        size: bytes.byteLength,
+        httpMetadata: { contentType: 'video/mp4' },
+        customMetadata: { sha256Hex: sha256HexMeta },
+      };
+    }),
+    get: vi.fn(async (key: string, opts?: { range?: { offset: number; length: number } }) => {
+      if (key !== objectKey) return null;
+      const slice = opts?.range
+        ? bytes.subarray(opts.range.offset, opts.range.offset + opts.range.length)
+        : bytes;
+      return {
+        size: bytes.byteLength,
+        body: streamFromBytes(slice),
+        httpMetadata: { contentType: 'video/mp4' },
+        customMetadata: { sha256Hex: sha256HexMeta },
+      };
+    }),
+  } as unknown as R2Bucket;
 }
 
 describe('Private Media Resolver + Provider SHA-256 Parity + Media Approval Binding', () => {
@@ -53,6 +91,55 @@ describe('Private Media Resolver + Provider SHA-256 Parity + Media Approval Bind
     expect(() => assertSafeVideoUrl('https://evil.example.com/video.mp4')).toThrow(/Blocked untrusted/);
   });
 
+  it('supports >25 MB videos via resolvePrivateMediaMeta, resolvePrivateMediaStream, and bounded 8 MiB readPrivateMediaRange', async () => {
+    const hash = '1'.repeat(64);
+    const objectKey = `private/distribution/org-alpha/user-1/art-large/v1-${hash}.mp4`;
+    const uri = `r2://${objectKey}`;
+    const thirtyMb = 30 * 1024 * 1024;
+    const chunkPayload = new Uint8Array([9, 8, 7, 6]);
+
+    const r2 = {
+      head: vi.fn(async (key: string) =>
+        key === objectKey
+          ? { size: thirtyMb, httpMetadata: { contentType: 'video/mp4' }, customMetadata: { sha256Hex: hash } }
+          : null,
+      ),
+      get: vi.fn(async (key: string) =>
+        key === objectKey
+          ? {
+              size: thirtyMb,
+              body: streamFromBytes(chunkPayload),
+              httpMetadata: { contentType: 'video/mp4' },
+              customMetadata: { sha256Hex: hash },
+            }
+          : null,
+      ),
+    } as unknown as R2Bucket;
+
+    const meta = await resolvePrivateMediaMeta({ uri, expectedUserId: 'user-1', expectedOrgId: 'org-alpha', r2 });
+    expect(meta.byteSize).toBe(thirtyMb);
+    expect(meta.sha256Hex).toBe(hash);
+
+    const stream = await resolvePrivateMediaStream({ uri, expectedUserId: 'user-1', expectedOrgId: 'org-alpha', r2 });
+    expect(stream.byteSize).toBe(thirtyMb);
+    expect(stream.body).toBeInstanceOf(ReadableStream);
+    await stream.body.cancel();
+
+    const rangeBytes = await readPrivateMediaRange(
+      { uri, expectedUserId: 'user-1', expectedOrgId: 'org-alpha', r2 },
+      0,
+      MAX_PRIVATE_MEDIA_RANGE_BYTES,
+    );
+    expect(rangeBytes).toEqual(chunkPayload);
+    expect(r2.get).toHaveBeenLastCalledWith(objectKey, {
+      range: { offset: 0, length: MAX_PRIVATE_MEDIA_RANGE_BYTES },
+    });
+
+    await expect(
+      readPrivateMediaRange({ uri, expectedUserId: 'user-1', r2 }, 0, MAX_PRIVATE_MEDIA_RANGE_BYTES + 1),
+    ).rejects.toThrow(/Invalid range length/);
+  });
+
   it('resolves real C4 MP4 bytes from MEDIA_BUCKET, verifies SHA-256, and proves exact byte parity reaching YouTube fixture', async () => {
     const realMp4Path = path.resolve(
       '/Users/macbook/orca/workspaces/sophia-ai-factory/skua/apps/sophia-ai-factory/.artifacts/sophia-md3-phase2-wave-c4/sophia-narrated-browser-c4.mp4',
@@ -64,18 +151,8 @@ describe('Private Media Resolver + Provider SHA-256 Parity + Media Approval Bind
     const objectKey = `private/distribution/org-alpha/user-1/art-c4/v2-${expectedHash}.mp4`;
     const canonicalUri = `r2://${objectKey}`;
 
-    const r2 = {
-      get: vi.fn(async (key: string) => {
-        if (key !== objectKey) return null;
-        return {
-          arrayBuffer: async () => mp4Bytes.buffer.slice(mp4Bytes.byteOffset, mp4Bytes.byteOffset + mp4Bytes.byteLength),
-          httpMetadata: { contentType: 'video/mp4' },
-          customMetadata: { sha256Hex: expectedHash },
-        };
-      }),
-    } as unknown as R2Bucket;
+    const r2 = createMockR2Bucket(objectKey, mp4Bytes, expectedHash);
 
-    // Direct resolver check
     const resolved = await resolvePrivateMediaFromR2({
       uri: canonicalUri,
       expectedUserId: 'user-1',
@@ -85,28 +162,27 @@ describe('Private Media Resolver + Provider SHA-256 Parity + Media Approval Bind
     expect(resolved.sha256Hex).toBe(expectedHash);
     expect(resolved.byteSize).toBe(mp4Bytes.byteLength);
 
-    // Cross-user and cross-workspace rejection
     await expect(
       resolvePrivateMediaFromR2({ uri: canonicalUri, expectedUserId: 'user-2', r2 }),
     ).rejects.toThrow(/Cross-user/);
     await expect(
       resolvePrivateMediaFromR2({ uri: canonicalUri, expectedUserId: 'user-1', expectedOrgId: 'org-beta', r2 }),
     ).rejects.toThrow(/Cross-workspace/);
-
-    // Missing MEDIA_BUCKET fail-closed
     await expect(
       resolvePrivateMediaFromR2({ uri: canonicalUri, expectedUserId: 'user-1', r2: null }),
     ).rejects.toThrow(/MEDIA_BUCKET binding unavailable/);
 
-    // Provider adapter parity: YouTube resumable upload receives exact persisted bytes
     (globalThis as Record<string, unknown>).__env__ = { MEDIA_BUCKET: r2 };
-    let uploadedSha256 = '';
+    const receivedChunks: Uint8Array[] = [];
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = String(input);
       if (url === 'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&upload_id=session-1') {
-        const bodyBlob = init?.body as Blob;
-        const receivedBytes = new Uint8Array(await bodyBlob.arrayBuffer());
-        uploadedSha256 = await sha256Hex(receivedBytes);
+        const body = init?.body;
+        if (body instanceof Uint8Array) {
+          receivedChunks.push(body);
+        } else if (body instanceof Blob) {
+          receivedChunks.push(new Uint8Array(await body.arrayBuffer()));
+        }
         return new Response(JSON.stringify({ id: 'yt_fixture_video_001' }), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
@@ -131,11 +207,17 @@ describe('Private Media Resolver + Provider SHA-256 Parity + Media Approval Bind
       ownerUserId: 'user-1',
     } as Parameters<typeof performResumableYouTubeUpload>[2]);
 
+    const totalReceived = receivedChunks.reduce((acc, c) => acc + c.byteLength, 0);
+    const merged = new Uint8Array(totalReceived);
+    let offset = 0;
+    for (const c of receivedChunks) {
+      merged.set(c, offset);
+      offset += c.byteLength;
+    }
     expect(ytId).toBe('yt_fixture_video_001');
-    expect(uploadedSha256).toBe(expectedHash);
+    expect(await sha256Hex(merged)).toBe(expectedHash);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
 
-    // Distinct second channel publication: Facebook fixture adapter with private R2 binary upload
     const prevFbAppId = process.env.FACEBOOK_APP_ID;
     process.env.FACEBOOK_APP_ID = 'fixture-fb-app-id';
     let fbUploadedSha256 = '';
@@ -174,13 +256,7 @@ describe('Private Media Resolver + Provider SHA-256 Parity + Media Approval Bind
   it('rejects tampered R2 bytes whose SHA-256 does not match the canonical URI', async () => {
     const validHash = 'b'.repeat(64);
     const objectKey = `private/distribution/org-alpha/user-1/art-1/v1-${validHash}.mp4`;
-    const r2 = {
-      get: vi.fn(async () => ({
-        arrayBuffer: async () => makeFakeMp4(256).buffer,
-        httpMetadata: { contentType: 'video/mp4' },
-        customMetadata: { sha256Hex: validHash },
-      })),
-    } as unknown as R2Bucket;
+    const r2 = createMockR2Bucket(objectKey, makeFakeMp4(256), validHash);
 
     await expect(
       resolvePrivateMediaFromR2({ uri: `r2://${objectKey}`, expectedUserId: 'user-1', r2 }),
@@ -201,7 +277,6 @@ describe('Private Media Resolver + Provider SHA-256 Parity + Media Approval Bind
     const d2 = await computeMediaApprovalDigest({ ...base });
     expect(d1).toBe(d2);
 
-    // Modifying caption, channel, or media SHA-256 invalidates approval digest
     expect(await computeMediaApprovalDigest({ ...base, caption: '#ad Tampered caption' })).not.toBe(d1);
     expect(await computeMediaApprovalDigest({ ...base, channelId: 'ch_fb_2' })).not.toBe(d1);
     expect(await computeMediaApprovalDigest({ ...base, sha256Hex: 'd'.repeat(64) })).not.toBe(d1);

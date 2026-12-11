@@ -1,45 +1,78 @@
 /**
  * TikTok Publisher Adapter
- * Wraps existing tiktok-oauth-client for the Publisher interface.
- * Falls back to mock 200 responses when TIKTOK_CLIENT_KEY is absent.
+ * Wraps tiktok-oauth-client (PULL_FROM_URL) and tiktok-chunked-upload (FILE_UPLOAD for r2://).
+ * Fails closed with `NonRetriableError` when TIKTOK_CLIENT_KEY is absent.
  */
 
+import { NonRetriableError } from 'inngest';
 import type { Publisher, PublishMeta, PublishStatus, MetricsJson } from './publisher-interface';
 import { publishVideo, checkPublishStatus } from '@/land/tiktok/tiktok-oauth-client';
+import { isCanonicalPrivateR2Uri } from '../private-media-resolver';
+import { uploadVideoChunkedToTikTok } from '@/tree/publishing/tiktok-chunked-upload';
 import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyError } from '@/seed/types/failure-kind';
 
-function isMockMode(): boolean {
-  return !process.env.TIKTOK_CLIENT_KEY;
+function assertTikTokConfigured(): void {
+  if (!process.env.TIKTOK_CLIENT_KEY) {
+    throw new NonRetriableError(
+      'PROVIDER_NOT_CONFIGURED: TIKTOK_CLIENT_KEY is required for TikTok publishing',
+    );
+  }
+}
+
+function buildTikTokPostInfo(title: string, meta: PublishMeta) {
+  return {
+    title,
+    privacy_level: meta.tiktokPrivacyLevel ?? 'SELF_ONLY',
+    ...(typeof meta.brandOrganicToggle === 'boolean'
+      ? { brand_organic_toggle: meta.brandOrganicToggle }
+      : {}),
+    ...(typeof meta.brandContentToggle === 'boolean'
+      ? { brand_content_toggle: meta.brandContentToggle }
+      : {}),
+  };
 }
 
 export class TikTokPublisher implements Publisher {
   constructor(private readonly accessToken: string) {}
 
-  async upload(videoUrl: string, meta: PublishMeta): Promise<string> {
-    if (isMockMode()) {
-      logger.warn('[TikTokPublisher] Mock mode — TIKTOK_CLIENT_KEY missing');
-      return `mock_tiktok_${Date.now()}`;
+  private async dispatchUpload(videoUrl: string, title: string, meta: PublishMeta): Promise<string> {
+    if (videoUrl.startsWith('r2://')) {
+      if (!isCanonicalPrivateR2Uri(videoUrl)) {
+        throw new NonRetriableError('INVALID_PRIVATE_MEDIA_URI: non-canonical r2:// URI');
+      }
+      const ownedMeta = meta as PublishMeta & { ownerUserId?: string; ownerOrgId?: string };
+      const result = await uploadVideoChunkedToTikTok({
+        accessToken: this.accessToken,
+        videoUrl,
+        ownerUserId: ownedMeta.ownerUserId,
+        ownerOrgId: ownedMeta.ownerOrgId,
+        postInfo: buildTikTokPostInfo(title, meta),
+      });
+      return result.publishId;
     }
+
+    return publishVideo({
+      accessToken: this.accessToken,
+      videoUrl,
+      title,
+      ...(meta.tiktokPrivacyLevel ? { privacyLevel: meta.tiktokPrivacyLevel } : {}),
+      ...(typeof meta.brandOrganicToggle === 'boolean' ? { brandOrganicToggle: meta.brandOrganicToggle } : {}),
+      ...(typeof meta.brandContentToggle === 'boolean' ? { brandContentToggle: meta.brandContentToggle } : {}),
+    });
+  }
+
+  async upload(videoUrl: string, meta: PublishMeta): Promise<string> {
+    assertTikTokConfigured();
 
     if (!shouldAllowRequest('tiktok')) {
       throw new Error('Circuit breaker open for TikTok — too many failures');
     }
 
     try {
-      // FTC compliance: prepend #ad disclosure if not already present
       const rawCaption = meta.caption.startsWith('#ad ') ? meta.caption : `#ad ${meta.caption}`;
-      const title = rawCaption.slice(0, 150);
-
-      const publishId = await publishVideo({
-        accessToken: this.accessToken,
-        videoUrl,
-        title,
-        ...(meta.tiktokPrivacyLevel ? { privacyLevel: meta.tiktokPrivacyLevel } : {}),
-        ...(typeof meta.brandOrganicToggle === 'boolean' ? { brandOrganicToggle: meta.brandOrganicToggle } : {}),
-        ...(typeof meta.brandContentToggle === 'boolean' ? { brandContentToggle: meta.brandContentToggle } : {}),
-      });
+      const publishId = await this.dispatchUpload(videoUrl, rawCaption.slice(0, 150), meta);
       recordSuccess('tiktok');
       return publishId;
     } catch (error) {
@@ -50,9 +83,7 @@ export class TikTokPublisher implements Publisher {
   }
 
   async pollStatus(externalPostId: string): Promise<PublishStatus> {
-    if (isMockMode() || externalPostId.startsWith('mock_')) {
-      return 'live';
-    }
+    assertTikTokConfigured();
 
     if (!shouldAllowRequest('tiktok')) return 'processing';
 
@@ -71,15 +102,12 @@ export class TikTokPublisher implements Publisher {
     }
   }
 
-  async getMetrics(externalPostId: string): Promise<MetricsJson> {
-    if (isMockMode() || externalPostId.startsWith('mock_')) {
-      return { views: 0, likes: 0, comments: 0, shares: 0 };
-    }
+  async getMetrics(_externalPostId: string): Promise<MetricsJson> {
+    assertTikTokConfigured();
 
     if (!shouldAllowRequest('tiktok')) return { views: 0, likes: 0, comments: 0 };
 
     try {
-      // TikTok metrics API requires additional scope — return placeholder
       recordSuccess('tiktok');
       return { views: 0, likes: 0, comments: 0, shares: 0, _note: 'metrics_pending_scope' };
     } catch (error) {
@@ -89,7 +117,7 @@ export class TikTokPublisher implements Publisher {
     }
   }
 
-async delete(_postId: string): Promise<void> {
-  // Platform-specific deletion not implemented
-  logger.warn("[tiktok-publisher.ts] delete not implemented");
-}}
+  async delete(_postId: string): Promise<void> {
+    logger.warn('[tiktok-publisher.ts] delete not implemented');
+  }
+}

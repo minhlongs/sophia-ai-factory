@@ -6,8 +6,10 @@ import type { LinkedInTokenResponse, LinkedInProfileResponse } from './types';
 
 export async function bindLinkedInChannel(
   userId: string,
+  tenantId: string,
   tokenData: LinkedInTokenResponse,
   profile: LinkedInProfileResponse,
+  db: ReturnType<typeof createServerClient> = createServerClient(),
 ): Promise<void> {
   const now = Math.floor(Date.now() / 1000);
   const encryptedAccess = await encryptToken(tokenData.access_token!);
@@ -16,9 +18,6 @@ export async function bindLinkedInChannel(
 
   const displayName =
     [profile.localizedFirstName, profile.localizedLastName].filter(Boolean).join(' ') || profile.id!;
-
-  const db = createServerClient();
-  const tenantId = userId;
 
   const { data: existing } = await db
     .from('publishing_channels')

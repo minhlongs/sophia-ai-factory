@@ -15,7 +15,20 @@ export interface LongLivedTokenResponse {
   expires_in?: number;
 }
 
-export interface InstagramMeResponse {
-  id?: string;
+export interface FacebookPageWithInstagram {
+  id: string;
   name?: string;
+  instagram_business_account?: {
+    id: string;
+    username?: string;
+  };
+}
+
+export interface FacebookAccountsResponse {
+  data?: FacebookPageWithInstagram[];
+}
+
+export interface InstagramMeResponse {
+  id: string;
+  name: string;
 }

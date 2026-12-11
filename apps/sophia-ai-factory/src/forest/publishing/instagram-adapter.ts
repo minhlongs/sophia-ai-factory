@@ -3,6 +3,7 @@ import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind';
 import { shouldThrottleInstagramPublish } from '@/tree/publishing/instagram-rate-guard';
+import { resolveInstagramVideoUrl } from '@/tree/publishing/instagram-media-url';
 import {
   IG_SERVICE_NAME,
   IG_API,
@@ -23,11 +24,16 @@ export const instagramAdapter: PlatformAdapter = {
       : ['me', accessToken];
 
     try {
+      const ownedParams = params as PublishParams & { ownerUserId?: string; ownerOrgId?: string };
+      const resolvedVideoUrl = await resolveInstagramVideoUrl(params.videoUrl, {
+        ownerUserId: ownedParams.ownerUserId,
+        ownerOrgId: ownedParams.ownerOrgId,
+      });
       const containerRes = await fetch(`${IG_API}/${igUserId}/media`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          video_url: params.videoUrl,
+          video_url: resolvedVideoUrl,
           media_type: 'REELS',
           caption: `${params.title}\n\n${params.description}`,
           share_to_feed: true,

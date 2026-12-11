@@ -185,12 +185,35 @@ describe('Provider Fixture Egress Security Regression Suite', () => {
     const hash = await sha256Hex(mp4Bytes);
     const objectKey = `private/distribution/org-1/user-1/art-1/v1-${hash}.mp4`;
     const canonicalUri = `r2://${objectKey}`;
+    const makeR2Body = (slice: Uint8Array) =>
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(slice);
+          controller.close();
+        },
+      });
     const r2 = {
-      get: vi.fn(async () => ({
-        arrayBuffer: async () => mp4Bytes.buffer.slice(0),
-        httpMetadata: { contentType: 'video/mp4' },
-        customMetadata: { sha256Hex: hash },
-      })),
+      head: vi.fn(async (key: string) =>
+        key === objectKey
+          ? {
+              size: mp4Bytes.byteLength,
+              httpMetadata: { contentType: 'video/mp4' },
+              customMetadata: { sha256Hex: hash },
+            }
+          : null,
+      ),
+      get: vi.fn(async (key: string, opts?: { range?: { offset: number; length: number } }) => {
+        if (key !== objectKey) return null;
+        const slice = opts?.range
+          ? mp4Bytes.subarray(opts.range.offset, opts.range.offset + opts.range.length)
+          : mp4Bytes;
+        return {
+          size: slice.byteLength,
+          body: makeR2Body(slice),
+          httpMetadata: { contentType: 'video/mp4' },
+          customMetadata: { sha256Hex: hash },
+        };
+      }),
     } as unknown as R2Bucket;
     (globalThis as Record<string, unknown>).__env__ = { MEDIA_BUCKET: r2 };
 
@@ -227,11 +250,30 @@ describe('Provider Fixture Egress Security Regression Suite', () => {
     const objectKey = `private/distribution/org-1/user-1/art-fixture/v1-${expectedHash}.mp4`;
     const canonicalUri = `r2://${objectKey}`;
 
+    const makeR2Body = (slice: Uint8Array) =>
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(slice);
+          controller.close();
+        },
+      });
     const r2 = {
-      get: vi.fn(async (key: string) => {
+      head: vi.fn(async (key: string) => {
         if (key !== objectKey) return null;
         return {
-          arrayBuffer: async () => mp4Bytes.buffer.slice(0),
+          size: mp4Bytes.byteLength,
+          httpMetadata: { contentType: 'video/mp4' },
+          customMetadata: { sha256Hex: expectedHash },
+        };
+      }),
+      get: vi.fn(async (key: string, opts?: { range?: { offset: number; length: number } }) => {
+        if (key !== objectKey) return null;
+        const slice = opts?.range
+          ? mp4Bytes.subarray(opts.range.offset, opts.range.offset + opts.range.length)
+          : mp4Bytes;
+        return {
+          size: slice.byteLength,
+          body: makeR2Body(slice),
           httpMetadata: { contentType: 'video/mp4' },
           customMetadata: { sha256Hex: expectedHash },
         };
@@ -294,7 +336,9 @@ describe('Provider Fixture Egress Security Regression Suite', () => {
       }
       // Facebook reels binary upload
       if (url === 'http://127.0.0.1:19999/rupload/fb_reel_99') {
-        const raw = new Uint8Array(init?.body as Uint8Array);
+        const raw = init?.body instanceof ReadableStream
+          ? new Uint8Array(await new Response(init.body).arrayBuffer())
+          : new Uint8Array(init?.body as Uint8Array);
         expect(await sha256Hex(raw)).toBe(expectedHash);
         return new Response(JSON.stringify({ success: true }), { status: 200 });
       }

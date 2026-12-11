@@ -50,6 +50,36 @@ export function getAuthorizationUrl(state: string): string {
   return `${TIKTOK_AUTH_URL}?${params.toString()}`;
 }
 
+interface TikTokErrorObject {
+  code?: string;
+  message?: string;
+}
+
+type TikTokTokenApiResponse = Partial<TikTokTokenResponse> & {
+  data?: TikTokTokenResponse;
+  error?: string | TikTokErrorObject;
+  error_description?: string;
+};
+
+type TikTokRefreshApiResponse = Partial<TikTokRefreshResponse> & {
+  data?: TikTokRefreshResponse;
+  error?: string | TikTokErrorObject;
+  error_description?: string;
+};
+
+function extractTikTokError(
+  error: string | TikTokErrorObject | undefined,
+  errorDescription: string | undefined,
+  fallback: string,
+): { code: string | undefined; message: string } {
+  const code = typeof error === 'string' ? error : error?.code;
+  const message =
+    errorDescription ??
+    (typeof error === 'string' ? error : error?.message) ??
+    fallback;
+  return { code, message };
+}
+
 /** Exchange authorization code for access + refresh tokens */
 export async function exchangeCodeForTokens(code: string): Promise<TikTokTokenResponse> {
   const body = new URLSearchParams({
@@ -66,16 +96,31 @@ export async function exchangeCodeForTokens(code: string): Promise<TikTokTokenRe
     body: body.toString(),
   });
 
-  const data = await response.json() as { data?: TikTokTokenResponse; error?: string; error_description?: string };
+  const data = (await response.json()) as TikTokTokenApiResponse;
+  const { code: errorCode, message } = extractTikTokError(
+    data.error,
+    data.error_description,
+    'Token exchange failed',
+  );
 
-  if (!response.ok || data.error) {
-    const msg = data.error_description ?? data.error ?? 'Token exchange failed';
-    logger.error('TikTok token exchange failed', new Error(msg), { status: response.status });
-    throw new Error(msg);
+  if (!response.ok || (errorCode && errorCode !== 'ok')) {
+    logger.error('TikTok token exchange failed', new Error(message), { status: response.status });
+    throw new Error(message);
   }
 
-  if (!data.data) throw new Error('TikTok token response missing data');
-  return data.data;
+  const tokenData: TikTokTokenResponse | undefined =
+    data.data ??
+    (data.access_token
+      ? {
+          access_token: data.access_token,
+          refresh_token: data.refresh_token ?? '',
+          expires_in: data.expires_in ?? 0,
+          open_id: data.open_id ?? '',
+        }
+      : undefined);
+
+  if (!tokenData) throw new Error('TikTok token response missing data');
+  return tokenData;
 }
 
 /** Refresh an expired access token */
@@ -93,14 +138,27 @@ export async function refreshAccessToken(refreshToken: string): Promise<TikTokRe
     body: body.toString(),
   });
 
-  const data = await response.json() as { data?: TikTokRefreshResponse; error?: string; error_description?: string };
+  const data = (await response.json()) as TikTokRefreshApiResponse;
+  const { code: errorCode, message } = extractTikTokError(
+    data.error,
+    data.error_description,
+    'Token refresh failed',
+  );
 
-  if (!response.ok || data.error) {
-    const msg = data.error_description ?? data.error ?? 'Token refresh failed';
-    logger.error('TikTok token refresh failed', new Error(msg));
-    throw new Error(msg);
+  if (!response.ok || (errorCode && errorCode !== 'ok')) {
+    logger.error('TikTok token refresh failed', new Error(message));
+    throw new Error(message);
   }
 
-  if (!data.data) throw new Error('TikTok refresh response missing data');
-  return data.data;
+  const tokenData: TikTokRefreshResponse | undefined =
+    data.data ??
+    (data.access_token
+      ? {
+          access_token: data.access_token,
+          expires_in: data.expires_in ?? 0,
+        }
+      : undefined);
+
+  if (!tokenData) throw new Error('TikTok refresh response missing data');
+  return tokenData;
 }

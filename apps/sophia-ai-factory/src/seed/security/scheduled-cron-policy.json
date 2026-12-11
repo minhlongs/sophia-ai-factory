@@ -41,5 +41,13 @@
     "/api/cron/weekly-signals-digest",
     "/api/cron/workflow-stepper"
   ],
-  "permittedRoutes": ["/api/cron/d1-backup"]
+  "permittedRoutes": [
+    "/api/cron/clearance-promote",
+    "/api/cron/d1-backup",
+    "/api/cron/distribution-pipeline-scan",
+    "/api/cron/fulfillment-reconcile",
+    "/api/cron/fulfillment-retry",
+    "/api/cron/video-status-sync",
+    "/api/cron/wallet-rebuild"
+  ]
 }

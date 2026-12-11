@@ -6,6 +6,10 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
+import {
+  buildOauthDashboardRedirect,
+  resolveOauthTenantId,
+} from '@/seed/auth/oauth-callback-helpers';
 import { createServerClient } from '@/seed/db/client';
 import { encryptToken } from '@/tree/crypto/token-crypto';
 import { exchangeCodeForTokens, getUserInfo } from '@/forest/publishing/threads-oauth-client';
@@ -44,11 +48,10 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get('code');
   const stateParam = searchParams.get('state');
   const errorParam = searchParams.get('error');
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? '';
 
   if (errorParam) {
     logger.warn('[Threads Callback] OAuth error', { error: errorParam });
-    return NextResponse.redirect(`${appUrl}/dashboard/integrations/channels?error=oauth_denied`);
+    return NextResponse.redirect(buildOauthDashboardRedirect(request, { error: 'oauth_denied' }));
   }
   if (!code || !stateParam) {
     return NextResponse.json({ error: 'Missing code or state' }, { status: 400 });
@@ -65,6 +68,15 @@ export async function GET(request: NextRequest) {
   if (!user || user.id !== stateData.userId) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+
+  const db = createServerClient();
+  const resolved = await resolveOauthTenantId(user.id, db, '[Threads Callback]');
+  if (!resolved.ok) {
+    return NextResponse.redirect(
+      buildOauthDashboardRedirect(request, { error: resolved.errorCode }),
+    );
+  }
+  const { tenantId } = resolved;
 
   let tokens;
   try {
@@ -85,9 +97,6 @@ export async function GET(request: NextRequest) {
   const now = Math.floor(Date.now() / 1000);
   // Long-lived token lasts 60 days
   const expiresAt = now + (tokens.expires_in ?? 5184000);
-
-  const db = createServerClient();
-  const tenantId = user.id;
 
   const { data: existing } = await db
     .from('publishing_channels')
@@ -124,6 +133,6 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  logger.info('[Threads Callback] Account connected', { userId: user.id, threadsUserId: userInfo.id });
-  return NextResponse.redirect(`${appUrl}/dashboard/integrations/channels?connected=threads`);
+  logger.info('[Threads Callback] Account connected', { userId: user.id, tenantId, threadsUserId: userInfo.id });
+  return NextResponse.redirect(buildOauthDashboardRedirect(request, { connected: 'threads' }));
 }

@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
+import {
+  buildOauthDashboardRedirect,
+  resolveAppOrigin,
+  resolveOauthTenantId,
+} from '@/seed/auth/oauth-callback-helpers';
+import { createServerClient } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
 import { bindInstagramAccount } from './account-binder';
 import { verifyState } from './state-verifier';
@@ -17,9 +23,7 @@ export async function handleInstagramOAuthCallback(request: NextRequest): Promis
 
   if (errorParam) {
     logger.warn('[Instagram Callback] OAuth error', { error: errorParam });
-    return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/channels?error=oauth_denied`,
-    );
+    return NextResponse.redirect(buildOauthDashboardRedirect(request, { error: 'oauth_denied' }));
   }
 
   if (!code || !stateParam) {
@@ -38,21 +42,33 @@ export async function handleInstagramOAuthCallback(request: NextRequest): Promis
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/oauth/instagram/callback`;
+  const db = createServerClient();
+  const resolved = await resolveOauthTenantId(user.id, db, '[Instagram Callback]');
+  if (!resolved.ok) {
+    return NextResponse.redirect(
+      buildOauthDashboardRedirect(request, { error: resolved.errorCode }),
+    );
+  }
+  const { tenantId } = resolved;
+
+  const redirectUri =
+    process.env.INSTAGRAM_REDIRECT_URI ||
+    `${resolveAppOrigin(request)}/api/oauth/instagram/callback`;
 
   try {
     const shortLivedToken = await exchangeShortLivedToken(code, redirectUri);
     const longLivedToken = await exchangeLongLivedToken(shortLivedToken);
     const meData = await fetchInstagramProfile(longLivedToken.accessToken);
 
-    await bindInstagramAccount(user.id, meData, longLivedToken);
+    await bindInstagramAccount(user.id, tenantId, meData, longLivedToken, db);
 
     logger.info('[Instagram Callback] Channel connected', {
       userId: user.id,
+      tenantId,
       igAccountId: meData.id,
     });
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/channels?connected=instagram`,
+      buildOauthDashboardRedirect(request, { connected: 'instagram' }),
     );
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);

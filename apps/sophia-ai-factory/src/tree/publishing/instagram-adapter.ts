@@ -3,6 +3,7 @@ import { classifyError } from '@/seed/types/failure-kind';
 import type { PlatformAdapter, PublishParams, PublishResult, PublishStatus } from './platform-adapter';
 import { logger } from '@/seed/utils/logger-utility';
 import { shouldThrottleInstagramPublish } from './instagram-rate-guard';
+import { resolveInstagramVideoUrl } from './instagram-media-url';
 
 const IG_API = 'https://graph.facebook.com/v19.0';
 const _MAX_DURATION_SEC = 90;
@@ -21,11 +22,17 @@ export const instagramAdapter: PlatformAdapter = {
       ? accessToken.split(':', 2)
       : ['me', accessToken];
 
+    const ownedParams = params as PublishParams & { ownerUserId?: string; ownerOrgId?: string };
+    const resolvedVideoUrl = await resolveInstagramVideoUrl(params.videoUrl, {
+      ownerUserId: ownedParams.ownerUserId,
+      ownerOrgId: ownedParams.ownerOrgId,
+    });
+
     const containerRes = await fetch(`${IG_API}/${igUserId}/media`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        video_url: params.videoUrl,
+        video_url: resolvedVideoUrl,
         media_type: 'REELS',
         caption: `${params.title}\n\n${params.description}`,
         share_to_feed: true,

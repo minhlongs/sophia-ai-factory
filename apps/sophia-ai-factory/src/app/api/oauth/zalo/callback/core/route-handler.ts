@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
+import {
+  buildOauthDashboardRedirect,
+  resolveAppOrigin,
+  resolveOauthTenantId,
+} from '@/seed/auth/oauth-callback-helpers';
+import { createServerClient } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
 import type { ZaloTokenResponse } from './types';
 import { verifyState, exchangeZaloCode, fetchZaloOAInfo } from './token-client';
@@ -14,7 +20,7 @@ export async function handleZaloCallback(request: NextRequest): Promise<NextResp
 
   if (errorParam) {
     logger.warn('[Zalo Callback] OAuth error', { error: errorParam });
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/dashboard/channels?error=oauth_denied`);
+    return NextResponse.redirect(buildOauthDashboardRedirect(request, { error: 'oauth_denied' }));
   }
 
   if (!code || !stateParam) {
@@ -33,7 +39,17 @@ export async function handleZaloCallback(request: NextRequest): Promise<NextResp
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/oauth/zalo/callback`;
+  const db = createServerClient();
+  const resolved = await resolveOauthTenantId(user.id, db, '[Zalo Callback]');
+  if (!resolved.ok) {
+    return NextResponse.redirect(
+      buildOauthDashboardRedirect(request, { error: resolved.errorCode }),
+    );
+  }
+  const { tenantId } = resolved;
+
+  const redirectUri =
+    process.env.ZALO_REDIRECT_URI || `${resolveAppOrigin(request)}/api/oauth/zalo/callback`;
   let tokenData: ZaloTokenResponse;
   try {
     tokenData = await exchangeZaloCode(code, redirectUri);
@@ -54,7 +70,7 @@ export async function handleZaloCallback(request: NextRequest): Promise<NextResp
   const resolvedOaId = oaInfo.data?.oa_id ?? oaId ?? 'unknown';
   const displayName = oaInfo.data?.name ?? resolvedOaId;
 
-  await bindZaloChannel(user.id, tokenData, resolvedOaId, displayName);
+  await bindZaloChannel(user.id, tenantId, tokenData, resolvedOaId, displayName, db);
 
-  return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/dashboard/channels?connected=zalo`);
+  return NextResponse.redirect(buildOauthDashboardRedirect(request, { connected: 'zalo' }));
 }

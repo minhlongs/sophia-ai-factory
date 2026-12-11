@@ -1,19 +1,19 @@
 /**
  * Instagram Publisher Adapter
  * Uses Instagram Graph API (Business accounts only).
- * Falls back to mock 200 responses when INSTAGRAM_APP_ID is absent.
+ * Fails closed with `NonRetriableError` when INSTAGRAM_APP_ID is absent.
  */
 
 import type { Publisher, PublishMeta, PublishStatus, MetricsJson } from './publisher-interface';
 import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyError } from '@/seed/types/failure-kind';
+import { assertInstagramConfigured } from './instagram-helpers';
 import {
   buildCaption,
   createMediaContainer,
   fetchMediaInsights,
   fetchMediaStatusCode,
-  isMockMode,
   publishContainer,
 } from './instagram-graph-api';
 
@@ -26,21 +26,23 @@ export class InstagramPublisher implements Publisher {
   ) {}
 
   async upload(videoUrl: string, meta: PublishMeta): Promise<string> {
-    if (isMockMode()) {
-      logger.warn('[InstagramPublisher] Mock mode — INSTAGRAM_APP_ID missing');
-      return `mock_instagram_${Date.now()}`;
-    }
+    assertInstagramConfigured();
 
     if (!shouldAllowRequest('instagram')) {
       throw new Error('Circuit breaker open for instagram');
     }
 
     try {
+      const ownedMeta = meta as PublishMeta & { ownerUserId?: string; ownerOrgId?: string };
       const containerId = await createMediaContainer(
         this.igUserId,
         this.accessToken,
         videoUrl,
         buildCaption(meta),
+        {
+          ...(ownedMeta.ownerUserId ? { ownerUserId: ownedMeta.ownerUserId } : {}),
+          ...(ownedMeta.ownerOrgId ? { ownerOrgId: ownedMeta.ownerOrgId } : {}),
+        },
       );
       const publishedId = await publishContainer(this.igUserId, this.accessToken, containerId);
       recordSuccess('instagram');
@@ -52,8 +54,9 @@ export class InstagramPublisher implements Publisher {
   }
 
   async pollStatus(externalPostId: string): Promise<PublishStatus> {
+    assertInstagramConfigured();
+
     if (!shouldAllowRequest('instagram')) return 'processing';
-    if (isMockMode() || externalPostId.startsWith('mock_')) return 'live';
 
     try {
       const code = await fetchMediaStatusCode(externalPostId, this.accessToken);
@@ -70,8 +73,9 @@ export class InstagramPublisher implements Publisher {
   }
 
   async getMetrics(externalPostId: string): Promise<MetricsJson> {
+    assertInstagramConfigured();
+
     if (!shouldAllowRequest('instagram')) return { ...EMPTY_METRICS };
-    if (isMockMode() || externalPostId.startsWith('mock_')) return { ...EMPTY_METRICS };
 
     try {
       const data = await fetchMediaInsights(externalPostId, this.accessToken);
@@ -95,7 +99,6 @@ export class InstagramPublisher implements Publisher {
   }
 
   async delete(_postId: string): Promise<void> {
-    // Platform-specific deletion not implemented
     logger.warn('[instagram-publisher.ts] delete not implemented');
   }
 }
