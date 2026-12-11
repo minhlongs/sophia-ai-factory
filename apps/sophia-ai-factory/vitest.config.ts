@@ -42,7 +42,11 @@ export default defineConfig({
       'tests/revenue-journey/**',
     ],
     coverage: {
-      reporter: ['text', 'json-summary', 'lcov', 'html'],
+      // In CI, emit only lightweight text-summary + lcovonly (skips HTML lcov-report/)
+      // since scripts/check-diff-coverage.mjs only reads coverage/lcov.info.
+      reporter: process.env.CI
+        ? ['text-summary', 'lcovonly']
+        : ['text', 'json-summary', 'lcov', 'html'],
       // CI enforces a 70% threshold on changed executable lines. The whole-repo
       // baseline is reported but is not a merge gate because legacy domains are
       // below the previous static thresholds.
