@@ -336,13 +336,44 @@ const STATIC_COPY: Record<
   },
 };
 
+const U30_METRICS_COPY = {
+  vi: {
+    planLabel: 'Gói dịch vụ',
+    planFootnote: 'Quyền lợi không gian đang hiệu lực',
+    keysLabel: 'Khóa AI cá nhân',
+    readySuffix: 'sẵn sàng',
+    telegramLabel: 'Trợ lý Telegram',
+    pairedBadge: 'Đã liên kết',
+    unpairedBadge: 'Chưa liên kết',
+    unpairedFootnote: 'Gửi /start tới @Sophia_Bbot để ghép nối',
+    workspaceLabel: 'Không gian làm việc',
+    personalWorkspace: 'Cá nhân',
+    verifiedBadge: 'Đã xác thực',
+    workspaceFootnote: 'Dữ liệu tách biệt theo tài khoản',
+  },
+  en: {
+    planLabel: 'Active Plan',
+    planFootnote: 'Active workspace entitlement',
+    keysLabel: 'Connected AI Keys',
+    readySuffix: 'ready',
+    telegramLabel: 'Telegram Bot',
+    pairedBadge: 'Paired',
+    unpairedBadge: 'Not paired',
+    unpairedFootnote: 'Send /start to @Sophia_Bbot to pair',
+    workspaceLabel: 'Workspace Scope',
+    personalWorkspace: 'Personal',
+    verifiedBadge: 'Verified',
+    workspaceFootnote: 'Scoped strictly to your account',
+  },
+} as const;
+
 function buildU30Metrics(
   locale: U30Locale,
   snapshot: U30TelemetrySnapshot,
   tierDisplay: string,
 ): readonly U30SummaryMetric[] {
-  const isVi = locale === 'vi';
-  const numberLocale = isVi ? 'vi-VN' : 'en-US';
+  const copy = U30_METRICS_COPY[locale];
+  const numberLocale = locale === 'vi' ? 'vi-VN' : 'en-US';
   const providerCount = snapshot.configuredProviders.length;
   const providerCoverage = clampPercent((providerCount / 3) * 100);
   const formattedProviderCount = new Intl.NumberFormat(numberLocale).format(providerCount);
@@ -351,52 +382,40 @@ function buildU30Metrics(
   return [
     {
       id: 'plan-tier',
-      label: isVi ? 'Gói dịch vụ' : 'Active Plan',
+      label: copy.planLabel,
       value: tierDisplay,
       badge: snapshot.currentTier.toUpperCase(),
-      footnote: isVi ? 'Quyền lợi không gian đang hiệu lực' : 'Active workspace entitlement',
+      footnote: copy.planFootnote,
       icon: 'workspace_premium',
       accent: 'primary',
       progressPercent: 100,
     },
     {
       id: 'byok-keys',
-      label: isVi ? 'Khóa AI cá nhân' : 'Connected AI Keys',
+      label: copy.keysLabel,
       value: formattedProviderCount,
-      badge: isVi ? `${providerCoverage}% sẵn sàng` : `${providerCoverage}% ready`,
-      footnote: isVi
-        ? 'OpenRouter, ElevenLabs, D-ID'
-        : 'OpenRouter, ElevenLabs, D-ID',
+      badge: `${providerCoverage}% ${copy.readySuffix}`,
+      footnote: 'OpenRouter, ElevenLabs, D-ID',
       icon: 'vpn_key',
       accent: 'tertiary',
       progressPercent: providerCoverage,
     },
     {
       id: 'telegram-bot',
-      label: isVi ? 'Trợ lý Telegram' : 'Telegram Bot',
+      label: copy.telegramLabel,
       value: '@Sophia_Bbot',
-      badge: isTelegramPaired
-        ? isVi
-          ? 'Đã liên kết'
-          : 'Paired'
-        : isVi
-          ? 'Chưa liên kết'
-          : 'Not paired',
-      footnote: isTelegramPaired
-        ? '/campaign • /status • /results'
-        : isVi
-          ? 'Gửi /start tới @Sophia_Bbot để ghép nối'
-          : 'Send /start to @Sophia_Bbot to pair',
+      badge: isTelegramPaired ? copy.pairedBadge : copy.unpairedBadge,
+      footnote: isTelegramPaired ? '/campaign • /status • /results' : copy.unpairedFootnote,
       icon: 'send',
       accent: 'secondary',
       progressPercent: isTelegramPaired ? 100 : 0,
     },
     {
       id: 'workspace-scope',
-      label: isVi ? 'Không gian làm việc' : 'Workspace Scope',
-      value: snapshot.workspaceId ? snapshot.workspaceId.slice(0, 12) : isVi ? 'Cá nhân' : 'Personal',
-      badge: isVi ? 'Đã xác thực' : 'Verified',
-      footnote: isVi ? 'Dữ liệu tách biệt theo tài khoản' : 'Scoped strictly to your account',
+      label: copy.workspaceLabel,
+      value: snapshot.workspaceId ? snapshot.workspaceId.slice(0, 12) : copy.personalWorkspace,
+      badge: copy.verifiedBadge,
+      footnote: copy.workspaceFootnote,
       icon: 'domain',
       accent: 'primary',
       progressPercent: 100,
@@ -404,11 +423,116 @@ function buildU30Metrics(
   ];
 }
 
+const U30_NAV_COPY: Record<
+  U30Locale,
+  {
+    studioNavigatorTitle: string;
+    deskDarkHeaderPath: string;
+    deskDarkNav: readonly U30NavItem[];
+    deskLightNav: readonly U30NavItem[];
+    deskLightTopNav: readonly U30NavItem[];
+    mobDarkNav: readonly U30NavItem[];
+    mobLightNav: readonly U30NavItem[];
+  }
+> = {
+  vi: {
+    studioNavigatorTitle: 'Điều hướng Studio',
+    deskDarkHeaderPath: 'KHÔNG GIAN / CÀI ĐẶT TÀI KHOẢN',
+    deskDarkNav: [
+      { id: 'overview', href: '/dashboard', icon: 'grid_view', label: 'Tổng quan' },
+      { id: 'neural-orchestration', href: '/dashboard/campaigns', icon: 'neurology', label: 'Điều phối AI' },
+      { id: 'prompt-studio', href: '/setup', icon: 'terminal', label: 'Khóa AI & Prompt' },
+      { id: 'telemetry-metrics', href: '/dashboard/monetization', icon: 'monitoring', label: 'Thu nhập & Chỉ số' },
+      { id: 'system-settings', href: '/dashboard/settings', icon: 'settings', label: 'Cài đặt hệ thống', active: true },
+    ],
+    deskLightNav: [
+      { id: 'overview', href: '/dashboard', icon: 'dashboard', label: 'Tổng quan' },
+      { id: 'models', href: '/setup', icon: 'neurology', label: 'Khóa AI' },
+      { id: 'compute', href: '/dashboard/campaigns', icon: 'memory', label: 'Chiến dịch' },
+      { id: 'content-calendar', href: '/dashboard/publish/queue', icon: 'calendar_month', label: 'Lịch nội dung' },
+      { id: 'publishing-queue', href: '/dashboard/publish/queue', icon: 'queue', label: 'Hàng đợi xuất bản' },
+      { id: 'affiliate-discovery', href: '/dashboard/affiliates', icon: 'partner_exchange', label: 'Tiếp thị liên kết' },
+      { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: 'Thu nhập & Chi phí' },
+      { id: 'settings', href: '/dashboard/settings', icon: 'settings', label: 'Cài đặt', active: true },
+    ],
+    deskLightTopNav: [
+      { id: 'content-calendar', href: '/dashboard/publish/queue', icon: 'calendar_month', label: 'Lịch nội dung' },
+      { id: 'publishing-queue', href: '/dashboard/publish/queue', icon: 'queue', label: 'Hàng đợi' },
+      { id: 'affiliate-discovery', href: '/dashboard/affiliates', icon: 'partner_exchange', label: 'Liên kết' },
+      { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: 'Thu nhập' },
+    ],
+    mobDarkNav: [
+      { id: 'home', href: '/dashboard', icon: 'home', label: 'Trang chủ' },
+      { id: 'studio', href: '/dashboard/campaigns', icon: 'neurology', label: 'Studio' },
+      { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: 'Thu nhập' },
+      { id: 'discover', href: '/dashboard/affiliates', icon: 'handshake', label: 'Liên kết' },
+      { id: 'calendar', href: '/dashboard/publish/queue', icon: 'calendar_month', label: 'Lịch' },
+      { id: 'billing', href: '/checkout', icon: 'receipt_long', label: 'Gói' },
+      { id: 'settings', href: '/dashboard/settings', icon: 'settings', label: 'Cài đặt', active: true },
+    ],
+    mobLightNav: [
+      { id: 'home', href: '/dashboard', icon: 'home', label: 'Trang chủ' },
+      { id: 'studio', href: '/dashboard/campaigns', icon: 'neurology', label: 'Studio' },
+      { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: 'Thu nhập' },
+      { id: 'publish', href: '/dashboard/publish/queue', icon: 'schedule_send', label: 'Xuất bản' },
+      { id: 'affiliate', href: '/dashboard/affiliates', icon: 'monetization_on', label: 'Liên kết' },
+      { id: 'billing', href: '/checkout', icon: 'receipt_long', label: 'Gói' },
+      { id: 'settings', href: '/dashboard/settings', icon: 'settings', label: 'Cài đặt', active: true },
+    ],
+  },
+  en: {
+    studioNavigatorTitle: 'Studio Navigator',
+    deskDarkHeaderPath: 'WORKSPACE / ACCOUNT SETTINGS',
+    deskDarkNav: [
+      { id: 'overview', href: '/dashboard', icon: 'grid_view', label: 'Overview' },
+      { id: 'neural-orchestration', href: '/dashboard/campaigns', icon: 'neurology', label: 'Neural Orchestration' },
+      { id: 'prompt-studio', href: '/setup', icon: 'terminal', label: 'Prompt Studio' },
+      { id: 'telemetry-metrics', href: '/dashboard/monetization', icon: 'monitoring', label: 'Telemetry & Metrics' },
+      { id: 'system-settings', href: '/dashboard/settings', icon: 'settings', label: 'System Settings', active: true },
+    ],
+    deskLightNav: [
+      { id: 'overview', href: '/dashboard', icon: 'dashboard', label: 'Overview' },
+      { id: 'models', href: '/setup', icon: 'neurology', label: 'Models' },
+      { id: 'compute', href: '/dashboard/campaigns', icon: 'memory', label: 'Compute' },
+      { id: 'content-calendar', href: '/dashboard/publish/queue', icon: 'calendar_month', label: 'Content Calendar' },
+      { id: 'publishing-queue', href: '/dashboard/publish/queue', icon: 'queue', label: 'Publishing Queue' },
+      { id: 'affiliate-discovery', href: '/dashboard/affiliates', icon: 'partner_exchange', label: 'Affiliate Discovery' },
+      { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: 'Revenue & Cost' },
+      { id: 'settings', href: '/dashboard/settings', icon: 'settings', label: 'Settings', active: true },
+    ],
+    deskLightTopNav: [
+      { id: 'content-calendar', href: '/dashboard/publish/queue', icon: 'calendar_month', label: 'Content Calendar' },
+      { id: 'publishing-queue', href: '/dashboard/publish/queue', icon: 'queue', label: 'Publishing Queue' },
+      { id: 'affiliate-discovery', href: '/dashboard/affiliates', icon: 'partner_exchange', label: 'Affiliate Discovery' },
+      { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: 'Revenue & Cost' },
+    ],
+    mobDarkNav: [
+      { id: 'home', href: '/dashboard', icon: 'home', label: 'Home' },
+      { id: 'studio', href: '/dashboard/campaigns', icon: 'neurology', label: 'Studio' },
+      { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: 'Revenue' },
+      { id: 'discover', href: '/dashboard/affiliates', icon: 'handshake', label: 'Discover' },
+      { id: 'calendar', href: '/dashboard/publish/queue', icon: 'calendar_month', label: 'Calendar' },
+      { id: 'billing', href: '/checkout', icon: 'receipt_long', label: 'Billing' },
+      { id: 'settings', href: '/dashboard/settings', icon: 'settings', label: 'Settings', active: true },
+    ],
+    mobLightNav: [
+      { id: 'home', href: '/dashboard', icon: 'home', label: 'Home' },
+      { id: 'studio', href: '/dashboard/campaigns', icon: 'neurology', label: 'Studio' },
+      { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: 'Revenue' },
+      { id: 'publish', href: '/dashboard/publish/queue', icon: 'schedule_send', label: 'Publish' },
+      { id: 'affiliate', href: '/dashboard/affiliates', icon: 'monetization_on', label: 'Affiliate' },
+      { id: 'billing', href: '/checkout', icon: 'receipt_long', label: 'Billing' },
+      { id: 'settings', href: '/dashboard/settings', icon: 'settings', label: 'Settings', active: true },
+    ],
+  },
+};
+
 export function buildU30Content(
   locale: U30Locale,
   snapshot: U30TelemetrySnapshot,
 ): U30Content {
   const copy = STATIC_COPY[locale];
+  const nav = U30_NAV_COPY[locale];
   const normalizedTier = (snapshot.currentTier || 'BASIC').toUpperCase();
   const tierDisplay = TIER_LABELS[locale][normalizedTier] ?? normalizedTier;
   const displayName = snapshot.userName.trim() || copy.defaultDisplayName;
@@ -419,54 +543,6 @@ export function buildU30Content(
   }));
 
   const isTelegramPaired = Boolean(snapshot.telegramPaired);
-
-  const isVi = locale === 'vi';
-
-  const deskDarkNav: U30NavItem[] = [
-    { id: 'overview', href: '/dashboard', icon: 'grid_view', label: isVi ? 'Tổng quan' : 'Overview' },
-    { id: 'neural-orchestration', href: '/dashboard/campaigns', icon: 'neurology', label: isVi ? 'Điều phối AI' : 'Neural Orchestration' },
-    { id: 'prompt-studio', href: '/setup', icon: 'terminal', label: isVi ? 'Khóa AI & Prompt' : 'Prompt Studio' },
-    { id: 'telemetry-metrics', href: '/dashboard/monetization', icon: 'monitoring', label: isVi ? 'Thu nhập & Chỉ số' : 'Telemetry & Metrics' },
-    { id: 'system-settings', href: '/dashboard/settings', icon: 'settings', label: isVi ? 'Cài đặt hệ thống' : 'System Settings', active: true },
-  ];
-
-  const deskLightNav: U30NavItem[] = [
-    { id: 'overview', href: '/dashboard', icon: 'dashboard', label: isVi ? 'Tổng quan' : 'Overview' },
-    { id: 'models', href: '/setup', icon: 'neurology', label: isVi ? 'Khóa AI' : 'Models' },
-    { id: 'compute', href: '/dashboard/campaigns', icon: 'memory', label: isVi ? 'Chiến dịch' : 'Compute' },
-    { id: 'content-calendar', href: '/dashboard/publish/queue', icon: 'calendar_month', label: isVi ? 'Lịch nội dung' : 'Content Calendar' },
-    { id: 'publishing-queue', href: '/dashboard/publish/queue', icon: 'queue', label: isVi ? 'Hàng đợi xuất bản' : 'Publishing Queue' },
-    { id: 'affiliate-discovery', href: '/dashboard/affiliates', icon: 'partner_exchange', label: isVi ? 'Tiếp thị liên kết' : 'Affiliate Discovery' },
-    { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: isVi ? 'Thu nhập & Chi phí' : 'Revenue & Cost' },
-    { id: 'settings', href: '/dashboard/settings', icon: 'settings', label: isVi ? 'Cài đặt' : 'Settings', active: true },
-  ];
-
-  const deskLightTopNav: U30NavItem[] = [
-    { id: 'content-calendar', href: '/dashboard/publish/queue', icon: 'calendar_month', label: isVi ? 'Lịch nội dung' : 'Content Calendar' },
-    { id: 'publishing-queue', href: '/dashboard/publish/queue', icon: 'queue', label: isVi ? 'Hàng đợi' : 'Publishing Queue' },
-    { id: 'affiliate-discovery', href: '/dashboard/affiliates', icon: 'partner_exchange', label: isVi ? 'Liên kết' : 'Affiliate Discovery' },
-    { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: isVi ? 'Thu nhập' : 'Revenue & Cost' },
-  ];
-
-  const mobDarkNav: U30NavItem[] = [
-    { id: 'home', href: '/dashboard', icon: 'home', label: isVi ? 'Trang chủ' : 'Home' },
-    { id: 'studio', href: '/dashboard/campaigns', icon: 'neurology', label: 'Studio' },
-    { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: isVi ? 'Thu nhập' : 'Revenue' },
-    { id: 'discover', href: '/dashboard/affiliates', icon: 'handshake', label: isVi ? 'Liên kết' : 'Discover' },
-    { id: 'calendar', href: '/dashboard/publish/queue', icon: 'calendar_month', label: isVi ? 'Lịch' : 'Calendar' },
-    { id: 'billing', href: '/checkout', icon: 'receipt_long', label: isVi ? 'Gói' : 'Billing' },
-    { id: 'settings', href: '/dashboard/settings', icon: 'settings', label: isVi ? 'Cài đặt' : 'Settings', active: true },
-  ];
-
-  const mobLightNav: U30NavItem[] = [
-    { id: 'home', href: '/dashboard', icon: 'home', label: isVi ? 'Trang chủ' : 'Home' },
-    { id: 'studio', href: '/dashboard/campaigns', icon: 'neurology', label: 'Studio' },
-    { id: 'revenue', href: '/dashboard/monetization', icon: 'payments', label: isVi ? 'Thu nhập' : 'Revenue' },
-    { id: 'publish', href: '/dashboard/publish/queue', icon: 'schedule_send', label: isVi ? 'Xuất bản' : 'Publish' },
-    { id: 'affiliate', href: '/dashboard/affiliates', icon: 'monetization_on', label: isVi ? 'Liên kết' : 'Affiliate' },
-    { id: 'billing', href: '/checkout', icon: 'receipt_long', label: isVi ? 'Gói' : 'Billing' },
-    { id: 'settings', href: '/dashboard/settings', icon: 'settings', label: isVi ? 'Cài đặt' : 'Settings', active: true },
-  ];
 
   return {
     locale,
@@ -510,14 +586,14 @@ export function buildU30Content(
     billingActionLabel: copy.billingActionLabel,
     brandName: 'Sophia AI',
     brandFullName: 'Sophia AI Factory',
-    studioNavigatorTitle: isVi ? 'Điều hướng Studio' : 'Studio Navigator',
+    studioNavigatorTitle: nav.studioNavigatorTitle,
     executiveStudioTitle: 'EXECUTIVE STUDIO',
     footerCopyright: '© Sophia AI Factory',
-    deskDarkHeaderPath: isVi ? 'KHÔNG GIAN / CÀI ĐẶT TÀI KHOẢN' : 'WORKSPACE / ACCOUNT SETTINGS',
-    deskDarkNav,
-    deskLightNav,
-    deskLightTopNav,
-    mobDarkNav,
-    mobLightNav,
+    deskDarkHeaderPath: nav.deskDarkHeaderPath,
+    deskDarkNav: nav.deskDarkNav,
+    deskLightNav: nav.deskLightNav,
+    deskLightTopNav: nav.deskLightTopNav,
+    mobDarkNav: nav.mobDarkNav,
+    mobLightNav: nav.mobLightNav,
   };
 }

@@ -21,23 +21,62 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function OperationsPage({ params }: PageProps) {
-  const { locale: rawLocale } = await params;
-  const locale = rawLocale === 'en' ? 'en' : 'vi';
-  const user = await getCurrentUser();
+const RUNNING_JOB_STATUSES = new Set([
+  'queued',
+  'scripting',
+  'tts_pending',
+  'visual_pending',
+  'composing',
+]);
 
-  if (!user) {
-    redirect(`/${locale}/login`);
+function classifyJobStatus(rawStatus: string): BatchJobItem['status'] {
+  if (RUNNING_JOB_STATUSES.has(rawStatus)) return 'running';
+  if (rawStatus === 'scheduled') return 'scheduled';
+  if (rawStatus === 'failed') return 'failed';
+  return 'completed';
+}
+
+function summarizeVideoJobs(
+  rows: Array<{ id: string; status: string; prompt: string; created_at: number }>,
+) {
+  let runningCount = 0;
+  let scheduledCount = 0;
+  let completedCount = 0;
+  let failedCount = 0;
+  const recentJobs: BatchJobItem[] = [];
+
+  for (const j of rows) {
+    const status = classifyJobStatus(j.status);
+    if (status === 'running') runningCount += 1;
+    else if (status === 'scheduled') scheduledCount += 1;
+    else if (status === 'failed') failedCount += 1;
+    else completedCount += 1;
+
+    const title = j.prompt
+      ? j.prompt.slice(0, 48) + (j.prompt.length > 48 ? '...' : '')
+      : `Job ${j.id.slice(0, 8)}`;
+
+    recentJobs.push({
+      id: j.id,
+      title,
+      status,
+      createdAt: new Date(j.created_at).toISOString(),
+    });
   }
 
-  let running = 0;
-  let scheduled = 0;
-  let completed = 0;
-  let failed = 0;
-  const recentJobs: BatchJobItem[] = [];
+  return { runningCount, scheduledCount, completedCount, failedCount, recentJobs };
+}
+
+async function loadOperationsTelemetry(userId: string) {
+  let batchQueue = {
+    runningCount: 0,
+    scheduledCount: 0,
+    completedCount: 0,
+    failedCount: 0,
+    recentJobs: [] as BatchJobItem[],
+  };
   let openTicketsCount = 0;
   const activeProviders: ActiveProviderStatus[] = [];
-
   const syndication: ChannelSyndicationStats = {
     youtube: { status: 'not_configured', activeVideosCount: 0 },
     tiktok: { status: 'not_configured', activeVideosCount: 0 },
@@ -47,63 +86,37 @@ export default async function OperationsPage({ params }: PageProps) {
   try {
     const db = createServerClient();
 
-    // 1. Batch jobs & video jobs telemetry
     const vJobs = await db.prepare(
       'SELECT id, status, prompt, created_at FROM video_jobs WHERE user_id = ?1 ORDER BY created_at DESC LIMIT 15'
-    ).bind(user.id).all<{ id: string; status: string; prompt: string; created_at: number }>();
+    ).bind(userId).all<{ id: string; status: string; prompt: string; created_at: number }>();
+    batchQueue = summarizeVideoJobs(vJobs.results ?? []);
 
-    for (const j of vJobs.results ?? []) {
-      let st: BatchJobItem['status'] = 'completed';
-      if (['queued', 'scripting', 'tts_pending', 'visual_pending', 'composing'].includes(j.status)) {
-        st = 'running';
-        running += 1;
-      } else if (j.status === 'scheduled') {
-        st = 'scheduled';
-        scheduled += 1;
-      } else if (j.status === 'failed') {
-        st = 'failed';
-        failed += 1;
-      } else {
-        completed += 1;
-      }
-      recentJobs.push({
-        id: j.id,
-        title: j.prompt ? j.prompt.slice(0, 48) + (j.prompt.length > 48 ? '...' : '') : `Job ${j.id.slice(0, 8)}`,
-        status: st,
-        createdAt: new Date(j.created_at).toISOString(),
-      });
-    }
-
-    // 2. YouTube configuration
     const ytConfig = await db.prepare(
       'SELECT channel_title, is_active FROM youtube_channel_configs WHERE user_id = ?1 LIMIT 1'
-    ).bind(user.id).first<{ channel_title: string | null; is_active: number }>();
+    ).bind(userId).first<{ channel_title: string | null; is_active: number }>();
     if (ytConfig) {
       syndication.youtube = {
         status: ytConfig.is_active ? 'connected' : 'idle',
         channelTitle: ytConfig.channel_title ?? undefined,
-        activeVideosCount: completed,
+        activeVideosCount: batchQueue.completedCount,
       };
     }
 
-    // 3. Telegram pairing
     const tg = await db.prepare(
       'SELECT chat_id, paired_at FROM telegram_paired_chats WHERE paired_by = ?1 LIMIT 1'
-    ).bind(user.id).first<{ chat_id: string; paired_at: string }>();
+    ).bind(userId).first<{ chat_id: string; paired_at: string }>();
     if (tg?.chat_id) {
       syndication.telegram = { status: 'connected', alertsEnabled: true, pairedAt: tg.paired_at };
     }
 
-    // 4. Open support tickets count
     const tCount = await db.prepare(
       "SELECT COUNT(*) as cnt FROM support_tickets WHERE user_id = ?1 AND status IN ('open', 'in_progress')"
-    ).bind(user.id).first<{ cnt: number }>();
+    ).bind(userId).first<{ cnt: number }>();
     if (tCount) openTicketsCount = tCount.cnt;
 
-    // 5. Active BYOK providers
     const keys = await db.prepare(
       'SELECT provider FROM user_api_keys WHERE user_id = ?1'
-    ).bind(user.id).all<{ provider: string }>();
+    ).bind(userId).all<{ provider: string }>();
     for (const k of keys.results ?? []) {
       activeProviders.push({ name: k.provider, configured: true, status: 'ACTIVE' });
     }
@@ -111,13 +124,28 @@ export default async function OperationsPage({ params }: PageProps) {
     // Safe fallbacks on schema/D1 unreadiness
   }
 
+  return { batchQueue, syndication, openTicketsCount, activeProviders };
+}
+
+export default async function OperationsPage({ params }: PageProps) {
+  const { locale: rawLocale } = await params;
+  const locale = rawLocale === 'en' ? 'en' : 'vi';
+  const user = await getCurrentUser();
+
+  if (!user) {
+    redirect(`/${locale}/login`);
+  }
+
+  const { batchQueue, syndication, openTicketsCount, activeProviders } =
+    await loadOperationsTelemetry(user.id);
+
   return (
     <div className="min-h-screen bg-background p-4 sm:p-8">
       <div className="mx-auto max-w-6xl">
         <CustomerOperationsView
           locale={locale}
           userId={user.id}
-          batchQueue={{ runningCount: running, scheduledCount: scheduled, completedCount: completed, failedCount: failed, recentJobs }}
+          batchQueue={batchQueue}
           syndication={syndication}
           openTicketsCount={openTicketsCount}
           appVersion="0.1.5"

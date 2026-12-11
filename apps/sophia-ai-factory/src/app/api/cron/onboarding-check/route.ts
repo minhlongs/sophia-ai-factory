@@ -19,6 +19,74 @@ import { getD1 } from '@/seed/db/client';
 const CRON_NAME = 'onboarding-check';
 const IDEMPOTENCY_WINDOW_MS = 12 * 60 * 60 * 1000;
 
+const MILESTONE_RULES: ReadonlyArray<{ minDays: number; milestone: string; flag: string }> = [
+  { minDays: 3, milestone: 'kickoff_completed', flag: 'kickoff_missed' },
+  { minDays: 4, milestone: 'discovery_completed', flag: 'discovery_overdue' },
+  { minDays: 7, milestone: 'channels_connected', flag: 'channels_not_connected' },
+  { minDays: 10, milestone: 'first_post_published', flag: 'first_post_missed' },
+];
+
+interface OnboardingTenantRow {
+  id: string;
+  name: string;
+  onboarding_status: string;
+  onboarding_progress_pct: number;
+  created_at: string;
+}
+
+async function checkTenantOnboarding(
+  db: D1Database,
+  tenant: OnboardingTenantRow,
+  results: { atRisk: number; alertsLogged: number },
+): Promise<void> {
+  const daysSinceCreation = Math.floor(
+    (Date.now() - new Date(tenant.created_at).getTime()) / (1000 * 60 * 60 * 24),
+  );
+  const milestoneResult = await db
+    .prepare(`SELECT milestone FROM onboarding_progress WHERE tenant_id = ?`)
+    .bind(tenant.id)
+    .all<{ milestone: string }>();
+  const achieved = new Set((milestoneResult.results ?? []).map((r) => r.milestone));
+
+  const flags = MILESTONE_RULES
+    .filter((rule) => daysSinceCreation > rule.minDays && !achieved.has(rule.milestone))
+    .map((rule) => rule.flag);
+
+  if (flags.length === 0) return;
+
+  results.atRisk++;
+  await db.prepare(`UPDATE tenants SET onboarding_status = 'at_risk' WHERE id = ?`).bind(tenant.id).run();
+  await db
+    .prepare(`INSERT INTO onboarding_alerts (tenant_id, flags, detected_at) VALUES (?, ?, datetime('now'))`)
+    .bind(tenant.id, flags.join(','))
+    .run();
+  results.alertsLogged++;
+}
+
+async function sweepOnboardingTenants(
+  db: D1Database,
+): Promise<{ checked: number; atRisk: number; alertsLogged: number; errors: string[] }> {
+  const results = { checked: 0, atRisk: 0, alertsLogged: 0, errors: [] as string[] };
+  const tenantsResult = await db
+    .prepare(
+      `SELECT id, name, onboarding_status, onboarding_progress_pct, created_at
+       FROM tenants
+       WHERE onboarding_status IN ('in_progress', 'at_risk')
+       AND created_at >= datetime('now', '-14 days')`,
+    )
+    .all<OnboardingTenantRow>();
+
+  for (const tenant of tenantsResult.results ?? []) {
+    results.checked++;
+    try {
+      await checkTenantOnboarding(db, tenant, results);
+    } catch (err) {
+      results.errors.push(`${tenant.id}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+  return results;
+}
+
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const authError = verifyCronAuth(request);
   if (authError) return authError;
@@ -35,56 +103,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ ok: true, skipped: 'recent_run' });
   }
 
-  const results = { checked: 0, atRisk: 0, alertsLogged: 0, errors: [] as string[] };
-
   try {
-    const tenantsResult = await db
-      .prepare(
-        `SELECT id, name, onboarding_status, onboarding_progress_pct, created_at
-         FROM tenants
-         WHERE onboarding_status IN ('in_progress', 'at_risk')
-         AND created_at >= datetime('now', '-14 days')`,
-      )
-      .all<{ id: string; name: string; onboarding_status: string; onboarding_progress_pct: number; created_at: string }>();
-    const tenants = tenantsResult.results ?? [];
-
-    for (const tenant of tenants) {
-      results.checked++;
-      try {
-        const daysSinceCreation = Math.floor(
-          (Date.now() - new Date(tenant.created_at).getTime()) / (1000 * 60 * 60 * 24),
-        );
-
-        const milestoneResult = await db
-          .prepare(`SELECT milestone FROM onboarding_progress WHERE tenant_id = ?`)
-          .bind(tenant.id)
-          .all<{ milestone: string }>();
-        const achieved = new Set((milestoneResult.results ?? []).map((r) => r.milestone));
-        const flags: string[] = [];
-
-        if (daysSinceCreation > 3 && !achieved.has('kickoff_completed')) flags.push('kickoff_missed');
-        if (daysSinceCreation > 4 && !achieved.has('discovery_completed')) flags.push('discovery_overdue');
-        if (daysSinceCreation > 7 && !achieved.has('channels_connected')) flags.push('channels_not_connected');
-        if (daysSinceCreation > 10 && !achieved.has('first_post_published')) flags.push('first_post_missed');
-
-        if (flags.length > 0) {
-          results.atRisk++;
-          await db.prepare(`UPDATE tenants SET onboarding_status = 'at_risk' WHERE id = ?`).bind(tenant.id).run();
-
-          await db
-            .prepare(
-              `INSERT INTO onboarding_alerts (tenant_id, flags, detected_at) VALUES (?, ?, datetime('now'))`,
-            )
-            .bind(tenant.id, flags.join(','))
-            .run();
-
-          results.alertsLogged++;
-        }
-      } catch (err) {
-        results.errors.push(`${tenant.id}: ${err instanceof Error ? err.message : String(err)}`);
-      }
-    }
-
+    const results = await sweepOnboardingTenants(db);
     const ok = results.errors.length === 0;
     await recordCronRun(db, CRON_NAME, ok ? 'success' : 'failure');
     if (ok) {

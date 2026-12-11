@@ -83,18 +83,45 @@ async function lookupMembershipRole(
   }
 }
 
+const WORKSPACE_FORBIDDEN_RESULT: ResolveRequestWorkspaceError = {
+  ok: false,
+  status: 403,
+  code: 'WORKSPACE_FORBIDDEN',
+  error: 'Access denied to requested workspace',
+};
+
+async function listUserOrgMemberships(client: D1Client, userId: string): Promise<OrgMemberRow[]> {
+  try {
+    const res = await client
+      .prepare('SELECT org_id, role FROM org_members WHERE user_id = ?1 ORDER BY created_at ASC')
+      .bind(userId)
+      .all<OrgMemberRow>();
+
+    return (res?.results ?? []).filter((row) => Boolean(row?.org_id));
+  } catch (error) {
+    logger.warn('[security] request_workspace_list_error', {
+      userId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    rethrowUnlessMissingTable(error);
+    return [];
+  }
+}
+
+function buildOrgMembershipResult(row: OrgMemberRow): ResolvedRequestWorkspace {
+  return {
+    ok: true,
+    workspaceId: row.org_id,
+    role: typeof row.role === 'string' ? row.role.trim() : '',
+    isSolo: false,
+  };
+}
+
 export async function resolveRequestWorkspace(
   input: ResolveRequestWorkspaceInput,
 ): Promise<ResolveRequestWorkspaceResult> {
   const userId = normalizeSelector(input.userId);
-  if (!userId) {
-    return {
-      ok: false,
-      status: 403,
-      code: 'WORKSPACE_FORBIDDEN',
-      error: 'Access denied to requested workspace',
-    };
-  }
+  if (!userId) return WORKSPACE_FORBIDDEN_RESULT;
 
   const client = resolveClient(input.db ?? undefined);
 
@@ -106,62 +133,20 @@ export async function resolveRequestWorkspace(
 
   if (explicitCandidate) {
     const role = await lookupMembershipRole(client, explicitCandidate, userId);
-    if (!role) {
-      return {
-        ok: false,
-        status: 403,
-        code: 'WORKSPACE_FORBIDDEN',
-        error: 'Access denied to requested workspace',
-      };
-    }
-
-    return {
-      ok: true,
-      workspaceId: explicitCandidate,
-      role,
-      isSolo: false,
-    };
+    if (!role) return WORKSPACE_FORBIDDEN_RESULT;
+    return { ok: true, workspaceId: explicitCandidate, role, isSolo: false };
   }
 
   // Step 2: active_org_id cookie selector
   const cookieCandidate = normalizeSelector(input.cookies?.get('active_org_id')?.value);
   if (cookieCandidate) {
     const role = await lookupMembershipRole(client, cookieCandidate, userId);
-    if (role) {
-      return {
-        ok: true,
-        workspaceId: cookieCandidate,
-        role,
-        isSolo: false,
-      };
-    }
+    if (role) return { ok: true, workspaceId: cookieCandidate, role, isSolo: false };
   }
 
   // Step 3: Fallback to user's org_members rows ordered by creation time
-  let rows: OrgMemberRow[] = [];
-  try {
-    const res = await client
-      .prepare('SELECT org_id, role FROM org_members WHERE user_id = ?1 ORDER BY created_at ASC')
-      .bind(userId)
-      .all<OrgMemberRow>();
-
-    rows = (res?.results ?? []).filter((row) => Boolean(row?.org_id));
-  } catch (error) {
-    logger.warn('[security] request_workspace_list_error', {
-      userId,
-      error: error instanceof Error ? error.message : String(error),
-    });
-    rethrowUnlessMissingTable(error);
-  }
-
-  if (rows.length === 1) {
-    return {
-      ok: true,
-      workspaceId: rows[0].org_id,
-      role: typeof rows[0].role === 'string' ? rows[0].role.trim() : '',
-      isSolo: false,
-    };
-  }
+  const rows = await listUserOrgMemberships(client, userId);
+  if (rows.length === 1) return buildOrgMembershipResult(rows[0]);
 
   if (rows.length > 1) {
     if (input.isMutation) {
@@ -172,19 +157,8 @@ export async function resolveRequestWorkspace(
         error: 'Multiple workspaces found; specify active workspace',
       };
     }
-
-    return {
-      ok: true,
-      workspaceId: rows[0].org_id,
-      role: typeof rows[0].role === 'string' ? rows[0].role.trim() : '',
-      isSolo: false,
-    };
+    return buildOrgMembershipResult(rows[0]);
   }
 
-  return {
-    ok: true,
-    workspaceId: userId,
-    role: 'owner',
-    isSolo: true,
-  };
+  return { ok: true, workspaceId: userId, role: 'owner', isSolo: true };
 }

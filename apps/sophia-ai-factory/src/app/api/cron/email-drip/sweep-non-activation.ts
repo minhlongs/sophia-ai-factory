@@ -21,16 +21,8 @@ export interface NonActivationSweepCounts {
   postPurchaseNudge: number; firstSuccess: number;
 }
 
-/** Run re-engagement, win-back, post-purchase, first-success sweeps. */
-export async function runNonActivationSweeps(
-  db: D1Database, now: number, nowSec: number,
-): Promise<NonActivationSweepCounts> {
-  const counts: NonActivationSweepCounts = {
-    reEngagement: 0, winBack: 0, postPurchaseNudge: 0, firstSuccess: 0,
-  };
-
-  // ── Re-engagement D+14 sweep ─────────────────────────────────────────
-  const reEngagementCandidates = await db
+async function runReEngagementSweep(db: D1Database, now: number, nowSec: number): Promise<number> {
+  const candidates = await db
     .prepare(
       `SELECT u.id, u.email, u.name, u.createdAt,
               (SELECT MAX(s.createdAt) FROM session s WHERE s.userId = u.id) AS last_login_at,
@@ -42,7 +34,8 @@ export async function runNonActivationSweeps(
     )
     .all<ReEngagementCandidateRow>();
 
-  for (const cand of reEngagementCandidates.results ?? []) {
+  let sent = 0;
+  for (const cand of candidates.results ?? []) {
     try {
       const signupMs = Date.parse(cand.createdAt);
       if (Number.isNaN(signupMs)) continue;
@@ -64,17 +57,16 @@ export async function runNonActivationSweeps(
         now,
       );
 
-      counts.reEngagement += await processDecisions(
-        db, cand.id, cand.email, decisions, nowSec,
-        `re-engagement ${cand.id}`,
-      );
+      sent += await processDecisions(db, cand.id, cand.email, decisions, nowSec, `re-engagement ${cand.id}`);
     } catch (e) {
       logger.error(`[email-drip] Re-engagement sweep failed for ${cand.id}`, toError(e));
     }
   }
+  return sent;
+}
 
-  // ── Win-back sweep ───────────────────────────────────────────────────
-  const winBackCandidates = await db
+async function runWinBackSweep(db: D1Database, now: number, nowSec: number): Promise<number> {
+  const candidates = await db
     .prepare(
       `SELECT s.user_id, u.email, u.name, s.updated_at
        FROM subscriptions s
@@ -86,7 +78,8 @@ export async function runNonActivationSweeps(
     )
     .all<CancelledSubscriptionRow>();
 
-  for (const row of winBackCandidates.results ?? []) {
+  let sent = 0;
+  for (const row of candidates.results ?? []) {
     try {
       const cancelledMs = Date.parse(row.updated_at);
       if (Number.isNaN(cancelledMs)) continue;
@@ -102,17 +95,22 @@ export async function runNonActivationSweeps(
         now,
       );
 
-      counts.winBack += await processDecisions(
-        db, row.user_id, row.email, decisions, nowSec,
-        `win-back ${row.user_id}`,
-      );
+      sent += await processDecisions(db, row.user_id, row.email, decisions, nowSec, `win-back ${row.user_id}`);
     } catch (e) {
       logger.error(`[email-drip] Win-back sweep failed for ${row.user_id}`, toError(e));
     }
   }
+  return sent;
+}
 
-  counts.postPurchaseNudge = await runPostPurchaseNudgeSweep(db, now, nowSec);
-  counts.firstSuccess = await runFirstSuccessSweep(db, now, nowSec);
+/** Run re-engagement, win-back, post-purchase, first-success sweeps. */
+export async function runNonActivationSweeps(
+  db: D1Database, now: number, nowSec: number,
+): Promise<NonActivationSweepCounts> {
+  const reEngagement = await runReEngagementSweep(db, now, nowSec);
+  const winBack = await runWinBackSweep(db, now, nowSec);
+  const postPurchaseNudge = await runPostPurchaseNudgeSweep(db, now, nowSec);
+  const firstSuccess = await runFirstSuccessSweep(db, now, nowSec);
 
-  return counts;
+  return { reEngagement, winBack, postPurchaseNudge, firstSuccess };
 }

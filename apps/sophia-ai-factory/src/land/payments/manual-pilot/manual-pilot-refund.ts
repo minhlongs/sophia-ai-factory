@@ -27,6 +27,37 @@ export interface ConfirmManualRefundParams {
   nowMs?: number;
 }
 
+function validateRefundWindowAndAmount(
+  settlement: ManualPilotSettlement,
+  intake: ManualPilotRefundIntake,
+  refundAmountVnd: number,
+  nowMs: number,
+  maxWindowDays: number,
+): Result<{ activatedMs: number; paidVnd: number }, ManualPilotError> {
+  const receivedMs = Date.parse(intake.received_at);
+  const activatedMs = settlement.activated_at ? Date.parse(settlement.activated_at) : NaN;
+  if (
+    !Number.isFinite(activatedMs) ||
+    !Number.isFinite(receivedMs) ||
+    receivedMs < activatedMs ||
+    receivedMs > nowMs ||
+    receivedMs > manualPilotCalendarDeadlineMs(activatedMs, maxWindowDays)
+  ) {
+    return failure({
+      code: 'REFUND_WINDOW_EXCEEDED',
+      message: `Refund window of ${maxWindowDays} calendar days has elapsed`,
+    });
+  }
+  const paidVnd = settlement.received_amount_vnd;
+  if (paidVnd === null || !Number.isSafeInteger(paidVnd) || paidVnd <= 0) {
+    return failure({ code: 'INVALID_STATE', message: 'Verified original collection required' });
+  }
+  if (!Number.isSafeInteger(refundAmountVnd) || refundAmountVnd !== paidVnd) {
+    return failure({ code: 'AMOUNT_MISMATCH', message: 'Refund must equal the verified original collection' });
+  }
+  return success({ activatedMs, paidVnd });
+}
+
 export async function requestManualPilotRefund(
   rawDb: D1Database,
   params: RequestManualRefundParams,
@@ -57,19 +88,9 @@ export async function requestManualPilotRefund(
       .bind(params.intakeId, settlement.order_id, settlement.org_id, settlement.user_id, params.category)
       .first<ManualPilotRefundIntake>() : null;
     if (!intake) return failure({ code: 'INVALID_STATE', message: 'Matching customer intake required' });
-    const receivedMs = Date.parse(intake.received_at);
-    const activatedMs = settlement.activated_at ? Date.parse(settlement.activated_at) : NaN;
-    if (!Number.isFinite(activatedMs) || !Number.isFinite(receivedMs) || receivedMs < activatedMs || receivedMs > nowMs ||
-      receivedMs > manualPilotCalendarDeadlineMs(activatedMs, maxWindowDays)) {
-      return failure({ code: 'REFUND_WINDOW_EXCEEDED', message: `Refund window of ${maxWindowDays} calendar days has elapsed` });
-    }
-    const paidVnd = settlement.received_amount_vnd;
-    if (paidVnd === null || !Number.isSafeInteger(paidVnd) || paidVnd <= 0) {
-      return failure({ code: 'INVALID_STATE', message: 'Verified original collection required' });
-    }
-    if (!Number.isSafeInteger(params.refundAmountVnd) || params.refundAmountVnd !== paidVnd) {
-      return failure({ code: 'AMOUNT_MISMATCH', message: 'Refund must equal the verified original collection' });
-    }
+    const validation = validateRefundWindowAndAmount(settlement, intake, params.refundAmountVnd, nowMs, maxWindowDays);
+    if (!validation.ok) return validation;
+    const { activatedMs, paidVnd } = validation.value;
     const refundId = `mpr_${crypto.randomUUID()}`;
     const auditId = `mpa_${crypto.randomUUID()}`;
     const metadata = JSON.stringify({ intakeId: intake.id, receivedAt: intake.received_at, refundId, category: params.category, refundAmountVnd: paidVnd,

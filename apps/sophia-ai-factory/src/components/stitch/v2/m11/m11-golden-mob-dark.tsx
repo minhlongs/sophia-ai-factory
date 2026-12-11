@@ -1,7 +1,142 @@
 'use client';
 
 import Link from 'next/link';
-import type { M11GoldenViewProps } from './m11-contract';
+import type { M11Content, M11GoldenViewProps, M11Locale } from './m11-contract';
+
+interface M11MobDarkHeaderProps {
+  content: M11Content;
+  isVi: boolean;
+  onSwitchLocale: (next: M11Locale) => void;
+  onToggleTheme: () => void;
+}
+
+function M11MobDarkHeader({
+  content,
+  isVi,
+  onSwitchLocale,
+  onToggleTheme,
+}: M11MobDarkHeaderProps) {
+  return (
+    <header className="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_12px_rgba(0,0,0,0.45)] pt-safe">
+      <div className="h-16 px-4 flex items-center justify-between gap-2">
+        <Link className="flex items-center gap-2.5 min-w-0" href={`/${content.locale}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            alt="Sophia AI Factory Logo"
+            className="h-7 w-auto object-contain shrink-0"
+            src="/stitch/m01/logo-dark.png"
+          />
+          <div className="flex flex-col min-w-0">
+            <span className="font-sans font-bold text-sm tracking-tight text-on-surface truncate">
+              {content.brandTitle}
+            </span>
+            <span className="text-[10px] font-mono text-tertiary uppercase tracking-wider truncate">
+              {content.headerBadge}
+            </span>
+          </div>
+        </Link>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div
+            aria-label="Language Selector"
+            className="flex items-center bg-surface-container-low rounded-full p-0.5"
+            role="group"
+          >
+            <button
+              aria-pressed={isVi}
+              className={
+                isVi
+                  ? 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-semibold bg-primary text-on-primary'
+                  : 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-medium text-on-surface-variant'
+              }
+              onClick={() => onSwitchLocale('vi')}
+              type="button"
+            >
+              VI
+            </button>
+            <button
+              aria-pressed={!isVi}
+              className={
+                !isVi
+                  ? 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-semibold bg-primary text-on-primary'
+                  : 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-medium text-on-surface-variant'
+              }
+              onClick={() => onSwitchLocale('en')}
+              type="button"
+            >
+              EN
+            </button>
+          </div>
+
+          <button
+            aria-label={isVi ? 'Đổi giao diện Sáng/Tối' : 'Toggle theme'}
+            className="w-11 h-11 flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface transition-colors"
+            data-testid="m11-theme-toggle"
+            onClick={onToggleTheme}
+            type="button"
+          >
+            <span className="material-symbols-outlined text-[20px]">light_mode</span>
+          </button>
+
+          <Link
+            aria-label={content.signInLabel}
+            className="w-11 h-11 rounded-full bg-primary flex items-center justify-center shrink-0"
+            href={content.signInHref}
+          >
+            <span className="material-symbols-outlined text-on-primary text-[18px]">person</span>
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function M11MobDarkBottomNav({ content }: { content: M11Content }) {
+  return (
+    <nav
+      aria-label="Mobile Navigation"
+      className="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-4px_24px_rgba(0,0,0,0.6)]"
+      data-testid="m11-mob-bottom-nav"
+    >
+      <div className="flex justify-around items-center h-16 px-2">
+        {content.mobNavItems.map((item) => {
+          const isHash = item.href.startsWith('#');
+          const cls = item.active
+            ? 'flex flex-col items-center justify-center gap-0.5 w-16 min-h-[44px] rounded-full text-primary bg-primary/10 font-semibold transition-all'
+            : 'flex flex-col items-center justify-center gap-0.5 w-16 min-h-[44px] text-on-surface-variant hover:text-on-surface transition-all';
+          if (isHash) {
+            return (
+              <a
+                key={item.id}
+                aria-current={item.active ? 'page' : undefined}
+                className={cls}
+                href={item.href}
+              >
+                <span className="material-symbols-outlined text-[20px]">{item.icon}</span>
+                <span className="text-[11px] font-sans font-medium tracking-tight">
+                  {item.label}
+                </span>
+              </a>
+            );
+          }
+          return (
+            <Link
+              key={item.id}
+              aria-current={item.active ? 'page' : undefined}
+              className={cls}
+              href={item.href}
+            >
+              <span className="material-symbols-outlined text-[20px]">{item.icon}</span>
+              <span className="text-[11px] font-sans font-medium tracking-tight">
+                {item.label}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
 
 export function M11GoldenMobDark({
   content,
@@ -19,77 +154,12 @@ export function M11GoldenMobDark({
       data-stitch-envelope="mkt-dark"
       data-stitch-variant="M11_MOB_DARK"
     >
-      <header className="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_12px_rgba(0,0,0,0.45)] pt-safe">
-        <div className="h-16 px-4 flex items-center justify-between gap-2">
-          <Link className="flex items-center gap-2.5 min-w-0" href={`/${content.locale}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              alt="Sophia AI Factory Logo"
-              className="h-7 w-auto object-contain shrink-0"
-              src="/stitch/m01/logo-dark.png"
-            />
-            <div className="flex flex-col min-w-0">
-              <span className="font-sans font-bold text-sm tracking-tight text-on-surface truncate">
-                {content.brandTitle}
-              </span>
-              <span className="text-[10px] font-mono text-tertiary uppercase tracking-wider truncate">
-                {content.headerBadge}
-              </span>
-            </div>
-          </Link>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            <div
-              aria-label="Language Selector"
-              className="flex items-center bg-surface-container-low rounded-full p-0.5"
-              role="group"
-            >
-              <button
-                aria-pressed={isVi}
-                className={
-                  isVi
-                    ? 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-semibold bg-primary text-on-primary'
-                    : 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-medium text-on-surface-variant'
-                }
-                onClick={() => onSwitchLocale('vi')}
-                type="button"
-              >
-                VI
-              </button>
-              <button
-                aria-pressed={!isVi}
-                className={
-                  !isVi
-                    ? 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-semibold bg-primary text-on-primary'
-                    : 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-medium text-on-surface-variant'
-                }
-                onClick={() => onSwitchLocale('en')}
-                type="button"
-              >
-                EN
-              </button>
-            </div>
-
-            <button
-              aria-label={isVi ? 'Đổi giao diện Sáng/Tối' : 'Toggle theme'}
-              className="w-11 h-11 flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface transition-colors"
-              data-testid="m11-theme-toggle"
-              onClick={onToggleTheme}
-              type="button"
-            >
-              <span className="material-symbols-outlined text-[20px]">light_mode</span>
-            </button>
-
-            <Link
-              aria-label={content.signInLabel}
-              className="w-11 h-11 rounded-full bg-primary flex items-center justify-center shrink-0"
-              href={content.signInHref}
-            >
-              <span className="material-symbols-outlined text-on-primary text-[18px]">person</span>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <M11MobDarkHeader
+        content={content}
+        isVi={isVi}
+        onSwitchLocale={onSwitchLocale}
+        onToggleTheme={onToggleTheme}
+      />
 
       <main className="flex flex-col relative w-full pt-20 pb-28 bg-surface flex-1">
         <div className="flex flex-col w-full px-4 py-4 gap-8">
@@ -239,48 +309,7 @@ export function M11GoldenMobDark({
         </div>
       </main>
 
-      <nav
-        aria-label="Mobile Navigation"
-        className="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-4px_24px_rgba(0,0,0,0.6)]"
-        data-testid="m11-mob-bottom-nav"
-      >
-        <div className="flex justify-around items-center h-16 px-2">
-          {content.mobNavItems.map((item) => {
-            const isHash = item.href.startsWith('#');
-            const cls = item.active
-              ? 'flex flex-col items-center justify-center gap-0.5 w-16 min-h-[44px] rounded-full text-primary bg-primary/10 font-semibold transition-all'
-              : 'flex flex-col items-center justify-center gap-0.5 w-16 min-h-[44px] text-on-surface-variant hover:text-on-surface transition-all';
-            if (isHash) {
-              return (
-                <a
-                  key={item.id}
-                  aria-current={item.active ? 'page' : undefined}
-                  className={cls}
-                  href={item.href}
-                >
-                  <span className="material-symbols-outlined text-[20px]">{item.icon}</span>
-                  <span className="text-[11px] font-sans font-medium tracking-tight">
-                    {item.label}
-                  </span>
-                </a>
-              );
-            }
-            return (
-              <Link
-                key={item.id}
-                aria-current={item.active ? 'page' : undefined}
-                className={cls}
-                href={item.href}
-              >
-                <span className="material-symbols-outlined text-[20px]">{item.icon}</span>
-                <span className="text-[11px] font-sans font-medium tracking-tight">
-                  {item.label}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+      <M11MobDarkBottomNav content={content} />
     </div>
   );
 }

@@ -36,36 +36,67 @@ function resolveSceneRole(idx: number, total: number, name?: string): SceneRole 
   return 'solution';
 }
 
-function getSceneContentByRole(role: SceneRole, isEn: boolean, productName: string, scene: CalculatedStoryboardScene) {
-  if (role === 'hook') {
-    return {
-      narration: isEn ? `Stop scrolling. If you are struggling with ${productName}, you need to see this.` : `Dừng lướt lại ngay! Nếu bạn đang gặp khó khăn với ${productName}, đây là giải pháp.`,
-      visual: scene.visualPrompt ? `${scene.visualPrompt}, vertical 9:16, high contrast` : `High-energy vertical 9:16 shot of ${productName}, shocking reveal, 4k ultra realistic, cinematic lighting`,
-      overlay: scene.overlayText || (isEn ? '⚠️ GAME CHANGER ALERT' : '⚠️ BÍ MẬT ĐỘT PHÁ'),
-    };
-  }
-  if (role === 'agitation') {
-    return {
-      narration: isEn ? `Most people waste countless hours doing this manually, losing revenue every single week.` : `Hầu hết mọi người đang lãng phí hàng giờ làm thủ công và mất tiền mỗi tuần.`,
-      visual: scene.visualPrompt ? `${scene.visualPrompt}, vertical 9:16` : `Frustrated professional at dark desk, glowing red error screens, fast cuts, 9:16 vertical`,
-      overlay: scene.overlayText || (isEn ? 'Are you losing money?' : 'Bạn đang mất doanh thu?'),
-    };
-  }
-  if (role === 'solution') {
-    return {
-      // No speed/efficiency claim: none of those facts comes from the offer.
-      narration: isEn ? `Here is how ${productName} (${scene.name}) fits into that workflow.` : `Đây là cách ${productName} (${scene.name}) phù hợp với quy trình đó.`,
-      visual: scene.visualPrompt ? `${scene.visualPrompt}, vertical 9:16` : `Sleek futuristic dashboard interface of ${productName}, high-tech glowing green numbers, 9:16 UI demo`,
-      overlay: scene.overlayText || (isEn ? 'See How It Works' : 'Xem Cách Hoạt Động'),
-    };
-  }
-  return {
+interface SceneRoleContent {
+  narration: string;
+  visual: string;
+  overlay: string;
+}
+
+type SceneContentBuilder = (
+  isEn: boolean,
+  productName: string,
+  scene: CalculatedStoryboardScene,
+) => SceneRoleContent;
+
+const SCENE_CONTENT_BUILDERS: Record<SceneRole, SceneContentBuilder> = {
+  hook: (isEn, productName, scene) => ({
+    narration: isEn
+      ? `Stop scrolling. If you are struggling with ${productName}, you need to see this.`
+      : `Dừng lướt lại ngay! Nếu bạn đang gặp khó khăn với ${productName}, đây là giải pháp.`,
+    visual: scene.visualPrompt
+      ? `${scene.visualPrompt}, vertical 9:16, high contrast`
+      : `High-energy vertical 9:16 shot of ${productName}, shocking reveal, 4k ultra realistic, cinematic lighting`,
+    overlay: scene.overlayText || (isEn ? '⚠️ GAME CHANGER ALERT' : '⚠️ BÍ MẬT ĐỘT PHÁ'),
+  }),
+  agitation: (isEn, _productName, scene) => ({
+    narration: isEn
+      ? `Most people waste countless hours doing this manually, losing revenue every single week.`
+      : `Hầu hết mọi người đang lãng phí hàng giờ làm thủ công và mất tiền mỗi tuần.`,
+    visual: scene.visualPrompt
+      ? `${scene.visualPrompt}, vertical 9:16`
+      : `Frustrated professional at dark desk, glowing red error screens, fast cuts, 9:16 vertical`,
+    overlay: scene.overlayText || (isEn ? 'Are you losing money?' : 'Bạn đang mất doanh thu?'),
+  }),
+  solution: (isEn, productName, scene) => ({
+    // No speed/efficiency claim: none of those facts comes from the offer.
+    narration: isEn
+      ? `Here is how ${productName} (${scene.name}) fits into that workflow.`
+      : `Đây là cách ${productName} (${scene.name}) phù hợp với quy trình đó.`,
+    visual: scene.visualPrompt
+      ? `${scene.visualPrompt}, vertical 9:16`
+      : `Sleek futuristic dashboard interface of ${productName}, high-tech glowing green numbers, 9:16 UI demo`,
+    overlay: scene.overlayText || (isEn ? 'See How It Works' : 'Xem Cách Hoạt Động'),
+  }),
+  cta: (isEn, productName, scene) => ({
     // No "exclusive bonus": an unsourced incentive is a false claim. The CTA
     // points at the approved tracked link and states the affiliate disclosure.
-    narration: isEn ? `Learn more about ${productName} using the partner link in the description. We may earn a commission.` : `Tìm hiểu thêm về ${productName} qua liên kết đối tác trong phần mô tả. Chúng tôi có thể nhận hoa hồng.`,
-    visual: scene.visualPrompt ? `${scene.visualPrompt}, vertical 9:16` : `Clean link-in-description end card with affiliate disclosure, 9:16`,
+    narration: isEn
+      ? `Learn more about ${productName} using the partner link in the description. We may earn a commission.`
+      : `Tìm hiểu thêm về ${productName} qua liên kết đối tác trong phần mô tả. Chúng tôi có thể nhận hoa hồng.`,
+    visual: scene.visualPrompt
+      ? `${scene.visualPrompt}, vertical 9:16`
+      : `Clean link-in-description end card with affiliate disclosure, 9:16`,
     overlay: scene.overlayText || (isEn ? '👇 PARTNER LINK IN DESCRIPTION' : '👇 LIÊN KẾT Ở MÔ TẢ'),
-  };
+  }),
+};
+
+function getSceneContentByRole(
+  role: SceneRole,
+  isEn: boolean,
+  productName: string,
+  scene: CalculatedStoryboardScene,
+): SceneRoleContent {
+  return SCENE_CONTENT_BUILDERS[role](isEn, productName, scene);
 }
 
 export function synthesizeNicheScript(

@@ -15,6 +15,44 @@ import {
 import { normalizeStatus, type HeyGenWebhookPayload } from './types'
 import { handleOnboardingDelivery } from './onboarding-delivery'
 
+async function persistLegacyHeyGenStatus(
+  heygenJobId: string,
+  payload: HeyGenWebhookPayload,
+  status: ReturnType<typeof normalizeStatus>,
+  ownerUserId: string | null,
+): Promise<void> {
+  try {
+    const db = createServerClient()
+    const update = db
+      .from('videos')
+      .update({
+        status,
+        video_url: payload.video_url ?? null,
+        thumbnail_url: payload.thumbnail_url ?? null,
+        duration_sec: typeof payload.duration === 'number' ? payload.duration : null,
+        error: payload.error ?? null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('heygen_job_id', heygenJobId)
+
+    if (ownerUserId) {
+      await update.eq('user_id', ownerUserId)
+    } else {
+      await update
+    }
+
+    logger.info('[heygen-webhook] Legacy status update', { heygenJobId, status, ownerUserId })
+
+    if (status === 'completed') {
+      await handleOnboardingDelivery(heygenJobId, payload.video_url, ownerUserId)
+    }
+  } catch (err) {
+    logger.error('[heygen-webhook] D1 update failed', err instanceof Error ? err : undefined, {
+      heygenJobId,
+    })
+  }
+}
+
 export async function processHeyGenPayload(
   payload: HeyGenWebhookPayload,
   heygenJobId: string | undefined,
@@ -57,36 +95,6 @@ export async function processHeyGenPayload(
     return NextResponse.json({ ok: true, ignored: 'non_terminal' })
   }
 
-  try {
-    const db = createServerClient()
-    const update = db
-      .from('videos')
-      .update({
-        status,
-        video_url: payload.video_url ?? null,
-        thumbnail_url: payload.thumbnail_url ?? null,
-        duration_sec: typeof payload.duration === 'number' ? payload.duration : null,
-        error: payload.error ?? null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('heygen_job_id', heygenJobId)
-
-    if (ownerUserId) {
-      await update.eq('user_id', ownerUserId)
-    } else {
-      await update
-    }
-
-    logger.info('[heygen-webhook] Legacy status update', { heygenJobId, status, ownerUserId })
-
-    if (status === 'completed') {
-      await handleOnboardingDelivery(heygenJobId, payload.video_url, ownerUserId)
-    }
-  } catch (err) {
-    logger.error('[heygen-webhook] D1 update failed', err instanceof Error ? err : undefined, {
-      heygenJobId,
-    })
-  }
-
+  await persistLegacyHeyGenStatus(heygenJobId, payload, status, ownerUserId)
   return NextResponse.json({ ok: true })
 }

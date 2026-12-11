@@ -13,43 +13,49 @@ import type {
 } from '@/seed/types/cultural-adaptation';
 import type { ScanContentOptions, RemediationResult } from './types';
 import { JURISDICTION_RULES } from './jurisdiction-rules';
+interface ScannableRule {
+  regex: RegExp;
+  ruleId: string;
+  message: string;
+  category?: ComplianceViolation['category'];
+  severity?: ComplianceViolation['severity'];
+}
+
+function collectRuleViolations(
+  script: string,
+  rules: readonly ScannableRule[],
+  defaultCategory: ComplianceViolation['category'],
+  defaultSeverity: ComplianceViolation['severity'],
+): ComplianceViolation[] {
+  const violations: ComplianceViolation[] = [];
+  for (const rule of rules) {
+    const matches = script.match(rule.regex);
+    if (!matches || matches.length === 0) continue;
+    for (const m of Array.from(new Set(matches))) {
+      violations.push({
+        category: rule.category ?? defaultCategory,
+        ruleId: rule.ruleId,
+        matchedText: m,
+        message: rule.message,
+        severity: rule.severity ?? defaultSeverity,
+      });
+    }
+  }
+  return violations;
+}
+
 export function scanContentCompliance(
   script: string,
   jurisdiction: ComplianceJurisdiction,
   options?: ScanContentOptions,
 ): ComplianceValidationResult {
   const ruleDef = JURISDICTION_RULES[jurisdiction] || JURISDICTION_RULES.GLOBAL;
-  const violations: ComplianceViolation[] = [];
-  for (const rule of ruleDef.forbiddenRules) {
-    const matches = script.match(rule.regex);
-    if (matches && matches.length > 0) {
-      for (const m of Array.from(new Set(matches))) {
-        violations.push({
-          category: rule.category,
-          ruleId: rule.ruleId,
-          matchedText: m,
-          message: rule.message,
-          severity: rule.severity,
-        });
-      }
-    }
-  }
-  if (options?.customRules) {
-    for (const rule of options.customRules) {
-      const matches = script.match(rule.regex);
-      if (matches && matches.length > 0) {
-        for (const m of Array.from(new Set(matches))) {
-          violations.push({
-            category: 'custom_compliance',
-            ruleId: rule.ruleId,
-            matchedText: m,
-            message: rule.message,
-            severity: rule.severity || 'warning',
-          });
-        }
-      }
-    }
-  }
+  const violations: ComplianceViolation[] = [
+    ...collectRuleViolations(script, ruleDef.forbiddenRules, 'custom_compliance', 'error'),
+    ...(options?.customRules
+      ? collectRuleViolations(script, options.customRules, 'custom_compliance', 'warning')
+      : []),
+  ];
   const hasSyntheticAudio = options?.hasAiVoice ?? true;
   const audioDisclaimer =
     ruleDef.audioDisclosureRequired && hasSyntheticAudio ? ruleDef.audioDisclaimerLocal : undefined;

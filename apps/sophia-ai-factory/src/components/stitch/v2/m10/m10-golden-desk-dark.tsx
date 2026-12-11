@@ -1,7 +1,242 @@
 'use client';
 
 import { Link } from '@/navigation';
-import type { M10GoldenViewProps } from './m10-contract';
+import type { M10Content, M10GoldenViewProps, M10Locale } from './m10-contract';
+
+interface M10DeskDarkHeaderProps {
+  content: M10Content;
+  isVi: boolean;
+  onSwitchLocale: (next: M10Locale) => void;
+  onToggleTheme: () => void;
+}
+
+function M10DeskDarkHeader({
+  content,
+  isVi,
+  onSwitchLocale,
+  onToggleTheme,
+}: M10DeskDarkHeaderProps) {
+  return (
+    <header className="fixed top-0 left-0 right-0 z-50 bg-surface/90 backdrop-blur-xl border-b border-outline-variant/25">
+      <div className="h-20 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-6">
+        <Link className="flex items-center gap-3 shrink-0" href="/">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            alt="Sophia AI Factory Logo"
+            className="h-8 w-auto object-contain"
+            src="/stitch/m01/logo-dark.png"
+          />
+          <div className="flex flex-col">
+            <span className="font-sans font-bold text-sm tracking-tight text-on-surface uppercase">
+              {content.brandTitle}
+            </span>
+            <span className="font-mono text-[10px] text-on-surface-variant tracking-wider uppercase leading-none">
+              {content.brandSubtitle}
+            </span>
+          </div>
+        </Link>
+
+        <nav
+          aria-label="Primary"
+          className="hidden lg:flex items-center gap-1 bg-surface-container/70 p-1.5 rounded-pill"
+        >
+          {content.navLinks.map((item) => (
+            <Link
+              key={item.id}
+              aria-current={item.active ? 'page' : undefined}
+              className={
+                item.active
+                  ? 'min-h-[44px] inline-flex items-center px-4 py-2 rounded-pill text-sm font-sans font-semibold text-on-surface bg-surface-container-high transition-all'
+                  : 'min-h-[44px] inline-flex items-center px-4 py-2 rounded-pill text-sm font-sans font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all'
+              }
+              href={item.href}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-3 shrink-0">
+          <div
+            aria-label="Language Selector"
+            className="inline-flex items-center bg-surface-container-low p-1 rounded-pill text-xs font-mono font-medium"
+            role="group"
+          >
+            <button
+              aria-pressed={isVi}
+              className={
+                isVi
+                  ? 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill bg-primary text-on-primary font-semibold'
+                  : 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill text-on-surface-variant hover:text-on-surface transition-colors'
+              }
+              onClick={() => onSwitchLocale('vi')}
+              type="button"
+            >
+              VI
+            </button>
+            <span className="text-on-surface-variant/40">|</span>
+            <button
+              aria-pressed={!isVi}
+              className={
+                !isVi
+                  ? 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill bg-primary text-on-primary font-semibold'
+                  : 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill text-on-surface-variant hover:text-on-surface transition-colors'
+              }
+              onClick={() => onSwitchLocale('en')}
+              type="button"
+            >
+              EN
+            </button>
+          </div>
+          <button
+            aria-label={isVi ? 'Đổi giao diện Sáng/Tối' : 'Toggle theme'}
+            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors"
+            data-testid="m10-theme-toggle"
+            onClick={onToggleTheme}
+            type="button"
+          >
+            <span className="material-symbols-outlined text-[20px]">light_mode</span>
+          </button>
+          <Link
+            className="min-h-[44px] inline-flex items-center px-5 rounded-pill bg-primary text-on-primary text-sm font-sans font-semibold hover:brightness-110 transition-all"
+            href={content.studioLoginHref}
+          >
+            {content.studioLoginLabel}
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function M10DeskDarkArticle({ content }: { content: M10Content }) {
+  return (
+    <article className="max-w-6xl mx-auto px-6 lg:px-12 space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <section className="lg:col-span-7 rounded-[28px] bg-surface-container p-8 border border-outline-variant/20 space-y-4">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/15 text-primary text-xs font-mono font-semibold">
+              {content.section1Number}
+            </span>
+            <span className="text-xs font-mono text-on-surface-variant">
+              {content.policyVersion}
+            </span>
+          </div>
+          <h2 className="text-2xl font-sans font-bold text-on-surface">
+            {content.section1Heading}
+          </h2>
+          <p className="text-sm leading-relaxed text-on-surface-variant font-sans">
+            {content.section1Body}
+          </p>
+          <div className="flex flex-wrap gap-2 pt-2">
+            {content.section1Tags.map((tag) => (
+              <span
+                key={tag}
+                className="px-3 py-1 rounded-full bg-surface-container-high text-xs font-sans text-on-surface"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        </section>
+
+        <section className="lg:col-span-5 rounded-[28px] bg-surface-container p-8 border border-outline-variant/20 space-y-4">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary/15 text-tertiary text-xs font-mono font-semibold">
+            {content.section3Number}
+          </span>
+          <h2 className="text-2xl font-sans font-bold text-on-surface">
+            {content.section3Heading}
+          </h2>
+          <ul className="space-y-3">
+            {content.safeguards.map((item) => (
+              <li
+                key={item.id}
+                className="flex items-start gap-3 rounded-2xl bg-surface-container-low p-3.5 text-sm text-on-surface-variant font-sans"
+              >
+                <span className="material-symbols-outlined text-tertiary text-[20px] shrink-0 mt-0.5">
+                  {item.icon}
+                </span>
+                <span className="leading-relaxed">{item.text}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      <section className="rounded-[28px] bg-surface-container p-8 border border-outline-variant/20 space-y-6">
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <h2 className="text-2xl font-sans font-bold text-on-surface">
+            {content.section2Heading}
+          </h2>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/15 text-primary text-xs font-mono font-semibold">
+            {content.section2Number}
+          </span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {content.subProcessors.map((sp) => (
+            <div
+              key={sp.id}
+              className="rounded-2xl bg-surface-container-low p-6 border border-outline-variant/15 space-y-3"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-[20px]">{sp.icon}</span>
+                </div>
+                <div>
+                  <h3 className="text-base font-sans font-bold text-on-surface">{sp.name}</h3>
+                  <p className="text-xs font-mono text-on-surface-variant">{sp.role}</p>
+                </div>
+              </div>
+              <p className="text-sm leading-relaxed text-on-surface-variant font-sans">
+                {sp.detail}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-[28px] bg-surface-container p-8 border border-outline-variant/20 space-y-6">
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <h2 className="text-2xl font-sans font-bold text-on-surface">
+            {content.section4Heading}
+          </h2>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/25 text-primary text-xs font-mono font-semibold">
+            {content.section4Number}
+          </span>
+        </div>
+        <p className="text-sm leading-relaxed text-on-surface-variant font-sans">
+          {content.section4Body}
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="rounded-2xl bg-surface-container-low p-4 border border-outline-variant/15">
+            <div className="text-xs font-mono text-on-surface-variant uppercase">
+              {content.retentionWindowLabel}
+            </div>
+            <div className="text-base font-sans font-bold text-on-surface mt-1">
+              {content.retentionWindowValue}
+            </div>
+          </div>
+          <div className="rounded-2xl bg-surface-container-low p-4 border border-outline-variant/15">
+            <div className="text-xs font-mono text-on-surface-variant uppercase">
+              {content.slaLabel}
+            </div>
+            <div className="text-base font-sans font-bold text-primary mt-1">
+              {content.slaValue}
+            </div>
+          </div>
+          <div className="rounded-2xl bg-surface-container-low p-4 border border-outline-variant/15">
+            <div className="text-xs font-mono text-on-surface-variant uppercase">
+              {content.receiptFormatLabel}
+            </div>
+            <div className="text-base font-mono font-bold text-primary mt-1">
+              {content.receiptFormatValue}
+            </div>
+          </div>
+        </div>
+      </section>
+    </article>
+  );
+}
 
 export function M10GoldenDeskDark({
   content,
@@ -16,95 +251,12 @@ export function M10GoldenDeskDark({
       data-stitch-envelope="mkt-dark"
       data-stitch-variant="M10_DESK_DARK"
     >
-      <header className="fixed top-0 left-0 right-0 z-50 bg-surface/90 backdrop-blur-xl border-b border-outline-variant/25">
-        <div className="h-20 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-6">
-          <Link className="flex items-center gap-3 shrink-0" href="/">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              alt="Sophia AI Factory Logo"
-              className="h-8 w-auto object-contain"
-              src="/stitch/m01/logo-dark.png"
-            />
-            <div className="flex flex-col">
-              <span className="font-sans font-bold text-sm tracking-tight text-on-surface uppercase">
-                {content.brandTitle}
-              </span>
-              <span className="font-mono text-[10px] text-on-surface-variant tracking-wider uppercase leading-none">
-                {content.brandSubtitle}
-              </span>
-            </div>
-          </Link>
-
-          <nav
-            aria-label="Primary"
-            className="hidden lg:flex items-center gap-1 bg-surface-container/70 p-1.5 rounded-pill"
-          >
-            {content.navLinks.map((item) => (
-              <Link
-                key={item.id}
-                aria-current={item.active ? 'page' : undefined}
-                className={
-                  item.active
-                    ? 'min-h-[44px] inline-flex items-center px-4 py-2 rounded-pill text-sm font-sans font-semibold text-on-surface bg-surface-container-high transition-all'
-                    : 'min-h-[44px] inline-flex items-center px-4 py-2 rounded-pill text-sm font-sans font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all'
-                }
-                href={item.href}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <div
-              aria-label="Language Selector"
-              className="inline-flex items-center bg-surface-container-low p-1 rounded-pill text-xs font-mono font-medium"
-              role="group"
-            >
-              <button
-                aria-pressed={isVi}
-                className={
-                  isVi
-                    ? 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill bg-primary text-on-primary font-semibold'
-                    : 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill text-on-surface-variant hover:text-on-surface transition-colors'
-                }
-                onClick={() => onSwitchLocale('vi')}
-                type="button"
-              >
-                VI
-              </button>
-              <span className="text-on-surface-variant/40">|</span>
-              <button
-                aria-pressed={!isVi}
-                className={
-                  !isVi
-                    ? 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill bg-primary text-on-primary font-semibold'
-                    : 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill text-on-surface-variant hover:text-on-surface transition-colors'
-                }
-                onClick={() => onSwitchLocale('en')}
-                type="button"
-              >
-                EN
-              </button>
-            </div>
-            <button
-              aria-label={isVi ? 'Đổi giao diện Sáng/Tối' : 'Toggle theme'}
-              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors"
-              data-testid="m10-theme-toggle"
-              onClick={onToggleTheme}
-              type="button"
-            >
-              <span className="material-symbols-outlined text-[20px]">light_mode</span>
-            </button>
-            <Link
-              className="min-h-[44px] inline-flex items-center px-5 rounded-pill bg-primary text-on-primary text-sm font-sans font-semibold hover:brightness-110 transition-all"
-              href={content.studioLoginHref}
-            >
-              {content.studioLoginLabel}
-            </Link>
-          </div>
-        </div>
-      </header>
+      <M10DeskDarkHeader
+        content={content}
+        isVi={isVi}
+        onSwitchLocale={onSwitchLocale}
+        onToggleTheme={onToggleTheme}
+      />
 
       <main className="flex-1 w-full pt-24 pb-20">
         <section className="relative w-full pt-10 pb-14 px-6 lg:px-12 overflow-hidden">
@@ -184,130 +336,7 @@ export function M10GoldenDeskDark({
           </div>
         </section>
 
-        <article className="max-w-6xl mx-auto px-6 lg:px-12 space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <section className="lg:col-span-7 rounded-[28px] bg-surface-container p-8 border border-outline-variant/20 space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/15 text-primary text-xs font-mono font-semibold">
-                  {content.section1Number}
-                </span>
-                <span className="text-xs font-mono text-on-surface-variant">
-                  {content.policyVersion}
-                </span>
-              </div>
-              <h2 className="text-2xl font-sans font-bold text-on-surface">
-                {content.section1Heading}
-              </h2>
-              <p className="text-sm leading-relaxed text-on-surface-variant font-sans">
-                {content.section1Body}
-              </p>
-              <div className="flex flex-wrap gap-2 pt-2">
-                {content.section1Tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="px-3 py-1 rounded-full bg-surface-container-high text-xs font-sans text-on-surface"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </section>
-
-            <section className="lg:col-span-5 rounded-[28px] bg-surface-container p-8 border border-outline-variant/20 space-y-4">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary/15 text-tertiary text-xs font-mono font-semibold">
-                {content.section3Number}
-              </span>
-              <h2 className="text-2xl font-sans font-bold text-on-surface">
-                {content.section3Heading}
-              </h2>
-              <ul className="space-y-3">
-                {content.safeguards.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex items-start gap-3 rounded-2xl bg-surface-container-low p-3.5 text-sm text-on-surface-variant font-sans"
-                  >
-                    <span className="material-symbols-outlined text-tertiary text-[20px] shrink-0 mt-0.5">
-                      {item.icon}
-                    </span>
-                    <span className="leading-relaxed">{item.text}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </div>
-
-          <section className="rounded-[28px] bg-surface-container p-8 border border-outline-variant/20 space-y-6">
-            <div className="flex items-center justify-between flex-wrap gap-3">
-              <h2 className="text-2xl font-sans font-bold text-on-surface">
-                {content.section2Heading}
-              </h2>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/15 text-primary text-xs font-mono font-semibold">
-                {content.section2Number}
-              </span>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {content.subProcessors.map((sp) => (
-                <div
-                  key={sp.id}
-                  className="rounded-2xl bg-surface-container-low p-6 border border-outline-variant/15 space-y-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-[20px]">{sp.icon}</span>
-                    </div>
-                    <div>
-                      <h3 className="text-base font-sans font-bold text-on-surface">{sp.name}</h3>
-                      <p className="text-xs font-mono text-on-surface-variant">{sp.role}</p>
-                    </div>
-                  </div>
-                  <p className="text-sm leading-relaxed text-on-surface-variant font-sans">
-                    {sp.detail}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="rounded-[28px] bg-surface-container p-8 border border-outline-variant/20 space-y-6">
-            <div className="flex items-center justify-between flex-wrap gap-3">
-              <h2 className="text-2xl font-sans font-bold text-on-surface">
-                {content.section4Heading}
-              </h2>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/25 text-primary text-xs font-mono font-semibold">
-                {content.section4Number}
-              </span>
-            </div>
-            <p className="text-sm leading-relaxed text-on-surface-variant font-sans">
-              {content.section4Body}
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="rounded-2xl bg-surface-container-low p-4 border border-outline-variant/15">
-                <div className="text-xs font-mono text-on-surface-variant uppercase">
-                  {content.retentionWindowLabel}
-                </div>
-                <div className="text-base font-sans font-bold text-on-surface mt-1">
-                  {content.retentionWindowValue}
-                </div>
-              </div>
-              <div className="rounded-2xl bg-surface-container-low p-4 border border-outline-variant/15">
-                <div className="text-xs font-mono text-on-surface-variant uppercase">
-                  {content.slaLabel}
-                </div>
-                <div className="text-base font-sans font-bold text-primary mt-1">
-                  {content.slaValue}
-                </div>
-              </div>
-              <div className="rounded-2xl bg-surface-container-low p-4 border border-outline-variant/15">
-                <div className="text-xs font-mono text-on-surface-variant uppercase">
-                  {content.receiptFormatLabel}
-                </div>
-                <div className="text-base font-mono font-bold text-primary mt-1">
-                  {content.receiptFormatValue}
-                </div>
-              </div>
-            </div>
-          </section>
-        </article>
+        <M10DeskDarkArticle content={content} />
       </main>
 
       <footer className="border-t border-outline-variant/20 bg-surface-container-low py-8 px-6 lg:px-12">

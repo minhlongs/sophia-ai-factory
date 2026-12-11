@@ -166,50 +166,69 @@ export function buildBaselinePpsNal(): Uint8Array {
   return buildNal(0x68, bw.toRbsp());
 }
 
+function clampByte(v: number): number {
+  return v < 0 ? 0 : v > 255 ? 255 : v | 0;
+}
+
+function writeMacroblockLuma(
+  rgba: Uint8Array,
+  width: number,
+  baseX: number,
+  baseY: number,
+  out: Uint8Array,
+  startOffset: number,
+): number {
+  let outOffset = startOffset;
+  for (let dy = 0; dy < 16; dy += 1) {
+    const rowOffset = (baseY + dy) * width;
+    for (let dx = 0; dx < 16; dx += 1) {
+      const idx = (rowOffset + baseX + dx) * 4;
+      const r = rgba[idx] ?? 0;
+      const g = rgba[idx + 1] ?? 0;
+      const b = rgba[idx + 2] ?? 0;
+      out[outOffset] = clampByte(((66 * r + 129 * g + 25 * b + 128) >> 8) + 16);
+      outOffset += 1;
+    }
+  }
+  return outOffset;
+}
+
+function writeMacroblockChroma(
+  rgba: Uint8Array,
+  width: number,
+  baseX: number,
+  baseY: number,
+  out: Uint8Array,
+  cbOffset: number,
+): void {
+  const crOffset = cbOffset + 64;
+  let cIdx = 0;
+  for (let cy = 0; cy < 8; cy += 1) {
+    const y0 = baseY + cy * 2;
+    for (let cx = 0; cx < 8; cx += 1) {
+      const p0 = (y0 * width + baseX + cx * 2) * 4;
+      const r = rgba[p0] ?? 0;
+      const g = rgba[p0 + 1] ?? 0;
+      const b = rgba[p0 + 2] ?? 0;
+      out[cbOffset + cIdx] = clampByte(((-38 * r - 74 * g + 112 * b + 128) >> 8) + 128);
+      out[crOffset + cIdx] = clampByte(((112 * r - 94 * g - 18 * b + 128) >> 8) + 128);
+      cIdx += 1;
+    }
+  }
+}
+
 function rgbaToYuv420Macroblocks(rgba: Uint8Array, width: number, height: number): Uint8Array {
   const mbCols = width / 16;
   const mbRows = height / 16;
   const out = new Uint8Array(mbCols * mbRows * 384);
   let outOffset = 0;
 
-  const clampByte = (v: number): number => (v < 0 ? 0 : v > 255 ? 255 : v | 0);
-
   for (let mbY = 0; mbY < mbRows; mbY += 1) {
     for (let mbX = 0; mbX < mbCols; mbX += 1) {
       const baseX = mbX * 16;
       const baseY = mbY * 16;
-
-      for (let dy = 0; dy < 16; dy += 1) {
-        const rowOffset = (baseY + dy) * width;
-        for (let dx = 0; dx < 16; dx += 1) {
-          const idx = (rowOffset + baseX + dx) * 4;
-          const r = rgba[idx] ?? 0;
-          const g = rgba[idx + 1] ?? 0;
-          const b = rgba[idx + 2] ?? 0;
-          const y = ((66 * r + 129 * g + 25 * b + 128) >> 8) + 16;
-          out[outOffset] = clampByte(y);
-          outOffset += 1;
-        }
-      }
-
-      const cbOffset = outOffset;
-      const crOffset = outOffset + 64;
-      let cIdx = 0;
-      for (let cy = 0; cy < 8; cy += 1) {
-        const y0 = baseY + cy * 2;
-        for (let cx = 0; cx < 8; cx += 1) {
-          const x0 = baseX + cx * 2;
-          const p0 = (y0 * width + x0) * 4;
-          const r = rgba[p0] ?? 0;
-          const g = rgba[p0 + 1] ?? 0;
-          const b = rgba[p0 + 2] ?? 0;
-          const cb = ((-38 * r - 74 * g + 112 * b + 128) >> 8) + 128;
-          const cr = ((112 * r - 94 * g - 18 * b + 128) >> 8) + 128;
-          out[cbOffset + cIdx] = clampByte(cb);
-          out[crOffset + cIdx] = clampByte(cr);
-          cIdx += 1;
-        }
-      }
+      outOffset = writeMacroblockLuma(rgba, width, baseX, baseY, out, outOffset);
+      writeMacroblockChroma(rgba, width, baseX, baseY, out, outOffset);
       outOffset += 128;
     }
   }

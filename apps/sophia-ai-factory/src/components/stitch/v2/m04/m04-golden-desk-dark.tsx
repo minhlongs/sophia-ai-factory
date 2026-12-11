@@ -11,6 +11,49 @@ interface M04GoldenDeskProps {
   directorySlot: ReactNode;
 }
 
+function M04DeskDarkHeader({
+  content,
+  isVi,
+  onSwitchLocale,
+  onToggleTheme,
+}: {
+  content: M04Content;
+  isVi: boolean;
+  onSwitchLocale: (next: M04Locale) => void;
+  onToggleTheme: () => void;
+}) {
+  return (
+    <header className="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.4)]">
+      <div className="h-20 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-6">
+        <Link className="min-h-[44px] inline-flex items-center gap-3 shrink-0" href="/">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img alt={content.logoAlt} className="h-8 w-8 rounded-full object-cover" src="/stitch/m01/logo-dark.png" />
+          <span className="font-headline font-bold text-lg tracking-tight text-on-surface">Sophia AI Factory</span>
+        </Link>
+        <nav aria-label={content.navAria} className="hidden lg:flex items-center gap-1 bg-surface-container/60 p-1 rounded-pill">
+          <Link className="min-h-[44px] inline-flex items-center px-4 rounded-pill text-sm font-medium text-on-surface-variant hover:text-on-surface" href="/">{isVi ? 'Trang chủ' : 'Home'}</Link>
+          <Link className="min-h-[44px] inline-flex items-center px-4 rounded-pill text-sm font-medium text-on-surface-variant hover:text-on-surface" href="/features">{isVi ? 'Tính năng' : 'Features'}</Link>
+          <Link aria-current="page" className="min-h-[44px] inline-flex items-center px-4 rounded-pill text-sm font-semibold bg-surface-container-high text-on-surface" href="/solutions">{isVi ? 'Giải pháp' : 'Solutions'}</Link>
+          <Link className="min-h-[44px] inline-flex items-center px-4 rounded-pill text-sm font-medium text-on-surface-variant hover:text-on-surface" href="/ai-video">{isVi ? 'Video AI' : 'AI Video'}</Link>
+          <Link className="min-h-[44px] inline-flex items-center px-4 rounded-pill text-sm font-medium text-on-surface-variant hover:text-on-surface" href="/pricing">{isVi ? 'Bảng giá' : 'Pricing'}</Link>
+        </nav>
+        <div className="flex items-center gap-2 shrink-0">
+          <div aria-label={content.langAria} className="inline-flex items-center p-0.5 rounded-pill bg-surface-container" role="group">
+            <button aria-pressed={isVi} className={isVi ? 'min-w-[44px] min-h-[44px] rounded-pill bg-surface-container-high text-on-surface text-xs font-semibold' : 'min-w-[44px] min-h-[44px] rounded-pill text-on-surface-variant text-xs font-medium'} onClick={() => onSwitchLocale('vi')} type="button">VI</button>
+            <button aria-pressed={!isVi} className={!isVi ? 'min-w-[44px] min-h-[44px] rounded-pill bg-surface-container-high text-on-surface text-xs font-semibold' : 'min-w-[44px] min-h-[44px] rounded-pill text-on-surface-variant text-xs font-medium'} onClick={() => onSwitchLocale('en')} type="button">EN</button>
+          </div>
+          <button aria-label={content.themeAria} className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface" data-testid="m04-theme-toggle" onClick={onToggleTheme} type="button">
+            <span className="material-symbols-outlined text-[20px]">light_mode</span>
+          </button>
+          <Link className="min-h-[44px] inline-flex items-center px-5 rounded-pill bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold" href="/login">
+            {content.ctaLogin}
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
 export function M04GoldenDeskDark({
   content,
   onSwitchLocale,
@@ -25,34 +68,12 @@ export function M04GoldenDeskDark({
       data-stitch-envelope="mkt-dark"
       data-stitch-variant="M04_DESK_DARK"
     >
-      <header className="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.4)]">
-        <div className="h-20 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-6">
-          <Link className="min-h-[44px] inline-flex items-center gap-3 shrink-0" href="/">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img alt={content.logoAlt} className="h-8 w-8 rounded-full object-cover" src="/stitch/m01/logo-dark.png" />
-            <span className="font-headline font-bold text-lg tracking-tight text-on-surface">Sophia AI Factory</span>
-          </Link>
-          <nav aria-label={content.navAria} className="hidden lg:flex items-center gap-1 bg-surface-container/60 p-1 rounded-pill">
-            <Link className="min-h-[44px] inline-flex items-center px-4 rounded-pill text-sm font-medium text-on-surface-variant hover:text-on-surface" href="/">{isVi ? 'Trang chủ' : 'Home'}</Link>
-            <Link className="min-h-[44px] inline-flex items-center px-4 rounded-pill text-sm font-medium text-on-surface-variant hover:text-on-surface" href="/features">{isVi ? 'Tính năng' : 'Features'}</Link>
-            <Link aria-current="page" className="min-h-[44px] inline-flex items-center px-4 rounded-pill text-sm font-semibold bg-surface-container-high text-on-surface" href="/solutions">{isVi ? 'Giải pháp' : 'Solutions'}</Link>
-            <Link className="min-h-[44px] inline-flex items-center px-4 rounded-pill text-sm font-medium text-on-surface-variant hover:text-on-surface" href="/ai-video">{isVi ? 'Video AI' : 'AI Video'}</Link>
-            <Link className="min-h-[44px] inline-flex items-center px-4 rounded-pill text-sm font-medium text-on-surface-variant hover:text-on-surface" href="/pricing">{isVi ? 'Bảng giá' : 'Pricing'}</Link>
-          </nav>
-          <div className="flex items-center gap-2 shrink-0">
-            <div aria-label={content.langAria} className="inline-flex items-center p-0.5 rounded-pill bg-surface-container" role="group">
-              <button aria-pressed={isVi} className={isVi ? 'min-w-[44px] min-h-[44px] rounded-pill bg-surface-container-high text-on-surface text-xs font-semibold' : 'min-w-[44px] min-h-[44px] rounded-pill text-on-surface-variant text-xs font-medium'} onClick={() => onSwitchLocale('vi')} type="button">VI</button>
-              <button aria-pressed={!isVi} className={!isVi ? 'min-w-[44px] min-h-[44px] rounded-pill bg-surface-container-high text-on-surface text-xs font-semibold' : 'min-w-[44px] min-h-[44px] rounded-pill text-on-surface-variant text-xs font-medium'} onClick={() => onSwitchLocale('en')} type="button">EN</button>
-            </div>
-            <button aria-label={content.themeAria} className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface" data-testid="m04-theme-toggle" onClick={onToggleTheme} type="button">
-              <span className="material-symbols-outlined text-[20px]">light_mode</span>
-            </button>
-            <Link className="min-h-[44px] inline-flex items-center px-5 rounded-pill bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold" href="/login">
-              {content.ctaLogin}
-            </Link>
-          </div>
-        </div>
-      </header>
+      <M04DeskDarkHeader
+        content={content}
+        isVi={isVi}
+        onSwitchLocale={onSwitchLocale}
+        onToggleTheme={onToggleTheme}
+      />
 
       <main className="flex-1 w-full pt-20 relative overflow-hidden">
         <div className="pointer-events-none absolute top-16 left-1/4 w-96 h-96 bg-primary/15 rounded-full blur-3xl" />

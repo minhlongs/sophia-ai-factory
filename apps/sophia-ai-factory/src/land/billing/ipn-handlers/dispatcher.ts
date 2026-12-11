@@ -19,13 +19,120 @@ import { isPermanentFailure } from './error-classification';
 import { dispatchPaymentStatus, mapNonAcquiredLockResponse } from './status-dispatcher';
 import type { NowPaymentsIpnPayload } from './types';
 
-export async function processNowPaymentsIpn(
-  ipn: NowPaymentsIpnPayload,
-): Promise<{
+type IpnDispatchResult = {
   success: boolean;
   message: string;
   shouldRunPostPaymentSideEffects?: boolean;
-}> {
+};
+
+type DbClient = NonNullable<ReturnType<typeof getDb>>;
+type TerminalStatus = 'finished' | 'refunded';
+
+async function acquireTerminalGuard(
+  db: DbClient,
+  ipn: NowPaymentsIpnPayload,
+  now: string,
+): Promise<{ ok: true } | { ok: false; response: IpnDispatchResult }> {
+  const { payment_id, payment_status } = ipn;
+  const terminalLock = await acquireTerminalIpnLock(db, ipn, now);
+  if (terminalLock.status !== 'acquired') {
+    return { ok: false, response: mapNonAcquiredLockResponse(terminalLock.status) };
+  }
+
+  try {
+    if (payment_status === 'refunded') {
+      await recordNowPaymentsRefundBarrier(db, payment_id);
+      return { ok: true };
+    }
+    if (await hasNowPaymentsRefundBarrier(db, payment_id)) {
+      await markTerminalIpnProcessed(db, ipn, 'refunded');
+      return {
+        ok: false,
+        response: {
+          success: true,
+          message: 'Ignored finished event after refund',
+          shouldRunPostPaymentSideEffects: false,
+        },
+      };
+    }
+    return { ok: true };
+  } catch (error) {
+    await releaseTerminalIpnLock(db, payment_id);
+    const err = error instanceof Error ? error : new Error(String(error));
+    logger.error('[NOWPayments] Terminal payment guard failed', err, { payment_id, payment_status });
+    return { ok: false, response: { success: false, message: 'Terminal payment guard failed' } };
+  }
+}
+
+async function releaseEventLockBestEffort(
+  db: DbClient,
+  eventId: string,
+  paymentId: NowPaymentsIpnPayload['payment_id'],
+): Promise<void> {
+  try {
+    await db.prepare('DELETE FROM payment_events WHERE event_id = ?1').bind(eventId).run();
+  } catch (delErr) {
+    logger.warn('[NOWPayments] Failed to release lock on failure', { payment_id: paymentId, error: String(delErr) });
+  }
+}
+
+async function releaseTerminalLockBestEffort(
+  db: DbClient,
+  paymentId: NowPaymentsIpnPayload['payment_id'],
+): Promise<void> {
+  try {
+    await releaseTerminalIpnLock(db, paymentId);
+  } catch (releaseErr) {
+    logger.warn('[NOWPayments] Failed to release terminal lock on failure', { payment_id: paymentId, error: String(releaseErr) });
+  }
+}
+
+async function handleIpnProcessingError(
+  db: DbClient,
+  eventId: string,
+  ipn: NowPaymentsIpnPayload,
+  error: unknown,
+  eventLockAcquired: boolean,
+  terminalLockAcquired: boolean,
+): Promise<IpnDispatchResult> {
+  const { payment_id, payment_status } = ipn;
+  const err = error instanceof Error ? error : new Error(String(error));
+  logger.error('[NOWPayments] IPN processing failed', err, { payment_id, payment_status });
+
+  if (eventLockAcquired) {
+    if (isPermanentFailure(err)) {
+      if (terminalLockAcquired) await releaseTerminalIpnLock(db, payment_id);
+      return handleIpnDlq(db, eventId, ipn, err);
+    }
+    await releaseEventLockBestEffort(db, eventId, payment_id);
+  }
+
+  if (terminalLockAcquired) {
+    await releaseTerminalLockBestEffort(db, payment_id);
+  }
+
+  return { success: false, message: err.message };
+}
+
+async function finalizeNonAcquiredEventLock(
+  db: DbClient,
+  ipn: NowPaymentsIpnPayload,
+  lockStatus: Exclude<Awaited<ReturnType<typeof acquireIpnLock>>['status'], 'acquired'>,
+  terminalStatus: TerminalStatus | null,
+): Promise<IpnDispatchResult> {
+  if (terminalStatus) {
+    if (lockStatus === 'already_processed') {
+      await markTerminalIpnProcessed(db, ipn, terminalStatus);
+    } else {
+      await releaseTerminalIpnLock(db, ipn.payment_id);
+    }
+  }
+  return mapNonAcquiredLockResponse(lockStatus);
+}
+
+export async function processNowPaymentsIpn(
+  ipn: NowPaymentsIpnPayload,
+): Promise<IpnDispatchResult> {
   const { payment_id, payment_status } = ipn;
   const eventId = `nowpayments_${payment_id}_${payment_status}`;
   const db = getDb();
@@ -43,45 +150,21 @@ export async function processNowPaymentsIpn(
   }
 
   const now = new Date().toISOString();
-  const terminalStatus = payment_status === 'finished' || payment_status === 'refunded'
-    ? payment_status
-    : null;
+  const terminalStatus: TerminalStatus | null =
+    payment_status === 'finished' || payment_status === 'refunded' ? payment_status : null;
   let terminalLockAcquired = false;
-  if (terminalStatus) {
-    const terminalLock = await acquireTerminalIpnLock(db, ipn, now);
-    if (terminalLock.status !== 'acquired') {
-      return mapNonAcquiredLockResponse(terminalLock.status);
-    }
-    terminalLockAcquired = true;
 
-    try {
-      if (payment_status === 'refunded') {
-        await recordNowPaymentsRefundBarrier(db, payment_id);
-      } else if (await hasNowPaymentsRefundBarrier(db, payment_id)) {
-        await markTerminalIpnProcessed(db, ipn, 'refunded');
-        return {
-          success: true,
-          message: 'Ignored finished event after refund',
-          shouldRunPostPaymentSideEffects: false,
-        };
-      }
-    } catch (error) {
-      await releaseTerminalIpnLock(db, payment_id);
-      const err = error instanceof Error ? error : new Error(String(error));
-      logger.error('[NOWPayments] Terminal payment guard failed', err, { payment_id, payment_status });
-      return { success: false, message: 'Terminal payment guard failed' };
-    }
+  if (terminalStatus) {
+    const guard = await acquireTerminalGuard(db, ipn, now);
+    if (!guard.ok) return guard.response;
+    terminalLockAcquired = true;
   }
 
   let eventLockAcquired = false;
   try {
     const lock = await acquireIpnLock(db, eventId, ipn, now);
     if (lock.status !== 'acquired') {
-      if (terminalLockAcquired && terminalStatus) {
-        if (lock.status === 'already_processed') await markTerminalIpnProcessed(db, ipn, terminalStatus);
-        else await releaseTerminalIpnLock(db, payment_id);
-      }
-      return mapNonAcquiredLockResponse(lock.status);
+      return await finalizeNonAcquiredEventLock(db, ipn, lock.status, terminalLockAcquired ? terminalStatus : null);
     }
     eventLockAcquired = true;
 
@@ -91,34 +174,14 @@ export async function processNowPaymentsIpn(
       .bind(eventId)
       .run();
     if (terminalLockAcquired && terminalStatus) await markTerminalIpnProcessed(db, ipn, terminalStatus);
-    return { success: true, message: `Processed ${payment_status}`,
+    return {
+      success: true,
+      message: `Processed ${payment_status}`,
       ...(payment_status === 'finished' && !shouldRunPostPaymentSideEffects
-        ? { shouldRunPostPaymentSideEffects: false } : {}) };
+        ? { shouldRunPostPaymentSideEffects: false }
+        : {}),
+    };
   } catch (error) {
-    const err = error instanceof Error ? error : new Error(String(error));
-    logger.error('[NOWPayments] IPN processing failed', err, { payment_id, payment_status });
-
-    if (eventLockAcquired) {
-      if (isPermanentFailure(err)) {
-        if (terminalLockAcquired) await releaseTerminalIpnLock(db, payment_id);
-        return handleIpnDlq(db, eventId, ipn, err);
-      }
-
-      try {
-        await db.prepare('DELETE FROM payment_events WHERE event_id = ?1').bind(eventId).run();
-      } catch (delErr) {
-        logger.warn('[NOWPayments] Failed to release lock on failure', { payment_id, error: String(delErr) });
-      }
-    }
-
-    if (terminalLockAcquired) {
-      try {
-        await releaseTerminalIpnLock(db, payment_id);
-      } catch (releaseErr) {
-        logger.warn('[NOWPayments] Failed to release terminal lock on failure', { payment_id, error: String(releaseErr) });
-      }
-    }
-
-    return { success: false, message: err.message };
+    return handleIpnProcessingError(db, eventId, ipn, error, eventLockAcquired, terminalLockAcquired);
   }
 }

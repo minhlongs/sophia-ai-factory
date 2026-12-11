@@ -84,21 +84,28 @@ function extractHostFromUrl(rawUrl: string | undefined): string | null {
   }
 }
 
+function addCommaSeparatedHosts(
+  allowed: Set<string>,
+  raw: string | undefined,
+  parser: (entry: string) => string | null,
+): void {
+  if (!raw) return;
+  for (const entry of raw.split(',')) {
+    const host = parser(entry);
+    if (host) allowed.add(host);
+  }
+}
+
 export function getStaticAllowedHosts(env: DomainEnvLike = process.env): Set<string> {
   const allowed = new Set<string>();
   const identity = getTechnicalRuntimeIdentity(env);
   allowed.add(identity.technicalHostname);
 
   // Explicit comma-separated ALLOWED_HOSTS env var
-  const rawAllowedHosts = env.ALLOWED_HOSTS;
-  if (rawAllowedHosts) {
-    for (const entry of rawAllowedHosts.split(',')) {
-      const normalized = normalizeExactHostname(entry);
-      if (normalized && isValidExactHostname(normalized)) {
-        allowed.add(normalized);
-      }
-    }
-  }
+  addCommaSeparatedHosts(allowed, env.ALLOWED_HOSTS, (entry) => {
+    const normalized = normalizeExactHostname(entry);
+    return normalized && isValidExactHostname(normalized) ? normalized : null;
+  });
 
   // Configured runtime URLs (never wildcard, always exact hostname)
   for (const urlVar of [
@@ -112,12 +119,7 @@ export function getStaticAllowedHosts(env: DomainEnvLike = process.env): Set<str
   }
 
   // Explicit TRUSTED_ORIGINS env var (comma-separated origins)
-  if (env.TRUSTED_ORIGINS) {
-    for (const originEntry of env.TRUSTED_ORIGINS.split(',')) {
-      const host = extractHostFromUrl(originEntry);
-      if (host) allowed.add(host);
-    }
-  }
+  addCommaSeparatedHosts(allowed, env.TRUSTED_ORIGINS, extractHostFromUrl);
 
   // Local development hosts are permitted ONLY outside production
   if (env.NODE_ENV !== 'production') {

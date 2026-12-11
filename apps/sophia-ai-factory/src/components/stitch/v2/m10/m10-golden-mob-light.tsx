@@ -1,7 +1,172 @@
 'use client';
 
 import { Link } from '@/navigation';
-import type { M10GoldenViewProps } from './m10-contract';
+import type { M10Content, M10GoldenViewProps, M10Locale } from './m10-contract';
+
+interface M10MobLightHeaderProps {
+  content: M10Content;
+  isVi: boolean;
+  onSwitchLocale: (next: M10Locale) => void;
+  onToggleTheme: () => void;
+}
+
+function M10MobLightHeader({
+  content,
+  isVi,
+  onSwitchLocale,
+  onToggleTheme,
+}: M10MobLightHeaderProps) {
+  return (
+    <header className="fixed top-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_10px_rgba(0,0,0,0.06)] pt-safe">
+      <div className="h-16 px-4 flex items-center justify-between gap-2">
+        <Link className="flex items-center gap-2.5 min-w-0" href="/">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            alt="Sophia AI Factory Logo"
+            className="h-7 w-auto object-contain shrink-0"
+            src="/stitch/m01/logo-light.png"
+          />
+          <div className="flex flex-col min-w-0">
+            <span className="font-sans font-bold text-sm tracking-tight text-on-surface truncate">
+              Sophia
+            </span>
+            <span className="text-[10px] font-mono text-tertiary uppercase tracking-wider truncate">
+              {content.brandSubtitle}
+            </span>
+          </div>
+        </Link>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div
+            aria-label="Language Selector"
+            className="flex items-center bg-surface-container-low rounded-full p-0.5"
+            role="group"
+          >
+            <button
+              aria-pressed={isVi}
+              className={
+                isVi
+                  ? 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-semibold bg-primary text-on-primary'
+                  : 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-medium text-on-surface-variant'
+              }
+              onClick={() => onSwitchLocale('vi')}
+              type="button"
+            >
+              VI
+            </button>
+            <button
+              aria-pressed={!isVi}
+              className={
+                !isVi
+                  ? 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-semibold bg-primary text-on-primary'
+                  : 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-medium text-on-surface-variant'
+              }
+              onClick={() => onSwitchLocale('en')}
+              type="button"
+            >
+              EN
+            </button>
+          </div>
+          <button
+            aria-label={isVi ? 'Đổi giao diện Sáng/Tối' : 'Toggle theme'}
+            className="w-11 h-11 flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface transition-colors"
+            data-testid="m10-theme-toggle"
+            onClick={onToggleTheme}
+            type="button"
+          >
+            <span className="material-symbols-outlined text-[20px]">dark_mode</span>
+          </button>
+          <Link
+            aria-label={content.studioLoginLabel}
+            className="w-11 h-11 flex items-center justify-center rounded-full bg-primary text-on-primary"
+            href={content.studioLoginHref}
+          >
+            <span className="material-symbols-outlined text-[20px]">login</span>
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function M10MobLightPolicySections({ content }: { content: M10Content }) {
+  return (
+    <>
+      <section className="rounded-[24px] bg-surface-container-lowest p-5 border border-outline-variant/30 shadow-sm space-y-3">
+        <span className="inline-flex px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-mono font-semibold">
+          {content.section1Number}
+        </span>
+        <h2 className="text-lg font-sans font-bold text-on-surface">
+          {content.section1Heading}
+        </h2>
+        <p className="text-sm leading-relaxed text-on-surface-variant font-sans">
+          {content.section1Body}
+        </p>
+      </section>
+
+      <section className="rounded-[24px] bg-surface-container-lowest p-5 border border-outline-variant/30 shadow-sm space-y-4">
+        <span className="inline-flex px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-mono font-semibold">
+          {content.section2Number}
+        </span>
+        <h2 className="text-lg font-sans font-bold text-on-surface">
+          {content.section2Heading}
+        </h2>
+        <div className="space-y-3">
+          {content.subProcessors.map((sp) => (
+            <div
+              key={sp.id}
+              className="rounded-2xl bg-surface-container-low p-4 border border-outline-variant/25 space-y-2"
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="material-symbols-outlined text-primary text-[18px]">
+                  {sp.icon}
+                </span>
+                <h3 className="text-sm font-sans font-bold text-on-surface">{sp.name}</h3>
+              </div>
+              <p className="text-xs leading-relaxed text-on-surface-variant font-sans">
+                {sp.detail}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-[24px] bg-surface-container-lowest p-5 border border-outline-variant/30 shadow-sm space-y-3">
+        <span className="inline-flex px-2.5 py-0.5 rounded-full bg-tertiary/10 text-tertiary text-[11px] font-mono font-semibold">
+          {content.section3Number}
+        </span>
+        <h2 className="text-lg font-sans font-bold text-on-surface">
+          {content.section3Heading}
+        </h2>
+        <ul className="space-y-2.5">
+          {content.safeguards.map((item) => (
+            <li
+              key={item.id}
+              className="flex items-start gap-2.5 rounded-xl bg-surface-container-low p-3 text-xs text-on-surface-variant font-sans"
+            >
+              <span className="material-symbols-outlined text-tertiary text-[18px] shrink-0">
+                {item.icon}
+              </span>
+              <span className="leading-relaxed">{item.text}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="rounded-[24px] bg-surface-container-lowest p-5 border border-outline-variant/30 shadow-sm space-y-3">
+        <span className="inline-flex px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-mono font-semibold">
+          {content.section4Number}
+        </span>
+        <h2 className="text-lg font-sans font-bold text-on-surface">
+          {content.section4Heading}
+        </h2>
+        <p className="text-sm leading-relaxed text-on-surface-variant font-sans">
+          {content.section4Body}
+        </p>
+      </section>
+    </>
+  );
+}
 
 export function M10GoldenMobLight({
   content,
@@ -16,75 +181,12 @@ export function M10GoldenMobLight({
       data-stitch-envelope="mkt-light"
       data-stitch-variant="M10_MOB_LIGHT"
     >
-      <header className="fixed top-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_10px_rgba(0,0,0,0.06)] pt-safe">
-        <div className="h-16 px-4 flex items-center justify-between gap-2">
-          <Link className="flex items-center gap-2.5 min-w-0" href="/">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              alt="Sophia AI Factory Logo"
-              className="h-7 w-auto object-contain shrink-0"
-              src="/stitch/m01/logo-light.png"
-            />
-            <div className="flex flex-col min-w-0">
-              <span className="font-sans font-bold text-sm tracking-tight text-on-surface truncate">
-                Sophia
-              </span>
-              <span className="text-[10px] font-mono text-tertiary uppercase tracking-wider truncate">
-                {content.brandSubtitle}
-              </span>
-            </div>
-          </Link>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            <div
-              aria-label="Language Selector"
-              className="flex items-center bg-surface-container-low rounded-full p-0.5"
-              role="group"
-            >
-              <button
-                aria-pressed={isVi}
-                className={
-                  isVi
-                    ? 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-semibold bg-primary text-on-primary'
-                    : 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-medium text-on-surface-variant'
-                }
-                onClick={() => onSwitchLocale('vi')}
-                type="button"
-              >
-                VI
-              </button>
-              <button
-                aria-pressed={!isVi}
-                className={
-                  !isVi
-                    ? 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-semibold bg-primary text-on-primary'
-                    : 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-mono font-medium text-on-surface-variant'
-                }
-                onClick={() => onSwitchLocale('en')}
-                type="button"
-              >
-                EN
-              </button>
-            </div>
-            <button
-              aria-label={isVi ? 'Đổi giao diện Sáng/Tối' : 'Toggle theme'}
-              className="w-11 h-11 flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface transition-colors"
-              data-testid="m10-theme-toggle"
-              onClick={onToggleTheme}
-              type="button"
-            >
-              <span className="material-symbols-outlined text-[20px]">dark_mode</span>
-            </button>
-            <Link
-              aria-label={content.studioLoginLabel}
-              className="w-11 h-11 flex items-center justify-center rounded-full bg-primary text-on-primary"
-              href={content.studioLoginHref}
-            >
-              <span className="material-symbols-outlined text-[20px]">login</span>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <M10MobLightHeader
+        content={content}
+        isVi={isVi}
+        onSwitchLocale={onSwitchLocale}
+        onToggleTheme={onToggleTheme}
+      />
 
       <main className="flex-1 pt-20 pb-28 px-4">
         <article className="max-w-xl mx-auto space-y-6">
@@ -142,78 +244,7 @@ export function M10GoldenMobLight({
             ))}
           </section>
 
-          <section className="rounded-[24px] bg-surface-container-lowest p-5 border border-outline-variant/30 shadow-sm space-y-3">
-            <span className="inline-flex px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-mono font-semibold">
-              {content.section1Number}
-            </span>
-            <h2 className="text-lg font-sans font-bold text-on-surface">
-              {content.section1Heading}
-            </h2>
-            <p className="text-sm leading-relaxed text-on-surface-variant font-sans">
-              {content.section1Body}
-            </p>
-          </section>
-
-          <section className="rounded-[24px] bg-surface-container-lowest p-5 border border-outline-variant/30 shadow-sm space-y-4">
-            <span className="inline-flex px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-mono font-semibold">
-              {content.section2Number}
-            </span>
-            <h2 className="text-lg font-sans font-bold text-on-surface">
-              {content.section2Heading}
-            </h2>
-            <div className="space-y-3">
-              {content.subProcessors.map((sp) => (
-                <div
-                  key={sp.id}
-                  className="rounded-2xl bg-surface-container-low p-4 border border-outline-variant/25 space-y-2"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="material-symbols-outlined text-primary text-[18px]">
-                      {sp.icon}
-                    </span>
-                    <h3 className="text-sm font-sans font-bold text-on-surface">{sp.name}</h3>
-                  </div>
-                  <p className="text-xs leading-relaxed text-on-surface-variant font-sans">
-                    {sp.detail}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="rounded-[24px] bg-surface-container-lowest p-5 border border-outline-variant/30 shadow-sm space-y-3">
-            <span className="inline-flex px-2.5 py-0.5 rounded-full bg-tertiary/10 text-tertiary text-[11px] font-mono font-semibold">
-              {content.section3Number}
-            </span>
-            <h2 className="text-lg font-sans font-bold text-on-surface">
-              {content.section3Heading}
-            </h2>
-            <ul className="space-y-2.5">
-              {content.safeguards.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex items-start gap-2.5 rounded-xl bg-surface-container-low p-3 text-xs text-on-surface-variant font-sans"
-                >
-                  <span className="material-symbols-outlined text-tertiary text-[18px] shrink-0">
-                    {item.icon}
-                  </span>
-                  <span className="leading-relaxed">{item.text}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section className="rounded-[24px] bg-surface-container-lowest p-5 border border-outline-variant/30 shadow-sm space-y-3">
-            <span className="inline-flex px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-mono font-semibold">
-              {content.section4Number}
-            </span>
-            <h2 className="text-lg font-sans font-bold text-on-surface">
-              {content.section4Heading}
-            </h2>
-            <p className="text-sm leading-relaxed text-on-surface-variant font-sans">
-              {content.section4Body}
-            </p>
-          </section>
+          <M10MobLightPolicySections content={content} />
         </article>
       </main>
 

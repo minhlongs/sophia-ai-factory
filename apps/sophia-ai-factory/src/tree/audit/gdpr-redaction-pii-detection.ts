@@ -19,6 +19,20 @@ type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
+function redactObjectField(key: string, value: Json | undefined): Json {
+  if (value === undefined) {
+    return null
+  }
+  if (typeof value !== 'string') {
+    return redactDetailsPII(value ?? null)
+  }
+  const lowerKey = key.toLowerCase()
+  if (lowerKey.includes('email') || lowerKey.includes('phone') || lowerKey.includes('ssn')) {
+    return '[REDACTED]'
+  }
+  return PII_PATTERNS.email.test(value) ? redactEmail(value) : value
+}
+
 /**
  * Recursively redact PII from a JSON details object
  *
@@ -31,10 +45,7 @@ export function redactDetailsPII(details: Json): Json {
   }
 
   if (typeof details === 'string') {
-    if (PII_PATTERNS.email.test(details)) {
-      return redactEmail(details)
-    }
-    return details
+    return PII_PATTERNS.email.test(details) ? redactEmail(details) : details
   }
 
   if (typeof details === 'number' || typeof details === 'boolean') {
@@ -48,26 +59,7 @@ export function redactDetailsPII(details: Json): Json {
   // Object — check for known PII fields
   const redactedObj: Record<string, Json> = {}
   for (const [key, value] of Object.entries(details)) {
-    if (value === undefined) {
-      redactedObj[key] = null
-      continue
-    }
-    if (typeof value === 'string') {
-      const lowerKey = key.toLowerCase()
-      if (
-        lowerKey.includes('email') ||
-        lowerKey.includes('phone') ||
-        lowerKey.includes('ssn')
-      ) {
-        redactedObj[key] = '[REDACTED]'
-      } else if (PII_PATTERNS.email.test(value)) {
-        redactedObj[key] = redactEmail(value)
-      } else {
-        redactedObj[key] = value
-      }
-    } else {
-      redactedObj[key] = redactDetailsPII(value ?? null)
-    }
+    redactedObj[key] = redactObjectField(key, value)
   }
 
   return redactedObj

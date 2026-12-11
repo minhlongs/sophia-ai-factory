@@ -35,6 +35,34 @@ async function dispatchCampaignApprovalCallback(
   }
 }
 
+async function dispatchTelegramCallbackQuery(
+  callbackQuery: NonNullable<TelegramUpdate['callback_query']>,
+): Promise<NextResponse> {
+  const rawChatId = callbackQuery.message?.chat?.id;
+  const chatId =
+    typeof rawChatId === 'number' || typeof rawChatId === 'string'
+      ? String(rawChatId)
+      : undefined;
+  const callbackData =
+    typeof callbackQuery.data === 'string' ? callbackQuery.data : undefined;
+
+  if (!chatId || !callbackData) {
+    return NextResponse.json({ ok: true });
+  }
+
+  if (callbackData.startsWith('lead_') || callbackData.startsWith('checkout_pay:')) {
+    await handleQualificationCallback(chatId, callbackData);
+  } else if (callbackData.startsWith('offer_')) {
+    await handleOfferCallback(chatId, callbackData);
+  } else if (callbackData.startsWith('capprove:') || callbackData.startsWith('creject:')) {
+    await dispatchCampaignApprovalCallback(chatId, callbackData);
+  } else {
+    await withMiddleware(chatId, () => handleCallbackQuery(chatId, callbackData));
+  }
+
+  return NextResponse.json({ ok: true });
+}
+
 export async function POST(request: NextRequest) {
   if (!process.env.TELEGRAM_BOT_TOKEN) {
     const { logger } = await import('@/seed/utils/logger-utility');
@@ -62,41 +90,7 @@ export async function POST(request: NextRequest) {
 
   try {
     if (body.callback_query && typeof body.callback_query === 'object') {
-      const rawChatId = body.callback_query.message?.chat?.id;
-      const chatId =
-        typeof rawChatId === 'number' || typeof rawChatId === 'string'
-          ? String(rawChatId)
-          : undefined;
-      const callbackData =
-        typeof body.callback_query.data === 'string'
-          ? body.callback_query.data
-          : undefined;
-
-      if (chatId && callbackData) {
-        if (
-          callbackData.startsWith('lead_') ||
-          callbackData.startsWith('checkout_pay:')
-        ) {
-          await handleQualificationCallback(chatId, callbackData);
-          return NextResponse.json({ ok: true });
-        }
-
-        if (callbackData.startsWith('offer_')) {
-          await handleOfferCallback(chatId, callbackData);
-          return NextResponse.json({ ok: true });
-        }
-
-        if (
-          callbackData.startsWith('capprove:') ||
-          callbackData.startsWith('creject:')
-        ) {
-          await dispatchCampaignApprovalCallback(chatId, callbackData);
-          return NextResponse.json({ ok: true });
-        }
-
-        await withMiddleware(chatId, () => handleCallbackQuery(chatId, callbackData));
-      }
-      return NextResponse.json({ ok: true });
+      return await dispatchTelegramCallbackQuery(body.callback_query);
     }
 
     const adminChatId = process.env.TELEGRAM_ADMIN_CHAT_ID;

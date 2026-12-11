@@ -15,6 +15,71 @@ interface PortalHeaderProps {
   isPlatinum: boolean;
 }
 
+function getTierBadgeClass(tier: PartnerProfile['tier']): string {
+  if (tier === 'PLATINUM') {
+    return 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm shadow-cyan-500/20';
+  }
+  if (tier === 'GOLD') {
+    return 'bg-amber-500/20 text-amber-300 border border-amber-500/40';
+  }
+  return 'bg-zinc-800 text-zinc-300 border border-zinc-700';
+}
+
+function getTabButtonClass(isActive: boolean, withIcon: boolean): string {
+  const layout = withIcon ? 'pb-3 border-b-2 flex items-center gap-1.5 transition-colors' : 'pb-3 border-b-2 transition-colors';
+  const color = isActive ? 'border-cyan-500 text-cyan-400' : 'border-transparent text-zinc-400 hover:text-zinc-200';
+  return `${layout} ${color}`;
+}
+
+function PortalTabBar({
+  isVi,
+  activeTab,
+  setActiveTab,
+  isPlatinum,
+}: {
+  isVi: boolean;
+  activeTab: PortalTab;
+  setActiveTab: (tab: PortalTab) => void;
+  isPlatinum: boolean;
+}) {
+  return (
+    <div className="flex border-b border-zinc-800 space-x-6 text-sm font-medium">
+      <button
+        onClick={() => setActiveTab('overview')}
+        className={getTabButtonClass(activeTab === 'overview', false)}
+      >
+        {isVi ? 'Tổng Quan' : 'Overview'}
+      </button>
+      <button
+        onClick={() => setActiveTab('whitelabel')}
+        className={getTabButtonClass(activeTab === 'whitelabel', true)}
+      >
+        <Globe className="w-4 h-4" />
+        {isVi ? 'Động Cơ Nhãn Trắng' : 'White-Label Engine'}
+        {!isPlatinum && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">
+            LOCKED
+          </span>
+        )}
+      </button>
+      <button
+        onClick={() => setActiveTab('payouts')}
+        className={getTabButtonClass(activeTab === 'payouts', true)}
+      >
+        <CreditCard className="w-4 h-4" />
+        {isVi ? 'Rút Tiền Hoa Hồng' : 'Payouts'}
+      </button>
+      <button
+        onClick={() => setActiveTab('commissions')}
+        className={getTabButtonClass(activeTab === 'commissions', true)}
+      >
+        <Clock className="w-4 h-4" />
+        {isVi ? 'Lịch Sử Đơn Hàng' : 'Commissions History'}
+      </button>
+    </div>
+  );
+}
+
 export function PortalHeader({
   profile,
   isVi,
@@ -24,6 +89,10 @@ export function PortalHeader({
   setActiveTab,
   isPlatinum,
 }: PortalHeaderProps) {
+  const copyButtonLabel = copied
+    ? (isVi ? 'Đã Sao Chép!' : 'Copied!')
+    : (isVi ? 'Sao Chép Link Giới Thiệu' : 'Copy Referral Link');
+
   return (
     <>
       {/* Header & Tier Badge */}
@@ -34,13 +103,7 @@ export function PortalHeader({
               {profile.partner_name}
             </h1>
             <span
-              className={`px-3 py-1 rounded-full text-xs font-black tracking-wider uppercase ${
-                profile.tier === 'PLATINUM'
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm shadow-cyan-500/20'
-                  : profile.tier === 'GOLD'
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                  : 'bg-zinc-800 text-zinc-300 border border-zinc-700'
-              }`}
+              className={`px-3 py-1 rounded-full text-xs font-black tracking-wider uppercase ${getTierBadgeClass(profile.tier)}`}
             >
               {profile.tier} TIER ({profile.commission_rate_pct}%)
             </span>
@@ -62,68 +125,18 @@ export function PortalHeader({
             ) : (
               <Copy className="w-4 h-4 text-zinc-400" />
             )}
-            {copied
-              ? isVi
-                ? 'Đã Sao Chép!'
-                : 'Copied!'
-              : isVi
-              ? 'Sao Chép Link Giới Thiệu'
-              : 'Copy Referral Link'}
+            {copyButtonLabel}
           </button>
         </div>
       </div>
 
       {/* Tab Navigation */}
-      <div className="flex border-b border-zinc-800 space-x-6 text-sm font-medium">
-        <button
-          onClick={() => setActiveTab('overview')}
-          className={`pb-3 border-b-2 transition-colors ${
-            activeTab === 'overview'
-              ? 'border-cyan-500 text-cyan-400'
-              : 'border-transparent text-zinc-400 hover:text-zinc-200'
-          }`}
-        >
-          {isVi ? 'Tổng Quan' : 'Overview'}
-        </button>
-        <button
-          onClick={() => setActiveTab('whitelabel')}
-          className={`pb-3 border-b-2 flex items-center gap-1.5 transition-colors ${
-            activeTab === 'whitelabel'
-              ? 'border-cyan-500 text-cyan-400'
-              : 'border-transparent text-zinc-400 hover:text-zinc-200'
-          }`}
-        >
-          <Globe className="w-4 h-4" />
-          {isVi ? 'Động Cơ Nhãn Trắng' : 'White-Label Engine'}
-          {!isPlatinum && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">
-              LOCKED
-            </span>
-          )}
-        </button>
-        <button
-          onClick={() => setActiveTab('payouts')}
-          className={`pb-3 border-b-2 flex items-center gap-1.5 transition-colors ${
-            activeTab === 'payouts'
-              ? 'border-cyan-500 text-cyan-400'
-              : 'border-transparent text-zinc-400 hover:text-zinc-200'
-          }`}
-        >
-          <CreditCard className="w-4 h-4" />
-          {isVi ? 'Rút Tiền Hoa Hồng' : 'Payouts'}
-        </button>
-        <button
-          onClick={() => setActiveTab('commissions')}
-          className={`pb-3 border-b-2 flex items-center gap-1.5 transition-colors ${
-            activeTab === 'commissions'
-              ? 'border-cyan-500 text-cyan-400'
-              : 'border-transparent text-zinc-400 hover:text-zinc-200'
-          }`}
-        >
-          <Clock className="w-4 h-4" />
-          {isVi ? 'Lịch Sử Đơn Hàng' : 'Commissions History'}
-        </button>
-      </div>
+      <PortalTabBar
+        isVi={isVi}
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        isPlatinum={isPlatinum}
+      />
     </>
   );
 }

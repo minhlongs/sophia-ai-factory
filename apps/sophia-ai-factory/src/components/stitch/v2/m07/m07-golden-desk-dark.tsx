@@ -1,7 +1,216 @@
 'use client';
 
 import { Link } from '@/navigation';
-import { formatBlogDate, type M07GoldenViewProps } from './m07-contract';
+import { formatBlogDate, type M07Content, type M07GoldenViewProps, type M07Locale } from './m07-contract';
+
+function M07DeskDarkHeader({
+  content,
+  isVi,
+  onSwitchLocale,
+  onToggleTheme,
+}: {
+  content: M07Content;
+  isVi: boolean;
+  onSwitchLocale: (next: M07Locale) => void;
+  onToggleTheme: () => void;
+}) {
+  return (
+    <header className="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.35)]">
+      <div className="h-20 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-6">
+        <Link className="flex items-center gap-3 shrink-0" href="/">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            alt="Sophia AI Factory Logo"
+            className="h-8 w-auto object-contain"
+            src="/stitch/m01/logo-dark.png"
+          />
+          <div className="flex flex-col">
+            <span className="font-sans font-bold text-sm tracking-tight text-on-surface uppercase">
+              {content.brandTitle}
+            </span>
+            <span className="font-mono text-[10px] text-on-surface-variant tracking-wider uppercase leading-none">
+              {content.brandSubtitle}
+            </span>
+          </div>
+        </Link>
+
+        <nav
+          aria-label="Primary"
+          className="hidden lg:flex items-center gap-1 bg-surface-container/60 p-1.5 rounded-pill"
+        >
+          {content.navLinks.map((item) => (
+            <Link
+              key={item.id}
+              aria-current={item.active ? 'page' : undefined}
+              className={
+                item.active
+                  ? 'min-h-[44px] inline-flex items-center px-4 py-2 rounded-pill text-sm font-semibold text-on-surface bg-surface-container-high transition-all'
+                  : 'min-h-[44px] inline-flex items-center px-4 py-2 rounded-pill text-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all'
+              }
+              href={item.href}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-3 shrink-0">
+          <div
+            aria-label="Language Selector"
+            className="inline-flex items-center bg-surface-container-low p-1 rounded-pill text-xs font-mono font-medium"
+            role="group"
+          >
+            <button
+              aria-pressed={isVi}
+              className={
+                isVi
+                  ? 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill bg-surface-container-high text-on-surface'
+                  : 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill text-on-surface-variant hover:text-on-surface transition-colors'
+              }
+              onClick={() => onSwitchLocale('vi')}
+              type="button"
+            >
+              VI
+            </button>
+            <span className="text-on-surface-variant/40">|</span>
+            <button
+              aria-pressed={!isVi}
+              className={
+                !isVi
+                  ? 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill bg-surface-container-high text-on-surface'
+                  : 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill text-on-surface-variant hover:text-on-surface transition-colors'
+              }
+              onClick={() => onSwitchLocale('en')}
+              type="button"
+            >
+              EN
+            </button>
+          </div>
+          <button
+            aria-label={isVi ? 'Đổi giao diện Sáng/Tối' : 'Toggle theme'}
+            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors"
+            data-testid="m07-theme-toggle"
+            onClick={onToggleTheme}
+            type="button"
+          >
+            <span className="material-symbols-outlined text-[20px]">light_mode</span>
+          </button>
+          <Link
+            className="hidden sm:inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-pill bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold transition-all shadow-sm"
+            href={content.studioLoginHref}
+          >
+            <span>{content.studioLoginLabel}</span>
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function M07DeskDarkTopicsSection({ content }: { content: M07Content }) {
+  return (
+    <section className="max-w-7xl mx-auto px-6 lg:px-12 pb-14">
+      <div className="mb-6">
+        <p className="font-sans text-xs font-semibold tracking-wider text-tertiary uppercase mb-1.5">
+          {content.topicsEyebrow}
+        </p>
+        <h2 className="font-sans font-bold text-2xl text-on-surface">
+          {content.topicsHeading}
+        </h2>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {content.topics.map((topic) => (
+          <Link
+            key={topic.id}
+            className="group flex flex-col justify-between rounded-2xl bg-surface-container-low hover:bg-surface-container border border-outline-variant/15 hover:border-primary/35 p-5 transition-all"
+            href={topic.href}
+          >
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <span className="w-10 h-10 rounded-xl bg-surface-container-high flex items-center justify-center text-primary">
+                  <span className="material-symbols-outlined text-[20px]">
+                    {topic.icon}
+                  </span>
+                </span>
+                <span className="font-mono text-[10px] font-semibold tracking-wider text-on-surface-variant uppercase">
+                  {topic.tag}
+                </span>
+              </div>
+              <h3 className="font-sans font-semibold text-base text-on-surface group-hover:text-primary transition-colors mb-2">
+                {topic.title}
+              </h3>
+              <p className="font-sans text-sm text-on-surface-variant leading-relaxed">
+                {topic.description}
+              </p>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function M07DeskDarkRssBand({ content }: { content: M07Content }) {
+  return (
+    <section className="max-w-7xl mx-auto px-6 lg:px-12 pb-20">
+      <div className="rounded-[28px] bg-surface-container-high border border-outline-variant/20 p-8 lg:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+        <div className="max-w-2xl">
+          <p className="font-sans text-xs font-semibold tracking-wider text-tertiary uppercase mb-2">
+            {content.rssBandEyebrow}
+          </p>
+          <h2 className="font-sans font-bold text-2xl text-on-surface mb-2">
+            {content.rssBandHeading}
+          </h2>
+          <p className="font-sans text-sm text-on-surface-variant leading-relaxed">
+            {content.rssBandBody}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <a
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 rounded-pill bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold transition-all"
+            href={content.rssHref}
+          >
+            <span className="material-symbols-outlined text-[18px]">rss_feed</span>
+            <span>{content.rssBandPrimary}</span>
+          </a>
+          <Link
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-pill bg-surface-container hover:bg-surface-container-low text-on-surface text-sm font-medium border border-outline-variant/20 transition-colors"
+            href="/guide"
+          >
+            <span>{content.rssBandSecondary}</span>
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function M07DeskDarkFooter({ content, isVi }: { content: M07Content; isVi: boolean }) {
+  return (
+    <footer className="border-t border-outline-variant/15 bg-surface-container-low">
+      <div className="max-w-7xl mx-auto px-6 lg:px-12 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-on-surface-variant">
+        <span className="font-sans font-medium text-on-surface">
+          Sophia AI Factory · Blog
+        </span>
+        <div className="flex flex-wrap items-center gap-5 font-sans">
+          <Link className="hover:text-on-surface transition-colors" href="/">
+            {isVi ? 'Trang chủ' : 'Home'}
+          </Link>
+          <Link className="hover:text-on-surface transition-colors" href="/guide">
+            {isVi ? 'Tài liệu' : 'Docs'}
+          </Link>
+          <Link className="hover:text-on-surface transition-colors" href="/benchmarks">
+            {isVi ? 'Hiệu suất' : 'Benchmarks'}
+          </Link>
+          <a className="hover:text-on-surface transition-colors" href={content.rssHref}>
+            RSS
+          </a>
+        </div>
+      </div>
+    </footer>
+  );
+}
 
 export function M07GoldenDeskDark({
   content,
@@ -18,95 +227,12 @@ export function M07GoldenDeskDark({
       data-stitch-envelope="mkt-dark"
       data-stitch-variant="M07_DESK_DARK"
     >
-      <header className="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.35)]">
-        <div className="h-20 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-6">
-          <Link className="flex items-center gap-3 shrink-0" href="/">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              alt="Sophia AI Factory Logo"
-              className="h-8 w-auto object-contain"
-              src="/stitch/m01/logo-dark.png"
-            />
-            <div className="flex flex-col">
-              <span className="font-sans font-bold text-sm tracking-tight text-on-surface uppercase">
-                {content.brandTitle}
-              </span>
-              <span className="font-mono text-[10px] text-on-surface-variant tracking-wider uppercase leading-none">
-                {content.brandSubtitle}
-              </span>
-            </div>
-          </Link>
-
-          <nav
-            aria-label="Primary"
-            className="hidden lg:flex items-center gap-1 bg-surface-container/60 p-1.5 rounded-pill"
-          >
-            {content.navLinks.map((item) => (
-              <Link
-                key={item.id}
-                aria-current={item.active ? 'page' : undefined}
-                className={
-                  item.active
-                    ? 'min-h-[44px] inline-flex items-center px-4 py-2 rounded-pill text-sm font-semibold text-on-surface bg-surface-container-high transition-all'
-                    : 'min-h-[44px] inline-flex items-center px-4 py-2 rounded-pill text-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all'
-                }
-                href={item.href}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <div
-              aria-label="Language Selector"
-              className="inline-flex items-center bg-surface-container-low p-1 rounded-pill text-xs font-mono font-medium"
-              role="group"
-            >
-              <button
-                aria-pressed={isVi}
-                className={
-                  isVi
-                    ? 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill bg-surface-container-high text-on-surface'
-                    : 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill text-on-surface-variant hover:text-on-surface transition-colors'
-                }
-                onClick={() => onSwitchLocale('vi')}
-                type="button"
-              >
-                VI
-              </button>
-              <span className="text-on-surface-variant/40">|</span>
-              <button
-                aria-pressed={!isVi}
-                className={
-                  !isVi
-                    ? 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill bg-surface-container-high text-on-surface'
-                    : 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill text-on-surface-variant hover:text-on-surface transition-colors'
-                }
-                onClick={() => onSwitchLocale('en')}
-                type="button"
-              >
-                EN
-              </button>
-            </div>
-            <button
-              aria-label={isVi ? 'Đổi giao diện Sáng/Tối' : 'Toggle theme'}
-              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors"
-              data-testid="m07-theme-toggle"
-              onClick={onToggleTheme}
-              type="button"
-            >
-              <span className="material-symbols-outlined text-[20px]">light_mode</span>
-            </button>
-            <Link
-              className="hidden sm:inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-pill bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold transition-all shadow-sm"
-              href={content.studioLoginHref}
-            >
-              <span>{content.studioLoginLabel}</span>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <M07DeskDarkHeader
+        content={content}
+        isVi={isVi}
+        onSwitchLocale={onSwitchLocale}
+        onToggleTheme={onToggleTheme}
+      />
 
       <main className="w-full pt-20 bg-surface flex-1">
         <div className="relative w-full overflow-hidden">
@@ -207,45 +333,7 @@ export function M07GoldenDeskDark({
           )}
 
           {/* 4 CORE KNOWLEDGE TRACKS */}
-          <section className="max-w-7xl mx-auto px-6 lg:px-12 pb-14">
-            <div className="mb-6">
-              <p className="font-sans text-xs font-semibold tracking-wider text-tertiary uppercase mb-1.5">
-                {content.topicsEyebrow}
-              </p>
-              <h2 className="font-sans font-bold text-2xl text-on-surface">
-                {content.topicsHeading}
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {content.topics.map((topic) => (
-                <Link
-                  key={topic.id}
-                  className="group flex flex-col justify-between rounded-2xl bg-surface-container-low hover:bg-surface-container border border-outline-variant/15 hover:border-primary/35 p-5 transition-all"
-                  href={topic.href}
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <span className="w-10 h-10 rounded-xl bg-surface-container-high flex items-center justify-center text-primary">
-                        <span className="material-symbols-outlined text-[20px]">
-                          {topic.icon}
-                        </span>
-                      </span>
-                      <span className="font-mono text-[10px] font-semibold tracking-wider text-on-surface-variant uppercase">
-                        {topic.tag}
-                      </span>
-                    </div>
-                    <h3 className="font-sans font-semibold text-base text-on-surface group-hover:text-primary transition-colors mb-2">
-                      {topic.title}
-                    </h3>
-                    <p className="font-sans text-sm text-on-surface-variant leading-relaxed">
-                      {topic.description}
-                    </p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </section>
+          <M07DeskDarkTopicsSection content={content} />
 
           {/* ALL ARTICLES GRID */}
           <section className="max-w-7xl mx-auto px-6 lg:px-12 pb-16" id="articles">
@@ -296,60 +384,11 @@ export function M07GoldenDeskDark({
           </section>
 
           {/* RSS & DOCS CTA */}
-          <section className="max-w-7xl mx-auto px-6 lg:px-12 pb-20">
-            <div className="rounded-[28px] bg-surface-container-high border border-outline-variant/20 p-8 lg:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-              <div className="max-w-2xl">
-                <p className="font-sans text-xs font-semibold tracking-wider text-tertiary uppercase mb-2">
-                  {content.rssBandEyebrow}
-                </p>
-                <h2 className="font-sans font-bold text-2xl text-on-surface mb-2">
-                  {content.rssBandHeading}
-                </h2>
-                <p className="font-sans text-sm text-on-surface-variant leading-relaxed">
-                  {content.rssBandBody}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-3 shrink-0">
-                <a
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 rounded-pill bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold transition-all"
-                  href={content.rssHref}
-                >
-                  <span className="material-symbols-outlined text-[18px]">rss_feed</span>
-                  <span>{content.rssBandPrimary}</span>
-                </a>
-                <Link
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-pill bg-surface-container hover:bg-surface-container-low text-on-surface text-sm font-medium border border-outline-variant/20 transition-colors"
-                  href="/guide"
-                >
-                  <span>{content.rssBandSecondary}</span>
-                </Link>
-              </div>
-            </div>
-          </section>
+          <M07DeskDarkRssBand content={content} />
         </div>
       </main>
 
-      <footer className="border-t border-outline-variant/15 bg-surface-container-low">
-        <div className="max-w-7xl mx-auto px-6 lg:px-12 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-on-surface-variant">
-          <span className="font-sans font-medium text-on-surface">
-            Sophia AI Factory · Blog
-          </span>
-          <div className="flex flex-wrap items-center gap-5 font-sans">
-            <Link className="hover:text-on-surface transition-colors" href="/">
-              {isVi ? 'Trang chủ' : 'Home'}
-            </Link>
-            <Link className="hover:text-on-surface transition-colors" href="/guide">
-              {isVi ? 'Tài liệu' : 'Docs'}
-            </Link>
-            <Link className="hover:text-on-surface transition-colors" href="/benchmarks">
-              {isVi ? 'Hiệu suất' : 'Benchmarks'}
-            </Link>
-            <a className="hover:text-on-surface transition-colors" href={content.rssHref}>
-              RSS
-            </a>
-          </div>
-        </div>
-      </footer>
+      <M07DeskDarkFooter content={content} isVi={isVi} />
     </div>
   );
 }

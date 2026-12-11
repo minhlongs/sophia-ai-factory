@@ -27,6 +27,52 @@ import {
 } from './lease-candidate-sql';
 import { isInvalidTenantId } from './job-lookup-cancel';
 
+async function scanLaneForLease(
+  db: D1Database,
+  lane: QueueLane,
+  now: number,
+  trimmedOrgId: string,
+  workerId: string,
+  leasedUntil: number,
+  config: SchedulerConfig,
+): Promise<{ job: LeaseJobResult['job'] | null; throttled: number }> {
+  const rows = await fetchLaneCandidates(db, lane, now, trimmedOrgId);
+  if (rows.length === 0) {
+    return { job: null, throttled: 0 };
+  }
+
+  const orgIds = rows.map((r) => r.org_id);
+  const tenantActiveCounts = await getTenantsActiveRenderCounts(db, orgIds, now);
+  let throttled = 0;
+
+  for (const candidate of rows) {
+    const activeCount = tenantActiveCounts.get(candidate.org_id) ?? 0;
+    const tenantLimit = getTenantConcurrencyLimit(candidate.tier, config);
+
+    if (activeCount >= tenantLimit) {
+      throttled++;
+      continue;
+    }
+
+    const leasedJob = await tryAtomicLeaseCandidate(
+      db,
+      candidate,
+      workerId,
+      leasedUntil,
+      now,
+    );
+
+    if (leasedJob) {
+      logger.info(
+        `[gpu-scheduler] Worker ${workerId} leased job ${candidate.id} (lane=${lane}, score=${candidate.priority_score})`,
+      );
+      return { job: leasedJob, throttled };
+    }
+  }
+
+  return { job: null, throttled };
+}
+
 /**
  * Lease the next available job for a worker using atomic CAS and fair-share arbitration.
  * orgId is now required — missing tenant context rejects before data access.
@@ -57,53 +103,26 @@ export async function leaseNextJob(
   let throttledCount = 0;
 
   for (const lane of lanesToScan) {
-    const rows = await fetchLaneCandidates(db, lane, now, trimmedOrgId);
-    if (rows.length === 0) {
-      continue;
+    const outcome = await scanLaneForLease(
+      db,
+      lane,
+      now,
+      trimmedOrgId,
+      workerId,
+      leasedUntil,
+      config,
+    );
+    throttledCount += outcome.throttled;
+    if (outcome.job) {
+      return {
+        leased: true,
+        job: outcome.job,
+      };
     }
-
-    const orgIds = rows.map((r) => r.org_id);
-    const tenantActiveCounts = await getTenantsActiveRenderCounts(db, orgIds, now);
-
-    for (const candidate of rows) {
-      const activeCount = tenantActiveCounts.get(candidate.org_id) ?? 0;
-      const tenantLimit = getTenantConcurrencyLimit(candidate.tier, config);
-
-      if (activeCount >= tenantLimit) {
-        throttledCount++;
-        continue;
-      }
-
-      const leasedJob = await tryAtomicLeaseCandidate(
-        db,
-        candidate,
-        workerId,
-        leasedUntil,
-        now,
-      );
-
-      if (leasedJob) {
-        logger.info(
-          `[gpu-scheduler] Worker ${workerId} leased job ${candidate.id} (lane=${lane}, score=${candidate.priority_score})`,
-        );
-
-        return {
-          leased: true,
-          job: leasedJob,
-        };
-      }
-    }
-  }
-
-  if (throttledCount > 0) {
-    return {
-      leased: false,
-      reason: 'TENANT_CONCURRENCY_LIMIT',
-    };
   }
 
   return {
     leased: false,
-    reason: 'NO_JOBS',
+    reason: throttledCount > 0 ? 'TENANT_CONCURRENCY_LIMIT' : 'NO_JOBS',
   };
 }

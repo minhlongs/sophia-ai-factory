@@ -15,6 +15,109 @@ export interface CallOpenRouterOptions {
   readonly circuitKeyRef?: string
 }
 
+type OpenRouterRetryableError = Error & { retryable?: boolean }
+
+function recordOpenRouterSuccess(keyRef: string | undefined): void {
+  if (keyRef) recordSuccess('openrouter', keyRef)
+  else recordSuccess('openrouter')
+}
+
+function recordOpenRouterFailure(
+  kind: ReturnType<typeof classifyError>,
+  keyRef: string | undefined,
+): void {
+  if (keyRef) recordFailure('openrouter', kind, keyRef)
+  else recordFailure('openrouter', kind)
+}
+
+async function handleOpenRouterHttpError(
+  res: Response,
+  keyRef: string | undefined,
+  isFinalAttempt: boolean,
+): Promise<{ retry: true; error: OpenRouterRetryableError } | { retry: false; error: OpenRouterRetryableError }> {
+  const errorBody = await res.text().catch((err) => {
+    logger.warn('Failed to read OpenRouter error response', {
+      error: String(err),
+      context: 'callOpenRouter',
+    })
+    return ''
+  })
+
+  const error: OpenRouterRetryableError = new Error(`OpenRouter HTTP ${res.status}: ${errorBody.slice(0, 200)}`)
+
+  if (res.status === 401 || res.status === 402 || res.status === 403) {
+    // Customer BYOK key/credit rejections must not open the service circuit breaker.
+    if (!keyRef) recordFailure('openrouter', classifyHttpStatus(res.status))
+    error.retryable = false
+    return { retry: false, error }
+  }
+
+  if (res.status === 429) {
+    recordOpenRouterFailure(classifyHttpStatus(res.status), keyRef)
+    return { retry: !isFinalAttempt, error }
+  }
+
+  if (res.status >= 500) {
+    return { retry: !isFinalAttempt, error }
+  }
+
+  error.retryable = false
+  return { retry: false, error }
+}
+
+async function executeOpenRouterAttempt(params: {
+  apiKey: string
+  prompt: string
+  model: string
+  maxTokens: number
+  timeoutMs: number
+  referer: string
+  keyRef: string | undefined
+  isFinalAttempt: boolean
+}): Promise<{ ok: true; content: string } | { ok: false; error: OpenRouterRetryableError }> {
+  const controller = new AbortController()
+  // Match the multi-provider inference deadline, including response body consumption.
+  const timeout = setTimeout(() => controller.abort(new Error('OpenRouter request timed out')), params.timeoutMs)
+  try {
+    const res = await fetch(OPENROUTER_URL, {
+      signal: controller.signal,
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${params.apiKey}`,
+        'Content-Type': 'application/json',
+        'HTTP-Referer': params.referer,
+      },
+      body: JSON.stringify({
+        model: params.model,
+        messages: [{ role: 'user', content: params.prompt }],
+        max_tokens: params.maxTokens,
+        temperature: 0.3,
+      }),
+    })
+
+    if (res.ok) {
+      const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }
+      recordOpenRouterSuccess(params.keyRef)
+      return { ok: true, content: data.choices?.[0]?.message?.content ?? '' }
+    }
+
+    const handled = await handleOpenRouterHttpError(res, params.keyRef, params.isFinalAttempt)
+    if (!handled.retry) throw handled.error
+    return { ok: false, error: handled.error }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('Circuit breaker')) throw err
+    const typedErr = err as OpenRouterRetryableError
+    if (typedErr.retryable === false) throw err
+    if (params.isFinalAttempt) {
+      recordOpenRouterFailure(classifyError(typedErr), params.keyRef)
+      throw typedErr
+    }
+    return { ok: false, error: typedErr }
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
 export async function callOpenRouter(
   apiKey: string,
   prompt: string,
@@ -23,9 +126,7 @@ export async function callOpenRouter(
   options?: CallOpenRouterOptions,
 ): Promise<string> {
   const keyRef = options?.circuitKeyRef
-  const allowed = keyRef
-    ? shouldAllowRequest('openrouter', keyRef)
-    : shouldAllowRequest('openrouter')
+  const allowed = keyRef ? shouldAllowRequest('openrouter', keyRef) : shouldAllowRequest('openrouter')
   if (!allowed) {
     throw new Error('[OpenRouter] Circuit breaker open for openrouter')
   }
@@ -41,92 +142,18 @@ export async function callOpenRouter(
       await sleep(backoff + Math.random() * 500)
     }
 
-    const controller = new AbortController()
-    // Match the multi-provider inference deadline, including response body consumption.
-    const timeout = setTimeout(() => controller.abort(new Error('OpenRouter request timed out')), timeoutMs)
-    try {
-      const res = await fetch(OPENROUTER_URL, {
-        signal: controller.signal,
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-          'HTTP-Referer': referer,
-        },
-        body: JSON.stringify({
-          model,
-          messages: [{ role: 'user', content: prompt }],
-          max_tokens: maxTokens,
-          temperature: 0.3,
-        }),
-      })
-
-      if (res.ok) {
-        const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }
-        if (keyRef) {
-          recordSuccess('openrouter', keyRef)
-        } else {
-          recordSuccess('openrouter')
-        }
-        return data.choices?.[0]?.message?.content ?? ''
-      }
-
-      const errorBody = await res.text().catch((err) => {
-        logger.warn('Failed to read OpenRouter error response', {
-          error: String(err),
-          context: 'callOpenRouter',
-        })
-        return ''
-      })
-
-      lastError = new Error(`OpenRouter HTTP ${res.status}: ${errorBody.slice(0, 200)}`)
-
-      if (res.status === 401 || res.status === 402 || res.status === 403) {
-        // Customer BYOK key/credit rejections must not open the service circuit breaker.
-        if (!keyRef) {
-          recordFailure('openrouter', classifyHttpStatus(res.status))
-        }
-        ;(lastError as { retryable?: boolean }).retryable = false
-        throw lastError
-      }
-
-      if (res.status === 429) {
-        const kind = classifyHttpStatus(res.status)
-        if (keyRef) {
-          recordFailure('openrouter', kind, keyRef)
-        } else {
-          recordFailure('openrouter', kind)
-        }
-        if (attempt === maxRetries) throw lastError
-        continue
-      }
-
-      if (res.status >= 500) {
-        if (attempt === maxRetries) throw lastError
-        continue
-      }
-
-      ;(lastError as { retryable?: boolean }).retryable = false
-      throw lastError
-    } catch (err) {
-      if (err instanceof Error && err.message.includes('Circuit breaker')) throw err
-      const typedErr = err as Error & { retryable?: boolean }
-      if (typedErr.retryable === false) {
-        throw err
-      }
-      lastError = typedErr
-      if (attempt === maxRetries) {
-        const kind = classifyError(lastError)
-        if (keyRef) {
-          recordFailure('openrouter', kind, keyRef)
-        } else {
-          recordFailure('openrouter', kind)
-        }
-        throw lastError
-      }
-    } finally {
-      clearTimeout(timeout)
-    }
+    const result = await executeOpenRouterAttempt({
+      apiKey,
+      prompt,
+      model,
+      maxTokens,
+      timeoutMs,
+      referer,
+      keyRef,
+      isFinalAttempt: attempt === maxRetries,
+    })
+    if (result.ok) return result.content
+    lastError = result.error
   }
 
   throw lastError ?? new Error('Unknown error')

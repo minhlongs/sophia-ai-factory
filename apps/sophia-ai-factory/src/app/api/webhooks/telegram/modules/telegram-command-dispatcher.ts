@@ -23,60 +23,70 @@ import {
   handleConciergeStart,
 } from '@/tree/telegram/handlers/concierge-handler';
 
+const EXACT_COMMAND_HANDLERS = new Map<string, (chatId: string) => Promise<void>>([
+  ['/help', handleHelp],
+  ['/subscribe', handleSubscribe],
+  ['/discover', handleDiscover],
+  ['/confirm', handleConfirmCommand],
+  ['/cancel', (chatId) => TelegramFSM.clearContext(chatId)],
+  ['/analytics', handleAnalytics],
+  ['/results', handleResults],
+]);
+
+const NICHE_VIDEO_PREFIXES = ['/niche_video', '/saas_video', '/crypto_video'] as const;
+
+async function handleCampaignCommand(chatId: string, arg: string): Promise<void> {
+  if (arg === 'list') {
+    await handleCampaignList(chatId);
+  } else if (arg.startsWith('cancel ')) {
+    await handleCampaignCancel(chatId, arg.replace('cancel ', '').trim());
+  } else if (arg === 'cancel') {
+    await sendTelegramMessage(
+      chatId,
+      '⚠️ Usage: /campaign cancel <campaign_id>\n\nGet campaign IDs with: /campaign list',
+    );
+  } else {
+    await handleCampaignFsm(chatId, arg);
+  }
+}
+
 export async function dispatchTelegramCommand(chatId: string, text: string): Promise<void> {
+  const exactHandler = EXACT_COMMAND_HANDLERS.get(text);
+  if (exactHandler) {
+    await exactHandler(chatId);
+    return;
+  }
+
   if (text.startsWith('/start concierge_')) {
-    const slug = text.slice('/start concierge_'.length).trim();
-    await handleConciergeStart(chatId, slug);
-  } else if (text === '/ask' || text.startsWith('/ask ')) {
-    const query = text.replace('/ask', '').trim();
-    await handleConciergeAsk(chatId, query);
-  } else if (text === '/start' || text.startsWith('/start ')) {
+    await handleConciergeStart(chatId, text.slice('/start concierge_'.length).trim());
+    return;
+  }
+  if (text === '/ask' || text.startsWith('/ask ')) {
+    await handleConciergeAsk(chatId, text.replace('/ask', '').trim());
+    return;
+  }
+  if (text === '/start' || text.startsWith('/start ')) {
     await handleStart(chatId);
-  } else if (text === '/help') {
-    await handleHelp(chatId);
-  } else if (text === '/subscribe') {
-    await handleSubscribe(chatId);
-  } else if (text === '/discover') {
-    await handleDiscover(chatId);
-  } else if (text.startsWith('/email')) {
-    const email = text.replace('/email', '').trim();
-    await handleEmail(chatId, email);
-  } else if (text.startsWith('/campaign')) {
-    const arg = text.replace('/campaign', '').trim();
-    if (arg === 'list') {
-      await handleCampaignList(chatId);
-    } else if (arg.startsWith('cancel ')) {
-      const id = arg.replace('cancel ', '').trim();
-      await handleCampaignCancel(chatId, id);
-    } else if (arg === 'cancel') {
-      await sendTelegramMessage(
-        chatId,
-        '⚠️ Usage: /campaign cancel <campaign_id>\n\nGet campaign IDs with: /campaign list',
-      );
-    } else {
-      await handleCampaignFsm(chatId, arg);
-    }
-  } else if (text === '/confirm') {
-    await handleConfirmCommand(chatId);
-  } else if (text === '/cancel') {
-    await TelegramFSM.clearContext(chatId);
-  } else if (
-    text.startsWith('/niche_video') ||
-    text.startsWith('/saas_video') ||
-    text.startsWith('/crypto_video')
-  ) {
-    const parts = text.split(' ');
-    const cmd = parts[0];
-    const args = text.slice(cmd.length).trim();
-    await handleNicheVideoTelegramCommand(chatId, cmd, args, `tg_${chatId}`);
-  } else if (text === '/status' || text.startsWith('/status ')) {
-    const arg = text.slice(7).trim();
-    await handleStatus(chatId, arg || undefined);
-  } else if (text === '/analytics') {
-    await handleAnalytics(chatId);
-  } else if (text === '/payout' || text.startsWith('/payout ')) {
+    return;
+  }
+  if (text.startsWith('/email')) {
+    await handleEmail(chatId, text.replace('/email', '').trim());
+    return;
+  }
+  if (text.startsWith('/campaign')) {
+    await handleCampaignCommand(chatId, text.replace('/campaign', '').trim());
+    return;
+  }
+  if (NICHE_VIDEO_PREFIXES.some((prefix) => text.startsWith(prefix))) {
+    const cmd = text.split(' ')[0];
+    await handleNicheVideoTelegramCommand(chatId, cmd, text.slice(cmd.length).trim(), `tg_${chatId}`);
+    return;
+  }
+  if (text === '/status' || text.startsWith('/status ')) {
+    await handleStatus(chatId, text.slice(7).trim() || undefined);
+    return;
+  }
+  if (text === '/payout' || text.startsWith('/payout ')) {
     await handlePayout(chatId);
-  } else if (text === '/results') {
-    await handleResults(chatId);
   }
 }

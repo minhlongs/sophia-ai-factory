@@ -110,6 +110,78 @@ export function parseScriptJsonFromLlm(rawContent: string): unknown {
   throw new Error('Invalid JSON from LLM');
 }
 
+function requireNonEmptyString(value: unknown, errorMessage: string): string {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw new InvalidScriptStructureError(errorMessage);
+  }
+  return value.trim();
+}
+
+function requirePositiveFinite(value: unknown, errorMessage: string): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    throw new InvalidScriptStructureError(errorMessage);
+  }
+  return value;
+}
+
+function parseOptionalSceneTitle(rawSceneTitle: unknown, index: number): string | undefined {
+  if (rawSceneTitle === undefined || rawSceneTitle === null) return undefined;
+  if (typeof rawSceneTitle !== 'string') {
+    throw new InvalidScriptStructureError(`scene[${index}].title must be a string when provided`);
+  }
+  const trimmed = rawSceneTitle.trim();
+  if (trimmed.length > 200) {
+    throw new InvalidScriptStructureError(`scene[${index}].title must not exceed 200 characters`);
+  }
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function validateScriptScene(rawScene: unknown, index: number): ScriptOutput['scenes'][number] {
+  if (!rawScene || typeof rawScene !== 'object') {
+    throw new InvalidScriptStructureError(`scene[${index}] must be an object`);
+  }
+  const scene = rawScene as Record<string, unknown>;
+
+  const sceneNumber = scene.scene_number;
+  if (typeof sceneNumber !== 'number' || !Number.isInteger(sceneNumber) || sceneNumber < 1) {
+    throw new InvalidScriptStructureError(`scene[${index}].scene_number must be an integer >= 1`);
+  }
+
+  const visualDescription = requireNonEmptyString(
+    scene.visual_description,
+    `scene[${index}].visual_description must be a non-empty string`,
+  );
+  const narration = requireNonEmptyString(
+    scene.narration,
+    `scene[${index}].narration must be a non-empty string`,
+  );
+  const durationEstimate = requirePositiveFinite(
+    scene.duration_estimate,
+    `scene[${index}].duration_estimate must be a positive finite number`,
+  );
+  const optionalSceneTitle = parseOptionalSceneTitle(scene.title, index);
+
+  return {
+    scene_number: sceneNumber,
+    ...(optionalSceneTitle ? { title: optionalSceneTitle } : {}),
+    visual_description: visualDescription,
+    narration,
+    duration_estimate: durationEstimate,
+  };
+}
+
+function validateTargetDurationBounds(totalDuration: number, targetDurationSec: number | undefined): void {
+  if (targetDurationSec === undefined) return;
+  const target = requirePositiveFinite(targetDurationSec, 'targetDurationSec must be a positive finite number');
+  const minDuration = Math.max(5, target * 0.5);
+  const maxDuration = target * 1.5;
+  if (totalDuration < minDuration || totalDuration > maxDuration) {
+    throw new InvalidScriptStructureError(
+      `total_duration (${totalDuration}s) is outside allowed range ${minDuration}-${maxDuration}s for target ${target}s`,
+    );
+  }
+}
+
 export function validateParsedScriptStructure(
   parsed: unknown,
   options?: ValidateScriptOptions,
@@ -119,10 +191,7 @@ export function validateParsedScriptStructure(
   }
 
   const candidate = parsed as Record<string, unknown>;
-  const rawTitle = candidate.title;
-  if (typeof rawTitle !== 'string' || rawTitle.trim().length === 0) {
-    throw new InvalidScriptStructureError('title must be a non-empty string');
-  }
+  const title = requireNonEmptyString(candidate.title, 'title must be a non-empty string');
 
   const minScenes = options?.minScenes ?? 1;
   if (!Array.isArray(candidate.scenes) || candidate.scenes.length < minScenes) {
@@ -131,105 +200,17 @@ export function validateParsedScriptStructure(
     );
   }
 
-  const validatedScenes: ScriptOutput['scenes'] = [];
-
-  for (let i = 0; i < candidate.scenes.length; i++) {
-    const rawScene = candidate.scenes[i];
-    if (!rawScene || typeof rawScene !== 'object') {
-      throw new InvalidScriptStructureError(`scene[${i}] must be an object`);
-    }
-    const scene = rawScene as Record<string, unknown>;
-
-    const sceneNumber = scene.scene_number;
-    if (
-      typeof sceneNumber !== 'number' ||
-      !Number.isFinite(sceneNumber) ||
-      !Number.isInteger(sceneNumber) ||
-      sceneNumber < 1
-    ) {
-      throw new InvalidScriptStructureError(
-        `scene[${i}].scene_number must be an integer >= 1`,
-      );
-    }
-
-    const visualDescription = scene.visual_description;
-    if (typeof visualDescription !== 'string' || visualDescription.trim().length === 0) {
-      throw new InvalidScriptStructureError(
-        `scene[${i}].visual_description must be a non-empty string`,
-      );
-    }
-
-    const narration = scene.narration;
-    if (typeof narration !== 'string' || narration.trim().length === 0) {
-      throw new InvalidScriptStructureError(
-        `scene[${i}].narration must be a non-empty string`,
-      );
-    }
-
-    const durationEstimate = scene.duration_estimate;
-    if (
-      typeof durationEstimate !== 'number' ||
-      !Number.isFinite(durationEstimate) ||
-      durationEstimate <= 0
-    ) {
-      throw new InvalidScriptStructureError(
-        `scene[${i}].duration_estimate must be a positive finite number`,
-      );
-    }
-
-    const rawSceneTitle = scene.title;
-    let optionalSceneTitle: string | undefined;
-    if (rawSceneTitle !== undefined && rawSceneTitle !== null) {
-      if (typeof rawSceneTitle !== 'string') {
-        throw new InvalidScriptStructureError(`scene[${i}].title must be a string when provided`);
-      }
-      const trimmedSceneTitle = rawSceneTitle.trim();
-      if (trimmedSceneTitle.length > 200) {
-        throw new InvalidScriptStructureError(`scene[${i}].title must not exceed 200 characters`);
-      }
-      if (trimmedSceneTitle.length > 0) {
-        optionalSceneTitle = trimmedSceneTitle;
-      }
-    }
-
-    validatedScenes.push({
-      scene_number: sceneNumber,
-      ...(optionalSceneTitle ? { title: optionalSceneTitle } : {}),
-      visual_description: visualDescription.trim(),
-      narration: narration.trim(),
-      duration_estimate: durationEstimate,
-    });
-  }
-
-  const rawTotalDuration = candidate.total_duration;
-  if (
-    typeof rawTotalDuration !== 'number' ||
-    !Number.isFinite(rawTotalDuration) ||
-    rawTotalDuration <= 0
-  ) {
-    throw new InvalidScriptStructureError(
-      'total_duration must be a positive finite number',
-    );
-  }
-
-  if (options?.targetDurationSec !== undefined) {
-    const target = options.targetDurationSec;
-    if (typeof target !== 'number' || !Number.isFinite(target) || target <= 0) {
-      throw new InvalidScriptStructureError('targetDurationSec must be a positive finite number');
-    }
-    const minDuration = Math.max(5, target * 0.5);
-    const maxDuration = target * 1.5;
-    if (rawTotalDuration < minDuration || rawTotalDuration > maxDuration) {
-      throw new InvalidScriptStructureError(
-        `total_duration (${rawTotalDuration}s) is outside allowed range ${minDuration}-${maxDuration}s for target ${target}s`,
-      );
-    }
-  }
+  const validatedScenes = candidate.scenes.map((rawScene, index) => validateScriptScene(rawScene, index));
+  const totalDuration = requirePositiveFinite(
+    candidate.total_duration,
+    'total_duration must be a positive finite number',
+  );
+  validateTargetDurationBounds(totalDuration, options?.targetDurationSec);
 
   return {
-    title: rawTitle.trim(),
+    title,
     scenes: validatedScenes,
-    total_duration: rawTotalDuration,
+    total_duration: totalDuration,
   };
 }
 

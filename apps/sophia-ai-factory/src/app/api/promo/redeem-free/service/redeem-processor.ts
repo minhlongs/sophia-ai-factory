@@ -18,24 +18,62 @@ import { redeemFreeSchema } from './types';
 import { findOrResolveUser } from './user-resolver';
 import { dispatchHandoverNotifications } from './handover-dispatcher';
 
+async function resolveOrCreateRedeemUser(
+  request: Request,
+  email: string,
+  fullName?: string,
+): Promise<{ userId: string } | NextResponse> {
+  const resolved = await findOrResolveUser(request, email);
+  if (resolved.userId && !resolved.sessionEmailVerified) {
+    return NextResponse.json(
+      { error: 'email_not_verified', hint: 'Please verify your email before redeeming the FREE100 code.' },
+      { status: 403 }
+    );
+  }
+  if (resolved.userId) {
+    return { userId: resolved.userId };
+  }
+  try {
+    const db = await getD1();
+    if (!db) {
+      throw new Error('D1 unavailable');
+    }
+    const resolvedName = fullName?.trim() || email.split('@')[0];
+    const userId = await createCustomerUser(db, email, resolvedName);
+    logger.info('[RedeemFree] Auto-created customer user', { userId, email });
+    return { userId };
+  } catch (err) {
+    logger.error('[RedeemFree] Auto-create user failed', err instanceof Error ? err : undefined);
+    return NextResponse.json(
+      { error: 'user_create_failed', hint: 'Email may already exist. Try logging in first.' },
+      { status: 500 }
+    );
+  }
+}
+
+async function parseRedeemBody(request: Request) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'invalid_json' }, { status: 400 });
+  }
+  const parsed = redeemFreeSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: 'Invalid input', details: parsed.error.flatten() },
+      { status: 400 }
+    );
+  }
+  return parsed.data;
+}
+
 export async function processRedeemFreeRequest(request: Request): Promise<NextResponse> {
   try {
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return NextResponse.json({ error: 'invalid_json' }, { status: 400 });
-    }
-    const parsed = redeemFreeSchema.safeParse(body);
+    const input = await parseRedeemBody(request);
+    if (input instanceof NextResponse) return input;
 
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: 'Invalid input', details: parsed.error.flatten() },
-        { status: 400 }
-      );
-    }
-
-    const { code, email, fullName, agencyType, tier, locale } = parsed.data;
+    const { code, email, fullName, agencyType, tier, locale } = input;
 
     if (isPilotInviteOnlyEnabled() && !isEmailAllowedForPilot(email)) {
       return NextResponse.json(
@@ -60,34 +98,9 @@ export async function processRedeemFreeRequest(request: Request): Promise<NextRe
       );
     }
 
-    const resolved = await findOrResolveUser(request, email);
-    let userId = resolved.userId;
-
-    if (userId && !resolved.sessionEmailVerified) {
-      return NextResponse.json(
-        { error: 'email_not_verified', hint: 'Please verify your email before redeeming the FREE100 code.' },
-        { status: 403 }
-      );
-    }
-
-    if (!userId) {
-      try {
-        const _db = await getD1();
-        if (!_db) {
-          throw new Error('D1 unavailable');
-        }
-        const db = _db;
-        const resolvedName = fullName?.trim() || email.split('@')[0];
-        userId = await createCustomerUser(db, email, resolvedName);
-        logger.info('[RedeemFree] Auto-created customer user', { userId, email });
-      } catch (err) {
-        logger.error('[RedeemFree] Auto-create user failed', err instanceof Error ? err : undefined);
-        return NextResponse.json(
-          { error: 'user_create_failed', hint: 'Email may already exist. Try logging in first.' },
-          { status: 500 }
-        );
-      }
-    }
+    const userResult = await resolveOrCreateRedeemUser(request, email, fullName);
+    if (userResult instanceof NextResponse) return userResult;
+    const { userId } = userResult;
 
     const result = await applyPromoCode({
       code,

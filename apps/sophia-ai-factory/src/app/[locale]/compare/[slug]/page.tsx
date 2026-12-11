@@ -90,34 +90,35 @@ function parseComparisonPair(slug: string): readonly [string, string] {
   return [cap(left), cap(right)] as const;
 }
 
-export default async function ProgrammaticComparisonPage({
-  params,
-}: {
-  params: Promise<{ locale: string; slug: string }>;
-}) {
-  const { locale, slug } = await params;
-  const isVi = locale === 'vi';
-  const cleanSlug = slug.toLowerCase().replace(/[^a-z0-9-]/g, '');
-  const curated = Object.hasOwn(CURATED_COMPARISONS, cleanSlug) ? CURATED_COMPARISONS[cleanSlug] : undefined;
+function resolveComparisonContent(cleanSlug: string, isVi: boolean) {
+  const curated = Object.hasOwn(CURATED_COMPARISONS, cleanSlug)
+    ? CURATED_COMPARISONS[cleanSlug]
+    : undefined;
+
+  if (curated) {
+    return {
+      heading: isVi ? curated.h1Vi : curated.h1En,
+      faqQ: isVi ? curated.faqQVi : curated.faqQEn,
+      faqA: isVi ? curated.faqAVi : curated.faqAEn,
+      tldr: isVi ? curated.tldrVi : curated.tldrEn,
+    };
+  }
+
   const [toolA, toolB] = parseComparisonPair(cleanSlug);
-
-  const heading = curated ? (isVi ? curated.h1Vi : curated.h1En) : `${toolA} vs ${toolB}`;
-  const faqQ = curated
-    ? isVi
-      ? curated.faqQVi
-      : curated.faqQEn
-    : isVi
+  return {
+    heading: `${toolA} vs ${toolB}`,
+    faqQ: isVi
       ? `${toolA} hay ${toolB} tối ưu phí hơn trong năm 2026?`
-      : `Which offers better fee efficiency in 2026: ${toolA} or ${toolB}?`;
-  const faqA = curated
-    ? isVi
-      ? curated.faqAVi
-      : curated.faqAEn
-    : isVi
+      : `Which offers better fee efficiency in 2026: ${toolA} or ${toolB}?`,
+    faqA: isVi
       ? `Cả ${toolA} và ${toolB} đều hỗ trợ cấu trúc phí theo bậc; hãy kiểm tra biểu phí thực tế và mức hoàn phí (rebate) tại cổng Sophia Hub trước khi đăng ký.`
-      : `Both ${toolA} and ${toolB} use tiered fee schedules; compare verified maker/taker rebates on Sophia Hub before signing up.`;
+      : `Both ${toolA} and ${toolB} use tiered fee schedules; compare verified maker/taker rebates on Sophia Hub before signing up.`,
+    tldr: null as readonly string[] | null,
+  };
+}
 
-  const jsonLdGraph = {
+function buildComparisonJsonLd(heading: string, faqQ: string, faqA: string) {
+  return {
     '@context': 'https://schema.org',
     '@graph': [
       {
@@ -138,6 +139,18 @@ export default async function ProgrammaticComparisonPage({
       },
     ],
   };
+}
+
+export default async function ProgrammaticComparisonPage({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>;
+}) {
+  const { locale, slug } = await params;
+  const isVi = locale === 'vi';
+  const cleanSlug = slug.toLowerCase().replace(/[^a-z0-9-]/g, '');
+  const { heading, faqQ, faqA, tldr } = resolveComparisonContent(cleanSlug, isVi);
+  const jsonLdGraph = buildComparisonJsonLd(heading, faqQ, faqA);
 
   return (
     <main className="min-h-screen bg-background text-foreground px-4 py-10">
@@ -158,13 +171,13 @@ export default async function ProgrammaticComparisonPage({
           </p>
         </header>
 
-        {curated ? (
+        {tldr ? (
           <section className="md3-surface-card p-6 space-y-3">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-primary-text">
               {isVi ? 'Tóm Tắt Nhanh (TL;DR)' : 'Executive Summary (TL;DR)'}
             </h2>
             <ul className="space-y-2.5 text-sm leading-relaxed text-foreground">
-              {(isVi ? curated.tldrVi : curated.tldrEn).map((bullet, idx) => (
+              {tldr.map((bullet, idx) => (
                 <li key={idx} className="flex gap-2.5">
                   <span aria-hidden="true" className="font-bold text-primary-text">•</span>
                   <span>{bullet}</span>

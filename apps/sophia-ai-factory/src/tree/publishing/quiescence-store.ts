@@ -126,6 +126,34 @@ export async function getAuthoritativePublishingQuiescenceState(
   }
 }
 
+async function readQuiescenceFromKv(
+  now: number,
+  activeOps: number,
+): Promise<PublishingQuiescenceState | null> {
+  const kv = getKv();
+  if (!kv) return null;
+  try {
+    const kvVal = await kv.get(QUIESCENCE_KV_KEY);
+    if (kvVal === 'true' || kvVal === 'false') {
+      const active = kvVal === 'true';
+      const status: PublishingQuiescenceStatus = active ? 'active' : 'inactive';
+      cachedState = { active, cachedAtMs: now };
+      return {
+        active,
+        known: true,
+        status,
+        source: 'kv',
+        phase: resolvePhase(status, activeOps),
+      };
+    }
+  } catch (err) {
+    logger.warn('[quiescence-store] KV read failed, falling back to D1', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+  return null;
+}
+
 /**
  * Reads the current publishing quiescence state.
  * Defaults to authoritative D1 reads (`authoritative: true`).
@@ -153,27 +181,9 @@ export async function getPublishingQuiescenceState(
     };
   }
 
-  const kv = getKv();
-  if (kv) {
-    try {
-      const kvVal = await kv.get(QUIESCENCE_KV_KEY);
-      if (kvVal === 'true' || kvVal === 'false') {
-        const active = kvVal === 'true';
-        const status: PublishingQuiescenceStatus = active ? 'active' : 'inactive';
-        cachedState = { active, cachedAtMs: now };
-        return {
-          active,
-          known: true,
-          status,
-          source: 'kv',
-          phase: resolvePhase(status, activeOps),
-        };
-      }
-    } catch (err) {
-      logger.warn('[quiescence-store] KV read failed, falling back to D1', {
-        error: err instanceof Error ? err.message : String(err),
-      });
-    }
+  const kvState = await readQuiescenceFromKv(now, activeOps);
+  if (kvState) {
+    return kvState;
   }
 
   return getAuthoritativePublishingQuiescenceState({ activeOperationsCount: activeOps });

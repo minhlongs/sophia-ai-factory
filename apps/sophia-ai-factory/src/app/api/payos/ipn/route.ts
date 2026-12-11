@@ -17,6 +17,35 @@ import {
   activatePayOsTier,
 } from './modules';
 
+async function safeReleaseEventLock(
+  d1: D1Database,
+  eventId: string,
+  lockCreatedAt: string,
+  orderCode: string | number,
+  context: string,
+): Promise<void> {
+  try {
+    await releaseEventLock(d1, eventId, lockCreatedAt);
+  } catch (delErr) {
+    logger.warn(`[PayOS IPN] Failed to release lock ${context}`, { orderCode, error: String(delErr) });
+  }
+}
+
+function mapEventLockRejection(
+  lock: Awaited<ReturnType<typeof acquireEventLock>>,
+): NextResponse | null {
+  if (lock.status === 'already_processed') {
+    return NextResponse.json({ received: true, note: 'Already processed' });
+  }
+  if (lock.status === 'already_processing') {
+    return NextResponse.json({ error: 'Already processing' }, { status: 409 });
+  }
+  if (lock.status === 'error') {
+    return NextResponse.json({ error: lock.message }, { status: lock.statusCode });
+  }
+  return null;
+}
+
 export async function POST(request: NextRequest) {
   const payosActive = process.env.FEATURE_PAYOS !== undefined ? isPayOsEnabled() : FEATURE_PAYOS;
   if (!payosActive) {
@@ -59,14 +88,9 @@ export async function POST(request: NextRequest) {
   if (identity.order.status !== 'pending') return NextResponse.json({ received: true, duplicate: true });
 
   const lock = await acquireEventLock(d1, eventId, orderCode, success, amount, bodyJson);
-  if (lock.status === 'already_processed') {
-    return NextResponse.json({ received: true, note: 'Already processed' });
-  }
-  if (lock.status === 'already_processing') {
-    return NextResponse.json({ error: 'Already processing' }, { status: 409 });
-  }
-  if (lock.status === 'error') {
-    return NextResponse.json({ error: lock.message }, { status: lock.statusCode });
+  const lockRejection = mapEventLockRejection(lock);
+  if (lockRejection || lock.status !== 'won_lock') {
+    return lockRejection ?? NextResponse.json({ error: 'Lock unavailable' }, { status: 409 });
   }
 
   try {
@@ -86,22 +110,14 @@ export async function POST(request: NextRequest) {
     });
 
     if (!activation.ok) {
-      try {
-        await releaseEventLock(d1, eventId, lock.lockCreatedAt);
-      } catch (delErr) {
-        logger.warn('[PayOS IPN] Failed to release lock on rejected activation', { orderCode, error: String(delErr) });
-      }
+      await safeReleaseEventLock(d1, eventId, lock.lockCreatedAt, orderCode, 'on rejected activation');
       return NextResponse.json({ error: activation.error }, { status: activation.status });
     }
     return NextResponse.json({ received: true });
   } catch (err) {
     const errorObj = err instanceof Error ? err : new Error(String(err));
     logger.error('[PayOS IPN] Processing failed', errorObj, { orderCode });
-    try {
-      await releaseEventLock(d1, eventId, lock.lockCreatedAt);
-    } catch (delErr) {
-      logger.warn('[PayOS IPN] Failed to release lock on failure', { orderCode, error: String(delErr) });
-    }
+    await safeReleaseEventLock(d1, eventId, lock.lockCreatedAt, orderCode, 'on failure');
     return NextResponse.json({ error: 'Internal processing error' }, { status: 500 });
   }
 }

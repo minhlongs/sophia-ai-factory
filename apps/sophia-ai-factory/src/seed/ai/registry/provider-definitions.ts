@@ -11,6 +11,28 @@ import type { RegistryEntry, HealthyProviderRecord } from './types';
 
 export const DEFAULT_FALLBACK_ORDER: ProviderId[] = ['openrouter', 'anthropic', 'elevenlabs'];
 
+function appendCertifiedProvider(
+  chain: HealthyProviderRecord[],
+  entries: Map<ProviderId, RegistryEntry>,
+  id: ProviderId,
+  label: string,
+): void {
+  const entry = entries.get(id);
+  if (!entry) return;
+  const health = entry.health.getHealth();
+  if (!health.healthy) return;
+
+  if (isCertificationBlocking(id)) {
+    logger.warn(`[ProviderRegistry] ${label} blocked by certification — excluded from chain`, undefined, {
+      providerId: id,
+      certState: getCertification(id).state,
+    });
+    return;
+  }
+
+  chain.push({ id, provider: entry.provider, health });
+}
+
 /**
  * Resolves a healthy, certified fallback chain starting with the preferred provider.
  */
@@ -23,48 +45,19 @@ export function buildFallbackChain(
   const chain: HealthyProviderRecord[] = [];
 
   // 1. Preferred provider first (if registered, healthy, and certified).
-  const preferredEntry = entries.get(preferred);
-  if (preferredEntry) {
-    const health = preferredEntry.health.getHealth();
-    if (health.healthy && isCertificationBlocking(preferred)) {
-      logger.warn('[ProviderRegistry] Preferred provider blocked by certification — excluded from chain', undefined, {
-        providerId: preferred,
-        certState: getCertification(preferred).state,
-      });
-    } else if (health.healthy) {
-      chain.push({ id: preferred, provider: preferredEntry.provider, health });
-    }
-  }
+  appendCertifiedProvider(chain, entries, preferred, 'Preferred provider');
 
   // 2. Global fallback order (skip preferred — already handled).
   for (const id of fallbackOrder) {
-    if (id === preferred) continue;
-    const entry = entries.get(id);
-    if (!entry) continue;
-    const health = entry.health.getHealth();
-    if (health.healthy && isCertificationBlocking(id)) {
-      logger.warn('[ProviderRegistry] Provider blocked by certification — excluded from chain', undefined, {
-        providerId: id,
-        certState: getCertification(id).state,
-      });
-    } else if (health.healthy) {
-      chain.push({ id, provider: entry.provider, health });
+    if (id !== preferred) {
+      appendCertifiedProvider(chain, entries, id, 'Provider');
     }
   }
 
   // 3. Tenant-specific alternates (not in fallback order).
   for (const id of alternates) {
-    if (fallbackOrder.includes(id)) continue; // already handled
-    const entry = entries.get(id);
-    if (!entry) continue;
-    const health = entry.health.getHealth();
-    if (health.healthy && isCertificationBlocking(id)) {
-      logger.warn('[ProviderRegistry] Alternate provider blocked by certification — excluded from chain', undefined, {
-        providerId: id,
-        certState: getCertification(id).state,
-      });
-    } else if (health.healthy) {
-      chain.push({ id, provider: entry.provider, health });
+    if (!fallbackOrder.includes(id)) {
+      appendCertifiedProvider(chain, entries, id, 'Alternate provider');
     }
   }
 

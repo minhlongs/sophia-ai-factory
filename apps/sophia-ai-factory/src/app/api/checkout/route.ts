@@ -71,6 +71,30 @@ async function handlePilotOfflineCheckout(
   });
 }
 
+function resolveValidatedPeriod(tier: Tier, rawPeriod: string | undefined): PendingOrderPeriod | NextResponse {
+  const period = (rawPeriod ?? derivePeriod(tier)) as PendingOrderPeriod;
+  try {
+    assertPeriodAllowed(tier, period);
+    return period;
+  } catch (err) {
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'Invalid period' }, { status: 400 });
+  }
+}
+
+async function authenticateCheckoutRequest(request: NextRequest): Promise<string | NextResponse> {
+  const userId = await getUserId(request);
+  if (!userId) {
+    return NextResponse.json(
+      { error: 'Login required before checkout. Please sign in first.', redirectTo: `/vi/login?next=${encodeURIComponent('/vi/pricing')}` },
+      { status: 401 },
+    );
+  }
+  if (!verifyCsrfToken(request)) {
+    return NextResponse.json({ error: 'CSRF token missing or invalid' }, { status: 403 });
+  }
+  return userId;
+}
+
 export const POST = withRateLimit(async function POST(request: NextRequest) {
   try {
     const body: unknown = await request.json();
@@ -94,23 +118,12 @@ export const POST = withRateLimit(async function POST(request: NextRequest) {
       return NextResponse.json({ error: `Unknown tier: ${tier}` }, { status: 400 });
     }
 
-    const userId = await getUserId(request);
-    if (!userId) {
-      return NextResponse.json(
-        { error: 'Login required before checkout. Please sign in first.', redirectTo: `/vi/login?next=${encodeURIComponent('/vi/pricing')}` },
-        { status: 401 },
-      );
-    }
-    if (!verifyCsrfToken(request)) {
-      return NextResponse.json({ error: 'CSRF token missing or invalid' }, { status: 403 });
-    }
+    const authResult = await authenticateCheckoutRequest(request);
+    if (authResult instanceof NextResponse) return authResult;
+    const userId = authResult;
 
-    const period = (rawPeriod ?? derivePeriod(tier)) as PendingOrderPeriod;
-    try {
-      assertPeriodAllowed(tier, period);
-    } catch (err) {
-      return NextResponse.json({ error: err instanceof Error ? err.message : 'Invalid period' }, { status: 400 });
-    }
+    const period = resolveValidatedPeriod(tier, rawPeriod);
+    if (period instanceof NextResponse) return period;
 
     if (period === 'pilot_14d') {
       return await handlePilotOfflineCheckout(body, { userId, tier, promoCode, customerEmail });

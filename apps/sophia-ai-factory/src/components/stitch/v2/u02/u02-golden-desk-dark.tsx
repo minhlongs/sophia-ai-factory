@@ -3,6 +3,113 @@
 import { Link } from '@/navigation';
 import type { U02GoldenViewProps } from './u02-contract';
 
+interface U02DeskDarkHeaderProps {
+  content: U02GoldenViewProps['content'];
+  isVi: boolean;
+  onSwitchLocale: U02GoldenViewProps['onSwitchLocale'];
+  onToggleTheme: U02GoldenViewProps['onToggleTheme'];
+}
+
+function U02DeskDarkHeader({
+  content,
+  isVi,
+  onSwitchLocale,
+  onToggleTheme,
+}: U02DeskDarkHeaderProps) {
+  return (
+    <header className="fixed top-0 left-0 right-0 z-50 bg-surface-container-lowest/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.35)]">
+      <div className="h-16 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-6">
+          <Link className="flex items-center gap-2.5 shrink-0" href="/">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              alt="Sophia AI Factory Logo"
+              className="h-8 w-auto object-contain"
+              src="/stitch/m01/logo-dark.png"
+            />
+            <span className="font-headline text-lg text-on-surface font-semibold tracking-tight">
+              {content.brandTitle}
+            </span>
+          </Link>
+          <div className="hidden xl:flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-low">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-secondary" />
+            </span>
+            <span className="font-mono text-[11px] text-on-surface-variant">
+              {content.statusLabel}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <nav
+            aria-label="Primary"
+            className="hidden md:flex items-center gap-1 p-1 rounded-full bg-surface-container-low"
+          >
+            {content.navLinks.map((item) => (
+              <Link
+                key={item.id}
+                className="px-4 py-1.5 rounded-full text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
+                href={item.href}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div
+            aria-label="Language Selector"
+            className="flex items-center gap-1 bg-surface-container-low p-1 rounded-full"
+          >
+            <button
+              aria-pressed={!isVi}
+              className={
+                !isVi
+                  ? 'min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-full font-mono text-[11px] bg-surface-container-high text-on-surface font-medium transition-colors'
+                  : 'min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-full font-mono text-[11px] text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors'
+              }
+              onClick={() => onSwitchLocale('en')}
+              type="button"
+            >
+              EN
+            </button>
+            <button
+              aria-pressed={isVi}
+              className={
+                isVi
+                  ? 'min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-full font-mono text-[11px] bg-surface-container-high text-on-surface font-medium transition-colors'
+                  : 'min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-full font-mono text-[11px] text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors'
+              }
+              onClick={() => onSwitchLocale('vi')}
+              type="button"
+            >
+              VI
+            </button>
+          </div>
+
+          <button
+            aria-label={content.toggleThemeLabel}
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
+            data-testid="u02-theme-toggle"
+            onClick={onToggleTheme}
+            type="button"
+          >
+            <span className="material-symbols-outlined text-[18px]">light_mode</span>
+          </button>
+
+          <Link
+            className="hidden sm:inline-flex items-center px-4 py-2 rounded-full text-xs font-medium text-on-surface hover:bg-surface-container-high transition-colors"
+            href="/login"
+          >
+            {content.signInLabel}
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
 export function U02GoldenDeskDark({
   content,
   onSwitchLocale,
@@ -19,96 +126,12 @@ export function U02GoldenDeskDark({
     >
       <div className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_50%_0%,rgba(192,193,255,0.08),transparent_60%)]" />
 
-      <header className="fixed top-0 left-0 right-0 z-50 bg-surface-container-lowest/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.35)]">
-        <div className="h-16 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
-            <Link className="flex items-center gap-2.5 shrink-0" href="/">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                alt="Sophia AI Factory Logo"
-                className="h-8 w-auto object-contain"
-                src="/stitch/m01/logo-dark.png"
-              />
-              <span className="font-headline text-lg text-on-surface font-semibold tracking-tight">
-                {content.brandTitle}
-              </span>
-            </Link>
-            <div className="hidden xl:flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-low">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-secondary" />
-              </span>
-              <span className="font-mono text-[11px] text-on-surface-variant">
-                {content.statusLabel}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <nav
-              aria-label="Primary"
-              className="hidden md:flex items-center gap-1 p-1 rounded-full bg-surface-container-low"
-            >
-              {content.navLinks.map((item) => (
-                <Link
-                  key={item.id}
-                  className="px-4 py-1.5 rounded-full text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
-                  href={item.href}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-
-            <div
-              aria-label="Language Selector"
-              className="flex items-center gap-1 bg-surface-container-low p-1 rounded-full"
-            >
-              <button
-                aria-pressed={!isVi}
-                className={
-                  !isVi
-                    ? 'min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-full font-mono text-[11px] bg-surface-container-high text-on-surface font-medium transition-colors'
-                    : 'min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-full font-mono text-[11px] text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors'
-                }
-                onClick={() => onSwitchLocale('en')}
-                type="button"
-              >
-                EN
-              </button>
-              <button
-                aria-pressed={isVi}
-                className={
-                  isVi
-                    ? 'min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-full font-mono text-[11px] bg-surface-container-high text-on-surface font-medium transition-colors'
-                    : 'min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-full font-mono text-[11px] text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors'
-                }
-                onClick={() => onSwitchLocale('vi')}
-                type="button"
-              >
-                VI
-              </button>
-            </div>
-
-            <button
-              aria-label={content.toggleThemeLabel}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
-              data-testid="u02-theme-toggle"
-              onClick={onToggleTheme}
-              type="button"
-            >
-              <span className="material-symbols-outlined text-[18px]">light_mode</span>
-            </button>
-
-            <Link
-              className="hidden sm:inline-flex items-center px-4 py-2 rounded-full text-xs font-medium text-on-surface hover:bg-surface-container-high transition-colors"
-              href="/login"
-            >
-              {content.signInLabel}
-            </Link>
-          </div>
-        </div>
-      </header>
+      <U02DeskDarkHeader
+        content={content}
+        isVi={isVi}
+        onSwitchLocale={onSwitchLocale}
+        onToggleTheme={onToggleTheme}
+      />
 
       <main
         className="w-full pt-20 flex-1 relative z-10 flex flex-col"

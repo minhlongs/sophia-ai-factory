@@ -100,25 +100,32 @@ export function U26ScreenSwitch({
     }
   }, [content.refreshErrorFallback, router]);
 
-  const handleCopyEndpoint = useCallback((id: string, routingPath: string) => {
-    if (typeof window === 'undefined' || !navigator.clipboard) {
-      return;
-    }
-    const fullUrl = routingPath.startsWith('http')
-      ? routingPath
-      : `${window.location.origin}${routingPath}`;
-    navigator.clipboard
-      .writeText(fullUrl)
-      .then(() => {
-        setCopiedId(id);
-        window.setTimeout(() => {
-          setCopiedId((current) => (current === id ? null : current));
-        }, 2000);
-      })
-      .catch(() => {
-        // Clipboard permission denied — keep UI stable
-      });
+  const scheduleClearCopied = useCallback((id: string) => {
+    window.setTimeout(() => {
+      setCopiedId((current) => (current === id ? null : current));
+    }, 2000);
   }, []);
+
+  const handleCopyEndpoint = useCallback(
+    (id: string, routingPath: string) => {
+      if (typeof window === 'undefined' || !navigator.clipboard) {
+        return;
+      }
+      const fullUrl = routingPath.startsWith('http')
+        ? routingPath
+        : `${window.location.origin}${routingPath}`;
+      navigator.clipboard
+        .writeText(fullUrl)
+        .then(() => {
+          setCopiedId(id);
+          scheduleClearCopied(id);
+        })
+        .catch(() => {
+          // Clipboard permission denied — keep UI stable
+        });
+    },
+    [scheduleClearCopied],
+  );
 
   const handleResetFilters = useCallback(() => {
     setSearchQuery('');

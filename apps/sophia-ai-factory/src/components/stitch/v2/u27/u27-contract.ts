@@ -176,14 +176,22 @@ export function filterTimelineByWindow(
   });
 }
 
-export function buildU27WindowKpis(
-  content: U27Content,
-  filteredTimeline: readonly U27TimelinePoint[],
-  windowKey: U27TimeWindow,
-): readonly U27KpiCard[] {
-  const isVi = content.locale === 'vi';
-  const windowLabel = content.timeWindowLabels[windowKey];
+interface U27WindowTotals {
+  windowRevenue: number;
+  windowConversions: number;
+  windowClicks: number;
+  hasClicks: boolean;
+  effectivePendingUsd: number;
+  effectiveSettledUsd: number;
+  windowCvr: number;
+  activeDays: number;
+}
 
+function finiteOrZero(value: number | undefined): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+function aggregateWindowTimeline(filteredTimeline: readonly U27TimelinePoint[]): U27WindowTotals {
   let windowRevenue = 0;
   let windowConversions = 0;
   let windowClicks = 0;
@@ -193,82 +201,101 @@ export function buildU27WindowKpis(
   let hasRevenueSplit = false;
 
   for (const point of filteredTimeline) {
-    const rev = Number.isFinite(point.revenue) ? point.revenue : 0;
-    windowRevenue += rev;
-    windowConversions += Number.isFinite(point.conversions)
-      ? Number(point.conversions)
-      : 0;
+    windowRevenue += finiteOrZero(point.revenue);
+    windowConversions += finiteOrZero(point.conversions);
     if (typeof point.clicks === 'number' && Number.isFinite(point.clicks)) {
       hasClicks = true;
       windowClicks += point.clicks;
     }
-    if (
-      typeof point.pendingRevenue === 'number' ||
-      typeof point.settledRevenue === 'number'
-    ) {
+    if (typeof point.pendingRevenue === 'number' || typeof point.settledRevenue === 'number') {
       hasRevenueSplit = true;
-      windowPendingUsd += Number.isFinite(point.pendingRevenue)
-        ? Number(point.pendingRevenue)
-        : 0;
-      windowSettledUsd += Number.isFinite(point.settledRevenue)
-        ? Number(point.settledRevenue)
-        : 0;
+      windowPendingUsd += finiteOrZero(point.pendingRevenue);
+      windowSettledUsd += finiteOrZero(point.settledRevenue);
     }
   }
 
-  const effectivePendingUsd = hasRevenueSplit ? windowPendingUsd : 0;
-  const effectiveSettledUsd = hasRevenueSplit ? windowSettledUsd : windowRevenue;
-  const windowCvr =
-    hasClicks && windowClicks > 0 ? (windowConversions / windowClicks) * 100 : 0;
+  return {
+    windowRevenue,
+    windowConversions,
+    windowClicks,
+    hasClicks,
+    effectivePendingUsd: hasRevenueSplit ? windowPendingUsd : 0,
+    effectiveSettledUsd: hasRevenueSplit ? windowSettledUsd : windowRevenue,
+    windowCvr: hasClicks && windowClicks > 0 ? (windowConversions / windowClicks) * 100 : 0,
+    activeDays: filteredTimeline.length,
+  };
+}
 
-  return content.kpis.map((kpi) => {
-    if (kpi.id === 'active-campaigns') {
-      return {
-        ...kpi,
-        footnote: isVi
-          ? `${formatInteger(filteredTimeline.length, content.locale)} ngày có dữ liệu (${windowLabel})`
-          : `${formatInteger(filteredTimeline.length, content.locale)} active days (${windowLabel})`,
-      };
-    }
-    if (kpi.id === 'clicks-conversions') {
-      if (hasClicks) {
-        return {
-          ...kpi,
-          value: formatInteger(windowClicks, content.locale),
-          footnote: isVi
-            ? `${formatInteger(windowConversions, content.locale)} chuyển đổi · ${formatPercent(windowCvr, content.locale)}`
-            : `${formatInteger(windowConversions, content.locale)} conversions · ${formatPercent(windowCvr, content.locale)}`,
-        };
-      }
-      return {
-        ...kpi,
-        label: isVi ? `Chuyển đổi (${windowLabel})` : `Conversions (${windowLabel})`,
-        value: formatInteger(windowConversions, content.locale),
-        footnote: isVi
-          ? `${formatInteger(content.totalClicks, content.locale)} lượt nhấp toàn thời gian`
-          : `${formatInteger(content.totalClicks, content.locale)} all-time clicks`,
-      };
-    }
-    if (kpi.id === 'pending-attribution') {
-      return {
-        ...kpi,
-        value: formatCurrencyUsd(effectivePendingUsd, content.locale),
-        footnote: isVi
-          ? `Trong ${windowLabel} · chờ đối soát`
-          : `${windowLabel} window · pending`,
-      };
-    }
-    if (kpi.id === 'settled-revenue') {
-      return {
-        ...kpi,
-        value: formatCurrencyUsd(effectiveSettledUsd, content.locale),
-        footnote: isVi
-          ? `Tổng ${windowLabel}: ${formatCurrencyUsd(windowRevenue, content.locale)}`
-          : `${windowLabel} total: ${formatCurrencyUsd(windowRevenue, content.locale)}`,
-      };
-    }
-    return kpi;
-  });
+function mapWindowClicksKpi(
+  kpi: U27KpiCard,
+  content: U27Content,
+  totals: U27WindowTotals,
+  windowLabel: string,
+): U27KpiCard {
+  const isVi = content.locale === 'vi';
+  if (totals.hasClicks) {
+    const convText = formatInteger(totals.windowConversions, content.locale);
+    const cvrText = formatPercent(totals.windowCvr, content.locale);
+    return {
+      ...kpi,
+      value: formatInteger(totals.windowClicks, content.locale),
+      footnote: isVi
+        ? `${convText} chuyển đổi · ${cvrText}`
+        : `${convText} conversions · ${cvrText}`,
+    };
+  }
+  const allClicks = formatInteger(content.totalClicks, content.locale);
+  return {
+    ...kpi,
+    label: isVi ? `Chuyển đổi (${windowLabel})` : `Conversions (${windowLabel})`,
+    value: formatInteger(totals.windowConversions, content.locale),
+    footnote: isVi ? `${allClicks} lượt nhấp toàn thời gian` : `${allClicks} all-time clicks`,
+  };
+}
+
+function mapWindowKpiCard(
+  kpi: U27KpiCard,
+  content: U27Content,
+  totals: U27WindowTotals,
+  windowLabel: string,
+): U27KpiCard {
+  const isVi = content.locale === 'vi';
+  if (kpi.id === 'active-campaigns') {
+    const days = formatInteger(totals.activeDays, content.locale);
+    return {
+      ...kpi,
+      footnote: isVi ? `${days} ngày có dữ liệu (${windowLabel})` : `${days} active days (${windowLabel})`,
+    };
+  }
+  if (kpi.id === 'clicks-conversions') {
+    return mapWindowClicksKpi(kpi, content, totals, windowLabel);
+  }
+  if (kpi.id === 'pending-attribution') {
+    return {
+      ...kpi,
+      value: formatCurrencyUsd(totals.effectivePendingUsd, content.locale),
+      footnote: isVi ? `Trong ${windowLabel} · chờ đối soát` : `${windowLabel} window · pending`,
+    };
+  }
+  if (kpi.id === 'settled-revenue') {
+    const revText = formatCurrencyUsd(totals.windowRevenue, content.locale);
+    return {
+      ...kpi,
+      value: formatCurrencyUsd(totals.effectiveSettledUsd, content.locale),
+      footnote: isVi ? `Tổng ${windowLabel}: ${revText}` : `${windowLabel} total: ${revText}`,
+    };
+  }
+  return kpi;
+}
+
+export function buildU27WindowKpis(
+  content: U27Content,
+  filteredTimeline: readonly U27TimelinePoint[],
+  windowKey: U27TimeWindow,
+): readonly U27KpiCard[] {
+  const windowLabel = content.timeWindowLabels[windowKey];
+  const totals = aggregateWindowTimeline(filteredTimeline);
+  return content.kpis.map((kpi) => mapWindowKpiCard(kpi, content, totals, windowLabel));
 }
 
 function formatLocaleCode(locale: U27Locale): string {
@@ -314,6 +341,162 @@ function clampPercent(value: number): number {
   return Math.round(value);
 }
 
+const U27_STATIC_COPY = {
+  vi: {
+    kpiActiveLabel: 'Chiến dịch đang chạy',
+    kpiTrackedLinksSuffix: 'liên kết theo dõi',
+    kpiClicksLabel: 'Lượt nhấp & chuyển đổi',
+    kpiConversionsSuffix: 'chuyển đổi',
+    kpiPendingLabel: 'Doanh thu chờ đối soát',
+    kpiPendingFootnote: 'Đang chờ mạng liên kết xác nhận',
+    kpiSettledLabel: 'Doanh thu thực đã xác nhận',
+    kpiSettledFootnote: '100% dữ liệu thực, không số ảo',
+    defaultTitle: 'Hiệu quả chiến dịch & Đối soát doanh thu',
+    eyebrow: 'ĐỐI SOÁT DOANH THU THỰC',
+    breadcrumbParent: 'Chiến dịch',
+    breadcrumbCurrent: 'Hiệu quả & ROI',
+    backToCampaignsLabel: 'Danh sách chiến dịch',
+    campaignIdLabel: 'Mã chiến dịch',
+    subtitle:
+      'Theo dõi lượt nhấp thực tế, tỷ lệ chuyển đổi và doanh thu đã đối soát của chiến dịch. Hệ thống không tạo số liệu doanh thu ảo.',
+    syncedPrefix: 'Cập nhật',
+    refreshLabel: 'Làm mới dữ liệu',
+    refreshingLabel: 'Đang làm mới…',
+    refreshedLabel: 'Đã cập nhật dữ liệu mới nhất',
+    refreshErrorLabel: 'Không thể làm mới lúc này. Vui lòng thử lại.',
+    exportCsvLabel: 'Xuất bảng CSV',
+    exportedCsvLabel: 'Đã tải tệp CSV đối soát',
+    exportEmptyLabel: 'Chưa có liên kết nào để xuất CSV.',
+    createCampaignLabel: 'Tạo chiến dịch mới',
+    viewCampaignsLabel: 'Xem tất cả chiến dịch',
+    truthBannerTitle: 'Chế độ minh bạch tài chính đang hoạt động',
+    truthBannerBadge: 'KHÔNG DỮ LIỆU ẢO',
+    truthBannerDescription:
+      'Mọi khoản doanh thu chờ đối soát được tách biệt hoàn toàn với doanh thu đã xác nhận. Số liệu chỉ tăng khi có ghi nhận chuyển đổi thực từ liên kết của bạn.',
+    truthBannerActionLabel: 'Xem bảng đối soát',
+    timelineTitle: 'Dòng thời gian doanh thu thực',
+    timelineSubtitle: 'Tổng hợp theo ngày từ các giao dịch chuyển đổi đã ghi nhận.',
+    ledgerTitle: 'Bảng liên kết & đối soát chuyển đổi',
+    ledgerSubtitle:
+      'Dữ liệu lượt nhấp và doanh thu thực theo từng liên kết trong không gian làm việc của bạn.',
+    searchPlaceholder: 'Tìm theo tên chiến dịch hoặc mã liên kết...',
+    searchAriaLabel: 'Lọc bảng liên kết',
+    emptyLedgerTitle: 'Chưa có liên kết theo dõi nào được ghi nhận',
+    emptyLedgerDescription:
+      'Khi bạn tạo liên kết tiếp thị và có lượt nhấp thực tế, bảng đối soát sẽ tự động hiển thị tại đây.',
+    emptySearchMessage: 'Không tìm thấy liên kết nào khớp với từ khóa lọc.',
+    colCampaignCode: 'Chiến dịch & Mã',
+    colTargetUrl: 'Liên kết đích',
+    colRoutingEndpoint: 'Đường dẫn rút gọn',
+    colClicksConversions: 'Lượt nhấp / Chuyển đổi',
+    colPendingRevenue: 'Chờ đối soát',
+    colSettledRevenue: 'Đã xác nhận',
+    colStatus: 'Trạng thái',
+    statusLabels: {
+      live: 'Đang hoạt động',
+      pending_verification: 'Chờ xác nhận',
+      dormant: 'Chưa có lượt nhấp',
+    },
+    paginationSummary: (shown: number, total: number) =>
+      `Hiển thị ${shown} trên tổng số ${total} liên kết`,
+    previousLabel: 'Trước',
+    nextLabel: 'Tiếp',
+    timeWindowLabels: {
+      '7d': '7 ngày',
+      '30d': '30 ngày',
+      '90d': '90 ngày',
+    },
+    timeWindowGroupLabel: 'Chọn khoảng thời gian',
+    mobileLinksTitle: 'Bảng liên kết toàn thời gian',
+    mobileLinksAllTimeBadge: 'Toàn thời gian',
+    emptyTimelineWindowMessage: (windowLabel: string) =>
+      `Chưa có chuyển đổi nào được ghi nhận trong cửa sổ ${windowLabel}.`,
+    expandWindowLabel: 'Xem 90 ngày',
+    mobileClicksLabel: 'Lượt nhấp',
+    mobilePendingLabel: 'Chờ đối soát',
+    mobileCvrLabel: 'Tỷ lệ chuyển đổi',
+    footerRefLabel: 'Mã chiến dịch:',
+    footerStatusLabel: 'Trạng thái hệ thống: Ổn định',
+    footerVerifiedLabel: 'Dữ liệu thực đã đối soát',
+  },
+  en: {
+    kpiActiveLabel: 'Active Campaigns',
+    kpiTrackedLinksSuffix: 'tracked links',
+    kpiClicksLabel: 'Tracked Clicks & Conversions',
+    kpiConversionsSuffix: 'conversions',
+    kpiPendingLabel: 'Pending Attribution',
+    kpiPendingFootnote: 'Awaiting partner network confirmation',
+    kpiSettledLabel: 'Actual Settled Revenue',
+    kpiSettledFootnote: 'Verified ledger data only, zero synthetic',
+    defaultTitle: 'Campaign Performance & Attribution Ledger',
+    eyebrow: 'VERIFIED ATTRIBUTION LEDGER',
+    breadcrumbParent: 'Campaigns',
+    breadcrumbCurrent: 'ROI & Attribution',
+    backToCampaignsLabel: 'All Campaigns',
+    campaignIdLabel: 'Campaign ID',
+    subtitle:
+      'Track verified clicks, conversion rates, and settled partner revenue for this campaign. Zero synthetic or estimated revenue is injected.',
+    syncedPrefix: 'Synced',
+    refreshLabel: 'Refresh Data',
+    refreshingLabel: 'Refreshing…',
+    refreshedLabel: 'Data refreshed',
+    refreshErrorLabel: 'Unable to refresh right now. Please try again.',
+    exportCsvLabel: 'Export Ledger CSV',
+    exportedCsvLabel: 'Attribution CSV downloaded',
+    exportEmptyLabel: 'No tracked links available to export yet.',
+    createCampaignLabel: 'Create Campaign',
+    viewCampaignsLabel: 'View All Campaigns',
+    truthBannerTitle: 'Verified Financial Truth Mode Active',
+    truthBannerBadge: 'ZERO SYNTHETIC',
+    truthBannerDescription:
+      'Pending partner conversions remain strictly isolated from finalized settled revenue. Totals update only from verified conversion records.',
+    truthBannerActionLabel: 'Inspect Ledger',
+    timelineTitle: 'Verified Revenue Timeline',
+    timelineSubtitle: 'Daily totals aggregated from recorded conversion events.',
+    ledgerTitle: 'Active Routing & Attribution Ledger',
+    ledgerSubtitle: 'Real click and revenue attribution per tracked link in your workspace.',
+    searchPlaceholder: 'Filter by campaign name or link code...',
+    searchAriaLabel: 'Filter attribution ledger',
+    emptyLedgerTitle: 'No tracked attribution links yet',
+    emptyLedgerDescription:
+      'Once you create affiliate links and receive verified clicks, attribution rows will appear here automatically.',
+    emptySearchMessage: 'No attribution links match your current filter.',
+    colCampaignCode: 'Campaign & Code',
+    colTargetUrl: 'Target URL',
+    colRoutingEndpoint: 'Routing Link',
+    colClicksConversions: 'Clicks / Conversions',
+    colPendingRevenue: 'Pending Attribution',
+    colSettledRevenue: 'Actual Settled',
+    colStatus: 'Status',
+    statusLabels: {
+      live: 'Live',
+      pending_verification: 'Pending Review',
+      dormant: 'Idle',
+    },
+    paginationSummary: (shown: number, total: number) =>
+      `Showing ${shown} of ${total} tracked links`,
+    previousLabel: 'Previous',
+    nextLabel: 'Next',
+    timeWindowLabels: {
+      '7d': '7D',
+      '30d': '30D',
+      '90d': '90D',
+    },
+    timeWindowGroupLabel: 'Select reporting window',
+    mobileLinksTitle: 'All-Time Link Ledger',
+    mobileLinksAllTimeBadge: 'All-time',
+    emptyTimelineWindowMessage: (windowLabel: string) =>
+      `No conversion events recorded in the ${windowLabel} window.`,
+    expandWindowLabel: 'Show 90D',
+    mobileClicksLabel: 'Clicks',
+    mobilePendingLabel: 'Pending',
+    mobileCvrLabel: 'Conv. Rate',
+    footerRefLabel: 'Campaign Ref:',
+    footerStatusLabel: 'System Status: Optimal',
+    footerVerifiedLabel: 'Ledger Verified',
+  },
+} as const;
+
 export function buildU27Content({
   locale,
   campaign,
@@ -322,7 +505,7 @@ export function buildU27Content({
   nowMs,
   pageTitle,
 }: BuildU27ContentInput): U27Content {
-  const isVi = locale === 'vi';
+  const copy = U27_STATIC_COPY[locale];
 
   let totalClicks = 0;
   let totalConversions = 0;
@@ -353,145 +536,97 @@ export function buildU27Content({
   const kpis: U27KpiCard[] = [
     {
       id: 'active-campaigns',
-      label: isVi ? 'Chiến dịch đang chạy' : 'Active Campaigns',
+      label: copy.kpiActiveLabel,
       value: formatInteger(campaign.activeCampaignCount, locale),
-      footnote: isVi
-        ? `${formatInteger(links.length, locale)} liên kết theo dõi`
-        : `${formatInteger(links.length, locale)} tracked links`,
+      footnote: `${formatInteger(links.length, locale)} ${copy.kpiTrackedLinksSuffix}`,
       icon: 'campaign',
       accent: 'primary',
       progressPercent: clampPercent(campaign.progress),
     },
     {
       id: 'clicks-conversions',
-      label: isVi ? 'Lượt nhấp & chuyển đổi' : 'Tracked Clicks & Conversions',
+      label: copy.kpiClicksLabel,
       value: formatInteger(totalClicks, locale),
-      footnote: isVi
-        ? `${formatInteger(totalConversions, locale)} chuyển đổi · ${formatPercent(conversionRatePct, locale)}`
-        : `${formatInteger(totalConversions, locale)} conversions · ${formatPercent(conversionRatePct, locale)}`,
+      footnote: `${formatInteger(totalConversions, locale)} ${copy.kpiConversionsSuffix} · ${formatPercent(conversionRatePct, locale)}`,
       icon: 'analytics',
       accent: 'secondary',
       progressPercent: clampPercent(conversionRatePct * 10),
     },
     {
       id: 'pending-attribution',
-      label: isVi ? 'Doanh thu chờ đối soát' : 'Pending Attribution',
+      label: copy.kpiPendingLabel,
       value: formatCurrencyUsd(pendingRevenueUsd, locale),
-      footnote: isVi
-        ? 'Đang chờ mạng liên kết xác nhận'
-        : 'Awaiting partner network confirmation',
+      footnote: copy.kpiPendingFootnote,
       icon: 'hourglass_top',
       accent: 'tertiary',
       progressPercent: pendingSharePct,
     },
     {
       id: 'settled-revenue',
-      label: isVi ? 'Doanh thu thực đã xác nhận' : 'Actual Settled Revenue',
+      label: copy.kpiSettledLabel,
       value: formatCurrencyUsd(settledRevenueUsd, locale),
-      footnote: isVi
-        ? '100% dữ liệu thực, không số ảo'
-        : 'Verified ledger data only, zero synthetic',
+      footnote: copy.kpiSettledFootnote,
       icon: 'verified',
       accent: 'neutral',
       progressPercent: settledSharePct,
     },
   ];
 
-  const defaultTitle = isVi
-    ? 'Hiệu quả chiến dịch & Đối soát doanh thu'
-    : 'Campaign Performance & Attribution Ledger';
-
   return {
     locale,
-    eyebrow: isVi ? 'ĐỐI SOÁT DOANH THU THỰC' : 'VERIFIED ATTRIBUTION LEDGER',
-    breadcrumbParent: isVi ? 'Chiến dịch' : 'Campaigns',
-    breadcrumbCurrent: isVi ? 'Hiệu quả & ROI' : 'ROI & Attribution',
-    backToCampaignsLabel: isVi ? 'Danh sách chiến dịch' : 'All Campaigns',
-    campaignIdLabel: isVi ? 'Mã chiến dịch' : 'Campaign ID',
-    title: pageTitle || defaultTitle,
-    subtitle: isVi
-      ? 'Theo dõi lượt nhấp thực tế, tỷ lệ chuyển đổi và doanh thu đã đối soát của chiến dịch. Hệ thống không tạo số liệu doanh thu ảo.'
-      : 'Track verified clicks, conversion rates, and settled partner revenue for this campaign. Zero synthetic or estimated revenue is injected.',
-    syncedTimeLabel: isVi ? `Cập nhật ${syncedTime}` : `Synced ${syncedTime}`,
-    refreshLabel: isVi ? 'Làm mới dữ liệu' : 'Refresh Data',
-    refreshingLabel: isVi ? 'Đang làm mới…' : 'Refreshing…',
-    refreshedLabel: isVi ? 'Đã cập nhật dữ liệu mới nhất' : 'Data refreshed',
-    refreshErrorLabel: isVi
-      ? 'Không thể làm mới lúc này. Vui lòng thử lại.'
-      : 'Unable to refresh right now. Please try again.',
-    exportCsvLabel: isVi ? 'Xuất bảng CSV' : 'Export Ledger CSV',
-    exportedCsvLabel: isVi ? 'Đã tải tệp CSV đối soát' : 'Attribution CSV downloaded',
-    exportEmptyLabel: isVi
-      ? 'Chưa có liên kết nào để xuất CSV.'
-      : 'No tracked links available to export yet.',
-    createCampaignLabel: isVi ? 'Tạo chiến dịch mới' : 'Create Campaign',
-    viewCampaignsLabel: isVi ? 'Xem tất cả chiến dịch' : 'View All Campaigns',
-    truthBannerTitle: isVi
-      ? 'Chế độ minh bạch tài chính đang hoạt động'
-      : 'Verified Financial Truth Mode Active',
-    truthBannerBadge: isVi ? 'KHÔNG DỮ LIỆU ẢO' : 'ZERO SYNTHETIC',
-    truthBannerDescription: isVi
-      ? 'Mọi khoản doanh thu chờ đối soát được tách biệt hoàn toàn với doanh thu đã xác nhận. Số liệu chỉ tăng khi có ghi nhận chuyển đổi thực từ liên kết của bạn.'
-      : 'Pending partner conversions remain strictly isolated from finalized settled revenue. Totals update only from verified conversion records.',
-    truthBannerActionLabel: isVi ? 'Xem bảng đối soát' : 'Inspect Ledger',
-    timelineTitle: isVi ? 'Dòng thời gian doanh thu thực' : 'Verified Revenue Timeline',
-    timelineSubtitle: isVi
-      ? 'Tổng hợp theo ngày từ các giao dịch chuyển đổi đã ghi nhận.'
-      : 'Daily totals aggregated from recorded conversion events.',
-    ledgerTitle: isVi ? 'Bảng liên kết & đối soát chuyển đổi' : 'Active Routing & Attribution Ledger',
-    ledgerSubtitle: isVi
-      ? 'Dữ liệu lượt nhấp và doanh thu thực theo từng liên kết trong không gian làm việc của bạn.'
-      : 'Real click and revenue attribution per tracked link in your workspace.',
-    searchPlaceholder: isVi
-      ? 'Tìm theo tên chiến dịch hoặc mã liên kết...'
-      : 'Filter by campaign name or link code...',
-    searchAriaLabel: isVi ? 'Lọc bảng liên kết' : 'Filter attribution ledger',
-    emptyLedgerTitle: isVi
-      ? 'Chưa có liên kết theo dõi nào được ghi nhận'
-      : 'No tracked attribution links yet',
-    emptyLedgerDescription: isVi
-      ? 'Khi bạn tạo liên kết tiếp thị và có lượt nhấp thực tế, bảng đối soát sẽ tự động hiển thị tại đây.'
-      : 'Once you create affiliate links and receive verified clicks, attribution rows will appear here automatically.',
-    emptySearchMessage: isVi
-      ? 'Không tìm thấy liên kết nào khớp với từ khóa lọc.'
-      : 'No attribution links match your current filter.',
-    colCampaignCode: isVi ? 'Chiến dịch & Mã' : 'Campaign & Code',
-    colTargetUrl: isVi ? 'Liên kết đích' : 'Target URL',
-    colRoutingEndpoint: isVi ? 'Đường dẫn rút gọn' : 'Routing Link',
-    colClicksConversions: isVi ? 'Lượt nhấp / Chuyển đổi' : 'Clicks / Conversions',
-    colPendingRevenue: isVi ? 'Chờ đối soát' : 'Pending Attribution',
-    colSettledRevenue: isVi ? 'Đã xác nhận' : 'Actual Settled',
-    colStatus: isVi ? 'Trạng thái' : 'Status',
-    statusLabels: {
-      live: isVi ? 'Đang hoạt động' : 'Live',
-      pending_verification: isVi ? 'Chờ xác nhận' : 'Pending Review',
-      dormant: isVi ? 'Chưa có lượt nhấp' : 'Idle',
-    },
-    paginationSummary: (shown: number, total: number) =>
-      isVi
-        ? `Hiển thị ${shown} trên tổng số ${total} liên kết`
-        : `Showing ${shown} of ${total} tracked links`,
-    previousLabel: isVi ? 'Trước' : 'Previous',
-    nextLabel: isVi ? 'Tiếp' : 'Next',
-    timeWindowLabels: {
-      '7d': isVi ? '7 ngày' : '7D',
-      '30d': isVi ? '30 ngày' : '30D',
-      '90d': isVi ? '90 ngày' : '90D',
-    },
-    timeWindowGroupLabel: isVi ? 'Chọn khoảng thời gian' : 'Select reporting window',
-    mobileLinksTitle: isVi ? 'Bảng liên kết toàn thời gian' : 'All-Time Link Ledger',
-    mobileLinksAllTimeBadge: isVi ? 'Toàn thời gian' : 'All-time',
-    emptyTimelineWindowMessage: (windowLabel: string) =>
-      isVi
-        ? `Chưa có chuyển đổi nào được ghi nhận trong cửa sổ ${windowLabel}.`
-        : `No conversion events recorded in the ${windowLabel} window.`,
-    expandWindowLabel: isVi ? 'Xem 90 ngày' : 'Show 90D',
-    mobileClicksLabel: isVi ? 'Lượt nhấp' : 'Clicks',
-    mobilePendingLabel: isVi ? 'Chờ đối soát' : 'Pending',
-    mobileCvrLabel: isVi ? 'Tỷ lệ chuyển đổi' : 'Conv. Rate',
-    footerRefLabel: isVi ? 'Mã chiến dịch:' : 'Campaign Ref:',
-    footerStatusLabel: isVi ? 'Trạng thái hệ thống: Ổn định' : 'System Status: Optimal',
-    footerVerifiedLabel: isVi ? 'Dữ liệu thực đã đối soát' : 'Ledger Verified',
+    eyebrow: copy.eyebrow,
+    breadcrumbParent: copy.breadcrumbParent,
+    breadcrumbCurrent: copy.breadcrumbCurrent,
+    backToCampaignsLabel: copy.backToCampaignsLabel,
+    campaignIdLabel: copy.campaignIdLabel,
+    title: pageTitle || copy.defaultTitle,
+    subtitle: copy.subtitle,
+    syncedTimeLabel: `${copy.syncedPrefix} ${syncedTime}`,
+    refreshLabel: copy.refreshLabel,
+    refreshingLabel: copy.refreshingLabel,
+    refreshedLabel: copy.refreshedLabel,
+    refreshErrorLabel: copy.refreshErrorLabel,
+    exportCsvLabel: copy.exportCsvLabel,
+    exportedCsvLabel: copy.exportedCsvLabel,
+    exportEmptyLabel: copy.exportEmptyLabel,
+    createCampaignLabel: copy.createCampaignLabel,
+    viewCampaignsLabel: copy.viewCampaignsLabel,
+    truthBannerTitle: copy.truthBannerTitle,
+    truthBannerBadge: copy.truthBannerBadge,
+    truthBannerDescription: copy.truthBannerDescription,
+    truthBannerActionLabel: copy.truthBannerActionLabel,
+    timelineTitle: copy.timelineTitle,
+    timelineSubtitle: copy.timelineSubtitle,
+    ledgerTitle: copy.ledgerTitle,
+    ledgerSubtitle: copy.ledgerSubtitle,
+    searchPlaceholder: copy.searchPlaceholder,
+    searchAriaLabel: copy.searchAriaLabel,
+    emptyLedgerTitle: copy.emptyLedgerTitle,
+    emptyLedgerDescription: copy.emptyLedgerDescription,
+    emptySearchMessage: copy.emptySearchMessage,
+    colCampaignCode: copy.colCampaignCode,
+    colTargetUrl: copy.colTargetUrl,
+    colRoutingEndpoint: copy.colRoutingEndpoint,
+    colClicksConversions: copy.colClicksConversions,
+    colPendingRevenue: copy.colPendingRevenue,
+    colSettledRevenue: copy.colSettledRevenue,
+    colStatus: copy.colStatus,
+    statusLabels: copy.statusLabels,
+    paginationSummary: copy.paginationSummary,
+    previousLabel: copy.previousLabel,
+    nextLabel: copy.nextLabel,
+    timeWindowLabels: copy.timeWindowLabels,
+    timeWindowGroupLabel: copy.timeWindowGroupLabel,
+    mobileLinksTitle: copy.mobileLinksTitle,
+    mobileLinksAllTimeBadge: copy.mobileLinksAllTimeBadge,
+    emptyTimelineWindowMessage: copy.emptyTimelineWindowMessage,
+    expandWindowLabel: copy.expandWindowLabel,
+    mobileClicksLabel: copy.mobileClicksLabel,
+    mobilePendingLabel: copy.mobilePendingLabel,
+    mobileCvrLabel: copy.mobileCvrLabel,
+    footerRefLabel: copy.footerRefLabel,
+    footerStatusLabel: copy.footerStatusLabel,
+    footerVerifiedLabel: copy.footerVerifiedLabel,
     kpis,
     links,
     timeline,

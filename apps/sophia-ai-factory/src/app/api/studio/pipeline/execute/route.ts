@@ -28,6 +28,50 @@ const PipelineRequestSchema = z.object({
   executionMode: z.enum(['live', 'demo']).optional(),
 });
 
+async function fetchLiveWorkspaceGrossUsd(): Promise<number | undefined> {
+  try {
+    const user = await getCurrentUser();
+    const db = user ? await getD1() : null;
+    const workspaceId = user && db ? await resolveOrgId(user.id, db) : null;
+    if (!workspaceId) return undefined;
+    const roi = await getWorkspaceROI(workspaceId);
+    if (roi && typeof roi.totalRevenueCents === 'number') {
+      return Math.round((roi.totalRevenueCents / 100) * 100) / 100;
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function resolveGrossUsdTelemetry(
+  explicitGrossUsd: number | undefined,
+  isDemoMode: boolean,
+): Promise<{ grossUsd: number; telemetrySource: PipelineTelemetrySource } | NextResponse> {
+  if (explicitGrossUsd !== undefined) {
+    return {
+      grossUsd: explicitGrossUsd,
+      telemetrySource: isDemoMode ? 'default_sample' : 'customer_input',
+    };
+  }
+  const liveGrossUsd = await fetchLiveWorkspaceGrossUsd();
+  if (liveGrossUsd !== undefined) {
+    return { grossUsd: liveGrossUsd, telemetrySource: 'live_d1' };
+  }
+  if (isDemoMode) {
+    return { grossUsd: DEFAULT_LIVE_PIPELINE_INPUT.grossUsd, telemetrySource: 'default_sample' };
+  }
+  return NextResponse.json(
+    {
+      ok: false,
+      code: 'LIVE_TELEMETRY_UNAVAILABLE',
+      error:
+        'Live workspace ROI telemetry is unavailable. Provide grossUsd explicitly or pass executionMode: "demo" for synthetic sample execution.',
+    },
+    { status: 400 },
+  );
+}
+
 export async function POST(request: Request) {
   let rawBody: unknown = {};
   try {
@@ -68,45 +112,9 @@ export async function POST(request: Request) {
   // - Explicit grossUsd in live mode -> customer_input (never mislabeled as default_sample)
   // - Omitted grossUsd -> hydrate from live D1 workspace ROI
   // - default_sample is ONLY permitted in explicit executionMode: 'demo'
-  let resolvedGrossUsd: number | undefined = parsed.data.grossUsd;
-  let telemetrySource: PipelineTelemetrySource;
-
-  if (resolvedGrossUsd !== undefined) {
-    telemetrySource = isDemoMode ? 'default_sample' : 'customer_input';
-  } else {
-    let liveGrossUsd: number | undefined;
-    try {
-      const user = await getCurrentUser();
-      const db = user ? await getD1() : null;
-      const workspaceId = user && db ? await resolveOrgId(user.id, db) : null;
-      if (workspaceId) {
-        const roi = await getWorkspaceROI(workspaceId);
-        if (roi && typeof roi.totalRevenueCents === 'number') {
-          liveGrossUsd = Math.round((roi.totalRevenueCents / 100) * 100) / 100;
-        }
-      }
-    } catch {
-      liveGrossUsd = undefined;
-    }
-
-    if (liveGrossUsd !== undefined) {
-      resolvedGrossUsd = liveGrossUsd;
-      telemetrySource = 'live_d1';
-    } else if (isDemoMode) {
-      resolvedGrossUsd = DEFAULT_LIVE_PIPELINE_INPUT.grossUsd;
-      telemetrySource = 'default_sample';
-    } else {
-      return NextResponse.json(
-        {
-          ok: false,
-          code: 'LIVE_TELEMETRY_UNAVAILABLE',
-          error:
-            'Live workspace ROI telemetry is unavailable. Provide grossUsd explicitly or pass executionMode: "demo" for synthetic sample execution.',
-        },
-        { status: 400 },
-      );
-    }
-  }
+  const telemetry = await resolveGrossUsdTelemetry(parsed.data.grossUsd, isDemoMode);
+  if (telemetry instanceof NextResponse) return telemetry;
+  const { grossUsd: resolvedGrossUsd, telemetrySource } = telemetry;
 
   const input: LivePipelineInput = {
     script: parsed.data.script ?? DEFAULT_LIVE_PIPELINE_INPUT.script,

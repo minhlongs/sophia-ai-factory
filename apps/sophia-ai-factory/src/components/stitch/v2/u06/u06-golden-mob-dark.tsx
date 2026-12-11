@@ -8,6 +8,74 @@ import {
 } from './u06-contract';
 import { U06ExportButton } from './u06-export-button';
 
+function MobDarkHeader({
+  brandName,
+  tierLabel,
+  statusLabel,
+}: {
+  brandName: string;
+  tierLabel: string;
+  statusLabel: string;
+}) {
+  return (
+    <header className="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl border-b border-outline-variant/15">
+      <div className="h-16 px-4 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center shrink-0">
+            <span className="material-symbols-outlined text-on-primary-container text-[18px]" aria-hidden="true">
+              neurology
+            </span>
+          </div>
+          <div className="flex flex-col min-w-0">
+            <span className="text-xs font-semibold text-on-surface truncate">{brandName}</span>
+            <span className="font-mono text-[10px] text-tertiary uppercase truncate">{tierLabel}</span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="px-2.5 py-1 rounded-full bg-surface-container-low font-mono text-[10px] text-on-surface-variant">
+            {statusLabel}
+          </span>
+          <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0">
+            <span className="material-symbols-outlined text-on-primary text-[18px]" aria-hidden="true">
+              person
+            </span>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function MobDarkBottomNav({ navItems }: { navItems: U06VariantProps['content']['mobDarkNav'] }) {
+  return (
+    <nav
+      aria-label="Mobile navigation"
+      className="fixed bottom-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl border-t border-outline-variant/15 pb-safe"
+    >
+      <div className="flex justify-around items-center h-16 px-2">
+        {navItems.map((item) => (
+          <Link
+            key={item.id}
+            href={item.href}
+            aria-current={item.active ? 'page' : undefined}
+            className={
+              item.active
+                ? 'flex flex-col items-center justify-center min-w-[56px] min-h-[44px] gap-0.5 text-primary font-semibold'
+                : 'flex flex-col items-center justify-center min-w-[56px] min-h-[44px] gap-0.5 text-on-surface-variant hover:text-on-surface'
+            }
+          >
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              {item.icon}
+            </span>
+            <span className="text-[10px]">{item.label}</span>
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
 export function U06GoldenMobDark({
   content,
   initialData,
@@ -28,32 +96,11 @@ export function U06GoldenMobDark({
       data-stitch-variant="U06_MOB_DARK"
     >
       {/* Fixed Mobile Top Header */}
-      <header className="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl border-b border-outline-variant/15">
-        <div className="h-16 px-4 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-on-primary-container text-[18px]" aria-hidden="true">
-                neurology
-              </span>
-            </div>
-            <div className="flex flex-col min-w-0">
-              <span className="text-xs font-semibold text-on-surface truncate">{content.brandName}</span>
-              <span className="font-mono text-[10px] text-tertiary uppercase truncate">{tierLabel}</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-1 rounded-full bg-surface-container-low font-mono text-[10px] text-on-surface-variant">
-              {isAuthenticated ? content.statusActive : content.statusGuest}
-            </span>
-            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-on-primary text-[18px]" aria-hidden="true">
-                person
-              </span>
-            </div>
-          </div>
-        </div>
-      </header>
+      <MobDarkHeader
+        brandName={content.brandName}
+        tierLabel={tierLabel}
+        statusLabel={isAuthenticated ? content.statusActive : content.statusGuest}
+      />
 
       <main id="main-content" className="flex flex-col relative w-full px-4 pt-20 pb-24 bg-surface flex-1">
         <div className="flex flex-col w-full gap-5">
@@ -184,30 +231,7 @@ export function U06GoldenMobDark({
       </main>
 
       {/* Fixed Mobile Bottom Navigation Bar */}
-      <nav
-        aria-label="Mobile navigation"
-        className="fixed bottom-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl border-t border-outline-variant/15 pb-safe"
-      >
-        <div className="flex justify-around items-center h-16 px-2">
-          {content.mobDarkNav.map((item) => (
-            <Link
-              key={item.id}
-              href={item.href}
-              aria-current={item.active ? 'page' : undefined}
-              className={
-                item.active
-                  ? 'flex flex-col items-center justify-center min-w-[56px] min-h-[44px] gap-0.5 text-primary font-semibold'
-                  : 'flex flex-col items-center justify-center min-w-[56px] min-h-[44px] gap-0.5 text-on-surface-variant hover:text-on-surface'
-              }
-            >
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                {item.icon}
-              </span>
-              <span className="text-[10px]">{item.label}</span>
-            </Link>
-          ))}
-        </div>
-      </nav>
+      <MobDarkBottomNav navItems={content.mobDarkNav} />
     </div>
   );
 }

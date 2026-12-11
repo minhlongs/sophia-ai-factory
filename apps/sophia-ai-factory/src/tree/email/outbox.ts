@@ -37,6 +37,60 @@ export async function enqueueWelcomeEmail(db: D1Database, input: EnqueueEmailInp
   }
 }
 
+async function recordOutboxRowFailure(
+  db: D1Database,
+  row: OutboxRow,
+  msg: string,
+  now: number,
+): Promise<void> {
+  try {
+    await handleOutboxFailure(db, row, msg, now);
+  } catch (handleErr) {
+    // handleOutboxFailure itself failed — force-release the lock so the row
+    // is not permanently stuck in 'processing' state.
+    logger.error('[EmailOutbox] handleFailure threw, force-releasing lock', {
+      id: row.id,
+      cause: handleErr instanceof Error ? handleErr.message : String(handleErr),
+    });
+    await db
+      .prepare(`UPDATE welcome_email_outbox SET status='pending', locked_at=NULL, attempts=?1, last_error=?2, next_retry_at=?3 WHERE id=?4`)
+      .bind(row.attempts + 1, msg.slice(0, 500), now + 120, row.id)
+      .run();
+  }
+}
+
+async function processOutboxRow(db: D1Database, row: OutboxRow, now: number): Promise<boolean> {
+  try {
+    const templateKey = row.template as TemplateKey;
+    const data = JSON.parse(row.payload) as TemplateDataMap[typeof templateKey];
+    const { html, text, subject } = renderEmail(templateKey, data);
+
+    const emailResult = await sendEmail({
+      to: row.to_email,
+      from: SENDER_FROM,
+      subject,
+      html,
+      text,
+    });
+
+    if (emailResult.success) {
+      await db
+        .prepare(`UPDATE welcome_email_outbox SET status='sent', locked_at=NULL, sent_at=?1, last_error=NULL WHERE id=?2`)
+        .bind(now, row.id)
+        .run();
+      logger.info('[EmailOutbox] Sent', { id: row.id, to: row.to_email });
+      return true;
+    }
+
+    await handleOutboxFailure(db, row, emailResult.error ?? 'Unknown', now);
+    return false;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    await recordOutboxRowFailure(db, row, msg, now);
+    return false;
+  }
+}
+
 /** Process up to BATCH_SIZE pending rows; return {sent, failed, skipped} summary. */
 export async function flushOutbox(db: D1Database): Promise<{ sent: number; failed: number; skipped: number }> {
   const now = Math.floor(Date.now() / 1000);
@@ -71,54 +125,17 @@ export async function flushOutbox(db: D1Database): Promise<{ sent: number; faile
   const rows = result.results ?? [];
   let sent = 0;
   let failed = 0;
-  let skipped = 0;
 
   for (const row of rows) {
-    try {
-      const templateKey = row.template as TemplateKey;
-      const data = JSON.parse(row.payload) as TemplateDataMap[typeof templateKey];
-      const { html, text, subject } = renderEmail(templateKey, data);
-
-      const emailResult = await sendEmail({
-        to: row.to_email,
-        from: SENDER_FROM,
-        subject,
-        html,
-        text,
-      });
-
-      if (emailResult.success) {
-        await db
-          .prepare(`UPDATE welcome_email_outbox SET status='sent', locked_at=NULL, sent_at=?1, last_error=NULL WHERE id=?2`)
-          .bind(now, row.id)
-          .run();
-        sent++;
-        logger.info('[EmailOutbox] Sent', { id: row.id, to: row.to_email });
-      } else {
-        await handleOutboxFailure(db, row, emailResult.error ?? 'Unknown', now);
-        failed++;
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      try {
-        await handleOutboxFailure(db, row, msg, now);
-      } catch (handleErr) {
-        // handleOutboxFailure itself failed — force-release the lock so the row
-        // is not permanently stuck in 'processing' state.
-        logger.error('[EmailOutbox] handleFailure threw, force-releasing lock', {
-          id: row.id,
-          cause: handleErr instanceof Error ? handleErr.message : String(handleErr),
-        });
-        await db
-          .prepare(`UPDATE welcome_email_outbox SET status='pending', locked_at=NULL, attempts=?1, last_error=?2, next_retry_at=?3 WHERE id=?4`)
-          .bind(row.attempts + 1, msg.slice(0, 500), now + 120, row.id)
-          .run();
-      }
+    const didSend = await processOutboxRow(db, row, now);
+    if (didSend) {
+      sent++;
+    } else {
       failed++;
     }
   }
 
-  skipped = BATCH_SIZE - rows.length;
+  const skipped = BATCH_SIZE - rows.length;
   logger.info('[EmailOutbox] Flush complete', { sent, failed, rows: rows.length });
   return { sent, failed, skipped };
 }

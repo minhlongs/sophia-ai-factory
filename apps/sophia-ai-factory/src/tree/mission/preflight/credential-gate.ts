@@ -55,46 +55,66 @@ export async function getValidDecryptedProviders(userId: string, providers: Byok
   return valid;
 }
 
-export async function evaluateCredentialGate(
-  opts: MissionPreflightOptions,
-  resolvedUserId: string
-): Promise<CredentialGateEvaluation> {
-  let configuredProviders: ByokProvider[] = [];
+async function listConfiguredProvidersSafe(resolvedUserId: string): Promise<ByokProvider[]> {
   try {
-    configuredProviders = await listUserApiKeyProviders(resolvedUserId);
+    return await listUserApiKeyProviders(resolvedUserId);
   } catch (err) {
     logger.warn('[MissionPreflight] Failed listing user API keys', {
       userId: resolvedUserId,
       error: err instanceof Error ? err.message : String(err),
     });
+    return [];
   }
+}
+
+async function checkRequiredProviderFailure(
+  resolvedUserId: string,
+  requiredProvider: ByokProvider,
+  configuredProviders: ByokProvider[]
+): Promise<CredentialGateEvaluation | null> {
+  const keyState = await checkProviderKeyState(resolvedUserId, requiredProvider);
+  if (keyState.usable) {
+    return null;
+  }
+  // A store or decryption outage is not "key absent": the customer may
+  // already have connected it. Block the mission with a distinct code so
+  // they are never told to reconnect what they already provided.
+  const unreadable = keyState.reason === 'STORE_UNAVAILABLE';
+  if (unreadable) {
+    logger.warn('[MissionPreflight] Required provider credential could not be read', {
+      userId: resolvedUserId,
+      requiredProvider,
+      status: keyState.status,
+    });
+  }
+  return {
+    passed: false,
+    configuredProviders,
+    gate: {
+      passed: false,
+      code: unreadable ? 'PROVIDER_CREDENTIAL_UNREADABLE' : 'MISSING_PROVIDER_CREDENTIAL',
+      message: unreadable
+        ? `Could not read the saved API key for ${requiredProvider}. Please retry in a moment.`
+        : `Missing or invalid API key for required provider: ${requiredProvider}`,
+      details: { requiredProvider },
+    },
+  };
+}
+
+export async function evaluateCredentialGate(
+  opts: MissionPreflightOptions,
+  resolvedUserId: string
+): Promise<CredentialGateEvaluation> {
+  let configuredProviders = await listConfiguredProvidersSafe(resolvedUserId);
 
   if (opts.requiredProvider) {
-    const keyState = await checkProviderKeyState(resolvedUserId, opts.requiredProvider);
-    if (!keyState.usable) {
-      // A store or decryption outage is not "key absent": the customer may
-      // already have connected it. Block the mission with a distinct code so
-      // they are never told to reconnect what they already provided.
-      const unreadable = keyState.reason === 'STORE_UNAVAILABLE';
-      if (unreadable) {
-        logger.warn('[MissionPreflight] Required provider credential could not be read', {
-          userId: resolvedUserId,
-          requiredProvider: opts.requiredProvider,
-          status: keyState.status,
-        });
-      }
-      return {
-        passed: false,
-        configuredProviders,
-        gate: {
-          passed: false,
-          code: unreadable ? 'PROVIDER_CREDENTIAL_UNREADABLE' : 'MISSING_PROVIDER_CREDENTIAL',
-          message: unreadable
-            ? `Could not read the saved API key for ${opts.requiredProvider}. Please retry in a moment.`
-            : `Missing or invalid API key for required provider: ${opts.requiredProvider}`,
-          details: { requiredProvider: opts.requiredProvider },
-        },
-      };
+    const requiredFailure = await checkRequiredProviderFailure(
+      resolvedUserId,
+      opts.requiredProvider,
+      configuredProviders
+    );
+    if (requiredFailure) {
+      return requiredFailure;
     }
   } else if (configuredProviders.length === 0) {
     return {

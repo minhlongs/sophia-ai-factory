@@ -8,6 +8,20 @@ export interface EvaluatedLimitRule {
   effectiveUsage: number;
 }
 
+function nextUpgradeTier(userTier: Tier): Tier {
+  return userTier === "PREMIUM" ? "ENTERPRISE" : "PREMIUM";
+}
+
+type TierFeature = ReturnType<typeof getTierConfig>["features"][number];
+
+const FEATURE_LIMIT_RULES: Partial<
+  Record<LimitType, { feature: TierFeature; requiredTier: Tier }>
+> = {
+  adminDashboard: { feature: "enable_admin_dashboard", requiredTier: "ENTERPRISE" },
+  apiAccess: { feature: "enable_api_integrations", requiredTier: "ENTERPRISE" },
+  earlyAccess: { feature: "enable_early_access", requiredTier: "MASTER" },
+};
+
 /**
  * Resolves the configured numeric/boolean limit and upgrade target tier
  * for a given user tier and limitType.
@@ -18,60 +32,27 @@ export function evaluateTierLimitRule(
   currentUsage: number
 ): EvaluatedLimitRule {
   const config = getTierConfig(userTier);
-  let limit = 0;
-  let requiredTier: Tier = "PREMIUM";
-  let effectiveUsage = currentUsage;
+  const featureRule = FEATURE_LIMIT_RULES[limitType];
+  if (featureRule) {
+    return {
+      limit: config.features.includes(featureRule.feature) ? Infinity : 0,
+      requiredTier: featureRule.requiredTier,
+      effectiveUsage: 0,
+    };
+  }
 
   switch (limitType) {
     case "youtubeChannels":
-      limit = config.limits.youtubeChannels;
-      effectiveUsage = 0;
-      if (userTier === "BASIC") requiredTier = "PREMIUM";
-      else if (userTier === "PREMIUM") requiredTier = "ENTERPRISE";
-      break;
-
+      return { limit: config.limits.youtubeChannels, requiredTier: nextUpgradeTier(userTier), effectiveUsage: 0 };
     case "videoTemplates":
-      limit = config.limits.videoTemplates;
-      if (userTier === "BASIC") requiredTier = "PREMIUM";
-      else if (userTier === "PREMIUM") requiredTier = "ENTERPRISE";
-      break;
-
+      return { limit: config.limits.videoTemplates, requiredTier: nextUpgradeTier(userTier), effectiveUsage: currentUsage };
     case "automationScripts":
-      limit = config.limits.automationScripts ? Infinity : 0;
-      effectiveUsage = 0;
-      requiredTier = "PREMIUM";
-      break;
-
+      return { limit: config.limits.automationScripts ? Infinity : 0, requiredTier: "PREMIUM", effectiveUsage: 0 };
     case "affiliateDashboard":
-      limit = config.limits.affiliateDashboard ? Infinity : 0;
-      effectiveUsage = 0;
-      requiredTier = "PREMIUM";
-      break;
-
-    case "adminDashboard":
-      limit = config.features.includes("enable_admin_dashboard") ? Infinity : 0;
-      effectiveUsage = 0;
-      requiredTier = "ENTERPRISE";
-      break;
-
-    case "apiAccess":
-      limit = config.features.includes("enable_api_integrations") ? Infinity : 0;
-      effectiveUsage = 0;
-      requiredTier = "ENTERPRISE";
-      break;
-
-    case "earlyAccess":
-      limit = config.features.includes("enable_early_access") ? Infinity : 0;
-      effectiveUsage = 0;
-      requiredTier = "MASTER";
-      break;
-
+      return { limit: config.limits.affiliateDashboard ? Infinity : 0, requiredTier: "PREMIUM", effectiveUsage: 0 };
     case "trainingSessions":
-      limit = config.limits.trainingSessions ?? 0;
-      effectiveUsage = 0;
-      requiredTier = "ENTERPRISE";
-      break;
+      return { limit: config.limits.trainingSessions ?? 0, requiredTier: "ENTERPRISE", effectiveUsage: 0 };
+    default:
+      return { limit: 0, requiredTier: "PREMIUM", effectiveUsage: currentUsage };
   }
-
-  return { limit, requiredTier, effectiveUsage };
 }

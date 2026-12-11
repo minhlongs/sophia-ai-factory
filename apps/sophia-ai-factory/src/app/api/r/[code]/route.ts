@@ -29,6 +29,66 @@ import {
   type AffiliateOfferRow,
 } from './redirect-helpers';
 
+async function handlePilotShortlinkRedirect(params: {
+  d1: D1Database | undefined;
+  code: string;
+  ip: string | null;
+  country: string | null;
+  referer: string | null;
+  userAgent: string | null;
+}): Promise<Response> {
+  if (!params.d1) {
+    return Response.redirect(resolvePilotRefererOrigin(process.env), 302);
+  }
+  const pilotRedirect = await resolveAndRecordPilotShortlinkClick(params.d1, {
+    code: params.code,
+    ip: params.ip,
+    country: params.country,
+    referer: params.referer,
+    userAgent: params.userAgent,
+  });
+  if (pilotRedirect) {
+    return Response.redirect(pilotRedirect.redirectUrl, 302);
+  }
+  return new Response('Shortlink not found', {
+    status: 404,
+    headers: { 'Cache-Control': 'private, no-store' },
+  });
+}
+
+function buildWatermarkedAffiliateUrl(
+  offer: AffiliateOfferRow,
+  code: string,
+  clickId: string,
+): URL | null {
+  const fallbackTid = clickId.replace(/-/g, '').slice(0, 24);
+  const hmacSecret = process.env.SUBID_HMAC_SECRET || process.env.BETTER_AUTH_SECRET || '';
+  const sanitizeSeg = (v: string | null | undefined, fb: string) =>
+    (v || fb).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) || fb;
+  const tid = hmacSecret
+    ? encodeTamperEvidentSubId(
+        {
+          campaignId: sanitizeSeg(offer.campaign_id, 'cmp'),
+          creatorId: sanitizeSeg(offer.user_id, 'usr'),
+          variantId: sanitizeSeg(code, fallbackTid.slice(0, 12)),
+        },
+        hmacSecret,
+      )
+    : fallbackTid;
+  const subParam = getSubIdParam(offer.network || 'clickbank');
+
+  try {
+    const affiliateUrl = new URL(offer.affiliate_link);
+    if (affiliateUrl.protocol !== 'https:' && affiliateUrl.protocol !== 'http:') {
+      return null;
+    }
+    affiliateUrl.searchParams.set(subParam, tid);
+    return affiliateUrl;
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ code: string }> | { code: string } },
@@ -65,23 +125,7 @@ export async function GET(
   }
 
   if (isPilot) {
-    if (!d1) {
-      return Response.redirect(resolvePilotRefererOrigin(process.env), 302);
-    }
-    const pilotRedirect = await resolveAndRecordPilotShortlinkClick(d1, {
-      code,
-      ip,
-      country,
-      referer,
-      userAgent,
-    });
-    if (pilotRedirect) {
-      return Response.redirect(pilotRedirect.redirectUrl, 302);
-    }
-    return new Response('Shortlink not found', {
-      status: 404,
-      headers: { 'Cache-Control': 'private, no-store' },
-    });
+    return handlePilotShortlinkRedirect({ d1, code, ip, country, referer, userAgent });
   }
 
   if (d1) {
@@ -106,38 +150,15 @@ export async function GET(
     .single();
 
   const offer = data as AffiliateOfferRow | null;
-
   if (error || !offer) {
     return Response.redirect(HOMEPAGE_URL, 302);
   }
 
   const clickId = crypto.randomUUID();
-  const fallbackTid = clickId.replace(/-/g, '').slice(0, 24);
-  const hmacSecret = process.env.SUBID_HMAC_SECRET || process.env.BETTER_AUTH_SECRET || '';
-  const sanitizeSeg = (v: string | null | undefined, fb: string) =>
-    (v || fb).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) || fb;
-  const tid = hmacSecret
-    ? encodeTamperEvidentSubId(
-        {
-          campaignId: sanitizeSeg(offer.campaign_id, 'cmp'),
-          creatorId: sanitizeSeg(offer.user_id, 'usr'),
-          variantId: sanitizeSeg(code, fallbackTid.slice(0, 12)),
-        },
-        hmacSecret,
-      )
-    : fallbackTid;
-  const subParam = getSubIdParam(offer.network || 'clickbank');
-
-  let affiliateUrl: URL;
-  try {
-    affiliateUrl = new URL(offer.affiliate_link);
-    if (affiliateUrl.protocol !== 'https:' && affiliateUrl.protocol !== 'http:') {
-      return Response.redirect(HOMEPAGE_URL, 302);
-    }
-  } catch {
+  const affiliateUrl = buildWatermarkedAffiliateUrl(offer, code, clickId);
+  if (!affiliateUrl) {
     return Response.redirect(HOMEPAGE_URL, 302);
   }
-  affiliateUrl.searchParams.set(subParam, tid);
 
   const cfAsn = (request as unknown as { cf?: { asn?: number } }).cf?.asn;
   const asnFraud = evaluateAsnClickFraud(cfAsn);

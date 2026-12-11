@@ -649,141 +649,124 @@ async function dispatchDurableAction(
   idempotencyHeader: string | null,
   deps: FirstValueHttpDeps,
 ): Promise<NextResponse> {
-  if (data.action === 'get_review') {
-    const review = await getReviewById(d1, {
-      artifactId: data.artifactId,
-      orgId: data.orgId,
-      userId: user.id,
-    });
-    if (!review) {
-      return jsonPrivate({ code: 'ARTIFACT_NOT_FOUND', error: 'Review artifact not found' }, 404);
-    }
-    return jsonPrivate({ review, publicPublished: false, paidInferenceExecuted: false }, 200);
-  }
-  if (data.action === 'accept_pilot_terms') {
-    return handleAcceptPilotTerms(d1, user, data, {
-      env: deps.pilotEnv,
-      nowMs: deps.nowMs,
-    });
-  }
-  if (data.action === 'edit_review') {
-    return handleEditReview(d1, user, data, idempotencyHeader, {
-      env: deps.pilotEnv,
-      nowMs: deps.nowMs,
-    });
-  }
-  if (data.action === 'submit_feedback') {
-    return handleSubmitFeedback(d1, user, data, {
-      env: deps.pilotEnv,
-      nowMs: deps.nowMs,
-    });
-  }
-  if (data.action === 'save_byok_key') {
-    if (data.provider === 'heygen') {
-      return handleSaveHeyGenByokKey(d1, user, data, {
-        env: deps.pilotEnv,
-        probeHeyGenByokKey: deps.probeHeyGenByokKey,
-        saveHeyGenByokKey: deps.saveHeyGenByokKey,
-        nowMs: deps.nowMs,
-      });
-    }
-    return handleSaveByokKey(d1, user, data, {
-      probeOpenRouterByokKey: deps.probeOpenRouterByokKey,
-      saveOpenRouterByokKey: deps.saveOpenRouterByokKey,
-      nowMs: deps.nowMs,
-    });
-  }
-  if (data.action === 'clear_byok_key') {
-    if (data.provider === 'heygen') {
-      return handleClearHeyGenByokKey(d1, user, data, {
-        env: deps.pilotEnv,
-        clearHeyGenByokKey: deps.clearHeyGenByokKey,
-        nowMs: deps.nowMs,
-      });
-    }
-    return handleClearByokKey(d1, user, data, {
-      clearOpenRouterByokKey: deps.clearOpenRouterByokKey,
-      nowMs: deps.nowMs,
-    });
-  }
-  if (data.action === 'create_affiliate_shortlink') {
-    return handleCreateAffiliateShortlink(d1, user, data, {
-      env: deps.pilotEnv,
-      nowMs: deps.nowMs,
-    });
-  }
-  if (data.action === 'record_mp4_export') {
-    return handleRecordBrowserMp4Export(d1, user, data, {
-      env: deps.pilotEnv,
-      nowMs: deps.nowMs,
-    });
-  }
-  if (data.action === 'submit_heygen_mp4') {
-    return handleSubmitHeyGenMp4(d1, user, data, {
-      env: deps.pilotEnv,
-      nowMs: deps.nowMs,
-      lookupHeyGenByokKey: deps.lookupHeyGenByokKey,
-      submitHeyGenVideo: deps.submitHeyGenVideo,
-    });
-  }
-  if (data.action === 'poll_heygen_mp4') {
-    return handlePollHeyGenMp4(d1, user, data, {
-      env: deps.pilotEnv,
-      nowMs: deps.nowMs,
-      lookupHeyGenByokKey: deps.lookupHeyGenByokKey,
-      fetchHeyGenVideoStatus: deps.fetchHeyGenVideoStatus,
-    });
-  }
-  if (data.action === 'record_manual_publish') {
-    return handleRecordManualPublish(d1, user, data, {
-      env: deps.pilotEnv,
-      nowMs: deps.nowMs,
-    });
-  }
-  if (data.action === 'submit_support_request') {
-    return handleSubmitSupportRequest(d1, user, data, {
-      nowMs: deps.nowMs,
-    });
-  }
   const studioDeps = {
     env: deps.pilotEnv,
     lookupOpenRouterByokKey: deps.lookupOpenRouterByokKey,
     generateLiveAffiliateCampaign: deps.generateLiveAffiliateCampaign,
     nowMs: deps.nowMs,
   };
-  if (data.action === 'save_affiliate_offer') {
-    return handleSaveAffiliateOffer(d1, user, data, studioDeps);
+
+  switch (data.action) {
+    case 'get_review': {
+      const review = await getReviewById(d1, {
+        artifactId: data.artifactId,
+        orgId: data.orgId,
+        userId: user.id,
+      });
+      if (!review) {
+        return jsonPrivate({ code: 'ARTIFACT_NOT_FOUND', error: 'Review artifact not found' }, 404);
+      }
+      return jsonPrivate({ review, publicPublished: false, paidInferenceExecuted: false }, 200);
+    }
+    case 'accept_pilot_terms':
+      return handleAcceptPilotTerms(d1, user, data, {
+        env: deps.pilotEnv,
+        nowMs: deps.nowMs,
+      });
+    case 'edit_review':
+      return handleEditReview(d1, user, data, idempotencyHeader, {
+        env: deps.pilotEnv,
+        nowMs: deps.nowMs,
+      });
+    case 'submit_feedback':
+      return handleSubmitFeedback(d1, user, data, {
+        env: deps.pilotEnv,
+        nowMs: deps.nowMs,
+      });
+    case 'save_byok_key':
+      return data.provider === 'heygen'
+        ? handleSaveHeyGenByokKey(d1, user, data, {
+            env: deps.pilotEnv,
+            probeHeyGenByokKey: deps.probeHeyGenByokKey,
+            saveHeyGenByokKey: deps.saveHeyGenByokKey,
+            nowMs: deps.nowMs,
+          })
+        : handleSaveByokKey(d1, user, data, {
+            probeOpenRouterByokKey: deps.probeOpenRouterByokKey,
+            saveOpenRouterByokKey: deps.saveOpenRouterByokKey,
+            nowMs: deps.nowMs,
+          });
+    case 'clear_byok_key':
+      return data.provider === 'heygen'
+        ? handleClearHeyGenByokKey(d1, user, data, {
+            env: deps.pilotEnv,
+            clearHeyGenByokKey: deps.clearHeyGenByokKey,
+            nowMs: deps.nowMs,
+          })
+        : handleClearByokKey(d1, user, data, {
+            clearOpenRouterByokKey: deps.clearOpenRouterByokKey,
+            nowMs: deps.nowMs,
+          });
+    case 'create_affiliate_shortlink':
+      return handleCreateAffiliateShortlink(d1, user, data, {
+        env: deps.pilotEnv,
+        nowMs: deps.nowMs,
+      });
+    case 'record_mp4_export':
+      return handleRecordBrowserMp4Export(d1, user, data, {
+        env: deps.pilotEnv,
+        nowMs: deps.nowMs,
+      });
+    case 'submit_heygen_mp4':
+      return handleSubmitHeyGenMp4(d1, user, data, {
+        env: deps.pilotEnv,
+        nowMs: deps.nowMs,
+        lookupHeyGenByokKey: deps.lookupHeyGenByokKey,
+        submitHeyGenVideo: deps.submitHeyGenVideo,
+      });
+    case 'poll_heygen_mp4':
+      return handlePollHeyGenMp4(d1, user, data, {
+        env: deps.pilotEnv,
+        nowMs: deps.nowMs,
+        lookupHeyGenByokKey: deps.lookupHeyGenByokKey,
+        fetchHeyGenVideoStatus: deps.fetchHeyGenVideoStatus,
+      });
+    case 'record_manual_publish':
+      return handleRecordManualPublish(d1, user, data, {
+        env: deps.pilotEnv,
+        nowMs: deps.nowMs,
+      });
+    case 'submit_support_request':
+      return handleSubmitSupportRequest(d1, user, data, {
+        nowMs: deps.nowMs,
+      });
+    case 'save_affiliate_offer':
+      return handleSaveAffiliateOffer(d1, user, data, studioDeps);
+    case 'archive_affiliate_offer':
+      return handleArchiveAffiliateOffer(d1, user, data, studioDeps);
+    case 'generate_affiliate_campaign':
+      return handleGenerateAffiliateCampaign(d1, user, data, idempotencyHeader, studioDeps);
+    case 'edit_affiliate_campaign':
+      return handleEditAffiliateCampaign(d1, user, data, idempotencyHeader, studioDeps);
+    case 'approve_affiliate_campaign':
+      return handleApproveAffiliateCampaign(d1, user, data, idempotencyHeader, studioDeps);
+    case 'export_affiliate_campaign':
+      return handleExportAffiliateCampaign(d1, user, data, idempotencyHeader, studioDeps);
+    case 'record_partner_performance':
+      return handleRecordPartnerPerformance(
+        d1,
+        user,
+        data,
+        deps.nowMs ? deps.nowMs() : Date.now(),
+      );
+    case 'create_review':
+      return handleCreateReview(d1, user, data, idempotencyHeader, deps);
+    case 'accept_review':
+    case 'reject_review':
+      return handleTransitionAction(d1, user, data, idempotencyHeader, deps);
+    default:
+      return handlePrivateExport(d1, user, data, idempotencyHeader, deps);
   }
-  if (data.action === 'archive_affiliate_offer') {
-    return handleArchiveAffiliateOffer(d1, user, data, studioDeps);
-  }
-  if (data.action === 'generate_affiliate_campaign') {
-    return handleGenerateAffiliateCampaign(d1, user, data, idempotencyHeader, studioDeps);
-  }
-  if (data.action === 'edit_affiliate_campaign') {
-    return handleEditAffiliateCampaign(d1, user, data, idempotencyHeader, studioDeps);
-  }
-  if (data.action === 'approve_affiliate_campaign') {
-    return handleApproveAffiliateCampaign(d1, user, data, idempotencyHeader, studioDeps);
-  }
-  if (data.action === 'export_affiliate_campaign') {
-    return handleExportAffiliateCampaign(d1, user, data, idempotencyHeader, studioDeps);
-  }
-  if (data.action === 'record_partner_performance') {
-    return handleRecordPartnerPerformance(
-      d1,
-      user,
-      data,
-      deps.nowMs ? deps.nowMs() : Date.now(),
-    );
-  }
-  if (data.action === 'create_review') {
-    return handleCreateReview(d1, user, data, idempotencyHeader, deps);
-  }
-  if (data.action === 'accept_review' || data.action === 'reject_review') {
-    return handleTransitionAction(d1, user, data, idempotencyHeader, deps);
-  }
-  return handlePrivateExport(d1, user, data, idempotencyHeader, deps);
 }
 
 export async function handleFirstValuePost(

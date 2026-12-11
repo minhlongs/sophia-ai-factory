@@ -57,6 +57,38 @@ export const DEFAULT_VIDEO_PROVIDER_ORDER: readonly OmniVideoProviderId[] = [
   'browser_h264_mp4',
 ];
 
+async function submitWithBreakerTracking(
+  adapter: OmniVideoProviderAdapter,
+  req: OmniVideoRenderRequest,
+  breakerScope: string,
+): Promise<
+  | { ok: true; jobId: string; mode: 'async_provider' | 'client_fallback' }
+  | { ok: false; attempt: OmniVideoAttempt }
+> {
+  const trackBreaker = adapter.id !== 'browser_h264_mp4';
+  try {
+    const res = await adapter.submit(req);
+    if (trackBreaker) {
+      recordSuccess(adapter.id, breakerScope);
+    }
+    return { ok: true, jobId: res.jobId, mode: res.mode };
+  } catch (err) {
+    const failureKind = classifyError(err);
+    if (trackBreaker) {
+      recordFailure(adapter.id, failureKind, breakerScope);
+    }
+    return {
+      ok: false,
+      attempt: {
+        provider: adapter.id,
+        outcome: 'failed',
+        failureKind,
+        errorMessage: err instanceof Error ? err.message : String(err),
+      },
+    };
+  }
+}
+
 export async function routeVideoRenderWithFailover(
   req: OmniVideoRenderRequest,
   adapters: readonly OmniVideoProviderAdapter[],
@@ -81,32 +113,20 @@ export async function routeVideoRenderWithFailover(
       continue;
     }
 
-    try {
-      const res = await adapter.submit(req);
-      if (adapter.id !== 'browser_h264_mp4') {
-        recordSuccess(adapter.id, breakerScope);
-      }
+    const outcome = await submitWithBreakerTracking(adapter, req, breakerScope);
+    if (outcome.ok) {
       attempts.push({ provider: adapter.id, outcome: 'succeeded' });
       return {
         selectedProvider: adapter.id,
-        jobId: res.jobId,
-        mode: res.mode,
+        jobId: outcome.jobId,
+        mode: outcome.mode,
         failoverOccurred: hadProviderFailure,
         attempts,
       };
-    } catch (err) {
-      hadProviderFailure = true;
-      const failureKind = classifyError(err);
-      if (adapter.id !== 'browser_h264_mp4') {
-        recordFailure(adapter.id, failureKind, breakerScope);
-      }
-      attempts.push({
-        provider: adapter.id,
-        outcome: 'failed',
-        failureKind,
-        errorMessage: err instanceof Error ? err.message : String(err),
-      });
     }
+
+    hadProviderFailure = true;
+    attempts.push(outcome.attempt);
   }
 
   return {

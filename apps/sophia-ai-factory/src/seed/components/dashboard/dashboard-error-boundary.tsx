@@ -46,8 +46,8 @@ export default function DashboardError({
   // server logger into the client bundle for a 1-line debug aid).
   const devDigest = process.env.NODE_ENV !== 'production' ? error.digest : undefined;
 
-  const title = kind === 'auth' ? t.auth : kind === 'network' ? t.network : kind === 'db' ? t.db : t.unknown;
-  const desc = kind === 'auth' ? t.authDesc : kind === 'network' ? t.networkDesc : kind === 'db' ? t.dbDesc : t.unknownDesc;
+  const title = t[kind];
+  const desc = t[`${kind}Desc` as const];
 
   return (
     <div

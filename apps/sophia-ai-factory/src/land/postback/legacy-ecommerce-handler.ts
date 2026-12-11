@@ -145,26 +145,23 @@ function captureUnattributed(
   return captureDlqEvidence(request, contract, rawBody, failureReason, null);
 }
 
-/**
- * Execute the tenant-scoped legacy ecommerce flow. Pure result — the route
- * adapter renders the HTTP response.
- */
-export async function processLegacyEcommercePostback(
+async function parseSignedPostbackEnvelope(
   request: LegacyPostbackRequest,
   contract: LegacyEcommerceContract,
-): Promise<LegacyEcommerceOutcome> {
-  const tag = contract.logTag;
-
+): Promise<
+  | { ok: true; rawBody: string; signature: string; payload: Record<string, unknown>; providerTxnId: string }
+  | { ok: false; outcome: LegacyEcommerceOutcome }
+> {
   let rawBody: string;
   try {
     rawBody = await request.text();
   } catch {
-    return { status: 400, body: { error: 'Failed to read request body' } };
+    return { ok: false, outcome: { status: 400, body: { error: 'Failed to read request body' } } };
   }
 
   const signature = extractSignature(request, contract.sigHeaders);
   if (!signature) {
-    return { status: 401, body: { error: 'Missing signature header' } };
+    return { ok: false, outcome: { status: 401, body: { error: 'Missing signature header' } } };
   }
 
   let payload: Record<string, unknown>;
@@ -175,7 +172,7 @@ export async function processLegacyEcommercePostback(
     // can never parse. The evidence is captured first so the payload is not
     // silently lost.
     await captureUnattributed(request, contract, rawBody, 'parse_error');
-    return { status: 200, body: { ok: true, skipped: 'parse_error' } };
+    return { ok: false, outcome: { status: 200, body: { ok: true, skipped: 'parse_error' } } };
   }
 
   const providerTxnId = firstNonEmpty(payload, contract.txnIdFields);
@@ -183,8 +180,80 @@ export async function processLegacyEcommercePostback(
     // Same reasoning: permanently unprocessable, so capture and ack. The
     // tenant hint is still unverified at this point and must not be trusted.
     await captureUnattributed(request, contract, rawBody, contract.missingTxnSkipCode);
-    return { status: 200, body: { ok: true, skipped: contract.missingTxnSkipCode } };
+    return { ok: false, outcome: { status: 200, body: { ok: true, skipped: contract.missingTxnSkipCode } } };
   }
+
+  return { ok: true, rawBody, signature, payload, providerTxnId };
+}
+
+function buildTenantResolutionFailureOutcome(
+  error: 'tenant_unresolvable' | string,
+): LegacyEcommerceOutcome {
+  if (error === 'tenant_unresolvable') {
+    return {
+      status: 422,
+      body: {
+        ok: false,
+        error: 'tenant_unresolvable',
+        guidance: LEGACY_MIGRATION_GUIDANCE,
+      },
+    };
+  }
+  return {
+    status: 503,
+    body: {
+      ok: false,
+      error: 'secret_not_configured',
+      guidance: LEGACY_MIGRATION_GUIDANCE,
+    },
+  };
+}
+
+async function emitTikTokRevenueSideEffectIfNeeded(args: {
+  contract: LegacyEcommerceContract;
+  tag: string;
+  providerTxnId: string;
+  tenantId: string;
+  linkId: string;
+  grossAmount: number;
+  commission: number;
+  nowSec: number;
+}): Promise<void> {
+  if (args.contract.slug !== 'tiktok_shop') return;
+  // Preserve the legacy TikTok revenue-ingestion side effect (non-fatal).
+  try {
+    const { writeConversionRevenueEvent } = await import(
+      '@/land/analytics/tiktok-revenue-ingestion'
+    );
+    await writeConversionRevenueEvent({
+      conversionEventId: args.providerTxnId,
+      tenantId: args.tenantId,
+      affiliateId: args.tenantId,
+      grossAmountUsd: args.grossAmount,
+      commissionUsd: args.commission,
+      attributedAt: args.nowSec,
+      offerId: args.linkId,
+    });
+  } catch (revErr) {
+    logger.warn(`[${args.tag}] Conversion revenue write error (non-fatal)`, {
+      error: revErr instanceof Error ? revErr.message : String(revErr),
+    });
+  }
+}
+
+/**
+ * Execute the tenant-scoped legacy ecommerce flow. Pure result — the route
+ * adapter renders the HTTP response.
+ */
+export async function processLegacyEcommercePostback(
+  request: LegacyPostbackRequest,
+  contract: LegacyEcommerceContract,
+): Promise<LegacyEcommerceOutcome> {
+  const tag = contract.logTag;
+
+  const envelope = await parseSignedPostbackEnvelope(request, contract);
+  if (!envelope.ok) return envelope.outcome;
+  const { rawBody, signature, payload, providerTxnId } = envelope;
 
   const db = await getD1();
   if (!db) {
@@ -206,25 +275,7 @@ export async function processLegacyEcommercePostback(
     // Nothing here is verified yet: resolution failed and no signature check
     // has run, so any tenant hint is attacker-chosen.
     await captureUnattributed(request, contract, rawBody, resolution.error);
-
-    if (resolution.error === 'tenant_unresolvable') {
-      return {
-        status: 422,
-        body: {
-          ok: false,
-          error: 'tenant_unresolvable',
-          guidance: LEGACY_MIGRATION_GUIDANCE,
-        },
-      };
-    }
-    return {
-      status: 503,
-      body: {
-        ok: false,
-        error: 'secret_not_configured',
-        guidance: LEGACY_MIGRATION_GUIDANCE,
-      },
-    };
+    return buildTenantResolutionFailureOutcome(resolution.error);
   }
 
   const valid = await verifyAffiliateHmac(rawBody, signature, resolution.secret, contract.algorithm);
@@ -282,27 +333,16 @@ export async function processLegacyEcommercePostback(
     return { status: 503, body: { ok: false, error: 'db_write_failed' } };
   }
 
-  if (contract.slug === 'tiktok_shop') {
-    // Preserve the legacy TikTok revenue-ingestion side effect (non-fatal).
-    try {
-      const { writeConversionRevenueEvent } = await import(
-        '@/land/analytics/tiktok-revenue-ingestion'
-      );
-      await writeConversionRevenueEvent({
-        conversionEventId: providerTxnId,
-        tenantId: resolution.tenantId,
-        affiliateId: resolution.tenantId,
-        grossAmountUsd: grossAmount,
-        commissionUsd: commission,
-        attributedAt: nowSec,
-        offerId: resolution.linkId,
-      });
-    } catch (revErr) {
-      logger.warn(`[${tag}] Conversion revenue write error (non-fatal)`, {
-        error: revErr instanceof Error ? revErr.message : String(revErr),
-      });
-    }
-  }
+  await emitTikTokRevenueSideEffectIfNeeded({
+    contract,
+    tag,
+    providerTxnId,
+    tenantId: resolution.tenantId,
+    linkId: resolution.linkId,
+    grossAmount,
+    commission,
+    nowSec,
+  });
 
   return {
     status: 200,

@@ -18,6 +18,69 @@ export interface CircuitBreakerEvaluationResult {
   circuitBreakerState: CircuitBreakerState;
 }
 
+interface StateTransitionResult extends CircuitBreakerEvaluationResult {
+  consecutiveSuccesses: number;
+}
+
+function transitionFromOpen(
+  now: number,
+  isHealthy: boolean,
+  current: GpuMeshRegionHealth | null,
+  details: Record<string, unknown>,
+): StateTransitionResult {
+  const tripTime =
+    typeof details.trippedAt === 'number'
+      ? details.trippedAt
+      : (current?.lastProbeAt ?? 0);
+  const cooldownElapsed =
+    now - tripTime >= GPU_MESH_CIRCUIT_BREAKER_CONFIG.cooldownPeriodSecs;
+
+  if (!cooldownElapsed) {
+    return { circuitBreakerState: 'OPEN', healthStatus: 'unhealthy', consecutiveSuccesses: 0 };
+  }
+  if (!isHealthy) {
+    details.trippedAt = now;
+    return { circuitBreakerState: 'OPEN', healthStatus: 'unhealthy', consecutiveSuccesses: 0 };
+  }
+  delete details.trippedAt;
+  return { circuitBreakerState: 'HALF_OPEN', healthStatus: 'degraded', consecutiveSuccesses: 1 };
+}
+
+function transitionFromHalfOpen(
+  now: number,
+  isHealthy: boolean,
+  consecutiveSuccesses: number,
+  details: Record<string, unknown>,
+): StateTransitionResult {
+  if (!isHealthy) {
+    details.trippedAt = now;
+    return { circuitBreakerState: 'OPEN', healthStatus: 'unhealthy', consecutiveSuccesses: 0 };
+  }
+  const nextSuccesses = consecutiveSuccesses + 1;
+  if (nextSuccesses >= GPU_MESH_CIRCUIT_BREAKER_CONFIG.consecutiveSuccessesToClose) {
+    delete details.trippedAt;
+    return { circuitBreakerState: 'CLOSED', healthStatus: 'healthy', consecutiveSuccesses: 0 };
+  }
+  return { circuitBreakerState: 'HALF_OPEN', healthStatus: 'degraded', consecutiveSuccesses: nextSuccesses };
+}
+
+function transitionFromClosed(
+  now: number,
+  isTripThreshold: boolean,
+  isDegradedThreshold: boolean,
+  details: Record<string, unknown>,
+): StateTransitionResult {
+  if (isTripThreshold) {
+    details.trippedAt = now;
+    return { circuitBreakerState: 'OPEN', healthStatus: 'unhealthy', consecutiveSuccesses: 0 };
+  }
+  if (isDegradedThreshold) {
+    return { circuitBreakerState: 'HALF_OPEN', healthStatus: 'degraded', consecutiveSuccesses: 0 };
+  }
+  delete details.trippedAt;
+  return { circuitBreakerState: 'CLOSED', healthStatus: 'healthy', consecutiveSuccesses: 0 };
+}
+
 export function evaluateCircuitBreakerTransition(
   input: CircuitBreakerEvaluationInput,
 ): CircuitBreakerEvaluationResult {
@@ -29,73 +92,19 @@ export function evaluateCircuitBreakerTransition(
   const isDegradedThreshold = errorRate >= 20.0 || p95Latency > 1500;
   const isHealthy = !isTripThreshold && !isDegradedThreshold;
 
-  let healthStatus: RegionHealthStatus = 'healthy';
-  let circuitBreakerState: CircuitBreakerState = current?.circuitBreakerState ?? 'CLOSED';
-  let consecutiveSuccesses =
+  const prevState: CircuitBreakerState = current?.circuitBreakerState ?? 'CLOSED';
+  const prevSuccesses =
     typeof details.consecutiveSuccesses === 'number' ? details.consecutiveSuccesses : 0;
 
-  if (circuitBreakerState === 'OPEN') {
-    const tripTime =
-      typeof details.trippedAt === 'number'
-        ? details.trippedAt
-        : (current?.lastProbeAt ?? 0);
-    const cooldownElapsed =
-      now - tripTime >= GPU_MESH_CIRCUIT_BREAKER_CONFIG.cooldownPeriodSecs;
-
-    if (!cooldownElapsed) {
-      circuitBreakerState = 'OPEN';
-      healthStatus = 'unhealthy';
-      consecutiveSuccesses = 0;
-    } else if (!isHealthy) {
-      circuitBreakerState = 'OPEN';
-      healthStatus = 'unhealthy';
-      consecutiveSuccesses = 0;
-      details.trippedAt = now;
-    } else {
-      circuitBreakerState = 'HALF_OPEN';
-      healthStatus = 'degraded';
-      consecutiveSuccesses = 1;
-      delete details.trippedAt;
-    }
-  } else if (circuitBreakerState === 'HALF_OPEN') {
-    if (!isHealthy) {
-      circuitBreakerState = 'OPEN';
-      healthStatus = 'unhealthy';
-      consecutiveSuccesses = 0;
-      details.trippedAt = now;
-    } else {
-      consecutiveSuccesses += 1;
-      if (
-        consecutiveSuccesses >=
-        GPU_MESH_CIRCUIT_BREAKER_CONFIG.consecutiveSuccessesToClose
-      ) {
-        circuitBreakerState = 'CLOSED';
-        healthStatus = 'healthy';
-        consecutiveSuccesses = 0;
-        delete details.trippedAt;
-      } else {
-        circuitBreakerState = 'HALF_OPEN';
-        healthStatus = 'degraded';
-      }
-    }
+  let next: StateTransitionResult;
+  if (prevState === 'OPEN') {
+    next = transitionFromOpen(now, isHealthy, current, details);
+  } else if (prevState === 'HALF_OPEN') {
+    next = transitionFromHalfOpen(now, isHealthy, prevSuccesses, details);
   } else {
-    if (isTripThreshold) {
-      circuitBreakerState = 'OPEN';
-      healthStatus = 'unhealthy';
-      consecutiveSuccesses = 0;
-      details.trippedAt = now;
-    } else if (isDegradedThreshold) {
-      circuitBreakerState = 'HALF_OPEN';
-      healthStatus = 'degraded';
-      consecutiveSuccesses = 0;
-    } else {
-      circuitBreakerState = 'CLOSED';
-      healthStatus = 'healthy';
-      consecutiveSuccesses = 0;
-      delete details.trippedAt;
-    }
+    next = transitionFromClosed(now, isTripThreshold, isDegradedThreshold, details);
   }
 
-  details.consecutiveSuccesses = consecutiveSuccesses;
-  return { healthStatus, circuitBreakerState };
+  details.consecutiveSuccesses = next.consecutiveSuccesses;
+  return { healthStatus: next.healthStatus, circuitBreakerState: next.circuitBreakerState };
 }

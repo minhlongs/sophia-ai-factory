@@ -95,33 +95,35 @@ export async function getAssemblyAIKey(
  *
  * Default: fallbackToPlatform = false (customer fulfillment must use own key).
  */
+async function tryGetUserThumbnailCredential(
+  userId: string,
+  provider: 'openai' | 'openrouter',
+): Promise<ProviderKeyResult | null> {
+  try {
+    const key = await getUserCredential(userId, provider)
+    return key ? { key, source: 'user' } : null
+  } catch (err) {
+    if (!(err instanceof ByokKeyRotatedError)) {
+      throw err
+    }
+    return null
+  }
+}
+
 export async function getThumbnailKey(
   opts: GetKeyOptions = {},
 ): Promise<ProviderKeyResult | null> {
   const { userId, fallbackToPlatform = false } = opts
 
   if (userId) {
-    try {
-      const openaiKey = await getUserCredential(userId, 'openai')
-      if (openaiKey) return { key: openaiKey, source: 'user' }
-    } catch (err) {
-      if (!(err instanceof ByokKeyRotatedError)) {
-        throw err
-      }
-    }
-    try {
-      const openrouterKey = await getUserCredential(userId, 'openrouter')
-      if (openrouterKey) return { key: openrouterKey, source: 'user' }
-    } catch (err) {
-      if (!(err instanceof ByokKeyRotatedError)) {
-        throw err
-      }
-    }
+    const openaiKey = await tryGetUserThumbnailCredential(userId, 'openai')
+    if (openaiKey) return openaiKey
+    const openrouterKey = await tryGetUserThumbnailCredential(userId, 'openrouter')
+    if (openrouterKey) return openrouterKey
   }
 
-  if (fallbackToPlatform) {
-    const envKey = process.env.OPENAI_API_KEY
-    if (envKey) return { key: envKey, source: 'platform' }
+  if (fallbackToPlatform && process.env.OPENAI_API_KEY) {
+    return { key: process.env.OPENAI_API_KEY, source: 'platform' }
   }
   return null
 }

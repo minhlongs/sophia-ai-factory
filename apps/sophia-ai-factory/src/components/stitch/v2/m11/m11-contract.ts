@@ -87,141 +87,139 @@ export interface M11GoldenViewProps {
   dataRoomSlot: ReactNode;
 }
 
-export function buildM11Content(locale: M11Locale): M11Content {
-  const prefix = `/${locale}`;
+function buildM11ViContent(prefix: string): M11Content {
+  return {
+    locale: 'vi',
+    brandTitle: 'Sophia',
+    brandSubtitle: 'AI FACTORY',
+    headerBadge: 'Phòng Dữ Liệu Nhà Đầu Tư',
+    navLinks: [
+      { id: 'platform', label: 'Nền tảng', href: `${prefix}/features` },
+      { id: 'solutions', label: 'Giải pháp', href: `${prefix}/solutions` },
+      { id: 'pricing', label: 'Bảng giá', href: `${prefix}/pricing` },
+      { id: 'investor-room', label: 'Nhà đầu tư', href: '/investor-room', active: true },
+      { id: 'guide', label: 'Hướng dẫn', href: `${prefix}/guide` },
+    ],
+    signInLabel: 'Đăng nhập',
+    signInHref: `${prefix}/login`,
+    primaryCtaLabel: 'Mở Setup Wizard',
+    primaryCtaHref: `${prefix}/login`,
+    heroEyebrow: 'BẢO MẬT • CHỈ DÀNH CHO NHÀ ĐẦU TƯ ĐỦ ĐIỀU KIỆN',
+    heroTitle: 'Phòng Dữ Liệu Nhà Đầu Tư Sophia AI Factory',
+    heroSubtitle:
+      'Tài liệu thẩm định doanh nghiệp, kiến trúc hệ thống BYOK và tuân thủ pháp lý được tổ chức minh bạch. Việc tải xuống tài liệu đồng nghĩa với việc chấp nhận điều khoản bảo mật NDA.',
+    heroPrimaryCta: 'Xem kho tài liệu',
+    heroPrimaryHref: '#investor-data-room',
+    heroSecondaryCta: 'Liên hệ Ban Điều Hành',
+    heroSecondaryHref: '#investor-contact',
+    dataRoomEyebrow: 'KHO TÀI LIỆU THẨM ĐỊNH',
+    dataRoomTitle: 'Hồ Sơ Doanh Nghiệp, Tài Chính & Pháp Lý',
+    dataRoomSubtitle:
+      'Tìm kiếm và lọc trực tiếp theo 6 nhóm tài liệu chính thức. Không sử dụng số liệu mô phỏng.',
+    pillarsEyebrow: 'KIẾN TRÚC NỀN TẢNG',
+    pillarsTitle: 'Ba Trụ Cột Chủ Quyền Của Sophia',
+    pillarsSubtitle:
+      'Nền tảng tạo video AI vận hành không cần kỹ thuật, tối ưu cho CEO với quyền kiểm soát khóa API tuyệt đối.',
+    pillars: [
+      {
+        id: 'byok',
+        icon: 'key',
+        badge: 'BYOK VAULT',
+        title: 'Khóa API Thuộc Quyền Sở Hữu Khách Hàng (BYOK)',
+        description:
+          'Khách hàng tự nhập khóa OpenRouter, ElevenLabs, D-ID, HeyGen và cổng thanh toán trong Setup Wizard. Dữ liệu khóa được mã hóa độc lập theo từng workspace.',
+      },
+      {
+        id: 'bilingual',
+        icon: 'translate',
+        badge: 'VI + EN NATIVE',
+        title: 'Song Ngữ Việt – Anh Bản Địa',
+        description:
+          'Toàn bộ giao diện, tài liệu vận hành và quy trình bàn giao được thiết kế song ngữ chuẩn hóa cho doanh nghiệp Việt Nam và thị trường quốc tế.',
+      },
+      {
+        id: 'workflows',
+        icon: 'bolt',
+        badge: 'EDGE + INNGEST',
+        title: 'Quy Trình Tự Động Hóa Điềm Tĩnh',
+        description:
+          'Hạ tầng Cloudflare Workers kết hợp hàng đợi Inngest xử lý các tác vụ dựng video dài hạn ngoài luồng request, bảo đảm ổn định và minh bạch trạng thái.',
+      },
+    ],
+    faqEyebrow: 'CÂU HỎI THẨM ĐỊNH',
+    faqTitle: 'Câu Hỏi Thường Gặp Từ Nhà Đầu Tư',
+    faqs: [
+      {
+        id: 'nda-access',
+        question: 'Quy trình phân quyền tài liệu trong Investor Data Room hoạt động ra sao?',
+        answer:
+          'Tài liệu được phân loại thành 3 mức: Public (công khai), NDA Required (yêu cầu NDA), và Restricted (hạn chế). Toàn bộ danh mục hiển thị trong kho tài liệu phía trên phản ánh đúng cấu trúc hồ sơ hiện hành.',
+      },
+      {
+        id: 'byok-model',
+        question: 'Mô hình BYOK giúp giảm rủi ro chi phí hạ tầng như thế nào?',
+        answer:
+          'Khách hàng tự kết nối khóa API AI và thanh toán trực tiếp qua Setup Wizard. Nền tảng tập trung vào điều phối quy trình, kiểm soát hạn mức và trải nghiệm vận hành không cần đội ngũ kỹ thuật.',
+      },
+      {
+        id: 'payment-stack',
+        question: 'Hệ thống thanh toán hiện hỗ trợ những cổng nào?',
+        answer:
+          'NOWPayments là cổng thanh toán quốc tế chính qua IPN webhook kích hoạt gói tự động, kết hợp PayOS cho thị trường nội địa Việt Nam.',
+      },
+      {
+        id: 'compliance',
+        question: 'Kiến trúc dữ liệu đáp ứng yêu cầu bảo mật nào?',
+        answer:
+          'Hệ thống áp dụng cô lập workspace theo tenant, mã hóa khóa BYOK, kiểm soát truy cập RBAC và hỗ trợ tuân thủ Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân.',
+      },
+    ],
+    contactEyebrow: 'KẾT NỐI TRỰC TIẾP',
+    contactTitle: 'Yêu Cầu Quyền Truy Cập Tài Liệu Hạn Chế',
+    contactSubtitle:
+      'Cần cấp quyền truy cập bộ hồ sơ Restricted hoặc đặt lịch trao đổi thẩm định với đội ngũ sáng lập? Liên hệ trực tiếp qua kênh chính thức.',
+    contactPrimaryCta: 'Gửi yêu cầu thẩm định',
+    contactPrimaryHref: `${prefix}/guide`,
+    contactSecondaryCta: 'Đăng nhập hệ thống',
+    contactSecondaryHref: `${prefix}/login`,
+    footerTagline:
+      'Nhà máy sản xuất video AI chuẩn BYOK dành cho đội ngũ điều hành không chuyên kỹ thuật.',
+    footerStatus: 'Hạ tầng Cloudflare Edge • Kiểm soát truy cập theo NDA',
+    footerColumns: [
+      {
+        title: 'Nền tảng',
+        links: [
+          { label: 'Tính năng', href: `${prefix}/features` },
+          { label: 'Giải pháp', href: `${prefix}/solutions` },
+          { label: 'AI Video Studio', href: `${prefix}/ai-video` },
+          { label: 'Bảng giá', href: `${prefix}/pricing` },
+        ],
+      },
+      {
+        title: 'Thẩm định & Tài nguyên',
+        links: [
+          { label: 'Phòng Dữ Liệu Nhà Đầu Tư', href: '/investor-room' },
+          { label: 'Benchmarks', href: `${prefix}/benchmarks` },
+          { label: 'Hướng dẫn', href: `${prefix}/guide` },
+          { label: 'Blog', href: `${prefix}/blog` },
+        ],
+      },
+    ],
+    footerLegalLinks: [
+      { label: 'Trang chủ', href: `${prefix}` },
+      { label: 'Đăng nhập', href: `${prefix}/login` },
+    ],
+    footerCopyright: '© 2026 Sophia AI Factory. Bảo mật & Quyền riêng tư theo NDA.',
+    mobNavItems: [
+      { id: 'overview', label: 'Tổng quan', icon: 'dashboard', href: `${prefix}` },
+      { id: 'room', label: 'Tài liệu', icon: 'folder_managed', href: '#investor-data-room', active: true },
+      { id: 'faq', label: 'Hỏi đáp', icon: 'help_outline', href: '#investor-faq' },
+      { id: 'contact', label: 'Liên hệ', icon: 'alternate_email', href: '#investor-contact' },
+    ],
+  };
+}
 
-  if (locale === 'vi') {
-    return {
-      locale: 'vi',
-      brandTitle: 'Sophia',
-      brandSubtitle: 'AI FACTORY',
-      headerBadge: 'Phòng Dữ Liệu Nhà Đầu Tư',
-      navLinks: [
-        { id: 'platform', label: 'Nền tảng', href: `${prefix}/features` },
-        { id: 'solutions', label: 'Giải pháp', href: `${prefix}/solutions` },
-        { id: 'pricing', label: 'Bảng giá', href: `${prefix}/pricing` },
-        { id: 'investor-room', label: 'Nhà đầu tư', href: '/investor-room', active: true },
-        { id: 'guide', label: 'Hướng dẫn', href: `${prefix}/guide` },
-      ],
-      signInLabel: 'Đăng nhập',
-      signInHref: `${prefix}/login`,
-      primaryCtaLabel: 'Mở Setup Wizard',
-      primaryCtaHref: `${prefix}/login`,
-      heroEyebrow: 'BẢO MẬT • CHỈ DÀNH CHO NHÀ ĐẦU TƯ ĐỦ ĐIỀU KIỆN',
-      heroTitle: 'Phòng Dữ Liệu Nhà Đầu Tư Sophia AI Factory',
-      heroSubtitle:
-        'Tài liệu thẩm định doanh nghiệp, kiến trúc hệ thống BYOK và tuân thủ pháp lý được tổ chức minh bạch. Việc tải xuống tài liệu đồng nghĩa với việc chấp nhận điều khoản bảo mật NDA.',
-      heroPrimaryCta: 'Xem kho tài liệu',
-      heroPrimaryHref: '#investor-data-room',
-      heroSecondaryCta: 'Liên hệ Ban Điều Hành',
-      heroSecondaryHref: '#investor-contact',
-      dataRoomEyebrow: 'KHO TÀI LIỆU THẨM ĐỊNH',
-      dataRoomTitle: 'Hồ Sơ Doanh Nghiệp, Tài Chính & Pháp Lý',
-      dataRoomSubtitle:
-        'Tìm kiếm và lọc trực tiếp theo 6 nhóm tài liệu chính thức. Không sử dụng số liệu mô phỏng.',
-      pillarsEyebrow: 'KIẾN TRÚC NỀN TẢNG',
-      pillarsTitle: 'Ba Trụ Cột Chủ Quyền Của Sophia',
-      pillarsSubtitle:
-        'Nền tảng tạo video AI vận hành không cần kỹ thuật, tối ưu cho CEO với quyền kiểm soát khóa API tuyệt đối.',
-      pillars: [
-        {
-          id: 'byok',
-          icon: 'key',
-          badge: 'BYOK VAULT',
-          title: 'Khóa API Thuộc Quyền Sở Hữu Khách Hàng (BYOK)',
-          description:
-            'Khách hàng tự nhập khóa OpenRouter, ElevenLabs, D-ID, HeyGen và cổng thanh toán trong Setup Wizard. Dữ liệu khóa được mã hóa độc lập theo từng workspace.',
-        },
-        {
-          id: 'bilingual',
-          icon: 'translate',
-          badge: 'VI + EN NATIVE',
-          title: 'Song Ngữ Việt – Anh Bản Địa',
-          description:
-            'Toàn bộ giao diện, tài liệu vận hành và quy trình bàn giao được thiết kế song ngữ chuẩn hóa cho doanh nghiệp Việt Nam và thị trường quốc tế.',
-        },
-        {
-          id: 'workflows',
-          icon: 'bolt',
-          badge: 'EDGE + INNGEST',
-          title: 'Quy Trình Tự Động Hóa Điềm Tĩnh',
-          description:
-            'Hạ tầng Cloudflare Workers kết hợp hàng đợi Inngest xử lý các tác vụ dựng video dài hạn ngoài luồng request, bảo đảm ổn định và minh bạch trạng thái.',
-        },
-      ],
-      faqEyebrow: 'CÂU HỎI THẨM ĐỊNH',
-      faqTitle: 'Câu Hỏi Thường Gặp Từ Nhà Đầu Tư',
-      faqs: [
-        {
-          id: 'nda-access',
-          question: 'Quy trình phân quyền tài liệu trong Investor Data Room hoạt động ra sao?',
-          answer:
-            'Tài liệu được phân loại thành 3 mức: Public (công khai), NDA Required (yêu cầu NDA), và Restricted (hạn chế). Toàn bộ danh mục hiển thị trong kho tài liệu phía trên phản ánh đúng cấu trúc hồ sơ hiện hành.',
-        },
-        {
-          id: 'byok-model',
-          question: 'Mô hình BYOK giúp giảm rủi ro chi phí hạ tầng như thế nào?',
-          answer:
-            'Khách hàng tự kết nối khóa API AI và thanh toán trực tiếp qua Setup Wizard. Nền tảng tập trung vào điều phối quy trình, kiểm soát hạn mức và trải nghiệm vận hành không cần đội ngũ kỹ thuật.',
-        },
-        {
-          id: 'payment-stack',
-          question: 'Hệ thống thanh toán hiện hỗ trợ những cổng nào?',
-          answer:
-            'NOWPayments là cổng thanh toán quốc tế chính qua IPN webhook kích hoạt gói tự động, kết hợp PayOS cho thị trường nội địa Việt Nam.',
-        },
-        {
-          id: 'compliance',
-          question: 'Kiến trúc dữ liệu đáp ứng yêu cầu bảo mật nào?',
-          answer:
-            'Hệ thống áp dụng cô lập workspace theo tenant, mã hóa khóa BYOK, kiểm soát truy cập RBAC và hỗ trợ tuân thủ Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân.',
-        },
-      ],
-      contactEyebrow: 'KẾT NỐI TRỰC TIẾP',
-      contactTitle: 'Yêu Cầu Quyền Truy Cập Tài Liệu Hạn Chế',
-      contactSubtitle:
-        'Cần cấp quyền truy cập bộ hồ sơ Restricted hoặc đặt lịch trao đổi thẩm định với đội ngũ sáng lập? Liên hệ trực tiếp qua kênh chính thức.',
-      contactPrimaryCta: 'Gửi yêu cầu thẩm định',
-      contactPrimaryHref: `${prefix}/guide`,
-      contactSecondaryCta: 'Đăng nhập hệ thống',
-      contactSecondaryHref: `${prefix}/login`,
-      footerTagline:
-        'Nhà máy sản xuất video AI chuẩn BYOK dành cho đội ngũ điều hành không chuyên kỹ thuật.',
-      footerStatus: 'Hạ tầng Cloudflare Edge • Kiểm soát truy cập theo NDA',
-      footerColumns: [
-        {
-          title: 'Nền tảng',
-          links: [
-            { label: 'Tính năng', href: `${prefix}/features` },
-            { label: 'Giải pháp', href: `${prefix}/solutions` },
-            { label: 'AI Video Studio', href: `${prefix}/ai-video` },
-            { label: 'Bảng giá', href: `${prefix}/pricing` },
-          ],
-        },
-        {
-          title: 'Thẩm định & Tài nguyên',
-          links: [
-            { label: 'Phòng Dữ Liệu Nhà Đầu Tư', href: '/investor-room' },
-            { label: 'Benchmarks', href: `${prefix}/benchmarks` },
-            { label: 'Hướng dẫn', href: `${prefix}/guide` },
-            { label: 'Blog', href: `${prefix}/blog` },
-          ],
-        },
-      ],
-      footerLegalLinks: [
-        { label: 'Trang chủ', href: `${prefix}` },
-        { label: 'Đăng nhập', href: `${prefix}/login` },
-      ],
-      footerCopyright: '© 2026 Sophia AI Factory. Bảo mật & Quyền riêng tư theo NDA.',
-      mobNavItems: [
-        { id: 'overview', label: 'Tổng quan', icon: 'dashboard', href: `${prefix}` },
-        { id: 'room', label: 'Tài liệu', icon: 'folder_managed', href: '#investor-data-room', active: true },
-        { id: 'faq', label: 'Hỏi đáp', icon: 'help_outline', href: '#investor-faq' },
-        { id: 'contact', label: 'Liên hệ', icon: 'alternate_email', href: '#investor-contact' },
-      ],
-    };
-  }
-
+function buildM11EnContent(prefix: string): M11Content {
   return {
     locale: 'en',
     brandTitle: 'Sophia',
@@ -351,4 +349,9 @@ export function buildM11Content(locale: M11Locale): M11Content {
       { id: 'contact', label: 'Contact', icon: 'alternate_email', href: '#investor-contact' },
     ],
   };
+}
+
+export function buildM11Content(locale: M11Locale): M11Content {
+  const prefix = `/${locale}`;
+  return locale === 'vi' ? buildM11ViContent(prefix) : buildM11EnContent(prefix);
 }

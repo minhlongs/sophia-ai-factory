@@ -8,6 +8,52 @@ import type { UserChallengeProgressRow } from '@/seed/sop/sop-types';
 import { addCredits } from '@/tree/mcu/credits-repo';
 import { getStreakInfo, applyStreakBonus } from './streaks';
 
+async function applyChallengeReward(
+  db: D1Database,
+  userId: string,
+  challengeId: string,
+  rewardType: string,
+  rewardValue: string,
+): Promise<string> {
+  if (rewardType === 'credits') {
+    const amount = Number(rewardValue);
+    const loginStreak = await getStreakInfo(db, userId, 'login_daily');
+    const { boostedValue, multiplier } = applyStreakBonus(amount, loginStreak, 'login_daily');
+    await addCredits(userId, boostedValue, 'challenge_reward', {
+      challengeId,
+      rewardType,
+      streakMultiplier: multiplier,
+    });
+    return multiplier > 1.0
+      ? `credits:${boostedValue} (streak ${multiplier}x)`
+      : `credits:${boostedValue}`;
+  }
+  if (rewardType === 'badge') {
+    try {
+      const badgeId = crypto.randomUUID();
+      await db
+        .prepare(
+          `INSERT OR IGNORE INTO user_badges (id, user_id, badge_key, earned_at) VALUES (?1, ?2, ?3, ?4)`,
+        )
+        .bind(badgeId, userId, rewardValue, Date.now())
+        .run();
+      return `badge:${rewardValue}`;
+    } catch (err) {
+      const { logger } = await import('@/seed/utils/logger-utility');
+      logger.warn(
+        '[challenge] badge insert skipped (table missing?)',
+        err instanceof Error ? { error: err.message } : undefined,
+      );
+      return `badge:${rewardValue} (skipped)`;
+    }
+  }
+  if (rewardType === 'commission_boost') {
+    // Boost requires affiliate profile updates — deferred to affiliate tier integration.
+    return `commission_boost:${rewardValue} (pending)`;
+  }
+  return 'none';
+}
+
 export async function claimChallengeReward(
   db: D1Database,
   userId: string,
@@ -48,41 +94,6 @@ export async function claimChallengeReward(
     return { ok: false, reason: 'already_claimed', applied: 'none' };
   }
 
-  let applied = 'none';
-
-  if (rewardType === 'credits') {
-    const amount = Number(rewardValue);
-    const loginStreak = await getStreakInfo(db, userId, 'login_daily');
-    const { boostedValue, multiplier } = applyStreakBonus(amount, loginStreak, 'login_daily');
-    await addCredits(userId, boostedValue, 'challenge_reward', {
-      challengeId,
-      rewardType,
-      streakMultiplier: multiplier,
-    });
-    applied =
-      multiplier > 1.0 ? `credits:${boostedValue} (streak ${multiplier}x)` : `credits:${boostedValue}`;
-  } else if (rewardType === 'badge') {
-    try {
-      const badgeId = crypto.randomUUID();
-      await db
-        .prepare(
-          `INSERT OR IGNORE INTO user_badges (id, user_id, badge_key, earned_at) VALUES (?1, ?2, ?3, ?4)`,
-        )
-        .bind(badgeId, userId, rewardValue, Date.now())
-        .run();
-      applied = `badge:${rewardValue}`;
-    } catch (err) {
-      const { logger } = await import('@/seed/utils/logger-utility');
-      logger.warn(
-        '[challenge] badge insert skipped (table missing?)',
-        err instanceof Error ? { error: err.message } : undefined,
-      );
-      applied = `badge:${rewardValue} (skipped)`;
-    }
-  } else if (rewardType === 'commission_boost') {
-    // Boost requires affiliate profile updates — deferred to affiliate tier integration.
-    applied = `commission_boost:${rewardValue} (pending)`;
-  }
-
+  const applied = await applyChallengeReward(db, userId, challengeId, rewardType, rewardValue);
   return { ok: true, applied };
 }

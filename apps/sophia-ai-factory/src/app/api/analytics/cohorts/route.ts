@@ -46,6 +46,17 @@ function cacheResponse(body: unknown): NextResponse {
   });
 }
 
+function parseCacOverrides(params: URLSearchParams): Partial<Record<Tier, number>> | undefined {
+  const cacOverride: Partial<Record<Tier, number>> = {};
+  for (const t of VALID_TIERS) {
+    const val = params.get(`cac_${t}`);
+    if (!val) continue;
+    const n = parseFloat(val);
+    if (!isNaN(n) && n > 0) cacOverride[t] = n;
+  }
+  return Object.keys(cacOverride).length > 0 ? cacOverride : undefined;
+}
+
 // ── Route handler ─────────────────────────────────────────────────────────────
 
 export async function GET(request: NextRequest) {
@@ -88,33 +99,24 @@ export async function GET(request: NextRequest) {
     logger.info('[Analytics Cohorts] Request', { userId: user.id, metric, months, tier });
 
     const db = getD1Database();
+    const meta = { metric, months, tier: tier ?? null };
 
     // ── Metric switch ──
     if (metric === 'retention') {
       const matrix = await fetchCohortRetention(db, months);
       // Optional tier filter: filter cohort rows but this is user-count data
       // Retention is per-cohort (all users), tier filter noted but cohorts are global
-      return cacheResponse({ ...matrix, meta: { metric, months, tier: tier ?? null } });
+      return cacheResponse({ ...matrix, meta });
     }
 
     if (metric === 'churn') {
       const timeline = await fetchChurnTimeline(db, months * 30);
-      return cacheResponse({ ...timeline, meta: { metric, months, tier: tier ?? null } });
+      return cacheResponse({ ...timeline, meta });
     }
 
     // metric === 'ltv'
-    // Optional: parse CAC overrides from query ?cac_BASIC=50&cac_PREMIUM=100 etc.
-    const cacOverride: Partial<Record<Tier, number>> = {};
-    for (const t of VALID_TIERS) {
-      const val = params.get(`cac_${t}`);
-      if (val) {
-        const n = parseFloat(val);
-        if (!isNaN(n) && n > 0) cacOverride[t] = n;
-      }
-    }
-
-    const ltvData = await calculateLTVByTier(db, Object.keys(cacOverride).length > 0 ? cacOverride : undefined);
-    return cacheResponse({ ...ltvData, meta: { metric, months, tier: tier ?? null } });
+    const ltvData = await calculateLTVByTier(db, parseCacOverrides(params));
+    return cacheResponse({ ...ltvData, meta });
 
   } catch (err) {
     logger.error(

@@ -17,6 +17,292 @@ const ACCENT_TEXT: Record<string, string> = {
   tertiary: 'text-tertiary',
 };
 
+function DeskLightHeader({
+  content,
+  isVi,
+  onSwitchLocale,
+  onToggleTheme,
+}: {
+  content: M01Content;
+  isVi: boolean;
+  onSwitchLocale: (next: M01Locale) => void;
+  onToggleTheme: () => void;
+}) {
+  return (
+    <header className="fixed top-0 left-0 w-full z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+      <div className="h-20 max-w-[1440px] mx-auto px-margin flex items-center justify-between gap-gutter">
+        <Link className="flex items-center gap-space-sm shrink-0" href="/">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img alt="Sophia AI Factory Logo" className="w-8 h-8 rounded-full object-cover" src="/stitch/m01/logo-light.png" />
+          <div className="flex items-center gap-space-xs">
+            <span className="font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface uppercase">
+              {content.brandTitle}
+            </span>
+            <span className="px-space-xs py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider ml-space-xs">
+              {content.brandVersion}
+            </span>
+          </div>
+        </Link>
+
+        <nav aria-label="Primary" className="hidden xl:flex items-center gap-space-xs px-space-xs py-1 rounded-full bg-surface-container-low">
+          {content.navLinksLight.map((item) => (
+            <a
+              key={item.id}
+              aria-current={item.active ? 'page' : undefined}
+              className={
+                item.active
+                  ? 'min-h-[44px] inline-flex items-center px-space-md rounded-full transition-colors bg-primary-container text-on-primary font-semibold'
+                  : 'min-h-[44px] inline-flex items-center px-space-md rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors'
+              }
+              href={item.href}
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-space-md shrink-0">
+          <div aria-label="Language Selector" className="inline-flex items-center p-1 rounded-full bg-surface-container-low" role="group">
+            <button
+              aria-pressed={isVi}
+              className={isVi ? 'min-w-[44px] min-h-[44px] px-space-sm rounded-full bg-surface-container-lowest font-label-sm text-label-sm font-semibold text-primary shadow-sm' : 'min-w-[44px] min-h-[44px] px-space-sm rounded-full font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-all'}
+              onClick={() => onSwitchLocale('vi')}
+              type="button"
+            >
+              VI
+            </button>
+            <span className="text-outline-variant font-label-sm text-label-sm">|</span>
+            <button
+              aria-pressed={!isVi}
+              className={!isVi ? 'min-w-[44px] min-h-[44px] px-space-sm rounded-full bg-surface-container-lowest font-label-sm text-label-sm font-semibold text-primary shadow-sm' : 'min-w-[44px] min-h-[44px] px-space-sm rounded-full font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-all'}
+              onClick={() => onSwitchLocale('en')}
+              type="button"
+            >
+              EN
+            </button>
+          </div>
+          <button
+            aria-label={isVi ? 'Đổi giao diện Sáng/Tối' : 'Toggle theme'}
+            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container transition-all"
+            data-testid="m01-theme-toggle"
+            onClick={onToggleTheme}
+            type="button"
+          >
+            <span className="material-symbols-outlined text-[20px]">dark_mode</span>
+          </button>
+          <Link className="hidden sm:inline-flex min-h-[44px] items-center px-space-lg rounded-full text-primary hover:bg-surface-container transition-all font-body-md text-body-md font-medium" href="/guide">
+            {isVi ? 'Tài liệu' : 'Documentation'}
+          </Link>
+          <Link className="inline-flex min-h-[44px] items-center px-space-lg rounded-full bg-primary-container text-on-primary hover:bg-primary transition-all font-body-md text-body-md font-semibold shadow-sm" href={content.studioLoginHref}>
+            {content.ctaSecondary}
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function DeskLightPipelineAndTracks({ content, isVi }: { content: M01Content; isVi: boolean }) {
+  return (
+    <>
+      {/* SECTION 2: 3-STAGE ARCHITECTURE (CENTERED) */}
+      <section className="w-full py-16" id="pipeline">
+        <div className="max-w-4xl mx-auto text-center mb-12">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container font-label-sm text-label-sm text-primary uppercase font-mono tracking-wider mb-3">
+            {isVi ? 'Cấu trúc hệ thống · 3 Giai đoạn' : 'Architecture Flow · 3-Stage Pipeline'}
+          </div>
+          <h2 className="font-headline-lg text-headline-lg font-bold text-on-surface">
+            {isVi ? 'Quy trình Điều phối 3 Giai đoạn Tự chủ' : 'Governed 3-Stage Orchestration Pipeline'}
+          </h2>
+          <p className="font-headline-sm text-headline-sm text-on-surface-variant mt-2 font-normal">
+            {isVi ? 'Khởi tạo khóa BYOK, điều phối đa nhà cung cấp và kiểm soát dừng khẩn cấp.' : 'Self-custodied BYOK setup, multi-provider orchestration, and fail-closed governance.'}
+          </p>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
+          {content.stages.map((stage, idx) => (
+            <div key={stage.stageLabel} className="bg-surface-container-lowest rounded-[28px] p-7 shadow-sm border border-outline-variant/30 flex flex-col justify-between hover:shadow-md transition-all">
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <span className={`font-label-sm text-label-sm px-3 py-1 rounded-full bg-surface-container font-mono font-semibold ${idx === 0 ? 'text-primary' : idx === 1 ? 'text-secondary' : 'text-tertiary'}`}>{stage.stageLabel}</span>
+                  <span className={`font-label-sm text-label-sm px-2.5 py-0.5 rounded-full font-mono ${idx === 0 ? 'bg-primary-container text-on-primary' : idx === 1 ? 'bg-secondary text-on-secondary' : 'bg-tertiary text-on-tertiary'}`}>{stage.badge}</span>
+                </div>
+                <h3 className="font-headline-md text-headline-md font-bold text-on-surface">{stage.title}</h3>
+                <p className="font-body-sm text-body-sm text-secondary font-medium mt-1">{stage.subtitle}</p>
+                <p className="font-body-md text-body-md text-on-surface-variant mt-4">{stage.description}</p>
+              </div>
+              <div className="mt-6 p-4 rounded-2xl bg-surface-container-low font-mono text-xs flex flex-col gap-2">
+                <div className="flex items-center justify-between text-outline">
+                  <span>{stage.snippetHeader}</span>
+                  <span className="text-emerald-700 flex items-center gap-0.5">
+                    <span className="material-symbols-outlined text-xs">verified</span> {stage.snippetStatus}
+                  </span>
+                </div>
+                {idx === 1 ? (
+                  <div className="grid grid-cols-4 gap-1.5 text-center text-[10px] py-1">
+                    {['Prompt', 'Audio', 'Sync', 'R2'].map((step) => (
+                      <div key={step} className="bg-primary text-on-primary py-1 rounded">{step}</div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="bg-surface-container-lowest p-2 rounded-lg text-on-surface truncate">{stage.snippetBody}</div>
+                )}
+                <div className="flex items-center justify-between text-[11px] text-on-surface-variant pt-1 border-t border-surface-container">
+                  <span>{stage.snippetFooterLabel}</span>
+                  <span className="text-primary font-semibold">{stage.snippetFooterValue}</span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* SECTION 3: OPERATIONAL TRACKS */}
+      <section className="w-full py-16" id="tracks">
+        <div className="max-w-4xl mx-auto text-center mb-12">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container font-label-sm text-label-sm text-secondary uppercase font-mono tracking-wider mb-3">
+            {isVi ? 'Kênh vận hành chuyên biệt' : 'Production Pipelines'}
+          </div>
+          <h2 className="font-headline-lg text-headline-lg font-bold text-on-surface">
+            {isVi ? 'Hai Chế độ Sản xuất Chuyên sâu' : 'Two Dedicated Production Modalities'}
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-6xl mx-auto">
+          {content.tracks.map((track, idx) => (
+            <div key={track.code} className="bg-surface-container-lowest rounded-[28px] p-8 shadow-sm border border-outline-variant/30 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <span className={`px-3.5 py-1 rounded-full font-mono font-semibold text-xs tracking-wider ${idx === 0 ? 'bg-primary-container text-on-primary' : 'bg-tertiary text-on-tertiary'}`}>{track.badge}</span>
+                  <span className="font-label-sm text-label-sm text-outline font-mono">{track.code}</span>
+                </div>
+                <h3 className="font-headline-md text-headline-md font-bold text-on-surface">{track.title}</h3>
+                <p className="font-body-md text-body-md text-secondary font-medium mt-1">{track.subtitle}</p>
+                <p className="font-body-md text-body-md text-on-surface-variant mt-4">{track.description}</p>
+                <div className="mt-6 flex flex-wrap gap-2">
+                  {track.chips.map((chip) => (
+                    <span key={chip} className="px-3 py-1 rounded-full bg-surface-container font-label-sm text-label-sm text-on-surface-variant font-mono">{chip}</span>
+                  ))}
+                </div>
+              </div>
+              <div className="mt-8 pt-6 border-t border-surface-container flex items-center justify-between">
+                <span className="font-label-sm text-label-sm text-on-surface-variant font-mono">{track.footerLeft}</span>
+                <span className={`font-label-sm text-label-sm font-mono font-semibold ${idx === 0 ? 'text-primary' : 'text-tertiary'}`}>{track.footerRight}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
+
+function DeskLightSecurityAndPilot({ content, isVi }: { content: M01Content; isVi: boolean }) {
+  return (
+    <>
+      {/* SECTION 4: TRUST & SECURITY */}
+      <section className="w-full py-16" id="security">
+        <div className="max-w-4xl mx-auto text-center mb-12">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container font-label-sm text-label-sm text-primary uppercase font-mono tracking-wider mb-3">
+            {isVi ? 'Bảo mật Zero Trust' : 'Zero Trust Engineering'}
+          </div>
+          <h2 className="font-headline-lg text-headline-lg font-bold text-on-surface">
+            {isVi ? 'Quản trị Mật mã & Cô lập Tenant' : 'Enterprise Trust & Cryptographic Governance'}
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
+          {content.securityCards.map((card, idx) => {
+            const tone = idx === 1 ? 'text-secondary' : idx === 2 ? 'text-tertiary' : 'text-primary';
+            return (
+              <div key={card.title} className="bg-surface-container-lowest p-6 rounded-[28px] shadow-sm border border-outline-variant/30 flex flex-col justify-between">
+                <div className={`w-12 h-12 rounded-2xl bg-surface-container flex items-center justify-center mb-5 ${tone}`}>
+                  <span className="material-symbols-outlined text-2xl">{card.icon}</span>
+                </div>
+                <div>
+                  <h4 className="font-headline-sm text-headline-sm font-bold text-on-surface">{card.title}</h4>
+                  <p className="font-body-sm text-body-sm text-on-surface-variant mt-2">{card.description}</p>
+                </div>
+                <div className={`mt-6 pt-4 border-t border-surface-container font-mono text-[11px] ${tone}`}>{card.footer}</div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* SECTION 5: PILOT NOTICE */}
+      <section className="w-full py-12" id="pilot">
+        <div className="max-w-5xl mx-auto bg-gradient-to-br from-tertiary-fixed/30 via-surface-container-lowest to-surface-container-low rounded-[28px] p-8 lg:p-12 border border-tertiary-fixed-dim/50 shadow-md">
+          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
+            <div className="flex-1">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-mono font-semibold text-xs uppercase mb-3">
+                <span className="material-symbols-outlined text-sm">verified_user</span>
+                {isVi ? 'Chương trình Pilot có hướng dẫn' : 'Controlled Executive Access'}
+              </div>
+              <h3 className="font-headline-lg text-headline-lg font-bold text-on-surface">
+                {isVi ? 'Quyền Thử nghiệm Guided Pilot' : 'Limited Guided Pilot Access'}
+              </h3>
+              <p className="font-body-md text-body-md text-on-surface-variant mt-4 leading-relaxed">
+                {content.pilotScope} {content.pilotRefund}
+              </p>
+              <div className="flex flex-wrap gap-4 mt-6">
+                {[isVi ? 'Thanh toán trực tiếp' : 'Direct Provider Billing', isVi ? 'Hướng dẫn triển khai' : 'Guided Onboarding', isVi ? 'Kiểm chứng bảo mật' : 'Security Verification'].map((item) => (
+                  <div key={item} className="flex items-center gap-2 font-mono text-xs text-on-surface">
+                    <span className="material-symbols-outlined text-sm text-emerald-700">check_circle</span>
+                    {item}
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-col gap-3 w-full sm:w-auto shrink-0">
+              <Link className="px-8 py-3.5 rounded-full bg-primary-container text-on-primary hover:bg-primary transition-all font-body-md text-body-md font-semibold text-center shadow-md" href={content.studioLoginHref}>
+                {content.ctaSecondary}
+              </Link>
+              <a className="px-8 py-3.5 rounded-full bg-surface-container-lowest text-on-surface hover:bg-surface-container transition-all font-body-md text-body-md font-medium text-center border border-outline-variant/40" href={content.githubDemoUrl} rel="noopener noreferrer" target="_blank">
+                {content.ctaPrimary}
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function DeskLightPreFooterAndFooter({ content, isVi }: { content: M01Content; isVi: boolean }) {
+  return (
+    <>
+      {/* SECTION 8: EXTENDED PRE-FOOTER */}
+      <section className="w-full pt-12 pb-6 border-t border-surface-container mt-10">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-2">
+              <span className="w-6 h-6 rounded-full bg-primary-container flex items-center justify-center text-on-primary text-xs font-bold">S</span>
+              <span className="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight uppercase">Sophia AI Factory</span>
+            </div>
+            <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">{content.heroDescription}</p>
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="font-label-sm text-label-sm font-semibold uppercase text-on-surface tracking-wider font-mono">{isVi ? 'Sản phẩm' : 'Product'}</span>
+            <Link className="min-h-[44px] inline-flex items-center font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/features">{isVi ? 'Tính năng' : 'Features'}</Link>
+            <Link className="min-h-[44px] inline-flex items-center font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/solutions">{isVi ? 'Giải pháp' : 'Solutions'}</Link>
+            <Link className="min-h-[44px] inline-flex items-center font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/pricing">{isVi ? 'Bảng giá' : 'Pricing'}</Link>
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="font-label-sm text-label-sm font-semibold uppercase text-on-surface tracking-wider font-mono">{isVi ? 'Bảo mật' : 'Security'}</span>
+            <a className="min-h-[44px] inline-flex items-center font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="#security">{isVi ? 'Kho khóa BYOK AES-256-GCM' : 'AES-256-GCM BYOK Vault'}</a>
+            <a className="min-h-[44px] inline-flex items-center font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="#security">{isVi ? 'Cơ chế dừng Fail-Closed' : 'Fail-Closed Quiescence'}</a>
+            <a className="min-h-[44px] inline-flex items-center font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href={content.githubDemoUrl} rel="noopener noreferrer" target="_blank">{isVi ? 'Demo bảo mật (GitHub)' : 'Security Demo (GitHub)'}</a>
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="font-label-sm text-label-sm font-semibold uppercase text-on-surface tracking-wider font-mono">{isVi ? 'Pháp lý' : 'Legal'}</span>
+            <Link className="min-h-[44px] inline-flex items-center font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/guide">{isVi ? 'Hướng dẫn' : 'Guide'}</Link>
+            <Link className="min-h-[44px] inline-flex items-center font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/privacy">{isVi ? 'Chính sách bảo mật' : 'Privacy Policy'}</Link>
+            <Link className="min-h-[44px] inline-flex items-center font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/terms">{isVi ? 'Điều khoản sử dụng' : 'Terms of Service'}</Link>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
 export function M01GoldenDeskLight({
   content,
   onSwitchLocale,
@@ -31,76 +317,12 @@ export function M01GoldenDeskLight({
       data-stitch-envelope="mkt-light"
       data-stitch-variant="M01_DESK_LIGHT"
     >
-      <header className="fixed top-0 left-0 w-full z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-        <div className="h-20 max-w-[1440px] mx-auto px-margin flex items-center justify-between gap-gutter">
-          <Link className="flex items-center gap-space-sm shrink-0" href="/">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img alt="Sophia AI Factory Logo" className="w-8 h-8 rounded-full object-cover" src="/stitch/m01/logo-light.png" />
-            <div className="flex items-center gap-space-xs">
-              <span className="font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface uppercase">
-                {content.brandTitle}
-              </span>
-              <span className="px-space-xs py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider ml-space-xs">
-                {content.brandVersion}
-              </span>
-            </div>
-          </Link>
-
-          <nav aria-label="Primary" className="hidden xl:flex items-center gap-space-xs px-space-xs py-1 rounded-full bg-surface-container-low">
-            {content.navLinksLight.map((item) => (
-              <a
-                key={item.id}
-                aria-current={item.active ? 'page' : undefined}
-                className={
-                  item.active
-                    ? 'min-h-[44px] inline-flex items-center px-space-md rounded-full transition-colors bg-primary-container text-on-primary font-semibold'
-                    : 'min-h-[44px] inline-flex items-center px-space-md rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors'
-                }
-                href={item.href}
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-space-md shrink-0">
-            <div aria-label="Language Selector" className="inline-flex items-center p-1 rounded-full bg-surface-container-low" role="group">
-              <button
-                aria-pressed={isVi}
-                className={isVi ? 'min-w-[44px] min-h-[44px] px-space-sm rounded-full bg-surface-container-lowest font-label-sm text-label-sm font-semibold text-primary shadow-sm' : 'min-w-[44px] min-h-[44px] px-space-sm rounded-full font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-all'}
-                onClick={() => onSwitchLocale('vi')}
-                type="button"
-              >
-                VI
-              </button>
-              <span className="text-outline-variant font-label-sm text-label-sm">|</span>
-              <button
-                aria-pressed={!isVi}
-                className={!isVi ? 'min-w-[44px] min-h-[44px] px-space-sm rounded-full bg-surface-container-lowest font-label-sm text-label-sm font-semibold text-primary shadow-sm' : 'min-w-[44px] min-h-[44px] px-space-sm rounded-full font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-all'}
-                onClick={() => onSwitchLocale('en')}
-                type="button"
-              >
-                EN
-              </button>
-            </div>
-            <button
-              aria-label={isVi ? 'Đổi giao diện Sáng/Tối' : 'Toggle theme'}
-              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container transition-all"
-              data-testid="m01-theme-toggle"
-              onClick={onToggleTheme}
-              type="button"
-            >
-              <span className="material-symbols-outlined text-[20px]">dark_mode</span>
-            </button>
-            <Link className="hidden sm:inline-flex min-h-[44px] items-center px-space-lg rounded-full text-primary hover:bg-surface-container transition-all font-body-md text-body-md font-medium" href="/guide">
-              {isVi ? 'Tài liệu' : 'Documentation'}
-            </Link>
-            <Link className="inline-flex min-h-[44px] items-center px-space-lg rounded-full bg-primary-container text-on-primary hover:bg-primary transition-all font-body-md text-body-md font-semibold shadow-sm" href={content.studioLoginHref}>
-              {content.ctaSecondary}
-            </Link>
-          </div>
-        </div>
-      </header>
+      <DeskLightHeader
+        content={content}
+        isVi={isVi}
+        onSwitchLocale={onSwitchLocale}
+        onToggleTheme={onToggleTheme}
+      />
 
       <main className="w-full pt-20 flex-1 max-w-[1440px] mx-auto px-margin">
         <div className="flex flex-col w-full text-on-surface">
@@ -205,157 +427,8 @@ export function M01GoldenDeskLight({
             </div>
           </section>
 
-          {/* SECTION 2: 3-STAGE ARCHITECTURE (CENTERED) */}
-          <section className="w-full py-16" id="pipeline">
-            <div className="max-w-4xl mx-auto text-center mb-12">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container font-label-sm text-label-sm text-primary uppercase font-mono tracking-wider mb-3">
-                {isVi ? 'Cấu trúc hệ thống · 3 Giai đoạn' : 'Architecture Flow · 3-Stage Pipeline'}
-              </div>
-              <h2 className="font-headline-lg text-headline-lg font-bold text-on-surface">
-                {isVi ? 'Quy trình Điều phối 3 Giai đoạn Tự chủ' : 'Governed 3-Stage Orchestration Pipeline'}
-              </h2>
-              <p className="font-headline-sm text-headline-sm text-on-surface-variant mt-2 font-normal">
-                {isVi ? 'Khởi tạo khóa BYOK, điều phối đa nhà cung cấp và kiểm soát dừng khẩn cấp.' : 'Self-custodied BYOK setup, multi-provider orchestration, and fail-closed governance.'}
-              </p>
-            </div>
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
-              {content.stages.map((stage, idx) => (
-                <div key={stage.stageLabel} className="bg-surface-container-lowest rounded-[28px] p-7 shadow-sm border border-outline-variant/30 flex flex-col justify-between hover:shadow-md transition-all">
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <span className={`font-label-sm text-label-sm px-3 py-1 rounded-full bg-surface-container font-mono font-semibold ${idx === 0 ? 'text-primary' : idx === 1 ? 'text-secondary' : 'text-tertiary'}`}>{stage.stageLabel}</span>
-                      <span className={`font-label-sm text-label-sm px-2.5 py-0.5 rounded-full font-mono ${idx === 0 ? 'bg-primary-container text-on-primary' : idx === 1 ? 'bg-secondary text-on-secondary' : 'bg-tertiary text-on-tertiary'}`}>{stage.badge}</span>
-                    </div>
-                    <h3 className="font-headline-md text-headline-md font-bold text-on-surface">{stage.title}</h3>
-                    <p className="font-body-sm text-body-sm text-secondary font-medium mt-1">{stage.subtitle}</p>
-                    <p className="font-body-md text-body-md text-on-surface-variant mt-4">{stage.description}</p>
-                  </div>
-                  <div className="mt-6 p-4 rounded-2xl bg-surface-container-low font-mono text-xs flex flex-col gap-2">
-                    <div className="flex items-center justify-between text-outline">
-                      <span>{stage.snippetHeader}</span>
-                      <span className="text-emerald-700 flex items-center gap-0.5">
-                        <span className="material-symbols-outlined text-xs">verified</span> {stage.snippetStatus}
-                      </span>
-                    </div>
-                    {idx === 1 ? (
-                      <div className="grid grid-cols-4 gap-1.5 text-center text-[10px] py-1">
-                        {['Prompt', 'Audio', 'Sync', 'R2'].map((step) => (
-                          <div key={step} className="bg-primary text-on-primary py-1 rounded">{step}</div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="bg-surface-container-lowest p-2 rounded-lg text-on-surface truncate">{stage.snippetBody}</div>
-                    )}
-                    <div className="flex items-center justify-between text-[11px] text-on-surface-variant pt-1 border-t border-surface-container">
-                      <span>{stage.snippetFooterLabel}</span>
-                      <span className="text-primary font-semibold">{stage.snippetFooterValue}</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* SECTION 3: OPERATIONAL TRACKS */}
-          <section className="w-full py-16" id="tracks">
-            <div className="max-w-4xl mx-auto text-center mb-12">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container font-label-sm text-label-sm text-secondary uppercase font-mono tracking-wider mb-3">
-                {isVi ? 'Kênh vận hành chuyên biệt' : 'Production Pipelines'}
-              </div>
-              <h2 className="font-headline-lg text-headline-lg font-bold text-on-surface">
-                {isVi ? 'Hai Chế độ Sản xuất Chuyên sâu' : 'Two Dedicated Production Modalities'}
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-6xl mx-auto">
-              {content.tracks.map((track, idx) => (
-                <div key={track.code} className="bg-surface-container-lowest rounded-[28px] p-8 shadow-sm border border-outline-variant/30 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <span className={`px-3.5 py-1 rounded-full font-mono font-semibold text-xs tracking-wider ${idx === 0 ? 'bg-primary-container text-on-primary' : 'bg-tertiary text-on-tertiary'}`}>{track.badge}</span>
-                      <span className="font-label-sm text-label-sm text-outline font-mono">{track.code}</span>
-                    </div>
-                    <h3 className="font-headline-md text-headline-md font-bold text-on-surface">{track.title}</h3>
-                    <p className="font-body-md text-body-md text-secondary font-medium mt-1">{track.subtitle}</p>
-                    <p className="font-body-md text-body-md text-on-surface-variant mt-4">{track.description}</p>
-                    <div className="mt-6 flex flex-wrap gap-2">
-                      {track.chips.map((chip) => (
-                        <span key={chip} className="px-3 py-1 rounded-full bg-surface-container font-label-sm text-label-sm text-on-surface-variant font-mono">{chip}</span>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="mt-8 pt-6 border-t border-surface-container flex items-center justify-between">
-                    <span className="font-label-sm text-label-sm text-on-surface-variant font-mono">{track.footerLeft}</span>
-                    <span className={`font-label-sm text-label-sm font-mono font-semibold ${idx === 0 ? 'text-primary' : 'text-tertiary'}`}>{track.footerRight}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* SECTION 4: TRUST & SECURITY */}
-          <section className="w-full py-16" id="security">
-            <div className="max-w-4xl mx-auto text-center mb-12">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container font-label-sm text-label-sm text-primary uppercase font-mono tracking-wider mb-3">
-                {isVi ? 'Bảo mật Zero Trust' : 'Zero Trust Engineering'}
-              </div>
-              <h2 className="font-headline-lg text-headline-lg font-bold text-on-surface">
-                {isVi ? 'Quản trị Mật mã & Cô lập Tenant' : 'Enterprise Trust & Cryptographic Governance'}
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
-              {content.securityCards.map((card, idx) => {
-                const tone = idx === 1 ? 'text-secondary' : idx === 2 ? 'text-tertiary' : 'text-primary';
-                return (
-                  <div key={card.title} className="bg-surface-container-lowest p-6 rounded-[28px] shadow-sm border border-outline-variant/30 flex flex-col justify-between">
-                    <div className={`w-12 h-12 rounded-2xl bg-surface-container flex items-center justify-center mb-5 ${tone}`}>
-                      <span className="material-symbols-outlined text-2xl">{card.icon}</span>
-                    </div>
-                    <div>
-                      <h4 className="font-headline-sm text-headline-sm font-bold text-on-surface">{card.title}</h4>
-                      <p className="font-body-sm text-body-sm text-on-surface-variant mt-2">{card.description}</p>
-                    </div>
-                    <div className={`mt-6 pt-4 border-t border-surface-container font-mono text-[11px] ${tone}`}>{card.footer}</div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* SECTION 5: PILOT NOTICE */}
-          <section className="w-full py-12" id="pilot">
-            <div className="max-w-5xl mx-auto bg-gradient-to-br from-tertiary-fixed/30 via-surface-container-lowest to-surface-container-low rounded-[28px] p-8 lg:p-12 border border-tertiary-fixed-dim/50 shadow-md">
-              <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
-                <div className="flex-1">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-mono font-semibold text-xs uppercase mb-3">
-                    <span className="material-symbols-outlined text-sm">verified_user</span>
-                    {isVi ? 'Chương trình Pilot có hướng dẫn' : 'Controlled Executive Access'}
-                  </div>
-                  <h3 className="font-headline-lg text-headline-lg font-bold text-on-surface">
-                    {isVi ? 'Quyền Thử nghiệm Guided Pilot' : 'Limited Guided Pilot Access'}
-                  </h3>
-                  <p className="font-body-md text-body-md text-on-surface-variant mt-4 leading-relaxed">
-                    {content.pilotScope} {content.pilotRefund}
-                  </p>
-                  <div className="flex flex-wrap gap-4 mt-6">
-                    {[isVi ? 'Thanh toán trực tiếp' : 'Direct Provider Billing', isVi ? 'Hướng dẫn triển khai' : 'Guided Onboarding', isVi ? 'Kiểm chứng bảo mật' : 'Security Verification'].map((item) => (
-                      <div key={item} className="flex items-center gap-2 font-mono text-xs text-on-surface">
-                        <span className="material-symbols-outlined text-sm text-emerald-700">check_circle</span>
-                        {item}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="flex flex-col gap-3 w-full sm:w-auto shrink-0">
-                  <Link className="px-8 py-3.5 rounded-full bg-primary-container text-on-primary hover:bg-primary transition-all font-body-md text-body-md font-semibold text-center shadow-md" href={content.studioLoginHref}>
-                    {content.ctaSecondary}
-                  </Link>
-                  <a className="px-8 py-3.5 rounded-full bg-surface-container-lowest text-on-surface hover:bg-surface-container transition-all font-body-md text-body-md font-medium text-center border border-outline-variant/40" href={content.githubDemoUrl} rel="noopener noreferrer" target="_blank">
-                    {content.ctaPrimary}
-                  </a>
-                </div>
-              </div>
-            </div>
-          </section>
+          <DeskLightPipelineAndTracks content={content} isVi={isVi} />
+          <DeskLightSecurityAndPilot content={content} isVi={isVi} />
 
           {/* SECTION 6: FAQ */}
           <section className="w-full py-16" id="faq">
@@ -408,36 +481,7 @@ export function M01GoldenDeskLight({
             </div>
           </section>
 
-          {/* SECTION 8: EXTENDED PRE-FOOTER */}
-          <section className="w-full pt-12 pb-6 border-t border-surface-container mt-10">
-            <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-primary-container flex items-center justify-center text-on-primary text-xs font-bold">S</span>
-                  <span className="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight uppercase">Sophia AI Factory</span>
-                </div>
-                <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">{content.heroDescription}</p>
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="font-label-sm text-label-sm font-semibold uppercase text-on-surface tracking-wider font-mono">{isVi ? 'Sản phẩm' : 'Product'}</span>
-                <Link className="min-h-[44px] inline-flex items-center font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/features">{isVi ? 'Tính năng' : 'Features'}</Link>
-                <Link className="min-h-[44px] inline-flex items-center font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/solutions">{isVi ? 'Giải pháp' : 'Solutions'}</Link>
-                <Link className="min-h-[44px] inline-flex items-center font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/pricing">{isVi ? 'Bảng giá' : 'Pricing'}</Link>
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="font-label-sm text-label-sm font-semibold uppercase text-on-surface tracking-wider font-mono">{isVi ? 'Bảo mật' : 'Security'}</span>
-                <a className="min-h-[44px] inline-flex items-center font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="#security">{isVi ? 'Kho khóa BYOK AES-256-GCM' : 'AES-256-GCM BYOK Vault'}</a>
-                <a className="min-h-[44px] inline-flex items-center font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="#security">{isVi ? 'Cơ chế dừng Fail-Closed' : 'Fail-Closed Quiescence'}</a>
-                <a className="min-h-[44px] inline-flex items-center font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href={content.githubDemoUrl} rel="noopener noreferrer" target="_blank">{isVi ? 'Demo bảo mật (GitHub)' : 'Security Demo (GitHub)'}</a>
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="font-label-sm text-label-sm font-semibold uppercase text-on-surface tracking-wider font-mono">{isVi ? 'Pháp lý' : 'Legal'}</span>
-                <Link className="min-h-[44px] inline-flex items-center font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/guide">{isVi ? 'Hướng dẫn' : 'Guide'}</Link>
-                <Link className="min-h-[44px] inline-flex items-center font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/privacy">{isVi ? 'Chính sách bảo mật' : 'Privacy Policy'}</Link>
-                <Link className="min-h-[44px] inline-flex items-center font-body-sm text-body-sm text-on-surface-variant hover:text-primary" href="/terms">{isVi ? 'Điều khoản sử dụng' : 'Terms of Service'}</Link>
-              </div>
-            </div>
-          </section>
+          <DeskLightPreFooterAndFooter content={content} isVi={isVi} />
           {beforeFooterSlot}
         </div>
       </main>

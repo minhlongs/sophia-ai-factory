@@ -4,7 +4,143 @@ import { Link } from '@/navigation';
 import { StatusBadge } from '@/app/[locale]/benchmarks/components/status-badge';
 import { ProviderComparisonTable } from '@/app/[locale]/benchmarks/components/provider-comparison-table';
 import { ArchitectureNotes } from '@/app/[locale]/benchmarks/components/architecture-notes';
-import type { M06GoldenViewProps } from './m06-contract';
+import type { M06Content, M06GoldenViewProps, M06Locale } from './m06-contract';
+
+function M06MobDarkHeader({
+  content,
+  isVi,
+  onSwitchLocale,
+  onToggleTheme,
+}: {
+  content: M06Content;
+  isVi: boolean;
+  onSwitchLocale: (next: M06Locale) => void;
+  onToggleTheme: () => void;
+}) {
+  return (
+    <header className="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.5)] pt-safe">
+      <div className="h-16 px-4 flex items-center justify-between gap-2">
+        <Link className="min-h-[44px] inline-flex items-center gap-2.5 min-w-0" href="/">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            alt="Sophia AI Factory Logo"
+            className="h-7 w-auto object-contain shrink-0"
+            src="/stitch/m01/logo-dark.png"
+          />
+          <div className="flex flex-col min-w-0">
+            <span className="font-sans font-bold text-sm tracking-tight text-on-surface truncate">
+              Sophia
+            </span>
+            <span className="text-[10px] font-mono text-tertiary uppercase tracking-wider truncate">
+              {isVi ? 'Hiệu suất' : 'Benchmarks'}
+            </span>
+          </div>
+        </Link>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div
+            aria-label="Language Selector"
+            className="flex items-center bg-surface-container-low rounded-full p-0.5"
+            role="group"
+          >
+            <button
+              aria-pressed={isVi}
+              className={
+                isVi
+                  ? 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-sans font-semibold bg-primary text-on-primary'
+                  : 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-sans font-medium text-on-surface-variant'
+              }
+              onClick={() => onSwitchLocale('vi')}
+              type="button"
+            >
+              VI
+            </button>
+            <button
+              aria-pressed={!isVi}
+              className={
+                !isVi
+                  ? 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-sans font-semibold bg-primary text-on-primary'
+                  : 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-sans font-medium text-on-surface-variant'
+              }
+              onClick={() => onSwitchLocale('en')}
+              type="button"
+            >
+              EN
+            </button>
+          </div>
+          <button
+            aria-label={isVi ? 'Đổi giao diện Sáng/Tối' : 'Toggle theme'}
+            className="w-11 h-11 flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface transition-colors"
+            data-testid="m06-theme-toggle"
+            onClick={onToggleTheme}
+            type="button"
+          >
+            <span className="material-symbols-outlined text-[20px]">light_mode</span>
+          </button>
+          <Link
+            aria-label={content.ctaSecondary}
+            className="w-11 h-11 rounded-full bg-primary flex items-center justify-center shrink-0"
+            href={content.studioLoginHref}
+          >
+            <span className="material-symbols-outlined text-on-primary text-[18px]">
+              person
+            </span>
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function M06MobDarkBottomNav({ isVi }: { isVi: boolean }) {
+  return (
+    <nav
+      aria-label="Mobile Bottom Navigation"
+      className="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/85 backdrop-blur-xl shadow-[0_-1px_12px_rgba(0,0,0,0.5)]"
+      data-testid="m06-mob-bottom-nav"
+    >
+      <div className="flex justify-around items-center h-16 px-2">
+        <Link
+          className="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-surface-variant"
+          href="/"
+        >
+          <span className="material-symbols-outlined text-[22px]">home</span>
+          <span className="text-[10px] font-sans mt-0.5 tracking-tight">
+            {isVi ? 'Tổng quan' : 'Overview'}
+          </span>
+        </Link>
+        <Link
+          className="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-surface-variant"
+          href="/features"
+        >
+          <span className="material-symbols-outlined text-[22px]">auto_awesome</span>
+          <span className="text-[10px] font-sans mt-0.5 tracking-tight">
+            {isVi ? 'Tính năng' : 'Features'}
+          </span>
+        </Link>
+        <Link
+          aria-current="page"
+          className="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-primary"
+          href="/benchmarks"
+        >
+          <span className="material-symbols-outlined text-[22px]">speed</span>
+          <span className="text-[10px] font-sans mt-0.5 tracking-tight font-semibold">
+            {isVi ? 'Hiệu suất' : 'Benchmarks'}
+          </span>
+        </Link>
+        <Link
+          className="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-surface-variant"
+          href="/pricing"
+        >
+          <span className="material-symbols-outlined text-[22px]">payments</span>
+          <span className="text-[10px] font-sans mt-0.5 tracking-tight">
+            {isVi ? 'Bảng giá' : 'Pricing'}
+          </span>
+        </Link>
+      </div>
+    </nav>
+  );
+}
 
 export function M06GoldenMobDark({
   content,
@@ -21,77 +157,12 @@ export function M06GoldenMobDark({
       data-stitch-envelope="mkt-dark"
       data-stitch-variant="M06_MOB_DARK"
     >
-      <header className="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.5)] pt-safe">
-        <div className="h-16 px-4 flex items-center justify-between gap-2">
-          <Link className="min-h-[44px] inline-flex items-center gap-2.5 min-w-0" href="/">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              alt="Sophia AI Factory Logo"
-              className="h-7 w-auto object-contain shrink-0"
-              src="/stitch/m01/logo-dark.png"
-            />
-            <div className="flex flex-col min-w-0">
-              <span className="font-sans font-bold text-sm tracking-tight text-on-surface truncate">
-                Sophia
-              </span>
-              <span className="text-[10px] font-mono text-tertiary uppercase tracking-wider truncate">
-                {isVi ? 'Hiệu suất' : 'Benchmarks'}
-              </span>
-            </div>
-          </Link>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            <div
-              aria-label="Language Selector"
-              className="flex items-center bg-surface-container-low rounded-full p-0.5"
-              role="group"
-            >
-              <button
-                aria-pressed={isVi}
-                className={
-                  isVi
-                    ? 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-sans font-semibold bg-primary text-on-primary'
-                    : 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-sans font-medium text-on-surface-variant'
-                }
-                onClick={() => onSwitchLocale('vi')}
-                type="button"
-              >
-                VI
-              </button>
-              <button
-                aria-pressed={!isVi}
-                className={
-                  !isVi
-                    ? 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-sans font-semibold bg-primary text-on-primary'
-                    : 'min-w-[44px] min-h-[44px] rounded-full text-[11px] font-sans font-medium text-on-surface-variant'
-                }
-                onClick={() => onSwitchLocale('en')}
-                type="button"
-              >
-                EN
-              </button>
-            </div>
-            <button
-              aria-label={isVi ? 'Đổi giao diện Sáng/Tối' : 'Toggle theme'}
-              className="w-11 h-11 flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface transition-colors"
-              data-testid="m06-theme-toggle"
-              onClick={onToggleTheme}
-              type="button"
-            >
-              <span className="material-symbols-outlined text-[20px]">light_mode</span>
-            </button>
-            <Link
-              aria-label={content.ctaSecondary}
-              className="w-11 h-11 rounded-full bg-primary flex items-center justify-center shrink-0"
-              href={content.studioLoginHref}
-            >
-              <span className="material-symbols-outlined text-on-primary text-[18px]">
-                person
-              </span>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <M06MobDarkHeader
+        content={content}
+        isVi={isVi}
+        onSwitchLocale={onSwitchLocale}
+        onToggleTheme={onToggleTheme}
+      />
 
       <main className="flex flex-col relative w-full pt-16 pb-28 bg-surface min-h-screen">
         <div className="relative w-full overflow-hidden px-4 pt-4 pb-8 space-y-8">
@@ -221,102 +292,72 @@ export function M06GoldenMobDark({
             ))}
           </section>
 
-          {/* 6. AUDIT CTA */}
-          <section className="rounded-[28px] bg-gradient-to-br from-surface-container-low via-surface-container to-surface-container-high p-6 flex flex-col gap-4">
-            <div className="space-y-1.5">
-              <h2 className="font-sans font-bold text-lg text-on-surface">
-                {content.auditCtaHeading}
-              </h2>
-              <p className="font-sans text-xs text-on-surface-variant leading-relaxed">
-                {content.auditCtaBody}
-              </p>
-            </div>
-            <div className="flex flex-col gap-2.5">
-              <a
-                className="min-h-[48px] w-full px-5 rounded-full bg-primary hover:bg-primary-container text-on-primary font-sans text-sm font-semibold flex items-center justify-center gap-2 transition-all"
-                href={content.githubDemoUrl}
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                <span>{content.auditCtaPrimary}</span>
-                <span className="material-symbols-outlined text-[18px]">open_in_new</span>
-              </a>
-              <Link
-                className="min-h-[48px] w-full px-5 rounded-full bg-surface text-on-surface hover:bg-surface-container font-sans text-sm font-semibold flex items-center justify-center gap-2 transition-all"
-                href="/guide"
-              >
-                <span>{content.auditCtaSecondary}</span>
-              </Link>
-            </div>
-          </section>
-
-          <footer className="flex flex-col px-4 py-6 space-y-4 bg-surface-container-high text-on-surface-variant text-xs rounded-card">
-            <div className="grid grid-cols-2 gap-4">
-              <Link className="min-h-[44px] flex items-center hover:text-on-surface" href="/features">
-                {isVi ? 'Tính năng' : 'Features'}
-              </Link>
-              <Link className="min-h-[44px] flex items-center hover:text-on-surface" href="/pricing">
-                {isVi ? 'Bảng giá' : 'Pricing'}
-              </Link>
-              <Link className="min-h-[44px] flex items-center hover:text-on-surface" href="/privacy">
-                {isVi ? 'Bảo mật' : 'Privacy'}
-              </Link>
-              <Link className="min-h-[44px] flex items-center hover:text-on-surface" href="/terms">
-                {isVi ? 'Điều khoản' : 'Terms'}
-              </Link>
-            </div>
-            <div className="pt-3 border-t border-surface/40 font-sans text-[10px]">
-              © 2026 Sophia AI Factory.
-            </div>
-          </footer>
+          {/* 6. AUDIT CTA & FOOTER */}
+          <M06MobDarkAuditAndFooter content={content} isVi={isVi} />
         </div>
       </main>
 
-      <nav
-        aria-label="Mobile Bottom Navigation"
-        className="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/85 backdrop-blur-xl shadow-[0_-1px_12px_rgba(0,0,0,0.5)]"
-        data-testid="m06-mob-bottom-nav"
-      >
-        <div className="flex justify-around items-center h-16 px-2">
-          <Link
-            className="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-surface-variant"
-            href="/"
+      <M06MobDarkBottomNav isVi={isVi} />
+    </div>
+  );
+}
+
+function M06MobDarkAuditAndFooter({
+  content,
+  isVi,
+}: {
+  content: M06Content;
+  isVi: boolean;
+}) {
+  return (
+    <>
+      <section className="rounded-[28px] bg-gradient-to-br from-surface-container-low via-surface-container to-surface-container-high p-6 flex flex-col gap-4">
+        <div className="space-y-1.5">
+          <h2 className="font-sans font-bold text-lg text-on-surface">
+            {content.auditCtaHeading}
+          </h2>
+          <p className="font-sans text-xs text-on-surface-variant leading-relaxed">
+            {content.auditCtaBody}
+          </p>
+        </div>
+        <div className="flex flex-col gap-2.5">
+          <a
+            className="min-h-[48px] w-full px-5 rounded-full bg-primary hover:bg-primary-container text-on-primary font-sans text-sm font-semibold flex items-center justify-center gap-2 transition-all"
+            href={content.githubDemoUrl}
+            rel="noopener noreferrer"
+            target="_blank"
           >
-            <span className="material-symbols-outlined text-[22px]">home</span>
-            <span className="text-[10px] font-sans mt-0.5 tracking-tight">
-              {isVi ? 'Tổng quan' : 'Overview'}
-            </span>
-          </Link>
+            <span>{content.auditCtaPrimary}</span>
+            <span className="material-symbols-outlined text-[18px]">open_in_new</span>
+          </a>
           <Link
-            className="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-surface-variant"
-            href="/features"
+            className="min-h-[48px] w-full px-5 rounded-full bg-surface text-on-surface hover:bg-surface-container font-sans text-sm font-semibold flex items-center justify-center gap-2 transition-all"
+            href="/guide"
           >
-            <span className="material-symbols-outlined text-[22px]">auto_awesome</span>
-            <span className="text-[10px] font-sans mt-0.5 tracking-tight">
-              {isVi ? 'Tính năng' : 'Features'}
-            </span>
-          </Link>
-          <Link
-            aria-current="page"
-            className="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-primary"
-            href="/benchmarks"
-          >
-            <span className="material-symbols-outlined text-[22px]">speed</span>
-            <span className="text-[10px] font-sans mt-0.5 tracking-tight font-semibold">
-              {isVi ? 'Hiệu suất' : 'Benchmarks'}
-            </span>
-          </Link>
-          <Link
-            className="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-surface-variant"
-            href="/pricing"
-          >
-            <span className="material-symbols-outlined text-[22px]">payments</span>
-            <span className="text-[10px] font-sans mt-0.5 tracking-tight">
-              {isVi ? 'Bảng giá' : 'Pricing'}
-            </span>
+            <span>{content.auditCtaSecondary}</span>
           </Link>
         </div>
-      </nav>
-    </div>
+      </section>
+
+      <footer className="flex flex-col px-4 py-6 space-y-4 bg-surface-container-high text-on-surface-variant text-xs rounded-card">
+        <div className="grid grid-cols-2 gap-4">
+          <Link className="min-h-[44px] flex items-center hover:text-on-surface" href="/features">
+            {isVi ? 'Tính năng' : 'Features'}
+          </Link>
+          <Link className="min-h-[44px] flex items-center hover:text-on-surface" href="/pricing">
+            {isVi ? 'Bảng giá' : 'Pricing'}
+          </Link>
+          <Link className="min-h-[44px] flex items-center hover:text-on-surface" href="/privacy">
+            {isVi ? 'Bảo mật' : 'Privacy'}
+          </Link>
+          <Link className="min-h-[44px] flex items-center hover:text-on-surface" href="/terms">
+            {isVi ? 'Điều khoản' : 'Terms'}
+          </Link>
+        </div>
+        <div className="pt-3 border-t border-surface/40 font-sans text-[10px]">
+          © 2026 Sophia AI Factory.
+        </div>
+      </footer>
+    </>
   );
 }

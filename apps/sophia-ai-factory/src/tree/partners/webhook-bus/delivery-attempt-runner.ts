@@ -29,6 +29,54 @@ export interface WebhookAttemptLoopResult {
   lastError?: string;
 }
 
+interface SingleAttemptOutcome {
+  delivered: boolean;
+  stop: boolean;
+  status?: number;
+  error?: string;
+}
+
+async function executeSingleWebhookAttempt(
+  fetcher: typeof fetch,
+  input: WebhookAttemptLoopInput,
+  attempt: number,
+): Promise<SingleAttemptOutcome> {
+  try {
+    const response = await fetcher(input.endpointUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        [SIGNATURE_HEADER_NAME]: input.headerValue,
+        'X-Sophia-Event-Type': input.eventType,
+        'X-Sophia-Event-Id': input.eventId,
+        'X-Sophia-Delivery-Attempt': String(attempt),
+      },
+      body: input.payloadJson,
+    });
+
+    if (response.ok) {
+      return { delivered: true, stop: true, status: response.status };
+    }
+
+    if (!isRetryableHttpStatus(response.status)) {
+      return {
+        delivered: false,
+        stop: true,
+        status: response.status,
+        error: `Non-retryable HTTP ${response.status}`,
+      };
+    }
+
+    return { delivered: false, stop: false, status: response.status, error: `HTTP ${response.status}` };
+  } catch (err: unknown) {
+    return {
+      delivered: false,
+      stop: false,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
 export async function executeWebhookDeliveryAttempts(
   input: WebhookAttemptLoopInput,
 ): Promise<WebhookAttemptLoopResult> {
@@ -40,35 +88,16 @@ export async function executeWebhookDeliveryAttempts(
 
   for (let attempt = 1; attempt <= input.maxAttempts; attempt++) {
     attempts = attempt;
-
-    try {
-      const response = await fetcher(input.endpointUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          [SIGNATURE_HEADER_NAME]: input.headerValue,
-          'X-Sophia-Event-Type': input.eventType,
-          'X-Sophia-Event-Id': input.eventId,
-          'X-Sophia-Delivery-Attempt': String(attempt),
-        },
-        body: input.payloadJson,
-      });
-
-      lastStatus = response.status;
-
-      if (response.ok) {
-        delivered = true;
-        break;
-      }
-
-      if (!isRetryableHttpStatus(response.status)) {
-        lastError = `Non-retryable HTTP ${response.status}`;
-        break;
-      }
-
-      lastError = `HTTP ${response.status}`;
-    } catch (err: unknown) {
-      lastError = err instanceof Error ? err.message : String(err);
+    const outcome = await executeSingleWebhookAttempt(fetcher, input, attempt);
+    if (outcome.status !== undefined) {
+      lastStatus = outcome.status;
+    }
+    if (outcome.error !== undefined) {
+      lastError = outcome.error;
+    }
+    delivered = outcome.delivered;
+    if (outcome.stop) {
+      break;
     }
 
     if (attempt < input.maxAttempts) {

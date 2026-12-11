@@ -68,22 +68,18 @@ export async function resolveLastActiveTimestamp(
   return lastActiveMs;
 }
 
-export async function resolveRenderJobCounts(
-  db: D1Client,
+async function queryJobStatusCounts(
+  db: NonNullable<D1Client>,
+  sql: string,
   userId: string,
+  completedStatuses: ReadonlySet<string>,
 ): Promise<{ completedJobs: number; failedJobs: number }> {
   let completedJobs = 0;
   let failedJobs = 0;
-  if (!db) return { completedJobs, failedJobs };
-
   try {
-    const videoJobsRows = await db
-      .prepare('SELECT status, COUNT(*) as cnt FROM video_jobs WHERE user_id = ? GROUP BY status')
-      .bind(userId)
-      .all<D1JobStatusRow>();
-
-    for (const row of videoJobsRows.results ?? []) {
-      if (row.status === 'published' || row.status === 'uploaded' || row.status === 'completed') {
+    const rows = await db.prepare(sql).bind(userId).all<D1JobStatusRow>();
+    for (const row of rows.results ?? []) {
+      if (completedStatuses.has(row.status)) {
         completedJobs += row.cnt;
       } else if (row.status === 'failed') {
         failedJobs += row.cnt;
@@ -92,22 +88,32 @@ export async function resolveRenderJobCounts(
   } catch {
     // Non-fatal fallback
   }
+  return { completedJobs, failedJobs };
+}
 
-  if (completedJobs === 0 && failedJobs === 0) {
-    try {
-      const videosRows = await db
-        .prepare('SELECT status, COUNT(*) as cnt FROM videos WHERE user_id = ? GROUP BY status')
-        .bind(userId)
-        .all<D1JobStatusRow>();
+const VIDEO_JOBS_COMPLETED = new Set(['published', 'uploaded', 'completed']);
+const LEGACY_VIDEOS_COMPLETED = new Set(['completed']);
 
-      for (const row of videosRows.results ?? []) {
-        if (row.status === 'completed') completedJobs += row.cnt;
-        if (row.status === 'failed') failedJobs += row.cnt;
-      }
-    } catch {
-      // Non-fatal
-    }
+export async function resolveRenderJobCounts(
+  db: D1Client,
+  userId: string,
+): Promise<{ completedJobs: number; failedJobs: number }> {
+  if (!db) return { completedJobs: 0, failedJobs: 0 };
+
+  const primary = await queryJobStatusCounts(
+    db,
+    'SELECT status, COUNT(*) as cnt FROM video_jobs WHERE user_id = ? GROUP BY status',
+    userId,
+    VIDEO_JOBS_COMPLETED,
+  );
+  if (primary.completedJobs > 0 || primary.failedJobs > 0) {
+    return primary;
   }
 
-  return { completedJobs, failedJobs };
+  return queryJobStatusCounts(
+    db,
+    'SELECT status, COUNT(*) as cnt FROM videos WHERE user_id = ? GROUP BY status',
+    userId,
+    LEGACY_VIDEOS_COMPLETED,
+  );
 }

@@ -1,7 +1,242 @@
 'use client';
 
 import { Link } from '@/navigation';
-import type { M09GoldenViewProps } from './m09-contract';
+import type { M09Content, M09GoldenViewProps, M09Locale } from './m09-contract';
+
+interface M09DeskDarkHeaderProps {
+  content: M09Content;
+  isVi: boolean;
+  onSwitchLocale: (next: M09Locale) => void;
+  onToggleTheme: () => void;
+}
+
+function M09DeskDarkHeader({
+  content,
+  isVi,
+  onSwitchLocale,
+  onToggleTheme,
+}: M09DeskDarkHeaderProps) {
+  return (
+    <header className="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.35)]">
+      <div className="h-20 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-6">
+        <Link className="flex items-center gap-3 shrink-0" href="/">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            alt="Sophia AI Factory Logo"
+            className="h-8 w-auto object-contain"
+            src="/stitch/m01/logo-dark.png"
+          />
+          <div className="flex flex-col">
+            <span className="font-sans font-bold text-sm tracking-tight text-on-surface uppercase">
+              {content.brandTitle}
+            </span>
+            <span className="font-mono text-[10px] text-on-surface-variant tracking-wider uppercase leading-none">
+              {content.brandSubtitle}
+            </span>
+          </div>
+        </Link>
+
+        <nav
+          aria-label="Primary"
+          className="hidden lg:flex items-center gap-1 bg-surface-container/60 p-1.5 rounded-pill"
+        >
+          {content.navLinks.map((item) => (
+            <Link
+              key={item.id}
+              aria-current={item.active ? 'page' : undefined}
+              className={
+                item.active
+                  ? 'min-h-[44px] inline-flex items-center px-4 py-2 rounded-pill text-sm font-semibold text-on-surface bg-surface-container-high transition-all'
+                  : 'min-h-[44px] inline-flex items-center px-4 py-2 rounded-pill text-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all'
+              }
+              href={item.href}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-3 shrink-0">
+          <div
+            aria-label="Language Selector"
+            className="inline-flex items-center bg-surface-container-low p-1 rounded-pill text-xs font-mono font-medium"
+            role="group"
+          >
+            <button
+              aria-pressed={isVi}
+              className={
+                isVi
+                  ? 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill bg-surface-container-high text-on-surface'
+                  : 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill text-on-surface-variant hover:text-on-surface transition-colors'
+              }
+              onClick={() => onSwitchLocale('vi')}
+              type="button"
+            >
+              VI
+            </button>
+            <span className="text-on-surface-variant/40">|</span>
+            <button
+              aria-pressed={!isVi}
+              className={
+                !isVi
+                  ? 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill bg-surface-container-high text-on-surface'
+                  : 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill text-on-surface-variant hover:text-on-surface transition-colors'
+              }
+              onClick={() => onSwitchLocale('en')}
+              type="button"
+            >
+              EN
+            </button>
+          </div>
+          <button
+            aria-label={isVi ? 'Đổi giao diện Sáng/Tối' : 'Toggle theme'}
+            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors"
+            data-testid="m09-theme-toggle"
+            onClick={onToggleTheme}
+            type="button"
+          >
+            <span className="material-symbols-outlined text-[20px]">light_mode</span>
+          </button>
+          <Link
+            className="min-h-[44px] inline-flex items-center px-5 rounded-pill bg-primary text-on-primary text-sm font-semibold hover:brightness-110 transition-all"
+            href={content.studioLoginHref}
+          >
+            {content.ctaSecondary}
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function M09DeskDarkSteps({ content }: { content: M09Content }) {
+  return (
+    <>
+      <section id="byok-keys" className="scroll-mt-28 space-y-5">
+        <div className="space-y-2">
+          <p className="font-mono text-xs uppercase tracking-widest text-primary">
+            {content.step1Eyebrow}
+          </p>
+          <h2 className="font-sans font-bold text-2xl lg:text-3xl text-on-surface">
+            {content.step1Heading}
+          </h2>
+          <p className="text-sm lg:text-base text-on-surface-variant max-w-3xl">
+            {content.step1Body}
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {content.providerKeys.map((item) => (
+            <div
+              key={item.provider}
+              className="rounded-2xl bg-surface-container p-5 border border-outline-variant/20 space-y-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-sans font-semibold text-base text-on-surface">
+                  {item.provider}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-pill bg-primary/15 text-primary font-mono text-[11px]">
+                  BYOK
+                </span>
+              </div>
+              <p className="text-sm text-on-surface-variant">{item.role}</p>
+              <code className="block rounded-lg bg-surface-container-lowest px-3 py-2 font-mono text-xs text-tertiary">
+                {item.envHint}
+              </code>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="telegram" className="scroll-mt-28 space-y-5">
+        <div className="space-y-2">
+          <p className="font-mono text-xs uppercase tracking-widest text-primary">
+            {content.step2Eyebrow}
+          </p>
+          <h2 className="font-sans font-bold text-2xl lg:text-3xl text-on-surface">
+            {content.step2Heading}
+          </h2>
+          <p className="text-sm lg:text-base text-on-surface-variant max-w-3xl">
+            {content.step2Body}
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {content.telegramCommands.map((cmd) => (
+            <div
+              key={cmd.command}
+              className="rounded-2xl bg-surface-container p-5 border border-outline-variant/20 space-y-2"
+            >
+              <code className="inline-block font-mono text-sm font-semibold text-primary">
+                {cmd.command}
+              </code>
+              <p className="text-sm text-on-surface-variant">{cmd.description}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="edge-health" className="scroll-mt-28 space-y-5">
+        <div className="space-y-2">
+          <p className="font-mono text-xs uppercase tracking-widest text-primary">
+            {content.step3Eyebrow}
+          </p>
+          <h2 className="font-sans font-bold text-2xl lg:text-3xl text-on-surface">
+            {content.step3Heading}
+          </h2>
+          <p className="text-sm lg:text-base text-on-surface-variant max-w-3xl">
+            {content.step3Body}
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {content.verificationRoutes.map((route) => (
+            <a
+              key={route.path}
+              className="rounded-2xl bg-surface-container p-5 border border-outline-variant/20 hover:border-primary/50 transition-colors space-y-2 block"
+              href={route.path}
+            >
+              <div className="flex items-center gap-2 font-mono text-xs">
+                <span className="px-2 py-0.5 rounded bg-primary/15 text-primary font-semibold">
+                  {route.method}
+                </span>
+                <span className="text-on-surface">{route.path}</span>
+              </div>
+              <p className="text-sm text-on-surface-variant">{route.description}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section id="launch-checklist" className="scroll-mt-28 space-y-5">
+        <div className="space-y-2">
+          <p className="font-mono text-xs uppercase tracking-widest text-primary">
+            {content.step4Eyebrow}
+          </p>
+          <h2 className="font-sans font-bold text-2xl lg:text-3xl text-on-surface">
+            {content.step4Heading}
+          </h2>
+          <p className="text-sm lg:text-base text-on-surface-variant max-w-3xl">
+            {content.step4Body}
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {content.checklistItems.map((item) => (
+            <div
+              key={item.id}
+              className="rounded-2xl bg-surface-container p-5 border border-outline-variant/20 space-y-2"
+            >
+              <div className="flex items-center gap-2 text-primary">
+                <span className="material-symbols-outlined text-[20px]">check_circle</span>
+                <h3 className="font-sans font-semibold text-base text-on-surface">
+                  {item.title}
+                </h3>
+              </div>
+              <p className="text-sm text-on-surface-variant">{item.detail}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
 
 export function M09GoldenDeskDark({
   content,
@@ -18,95 +253,12 @@ export function M09GoldenDeskDark({
       data-stitch-envelope="mkt-dark"
       data-stitch-variant="M09_DESK_DARK"
     >
-      <header className="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.35)]">
-        <div className="h-20 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-6">
-          <Link className="flex items-center gap-3 shrink-0" href="/">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              alt="Sophia AI Factory Logo"
-              className="h-8 w-auto object-contain"
-              src="/stitch/m01/logo-dark.png"
-            />
-            <div className="flex flex-col">
-              <span className="font-sans font-bold text-sm tracking-tight text-on-surface uppercase">
-                {content.brandTitle}
-              </span>
-              <span className="font-mono text-[10px] text-on-surface-variant tracking-wider uppercase leading-none">
-                {content.brandSubtitle}
-              </span>
-            </div>
-          </Link>
-
-          <nav
-            aria-label="Primary"
-            className="hidden lg:flex items-center gap-1 bg-surface-container/60 p-1.5 rounded-pill"
-          >
-            {content.navLinks.map((item) => (
-              <Link
-                key={item.id}
-                aria-current={item.active ? 'page' : undefined}
-                className={
-                  item.active
-                    ? 'min-h-[44px] inline-flex items-center px-4 py-2 rounded-pill text-sm font-semibold text-on-surface bg-surface-container-high transition-all'
-                    : 'min-h-[44px] inline-flex items-center px-4 py-2 rounded-pill text-sm font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all'
-                }
-                href={item.href}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <div
-              aria-label="Language Selector"
-              className="inline-flex items-center bg-surface-container-low p-1 rounded-pill text-xs font-mono font-medium"
-              role="group"
-            >
-              <button
-                aria-pressed={isVi}
-                className={
-                  isVi
-                    ? 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill bg-surface-container-high text-on-surface'
-                    : 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill text-on-surface-variant hover:text-on-surface transition-colors'
-                }
-                onClick={() => onSwitchLocale('vi')}
-                type="button"
-              >
-                VI
-              </button>
-              <span className="text-on-surface-variant/40">|</span>
-              <button
-                aria-pressed={!isVi}
-                className={
-                  !isVi
-                    ? 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill bg-surface-container-high text-on-surface'
-                    : 'min-w-[44px] min-h-[44px] px-2.5 rounded-pill text-on-surface-variant hover:text-on-surface transition-colors'
-                }
-                onClick={() => onSwitchLocale('en')}
-                type="button"
-              >
-                EN
-              </button>
-            </div>
-            <button
-              aria-label={isVi ? 'Đổi giao diện Sáng/Tối' : 'Toggle theme'}
-              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors"
-              data-testid="m09-theme-toggle"
-              onClick={onToggleTheme}
-              type="button"
-            >
-              <span className="material-symbols-outlined text-[20px]">light_mode</span>
-            </button>
-            <Link
-              className="min-h-[44px] inline-flex items-center px-5 rounded-pill bg-primary text-on-primary text-sm font-semibold hover:brightness-110 transition-all"
-              href={content.studioLoginHref}
-            >
-              {content.ctaSecondary}
-            </Link>
-          </div>
-        </div>
-      </header>
+      <M09DeskDarkHeader
+        content={content}
+        isVi={isVi}
+        onSwitchLocale={onSwitchLocale}
+        onToggleTheme={onToggleTheme}
+      />
 
       <main className="flex-1 pt-28 pb-20">
         <div className="max-w-7xl mx-auto px-6 lg:px-12 grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-10">
@@ -181,128 +333,7 @@ export function M09GoldenDeskDark({
               </div>
             </section>
 
-            <section id="byok-keys" className="scroll-mt-28 space-y-5">
-              <div className="space-y-2">
-                <p className="font-mono text-xs uppercase tracking-widest text-primary">
-                  {content.step1Eyebrow}
-                </p>
-                <h2 className="font-sans font-bold text-2xl lg:text-3xl text-on-surface">
-                  {content.step1Heading}
-                </h2>
-                <p className="text-sm lg:text-base text-on-surface-variant max-w-3xl">
-                  {content.step1Body}
-                </p>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {content.providerKeys.map((item) => (
-                  <div
-                    key={item.provider}
-                    className="rounded-2xl bg-surface-container p-5 border border-outline-variant/20 space-y-3"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-sans font-semibold text-base text-on-surface">
-                        {item.provider}
-                      </span>
-                      <span className="px-2.5 py-0.5 rounded-pill bg-primary/15 text-primary font-mono text-[11px]">
-                        BYOK
-                      </span>
-                    </div>
-                    <p className="text-sm text-on-surface-variant">{item.role}</p>
-                    <code className="block rounded-lg bg-surface-container-lowest px-3 py-2 font-mono text-xs text-tertiary">
-                      {item.envHint}
-                    </code>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <section id="telegram" className="scroll-mt-28 space-y-5">
-              <div className="space-y-2">
-                <p className="font-mono text-xs uppercase tracking-widest text-primary">
-                  {content.step2Eyebrow}
-                </p>
-                <h2 className="font-sans font-bold text-2xl lg:text-3xl text-on-surface">
-                  {content.step2Heading}
-                </h2>
-                <p className="text-sm lg:text-base text-on-surface-variant max-w-3xl">
-                  {content.step2Body}
-                </p>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {content.telegramCommands.map((cmd) => (
-                  <div
-                    key={cmd.command}
-                    className="rounded-2xl bg-surface-container p-5 border border-outline-variant/20 space-y-2"
-                  >
-                    <code className="inline-block font-mono text-sm font-semibold text-primary">
-                      {cmd.command}
-                    </code>
-                    <p className="text-sm text-on-surface-variant">{cmd.description}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <section id="edge-health" className="scroll-mt-28 space-y-5">
-              <div className="space-y-2">
-                <p className="font-mono text-xs uppercase tracking-widest text-primary">
-                  {content.step3Eyebrow}
-                </p>
-                <h2 className="font-sans font-bold text-2xl lg:text-3xl text-on-surface">
-                  {content.step3Heading}
-                </h2>
-                <p className="text-sm lg:text-base text-on-surface-variant max-w-3xl">
-                  {content.step3Body}
-                </p>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {content.verificationRoutes.map((route) => (
-                  <a
-                    key={route.path}
-                    className="rounded-2xl bg-surface-container p-5 border border-outline-variant/20 hover:border-primary/50 transition-colors space-y-2 block"
-                    href={route.path}
-                  >
-                    <div className="flex items-center gap-2 font-mono text-xs">
-                      <span className="px-2 py-0.5 rounded bg-primary/15 text-primary font-semibold">
-                        {route.method}
-                      </span>
-                      <span className="text-on-surface">{route.path}</span>
-                    </div>
-                    <p className="text-sm text-on-surface-variant">{route.description}</p>
-                  </a>
-                ))}
-              </div>
-            </section>
-
-            <section id="launch-checklist" className="scroll-mt-28 space-y-5">
-              <div className="space-y-2">
-                <p className="font-mono text-xs uppercase tracking-widest text-primary">
-                  {content.step4Eyebrow}
-                </p>
-                <h2 className="font-sans font-bold text-2xl lg:text-3xl text-on-surface">
-                  {content.step4Heading}
-                </h2>
-                <p className="text-sm lg:text-base text-on-surface-variant max-w-3xl">
-                  {content.step4Body}
-                </p>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {content.checklistItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-2xl bg-surface-container p-5 border border-outline-variant/20 space-y-2"
-                  >
-                    <div className="flex items-center gap-2 text-primary">
-                      <span className="material-symbols-outlined text-[20px]">check_circle</span>
-                      <h3 className="font-sans font-semibold text-base text-on-surface">
-                        {item.title}
-                      </h3>
-                    </div>
-                    <p className="text-sm text-on-surface-variant">{item.detail}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
+            <M09DeskDarkSteps content={content} />
 
             <section id="interactive-workbench" className="scroll-mt-28 space-y-6">
               <div className="space-y-2">

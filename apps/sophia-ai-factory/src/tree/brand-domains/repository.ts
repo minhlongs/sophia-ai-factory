@@ -114,6 +114,21 @@ export async function registerBrandDomain(
   return created;
 }
 
+function toReadinessBindFlags(merged: BrandDomainReadinessChecks): number[] {
+  return [
+    Number(merged.ownershipVerified),
+    Number(merged.cfZoneEligible),
+    Number(merged.workerAttached),
+    Number(merged.tlsVerified),
+    Number(merged.authOriginVerified),
+    Number(merged.accessPolicyVerified),
+    Number(merged.tenantAuthVerified),
+    Number(merged.noPublicBypassVerified),
+    Number(merged.externalCallbacksReviewed),
+    Number(merged.smokeVerified),
+  ];
+}
+
 export async function updateBrandDomainChecks(
   db: D1Database,
   id: string,
@@ -150,19 +165,7 @@ export async function updateBrandDomainChecks(
            updated_at = datetime('now')
        ${updateWhereClause}`,
     )
-    .bind(
-      id,
-      merged.ownershipVerified ? 1 : 0,
-      merged.cfZoneEligible ? 1 : 0,
-      merged.workerAttached ? 1 : 0,
-      merged.tlsVerified ? 1 : 0,
-      merged.authOriginVerified ? 1 : 0,
-      merged.accessPolicyVerified ? 1 : 0,
-      merged.tenantAuthVerified ? 1 : 0,
-      merged.noPublicBypassVerified ? 1 : 0,
-      merged.externalCallbacksReviewed ? 1 : 0,
-      merged.smokeVerified ? 1 : 0,
-    )
+    .bind(id, ...toReadinessBindFlags(merged))
     .run();
 
   if (!allGatesPassing && (updateRes.meta?.changes ?? 0) !== 1) {
@@ -178,6 +181,119 @@ export async function updateBrandDomainChecks(
   return updated;
 }
 
+async function applyVerifyTransition(
+  db: D1Database,
+  id: string,
+  current: BrandDomainIdentity,
+  actor: ActorContext,
+  reason?: string,
+): Promise<void> {
+  if (current.status !== 'PENDING' && current.status !== 'SUSPENDED') {
+    throw new Error(
+      `Cannot verify ${current.hostname}: domain must be PENDING or SUSPENDED (current status: ${current.status})`,
+    );
+  }
+  if (!current.checks.ownershipVerified || !current.checks.cfZoneEligible) {
+    throw new Error('Ownership and Cloudflare zone eligibility must be verified first');
+  }
+  const verifyResult = await db
+    .prepare(
+      `UPDATE brand_domains
+       SET status = 'VERIFIED', updated_at = datetime('now')
+       WHERE id = ?1
+         AND status IN ('PENDING', 'SUSPENDED')
+         AND ownership_verified = 1
+         AND cf_zone_eligible = 1`,
+    )
+    .bind(id)
+    .run();
+  if ((verifyResult.meta?.changes ?? 0) !== 1) {
+    throw new Error(
+      `Cannot verify ${current.hostname}: status or verification gates changed concurrently`,
+    );
+  }
+  await appendAuditEvent(db, id, current.hostname, 'VERIFIED', actor, {
+    previousStatus: current.status,
+    reason: reason ?? null,
+  });
+}
+
+async function applyActivateTransition(
+  db: D1Database,
+  id: string,
+  current: BrandDomainIdentity,
+  actor: ActorContext,
+): Promise<void> {
+  if (current.status !== 'VERIFIED') {
+    throw new Error(
+      `Cannot activate ${current.hostname}: domain must be VERIFIED first (current status: ${current.status})`,
+    );
+  }
+  const evalResult = evaluateDomainReadiness(current.checks);
+  if (!evalResult.readyToActivate) {
+    throw new Error(
+      `Cannot activate ${current.hostname}: missing gates (${evalResult.missingChecks.join(', ')})`,
+    );
+  }
+  const activationResult = await db
+    .prepare(
+      `UPDATE brand_domains
+       SET status = 'ACTIVE', activated_by = ?2, activated_at = datetime('now'),
+           suspended_at = NULL, updated_at = datetime('now')
+       WHERE id = ?1
+         AND status = 'VERIFIED'
+         AND ownership_verified = 1
+         AND cf_zone_eligible = 1
+         AND worker_attached = 1
+         AND tls_verified = 1
+         AND auth_origin_verified = 1
+         AND access_policy_verified = 1
+         AND tenant_auth_verified = 1
+         AND no_public_bypass_verified = 1
+         AND external_callbacks_reviewed = 1
+         AND smoke_verified = 1`,
+    )
+    .bind(id, actor.actorId)
+    .run();
+  if ((activationResult.meta?.changes ?? 0) !== 1) {
+    throw new Error(
+      `Cannot activate ${current.hostname}: status or readiness gates changed concurrently before activation`,
+    );
+  }
+  await appendAuditEvent(db, id, current.hostname, 'ACTIVATED', actor, {
+    previousStatus: current.status,
+    passedGates: evalResult.passedCount,
+  });
+}
+
+async function applySuspendOrRollbackTransition(
+  db: D1Database,
+  id: string,
+  current: BrandDomainIdentity,
+  action: 'suspend' | 'rollback',
+  actor: ActorContext,
+  reason?: string,
+): Promise<void> {
+  const auditAction: BrandDomainAuditAction = action === 'rollback' ? 'ROLLED_BACK' : 'SUSPENDED';
+  await db
+    .prepare(
+      `UPDATE brand_domains
+       SET status = 'SUSPENDED',
+           worker_attached = 0,
+           tls_verified = 0,
+           smoke_verified = 0,
+           suspended_at = datetime('now'),
+           updated_at = datetime('now')
+       WHERE id = ?1`,
+    )
+    .bind(id)
+    .run();
+  await appendAuditEvent(db, id, current.hostname, auditAction, actor, {
+    previousStatus: current.status,
+    reason: reason ?? null,
+  });
+}
+
 export async function transitionBrandDomainStatus(
   db: D1Database,
   id: string,
@@ -189,94 +305,11 @@ export async function transitionBrandDomainStatus(
   if (!current) throw new Error('Brand domain not found');
 
   if (action === 'verify') {
-    if (current.status !== 'PENDING' && current.status !== 'SUSPENDED') {
-      throw new Error(
-        `Cannot verify ${current.hostname}: domain must be PENDING or SUSPENDED (current status: ${current.status})`,
-      );
-    }
-    if (!current.checks.ownershipVerified || !current.checks.cfZoneEligible) {
-      throw new Error('Ownership and Cloudflare zone eligibility must be verified first');
-    }
-    const verifyResult = await db
-      .prepare(
-        `UPDATE brand_domains
-         SET status = 'VERIFIED', updated_at = datetime('now')
-         WHERE id = ?1
-           AND status IN ('PENDING', 'SUSPENDED')
-           AND ownership_verified = 1
-           AND cf_zone_eligible = 1`,
-      )
-      .bind(id)
-      .run();
-    if ((verifyResult.meta?.changes ?? 0) !== 1) {
-      throw new Error(
-        `Cannot verify ${current.hostname}: status or verification gates changed concurrently`,
-      );
-    }
-    await appendAuditEvent(db, id, current.hostname, 'VERIFIED', actor, {
-      previousStatus: current.status,
-      reason: reason ?? null,
-    });
+    await applyVerifyTransition(db, id, current, actor, reason);
   } else if (action === 'activate') {
-    if (current.status !== 'VERIFIED') {
-      throw new Error(
-        `Cannot activate ${current.hostname}: domain must be VERIFIED first (current status: ${current.status})`,
-      );
-    }
-    const evalResult = evaluateDomainReadiness(current.checks);
-    if (!evalResult.readyToActivate) {
-      throw new Error(
-        `Cannot activate ${current.hostname}: missing gates (${evalResult.missingChecks.join(', ')})`,
-      );
-    }
-    const activationResult = await db
-      .prepare(
-        `UPDATE brand_domains
-         SET status = 'ACTIVE', activated_by = ?2, activated_at = datetime('now'),
-             suspended_at = NULL, updated_at = datetime('now')
-         WHERE id = ?1
-           AND status = 'VERIFIED'
-           AND ownership_verified = 1
-           AND cf_zone_eligible = 1
-           AND worker_attached = 1
-           AND tls_verified = 1
-           AND auth_origin_verified = 1
-           AND access_policy_verified = 1
-           AND tenant_auth_verified = 1
-           AND no_public_bypass_verified = 1
-           AND external_callbacks_reviewed = 1
-           AND smoke_verified = 1`,
-      )
-      .bind(id, actor.actorId)
-      .run();
-    if ((activationResult.meta?.changes ?? 0) !== 1) {
-      throw new Error(
-        `Cannot activate ${current.hostname}: status or readiness gates changed concurrently before activation`,
-      );
-    }
-    await appendAuditEvent(db, id, current.hostname, 'ACTIVATED', actor, {
-      previousStatus: current.status,
-      passedGates: evalResult.passedCount,
-    });
+    await applyActivateTransition(db, id, current, actor);
   } else {
-    const auditAction: BrandDomainAuditAction = action === 'rollback' ? 'ROLLED_BACK' : 'SUSPENDED';
-    await db
-      .prepare(
-        `UPDATE brand_domains
-         SET status = 'SUSPENDED',
-             worker_attached = 0,
-             tls_verified = 0,
-             smoke_verified = 0,
-             suspended_at = datetime('now'),
-             updated_at = datetime('now')
-         WHERE id = ?1`,
-      )
-      .bind(id)
-      .run();
-    await appendAuditEvent(db, id, current.hostname, auditAction, actor, {
-      previousStatus: current.status,
-      reason: reason ?? null,
-    });
+    await applySuspendOrRollbackTransition(db, id, current, action, actor, reason);
   }
 
   const updated = await getBrandDomainById(db, id);

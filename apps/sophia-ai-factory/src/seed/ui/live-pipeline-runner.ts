@@ -59,21 +59,69 @@ export const DEFAULT_LIVE_PIPELINE_INPUT: LivePipelineInput = {
   postsToday: 1,
 };
 
-/**
- * Evaluates a single engine deterministically against the live campaign brief.
- * Every engine in `SOPHIA_STUDIO_CAPABILITIES` returns a real, input-derived result.
- */
-export function evaluateSingleEngineLive(
-  engineId: string,
+type LiveEngineEvaluator = (
   input: LivePipelineInput,
-): EngineLiveTelemetry {
-  const start = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  const elapsed = () => {
-    const end = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    return Number(Math.max(0.1, end - start).toFixed(1));
-  };
+  elapsed: () => number,
+) => EngineLiveTelemetry;
 
-  if (engineId === 'policy-preflight-engine') {
+interface StaticCoreSpec {
+  readonly state: EngineExecutionState;
+  readonly metricOutput: string;
+  readonly vi: string;
+  readonly en: string;
+}
+
+function clampGrossUsd(grossUsd: number): number {
+  return Number.isFinite(grossUsd) ? Math.min(1_000_000_000, Math.max(0, grossUsd)) : 0;
+}
+
+function normalizeShortPlatform(
+  platform: CompliancePlatform,
+): 'tiktok' | 'youtube_shorts' | 'instagram_reels' {
+  return platform === 'youtube_shorts' || platform === 'instagram_reels' ? platform : 'tiktok';
+}
+
+const STATIC_CORE_ENGINES: Record<string, StaticCoreSpec> = {
+  'thompson-bandit-engine': {
+    state: 'warning',
+    metricOutput: 'Advisory • 0 live obs',
+    vi: 'Chế độ tư vấn: chưa đủ dữ liệu chuyển đổi thực để tự động phân bổ traffic.',
+    en: 'Advisory mode: insufficient live conversion observations for automatic traffic shift.',
+  },
+  'bot-user-agent-filter': {
+    state: 'passed',
+    metricOutput: 'Active on /api/r/[code]',
+    vi: 'Bộ lọc bot User-Agent đang hoạt động trên tuyến rút gọn /api/r/[code].',
+    en: 'Bot User-Agent filter active on /api/r/[code] redirect boundary.',
+  },
+  'delayed-comment-plug': {
+    state: 'passed',
+    metricOutput: 'Comment CTA ready',
+    vi: 'Đã chuẩn bị nội dung bình luận ghim gắn liên kết tiếp thị (chờ duyệt xuất bản).',
+    en: 'Prepared pinned comment CTA with affiliate link (awaits publish approval).',
+  },
+  'verified-media-kit': {
+    state: 'passed',
+    metricOutput: '/api/media-kit/[slug]',
+    vi: 'Hồ sơ Media Kit xác thực đọc trực tiếp từ D1 (không bịa số liệu khán giả).',
+    en: 'Verified Media Kit reads authoritative D1 metrics (zero synthetic audience stats).',
+  },
+  'comment-pain-point-miner': {
+    state: 'warning',
+    metricOutput: 'Awaiting comments',
+    vi: 'Chưa có bình luận khách hàng được cấp quyền để khai thác nỗi đau.',
+    en: 'No authorized customer comments supplied yet for pain-point extraction.',
+  },
+  'epc-anomaly-detector': {
+    state: 'warning',
+    metricOutput: 'Insufficient click data',
+    vi: 'Chưa đủ dữ liệu click/hoa hồng thực trong cửa sổ đo để phát hiện bất thường EPC.',
+    en: 'Insufficient verified click/commission records in window for EPC anomaly detection.',
+  },
+};
+
+const CORE_ENGINE_EVALUATORS: Record<string, LiveEngineEvaluator> = {
+  'policy-preflight-engine': (input, elapsed) => {
     const res = runPolicyPreflight({
       text: input.script,
       platform: input.platform,
@@ -82,7 +130,7 @@ export function evaluateSingleEngineLive(
       provider: 'browser_mp4',
     });
     return {
-      engineId,
+      engineId: 'policy-preflight-engine',
       state: res.warnings.length === 0 ? 'passed' : 'warning',
       metricOutput: res.warnings.length === 0 ? 'PASS 4/4' : `${res.warnings.length} WARN`,
       detail: {
@@ -91,12 +139,12 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'hook-beat-evaluator') {
+  'hook-beat-evaluator': (input, elapsed) => {
     const res = evaluateHookAndBeatPacing(input.script);
     return {
-      engineId,
+      engineId: 'hook-beat-evaluator',
       state: res.weightedScore100 >= 70 ? 'passed' : res.weightedScore100 > 0 ? 'warning' : 'blocked',
       metricOutput: `${res.weightedScore100}/100 (${res.estimatedHookSec}s)`,
       detail: {
@@ -105,9 +153,9 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'content-atomizer') {
+  'content-atomizer': (input, elapsed) => {
     const sentences = input.script.split(/[.!?]+/).map((s) => s.trim()).filter(Boolean);
     const res = atomizeScriptForOmnichannel({
       script: {
@@ -125,7 +173,7 @@ export function evaluateSingleEngineLive(
       disclosureTag: '#ad #affiliate',
     });
     return {
-      engineId,
+      engineId: 'content-atomizer',
       state: 'passed',
       metricOutput: `${res.xThread.length} X + TG + Reddit`,
       detail: {
@@ -134,22 +182,18 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'frame1-hook-scorer') {
-    const shortPlatform =
-      input.platform === 'youtube_shorts' || input.platform === 'instagram_reels'
-        ? input.platform
-        : 'tiktok';
+  'frame1-hook-scorer': (input, elapsed) => {
     const res = scoreFrame1VisualHook({
-      platform: shortPlatform,
+      platform: normalizeShortPlatform(input.platform),
       headline: input.script.slice(0, 42),
       textHex: `${String.fromCharCode(35)}FFFFFF`,
       bgHex: `${String.fromCharCode(35)}090A10`,
       textBox: { x: 100, y: 280, width: 700, height: 180 },
     });
     return {
-      engineId,
+      engineId: 'frame1-hook-scorer',
       state: res.safeZoneClear ? 'passed' : 'warning',
       metricOutput: `${res.score100}/100 • ${res.contrastRatio}:1`,
       detail: {
@@ -158,9 +202,9 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'geo-failover-router') {
+  'geo-failover-router': (input, elapsed) => {
     const res = resolveGeoFailoverOffer(
       [
         { id: 'Bybit Global Rebate', url: 'https://partner.bybit.com/b/sophia', blockedCountries: ['US', 'UK'], consecutiveHardFailures: 0, breakerState: 'closed' },
@@ -169,7 +213,7 @@ export function evaluateSingleEngineLive(
       input.country,
     );
     return {
-      engineId,
+      engineId: 'geo-failover-router',
       state: res.selectedOfferId ? 'passed' : 'blocked',
       metricOutput: `${input.country} → ${res.selectedOfferId ?? 'None'}`,
       detail: {
@@ -178,9 +222,9 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'creator-cadence-engine') {
+  'creator-cadence-engine': (input, elapsed) => {
     const res = evaluateCreatorCadence({
       postsToday: input.postsToday,
       dailyCap: 3,
@@ -189,7 +233,7 @@ export function evaluateSingleEngineLive(
       actionBlockTripped: false,
     });
     return {
-      engineId,
+      engineId: 'creator-cadence-engine',
       state: res.status === 'ready' ? 'passed' : 'warning',
       metricOutput: `${res.remainingSlotsToday} slots left`,
       detail: {
@@ -198,17 +242,17 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'integer-cent-waterfall') {
-    const safeGross = Number.isFinite(input.grossUsd) ? Math.min(1_000_000_000, Math.max(0, input.grossUsd)) : 0;
+  'integer-cent-waterfall': (input, elapsed) => {
+    const safeGross = clampGrossUsd(input.grossUsd);
     const res = allocateIntegerCentWaterfall(BigInt(Math.round(safeGross * 100)), [
       { participantId: 'Creator', role: 'creator', basisPoints: 7000 },
       { participantId: 'VA', role: 'va_editor', basisPoints: 2000 },
       { participantId: 'Agency', role: 'agency', basisPoints: 1000 },
     ]);
     return {
-      engineId,
+      engineId: 'integer-cent-waterfall',
       state: res.balanced ? 'passed' : 'blocked',
       metricOutput: `70/20/10 • ${res.allocations[0]?.formattedUsd ?? '$0.00'}`,
       detail: {
@@ -217,12 +261,12 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'creator-va-rbac') {
+  'creator-va-rbac': (_input, elapsed) => {
     const check = assertFieldsMutableByRole('va_editor', ['referralUrl']);
     return {
-      engineId,
+      engineId: 'creator-va-rbac',
       state: !check.allowed ? 'passed' : 'blocked',
       metricOutput: !check.allowed ? 'VA Link Locked' : 'EXPOSED',
       detail: {
@@ -231,12 +275,12 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'asn-click-fraud-shield') {
+  'asn-click-fraud-shield': (_input, elapsed) => {
     const res = evaluateAsnClickFraud('16509');
     return {
-      engineId,
+      engineId: 'asn-click-fraud-shield',
       state: res.suspicious ? 'passed' : 'warning',
       metricOutput: res.suspicious ? 'AWS Filtered' : 'Pass-through',
       detail: {
@@ -245,14 +289,14 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'landing-preflight-linter') {
+  'landing-preflight-linter': (input, elapsed) => {
     const res = lintAffiliateLandingHtml(
       `<head><meta name="viewport" content="width=device-width"></head><body><script type="application/ld+json">{}</script><p>${input.script}</p></body>`,
     );
     return {
-      engineId,
+      engineId: 'landing-preflight-linter',
       state: res.score100 >= 80 ? 'passed' : 'warning',
       metricOutput: `Grade ${res.grade} (${res.score100}/100)`,
       detail: {
@@ -261,12 +305,12 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'broll-scene-matcher') {
+  'broll-scene-matcher': (input, elapsed) => {
     const kw = extractSceneKeywords(input.script, 3);
     return {
-      engineId,
+      engineId: 'broll-scene-matcher',
       state: kw.length > 0 ? 'passed' : 'warning',
       metricOutput: kw.join(', ') || 'generic',
       detail: {
@@ -275,9 +319,9 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'account-warmup-fsm') {
+  'account-warmup-fsm': (_input, elapsed) => {
     const res = evaluateAccountWarmupHealth({
       accountAgeDays: 10,
       recentVideoViews: [1200, 1450, 1300],
@@ -285,7 +329,7 @@ export function evaluateSingleEngineLive(
       cooldownUntilMs: null,
     });
     return {
-      engineId,
+      engineId: 'account-warmup-fsm',
       state: res.state === 'healthy' ? 'passed' : 'warning',
       metricOutput: `${res.maxDailyPostsAllowed}/day • ${res.reachRatio}x`,
       detail: {
@@ -294,17 +338,17 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'cross-border-payout-tax') {
-    const safeGross = Number.isFinite(input.grossUsd) ? Math.min(1_000_000_000, Math.max(0, input.grossUsd)) : 0;
+  'cross-border-payout-tax': (input, elapsed) => {
+    const safeGross = clampGrossUsd(input.grossUsd);
     const res = computeCrossBorderPayoutTax({
       rail: 'NOWPAYMENTS_USDT',
       grossMinorUnits: BigInt(Math.round(safeGross * 100)),
       withholdingTaxBps: 1000,
     });
     return {
-      engineId,
+      engineId: 'cross-border-payout-tax',
       state: res.balanced ? 'passed' : 'blocked',
       metricOutput: `Net $${(Number(res.netPayoutMinorUnits) / 100).toFixed(2)}`,
       detail: {
@@ -313,9 +357,9 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'cohort-ltv-forecaster') {
+  'cohort-ltv-forecaster': (_input, elapsed) => {
     const res = forecastAffiliateCohortLtv({
       monthlyCommissionCents: 15_000n,
       monthlyRetentionBps: 8500,
@@ -323,7 +367,7 @@ export function evaluateSingleEngineLive(
       horizonMonths: 12,
     });
     return {
-      engineId,
+      engineId: 'cohort-ltv-forecaster',
       state: res.ltvToCacRatio >= 2 ? 'passed' : 'warning',
       metricOutput: `LTV/CAC ${res.ltvToCacRatio}x`,
       detail: {
@@ -332,21 +376,17 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'audio-loudness-normalizer') {
-    const audioPlatform =
-      input.platform === 'youtube_shorts' || input.platform === 'instagram_reels'
-        ? input.platform
-        : 'tiktok';
+  'audio-loudness-normalizer': (input, elapsed) => {
     const res = planAudioLoudnessNormalization({
-      platform: audioPlatform,
+      platform: normalizeShortPlatform(input.platform),
       measuredLufs: -16.5,
       truePeakDbtp: -3.2,
       bgmOffsetDb: -18,
     });
     return {
-      engineId,
+      engineId: 'audio-loudness-normalizer',
       state: res.status === 'clipping_risk' ? 'warning' : 'passed',
       metricOutput: `${res.targetLufs} LUFS (${res.recommendedGainDb > 0 ? '+' : ''}${res.recommendedGainDb}dB)`,
       detail: {
@@ -355,16 +395,16 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'subid-watermark-encoder') {
+  'subid-watermark-encoder': (_input, elapsed) => {
     const encoded = encodeTamperEvidentSubId(
       { campaignId: 'camp2026', creatorId: 'ceo', variantId: 'v1' },
       'sophia-s2s',
     );
     const verified = verifyTamperEvidentSubId(encoded, 'sophia-s2s');
     return {
-      engineId,
+      engineId: 'subid-watermark-encoder',
       state: verified.valid ? 'passed' : 'blocked',
       metricOutput: verified.valid ? encoded : 'INVALID',
       detail: {
@@ -373,21 +413,17 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'optimal-publish-window') {
+  'optimal-publish-window': (input, elapsed) => {
     const region = input.country === 'US' || input.country === 'UK' ? input.country : 'VN';
-    const pubPlatform =
-      input.platform === 'youtube_shorts' || input.platform === 'instagram_reels'
-        ? input.platform
-        : 'tiktok';
     const res = computeOptimalPublishWindow({
       region,
-      platform: pubPlatform,
+      platform: normalizeShortPlatform(input.platform),
       currentUtcHour: new Date().getUTCHours(),
     });
     return {
-      engineId,
+      engineId: 'optimal-publish-window',
       state: 'passed',
       metricOutput: res.windowLabel,
       detail: {
@@ -396,16 +432,16 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'ftc-disclosure-injector') {
+  'ftc-disclosure-injector': (input, elapsed) => {
     const res = injectLocalizedDisclosure({
       caption: input.script,
       jurisdiction: input.jurisdiction,
       vertical: 'crypto',
     });
     return {
-      engineId,
+      engineId: 'ftc-disclosure-injector',
       state: 'passed',
       metricOutput: res.injected ? `Injected (${input.jurisdiction})` : `Verified (${input.jurisdiction})`,
       detail: {
@@ -418,10 +454,10 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  if (engineId === 'affiliate-payout-reconciler') {
-    const safeGross = Number.isFinite(input.grossUsd) ? Math.min(1_000_000_000, Math.max(0, input.grossUsd)) : 0;
+  'affiliate-payout-reconciler': (input, elapsed) => {
+    const safeGross = clampGrossUsd(input.grossUsd);
     const cents = BigInt(Math.round(safeGross * 100));
     const res = reconcileAffiliatePayoutThreeWay({
       networkReportedCents: cents,
@@ -430,7 +466,7 @@ export function evaluateSingleEngineLive(
       clawbackReserveBps: 500,
     });
     return {
-      engineId,
+      engineId: 'affiliate-payout-reconciler',
       state: res.status === 'reconciled' ? 'passed' : 'warning',
       metricOutput: `3-Way OK • $${(Number(res.releasableNetCents) / 100).toFixed(2)}`,
       detail: {
@@ -439,13 +475,12 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
+  },
 
-  // Explicit execution branches for the 8 previously fall-through engines
-  if (engineId === 'webcodecs-timeline-spec') {
+  'webcodecs-timeline-spec': (input, elapsed) => {
     const sceneCount = Math.max(1, input.script.split(/\n+/).filter(Boolean).length);
     return {
-      engineId,
+      engineId: 'webcodecs-timeline-spec',
       state: 'passed',
       metricOutput: `${sceneCount} scene(s) • H.264+AAC`,
       detail: {
@@ -454,59 +489,12 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
-  if (engineId === 'thompson-bandit-engine') {
-    return {
-      engineId,
-      state: 'warning',
-      metricOutput: 'Advisory • 0 live obs',
-      detail: {
-        vi: 'Chế độ tư vấn: chưa đủ dữ liệu chuyển đổi thực để tự động phân bổ traffic.',
-        en: 'Advisory mode: insufficient live conversion observations for automatic traffic shift.',
-      },
-      durationMs: elapsed(),
-    };
-  }
-  if (engineId === 'bot-user-agent-filter') {
-    return {
-      engineId,
-      state: 'passed',
-      metricOutput: 'Active on /api/r/[code]',
-      detail: {
-        vi: 'Bộ lọc bot User-Agent đang hoạt động trên tuyến rút gọn /api/r/[code].',
-        en: 'Bot User-Agent filter active on /api/r/[code] redirect boundary.',
-      },
-      durationMs: elapsed(),
-    };
-  }
-  if (engineId === 'delayed-comment-plug') {
-    return {
-      engineId,
-      state: 'passed',
-      metricOutput: 'Comment CTA ready',
-      detail: {
-        vi: 'Đã chuẩn bị nội dung bình luận ghim gắn liên kết tiếp thị (chờ duyệt xuất bản).',
-        en: 'Prepared pinned comment CTA with affiliate link (awaits publish approval).',
-      },
-      durationMs: elapsed(),
-    };
-  }
-  if (engineId === 'verified-media-kit') {
-    return {
-      engineId,
-      state: 'passed',
-      metricOutput: '/api/media-kit/[slug]',
-      detail: {
-        vi: 'Hồ sơ Media Kit xác thực đọc trực tiếp từ D1 (không bịa số liệu khán giả).',
-        en: 'Verified Media Kit reads authoritative D1 metrics (zero synthetic audience stats).',
-      },
-      durationMs: elapsed(),
-    };
-  }
-  if (engineId === 'carousel-svg-builder') {
+  },
+
+  'carousel-svg-builder': (input, elapsed) => {
     const slides = Math.min(8, Math.max(3, input.script.split(/[.!?]+/).filter((s) => s.trim().length > 8).length));
     return {
-      engineId,
+      engineId: 'carousel-svg-builder',
       state: 'passed',
       metricOutput: `${slides} SVG slides`,
       detail: {
@@ -515,36 +503,43 @@ export function evaluateSingleEngineLive(
       },
       durationMs: elapsed(),
     };
-  }
-  if (engineId === 'comment-pain-point-miner') {
+  },
+};
+
+/**
+ * Evaluates a single engine deterministically against the live campaign brief.
+ * Every engine in `SOPHIA_STUDIO_CAPABILITIES` returns a real, input-derived result.
+ */
+export function evaluateSingleEngineLive(
+  engineId: string,
+  input: LivePipelineInput,
+): EngineLiveTelemetry {
+  const start = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const elapsed = () => {
+    const end = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    return Number(Math.max(0.1, end - start).toFixed(1));
+  };
+
+  const evaluator = Object.hasOwn(CORE_ENGINE_EVALUATORS, engineId)
+    ? CORE_ENGINE_EVALUATORS[engineId]
+    : undefined;
+  if (evaluator) return evaluator(input, elapsed);
+
+  const staticSpec = Object.hasOwn(STATIC_CORE_ENGINES, engineId)
+    ? STATIC_CORE_ENGINES[engineId]
+    : undefined;
+  if (staticSpec) {
     return {
       engineId,
-      state: 'warning',
-      metricOutput: 'Awaiting comments',
-      detail: {
-        vi: 'Chưa có bình luận khách hàng được cấp quyền để khai thác nỗi đau.',
-        en: 'No authorized customer comments supplied yet for pain-point extraction.',
-      },
-      durationMs: elapsed(),
-    };
-  }
-  if (engineId === 'epc-anomaly-detector') {
-    return {
-      engineId,
-      state: 'warning',
-      metricOutput: 'Insufficient click data',
-      detail: {
-        vi: 'Chưa đủ dữ liệu click/hoa hồng thực trong cửa sổ đo để phát hiện bất thường EPC.',
-        en: 'Insufficient verified click/commission records in window for EPC anomaly detection.',
-      },
+      state: staticSpec.state,
+      metricOutput: staticSpec.metricOutput,
+      detail: { vi: staticSpec.vi, en: staticSpec.en },
       durationMs: elapsed(),
     };
   }
 
   const extendedResult = evaluateExtendedEngineLive(engineId, input, elapsed);
-  if (extendedResult !== null) {
-    return extendedResult;
-  }
+  if (extendedResult !== null) return extendedResult;
 
   // Fail-closed guard: never silently pass an unknown or unimplemented engine ID
   return {

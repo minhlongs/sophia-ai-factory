@@ -13,6 +13,54 @@ import { DashboardShell } from '@/forest/dashboard/dashboard-shell';
 import { PilotWorkspaceShell } from '@/components/first-value/pilot-workspace-shell';
 import type { Tier } from '@/seed/types';
 
+async function loadUserQuota(userId: string, userTier: Tier) {
+  try {
+    const monthlyAllowance = getMcuMonthlyLimit(userTier);
+    const balance = await getBalance(userId);
+    const quotaTotal = Number.isFinite(monthlyAllowance) && monthlyAllowance > 0 ? monthlyAllowance : 1000;
+    const quotaUsed = Number.isFinite(balance.credits_total_used) ? Math.max(0, balance.credits_total_used) : 0;
+    const rawPercent = quotaTotal > 0 ? Math.min(100, Math.max(0, Math.round((quotaUsed / quotaTotal) * 100))) : 0;
+    return {
+      quotaTotal,
+      quotaUsed,
+      quotaUsagePercent: Number.isFinite(rawPercent) ? rawPercent : 0,
+    };
+  } catch {
+    return { quotaTotal: 1000, quotaUsed: 0, quotaUsagePercent: 0 };
+  }
+}
+
+async function loadAuthenticatedShellMeta(user: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>) {
+  let userTier: Tier = 'PRO' as Tier;
+  try {
+    userTier = await getUserTier(user.id);
+  } catch {
+    userTier = 'PRO' as Tier;
+  }
+
+  let isAdmin = false;
+  try {
+    const adminCheck = await isUserAdminWithRole(user);
+    isAdmin = adminCheck.isAdmin;
+  } catch {
+    isAdmin = false;
+  }
+
+  const quota = await loadUserQuota(user.id, userTier);
+  return { userTier, isAdmin, ...quota };
+}
+
+async function loadPublishingQuiescence(): Promise<{ active: boolean; known: boolean } | undefined> {
+  try {
+    const qState = await getPublishingQuiescenceState();
+    return qState.active || !qState.known
+      ? { active: qState.active, known: qState.known }
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export default async function DashboardLayout({
   children,
   params,
@@ -32,60 +80,25 @@ export default async function DashboardLayout({
     );
   }
 
-  let userTier: Tier = 'PRO' as Tier;
-  let isAdmin = false;
-  let quotaTotal = 1000;
-  let quotaUsed = 0;
-  let quotaUsagePercent = 0;
-
-  if (user) {
-    try {
-      userTier = await getUserTier(user.id);
-    } catch {
-      userTier = 'PRO' as Tier;
-    }
-    try {
-      const adminCheck = await isUserAdminWithRole(user);
-      isAdmin = adminCheck.isAdmin;
-    } catch {
-      isAdmin = false;
-    }
-
-    try {
-      const monthlyAllowance = getMcuMonthlyLimit(userTier);
-      const balance = await getBalance(user.id);
-      quotaTotal = Number.isFinite(monthlyAllowance) && monthlyAllowance > 0 ? monthlyAllowance : 1000;
-      const safeUsed = Number.isFinite(balance.credits_total_used) ? Math.max(0, balance.credits_total_used) : 0;
-      quotaUsed = safeUsed;
-      quotaUsagePercent =
-        Number.isFinite(quotaTotal) && quotaTotal > 0
-          ? Math.min(100, Math.max(0, Math.round((quotaUsed / quotaTotal) * 100)))
-          : 0;
-      if (!Number.isFinite(quotaUsagePercent)) {
-        quotaUsagePercent = 0;
-      }
-    } catch {
-      quotaTotal = 1000;
-      quotaUsed = 0;
-      quotaUsagePercent = 0;
-    }
-  }
+  const meta = user
+    ? await loadAuthenticatedShellMeta(user)
+    : { userTier: 'PRO' as Tier, isAdmin: false, quotaTotal: 1000, quotaUsed: 0, quotaUsagePercent: 0 };
 
   const isFreeRdMode = isOpenInternalRdMode() || process.env.PAYMENTS_ENABLED === 'false';
-  const displayTier = isFreeRdMode ? 'R&D $0' : userTier;
+  const defaultName = isVi ? 'Nhà Sáng Lập Sophia' : 'Sophia Founder';
 
   const dashboardUser = user
     ? {
-        name: user.full_name || (isVi ? 'Nhà Sáng Lập Sophia' : 'Sophia Founder'),
+        name: user.full_name || defaultName,
         email: user.email || 'founder@sophia.ai',
         avatarUrl: user.avatar_url || null,
-        tier: displayTier,
-        quotaUsagePercent,
-        quotaUsed,
-        quotaTotal,
+        tier: isFreeRdMode ? 'R&D $0' : meta.userTier,
+        quotaUsagePercent: meta.quotaUsagePercent,
+        quotaUsed: meta.quotaUsed,
+        quotaTotal: meta.quotaTotal,
       }
     : {
-        name: isVi ? 'Nhà Sáng Lập Sophia' : 'Sophia Founder',
+        name: defaultName,
         email: 'founder@sophia.ai',
         tier: isFreeRdMode ? 'R&D $0' : 'PRO',
         quotaUsagePercent: 0,
@@ -93,20 +106,12 @@ export default async function DashboardLayout({
         quotaTotal: 1000,
       };
 
-  let publishingQuiescence: { active: boolean; known: boolean } | undefined;
-  try {
-    const qState = await getPublishingQuiescenceState();
-    if (qState.active || !qState.known) {
-      publishingQuiescence = { active: qState.active, known: qState.known };
-    }
-  } catch {
-    publishingQuiescence = undefined;
-  }
+  const publishingQuiescence = await loadPublishingQuiescence();
 
   return (
     <DashboardShell
       user={dashboardUser}
-      isAdmin={isAdmin}
+      isAdmin={meta.isAdmin}
       isVi={isVi}
       enableCmdK
       publishingQuiescence={publishingQuiescence}

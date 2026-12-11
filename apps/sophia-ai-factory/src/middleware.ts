@@ -38,14 +38,12 @@ import {
 
 const logger = createLogger('middleware');
 
-async function proxyImpl(request: NextRequest): Promise<NextResponse> {
-  const { pathname } = request.nextUrl;
-  const origin = request.headers.get('origin');
-  const startTime = Date.now();
-
-  // Metrics wiring must never break request handling; failures are swallowed inside.
-  await initializeWAEBinding();
-
+async function runPreRoutingGuards(
+  request: NextRequest,
+  pathname: string,
+  pathLocale: string | undefined,
+  origin: string | null,
+): Promise<NextResponse | null> {
   // Fail-closed Host & X-Forwarded-Host allowlist check.
   // Refresh active brand domains from D1 whenever the TTL cache is stale or
   // the incoming host is not yet matched, so suspended/rolled-back domains
@@ -71,29 +69,15 @@ async function proxyImpl(request: NextRequest): Promise<NextResponse> {
     return NextResponse.next();
   }
 
-  const pathLocale = pathname.split('/')[1];
+  return (
+    handleLocaleRedirects(request, pathname, pathLocale) ??
+    handleSignupTabRedirect(request, pathname, pathLocale) ??
+    enforcePilotPageScopeRedirect(request) ??
+    (request.method === 'OPTIONS' ? handleCorsPrelight(origin) : null)
+  );
+}
 
-  const localeRedirectRes = handleLocaleRedirects(request, pathname, pathLocale);
-  if (localeRedirectRes) return localeRedirectRes;
-
-  const signupRedirectRes = handleSignupTabRedirect(request, pathname, pathLocale);
-  if (signupRedirectRes) return signupRedirectRes;
-
-  const pilotPageRedirectRes = enforcePilotPageScopeRedirect(request);
-  if (pilotPageRedirectRes) return pilotPageRedirectRes;
-
-  if (request.method === 'OPTIONS') return handleCorsPrelight(origin);
-
-  const authRateLimitResponse = await checkAuthRateLimit(request);
-  if (authRateLimitResponse) return authRateLimitResponse;
-
-  const adminRateLimitResponse = await checkAdminRateLimit(request);
-  if (adminRateLimitResponse) return adminRateLimitResponse;
-
-  const nonce = generateNonce();
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set(CSP_NONCE_HEADER, nonce);
-
+async function resolveTenantHeaders(request: NextRequest, requestHeaders: Headers): Promise<void> {
   const host = extractHostname(request);
   let db: D1Database | null = null;
   if (!isInternalOrCanonicalHostname(host)) {
@@ -105,6 +89,28 @@ async function proxyImpl(request: NextRequest): Promise<NextResponse> {
   }
   const tenantContext = await resolveTenantFromHostname(db, host);
   injectTenantRoutingHeaders(requestHeaders, tenantContext);
+}
+
+async function proxyImpl(request: NextRequest): Promise<NextResponse> {
+  const { pathname } = request.nextUrl;
+  const origin = request.headers.get('origin');
+  const startTime = Date.now();
+  const pathLocale = pathname.split('/')[1];
+
+  // Metrics wiring must never break request handling; failures are swallowed inside.
+  await initializeWAEBinding();
+
+  const guardResponse = await runPreRoutingGuards(request, pathname, pathLocale, origin);
+  if (guardResponse) return guardResponse;
+
+  const rateLimitResponse = (await checkAuthRateLimit(request)) ?? (await checkAdminRateLimit(request));
+  if (rateLimitResponse) return rateLimitResponse;
+
+  const nonce = generateNonce();
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set(CSP_NONCE_HEADER, nonce);
+
+  await resolveTenantHeaders(request, requestHeaders);
 
   const isApiPath = pathname === '/api' || pathname.startsWith('/api/');
   const isServerAction = !isApiPath && request.headers.has('next-action');

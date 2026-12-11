@@ -70,6 +70,50 @@ function classifyAllowedHost(
   return null;
 }
 
+function extractValidatedHost(request: Request): { hostname: string; port: string } | null {
+  const rawForwarded = request.headers.get('x-forwarded-host');
+  const rawHost = request.headers.get('host');
+
+  const parsedForwarded = rawForwarded !== null ? parseRawHostHeader(rawForwarded) : null;
+  if (rawForwarded !== null && !parsedForwarded) return null;
+
+  const parsedHost = rawHost !== null ? parseRawHostHeader(rawHost) : null;
+  if (rawHost !== null && !parsedHost) return null;
+
+  // Fail closed on Host vs X-Forwarded-Host mismatch to prevent CDN cache
+  // poisoning and cross-tenant header spoofing even across allowlisted hosts.
+  if (parsedForwarded && parsedHost && parsedForwarded.hostname !== parsedHost.hostname) {
+    return null;
+  }
+
+  const effective = parsedHost ?? parsedForwarded;
+  if (effective) return effective;
+
+  try {
+    return parseRawHostHeader(new URL(request.url).host);
+  } catch {
+    return null;
+  }
+}
+
+function resolveOriginProtocolAndHost(
+  request: Request,
+  effective: { hostname: string; port: string },
+  allowLocalLoopbackHttp: boolean,
+): { protocol: 'https:' | 'http:'; hostWithPort: string } {
+  const rawProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+  const protocol: 'https:' | 'http:' = allowLocalLoopbackHttp
+    ? (rawProto === 'https' ? 'https:' : 'http:')
+    : 'https:';
+
+  const isDefaultPort =
+    (protocol === 'https:' && effective.port === '443') ||
+    (protocol === 'http:' && effective.port === '80');
+  const includePort = allowLocalLoopbackHttp && Boolean(effective.port) && !isDefaultPort;
+  const hostWithPort = includePort ? `${effective.hostname}:${effective.port}` : effective.hostname;
+  return { protocol, hostWithPort };
+}
+
 /**
  * Resolves and strictly validates the public origin of an incoming request.
  *
@@ -84,37 +128,7 @@ export function resolvePublicRequestOrigin(
   request: Request,
   env: DomainEnvLike = process.env,
 ): PublicRequestOrigin | null {
-  const rawForwarded = request.headers.get('x-forwarded-host');
-  const rawHost = request.headers.get('host');
-
-  let parsedHost: { hostname: string; port: string } | null = null;
-
-  if (rawForwarded !== null) {
-    // Reject comma-separated proxy chains or spoofed forwarded hosts
-    parsedHost = parseRawHostHeader(rawForwarded);
-    if (!parsedHost) return null;
-  }
-
-  const parsedHostHeader = rawHost !== null ? parseRawHostHeader(rawHost) : null;
-  if (rawHost !== null && !parsedHostHeader) {
-    return null;
-  }
-
-  if (parsedHost && parsedHostHeader && parsedHost.hostname !== parsedHostHeader.hostname) {
-    // Fail closed on Host vs X-Forwarded-Host mismatch to prevent CDN cache
-    // poisoning and cross-tenant header spoofing even across allowlisted hosts.
-    return null;
-  }
-
-  let effective = parsedHostHeader ?? parsedHost;
-  if (!effective) {
-    try {
-      const url = new URL(request.url);
-      effective = parseRawHostHeader(url.host);
-    } catch {
-      return null;
-    }
-  }
+  const effective = extractValidatedHost(request);
   if (!effective) return null;
 
   const source = classifyAllowedHost(effective.hostname, env);
@@ -122,8 +136,7 @@ export function resolvePublicRequestOrigin(
 
   const isLocal = isLocalDevHost(effective.hostname);
   const isProd = env.NODE_ENV === 'production';
-  const allowLocalLoopbackHttp =
-    isLocal && (!isProd || isExplicitLocalPreviewRuntime(env));
+  const allowLocalLoopbackHttp = isLocal && (!isProd || isExplicitLocalPreviewRuntime(env));
 
   // Reject non-standard ports in production to prevent Host header port injection
   // (except explicitly opted-in local Wrangler preview on loopback hosts).
@@ -131,23 +144,11 @@ export function resolvePublicRequestOrigin(
     return null;
   }
 
-  const rawProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
-  let protocol: 'https:' | 'http:' = 'https:';
-  if (allowLocalLoopbackHttp) {
-    protocol = rawProto === 'https' ? 'https:' : 'http:';
-  } else if (rawProto === 'http' && isProd) {
-    // Never generate plaintext http origins in production
-    protocol = 'https:';
-  }
-
-  const includePort =
-    allowLocalLoopbackHttp &&
-    Boolean(effective.port) &&
-    !((protocol === 'https:' && effective.port === '443') ||
-      (protocol === 'http:' && effective.port === '80'));
-  const hostWithPort = includePort
-    ? `${effective.hostname}:${effective.port}`
-    : effective.hostname;
+  const { protocol, hostWithPort } = resolveOriginProtocolAndHost(
+    request,
+    effective,
+    allowLocalLoopbackHttp,
+  );
 
   return {
     origin: `${protocol}//${hostWithPort}`,

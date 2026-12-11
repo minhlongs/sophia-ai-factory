@@ -29,10 +29,31 @@ export interface AccountWarmupStatus {
   readonly recommendation: string;
 }
 
+function resolveDailyPostCap(age: number): number {
+  if (age <= 3) return 1;
+  if (age <= 7) return 2;
+  if (age <= 14) return 3;
+  return 4;
+}
+
+function computeReachRatio(baselineMedianViews: number, recentVideoViews: readonly number[]): number {
+  const safeBaseline =
+    Number.isFinite(baselineMedianViews) && baselineMedianViews > 0 ? baselineMedianViews : 0;
+  if (safeBaseline <= 0) return 1;
+
+  const recentAvg =
+    recentVideoViews.length > 0
+      ? recentVideoViews.reduce((a, b) => a + (Number.isFinite(b) ? Math.max(0, b) : 0), 0) /
+        recentVideoViews.length
+      : safeBaseline;
+
+  return Number((recentAvg / safeBaseline).toFixed(2));
+}
+
 export function evaluateAccountWarmupHealth(input: AccountWarmupInput): AccountWarmupStatus {
   const now = input.nowMs ?? Date.now();
   const age = Number.isFinite(input.accountAgeDays) ? Math.max(0, Math.floor(input.accountAgeDays)) : 0;
-  const maxDailyPostsAllowed = age <= 3 ? 1 : age <= 7 ? 2 : age <= 14 ? 3 : 4;
+  const maxDailyPostsAllowed = resolveDailyPostCap(age);
 
   if (input.cooldownUntilMs !== null && now < input.cooldownUntilMs) {
     return {
@@ -43,17 +64,7 @@ export function evaluateAccountWarmupHealth(input: AccountWarmupInput): AccountW
     };
   }
 
-  const safeBaseline =
-    Number.isFinite(input.baselineMedianViews) && input.baselineMedianViews > 0
-      ? input.baselineMedianViews
-      : 0;
-  const recentAvg =
-    input.recentVideoViews.length > 0
-      ? input.recentVideoViews.reduce((a, b) => a + (Number.isFinite(b) ? Math.max(0, b) : 0), 0) /
-        input.recentVideoViews.length
-      : safeBaseline;
-
-  const reachRatio = safeBaseline > 0 ? Number((recentAvg / safeBaseline).toFixed(2)) : 1;
+  const reachRatio = computeReachRatio(input.baselineMedianViews, input.recentVideoViews);
 
   if (input.recentVideoViews.length >= 3 && reachRatio <= 0.15) {
     return {

@@ -49,6 +49,109 @@ function DeskLightAuditStrip({
   );
 }
 
+function U28DeskLightSidebar({ content }: { content: U28GoldenVariantProps['content'] }) {
+  return (
+    <aside className="fixed top-0 left-0 bottom-0 w-64 bg-surface-container-lowest border-r border-surface-variant z-50 flex flex-col justify-between py-6 px-4">
+      <div className="flex flex-col gap-6">
+        <Link href="/dashboard" className="flex items-center gap-3 px-2">
+          <span className="material-symbols-outlined text-primary text-2xl" aria-hidden="true">
+            hub
+          </span>
+          <span className="font-headline text-base font-bold text-on-surface">
+            {content.studioNavigatorTitle}
+          </span>
+        </Link>
+
+        <nav className="flex flex-col gap-1" aria-label="Studio navigation">
+          {content.deskLightNav.map((item) => (
+            <Link
+              key={item.id}
+              href={item.href}
+              aria-current={item.active ? 'page' : undefined}
+              className={
+                item.active
+                  ? 'text-sm bg-primary-container text-on-primary-container font-bold rounded-lg px-3 py-2.5 flex items-center gap-3 transition-colors'
+                  : 'text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3'
+              }
+            >
+              <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                {item.icon}
+              </span>
+              <span className="truncate">{item.label}</span>
+            </Link>
+          ))}
+        </nav>
+      </div>
+
+      <div className="px-2 text-xs text-on-surface-variant">
+        <span>{content.footerCopyright}</span>
+      </div>
+    </aside>
+  );
+}
+
+function U28DeskLightTopbar({ content }: { content: U28GoldenVariantProps['content'] }) {
+  return (
+    <header className="fixed top-0 right-0 left-64 z-40 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b border-outline-variant/15">
+      <div className="h-16 px-6 flex items-center justify-between">
+        <div className="flex items-center gap-6">
+          <span className="font-headline text-sm font-bold text-primary tracking-tight">
+            {content.executiveStudioTitle}
+          </span>
+          <nav className="hidden md:flex items-center gap-4" aria-label="Quick links">
+            {content.deskLightTopNav.map((item) => (
+              <Link
+                key={item.id}
+                href={item.href}
+                aria-current={item.active ? 'page' : undefined}
+                className={
+                  item.active
+                    ? 'text-sm font-semibold text-primary transition-colors'
+                    : 'text-sm text-on-surface-variant hover:text-on-surface transition-colors'
+                }
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center bg-surface-container-high rounded-full p-1 text-xs font-medium">
+            <Link
+              href="/dashboard/monetization"
+              locale="en"
+              className={
+                content.locale === 'en'
+                  ? 'px-2.5 py-1 rounded-full bg-primary text-on-primary'
+                  : 'px-2.5 py-1 rounded-full text-on-surface-variant hover:text-on-surface'
+              }
+            >
+              EN
+            </Link>
+            <Link
+              href="/dashboard/monetization"
+              locale="vi"
+              className={
+                content.locale === 'vi'
+                  ? 'px-2.5 py-1 rounded-full bg-primary text-on-primary'
+                  : 'px-2.5 py-1 rounded-full text-on-surface-variant hover:text-on-surface'
+              }
+            >
+              VI
+            </Link>
+          </div>
+          <Link
+            href="/dashboard/billing"
+            className="bg-primary text-on-primary px-4 py-2 rounded-full text-xs font-semibold hover:opacity-90 transition-opacity"
+          >
+            {content.billingCtaLabel}
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
 export function U28GoldenDeskLight({
   content,
   title,
@@ -63,101 +166,10 @@ export function U28GoldenDeskLight({
       data-stitch-variant="U28_DESK_LIGHT"
     >
       {/* Fixed 256px Left Sidebar — Approved USER_U28_DESK_LIGHT Shell */}
-      <aside className="fixed top-0 left-0 bottom-0 w-64 bg-surface-container-lowest border-r border-surface-variant z-50 flex flex-col justify-between py-6 px-4">
-        <div className="flex flex-col gap-6">
-          <Link href="/dashboard" className="flex items-center gap-3 px-2">
-            <span className="material-symbols-outlined text-primary text-2xl" aria-hidden="true">
-              hub
-            </span>
-            <span className="font-headline text-base font-bold text-on-surface">
-              {content.studioNavigatorTitle}
-            </span>
-          </Link>
-
-          <nav className="flex flex-col gap-1" aria-label="Studio navigation">
-            {content.deskLightNav.map((item) => (
-              <Link
-                key={item.id}
-                href={item.href}
-                aria-current={item.active ? 'page' : undefined}
-                className={
-                  item.active
-                    ? 'text-sm bg-primary-container text-on-primary-container font-bold rounded-lg px-3 py-2.5 flex items-center gap-3 transition-colors'
-                    : 'text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3'
-                }
-              >
-                <span className="material-symbols-outlined text-lg" aria-hidden="true">
-                  {item.icon}
-                </span>
-                <span className="truncate">{item.label}</span>
-              </Link>
-            ))}
-          </nav>
-        </div>
-
-        <div className="px-2 text-xs text-on-surface-variant">
-          <span>{content.footerCopyright}</span>
-        </div>
-      </aside>
+      <U28DeskLightSidebar content={content} />
 
       {/* Fixed 64px Topbar — Approved USER_U28_DESK_LIGHT Header */}
-      <header className="fixed top-0 right-0 left-64 z-40 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b border-outline-variant/15">
-        <div className="h-16 px-6 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <span className="font-headline text-sm font-bold text-primary tracking-tight">
-              {content.executiveStudioTitle}
-            </span>
-            <nav className="hidden md:flex items-center gap-4" aria-label="Quick links">
-              {content.deskLightTopNav.map((item) => (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  aria-current={item.active ? 'page' : undefined}
-                  className={
-                    item.active
-                      ? 'text-sm font-semibold text-primary transition-colors'
-                      : 'text-sm text-on-surface-variant hover:text-on-surface transition-colors'
-                  }
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="flex items-center bg-surface-container-high rounded-full p-1 text-xs font-medium">
-              <Link
-                href="/dashboard/monetization"
-                locale="en"
-                className={
-                  content.locale === 'en'
-                    ? 'px-2.5 py-1 rounded-full bg-primary text-on-primary'
-                    : 'px-2.5 py-1 rounded-full text-on-surface-variant hover:text-on-surface'
-                }
-              >
-                EN
-              </Link>
-              <Link
-                href="/dashboard/monetization"
-                locale="vi"
-                className={
-                  content.locale === 'vi'
-                    ? 'px-2.5 py-1 rounded-full bg-primary text-on-primary'
-                    : 'px-2.5 py-1 rounded-full text-on-surface-variant hover:text-on-surface'
-                }
-              >
-                VI
-              </Link>
-            </div>
-            <Link
-              href="/dashboard/billing"
-              className="bg-primary text-on-primary px-4 py-2 rounded-full text-xs font-semibold hover:opacity-90 transition-opacity"
-            >
-              {content.billingCtaLabel}
-            </Link>
-          </div>
-        </div>
-      </header>
+      <U28DeskLightTopbar content={content} />
 
       <main className="w-full pl-64 pt-16 bg-surface min-h-screen">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 pt-8 pb-24">

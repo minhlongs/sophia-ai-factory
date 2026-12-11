@@ -296,44 +296,26 @@ function buildEsdsBox(audioSpecificConfig: Uint8Array): Uint8Array {
   return mp4FullBox('esds', 0, 0, esDescr);
 }
 
-/**
- * Muxes H.264/AVC1 video samples + AAC-LC audio samples into a valid ISO BMFF MP4
- * with two tracks (`vide` track 1 + `soun` track 2) and exact chunk offsets.
- */
-export function muxAvc1AacMp4(input: MuxAvc1AacMp4Input): Uint8Array {
-  const {
-    width,
-    height,
-    timescale,
-    spsNal,
-    ppsNal,
-    samples,
-    audioSampleRate,
-    audioChannelCount,
-    audioSamples,
-  } = input;
+const IDENTITY_MATRIX = concatBytes(
+  u32(0x00010000),
+  u32(0),
+  u32(0),
+  u32(0),
+  u32(0x00010000),
+  u32(0),
+  u32(0),
+  u32(0),
+  u32(0x40000000),
+);
 
-  if (samples.length === 0) {
-    throw new Error('muxAvc1AacMp4 requires at least one video sample');
-  }
-  if (audioSamples.length === 0) {
-    throw new Error('muxAvc1AacMp4 requires at least one audio sample');
-  }
-  for (const frame of audioSamples) {
-    if (frame.rawAacFrame.byteLength === 0 || frame.durationSamples <= 0) {
-      throw new Error('Malformed AAC audio sample');
-    }
-  }
-
-  const videoDurationTicks = samples.reduce((acc, item) => acc + Math.max(1, item.durationTicks), 0);
-  const audioDurationSamples = audioSamples.reduce((acc, item) => acc + item.durationSamples, 0);
-  const audioDurationInMovieTimescale = Math.round(
-    (audioDurationSamples / audioSampleRate) * timescale,
-  );
-  const movieDurationTicks = Math.max(videoDurationTicks, audioDurationInMovieTimescale);
-
-  const ftyp = mp4Box('ftyp', asciiBytes('isom'), u32(0x200), asciiBytes('isomiso2avc1mp41'));
-
+function buildVideoSampleTables(input: MuxAvc1AacMp4Input): {
+  vStsd: Uint8Array;
+  vStts: Uint8Array;
+  vStss: Uint8Array;
+  vStsc: Uint8Array;
+  vStsz: Uint8Array;
+} {
+  const { width, height, spsNal, ppsNal, samples } = input;
   const avcC = mp4Box(
     'avcC',
     Uint8Array.from([1, spsNal[1] ?? 66, spsNal[2] ?? 0xc0, spsNal[3] ?? 31, 0xff, 0xe1]),
@@ -386,7 +368,16 @@ export function muxAvc1AacMp4(input: MuxAvc1AacMp4Input): Uint8Array {
     u32(samples.length),
     concatBytes(...samples.map((s) => u32(s.lengthPrefixedNals.length))),
   );
+  return { vStsd, vStts, vStss, vStsc, vStsz };
+}
 
+function buildAudioSampleTables(input: MuxAvc1AacMp4Input): {
+  aStsd: Uint8Array;
+  aStts: Uint8Array;
+  aStsc: Uint8Array;
+  aStsz: Uint8Array;
+} {
+  const { audioSampleRate, audioChannelCount, audioSamples } = input;
   const asc = buildAacAudioSpecificConfig(audioSampleRate, audioChannelCount);
   const esds = buildEsdsBox(asc);
   const mp4a = mp4Box(
@@ -401,129 +392,194 @@ export function muxAvc1AacMp4(input: MuxAvc1AacMp4Input): Uint8Array {
     u32(audioSampleRate << 16),
     esds,
   );
-  const aStsd = mp4FullBox('stsd', 0, 0, u32(1), mp4a);
-  const aStts = mp4FullBox(
-    'stts',
-    0,
-    0,
-    u32(audioSamples.length),
-    concatBytes(...audioSamples.map((s) => concatBytes(u32(1), u32(s.durationSamples)))),
-  );
-  const aStsc = mp4FullBox('stsc', 0, 0, u32(1), u32(1), u32(audioSamples.length), u32(1));
-  const aStsz = mp4FullBox(
-    'stsz',
-    0,
-    0,
-    u32(0),
-    u32(audioSamples.length),
-    concatBytes(...audioSamples.map((s) => u32(s.rawAacFrame.byteLength))),
-  );
+  return {
+    aStsd: mp4FullBox('stsd', 0, 0, u32(1), mp4a),
+    aStts: mp4FullBox(
+      'stts',
+      0,
+      0,
+      u32(audioSamples.length),
+      concatBytes(...audioSamples.map((s) => concatBytes(u32(1), u32(s.durationSamples)))),
+    ),
+    aStsc: mp4FullBox('stsc', 0, 0, u32(1), u32(1), u32(audioSamples.length), u32(1)),
+    aStsz: mp4FullBox(
+      'stsz',
+      0,
+      0,
+      u32(0),
+      u32(audioSamples.length),
+      concatBytes(...audioSamples.map((s) => u32(s.rawAacFrame.byteLength))),
+    ),
+  };
+}
 
-  const identityMatrix = concatBytes(
-    u32(0x00010000),
+function buildVideoTrackBox(params: {
+  width: number;
+  height: number;
+  timescale: number;
+  videoDurationTicks: number;
+  videoOffset: number;
+  dinf: Uint8Array;
+  tables: ReturnType<typeof buildVideoSampleTables>;
+}): Uint8Array {
+  const { width, height, timescale, videoDurationTicks, videoOffset, dinf, tables } = params;
+  const vStco = mp4FullBox('stco', 0, 0, u32(1), u32(videoOffset));
+  const vStbl = mp4Box('stbl', tables.vStsd, tables.vStts, tables.vStss, tables.vStsc, tables.vStsz, vStco);
+  const vmhd = mp4FullBox('vmhd', 0, 1, new Uint8Array(8));
+  const vMinf = mp4Box('minf', vmhd, dinf, vStbl);
+  const vMdhd = mp4FullBox(
+    'mdhd',
+    0,
+    0,
     u32(0),
     u32(0),
-    u32(0),
-    u32(0x00010000),
-    u32(0),
-    u32(0),
-    u32(0),
-    u32(0x40000000),
+    u32(timescale),
+    u32(videoDurationTicks),
+    u16(0x55c4),
+    u16(0),
   );
-  const dref = mp4FullBox('dref', 0, 0, u32(1), mp4FullBox('url ', 0, 1));
-  const dinf = mp4Box('dinf', dref);
+  const vHdlr = mp4FullBox(
+    'hdlr',
+    0,
+    0,
+    u32(0),
+    asciiBytes('vide'),
+    new Uint8Array(12),
+    asciiBytes('VideoHandler\0'),
+  );
+  const vMdia = mp4Box('mdia', vMdhd, vHdlr, vMinf);
+  const vTkhd = mp4FullBox(
+    'tkhd',
+    0,
+    3,
+    u32(0),
+    u32(0),
+    u32(1),
+    u32(0),
+    u32(videoDurationTicks),
+    new Uint8Array(8),
+    u16(0),
+    u16(0),
+    u16(0),
+    u16(0),
+    IDENTITY_MATRIX,
+    u32(width << 16),
+    u32(height << 16),
+  );
+  return mp4Box('trak', vTkhd, vMdia);
+}
+
+function buildAudioTrackBox(params: {
+  audioSampleRate: number;
+  audioDurationSamples: number;
+  audioDurationInMovieTimescale: number;
+  audioOffset: number;
+  dinf: Uint8Array;
+  tables: ReturnType<typeof buildAudioSampleTables>;
+}): Uint8Array {
+  const {
+    audioSampleRate,
+    audioDurationSamples,
+    audioDurationInMovieTimescale,
+    audioOffset,
+    dinf,
+    tables,
+  } = params;
+  const aStco = mp4FullBox('stco', 0, 0, u32(1), u32(audioOffset));
+  const aStbl = mp4Box('stbl', tables.aStsd, tables.aStts, tables.aStsc, tables.aStsz, aStco);
+  const smhd = mp4FullBox('smhd', 0, 0, new Uint8Array(4));
+  const aMinf = mp4Box('minf', smhd, dinf, aStbl);
+  const aMdhd = mp4FullBox(
+    'mdhd',
+    0,
+    0,
+    u32(0),
+    u32(0),
+    u32(audioSampleRate),
+    u32(audioDurationSamples),
+    u16(0x55c4),
+    u16(0),
+  );
+  const aHdlr = mp4FullBox(
+    'hdlr',
+    0,
+    0,
+    u32(0),
+    asciiBytes('soun'),
+    new Uint8Array(12),
+    asciiBytes('SoundHandler\0'),
+  );
+  const aMdia = mp4Box('mdia', aMdhd, aHdlr, aMinf);
+  const aTkhd = mp4FullBox(
+    'tkhd',
+    0,
+    3,
+    u32(0),
+    u32(0),
+    u32(2),
+    u32(0),
+    u32(audioDurationInMovieTimescale),
+    new Uint8Array(8),
+    u16(0),
+    u16(0),
+    u16(0x0100),
+    u16(0),
+    IDENTITY_MATRIX,
+    u32(0),
+    u32(0),
+  );
+  return mp4Box('trak', aTkhd, aMdia);
+}
+
+/**
+ * Muxes H.264/AVC1 video samples + AAC-LC audio samples into a valid ISO BMFF MP4
+ * with two tracks (`vide` track 1 + `soun` track 2) and exact chunk offsets.
+ */
+export function muxAvc1AacMp4(input: MuxAvc1AacMp4Input): Uint8Array {
+  const { width, height, timescale, samples, audioSampleRate, audioSamples } = input;
+
+  if (samples.length === 0) {
+    throw new Error('muxAvc1AacMp4 requires at least one video sample');
+  }
+  if (audioSamples.length === 0) {
+    throw new Error('muxAvc1AacMp4 requires at least one audio sample');
+  }
+  for (const frame of audioSamples) {
+    if (frame.rawAacFrame.byteLength === 0 || frame.durationSamples <= 0) {
+      throw new Error('Malformed AAC audio sample');
+    }
+  }
+
+  const videoDurationTicks = samples.reduce((acc, item) => acc + Math.max(1, item.durationTicks), 0);
+  const audioDurationSamples = audioSamples.reduce((acc, item) => acc + item.durationSamples, 0);
+  const audioDurationInMovieTimescale = Math.round(
+    (audioDurationSamples / audioSampleRate) * timescale,
+  );
+  const movieDurationTicks = Math.max(videoDurationTicks, audioDurationInMovieTimescale);
+
+  const ftyp = mp4Box('ftyp', asciiBytes('isom'), u32(0x200), asciiBytes('isomiso2avc1mp41'));
+  const videoTables = buildVideoSampleTables(input);
+  const audioTables = buildAudioSampleTables(input);
+  const dinf = mp4Box('dinf', mp4FullBox('dref', 0, 0, u32(1), mp4FullBox('url ', 0, 1)));
 
   const buildMoov = (videoOffset: number, audioOffset: number): Uint8Array => {
-    const vStco = mp4FullBox('stco', 0, 0, u32(1), u32(videoOffset));
-    const vStbl = mp4Box('stbl', vStsd, vStts, vStss, vStsc, vStsz, vStco);
-    const vmhd = mp4FullBox('vmhd', 0, 1, new Uint8Array(8));
-    const vMinf = mp4Box('minf', vmhd, dinf, vStbl);
-    const vMdhd = mp4FullBox(
-      'mdhd',
-      0,
-      0,
-      u32(0),
-      u32(0),
-      u32(timescale),
-      u32(videoDurationTicks),
-      u16(0x55c4),
-      u16(0),
-    );
-    const vHdlr = mp4FullBox(
-      'hdlr',
-      0,
-      0,
-      u32(0),
-      asciiBytes('vide'),
-      new Uint8Array(12),
-      asciiBytes('VideoHandler\0'),
-    );
-    const vMdia = mp4Box('mdia', vMdhd, vHdlr, vMinf);
-    const vTkhd = mp4FullBox(
-      'tkhd',
-      0,
-      3,
-      u32(0),
-      u32(0),
-      u32(1),
-      u32(0),
-      u32(videoDurationTicks),
-      new Uint8Array(8),
-      u16(0),
-      u16(0),
-      u16(0),
-      u16(0),
-      identityMatrix,
-      u32(width << 16),
-      u32(height << 16),
-    );
-    const vTrak = mp4Box('trak', vTkhd, vMdia);
-
-    const aStco = mp4FullBox('stco', 0, 0, u32(1), u32(audioOffset));
-    const aStbl = mp4Box('stbl', aStsd, aStts, aStsc, aStsz, aStco);
-    const smhd = mp4FullBox('smhd', 0, 0, new Uint8Array(4));
-    const aMinf = mp4Box('minf', smhd, dinf, aStbl);
-    const aMdhd = mp4FullBox(
-      'mdhd',
-      0,
-      0,
-      u32(0),
-      u32(0),
-      u32(audioSampleRate),
-      u32(audioDurationSamples),
-      u16(0x55c4),
-      u16(0),
-    );
-    const aHdlr = mp4FullBox(
-      'hdlr',
-      0,
-      0,
-      u32(0),
-      asciiBytes('soun'),
-      new Uint8Array(12),
-      asciiBytes('SoundHandler\0'),
-    );
-    const aMdia = mp4Box('mdia', aMdhd, aHdlr, aMinf);
-    const aTkhd = mp4FullBox(
-      'tkhd',
-      0,
-      3,
-      u32(0),
-      u32(0),
-      u32(2),
-      u32(0),
-      u32(audioDurationInMovieTimescale),
-      new Uint8Array(8),
-      u16(0),
-      u16(0),
-      u16(0x0100),
-      u16(0),
-      identityMatrix,
-      u32(0),
-      u32(0),
-    );
-    const aTrak = mp4Box('trak', aTkhd, aMdia);
-
+    const vTrak = buildVideoTrackBox({
+      width,
+      height,
+      timescale,
+      videoDurationTicks,
+      videoOffset,
+      dinf,
+      tables: videoTables,
+    });
+    const aTrak = buildAudioTrackBox({
+      audioSampleRate,
+      audioDurationSamples,
+      audioDurationInMovieTimescale,
+      audioOffset,
+      dinf,
+      tables: audioTables,
+    });
     const mvhd = mp4FullBox(
       'mvhd',
       0,
@@ -535,7 +591,7 @@ export function muxAvc1AacMp4(input: MuxAvc1AacMp4Input): Uint8Array {
       u32(0x00010000),
       u16(0x0100),
       new Uint8Array(10),
-      identityMatrix,
+      IDENTITY_MATRIX,
       new Uint8Array(24),
       u32(3),
     );

@@ -314,6 +314,36 @@ export function resolvePilotRateLimitCooldownMs(env: PilotEnvSource = process.en
   return Math.min(MAX_COOLDOWN_MS, parsed);
 }
 
+function parseBoundedIntegerEnv(
+  raw: string | undefined,
+  fallback: number | null,
+  min: number,
+  max: number,
+  key: string,
+  missingOrInvalid: string[],
+): number {
+  const trimmed = (raw ?? '').trim();
+  const value = trimmed ? Number(trimmed) : (fallback ?? Number.NaN);
+  if (!Number.isInteger(value) || value < min || value > max) {
+    missingOrInvalid.push(key);
+  }
+  return value;
+}
+
+function parsePerAttemptMicroUsd(
+  raw: string | undefined,
+  missingOrInvalid: string[],
+): number {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) return DEFAULT_ESTIMATED_COST_PER_ATTEMPT_MICROUSD;
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 5) {
+    missingOrInvalid.push('PILOT_ESTIMATED_COST_PER_ATTEMPT_USD');
+    return DEFAULT_ESTIMATED_COST_PER_ATTEMPT_MICROUSD;
+  }
+  return Math.max(1, Math.round(parsed * MICROUSD_PER_USD));
+}
+
 /**
  * Validates and resolves all required pilot cost-containment bounds.
  * Fails closed whenever `PILOT_MAX_GENERATIONS` or `PILOT_MAX_ESTIMATED_SPEND_USD`
@@ -323,19 +353,18 @@ export function resolvePilotCostControls(
   env: PilotEnvSource = process.env,
 ): PilotCostControlValidation {
   const missingOrInvalid: string[] = [];
-  const genCeiling = isInternalRdWindow(env) ? INTERNAL_RD_MAX_GENERATIONS : MAX_MAX_GENERATIONS;
-  const spendCeiling = isInternalRdWindow(env) ? INTERNAL_RD_MAX_SPEND_USD : MAX_SPEND_USD_CEILING;
+  const internalRd = isInternalRdWindow(env);
+  const genCeiling = internalRd ? INTERNAL_RD_MAX_GENERATIONS : MAX_MAX_GENERATIONS;
+  const spendCeiling = internalRd ? INTERNAL_RD_MAX_SPEND_USD : MAX_SPEND_USD_CEILING;
 
-  const rawMaxGen = (env.PILOT_MAX_GENERATIONS ?? '').trim();
-  const maxGenerations = Number(rawMaxGen);
-  if (
-    !rawMaxGen ||
-    !Number.isInteger(maxGenerations) ||
-    maxGenerations < MIN_MAX_GENERATIONS ||
-    maxGenerations > genCeiling
-  ) {
-    missingOrInvalid.push('PILOT_MAX_GENERATIONS');
-  }
+  const maxGenerations = parseBoundedIntegerEnv(
+    env.PILOT_MAX_GENERATIONS,
+    null,
+    MIN_MAX_GENERATIONS,
+    genCeiling,
+    'PILOT_MAX_GENERATIONS',
+    missingOrInvalid,
+  );
 
   const rawMaxSpend = (env.PILOT_MAX_ESTIMATED_SPEND_USD ?? '').trim();
   const maxEstimatedSpendUsd = Number(rawMaxSpend);
@@ -353,38 +382,34 @@ export function resolvePilotCostControls(
     missingOrInvalid.push('PILOT_MODEL_ID');
   }
 
-  const rawMaxTokens = (env.PILOT_MAX_OUTPUT_TOKENS ?? '').trim();
-  const maxOutputTokens = rawMaxTokens ? Number(rawMaxTokens) : DEFAULT_MAX_OUTPUT_TOKENS;
-  if (
-    !Number.isInteger(maxOutputTokens) ||
-    maxOutputTokens < MIN_OUTPUT_TOKENS ||
-    maxOutputTokens > MAX_OUTPUT_TOKENS
-  ) {
-    missingOrInvalid.push('PILOT_MAX_OUTPUT_TOKENS');
-  }
-
-  const rawMaxRetries = (env.PILOT_MAX_RETRIES ?? '').trim();
-  const maxRetries = rawMaxRetries ? Number(rawMaxRetries) : DEFAULT_MAX_RETRIES;
-  if (!Number.isInteger(maxRetries) || maxRetries < 0 || maxRetries > MAX_RETRIES_CEILING) {
-    missingOrInvalid.push('PILOT_MAX_RETRIES');
-  }
-
-  const rawTimeoutMs = (env.PILOT_TIMEOUT_MS ?? '').trim();
-  const timeoutMs = rawTimeoutMs ? Number(rawTimeoutMs) : DEFAULT_TIMEOUT_MS;
-  if (!Number.isInteger(timeoutMs) || timeoutMs < MIN_TIMEOUT_MS || timeoutMs > MAX_TIMEOUT_MS) {
-    missingOrInvalid.push('PILOT_TIMEOUT_MS');
-  }
-
-  const rawPerAttempt = (env.PILOT_ESTIMATED_COST_PER_ATTEMPT_USD ?? '').trim();
-  let estimatedCostPerAttemptMicroUsd = DEFAULT_ESTIMATED_COST_PER_ATTEMPT_MICROUSD;
-  if (rawPerAttempt) {
-    const parsedPerAttempt = Number(rawPerAttempt);
-    if (!Number.isFinite(parsedPerAttempt) || parsedPerAttempt <= 0 || parsedPerAttempt > 5) {
-      missingOrInvalid.push('PILOT_ESTIMATED_COST_PER_ATTEMPT_USD');
-    } else {
-      estimatedCostPerAttemptMicroUsd = Math.max(1, Math.round(parsedPerAttempt * MICROUSD_PER_USD));
-    }
-  }
+  const maxOutputTokens = parseBoundedIntegerEnv(
+    env.PILOT_MAX_OUTPUT_TOKENS,
+    DEFAULT_MAX_OUTPUT_TOKENS,
+    MIN_OUTPUT_TOKENS,
+    MAX_OUTPUT_TOKENS,
+    'PILOT_MAX_OUTPUT_TOKENS',
+    missingOrInvalid,
+  );
+  const maxRetries = parseBoundedIntegerEnv(
+    env.PILOT_MAX_RETRIES,
+    DEFAULT_MAX_RETRIES,
+    0,
+    MAX_RETRIES_CEILING,
+    'PILOT_MAX_RETRIES',
+    missingOrInvalid,
+  );
+  const timeoutMs = parseBoundedIntegerEnv(
+    env.PILOT_TIMEOUT_MS,
+    DEFAULT_TIMEOUT_MS,
+    MIN_TIMEOUT_MS,
+    MAX_TIMEOUT_MS,
+    'PILOT_TIMEOUT_MS',
+    missingOrInvalid,
+  );
+  const estimatedCostPerAttemptMicroUsd = parsePerAttemptMicroUsd(
+    env.PILOT_ESTIMATED_COST_PER_ATTEMPT_USD,
+    missingOrInvalid,
+  );
 
   if (missingOrInvalid.length > 0) {
     return { ok: false, missingOrInvalid };

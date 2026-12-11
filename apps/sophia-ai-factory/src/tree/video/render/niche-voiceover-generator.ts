@@ -65,6 +65,28 @@ type VoiceKeyResolution =
   | { status: 'MISSING' }
   | { status: 'STORE_FAILED' };
 
+function classifyLookupResult(result: UserApiKeyLookupResult): VoiceKeyResolution {
+  if (result.status === 'FOUND') {
+    const key = result.key?.trim();
+    return key ? { status: 'FOUND', key } : { status: 'MISSING' };
+  }
+  return result.status === 'NOT_CONFIGURED' ? { status: 'MISSING' } : { status: 'STORE_FAILED' };
+}
+
+async function resolveOwnerVoiceKey(
+  owner: string,
+  deps?: NicheVoiceoverDeps,
+): Promise<VoiceKeyResolution> {
+  if (deps?.resolveByokKeyStatus) {
+    return classifyLookupResult(await deps.resolveByokKeyStatus(owner));
+  }
+  if (deps?.resolveByokKey) {
+    const legacyKey = (await deps.resolveByokKey(owner))?.trim();
+    return legacyKey ? { status: 'FOUND', key: legacyKey } : { status: 'MISSING' };
+  }
+  return classifyLookupResult(await lookupUserApiKey(owner, 'elevenlabs'));
+}
+
 /**
  * Resolve the workspace's ElevenLabs key.
  *
@@ -78,36 +100,15 @@ async function resolveTenantVoiceByokKey(
   tenantId: string | undefined,
   deps?: NicheVoiceoverDeps,
 ): Promise<VoiceKeyResolution> {
-  const statusResolver = deps?.resolveByokKeyStatus;
-  const keyResolver = deps?.resolveByokKey;
   const owners = tenantId && tenantId !== userId ? [userId, tenantId] : [userId];
 
   let storeFailed = false;
   for (const owner of owners) {
-    if (statusResolver) {
-      const result = await statusResolver(owner);
-      if (result.status === 'FOUND') {
-        const key = result.key?.trim();
-        if (key) return { status: 'FOUND', key };
-        continue;
-      }
-      if (result.status !== 'NOT_CONFIGURED') storeFailed = true;
-      continue;
+    const resolved = await resolveOwnerVoiceKey(owner, deps);
+    if (resolved.status === 'FOUND') {
+      return resolved;
     }
-
-    if (keyResolver) {
-      const legacyKey = await keyResolver(owner);
-      if (legacyKey && legacyKey.trim().length > 0) {
-        return { status: 'FOUND', key: legacyKey.trim() };
-      }
-      continue;
-    }
-
-    const lookup = await lookupUserApiKey(owner, 'elevenlabs');
-    if (lookup.status === 'FOUND') {
-      const key = lookup.key?.trim();
-      if (key) return { status: 'FOUND', key };
-    } else if (lookup.status !== 'NOT_CONFIGURED') {
+    if (resolved.status === 'STORE_FAILED') {
       storeFailed = true;
     }
   }

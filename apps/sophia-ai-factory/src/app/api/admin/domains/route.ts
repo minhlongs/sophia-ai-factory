@@ -75,6 +75,69 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 }
 
+const ALLOWED_AUTH_POLICIES = new Set(['standard', 'strict', 'invite-only']);
+const VALIDATION_ERROR_MARKERS = [
+  'Invalid',
+  'already registered',
+  'cannot be registered',
+  'technical runtime',
+];
+
+function trimNonEmptyString(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+interface ValidatedRegisterInput {
+  hostname: string;
+  workerName: string;
+  cloudflareZoneId: string | null;
+  tenantId: string | null;
+  authPolicy: string;
+  isCanonical: boolean;
+}
+
+function validateRegisterBody(body: RegisterRequestBody): ValidatedRegisterInput | NextResponse {
+  if (typeof body.hostname !== 'string' || !body.hostname.trim()) {
+    return NextResponse.json({ error: 'hostname is required' }, { status: 400 });
+  }
+
+  const technicalIdentity = getTechnicalRuntimeIdentity();
+  const workerName = trimNonEmptyString(body.workerName) ?? technicalIdentity.workerName;
+  if (!/^[a-z0-9-]{1,63}$/.test(workerName)) {
+    return NextResponse.json({ error: 'Invalid workerName format' }, { status: 400 });
+  }
+
+  const cloudflareZoneId = trimNonEmptyString(body.cloudflareZoneId);
+  if (cloudflareZoneId && !/^[a-f0-9]{32}$/i.test(cloudflareZoneId)) {
+    return NextResponse.json(
+      { error: 'Invalid cloudflareZoneId (expected 32-char hex ID)' },
+      { status: 400 },
+    );
+  }
+
+  const tenantId = trimNonEmptyString(body.tenantId);
+  if (tenantId && tenantId.length > 128) {
+    return NextResponse.json({ error: 'Invalid tenantId (max 128 chars)' }, { status: 400 });
+  }
+
+  const authPolicy = trimNonEmptyString(body.authPolicy) ?? 'standard';
+  if (!ALLOWED_AUTH_POLICIES.has(authPolicy)) {
+    return NextResponse.json(
+      { error: 'Invalid authPolicy (allowed: standard, strict, invite-only)' },
+      { status: 400 },
+    );
+  }
+
+  return {
+    hostname: body.hostname,
+    workerName,
+    cloudflareZoneId,
+    tenantId,
+    authPolicy,
+    isCanonical: body.isCanonical === true,
+  };
+}
+
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const auth = await requireAdminWithRecentAuth(request);
   if (auth instanceof NextResponse) return auth;
@@ -86,52 +149,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  if (typeof body.hostname !== 'string' || !body.hostname.trim()) {
-    return NextResponse.json(
-      { error: 'hostname is required' },
-      { status: 400 },
-    );
-  }
-
-  const technicalIdentity = getTechnicalRuntimeIdentity();
-  const workerName =
-    typeof body.workerName === 'string' && body.workerName.trim()
-      ? body.workerName.trim()
-      : technicalIdentity.workerName;
-  if (!/^[a-z0-9-]{1,63}$/.test(workerName)) {
-    return NextResponse.json({ error: 'Invalid workerName format' }, { status: 400 });
-  }
-
-  const cloudflareZoneId =
-    typeof body.cloudflareZoneId === 'string' && body.cloudflareZoneId.trim()
-      ? body.cloudflareZoneId.trim()
-      : null;
-  if (cloudflareZoneId && !/^[a-f0-9]{32}$/i.test(cloudflareZoneId)) {
-    return NextResponse.json(
-      { error: 'Invalid cloudflareZoneId (expected 32-char hex ID)' },
-      { status: 400 },
-    );
-  }
-
-  const tenantId =
-    typeof body.tenantId === 'string' && body.tenantId.trim()
-      ? body.tenantId.trim()
-      : null;
-  if (tenantId && tenantId.length > 128) {
-    return NextResponse.json({ error: 'Invalid tenantId (max 128 chars)' }, { status: 400 });
-  }
-
-  const ALLOWED_AUTH_POLICIES = new Set(['standard', 'strict', 'invite-only']);
-  const authPolicy =
-    typeof body.authPolicy === 'string' && body.authPolicy.trim()
-      ? body.authPolicy.trim()
-      : 'standard';
-  if (!ALLOWED_AUTH_POLICIES.has(authPolicy)) {
-    return NextResponse.json(
-      { error: 'Invalid authPolicy (allowed: standard, strict, invite-only)' },
-      { status: 400 },
-    );
-  }
+  const validated = validateRegisterBody(body);
+  if (validated instanceof NextResponse) return validated;
 
   try {
     const db = await getD1();
@@ -142,21 +161,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    const created = await registerBrandDomain(
-      db,
-      {
-        hostname: body.hostname,
-        workerName,
-        cloudflareZoneId,
-        tenantId,
-        authPolicy,
-        isCanonical: body.isCanonical === true,
-      },
-      {
-        actorId: auth.user.id,
-        actorEmail: auth.user.email ?? null,
-      },
-    );
+    const created = await registerBrandDomain(db, validated, {
+      actorId: auth.user.id,
+      actorEmail: auth.user.email ?? null,
+    });
 
     return NextResponse.json(
       { domain: created },
@@ -164,12 +172,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   } catch (error) {
     const err = toError(error);
-    const isValidation =
-      err.message.includes('Invalid') ||
-      err.message.includes('already registered') ||
-      err.message.includes('cannot be registered') ||
-      err.message.includes('technical runtime');
-    if (isValidation) {
+    if (VALIDATION_ERROR_MARKERS.some((marker) => err.message.includes(marker))) {
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
     logger.error('[admin/domains] POST failed', err);

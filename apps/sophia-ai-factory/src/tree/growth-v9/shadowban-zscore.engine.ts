@@ -16,6 +16,14 @@ export interface ZScoreResult {
   isAnomalous: boolean; // Flagged if Z-Score indicates significant negative deviation (shadowban)
 }
 
+function computeSingleZScore(value: number, mean: number, sd: number): number {
+  if (sd !== 0) {
+    return (value - mean) / sd;
+  }
+  if (value === mean) return 0;
+  return value < mean ? -999 : 999;
+}
+
 /**
  * Calculates rolling mean and standard deviation, then calculates the Z-Score for the most recent data point.
  * Z = (X - \mu) / \sigma
@@ -70,23 +78,8 @@ export function evaluateShadowbanRisk(
 
   // If standard deviation is 0, it means all historical data is exactly the same
   // We handle division by zero safely
-  const velocityZScore =
-    sdVelocity === 0
-      ? currentPoint.viewVelocity === meanVelocity
-        ? 0
-        : currentPoint.viewVelocity < meanVelocity
-        ? -999 // massive drop
-        : 999
-      : (currentPoint.viewVelocity - meanVelocity) / sdVelocity;
-
-  const engagementZScore =
-    sdEngagement === 0
-      ? currentPoint.engagementRate === meanEngagement
-        ? 0
-        : currentPoint.engagementRate < meanEngagement
-        ? -999
-        : 999
-      : (currentPoint.engagementRate - meanEngagement) / sdEngagement;
+  const velocityZScore = computeSingleZScore(currentPoint.viewVelocity, meanVelocity, sdVelocity);
+  const engagementZScore = computeSingleZScore(currentPoint.engagementRate, meanEngagement, sdEngagement);
 
   // Shadowban is usually indicated by massive unnatural drops in both
   const isAnomalous = velocityZScore <= anomalyThreshold && engagementZScore <= anomalyThreshold;

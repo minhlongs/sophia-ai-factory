@@ -11,6 +11,68 @@ export interface RevenuePortalsPanelProps {
   readonly lang: 'en' | 'vi';
 }
 
+function getStatusBadgeClasses(isPaid: boolean, isFailed: boolean): string {
+  if (isPaid) return 'border-emerald-400/40 bg-emerald-400/10 text-emerald-400';
+  if (isFailed) return 'border-rose-500/40 bg-rose-500/10 text-rose-400';
+  return 'border-amber-400/40 bg-amber-400/10 text-amber-300';
+}
+
+function getStatusDotClass(isPaid: boolean, isFailed: boolean): string {
+  if (isPaid) return 'bg-emerald-400';
+  if (isFailed) return 'bg-rose-400';
+  return 'bg-amber-400';
+}
+
+function SettlementEntryCard({
+  entry,
+  lang,
+}: Readonly<{ entry: ControlDeckPaymentEntry; lang: 'en' | 'vi' }>) {
+  const isPaid = entry.status.en === 'Paid' || entry.status.en === 'Completed';
+  const isFailed = entry.status.en === 'Failed';
+  const isVi = lang === 'vi';
+  const sourceLabel =
+    entry.source === 'account'
+      ? (isVi ? 'GIAO DỊCH TÀI KHOẢN' : 'ACCOUNT TRANSACTION')
+      : (isVi ? 'MẪU' : 'SAMPLE');
+
+  return (
+    <article className="min-w-0 rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="min-w-0 break-words font-mono text-xs font-semibold text-[#F8FAFC]">
+          {entry.txId} · {entry.provider[lang]}
+        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="rounded-full border border-[#1E2638] bg-[#121722] px-2.5 py-0.5 font-mono text-[11px] text-[#94A3B8]">
+            {sourceLabel}
+          </span>
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${getStatusBadgeClasses(isPaid, isFailed)}`}
+          >
+            <span
+              aria-hidden="true"
+              className={`h-1.5 w-1.5 rounded-full ${getStatusDotClass(isPaid, isFailed)}`}
+            />
+            {entry.status[lang]}
+          </span>
+        </div>
+      </div>
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#1E2638]/80 pt-2 font-mono text-xs">
+        <span className="tabular-nums text-amber-400">
+          {isVi ? 'Tổng thu:' : 'Gross:'} {entry.grossAmountUsd}
+        </span>
+        <span className="tabular-nums text-indigo-300">
+          {isVi ? 'Hoa hồng Affiliate:' : 'Affiliate:'}{' '}
+          {entry.affiliateSplitUsd ?? (isVi ? 'Chưa có dữ liệu' : 'Not provided')}
+        </span>
+        <span className="break-all text-[#94A3B8]">
+          {isVi ? 'Mã băm Merkle:' : 'Merkle leaf:'}{' '}
+          {entry.merkleLeafHash ?? (isVi ? 'Chưa có bằng chứng' : 'Not provided')}
+        </span>
+      </div>
+    </article>
+  );
+}
+
 export function RevenuePortalsPanel({
   settlements,
   tokenSwatches,
@@ -42,59 +104,9 @@ export function RevenuePortalsPanel({
         </header>
 
         <div className="mt-4 space-y-3">
-          {settlements.map((entry) => {
-            const isPaid = entry.status.en === 'Paid' || entry.status.en === 'Completed';
-            const isFailed = entry.status.en === 'Failed';
-            return (
-              <article
-                key={entry.txId}
-                className="min-w-0 rounded-xl border border-[#1E2638] bg-[#0B0E14] p-3.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="min-w-0 break-words font-mono text-xs font-semibold text-[#F8FAFC]">
-                    {entry.txId} · {entry.provider[lang]}
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-full border border-[#1E2638] bg-[#121722] px-2.5 py-0.5 font-mono text-[11px] text-[#94A3B8]">
-                      {entry.source === 'account'
-                        ? (lang === 'vi' ? 'GIAO DỊCH TÀI KHOẢN' : 'ACCOUNT TRANSACTION')
-                        : (lang === 'vi' ? 'MẪU' : 'SAMPLE')}
-                    </span>
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${
-                        isPaid
-                          ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-400'
-                          : isFailed
-                            ? 'border-rose-500/40 bg-rose-500/10 text-rose-400'
-                            : 'border-amber-400/40 bg-amber-400/10 text-amber-300'
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          isPaid ? 'bg-emerald-400' : isFailed ? 'bg-rose-400' : 'bg-amber-400'
-                        }`}
-                      />
-                      {entry.status[lang]}
-                    </span>
-                  </div>
-                </div>
-                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#1E2638]/80 pt-2 font-mono text-xs">
-                  <span className="tabular-nums text-amber-400">
-                    {lang === 'vi' ? 'Tổng thu:' : 'Gross:'} {entry.grossAmountUsd}
-                  </span>
-                  <span className="tabular-nums text-indigo-300">
-                    {lang === 'vi' ? 'Hoa hồng Affiliate:' : 'Affiliate:'}{' '}
-                    {entry.affiliateSplitUsd ?? (lang === 'vi' ? 'Chưa có dữ liệu' : 'Not provided')}
-                  </span>
-                  <span className="break-all text-[#94A3B8]">
-                    {lang === 'vi' ? 'Mã băm Merkle:' : 'Merkle leaf:'}{' '}
-                    {entry.merkleLeafHash ?? (lang === 'vi' ? 'Chưa có bằng chứng' : 'Not provided')}
-                  </span>
-                </div>
-              </article>
-            );
-          })}
+          {settlements.map((entry) => (
+            <SettlementEntryCard key={entry.txId} entry={entry} lang={lang} />
+          ))}
         </div>
       </section>
 

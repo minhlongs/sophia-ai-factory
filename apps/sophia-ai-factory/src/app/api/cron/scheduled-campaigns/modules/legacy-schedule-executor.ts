@@ -26,6 +26,21 @@ async function finishEmptyLegacyRun(
   return NextResponse.json({ success: true, created: 0, message });
 }
 
+async function runLegacyScheduleBatch(
+  schedules: Awaited<ReturnType<typeof fetchLegacySchedules>>['schedules'],
+  today: string,
+  db: ReturnType<typeof createServerClient>,
+): Promise<{ created: number; failures: string[] }> {
+  let created = 0;
+  const failures: string[] = [];
+  for (const schedule of schedules ?? []) {
+    const res = await processLegacyScheduleRow(schedule, today, db);
+    if (res.failureId) failures.push(res.failureId);
+    else if (res.created) created++;
+  }
+  return { created, failures };
+}
+
 export async function handleLegacyCron(
   today: string,
   d1: D1Database | null,
@@ -46,13 +61,7 @@ export async function handleLegacyCron(
 
     if (fetchError) throw fetchError;
 
-    let created = 0;
-    const failures: string[] = [];
-    for (const schedule of schedules) {
-      const res = await processLegacyScheduleRow(schedule, today, db);
-      if (res.failureId) failures.push(res.failureId);
-      else if (res.created) created++;
-    }
+    const { created, failures } = await runLegacyScheduleBatch(schedules, today, db);
 
     logger.info(`[scheduled-campaigns] Done: created=${created} failures=${failures.length}`);
     const hasFailures = failures.length > 0;

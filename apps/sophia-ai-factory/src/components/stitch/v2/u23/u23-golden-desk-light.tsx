@@ -82,6 +82,104 @@ function U23DeskLightKpiGrid({
   );
 }
 
+function U23DeskLightSidebar({ content }: { content: U23GoldenVariantProps['content'] }) {
+  return (
+    <aside className="fixed top-0 left-0 bottom-0 w-64 bg-surface-container-lowest border-r border-surface-variant z-50 flex flex-col justify-between py-6 px-4">
+      <div className="flex flex-col gap-6">
+        <Link href="/dashboard" className="flex items-center gap-3 px-2">
+          <span className="material-symbols-outlined text-primary text-2xl" aria-hidden="true">
+            hub
+          </span>
+          <span className="text-base font-bold text-on-surface">
+            {content.studioNavigatorTitle}
+          </span>
+        </Link>
+
+        <nav className="flex flex-col gap-1" aria-label="Workspace navigation">
+          {content.deskLightNav.map((item) => (
+            <Link
+              key={item.id}
+              href={item.href}
+              aria-current={item.active ? 'page' : undefined}
+              className={
+                item.active
+                  ? 'text-sm bg-primary-container text-on-primary-container font-bold rounded-lg px-3 py-2.5 flex items-center gap-3 transition-colors'
+                  : 'text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3'
+              }
+            >
+              <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                {item.icon}
+              </span>
+              <span>{item.label}</span>
+            </Link>
+          ))}
+        </nav>
+      </div>
+
+      <div className="px-2 text-xs text-on-surface-variant">
+        <span>{content.brandName}</span>
+      </div>
+    </aside>
+  );
+}
+
+function U23DeskLightTopbar({ content }: { content: U23GoldenVariantProps['content'] }) {
+  return (
+    <header className="fixed top-0 right-0 left-64 z-40 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b border-outline-variant/15">
+      <div className="h-16 px-6 flex items-center justify-between">
+        <div className="flex items-center gap-6">
+          <span className="text-lg font-bold text-primary tracking-tight">
+            {content.executiveStudioTitle}
+          </span>
+          <nav className="hidden md:flex items-center gap-4" aria-label="Publishing shortcuts">
+            <Link
+              href="/dashboard/publish/schedule"
+              className="text-sm text-on-surface-variant hover:text-on-surface transition-colors"
+            >
+              {content.scheduleLinkLabel}
+            </Link>
+            <Link
+              href="/dashboard/publish/queue"
+              aria-current="page"
+              className="text-sm font-medium text-primary"
+            >
+              {content.breadcrumbCurrent}
+            </Link>
+          </nav>
+        </div>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center bg-surface-container-high rounded-full p-1 font-mono text-xs uppercase">
+            <span
+              className={
+                content.locale === 'en'
+                  ? 'px-2.5 py-1 rounded-full bg-primary text-on-primary font-semibold'
+                  : 'px-2.5 py-1 rounded-full text-on-surface-variant'
+              }
+            >
+              EN
+            </span>
+            <span
+              className={
+                content.locale === 'vi'
+                  ? 'px-2.5 py-1 rounded-full bg-primary text-on-primary font-semibold'
+                  : 'px-2.5 py-1 rounded-full text-on-surface-variant'
+              }
+            >
+              VI
+            </span>
+          </div>
+          <Link
+            href="/dashboard/settings"
+            className="bg-primary text-on-primary px-4 py-2 rounded-full font-mono text-xs font-medium hover:bg-primary/90 transition-all"
+          >
+            {content.accountLabel}
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
 export function U23GoldenDeskLight({
   content,
   queueSlot,
@@ -92,96 +190,10 @@ export function U23GoldenDeskLight({
       data-stitch-variant="U23_DESK_LIGHT"
     >
       {/* Fixed 256px Left Sidebar (USER_U23_DESK_LIGHT.html — w-64, 6 nav items) */}
-      <aside className="fixed top-0 left-0 bottom-0 w-64 bg-surface-container-lowest border-r border-surface-variant z-50 flex flex-col justify-between py-6 px-4">
-        <div className="flex flex-col gap-6">
-          <Link href="/dashboard" className="flex items-center gap-3 px-2">
-            <span className="material-symbols-outlined text-primary text-2xl" aria-hidden="true">
-              hub
-            </span>
-            <span className="text-base font-bold text-on-surface">
-              {content.studioNavigatorTitle}
-            </span>
-          </Link>
-
-          <nav className="flex flex-col gap-1" aria-label="Workspace navigation">
-            {content.deskLightNav.map((item) => (
-              <Link
-                key={item.id}
-                href={item.href}
-                aria-current={item.active ? 'page' : undefined}
-                className={
-                  item.active
-                    ? 'text-sm bg-primary-container text-on-primary-container font-bold rounded-lg px-3 py-2.5 flex items-center gap-3 transition-colors'
-                    : 'text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3'
-                }
-              >
-                <span className="material-symbols-outlined text-lg" aria-hidden="true">
-                  {item.icon}
-                </span>
-                <span>{item.label}</span>
-              </Link>
-            ))}
-          </nav>
-        </div>
-
-        <div className="px-2 text-xs text-on-surface-variant">
-          <span>{content.brandName}</span>
-        </div>
-      </aside>
+      <U23DeskLightSidebar content={content} />
 
       {/* Fixed 64px Topbar (left-64) */}
-      <header className="fixed top-0 right-0 left-64 z-40 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b border-outline-variant/15">
-        <div className="h-16 px-6 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <span className="text-lg font-bold text-primary tracking-tight">
-              {content.executiveStudioTitle}
-            </span>
-            <nav className="hidden md:flex items-center gap-4" aria-label="Publishing shortcuts">
-              <Link
-                href="/dashboard/publish/schedule"
-                className="text-sm text-on-surface-variant hover:text-on-surface transition-colors"
-              >
-                {content.scheduleLinkLabel}
-              </Link>
-              <Link
-                href="/dashboard/publish/queue"
-                aria-current="page"
-                className="text-sm font-medium text-primary"
-              >
-                {content.breadcrumbCurrent}
-              </Link>
-            </nav>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center bg-surface-container-high rounded-full p-1 font-mono text-xs uppercase">
-              <span
-                className={
-                  content.locale === 'en'
-                    ? 'px-2.5 py-1 rounded-full bg-primary text-on-primary font-semibold'
-                    : 'px-2.5 py-1 rounded-full text-on-surface-variant'
-                }
-              >
-                EN
-              </span>
-              <span
-                className={
-                  content.locale === 'vi'
-                    ? 'px-2.5 py-1 rounded-full bg-primary text-on-primary font-semibold'
-                    : 'px-2.5 py-1 rounded-full text-on-surface-variant'
-                }
-              >
-                VI
-              </span>
-            </div>
-            <Link
-              href="/dashboard/settings"
-              className="bg-primary text-on-primary px-4 py-2 rounded-full font-mono text-xs font-medium hover:bg-primary/90 transition-all"
-            >
-              {content.accountLabel}
-            </Link>
-          </div>
-        </div>
-      </header>
+      <U23DeskLightTopbar content={content} />
 
       <main className="w-full pl-64 pt-16 bg-surface min-h-screen">
         <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-7 px-6 py-7 lg:px-8">

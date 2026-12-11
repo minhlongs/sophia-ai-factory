@@ -14,6 +14,32 @@ const applyBodySchema = z.object({
   code: z.string().min(1, "code is required").max(32),
 });
 
+function parseProfileSettings(rawSettings: unknown): Record<string, unknown> {
+  if (!rawSettings) return {};
+  return (typeof rawSettings === 'string'
+    ? JSON.parse(rawSettings)
+    : rawSettings) as Record<string, unknown>;
+}
+
+async function saveReferralAttribution(
+  db: ReturnType<typeof createServerClient>,
+  userId: string,
+  hasExistingProfile: boolean,
+  updatedSettings: Record<string, unknown>,
+): Promise<void> {
+  const serialized = JSON.stringify(updatedSettings);
+  if (hasExistingProfile) {
+    await db
+      .from("user_profiles")
+      .update({ settings: serialized })
+      .eq("user_id", userId);
+  } else {
+    await db
+      .from("user_profiles")
+      .insert({ user_id: userId, settings: serialized });
+  }
+}
+
 export async function POST(request: Request): Promise<NextResponse> {
   try {
     const user = await getCurrentUserFromHeaders(request.headers);
@@ -69,11 +95,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       .select("settings")
       .eq("user_id", user.id)
       .single();
-    const existingSettings = existingProfile?.settings
-      ? (typeof existingProfile.settings === 'string'
-          ? JSON.parse(existingProfile.settings)
-          : existingProfile.settings) as Record<string, unknown>
-      : {};
+    const existingSettings = parseProfileSettings(existingProfile?.settings);
     if (existingSettings.referred_by) {
       return NextResponse.json(
         { error: "You have already applied a referral code" },
@@ -95,25 +117,12 @@ export async function POST(request: Request): Promise<NextResponse> {
     }
 
     // Store referred_by attribution in user_profiles settings
-    const updatedSettings = {
+    await saveReferralAttribution(db, user.id, Boolean(existingProfile), {
       ...existingSettings,
       referred_by: referral.user_id,
       referral_code: code,
       referred_at: new Date().toISOString(),
-    };
-    if (existingProfile) {
-      await db
-        .from("user_profiles")
-        .update({ settings: JSON.stringify(updatedSettings) })
-        .eq("user_id", user.id);
-    } else {
-      await db
-        .from("user_profiles")
-        .insert({
-          user_id: user.id,
-          settings: JSON.stringify(updatedSettings),
-        });
-    }
+    });
 
     return NextResponse.json({
       success: true,

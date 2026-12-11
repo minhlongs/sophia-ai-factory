@@ -23,6 +23,88 @@ const MOB_DARK_STATUS_TONE: Record<U27LinkStatus, string> = {
   dormant: 'bg-surface-container-high text-on-surface-variant',
 };
 
+function U27MobDarkLinksSection({ content }: { content: U27GoldenVariantProps['content'] }) {
+  return (
+    <section aria-label={content.mobileLinksTitle} className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="font-headline text-base font-semibold text-on-surface">
+            {content.mobileLinksTitle}
+          </h2>
+          <span className="rounded-full bg-surface-container-high px-2 py-0.5 font-mono text-[11px] text-on-surface-variant">
+            {content.mobileLinksAllTimeBadge}
+          </span>
+        </div>
+        <span className="font-mono text-xs text-on-surface-variant tabular-nums">
+          {formatInteger(content.links.length, content.locale)}
+        </span>
+      </div>
+      {content.links.length === 0 ? (
+        <div className="rounded-xl bg-surface-container p-5 text-center">
+          <p className="font-headline text-sm font-semibold text-on-surface">
+            {content.emptyLedgerTitle}
+          </p>
+          <p className="mt-1 text-xs text-on-surface-variant">
+            {content.emptyLedgerDescription}
+          </p>
+        </div>
+      ) : (
+        content.links.map((row) => (
+          <article
+            key={row.id}
+            className="flex flex-col gap-3 rounded-xl bg-surface-container p-4"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex min-w-0 flex-col gap-1">
+                <h3 className="truncate font-headline text-sm font-semibold text-on-surface">
+                  {row.name}
+                </h3>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-medium ${MOB_DARK_STATUS_TONE[row.status]}`}
+                  >
+                    {content.statusLabels[row.status]}
+                  </span>
+                  <code className="rounded-full bg-surface-container-high px-2 py-0.5 font-mono text-[11px] text-on-surface-variant">
+                    {row.routingEndpoint}
+                  </code>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 rounded-lg bg-surface-container-low px-3 py-2.5">
+              <div className="flex flex-col">
+                <span className="text-[11px] text-on-surface-variant">
+                  {content.mobileClicksLabel}
+                </span>
+                <span className="font-mono text-xs font-bold tabular-nums text-on-surface">
+                  {formatInteger(row.clicks, content.locale)}
+                </span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[11px] text-on-surface-variant">
+                  {content.mobilePendingLabel}
+                </span>
+                <span className="font-mono text-xs font-bold tabular-nums text-tertiary">
+                  {formatCurrencyUsd(row.pendingUsd, content.locale)}
+                </span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[11px] text-on-surface-variant">
+                  {content.mobileCvrLabel}
+                </span>
+                <span className="font-mono text-xs font-bold tabular-nums text-on-surface">
+                  {formatPercent(row.conversionRatePct, content.locale)}
+                </span>
+              </div>
+            </div>
+          </article>
+        ))
+      )}
+    </section>
+  );
+}
+
 export function U27GoldenMobDark({
   content,
   statusBadgeSlot,
@@ -181,83 +263,7 @@ export function U27GoldenMobDark({
           </section>
 
           {/* All-Time Tracked Links Ledger */}
-          <section aria-label={content.mobileLinksTitle} className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-headline text-base font-semibold text-on-surface">
-                  {content.mobileLinksTitle}
-                </h2>
-                <span className="rounded-full bg-surface-container-high px-2 py-0.5 font-mono text-[11px] text-on-surface-variant">
-                  {content.mobileLinksAllTimeBadge}
-                </span>
-              </div>
-              <span className="font-mono text-xs text-on-surface-variant tabular-nums">
-                {formatInteger(content.links.length, content.locale)}
-              </span>
-            </div>
-            {content.links.length === 0 ? (
-              <div className="rounded-xl bg-surface-container p-5 text-center">
-                <p className="font-headline text-sm font-semibold text-on-surface">
-                  {content.emptyLedgerTitle}
-                </p>
-                <p className="mt-1 text-xs text-on-surface-variant">
-                  {content.emptyLedgerDescription}
-                </p>
-              </div>
-            ) : (
-              content.links.map((row) => (
-                <article
-                  key={row.id}
-                  className="flex flex-col gap-3 rounded-xl bg-surface-container p-4"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex min-w-0 flex-col gap-1">
-                      <h3 className="truncate font-headline text-sm font-semibold text-on-surface">
-                        {row.name}
-                      </h3>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span
-                          className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-medium ${MOB_DARK_STATUS_TONE[row.status]}`}
-                        >
-                          {content.statusLabels[row.status]}
-                        </span>
-                        <code className="rounded-full bg-surface-container-high px-2 py-0.5 font-mono text-[11px] text-on-surface-variant">
-                          {row.routingEndpoint}
-                        </code>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2 rounded-lg bg-surface-container-low px-3 py-2.5">
-                    <div className="flex flex-col">
-                      <span className="text-[11px] text-on-surface-variant">
-                        {content.mobileClicksLabel}
-                      </span>
-                      <span className="font-mono text-xs font-bold tabular-nums text-on-surface">
-                        {formatInteger(row.clicks, content.locale)}
-                      </span>
-                    </div>
-                    <div className="flex flex-col">
-                      <span className="text-[11px] text-on-surface-variant">
-                        {content.mobilePendingLabel}
-                      </span>
-                      <span className="font-mono text-xs font-bold tabular-nums text-tertiary">
-                        {formatCurrencyUsd(row.pendingUsd, content.locale)}
-                      </span>
-                    </div>
-                    <div className="flex flex-col">
-                      <span className="text-[11px] text-on-surface-variant">
-                        {content.mobileCvrLabel}
-                      </span>
-                      <span className="font-mono text-xs font-bold tabular-nums text-on-surface">
-                        {formatPercent(row.conversionRatePct, content.locale)}
-                      </span>
-                    </div>
-                  </div>
-                </article>
-              ))
-            )}
-          </section>
+          <U27MobDarkLinksSection content={content} />
         </div>
 
         <Link

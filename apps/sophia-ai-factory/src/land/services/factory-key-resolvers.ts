@@ -60,72 +60,58 @@ export async function resolveKey(
   return key;
 }
 
+function enforceKeyPresence(
+  envName: string,
+  key: string | null,
+  fallbackMessage: string,
+): string | null {
+  if (key) return key;
+  if (isProd) throw new MissingCredentialsError(envName);
+  logger.warn(fallbackMessage);
+  return null;
+}
+
+async function resolveByokGatedKey(
+  envName: string,
+  provider: 'heygen' | 'replicate',
+  userId?: string,
+): Promise<string | null> {
+  if (isExplicitMock) return null;
+  const envKey = process.env[envName]?.trim() || null;
+  if (!userId || !isByokEnabled()) {
+    return enforceKeyPresence(
+      envName,
+      envKey,
+      `[ServiceFactory] ${envName} not set — falling back to mock service (dev/staging only)`,
+    );
+  }
+  const lookup = await lookupUserApiKey(userId, provider);
+  if (lookup.status !== 'FOUND' && lookup.status !== 'NOT_CONFIGURED') {
+    // An unreadable key is not an absent one: spending the env fallback here
+    // would bill us for a call the customer believes is running on their key.
+    logger.warn(`[ServiceFactory] ${envName} credential could not be read for user`, {
+      status: lookup.status,
+    });
+    return null;
+  }
+  const key = lookup.status === 'FOUND' ? lookup.key : envKey;
+  return enforceKeyPresence(
+    envName,
+    key,
+    `[ServiceFactory] ${envName} not resolvable for user — falling back to mock service (dev/staging only)`,
+  );
+}
+
 /**
  * Async credential gate for 'heygen'.
  */
 export async function resolveHeygenKey(userId?: string): Promise<string | null> {
-  if (isExplicitMock) return null;
-  const envKey = process.env['HEYGEN_API_KEY']?.trim() || null;
-  if (!userId) {
-    if (envKey) return envKey;
-    if (isProd) throw new MissingCredentialsError('HEYGEN_API_KEY');
-    logger.warn('[ServiceFactory] HEYGEN_API_KEY not set — falling back to mock service (dev/staging only)');
-    return null;
-  }
-  if (isByokEnabled()) {
-    const lookup = await lookupUserApiKey(userId, 'heygen');
-    if (lookup.status !== 'FOUND' && lookup.status !== 'NOT_CONFIGURED') {
-      // An unreadable key is not an absent one: spending the env fallback here
-      // would bill us for a call the customer believes is running on their key.
-      logger.warn('[ServiceFactory] HEYGEN_API_KEY credential could not be read for user', {
-        status: lookup.status,
-      });
-      return null;
-    }
-    const key = lookup.status === 'FOUND' ? lookup.key : envKey;
-    if (!key) {
-      if (isProd) throw new MissingCredentialsError('HEYGEN_API_KEY');
-      logger.warn('[ServiceFactory] HEYGEN_API_KEY not resolvable for user — falling back to mock service (dev/staging only)');
-    }
-    return key;
-  }
-  if (!envKey) {
-    if (isProd) throw new MissingCredentialsError('HEYGEN_API_KEY');
-    logger.warn('[ServiceFactory] HEYGEN_API_KEY not set — falling back to mock service (dev/staging only)');
-  }
-  return envKey;
+  return resolveByokGatedKey('HEYGEN_API_KEY', 'heygen', userId);
 }
 
 /**
  * Async credential gate for 'replicate'.
  */
 export async function resolveReplicateKey(userId?: string): Promise<string | null> {
-  if (isExplicitMock) return null;
-  const envKey = process.env['REPLICATE_API_TOKEN']?.trim() || null;
-  if (!userId) {
-    if (envKey) return envKey;
-    if (isProd) throw new MissingCredentialsError('REPLICATE_API_TOKEN');
-    logger.warn('[ServiceFactory] REPLICATE_API_TOKEN not set — falling back to mock service (dev/staging only)');
-    return null;
-  }
-  if (isByokEnabled()) {
-    const lookup = await lookupUserApiKey(userId, 'replicate');
-    if (lookup.status !== 'FOUND' && lookup.status !== 'NOT_CONFIGURED') {
-      logger.warn('[ServiceFactory] REPLICATE_API_TOKEN credential could not be read for user', {
-        status: lookup.status,
-      });
-      return null;
-    }
-    const key = lookup.status === 'FOUND' ? lookup.key : envKey;
-    if (!key) {
-      if (isProd) throw new MissingCredentialsError('REPLICATE_API_TOKEN');
-      logger.warn('[ServiceFactory] REPLICATE_API_TOKEN not resolvable for user — falling back to mock service (dev/staging only)');
-    }
-    return key;
-  }
-  if (!envKey) {
-    if (isProd) throw new MissingCredentialsError('REPLICATE_API_TOKEN');
-    logger.warn('[ServiceFactory] REPLICATE_API_TOKEN not set — falling back to mock service (dev/staging only)');
-  }
-  return envKey;
+  return resolveByokGatedKey('REPLICATE_API_TOKEN', 'replicate', userId);
 }

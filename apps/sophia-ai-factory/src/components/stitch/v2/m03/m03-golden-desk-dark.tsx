@@ -18,6 +18,126 @@ interface M03GoldenProps {
   beforeFooterSlot?: ReactNode;
 }
 
+function M03DeskDarkHeader({
+  content,
+  isVi,
+  onSwitchLocale,
+  onToggleTheme,
+}: {
+  content: M03Content;
+  isVi: boolean;
+  onSwitchLocale: (next: M03Locale) => void;
+  onToggleTheme: () => void;
+}) {
+  return (
+    <header className="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.4)]">
+      <div className="h-20 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-6">
+        <Link className="min-h-[44px] inline-flex items-center gap-3 shrink-0" href="/">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img alt={content.logoAlt} className="h-8 w-8 rounded-full object-cover" src="/stitch/m01/logo-dark.png" />
+          <span className="font-headline font-bold text-lg tracking-tight text-on-surface">Sophia AI Factory</span>
+        </Link>
+        <nav aria-label={content.navAria} className="hidden lg:flex items-center gap-1 bg-surface-container/60 p-1 rounded-pill">
+          <Link className="min-h-[44px] inline-flex items-center px-4 rounded-pill text-sm text-on-surface-variant hover:text-on-surface" href="/">{isVi ? 'Trang chủ' : 'Home'}</Link>
+          <Link className="min-h-[44px] inline-flex items-center px-4 rounded-pill text-sm text-on-surface-variant hover:text-on-surface" href="/features">{isVi ? 'Tính năng' : 'Features'}</Link>
+          <Link aria-current="page" className="min-h-[44px] inline-flex items-center px-4 rounded-pill text-sm font-semibold bg-surface-container-high text-on-surface" href="/ai-video">{isVi ? '51 Ngành nghề' : '51 Industries'}</Link>
+          <Link className="min-h-[44px] inline-flex items-center px-4 rounded-pill text-sm text-on-surface-variant hover:text-on-surface" href="/solutions">{isVi ? 'Giải pháp' : 'Solutions'}</Link>
+          <Link className="min-h-[44px] inline-flex items-center px-4 rounded-pill text-sm text-on-surface-variant hover:text-on-surface" href="/pricing">{isVi ? 'Bảng giá' : 'Pricing'}</Link>
+        </nav>
+        <div className="flex items-center gap-2 shrink-0">
+          <div aria-label={content.langAria} className="inline-flex items-center p-0.5 rounded-pill bg-surface-container" role="group">
+            <button aria-pressed={isVi} className={isVi ? 'min-w-[44px] min-h-[44px] rounded-pill bg-surface-container-high text-on-surface text-xs font-semibold' : 'min-w-[44px] min-h-[44px] rounded-pill text-on-surface-variant text-xs'} onClick={() => onSwitchLocale('vi')} type="button">VI</button>
+            <button aria-pressed={!isVi} className={!isVi ? 'min-w-[44px] min-h-[44px] rounded-pill bg-surface-container-high text-on-surface text-xs font-semibold' : 'min-w-[44px] min-h-[44px] rounded-pill text-on-surface-variant text-xs'} onClick={() => onSwitchLocale('en')} type="button">EN</button>
+          </div>
+          <button aria-label={content.themeAria} className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface" data-testid="m03-theme-toggle" onClick={onToggleTheme} type="button">
+            <span className="material-symbols-outlined text-[20px]">light_mode</span>
+          </button>
+          <Link className="min-h-[44px] inline-flex items-center px-5 rounded-pill bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold" href="/login">{content.ctaSecondary}</Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function M03DeskDarkManifestoAndCta({ content, isVi }: { content: M03Content; isVi: boolean }) {
+  return (
+    <>
+      {/* Section 4: 2-Column BYOK vs Legacy SaaS Comparison Matrix */}
+      <section className="max-w-7xl mx-auto px-6 lg:px-12 pb-16" id="manifesto">
+        <div className="bg-surface-container rounded-[28px] p-6 md:p-10 space-y-6 shadow-md">
+          <div className="space-y-2 max-w-3xl">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-pill bg-surface-container-high text-tertiary font-mono text-xs font-semibold">
+              <span className="material-symbols-outlined text-[15px]">balance</span>
+              {content.manifestoEyebrow}
+            </span>
+            <h2 className={`font-headline font-bold text-2xl lg:text-3xl text-on-surface ${isVi ? 'leading-[1.35]' : ''}`}>
+              {content.manifestoTitle}
+            </h2>
+            <p className="text-sm text-on-surface-variant leading-relaxed">{content.manifestoSubtitle}</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <div className="p-6 rounded-2xl bg-surface-container-high/50 space-y-4">
+              <div className="flex items-center gap-2 text-rose-400 font-mono text-xs font-bold uppercase tracking-wider">
+                <span className="material-symbols-outlined text-[18px]">block</span>
+                <span>{content.legacyTitle}</span>
+              </div>
+              <ul className="space-y-3 text-on-surface-variant">
+                {content.legacyPoints.map((point) => (
+                  <li key={point} className="flex items-start gap-2.5">
+                    <span className="material-symbols-outlined text-rose-400/80 text-[16px] mt-0.5 shrink-0">close</span>
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="p-6 rounded-2xl bg-primary-container/40 space-y-4">
+              <div className="flex items-center gap-2 text-primary font-mono text-xs font-bold uppercase tracking-wider">
+                <span className="material-symbols-outlined text-[18px]">verified</span>
+                <span>{content.byokTitle}</span>
+              </div>
+              <ul className="space-y-3 text-on-surface">
+                {content.byokPoints.map((point) => (
+                  <li key={point} className="flex items-start gap-2.5">
+                    <span className="material-symbols-outlined text-emerald-400 text-[16px] mt-0.5 shrink-0">check_circle</span>
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 5: Gradient Bottom Conversion CTA */}
+      <section className="max-w-7xl mx-auto px-6 lg:px-12 pb-20">
+        <div className="bg-gradient-to-tr from-primary-container via-surface-container-high to-surface-container p-8 md:p-12 rounded-[28px] shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-8 relative overflow-hidden">
+          <div className="pointer-events-none absolute -left-16 -top-16 w-60 h-60 bg-primary/20 blur-2xl rounded-full" />
+          <div className="flex flex-col gap-3 max-w-xl relative z-10">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-pill bg-surface-container text-xs font-mono text-tertiary w-fit">
+              {content.bottomEyebrow}
+            </span>
+            <h2 className={`font-headline font-bold text-2xl md:text-3xl text-on-surface ${isVi ? 'leading-[1.35]' : 'leading-tight'}`}>
+              {content.bottomTitle}
+            </h2>
+            <p className="text-sm text-on-surface-variant leading-relaxed">{content.bottomSubtitle}</p>
+          </div>
+          <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto shrink-0 relative z-10">
+            <Link className="w-full sm:w-auto min-h-[48px] px-8 rounded-pill bg-primary hover:bg-primary/90 text-on-primary text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-lg" href="/signup">
+              <span>{content.ctaPrimary}</span>
+              <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+            </Link>
+            <Link className="w-full sm:w-auto min-h-[48px] px-6 rounded-pill bg-surface-container-high hover:bg-surface-container text-on-surface text-sm font-medium inline-flex items-center justify-center gap-2" href="/pricing">
+              <span>{content.bottomSecondaryCta}</span>
+            </Link>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
 export function M03GoldenDeskDark({
   content,
   niches,
@@ -42,32 +162,12 @@ export function M03GoldenDeskDark({
       data-stitch-envelope="mkt-dark"
       data-stitch-variant="M03_DESK_DARK"
     >
-      <header className="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.4)]">
-        <div className="h-20 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-6">
-          <Link className="min-h-[44px] inline-flex items-center gap-3 shrink-0" href="/">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img alt={content.logoAlt} className="h-8 w-8 rounded-full object-cover" src="/stitch/m01/logo-dark.png" />
-            <span className="font-headline font-bold text-lg tracking-tight text-on-surface">Sophia AI Factory</span>
-          </Link>
-          <nav aria-label={content.navAria} className="hidden lg:flex items-center gap-1 bg-surface-container/60 p-1 rounded-pill">
-            <Link className="min-h-[44px] inline-flex items-center px-4 rounded-pill text-sm text-on-surface-variant hover:text-on-surface" href="/">{isVi ? 'Trang chủ' : 'Home'}</Link>
-            <Link className="min-h-[44px] inline-flex items-center px-4 rounded-pill text-sm text-on-surface-variant hover:text-on-surface" href="/features">{isVi ? 'Tính năng' : 'Features'}</Link>
-            <Link aria-current="page" className="min-h-[44px] inline-flex items-center px-4 rounded-pill text-sm font-semibold bg-surface-container-high text-on-surface" href="/ai-video">{isVi ? '51 Ngành nghề' : '51 Industries'}</Link>
-            <Link className="min-h-[44px] inline-flex items-center px-4 rounded-pill text-sm text-on-surface-variant hover:text-on-surface" href="/solutions">{isVi ? 'Giải pháp' : 'Solutions'}</Link>
-            <Link className="min-h-[44px] inline-flex items-center px-4 rounded-pill text-sm text-on-surface-variant hover:text-on-surface" href="/pricing">{isVi ? 'Bảng giá' : 'Pricing'}</Link>
-          </nav>
-          <div className="flex items-center gap-2 shrink-0">
-            <div aria-label={content.langAria} className="inline-flex items-center p-0.5 rounded-pill bg-surface-container" role="group">
-              <button aria-pressed={isVi} className={isVi ? 'min-w-[44px] min-h-[44px] rounded-pill bg-surface-container-high text-on-surface text-xs font-semibold' : 'min-w-[44px] min-h-[44px] rounded-pill text-on-surface-variant text-xs'} onClick={() => onSwitchLocale('vi')} type="button">VI</button>
-              <button aria-pressed={!isVi} className={!isVi ? 'min-w-[44px] min-h-[44px] rounded-pill bg-surface-container-high text-on-surface text-xs font-semibold' : 'min-w-[44px] min-h-[44px] rounded-pill text-on-surface-variant text-xs'} onClick={() => onSwitchLocale('en')} type="button">EN</button>
-            </div>
-            <button aria-label={content.themeAria} className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface" data-testid="m03-theme-toggle" onClick={onToggleTheme} type="button">
-              <span className="material-symbols-outlined text-[20px]">light_mode</span>
-            </button>
-            <Link className="min-h-[44px] inline-flex items-center px-5 rounded-pill bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold" href="/login">{content.ctaSecondary}</Link>
-          </div>
-        </div>
-      </header>
+      <M03DeskDarkHeader
+        content={content}
+        isVi={isVi}
+        onSwitchLocale={onSwitchLocale}
+        onToggleTheme={onToggleTheme}
+      />
 
       <main className="flex-1 w-full pt-20 relative">
         <div className="relative w-full overflow-hidden">
@@ -209,78 +309,7 @@ export function M03GoldenDeskDark({
           )}
         </section>
 
-        {/* Section 4: 2-Column BYOK vs Legacy SaaS Comparison Matrix */}
-        <section className="max-w-7xl mx-auto px-6 lg:px-12 pb-16" id="manifesto">
-          <div className="bg-surface-container rounded-[28px] p-6 md:p-10 space-y-6 shadow-md">
-            <div className="space-y-2 max-w-3xl">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-pill bg-surface-container-high text-tertiary font-mono text-xs font-semibold">
-                <span className="material-symbols-outlined text-[15px]">balance</span>
-                {content.manifestoEyebrow}
-              </span>
-              <h2 className={`font-headline font-bold text-2xl lg:text-3xl text-on-surface ${isVi ? 'leading-[1.35]' : ''}`}>
-                {content.manifestoTitle}
-              </h2>
-              <p className="text-sm text-on-surface-variant leading-relaxed">{content.manifestoSubtitle}</p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-              <div className="p-6 rounded-2xl bg-surface-container-high/50 space-y-4">
-                <div className="flex items-center gap-2 text-rose-400 font-mono text-xs font-bold uppercase tracking-wider">
-                  <span className="material-symbols-outlined text-[18px]">block</span>
-                  <span>{content.legacyTitle}</span>
-                </div>
-                <ul className="space-y-3 text-on-surface-variant">
-                  {content.legacyPoints.map((point) => (
-                    <li key={point} className="flex items-start gap-2.5">
-                      <span className="material-symbols-outlined text-rose-400/80 text-[16px] mt-0.5 shrink-0">close</span>
-                      <span>{point}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="p-6 rounded-2xl bg-primary-container/40 space-y-4">
-                <div className="flex items-center gap-2 text-primary font-mono text-xs font-bold uppercase tracking-wider">
-                  <span className="material-symbols-outlined text-[18px]">verified</span>
-                  <span>{content.byokTitle}</span>
-                </div>
-                <ul className="space-y-3 text-on-surface">
-                  {content.byokPoints.map((point) => (
-                    <li key={point} className="flex items-start gap-2.5">
-                      <span className="material-symbols-outlined text-emerald-400 text-[16px] mt-0.5 shrink-0">check_circle</span>
-                      <span>{point}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 5: Gradient Bottom Conversion CTA */}
-        <section className="max-w-7xl mx-auto px-6 lg:px-12 pb-20">
-          <div className="bg-gradient-to-tr from-primary-container via-surface-container-high to-surface-container p-8 md:p-12 rounded-[28px] shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-8 relative overflow-hidden">
-            <div className="pointer-events-none absolute -left-16 -top-16 w-60 h-60 bg-primary/20 blur-2xl rounded-full" />
-            <div className="flex flex-col gap-3 max-w-xl relative z-10">
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-pill bg-surface-container text-xs font-mono text-tertiary w-fit">
-                {content.bottomEyebrow}
-              </span>
-              <h2 className={`font-headline font-bold text-2xl md:text-3xl text-on-surface ${isVi ? 'leading-[1.35]' : 'leading-tight'}`}>
-                {content.bottomTitle}
-              </h2>
-              <p className="text-sm text-on-surface-variant leading-relaxed">{content.bottomSubtitle}</p>
-            </div>
-            <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto shrink-0 relative z-10">
-              <Link className="w-full sm:w-auto min-h-[48px] px-8 rounded-pill bg-primary hover:bg-primary/90 text-on-primary text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-lg" href="/signup">
-                <span>{content.ctaPrimary}</span>
-                <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-              </Link>
-              <Link className="w-full sm:w-auto min-h-[48px] px-6 rounded-pill bg-surface-container-high hover:bg-surface-container text-on-surface text-sm font-medium inline-flex items-center justify-center gap-2" href="/pricing">
-                <span>{content.bottomSecondaryCta}</span>
-              </Link>
-            </div>
-          </div>
-        </section>
+        <M03DeskDarkManifestoAndCta content={content} isVi={isVi} />
 
         {beforeFooterSlot}
       </main>

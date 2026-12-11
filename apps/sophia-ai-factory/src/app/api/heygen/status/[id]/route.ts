@@ -22,6 +22,40 @@ interface StatusResponse {
 
 const TERMINAL = new Set(["completed", "failed"]);
 
+async function persistTerminalVideoStatus(
+  db: ReturnType<typeof createServerClient>,
+  id: string,
+  userId: string,
+  effectiveStatus: string,
+  response: StatusResponse,
+): Promise<void> {
+  try {
+    await db
+      .from("videos")
+      .update({
+        status: effectiveStatus,
+        video_url: response.video_url,
+        thumbnail_url: response.thumbnail_url,
+        duration_sec: response.duration_sec,
+        error: response.error,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("heygen_job_id", id)
+      .eq("user_id", userId);
+    logger.info(
+      "[status] Terminal state persisted to D1",
+      { heygenJobId: id, status: effectiveStatus, userId }
+    );
+  } catch (dbErr) {
+    // Log but don't fail the request — client still gets the status.
+    logger.error(
+      "[status] D1 UPDATE failed for terminal state",
+      dbErr instanceof Error ? dbErr : undefined,
+      { heygenJobId: id, status: effectiveStatus, userId }
+    );
+  }
+}
+
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -71,31 +105,7 @@ export async function GET(
     };
 
     if (effectiveStatus && TERMINAL.has(effectiveStatus) && owner === user.id) {
-      try {
-        await db
-          .from("videos")
-          .update({
-            status: effectiveStatus,
-            video_url: response.video_url,
-            thumbnail_url: response.thumbnail_url,
-            duration_sec: response.duration_sec,
-            error: response.error,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("heygen_job_id", id)
-          .eq("user_id", user.id);
-        logger.info(
-          "[status] Terminal state persisted to D1",
-          { heygenJobId: id, status: effectiveStatus, userId: user.id }
-        );
-      } catch (dbErr) {
-        // Log but don't fail the request — client still gets the status.
-        logger.error(
-          "[status] D1 UPDATE failed for terminal state",
-          dbErr instanceof Error ? dbErr : undefined,
-          { heygenJobId: id, status: effectiveStatus, userId: user.id }
-        );
-      }
+      await persistTerminalVideoStatus(db, id, user.id, effectiveStatus, response);
     }
 
     return NextResponse.json(response);

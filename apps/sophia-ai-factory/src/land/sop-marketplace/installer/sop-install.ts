@@ -24,6 +24,60 @@ import {
   marketplaceTemporarilyUnavailableError,
 } from '../availability';
 
+type SopListing = NonNullable<Awaited<ReturnType<typeof getSopListing>>>;
+
+async function validateSopInstallEligibility(
+  d1: NonNullable<Awaited<ReturnType<typeof getD1>>>,
+  userId: string,
+  tenantId: string,
+  listingId: string,
+): Promise<{ ok: true; listing: SopListing } | { ok: false; result: InstallResult }> {
+  const listing = await getSopListing(d1, listingId);
+  if (!listing) {
+    return { ok: false, result: failure({ code: 'LISTING_NOT_FOUND', message: 'SOP listing not found' }) };
+  }
+  if (listing.status !== 'published') {
+    return { ok: false, result: failure({ code: 'LISTING_NOT_PUBLISHED', message: 'SOP listing is not published' }) };
+  }
+  if (typeof listing.price_cents !== 'number' || listing.price_cents !== 0) {
+    return {
+      ok: false,
+      result: failure({
+        code: 'PAYMENT_REQUIRED',
+        message: 'Paid SOP listings require a verified checkout order (currently disabled)',
+      }),
+    };
+  }
+
+  const existingRow = await d1
+    .prepare(`SELECT COUNT(*) as count FROM sop_installs WHERE user_id = ? AND listing_id = ? AND tenant_id = ? AND status = 'active'`)
+    .bind(userId, listingId, tenantId)
+    .first<{ count: number }>();
+  if (existingRow && existingRow.count > 0) {
+    return { ok: false, result: failure({ code: 'ALREADY_INSTALLED', message: 'You have already installed this SOP' }) };
+  }
+
+  const tier = await resolveUserTier(userId);
+  const limit = getSopInstallLimit(tier);
+  const activeCountRow = await d1
+    .prepare(`SELECT COUNT(*) as count FROM sop_installs WHERE user_id = ? AND status = 'active'`)
+    .bind(userId)
+    .first<{ count: number }>();
+
+  const activeCount = activeCountRow?.count ?? 0;
+  if (activeCount >= limit) {
+    return {
+      ok: false,
+      result: failure({
+        code: 'INSTALL_LIMIT_REACHED',
+        message: `SOP install limit reached: ${activeCount}/${limit} active installs`,
+      }),
+    };
+  }
+
+  return { ok: true, listing };
+}
+
 export async function installSop(listingId: string): Promise<InstallResult> {
   try {
     const user = await getCurrentUser();
@@ -45,43 +99,9 @@ export async function installSop(listingId: string): Promise<InstallResult> {
       return failure({ code: 'DB_ERROR', message: 'Database not available' });
     }
 
-    const listing = await getSopListing(d1, listingId);
-    if (!listing) {
-      return failure({ code: 'LISTING_NOT_FOUND', message: 'SOP listing not found' });
-    }
-    if (listing.status !== 'published') {
-      return failure({ code: 'LISTING_NOT_PUBLISHED', message: 'SOP listing is not published' });
-    }
-    if (typeof listing.price_cents !== 'number' || listing.price_cents !== 0) {
-      return failure({
-        code: 'PAYMENT_REQUIRED',
-        message: 'Paid SOP listings require a verified checkout order (currently disabled)',
-      });
-    }
-
-    const existingRow = await d1
-      .prepare(`SELECT COUNT(*) as count FROM sop_installs WHERE user_id = ? AND listing_id = ? AND tenant_id = ? AND status = 'active'`)
-      .bind(user.id, listingId, tenantId)
-      .first<{ count: number }>();
-
-    if (existingRow && existingRow.count > 0) {
-      return failure({ code: 'ALREADY_INSTALLED', message: 'You have already installed this SOP' });
-    }
-
-    const tier = await resolveUserTier(user.id);
-    const limit = getSopInstallLimit(tier);
-    const activeCountRow = await d1
-      .prepare(`SELECT COUNT(*) as count FROM sop_installs WHERE user_id = ? AND status = 'active'`)
-      .bind(user.id)
-      .first<{ count: number }>();
-
-    const activeCount = activeCountRow?.count ?? 0;
-    if (activeCount >= limit) {
-      return failure({
-        code: 'INSTALL_LIMIT_REACHED',
-        message: `SOP install limit reached: ${activeCount}/${limit} active installs`,
-      });
-    }
+    const eligibility = await validateSopInstallEligibility(d1, user.id, tenantId, listingId);
+    if (!eligibility.ok) return eligibility.result;
+    const { listing } = eligibility;
 
     const licenseId = crypto.randomUUID();
 
