@@ -25,7 +25,12 @@ type FakeD1 = ReturnType<typeof createFakeD1>;
 
 function createEngineD1(): FakeD1 {
   const engine = readFileSync(resolve(process.cwd(), 'migrations/0035-affiliate-engine.sql'), 'utf8');
-  return createFakeD1([engine]);
+  const cb = readFileSync(resolve(process.cwd(), 'migrations/0022-affiliate-conversions.sql'), 'utf8');
+  const attr = readFileSync(
+    resolve(process.cwd(), 'migrations/0527_conversion_events_video_attribution.sql'),
+    'utf8',
+  );
+  return createFakeD1([engine, cb, attr]);
 }
 
 async function countRows(db: FakeD1): Promise<number> {
@@ -96,6 +101,23 @@ describe('recordLegacyEcommerceConversion', () => {
     expect(first.duplicate).toBe(false);
     expect(second.duplicate).toBe(false);
     expect(await countRows(db)).toBe(2);
+  });
+
+  it('persists video_id and campaign_id attribution columns when supplied', async () => {
+    const db = createEngineD1();
+
+    const res = await recordLegacyEcommerceConversion(
+      db as unknown as D1Database,
+      receipt({ videoId: 'vid-99', campaignId: 'cmp-42', providerTxnId: 'conv-vid' }),
+    );
+
+    expect(res.duplicate).toBe(false);
+    const stored = await db
+      .prepare('SELECT video_id, campaign_id FROM conversion_events WHERE network_transaction_id = ?')
+      .bind('tiktok_shop:conv-vid')
+      .first<{ video_id: string | null; campaign_id: string | null }>();
+    expect(stored?.video_id).toBe('vid-99');
+    expect(stored?.campaign_id).toBe('cmp-42');
   });
 
   it('namespaces receipts as {network}:{provider_txn_id}', () => {

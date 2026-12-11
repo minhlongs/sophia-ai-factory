@@ -217,7 +217,7 @@ describe('POST /api/webhooks/clickbank', () => {
     vi.mocked(parsePostback).mockReturnValue({ ...basePostback, transactionType: 'TEST' as const })
 
     await POST(makeRequest())
-    // bind args: id, receipt, click_id, campaign_id, user_id, offer_id,
+    // bind args: id, receipt, click_id, campaign_id, video_id, user_id, offer_id,
     //            event_type, gross_amount, currency, commission_user, commission_sophia,
     //            payout_status, available_at, raw_payload
     expect(mockBind).toHaveBeenCalledWith(
@@ -225,6 +225,7 @@ describe('POST /api/webhooks/clickbank', () => {
       'REC123',            // receipt
       'full-click-uuid',   // click_id
       'camp-1',            // campaign_id
+      null,                // video_id
       'user-1',            // user_id
       'phenq',             // offer_id
       'TEST',              // event_type

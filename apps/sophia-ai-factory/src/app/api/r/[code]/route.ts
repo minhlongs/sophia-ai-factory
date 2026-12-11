@@ -25,6 +25,7 @@ import { checkRateLimit } from '@/tree/telegram/sql-rate-limiter';
 import {
   HOMEPAGE_URL,
   getSubIdParam,
+  scheduleEdgeWrite,
   tryResolveOfferEngineRedirect,
   type AffiliateOfferRow,
 } from './redirect-helpers';
@@ -164,17 +165,19 @@ export async function GET(
   const asnFraud = evaluateAsnClickFraud(cfAsn);
 
   if (!isPreviewOrCrawlerBot(userAgent) && !asnFraud.suspicious) {
-    logClick({
-      clickId,
-      campaignId: offer.campaign_id,
-      userId: offer.user_id,
-      offerId: offer.offer_id,
-      shortCode: code,
-      ip,
-      userAgent,
-      referer,
-      country,
-    });
+    await scheduleEdgeWrite(
+      logClick({
+        clickId,
+        campaignId: offer.campaign_id,
+        userId: offer.user_id,
+        offerId: offer.offer_id,
+        shortCode: code,
+        ip,
+        userAgent,
+        referer,
+        country,
+      }),
+    );
   }
 
   return Response.redirect(affiliateUrl.toString(), 302);

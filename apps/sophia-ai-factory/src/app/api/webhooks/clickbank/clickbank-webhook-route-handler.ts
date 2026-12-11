@@ -106,12 +106,16 @@ export async function handleClickBankWebhook(request: Request): Promise<NextResp
   const { payout_status, available_at } = resolvePayout(transactionType, true);
 
   const id = crypto.randomUUID();
+  const rawParams = new URLSearchParams(rawBody);
+  const rawVideoId = rawParams.get('video_id')?.trim() || rawParams.get('videoId')?.trim() || '';
+  const videoId = rawVideoId ? rawVideoId.slice(0, 128) : null;
 
   const insertResult = await insertConversionRecord(db, {
     id,
     receipt,
     clickId: attribution.clickId,
     campaignId: attribution.campaignId,
+    videoId,
     userId: attribution.userId,
     offerId: attribution.offerId,
     transactionType,

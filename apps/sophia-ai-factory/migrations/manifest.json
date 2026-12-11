@@ -3761,6 +3761,61 @@
           }
         ]
       }
+    },
+    {
+      "filename": "0527_conversion_events_video_attribution.sql",
+      "sha256": "c7348df002cc59ea2b5ce7a0c868cadcafe0b97cef7ad058b21b3ee69ee35617",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "conversion_events",
+          "affiliate_conversions"
+        ],
+        "columns": [
+          {
+            "table": "conversion_events",
+            "column": "video_id"
+          },
+          {
+            "table": "conversion_events",
+            "column": "campaign_id"
+          },
+          {
+            "table": "affiliate_conversions",
+            "column": "video_id"
+          }
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "conversion_events",
+          "affiliate_conversions"
+        ],
+        "columns": [
+          {
+            "table": "conversion_events",
+            "column": "video_id"
+          },
+          {
+            "table": "conversion_events",
+            "column": "campaign_id"
+          },
+          {
+            "table": "affiliate_conversions",
+            "column": "video_id"
+          }
+        ],
+        "indexes": [
+          "idx_conv_events_video_id",
+          "idx_conv_events_campaign_id",
+          "idx_affiliate_conv_video_id"
+        ]
+      }
     }
   ]
 }

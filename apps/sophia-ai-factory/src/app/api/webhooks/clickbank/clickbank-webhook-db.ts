@@ -27,6 +27,7 @@ export async function insertConversionRecord(
     receipt: string;
     clickId: string | null;
     campaignId: string | null;
+    videoId?: string | null;
     userId: string | null;
     offerId: string | null;
     transactionType: string;
@@ -43,16 +44,17 @@ export async function insertConversionRecord(
     await db
       .prepare(
         `INSERT INTO affiliate_conversions
-           (id, receipt, click_id, campaign_id, user_id, offer_id, network,
+           (id, receipt, click_id, campaign_id, video_id, user_id, offer_id, network,
             event_type, gross_amount, currency, commission_user, commission_sophia,
             payout_status, available_at, raw_payload)
-         VALUES (?,?,?,?,?,?,'clickbank',?,?,?,?,?,?,?,?)`
+         VALUES (?,?,?,?,?,?,?,'clickbank',?,?,?,?,?,?,?,?)`
       )
       .bind(
         params.id,
         params.receipt,
         params.clickId,
         params.campaignId,
+        params.videoId ?? null,
         params.userId,
         params.offerId,
         params.transactionType,
