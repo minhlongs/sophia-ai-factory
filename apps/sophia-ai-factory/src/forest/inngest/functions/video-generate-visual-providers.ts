@@ -20,6 +20,9 @@ export interface VisualProviderResult {
 }
 
 export type SleepFn = (label: string, ms: number) => Promise<void>;
+export type RunStepFn = <T>(label: string, fn: () => Promise<T>) => Promise<T>;
+
+const defaultRunStep: RunStepFn = (_label, fn) => fn();
 
 // ── D-ID ──────────────────────────────────────────────────────────────────
 
@@ -72,37 +75,49 @@ export async function pollDidVideo(
   userId: string,
   prompt: string,
   sleep: SleepFn,
+  runStep: RunStepFn = defaultRunStep,
 ): Promise<VisualProviderResult> {
-  if (!shouldAllowRequest('did')) {
-    logger.warn('[videoGenerate] Circuit breaker open for D-ID');
-    return { videoUrl: null, provider: 'd-id' };
-  }
-
-  const didLookup = await lookupUserApiKey(userId, 'd-id');
-  if (didLookup.status !== 'FOUND') {
-    if (didLookup.status !== 'NOT_CONFIGURED') {
-      logger.warn('[videoGenerate] D-ID credential lookup failed', { status: didLookup.status });
+  // Security: return only the opaque talkId from did-submit so customer BYOK
+  // Authorization headers are NEVER serialized into Inngest step state.
+  const talkId = await runStep('did-submit', async () => {
+    if (!shouldAllowRequest('did')) {
+      logger.warn('[videoGenerate] Circuit breaker open for D-ID');
+      return null;
     }
-    return { videoUrl: null, provider: 'd-id' };
-  }
-  const headers = getDIDAuthHeaders(didLookup.key);
-  if (!headers) return { videoUrl: null, provider: 'd-id' };
 
-  let talkId: string;
-  try {
-    const talk = await createDidTalk(didLookup.key, {
-      sourceUrl: 'https://studio.d-id.com/agents/default-avatar.png',
-      script: prompt,
-    });
-    talkId = talk.id;
-  } catch (err) {
-    logger.warn('[videoGenerate] D-ID talk initialization failed', { error: err });
-    return { videoUrl: null, provider: 'd-id' };
-  }
+    const didLookup = await lookupUserApiKey(userId, 'd-id');
+    if (didLookup.status !== 'FOUND') {
+      if (didLookup.status !== 'NOT_CONFIGURED') {
+        logger.warn('[videoGenerate] D-ID credential lookup failed', { status: didLookup.status });
+      }
+      return null;
+    }
+    const headers = getDIDAuthHeaders(didLookup.key);
+    if (!headers) return null;
+
+    try {
+      const talk = await createDidTalk(didLookup.key, {
+        sourceUrl: 'https://studio.d-id.com/agents/default-avatar.png',
+        script: prompt,
+      });
+      return talk.id;
+    } catch (err) {
+      logger.warn('[videoGenerate] D-ID talk initialization failed', { error: err });
+      return null;
+    }
+  });
+
+  if (!talkId) return { videoUrl: null, provider: 'd-id' };
 
   for (let attempt = 0; attempt < POLL_MAX_ATTEMPTS; attempt++) {
     await sleep(`did-poll-${attempt}`, POLL_INTERVAL_MS);
-    const step = await pollDidTalkOnce(talkId, headers);
+    const step = await runStep(`did-poll-check-${attempt}`, async () => {
+      const didLookup = await lookupUserApiKey(userId, 'd-id');
+      if (didLookup.status !== 'FOUND') return { state: 'abort' as const };
+      const headers = getDIDAuthHeaders(didLookup.key);
+      if (!headers) return { state: 'abort' as const };
+      return pollDidTalkOnce(talkId, headers);
+    });
     if (step.state === 'done') return { videoUrl: step.videoUrl, provider: 'd-id' };
     if (step.state === 'abort') break;
   }

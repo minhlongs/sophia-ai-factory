@@ -22,6 +22,8 @@ import {
   shouldAllowRequest,
 } from '@/seed/security/circuit-breaker';
 import { classifyHttpStatus, FailureKind } from '@/seed/types/failure-kind';
+import { logger } from '@/seed/utils/logger-utility';
+import { downloadAndStore } from '@/land/video/storage/video-storage-service';
 import type { ProbeResult } from '@/tree/byok/provider-probe';
 import { validateHeyGen } from '@/tree/byok/validators/provider-rules';
 import { getReviewById } from '@/tree/first-value/first-value-review-repo';
@@ -405,6 +407,29 @@ function mapHeyGenPollErrorResponse(err: unknown): NextResponse {
   return jsonPrivate({ code: 'HEYGEN_POLL_FAILED', error: 'Unable to poll HeyGen status right now' }, 502);
 }
 
+async function mirrorPilotVideoBestEffort(
+  safeMediaUrl: string,
+  orgId: string,
+  userId: string,
+  exportId: string,
+): Promise<string> {
+  try {
+    const stored = await downloadAndStore(
+      safeMediaUrl,
+      exportId,
+      `pilot/${orgId}/${userId}/${exportId}.mp4`,
+    );
+    return stored.permanentUrl || safeMediaUrl;
+  } catch (mirrorErr) {
+    logger.error(
+      '[FirstValuePilot] Best-effort R2 mirror failed — falling back to validated HeyGen URL',
+      mirrorErr instanceof Error ? mirrorErr : undefined,
+      { exportId, orgId, userId },
+    );
+    return safeMediaUrl;
+  }
+}
+
 export async function handlePollHeyGenMp4(
   d1: D1Database,
   user: PilotLiveUser,
@@ -438,12 +463,18 @@ export async function handlePollHeyGenMp4(
     });
     if (statusRes.status === 'completed' && statusRes.mediaUrl) {
       const safeMediaUrl = assertSafeHeyGenMediaUrl(statusRes.mediaUrl).toString();
+      const persistedVideoUrl = await mirrorPilotVideoBestEffort(
+        safeMediaUrl,
+        payload.orgId,
+        user.id,
+        target.id,
+      );
       const updated = await updatePilotMp4ExportStatus(d1, {
         id: target.id,
         orgId: payload.orgId,
         userId: user.id,
         status: 'completed',
-        providerVideoUrl: safeMediaUrl,
+        providerVideoUrl: persistedVideoUrl,
         durationSec: statusRes.durationSec ?? null,
         nowIso,
       });

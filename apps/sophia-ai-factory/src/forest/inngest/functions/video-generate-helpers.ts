@@ -19,6 +19,7 @@ import { getVideoBucket } from '@/land/video/storage/r2-binding';
 import { CheckpointService } from '@/forest/pipeline';
 import {
   uploadBufferWithBucketGetter,
+  streamToR2WithBucketGetter,
   downloadToBuffer,
 } from './video-generate-storage';
 
@@ -89,18 +90,22 @@ export async function writeStageCheckpoint(
   }
 }
 
-// ── Client Factories ──────────────────────────────────────────────────────
+// ── Client Factories (Strict BYOK — F14: no operator env fallbacks) ───────
 
-export function getWanClient(): WanVideoClient {
-  const apiKey = process.env.WAN_API_KEY;
-  if (!apiKey) throw new Error('[videoGenerate] WAN_API_KEY not configured');
-  return new WanVideoClient({ apiKey });
+export function getWanClient(apiKey?: string): WanVideoClient {
+  const trimmed = apiKey?.trim();
+  if (!trimmed) {
+    throw new Error('[videoGenerate] BYOK_REQUIRED: Wan API key must be provided by customer BYOK');
+  }
+  return new WanVideoClient({ apiKey: trimmed });
 }
 
-export function getFishSpeechClient(): FishSpeechClient {
-  const apiKey = process.env.FISH_SPEECH_API_KEY;
-  if (!apiKey) throw new Error('[videoGenerate] FISH_SPEECH_API_KEY not configured');
-  return new FishSpeechClient({ apiKey });
+export function getFishSpeechClient(apiKey?: string): FishSpeechClient {
+  const trimmed = apiKey?.trim();
+  if (!trimmed) {
+    throw new Error('[videoGenerate] BYOK_REQUIRED: Fish Speech API key must be provided by customer BYOK');
+  }
+  return new FishSpeechClient({ apiKey: trimmed });
 }
 
 // ── R2 Upload ─────────────────────────────────────────────────────────────
@@ -111,4 +116,12 @@ export async function uploadBufferToR2(
   contentType: string,
 ): Promise<void> {
   return uploadBufferWithBucketGetter(getVideoBucket, key, data, contentType);
+}
+
+export async function streamUrlToVideoBucket(
+  url: string,
+  key: string,
+  contentType: string,
+): Promise<void> {
+  return streamToR2WithBucketGetter(getVideoBucket, url, key, contentType);
 }

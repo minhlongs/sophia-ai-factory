@@ -131,16 +131,14 @@ describe('video generation helpers', () => {
     });
   });
 
-  it('requires provider keys and creates clients with their configured key', () => {
-    expect(getWanClient()).toBeDefined();
-    expect(getFishSpeechClient()).toBeDefined();
-    expect(mocks.wanClientCreated).toHaveBeenCalledWith({ apiKey: 'wan-test-key' });
-    expect(mocks.fishSpeechClientCreated).toHaveBeenCalledWith({ apiKey: 'fish-test-key' });
+  it('requires explicit BYOK provider keys and rejects operator env fallback (F14)', () => {
+    expect(getWanClient('wan-byok-key')).toBeDefined();
+    expect(getFishSpeechClient('fish-byok-key')).toBeDefined();
+    expect(mocks.wanClientCreated).toHaveBeenCalledWith({ apiKey: 'wan-byok-key' });
+    expect(mocks.fishSpeechClientCreated).toHaveBeenCalledWith({ apiKey: 'fish-byok-key' });
 
-    delete process.env.WAN_API_KEY;
-    delete process.env.FISH_SPEECH_API_KEY;
-    expect(() => getWanClient()).toThrow('WAN_API_KEY not configured');
-    expect(() => getFishSpeechClient()).toThrow('FISH_SPEECH_API_KEY not configured');
+    expect(() => getWanClient()).toThrow('BYOK_REQUIRED');
+    expect(() => getFishSpeechClient()).toThrow('BYOK_REQUIRED');
   });
 
   it('skips an R2 upload when the video bucket is unavailable', async () => {

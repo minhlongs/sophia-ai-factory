@@ -1,10 +1,16 @@
 import { Tier } from "@/seed/types";
 import type { ScriptOutput } from "./script-prompt-builders";
 
+/** Verified HeyGen v2 default public avatar and voice IDs (matching pilot-heygen-byok-client). */
+export const DEFAULT_HEYGEN_AVATAR_ID = 'Anna_public_3_20240108';
+export const DEFAULT_HEYGEN_VOICE_ID = '2d5b0e6cf36f460aa7fc47e3eee4ba54';
+
 interface GenerateVideoInput {
   script: ScriptOutput;
   tier: Tier;
   userId?: string;
+  avatarId?: string;
+  voiceId?: string;
 }
 
 interface VideoOutput {
@@ -37,8 +43,8 @@ export async function startVideoGeneration(
 
   const fullNarration = script.scenes.map(s => s.narration).join(' ');
 
-  const avatarId = 'default_avatar_001';
-  const voiceId = 'en-US-1';
+  const avatarId = input.avatarId?.trim() || DEFAULT_HEYGEN_AVATAR_ID;
+  const voiceId = input.voiceId?.trim() || DEFAULT_HEYGEN_VOICE_ID;
 
   return await videoService.createVideo({
     avatarId,

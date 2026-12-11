@@ -6,6 +6,7 @@
 import { getVideoBucket } from '@/land/video/storage/r2-binding';
 import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
+import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
 import { classifyError } from '@/seed/types/failure-kind';
 import { submitCloudconvertJob, pollCloudconvertJob } from './cloudconvert-client';
 import type { MuxVideoAudioParams, MuxVideoAudioResult } from './types';
@@ -33,37 +34,45 @@ async function checkExistingObject(outputKey: string): Promise<string | null> {
   return null;
 }
 
-/** Download a URL and upload to R2. Returns the public URL. */
+/** Stream a validated HTTPS URL directly to R2. Returns the public URL. */
 async function downloadAndUploadToR2(
   downloadUrl: string,
   outputKey: string,
 ): Promise<{ url: string; durationMs: number }> {
+  assertSafePublicHttpsUrl(downloadUrl);
+
+  const ref = await getVideoBucket();
+  if (!ref) {
+    logger.warn('[FFmpegMuxer] VIDEO_BUCKET unavailable — returning Cloudconvert temp URL', { outputKey });
+    return { url: downloadUrl, durationMs: 0 };
+  }
+
   if (!shouldAllowRequest('ffmpeg')) {
     throw new Error('[FFmpegMuxer] Circuit breaker open for ffmpeg — too many failures');
   }
 
   try {
-    const fetchRes = await fetch(downloadUrl);
+    const fetchRes = await fetch(downloadUrl, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(60_000),
+    });
     if (!fetchRes.ok) {
+      await fetchRes.body?.cancel().catch(() => undefined);
       throw new Error(`[FFmpegMuxer] Failed to download muxed mp4: ${fetchRes.status}`);
     }
-    recordSuccess('ffmpeg');
-    const buffer = await fetchRes.arrayBuffer();
-
-    const ref = await getVideoBucket();
-    if (ref) {
-      await ref.bucket.put(outputKey, buffer, {
-        httpMetadata: {
-          contentType: 'video/mp4',
-          cacheControl: 'public, max-age=31536000, immutable',
-        },
-      });
-      logger.info('[FFmpegMuxer] Muxed mp4 uploaded to R2', { outputKey, bytes: buffer.byteLength });
-      return { url: buildPublicUrl(ref, outputKey), durationMs: 0 };
+    if (!fetchRes.body) {
+      throw new Error('[FFmpegMuxer] Empty response stream when downloading muxed mp4');
     }
 
-    logger.warn('[FFmpegMuxer] VIDEO_BUCKET unavailable — returning Cloudconvert temp URL', { outputKey });
-    return { url: downloadUrl, durationMs: 0 };
+    await ref.bucket.put(outputKey, fetchRes.body, {
+      httpMetadata: {
+        contentType: 'video/mp4',
+        cacheControl: 'public, max-age=31536000, immutable',
+      },
+    });
+    recordSuccess('ffmpeg');
+    logger.info('[FFmpegMuxer] Muxed mp4 streamed to R2', { outputKey });
+    return { url: buildPublicUrl(ref, outputKey), durationMs: 0 };
   } catch (err) {
     const kind = classifyError(err);
     recordFailure('ffmpeg', kind);
@@ -72,11 +81,8 @@ async function downloadAndUploadToR2(
 }
 
 /**
- * Mux a video track + audio track into a single MP4 via Cloudconvert.
- * Uploads the result to R2 and returns the public URL.
- *
- * When CLOUDCONVERT_API_KEY is absent, an error is thrown — the pipeline
- * must not silently produce a stub MP4 that downstream steps would treat as real.
+ * Mux a video track + audio track into a single MP4 via Cloudconvert using
+ * customer BYOK key (F14: no operator CLOUDCONVERT_API_KEY env fallback).
  */
 export async function muxVideoAudio(
   params: MuxVideoAudioParams,
@@ -89,14 +95,14 @@ export async function muxVideoAudio(
     return { url: existingUrl, durationMs: 0 };
   }
 
-  const apiKey = process.env.CLOUDCONVERT_API_KEY;
+  const apiKey = params.apiKey?.trim();
 
   if (!apiKey) {
     logger.error(
-      '[FFmpegMuxer] CLOUDCONVERT_API_KEY not set — cannot mux audio/video',
+      '[FFmpegMuxer] BYOK_REQUIRED: CloudConvert BYOK key not provided — cannot mux audio/video',
       { outputKey },
     );
-    throw new Error('[FFmpegMuxer] CLOUDCONVERT_API_KEY is required for audio/video muxing. Pipeline cannot proceed without it.');
+    throw new Error('[FFmpegMuxer] BYOK_REQUIRED: CloudConvert BYOK API key is required for audio/video muxing.');
   }
 
   logger.info('[FFmpegMuxer] Submitting Cloudconvert mux job', { outputKey });

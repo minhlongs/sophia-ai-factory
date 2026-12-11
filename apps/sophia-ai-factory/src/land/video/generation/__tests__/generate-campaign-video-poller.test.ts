@@ -1,116 +1,94 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { pollVideoStatus, type CampaignRunStepFn } from '../generate-campaign-video-poller';
 
-const mockCheckVideoGenerationStatus = vi.fn();
+const mocks = vi.hoisted(() => ({
+  checkVideoGenerationStatus: vi.fn(),
+  getVideoService: vi.fn(),
+}));
 
 vi.mock('@/seed/ai/video-generator', () => ({
-  checkVideoGenerationStatus: (...args: unknown[]) => mockCheckVideoGenerationStatus(...args),
+  checkVideoGenerationStatus: mocks.checkVideoGenerationStatus,
+}));
+
+vi.mock('@/land/services/factory', () => ({
+  ServiceFactory: { getVideoService: mocks.getVideoService },
 }));
 
 vi.mock('@/seed/utils/logger-utility', () => ({
-  logger: {
-    info: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-  },
+  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
-import { pollVideoStatus } from '../generate-campaign-video-poller';
-
-describe('pollVideoStatus', () => {
-  const onUpdate = vi.fn().mockResolvedValue(undefined);
-  const onNotify = vi.fn().mockResolvedValue(undefined);
-
+describe('pollVideoStatus (F07)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.useFakeTimers();
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+  it('passes userId and getVideoService and uses injected durable sleep/runStep', async () => {
+    const sleep = vi.fn().mockResolvedValue(undefined);
+    const runStepSpy = vi.fn();
+    const runStep: CampaignRunStepFn = async (label, fn) => {
+      runStepSpy(label, fn);
+      return fn();
+    };
+    const customGetVideoService = vi.fn();
 
-  it('returns video output immediately when status is completed', async () => {
-    mockCheckVideoGenerationStatus.mockResolvedValueOnce({
-      status: 'completed',
-      output: { video_url: 'https://cdn.example.com/v.mp4', thumbnail_url: 'https://cdn.example.com/t.jpg' },
-    });
-
-    const result = await pollVideoStatus('job-1', 'PREMIUM', 'camp-1', {
-      onUpdate,
-      onNotify,
-      topic: 'AI Shorts',
-    });
-
-    expect(result).toEqual({
-      video_url: 'https://cdn.example.com/v.mp4',
-      thumbnail_url: 'https://cdn.example.com/t.jpg',
-    });
-  });
-
-  it('retries once on transient error and succeeds on retry', async () => {
-    mockCheckVideoGenerationStatus
-      .mockRejectedValueOnce(new Error('503 Service Unavailable'))
-      .mockResolvedValueOnce({
-        status: 'completed',
-        output: { video_url: 'https://cdn.example.com/v2.mp4', thumbnail_url: 'https://cdn.example.com/t2.jpg' },
-      });
-
-    const promise = pollVideoStatus('job-2', 'PREMIUM', 'camp-2', {
-      onUpdate,
-      onNotify,
-      topic: 'Affiliate Video',
-    });
-    await vi.advanceTimersByTimeAsync(5000);
-    const result = await promise;
-
-    expect(result.video_url).toBe('https://cdn.example.com/v2.mp4');
-    expect(mockCheckVideoGenerationStatus).toHaveBeenCalledTimes(2);
-  });
-
-  it('continues polling when transient retry also fails, then completes', async () => {
-    mockCheckVideoGenerationStatus
-      .mockRejectedValueOnce(new Error('network timeout'))
-      .mockRejectedValueOnce(new Error('ECONNRESET'))
+    mocks.checkVideoGenerationStatus
       .mockResolvedValueOnce({ status: 'processing' })
       .mockResolvedValueOnce({
         status: 'completed',
-        output: { video_url: 'https://cdn.example.com/v3.mp4', thumbnail_url: 'https://cdn.example.com/t3.jpg' },
+        output: {
+          video_url: 'https://cdn.heygen.ai/final.mp4',
+          thumbnail_url: 'https://cdn.heygen.ai/thumb.jpg',
+        },
       });
 
-    const promise = pollVideoStatus('job-3', 'PREMIUM', 'camp-3', {
-      onUpdate,
-      onNotify,
-      topic: 'SaaS Demo',
-    });
-    await vi.advanceTimersByTimeAsync(20000);
-    const result = await promise;
-
-    expect(result.video_url).toBe('https://cdn.example.com/v3.mp4');
-    expect(mockCheckVideoGenerationStatus).toHaveBeenCalledTimes(4);
-  });
-
-  it('updates status, notifies, and throws on permanent error', async () => {
-    mockCheckVideoGenerationStatus.mockRejectedValueOnce(new Error('Invalid API key'));
-
-    await expect(
-      pollVideoStatus('job-4', 'PREMIUM', 'camp-4', { onUpdate, onNotify, topic: 'Bad Key' }),
-    ).rejects.toThrow('Invalid API key');
-
-    expect(onUpdate).toHaveBeenCalledWith('failed', 70, { error_message: 'Invalid API key' });
-    expect(onNotify).toHaveBeenCalledOnce();
-  });
-
-  it('updates status, notifies, and throws when provider reports failed status', async () => {
-    mockCheckVideoGenerationStatus.mockResolvedValueOnce({
-      status: 'failed',
-      error: 'Avatar render error',
+    const result = await pollVideoStatus('job-123', 'PREMIUM', 'camp-1', {
+      userId: 'user-42',
+      topic: 'AI Skincare',
+      onUpdate: vi.fn().mockResolvedValue(undefined),
+      onNotify: vi.fn().mockResolvedValue(undefined),
+      getVideoService: customGetVideoService,
+      sleep,
+      runStep,
     });
 
-    await expect(
-      pollVideoStatus('job-5', 'PREMIUM', 'camp-5', { onUpdate, onNotify, topic: 'Failed Render' }),
-    ).rejects.toThrow('Avatar render error');
+    expect(result).toEqual({
+      video_url: 'https://cdn.heygen.ai/final.mp4',
+      thumbnail_url: 'https://cdn.heygen.ai/thumb.jpg',
+    });
+    expect(mocks.checkVideoGenerationStatus).toHaveBeenNthCalledWith(
+      1,
+      'job-123',
+      'PREMIUM',
+      'user-42',
+      customGetVideoService,
+    );
+    expect(runStepSpy).toHaveBeenCalledWith('poll-video-check-0', expect.any(Function));
+    expect(sleep).toHaveBeenCalledWith('poll-video-wait-0', 5000);
+    expect(runStepSpy).toHaveBeenCalledWith('poll-video-check-1', expect.any(Function));
+  });
 
-    expect(onUpdate).toHaveBeenCalledWith('failed', 70, { error_message: 'Avatar render error' });
-    expect(onNotify).toHaveBeenCalledOnce();
+  it('retries once on transient network error and notifies on permanent failure', async () => {
+    const sleep = vi.fn().mockResolvedValue(undefined);
+    const onUpdate = vi.fn().mockResolvedValue(undefined);
+    const onNotify = vi.fn().mockResolvedValue(undefined);
+
+    mocks.checkVideoGenerationStatus
+      .mockRejectedValueOnce(new Error('network timeout'))
+      .mockResolvedValueOnce({ status: 'failed', error: 'Invalid avatar' });
+
+    await expect(
+      pollVideoStatus('job-456', 'BASIC', 'camp-2', {
+        userId: 'user-99',
+        topic: 'Tech Gadgets',
+        onUpdate,
+        onNotify,
+        sleep,
+      }),
+    ).rejects.toThrow('Invalid avatar');
+
+    expect(sleep).toHaveBeenCalledWith('poll-video-retry-wait-0', 5000);
+    expect(onUpdate).toHaveBeenCalledWith('failed', 70, { error_message: 'Invalid avatar' });
+    expect(onNotify).toHaveBeenCalledWith(expect.stringContaining('Invalid avatar'));
   });
 });

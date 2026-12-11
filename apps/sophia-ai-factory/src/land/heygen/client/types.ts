@@ -1,4 +1,5 @@
 export const HEYGEN_API_URL = "https://api.heygen.com/v2";
+export const HEYGEN_V1_STATUS_URL = "https://api.heygen.com/v1/video_status.get";
 
 export interface HeyGenAvatar {
   avatar_id: string;
@@ -19,6 +20,7 @@ export interface HeyGenVideoStatus {
   status: "processing" | "completed" | "failed" | "pending";
   video_url?: string;
   thumbnail_url?: string;
+  duration?: number;
   error?: string;
   id: string;
 }
@@ -28,7 +30,8 @@ export interface HeyGenVideoStatusResponse {
     status?: HeyGenVideoStatus['status'];
     video_url?: string;
     thumbnail_url?: string;
-    error?: { message?: string };
+    duration?: number;
+    error?: string | { message?: string };
   };
 }
 

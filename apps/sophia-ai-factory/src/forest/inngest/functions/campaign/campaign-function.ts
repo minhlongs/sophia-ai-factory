@@ -95,9 +95,19 @@ export const generateCampaign = inngest.createFunction(
         runStartVideo({ campaignId, userId, tier, resume, resumeFrom, script: script as unknown as ScriptOutput, updateStatus, notifyUser, notifyRefundRequired, notifyProviderError }),
       stepOpts);
 
-      const videoAssets = await runStepSafely(step, 'poll-video-status', async () =>
-        runPollVideo({ campaignId, userId, tier, resume, resumeFrom, videoJobId, topic, updateStatus, notifyUser }),
-      stepOpts);
+      const videoAssets = await runPollVideo({
+        campaignId,
+        userId,
+        tier,
+        resume,
+        resumeFrom,
+        videoJobId,
+        topic,
+        updateStatus,
+        notifyUser,
+        sleep: (label, ms) => step.sleep(label, `${Math.ceil(ms / 1000)}s`),
+        runStep: <T>(label: string, fn: () => Promise<T>) => step.run(label, fn) as Promise<T>,
+      });
 
       await runStepSafely(step, 'checkpoint-video-ready', async () => {
         await resumeEngine.checkpoint(campaignId, 'poll-video-status', { video_url: videoAssets.video_url, thumbnail_url: videoAssets.thumbnail_url });

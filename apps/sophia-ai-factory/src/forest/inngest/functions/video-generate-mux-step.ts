@@ -21,8 +21,7 @@ import {
 import {
   writeStageCheckpoint,
   getVideoBucket,
-  uploadBufferToR2,
-  downloadToBuffer,
+  streamUrlToVideoBucket,
 } from './video-generate-helpers';
 
 export async function isMissionAlreadyProcessed(missionId: string): Promise<boolean> {
@@ -71,9 +70,8 @@ export async function downloadAndUploadVideoStep(
   finalVideoUrl: string,
   videoR2Key: string,
 ): Promise<void> {
-  const videoBuffer = await downloadToBuffer(finalVideoUrl);
-  await uploadBufferToR2(videoR2Key, videoBuffer, 'video/mp4');
-  logger.info('[videoGenerate] Video uploaded to R2', { videoR2Key });
+  await streamUrlToVideoBucket(finalVideoUrl, videoR2Key, 'video/mp4');
+  logger.info('[videoGenerate] Video streamed to R2', { videoR2Key });
 }
 
 export async function resolveMuxContext(

@@ -15,7 +15,7 @@ import { buildProviderPool } from '@/forest/quota/provider-pool';
 import { synthesizeWithKokoroOrByok } from '@/tree/video/audio/kokoro-tts-adapter';
 import {
   emitProgress, writeStageCheckpoint,
-  getFishSpeechClient, getVideoBucket,
+  getVideoBucket,
   uploadBufferToR2, downloadToBuffer,
 } from './video-generate-helpers';
 
@@ -147,16 +147,18 @@ export async function executeTtsStep(params: TtsStepParams): Promise<TtsStepResu
     if (kokoroRes) return kokoroRes;
   }
 
-  const ttsClient = getFishSpeechClient();
-  const { audioUrl, durationSec } = await ttsClient.generateSpeech({ text: voiceoverText });
-  const audioBuffer = await downloadToBuffer(audioUrl);
-  await uploadBufferToR2(audioR2Key, audioBuffer, 'audio/mpeg');
-
-  logger.info('[videoGenerate] Audio uploaded to R2', {
+  // F14 Strict BYOK fail-closed: never fall back to operator-funded Fish Speech.
+  logger.warn('[videoGenerate] BYOK_REQUIRED: No customer TTS provider available', {
     audioR2Key,
-    durationSec,
     strategy: routingStrategy,
-    ttsProvider: ttsDecision?.provider ?? 'fish-speech',
+    selectedProvider: ttsDecision?.provider ?? 'none',
   });
-  return { durationSec, ttsProvider: 'fish-speech' };
+  await emitProgress(
+    params.missionId,
+    'error',
+    0,
+    'Cần cấu hình khóa BYOK ElevenLabs / ElevenLabs BYOK key required for TTS synthesis',
+  );
+  await writeStageCheckpoint(params.missionId, 'generate_tts', 'failed', params.tenantId, {}, 'BYOK_REQUIRED');
+  throw new ByokLookupFailedError('TTS', 'REQUIRED');
 }

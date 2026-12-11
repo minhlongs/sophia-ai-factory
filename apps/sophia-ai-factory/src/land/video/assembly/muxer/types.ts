@@ -10,6 +10,8 @@ export interface MuxVideoAudioParams {
   audioUrl: string;
   /** R2 object key for the muxed output, e.g. "videos/{missionId}.mp4". */
   outputKey: string;
+  /** Customer BYOK CloudConvert API key (F14: no operator env fallback). */
+  apiKey?: string;
 }
 
 export interface MuxVideoAudioResult {

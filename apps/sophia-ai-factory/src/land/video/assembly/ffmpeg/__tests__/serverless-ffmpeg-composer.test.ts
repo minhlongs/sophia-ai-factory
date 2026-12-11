@@ -1,0 +1,145 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { composeServerlessVideo } from '../serverless-ffmpeg-composer';
+import { muxVideoAudio } from '../../muxer/ffmpeg-muxer-service';
+import { streamUrlToR2 } from '@/land/video/storage/video-storage-service';
+
+const mocks = vi.hoisted(() => ({
+  getVideoBucket: vi.fn(),
+  recordCost: vi.fn().mockResolvedValue(undefined),
+  shouldAllowRequest: vi.fn().mockReturnValue(true),
+  recordSuccess: vi.fn(),
+  recordFailure: vi.fn(),
+}));
+
+vi.mock('@/land/video/storage/r2-binding', () => ({
+  getVideoBucket: mocks.getVideoBucket,
+  tenantScopedKey: (tenantId: string, jobId: string, stage: string) =>
+    `tenants/${tenantId}/videos/${jobId}/${stage}`,
+}));
+
+vi.mock('@/land/video/templates/cost-ledger', () => ({
+  recordCost: mocks.recordCost,
+}));
+
+vi.mock('@/seed/security/circuit-breaker', () => ({
+  shouldAllowRequest: mocks.shouldAllowRequest,
+  recordSuccess: mocks.recordSuccess,
+  recordFailure: mocks.recordFailure,
+}));
+
+vi.mock('@/seed/utils/logger-utility', () => ({
+  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+}));
+
+describe('composeServerlessVideo (F10) & streamUrlToR2 (F04-gen) & muxVideoAudio (F14)', () => {
+  const putMock = vi.fn();
+  const headMock = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.shouldAllowRequest.mockReturnValue(true);
+    putMock.mockResolvedValue({ size: 250_000 });
+    headMock.mockResolvedValue(null);
+    mocks.getVideoBucket.mockResolvedValue({
+      bucket: { put: putMock, head: headMock },
+      publicBaseUrl: 'https://cdn.sophia.example.com',
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete process.env.CLOUDCONVERT_API_KEY;
+  });
+
+  it('resolves HTTPS URLs, polls fal.ai queue until COMPLETED, and streams real MP4 to R2', async () => {
+    const fetchMock = vi
+      .fn()
+      // 1. POST queue.fal.run submit -> queue receipt
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            request_id: 'fal-req-1',
+            status: 'IN_QUEUE',
+            status_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/fal-req-1/status',
+            response_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/fal-req-1',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      // 2. GET status_url -> COMPLETED
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: 'COMPLETED' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+      // 3. GET response_url -> final video_url
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ video: { url: 'https://fal.media/files/composed-final.mp4' } }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      // 4. GET composed-final.mp4 -> ReadableStream
+      .mockResolvedValueOnce(
+        new Response(new Uint8Array(250_000), {
+          status: 200,
+          headers: { 'Content-Type': 'video/mp4', 'Content-Length': '250000' },
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await composeServerlessVideo(
+      {
+        jobId: 'job-1',
+        tenantId: 'tenant-1',
+        visualR2Key: 'video-jobs/job-1/video.mp4',
+        audioR2Key: 'video-jobs/job-1/audio.mp3',
+        watermark: { text: 'Sophia' },
+      },
+      'fal-byok-key',
+    );
+
+    expect(result).toEqual({
+      finalR2Key: 'tenants/tenant-1/videos/job-1/final.mp4',
+      costUsd: 0.01,
+      degraded: false,
+    });
+
+    // Verify submit body used resolved public HTTPS URLs (not raw R2 keys)
+    const submitInit = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    const submitBody = JSON.parse(String(submitInit.body)) as Record<string, string>;
+    expect(submitBody.visual_url).toBe('https://cdn.sophia.example.com/video-jobs/job-1/video.mp4');
+    expect(submitBody.audio_url).toBe('https://cdn.sophia.example.com/video-jobs/job-1/audio.mp3');
+
+    // Verify R2 put received a ReadableStream (not an ArrayBuffer of JSON queue bytes)
+    expect(putMock).toHaveBeenCalledTimes(1);
+    const [, streamArg] = putMock.mock.calls[0] as [string, unknown];
+    expect(streamArg).toBeInstanceOf(ReadableStream);
+  });
+
+  it('rejects private/loopback URLs via SSRF guard in streamUrlToR2 (F04-gen)', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      streamUrlToR2({
+        url: 'https://169.254.169.254/latest/meta-data',
+        r2Key: 'videos/ssrf.mp4',
+      }),
+    ).rejects.toThrow('SSRF_BLOCKED');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('fails closed with BYOK_REQUIRED in muxVideoAudio even when CLOUDCONVERT_API_KEY env is set (F14)', async () => {
+    process.env.CLOUDCONVERT_API_KEY = 'operator-secret-key';
+
+    await expect(
+      muxVideoAudio({
+        videoUrl: 'https://cdn.sophia.example.com/v.mp4',
+        audioUrl: 'https://cdn.sophia.example.com/a.mp3',
+        outputKey: 'video-jobs/m1/final.mp4',
+      }),
+    ).rejects.toThrow('BYOK_REQUIRED');
+  });
+});

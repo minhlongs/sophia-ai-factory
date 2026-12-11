@@ -15,12 +15,26 @@ export interface PollVideoParams {
   topic: string;
   updateStatus: StatusUpdater;
   notifyUser: UserNotifier;
+  sleep?: (label: string, ms: number) => Promise<void>;
+  runStep?: <T>(label: string, fn: () => Promise<T>) => Promise<T>;
 }
 
 export async function runPollVideo(
   params: PollVideoParams,
 ): Promise<{ video_url: string; thumbnail_url: string }> {
-  const { campaignId, userId, tier, resume, resumeFrom, videoJobId, topic, updateStatus, notifyUser } = params;
+  const {
+    campaignId,
+    userId,
+    tier,
+    resume,
+    resumeFrom,
+    videoJobId,
+    topic,
+    updateStatus,
+    notifyUser,
+    sleep,
+    runStep,
+  } = params;
   if (resume && resumeFrom === 'finalize') {
     const db = createServerClient();
     const { data: campaign } = await db
@@ -38,6 +52,9 @@ export async function runPollVideo(
     onUpdate: updateStatus,
     onNotify: notifyUser,
     topic,
+    userId,
+    sleep,
+    runStep,
   });
 
   void captureServer({

@@ -13,10 +13,12 @@ import {
   emitProgress, writeStageCheckpoint,
   POLL_MAX_ATTEMPTS,
 } from './video-generate-helpers';
-import { pollHeyGenVideo, pollDidVideo } from './video-generate-visual';
+import { pollHeyGenVideo, pollDidVideo, type RunStepFn } from './video-generate-visual';
 
 /** Sleep function type: (label, ms) → Promise<void> */
 type SleepFn = (label: string, ms: number) => Promise<void>;
+
+const defaultRunStep: RunStepFn = (_label, fn) => fn();
 
 /** Authorized spend grant required before any billable provider submission. */
 export interface VisualSpendGrant {
@@ -33,6 +35,8 @@ export interface VisualStepParams {
   prompt: string;
   routingStrategy: string;
   sleep: SleepFn;
+  /** Durable step runner (Inngest step.run) so submit/poll stay top-level alongside step.sleep (F09). */
+  runStep?: RunStepFn;
   /** Spend grant — required before any billable provider call. Fail closed if missing/invalid. */
   spendGrant?: VisualSpendGrant;
 }
@@ -169,12 +173,13 @@ async function pollSelectedProvider(
   missionId: string,
   tenantId: string,
   sleep: SleepFn,
+  runStep: RunStepFn,
 ): Promise<string> {
   let finalVideoUrl: string | undefined;
 
   if (provider === 'heygen') {
     try {
-      const result = await pollHeyGenVideo(userId, prompt, missionId, sleep);
+      const result = await pollHeyGenVideo(userId, prompt, missionId, sleep, runStep);
       if (result.videoUrl) finalVideoUrl = result.videoUrl;
     } catch (err) {
       await failClosedProviderError(missionId, tenantId, 'heygen', 'HEYGEN_FAILED', err);
@@ -183,7 +188,7 @@ async function pollSelectedProvider(
 
   if (!finalVideoUrl && provider === 'd-id') {
     try {
-      const result = await pollDidVideo(userId, prompt, sleep);
+      const result = await pollDidVideo(userId, prompt, sleep, runStep);
       if (result.videoUrl) finalVideoUrl = result.videoUrl;
     } catch (err) {
       await failClosedProviderError(missionId, tenantId, 'd-id', 'DID_FAILED', err);
@@ -201,38 +206,41 @@ async function pollSelectedProvider(
  * Fail-closed: HeyGen/D-ID (BYOK) only. No Wan 2.1 operator-funded fallback.
  */
 export async function executeVisualStep(params: VisualStepParams): Promise<VisualStepResult> {
-  const { userId, tenantId, missionId, prompt, routingStrategy, sleep, spendGrant } = params;
+  const { userId, tenantId, missionId, prompt, routingStrategy, sleep, runStep = defaultRunStep, spendGrant } = params;
 
-  // Spend authorization gate: no billable provider invocation without a valid grant.
-  requireValidSpendGrant(spendGrant);
+  const selectedVisualProvider = await runStep('select-visual-provider', async () => {
+    // Spend authorization gate: no billable provider invocation without a valid grant.
+    requireValidSpendGrant(spendGrant);
 
-  const visualContext: RoutingContext = { taskType: 'visual', estimatedInputTokens: prompt.length };
-  const visualPool = await buildProviderPool(userId, visualContext);
+    const visualContext: RoutingContext = { taskType: 'visual', estimatedInputTokens: prompt.length };
+    const visualPool = await buildProviderPool(userId, visualContext);
 
-  let selectedVisualProvider: string | undefined;
-  if (visualPool.length > 0) {
-    try {
-      const decision = selectWithStrategy(visualPool, visualContext, routingStrategy);
-      selectedVisualProvider = decision.provider;
-    } catch (err) {
-      if (err instanceof NoProvidersAvailableError) {
-        failNoProvidersAvailable(missionId, tenantId);
-      } else {
-        throw err;
+    let chosen: string | undefined;
+    if (visualPool.length > 0) {
+      try {
+        const decision = selectWithStrategy(visualPool, visualContext, routingStrategy);
+        chosen = decision.provider;
+      } catch (err) {
+        if (err instanceof NoProvidersAvailableError) {
+          failNoProvidersAvailable(missionId, tenantId);
+        } else {
+          throw err;
+        }
       }
+    } else {
+      failNoProvidersAvailable(missionId, tenantId);
     }
-  } else {
-    failNoProvidersAvailable(missionId, tenantId);
-  }
 
-  // Capability compatibility: only heygen and d-id are visual providers.
-  if (!selectedVisualProvider || !VISUAL_PROVIDERS.has(selectedVisualProvider)) {
-    failUnsupportedProvider(missionId, tenantId, selectedVisualProvider);
-  }
+    // Capability compatibility: only heygen and d-id are visual providers.
+    if (!chosen || !VISUAL_PROVIDERS.has(chosen)) {
+      failUnsupportedProvider(missionId, tenantId, chosen);
+    }
 
-  // Credential ownership: verify the requesting user's own BYOK key exists and is readable
-  // before any provider call. Tenant isolation — lookup is scoped by this userId only.
-  await resolveVisualByokKey(userId, selectedVisualProvider);
+    // Credential ownership: verify the requesting user's own BYOK key exists and is readable
+    // before any provider call. Tenant isolation — lookup is scoped by this userId only.
+    await resolveVisualByokKey(userId, chosen);
+    return chosen;
+  });
 
   const finalVideoUrl = await pollSelectedProvider(
     selectedVisualProvider,
@@ -241,6 +249,7 @@ export async function executeVisualStep(params: VisualStepParams): Promise<Visua
     missionId,
     tenantId,
     sleep,
+    runStep,
   );
 
   return { finalVideoUrl, selectedVisualProvider, wanJobId: undefined };

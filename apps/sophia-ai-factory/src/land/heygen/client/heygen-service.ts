@@ -3,6 +3,7 @@ import { getErrorMessage } from '@/seed/utils/to-error';
 import { trackUsage, calculateCredits, startTimer } from '@/tree/usage-metering';
 import { sendHeyGenRequest } from './http-transport';
 import {
+  HEYGEN_V1_STATUS_URL,
   HeyGenAvatar,
   HeyGenVoice,
   HeyGenVideoStatus,
@@ -106,15 +107,20 @@ export class HeyGenClient {
   }
 
   async getVideoStatus(videoId: string): Promise<HeyGenVideoStatus> {
-    const data = await this.request<HeyGenVideoStatusResponse>(`/video/${videoId}`);
+    const data = await this.request<HeyGenVideoStatusResponse>(
+      `${HEYGEN_V1_STATUS_URL}?video_id=${encodeURIComponent(videoId)}`,
+    );
     const status = data.data?.status;
+    const rawError = data.data?.error;
+    const errorMessage = typeof rawError === 'string' ? rawError : rawError?.message;
 
     return {
       id: videoId,
       status: status ?? 'pending',
       video_url: data.data?.video_url,
       thumbnail_url: data.data?.thumbnail_url,
-      error: data.data?.error?.message,
+      ...(typeof data.data?.duration === 'number' ? { duration: data.data.duration } : {}),
+      error: errorMessage,
     };
   }
 }

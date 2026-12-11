@@ -211,7 +211,7 @@ describe('GET /api/heygen/status/[id]', () => {
     );
   });
 
-  it('skips D1 persistence when ownership row is absent', async () => {
+  it('returns 404 and skips D1 persistence when ownership row is absent (F31a)', async () => {
     const { db, updateFn } = makeMockDb({ ownerUserId: null });
     mockCreateServerClient.mockReturnValue(db);
     mockGetVideoService.mockResolvedValue({
@@ -222,8 +222,9 @@ describe('GET /api/heygen/status/[id]', () => {
       params: Promise.resolve({ id: 'job-5' }),
     });
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(404);
     expect(updateFn).not.toHaveBeenCalled();
+    expect(mockGetVideoService).not.toHaveBeenCalled();
   });
 
   it('returns 500 on unhandled service errors (Error and non-Error)', async () => {

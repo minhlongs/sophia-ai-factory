@@ -25,7 +25,7 @@ vi.mock('@/seed/db/client', () => {
     chain.update = vi.fn(() => chain);
     chain.select = vi.fn(() => chain);
     chain.eq = vi.fn(() => chain);
-    chain.maybeSingle = vi.fn(() => Promise.resolve({ data: null, error: null }));
+    chain.maybeSingle = vi.fn(() => Promise.resolve({ data: { user_id: 'user-1' }, error: null }));
     chain.then = (
       onfulfilled: (v: { data: null; error: null }) => unknown
     ) => Promise.resolve({ data: null, error: null }).then(onfulfilled);
@@ -131,7 +131,7 @@ describe('HeyGen API Routes', () => {
 
   describe('GET /api/heygen/status/[id]', () => {
     it('should return status', async () => {
-      const mockStatus = { status: 'completed', video_url: 'http://url' };
+      const mockStatus = { status: 'completed', video_url: 'https://cdn.heygen.ai/video.mp4' };
       mockVideoService.getVideoStatus.mockResolvedValue(mockStatus);
 
       const req = new NextRequest('http://localhost');
@@ -141,7 +141,13 @@ describe('HeyGen API Routes', () => {
       const data = await response.json();
 
       expect(response.status).toBe(200);
-      expect(data).toEqual({ status: 'completed', video_url: 'http://url', thumbnail_url: null, duration_sec: null, error: null });
+      expect(data).toEqual({
+        status: 'completed',
+        video_url: 'https://cdn.heygen.ai/video.mp4',
+        thumbnail_url: null,
+        duration_sec: null,
+        error: null,
+      });
       expect(mockVideoService.getVideoStatus).toHaveBeenCalledWith('vid_123');
     });
 
