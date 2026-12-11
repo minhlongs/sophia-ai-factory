@@ -12,9 +12,14 @@ export async function sendHeyGenRequest<T>(
     throw new Error('Circuit breaker open for HeyGen — too many failures');
   }
 
+  const targetUrl = endpoint.startsWith('https://api.heygen.com/')
+    ? endpoint
+    : `${HEYGEN_API_URL}${endpoint}`;
+
   try {
-    const response = await fetch(`${HEYGEN_API_URL}${endpoint}`, {
+    const response = await fetch(targetUrl, {
       ...options,
+      redirect: 'error',
       headers: {
         'X-Api-Key': apiKey,
         'Content-Type': 'application/json',

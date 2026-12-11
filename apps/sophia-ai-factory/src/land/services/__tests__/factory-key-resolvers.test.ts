@@ -46,7 +46,7 @@ describe('factory-key-resolvers — fail-closed credential gate', () => {
       expect(mockLookupUserApiKey).toHaveBeenCalledWith('usr_1', 'heygen')
     })
 
-    it('falls back to the env key when the customer has no stored key', async () => {
+    it('fails closed with BYOK_REQUIRED when customer has no stored key even if env key is set (F14)', async () => {
       vi.stubEnv('NODE_ENV', 'production')
       vi.stubEnv('BYOK_ENABLED', '1')
       vi.stubEnv('HEYGEN_API_KEY', 'heygen-env-key')
@@ -54,13 +54,11 @@ describe('factory-key-resolvers — fail-closed credential gate', () => {
 
       const { resolveHeygenKey } = await import('../factory-key-resolvers')
 
-      // Not-configured is the one legitimate fallback: the customer explicitly
-      // never added a key, so platform credit is the intended payer.
-      await expect(resolveHeygenKey('usr_1')).resolves.toBe('heygen-env-key')
+      await expect(resolveHeygenKey('usr_1')).rejects.toThrow('BYOK_REQUIRED:heygen')
     })
 
     it.each(['STORE_UNAVAILABLE', 'DECRYPT_FAILED', 'KEY_VERSION_UNSUPPORTED'] as const)(
-      'returns null instead of the env key on %s, so platform credit is never spent by guess',
+      'fails closed with BYOK_REQUIRED instead of the env key on %s',
       async (status) => {
         vi.stubEnv('NODE_ENV', 'production')
         vi.stubEnv('BYOK_ENABLED', '1')
@@ -69,7 +67,7 @@ describe('factory-key-resolvers — fail-closed credential gate', () => {
 
         const { resolveHeygenKey } = await import('../factory-key-resolvers')
 
-        await expect(resolveHeygenKey('usr_1')).resolves.toBeNull()
+        await expect(resolveHeygenKey('usr_1')).rejects.toThrow('BYOK_REQUIRED:heygen')
       },
     )
   })
@@ -86,7 +84,7 @@ describe('factory-key-resolvers — fail-closed credential gate', () => {
       expect(mockLookupUserApiKey).toHaveBeenCalledWith('usr_1', 'replicate')
     })
 
-    it('returns null on a store outage rather than billing the platform key', async () => {
+    it('fails closed with BYOK_REQUIRED on a store outage rather than billing the platform key', async () => {
       vi.stubEnv('NODE_ENV', 'production')
       vi.stubEnv('BYOK_ENABLED', '1')
       vi.stubEnv('REPLICATE_API_TOKEN', 'replicate-env-token')
@@ -94,7 +92,7 @@ describe('factory-key-resolvers — fail-closed credential gate', () => {
 
       const { resolveReplicateKey } = await import('../factory-key-resolvers')
 
-      await expect(resolveReplicateKey('usr_1')).resolves.toBeNull()
+      await expect(resolveReplicateKey('usr_1')).rejects.toThrow('BYOK_REQUIRED:replicate')
     })
   })
 
@@ -111,26 +109,28 @@ describe('factory-key-resolvers — fail-closed credential gate', () => {
       expect(mockLookupUserApiKey).toHaveBeenCalledWith('usr_1', 'openrouter')
     })
 
-    it('falls back to env when the provider is simply not configured', async () => {
+    it('fails closed with BYOK_REQUIRED when customer provider key is not configured (F14)', async () => {
       vi.stubEnv('NODE_ENV', 'production')
       vi.stubEnv('OPENROUTER_API_KEY', 'or-env-key')
       mockLookupUserApiKey.mockResolvedValue({ status: 'NOT_CONFIGURED' })
 
       const { resolveKey } = await import('../factory-key-resolvers')
 
-      await expect(resolveKey('OPENROUTER_API_KEY', 'openrouter', 'usr_1')).resolves.toBe(
-        'or-env-key',
+      await expect(resolveKey('OPENROUTER_API_KEY', 'openrouter', 'usr_1')).rejects.toThrow(
+        'BYOK_REQUIRED:openrouter',
       )
     })
 
-    it('returns null on an unreadable store rather than falling back to env', async () => {
+    it('fails closed with BYOK_REQUIRED on an unreadable store rather than falling back to env', async () => {
       vi.stubEnv('NODE_ENV', 'production')
       vi.stubEnv('OPENROUTER_API_KEY', 'or-env-key')
       mockLookupUserApiKey.mockResolvedValue({ status: 'STORE_UNAVAILABLE' })
 
       const { resolveKey } = await import('../factory-key-resolvers')
 
-      await expect(resolveKey('OPENROUTER_API_KEY', 'openrouter', 'usr_1')).resolves.toBeNull()
+      await expect(resolveKey('OPENROUTER_API_KEY', 'openrouter', 'usr_1')).rejects.toThrow(
+        'BYOK_REQUIRED:openrouter',
+      )
     })
   })
 })

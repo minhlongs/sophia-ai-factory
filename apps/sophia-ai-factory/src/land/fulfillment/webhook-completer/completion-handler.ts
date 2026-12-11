@@ -39,13 +39,14 @@ export async function completeVideoFromWebhook(
 
   const db = await getD1();
   if (!db) throw new Error('D1 database binding not available');
-  const now = Math.floor(Date.now() / 1000);
 
   // Copy to R2 (best-effort)
   const { r2Key, r2SizeBytes } = await transferVideoAssetToR2(videoUrl, row.id, row.user_id);
 
   // Atomic CAS: only transition from 'processing' to 'completed'
+  // F08: Standardize videos.updated_at as ISO-8601 string across all writers.
   const nowEpoch = Math.floor(Date.now() / 1000);
+  const nowIso = new Date().toISOString();
   const result = await db
     .prepare(
       `UPDATE videos
@@ -58,7 +59,7 @@ export async function completeVideoFromWebhook(
            completed_at = COALESCE(completed_at, ?7)
        WHERE id = ?1 AND status = 'processing'`,
     )
-    .bind(row.id, videoUrl, thumbnailUrl ?? null, r2Key, r2SizeBytes, now, nowEpoch)
+    .bind(row.id, videoUrl, thumbnailUrl ?? null, r2Key, r2SizeBytes, nowIso, nowEpoch)
     .run();
 
   const updated = (result.meta?.changes ?? 0) > 0;

@@ -68,8 +68,8 @@ describe('campaign video dispatch', () => {
     );
     expect(mocks.getVideoService).toHaveBeenCalledExactlyOnceWith(identity.userId);
     expect(mocks.createVideo).toHaveBeenCalledExactlyOnceWith({
-      avatarId: 'default_avatar_001',
-      voiceId: 'en-US-1',
+      avatarId: 'Anna_public_3_20240108',
+      voiceId: '2d5b0e6cf36f460aa7fc47e3eee4ba54',
       script: 'First scene. Second scene.',
       title: expect.stringMatching(/^Sophia Campaign - /),
     });

@@ -115,6 +115,21 @@ vi.mock('@/tree/byok/user-api-key-store', () => ({
   lookupUserApiKey: vi.fn().mockResolvedValue({ status: 'FOUND', key: 'test-byok-key' }),
 }));
 
+vi.mock('@/seed/ai/elevenlabs-api-client', () => ({
+  generateElevenLabsVoiceover: vi.fn(async (
+    _text: string,
+    _tier: unknown,
+    _key: string,
+    _voiceId: unknown,
+    opts?: { uploadToR2?: (data: ArrayBuffer, mime: string, key: string) => Promise<string> },
+  ) => {
+    if (opts?.uploadToR2) {
+      await opts.uploadToR2(new ArrayBuffer(512), 'audio/mpeg', 'audio.mp3');
+    }
+    return { audioUrl: 'https://r2.example.com/audio.mp3', duration: 10 };
+  }),
+}));
+
 vi.mock('@/land/heygen/heygen-client', () => ({
   getHeyGenClient: vi.fn().mockResolvedValue({
     createVideo: vi.fn().mockResolvedValue({ id: 'heygen-video-1' }),
@@ -216,11 +231,21 @@ describe('videoGenerate Inngest function', () => {
     mockGetUserTier.mockResolvedValue('PREMIUM');
     mockGetUserRoutingStrategy.mockResolvedValue(null);
     mockGetDefaultStrategyForTier.mockReturnValue('cost-optimized');
-    mockBuildProviderPool.mockResolvedValue([
-      { provider: 'heygen', model: 'heygen-v2', hasUserKey: false, costPerUnit: 0.02, healthScore: 1, quotaRemaining: 10, usageCount: 0, estimatedCost: 0.05 },
-      { provider: 'd-id', model: 'd-id-studio', hasUserKey: false, costPerUnit: 0.025, healthScore: 1, quotaRemaining: 10, usageCount: 0, estimatedCost: 0.07 },
-    ]);
-    mockSelectWithStrategy.mockReturnValue({ provider: 'heygen', model: 'heygen-v2', strategy: 'cost-optimized', reason: 'test', candidatesConsidered: 2 });
+    mockBuildProviderPool.mockImplementation(async (_userId: string, ctx: { taskType?: string }) => {
+      if (ctx?.taskType === 'tts') {
+        return [
+          { provider: 'elevenlabs', model: 'elevenlabs-multilingual-v2', hasUserKey: true, costPerUnit: 0.0003, healthScore: 1, quotaRemaining: 100, usageCount: 0, estimatedCost: 0.1 },
+        ];
+      }
+      return [
+        { provider: 'heygen', model: 'heygen-v2', hasUserKey: true, costPerUnit: 0.02, healthScore: 1, quotaRemaining: 10, usageCount: 0, estimatedCost: 0.05 },
+        { provider: 'd-id', model: 'd-id-studio', hasUserKey: true, costPerUnit: 0.025, healthScore: 1, quotaRemaining: 10, usageCount: 0, estimatedCost: 0.07 },
+      ];
+    });
+    mockSelectWithStrategy.mockImplementation((pool: Array<{ provider: string }>) => {
+      const provider = pool[0]?.provider ?? 'heygen';
+      return { provider, model: `${provider}-v2`, strategy: 'cost-optimized', reason: 'test', candidatesConsidered: pool.length };
+    });
 
     mockEstimateMuApiCost.mockResolvedValue(0.24);
 
@@ -259,11 +284,8 @@ describe('videoGenerate Inngest function', () => {
       videoUrl: 'https://example.com/video.mp4',
     });
 
-    // Mock fetch for audio/video downloads
-    mockFetch.mockResolvedValue({
-      ok: true,
-      arrayBuffer: async () => new ArrayBuffer(1024),
-    });
+    // Mock fetch for streaming video downloads (F04-gen: real ReadableStream body)
+    mockFetch.mockImplementation(async () => new Response(new Uint8Array(1024), { status: 200 }));
 
     process.env.WAN_API_KEY = 'test-wan-key';
     process.env.FISH_SPEECH_API_KEY = 'test-fish-key';
@@ -339,11 +361,18 @@ describe('videoGenerate Inngest function', () => {
     const stepNames = step.run.mock.calls.map((c: unknown[]) => c[0] as string);
     expect(stepNames).toContain('parse-input');
     expect(stepNames).toContain('generate-tts');
-    expect(stepNames).toContain('poll-video-ready');
+    // F09: Visual polling runs at top-level step.run + step.sleep (never nested inside poll-video-ready)
+    expect(stepNames).not.toContain('poll-video-ready');
+    expect(stepNames).toContain('select-visual-provider');
+    expect(stepNames).toContain('heygen-submit');
+    expect(stepNames).toContain('heygen-poll-check-0');
+    expect(step.sleep).toHaveBeenCalledWith('heygen-poll-0', '20s');
     expect(stepNames).toContain('download-video');
     expect(stepNames).toContain('mux-audio-video');
     expect(stepNames).toContain('update-mission');
     expect(stepNames).toContain('emit-usage');
+    // F14: HeyGen already renders audio+video; redundant CloudConvert mux is bypassed
+    expect(mockMuxVideoAudio).not.toHaveBeenCalled();
   });
 
   it('throws in parse-input when missionId is absent', async () => {

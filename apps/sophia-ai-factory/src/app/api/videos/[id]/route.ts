@@ -51,7 +51,7 @@ export async function GET(
     const { data, error } = await db
       .from("videos")
       .select(
-        "id, user_id, title, status, video_url, thumbnail_url, duration_sec, heygen_job_id, script_request_id, error, created_at, updated_at"
+        "id, user_id, title, status, video_url, thumbnail_url, duration_sec, heygen_job_id, r2_key, script_request_id, error, created_at, updated_at"
       )
       .eq("id", id)
       .eq("user_id", user.id)
@@ -67,7 +67,22 @@ export async function GET(
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ video: data });
+    // F15: Rewrite expiring provider URLs to stable R2 public URL (or private stream route)
+    // whenever r2_key is populated, matching GET /api/videos.
+    const record = data as Record<string, unknown>;
+    const r2BaseRaw =
+      process.env.R2_PUBLIC_BASE_URL ??
+      (process.env.R2_PUBLIC_HOSTNAME ? `https://${process.env.R2_PUBLIC_HOSTNAME}` : null);
+    const r2Base = r2BaseRaw?.replace(/\/$/, "") ?? null;
+    const r2Key = typeof record.r2_key === "string" && record.r2_key.trim()
+      ? record.r2_key.trim().replace(/^\/+/, "")
+      : null;
+
+    const video = r2Key
+      ? { ...record, video_url: r2Base ? `${r2Base}/${r2Key}` : `/api/videos/${id}/url` }
+      : record;
+
+    return NextResponse.json({ video });
   } catch {
     return NextResponse.json({ error: "Internal error" }, { status: 500 });
   }

@@ -65,7 +65,12 @@ export async function runPollVideoStep(params: PollVideoStepParams): Promise<{ v
     return { video_url: typed.video_url, thumbnail_url: typed.thumbnail_url || '' };
   }
   if (!videoJobId) throw new Error('Video Job ID missing');
-  const videoAssets = await pollVideoStatus(videoJobId, tier, campaignId, { onUpdate: updateStatus, onNotify: notifyUser, topic });
+  const videoAssets = await pollVideoStatus(videoJobId, tier, campaignId, {
+    onUpdate: updateStatus,
+    onNotify: notifyUser,
+    topic,
+    userId,
+  });
 
   void captureServer({
     event: Events.FIRST_VIDEO_COMPLETED,

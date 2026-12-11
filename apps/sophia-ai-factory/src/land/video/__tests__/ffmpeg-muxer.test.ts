@@ -95,15 +95,14 @@ describe('muxVideoAudio', () => {
 
   // ── Missing API key (no silent stub) ──────────────────────────────────────────
 
-  it('throws when CLOUDCONVERT_API_KEY is absent', async () => {
-    // No CLOUDCONVERT_API_KEY set (deleted in beforeEach)
+  it('throws BYOK_REQUIRED when apiKey is absent (F14)', async () => {
     await expect(
       muxVideoAudio({
         videoUrl: STUB_VIDEO_URL,
         audioUrl: STUB_AUDIO_URL,
         outputKey: STUB_OUTPUT_KEY,
       }),
-    ).rejects.toThrow(/CLOUDCONVERT_API_KEY is required/);
+    ).rejects.toThrow(/BYOK_REQUIRED/);
   });
 
   it('does not write stub mp4 or call R2 when API key absent', async () => {
@@ -129,7 +128,6 @@ describe('muxVideoAudio', () => {
     const mockPut = vi.fn();
     const ref = buildBucketRef({ head: mockHead, put: mockPut });
     mockGetVideoBucket.mockResolvedValue(ref);
-    process.env.CLOUDCONVERT_API_KEY = 'test-key';
 
     // fetch should never be called
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
@@ -138,6 +136,7 @@ describe('muxVideoAudio', () => {
       videoUrl: STUB_VIDEO_URL,
       audioUrl: STUB_AUDIO_URL,
       outputKey: STUB_OUTPUT_KEY,
+      apiKey: 'test-byok-key',
     });
 
     expect(mockPut).not.toHaveBeenCalled();
@@ -149,28 +148,25 @@ describe('muxVideoAudio', () => {
     const mockHead = vi.fn().mockResolvedValue(null);
     const ref = buildBucketRef({ head: mockHead });
     mockGetVideoBucket.mockResolvedValue(ref);
-    process.env.CLOUDCONVERT_API_KEY = 'test-key';
 
-    // Mock Cloudconvert: POST /jobs → poll /jobs/{id} once → download
+    // Mock Cloudconvert: POST /jobs → poll /jobs/{id} once → stream download
     let fetchCallCount = 0;
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
       fetchCallCount++;
       if (typeof url === 'string' && url.includes('/jobs') && !url.match(/jobs\/[a-z]/)) {
-        // POST create job
         return { ok: true, json: async () => ({ data: { id: 'job-abc' } }) } as Response;
       }
       if (typeof url === 'string' && url.includes('/jobs/job-abc')) {
-        // GET poll
         return { ok: true, json: async () => cloudconvertFinishedResponse() } as Response;
       }
-      // Download muxed file
-      return { ok: true, arrayBuffer: async () => new ArrayBuffer(1024) } as Response;
+      return new Response(new Uint8Array(1024), { status: 200 });
     });
 
     const result = await muxVideoAudio({
       videoUrl: STUB_VIDEO_URL,
       audioUrl: STUB_AUDIO_URL,
       outputKey: STUB_OUTPUT_KEY,
+      apiKey: 'test-byok-key',
     });
 
     expect(result.url).toBe(`${PUBLIC_BASE}/${STUB_OUTPUT_KEY}`);
@@ -180,7 +176,6 @@ describe('muxVideoAudio', () => {
   // ── Cloudconvert happy path ──────────────────────────────────────────────────
 
   it('submits correct ffmpeg_parameters and output_format to Cloudconvert', async () => {
-    process.env.CLOUDCONVERT_API_KEY = 'my-api-key';
     const capturedBodies: unknown[] = [];
 
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
@@ -192,14 +187,14 @@ describe('muxVideoAudio', () => {
       if (urlStr.includes('/jobs/job-xyz')) {
         return { ok: true, json: async () => cloudconvertFinishedResponse() } as Response;
       }
-      // download
-      return { ok: true, arrayBuffer: async () => new ArrayBuffer(512) } as Response;
+      return new Response(new Uint8Array(512), { status: 200 });
     });
 
     await muxVideoAudio({
       videoUrl: STUB_VIDEO_URL,
       audioUrl: STUB_AUDIO_URL,
       outputKey: STUB_OUTPUT_KEY,
+      apiKey: 'my-byok-api-key',
     });
 
     expect(capturedBodies).toHaveLength(1);
@@ -213,8 +208,7 @@ describe('muxVideoAudio', () => {
     expect(body.tasks['export-muxed'].operation).toBe('export/url');
   });
 
-  it('uploads downloaded muxed mp4 to R2 after Cloudconvert completes', async () => {
-    process.env.CLOUDCONVERT_API_KEY = 'my-api-key';
+  it('streams downloaded muxed mp4 to R2 after Cloudconvert completes', async () => {
     const mockPut = vi.fn().mockResolvedValue(undefined);
     const ref = buildBucketRef({ put: mockPut });
     mockGetVideoBucket.mockResolvedValue(ref);
@@ -227,26 +221,26 @@ describe('muxVideoAudio', () => {
       if (urlStr.includes('/jobs/job-put')) {
         return { ok: true, json: async () => cloudconvertFinishedResponse() } as Response;
       }
-      return { ok: true, arrayBuffer: async () => new ArrayBuffer(4096) } as Response;
+      return new Response(new Uint8Array(4096), { status: 200 });
     });
 
     const result = await muxVideoAudio({
       videoUrl: STUB_VIDEO_URL,
       audioUrl: STUB_AUDIO_URL,
       outputKey: STUB_OUTPUT_KEY,
+      apiKey: 'my-byok-api-key',
     });
 
     expect(mockPut).toHaveBeenCalledOnce();
-    const [putKey] = mockPut.mock.calls[0] as [string];
+    const [putKey, putBody] = mockPut.mock.calls[0] as [string, unknown];
     expect(putKey).toBe(STUB_OUTPUT_KEY);
+    expect(putBody).toBeInstanceOf(ReadableStream);
     expect(result.url).toBe(`${PUBLIC_BASE}/${STUB_OUTPUT_KEY}`);
   });
 
   // ── Error paths ──────────────────────────────────────────────────────────────
 
   it('throws when Cloudconvert job creation fails', async () => {
-    process.env.CLOUDCONVERT_API_KEY = 'bad-key';
-
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: false,
       status: 401,
@@ -258,19 +252,17 @@ describe('muxVideoAudio', () => {
         videoUrl: STUB_VIDEO_URL,
         audioUrl: STUB_AUDIO_URL,
         outputKey: STUB_OUTPUT_KEY,
+        apiKey: 'bad-byok-key',
       }),
     ).rejects.toThrow(/job creation failed.*401/);
   });
 
   it('throws when Cloudconvert job ends with error status', async () => {
-    process.env.CLOUDCONVERT_API_KEY = 'test-key';
-
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
       const urlStr = typeof url === 'string' ? url : url.toString();
       if (urlStr.endsWith('/jobs')) {
         return { ok: true, json: async () => ({ data: { id: 'job-err' } }) } as Response;
       }
-      // Return error status job
       return {
         ok: true,
         json: async () => ({
@@ -287,13 +279,12 @@ describe('muxVideoAudio', () => {
         videoUrl: STUB_VIDEO_URL,
         audioUrl: STUB_AUDIO_URL,
         outputKey: STUB_OUTPUT_KEY,
+        apiKey: 'test-byok-key',
       }),
     ).rejects.toThrow(/errored.*Invalid codec/);
   });
 
   it('throws when no export URL is in the finished job result', async () => {
-    process.env.CLOUDCONVERT_API_KEY = 'test-key';
-
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
       const urlStr = typeof url === 'string' ? url : url.toString();
       if (urlStr.endsWith('/jobs')) {
@@ -315,6 +306,7 @@ describe('muxVideoAudio', () => {
         videoUrl: STUB_VIDEO_URL,
         audioUrl: STUB_AUDIO_URL,
         outputKey: STUB_OUTPUT_KEY,
+        apiKey: 'test-byok-key',
       }),
     ).rejects.toThrow(/No output URL/);
   });

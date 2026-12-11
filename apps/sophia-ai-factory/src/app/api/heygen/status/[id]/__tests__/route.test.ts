@@ -28,10 +28,18 @@ vi.mock('@/seed/utils/logger-utility', () => ({
   },
 }));
 
+const mockDownloadAndStore = vi.fn();
+
+vi.mock('@/land/video/storage/video-storage-service', () => ({
+  downloadAndStore: (...args: unknown[]) => mockDownloadAndStore(...args),
+}));
+
 import { GET } from '../route';
 
 function makeMockDb(options: {
   ownerUserId?: string | null;
+  r2Key?: string | null;
+  videoUrl?: string | null;
   updateThrows?: unknown;
 } = {}) {
   const updateEqUser = vi.fn(async () => {
@@ -44,7 +52,13 @@ function makeMockDb(options: {
   const updateFn = vi.fn(() => ({ eq: updateEqJob }));
 
   const maybeSingle = vi.fn(async () => ({
-    data: options.ownerUserId ? { user_id: options.ownerUserId } : null,
+    data: options.ownerUserId
+      ? {
+          user_id: options.ownerUserId,
+          r2_key: options.r2Key ?? null,
+          video_url: options.videoUrl ?? null,
+        }
+      : null,
   }));
   const selectEq = vi.fn(() => ({ maybeSingle }));
   const selectFn = vi.fn(() => ({ eq: selectEq }));
@@ -65,6 +79,12 @@ describe('GET /api/heygen/status/[id]', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetCurrentUser.mockResolvedValue({ id: 'user-1' });
+    mockDownloadAndStore.mockImplementation(async (url: string, _id: string, key: string) => ({
+      permanentUrl: url,
+      bucket: 'VIDEO_BUCKET',
+      path: key,
+      sizeBytes: 1024,
+    }));
   });
 
   it('returns 401 when user is unauthenticated', async () => {
@@ -211,7 +231,7 @@ describe('GET /api/heygen/status/[id]', () => {
     );
   });
 
-  it('skips D1 persistence when ownership row is absent', async () => {
+  it('returns 404 and skips D1 persistence when ownership row is absent (F31a)', async () => {
     const { db, updateFn } = makeMockDb({ ownerUserId: null });
     mockCreateServerClient.mockReturnValue(db);
     mockGetVideoService.mockResolvedValue({
@@ -222,8 +242,9 @@ describe('GET /api/heygen/status/[id]', () => {
       params: Promise.resolve({ id: 'job-5' }),
     });
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(404);
     expect(updateFn).not.toHaveBeenCalled();
+    expect(mockGetVideoService).not.toHaveBeenCalled();
   });
 
   it('returns 500 on unhandled service errors (Error and non-Error)', async () => {
@@ -243,5 +264,63 @@ describe('GET /api/heygen/status/[id]', () => {
     });
     expect(res2.status).toBe(500);
     expect(mockLoggerError).toHaveBeenCalledWith('[status] Unhandled error', undefined);
+  });
+
+  it('preserves existing R2 URL without re-mirroring, rejects unsafe URLs, and falls back on R2 error (F15)', async () => {
+    // 1. Existing R2 key + URL -> skip downloadAndStore
+    const { db: dbExisting } = makeMockDb({
+      ownerUserId: 'user-1',
+      r2Key: 'videos/user-1/job-8.mp4',
+      videoUrl: 'https://cdn.sophia.example.com/videos/user-1/job-8.mp4',
+    });
+    mockCreateServerClient.mockReturnValue(dbExisting);
+    mockGetVideoService.mockResolvedValue({
+      getVideoStatus: vi.fn().mockResolvedValue({
+        status: 'completed',
+        video_url: 'https://expiring.heygen.ai/temp.mp4',
+      }),
+    });
+    const resExisting = await GET(new Request('https://example.com/api/heygen/status/job-8'), {
+      params: Promise.resolve({ id: 'job-8' }),
+    });
+    expect(resExisting.status).toBe(200);
+    expect((await resExisting.json() as { video_url: string }).video_url).toBe(
+      'https://cdn.sophia.example.com/videos/user-1/job-8.mp4',
+    );
+    expect(mockDownloadAndStore).not.toHaveBeenCalled();
+
+    // 2. Unsafe private/non-HTTPS URL -> rejected to null
+    const { db: dbUnsafe } = makeMockDb({ ownerUserId: 'user-1' });
+    mockCreateServerClient.mockReturnValue(dbUnsafe);
+    mockGetVideoService.mockResolvedValue({
+      getVideoStatus: vi.fn().mockResolvedValue({
+        status: 'completed',
+        video_url: 'http://127.0.0.1/internal.mp4',
+      }),
+    });
+    const resUnsafe = await GET(new Request('https://example.com/api/heygen/status/job-9'), {
+      params: Promise.resolve({ id: 'job-9' }),
+    });
+    expect(resUnsafe.status).toBe(200);
+    expect((await resUnsafe.json() as { video_url: string | null }).video_url).toBeNull();
+    expect(mockDownloadAndStore).not.toHaveBeenCalled();
+
+    // 3. R2 mirror failure -> best-effort fallback to validated HTTPS URL
+    const { db: dbFallback } = makeMockDb({ ownerUserId: 'user-1' });
+    mockCreateServerClient.mockReturnValue(dbFallback);
+    mockDownloadAndStore.mockRejectedValueOnce(new Error('R2 transient outage'));
+    mockGetVideoService.mockResolvedValue({
+      getVideoStatus: vi.fn().mockResolvedValue({
+        status: 'completed',
+        video_url: 'https://cdn.heygen.ai/valid.mp4',
+      }),
+    });
+    const resFallback = await GET(new Request('https://example.com/api/heygen/status/job-10'), {
+      params: Promise.resolve({ id: 'job-10' }),
+    });
+    expect(resFallback.status).toBe(200);
+    expect((await resFallback.json() as { video_url: string }).video_url).toBe(
+      'https://cdn.heygen.ai/valid.mp4',
+    );
   });
 });

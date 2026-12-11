@@ -132,7 +132,7 @@ describe('HeyGenClient', () => {
       const result = await client.getVideoStatus(videoId);
       expect(result).toEqual(mockStatus);
       expect(global.fetch).toHaveBeenCalledWith(
-        `https://api.heygen.com/v2/video/${videoId}`,
+        `https://api.heygen.com/v1/video_status.get?video_id=${encodeURIComponent(videoId)}`,
         expect.any(Object)
       );
     });

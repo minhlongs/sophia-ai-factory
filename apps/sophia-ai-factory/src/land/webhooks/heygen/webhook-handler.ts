@@ -12,6 +12,50 @@ import { checkWebhookRateLimit } from '@/seed/security/webhook-rate-limiter'
 import { resolveVideoId, type HeyGenWebhookPayload } from './types'
 import { processHeyGenPayload } from './event-processor'
 
+async function checkTerminalWebhookDedup(heygenJobId: string): Promise<NextResponse | null> {
+  const fiveMinAgoIso = new Date(Date.now() - 300_000).toISOString()
+  try {
+    const db = createServerClient()
+    const { data: recent, error: dedupError } = (await db
+      .from('videos')
+      .select('id, status, updated_at')
+      .eq('heygen_job_id', heygenJobId)
+      .in('status', ['completed', 'failed', 'failed_permanent'])
+      .gte('updated_at', fiveMinAgoIso)
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()) as {
+      data: { id: string; status: string; updated_at: string } | null
+      error?: unknown
+    }
+
+    if (dedupError) {
+      logger.error('[heygen-webhook] Dedup query returned error — failing closed', undefined, {
+        heygenJobId,
+        error: String(dedupError),
+      })
+      return NextResponse.json({ error: 'dedup_unavailable' }, { status: 503 })
+    }
+
+    if (recent) {
+      logger.info('[heygen-webhook] Dedup — terminal event already processed', {
+        heygenJobId,
+        status: recent.status,
+        lastUpdated: recent.updated_at,
+      })
+      return NextResponse.json({ ok: true, deduped: true })
+    }
+    return null
+  } catch (err) {
+    logger.error(
+      '[heygen-webhook] Dedup check threw — failing closed',
+      err instanceof Error ? err : undefined,
+      { heygenJobId },
+    )
+    return NextResponse.json({ error: 'dedup_unavailable' }, { status: 503 })
+  }
+}
+
 export async function handleHeyGenWebhook(req: NextRequest): Promise<NextResponse> {
   const rawBody = await req.text()
 
@@ -61,34 +105,17 @@ export async function handleHeyGenWebhook(req: NextRequest): Promise<NextRespons
     return NextResponse.json({ error: 'missing_signature' }, { status: 401 })
   }
 
-  const valid = await verifyWebhook(rawBody, sig, secret, { toleranceSec: 300, acceptLegacy: true })
+  const valid = await verifyWebhook(rawBody, sig, secret, { toleranceSec: 300, acceptLegacy: false })
   if (!valid) {
     logger.warn('[heygen-webhook] Invalid signature', { heygenJobId })
     return NextResponse.json({ error: 'invalid_signature' }, { status: 401 })
   }
 
-  // Dedup: skip if same event processed within 5 min
+  // F08 & F27: Dedup strictly on terminal statuses (so fast <5m completions from 'processing'
+  // are never dropped), standardize on ISO updated_at, and fail closed (503) on DB dedup errors.
   if (heygenJobId) {
-    const now = Math.floor(Date.now() / 1000)
-    const fiveMinAgo = now - 300
-    try {
-      const db = createServerClient()
-      const { data: recent } = (await db
-        .from('videos')
-        .select('id, updated_at')
-        .eq('heygen_job_id', heygenJobId)
-        .gte('updated_at', new Date(fiveMinAgo * 1000).toISOString())
-        .order('updated_at', { ascending: false })
-        .limit(1)
-        .single()) as { data: { id: string; updated_at: string } | null }
-
-      if (recent) {
-        logger.info('[heygen-webhook] Dedup — recent event skipped', { heygenJobId, lastUpdated: recent.updated_at })
-        return NextResponse.json({ ok: true, deduped: true })
-      }
-    } catch (err) {
-      logger.warn('[heygen-webhook] Dedup check failed (non-fatal)', { heygenJobId, error: String(err) })
-    }
+    const dedupResponse = await checkTerminalWebhookDedup(heygenJobId)
+    if (dedupResponse) return dedupResponse
   }
 
   return processHeyGenPayload(payload, heygenJobId, ownerUserId)

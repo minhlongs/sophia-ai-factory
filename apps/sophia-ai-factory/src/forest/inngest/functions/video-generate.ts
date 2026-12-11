@@ -117,10 +117,19 @@ export const videoGenerate = inngest.createFunction(
       };
     }
 
+    // F09: Execute visual polling at top level so step.run and step.sleep are never nested.
     const sleepFn = (label: string, ms: number) => step.sleep(label, `${Math.ceil(ms / 1000)}s`);
-    const { finalVideoUrl, selectedVisualProvider, wanJobId } = await step.run('poll-video-ready', () =>
-      executeVisualStep({ userId, tenantId, missionId, prompt, routingStrategy, sleep: sleepFn, spendGrant }),
-    );
+    const runStepFn = <T>(label: string, fn: () => Promise<T>) => step.run(label, fn) as Promise<T>;
+    const { finalVideoUrl, selectedVisualProvider, wanJobId } = await executeVisualStep({
+      userId,
+      tenantId,
+      missionId,
+      prompt,
+      routingStrategy,
+      sleep: sleepFn,
+      runStep: runStepFn,
+      spendGrant,
+    });
     await writeStageCheckpoint(missionId, 'poll_video_ready', 'completed', tenantId, {
       asset_manifest: { audioR2Key, brandKitApplied: false, assets: [{ type: 'audio', r2Key: audioR2Key, mimeType: 'audio/mpeg' }, { type: 'video', r2Key: '', mimeType: 'video/mp4' }] },
       metadata: { provider: selectedVisualProvider, finalVideoUrl, wanJobId },
@@ -145,36 +154,48 @@ export const videoGenerate = inngest.createFunction(
 
     await emitProgress(missionId, 'compose', 50, 'Đang ghép audio + video / Composing audio and video');
     const muxOutputKey = `video-jobs/${missionId}/final.mp4`;
+    const AUDIO_INCLUDED_PROVIDERS = new Set(['heygen', 'd-id']);
     const muxed = await step.run('mux-audio-video', async () => {
       const ctx = await resolveMuxContext(userId, videoR2Key, audioR2Key);
       if (ctx.hasBrandKitLogo) {
         const result = await composeFinalVideo({ jobId: missionId, tenantId, audioR2Key, visualR2Key: videoR2Key, subtitleSrt });
         const url = ctx.base ? `${ctx.base}/${result.finalR2Key}` : result.finalR2Key;
         logger.info('[videoGenerate] composeFinalVideo (brand kit) complete', { missionId, url });
-        return { url, durationMs: (result.metadata?.durationSeconds ?? 0) * 1000 };
+        return { url, durationMs: (result.metadata?.durationSeconds ?? 0) * 1000, r2Key: result.finalR2Key };
+      }
+      // F14: HeyGen and D-ID already render complete audio+video MP4s; bypass redundant
+      // CloudConvert muxing when no brand-kit overlay is requested.
+      if (AUDIO_INCLUDED_PROVIDERS.has(selectedVisualProvider)) {
+        logger.info('[videoGenerate] Bypassing redundant mux for audio+video visual provider', {
+          missionId,
+          provider: selectedVisualProvider,
+          videoR2Key,
+        });
+        return { url: ctx.videoPublicUrl, durationMs: audioDurationSec * 1000, r2Key: videoR2Key };
       }
       const result = await muxVideoAudio({ videoUrl: ctx.videoPublicUrl, audioUrl: ctx.audioPublicUrl, outputKey: muxOutputKey });
       logger.info('[videoGenerate] mux-audio-video complete', { missionId, finalUrl: result.url, durationMs: result.durationMs });
-      return result;
+      return { ...result, r2Key: muxOutputKey };
     });
+    const finalR2Key = muxed.r2Key ?? muxOutputKey;
     await emitProgress(missionId, 'compose', 70, 'Ghép hoàn tất / Composition complete');
     await writeMuxStageCheckpoint({
-      missionId, tenantId, audioR2Key, videoR2Key, muxOutputKey, finalUrl: muxed.url, durationMs: muxed.durationMs,
+      missionId, tenantId, audioR2Key, videoR2Key, muxOutputKey: finalR2Key, finalUrl: muxed.url, durationMs: muxed.durationMs,
     });
 
     await step.run('update-mission', () =>
       updateEngineMission({ missionId, muxedUrl: muxed.url, audioDurationSec, wanJobId }),
     );
     await writeStageCheckpoint(missionId, 'update_mission', 'completed', tenantId, {
-      render_report: { finalR2Key: muxOutputKey, finalUrl: muxed.url, durationMs: muxed.durationMs, muxedAt: new Date().toISOString(), brandKitApplied: false },
+      render_report: { finalR2Key, finalUrl: muxed.url, durationMs: muxed.durationMs, muxedAt: new Date().toISOString(), brandKitApplied: false },
     });
 
     await step.run('insert-videos-row', () =>
-      recordGalleryVideo({ userId, missionId, videoUrl: muxed.url, r2Key: muxOutputKey }),
+      recordGalleryVideo({ userId, missionId, videoUrl: muxed.url, r2Key: finalR2Key }),
     );
     await emitProgress(missionId, 'publish', 80, 'Sẵn sàng xuất bản / Ready for publishing');
     await writeStageCheckpoint(missionId, 'emit_usage', 'completed', tenantId, {
-      render_report: { finalR2Key: muxOutputKey, finalUrl: muxed.url, durationMs: muxed.durationMs, muxedAt: new Date().toISOString(), brandKitApplied: false },
+      render_report: { finalR2Key, finalUrl: muxed.url, durationMs: muxed.durationMs, muxedAt: new Date().toISOString(), brandKitApplied: false },
     });
 
     await step.run('emit-usage', () =>
