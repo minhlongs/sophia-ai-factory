@@ -67,13 +67,14 @@ curl -sS "https://api.telegram.org/bot<TOKEN>/getWebhookInfo"
 # Should show: "url": "https://sophia-ai-factory.minhlong-rice.workers.dev/api/webhooks/telegram"
 ```
 
-Verify fail-closed webhook authentication (non-spending probe — must return `401`, not `500`):
+Verify fail-closed webhook authentication (non-spending probe — must return `401`, never `200` dormant or `500`):
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" -X POST \
   "https://sophia-ai-factory.minhlong-rice.workers.dev/api/webhooks/telegram" \
   -H "Content-Type: application/json" -d '{}'
 # Expected: 401
+# (200 = dormant: TELEGRAM_BOT_TOKEN unset; 500 = misconfigured: TELEGRAM_WEBHOOK_SECRET unset)
 ```
 
 ---

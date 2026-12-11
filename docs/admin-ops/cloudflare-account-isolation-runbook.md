@@ -1,7 +1,7 @@
 # Cloudflare Account-Isolation & Plan-B Bootstrap Runbook (VI / EN)
 
-- **Last updated / Cập nhật lần cuối:** 2026-12-08
-- **Status / Trạng thái:** Ready for Plan-B execution (trigger if Cloudflare Case `#02474084` extends past `2026-12-10`)
+- **Last updated / Cập nhật lần cuối:** 2026-12-11
+- **Status / Trạng thái:** Executed on `minhlong-rice` (`2026-12-11`, `de87906b`, `deploy.yml` run `48722783755` `SUCCESS`, live at `https://sophia-ai-factory.minhlong-rice.workers.dev`) — retained as Disaster Recovery / Account-Isolation reference; active Go-Live secrets & smoke runbook lives in `docs/admin-ops/activation-checklist.md`
 - **Product Scope / Phạm vi sản phẩm:** **Sophia AI Factory** (Affiliate Video ONLY — `apps/sophia-ai-factory/`)
 - **Source of Truth / Nguồn đối chiếu:** `apps/sophia-ai-factory/wrangler.toml`, `.github/workflows/deploy.yml`, `apps/sophia-ai-factory/scripts/apply-migrations.sh`, `apps/sophia-ai-factory/migrations/0108-opennext-tag-cache.sql`, `docs/admin-ops/activation-checklist.md`
 
@@ -162,25 +162,28 @@ In GitHub Repository (`Settings → Secrets and variables → Actions`):
 
 ### 3.2 Required Core Worker Secrets (Push AFTER Initial Bootstrap Deploy Creates the Worker)
 
-> Set each via `printf '%s' "$VAL" | npx wrangler secret put <NAME> --name sophia-ai-factory` (or interactively via `npx wrangler secret put <NAME> --name sophia-ai-factory`).
+> Set each via `printf '%s' "$VAL" | npx wrangler secret put <NAME> --name sophia-ai-factory` (or use the 1-shot crypto generator + interactive commands in `docs/admin-ops/activation-checklist.md`).
 
-| Secret Name | Purpose (EN / VI) |
-|---|---|
-| `BETTER_AUTH_SECRET` | Better Auth session signing key / Khóa ký phiên đăng nhập Better Auth |
-| `BYOK_MASTER_KEY` | Master encryption key for customer BYOK API keys / Khóa mã hóa chính cho BYOK keys |
-| `API_ENCRYPTION_KEY` | Symmetric encryption key for stored provider credentials / Khóa mã hóa credential đã lưu |
-| `CRON_SECRET` | Auth token for scheduled Worker cron endpoints (`/api/cron/*`) / Token xác thực cron nội bộ |
-| `INNGEST_EVENT_KEY` | Inngest event dispatch key for async video/workflow jobs / Khóa gửi event Inngest cho video workflow |
-| `INNGEST_SIGNING_KEY` | Inngest webhook request signing key / Khóa xác thực chữ ký Inngest |
-| `TELEGRAM_BOT_TOKEN` | `@Sophia_Bbot` BotFather token (Protected Flow #2) / Token bot `@Sophia_Bbot` |
-| `TELEGRAM_WEBHOOK_SECRET` | 64-hex secret for fail-closed Telegram webhook (`401` on unsigned POST) / Secret xác thực webhook Telegram |
-| `NOWPAYMENTS_API_KEY` | NOWPayments live API key (Protected Flow #3) / API key NOWPayments |
-| `NOWPAYMENTS_IPN_SECRET` | NOWPayments IPN HMAC-SHA512 verification secret / Secret xác thực IPN NOWPayments |
-| `NOWPAYMENTS_WALLET` | Merchant payout wallet identifier (ops reference) / Ví nhận thanh toán NOWPayments |
-| `HEYGEN_API_KEY` | Platform/test HeyGen API key (if platform fallback enabled) / API key HeyGen |
-| `HEYGEN_API_URL` | HeyGen API base URL / URL gốc API HeyGen |
-| `HEYGEN_WEBHOOK_SECRET` | HeyGen render completion webhook signing secret / Secret xác thực webhook HeyGen |
-| `NEXT_PUBLIC_SENTRY_DSN` | Sentry error reporting DSN / DSN gửi lỗi về Sentry |
+| Secret Name | Format / Source | Purpose (EN / VI) |
+|---|---|---|
+| `BETTER_AUTH_SECRET` | 64 hex chars (`openssl rand -hex 32`) | Better Auth session signing key / Khóa ký phiên đăng nhập Better Auth |
+| `BYOK_MASTER_KEY` | **Base64 32 bytes** (`openssl rand -base64 32`) | AES-256-GCM KEK for customer BYOK API keys / Khóa mã hóa chính cho BYOK keys |
+| `CREDENTIALS_MASTER_KEY` | **64 hex chars** (`openssl rand -hex 32`) | AES-256-GCM master key for stored credentials / Khóa chính mã hóa credential |
+| `OAUTH_TOKEN_ENC_KEY` | **64 hex chars** (`openssl rand -hex 32`) | AES-256-GCM key for encrypted OAuth tokens / Khóa mã hóa OAuth token |
+| `API_ENCRYPTION_KEY` | **64 hex chars** (`openssl rand -hex 32`) | Symmetric AES-GCM key for provider credentials / Khóa mã hóa credential đã lưu |
+| `VIDEO_DOWNLOAD_SIGNING_SECRET` | 64 hex chars (`openssl rand -hex 32`) | HMAC signing for `/api/videos/[id]/download` & `/api/publishing/media` / Khóa ký link tải video |
+| `SUBID_HMAC_SECRET` | 64 hex chars (`openssl rand -hex 32`) | HMAC signing for `/api/r/[code]` affiliate attribution / Khóa ký subID tiếp thị liên kết |
+| `OAUTH_STATE_SECRET` | 64 hex chars (`openssl rand -hex 32`) | OAuth state/PKCE CSRF verification / Khóa ký state OAuth chống CSRF |
+| `CRON_SECRET` | 64 hex chars (`openssl rand -hex 32`) | Auth token for scheduled Worker cron endpoints (`/api/cron/*`) / Token xác thực cron nội bộ |
+| `NEXT_PUBLIC_APP_URL` | `https://sophia-ai-factory.minhlong-rice.workers.dev` | Canonical runtime origin for shortlinks, emails & callbacks / URL chuẩn cho link, email & callback |
+| `INNGEST_EVENT_KEY` | Inngest Dashboard | Inngest event dispatch key for async video/workflow jobs / Khóa gửi event Inngest cho video workflow |
+| `INNGEST_SIGNING_KEY` | Inngest Dashboard | Inngest webhook request signing key / Khóa xác thực chữ ký Inngest |
+| `TELEGRAM_BOT_TOKEN` | `@BotFather` | `@Sophia_Bbot` BotFather token (Protected Flow #2) / Token bot `@Sophia_Bbot` |
+| `TELEGRAM_WEBHOOK_SECRET` | 64 hex chars (`openssl rand -hex 32`) | Fail-closed Telegram webhook (`401` on unsigned POST) / Secret xác thực webhook Telegram |
+| `NOWPAYMENTS_API_KEY` | NOWPayments Dashboard | NOWPayments live API key (Protected Flow #3) / API key NOWPayments |
+| `NOWPAYMENTS_IPN_SECRET` | NOWPayments Dashboard | NOWPayments IPN HMAC-SHA512 verification secret / Secret xác thực IPN NOWPayments |
+| `NEXT_PUBLIC_SENTRY_DSN` | Sentry Project Settings | Sentry error reporting DSN / DSN gửi lỗi về Sentry |
+| `INTROSPECT_TOKEN` | 64 hex chars (`openssl rand -hex 32`) | Required for `/api/version` full `commitSha` introspection used by Step 4 live smoke scripts (`SOPHIA_VERSION_INTROSPECT_TOKEN`) / Token xác thực `/api/version` cho live smoke |
 
 > **Auto-injected by CI (`deploy.yml` Stage 3b — do NOT set manually):** `COMMIT_SHA`, `DEPLOYED_AT`, `DEPLOY_BRANCH`.
 
@@ -188,11 +191,17 @@ In GitHub Repository (`Settings → Secrets and variables → Actions`):
 
 | Secret Name | When Needed / Khi nào cần |
 |---|---|
+| `GOOGLE_CLIENT_ID`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REDIRECT_URI`, `YOUTUBE_WEBHOOK_VERIFY_TOKEN`, `YOUTUBE_WEBHOOK_SECRET` | Direct YouTube Shorts OAuth publishing & webhook notifications / Đăng video YouTube Shorts qua OAuth |
+| `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REDIRECT_URI`, `TIKTOK_WEBHOOK_SECRET` | Direct TikTok short-form publishing / Đăng video TikTok qua OAuth |
+| `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `INSTAGRAM_REDIRECT_URI` | Direct Instagram Reels publishing / Đăng video Instagram Reels qua OAuth |
+| `HEYGEN_API_KEY`, `HEYGEN_WEBHOOK_SECRET`, `OPENROUTER_API_KEY`, `ELEVENLABS_API_KEY`, `DID_API_KEY` | Optional platform/sponsor fallback AI keys (customers supply BYOK keys per No-Tech Doctrine) |
 | `SENTRY_AUTH_TOKEN` | Optional source-map upload (No-Tech Doctrine: errors still capture without it) |
 | `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` | Only when enabling VN domestic bank transfer (`FEATURE_PAYOS = "true"` in `wrangler.toml`) |
 | `SHAREASALE_TOKEN`, `SHAREASALE_AFFILIATE_ID`, `AWIN_API_TOKEN`, `AWIN_PUBLISHER_ID`, `RAKUTEN_TOKEN` | Only if enabling platform-level Affiliate Scout cron |
 | `HONEYCOMB_API_KEY` | Only if enabling OTel export to Honeycomb (`[vars]` already has 1% sampler) |
-| `HEALTH_CHECK_SECRET` / `VERSION_INTROSPECT_TOKEN` | Optional authenticated health/version introspection endpoints |
+| `HEALTH_CHECK_SECRET` | Optional standalone health worker probe secret |
+| `CREDENTIALS_MASTER_KEY_PREV`, `OAUTH_TOKEN_ENC_KEY_PREV` | Only during zero-downtime encryption key rotation / Chỉ dùng khi xoay khóa mã hóa |
+| `NOWPAYMENTS_WALLET` | Optional ops-only reference (not read by Worker runtime code on `de87906b`) |
 
 ---
 
@@ -243,6 +252,8 @@ curl -sS \
   --form-string "secret_token=$SECRET_TOKEN" \
   "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook"
 
+unset SECRET_TOKEN
+
 # Unsigned POST MUST return HTTP 401 (never 500 or 200)
 curl -s -o /dev/null -w "%{http_code}\n" -X POST \
   "${NEW_PROD_URL}/api/webhooks/telegram" \
@@ -268,7 +279,7 @@ SOPHIA_PAYMENT_LIVE_PASSWORD='<TEST_TENANT_PASSWORD>' \
 SOPHIA_PAYMENT_LIVE_TIER=BASIC \
 SOPHIA_PAYMENT_LIVE_PERIOD=monthly \
 SOPHIA_PAYMENT_LIVE_AMOUNT_CONFIRMED_USD=199 \
-SOPHIA_VERSION_INTROSPECT_TOKEN='<VERSION_INTROSPECT_TOKEN>' \
+SOPHIA_VERSION_INTROSPECT_TOKEN='<INTROSPECT_TOKEN>' \
 SOPHIA_PAYMENT_LIVE_EVIDENCE_PATH=../../plans/reports/live-payment-proof.json \
 npm run verify:saas-payment:live
 
@@ -283,17 +294,17 @@ SOPHIA_LIVE_EXPECTED_TIER=BASIC \
 SOPHIA_LIVE_OPENROUTER_API_KEY='<BYOK_OPENROUTER_KEY>' \
 SOPHIA_LIVE_HEYGEN_API_KEY='<BYOK_HEYGEN_KEY>' \
 SOPHIA_LIVE_CHANNEL_PROVIDERS=telegram,youtube \
-SOPHIA_VERSION_INTROSPECT_TOKEN='<VERSION_INTROSPECT_TOKEN>' \
+SOPHIA_VERSION_INTROSPECT_TOKEN='<INTROSPECT_TOKEN>' \
 SOPHIA_LIVE_EVIDENCE_PATH=../../plans/reports/live-video-proof.json \
 npm run verify:user-video-flow:live
 ```
 
 ### Cutover Sign-Off Checklist / Xác nhận hoàn tất chuyển đổi
-- [ ] New Cloudflare account on Workers Paid (`$5/mo`) with R2 + Workers Analytics Engine enabled
-- [ ] 2 D1 (`sophia-raas-db` restored via export/import + `sophia-tag-cache` with `0108`), 4 R2, 2 KV provisioned & IDs updated in `wrangler.toml`
+- [x] New Cloudflare account (`minhlong-rice`) on Workers Paid (`$5/mo`) with R2 + Workers Analytics Engine enabled
+- [x] 2 D1 (`sophia-raas-db` + `sophia-tag-cache`), 4 R2, 2 KV provisioned & IDs updated in `wrangler.toml`
 - [ ] `$15/mo` budget alert + per-product Usage-Based Billing alerts (Workers, D1, R2, Durable Objects) enabled
-- [ ] GitHub Actions secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) & variable (`DEPLOY_VERIFY_URL`) updated
-- [ ] Initial `deploy.yml` bootstrap run (`skip_migrations=true`) green + Stage 2d schema guard pass
-- [ ] All Required Core Worker secrets (including `INNGEST_*`, `TELEGRAM_*`, `NOWPAYMENTS_*`, `BETTER_AUTH_SECRET`, `BYOK_MASTER_KEY`, `API_ENCRYPTION_KEY`, `CRON_SECRET`, `HEYGEN_*`, `NEXT_PUBLIC_SENTRY_DSN`) set
-- [ ] `verify-production-deploy.sh` SHA parity pass + Telegram unsigned probe returns `401` and `@Sophia_Bbot` replies to `/help`
+- [x] GitHub Actions secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) & variable (`DEPLOY_VERIFY_URL`) updated
+- [x] `deploy.yml` run `48722783755` green on `de87906b` (`8,258.83 KiB` gzip, D1 migrations applied, `/api/health` `200`, `/api/videos/probe-id/hls` `401`)
+- [ ] All Required Core Worker secrets in Section 3.2 (including `BETTER_AUTH_SECRET`, `BYOK_MASTER_KEY`, `CREDENTIALS_MASTER_KEY`, `OAUTH_TOKEN_ENC_KEY`, `API_ENCRYPTION_KEY`, `VIDEO_DOWNLOAD_SIGNING_SECRET`, `SUBID_HMAC_SECRET`, `OAUTH_STATE_SECRET`, `CRON_SECRET`, `NEXT_PUBLIC_APP_URL`, `INNGEST_*`, `TELEGRAM_*`, `NOWPAYMENTS_*`, `NEXT_PUBLIC_SENTRY_DSN`, `INTROSPECT_TOKEN`) set
+- [ ] `verify-production-deploy.sh` SHA parity pass + Telegram unsigned probe returns `401` (not `200` dormant or `500`) and `@Sophia_Bbot` replies to `/help`
 - [ ] Both 1-time paid live smokes (`verify:saas-payment:live`, `verify:user-video-flow:live`) pass with saved evidence
