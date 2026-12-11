@@ -309,6 +309,11 @@ export async function processLegacyEcommercePostback(
     contract.clickIdField !== null && typeof payload[contract.clickIdField] === 'string'
       ? (payload[contract.clickIdField] as string)
       : null;
+  const rawVideoId = firstNonEmpty(payload, ['video_id', 'videoId']);
+  const videoId = rawVideoId ? rawVideoId.slice(0, 128) : null;
+  const rawCampaignId =
+    firstNonEmpty(payload, ['campaign_id', 'campaignId']) || resolution.campaignId || '';
+  const campaignId = rawCampaignId ? rawCampaignId.slice(0, 128) : null;
   const nowSec = Math.floor(Date.now() / 1000);
 
   try {
@@ -316,6 +321,8 @@ export async function processLegacyEcommercePostback(
       tenantId: resolution.tenantId,
       linkId: resolution.linkId,
       clickId,
+      videoId,
+      campaignId,
       network: contract.slug,
       providerTxnId,
       grossAmountUsd: grossAmount,

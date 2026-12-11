@@ -20,8 +20,30 @@ export interface AffiliateLinkRow {
   niche: string | null;
 }
 
+export const CANONICAL_APP_ORIGIN = 'https://sophia-ai-factory.minhlong-rice.workers.dev';
+
 const URL_PARAM_REF = 'ref';
 const URL_PARAM_SUB = 'sub_id';
+
+/**
+ * Resolve the canonical app origin for tracked `/r/:code` affiliate shortlinks.
+ */
+export function resolveAffiliateOrigin(overrideOrigin?: string): string {
+  const raw =
+    overrideOrigin?.trim() ||
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    process.env.APP_URL?.trim() ||
+    CANONICAL_APP_ORIGIN;
+  return raw.replace(/\/+$/, '');
+}
+
+/**
+ * Build a canonical tracked `/r/:code` shortlink URL for video descriptions.
+ */
+export function buildShortlinkUrl(code: string, appOrigin?: string): string {
+  const origin = resolveAffiliateOrigin(appOrigin);
+  return `${origin}/r/${encodeURIComponent(code.trim())}`;
+}
 
 /**
  * Append the user's tracking code + sub_id to the affiliate offer's
@@ -46,13 +68,17 @@ export function buildTrackedUrl(
 }
 
 /**
- * Pure-function side: format the affiliate footer for the description.
+ * Pure-function side: format the affiliate footer for the description using
+ * canonical tracked `/r/:code` shortlinks.
  * Public so unit tests can exercise it without D1.
  */
-export function formatAffiliateFooter(links: AffiliateLinkForVideo[]): string {
+export function formatAffiliateFooter(
+  links: AffiliateLinkForVideo[],
+  appOrigin?: string,
+): string {
   if (links.length === 0) return '';
   const lines = links.map(
-    (l) => `• ${l.offerTitle}: ${buildTrackedUrl(l.productUrl, l.code, l.subId)}`,
+    (l) => `• ${l.offerTitle}: ${buildShortlinkUrl(l.code, appOrigin)}`,
   );
   return ['', '🔗 Resources mentioned:', ...lines].join('\n');
 }

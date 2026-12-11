@@ -22,6 +22,10 @@ export interface LegacyEcommerceReceipt {
   /** Legacy link row id (affiliate_links) or tracking link id; never 'unknown'. */
   linkId: string;
   clickId: string | null;
+  /** Originating video id for closed-loop video -> conversion attribution (nullable). */
+  videoId?: string | null;
+  /** Originating campaign id/name for campaign-level attribution (nullable). */
+  campaignId?: string | null;
   /** Canonical legacy slug: accesstrade | amazon | awin | tiktok_shop. */
   network: string;
   providerTxnId: string;
@@ -47,15 +51,17 @@ export async function recordLegacyEcommerceConversion(
   const res = await db
     .prepare(
       `INSERT OR IGNORE INTO conversion_events
-         (id, tenant_id, link_id, click_id, network_transaction_id,
-          gross_amount_usd, commission_usd, status, attributed_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         (id, tenant_id, link_id, click_id, video_id, campaign_id,
+          network_transaction_id, gross_amount_usd, commission_usd, status, attributed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       crypto.randomUUID(),
       receipt.tenantId,
       receipt.linkId,
       receipt.clickId,
+      receipt.videoId ?? null,
+      receipt.campaignId ?? null,
       namespacedTxnId(receipt.network, receipt.providerTxnId),
       receipt.grossAmountUsd,
       receipt.commissionUsd,

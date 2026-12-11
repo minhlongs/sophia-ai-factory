@@ -113,12 +113,14 @@ describe('postback tenant-scope local e2e (real migrations + real vault + real H
     expect(process.env.OAUTH_TOKEN_ENC_KEY).toMatch(/^[0-9a-f]{64}$/);
 
     mocks.db = createFakeD1([
+      sql('0022-affiliate-conversions.sql'),
       sql('0035-affiliate-engine.sql'),
       sql('0082-edge-tracking.sql'),
       sql('0084-affiliate-network-credentials.sql'),
       sql('0487_postback_receipt_idempotency.sql'),
       sql('0488_extend_credential_networks_postback.sql'),
       sql('0438_error_log.sql'),
+      sql('0527_conversion_events_video_attribution.sql'),
     ]);
     const db = mocks.db;
 

@@ -53,8 +53,13 @@ const ACCESSTRADE_CONTRACT: LegacyEcommerceContract = {
 function createLegacyD1(): FakeD1 {
   const tracking = readFileSync(resolve(process.cwd(), 'migrations/0082-edge-tracking.sql'), 'utf8');
   const engine = readFileSync(resolve(process.cwd(), 'migrations/0035-affiliate-engine.sql'), 'utf8');
+  const cb = readFileSync(resolve(process.cwd(), 'migrations/0022-affiliate-conversions.sql'), 'utf8');
   const dlq = readFileSync(resolve(process.cwd(), 'migrations/0489_postback_dead_letter.sql'), 'utf8');
-  return createFakeD1([tracking, engine, dlq]);
+  const attr = readFileSync(
+    resolve(process.cwd(), 'migrations/0527_conversion_events_video_attribution.sql'),
+    'utf8',
+  );
+  return createFakeD1([tracking, engine, cb, dlq, attr]);
 }
 
 async function dlqRows(db: FakeD1) {

@@ -35,10 +35,11 @@ export const LEGACY_MIGRATION_GUIDANCE =
 export interface LegacyLinkHit {
   linkId: string;
   tenantId: string;
+  campaignId?: string | null;
 }
 
 export type LegacyTenantResolution =
-  | { ok: true; tenantId: string; linkId: string | null; secret: string }
+  | { ok: true; tenantId: string; linkId: string | null; campaignId?: string | null; secret: string }
   | { ok: false; error: 'tenant_unresolvable' }
   | { ok: false; error: 'secret_not_configured'; tenantId: string };
 
@@ -57,16 +58,28 @@ async function findLinkTenant(
   candidate: string,
 ): Promise<LegacyLinkHit | null> {
   const tracking = await db
-    .prepare('SELECT id, tenant_id FROM tracking_links WHERE id = ? LIMIT 1')
+    .prepare('SELECT id, tenant_id, campaign_id FROM tracking_links WHERE id = ? LIMIT 1')
     .bind(candidate)
-    .first<{ id: string; tenant_id: string }>();
-  if (tracking) return { linkId: tracking.id, tenantId: tracking.tenant_id };
+    .first<{ id: string; tenant_id: string; campaign_id?: string | null }>();
+  if (tracking) {
+    return {
+      linkId: tracking.id,
+      tenantId: tracking.tenant_id,
+      campaignId: tracking.campaign_id ?? null,
+    };
+  }
 
   const legacy = await db
-    .prepare('SELECT id, tenant_id FROM affiliate_links WHERE sub_id = ? LIMIT 1')
+    .prepare('SELECT id, tenant_id, campaign_name FROM affiliate_links WHERE sub_id = ? LIMIT 1')
     .bind(candidate)
-    .first<{ id: string; tenant_id: string }>();
-  if (legacy) return { linkId: legacy.id, tenantId: legacy.tenant_id };
+    .first<{ id: string; tenant_id: string; campaign_name?: string | null }>();
+  if (legacy) {
+    return {
+      linkId: legacy.id,
+      tenantId: legacy.tenant_id,
+      campaignId: legacy.campaign_name ?? null,
+    };
+  }
 
   return null;
 }
@@ -95,5 +108,11 @@ export async function resolveLegacyTenantSecret(
   const secret = creds ? pickCredentialSecret(dbNetwork, creds) : null;
   if (!secret) return { ok: false, error: 'secret_not_configured', tenantId };
 
-  return { ok: true, tenantId, linkId: hit?.linkId ?? null, secret };
+  return {
+    ok: true,
+    tenantId,
+    linkId: hit?.linkId ?? null,
+    campaignId: hit?.campaignId ?? null,
+    secret,
+  };
 }

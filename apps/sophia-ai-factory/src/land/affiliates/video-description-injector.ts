@@ -3,7 +3,7 @@
  * dual-market regulatory compliance disclosures (US FTC #ad, VN #QuảngCáo).
  * @module land/affiliates/video-description-injector
  */
-import { createServerClient } from '@/seed/db/client';
+import { getD1 } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
 import { toError } from '@/seed/utils/to-error';
 import { resolveAudienceJurisdiction } from '@/tree/affiliates/audience-jurisdiction';
@@ -12,6 +12,7 @@ import {
   buildPublishDisclosure,
 } from '@/tree/affiliates/distribution-compliance-gate';
 import {
+  buildShortlinkUrl,
   buildTrackedUrl,
   formatAffiliateFooter,
   rankAndPickAffiliateLinks,
@@ -19,7 +20,7 @@ import {
   type AffiliateLinkRow,
 } from './affiliate-url-formatter';
 
-export { buildTrackedUrl, formatAffiliateFooter, type AffiliateLinkForVideo };
+export { buildShortlinkUrl, buildTrackedUrl, formatAffiliateFooter, type AffiliateLinkForVideo };
 
 export interface BuildVideoDescriptionInput {
   userId: string;
@@ -29,6 +30,7 @@ export interface BuildVideoDescriptionInput {
   maxLinks?: number;
   locale?: 'en' | 'vi';
   jurisdiction?: string | null;
+  appOrigin?: string;
 }
 
 export interface VideoDescriptionResult {
@@ -50,26 +52,21 @@ export async function buildVideoDescription(
 
   let rows: AffiliateLinkRow[] = [];
   try {
-    const db = createServerClient();
-    const { data } = (await db
-      .from('affiliate_links')
-      .select('code, sub_id, affiliate_offers!inner(title, product_url, niche)')
-      .eq('user_id', input.userId)
-      .order('created_at', { ascending: false })
-      .limit(20)) as {
-      data: Array<{
-        code: string;
-        sub_id: string | null;
-        affiliate_offers: { title: string | null; product_url: string; niche: string | null };
-      }> | null;
-    };
-    rows = (data ?? []).map((row) => ({
-      code: row.code,
-      sub_id: row.sub_id,
-      offer_title: row.affiliate_offers.title,
-      product_url: row.affiliate_offers.product_url,
-      niche: row.affiliate_offers.niche,
-    }));
+    const db = await getD1();
+    if (db) {
+      const result = await db
+        .prepare(
+          `SELECT al.code, al.sub_id, ao.title AS offer_title, ao.product_url, ao.niche
+           FROM affiliate_links al
+           INNER JOIN affiliate_offers ao ON ao.id = al.offer_id
+           WHERE al.user_id = ?
+           ORDER BY al.created_at DESC
+           LIMIT 20`,
+        )
+        .bind(input.userId)
+        .all<AffiliateLinkRow>();
+      rows = result.results ?? [];
+    }
   } catch (err) {
     logger.warn('[video-description-injector] affiliate fetch failed', toError(err), {
       userId: input.userId,
@@ -113,7 +110,8 @@ export async function buildVideoDescription(
     hasAffiliateLink: true,
   });
   const disclosure = buildPublishDisclosure(primaryVerdict, resolvedJurisdiction, locale);
-  const description = baseBody + formatAffiliateFooter(allowedLinks) + (disclosure ? `\n\n${disclosure}` : '');
+  const description =
+    baseBody + formatAffiliateFooter(allowedLinks, input.appOrigin) + (disclosure ? `\n\n${disclosure}` : '');
 
   return {
     description,

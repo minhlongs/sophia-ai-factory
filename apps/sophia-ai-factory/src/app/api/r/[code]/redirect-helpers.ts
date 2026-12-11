@@ -3,7 +3,9 @@
  * @module app/api/r/[code]/redirect-helpers
  */
 
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { recordClick } from '@/land/affiliates/click-recorder';
+import { logger } from '@/seed/utils/logger-utility';
 
 export interface AffiliateOfferRow {
   campaign_id: string;
@@ -29,7 +31,31 @@ export interface AffiliateOfferEngineRow {
 }
 
 export const HOMEPAGE_URL =
-  process.env.NEXT_PUBLIC_APP_URL || 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+  process.env.NEXT_PUBLIC_APP_URL || 'https://sophia-ai-factory.minhlong-rice.workers.dev';
+
+/**
+ * Persist an edge write deterministically before returning a redirect:
+ * registers with Cloudflare `ctx.waitUntil(...)` when available so `workerd`
+ * keeps the write alive after the 302 response returns, and falls back to
+ * awaiting inline outside Cloudflare Workers (e.g. local/test runtimes).
+ */
+export async function scheduleEdgeWrite(work: Promise<unknown>): Promise<void> {
+  const safeWork = work.catch((err) => {
+    logger.warn('[api/r] background edge write failed', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+  });
+  try {
+    const { ctx } = await getCloudflareContext({ async: true });
+    if (ctx && typeof ctx.waitUntil === 'function') {
+      ctx.waitUntil(safeWork);
+      return;
+    }
+  } catch {
+    // No OpenNext Cloudflare context available — await directly for durability.
+  }
+  await safeWork;
+}
 
 export function getSubIdParam(networkId: string): string {
   switch (networkId) {
@@ -79,9 +105,11 @@ export async function tryResolveOfferEngineRedirect(params: {
   const tenantSlug = linkRow.tenant_id.slice(0, 16);
   let subIdValue = linkRow.sub_id;
 
+  let subIdBackfill: Promise<unknown> | null = null;
   if (!subIdValue) {
     subIdValue = `${tenantSlug}-${linkRow.id.replace(/-/g, '').slice(0, 12)}`;
-    d1.prepare('UPDATE affiliate_links SET sub_id = ? WHERE id = ? AND sub_id IS NULL')
+    subIdBackfill = d1
+      .prepare('UPDATE affiliate_links SET sub_id = ? WHERE id = ? AND sub_id IS NULL')
       .bind(subIdValue, linkRow.id)
       .run()
       .catch(() => {
@@ -102,7 +130,7 @@ export async function tryResolveOfferEngineRedirect(params: {
   }
   destinationUrl.searchParams.set(paramName, subIdValue);
 
-  recordClick({
+  const clickWrite = recordClick({
     clickId,
     tenantId: linkRow.tenant_id,
     linkId: linkRow.id,
@@ -112,6 +140,10 @@ export async function tryResolveOfferEngineRedirect(params: {
     referrer: referer,
     country,
   });
+
+  await scheduleEdgeWrite(
+    subIdBackfill ? Promise.all([subIdBackfill, clickWrite]) : clickWrite,
+  );
 
   return Response.redirect(destinationUrl.toString(), 302);
 }

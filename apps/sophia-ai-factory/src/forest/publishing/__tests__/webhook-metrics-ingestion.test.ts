@@ -188,7 +188,7 @@ describe('Webhook Viral Performance Metrics Ingestion', () => {
 
       // Mock D1 queries
       mocks.mockD1Prepare.mockImplementation((sql: string) => {
-        if (sql.includes('SELECT id, tenant_id FROM affiliate_links')) {
+        if (sql.includes('FROM affiliate_links WHERE sub_id = ?')) {
           return {
             bind: vi.fn().mockReturnValue({
               first: vi.fn().mockResolvedValue({ id: 'link-1', tenant_id: 'tenant-shop-1' }),

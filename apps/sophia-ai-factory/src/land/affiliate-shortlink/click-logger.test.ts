@@ -51,19 +51,12 @@ describe('logClick', () => {
     country: 'US',
   };
 
-  it('fires without throwing', () => {
-    expect(() => logClick(baseParams)).not.toThrow();
-  });
-
-  it('returns void synchronously (fire-and-forget)', () => {
-    const result = logClick(baseParams);
-    expect(result).toBeUndefined();
+  it('resolves without throwing so callers can await or pass to ctx.waitUntil', async () => {
+    await expect(logClick(baseParams)).resolves.toBeUndefined();
   });
 
   it('inserts into affiliate_clicks with correct fields', async () => {
-    logClick(baseParams);
-    // Allow microtask queue to flush
-    await new Promise(r => setTimeout(r, 10));
+    await logClick(baseParams);
 
     expect(mockFrom).toHaveBeenCalledWith('affiliate_clicks');
     expect(mockInsert).toHaveBeenCalledWith(expect.objectContaining({
