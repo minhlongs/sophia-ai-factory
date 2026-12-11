@@ -211,7 +211,7 @@ describe('generated scheduled() handler runtime behavior', () => {
     expect(generated).not.toContain('Honeycomb');
   });
 
-  it('dispatches only backup and skips the other registered routes', async () => {
+  it('dispatches permitted core routes via binding, runs backup bundled, and skips the 33 blocked routes', async () => {
     const registry = Object.values(CRON_ROUTES).flat();
     const { mod } = await buildAndImportWorker(CRON_ROUTES, registry, true, PERMITTED_CRON_ROUTES);
     const outbound = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected outbound fetch'));
@@ -223,11 +223,13 @@ describe('generated scheduled() handler runtime behavior', () => {
     for (const [cron, routes] of Object.entries(CRON_ROUTES)) {
       binding.mockClear();
       const allowed = routes.filter((route) => PERMITTED_CRON_ROUTES.includes(route));
+      const allowedNonBackup = allowed.filter((route) => route !== '/api/cron/d1-backup');
       const result = await mod.scheduled({ cron }, env);
-      expect(binding).not.toHaveBeenCalled();
+      expect(binding).toHaveBeenCalledTimes(allowedNonBackup.length);
       if (allowed.length === 0) expect(result).toEqual({ ok: true, skipped: 'SKIPPED_BY_POLICY', routes });
     }
-    expect(registry.filter((route) => !PERMITTED_CRON_ROUTES.includes(route))).toHaveLength(39);
+    expect(PERMITTED_CRON_ROUTES).toHaveLength(7);
+    expect(registry.filter((route) => !PERMITTED_CRON_ROUTES.includes(route))).toHaveLength(33);
     expect(first).toHaveBeenCalledTimes(1);
     expect(outbound).not.toHaveBeenCalled();
   });

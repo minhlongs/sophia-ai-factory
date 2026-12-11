@@ -91,12 +91,21 @@ export function isPublicApiRoute(pathname: string): boolean {
     // for session calls and HMAC-SHA256 (x-mekong-signature) for external pull-workers.
     '/api/convergence/vertical-slice',
 
-    // Internal scheduler (authenticated via INTERNAL_CRON_SECRET, not session)
+    // Internal scheduler (authenticated via CRON_SECRET / INTERNAL_CRON_SECRET, not session)
     '/api/cron/email-drip',
     '/api/cron/d1-backup',
+    '/api/cron/clearance-promote',
+    '/api/cron/distribution-pipeline-scan',
+    '/api/cron/fulfillment-reconcile',
+    '/api/cron/fulfillment-retry',
+    '/api/cron/video-status-sync',
+    '/api/cron/wallet-rebuild',
     '/api/cron/usage-aggregation',
     '/api/cron/affiliate-payout',
     '/api/cron/payment-reconciliation',
+
+    // Instagram Reels R2 media pull (authenticated via short-lived HMAC-signed query token, not session)
+    '/api/publishing/media',
 
     // Inngest SSE webhook
     '/api/inngest',

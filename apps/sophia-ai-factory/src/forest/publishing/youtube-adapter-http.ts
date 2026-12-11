@@ -1,5 +1,7 @@
 /**
  * YouTube Data API v3 HTTP helpers (resumable upload, status polling, token refresh).
+ * Streams private R2 objects via 8 MiB range reads or external HTTPS URLs via
+ * SSRF-guarded ReadableStream (zero `arrayBuffer()` / `.blob()` buffering).
  * @module forest/publishing/youtube-adapter-http
  */
 
@@ -8,6 +10,14 @@ import type { PublishParams, PublishResult, PublishStatus } from './platform-ada
 import { logger } from '@/seed/utils/logger-utility';
 import { recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyHttpStatus } from '@/seed/types/failure-kind';
+import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
+import {
+  isCanonicalPrivateR2Uri,
+  MAX_PRIVATE_MEDIA_RANGE_BYTES,
+  readPrivateMediaRange,
+  resolvePrivateMediaMeta,
+  type ResolvePrivateMediaArgs,
+} from '@/tree/publishing/private-media-resolver';
 import {
   assertYouTubeProvenanceAllowed,
   resolveSyntheticMediaDisclosure,
@@ -36,14 +46,95 @@ function createYouTubeUploadHttpError(status: number, message: string, retryAfte
   return Object.assign(new Error(message), { statusCode: status, retriable: true as const });
 }
 
+async function uploadR2ChunksToYouTube(
+  uploadUrl: string,
+  accessToken: string,
+  mediaArgs: ResolvePrivateMediaArgs,
+  totalSize: number,
+  contentType: string,
+): Promise<Response> {
+  const chunkSize = MAX_PRIVATE_MEDIA_RANGE_BYTES;
+  let lastRes: Response | null = null;
+
+  for (let offset = 0; offset < totalSize; offset += chunkSize) {
+    const len = Math.min(chunkSize, totalSize - offset);
+    const chunk = await readPrivateMediaRange(mediaArgs, offset, len);
+    const end = offset + chunk.byteLength - 1;
+    const isFinal = offset + chunk.byteLength >= totalSize;
+
+    const uploadRes = await fetch(uploadUrl, {
+      method: 'PUT',
+      redirect: 'error',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': contentType,
+        'Content-Length': String(chunk.byteLength),
+        'Content-Range': `bytes ${offset}-${end}/${totalSize}`,
+      },
+      body: chunk as BodyInit,
+    });
+
+    if (!isFinal && uploadRes.status === 308) continue;
+    if (!uploadRes.ok) {
+      const err = await uploadRes.text();
+      recordFailure('youtube', classifyHttpStatus(uploadRes.status));
+      throw createYouTubeUploadHttpError(
+        uploadRes.status,
+        `YouTube upload failed: ${uploadRes.status} ${err}`,
+        uploadRes.headers.get('Retry-After'),
+      );
+    }
+    lastRes = uploadRes;
+  }
+
+  if (!lastRes) throw new Error('YouTube upload completed without final response');
+  return lastRes;
+}
+
+async function uploadExternalStreamToYouTube(
+  uploadUrl: string,
+  accessToken: string,
+  videoUrl: string,
+): Promise<Response> {
+  const videoRes = await fetch(videoUrl, { redirect: 'error' });
+  if (!videoRes.ok) throw new Error(`Failed to fetch video from ${videoUrl}`);
+  if (!videoRes.body) throw new Error(`Empty response body from ${videoUrl}`);
+
+  const contentType = videoRes.headers.get('content-type') ?? 'video/mp4';
+  const declaredLen = Number(videoRes.headers.get('content-length') ?? '0');
+  const putHeaders: Record<string, string> = {
+    Authorization: `Bearer ${accessToken}`,
+    'Content-Type': contentType,
+  };
+  if (Number.isFinite(declaredLen) && declaredLen > 0) {
+    putHeaders['Content-Length'] = String(declaredLen);
+  }
+
+  const putInit: RequestInit & { duplex?: 'half' } = {
+    method: 'PUT',
+    redirect: 'error',
+    headers: putHeaders,
+    body: videoRes.body,
+    duplex: 'half',
+  };
+  const uploadRes = await fetch(uploadUrl, putInit);
+  if (!uploadRes.ok) {
+    const err = await uploadRes.text();
+    recordFailure('youtube', classifyHttpStatus(uploadRes.status));
+    throw createYouTubeUploadHttpError(
+      uploadRes.status,
+      `YouTube upload failed: ${uploadRes.status} ${err}`,
+      uploadRes.headers.get('Retry-After'),
+    );
+  }
+  return uploadRes;
+}
+
 export async function performYouTubeUpload(
   accessToken: string,
   params: PublishParams,
   resolvedDisclosure?: SyntheticMediaDisclosure,
 ): Promise<PublishResult> {
-  // The disclosure is decided by the provenance review, not by the caller:
-  // a missing disclosure costs the channel owner monetization, and an
-  // unresolved claim review is a strike risk rather than a warning.
   const disclosure =
     resolvedDisclosure ??
     resolveSyntheticMediaDisclosure({
@@ -67,22 +158,39 @@ export async function performYouTubeUpload(
     },
   };
 
-  const initRes = await fetch(
-    `${YT_UPLOAD_URL}?uploadType=resumable&part=snippet,status`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(metadata),
-    },
-  );
+  let mediaArgs: ResolvePrivateMediaArgs | null = null;
+  let r2Meta: { byteSize: number; contentType: string } | null = null;
+  if (isCanonicalPrivateR2Uri(params.videoUrl)) {
+    const ownerParams = params as PublishParams & { ownerUserId?: string; ownerOrgId?: string };
+    mediaArgs = {
+      uri: params.videoUrl,
+      expectedUserId: ownerParams.ownerUserId ?? '',
+      ...(ownerParams.ownerOrgId ? { expectedOrgId: ownerParams.ownerOrgId } : {}),
+    };
+    const meta = await resolvePrivateMediaMeta(mediaArgs);
+    r2Meta = { byteSize: meta.byteSize, contentType: meta.contentType };
+  } else {
+    assertSafePublicHttpsUrl(params.videoUrl);
+  }
+
+  const initHeaders: Record<string, string> = {
+    Authorization: `Bearer ${accessToken}`,
+    'Content-Type': 'application/json',
+    ...(r2Meta
+      ? { 'X-Upload-Content-Type': r2Meta.contentType, 'X-Upload-Content-Length': String(r2Meta.byteSize) }
+      : {}),
+  };
+
+  const initRes = await fetch(`${YT_UPLOAD_URL}?uploadType=resumable&part=snippet,status`, {
+    method: 'POST',
+    redirect: 'error',
+    headers: initHeaders,
+    body: JSON.stringify(metadata),
+  });
 
   if (!initRes.ok) {
     const err = await initRes.text();
-    const initKind = classifyHttpStatus(initRes.status);
-    recordFailure('youtube', initKind);
+    recordFailure('youtube', classifyHttpStatus(initRes.status));
     throw createYouTubeUploadHttpError(
       initRes.status,
       `YouTube upload init failed: ${initRes.status} ${err}`,
@@ -92,31 +200,12 @@ export async function performYouTubeUpload(
 
   const uploadUrl = initRes.headers.get('Location');
   if (!uploadUrl) throw new Error('YouTube did not return upload URL');
+  assertSafePublicHttpsUrl(uploadUrl);
 
-  const videoRes = await fetch(params.videoUrl);
-  if (!videoRes.ok) throw new Error(`Failed to fetch video from ${params.videoUrl}`);
-  const videoBuffer = await videoRes.arrayBuffer();
-
-  const uploadRes = await fetch(uploadUrl, {
-    method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'video/mp4',
-      'Content-Length': String(videoBuffer.byteLength),
-    },
-    body: videoBuffer,
-  });
-
-  if (!uploadRes.ok) {
-    const err = await uploadRes.text();
-    const kind = classifyHttpStatus(uploadRes.status);
-    recordFailure('youtube', kind);
-    throw createYouTubeUploadHttpError(
-      uploadRes.status,
-      `YouTube upload failed: ${uploadRes.status} ${err}`,
-      uploadRes.headers.get('Retry-After'),
-    );
-  }
+  const uploadRes =
+    mediaArgs && r2Meta
+      ? await uploadR2ChunksToYouTube(uploadUrl, accessToken, mediaArgs, r2Meta.byteSize, r2Meta.contentType)
+      : await uploadExternalStreamToYouTube(uploadUrl, accessToken, params.videoUrl);
 
   recordSuccess('youtube');
   const result = (await uploadRes.json()) as { id: string; status?: { uploadStatus?: string } };

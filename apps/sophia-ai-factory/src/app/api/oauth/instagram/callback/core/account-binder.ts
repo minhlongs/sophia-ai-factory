@@ -5,15 +5,14 @@ import type { InstagramMeResponse } from './types';
 
 export async function bindInstagramAccount(
   userId: string,
+  tenantId: string,
   meData: InstagramMeResponse,
   longLivedToken: { accessToken: string; expiresIn?: number },
+  db: ReturnType<typeof createServerClient> = createServerClient(),
 ): Promise<void> {
   const encryptedToken = await encryptToken(longLivedToken.accessToken);
   const now = Math.floor(Date.now() / 1000);
   const expiresAt = now + (longLivedToken.expiresIn ?? 60 * 24 * 3600);
-
-  const db = createServerClient();
-  const tenantId = userId;
 
   const { data: existing } = await db
     .from('publishing_channels')

@@ -1,10 +1,11 @@
 /**
- * Platform Adapter Dispatcher and URL Simulation
+ * Platform Adapter Dispatcher (Fail-Closed)
  * Layer: Forest
  *
  * @module forest/publishing/distributor/adapter-dispatcher
  */
 
+import { NonRetriableError } from 'inngest';
 import type { ViralPlatform, ViralPublishInput } from '@/seed/types/growth';
 import { producePublishProvenance } from '@/tree/youtube-strategy/provenance-producer';
 import { evaluatePublishingAdmission } from '@/tree/publishing/publishing-admission';
@@ -12,11 +13,7 @@ import { tiktokAdapter } from '../tiktok-adapter';
 import { youtubeAdapter } from '../youtube-adapter';
 import { instagramAdapter } from '../instagram-adapter';
 import { facebookAdapter } from '@/tree/publishing/facebook-adapter';
-import {
-  resolveByokKey,
-  getSimulatedPostUrl,
-  dispatchXTweet,
-} from './adapter-url-helpers';
+import { resolveByokKey, dispatchXTweet } from './adapter-url-helpers';
 
 export interface DispatchUploadResult {
   postId: string;
@@ -25,7 +22,8 @@ export interface DispatchUploadResult {
 }
 
 /**
- * Dispatch upload to live platform adapter or simulate post URL.
+ * Dispatch upload to live platform adapter. Fails closed with `NonRetriableError`
+ * when credentials or videoUrl are missing (never returns simulated published status).
  */
 export async function dispatchPlatformUpload(
   platform: ViralPlatform,
@@ -34,14 +32,16 @@ export async function dispatchPlatformUpload(
 ): Promise<DispatchUploadResult> {
   const byokRecord = input.byokKeys as Record<string, string | undefined> | undefined;
   const byokKey = resolveByokKey(platform, byokRecord);
-  const fallbackPostId = `post_${platform}_${input.videoId}_${Date.now()}`;
 
-  if (!byokKey || !input.videoUrl) {
-    return {
-      postId: fallbackPostId,
-      postUrl: getSimulatedPostUrl(platform, fallbackPostId),
-      status: input.scheduledAt ? 'scheduled' : 'published',
-    };
+  if (!byokKey) {
+    throw new NonRetriableError(
+      `PROVIDER_NOT_CONFIGURED: Missing BYOK access token for platform ${platform}`,
+    );
+  }
+  if (!input.videoUrl) {
+    throw new NonRetriableError(
+      `PROVIDER_NOT_CONFIGURED: Missing videoUrl for platform ${platform}`,
+    );
   }
 
   const admission = await evaluatePublishingAdmission();
@@ -119,10 +119,8 @@ export async function dispatchPlatformUpload(
     case 'x':
       return dispatchXTweet(byokKey, caption);
     default:
-      return {
-        postId: fallbackPostId,
-        postUrl: undefined,
-        status: 'simulated',
-      };
+      throw new NonRetriableError(
+        `PROVIDER_NOT_CONFIGURED: Unsupported publishing platform ${String(platform)}`,
+      );
   }
 }

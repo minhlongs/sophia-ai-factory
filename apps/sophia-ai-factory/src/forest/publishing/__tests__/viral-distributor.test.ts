@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import {
   buildFunnelTrackingUrl,
   buildTelegramDeepLink,
@@ -6,6 +6,9 @@ import {
   publishSinglePlatform,
   publishToViralPlatforms,
 } from '../viral-distributor';
+import { tiktokAdapter } from '../tiktok-adapter';
+import { youtubeAdapter } from '../youtube-adapter';
+import * as urlHelpers from '../distributor/adapter-url-helpers';
 import type { ViralPublishInput } from '@/seed/types/growth';
 
 describe('Viral Video Distributor (Forest Layer)', () => {
@@ -19,6 +22,10 @@ describe('Viral Video Distributor (Forest Layer)', () => {
     platforms: ['tiktok', 'youtube_shorts', 'twitter'],
     referralCode: 'TOP_PARTNER',
   };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   describe('buildFunnelTrackingUrl', () => {
     it('injects all standard UTM tracking parameters', () => {
@@ -136,8 +143,40 @@ describe('Viral Video Distributor (Forest Layer)', () => {
   });
 
   describe('publishSinglePlatform and publishToViralPlatforms', () => {
-    it('simulates publishing across TikTok, YouTube Shorts, and X successfully', async () => {
+    it('fails closed when BYOK credentials are missing instead of simulating success', async () => {
       const result = await publishToViralPlatforms(sampleInput);
+
+      expect(result.videoId).toBe('vid_test_888');
+      expect(result.success).toBe(false);
+      expect(result.publishedCount).toBe(0);
+      expect(result.failedCount).toBe(3);
+      expect(result.results.tiktok?.status).toBe('failed');
+      expect(result.results.tiktok?.error).toContain('PROVIDER_NOT_CONFIGURED');
+    });
+
+    it('publishes across TikTok, YouTube Shorts, and X when BYOK keys are configured', async () => {
+      vi.spyOn(tiktokAdapter, 'uploadVideo').mockResolvedValue({
+        platformVideoId: 'tt_live_1',
+        status: 'processing',
+      });
+      vi.spyOn(youtubeAdapter, 'uploadVideo').mockResolvedValue({
+        platformVideoId: 'yt_live_1',
+        status: 'processing',
+      });
+      vi.spyOn(urlHelpers, 'dispatchXTweet').mockResolvedValue({
+        postId: 'x_live_1',
+        postUrl: 'https://x.com/i/status/x_live_1',
+        status: 'published',
+      });
+
+      const result = await publishToViralPlatforms({
+        ...sampleInput,
+        byokKeys: {
+          tiktokApiKey: 'tt-key',
+          youtubeApiKey: 'yt-key',
+          twitterApiKey: 'x-key',
+        },
+      });
 
       expect(result.videoId).toBe('vid_test_888');
       expect(result.success).toBe(true);
@@ -146,19 +185,23 @@ describe('Viral Video Distributor (Forest Layer)', () => {
 
       expect(result.results.tiktok?.status).toBe('published');
       expect(result.results.tiktok?.postUrl).toContain('tiktok.com');
-
       expect(result.results.youtube_shorts?.status).toBe('published');
       expect(result.results.youtube_shorts?.postUrl).toContain('youtube.com/shorts');
-
       expect(result.results.twitter?.status).toBe('published');
       expect(result.results.twitter?.postUrl).toContain('x.com');
     });
 
-    it('marks result as scheduled when scheduledAt is in the future', async () => {
+    it('marks result as scheduled when scheduledAt is in the future with BYOK key', async () => {
+      vi.spyOn(youtubeAdapter, 'uploadVideo').mockResolvedValue({
+        platformVideoId: 'yt_sched_1',
+        status: 'processing',
+      });
+
       const futureTime = Date.now() + 86400000;
       const scheduledResult = await publishSinglePlatform('youtube_shorts', {
         ...sampleInput,
         scheduledAt: futureTime,
+        byokKeys: { youtubeApiKey: 'yt-key' },
       });
 
       expect(scheduledResult.status).toBe('scheduled');

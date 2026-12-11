@@ -7,6 +7,10 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
+import {
+  buildOauthDashboardRedirect,
+  resolveOauthTenantId,
+} from '@/seed/auth/oauth-callback-helpers';
 import { createServerClient, getD1 } from '@/seed/db/client';
 import { encryptToken } from '@/tree/crypto/token-crypto';
 import { exchangeCodeForTokens, getAccountInfo } from '@/forest/publishing/mastodon-oauth-client';
@@ -19,11 +23,10 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get('code');
   const stateNonce = searchParams.get('state');
   const errorParam = searchParams.get('error');
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? '';
 
   if (errorParam) {
     logger.warn('[Mastodon Callback] OAuth error', { error: errorParam });
-    return NextResponse.redirect(`${appUrl}/dashboard/integrations/channels?error=oauth_denied`);
+    return NextResponse.redirect(buildOauthDashboardRedirect(request, { error: 'oauth_denied' }));
   }
   if (!code || !stateNonce) {
     return NextResponse.json({ error: 'Missing code or state' }, { status: 400 });
@@ -50,6 +53,15 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  const supaDb = createServerClient();
+  const resolved = await resolveOauthTenantId(user.id, supaDb, '[Mastodon Callback]');
+  if (!resolved.ok) {
+    return NextResponse.redirect(
+      buildOauthDashboardRedirect(request, { error: resolved.errorCode }),
+    );
+  }
+  const { tenantId } = resolved;
+
   let tokens;
   try {
     tokens = await exchangeCodeForTokens(stateData.instanceUrl, stateData.clientId, stateData.clientSecret, code);
@@ -69,9 +81,6 @@ export async function GET(request: NextRequest) {
   const now = Math.floor(Date.now() / 1000);
   // Mastodon tokens don't expire by default — store with synthetic 1-year window
   const expiresAt = now + 365 * 24 * 3600;
-
-  const supaDb = createServerClient();
-  const tenantId = user.id;
 
   // Compound external account id includes instance for uniqueness across instances
   const externalAccountId = `${stateData.instanceUrl}|${account.id}`;
@@ -113,6 +122,6 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  logger.info('[Mastodon Callback] Account connected', { userId: user.id, instance: stateData.instanceUrl, accountId: account.id });
-  return NextResponse.redirect(`${appUrl}/dashboard/integrations/channels?connected=mastodon`);
+  logger.info('[Mastodon Callback] Account connected', { userId: user.id, tenantId, instance: stateData.instanceUrl, accountId: account.id });
+  return NextResponse.redirect(buildOauthDashboardRedirect(request, { connected: 'mastodon' }));
 }

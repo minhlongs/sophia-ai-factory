@@ -65,13 +65,13 @@ export async function verifyState(state: string): Promise<{ userId: string }> {
 
 export async function upsertFacebookPublishingChannel(
   userId: string,
+  tenantId: string,
   page: FBPage,
+  db: ReturnType<typeof createServerClient> = createServerClient(),
 ): Promise<void> {
   // Page Access Tokens never expire when user is admin — store with expires_at=null.
   const encryptedPageToken = await encryptToken(page.access_token);
   const now = Math.floor(Date.now() / 1000);
-  const db = createServerClient();
-  const tenantId = userId;
 
   const { data: existing } = await db
     .from('publishing_channels')

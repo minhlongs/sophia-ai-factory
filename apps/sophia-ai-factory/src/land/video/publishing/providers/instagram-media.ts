@@ -1,22 +1,30 @@
 /**
  * Instagram Graph API media operations
+ * Supports canonical `r2://private/distribution/...` URIs via short-lived
+ * HMAC-signed `/api/publishing/media` URLs so Meta servers can pull private R2 media.
  * @module land/video/publishing/providers/instagram-media
  */
 
 import { logger } from '@/seed/utils/logger-utility';
+import { resolveInstagramVideoUrl } from '@/tree/publishing/instagram-media-url';
 import { GRAPH_BASE, POLL_ATTEMPTS, POLL_INTERVAL_MS, type IGMediaResponse } from './instagram-helpers';
+
+export { resolveInstagramVideoUrl };
 
 export async function createMediaContainer(
   igUserId: string,
   accessToken: string,
   videoUrl: string,
   caption: string,
+  owner?: { ownerUserId?: string; ownerOrgId?: string },
 ): Promise<string> {
+  const resolvedVideoUrl = await resolveInstagramVideoUrl(videoUrl, owner);
+
   const res = await fetch(`${GRAPH_BASE}/${igUserId}/media`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      video_url: videoUrl,
+      video_url: resolvedVideoUrl,
       caption: caption.slice(0, 2200),
       media_type: 'REELS',
       access_token: accessToken,

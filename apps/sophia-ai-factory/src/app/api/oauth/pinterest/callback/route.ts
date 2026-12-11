@@ -7,6 +7,12 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
+import {
+  buildOauthDashboardRedirect,
+  resolveAppOrigin,
+  resolveOauthTenantId,
+} from '@/seed/auth/oauth-callback-helpers';
+import { createServerClient } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
 import {
   verifyState,
@@ -24,7 +30,7 @@ export async function GET(request: NextRequest) {
 
   if (errorParam) {
     logger.warn('[Pinterest Callback] OAuth error', { error: errorParam });
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/dashboard/channels?error=oauth_denied`);
+    return NextResponse.redirect(buildOauthDashboardRedirect(request, { error: 'oauth_denied' }));
   }
 
   if (!code || !stateParam) {
@@ -43,9 +49,20 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  const db = createServerClient();
+  const resolved = await resolveOauthTenantId(user.id, db, '[Pinterest Callback]');
+  if (!resolved.ok) {
+    return NextResponse.redirect(
+      buildOauthDashboardRedirect(request, { error: resolved.errorCode }),
+    );
+  }
+  const { tenantId } = resolved;
+
   const clientId = process.env.PINTEREST_CLIENT_ID ?? '';
   const clientSecret = process.env.PINTEREST_CLIENT_SECRET ?? '';
-  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/oauth/pinterest/callback`;
+  const redirectUri =
+    process.env.PINTEREST_REDIRECT_URI ||
+    `${resolveAppOrigin(request)}/api/oauth/pinterest/callback`;
 
   const tokenData = await exchangeCodeForTokens(code, redirectUri, clientId, clientSecret);
   if (!tokenData || !tokenData.access_token) {
@@ -60,11 +77,19 @@ export async function GET(request: NextRequest) {
   const firstBoard = await fetchPinterestFirstBoard(tokenData.access_token);
   if (!firstBoard) {
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/integrations/channels?error=pinterest_no_boards`,
+      buildOauthDashboardRedirect(request, { error: 'pinterest_no_boards' }),
     );
   }
 
-  await persistPublishingChannel(user.id, tokenData, meData, firstBoard.id, firstBoard.name);
+  await persistPublishingChannel(
+    user.id,
+    tenantId,
+    tokenData,
+    meData,
+    firstBoard.id,
+    firstBoard.name,
+    db,
+  );
 
-  return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/dashboard/channels?connected=pinterest`);
+  return NextResponse.redirect(buildOauthDashboardRedirect(request, { connected: 'pinterest' }));
 }

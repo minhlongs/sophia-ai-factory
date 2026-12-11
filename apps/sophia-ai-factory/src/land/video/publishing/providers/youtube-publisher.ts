@@ -1,9 +1,10 @@
 /**
  * YouTube Publisher Adapter
- * Wraps existing youtube-oauth-client for the Publisher interface.
- * Falls back to mock 200 responses when YOUTUBE_CLIENT_ID is absent.
+ * Wraps YouTube resumable upload for the Publisher interface.
+ * Fails closed with `NonRetriableError` when credentials are missing.
  */
 
+import { NonRetriableError } from 'inngest';
 import type { Publisher, PublishMeta, PublishStatus, MetricsJson } from './publisher-interface';
 import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
@@ -12,24 +13,29 @@ import { isProvenanceBlockedError } from '@/tree/publishing/synthetic-media-disc
 import { resolveProviderEgress } from '@/tree/publishing/provider-fixture-egress';
 import {
   buildYouTubeMetadata,
-  isYouTubeMockMode,
+  isYouTubeConfigured,
   performResumableYouTubeUpload,
   type YouTubeVideoResource,
 } from './youtube-upload-helper';
+
+function assertYouTubeConfigured(): void {
+  if (!isYouTubeConfigured()) {
+    throw new NonRetriableError(
+      'PROVIDER_NOT_CONFIGURED: GOOGLE_CLIENT_ID or YOUTUBE_CLIENT_ID is required for YouTube publishing',
+    );
+  }
+}
 
 export class YouTubePublisher implements Publisher {
   constructor(private readonly accessToken: string) {}
 
   async upload(videoUrl: string, meta: PublishMeta): Promise<string> {
-    // Evaluate provenance synchronously before mock-mode shortcuts or the
+    // Evaluate provenance synchronously before credential checks or the
     // shared platform circuit breaker so blocked claims never bypass the gate
     // or trip the breaker for other tenants.
     const metadata = buildYouTubeMetadata(meta);
 
-    if (isYouTubeMockMode()) {
-      logger.warn('[YouTubePublisher] Mock mode — YOUTUBE_CLIENT_ID missing');
-      return `mock_youtube_${Date.now()}`;
-    }
+    assertYouTubeConfigured();
 
     if (!shouldAllowRequest('youtube')) {
       throw new Error('Circuit breaker open for YouTube — too many failures');
@@ -53,7 +59,7 @@ export class YouTubePublisher implements Publisher {
   }
 
   async pollStatus(externalPostId: string): Promise<PublishStatus> {
-    if (isYouTubeMockMode() || externalPostId.startsWith('mock_')) return 'live';
+    assertYouTubeConfigured();
 
     if (!shouldAllowRequest('youtube')) return 'processing';
 
@@ -83,9 +89,7 @@ export class YouTubePublisher implements Publisher {
   }
 
   async getMetrics(externalPostId: string): Promise<MetricsJson> {
-    if (isYouTubeMockMode() || externalPostId.startsWith('mock_')) {
-      return { views: 0, likes: 0, comments: 0 };
-    }
+    assertYouTubeConfigured();
 
     if (!shouldAllowRequest('youtube')) {
       return { views: 0, likes: 0, comments: 0 };
@@ -119,7 +123,6 @@ export class YouTubePublisher implements Publisher {
   }
 
   async delete(_postId: string): Promise<void> {
-    // Platform-specific deletion not implemented
     logger.warn('[youtube-publisher.ts] delete not implemented');
   }
 }

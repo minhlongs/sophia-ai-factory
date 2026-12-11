@@ -8,9 +8,10 @@
 import { NonRetriableError } from 'inngest';
 import type { PublishParams, PublishResult } from './platform-adapter';
 import { logger } from '@/seed/utils/logger-utility';
+import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
 import {
   isCanonicalPrivateR2Uri,
-  resolvePrivateMediaFromR2,
+  resolvePrivateMediaStream,
 } from './private-media-resolver';
 import {
   assertValidUploadSessionUrl,
@@ -26,6 +27,34 @@ export function parseFacebookAccessToken(accessToken: string): [string, string] 
     : ['me', accessToken];
 }
 
+async function resolveFacebookMediaStream(params: PublishParams): Promise<{
+  body: ReadableStream<Uint8Array>;
+  byteLength: number | null;
+  contentType: string;
+}> {
+  if (isCanonicalPrivateR2Uri(params.videoUrl)) {
+    const ownerParams = params as PublishParams & { ownerUserId?: string; ownerOrgId?: string };
+    const resolved = await resolvePrivateMediaStream({
+      uri: params.videoUrl,
+      expectedUserId: ownerParams.ownerUserId ?? '',
+      ...(ownerParams.ownerOrgId ? { expectedOrgId: ownerParams.ownerOrgId } : {}),
+    });
+    return { body: resolved.body, byteLength: resolved.byteSize, contentType: resolved.contentType };
+  }
+
+  assertSafePublicHttpsUrl(params.videoUrl);
+  const videoRes = await fetch(params.videoUrl, { redirect: 'error' });
+  if (!videoRes.ok) throw new Error(`Failed to fetch video from ${params.videoUrl}`);
+  if (!videoRes.body) throw new Error(`Empty response body from ${params.videoUrl}`);
+
+  const declaredLen = Number(videoRes.headers.get('content-length') ?? '0');
+  return {
+    body: videoRes.body,
+    byteLength: Number.isFinite(declaredLen) && declaredLen > 0 ? declaredLen : null,
+    contentType: videoRes.headers.get('content-type') ?? 'video/mp4',
+  };
+}
+
 export async function executeFacebookReelsUpload(
   accessToken: string,
   params: PublishParams,
@@ -39,7 +68,6 @@ export async function executeFacebookReelsUpload(
 
   const [pageId, pageToken] = parseFacebookAccessToken(accessToken);
 
-  // Step 1: Start upload session
   const startRes = await fetch(`${egress.reelsGraphBaseUrl}/${pageId}/video_reels`, {
     method: 'POST',
     redirect: 'error',
@@ -49,7 +77,7 @@ export async function executeFacebookReelsUpload(
     },
     body: JSON.stringify({
       upload_phase: 'start',
-      video_file_url: params.videoUrl,
+      ...(params.videoUrl.startsWith('r2://') ? {} : { video_file_url: params.videoUrl }),
     }),
   });
 
@@ -59,55 +87,34 @@ export async function executeFacebookReelsUpload(
   }
 
   const startData = (await startRes.json()) as { video_id?: string; upload_url?: string };
-  const videoId = startData.video_id;
-  const uploadUrl = startData.upload_url;
-
-  if (!videoId || !uploadUrl) {
+  if (!startData.video_id || !startData.upload_url) {
     throw new Error('Facebook did not return video_id or upload_url');
   }
 
-  const validatedUploadUrl = assertValidUploadSessionUrl(uploadUrl, 'facebook', egress);
+  const validatedUploadUrl = assertValidUploadSessionUrl(startData.upload_url, 'facebook', egress);
+  const media = await resolveFacebookMediaStream(params);
 
-  // Step 2: Upload video bytes to the provided URL
-  let videoBody: BodyInit;
-  let videoByteLength: number;
-  let contentType = 'video/mp4';
-
-  if (isCanonicalPrivateR2Uri(params.videoUrl)) {
-    const ownerParams = params as PublishParams & { ownerUserId?: string; ownerOrgId?: string };
-    const resolved = await resolvePrivateMediaFromR2({
-      uri: params.videoUrl,
-      expectedUserId: ownerParams.ownerUserId ?? '',
-      ...(ownerParams.ownerOrgId ? { expectedOrgId: ownerParams.ownerOrgId } : {}),
-    });
-    videoBody = resolved.bytes as BodyInit;
-    videoByteLength = resolved.byteSize;
-    contentType = resolved.contentType;
-  } else {
-    const videoRes = await fetch(params.videoUrl, { redirect: 'error' });
-    if (!videoRes.ok) throw new Error(`Failed to fetch video from ${params.videoUrl}`);
-    const videoBuffer = await videoRes.arrayBuffer();
-    videoBody = videoBuffer;
-    videoByteLength = videoBuffer.byteLength;
+  const uploadHeaders: Record<string, string> = {
+    Authorization: `Bearer ${pageToken}`,
+    'Content-Type': media.contentType,
+  };
+  if (media.byteLength !== null) {
+    uploadHeaders['Content-Length'] = String(media.byteLength);
   }
 
-  const uploadRes = await fetch(validatedUploadUrl, {
+  const uploadInit: RequestInit & { duplex?: 'half' } = {
     method: 'POST',
     redirect: 'error',
-    headers: {
-      Authorization: `Bearer ${pageToken}`,
-      'Content-Type': contentType,
-      'Content-Length': String(videoByteLength),
-    },
-    body: videoBody,
-  });
-
+    headers: uploadHeaders,
+    body: media.body,
+    duplex: 'half',
+  };
+  const uploadRes = await fetch(validatedUploadUrl, uploadInit);
   if (!uploadRes.ok) {
     const err = await uploadRes.text();
     throw new Error(`Facebook upload failed: ${uploadRes.status} ${err}`);
   }
 
-  // Step 3: Finish upload and publish
   const finishRes = await fetch(`${egress.reelsGraphBaseUrl}/${pageId}/video_reels`, {
     method: 'POST',
     redirect: 'error',
@@ -117,7 +124,7 @@ export async function executeFacebookReelsUpload(
     },
     body: JSON.stringify({
       upload_phase: 'finish',
-      video_id: videoId,
+      video_id: startData.video_id,
       title: params.title,
       description: params.description,
     }),
@@ -129,7 +136,7 @@ export async function executeFacebookReelsUpload(
   }
 
   const finishData = (await finishRes.json()) as { id?: string; status?: string };
-  const platformVideoId = finishData.id ?? videoId;
+  const platformVideoId = finishData.id ?? startData.video_id;
 
   logger.info('[facebook-adapter] Upload complete', {
     platformVideoId,

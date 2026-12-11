@@ -6,18 +6,17 @@ import { PinterestTokenResponse, PinterestUserResponse } from './types';
 
 export async function persistPublishingChannel(
   userId: string,
+  tenantId: string,
   tokenData: PinterestTokenResponse,
   meData: PinterestUserResponse,
   boardId: string,
-  boardName: string
+  boardName: string,
+  db: ReturnType<typeof createServerClient> = createServerClient(),
 ): Promise<void> {
   const now = Math.floor(Date.now() / 1000);
   const encryptedAccess = await encryptToken(tokenData.access_token!);
   const encryptedRefresh = tokenData.refresh_token ? await encryptToken(tokenData.refresh_token) : null;
   const expiresAt = now + (tokenData.expires_in ?? 3600);
-
-  const db = createServerClient();
-  const tenantId = userId;
 
   const displayName = meData.username
     ? `${meData.username} · ${boardName}`

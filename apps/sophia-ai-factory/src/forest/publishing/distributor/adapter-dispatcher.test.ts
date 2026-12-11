@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NonRetriableError } from 'inngest';
 import type { ViralPlatform, ViralPublishInput } from '@/seed/types/growth';
 import { facebookAdapter } from '@/tree/publishing/facebook-adapter';
 import { instagramAdapter } from '../instagram-adapter';
@@ -31,21 +32,23 @@ const published = (platformVideoId: string, url?: string) => ({
 describe('dispatchPlatformUpload', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('simulates when a key or video URL is missing and marks scheduled simulations', async () => {
+  it('fails closed with NonRetriableError when BYOK key or video URL is missing', async () => {
     vi.spyOn(urlHelpers, 'resolveByokKey').mockReturnValue(undefined);
-    const simulatedUrl = vi.spyOn(urlHelpers, 'getSimulatedPostUrl').mockReturnValue('https://x.test/simulated');
-    const noKey = await dispatchPlatformUpload('tiktok', input(), 'caption');
-    expect(noKey.status).toBe('published');
-    expect(noKey.postUrl).toBe('https://x.test/simulated');
+    await expect(dispatchPlatformUpload('tiktok', input(), 'caption')).rejects.toThrow(
+      NonRetriableError,
+    );
+    await expect(dispatchPlatformUpload('tiktok', input(), 'caption')).rejects.toThrow(
+      /PROVIDER_NOT_CONFIGURED/,
+    );
 
     vi.spyOn(urlHelpers, 'resolveByokKey').mockReturnValue('token');
-    const missingVideo = await dispatchPlatformUpload(
-      'youtube_shorts',
-      input({ videoUrl: undefined, scheduledAt: Date.UTC(2026, 0, 1) }),
-      'caption',
-    );
-    expect(missingVideo.status).toBe('scheduled');
-    expect(simulatedUrl).toHaveBeenCalledWith('youtube_shorts', missingVideo.postId);
+    await expect(
+      dispatchPlatformUpload(
+        'youtube_shorts',
+        input({ videoUrl: undefined, scheduledAt: Date.UTC(2026, 0, 1) }),
+        'caption',
+      ),
+    ).rejects.toThrow(NonRetriableError);
   });
 
   it('uploads TikTok and falls back to its canonical post URL when the adapter omits one', async () => {
@@ -103,7 +106,7 @@ describe('dispatchPlatformUpload', () => {
     });
   });
 
-  it('uses the shared X tweet dispatcher for both aliases and the defensive fallback for unknown platforms', async () => {
+  it('uses the shared X tweet dispatcher for both aliases and fails closed for unknown platforms', async () => {
     vi.spyOn(urlHelpers, 'resolveByokKey').mockReturnValue('x-token');
     const tweetResult = { postId: 'tweet-1', postUrl: 'https://x.com/i/status/tweet-1', status: 'published' as const };
     const tweet = vi.spyOn(urlHelpers, 'dispatchXTweet').mockResolvedValue(tweetResult);
@@ -112,7 +115,8 @@ describe('dispatchPlatformUpload', () => {
     await expect(dispatchPlatformUpload('x', input(), 'caption')).resolves.toEqual(tweetResult);
     expect(tweet).toHaveBeenCalledTimes(2);
 
-    const unknown = await dispatchPlatformUpload('linkedin' as ViralPlatform, input(), 'caption');
-    expect(unknown).toMatchObject({ postUrl: undefined, status: 'simulated' });
+    await expect(
+      dispatchPlatformUpload('linkedin' as ViralPlatform, input(), 'caption'),
+    ).rejects.toThrow(NonRetriableError);
   });
 });

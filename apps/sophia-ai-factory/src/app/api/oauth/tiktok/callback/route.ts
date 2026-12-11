@@ -7,6 +7,10 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
+import {
+  buildOauthDashboardRedirect,
+  resolveOauthTenantId,
+} from '@/seed/auth/oauth-callback-helpers';
 import { createServerClient } from '@/seed/db/client';
 import { encryptToken } from '@/tree/crypto/token-crypto';
 import { exchangeCodeForTokens, getUserInfo } from '@/land/tiktok/tiktok-oauth-client';
@@ -52,7 +56,7 @@ export async function GET(request: NextRequest) {
 
   if (errorParam) {
     logger.warn('[oauth/tiktok/callback] OAuth error', { error: errorParam });
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/dashboard/channels?error=oauth_denied`);
+    return NextResponse.redirect(buildOauthDashboardRedirect(request, { error: 'oauth_denied' }));
   }
 
   if (!code || !stateParam) {
@@ -71,6 +75,15 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  const db = createServerClient();
+  const resolved = await resolveOauthTenantId(user.id, db, '[oauth/tiktok/callback]');
+  if (!resolved.ok) {
+    return NextResponse.redirect(
+      buildOauthDashboardRedirect(request, { error: resolved.errorCode }),
+    );
+  }
+  const { tenantId } = resolved;
+
   let tokens: Awaited<ReturnType<typeof exchangeCodeForTokens>>;
   let userInfo: Awaited<ReturnType<typeof getUserInfo>>;
   try {
@@ -78,16 +91,15 @@ export async function GET(request: NextRequest) {
     userInfo = await getUserInfo(tokens.access_token);
   } catch (err) {
     logger.error('[oauth/tiktok/callback] Token exchange or user info fetch failed', err instanceof Error ? err : undefined);
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/dashboard/integrations/channels?error=connection_failed`);
+    return NextResponse.redirect(
+      buildOauthDashboardRedirect(request, { error: 'connection_failed' }),
+    );
   }
 
   const encryptedAccess = await encryptToken(tokens.access_token);
   const encryptedRefresh = await encryptToken(tokens.refresh_token);
   const now = Math.floor(Date.now() / 1000);
   const expiresAt = now + tokens.expires_in;
-
-  const db = createServerClient();
-  const tenantId = user.id;
 
   const { data: existing } = await db
     .from('publishing_channels')
@@ -126,6 +138,6 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  logger.info('[oauth/tiktok/callback] Channel connected', { userId: user.id, openId: userInfo.open_id });
-  return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/dashboard/channels?connected=tiktok`);
+  logger.info('[oauth/tiktok/callback] Channel connected', { userId: user.id, tenantId, openId: userInfo.open_id });
+  return NextResponse.redirect(buildOauthDashboardRedirect(request, { connected: 'tiktok' }));
 }

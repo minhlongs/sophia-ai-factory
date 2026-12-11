@@ -5,6 +5,7 @@
 
 import { NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
+import { resolveAppOrigin } from '@/seed/auth/oauth-callback-helpers';
 import { enforceCommercialFeatureForUser } from '@/seed/config/enforce-commercial-feature-server';
 import { logger } from '@/seed/utils/logger-utility';
 
@@ -47,10 +48,12 @@ export async function GET(request: Request): Promise<NextResponse> {
     }
 
     const appId = process.env.INSTAGRAM_APP_ID;
-    const redirectUri = process.env.INSTAGRAM_REDIRECT_URI;
-    if (!appId || !redirectUri) {
-      throw new Error('INSTAGRAM_APP_ID and INSTAGRAM_REDIRECT_URI must be configured');
+    if (!appId) {
+      throw new Error('INSTAGRAM_APP_ID must be configured');
     }
+    const redirectUri =
+      process.env.INSTAGRAM_REDIRECT_URI ||
+      `${resolveAppOrigin(request)}/api/oauth/instagram/callback`;
 
     const state = await buildSignedState(user.id);
     const params = new URLSearchParams({

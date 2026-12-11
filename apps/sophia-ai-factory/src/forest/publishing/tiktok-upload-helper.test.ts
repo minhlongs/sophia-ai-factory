@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { R2Bucket } from '@cloudflare/workers-types';
 
 const mocks = vi.hoisted(() => ({
   shouldAllowRequest: vi.fn(),
@@ -21,11 +22,6 @@ vi.mock('@/seed/utils/logger-utility', () => ({
 
 import { TT_API, TIKTOK_CREATOR_INFO_ENDPOINT, uploadTikTokVideo } from './tiktok-upload-helper';
 
-/**
- * The creator_info preflight runs before the video fetch, so every successful
- * fixture list starts with the capability response TikTok returns for an app
- * that has passed audit.
- */
 function creatorInfoResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), { status: 200 });
 }
@@ -37,8 +33,8 @@ const auditedCreator = () => creatorInfoResponse({
 const unauditedCreator = () => creatorInfoResponse({ data: { privacy_level_options: ['SELF_ONLY'] } });
 
 const successfulResponses = (publishId = 'publish-1', uploadUrl = 'https://upload.example/video') => [
-  new Response(new Uint8Array([1, 2, 3]), { status: 200 }),
-  new Response(JSON.stringify({ data: { publish_id: publishId, upload_url: uploadUrl } }), { status: 200 }),
+  new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { 'Content-Type': 'video/mp4' } }),
+  new Response(JSON.stringify({ data: { publish_id: publishId, upload_url: uploadUrl }, error: { code: 'ok' } }), { status: 200 }),
   new Response(null, { status: 204 }),
 ];
 
@@ -47,6 +43,7 @@ describe('uploadTikTokVideo', () => {
     vi.clearAllMocks();
     mocks.shouldAllowRequest.mockReturnValue(true);
     mocks.classifyError.mockReturnValue('SERVER_ERROR');
+    delete (globalThis as Record<string, unknown>).__env__;
   });
 
   it('uploads one video chunk with public visibility and returns the processing ID', async () => {
@@ -67,6 +64,7 @@ describe('uploadTikTokVideo', () => {
     expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(fetchMock.mock.calls[0]?.[0]).toBe(TIKTOK_CREATOR_INFO_ENDPOINT);
     expect(fetchMock.mock.calls[1]?.[0]).toBe('https://cdn.example/video.mp4');
+    expect((fetchMock.mock.calls[1]?.[1] as RequestInit)?.redirect).toBe('error');
     expect(fetchMock.mock.calls[2]?.[0]).toBe(`${TT_API}/post/publish/video/init/`);
     const init = fetchMock.mock.calls[2]?.[1] as RequestInit;
     expect(init.method).toBe('POST');
@@ -89,9 +87,81 @@ describe('uploadTikTokVideo', () => {
     expect(fetchMock.mock.calls[3]?.[0]).toBe('https://upload.example/video');
     const upload = fetchMock.mock.calls[3]?.[1] as RequestInit;
     expect(upload.method).toBe('PUT');
-    expect(upload.headers).toEqual({ 'Content-Type': 'video/mp4', 'Content-Range': 'bytes 0-2/3' });
+    expect(upload.headers).toEqual({
+      'Content-Type': 'video/mp4',
+      'Content-Length': '3',
+      'Content-Range': 'bytes 0-2/3',
+    });
     expect(mocks.recordSuccess).toHaveBeenLastCalledWith('tiktok');
     expect(mocks.recordFailure).not.toHaveBeenCalled();
+  });
+
+  it('rejects private IP / SSRF URLs before fetching', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(auditedCreator());
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(uploadTikTokVideo('access-token', {
+      videoUrl: 'https://169.254.169.254/latest/meta-data',
+      title: 'SSRF attempt',
+      description: '',
+      privacy: 'public',
+    })).rejects.toThrow(/SSRF_BLOCKED/);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(mocks.recordFailure).toHaveBeenCalledOnce();
+  });
+
+  it('streams r2:// private media in chunks via FILE_UPLOAD without arrayBuffer()', async () => {
+    const hash = 'a'.repeat(64);
+    const objectKey = `private/distribution/org-1/user-1/art-1/v1-${hash}.mp4`;
+    const r2Uri = `r2://${objectKey}`;
+    const bytes = new Uint8Array([10, 20, 30, 40]);
+
+    const r2 = {
+      head: vi.fn(async () => ({
+        size: bytes.byteLength,
+        httpMetadata: { contentType: 'video/mp4' },
+        customMetadata: { sha256Hex: hash },
+      })),
+      get: vi.fn(async (_key: string, opts?: { range?: { offset: number; length: number } }) => {
+        const start = opts?.range?.offset ?? 0;
+        const len = opts?.range?.length ?? bytes.byteLength;
+        const slice = bytes.subarray(start, start + len);
+        return {
+          size: bytes.byteLength,
+          httpMetadata: { contentType: 'video/mp4' },
+          customMetadata: { sha256Hex: hash },
+          body: new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(slice);
+              controller.close();
+            },
+          }),
+        };
+      }),
+    } as unknown as R2Bucket;
+    (globalThis as Record<string, unknown>).__env__ = { MEDIA_BUCKET: r2 };
+
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(auditedCreator())
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: { publish_id: 'pub_r2_1', upload_url: 'https://upload.tiktok.com/v2' }, error: { code: 'ok' } }), { status: 200 }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 201 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await uploadTikTokVideo('access-token', {
+      videoUrl: r2Uri,
+      title: 'R2 Video',
+      description: '',
+      privacy: 'public',
+      ownerUserId: 'user-1',
+      ownerOrgId: 'org-1',
+    } as Parameters<typeof uploadTikTokVideo>[1]);
+
+    expect(res).toEqual({ platformVideoId: 'pub_r2_1', status: 'processing' });
+    expect(r2.head).toHaveBeenCalledWith(objectKey);
+    expect(r2.get).toHaveBeenCalledWith(objectKey, { range: { offset: 0, length: 4 } });
   });
 
   it('uses private visibility for non-public posts', async () => {

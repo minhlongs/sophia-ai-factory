@@ -483,7 +483,7 @@ describe('Challenger 1 Empirical Stress Test Suite (R1 & R2)', () => {
       expect(formatted.caption.length).toBeLessThanOrEqual(2200);
     });
 
-    it('DIST-05: Multi-platform publishing concurrency and error isolation', async () => {
+    it('DIST-05: Multi-platform publishing concurrency and fail-closed isolation without credentials', async () => {
       const result = await publishToViralPlatforms({
         videoId: 'vid_multi_01',
         videoTitle: 'Multi-platform Stress Video',
@@ -493,12 +493,13 @@ describe('Challenger 1 Empirical Stress Test Suite (R1 & R2)', () => {
       });
 
       expect(result.videoId).toBe('vid_multi_01');
-      expect(result.success).toBe(true);
-      expect(result.publishedCount).toBe(3);
-      expect(result.failedCount).toBe(0);
-      expect(result.results.tiktok?.status).toBe('published');
-      expect(result.results.youtube_shorts?.status).toBe('published');
-      expect(result.results.twitter?.status).toBe('published');
+      expect(result.success).toBe(false);
+      expect(result.publishedCount).toBe(0);
+      expect(result.failedCount).toBe(3);
+      expect(result.results.tiktok?.status).toBe('failed');
+      expect(result.results.youtube_shorts?.status).toBe('failed');
+      expect(result.results.twitter?.status).toBe('failed');
+      expect(result.results.tiktok?.error).toContain('PROVIDER_NOT_CONFIGURED');
     });
   });
 

@@ -6,6 +6,12 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
+import {
+  buildOauthDashboardRedirect,
+  resolveAppOrigin,
+  resolveOauthTenantId,
+} from '@/seed/auth/oauth-callback-helpers';
+import { createServerClient } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
 import {
   FB_GRAPH,
@@ -20,11 +26,10 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get('code');
   const stateParam = searchParams.get('state');
   const errorParam = searchParams.get('error');
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? '';
 
   if (errorParam) {
     logger.warn('[Facebook Callback] OAuth error', { error: errorParam });
-    return NextResponse.redirect(`${appUrl}/dashboard/integrations/channels?error=oauth_denied`);
+    return NextResponse.redirect(buildOauthDashboardRedirect(request, { error: 'oauth_denied' }));
   }
   if (!code || !stateParam) {
     return NextResponse.json({ error: 'Missing code or state' }, { status: 400 });
@@ -42,9 +47,18 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  const db = createServerClient();
+  const resolved = await resolveOauthTenantId(user.id, db, '[Facebook Callback]');
+  if (!resolved.ok) {
+    return NextResponse.redirect(
+      buildOauthDashboardRedirect(request, { error: resolved.errorCode }),
+    );
+  }
+  const { tenantId } = resolved;
+
   const appId = process.env.FACEBOOK_APP_ID ?? '';
   const appSecret = process.env.FACEBOOK_APP_SECRET ?? '';
-  const redirectUri = `${appUrl}/api/oauth/facebook/callback`;
+  const redirectUri = `${resolveAppOrigin(request)}/api/oauth/facebook/callback`;
 
   // Step 1: code → short-lived user token
   const shortRes = await fetch(`${FB_GRAPH}/oauth/access_token`, {
@@ -91,11 +105,11 @@ export async function GET(request: NextRequest) {
   const pagesData = (await pagesRes.json()) as FBAccountsResponse;
   const page = pagesData.data?.[0];
   if (!page) {
-    return NextResponse.redirect(`${appUrl}/dashboard/integrations/channels?error=no_pages`);
+    return NextResponse.redirect(buildOauthDashboardRedirect(request, { error: 'no_pages' }));
   }
 
-  await upsertFacebookPublishingChannel(user.id, page);
+  await upsertFacebookPublishingChannel(user.id, tenantId, page, db);
 
-  logger.info('[Facebook Callback] Page connected', { userId: user.id, pageId: page.id });
-  return NextResponse.redirect(`${appUrl}/dashboard/integrations/channels?connected=facebook`);
+  logger.info('[Facebook Callback] Page connected', { userId: user.id, tenantId, pageId: page.id });
+  return NextResponse.redirect(buildOauthDashboardRedirect(request, { connected: 'facebook' }));
 }

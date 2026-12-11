@@ -2,6 +2,7 @@ import type { PublishParams, PublishResult } from './platform-adapter';
 import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyError } from '@/seed/types/failure-kind';
+import { uploadVideoChunkedToTikTok } from '@/tree/publishing/tiktok-chunked-upload';
 import {
   fetchTikTokCreatorInfo,
   resolveTikTokPublishPlan,
@@ -41,61 +42,27 @@ export async function uploadTikTokVideo(
       logPublishDowngrade({ channelId: params.channelId ?? 'unknown', plan });
     }
 
-    const videoRes = await fetch(params.videoUrl);
-    if (!videoRes.ok) throw new Error(`Failed to fetch video from ${params.videoUrl}`);
-    const videoBuffer = await videoRes.arrayBuffer();
-
-    const initRes = await fetch(`${TT_API}/post/publish/video/init/`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
+    const ownerParams = params as PublishParams & { ownerUserId?: string; ownerOrgId?: string };
+    const { publishId } = await uploadVideoChunkedToTikTok({
+      accessToken,
+      videoUrl: params.videoUrl,
+      apiBaseUrl: TT_API,
+      ownerUserId: ownerParams.ownerUserId,
+      ownerOrgId: ownerParams.ownerOrgId,
+      postInfo: {
+        title: params.title,
+        privacy_level: plan.privacyLevel,
+        disable_duet: plan.disableDuet,
+        disable_comment: plan.disableComment,
+        disable_stitch: plan.disableStitch,
       },
-      body: JSON.stringify({
-        post_info: {
-          title: params.title,
-          privacy_level: plan.privacyLevel,
-          disable_duet: plan.disableDuet,
-          disable_comment: plan.disableComment,
-          disable_stitch: plan.disableStitch,
-        },
-        source_info: {
-          source: 'FILE_UPLOAD',
-          video_size: videoBuffer.byteLength,
-          chunk_size: videoBuffer.byteLength,
-          total_chunk_count: 1,
-        },
-      }),
     });
-
-    if (!initRes.ok) {
-      const err = await initRes.text();
-      throw new Error(`TikTok upload init failed: ${initRes.status} ${err}`);
-    }
-
-    const initData = (await initRes.json()) as {
-      data: { publish_id: string; upload_url: string };
-    };
-
-    const uploadRes = await fetch(initData.data.upload_url, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'video/mp4',
-        'Content-Range': `bytes 0-${videoBuffer.byteLength - 1}/${videoBuffer.byteLength}`,
-      },
-      body: videoBuffer,
-    });
-
-    if (!uploadRes.ok) {
-      const err = await uploadRes.text();
-      throw new Error(`TikTok upload failed: ${uploadRes.status} ${err}`);
-    }
 
     recordSuccess('tiktok');
-    logger.info('[tiktok-adapter] Upload initiated', { publishId: initData.data.publish_id });
+    logger.info('[tiktok-adapter] Upload initiated', { publishId });
 
     return {
-      platformVideoId: initData.data.publish_id,
+      platformVideoId: publishId,
       status: 'processing',
     };
   } catch (error) {

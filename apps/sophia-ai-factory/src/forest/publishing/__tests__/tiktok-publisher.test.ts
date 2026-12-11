@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { NonRetriableError } from 'inngest';
+import type { R2Bucket } from '@cloudflare/workers-types';
 
 const tiktokMocks = vi.hoisted(() => ({
   publishVideo: vi.fn(),
@@ -20,34 +22,41 @@ describe('TikTokPublisher', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     delete process.env.TIKTOK_CLIENT_KEY;
+    delete (globalThis as Record<string, unknown>).__env__;
   });
 
   afterEach(() => {
     delete process.env.TIKTOK_CLIENT_KEY;
+    delete (globalThis as Record<string, unknown>).__env__;
+    vi.restoreAllMocks();
   });
 
-  describe('upload — mock mode (no env)', () => {
-    it('returns mock_tiktok_ id when TIKTOK_CLIENT_KEY absent', async () => {
+  describe('fail-closed when TIKTOK_CLIENT_KEY absent', () => {
+    it('throws NonRetriableError on upload when TIKTOK_CLIENT_KEY absent', async () => {
       const publisher = new TikTokPublisher('tok');
-      const id = await publisher.upload('https://example.com/v.mp4', {
-        caption: 'test',
-        hashtags: ['#ai'],
-      });
-      expect(id).toMatch(/^mock_tiktok_/);
+      await expect(
+        publisher.upload('https://example.com/v.mp4', {
+          caption: 'test',
+          hashtags: ['#ai'],
+        }),
+      ).rejects.toThrow(NonRetriableError);
+      await expect(
+        publisher.upload('https://example.com/v.mp4', {
+          caption: 'test',
+          hashtags: ['#ai'],
+        }),
+      ).rejects.toThrow(/PROVIDER_NOT_CONFIGURED/);
       expect(tiktokMocks.publishVideo).not.toHaveBeenCalled();
     });
 
-    it('pollStatus returns live for mock id', async () => {
+    it('throws NonRetriableError on pollStatus when TIKTOK_CLIENT_KEY absent', async () => {
       const publisher = new TikTokPublisher('tok');
-      const status = await publisher.pollStatus('mock_tiktok_123');
-      expect(status).toBe('live');
+      await expect(publisher.pollStatus('pk_123')).rejects.toThrow(NonRetriableError);
     });
 
-    it('getMetrics returns zero metrics for mock id', async () => {
+    it('throws NonRetriableError on getMetrics when TIKTOK_CLIENT_KEY absent', async () => {
       const publisher = new TikTokPublisher('tok');
-      const metrics = await publisher.getMetrics('mock_tiktok_123');
-      expect(metrics.views).toBe(0);
-      expect(metrics.likes).toBe(0);
+      await expect(publisher.getMetrics('pk_123')).rejects.toThrow(NonRetriableError);
     });
   });
 
@@ -56,7 +65,7 @@ describe('TikTokPublisher', () => {
       process.env.TIKTOK_CLIENT_KEY = 'testkey';
     });
 
-    it('calls publishVideo and returns publish_id', async () => {
+    it('calls publishVideo and returns publish_id for external HTTPS URLs', async () => {
       tiktokMocks.publishVideo.mockResolvedValueOnce('pk_123');
       const publisher = new TikTokPublisher('access_tok');
       const id = await publisher.upload('https://example.com/v.mp4', {
@@ -67,6 +76,60 @@ describe('TikTokPublisher', () => {
       expect(tiktokMocks.publishVideo).toHaveBeenCalledWith(
         expect.objectContaining({ accessToken: 'access_tok' }),
       );
+    });
+
+    it('uses FILE_UPLOAD chunked streaming from R2 for canonical r2:// URIs instead of PULL_FROM_URL', async () => {
+      const hash = 'd'.repeat(64);
+      const objectKey = `private/distribution/org-1/user-1/art-1/v1-${hash}.mp4`;
+      const r2Uri = `r2://${objectKey}`;
+      const chunkBytes = new Uint8Array([1, 2, 3, 4, 5]);
+
+      const r2 = {
+        head: vi.fn(async () => ({
+          size: chunkBytes.byteLength,
+          httpMetadata: { contentType: 'video/mp4' },
+          customMetadata: { sha256Hex: hash },
+        })),
+        get: vi.fn(async () => ({
+          size: chunkBytes.byteLength,
+          httpMetadata: { contentType: 'video/mp4' },
+          customMetadata: { sha256Hex: hash },
+          body: new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(chunkBytes);
+              controller.close();
+            },
+          }),
+        })),
+      } as unknown as R2Bucket;
+      (globalThis as Record<string, unknown>).__env__ = { MEDIA_BUCKET: r2 };
+
+      const fetchSpy = vi.spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              data: { publish_id: 'tt_r2_pub_1', upload_url: 'https://upload.tiktok.com/chunk' },
+              error: { code: 'ok' },
+            }),
+            { status: 200 },
+          ),
+        )
+        .mockResolvedValueOnce(new Response(null, { status: 201 }));
+
+      const publisher = new TikTokPublisher('access_tok');
+      const id = await publisher.upload(r2Uri, {
+        caption: 'r2 upload test',
+        hashtags: ['#ai'],
+        ownerUserId: 'user-1',
+        ownerOrgId: 'org-1',
+      } as Parameters<typeof publisher.upload>[1]);
+
+      expect(id).toBe('tt_r2_pub_1');
+      expect(tiktokMocks.publishVideo).not.toHaveBeenCalled();
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+      const initPayload = JSON.parse(String((fetchSpy.mock.calls[0]?.[1] as RequestInit)?.body));
+      expect(initPayload.source_info.source).toBe('FILE_UPLOAD');
+      expect(initPayload.source_info.video_size).toBe(5);
     });
 
     it('auth header passed via publishVideo call', async () => {
