@@ -13,7 +13,9 @@ export default defineConfig({
   test: {
     projects: ['./vitest.config.ts', './vitest.revenue-journey.config.ts'],
     coverage: {
-      reporter: ['text', 'json-summary', 'lcov', 'html'],
+      reporter: process.env.CI
+        ? ['text-summary', 'lcovonly']
+        : ['text', 'json-summary', 'lcov', 'html'],
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['**/*.d.ts', '**/*.config.ts', '.next/**', '.open-next/**'],
     },

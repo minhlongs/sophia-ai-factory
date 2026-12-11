@@ -9,8 +9,8 @@ permissions:
   contents: read
 
 jobs:
-  gate-1-validation:
-    name: Gate 1 — Validation (tsc + eslint + boundaries + vitest)
+  static-gates:
+    name: Gate 1 — Static Checks (tsc + eslint + boundaries + guards)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -50,39 +50,8 @@ jobs:
       - name: Gate 1e — Open-Core Catalog & Edge SHA-256 Snapshot Parity
         run: npm run verify:open-core
 
-      - name: Gate 1d — Vitest with coverage
-        run: npm test -- --coverage --maxWorkers=2 --reporter=junit --outputFile=test-results.xml
-        env:
-          CI: true
-
-      # Diagnostics only: the junit reporter hides failing test names from stdout,
-      # which makes a red Gate 1d hard to triage. Print failed testcases (names +
-      # messages, no payloads) when the job fails. Never changes the pass/fail
-      # result and never disables/skips any test.
-      - name: Diagnostics — print failed junit testcases
-        if: failure()
-        run: |
-          if [ ! -f test-results.xml ]; then echo "no junit report found"; exit 0; fi
-          node --input-type=module <<'NODE'
-          import { readFileSync } from 'node:fs';
-          const s = readFileSync('test-results.xml', 'utf8');
-          const re = /<testcase\b([^>]*)>([\s\S]*?)<\/testcase>/g;
-          let m, n = 0;
-          while ((m = re.exec(s))) {
-            if (!/<failure|<error/.test(m[2])) continue;
-            const cls = (m[1].match(/classname="([^"]*)"/) || [])[1] || '';
-            const name = (m[1].match(/name="([^"]*)"/) || [])[1] || '';
-            const msg = (m[2].match(/message="([^"]*)"/) || [])[1] || '';
-            console.log(`FAIL ${cls} :: ${name} :: ${msg.slice(0, 200)}`);
-            n++;
-          }
-          console.log(`TOTAL FAILED TESTCASES: ${n}`);
-          NODE
-
-      - name: Gate 3a — Changed executable lines and branches coverage >= 70%
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: node scripts/check-diff-coverage.mjs
+      - name: Gate 1h — i18n Key Parity Validation
+        run: npm run i18n:validate
 
       - name: Gate 3b — Production TypeScript source guards
         run: node scripts/check-production-source-guards.mjs
@@ -96,3 +65,115 @@ jobs:
             exit 1
           fi
           echo "PASS"
+
+  vitest-shards:
+    name: Gate 1d — Vitest Shard ${{ matrix.shard }}/4
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: apps/sophia-ai-factory
+
+    steps:
+      # RED-TEAM #1: SHA-pinned action (actions/checkout v4.2.2)
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+
+      # RED-TEAM #1: pinned to the verified setup-node v4.4.0 release commit.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: apps/sophia-ai-factory/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Gate 1d — Vitest shard ${{ matrix.shard }}/4 with LCOV coverage
+        run: >
+          npx vitest --run --config vitest.projects.config.ts
+          --shard=${{ matrix.shard }}/4
+          --coverage
+          --maxWorkers=4
+          --reporter=default
+          --reporter=junit
+          --outputFile=test-results-shard-${{ matrix.shard }}.xml
+        env:
+          CI: true
+
+      # Diagnostics only: print failed JUnit testcases (names + messages, no payloads)
+      # when a shard fails. Never changes the pass/fail result and never skips any test.
+      - name: Diagnostics — print failed junit testcases
+        if: failure()
+        run: |
+          REPORT="test-results-shard-${{ matrix.shard }}.xml"
+          if [ ! -f "$REPORT" ]; then echo "no junit report found"; exit 0; fi
+          REPORT="$REPORT" node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const s = readFileSync(process.env.REPORT, 'utf8');
+          const re = /<testcase\b([^>]*)>([\s\S]*?)<\/testcase>/g;
+          let m, n = 0;
+          while ((m = re.exec(s))) {
+            if (!/<failure|<error/.test(m[2])) continue;
+            const cls = (m[1].match(/classname="([^"]*)"/) || [])[1] || '';
+            const name = (m[1].match(/name="([^"]*)"/) || [])[1] || '';
+            const msg = (m[2].match(/message="([^"]*)"/) || [])[1] || '';
+            console.log(`FAIL ${cls} :: ${name} :: ${msg.slice(0, 200)}`);
+            n++;
+          }
+          console.log(`TOTAL FAILED TESTCASES: ${n}`);
+          NODE
+
+      # RED-TEAM #1: SHA-pinned action (actions/upload-artifact v4)
+      - name: Upload shard LCOV coverage
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: lcov-shard-${{ matrix.shard }}
+          path: apps/sophia-ai-factory/coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 1
+
+  gate-1-validation:
+    name: Gate 1 — Validation (tsc + eslint + boundaries + vitest)
+    needs: [static-gates, vitest-shards]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/sophia-ai-factory
+
+    steps:
+      # RED-TEAM #1: SHA-pinned action (actions/checkout v4.2.2)
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+
+      # RED-TEAM #1: pinned to the verified setup-node v4.4.0 release commit.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      # RED-TEAM #1: SHA-pinned action (actions/download-artifact v4)
+      - name: Download shard LCOV artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: lcov-shard-*
+          path: apps/sophia-ai-factory/coverage-shards
+          merge-multiple: false
+
+      - name: Merge shard LCOV coverage reports
+        run: >
+          node scripts/merge-lcov.mjs
+          --out coverage/lcov.info
+          coverage-shards/lcov-shard-1/lcov.info
+          coverage-shards/lcov-shard-2/lcov.info
+          coverage-shards/lcov-shard-3/lcov.info
+          coverage-shards/lcov-shard-4/lcov.info
+
+      - name: Gate 3a — Changed executable lines and branches coverage >= 70%
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/check-diff-coverage.mjs
