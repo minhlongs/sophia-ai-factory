@@ -22,12 +22,7 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-): Promise<Response> {
-  const { id: videoId } = await params;
-
+async function validateDownloadToken(req: NextRequest, videoId: string): Promise<NextResponse | null> {
   const token =
     req.nextUrl.searchParams.get('token') ||
     req.headers.get('x-download-token') ||
@@ -41,27 +36,50 @@ export async function GET(
     );
   }
 
-  const verification = await verifySignedDownloadToken({
-    token,
-    videoId,
-    secret: getSigningSecret(),
-  });
-
-  if (!verification.valid) {
-    logger.warn('[VideoDownloadRoute] Signature verification failed', {
+  const secret = getSigningSecret();
+  if (!secret) {
+    logger.error('[VideoDownloadRoute] Download signing secret not configured', undefined, {
       videoId,
-      expired: verification.expired,
     });
     return NextResponse.json(
       {
-        error: 'forbidden',
-        reason: verification.expired ? 'token_expired' : 'invalid_signature',
-        message: verification.expired
-          ? 'Download link has expired (24h limit exceeded)'
-          : 'Invalid or forged download signature',
+        error: 'signing_secret_unavailable',
+        message: 'Download signing service is temporarily unavailable',
       },
-      { status: 403 },
+      { status: 503 },
     );
+  }
+
+  const verification = await verifySignedDownloadToken({ token, videoId, secret });
+  if (verification.valid) {
+    return null;
+  }
+
+  logger.warn('[VideoDownloadRoute] Signature verification failed', {
+    videoId,
+    expired: verification.expired,
+  });
+  return NextResponse.json(
+    {
+      error: 'forbidden',
+      reason: verification.expired ? 'token_expired' : 'invalid_signature',
+      message: verification.expired
+        ? 'Download link has expired (24h limit exceeded)'
+        : 'Invalid or forged download signature',
+    },
+    { status: 403 },
+  );
+}
+
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+): Promise<Response> {
+  const { id: videoId } = await params;
+
+  const tokenError = await validateDownloadToken(req, videoId);
+  if (tokenError) {
+    return tokenError;
   }
 
   try {

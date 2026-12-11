@@ -5,14 +5,62 @@
 
 import { logger } from '@/seed/utils/logger-utility';
 import { isValidTenantId } from '@/seed/auth/tenant-validation';
+import {
+  timingSafeStringEqual,
+  validateWebhookTimestamp,
+  type WebhookTimestampCheckResult,
+} from '@/seed/security/webhook-replay-guard';
 
 export interface YouTubeWebhookPayload {
   videoId?: string;
+  timestamp?: string | number;
+  updated?: string;
+  published?: string;
   statistics?: {
     viewCount?: string;
     likeCount?: string;
     commentCount?: string;
   };
+}
+
+export type HubVerifyResult =
+  | { ok: true }
+  | { ok: false; status: 403 | 503; error: string };
+
+/**
+ * Verify YouTube PubSubHubbub `hub.verify_token` using constant-time comparison.
+ * Fails closed with 503 when neither `YOUTUBE_WEBHOOK_VERIFY_TOKEN` nor
+ * `YOUTUBE_WEBHOOK_SECRET` is configured.
+ */
+export function verifyYouTubeHubToken(request: Request): HubVerifyResult {
+  const expected =
+    process.env.YOUTUBE_WEBHOOK_VERIFY_TOKEN?.trim() ||
+    process.env.YOUTUBE_WEBHOOK_SECRET?.trim() ||
+    '';
+  if (!expected) {
+    logger.error('[youtube-notification] Missing YOUTUBE_WEBHOOK_VERIFY_TOKEN / YOUTUBE_WEBHOOK_SECRET');
+    return { ok: false, status: 503, error: 'Webhook verification token not configured' };
+  }
+
+  const provided = new URL(request.url).searchParams.get('hub.verify_token') ?? '';
+  if (!timingSafeStringEqual(provided, expected)) {
+    logger.warn('[youtube-notification] Invalid hub.verify_token');
+    return { ok: false, status: 403, error: 'Invalid verify token' };
+  }
+
+  return { ok: true };
+}
+
+/**
+ * Validate optional HMAC-authenticated YouTube payload timestamp against a ±5m window.
+ * Intentionally ignores unsigned request headers so an attacker cannot forge a fresh
+ * header around a replayed signed body.
+ */
+export function checkYouTubeWebhookTimestamp(
+  payload: YouTubeWebhookPayload,
+): WebhookTimestampCheckResult {
+  const rawTimestamp = payload.timestamp ?? payload.updated ?? payload.published;
+  return validateWebhookTimestamp(rawTimestamp);
 }
 
 export async function verifyHmac(request: Request, body: string): Promise<boolean> {

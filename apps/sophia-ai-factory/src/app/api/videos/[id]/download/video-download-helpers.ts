@@ -22,16 +22,16 @@ export const CORS_OPTIONS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type, Range, X-Download-Token',
 } as const;
 
-export function getSigningSecret(): string {
-  if (typeof process !== 'undefined') {
-    return (
-      process.env.VIDEO_DOWNLOAD_SIGNING_SECRET ||
-      process.env.AUTH_SECRET ||
-      process.env.JWT_SECRET ||
-      'sophia-edge-download-signing-key-default'
-    );
+export function getSigningSecret(): string | null {
+  if (typeof process === 'undefined') {
+    return null;
   }
-  return 'sophia-edge-download-signing-key-default';
+  const secret =
+    process.env.VIDEO_DOWNLOAD_SIGNING_SECRET?.trim() ||
+    process.env.AUTH_SECRET?.trim() ||
+    process.env.JWT_SECRET?.trim() ||
+    '';
+  return secret.length > 0 ? secret : null;
 }
 
 export function sanitizeFilename(name: string): string {

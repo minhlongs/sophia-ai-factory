@@ -21,6 +21,7 @@ import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/securit
 import { classifyError } from '@/seed/types/failure-kind'
 import {
   ELEVENLABS_VOICES_ADD_URL,
+  MAX_VOICE_CLONE_AGGREGATE_BYTES,
   parseParams,
   stubResponse,
   fetchAudioBlob,
@@ -44,17 +45,26 @@ export async function handle(ctx: MissionContext): Promise<MissionHandlerResult>
     return stubResponse(name, description, 'circuit_breaker_open')
   }
 
-  try {
-    const form = new FormData()
-    form.append('name', name)
-    if (description) form.append('description', description)
-    if (params.labels) form.append('labels', JSON.stringify(params.labels))
+  const form = new FormData()
+  form.append('name', name)
+  if (description) form.append('description', description)
+  if (params.labels) form.append('labels', JSON.stringify(params.labels))
 
+  // Download user-supplied samples outside the ElevenLabs circuit-breaker try/catch
+  // so invalid or oversized customer sample URLs cannot trip the shared provider breaker.
+  try {
+    let remainingAggregateBytes = MAX_VOICE_CLONE_AGGREGATE_BYTES
     for (const url of params.sample_urls) {
-      const blob = await fetchAudioBlob(url)
+      const blob = await fetchAudioBlob(url, remainingAggregateBytes)
+      remainingAggregateBytes = Math.max(0, remainingAggregateBytes - blob.size)
       form.append('files', blob, 'sample.mp3')
     }
+  } catch (err) {
+    logger.error('[voice:clone] sample download failed', err instanceof Error ? err : new Error(String(err)))
+    return { ok: false, error: 'voice_clone_failed' }
+  }
 
+  try {
     const res = await fetch(ELEVENLABS_VOICES_ADD_URL, {
       method: 'POST',
       headers: { 'xi-api-key': apiKey },

@@ -113,4 +113,40 @@ describe('voice:clone handler', () => {
     expect(result.data?.is_stub).toBe(true)
     expect(result.data?.stub_reason).toBe('no_sample_urls')
   })
+
+  it('filters out SSRF IPv4-mapped IPv6 and metadata URLs before fetch (F03)', async () => {
+    mockResolve.mockResolvedValueOnce('eleven-key-xxx')
+    const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>
+    const result = await handle({
+      ...baseCtx,
+      params: {
+        ...baseCtx.params,
+        sample_urls: [
+          'https://[::ffff:127.0.0.1]/secret.mp3',
+          'https://169.254.169.254/latest/meta-data',
+        ],
+      },
+    })
+    expect(result.data?.is_stub).toBe(true)
+    expect(result.data?.stub_reason).toBe('no_sample_urls')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('fails cleanly when sample exceeds streaming byte cap (F03)', async () => {
+    mockResolve.mockResolvedValueOnce('eleven-key-xxx')
+    const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>
+    fetchMock.mockResolvedValueOnce(
+      new Response('x', {
+        status: 200,
+        headers: { 'content-length': String(12 * 1024 * 1024) },
+      }),
+    )
+
+    const result = await handle({
+      ...baseCtx,
+      params: { ...baseCtx.params, sample_urls: ['https://r2.example/huge.mp3'] },
+    })
+    expect(result.ok).toBe(false)
+    expect(result.error).toBe('voice_clone_failed')
+  })
 })

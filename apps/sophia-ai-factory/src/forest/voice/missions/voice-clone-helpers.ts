@@ -4,8 +4,18 @@
  */
 
 import type { MissionHandlerResult } from '@/forest/missions/types'
+import { isSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard'
+import {
+  DEFAULT_FETCH_TIMEOUT_MS,
+  DEFAULT_MAX_AGGREGATE_BYTES,
+  DEFAULT_MAX_FILE_BYTES,
+  fetchSafeBoundedBlob,
+} from '@/seed/security/safe-bounded-fetch'
 
 export const ELEVENLABS_VOICES_ADD_URL = 'https://api.elevenlabs.io/v1/voices/add'
+export const MAX_VOICE_CLONE_SAMPLES = 25
+export const MAX_VOICE_CLONE_SAMPLE_BYTES = DEFAULT_MAX_FILE_BYTES
+export const MAX_VOICE_CLONE_AGGREGATE_BYTES = DEFAULT_MAX_AGGREGATE_BYTES
 
 export interface VoiceCloneParams {
   voice_name?: string
@@ -26,7 +36,9 @@ export function parseParams(raw: Record<string, unknown>): VoiceCloneParams {
     voice_name: typeof raw.voice_name === 'string' ? raw.voice_name : undefined,
     description: typeof raw.description === 'string' ? raw.description : undefined,
     sample_urls: Array.isArray(raw.sample_urls)
-      ? raw.sample_urls.filter((u): u is string => typeof u === 'string' && u.startsWith('https://'))
+      ? raw.sample_urls
+          .filter((u): u is string => typeof u === 'string' && isSafePublicHttpsUrl(u))
+          .slice(0, MAX_VOICE_CLONE_SAMPLES)
       : undefined,
     labels:
       typeof raw.labels === 'object' && raw.labels !== null
@@ -52,8 +64,14 @@ export function stubResponse(name: string, description: string, reason: string):
   }
 }
 
-export async function fetchAudioBlob(url: string): Promise<Blob> {
-  const res = await fetch(url)
-  if (!res.ok) throw new Error(`audio fetch failed for ${url}: HTTP ${res.status}`)
-  return await res.blob()
+export async function fetchAudioBlob(
+  url: string,
+  remainingAggregateBytes: number = MAX_VOICE_CLONE_AGGREGATE_BYTES,
+): Promise<Blob> {
+  const { blob } = await fetchSafeBoundedBlob(url, {
+    maxBytes: MAX_VOICE_CLONE_SAMPLE_BYTES,
+    remainingAggregateBytes,
+    timeoutMs: DEFAULT_FETCH_TIMEOUT_MS,
+  })
+  return blob
 }

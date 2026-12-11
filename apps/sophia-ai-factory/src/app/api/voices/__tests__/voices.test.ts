@@ -180,14 +180,18 @@ describe('DELETE /api/voices/[id]', () => {
     expect(resp.status).toBe(403);
   });
 
-  it('returns 200 on valid delete', async () => {
+  it('returns 200 on valid delete and scopes DELETE by both id and tenant_id (F31b)', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(mockUser as unknown as Awaited<ReturnType<typeof getCurrentUser>>);
 
     const chain = buildChain({ data: { id: 'v1', tenant_id: 'tenant-1' }, error: null });
-    chain.delete.mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) });
+    const tenantEq = vi.fn().mockResolvedValue({ error: null });
+    const idEq = vi.fn().mockReturnValue({ eq: tenantEq });
+    chain.delete.mockReturnValue({ eq: idEq });
 
     const req = new NextRequest('http://localhost/api/voices/v1', { method: 'DELETE' });
     const resp = await DELETE(req, { params: Promise.resolve({ id: 'v1' }) });
     expect(resp.status).toBe(200);
+    expect(idEq).toHaveBeenCalledWith('id', 'v1');
+    expect(tenantEq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
   });
 });
