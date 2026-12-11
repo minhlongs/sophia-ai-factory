@@ -30,5 +30,5 @@ This is the **"Credit Tax"**—the hidden retail markup traditional AI video Saa
 3. **Điều hành từ Telegram (`@Sophia_Bbot`):** Gõ `/campaign`, `/status`, `/results` ngay trên điện thoại.
 
 **Trải nghiệm ngay / Start Now:**
-- Đăng ký Pilot (`$0 RaaS`): [https://sophia.agencyos.network/?tab=signup](https://sophia.agencyos.network/?tab=signup)
+- Đăng ký Pilot (`$0 RaaS`): [https://sophia-ai-factory.minhlong-rice.workers.dev/?tab=signup](https://sophia-ai-factory.minhlong-rice.workers.dev/?tab=signup)
 - So sánh trực diện: [Sophia vs HeyGen](/vi/compare/sophia-vs-heygen-saas) • [Sophia vs InVideo](/vi/compare/sophia-vs-invideo) • [BYOK vs Credit](/vi/compare/byok-vs-credit-subscriptions)

@@ -25,7 +25,7 @@ describe('Public Crypto + SaaS Affiliate Storefront Hub (/hub/[handle])', () => 
     expect(escaped).not.toContain('</script>');
     expect(JSON.parse(escaped)).toEqual({ x: '</script>&<a>' });
 
-    const base = 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+    const base = 'https://sophia-ai-factory.minhlong-rice.workers.dev';
     const profile = buildDefaultStorefrontHub('alex-saas', base);
     const jsonLd = buildStorefrontHubJsonLd(profile, base);
     const parsed = JSON.parse(jsonLd) as { '@type': string; url: string };

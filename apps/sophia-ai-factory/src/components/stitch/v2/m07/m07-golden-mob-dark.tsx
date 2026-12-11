@@ -158,7 +158,7 @@ export function M07GoldenMobDark({
         onToggleTheme={onToggleTheme}
       />
 
-      <main className="flex flex-col relative w-full pt-16 pb-28 bg-surface min-h-screen">
+      <main className="flex flex-col relative w-full pt-16 pb-28 bg-surface min-h-screen" id="main-content">
         <div className="relative w-full overflow-hidden px-4 pt-5 pb-6 space-y-7">
           <div className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-80 h-80 bg-primary/20 rounded-full blur-[100px] -z-10" />
 

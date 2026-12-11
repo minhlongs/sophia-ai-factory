@@ -293,7 +293,7 @@ You don't need to do anything except wait and stay in the loop.
 
 [2:30 — What you CAN do during P0]
 
-- Check status page: status.sophia.agencyos.network
+- Check status page: https://sophia-ai-factory.minhlong-rice.workers.dev/api/status.json
 - Read Slack updates
 - Forward the war room link to your team
 - NOTHING else. We've got it.

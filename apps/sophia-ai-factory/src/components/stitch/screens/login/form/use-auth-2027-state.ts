@@ -2,17 +2,13 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '@/navigation';
 import { authClient } from '@/seed/auth/better-auth-client';
+import { isSafeInternalPath } from '@/tree/affiliate/onboarding/entry-params';
 import type { LoginFormProps } from './types';
 
 export function resolveRedirectTarget(redirectTo?: string): string {
-  const isSafeRelative =
-    typeof redirectTo === 'string' &&
-    redirectTo.startsWith('/') &&
-    !redirectTo.startsWith('//') &&
-    !redirectTo.startsWith('/\\') &&
-    !redirectTo.startsWith('/api/');
-  const raw = isSafeRelative ? redirectTo : '/dashboard';
-  return raw.replace(/^\/(?:en|vi)(?=\/|$)/, '') || '/dashboard';
+  const raw = isSafeInternalPath(redirectTo) ? redirectTo : '/dashboard';
+  const stripped = raw.replace(/^\/(?:en|vi)(?=\/|$)/, '');
+  return stripped && isSafeInternalPath(stripped) ? stripped : '/dashboard';
 }
 
 export function isPilotInviteBlockedError(authError: unknown): boolean {

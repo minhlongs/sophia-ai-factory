@@ -85,10 +85,20 @@ export interface U01GoldenViewProps {
   onToggleTheme: () => void;
 }
 
-export function buildU01Content(locale: U01Locale, redirectTo?: string): U01Content {
-  const signInHref = redirectTo
-    ? `/login?next=${encodeURIComponent(resolveRedirectTarget(redirectTo))}`
-    : '/login';
+export function buildU01Content(
+  locale: U01Locale,
+  redirectTo?: string,
+  refCode?: string,
+): U01Content {
+  const signInParams = new URLSearchParams();
+  if (redirectTo) {
+    signInParams.set('next', resolveRedirectTarget(redirectTo));
+  }
+  if (refCode) {
+    signInParams.set('ref', refCode);
+  }
+  const signInQs = signInParams.toString();
+  const signInHref = signInQs ? `/login?${signInQs}` : '/login';
 
   if (locale === 'vi') {
     return {
@@ -179,7 +189,7 @@ export function buildU01Content(locale: U01Locale, redirectTo?: string): U01Cont
     mobileWelcomeTitle: 'Create Studio Account',
     mobileWelcomeSubtitle: 'Start orchestrating automated AI video workflows with your own keys.',
     companyLabel: 'Company or Studio Name',
-    companyPlaceholder: 'e.g. Acme Media Studio',
+    companyPlaceholder: 'e.g. Sophia Media Studio',
     emailLabel: 'Work Email',
     emailPlaceholder: 'you@company.com',
     passwordLabel: 'Password',

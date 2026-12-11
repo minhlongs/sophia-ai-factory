@@ -15,7 +15,6 @@ export const CORE_PUBLIC_PATHS = [
   '/pricing',
   '/guide',
   '/affiliate',
-  '/status',
   '/ai-video',
   '/features',
   '/solutions',
@@ -59,7 +58,7 @@ export function getAllBilingualUrls(): string[] {
 
 export function buildIndexNowSubmissionPayload() {
   return {
-    host: 'sophia-ai-factory.agencyos-openclaw.workers.dev',
+    host: new URL(SOPHIA_BASE_URL).host,
     key: INDEXNOW_KEY,
     keyLocation: `${SOPHIA_BASE_URL}/api/aeo/indexnow`,
     urlList: getAllBilingualUrls(),

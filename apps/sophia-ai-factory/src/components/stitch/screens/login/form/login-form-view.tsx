@@ -24,7 +24,11 @@ export function LoginFormView({ redirectTo, emailOtpEnabled = true }: LoginFormP
     <>
       <LoginLocaleSwitcher
         locale={locale}
-        onSwitch={() => router.replace(pathname, { locale: locale === 'en' ? 'vi' : 'en' })}
+        onSwitch={() => {
+          const search = typeof window !== 'undefined' ? window.location.search : '';
+          const hash = typeof window !== 'undefined' ? window.location.hash : '';
+          router.replace(`${pathname}${search}${hash}`, { locale: locale === 'en' ? 'vi' : 'en' });
+        }}
       />
       <LoginErrorBanner error={state.error} />
       {emailOtpEnabled && state.otpSent && (

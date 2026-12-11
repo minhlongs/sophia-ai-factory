@@ -12,6 +12,9 @@ import {
   buildBreadcrumbSchema,
   BREADCRUMBS,
 } from '@/land/seo/schema-org';
+import { SITE_URL as SCHEMA_ORG_SITE_URL } from '@/land/seo/schema-org-site';
+import { SITE_URL as SCHEMA_BUILDER_SITE_URL } from '@/land/seo/schema-builder/types';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 // ── Helper ────────────────────────────────────────────────────────────────────
 
@@ -159,11 +162,20 @@ describe('buildBreadcrumbSchema', () => {
   });
 
   it('guideFaq breadcrumb has correct URL sequence', () => {
+    const expectedOrigin = getDefaultPublicOrigin({ ...process.env, NODE_ENV: 'production' });
     const { itemListElement } = buildBreadcrumbSchema(BREADCRUMBS.guideFaq);
-    expect(itemListElement[0].item).toMatch(
-      /(?:sophia\.agencyos\.network|sophia-ai-factory\.agencyos-openclaw\.workers\.dev)\/?$/,
-    );
+    expect(itemListElement[0].item).toBe(expectedOrigin);
+    expect(itemListElement[0].item).not.toContain('agencyos-openclaw.workers.dev');
     expect(itemListElement[1].item).toContain('/guide');
     expect(itemListElement[2].item).toContain('/guide/faq');
+  });
+
+  it('derives SITE_URL from canonical getDefaultPublicOrigin()', () => {
+    const expectedOrigin = getDefaultPublicOrigin({ ...process.env, NODE_ENV: 'production' });
+    expect(SCHEMA_ORG_SITE_URL).toBe(expectedOrigin);
+    expect(SCHEMA_BUILDER_SITE_URL).toBe(expectedOrigin);
+    expect(SCHEMA_ORG_SITE_URL).toBe('https://sophia-ai-factory.minhlong-rice.workers.dev');
+    expect(SCHEMA_ORG_SITE_URL).not.toContain('agencyos-openclaw.workers.dev');
+    expect(SCHEMA_BUILDER_SITE_URL).not.toContain('agencyos-openclaw.workers.dev');
   });
 });

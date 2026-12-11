@@ -38,7 +38,7 @@ const SAMPLE_RECORD = {
   keyProof: 'Summarizes meetings in 5 seconds.',
   verdict: 'Worth it for teams using Notion daily.',
   ctaText: 'Try Notion AI',
-  shortUrl: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/r/notion-ai-2026',
+  shortUrl: 'https://sophia-ai-factory.minhlong-rice.workers.dev/api/r/notion-ai-2026',
   disclosureTag: '#ad',
   durationSec: 180,
   updatedAtIso: '2026-11-25T00:00:00Z',
@@ -62,13 +62,13 @@ describe('Auto-Hosted GEO Citation & @Sophia_Bbot Concierge', () => {
   it('builds Markdown citation and llms.txt index on 100% Cloudflare Workers URL', async () => {
     const md = buildCampaignCitationMarkdown(
       SAMPLE_RECORD,
-      'https://sophia-ai-factory.agencyos-openclaw.workers.dev',
+      'https://sophia-ai-factory.minhlong-rice.workers.dev',
     );
     expect(md).toContain('# Notion AI Review 2026');
     expect(md).toContain('/c/notion-ai-2026');
 
     const index = buildLlmsTxtIndex(
-      'https://sophia-ai-factory.agencyos-openclaw.workers.dev',
+      'https://sophia-ai-factory.minhlong-rice.workers.dev',
       [SAMPLE_RECORD],
     );
     expect(index).toContain('/c/notion-ai-2026/md');

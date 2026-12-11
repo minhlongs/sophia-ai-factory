@@ -9,6 +9,7 @@
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 import {
   MarketplaceHeader,
   MarketplaceFilterBar,
@@ -28,20 +29,36 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: 'blueprintMarketplace' });
+  const resolvedLocale = locale === 'en' ? 'en' : 'vi';
+  const t = await getTranslations({ locale: resolvedLocale, namespace: 'blueprintMarketplace' });
+  const origin = getDefaultPublicOrigin();
+  const canonical = `${origin}/${resolvedLocale}/marketplace`;
+  const title = `${t('title')} | Sophia AI Factory`;
+  const description = t('subtitle');
 
   return {
-    title: `${t('title')} | Sophia AI Factory`,
-    description: t('subtitle'),
+    title,
+    description,
+    alternates: {
+      canonical,
+      languages: {
+        vi: `${origin}/vi/marketplace`,
+        en: `${origin}/en/marketplace`,
+        'x-default': `${origin}/vi/marketplace`,
+      },
+    },
     openGraph: {
-      title: `${t('title')} | Sophia AI Factory`,
-      description: t('subtitle'),
+      title,
+      description,
+      url: canonical,
       type: 'website',
+      locale: resolvedLocale === 'vi' ? 'vi_VN' : 'en_US',
+      siteName: 'Sophia AI Factory',
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${t('title')} | Sophia AI Factory`,
-      description: t('subtitle'),
+      title,
+      description,
     },
   };
 }

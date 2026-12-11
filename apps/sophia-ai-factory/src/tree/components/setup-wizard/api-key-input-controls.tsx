@@ -31,10 +31,11 @@ export function ApiKeyInputControls({
       <button
         type="button"
         onClick={onTogglePassword}
-        className="text-muted-foreground hover:text-foreground p-1 rounded-md hover:bg-muted/60 transition-all duration-100 active:scale-95"
+        className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center text-muted-foreground hover:text-foreground p-1 rounded-md hover:bg-muted/60 transition-all duration-100 active:scale-95"
         aria-label={showPassword ? 'Hide API key' : 'Show API key'}
+        aria-pressed={showPassword}
       >
-        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+        {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
       </button>
 
       {status === 'validating' && (
@@ -61,7 +62,7 @@ export function ApiKeyInputControls({
           type="button"
           onClick={onRevoke}
           disabled={isRevoking}
-          className="text-[11px] font-semibold text-destructive hover:bg-destructive/10 px-2.5 py-1 rounded-md border border-destructive/30 disabled:opacity-50 transition-all duration-100 active:scale-95"
+          className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center text-[11px] font-semibold text-destructive hover:bg-destructive/10 px-2.5 py-1 rounded-md border border-destructive/30 disabled:opacity-50 transition-all duration-100 active:scale-95"
         >
           {isRevoking ? 'Revoking...' : 'Revoke'}
         </button>
@@ -70,7 +71,7 @@ export function ApiKeyInputControls({
           type="button"
           onClick={onVerify}
           disabled={status === 'validating' || !value}
-          className="text-[11px] font-semibold bg-primary/10 hover:bg-primary/20 text-primary-text border border-primary/20 px-2.5 py-1 rounded-md disabled:opacity-40 transition-all duration-100 active:scale-95"
+          className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center text-[11px] font-semibold bg-primary/10 hover:bg-primary/20 text-primary-text border border-primary/20 px-2.5 py-1 rounded-md disabled:opacity-40 transition-all duration-100 active:scale-95"
         >
           Verify
         </button>

@@ -22,17 +22,21 @@ export function WorkspaceIdentityCard({
           <Building2 className="w-5 h-5" />
         </div>
         <div>
-          <h3 className="text-sm font-semibold text-foreground">
+          <label
+            htmlFor="wizard-workspace-name"
+            className="block text-sm font-semibold text-foreground"
+          >
             Workspace Name / Tên không gian
-          </h3>
+          </label>
           <p className="text-xs text-muted-foreground">Default video channel organization</p>
         </div>
       </div>
       <input
+        id="wizard-workspace-name"
         type="text"
         value={workspaceName}
         onChange={(e) => onWorkspaceNameChange(e.target.value)}
-        className="w-full px-3.5 py-2 text-sm rounded-lg border border-border dark:border-white/[0.08] bg-card dark:bg-[#11131F] text-foreground focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-all"
+        className="w-full min-h-[44px] sm:min-h-0 px-3.5 py-2 text-sm rounded-lg border border-border dark:border-white/[0.08] bg-card dark:bg-[#11131F] text-foreground focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-all"
         placeholder="e.g. My Media Brand"
       />
     </div>
@@ -66,8 +70,9 @@ export function ProductionPreferencesCard({
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
+              aria-pressed={language === 'vi'}
               onClick={() => onLanguageChange('vi')}
-              className={`px-3 py-2 text-xs font-medium rounded-lg border transition-all ${
+              className={`min-h-[44px] sm:min-h-0 px-3 py-2 text-xs font-medium rounded-lg border transition-all ${
                 language === 'vi'
                   ? 'border-[#4338CA] dark:border-[#6366F1] bg-[#4338CA]/10 dark:bg-[#6366F1]/15 text-[#4338CA] dark:text-[#6366F1] font-semibold'
                   : 'border-border dark:border-white/[0.08] bg-card dark:bg-[#11131F] text-muted-foreground hover:text-foreground'
@@ -77,8 +82,9 @@ export function ProductionPreferencesCard({
             </button>
             <button
               type="button"
+              aria-pressed={language === 'en'}
               onClick={() => onLanguageChange('en')}
-              className={`px-3 py-2 text-xs font-medium rounded-lg border transition-all ${
+              className={`min-h-[44px] sm:min-h-0 px-3 py-2 text-xs font-medium rounded-lg border transition-all ${
                 language === 'en'
                   ? 'border-[#4338CA] dark:border-[#6366F1] bg-[#4338CA]/10 dark:bg-[#6366F1]/15 text-[#4338CA] dark:text-[#6366F1] font-semibold'
                   : 'border-border dark:border-white/[0.08] bg-card dark:bg-[#11131F] text-muted-foreground hover:text-foreground'
@@ -98,8 +104,9 @@ export function ProductionPreferencesCard({
               <button
                 key={tone}
                 type="button"
+                aria-pressed={brandTone === tone}
                 onClick={() => onBrandToneChange(tone)}
-                className={`px-2 py-2 text-xs capitalize rounded-lg border transition-all ${
+                className={`min-h-[44px] sm:min-h-0 px-2 py-2 text-xs capitalize rounded-lg border transition-all ${
                   brandTone === tone
                     ? 'border-[#4338CA] dark:border-[#6366F1] bg-[#4338CA]/10 dark:bg-[#6366F1]/15 text-[#4338CA] dark:text-[#6366F1] font-semibold'
                     : 'border-border dark:border-white/[0.08] bg-card dark:bg-[#11131F] text-muted-foreground hover:text-foreground'

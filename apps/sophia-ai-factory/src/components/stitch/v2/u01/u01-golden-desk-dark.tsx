@@ -112,6 +112,8 @@ function U01DeskDarkForm({ content, auth }: U01DeskDarkFormProps) {
           {content.emailLabel}
         </label>
         <input
+          aria-describedby={auth.error ? 'u01-dd-error' : undefined}
+          aria-invalid={Boolean(auth.error)}
           className="w-full min-h-[44px] bg-surface-container px-4 py-3 rounded-2xl text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
           id="u01-dd-email"
           onChange={(e) => auth.setFormState((p) => ({ ...p, email: e.target.value }))}
@@ -129,6 +131,8 @@ function U01DeskDarkForm({ content, auth }: U01DeskDarkFormProps) {
           </label>
           <div className="relative">
             <input
+              aria-describedby={auth.error ? 'u01-dd-error' : undefined}
+              aria-invalid={Boolean(auth.error)}
               className="w-full min-h-[44px] bg-surface-container px-4 py-3 pr-12 rounded-2xl text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
               id="u01-dd-password"
               onChange={(e) => auth.setFormState((p) => ({ ...p, password: e.target.value }))}
@@ -154,6 +158,8 @@ function U01DeskDarkForm({ content, auth }: U01DeskDarkFormProps) {
           </label>
           <div className="relative">
             <input
+              aria-describedby={auth.error ? 'u01-dd-error' : undefined}
+              aria-invalid={Boolean(auth.error)}
               className="w-full min-h-[44px] bg-surface-container px-4 py-3 pr-12 rounded-2xl text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary text-sm"
               id="u01-dd-confirm"
               onChange={(e) => auth.setFormState((p) => ({ ...p, confirmPassword: e.target.value }))}
@@ -269,7 +275,7 @@ export function U01GoldenDeskDark({
         onToggleTheme={onToggleTheme}
       />
 
-      <main className="w-full pt-16 bg-surface flex-1">
+      <main id="main-content" className="w-full pt-16 bg-surface flex-1">
         <div className="max-w-7xl mx-auto px-6 lg:px-8 py-12 w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center min-h-[calc(100vh-140px)]">
           <div className="lg:col-span-6 flex flex-col justify-center space-y-8">
             <div className="space-y-4">
@@ -277,7 +283,11 @@ export function U01GoldenDeskDark({
                 <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
                 <span className="font-mono text-xs text-on-surface-variant uppercase tracking-wider">{content.badgeLabel}</span>
               </div>
-              <h1 className="font-headline text-4xl font-semibold tracking-tight text-on-surface leading-[1.2]">
+              <h1
+                className={`font-headline text-4xl font-semibold tracking-tight text-on-surface ${
+                  isVi ? 'leading-[1.4]' : 'leading-[1.2]'
+                }`}
+              >
                 {content.heroTitle}
               </h1>
               <p className="text-base text-on-surface-variant max-w-lg leading-relaxed">
@@ -345,6 +355,7 @@ export function U01GoldenDeskDark({
 
                 {auth.error && (
                   <div
+                    id="u01-dd-error"
                     className="bg-error-container text-on-error-container p-4 rounded-2xl flex items-start gap-3"
                     role="alert"
                   >

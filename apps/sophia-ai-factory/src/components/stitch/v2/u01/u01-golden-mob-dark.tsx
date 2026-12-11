@@ -89,6 +89,8 @@ function U01MobDarkForm({ content, auth }: U01MobDarkFormProps) {
           {content.emailLabel}
         </label>
         <input
+          aria-describedby={auth.error ? 'u01-md-error' : undefined}
+          aria-invalid={Boolean(auth.error)}
           className="w-full min-h-[48px] px-4 bg-surface-container rounded-xl text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary"
           id="u01-md-email"
           onChange={(e) => auth.setFormState((p) => ({ ...p, email: e.target.value }))}
@@ -105,6 +107,8 @@ function U01MobDarkForm({ content, auth }: U01MobDarkFormProps) {
         </label>
         <div className="relative flex items-center bg-surface-container rounded-xl focus-within:ring-2 focus-within:ring-primary">
           <input
+            aria-describedby={auth.error ? 'u01-md-error' : undefined}
+            aria-invalid={Boolean(auth.error)}
             className="w-full min-h-[48px] px-4 bg-transparent text-on-surface text-sm focus:outline-none"
             id="u01-md-password"
             onChange={(e) => auth.setFormState((p) => ({ ...p, password: e.target.value }))}
@@ -129,6 +133,8 @@ function U01MobDarkForm({ content, auth }: U01MobDarkFormProps) {
           {content.confirmPasswordLabel}
         </label>
         <input
+          aria-describedby={auth.error ? 'u01-md-error' : undefined}
+          aria-invalid={Boolean(auth.error)}
           className="w-full min-h-[48px] px-4 bg-surface-container rounded-xl text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary"
           id="u01-md-confirm"
           onChange={(e) => auth.setFormState((p) => ({ ...p, confirmPassword: e.target.value }))}
@@ -234,7 +240,7 @@ export function U01GoldenMobDark({
         onToggleTheme={onToggleTheme}
       />
 
-      <main className="flex flex-col flex-1 w-full px-4 py-4 bg-surface">
+      <main id="main-content" className="flex flex-col flex-1 w-full px-4 py-4 bg-surface">
         <div className="flex flex-col w-full max-w-md mx-auto">
           <div className="flex items-center bg-surface-container rounded-xl p-1 mb-6">
             <Link
@@ -255,7 +261,7 @@ export function U01GoldenMobDark({
             <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary/10 text-primary mb-2">
               <span className="material-symbols-outlined text-2xl">neurology</span>
             </div>
-            <h1 className="font-headline text-2xl font-bold text-on-surface mb-1">{content.mobileWelcomeTitle}</h1>
+            <h1 className={`font-headline text-2xl font-bold text-on-surface mb-1 ${isVi ? 'leading-[1.4]' : ''}`}>{content.mobileWelcomeTitle}</h1>
             <p className="text-sm text-on-surface-variant">{content.mobileWelcomeSubtitle}</p>
           </div>
 
@@ -265,6 +271,7 @@ export function U01GoldenMobDark({
             <>
               {auth.error && (
                 <div
+                  id="u01-md-error"
                   className="mb-4 bg-error-container text-on-error-container p-3.5 rounded-xl flex items-start gap-2.5"
                   role="alert"
                 >

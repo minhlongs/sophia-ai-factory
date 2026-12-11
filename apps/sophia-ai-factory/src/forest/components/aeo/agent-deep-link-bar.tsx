@@ -45,7 +45,7 @@ export function AgentDeepLinkBar({
           href={item.href}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 rounded-md border border-border/80 bg-muted/50 px-2 py-0.5 text-[11px] font-mono font-medium text-foreground hover:border-primary/60 hover:text-primary transition"
+          className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-[28px] rounded-md border border-border/80 bg-muted/50 px-2.5 py-1 sm:px-2 sm:py-0.5 text-[11px] font-mono font-medium text-foreground hover:border-primary/60 hover:text-primary transition"
         >
           <span>↗</span>
           <span>{item.label}</span>

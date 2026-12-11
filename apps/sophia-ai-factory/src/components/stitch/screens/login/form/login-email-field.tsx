@@ -17,7 +17,7 @@ export function LoginLocaleSwitcher({
     <button
       type="button"
       onClick={onSwitch}
-      className="fixed top-4 right-4 z-20 flex items-center gap-1.5 text-xs text-slate-600 dark:text-zinc-400 hover:text-[#0B0F19] dark:hover:text-zinc-200 transition-colors rounded-md px-2.5 py-1.5 bg-white dark:bg-[#11131F] border border-[#E2E8F0] dark:border-white/[0.08] shadow-sm"
+      className="fixed top-4 right-4 z-20 min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-zinc-400 hover:text-[#0B0F19] dark:hover:text-zinc-200 transition-colors rounded-md px-2.5 py-1.5 bg-white dark:bg-[#11131F] border border-[#E2E8F0] dark:border-white/[0.08] shadow-sm"
       aria-label={locale === 'en' ? t('switchToVietnamese') : t('switchToEnglish')}
     >
       <Globe className="w-3.5 h-3.5 text-[#4338CA] dark:text-[#6366F1]" aria-hidden="true" />
@@ -60,7 +60,7 @@ export function LoginEmailField({
           required
           aria-required="true"
           aria-describedby={error ? 'login-error' : undefined}
-          aria-invalid={error ? true : undefined}
+          aria-invalid={Boolean(error)}
         />
       </div>
     </div>

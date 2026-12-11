@@ -1,5 +1,5 @@
 /**
- * Robots.txt for SEO, AEO & GEO — sophia-ai-factory.agencyos-openclaw.workers.dev
+ * Robots.txt for SEO, AEO & GEO — sophia-ai-factory.minhlong-rice.workers.dev
  * Explicitly grants AI Answer Engines access to public surfaces and Dual-Read endpoints
  * while strictly blocking authenticated tenant/dashboard routes.
  */
@@ -16,6 +16,28 @@ const PROTECTED_DISALLOW = [
   '/redeem/',
   '/payment-success/',
   '/checkout/',
+  '/vi/dashboard/',
+  '/en/dashboard/',
+  '/vi/admin/',
+  '/en/admin/',
+  '/vi/setup',
+  '/en/setup',
+  '/vi/login',
+  '/en/login',
+  '/vi/signup',
+  '/en/signup',
+  '/vi/register',
+  '/en/register',
+  '/vi/onboarding/',
+  '/en/onboarding/',
+  '/vi/welcome/',
+  '/en/welcome/',
+  '/vi/checkout/',
+  '/en/checkout/',
+  '/vi/payment-success/',
+  '/en/payment-success/',
+  '/vi/redeem/',
+  '/en/redeem/',
 ];
 
 const AI_ANSWER_ENGINE_BOTS = [

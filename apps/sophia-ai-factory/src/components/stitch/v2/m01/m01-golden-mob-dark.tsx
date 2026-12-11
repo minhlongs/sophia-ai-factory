@@ -146,14 +146,14 @@ export function M01GoldenMobDark({
         onToggleTheme={onToggleTheme}
       />
 
-      <main className="flex flex-col relative w-full px-4 pt-16 pb-24 bg-surface min-h-screen">
+      <main className="flex flex-col relative w-full px-4 pt-16 pb-24 bg-surface min-h-screen" id="main-content">
         <div className="flex flex-col w-full">
           <section className="flex flex-col px-4 pt-4 pb-8 space-y-4" id="architecture">
             <div className="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full bg-surface-container-high text-tertiary text-[11px] font-mono tracking-wider uppercase">
               <span className="w-2 h-2 rounded-full bg-tertiary animate-pulse" />
               {isVi ? 'BYOK TỰ CHỦ • 0% PHÍ TRUNG GIAN' : 'GOVERNED BYOK • ZERO VENDOR MARKUP'}
             </div>
-            <h1 className="text-3xl font-bold font-sans tracking-tight text-on-surface leading-tight">
+            <h1 className={`text-3xl font-bold font-sans tracking-tight text-on-surface ${isVi ? 'leading-[1.4]' : 'leading-tight'}`}>
               {isVi ? 'Nhà máy Video AI BYOK — 0% Phí Trung Gian' : 'Governed BYOK AI Video Factory — Zero Vendor Markup'}
             </h1>
             <p className="text-sm font-sans text-on-surface-variant leading-relaxed">

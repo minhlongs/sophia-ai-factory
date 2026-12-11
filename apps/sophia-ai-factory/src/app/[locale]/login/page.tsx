@@ -1,29 +1,31 @@
 import { LoginPage } from '@/components/stitch/screens/login';
 import { isPilotInviteOnlyEnabled } from '@/seed/pilot/pilot-access-policy';
 import { isCloudflareEmailConfigured } from '@/seed/email/cloudflare-email-client';
+import {
+  buildAuthForwardQuery,
+  resolveSafeCallbackParam,
+  type SearchParams,
+} from '@/tree/affiliate/onboarding/entry-params';
 import { redirect } from 'next/navigation';
 
 interface LoginRouteProps {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ next?: string; tab?: string; coupon?: string; tier?: string }>;
+  searchParams: Promise<SearchParams>;
 }
 
 export default async function LocaleLoginRoute({ params, searchParams }: LoginRouteProps) {
   const { locale } = await params;
-  const { next, tab, coupon, tier } = await searchParams;
+  const resolved = await searchParams;
 
-  if (tab === 'signup') {
-    const p = new URLSearchParams();
-    if (next) p.set('next', next);
-    if (coupon) p.set('coupon', coupon);
-    if (tier) p.set('tier', tier);
-    const qs = p.toString();
+  if (resolved.tab === 'signup') {
+    const qs = buildAuthForwardQuery(resolved).toString();
     redirect(`/${locale}/register${qs ? `?${qs}` : ''}`);
   }
 
   const isPilot = isPilotInviteOnlyEnabled();
+  const safeCallback = resolveSafeCallbackParam(resolved);
   const effectiveRedirectTo =
-    next ?? (isPilot ? '/dashboard/first-value' : undefined);
+    safeCallback ?? (isPilot ? '/dashboard/first-value' : undefined);
   const emailOtpEnabled = !isPilot || (await isCloudflareEmailConfigured());
 
   return <LoginPage redirectTo={effectiveRedirectTo} emailOtpEnabled={emailOtpEnabled} />;
