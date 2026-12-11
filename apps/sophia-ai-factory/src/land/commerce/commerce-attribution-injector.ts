@@ -1,3 +1,4 @@
+import { getDefaultPublicOrigin } from '@/seed/domain';
 /**
  * Commerce Video Attribution Injector
  *
@@ -34,7 +35,7 @@ export function generateAttributionToken(params: VideoAttributionParams): string
 export function buildAttributedReferralUrl(
   partnerCode: string,
   campaignSubId?: string,
-  baseUrl = 'https://sophia-ai-factory.agencyos-openclaw.workers.dev'
+  baseUrl = getDefaultPublicOrigin()
 ): string {
   const cleanBase = baseUrl.replace(/\/+$/, '');
   const sub = campaignSubId ? `?sub_id=${encodeURIComponent(campaignSubId)}` : '';

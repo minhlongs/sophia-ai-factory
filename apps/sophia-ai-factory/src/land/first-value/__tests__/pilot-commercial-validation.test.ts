@@ -36,7 +36,7 @@ import {
 } from '../../../../scripts/pilot-decision-report.mjs';
 
 function makeJsonPost(body: Record<string, unknown>, idempotencyKey?: string): NextRequest {
-  return new NextRequest('https://sophia-ai-factory-pilot.agencyos-openclaw.workers.dev/api/first-value', {
+  return new NextRequest('https://sophia-ai-factory-pilot.minhlong-rice.workers.dev/api/first-value', {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -97,7 +97,7 @@ describe('Customer Pilot Commercial Validation E2E (CUSTOMER_BYOK, MP4, Shortlin
         PILOT_TIMEOUT_MS: '45000',
         PAYMENTS_ENABLED: 'false',
         B2_PUBLISH_ENABLED: 'false',
-        APP_URL: 'https://sophia-ai-factory-pilot.agencyos-openclaw.workers.dev',
+        APP_URL: 'https://sophia-ai-factory-pilot.minhlong-rice.workers.dev',
       };
 
       const deps: FirstValueHttpDeps = {
@@ -253,7 +253,7 @@ describe('Customer Pilot Commercial Validation E2E (CUSTOMER_BYOK, MP4, Shortlin
         'http://localhost:3000/steal',
         'https://[::1]/internal',
         'https://169.254.169.254/latest/meta-data',
-        'https://sophia-ai-factory-pilot.agencyos-openclaw.workers.dev/api/r/abcdefghij',
+        'https://sophia-ai-factory-pilot.minhlong-rice.workers.dev/api/r/abcdefghij',
       ]) {
         const badLinkRes = await handleFirstValuePost(
           makeJsonPost({
@@ -304,7 +304,7 @@ describe('Customer Pilot Commercial Validation E2E (CUSTOMER_BYOK, MP4, Shortlin
         affiliateLink: { id: string; shortCode: string; shortUrl: string };
       };
       expect(linkJson.affiliateLink.shortUrl).toContain(
-        `https://sophia-ai-factory-pilot.agencyos-openclaw.workers.dev/api/r/${linkJson.affiliateLink.shortCode}`,
+        `https://sophia-ai-factory-pilot.minhlong-rice.workers.dev/api/r/${linkJson.affiliateLink.shortCode}`,
       );
 
       // 5. Exercise real `GET /api/r/[code]` route handler in Pilot mode (valid mixed-case + unknown code without 500)
@@ -317,7 +317,7 @@ describe('Customer Pilot Commercial Validation E2E (CUSTOMER_BYOK, MP4, Shortlin
       try {
         const liveRouteRedirect = await handleShortlinkGet(
           new NextRequest(
-            `https://sophia-ai-factory-pilot.agencyos-openclaw.workers.dev/api/r/${linkJson.affiliateLink.shortCode.toUpperCase()}`,
+            `https://sophia-ai-factory-pilot.minhlong-rice.workers.dev/api/r/${linkJson.affiliateLink.shortCode.toUpperCase()}`,
             {
               headers: {
                 'cf-connecting-ip': '203.113.152.99',
@@ -337,7 +337,7 @@ describe('Customer Pilot Commercial Validation E2E (CUSTOMER_BYOK, MP4, Shortlin
         // Unknown shortlink on pilot-only D1 returns clean 404 (never crashes querying legacy `affiliate_links`)
         const missingRouteRes = await handleShortlinkGet(
           new NextRequest(
-            'https://sophia-ai-factory-pilot.agencyos-openclaw.workers.dev/api/r/abcdefghij',
+            'https://sophia-ai-factory-pilot.minhlong-rice.workers.dev/api/r/abcdefghij',
           ),
           { params: Promise.resolve({ code: 'abcdefghij' }) },
         );
@@ -479,7 +479,7 @@ describe('Customer Pilot Commercial Validation E2E (CUSTOMER_BYOK, MP4, Shortlin
       // Verify GET status snapshot exposes updated click count, MP4 exports, and manual publishes
       const statusGetRes = await handleFirstValueGet(
         new NextRequest(
-          'https://sophia-ai-factory-pilot.agencyos-openclaw.workers.dev/api/first-value?orgId=org_ceo_1',
+          'https://sophia-ai-factory-pilot.minhlong-rice.workers.dev/api/first-value?orgId=org_ceo_1',
         ),
         deps,
       );
@@ -733,7 +733,7 @@ describe('Customer Pilot Commercial Validation E2E (CUSTOMER_BYOK, MP4, Shortlin
         status: 'processing',
         ctaText: 'Try now',
         shortCode: 'scfail1',
-        referralUrl: 'https://sophia-ai-factory-pilot.agencyos-openclaw.workers.dev/api/r/scfail1',
+        referralUrl: 'https://sophia-ai-factory-pilot.minhlong-rice.workers.dev/api/r/scfail1',
         nowIso: '2026-11-25T10:00:00.000Z',
       });
       const failedPollRes = await handleFirstValuePost(
@@ -765,7 +765,7 @@ describe('Customer Pilot Commercial Validation E2E (CUSTOMER_BYOK, MP4, Shortlin
       process.env.CF_WORKER_NAME = 'sophia-ai-factory-pilot';
       try {
         const invalidCodeRes = await handleShortlinkGet(
-          new NextRequest('https://sophia-ai-factory-pilot.agencyos-openclaw.workers.dev/api/r/BAD!'),
+          new NextRequest('https://sophia-ai-factory-pilot.minhlong-rice.workers.dev/api/r/BAD!'),
           { params: { code: 'BAD!' } },
         );
         expect(invalidCodeRes.status).toBe(404);

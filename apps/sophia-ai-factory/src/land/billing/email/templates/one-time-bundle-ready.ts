@@ -1,3 +1,4 @@
+import { getDefaultPublicOrigin } from '@/seed/domain';
 /**
  * Email template: One-Time Bundle Ready
  * Sent when a one-time purchase video is completed and ready to watch.
@@ -6,7 +7,7 @@
  * @module lib/billing/email/templates/one-time-bundle-ready
  */
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev'
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin()
 const DASHBOARD_URL = `${APP_URL}/dashboard/videos`
 const PRICING_URL = `${APP_URL}/pricing`
 const SUPPORT_EMAIL = 'support@mekongmind.com'

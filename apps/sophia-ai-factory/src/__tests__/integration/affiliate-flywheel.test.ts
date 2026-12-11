@@ -13,6 +13,7 @@ import { generateSaaSBridgeUrl } from '@/tree/affiliate/bridge/link-generator';
 import { getAffiliateRoute } from '@/land/affiliates/routing/geo-router';
 import { calculatePublishingDelay } from '@/tree/social/syndication/syndication-pacer';
 import { PROVIDER_REGISTRY } from '@/seed/config/providers/registry';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 describe('Affiliate Flywheel Integration Pipeline', () => {
   it('executes the full lifecycle: Discover -> Bridge -> Syndicate', () => {
@@ -40,7 +41,7 @@ describe('Affiliate Flywheel Integration Pipeline', () => {
       locale: 'vi',
     });
 
-    expect(bridgeUrl).toContain('https://sophia-ai-factory.agencyos-openclaw.workers.dev/vi/affiliate/bridge/');
+    expect(bridgeUrl).toContain(`${getDefaultPublicOrigin()}/vi/affiliate/bridge/`);
     expect(bridgeUrl).toContain('code=SAVE20');
 
     // 3. Route: Validate Geo-routing fallback based on IP

@@ -29,6 +29,7 @@ import { computeOptimalPublishWindow } from '@/seed/growth/optimal-publish-windo
 import { injectLocalizedDisclosure } from '@/seed/compliance/ftc-disclosure-injector';
 import { reconcileAffiliatePayoutThreeWay } from '@/seed/finance/affiliate-payout-reconciler';
 import { evaluateExtendedEngineLive } from './live-pipeline-runner-extended';
+import { PRODUCTION_TECHNICAL_ORIGIN } from '@/seed/domain/technical-identity';
 
 export type EngineExecutionState = 'idle' | 'running' | 'passed' | 'warning' | 'blocked';
 
@@ -169,7 +170,7 @@ const CORE_ENGINE_EVALUATORS: Record<string, LiveEngineEvaluator> = {
         })),
       },
       ctaText: 'Link in first comment',
-      shortUrl: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/r/demo',
+      shortUrl: `${PRODUCTION_TECHNICAL_ORIGIN}/r/demo`,
       disclosureTag: '#ad #affiliate',
     });
     return {

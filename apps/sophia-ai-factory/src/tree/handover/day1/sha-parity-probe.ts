@@ -14,6 +14,7 @@ import {
   buildLiveOnlyResult,
   buildLocalOnlyResult,
 } from './sha-parity-helpers';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export {
   CHECKPOINT_META,
@@ -32,7 +33,7 @@ export {
 export async function probeShaParity(options?: Day1ProbeOptions): Promise<CheckpointResult> {
   const start = Date.now();
   const rawLocalSha = (process.env.COMMIT_SHA || process.env.NEXT_PUBLIC_COMMIT_SHA || '').trim();
-  const baseUrl = options?.baseUrl || process.env.NEXT_PUBLIC_APP_URL || 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+  const baseUrl = options?.baseUrl || process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin();
 
   try {
     const { liveSha, networkReachable } = await fetchLiveSha(baseUrl, options);

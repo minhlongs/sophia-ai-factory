@@ -10,6 +10,7 @@ import React from 'react';
 import * as nextIntl from 'next-intl';
 import { Check, Copy } from 'lucide-react';
 import type { CustomDomainRecord } from '@/seed/types/custom-domains';
+import { PRODUCTION_TECHNICAL_HOSTNAME } from '@/seed/domain/technical-identity';
 
 const useSafeLocale: () => string = (() => {
   try {
@@ -103,7 +104,7 @@ export function DnsRecordsTable({
 
   const ownership = parseDns(dom.ownership_verification);
   const sslDcv = parseDns(dom.ssl_verification);
-  const target = dom.cname_target || 'cname.sophia-ai-factory.agencyos-openclaw.workers.dev';
+  const target = dom.cname_target || `cname.${PRODUCTION_TECHNICAL_HOSTNAME}`;
 
   return (
     <div className="rounded-xl border border-outline-variant/25 bg-surface-container-low p-4 space-y-3">

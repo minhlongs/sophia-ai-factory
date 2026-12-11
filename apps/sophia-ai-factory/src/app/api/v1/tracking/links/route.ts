@@ -15,6 +15,7 @@ import { createServerClient } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
 import { withRateLimit } from '@/forest/middleware/rate-limit-wrapper';
 import { errorResponse } from '@/seed/api';
+import { PRODUCTION_TECHNICAL_HOSTNAME } from '@/seed/domain';
 
 export const dynamic = 'force-dynamic';
 
@@ -139,7 +140,7 @@ export const GET = withRateLimit(async function GET(_request: NextRequest): Prom
         campaignId: r.campaign_id,
         active: r.active === 1,
         createdAt: r.created_at,
-        shortUrl: `https://track.sophia-ai-factory.agencyos-openclaw.workers.dev/r/${r.id}`,
+        shortUrl: `https://track.${PRODUCTION_TECHNICAL_HOSTNAME}/r/${r.id}`,
       })),
     });
   } catch (err) {

@@ -12,6 +12,7 @@ import { sendTierUpgradeEmail } from '@/tree/handover/handover-email-service'
 import { enqueueWelcomeEmail } from '@/tree/outbox'
 import { installStarterSop } from '@/tree/handover/install-starter-sop'
 import { findUserByEmail, localePath } from './handover-queries'
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export async function resolveOrCreateHandoverUser(
   db: D1Database,
@@ -78,7 +79,7 @@ export async function dispatchHandoverWelcomeNotification(
     locale: string
   },
 ): Promise<{ magicLink: string | null; magicLinkError?: string }> {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev'
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin()
   let magicLink: string | null = null
   let magicLinkError: string | undefined
 

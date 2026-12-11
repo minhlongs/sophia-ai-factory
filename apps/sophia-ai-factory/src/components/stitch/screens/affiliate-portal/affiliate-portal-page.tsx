@@ -7,11 +7,12 @@ import {
   AFFILIATE_PORTAL_STATS,
   AffiliateReferralsAndMaterialsGrid,
 } from './affiliate-portal-sections';
+import { PRODUCTION_TECHNICAL_ORIGIN } from '@/seed/domain/technical-identity';
 
 export default function AffiliatePortalPage() {
   const [copiedLink, setCopiedLink] = React.useState(false);
 
-  const affiliateLink = 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/ref/abc123';
+  const affiliateLink = `${PRODUCTION_TECHNICAL_ORIGIN}/ref/abc123`;
 
   const handleCopyLink = async () => {
     await navigator.clipboard.writeText(affiliateLink);

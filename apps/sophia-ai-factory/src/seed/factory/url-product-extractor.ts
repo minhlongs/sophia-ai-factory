@@ -1,3 +1,4 @@
+import { getDefaultPublicOrigin } from '@/seed/domain';
 /**
  * URL Product Extractor — Workers-safe HTML metadata extractor.
  *
@@ -64,7 +65,7 @@ function extractPrice(html: string): string {
 export async function extractProductInfo(url: string): Promise<ProductInfo> {
   const response = await fetch(url, {
     headers: {
-      'User-Agent': 'Mozilla/5.0 (compatible; SophiaBot/1.0; +https://sophia-ai-factory.agencyos-openclaw.workers.dev)',
+      'User-Agent': `Mozilla/5.0 (compatible; SophiaBot/1.0; +${getDefaultPublicOrigin()})`,
       Accept: 'text/html',
     },
     signal: AbortSignal.timeout(10_000),

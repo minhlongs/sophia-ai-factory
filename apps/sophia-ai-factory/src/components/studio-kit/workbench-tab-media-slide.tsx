@@ -7,6 +7,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { renderCarouselSlideSvg } from '@/seed/video/carousel-svg-builder';
 import { splitTextForTtsWorker } from '@/seed/video/browser-tts-device-probe';
+import { PRODUCTION_TECHNICAL_HOSTNAME } from '@/seed/domain/technical-identity';
 
 export function WorkbenchTabMediaSlide({ locale }: { readonly locale: 'vi' | 'en' }) {
   const [headline, setHeadline] = useState(
@@ -28,7 +29,7 @@ export function WorkbenchTabMediaSlide({ locale }: { readonly locale: 'vi' | 'en
         totalSlides: 5,
         headline: deferredHeadline,
         body: deferredBody,
-        footerUrl: 'sophia-ai-factory.agencyos-openclaw.workers.dev/r/demo',
+        footerUrl: `${PRODUCTION_TECHNICAL_HOSTNAME}/r/demo`,
         disclosureTag: '#ad #affiliate',
       }),
     [deferredHeadline, deferredBody],

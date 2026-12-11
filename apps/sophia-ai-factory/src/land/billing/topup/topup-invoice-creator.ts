@@ -11,6 +11,7 @@ import { toError } from '@/seed/utils/to-error';
 import { createNowPaymentsSDK } from '@/tree/clients/nowpayments-client';
 import type { TopupInvoice } from './types';
 import { calculateTopupPrice } from './topup-calculator';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 /**
  * Create a top-up invoice for the given user.
@@ -44,7 +45,7 @@ export async function createTopupInvoice(
     const invoiceId = String(result.id);
     const invoiceUrl =
       result.invoice_url ??
-      `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev'}/dashboard/billing`;
+      `${process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin()}/dashboard/billing`;
 
     const db = createServerClient();
     await db.from('pending_topups').insert({

@@ -16,6 +16,7 @@ import {
   AffiliateQrCodePreview,
   type AffiliateQrCodePreviewProps,
 } from './affiliate-tracking-qr-preview';
+import { PRODUCTION_TECHNICAL_ORIGIN } from '@/seed/domain/technical-identity';
 
 export {
   buildPartnerTrackedUrl,
@@ -30,7 +31,7 @@ export interface AffiliateTrackingLinksCardProps {
 
 export function AffiliateTrackingLinksCard({
   partnerCode,
-  baseUrl = 'https://sophia-ai-factory.agencyos-openclaw.workers.dev',
+  baseUrl = PRODUCTION_TECHNICAL_ORIGIN,
 }: AffiliateTrackingLinksCardProps) {
   const [subId, setSubId] = useState('');
   const [copied, setCopied] = useState(false);

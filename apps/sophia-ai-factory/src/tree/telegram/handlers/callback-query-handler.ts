@@ -8,6 +8,7 @@ import { handleResults } from '@/tree/telegram/handlers/results-handler'
 import { handleHelp } from '@/tree/telegram/handlers/help-handler'
 import { handleStart } from '@/tree/telegram/handlers/start-handler'
 import { handleSubscribe } from '@/tree/telegram/handlers/subscribe-handler'
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 /**
  * Handle inline keyboard callback queries
@@ -32,7 +33,7 @@ export async function handleCallbackQuery(
       break
 
     case 'subscribe': {
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://sophia-ai-factory.pages.dev'
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin()
       const checkoutUrl = `${appUrl}/api/checkout?tier=${value}&telegram_chat_id=${chatId}`
       await sendMessageWithKeyboard(
         chatId,

@@ -36,6 +36,7 @@ import {
   releasePilotGenerationSlot,
   reservePilotGenerationSlot,
 } from '@/tree/first-value/pilot-state-repo';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 const OPENROUTER_TTS_URL = 'https://openrouter.ai/api/v1/audio/speech';
 const DEFAULT_OPENROUTER_TTS_MODEL = 'microsoft/mai-voice-2.1-flash';
@@ -240,7 +241,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
-        'HTTP-Referer': 'https://sophia-ai-factory.agencyos-openclaw.workers.dev',
+        'HTTP-Referer': getDefaultPublicOrigin(),
         'X-Title': 'Sophia AI Factory',
       },
       body: JSON.stringify({ model: DEFAULT_OPENROUTER_TTS_MODEL, voice: mappedVoice, input: data.text, response_format: 'mp3' }),

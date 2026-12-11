@@ -1,10 +1,11 @@
+import { getDefaultPublicOrigin } from '@/seed/domain';
 /**
  * Telegram Markdown formatters for OpenClaw info commands.
  * @module land/openclaw-telegram/handlers/info-handler-formatters
  */
 
 export const NOT_PAIRED_MSG =
-  '⚠️ Bạn chưa liên kết tài khoản. Mở https://sophia-ai-factory.agencyos-openclaw.workers.dev/dashboard/settings → "Connect Telegram" để pair.\n\n' +
+  `⚠️ Bạn chưa liên kết tài khoản. Mở ${getDefaultPublicOrigin()}/dashboard/settings → "Connect Telegram" để pair.\n\n` +
   '⚠️ Your account is not linked yet. Visit the dashboard → "Connect Telegram" to pair.';
 
 export function formatQuotaReply(q: {

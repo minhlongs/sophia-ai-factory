@@ -6,13 +6,14 @@
  */
 
 import type { TrackingUrlOptions, TelegramDeepLinkOptions } from './types';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 /**
  * Construct canonical tracked funnel URL with standard UTM parameters.
  */
 export function buildFunnelTrackingUrl(options: TrackingUrlOptions): string {
   const {
-    baseUrl = 'https://sophia-ai-factory.agencyos-openclaw.workers.dev',
+    baseUrl = getDefaultPublicOrigin(),
     platform,
     niche,
     hookArchetype,

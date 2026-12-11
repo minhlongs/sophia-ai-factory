@@ -1,3 +1,4 @@
+import { getDefaultPublicOrigin } from '@/seed/domain';
 /**
  * Email template: Bundle Outage Apology (circuit breaker opened)
  * Bilingual Vi/En. Notifies affected customers of service disruption
@@ -6,7 +7,7 @@
  * @module lib/billing/email/templates/bundle-outage-apology
  */
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev'
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin()
 const DASHBOARD_URL = `${APP_URL}/dashboard/orders`
 const SUPPORT_EMAIL = 'support@mekongmind.com'
 

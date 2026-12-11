@@ -5,11 +5,12 @@
 import { createServerClient } from '@/seed/db/client';
 import { sendEmail } from '@/tree/email/sender';
 import { logger } from '@/seed/utils/logger-utility';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 const BRAND_COLOR = '#6750A4';
 
 function getBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_APP_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+  return process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin();
 }
 
 function onboardingVideoReadyEmailHtml(userName: string, dashboardUrl: string): string {

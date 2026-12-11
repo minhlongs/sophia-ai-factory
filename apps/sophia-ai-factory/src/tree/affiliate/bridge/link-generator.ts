@@ -1,3 +1,4 @@
+import { getDefaultPublicOrigin } from '@/seed/domain';
 /**
  * Bridge Link Generator
  *
@@ -16,7 +17,7 @@ export interface BridgeLinkOptions {
 }
 
 export function generateSaaSBridgeUrl(options: BridgeLinkOptions): string {
-  const baseUrl = `https://sophia-ai-factory.agencyos-openclaw.workers.dev/${options.locale}/affiliate/bridge/${options.productId}`;
+  const baseUrl = `${getDefaultPublicOrigin()}/${options.locale}/affiliate/bridge/${options.productId}`;
   const params = new URLSearchParams({
     campaign: options.campaignId || 'default',
     ref: 'sophia_ai',

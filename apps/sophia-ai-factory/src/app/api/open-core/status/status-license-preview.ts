@@ -9,6 +9,7 @@ import { resolveOrgId } from '@/seed/auth/org-resolver/org-resolver-service';
 import { resolveSophiaEdition, type EditionContextInput } from '@/seed/config/edition-config';
 import { verifyRaasLicenseToken } from '@/seed/security/raas-license-verifier';
 import { evaluateAllFeatureGates } from './status-context-resolver';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 const verifyLicenseBodySchema = z.object({
   licenseKey: z.string().min(20, 'License key is required'),
@@ -44,7 +45,7 @@ export async function handleLicenseValidationPreview(
       {
         success: false, valid: false, mode: 'validation_preview', persisted: false,
         reason: verification.reason ?? 'SIGNATURE_MISMATCH',
-        pricingUrl: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/pricing',
+        pricingUrl: `${getDefaultPublicOrigin()}/pricing`,
       },
       { status: 422 },
     );

@@ -6,6 +6,7 @@
  */
 
 import type { RunbookContent } from '@/seed/handover/handover-types';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export const SOPS_07_TO_08: RunbookContent[] = [
   {
@@ -78,7 +79,7 @@ npx wrangler r2 object get sophia-backups/d1-2026-09-20.sql --file=./restore.sql
 \`\`\`bash
 npx wrangler d1 execute sophia-raas-db --file=./restore.sql --remote
 \`\`\`
-4. Run health check verification: \`curl https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/health\`.
+4. Run health check verification: \`curl ${getDefaultPublicOrigin()}/api/health\`.
 `,
     contentVi: `# 08. Dự Phòng Sự Cố & Phục Hồi Đám Mây
 
@@ -99,7 +100,7 @@ npx wrangler r2 object get sophia-backups/d1-2026-09-20.sql --file=./restore.sql
 \`\`\`bash
 npx wrangler d1 execute sophia-raas-db --file=./restore.sql --remote
 \`\`\`
-4. Kiểm tra sức khỏe hệ thống: \`curl https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/health\`.
+4. Kiểm tra sức khỏe hệ thống: \`curl ${getDefaultPublicOrigin()}/api/health\`.
 `,
   },
 ];

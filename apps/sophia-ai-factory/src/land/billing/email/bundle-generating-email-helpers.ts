@@ -12,6 +12,7 @@ import {
   sendCloudflareEmail,
 } from './resend-client';
 import { buildBundleGeneratingEmail, type BundleGeneratingContext } from './templates/bundle-generating';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 async function isAlreadySent(purchaseId: string): Promise<boolean> {
   const db = createServerClient();
@@ -44,7 +45,7 @@ export async function sendBundleGeneratingEmail(
     return { success: true, alreadySent: true };
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin();
   const locale = ctx.locale?.startsWith('vi') ? ('vi' as const) : ('en' as const);
   const statusPageUrl = `${appUrl}/${locale}/dashboard/orders`;
 

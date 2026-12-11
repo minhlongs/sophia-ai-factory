@@ -11,6 +11,7 @@ import type {
   URLToRevenueVariant,
   Channel,
 } from './types';
+import { PRODUCTION_TECHNICAL_HOSTNAME } from '@/seed/domain';
 
 export interface SafeProductMetadata {
   productTitle: string;
@@ -70,7 +71,7 @@ export function buildVariantPrompt(
     meta.productPrice ? `Price: ${meta.productPrice}` : '',
     `Affiliate URL: ${req.url}`,
     req.trackingId
-      ? `Tracking URL: https://track.sophia-ai-factory.agencyos-openclaw.workers.dev/r/${req.trackingId}`
+      ? `Tracking URL: https://track.${PRODUCTION_TECHNICAL_HOSTNAME}/r/${req.trackingId}`
       : '',
   ]
     .filter(Boolean)

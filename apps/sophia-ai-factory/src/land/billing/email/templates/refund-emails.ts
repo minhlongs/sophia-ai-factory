@@ -1,3 +1,4 @@
+import { getDefaultPublicOrigin } from '@/seed/domain';
 /**
  * Refund email templates — bilingual Vi/En.
  * Four templates: received, approved, rejected, completed.
@@ -6,7 +7,7 @@
  */
 
 const SUPPORT_EMAIL = 'support@mekongmind.com'
-const _APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev'
+const _APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin()
 
 export interface RefundEmailCtx {
   userEmail: string

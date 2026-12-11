@@ -8,6 +8,7 @@
 import { logger } from '@/seed/utils/logger-utility';
 import { toError } from '@/seed/utils/to-error';
 import type { AIGenerateFn } from '@/tree/youtube-strategy/strategy-generator';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';
@@ -38,7 +39,7 @@ async function postChat(
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
-      'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev',
+      'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin(),
       'X-Title': 'Sophia AI Factory',
     },
     body: JSON.stringify({ model, messages, max_tokens: maxTokens, temperature }),

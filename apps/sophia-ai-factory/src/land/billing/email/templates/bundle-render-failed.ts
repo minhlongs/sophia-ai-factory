@@ -1,3 +1,4 @@
+import { getDefaultPublicOrigin } from '@/seed/domain';
 /**
  * Email template: Bundle Render Failed (permanent failure after 5 retries)
  * Bilingual Vi/En. Includes apology, +1 credit grant notice, support link.
@@ -5,7 +6,7 @@
  * @module lib/billing/email/templates/bundle-render-failed
  */
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev'
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin()
 const DASHBOARD_URL = `${APP_URL}/dashboard/orders`
 const SUPPORT_EMAIL = 'support@mekongmind.com'
 

@@ -1,3 +1,4 @@
+import { getDefaultPublicOrigin } from '@/seed/domain';
 /**
  * Email HTML templates for transactional emails.
  *
@@ -8,7 +9,7 @@
 const BRAND_COLOR = '#6750A4';
 
 function getBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_APP_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+  return process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin();
 }
 
 function footer(): string {

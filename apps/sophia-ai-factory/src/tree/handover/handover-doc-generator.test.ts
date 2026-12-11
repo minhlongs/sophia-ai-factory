@@ -17,6 +17,7 @@ import {
   TIER_SUPPORT_SLA,
   TIER_CONCURRENT_RUNS,
 } from './handover-tier-content'
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 const FIXED_NOW = new Date('2026-05-11T12:00:00Z')
 
@@ -78,7 +79,7 @@ describe('generateHandoverDoc — account section', () => {
 
   it('includes login URL', () => {
     const doc = generateHandoverDoc(baseInput)
-    expect(doc).toContain('https://sophia-ai-factory.agencyos-openclaw.workers.dev/login')
+    expect(doc).toContain(`${getDefaultPublicOrigin()}/login`)
   })
 })
 
