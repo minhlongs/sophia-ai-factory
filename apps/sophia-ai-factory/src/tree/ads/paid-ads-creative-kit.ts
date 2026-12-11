@@ -10,6 +10,7 @@
  */
 
 import type { AffiliateCampaignPack } from '@/seed/ai/affiliate-campaign-prompt';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export type PaidAdPlatform = 'meta_ads' | 'tiktok_ads' | 'youtube_ads';
 
@@ -58,7 +59,7 @@ export function buildPaidAdsCreativeKit(args: {
   readonly canonicalBaseUrl?: string;
 }): PaidAdsCreativeKit {
   const baseUrl = (
-    args.canonicalBaseUrl || 'https://sophia-ai-factory.agencyos-openclaw.workers.dev'
+    args.canonicalBaseUrl || getDefaultPublicOrigin()
   ).replace(/\/$/, '');
   const safeSlug = args.slug.replace(/[^a-z0-9_-]/gi, '-').slice(0, 64) || 'review';
 

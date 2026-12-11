@@ -12,6 +12,7 @@ import {
   DEFAULT_CONVERSIONS,
 } from './affiliate-dashboard-types';
 import type { AffiliateDashboardPageProps } from './affiliate-dashboard-types';
+import { PRODUCTION_TECHNICAL_ORIGIN } from '@/seed/domain/technical-identity';
 
 // Re-export extracted modules for barrel compatibility
 export type { KpiMetric, Offer, ConversionRow, AffiliateDashboardPageProps, SocialPlatform } from './affiliate-dashboard-types';
@@ -30,7 +31,7 @@ export default function AffiliateDashboardPage({
   kpiMetrics,
   offers,
   conversions,
-  referralLink = 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/r/jane-8472',
+  referralLink = `${PRODUCTION_TECHNICAL_ORIGIN}/r/jane-8472`,
   walletAddress = 'TJ9w8D7s...mK2n9R1v',
   walletBalance = '$247.00',
 }: AffiliateDashboardPageProps) {

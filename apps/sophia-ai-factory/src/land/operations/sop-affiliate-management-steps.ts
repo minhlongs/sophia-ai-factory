@@ -6,6 +6,7 @@
 
 import type { SopStepDef } from './types';
 import { AFFILIATE_PAYOUT_GOVERNANCE_STEPS } from './sop-affiliate-management-payout-steps';
+import { PRODUCTION_TECHNICAL_HOSTNAME } from '@/seed/domain';
 
 export const AFFILIATE_PARTNER_PROGRAM_STEPS: SopStepDef[] = [
   {
@@ -43,7 +44,7 @@ export const AFFILIATE_PARTNER_PROGRAM_STEPS: SopStepDef[] = [
     description_vi:
       'Tạo link affiliate được theo dõi với UTM parameters và mã đối tác độc nhất cho mỗi affiliate.',
     tool: 'link-generator',
-    tool_config: { domain: 'sophia-ai-factory.agencyos-openclaw.workers.dev', add_utm: true, expiration_days: 90 },
+    tool_config: { domain: PRODUCTION_TECHNICAL_HOSTNAME, add_utm: true, expiration_days: 90 },
     estimated_minutes: 15,
     is_automated: true,
   },

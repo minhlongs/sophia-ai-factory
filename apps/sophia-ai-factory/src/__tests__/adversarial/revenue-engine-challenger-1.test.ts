@@ -71,6 +71,7 @@ import * as pairingTokenService from '@/tree/telegram/pairing-token-service';
 import { POST as telegramWebhookPost } from '@/app/api/webhooks/telegram/route';
 import type { ViralNiche, HookArchetype, ViralPlatform } from '@/seed/types/growth';
 import type { BudgetTier } from '@/seed/types/telegram-sales';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 // Webhook secret for route tests
 const TEST_WEBHOOK_SECRET = 'challenger1_secret_token_xyz';
@@ -347,7 +348,7 @@ describe('Challenger 1 Empirical Stress Test Suite (R1 & R2)', () => {
 
         // Must parse as valid URL
         const parsed = new URL(urlStr);
-        expect(parsed.origin).toBe('https://sophia-ai-factory.agencyos-openclaw.workers.dev');
+        expect(parsed.origin).toBe(getDefaultPublicOrigin());
         expect(parsed.searchParams.get('utm_source')).toBe('tiktok');
         expect(parsed.searchParams.get('utm_campaign')).toBe('ecommerce');
         expect(parsed.searchParams.get('utm_medium')).toBe('short_video');

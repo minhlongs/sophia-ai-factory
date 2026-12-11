@@ -8,6 +8,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 function hexToBytes(hex: string): Uint8Array | null {
   if (!/^[0-9a-fA-F]+$/.test(hex) || hex.length % 2 !== 0) return null;
@@ -75,8 +76,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const cmd = body.data?.name ?? 'deal';
   const content =
     cmd === 'rebate'
-      ? '📊 **Sophia CEX Fee-Rebate Calculator**: Mở công cụ tính hoàn phí tại https://sophia-ai-factory.agencyos-openclaw.workers.dev/vi/hub/sophia (#QuảngCáo)'
-      : '⚡ **Sophia Verified Crypto & SaaS Deals**: Xem danh sách kèo đã kiểm duyệt tại https://sophia-ai-factory.agencyos-openclaw.workers.dev/vi/hub/sophia (#QuảngCáo)';
+      ? `📊 **Sophia CEX Fee-Rebate Calculator**: Mở công cụ tính hoàn phí tại ${getDefaultPublicOrigin()}/vi/hub/sophia (#QuảngCáo)`
+      : `⚡ **Sophia Verified Crypto & SaaS Deals**: Xem danh sách kèo đã kiểm duyệt tại ${getDefaultPublicOrigin()}/vi/hub/sophia (#QuảngCáo)`;
 
   return NextResponse.json({ type: 4, data: { content } });
 }

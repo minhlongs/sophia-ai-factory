@@ -9,6 +9,7 @@ import { createServerClient } from "@/seed/db/client";
 import { getCurrentUserFromHeaders } from "@/seed/auth/better-auth-session";
 import { logger } from "@/seed/utils/logger-utility";
 import { REFERRAL_REWARD_CENTS } from "@/seed/config/tiers/tier-configs";
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 /** Generate a short alphanumeric referral code */
 function generateCode(length = 8): string {
@@ -39,7 +40,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       .single();
 
     if (existing) {
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://sophia-ai-factory.agencyos-openclaw.workers.dev";
+      const baseUrl = getDefaultPublicOrigin();
       return NextResponse.json({
         code: existing.code,
         shareUrl: `${baseUrl}/signup?ref=${existing.code}`,
@@ -93,7 +94,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       );
     }
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://sophia-ai-factory.agencyos-openclaw.workers.dev";
+    const baseUrl = getDefaultPublicOrigin();
     return NextResponse.json(
       {
         code: created.code,

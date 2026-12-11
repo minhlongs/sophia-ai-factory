@@ -13,6 +13,7 @@ import {
 } from '@/seed/compliance/policy-preflight-engine';
 import { evaluateHookAndBeatPacing } from '@/seed/ai/hook-beat-evaluator';
 import { atomizeScriptForOmnichannel } from '@/seed/ai/content-atomizer';
+import { PRODUCTION_TECHNICAL_ORIGIN } from '@/seed/domain/technical-identity';
 
 export const DEFAULT_WORKBENCH_SCRIPT =
   'Stop losing 40% on crypto exchange fees. Here is how top traders cut fees legally in 30 seconds. Step 1: compare maker rebates. Step 2: verify your tier. Not financial advice — link in first comment.';
@@ -70,7 +71,7 @@ export function WorkbenchTabScriptPolicy({
         })),
       },
       ctaText: locale === 'vi' ? 'Xem link ở bình luận đầu tiên' : 'Link in first comment',
-      shortUrl: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/r/demo',
+      shortUrl: `${PRODUCTION_TECHNICAL_ORIGIN}/r/demo`,
       disclosureTag: '#ad #affiliate',
     });
     return { policy, hook, atomized };

@@ -4,11 +4,12 @@
  */
 
 import { generateSanitizedEnvProduction } from '@/tree/handover/env-export-generator';
+import { getDefaultPublicOrigin, PRODUCTION_TECHNICAL_HOSTNAME } from '@/seed/domain';
 
 const DEFAULT_EXAMPLE_TEMPLATE = `
 # ─── Core Platform ────────────────────────────────────────────────────────────
-NEXT_PUBLIC_APP_URL=https://sophia-ai-factory.agencyos-openclaw.workers.dev
-BETTER_AUTH_URL=https://sophia-ai-factory.agencyos-openclaw.workers.dev
+NEXT_PUBLIC_APP_URL=${getDefaultPublicOrigin()}
+BETTER_AUTH_URL=${getDefaultPublicOrigin()}
 NEXT_PUBLIC_DISTRIBUTE_ENABLED=1
 IS_CONFIGURED=true
 
@@ -22,8 +23,8 @@ FEATURE_PAYOS=0
 
 # ─── Email & Notifications (Cloudflare Email Service: [[send_email]] EMAIL) ──
 # Domain onboarding: npx wrangler email sending enable <domain>
-EMAIL_FROM=Sophia AI <noreply@sophia-ai-factory.agencyos-openclaw.workers.dev>
-SUPPORT_EMAIL=support@sophia-ai-factory.agencyos-openclaw.workers.dev
+EMAIL_FROM=Sophia AI <noreply@${PRODUCTION_TECHNICAL_HOSTNAME}>
+SUPPORT_EMAIL=support@${PRODUCTION_TECHNICAL_HOSTNAME}
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_WEBHOOK_SECRET=
 

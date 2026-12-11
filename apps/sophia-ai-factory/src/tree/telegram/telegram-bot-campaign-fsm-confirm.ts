@@ -14,6 +14,7 @@ import { sendTelegramMessage } from '@/tree/telegram/telegram-client';
 import { TelegramFSM } from '@/tree/telegram/telegram-fsm-state-manager';
 import { mapTier, type CampaignFsmContext } from '@/tree/telegram/telegram-bot-campaign-fsm-helpers';
 import type { AffiliateProgram } from '@/seed/types';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 /**
  * Performs D1 inserts (campaign + affiliate_offers_selected) and fires Inngest event.
@@ -62,7 +63,7 @@ export async function insertCampaignWithOffer(
     if (attempt === 2) logger.warn('affiliate_offer_insert_failed_all_attempts', { campaignId });
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+  const appUrl = getDefaultPublicOrigin();
   const shortUrl = shortCode ? `${appUrl}/r/${shortCode}` : '';
 
   try {

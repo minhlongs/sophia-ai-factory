@@ -16,6 +16,7 @@ import { getD1 } from '@/seed/db/client';
 import { createOnboardLink } from '@/land/payouts/stripe-connect';
 import { logger } from '@/seed/utils/logger-utility';
 import { getErrorMessage } from '@/seed/utils/to-error';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 const BodySchema = z.object({
   returnUrl: z.string().url().optional(),
@@ -23,7 +24,7 @@ const BodySchema = z.object({
   country: z.string().length(2).optional(),
 });
 
-const PROD_URL = process.env.PROD_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+const PROD_URL = process.env.PROD_URL ?? getDefaultPublicOrigin();
 const DEFAULT_RETURN = `${PROD_URL}/dashboard/affiliate?connect=success`;
 const DEFAULT_REFRESH = `${PROD_URL}/dashboard/affiliate?connect=refresh`;
 

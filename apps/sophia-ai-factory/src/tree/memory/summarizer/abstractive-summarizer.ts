@@ -10,6 +10,7 @@ import {
   SUMMARIZATION_USER_TEMPLATE,
   estimateTokens,
 } from './types';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export async function summarizeWithLLM(
   messages: ChatMessage[],
@@ -42,7 +43,7 @@ export async function summarizeWithLLM(
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${apiKey}`,
-      'HTTP-Referer': 'https://sophia-ai-factory.agencyos-openclaw.workers.dev',
+      'HTTP-Referer': getDefaultPublicOrigin(),
       'X-Title': 'Sophia AI Factory',
     },
     body: JSON.stringify(requestBody),

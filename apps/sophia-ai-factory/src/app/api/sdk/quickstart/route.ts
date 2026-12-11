@@ -15,6 +15,7 @@
  * @module app/api/sdk/quickstart
  */
 import { NextRequest, NextResponse } from 'next/server';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 interface Snippet {
   surface: string;
@@ -23,7 +24,7 @@ interface Snippet {
   ts: string;
 }
 
-const BASE = 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+const BASE = getDefaultPublicOrigin();
 
 const SNIPPETS: Snippet[] = [
   {

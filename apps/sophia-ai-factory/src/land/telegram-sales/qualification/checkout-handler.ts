@@ -10,6 +10,7 @@ import { calculatePromoDiscount } from '@/land/promo/promo-discount-calculator';
 import { recordCheckoutIntent } from '../telegram-lead-repo';
 import { createCheckout } from '@/tree/clients/nowpayments-client';
 import { createPayOsInvoice, FEATURE_PAYOS } from '@/land/payments/payos';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 /**
  * Handles automated checkout trigger (NOWPayments USDT or PayOS VietQR).
@@ -86,7 +87,7 @@ export async function handleCheckoutTrigger(
           orderId,
         },
       );
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+      const appUrl = getDefaultPublicOrigin();
       checkoutUrl = `${appUrl}/pricing?promo=${promoCode}&tier=${tier}`;
     }
 

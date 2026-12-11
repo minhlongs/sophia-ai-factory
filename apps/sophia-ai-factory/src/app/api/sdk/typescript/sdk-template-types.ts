@@ -5,10 +5,11 @@
  */
 
 import { SDK_DOMAIN_TYPES_PART } from './sdk-template-domain-types';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export const SDK_TYPES_PART = `/**
  * Sophia AI Factory SDK — auto-generated single-file client.
- * Source of truth: https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/sdk/typescript
+ * Source of truth: ${getDefaultPublicOrigin()}/api/sdk/typescript
  */
 
 export interface SophiaClientOptions {

@@ -8,8 +8,9 @@ import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/seed/components/ui/button';
 import { Copy, RefreshCw, Check } from 'lucide-react';
+import { PRODUCTION_TECHNICAL_ORIGIN } from '@/seed/domain/technical-identity';
 
-const PROD_BASE = 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+const PROD_BASE = PRODUCTION_TECHNICAL_ORIGIN;
 
 interface Props {
   installationId: string;

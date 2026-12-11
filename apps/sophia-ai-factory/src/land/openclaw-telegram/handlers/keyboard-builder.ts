@@ -1,3 +1,4 @@
+import { getDefaultPublicOrigin } from '@/seed/domain';
 export interface TelegramInlineButton {
   text: string;
   callback_data?: string;
@@ -14,7 +15,7 @@ export function buildDashboardSettingsKeyboard(): TelegramInlineKeyboard {
       [
         {
           text: '🔗 Connect Telegram',
-          url: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/dashboard/settings',
+          url: `${getDefaultPublicOrigin()}/dashboard/settings`,
         },
       ],
     ],
@@ -27,7 +28,7 @@ export function buildAffiliateKeyboard(): TelegramInlineKeyboard {
       [
         {
           text: '💼 Go to Affiliate Dashboard',
-          url: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/dashboard/affiliate',
+          url: `${getDefaultPublicOrigin()}/dashboard/affiliate`,
         },
       ],
     ],

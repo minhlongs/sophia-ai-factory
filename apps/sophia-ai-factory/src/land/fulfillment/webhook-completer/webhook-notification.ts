@@ -7,6 +7,7 @@ import { grantCompensationCredit } from '@/land/fulfillment/compensation';
 import { sendBundleRenderFailedEmail } from '@/land/billing/email/send-bundle-render-failed-email';
 import type { VideoRow } from '@/seed/db/repositories/videos-repo';
 import { fetchUserInfo } from './webhook-verifier';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 /**
  * Sends bundle ready email for one-time bundle purchases if not refunded.
@@ -39,7 +40,7 @@ export async function sendBundleReadyNotification(
     if (!userInfo) return;
 
     const { creditsRemaining } = await getUserCredits(row.user_id);
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+    const appUrl = getDefaultPublicOrigin();
     const videoPageUrl = r2Key ? `${appUrl}/dashboard/orders` : videoUrl;
 
     await sendOneTimeBundleReadyEmail({

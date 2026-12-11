@@ -5,6 +5,7 @@
  */
 
 import type { KolScoutInput, KolStatus } from '@/seed/types/growth-triad-v5-types';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export interface KolEvaluationResult {
   engagementRatePct: number;
@@ -98,5 +99,5 @@ export function generateCanSpamOneClickHeader(kolId: string, hmacSecret: string)
     hash = (hash << 5) - hash + raw.charCodeAt(i);
     hash |= 0;
   }
-  return `<https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/optout?id=${kolId}&token=${Math.abs(hash).toString(16)}>`;
+  return `<${getDefaultPublicOrigin()}/api/optout?id=${kolId}&token=${Math.abs(hash).toString(16)}>`;
 }

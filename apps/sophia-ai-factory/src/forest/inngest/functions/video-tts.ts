@@ -19,6 +19,7 @@ import {
   fetchVideoJobForSynthesis,
   saveVideoJobAudioKey,
 } from './video-tts-helpers';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export const videoTTS = inngest.createFunction(
   { id: 'video-tts', retries: 3 },
@@ -48,7 +49,7 @@ export const videoTTS = inngest.createFunction(
       }
 
       const text = row.script_text ?? row.prompt;
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+      const baseUrl = getDefaultPublicOrigin();
       const internalToken = process.env.COQUI_INTERNAL_TOKEN ?? '';
 
       const result = await synthesize({

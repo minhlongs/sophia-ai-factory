@@ -13,6 +13,7 @@ import { TIER_RANK, type Tier } from '@/seed/types';
 import { getProgramById } from '@/tree/affiliates/affiliate-programs-data';
 import { getExperiment } from '@/forest/ab/experiment-store';
 import type { AffiliateOfferSelectedRow } from './types';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export async function checkCampaignIdempotency(
   campaignId: string,
@@ -55,7 +56,7 @@ export async function loadCampaignAffiliateOffer(
       .single();
     const row = data as AffiliateOfferSelectedRow | null;
     if (!row) return null;
-    const shortUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'https://sophia-ai-factory.agencyos-openclaw.workers.dev'}/r/${row.short_code}`;
+    const shortUrl = `${getDefaultPublicOrigin()}/r/${row.short_code}`;
     const explicitCategory =
       typeof row.category === 'string' && row.category.trim().length > 0
         ? row.category.trim()
