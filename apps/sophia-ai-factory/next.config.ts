@@ -26,27 +26,50 @@ const nextConfig: NextConfig = {
   /* config options here */
   output: 'standalone',
   outputFileTracingRoot: path.resolve(__dirname),
-  // Replace @upstash/redis with stub to avoid uncrypto bundling issues on Cloudflare
+  // Replace Redis clients with stub and bottleneck with its zero-Redis light build
+  // to avoid uncrypto/ioredis/redis bundling failures on Cloudflare Workers
   // (Redis not used in production on Sophia — features disabled via env)
+  turbopack: {
+    resolveAlias: {
+      '@upstash/redis': './src/seed/db/redis-stub.ts',
+      ioredis: './src/seed/db/redis-stub.ts',
+      redis: './src/seed/db/redis-stub.ts',
+      bottleneck: 'bottleneck/light',
+    },
+  },
   webpack: (config: Configuration) => {
-    (config.resolve!.alias as Record<string, string>)['@upstash/redis'] = path.resolve(__dirname, 'src/seed/db/redis-stub.ts');
+    const alias = config.resolve!.alias as Record<string, string>;
+    const redisStub = path.resolve(__dirname, 'src/seed/db/redis-stub.ts');
+    alias['@upstash/redis'] = redisStub;
+    alias['ioredis'] = redisStub;
+    alias['redis'] = redisStub;
+    alias['bottleneck'] = 'bottleneck/light';
     return config;
   },
   // M1 16GB workaround: reactCompiler doubles webpack memory pressure. Disable when SKIP_RC=1.
   reactCompiler: process.env.SKIP_RC === '1' ? false : true,
   serverExternalPackages: [
     // Pure client-side libs — traced into server bundle by nft but never
-    // executed on the server. Externalizing lets esbuild stub them safely,
-    // reducing the workerd module compilation footprint.
+    // executed on the server. Externalizing lets OpenNext's emptyClientSidePackages
+    // plugin stub them safely, reducing the workerd module compilation footprint.
     'html2canvas', 'jszip', 'framer-motion',
     'd3', 'd3-*',
     // DB clients incompatible with Cloudflare Workers (no node:fs)
     'better-sqlite3',
-    // Better Auth — externalized so esbuild can resolve workerd-conditional
-    // sub-path exports (e.g. @better-auth/core/instrumentation) that
-    // copyWorkerdPackages never copies into the output node_modules.
+    // Better Auth — externalized so Turbopack does not duplicate better-auth
+    // across SSR/RSC/route chunks and esbuild bundles a single copy while
+    // resolving workerd-conditional sub-path exports.
+    'better-auth',
+    '@better-auth/passkey',
     '@better-auth/kysely-adapter',
     '@better-auth/core',
+    // Packages duplicated across Turbopack SSR/route chunks — externalizing
+    // lets OpenNext esbuild bundle each once instead of N copies.
+    'telegraf',
+    'zod',
+    'inngest',
+    'stripe',
+    'posthog-js',
     // Sentry — heavy SDK, runtime-only; source maps optional per no-tech doctrine
     '@sentry/nextjs',
     '@sentry/node',
@@ -58,7 +81,9 @@ const nextConfig: NextConfig = {
     // Firebase — client-only SDK, never executes on server
     '@firebase/firestore',
     '@firebase/app',
-    // Redis clients — not used in production (features disabled via env)
+    // Redis client externalization — ioredis/redis are aliased to redis-stub.ts
+    // above (single resolution path; not listed here so serverExternalPackages
+    // can never bypass turbopack.resolveAlias on future Next.js upgrades).
     '@redis/client',
     '@upstash/redis',
     // Hapi — only used in test utilities, not production code paths
