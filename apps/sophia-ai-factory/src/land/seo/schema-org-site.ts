@@ -1,1 +1,3 @@
-export const SITE_URL = 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+import { getDefaultPublicOrigin } from '@/seed/domain';
+
+export const SITE_URL = getDefaultPublicOrigin({ ...process.env, NODE_ENV: 'production' });

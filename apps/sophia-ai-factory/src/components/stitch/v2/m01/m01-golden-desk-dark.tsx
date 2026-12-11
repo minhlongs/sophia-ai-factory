@@ -168,7 +168,7 @@ function DeskDarkFooter({ content, isVi }: { content: M01Content; isVi: boolean 
       <div className="max-w-7xl mx-auto px-6 lg:px-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
           <div>
-            <h4 className="text-xs font-mono uppercase tracking-wider text-tertiary mb-4">{t('Sản phẩm', 'Product')}</h4>
+            <h3 className="text-xs font-mono uppercase tracking-wider text-tertiary mb-4">{t('Sản phẩm', 'Product')}</h3>
             <ul className="space-y-1 text-sm text-on-surface-variant">
               <li><Link className="min-h-[44px] inline-flex items-center hover:text-on-surface" href="/features">{t('Tính năng', 'Features')}</Link></li>
               <li><Link className="min-h-[44px] inline-flex items-center hover:text-on-surface" href="/solutions">{t('Giải pháp', 'Solutions')}</Link></li>
@@ -176,7 +176,7 @@ function DeskDarkFooter({ content, isVi }: { content: M01Content; isVi: boolean 
             </ul>
           </div>
           <div>
-            <h4 className="text-xs font-mono uppercase tracking-wider text-tertiary mb-4">{t('Kiến trúc', 'Architecture')}</h4>
+            <h3 className="text-xs font-mono uppercase tracking-wider text-tertiary mb-4">{t('Kiến trúc', 'Architecture')}</h3>
             <ul className="space-y-1 text-sm text-on-surface-variant">
               <li><a className="min-h-[44px] inline-flex items-center hover:text-on-surface" href="#pipeline">{t('Quy trình 3 giai đoạn', '3-Stage Pipeline')}</a></li>
               <li><a className="min-h-[44px] inline-flex items-center hover:text-on-surface" href="#tracks">{t('Luồng Track A+ & D-Async', 'Track A+ & D-Async')}</a></li>
@@ -184,7 +184,7 @@ function DeskDarkFooter({ content, isVi }: { content: M01Content; isVi: boolean 
             </ul>
           </div>
           <div>
-            <h4 className="text-xs font-mono uppercase tracking-wider text-tertiary mb-4">{t('Bảo mật & Quản trị', 'Security & Governance')}</h4>
+            <h3 className="text-xs font-mono uppercase tracking-wider text-tertiary mb-4">{t('Bảo mật & Quản trị', 'Security & Governance')}</h3>
             <ul className="space-y-1 text-sm text-on-surface-variant">
               <li><a className="min-h-[44px] inline-flex items-center hover:text-on-surface" href="#security">{t('Kho khóa BYOK AES-256-GCM', 'AES-256-GCM BYOK Vault')}</a></li>
               <li><a className="min-h-[44px] inline-flex items-center hover:text-on-surface" href="#security">{t('Cơ chế dừng Fail-Closed', 'Fail-Closed Quiescence')}</a></li>
@@ -192,7 +192,7 @@ function DeskDarkFooter({ content, isVi }: { content: M01Content; isVi: boolean 
             </ul>
           </div>
           <div>
-            <h4 className="text-xs font-mono uppercase tracking-wider text-tertiary mb-4">{t('Pháp lý & Tài nguyên', 'Legal & Resources')}</h4>
+            <h3 className="text-xs font-mono uppercase tracking-wider text-tertiary mb-4">{t('Pháp lý & Tài nguyên', 'Legal & Resources')}</h3>
             <ul className="space-y-1 text-sm text-on-surface-variant mb-4">
               <li><Link className="min-h-[44px] inline-flex items-center hover:text-on-surface" href="/guide">{t('Hướng dẫn', 'Guide')}</Link></li>
               <li><Link className="min-h-[44px] inline-flex items-center hover:text-on-surface" href="/privacy">{t('Chính sách bảo mật', 'Privacy Policy')}</Link></li>
@@ -239,7 +239,7 @@ export function M01GoldenDeskDark({
         onToggleTheme={onToggleTheme}
       />
 
-      <main className="w-full pt-20 bg-surface flex-1">
+      <main className="w-full pt-20 bg-surface flex-1" id="main-content">
         <div className="flex flex-col w-full">
           <div className="relative w-full max-w-7xl mx-auto px-6 lg:px-12 pointer-events-none">
             <div className="absolute -top-12 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl" />
@@ -256,7 +256,7 @@ export function M01GoldenDeskDark({
                 <span className="font-mono text-xs font-medium text-tertiary tracking-wider uppercase">{isVi ? '0% PHÍ TRUNG GIAN' : 'ZERO VENDOR MARKUP'}</span>
               </div>
 
-              <h1 className="font-headline font-bold text-4xl sm:text-5xl lg:text-6xl tracking-tight text-on-surface leading-[1.12] mb-6">
+              <h1 className={`font-headline font-bold text-4xl sm:text-5xl lg:text-6xl tracking-tight text-on-surface ${isVi ? 'leading-[1.4]' : 'leading-[1.12]'} mb-6`}>
                 {isVi ? 'Nhà máy Video AI BYOK — ' : content.heroTitleLead}
                 <span className="bg-gradient-to-r from-primary via-indigo-400 to-tertiary bg-clip-text text-transparent">
                   {isVi ? '0% Phí Trung Gian' : content.heroTitleGradient}
@@ -289,7 +289,7 @@ export function M01GoldenDeskDark({
                         <span className={`material-symbols-outlined text-2xl ${NODE_ACCENT[node.accent] ?? 'text-primary'}`}>{node.icon}</span>
                         <span className="font-mono text-[10px] text-on-surface-variant uppercase bg-surface px-2 py-0.5 rounded-full">{node.badge}</span>
                       </div>
-                      <h4 className="font-headline font-semibold text-sm text-on-surface mb-1">{node.title}</h4>
+                      <h2 className="font-headline font-semibold text-sm text-on-surface mb-1">{node.title}</h2>
                       <p className="text-xs text-on-surface-variant leading-relaxed">{node.subtitle}</p>
                     </div>
                     <div className={`mt-4 pt-3 font-mono text-[11px] flex items-center justify-between ${NODE_ACCENT[node.accent] ?? 'text-primary'}`}>
@@ -365,7 +365,7 @@ export function M01GoldenDeskDark({
                   <div key={faq.question} className="bg-surface-container rounded-2xl p-6 transition-all hover:bg-surface-container-high">
                     <button aria-expanded={isOpen} className="w-full min-h-[44px] text-left flex items-center justify-between gap-4" onClick={() => setOpenFaq(isOpen ? null : idx)} type="button">
                       <div>
-                        <h4 className="font-headline font-semibold text-base text-on-surface">{faq.question}</h4>
+                        <h3 className="font-headline font-semibold text-base text-on-surface">{faq.question}</h3>
                       </div>
                       <span className={`material-symbols-outlined text-on-surface-variant transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}>expand_more</span>
                     </button>
@@ -380,7 +380,7 @@ export function M01GoldenDeskDark({
           <section className="w-full max-w-7xl mx-auto px-6 lg:px-12 pt-12 pb-24">
             <div className="bg-gradient-to-br from-surface-container-high via-surface-container to-surface-container-low rounded-card p-10 sm:p-16 text-center relative overflow-hidden shadow-2xl">
               <div className="relative z-10 max-w-3xl mx-auto">
-                <h2 className="font-headline font-bold text-3xl sm:text-4xl lg:text-5xl text-on-surface tracking-tight mb-4">
+                <h2 className={`font-headline font-bold text-3xl sm:text-4xl lg:text-5xl text-on-surface tracking-tight ${isVi ? 'leading-[1.4]' : ''} mb-4`}>
                   {isVi ? 'Sẵn sàng làm chủ hạ tầng video AI?' : 'Ready to take control of your AI video infrastructure?'}
                 </h2>
                 <p className="font-body text-base text-on-surface-variant mb-8">{content.heroSubtitle}</p>

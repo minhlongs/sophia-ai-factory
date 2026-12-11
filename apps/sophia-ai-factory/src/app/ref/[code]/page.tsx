@@ -53,7 +53,10 @@ interface AffiliateLinkRow {
 
 export default async function ReferralPage({ params }: Props) {
   const { code } = await params
-  const t = await getTranslations('landing.ref')
+  const [t, tFeatures] = await Promise.all([
+    getTranslations('landing.ref'),
+    getTranslations('landing.features.items'),
+  ])
 
   let db: D1Database
   try {
@@ -112,12 +115,32 @@ export default async function ReferralPage({ params }: Props) {
     })
   }
 
+  const features = [
+    {
+      id: 'ai_engine' as const,
+      title: tFeatures('ai_engine.title'),
+      description: tFeatures('ai_engine.description'),
+    },
+    {
+      id: 'video_factory' as const,
+      title: tFeatures('video_factory.title'),
+      description: tFeatures('video_factory.description'),
+    },
+    {
+      id: 'api' as const,
+      title: tFeatures('api.title'),
+      description: tFeatures('api.description'),
+    },
+  ]
+
   return (
     <ReferralLandingView
+      code={code}
       brand={t('brand')}
       subtitle={t('subtitle')}
       cta={t('cta')}
       footer={t('footer')}
+      features={features}
     />
   )
 }

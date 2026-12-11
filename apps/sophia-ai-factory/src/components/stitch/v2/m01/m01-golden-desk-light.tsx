@@ -324,7 +324,7 @@ export function M01GoldenDeskLight({
         onToggleTheme={onToggleTheme}
       />
 
-      <main className="w-full pt-20 flex-1 max-w-[1440px] mx-auto px-margin">
+      <main className="w-full pt-20 flex-1 max-w-[1440px] mx-auto px-margin" id="main-content">
         <div className="flex flex-col w-full text-on-surface">
           {/* SECTION 1: HERO + 4-CARD TOPOLOGY */}
           <section className="w-full pt-10 pb-20 relative overflow-hidden" id="architecture">
@@ -340,7 +340,7 @@ export function M01GoldenDeskLight({
                 </span>
               </div>
 
-              <h1 className="font-display-lg text-display-lg font-bold text-on-surface tracking-tight leading-tight max-w-4xl text-balance">
+              <h1 className={`font-display-lg text-display-lg font-bold text-on-surface tracking-tight ${isVi ? 'leading-[1.4]' : 'leading-tight'} max-w-4xl text-balance`}>
                 {isVi ? 'Nhà máy Video AI BYOK — ' : content.heroTitleLead}
                 <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
                   {isVi ? '0% Phí Trung Gian' : content.heroTitleGradient}
@@ -461,7 +461,7 @@ export function M01GoldenDeskLight({
               <div className="absolute -top-24 -right-24 w-96 h-96 bg-secondary-container/20 rounded-full blur-3xl pointer-events-none" />
               <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-tertiary-container/30 rounded-full blur-3xl pointer-events-none" />
               <div className="relative z-10 flex flex-col items-center text-center max-w-3xl mx-auto">
-                <h2 className="font-display-lg text-headline-lg sm:text-display-lg font-bold text-on-primary tracking-tight">
+                <h2 className={`font-display-lg text-headline-lg sm:text-display-lg font-bold text-on-primary tracking-tight ${isVi ? 'leading-[1.4]' : ''}`}>
                   {isVi ? 'Sẵn sàng vận hành nhà máy video AI tự chủ?' : 'Ready to build governed, zero-markup AI video pipelines?'}
                 </h2>
                 <p className="font-body-md text-body-md text-inverse-on-surface/80 mt-4 max-w-xl">

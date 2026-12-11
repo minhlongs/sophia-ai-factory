@@ -92,7 +92,7 @@ export function buildLlmsIndexText(): string {
     `- Pricing: ${SOPHIA_BASE_URL}/vi/pricing | ${SOPHIA_BASE_URL}/en/pricing`,
     `- Guide Hub: ${SOPHIA_BASE_URL}/vi/guide | ${SOPHIA_BASE_URL}/en/guide`,
     `- AI Video Niches (${NICHE_SLUGS.length} verticals): ${SOPHIA_BASE_URL}/vi/ai-video | ${SOPHIA_BASE_URL}/en/ai-video`,
-    `- System Status: ${SOPHIA_BASE_URL}/vi/status`,
+    `- System Status: ${SOPHIA_BASE_URL}/api/status.json`,
   ].join('\n');
 }
 

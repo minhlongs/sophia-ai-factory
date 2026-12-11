@@ -3,7 +3,8 @@
  * Posts link to existing guide pages; full CMS integration is out of scope.
  */
 
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 import { POSTS } from './blog-posts-data';
 import { M07ScreenSwitch } from '@/components/stitch/v2/m07/m07-screen-switch';
 
@@ -12,16 +13,50 @@ import { M07ScreenSwitch } from '@/components/stitch/v2/m07/m07-screen-switch';
 export const revalidate = 3600;
 export const dynamic = 'force-static';
 
-export const metadata: Metadata = {
-  title: 'Blog — Sophia AI Factory',
-  description:
-    'News, guides and tips for Sophia AI Video Factory | Tin tức, hướng dẫn và mẹo sử dụng Sophia AI Video Factory',
-  alternates: {
-    types: {
-      'application/rss+xml': '/blog/feed.xml',
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const resolvedLocale = locale === 'en' ? 'en' : 'vi';
+  const isVi = resolvedLocale === 'vi';
+  const origin = getDefaultPublicOrigin();
+  const canonical = `${origin}/${resolvedLocale}/blog`;
+  const title = 'Blog — Sophia AI Factory';
+  const description = isVi
+    ? 'Tin tức, hướng dẫn và mẹo sử dụng Sophia AI Video Factory cho hệ thống affiliate video BYOK.'
+    : 'News, guides, and playbooks for Sophia AI Video Factory BYOK affiliate video workflows.';
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical,
+      languages: {
+        vi: `${origin}/vi/blog`,
+        en: `${origin}/en/blog`,
+        'x-default': `${origin}/vi/blog`,
+      },
+      types: {
+        'application/rss+xml': '/blog/feed.xml',
+      },
     },
-  },
-};
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      type: 'website',
+      locale: isVi ? 'vi_VN' : 'en_US',
+      siteName: 'Sophia AI Factory',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+    },
+  };
+}
 
 export default async function BlogPage({
   params,

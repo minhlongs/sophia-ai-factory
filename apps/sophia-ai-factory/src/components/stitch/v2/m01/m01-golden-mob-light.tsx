@@ -141,7 +141,7 @@ export function M01GoldenMobLight({
         onToggleTheme={onToggleTheme}
       />
 
-      <main className="flex-1 flex flex-col relative w-full pt-16 pb-28 px-gutter-mobile bg-surface">
+      <main className="flex-1 flex flex-col relative w-full pt-16 pb-28 px-gutter-mobile bg-surface" id="main-content">
         <div className="flex flex-col w-full pb-12 gap-space-xl">
           <section className="flex flex-col gap-space-lg pt-space-md" id="architecture">
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-surface-container rounded-full w-max shadow-sm border border-primary/5">
@@ -149,7 +149,7 @@ export function M01GoldenMobLight({
               <span className="font-label-sm text-label-sm text-primary uppercase tracking-wider">{isVi ? 'Kiến trúc 0% Phí Trung Gian' : 'Zero Vendor Markup Architecture'}</span>
             </div>
             <div className="flex flex-col gap-space-sm">
-              <h1 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface tracking-tight font-bold">
+              <h1 className={`font-headline-lg-mobile text-headline-lg-mobile text-on-surface tracking-tight font-bold ${isVi ? 'leading-[1.4]' : ''}`}>
                 {isVi ? 'Nhà máy Video AI BYOK Tự chủ' : 'Governed BYOK AI Video Factory'}
               </h1>
               <p className="font-body-md text-body-md text-on-surface-variant leading-relaxed">

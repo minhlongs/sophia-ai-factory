@@ -24,6 +24,7 @@ export function M02GoldenMobDark({
       className="bg-surface text-on-surface font-body antialiased min-h-screen flex flex-col"
       data-stitch-envelope="mkt-dark"
       data-stitch-variant="M02_MOB_DARK"
+      id="top"
     >
       <header className="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.4)]">
         <div className="h-16 px-4 flex items-center justify-between gap-2">
@@ -47,12 +48,12 @@ export function M02GoldenMobDark({
         </div>
       </header>
 
-      <main className="flex-1 w-full px-4 pt-20 pb-28 space-y-10" id="top">
+      <main className="flex-1 w-full px-4 pt-20 pb-28 space-y-10" id="main-content">
         <section className="space-y-4 pt-2">
           <span className="inline-flex items-center gap-1.5 rounded-pill bg-surface-container-high px-3 py-1 text-xs font-sans font-semibold text-tertiary">
             {content.eyebrow}
           </span>
-          <h1 className={`font-headline font-bold text-3xl text-on-surface tracking-tight ${isVi ? 'leading-[1.32]' : 'leading-[1.15]'}`}>
+          <h1 className={`font-headline font-bold text-3xl text-on-surface tracking-tight ${isVi ? 'leading-[1.4]' : 'leading-[1.15]'}`}>
             {content.headlineLead}
             <span className="inline-block py-0.5 bg-gradient-to-r from-primary via-indigo-300 to-tertiary bg-clip-text text-transparent">
               {content.headlineAccent}

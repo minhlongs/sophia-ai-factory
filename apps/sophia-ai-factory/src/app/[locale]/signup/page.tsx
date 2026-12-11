@@ -1,16 +1,28 @@
 import { U01ScreenSwitch } from '@/components/stitch/v2/u01/u01-screen-switch';
 import { isPilotInviteOnlyEnabled } from '@/seed/pilot/pilot-access-policy';
 import { isCloudflareEmailConfigured } from '@/seed/email/cloudflare-email-client';
+import {
+  resolveRefParam,
+  resolveSafeCallbackParam,
+  type SearchParams,
+} from '@/tree/affiliate/onboarding/entry-params';
 
 interface SignupRouteProps {
-  searchParams?: Promise<{ next?: string }>;
+  searchParams?: Promise<SearchParams>;
 }
 
 export default async function LocaleSignupRoute({ searchParams }: SignupRouteProps = {}) {
   const resolved = searchParams ? await searchParams : {};
   const isPilot = isPilotInviteOnlyEnabled();
-  const redirectTo = resolved.next ?? '/dashboard/first-value';
+  const redirectTo = resolveSafeCallbackParam(resolved) ?? '/dashboard/first-value';
+  const refCode = resolveRefParam(resolved);
   const emailOtpEnabled = !isPilot || (await isCloudflareEmailConfigured());
 
-  return <U01ScreenSwitch redirectTo={redirectTo} emailOtpEnabled={emailOtpEnabled} />;
+  return (
+    <U01ScreenSwitch
+      redirectTo={redirectTo}
+      emailOtpEnabled={emailOtpEnabled}
+      refCode={refCode}
+    />
+  );
 }

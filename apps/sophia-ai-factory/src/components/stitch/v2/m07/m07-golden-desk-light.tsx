@@ -234,7 +234,7 @@ export function M07GoldenDeskLight({
         onToggleTheme={onToggleTheme}
       />
 
-      <main className="w-full pt-20 bg-surface flex-1">
+      <main className="w-full pt-20 bg-surface flex-1" id="main-content">
         <div className="relative w-full overflow-hidden">
           <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[900px] h-[280px] bg-gradient-to-b from-primary/10 via-primary/5 to-transparent blur-3xl -z-10" />
 

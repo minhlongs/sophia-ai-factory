@@ -96,6 +96,8 @@ function U01MobLightForm({ content, auth }: U01MobLightFormProps) {
         <div className="flex items-center bg-surface min-h-[48px] rounded-xl px-3.5 focus-within:ring-2 focus-within:ring-primary-container">
           <span className="material-symbols-outlined text-outline mr-2 text-lg">mail</span>
           <input
+            aria-describedby={auth.error ? 'u01-ml-error' : undefined}
+            aria-invalid={Boolean(auth.error)}
             className="w-full bg-transparent text-on-surface text-sm focus:outline-none"
             id="u01-ml-email"
             onChange={(e) => auth.setFormState((p) => ({ ...p, email: e.target.value }))}
@@ -114,6 +116,8 @@ function U01MobLightForm({ content, auth }: U01MobLightFormProps) {
         <div className="flex items-center bg-surface min-h-[48px] rounded-xl pl-3.5 pr-1 focus-within:ring-2 focus-within:ring-primary-container">
           <span className="material-symbols-outlined text-outline mr-2 text-lg">lock</span>
           <input
+            aria-describedby={auth.error ? 'u01-ml-error' : undefined}
+            aria-invalid={Boolean(auth.error)}
             className="w-full bg-transparent text-on-surface text-sm focus:outline-none"
             id="u01-ml-password"
             onChange={(e) => auth.setFormState((p) => ({ ...p, password: e.target.value }))}
@@ -140,6 +144,8 @@ function U01MobLightForm({ content, auth }: U01MobLightFormProps) {
         <div className="flex items-center bg-surface min-h-[48px] rounded-xl px-3.5 focus-within:ring-2 focus-within:ring-primary-container">
           <span className="material-symbols-outlined text-outline mr-2 text-lg">lock</span>
           <input
+            aria-describedby={auth.error ? 'u01-ml-error' : undefined}
+            aria-invalid={Boolean(auth.error)}
             className="w-full bg-transparent text-on-surface text-sm focus:outline-none"
             id="u01-ml-confirm"
             onChange={(e) => auth.setFormState((p) => ({ ...p, confirmPassword: e.target.value }))}
@@ -246,7 +252,7 @@ export function U01GoldenMobLight({
         onToggleTheme={onToggleTheme}
       />
 
-      <main className="flex flex-col flex-1 w-full px-4 py-6 bg-surface items-center justify-center">
+      <main id="main-content" className="flex flex-col flex-1 w-full px-4 py-6 bg-surface items-center justify-center">
         {auth.step === 'success' ? (
           <div className="w-full max-w-sm">
             <RegisterSuccessView redirectTo={redirectTo} />
@@ -254,7 +260,7 @@ export function U01GoldenMobLight({
         ) : (
           <div className="w-full max-w-sm bg-surface-container-low rounded-2xl p-6 flex flex-col gap-4 shadow-lg">
             <div className="flex flex-col items-center text-center gap-1">
-              <h1 className="font-headline text-2xl text-on-surface font-semibold">{content.mobileWelcomeTitle}</h1>
+              <h1 className={`font-headline text-2xl text-on-surface font-semibold ${isVi ? 'leading-[1.4]' : ''}`}>{content.mobileWelcomeTitle}</h1>
               <p className="text-xs text-on-surface-variant">{content.mobileWelcomeSubtitle}</p>
             </div>
 
@@ -275,6 +281,7 @@ export function U01GoldenMobLight({
 
             {auth.error && (
               <div
+                id="u01-ml-error"
                 className="bg-error-container text-on-error-container p-3.5 rounded-xl flex items-start gap-2.5"
                 role="alert"
               >

@@ -42,6 +42,13 @@ export function ApiKeyInput({
   const [internalLatency, setInternalLatency] = useState<number | null>(null);
 
   const latency = status === 'idle' ? null : (latencyProp !== undefined ? latencyProp : internalLatency);
+  const feedbackId = `${id}-feedback`;
+  const hasFeedback =
+    status === 'validating' ||
+    status === 'valid' ||
+    (saved && !value && status === 'idle') ||
+    (status === 'idle' && Boolean(errorMessage)) ||
+    (status === 'invalid' && Boolean(errorMessage));
 
   const handleVerify = async () => {
     const start = performance.now();
@@ -76,6 +83,8 @@ export function ApiKeyInput({
           value={value}
           onChange={(e) => handleTextChange(e.target.value)}
           placeholder={saved && !value ? '•••••••••••••••• (Saved / Đã lưu an toàn)' : placeholder}
+          aria-invalid={status === 'invalid'}
+          aria-describedby={hasFeedback ? feedbackId : undefined}
           className={cn(
             "w-full px-3.5 py-2 pr-44 border rounded-lg font-mono text-sm focus:ring-2 focus:ring-primary/25 focus:border-primary focus:outline-none transition-all duration-200 bg-[#F8F9FC] dark:bg-[#090A10] text-foreground placeholder:font-sans placeholder:text-muted-foreground/70",
             status === 'invalid' ? "border-destructive focus:ring-destructive/20" :
@@ -97,7 +106,14 @@ export function ApiKeyInput({
         />
       </div>
 
-      <ApiKeyStatusMessages status={status} saved={saved} value={value} latency={latency} errorMessage={errorMessage} />
+      <ApiKeyStatusMessages
+        feedbackId={feedbackId}
+        status={status}
+        saved={saved}
+        value={value}
+        latency={latency}
+        errorMessage={errorMessage}
+      />
     </div>
   );
 }

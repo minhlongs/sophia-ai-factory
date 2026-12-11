@@ -4,6 +4,8 @@
  * Layer: seed/openapi
  */
 
+import { getDefaultPublicOrigin } from '@/seed/domain';
+
 export const OPENAPI_INFO = {
   title: 'Sophia AI Factory — Public v1 API',
   version: '1.0.0',
@@ -12,5 +14,5 @@ export const OPENAPI_INFO = {
 } as const;
 
 export const OPENAPI_SERVERS = [
-  { url: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev', description: 'Production' },
+  { url: getDefaultPublicOrigin({ ...process.env, NODE_ENV: 'production' }), description: 'Production' },
 ] as const;

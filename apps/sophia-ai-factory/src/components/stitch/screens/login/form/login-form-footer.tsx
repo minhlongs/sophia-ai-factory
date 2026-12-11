@@ -1,10 +1,21 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/navigation';
+import { buildAuthForwardQuery } from '@/tree/affiliate/onboarding/entry-params';
 import { SocialAuthButtons } from './social-auth-buttons';
 import { resolveRedirectTarget } from './use-auth-2027-state';
+
+function buildSignUpHref(redirectTo?: string, search = ''): string {
+  const seed = new URLSearchParams();
+  if (redirectTo) {
+    seed.set('next', resolveRedirectTarget(redirectTo));
+  }
+  const params = search ? buildAuthForwardQuery(new URLSearchParams(search), seed) : seed;
+  const qs = params.toString();
+  return qs ? `/register?${qs}` : '/register';
+}
 
 export function LoginErrorBanner({ error }: { error: string | null }) {
   if (!error) return null;
@@ -34,9 +45,11 @@ export function LoginFormFooter({
   redirectTo?: string;
 }) {
   const t = useTranslations('stitch.auth.login');
-  const signUpHref = redirectTo
-    ? `/register?next=${encodeURIComponent(resolveRedirectTarget(redirectTo))}`
-    : '/register';
+  const [signUpHref, setSignUpHref] = useState(() => buildSignUpHref(redirectTo));
+
+  useEffect(() => {
+    setSignUpHref(buildSignUpHref(redirectTo, window.location.search));
+  }, [redirectTo]);
 
   return (
     <>

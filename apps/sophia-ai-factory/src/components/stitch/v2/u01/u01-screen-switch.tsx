@@ -15,6 +15,7 @@ interface U01ScreenSwitchProps {
   redirectTo?: string;
   emailOtpEnabled?: boolean;
   initialIsMobile?: boolean;
+  refCode?: string;
 }
 
 const MOBILE_MEDIA_QUERY = '(max-width: 767px)';
@@ -23,6 +24,7 @@ export function U01ScreenSwitch({
   redirectTo,
   emailOtpEnabled = true,
   initialIsMobile = false,
+  refCode,
 }: U01ScreenSwitchProps = {}) {
   const { resolvedTheme, setTheme } = useTheme();
   const rawLocale = useLocale();
@@ -43,7 +45,7 @@ export function U01ScreenSwitch({
     return () => mq.removeEventListener('change', sync);
   }, []);
 
-  const content = buildU01Content(locale, redirectTo);
+  const content = buildU01Content(locale, redirectTo, refCode);
   const isLight = mounted && resolvedTheme === 'light';
 
   const handleSwitchLocale = (next: U01Locale) => {

@@ -28,7 +28,7 @@ export function PasswordInputField({
         </label>
         <Link
           href="/reset-password"
-          className="text-[13px] font-medium text-[#4338CA] dark:text-[#6366F1] hover:opacity-80 transition-opacity"
+          className="min-h-[44px] sm:min-h-0 inline-flex items-center text-[13px] font-medium text-[#4338CA] dark:text-[#6366F1] hover:opacity-80 transition-opacity"
         >
           {t('forgotPassword')}
         </Link>
@@ -45,18 +45,18 @@ export function PasswordInputField({
           placeholder={t('passwordPlaceholder')}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="w-full h-[44px] pl-10 pr-10 rounded-lg border border-[#E2E8F0] dark:border-white/[0.08] bg-[#F8F9FC] dark:bg-[#090A10] text-[#0B0F19] dark:text-white text-sm placeholder-slate-400 dark:placeholder-zinc-500 transition-all focus:ring-2 focus:ring-primary focus:border-transparent outline-none disabled:cursor-not-allowed disabled:opacity-50"
+          className="w-full h-[44px] pl-10 pr-12 rounded-lg border border-[#E2E8F0] dark:border-white/[0.08] bg-[#F8F9FC] dark:bg-[#090A10] text-[#0B0F19] dark:text-white text-sm placeholder-slate-400 dark:placeholder-zinc-500 transition-all focus:ring-2 focus:ring-primary focus:border-transparent outline-none disabled:cursor-not-allowed disabled:opacity-50"
           required
           aria-required="true"
           aria-describedby={error ? 'login-error' : undefined}
-          aria-invalid={error ? true : undefined}
+          aria-invalid={Boolean(error)}
         />
         <button
           type="button"
           onClick={() => setShowPassword(!showPassword)}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-400 hover:text-[#0B0F19] dark:hover:text-white transition-colors rounded-sm p-0.5"
+          className="absolute right-0 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-slate-400 dark:text-zinc-400 hover:text-[#0B0F19] dark:hover:text-white transition-colors rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           aria-label={showPassword ? t('hidePassword') : t('showPassword')}
-          tabIndex={-1}
+          aria-pressed={showPassword}
         >
           {showPassword ? (
             <EyeOff className="w-[20px] h-[20px]" aria-hidden="true" />

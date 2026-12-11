@@ -347,7 +347,7 @@ export function M08GoldenDeskDark({
         onToggleTheme={onToggleTheme}
       />
 
-      <main className="w-full pt-28 pb-20 flex-1 bg-surface">
+      <main className="w-full pt-28 pb-20 flex-1 bg-surface" id="main-content">
         {/* Hero */}
         <section className="max-w-7xl mx-auto px-6 lg:px-12 pb-12">
           <div className="flex flex-wrap items-center gap-3 mb-6">

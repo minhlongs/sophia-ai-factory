@@ -1,6 +1,7 @@
 import type { SolutionIndustry } from '@/seed/types/solutions-types';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
-export const SITE_URL = 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+export const SITE_URL = getDefaultPublicOrigin({ ...process.env, NODE_ENV: 'production' });
 
 export interface SchemaSoftwareApplication {
   '@type': 'SoftwareApplication';

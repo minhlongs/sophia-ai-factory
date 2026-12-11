@@ -9,43 +9,45 @@
 import { Link } from '@/navigation'
 import { Sparkles, Zap, TrendingUp, ArrowRight } from 'lucide-react'
 
+export type ReferralFeatureId = 'ai_engine' | 'video_factory' | 'api'
+
+export interface ReferralFeatureItem {
+  id: ReferralFeatureId
+  title: string
+  description: string
+}
+
 export interface ReferralLandingViewProps {
+  code: string
   brand: string
   subtitle: string
   cta: string
   footer: string
+  features: readonly ReferralFeatureItem[]
 }
 
-const FEATURE_CARDS = [
-  {
-    icon: Zap,
-    title: 'landing.features.items.ai_engine.title',
-    desc: 'landing.features.items.ai_engine.description',
-  },
-  {
-    icon: TrendingUp,
-    title: 'landing.features.items.video_factory.title',
-    desc: 'landing.features.items.video_factory.description',
-  },
-  {
-    icon: Sparkles,
-    title: 'landing.features.items.api.title',
-    desc: 'landing.features.items.api.description',
-  },
-] as const
+const FEATURE_ICON_MAP = {
+  ai_engine: Zap,
+  video_factory: TrendingUp,
+  api: Sparkles,
+} as const
 
 export function ReferralLandingView({
+  code,
   brand,
   subtitle,
   cta,
   footer,
+  features,
 }: ReferralLandingViewProps) {
+  const registerHref = `/register?ref=${encodeURIComponent(code)}`
+
   return (
-    <main className="min-h-screen bg-background text-white">
+    <main id="main-content" className="min-h-screen bg-background text-white">
       {/* Hero */}
       <div className="max-w-3xl mx-auto px-6 py-20 text-center">
         <div className="flex items-center justify-center gap-2 mb-6">
-          <Sparkles className="w-8 h-8 text-primary-400" />
+          <Sparkles className="w-8 h-8 text-primary-400" aria-hidden="true" />
           <h1 className="text-4xl font-bold bg-gradient-to-r from-violet-400 to-pink-400 bg-clip-text text-transparent">
             {brand}
           </h1>
@@ -56,26 +58,29 @@ export function ReferralLandingView({
         </p>
 
         <Link
-          href="/register"
+          href={registerHref}
           className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-primary-600 hover:bg-primary-500 text-lg font-semibold transition-colors"
         >
           {cta}
-          <ArrowRight className="w-5 h-5" />
+          <ArrowRight className="w-5 h-5" aria-hidden="true" />
         </Link>
       </div>
 
       {/* Features */}
       <div className="max-w-4xl mx-auto px-6 pb-20 grid grid-cols-1 sm:grid-cols-3 gap-6">
-        {FEATURE_CARDS.map((f) => (
-          <div
-            key={f.title}
-            className="rounded-2xl bg-muted/20 border border-border p-6 text-center"
-          >
-            <f.icon className="w-8 h-8 text-primary-400 mx-auto mb-3" />
-            <h3 className="font-semibold mb-2">{f.title}</h3>
-            <p className="text-sm text-muted-foreground">{f.desc}</p>
-          </div>
-        ))}
+        {features.map((f) => {
+          const Icon = FEATURE_ICON_MAP[f.id]
+          return (
+            <div
+              key={f.id}
+              className="rounded-2xl bg-muted/20 border border-border p-6 text-center"
+            >
+              <Icon className="w-8 h-8 text-primary-400 mx-auto mb-3" aria-hidden="true" />
+              <h2 className="font-semibold mb-2">{f.title}</h2>
+              <p className="text-sm text-muted-foreground">{f.description}</p>
+            </div>
+          )
+        })}
       </div>
 
       {/* Footer */}

@@ -31,6 +31,7 @@ export function ApiKeyHeaderBadges({ saved, value, helpText }: ApiKeyHeaderBadge
 }
 
 export interface ApiKeyStatusMessagesProps {
+  feedbackId?: string;
   status: 'idle' | 'validating' | 'valid' | 'invalid';
   saved: boolean;
   value: string;
@@ -39,6 +40,7 @@ export interface ApiKeyStatusMessagesProps {
 }
 
 export function ApiKeyStatusMessages({
+  feedbackId,
   status,
   saved,
   value,
@@ -48,35 +50,35 @@ export function ApiKeyStatusMessages({
   return (
     <>
       {status === 'validating' && (
-        <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5 font-mono">
-          <Loader2 className="w-3.5 h-3.5 text-primary motion-safe:animate-spin" />
+        <p id={feedbackId} className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5 font-mono">
+          <Loader2 className="w-3.5 h-3.5 text-primary motion-safe:animate-spin" aria-hidden="true" />
           Verifying connection...
         </p>
       )}
 
       {status === 'valid' && (
-        <p className="text-xs text-emerald-700 dark:text-emerald-400 mt-1 flex items-center gap-1.5 font-mono font-medium">
-          <CheckCircle className="w-3.5 h-3.5" />
+        <p id={feedbackId} className="text-xs text-emerald-700 dark:text-emerald-400 mt-1 flex items-center gap-1.5 font-mono font-medium">
+          <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" />
           Connection active {latency !== null ? `(${latency}ms)` : ''}
         </p>
       )}
 
-      {saved && !value && status === 'idle' && (
-        <p className="text-xs text-emerald-700 dark:text-emerald-400 mt-1 flex items-center gap-1.5">
-          <CheckCircle className="w-3.5 h-3.5 shrink-0" />
+      {saved && !value && status === 'idle' && !errorMessage && (
+        <p id={feedbackId} className="text-xs text-emerald-700 dark:text-emerald-400 mt-1 flex items-center gap-1.5">
+          <CheckCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           Key active & encrypted at rest. Never displayed. / Khóa hoạt động & mã hóa bảo mật.
         </p>
       )}
 
       {status === 'idle' && errorMessage && (
-        <p role="alert" className="text-xs text-muted-foreground mt-1">
+        <p id={feedbackId} role="alert" className="text-xs text-muted-foreground mt-1">
           {errorMessage}
         </p>
       )}
 
       {status === 'invalid' && errorMessage && (
-        <p className="text-xs text-destructive mt-1 flex items-center gap-1.5 font-medium">
-          <XCircle className="w-3.5 h-3.5 shrink-0" />
+        <p id={feedbackId} role="alert" className="text-xs text-destructive mt-1 flex items-center gap-1.5 font-medium">
+          <XCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           {errorMessage} {latency !== null ? `(took ${latency}ms)` : ''}
         </p>
       )}

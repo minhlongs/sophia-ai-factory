@@ -402,7 +402,7 @@ export function M08GoldenMobLight({
         onToggleTheme={onToggleTheme}
       />
 
-      <main className="flex flex-col relative w-full pt-20 pb-28 bg-surface flex-1">
+      <main className="flex flex-col relative w-full pt-20 pb-28 bg-surface flex-1" id="main-content">
         <div className="flex flex-col w-full px-4 py-3 gap-6">
           {/* Hero */}
           <section className="flex flex-col gap-3">

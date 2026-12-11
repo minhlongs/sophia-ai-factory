@@ -75,7 +75,7 @@ export function M02GoldenDeskDark({
         onToggleTheme={onToggleTheme}
       />
 
-      <main className="flex-1 w-full pt-20 relative overflow-hidden">
+      <main className="flex-1 w-full pt-20 relative overflow-hidden" id="main-content">
         <div className="pointer-events-none absolute top-12 left-1/4 w-96 h-96 bg-primary/15 rounded-full blur-3xl" />
         <div className="pointer-events-none absolute top-40 right-1/4 w-80 h-80 bg-tertiary/10 rounded-full blur-3xl" />
 
@@ -85,7 +85,7 @@ export function M02GoldenDeskDark({
             <span className="material-symbols-outlined text-base">auto_awesome</span>
             {content.eyebrow}
           </span>
-          <h1 className={`font-headline font-bold text-4xl lg:text-6xl tracking-tight text-on-surface max-w-4xl mx-auto ${isVi ? 'leading-[1.32]' : 'leading-[1.15]'}`}>
+          <h1 className={`font-headline font-bold text-4xl lg:text-6xl tracking-tight text-on-surface max-w-4xl mx-auto ${isVi ? 'leading-[1.4]' : 'leading-[1.15]'}`}>
             {content.headlineLead}
             <span className="inline-block py-0.5 bg-gradient-to-r from-primary via-indigo-300 to-tertiary bg-clip-text text-transparent">
               {content.headlineAccent}

@@ -109,6 +109,8 @@ function U01DeskLightForm({ content, auth }: U01DeskLightFormProps) {
           {content.emailLabel}
         </label>
         <input
+          aria-describedby={auth.error ? 'u01-dl-error' : undefined}
+          aria-invalid={Boolean(auth.error)}
           className="w-full min-h-[44px] bg-surface-container-low px-4 py-3 rounded-full text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary text-sm"
           id="u01-dl-email"
           onChange={(e) => auth.setFormState((p) => ({ ...p, email: e.target.value }))}
@@ -126,6 +128,8 @@ function U01DeskLightForm({ content, auth }: U01DeskLightFormProps) {
           </label>
           <div className="relative">
             <input
+              aria-describedby={auth.error ? 'u01-dl-error' : undefined}
+              aria-invalid={Boolean(auth.error)}
               className="w-full min-h-[44px] bg-surface-container-low px-4 py-3 pr-12 rounded-full text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary text-sm"
               id="u01-dl-password"
               onChange={(e) => auth.setFormState((p) => ({ ...p, password: e.target.value }))}
@@ -151,6 +155,8 @@ function U01DeskLightForm({ content, auth }: U01DeskLightFormProps) {
           </label>
           <div className="relative">
             <input
+              aria-describedby={auth.error ? 'u01-dl-error' : undefined}
+              aria-invalid={Boolean(auth.error)}
               className="w-full min-h-[44px] bg-surface-container-low px-4 py-3 pr-12 rounded-full text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary text-sm"
               id="u01-dl-confirm"
               onChange={(e) => auth.setFormState((p) => ({ ...p, confirmPassword: e.target.value }))}
@@ -266,7 +272,7 @@ export function U01GoldenDeskLight({
         onToggleTheme={onToggleTheme}
       />
 
-      <main className="w-full pt-16 bg-surface flex-1">
+      <main id="main-content" className="w-full pt-16 bg-surface flex-1">
         <div className="max-w-7xl mx-auto px-6 lg:px-8 py-12 w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center min-h-[calc(100vh-140px)]">
           <div className="lg:col-span-6 flex flex-col justify-center space-y-8">
             <div className="space-y-4">
@@ -274,7 +280,11 @@ export function U01GoldenDeskLight({
                 <span className="w-2 h-2 rounded-full bg-amber-700 animate-pulse" />
                 <span className="font-mono text-xs text-on-surface-variant uppercase tracking-wider">{content.badgeLabel}</span>
               </div>
-              <h1 className="font-headline text-4xl font-semibold tracking-tight text-on-surface leading-[1.2]">
+              <h1
+                className={`font-headline text-4xl font-semibold tracking-tight text-on-surface ${
+                  isVi ? 'leading-[1.4]' : 'leading-[1.2]'
+                }`}
+              >
                 {content.heroTitle}
               </h1>
               <p className="text-base text-on-surface-variant max-w-lg leading-relaxed">
@@ -342,6 +352,7 @@ export function U01GoldenDeskLight({
 
                 {auth.error && (
                   <div
+                    id="u01-dl-error"
                     className="bg-error-container text-on-error-container p-4 rounded-2xl flex items-start gap-3"
                     role="alert"
                   >

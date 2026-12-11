@@ -79,14 +79,14 @@ export function M02GoldenDeskLight({
         onToggleTheme={onToggleTheme}
       />
 
-      <main className="flex-1 w-full max-w-[1440px] mx-auto px-margin pt-28 pb-20 space-y-16">
+      <main className="flex-1 w-full max-w-[1440px] mx-auto px-margin pt-28 pb-20 space-y-16" id="main-content">
         {/* Centered Editorial Hero */}
         <section className="max-w-4xl mx-auto text-center space-y-5">
           <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-pill bg-surface-container text-primary font-sans text-xs font-semibold tracking-wider">
             <span className="material-symbols-outlined text-base">auto_awesome</span>
             {content.eyebrow}
           </span>
-          <h1 className={`font-headline font-bold text-4xl lg:text-5xl tracking-tight text-on-surface ${isVi ? 'leading-[1.32]' : 'leading-[1.15]'}`}>
+          <h1 className={`font-headline font-bold text-4xl lg:text-5xl tracking-tight text-on-surface ${isVi ? 'leading-[1.4]' : 'leading-[1.15]'}`}>
             {content.headlineLead}
             <span className="inline-block py-0.5 bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
               {content.headlineAccent}
