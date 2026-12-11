@@ -142,4 +142,60 @@ describe('composeServerlessVideo (F10) & streamUrlToR2 (F04-gen) & muxVideoAudio
       }),
     ).rejects.toThrow('BYOK_REQUIRED');
   });
+
+  it('rejects untrusted fal.ai status_url hosts, FAILED queue jobs, and missing public base URL (F10)', async () => {
+    // 1. Untrusted status_url host
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            status_url: 'https://evil.example.com/status',
+            response_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/1',
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+    await expect(
+      composeServerlessVideo(
+        { jobId: 'j2', tenantId: 't1', visualR2Key: 'https://cdn.sophia.example.com/v.mp4' },
+        'fal-key',
+      ),
+    ).rejects.toThrow('untrusted host');
+
+    // 2. FAILED queue job status
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              status_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/2/status',
+              response_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/2',
+            }),
+            { status: 200 },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ status: 'FAILED', error: 'bad codec' }), { status: 200 }),
+        ),
+    );
+    await expect(
+      composeServerlessVideo(
+        { jobId: 'j3', tenantId: 't1', visualR2Key: 'https://cdn.sophia.example.com/v.mp4' },
+        'fal-key',
+      ),
+    ).rejects.toThrow('bad codec');
+
+    // 3. Missing public base URL for raw R2 key
+    mocks.getVideoBucket.mockResolvedValueOnce({ bucket: { put: putMock }, publicBaseUrl: null });
+    await expect(
+      composeServerlessVideo(
+        { jobId: 'j4', tenantId: 't1', visualR2Key: 'raw/key/v.mp4' },
+        'fal-key',
+      ),
+    ).rejects.toThrow('Cannot resolve public HTTPS URL');
+  });
 });

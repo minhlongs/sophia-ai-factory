@@ -144,4 +144,70 @@ describe('GET /api/videos/[id] (F15) & GET /api/videos/[id]/url (F29)', () => {
     expect(res.headers.get('Content-Range')).toBe('bytes */2048');
     expect(getMock).not.toHaveBeenCalled();
   });
+
+  it('serves 206 Partial Content for suffix range (bytes=-512) and open-ended range (bytes=1024-)', async () => {
+    const headMock = vi.fn().mockResolvedValue({ size: 2048, httpMetadata: { contentType: 'video/mp4' } });
+    const getMock = vi.fn().mockImplementation(async () => ({
+      body: new ReadableStream({
+        start(c) {
+          c.enqueue(new Uint8Array(512));
+          c.close();
+        },
+      }),
+      httpMetadata: { contentType: 'video/mp4' },
+    }));
+    mocks.authorizeVideoAccess.mockResolvedValue({
+      access: {
+        r2Key: 'videos/user-1/vid-5.mp4',
+        r2Bucket: { head: headMock, get: getMock },
+        publicBaseUrl: null,
+      },
+    });
+
+    const suffixRes = await getVideoUrl(
+      new NextRequest('https://app.example.com/api/videos/vid-5/url', { headers: { range: 'bytes=-512' } }),
+      { params: Promise.resolve({ id: 'vid-5' }) },
+    );
+    expect(suffixRes.status).toBe(206);
+    expect(suffixRes.headers.get('Content-Range')).toBe('bytes 1536-2047/2048');
+    expect(suffixRes.headers.get('Content-Length')).toBe('512');
+
+    const openRes = await getVideoUrl(
+      new NextRequest('https://app.example.com/api/videos/vid-5/url', { headers: { range: 'bytes=1024-' } }),
+      { params: Promise.resolve({ id: 'vid-5' }) },
+    );
+    expect(openRes.status).toBe(206);
+    expect(openRes.headers.get('Content-Range')).toBe('bytes 1024-2047/2048');
+    expect(openRes.headers.get('Content-Length')).toBe('1024');
+  });
+
+  it('falls back to 200 OK for invalid/multi-range header and returns 425 when head or ranged object is missing', async () => {
+    const fullStream = new ReadableStream({
+      start(c) {
+        c.enqueue(new Uint8Array(100));
+        c.close();
+      },
+    });
+    const headMock = vi.fn().mockResolvedValueOnce({ size: 100 }).mockResolvedValueOnce(null);
+    const getMock = vi.fn().mockResolvedValueOnce({ body: fullStream, size: 100 });
+    mocks.authorizeVideoAccess.mockResolvedValue({
+      access: {
+        r2Key: 'videos/user-1/vid-6.mp4',
+        r2Bucket: { head: headMock, get: getMock },
+        publicBaseUrl: null,
+      },
+    });
+
+    const multiRes = await getVideoUrl(
+      new NextRequest('https://app.example.com/api/videos/vid-6/url', { headers: { range: 'bytes=0-10, 20-30' } }),
+      { params: Promise.resolve({ id: 'vid-6' }) },
+    );
+    expect(multiRes.status).toBe(200);
+
+    const missingHeadRes = await getVideoUrl(
+      new NextRequest('https://app.example.com/api/videos/vid-6/url', { headers: { range: 'bytes=0-10' } }),
+      { params: Promise.resolve({ id: 'vid-6' }) },
+    );
+    expect(missingHeadRes.status).toBe(425);
+  });
 });
