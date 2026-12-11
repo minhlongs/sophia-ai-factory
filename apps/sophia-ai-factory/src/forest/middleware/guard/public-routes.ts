@@ -100,9 +100,6 @@ export function isPublicApiRoute(pathname: string): boolean {
     '/api/cron/fulfillment-retry',
     '/api/cron/video-status-sync',
     '/api/cron/wallet-rebuild',
-    '/api/cron/usage-aggregation',
-    '/api/cron/affiliate-payout',
-    '/api/cron/payment-reconciliation',
 
     // Instagram Reels R2 media pull (authenticated via short-lived HMAC-signed query token, not session)
     '/api/publishing/media',

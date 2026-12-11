@@ -39,7 +39,7 @@ function getRedirectUri(): string {
 }
 
 /** Build the TikTok OAuth2 authorization URL */
-export function getAuthorizationUrl(state: string): string {
+export function getAuthorizationUrl(state: string, codeChallenge?: string): string {
   const params = new URLSearchParams({
     client_key: getClientKey(),
     redirect_uri: getRedirectUri(),
@@ -47,6 +47,10 @@ export function getAuthorizationUrl(state: string): string {
     scope: 'user.info.basic,video.publish',
     state,
   });
+  if (codeChallenge) {
+    params.set('code_challenge', codeChallenge);
+    params.set('code_challenge_method', 'S256');
+  }
   return `${TIKTOK_AUTH_URL}?${params.toString()}`;
 }
 
@@ -81,7 +85,10 @@ function extractTikTokError(
 }
 
 /** Exchange authorization code for access + refresh tokens */
-export async function exchangeCodeForTokens(code: string): Promise<TikTokTokenResponse> {
+export async function exchangeCodeForTokens(
+  code: string,
+  codeVerifier?: string,
+): Promise<TikTokTokenResponse> {
   const body = new URLSearchParams({
     client_key: getClientKey(),
     client_secret: getClientSecret(),
@@ -89,6 +96,9 @@ export async function exchangeCodeForTokens(code: string): Promise<TikTokTokenRe
     grant_type: 'authorization_code',
     redirect_uri: getRedirectUri(),
   });
+  if (codeVerifier) {
+    body.set('code_verifier', codeVerifier);
+  }
 
   const response = await fetch(TIKTOK_TOKEN_URL, {
     method: 'POST',

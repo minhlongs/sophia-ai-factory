@@ -1,12 +1,11 @@
 /**
- * Empirical Adversarial Challenge Suite: Scheduled Cron & Admin Intervention Endpoints
+ * Empirical Adversarial Challenge Suite: Admin Intervention Endpoints
  * Challenger 2 — Milestone 1 (R1 Anti-Churn Guardian)
  *
  * Covers:
- * 1. Unauthorized access & auth bypass on /api/cron/anti-churn-guardian (GET & POST)
- * 2. Unauthorized access & role enforcement on /api/admin/customer-intervention (GET & POST)
- * 3. Payload validation, boundary enforcement, and XSS/HTML injection on POST /api/admin/customer-intervention
- * 4. High-concurrency race condition and atomic balance integrity tests on addCredits
+ * 1. Unauthorized access & role enforcement on /api/admin/customer-intervention (GET & POST)
+ * 2. Payload validation, boundary enforcement, and XSS/HTML injection on POST /api/admin/customer-intervention
+ * 3. High-concurrency race condition and atomic balance integrity tests on addCredits
  *
  * @vitest-environment node
  */
@@ -18,16 +17,12 @@ import { DatabaseSync } from 'node:sqlite';
 // ---- Hoisted Mocks ----
 const mocks = vi.hoisted(() => ({
   requireAdmin: vi.fn(),
-  scanAndDispatchWinBackTriggers: vi.fn(),
   executeFounderIntervention: vi.fn(),
   listAllCustomerHealthMetrics: vi.fn(),
   getRetentionSummaryStats: vi.fn(),
   getCustomerHealthMetrics: vi.fn(),
   sendEmail: vi.fn(),
   sendTelegramMessage: vi.fn(),
-  startCronCheckIn: vi.fn(() => ({ id: 'cron-run-1' })),
-  finishCronCheckIn: vi.fn(),
-  failCronCheckIn: vi.fn(),
   getD1: vi.fn(),
   createServerClient: vi.fn(),
   logger: {
@@ -40,12 +35,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/seed/auth/require-admin', () => ({
   requireAdmin: mocks.requireAdmin,
-}));
-
-vi.mock('@/seed/observability/cron-check-in', () => ({
-  startCronCheckIn: mocks.startCronCheckIn,
-  finishCronCheckIn: mocks.finishCronCheckIn,
-  failCronCheckIn: mocks.failCronCheckIn,
 }));
 
 vi.mock('@/seed/utils/logger-utility', () => ({
@@ -69,7 +58,6 @@ vi.mock('@/land/growth/customer-retention-service', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/land/growth/customer-retention-service')>();
   return {
     ...actual,
-    scanAndDispatchWinBackTriggers: mocks.scanAndDispatchWinBackTriggers,
     executeFounderIntervention: mocks.executeFounderIntervention,
     listAllCustomerHealthMetrics: mocks.listAllCustomerHealthMetrics,
     getRetentionSummaryStats: mocks.getRetentionSummaryStats,
@@ -78,38 +66,10 @@ vi.mock('@/land/growth/customer-retention-service', async (importOriginal) => {
 });
 
 // Import route handlers under test
-import { GET as cronGET, POST as cronPOST } from '@/app/api/cron/anti-churn-guardian/route';
 import { GET as adminGET, POST as adminPOST } from '@/app/api/admin/customer-intervention/route';
 import { addCredits } from '@/tree/mcu/credits-repo';
 
 // ---- Test Helpers ----
-
-function createCronRequest(options?: {
-  method?: 'GET' | 'POST';
-  authHeader?: string;
-  xCronSecret?: string;
-  queryParams?: Record<string, string>;
-}): NextRequest {
-  const url = new URL('https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/cron/anti-churn-guardian');
-  if (options?.queryParams) {
-    for (const [k, v] of Object.entries(options.queryParams)) {
-      url.searchParams.set(k, v);
-    }
-  }
-
-  const headers = new Headers();
-  if (options?.authHeader !== undefined) {
-    headers.set('authorization', options.authHeader);
-  }
-  if (options?.xCronSecret !== undefined) {
-    headers.set('x-cron-secret', options.xCronSecret);
-  }
-
-  return new NextRequest(url.toString(), {
-    method: options?.method || 'GET',
-    headers,
-  });
-}
 
 function createAdminRequest(options: {
   method: 'GET' | 'POST';
@@ -138,7 +98,6 @@ function createAdminRequest(options: {
   });
 }
 
-const TEST_CRON_SECRET = 'correct-cron-super-secret-key-2026';
 const ADMIN_USER = {
   id: 'usr-admin-1',
   email: 'founder@sophia-ai-factory.agencyos-openclaw.workers.dev',
@@ -146,155 +105,14 @@ const ADMIN_USER = {
   role: 'admin',
 };
 
-describe('Milestone 1 Challenger 2: Scheduled Cron & Admin Intervention Endpoints', () => {
+describe('Milestone 1 Challenger 2: Admin Intervention Endpoints', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('CRON_SECRET', TEST_CRON_SECRET);
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
-  });
-
-  // =========================================================================
-  // SUITE 1: Adversarial Authorization on /api/cron/anti-churn-guardian
-  // =========================================================================
-  describe('Suite 1: Scheduled Cron Endpoint Authorization Challenge', () => {
-    it('1.1: rejects request with missing Authorization header (401)', async () => {
-      const req = createCronRequest();
-      const res = await cronGET(req);
-
-      expect(res.status).toBe(401);
-      const json = await res.json() as { error: string };
-      expect(json.error).toMatch(/Unauthorized - Cron authentication required/i);
-      expect(mocks.scanAndDispatchWinBackTriggers).not.toHaveBeenCalled();
-    });
-
-    it('1.2: rejects invalid Bearer token with 401', async () => {
-      const req = createCronRequest({ authHeader: 'Bearer wrong-secret-token' });
-      const res = await cronGET(req);
-
-      expect(res.status).toBe(401);
-      const json = await res.json() as { error: string };
-      expect(json.error).toMatch(/Unauthorized - Cron authentication required/i);
-      expect(mocks.scanAndDispatchWinBackTriggers).not.toHaveBeenCalled();
-    });
-
-    it('1.3: rejects empty or malformed Bearer tokens (401)', async () => {
-      const emptyBearer = createCronRequest({ authHeader: 'Bearer ' });
-      const bareBearer = createCronRequest({ authHeader: 'Bearer' });
-      const basicAuth = createCronRequest({ authHeader: 'Basic dXNlcjpwYXNz' });
-
-      const res1 = await cronGET(emptyBearer);
-      const res2 = await cronGET(bareBearer);
-      const res3 = await cronGET(basicAuth);
-
-      expect(res1.status).toBe(401);
-      expect(res2.status).toBe(401);
-      expect(res3.status).toBe(401);
-    });
-
-    it('1.4: rejects legacy ?token= query parameter without Authorization header (401)', async () => {
-      // Query param token was removed in security hardening
-      const req = createCronRequest({ queryParams: { token: TEST_CRON_SECRET } });
-      const res = await cronGET(req);
-
-      expect(res.status).toBe(401);
-      expect(mocks.scanAndDispatchWinBackTriggers).not.toHaveBeenCalled();
-    });
-
-    it('1.5: rejects partial / prefix match attempts (timingSafeEqual bounds)', async () => {
-      // Attacker tries partial prefix or extended string
-      const prefixReq = createCronRequest({ authHeader: `Bearer ${TEST_CRON_SECRET.slice(0, 10)}` });
-      const extendedReq = createCronRequest({ authHeader: `Bearer ${TEST_CRON_SECRET}extra` });
-
-      expect((await cronGET(prefixReq)).status).toBe(401);
-      expect((await cronGET(extendedReq)).status).toBe(401);
-    });
-
-    it('1.6: fails closed when CRON_SECRET is empty or undefined in production', async () => {
-      vi.stubEnv('CRON_SECRET', '');
-      const req = createCronRequest({ authHeader: 'Bearer any-token' });
-      const res = await cronGET(req);
-
-      expect(res.status).toBe(401);
-    });
-
-    it('1.7: POST method enforces identical 401 authorization requirement', async () => {
-      const unauthorizedPost = createCronRequest({ method: 'POST' });
-      const res = await cronPOST(unauthorizedPost);
-
-      expect(res.status).toBe(401);
-      expect(mocks.scanAndDispatchWinBackTriggers).not.toHaveBeenCalled();
-    });
-
-    it('1.8: allows request with valid Bearer token and executes scan successfully (200)', async () => {
-      mocks.scanAndDispatchWinBackTriggers.mockResolvedValueOnce({
-        scanned: 15,
-        atRisk: 3,
-        dispatched: [
-          { userId: 'u1', userEmail: 'u1@test.com', emailSent: true, telegramNotified: true },
-        ],
-      });
-
-      const req = createCronRequest({ authHeader: `Bearer ${TEST_CRON_SECRET}` });
-      const res = await cronGET(req);
-
-      expect(res.status).toBe(200);
-      const json = await res.json() as { ok: boolean; scanned: number; atRisk: number; dispatchedCount: number };
-      expect(json.ok).toBe(true);
-      expect(json.scanned).toBe(15);
-      expect(json.atRisk).toBe(3);
-      expect(json.dispatchedCount).toBe(1);
-      expect(mocks.finishCronCheckIn).toHaveBeenCalled();
-    });
-
-    it('1.9: allows request with valid x-cron-secret header (200)', async () => {
-      mocks.scanAndDispatchWinBackTriggers.mockResolvedValueOnce({
-        scanned: 5,
-        atRisk: 0,
-        dispatched: [],
-      });
-
-      const req = createCronRequest({ xCronSecret: TEST_CRON_SECRET });
-      const res = await cronGET(req);
-
-      expect(res.status).toBe(200);
-      const json = await res.json() as { ok: boolean; atRisk: number };
-      expect(json.ok).toBe(true);
-      expect(json.atRisk).toBe(0);
-    });
-
-    it('1.10: passes dryRun=true flag correctly to retention service', async () => {
-      mocks.scanAndDispatchWinBackTriggers.mockResolvedValueOnce({
-        scanned: 2,
-        atRisk: 1,
-        dispatched: [],
-      });
-
-      const req = createCronRequest({
-        authHeader: `Bearer ${TEST_CRON_SECRET}`,
-        queryParams: { dryRun: 'true' },
-      });
-      const res = await cronGET(req);
-
-      expect(res.status).toBe(200);
-      expect(mocks.scanAndDispatchWinBackTriggers).toHaveBeenCalledWith({ dryRun: true });
-    });
-
-    it('1.11: handles unhandled scanner exception gracefully with 500 status', async () => {
-      mocks.scanAndDispatchWinBackTriggers.mockRejectedValueOnce(new Error('D1 Connection Timeout'));
-
-      const req = createCronRequest({ authHeader: `Bearer ${TEST_CRON_SECRET}` });
-      const res = await cronGET(req);
-
-      expect(res.status).toBe(500);
-      const json = await res.json() as { ok: boolean; error: string };
-      expect(json.ok).toBe(false);
-      expect(json.error).toBe('D1 Connection Timeout');
-      expect(mocks.failCronCheckIn).toHaveBeenCalled();
-    });
   });
 
   // =========================================================================

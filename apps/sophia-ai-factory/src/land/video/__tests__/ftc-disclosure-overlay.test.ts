@@ -8,6 +8,10 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { composeWithDisclosure, _setExecFileAsync, _resetExecFileAsync } from '../assembly/ftc-disclosure-overlay';
+import {
+  EdgeRuntimeUnsupportedError,
+  _setForceEdgeRuntimeForTest,
+} from '@/seed/runtime/node-process-guard';
 
 // The mock function that replaces execFile(Async)
 const execFileMock = vi.fn();
@@ -83,5 +87,17 @@ describe('composeWithDisclosure', () => {
     const vfArg = (execFileMock.mock.calls[1][1] as string[]).join(' ');
     expect(vfArg).toContain('fontsize=32');
     expect(vfArg).toContain('fontcolor=yellow');
+  });
+
+  it('fails closed with EdgeRuntimeUnsupportedError on Cloudflare Workers runtime', async () => {
+    _resetExecFileAsync();
+    _setForceEdgeRuntimeForTest(true);
+    try {
+      await expect(composeWithDisclosure('/tmp/v.mp4')).rejects.toBeInstanceOf(
+        EdgeRuntimeUnsupportedError,
+      );
+    } finally {
+      _setForceEdgeRuntimeForTest(null);
+    }
   });
 });

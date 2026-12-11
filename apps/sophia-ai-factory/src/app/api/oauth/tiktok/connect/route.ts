@@ -1,29 +1,16 @@
 /**
  * GET /api/oauth/tiktok/connect
- * Redirect to TikTok OAuth2 with HMAC-signed state (CSRF protection).
- * Mirrors the Instagram connect flow pattern.
+ * Redirect to TikTok OAuth2 with single-use D1 nonce state + S256 PKCE.
  */
 
 import { NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
+import { generatePkcePair } from '@/seed/auth/oauth-pkce';
+import { storeOauthState } from '@/seed/auth/oauth-state-store';
 import { enforceCommercialFeatureForUser } from '@/seed/config/enforce-commercial-feature-server';
+import { getD1 } from '@/seed/db/client';
 import { getAuthorizationUrl } from '@/land/tiktok/tiktok-oauth-client';
 import { logger } from '@/seed/utils/logger-utility';
-
-async function buildSignedState(userId: string): Promise<string> {
-  const secret = process.env.OAUTH_STATE_SECRET;
-  if (!secret) throw new Error('OAUTH_STATE_SECRET is required');
-  const payload = Buffer.from(JSON.stringify({ userId, ts: Date.now() })).toString('base64url');
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
-  return `${payload}.${Buffer.from(sig).toString('base64url')}`;
-}
 
 export async function GET(request: Request): Promise<NextResponse> {
   try {
@@ -38,8 +25,19 @@ export async function GET(request: Request): Promise<NextResponse> {
       );
     }
 
-    const state = await buildSignedState(user.id);
-    const authUrl = getAuthorizationUrl(state);
+    const d1 = await getD1();
+    if (!d1) {
+      return NextResponse.json({ error: 'Database unavailable' }, { status: 500 });
+    }
+
+    const { codeVerifier, codeChallenge } = await generatePkcePair();
+    const state = await storeOauthState(
+      'tiktok',
+      user.id,
+      { userId: user.id, codeVerifier },
+      d1,
+    );
+    const authUrl = getAuthorizationUrl(state, codeChallenge);
 
     logger.info('[oauth/tiktok/connect] Redirecting to TikTok OAuth', { userId: user.id });
     return NextResponse.redirect(authUrl);

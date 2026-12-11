@@ -13,20 +13,48 @@
  * @module tree/video/render/ffmpeg
  */
 
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
-import { randomUUID } from 'node:crypto';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, extname } from 'node:path';
-import { lookup } from 'node:dns';
+import { assertNodeRuntime } from '@/seed/runtime/node-process-guard';
 import { logger } from '@/seed/utils/logger-utility';
 import type {
   VideoTimelineScene,
   VideoCaptionCue,
 } from '@/seed/types/video-timeline-schema';
 
-const execFileAsync = promisify(execFile);
+type ExecFileAsync = (cmd: string, args: string[]) => Promise<{ stdout: string; stderr: string }>;
+
+interface NodeMediaBuiltins {
+  execFileAsync: ExecFileAsync;
+  mkdtemp: typeof import('node:fs/promises').mkdtemp;
+  writeFile: typeof import('node:fs/promises').writeFile;
+  rm: typeof import('node:fs/promises').rm;
+  tmpdir: typeof import('node:os').tmpdir;
+  join: typeof import('node:path').join;
+  extname: typeof import('node:path').extname;
+}
+
+let cachedBuiltins: NodeMediaBuiltins | null = null;
+
+async function loadNodeBuiltins(): Promise<NodeMediaBuiltins> {
+  assertNodeRuntime('ffmpeg-segment-adapter');
+  if (cachedBuiltins) return cachedBuiltins;
+  const [cp, util, fsPromises, os, path] = await Promise.all([
+    import('node:child_process'),
+    import('node:util'),
+    import('node:fs/promises'),
+    import('node:os'),
+    import('node:path'),
+  ]);
+  cachedBuiltins = {
+    execFileAsync: util.promisify(cp.execFile) as ExecFileAsync,
+    mkdtemp: fsPromises.mkdtemp,
+    writeFile: fsPromises.writeFile,
+    rm: fsPromises.rm,
+    tmpdir: os.tmpdir,
+    join: path.join,
+    extname: path.extname,
+  };
+  return cachedBuiltins;
+}
 
 /** IPv4 dotted-quad regex. Used after DNS resolution to block private ranges. */
 const IPV4_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
@@ -85,13 +113,18 @@ async function assertSafeHttpUrl(url: string): Promise<string> {
   const host = parsed.hostname;
   let addresses: string[];
   try {
+    assertNodeRuntime('ffmpeg-segment-adapter');
+    const { lookup } = await import('node:dns');
     addresses = await new Promise<string[]>((resolve) => {
       lookup(host, { all: true }, (err, addrs) => {
         if (err) resolve([]);
         else resolve(addrs.map((a) => a.address));
       });
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof Error && err.name === 'EdgeRuntimeUnsupportedError') {
+      throw err;
+    }
     // DNS lookup failure — fail closed.
     throw new Error(`[FfmpegSegmentAdapter] DNS lookup failed for host: ${host}`);
   }
@@ -189,6 +222,7 @@ export interface FfmpegSegmentAdapterConfig {
 /** Run an ffmpeg/ffprobe/imagemagick command, logging + surfacing stderr on failure. */
 async function run(cmd: string, args: string[]): Promise<{ stdout: string; stderr: string }> {
   const start = Date.now();
+  const { execFileAsync } = await loadNodeBuiltins();
   try {
     const { stdout, stderr } = await execFileAsync(cmd, args);
     logger.debug('[FfmpegSegmentAdapter] command completed', {
@@ -243,8 +277,9 @@ async function hasVideoStream(filePath: string): Promise<boolean> {
 /** Download an http(s) URL to a temp file. Only http(s) schemes are allowed;
  * SSRF-sensitive schemes (file://, ftp://, etc.) are rejected. */
 async function fetchToTemp(url: string, workDir: string): Promise<string> {
+  const { extname, join, writeFile } = await loadNodeBuiltins();
   const ext = extname(url.split('?')[0]) || '.dat';
-  const out = join(workDir, `asset-${randomUUID().slice(0, 8)}${ext}`);
+  const out = join(workDir, `asset-${crypto.randomUUID().slice(0, 8)}${ext}`);
   const res = await fetchSafe(url);
   if (!res.ok) {
     throw new Error(`[FfmpegSegmentAdapter] Failed to fetch ${url}: HTTP ${res.status}`);
@@ -269,11 +304,12 @@ async function renderTextPng(
     maxWidthPx?: number;
   } = {},
 ): Promise<string> {
+  const { join } = await loadNodeBuiltins();
   const {
     fontSize = 40, font = DEFAULT_FONT, color = 'white',
     strokeColor = 'black', strokeWidth = 3, maxWidthPx = 900,
   } = opts;
-  const out = join(workDir, `text-${randomUUID().slice(0, 8)}.png`);
+  const out = join(workDir, `text-${crypto.randomUUID().slice(0, 8)}.png`);
   // ImageMagick's `caption:` treats a leading `@` as a file-reference
   // directive (reads text from that file). Reject/neutralize any leading `@`
   // so attacker-controlled caption text cannot be interpreted as a local file
@@ -304,7 +340,8 @@ async function buildBaseVideo(
   backgroundHex: string,
   workDir: string,
 ): Promise<string> {
-  const out = join(workDir, `base-${randomUUID().slice(0, 8)}.mp4`);
+  const { join } = await loadNodeBuiltins();
+  const out = join(workDir, `base-${crypto.randomUUID().slice(0, 8)}.mp4`);
 
   if (!assetPath) {
     // Solid color background (no asset) — generate via ffmpeg color source.
@@ -356,8 +393,9 @@ async function extractSegmentAudio(
   workDir: string,
 ): Promise<string | null> {
   if (!audioTrackUrl) return null;
+  const { join } = await loadNodeBuiltins();
   const localAudio = await fetchToTemp(audioTrackUrl, workDir);
-  const out = join(workDir, `seg-audio-${randomUUID().slice(0, 8)}.aac`);
+  const out = join(workDir, `seg-audio-${crypto.randomUUID().slice(0, 8)}.aac`);
   try {
     await run('ffmpeg', [
       '-i', localAudio,
@@ -390,7 +428,8 @@ async function overlayTextAndDisclosure(
 ): Promise<string> {
   if (overlays.length === 0) return baseVideo;
 
-  const out = join(workDir, `segment-overlay-${randomUUID().slice(0, 8)}.mp4`);
+  const { join } = await loadNodeBuiltins();
+  const out = join(workDir, `segment-overlay-${crypto.randomUUID().slice(0, 8)}.mp4`);
   const inputs: string[] = ['-i', baseVideo];
   const filterParts: string[] = [];
   let current = '[0:v]';
@@ -420,7 +459,8 @@ async function overlayTextAndDisclosure(
 /** Mux a silent video with an audio track. */
 async function muxAudio(videoPath: string, audioPath: string | null, workDir: string): Promise<string> {
   if (!audioPath) return videoPath;
-  const out = join(workDir, `segment-final-${randomUUID().slice(0, 8)}.mp4`);
+  const { join } = await loadNodeBuiltins();
+  const out = join(workDir, `segment-final-${crypto.randomUUID().slice(0, 8)}.mp4`);
   await run('ffmpeg', [
     '-i', videoPath, '-i', audioPath,
     '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k',
@@ -468,7 +508,7 @@ export function createFfmpegSegmentAdapter(
     captions = [],
     branding,
     artifactBaseUrl,
-    tmpDir = tmpdir(),
+    tmpDir,
     renderDisclosure = true,
     uploadSegment,
   } = config;
@@ -479,7 +519,8 @@ export function createFfmpegSegmentAdapter(
     engine: 'hyperframes' | 'remotion',
   ): Promise<{ segmentUrl: string; renderTimeMs: number }> {
     const start = Date.now();
-    const workDir = await mkdtemp(join(tmpDir, `sophia-seg-${sanitizeSceneId(scene.sceneId)}-`));
+    const { mkdtemp, rm, tmpdir, join } = await loadNodeBuiltins();
+    const workDir = await mkdtemp(join(tmpDir ?? tmpdir(), `sophia-seg-${sanitizeSceneId(scene.sceneId)}-`));
     const cleanup = async () => {
       try { await rm(workDir, { recursive: true, force: true }); } catch { /* best effort */ }
     };

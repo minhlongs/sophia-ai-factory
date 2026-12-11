@@ -145,7 +145,7 @@ describe('middleware 12-locale dashboard guard & (app)-only route rewrites', () 
     }
   });
 
-  it('rewrites authenticated /{locale}/dashboard/admin/byok-rotation to /dashboard/admin/byok-rotation with x-next-intl-locale forwarded while keeping [locale] routes untouched', async () => {
+  it('rewrites authenticated /{locale}/dashboard/analytics-roi to /dashboard/analytics-roi with x-next-intl-locale forwarded while keeping migrated [locale] routes untouched', async () => {
     const rewriteSpy = vi.spyOn(NextResponse, 'rewrite');
     mockGetSessionFromHeaders.mockResolvedValue({
       user: { id: 'admin-1', email: 'admin@sophia.test', role: 'admin' },
@@ -162,7 +162,7 @@ describe('middleware 12-locale dashboard guard & (app)-only route rewrites', () 
     });
 
     const appOnlyHeaders = new Headers();
-    const appOnlyReq = new NextRequest('http://localhost/en/dashboard/admin/byok-rotation?tab=keys');
+    const appOnlyReq = new NextRequest('http://localhost/en/dashboard/analytics-roi?tab=keys');
     const appOnlyRes = await handleDashboardPipeline(appOnlyReq, 'en', appOnlyHeaders, 'nonce-admin', false);
 
     expect(appOnlyRes).not.toBeNull();
@@ -170,10 +170,24 @@ describe('middleware 12-locale dashboard guard & (app)-only route rewrites', () 
     expect(rewriteSpy).toHaveBeenCalledTimes(1);
     const rewrittenUrl = rewriteSpy.mock.calls[0]?.[0] as URL;
     expect(rewrittenUrl.toString()).toBe(
-      'http://localhost/dashboard/admin/byok-rotation?tab=keys',
+      'http://localhost/dashboard/analytics-roi?tab=keys',
     );
     expect(appOnlyRes?.cookies.get('NEXT_LOCALE')).toBe('en');
     expect(appOnlyRes?.headers.get('content-security-policy')).toContain('nonce-nonce-admin');
+
+    // Migrated [locale]-owned dashboard routes must NOT be rewritten away from /[locale]/...
+    rewriteSpy.mockClear();
+    const migratedHeaders = new Headers();
+    const migratedReq = new NextRequest('http://localhost/en/dashboard/admin/byok-rotation?tab=keys');
+    const migratedRes = await handleDashboardPipeline(
+      migratedReq,
+      'en',
+      migratedHeaders,
+      'nonce-byok',
+      false,
+    );
+    expect(migratedRes).not.toBeNull();
+    expect(rewriteSpy).not.toHaveBeenCalled();
 
     // A [locale]-owned dashboard route must NOT be rewritten away from /[locale]/...
     rewriteSpy.mockClear();

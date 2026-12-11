@@ -1,12 +1,14 @@
 /**
  * GET /api/oauth/instagram/connect
- * Redirect to Facebook/Instagram OAuth2 with HMAC-signed state (CSRF protection).
+ * Redirect to Facebook/Instagram OAuth2 with single-use D1 nonce state (CSRF + replay protection).
  */
 
 import { NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
 import { resolveAppOrigin } from '@/seed/auth/oauth-callback-helpers';
+import { storeOauthState } from '@/seed/auth/oauth-state-store';
 import { enforceCommercialFeatureForUser } from '@/seed/config/enforce-commercial-feature-server';
+import { getD1 } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
 
 const FACEBOOK_AUTH_URL = 'https://www.facebook.com/v19.0/dialog/oauth';
@@ -18,21 +20,6 @@ const INSTAGRAM_SCOPES = [
   'pages_show_list',
   'pages_read_engagement',
 ];
-
-async function buildSignedState(userId: string): Promise<string> {
-  const secret = process.env.OAUTH_STATE_SECRET;
-  if (!secret) throw new Error('OAUTH_STATE_SECRET is required');
-  const payload = Buffer.from(JSON.stringify({ userId, ts: Date.now() })).toString('base64url');
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
-  return `${payload}.${Buffer.from(sig).toString('base64url')}`;
-}
 
 export async function GET(request: Request): Promise<NextResponse> {
   try {
@@ -55,7 +42,12 @@ export async function GET(request: Request): Promise<NextResponse> {
       process.env.INSTAGRAM_REDIRECT_URI ||
       `${resolveAppOrigin(request)}/api/oauth/instagram/callback`;
 
-    const state = await buildSignedState(user.id);
+    const d1 = await getD1();
+    if (!d1) {
+      return NextResponse.json({ error: 'Database unavailable' }, { status: 500 });
+    }
+
+    const state = await storeOauthState('instagram', user.id, { userId: user.id }, d1);
     const params = new URLSearchParams({
       client_id: appId,
       redirect_uri: redirectUri,

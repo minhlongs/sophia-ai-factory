@@ -5,7 +5,7 @@ import {
   resolveAppOrigin,
   resolveOauthTenantId,
 } from '@/seed/auth/oauth-callback-helpers';
-import { createServerClient } from '@/seed/db/client';
+import { createServerClient, getD1 } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
 import { bindInstagramAccount } from './account-binder';
 import { verifyState } from './state-verifier';
@@ -30,11 +30,14 @@ export async function handleInstagramOAuthCallback(request: NextRequest): Promis
     return NextResponse.json({ error: 'Missing code or state' }, { status: 400 });
   }
 
-  let stateData: { userId: string };
-  try {
-    stateData = await verifyState(stateParam);
-  } catch {
-    return NextResponse.json({ error: 'Invalid state' }, { status: 400 });
+  const d1 = await getD1();
+  if (!d1) {
+    return NextResponse.json({ error: 'Database unavailable' }, { status: 500 });
+  }
+
+  const stateData = await verifyState(stateParam, d1);
+  if (!stateData) {
+    return NextResponse.json({ error: 'Invalid or expired state' }, { status: 400 });
   }
 
   const user = await getCurrentUserFromHeaders(request.headers);

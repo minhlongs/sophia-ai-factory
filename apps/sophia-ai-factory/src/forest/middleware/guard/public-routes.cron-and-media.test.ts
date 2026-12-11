@@ -52,6 +52,14 @@ describe('isPublicApiRoute — permitted scheduled cron routes', () => {
     expect(policy.permittedRoutes).not.toContain(route);
     expect(isPublicApiRoute(route)).toBe(false);
   });
+
+  it.each([
+    '/api/cron/usage-aggregation',
+    '/api/cron/affiliate-payout',
+    '/api/cron/payment-reconciliation',
+  ])('denies pruned deleted cron route %s', (route) => {
+    expect(isPublicApiRoute(route)).toBe(false);
+  });
 });
 
 describe('isPublicApiRoute — signed publishing media endpoint', () => {

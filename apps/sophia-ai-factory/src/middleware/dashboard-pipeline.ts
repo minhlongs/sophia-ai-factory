@@ -20,27 +20,20 @@ const SUPPORTED_LOCALE_SET: ReadonlySet<string> = new Set(SUPPORTED_LOCALES);
 // MFA + admin gates first, then rewrite to `cleanPath` with `x-next-intl-locale`
 // forwarded so `(app)/layout.tsx` renders in the requested locale without 404ing.
 const APP_ONLY_DASHBOARD_PREFIXES = [
-  '/dashboard/admin/byok-rotation',
-  '/dashboard/admin/domains',
-  '/dashboard/admin/monitoring',
-  '/dashboard/admin/sop-reviews',
   '/dashboard/analytics-roi',
   '/dashboard/analytics/cross-platform',
   '/dashboard/ceo-agent',
   '/dashboard/creative-mutator',
   '/dashboard/ip',
   '/dashboard/live-commerce-growth',
-  '/dashboard/provenance',
-  '/dashboard/publish/schedule',
-  '/dashboard/repurpose',
-  '/dashboard/social-publisher',
-  '/dashboard/sop-creator',
-  '/dashboard/viral-expansion',
 ] as const;
+
+const SOP_REVIEW_ACTION_RE = /^\/dashboard\/admin\/sop-reviews\/[^/]+\/(approve|reject)$/;
 
 function isAppOnlyDashboardRoute(cleanPath: string): boolean {
   const normalized = cleanPath.length > 1 ? cleanPath.replace(/\/+$/, '') : cleanPath;
   if (normalized === '/admin') return true;
+  if (SOP_REVIEW_ACTION_RE.test(normalized)) return true;
   return APP_ONLY_DASHBOARD_PREFIXES.some(
     (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`),
   );
