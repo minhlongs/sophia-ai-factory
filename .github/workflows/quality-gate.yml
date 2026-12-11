@@ -98,7 +98,7 @@ jobs:
           npx vitest --run --config vitest.projects.config.ts
           --shard=${{ matrix.shard }}/4
           --coverage
-          --maxWorkers=2
+          --maxWorkers=4
           --reporter=default
           --reporter=junit
           --outputFile=test-results-shard-${{ matrix.shard }}.xml
