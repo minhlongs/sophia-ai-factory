@@ -153,26 +153,62 @@ describe('cloneVoice', () => {
 
   it('rejects SSRF: link-local metadata endpoint', async () => {
     await expect(
-      cloneVoice({ userId: 'u1', name: 'Attacker', audioUrls: ['http://169.254.169.254/latest/meta-data'] }),
+      cloneVoice({ userId: 'u1', name: 'Attacker', audioUrls: ['https://169.254.169.254/latest/meta-data'] }),
     ).rejects.toThrow(/169\.254/);
   });
 
   it('rejects SSRF: localhost', async () => {
     await expect(
-      cloneVoice({ userId: 'u1', name: 'Attacker', audioUrls: ['http://localhost/etc/passwd'] }),
+      cloneVoice({ userId: 'u1', name: 'Attacker', audioUrls: ['https://localhost/etc/passwd'] }),
     ).rejects.toThrow(/localhost/);
   });
 
   it('rejects SSRF: private 10.x.x.x', async () => {
     await expect(
-      cloneVoice({ userId: 'u1', name: 'Attacker', audioUrls: ['http://10.0.0.1/internal'] }),
+      cloneVoice({ userId: 'u1', name: 'Attacker', audioUrls: ['https://10.0.0.1/internal'] }),
     ).rejects.toThrow(/10\./);
   });
 
-  it('rejects SSRF: file:// scheme', async () => {
+  it('rejects SSRF: IPv4-mapped IPv6 and CGNAT (F21)', async () => {
+    await expect(
+      cloneVoice({ userId: 'u1', name: 'Attacker', audioUrls: ['https://[::ffff:127.0.0.1]/a.mp3'] }),
+    ).rejects.toThrow(/SSRF_BLOCKED/);
+    await expect(
+      cloneVoice({ userId: 'u1', name: 'Attacker', audioUrls: ['https://100.64.0.1/a.mp3'] }),
+    ).rejects.toThrow(/SSRF_BLOCKED/);
+  });
+
+  it('rejects SSRF: plain http:// and file:// schemes', async () => {
+    await expect(
+      cloneVoice({ userId: 'u1', name: 'Attacker', audioUrls: ['http://example.com/a.mp3'] }),
+    ).rejects.toThrow(/scheme/i);
     await expect(
       cloneVoice({ userId: 'u1', name: 'Attacker', audioUrls: ['file:///etc/passwd'] }),
     ).rejects.toThrow(/scheme/i);
+  });
+
+  it('enforces aggregate byte cap across multiple samples to prevent Worker OOM (F21)', async () => {
+    // 3 samples of 10 MB each = 30 MB > 25 MB aggregate cap
+    stubFetchSequence([
+      { ok: true, blobSize: 10 * 1024 * 1024 },
+      { ok: true, blobSize: 10 * 1024 * 1024 },
+      { ok: true, blobSize: 10 * 1024 * 1024 },
+    ]);
+    try {
+      await cloneVoice({
+        userId: 'u1',
+        name: 'AggregateOverflow',
+        audioUrls: [
+          'https://cdn.example.com/1.mp3',
+          'https://cdn.example.com/2.mp3',
+          'https://cdn.example.com/3.mp3',
+        ],
+      });
+      throw new Error('should have thrown');
+    } catch (err) {
+      expect(err).toBeInstanceOf(VoiceCloneConfigurationError);
+      expect((err as VoiceCloneConfigurationError).code).toBe('SAMPLE_TOO_LARGE');
+    }
   });
 
   it('happy path SSRF: public https URL passes guard', async () => {

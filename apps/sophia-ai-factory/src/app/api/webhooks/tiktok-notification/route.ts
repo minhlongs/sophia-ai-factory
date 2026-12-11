@@ -10,9 +10,11 @@
 
 import { NextResponse } from 'next/server';
 import { createServerClient } from '@/seed/db/client';
+import { isOutOfOrderReplay } from '@/seed/security/webhook-replay-guard';
 import { logger } from '@/seed/utils/logger-utility';
 import {
   verifyTikTokSignature,
+  checkTikTokWebhookTimestamp,
   ingestTikTokPerformanceEvent,
   type TikTokWebhookEvent,
 } from './tiktok-webhook-helpers';
@@ -28,6 +30,14 @@ export async function POST(request: Request): Promise<NextResponse> {
     }
 
     const payload = JSON.parse(body) as TikTokWebhookEvent;
+    const tsCheck = checkTikTokWebhookTimestamp(payload);
+    if (!tsCheck.ok) {
+      logger.warn('[tiktok-notification] Rejected stale/invalid webhook timestamp', {
+        reason: tsCheck.reason,
+      });
+      return NextResponse.json({ error: 'Stale or invalid webhook timestamp' }, { status: 401 });
+    }
+
     const publishId = payload.data?.publish_id ?? payload.data?.video_id;
 
     if (!publishId) {
@@ -48,11 +58,29 @@ export async function POST(request: Request): Promise<NextResponse> {
       return NextResponse.json({ ok: true });
     }
 
-    const result = resultData as { id: number; tenant_id: string; metrics_json: string | null };
+    const result = resultData as {
+      id: number;
+      tenant_id: string;
+      metrics_json: string | null;
+    };
     const existing = result.metrics_json
       ? (JSON.parse(result.metrics_json) as Record<string, unknown>)
       : {};
 
+    const lastRecorded =
+      typeof existing['updated_at'] === 'number' && existing['updated_at'] > 0
+        ? existing['updated_at']
+        : null;
+    if (isOutOfOrderReplay(tsCheck.eventTimestampSec, lastRecorded)) {
+      logger.warn('[tiktok-notification] Ignoring out-of-order replay event', {
+        publishId,
+        eventTimestampSec: tsCheck.eventTimestampSec,
+        lastRecorded,
+      });
+      return NextResponse.json({ ok: true, ignored: 'stale_event' });
+    }
+
+    const recordedAt = tsCheck.eventTimestampSec ?? Math.floor(Date.now() / 1000);
     const stats = payload.data?.statistics;
     const merged = {
       ...existing,
@@ -61,14 +89,13 @@ export async function POST(request: Request): Promise<NextResponse> {
       comments: stats?.comment_count ?? existing['comments'] ?? 0,
       shares: stats?.share_count ?? existing['shares'] ?? 0,
       tiktok_status: payload.data?.status ?? existing['tiktok_status'],
-      updated_at: Math.floor(Date.now() / 1000),
+      updated_at: recordedAt,
     };
 
     await db
       .from('publishing_results')
       .update({
         metrics_json: JSON.stringify(merged),
-        recorded_at: Math.floor(Date.now() / 1000),
       })
       .eq('id', result.id);
 

@@ -1,99 +1,91 @@
 /**
  * GET /api/videos/[id]/hls
  *
- * Serves Adaptive Bitrate Master HLS Playlist (.m3u8)
- * Conforms to RFC 8216 with edge CDN caching and multi-variant quality ladders:
- * - 1080p: 5000 kbps (1920x1080)
- * - 720p:  2800 kbps (1280x720)
- * - 480p:  1400 kbps (854x480)
- *
- * Headers:
- * - Content-Type: application/vnd.apple.mpegurl
- * - Cache-Control: public, max-age=300, s-maxage=600, stale-while-revalidate=86400
- * - CORS: Access-Control-Allow-Origin: *
+ * Authenticated HLS endpoint. Enforces session auth and video ownership via
+ * `authorizeVideoAccess`, sets `Cache-Control: private, no-store` (never public
+ * CDN caching or wildcard CORS), and returns HTTP 501 with `fallbackUrl` until
+ * real HLS transcoding and sub-playlist delivery are implemented.
  *
  * @module app/api/videos/[id]/hls
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { generateMasterManifest } from '@/forest/streaming/hls-manifest-generator';
-import { getD1 } from '@/seed/db/client';
+import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { authorizeVideoAccess } from '@/land/video/publishing/video-access-control';
 import { logger } from '@/seed/utils/logger-utility';
-import {
-  HLS_CORS_HEADERS,
-  buildStandardAudioTracks,
-  buildStandardSubtitleTracks,
-} from './hls-route-helpers';
+import { HLS_PRIVATE_HEADERS, buildHlsFallbackUrl } from './hls-route-helpers';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  _req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   const { id: videoId } = await params;
 
   try {
-    const db = await getD1();
-    if (!db) {
-      logger.error('[VideoHlsRoute] D1 binding unavailable', undefined, { videoId });
-      return NextResponse.json({ error: 'db_unavailable' }, { status: 503 });
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: 'unauthorized' },
+        { status: 401, headers: HLS_PRIVATE_HEADERS },
+      );
     }
 
-    const row = await db
-      .prepare(
-        `SELECT id, user_id, title, r2_key, access_revoked
-         FROM videos
-         WHERE id = ?1
-         LIMIT 1`
-      )
-      .bind(videoId)
-      .first<{
-        id: string;
-        user_id: string;
-        title?: string | null;
-        r2_key: string | null;
-        access_revoked: number;
-      }>();
-
-    if (!row) {
-      return NextResponse.json({ error: 'not_found' }, { status: 404 });
+    const accessResult = await authorizeVideoAccess(videoId, user.id);
+    if ('denied' in accessResult) {
+      switch (accessResult.reason) {
+        case 'not_found':
+          return NextResponse.json(
+            { error: 'not_found' },
+            { status: 404, headers: HLS_PRIVATE_HEADERS },
+          );
+        case 'unauthorized':
+          return NextResponse.json(
+            { error: 'forbidden' },
+            { status: 403, headers: HLS_PRIVATE_HEADERS },
+          );
+        case 'revoked':
+          logger.warn('[VideoHlsRoute] Access revoked for refunded video', { videoId });
+          return NextResponse.json(
+            { error: 'access_revoked' },
+            { status: 403, headers: HLS_PRIVATE_HEADERS },
+          );
+        case 'not_ready':
+          return NextResponse.json(
+            { error: 'not_ready', message: 'Video rendering in progress' },
+            { status: 425, headers: HLS_PRIVATE_HEADERS },
+          );
+        case 'db_error':
+        case 'r2_unavailable':
+          return NextResponse.json(
+            { error: accessResult.reason },
+            { status: 503, headers: HLS_PRIVATE_HEADERS },
+          );
+      }
     }
 
-    if (row.access_revoked !== 0) {
-      logger.warn('[VideoHlsRoute] Access revoked for refunded video', { videoId });
-      return NextResponse.json({ error: 'access_revoked' }, { status: 403 });
-    }
-
-    // Determine playback base URL
-    const origin = req.nextUrl.origin;
-    const basePlaybackUrl = `${origin}/api/videos/${encodeURIComponent(videoId)}`;
-
-    const masterManifest = generateMasterManifest({
-      basePlaybackUrl,
-      audioTracks: buildStandardAudioTracks(basePlaybackUrl),
-      subtitles: buildStandardSubtitleTracks(basePlaybackUrl),
-      independentSegments: true,
-    });
-
-    const headers = new Headers(HLS_CORS_HEADERS);
-    headers.set('Content-Type', 'application/vnd.apple.mpegurl');
-    headers.set(
-      'Cache-Control',
-      'public, max-age=300, s-maxage=600, stale-while-revalidate=86400'
+    return NextResponse.json(
+      {
+        error: 'hls_not_implemented',
+        message: 'HLS adaptive streaming is not yet available for this video. Use fallbackUrl for direct MP4 playback.',
+        fallbackUrl: buildHlsFallbackUrl(videoId),
+      },
+      { status: 501, headers: HLS_PRIVATE_HEADERS },
     );
-
-    return new Response(masterManifest, { status: 200, headers });
   } catch (err) {
     logger.error(
-      '[VideoHlsRoute] Error generating master manifest',
+      '[VideoHlsRoute] Error handling HLS request',
       err instanceof Error ? err : undefined,
-      { videoId }
+      { videoId },
     );
-    return NextResponse.json({ error: 'internal_error' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'internal_error' },
+      { status: 500, headers: HLS_PRIVATE_HEADERS },
+    );
   }
 }
 
 export async function OPTIONS(): Promise<Response> {
-  return new Response(null, { status: 204, headers: HLS_CORS_HEADERS });
+  return new Response(null, { status: 204, headers: HLS_PRIVATE_HEADERS });
 }

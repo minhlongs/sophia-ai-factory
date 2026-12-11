@@ -46,7 +46,11 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams): Pr
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
-  const { error: deleteError } = await db.from('voices').delete().eq('id', id);
+  const { error: deleteError } = await db
+    .from('voices')
+    .delete()
+    .eq('id', id)
+    .eq('tenant_id', tenantId);
 
   if (deleteError) {
     logger.warn('[Voices] Delete failed', { voiceId: id, error: String(deleteError) });

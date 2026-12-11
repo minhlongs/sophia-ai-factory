@@ -5,13 +5,20 @@
 
 import { logger } from '@/seed/utils/logger-utility';
 import { isValidTenantId } from '@/seed/auth/tenant-validation';
+import {
+  validateWebhookTimestamp,
+  type WebhookTimestampCheckResult,
+} from '@/seed/security/webhook-replay-guard';
 
 export interface TikTokWebhookEvent {
   event?: string;
+  timestamp?: string | number;
+  create_time?: number;
   data?: {
     publish_id?: string;
     video_id?: string;
     status?: string;
+    create_time?: number;
     statistics?: {
       play_count?: number;
       like_count?: number;
@@ -19,6 +26,18 @@ export interface TikTokWebhookEvent {
       share_count?: number;
     };
   };
+}
+
+/**
+ * Validate optional HMAC-authenticated TikTok payload timestamp against a ±5m window.
+ * Intentionally ignores unsigned request headers so an attacker cannot forge a fresh
+ * header around a replayed signed body.
+ */
+export function checkTikTokWebhookTimestamp(
+  payload: TikTokWebhookEvent,
+): WebhookTimestampCheckResult {
+  const rawTimestamp = payload.timestamp ?? payload.create_time ?? payload.data?.create_time;
+  return validateWebhookTimestamp(rawTimestamp);
 }
 
 export async function verifyTikTokSignature(request: Request, body: string): Promise<boolean> {

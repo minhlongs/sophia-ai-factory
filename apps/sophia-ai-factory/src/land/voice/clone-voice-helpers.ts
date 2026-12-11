@@ -4,7 +4,13 @@
  * @module land/voice/clone-voice-helpers
  */
 
-import { assertSafeAudioUrl } from '@/seed/security/assert-safe-audio-url';
+import {
+  BoundedFetchSizeError,
+  DEFAULT_FETCH_TIMEOUT_MS,
+  DEFAULT_MAX_AGGREGATE_BYTES,
+  DEFAULT_MAX_FILE_BYTES,
+  fetchSafeBoundedBlob,
+} from '@/seed/security/safe-bounded-fetch';
 
 export interface CloneVoiceInput {
   userId: string;
@@ -43,7 +49,8 @@ export class VoiceCloneConfigurationError extends Error {
 
 export const ELEVENLABS_ADD_VOICE_URL = 'https://api.elevenlabs.io/v1/voices/add';
 const MAX_SAMPLES = 25;
-const MAX_BYTES_PER_SAMPLE = 11 * 1024 * 1024; // 11MB per ElevenLabs docs
+const MAX_BYTES_PER_SAMPLE = DEFAULT_MAX_FILE_BYTES; // 11MB per ElevenLabs docs
+export const MAX_AGGREGATE_SAMPLE_BYTES = DEFAULT_MAX_AGGREGATE_BYTES; // 25MB isolate-safe cap
 const NAME_MIN = 1;
 const NAME_MAX = 80;
 
@@ -64,22 +71,44 @@ export function validateCloneInput(input: CloneVoiceInput): void {
   }
 }
 
-export async function fetchSample(url: string): Promise<{ blob: Blob; filename: string }> {
-  // SSRF guard: reject private IPs, loopback, link-local, non-http(s) schemes.
-  assertSafeAudioUrl(url);
-  const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error(`audio fetch ${url} returned ${res.status}`);
+export async function fetchSample(
+  url: string,
+  remainingAggregateBytes: number = MAX_AGGREGATE_SAMPLE_BYTES,
+): Promise<{ blob: Blob; filename: string; byteLength: number }> {
+  try {
+    const { blob, byteLength } = await fetchSafeBoundedBlob(url, {
+      maxBytes: MAX_BYTES_PER_SAMPLE,
+      remainingAggregateBytes,
+      timeoutMs: DEFAULT_FETCH_TIMEOUT_MS,
+    });
+    const filename = url.split('/').pop()?.split('?')[0] || 'sample.mp3';
+    return { blob, filename, byteLength };
+  } catch (err) {
+    if (err instanceof BoundedFetchSizeError) {
+      throw new VoiceCloneConfigurationError('SAMPLE_TOO_LARGE', err.message);
+    }
+    throw err;
   }
-  const blob = await res.blob();
-  if (blob.size > MAX_BYTES_PER_SAMPLE) {
-    throw new VoiceCloneConfigurationError(
-      'SAMPLE_TOO_LARGE',
-      `sample ${url} is ${blob.size} bytes (> ${MAX_BYTES_PER_SAMPLE})`,
-    );
+}
+
+/**
+ * Download voice samples sequentially with a shared aggregate byte budget
+ * to prevent concurrent memory spikes inside Cloudflare Workers isolates.
+ */
+export async function fetchSamplesBounded(
+  audioUrls: string[],
+  maxAggregateBytes: number = MAX_AGGREGATE_SAMPLE_BYTES,
+): Promise<Array<{ blob: Blob; filename: string }>> {
+  const samples: Array<{ blob: Blob; filename: string }> = [];
+  let remainingBytes = maxAggregateBytes;
+
+  for (const url of audioUrls) {
+    const sample = await fetchSample(url, remainingBytes);
+    remainingBytes = Math.max(0, remainingBytes - sample.byteLength);
+    samples.push({ blob: sample.blob, filename: sample.filename });
   }
-  const filename = url.split('/').pop()?.split('?')[0] || 'sample.mp3';
-  return { blob, filename };
+
+  return samples;
 }
 
 export function buildVoiceMultipartForm(

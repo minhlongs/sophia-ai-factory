@@ -10,9 +10,12 @@
 
 import { NextResponse } from 'next/server';
 import { createServerClient } from '@/seed/db/client';
+import { isOutOfOrderReplay } from '@/seed/security/webhook-replay-guard';
 import { logger } from '@/seed/utils/logger-utility';
 import {
   verifyHmac,
+  verifyYouTubeHubToken,
+  checkYouTubeWebhookTimestamp,
   ingestYouTubePerformanceEvent,
   type YouTubeWebhookPayload,
 } from './youtube-webhook-helpers';
@@ -28,6 +31,14 @@ export async function POST(request: Request): Promise<NextResponse> {
     }
 
     const payload = JSON.parse(body) as YouTubeWebhookPayload;
+    const tsCheck = checkYouTubeWebhookTimestamp(payload);
+    if (!tsCheck.ok) {
+      logger.warn('[youtube-notification] Rejected stale/invalid webhook timestamp', {
+        reason: tsCheck.reason,
+      });
+      return NextResponse.json({ error: 'Stale or invalid webhook timestamp' }, { status: 401 });
+    }
+
     const videoId = payload.videoId;
 
     if (!videoId) {
@@ -48,24 +59,41 @@ export async function POST(request: Request): Promise<NextResponse> {
       return NextResponse.json({ ok: true });
     }
 
-    const result = resultData as { id: number; tenant_id: string; metrics_json: string | null };
+    const result = resultData as {
+      id: number;
+      tenant_id: string;
+      metrics_json: string | null;
+    };
     const existing = result.metrics_json
       ? (JSON.parse(result.metrics_json) as Record<string, unknown>)
       : {};
 
+    const lastRecorded =
+      typeof existing['updated_at'] === 'number' && existing['updated_at'] > 0
+        ? existing['updated_at']
+        : null;
+    if (isOutOfOrderReplay(tsCheck.eventTimestampSec, lastRecorded)) {
+      logger.warn('[youtube-notification] Ignoring out-of-order replay event', {
+        videoId,
+        eventTimestampSec: tsCheck.eventTimestampSec,
+        lastRecorded,
+      });
+      return NextResponse.json({ ok: true, ignored: 'stale_event' });
+    }
+
+    const recordedAt = tsCheck.eventTimestampSec ?? Math.floor(Date.now() / 1000);
     const merged = {
       ...existing,
       views: Number(payload.statistics?.viewCount ?? existing['views'] ?? 0),
       likes: Number(payload.statistics?.likeCount ?? existing['likes'] ?? 0),
       comments: Number(payload.statistics?.commentCount ?? existing['comments'] ?? 0),
-      updated_at: Math.floor(Date.now() / 1000),
+      updated_at: recordedAt,
     };
 
     await db
       .from('publishing_results')
       .update({
         metrics_json: JSON.stringify(merged),
-        recorded_at: Math.floor(Date.now() / 1000),
       })
       .eq('id', result.id);
 
@@ -84,8 +112,13 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 }
 
-/** YouTube hub verification: respond with hub.challenge */
+/** YouTube hub verification: verify hub.verify_token before echoing hub.challenge */
 export async function GET(request: Request): Promise<NextResponse> {
+  const tokenCheck = verifyYouTubeHubToken(request);
+  if (!tokenCheck.ok) {
+    return NextResponse.json({ error: tokenCheck.error }, { status: tokenCheck.status });
+  }
+
   const url = new URL(request.url);
   const challenge = url.searchParams.get('hub.challenge');
   const mode = url.searchParams.get('hub.mode');

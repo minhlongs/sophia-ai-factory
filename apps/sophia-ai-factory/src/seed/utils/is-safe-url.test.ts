@@ -13,8 +13,8 @@ describe('is-safe-url', () => {
       expect(isSafeUrl('https://example.com:443')).toBe(true);
     });
 
-    it('accepts URLs with auth credentials', () => {
-      expect(isSafeUrl('https://user:pass@example.com')).toBe(true);
+    it('rejects URLs with embedded auth credentials (SSRF parser differential)', () => {
+      expect(isSafeUrl('https://user:pass@example.com')).toBe(false);
     });
   });
 
@@ -75,6 +75,32 @@ describe('is-safe-url', () => {
 
     it('rejects IPv6 localhost', () => {
       expect(isSafeUrl('https://[::1]')).toBe(false);
+    });
+
+    it('rejects IPv4-mapped IPv6 addresses (F20)', () => {
+      expect(isSafeUrl('https://[::ffff:127.0.0.1]')).toBe(false);
+      expect(isSafeUrl('https://[::FFFF:169.254.169.254]/latest/meta-data')).toBe(false);
+    });
+
+    it('rejects full 169.254.0.0/16 link-local range (F20)', () => {
+      expect(isSafeUrl('https://169.254.0.1')).toBe(false);
+      expect(isSafeUrl('https://169.254.254.254')).toBe(false);
+    });
+
+    it('rejects IPv6 ULA (fc00::/7) and link-local (fe80::/10) (F20)', () => {
+      expect(isSafeUrl('https://[fc00::1]')).toBe(false);
+      expect(isSafeUrl('https://[fd12:3456::1]')).toBe(false);
+      expect(isSafeUrl('https://[fe80::1]')).toBe(false);
+    });
+
+    it('rejects CGNAT 100.64.0.0/10 range (F20)', () => {
+      expect(isSafeUrl('https://100.64.0.1')).toBe(false);
+      expect(isSafeUrl('https://100.127.255.254')).toBe(false);
+    });
+
+    it('rejects trailing-dot FQDNs (F20)', () => {
+      expect(isSafeUrl('https://localhost.')).toBe(false);
+      expect(isSafeUrl('https://example.com.')).toBe(false);
     });
   });
 

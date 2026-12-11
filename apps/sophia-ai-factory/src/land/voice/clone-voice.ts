@@ -25,7 +25,7 @@ import {
   ELEVENLABS_ADD_VOICE_URL,
   VoiceCloneConfigurationError,
   validateCloneInput,
-  fetchSample,
+  fetchSamplesBounded,
   buildVoiceMultipartForm,
   type CloneVoiceInput,
   type CloneVoiceResult,
@@ -60,7 +60,7 @@ export async function cloneVoice(input: CloneVoiceInput): Promise<CloneVoiceResu
   }
   const source: 'user' | 'platform' = 'user';
 
-  const samples = await Promise.all(input.audioUrls.map((u) => fetchSample(u)));
+  const samples = await fetchSamplesBounded(input.audioUrls);
   const form = buildVoiceMultipartForm(input, samples);
 
   // Circuit breaker: check if ElevenLabs is available before fetch

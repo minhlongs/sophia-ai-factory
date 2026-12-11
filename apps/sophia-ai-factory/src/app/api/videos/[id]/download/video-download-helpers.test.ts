@@ -44,8 +44,8 @@ describe('video download helpers', () => {
     expect(getSigningSecret()).toBe('jwt-secret');
   });
 
-  it('uses the documented fallback when no secret environment variable is set', () => {
-    expect(getSigningSecret()).toBe('sophia-edge-download-signing-key-default');
+  it('returns null (fail-closed) when no secret environment variable is set', () => {
+    expect(getSigningSecret()).toBeNull();
   });
 
   it('replaces unsafe filename characters and caps the result at 100 characters', () => {
