@@ -33,7 +33,7 @@ export {
 export async function probeShaParity(options?: Day1ProbeOptions): Promise<CheckpointResult> {
   const start = Date.now();
   const rawLocalSha = (process.env.COMMIT_SHA || process.env.NEXT_PUBLIC_COMMIT_SHA || '').trim();
-  const baseUrl = options?.baseUrl || process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin();
+  const baseUrl = options?.baseUrl || getDefaultPublicOrigin();
 
   try {
     const { liveSha, networkReachable } = await fetchLiveSha(baseUrl, options);

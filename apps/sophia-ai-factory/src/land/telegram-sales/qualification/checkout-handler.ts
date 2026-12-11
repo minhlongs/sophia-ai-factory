@@ -87,7 +87,7 @@ export async function handleCheckoutTrigger(
           orderId,
         },
       );
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin();
+      const appUrl = getDefaultPublicOrigin();
       checkoutUrl = `${appUrl}/pricing?promo=${promoCode}&tier=${tier}`;
     }
 

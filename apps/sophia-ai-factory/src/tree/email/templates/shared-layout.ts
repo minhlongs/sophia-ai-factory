@@ -6,7 +6,7 @@ import { getDefaultPublicOrigin } from '@/seed/domain';
  */
 
 export const BRAND_COLOR = '#7c3aed';
-export const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin();
+export const BASE_URL = getDefaultPublicOrigin();
 export const SUPPORT_EMAIL = 'support@mekongmind.com';
 export const SENDER_FROM = process.env.EMAIL_FROM ?? 'Sophia AI <noreply@mekongmind.com>';
 

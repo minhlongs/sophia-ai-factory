@@ -45,7 +45,7 @@ export async function createTopupInvoice(
     const invoiceId = String(result.id);
     const invoiceUrl =
       result.invoice_url ??
-      `${process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin()}/dashboard/billing`;
+      `${getDefaultPublicOrigin()}/dashboard/billing`;
 
     const db = createServerClient();
     await db.from('pending_topups').insert({

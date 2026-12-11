@@ -49,7 +49,7 @@ export async function notifyFounderLeadQualified(lead: LeadAlertPayload): Promis
 
   try {
     const text = formatLeadQualifiedAlert(lead);
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin();
+    const appUrl = getDefaultPublicOrigin();
 
     const keyboard: InlineKeyboardMarkup = {
       inline_keyboard: [

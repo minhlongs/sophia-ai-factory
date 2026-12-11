@@ -79,7 +79,7 @@ export async function dispatchHandoverWelcomeNotification(
     locale: string
   },
 ): Promise<{ magicLink: string | null; magicLinkError?: string }> {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin()
+  const appUrl = getDefaultPublicOrigin()
   let magicLink: string | null = null
   let magicLinkError: string | undefined
 

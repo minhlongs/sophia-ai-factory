@@ -45,7 +45,7 @@ export async function sendBundleGeneratingEmail(
     return { success: true, alreadySent: true };
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin();
+  const appUrl = getDefaultPublicOrigin();
   const locale = ctx.locale?.startsWith('vi') ? ('vi' as const) : ('en' as const);
   const statusPageUrl = `${appUrl}/${locale}/dashboard/orders`;
 

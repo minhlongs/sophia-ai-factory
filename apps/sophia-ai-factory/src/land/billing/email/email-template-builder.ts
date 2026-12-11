@@ -8,7 +8,7 @@ import { TEMPLATE_COLORS, getTypeEmoji, wrapHtmlTemplate } from './email-templat
 import { buildEnglishHtmlContent, buildVietnameseHtmlContent } from './email-template-html-content'
 import { getDefaultPublicOrigin } from '@/seed/domain';
 
-const BILLING_URL = `${process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin()}/dashboard/billing`
+const BILLING_URL = `${getDefaultPublicOrigin()}/dashboard/billing`
 
 export function buildHtmlTemplate(type: EmailTemplateType, context: BillingEmailContext, language: 'en' | 'vi'): string {
   const color = TEMPLATE_COLORS[type]

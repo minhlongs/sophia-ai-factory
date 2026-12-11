@@ -7,7 +7,7 @@ import { getDefaultPublicOrigin } from '@/seed/domain';
  */
 
 const SUPPORT_EMAIL = 'support@mekongmind.com'
-const _APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin()
+const _APP_URL = getDefaultPublicOrigin()
 
 export interface RefundEmailCtx {
   userEmail: string

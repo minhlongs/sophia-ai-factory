@@ -54,7 +54,7 @@ export async function POST(request: NextRequest, { params }: RouteParams): Promi
 
   // Regenerate magic link
   const token = await createMagicLinkToken(id);
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin();
+  const baseUrl = getDefaultPublicOrigin();
   const magicLinkUrl = `${baseUrl}/vi/welcome/${token}`;
 
   const installedSops: string[] = handover.starter_sops

@@ -14,7 +14,7 @@ import { getDefaultPublicOrigin } from '@/seed/domain';
  */
 export async function probeEdgeResponsiveness(options?: Day1ProbeOptions): Promise<CheckpointResult> {
   const start = Date.now();
-  const baseUrl = options?.baseUrl || process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin();
+  const baseUrl = options?.baseUrl || getDefaultPublicOrigin();
 
   try {
     if (options?.skipNetworkCalls) {

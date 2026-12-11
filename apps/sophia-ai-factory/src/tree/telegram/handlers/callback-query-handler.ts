@@ -33,7 +33,7 @@ export async function handleCallbackQuery(
       break
 
     case 'subscribe': {
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin()
+      const appUrl = getDefaultPublicOrigin()
       const checkoutUrl = `${appUrl}/api/checkout?tier=${value}&telegram_chat_id=${chatId}`
       await sendMessageWithKeyboard(
         chatId,

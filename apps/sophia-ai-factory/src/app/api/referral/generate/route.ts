@@ -40,7 +40,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       .single();
 
     if (existing) {
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin();
+      const baseUrl = getDefaultPublicOrigin();
       return NextResponse.json({
         code: existing.code,
         shareUrl: `${baseUrl}/signup?ref=${existing.code}`,
@@ -94,7 +94,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       );
     }
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin();
+    const baseUrl = getDefaultPublicOrigin();
     return NextResponse.json(
       {
         code: created.code,

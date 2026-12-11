@@ -58,7 +58,7 @@ export async function sendTrialEndedEmail(email: string): Promise<void> {
   if (!email) return;
   const configured = await isCloudflareEmailConfigured();
   if (!configured) return;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin();
+  const appUrl = getDefaultPublicOrigin();
   try {
     const res = await sendCloudflareEmail({
       from: 'Sophia AI <noreply@mekongmind.com>',
@@ -98,7 +98,7 @@ export async function sendTrialWarningEmail(email: string, daysLeft: number): Pr
   if (!email) return;
   const configured = await isCloudflareEmailConfigured();
   if (!configured) return;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin();
+  const appUrl = getDefaultPublicOrigin();
   try {
     const res = await sendCloudflareEmail({
       from: 'Sophia AI <noreply@mekongmind.com>',

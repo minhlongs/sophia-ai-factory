@@ -64,6 +64,6 @@ export async function getSopAffiliateLink(
 }
 
 export function buildSopReferralUrl(code: string): string {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin();
+  const appUrl = getDefaultPublicOrigin();
   return `${appUrl}/ref/${code}`;
 }

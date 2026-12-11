@@ -63,7 +63,7 @@ export async function insertCampaignWithOffer(
     if (attempt === 2) logger.warn('affiliate_offer_insert_failed_all_attempts', { campaignId });
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin();
+  const appUrl = getDefaultPublicOrigin();
   const shortUrl = shortCode ? `${appUrl}/r/${shortCode}` : '';
 
   try {

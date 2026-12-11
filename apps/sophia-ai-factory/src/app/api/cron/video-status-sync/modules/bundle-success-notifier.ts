@@ -14,7 +14,7 @@ export async function handleBundleSuccessNotification(
 
   try {
     const videoUrl = r2Key
-      ? `${process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin()}/dashboard/videos`
+      ? `${getDefaultPublicOrigin()}/dashboard/videos`
       : (videoStatusUrl ?? undefined);
     const clientDb = createServerClient();
     const { data: purchaseData } = await clientDb

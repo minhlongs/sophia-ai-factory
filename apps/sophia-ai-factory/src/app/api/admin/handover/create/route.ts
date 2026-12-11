@@ -87,7 +87,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   // Generate magic link + handover doc
   const token = await createMagicLinkToken(handoverId);
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin();
+  const baseUrl = getDefaultPublicOrigin();
   const magicLinkUrl = `${baseUrl}/${body.locale}/welcome/${token}`;
 
   const docMarkdown = generateHandoverDoc({

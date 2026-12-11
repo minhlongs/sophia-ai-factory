@@ -9,7 +9,7 @@ import { getDefaultPublicOrigin } from '@/seed/domain';
 const BRAND_COLOR = '#6750A4';
 
 function getBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_APP_URL ?? getDefaultPublicOrigin();
+  return getDefaultPublicOrigin();
 }
 
 function footer(): string {

@@ -43,7 +43,7 @@ export async function loadAffiliateOfferStep(step: Step, campaignId: string): Pr
         .single();
       const row = data as AffiliateOfferSelectedRow | null;
       if (!row) return null;
-      const shortUrl = `${process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin()}/r/${row.short_code}`;
+      const shortUrl = `${getDefaultPublicOrigin()}/r/${row.short_code}`;
       const explicitCategory =
         typeof row.category === 'string' && row.category.trim().length > 0
           ? row.category.trim()

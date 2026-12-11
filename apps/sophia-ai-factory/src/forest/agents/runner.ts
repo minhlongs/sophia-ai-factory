@@ -69,7 +69,7 @@ export async function runAgent(taskId: string, orgId: string, userTier: string):
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${openRouterKey}`,
-        'HTTP-Referer': process.env.APP_URL || getDefaultPublicOrigin(),
+        'HTTP-Referer': getDefaultPublicOrigin(),
         'X-Title': 'Sophia AI Factory',
       },
       body: JSON.stringify({ model, messages, temperature, stream: false }),
