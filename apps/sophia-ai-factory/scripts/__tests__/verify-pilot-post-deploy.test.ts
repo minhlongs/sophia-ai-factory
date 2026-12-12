@@ -115,6 +115,7 @@ function createPostDeployFetch({
                 { name: '0525_publishing_jobs_execution_ownership.sql' },
                 { name: '0526_publishing_jobs_dispatch_generation.sql' },
                 { name: '0527_conversion_events_video_attribution.sql' },
+                { name: '0528_create_dunning_settings.sql' },
               ],
             },
           ],
