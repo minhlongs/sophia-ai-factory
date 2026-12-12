@@ -17,6 +17,12 @@ export async function dispatchPayOsMethod(input: MethodDispatcherInput): Promise
   const orderId = `sophia_${userId}_${Date.now()}`;
   try {
     if (!isPayOsEnabled()) return NextResponse.json({ error: 'PayOS not currently available' }, { status: 503 });
+    if (typeof input.finalAmountCents === 'number' && input.finalAmountCents > 0) {
+      return NextResponse.json(
+        { error: 'Partial promo discounts are currently supported on NOWPayments checkout only' },
+        { status: 400 },
+      );
+    }
     const result = await createPayOsInvoice({ tier, period, userId, orderId, customerEmail });
     const pricing = getPayOsTierConfig(tier, period);
     await writeOrder({ order_id: orderId, user_id: userId, tier, period: period || 'monthly', payment_method: 'payos', amount_usd_cents: Math.round(pricing.usdAmount * 100), amount_vnd: pricing.vndAmount, promo_code: promoCode, customer_email: customerEmail, invoice_url: result.checkoutUrl, provider_payment_id: result.paymentLinkId, provider_order_code: result.orderCode });

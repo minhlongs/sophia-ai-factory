@@ -146,7 +146,7 @@ function buildM08Tiers(locale: M08Locale): M08TierCard[] {
         ],
       ),
       ctaLabel: t('Chọn gói Starter', 'Start with Starter'),
-      ctaHref: '/register?tier=BASIC',
+      ctaHref: '/checkout?tier=BASIC',
     },
     {
       id: 'PREMIUM',
@@ -179,7 +179,7 @@ function buildM08Tiers(locale: M08Locale): M08TierCard[] {
         ],
       ),
       ctaLabel: t('Chọn gói Growth', 'Choose Growth'),
-      ctaHref: '/register?tier=PREMIUM',
+      ctaHref: '/checkout?tier=PREMIUM',
     },
     {
       id: 'ENTERPRISE',
@@ -211,7 +211,7 @@ function buildM08Tiers(locale: M08Locale): M08TierCard[] {
         ],
       ),
       ctaLabel: t('Chọn gói Premium', 'Choose Premium'),
-      ctaHref: '/register?tier=ENTERPRISE',
+      ctaHref: '/checkout?tier=ENTERPRISE',
     },
     {
       id: 'MASTER',
@@ -242,8 +242,8 @@ function buildM08Tiers(locale: M08Locale): M08TierCard[] {
           'Full API, webhooks & early feature access',
         ],
       ),
-      ctaLabel: t('Liên hệ gói Master', 'Contact for Master'),
-      ctaHref: '/contact?tier=MASTER',
+      ctaLabel: t('Chọn gói Master', 'Choose Master'),
+      ctaHref: '/checkout?tier=MASTER',
     },
   ];
 }

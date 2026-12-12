@@ -65,8 +65,9 @@ export async function createCheckout(input: CreateCheckoutInput): Promise<{
 
   const orderId = input.orderId || `sophia_${input.userId}_${Date.now()}`;
   const appUrl = getDefaultPublicOrigin();
+  const localePrefix = input.locale === 'en' ? '/en' : '/vi';
 
-  let successUrl = `${appUrl}/payment-success?tier=${input.tierId}&order_id=${orderId}`;
+  let successUrl = `${appUrl}${localePrefix}/payment-success?tier=${input.tierId}&order_id=${orderId}`;
   if (input.customerEmail) {
     successUrl += `&email=${encodeURIComponent(input.customerEmail)}`;
   }
@@ -76,8 +77,9 @@ export async function createCheckout(input: CreateCheckoutInput): Promise<{
     priceCurrency: config.currency,
     orderId,
     orderDescription: `${config.name}${isYearly ? ' (Annual)' : ''}`,
+    ipnCallbackUrl: `${appUrl}/api/webhooks/nowpayments`,
     successUrl,
-    cancelUrl: `${appUrl}/pricing`,
+    cancelUrl: `${appUrl}${localePrefix}/pricing`,
   });
 
   if (!result.invoice_url) {
@@ -102,8 +104,9 @@ export async function createOneTimeCheckout(input: CreateOneTimeCheckoutInput): 
 
   const orderId = input.orderId || `sophia_${input.userId}_${Date.now()}`;
   const appUrl = getDefaultPublicOrigin();
+  const localePrefix = input.locale === 'en' ? '/en' : '/vi';
 
-  let successUrl = `${appUrl}/payment-success?sku=${input.skuId}&order_id=${orderId}`;
+  let successUrl = `${appUrl}${localePrefix}/payment-success?sku=${input.skuId}&order_id=${orderId}`;
   if (input.customerEmail) {
     successUrl += `&email=${encodeURIComponent(input.customerEmail)}`;
   }
@@ -113,8 +116,9 @@ export async function createOneTimeCheckout(input: CreateOneTimeCheckoutInput): 
     priceCurrency: 'USD',
     orderId,
     orderDescription: sku.label_en,
+    ipnCallbackUrl: `${appUrl}/api/webhooks/nowpayments`,
     successUrl,
-    cancelUrl: `${appUrl}/pricing`,
+    cancelUrl: `${appUrl}${localePrefix}/pricing`,
   });
 
   if (!result.invoice_url) {

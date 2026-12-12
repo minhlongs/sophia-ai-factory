@@ -39,6 +39,7 @@ export const checkoutSchema = z.object({
   paymentMethod: z.enum(["nowpayments", "payos", "offline", "cash"]).default("nowpayments"),
   promoCode: z.string().min(3).max(40).optional(),
   customerEmail: z.string().email().optional(),
+  locale: z.enum(["vi", "en"]).optional(),
 });
 
 export const integrationSchema = z.object({

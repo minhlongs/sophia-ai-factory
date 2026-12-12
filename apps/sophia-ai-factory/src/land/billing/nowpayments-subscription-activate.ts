@@ -13,6 +13,7 @@ import { wouldDowngradeTier } from './nowpayments-ipn-utils'
 import {
   buildSubscriptionUpdateStatements,
   createNewOrgAndSubscription,
+  safelyResetDunningState,
 } from './nowpayments-subscription-statements'
 
 export async function activateSubscriptionForOrg(
@@ -74,6 +75,7 @@ async function processExistingOrgSubscription(
       userId
     )
     await d1.batch(stmts)
+    await safelyResetDunningState(d1, userId, now)
   } catch (batchErr) {
     logger.error('[NOWPayments] D1 batch failed — throwing for retry', batchErr instanceof Error ? batchErr : undefined)
     throw batchErr

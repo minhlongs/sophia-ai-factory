@@ -44,6 +44,7 @@ export async function initiateCheckoutRequest({
     tier: selectedTier,
     period: effectivePeriod,
     paymentMethod,
+    locale: locale === 'en' ? 'en' : 'vi',
   };
 
   if (trimmedCoupon) {

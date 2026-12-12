@@ -4,7 +4,10 @@ import type { D1Database, D1PreparedStatement } from '@cloudflare/workers-types'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Tier } from '@/seed/types';
 import type { NowPaymentsIpnPayload } from '../nowpayments-ipn-handlers';
-import { buildSubscriptionUpdateStatements } from '../nowpayments-subscription-statements';
+import {
+  buildSubscriptionUpdateStatements,
+  safelyResetDunningState,
+} from '../nowpayments-subscription-statements';
 
 type BoundStatement = { sql: string; values: Array<string | number | null> };
 
@@ -90,5 +93,60 @@ describe('NOWPayments subscription pending-order completion SQL', () => {
 
     expect(row).toMatchObject({ status: 'completed', payment_id: 'payment-2' });
     expect(row.completed_at).not.toBe('2000-01-01T00:00:00.000Z');
+  });
+
+  it('updates subscriptions.tier and user_profiles.subscription_tier and excludes dunning_settings from atomic batch', () => {
+    prepared.length = 0;
+    const payload: NowPaymentsIpnPayload = {
+      payment_id: 'pay-premium-1',
+      payment_status: 'finished',
+      price_amount: 399,
+      price_currency: 'usd',
+      order_id: 'sophia_user-1_123',
+    };
+    buildSubscriptionUpdateStatements(
+      { plan: 'basic', status: 'active' },
+      false,
+      'org-1',
+      'PREMIUM' as Tier,
+      '2026-11-19T00:00:00.000Z',
+      '2026-10-19T00:00:00.000Z',
+      payload,
+      d1,
+      'monthly',
+      null,
+      'user-1',
+    );
+
+    const subStmt = prepared.find(({ sql }) => sql.includes('UPDATE subscriptions'));
+    expect(subStmt?.sql).toContain('tier=?');
+    expect(subStmt?.values.slice(0, 3)).toEqual(['premium', 'PREMIUM', 'active']);
+
+    const profileStmt = prepared.find(({ sql }) => sql.includes('UPDATE user_profiles'));
+    expect(profileStmt?.sql).toContain('subscription_tier=?');
+    expect(profileStmt?.values).toEqual(['PREMIUM', 'user-1']);
+
+    const dunningStmt = prepared.find(({ sql }) => sql.includes('dunning_settings'));
+    expect(dunningStmt).toBeUndefined();
+  });
+
+  it('safelyResetDunningState catches missing dunning_settings table without throwing', async () => {
+    const failingD1 = {
+      prepare() {
+        return {
+          bind() {
+            return {
+              run: async () => {
+                throw new Error('SQLITE_ERROR: no such table: dunning_settings');
+              },
+            };
+          },
+        };
+      },
+    } as unknown as D1Database;
+
+    await expect(
+      safelyResetDunningState(failingD1, 'user-1', '2026-10-19T00:00:00.000Z'),
+    ).resolves.toBeUndefined();
   });
 });
