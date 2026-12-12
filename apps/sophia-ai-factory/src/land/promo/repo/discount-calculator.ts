@@ -97,3 +97,12 @@ export async function finalizeRedemption(
     .bind(redemptionId, paymentId, handoverId ?? null)
     .run();
 }
+
+export async function revertReservedRedemption(redemptionId: string): Promise<void> {
+  const db = await getD1();
+  if (!db) return;
+  await db
+    .prepare("UPDATE promo_code_redemptions SET status = 'reverted' WHERE id = ?1 AND status = 'reserved'")
+    .bind(redemptionId)
+    .run();
+}

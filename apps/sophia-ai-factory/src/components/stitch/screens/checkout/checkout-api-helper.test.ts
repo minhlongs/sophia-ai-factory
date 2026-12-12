@@ -49,6 +49,7 @@ describe('initiateCheckoutRequest', () => {
       tier: 'PREMIUM',
       period: 'monthly',
       paymentMethod: 'nowpayments',
+      locale: 'vi',
       promoCode: 'SAVE10',
     });
     expect(params.onUpdateCheckoutData).toHaveBeenNthCalledWith(1, {
@@ -84,6 +85,7 @@ describe('initiateCheckoutRequest', () => {
       tier: 'PREMIUM',
       period: 'monthly',
       paymentMethod: 'nowpayments',
+      locale: 'vi',
     });
     expect(params.onUpdateCheckoutData).toHaveBeenNthCalledWith(1, expect.objectContaining({ couponCode: undefined }));
     expect(params.onUpdateCheckoutData).toHaveBeenNthCalledWith(2, expect.objectContaining({

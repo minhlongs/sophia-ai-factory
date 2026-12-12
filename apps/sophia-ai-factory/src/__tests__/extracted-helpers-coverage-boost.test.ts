@@ -45,7 +45,7 @@ describe('extracted-helpers-coverage-boost', () => {
       });
       expect(response.status).toBe(400);
     });
-    it('handles nowpayments method with successful checkout generation and fallback', async () => {
+    it('handles nowpayments method with successful checkout generation and fails closed on SDK error', async () => {
       const res = await dispatchPaymentMethod({
         paymentMethod: 'nowpayments',
         tier: 'BASIC',
@@ -64,19 +64,19 @@ describe('extracted-helpers-coverage-boost', () => {
         userId: 'usr-2',
         period: 'one_time' as never,
       });
-      expect(resFallback.status).toBe(200);
+      expect(resFallback.status).toBe(502);
     });
 
-    it('returns 500 when writeOrder rejects and dispatches payos/offline/unknown', async () => {
+    it('returns 502 when writeOrder rejects and dispatches payos/offline/unknown', async () => {
       const { writeOrder } = await import('@/land/orders/pending-order-repo');
       vi.mocked(writeOrder).mockRejectedValueOnce(new Error('D1 insert failed'));
-      const res500 = await dispatchPaymentMethod({
+      const res502 = await dispatchPaymentMethod({
         paymentMethod: 'nowpayments',
         tier: 'BASIC',
         userId: 'usr-fail',
         period: 'monthly',
       });
-      expect(res500.status).toBe(500);
+      expect(res502.status).toBe(502);
 
       expect((await dispatchPaymentMethod({ paymentMethod: 'payos', tier: 'BASIC', userId: 'u3', period: 'monthly' })).status).toBe(200);
       expect((await dispatchPaymentMethod({ paymentMethod: 'cash', tier: 'ENTERPRISE', userId: 'u4', period: 'yearly' })).status).toBe(200);

@@ -6,6 +6,7 @@
 
 import type { Tier } from '@/seed/types'
 import type { D1Database } from '@cloudflare/workers-types'
+import { invalidateUserTierCacheAsync } from '@/seed/db/get-user-tier'
 import type { NowPaymentsIpnPayload } from '../nowpayments-ipn-handlers'
 import { getDb } from '../nowpayments-ipn-db'
 import {
@@ -44,6 +45,7 @@ export async function runPostActivationWorkflow(
   await safelyTriggerOnboardingVideo(tier, userId, db, ipn)
   await safelyTriggerAutoHandover(userId, tier, ipn, db, d1)
   await invalidateLicenseCache(userId, d1)
+  await invalidateUserTierCacheAsync(userId)
   await safelySendReceiptEmail(userId, tier, billingPeriod, ipn, db)
   await safelyEnqueueWelcomeEmail(userId, tier, ipn, db, d1)
   await safelyCreditReferralReward(userId, tier, ipn, db, d1)

@@ -38,9 +38,12 @@ vi.mock('@/tree/clients/nowpayments-client', () => ({
     ENTERPRISE: { tier: 'ENTERPRISE', invoiceId: '333', price: 799, currency: 'USD', name: 'Premium' },
     MASTER: { tier: 'MASTER', invoiceId: '444', price: 4999, currency: 'USD', name: 'Master' },
   },
-  createInvoiceUrl: vi.fn(
-    (tier: string, userId: string) =>
-      `https://nowpayments.io/payment?iid=TEST_${tier}&order_id=sophia_${userId}_123`
+  createCheckout: vi.fn(
+    async ({ tierId, userId }: { tierId: string; userId: string }) => ({
+      invoiceUrl: `https://nowpayments.io/payment?iid=TEST_${tierId}&order_id=sophia_${userId}_123`,
+      orderId: `sophia_${userId}_123`,
+      invoiceId: `TEST_${tierId}`,
+    })
   ),
 }));
 
@@ -62,12 +65,13 @@ vi.mock('@/land/orders/pending-order-repo', () => ({
 import { AuthSystemError } from '@/seed/auth/better-auth-session';
 import { GET, POST } from './route';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
-import { createInvoiceUrl } from '@/tree/clients/nowpayments-client';
-import { findActivePendingOrder } from '@/land/orders/pending-order-repo';
+import { createCheckout } from '@/tree/clients/nowpayments-client';
+import { findActivePendingOrder, writeOrder } from '@/land/orders/pending-order-repo';
 
 const mockGetUser = vi.mocked(getCurrentUserFromHeaders);
-const mockCreateInvoiceUrl = vi.mocked(createInvoiceUrl);
+const mockCreateCheckout = vi.mocked(createCheckout);
 const mockFindActivePendingOrder = vi.mocked(findActivePendingOrder);
+const mockWriteOrder = vi.mocked(writeOrder);
 
 const APP_URL = 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
 
@@ -99,13 +103,20 @@ describe('GET /api/checkout', () => {
     process.env.NEXT_PUBLIC_APP_URL = APP_URL;
   });
 
-  it('BASIC tier + authed → redirect to NOWPayments invoice URL', async () => {
+  it('BASIC tier + authed → persists pending_order and redirects to NOWPayments invoice URL', async () => {
     mockGetUser.mockResolvedValue({ id: 'user-1', email: 'a@b.com' });
     const res = await GET(makeGetRequest('BASIC'));
     expect(res.status).toBeGreaterThanOrEqual(300);
     expect(res.status).toBeLessThan(400);
     expect(res.headers.get('location')).toContain('nowpayments.io/payment');
-    expect(mockCreateInvoiceUrl).toHaveBeenCalledWith('BASIC', 'user-1');
+    expect(mockCreateCheckout).toHaveBeenCalledWith(expect.objectContaining({ tierId: 'BASIC', userId: 'user-1' }));
+    expect(mockWriteOrder).toHaveBeenCalledWith(expect.objectContaining({
+      order_id: 'sophia_user-1_123',
+      user_id: 'user-1',
+      tier: 'BASIC',
+      period: 'monthly',
+      payment_method: 'nowpayments',
+    }));
   });
 
   it('PREMIUM tier + authed → redirect to NOWPayments invoice URL', async () => {
@@ -113,7 +124,7 @@ describe('GET /api/checkout', () => {
     const res = await GET(makeGetRequest('PREMIUM'));
     expect(res.status).toBeGreaterThanOrEqual(300);
     expect(res.status).toBeLessThan(400);
-    expect(mockCreateInvoiceUrl).toHaveBeenCalledWith('PREMIUM', 'user-2');
+    expect(mockCreateCheckout).toHaveBeenCalledWith(expect.objectContaining({ tierId: 'PREMIUM', userId: 'user-2' }));
   });
 
   it('ENTERPRISE tier + authed → redirect to NOWPayments invoice URL', async () => {
@@ -121,7 +132,7 @@ describe('GET /api/checkout', () => {
     const res = await GET(makeGetRequest('ENTERPRISE'));
     expect(res.status).toBeGreaterThanOrEqual(300);
     expect(res.status).toBeLessThan(400);
-    expect(mockCreateInvoiceUrl).toHaveBeenCalledWith('ENTERPRISE', 'user-3');
+    expect(mockCreateCheckout).toHaveBeenCalledWith(expect.objectContaining({ tierId: 'ENTERPRISE', userId: 'user-3' }));
   });
 
   it('MASTER tier + authed → redirect to NOWPayments invoice URL', async () => {
@@ -129,7 +140,7 @@ describe('GET /api/checkout', () => {
     const res = await GET(makeGetRequest('MASTER'));
     expect(res.status).toBeGreaterThanOrEqual(300);
     expect(res.status).toBeLessThan(400);
-    expect(mockCreateInvoiceUrl).toHaveBeenCalledWith('MASTER', 'user-4');
+    expect(mockCreateCheckout).toHaveBeenCalledWith(expect.objectContaining({ tierId: 'MASTER', userId: 'user-4' }));
   });
 
   it('STARTER alias + authed → maps to BASIC and redirects', async () => {
@@ -137,7 +148,7 @@ describe('GET /api/checkout', () => {
     const res = await GET(makeGetRequest('STARTER'));
     expect(res.status).toBeGreaterThanOrEqual(300);
     expect(res.status).toBeLessThan(400);
-    expect(mockCreateInvoiceUrl).toHaveBeenCalledWith('BASIC', 'user-5');
+    expect(mockCreateCheckout).toHaveBeenCalledWith(expect.objectContaining({ tierId: 'BASIC', userId: 'user-5' }));
   });
 
   it('GROWTH alias + authed → maps to PREMIUM and redirects', async () => {
@@ -145,18 +156,19 @@ describe('GET /api/checkout', () => {
     const res = await GET(makeGetRequest('GROWTH'));
     expect(res.status).toBeGreaterThanOrEqual(300);
     expect(res.status).toBeLessThan(400);
-    expect(mockCreateInvoiceUrl).toHaveBeenCalledWith('PREMIUM', 'user-6');
+    expect(mockCreateCheckout).toHaveBeenCalledWith(expect.objectContaining({ tierId: 'PREMIUM', userId: 'user-6' }));
   });
 
-  it('anonymous user → redirects to /login with redirect param', async () => {
+  it('anonymous user → redirects to /login with safe checkout next param', async () => {
     mockGetUser.mockResolvedValue(null);
     const res = await GET(makeGetRequest('BASIC'));
     expect(res.status).toBeGreaterThanOrEqual(300);
     expect(res.status).toBeLessThan(400);
     const location = res.headers.get('location') ?? '';
     expect(location).toContain('/login');
-    expect(location).toContain('redirect=');
-    expect(mockCreateInvoiceUrl).not.toHaveBeenCalled();
+    expect(location).toContain('next=');
+    expect(location).toContain(encodeURIComponent('/checkout?tier=BASIC'));
+    expect(mockCreateCheckout).not.toHaveBeenCalled();
   });
 
   it('invalid tier → redirects to /pricing', async () => {
@@ -165,7 +177,7 @@ describe('GET /api/checkout', () => {
     expect(res.status).toBeGreaterThanOrEqual(300);
     expect(res.status).toBeLessThan(400);
     expect(res.headers.get('location')).toContain('/pricing');
-    expect(mockCreateInvoiceUrl).not.toHaveBeenCalled();
+    expect(mockCreateCheckout).not.toHaveBeenCalled();
   });
 
   it('missing tier param → redirects to /pricing', async () => {
@@ -185,11 +197,23 @@ describe('POST /api/checkout', () => {
 
   it('valid tier + authed → returns { url }', async () => {
     mockGetUser.mockResolvedValue({ id: 'user-9', email: 'i@b.com' });
-    mockCreateInvoiceUrl.mockReturnValue('https://nowpayments.io/payment?iid=111');
-    const res = await POST(makePostRequest({ tier: 'BASIC' }));
+    mockCreateCheckout.mockResolvedValue({
+      invoiceUrl: 'https://nowpayments.io/payment?iid=111',
+      orderId: 'sophia_user-9_123',
+      invoiceId: '111',
+    });
+    const res = await POST(makePostRequest({ tier: 'BASIC', locale: 'en' }));
     expect(res.status).toBe(200);
     const body = (await res.json()) as { url: string };
     expect(body.url).toContain('nowpayments.io');
+    expect(mockCreateCheckout).toHaveBeenCalledWith(expect.objectContaining({ tierId: 'BASIC', locale: 'en' }));
+  });
+
+  it('valid tier + authed + SDK failure → returns 502 instead of falling back to stale static invoice', async () => {
+    mockGetUser.mockResolvedValue({ id: 'user-9', email: 'i@b.com' });
+    mockCreateCheckout.mockRejectedValueOnce(new Error('NOWPayments API 503'));
+    const res = await POST(makePostRequest({ tier: 'PREMIUM', period: 'yearly' }));
+    expect(res.status).toBe(502);
   });
 
   it('valid tier + authed + existing pending order → returns existing pending order URL (deduped)', async () => {
@@ -216,7 +240,7 @@ describe('POST /api/checkout', () => {
     expect(body.url).toBe('https://nowpayments.io/payment?iid=existing_111');
     expect(body.orderId).toBe('sophia_user-9_existing');
     expect(body.deduped).toBe(true);
-    expect(mockCreateInvoiceUrl).not.toHaveBeenCalled();
+    expect(mockCreateCheckout).not.toHaveBeenCalled();
   });
 
   it('unauthenticated → 401 with error message', async () => {

@@ -47,19 +47,33 @@ export async function tryReusePendingOrder(params: {
   return null;
 }
 
-export async function tryHandleFreePromoOrder(params: {
+export interface CheckoutPromoOutcome {
+  freeOrderResponse: NextResponse | null;
+  discountedAmountCents?: number;
+  redemptionId?: string;
+}
+
+export async function resolveCheckoutPromo(params: {
   userId: string;
   tier: Tier;
   period: PendingOrderPeriod;
   promoCode?: string;
   customerEmail?: string;
-}): Promise<NextResponse | null> {
-  if (params.period === 'pilot_14d') return NextResponse.json({ error: 'Pilot checkout requires offline payment and agreement acceptance' }, { status: 400 });
+}): Promise<CheckoutPromoOutcome> {
+  if (params.period === 'pilot_14d') {
+    return {
+      freeOrderResponse: NextResponse.json(
+        { error: 'Pilot checkout requires offline payment and agreement acceptance' },
+        { status: 400 },
+      ),
+    };
+  }
   const { userId, tier, period, promoCode, customerEmail } = params;
-  const { promoDiscountCents, promoTrialDays, calc, validation } = await processPromoReservation({
+  const { promoDiscountCents, promoTrialDays, calc, validation, redemptionId } = await processPromoReservation({
     promoCode,
     userId,
     tier,
+    period,
   });
 
   if (promoCode && validation?.valid && calc.isFreeOrder && validation.discountType === 'free_full') {
@@ -74,21 +88,41 @@ export async function tryHandleFreePromoOrder(params: {
         promoDiscountCents,
         promoTrialDays,
       });
-      return NextResponse.json({
-        status: 'free_order_completed',
-        orderId: freeResult.freeOrderId,
-        handoverId: freeResult.handoverId,
-        magicLink: freeResult.magicLink,
-      });
+      return {
+        freeOrderResponse: NextResponse.json({
+          status: 'free_order_completed',
+          orderId: freeResult.freeOrderId,
+          handoverId: freeResult.handoverId,
+          magicLink: freeResult.magicLink,
+        }),
+      };
     } catch (freeErr) {
       const msg = freeErr instanceof Error ? freeErr.message : String(freeErr);
       logger.error('[Checkout/FREE] Handover failed', new Error(msg), { userId, tier, promoCode });
-      return NextResponse.json(
-        { error: `FREE order activation failed: ${msg}` },
-        { status: 500 }
-      );
+      return {
+        freeOrderResponse: NextResponse.json(
+          { error: `FREE order activation failed: ${msg}` },
+          { status: 500 },
+        ),
+      };
     }
   }
 
-  return null;
+  const discountedAmountCents =
+    promoCode && validation?.valid && !calc.isFreeOrder && calc.discountCents > 0 && calc.finalAmountCents > 0
+      ? calc.finalAmountCents
+      : undefined;
+
+  return { freeOrderResponse: null, discountedAmountCents, redemptionId };
+}
+
+export async function tryHandleFreePromoOrder(params: {
+  userId: string;
+  tier: Tier;
+  period: PendingOrderPeriod;
+  promoCode?: string;
+  customerEmail?: string;
+}): Promise<NextResponse | null> {
+  const { freeOrderResponse } = await resolveCheckoutPromo(params);
+  return freeOrderResponse;
 }

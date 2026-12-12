@@ -13,16 +13,19 @@ export interface PromoReservationResult {
   promoTrialDays: number;
   calc: DiscountCalcResult;
   validation?: Awaited<ReturnType<typeof validatePromoCode>> | null;
+  redemptionId?: string;
 }
 
 export async function processPromoReservation(params: {
   promoCode?: string;
   userId: string;
   tier: Tier;
+  period?: string;
 }): Promise<PromoReservationResult> {
-  const { promoCode, userId, tier } = params;
+  const { promoCode, userId, tier, period } = params;
   let promoDiscountCents = 0;
   let promoTrialDays = 0;
+  let redemptionId: string | undefined;
   let validation: Awaited<ReturnType<typeof validatePromoCode>> | null = null;
   let calc: DiscountCalcResult = { isFreeOrder: false, discountCents: 0, trialDays: 0, finalAmountCents: 0 };
 
@@ -31,7 +34,11 @@ export async function processPromoReservation(params: {
       validation = await validatePromoCode(promoCode, { userId, tier });
       if (validation.valid) {
         const tierConfig = UNIFIED_TIERS[tier];
-        const baseCents = tierConfig ? tierConfig.price * 100 : 0;
+        const basePriceUsd =
+          tierConfig && period === 'yearly' && tierConfig.yearlyPrice > 0
+            ? tierConfig.yearlyPrice
+            : tierConfig?.price ?? 0;
+        const baseCents = basePriceUsd * 100;
         calc = calculateDiscount({
           discountType: validation.discountType,
           discountValue: validation.discountValue,
@@ -40,7 +47,7 @@ export async function processPromoReservation(params: {
         promoDiscountCents = calc.discountCents;
         promoTrialDays = calc.trialDays;
 
-        await recordRedemption({
+        const redemption = await recordRedemption({
           promoCodeId: validation.codeId,
           promoCode,
           userId,
@@ -49,6 +56,7 @@ export async function processPromoReservation(params: {
           trialDaysGranted: promoTrialDays,
           status: 'reserved',
         });
+        redemptionId = redemption?.id;
 
         logger.info('[Checkout] Promo reserved', {
           promoCode,
@@ -72,5 +80,5 @@ export async function processPromoReservation(params: {
     }
   }
 
-  return { promoDiscountCents, promoTrialDays, calc, validation };
+  return { promoDiscountCents, promoTrialDays, calc, validation, redemptionId };
 }

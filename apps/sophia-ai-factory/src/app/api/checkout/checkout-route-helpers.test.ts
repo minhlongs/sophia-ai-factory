@@ -16,7 +16,7 @@ vi.mock('./modules', () => ({
 }));
 
 import { findActivePendingOrder } from '@/land/orders/pending-order-repo';
-import { tryHandleFreePromoOrder, tryReusePendingOrder } from './checkout-route-helpers';
+import { resolveCheckoutPromo, tryHandleFreePromoOrder, tryReusePendingOrder } from './checkout-route-helpers';
 
 const mockFindPending = vi.mocked(findActivePendingOrder);
 
@@ -92,7 +92,7 @@ describe('checkout route helpers', () => {
         magicLink: 'https://example.test/handover',
       });
       expect(mocks.processPromoReservation).toHaveBeenCalledWith({
-        promoCode: 'FREE100', userId: 'user-1', tier: 'BASIC',
+        promoCode: 'FREE100', userId: 'user-1', tier: 'BASIC', period: 'monthly',
       });
       expect(mocks.executeFreeOrderHandover).toHaveBeenCalledWith(expect.objectContaining({
         userId: 'user-1', tier: 'BASIC', period: 'monthly', promoCode: 'FREE100',
@@ -127,6 +127,24 @@ describe('checkout route helpers', () => {
       mocks.processPromoReservation.mockRejectedValue(new Error('promo service unavailable'));
 
       await expect(tryHandleFreePromoOrder(params)).rejects.toThrow('promo service unavailable');
+    });
+
+    it('returns discountedAmountCents for partial-discount promos', async () => {
+      mocks.processPromoReservation.mockResolvedValue({
+        promoDiscountCents: 4_000,
+        promoTrialDays: 0,
+        calc: { isFreeOrder: false, discountCents: 4_000, trialDays: 0, finalAmountCents: 15_900 },
+        validation: { valid: true, discountType: 'percent_off' },
+      });
+
+      const outcome = await resolveCheckoutPromo({
+        ...params,
+        promoCode: 'SAVE20',
+      });
+
+      expect(outcome.freeOrderResponse).toBeNull();
+      expect(outcome.discountedAmountCents).toBe(15_900);
+      expect(mocks.executeFreeOrderHandover).not.toHaveBeenCalled();
     });
   });
 });

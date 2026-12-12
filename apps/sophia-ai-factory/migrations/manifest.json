@@ -3821,6 +3821,72 @@
           "idx_affiliate_conv_video_id"
         ]
       }
+    },
+    {
+      "filename": "0528_create_dunning_settings.sql",
+      "sha256": "3a1a09da9540145f9578e3b6f5f54ef84a8a121e9bae83d6868eaf41fdda2f6a",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "dunning_settings",
+          "dunning_attempts"
+        ],
+        "columns": [
+          {
+            "table": "dunning_settings",
+            "column": "user_id"
+          },
+          {
+            "table": "dunning_settings",
+            "column": "dunning_state"
+          },
+          {
+            "table": "dunning_settings",
+            "column": "dunning_state_changed_at"
+          },
+          {
+            "table": "dunning_attempts",
+            "column": "user_id"
+          }
+        ],
+        "indexes": [
+          "idx_dunning_settings_user_id",
+          "idx_dunning_attempts_user_id"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "dunning_settings",
+          "dunning_attempts"
+        ],
+        "columns": [
+          {
+            "table": "dunning_settings",
+            "column": "user_id"
+          },
+          {
+            "table": "dunning_settings",
+            "column": "dunning_state"
+          },
+          {
+            "table": "dunning_settings",
+            "column": "dunning_state_changed_at"
+          },
+          {
+            "table": "dunning_attempts",
+            "column": "user_id"
+          }
+        ],
+        "indexes": [
+          "idx_dunning_settings_user_id",
+          "idx_dunning_attempts_user_id"
+        ]
+      }
     }
   ]
 }
