@@ -64,7 +64,6 @@ function createHealthyCloudflareFetch({
     '0529_reconcile_commission_ledger_and_payout_batches.sql',
     '0530_create_billing_and_overage_events.sql',
     '0531_reconcile_distribution_plans_columns.sql',
-    '0532_add_distribution_plans_indexes.sql',
   ],
   tables = REQUIRED_PILOT_TABLES.map((name) => ({
     name,

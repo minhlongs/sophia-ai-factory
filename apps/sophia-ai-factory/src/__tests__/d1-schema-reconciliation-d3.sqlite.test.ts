@@ -423,31 +423,17 @@ describe('D1 Schema Drift & Migration Reconciliation (D3-01..D3-07)', () => {
     });
   });
 
-  it('D3-07: migration 0531 (pure ADD COLUMN) + 0532 (idempotent indexes) reconcile distribution_plans so createDistributionPlan succeeds', async () => {
-    // Replay 0238 (which shadows 0258's distribution_plans), then 0258 (creates distribution_posts), then 0531 + 0532
-    activeSqlite.exec(readMigration('0238_distribution_os.sql'));
-    // Note: 0258's CREATE INDEX idx_dist_plans_asset fails when 0238 ran first, so create distribution_posts cleanly
-    // as happens in partially-applied D1, then run 0531 (columns) + 0532 (indexes) to reconcile distribution_plans.
+  it('D3-07: migration 0531 ensures distribution_plans indexes idempotently without ADD COLUMN drift on production D1', async () => {
+    // Production D1 (sophia-raas-db) already has distribution_plans.asset_id and
+    // distribution_plans.metadata from 0258_distribution_tables.sql.
+    activeSqlite.exec(readMigration('0258_distribution_tables.sql'));
     activeSqlite.exec(`
       CREATE TABLE IF NOT EXISTS video_assets (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL);
       INSERT INTO video_assets (id, workspace_id) VALUES ('asset_1', 'ws_1');
-      CREATE TABLE IF NOT EXISTS distribution_posts (
-        id TEXT PRIMARY KEY,
-        plan_id TEXT NOT NULL,
-        platform TEXT NOT NULL,
-        platform_post_id TEXT,
-        status TEXT NOT NULL DEFAULT 'scheduled',
-        scheduled_at INTEGER NOT NULL,
-        posted_at INTEGER,
-        error TEXT,
-        idempotency_key TEXT NOT NULL UNIQUE,
-        created_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now') * 1000),
-        updated_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now') * 1000)
-      );
     `);
 
-    // Guard invariant: 0531 must remain a pure ADD COLUMN migration (2 statements, 2 ADD COLUMN)
-    // so apply-migrations.sh guard_add_column() can safely skip & record when columns already exist.
+    // Guard invariant: 0531 must NOT contain ADD COLUMN statements (apply-migrations.sh
+    // halts with FATAL SCHEMA DRIFT if ADD COLUMN targets already exist without a ledger entry).
     const sql0531 = readMigration('0531_reconcile_distribution_plans_columns.sql');
     const stmts0531 = sql0531
       .replace(/--[^\n]*/g, '')
@@ -456,13 +442,13 @@ describe('D1 Schema Drift & Migration Reconciliation (D3-01..D3-07)', () => {
       .filter(Boolean);
     expect(stmts0531).toHaveLength(2);
     for (const stmt of stmts0531) {
-      expect(stmt).toMatch(/^ALTER\s+TABLE\s+distribution_plans\s+ADD\s+COLUMN\s+/i);
+      expect(stmt).toMatch(/^CREATE\s+INDEX\s+IF\s+NOT\s+EXISTS\s+/i);
+      expect(stmt).not.toMatch(/ADD\s+COLUMN/i);
     }
 
+    // 0531 must be idempotent when executed multiple times against production-shaped schema
     activeSqlite.exec(sql0531);
-    activeSqlite.exec(readMigration('0532_add_distribution_plans_indexes.sql'));
-    // 0532 must be idempotent when re-executed
-    activeSqlite.exec(readMigration('0532_add_distribution_plans_indexes.sql'));
+    activeSqlite.exec(sql0531);
 
     const indexes = activeSqlite
       .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'distribution_plans'")

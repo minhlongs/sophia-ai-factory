@@ -4085,7 +4085,7 @@
     },
     {
       "filename": "0531_reconcile_distribution_plans_columns.sql",
-      "sha256": "954b7407d0ec6338d1a511254573661c8e886db66ffb0c46f1b654ae525f287e",
+      "sha256": "697b68a99f0ab94ca99885d1b74551126c07507a8d8dabe0b601a112fab14d50",
       "env": "all",
       "environmentOwnership": "all",
       "lifecycle": "active_required",
@@ -4105,36 +4105,6 @@
             "table": "distribution_plans",
             "column": "metadata"
           }
-        ]
-      },
-      "physicalInvariants": {
-        "tables": [
-          "distribution_plans"
-        ],
-        "columns": [
-          {
-            "table": "distribution_plans",
-            "column": "asset_id"
-          },
-          {
-            "table": "distribution_plans",
-            "column": "metadata"
-          }
-        ]
-      }
-    },
-    {
-      "filename": "0532_add_distribution_plans_indexes.sql",
-      "sha256": "46c65a8b2ad18cb1667a64741dc356afef06cbe92add0d4cab8ef04da1ef319e",
-      "env": "all",
-      "environmentOwnership": "all",
-      "lifecycle": "active_required",
-      "deferralPolicy": {
-        "allowed": false
-      },
-      "requiredSchema": {
-        "tables": [
-          "distribution_plans"
         ],
         "indexes": [
           "idx_dist_plans_asset",
@@ -4144,6 +4114,16 @@
       "physicalInvariants": {
         "tables": [
           "distribution_plans"
+        ],
+        "columns": [
+          {
+            "table": "distribution_plans",
+            "column": "asset_id"
+          },
+          {
+            "table": "distribution_plans",
+            "column": "metadata"
+          }
         ],
         "indexes": [
           "idx_dist_plans_asset",
