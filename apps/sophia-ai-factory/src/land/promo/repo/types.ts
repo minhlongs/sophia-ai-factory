@@ -39,7 +39,9 @@ export interface RecordRedemptionInput {
   status?: import('../promo-types').RedemptionStatus;
 }
 
-export const INCREMENT_PROMO_USED_SQL = `UPDATE promo_codes SET used_count = used_count + 1 WHERE id = ?1`;
+export const INCREMENT_PROMO_USED_SQL = `UPDATE promo_codes SET used_count = used_count + 1 WHERE id = ?1 AND status = 'active' AND (max_uses IS NULL OR used_count < max_uses)`;
+
+export const DECREMENT_PROMO_USED_SQL = `UPDATE promo_codes SET used_count = MAX(0, used_count - 1) WHERE id = ?1`;
 
 export const INSERT_REDEMPTION_SQL = `INSERT INTO promo_code_redemptions
   (id, promo_code_id, promo_code, user_id, email, applied_to_tier, applied_to_sku,

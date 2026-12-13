@@ -23,6 +23,8 @@ const subscriptions = new Map<string, { plan: string; status: string; org_id: st
 const organizations = new Map<string, { plan: string }>()
 const orgMemberships = new Map<string, { org_id: string; user_id: string }>()
 const refundRequests = new Map<string, Record<string, unknown>>()
+const mcuBalances = new Map<string, { credits_remaining: number }>()
+const mcuTransactions: Array<{ user_id: string; delta: number; reason: string; payment_reference: string }> = []
 
 function resetMockState(): void {
   refundEvents.clear()
@@ -31,6 +33,8 @@ function resetMockState(): void {
   organizations.clear()
   orgMemberships.clear()
   refundRequests.clear()
+  mcuBalances.clear()
+  mcuTransactions.length = 0
 }
 
 function setupRefundRequest(overrides: Partial<Record<string, unknown>> = {}): Record<string, unknown> {
@@ -165,6 +169,28 @@ function buildMockD1() {
                 return { success: true, meta: { changes: 1 } }
               }
 
+              // ── Update user_mcu_balance (clawback) ──────────────────────
+              if (lower.includes('update user_mcu_balance')) {
+                const amount = Number(args[0] ?? 0)
+                const uid = String(args[2] ?? '')
+                const current = mcuBalances.get(uid)
+                if (current) {
+                  current.credits_remaining = Math.max(0, current.credits_remaining - amount)
+                }
+                return { success: true, meta: { changes: current ? 1 : 0 } }
+              }
+
+              // ── Insert mcu_transactions (clawback ledger) ───────────────
+              if (lower.includes('insert into mcu_transactions')) {
+                mcuTransactions.push({
+                  user_id: String(args[0] ?? ''),
+                  delta: Number(args[1] ?? 0),
+                  reason: String(args[2] ?? ''),
+                  payment_reference: String(args[4] ?? ''),
+                })
+                return { success: true, meta: { changes: 1 } }
+              }
+
               return { success: true, meta: { changes: 1 } }
             }),
 
@@ -209,7 +235,13 @@ function buildMockD1() {
         run: directRun,
       }
     }),
-    batch: vi.fn(async (stmts: unknown[]) => stmts.map(() => ({ success: true, meta: { changes: 1 } }))),
+    batch: vi.fn(async (stmts: Array<{ run: () => Promise<{ success: boolean; meta: { changes: number } }> }>) => {
+      const results: Array<{ success: boolean; meta: { changes: number } }> = []
+      for (const stmt of stmts) {
+        results.push(await stmt.run())
+      }
+      return results
+    }),
   }
 }
 
@@ -314,12 +346,13 @@ describe('Refund Processor Contract Tests', () => {
   })
 
   describe('MCU credit clawback', () => {
-    it('refund claws back MCU credits', async () => {
+    it('refund claws back MCU credits from user_mcu_balance and writes negative mcu_transactions entry', async () => {
       const input = makeInput({ refundRequestId: 'mcu_test_001' })
       refundRequests.set(input.refundRequestId, setupRefundRequest({ id: input.refundRequestId }))
       setupOrgMembership('user_001', 'org_mcu_001')
       // PREMIUM = 5000 MCU/mo, BASIC = 1000 MCU/mo — clawback = 4000
       setupSubscription('org_mcu_001', { plan: 'premium', status: 'active' })
+      mcuBalances.set('user_001', { credits_remaining: 5000 })
 
       const result = await processRefund(input)
       expect(result.ok).toBe(true)
@@ -328,6 +361,14 @@ describe('Refund Processor Contract Tests', () => {
         expect(result.value.mcuClawedBack).toBeGreaterThan(0)
         expect(result.value.mcuClawedBack).toBe(4000)
       }
+      expect(mcuBalances.get('user_001')?.credits_remaining).toBe(1000)
+      expect(mcuTransactions).toHaveLength(1)
+      expect(mcuTransactions[0]).toEqual({
+        user_id: 'user_001',
+        delta: -4000,
+        reason: 'REFUND_CLAWBACK',
+        payment_reference: 'refund_mcu_test_001',
+      })
     })
   })
 

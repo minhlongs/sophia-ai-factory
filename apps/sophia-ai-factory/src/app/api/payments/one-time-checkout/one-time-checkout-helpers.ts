@@ -9,7 +9,6 @@ const DEDUPE_WINDOW_SECS = 30 * 60;
 
 export const oneTimeCheckoutSchema = z.object({
   skuId: z.enum(Object.keys(ONE_TIME_SKUS) as [string, ...string[]]),
-  userId: z.string().optional(),
   customerEmail: z.string().email().optional(),
 });
 
@@ -58,8 +57,7 @@ export async function findPendingInvoiceUrl(
   }
 }
 
-export async function resolveUserId(request: Request, override?: string): Promise<string | null> {
-  if (override) return override;
+export async function resolveUserId(request: Request): Promise<string | null> {
   try {
     const user = await getCurrentUserFromHeaders(request.headers);
     if (user?.id) return user.id;

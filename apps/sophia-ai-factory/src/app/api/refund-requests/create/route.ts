@@ -52,11 +52,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const db = await getD1()
     if (!db) throw new Error('D1 database binding not available')
     const purchase = await db
-      .prepare(`SELECT id, user_id, payment_id, amount_cents, status, created_at, paid_at FROM user_purchases WHERE id = ?1 AND kind = 'one_time'`)
+      .prepare(
+        `SELECT id, user_id, payment_id, amount_cents, status, created_at, paid_at
+         FROM user_purchases
+         WHERE id = ?1 AND kind = 'one_time' AND status = 'paid'`,
+      )
       .bind(body.purchaseId)
       .first<PurchaseRow>()
 
-    if (!purchase || purchase.user_id !== user.id) {
+    if (!purchase || purchase.user_id !== user.id || purchase.status !== 'paid') {
       return NextResponse.json({ error: 'Purchase not found' }, { status: 404 })
     }
 

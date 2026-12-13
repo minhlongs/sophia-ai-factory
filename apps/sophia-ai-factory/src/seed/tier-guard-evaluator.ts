@@ -43,7 +43,7 @@ export function evaluateTierLimitRule(
 
   switch (limitType) {
     case "youtubeChannels":
-      return { limit: config.limits.youtubeChannels, requiredTier: nextUpgradeTier(userTier), effectiveUsage: 0 };
+      return { limit: config.limits.youtubeChannels, requiredTier: nextUpgradeTier(userTier), effectiveUsage: currentUsage };
     case "videoTemplates":
       return { limit: config.limits.videoTemplates, requiredTier: nextUpgradeTier(userTier), effectiveUsage: currentUsage };
     case "automationScripts":
@@ -51,7 +51,7 @@ export function evaluateTierLimitRule(
     case "affiliateDashboard":
       return { limit: config.limits.affiliateDashboard ? Infinity : 0, requiredTier: "PREMIUM", effectiveUsage: 0 };
     case "trainingSessions":
-      return { limit: config.limits.trainingSessions ?? 0, requiredTier: "ENTERPRISE", effectiveUsage: 0 };
+      return { limit: config.limits.trainingSessions ?? 0, requiredTier: "ENTERPRISE", effectiveUsage: currentUsage };
     default:
       return { limit: 0, requiredTier: "PREMIUM", effectiveUsage: currentUsage };
   }

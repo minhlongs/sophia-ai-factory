@@ -1,5 +1,6 @@
 import { Tier } from "@/seed/types";
 
+import { getD1 } from "@/seed/db/client";
 import { resolveUserTier } from "@/seed/db/resolve-user-tier";
 import {
   checkLimit as seedCheckLimit,
@@ -11,6 +12,32 @@ import {
 
 export interface LimitCheckResultWithTier extends LimitCheckResult {
   currentTier?: Tier;
+}
+
+async function countUserYoutubeChannels(userId: string): Promise<number> {
+  const db = await getD1();
+  if (!db) return 0;
+
+  const [pubRow, configRow] = await Promise.all([
+    db
+      .prepare(
+        `SELECT COUNT(*) AS cnt FROM publishing_channels
+         WHERE user_id = ?1 AND provider = 'youtube' AND status = 'active'`,
+      )
+      .bind(userId)
+      .first<{ cnt: number }>()
+      .catch(() => null),
+    db
+      .prepare(
+        `SELECT COUNT(*) AS cnt FROM youtube_channel_configs
+         WHERE user_id = ?1 AND is_active = 1`,
+      )
+      .bind(userId)
+      .first<{ cnt: number }>()
+      .catch(() => null),
+  ]);
+
+  return Math.max(Number(pubRow?.cnt ?? 0), Number(configRow?.cnt ?? 0));
 }
 
 export async function enforceLimit(userId: string, limitType: LimitType): Promise<void> {
@@ -31,13 +58,21 @@ export function enforceLimitFromResult(result: LimitCheckResult): void {
 }
 
 export const tierGuard = {
-  async checkLimit(userId: string, limitType: LimitType): Promise<LimitCheckResultWithTier> {
-    let currentUsage = 0;
+  async checkLimit(
+    userId: string,
+    limitType: LimitType,
+    overrideUsage?: number,
+  ): Promise<LimitCheckResultWithTier> {
+    let currentUsage = overrideUsage ?? 0;
 
-    if (limitType === "videoTemplates") {
-      const { templateService } = await import("@/land/services/template-service");
-      const templates = await templateService.getTemplates(userId);
-      currentUsage = templates.filter((t) => !t.is_predefined).length;
+    if (overrideUsage === undefined) {
+      if (limitType === "videoTemplates") {
+        const { templateService } = await import("@/land/services/template-service");
+        const templates = await templateService.getTemplates(userId);
+        currentUsage = templates.filter((t) => !t.is_predefined).length;
+      } else if (limitType === "youtubeChannels") {
+        currentUsage = await countUserYoutubeChannels(userId);
+      }
     }
 
     return seedCheckLimit(userId, limitType, currentUsage) as Promise<LimitCheckResultWithTier>;
