@@ -22,6 +22,11 @@ const NETWORK_ERROR_FALLBACK = {
   en: 'Network error initiating checkout. Please try again.',
 } as const;
 
+function extractCouponParam(params: { get(name: string): string | null }): string {
+  const raw = params.get('promo')?.trim() || params.get('coupon')?.trim() || '';
+  return raw.toUpperCase();
+}
+
 export function useCheckout() {
   const locale = useLocale();
   const router = useRouter();
@@ -35,7 +40,7 @@ export function useCheckout() {
   const [selectedTier, setSelectedTier] = useState<Tier>(initialTier);
   const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>('monthly');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('nowpayments');
-  const [couponCode, setCouponCode] = useState('');
+  const [couponCode, setCouponCode] = useState(() => extractCouponParam(searchParams));
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -46,6 +51,10 @@ export function useCheckout() {
     const tierFromUrl = searchParams.get('tier')?.toUpperCase() as Tier | undefined;
     if (tierFromUrl && UNIFIED_TIERS[tierFromUrl]) {
       setSelectedTier(tierFromUrl);
+    }
+    const couponFromUrl = extractCouponParam(searchParams);
+    if (couponFromUrl) {
+      setCouponCode(couponFromUrl);
     }
   }, [searchParams]);
 
