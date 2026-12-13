@@ -8,6 +8,11 @@
 
 import type { VideoBlueprint } from '@/seed/config/video-blueprints/blueprint-types';
 import type { ScriptPromptPair } from './saas-script-prompt-builder';
+import {
+  buildShortVideoRetentionDirectives,
+  formatShortVideoPlatformLabel,
+  type ShortVideoPlatform,
+} from './short-video-retention-directives';
 
 export interface CryptoScriptPromptInput {
   exchangeName: string;
@@ -18,6 +23,7 @@ export interface CryptoScriptPromptInput {
   vanityCoupon?: string | null;
   blueprint: VideoBlueprint;
   locale?: 'en' | 'vi';
+  platform?: ShortVideoPlatform;
 }
 
 export function buildCryptoScriptPrompt(input: CryptoScriptPromptInput): ScriptPromptPair {
@@ -31,6 +37,7 @@ export function buildCryptoScriptPrompt(input: CryptoScriptPromptInput): ScriptP
     referralCode,
     blueprint,
     locale = 'en',
+    platform,
   } = input;
 
   const codeText = referralCode ? `using referral code "${referralCode}"` : '';
@@ -42,6 +49,11 @@ export function buildCryptoScriptPrompt(input: CryptoScriptPromptInput): ScriptP
     ? `Verified offer facts: ${offerFacts.join(' + ')} ${codeText}.`
     : `Offer facts: UNKNOWN. Do NOT state any discount, bonus, reward, guaranteed return or eligibility claim. Use only the verified partner link ${codeText}.`;
 
+  const retentionDirectives = buildShortVideoRetentionDirectives({
+    platform,
+    preserveEndCardSeconds: 15,
+  });
+
   const systemPrompt = [
     'You are a premier Financial & Crypto Direct-Response Scriptwriter specializing in volume-trader affiliate conversion.',
     'COMPLIANCE IS ABSOLUTE (CFTC 4.41, FTC 16 C.F.R. § 255, EU MiCA Art. 7/53):',
@@ -51,6 +63,8 @@ export function buildCryptoScriptPrompt(input: CryptoScriptPromptInput): ScriptP
     '- The FINAL 15 SECONDS (0:45 to 1:00) MUST BE RESERVED for the legal end-card reading and calm risk disclaimer.',
     `- Narration timing: 0:00 to 0:45 is fast-paced (max 100 words), 0:45 to 1:00 is calm legal notice (max 25 words).`,
     `- Output language: ${locale === 'vi' ? 'Vietnamese' : 'English'}.`,
+    'SHORT-VIDEO RETENTION & PACING DIRECTIVES (0:00-0:45 ONLY; COMPLIANCE TAKES PRECEDENCE):',
+    ...retentionDirectives,
   ].join('\n');
 
   // Blueprint overlay texts contain TEMPLATE numbers (e.g. "20% BACK"). They
@@ -68,6 +82,7 @@ export function buildCryptoScriptPrompt(input: CryptoScriptPromptInput): ScriptP
   const userPrompt = [
     `Create a 60-second high-converting & compliant video script for "${exchangeName}".`,
     `Niche: Crypto Global (Target: ${targetAudience}).`,
+    ...(platform ? [`Target Platform: ${formatShortVideoPlatformLabel(platform)}.`] : []),
     `Blueprint: ${blueprint.name}.`,
     offerLine,
     '',

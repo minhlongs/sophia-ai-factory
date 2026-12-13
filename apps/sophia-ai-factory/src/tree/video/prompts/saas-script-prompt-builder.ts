@@ -7,6 +7,11 @@
  */
 
 import type { VideoBlueprint } from '@/seed/config/video-blueprints/blueprint-types';
+import {
+  buildShortVideoRetentionDirectives,
+  formatShortVideoPlatformLabel,
+  type ShortVideoPlatform,
+} from './short-video-retention-directives';
 
 export interface ScriptPromptPair {
   systemPrompt: string;
@@ -22,6 +27,7 @@ export interface SaasScriptPromptInput {
   vanityCoupon?: string | null;
   blueprint: VideoBlueprint;
   locale?: 'en' | 'vi';
+  platform?: ShortVideoPlatform;
 }
 
 export function buildSaasScriptPrompt(input: SaasScriptPromptInput): ScriptPromptPair {
@@ -34,9 +40,11 @@ export function buildSaasScriptPrompt(input: SaasScriptPromptInput): ScriptPromp
     vanityCoupon,
     blueprint,
     locale = 'en',
+    platform,
   } = input;
 
   const couponText = vanityCoupon ? `using code "${vanityCoupon}"` : '';
+  const retentionDirectives = buildShortVideoRetentionDirectives({ platform });
 
   const systemPrompt = [
     'You are a world-class Direct Response Copywriter and Video Scriptwriter specializing in Global B2B/SaaS software.',
@@ -49,6 +57,8 @@ export function buildSaasScriptPrompt(input: SaasScriptPromptInput): ScriptPromp
     `- CTA: Direct friction removal pointing to link in pinned comment / bio ${couponText}.`,
     `- Output language: ${locale === 'vi' ? 'Vietnamese' : 'English'}.`,
     '- Maximum narration length: 130-150 words total (timed strictly for a 60-second video).',
+    'SHORT-VIDEO RETENTION & PACING DIRECTIVES:',
+    ...retentionDirectives,
   ].join('\n');
 
   const sceneDirectives = blueprint.scenes
@@ -61,6 +71,7 @@ export function buildSaasScriptPrompt(input: SaasScriptPromptInput): ScriptPromp
   const userPrompt = [
     `Create a high-converting 60-second video script for "${productName}".`,
     `Niche: SaaS Global (Target: ${targetAudience}).`,
+    platform ? `Target Platform: ${formatShortVideoPlatformLabel(platform)}.` : '',
     `Blueprint: ${blueprint.name} (${blueprint.hookArchetype}).`,
     `Core Benefit: ${coreBenefit}.`,
     blueprint.id === 'saas_tool_battle_vs' ? `Primary Competitor: ${competitorName}.` : '',
