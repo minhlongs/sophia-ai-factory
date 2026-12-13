@@ -24,7 +24,8 @@ export function ByokProviderPicker({ onSelect, value, className = '' }: ByokProv
     fetch('/api/user/byok')
       .then(r => r.json() as Promise<ByokConfiguredResponse | string[]>)
       .then(d => {
-        const list: string[] = Array.isArray(d) ? d : ((d as ByokConfiguredResponse).configured ?? []);
+        const resp = d as ByokConfiguredResponse;
+        const list: string[] = Array.isArray(d) ? d : (resp.providers ?? resp.configured ?? []);
         const pickable = list.filter((p): p is ByokProviderId =>
           PICKABLE_PROVIDERS.includes(p as ByokProviderId)
         );

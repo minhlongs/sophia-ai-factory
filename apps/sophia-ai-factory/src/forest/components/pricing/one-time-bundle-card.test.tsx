@@ -164,12 +164,13 @@ describe('OneTimeBundleCard', () => {
   });
 
   describe('successful checkout', () => {
-    it('redirects to checkout URL on success', async () => {
+    it('redirects to checkout URL on success and sends CSRF token header (D5-05)', async () => {
+      document.cookie = 'csrf-token=test-bundle-csrf-token';
       Object.defineProperty(window, 'location', {
         value: { href: '' },
         writable: true,
       });
-      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
         new Response(JSON.stringify({ url: 'https://nowpayments.io/test' }), { status: 200 })
       );
       render(<OneTimeBundleCard heygenHealthy={true} />);
@@ -177,6 +178,13 @@ describe('OneTimeBundleCard', () => {
       await waitFor(() => {
         expect(window.location.href).toBe('https://nowpayments.io/test');
       });
+      const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+      expect(init.headers).toEqual(
+        expect.objectContaining({
+          'Content-Type': 'application/json',
+          'x-csrf-token': 'test-bundle-csrf-token',
+        }),
+      );
     });
   });
 });

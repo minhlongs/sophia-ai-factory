@@ -17,6 +17,7 @@ export interface ByokSelection {
 }
 
 export interface ByokConfiguredResponse {
+  providers?: string[];
   configured?: string[];
 }
 

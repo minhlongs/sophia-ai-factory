@@ -7,6 +7,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { getCsrfHeaders } from '@/seed/security/use-csrf-token';
 import type { BillingSummary, OverageEvent, DunningState } from './admin-billing-types';
 import { renderHeader, renderError, renderSummaryKPIs } from './admin-billing-summary-kpi';
 import { renderDunningSection } from './admin-billing-dunning-section';
@@ -72,7 +73,10 @@ export function AdminBillingClient({
   async function handleDunningAction(nonce: string, action: 'suspend' | 'restore') {
     setActionBusy(`${nonce}:${action}`);
     try {
-      const res = await fetch(`/api/admin/dunning/${encodeURIComponent(nonce)}/${action}`, { method: 'POST' });
+      const res = await fetch(`/api/admin/dunning/${encodeURIComponent(nonce)}/${action}`, {
+        method: 'POST',
+        headers: { ...getCsrfHeaders() },
+      });
       if (!res.ok) {
         const err = (await res.json()) as { error?: string };
         throw new Error(err.error ?? `HTTP ${res.status}`);

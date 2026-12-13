@@ -318,6 +318,53 @@ describe('Advanced White-Label & Custom Domain Federation Test Suite', () => {
       // Preserves valid safe links and formatting
       const safeFooter = '<p>© 2026 <strong>Apex Corp</strong>. <a href="https://apex.com/terms" target="_blank">Terms</a></p>';
       expect(sanitizeFooterHtml(safeFooter)).toBe(safeFooter);
+
+      // D5-01: Blocks no-whitespace event handlers & disallowed img tag
+      expect(sanitizeFooterHtml('<img src="x"onerror="alert(1)">')).toBe('');
+      const noSpaceAttr = '<a href="https://apex.com"onerror="alert(1)"onclick="steal()">Link</a>';
+      const cleanNoSpace = sanitizeFooterHtml(noSpaceAttr);
+      expect(cleanNoSpace).toBe('<a href="https://apex.com">Link</a>');
+      expect(cleanNoSpace).not.toContain('onerror');
+      expect(cleanNoSpace).not.toContain('onclick');
+
+      // D5-01: Blocks HTML entity-encoded javascript: schemes (decimal, hex, tab-obfuscated)
+      expect(sanitizeFooterHtml('<a href="&#106;avascript:alert(1)">Click</a>')).toBe('<a href="#">Click</a>');
+      expect(sanitizeFooterHtml('<a href="&#x6A;avascript:alert(1)">Click</a>')).toBe('<a href="#">Click</a>');
+      expect(sanitizeFooterHtml('<a href="java&#x09;script:alert(1)">Click</a>')).toBe('<a href="#">Click</a>');
+
+      // Preserves safe mailto, relative paths, rel, and class attributes
+      expect(
+        sanitizeFooterHtml('<a href="mailto:help@apex.com" rel="noopener noreferrer" class="footer-link">Support</a>'),
+      ).toBe('<a href="mailto:help@apex.com" rel="noopener noreferrer" class="footer-link">Support</a>');
+      expect(sanitizeFooterHtml('<a href="/privacy">Privacy</a>')).toBe('<a href="/privacy">Privacy</a>');
+    });
+
+    it('prevents </style> breakout XSS via brandName, portalTitle, and raw variables (D5-02)', () => {
+      const theme = resolveWhitelabelTheme({
+        brandName: 'Acme</style><script>alert(1)</script>\\test\r\n',
+        portalTitle: 'Portal"</style><img src=x onerror=alert(1)>',
+      });
+
+      expect(theme['--brand-agency-name']).not.toContain('</style');
+      expect(theme['--brand-agency-name']).not.toContain('<');
+      expect(theme['--brand-agency-name']).not.toContain('>');
+      expect(theme['--brand-agency-name']).not.toContain('\\');
+      expect(theme['--brand-agency-name']).not.toContain('\n');
+      expect(theme['--brand-portal-title']).not.toContain('</style');
+      expect(theme['--brand-portal-title']).not.toContain('<');
+      expect(theme['--brand-portal-title']).not.toContain('>');
+
+      const cssBlock = generateThemeCssBlock(
+        {
+          ...theme,
+          '--raw-injected': '"foo</style><script>alert(2)</script>"',
+        },
+        '.nav > a { color: #fff; }',
+      );
+      expect(cssBlock).not.toMatch(/<\/style/i);
+      expect(cssBlock).not.toContain('<script');
+      expect(cssBlock).not.toContain('<');
+      expect(cssBlock).toContain('.nav > a { color: #fff; }');
     });
   });
 

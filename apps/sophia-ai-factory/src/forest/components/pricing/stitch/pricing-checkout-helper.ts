@@ -29,14 +29,51 @@ export function resolveTierBaseCents(
   return tierConfig?.priceInCents ?? 0;
 }
 
+function resolveSafeFreeOrderRedirect(
+  magicLink: string | undefined,
+  locale: string,
+  tierKey: string,
+  orderId: string | undefined,
+): string {
+  const fallback = `/${locale}/payment-success?tier=${encodeURIComponent(tierKey)}&order_id=${encodeURIComponent(orderId || '')}`;
+  if (!magicLink || typeof magicLink !== 'string') {
+    return fallback;
+  }
+  const trimmed = magicLink.trim();
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return trimmed;
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.origin === window.location.origin) {
+        return parsed.toString();
+      }
+    } catch {
+      return fallback;
+    }
+  }
+  return fallback;
+}
+
 export async function requestTierCheckout(params: {
   tierKey: string;
   billingPeriod: BillingPeriod;
   appliedDiscount: PromoDiscount | null;
   csrfHeaders: Record<string, string>;
   masterTierPrice: number;
-}): Promise<CheckoutDataState> {
-  const { tierKey, billingPeriod, appliedDiscount, csrfHeaders, masterTierPrice } = params;
+  locale?: string;
+  onRedirectSuccess?: (url: string) => void;
+}): Promise<CheckoutDataState | null> {
+  const {
+    tierKey,
+    billingPeriod,
+    appliedDiscount,
+    csrfHeaders,
+    masterTierPrice,
+    locale = 'vi',
+    onRedirectSuccess,
+  } = params;
   const period = tierKey === 'MASTER' ? 'lifetime' : billingPeriod === 'annual' ? 'yearly' : 'monthly';
   const body: Record<string, unknown> = { tier: tierKey, paymentMethod: 'nowpayments', period };
   if (
@@ -58,6 +95,16 @@ export async function requestTierCheckout(params: {
   }
 
   const data: CheckoutResponse = await res.json();
+  if (data.status === 'free_order_completed') {
+    const targetUrl = resolveSafeFreeOrderRedirect(data.magicLink, locale, tierKey, data.orderId);
+    if (onRedirectSuccess) {
+      onRedirectSuccess(targetUrl);
+    } else if (typeof window !== 'undefined') {
+      window.location.href = targetUrl;
+    }
+    return null;
+  }
+
   const isAnnual = billingPeriod === 'annual';
   const baseCents = resolveTierBaseCents(tierKey, isAnnual, masterTierPrice);
   const discountedCents = calculateDiscount(baseCents, appliedDiscount);
