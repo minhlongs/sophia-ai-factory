@@ -29,6 +29,136 @@ export const TENANT_SCOPED_TABLES = [
   'audit_log',
 ] as const;
 
+type TenantScopedTable = (typeof TENANT_SCOPED_TABLES)[number];
+
+/**
+ * Explicit column allowlists per table for GDPR export.
+ * Excludes credentials, OAuth tokens, session tokens, and password hashes.
+ */
+const TABLE_EXPORT_COLUMNS: Record<TenantScopedTable, readonly string[]> = {
+  users: [
+    'id',
+    'email',
+    'full_name',
+    'avatar_url',
+    'role',
+    'email_verified',
+    'last_sign_in_at',
+    'created_at',
+    'updated_at',
+  ],
+  sessions: ['id', 'user_id', 'expires_at', 'ip_address', 'user_agent', 'created_at', 'updated_at'],
+  affiliate_links: [
+    'id',
+    'tenant_id',
+    'offer_id',
+    'user_id',
+    'code',
+    'campaign_name',
+    'sub_id',
+    'created_at',
+  ],
+  conversion_events: [
+    'id',
+    'tenant_id',
+    'link_id',
+    'click_id',
+    'network_transaction_id',
+    'gross_amount_usd',
+    'commission_usd',
+    'status',
+    'attributed_at',
+  ],
+  commission_ledger: [
+    'id',
+    'tenant_id',
+    'affiliate_id',
+    'conversion_event_id',
+    'offer_id',
+    'gross_cents',
+    'commission_pct',
+    'commission_cents',
+    'withheld_cents',
+    'parent_conversion_id',
+    'status',
+    'payable_at',
+    'paid_at',
+    'payout_batch_id',
+    'clawback_reason',
+    'created_at',
+    'updated_at',
+  ],
+  payout_batches: [
+    'id',
+    'tenant_id',
+    'affiliate_id',
+    'total_cents',
+    'ledger_count',
+    'status',
+    'payment_method',
+    'external_payment_id',
+    'network',
+    'test_payment_confirmed',
+    'created_at',
+    'finalized_at',
+  ],
+  publishing_channels: [
+    'id',
+    'tenant_id',
+    'user_id',
+    'provider',
+    'external_account_id',
+    'display_name',
+    'expires_at',
+    'status',
+    'created_at',
+    'updated_at',
+  ],
+  publishing_jobs: [
+    'id',
+    'tenant_id',
+    'video_id',
+    'channel_id',
+    'status',
+    'caption',
+    'hashtags_json',
+    'product_link',
+    'scheduled_at',
+    'started_at',
+    'finished_at',
+    'retry_count',
+    'error',
+    'created_at',
+    'provider',
+  ],
+  publishing_results: [
+    'id',
+    'publishing_job_id',
+    'tenant_id',
+    'channel_post_id',
+    'post_url',
+    'metrics_json',
+    'published_at',
+  ],
+  video_jobs: [
+    'id',
+    'tenant_id',
+    'user_id',
+    'status',
+    'prompt',
+    'tier',
+    'script_text',
+    'audio_r2_key',
+    'visual_r2_key',
+    'final_r2_key',
+    'error',
+    'cost_usd',
+    'created_at',
+    'updated_at',
+  ],
+  audit_log: ['id', 'tenant_id', 'actor', 'action', 'resource', 'metadata_json', 'ts'],
+};
+
 interface ExportRow {
   table: string;
   rows: Record<string, unknown>[];
@@ -89,8 +219,9 @@ async function handleExport(): Promise<NextResponse> {
 
   for (const table of TENANT_SCOPED_TABLES) {
     try {
+      const columns = TABLE_EXPORT_COLUMNS[table];
       const result = await db
-        .prepare(`SELECT * FROM ${table} WHERE tenant_id = ? LIMIT 10000`)
+        .prepare(`SELECT ${columns.join(', ')} FROM ${table} WHERE tenant_id = ? LIMIT 10000`)
         .bind(tenantId)
         .all<Record<string, unknown>>();
       exportData.push({ table, rows: result.results ?? [] });

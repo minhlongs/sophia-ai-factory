@@ -92,11 +92,24 @@ describe('sendBillingEmail', () => {
     currency: 'USD',
   };
 
-  it('logs and returns success when Cloudflare Email Service is unconfigured', async () => {
+  it('logs and returns success when Cloudflare Email Service is unconfigured in non-production', async () => {
     mockIsConfigured.mockResolvedValueOnce(false);
     const res = await sendBillingEmail('payment_failed', ctx);
     expect(res).toEqual({ success: true });
     expect(mockSendCloudflareEmail).not.toHaveBeenCalled();
+  });
+
+  it('returns email_not_configured failure when Cloudflare Email Service is unconfigured in production', async () => {
+    const prevEnv = process.env.NODE_ENV;
+    (process.env as Record<string, string | undefined>).NODE_ENV = 'production';
+    try {
+      mockIsConfigured.mockResolvedValueOnce(false);
+      const res = await sendBillingEmail('payment_failed', ctx);
+      expect(res).toEqual({ success: false, error: 'email_not_configured' });
+      expect(mockSendCloudflareEmail).not.toHaveBeenCalled();
+    } finally {
+      (process.env as Record<string, string | undefined>).NODE_ENV = prevEnv;
+    }
   });
 
   it('sends via Cloudflare Email Service and returns messageId', async () => {

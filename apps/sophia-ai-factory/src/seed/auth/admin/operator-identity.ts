@@ -6,15 +6,17 @@
  */
 
 import type { NextRequest } from 'next/server';
+import { timingSafeEqual } from '@/seed/security/crypto-utils';
 
 /**
  * Check if request has valid deploy automation token.
  * Set DEPLOY_GUARD_API_TOKEN in environment for deploy-with-sha.sh.
  */
 export function hasDeployToken(request: NextRequest | Request): boolean {
-  const token = request.headers.get('X-Deploy-Guard-Token');
-  const expected = process.env.DEPLOY_GUARD_API_TOKEN;
-  return !!expected && token === expected;
+  const token = request.headers.get('X-Deploy-Guard-Token')?.trim();
+  const expected = process.env.DEPLOY_GUARD_API_TOKEN?.trim();
+  if (!token || !expected) return false;
+  return timingSafeEqual(token, expected);
 }
 
 /**
