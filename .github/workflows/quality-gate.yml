@@ -53,6 +53,10 @@ jobs:
       - name: Gate 1h — i18n Key Parity Validation
         run: npm run i18n:validate
 
+      - name: Gate 1i — Sophia Agent Frontmatter & RED TEAM #14 Linter
+        working-directory: .
+        run: node scripts/lint-sophia-agents.mjs
+
       - name: Gate 3b — Production TypeScript source guards
         run: node scripts/check-production-source-guards.mjs
 
