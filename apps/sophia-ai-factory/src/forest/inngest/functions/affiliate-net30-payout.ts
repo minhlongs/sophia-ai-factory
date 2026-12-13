@@ -81,13 +81,41 @@ async function settlePartner(
     tenantId: plan.tenantId,
     maturedBeforeMs: nowMs,
   });
-  if (!linked.success) {
-    logger.warn('[Net30Payout] Payout created but commissions not reserved', {
+  if (!linked.success || linked.reservedCount === 0) {
+    const reason = !linked.success
+      ? `COMMISSION_LINK_FAILED:${linked.error ?? 'UNKNOWN'}`
+      : 'NO_COMMISSIONS_RESERVED';
+    logger.warn('[Net30Payout] Aborting payout approval: commissions not reserved', {
       payoutId: created.payoutId,
       partnerId: plan.partnerId,
-      reason: linked.error,
+      reservedCount: linked.reservedCount,
+      reason,
     });
-  } else if (linked.reservedCount !== plan.commissionCount) {
+    try {
+      await db
+        .prepare(
+          `UPDATE affiliate_payouts
+           SET status = 'failed', failure_reason = ?1, version = version + 1, updated_at = ?2
+           WHERE id = ?3 AND status = 'draft'`,
+        )
+        .bind(reason, Date.now(), created.payoutId)
+        .run();
+    } catch (cancelErr) {
+      logger.error('[Net30Payout] Failed to mark unlinked draft payout as failed', {
+        payoutId: created.payoutId,
+        partnerId: plan.partnerId,
+        error: String(cancelErr),
+      });
+    }
+    return {
+      ...plan,
+      status: 'failed',
+      payoutId: created.payoutId,
+      payoutReference: created.payoutReference,
+      reason,
+    };
+  }
+  if (linked.reservedCount !== plan.commissionCount) {
     logger.warn('[Net30Payout] Reserved fewer commissions than the run aggregated', {
       payoutId: created.payoutId,
       partnerId: plan.partnerId,

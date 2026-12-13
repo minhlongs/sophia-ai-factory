@@ -64,17 +64,28 @@ export async function recordAtomicCommission(
     // Resolve partner details strictly scoped to tenant_id
     const partner = await db
       .prepare(
-        `SELECT id, commission_rate_pct, status
+        `SELECT id, user_id, commission_rate_pct, status
          FROM affiliate_partners
          WHERE partner_code = ? AND tenant_id = ?
          LIMIT 1`,
       )
       .bind(params.partnerCode, tenantId)
-      .first<{ id: string; commission_rate_pct: number; status: string }>();
+      .first<{ id: string; user_id?: string | null; commission_rate_pct: number; status: string }>();
 
     if (!partner || partner.status !== 'active') {
       logger.info('[commission-recorder] Inactive or unknown partner code', { partnerCode: params.partnerCode });
       return { success: false, error: 'Partner code not active' };
+    }
+
+    const partnerUserId = partner.user_id?.trim();
+    const customerUserId = params.customerUserId?.trim();
+    if (partnerUserId && customerUserId && partnerUserId === customerUserId) {
+      logger.warn('[commission-recorder] Rejecting self-referral commission', {
+        partnerId: partner.id,
+        partnerCode: params.partnerCode,
+        customerUserId,
+      });
+      return { success: false, error: 'Self-referral disallowed' };
     }
 
     const rawRate = partner.commission_rate_pct ?? 20.0;

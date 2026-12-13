@@ -85,15 +85,24 @@ export async function POST(request: NextRequest) {
   if (!db) throw new Error('D1 database binding not available');
   const now = Math.floor(Date.now() / 1000);
 
-  // H4: idempotent — do NOT overwrite finalized_at on IPN re-receipt
-  await db
+  // H4 / D4-04: idempotent — only transition active ('sending' | 'processing') batches
+  // and gate payout.confirmed emission on actual state transition (changes > 0)
+  const updateRes = await db
     .prepare(
       `UPDATE payout_batches
        SET status = 'confirmed', external_payment_id = ?, finalized_at = ?
-       WHERE id = ? AND finalized_at IS NULL`,
+       WHERE id = ? AND finalized_at IS NULL AND status IN ('sending', 'processing')`,
     )
     .bind(ipn.withdrawal_id, now, batchId)
     .run()
+
+  if ((updateRes.meta?.changes ?? 0) === 0) {
+    logger.info('[NOWPayments Payout IPN] Deduplicated or non-eligible batch confirmation', {
+      batchId,
+      withdrawal_id: ipn.withdrawal_id,
+    })
+    return NextResponse.json({ received: true, deduplicated: true })
+  }
 
   await inngest.send({
     name: 'payout.confirmed',

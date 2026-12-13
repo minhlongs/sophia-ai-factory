@@ -34,6 +34,7 @@ export async function createDualRailPayoutBatch(
     minPayoutCents?: number;
     rail?: PayoutRail | 'COMBINED';
     tenantId?: string;
+    idempotencyKey?: string;
   }
 ): Promise<DualRailPayoutBatch> {
   const minCents = options?.minPayoutCents ?? DEFAULT_MIN_PAYOUT_CENTS;
@@ -57,7 +58,14 @@ export async function createDualRailPayoutBatch(
     exchangeRate
   );
 
-  const batchId = `BATCH_DUAL_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  const sanitizedKey = options?.idempotencyKey
+    ?.trim()
+    .replace(/[^A-Za-z0-9_-]/g, '_')
+    .slice(0, 64);
+  const batchId =
+    sanitizedKey && sanitizedKey.length > 0
+      ? `BATCH_DUAL_${sanitizedKey}`
+      : `BATCH_DUAL_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
   return {
     batchId,

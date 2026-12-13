@@ -60,7 +60,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ error: 'D1 database binding not available' }, { status: 503 });
     }
 
-    return await handleDualRailPostRequest(d1, body);
+    const idempotencyKey = request.headers.get('idempotency-key')?.trim() || undefined;
+    return await handleDualRailPostRequest(d1, body, idempotencyKey);
   } catch (error) {
     logger.error('[api/admin/payouts/dual-rail] Execution failed', toError(error));
     return NextResponse.json(

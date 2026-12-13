@@ -44,13 +44,15 @@ import {
 interface D1Prepared {
   bind: ReturnType<typeof vi.fn>;
   all: ReturnType<typeof vi.fn>;
+  run: ReturnType<typeof vi.fn>;
 }
 
 function makeDb(rows: Array<{ partner_id: string; commission_count: number; total_cents: number | null }>) {
   const all = vi.fn().mockResolvedValue({ results: rows });
-  const bind = vi.fn((): D1Prepared => ({ bind, all }));
-  const prepare = vi.fn((_sql: string) => ({ bind, all }));
-  return { prepare, bind, all };
+  const run = vi.fn().mockResolvedValue({ success: true, meta: { changes: 1 } });
+  const bind = vi.fn((): D1Prepared => ({ bind, all, run }));
+  const prepare = vi.fn((_sql: string) => ({ bind, all, run }));
+  return { prepare, bind, all, run };
 }
 
 beforeEach(() => {
@@ -263,18 +265,60 @@ describe('runNet30PayoutJob — commission reservation', () => {
     );
   })
 
-  it('still approves the payout when the reservation fails, but reports it', async () => {
-    mockLinkCommissions.mockResolvedValue({ success: false, error: 'D1_TIME' })
+  it('aborts approval and marks draft payout failed when commission reservation fails', async () => {
+    mockLinkCommissions.mockResolvedValue({ success: false, error: 'D1_TIME', reservedCount: 0 });
     const db = makeDb([{ partner_id: 'p1', commission_count: 3, total_cents: 12_000 }]);
 
     const result = await runNet30PayoutJob(db as never);
 
     expect(mockLogger.warn).toHaveBeenCalledWith(
-      expect.stringContaining('commissions not reserved'),
-      expect.objectContaining({ reason: 'D1_TIME' }),
+      expect.stringContaining('Aborting payout approval'),
+      expect.objectContaining({ reason: 'COMMISSION_LINK_FAILED:D1_TIME' }),
     );
-    expect(result.autoApprovedCount).toBe(1);
-  })
+    expect(mockApprovePayout).not.toHaveBeenCalled();
+    expect(result.autoApprovedCount).toBe(0);
+    expect(result.failedCount).toBe(1);
+    expect(result.outcomes[0]).toMatchObject({
+      status: 'failed',
+      payoutId: 'po_1',
+      reason: 'COMMISSION_LINK_FAILED:D1_TIME',
+    });
+    const updateSql = db.prepare.mock.calls.find(([sql]: [string]) => sql.includes('UPDATE affiliate_payouts'))?.[0];
+    expect(updateSql).toContain("status = 'failed'");
+    expect(db.run).toHaveBeenCalledTimes(1);
+  });
+
+  it('aborts approval and marks draft payout failed when 0 commissions are reserved', async () => {
+    mockLinkCommissions.mockResolvedValue({ success: true, reservedCount: 0 });
+    const db = makeDb([{ partner_id: 'p1', commission_count: 3, total_cents: 12_000 }]);
+
+    const result = await runNet30PayoutJob(db as never);
+
+    expect(mockApprovePayout).not.toHaveBeenCalled();
+    expect(result.autoApprovedCount).toBe(0);
+    expect(result.failedCount).toBe(1);
+    expect(result.outcomes[0]).toMatchObject({
+      status: 'failed',
+      payoutId: 'po_1',
+      reason: 'NO_COMMISSIONS_RESERVED',
+    });
+    expect(db.run).toHaveBeenCalledTimes(1);
+  });
+
+  it('aborts high-value payout (> $500) instead of routing to pending_approval when 0 commissions reserved', async () => {
+    mockLinkCommissions.mockResolvedValue({ success: true, reservedCount: 0 });
+    const db = makeDb([{ partner_id: 'p1', commission_count: 5, total_cents: 60_000 }]);
+
+    const result = await runNet30PayoutJob(db as never);
+
+    expect(mockApprovePayout).not.toHaveBeenCalled();
+    expect(result.pendingApprovalCount).toBe(0);
+    expect(result.failedCount).toBe(1);
+    expect(result.outcomes[0]).toMatchObject({
+      status: 'failed',
+      reason: 'NO_COMMISSIONS_RESERVED',
+    });
+  });
 
   it('reserves nothing when the payout could not be created', async () => {
     mockCreatePayout.mockResolvedValue({ success: false, error: 'PARTNER_INACTIVE' })

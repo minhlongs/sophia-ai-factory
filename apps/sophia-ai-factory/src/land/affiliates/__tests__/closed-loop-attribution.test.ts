@@ -121,6 +121,34 @@ describe('Atomic Commission Recorder & Closed-Loop Engine', () => {
     },
   );
 
+  it('rejects self-referral commissions when partner user_id matches customerUserId', async () => {
+    const mockDb = {
+      prepare: vi.fn().mockReturnThis(),
+      bind: vi.fn().mockReturnThis(),
+      first: vi.fn().mockResolvedValue({
+        id: 'partner_self',
+        user_id: 'user_same_123',
+        commission_rate_pct: 20.0,
+        status: 'active',
+      }),
+      run: vi.fn().mockResolvedValue({ meta: { changes: 1 } }),
+    };
+    vi.mocked(dbClient.getD1).mockResolvedValue(mockDb as unknown as D1Database);
+
+    const res = await recordAtomicCommission({
+      paymentProvider: 'nowpayments',
+      paymentId: 'pay_self_ref_1',
+      customerUserId: 'user_same_123',
+      grossAmountCents: 10000,
+      partnerCode: 'SELF_PARTNER',
+      tenantId: 'org_test_1',
+    });
+
+    expect(res.success).toBe(false);
+    expect(res.error).toBe('Self-referral disallowed');
+    expect(mockDb.run).not.toHaveBeenCalled();
+  });
+
   it('processes closed-loop conversions and dispatches Inngest event', async () => {
     const mockDb = {
       prepare: vi.fn().mockReturnThis(),
