@@ -156,4 +156,63 @@ describe('D2-01: checkout promo reservation & free-order handover security', () 
     expect(mocks.releasePromoSlot).toHaveBeenCalledWith('promo-id-1');
     expect(mocks.revertReservedRedemption).toHaveBeenCalledWith('redemp-1');
   });
+
+  it('records redemption directly when redemptionId is absent and handles null handover fields', async () => {
+    mocks.triggerAutoHandover.mockResolvedValueOnce({});
+
+    const result = await executeFreeOrderHandover({
+      userId: 'user-1',
+      tier: 'PREMIUM',
+      period: 'monthly',
+      promoCode: 'FREE100',
+      validation: validFreePromo,
+      promoDiscountCents: 39900,
+      promoTrialDays: 7,
+    });
+
+    expect(mocks.finalizeRedemption).not.toHaveBeenCalled();
+    expect(mocks.recordRedemption).toHaveBeenCalledWith(
+      expect.objectContaining({ promoCodeId: 'promo-id-1', status: 'redeemed', handoverId: undefined }),
+    );
+    expect(result.handoverId).toBeNull();
+    expect(result.magicLink).toBeNull();
+  });
+
+  it('succeeds non-fatally when finalizeRedemption throws after handover', async () => {
+    mocks.finalizeRedemption.mockRejectedValueOnce(new Error('finalize transient error'));
+
+    const result = await executeFreeOrderHandover({
+      userId: 'user-1',
+      tier: 'PREMIUM',
+      period: 'monthly',
+      promoCode: 'FREE100',
+      validation: validFreePromo,
+      promoDiscountCents: 39900,
+      promoTrialDays: 0,
+      redemptionId: 'redemp-1',
+    });
+
+    expect(result.handoverId).toBe('handover-1');
+    expect(result.magicLink).toBe('https://example.test/magic');
+  });
+
+  it('swallows rollback errors and skips revertReservedRedemption when redemptionId is absent', async () => {
+    mocks.writeOrder.mockRejectedValueOnce(new Error('order write failed'));
+    mocks.releasePromoSlot.mockRejectedValueOnce(new Error('release failed'));
+
+    await expect(
+      executeFreeOrderHandover({
+        userId: 'user-1',
+        tier: 'PREMIUM',
+        period: 'monthly',
+        promoCode: 'FREE100',
+        validation: validFreePromo,
+        promoDiscountCents: 39900,
+        promoTrialDays: 0,
+      }),
+    ).rejects.toThrow('order write failed');
+
+    expect(mocks.releasePromoSlot).toHaveBeenCalledWith('promo-id-1');
+    expect(mocks.revertReservedRedemption).not.toHaveBeenCalled();
+  });
 });
