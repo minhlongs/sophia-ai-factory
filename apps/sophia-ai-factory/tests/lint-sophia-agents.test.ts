@@ -164,4 +164,18 @@ describe('lint-sophia-agents', () => {
     expect(result.errors.some((e) => e.file.includes('cmo.md') && e.message.includes('200 lines'))).toBe(true);
     expect(result.warnings.some((w) => w.file.includes('cto.md') && w.message.includes('200 lines'))).toBe(true);
   });
+
+  it('fails closed on non-allowlisted, case-variant, or scoped tool names (RED TEAM #14)', () => {
+    const dir = createFixtureRoot({
+      '.sophia-factory/agents/cto.md': makeValidAgent({
+        name: 'cto',
+        tools: ['Read', 'write', 'Write(*)', 'Bash(rm -rf *)', 'MultiEdit', '" Write "'],
+      }),
+    });
+    const result = lintSophiaAgents(dir);
+    expect(result.ok).toBe(false);
+    expect(result.errors.filter((e) => e.message.includes('"Write" tool is forbidden')).length).toBe(3);
+    expect(result.errors.some((e) => e.message.includes('Unrecognized or non-allowlisted tool "Bash(rm -rf *)"'))).toBe(true);
+    expect(result.errors.some((e) => e.message.includes('Unrecognized or non-allowlisted tool "MultiEdit"'))).toBe(true);
+  });
 });

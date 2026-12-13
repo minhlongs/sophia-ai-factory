@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const MAX_LINES = 200;
+const ALLOWED_TOOLS = new Set(['Read', 'Edit', 'Grep', 'Glob', 'Bash', 'Skill']);
 const SKILL_ALLOWED = new Set(['sophia-orchestrator', 'ceo']);
 const NO_BASH = new Set(['cmo', 'coo', 'cso']);
 const STRICT_LINE_LIMIT = new Set(['cmo', 'marketing-team']);
@@ -27,7 +28,8 @@ const stripComment = (raw) => {
 /** @param {string} raw */
 const stripQuotes = (raw) => {
   const s = stripComment(raw);
-  return (s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'")) ? s.slice(1, -1) : s;
+  const q = (s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"));
+  return (q ? s.slice(1, -1) : s).trim();
 };
 
 /** @param {string[]} fmLines */
@@ -121,7 +123,11 @@ export function lintAgentFile(filePath, content) {
   const name = typeof data.name === 'string' && data.name.trim() ? data.name.trim() : null;
   const tools = Array.isArray(data.tools) ? data.tools : [];
 
-  if (tools.includes('Write')) errors.push('RED TEAM #14: "Write" tool is forbidden for all agents');
+  for (const tool of tools) {
+    const base = tool.replace(/\(.*$/, '').trim().toLowerCase();
+    if (base === 'write') errors.push('RED TEAM #14: "Write" tool is forbidden for all agents');
+    else if (!ALLOWED_TOOLS.has(tool)) errors.push(`RED TEAM #14: Unrecognized or non-allowlisted tool "${tool}"`);
+  }
   if (tools.includes('Skill') && (!name || !SKILL_ALLOWED.has(name))) {
     errors.push('RED TEAM #14: "Skill" tool is restricted to sophia-orchestrator and ceo');
   }
