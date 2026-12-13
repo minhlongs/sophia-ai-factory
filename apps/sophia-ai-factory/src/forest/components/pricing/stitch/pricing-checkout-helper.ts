@@ -4,6 +4,7 @@
  */
 
 import { UNIFIED_TIERS } from '@/seed/config/tiers';
+import { resolveSafeFreeOrderRedirect } from '@/seed/security/safe-free-order-redirect';
 import type { PromoDiscount } from '../coupon-input';
 import type { BillingPeriod, CheckoutResponse, CheckoutDataState } from './types';
 
@@ -35,8 +36,18 @@ export async function requestTierCheckout(params: {
   appliedDiscount: PromoDiscount | null;
   csrfHeaders: Record<string, string>;
   masterTierPrice: number;
-}): Promise<CheckoutDataState> {
-  const { tierKey, billingPeriod, appliedDiscount, csrfHeaders, masterTierPrice } = params;
+  locale?: string;
+  onRedirectSuccess?: (url: string) => void;
+}): Promise<CheckoutDataState | null> {
+  const {
+    tierKey,
+    billingPeriod,
+    appliedDiscount,
+    csrfHeaders,
+    masterTierPrice,
+    locale = 'vi',
+    onRedirectSuccess,
+  } = params;
   const period = tierKey === 'MASTER' ? 'lifetime' : billingPeriod === 'annual' ? 'yearly' : 'monthly';
   const body: Record<string, unknown> = { tier: tierKey, paymentMethod: 'nowpayments', period };
   if (
@@ -58,6 +69,16 @@ export async function requestTierCheckout(params: {
   }
 
   const data: CheckoutResponse = await res.json();
+  if (data.status === 'free_order_completed') {
+    const targetUrl = resolveSafeFreeOrderRedirect(data.magicLink, locale, tierKey, data.orderId);
+    if (onRedirectSuccess) {
+      onRedirectSuccess(targetUrl);
+    } else if (typeof window !== 'undefined') {
+      window.location.href = targetUrl;
+    }
+    return null;
+  }
+
   const isAnnual = billingPeriod === 'annual';
   const baseCents = resolveTierBaseCents(tierKey, isAnnual, masterTierPrice);
   const discountedCents = calculateDiscount(baseCents, appliedDiscount);

@@ -1,6 +1,7 @@
 'use client';
 
 import type { Tier } from '@/seed/types';
+import { resolveSafeFreeOrderRedirect } from '@/seed/security/safe-free-order-redirect';
 import type {
   CheckoutData,
   PaymentMethod,
@@ -21,6 +22,7 @@ export interface InitiateCheckoutParams {
   locale: string;
   csrfHeaders: Record<string, string>;
   onRedirectLogin: (loginUrl: string) => void;
+  onRedirectSuccess?: (successUrl: string) => void;
   onUpdateCheckoutData: (data: CheckoutData) => void;
   onSetCheckoutOpen: (open: boolean) => void;
   onError: (message: string) => void;
@@ -35,6 +37,7 @@ export async function initiateCheckoutRequest({
   locale,
   csrfHeaders,
   onRedirectLogin,
+  onRedirectSuccess,
   onUpdateCheckoutData,
   onSetCheckoutOpen,
   onError,
@@ -78,8 +81,11 @@ export async function initiateCheckoutRequest({
 
   interface CheckoutApiResponse {
     success?: boolean;
+    status?: string;
     url?: string;
     orderId?: string;
+    handoverId?: string;
+    magicLink?: string;
     priceCents?: number;
     discountedPriceCents?: number;
     message?: string;
@@ -97,13 +103,30 @@ export async function initiateCheckoutRequest({
   }
 
   const fallbackError = locale === 'vi' ? CHECKOUT_ERROR_FALLBACK.vi : CHECKOUT_ERROR_FALLBACK.en;
+  const isFreeOrderCompleted = data?.status === 'free_order_completed';
   const hasValidPayload = Boolean(
-    data && (data.success === true || data.url || data.orderId),
+    data && (isFreeOrderCompleted || data.success === true || data.url || data.orderId),
   );
 
   if (!res.ok || !data || data.success === false || !hasValidPayload) {
     onSetCheckoutOpen(false);
     onError(data?.error || data?.message || fallbackError);
+    return;
+  }
+
+  if (isFreeOrderCompleted) {
+    onSetCheckoutOpen(false);
+    const targetUrl = resolveSafeFreeOrderRedirect(
+      data.magicLink,
+      locale,
+      selectedTier,
+      data.orderId,
+    );
+    if (onRedirectSuccess) {
+      onRedirectSuccess(targetUrl);
+    } else if (typeof window !== 'undefined') {
+      window.location.href = targetUrl;
+    }
     return;
   }
 

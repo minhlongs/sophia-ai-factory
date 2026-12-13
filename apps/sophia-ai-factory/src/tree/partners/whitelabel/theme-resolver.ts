@@ -11,6 +11,18 @@ import type { UnbrandedAgencyPortalConfig, WhitelabelThemeInput } from './types'
 import { validateHexColor, sanitizeUrlForCss } from './color-validator';
 import { sanitizeBrandCss } from './css-sanitizer';
 
+const CSS_VAR_KEY_REGEX = /^--[a-zA-Z0-9_-]+$/;
+
+/**
+ * Strips characters that could break out of a quoted CSS custom property string
+ * or an enclosing `<style>` element (`<`, `>`, `\`, `\r`, `\n`, `"`, control chars).
+ */
+function sanitizeCssStringValue(value: string): string {
+  return value
+    .replace(/[\x00-\x1F\x7F]/g, '')
+    .replace(/[<>"\\\r\n]/g, '');
+}
+
 /**
  * Generates dynamic CSS variables for white-label theme injection.
  * Variables generated:
@@ -77,9 +89,9 @@ export function resolveWhitelabelTheme(
     '--brand-logo-url': logoUrl ? `url("${logoUrl}")` : 'none',
     '--brand-favicon': faviconUrl ? `url("${faviconUrl}")` : 'none',
     '--brand-favicon-url': faviconUrl,
-    '--brand-agency-name': `"${brandName.replace(/"/g, '')}"`,
+    '--brand-agency-name': `"${sanitizeCssStringValue(brandName)}"`,
     '--brand-support-url': supportUrl,
-    '--brand-portal-title': `"${portalTitle.replace(/"/g, '')}"`,
+    '--brand-portal-title': `"${sanitizeCssStringValue(portalTitle)}"`,
     '--primary': primaryColor,
     '--primary-foreground': '#ffffff',
     '--ring': primaryColor,
@@ -94,10 +106,18 @@ export function generateThemeCssBlock(
   customCss?: string | null,
 ): string {
   const varLines = Object.entries(variables)
-    .map(([key, val]) => `  ${key}: ${val};`)
+    .filter(([key]) => CSS_VAR_KEY_REGEX.test(key))
+    .map(([key, val]) => {
+      const safeVal = String(val)
+        .replace(/<\/style/gi, '')
+        .replace(/[<\r\n;{}]/g, '');
+      return `  ${key}: ${safeVal};`;
+    })
     .join('\n');
 
   const sanitizedCss = sanitizeBrandCss(customCss);
+  const rawBlock = `:root {\n${varLines}\n}${sanitizedCss ? `\n\n/* Agency Custom Styles */\n${sanitizedCss}` : ''}`;
 
-  return `:root {\n${varLines}\n}${sanitizedCss ? `\n\n/* Agency Custom Styles */\n${sanitizedCss}` : ''}`;
+  // Defense-in-depth: prevent any `</style>` breakout from the generated CSS block
+  return rawBlock.replace(/<\/style/gi, '').replace(/</g, '');
 }

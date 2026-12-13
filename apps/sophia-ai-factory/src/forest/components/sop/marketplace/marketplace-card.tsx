@@ -35,7 +35,7 @@ export function MarketplaceCard({ item, t }: MarketplaceCardProps) {
               priceCurrency: "USD",
               price: (item.priceCents / 100).toFixed(2),
               availability: "https://schema.org/InStock",
-              url: `${typeof window !== "undefined" ? window.location.origin : ""}/marketplace/${item.templateId ?? item.id}`,
+              url: `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/marketplace/${item.templateId ?? item.id}`,
               seller: {
                 "@type": "Organization",
                 name: item.authorBrandName ?? "Sophia Marketplace",
@@ -48,7 +48,10 @@ export function MarketplaceCard({ item, t }: MarketplaceCardProps) {
               bestRating: 5,
               worstRating: 1,
             },
-          }),
+          })
+            .replace(/</g, "\\u003c")
+            .replace(/>/g, "\\u003e")
+            .replace(/&/g, "\\u0026"),
         }}
       />
 
