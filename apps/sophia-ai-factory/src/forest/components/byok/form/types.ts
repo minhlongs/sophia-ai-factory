@@ -7,16 +7,23 @@ export interface ProviderInfo {
   value: Provider;
   label: string;
   hint: string;
+  testable?: boolean;
+}
+
+export const NON_TESTABLE_PROVIDERS: ReadonlySet<Provider> = new Set<Provider>(['hunter']);
+
+export function isProviderTestable(provider: Provider): boolean {
+  return !NON_TESTABLE_PROVIDERS.has(provider);
 }
 
 export const PROVIDERS: ProviderInfo[] = [
-  { value: 'openrouter', label: 'OpenRouter', hint: 'sk-or-v1-...' },
-  { value: 'anthropic', label: 'Anthropic', hint: 'sk-ant-...' },
-  { value: 'elevenlabs', label: 'ElevenLabs', hint: '20+ char token' },
-  { value: 'd-id', label: 'D-ID', hint: 'Basic ...' },
-  { value: 'muapi', label: 'MuAPI', hint: '20+ char token' },
-  { value: 'apollo', label: 'Apollo.io', hint: 'lead finder key' },
-  { value: 'hunter', label: 'Hunter.io', hint: 'email finder key' },
+  { value: 'openrouter', label: 'OpenRouter', hint: 'sk-or-v1-...', testable: true },
+  { value: 'anthropic', label: 'Anthropic', hint: 'sk-ant-...', testable: true },
+  { value: 'elevenlabs', label: 'ElevenLabs', hint: '20+ char token', testable: true },
+  { value: 'd-id', label: 'D-ID', hint: 'Basic ...', testable: true },
+  { value: 'muapi', label: 'MuAPI', hint: '20+ char token', testable: true },
+  { value: 'apollo', label: 'Apollo.io', hint: 'lead finder key', testable: true },
+  { value: 'hunter', label: 'Hunter.io', hint: 'email finder key', testable: false },
 ];
 
 export const PROVIDER_ICONS: Record<Provider, React.ComponentType<{ className?: string }>> = {

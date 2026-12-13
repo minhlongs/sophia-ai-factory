@@ -3,7 +3,7 @@
 import React from 'react';
 import { KeyRound } from 'lucide-react';
 import type { Provider, ProviderInfo, TestResult } from './types';
-import { PROVIDER_ICONS } from './types';
+import { PROVIDER_ICONS, isProviderTestable } from './types';
 import { StatusBadge, type StatusBadgeType } from './status-badge';
 import { KeyInputForm } from './key-input-form';
 import { ProviderCardActions } from './provider-card-actions';
@@ -42,6 +42,7 @@ export function ProviderCard({
 }: ProviderCardProps) {
   const p = providerInfo.value;
   const Icon = PROVIDER_ICONS[p] || KeyRound;
+  const canTest = providerInfo.testable ?? isProviderTestable(p);
 
   let badgeStatus: StatusBadgeType = 'not_configured';
   if (testingProvider === p) {
@@ -83,6 +84,7 @@ export function ProviderCard({
       ) : (
         <ProviderCardActions
           provider={p}
+          canTest={canTest}
           isPending={isPending}
           testResult={testResult}
           testingProvider={testingProvider}

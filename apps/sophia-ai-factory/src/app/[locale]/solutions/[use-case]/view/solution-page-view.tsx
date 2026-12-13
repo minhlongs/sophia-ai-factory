@@ -88,7 +88,7 @@ export async function SolutionPage({ params }: PageProps) {
   });
 
   const telegramUrl = `https://t.me/Sophia_Bbot?start=sol_${industry.slug}`;
-  const checkoutUrl = `/checkout?plan=starter&promo=SOLO100`;
+  const checkoutUrl = `/${locale}/checkout?tier=BASIC&promo=SOLO100`;
 
   return (
     <>

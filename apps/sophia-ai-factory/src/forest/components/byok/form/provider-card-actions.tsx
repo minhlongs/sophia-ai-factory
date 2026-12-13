@@ -8,6 +8,7 @@ import type { Provider, TestResult } from './types';
 
 export interface ProviderCardActionsProps {
   provider: Provider;
+  canTest?: boolean;
   isPending: boolean;
   testResult: TestResult | null;
   testingProvider: Provider | null;
@@ -18,6 +19,7 @@ export interface ProviderCardActionsProps {
 
 export function ProviderCardActions({
   provider,
+  canTest = true,
   isPending,
   testResult,
   testingProvider,
@@ -41,21 +43,23 @@ export function ProviderCardActions({
         )}
       </div>
       <div className="flex gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => onTest(provider)}
-          disabled={isPending || testingProvider === provider}
-          className="flex-1 text-blue-400 hover:text-blue-300"
-        >
-          {testingProvider === provider ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <Wifi className="h-3.5 w-3.5" />
-          )}
-          {t('test_button')}
-        </Button>
+        {canTest && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onTest(provider)}
+            disabled={isPending || testingProvider === provider}
+            className="flex-1 text-blue-400 hover:text-blue-300"
+          >
+            {testingProvider === provider ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Wifi className="h-3.5 w-3.5" />
+            )}
+            {t('test_button')}
+          </Button>
+        )}
         <Button
           type="button"
           variant="outline"
