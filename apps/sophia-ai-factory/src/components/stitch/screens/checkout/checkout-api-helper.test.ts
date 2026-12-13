@@ -212,6 +212,11 @@ describe('initiateCheckoutRequest', () => {
     ['tab-obfuscated protocol-relative URL', '/\t/evil.com'],
     ['newline-obfuscated protocol-relative URL', '/\n/evil.com'],
     ['javascript scheme', 'javascript:alert(1)'],
+    ['fallback-origin double-slash pathname', 'https://local.invalid//evil.com'],
+    [
+      'same-origin double-slash pathname',
+      `${typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null' ? window.location.origin : 'https://local.invalid'}//evil.com`,
+    ],
   ])('rejects open-redirect bypass (%s) and falls back to payment-success', async (_label, unsafeLink) => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({
       status: 'free_order_completed',

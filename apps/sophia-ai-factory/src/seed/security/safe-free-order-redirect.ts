@@ -45,7 +45,9 @@ export function resolveSafeFreeOrderRedirect(
     const parsed = new URL(trimmed, baseOrigin);
     if (
       (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
-      parsed.origin === baseOrigin
+      parsed.origin === baseOrigin &&
+      parsed.pathname.startsWith('/') &&
+      !parsed.pathname.startsWith('//')
     ) {
       return `${parsed.pathname}${parsed.search}${parsed.hash}`;
     }
