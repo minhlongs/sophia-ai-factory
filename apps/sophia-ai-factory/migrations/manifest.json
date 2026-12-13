@@ -4085,7 +4085,7 @@
     },
     {
       "filename": "0531_reconcile_distribution_plans_columns.sql",
-      "sha256": "e31e42e28a2bbbbcbfeadcfe0a31e6ae805eb48c96015a8b1dba6cb76ad755a5",
+      "sha256": "697b68a99f0ab94ca99885d1b74551126c07507a8d8dabe0b601a112fab14d50",
       "env": "all",
       "environmentOwnership": "all",
       "lifecycle": "active_required",
