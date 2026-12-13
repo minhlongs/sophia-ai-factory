@@ -77,6 +77,19 @@ export async function resolveCheckoutPromo(params: {
   });
 
   if (promoCode && validation?.valid && calc.isFreeOrder && validation.discountType === 'free_full') {
+    if (!redemptionId) {
+      logger.error('[Checkout/FREE] Missing promo redemption reservation', new Error('missing redemptionId'), {
+        userId,
+        tier,
+        promoCode,
+      });
+      return {
+        freeOrderResponse: NextResponse.json(
+          { error: 'Promo reservation failed: redemption record missing' },
+          { status: 409 },
+        ),
+      };
+    }
     try {
       const freeResult = await executeFreeOrderHandover({
         userId,
@@ -87,6 +100,7 @@ export async function resolveCheckoutPromo(params: {
         validation,
         promoDiscountCents,
         promoTrialDays,
+        redemptionId,
       });
       return {
         freeOrderResponse: NextResponse.json({
@@ -98,11 +112,12 @@ export async function resolveCheckoutPromo(params: {
       };
     } catch (freeErr) {
       const msg = freeErr instanceof Error ? freeErr.message : String(freeErr);
+      const isExhausted = msg.includes('usage limit reached') || msg.includes('no longer active');
       logger.error('[Checkout/FREE] Handover failed', new Error(msg), { userId, tier, promoCode });
       return {
         freeOrderResponse: NextResponse.json(
           { error: `FREE order activation failed: ${msg}` },
-          { status: 500 },
+          { status: isExhausted ? 409 : 500 },
         ),
       };
     }

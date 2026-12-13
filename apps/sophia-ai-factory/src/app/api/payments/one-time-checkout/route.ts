@@ -11,12 +11,13 @@
  * @module app/api/payments/one-time-checkout
  */
 
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { createOneTimeInvoiceUrl, createOneTimeCheckout } from '@/tree/clients/nowpayments-client';
 import { getOneTimeSkuById } from '@/seed/config/one-time-skus';
 import { withRateLimit } from '@/forest/middleware/rate-limit-wrapper';
 import { logger } from '@/seed/utils/logger-utility';
 import { errorResponse, handleThrownError } from '@/seed/api';
+import { verifyCsrfToken } from '@/seed/security/csrf';
 import {
   oneTimeCheckoutSchema,
   findPendingInvoiceUrl,
@@ -25,7 +26,7 @@ import {
 
 export { oneTimeCheckoutSchema };
 
-export const POST = withRateLimit(async function POST(request: Request) {
+export const POST = withRateLimit(async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     if (body && typeof body === 'object' && ('skuId' in body && body.skuId === 'BASIC_PILOT_14D' || 'skuCode' in body && body.skuCode === 'BASIC_PILOT_14D' || 'period' in body && body.period === 'pilot_14d')) {
@@ -41,12 +42,15 @@ export const POST = withRateLimit(async function POST(request: Request) {
       return errorResponse('Invalid SKU', 'INVALID_SKU', 400);
     }
 
-    const userId = await resolveUserId(request, parsed.data.userId);
+    const userId = await resolveUserId(request);
     if (!userId) {
       return NextResponse.json(
         { error: 'Login required before checkout. Please sign in first.' },
         { status: 401 }
       );
+    }
+    if (!verifyCsrfToken(request)) {
+      return NextResponse.json({ error: 'CSRF token missing or invalid' }, { status: 403 });
     }
 
     // P0.5: Backend dedupe — return existing pending invoice if within window

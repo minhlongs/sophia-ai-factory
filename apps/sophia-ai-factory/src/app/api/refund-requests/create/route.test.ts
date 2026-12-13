@@ -13,13 +13,14 @@ vi.mock('@/seed/auth/better-auth-session', () => ({
 }))
 
 const dbFirst = vi.fn()
+const dbPrepare = vi.fn(() => ({
+  bind: () => ({
+    first: dbFirst,
+  }),
+}))
 vi.mock('@/seed/db/client', () => ({
   getD1: () => ({
-    prepare: () => ({
-      bind: () => ({
-        first: dbFirst,
-      }),
-    }),
+    prepare: dbPrepare,
   }),
 }))
 
@@ -95,7 +96,24 @@ describe('POST /api/refund-requests/create — 30-day window', () => {
     expect(json.daysSincePurchase).toBeGreaterThanOrEqual(40)
   })
 
-  it('falls back to created_at when paid_at is null', async () => {
+  it('falls back to created_at when paid_at is null on a paid purchase', async () => {
+    const fiveDaysAgo = Math.floor(Date.now() / 1000) - 5 * SECONDS_PER_DAY
+    dbFirst.mockResolvedValueOnce({
+      id: 'p-paid-null-ts',
+      user_id: 'u-1',
+      payment_id: 'pay-paid-null-ts',
+      amount_cents: 19900,
+      status: 'paid',
+      created_at: fiveDaysAgo,
+      paid_at: null,
+    })
+
+    const res = await POST(makeRequest({ ...validBody, purchaseId: 'p-paid-null-ts' }))
+    expect(res.status).toBe(201)
+    expect(dbPrepare).toHaveBeenCalledWith(expect.stringContaining("status = 'paid'"))
+  })
+
+  it('rejects unpaid (pending) purchase with 404', async () => {
     const fiveDaysAgo = Math.floor(Date.now() / 1000) - 5 * SECONDS_PER_DAY
     dbFirst.mockResolvedValueOnce({
       id: 'p-pending',
@@ -108,7 +126,7 @@ describe('POST /api/refund-requests/create — 30-day window', () => {
     })
 
     const res = await POST(makeRequest({ ...validBody, purchaseId: 'p-pending' }))
-    expect(res.status).toBe(201)
+    expect(res.status).toBe(404)
   })
 
   it('rejects at exact 30-day + 1 sec boundary (just past window)', async () => {

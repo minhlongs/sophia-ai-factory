@@ -5,14 +5,54 @@
  */
 
 import { validatePromoCode } from './promo-validator';
-import { incrementAndRecord, setUserTrialExpiry } from './promo-repo';
+import {
+  claimPromoSlot,
+  releasePromoSlot,
+  recordRedemption,
+  setUserTrialExpiry,
+} from './promo-repo';
 import { triggerAutoHandover } from '@/tree/handover/auto-handover';
 import { logger } from '@/seed/utils/logger-utility';
 import type { ApplyOptions, ApplyResult, RedemptionStatus } from './promo-types';
 import { computePromoPricing, normalizeTier } from './promo-applier-helpers';
 
+async function executeFreeTierHandover(params: {
+  code: string;
+  userId: string;
+  email?: string;
+  fullName?: string;
+  effectiveTier: ReturnType<typeof normalizeTier>;
+  agencyType?: string;
+  locale: string;
+}): Promise<{ handoverId: string | null; magicLink: string | null }> {
+  const promoPaymentId = `promo_${params.code.toUpperCase()}_${params.userId}_${Date.now()}`;
+  try {
+    const result = await triggerAutoHandover({
+      paymentId: promoPaymentId,
+      userId: params.userId,
+      email: params.email ?? '',
+      fullName: params.fullName ?? null,
+      tier: params.effectiveTier,
+      agencyType: (params.agencyType as Parameters<typeof triggerAutoHandover>[0]['agencyType']) ?? 'other',
+      locale: params.locale,
+      isFirstPurchase: true,
+    });
+    return { handoverId: result.handoverId, magicLink: result.magicLink };
+  } catch (err) {
+    logger.error(
+      '[PromoApplier] Auto-handover failed for free tier',
+      err instanceof Error ? err : new Error(String(err)),
+      { code: params.code, userId: params.userId },
+    );
+    throw new Error('Promo redemption failed: handover could not be created. Please try again.');
+  }
+}
+
 /**
  * Apply a promo code for a user.
+ * - Atomically claims a usage slot BEFORE executing handover to prevent TOCTOU races.
+ * - Compensates (decrements used_count) if handover or pre-handover redemption recording fails.
+ * - Once handover succeeds, keeps the claimed slot even if redemption recording fails.
  * - free_full / free_trial: fires triggerAutoHandover immediately (no payment needed)
  * - percent_off / fixed_off: calculates discounted amount, records reserved redemption
  */
@@ -39,77 +79,90 @@ export async function applyPromoCode(opts: ApplyOptions): Promise<ApplyResult> {
     discountValue,
   });
 
-  let handoverId: string | null = null;
-  let magicLink: string | null = null;
-
-  // For free tiers, fire auto-handover immediately.
-  // Saga: handover MUST succeed before recording the redemption. If it fails,
-  // throw so the caller can retry without polluting promo_codes.used_count.
-  if (discountType === 'free_trial' || discountType === 'free_full') {
-    const promoPaymentId = `promo_${code.toUpperCase()}_${userId}_${Date.now()}`;
-
-    try {
-      const result = await triggerAutoHandover({
-        paymentId: promoPaymentId,
-        userId,
-        email: email ?? '',
-        fullName: fullName ?? null,
-        tier: effectiveTier,
-        agencyType: (agencyType as Parameters<typeof triggerAutoHandover>[0]['agencyType']) ?? 'other',
-        locale,
-        isFirstPurchase: true,
-      });
-
-      handoverId = result.handoverId;
-      magicLink = result.magicLink;
-    } catch (err) {
-      logger.error('[PromoApplier] Auto-handover failed for free tier', err instanceof Error ? err : new Error(String(err)), {
-        code,
-        userId,
-      });
-      throw new Error(`Promo redemption failed: handover could not be created. Please try again.`);
-    }
-
-    // Set trial expiry for free_trial (only after successful handover)
-    if (discountType === 'free_trial' && trialDaysGranted > 0) {
-      const trialEndsAt = Math.floor(Date.now() / 1000) + trialDaysGranted * 86400;
-      await setUserTrialExpiry(userId, trialEndsAt);
-    }
+  // Atomically claim a usage slot BEFORE firing handover so concurrent requests
+  // cannot exceed max_uses via TOCTOU race.
+  const claimed = await claimPromoSlot(codeId);
+  if (!claimed) {
+    throw new Error('Promo code usage limit reached or code is no longer active');
   }
 
-  const redemptionStatus: RedemptionStatus =
-    discountType === 'percent_off' || discountType === 'fixed_off' ? 'reserved' : 'redeemed';
+  let handoverId: string | null = null;
+  let magicLink: string | null = null;
+  let handoverSucceeded = false;
 
-  // Atomic: increment used_count + insert redemption row via D1 batch
-  const redemption = await incrementAndRecord({
-    codeId,
-    promoCode: code,
-    userId,
-    email,
-    appliedToTier: effectiveTier,
-    appliedToSku: sku,
-    discountAppliedCents,
-    trialDaysGranted,
-    handoverId: handoverId ?? undefined,
-    status: redemptionStatus,
-  });
+  try {
+    if (discountType === 'free_trial' || discountType === 'free_full') {
+      const handover = await executeFreeTierHandover({
+        code,
+        userId,
+        email,
+        fullName,
+        effectiveTier,
+        agencyType,
+        locale,
+      });
+      handoverId = handover.handoverId;
+      magicLink = handover.magicLink;
+      handoverSucceeded = true;
 
-  logger.info('[PromoApplier] Code applied', {
-    code,
-    userId,
-    discountType,
-    discountedAmountCents,
-    trialDaysGranted,
-    redemptionId: redemption.id,
-    handoverId,
-  });
+      // Set trial expiry for free_trial (only after successful handover)
+      if (discountType === 'free_trial' && trialDaysGranted > 0) {
+        const trialEndsAt = Math.floor(Date.now() / 1000) + trialDaysGranted * 86400;
+        await setUserTrialExpiry(userId, trialEndsAt);
+      }
+    }
 
-  return {
-    discountedAmountCents,
-    originalAmountCents,
-    trialDaysGranted,
-    redemptionId: redemption.id,
-    handoverId,
-    magicLink,
-  };
+    const redemptionStatus: RedemptionStatus =
+      discountType === 'percent_off' || discountType === 'fixed_off' ? 'reserved' : 'redeemed';
+
+    let redemptionId = '';
+    try {
+      const redemption = await recordRedemption({
+        promoCodeId: codeId,
+        promoCode: code,
+        userId,
+        email,
+        appliedToTier: effectiveTier,
+        appliedToSku: sku,
+        discountAppliedCents,
+        trialDaysGranted,
+        handoverId: handoverId ?? undefined,
+        status: redemptionStatus,
+      });
+      redemptionId = redemption.id;
+    } catch (redemptErr) {
+      if (!handoverSucceeded) {
+        throw redemptErr;
+      }
+      logger.error(
+        '[PromoApplier] Redemption recording failed after handover succeeded (non-fatal; slot kept claimed)',
+        redemptErr instanceof Error ? redemptErr : new Error(String(redemptErr)),
+        { code, codeId, userId, handoverId },
+      );
+    }
+
+    logger.info('[PromoApplier] Code applied', {
+      code,
+      userId,
+      discountType,
+      discountedAmountCents,
+      trialDaysGranted,
+      redemptionId,
+      handoverId,
+    });
+
+    return {
+      discountedAmountCents,
+      originalAmountCents,
+      trialDaysGranted,
+      redemptionId,
+      handoverId,
+      magicLink,
+    };
+  } catch (err) {
+    if (!handoverSucceeded) {
+      await releasePromoSlot(codeId).catch(() => {});
+    }
+    throw err;
+  }
 }

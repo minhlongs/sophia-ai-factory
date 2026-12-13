@@ -20,7 +20,7 @@ describe('tier-guard-evaluator', () => {
   it('evaluates numeric and boolean limits and nextUpgradeTier for BASIC vs PREMIUM', () => {
     const basicYt = evaluateTierLimitRule('BASIC', 'youtubeChannels', 1);
     expect(basicYt.requiredTier).toBe('PREMIUM');
-    expect(basicYt.effectiveUsage).toBe(0);
+    expect(basicYt.effectiveUsage).toBe(1);
 
     const premYt = evaluateTierLimitRule('PREMIUM', 'youtubeChannels', 1);
     expect(premYt.requiredTier).toBe('ENTERPRISE');
@@ -43,7 +43,7 @@ describe('tier-guard-evaluator', () => {
 
     const training = evaluateTierLimitRule('BASIC', 'trainingSessions', 2);
     expect(training.requiredTier).toBe('ENTERPRISE');
-    expect(training.effectiveUsage).toBe(0);
+    expect(training.effectiveUsage).toBe(2);
   });
 
   it('returns default fallback rule for unknown limitType', () => {

@@ -12,6 +12,8 @@ export {
   createCode,
   updateCodeStatus,
   listRedemptionsByCode,
+  claimPromoSlot,
+  releasePromoSlot,
   recordRedemption,
   finalizeRedemption,
   getExpiredTrialUsers,

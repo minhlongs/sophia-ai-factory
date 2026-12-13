@@ -10,10 +10,17 @@
  * @module land/refunds/__tests__/refund-processor-contract
  */
 
+import Database from 'better-sqlite3'
+import fs from 'fs'
+import path from 'path'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { clearOrgIdCache } from '@/seed/auth/resolve-org-id'
 import { processRefund } from '../refund-processor'
 import type { RefundProcessInput } from '../refund-processor'
+
+// __dirname = apps/sophia-ai-factory/src/land/refunds/__tests__
+// migrations/ = apps/sophia-ai-factory/migrations/ → 4 levels up from __tests__
+const MIGRATIONS_DIR = path.resolve(__dirname, '../../../../migrations')
 
 // ── In-memory mock state ─────────────────────────────────────────────────────
 
@@ -23,6 +30,9 @@ const subscriptions = new Map<string, { plan: string; status: string; org_id: st
 const organizations = new Map<string, { plan: string }>()
 const orgMemberships = new Map<string, { org_id: string; user_id: string }>()
 const refundRequests = new Map<string, Record<string, unknown>>()
+const mcuBalances = new Map<string, { credits_remaining: number }>()
+const mcuTransactions: Array<{ user_id: string; delta: number; reason: string; payment_reference: string }> = []
+let sqliteClawbackDb: Database.Database | null = null
 
 function resetMockState(): void {
   refundEvents.clear()
@@ -31,6 +41,9 @@ function resetMockState(): void {
   organizations.clear()
   orgMemberships.clear()
   refundRequests.clear()
+  mcuBalances.clear()
+  mcuTransactions.length = 0
+  sqliteClawbackDb = null
 }
 
 function setupRefundRequest(overrides: Partial<Record<string, unknown>> = {}): Record<string, unknown> {
@@ -113,9 +126,30 @@ function buildMockD1() {
       return {
         bind: vi.fn((...args: unknown[]) => {
           const rowId = resolveRowId(args)
+          const isSqliteClawbackStmt =
+            sqliteClawbackDb !== null &&
+            (lower.includes('mcu_transactions') || lower.includes('user_mcu_balance'))
+
+          const runSqliteSync = isSqliteClawbackStmt
+            ? () => {
+                // better-sqlite3 binds anonymous `?` placeholders; translate D1 `?N` numbered placeholders.
+                const orderedArgs: unknown[] = []
+                const normalizedSql = sql.replace(/\?(\d+)/g, (_match, num: string) => {
+                  orderedArgs.push(args[parseInt(num, 10) - 1])
+                  return '?'
+                })
+                const info = sqliteClawbackDb!.prepare(normalizedSql).run(...orderedArgs)
+                return { success: true, meta: { changes: info.changes } }
+              }
+            : undefined
 
           return {
+            runSqliteSync,
             run: vi.fn(async () => {
+              if (runSqliteSync) {
+                return runSqliteSync()
+              }
+
               // ── Atomic lock: refund_events INSERT ON CONFLICT ────────────
               if (lower.includes('insert into refund_events') && lower.includes('on conflict')) {
                 const eid = args[0] as string | undefined
@@ -165,6 +199,28 @@ function buildMockD1() {
                 return { success: true, meta: { changes: 1 } }
               }
 
+              // ── Update user_mcu_balance (clawback) ──────────────────────
+              if (lower.includes('update user_mcu_balance')) {
+                const amount = Number(args[0] ?? 0)
+                const uid = String(args[2] ?? '')
+                const current = mcuBalances.get(uid)
+                if (current) {
+                  current.credits_remaining = Math.max(0, current.credits_remaining - amount)
+                }
+                return { success: true, meta: { changes: current ? 1 : 0 } }
+              }
+
+              // ── Insert mcu_transactions (clawback ledger) ───────────────
+              if (lower.includes('insert into mcu_transactions')) {
+                mcuTransactions.push({
+                  user_id: String(args[0] ?? ''),
+                  delta: Number(args[1] ?? 0),
+                  reason: String(args[2] ?? ''),
+                  payment_reference: String(args[4] ?? ''),
+                })
+                return { success: true, meta: { changes: 1 } }
+              }
+
               return { success: true, meta: { changes: 1 } }
             }),
 
@@ -209,7 +265,24 @@ function buildMockD1() {
         run: directRun,
       }
     }),
-    batch: vi.fn(async (stmts: unknown[]) => stmts.map(() => ({ success: true, meta: { changes: 1 } }))),
+    batch: vi.fn(
+      async (
+        stmts: Array<{
+          run: () => Promise<{ success: boolean; meta: { changes: number } }>
+          runSqliteSync?: () => { success: boolean; meta: { changes: number } }
+        }>,
+      ) => {
+        if (sqliteClawbackDb && stmts.every((stmt) => typeof stmt.runSqliteSync === 'function')) {
+          const runTx = sqliteClawbackDb.transaction(() => stmts.map((stmt) => stmt.runSqliteSync!()))
+          return runTx()
+        }
+        const results: Array<{ success: boolean; meta: { changes: number } }> = []
+        for (const stmt of stmts) {
+          results.push(await stmt.run())
+        }
+        return results
+      },
+    ),
   }
 }
 
@@ -314,12 +387,13 @@ describe('Refund Processor Contract Tests', () => {
   })
 
   describe('MCU credit clawback', () => {
-    it('refund claws back MCU credits', async () => {
+    it('refund claws back MCU credits from user_mcu_balance and writes negative mcu_transactions entry', async () => {
       const input = makeInput({ refundRequestId: 'mcu_test_001' })
       refundRequests.set(input.refundRequestId, setupRefundRequest({ id: input.refundRequestId }))
       setupOrgMembership('user_001', 'org_mcu_001')
       // PREMIUM = 5000 MCU/mo, BASIC = 1000 MCU/mo — clawback = 4000
       setupSubscription('org_mcu_001', { plan: 'premium', status: 'active' })
+      mcuBalances.set('user_001', { credits_remaining: 5000 })
 
       const result = await processRefund(input)
       expect(result.ok).toBe(true)
@@ -327,6 +401,84 @@ describe('Refund Processor Contract Tests', () => {
         // PREMIUM (5000) - BASIC (1000) = 4000
         expect(result.value.mcuClawedBack).toBeGreaterThan(0)
         expect(result.value.mcuClawedBack).toBe(4000)
+      }
+      expect(mcuBalances.get('user_001')?.credits_remaining).toBe(1000)
+      expect(mcuTransactions).toHaveLength(1)
+      expect(mcuTransactions[0]).toEqual({
+        user_id: 'user_001',
+        delta: -4000,
+        reason: 'REFUND_CLAWBACK',
+        payment_reference: 'refund_mcu_test_001',
+      })
+    })
+
+    it('real SQLite: partial-index ON CONFLICT executes cleanly and retry does not double-deduct user_mcu_balance', async () => {
+      const db = new Database(':memory:')
+      try {
+        // Apply exact production DDL from 0053-mcu-credits.sql + 0477_payos_contract_fulfillment.sql
+        db.exec(fs.readFileSync(path.join(MIGRATIONS_DIR, '0053-mcu-credits.sql'), 'utf-8'))
+        db.exec('CREATE TABLE IF NOT EXISTS pending_orders (id TEXT PRIMARY KEY, status TEXT);')
+        db.exec(
+          fs.readFileSync(path.join(MIGRATIONS_DIR, '0477_payos_contract_fulfillment.sql'), 'utf-8'),
+        )
+
+        db.prepare(
+          `INSERT INTO user_mcu_balance (user_id, credits_remaining, credits_total_purchased, credits_total_used)
+           VALUES (?, ?, ?, ?)`,
+        ).run('user_001', 5000, 5000, 0)
+
+        sqliteClawbackDb = db
+
+        const input = makeInput({ refundRequestId: 'sqlite_clawback_001' })
+        refundRequests.set(input.refundRequestId, setupRefundRequest({ id: input.refundRequestId }))
+        setupOrgMembership('user_001', 'org_sqlite_001')
+        // PREMIUM (5000) - BASIC (1000) = 4000 clawback
+        setupSubscription('org_sqlite_001', { plan: 'premium', status: 'active' })
+
+        // 1. First execution: executes ON CONFLICT(payment_reference) WHERE payment_reference IS NOT NULL DO NOTHING
+        //    without SQLite parse error, inserts 1 negative row, and deducts credits_remaining 5000 -> 1000.
+        const first = await processRefund(input)
+        expect(first.ok).toBe(true)
+        if (first.ok) {
+          expect(first.value.mcuClawedBack).toBe(4000)
+        }
+
+        const balanceAfterFirst = db
+          .prepare('SELECT credits_remaining FROM user_mcu_balance WHERE user_id = ?')
+          .get('user_001') as { credits_remaining: number }
+        expect(balanceAfterFirst.credits_remaining).toBe(1000)
+
+        const txsAfterFirst = db
+          .prepare('SELECT user_id, delta, reason, payment_reference FROM mcu_transactions')
+          .all() as Array<{ user_id: string; delta: number; reason: string; payment_reference: string }>
+        expect(txsAfterFirst).toEqual([
+          {
+            user_id: 'user_001',
+            delta: -4000,
+            reason: 'REFUND_CLAWBACK',
+            payment_reference: 'refund_sqlite_clawback_001',
+          },
+        ])
+
+        // 2. Retry with same payment_reference (simulating lock release after a downstream failure):
+        //    INSERT conflicts on idx_mcu_transactions_payment_reference (changes() = 0), so
+        //    UPDATE user_mcu_balance ... WHERE user_id = ?3 AND changes() = 1 MUST NOT deduct again.
+        refundEvents.delete('refund_sqlite_clawback_001')
+        const retry = await processRefund(input)
+        expect(retry.ok).toBe(true)
+
+        const balanceAfterRetry = db
+          .prepare('SELECT credits_remaining FROM user_mcu_balance WHERE user_id = ?')
+          .get('user_001') as { credits_remaining: number }
+        expect(balanceAfterRetry.credits_remaining).toBe(1000)
+
+        const txCountAfterRetry = db
+          .prepare('SELECT COUNT(*) AS count FROM mcu_transactions')
+          .get() as { count: number }
+        expect(txCountAfterRetry.count).toBe(1)
+      } finally {
+        sqliteClawbackDb = null
+        db.close()
       }
     })
   })
