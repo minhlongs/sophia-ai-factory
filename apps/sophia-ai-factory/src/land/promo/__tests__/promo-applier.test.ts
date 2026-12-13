@@ -142,5 +142,45 @@ describe('D2-03: promo-applier atomic slot claim & TOCTOU race guard', () => {
       expect(mocks.releasePromoSlot).toHaveBeenCalledWith('code-1');
       expect(mocks.recordRedemption).not.toHaveBeenCalled();
     });
+
+    it('keeps claimed slot and succeeds when recordRedemption fails after triggerAutoHandover succeeds', async () => {
+      mocks.recordRedemption.mockRejectedValueOnce(new Error('D1 transient write failure'));
+
+      const res = await applyPromoCode({
+        code: 'FREE100',
+        userId: 'user-1',
+        email: 'u@test.com',
+        tier: 'PREMIUM',
+      });
+
+      expect(mocks.releasePromoSlot).not.toHaveBeenCalled();
+      expect(res.handoverId).toBe('handover-1');
+      expect(res.magicLink).toBe('https://example.test/magic');
+      expect(res.redemptionId).toBe('');
+    });
+
+    it('releases claimed slot when recordRedemption fails for non-handover discount types', async () => {
+      mocks.validatePromoCode.mockResolvedValueOnce({
+        valid: true,
+        codeId: 'code-percent',
+        discountType: 'percent_off',
+        discountValue: 20,
+        appliesToTier: 'PREMIUM',
+      });
+      mocks.recordRedemption.mockRejectedValueOnce(new Error('D1 write failure'));
+
+      await expect(
+        applyPromoCode({
+          code: 'SAVE20',
+          userId: 'user-1',
+          email: 'u@test.com',
+          tier: 'PREMIUM',
+          paymentAmountCents: 10000,
+        }),
+      ).rejects.toThrow('D1 write failure');
+
+      expect(mocks.triggerAutoHandover).not.toHaveBeenCalled();
+      expect(mocks.releasePromoSlot).toHaveBeenCalledWith('code-percent');
+    });
   });
 });

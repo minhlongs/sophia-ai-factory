@@ -60,17 +60,9 @@ export async function processRefund(
       const clawbackResults = await db.batch([
         db
           .prepare(
-            `UPDATE user_mcu_balance
-             SET credits_remaining = MAX(0, credits_remaining - ?1),
-                 updated_at = ?2
-             WHERE user_id = ?3`,
-          )
-          .bind(mcuClawedBack, nowSec, refund.user_id),
-        db
-          .prepare(
             `INSERT INTO mcu_transactions (user_id, delta, reason, metadata, payment_reference)
              VALUES (?1, ?2, ?3, ?4, ?5)
-             ON CONFLICT(payment_reference) DO NOTHING`,
+             ON CONFLICT(payment_reference) WHERE payment_reference IS NOT NULL DO NOTHING`,
           )
           .bind(
             refund.user_id,
@@ -85,6 +77,14 @@ export async function processRefund(
             }),
             eventId,
           ),
+        db
+          .prepare(
+            `UPDATE user_mcu_balance
+             SET credits_remaining = MAX(0, credits_remaining - ?1),
+                 updated_at = ?2
+             WHERE user_id = ?3 AND changes() = 1`,
+          )
+          .bind(mcuClawedBack, nowSec, refund.user_id),
       ]);
       if (clawbackResults.some((r) => !r.success)) {
         throw new Error('Failed to claw back MCU credits during refund');
