@@ -29,14 +29,14 @@ export async function deliverHandoverWelcomeEmail({
   let emailOk = false;
   try {
     if (handover.source === 'auto_signup' || handover.source === 'auto_payment') {
-      await sendAutoHandoverWelcomeEmail({
+      const r = await sendAutoHandoverWelcomeEmail({
         toEmail: userRow.email,
         ownerFullName: userRow.name,
         tier: handover.tier as Tier,
         locale: 'vi',
         magicLinkUrl,
       });
-      emailOk = true;
+      emailOk = r.success;
     } else {
       const installedSops: string[] = handover.starter_sops
         ? (JSON.parse(handover.starter_sops) as string[])

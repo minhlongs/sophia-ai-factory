@@ -69,11 +69,15 @@ export async function sendWelcomeEmail(input: WelcomeEmailInput): Promise<{
 }
 
 /** Send auto-payment welcome email (purchase-confirmed framing, not admin-wizard framing). */
-export async function sendAutoHandoverWelcomeEmail(input: AutoWelcomeEmailInput): Promise<void> {
+export async function sendAutoHandoverWelcomeEmail(input: AutoWelcomeEmailInput): Promise<{
+  success: boolean;
+  emailId?: string;
+  error?: string;
+}> {
   const configured = await isCloudflareEmailConfigured();
   if (!configured) {
     logger.info('[HandoverEmail] Auto welcome — Cloudflare Email Service not configured', { to: input.toEmail });
-    return;
+    return { success: false, error: 'Cloudflare Email Service not configured' };
   }
   try {
     const { html, text, subject } = renderEmail('welcome-magic-link', {
@@ -91,11 +95,14 @@ export async function sendAutoHandoverWelcomeEmail(input: AutoWelcomeEmailInput)
     });
     if (!result.success) {
       logger.warn('[HandoverEmail] Auto welcome send failed', { to: input.toEmail, error: result.error });
-      return;
+      return { success: false, error: result.error ?? 'Email send failed' };
     }
     logger.info('[HandoverEmail] Auto welcome sent', { emailId: result.messageId, to: input.toEmail });
+    return { success: true, emailId: result.messageId };
   } catch (err) {
-    logger.warn('[HandoverEmail] Auto welcome send failed', { to: input.toEmail, error: err instanceof Error ? err.message : String(err) });
+    const msg = err instanceof Error ? err.message : String(err);
+    logger.warn('[HandoverEmail] Auto welcome send failed', { to: input.toEmail, error: msg });
+    return { success: false, error: msg };
   }
 }
 

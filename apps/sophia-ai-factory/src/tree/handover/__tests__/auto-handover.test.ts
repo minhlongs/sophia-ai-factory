@@ -81,7 +81,7 @@ describe('triggerAutoHandover', () => {
     vi.mocked(accountSetup.preInstallSops).mockResolvedValue(['weekly-newsletter', 'daily-tiktok', 'proposal-auto-pilot']);
     vi.mocked(accountSetup.createHandoverRecord).mockResolvedValue('handover-abc');
     vi.mocked(magicLink.createMagicLinkToken).mockResolvedValue('tok_abc123');
-    vi.mocked(emailService.sendAutoHandoverWelcomeEmail).mockResolvedValue(undefined);
+    vi.mocked(emailService.sendAutoHandoverWelcomeEmail).mockResolvedValue({ success: true });
     vi.mocked(emailService.sendTierUpgradeEmail).mockResolvedValue(undefined);
     vi.mocked(emailOutbox.enqueueWelcomeEmail).mockResolvedValue(undefined);
   });
