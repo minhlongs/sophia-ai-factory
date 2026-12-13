@@ -3887,6 +3887,249 @@
           "idx_dunning_attempts_user_id"
         ]
       }
+    },
+    {
+      "filename": "0529_reconcile_commission_ledger_and_payout_batches.sql",
+      "sha256": "0548f55c3701017246ef051415c4950b7556d2c8ba660a629794d48747775e64",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "commission_ledger",
+          "payout_batches"
+        ],
+        "columns": [
+          {
+            "table": "commission_ledger",
+            "column": "network"
+          },
+          {
+            "table": "commission_ledger",
+            "column": "external_conversion_id"
+          },
+          {
+            "table": "commission_ledger",
+            "column": "sub_id"
+          },
+          {
+            "table": "commission_ledger",
+            "column": "order_value_cents"
+          },
+          {
+            "table": "commission_ledger",
+            "column": "hold_days"
+          },
+          {
+            "table": "commission_ledger",
+            "column": "attributed_at"
+          },
+          {
+            "table": "commission_ledger",
+            "column": "parent_id"
+          },
+          {
+            "table": "payout_batches",
+            "column": "rail"
+          },
+          {
+            "table": "payout_batches",
+            "column": "total_amount_cents"
+          },
+          {
+            "table": "payout_batches",
+            "column": "recipient_count"
+          },
+          {
+            "table": "payout_batches",
+            "column": "tx_hash"
+          },
+          {
+            "table": "payout_batches",
+            "column": "confirmed_at"
+          }
+        ],
+        "indexes": [
+          "uidx_commission_ledger_network_ext_conv",
+          "idx_payout_batches_status_created"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "commission_ledger",
+          "payout_batches"
+        ],
+        "columns": [
+          {
+            "table": "commission_ledger",
+            "column": "network"
+          },
+          {
+            "table": "commission_ledger",
+            "column": "external_conversion_id"
+          },
+          {
+            "table": "commission_ledger",
+            "column": "parent_id"
+          },
+          {
+            "table": "payout_batches",
+            "column": "rail"
+          },
+          {
+            "table": "payout_batches",
+            "column": "total_amount_cents"
+          },
+          {
+            "table": "payout_batches",
+            "column": "recipient_count"
+          }
+        ],
+        "indexes": [
+          "uidx_commission_ledger_network_ext_conv",
+          "idx_payout_batches_status_created"
+        ]
+      }
+    },
+    {
+      "filename": "0530_create_billing_and_overage_events.sql",
+      "sha256": "17380f159e5ba6b2c3861907c8f7696646968364a6803f39dc8f84909d29391e",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "billing_events",
+          "overage_events"
+        ],
+        "columns": [
+          {
+            "table": "billing_events",
+            "column": "user_id"
+          },
+          {
+            "table": "billing_events",
+            "column": "license_nonce"
+          },
+          {
+            "table": "billing_events",
+            "column": "event_type"
+          },
+          {
+            "table": "billing_events",
+            "column": "event_category"
+          },
+          {
+            "table": "billing_events",
+            "column": "event_data"
+          },
+          {
+            "table": "overage_events",
+            "column": "user_id"
+          },
+          {
+            "table": "overage_events",
+            "column": "license_nonce"
+          },
+          {
+            "table": "overage_events",
+            "column": "billable"
+          },
+          {
+            "table": "overage_events",
+            "column": "exceeded_by"
+          }
+        ],
+        "indexes": [
+          "idx_billing_events_user_created",
+          "billing_events_compensation_unique_idx",
+          "idx_overage_events_user_billable",
+          "idx_overage_events_license_created"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "billing_events",
+          "overage_events"
+        ],
+        "columns": [
+          {
+            "table": "billing_events",
+            "column": "user_id"
+          },
+          {
+            "table": "billing_events",
+            "column": "event_type"
+          },
+          {
+            "table": "overage_events",
+            "column": "user_id"
+          },
+          {
+            "table": "overage_events",
+            "column": "billable"
+          }
+        ],
+        "indexes": [
+          "idx_billing_events_user_created",
+          "billing_events_compensation_unique_idx",
+          "idx_overage_events_user_billable"
+        ]
+      }
+    },
+    {
+      "filename": "0531_reconcile_distribution_plans_columns.sql",
+      "sha256": "e31e42e28a2bbbbcbfeadcfe0a31e6ae805eb48c96015a8b1dba6cb76ad755a5",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "distribution_plans"
+        ],
+        "columns": [
+          {
+            "table": "distribution_plans",
+            "column": "asset_id"
+          },
+          {
+            "table": "distribution_plans",
+            "column": "metadata"
+          }
+        ],
+        "indexes": [
+          "idx_dist_plans_asset",
+          "idx_dist_plans_status"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "distribution_plans"
+        ],
+        "columns": [
+          {
+            "table": "distribution_plans",
+            "column": "asset_id"
+          },
+          {
+            "table": "distribution_plans",
+            "column": "metadata"
+          }
+        ],
+        "indexes": [
+          "idx_dist_plans_asset",
+          "idx_dist_plans_status"
+        ]
+      }
     }
   ]
 }

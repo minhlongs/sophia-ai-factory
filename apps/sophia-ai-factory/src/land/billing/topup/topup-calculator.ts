@@ -7,7 +7,6 @@ import { createServerClient, getD1 } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
 import {
   TOPUP_PRICE_PER_MCU,
-  TOPUP_CREDIT_EXPIRY_DAYS,
   type TopupPriceCalculation,
 } from './types';
 import type { NowPaymentsIpnPayload } from '../ipn-handlers/types';
@@ -29,7 +28,7 @@ export function parseUserIdFromOrderId(orderId: string): string | null {
   return sliced.split('_').slice(0, -1).join('_') || sliced;
 }
 
-/** Grants user credits atomically with 30-day expiration. */
+/** Grants user MCU credits atomically in user_mcu_balance. */
 export async function grantUserCredits(
   userId: string,
   mcuAmount: number,
@@ -39,19 +38,18 @@ export async function grantUserCredits(
 ): Promise<void> {
   const db = await getD1();
   if (!db) throw new Error('D1 database binding not available');
-  const expiresAt = new Date();
-  expiresAt.setDate(expiresAt.getDate() + TOPUP_CREDIT_EXPIRY_DAYS);
+  const updatedAt = Math.floor(Date.now() / 1000);
 
   const statements = [db
     .prepare(
-      `INSERT INTO user_credits (user_id, credits_remaining, credits_total_purchased, expires_at)
+      `INSERT INTO user_mcu_balance (user_id, credits_remaining, credits_total_purchased, updated_at)
        VALUES (?1, ?2, ?2, ?3)
        ON CONFLICT(user_id) DO UPDATE SET
-         credits_remaining = credits_remaining + ?2,
-         credits_total_purchased = credits_total_purchased + ?2,
-         expires_at = ?3`,
+         credits_remaining = credits_remaining + excluded.credits_remaining,
+         credits_total_purchased = credits_total_purchased + excluded.credits_total_purchased,
+         updated_at = excluded.updated_at`,
     )
-    .bind(userId, mcuAmount, Math.floor(expiresAt.getTime() / 1000))];
+    .bind(userId, mcuAmount, updatedAt)];
 
   if (pendingTopupId) {
     statements.push(
