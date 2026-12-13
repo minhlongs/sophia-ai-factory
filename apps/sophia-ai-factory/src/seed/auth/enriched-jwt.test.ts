@@ -79,7 +79,7 @@ describe('getLicenseContext', () => {
     mockSingle.mockResolvedValue({
       data: {
         tier: 'PREMIUM',
-        agency_id: 'agency-123',
+        metadata: JSON.stringify({ agency_id: 'agency-123' }),
         expires_at: 1735689600,
         created_at: 1704067200,
       },
@@ -88,6 +88,9 @@ describe('getLicenseContext', () => {
 
     const result = await getLicenseContext('test-nonce-123')
 
+    expect(mockFrom).toHaveBeenCalledWith('raas_licenses')
+    expect(mockSelect).toHaveBeenCalledWith('tier, metadata, expires_at, created_at')
+    expect(mockEq).toHaveBeenCalledWith('nonce', 'test-nonce-123')
     expect(result).toBeDefined()
     expect(result?.tier).toBe('PREMIUM')
     expect(result?.agencyId).toBe('agency-123')
@@ -138,14 +141,14 @@ describe('createEnrichedJwt', () => {
       .mockResolvedValueOnce({ // First call: license context
         data: {
           tier: 'PREMIUM',
-          agency_id: 'agency-123',
+          metadata: JSON.stringify({ agency_id: 'agency-123' }),
           expires_at: null,
           created_at: 1704067200,
         },
         error: null,
       })
       .mockResolvedValueOnce({ // Second call: dunning state
-        data: { state: 'ok' },
+        data: { dunning_state: 'current' },
         error: null,
       })
 
@@ -194,7 +197,7 @@ describe('createEnrichedJwt', () => {
         error: null,
       })
       .mockResolvedValueOnce({
-        data: { state: 'ok' },
+        data: { dunning_state: 'current' },
         error: null,
       })
 
@@ -442,7 +445,7 @@ describe('refreshJwtIfExpired', () => {
         error: null,
       })
       .mockResolvedValueOnce({
-        data: { state: 'ok' },
+        data: { dunning_state: 'current' },
         error: null,
       })
 

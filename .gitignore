@@ -129,6 +129,9 @@ repomix-output.xml
 !apps/sophia-ai-factory/migrations/0520_pilot_affiliate_revenue_studio.sql
 !apps/sophia-ai-factory/migrations/0521_pilot_commercial_validation.sql
 !apps/sophia-ai-factory/migrations/0522_pilot_affiliate_performance_tenant_isolation.sql
+!apps/sophia-ai-factory/migrations/0529_reconcile_commission_ledger_and_payout_batches.sql
+!apps/sophia-ai-factory/migrations/0530_create_billing_and_overage_events.sql
+!apps/sophia-ai-factory/migrations/0531_reconcile_distribution_plans_columns.sql
 backups/*.sql
 **/d1-*.sql
 
