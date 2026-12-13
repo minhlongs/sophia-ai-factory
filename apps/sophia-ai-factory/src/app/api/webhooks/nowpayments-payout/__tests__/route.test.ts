@@ -95,4 +95,55 @@ describe('POST /api/webhooks/nowpayments-payout', () => {
     }
     expect(res.status).not.toBe(401)
   })
+
+  it('emits payout.confirmed once on valid state transition and deduplicates replays', async () => {
+    let capturedSql = ''
+    const runMock = vi
+      .fn()
+      .mockResolvedValueOnce({ success: true, meta: { changes: 1 } })
+      .mockResolvedValueOnce({ success: true, meta: { changes: 0 } })
+    const mockDb = {
+      prepare: vi.fn((sql: string) => {
+        capturedSql = sql
+        return {
+          bind: vi.fn().mockReturnValue({ run: runMock }),
+        }
+      }),
+    }
+
+    vi.doMock('@/seed/db/client', () => ({
+      getD1: vi.fn().mockResolvedValue(mockDb),
+    }))
+
+    const { inngest } = await import('@/seed/inngest/client')
+    vi.mocked(inngest.send).mockClear()
+    const { POST } = await import('../route')
+
+    const sig = await computeNowPaymentsHmac(VALID_PAYLOAD, TEST_SECRET)
+
+    // First delivery: transitions sending/processing -> confirmed (changes = 1)
+    const firstRes = await POST(makeRequest(VALID_PAYLOAD, sig))
+    const firstJson = (await firstRes.json()) as { received: boolean; batchId?: string; deduplicated?: boolean }
+    expect(firstRes.status).toBe(200)
+    expect(firstJson).toEqual({ received: true, batchId: 'batch-abc-123' })
+    expect(capturedSql).toContain("status IN ('sending', 'processing')")
+    expect(capturedSql).toContain('finalized_at IS NULL')
+    expect(inngest.send).toHaveBeenCalledTimes(1)
+    expect(inngest.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'payout.confirmed',
+        data: expect.objectContaining({
+          batchId: 'batch-abc-123',
+          externalPaymentId: 'wd-test-999',
+        }),
+      }),
+    )
+
+    // Replay delivery: row already finalized (changes = 0) -> must NOT emit duplicate event
+    const replayRes = await POST(makeRequest(VALID_PAYLOAD, sig))
+    const replayJson = (await replayRes.json()) as { received: boolean; deduplicated?: boolean }
+    expect(replayRes.status).toBe(200)
+    expect(replayJson).toEqual({ received: true, deduplicated: true })
+    expect(inngest.send).toHaveBeenCalledTimes(1)
+  })
 })

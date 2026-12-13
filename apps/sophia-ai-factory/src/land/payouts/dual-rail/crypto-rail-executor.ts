@@ -32,47 +32,84 @@ export async function filterEligibleActivePartners(
   return items.filter((item) => eligibleIds.has(item.affiliateId));
 }
 
-async function decrementDispatchedBalances(
+async function reservePartnerBalances(
   d1: D1Database,
-  eligibleItems: PayoutBatchItem[],
-  usdtResult: MultiPayoutBatchResult,
+  items: PayoutBatchItem[],
+  nowMs: number,
+  scopedTenantId?: string,
+): Promise<PayoutBatchItem[]> {
+  const reserved: PayoutBatchItem[] = [];
+
+  for (const item of items) {
+    const res = scopedTenantId
+      ? await d1
+          .prepare(
+            `UPDATE affiliate_partners
+             SET pending_payout_cents = pending_payout_cents - ?,
+                 updated_at = ?
+             WHERE id = ? AND status = 'active' AND tenant_id = ? AND pending_payout_cents >= ?`,
+          )
+          .bind(item.amountCents, nowMs, item.affiliateId, scopedTenantId, item.amountCents)
+          .run()
+      : await d1
+          .prepare(
+            `UPDATE affiliate_partners
+             SET pending_payout_cents = pending_payout_cents - ?,
+                 updated_at = ?
+             WHERE id = ? AND status = 'active' AND pending_payout_cents >= ?`,
+          )
+          .bind(item.amountCents, nowMs, item.affiliateId, item.amountCents)
+          .run();
+
+    if ((res.meta?.changes ?? 0) === 1) {
+      reserved.push(item);
+    }
+  }
+
+  return reserved;
+}
+
+async function restoreReservedBalances(
+  d1: D1Database,
+  itemsToRestore: PayoutBatchItem[],
   nowMs: number,
   scopedTenantId?: string,
 ): Promise<void> {
-  if (usdtResult.successCount <= 0) return;
-  const skippedSet = new Set(usdtResult.skippedPartnerIds ?? []);
-
-  for (const [partnerId, extId] of Object.entries(usdtResult.externalPaymentIds)) {
-    if (skippedSet.has(partnerId) || extId === 'in_progress') continue;
-    const item = eligibleItems.find((i) => i.affiliateId === partnerId);
-    if (!item) continue;
-
-    const stmt = scopedTenantId
-      ? d1
-          .prepare(
-            `UPDATE affiliate_partners
-             SET pending_payout_cents = MAX(0, pending_payout_cents - ?),
-                 updated_at = ?
-             WHERE id = ? AND status = 'active' AND tenant_id = ?`,
-          )
-          .bind(item.amountCents, nowMs, partnerId, scopedTenantId)
-      : d1
-          .prepare(
-            `UPDATE affiliate_partners
-             SET pending_payout_cents = MAX(0, pending_payout_cents - ?),
-                 updated_at = ?
-             WHERE id = ? AND status = 'active'`,
-          )
-          .bind(item.amountCents, nowMs, partnerId);
-    await stmt.run();
+  for (const item of itemsToRestore) {
+    try {
+      const stmt = scopedTenantId
+        ? d1
+            .prepare(
+              `UPDATE affiliate_partners
+               SET pending_payout_cents = pending_payout_cents + ?,
+                   updated_at = ?
+               WHERE id = ? AND tenant_id = ?`,
+            )
+            .bind(item.amountCents, nowMs, item.affiliateId, scopedTenantId)
+        : d1
+            .prepare(
+              `UPDATE affiliate_partners
+               SET pending_payout_cents = pending_payout_cents + ?,
+                   updated_at = ?
+               WHERE id = ?`,
+            )
+            .bind(item.amountCents, nowMs, item.affiliateId);
+      await stmt.run();
+    } catch (restoreErr) {
+      logger.error('[dual-rail-payout-engine] Failed to restore reserved partner balance', {
+        partnerId: item.affiliateId,
+        amountCents: item.amountCents,
+        error: sanitizeErrorText(String(restoreErr)),
+      });
+    }
   }
 }
 
 /**
- * Executes a batch of USDT payouts using NOWPayments multi-payout API
- * and decrements pending balances in D1 for newly dispatched payouts only.
- * Pre-verifies `status = 'active'` (and `tenant_id` when provided) BEFORE
- * dispatching any external payout HTTP request.
+ * Executes a batch of USDT payouts using NOWPayments multi-payout API.
+ * Atomically reserves each active partner's `pending_payout_cents` in D1 BEFORE
+ * dispatching any external payout HTTP request to prevent concurrent double-spend.
+ * Restores reserved balances for any partner that was skipped or failed before dispatch.
  */
 export async function executeCryptoRailBatch(
   d1: D1Database,
@@ -93,14 +130,15 @@ export async function executeCryptoRailBatch(
 
   const scopedTenantId = options?.tenantId?.trim() || undefined;
   const nowMs = Date.now();
+  let reservedItems: PayoutBatchItem[] = [];
   try {
-    const eligibleItems = await filterEligibleActivePartners(d1, validItems, scopedTenantId);
-    if (eligibleItems.length === 0) return undefined;
+    reservedItems = await reservePartnerBalances(d1, validItems, nowMs, scopedTenantId);
+    if (reservedItems.length === 0) return undefined;
 
     const usdtResult = await executeMultiPayoutBatch({
       batchId: `${batchId}_USDT`,
       tenantId: scopedTenantId,
-      items: eligibleItems.map((item) => ({
+      items: reservedItems.map((item) => ({
         partnerId: item.affiliateId,
         totalCents: item.amountCents,
         recipientAddrEncrypted: item.usdtAddress || '',
@@ -108,9 +146,22 @@ export async function executeCryptoRailBatch(
       })),
     });
 
-    await decrementDispatchedBalances(d1, eligibleItems, usdtResult, nowMs, scopedTenantId);
+    const skippedSet = new Set(usdtResult.skippedPartnerIds ?? []);
+    const failedSet = new Set((usdtResult.failures ?? []).map((f) => f.partnerId));
+    const itemsToRestore = reservedItems.filter((item) => {
+      const extId = usdtResult.externalPaymentIds[item.affiliateId];
+      return skippedSet.has(item.affiliateId) || failedSet.has(item.affiliateId) || !extId || extId === 'in_progress';
+    });
+
+    if (itemsToRestore.length > 0) {
+      await restoreReservedBalances(d1, itemsToRestore, Date.now(), scopedTenantId);
+    }
+
     return usdtResult;
   } catch (err) {
+    if (reservedItems.length > 0) {
+      await restoreReservedBalances(d1, reservedItems, Date.now(), scopedTenantId);
+    }
     logger.error('[dual-rail-payout-engine] USDT batch execution failed', {
       batchId,
       error: sanitizeErrorText(String(err)),

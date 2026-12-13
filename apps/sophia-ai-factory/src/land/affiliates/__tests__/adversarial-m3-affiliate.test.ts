@@ -717,28 +717,22 @@ describe('Adversarial Stress Suite: Milestone 3 (R3 Affiliate Expansion & Dual-R
       };
 
       let capturedSql = '';
-      const selectEligibleStmt = {
-        bind: vi.fn().mockReturnThis(),
-        all: vi.fn().mockResolvedValue({ results: [{ id: 'p_over' }] }),
-      };
       const updateStmt = {
         bind: vi.fn().mockReturnThis(),
-        run: vi.fn().mockResolvedValue({ success: true }),
+        run: vi.fn().mockResolvedValue({ success: true, meta: { changes: 1 } }),
       };
 
       mockD1.prepare.mockImplementation((sql: string) => {
-        if (sql.includes('SELECT id FROM affiliate_partners')) {
-          return selectEligibleStmt;
-        }
         capturedSql = sql;
         return updateStmt;
       });
 
       await executeDualRailBatch(mockD1 as unknown as D1Database, batch);
 
-      // Verify that SQL uses MAX(0, pending_payout_cents - ?) to defend against balance underflow
-      expect(capturedSql).toContain('MAX(0, pending_payout_cents - ?)');
-      expect(updateStmt.bind).toHaveBeenCalledWith(10_000, expect.any(Number), 'p_over');
+      // Verify atomic balance reservation prevents negative balances and concurrent double-spend
+      expect(capturedSql).toContain('pending_payout_cents = pending_payout_cents - ?');
+      expect(capturedSql).toContain('pending_payout_cents >= ?');
+      expect(updateStmt.bind).toHaveBeenCalledWith(10_000, expect.any(Number), 'p_over', 10_000);
 
       executeMultiPayoutSpy.mockRestore();
     });

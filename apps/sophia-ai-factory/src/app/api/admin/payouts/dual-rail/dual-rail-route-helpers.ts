@@ -19,6 +19,7 @@ export interface DualRailPostBody {
   rail?: PayoutRail | 'COMBINED';
   partnerIds?: string[];
   exchangeRateVnd?: number;
+  idempotencyKey?: string;
 }
 
 export function parseDualRailQuery(url: string): {
@@ -42,6 +43,7 @@ export function parseDualRailQuery(url: string): {
 export async function handleDualRailPostRequest(
   d1: D1Database,
   body: DualRailPostBody,
+  headerIdempotencyKey?: string,
 ): Promise<NextResponse> {
   const action = body.action || 'preview';
   const minPayoutCents =
@@ -52,11 +54,15 @@ export async function handleDualRailPostRequest(
   const partnerIds = Array.isArray(body.partnerIds) ? body.partnerIds : undefined;
   const exchangeRateVnd =
     typeof body.exchangeRateVnd === 'number' ? body.exchangeRateVnd : undefined;
+  const idempotencyKey =
+    (headerIdempotencyKey ?? (typeof body.idempotencyKey === 'string' ? body.idempotencyKey : undefined))
+      ?.trim() || undefined;
 
   const batch = await createDualRailPayoutBatch(d1, {
     minPayoutCents,
     rail: action === 'export_csv' ? 'VIETQR' : rail,
     partnerIds,
+    idempotencyKey,
   });
 
   if (action === 'export_csv') {
