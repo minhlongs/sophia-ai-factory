@@ -59,7 +59,7 @@ async function enforceSensitiveMfaGate(
   pathname: string,
   pathLocale: string | undefined,
 ): Promise<NextResponse | null> {
-  if (!isSensitiveApiRoute(pathname)) return null;
+  if (isPublicApiRoute(pathname) || !isSensitiveApiRoute(pathname)) return null;
   const authResult = await requireAuth(request, pathLocale ?? 'vi');
   if (authResult instanceof NextResponse) {
     emitUsageEventSafe(

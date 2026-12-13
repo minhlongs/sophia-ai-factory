@@ -58,18 +58,23 @@ vi.mock('@/land/promo/bulk-generator', () => ({
   },
 }));
 
+const mockDbState = {
+  profileRole: 'admin' as string | null,
+};
+
 vi.mock('@/seed/db/client', () => ({
   getD1: vi.fn(),
-  createServerClient: vi.fn().mockReturnValue({
-    from: vi.fn().mockReturnValue({
+  createServerClient: vi.fn().mockImplementation(() => ({
+    from: vi.fn().mockImplementation((table: string) => ({
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
-      single: vi.fn().mockResolvedValue({
-        data: { password: 'pbkdf2:aabbcc:ddeeff' },
-        error: null,
-      }),
-    }),
-  }),
+      single: vi.fn().mockResolvedValue(
+        table === 'user_profiles'
+          ? { data: mockDbState.profileRole ? { role: mockDbState.profileRole } : null, error: null }
+          : { data: { password: 'pbkdf2:aabbcc:ddeeff' }, error: null },
+      ),
+    })),
+  })),
 }));
 
 vi.mock('@/tree/crypto/password-hash', () => ({
@@ -178,6 +183,7 @@ describe('POST /api/auth/admin-challenge', () => {
     vi.clearAllMocks();
     vi.unstubAllEnvs();
     vi.stubEnv('BETTER_AUTH_SECRET', TEST_SECRET);
+    mockDbState.profileRole = 'admin';
   });
 
   it('returns 401 with reason=wrong_password on incorrect password', async () => {
@@ -216,6 +222,51 @@ describe('POST /api/auth/admin-challenge', () => {
     expect(res.status).toBe(401);
     const body = await res.json() as { reason: string };
     expect(body.reason).toBe('no_session');
+  });
+
+  it('returns 403 with reason=not_admin when session role is stale admin but DB user_profiles.role is user (D1-05)', async () => {
+    mockDbState.profileRole = 'user';
+    const { getCurrentUserFromHeaders } = await import('@/seed/auth/better-auth-session');
+    vi.mocked(getCurrentUserFromHeaders).mockResolvedValueOnce({
+      id: 'demoted_admin_1',
+      email: 'demoted@example.com',
+      role: 'admin',
+    });
+
+    const { POST } = await import('@/app/api/auth/admin-challenge/route');
+    const req = new NextRequest('http://localhost/api/auth/admin-challenge', {
+      method: 'POST',
+      body: JSON.stringify({ password: 'anypassword' }),
+      headers: { 'content-type': 'application/json' },
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(403);
+    const body = await res.json() as { reason: string };
+    expect(body.reason).toBe('not_admin');
+  });
+
+  it('allows newly promoted admin whose session role is user when DB user_profiles.role is admin (D1-05)', async () => {
+    mockDbState.profileRole = 'admin';
+    const { getCurrentUserFromHeaders } = await import('@/seed/auth/better-auth-session');
+    vi.mocked(getCurrentUserFromHeaders).mockResolvedValueOnce({
+      id: 'promoted_admin_1',
+      email: 'promoted@example.com',
+      role: 'user',
+    });
+
+    const { POST } = await import('@/app/api/auth/admin-challenge/route');
+    const req = new NextRequest('http://localhost/api/auth/admin-challenge', {
+      method: 'POST',
+      body: JSON.stringify({ password: 'wrongpassword' }),
+      headers: { 'content-type': 'application/json' },
+    });
+
+    const res = await POST(req);
+    // Passes DB admin gate and reaches password check (401 wrong_password, not 403 not_admin)
+    expect(res.status).toBe(401);
+    const body = await res.json() as { reason: string };
+    expect(body.reason).toBe('wrong_password');
   });
 });
 

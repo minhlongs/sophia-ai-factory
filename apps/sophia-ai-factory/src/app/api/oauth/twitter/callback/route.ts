@@ -1,6 +1,7 @@
 /**
  * GET /api/oauth/twitter/callback
- * Verifies HMAC state, extracts PKCE code_verifier, exchanges code for access+refresh tokens.
+ * Consumes single-use server-side OAuth state nonce, extracts PKCE code_verifier,
+ * and exchanges code for access+refresh tokens.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -9,39 +10,12 @@ import {
   buildOauthDashboardRedirect,
   resolveOauthTenantId,
 } from '@/seed/auth/oauth-callback-helpers';
-import { createServerClient } from '@/seed/db/client';
+import { consumeOauthState } from '@/seed/auth/oauth-state-store';
+import { createServerClient, getD1 } from '@/seed/db/client';
 import { encryptToken } from '@/tree/crypto/token-crypto';
 import { exchangeCodeForTokens, getUserInfo } from '@/land/video/publishing/providers/twitter-oauth-client';
 import { logger } from '@/seed/utils/logger-utility';
 import { randomUUID } from 'crypto';
-
-const STATE_MAX_AGE_MS = 10 * 60 * 1000;
-
-function decodeBase64Url(str: string): string {
-  const padded = str.replace(/-/g, '+').replace(/_/g, '/');
-  const pad = padded.length % 4;
-  return atob(pad ? padded + '='.repeat(4 - pad) : padded);
-}
-
-async function verifyState(state: string): Promise<{ userId: string; codeVerifier: string }> {
-  const dotIdx = state.lastIndexOf('.');
-  if (dotIdx === -1) throw new Error('Invalid state format');
-  const payload = state.slice(0, dotIdx);
-  const sig = state.slice(dotIdx + 1);
-  const secret = process.env.OAUTH_STATE_SECRET;
-  if (!secret) throw new Error('OAUTH_STATE_SECRET not set');
-  const key = await crypto.subtle.importKey(
-    'raw', new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' }, false, ['verify'],
-  );
-  const sigBytes = Uint8Array.from(atob(sig.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-  const valid = await crypto.subtle.verify('HMAC', key, sigBytes, new TextEncoder().encode(payload));
-  if (!valid) throw new Error('State signature invalid');
-  const parsed = JSON.parse(decodeBase64Url(payload)) as { userId: string; codeVerifier: string; ts: number };
-  if (Date.now() - parsed.ts > STATE_MAX_AGE_MS) throw new Error('State expired');
-  if (!parsed.codeVerifier) throw new Error('codeVerifier missing in state');
-  return { userId: parsed.userId, codeVerifier: parsed.codeVerifier };
-}
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -57,12 +31,26 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Missing code or state' }, { status: 400 });
   }
 
-  let stateData: { userId: string; codeVerifier: string };
-  try {
-    stateData = await verifyState(stateParam);
-  } catch {
-    return NextResponse.json({ error: 'Invalid state' }, { status: 400 });
+  const d1 = await getD1();
+  if (!d1) {
+    return NextResponse.json({ error: 'Database unavailable' }, { status: 500 });
   }
+
+  const statePayload = await consumeOauthState(stateParam, d1, 'twitter');
+  if (
+    !statePayload ||
+    typeof statePayload.userId !== 'string' ||
+    statePayload.userId.length === 0 ||
+    typeof statePayload.codeVerifier !== 'string' ||
+    statePayload.codeVerifier.length === 0
+  ) {
+    return NextResponse.json({ error: 'Invalid or expired state' }, { status: 400 });
+  }
+
+  const stateData = {
+    userId: statePayload.userId,
+    codeVerifier: statePayload.codeVerifier,
+  };
 
   const user = await getCurrentUserFromHeaders(request.headers);
   if (!user || user.id !== stateData.userId) {

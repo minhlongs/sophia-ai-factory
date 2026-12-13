@@ -12,6 +12,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
+import { isUserAdmin } from '@/seed/auth/is-user-admin';
 import { mintAdminChallengeToken } from '@/seed/auth/require-admin';
 import { createServerClient } from '@/seed/db/client';
 import {
@@ -24,12 +25,21 @@ import {
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  // 1. Require active admin session
+  // 1. Require active admin session verified against authoritative DB user_profiles.role
   const user = await getCurrentUserFromHeaders(request.headers);
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized', reason: 'no_session' }, { status: 401 });
   }
-  if (user.role !== 'admin') {
+  let admin = false;
+  try {
+    admin = await isUserAdmin(user);
+  } catch {
+    return NextResponse.json(
+      { error: 'Authentication service temporarily unavailable' },
+      { status: 503 },
+    );
+  }
+  if (!admin) {
     return NextResponse.json({ error: 'Forbidden', reason: 'not_admin' }, { status: 403 });
   }
 
