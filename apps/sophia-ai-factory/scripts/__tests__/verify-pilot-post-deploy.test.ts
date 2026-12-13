@@ -119,6 +119,7 @@ function createPostDeployFetch({
                 { name: '0529_reconcile_commission_ledger_and_payout_batches.sql' },
                 { name: '0530_create_billing_and_overage_events.sql' },
                 { name: '0531_reconcile_distribution_plans_columns.sql' },
+                { name: '0532_add_distribution_plans_indexes.sql' },
               ],
             },
           ],
