@@ -14,6 +14,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { resolveUserTier } from '@/seed/db/resolve-user-tier';
+import { withRateLimit } from '@/forest/middleware/rate-limit-wrapper';
 import { submitMuApiImageJob } from '@/land/image/image-generation-helpers';
 import {
   bodySchema,
@@ -31,69 +32,72 @@ function statusForMuApiFailure(code?: string): number {
   return 500;
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-  }
+export const POST = withRateLimit(
+  async function POST(request: NextRequest): Promise<NextResponse> {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+    }
 
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json({ message: 'Invalid JSON body' }, { status: 400 });
-  }
+    let rawBody: unknown;
+    try {
+      rawBody = await request.json();
+    } catch {
+      return NextResponse.json({ message: 'Invalid JSON body' }, { status: 400 });
+    }
 
-  const parsed = bodySchema.safeParse(rawBody);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { message: parsed.error.issues.map((e) => e.message).join('; ') },
-      { status: 400 },
-    );
-  }
+    const parsed = bodySchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { message: parsed.error.issues.map((e) => e.message).join('; ') },
+        { status: 400 },
+      );
+    }
 
-  const { prompt, model, aspectRatio } = parsed.data;
-  const tier = await resolveUserTier(user.id);
+    const { prompt, model, aspectRatio } = parsed.data;
+    const tier = await resolveUserTier(user.id);
 
-  if (!isKnownImageTier(tier)) {
-    return NextResponse.json(
-      {
-        message: `Unknown plan "${describeImageTier(tier)}". Image generation requires a recognised plan.`,
-        code: 'TIER_GATE',
-      },
-      { status: 403 },
-    );
-  }
+    if (!isKnownImageTier(tier)) {
+      return NextResponse.json(
+        {
+          message: `Unknown plan "${describeImageTier(tier)}". Image generation requires a recognised plan.`,
+          code: 'TIER_GATE',
+        },
+        { status: 403 },
+      );
+    }
 
-  if (isFalModel(model)) {
-    return handleFalGeneration(user, tier, prompt, model, aspectRatio);
-  }
+    if (isFalModel(model)) {
+      return handleFalGeneration(user, tier, prompt, model, aspectRatio);
+    }
 
-  const allowedMuapiModels = TIER_ALLOWED_MODELS[tier] ?? [];
-  if (!allowedMuapiModels.includes(model)) {
-    return NextResponse.json(
-      {
-        message: `Model "${model.slice(0, 128)}" is not available for your ${tier} plan.`,
-        code: 'TIER_GATE',
-      },
-      { status: 403 },
-    );
-  }
+    const allowedMuapiModels = TIER_ALLOWED_MODELS[tier] ?? [];
+    if (!allowedMuapiModels.includes(model)) {
+      return NextResponse.json(
+        {
+          message: `Model "${model.slice(0, 128)}" is not available for your ${tier} plan.`,
+          code: 'TIER_GATE',
+        },
+        { status: 403 },
+      );
+    }
 
-  const result = await submitMuApiImageJob({
-    userId: user.id,
-    tier,
-    prompt,
-    model,
-    aspectRatio,
-  });
+    const result = await submitMuApiImageJob({
+      userId: user.id,
+      tier,
+      prompt,
+      model,
+      aspectRatio,
+    });
 
-  if (!result.success) {
-    return NextResponse.json(
-      { message: result.error, code: result.code },
-      { status: statusForMuApiFailure(result.code) },
-    );
-  }
+    if (!result.success) {
+      return NextResponse.json(
+        { message: result.error, code: result.code },
+        { status: statusForMuApiFailure(result.code) },
+      );
+    }
 
-  return NextResponse.json({ jobId: result.jobId }, { status: 201 });
-}
+    return NextResponse.json({ jobId: result.jobId }, { status: 201 });
+  },
+  { addHeaders: true, config: { intervalMs: 60_000, maxRequests: 10 } },
+);

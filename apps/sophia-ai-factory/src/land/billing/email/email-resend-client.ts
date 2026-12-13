@@ -37,6 +37,16 @@ export async function sendBillingEmail(
 
   try {
     if (!configured) {
+      if (process.env.NODE_ENV === 'production') {
+        logger.error(
+          '[BillingEmail] Cloudflare Email Service not configured in production',
+          new Error('email_not_configured'),
+          { type, to: context.userEmail, subject },
+        );
+        await logEmailDelivery(context, type, subject, false);
+        return { success: false, error: 'email_not_configured' };
+      }
+
       logger.info('[BillingEmail] Cloudflare Email Service not configured — email logged only', {
         type,
         to: context.userEmail,
