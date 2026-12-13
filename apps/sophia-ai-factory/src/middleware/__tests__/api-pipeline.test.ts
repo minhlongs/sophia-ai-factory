@@ -6,6 +6,14 @@ vi.mock('../api-handler', () => ({
   handleApiRoute: vi.fn(),
 }));
 
+vi.mock('../auth', () => ({
+  requireAuth: vi.fn(),
+}));
+
+vi.mock('../mfa', () => ({
+  enforceMfaGate: vi.fn(),
+}));
+
 vi.mock('@/forest/middleware/auth-guard', () => ({
   withAuth: vi.fn(),
   isPublicApiRoute: vi.fn(),
@@ -16,6 +24,8 @@ vi.mock('@/tree/usage-metering', () => ({
 }));
 
 import { handleApiRoute } from '../api-handler';
+import { requireAuth } from '../auth';
+import { enforceMfaGate } from '../mfa';
 import { withAuth, isPublicApiRoute } from '@/forest/middleware/auth-guard';
 
 describe('API Pipeline middleware', () => {
@@ -73,5 +83,57 @@ describe('API Pipeline middleware', () => {
 
     expect(res?.status).toBe(401);
     expect(withAuth).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips enforceSensitiveMfaGate for public token-based routes matching sensitive prefixes (D1-03)', async () => {
+    const publicSensitivePaths = [
+      '/api/checkout/status',
+      '/api/account/delete/confirm',
+      '/api/account/change-email/verify',
+    ];
+
+    for (const pathname of publicSensitivePaths) {
+      vi.clearAllMocks();
+      vi.mocked(isPublicApiRoute).mockReturnValue(true);
+      vi.mocked(handleApiRoute).mockResolvedValue(null);
+
+      const req = new NextRequest(`http://localhost${pathname}`);
+      const headers = new Headers();
+      const res = await handleApiPipeline(req, pathname, 'vi', Date.now(), headers, 'nonce-1', false);
+
+      expect(res?.status).toBe(200);
+      expect(requireAuth).not.toHaveBeenCalled();
+      expect(enforceMfaGate).not.toHaveBeenCalled();
+    }
+  });
+
+  it('still enforces MFA gate on non-public sensitive routes (D1-03)', async () => {
+    vi.mocked(isPublicApiRoute).mockReturnValue(false);
+    vi.mocked(handleApiRoute).mockImplementation(async (request) => {
+      request.headers.set('x-user-id', 'usr_1');
+      return null;
+    });
+    vi.mocked(requireAuth).mockResolvedValue({
+      session: { session: { id: 'sess_1' } },
+    } as never);
+    vi.mocked(enforceMfaGate).mockResolvedValue(
+      NextResponse.json({ error: 'MFA required' }, { status: 403 }),
+    );
+
+    const req = new NextRequest('http://localhost/api/account/delete');
+    const headers = new Headers();
+    const res = await handleApiPipeline(
+      req,
+      '/api/account/delete',
+      'vi',
+      Date.now(),
+      headers,
+      'nonce-1',
+      false,
+    );
+
+    expect(res?.status).toBe(403);
+    expect(requireAuth).toHaveBeenCalledTimes(1);
+    expect(enforceMfaGate).toHaveBeenCalledWith('sess_1', '/api/account/delete', req);
   });
 });

@@ -446,13 +446,13 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
     });
 
     it('redirects when resolveOauthTenantId returns forbidden', async () => {
+      mockConsumeOauthState.mockResolvedValueOnce({
+        userId: 'user-1',
+        codeVerifier: 'pkce-verifier-123',
+      });
       mockResolveOauthTenantId.mockResolvedValueOnce({ ok: false, errorCode: 'no_workspace' });
-      const state = await buildSignedState(
-        { userId: 'user-1', codeVerifier: 'pkce-verifier-123', ts: Date.now() },
-        SECRET,
-      );
       const req = new NextRequest(
-        `https://app.example.com/api/oauth/twitter/callback?code=tw-code&state=${encodeURIComponent(state)}`,
+        'https://app.example.com/api/oauth/twitter/callback?code=tw-code&state=tw-nonce-1',
       );
       const res = await twitterCallbackGet(req);
       expect(res.status).toBe(307);
@@ -461,7 +461,11 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       );
     });
 
-    it('connects Twitter channel with workspace tenantId (insert and update)', async () => {
+    it('connects Twitter channel with server-side PKCE state, updates existing, and rejects replayed state', async () => {
+      mockConsumeOauthState.mockResolvedValueOnce({
+        userId: 'user-1',
+        codeVerifier: 'pkce-verifier-123',
+      });
       mockTwitterExchange.mockResolvedValue({
         access_token: 'tw-tok',
         refresh_token: 'tw-ref',
@@ -469,18 +473,16 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       });
       mockTwitterUser.mockResolvedValue({ id: 'x-1', username: 'sophia_x' });
 
-      const state = await buildSignedState(
-        { userId: 'user-1', codeVerifier: 'pkce-verifier-123', ts: Date.now() },
-        SECRET,
-      );
       const req = new NextRequest(
-        `https://app.example.com/api/oauth/twitter/callback?code=tw-code&state=${encodeURIComponent(state)}`,
+        'https://app.example.com/api/oauth/twitter/callback?code=tw-code&state=tw-nonce-once',
       );
       const res = await twitterCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
         'https://app.example.com/dashboard/niche-studio?connected=twitter',
       );
+      expect(mockConsumeOauthState).toHaveBeenCalledWith('tw-nonce-once', expect.anything(), 'twitter');
+      expect(mockTwitterExchange).toHaveBeenCalledWith('tw-code', 'pkce-verifier-123');
       expect(mockDbInsert).toHaveBeenCalledWith(
         expect.objectContaining({
           tenant_id: 'org-workspace-1',
@@ -489,10 +491,20 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
         }),
       );
 
+      // Update path with fresh nonce
+      mockConsumeOauthState.mockResolvedValueOnce({
+        userId: 'user-1',
+        codeVerifier: 'pkce-verifier-456',
+      });
       mockDbSingle.mockResolvedValueOnce({ data: { id: 'existing-tw-1' }, error: null });
       const resUpdate = await twitterCallbackGet(req);
       expect(resUpdate.status).toBe(307);
       expect(mockDbUpdate).toHaveBeenCalled();
+
+      // Replayed or expired state returns 400
+      mockConsumeOauthState.mockResolvedValueOnce(null);
+      const resReplay = await twitterCallbackGet(req);
+      expect(resReplay.status).toBe(400);
     });
   });
 
