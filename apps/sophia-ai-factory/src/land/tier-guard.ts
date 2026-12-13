@@ -2,6 +2,7 @@ import { Tier } from "@/seed/types";
 
 import { getD1 } from "@/seed/db/client";
 import { resolveUserTier } from "@/seed/db/resolve-user-tier";
+import { logger } from "@/seed/utils/logger-utility";
 import {
   checkLimit as seedCheckLimit,
   checkTierFeature,
@@ -15,29 +16,40 @@ export interface LimitCheckResultWithTier extends LimitCheckResult {
 }
 
 async function countUserYoutubeChannels(userId: string): Promise<number> {
-  const db = await getD1();
-  if (!db) return 0;
+  try {
+    const db = await getD1();
+    if (!db) {
+      logger.warn("tierGuard: D1 unavailable when counting YouTube channels; failing closed", {
+        userId,
+      });
+      return Number.POSITIVE_INFINITY;
+    }
 
-  const [pubRow, configRow] = await Promise.all([
-    db
-      .prepare(
-        `SELECT COUNT(*) AS cnt FROM publishing_channels
-         WHERE user_id = ?1 AND provider = 'youtube' AND status = 'active'`,
-      )
-      .bind(userId)
-      .first<{ cnt: number }>()
-      .catch(() => null),
-    db
-      .prepare(
-        `SELECT COUNT(*) AS cnt FROM youtube_channel_configs
-         WHERE user_id = ?1 AND is_active = 1`,
-      )
-      .bind(userId)
-      .first<{ cnt: number }>()
-      .catch(() => null),
-  ]);
+    const [pubRow, configRow] = await Promise.all([
+      db
+        .prepare(
+          `SELECT COUNT(*) AS cnt FROM publishing_channels
+           WHERE user_id = ?1 AND provider = 'youtube' AND status = 'active'`,
+        )
+        .bind(userId)
+        .first<{ cnt: number }>(),
+      db
+        .prepare(
+          `SELECT COUNT(*) AS cnt FROM youtube_channel_configs
+           WHERE user_id = ?1 AND is_active = 1`,
+        )
+        .bind(userId)
+        .first<{ cnt: number }>(),
+    ]);
 
-  return Math.max(Number(pubRow?.cnt ?? 0), Number(configRow?.cnt ?? 0));
+    return Math.max(Number(pubRow?.cnt ?? 0), Number(configRow?.cnt ?? 0));
+  } catch (err) {
+    logger.warn("tierGuard: failed to count YouTube channels; failing closed", {
+      userId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return Number.POSITIVE_INFINITY;
+  }
 }
 
 export async function enforceLimit(userId: string, limitType: LimitType): Promise<void> {
@@ -72,6 +84,12 @@ export const tierGuard = {
         currentUsage = templates.filter((t) => !t.is_predefined).length;
       } else if (limitType === "youtubeChannels") {
         currentUsage = await countUserYoutubeChannels(userId);
+      } else if (limitType === "trainingSessions") {
+        logger.warn(
+          "tierGuard: trainingSessions checked without overrideUsage; failing closed",
+          { userId },
+        );
+        currentUsage = Number.POSITIVE_INFINITY;
       }
     }
 
