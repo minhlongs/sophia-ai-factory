@@ -45,6 +45,7 @@ export function isPublicApiRoute(pathname: string): boolean {
 
     // Explicit webhook routes (authenticated via signature, not session)
     '/api/webhooks/telegram',
+    '/api/webhooks/heygen',
     '/api/webhooks/nowpayments',
     '/api/webhooks/clickbank',
     '/api/webhooks/shopify',

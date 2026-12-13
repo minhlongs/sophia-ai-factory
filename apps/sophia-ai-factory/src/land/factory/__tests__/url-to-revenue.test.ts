@@ -58,6 +58,25 @@ describe('URL-to-Revenue Orchestrator', () => {
     await expect(startUrlToRevenue(req)).rejects.toThrow('url must be an HTTPS URL');
   });
 
+  it('rejects private/loopback/metadata HTTPS URLs (SSRF guard)', async () => {
+    const { startUrlToRevenue } = await import('../url-to-revenue');
+    for (const ssrfUrl of [
+      'https://127.0.0.1/admin',
+      'https://169.254.169.254/latest/meta-data/',
+      'https://localhost/secret',
+      'https://10.0.0.1/internal',
+      'https://user:pass@example.com/product',
+    ]) {
+      await expect(
+        startUrlToRevenue({
+          url: ssrfUrl,
+          tenantId: 'tenant-1',
+          channels: ['youtube'],
+        }),
+      ).rejects.toThrow();
+    }
+  });
+
   it('validates tenantId is required', async () => {
     const { startUrlToRevenue } = await import('../url-to-revenue');
     const req: URLToRevenueRequest = {

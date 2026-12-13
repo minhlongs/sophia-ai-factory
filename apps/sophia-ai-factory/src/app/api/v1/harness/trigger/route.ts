@@ -1,19 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getD1Raw } from '@/seed/db/client';
 import { toError } from '@/seed/utils/to-error';
+import { verifyHarnessAuth } from '../harness-auth';
 
 export const runtime = 'edge';
-
-function verifyHarnessAuth(req: NextRequest): boolean {
-  const harnessSecret = process.env.HARNESS_SECRET || process.env.CRON_SECRET || 'dev-harness-secret';
-  const headerSecret = req.headers.get('x-harness-secret') || req.headers.get('Authorization')?.replace('Bearer ', '');
-  
-  if (process.env.NODE_ENV === 'development' && !headerSecret) {
-    return true;
-  }
-  
-  return headerSecret === harnessSecret;
-}
 
 export async function POST(request: NextRequest) {
   try {

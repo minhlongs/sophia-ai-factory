@@ -13,13 +13,16 @@ import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { startUrlToRevenue } from '@/land/factory/url-to-revenue';
 import { withRateLimit } from '@/forest/middleware/rate-limit-wrapper';
 import { errorResponse, handleThrownError } from '@/seed/api';
+import { isSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
 
 export const dynamic = 'force-dynamic';
 
 const VALID_CHANNELS = ['youtube', 'tiktok', 'instagram'] as const;
 
 const RequestSchema = z.object({
-  url: z.string().url().startsWith('https://'),
+  url: z.string().url().refine(isSafePublicHttpsUrl, {
+    message: 'URL must be a public HTTPS URL',
+  }),
   channels: z.array(z.enum(VALID_CHANNELS)).min(1),
   variants: z.number().int().min(1).max(5).optional(),
   locales: z.array(z.string().min(2).max(10)).optional(),
