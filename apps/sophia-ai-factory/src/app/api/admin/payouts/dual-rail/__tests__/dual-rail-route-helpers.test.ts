@@ -52,4 +52,25 @@ describe('handleDualRailPostRequest — idempotencyKey plumbing', () => {
     const json = (await res.json()) as { batch: { batchId: string } };
     expect(json.batch.batchId).toBe('BATCH_DUAL_idem-body-002');
   });
+
+  it('falls back to body.idempotencyKey when header is whitespace-only', async () => {
+    const mockD1 = {
+      prepare: vi.fn().mockReturnValue({
+        bind: vi.fn().mockReturnThis(),
+        all: vi.fn().mockResolvedValue({ results: [] }),
+      }),
+    } as unknown as D1Database;
+
+    const res = await handleDualRailPostRequest(
+      mockD1,
+      {
+        action: 'preview',
+        idempotencyKey: '  idem-body-003  ',
+      },
+      '   ',
+    );
+
+    const json = (await res.json()) as { batch: { batchId: string } };
+    expect(json.batch.batchId).toBe('BATCH_DUAL_idem-body-003');
+  });
 });

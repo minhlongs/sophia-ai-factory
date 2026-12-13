@@ -40,30 +40,37 @@ async function reservePartnerBalances(
 ): Promise<PayoutBatchItem[]> {
   const reserved: PayoutBatchItem[] = [];
 
-  for (const item of items) {
-    const res = scopedTenantId
-      ? await d1
-          .prepare(
-            `UPDATE affiliate_partners
-             SET pending_payout_cents = pending_payout_cents - ?,
-                 updated_at = ?
-             WHERE id = ? AND status = 'active' AND tenant_id = ? AND pending_payout_cents >= ?`,
-          )
-          .bind(item.amountCents, nowMs, item.affiliateId, scopedTenantId, item.amountCents)
-          .run()
-      : await d1
-          .prepare(
-            `UPDATE affiliate_partners
-             SET pending_payout_cents = pending_payout_cents - ?,
-                 updated_at = ?
-             WHERE id = ? AND status = 'active' AND pending_payout_cents >= ?`,
-          )
-          .bind(item.amountCents, nowMs, item.affiliateId, item.amountCents)
-          .run();
+  try {
+    for (const item of items) {
+      const res = scopedTenantId
+        ? await d1
+            .prepare(
+              `UPDATE affiliate_partners
+               SET pending_payout_cents = pending_payout_cents - ?,
+                   updated_at = ?
+               WHERE id = ? AND status = 'active' AND tenant_id = ? AND pending_payout_cents >= ?`,
+            )
+            .bind(item.amountCents, nowMs, item.affiliateId, scopedTenantId, item.amountCents)
+            .run()
+        : await d1
+            .prepare(
+              `UPDATE affiliate_partners
+               SET pending_payout_cents = pending_payout_cents - ?,
+                   updated_at = ?
+               WHERE id = ? AND status = 'active' AND pending_payout_cents >= ?`,
+            )
+            .bind(item.amountCents, nowMs, item.affiliateId, item.amountCents)
+            .run();
 
-    if ((res.meta?.changes ?? 0) === 1) {
-      reserved.push(item);
+      if ((res.meta?.changes ?? 0) === 1) {
+        reserved.push(item);
+      }
     }
+  } catch (err) {
+    if (reserved.length > 0) {
+      await restoreReservedBalances(d1, reserved, Date.now(), scopedTenantId);
+    }
+    throw err;
   }
 
   return reserved;
@@ -119,13 +126,23 @@ export async function executeCryptoRailBatch(
 ): Promise<MultiPayoutBatchResult | undefined> {
   if (usdtItems.length === 0) return undefined;
 
-  const validItems = usdtItems.filter(
-    (item) =>
-      Number.isSafeInteger(item.amountCents) &&
-      item.amountCents > 0 &&
-      typeof item.usdtAddress === 'string' &&
-      item.usdtAddress.trim().length > 0,
-  );
+  const seenAffiliateIds = new Set<string>();
+  const validItems: PayoutBatchItem[] = [];
+  for (const item of usdtItems) {
+    if (
+      !Number.isSafeInteger(item.amountCents) ||
+      item.amountCents <= 0 ||
+      typeof item.usdtAddress !== 'string' ||
+      item.usdtAddress.trim().length === 0
+    ) {
+      continue;
+    }
+    if (seenAffiliateIds.has(item.affiliateId)) {
+      continue;
+    }
+    seenAffiliateIds.add(item.affiliateId);
+    validItems.push(item);
+  }
   if (validItems.length === 0) return undefined;
 
   const scopedTenantId = options?.tenantId?.trim() || undefined;

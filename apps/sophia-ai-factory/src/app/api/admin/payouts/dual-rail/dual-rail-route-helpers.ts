@@ -55,8 +55,9 @@ export async function handleDualRailPostRequest(
   const exchangeRateVnd =
     typeof body.exchangeRateVnd === 'number' ? body.exchangeRateVnd : undefined;
   const idempotencyKey =
-    (headerIdempotencyKey ?? (typeof body.idempotencyKey === 'string' ? body.idempotencyKey : undefined))
-      ?.trim() || undefined;
+    headerIdempotencyKey?.trim() ||
+    (typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim() : '') ||
+    undefined;
 
   const batch = await createDualRailPayoutBatch(d1, {
     minPayoutCents,

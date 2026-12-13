@@ -522,6 +522,138 @@ describe('Phase 3B: Double-payout race protection, USDT address validation & ERC
     expect(row?.pending_payout_cents).toBe(7500);
   });
 
+  it('executeCryptoRailBatch restores partner 1 balance when D1 throws mid-reservation on partner 2', async () => {
+    const fakeDb = createPayoutsD1();
+    vi.mocked(getD1).mockResolvedValue(fakeDb as unknown as D1Database);
+    vi.mocked(decryptSecret).mockResolvedValue(VALID_TRC20);
+
+    const now = Date.now();
+    await fakeDb
+      .prepare(
+        `INSERT INTO affiliate_partners (id, user_id, partner_code, status, pending_payout_cents, tenant_id, created_at, updated_at)
+         VALUES ('p_mid_1', 'u_m1', 'PM1', 'active', 8000, 'tenant_mid', ?, ?),
+                ('p_mid_2', 'u_m2', 'PM2', 'active', 9000, 'tenant_mid', ?, ?)`,
+      )
+      .bind(now, now, now, now)
+      .run();
+
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    // Wrap fakeDb.prepare so the 2nd reservation UPDATE (for p_mid_2) rejects with a D1 error
+    let reserveAttempt = 0;
+    const realPrepare = fakeDb.prepare.bind(fakeDb);
+    const wrappedD1 = {
+      ...fakeDb,
+      prepare: (sql: string) => {
+        const stmt = realPrepare(sql);
+        if (sql.includes('pending_payout_cents = pending_payout_cents - ?')) {
+          const realBind = stmt.bind.bind(stmt);
+          stmt.bind = (...args: unknown[]) => {
+            const bound = realBind(...args);
+            const realRun = bound.run.bind(bound);
+            bound.run = async () => {
+              reserveAttempt += 1;
+              if (reserveAttempt === 2) {
+                throw new Error('D1_ERROR: transient write failure on partner 2');
+              }
+              return realRun();
+            };
+            return bound;
+          };
+        }
+        return stmt;
+      },
+    } as unknown as D1Database;
+
+    const result = await executeCryptoRailBatch(
+      wrappedD1,
+      [
+        {
+          affiliateId: 'p_mid_1',
+          partnerCode: 'PM1',
+          amountUsd: 50,
+          amountCents: 5000,
+          rail: 'USDT' as const,
+          usdtAddress: 'enc_addr_m1',
+          memo: 'mid-1',
+        },
+        {
+          affiliateId: 'p_mid_2',
+          partnerCode: 'PM2',
+          amountUsd: 50,
+          amountCents: 5000,
+          rail: 'USDT' as const,
+          usdtAddress: 'enc_addr_m2',
+          memo: 'mid-2',
+        },
+      ],
+      'dual_batch_mid_fail',
+      { tenantId: 'tenant_mid' },
+    );
+
+    expect(result).toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    const row1 = await fakeDb
+      .prepare(`SELECT pending_payout_cents FROM affiliate_partners WHERE id = 'p_mid_1'`)
+      .first<{ pending_payout_cents: number }>();
+    const row2 = await fakeDb
+      .prepare(`SELECT pending_payout_cents FROM affiliate_partners WHERE id = 'p_mid_2'`)
+      .first<{ pending_payout_cents: number }>();
+
+    // Partner 1's reserved 5000 MUST be restored back to 8000; partner 2 remains untouched at 9000
+    expect(row1?.pending_payout_cents).toBe(8000);
+    expect(row2?.pending_payout_cents).toBe(9000);
+  });
+
+  it('executeCryptoRailBatch deduplicates duplicate affiliateIds before reserving balances', async () => {
+    const fakeDb = createPayoutsD1();
+    vi.mocked(getD1).mockResolvedValue(fakeDb as unknown as D1Database);
+    vi.mocked(decryptSecret).mockResolvedValue(VALID_TRC20);
+
+    const now = Date.now();
+    await fakeDb
+      .prepare(
+        `INSERT INTO affiliate_partners (id, user_id, partner_code, status, pending_payout_cents, tenant_id, created_at, updated_at)
+         VALUES ('p_dup', 'u_dup', 'PDUP', 'active', 10000, 'tenant_dup', ?, ?)`,
+      )
+      .bind(now, now)
+      .run();
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ withdrawals: [{ id: 'np_dup_1', status: 'CREATING' }] }),
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const dupItem = {
+      affiliateId: 'p_dup',
+      partnerCode: 'PDUP',
+      amountUsd: 50,
+      amountCents: 5000,
+      rail: 'USDT' as const,
+      usdtAddress: 'enc_addr_dup',
+      memo: 'dup-test',
+    };
+
+    const result = await executeCryptoRailBatch(
+      fakeDb as unknown as D1Database,
+      [dupItem, { ...dupItem }],
+      'dual_batch_dup_1',
+      { tenantId: 'tenant_dup' },
+    );
+
+    expect(result?.successCount).toBe(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    const row = await fakeDb
+      .prepare(`SELECT pending_payout_cents FROM affiliate_partners WHERE id = 'p_dup'`)
+      .first<{ pending_payout_cents: number }>();
+    // Only the first occurrence reserved and paid (10000 - 5000 = 5000)
+    expect(row?.pending_payout_cents).toBe(5000);
+  });
+
   it('executeFiatRailExport enforces active status and tenant_id parity before generating VietQR CSV', async () => {
     const fakeDb = createPayoutsD1();
     await fakeDb
