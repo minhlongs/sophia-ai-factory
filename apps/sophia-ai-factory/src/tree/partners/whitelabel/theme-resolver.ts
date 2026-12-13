@@ -110,7 +110,7 @@ export function generateThemeCssBlock(
     .map(([key, val]) => {
       const safeVal = String(val)
         .replace(/<\/style/gi, '')
-        .replace(/[<\r\n]/g, '');
+        .replace(/[<\r\n;{}]/g, '');
       return `  ${key}: ${safeVal};`;
     })
     .join('\n');

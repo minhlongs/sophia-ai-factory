@@ -205,4 +205,23 @@ describe('initiateCheckoutRequest', () => {
     await initiateCheckoutRequest(makeParams({ locale: 'vi', onRedirectSuccess: onRedirectUnsafe }));
     expect(onRedirectUnsafe).toHaveBeenCalledWith('/vi/payment-success?tier=PREMIUM&order_id=ord-free-3');
   });
+
+  it.each([
+    ['protocol-relative URL', '//evil.com'],
+    ['backslash-prefixed URL', '/\\evil.com'],
+    ['tab-obfuscated protocol-relative URL', '/\t/evil.com'],
+    ['newline-obfuscated protocol-relative URL', '/\n/evil.com'],
+    ['javascript scheme', 'javascript:alert(1)'],
+  ])('rejects open-redirect bypass (%s) and falls back to payment-success', async (_label, unsafeLink) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({
+      status: 'free_order_completed',
+      orderId: 'ord-bypass-1',
+      magicLink: unsafeLink,
+    })));
+
+    const onRedirectSuccess = vi.fn();
+    await initiateCheckoutRequest(makeParams({ locale: 'en', onRedirectSuccess }));
+
+    expect(onRedirectSuccess).toHaveBeenCalledWith('/en/payment-success?tier=PREMIUM&order_id=ord-bypass-1');
+  });
 });

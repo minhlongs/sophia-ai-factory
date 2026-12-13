@@ -4,6 +4,7 @@
  */
 
 import { UNIFIED_TIERS } from '@/seed/config/tiers';
+import { resolveSafeFreeOrderRedirect } from '@/seed/security/safe-free-order-redirect';
 import type { PromoDiscount } from '../coupon-input';
 import type { BillingPeriod, CheckoutResponse, CheckoutDataState } from './types';
 
@@ -27,33 +28,6 @@ export function resolveTierBaseCents(
     return tierConfig?.yearlyPrice ? tierConfig.yearlyPrice * 100 : tierConfig?.priceInCents ?? 0;
   }
   return tierConfig?.priceInCents ?? 0;
-}
-
-function resolveSafeFreeOrderRedirect(
-  magicLink: string | undefined,
-  locale: string,
-  tierKey: string,
-  orderId: string | undefined,
-): string {
-  const fallback = `/${locale}/payment-success?tier=${encodeURIComponent(tierKey)}&order_id=${encodeURIComponent(orderId || '')}`;
-  if (!magicLink || typeof magicLink !== 'string') {
-    return fallback;
-  }
-  const trimmed = magicLink.trim();
-  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
-    return trimmed;
-  }
-  if (typeof window !== 'undefined') {
-    try {
-      const parsed = new URL(trimmed);
-      if (parsed.origin === window.location.origin) {
-        return parsed.toString();
-      }
-    } catch {
-      return fallback;
-    }
-  }
-  return fallback;
 }
 
 export async function requestTierCheckout(params: {

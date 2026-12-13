@@ -1,6 +1,7 @@
 'use client';
 
 import type { Tier } from '@/seed/types';
+import { resolveSafeFreeOrderRedirect } from '@/seed/security/safe-free-order-redirect';
 import type {
   CheckoutData,
   PaymentMethod,
@@ -25,33 +26,6 @@ export interface InitiateCheckoutParams {
   onUpdateCheckoutData: (data: CheckoutData) => void;
   onSetCheckoutOpen: (open: boolean) => void;
   onError: (message: string) => void;
-}
-
-function resolveSafeFreeOrderRedirect(
-  magicLink: string | undefined,
-  locale: string,
-  tier: string,
-  orderId: string | undefined,
-): string {
-  const fallback = `/${locale}/payment-success?tier=${encodeURIComponent(tier)}&order_id=${encodeURIComponent(orderId || '')}`;
-  if (!magicLink || typeof magicLink !== 'string') {
-    return fallback;
-  }
-  const trimmed = magicLink.trim();
-  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
-    return trimmed;
-  }
-  if (typeof window !== 'undefined') {
-    try {
-      const parsed = new URL(trimmed);
-      if (parsed.origin === window.location.origin) {
-        return parsed.toString();
-      }
-    } catch {
-      return fallback;
-    }
-  }
-  return fallback;
 }
 
 export async function initiateCheckoutRequest({

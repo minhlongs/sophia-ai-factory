@@ -358,12 +358,14 @@ describe('Advanced White-Label & Custom Domain Federation Test Suite', () => {
         {
           ...theme,
           '--raw-injected': '"foo</style><script>alert(2)</script>"',
+          '--raw-breakout': '#fff; } body { display: none; }',
         },
         '.nav > a { color: #fff; }',
       );
       expect(cssBlock).not.toMatch(/<\/style/i);
       expect(cssBlock).not.toContain('<script');
       expect(cssBlock).not.toContain('<');
+      expect(cssBlock).toContain('--raw-breakout: #fff  body  display: none ;');
       expect(cssBlock).toContain('.nav > a { color: #fff; }');
     });
   });

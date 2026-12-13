@@ -91,6 +91,39 @@ describe('requestTierCheckout (D5-03)', () => {
     expect(onRedirectEvil).toHaveBeenCalledWith('/en/payment-success?tier=BASIC&order_id=ord-free-102');
   });
 
+  it.each([
+    ['protocol-relative URL', '//evil.com'],
+    ['backslash-prefixed URL', '/\\evil.com'],
+    ['tab-obfuscated protocol-relative URL', '/\t/evil.com'],
+    ['newline-obfuscated protocol-relative URL', '/\n/evil.com'],
+    ['javascript scheme', 'javascript:alert(1)'],
+  ])('rejects open-redirect bypass (%s) and falls back to payment-success', async (_label, unsafeLink) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse({
+          status: 'free_order_completed',
+          orderId: 'ord-bypass-100',
+          magicLink: unsafeLink,
+        }),
+      ),
+    );
+
+    const onRedirectSuccess = vi.fn();
+    const res = await requestTierCheckout({
+      tierKey: 'BASIC',
+      billingPeriod: 'monthly',
+      appliedDiscount: null,
+      csrfHeaders: { 'x-csrf-token': 'tok' },
+      masterTierPrice: 199900,
+      locale: 'vi',
+      onRedirectSuccess,
+    });
+
+    expect(res).toBeNull();
+    expect(onRedirectSuccess).toHaveBeenCalledWith('/vi/payment-success?tier=BASIC&order_id=ord-bypass-100');
+  });
+
   it('returns CheckoutDataState for normal paid checkout', async () => {
     vi.stubGlobal(
       'fetch',
