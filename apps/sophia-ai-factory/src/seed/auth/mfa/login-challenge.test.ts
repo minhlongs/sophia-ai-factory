@@ -136,7 +136,7 @@ describe('markSessionMfaPending + isSessionMfaPending', () => {
     expect(pending).toBe(true);
   });
 
-  it('returns true for expired row and revokes Better Auth session BEFORE deleting mfa_pending_sessions (D1-01)', async () => {
+  it('returns true for expired row, revokes Better Auth session, and retains mfa_pending_sessions to block cookieCache replay (D1-01)', async () => {
     const pastExpiry = Math.floor(Date.now() / 1000) - 100;
     mockDb.sessionRows.set('sess-expired', { id: 'sess-expired', userId: 'user-1' });
     mockDb.rows.set('sess-expired', {
@@ -147,9 +147,14 @@ describe('markSessionMfaPending + isSessionMfaPending', () => {
 
     const pending = await isSessionMfaPending('sess-expired');
     expect(pending).toBe(true);
-    expect(mockDb.deleteOrder).toEqual(['session', 'mfa_pending_sessions']);
+    expect(mockDb.deleteOrder).toEqual(['session']);
     expect(mockDb.sessionRows.has('sess-expired')).toBe(false);
-    expect(mockDb.rows.has('sess-expired')).toBe(false);
+    expect(mockDb.rows.has('sess-expired')).toBe(true);
+
+    // Replayed Better Auth cookieCache session must still fail closed
+    const replayPending = await isSessionMfaPending('sess-expired');
+    expect(replayPending).toBe(true);
+    expect(mockDb.rows.has('sess-expired')).toBe(true);
   });
 
   it('retains mfa_pending_sessions row and stays fail-closed when session revocation throws (D1-01)', async () => {

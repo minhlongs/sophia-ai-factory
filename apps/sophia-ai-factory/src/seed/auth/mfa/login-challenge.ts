@@ -115,9 +115,10 @@ export async function isSessionMfaPending(sessionId: string): Promise<boolean> {
   // (return false on expired) allowed MFA bypass by waiting 10 minutes.
   if (row.expires_at > now) return true; // Active MFA pending
 
-  // MFA pending expired — user never completed MFA. Revoke underlying Better Auth
-  // session FIRST, and only delete the pending record once revocation succeeds so
-  // a subsequent request with the same cookie cannot bypass MFA.
+  // MFA pending expired — user never completed MFA. Revoke the underlying Better Auth
+  // session row and retain the expired mfa_pending_sessions row fail-closed so a
+  // replayed Better Auth signed cookieCache cookie (5-minute maxAge) presenting
+  // sessionId continues to be blocked on every subsequent request.
   logger.warn('[MFA] MFA pending expired without verification — revoking session', { sessionId });
   try {
     const revokeResult = await db.from('session').delete().eq('id', sessionId);
@@ -132,14 +133,6 @@ export async function isSessionMfaPending(sessionId: string): Promise<boolean> {
         toError(revokeResult.error),
       );
       return true;
-    }
-    try {
-      await db.from('mfa_pending_sessions').delete().eq('session_id', sessionId);
-    } catch (cleanupErr) {
-      logger.warn('[MFA] Failed to clean up expired mfa_pending_sessions row after session revocation', {
-        sessionId,
-        error: toError(cleanupErr).message,
-      });
     }
   } catch (revokeErr) {
     logger.error(
