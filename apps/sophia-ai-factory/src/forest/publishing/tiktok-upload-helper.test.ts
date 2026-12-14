@@ -76,6 +76,7 @@ describe('uploadTikTokVideo', () => {
         disable_duet: false,
         disable_comment: false,
         disable_stitch: false,
+        is_aigc: true,
       },
       source_info: {
         source: 'FILE_UPLOAD',
@@ -181,13 +182,13 @@ describe('uploadTikTokVideo', () => {
     expect(JSON.parse(String(init.body)).post_info.privacy_level).toBe('SELF_ONLY');
   });
 
-  it('sends SELF_ONLY and records a downgrade when the creator cannot publish publicly', async () => {
+  it('sends SELF_ONLY, logs a downgrade, and returns an explicit downgradeWarning when the creator cannot publish publicly', async () => {
     const fetchMock = vi.fn();
     fetchMock.mockResolvedValueOnce(unauditedCreator());
     for (const response of successfulResponses('publish-private')) fetchMock.mockResolvedValueOnce(response);
     vi.stubGlobal('fetch', fetchMock);
 
-    await uploadTikTokVideo('access-token', {
+    const res = await uploadTikTokVideo('access-token', {
       videoUrl: 'https://cdn.example/private.mp4',
       title: 'Private video',
       description: '',
@@ -196,8 +197,34 @@ describe('uploadTikTokVideo', () => {
     });
 
     const init = fetchMock.mock.calls[2]?.[1] as RequestInit;
-    expect(JSON.parse(String(init.body)).post_info.privacy_level).toBe('SELF_ONLY');
+    const body = JSON.parse(String(init.body));
+    expect(body.post_info.privacy_level).toBe('SELF_ONLY');
+    expect(body.post_info.is_aigc).toBe(true);
+    expect(res.downgradeWarning).toBeDefined();
+    expect(res.downgradeWarning).toContain('SELF_ONLY');
+    expect(res.downgradeWarning).toMatch(/shadowban/i);
     expect(mocks.loggerWarn).toHaveBeenCalledOnce();
+  });
+
+  it('allows configuring is_aigc to false when containsSyntheticMedia is explicitly false', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(auditedCreator())
+      .mockResolvedValueOnce(successfulResponses()[0])
+      .mockResolvedValueOnce(successfulResponses()[1])
+      .mockResolvedValueOnce(successfulResponses()[2]);
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await uploadTikTokVideo('access-token', {
+      videoUrl: 'https://cdn.example/video.mp4',
+      title: 'Human filmed video',
+      description: 'Description',
+      privacy: 'public',
+      containsSyntheticMedia: false,
+    });
+
+    const init = fetchMock.mock.calls[2]?.[1] as RequestInit;
+    expect(JSON.parse(String(init.body)).post_info.is_aigc).toBe(false);
+    expect(res.downgradeWarning).toBeUndefined();
   });
 
   it('never reaches the video init when the creator_info preflight refuses the response', async () => {

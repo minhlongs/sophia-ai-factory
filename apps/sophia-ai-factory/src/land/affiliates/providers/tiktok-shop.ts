@@ -10,6 +10,7 @@
  * @module affiliates/providers/tiktok-shop
  */
 
+import { logger } from '@/seed/utils/logger-utility'
 import type { OfferProvider, AffiliateOffer, ListOffersOpts } from '../provider-interface'
 import { asTrending } from '../provider-interface'
 import {
@@ -22,6 +23,19 @@ import {
 const BASE_URL = 'https://open-api.tiktokglobalshop.com'
 const NETWORK_SLUG = 'tiktok-shop'
 
+function isTestEnv(): boolean {
+  return process.env.NODE_ENV === 'test'
+}
+
+function unconfiguredOffers(trending = false): AffiliateOffer[] {
+  if (isTestEnv()) return mockOffers(trending)
+  logger.warn('UNCONFIGURED_NETWORK', {
+    network: NETWORK_SLUG,
+    reason: 'Missing TIKTOK_SHOP_APP_KEY or TIKTOK_SHOP_APP_SECRET',
+  })
+  return []
+}
+
 export class TikTokShopProvider implements OfferProvider {
   readonly networkSlug = NETWORK_SLUG
 
@@ -29,7 +43,7 @@ export class TikTokShopProvider implements OfferProvider {
   private get appSecret(): string | undefined { return process.env.TIKTOK_SHOP_APP_SECRET }
 
   async listOffers(opts?: ListOffersOpts): Promise<AffiliateOffer[]> {
-    if (!this.appKey || !this.appSecret) return mockOffers()
+    if (!this.appKey || !this.appSecret) return unconfiguredOffers()
 
     const path = '/product/202309/products/search'
     const params: Record<string, string> = {
@@ -44,16 +58,32 @@ export class TikTokShopProvider implements OfferProvider {
       params['sign'] = await signRequest(path, params, this.appSecret)
       const url = `${BASE_URL}${path}?${new URLSearchParams(params)}`
       const res = await fetch(url, { headers: { 'Content-Type': 'application/json' } })
-      if (!res.ok) return mockOffers()
+      if (!res.ok) {
+        if (isTestEnv()) return mockOffers()
+        logger.warn('AFFILIATE_UPSTREAM_ERROR', { network: NETWORK_SLUG, status: res.status })
+        return []
+      }
       const json = await res.json() as { data?: { products?: TikTokProduct[] } }
       return (json.data?.products ?? []).map(mapProduct)
-    } catch {
-      return mockOffers()
+    } catch (error) {
+      if (isTestEnv()) return mockOffers()
+      logger.warn('AFFILIATE_UPSTREAM_ERROR', {
+        network: NETWORK_SLUG,
+        error: error instanceof Error ? error.message : String(error),
+      })
+      return []
     }
   }
 
   async getOffer(externalId: string): Promise<AffiliateOffer | null> {
-    if (!this.appKey || !this.appSecret) return mockOffers()[0]
+    if (!this.appKey || !this.appSecret) {
+      if (isTestEnv()) return mockOffers()[0]
+      logger.warn('UNCONFIGURED_NETWORK', {
+        network: NETWORK_SLUG,
+        reason: 'Missing TIKTOK_SHOP_APP_KEY or TIKTOK_SHOP_APP_SECRET',
+      })
+      return null
+    }
 
     const path = `/product/202309/products/${externalId}`
     const params: Record<string, string> = {
@@ -73,7 +103,7 @@ export class TikTokShopProvider implements OfferProvider {
   }
 
   async getTrending(niche: string): Promise<AffiliateOffer[]> {
-    if (!this.appKey || !this.appSecret) return mockOffers(true)
+    if (!this.appKey || !this.appSecret) return unconfiguredOffers(true)
     const offers = await this.listOffers({ niche, limit: 50 })
     return offers.map(asTrending)
   }

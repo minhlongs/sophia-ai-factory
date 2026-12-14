@@ -14,10 +14,18 @@ export const TT_API = 'https://open.tiktokapis.com/v2';
 
 export { TIKTOK_CREATOR_INFO_ENDPOINT } from '@/tree/social/publisher/tiktok-creator-info';
 
+export interface TikTokPublishResult extends PublishResult {
+  /** Explicit warning returned when TikTok downgrades visibility to SELF_ONLY (unaudited app, not a shadowban). */
+  downgradeWarning?: string;
+}
+
+const SELF_ONLY_DOWNGRADE_WARNING =
+  'TikTok downgraded this upload to SELF_ONLY (private draft) because the connected TikTok app/account is not audited for public API posting. This is NOT an AI shadowban — review and publish manually from the TikTok app or complete TikTok app audit.';
+
 export async function uploadTikTokVideo(
   accessToken: string,
   params: PublishParams,
-): Promise<PublishResult> {
+): Promise<TikTokPublishResult> {
   if (!shouldAllowRequest('tiktok')) {
     throw new Error('[TikTok] Circuit breaker open for tiktok');
   }
@@ -38,8 +46,10 @@ export async function uploadTikTokVideo(
       requested: params.privacy === 'public' ? 'public' : 'private',
       onUnavailable: 'downgrade',
     });
+    let downgradeWarning: string | undefined;
     if (plan.downgraded) {
       logPublishDowngrade({ channelId: params.channelId ?? 'unknown', plan });
+      downgradeWarning = SELF_ONLY_DOWNGRADE_WARNING;
     }
 
     const ownerParams = params as PublishParams & { ownerUserId?: string; ownerOrgId?: string };
@@ -55,6 +65,7 @@ export async function uploadTikTokVideo(
         disable_duet: plan.disableDuet,
         disable_comment: plan.disableComment,
         disable_stitch: plan.disableStitch,
+        is_aigc: params.containsSyntheticMedia ?? true,
       },
     });
 
@@ -64,6 +75,7 @@ export async function uploadTikTokVideo(
     return {
       platformVideoId: publishId,
       status: 'processing',
+      ...(downgradeWarning ? { downgradeWarning } : {}),
     };
   } catch (error) {
     if (error instanceof Error && error.message.includes('Circuit breaker')) throw error;

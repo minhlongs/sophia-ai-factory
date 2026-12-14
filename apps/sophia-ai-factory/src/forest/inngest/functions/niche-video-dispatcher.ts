@@ -11,7 +11,16 @@
 
 import { inngest } from '@/seed/inngest/client';
 import { computeApprovalPayloadHash } from '@/seed/security/approval-payload-hash';
+import {
+  MOCK_OFFER_ID_PATTERN,
+  type ChannelIntentType,
+  type FunnelFriction,
+  type MieuToanEvaluation,
+  type TrendDirection,
+  type VideoRenderTier,
+} from '@/seed/strategy/mieu-toan-types';
 import { logger } from '@/seed/utils/logger-utility';
+import { evaluateMieuToan } from '@/tree/strategy/mieu-toan-evaluator';
 import {
   createNicheVideoCampaignPlan,
   type NicheVideoCampaignPlan,
@@ -35,6 +44,83 @@ import {
 } from './niche-video-dispatcher-render-steps';
 
 export type { NicheVideoDispatchData } from './niche-video-dispatcher-approval-steps';
+
+export interface NicheVideoMieuToanDispatchData extends NicheVideoDispatchData {
+  commissionUsd?: number;
+  estimatedVideoCostUsd?: number;
+  channelIntent?: ChannelIntentType;
+  ctr?: number;
+  conversionRate?: number;
+  refundRate?: number;
+  trendDirection?: TrendDirection;
+  funnelFriction?: FunnelFriction;
+  renderTier?: VideoRenderTier;
+  isMockOffer?: boolean;
+  forceTier2Override?: boolean;
+}
+
+function hasOfferEconomicsMetadata(data: NicheVideoMieuToanDispatchData): boolean {
+  return (
+    typeof data.commissionUsd === 'number' ||
+    typeof data.estimatedVideoCostUsd === 'number' ||
+    data.channelIntent !== undefined ||
+    data.isMockOffer === true ||
+    (typeof data.offerId === 'string' && MOCK_OFFER_ID_PATTERN.test(data.offerId))
+  );
+}
+
+interface MieuToanBlockResult {
+  readonly reason: 'MIEU_TOAN_ROI_VETO' | 'MIEU_TOAN_PROBE_REQUIRED';
+  readonly evaluation: MieuToanEvaluation;
+}
+
+function evaluateOptionalMieuToanVeto(
+  data: NicheVideoMieuToanDispatchData,
+): MieuToanBlockResult | null {
+  if (!hasOfferEconomicsMetadata(data)) return null;
+  const fallbackCostUsd = (data.maxRenderCostCents ?? 250) / 100;
+  const renderTier: VideoRenderTier = data.renderTier ?? 'TIER_2_HEYGEN';
+  const evaluation = evaluateMieuToan({
+    offerId: data.offerId,
+    isMockOffer: data.isMockOffer,
+    commissionUsd: data.commissionUsd ?? 0,
+    estimatedVideoCostUsd: data.estimatedVideoCostUsd ?? fallbackCostUsd,
+    channelIntent: data.channelIntent ?? 'PROBLEM_AWARE',
+    ctr: data.ctr,
+    conversionRate: data.conversionRate,
+    refundRate: data.refundRate,
+    trendDirection: data.trendDirection,
+    funnelFriction: data.funnelFriction,
+    renderTier,
+    hasByokCap: true,
+  });
+
+  const isMockVeto = evaluation.vetoReasons.includes('MOCK_OFFER_FORBIDDEN');
+  if (isMockVeto || (evaluation.verdict === 'RED_VETO' && data.forceTier2Override !== true)) {
+    logger.warn('nicheVideoDispatcher: Miếu Toán ROI gate vetoed render', {
+      offerId: data.offerId,
+      score: evaluation.score,
+      vetoReasons: evaluation.vetoReasons,
+      breakEvenViews: evaluation.metrics.breakEvenViews,
+    });
+    return { reason: 'MIEU_TOAN_ROI_VETO', evaluation };
+  }
+
+  if (
+    evaluation.verdict === 'YELLOW_PROBE_ONLY' &&
+    renderTier === 'TIER_2_HEYGEN' &&
+    data.forceTier2Override !== true
+  ) {
+    logger.warn('nicheVideoDispatcher: Miếu Toán requires Tier 1 probe before Tier 2 render', {
+      offerId: data.offerId,
+      score: evaluation.score,
+      breakEvenViews: evaluation.metrics.breakEvenViews,
+    });
+    return { reason: 'MIEU_TOAN_PROBE_REQUIRED', evaluation };
+  }
+
+  return null;
+}
 
 function resolveStableCampaignId(data: NicheVideoDispatchData, tenantId: string, fallbackPlanId: string): string {
   if (data.campaignId) return data.campaignId;
@@ -87,7 +173,7 @@ export const nicheVideoDispatcher = inngest.createFunction(
   { id: 'niche-video-dispatcher', name: 'Niche Video Campaign Dispatcher', retries: 2 },
   { event: 'niche.video.campaign.requested' },
   async ({ event, step }) => {
-    const data = event.data as NicheVideoDispatchData;
+    const data = event.data as NicheVideoMieuToanDispatchData;
     const tenantId = data.tenantId ?? '';
     logger.info('nicheVideoDispatcher: processing campaign request', {
       userId: data.userId, tenantId: tenantId || 'MISSING', niche: data.niche, blueprintId: data.blueprintId,
@@ -157,6 +243,18 @@ export const nicheVideoDispatcher = inngest.createFunction(
       return {
         status: 'BLOCKED' as const, state: 'blocked' as const,
         reason: gateResult.reason, plan, script, mediaReady: false,
+      };
+    }
+
+    const mieuToanBlock = await step.run('evaluate-mieu-toan-roi-gate', async () =>
+      evaluateOptionalMieuToanVeto(data),
+    );
+    if (mieuToanBlock) {
+      return {
+        status: 'BLOCKED' as const, state: 'blocked' as const,
+        reason: mieuToanBlock.reason,
+        detail: mieuToanBlock.evaluation.summaryEn,
+        mieuToan: mieuToanBlock.evaluation, plan, script, mediaReady: false,
       };
     }
 

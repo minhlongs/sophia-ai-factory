@@ -7,6 +7,7 @@ import type { OfferProvider, AffiliateOffer, ListOffersOpts } from '../../provid
 import { asTrending } from '../../provider-interface';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind';
+import { logger } from '@/seed/utils/logger-utility';
 import {
   NETWORK_SLUG,
   CB_SERVICE_NAME,
@@ -20,6 +21,10 @@ import {
 } from './types';
 import { signPaApiRequest } from './sigv4';
 
+function isTestEnv(): boolean {
+  return process.env.NODE_ENV === 'test';
+}
+
 export class AmazonProvider implements OfferProvider {
   readonly networkSlug = NETWORK_SLUG;
 
@@ -28,10 +33,17 @@ export class AmazonProvider implements OfferProvider {
   private get partnerTag(): string | undefined { return process.env.AMAZON_PARTNER_TAG; }
 
   async listOffers(opts?: ListOffersOpts): Promise<AffiliateOffer[]> {
-    if (!this.accessKey || !this.secretKey || !this.partnerTag) return mockOffers();
+    if (!this.accessKey || !this.secretKey || !this.partnerTag) {
+      if (isTestEnv()) return mockOffers();
+      logger.warn('UNCONFIGURED_NETWORK', {
+        network: NETWORK_SLUG,
+        reason: 'Missing AMAZON_ACCESS_KEY, AMAZON_SECRET_KEY, or AMAZON_PARTNER_TAG',
+      });
+      return [];
+    }
     try {
       if (!shouldAllowRequest(CB_SERVICE_NAME)) {
-        return mockOffers();
+        return isTestEnv() ? mockOffers() : [];
       }
       const body = JSON.stringify({
         Keywords: opts?.niche ?? 'bestseller',
@@ -48,7 +60,9 @@ export class AmazonProvider implements OfferProvider {
       if (!res.ok) {
         const kind = classifyHttpStatus(res.status);
         recordFailure(CB_SERVICE_NAME, kind);
-        return mockOffers();
+        if (isTestEnv()) return mockOffers();
+        logger.warn('AFFILIATE_UPSTREAM_ERROR', { network: NETWORK_SLUG, status: res.status });
+        return [];
       }
       const json = await res.json() as PaApiResponse;
       recordSuccess(CB_SERVICE_NAME);
@@ -56,12 +70,24 @@ export class AmazonProvider implements OfferProvider {
     } catch (error) {
       const kind = classifyError(error);
       recordFailure(CB_SERVICE_NAME, kind);
-      return mockOffers();
+      if (isTestEnv()) return mockOffers();
+      logger.warn('AFFILIATE_UPSTREAM_ERROR', {
+        network: NETWORK_SLUG,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return [];
     }
   }
 
   async getOffer(externalId: string): Promise<AffiliateOffer | null> {
-    if (!this.accessKey || !this.secretKey || !this.partnerTag) return mockOffers()[0];
+    if (!this.accessKey || !this.secretKey || !this.partnerTag) {
+      if (isTestEnv()) return mockOffers()[0];
+      logger.warn('UNCONFIGURED_NETWORK', {
+        network: NETWORK_SLUG,
+        reason: 'Missing AMAZON_ACCESS_KEY, AMAZON_SECRET_KEY, or AMAZON_PARTNER_TAG',
+      });
+      return null;
+    }
     try {
       if (!shouldAllowRequest(CB_SERVICE_NAME)) return null;
       const body = JSON.stringify({

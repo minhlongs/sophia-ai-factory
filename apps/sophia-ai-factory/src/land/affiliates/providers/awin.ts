@@ -11,6 +11,7 @@
  * @module affiliates/providers/awin
  */
 
+import { logger } from '@/seed/utils/logger-utility'
 import type { OfferProvider, AffiliateOffer, ListOffersOpts } from '../provider-interface'
 import { asTrending } from '../provider-interface'
 
@@ -86,13 +87,17 @@ export class AwinProvider implements OfferProvider {
     this.allowMockFallback = opts?.allowMockFallback ?? (process.env.NODE_ENV === 'test')
   }
 
+  private get canUseMockFallback(): boolean {
+    return process.env.NODE_ENV === 'test' && this.allowMockFallback
+  }
+
   private get token(): string | undefined {
     if (this.customToken !== undefined) return this.customToken || undefined
-    return this.allowMockFallback ? process.env.AWIN_API_TOKEN : undefined
+    return this.canUseMockFallback ? process.env.AWIN_API_TOKEN : undefined
   }
   private get publisherId(): string | undefined {
     if (this.customPublisherId !== undefined) return this.customPublisherId || undefined
-    return this.allowMockFallback ? process.env.AWIN_PUBLISHER_ID : undefined
+    return this.canUseMockFallback ? process.env.AWIN_PUBLISHER_ID : undefined
   }
 
   private headers(): HeadersInit {
@@ -101,8 +106,12 @@ export class AwinProvider implements OfferProvider {
 
   async listOffers(opts?: ListOffersOpts): Promise<AffiliateOffer[]> {
     if (!this.token || !this.publisherId) {
-      if (this.allowMockFallback) return mockOffers()
-      throw new Error('AWIN_CREDENTIALS_MISSING: Awin BYOK credentials are not configured for this workspace')
+      if (this.canUseMockFallback) return mockOffers()
+      logger.warn('UNCONFIGURED_NETWORK', {
+        network: NETWORK_SLUG,
+        reason: 'Awin BYOK credentials are not configured',
+      })
+      return []
     }
     try {
       const params = new URLSearchParams({
@@ -116,19 +125,31 @@ export class AwinProvider implements OfferProvider {
         { headers: this.headers() }
       )
       if (!res.ok) {
-        if (this.allowMockFallback) return mockOffers()
-        throw new Error(`AWIN_UPSTREAM_ERROR: HTTP ${res.status}`)
+        if (this.canUseMockFallback) return mockOffers()
+        logger.warn('AFFILIATE_UPSTREAM_ERROR', { network: NETWORK_SLUG, status: res.status })
+        return []
       }
       const json = await res.json() as AwinProductListResponse
       return (json.products ?? []).map(mapProduct)
     } catch (err) {
-      if (this.allowMockFallback) return mockOffers()
-      throw err instanceof Error ? err : new Error(String(err))
+      if (this.canUseMockFallback) return mockOffers()
+      logger.warn('AFFILIATE_UPSTREAM_ERROR', {
+        network: NETWORK_SLUG,
+        error: err instanceof Error ? err.message : String(err),
+      })
+      return []
     }
   }
 
   async getOffer(externalId: string): Promise<AffiliateOffer | null> {
-    if (!this.token || !this.publisherId) return this.allowMockFallback ? mockOffers()[0] : null
+    if (!this.token || !this.publisherId) {
+      if (this.canUseMockFallback) return mockOffers()[0]
+      logger.warn('UNCONFIGURED_NETWORK', {
+        network: NETWORK_SLUG,
+        reason: 'Awin BYOK credentials are not configured',
+      })
+      return null
+    }
     try {
       const res = await fetch(
         `${BASE_URL}/publishers/${this.publisherId}/product-feeds/${externalId}`,

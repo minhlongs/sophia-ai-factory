@@ -10,6 +10,7 @@
  * @module affiliates/providers/accesstrade
  */
 
+import { logger } from '@/seed/utils/logger-utility'
 import type { OfferProvider, AffiliateOffer, ListOffersOpts } from '../provider-interface'
 import { asTrending } from '../provider-interface'
 import {
@@ -23,6 +24,19 @@ import {
 const BASE_URL = 'https://pub2.accesstrade.vn/api'
 const NETWORK_SLUG = 'accesstrade'
 
+function isTestEnv(): boolean {
+  return process.env.NODE_ENV === 'test'
+}
+
+function unconfiguredOffers(trending = false): AffiliateOffer[] {
+  if (isTestEnv()) return trending ? mockOffers().map(asTrending) : mockOffers()
+  logger.warn('UNCONFIGURED_NETWORK', {
+    network: NETWORK_SLUG,
+    reason: 'Missing ACCESSTRADE_API_TOKEN',
+  })
+  return []
+}
+
 export class AccessTradeProvider implements OfferProvider {
   readonly networkSlug = NETWORK_SLUG
 
@@ -33,7 +47,7 @@ export class AccessTradeProvider implements OfferProvider {
   }
 
   async listOffers(opts?: ListOffersOpts): Promise<AffiliateOffer[]> {
-    if (!this.token) return mockOffers()
+    if (!this.token) return unconfiguredOffers()
     try {
       const params = new URLSearchParams({
         limit: String(opts?.limit ?? 20),
@@ -41,16 +55,32 @@ export class AccessTradeProvider implements OfferProvider {
       })
       if (opts?.niche) params.set('category', opts.niche)
       const res = await fetch(`${BASE_URL}/products?${params}`, { headers: this.headers() })
-      if (!res.ok) return mockOffers()
+      if (!res.ok) {
+        if (isTestEnv()) return mockOffers()
+        logger.warn('AFFILIATE_UPSTREAM_ERROR', { network: NETWORK_SLUG, status: res.status })
+        return []
+      }
       const json = await res.json() as { data?: AccessTradeProduct[] }
       return (json.data ?? []).map(mapProduct)
-    } catch {
-      return mockOffers()
+    } catch (error) {
+      if (isTestEnv()) return mockOffers()
+      logger.warn('AFFILIATE_UPSTREAM_ERROR', {
+        network: NETWORK_SLUG,
+        error: error instanceof Error ? error.message : String(error),
+      })
+      return []
     }
   }
 
   async getOffer(externalId: string): Promise<AffiliateOffer | null> {
-    if (!this.token) return mockOffers()[0]
+    if (!this.token) {
+      if (isTestEnv()) return mockOffers()[0]
+      logger.warn('UNCONFIGURED_NETWORK', {
+        network: NETWORK_SLUG,
+        reason: 'Missing ACCESSTRADE_API_TOKEN',
+      })
+      return null
+    }
     try {
       const res = await fetch(`${BASE_URL}/products/${externalId}`, { headers: this.headers() })
       if (!res.ok) return null
@@ -62,7 +92,7 @@ export class AccessTradeProvider implements OfferProvider {
   }
 
   async getTrending(niche: string): Promise<AffiliateOffer[]> {
-    if (!this.token) return mockOffers().map(asTrending)
+    if (!this.token) return unconfiguredOffers(true)
     try {
       const params = new URLSearchParams({ category: niche, sort: 'trending', limit: '50' })
       const [productsRes, campaignsRes] = await Promise.allSettled([
@@ -78,9 +108,15 @@ export class AccessTradeProvider implements OfferProvider {
         const json = await campaignsRes.value.json() as { data?: AccessTradeCampaign[] }
         offers.push(...(json.data ?? []).map(c => asTrending(mapCampaign(c))))
       }
-      return offers.length ? offers : mockOffers().map(asTrending)
-    } catch {
-      return mockOffers().map(asTrending)
+      if (offers.length) return offers
+      return isTestEnv() ? mockOffers().map(asTrending) : []
+    } catch (error) {
+      if (isTestEnv()) return mockOffers().map(asTrending)
+      logger.warn('AFFILIATE_UPSTREAM_ERROR', {
+        network: NETWORK_SLUG,
+        error: error instanceof Error ? error.message : String(error),
+      })
+      return []
     }
   }
 }

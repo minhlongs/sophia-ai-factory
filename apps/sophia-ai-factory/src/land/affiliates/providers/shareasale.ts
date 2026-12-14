@@ -8,6 +8,7 @@
  * @module affiliates/providers/shareasale
  */
 
+import { logger } from '@/seed/utils/logger-utility'
 import type { OfferProvider, AffiliateOffer, ListOffersOpts } from '../provider-interface'
 import { asTrending } from '../provider-interface'
 import {
@@ -40,19 +41,27 @@ export class ShareASaleProvider implements OfferProvider {
     this.allowMockFallback = opts?.allowMockFallback ?? (process.env.NODE_ENV === 'test')
   }
 
+  private get canUseMockFallback(): boolean {
+    return process.env.NODE_ENV === 'test' && this.allowMockFallback
+  }
+
   private get token(): string | undefined {
     if (this.customToken !== undefined) return this.customToken || undefined
-    return this.allowMockFallback ? process.env.SHAREASALE_TOKEN : undefined
+    return this.canUseMockFallback ? process.env.SHAREASALE_TOKEN : undefined
   }
   private get affiliateId(): string | undefined {
     if (this.customAffiliateId !== undefined) return this.customAffiliateId || undefined
-    return this.allowMockFallback ? process.env.SHAREASALE_AFFILIATE_ID : undefined
+    return this.canUseMockFallback ? process.env.SHAREASALE_AFFILIATE_ID : undefined
   }
 
   async listOffers(opts?: ListOffersOpts): Promise<AffiliateOffer[]> {
     if (!this.token || !this.affiliateId) {
-      if (this.allowMockFallback) return mockOffers()
-      throw new Error('SHAREASALE_CREDENTIALS_MISSING: ShareASale BYOK credentials are not configured for this workspace')
+      if (this.canUseMockFallback) return mockOffers()
+      logger.warn('UNCONFIGURED_NETWORK', {
+        network: NETWORK_SLUG,
+        reason: 'ShareASale BYOK credentials are not configured',
+      })
+      return []
     }
     try {
       const ts = new Date().toUTCString()
@@ -76,16 +85,21 @@ export class ShareASaleProvider implements OfferProvider {
         },
       })
       if (!res.ok) {
-        if (this.allowMockFallback) return mockOffers()
-        throw new Error(`SHAREASALE_UPSTREAM_ERROR: HTTP ${res.status}`)
+        if (this.canUseMockFallback) return mockOffers()
+        logger.warn('AFFILIATE_UPSTREAM_ERROR', { network: NETWORK_SLUG, status: res.status })
+        return []
       }
       const body = (await res.json()) as SasResponse | SasMerchant[]
       const list: SasMerchant[] = Array.isArray(body) ? body : (body.merchants ?? [])
       if (list.length > 0) return list.map(mapMerchant)
-      return this.allowMockFallback ? mockOffers() : []
+      return this.canUseMockFallback ? mockOffers() : []
     } catch (err) {
-      if (this.allowMockFallback) return mockOffers()
-      throw err instanceof Error ? err : new Error(String(err))
+      if (this.canUseMockFallback) return mockOffers()
+      logger.warn('AFFILIATE_UPSTREAM_ERROR', {
+        network: NETWORK_SLUG,
+        error: err instanceof Error ? err.message : String(err),
+      })
+      return []
     }
   }
 
