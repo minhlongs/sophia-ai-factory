@@ -81,6 +81,9 @@ export type SocialAnalyticsFeedbackEvaluatedEvent = {
     eventId?: string;
     impressions?: number;
     costUsd?: number;
+    clicks?: number;
+    epcUsd?: number;
+    source?: 'd1_attribution' | 'mock_fixture';
     observedAtMs?: number;
     seed?: number;
     candidateArmIds?: string[];

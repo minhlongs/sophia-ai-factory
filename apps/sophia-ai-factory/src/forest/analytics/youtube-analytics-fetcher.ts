@@ -10,9 +10,11 @@
 
 import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
-import { classifyError } from '@/seed/types/failure-kind';
+import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind';
 
 const YT_ANALYTICS_URL = 'https://youtubeanalytics.googleapis.com/v2/reports';
+const VALID_YOUTUBE_VIDEO_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const FETCH_TIMEOUT_MS = 30_000;
 
 export interface YouTubeAnalyticsRow {
   videoId: string;
@@ -145,6 +147,43 @@ export async function fetchYouTubeAnalytics(
   }
 }
 
+function aggregateTrafficSourceRows(
+  videoId: string,
+  rows: Array<[string, number]>,
+): YouTubeTrafficSourceSplit {
+  let shortsViews = 0;
+  let searchViews = 0;
+  let externalViews = 0;
+  let otherViews = 0;
+
+  for (const [sourceType, rawViews] of rows) {
+    const views = Number.isFinite(rawViews) && rawViews > 0 ? rawViews : 0;
+    if (sourceType === 'SHORTS') {
+      shortsViews += views;
+    } else if (sourceType === 'YT_SEARCH') {
+      searchViews += views;
+    } else if (sourceType === 'EXT_URL') {
+      externalViews += views;
+    } else {
+      otherViews += views;
+    }
+  }
+
+  const totalViews = shortsViews + searchViews + externalViews + otherViews;
+  return {
+    videoId,
+    totalViews,
+    shortsViews,
+    searchViews,
+    externalViews,
+    otherViews,
+    shortsFeedShare: shareRatio(shortsViews, totalViews),
+    searchShare: shareRatio(searchViews, totalViews),
+    externalShare: shareRatio(externalViews, totalViews),
+    otherShare: shareRatio(otherViews, totalViews),
+  };
+}
+
 /**
  * Fetch traffic source breakdown for a single video using `dimensions=insightTrafficSourceType`
  * to separate `SHORTS`, `YT_SEARCH`, `EXT_URL`, and `OTHER` views/shares.
@@ -154,7 +193,7 @@ export async function fetchYouTubeTrafficSourceSplit(
   videoId: string,
   dateRange: DateRange,
 ): Promise<YouTubeTrafficSourceSplit> {
-  if (!videoId.trim()) return emptyTrafficSourceSplit('');
+  if (!VALID_YOUTUBE_VIDEO_ID.test(videoId)) return emptyTrafficSourceSplit('');
 
   if (!shouldAllowRequest('youtube')) {
     logger.warn('[youtube-analytics-fetcher] Circuit breaker open for youtube traffic source split');
@@ -172,11 +211,12 @@ export async function fetchYouTubeTrafficSourceSplit(
   try {
     const res = await fetch(url.toString(), {
       headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
 
     if (!res.ok) {
       const body = await res.text();
-      recordFailure('youtube', classifyError(new Error(`HTTP ${res.status}`)));
+      recordFailure('youtube', classifyHttpStatus(res.status));
       logger.warn('[youtube-analytics-fetcher] Traffic source API error', {
         status: res.status,
         body: body.slice(0, 200),
@@ -193,39 +233,11 @@ export async function fetchYouTubeTrafficSourceSplit(
       return emptyTrafficSourceSplit(videoId);
     }
 
-    let shortsViews = 0;
-    let searchViews = 0;
-    let externalViews = 0;
-    let otherViews = 0;
-
-    for (const [sourceType, rawViews] of json.rows) {
-      const views = Number.isFinite(rawViews) && rawViews > 0 ? rawViews : 0;
-      if (sourceType === 'SHORTS') {
-        shortsViews += views;
-      } else if (sourceType === 'YT_SEARCH') {
-        searchViews += views;
-      } else if (sourceType === 'EXT_URL') {
-        externalViews += views;
-      } else {
-        otherViews += views;
-      }
-    }
-
-    const totalViews = shortsViews + searchViews + externalViews + otherViews;
-    return {
-      videoId,
-      totalViews,
-      shortsViews,
-      searchViews,
-      externalViews,
-      otherViews,
-      shortsFeedShare: shareRatio(shortsViews, totalViews),
-      searchShare: shareRatio(searchViews, totalViews),
-      externalShare: shareRatio(externalViews, totalViews),
-      otherShare: shareRatio(otherViews, totalViews),
-    };
+    return aggregateTrafficSourceRows(videoId, json.rows);
   } catch (error) {
-    recordFailure('youtube', classifyError(error));
+    if (!(error instanceof Error && error.message.startsWith('YouTube Analytics API'))) {
+      recordFailure('youtube', classifyError(error));
+    }
     throw error;
   }
 }

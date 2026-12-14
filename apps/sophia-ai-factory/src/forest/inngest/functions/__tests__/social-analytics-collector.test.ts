@@ -115,6 +115,40 @@ describe('Social Analytics Collector Inngest Job', () => {
     expect(result.epcUsd).toBe(17.5);
   });
 
+  it('enforces tenant/workspace isolation in fetchRealAttributionMetrics when scope is provided', async () => {
+    const db = createFakeD1([ATTRIBUTION_SCHEMA]) as unknown as D1Database;
+    await db
+      .prepare(
+        `INSERT INTO affiliate_clicks (id, click_id, campaign_id, user_id, offer_id, short_code)
+         VALUES ('c_a', 'clk_a', 'shared_job', 'usr_a', 'off_1', 'vid_shared'),
+                ('c_b', 'clk_b', 'shared_job', 'usr_b', 'off_1', 'vid_shared')`,
+      )
+      .run();
+    await db
+      .prepare(
+        `INSERT INTO roi_records (id, workspace_id, entity_type, entity_id, revenue_cents, cost_cents, roi, channel, recorded_at)
+         VALUES ('r_a', 'ws_a', 'content_project', 'shared_job', 2500, 100, 25, 'youtube', 1700000000),
+                ('r_b', 'ws_b', 'content_project', 'shared_job', 9900, 100, 99, 'youtube', 1700000000)`,
+      )
+      .run();
+
+    const scoped = await fetchRealAttributionMetrics(db, 'shared_job', 'vid_shared', {
+      userId: 'usr_a',
+      workspaceId: 'ws_a',
+    });
+    expect(scoped.clicks).toBe(1);
+    expect(scoped.revenueCents).toBe(2500);
+    expect(scoped.conversions).toBe(1);
+
+    const otherTenant = await fetchRealAttributionMetrics(db, 'shared_job', 'vid_shared', {
+      userId: 'usr_c',
+      workspaceId: 'ws_c',
+    });
+    expect(otherTenant.clicks).toBe(0);
+    expect(otherTenant.revenueCents).toBe(0);
+    expect(otherTenant.hasObservedData).toBe(false);
+  });
+
   it('uses real D1 attribution metrics (isFixture: false, source: d1_attribution) when available', async () => {
     const db = createFakeD1([ATTRIBUTION_SCHEMA]) as unknown as D1Database;
     await db

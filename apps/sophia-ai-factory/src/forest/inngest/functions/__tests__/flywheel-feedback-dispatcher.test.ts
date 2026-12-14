@@ -273,4 +273,40 @@ describe('flywheel feedback dispatcher (registered runtime boundary)', () => {
     expect(arm?.conversions).toBe(0);
     expect(arm?.alpha).toBe(1);
   });
+
+  it('refuses source === mock_fixture even when isFixture is false', async () => {
+    const result = await processFlywheelFeedbackDispatcher({
+      event: observedEvent({
+        eventId: 'evt_mock_source_only',
+        armId: 'arm_YOUTUBE_SHORTS_mock_src',
+        isFixture: false,
+        source: 'mock_fixture',
+      }),
+      step,
+    });
+    expect(result.processed).toBe(false);
+    expect(result.reason).toBe('FIXTURE_METRICS_NOT_OBSERVED');
+  });
+
+  it('returns epcUsd = 0 when revenueUsd is non-positive despite positive clicks', async () => {
+    const armId = 'arm_YOUTUBE_SHORTS_zero_rev_epc';
+    const result = await processFlywheelFeedbackDispatcher({
+      event: observedEvent({
+        eventId: 'evt_zero_rev_epc',
+        armId,
+        candidateArmIds: [armId],
+        clicks: 10,
+        revenueUsd: 0,
+        costUsd: 1,
+        conversions: 0,
+        impressions: 10,
+        netRoiUsd: -1,
+        source: 'd1_attribution',
+        isFixture: false,
+      }),
+      step,
+    });
+    expect(result.processed).toBe(true);
+    expect(result.epcUsd).toBe(0);
+  });
 });

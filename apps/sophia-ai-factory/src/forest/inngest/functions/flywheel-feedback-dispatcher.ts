@@ -91,7 +91,13 @@ function computeEffectiveEpcUsd(data: EvaluatedFeedbackEventData): number {
   if (data.epcUsd !== undefined && Number.isFinite(data.epcUsd) && data.epcUsd >= 0) {
     return data.epcUsd;
   }
-  if (data.clicks !== undefined && Number.isFinite(data.clicks) && data.clicks > 0) {
+  if (
+    data.clicks !== undefined &&
+    Number.isFinite(data.clicks) &&
+    data.clicks > 0 &&
+    Number.isFinite(data.revenueUsd) &&
+    data.revenueUsd > 0
+  ) {
     return Math.round((data.revenueUsd / data.clicks) * 10000) / 10000;
   }
   return 0;
@@ -151,7 +157,9 @@ export async function processFlywheelFeedbackDispatcher({
     reason,
   });
 
-  if (data.isFixture === true) return notProcessed('FIXTURE_METRICS_NOT_OBSERVED');
+  if (data.isFixture === true || data.source === 'mock_fixture') {
+    return notProcessed('FIXTURE_METRICS_NOT_OBSERVED');
+  }
   const tenantId = data.tenantId ?? '';
   if (!tenantId) return notProcessed('TENANT_REQUIRED');
   if (!Number.isInteger(data.impressions) || (data.impressions ?? 0) < 0) {

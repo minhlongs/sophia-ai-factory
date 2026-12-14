@@ -66,6 +66,7 @@ async function resolveMetricsBundle(
       db,
       data.jobId,
       data.platformPostId,
+      { userId: data.userId, workspaceId: data.tenantId ?? data.userId },
     );
     if (attribution.hasObservedData) {
       return {

@@ -26,6 +26,11 @@ export interface AnalyticsSyncPayload {
   revenueUsd?: number;
 }
 
+export interface AttributionQueryScope {
+  userId?: string;
+  workspaceId?: string;
+}
+
 export interface RealAttributionMetrics {
   clicks: number;
   conversions: number;
@@ -57,25 +62,47 @@ async function queryAffiliateClicksCount(
   db: D1Database,
   jobId: string,
   videoId?: string,
+  userId?: string,
 ): Promise<number> {
   try {
-    const row = videoId
-      ? await db
-          .prepare(
-            `SELECT COUNT(*) AS click_count
-             FROM affiliate_clicks
-             WHERE campaign_id = ? OR offer_id = ? OR short_code = ?`,
-          )
-          .bind(jobId, jobId, videoId)
-          .first<ClickCountRow>()
-      : await db
-          .prepare(
-            `SELECT COUNT(*) AS click_count
-             FROM affiliate_clicks
-             WHERE campaign_id = ? OR offer_id = ?`,
-          )
-          .bind(jobId, jobId)
-          .first<ClickCountRow>();
+    let row: ClickCountRow | null;
+    if (userId) {
+      row = videoId
+        ? await db
+            .prepare(
+              `SELECT COUNT(*) AS click_count
+               FROM affiliate_clicks
+               WHERE user_id = ? AND (campaign_id = ? OR offer_id = ? OR short_code = ?)`,
+            )
+            .bind(userId, jobId, jobId, videoId)
+            .first<ClickCountRow>()
+        : await db
+            .prepare(
+              `SELECT COUNT(*) AS click_count
+               FROM affiliate_clicks
+               WHERE user_id = ? AND (campaign_id = ? OR offer_id = ?)`,
+            )
+            .bind(userId, jobId, jobId)
+            .first<ClickCountRow>();
+    } else {
+      row = videoId
+        ? await db
+            .prepare(
+              `SELECT COUNT(*) AS click_count
+               FROM affiliate_clicks
+               WHERE campaign_id = ? OR offer_id = ? OR short_code = ?`,
+            )
+            .bind(jobId, jobId, videoId)
+            .first<ClickCountRow>()
+        : await db
+            .prepare(
+              `SELECT COUNT(*) AS click_count
+               FROM affiliate_clicks
+               WHERE campaign_id = ? OR offer_id = ?`,
+            )
+            .bind(jobId, jobId)
+            .first<ClickCountRow>();
+    }
     return Number(row?.click_count ?? 0);
   } catch (err: unknown) {
     logger.warn('[social-analytics-metrics-fetcher] affiliate_clicks query failed', {
@@ -90,21 +117,35 @@ async function queryRoiAggregate(
   db: D1Database,
   jobId: string,
   videoId?: string,
+  workspaceId?: string,
 ): Promise<{ recordCount: number; conversions: number; revenueCents: number; costCents: number }> {
   try {
     const secondaryId = videoId || jobId;
-    const row = await db
-      .prepare(
-        `SELECT
-           COUNT(*) AS record_count,
-           COALESCE(SUM(CASE WHEN revenue_cents > 0 THEN 1 ELSE 0 END), 0) AS conversion_count,
-           COALESCE(SUM(revenue_cents), 0) AS revenue_cents,
-           COALESCE(SUM(cost_cents), 0) AS cost_cents
-         FROM roi_records
-         WHERE entity_id = ? OR entity_id = ?`,
-      )
-      .bind(jobId, secondaryId)
-      .first<RoiAggregateRow>();
+    const row = workspaceId
+      ? await db
+          .prepare(
+            `SELECT
+               COUNT(*) AS record_count,
+               COALESCE(SUM(CASE WHEN revenue_cents > 0 THEN 1 ELSE 0 END), 0) AS conversion_count,
+               COALESCE(SUM(revenue_cents), 0) AS revenue_cents,
+               COALESCE(SUM(cost_cents), 0) AS cost_cents
+             FROM roi_records
+             WHERE workspace_id = ? AND entity_id IN (?, ?)`,
+          )
+          .bind(workspaceId, jobId, secondaryId)
+          .first<RoiAggregateRow>()
+      : await db
+          .prepare(
+            `SELECT
+               COUNT(*) AS record_count,
+               COALESCE(SUM(CASE WHEN revenue_cents > 0 THEN 1 ELSE 0 END), 0) AS conversion_count,
+               COALESCE(SUM(revenue_cents), 0) AS revenue_cents,
+               COALESCE(SUM(cost_cents), 0) AS cost_cents
+             FROM roi_records
+             WHERE entity_id IN (?, ?)`,
+          )
+          .bind(jobId, secondaryId)
+          .first<RoiAggregateRow>();
     return {
       recordCount: Number(row?.record_count ?? 0),
       conversions: Number(row?.conversion_count ?? 0),
@@ -122,16 +163,18 @@ async function queryRoiAggregate(
 
 /**
  * Fetch real D1-backed attribution metrics from `affiliate_clicks` and `roi_records`.
+ * Enforces tenant/workspace isolation whenever `scope` is provided.
  * Never fabricates random numbers; `hasObservedData` is true only when real D1 rows exist.
  */
 export async function fetchRealAttributionMetrics(
   db: D1Database,
   jobId: string,
   videoId?: string,
+  scope?: AttributionQueryScope,
 ): Promise<RealAttributionMetrics> {
   const [clicks, roi] = await Promise.all([
-    queryAffiliateClicksCount(db, jobId, videoId),
-    queryRoiAggregate(db, jobId, videoId),
+    queryAffiliateClicksCount(db, jobId, videoId, scope?.userId),
+    queryRoiAggregate(db, jobId, videoId, scope?.workspaceId),
   ]);
 
   const revenueUsd = Math.round(roi.revenueCents) / 100;

@@ -18,6 +18,7 @@ vi.mock('@/seed/utils/logger-utility', () => ({
 }));
 
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
+import { FailureKind } from '@/seed/types/failure-kind';
 import {
   fetchYouTubeAnalytics,
   fetchYouTubeTrafficSourceSplit,
@@ -109,9 +110,11 @@ describe('forest/analytics/youtube-analytics-fetcher', () => {
       const split = await fetchYouTubeTrafficSourceSplit('tok', 'vid-1', RANGE);
 
       const calledUrl = new URL(vi.mocked(fetch).mock.calls[0]?.[0] as string);
+      const calledInit = vi.mocked(fetch).mock.calls[0]?.[1];
       expect(calledUrl.searchParams.get('dimensions')).toBe('insightTrafficSourceType');
       expect(calledUrl.searchParams.get('metrics')).toBe('views');
       expect(calledUrl.searchParams.get('filters')).toBe('video==vid-1');
+      expect(calledInit?.signal).toBeInstanceOf(AbortSignal);
 
       expect(split).toEqual({
         videoId: 'vid-1',
@@ -144,7 +147,19 @@ describe('forest/analytics/youtube-analytics-fetcher', () => {
       expect(openCb.totalViews).toBe(0);
     });
 
-    it('records failure and throws when traffic source API fails', async () => {
+    it('rejects invalid videoId characters without calling fetch', async () => {
+      const fetchSpy = vi.fn();
+      vi.stubGlobal('fetch', fetchSpy);
+
+      for (const badId of ['vid;country==US', 'vid1,vid2', 'vid=1', 'vid space']) {
+        const res = await fetchYouTubeTrafficSourceSplit('tok', badId, RANGE);
+        expect(res.videoId).toBe('');
+        expect(res.totalViews).toBe(0);
+      }
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('records failure exactly once with classified HTTP status when traffic source API fails', async () => {
       vi.stubGlobal(
         'fetch',
         vi.fn().mockResolvedValue(new Response('forbidden', { status: 403 })),
@@ -153,7 +168,8 @@ describe('forest/analytics/youtube-analytics-fetcher', () => {
       await expect(fetchYouTubeTrafficSourceSplit('tok', 'vid-err', RANGE)).rejects.toThrow(
         'YouTube Analytics API 403',
       );
-      expect(recordFailure).toHaveBeenCalled();
+      expect(recordFailure).toHaveBeenCalledTimes(1);
+      expect(recordFailure).toHaveBeenCalledWith('youtube', FailureKind.AUTH_FAILURE);
     });
   });
 });
