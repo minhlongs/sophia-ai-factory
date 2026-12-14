@@ -29,6 +29,111 @@ export type PreDispatchRevalidationOutcome =
   | { readonly kind: 'deferred'; readonly reason: PublishingAdmissionDenyReason }
   | { readonly kind: 'stop'; readonly error?: string };
 
+export const DEFAULT_DUPLICATE_HASH_COOLDOWN_SEC = 7 * 24 * 3600;
+
+export interface MediaHashHistoryEntry {
+  readonly mp4Sha256: string;
+  readonly channelId: string;
+  readonly publishedAtSec: number;
+  readonly tenantId?: string;
+  readonly jobId?: string;
+}
+
+export interface AssertUniqueMediaHashInput {
+  readonly mp4Sha256: string;
+  readonly channelId: string;
+  readonly recentDispatches: readonly MediaHashHistoryEntry[];
+  readonly tenantId?: string;
+  readonly nowSec?: number;
+  readonly cooldownSec?: number;
+  readonly allowDuplicateHashOverride?: boolean;
+}
+
+export type MediaHashGuardResult =
+  | { readonly allowed: true; readonly overridden?: boolean }
+  | {
+      readonly allowed: false;
+      readonly reason: 'DUPLICATE_MEDIA_HASH_CROSS_CHANNEL';
+      readonly conflictingChannelId: string;
+      readonly conflictingPublishedAtSec: number;
+      readonly cooldownRemainingSec: number;
+    };
+
+function evaluateEntryConflict(
+  entry: MediaHashHistoryEntry,
+  normalizedHash: string,
+  channelId: string,
+  tenantId: string | undefined,
+  nowSec: number,
+  cooldownSec: number,
+): MediaHashGuardResult | null {
+  if (tenantId !== undefined && entry.tenantId !== tenantId) return null;
+  if (entry.channelId === channelId) return null;
+  if (entry.mp4Sha256.trim().toLowerCase() !== normalizedHash) return null;
+
+  if (!Number.isFinite(entry.publishedAtSec)) {
+    return {
+      allowed: false,
+      reason: 'DUPLICATE_MEDIA_HASH_CROSS_CHANNEL',
+      conflictingChannelId: entry.channelId,
+      conflictingPublishedAtSec: entry.publishedAtSec,
+      cooldownRemainingSec: Math.max(1, Math.ceil(cooldownSec)),
+    };
+  }
+
+  const elapsedSec = nowSec - entry.publishedAtSec;
+  if (elapsedSec < cooldownSec) {
+    const cooldownRemainingSec = Math.max(1, Math.ceil(cooldownSec - Math.max(0, elapsedSec)));
+    return {
+      allowed: false,
+      reason: 'DUPLICATE_MEDIA_HASH_CROSS_CHANNEL',
+      conflictingChannelId: entry.channelId,
+      conflictingPublishedAtSec: entry.publishedAtSec,
+      cooldownRemainingSec,
+    };
+  }
+
+  return null;
+}
+
+/**
+ * Anti-Duplicate MP4 Hash Guard.
+ * Blocks publishing identical MP4 bytes across different channels/accounts within
+ * a cooldown window unless explicitly overridden, preventing unoriginality shadowbans.
+ */
+export function assertUniqueMediaHashForChannel(
+  input: AssertUniqueMediaHashInput,
+): MediaHashGuardResult {
+  const normalizedHash = input.mp4Sha256.trim().toLowerCase();
+  if (!normalizedHash) return { allowed: true };
+  if (input.allowDuplicateHashOverride === true) {
+    return { allowed: true, overridden: true };
+  }
+
+  const nowSec =
+    typeof input.nowSec === 'number' && Number.isFinite(input.nowSec)
+      ? input.nowSec
+      : Math.floor(Date.now() / 1000);
+  const cooldownSec = input.cooldownSec ?? DEFAULT_DUPLICATE_HASH_COOLDOWN_SEC;
+  if (!Number.isFinite(cooldownSec) || cooldownSec <= 0) {
+    return { allowed: true };
+  }
+
+  for (const entry of input.recentDispatches) {
+    const conflict = evaluateEntryConflict(
+      entry,
+      normalizedHash,
+      input.channelId,
+      input.tenantId,
+      nowSec,
+      cooldownSec,
+    );
+    if (conflict) return conflict;
+  }
+
+  return { allowed: true };
+}
+
 export interface RevalidateBeforeProviderDispatchArgs {
   db: ReturnType<typeof createServerClient>;
   jobId: string;
@@ -37,6 +142,14 @@ export interface RevalidateBeforeProviderDispatchArgs {
   executionToken?: string;
   nowSec?: number;
   compliance?: ComplianceGateInput;
+  /** SHA-256 hex digest of the MP4 payload for cross-channel duplicate protection. */
+  mp4Sha256?: string;
+  /** Recent cross-channel dispatches used to enforce the duplicate MP4 hash cooldown. */
+  recentMediaDispatches?: readonly MediaHashHistoryEntry[];
+  /** Cooldown window in seconds for cross-channel duplicate MP4 hashes (default 7 days). */
+  duplicateHashCooldownSec?: number;
+  /** Explicit operator override to bypass the cross-channel duplicate MP4 hash guard. */
+  allowDuplicateHashOverride?: boolean;
 }
 
 function unwrapRawD1(db: ReturnType<typeof createServerClient>): D1Database | undefined {
@@ -181,6 +294,53 @@ async function verifyDirectPublishCompliance(
   return { kind: 'stop', error: reason };
 }
 
+async function verifyUniqueMediaHash(
+  db: ReturnType<typeof createServerClient>,
+  row: PublishingJob,
+  jobId: string,
+  nowSec: number,
+  args: RevalidateBeforeProviderDispatchArgs,
+): Promise<PreDispatchRevalidationOutcome | null> {
+  if (!args.mp4Sha256 || !args.recentMediaDispatches) return null;
+
+  const guard = assertUniqueMediaHashForChannel({
+    mp4Sha256: args.mp4Sha256,
+    channelId: row.channel_id,
+    tenantId: args.tenantId,
+    recentDispatches: args.recentMediaDispatches,
+    nowSec,
+    cooldownSec: args.duplicateHashCooldownSec,
+    allowDuplicateHashOverride: args.allowDuplicateHashOverride,
+  });
+  if (guard.allowed) return null;
+
+  const reason = `${guard.reason}:${guard.conflictingChannelId}`;
+  await markJobFailed(db, jobId, reason, nowSec);
+  return { kind: 'stop', error: reason };
+}
+
+async function verifyCanonicalVideoUrl(
+  db: ReturnType<typeof createServerClient>,
+  row: PublishingJob,
+  tenantId: string,
+  approvedVideoUrl: string,
+  jobId: string,
+  nowSec: number,
+): Promise<PreDispatchRevalidationOutcome | null> {
+  try {
+    const liveVideoUrl = await getCanonicalVideoUrl(row.video_id, tenantId);
+    if (liveVideoUrl !== approvedVideoUrl) {
+      await markJobFailed(db, jobId, 'MEDIA_URL_CHANGED', nowSec);
+      return { kind: 'stop', error: 'MEDIA_URL_CHANGED' };
+    }
+    return null;
+  } catch (err) {
+    const error = sanitizeError(err);
+    await markJobFailed(db, jobId, error, nowSec);
+    return { kind: 'stop', error };
+  }
+}
+
 export async function revalidateBeforeProviderDispatch(
   args: RevalidateBeforeProviderDispatchArgs,
 ): Promise<PreDispatchRevalidationOutcome> {
@@ -220,23 +380,17 @@ export async function revalidateBeforeProviderDispatch(
     return releaseClaimForDeferredAdmission(db, jobId, row, executionToken, admission.reason);
   }
 
-  try {
-    const liveVideoUrl = await getCanonicalVideoUrl(row.video_id, tenantId);
-    if (liveVideoUrl !== approvedVideoUrl) {
-      await markJobFailed(db, jobId, 'MEDIA_URL_CHANGED', nowSec);
-      return { kind: 'stop', error: 'MEDIA_URL_CHANGED' };
-    }
-  } catch (err) {
-    const error = sanitizeError(err);
-    await markJobFailed(db, jobId, error, nowSec);
-    return { kind: 'stop', error };
-  }
+  const mediaUrlOutcome = await verifyCanonicalVideoUrl(db, row, tenantId, approvedVideoUrl, jobId, nowSec);
+  if (mediaUrlOutcome) return mediaUrlOutcome;
 
   const approvalOutcome = await verifyPublicPublishApproval(db, row, tenantId, approvedVideoUrl, jobId, nowSec);
   if (approvalOutcome) return approvalOutcome;
 
   const complianceOutcome = await verifyDirectPublishCompliance(db, row, jobId, nowSec, args.compliance);
   if (complianceOutcome) return complianceOutcome;
+
+  const mediaHashOutcome = await verifyUniqueMediaHash(db, row, jobId, nowSec, args);
+  if (mediaHashOutcome) return mediaHashOutcome;
 
   return { kind: 'proceed', job: row };
 }
