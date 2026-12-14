@@ -42,7 +42,7 @@ export interface StreamUrlToR2Result {
 /**
  * Stream a remote HTTPS media URL directly into Cloudflare R2 without buffering
  * the full MP4 into Worker heap memory (`arrayBuffer()` OOM prevention — F04-gen).
- * Enforces SSRF protection (`assertSafePublicHttpsUrl`) and `redirect: 'error'`.
+ * Enforces SSRF protection (`assertSafePublicHttpsUrl`) and `redirect: 'manual'` (rejecting 3xx).
  */
 export async function streamUrlToR2(
   options: StreamUrlToR2Options,
@@ -72,7 +72,7 @@ export async function streamUrlToR2(
 
   try {
     const response = await fetch(url, {
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) {

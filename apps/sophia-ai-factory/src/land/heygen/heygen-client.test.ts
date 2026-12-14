@@ -159,5 +159,15 @@ describe('HeyGenClient', () => {
 
       await expect(client.getVideoStatus('vid_999')).rejects.toThrow();
     });
+
+    it('should reject 3xx redirects without following them', async () => {
+      vi.mocked(fetch).mockResolvedValue({
+        ok: false,
+        status: 302,
+        statusText: 'Found',
+      } as Response);
+
+      await expect(client.getVideoStatus('vid_redir')).rejects.toThrow('redirect rejected');
+    });
   });
 });
