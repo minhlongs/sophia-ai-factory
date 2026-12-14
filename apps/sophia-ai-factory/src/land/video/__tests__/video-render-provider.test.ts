@@ -19,11 +19,16 @@ describe('video-render-provider', () => {
   });
 
   describe('safety gate', () => {
-    // Note: MOCK_REJECTED_IN_PRODUCTION cannot be unit-tested because vitest.config.ts
-    // defines NODE_ENV=test, which makes isProofMode() always true in the test runner.
-    // The production safety gate is enforced by the code path itself and verified by the
-    // evidence validator (scripts/verify-core-video-factory-evidence.mjs) which checks
-    // that SOPHIA_VIDEO_PROVIDER=mock is only active with proof flags set.
+    it('rejects mock provider in production when proof flags are absent', async () => {
+      (process.env as Record<string, string | undefined>).NODE_ENV = 'production';
+      delete (process.env as Record<string, string | undefined>).VITEST;
+      delete (process.env as Record<string, string | undefined>).SOPHIA_CORE_VIDEO_PROOF;
+      (process.env as Record<string, string | undefined>).SOPHIA_VIDEO_PROVIDER = 'mock';
+
+      await expect(
+        submitVideoRender({ userId: 'test-user', script: 'hello' }),
+      ).rejects.toMatchObject({ code: 'MOCK_REJECTED_IN_PRODUCTION' });
+    });
 
     it('accepts mock provider when SOPHIA_CORE_VIDEO_PROOF=1', async () => {
       (process.env as any).SOPHIA_CORE_VIDEO_PROOF = '1';
