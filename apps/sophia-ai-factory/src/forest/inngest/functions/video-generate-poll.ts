@@ -9,6 +9,7 @@ import { selectWithStrategy, NoProvidersAvailableError } from '@/forest/quota/ro
 import type { RoutingContext } from '@/seed/config/routing-strategies';
 import { buildProviderPool } from '@/forest/quota/provider-pool';
 import { lookupUserApiKey } from '@/tree/byok/user-api-key-store';
+import { getHeyGenKey } from '@/tree/credentials/get-provider-key';
 import {
   emitProgress, writeStageCheckpoint,
   POLL_MAX_ATTEMPTS,
@@ -100,16 +101,22 @@ function requireValidSpendGrant(grant?: VisualSpendGrant): void {
 /** Resolve and verify the user's BYOK key for a visual provider. Requires FOUND; fail closed otherwise. */
 async function resolveVisualByokKey(userId: string, provider: string): Promise<string> {
   const lookup = await lookupUserApiKey(userId, provider as import('@/tree/byok/user-api-key-store').ByokProvider);
-  if (lookup.status !== 'FOUND') {
-    const code =
-      lookup.status === 'NOT_CONFIGURED' ? 'BYOK_NOT_CONFIGURED' : `BYOK_${lookup.status}`;
-    throw new VisualStepBlockedError(
-      provider,
-      code,
-      `No usable BYOK key for ${provider}: ${lookup.status}`,
-    );
+  if (lookup.status === 'FOUND' && lookup.key.trim()) {
+    return lookup.key.trim();
   }
-  return lookup.key;
+  if (provider === 'heygen' && lookup.status === 'NOT_CONFIGURED') {
+    const legacy = await getHeyGenKey({ userId, fallbackToPlatform: false });
+    if (legacy?.key?.trim()) {
+      return legacy.key.trim();
+    }
+  }
+  const code =
+    lookup.status === 'NOT_CONFIGURED' ? 'BYOK_NOT_CONFIGURED' : `BYOK_${lookup.status}`;
+  throw new VisualStepBlockedError(
+    provider,
+    code,
+    `No usable BYOK key for ${provider}: ${lookup.status}`,
+  );
 }
 
 function failNoProvidersAvailable(missionId: string, tenantId: string): never {

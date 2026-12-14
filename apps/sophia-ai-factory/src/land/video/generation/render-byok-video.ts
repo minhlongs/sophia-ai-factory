@@ -11,6 +11,7 @@
  * @module land/video/render-byok-video
  */
 import { getHeyGenKey } from '@/tree/credentials/get-provider-key';
+import { lookupUserApiKey } from '@/tree/byok/user-api-key-store';
 import { getD1 } from '@/seed/db/client';
 import { createHeyGenVideo } from '@/land/video/templates/heygen-helpers';
 import { logger } from '@/seed/utils/logger-utility';
@@ -55,8 +56,15 @@ export async function submitByokVideo(
   const script = input.script?.trim() ?? '';
   if (!script) throw new RenderByokVideoError('EMPTY_SCRIPT', 'script is required');
 
-  const keyResult = await getHeyGenKey({ userId: input.userId, fallbackToPlatform: false });
-  if (!keyResult) {
+  const byokLookup = await lookupUserApiKey(input.userId, 'heygen');
+  let resolvedKey = '';
+  if (byokLookup.status === 'FOUND') {
+    resolvedKey = byokLookup.key.trim();
+  } else if (byokLookup.status === 'NOT_CONFIGURED') {
+    const keyResult = await getHeyGenKey({ userId: input.userId, fallbackToPlatform: false });
+    resolvedKey = keyResult?.key?.trim() ?? '';
+  }
+  if (!resolvedKey) {
     throw new RenderByokVideoError(
       'BYOK_REQUIRED',
       'Add your HeyGen API key in Setup Wizard → Integrations to render videos.',
@@ -66,7 +74,7 @@ export async function submitByokVideo(
   let heygenJobId: string;
   try {
     const result = await createHeyGenVideo({
-      apiKey: keyResult.key,
+      apiKey: resolvedKey,
       script,
       title: input.title,
       voiceId: input.voiceId,

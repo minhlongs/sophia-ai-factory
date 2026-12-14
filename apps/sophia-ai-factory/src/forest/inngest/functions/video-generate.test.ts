@@ -357,6 +357,7 @@ describe('videoGenerate Inngest function', () => {
     expect(result.status).toBe('succeeded');
     expect(result.audioR2Key).toBe('video-jobs/mission-abc/audio.mp3');
     expect(result.videoR2Key).toBe('video-jobs/mission-abc/video.mp4');
+    expect(result.finalVideoUrl).toBe('/api/videos/mission-abc/url');
 
     const stepNames = step.run.mock.calls.map((c: unknown[]) => c[0] as string);
     expect(stepNames).toContain('parse-input');
@@ -439,5 +440,33 @@ describe('videoGenerate Inngest function', () => {
       visualR2Key: 'video-jobs/mission-rich/video.mp4',
       subtitleSrt: '1\n00:00:00,000 --> 00:00:05,000\nHello',
     }));
+  });
+
+  it('HeyGen-only BYOK (no ElevenLabs TTS key) skips standalone TTS and completes with canonical stream URL', async () => {
+    mockBuildProviderPool.mockImplementation(async (_userId: string, ctx: { taskType?: string }) => {
+      if (ctx?.taskType === 'tts') return [];
+      return [
+        { provider: 'heygen', model: 'heygen-v2', hasUserKey: true, costPerUnit: 0.02, healthScore: 1, quotaRemaining: 10, usageCount: 0, estimatedCost: 0.05 },
+      ];
+    });
+    // Also verify Fix 4: MuAPI spend authorizer returning null does not block HeyGen BYOK
+    mockCreateMuApiSpendAuthorizer.mockReturnValue(vi.fn().mockResolvedValue(null));
+
+    const step = buildStep();
+    const result = await handler({
+      event: {
+        data: {
+          missionId: 'mission-heygen-only',
+          tenantId: 'tenant-1',
+          userId: 'user-heygen-only',
+          prompt: 'Quick affiliate product showcase',
+        },
+      },
+      step,
+    });
+
+    expect(result.status).toBe('succeeded');
+    expect(result.finalVideoUrl).toBe('/api/videos/mission-heygen-only/url');
+    expect(mockGenerateSubtitles).not.toHaveBeenCalled();
   });
 });

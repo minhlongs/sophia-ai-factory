@@ -33,7 +33,7 @@ export function isMp4FormatName(formatName) {
   return typeof formatName === 'string' && formatName.toLowerCase().split(',').includes('mp4');
 }
 
-function validateMediaUrl(input, baseUrl) {
+function validateMediaUrl(input, baseUrl, extraAllowedHosts) {
   let url;
   try {
     url = baseUrl ? new URL(input, baseUrl) : new URL(input);
@@ -41,26 +41,34 @@ function validateMediaUrl(input, baseUrl) {
     throw new Error('media URL must be an absolute HTTPS URL');
   }
   const hostname = url.hostname.toLowerCase().replace(/\.$/, '');
-  if (url.protocol !== 'https:' || url.username || url.password || (url.port && url.port !== '443') || !ALLOWED_MEDIA_HOSTS.has(hostname)) {
-    throw new Error('media URL host is not on the approved HeyGen media allowlist');
+  const allowed = extraAllowedHosts ? new Set([...ALLOWED_MEDIA_HOSTS, ...extraAllowedHosts]) : ALLOWED_MEDIA_HOSTS;
+  if (url.protocol !== 'https:' || url.username || url.password || (url.port && url.port !== '443') || !allowed.has(hostname)) {
+    throw new Error(
+      extraAllowedHosts
+        ? 'media URL host is not on the approved media allowlist'
+        : 'media URL host is not on the approved HeyGen media allowlist',
+    );
   }
   return url;
 }
 
-async function requestFullMedia(initialUrl, signal, fetchImpl) {
-  let url = validateMediaUrl(initialUrl);
+async function requestFullMedia(initialUrl, signal, fetchImpl, extraAllowedHosts, headers) {
+  let url = validateMediaUrl(initialUrl, undefined, extraAllowedHosts);
+  const initialOrigin = url.origin;
   for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects += 1) {
+    const sameOriginHeaders = headers && url.origin === initialOrigin ? headers : undefined;
     const response = await fetchImpl(url, {
       method: 'GET',
       redirect: 'manual',
       signal,
+      ...(sameOriginHeaders ? { headers: sameOriginHeaders } : {}),
     });
     if (![301, 302, 303, 307, 308].includes(response.status)) return response;
     const location = response.headers.get('location');
     await response.body?.cancel().catch(() => undefined);
     if (!location) throw new Error('media redirect has no Location header');
     if (redirects === MAX_REDIRECTS) throw new Error('media redirect limit exceeded');
-    url = validateMediaUrl(location, url);
+    url = validateMediaUrl(location, url, extraAllowedHosts);
   }
   throw new Error('media redirect limit exceeded');
 }
@@ -220,7 +228,12 @@ export async function verifyMp4Playback(url, options = {}) {
     downloadTimeoutMs = DEFAULT_DOWNLOAD_TIMEOUT_MS,
     probeTimeoutMs = DEFAULT_PROBE_TIMEOUT_MS,
     decodeTimeoutMs = DEFAULT_DECODE_TIMEOUT_MS,
+    allowedHosts = undefined,
+    headers = undefined,
   } = options;
+  const normalizedAllowedHosts = allowedHosts
+    ? [...allowedHosts].map((h) => String(h).toLowerCase().replace(/\.$/, ''))
+    : undefined;
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0 || maxBytes > MAX_DOWNLOAD_BYTES) {
     throw new Error(`media download size limit must be between 1 and ${MAX_DOWNLOAD_BYTES} bytes`);
   }
@@ -234,7 +247,7 @@ export async function verifyMp4Playback(url, options = {}) {
     let response;
     const downloadSignal = AbortSignal.timeout(downloadTimeoutMs);
     try {
-      response = await requestFullMedia(url, downloadSignal, fetchImpl);
+      response = await requestFullMedia(url, downloadSignal, fetchImpl, normalizedAllowedHosts, headers);
     } catch (error) {
       if (downloadSignal.aborted) throw new Error('full media download exceeded its time limit');
       throw new Error(`full media download failed: ${error instanceof Error ? error.message : 'network error'}`);

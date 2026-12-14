@@ -10,6 +10,7 @@ import { selectWithStrategy, NoProvidersAvailableError } from '@/forest/quota/ro
 import type { RoutingContext } from '@/seed/config/routing-strategies';
 import { generateElevenLabsVoiceover } from '@/seed/ai/elevenlabs-api-client';
 import { lookupUserApiKey } from '@/tree/byok/user-api-key-store';
+import { getHeyGenKey } from '@/tree/credentials/get-provider-key';
 import { resolveUserTier } from '@/seed/db/resolve-user-tier';
 import { buildProviderPool } from '@/forest/quota/provider-pool';
 import { synthesizeWithKokoroOrByok } from '@/tree/video/audio/kokoro-tts-adapter';
@@ -125,9 +126,29 @@ async function tryKokoroTts(params: TtsStepParams): Promise<TtsStepResult | null
   return null;
 }
 
+async function hasAudioIncludedVisualByok(userId: string): Promise<boolean> {
+  const heygenLookup = await lookupUserApiKey(userId, 'heygen');
+  if (heygenLookup.status === 'FOUND' && heygenLookup.key.trim()) return true;
+  if (heygenLookup.status === 'NOT_CONFIGURED') {
+    const legacyHeygen = await getHeyGenKey({ userId, fallbackToPlatform: false });
+    if (legacyHeygen?.key?.trim()) return true;
+  }
+  const didLookup = await lookupUserApiKey(userId, 'd-id');
+  return didLookup.status === 'FOUND' && Boolean(didLookup.key.trim());
+}
+
+function estimateVoiceoverDurationSec(text: string): number {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(5, Math.ceil(words / 2.5));
+}
+
 /**
  * Execute TTS generation with routing-strategy provider selection.
  * Returns audio duration in seconds and provider used. Uploads audio to R2 at `audioR2Key`.
+ *
+ * When the user has no standalone TTS BYOK key (ElevenLabs/Kokoro) but DOES have an
+ * audio-included visual BYOK provider (HeyGen or D-ID, which synthesize voice directly),
+ * skips redundant TTS synthesis instead of failing closed.
  */
 export async function executeTtsStep(params: TtsStepParams): Promise<TtsStepResult> {
   const { userId, audioR2Key, voiceoverText, routingStrategy } = params;
@@ -145,6 +166,18 @@ export async function executeTtsStep(params: TtsStepParams): Promise<TtsStepResu
   if (ttsDecision?.provider === 'kokoro') {
     const kokoroRes = await tryKokoroTts(params);
     if (kokoroRes) return kokoroRes;
+  }
+
+  // HeyGen and D-ID render integrated audio+video directly; do not block users
+  // who configured HeyGen/D-ID BYOK without a separate ElevenLabs key.
+  if (await hasAudioIncludedVisualByok(userId)) {
+    const estimatedSec = estimateVoiceoverDurationSec(voiceoverText);
+    logger.info('[videoGenerate] Skipping standalone TTS — audio-included visual BYOK available', {
+      missionId: params.missionId,
+      estimatedSec,
+      strategy: routingStrategy,
+    });
+    return { durationSec: estimatedSec, ttsProvider: 'integrated-visual-audio' };
   }
 
   // F14 Strict BYOK fail-closed: never fall back to operator-funded Fish Speech.

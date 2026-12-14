@@ -7,6 +7,10 @@ vi.mock('@/tree/credentials/get-provider-key', () => ({
   getHeyGenKey: vi.fn(),
 }));
 
+vi.mock('@/tree/byok/user-api-key-store', () => ({
+  lookupUserApiKey: vi.fn().mockResolvedValue({ status: 'NOT_CONFIGURED' }),
+}));
+
 vi.mock('@/land/video/templates/heygen-helpers', () => ({
   createHeyGenVideo: vi.fn(),
 }));
@@ -19,16 +23,19 @@ vi.mock('@/seed/db/client', () => ({
 }));
 
 import { getHeyGenKey } from '@/tree/credentials/get-provider-key';
+import { lookupUserApiKey } from '@/tree/byok/user-api-key-store';
 import { createHeyGenVideo } from '@/land/video/templates/heygen-helpers';
 import { submitByokVideo, RenderByokVideoError } from '@/land/video/generation/render-byok-video';
 
 const mockedGetD1 = vi.mocked(await import('@/seed/db/client')).getD1;
 const mockedGetHeyGenKey = vi.mocked(getHeyGenKey);
+const mockedLookupUserApiKey = vi.mocked(lookupUserApiKey);
 const mockedCreateHeyGen = vi.mocked(createHeyGenVideo);
 
 describe('submitByokVideo', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    mockedLookupUserApiKey.mockResolvedValue({ status: 'NOT_CONFIGURED' });
     mockRun.mockResolvedValue({});
     mockBind.mockImplementation(() => ({ run: mockRun }));
     mockPrepare.mockImplementation(() => ({ bind: mockBind }));
@@ -56,6 +63,21 @@ describe('submitByokVideo', () => {
     expect(mockedCreateHeyGen).toHaveBeenCalledOnce();
     expect(mockPrepare).toHaveBeenCalledWith(
       expect.stringContaining('INSERT INTO videos'),
+    );
+  });
+
+  it('resolves HeyGen key from unified user_api_keys store when legacy user_credentials is empty', async () => {
+    mockedGetHeyGenKey.mockResolvedValue(null);
+    mockedLookupUserApiKey.mockResolvedValue({ status: 'FOUND', key: 'hg_unified_key' });
+    mockedCreateHeyGen.mockResolvedValue({ videoId: 'hg_job_unified' });
+
+    const result = await submitByokVideo({ userId: 'u1', script: 'Unified BYOK script' });
+
+    expect(result.status).toBe('processing');
+    expect(result.heygenJobId).toBe('hg_job_unified');
+    expect(mockedLookupUserApiKey).toHaveBeenCalledWith('u1', 'heygen');
+    expect(mockedCreateHeyGen).toHaveBeenCalledWith(
+      expect.objectContaining({ apiKey: 'hg_unified_key' }),
     );
   });
 
