@@ -1,6 +1,8 @@
 /**
  * Creative Quality Drift Alert — fires when creative acceptance rate drops
  * significantly below the 7-day hourly baseline, or SOP quality degrades.
+ * Integrates Cửu Biến distribution health classification to distinguish
+ * Hook Failure from Distribution Suppression and targets the actual userId.
  *
  * Layer: forest (infrastructure orchestrator). Imports tree only.
  * Dispatch path: createRealtimeAlert (tree/alerts) → user_alerts D1 table.
@@ -10,15 +12,17 @@
  */
 
 import { createRealtimeAlert } from '@/tree/alerts/realtime-alert-service';
+import {
+  classifyDistributionHealth,
+  type DistributionHealth,
+  type DistributionHealthMetrics,
+} from '@/tree/strategy/cuu-bien-stop-loss';
 import { logger } from '@/seed/utils/logger-utility';
 import { SYNTHETIC_USER_ID } from '@/seed/config/synthetic-monitoring';
 
-/**
- * Fire a platform alert when creative quality drift is detected.
- * Recipient = synthetic-monitor user (platform-level, systemic issue).
- * Idempotent: caller is responsible for KV throttle before invoking.
- */
 export interface CreativeQualityDriftAlertParams {
+  /** Target customer/workspace owner userId; falls back to SYNTHETIC_USER_ID only if omitted. */
+  userId?: string;
   workspaceId: string;
   currentAcceptanceRate: number;
   baselineAcceptanceRate: number;
@@ -28,34 +32,61 @@ export interface CreativeQualityDriftAlertParams {
   sopTemplateId?: string;
   currentSopQuality?: number;
   baselineSopQuality?: number;
+  /** Optional 24h video distribution metrics to classify Hook Failure vs Distribution Suppression. */
+  distributionMetrics?: DistributionHealthMetrics;
+}
+
+function buildSopPart(params: CreativeQualityDriftAlertParams): string {
+  if (
+    !params.sopTemplateId ||
+    params.currentSopQuality === undefined ||
+    params.baselineSopQuality === undefined
+  ) {
+    return '';
+  }
+  const currentSopPct = Math.round(params.currentSopQuality * 10000) / 100;
+  const baselineSopPct = Math.round(params.baselineSopQuality * 10000) / 100;
+  return ` SOP quality: ${currentSopPct}% (baseline: ${baselineSopPct}%).`;
+}
+
+function buildDistributionPart(health: DistributionHealth | undefined): string {
+  if (health === 'HOOK_FAILURE') {
+    return ' Diagnosis: HOOK_FAILURE (low retention in first 3s — rewrite hook).';
+  }
+  if (health === 'DISTRIBUTION_SUPPRESSION') {
+    return ' Diagnosis: DISTRIBUTION_SUPPRESSION (200-view jail / zero feed push — pivot channel or search intent).';
+  }
+  return '';
 }
 
 export async function triggerCreativeQualityDriftAlert(
-  params: CreativeQualityDriftAlertParams
+  params: CreativeQualityDriftAlertParams,
 ): Promise<string | null> {
   try {
+    const recipientUserId = params.userId?.trim() || SYNTHETIC_USER_ID;
     const currentRatePct = Math.round(params.currentAcceptanceRate * 10000) / 100;
     const baselineRatePct = Math.round(params.baselineAcceptanceRate * 10000) / 100;
     const driftRatio = Math.round(params.driftRatio * 100) / 100;
 
-    // Determine severity
-    const severity = params.driftRatio < 0.70 ? 'high' : 'medium';
+    const distributionHealth: DistributionHealth | undefined = params.distributionMetrics
+      ? classifyDistributionHealth(params.distributionMetrics)
+      : undefined;
 
-    // Build SOP quality message if available
-    let sopPart = '';
-    if (params.sopTemplateId && params.currentSopQuality !== undefined && params.baselineSopQuality !== undefined) {
-      const currentSopPct = Math.round(params.currentSopQuality * 10000) / 100;
-      const baselineSopPct = Math.round(params.baselineSopQuality * 10000) / 100;
-      sopPart = ` SOP quality: ${currentSopPct}% (baseline: ${baselineSopPct}%).`;
-    }
+    const severity =
+      params.driftRatio < 0.70 || distributionHealth === 'DISTRIBUTION_SUPPRESSION'
+        ? 'high'
+        : 'medium';
+
+    const sopPart = buildSopPart(params);
+    const distributionPart = buildDistributionPart(distributionHealth);
 
     return await createRealtimeAlert({
-      userId: SYNTHETIC_USER_ID,
+      userId: recipientUserId,
       licenseNonce: '',
       type: 'platform.creative_quality_drift',
       severity,
       title: `Creative quality drift detected for workspace ${params.workspaceId}`,
-      message: `Creative quality drift detected for workspace ${params.workspaceId}: acceptance rate dropped to ${currentRatePct}% (baseline: ${baselineRatePct}%, drift: ${driftRatio}x). Accepted: ${params.acceptedCount}, Rejected: ${params.rejectedCount}.${sopPart}`,
+      message: `Creative quality drift detected for workspace ${params.workspaceId}: acceptance rate dropped to ${currentRatePct}% (baseline: ${baselineRatePct}%, drift: ${driftRatio}x). Accepted: ${params.acceptedCount}, Rejected: ${params.rejectedCount}.${sopPart}${distributionPart}`,
       metadata: {
         workspaceId: params.workspaceId,
         currentAcceptanceRate: params.currentAcceptanceRate,
@@ -68,9 +99,10 @@ export async function triggerCreativeQualityDriftAlert(
         sopTemplateId: params.sopTemplateId,
         currentSopQuality: params.currentSopQuality,
         baselineSopQuality: params.baselineSopQuality,
+        ...(distributionHealth ? { distributionHealth } : {}),
         reason: 'CREATIVE_QUALITY_DRIFT',
       },
-      expiresAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000), // 3 days
+      expiresAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
     });
   } catch (err) {
     logger.error('[creative-quality-drift-alert] dispatch failed', {
