@@ -39,9 +39,16 @@ export class HeyGenClient {
 
   async listAvatars(): Promise<HeyGenAvatar[]> {
     try {
-      const data = await this.request<{ data?: { avatars?: HeyGenAvatar[] } | HeyGenAvatar[] }>('/avatars');
+      const data = await this.request<{
+        data?: { avatars?: HeyGenAvatar[] } | Array<HeyGenAvatar & { id?: string }>;
+      }>('/avatars/looks?ownership=public&limit=20');
       const inner = data?.data;
-      if (inner && Array.isArray(inner)) return inner;
+      if (inner && Array.isArray(inner)) {
+        return inner.map((item) => ({
+          ...item,
+          avatar_id: item.avatar_id ?? item.id ?? '',
+        }));
+      }
       return (inner as { avatars?: HeyGenAvatar[] })?.avatars ?? [];
     } catch {
       return [];
