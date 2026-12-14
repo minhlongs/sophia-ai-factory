@@ -43,7 +43,7 @@ export async function validateHeyGen(key: string): Promise<ValidationResult> {
     return { valid: false, message: 'Service temporarily unavailable (circuit open)' }
   }
   try {
-    const response = await fetch('https://api.heygen.com/v2/user/remaining_quota', { method: 'GET', headers: { 'x-api-key': key } })
+    const response = await fetch('https://api.heygen.com/v3/users/me', { method: 'GET', headers: { 'x-api-key': key } })
     if (response.status === 200) {
       recordSuccess(HEYGEN_SERVICE)
       return { valid: true, message: "Valid HeyGen key", meta: await response.json() as Record<string, unknown> }

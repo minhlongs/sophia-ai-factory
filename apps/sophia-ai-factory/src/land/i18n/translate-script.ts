@@ -49,7 +49,7 @@ export class TranslateConfigurationError extends Error {
   }
 }
 
-const DEFAULT_MODEL = 'meta-llama/llama-3.1-8b-instruct:free';
+const DEFAULT_MODEL = 'meta-llama/llama-3.1-8b-instruct';
 const MAX_INPUT_CHARS = 8000;
 
 function buildPrompt(text: string, fromLang: string, toLang: string, tone: 'literal' | 'natural'): string {

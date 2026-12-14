@@ -43,4 +43,4 @@ export interface ScoreInput {
   max: number;
 }
 
-export const DEFAULT_MODEL = 'meta-llama/llama-3.1-8b-instruct:free';
+export const DEFAULT_MODEL = 'meta-llama/llama-3.1-8b-instruct';
