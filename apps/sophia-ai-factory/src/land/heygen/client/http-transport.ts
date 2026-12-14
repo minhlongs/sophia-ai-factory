@@ -19,7 +19,7 @@ export async function sendHeyGenRequest<T>(
   try {
     const response = await fetch(targetUrl, {
       ...options,
-      redirect: 'error',
+      redirect: 'manual',
       headers: {
         'X-Api-Key': apiKey,
         'Content-Type': 'application/json',
@@ -27,6 +27,11 @@ export async function sendHeyGenRequest<T>(
       },
       signal: AbortSignal.timeout(15_000),
     });
+
+    if (response.status >= 300 && response.status < 400) {
+      recordFailure('heygen', FailureKind.SERVER_ERROR);
+      throw new Error(`HeyGen API redirect rejected: HTTP ${response.status}`);
+    }
 
     if (!response.ok) {
       const errorBody = await response.text();
