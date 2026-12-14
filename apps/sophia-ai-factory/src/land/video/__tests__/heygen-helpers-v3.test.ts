@@ -66,7 +66,7 @@ describe('land/video/heygen-helpers (v3 + look_id self-healing)', () => {
     const retryBody = JSON.parse(String(fetchSpy.mock.calls[2]?.[1]?.body)) as Record<string, unknown>;
     expect(retryBody.avatar_id).toBe('lk_live_public_1');
     expect(retryBody.voice_id).toBe('voice_live_1');
-    expect(retryBody.engine).toBe('heygen-avatar-6');
+    expect(retryBody.engine).toEqual({ type: 'heygen-avatar-6' });
 
     // Second call reuses cached look_id + engine without hitting /v3/avatars/looks again
     const second = await createTemplateHeyGenVideo({
@@ -77,7 +77,7 @@ describe('land/video/heygen-helpers (v3 + look_id self-healing)', () => {
     expect(second.videoId).toBe('v3_cached_2');
     const cachedBody = JSON.parse(String(fetchSpy.mock.calls[3]?.[1]?.body)) as Record<string, unknown>;
     expect(cachedBody.avatar_id).toBe('lk_live_public_1');
-    expect(cachedBody.engine).toBe('heygen-avatar-6');
+    expect(cachedBody.engine).toEqual({ type: 'heygen-avatar-6' });
   });
 
   it('self-heals on 404 in land/video/heygen-helpers and pilot-heygen-byok-client', async () => {

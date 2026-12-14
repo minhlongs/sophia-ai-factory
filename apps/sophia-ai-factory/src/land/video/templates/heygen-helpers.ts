@@ -129,7 +129,7 @@ export async function postHeyGenVideoWithLookRetry(params: {
 }): Promise<Response> {
   if (params.allowLookFallback && !params.payload.engine) {
     const cached = getCachedDefaultHeyGenLook();
-    if (cached?.engine) params.payload.engine = cached.engine;
+    if (cached?.engine) params.payload.engine = { type: cached.engine };
   }
 
   const send = () =>
@@ -151,7 +151,7 @@ export async function postHeyGenVideoWithLookRetry(params: {
     params.payload.voice_id = resolved.voiceId;
   }
   if (resolved.engine) {
-    params.payload.engine = resolved.engine;
+    params.payload.engine = { type: resolved.engine };
   }
   return send();
 }
