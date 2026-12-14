@@ -69,11 +69,17 @@ function hasOfferEconomicsMetadata(data: NicheVideoMieuToanDispatchData): boolea
   );
 }
 
+interface MieuToanBlockResult {
+  readonly reason: 'MIEU_TOAN_ROI_VETO' | 'MIEU_TOAN_PROBE_REQUIRED';
+  readonly evaluation: MieuToanEvaluation;
+}
+
 function evaluateOptionalMieuToanVeto(
   data: NicheVideoMieuToanDispatchData,
-): MieuToanEvaluation | null {
-  if (!hasOfferEconomicsMetadata(data) || data.forceTier2Override === true) return null;
+): MieuToanBlockResult | null {
+  if (!hasOfferEconomicsMetadata(data)) return null;
   const fallbackCostUsd = (data.maxRenderCostCents ?? 250) / 100;
+  const renderTier: VideoRenderTier = data.renderTier ?? 'TIER_2_HEYGEN';
   const evaluation = evaluateMieuToan({
     offerId: data.offerId,
     isMockOffer: data.isMockOffer,
@@ -85,17 +91,35 @@ function evaluateOptionalMieuToanVeto(
     refundRate: data.refundRate,
     trendDirection: data.trendDirection,
     funnelFriction: data.funnelFriction,
-    renderTier: data.renderTier ?? 'TIER_2_HEYGEN',
+    renderTier,
     hasByokCap: true,
   });
-  if (evaluation.verdict !== 'RED_VETO') return null;
-  logger.warn('nicheVideoDispatcher: Miếu Toán ROI gate vetoed render', {
-    offerId: data.offerId,
-    score: evaluation.score,
-    vetoReasons: evaluation.vetoReasons,
-    breakEvenViews: evaluation.metrics.breakEvenViews,
-  });
-  return evaluation;
+
+  const isMockVeto = evaluation.vetoReasons.includes('MOCK_OFFER_FORBIDDEN');
+  if (isMockVeto || (evaluation.verdict === 'RED_VETO' && data.forceTier2Override !== true)) {
+    logger.warn('nicheVideoDispatcher: Miếu Toán ROI gate vetoed render', {
+      offerId: data.offerId,
+      score: evaluation.score,
+      vetoReasons: evaluation.vetoReasons,
+      breakEvenViews: evaluation.metrics.breakEvenViews,
+    });
+    return { reason: 'MIEU_TOAN_ROI_VETO', evaluation };
+  }
+
+  if (
+    evaluation.verdict === 'YELLOW_PROBE_ONLY' &&
+    renderTier === 'TIER_2_HEYGEN' &&
+    data.forceTier2Override !== true
+  ) {
+    logger.warn('nicheVideoDispatcher: Miếu Toán requires Tier 1 probe before Tier 2 render', {
+      offerId: data.offerId,
+      score: evaluation.score,
+      breakEvenViews: evaluation.metrics.breakEvenViews,
+    });
+    return { reason: 'MIEU_TOAN_PROBE_REQUIRED', evaluation };
+  }
+
+  return null;
 }
 
 function resolveStableCampaignId(data: NicheVideoDispatchData, tenantId: string, fallbackPlanId: string): string {
@@ -222,15 +246,15 @@ export const nicheVideoDispatcher = inngest.createFunction(
       };
     }
 
-    const mieuToanVeto = await step.run('evaluate-mieu-toan-roi-gate', async () =>
+    const mieuToanBlock = await step.run('evaluate-mieu-toan-roi-gate', async () =>
       evaluateOptionalMieuToanVeto(data),
     );
-    if (mieuToanVeto) {
+    if (mieuToanBlock) {
       return {
         status: 'BLOCKED' as const, state: 'blocked' as const,
-        reason: 'MIEU_TOAN_ROI_VETO' as const,
-        detail: mieuToanVeto.summaryEn,
-        mieuToan: mieuToanVeto, plan, script, mediaReady: false,
+        reason: mieuToanBlock.reason,
+        detail: mieuToanBlock.evaluation.summaryEn,
+        mieuToan: mieuToanBlock.evaluation, plan, script, mediaReady: false,
       };
     }
 

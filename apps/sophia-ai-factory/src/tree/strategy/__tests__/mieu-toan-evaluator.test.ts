@@ -187,6 +187,38 @@ describe('evaluateMieuToan', () => {
     expect(byId.verdict).toBe('RED_VETO');
     expect(byId.breakdown.phap).toBe(0);
     expect(byId.vetoReasons).toContain('MOCK_OFFER_FORBIDDEN');
+
+    const byAmazonFixture = evaluateMieuToan({
+      offerId: 'B0AMZOCK01',
+      estimatedVideoCostUsd: 1,
+      commissionUsd: 100,
+      channelIntent: 'SEARCH_HIGH_INTENT',
+      trendDirection: 'RISING',
+      funnelFriction: 'LOW',
+      hasByokCap: true,
+    });
+    expect(byAmazonFixture.verdict).toBe('RED_VETO');
+    expect(byAmazonFixture.vetoReasons).toContain('MOCK_OFFER_FORBIDDEN');
+  });
+
+  it('does not falsely veto legitimate offer IDs containing "mock" as a substring (hammock-stand-01, mocktail-kit)', () => {
+    for (const offerId of ['hammock-stand-01', 'mocktail-kit']) {
+      const res = evaluateMieuToan({
+        offerId,
+        estimatedVideoCostUsd: 2.5,
+        commissionUsd: 50,
+        ctr: 0.02,
+        conversionRate: 0.03,
+        refundRate: 0.05,
+        channelIntent: 'SEARCH_HIGH_INTENT',
+        trendDirection: 'RISING',
+        funnelFriction: 'LOW',
+        hasByokCap: true,
+      });
+      expect(res.verdict, offerId).toBe('GREEN_GO');
+      expect(res.vetoReasons, offerId).toEqual([]);
+      expect(res.breakdown.phap, offerId).toBe(10);
+    }
   });
 
   it('returns RED_VETO when score < 55 (cold FYP + declining + high friction + no BYOK cap)', () => {

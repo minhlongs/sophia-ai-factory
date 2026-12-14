@@ -276,5 +276,59 @@ describe('Production mockOffers guard (NODE_ENV=production)', () => {
       expect(single, `${provider.networkSlug} getOffer in production`).toBeNull()
     }
   })
+
+  it('returns [] instead of mockOffers() when fetch returns HTTP 500 in production across all 6 providers', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('TIKTOK_SHOP_APP_KEY', 'tt-key')
+    vi.stubEnv('TIKTOK_SHOP_APP_SECRET', 'tt-secret')
+    vi.stubEnv('ACCESSTRADE_API_TOKEN', 'at-token')
+    vi.stubEnv('AMAZON_ACCESS_KEY', 'amz-access')
+    vi.stubEnv('AMAZON_SECRET_KEY', 'amz-secret')
+    vi.stubEnv('AMAZON_PARTNER_TAG', 'amz-tag')
+    vi.spyOn(global, 'fetch').mockImplementation(async () => new Response('upstream error', { status: 500 }))
+
+    const providers = [
+      new TikTokShopProvider(),
+      new AccessTradeProvider(),
+      new ClickBankProvider({ apiKey: 'cb-key' }),
+      new AwinProvider({ apiToken: 'awin-token', publisherId: '12345' }),
+      new ShareASaleProvider({ apiToken: 'sas-token', affiliateId: '67890' }),
+      new AmazonProvider(),
+    ]
+
+    for (const provider of providers) {
+      const offers = await provider.listOffers()
+      expect(offers, `${provider.networkSlug} HTTP 500 in production`).toEqual([])
+    }
+    const atTrending = await new AccessTradeProvider().getTrending('ecommerce')
+    expect(atTrending).toEqual([])
+  })
+
+  it('returns [] instead of mockOffers() when fetch rejects in production across all 6 providers', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('TIKTOK_SHOP_APP_KEY', 'tt-key')
+    vi.stubEnv('TIKTOK_SHOP_APP_SECRET', 'tt-secret')
+    vi.stubEnv('ACCESSTRADE_API_TOKEN', 'at-token')
+    vi.stubEnv('AMAZON_ACCESS_KEY', 'amz-access')
+    vi.stubEnv('AMAZON_SECRET_KEY', 'amz-secret')
+    vi.stubEnv('AMAZON_PARTNER_TAG', 'amz-tag')
+    vi.spyOn(global, 'fetch').mockRejectedValue(new Error('network down'))
+
+    const providers = [
+      new TikTokShopProvider(),
+      new AccessTradeProvider(),
+      new ClickBankProvider({ apiKey: 'cb-key' }),
+      new AwinProvider({ apiToken: 'awin-token', publisherId: '12345' }),
+      new ShareASaleProvider({ apiToken: 'sas-token', affiliateId: '67890' }),
+      new AmazonProvider(),
+    ]
+
+    for (const provider of providers) {
+      const offers = await provider.listOffers()
+      expect(offers, `${provider.networkSlug} network error in production`).toEqual([])
+    }
+    const atTrending = await new AccessTradeProvider().getTrending('ecommerce')
+    expect(atTrending).toEqual([])
+  })
 })
 

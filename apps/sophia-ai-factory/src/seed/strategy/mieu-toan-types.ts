@@ -88,4 +88,4 @@ export const MIEU_TOAN_SCORE_THRESHOLDS = {
   YELLOW_MIN: 55,
 } as const;
 
-export const MOCK_OFFER_ID_PATTERN = /mock/i;
+export const MOCK_OFFER_ID_PATTERN = /(?:^|[-_:.])mock(?:[-_:.]|$)|^B0AMZOCK/i;
