@@ -93,7 +93,8 @@ async function resolveProviderCredentials(
         return { resolvedKey: legacyKey, hasUserKey: true };
       }
     } catch {
-      // Fail closed on legacy store lookup error
+      // Fail closed on legacy store lookup error — never fall through to platform env key
+      return null;
     }
   }
   if (keyLookup.status === 'NOT_CONFIGURED' && envKey) {
