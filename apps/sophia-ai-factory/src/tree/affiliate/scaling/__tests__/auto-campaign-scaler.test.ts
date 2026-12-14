@@ -152,4 +152,34 @@ describe('Auto Campaign Scaler & Frequency Manager', () => {
     expect(decision.breakEvenEpcCents).toBe(35);
     expect(decision.contributionCents).toBe(2500);
   });
+
+  it('does NOT scale when clicks === 0 or EPC === 0 even with breakEvenEpcCents === 0', () => {
+    const zeroClick: CampaignPerformanceMetrics = {
+      campaignId: 'camp_zero_click',
+      hookName: 'Zero Click Organic',
+      niche: 'saas_global',
+      impressions: 1000,
+      clicks: 0,
+      conversions: 0,
+      totalEarningsCents: 0,
+      totalCostCents: 0,
+      breakEvenEpcCents: 0,
+      contributionCents: 100,
+      observedWindowHours: 72,
+      scalingPermissionGranted: true,
+      publishedVideosCount: 2,
+    };
+
+    const decision = evaluateCampaignScaling(zeroClick);
+    expect(decision.action).not.toBe('SCALE_AGGRESSIVE');
+
+    const zeroEpc: CampaignPerformanceMetrics = {
+      ...zeroClick,
+      clicks: 20,
+      conversions: 1,
+      totalEarningsCents: 0,
+    };
+    const zeroEpcDecision = evaluateCampaignScaling(zeroEpc);
+    expect(zeroEpcDecision.action).toBe('MAINTAIN_STEADY');
+  });
 });

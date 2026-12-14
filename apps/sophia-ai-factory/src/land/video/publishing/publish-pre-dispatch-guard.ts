@@ -35,6 +35,7 @@ export interface MediaHashHistoryEntry {
   readonly mp4Sha256: string;
   readonly channelId: string;
   readonly publishedAtSec: number;
+  readonly tenantId?: string;
   readonly jobId?: string;
 }
 
@@ -42,6 +43,7 @@ export interface AssertUniqueMediaHashInput {
   readonly mp4Sha256: string;
   readonly channelId: string;
   readonly recentDispatches: readonly MediaHashHistoryEntry[];
+  readonly tenantId?: string;
   readonly nowSec?: number;
   readonly cooldownSec?: number;
   readonly allowDuplicateHashOverride?: boolean;
@@ -57,6 +59,43 @@ export type MediaHashGuardResult =
       readonly cooldownRemainingSec: number;
     };
 
+function evaluateEntryConflict(
+  entry: MediaHashHistoryEntry,
+  normalizedHash: string,
+  channelId: string,
+  tenantId: string | undefined,
+  nowSec: number,
+  cooldownSec: number,
+): MediaHashGuardResult | null {
+  if (tenantId !== undefined && entry.tenantId !== tenantId) return null;
+  if (entry.channelId === channelId) return null;
+  if (entry.mp4Sha256.trim().toLowerCase() !== normalizedHash) return null;
+
+  if (!Number.isFinite(entry.publishedAtSec)) {
+    return {
+      allowed: false,
+      reason: 'DUPLICATE_MEDIA_HASH_CROSS_CHANNEL',
+      conflictingChannelId: entry.channelId,
+      conflictingPublishedAtSec: entry.publishedAtSec,
+      cooldownRemainingSec: Math.max(1, Math.ceil(cooldownSec)),
+    };
+  }
+
+  const elapsedSec = nowSec - entry.publishedAtSec;
+  if (elapsedSec < cooldownSec) {
+    const cooldownRemainingSec = Math.max(1, Math.ceil(cooldownSec - Math.max(0, elapsedSec)));
+    return {
+      allowed: false,
+      reason: 'DUPLICATE_MEDIA_HASH_CROSS_CHANNEL',
+      conflictingChannelId: entry.channelId,
+      conflictingPublishedAtSec: entry.publishedAtSec,
+      cooldownRemainingSec,
+    };
+  }
+
+  return null;
+}
+
 /**
  * Anti-Duplicate MP4 Hash Guard.
  * Blocks publishing identical MP4 bytes across different channels/accounts within
@@ -71,27 +110,25 @@ export function assertUniqueMediaHashForChannel(
     return { allowed: true, overridden: true };
   }
 
-  const nowSec = input.nowSec ?? Math.floor(Date.now() / 1000);
+  const nowSec =
+    typeof input.nowSec === 'number' && Number.isFinite(input.nowSec)
+      ? input.nowSec
+      : Math.floor(Date.now() / 1000);
   const cooldownSec = input.cooldownSec ?? DEFAULT_DUPLICATE_HASH_COOLDOWN_SEC;
   if (!Number.isFinite(cooldownSec) || cooldownSec <= 0) {
     return { allowed: true };
   }
 
   for (const entry of input.recentDispatches) {
-    if (entry.channelId === input.channelId) continue;
-    if (entry.mp4Sha256.trim().toLowerCase() !== normalizedHash) continue;
-
-    const elapsedSec = nowSec - entry.publishedAtSec;
-    if (elapsedSec < cooldownSec) {
-      const cooldownRemainingSec = Math.max(1, Math.ceil(cooldownSec - Math.max(0, elapsedSec)));
-      return {
-        allowed: false,
-        reason: 'DUPLICATE_MEDIA_HASH_CROSS_CHANNEL',
-        conflictingChannelId: entry.channelId,
-        conflictingPublishedAtSec: entry.publishedAtSec,
-        cooldownRemainingSec,
-      };
-    }
+    const conflict = evaluateEntryConflict(
+      entry,
+      normalizedHash,
+      input.channelId,
+      input.tenantId,
+      nowSec,
+      cooldownSec,
+    );
+    if (conflict) return conflict;
   }
 
   return { allowed: true };
@@ -269,6 +306,7 @@ async function verifyUniqueMediaHash(
   const guard = assertUniqueMediaHashForChannel({
     mp4Sha256: args.mp4Sha256,
     channelId: row.channel_id,
+    tenantId: args.tenantId,
     recentDispatches: args.recentMediaDispatches,
     nowSec,
     cooldownSec: args.duplicateHashCooldownSec,

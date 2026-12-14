@@ -142,7 +142,10 @@ export function evaluateCampaignScaling(
   }
 
   const epcMeetsBreakEvenMultiple =
-    breakEvenEpc !== null && epc >= SCALE_BREAK_EVEN_EPC_MULTIPLIER * breakEvenEpc;
+    clicks > 0 &&
+    breakEvenEpc !== null &&
+    epc > 0 &&
+    epc >= SCALE_BREAK_EVEN_EPC_MULTIPLIER * breakEvenEpc;
 
   // Relative unit-economics scaling: positive contribution AND EPC >= 1.5x break-even EPC
   if (

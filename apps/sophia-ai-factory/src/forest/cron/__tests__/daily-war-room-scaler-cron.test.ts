@@ -162,4 +162,88 @@ describe('runDailyWarRoomScaler', () => {
     expect(result.error).toContain('D1 query timeout');
     expect(sendEvent).not.toHaveBeenCalled();
   });
+
+  it('isolates per-workspace sendEvent failures and continues processing remaining workspaces', async () => {
+    const mockDb = makeMockD1([
+      {
+        workspace_id: 'ws_fail',
+        entity_id: 'camp_1',
+        total_revenue_cents: 50_000,
+        total_cost_cents: 10_000,
+        record_count: 2,
+        first_recorded_at: FIXED_NOW - 48 * 3_600_000,
+        channel: 'youtube_saas',
+      },
+      {
+        workspace_id: 'ws_ok',
+        entity_id: 'camp_2',
+        total_revenue_cents: 80_000,
+        total_cost_cents: 20_000,
+        record_count: 3,
+        first_recorded_at: FIXED_NOW - 48 * 3_600_000,
+        channel: 'crypto_cex',
+      },
+    ]);
+
+    const sendEvent = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Inngest rate limited'))
+      .mockResolvedValueOnce({ ids: ['evt_ok'] });
+
+    const result = await runDailyWarRoomScaler({
+      db: mockDb,
+      sendEvent,
+      nowMs: () => FIXED_NOW,
+    });
+
+    expect(sendEvent).toHaveBeenCalledTimes(2);
+    expect(result).toEqual({
+      success: false,
+      workspacesScanned: 2,
+      campaignsEvaluated: 2,
+      positiveRoiCount: 2,
+      negativeRoiCount: 0,
+      eventsEmitted: 1,
+      failedWorkspaces: ['ws_fail'],
+      error: 'Failed to emit scaling events for 1 workspace(s)',
+    });
+  });
+
+  it('preserves negative signed clawback revenue in emitted metrics', async () => {
+    const mockDb = makeMockD1([
+      {
+        workspace_id: 'ws_clawback',
+        entity_id: 'camp_refunded',
+        total_revenue_cents: -15_000,
+        total_cost_cents: 5_000,
+        record_count: 2,
+        first_recorded_at: FIXED_NOW - 48 * 3_600_000,
+        channel: 'youtube_saas',
+      },
+    ]);
+    const sendEvent = vi.fn().mockResolvedValue({ ids: ['evt_cb'] });
+
+    const result = await runDailyWarRoomScaler({
+      db: mockDb,
+      sendEvent,
+      nowMs: () => FIXED_NOW,
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.negativeRoiCount).toBe(1);
+    expect(sendEvent).toHaveBeenCalledWith({
+      name: 'autonomous.campaign.scaling.requested',
+      data: {
+        tenantId: 'ws_clawback',
+        evaluatedMetrics: [
+          expect.objectContaining({
+            campaignId: 'camp_refunded',
+            totalEarningsCents: -15_000,
+            totalCostCents: 5_000,
+            conversions: 0,
+          }),
+        ],
+      },
+    });
+  });
 });

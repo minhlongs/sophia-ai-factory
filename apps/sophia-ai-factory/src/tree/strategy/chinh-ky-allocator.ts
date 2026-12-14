@@ -57,6 +57,20 @@ function normalizeRatios(
   chinhInput?: number,
   kyInput?: number,
 ): { chinhRatio: number; kyRatio: number } {
+  if (chinhInput !== undefined && kyInput === undefined) {
+    if (Number.isFinite(chinhInput) && chinhInput >= 0 && chinhInput <= 1) {
+      return { chinhRatio: chinhInput, kyRatio: 1 - chinhInput };
+    }
+    return { chinhRatio: DEFAULT_CHINH_BINH_RATIO, kyRatio: DEFAULT_KY_BINH_RATIO };
+  }
+
+  if (kyInput !== undefined && chinhInput === undefined) {
+    if (Number.isFinite(kyInput) && kyInput >= 0 && kyInput <= 1) {
+      return { chinhRatio: 1 - kyInput, kyRatio: kyInput };
+    }
+    return { chinhRatio: DEFAULT_CHINH_BINH_RATIO, kyRatio: DEFAULT_KY_BINH_RATIO };
+  }
+
   const rawChinh = chinhInput ?? DEFAULT_CHINH_BINH_RATIO;
   const rawKy = kyInput ?? DEFAULT_KY_BINH_RATIO;
 

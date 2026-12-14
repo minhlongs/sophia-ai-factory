@@ -37,6 +37,7 @@ export interface DailyWarRoomScalerResult {
   readonly positiveRoiCount: number;
   readonly negativeRoiCount: number;
   readonly eventsEmitted: number;
+  readonly failedWorkspaces?: readonly string[];
   readonly error?: string;
 }
 
@@ -117,7 +118,7 @@ function toEvaluatedMetric(
   nowMs: number,
   scalingPermissionGranted: boolean,
 ): AutonomousCampaignScalingRequestedEvent['data']['evaluatedMetrics'][number] {
-  const revenueCents = Math.max(0, Math.round(Number(row.total_revenue_cents) || 0));
+  const revenueCents = Math.round(Number(row.total_revenue_cents) || 0);
   const costCents = Math.max(0, Math.round(Number(row.total_cost_cents) || 0));
   const recordCount = Math.max(1, Math.round(Number(row.record_count) || 1));
   const firstRecordedAt = Number(row.first_recorded_at) || nowMs;
@@ -170,6 +171,7 @@ export async function runDailyWarRoomScaler(
     let positiveRoiCount = 0;
     let negativeRoiCount = 0;
     let eventsEmitted = 0;
+    const failedWorkspaces: string[] = [];
 
     for (const [tenantId, workspaceRows] of byWorkspace.entries()) {
       const evaluatedMetrics = workspaceRows.map((row) => {
@@ -179,11 +181,19 @@ export async function runDailyWarRoomScaler(
         return toEvaluatedMetric(row, nowMs, scalingPermissionGranted);
       });
 
-      await sendEvent({
-        name: 'autonomous.campaign.scaling.requested',
-        data: { tenantId, evaluatedMetrics },
-      });
-      eventsEmitted++;
+      try {
+        await sendEvent({
+          name: 'autonomous.campaign.scaling.requested',
+          data: { tenantId, evaluatedMetrics },
+        });
+        eventsEmitted++;
+      } catch (emitErr: unknown) {
+        const error = toError(emitErr);
+        failedWorkspaces.push(tenantId);
+        logger.error('runDailyWarRoomScaler: failed to emit workspace scaling event', error, {
+          tenantId,
+        });
+      }
     }
 
     logger.info('runDailyWarRoomScaler: cycle completed', {
@@ -192,15 +202,22 @@ export async function runDailyWarRoomScaler(
       positiveRoiCount,
       negativeRoiCount,
       eventsEmitted,
+      failedWorkspaces: failedWorkspaces.length,
     });
 
     return {
-      success: true,
+      success: failedWorkspaces.length === 0,
       workspacesScanned: byWorkspace.size,
       campaignsEvaluated: rows.length,
       positiveRoiCount,
       negativeRoiCount,
       eventsEmitted,
+      ...(failedWorkspaces.length > 0
+        ? {
+            failedWorkspaces,
+            error: `Failed to emit scaling events for ${failedWorkspaces.length} workspace(s)`,
+          }
+        : {}),
     };
   } catch (err: unknown) {
     const error = toError(err);

@@ -51,6 +51,34 @@ describe('allocateChinhKyBudget (Thế Thiên 80/20 Allocator)', () => {
     expect(result.kyBinhBudgetCents).toBe(3_000);
   });
 
+  it('derives the complement ratio when only one of chinhBinhRatio or kyBinhRatio is provided', () => {
+    const onlyChinh = allocateChinhKyBudget({
+      totalBudgetCents: 10_000,
+      chinhBinhRatio: 0.7,
+      campaigns: [
+        { campaignId: 'win_1', contributionCents: 5_000 },
+        { campaignId: 'test_1', contributionCents: 0 },
+      ],
+    });
+    expect(onlyChinh.chinhBinhRatio).toBe(0.7);
+    expect(onlyChinh.kyBinhRatio).toBe(0.3);
+    expect(onlyChinh.chinhBinhBudgetCents).toBe(7_000);
+    expect(onlyChinh.kyBinhBudgetCents).toBe(3_000);
+
+    const onlyKy = allocateChinhKyBudget({
+      totalBudgetCents: 10_000,
+      kyBinhRatio: 0.1,
+      campaigns: [
+        { campaignId: 'win_1', contributionCents: 5_000 },
+        { campaignId: 'test_1', contributionCents: 0 },
+      ],
+    });
+    expect(onlyKy.chinhBinhRatio).toBe(0.9);
+    expect(onlyKy.kyBinhRatio).toBe(0.1);
+    expect(onlyKy.chinhBinhBudgetCents).toBe(9_000);
+    expect(onlyKy.kyBinhBudgetCents).toBe(1_000);
+  });
+
   it('routes campaigns with isExploration=true to KY_BINH even when contribution is positive', () => {
     const result = allocateChinhKyBudget({
       totalBudgetCents: 10_000,

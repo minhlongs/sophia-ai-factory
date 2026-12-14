@@ -132,7 +132,12 @@ describe('revalidateBeforeProviderDispatch — direct publish compliance gate', 
       nowSec,
       mp4Sha256: 'ABCDEF123456',
       recentMediaDispatches: [
-        { mp4Sha256: 'abcdef123456', channelId: 'ch_tiktok_a', publishedAtSec: nowSec - 3600 },
+        {
+          mp4Sha256: 'abcdef123456',
+          channelId: 'ch_tiktok_a',
+          tenantId: 't1',
+          publishedAtSec: nowSec - 3600,
+        },
       ],
     });
 
@@ -141,6 +146,66 @@ describe('revalidateBeforeProviderDispatch — direct publish compliance gate', 
       error: 'DUPLICATE_MEDIA_HASH_CROSS_CHANNEL:ch_tiktok_a',
     });
     expect(updateEq).toHaveBeenCalledWith('id', 'job-dup-1');
+  });
+
+  it('isolates MP4 hash history by tenantId so another tenant cannot block or leak channel IDs', async () => {
+    const nowSec = 1_750_000_000;
+    const { db } = makeMockDb({
+      id: 'job-tenant-iso',
+      video_id: 'vid-iso',
+      channel_id: 'ch_t1_main',
+      status: 'uploading',
+      privacy_status: 'private',
+      title: 'Productivity SaaS Tips',
+      description: 'Clean workflow tutorial',
+      claim_token: 'tok-iso',
+    });
+
+    const outcome = await revalidateBeforeProviderDispatch({
+      db: db as never,
+      jobId: 'job-tenant-iso',
+      tenantId: 't1',
+      approvedVideoUrl: 'https://cdn.sophia.test/v1.mp4',
+      executionToken: 'tok-iso',
+      nowSec,
+      mp4Sha256: 'abcdef123456',
+      recentMediaDispatches: [
+        {
+          mp4Sha256: 'abcdef123456',
+          channelId: 'ch_other_tenant_secret',
+          tenantId: 't2',
+          publishedAtSec: nowSec - 60,
+        },
+      ],
+    });
+
+    expect(outcome.kind).toBe('proceed');
+  });
+
+  it('validates non-finite nowSec and fails closed on non-finite publishedAtSec', () => {
+    const nanPublished = assertUniqueMediaHashForChannel({
+      mp4Sha256: 'abcdef123456',
+      channelId: 'ch_tiktok_b',
+      tenantId: 't1',
+      nowSec: Number.NaN,
+      cooldownSec: 3600,
+      recentDispatches: [
+        {
+          mp4Sha256: 'abcdef123456',
+          channelId: 'ch_tiktok_a',
+          tenantId: 't1',
+          publishedAtSec: Number.NaN,
+        },
+      ],
+    });
+
+    expect(nanPublished).toEqual({
+      allowed: false,
+      reason: 'DUPLICATE_MEDIA_HASH_CROSS_CHANNEL',
+      conflictingChannelId: 'ch_tiktok_a',
+      conflictingPublishedAtSec: Number.NaN,
+      cooldownRemainingSec: 3600,
+    });
   });
 
   it('allows duplicate MP4 hash when explicitly overridden or after cooldown expires', async () => {
@@ -165,7 +230,12 @@ describe('revalidateBeforeProviderDispatch — direct publish compliance gate', 
       nowSec,
       mp4Sha256: 'abcdef123456',
       recentMediaDispatches: [
-        { mp4Sha256: 'abcdef123456', channelId: 'ch_tiktok_a', publishedAtSec: nowSec - 3600 },
+        {
+          mp4Sha256: 'abcdef123456',
+          channelId: 'ch_tiktok_a',
+          tenantId: 't1',
+          publishedAtSec: nowSec - 3600,
+        },
       ],
       allowDuplicateHashOverride: true,
     });
