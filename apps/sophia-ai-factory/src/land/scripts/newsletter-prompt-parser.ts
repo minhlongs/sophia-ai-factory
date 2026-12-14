@@ -5,7 +5,7 @@
 
 import type { GenerateNewsletterInput } from './generate-newsletter';
 
-export const DEFAULT_NEWSLETTER_MODEL = 'meta-llama/llama-3.1-8b-instruct:free';
+export const DEFAULT_NEWSLETTER_MODEL = 'meta-llama/llama-3.1-8b-instruct';
 
 export function sanitizeNewsletterPrompt(input: string): string {
   const patterns = [

@@ -110,7 +110,7 @@ describe('runAutoVideoMission', () => {
       seoScore: 82,
       keywordCoverage: [],
       wordCount: 220,
-      model: 'meta-llama/llama-3.1-8b-instruct:free',
+      model: 'meta-llama/llama-3.1-8b-instruct',
       source: 'user',
     });
     mockedBuildVideoDescription.mockResolvedValue({
