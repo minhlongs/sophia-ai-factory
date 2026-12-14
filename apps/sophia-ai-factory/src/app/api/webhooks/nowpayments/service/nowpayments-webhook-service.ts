@@ -36,7 +36,11 @@ export async function handleNowPaymentsPost(request: NextRequest): Promise<NextR
   }
 
   const signature = request.headers.get('x-nowpayments-sig');
-  const verifyResult = verifyAndParseIpnPayload(bodyResult.rawBody, signature);
+  const verifyResult = await verifyAndParseIpnPayload(
+    bodyResult.rawBody,
+    signature,
+    nowPaymentsIpnSecret,
+  );
   if (!verifyResult.success) {
     return NextResponse.json({ error: verifyResult.error }, { status: verifyResult.status });
   }

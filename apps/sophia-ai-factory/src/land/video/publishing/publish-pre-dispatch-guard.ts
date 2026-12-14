@@ -16,6 +16,10 @@ import {
   getPublishLedgerRecord,
   isPublicPublishIntent,
 } from '@/tree/publishing/approval';
+import {
+  evaluateDistributionLegality,
+  type ComplianceGateInput,
+} from '@/tree/affiliates/distribution-compliance-gate';
 import { getCanonicalVideoUrl } from '@/land/video/storage/get-canonical-video-url';
 import { sanitizeError } from './publish-url-utils';
 
@@ -32,6 +36,7 @@ export interface RevalidateBeforeProviderDispatchArgs {
   approvedVideoUrl: string;
   executionToken?: string;
   nowSec?: number;
+  compliance?: ComplianceGateInput;
 }
 
 function unwrapRawD1(db: ReturnType<typeof createServerClient>): D1Database | undefined {
@@ -151,6 +156,31 @@ async function verifyPublicPublishApproval(
   return null;
 }
 
+async function verifyDirectPublishCompliance(
+  db: ReturnType<typeof createServerClient>,
+  row: PublishingJob,
+  jobId: string,
+  nowSec: number,
+  explicitCompliance?: ComplianceGateInput,
+): Promise<PreDispatchRevalidationOutcome | null> {
+  const rowRecord = row as unknown as Record<string, unknown>;
+  const inferredName = [rowRecord.title, rowRecord.description]
+    .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+    .join(' ');
+  const descriptionStr = typeof rowRecord.description === 'string' ? rowRecord.description : '';
+  const complianceInput: ComplianceGateInput = explicitCompliance ?? {
+    offerCategory: typeof rowRecord.offer_category === 'string' ? rowRecord.offer_category : null,
+    offerName: inferredName || null,
+    jurisdiction: typeof rowRecord.jurisdiction === 'string' ? rowRecord.jurisdiction : null,
+    hasAffiliateLink: /\/(?:api\/r|ref)\//.test(descriptionStr),
+  };
+  const legality = evaluateDistributionLegality(complianceInput);
+  if (legality.allowed) return null;
+  const reason = `COMPLIANCE_BLOCKED:${legality.reason ?? 'unknown'}`;
+  await markJobFailed(db, jobId, reason, nowSec);
+  return { kind: 'stop', error: reason };
+}
+
 export async function revalidateBeforeProviderDispatch(
   args: RevalidateBeforeProviderDispatchArgs,
 ): Promise<PreDispatchRevalidationOutcome> {
@@ -204,6 +234,9 @@ export async function revalidateBeforeProviderDispatch(
 
   const approvalOutcome = await verifyPublicPublishApproval(db, row, tenantId, approvedVideoUrl, jobId, nowSec);
   if (approvalOutcome) return approvalOutcome;
+
+  const complianceOutcome = await verifyDirectPublishCompliance(db, row, jobId, nowSec, args.compliance);
+  if (complianceOutcome) return complianceOutcome;
 
   return { kind: 'proceed', job: row };
 }

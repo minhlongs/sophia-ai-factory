@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { parseIpnWebhook } from '@/tree/clients/nowpayments-client';
+import { verifyIpnSignature } from '@/tree/clients/nowpayments/ipn-verifier';
 import { ipnPayloadSchema, type IpnPayload } from '@/land/billing/ipn-payload-schema';
 import { logger } from '@/seed/utils/logger-utility';
 
@@ -63,10 +63,41 @@ export type VerifySignatureResult =
   | { success: true; ipn: IpnPayload }
   | { success: false; status: 400; error: string };
 
-export function verifyAndParseIpnPayload(
+function toOptionalString(value: unknown): string | undefined {
+  if (value === null || value === undefined || value === '') return undefined;
+  return String(value);
+}
+
+function toOptionalNumber(value: unknown): number | undefined {
+  if (value === null || value === undefined || value === '') return undefined;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : undefined;
+}
+
+function normalizeRawIpnPayload(raw: Record<string, unknown>): Record<string, unknown> {
+  return {
+    payment_id: raw.payment_id != null ? String(raw.payment_id) : '',
+    payment_status: raw.payment_status,
+    pay_address: toOptionalString(raw.pay_address),
+    price_amount: Number(raw.price_amount),
+    price_currency: raw.price_currency != null ? String(raw.price_currency) : '',
+    pay_amount: toOptionalNumber(raw.pay_amount),
+    pay_currency: toOptionalString(raw.pay_currency),
+    order_id: toOptionalString(raw.order_id),
+    order_description: toOptionalString(raw.order_description),
+    invoice_id: toOptionalString(raw.invoice_id),
+    actually_paid: toOptionalNumber(raw.actually_paid),
+    outcome_amount: toOptionalNumber(raw.outcome_amount),
+    outcome_currency: toOptionalString(raw.outcome_currency),
+    customer_email: toOptionalString(raw.customer_email),
+  };
+}
+
+export async function verifyAndParseIpnPayload(
   rawBody: string,
   signature: string | null,
-): VerifySignatureResult {
+  ipnSecret?: string | null,
+): Promise<VerifySignatureResult> {
   if (!signature) {
     logger.warn('[NOWPayments Webhook] Missing x-nowpayments-sig header');
     return { success: false, status: 400, error: 'Missing signature' };
@@ -74,20 +105,38 @@ export function verifyAndParseIpnPayload(
 
   let rawPayload: Record<string, unknown>;
   try {
-    rawPayload = JSON.parse(rawBody) as Record<string, unknown>;
+    const parsedJson: unknown = JSON.parse(rawBody);
+    if (!parsedJson || typeof parsedJson !== 'object' || Array.isArray(parsedJson)) {
+      return { success: false, status: 400, error: 'Invalid JSON' };
+    }
+    rawPayload = parsedJson as Record<string, unknown>;
   } catch {
     return { success: false, status: 400, error: 'Invalid JSON' };
   }
 
-  let sdkResult: ReturnType<typeof parseIpnWebhook>;
-  try {
-    sdkResult = parseIpnWebhook(rawPayload, signature);
-  } catch (err) {
-    logger.warn('[NOWPayments Webhook] SDK verification failed', { error: String(err) });
+  const secret = ipnSecret ?? getNowPaymentsIpnSecret();
+  if (!secret) {
+    logger.warn('[NOWPayments Webhook] Missing IPN secret during signature verification');
     return { success: false, status: 400, error: 'Invalid signature' };
   }
 
-  const parsed = ipnPayloadSchema.safeParse(sdkResult);
+  let isValid = false;
+  try {
+    isValid = await verifyIpnSignature(rawBody, signature, secret);
+  } catch (err) {
+    logger.warn('[NOWPayments Webhook] Web Crypto signature verification failed', {
+      error: String(err),
+    });
+    return { success: false, status: 400, error: 'Invalid signature' };
+  }
+
+  if (!isValid) {
+    logger.warn('[NOWPayments Webhook] Invalid HMAC-SHA512 signature');
+    return { success: false, status: 400, error: 'Invalid signature' };
+  }
+
+  const normalized = normalizeRawIpnPayload(rawPayload);
+  const parsed = ipnPayloadSchema.safeParse(normalized);
   if (!parsed.success) {
     logger.warn('[NOWPayments Webhook] Invalid payload shape', { errors: parsed.error.flatten() });
     return { success: false, status: 400, error: 'Invalid payload' };

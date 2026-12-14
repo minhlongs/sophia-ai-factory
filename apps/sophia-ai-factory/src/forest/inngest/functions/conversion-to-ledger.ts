@@ -57,11 +57,20 @@ export const conversionToLedger = inngest.createFunction(
     }
 
     const rawEventData = event.data as Record<string, unknown>
-    const buyerUserId =
-      typeof rawEventData.buyerUserId === 'string' ? rawEventData.buyerUserId : ''
+    const readStr = (key: string): string | undefined =>
+      typeof rawEventData[key] === 'string' && (rawEventData[key] as string).trim().length > 0
+        ? (rawEventData[key] as string)
+        : undefined
+    const buyerUserId = readStr('buyerUserId') ?? ''
     const selfRefCheck = detectSelfReferral({
       affiliateUserId: conversion.affiliate_id,
       buyerUserId,
+      affiliateEmail: readStr('affiliateEmail'),
+      buyerEmail: readStr('buyerEmail'),
+      affiliateIpHash: readStr('affiliateIpHash'),
+      buyerIpHash: readStr('buyerIpHash'),
+      affiliatePaymentWallet: readStr('affiliatePaymentWallet'),
+      buyerPaymentWallet: readStr('buyerPaymentWallet'),
     })
     if (selfRefCheck.isSelfReferral) {
       logger.warn('[conversion-to-ledger] Self-referral blocked by SEC-07 guard', {

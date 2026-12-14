@@ -11,41 +11,51 @@ import { TIER_PRICE_CONFIG } from './currency-service';
 import type { CreateCheckoutInput, CreateOneTimeCheckoutInput } from './types';
 
 let sdkInstance: NowPaymentsSDK | null = null;
+let sdkCacheKey: string | null = null;
 
-function resolveApiKey(): string {
+function getCloudflareEnv(): Record<string, string | undefined> | null {
   try {
     const g = globalThis as Record<string, unknown>;
-    const env = (g.__env ?? process.env) as Record<string, string | undefined>;
-    return env.NOWPAYMENTS_API_KEY ?? process.env.NOWPAYMENTS_API_KEY ?? '';
+    if (g.__env && typeof g.__env === 'object') {
+      return g.__env as Record<string, string | undefined>;
+    }
+    const ctx = (globalThis as Record<symbol, { env?: Record<string, string | undefined> }>)[
+      Symbol.for('__cloudflare-context__')
+    ];
+    return ctx?.env ?? null;
   } catch {
-    return process.env.NOWPAYMENTS_API_KEY ?? '';
+    return null;
   }
+}
+
+function resolveApiKey(): string {
+  const cfEnv = getCloudflareEnv();
+  return cfEnv?.NOWPAYMENTS_API_KEY ?? process.env.NOWPAYMENTS_API_KEY ?? '';
 }
 
 function resolveIpnSecret(): string | undefined {
-  try {
-    const g = globalThis as Record<string, unknown>;
-    const env = (g.__env ?? process.env) as Record<string, string | undefined>;
-    return env.NOWPAYMENTS_IPN_SECRET ?? process.env.NOWPAYMENTS_IPN_SECRET ?? undefined;
-  } catch {
-    return process.env.NOWPAYMENTS_IPN_SECRET ?? undefined;
-  }
+  const cfEnv = getCloudflareEnv();
+  return cfEnv?.NOWPAYMENTS_IPN_SECRET ?? process.env.NOWPAYMENTS_IPN_SECRET ?? undefined;
 }
 
 export function createNowPaymentsSDK(): NowPaymentsSDK {
-  if (sdkInstance) return sdkInstance;
   const apiKey = resolveApiKey();
   if (!apiKey) throw new Error('NOWPAYMENTS_API_KEY is required for SDK operations');
+  const ipnSecret = resolveIpnSecret();
+  const nextCacheKey = `${apiKey}:${ipnSecret ?? ''}`;
+  if (sdkInstance && sdkCacheKey === nextCacheKey) return sdkInstance;
   sdkInstance = new NowPaymentsSDK({
     apiKey,
-    ipnSecret: resolveIpnSecret(),
+    ipnSecret,
   });
+  sdkCacheKey = nextCacheKey;
   return sdkInstance;
 }
 
 /** Reset cached SDK instance (for testing). */
 export function resetNowPaymentsSDK(): void {
   sdkInstance = null;
+  sdkCacheKey = null;
 }
 
 export async function createCheckout(input: CreateCheckoutInput): Promise<{

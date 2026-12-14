@@ -1,4 +1,5 @@
 import { logger } from '@/seed/utils/logger-utility';
+import { getAuthoritativePayoutFreezeState } from '@/tree/payouts/payout-freeze-store';
 import {
   type PayoutRail,
   type PayoutBatchResult,
@@ -29,6 +30,26 @@ export async function processPayoutBatch(
   nowMs = Date.now(),
 ): Promise<PayoutBatchResult> {
   const batchId = `batch_${rail}_${nowMs}`;
+
+  const freeze = await getAuthoritativePayoutFreezeState();
+  if (freeze.frozen || !freeze.known) {
+    const error = freeze.known ? 'PAYOUT_FREEZE_ACTIVE' : 'PAYOUT_FREEZE_UNKNOWN';
+    logger.warn('[PayoutBatcher] Batch blocked by payout freeze kill-switch', {
+      batchId,
+      rail,
+      frozen: freeze.frozen,
+      known: freeze.known,
+      reason: freeze.reason,
+    });
+    return {
+      success: false,
+      batchId,
+      totalAmountCents: 0,
+      recipientCount: 0,
+      claimedRowIds: [],
+      error,
+    };
+  }
 
   const { rows: payableRows, error: queryError } = await queryPayableCommissions(db);
   if (queryError) {

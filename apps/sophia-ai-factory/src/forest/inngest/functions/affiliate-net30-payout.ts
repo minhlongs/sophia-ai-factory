@@ -16,6 +16,7 @@ import { logger } from '@/seed/utils/logger-utility';
 import { createPayoutDisbursement } from '@/tree/affiliates/ledger/payout-disbursement';
 import { linkCommissionsToPayout } from '@/tree/affiliates/ledger/commission-payout-linker';
 import { approvePayoutDisbursement } from '@/tree/affiliates/ledger/payout-lifecycle';
+import { getAuthoritativePayoutFreezeState } from '@/tree/payouts/payout-freeze-store';
 import {
   aggregateByPartner,
   isAboveMinimum,
@@ -153,6 +154,16 @@ async function settlePartner(
  * clears the minimum.
  */
 export async function runNet30PayoutJob(db: D1Database): Promise<Net30PayoutResult> {
+  const freeze = await getAuthoritativePayoutFreezeState();
+  if (freeze.frozen || !freeze.known) {
+    logger.warn('[Net30Payout] Sweep blocked by payout freeze kill-switch', {
+      frozen: freeze.frozen,
+      known: freeze.known,
+      reason: freeze.reason,
+    });
+    return summarizePayoutRun([], 0);
+  }
+
   const nowMs = Date.now();
 
   const mature = await db

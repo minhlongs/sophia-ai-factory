@@ -15,12 +15,15 @@
 
 import React, { useState } from 'react';
 import type { PayoutListRow } from '@/app/api/admin/affiliate-payouts/route-helpers';
+import { OperatorControlsPanel } from './operator-controls-panel';
 
 interface AffiliatePayoutsClientProps {
   initialPayouts: PayoutListRow[];
   locale: 'vi' | 'en';
   loadError: string | null;
   adminId: string;
+  initialPayoutFrozen?: boolean;
+  initialQuiescenceActive?: boolean;
 }
 
 interface DecisionState {
@@ -42,6 +45,8 @@ function formatMoney(cents: number, currency: string, locale: 'vi' | 'en'): stri
 export function AffiliatePayoutsClient({
   initialPayouts,
   locale,
+  initialPayoutFrozen = false,
+  initialQuiescenceActive = false,
 }: AffiliatePayoutsClientProps) {
   const isVi = locale === 'vi';
   const [payouts, setPayouts] = useState<PayoutListRow[]>(initialPayouts);
@@ -52,21 +57,14 @@ export function AffiliatePayoutsClient({
 
   function setRowState(
     payoutId: string,
-    next: {
-      pending?: boolean;
-      pendingAction?: 'approve' | 'reject' | null;
-      error?: string | null;
-    },
+    next: { pending?: boolean; pendingAction?: 'approve' | 'reject' | null; error?: string | null },
   ) {
     setState((prev) => ({
       ...prev,
       [payoutId]: {
         pending: next.pending ?? prev[payoutId]?.pending ?? false,
-        pendingAction:
-          next.pendingAction !== undefined
-            ? next.pendingAction
-            : prev[payoutId]?.pendingAction ?? null,
-        error: next.error !== undefined ? next.error : prev[payoutId]?.error ?? null,
+        pendingAction: next.pendingAction !== undefined ? next.pendingAction : (prev[payoutId]?.pendingAction ?? null),
+        error: next.error !== undefined ? next.error : (prev[payoutId]?.error ?? null),
       },
     }));
   }
@@ -133,6 +131,11 @@ export function AffiliatePayoutsClient({
 
   return (
     <div className="space-y-6 font-body text-on-surface">
+      <OperatorControlsPanel
+        locale={locale}
+        initialPayoutFrozen={initialPayoutFrozen}
+        initialQuiescenceActive={initialQuiescenceActive}
+      />
       {payouts.length === 0 ? (
         <div className="rounded-2xl border border-outline-variant/25 bg-surface-container-low p-8 text-center font-body text-sm text-on-surface-variant">
           {t('Không có khoản chi trả nào chờ duyệt.', 'No payouts are awaiting approval.')}

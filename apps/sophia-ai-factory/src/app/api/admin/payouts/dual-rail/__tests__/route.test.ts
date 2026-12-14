@@ -26,6 +26,10 @@ vi.mock('@/land/payouts/dual-rail-payout-engine', () => ({
   createDualRailPayoutBatch: vi.fn(),
 }));
 
+vi.mock('@/tree/payouts/payout-freeze-store', () => ({
+  getAuthoritativePayoutFreezeState: vi.fn(),
+}));
+
 vi.mock('../dual-rail-route-helpers', () => ({
   parseDualRailQuery: vi.fn(),
   handleDualRailPostRequest: vi.fn(),
@@ -34,11 +38,13 @@ vi.mock('../dual-rail-route-helpers', () => ({
 import { POST } from '../route';
 import { requireAdmin } from '@/seed/auth/require-admin';
 import { getD1 } from '@/seed/db/client';
+import { getAuthoritativePayoutFreezeState } from '@/tree/payouts/payout-freeze-store';
 import { handleDualRailPostRequest } from '../dual-rail-route-helpers';
 import type { RequireAdminResult } from '@/seed/auth/admin/types';
 
 const mockRequireAdmin = vi.mocked(requireAdmin);
 const mockGetD1 = vi.mocked(getD1);
+const mockGetAuthoritativePayoutFreezeState = vi.mocked(getAuthoritativePayoutFreezeState);
 const mockHandleDualRailPostRequest = vi.mocked(handleDualRailPostRequest);
 
 const mockD1 = {
@@ -68,9 +74,18 @@ describe('POST /api/admin/payouts/dual-rail', () => {
     vi.clearAllMocks();
     mockRequireAdmin.mockResolvedValue(adminAuthSuccess);
     mockGetD1.mockResolvedValue(mockD1);
+    mockGetAuthoritativePayoutFreezeState.mockResolvedValue({ frozen: false, known: true });
     mockHandleDualRailPostRequest.mockResolvedValue(
       NextResponse.json({ success: true, batchId: 'BATCH_DUAL_test' }),
     );
+  });
+
+  it('returns 423 Locked when payout freeze kill-switch is active', async () => {
+    mockGetAuthoritativePayoutFreezeState.mockResolvedValueOnce({ frozen: true, known: true });
+    const res = await POST(makePostRequest({ action: 'execute', rail: 'USDT' }));
+    expect(res.status).toBe(423);
+    expect(await res.json()).toMatchObject({ code: 'PAYOUT_FREEZE_ACTIVE' });
+    expect(mockHandleDualRailPostRequest).not.toHaveBeenCalled();
   });
 
   it('trims valid Idempotency-Key header and forwards it to handleDualRailPostRequest', async () => {

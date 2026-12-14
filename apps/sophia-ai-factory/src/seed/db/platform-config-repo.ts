@@ -23,6 +23,7 @@ const CONFIG_KEYS = [
   'honeycomb_dataset',
   'affiliate_kill_switch_active',
   'publishing_quiescence_active',
+  'payout_freeze_active',
 ] as const;
 export type PlatformConfigKey =
   | (typeof CONFIG_KEYS)[number]
