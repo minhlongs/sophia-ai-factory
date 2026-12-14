@@ -45,9 +45,9 @@ describe('createHeyGenVideo', () => {
     vi.unstubAllGlobals();
   });
 
-  it('submits v2/video/generate with optional callbackUrl and returns videoId', async () => {
+  it('submits v3/videos with optional callbackUrl and returns videoId', async () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-      expect(url).toBe(`${HEYGEN_API_URL}/video/generate`);
+      expect(url).toBe(`${HEYGEN_API_URL}/videos`);
       expect(init?.method).toBe('POST');
       const parsed = JSON.parse(String(init?.body)) as Record<string, unknown>;
       expect(parsed.callback_url).toBe('https://example.com/hook');
@@ -168,7 +168,7 @@ describe('pollHeyGenStatus', () => {
     vi.unstubAllGlobals();
   });
 
-  it('calls v1/video_status.get?video_id=... (never /v2/video/...) and returns video_url', async () => {
+  it('calls v3/videos/{id} (never /v2/video/...) and returns video_url', async () => {
     const calledUrls: string[] = [];
     vi.stubGlobal(
       'fetch',
@@ -188,7 +188,7 @@ describe('pollHeyGenStatus', () => {
     });
 
     expect(url).toBe('https://cdn.heygen.ai/out.mp4');
-    expect(calledUrls).toEqual([`${HEYGEN_STATUS_URL}?video_id=vid%2Fspecial%20123`]);
+    expect(calledUrls).toEqual([`${HEYGEN_STATUS_URL}/vid%2Fspecial%20123`]);
     expect(calledUrls[0]).not.toContain('/v2/video/');
     reset('heygen', resolveHeyGenBreakerRef('u-poll-v1', 'key-poll-v1'));
   });

@@ -165,7 +165,7 @@ export const heyGenRenderAdapter: RenderAdapter = {
       throw new Error('Circuit breaker open for HeyGen — too many failures');
     }
 
-    const url = `${HEYGEN_STATUS_URL}?video_id=${encodeURIComponent(providerJobId)}`;
+    const url = `${HEYGEN_STATUS_URL}/${encodeURIComponent(providerJobId)}`;
     let res: Response;
     try {
       res = await fetch(url, {

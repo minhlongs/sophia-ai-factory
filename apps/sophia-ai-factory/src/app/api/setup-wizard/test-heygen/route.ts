@@ -17,7 +17,7 @@ import {
   createRateLimitResponse,
 } from '@/forest/middleware/rate-limiter'
 
-const HEYGEN_TEST_URL = 'https://api.heygen.com/v2/voices?limit=1'
+const HEYGEN_TEST_URL = 'https://api.heygen.com/v3/voices?limit=1'
 const PING_TIMEOUT_MS = 8_000
 
 const schema = z.object({

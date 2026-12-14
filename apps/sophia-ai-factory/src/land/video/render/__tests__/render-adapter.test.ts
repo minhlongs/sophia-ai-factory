@@ -199,7 +199,7 @@ describe('heyGenRenderAdapter.submit', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
-        expect(url).toBe('https://api.heygen.com/v2/video/generate');
+        expect(url).toBe('https://api.heygen.com/v3/videos');
         return Response.json({ data: { video_id: 'vid_sub_1' } });
       }),
     );
@@ -220,7 +220,7 @@ describe('heyGenRenderAdapter.fetchStatus', () => {
     vi.unstubAllGlobals();
   });
 
-  it('calls v1/video_status.get?video_id=... (never /v2/video/...) and parses completed/failed/processing', async () => {
+  it('calls v3/videos/{id} (never /v2/video/...) and parses completed/failed/processing', async () => {
     const calledUrls: string[] = [];
     vi.stubGlobal(
       'fetch',
@@ -237,7 +237,7 @@ describe('heyGenRenderAdapter.fetchStatus', () => {
       mediaUrl: 'https://cdn.heygen.ai/a.mp4',
       durationSec: 9,
     });
-    expect(calledUrls).toEqual(['https://api.heygen.com/v1/video_status.get?video_id=vid%2F1%202']);
+    expect(calledUrls).toEqual(['https://api.heygen.com/v3/videos/vid%2F1%202']);
     expect(calledUrls[0]).not.toContain('/v2/video/');
 
     vi.stubGlobal(

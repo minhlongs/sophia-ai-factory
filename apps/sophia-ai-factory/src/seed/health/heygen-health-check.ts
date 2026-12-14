@@ -37,7 +37,7 @@ async function pingHeyGen(apiKey: string): Promise<HeyGenHealthResponse> {
     const timeout = setTimeout(() => controller.abort(), HEYGEN_PING_TIMEOUT_MS);
     let res: Response;
     try {
-      res = await fetch('https://api.heygen.com/v2/voices?limit=1', {
+      res = await fetch('https://api.heygen.com/v3/voices?limit=1', {
         method: 'GET',
         headers: { 'X-Api-Key': apiKey, accept: 'application/json' },
         signal: controller.signal,
