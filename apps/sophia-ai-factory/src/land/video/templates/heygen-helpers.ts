@@ -18,14 +18,19 @@ const LOOK_CACHE_TTL_MS = 10 * 60_000;
 interface CachedDefaultLook {
   avatarId: string;
   voiceId?: string;
+  engine?: string;
   expiresAt: number;
 }
 
 let cachedDefaultLook: CachedDefaultLook | null = null;
 
-export function getCachedDefaultHeyGenLook(): { avatarId: string; voiceId?: string } | null {
+export function getCachedDefaultHeyGenLook(): { avatarId: string; voiceId?: string; engine?: string } | null {
   if (cachedDefaultLook && cachedDefaultLook.expiresAt > Date.now()) {
-    return { avatarId: cachedDefaultLook.avatarId, voiceId: cachedDefaultLook.voiceId };
+    return {
+      avatarId: cachedDefaultLook.avatarId,
+      voiceId: cachedDefaultLook.voiceId,
+      engine: cachedDefaultLook.engine,
+    };
   }
   return null;
 }
@@ -40,7 +45,7 @@ export function resetDefaultHeyGenLookCache(): void {
  */
 export async function resolveDefaultHeyGenLook(
   apiKey: string,
-): Promise<{ avatarId: string; voiceId?: string } | null> {
+): Promise<{ avatarId: string; voiceId?: string; engine?: string } | null> {
   try {
     const res = await fetch(HEYGEN_LOOKS_URL, {
       method: 'GET',
@@ -49,17 +54,23 @@ export async function resolveDefaultHeyGenLook(
     });
     if (!res.ok) return null;
     const json = (await res.json()) as {
-      data?: Array<{ id?: string; default_voice_id?: string | null }>;
+      data?: Array<{ id?: string; default_voice_id?: string | null; supported_api_engines?: string[] | null }>;
     };
     const looks = Array.isArray(json.data) ? json.data : [];
     const picked = looks.find((l) => l.id && l.default_voice_id) ?? looks.find((l) => Boolean(l.id));
     if (!picked?.id) return null;
+    const engine = Array.isArray(picked.supported_api_engines) ? picked.supported_api_engines[0] : undefined;
     cachedDefaultLook = {
       avatarId: picked.id,
       voiceId: picked.default_voice_id ?? undefined,
+      engine,
       expiresAt: Date.now() + LOOK_CACHE_TTL_MS,
     };
-    return { avatarId: cachedDefaultLook.avatarId, voiceId: cachedDefaultLook.voiceId };
+    return {
+      avatarId: cachedDefaultLook.avatarId,
+      voiceId: cachedDefaultLook.voiceId,
+      engine: cachedDefaultLook.engine,
+    };
   } catch {
     return null;
   }
@@ -116,6 +127,11 @@ export async function postHeyGenVideoWithLookRetry(params: {
   allowVoiceFallback: boolean;
   signal?: AbortSignal;
 }): Promise<Response> {
+  if (params.allowLookFallback && !params.payload.engine) {
+    const cached = getCachedDefaultHeyGenLook();
+    if (cached?.engine) params.payload.engine = cached.engine;
+  }
+
   const send = () =>
     fetch(params.url, {
       method: 'POST',
@@ -133,6 +149,9 @@ export async function postHeyGenVideoWithLookRetry(params: {
   params.payload.avatar_id = resolved.avatarId;
   if (params.allowVoiceFallback && resolved.voiceId) {
     params.payload.voice_id = resolved.voiceId;
+  }
+  if (resolved.engine) {
+    params.payload.engine = resolved.engine;
   }
   return send();
 }
