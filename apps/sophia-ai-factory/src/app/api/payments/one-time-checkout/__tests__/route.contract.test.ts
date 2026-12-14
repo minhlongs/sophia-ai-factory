@@ -63,54 +63,17 @@ describe('contract: api/payments/one-time-checkout', () => {
     });
   });
 
-  it.each([{ skuId: 'BASIC_PILOT_14D' }, { skuCode: 'BASIC_PILOT_14D' }, { period: 'pilot_14d' }])('rejects pilot before invoice creation: %j', async body => {
-    const response = await POST(new NextRequest('https://example.test/api/payments/one-time-checkout', { method: 'POST', body: JSON.stringify(body) }));
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ code: 'PILOT_OFFLINE_REQUIRED', paymentMethod: 'offline_bank_transfer' });
-  });
-
-  describe('auth & CSRF enforcement (D2-06)', () => {
-    it('returns 401 when unauthenticated even if caller supplies userId in body', async () => {
-      mocks.getCurrentUserFromHeaders.mockResolvedValue(null);
-      const response = await POST(
-        new NextRequest('https://example.test/api/payments/one-time-checkout', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', ...csrfHeaders },
-          body: JSON.stringify({ skuId: 'STARTER_BUNDLE', userId: 'victim-user-1' }),
-        }),
-      );
-      expect(response.status).toBe(401);
-      expect(mocks.maybeSingle).not.toHaveBeenCalled();
-      expect(mocks.createOneTimeCheckout).not.toHaveBeenCalled();
-    });
-
-    it('returns 403 when authenticated but CSRF token is missing', async () => {
-      mocks.getCurrentUserFromHeaders.mockResolvedValue({ id: 'session-user-1', email: 'u@test.com' });
-      const response = await POST(
-        new NextRequest('https://example.test/api/payments/one-time-checkout', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ skuId: 'STARTER_BUNDLE' }),
-        }),
-      );
-      expect(response.status).toBe(403);
-      expect(mocks.createOneTimeCheckout).not.toHaveBeenCalled();
-    });
-
-    it('uses session userId and ignores any body userId when authenticated with valid CSRF', async () => {
-      mocks.getCurrentUserFromHeaders.mockResolvedValue({ id: 'session-user-1', email: 'u@test.com' });
-      const response = await POST(
-        new NextRequest('https://example.test/api/payments/one-time-checkout', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', ...csrfHeaders },
-          body: JSON.stringify({ skuId: 'STARTER_BUNDLE', userId: 'attacker-spoofed-id' }),
-        }),
-      );
-      expect(response.status).toBe(200);
-      expect(mocks.createOneTimeCheckout).toHaveBeenCalledWith(
-        expect.objectContaining({ userId: 'session-user-1', skuId: 'STARTER_BUNDLE' }),
-      );
-    });
+  it('returns 503 ONE_TIME_CHECKOUT_DISABLED while one-time checkout is temporarily paused', async () => {
+    const response = await POST(
+      new NextRequest('https://example.test/api/payments/one-time-checkout', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...csrfHeaders },
+        body: JSON.stringify({ skuId: 'STARTER_BUNDLE' }),
+      }),
+    );
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: 'ONE_TIME_CHECKOUT_DISABLED' });
+    expect(mocks.createOneTimeCheckout).not.toHaveBeenCalled();
   });
 
   describe('oneTimeCheckoutSchema', () => {

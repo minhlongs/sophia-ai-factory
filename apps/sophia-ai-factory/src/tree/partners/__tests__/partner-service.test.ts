@@ -216,15 +216,15 @@ describe('Partner Service - Tier Qualification & Promotion', () => {
 });
 
 describe('Partner Service - Attribution Window & Referral Code', () => {
-  it('validates 90-day referral attribution window', () => {
+  it('validates 30-day referral attribution window', () => {
     const baseTime = 1700000000000;
-    const day45 = baseTime + 45 * 86_400 * 1000;
-    const day89 = baseTime + 89 * 86_400 * 1000;
-    const day91 = baseTime + 91 * 86_400 * 1000;
+    const day15 = baseTime + 15 * 86_400 * 1000;
+    const day29 = baseTime + 29 * 86_400 * 1000;
+    const day31 = baseTime + 31 * 86_400 * 1000;
 
-    expect(isWithinAttributionWindow(baseTime, day45)).toBe(true);
-    expect(isWithinAttributionWindow(baseTime, day89)).toBe(true);
-    expect(isWithinAttributionWindow(baseTime, day91)).toBe(false);
+    expect(isWithinAttributionWindow(baseTime, day15)).toBe(true);
+    expect(isWithinAttributionWindow(baseTime, day29)).toBe(true);
+    expect(isWithinAttributionWindow(baseTime, day31)).toBe(false);
     expect(isWithinAttributionWindow(baseTime, baseTime - 1000)).toBe(false);
   });
 

@@ -52,7 +52,7 @@ export function OverviewKpiCards({ partner, stats, isVi }: OverviewKpiCardsProps
             <TrendingUp className="w-4 h-4 text-cyan-400" />
           </div>
           <div className="text-2xl font-bold">{stats.totalClicks.toLocaleString()}</div>
-          <div className="text-[11px] text-muted-foreground">60-day cookie window</div>
+          <div className="text-[11px] text-muted-foreground">30-day cookie window</div>
         </div>
 
         <div className="bg-card border border-border p-4 rounded-xl space-y-1">

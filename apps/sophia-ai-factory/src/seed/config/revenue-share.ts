@@ -51,7 +51,7 @@ export const FALLBACK_COMMISSION_RATE_PCT = 20;
 export const AFFILIATE_MIN_PAYOUT_CENTS = 5000;
 
 /**
- * Matured totals at or below this amount are auto-approved ($500.00).
- * Anything larger routes to `pending_approval` for an admin to review.
+ * Matured totals at or below this amount are auto-approved ($0.00).
+ * Every payout above $0 routes to `pending_approval` for explicit solo-operator sign-off.
  */
-export const AFFILIATE_AUTO_APPROVE_MAX_CENTS = 50_000;
+export const AFFILIATE_AUTO_APPROVE_MAX_CENTS = 0;

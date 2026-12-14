@@ -14,6 +14,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 const { mockCreatePayout } = vi.hoisted(() => ({ mockCreatePayout: vi.fn() }));
 const { mockApprovePayout } = vi.hoisted(() => ({ mockApprovePayout: vi.fn() }));
 const { mockLinkCommissions } = vi.hoisted(() => ({ mockLinkCommissions: vi.fn() }));
+const { mockGetPayoutFreezeState } = vi.hoisted(() => ({ mockGetPayoutFreezeState: vi.fn() }));
 const { mockLogger } = vi.hoisted(() => ({
   mockLogger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
@@ -26,6 +27,9 @@ vi.mock('@/tree/affiliates/ledger/payout-lifecycle', () => ({
 }));
 vi.mock('@/tree/affiliates/ledger/commission-payout-linker', () => ({
   linkCommissionsToPayout: mockLinkCommissions,
+}));
+vi.mock('@/tree/payouts/payout-freeze-store', () => ({
+  getAuthoritativePayoutFreezeState: mockGetPayoutFreezeState,
 }));
 vi.mock('@/seed/utils/logger-utility', () => ({ logger: mockLogger }));
 
@@ -58,19 +62,21 @@ function makeDb(rows: Array<{ partner_id: string; commission_count: number; tota
 beforeEach(() => {
   vi.clearAllMocks();
   mockLinkCommissions.mockResolvedValue({ success: true, reservedCount: 1 });
+  mockGetPayoutFreezeState.mockResolvedValue({ frozen: false, known: true });
 });
 
 describe('threshold constants', () => {
-  it('minimum payout is $50 and auto-approve ceiling is $500', () => {
+  it('minimum payout is $50 and auto-approve ceiling is $0 (100% manual approval)', () => {
     expect(AFFILIATE_MIN_PAYOUT_CENTS).toBe(5000);
-    expect(AFFILIATE_AUTO_APPROVE_MAX_CENTS).toBe(50_000);
+    expect(AFFILIATE_AUTO_APPROVE_MAX_CENTS).toBe(0);
   });
 
-  it('minimum is inclusive and ceiling is inclusive', () => {
+  it('minimum is inclusive and every positive payout requires admin approval', () => {
     expect(isAboveMinimum(4999)).toBe(false);
     expect(isAboveMinimum(5000)).toBe(true);
-    expect(needsAdminApproval(50_000)).toBe(false);
-    expect(needsAdminApproval(50_001)).toBe(true);
+    expect(needsAdminApproval(0)).toBe(false);
+    expect(needsAdminApproval(1)).toBe(true);
+    expect(needsAdminApproval(50_000)).toBe(true);
   });
 });
 
@@ -161,18 +167,28 @@ describe('runNet30PayoutJob — routing', () => {
     expect(result.outcomes[0]).toMatchObject({ status: 'skipped_below_minimum' });
   });
 
-  it('auto-approves a $120 payout at exactly the minimum', async () => {
+  it('blocks the entire sweep when payout freeze kill-switch is active or unknown', async () => {
+    mockGetPayoutFreezeState.mockResolvedValueOnce({ frozen: true, known: true });
+    const db = makeDb([{ partner_id: 'p1', commission_count: 3, total_cents: 12_000 }]);
+
+    const result = await runNet30PayoutJob(db as never);
+
+    expect(result.partnerCount).toBe(0);
+    expect(result.createdCount).toBe(0);
+    expect(mockCreatePayout).not.toHaveBeenCalled();
+  });
+
+  it('routes a $120 payout to pending_approval (100% manual approval)', async () => {
     const db = makeDb([{ partner_id: 'p1', commission_count: 3, total_cents: 12_000 }]);
     mockCreatePayout.mockResolvedValue({ success: true, payoutId: 'po_1', payoutReference: 'PO_X' });
 
     const result = await runNet30PayoutJob(db as never);
 
     expect(mockCreatePayout).toHaveBeenCalledTimes(1);
-    expect(mockApprovePayout).toHaveBeenCalledWith(
-      expect.objectContaining({ payoutId: 'po_1', approvedBy: 'system:net30' }),
-    );
-    expect(result.autoApprovedCount).toBe(1);
-    expect(result.outcomes[0]).toMatchObject({ status: 'auto_approved' });
+    expect(mockApprovePayout).not.toHaveBeenCalled();
+    expect(result.pendingApprovalCount).toBe(1);
+    expect(result.autoApprovedCount).toBe(0);
+    expect(result.outcomes[0]).toMatchObject({ status: 'pending_approval', payoutId: 'po_1' });
   });
 
   it('routes a $600 payout to pending_approval without approving', async () => {
@@ -210,7 +226,7 @@ describe('runNet30PayoutJob — routing', () => {
     const result = await runNet30PayoutJob(db as never);
 
     expect(result.failedCount).toBe(1);
-    expect(result.autoApprovedCount).toBe(1);
+    expect(result.pendingApprovalCount).toBe(1);
     expect(result.partnerCount).toBe(2);
   });
 
@@ -330,7 +346,7 @@ describe('runNet30PayoutJob — commission reservation', () => {
     expect(result.failedCount).toBe(1)
   })
 
-  it('reserves before approving so a crash between the two still leaves a claim', async () => {
+  it('reserves commissions after creating payout and leaves it pending_approval under $0 auto-approve ceiling', async () => {
     const order: string[] = []
     mockCreatePayout.mockImplementation(async () => {
       order.push('create')
@@ -346,8 +362,9 @@ describe('runNet30PayoutJob — commission reservation', () => {
     })
     const db = makeDb([{ partner_id: 'p1', commission_count: 3, total_cents: 12_000 }])
 
-    await runNet30PayoutJob(db as never)
+    const result = await runNet30PayoutJob(db as never)
 
-    expect(order).toEqual(['create', 'reserve', 'approve'])
+    expect(order).toEqual(['create', 'reserve'])
+    expect(result.pendingApprovalCount).toBe(1)
   })
 })

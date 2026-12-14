@@ -19,6 +19,22 @@ interface CheckResult {
   detail?: string
 }
 
+function readEnvValue(key: string): string | undefined {
+  try {
+    const g = globalThis as Record<string, unknown>;
+    const cfEnv =
+      (g.__env as Record<string, unknown> | undefined) ??
+      (globalThis as Record<symbol, { env?: Record<string, unknown> }>)[
+        Symbol.for('__cloudflare-context__')
+      ]?.env;
+    const cfVal = cfEnv?.[key];
+    if (typeof cfVal === 'string' && cfVal.length > 0) return cfVal;
+  } catch {
+    // fallback to process.env
+  }
+  return process.env[key];
+}
+
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const auth = await requireAdmin(request)
   if (auth instanceof Response) return auth
@@ -29,7 +45,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   // Env var checks
   const envChecks: Array<{ key: string; env: string; label_vi: string; label_en: string }> = [
     { key: 'heygen_key', env: 'HEYGEN_API_KEY', label_vi: 'Khóa HeyGen nền tảng', label_en: 'HeyGen platform key' },
-    { key: 'nowpayments_ipn', env: 'NOWPAYMENTS_IPN_SECRET_KEY', label_vi: 'NOWPayments IPN secret', label_en: 'NOWPayments IPN secret' },
+    { key: 'nowpayments_ipn', env: 'NOWPAYMENTS_IPN_SECRET', label_vi: 'NOWPayments IPN secret', label_en: 'NOWPayments IPN secret' },
     { key: 'master_key', env: 'CREDENTIALS_MASTER_KEY', label_vi: 'CREDENTIALS_MASTER_KEY', label_en: 'CREDENTIALS_MASTER_KEY' },
     { key: 'cron_secret', env: 'CRON_SECRET', label_vi: 'CRON_SECRET', label_en: 'CRON_SECRET' },
   ]
@@ -39,7 +55,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       key: c.key,
       label_vi: c.label_vi,
       label_en: c.label_en,
-      pass: !!process.env[c.env],
+      pass: !!readEnvValue(c.env),
     })
   }
 
