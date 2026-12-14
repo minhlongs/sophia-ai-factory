@@ -210,4 +210,67 @@ describe('flywheel feedback dispatcher (registered runtime boundary)', () => {
     expect(arm?.rewardCents).toBe(4000); // 5000 - 1000 = 4000
     expect(arm?.alpha).toBe(5); // 1 + 4 = 5
   });
+
+  it('uses real EPC and positive contribution margin (contributionCents > 0) as primary win signal', async () => {
+    const armId = 'arm_YOUTUBE_SHORTS_real_epc_win';
+    const result = await processFlywheelFeedbackDispatcher({
+      event: observedEvent({
+        eventId: 'evt_real_epc_win_1',
+        armId,
+        candidateArmIds: [armId, 'arm_YOUTUBE_SHORTS_alt'],
+        hookScore: 45,
+        retentionScore: 40,
+        impressions: 20,
+        clicks: 20,
+        conversions: 0,
+        revenueUsd: 35,
+        costUsd: 1,
+        netRoiUsd: 34,
+        source: 'd1_attribution',
+        isFixture: false,
+      }),
+      step,
+    });
+
+    expect(result.processed).toBe(true);
+    expect(result.applied).toBe(true);
+    expect(result.promoted).toBe(true);
+    expect(result.contributionCents).toBe(3400);
+    expect(result.epcUsd).toBe(1.75);
+
+    const arm = await getPersistedArm(db, 'ws_a', armId);
+    expect(arm?.conversions).toBe(1);
+    expect(arm?.alpha).toBe(2);
+  });
+
+  it('suppresses Thompson win signal on d1_attribution when contributionCents <= 0', async () => {
+    const armId = 'arm_YOUTUBE_SHORTS_real_loss';
+    const result = await processFlywheelFeedbackDispatcher({
+      event: observedEvent({
+        eventId: 'evt_real_loss_1',
+        armId,
+        candidateArmIds: [armId, 'arm_YOUTUBE_SHORTS_alt'],
+        hookScore: 90,
+        retentionScore: 85,
+        impressions: 30,
+        clicks: 10,
+        conversions: 2,
+        revenueUsd: 1,
+        costUsd: 5,
+        netRoiUsd: -4,
+        source: 'd1_attribution',
+        isFixture: false,
+      }),
+      step,
+    });
+
+    expect(result.processed).toBe(true);
+    expect(result.applied).toBe(true);
+    expect(result.promoted).toBe(false);
+    expect(result.contributionCents).toBe(-400);
+
+    const arm = await getPersistedArm(db, 'ws_a', armId);
+    expect(arm?.conversions).toBe(0);
+    expect(arm?.alpha).toBe(1);
+  });
 });
