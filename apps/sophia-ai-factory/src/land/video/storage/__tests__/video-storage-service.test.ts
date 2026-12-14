@@ -18,7 +18,7 @@ describe('streamUrlToR2 (Cloudflare Workers redirect:manual)', () => {
     const putMock = vi.fn().mockResolvedValue({ size: 128 });
     vi.mocked(getVideoBucket).mockResolvedValue({
       bucket: { put: putMock } as unknown as R2Bucket,
-      publicUrl: 'https://cdn.example.com',
+      publicBaseUrl: 'https://cdn.example.com',
     });
 
     const fetchSpy = vi
