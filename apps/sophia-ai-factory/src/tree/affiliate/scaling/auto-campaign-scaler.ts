@@ -8,6 +8,8 @@
  * @module tree/affiliate/scaling/auto-campaign-scaler
  */
 
+export const SCALE_BREAK_EVEN_EPC_MULTIPLIER = 1.5;
+
 export interface CampaignPerformanceMetrics {
   campaignId: string;
   hookName: string;
@@ -19,6 +21,10 @@ export interface CampaignPerformanceMetrics {
   publishedVideosCount: number;
   /** Observed media/traffic cost for the same cohort+window as earnings. */
   totalCostCents?: number;
+  /** Explicit break-even EPC in cents; defaults to totalCostCents / clicks when omitted. */
+  breakEvenEpcCents?: number;
+  /** Explicit net contribution in cents; defaults to totalEarningsCents - totalCostCents when omitted. */
+  contributionCents?: number;
   /** Age of the observation window in hours; immature samples are not winners. */
   observedWindowHours?: number;
   /** Explicit workspace permission to increase spend. */
@@ -34,12 +40,63 @@ export interface ScalingDecision {
   ctrPercent: number;
   cvrPercent: number;
   epcCents: number;
+  /** Break-even EPC in cents used for relative unit-economics scaling; null when unknown. */
+  breakEvenEpcCents?: number | null;
   recommendedDailyVideos: number;
   action: ScalingAction;
   reason: string;
   /** earnings - cost for the same cohort/window; null when cost is unknown. */
   contributionCents: number | null;
   costKnown: boolean;
+}
+
+function resolveContribution(metrics: CampaignPerformanceMetrics): {
+  costKnown: boolean;
+  contributionCents: number | null;
+} {
+  if (typeof metrics.contributionCents === 'number' && Number.isFinite(metrics.contributionCents)) {
+    return { costKnown: true, contributionCents: metrics.contributionCents };
+  }
+  if (typeof metrics.totalCostCents === 'number' && Number.isFinite(metrics.totalCostCents)) {
+    return { costKnown: true, contributionCents: metrics.totalEarningsCents - metrics.totalCostCents };
+  }
+  return { costKnown: false, contributionCents: null };
+}
+
+function resolveBreakEvenEpc(metrics: CampaignPerformanceMetrics): number | null {
+  if (
+    typeof metrics.breakEvenEpcCents === 'number' &&
+    Number.isFinite(metrics.breakEvenEpcCents) &&
+    metrics.breakEvenEpcCents >= 0
+  ) {
+    return metrics.breakEvenEpcCents;
+  }
+  if (
+    typeof metrics.totalCostCents === 'number' &&
+    Number.isFinite(metrics.totalCostCents) &&
+    metrics.totalCostCents >= 0 &&
+    metrics.clicks > 0
+  ) {
+    return metrics.totalCostCents / metrics.clicks;
+  }
+  return null;
+}
+
+function buildHoldReason(
+  costKnown: boolean,
+  contributionCents: number | null,
+  epcMeetsBreakEvenMultiple: boolean,
+): string {
+  if (!costKnown) {
+    return 'Chưa có số liệu chi phí cùng cohort/window — không tự động tăng quy mô.';
+  }
+  if (contributionCents !== null && contributionCents <= 0) {
+    return 'Đóng góp không dương — không tự động tăng quy mô.';
+  }
+  if (!epcMeetsBreakEvenMultiple) {
+    return 'EPC chưa đạt ngưỡng 1.5x hòa vốn — duy trì nhịp độ hiện tại.';
+  }
+  return 'Chưa đủ điều kiện chín/phép tăng chi tiêu — duy trì nhịp độ hiện tại.';
 }
 
 export function evaluateCampaignScaling(
@@ -51,8 +108,22 @@ export function evaluateCampaignScaling(
   const ctr = impressions > 0 ? (clicks / impressions) * 100 : 0;
   const cvr = clicks > 0 ? (conversions / clicks) * 100 : 0;
   const epc = clicks > 0 ? totalEarningsCents / clicks : 0;
-  const costKnown = typeof metrics.totalCostCents === 'number' && Number.isFinite(metrics.totalCostCents);
-  const contributionCents = costKnown ? totalEarningsCents - (metrics.totalCostCents ?? 0) : null;
+  const { costKnown, contributionCents } = resolveContribution(metrics);
+  const breakEvenEpc = resolveBreakEvenEpc(metrics);
+  const breakEvenEpcCents = breakEvenEpc !== null ? Number(breakEvenEpc.toFixed(2)) : null;
+
+  const base = {
+    campaignId,
+    hookName,
+    niche,
+    ctrPercent: Number(ctr.toFixed(2)),
+    cvrPercent: Number(cvr.toFixed(2)),
+    epcCents: Math.round(epc),
+    breakEvenEpcCents,
+    contributionCents,
+    costKnown,
+  };
+
   // Maturity must be SUPPLIED, not assumed. An unknown observation window is
   // not evidence that a cohort is old enough to scale.
   const maturityOk =
@@ -63,73 +134,47 @@ export function evaluateCampaignScaling(
   // If under sample size threshold, maintain testing phase
   if (impressions < minImpressionsThreshold) {
     return {
-      campaignId,
-      hookName,
-      niche,
-      ctrPercent: Number(ctr.toFixed(2)),
-      cvrPercent: Number(cvr.toFixed(2)),
-      epcCents: Math.round(epc),
+      ...base,
       recommendedDailyVideos: 1,
       action: 'MAINTAIN_STEADY',
       reason: 'Đang thu thập dữ liệu (Sample size < 100 impressions)',
-      contributionCents,
-      costKnown,
     };
   }
 
-  // Aggressive scaling condition: high CTR (> 5%), solid CVR (> 2%), high EPC (> $0.50 / 50 cents)
+  const epcMeetsBreakEvenMultiple =
+    breakEvenEpc !== null && epc >= SCALE_BREAK_EVEN_EPC_MULTIPLIER * breakEvenEpc;
+
+  // Relative unit-economics scaling: positive contribution AND EPC >= 1.5x break-even EPC
   if (
-    ctr >= 5.0 && cvr >= 2.0 && epc >= 50 &&
-    costKnown && contributionCents !== null && contributionCents > 0 &&
-    maturityOk && metrics.scalingPermissionGranted === true
+    costKnown &&
+    contributionCents !== null &&
+    contributionCents > 0 &&
+    epcMeetsBreakEvenMultiple &&
+    maturityOk &&
+    metrics.scalingPermissionGranted === true
   ) {
     return {
-      campaignId,
-      hookName,
-      niche,
-      ctrPercent: Number(ctr.toFixed(2)),
-      cvrPercent: Number(cvr.toFixed(2)),
-      epcCents: Math.round(epc),
+      ...base,
       recommendedDailyVideos: 4, // Maximize viral frequency
       action: 'SCALE_AGGRESSIVE',
-      reason: 'Dữ liệu đủ chín, đóng góp dương và có quyền tăng chi tiêu.',
-      contributionCents,
-      costKnown,
+      reason: 'Dữ liệu đủ chín, đóng góp dương, EPC >= 1.5x hòa vốn và có quyền tăng chi tiêu.',
     };
   }
 
   // Prune condition: statistically significant impressions but near zero CTR (< 0.8%) or zero conversions after 50 clicks
   if (ctr < 0.8 || (clicks >= 50 && conversions === 0)) {
     return {
-      campaignId,
-      hookName,
-      niche,
-      ctrPercent: Number(ctr.toFixed(2)),
-      cvrPercent: Number(cvr.toFixed(2)),
-      epcCents: Math.round(epc),
+      ...base,
       recommendedDailyVideos: 0,
       action: 'KILL_PRUNE',
       reason: 'Hiệu quả kém, không tạo ra chuyển đổi. Cắt giảm để tối ưu chi phí phân phối.',
-      contributionCents,
-      costKnown,
     };
   }
 
   return {
-    campaignId,
-    hookName,
-    niche,
-    ctrPercent: Number(ctr.toFixed(2)),
-    cvrPercent: Number(cvr.toFixed(2)),
-    epcCents: Math.round(epc),
+    ...base,
     recommendedDailyVideos: 2,
     action: 'MAINTAIN_STEADY',
-    reason: !costKnown
-      ? 'Chưa có số liệu chi phí cùng cohort/window — không tự động tăng quy mô.'
-      : contributionCents !== null && contributionCents <= 0
-        ? 'Đóng góp không dương — không tự động tăng quy mô.'
-        : 'Chưa đủ điều kiện chín/phép tăng chi tiêu — duy trì nhịp độ hiện tại.',
-    contributionCents,
-    costKnown,
+    reason: buildHoldReason(costKnown, contributionCents, epcMeetsBreakEvenMultiple),
   };
 }

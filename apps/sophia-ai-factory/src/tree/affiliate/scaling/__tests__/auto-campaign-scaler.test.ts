@@ -84,4 +84,72 @@ describe('Auto Campaign Scaler & Frequency Manager', () => {
     expect(decision.recommendedDailyVideos).toBe(1);
     expect(decision.reason).toContain('Sample size < 100');
   });
+
+  it('scales low-CTR/low-absolute-EPC niche when contribution > 0 and EPC >= 1.5x break-even', () => {
+    const nicheWinner: CampaignPerformanceMetrics = {
+      campaignId: 'camp_niche_econ',
+      hookName: 'Quiet B2B Workflow Demo',
+      niche: 'ecommerce_tiktok',
+      impressions: 10000,
+      clicks: 150, // 1.5% CTR (below old hardcoded 5%)
+      conversions: 2, // 1.33% CVR (below old hardcoded 2%)
+      totalEarningsCents: 4500, // EPC = 30 cents (below old hardcoded 50)
+      totalCostCents: 2250, // break-even EPC = 15 cents -> 1.5x = 22.5 <= 30
+      observedWindowHours: 48,
+      scalingPermissionGranted: true,
+      publishedVideosCount: 3,
+    };
+
+    const decision = evaluateCampaignScaling(nicheWinner);
+
+    expect(decision.action).toBe('SCALE_AGGRESSIVE');
+    expect(decision.contributionCents).toBe(2250);
+    expect(decision.breakEvenEpcCents).toBe(15);
+    expect(decision.recommendedDailyVideos).toBe(4);
+  });
+
+  it('holds steady when contribution > 0 but EPC is below 1.5x break-even EPC', () => {
+    const thinMargin: CampaignPerformanceMetrics = {
+      campaignId: 'camp_thin_margin',
+      hookName: 'Thin Margin Offer',
+      niche: 'saas_global',
+      impressions: 5000,
+      clicks: 200,
+      conversions: 10,
+      totalEarningsCents: 5600, // EPC = 28 cents
+      totalCostCents: 4000, // break-even EPC = 20 cents -> 1.5x = 30 > 28
+      observedWindowHours: 48,
+      scalingPermissionGranted: true,
+      publishedVideosCount: 2,
+    };
+
+    const decision = evaluateCampaignScaling(thinMargin);
+
+    expect(decision.action).toBe('MAINTAIN_STEADY');
+    expect(decision.contributionCents).toBe(1600);
+    expect(decision.breakEvenEpcCents).toBe(20);
+    expect(decision.reason).toContain('1.5x');
+  });
+
+  it('honors explicit breakEvenEpcCents and contributionCents overrides', () => {
+    const explicit: CampaignPerformanceMetrics = {
+      campaignId: 'camp_explicit',
+      hookName: 'Explicit Unit Economics',
+      niche: 'crypto_global',
+      impressions: 1000,
+      clicks: 100,
+      conversions: 5,
+      totalEarningsCents: 6000, // EPC = 60 cents
+      breakEvenEpcCents: 35, // 1.5 * 35 = 52.5 <= 60
+      contributionCents: 2500,
+      observedWindowHours: 36,
+      scalingPermissionGranted: true,
+      publishedVideosCount: 2,
+    };
+
+    const decision = evaluateCampaignScaling(explicit);
+    expect(decision.action).toBe('SCALE_AGGRESSIVE');
+    expect(decision.breakEvenEpcCents).toBe(35);
+    expect(decision.contributionCents).toBe(2500);
+  });
 });

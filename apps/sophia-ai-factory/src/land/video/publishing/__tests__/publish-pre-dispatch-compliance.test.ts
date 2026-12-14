@@ -16,7 +16,10 @@ vi.mock('@/land/video/storage/get-canonical-video-url', () => ({
   getCanonicalVideoUrl: mockCanonicalUrl,
 }));
 
-import { revalidateBeforeProviderDispatch } from '../publish-pre-dispatch-guard';
+import {
+  assertUniqueMediaHashForChannel,
+  revalidateBeforeProviderDispatch,
+} from '../publish-pre-dispatch-guard';
 
 function makeMockDb(jobRow: Record<string, unknown>) {
   const updateEq = vi.fn().mockResolvedValue({ data: null, error: null });
@@ -105,5 +108,88 @@ describe('revalidateBeforeProviderDispatch — direct publish compliance gate', 
     });
 
     expect(outcome.kind).toBe('proceed');
+  });
+
+  it('blocks cross-channel duplicate MP4 hash within cooldown window', async () => {
+    const nowSec = 1_750_000_000;
+    const { db, updateEq } = makeMockDb({
+      id: 'job-dup-1',
+      video_id: 'vid-dup',
+      channel_id: 'ch_tiktok_b',
+      status: 'uploading',
+      privacy_status: 'private',
+      title: 'Productivity SaaS Tips',
+      description: 'Clean workflow tutorial',
+      claim_token: 'tok-dup',
+    });
+
+    const outcome = await revalidateBeforeProviderDispatch({
+      db: db as never,
+      jobId: 'job-dup-1',
+      tenantId: 't1',
+      approvedVideoUrl: 'https://cdn.sophia.test/v1.mp4',
+      executionToken: 'tok-dup',
+      nowSec,
+      mp4Sha256: 'ABCDEF123456',
+      recentMediaDispatches: [
+        { mp4Sha256: 'abcdef123456', channelId: 'ch_tiktok_a', publishedAtSec: nowSec - 3600 },
+      ],
+    });
+
+    expect(outcome).toEqual({
+      kind: 'stop',
+      error: 'DUPLICATE_MEDIA_HASH_CROSS_CHANNEL:ch_tiktok_a',
+    });
+    expect(updateEq).toHaveBeenCalledWith('id', 'job-dup-1');
+  });
+
+  it('allows duplicate MP4 hash when explicitly overridden or after cooldown expires', async () => {
+    const nowSec = 1_750_000_000;
+    const { db } = makeMockDb({
+      id: 'job-dup-2',
+      video_id: 'vid-dup-2',
+      channel_id: 'ch_tiktok_b',
+      status: 'uploading',
+      privacy_status: 'private',
+      title: 'Productivity SaaS Tips',
+      description: 'Clean workflow tutorial',
+      claim_token: 'tok-dup-2',
+    });
+
+    const overridden = await revalidateBeforeProviderDispatch({
+      db: db as never,
+      jobId: 'job-dup-2',
+      tenantId: 't1',
+      approvedVideoUrl: 'https://cdn.sophia.test/v1.mp4',
+      executionToken: 'tok-dup-2',
+      nowSec,
+      mp4Sha256: 'abcdef123456',
+      recentMediaDispatches: [
+        { mp4Sha256: 'abcdef123456', channelId: 'ch_tiktok_a', publishedAtSec: nowSec - 3600 },
+      ],
+      allowDuplicateHashOverride: true,
+    });
+    expect(overridden.kind).toBe('proceed');
+
+    const expired = assertUniqueMediaHashForChannel({
+      mp4Sha256: 'abcdef123456',
+      channelId: 'ch_tiktok_b',
+      nowSec,
+      cooldownSec: 3600,
+      recentDispatches: [
+        { mp4Sha256: 'abcdef123456', channelId: 'ch_tiktok_a', publishedAtSec: nowSec - 3600 },
+      ],
+    });
+    expect(expired).toEqual({ allowed: true });
+
+    const sameChannel = assertUniqueMediaHashForChannel({
+      mp4Sha256: 'abcdef123456',
+      channelId: 'ch_tiktok_a',
+      nowSec,
+      recentDispatches: [
+        { mp4Sha256: 'abcdef123456', channelId: 'ch_tiktok_a', publishedAtSec: nowSec - 60 },
+      ],
+    });
+    expect(sameChannel).toEqual({ allowed: true });
   });
 });
