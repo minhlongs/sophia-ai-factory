@@ -32,6 +32,11 @@ type EventData = {
   subId?: string | null;
   vanityCoupon?: string | null;
   locale?: 'en' | 'vi';
+  commissionUsd?: number;
+  estimatedVideoCostUsd?: number;
+  channelIntent?: 'SEARCH_HIGH_INTENT' | 'PROBLEM_AWARE' | 'FEED_COLD_FYP';
+  isMockOffer?: boolean;
+  forceTier2Override?: boolean;
 };
 type InngestHandler = (ctx: {
   event: { data: EventData };
@@ -466,5 +471,60 @@ describe('nicheVideoDispatcher Inngest Function (canonical render queue)', () =>
       .first<{ id: string; state: string; reserved_cost_cents: number }>();
     expect(row?.state).toBe('blocked');
     expect(row?.reserved_cost_cents).toBe(250);
+  });
+
+  it('blocks with MIEU_TOAN_ROI_VETO before TTS when offer economics fail Miếu Toán gate (V_BE > 5000 or mock offer)', async () => {
+    const lowRoi = await getHandler()({
+      event: saasEvent({
+        idempotencyKey: 'ws_a:mieu_toan_veto_1',
+        commissionUsd: 0.3,
+        estimatedVideoCostUsd: 2.5,
+        channelIntent: 'FEED_COLD_FYP',
+      }),
+      step: mockStep,
+    });
+    expect(lowRoi.status).toBe('BLOCKED');
+    expect(lowRoi.state).toBe('blocked');
+    expect(lowRoi.reason).toBe('MIEU_TOAN_ROI_VETO');
+    expect(generateNicheCampaignVoiceover).not.toHaveBeenCalled();
+
+    const mockOffer = await getHandler()({
+      event: saasEvent({
+        idempotencyKey: 'ws_a:mieu_toan_mock_1',
+        offerId: 'cb-mock-001',
+        commissionUsd: 50,
+        estimatedVideoCostUsd: 2.5,
+        channelIntent: 'SEARCH_HIGH_INTENT',
+      }),
+      step: mockStep,
+    });
+    expect(mockOffer.status).toBe('BLOCKED');
+    expect(mockOffer.reason).toBe('MIEU_TOAN_ROI_VETO');
+    expect(generateNicheCampaignVoiceover).not.toHaveBeenCalled();
+  });
+
+  it('allows render when Miếu Toán passes GREEN_GO or forceTier2Override is true', async () => {
+    const greenGo = await getHandler()({
+      event: saasEvent({
+        idempotencyKey: 'ws_a:mieu_toan_green_1',
+        commissionUsd: 40,
+        estimatedVideoCostUsd: 2.5,
+        channelIntent: 'SEARCH_HIGH_INTENT',
+      }),
+      step: mockStep,
+    });
+    expect(greenGo.status).toBe('RENDER_QUEUED');
+
+    const overridden = await getHandler()({
+      event: saasEvent({
+        idempotencyKey: 'ws_a:mieu_toan_override_1',
+        commissionUsd: 0.3,
+        estimatedVideoCostUsd: 2.5,
+        channelIntent: 'FEED_COLD_FYP',
+        forceTier2Override: true,
+      }),
+      step: mockStep,
+    });
+    expect(overridden.status).toBe('RENDER_QUEUED');
   });
 });

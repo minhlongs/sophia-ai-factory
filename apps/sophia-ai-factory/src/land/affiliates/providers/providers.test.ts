@@ -245,3 +245,36 @@ describe('ShareASaleProvider', () => {
   })
 })
 
+// ─── Production mockOffers Guard (NODE_ENV=production) ───────────────────────
+
+describe('Production mockOffers guard (NODE_ENV=production)', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.restoreAllMocks()
+  })
+
+  it('returns [] and null instead of *-mock-* offers across all 6 providers when unconfigured', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    const providers = [
+      new TikTokShopProvider(),
+      new AccessTradeProvider(),
+      new ClickBankProvider(),
+      new ClickBankProvider({ allowMockFallback: true }),
+      new AwinProvider(),
+      new AwinProvider({ allowMockFallback: true }),
+      new ShareASaleProvider(),
+      new ShareASaleProvider({ allowMockFallback: true }),
+      new AmazonProvider(),
+    ]
+
+    for (const provider of providers) {
+      const offers = await provider.listOffers()
+      expect(offers, `${provider.networkSlug} listOffers in production`).toEqual([])
+      const trending = await provider.getTrending('saas')
+      expect(trending, `${provider.networkSlug} getTrending in production`).toEqual([])
+      const single = await provider.getOffer('non-existent-id')
+      expect(single, `${provider.networkSlug} getOffer in production`).toBeNull()
+    }
+  })
+})
+

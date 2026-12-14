@@ -31,6 +31,8 @@ export interface TikTokPostInfo {
   readonly disable_stitch?: boolean;
   readonly brand_organic_toggle?: boolean;
   readonly brand_content_toggle?: boolean;
+  /** TikTok Content Publishing API AI-generated content disclosure (defaults to true). */
+  readonly is_aigc?: boolean;
 }
 
 export interface TikTokChunkedUploadInput {
@@ -68,6 +70,10 @@ async function initTikTokFileUpload(
   chunkSize: number,
   totalChunkCount: number,
 ): Promise<{ publishId: string; uploadUrl: string }> {
+  const normalizedPostInfo: TikTokPostInfo = {
+    ...postInfo,
+    is_aigc: postInfo.is_aigc ?? true,
+  };
   const initRes = await fetch(`${apiBaseUrl}/post/publish/video/init/`, {
     method: 'POST',
     redirect: 'error',
@@ -76,7 +82,7 @@ async function initTikTokFileUpload(
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      post_info: postInfo,
+      post_info: normalizedPostInfo,
       source_info: {
         source: 'FILE_UPLOAD',
         video_size: videoSize,
