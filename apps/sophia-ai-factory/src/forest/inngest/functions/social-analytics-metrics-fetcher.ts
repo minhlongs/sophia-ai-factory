@@ -64,45 +64,28 @@ async function queryAffiliateClicksCount(
   videoId?: string,
   userId?: string,
 ): Promise<number> {
+  const scopedUserId = userId?.trim();
+  if (!scopedUserId) {
+    return 0;
+  }
   try {
-    let row: ClickCountRow | null;
-    if (userId) {
-      row = videoId
-        ? await db
-            .prepare(
-              `SELECT COUNT(*) AS click_count
-               FROM affiliate_clicks
-               WHERE user_id = ? AND (campaign_id = ? OR offer_id = ? OR short_code = ?)`,
-            )
-            .bind(userId, jobId, jobId, videoId)
-            .first<ClickCountRow>()
-        : await db
-            .prepare(
-              `SELECT COUNT(*) AS click_count
-               FROM affiliate_clicks
-               WHERE user_id = ? AND (campaign_id = ? OR offer_id = ?)`,
-            )
-            .bind(userId, jobId, jobId)
-            .first<ClickCountRow>();
-    } else {
-      row = videoId
-        ? await db
-            .prepare(
-              `SELECT COUNT(*) AS click_count
-               FROM affiliate_clicks
-               WHERE campaign_id = ? OR offer_id = ? OR short_code = ?`,
-            )
-            .bind(jobId, jobId, videoId)
-            .first<ClickCountRow>()
-        : await db
-            .prepare(
-              `SELECT COUNT(*) AS click_count
-               FROM affiliate_clicks
-               WHERE campaign_id = ? OR offer_id = ?`,
-            )
-            .bind(jobId, jobId)
-            .first<ClickCountRow>();
-    }
+    const row = videoId
+      ? await db
+          .prepare(
+            `SELECT COUNT(*) AS click_count
+             FROM affiliate_clicks
+             WHERE user_id = ? AND (campaign_id = ? OR offer_id = ? OR short_code = ?)`,
+          )
+          .bind(scopedUserId, jobId, jobId, videoId)
+          .first<ClickCountRow>()
+      : await db
+          .prepare(
+            `SELECT COUNT(*) AS click_count
+             FROM affiliate_clicks
+             WHERE user_id = ? AND (campaign_id = ? OR offer_id = ?)`,
+          )
+          .bind(scopedUserId, jobId, jobId)
+          .first<ClickCountRow>();
     return Number(row?.click_count ?? 0);
   } catch (err: unknown) {
     logger.warn('[social-analytics-metrics-fetcher] affiliate_clicks query failed', {
@@ -119,33 +102,24 @@ async function queryRoiAggregate(
   videoId?: string,
   workspaceId?: string,
 ): Promise<{ recordCount: number; conversions: number; revenueCents: number; costCents: number }> {
+  const scopedWorkspaceId = workspaceId?.trim();
+  if (!scopedWorkspaceId) {
+    return { recordCount: 0, conversions: 0, revenueCents: 0, costCents: 0 };
+  }
   try {
     const secondaryId = videoId || jobId;
-    const row = workspaceId
-      ? await db
-          .prepare(
-            `SELECT
-               COUNT(*) AS record_count,
-               COALESCE(SUM(CASE WHEN revenue_cents > 0 THEN 1 ELSE 0 END), 0) AS conversion_count,
-               COALESCE(SUM(revenue_cents), 0) AS revenue_cents,
-               COALESCE(SUM(cost_cents), 0) AS cost_cents
-             FROM roi_records
-             WHERE workspace_id = ? AND entity_id IN (?, ?)`,
-          )
-          .bind(workspaceId, jobId, secondaryId)
-          .first<RoiAggregateRow>()
-      : await db
-          .prepare(
-            `SELECT
-               COUNT(*) AS record_count,
-               COALESCE(SUM(CASE WHEN revenue_cents > 0 THEN 1 ELSE 0 END), 0) AS conversion_count,
-               COALESCE(SUM(revenue_cents), 0) AS revenue_cents,
-               COALESCE(SUM(cost_cents), 0) AS cost_cents
-             FROM roi_records
-             WHERE entity_id IN (?, ?)`,
-          )
-          .bind(jobId, secondaryId)
-          .first<RoiAggregateRow>();
+    const row = await db
+      .prepare(
+        `SELECT
+           COUNT(*) AS record_count,
+           COALESCE(SUM(CASE WHEN revenue_cents > 0 THEN 1 ELSE 0 END), 0) AS conversion_count,
+           COALESCE(SUM(revenue_cents), 0) AS revenue_cents,
+           COALESCE(SUM(cost_cents), 0) AS cost_cents
+         FROM roi_records
+         WHERE workspace_id = ? AND entity_id IN (?, ?)`,
+      )
+      .bind(scopedWorkspaceId, jobId, secondaryId)
+      .first<RoiAggregateRow>();
     return {
       recordCount: Number(row?.record_count ?? 0),
       conversions: Number(row?.conversion_count ?? 0),

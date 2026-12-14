@@ -102,7 +102,14 @@ describe('Social Analytics Collector Inngest Job', () => {
       )
       .run();
 
-    const result = await fetchRealAttributionMetrics(db, 'job_real_1', 'yt_post_1');
+    const unscoped = await fetchRealAttributionMetrics(db, 'job_real_1', 'yt_post_1');
+    expect(unscoped.hasObservedData).toBe(false);
+    expect(unscoped.clicks).toBe(0);
+
+    const result = await fetchRealAttributionMetrics(db, 'job_real_1', 'yt_post_1', {
+      userId: 'usr_1',
+      workspaceId: 'ws_1',
+    });
     expect(result.hasObservedData).toBe(true);
     expect(result.source).toBe('d1_attribution');
     expect(result.clicks).toBe(2);
