@@ -107,6 +107,36 @@ function classifyNetworkFailure(err: unknown): FailureKind {
   return kind === FailureKind.UNKNOWN ? FailureKind.NETWORK : kind;
 }
 
+export async function postHeyGenVideoWithLookRetry(params: {
+  url: string;
+  apiKey: string;
+  headers: Record<string, string>;
+  payload: Record<string, unknown>;
+  allowLookFallback: boolean;
+  allowVoiceFallback: boolean;
+  signal?: AbortSignal;
+}): Promise<Response> {
+  const send = () =>
+    fetch(params.url, {
+      method: 'POST',
+      headers: params.headers,
+      body: JSON.stringify(params.payload),
+      ...(params.signal ? { signal: params.signal } : {}),
+    });
+
+  const res = await send();
+  if (res.status !== 404 || !params.allowLookFallback) return res;
+
+  const resolved = await resolveDefaultHeyGenLook(params.apiKey);
+  if (!resolved || resolved.avatarId === params.payload.avatar_id) return res;
+
+  params.payload.avatar_id = resolved.avatarId;
+  if (params.allowVoiceFallback && resolved.voiceId) {
+    params.payload.voice_id = resolved.voiceId;
+  }
+  return send();
+}
+
 export interface HeyGenCreateResult {
   videoId: string;
 }
@@ -143,26 +173,17 @@ export async function createHeyGenVideo(params: {
     throw new Error('Circuit breaker open for HeyGen — too many failures');
   }
 
-  const sendCreate = () =>
-    fetch(`${HEYGEN_API_URL}/videos`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Api-Key': apiKey },
-      body: JSON.stringify(bodyPayload),
-      signal: AbortSignal.timeout(30_000),
-    });
-
   let res: Response;
   try {
-    res = await sendCreate();
-    // Self-heal when default avatar ID is rejected (404 avatar_not_found): resolve a live v3 public look ID and retry once.
-    if (res.status === 404 && !avatarId) {
-      const resolved = await resolveDefaultHeyGenLook(apiKey);
-      if (resolved && resolved.avatarId !== bodyPayload.avatar_id) {
-        bodyPayload.avatar_id = resolved.avatarId;
-        if (!voiceId && resolved.voiceId) bodyPayload.voice_id = resolved.voiceId;
-        res = await sendCreate();
-      }
-    }
+    res = await postHeyGenVideoWithLookRetry({
+      url: `${HEYGEN_API_URL}/videos`,
+      apiKey,
+      headers: { 'Content-Type': 'application/json', 'X-Api-Key': apiKey },
+      payload: bodyPayload,
+      allowLookFallback: !avatarId,
+      allowVoiceFallback: !voiceId,
+      signal: AbortSignal.timeout(30_000),
+    });
   } catch (err) {
     recordFailure('heygen', classifyNetworkFailure(err), breakerRef);
     throw err;

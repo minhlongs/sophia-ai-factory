@@ -16,7 +16,7 @@ import {
 } from '@/seed/security/circuit-breaker';
 import { runPolicyPreflight } from '@/seed/compliance/policy-preflight-engine';
 import { classifyHttpStatus, FailureKind } from '@/seed/types/failure-kind';
-import { getCachedDefaultHeyGenLook, resolveDefaultHeyGenLook } from '@/land/video/templates/heygen-helpers';
+import { getCachedDefaultHeyGenLook, postHeyGenVideoWithLookRetry } from '@/land/video/templates/heygen-helpers';
 
 const HEYGEN_GENERATE_URL = 'https://api.heygen.com/v3/videos';
 const HEYGEN_STATUS_URL = 'https://api.heygen.com/v3/videos';
@@ -116,7 +116,7 @@ export async function submitPilotHeyGenByokVideo(input: {
   }
 
   const cached = getCachedDefaultHeyGenLook();
-  const payload = {
+  const payload: Record<string, unknown> = {
     type: 'avatar',
     avatar_id: cached?.avatarId ?? DEFAULT_AVATAR_ID,
     voice_id: cached?.voiceId ?? DEFAULT_VOICE_ID,
@@ -125,29 +125,22 @@ export async function submitPilotHeyGenByokVideo(input: {
     aspect_ratio: '9:16',
     title: input.title,
   };
-  const sendSubmit = () =>
-    fetch(HEYGEN_GENERATE_URL, {
-      method: 'POST',
+
+  let res: Response;
+  try {
+    res = await postHeyGenVideoWithLookRetry({
+      url: HEYGEN_GENERATE_URL,
+      apiKey: input.apiKey,
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
         'X-Api-Key': input.apiKey,
       },
-      body: JSON.stringify(payload),
+      payload,
+      allowLookFallback: true,
+      allowVoiceFallback: true,
       signal: AbortSignal.timeout(30_000),
     });
-
-  let res: Response;
-  try {
-    res = await sendSubmit();
-    if (res.status === 404) {
-      const resolved = await resolveDefaultHeyGenLook(input.apiKey);
-      if (resolved && resolved.avatarId !== payload.avatar_id) {
-        payload.avatar_id = resolved.avatarId;
-        if (resolved.voiceId) payload.voice_id = resolved.voiceId;
-        res = await sendSubmit();
-      }
-    }
   } catch (err) {
     recordFailure('heygen', FailureKind.NETWORK, breakerRef);
     throw err;

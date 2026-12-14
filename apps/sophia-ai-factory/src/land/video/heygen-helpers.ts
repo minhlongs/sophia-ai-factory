@@ -7,7 +7,7 @@
 import { logger } from '@/seed/utils/logger-utility'
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker'
 import { classifyError } from '@/seed/types/failure-kind'
-import { getCachedDefaultHeyGenLook, resolveDefaultHeyGenLook } from '@/land/video/templates/heygen-helpers'
+import { getCachedDefaultHeyGenLook, postHeyGenVideoWithLookRetry } from '@/land/video/templates/heygen-helpers'
 
 export interface CreateHeyGenVideoParams {
   apiKey: string;
@@ -37,7 +37,7 @@ export async function createHeyGenVideo(params: CreateHeyGenVideoParams): Promis
 
   try {
     const cached = !process.env.HEYGEN_DEFAULT_AVATAR_ID ? getCachedDefaultHeyGenLook() : null;
-    const payload = {
+    const payload: Record<string, unknown> = {
       type: 'avatar',
       title,
       script,
@@ -46,25 +46,15 @@ export async function createHeyGenVideo(params: CreateHeyGenVideoParams): Promis
       resolution: '1080p',
       aspect_ratio: '16:9',
     };
-    const sendCreate = () =>
-      fetch(HEYGEN_VIDEO_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': apiKey,
-        },
-        body: JSON.stringify(payload),
-      });
 
-    let response = await sendCreate();
-    if (response.status === 404 && !process.env.HEYGEN_DEFAULT_AVATAR_ID) {
-      const resolved = await resolveDefaultHeyGenLook(apiKey);
-      if (resolved && resolved.avatarId !== payload.avatar_id) {
-        payload.avatar_id = resolved.avatarId;
-        if (!process.env.HEYGEN_DEFAULT_VOICE_ID && resolved.voiceId) payload.voice_id = resolved.voiceId;
-        response = await sendCreate();
-      }
-    }
+    const response = await postHeyGenVideoWithLookRetry({
+      url: HEYGEN_VIDEO_URL,
+      apiKey,
+      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey },
+      payload,
+      allowLookFallback: !process.env.HEYGEN_DEFAULT_AVATAR_ID,
+      allowVoiceFallback: !process.env.HEYGEN_DEFAULT_VOICE_ID,
+    });
 
     if (!response.ok) {
       const body = await response.text().catch((err) => {
