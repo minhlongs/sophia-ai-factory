@@ -1,11 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createHeyGenVideo } from '../heygen-helpers';
+import {
+  createHeyGenVideo as createTemplateHeyGenVideo,
+  resetDefaultHeyGenLookCache,
+  HEYGEN_LOOKS_URL,
+} from '../templates/heygen-helpers';
+import { submitPilotHeyGenByokVideo } from '@/land/first-value/pilot-heygen-byok-client';
 import { reset as resetCircuitBreaker } from '@/seed/security/circuit-breaker';
 
-describe('land/video/heygen-helpers (v3)', () => {
+describe('land/video/heygen-helpers (v3 + look_id self-healing)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     resetCircuitBreaker('heygen');
+    resetDefaultHeyGenLookCache();
   });
 
   it('submits v3 /v3/videos payload and returns videoId', async () => {
@@ -26,5 +33,90 @@ describe('land/video/heygen-helpers (v3)', () => {
     expect(body.type).toBe('avatar');
     expect(body.resolution).toBe('1080p');
     expect(body.aspect_ratio).toBe('16:9');
+  });
+
+  it('self-heals on 404 avatar_not_found by resolving a public look_id and caching it', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: { code: 'avatar_not_found' } }), { status: 404 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: [{ id: 'lk_live_public_1', default_voice_id: 'voice_live_1' }],
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: { video_id: 'v3_healed_1' } }), { status: 200 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: { video_id: 'v3_cached_2' } }), { status: 200 }),
+      );
+
+    const first = await createTemplateHeyGenVideo({
+      apiKey: 'hg-heal-key',
+      script: 'Hello healed world',
+      userId: 'u-heal-1',
+    });
+    expect(first.videoId).toBe('v3_healed_1');
+    expect(fetchSpy.mock.calls[1]?.[0]).toBe(HEYGEN_LOOKS_URL);
+    const retryBody = JSON.parse(String(fetchSpy.mock.calls[2]?.[1]?.body)) as Record<string, unknown>;
+    expect(retryBody.avatar_id).toBe('lk_live_public_1');
+    expect(retryBody.voice_id).toBe('voice_live_1');
+
+    // Second call reuses cached look_id without hitting /v3/avatars/looks again
+    const second = await createTemplateHeyGenVideo({
+      apiKey: 'hg-heal-key',
+      script: 'Second video',
+      userId: 'u-heal-1',
+    });
+    expect(second.videoId).toBe('v3_cached_2');
+    const cachedBody = JSON.parse(String(fetchSpy.mock.calls[3]?.[1]?.body)) as Record<string, unknown>;
+    expect(cachedBody.avatar_id).toBe('lk_live_public_1');
+  });
+
+  it('self-heals on 404 in land/video/heygen-helpers and pilot-heygen-byok-client', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response('not found', { status: 404 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ data: [{ id: 'lk_video_heal', default_voice_id: 'v_heal' }] }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: { video_id: 'vid_heal_ok' } }), { status: 200 }),
+      );
+
+    const res = await createHeyGenVideo({
+      apiKey: 'hg-v3-heal',
+      script: 'Healed video helper',
+      title: 'Healed',
+    });
+    expect(res.videoId).toBe('vid_heal_ok');
+
+    resetDefaultHeyGenLookCache();
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response('not found', { status: 404 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ data: [{ id: 'lk_pilot_heal', default_voice_id: 'v_pilot' }] }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: { video_id: 'pilot_heal_ok' } }), { status: 200 }),
+      );
+
+    const pilot = await submitPilotHeyGenByokVideo({
+      userId: 'u-pilot-heal',
+      apiKey: 'hg-pilot-heal',
+      script: 'Pilot healed script',
+      title: 'Pilot Healed',
+    });
+    expect(pilot.videoId).toBe('pilot_heal_ok');
   });
 });

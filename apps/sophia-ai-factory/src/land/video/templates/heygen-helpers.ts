@@ -9,9 +9,61 @@ import { classifyError, classifyHttpStatus, FailureKind } from '@/seed/types/fai
 
 export const HEYGEN_API_URL = 'https://api.heygen.com/v3';
 export const HEYGEN_STATUS_URL = 'https://api.heygen.com/v3/videos';
+export const HEYGEN_LOOKS_URL = 'https://api.heygen.com/v3/avatars/looks?ownership=public&limit=5';
 
 const DEFAULT_AVATAR_ID = 'e0e84faea390465896db75a83be45085';
 const DEFAULT_VOICE_ID = '330290724a1b470fb63153f34d4c0183';
+const LOOK_CACHE_TTL_MS = 10 * 60_000;
+
+interface CachedDefaultLook {
+  avatarId: string;
+  voiceId?: string;
+  expiresAt: number;
+}
+
+let cachedDefaultLook: CachedDefaultLook | null = null;
+
+export function getCachedDefaultHeyGenLook(): { avatarId: string; voiceId?: string } | null {
+  if (cachedDefaultLook && cachedDefaultLook.expiresAt > Date.now()) {
+    return { avatarId: cachedDefaultLook.avatarId, voiceId: cachedDefaultLook.voiceId };
+  }
+  return null;
+}
+
+export function resetDefaultHeyGenLookCache(): void {
+  cachedDefaultLook = null;
+}
+
+/**
+ * Resolve a live public HeyGen v3 avatar look ID (POST /v3/videos requires a look_id,
+ * not an avatar group_id) and cache it per Worker isolate.
+ */
+export async function resolveDefaultHeyGenLook(
+  apiKey: string,
+): Promise<{ avatarId: string; voiceId?: string } | null> {
+  try {
+    const res = await fetch(HEYGEN_LOOKS_URL, {
+      method: 'GET',
+      headers: { 'X-Api-Key': apiKey },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      data?: Array<{ id?: string; default_voice_id?: string | null }>;
+    };
+    const looks = Array.isArray(json.data) ? json.data : [];
+    const picked = looks.find((l) => l.id && l.default_voice_id) ?? looks.find((l) => Boolean(l.id));
+    if (!picked?.id) return null;
+    cachedDefaultLook = {
+      avatarId: picked.id,
+      voiceId: picked.default_voice_id ?? undefined,
+      expiresAt: Date.now() + LOOK_CACHE_TTL_MS,
+    };
+    return { avatarId: cachedDefaultLook.avatarId, voiceId: cachedDefaultLook.voiceId };
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Deterministic, edge-safe 16-hex-char fingerprint for scoping BYOK circuit breakers
@@ -71,10 +123,11 @@ export async function createHeyGenVideo(params: {
 }): Promise<HeyGenCreateResult> {
   const { script, title, apiKey, userId, avatarId, voiceId, callbackUrl } = params;
 
+  const cached = !avatarId ? getCachedDefaultHeyGenLook() : null;
   const bodyPayload: Record<string, unknown> = {
     type: 'avatar',
-    avatar_id: avatarId ?? DEFAULT_AVATAR_ID,
-    voice_id: voiceId ?? DEFAULT_VOICE_ID,
+    avatar_id: avatarId ?? cached?.avatarId ?? DEFAULT_AVATAR_ID,
+    voice_id: voiceId ?? cached?.voiceId ?? DEFAULT_VOICE_ID,
     script,
     resolution: '1080p',
     aspect_ratio: '16:9',
@@ -90,14 +143,26 @@ export async function createHeyGenVideo(params: {
     throw new Error('Circuit breaker open for HeyGen — too many failures');
   }
 
-  let res: Response;
-  try {
-    res = await fetch(`${HEYGEN_API_URL}/videos`, {
+  const sendCreate = () =>
+    fetch(`${HEYGEN_API_URL}/videos`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Api-Key': apiKey },
       body: JSON.stringify(bodyPayload),
       signal: AbortSignal.timeout(30_000),
     });
+
+  let res: Response;
+  try {
+    res = await sendCreate();
+    // Self-heal when default avatar ID is rejected (404 avatar_not_found): resolve a live v3 public look ID and retry once.
+    if (res.status === 404 && !avatarId) {
+      const resolved = await resolveDefaultHeyGenLook(apiKey);
+      if (resolved && resolved.avatarId !== bodyPayload.avatar_id) {
+        bodyPayload.avatar_id = resolved.avatarId;
+        if (!voiceId && resolved.voiceId) bodyPayload.voice_id = resolved.voiceId;
+        res = await sendCreate();
+      }
+    }
   } catch (err) {
     recordFailure('heygen', classifyNetworkFailure(err), breakerRef);
     throw err;

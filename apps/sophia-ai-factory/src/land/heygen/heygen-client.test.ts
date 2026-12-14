@@ -54,13 +54,26 @@ describe('HeyGenClient', () => {
       const result = await client.listAvatars();
       expect(result).toEqual(mockAvatars);
       expect(global.fetch).toHaveBeenCalledWith(
-        'https://api.heygen.com/v3/avatars',
+        'https://api.heygen.com/v3/avatars/looks?ownership=public&limit=20',
         expect.objectContaining({
           headers: expect.objectContaining({
             'X-Api-Key': apiKey
           })
         })
       );
+    });
+
+    it('should normalize v3 look array items with id to avatar_id', async () => {
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          data: [{ id: 'lk_public_1', name: 'Studio Host', preview_image_url: 'http://test.com/lk.jpg' }],
+        }),
+      } as Response);
+
+      const result = await client.listAvatars();
+      expect(result).toHaveLength(1);
+      expect(result[0]?.avatar_id).toBe('lk_public_1');
     });
 
     it('should handle API errors gracefully', async () => {

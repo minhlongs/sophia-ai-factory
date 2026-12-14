@@ -7,6 +7,7 @@
 import { logger } from '@/seed/utils/logger-utility'
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker'
 import { classifyError } from '@/seed/types/failure-kind'
+import { getCachedDefaultHeyGenLook, resolveDefaultHeyGenLook } from '@/land/video/templates/heygen-helpers'
 
 export interface CreateHeyGenVideoParams {
   apiKey: string;
@@ -35,24 +36,35 @@ export async function createHeyGenVideo(params: CreateHeyGenVideoParams): Promis
   }
 
   try {
-    // HeyGen video generation request
-    // Using avatar video generation endpoint
-    const response = await fetch(HEYGEN_VIDEO_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-      },
-      body: JSON.stringify({
-        type: 'avatar',
-        title,
-        script,
-        avatar_id: process.env.HEYGEN_DEFAULT_AVATAR_ID || DEFAULT_V3_AVATAR_ID,
-        voice_id: process.env.HEYGEN_DEFAULT_VOICE_ID || DEFAULT_V3_VOICE_ID,
-        resolution: '1080p',
-        aspect_ratio: '16:9',
-      }),
-    });
+    const cached = !process.env.HEYGEN_DEFAULT_AVATAR_ID ? getCachedDefaultHeyGenLook() : null;
+    const payload = {
+      type: 'avatar',
+      title,
+      script,
+      avatar_id: process.env.HEYGEN_DEFAULT_AVATAR_ID || cached?.avatarId || DEFAULT_V3_AVATAR_ID,
+      voice_id: process.env.HEYGEN_DEFAULT_VOICE_ID || cached?.voiceId || DEFAULT_V3_VOICE_ID,
+      resolution: '1080p',
+      aspect_ratio: '16:9',
+    };
+    const sendCreate = () =>
+      fetch(HEYGEN_VIDEO_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+        },
+        body: JSON.stringify(payload),
+      });
+
+    let response = await sendCreate();
+    if (response.status === 404 && !process.env.HEYGEN_DEFAULT_AVATAR_ID) {
+      const resolved = await resolveDefaultHeyGenLook(apiKey);
+      if (resolved && resolved.avatarId !== payload.avatar_id) {
+        payload.avatar_id = resolved.avatarId;
+        if (!process.env.HEYGEN_DEFAULT_VOICE_ID && resolved.voiceId) payload.voice_id = resolved.voiceId;
+        response = await sendCreate();
+      }
+    }
 
     if (!response.ok) {
       const body = await response.text().catch((err) => {
