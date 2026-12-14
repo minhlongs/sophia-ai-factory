@@ -57,21 +57,14 @@ export function AffiliatePayoutsClient({
 
   function setRowState(
     payoutId: string,
-    next: {
-      pending?: boolean;
-      pendingAction?: 'approve' | 'reject' | null;
-      error?: string | null;
-    },
+    next: { pending?: boolean; pendingAction?: 'approve' | 'reject' | null; error?: string | null },
   ) {
     setState((prev) => ({
       ...prev,
       [payoutId]: {
         pending: next.pending ?? prev[payoutId]?.pending ?? false,
-        pendingAction:
-          next.pendingAction !== undefined
-            ? next.pendingAction
-            : prev[payoutId]?.pendingAction ?? null,
-        error: next.error !== undefined ? next.error : prev[payoutId]?.error ?? null,
+        pendingAction: next.pendingAction !== undefined ? next.pendingAction : (prev[payoutId]?.pendingAction ?? null),
+        error: next.error !== undefined ? next.error : (prev[payoutId]?.error ?? null),
       },
     }));
   }

@@ -59,6 +59,36 @@ export function ToggleControlCard({
   );
 }
 
+export interface DualRailPreviewSummary {
+  batchId: string;
+  itemCount: number;
+  totalUsdtAmount: number;
+}
+
+export async function fetchUsdtBatchPreview(): Promise<
+  { ok: true; preview: DualRailPreviewSummary } | { ok: false; error?: string }
+> {
+  const res = await fetch('/api/admin/payouts/dual-rail?rail=USDT', { method: 'GET', credentials: 'include' });
+  const data = (await res.json().catch(() => ({}))) as {
+    error?: string;
+    batch?: { batchId?: string; itemCount?: number; items?: unknown[]; totalUsdtAmount?: number };
+  };
+  if (!res.ok || !data.batch) return { ok: false, error: data.error };
+  return {
+    ok: true,
+    preview: {
+      batchId: data.batch.batchId ?? 'preview',
+      itemCount:
+        typeof data.batch.itemCount === 'number'
+          ? data.batch.itemCount
+          : Array.isArray(data.batch.items)
+            ? data.batch.items.length
+            : 0,
+      totalUsdtAmount: typeof data.batch.totalUsdtAmount === 'number' ? data.batch.totalUsdtAmount : 0,
+    },
+  };
+}
+
 export async function postJsonWithCsrf(
   url: string,
   body: Record<string, unknown>,
@@ -162,5 +192,58 @@ export function StepUpAuthPrompt({ locale, onVerified, onCancel }: StepUpAuthPro
       </div>
       {error && <p role="alert" className="font-body text-xs text-error">{error}</p>}
     </form>
+  );
+}
+
+export interface UsdtBatchCardProps {
+  title: string;
+  summaryText: string;
+  previewLabel: string;
+  executeLabel: string;
+  busy: 'preview' | 'execute' | null;
+  executeDisabled: boolean;
+  message: string | null;
+  error: string | null;
+  onPreview: () => void;
+  onExecute: () => void;
+}
+
+export function UsdtBatchCard({
+  title,
+  summaryText,
+  previewLabel,
+  executeLabel,
+  busy,
+  executeDisabled,
+  message,
+  error,
+  onPreview,
+  onExecute,
+}: UsdtBatchCardProps) {
+  return (
+    <div className="space-y-3 rounded-xl border border-outline-variant/20 bg-surface-container p-4">
+      <h2 className="font-headline text-sm font-semibold text-on-surface">{title}</h2>
+      <p className="font-mono text-xs text-on-surface-variant tabular-nums">{summaryText}</p>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={busy !== null}
+          onClick={onPreview}
+          className="min-h-[44px] flex-1 rounded-xl border border-outline-variant/40 bg-surface-container-lowest px-3 py-2 font-body text-xs font-semibold text-on-surface disabled:opacity-50"
+        >
+          {previewLabel}
+        </button>
+        <button
+          type="button"
+          disabled={busy !== null || executeDisabled}
+          onClick={onExecute}
+          className="min-h-[44px] flex-1 rounded-xl bg-primary px-3 py-2 font-body text-xs font-semibold text-on-primary disabled:opacity-50"
+        >
+          {executeLabel}
+        </button>
+      </div>
+      {message && <p className="font-body text-xs text-primary">{message}</p>}
+      {error && <p role="alert" className="font-body text-xs text-error">{error}</p>}
+    </div>
   );
 }

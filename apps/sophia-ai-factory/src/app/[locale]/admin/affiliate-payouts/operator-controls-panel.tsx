@@ -15,16 +15,13 @@
 import React, { useState } from 'react';
 import {
   ToggleControlCard,
+  UsdtBatchCard,
   StepUpAuthPrompt,
+  fetchUsdtBatchPreview,
   postJsonWithCsrf,
   isStepUpAuthRequired,
+  type DualRailPreviewSummary,
 } from './operator-controls-helpers';
-
-interface DualRailPreviewSummary {
-  batchId: string;
-  itemCount: number;
-  totalUsdtAmount: number;
-}
 
 interface OperatorControlsPanelProps {
   locale: 'vi' | 'en';
@@ -120,25 +117,12 @@ export function OperatorControlsPanel({
     setBatchErr(null);
     setBatchMsg(null);
     try {
-      const res = await fetch('/api/admin/payouts/dual-rail?rail=USDT', { method: 'GET', credentials: 'include' });
-      const data = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        batch?: { batchId?: string; itemCount?: number; items?: unknown[]; totalUsdtAmount?: number };
-      };
-      if (!res.ok || !data.batch) {
-        setBatchErr(data.error ?? t('Không thể xem trước batch USDT.', 'Failed to preview USDT batch.'));
+      const result = await fetchUsdtBatchPreview();
+      if (!result.ok) {
+        setBatchErr(result.error ?? t('Không thể xem trước batch USDT.', 'Failed to preview USDT batch.'));
         return;
       }
-      setBatchPreview({
-        batchId: data.batch.batchId ?? 'preview',
-        itemCount:
-          typeof data.batch.itemCount === 'number'
-            ? data.batch.itemCount
-            : Array.isArray(data.batch.items)
-              ? data.batch.items.length
-              : 0,
-        totalUsdtAmount: typeof data.batch.totalUsdtAmount === 'number' ? data.batch.totalUsdtAmount : 0,
-      });
+      setBatchPreview(result.preview);
       setBatchMsg(t('Đã tải bản xem trước batch USDT.', 'USDT batch preview loaded.'));
     } catch (err) {
       setBatchErr(err instanceof Error ? err.message : t('Lỗi kết nối.', 'Network error.'));
@@ -209,36 +193,22 @@ export function OperatorControlsPanel({
         error={quiescenceErr}
         onClick={toggleQuiescence}
       />
-      <div className="space-y-3 rounded-xl border border-outline-variant/20 bg-surface-container p-4">
-        <h2 className="font-headline text-sm font-semibold text-on-surface">
-          {t('3. Chi Trả Lô USDT (Dual-Rail)', '3. USDT Batch Payout')}
-        </h2>
-        <p className="font-mono text-xs text-on-surface-variant tabular-nums">
-          {batchPreview
+      <UsdtBatchCard
+        title={t('3. Chi Trả Lô USDT (Dual-Rail)', '3. USDT Batch Payout')}
+        summaryText={
+          batchPreview
             ? `${batchPreview.itemCount} ${t('đối tác', 'items')} · $${batchPreview.totalUsdtAmount.toFixed(2)} USDT`
-            : t('Chưa tải bản xem trước.', 'Preview not loaded yet.')}
-        </p>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            disabled={batchBusy !== null}
-            onClick={previewUsdtBatch}
-            className="min-h-[44px] flex-1 rounded-xl border border-outline-variant/40 bg-surface-container-lowest px-3 py-2 font-body text-xs font-semibold text-on-surface disabled:opacity-50"
-          >
-            {batchBusy === 'preview' ? t('Đang tải...', 'Loading...') : t('Xem Preview', 'Preview')}
-          </button>
-          <button
-            type="button"
-            disabled={batchBusy !== null || payoutFrozen}
-            onClick={executeUsdtBatch}
-            className="min-h-[44px] flex-1 rounded-xl bg-primary px-3 py-2 font-body text-xs font-semibold text-on-primary disabled:opacity-50"
-          >
-            {batchBusy === 'execute' ? t('Đang chạy...', 'Running...') : t('Chạy Batch', 'Execute')}
-          </button>
-        </div>
-        {batchMsg && <p className="font-body text-xs text-primary">{batchMsg}</p>}
-        {batchErr && <p role="alert" className="font-body text-xs text-error">{batchErr}</p>}
-      </div>
+            : t('Chưa tải bản xem trước.', 'Preview not loaded yet.')
+        }
+        previewLabel={batchBusy === 'preview' ? t('Đang tải...', 'Loading...') : t('Xem Preview', 'Preview')}
+        executeLabel={batchBusy === 'execute' ? t('Đang chạy...', 'Running...') : t('Chạy Batch', 'Execute')}
+        busy={batchBusy}
+        executeDisabled={payoutFrozen}
+        message={batchMsg}
+        error={batchErr}
+        onPreview={previewUsdtBatch}
+        onExecute={executeUsdtBatch}
+      />
       {pendingRetry && (
         <StepUpAuthPrompt
           locale={locale}
