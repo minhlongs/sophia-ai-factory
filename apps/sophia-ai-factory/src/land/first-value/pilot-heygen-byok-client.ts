@@ -2,8 +2,8 @@
  * Customer-isolated HeyGen BYOK client for Pilot 9:16 Avatar MP4 generation & status polling.
  *
  * Fixes upstream contract & breaker isolation:
- * 1. Submits 9:16 vertical (`720x1280`) renders to `POST https://api.heygen.com/v2/video/generate`.
- * 2. Polls `GET https://api.heygen.com/v1/video_status.get?video_id=...` (v2 `/video/:id` returns 404).
+ * 1. Submits 9:16 vertical (`720p`) renders to `POST https://api.heygen.com/v3/videos`.
+ * 2. Polls `GET https://api.heygen.com/v3/videos/{video_id}`.
  * 3. Scopes circuit breaker per user (`byok:${userId}`) and never trips on 401/402/403 customer key/credit rejections.
  *
  * @module land/first-value/pilot-heygen-byok-client
@@ -17,11 +17,10 @@ import {
 import { runPolicyPreflight } from '@/seed/compliance/policy-preflight-engine';
 import { classifyHttpStatus, FailureKind } from '@/seed/types/failure-kind';
 
-const HEYGEN_GENERATE_URL = 'https://api.heygen.com/v2/video/generate';
-const HEYGEN_STATUS_URL = 'https://api.heygen.com/v1/video_status.get';
-const DEFAULT_AVATAR_ID = 'Anna_public_3_20240108';
-const DEFAULT_VOICE_ID = '2d5b0e6cf36f460aa7fc47e3eee4ba54';
-const PILOT_VERTICAL_DIMENSION = { width: 720, height: 1280 };
+const HEYGEN_GENERATE_URL = 'https://api.heygen.com/v3/videos';
+const HEYGEN_STATUS_URL = 'https://api.heygen.com/v3/videos';
+const DEFAULT_AVATAR_ID = 'e0e84faea390465896db75a83be45085';
+const DEFAULT_VOICE_ID = '330290724a1b470fb63153f34d4c0183';
 const HEYGEN_MAX_SCRIPT_CHARS = 5000;
 
 export function sanitizeScriptForHeyGenModeration(script: string): {
@@ -125,13 +124,12 @@ export async function submitPilotHeyGenByokVideo(input: {
         'X-Api-Key': input.apiKey,
       },
       body: JSON.stringify({
-        video_inputs: [
-          {
-            character: { type: 'avatar', avatar_id: DEFAULT_AVATAR_ID, avatar_style: 'normal' },
-            voice: { type: 'text', input_text: safeScript, voice_id: DEFAULT_VOICE_ID },
-          },
-        ],
-        dimension: PILOT_VERTICAL_DIMENSION,
+        type: 'avatar',
+        avatar_id: DEFAULT_AVATAR_ID,
+        voice_id: DEFAULT_VOICE_ID,
+        script: safeScript,
+        resolution: '720p',
+        aspect_ratio: '9:16',
         title: input.title,
       }),
       signal: AbortSignal.timeout(30_000),
@@ -175,7 +173,7 @@ export async function fetchPilotHeyGenByokStatus(input: {
     throw new Error('HEYGEN_BREAKER_OPEN');
   }
 
-  const url = `${HEYGEN_STATUS_URL}?video_id=${encodeURIComponent(input.videoId)}`;
+  const url = `${HEYGEN_STATUS_URL}/${encodeURIComponent(input.videoId)}`;
   let res: Response;
   try {
     res = await fetch(url, {

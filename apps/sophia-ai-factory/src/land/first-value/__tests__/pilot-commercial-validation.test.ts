@@ -503,7 +503,7 @@ describe('Customer Pilot Commercial Validation E2E (CUSTOMER_BYOK, MP4, Shortlin
     }
   });
 
-  it('calls HeyGen v1/video_status.get with 9:16 vertical dimensions and user-isolated breaker', async () => {
+  it('calls HeyGen v3/videos with 9:16 vertical aspect_ratio and user-isolated breaker', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     try {
       fetchSpy.mockResolvedValueOnce(
@@ -517,8 +517,8 @@ describe('Customer Pilot Commercial Validation E2E (CUSTOMER_BYOK, MP4, Shortlin
       });
       expect(sub.videoId).toBe('hg_916_job');
       const [, submitInit] = fetchSpy.mock.calls[0] ?? [];
-      expect(String(submitInit?.body)).toContain('"width":720');
-      expect(String(submitInit?.body)).toContain('"height":1280');
+      expect(String(submitInit?.body)).toContain('"resolution":"720p"');
+      expect(String(submitInit?.body)).toContain('"aspect_ratio":"9:16"');
 
       fetchSpy.mockResolvedValueOnce(
         new Response(
@@ -538,7 +538,7 @@ describe('Customer Pilot Commercial Validation E2E (CUSTOMER_BYOK, MP4, Shortlin
         videoId: 'hg_916_job',
       });
       expect(fetchSpy.mock.calls[1]?.[0]).toBe(
-        'https://api.heygen.com/v1/video_status.get?video_id=hg_916_job',
+        'https://api.heygen.com/v3/videos/hg_916_job',
       );
       expect(polled).toEqual({
         status: 'completed',

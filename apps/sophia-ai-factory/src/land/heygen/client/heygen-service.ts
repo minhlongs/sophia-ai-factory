@@ -64,7 +64,7 @@ export class HeyGenClient {
     const body = buildCreateVideoPayload(params);
 
     try {
-      const data = await this.request<{ data?: { video_id?: string } }>('/video/generate', {
+      const data = await this.request<{ data?: { video_id?: string } }>('/videos', {
         method: 'POST',
         body: JSON.stringify(body),
       });
@@ -79,7 +79,7 @@ export class HeyGenClient {
         licenseKeyHash: this.licenseKeyHash,
         licenseNonce: this.licenseNonce,
         service: 'heygen',
-        endpoint: '/video/generate',
+        endpoint: '/videos',
         action: 'create_video',
         creditsUsed: calculateCredits('heygen', 'createVideo', undefined, this.tier),
         requestId: videoId,
@@ -95,7 +95,7 @@ export class HeyGenClient {
         licenseKeyHash: this.licenseKeyHash,
         licenseNonce: this.licenseNonce,
         service: 'heygen',
-        endpoint: '/video/generate',
+        endpoint: '/videos',
         action: 'create_video',
         tierAtRequest: this.tier,
         errorMessage: getErrorMessage(error),
@@ -108,7 +108,7 @@ export class HeyGenClient {
 
   async getVideoStatus(videoId: string): Promise<HeyGenVideoStatus> {
     const data = await this.request<HeyGenVideoStatusResponse>(
-      `${HEYGEN_V1_STATUS_URL}?video_id=${encodeURIComponent(videoId)}`,
+      `${HEYGEN_V1_STATUS_URL}/${encodeURIComponent(videoId)}`,
     );
     const status = data.data?.status;
     const rawError = data.data?.error;

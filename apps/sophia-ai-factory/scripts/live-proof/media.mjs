@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
-const ALLOWED_MEDIA_HOSTS = new Set(['files2.heygen.ai']);
+const ALLOWED_MEDIA_HOSTS = new Set(['files2.heygen.ai', 'files.heygen.ai']);
 const MAX_REDIRECTS = 3;
 const DEFAULT_MAX_BYTES = 512 * 1024 * 1024;
 const MAX_DOWNLOAD_BYTES = 2 * 1024 * 1024 * 1024;

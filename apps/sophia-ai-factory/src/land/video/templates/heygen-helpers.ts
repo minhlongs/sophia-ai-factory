@@ -7,12 +7,11 @@ import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyError, classifyHttpStatus, FailureKind } from '@/seed/types/failure-kind';
 
-export const HEYGEN_API_URL = 'https://api.heygen.com/v2';
-export const HEYGEN_STATUS_URL = 'https://api.heygen.com/v1/video_status.get';
+export const HEYGEN_API_URL = 'https://api.heygen.com/v3';
+export const HEYGEN_STATUS_URL = 'https://api.heygen.com/v3/videos';
 
-const DEFAULT_AVATAR_ID = 'Anna_public_3_20240108';
-const DEFAULT_VOICE_ID = '2d5b0e6cf36f460aa7fc47e3eee4ba54';
-const VIDEO_DIMENSION = { width: 1920, height: 1080 };
+const DEFAULT_AVATAR_ID = 'e0e84faea390465896db75a83be45085';
+const DEFAULT_VOICE_ID = '330290724a1b470fb63153f34d4c0183';
 
 /**
  * Deterministic, edge-safe 16-hex-char fingerprint for scoping BYOK circuit breakers
@@ -73,12 +72,13 @@ export async function createHeyGenVideo(params: {
   const { script, title, apiKey, userId, avatarId, voiceId, callbackUrl } = params;
 
   const bodyPayload: Record<string, unknown> = {
-    video_inputs: [{
-      character: { type: 'avatar', avatar_id: avatarId ?? DEFAULT_AVATAR_ID, avatar_style: 'normal' },
-      voice: { type: 'text', input_text: script, voice_id: voiceId ?? DEFAULT_VOICE_ID },
-    }],
-    dimension: VIDEO_DIMENSION,
-    title,
+    type: 'avatar',
+    avatar_id: avatarId ?? DEFAULT_AVATAR_ID,
+    voice_id: voiceId ?? DEFAULT_VOICE_ID,
+    script,
+    resolution: '1080p',
+    aspect_ratio: '16:9',
+    ...(title ? { title } : {}),
   };
 
   if (callbackUrl) {
@@ -92,7 +92,7 @@ export async function createHeyGenVideo(params: {
 
   let res: Response;
   try {
-    res = await fetch(`${HEYGEN_API_URL}/video/generate`, {
+    res = await fetch(`${HEYGEN_API_URL}/videos`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Api-Key': apiKey },
       body: JSON.stringify(bodyPayload),
@@ -131,7 +131,7 @@ export async function pollHeyGenStatus(params: {
 }): Promise<string> {
   const { videoId, apiKey, userId, maxWaitMs = 15 * 60_000 } = params;
   const breakerRef = resolveHeyGenBreakerRef(userId, apiKey);
-  const statusUrl = `${HEYGEN_STATUS_URL}?video_id=${encodeURIComponent(videoId)}`;
+  const statusUrl = `${HEYGEN_STATUS_URL}/${encodeURIComponent(videoId)}`;
   const start = Date.now();
 
   while (Date.now() - start < maxWaitMs) {

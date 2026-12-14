@@ -54,7 +54,7 @@ describe('HeyGenClient', () => {
       const result = await client.listAvatars();
       expect(result).toEqual(mockAvatars);
       expect(global.fetch).toHaveBeenCalledWith(
-        'https://api.heygen.com/v2/avatars',
+        'https://api.heygen.com/v3/avatars',
         expect.objectContaining({
           headers: expect.objectContaining({
             'X-Api-Key': apiKey
@@ -98,7 +98,7 @@ describe('HeyGenClient', () => {
       expect(result).toBe(mockVideoId);
 
       expect(global.fetch).toHaveBeenCalledWith(
-        'https://api.heygen.com/v2/video/generate',
+        'https://api.heygen.com/v3/videos',
         expect.objectContaining({
           method: 'POST',
           body: expect.stringContaining('Hello world')
@@ -132,7 +132,7 @@ describe('HeyGenClient', () => {
       const result = await client.getVideoStatus(videoId);
       expect(result).toEqual(mockStatus);
       expect(global.fetch).toHaveBeenCalledWith(
-        `https://api.heygen.com/v1/video_status.get?video_id=${encodeURIComponent(videoId)}`,
+        `https://api.heygen.com/v3/videos/${encodeURIComponent(videoId)}`,
         expect.any(Object)
       );
     });

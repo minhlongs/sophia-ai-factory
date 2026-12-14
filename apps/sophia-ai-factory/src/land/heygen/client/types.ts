@@ -1,5 +1,5 @@
-export const HEYGEN_API_URL = "https://api.heygen.com/v2";
-export const HEYGEN_V1_STATUS_URL = "https://api.heygen.com/v1/video_status.get";
+export const HEYGEN_API_URL = "https://api.heygen.com/v3";
+export const HEYGEN_V1_STATUS_URL = "https://api.heygen.com/v3/videos";
 
 export interface HeyGenAvatar {
   avatar_id: string;
@@ -44,24 +44,12 @@ export interface HeyGenCreateVideoParams {
 
 export function buildCreateVideoPayload(params: HeyGenCreateVideoParams) {
   return {
-    video_inputs: [
-      {
-        character: {
-          type: 'avatar',
-          avatar_id: params.avatarId,
-          avatar_style: 'normal',
-        },
-        voice: {
-          type: 'text',
-          input_text: params.script,
-          voice_id: params.voiceId,
-        },
-      },
-    ],
-    dimension: {
-      width: 1920,
-      height: 1080,
-    },
-    title: params.title,
+    type: 'avatar',
+    avatar_id: params.avatarId,
+    voice_id: params.voiceId,
+    script: params.script,
+    resolution: '1080p',
+    aspect_ratio: '16:9',
+    ...(params.title ? { title: params.title } : {}),
   };
 }
