@@ -90,12 +90,20 @@ export function buildCampaignWarRoomSummary(
   const parsedRevenueUsd = parseCompactMetric(input.revenueText) ?? 0;
   const parsedCtr = parseCtrDecimal(input.ctrText);
 
+  const inferredCommissionUsd =
+    parsedRevenueUsd > 0 &&
+    typeof input.conversions === 'number' &&
+    Number.isFinite(input.conversions) &&
+    input.conversions > 0
+      ? parsedRevenueUsd / input.conversions
+      : parsedRevenueUsd;
+
   const commissionUsd =
     typeof input.commissionUsd === 'number' &&
     Number.isFinite(input.commissionUsd) &&
     input.commissionUsd > 0
       ? input.commissionUsd
-      : parsedRevenueUsd;
+      : inferredCommissionUsd;
 
   const estimatedVideoCostUsd =
     typeof input.estimatedVideoCostUsd === 'number' &&

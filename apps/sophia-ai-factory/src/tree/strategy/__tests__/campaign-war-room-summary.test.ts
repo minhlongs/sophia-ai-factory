@@ -113,4 +113,37 @@ describe('buildCampaignWarRoomSummary', () => {
     expect(summary.recommendedTier).toBe('TIER_1_PROBE');
     expect(summary.channelWarningLevel).toBe('NONE');
   });
+
+  it('derives per-conversion commissionUsd by dividing parsedRevenueUsd by conversions when commissionUsd is omitted', () => {
+    const multiSale = buildCampaignWarRoomSummary({
+      campaignId: 'camp_tt_multi',
+      title: 'Low-Ticket Accessories',
+      channel: 'TikTok FYP',
+      channels: ['tiktok'],
+      viewsText: '10K',
+      revenueText: '$100',
+      ctrText: '2.0%',
+      conversions: 10,
+      estimatedVideoCostUsd: 0.1,
+    });
+
+    // $100 / 10 conversions = $10 per conversion (< $25 cold FYP threshold) -> RED channel warning
+    expect(multiSale.channelWarningLevel).toBe('RED');
+    expect(multiSale.verdict).not.toBe('GREEN_GO');
+
+    const singleSale = buildCampaignWarRoomSummary({
+      campaignId: 'camp_tt_single',
+      title: 'High-Ticket Offer',
+      channel: 'TikTok FYP',
+      channels: ['tiktok'],
+      viewsText: '10K',
+      revenueText: '$100',
+      ctrText: '2.0%',
+      conversions: 1,
+      estimatedVideoCostUsd: 0.1,
+    });
+
+    // $100 / 1 conversion = $100 per conversion (>= $25 cold FYP threshold) -> NONE warning
+    expect(singleSale.channelWarningLevel).toBe('NONE');
+  });
 });

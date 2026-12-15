@@ -74,7 +74,7 @@ describe('runDailyWarRoomScaler', () => {
       chinhKySummary: {
         totalBudgetCents: 75_000,
         chinhBinhBudgetCents: 60_000,
-        kyBinhBudgetCents: 15_000,
+        kyBinhBudgetCents: 11_000,
         chinhBinhCount: 2,
         kyBinhCount: 1,
       },
@@ -265,6 +265,78 @@ describe('runDailyWarRoomScaler', () => {
           }),
         ],
       },
+    });
+  });
+
+  it('isolates Chinh-Ky budget pools per workspace without cross-tenant leakage', async () => {
+    const mockDb = makeMockD1([
+      {
+        workspace_id: 'ws_winners_only',
+        entity_id: 'camp_w1',
+        total_revenue_cents: 100_000,
+        total_cost_cents: 50_000,
+        record_count: 4,
+        first_recorded_at: FIXED_NOW - 24 * 3_600_000,
+        channel: 'youtube_saas',
+      },
+      {
+        workspace_id: 'ws_losers_only',
+        entity_id: 'camp_l1',
+        total_revenue_cents: 1_000,
+        total_cost_cents: 10_000,
+        record_count: 2,
+        first_recorded_at: FIXED_NOW - 24 * 3_600_000,
+        channel: 'tiktok_ecom',
+      },
+    ]);
+    const sendEvent = vi.fn().mockResolvedValue({ ids: ['evt_iso'] });
+
+    const result = await runDailyWarRoomScaler({
+      db: mockDb,
+      sendEvent,
+      nowMs: () => FIXED_NOW,
+    });
+
+    expect(result.success).toBe(true);
+    // ws_winners_only: 50_000 -> 40_000 Chinh Binh, 0 Ky Binh (no loser in ws_winners_only)
+    // ws_losers_only:  10_000 -> 0 Chinh Binh, 2_000 Ky Binh (no winner in ws_losers_only)
+    // Pooled across tenants would wrongly allocate 48_000 Chinh / 12_000 Ky.
+    expect(result.chinhKySummary).toEqual({
+      totalBudgetCents: 60_000,
+      chinhBinhBudgetCents: 40_000,
+      kyBinhBudgetCents: 2_000,
+      chinhBinhCount: 1,
+      kyBinhCount: 1,
+    });
+  });
+
+  it('applies dailyBudgetCents override independently per workspace', async () => {
+    const mockDb = makeMockD1([
+      {
+        workspace_id: 'ws_one',
+        entity_id: 'camp_a',
+        total_revenue_cents: 50_000,
+        total_cost_cents: 5_000,
+        record_count: 2,
+        first_recorded_at: FIXED_NOW - 12 * 3_600_000,
+        channel: 'youtube_saas',
+      },
+    ]);
+    const sendEvent = vi.fn().mockResolvedValue({ ids: ['evt_ov'] });
+
+    const result = await runDailyWarRoomScaler({
+      db: mockDb,
+      sendEvent,
+      nowMs: () => FIXED_NOW,
+      dailyBudgetCents: 100_000,
+    });
+
+    expect(result.chinhKySummary).toEqual({
+      totalBudgetCents: 100_000,
+      chinhBinhBudgetCents: 80_000,
+      kyBinhBudgetCents: 0,
+      chinhBinhCount: 1,
+      kyBinhCount: 0,
     });
   });
 });
