@@ -10,6 +10,10 @@ import {
   type ArbitrageMetricsData,
   type ArbitragePlatformRow,
 } from '@/components/growth/arbitrage-card';
+import {
+  loadArbitrageComputeTelemetry,
+  type ArbitrageComputeTelemetry,
+} from './arbitrage-telemetry';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +35,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-function mapMetricsToCardData(metrics: ArbitrageDashboardMetrics): ArbitrageMetricsData {
+function mapMetricsToCardData(
+  metrics: ArbitrageDashboardMetrics,
+  telemetry: ArbitrageComputeTelemetry,
+): ArbitrageMetricsData {
   const platformMatrix: ArbitragePlatformRow[] = metrics.platformMatrix.map((item) => {
     let name = 'TikTok';
     if (item.platform === 'YOUTUBE_SHORTS') name = 'YouTube Shorts';
@@ -55,34 +62,45 @@ function mapMetricsToCardData(metrics: ArbitrageDashboardMetrics): ArbitrageMetr
     platformMatrix,
     computeHud: {
       regime: metrics.computeRegime === 'OFF_PEAK_QUEUE' ? 'OFF-PEAK QUEUE' : metrics.computeRegime,
-      regimeDescription:
-        'Non-urgent b-roll batch generation held for low-cost window (02:00-08:00 UTC). Marginal savings: 42%.',
-      heygenDispatched: 18,
-      heygenCapacityPercent: 75,
-      didDispatched: 42,
-      didCapacityPercent: 45,
-      circuitBreakerStatus: 'ALL CLOSED (HEALTHY)',
+      regimeDescription: telemetry.regimeDescription,
+      heygenDispatched: telemetry.heygenDispatched,
+      heygenCapacityPercent: telemetry.heygenCapacityPercent,
+      didDispatched: telemetry.didDispatched,
+      didCapacityPercent: telemetry.didCapacityPercent,
+      circuitBreakerStatus: telemetry.circuitBreakerStatus,
     },
   };
 }
 
 export default async function ArbitrageDashboardPage({ params }: PageProps) {
   const { locale } = await params;
-  const isVi = locale === 'vi';
+  const resolvedLocale = locale === 'vi' ? 'vi' : 'en';
   const user = await getCurrentUser();
 
   const tenantId = user?.id ?? 'default-tenant';
-  const metricsResult = await getArbitrageMetrics(tenantId);
+  const [metricsResult, telemetry] = await Promise.all([
+    getArbitrageMetrics(tenantId),
+    loadArbitrageComputeTelemetry(user?.id ?? null, resolvedLocale),
+  ]);
 
   const cardData = metricsResult.ok
-    ? mapMetricsToCardData(metricsResult.value)
-    : undefined;
+    ? mapMetricsToCardData(metricsResult.value, telemetry)
+    : {
+        computeHud: {
+          regimeDescription: telemetry.regimeDescription,
+          heygenDispatched: telemetry.heygenDispatched,
+          heygenCapacityPercent: telemetry.heygenCapacityPercent,
+          didDispatched: telemetry.didDispatched,
+          didCapacityPercent: telemetry.didCapacityPercent,
+          circuitBreakerStatus: telemetry.circuitBreakerStatus,
+        },
+      };
 
   return (
     <main className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
       <ArbitrageCard
         data={cardData}
-        locale={isVi ? 'vi' : 'en'}
+        locale={resolvedLocale}
       />
     </main>
   );
