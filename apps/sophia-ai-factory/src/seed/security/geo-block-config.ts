@@ -9,18 +9,41 @@
 import { getD1 } from '@/seed/db/client';
 import { encryptValue, decryptValue } from '@/seed/crypto/encryption';
 import { isValidIpOrCidr } from './ip-cidr-matcher';
+import type { GeoBlockPassEntry } from './geo-block-pass';
 
 export const GEO_BLOCK_KV_KEY = 'edge:geo_block_vn:v1';
 export const GEO_BLOCK_D1_KEYS = {
   enabled: 'geo_block_vn_enabled',
   allowlistJson: 'geo_block_vn_allowlist_json',
   blockAffiliateRedirects: 'geo_block_vn_block_affiliate_redirects',
+  passesJson: 'geo_block_vn_passes_json',
 } as const;
 
 export interface GeoBlockAllowlistEntry { cidr: string; label?: string; addedAt?: string; }
-export interface VnGeoBlockStoredConfig { enabled: boolean; allowlist: GeoBlockAllowlistEntry[]; blockAffiliateRedirects: boolean; }
-export interface VnGeoBlockEffectiveConfig extends VnGeoBlockStoredConfig { seedAllowlist: string[]; effectiveAllowlist: string[]; }
-const DEFAULT_CONFIG: VnGeoBlockStoredConfig = { enabled: false, allowlist: [], blockAffiliateRedirects: false };
+export interface VnGeoBlockStoredConfig {
+  enabled: boolean;
+  allowlist: GeoBlockAllowlistEntry[];
+  blockAffiliateRedirects: boolean;
+  passes: GeoBlockPassEntry[];
+}
+export interface SaveVnGeoBlockConfigInput {
+  enabled: boolean;
+  allowlist: GeoBlockAllowlistEntry[];
+  blockAffiliateRedirects: boolean;
+  passes?: GeoBlockPassEntry[];
+}
+export interface VnGeoBlockEffectiveConfig extends VnGeoBlockStoredConfig {
+  seedAllowlist: string[];
+  effectiveAllowlist: string[];
+}
+export type VnGeoBlockConfig = VnGeoBlockEffectiveConfig;
+
+const DEFAULT_CONFIG: VnGeoBlockStoredConfig = {
+  enabled: false,
+  allowlist: [],
+  blockAffiliateRedirects: false,
+  passes: [],
+};
 
 const CACHE_TTL_MS = 15_000;
 let cachedConfig: { data: VnGeoBlockStoredConfig; expiresAt: number } | null = null;
@@ -58,6 +81,33 @@ function sanitizeAllowlist(raw: unknown): GeoBlockAllowlistEntry[] {
       ...(typeof rec.label === 'string' && rec.label.trim() ? { label: rec.label.trim() } : {}),
       ...(typeof rec.addedAt === 'string' && rec.addedAt.trim() ? { addedAt: rec.addedAt.trim() } : {}),
     });
+  }
+  return result;
+}
+
+function sanitizePassEntry(item: unknown): GeoBlockPassEntry | null {
+  if (!item || typeof item !== 'object') return null;
+  const rec = item as Record<string, unknown>;
+  const id = typeof rec.id === 'string' ? rec.id.trim() : '';
+  const label = typeof rec.label === 'string' ? rec.label.trim() : '';
+  const createdAt = typeof rec.createdAt === 'string' ? rec.createdAt.trim() : '';
+  if (!id || !label || !createdAt) return null;
+  const expiresAt =
+    typeof rec.expiresAt === 'string' && rec.expiresAt.trim() ? rec.expiresAt.trim() : null;
+  const revokedAt =
+    typeof rec.revokedAt === 'string' && rec.revokedAt.trim() ? rec.revokedAt.trim() : null;
+  return { id, label, createdAt, expiresAt, revokedAt };
+}
+
+function sanitizePasses(raw: unknown): GeoBlockPassEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const result: GeoBlockPassEntry[] = [];
+  for (const item of raw) {
+    const entry = sanitizePassEntry(item);
+    if (!entry || seen.has(entry.id)) continue;
+    seen.add(entry.id);
+    result.push(entry);
   }
   return result;
 }
@@ -103,24 +153,30 @@ async function readFromKv(): Promise<VnGeoBlockStoredConfig | null> {
       enabled: parsed.enabled === true,
       allowlist: sanitizeAllowlist(parsed.allowlist),
       blockAffiliateRedirects: parsed.blockAffiliateRedirects === true,
+      passes: sanitizePasses(parsed.passes),
     };
   } catch {
     return null;
   }
 }
 
-function parseAllowlistJson(raw: string | undefined): unknown {
+function parseJsonArray(raw: string | undefined): unknown {
   if (!raw) return [];
   try { return JSON.parse(raw); } catch { return []; }
 }
 
-async function readFromD1(): Promise<VnGeoBlockStoredConfig | null> {
+async function readFromD1(existingDb?: D1Database): Promise<VnGeoBlockStoredConfig | null> {
   try {
-    const db = await getD1();
+    const db = existingDb ?? (await getD1());
     if (!db) return null;
     const rows = await db
-      .prepare('SELECT key, encrypted_value FROM platform_configs WHERE key IN (?, ?, ?)')
-      .bind(GEO_BLOCK_D1_KEYS.enabled, GEO_BLOCK_D1_KEYS.allowlistJson, GEO_BLOCK_D1_KEYS.blockAffiliateRedirects)
+      .prepare('SELECT key, encrypted_value FROM platform_configs WHERE key IN (?, ?, ?, ?)')
+      .bind(
+        GEO_BLOCK_D1_KEYS.enabled,
+        GEO_BLOCK_D1_KEYS.allowlistJson,
+        GEO_BLOCK_D1_KEYS.blockAffiliateRedirects,
+        GEO_BLOCK_D1_KEYS.passesJson,
+      )
       .all<{ key: string; encrypted_value: string }>();
     const map = new Map<string, string>();
     for (const row of rows.results ?? []) {
@@ -128,8 +184,9 @@ async function readFromD1(): Promise<VnGeoBlockStoredConfig | null> {
     }
     return {
       enabled: map.get(GEO_BLOCK_D1_KEYS.enabled) === 'true',
-      allowlist: sanitizeAllowlist(parseAllowlistJson(map.get(GEO_BLOCK_D1_KEYS.allowlistJson))),
+      allowlist: sanitizeAllowlist(parseJsonArray(map.get(GEO_BLOCK_D1_KEYS.allowlistJson))),
       blockAffiliateRedirects: map.get(GEO_BLOCK_D1_KEYS.blockAffiliateRedirects) === 'true',
+      passes: sanitizePasses(parseJsonArray(map.get(GEO_BLOCK_D1_KEYS.passesJson))),
     };
   } catch {
     return null;
@@ -139,11 +196,18 @@ async function readFromD1(): Promise<VnGeoBlockStoredConfig | null> {
 const KV_EXPIRATION_TTL_SECONDS = 300;
 
 async function writeToKvBestEffort(config: VnGeoBlockStoredConfig): Promise<void> {
+  const kv = await resolveKvNamespace();
+  if (!kv) return;
   try {
-    const kv = await resolveKvNamespace();
-    if (kv) await kv.put(GEO_BLOCK_KV_KEY, JSON.stringify(config), { expirationTtl: KV_EXPIRATION_TTL_SECONDS });
+    await kv.put(GEO_BLOCK_KV_KEY, JSON.stringify(config), {
+      expirationTtl: KV_EXPIRATION_TTL_SECONDS,
+    });
   } catch {
-    // Non-fatal: D1 is source of truth
+    try {
+      await kv.delete?.(GEO_BLOCK_KV_KEY);
+    } catch {
+      // Non-fatal: D1 is source of truth
+    }
   }
 }
 
@@ -181,21 +245,70 @@ async function buildUpsertStatement(db: D1Database, key: string, value: string, 
     .bind(key, encrypted, userId ?? null, now);
 }
 
-export async function saveVnGeoBlockConfig(config: VnGeoBlockStoredConfig, userId?: string): Promise<boolean> {
+async function readExistingPassesFromD1(db: D1Database): Promise<GeoBlockPassEntry[] | null> {
+  try {
+    const row = await db
+      .prepare('SELECT encrypted_value FROM platform_configs WHERE key = ?')
+      .bind(GEO_BLOCK_D1_KEYS.passesJson)
+      .first<{ encrypted_value: string }>();
+    if (!row?.encrypted_value) return [];
+    const decrypted = await decryptValue(row.encrypted_value);
+    return sanitizePasses(parseJsonArray(decrypted));
+  } catch {
+    return null;
+  }
+}
+
+export async function saveVnGeoBlockConfig(
+  config: SaveVnGeoBlockConfigInput,
+  userId?: string,
+): Promise<boolean> {
   const db = await getD1();
   if (!db) return false;
+  const includePassesWrite = config.passes !== undefined;
+  const resolvedPasses = includePassesWrite
+    ? sanitizePasses(config.passes)
+    : await readExistingPassesFromD1(db);
+  if (resolvedPasses === null) return false;
+
   const sanitized: VnGeoBlockStoredConfig = {
     enabled: Boolean(config.enabled),
     allowlist: sanitizeAllowlist(config.allowlist),
     blockAffiliateRedirects: Boolean(config.blockAffiliateRedirects),
+    passes: resolvedPasses,
   };
   const statements = await Promise.all([
     buildUpsertStatement(db, GEO_BLOCK_D1_KEYS.enabled, String(sanitized.enabled), userId),
     buildUpsertStatement(db, GEO_BLOCK_D1_KEYS.allowlistJson, JSON.stringify(sanitized.allowlist), userId),
     buildUpsertStatement(db, GEO_BLOCK_D1_KEYS.blockAffiliateRedirects, String(sanitized.blockAffiliateRedirects), userId),
+    ...(includePassesWrite
+      ? [buildUpsertStatement(db, GEO_BLOCK_D1_KEYS.passesJson, JSON.stringify(sanitized.passes), userId)]
+      : []),
   ]);
   await db.batch(statements);
   await writeToKvBestEffort(sanitized);
+  resetVnGeoBlockCache();
+  return true;
+}
+
+export async function saveVnGeoBlockPasses(
+  passes: GeoBlockPassEntry[],
+  userId?: string,
+): Promise<boolean> {
+  const db = await getD1();
+  if (!db) return false;
+  const current = await readFromD1(db);
+  if (current === null) return false;
+
+  const sanitizedPasses = sanitizePasses(passes);
+  const stmt = await buildUpsertStatement(
+    db,
+    GEO_BLOCK_D1_KEYS.passesJson,
+    JSON.stringify(sanitizedPasses),
+    userId,
+  );
+  await db.batch([stmt]);
+  await writeToKvBestEffort({ ...current, passes: sanitizedPasses });
   resetVnGeoBlockCache();
   return true;
 }

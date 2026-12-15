@@ -60,6 +60,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     enabled: config.enabled,
     allowlist: config.allowlist,
+    passes: config.passes ?? [],
     seedCount: config.seedAllowlist.length,
     blockAffiliateRedirects: config.blockAffiliateRedirects,
     currentIp,

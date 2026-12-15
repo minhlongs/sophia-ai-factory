@@ -43,10 +43,18 @@ describe('/api/admin/geo-block', () => {
     expect(res.status).toBe(401);
   });
 
-  it('GET returns status with seedCount and caller IP evaluation without exposing raw seeds', async () => {
+  it('GET returns status with seedCount, passes, and caller IP evaluation without exposing raw seeds', async () => {
+    const pass = {
+      id: 'pass-1',
+      label: 'Founder phone',
+      createdAt: '2026-12-15T00:00:00.000Z',
+      expiresAt: null,
+      revokedAt: null,
+    };
     mocks.getVnGeoBlockConfig.mockResolvedValue({
       enabled: true,
       allowlist: [{ cidr: '14.161.22.0/24', label: 'Office' }],
+      passes: [pass],
       blockAffiliateRedirects: false,
       seedAllowlist: ['113.190.1.1'],
       effectiveAllowlist: ['14.161.22.0/24', '113.190.1.1'],
@@ -64,6 +72,7 @@ describe('/api/admin/geo-block', () => {
     expect(json).toEqual({
       enabled: true,
       allowlist: [{ cidr: '14.161.22.0/24', label: 'Office' }],
+      passes: [pass],
       seedCount: 1,
       blockAffiliateRedirects: false,
       currentIp: '14.161.22.50',

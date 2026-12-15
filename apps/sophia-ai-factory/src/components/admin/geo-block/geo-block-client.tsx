@@ -12,6 +12,7 @@ import {
 import { GeoBlockControls } from './geo-block-controls';
 import { GeoBlockAddForm } from './geo-block-add-form';
 import { GeoBlockAllowlistTable } from './geo-block-allowlist-table';
+import { GeoBlockPassesPanel } from './geo-block-passes-panel';
 
 interface GeoBlockClientProps {
   locale: GeoBlockLocale;
@@ -82,7 +83,10 @@ export function GeoBlockClient({ locale }: GeoBlockClientProps) {
         setFeedback(data.message || data.detail || data.error || copy.saveError);
         return;
       }
-      setState(data);
+      setState((prev) => ({
+        ...data,
+        passes: data.passes ?? prev?.passes ?? [],
+      }));
       setStatus('success');
       setFeedback(copy.savedNotice);
     } catch {
@@ -191,6 +195,13 @@ export function GeoBlockClient({ locale }: GeoBlockClientProps) {
             busy={busy}
             copy={copy}
             onRemove={handleRemoveEntry}
+          />
+          <GeoBlockPassesPanel
+            passes={state.passes ?? []}
+            copy={copy}
+            onPassesChange={(nextPasses) =>
+              setState((prev) => (prev ? { ...prev, passes: nextPasses } : prev))
+            }
           />
         </>
       )}
