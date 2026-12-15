@@ -36,6 +36,14 @@ function buildExpectedWebhookUrl(appUrlOverride?: string): string {
   return `${base}/api/webhooks/telegram`;
 }
 
+function sanitizeTelegramError(raw: string, botToken?: string): string {
+  let sanitized = raw.replace(/bot[^/\s]+/gi, 'bot[REDACTED]');
+  if (botToken) {
+    sanitized = sanitized.split(botToken).join('[REDACTED]');
+  }
+  return sanitized;
+}
+
 export async function getExpectedTelegramWebhookUrl(): Promise<string> {
   const env = await resolveTelegramEnv();
   return buildExpectedWebhookUrl(env.NEXT_PUBLIC_APP_URL);
@@ -77,7 +85,7 @@ export async function getTelegramWebhookInfo(): Promise<TelegramWebhookInfoResul
         expectedUrl,
         inSync: false,
         pendingUpdateCount: 0,
-        description: `Telegram API ${response.status}: ${errorBody}`,
+        description: `Telegram API ${response.status}: ${sanitizeTelegramError(errorBody, botToken)}`,
       };
     }
     const payload = (await response.json()) as {
@@ -106,7 +114,7 @@ export async function getTelegramWebhookInfo(): Promise<TelegramWebhookInfoResul
       expectedUrl,
       inSync: false,
       pendingUpdateCount: 0,
-      description: `Network error: ${getErrorMessage(err)}`,
+      description: `Network error: ${sanitizeTelegramError(getErrorMessage(err), botToken)}`,
     };
   }
 }
@@ -133,14 +141,14 @@ export async function setTelegramWebhook() {
 
     if (!response.ok) {
       const errorBody = await response.text();
-      recordTelegramFailure(new Error(errorBody));
-      return { ok: false, description: `Telegram API ${response.status}: ${errorBody}` };
+      recordTelegramFailure(new Error(sanitizeTelegramError(errorBody, botToken)));
+      return { ok: false, description: `Telegram API ${response.status}: ${sanitizeTelegramError(errorBody, botToken)}` };
     }
     recordTelegramSuccess();
     return response.json();
   } catch (err) {
     recordTelegramFailure(err);
-    return { ok: false, description: `Network error: ${getErrorMessage(err)}` };
+    return { ok: false, description: `Network error: ${sanitizeTelegramError(getErrorMessage(err), botToken)}` };
   }
 }
 

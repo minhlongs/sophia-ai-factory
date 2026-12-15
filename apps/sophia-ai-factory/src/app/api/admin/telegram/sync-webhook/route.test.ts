@@ -83,9 +83,14 @@ describe('/api/admin/telegram/sync-webhook', () => {
     const upstreamRes = await GET(new NextRequest('https://aff.mekongmind.com/api/admin/telegram/sync-webhook'));
     expect(upstreamRes.status).toBe(502);
 
-    globalThis.fetch = vi.fn().mockRejectedValue(new Error('network down'));
+    globalThis.fetch = vi.fn().mockRejectedValue(
+      new Error('fetch failed for https://api.telegram.org/bot123456:TEST_TOKEN/getWebhookInfo'),
+    );
     const netRes = await GET(new NextRequest('https://aff.mekongmind.com/api/admin/telegram/sync-webhook'));
     expect(netRes.status).toBe(502);
+    const netBody = (await netRes.json()) as { description?: string };
+    expect(netBody.description).toContain('bot[REDACTED]');
+    expect(netBody.description).not.toContain('TEST_TOKEN');
   });
 
   it('POST calls Telegram setWebhook with canonical origin and secret_token without echoing secrets', async () => {
