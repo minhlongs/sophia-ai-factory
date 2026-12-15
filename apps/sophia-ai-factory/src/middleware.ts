@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server';
 import { generateNonce } from '@/seed/security/nonce-utils';
 import { CSP_NONCE_HEADER } from '@/seed/security/get-csp-nonce';
 import { verifyCsrfToken, requiresCsrfCheck, csrfForbiddenResponse, CSRF_COOKIE_NAME } from '@/seed/security/csrf';
+import { enforceVnGeoBlock } from '@/seed/security/geo-block-guard';
 import { record as recordMetrics } from '@/seed/observability/telemetry/metrics';
 import { shouldBypassStaticAsset } from './middleware/helpers';
 import { handleCorsPrelight } from './middleware/cors';
@@ -53,6 +54,9 @@ async function runPreRoutingGuards(
   }
   const hostBlocked = enforceAllowedRequestHost(request);
   if (hostBlocked) return hostBlocked;
+
+  const geoBlocked = await enforceVnGeoBlock(request);
+  if (geoBlocked) return geoBlocked;
 
   const pilotFeatureBlocked = enforcePilotFeatureDisabled(pathname);
   if (pilotFeatureBlocked) return pilotFeatureBlocked;
