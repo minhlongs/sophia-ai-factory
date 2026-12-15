@@ -64,7 +64,25 @@ describe('performYouTubeUpload', () => {
 
     expect(fetchMock.mock.calls[0]?.[0]).toBe(`${YT_UPLOAD_URL}?uploadType=resumable&part=snippet,status`);
     expect(initBody(fetchMock).status.containsSyntheticMedia).toBe(true);
+    for (const call of fetchMock.mock.calls) {
+      expect((call[1] as RequestInit)?.redirect).toBe('manual');
+    }
     expect(mocks.recordSuccess).toHaveBeenCalledWith('youtube');
+  });
+
+  it('rejects HTTP 3xx redirect responses during resumable init', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(null, { status: 302, headers: { Location: 'https://evil.example.test/' } }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      performYouTubeUpload('fixture_token', {
+        videoUrl: 'https://cdn.example.test/video.mp4',
+        title: 'Redirect test',
+        description: 'Desc',
+      }),
+    ).rejects.toThrow('HTTP redirect rejected: 302');
   });
 
   it('keeps the disclosure true when the caller passes privacy private', async () => {

@@ -3,6 +3,7 @@
 name = "sophia-ai-factory"
 main = ".open-next/worker.js"
 workers_dev = true
+routes = [{ pattern = "aff.mekongmind.com", custom_domain = true }]
 compatibility_date = "2026-03-17"
 compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 minify = true
@@ -152,14 +153,14 @@ preview_id = "ce3172fdaa13473db95adf66d8e47abd"
 # === P3-KV-END ===
 
 [vars]
-# Technical Worker identity (Cloudflare-owned, independent of brand domain renewal)
-HOSTNAME = "sophia-ai-factory.minhlong-rice.workers.dev"
+# Primary custom domain + Cloudflare-owned technical fallback identity
+HOSTNAME = "aff.mekongmind.com"
 WORKER_TECHNICAL_URL = "https://sophia-ai-factory.minhlong-rice.workers.dev"
-ALLOWED_HOSTS = "sophia-ai-factory.minhlong-rice.workers.dev"
+ALLOWED_HOSTS = "aff.mekongmind.com,sophia-ai-factory.minhlong-rice.workers.dev"
 
 # Auth canonical URLs (Workers runtime env parity — dynamic per-request host via Better Auth allowedHosts)
-BETTER_AUTH_URL = "https://sophia-ai-factory.minhlong-rice.workers.dev"
-APP_URL = "https://sophia-ai-factory.minhlong-rice.workers.dev"
+BETTER_AUTH_URL = "https://aff.mekongmind.com"
+APP_URL = "https://aff.mekongmind.com"
 
 # NEXT_PUBLIC_MOCK_AI_SERVICES — set in .dev.vars for local dev only
 # Production uses real AI services (BYOK keys from customer)

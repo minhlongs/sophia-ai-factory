@@ -11,6 +11,7 @@ import { logger } from '@/seed/utils/logger-utility';
 import { recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyHttpStatus } from '@/seed/types/failure-kind';
 import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
+import { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
 import {
   isCanonicalPrivateR2Uri,
   MAX_PRIVATE_MEDIA_RANGE_BYTES,
@@ -62,17 +63,20 @@ async function uploadR2ChunksToYouTube(
     const end = offset + chunk.byteLength - 1;
     const isFinal = offset + chunk.byteLength >= totalSize;
 
-    const uploadRes = await fetch(uploadUrl, {
-      method: 'PUT',
-      redirect: 'error',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': contentType,
-        'Content-Length': String(chunk.byteLength),
-        'Content-Range': `bytes ${offset}-${end}/${totalSize}`,
+    const uploadRes = await fetchRejectRedirects(
+      uploadUrl,
+      {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': contentType,
+          'Content-Length': String(chunk.byteLength),
+          'Content-Range': `bytes ${offset}-${end}/${totalSize}`,
+        },
+        body: chunk as BodyInit,
       },
-      body: chunk as BodyInit,
-    });
+      isFinal ? undefined : { allowedStatuses: [308] },
+    );
 
     if (!isFinal && uploadRes.status === 308) continue;
     if (!uploadRes.ok) {
@@ -96,7 +100,7 @@ async function uploadExternalStreamToYouTube(
   accessToken: string,
   videoUrl: string,
 ): Promise<Response> {
-  const videoRes = await fetch(videoUrl, { redirect: 'error' });
+  const videoRes = await fetchRejectRedirects(videoUrl);
   if (!videoRes.ok) throw new Error(`Failed to fetch video from ${videoUrl}`);
   if (!videoRes.body) throw new Error(`Empty response body from ${videoUrl}`);
 
@@ -110,14 +114,12 @@ async function uploadExternalStreamToYouTube(
     putHeaders['Content-Length'] = String(declaredLen);
   }
 
-  const putInit: RequestInit & { duplex?: 'half' } = {
+  const uploadRes = await fetchRejectRedirects(uploadUrl, {
     method: 'PUT',
-    redirect: 'error',
     headers: putHeaders,
     body: videoRes.body,
     duplex: 'half',
-  };
-  const uploadRes = await fetch(uploadUrl, putInit);
+  });
   if (!uploadRes.ok) {
     const err = await uploadRes.text();
     recordFailure('youtube', classifyHttpStatus(uploadRes.status));
@@ -181,9 +183,8 @@ export async function performYouTubeUpload(
       : {}),
   };
 
-  const initRes = await fetch(`${YT_UPLOAD_URL}?uploadType=resumable&part=snippet,status`, {
+  const initRes = await fetchRejectRedirects(`${YT_UPLOAD_URL}?uploadType=resumable&part=snippet,status`, {
     method: 'POST',
-    redirect: 'error',
     headers: initHeaders,
     body: JSON.stringify(metadata),
   });

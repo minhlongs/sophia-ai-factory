@@ -344,6 +344,80 @@ jobs:
           BASE_URL="${DEPLOY_VERIFY_URL%/}"
           node scripts/post-deploy-smoke.mjs "$BASE_URL" "$EXPECTED_SHA"
 
+      - name: 'Stage 4d: Inngest Cloud App Registration Sync'
+        run: |
+          BASE_URL="${DEPLOY_VERIFY_URL%/}"
+          INNGEST_URL="${BASE_URL}/api/inngest"
+          echo "==> Syncing Inngest Cloud registration via PUT ${INNGEST_URL}..."
+
+          MAX_ATTEMPTS=3
+          DELAY=5
+          SYNCED=false
+          LAST_STATUS="000"
+
+          for i in $(seq 1 $MAX_ATTEMPTS); do
+            LAST_STATUS=$(curl -sS -o /tmp/inngest-sync.out -w "%{http_code}" \
+              -X PUT \
+              --connect-timeout 10 \
+              --max-time 30 \
+              "${INNGEST_URL}" || echo "000")
+
+            if [ "$LAST_STATUS" = "200" ]; then
+              echo "✅ Inngest Cloud sync succeeded (HTTP 200) on attempt $i."
+              SYNCED=true
+              break
+            fi
+
+            echo "Attempt $i/$MAX_ATTEMPTS: PUT /api/inngest returned HTTP ${LAST_STATUS}..."
+            if [ "$i" -lt "$MAX_ATTEMPTS" ]; then
+              sleep $DELAY
+            fi
+          done
+
+          if [ "$SYNCED" != "true" ]; then
+            echo "::warning::Inngest Cloud PUT ${INNGEST_URL} returned HTTP ${LAST_STATUS} after ${MAX_ATTEMPTS} attempts."
+            cat /tmp/inngest-sync.out 2>/dev/null || true
+            exit 1
+          fi
+
+      - name: 'Stage 4e: Custom Domain (aff.mekongmind.com) SHA Parity Check'
+        run: |
+          EXPECTED_SHA=$(echo "${{ github.sha }}" | cut -c1-8)
+          BASE_URL="${DEPLOY_VERIFY_URL%/}"
+          CUSTOM_DOMAIN_URL="https://aff.mekongmind.com"
+
+          if [ "$BASE_URL" = "$CUSTOM_DOMAIN_URL" ]; then
+            echo "✅ Custom domain ${CUSTOM_DOMAIN_URL} already strictly verified in Stage 4a."
+            exit 0
+          fi
+
+          echo "==> Verifying custom domain ${CUSTOM_DOMAIN_URL}/api/version matches shortSha ${EXPECTED_SHA}..."
+          MAX_ATTEMPTS=3
+          DELAY=5
+          MATCHED=false
+          LAST_SHA="unreachable"
+
+          for i in $(seq 1 $MAX_ATTEMPTS); do
+            NONCE=$(date +%s%N 2>/dev/null || date +%s)
+            PAYLOAD=$(curl -s --connect-timeout 10 --max-time 15 "${CUSTOM_DOMAIN_URL}/api/version?deployVerify=${NONCE}" || echo "{}")
+            LAST_SHA=$(echo "$PAYLOAD" | grep -o '"shortSha":"[^"]*"' | cut -d'"' -f4 || echo "unknown")
+
+            if [ "$LAST_SHA" = "$EXPECTED_SHA" ]; then
+              echo "✅ Custom domain ${CUSTOM_DOMAIN_URL} shortSha (${LAST_SHA}) matches ${EXPECTED_SHA} on attempt $i."
+              MATCHED=true
+              break
+            fi
+
+            echo "Attempt $i/$MAX_ATTEMPTS: ${CUSTOM_DOMAIN_URL} shortSha is '${LAST_SHA}', expected '${EXPECTED_SHA}'..."
+            if [ "$i" -lt "$MAX_ATTEMPTS" ]; then
+              sleep $DELAY
+            fi
+          done
+
+          if [ "$MATCHED" != "true" ]; then
+            echo "::warning::Custom domain ${CUSTOM_DOMAIN_URL}/api/version returned shortSha '${LAST_SHA}' (expected '${EXPECTED_SHA}'). DNS/TLS provisioning may still be propagating."
+          fi
+
   # =========================================================================
   # STAGE 3-PILOT: Explicit Opt-In R&D Pilot Deploy (Independent Approval)
   # =========================================================================

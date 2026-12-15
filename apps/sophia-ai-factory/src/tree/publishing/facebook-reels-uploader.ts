@@ -9,6 +9,7 @@ import { NonRetriableError } from 'inngest';
 import type { PublishParams, PublishResult } from './platform-adapter';
 import { logger } from '@/seed/utils/logger-utility';
 import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
+import { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
 import {
   isCanonicalPrivateR2Uri,
   resolvePrivateMediaStream,
@@ -43,7 +44,7 @@ async function resolveFacebookMediaStream(params: PublishParams): Promise<{
   }
 
   assertSafePublicHttpsUrl(params.videoUrl);
-  const videoRes = await fetch(params.videoUrl, { redirect: 'error' });
+  const videoRes = await fetchRejectRedirects(params.videoUrl);
   if (!videoRes.ok) throw new Error(`Failed to fetch video from ${params.videoUrl}`);
   if (!videoRes.body) throw new Error(`Empty response body from ${params.videoUrl}`);
 
@@ -68,9 +69,8 @@ export async function executeFacebookReelsUpload(
 
   const [pageId, pageToken] = parseFacebookAccessToken(accessToken);
 
-  const startRes = await fetch(`${egress.reelsGraphBaseUrl}/${pageId}/video_reels`, {
+  const startRes = await fetchRejectRedirects(`${egress.reelsGraphBaseUrl}/${pageId}/video_reels`, {
     method: 'POST',
-    redirect: 'error',
     headers: {
       Authorization: `Bearer ${pageToken}`,
       'Content-Type': 'application/json',
@@ -102,22 +102,19 @@ export async function executeFacebookReelsUpload(
     uploadHeaders['Content-Length'] = String(media.byteLength);
   }
 
-  const uploadInit: RequestInit & { duplex?: 'half' } = {
+  const uploadRes = await fetchRejectRedirects(validatedUploadUrl, {
     method: 'POST',
-    redirect: 'error',
     headers: uploadHeaders,
     body: media.body,
     duplex: 'half',
-  };
-  const uploadRes = await fetch(validatedUploadUrl, uploadInit);
+  });
   if (!uploadRes.ok) {
     const err = await uploadRes.text();
     throw new Error(`Facebook upload failed: ${uploadRes.status} ${err}`);
   }
 
-  const finishRes = await fetch(`${egress.reelsGraphBaseUrl}/${pageId}/video_reels`, {
+  const finishRes = await fetchRejectRedirects(`${egress.reelsGraphBaseUrl}/${pageId}/video_reels`, {
     method: 'POST',
-    redirect: 'error',
     headers: {
       Authorization: `Bearer ${pageToken}`,
       'Content-Type': 'application/json',

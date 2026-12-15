@@ -12,6 +12,7 @@
 
 import type { R2Bucket } from '@cloudflare/workers-types';
 import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
+import { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
 import {
   isCanonicalPrivateR2Uri,
   MAX_PRIVATE_MEDIA_RANGE_BYTES,
@@ -74,9 +75,8 @@ async function initTikTokFileUpload(
     ...postInfo,
     is_aigc: postInfo.is_aigc ?? true,
   };
-  const initRes = await fetch(`${apiBaseUrl}/post/publish/video/init/`, {
+  const initRes = await fetchRejectRedirects(`${apiBaseUrl}/post/publish/video/init/`, {
     method: 'POST',
-    redirect: 'error',
     headers: {
       Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json',
@@ -120,9 +120,8 @@ async function putTikTokChunk(
   contentType: string,
 ): Promise<void> {
   const end = start + chunk.byteLength - 1;
-  const uploadRes = await fetch(uploadUrl, {
+  const uploadRes = await fetchRejectRedirects(uploadUrl, {
     method: 'PUT',
-    redirect: 'error',
     headers: {
       'Content-Type': contentType,
       'Content-Length': String(chunk.byteLength),
@@ -260,7 +259,7 @@ export async function uploadVideoChunkedToTikTok(
   }
 
   assertSafePublicHttpsUrl(input.videoUrl);
-  const videoRes = await fetch(input.videoUrl, { redirect: 'error' });
+  const videoRes = await fetchRejectRedirects(input.videoUrl);
   if (!videoRes.ok) {
     throw new Error(`Failed to fetch video from ${input.videoUrl}`);
   }

@@ -1,4 +1,5 @@
 import { shouldAllowRequest, recordFailure, recordSuccess } from '@/seed/security/circuit-breaker';
+import { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
 import { classifyError, classifyHttpStatus, FailureKind } from '@/seed/types/failure-kind';
 import type { PlatformAdapter, PublishParams, PublishResult, PublishStatus } from './platform-adapter';
 import {
@@ -30,9 +31,8 @@ export const facebookAdapter: PlatformAdapter = {
     const [_pageId, pageToken] = parseFacebookAccessToken(accessToken);
     const egress = resolveProviderEgress('facebook');
 
-    const res = await fetch(
+    const res = await fetchRejectRedirects(
       `${egress.reelsGraphBaseUrl}/${platformVideoId}?fields=status,permalink_url&access_token=${pageToken}`,
-      { redirect: 'error' },
     );
 
     if (!res.ok) {
@@ -65,9 +65,8 @@ export const facebookAdapter: PlatformAdapter = {
     refreshToken: string,
   ): Promise<{ accessToken: string; expiresIn: number }> {
     const egress = resolveProviderEgress('facebook');
-    const res = await fetch(
+    const res = await fetchRejectRedirects(
       `${egress.tokenUrl}?grant_type=fb_exchange_token&client_id=${clientId}&client_secret=${clientSecret}&fb_exchange_token=${refreshToken}`,
-      { redirect: 'error' },
     );
 
     if (!res.ok) {

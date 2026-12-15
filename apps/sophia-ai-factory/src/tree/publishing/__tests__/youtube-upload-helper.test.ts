@@ -59,6 +59,24 @@ describe('uploadYoutubeVideo', () => {
     });
 
     expect(initBody(fetchMock).status.containsSyntheticMedia).toBe(true);
+    for (const call of fetchMock.mock.calls) {
+      expect((call[1] as RequestInit)?.redirect).toBe('manual');
+    }
+  });
+
+  it('rejects HTTP 3xx redirect responses during upload init', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(null, { status: 302, headers: { Location: 'https://evil.example.test/' } }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      uploadYoutubeVideo('token_tree', {
+        videoUrl: 'https://cdn.example.test/v.mp4',
+        title: 'Redirect clip',
+        description: 'Desc',
+      }),
+    ).rejects.toThrow('HTTP redirect rejected: 302');
   });
 
   it('blocks the upload before calling YouTube when provenance leaves claims unresolved', async () => {
