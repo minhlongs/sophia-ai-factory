@@ -75,6 +75,7 @@ export const CRON_ROUTES = {
   ],
   '0 1 * * *': [
     '/api/cron/dunning-advance',
+    '/api/cron/daily-war-room-scaler',
   ],
   '5 1 * * *': [
     '/api/cron/daily-rollup',

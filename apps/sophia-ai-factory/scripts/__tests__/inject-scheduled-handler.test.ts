@@ -229,7 +229,7 @@ describe('generated scheduled() handler runtime behavior', () => {
       if (allowed.length === 0) expect(result).toEqual({ ok: true, skipped: 'SKIPPED_BY_POLICY', routes });
     }
     expect(PERMITTED_CRON_ROUTES).toHaveLength(7);
-    expect(registry.filter((route) => !PERMITTED_CRON_ROUTES.includes(route))).toHaveLength(33);
+    expect(registry.filter((route) => !PERMITTED_CRON_ROUTES.includes(route))).toHaveLength(34);
     expect(first).toHaveBeenCalledTimes(1);
     expect(outbound).not.toHaveBeenCalled();
   });

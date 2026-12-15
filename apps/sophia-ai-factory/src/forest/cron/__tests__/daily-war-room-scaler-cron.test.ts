@@ -71,6 +71,13 @@ describe('runDailyWarRoomScaler', () => {
       positiveRoiCount: 2,
       negativeRoiCount: 1,
       eventsEmitted: 2,
+      chinhKySummary: {
+        totalBudgetCents: 75_000,
+        chinhBinhBudgetCents: 60_000,
+        kyBinhBudgetCents: 15_000,
+        chinhBinhCount: 2,
+        kyBinhCount: 1,
+      },
     });
 
     expect(sendEvent).toHaveBeenCalledTimes(2);
@@ -131,6 +138,13 @@ describe('runDailyWarRoomScaler', () => {
       positiveRoiCount: 0,
       negativeRoiCount: 0,
       eventsEmitted: 0,
+      chinhKySummary: {
+        totalBudgetCents: 0,
+        chinhBinhBudgetCents: 0,
+        kyBinhBudgetCents: 0,
+        chinhBinhCount: 0,
+        kyBinhCount: 0,
+      },
     });
     expect(sendEvent).not.toHaveBeenCalled();
   });
@@ -204,6 +218,13 @@ describe('runDailyWarRoomScaler', () => {
       positiveRoiCount: 2,
       negativeRoiCount: 0,
       eventsEmitted: 1,
+      chinhKySummary: {
+        totalBudgetCents: 30_000,
+        chinhBinhBudgetCents: 24_000,
+        kyBinhBudgetCents: 0,
+        chinhBinhCount: 2,
+        kyBinhCount: 0,
+      },
       failedWorkspaces: ['ws_fail'],
       error: 'Failed to emit scaling events for 1 workspace(s)',
     });

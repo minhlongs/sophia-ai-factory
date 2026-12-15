@@ -48,6 +48,7 @@ import {
   socialTelemetryIngestWorker,
   priorRecalibrationWorker,
   flywheelFeedbackDispatcherJob,
+  autonomousCampaignScalingFlow,
 } from "@/forest/inngest/functions/index";
 
 export const GROWTH_INNGEST_FUNCTIONS = [
@@ -94,4 +95,5 @@ export const GROWTH_INNGEST_FUNCTIONS = [
   socialTelemetryIngestWorker,
   priorRecalibrationWorker,
   flywheelFeedbackDispatcherJob,
+  autonomousCampaignScalingFlow,
 ];

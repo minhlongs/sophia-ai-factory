@@ -13,6 +13,10 @@ import { inngest } from '@/seed/inngest/client';
 import type { AutonomousCampaignScalingRequestedEvent } from '@/seed/inngest/events/pipeline-autonomous-events';
 import { logger } from '@/seed/utils/logger-utility';
 import { toError } from '@/seed/utils/to-error';
+import {
+  allocateChinhKyBudget,
+  type ChinhKyCampaignCandidate,
+} from '@/tree/strategy/chinh-ky-allocator';
 
 export const DEFAULT_LOOKBACK_HOURS = 72;
 
@@ -28,6 +32,15 @@ export interface DailyWarRoomScalerDeps {
   readonly lookbackHours?: number;
   readonly workspaceId?: string;
   readonly defaultScalingPermissionGranted?: boolean;
+  readonly dailyBudgetCents?: number;
+}
+
+export interface ChinhKyBudgetSummary {
+  readonly totalBudgetCents: number;
+  readonly chinhBinhBudgetCents: number;
+  readonly kyBinhBudgetCents: number;
+  readonly chinhBinhCount: number;
+  readonly kyBinhCount: number;
 }
 
 export interface DailyWarRoomScalerResult {
@@ -37,6 +50,7 @@ export interface DailyWarRoomScalerResult {
   readonly positiveRoiCount: number;
   readonly negativeRoiCount: number;
   readonly eventsEmitted: number;
+  readonly chinhKySummary?: ChinhKyBudgetSummary;
   readonly failedWorkspaces?: readonly string[];
   readonly error?: string;
 }
@@ -139,6 +153,42 @@ function toEvaluatedMetric(
   };
 }
 
+function buildChinhKySummary(
+  rows: readonly AggregatedRoiRow[],
+  overrideBudgetCents?: number,
+): ChinhKyBudgetSummary {
+  const observedCostCents = rows.reduce(
+    (sum, row) => sum + Math.max(0, Math.round(Number(row.total_cost_cents) || 0)),
+    0,
+  );
+  const totalBudgetCents =
+    typeof overrideBudgetCents === 'number' &&
+    Number.isFinite(overrideBudgetCents) &&
+    overrideBudgetCents > 0
+      ? Math.floor(overrideBudgetCents)
+      : observedCostCents;
+
+  const candidates: ChinhKyCampaignCandidate[] = rows.map((row) => ({
+    campaignId: row.entity_id,
+    contributionCents:
+      Math.round(Number(row.total_revenue_cents) || 0) -
+      Math.max(0, Math.round(Number(row.total_cost_cents) || 0)),
+  }));
+
+  const allocation = allocateChinhKyBudget({
+    totalBudgetCents,
+    campaigns: candidates,
+  });
+
+  return {
+    totalBudgetCents: allocation.totalBudgetCents,
+    chinhBinhBudgetCents: allocation.chinhBinhBudgetCents,
+    kyBinhBudgetCents: allocation.kyBinhBudgetCents,
+    chinhBinhCount: allocation.chinhBinh.length,
+    kyBinhCount: allocation.kyBinh.length,
+  };
+}
+
 export async function runDailyWarRoomScaler(
   deps: DailyWarRoomScalerDeps = {},
 ): Promise<DailyWarRoomScalerResult> {
@@ -196,6 +246,8 @@ export async function runDailyWarRoomScaler(
       }
     }
 
+    const chinhKySummary = buildChinhKySummary(rows, deps.dailyBudgetCents);
+
     logger.info('runDailyWarRoomScaler: cycle completed', {
       workspacesScanned: byWorkspace.size,
       campaignsEvaluated: rows.length,
@@ -203,6 +255,8 @@ export async function runDailyWarRoomScaler(
       negativeRoiCount,
       eventsEmitted,
       failedWorkspaces: failedWorkspaces.length,
+      chinhBinhBudgetCents: chinhKySummary.chinhBinhBudgetCents,
+      kyBinhBudgetCents: chinhKySummary.kyBinhBudgetCents,
     });
 
     return {
@@ -212,6 +266,7 @@ export async function runDailyWarRoomScaler(
       positiveRoiCount,
       negativeRoiCount,
       eventsEmitted,
+      chinhKySummary,
       ...(failedWorkspaces.length > 0
         ? {
             failedWorkspaces,
