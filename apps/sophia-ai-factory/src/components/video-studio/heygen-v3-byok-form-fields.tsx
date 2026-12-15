@@ -63,6 +63,7 @@ export function HeygenStudioFormFields({
           onChange={(e) => onTopicChange(e.target.value)}
           placeholder={copy.topicPlaceholder}
           rows={3}
+          maxLength={500}
           disabled={isBusy}
           className="w-full rounded-xl border border-slate-300 dark:border-white/10 bg-[#F8F9FC] dark:bg-[#1A1B22] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#6366F1]"
         />
@@ -79,6 +80,7 @@ export function HeygenStudioFormFields({
             value={niche}
             onChange={(e) => onNicheChange(e.target.value)}
             placeholder={copy.nichePlaceholder}
+            maxLength={80}
             disabled={isBusy}
             className={INPUT_CLASS}
           />

@@ -48,6 +48,8 @@ describe('loadArbitrageComputeTelemetry', () => {
     const telemetry = await loadArbitrageComputeTelemetry('user-real-123', 'en');
 
     expect(mockBind).toHaveBeenCalledWith('user-real-123');
+    expect(mockBind).toHaveBeenCalledWith('byok:user-real-123');
+    expect(mockPrepare).toHaveBeenCalledWith(expect.stringContaining("key_ref IN ('platform', ?)"));
     expect(telemetry.heygenDispatched).toBe(8);
     expect(telemetry.heygenCapacityPercent).toBe(25);
     expect(telemetry.didDispatched).toBe(4);

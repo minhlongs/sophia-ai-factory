@@ -25,6 +25,7 @@ const BodySchema = z.object({
   scheduledAt: z.number().int().positive().optional(),
   nicheHint: z.string().max(80).optional(),
   maxAffiliateLinks: z.number().int().min(1).max(5).optional(),
+  avatarId: z.string().min(1).max(128).optional(),
 });
 
 export async function POST(req: NextRequest): Promise<NextResponse> {

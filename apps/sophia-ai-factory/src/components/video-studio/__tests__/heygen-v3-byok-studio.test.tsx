@@ -41,6 +41,8 @@ describe('HeygenV3ByokStudio', () => {
 
     expect(screen.getByText('Quick AI Video Studio (HeyGen v3 BYOK)')).toBeTruthy();
     expect(screen.getByText('BASIC')).toBeTruthy();
+    expect(screen.getByLabelText('Video topic').getAttribute('maxlength')).toBe('500');
+    expect(screen.getByLabelText('Niche / Product (optional)').getAttribute('maxlength')).toBe('80');
 
     await waitFor(() => {
       expect(screen.getByRole('option', { name: 'Anna Studio v3' })).toBeTruthy();
@@ -259,5 +261,91 @@ describe('HeygenV3ByokStudio', () => {
       await vi.advanceTimersByTimeAsync(10000);
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('treats HTTP 404/401/403 status poll responses as terminal errors immediately', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fetchMock
+      .mockResolvedValueOnce(makeJsonResponse({ avatars: [{ avatar_id: 'a1', name: 'A1' }] }))
+      .mockResolvedValueOnce(
+        makeJsonResponse({
+          status: 'render_queued',
+          video: { videoId: 'vid-404', heygenJobId: 'hg-404', status: 'processing' },
+        }),
+      )
+      .mockResolvedValueOnce(makeJsonResponse({ error: 'Not found' }, 404));
+
+    render(<HeygenV3ByokStudio locale="en" userTier="BASIC" />);
+    fireEvent.change(screen.getByLabelText('Video topic'), { target: { value: 'Missing job' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Generate MP4 Video' }));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toContain('HTTP 404');
+    });
+
+    // Ensure no further polls are scheduled after terminal 404
+    const callsAfterFailure = fetchMock.mock.calls.length;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15000);
+    });
+    expect(fetchMock.mock.calls.length).toBe(callsAfterFailure);
+  });
+
+  it('stops polling after 5 consecutive transient poll errors and avoids overlapping fetches', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let resolveSlowPoll: ((res: Response) => void) | null = null;
+
+    fetchMock
+      .mockResolvedValueOnce(makeJsonResponse({ avatars: [{ avatar_id: 'a1', name: 'A1' }] }))
+      .mockResolvedValueOnce(
+        makeJsonResponse({
+          status: 'render_queued',
+          video: { videoId: 'vid-slow', heygenJobId: 'hg-slow', status: 'processing' },
+        }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveSlowPoll = resolve;
+          }),
+      )
+      .mockResolvedValue(makeJsonResponse({ error: 'Upstream 502' }, 502));
+
+    render(<HeygenV3ByokStudio locale="en" userTier="BASIC" />);
+    fireEvent.change(screen.getByLabelText('Video topic'), { target: { value: 'Slow poll' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Generate MP4 Video' }));
+    });
+
+    // Trigger first poll (stays pending)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    const callsWhilePending = fetchMock.mock.calls.length;
+    // Advance another 10s while first poll is still in flight -> no overlapping fetch
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10000);
+    });
+    expect(fetchMock.mock.calls.length).toBe(callsWhilePending);
+
+    // Resolve slow poll with 502 (error #1), then 4 more 502s -> error #5 terminates polling
+    await act(async () => {
+      resolveSlowPoll?.(makeJsonResponse({ error: 'Upstream 502' }, 502));
+      await Promise.resolve();
+    });
+    for (let i = 0; i < 4; i += 1) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+    }
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toBeTruthy();
+    });
   });
 });

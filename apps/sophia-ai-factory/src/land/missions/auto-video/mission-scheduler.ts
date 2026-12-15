@@ -82,6 +82,7 @@ export async function submitMissionVideo(
       userId: input.userId,
       script: scriptText,
       title,
+      ...(input.avatarId ? { avatarId: input.avatarId } : {}),
     });
     return {
       videoId: submit.videoId,

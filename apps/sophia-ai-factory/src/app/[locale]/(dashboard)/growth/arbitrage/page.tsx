@@ -86,6 +86,11 @@ export default async function ArbitrageDashboardPage({ params }: PageProps) {
   const cardData = metricsResult.ok
     ? mapMetricsToCardData(metricsResult.value, telemetry)
     : {
+        reachLiftPercentage: 0,
+        computeSavingsUsd: 0,
+        activeHookDivergenceJsd: 0,
+        shadowbanAvoidanceRate: 0,
+        platformMatrix: [],
         computeHud: {
           regimeDescription: telemetry.regimeDescription,
           heygenDispatched: telemetry.heygenDispatched,

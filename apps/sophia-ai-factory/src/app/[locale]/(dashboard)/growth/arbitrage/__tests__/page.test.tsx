@@ -95,6 +95,11 @@ describe('ArbitrageDashboardPage', () => {
     render(el);
 
     expect(mockLoadTelemetry).toHaveBeenCalledWith(null, 'vi');
+    expect(capturedData?.reachLiftPercentage).toBe(0);
+    expect(capturedData?.computeSavingsUsd).toBe(0);
+    expect(capturedData?.activeHookDivergenceJsd).toBe(0);
+    expect(capturedData?.shadowbanAvoidanceRate).toBe(0);
+    expect(capturedData?.platformMatrix).toEqual([]);
     expect(capturedData?.computeHud?.heygenDispatched).toBe(0);
     expect(capturedData?.computeHud?.didDispatched).toBe(0);
     expect(capturedData?.computeHud?.circuitBreakerStatus).toBe('CHƯA CÓ DỮ LIỆU');

@@ -135,8 +135,10 @@ export async function loadArbitrageComputeTelemetry(
       .prepare(
         `SELECT service, state
          FROM circuit_breaker_state
-         WHERE service IN ('heygen', 'd-id', 'did')`,
+         WHERE service IN ('heygen', 'd-id', 'did')
+           AND key_ref IN ('platform', ?)`,
       )
+      .bind(`byok:${userId}`)
       .all<CircuitRow>();
     circuitRows = breakerQuery.results ?? [];
   } catch {
