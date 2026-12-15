@@ -1,0 +1,65 @@
+import React from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+
+let mockLocale = 'en';
+
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+  useLocale: () => mockLocale,
+}));
+
+vi.mock('@/navigation', () => ({
+  Link: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: React.ReactNode;
+    'aria-label'?: string;
+    className?: string;
+  }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+import CampaignsPage from '../campaigns-page';
+import type { Campaign } from '../campaigns-page-types';
+
+const sampleCampaigns: Campaign[] = [
+  {
+    id: 'camp-live-1',
+    title: 'AI Video Review',
+    status: 'live',
+    channel: 'YouTube Search',
+    channels: ['youtube'],
+    thumbnail: null,
+    metrics: { views: '12.4K', revenue: '$847', ctr: '3.2%' },
+    progress: 80,
+    progressLabel: 'Progress',
+    lastPublished: '1h ago',
+    action: 'View',
+    actionLabel: 'viewDetails',
+  },
+];
+
+describe('CampaignsPage WarRoomVerdictBadge integration', () => {
+  it('mounts WarRoomVerdictBadge for each campaign in English locale', () => {
+    mockLocale = 'en';
+    render(<CampaignsPage initialCampaigns={sampleCampaigns} totalCampaigns={1} />);
+
+    expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.getByText('Ready to launch')).toBeTruthy();
+  });
+
+  it('mounts WarRoomVerdictBadge in Vietnamese locale when locale is vi', () => {
+    mockLocale = 'vi';
+    render(<CampaignsPage initialCampaigns={sampleCampaigns} totalCampaigns={1} />);
+
+    expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.getByText('Nên chạy ngay')).toBeTruthy();
+  });
+});

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/stitch';
 import { CampaignCard } from './campaign-card';
@@ -34,6 +34,8 @@ export default function CampaignsPage({
   onPageChange,
 }: CampaignsPageProps) {
   const t = useTranslations('stitch.campaigns');
+  const rawLocale = useLocale();
+  const warRoomLocale = rawLocale === 'en' ? 'en' : 'vi';
   const {
     searchQuery, statusFilter, channelFilter, currentPage, totalCampaigns, filtered,
     totalPages, startItem, endItem, paginationButtons,
@@ -91,7 +93,12 @@ export default function CampaignsPage({
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {filtered.map((campaign) => (
-              <CampaignCard key={campaign.id} campaign={campaign} t={(k) => t(k)} />
+              <CampaignCard
+                key={campaign.id}
+                campaign={campaign}
+                t={(k) => t(k)}
+                locale={warRoomLocale}
+              />
             ))}
           </div>
 

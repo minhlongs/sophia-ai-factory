@@ -13,6 +13,15 @@ import { inngest } from '@/seed/inngest/client';
 import type { AutonomousCampaignScalingRequestedEvent } from '@/seed/inngest/events/pipeline-autonomous-events';
 import { logger } from '@/seed/utils/logger-utility';
 import { toError } from '@/seed/utils/to-error';
+import {
+  buildPerWorkspaceChinhKySummary,
+  groupRowsByWorkspace,
+  toEvaluatedMetric,
+  type AggregatedRoiRow,
+  type ChinhKyBudgetSummary,
+} from './daily-war-room-scaler-helpers';
+
+export type { ChinhKyBudgetSummary };
 
 export const DEFAULT_LOOKBACK_HOURS = 72;
 
@@ -28,6 +37,7 @@ export interface DailyWarRoomScalerDeps {
   readonly lookbackHours?: number;
   readonly workspaceId?: string;
   readonly defaultScalingPermissionGranted?: boolean;
+  readonly dailyBudgetCents?: number;
 }
 
 export interface DailyWarRoomScalerResult {
@@ -37,28 +47,9 @@ export interface DailyWarRoomScalerResult {
   readonly positiveRoiCount: number;
   readonly negativeRoiCount: number;
   readonly eventsEmitted: number;
+  readonly chinhKySummary?: ChinhKyBudgetSummary;
   readonly failedWorkspaces?: readonly string[];
   readonly error?: string;
-}
-
-interface AggregatedRoiRow {
-  readonly workspace_id: string;
-  readonly entity_id: string;
-  readonly total_revenue_cents: number;
-  readonly total_cost_cents: number;
-  readonly record_count: number;
-  readonly first_recorded_at: number;
-  readonly channel: string | null;
-}
-
-type CampaignNiche = 'saas_global' | 'crypto_global' | 'ecommerce_tiktok';
-
-function resolveNiche(channel: string | null): CampaignNiche {
-  if (!channel) return 'saas_global';
-  const normalized = channel.toLowerCase();
-  if (normalized.includes('crypto') || normalized.includes('cex')) return 'crypto_global';
-  if (normalized.includes('tiktok') || normalized.includes('ecom')) return 'ecommerce_tiktok';
-  return 'saas_global';
 }
 
 async function queryCampaignRoiRows(
@@ -103,48 +94,14 @@ async function queryCampaignRoiRows(
   return res.results ?? [];
 }
 
-function groupRowsByWorkspace(rows: readonly AggregatedRoiRow[]): Map<string, AggregatedRoiRow[]> {
-  const grouped = new Map<string, AggregatedRoiRow[]>();
-  for (const row of rows) {
-    const existing = grouped.get(row.workspace_id);
-    if (existing) existing.push(row);
-    else grouped.set(row.workspace_id, [row]);
-  }
-  return grouped;
-}
-
-function toEvaluatedMetric(
-  row: AggregatedRoiRow,
-  nowMs: number,
-  scalingPermissionGranted: boolean,
-): AutonomousCampaignScalingRequestedEvent['data']['evaluatedMetrics'][number] {
-  const revenueCents = Math.round(Number(row.total_revenue_cents) || 0);
-  const costCents = Math.max(0, Math.round(Number(row.total_cost_cents) || 0));
-  const recordCount = Math.max(1, Math.round(Number(row.record_count) || 1));
-  const firstRecordedAt = Number(row.first_recorded_at) || nowMs;
-  const observedWindowHours = Math.max(0, Math.floor((nowMs - firstRecordedAt) / 3_600_000));
-
-  return {
-    campaignId: row.entity_id,
-    hookName: row.entity_id,
-    niche: resolveNiche(row.channel),
-    impressions: recordCount * 100,
-    clicks: recordCount,
-    conversions: revenueCents > 0 ? recordCount : 0,
-    totalEarningsCents: revenueCents,
-    totalCostCents: costCents,
-    observedWindowHours,
-    scalingPermissionGranted,
-    publishedVideosCount: recordCount,
-  };
-}
-
 export async function runDailyWarRoomScaler(
   deps: DailyWarRoomScalerDeps = {},
 ): Promise<DailyWarRoomScalerResult> {
   const nowMs = (deps.nowMs ?? Date.now)();
   const lookbackHours =
-    typeof deps.lookbackHours === 'number' && Number.isFinite(deps.lookbackHours) && deps.lookbackHours > 0
+    typeof deps.lookbackHours === 'number' &&
+    Number.isFinite(deps.lookbackHours) &&
+    deps.lookbackHours > 0
       ? deps.lookbackHours
       : DEFAULT_LOOKBACK_HOURS;
   const cutoffMs = nowMs - lookbackHours * 3_600_000;
@@ -175,7 +132,8 @@ export async function runDailyWarRoomScaler(
 
     for (const [tenantId, workspaceRows] of byWorkspace.entries()) {
       const evaluatedMetrics = workspaceRows.map((row) => {
-        const contribution = (Number(row.total_revenue_cents) || 0) - (Number(row.total_cost_cents) || 0);
+        const contribution =
+          (Number(row.total_revenue_cents) || 0) - (Number(row.total_cost_cents) || 0);
         if (contribution > 0) positiveRoiCount++;
         else negativeRoiCount++;
         return toEvaluatedMetric(row, nowMs, scalingPermissionGranted);
@@ -196,6 +154,8 @@ export async function runDailyWarRoomScaler(
       }
     }
 
+    const chinhKySummary = buildPerWorkspaceChinhKySummary(byWorkspace, deps.dailyBudgetCents);
+
     logger.info('runDailyWarRoomScaler: cycle completed', {
       workspacesScanned: byWorkspace.size,
       campaignsEvaluated: rows.length,
@@ -203,6 +163,8 @@ export async function runDailyWarRoomScaler(
       negativeRoiCount,
       eventsEmitted,
       failedWorkspaces: failedWorkspaces.length,
+      chinhBinhBudgetCents: chinhKySummary.chinhBinhBudgetCents,
+      kyBinhBudgetCents: chinhKySummary.kyBinhBudgetCents,
     });
 
     return {
@@ -212,6 +174,7 @@ export async function runDailyWarRoomScaler(
       positiveRoiCount,
       negativeRoiCount,
       eventsEmitted,
+      chinhKySummary,
       ...(failedWorkspaces.length > 0
         ? {
             failedWorkspaces,

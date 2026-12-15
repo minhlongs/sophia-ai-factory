@@ -97,4 +97,29 @@ describe('CampaignCard', () => {
     expect(screen.getByText('Completed Promo')).toBeTruthy();
     expect(screen.getByText('campaigns.status.done')).toBeTruthy();
   });
+
+  it('renders WarRoomVerdictBadge with GREEN_GO verdict in vi and en locales', () => {
+    const { rerender } = render(<CampaignCard campaign={baseCampaign} t={t} locale="vi" />);
+    expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.getByText('Nên chạy ngay')).toBeTruthy();
+
+    rerender(<CampaignCard campaign={baseCampaign} t={t} locale="en" />);
+    expect(screen.getByText('Ready to launch')).toBeTruthy();
+  });
+
+  it('renders RED_VETO WarRoomVerdictBadge without fake break-even views for draft with no revenue', () => {
+    const draftCampaign: Campaign = {
+      ...baseCampaign,
+      id: 'camp-draft',
+      title: 'Empty Draft',
+      status: 'draft',
+      channel: 'Motivational',
+      channels: [],
+      metrics: { views: '-', revenue: '-', ctr: '-' },
+    };
+
+    render(<CampaignCard campaign={draftCampaign} t={t} locale="en" />);
+    expect(screen.getByText('Pause — not profitable')).toBeTruthy();
+    expect(screen.getByText('Not enough data to estimate break-even views')).toBeTruthy();
+  });
 });

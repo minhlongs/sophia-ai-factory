@@ -9,6 +9,7 @@
     "/api/cron/creative-quality-drift-scan",
     "/api/cron/d1-backup",
     "/api/cron/daily-rollup",
+    "/api/cron/daily-war-room-scaler",
     "/api/cron/distribution-pipeline-scan",
     "/api/cron/dunning-advance",
     "/api/cron/email-drip",

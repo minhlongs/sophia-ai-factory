@@ -21,8 +21,8 @@ interface ScheduledCronPolicy {
 const policy = cronPolicy as ScheduledCronPolicy;
 
 describe('isPublicApiRoute — permitted scheduled cron routes', () => {
-  it('registers 40 cron routes with exactly 7 permitted and 33 blocked', () => {
-    expect(policy.registeredRoutes).toHaveLength(40);
+  it('registers 41 cron routes with exactly 7 permitted and 34 blocked', () => {
+    expect(policy.registeredRoutes).toHaveLength(41);
     expect(policy.permittedRoutes).toHaveLength(7);
 
     const registeredSet = new Set(policy.registeredRoutes);
@@ -33,7 +33,7 @@ describe('isPublicApiRoute — permitted scheduled cron routes', () => {
     const blockedCount = policy.registeredRoutes.filter(
       (route) => !policy.permittedRoutes.includes(route),
     ).length;
-    expect(blockedCount).toBe(33);
+    expect(blockedCount).toBe(34);
   });
 
   it.each(policy.permittedRoutes)(
