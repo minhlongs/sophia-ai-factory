@@ -39,6 +39,8 @@ export interface UploadExecutionInput {
   tiktokPrivacyLevel?: 'PUBLIC_TO_EVERYONE' | 'MUTUAL_FOLLOW_FRIENDS' | 'SELF_ONLY';
   brandOrganicToggle?: boolean;
   brandContentToggle?: boolean;
+  publishMode?: 'direct' | 'inbox_draft';
+  grantedScopes?: readonly string[];
   provenance?: ProvenanceInput;
   retryPolicy?: TransientRetryPolicy;
   /** Injectable for tests; production uses the global fetch. */

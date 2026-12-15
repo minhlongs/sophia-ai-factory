@@ -24,6 +24,8 @@ import {
   evaluatePacingStepDecision,
   evaluateSafetyGuardsDecision,
   executePlatformUploadAdapter,
+  dispatchSocialRelayUpload,
+  hasConfiguredSocialRelay,
   buildPublishedResult,
   computeNextDailyPostCount,
   isPublishJobAlreadyAttempted,
@@ -100,7 +102,8 @@ export async function processSocialDirectPublishJob({
       return { allowed: false, reason };
     }
     const cred = await getCredential(data.userId, data.platform, data.channelId);
-    const guard = evaluateSafetyGuardsDecision(data, cred);
+    const hasSocialRelay = cred ? false : await hasConfiguredSocialRelay(data.userId);
+    const guard = evaluateSafetyGuardsDecision(data, cred, { hasSocialRelay });
     if (!guard.allowed && guard.errorMessage) {
       await updatePublishJobStatus(data.jobId, 'FAILED', { error: guard.errorMessage });
     }
@@ -112,16 +115,21 @@ export async function processSocialDirectPublishJob({
 
   if (!safetyCheck.allowed) return { status: 'ABORTED_SAFETY', jobId: data.jobId, reason: safetyCheck.reason };
 
-  // Step 3: Vault decryption of access token
+  // Step 3: Vault decryption of access token (or BYOK Social Relay mode when native OAuth is absent)
   const vaultToken = await step.run('decrypt-vault-token', async () => {
     const cred = await getCredential(data.userId, data.platform, data.channelId);
-    if (!cred) throw new Error('Missing channel credential during token retrieval');
+    if (!cred) {
+      if (await hasConfiguredSocialRelay(data.userId)) {
+        return { mode: 'social_relay' as const, accessToken: '', expiresAt: null };
+      }
+      throw new Error('Missing channel credential during token retrieval');
+    }
     const tokens = await decryptTokenVault(cred.encryptedTokens, {
       userId: data.userId,
       platform: data.platform,
       channelId: data.channelId,
     });
-    return { accessToken: tokens.accessToken, expiresAt: tokens.expiresAt };
+    return { mode: 'native' as const, accessToken: tokens.accessToken, expiresAt: tokens.expiresAt };
   });
 
   // Step 3b: Check publishing admission before claiming upload ownership, then
@@ -157,7 +165,10 @@ export async function processSocialDirectPublishJob({
       return { deferred: true as const, reason: admission.reason };
     }
     try {
-      const uploaded = await executePlatformUploadAdapter(data, vaultToken.accessToken, approval.compliance);
+      const uploaded =
+        vaultToken.mode === 'social_relay'
+          ? await dispatchSocialRelayUpload(data)
+          : await executePlatformUploadAdapter(data, vaultToken.accessToken, approval.compliance);
       return { deferred: false as const, uploaded };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);

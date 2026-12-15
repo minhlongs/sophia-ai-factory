@@ -1,5 +1,6 @@
 import { getErrorMessage } from '@/seed/utils/to-error';
 import { logger } from '@/seed/utils/logger-utility';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 import type { InlineKeyboardMarkup } from './types';
 import { tryFetchMarkdownV2, postTelegramEndpoint } from './http-transport';
 import {
@@ -13,7 +14,7 @@ export async function setTelegramWebhook() {
     return { ok: false, description: 'Circuit breaker open for telegram' };
   }
   const botToken = process.env.TELEGRAM_BOT_TOKEN;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin();
 
   if (!botToken || !appUrl) {
     return { ok: false, description: 'Missing TELEGRAM_BOT_TOKEN or NEXT_PUBLIC_APP_URL env vars' };

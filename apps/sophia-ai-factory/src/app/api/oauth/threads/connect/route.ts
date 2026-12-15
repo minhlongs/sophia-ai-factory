@@ -6,6 +6,7 @@
 
 import { NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 import { getAuthorizationUrl } from '@/forest/publishing/threads-oauth-client';
 import { logger } from '@/seed/utils/logger-utility';
 
@@ -29,7 +30,8 @@ export async function GET(request: Request): Promise<NextResponse> {
     const user = await getCurrentUserFromHeaders(request.headers);
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    if (!process.env.THREADS_APP_ID || !process.env.NEXT_PUBLIC_APP_URL) {
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin();
+    if (!process.env.THREADS_APP_ID || !appUrl) {
       return NextResponse.json({ error: 'Threads OAuth not configured' }, { status: 503 });
     }
 

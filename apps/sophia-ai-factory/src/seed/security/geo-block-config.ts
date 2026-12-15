@@ -62,8 +62,20 @@ function sanitizeAllowlist(raw: unknown): GeoBlockAllowlistEntry[] {
   return result;
 }
 
-function withSeedMerge(stored: VnGeoBlockStoredConfig): VnGeoBlockEffectiveConfig {
-  const seedAllowlist = parseSeedAllowlist();
+async function resolveSeedAllowlistRaw(): Promise<string | undefined> {
+  if (process.env.VN_IP_ALLOWLIST_SEED) return process.env.VN_IP_ALLOWLIST_SEED;
+  try {
+    const { getCloudflareContext } = await import('@opennextjs/cloudflare');
+    const ctx = await getCloudflareContext({ async: true });
+    const seed = (ctx.env as Record<string, unknown> | undefined)?.VN_IP_ALLOWLIST_SEED;
+    return typeof seed === 'string' && seed.trim() ? seed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function withSeedMerge(stored: VnGeoBlockStoredConfig): Promise<VnGeoBlockEffectiveConfig> {
+  const seedAllowlist = parseSeedAllowlist(await resolveSeedAllowlistRaw());
   const effectiveAllowlist = Array.from(new Set([...stored.allowlist.map((e) => e.cidr), ...seedAllowlist]));
   return { ...stored, seedAllowlist, effectiveAllowlist };
 }

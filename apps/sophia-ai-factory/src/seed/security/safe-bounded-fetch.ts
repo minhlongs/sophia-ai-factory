@@ -3,7 +3,7 @@
  *
  * Enforces:
  * - Public HTTPS URL validation via `assertSafePublicHttpsUrl()`
- * - `redirect: 'error'` (prevents 302 redirect SSRF bypass)
+ * - `fetchRejectRedirects()` (prevents 302 redirect SSRF bypass on Cloudflare Workers)
  * - `AbortSignal.timeout(timeoutMs)` (default 15s)
  * - Pre-buffer `Content-Length` check + streaming `ReadableStream` byte cap
  *   to prevent `workerd` OOM (>128 MB isolate limit).
@@ -11,6 +11,7 @@
  * @module seed/security/safe-bounded-fetch
  */
 
+import { fetchRejectRedirects } from './fetch-reject-redirects';
 import { assertSafePublicHttpsUrl } from './public-url-ssrf-guard';
 
 export const DEFAULT_FETCH_TIMEOUT_MS = 15_000;
@@ -119,8 +120,7 @@ export async function fetchSafeBoundedBlob(
   const remainingAggregateBytes = options.remainingAggregateBytes;
   const timeoutMs = options.timeoutMs ?? DEFAULT_FETCH_TIMEOUT_MS;
 
-  const res = await fetch(url, {
-    redirect: 'error',
+  const res = await fetchRejectRedirects(url, {
     signal: AbortSignal.timeout(timeoutMs),
   });
 

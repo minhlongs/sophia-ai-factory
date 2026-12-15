@@ -5,6 +5,7 @@
  */
 
 import { logger } from '@/seed/utils/logger-utility';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 const X_AUTHORIZE_URL = 'https://twitter.com/i/oauth2/authorize';
 const X_TOKEN_URL = 'https://api.x.com/2/oauth2/token';
@@ -47,7 +48,7 @@ export async function generatePkce(): Promise<{ codeVerifier: string; codeChalle
 
 export function getAuthorizationUrl(state: string, codeChallenge: string): string {
   const clientId = process.env.TWITTER_CLIENT_ID;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin();
   if (!clientId || !appUrl) throw new Error('TWITTER_CLIENT_ID / NEXT_PUBLIC_APP_URL not set');
   const params = new URLSearchParams({
     response_type: 'code',
@@ -68,7 +69,7 @@ function basicAuthHeader(): string {
 }
 
 export async function exchangeCodeForTokens(code: string, codeVerifier: string): Promise<TwitterTokenResponse> {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? '';
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin();
   const res = await fetch(X_TOKEN_URL, {
     method: 'POST',
     headers: {

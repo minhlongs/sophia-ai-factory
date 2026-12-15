@@ -1,7 +1,7 @@
 /**
  * Cloudflare Workers-compatible fetch wrapper that rejects HTTP 3xx redirects.
  *
- * Cloudflare Workers rejects `fetch(..., { redirect: 'error' })` at runtime
+ * Cloudflare Workers rejects the unsupported `error` redirect mode at runtime
  * with `TypeError: Unsupported redirect mode`. This helper enforces
  * `redirect: 'manual'` and explicitly rejects any 3xx response after draining
  * or cancelling its body stream so SSRF redirect chains are blocked safely.

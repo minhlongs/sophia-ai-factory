@@ -31,7 +31,7 @@ export interface PaidPilotPackageSpec {
   readonly priceUsdCents: number;
   readonly guaranteedVideos: number;
   readonly founderSupportSlaMaxMinutesPerMonth: number;
-  readonly paymentProvider: 'payos' | 'nowpayments';
+  readonly paymentProvider: 'nowpayments';
 }
 
 export interface RuntimeDiagnosticsBundle {
@@ -57,7 +57,7 @@ export async function resolveStatusDiagnostics(options: {
     priceUsdCents: PAID_PILOT_14_DAY_PRICE_CENTS,
     guaranteedVideos: PAID_PILOT_14_DAY_GUARANTEED_VIDEOS,
     founderSupportSlaMaxMinutesPerMonth: FOUNDER_SUPPORT_SLA_MAX_MINUTES_PER_MONTH,
-    paymentProvider: 'payos',
+    paymentProvider: 'nowpayments',
   };
 
   const normalizedTier: CanonicalPilotTier = VALID_TIERS.has(options.userTier)
@@ -74,7 +74,7 @@ export async function resolveStatusDiagnostics(options: {
     const readinessRes = await evaluatePilotReadiness({
       customerId: options.userId,
       liveEdgeShortSha: validSha,
-      paymentProvider: 'payos',
+      paymentProvider: 'nowpayments',
       activatedTier: normalizedTier,
       byokEncryptedInD1: true,
       configuredProviders: ['openrouter'],

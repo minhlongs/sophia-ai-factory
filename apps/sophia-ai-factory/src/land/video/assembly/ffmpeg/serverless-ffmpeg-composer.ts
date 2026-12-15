@@ -9,6 +9,7 @@ import { getVideoBucket, tenantScopedKey } from '@/land/video/storage/r2-binding
 import { streamUrlToR2 } from '@/land/video/storage/video-storage-service';
 import { recordCost } from '@/land/video/templates/cost-ledger';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
+import { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
 import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
 import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind';
 import { logger } from '@/seed/utils/logger-utility';
@@ -76,9 +77,8 @@ function extractOutputVideoUrl(payload: FalQueueSubmitResponse): string | null {
 
 async function fetchCompletedFalVideoUrl(responseUrl: string, falApiKey: string): Promise<string> {
   const safeResponseUrl = assertSafeFalQueueUrl(responseUrl);
-  const finalRes = await fetch(safeResponseUrl, {
+  const finalRes = await fetchRejectRedirects(safeResponseUrl, {
     headers: { Authorization: `Key ${falApiKey}` },
-    redirect: 'error',
     signal: AbortSignal.timeout(15_000),
   });
   if (!finalRes.ok) {
@@ -108,9 +108,8 @@ async function pollFalQueueForVideoUrl(
   let responseUrl = assertSafeFalQueueUrl(submitData.response_url);
 
   for (let attempt = 0; attempt < FAL_POLL_MAX_ATTEMPTS; attempt++) {
-    const statusRes = await fetch(statusUrl, {
+    const statusRes = await fetchRejectRedirects(statusUrl, {
       headers: { Authorization: `Key ${falApiKey}` },
-      redirect: 'error',
       signal: AbortSignal.timeout(15_000),
     });
     if (!statusRes.ok) {
@@ -161,7 +160,7 @@ export async function composeServerlessVideo(
       ? resolvePublicMediaUrl(input.audioR2Key, publicBaseUrl)
       : undefined;
 
-    const res = await fetch(FAL_COMPOSE_ENDPOINT, {
+    const res = await fetchRejectRedirects(FAL_COMPOSE_ENDPOINT, {
       method: 'POST',
       headers: {
         Authorization: `Key ${falApiKey}`,
@@ -172,7 +171,6 @@ export async function composeServerlessVideo(
         audio_url: audioUrl,
         watermark: input.watermark?.text,
       }),
-      redirect: 'error',
       signal: AbortSignal.timeout(30_000),
     });
 

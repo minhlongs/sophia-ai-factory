@@ -24,6 +24,7 @@ import {
   recordSuccess,
   shouldAllowRequest,
 } from '@/seed/security/circuit-breaker';
+import { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
 import { classifyError, classifyHttpStatus, FailureKind } from '@/seed/types/failure-kind';
 import { logger } from '@/seed/utils/logger-utility';
 
@@ -107,9 +108,8 @@ export async function sha256Hex(bytes: Uint8Array): Promise<string> {
 
 async function guardedDownload(mediaUrl: string): Promise<Uint8Array> {
   const parsed = assertProviderMediaUrl(mediaUrl);
-  const res = await fetch(parsed.toString(), {
+  const res = await fetchRejectRedirects(parsed.toString(), {
     // Never follow redirects: a redirect target is an unvetted host.
-    redirect: 'error',
     signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
   });
   if (!res.ok) {

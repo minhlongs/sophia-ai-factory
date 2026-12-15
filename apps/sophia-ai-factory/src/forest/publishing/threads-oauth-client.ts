@@ -8,6 +8,7 @@
  */
 
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind';
 import {
   SERVICE_NAME,
@@ -32,7 +33,7 @@ export {
 
 export function getAuthorizationUrl(state: string): string {
   const appId = process.env.THREADS_APP_ID;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin();
   if (!appId || !appUrl) throw new Error('THREADS_APP_ID / NEXT_PUBLIC_APP_URL not set');
   const params = new URLSearchParams({
     client_id: appId,
@@ -50,7 +51,7 @@ export async function exchangeCodeForTokens(code: string): Promise<ThreadsTokenR
   }
   const appId = process.env.THREADS_APP_ID ?? '';
   const appSecret = process.env.THREADS_APP_SECRET ?? '';
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? '';
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin();
 
   try {
     const shortRes = await fetch(THREADS_TOKEN_URL, {

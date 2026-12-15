@@ -88,6 +88,22 @@ export function buildTikTokInitPayload(input: TikTokInitInput) {
   };
 }
 
+export function buildTikTokInboxInitPayload(totalSizeBytes: number, chunkSizeBytes?: number) {
+  const chunkInfo = calculateTikTokChunks(totalSizeBytes, chunkSizeBytes);
+  return {
+    endpoint: 'https://open.tiktokapis.com/v2/post/publish/inbox/video/init/',
+    body: {
+      source_info: {
+        source: 'FILE_UPLOAD' as const,
+        video_size: totalSizeBytes,
+        chunk_size: chunkInfo.chunkSize,
+        total_chunk_count: chunkInfo.totalChunks,
+      },
+    },
+    chunks: chunkInfo.chunks,
+  };
+}
+
 export function buildTikTokStatusPollingRequest(publishId: string) {
   const trimmed = publishId.trim();
   if (!trimmed) {
@@ -112,7 +128,9 @@ export function parseTikTokPublishStatus(response: unknown): {
     ? ((data as Record<string, unknown>).fail_reason as string)
     : undefined;
 
-  if (raw === 'SUCCESS_PUBLISH' || raw === 'PUBLISH_COMPLETE') return { status: 'SUCCESS_PUBLISH', isTerminal: true };
+  if (raw === 'SUCCESS_PUBLISH' || raw === 'PUBLISH_COMPLETE' || raw === 'SEND_TO_USER_INBOX') {
+    return { status: 'SUCCESS_PUBLISH', isTerminal: true };
+  }
   if (raw === 'FAILED') return { status: 'FAILED', isTerminal: true, failReason };
   if (raw === 'PROCESSING_UPLOAD' || raw === 'PROCESSING_DOWNLOAD') return { status: raw, isTerminal: false };
   return { status: 'UNKNOWN', isTerminal: false };

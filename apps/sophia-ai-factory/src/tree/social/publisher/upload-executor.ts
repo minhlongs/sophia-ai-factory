@@ -10,10 +10,12 @@ import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/securit
 import { classifyError, FailureKind } from '@/seed/types/failure-kind';
 import { logger } from '@/seed/utils/logger-utility';
 import { isProvenanceBlockedError } from '@/tree/publishing/synthetic-media-disclosure';
+import { resolveTikTokPublishMode } from '@/tree/publishing/tiktok-chunked-upload';
 import {
   buildYouTubeInitRequest,
   parseTikTokPublishStatus,
   buildTikTokInitPayload,
+  buildTikTokInboxInitPayload,
   buildTikTokStatusPollingRequest,
   buildInstagramContainerInit,
   buildInstagramPublishRequest,
@@ -119,7 +121,17 @@ async function uploadToYouTube(
   return { platformPostId: videoId, publishedUrl: `https://www.youtube.com/shorts/${videoId}` };
 }
 
-async function uploadToTikTok(input: UploadExecutionInput, fetchImpl: typeof fetch): Promise<UploadExecutionResult> {
+async function resolveTikTokInitRequest(
+  input: UploadExecutionInput,
+  fetchImpl: typeof fetch,
+): Promise<{ endpoint: string; body: Record<string, unknown> }> {
+  const publishMode = resolveTikTokPublishMode(input.publishMode, input.grantedScopes);
+  const totalSizeBytes = input.totalSizeBytes ?? 10 * 1024 * 1024;
+  if (publishMode === 'inbox_draft') {
+    const req = buildTikTokInboxInitPayload(totalSizeBytes);
+    return { endpoint: req.endpoint, body: req.body };
+  }
+
   const capabilities = await fetchTikTokCreatorInfo(input.accessToken, fetchImpl, input.tenantId);
   const requestedIntent =
     input.tiktokPrivacyLevel === 'SELF_ONLY'
@@ -143,7 +155,7 @@ async function uploadToTikTok(input: UploadExecutionInput, fetchImpl: typeof fet
 
   const req = buildTikTokInitPayload({
     title: input.title,
-    totalSizeBytes: input.totalSizeBytes ?? 10 * 1024 * 1024,
+    totalSizeBytes,
     privacyLevel: effectivePrivacy,
     disableComment: plan.disableComment,
     disableDuet: plan.disableDuet,
@@ -151,6 +163,11 @@ async function uploadToTikTok(input: UploadExecutionInput, fetchImpl: typeof fet
     ...(typeof input.brandOrganicToggle === 'boolean' ? { brandOrganicToggle: input.brandOrganicToggle } : {}),
     ...(typeof input.brandContentToggle === 'boolean' ? { brandContentToggle: input.brandContentToggle } : {}),
   });
+  return { endpoint: req.endpoint, body: req.body };
+}
+
+async function uploadToTikTok(input: UploadExecutionInput, fetchImpl: typeof fetch): Promise<UploadExecutionResult> {
+  const req = await resolveTikTokInitRequest(input, fetchImpl);
 
   const authHeaders = { Authorization: `Bearer ${input.accessToken}` };
   // Never inline-retry TikTok direct publish init (non-idempotent mutation)

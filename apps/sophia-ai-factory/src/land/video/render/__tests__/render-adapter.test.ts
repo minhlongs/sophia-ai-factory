@@ -100,7 +100,7 @@ describe('heyGenRenderAdapter.downloadBytes', () => {
     vi.stubGlobal('fetch', vi.fn(impl));
   }
 
-  it('downloads allowlisted media and enforces redirect=error', async () => {
+  it('downloads allowlisted media and enforces redirect=manual via fetchRejectRedirects', async () => {
     const body = mp4Bytes();
     let seenInit: RequestInit | undefined;
     stubFetch(async (url: string, init?: RequestInit) => {
@@ -113,7 +113,7 @@ describe('heyGenRenderAdapter.downloadBytes', () => {
     });
     const out = await heyGenRenderAdapter.downloadBytes('https://cdn.heygen.ai/renders/a.mp4');
     expect(out).toEqual(body);
-    expect(seenInit?.redirect).toBe('error');
+    expect(seenInit?.redirect).toBe('manual');
     expect(seenInit?.signal).toBeDefined();
   });
 
