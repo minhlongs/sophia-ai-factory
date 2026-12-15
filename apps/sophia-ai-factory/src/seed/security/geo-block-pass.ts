@@ -99,6 +99,10 @@ function parseTokenParts(token: string): { passId: string; sigHex: string } | nu
   return { passId, sigHex };
 }
 
+export function isGeoBypassTokenSyntaxValid(token: string): boolean {
+  return parseTokenParts(token) !== null;
+}
+
 function isPassActive(pass: GeoBlockPassEntry, nowMs: number): boolean {
   if (pass.revokedAt !== null) return false;
   if (pass.expiresAt === null) return true;

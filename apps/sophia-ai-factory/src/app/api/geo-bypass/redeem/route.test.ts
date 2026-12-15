@@ -79,11 +79,16 @@ describe('GET /api/geo-bypass/redeem', () => {
     expect(resolveSafeNextPath('//evil.com/phish')).toBe('/vi/login');
     expect(resolveSafeNextPath('https://evil.com')).toBe('/vi/login');
     expect(resolveSafeNextPath('/\\evil.com')).toBe('/vi/login');
+    expect(resolveSafeNextPath('/.//evil.com')).toBe('/vi/login');
+    expect(resolveSafeNextPath('/foo/..//evil.com')).toBe('/vi/login');
+    expect(resolveSafeNextPath('/%2e//evil.com')).toBe('/vi/login');
     expect(resolveSafeNextPath('/vi/login\r\nSet-Cookie: a=b')).toBe('/vi/login');
+    expect(resolveSafeNextPath('/vi/login\u0007bell')).toBe('/vi/login');
+    expect(resolveSafeNextPath('/vi/login\u007fdel')).toBe('/vi/login');
     expect(resolveSafeNextPath(null)).toBe('/vi/login');
   });
 
-  it('returns 403 bilingual HTML when token is missing, invalid, or revoked', async () => {
+  it('rejects missing and syntactically malformed tokens before reading D1 config', async () => {
     const missingRes = await GET(new NextRequest('https://sophia.test/api/geo-bypass/redeem'));
     expect(missingRes.status).toBe(403);
     expect(missingRes.headers.get('cache-control')).toBe('no-store');
@@ -100,5 +105,16 @@ describe('GET /api/geo-bypass/redeem', () => {
     expect(badTokenRes.status).toBe(403);
     expect(badTokenRes.headers.get('cache-control')).toBe('no-store');
     expect(await badTokenRes.json()).toMatchObject({ error: 'INVALID_GEO_PASS' });
+    expect(mocks.getVnGeoBlockConfig).not.toHaveBeenCalled();
+
+    // Syntactically valid but unknown/tampered token hits D1 and returns 403
+    const fakeHexRes = await GET(
+      new NextRequest(
+        `https://sophia.test/api/geo-bypass/redeem?token=pass-redeem-1.${'0'.repeat(64)}`,
+        { headers: { accept: 'application/json' } },
+      ),
+    );
+    expect(fakeHexRes.status).toBe(403);
+    expect(mocks.getVnGeoBlockConfig).toHaveBeenCalledTimes(1);
   });
 });

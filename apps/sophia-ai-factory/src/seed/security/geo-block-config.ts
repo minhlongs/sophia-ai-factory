@@ -165,9 +165,9 @@ function parseJsonArray(raw: string | undefined): unknown {
   try { return JSON.parse(raw); } catch { return []; }
 }
 
-async function readFromD1(): Promise<VnGeoBlockStoredConfig | null> {
+async function readFromD1(existingDb?: D1Database): Promise<VnGeoBlockStoredConfig | null> {
   try {
-    const db = await getD1();
+    const db = existingDb ?? (await getD1());
     if (!db) return null;
     const rows = await db
       .prepare('SELECT key, encrypted_value FROM platform_configs WHERE key IN (?, ?, ?, ?)')
@@ -196,11 +196,18 @@ async function readFromD1(): Promise<VnGeoBlockStoredConfig | null> {
 const KV_EXPIRATION_TTL_SECONDS = 300;
 
 async function writeToKvBestEffort(config: VnGeoBlockStoredConfig): Promise<void> {
+  const kv = await resolveKvNamespace();
+  if (!kv) return;
   try {
-    const kv = await resolveKvNamespace();
-    if (kv) await kv.put(GEO_BLOCK_KV_KEY, JSON.stringify(config), { expirationTtl: KV_EXPIRATION_TTL_SECONDS });
+    await kv.put(GEO_BLOCK_KV_KEY, JSON.stringify(config), {
+      expirationTtl: KV_EXPIRATION_TTL_SECONDS,
+    });
   } catch {
-    // Non-fatal: D1 is source of truth
+    try {
+      await kv.delete?.(GEO_BLOCK_KV_KEY);
+    } catch {
+      // Non-fatal: D1 is source of truth
+    }
   }
 }
 
@@ -238,7 +245,7 @@ async function buildUpsertStatement(db: D1Database, key: string, value: string, 
     .bind(key, encrypted, userId ?? null, now);
 }
 
-async function readExistingPassesFromD1(db: D1Database): Promise<GeoBlockPassEntry[]> {
+async function readExistingPassesFromD1(db: D1Database): Promise<GeoBlockPassEntry[] | null> {
   try {
     const row = await db
       .prepare('SELECT encrypted_value FROM platform_configs WHERE key = ?')
@@ -248,7 +255,7 @@ async function readExistingPassesFromD1(db: D1Database): Promise<GeoBlockPassEnt
     const decrypted = await decryptValue(row.encrypted_value);
     return sanitizePasses(parseJsonArray(decrypted));
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -258,10 +265,12 @@ export async function saveVnGeoBlockConfig(
 ): Promise<boolean> {
   const db = await getD1();
   if (!db) return false;
-  const resolvedPasses =
-    config.passes !== undefined
-      ? sanitizePasses(config.passes)
-      : await readExistingPassesFromD1(db);
+  const includePassesWrite = config.passes !== undefined;
+  const resolvedPasses = includePassesWrite
+    ? sanitizePasses(config.passes)
+    : await readExistingPassesFromD1(db);
+  if (resolvedPasses === null) return false;
+
   const sanitized: VnGeoBlockStoredConfig = {
     enabled: Boolean(config.enabled),
     allowlist: sanitizeAllowlist(config.allowlist),
@@ -272,7 +281,9 @@ export async function saveVnGeoBlockConfig(
     buildUpsertStatement(db, GEO_BLOCK_D1_KEYS.enabled, String(sanitized.enabled), userId),
     buildUpsertStatement(db, GEO_BLOCK_D1_KEYS.allowlistJson, JSON.stringify(sanitized.allowlist), userId),
     buildUpsertStatement(db, GEO_BLOCK_D1_KEYS.blockAffiliateRedirects, String(sanitized.blockAffiliateRedirects), userId),
-    buildUpsertStatement(db, GEO_BLOCK_D1_KEYS.passesJson, JSON.stringify(sanitized.passes), userId),
+    ...(includePassesWrite
+      ? [buildUpsertStatement(db, GEO_BLOCK_D1_KEYS.passesJson, JSON.stringify(sanitized.passes), userId)]
+      : []),
   ]);
   await db.batch(statements);
   await writeToKvBestEffort(sanitized);
@@ -284,14 +295,20 @@ export async function saveVnGeoBlockPasses(
   passes: GeoBlockPassEntry[],
   userId?: string,
 ): Promise<boolean> {
-  const current = await getVnGeoBlockConfig({ bypassCache: true });
-  return saveVnGeoBlockConfig(
-    {
-      enabled: current.enabled,
-      allowlist: current.allowlist,
-      blockAffiliateRedirects: current.blockAffiliateRedirects,
-      passes,
-    },
+  const db = await getD1();
+  if (!db) return false;
+  const current = await readFromD1(db);
+  if (current === null) return false;
+
+  const sanitizedPasses = sanitizePasses(passes);
+  const stmt = await buildUpsertStatement(
+    db,
+    GEO_BLOCK_D1_KEYS.passesJson,
+    JSON.stringify(sanitizedPasses),
     userId,
   );
+  await db.batch([stmt]);
+  await writeToKvBestEffort({ ...current, passes: sanitizedPasses });
+  resetVnGeoBlockCache();
+  return true;
 }

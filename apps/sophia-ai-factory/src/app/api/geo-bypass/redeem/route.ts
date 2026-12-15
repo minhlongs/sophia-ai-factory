@@ -3,6 +3,7 @@ import { getVnGeoBlockConfig } from '@/seed/security/geo-block-config';
 import {
   GEO_BYPASS_COOKIE_NAME,
   computePassMaxAgeSeconds,
+  isGeoBypassTokenSyntaxValid,
   verifyGeoBypassToken,
 } from '@/seed/security/geo-block-pass';
 
@@ -34,18 +35,30 @@ const INVALID_PASS_HTML = `<!doctype html>
 </body>
 </html>`;
 
+function hasAsciiControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
 export function resolveSafeNextPath(rawNext: string | null): string {
   if (!rawNext) return DEFAULT_REDIRECT_PATH;
   const trimmed = rawNext.trim();
   if (!trimmed.startsWith('/') || trimmed.startsWith('//')) {
     return DEFAULT_REDIRECT_PATH;
   }
-  if (trimmed.includes('\\') || /[\r\n\0]/.test(trimmed)) {
+  if (trimmed.includes('\\') || hasAsciiControlChar(trimmed)) {
     return DEFAULT_REDIRECT_PATH;
   }
   try {
     const parsed = new URL(trimmed, 'https://sophia.local');
-    if (parsed.origin !== 'https://sophia.local') {
+    if (
+      parsed.origin !== 'https://sophia.local' ||
+      !parsed.pathname.startsWith('/') ||
+      parsed.pathname.startsWith('//')
+    ) {
       return DEFAULT_REDIRECT_PATH;
     }
     return `${parsed.pathname}${parsed.search}${parsed.hash}`;
@@ -77,7 +90,7 @@ function buildInvalidPassResponse(request: NextRequest): NextResponse {
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const token = request.nextUrl.searchParams.get('token')?.trim() ?? '';
-  if (!token) {
+  if (!isGeoBypassTokenSyntaxValid(token)) {
     return buildInvalidPassResponse(request);
   }
 
@@ -88,7 +101,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   const safeNext = resolveSafeNextPath(request.nextUrl.searchParams.get('next'));
-  const redirectUrl = new URL(safeNext, request.url);
+  const requestOrigin = new URL(request.url).origin;
+  const candidateRedirect = new URL(safeNext, request.url);
+  const redirectUrl =
+    candidateRedirect.origin === requestOrigin
+      ? candidateRedirect
+      : new URL(DEFAULT_REDIRECT_PATH, request.url);
+
   const response = NextResponse.redirect(redirectUrl, { status: 302 });
   response.cookies.set(GEO_BYPASS_COOKIE_NAME, token, {
     httpOnly: true,

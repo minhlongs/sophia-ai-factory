@@ -112,10 +112,17 @@ describe('geo-block-config', () => {
 
   it('writes encrypted keys atomically via db.batch, updates KV with expirationTtl 300, and invalidates cache', async () => {
     const stmt = { __stmt: true };
-    const bind = vi.fn().mockReturnValue(stmt);
-    const prepare = vi.fn().mockReturnValue({ bind });
+    const prepare = vi.fn((sql: string) => {
+      if (sql.startsWith('SELECT')) {
+        return {
+          bind: vi.fn().mockReturnValue({
+            first: vi.fn().mockResolvedValue(null),
+          }),
+        };
+      }
+      return { bind: vi.fn().mockReturnValue(stmt) };
+    });
     const batch = vi.fn().mockResolvedValue([
-      { success: true },
       { success: true },
       { success: true },
       { success: true },
@@ -136,7 +143,8 @@ describe('geo-block-config', () => {
 
     expect(ok).toBe(true);
     expect(batch).toHaveBeenCalledTimes(1);
-    expect(batch).toHaveBeenCalledWith([stmt, stmt, stmt, stmt]);
+    // Scoped write: omits passesJson when passes is undefined
+    expect(batch).toHaveBeenCalledWith([stmt, stmt, stmt]);
     expect(kvPut).toHaveBeenCalledWith(
       GEO_BLOCK_KV_KEY,
       JSON.stringify({
@@ -149,7 +157,7 @@ describe('geo-block-config', () => {
     );
   });
 
-  it('preserves existing D1 passes when saveVnGeoBlockConfig omits passes', async () => {
+  it('preserves existing D1 passes without upserting passesJson when saveVnGeoBlockConfig omits passes', async () => {
     const existingPass = {
       id: 'pass-1',
       label: 'Founder mobile',
@@ -183,6 +191,7 @@ describe('geo-block-config', () => {
     });
 
     expect(ok).toBe(true);
+    expect(batch).toHaveBeenCalledWith([stmt, stmt, stmt]);
     expect(kvPut).toHaveBeenCalledWith(
       GEO_BLOCK_KV_KEY,
       JSON.stringify({
@@ -195,7 +204,30 @@ describe('geo-block-config', () => {
     );
   });
 
-  it('saveVnGeoBlockPasses reads current config bypassing cache and atomically updates passes', async () => {
+  it('fails closed in saveVnGeoBlockConfig if reading existing passes from D1 throws', async () => {
+    const prepare = vi.fn(() => ({
+      bind: vi.fn().mockReturnValue({
+        first: vi.fn().mockRejectedValue(new Error('D1 transient timeout')),
+      }),
+    }));
+    const batch = vi.fn();
+    mocks.getD1.mockResolvedValue({ prepare, batch });
+
+    const kvPut = vi.fn();
+    g.KV_KV = { get: vi.fn(), put: kvPut };
+
+    const ok = await saveVnGeoBlockConfig({
+      enabled: true,
+      allowlist: [],
+      blockAffiliateRedirects: false,
+    });
+
+    expect(ok).toBe(false);
+    expect(batch).not.toHaveBeenCalled();
+    expect(kvPut).not.toHaveBeenCalled();
+  });
+
+  it('saveVnGeoBlockPasses reads directly from D1 and upserts ONLY passesJson', async () => {
     const newPass = {
       id: 'pass-2',
       label: 'locnguyen - My Tho',
@@ -232,7 +264,7 @@ describe('geo-block-config', () => {
 
     const ok = await saveVnGeoBlockPasses([newPass], 'admin-1');
     expect(ok).toBe(true);
-    expect(batch).toHaveBeenCalledWith([stmt, stmt, stmt, stmt]);
+    expect(batch).toHaveBeenCalledWith([stmt]);
     expect(kvPut).toHaveBeenLastCalledWith(
       GEO_BLOCK_KV_KEY,
       JSON.stringify({
@@ -243,6 +275,48 @@ describe('geo-block-config', () => {
       }),
       { expirationTtl: 300 },
     );
+  });
+
+  it('fails closed in saveVnGeoBlockPasses when D1 read fails so enabled/allowlist are never overwritten', async () => {
+    const prepare = vi.fn(() => ({
+      bind: vi.fn().mockReturnValue({
+        all: vi.fn().mockRejectedValue(new Error('D1 read error')),
+      }),
+    }));
+    const batch = vi.fn();
+    mocks.getD1.mockResolvedValue({ prepare, batch });
+
+    const kvPut = vi.fn();
+    g.KV_KV = { get: vi.fn(), put: kvPut };
+
+    const ok = await saveVnGeoBlockPasses([], 'admin-1');
+    expect(ok).toBe(false);
+    expect(batch).not.toHaveBeenCalled();
+    expect(kvPut).not.toHaveBeenCalled();
+  });
+
+  it('falls back to kv.delete when kv.put fails so stale revoked passes do not linger', async () => {
+    const stmt = { __stmt: true };
+    const prepare = vi.fn((sql: string) => {
+      if (sql.startsWith('SELECT')) {
+        return {
+          bind: vi.fn().mockReturnValue({
+            all: vi.fn().mockResolvedValue({ results: [] }),
+          }),
+        };
+      }
+      return { bind: vi.fn().mockReturnValue(stmt) };
+    });
+    mocks.getD1.mockResolvedValue({ prepare, batch: vi.fn().mockResolvedValue([]) });
+
+    const kvPut = vi.fn().mockRejectedValue(new Error('KV quota exceeded'));
+    const kvDelete = vi.fn().mockResolvedValue(undefined);
+    g.KV_KV = { get: vi.fn(), put: kvPut, delete: kvDelete };
+
+    const ok = await saveVnGeoBlockPasses([], 'admin-1');
+    expect(ok).toBe(true);
+    expect(kvPut).toHaveBeenCalledTimes(1);
+    expect(kvDelete).toHaveBeenCalledWith(GEO_BLOCK_KV_KEY);
   });
 
   it('returns false when saving if D1 is unavailable', async () => {

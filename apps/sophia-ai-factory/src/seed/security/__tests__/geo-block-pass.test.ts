@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   GEO_BYPASS_COOKIE_NAME,
+  isGeoBypassTokenSyntaxValid,
   signGeoBypassToken,
   verifyGeoBypassToken,
   extractCookieValue,
@@ -106,6 +107,14 @@ describe('geo-block-pass', () => {
   it('rejects invalid passId when signing', async () => {
     await expect(signGeoBypassToken('')).rejects.toThrow('INVALID_GEO_PASS_ID');
     await expect(signGeoBypassToken('bad.id')).rejects.toThrow('INVALID_GEO_PASS_ID');
+  });
+
+  it('validates token syntax before DB/crypto lookup', () => {
+    expect(isGeoBypassTokenSyntaxValid(`pass-1.${'a'.repeat(64)}`)).toBe(true);
+    expect(isGeoBypassTokenSyntaxValid('')).toBe(false);
+    expect(isGeoBypassTokenSyntaxValid('no-dot')).toBe(false);
+    expect(isGeoBypassTokenSyntaxValid('pass-1.short')).toBe(false);
+    expect(isGeoBypassTokenSyntaxValid(`pass-1.${'z'.repeat(64)}`)).toBe(false);
   });
 
   it('extractCookieValue parses cookies safely without regex', () => {
