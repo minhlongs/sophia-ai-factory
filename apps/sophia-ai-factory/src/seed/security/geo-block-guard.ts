@@ -15,6 +15,7 @@ const ALWAYS_BYPASS_EXACT = new Set([
   '/api/health',
   '/api/version',
   '/api/inngest',
+  '/api/payos/ipn',
   '/api/publishing/media',
   '/favicon.ico',
   '/robots.txt',
@@ -53,14 +54,19 @@ const BLOCKED_HTML = `<!doctype html>
 </body>
 </html>`;
 
-function normalizePathname(pathname: string): string {
-  let decoded = pathname;
+function normalizePathname(pathname: string): string | null {
+  let decoded: string;
   try {
     decoded = decodeURIComponent(pathname);
   } catch {
-    decoded = pathname;
+    return null;
   }
-  return decoded.replace(/\/{2,}/g, '/').toLowerCase();
+  const normalized = decoded.replace(/\/{2,}/g, '/').toLowerCase();
+  const segments = normalized.split('/');
+  if (segments.some((seg) => seg === '.' || seg === '..')) {
+    return null;
+  }
+  return normalized;
 }
 
 export function isGeoBlockBypassedPath(
@@ -68,6 +74,7 @@ export function isGeoBlockBypassedPath(
   blockAffiliateRedirects: boolean,
 ): boolean {
   const normalized = normalizePathname(pathname);
+  if (normalized === null) return false;
   if (ALWAYS_BYPASS_EXACT.has(normalized)) return true;
   if (ALWAYS_BYPASS_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return true;
   if (normalized === '/api/cron') return true;
@@ -78,7 +85,7 @@ export function isGeoBlockBypassedPath(
 }
 
 function buildBlockedResponse(pathname: string): NextResponse {
-  const normalized = normalizePathname(pathname);
+  const normalized = normalizePathname(pathname) ?? pathname.toLowerCase();
   const isApi = normalized === '/api' || normalized.startsWith('/api/');
   if (isApi) {
     return NextResponse.json(

@@ -38,10 +38,13 @@ describe('ip-cidr-matcher', () => {
       const mapped = parseIpv6('::ffff:192.168.1.10');
       expect(mapped).not.toBeNull();
       expect(extractIpv4FromMapped(mapped!)).toBe(parseIpv4('192.168.1.10'));
+      expect(parseIpv6('2001:db8::1.2.3.4')).not.toBeNull();
     });
 
-    it('rejects malformed IPv6 addresses', () => {
+    it('rejects malformed IPv6 addresses including IPv4-embedded notation before ::', () => {
       expect(parseIpv6('')).toBeNull();
+      expect(parseIpv6('1.2.3.4::')).toBeNull();
+      expect(parseIpv6('2001:db8:1.2.3.4::1')).toBeNull();
       expect(parseIpv6('2001::db8::1')).toBeNull();
       expect(parseIpv6('2001:db8:1:2:3:4:5:6:7')).toBeNull();
       expect(parseIpv6('2001:db8:zzzz::1')).toBeNull();

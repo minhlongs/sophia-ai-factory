@@ -19,13 +19,15 @@ describe('GeoBlockClient', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubGlobal('fetch', fetchMock);
+    document.cookie = 'csrf-token=test-csrf-token-123; path=/';
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    document.cookie = 'csrf-token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
   });
 
-  it('loads status, auto-whitelists current VN IP on toggle, and validates CIDR form', async () => {
+  it('loads status, sends x-csrf-token and auto-whitelists current VN IP on toggle, and validates CIDR form', async () => {
     fetchMock
       .mockResolvedValueOnce({
         ok: true,
@@ -57,6 +59,10 @@ describe('GeoBlockClient', () => {
     });
 
     const putCall = fetchMock.mock.calls[1];
+    expect(putCall[1].headers).toMatchObject({
+      'Content-Type': 'application/json',
+      'x-csrf-token': 'test-csrf-token-123',
+    });
     const sentBody = JSON.parse(putCall[1].body as string);
     expect(sentBody.enabled).toBe(true);
     expect(sentBody.autoWhitelistCurrentIp).toBe(true);
@@ -110,5 +116,20 @@ describe('GeoBlockClient', () => {
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledTimes(3);
     });
+  });
+
+  it('surfaces detail/error from requireAdminWithRecentAuth step-up errors', async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({
+        error: 'RECENT_AUTH_REQUIRED',
+        detail: 'Please re-authenticate within the last 15 minutes.',
+      }),
+    });
+
+    render(<GeoBlockClient locale="en" />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Please re-authenticate within the last 15 minutes.');
   });
 });

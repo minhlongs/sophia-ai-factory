@@ -96,7 +96,7 @@ describe('geo-block-config', () => {
     expect(cfg.enabled).toBe(true);
     expect(cfg.blockAffiliateRedirects).toBe(true);
     expect(cfg.allowlist).toEqual([{ cidr: '14.161.22.10', label: 'HQ' }]);
-    expect(kvPut).toHaveBeenCalledWith(GEO_BLOCK_KV_KEY, expect.any(String));
+    expect(kvPut).toHaveBeenCalledWith(GEO_BLOCK_KV_KEY, expect.any(String), { expirationTtl: 300 });
   });
 
   it('fails open (enabled: false) when both KV and D1 are unavailable while preserving seed', async () => {
@@ -109,11 +109,12 @@ describe('geo-block-config', () => {
     expect(cfg.effectiveAllowlist).toEqual(['14.161.22.10']);
   });
 
-  it('writes encrypted keys to D1, updates KV, and invalidates cache on save', async () => {
-    const run = vi.fn().mockResolvedValue({ success: true });
-    const bind = vi.fn().mockReturnValue({ run });
+  it('writes encrypted keys atomically via db.batch, updates KV with expirationTtl 300, and invalidates cache', async () => {
+    const stmt = { __stmt: true };
+    const bind = vi.fn().mockReturnValue(stmt);
     const prepare = vi.fn().mockReturnValue({ bind });
-    mocks.getD1.mockResolvedValue({ prepare });
+    const batch = vi.fn().mockResolvedValue([{ success: true }, { success: true }, { success: true }]);
+    mocks.getD1.mockResolvedValue({ prepare, batch });
 
     const kvPut = vi.fn().mockResolvedValue(undefined);
     g.KV_KV = { get: vi.fn(), put: kvPut };
@@ -129,6 +130,8 @@ describe('geo-block-config', () => {
 
     expect(ok).toBe(true);
     expect(prepare).toHaveBeenCalledTimes(3);
+    expect(batch).toHaveBeenCalledTimes(1);
+    expect(batch).toHaveBeenCalledWith([stmt, stmt, stmt]);
     expect(kvPut).toHaveBeenCalledWith(
       GEO_BLOCK_KV_KEY,
       JSON.stringify({
@@ -136,6 +139,7 @@ describe('geo-block-config', () => {
         allowlist: [{ cidr: '14.161.22.0/24', label: 'VN VPN' }],
         blockAffiliateRedirects: false,
       }),
+      { expirationTtl: 300 },
     );
   });
 

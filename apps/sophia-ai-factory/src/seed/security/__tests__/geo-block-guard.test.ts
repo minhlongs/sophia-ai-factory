@@ -90,6 +90,7 @@ describe('geo-block-guard', () => {
       '/api/health',
       '/api/version',
       '/api/inngest',
+      '/api/payos/ipn',
       '/api/cron/daily',
       '/api/webhooks/nowpayments',
       '/api/postback/clickbank',
@@ -124,5 +125,25 @@ describe('geo-block-guard', () => {
       blockAffiliateRedirects: true,
     });
     expect(blockedRes?.status).toBe(403);
+  });
+
+  it('fails closed on path traversal and malformed percent-encoding attempts', async () => {
+    const maliciousPaths = [
+      '/api/webhooks/%2e%2e/campaigns',
+      '/_next/%2e%2e/vi/dashboard',
+      '/api/health/..',
+      '/api/webhooks/%E0%A4%A',
+    ];
+
+    for (const path of maliciousPaths) {
+      expect(isGeoBlockBypassedPath(path, false)).toBe(false);
+    }
+
+    const req = makeRequest('/api/webhooks/%2e%2e/campaigns', {
+      'cf-ipcountry': 'VN',
+      'cf-connecting-ip': '14.161.99.99',
+    });
+    const res = await enforceVnGeoBlock(req, ENABLED_CONFIG);
+    expect(res?.status).toBe(403);
   });
 });

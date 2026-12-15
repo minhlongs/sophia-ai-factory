@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { isValidIpOrCidr } from '@/seed/security/ip-cidr-matcher';
+import { getCsrfHeaders } from '@/seed/security/use-csrf-token';
 import {
   GEO_BLOCK_COPY,
   type GeoBlockApiState,
@@ -29,10 +30,14 @@ export function GeoBlockClient({ locale }: GeoBlockClientProps) {
     setLoadingInitial(true);
     try {
       const res = await fetch('/api/admin/geo-block', { cache: 'no-store' });
-      const data = (await res.json()) as GeoBlockApiState & { message?: string };
+      const data = (await res.json()) as GeoBlockApiState & {
+        message?: string;
+        detail?: string;
+        error?: string;
+      };
       if (!res.ok) {
         setStatus('error');
-        setFeedback(data.message || copy.loadError);
+        setFeedback(data.message || data.detail || data.error || copy.loadError);
         return;
       }
       setState(data);
@@ -59,7 +64,7 @@ export function GeoBlockClient({ locale }: GeoBlockClientProps) {
     try {
       const res = await fetch('/api/admin/geo-block', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
         body: JSON.stringify({
           enabled: nextEnabled,
           allowlist: nextAllowlist,
@@ -67,10 +72,14 @@ export function GeoBlockClient({ locale }: GeoBlockClientProps) {
           autoWhitelistCurrentIp,
         }),
       });
-      const data = (await res.json()) as GeoBlockApiState & { message?: string };
+      const data = (await res.json()) as GeoBlockApiState & {
+        message?: string;
+        detail?: string;
+        error?: string;
+      };
       if (!res.ok) {
         setStatus('error');
-        setFeedback(data.message || copy.saveError);
+        setFeedback(data.message || data.detail || data.error || copy.saveError);
         return;
       }
       setState(data);

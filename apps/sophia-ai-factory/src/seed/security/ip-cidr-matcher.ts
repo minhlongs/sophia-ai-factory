@@ -52,13 +52,13 @@ export function parseIpv4(raw: string): number | null {
   return result;
 }
 
-function expandIpv6Part(segment: string): number[] | null {
+function expandIpv6Part(segment: string, allowIpv4: boolean): number[] | null {
   if (segment === '') return [];
   const tokens = segment.split(':');
   const hextets: number[] = [];
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
-    if (i === tokens.length - 1 && token.includes('.')) {
+    if (allowIpv4 && i === tokens.length - 1 && token.includes('.')) {
       const v4 = parseIpv4(token);
       if (v4 === null) return null;
       hextets.push((v4 >>> 16) & 0xffff, v4 & 0xffff);
@@ -76,7 +76,7 @@ export function parseIpv6(raw: string): bigint | null {
   if (ip.length < 2 || ip.length > 45 || !ip.includes(':')) return null;
   const doubleColonParts = ip.split('::');
   if (doubleColonParts.length > 2) return null;
-  const left = expandIpv6Part(doubleColonParts[0]);
+  const left = expandIpv6Part(doubleColonParts[0], doubleColonParts.length === 1);
   if (left === null) return null;
 
   let groups: number[];
@@ -84,7 +84,7 @@ export function parseIpv6(raw: string): bigint | null {
     if (left.length !== 8) return null;
     groups = left;
   } else {
-    const right = expandIpv6Part(doubleColonParts[1]);
+    const right = expandIpv6Part(doubleColonParts[1], true);
     if (right === null) return null;
     const missing = 8 - (left.length + right.length);
     if (missing < 1) return null;

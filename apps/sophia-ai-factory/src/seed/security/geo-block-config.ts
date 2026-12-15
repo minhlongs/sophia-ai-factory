@@ -124,10 +124,12 @@ async function readFromD1(): Promise<VnGeoBlockStoredConfig | null> {
   }
 }
 
+const KV_EXPIRATION_TTL_SECONDS = 300;
+
 async function writeToKvBestEffort(config: VnGeoBlockStoredConfig): Promise<void> {
   try {
     const kv = await resolveKvNamespace();
-    if (kv) await kv.put(GEO_BLOCK_KV_KEY, JSON.stringify(config));
+    if (kv) await kv.put(GEO_BLOCK_KV_KEY, JSON.stringify(config), { expirationTtl: KV_EXPIRATION_TTL_SECONDS });
   } catch {
     // Non-fatal: D1 is source of truth
   }
@@ -152,10 +154,10 @@ export async function getVnGeoBlockConfig(options?: { bypassCache?: boolean }): 
   return withSeedMerge(DEFAULT_CONFIG);
 }
 
-async function upsertD1Key(db: D1Database, key: string, value: string, userId?: string): Promise<void> {
+async function buildUpsertStatement(db: D1Database, key: string, value: string, userId?: string): Promise<D1PreparedStatement> {
   const encrypted = await encryptValue(value);
   const now = Math.floor(Date.now() / 1000);
-  await db
+  return db
     .prepare(
       `INSERT INTO platform_configs (key, encrypted_value, updated_by, updated_at)
        VALUES (?, ?, ?, ?)
@@ -164,8 +166,7 @@ async function upsertD1Key(db: D1Database, key: string, value: string, userId?: 
          updated_by = excluded.updated_by,
          updated_at = excluded.updated_at`,
     )
-    .bind(key, encrypted, userId ?? null, now)
-    .run();
+    .bind(key, encrypted, userId ?? null, now);
 }
 
 export async function saveVnGeoBlockConfig(config: VnGeoBlockStoredConfig, userId?: string): Promise<boolean> {
@@ -176,9 +177,12 @@ export async function saveVnGeoBlockConfig(config: VnGeoBlockStoredConfig, userI
     allowlist: sanitizeAllowlist(config.allowlist),
     blockAffiliateRedirects: Boolean(config.blockAffiliateRedirects),
   };
-  await upsertD1Key(db, GEO_BLOCK_D1_KEYS.enabled, String(sanitized.enabled), userId);
-  await upsertD1Key(db, GEO_BLOCK_D1_KEYS.allowlistJson, JSON.stringify(sanitized.allowlist), userId);
-  await upsertD1Key(db, GEO_BLOCK_D1_KEYS.blockAffiliateRedirects, String(sanitized.blockAffiliateRedirects), userId);
+  const statements = await Promise.all([
+    buildUpsertStatement(db, GEO_BLOCK_D1_KEYS.enabled, String(sanitized.enabled), userId),
+    buildUpsertStatement(db, GEO_BLOCK_D1_KEYS.allowlistJson, JSON.stringify(sanitized.allowlist), userId),
+    buildUpsertStatement(db, GEO_BLOCK_D1_KEYS.blockAffiliateRedirects, String(sanitized.blockAffiliateRedirects), userId),
+  ]);
+  await db.batch(statements);
   await writeToKvBestEffort(sanitized);
   resetVnGeoBlockCache();
   return true;
