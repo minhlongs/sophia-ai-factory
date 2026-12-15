@@ -59,7 +59,7 @@ describe('platform ops Telegram alert', () => {
     const payload = JSON.parse(String(init?.body));
     expect(payload.chat_id).toBe('-10001');
     expect(payload.parse_mode).toBeUndefined();
-    expect(init?.redirect).toBe('error');
+    expect(init?.redirect).toBe('manual');
     expect(JSON.stringify(payload)).not.toMatch(/attacker|private|token:secret|Slack/);
     expect(payload.text).toContain('/vi/dashboard/admin');
     expect(breaker.recordSuccess).toHaveBeenCalledWith('telegram-ops');

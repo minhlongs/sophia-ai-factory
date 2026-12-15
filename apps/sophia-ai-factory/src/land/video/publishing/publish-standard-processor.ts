@@ -11,6 +11,7 @@ import { fetchChannelForJob, ensureFreshToken, uploadToProvider, pollStatusUntil
 import { assertSafeVideoUrl } from './publish-url-utils';
 import { finalizePublishResult } from './publish-finalize';
 import { revalidateBeforeProviderDispatch } from './publish-pre-dispatch-guard';
+import { tryDispatchViaSocialRelay } from './publish-social-relay-helper';
 
 export interface ProcessStandardProviderArgs {
   db: ReturnType<typeof createServerClient>;
@@ -31,11 +32,77 @@ export interface ProcessStandardProviderArgs {
 }
 
 type DispatchStepOutcome =
-  | { kind: 'dispatched'; externalPostId: string; provider: string }
+  | { kind: 'dispatched'; externalPostId: string; provider: string; viaRelay?: boolean; relayPostUrl?: string }
   | { kind: 'reconciliation_required'; error?: string }
   | { kind: 'retry'; delayMs?: number; error?: string }
   | { kind: 'deferred'; reason: string }
   | { kind: 'stop'; error?: string };
+
+async function resolveNativeChannelAndToken(args: {
+  db: ReturnType<typeof createServerClient>;
+  job: PublishingJob;
+  tenantId: string;
+  now: number;
+  refreshToken?: (channel: PublishingChannel) => Promise<number>;
+}): Promise<{ ok: true; channel: PublishingChannel; accessToken: string } | { ok: false; error: unknown }> {
+  try {
+    const channel = await fetchChannelForJob(args.db, args.job, args.tenantId);
+    const accessToken = await ensureFreshToken(args.db, channel, args.now, args.refreshToken);
+    return { ok: true, channel, accessToken };
+  } catch (error) {
+    return { ok: false, error };
+  }
+}
+
+async function persistProcessingPostId(
+  db: ReturnType<typeof createServerClient>,
+  jobId: string,
+  externalPostId: string,
+): Promise<void> {
+  try {
+    await db
+      .from('publishing_jobs')
+      .update({ status: 'processing', external_post_id: externalPostId })
+      .eq('id', jobId);
+  } catch {
+    // Non-fatal: step return value carries externalPostId to Phase 2 & 3
+  }
+}
+
+async function handleRelayFallback(args: {
+  db: ReturnType<typeof createServerClient>;
+  userId: string;
+  jobId: string;
+  job: PublishingJob;
+  videoUrl: string;
+  now: number;
+  nativeError: unknown;
+}): Promise<DispatchStepOutcome> {
+  const relay = await tryDispatchViaSocialRelay({
+    userId: args.userId,
+    jobId: args.jobId,
+    job: args.job,
+    videoUrl: args.videoUrl,
+  });
+  if (!relay.attempted) {
+    throw args.nativeError;
+  }
+  if (!relay.ok) {
+    await args.db
+      .from('publishing_jobs')
+      .update({ status: 'failed', error: relay.error, finished_at: args.now })
+      .eq('id', args.jobId);
+    return { kind: 'stop', error: relay.error };
+  }
+  await persistProcessingPostId(args.db, args.jobId, relay.externalPostId);
+  return {
+    kind: 'dispatched',
+    externalPostId: relay.externalPostId,
+    provider: args.job.provider,
+    viaRelay: true,
+    ...(relay.postUrl ? { relayPostUrl: relay.postUrl } : {}),
+  };
+}
 
 export async function processStandardProvider(args: ProcessStandardProviderArgs): Promise<ClaimResult> {
   const {
@@ -78,8 +145,19 @@ export async function processStandardProvider(args: ProcessStandardProviderArgs)
       return { kind: 'stop', error: guard.error };
     }
 
-    const channel = await fetchChannelForJob(db, job, tenantId);
-    const accessToken = await ensureFreshToken(db, channel, now, refreshToken);
+    const native = await resolveNativeChannelAndToken({ db, job, tenantId, now, refreshToken });
+    if (!native.ok) {
+      return handleRelayFallback({
+        db,
+        userId,
+        jobId,
+        job: guard.job,
+        videoUrl,
+        now,
+        nativeError: native.error,
+      });
+    }
+    const { channel, accessToken } = native;
     assertSafeVideoUrl(videoUrl);
 
     const uploadResult = await uploadToProvider({
@@ -108,16 +186,7 @@ export async function processStandardProvider(args: ProcessStandardProviderArgs)
       return { kind: 'stop', error: uploadResult.error };
     }
 
-    // Best-effort persist external_post_id immediately after upload succeeds; never throw.
-    try {
-      await db
-        .from('publishing_jobs')
-        .update({ status: 'processing', external_post_id: uploadResult.externalPostId })
-        .eq('id', jobId);
-    } catch {
-      // Non-fatal: step return value carries externalPostId to Phase 2 & 3
-    }
-
+    await persistProcessingPostId(db, jobId, uploadResult.externalPostId);
     return { kind: 'dispatched', externalPostId: uploadResult.externalPostId, provider: channel.provider };
   })) as DispatchStepOutcome;
 
@@ -142,14 +211,16 @@ export async function processStandardProvider(args: ProcessStandardProviderArgs)
     return { skipped: false, jobId, status: 'failed', externalPostId: '', provider: '', error: dispatch.error };
   }
 
-  // Phase 2: Durable polling
-  const finalStatus = await pollStatusUntilFinal({
-    step,
-    tenantId,
-    provider: dispatch.provider,
-    channelId: job.channel_id,
-    externalPostId: dispatch.externalPostId,
-  });
+  // Phase 2: Durable polling (skipped for BYOK Social Relay since relay has no native OAuth channel to poll)
+  const finalStatus = dispatch.viaRelay
+    ? ('live' as const)
+    : await pollStatusUntilFinal({
+        step,
+        tenantId,
+        provider: dispatch.provider,
+        channelId: job.channel_id,
+        externalPostId: dispatch.externalPostId,
+      });
 
   // Phase 3: Durable finalization
   await finalizePublishResult({
@@ -163,6 +234,7 @@ export async function processStandardProvider(args: ProcessStandardProviderArgs)
     finalStatus,
     eventId,
     executionToken,
+    ...(dispatch.relayPostUrl ? { postUrlOverride: dispatch.relayPostUrl } : {}),
   });
 
   if (finalStatus === 'live') {

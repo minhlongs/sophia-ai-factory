@@ -6,6 +6,7 @@
 import { getVideoBucket } from '@/land/video/storage/r2-binding';
 import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
+import { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
 import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
 import { classifyError } from '@/seed/types/failure-kind';
 import { submitCloudconvertJob, pollCloudconvertJob } from './cloudconvert-client';
@@ -52,8 +53,7 @@ async function downloadAndUploadToR2(
   }
 
   try {
-    const fetchRes = await fetch(downloadUrl, {
-      redirect: 'error',
+    const fetchRes = await fetchRejectRedirects(downloadUrl, {
       signal: AbortSignal.timeout(60_000),
     });
     if (!fetchRes.ok) {

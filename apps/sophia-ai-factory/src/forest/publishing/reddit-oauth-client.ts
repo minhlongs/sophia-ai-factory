@@ -5,6 +5,7 @@
  */
 
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind';
 import {
   SERVICE_NAME,
@@ -21,7 +22,7 @@ export const REDDIT_SCOPES = ['identity', 'submit', 'read'];
 
 export function getAuthorizationUrl(state: string): string {
   const clientId = process.env.REDDIT_CLIENT_ID;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin();
   if (!clientId || !appUrl) throw new Error('REDDIT_CLIENT_ID / NEXT_PUBLIC_APP_URL not set');
   const params = new URLSearchParams({
     client_id: clientId,
@@ -35,7 +36,7 @@ export function getAuthorizationUrl(state: string): string {
 }
 
 export async function exchangeCodeForTokens(code: string): Promise<RedditTokenResponse> {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? '';
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin();
   return postRedditTokenRequest(
     new URLSearchParams({
       grant_type: 'authorization_code',

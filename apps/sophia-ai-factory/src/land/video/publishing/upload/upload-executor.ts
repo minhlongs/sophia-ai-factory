@@ -1,6 +1,7 @@
-import { createServerClient } from '@/seed/db/client';
+import { createServerClient, getD1 } from '@/seed/db/client';
 import { decryptToken } from '@/tree/crypto/token-crypto';
 import { isProvenanceBlockedError } from '@/tree/publishing/synthetic-media-disclosure';
+import { parseTikTokScopes } from '@/tree/publishing/tiktok/tiktok-token-manager';
 import type { PublishingChannel } from '@/seed/types';
 import { sanitizeError } from '../publish-url-utils';
 import { buildPublisher } from './publisher-factory';
@@ -54,9 +55,55 @@ type UploadOutcome = {
   error?: string;
 };
 
+function parseStoredTikTokScopes(raw: string): string[] | undefined {
+  try {
+    const parsed = JSON.parse(raw) as {
+      grantedScopes?: unknown;
+      scopes?: unknown;
+      scope?: unknown;
+    };
+    const arr = Array.isArray(parsed.grantedScopes)
+      ? parsed.grantedScopes
+      : Array.isArray(parsed.scopes)
+        ? parsed.scopes
+        : null;
+    if (arr) {
+      const normalized = arr.filter((s): s is string => typeof s === 'string' && s.trim().length > 0);
+      return normalized.length > 0 ? normalized : undefined;
+    }
+    if (typeof parsed.scope === 'string') {
+      const normalized = parseTikTokScopes(parsed.scope);
+      return normalized.length > 0 ? normalized : undefined;
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function loadTikTokGrantedScopes(
+  tenantId: string,
+  channel: Pick<PublishingChannel, 'provider' | 'external_account_id'>,
+): Promise<string[] | undefined> {
+  if (channel.provider !== 'tiktok' || !channel.external_account_id) return undefined;
+  try {
+    const d1 = await getD1();
+    if (!d1 || typeof d1.prepare !== 'function') return undefined;
+    const key = `tiktok_granted_scopes:${tenantId}:${channel.external_account_id}`;
+    const row = await d1
+      .prepare('SELECT encrypted_value FROM platform_configs WHERE key = ? LIMIT 1')
+      .bind(key)
+      .first<{ encrypted_value?: string | null }>();
+    return row?.encrypted_value ? parseStoredTikTokScopes(row.encrypted_value) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function buildProviderUploadMeta(
   args: Pick<UploadToProviderArgs, 'job' | 'compliance' | 'provenance' | 'tenantId'>,
   resolvedOwnerUserId: string | undefined,
+  grantedScopes?: readonly string[],
 ): Parameters<ReturnType<typeof buildPublisher>['upload']>[1] {
   const { job, compliance, provenance, tenantId } = args;
   return {
@@ -75,6 +122,7 @@ function buildProviderUploadMeta(
     ...(typeof compliance?.containsSyntheticMedia === 'boolean'
       ? { containsSyntheticMedia: compliance.containsSyntheticMedia }
       : {}),
+    ...(grantedScopes && grantedScopes.length > 0 ? { grantedScopes } : {}),
     ...(provenance ? { provenance } : {}),
     ownerOrgId: tenantId,
     ...(resolvedOwnerUserId ? { ownerUserId: resolvedOwnerUserId } : {}),
@@ -127,11 +175,12 @@ export async function uploadToProvider(
   }
   const pub = buildPublisher(channel, accessToken);
   const resolvedOwnerUserId = userId && userId !== 'system' ? userId : channel.user_id;
+  const grantedScopes = await loadTikTokGrantedScopes(args.tenantId, channel);
 
   try {
     const externalPostId = await pub.upload(
       videoUrl,
-      buildProviderUploadMeta(args, resolvedOwnerUserId),
+      buildProviderUploadMeta(args, resolvedOwnerUserId, grantedScopes),
     );
     return { externalPostId, shouldRetry: false };
   } catch (uploadErr) {

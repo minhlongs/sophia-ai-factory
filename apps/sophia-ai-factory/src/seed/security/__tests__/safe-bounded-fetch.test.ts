@@ -68,7 +68,7 @@ describe('fetchSafeBoundedBlob (F03/F21 SSRF + redirect + streaming byte cap)', 
     expect(fetchMock).toHaveBeenCalledWith(
       'https://cdn.example.com/a.mp3',
       expect.objectContaining({
-        redirect: 'error',
+        redirect: 'manual',
         signal: expect.any(AbortSignal),
       }),
     );

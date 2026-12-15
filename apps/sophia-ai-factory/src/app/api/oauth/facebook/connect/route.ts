@@ -6,6 +6,7 @@
 
 import { NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 import { logger } from '@/seed/utils/logger-utility';
 
 const FB_DIALOG = 'https://www.facebook.com/v21.0/dialog/oauth';
@@ -32,7 +33,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const appId = process.env.FACEBOOK_APP_ID;
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin();
     if (!appId || !appUrl) {
       return NextResponse.json({ error: 'Facebook OAuth not configured' }, { status: 503 });
     }

@@ -105,8 +105,9 @@ describe('POST /api/setup-wizard/save-credentials', () => {
     expect(mockSetUserCredential).toHaveBeenCalledWith('user-1', 'heygen', 'hg_live_user_key');
     expect(mockRegisterHeyGenWebhook).toHaveBeenCalledWith(
       'hg_live_user_key',
-      'https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/webhooks/heygen',
+      expect.stringMatching(/\/api\/webhooks\/heygen$/),
     );
+    expect(mockRegisterHeyGenWebhook.mock.calls[0]?.[1]).not.toContain('agencyos-openclaw.workers.dev');
   });
 
   it('sanitizes and trims all incoming credentials', async () => {

@@ -127,6 +127,7 @@ export async function finalizePublishResult(args: {
   finalStatus: 'live' | 'failed' | 'timeout';
   eventId?: string;
   executionToken?: string;
+  postUrlOverride?: string;
 }): Promise<void> {
   const {
     step,
@@ -139,6 +140,7 @@ export async function finalizePublishResult(args: {
     finalStatus,
     eventId,
     executionToken,
+    postUrlOverride,
   } = args;
 
   await step.run('publish-finalize', async () => {
@@ -181,7 +183,7 @@ export async function finalizePublishResult(args: {
         channelId,
         externalPostId,
       });
-      postUrl = metricsResult.postUrl;
+      postUrl = postUrlOverride ?? metricsResult.postUrl;
       metricsJson = metricsResult.metricsJson;
     }
 

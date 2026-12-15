@@ -10,6 +10,10 @@ import { storeOauthState } from '@/seed/auth/oauth-state-store';
 import { enforceCommercialFeatureForUser } from '@/seed/config/enforce-commercial-feature-server';
 import { getD1 } from '@/seed/db/client';
 import { getAuthorizationUrl } from '@/land/tiktok/tiktok-oauth-client';
+import {
+  TIKTOK_DEFAULT_SCOPES,
+  TIKTOK_INBOX_UPLOAD_SCOPES,
+} from '@/tree/publishing/tiktok/tiktok-token-manager';
 import { logger } from '@/seed/utils/logger-utility';
 
 export async function GET(request: Request): Promise<NextResponse> {
@@ -30,6 +34,9 @@ export async function GET(request: Request): Promise<NextResponse> {
       return NextResponse.json({ error: 'Database unavailable' }, { status: 500 });
     }
 
+    const mode = new URL(request.url).searchParams.get('mode');
+    const scopes = mode === 'inbox_draft' ? TIKTOK_INBOX_UPLOAD_SCOPES : TIKTOK_DEFAULT_SCOPES;
+
     const { codeVerifier, codeChallenge } = await generatePkcePair();
     const state = await storeOauthState(
       'tiktok',
@@ -37,9 +44,12 @@ export async function GET(request: Request): Promise<NextResponse> {
       { userId: user.id, codeVerifier },
       d1,
     );
-    const authUrl = getAuthorizationUrl(state, codeChallenge);
+    const authUrl = getAuthorizationUrl(state, codeChallenge, scopes);
 
-    logger.info('[oauth/tiktok/connect] Redirecting to TikTok OAuth', { userId: user.id });
+    logger.info('[oauth/tiktok/connect] Redirecting to TikTok OAuth', {
+      userId: user.id,
+      mode: mode === 'inbox_draft' ? 'inbox_draft' : 'direct',
+    });
     return NextResponse.redirect(authUrl);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Internal error';

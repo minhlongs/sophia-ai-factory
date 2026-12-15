@@ -11,11 +11,43 @@ import {
   resolveOauthTenantId,
 } from '@/seed/auth/oauth-callback-helpers';
 import { consumeOauthState } from '@/seed/auth/oauth-state-store';
-import { createServerClient, getD1 } from '@/seed/db/client';
+import { createServerClient, getD1, type D1Database } from '@/seed/db/client';
 import { encryptToken } from '@/tree/crypto/token-crypto';
 import { exchangeCodeForTokens, getUserInfo } from '@/land/tiktok/tiktok-oauth-client';
+import { parseTikTokScopes } from '@/tree/publishing/tiktok/tiktok-token-manager';
 import { logger } from '@/seed/utils/logger-utility';
 import { randomUUID } from 'crypto';
+
+async function persistTikTokGrantedScopes(
+  d1: D1Database,
+  tenantId: string,
+  openId: string,
+  userId: string,
+  scopeStr: string | undefined,
+  now: number,
+): Promise<void> {
+  const grantedScopes = parseTikTokScopes(scopeStr);
+  if (grantedScopes.length === 0 || typeof d1.prepare !== 'function') return;
+  try {
+    const key = `tiktok_granted_scopes:${tenantId}:${openId}`;
+    const payload = JSON.stringify({ scope: scopeStr, grantedScopes, updatedAt: now });
+    await d1
+      .prepare(
+        `INSERT INTO platform_configs (key, encrypted_value, updated_by, updated_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(key) DO UPDATE SET
+           encrypted_value = excluded.encrypted_value,
+           updated_by = excluded.updated_by,
+           updated_at = excluded.updated_at`,
+      )
+      .bind(key, payload, userId, now)
+      .run();
+  } catch (err) {
+    logger.warn('[oauth/tiktok/callback] Failed to persist granted scopes metadata (non-fatal)', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -121,10 +153,13 @@ export async function GET(request: NextRequest) {
     });
   }
 
+  await persistTikTokGrantedScopes(d1, tenantId, userInfo.open_id, user.id, tokens.scope, now);
+
   logger.info('[oauth/tiktok/callback] Channel connected', {
     userId: user.id,
     tenantId,
     openId: userInfo.open_id,
+    grantedScopes: parseTikTokScopes(tokens.scope),
   });
   return NextResponse.redirect(buildOauthDashboardRedirect(request, { connected: 'tiktok' }));
 }

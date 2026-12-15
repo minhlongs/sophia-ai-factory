@@ -6,6 +6,7 @@
 
 import { NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 import { storeOauthState } from '@/seed/auth/oauth-state-store';
 import { getD1 } from '@/seed/db/client';
 import { generatePkce, getAuthorizationUrl } from '@/land/video/publishing/providers/twitter-oauth-client';
@@ -16,7 +17,8 @@ export async function GET(request: Request): Promise<NextResponse> {
     const user = await getCurrentUserFromHeaders(request.headers);
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    if (!process.env.TWITTER_CLIENT_ID || !process.env.NEXT_PUBLIC_APP_URL) {
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin();
+    if (!process.env.TWITTER_CLIENT_ID || !appUrl) {
       return NextResponse.json({ error: 'X OAuth not configured' }, { status: 503 });
     }
 

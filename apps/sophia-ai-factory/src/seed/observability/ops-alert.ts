@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { registerOpsTelemetrySecret } from './telegram-telemetry-filter';
 import { getState, recordFailure, recordSuccess, shouldAllowRequest } from '@/seed/security/circuit-breaker';
+import { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
 import { CircuitState, FailureKind, classifyError, classifyHttpStatus } from '@/seed/types/failure-kind';
 import { getDefaultPublicOrigin } from '@/seed/domain';
 
@@ -103,9 +104,8 @@ export async function sendOpsAlert(alert: OpsAlert): Promise<OpsAlertResult> {
       }, OPS_ALERT_DEADLINE_MS);
     });
     const attempt = async (): Promise<OpsAlertResult> => {
-      const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      const response = await fetchRejectRedirects(`https://api.telegram.org/bot${token}/sendMessage`, {
         method: 'POST',
-        redirect: 'error',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ chat_id: chatId, text: formatOpsAlert(alert),
           link_preview_options: { is_disabled: true } }),

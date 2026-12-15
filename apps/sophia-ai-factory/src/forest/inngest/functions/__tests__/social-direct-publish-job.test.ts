@@ -8,6 +8,8 @@ import * as jobStore from '@/land/social/publish-job-store';
 import * as circuitBreaker from '@/seed/security/circuit-breaker';
 import * as authSession from '@/seed/auth/better-auth-session';
 import * as killSwitchStore from '@/tree/affiliate/kill-switch/kill-switch-store';
+import * as byokKeyStore from '@/tree/byok/user-api-key-store';
+import * as socialRelayAdapter from '@/tree/publishing/social-relay-adapter';
 import {
   dispatchSocialPublishAction,
   listConnectedChannelsAction,
@@ -23,6 +25,16 @@ vi.mock('@/seed/auth/better-auth-session');
 vi.mock('@/tree/affiliate/kill-switch/kill-switch-store', () => ({
   getAffiliateKillSwitchState: vi.fn(),
 }));
+vi.mock('@/tree/byok/user-api-key-store', () => ({
+  lookupUserApiKey: vi.fn().mockResolvedValue({ status: 'NOT_CONFIGURED' }),
+}));
+vi.mock('@/tree/publishing/social-relay-adapter', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/tree/publishing/social-relay-adapter')>();
+  return {
+    ...actual,
+    publishViaSocialRelay: vi.fn(),
+  };
+});
 vi.mock('@/seed/inngest/client', () => ({
   inngest: { send: vi.fn().mockResolvedValue({ ids: ['evt_1'] }), createFunction: vi.fn() },
 }));
@@ -673,5 +685,98 @@ describe('socialDirectPublishJob & Server Actions', () => {
       'FAILED',
       expect.objectContaining({ error: expect.stringContaining('PROVENANCE_BLOCKED') }),
     );
+  });
+
+  it('publishes via BYOK social_relay when BASIC user has social_relay key and NO native OAuth credential', async () => {
+    vi.mocked(credStore.getCredential).mockResolvedValue(null);
+    vi.mocked(byokKeyStore.lookupUserApiKey).mockResolvedValue({
+      status: 'FOUND',
+      key: JSON.stringify({ provider: 'upload_post', apiKey: 'up_basic_key', profileId: 'prof_basic' }),
+    });
+    vi.mocked(socialRelayAdapter.publishViaSocialRelay).mockResolvedValueOnce({
+      success: true,
+      postId: 'relay_yt_777',
+      postUrl: 'https://youtube.com/shorts/relay_yt_777',
+      provider: 'upload_post',
+      platform: 'youtube',
+    });
+
+    const res = await processSocialDirectPublishJob({
+      event: {
+        data: {
+          jobId: 'job_relay_basic',
+          userId: 'basic_user',
+          channelId: 'relay_default',
+          platform: 'YOUTUBE_SHORTS' as const,
+          videoUrl: 'https://cdn.example.com/v.mp4',
+          title: 'Basic Relay Short',
+          description: 'Affiliate #Shorts',
+        },
+      },
+      step: mockStep,
+    });
+
+    expect(res.status).toBe('PUBLISHED');
+    expect((res as { platformPostId: string }).platformPostId).toBe('relay_yt_777');
+    expect((res as { publishedUrl: string }).publishedUrl).toBe('https://youtube.com/shorts/relay_yt_777');
+    expect(vault.decryptTokenVault).not.toHaveBeenCalled();
+    expect(socialRelayAdapter.publishViaSocialRelay).toHaveBeenCalledWith(
+      expect.objectContaining({
+        platform: 'youtube',
+        videoUrl: 'https://cdn.example.com/v.mp4',
+      }),
+    );
+  });
+
+  it('aborts with CREDENTIAL_NOT_FOUND when both native OAuth and social_relay are absent', async () => {
+    vi.mocked(credStore.getCredential).mockResolvedValue(null);
+    vi.mocked(byokKeyStore.lookupUserApiKey).mockResolvedValue({ status: 'NOT_CONFIGURED' });
+
+    const res = await processSocialDirectPublishJob({
+      event: {
+        data: {
+          jobId: 'job_no_creds',
+          userId: 'user_no_creds',
+          channelId: 'chan_missing',
+          platform: 'YOUTUBE_SHORTS' as const,
+          videoUrl: 'https://cdn.example.com/v.mp4',
+          title: 'Missing Creds',
+          description: 'Missing Creds',
+        },
+      },
+      step: mockStep,
+    });
+
+    expect(res.status).toBe('ABORTED_SAFETY');
+    expect((res as { reason: string }).reason).toBe('CREDENTIAL_NOT_FOUND');
+  });
+
+  it('forwards TikTok inbox_draft publishMode cleanly without calling creator_info', async () => {
+    fixtureFetch
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ data: { publish_id: 'tt_inbox_job_1' } }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ data: { status: 'SEND_TO_USER_INBOX' } }) });
+    vi.stubGlobal('fetch', fixtureFetch as unknown as typeof fetch);
+
+    const res = await processSocialDirectPublishJob({
+      event: {
+        data: {
+          jobId: 'job_tt_inbox_1',
+          userId: 'user_1',
+          channelId: 'chan_tt_1',
+          platform: 'TIKTOK_V2' as const,
+          videoUrl: 'https://cdn.example.com/v.mp4',
+          title: 'Inbox Draft Short',
+          description: 'Draft caption',
+          publishMode: 'inbox_draft' as const,
+          grantedScopes: ['user.info.basic', 'video.upload'],
+        },
+      },
+      step: mockStep,
+    });
+
+    expect(res.status).toBe('PUBLISHED');
+    expect((res as { platformPostId: string }).platformPostId).toBe('tt_inbox_job_1');
+    expect(fixtureFetch).toHaveBeenCalledTimes(2);
+    expect(String(fixtureFetch.mock.calls[0]?.[0])).toContain('/post/publish/inbox/video/init/');
   });
 });

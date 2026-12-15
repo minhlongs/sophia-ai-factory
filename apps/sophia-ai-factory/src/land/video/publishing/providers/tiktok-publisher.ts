@@ -8,7 +8,10 @@ import { NonRetriableError } from 'inngest';
 import type { Publisher, PublishMeta, PublishStatus, MetricsJson } from './publisher-interface';
 import { publishVideo, checkPublishStatus } from '@/land/tiktok/tiktok-oauth-client';
 import { isCanonicalPrivateR2Uri } from '../private-media-resolver';
-import { uploadVideoChunkedToTikTok } from '@/tree/publishing/tiktok-chunked-upload';
+import {
+  resolveTikTokPublishMode,
+  uploadVideoChunkedToTikTok,
+} from '@/tree/publishing/tiktok-chunked-upload';
 import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyError } from '@/seed/types/failure-kind';
@@ -38,8 +41,9 @@ export class TikTokPublisher implements Publisher {
   constructor(private readonly accessToken: string) {}
 
   private async dispatchUpload(videoUrl: string, title: string, meta: PublishMeta): Promise<string> {
-    if (videoUrl.startsWith('r2://')) {
-      if (!isCanonicalPrivateR2Uri(videoUrl)) {
+    const publishMode = resolveTikTokPublishMode(meta.publishMode, meta.grantedScopes);
+    if (videoUrl.startsWith('r2://') || publishMode === 'inbox_draft') {
+      if (videoUrl.startsWith('r2://') && !isCanonicalPrivateR2Uri(videoUrl)) {
         throw new NonRetriableError('INVALID_PRIVATE_MEDIA_URI: non-canonical r2:// URI');
       }
       const ownedMeta = meta as PublishMeta & { ownerUserId?: string; ownerOrgId?: string };
@@ -48,7 +52,9 @@ export class TikTokPublisher implements Publisher {
         videoUrl,
         ownerUserId: ownedMeta.ownerUserId,
         ownerOrgId: ownedMeta.ownerOrgId,
-        postInfo: buildTikTokPostInfo(title, meta),
+        publishMode,
+        ...(meta.grantedScopes ? { grantedScopes: meta.grantedScopes } : {}),
+        ...(publishMode === 'direct' ? { postInfo: buildTikTokPostInfo(title, meta) } : {}),
       });
       return result.publishId;
     }
@@ -91,7 +97,10 @@ export class TikTokPublisher implements Publisher {
       const result = await checkPublishStatus(this.accessToken, externalPostId);
       const s = result.status.toUpperCase();
 
-      if (s === 'PUBLISH_COMPLETE' || s === 'SUCCESS') return 'live';
+      if (s === 'PUBLISH_COMPLETE' || s === 'SUCCESS' || s === 'SEND_TO_USER_INBOX') {
+        recordSuccess('tiktok');
+        return 'live';
+      }
       if (s === 'FAILED' || s === 'ERROR') return 'failed';
       recordSuccess('tiktok');
       return 'processing';

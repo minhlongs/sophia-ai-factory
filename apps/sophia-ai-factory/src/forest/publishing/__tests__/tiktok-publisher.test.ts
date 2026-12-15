@@ -141,10 +141,56 @@ describe('TikTokPublisher', () => {
       );
     });
 
+    it('routes inbox_draft publishMode through uploadVideoChunkedToTikTok without post_info', async () => {
+      const videoBytes = new Uint8Array([9, 8, 7, 6]);
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(
+          new Response(videoBytes, {
+            status: 200,
+            headers: { 'content-type': 'video/mp4', 'content-length': '4' },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              data: { publish_id: 'tt_inbox_pub_1', upload_url: 'https://upload.tiktok.com/inbox-chunk' },
+              error: { code: 'ok' },
+            }),
+            { status: 200 },
+          ),
+        )
+        .mockResolvedValueOnce(new Response(null, { status: 201 }));
+
+      const publisher = new TikTokPublisher('access_tok');
+      const id = await publisher.upload('https://cdn.example.com/clip.mp4', {
+        caption: 'draft clip',
+        hashtags: ['#ad'],
+        publishMode: 'inbox_draft',
+        grantedScopes: ['user.info.basic', 'video.upload'],
+      });
+
+      expect(id).toBe('tt_inbox_pub_1');
+      expect(tiktokMocks.publishVideo).not.toHaveBeenCalled();
+      expect(fetchSpy).toHaveBeenCalledTimes(3);
+      const initUrl = String(fetchSpy.mock.calls[1]?.[0]);
+      const initBody = JSON.parse(String((fetchSpy.mock.calls[1]?.[1] as RequestInit)?.body));
+      expect(initUrl).toContain('/post/publish/inbox/video/init/');
+      expect(initBody.post_info).toBeUndefined();
+      expect(initBody.source_info.source).toBe('FILE_UPLOAD');
+    });
+
     it('pollStatus maps PUBLISH_COMPLETE → live', async () => {
       tiktokMocks.checkPublishStatus.mockResolvedValueOnce({ status: 'PUBLISH_COMPLETE' });
       const publisher = new TikTokPublisher('tok');
       const s = await publisher.pollStatus('pk_123');
+      expect(s).toBe('live');
+    });
+
+    it('pollStatus maps SEND_TO_USER_INBOX → live', async () => {
+      tiktokMocks.checkPublishStatus.mockResolvedValueOnce({ status: 'SEND_TO_USER_INBOX' });
+      const publisher = new TikTokPublisher('tok');
+      const s = await publisher.pollStatus('pk_inbox_123');
       expect(s).toBe('live');
     });
 

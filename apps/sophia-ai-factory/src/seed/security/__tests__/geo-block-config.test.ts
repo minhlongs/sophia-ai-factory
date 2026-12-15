@@ -152,4 +152,19 @@ describe('geo-block-config', () => {
     });
     expect(ok).toBe(false);
   });
+
+  it('reads VN_IP_ALLOWLIST_SEED from Cloudflare ctx.env when process.env.VN_IP_ALLOWLIST_SEED is absent', async () => {
+    delete process.env.VN_IP_ALLOWLIST_SEED;
+    mocks.getD1.mockResolvedValue(null);
+    vi.doMock('@opennextjs/cloudflare', () => ({
+      getCloudflareContext: vi.fn().mockResolvedValue({
+        env: { VN_IP_ALLOWLIST_SEED: '14.161.99.5, 203.113.10.0/24' },
+      }),
+    }));
+
+    const cfg = await getVnGeoBlockConfig({ bypassCache: true });
+    expect(cfg.seedAllowlist).toEqual(['14.161.99.5', '203.113.10.0/24']);
+    expect(cfg.effectiveAllowlist).toEqual(['14.161.99.5', '203.113.10.0/24']);
+    vi.doUnmock('@opennextjs/cloudflare');
+  });
 });

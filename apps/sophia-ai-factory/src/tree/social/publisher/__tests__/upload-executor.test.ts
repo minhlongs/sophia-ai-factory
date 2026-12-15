@@ -278,6 +278,44 @@ describe('upload-executor (labelled fixtures)', () => {
       expect(circuitBreaker.recordSuccess).not.toHaveBeenCalledWith('social_upload:TIKTOK_V2');
     });
 
+    it('skips creator_info and uses inbox/video/init when publishMode is inbox_draft', async () => {
+      const fetchImpl = vi
+        .fn()
+        .mockResolvedValueOnce(fixtureResponse({ data: { publish_id: 'tt_inbox_888' } }))
+        .mockResolvedValueOnce(fixtureResponse({ data: { status: 'SEND_TO_USER_INBOX' } }));
+
+      const result = await executePlatformUpload({
+        ...ttInput,
+        publishMode: 'inbox_draft',
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      });
+
+      expect(result.platformPostId).toBe('tt_inbox_888');
+      expect(fetchImpl).toHaveBeenCalledTimes(2);
+      const initUrl = String((fetchImpl.mock.calls[0] as unknown[])[0]);
+      const initBody = JSON.parse(String(((fetchImpl.mock.calls[0] as unknown[])[1] as RequestInit).body));
+      expect(initUrl).toBe('https://open.tiktokapis.com/v2/post/publish/inbox/video/init/');
+      expect(initBody.post_info).toBeUndefined();
+      expect(initBody.source_info.source).toBe('FILE_UPLOAD');
+    });
+
+    it('auto-selects inbox_draft when grantedScopes only contains video.upload', async () => {
+      const fetchImpl = vi
+        .fn()
+        .mockResolvedValueOnce(fixtureResponse({ data: { publish_id: 'tt_inbox_scope_1' } }))
+        .mockResolvedValueOnce(fixtureResponse({ data: { status: 'SEND_TO_USER_INBOX' } }));
+
+      const result = await executePlatformUpload({
+        ...ttInput,
+        grantedScopes: ['user.info.basic', 'video.upload'],
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      });
+
+      expect(result.platformPostId).toBe('tt_inbox_scope_1');
+      expect(fetchImpl).toHaveBeenCalledTimes(2);
+      expect(String((fetchImpl.mock.calls[0] as unknown[])[0])).toContain('/post/publish/inbox/video/init/');
+    });
+
     it('throws when the init response carries no publish_id', async () => {
       const fetchImpl = ttFetch(fixtureResponse({ data: {} }));
 
