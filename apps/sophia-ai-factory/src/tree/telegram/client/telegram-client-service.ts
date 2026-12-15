@@ -9,12 +9,115 @@ import {
   recordTelegramFailure,
 } from './rate-limiter';
 
+interface TelegramEnv {
+  TELEGRAM_BOT_TOKEN?: string;
+  TELEGRAM_WEBHOOK_SECRET?: string;
+  NEXT_PUBLIC_APP_URL?: string;
+}
+
+async function resolveTelegramEnv(): Promise<TelegramEnv> {
+  let cfEnv: TelegramEnv = {};
+  try {
+    const mod = await import('@opennextjs/cloudflare');
+    const ctx = await mod.getCloudflareContext({ async: true });
+    cfEnv = (ctx?.env ?? {}) as TelegramEnv;
+  } catch {
+    // Local / unit test runtime without Cloudflare context
+  }
+  return {
+    TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || cfEnv.TELEGRAM_BOT_TOKEN,
+    TELEGRAM_WEBHOOK_SECRET: process.env.TELEGRAM_WEBHOOK_SECRET || cfEnv.TELEGRAM_WEBHOOK_SECRET,
+    NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL || cfEnv.NEXT_PUBLIC_APP_URL,
+  };
+}
+
+function buildExpectedWebhookUrl(appUrlOverride?: string): string {
+  const base = (appUrlOverride || getDefaultPublicOrigin()).replace(/\/+$/, '');
+  return `${base}/api/webhooks/telegram`;
+}
+
+export async function getExpectedTelegramWebhookUrl(): Promise<string> {
+  const env = await resolveTelegramEnv();
+  return buildExpectedWebhookUrl(env.NEXT_PUBLIC_APP_URL);
+}
+
+export interface TelegramWebhookInfoResult {
+  ok: boolean;
+  currentUrl: string;
+  expectedUrl: string;
+  inSync: boolean;
+  pendingUpdateCount: number;
+  lastErrorMessage?: string;
+  description?: string;
+}
+
+export async function getTelegramWebhookInfo(): Promise<TelegramWebhookInfoResult> {
+  const env = await resolveTelegramEnv();
+  const expectedUrl = buildExpectedWebhookUrl(env.NEXT_PUBLIC_APP_URL);
+  const botToken = env.TELEGRAM_BOT_TOKEN;
+
+  if (!botToken) {
+    return {
+      ok: false,
+      currentUrl: '',
+      expectedUrl,
+      inSync: false,
+      pendingUpdateCount: 0,
+      description: 'Missing TELEGRAM_BOT_TOKEN env var',
+    };
+  }
+
+  try {
+    const response = await postTelegramEndpoint('getWebhookInfo', botToken, {});
+    if (!response.ok) {
+      const errorBody = await response.text();
+      return {
+        ok: false,
+        currentUrl: '',
+        expectedUrl,
+        inSync: false,
+        pendingUpdateCount: 0,
+        description: `Telegram API ${response.status}: ${errorBody}`,
+      };
+    }
+    const payload = (await response.json()) as {
+      ok?: boolean;
+      description?: string;
+      result?: {
+        url?: string;
+        pending_update_count?: number;
+        last_error_message?: string;
+      };
+    };
+    const currentUrl = payload.result?.url ?? '';
+    return {
+      ok: Boolean(payload.ok),
+      currentUrl,
+      expectedUrl,
+      inSync: currentUrl === expectedUrl,
+      pendingUpdateCount: payload.result?.pending_update_count ?? 0,
+      lastErrorMessage: payload.result?.last_error_message,
+      description: payload.description,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      currentUrl: '',
+      expectedUrl,
+      inSync: false,
+      pendingUpdateCount: 0,
+      description: `Network error: ${getErrorMessage(err)}`,
+    };
+  }
+}
+
 export async function setTelegramWebhook() {
   if (!canDispatchTelegram()) {
     return { ok: false, description: 'Circuit breaker open for telegram' };
   }
-  const botToken = process.env.TELEGRAM_BOT_TOKEN;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin();
+  const env = await resolveTelegramEnv();
+  const botToken = env.TELEGRAM_BOT_TOKEN;
+  const appUrl = (env.NEXT_PUBLIC_APP_URL || getDefaultPublicOrigin()).replace(/\/+$/, '');
 
   if (!botToken || !appUrl) {
     return { ok: false, description: 'Missing TELEGRAM_BOT_TOKEN or NEXT_PUBLIC_APP_URL env vars' };
@@ -25,7 +128,7 @@ export async function setTelegramWebhook() {
   try {
     const response = await postTelegramEndpoint('setWebhook', botToken, {
       url: webhookUrl,
-      secret_token: process.env.TELEGRAM_WEBHOOK_SECRET,
+      secret_token: env.TELEGRAM_WEBHOOK_SECRET,
     });
 
     if (!response.ok) {
