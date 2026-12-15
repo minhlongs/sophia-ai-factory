@@ -418,7 +418,11 @@ describe('processStandardProvider (3-phase durable steps)', () => {
     expect(mockPollStatusUntilFinal).not.toHaveBeenCalled();
     expect(updates).toEqual([{ status: 'processing', external_post_id: 'relay_post_42' }]);
     expect(mockFinalizePublishResult).toHaveBeenCalledWith(
-      expect.objectContaining({ externalPostId: 'relay_post_42', finalStatus: 'live' }),
+      expect.objectContaining({
+        externalPostId: 'relay_post_42',
+        finalStatus: 'live',
+        postUrlOverride: 'https://youtube.com/shorts/relay_post_42',
+      }),
     );
   });
 

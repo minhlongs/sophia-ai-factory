@@ -187,6 +187,13 @@ describe('TikTokPublisher', () => {
       expect(s).toBe('live');
     });
 
+    it('pollStatus maps SEND_TO_USER_INBOX → live', async () => {
+      tiktokMocks.checkPublishStatus.mockResolvedValueOnce({ status: 'SEND_TO_USER_INBOX' });
+      const publisher = new TikTokPublisher('tok');
+      const s = await publisher.pollStatus('pk_inbox_123');
+      expect(s).toBe('live');
+    });
+
     it('pollStatus maps FAILED → failed', async () => {
       tiktokMocks.checkPublishStatus.mockResolvedValueOnce({ status: 'FAILED' });
       const publisher = new TikTokPublisher('tok');

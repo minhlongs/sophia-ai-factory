@@ -32,7 +32,7 @@ export interface ProcessStandardProviderArgs {
 }
 
 type DispatchStepOutcome =
-  | { kind: 'dispatched'; externalPostId: string; provider: string; viaRelay?: boolean }
+  | { kind: 'dispatched'; externalPostId: string; provider: string; viaRelay?: boolean; relayPostUrl?: string }
   | { kind: 'reconciliation_required'; error?: string }
   | { kind: 'retry'; delayMs?: number; error?: string }
   | { kind: 'deferred'; reason: string }
@@ -100,6 +100,7 @@ async function handleRelayFallback(args: {
     externalPostId: relay.externalPostId,
     provider: args.job.provider,
     viaRelay: true,
+    ...(relay.postUrl ? { relayPostUrl: relay.postUrl } : {}),
   };
 }
 
@@ -233,6 +234,7 @@ export async function processStandardProvider(args: ProcessStandardProviderArgs)
     finalStatus,
     eventId,
     executionToken,
+    ...(dispatch.relayPostUrl ? { postUrlOverride: dispatch.relayPostUrl } : {}),
   });
 
   if (finalStatus === 'live') {

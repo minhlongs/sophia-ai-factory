@@ -97,7 +97,10 @@ export class TikTokPublisher implements Publisher {
       const result = await checkPublishStatus(this.accessToken, externalPostId);
       const s = result.status.toUpperCase();
 
-      if (s === 'PUBLISH_COMPLETE' || s === 'SUCCESS') return 'live';
+      if (s === 'PUBLISH_COMPLETE' || s === 'SUCCESS' || s === 'SEND_TO_USER_INBOX') {
+        recordSuccess('tiktok');
+        return 'live';
+      }
       if (s === 'FAILED' || s === 'ERROR') return 'failed';
       recordSuccess('tiktok');
       return 'processing';

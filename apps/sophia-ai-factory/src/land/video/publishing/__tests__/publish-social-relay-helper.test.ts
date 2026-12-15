@@ -20,6 +20,7 @@ import {
   isSocialRelayPlatform,
   tryDispatchViaSocialRelay,
 } from '../publish-social-relay-helper';
+import { finalizePublishResult } from '../publish-finalize';
 
 function makeJob(overrides: Partial<PublishingJob> = {}): PublishingJob {
   return {
@@ -150,5 +151,42 @@ describe('publish-social-relay-helper', () => {
       ok: false,
       error: 'Social relay (late) failed: HTTP 502',
     });
+  });
+
+  it('finalizePublishResult preserves postUrlOverride in publishing_results.post_url', async () => {
+    const upsert = vi.fn().mockResolvedValue({ error: null });
+    const single = vi.fn().mockResolvedValue({ data: null, error: null });
+    const eqChain = { eq: vi.fn(), single };
+    eqChain.eq.mockReturnValue(eqChain);
+    const db = {
+      from: vi.fn((table: string) => {
+        if (table === 'publishing_results') return { upsert };
+        if (table === 'publishing_channels') return { select: vi.fn().mockReturnValue(eqChain) };
+        return { update: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) }) };
+      }),
+    };
+    const step = {
+      run: vi.fn(async (_name: string, fn: () => Promise<unknown>) => fn()),
+      sleep: vi.fn(async () => {}),
+    };
+
+    await finalizePublishResult({
+      step,
+      db: db as never,
+      jobId: 'job_relay_fin',
+      tenantId: 'tenant_1',
+      provider: 'youtube',
+      externalPostId: 'relay_post_99',
+      finalStatus: 'live',
+      postUrlOverride: 'https://relay.example.com/posts/relay_post_99',
+    });
+
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        publishing_job_id: 'job_relay_fin',
+        channel_post_id: 'relay_post_99',
+        post_url: 'https://relay.example.com/posts/relay_post_99',
+      }),
+    );
   });
 });
