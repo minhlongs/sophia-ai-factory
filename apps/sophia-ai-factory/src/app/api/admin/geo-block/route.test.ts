@@ -3,14 +3,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { GET, PUT } from './route';
 
 const mocks = vi.hoisted(() => ({
-  requireAdminWithRecentAuth: vi.fn(),
+  requireAdmin: vi.fn(),
   getVnGeoBlockConfig: vi.fn(),
   saveVnGeoBlockConfig: vi.fn(),
   parseSeedAllowlist: vi.fn(),
 }));
 
 vi.mock('@/seed/auth/require-admin', () => ({
-  requireAdminWithRecentAuth: mocks.requireAdminWithRecentAuth,
+  requireAdmin: mocks.requireAdmin,
 }));
 
 vi.mock('@/seed/security/geo-block-config', () => ({
@@ -30,13 +30,13 @@ function makeReq(method: 'GET' | 'PUT', body?: unknown, headers: Record<string, 
 describe('/api/admin/geo-block', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.requireAdminWithRecentAuth.mockResolvedValue({ user: { id: 'admin-1' } });
+    mocks.requireAdmin.mockResolvedValue({ user: { id: 'admin-1' } });
     mocks.parseSeedAllowlist.mockReturnValue(['113.190.1.1']);
     mocks.saveVnGeoBlockConfig.mockResolvedValue(true);
   });
 
   it('returns auth error response when admin check fails', async () => {
-    mocks.requireAdminWithRecentAuth.mockResolvedValueOnce(
+    mocks.requireAdmin.mockResolvedValueOnce(
       NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),
     );
     const res = await GET(makeReq('GET'));

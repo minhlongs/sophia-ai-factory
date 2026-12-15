@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireAdminWithRecentAuth } from '@/seed/auth/require-admin';
+import { requireAdmin } from '@/seed/auth/require-admin';
 import {
   getVnGeoBlockConfig,
   parseSeedAllowlist,
@@ -51,7 +51,7 @@ function deduplicateAllowlist(entries: GeoBlockAllowlistEntry[]): GeoBlockAllowl
 }
 
 export async function GET(request: NextRequest) {
-  const auth = await requireAdminWithRecentAuth(request);
+  const auth = await requireAdmin(request);
   if (auth instanceof Response) return auth;
 
   const config = await getVnGeoBlockConfig({ bypassCache: true });
@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  const auth = await requireAdminWithRecentAuth(request);
+  const auth = await requireAdmin(request);
   if (auth instanceof Response) return auth;
 
   let body: z.infer<typeof putGeoBlockSchema>;

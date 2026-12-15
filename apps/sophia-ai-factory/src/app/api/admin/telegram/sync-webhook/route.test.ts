@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 
-const { requireAdminWithRecentAuthMock } = vi.hoisted(() => ({
-  requireAdminWithRecentAuthMock: vi.fn(),
+const { requireAdminMock } = vi.hoisted(() => ({
+  requireAdminMock: vi.fn(),
 }));
 
 vi.mock('@/seed/auth/require-admin', () => ({
-  requireAdminWithRecentAuth: requireAdminWithRecentAuthMock,
+  requireAdmin: requireAdminMock,
 }));
 
 vi.mock('@/tree/telegram/client/rate-limiter', () => ({
@@ -23,7 +23,7 @@ describe('/api/admin/telegram/sync-webhook', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.unstubAllEnvs();
-    requireAdminWithRecentAuthMock.mockResolvedValue({
+    requireAdminMock.mockResolvedValue({
       user: { id: 'admin-1', email: 'admin@example.com' },
     });
   });
@@ -34,7 +34,7 @@ describe('/api/admin/telegram/sync-webhook', () => {
   });
 
   it('rejects unauthenticated GET and POST requests', async () => {
-    requireAdminWithRecentAuthMock.mockResolvedValue(
+    requireAdminMock.mockResolvedValue(
       NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),
     );
 
