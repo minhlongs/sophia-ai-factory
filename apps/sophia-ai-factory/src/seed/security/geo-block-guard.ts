@@ -10,6 +10,11 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getVnGeoBlockConfig, type VnGeoBlockEffectiveConfig } from './geo-block-config';
 import { isIpInAllowlist } from './ip-cidr-matcher';
+import {
+  GEO_BYPASS_COOKIE_NAME,
+  extractCookieValue,
+  verifyGeoBypassToken,
+} from './geo-block-pass';
 
 const ALWAYS_BYPASS_EXACT = new Set([
   '/api/health',
@@ -17,6 +22,7 @@ const ALWAYS_BYPASS_EXACT = new Set([
   '/api/inngest',
   '/api/payos/ipn',
   '/api/publishing/media',
+  '/api/geo-bypass/redeem',
   '/favicon.ico',
   '/robots.txt',
   '/sitemap.xml',
@@ -121,6 +127,15 @@ export async function enforceVnGeoBlock(
   const connectingIp = request.headers.get('cf-connecting-ip')?.trim() ?? null;
   if (isIpInAllowlist(connectingIp, config.effectiveAllowlist)) {
     return null;
+  }
+
+  // Allow VN visitors holding a valid, unrevoked, unexpired HMAC-signed geo-bypass cookie
+  const passToken = extractCookieValue(request.headers.get('cookie'), GEO_BYPASS_COOKIE_NAME);
+  if (passToken && (config.passes?.length ?? 0) > 0) {
+    const verifiedPass = await verifyGeoBypassToken(passToken, config.passes);
+    if (verifiedPass) {
+      return null;
+    }
   }
 
   return buildBlockedResponse(pathname);

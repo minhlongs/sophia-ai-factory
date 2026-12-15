@@ -1,12 +1,18 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { enforceVnGeoBlock, isGeoBlockBypassedPath } from '../geo-block-guard';
 import type { VnGeoBlockEffectiveConfig } from '../geo-block-config';
+import {
+  GEO_BYPASS_COOKIE_NAME,
+  signGeoBypassToken,
+  type GeoBlockPassEntry,
+} from '../geo-block-pass';
 
 const ENABLED_CONFIG: VnGeoBlockEffectiveConfig = {
   enabled: true,
   allowlist: [{ cidr: '14.161.22.0/24', label: 'Founder Office' }],
   blockAffiliateRedirects: false,
+  passes: [],
   seedAllowlist: ['113.190.5.5'],
   effectiveAllowlist: ['14.161.22.0/24', '113.190.5.5'],
 };
@@ -95,6 +101,7 @@ describe('geo-block-guard', () => {
       '/api/webhooks/nowpayments',
       '/api/postback/clickbank',
       '/api/publishing/media',
+      '/api/geo-bypass/redeem',
       '/_next/static/chunk.js',
       '/favicon.ico',
       '/robots.txt',
@@ -145,5 +152,61 @@ describe('geo-block-guard', () => {
     });
     const res = await enforceVnGeoBlock(req, ENABLED_CONFIG);
     expect(res?.status).toBe(403);
+  });
+
+  describe('geo-bypass pass cookie', () => {
+    const origSecret = process.env.BETTER_AUTH_SECRET;
+    const activePass: GeoBlockPassEntry = {
+      id: 'pass-vn-001',
+      label: 'locnguyen - My Tho',
+      createdAt: '2026-12-15T00:00:00.000Z',
+      expiresAt: '2099-01-01T00:00:00.000Z',
+      revokedAt: null,
+    };
+
+    beforeEach(() => {
+      process.env.BETTER_AUTH_SECRET = 'guard-test-hmac-secret-32-bytes';
+    });
+
+    afterEach(() => {
+      if (origSecret === undefined) delete process.env.BETTER_AUTH_SECRET;
+      else process.env.BETTER_AUTH_SECRET = origSecret;
+    });
+
+    it('allows non-allowlisted VN visitor with a valid active sophia_geo_pass cookie', async () => {
+      const token = await signGeoBypassToken(activePass.id);
+      const req = makeRequest('/vi/dashboard', {
+        'cf-ipcountry': 'VN',
+        'cf-connecting-ip': '14.161.99.99',
+        cookie: `${GEO_BYPASS_COOKIE_NAME}=${token}`,
+      });
+      const res = await enforceVnGeoBlock(req, { ...ENABLED_CONFIG, passes: [activePass] });
+      expect(res).toBeNull();
+    });
+
+    it('blocks VN visitor when sophia_geo_pass cookie is revoked or tampered', async () => {
+      const token = await signGeoBypassToken(activePass.id);
+      const req = makeRequest('/vi/dashboard', {
+        'cf-ipcountry': 'VN',
+        'cf-connecting-ip': '14.161.99.99',
+        cookie: `${GEO_BYPASS_COOKIE_NAME}=${token}`,
+      });
+      const revokedRes = await enforceVnGeoBlock(req, {
+        ...ENABLED_CONFIG,
+        passes: [{ ...activePass, revokedAt: '2026-12-15T12:00:00.000Z' }],
+      });
+      expect(revokedRes?.status).toBe(403);
+
+      const tamperedReq = makeRequest('/vi/dashboard', {
+        'cf-ipcountry': 'VN',
+        'cf-connecting-ip': '14.161.99.99',
+        cookie: `${GEO_BYPASS_COOKIE_NAME}=pass-vn-001.${'0'.repeat(64)}`,
+      });
+      const tamperedRes = await enforceVnGeoBlock(tamperedReq, {
+        ...ENABLED_CONFIG,
+        passes: [activePass],
+      });
+      expect(tamperedRes?.status).toBe(403);
+    });
   });
 });

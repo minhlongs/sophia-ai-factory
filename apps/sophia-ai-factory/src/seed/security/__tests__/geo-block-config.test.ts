@@ -4,6 +4,7 @@ import {
   GEO_BLOCK_D1_KEYS,
   getVnGeoBlockConfig,
   saveVnGeoBlockConfig,
+  saveVnGeoBlockPasses,
   parseSeedAllowlist,
   resetVnGeoBlockCache,
 } from '../geo-block-config';
@@ -113,7 +114,12 @@ describe('geo-block-config', () => {
     const stmt = { __stmt: true };
     const bind = vi.fn().mockReturnValue(stmt);
     const prepare = vi.fn().mockReturnValue({ bind });
-    const batch = vi.fn().mockResolvedValue([{ success: true }, { success: true }, { success: true }]);
+    const batch = vi.fn().mockResolvedValue([
+      { success: true },
+      { success: true },
+      { success: true },
+      { success: true },
+    ]);
     mocks.getD1.mockResolvedValue({ prepare, batch });
 
     const kvPut = vi.fn().mockResolvedValue(undefined);
@@ -129,15 +135,111 @@ describe('geo-block-config', () => {
     );
 
     expect(ok).toBe(true);
-    expect(prepare).toHaveBeenCalledTimes(3);
     expect(batch).toHaveBeenCalledTimes(1);
-    expect(batch).toHaveBeenCalledWith([stmt, stmt, stmt]);
+    expect(batch).toHaveBeenCalledWith([stmt, stmt, stmt, stmt]);
     expect(kvPut).toHaveBeenCalledWith(
       GEO_BLOCK_KV_KEY,
       JSON.stringify({
         enabled: true,
         allowlist: [{ cidr: '14.161.22.0/24', label: 'VN VPN' }],
         blockAffiliateRedirects: false,
+        passes: [],
+      }),
+      { expirationTtl: 300 },
+    );
+  });
+
+  it('preserves existing D1 passes when saveVnGeoBlockConfig omits passes', async () => {
+    const existingPass = {
+      id: 'pass-1',
+      label: 'Founder mobile',
+      createdAt: '2026-12-15T00:00:00.000Z',
+      expiresAt: null,
+      revokedAt: null,
+    };
+    const stmt = { __stmt: true };
+    const prepare = vi.fn((sql: string) => {
+      if (sql.startsWith('SELECT')) {
+        return {
+          bind: vi.fn().mockReturnValue({
+            first: vi.fn().mockResolvedValue({
+              encrypted_value: `enc:${JSON.stringify([existingPass])}`,
+            }),
+          }),
+        };
+      }
+      return { bind: vi.fn().mockReturnValue(stmt) };
+    });
+    const batch = vi.fn().mockResolvedValue([]);
+    mocks.getD1.mockResolvedValue({ prepare, batch });
+
+    const kvPut = vi.fn().mockResolvedValue(undefined);
+    g.KV_KV = { get: vi.fn(), put: kvPut };
+
+    const ok = await saveVnGeoBlockConfig({
+      enabled: true,
+      allowlist: [],
+      blockAffiliateRedirects: false,
+    });
+
+    expect(ok).toBe(true);
+    expect(kvPut).toHaveBeenCalledWith(
+      GEO_BLOCK_KV_KEY,
+      JSON.stringify({
+        enabled: true,
+        allowlist: [],
+        blockAffiliateRedirects: false,
+        passes: [existingPass],
+      }),
+      { expirationTtl: 300 },
+    );
+  });
+
+  it('saveVnGeoBlockPasses reads current config bypassing cache and atomically updates passes', async () => {
+    const newPass = {
+      id: 'pass-2',
+      label: 'locnguyen - My Tho',
+      createdAt: '2026-12-15T01:00:00.000Z',
+      expiresAt: '2027-01-15T01:00:00.000Z',
+      revokedAt: null,
+    };
+    const stmt = { __stmt: true };
+    const prepare = vi.fn((sql: string) => {
+      if (sql.startsWith('SELECT')) {
+        return {
+          bind: vi.fn().mockReturnValue({
+            all: vi.fn().mockResolvedValue({
+              results: [
+                { key: GEO_BLOCK_D1_KEYS.enabled, encrypted_value: 'enc:true' },
+                {
+                  key: GEO_BLOCK_D1_KEYS.allowlistJson,
+                  encrypted_value: 'enc:[{"cidr":"14.161.22.10"}]',
+                },
+                { key: GEO_BLOCK_D1_KEYS.blockAffiliateRedirects, encrypted_value: 'enc:false' },
+                { key: GEO_BLOCK_D1_KEYS.passesJson, encrypted_value: 'enc:[]' },
+              ],
+            }),
+          }),
+        };
+      }
+      return { bind: vi.fn().mockReturnValue(stmt) };
+    });
+    const batch = vi.fn().mockResolvedValue([]);
+    mocks.getD1.mockResolvedValue({ prepare, batch });
+
+    const kvPut = vi.fn().mockResolvedValue(undefined);
+    g.KV_KV = { get: vi.fn().mockResolvedValue(null), put: kvPut };
+
+    const ok = await saveVnGeoBlockPasses([newPass], 'admin-1');
+    expect(ok).toBe(true);
+    expect(batch).toHaveBeenCalledWith([stmt, stmt, stmt, stmt]);
+    expect(kvPut).toHaveBeenLastCalledWith(
+      GEO_BLOCK_KV_KEY,
+      JSON.stringify({
+        enabled: true,
+        allowlist: [{ cidr: '14.161.22.10' }],
+        blockAffiliateRedirects: false,
+        passes: [newPass],
       }),
       { expirationTtl: 300 },
     );

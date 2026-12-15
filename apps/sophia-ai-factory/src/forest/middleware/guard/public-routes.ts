@@ -106,6 +106,9 @@ export function isPublicApiRoute(pathname: string): boolean {
     // Instagram Reels R2 media pull (authenticated via short-lived HMAC-signed query token, not session)
     '/api/publishing/media',
 
+    // Revocable VN geo-bypass pass redemption (HMAC-SHA256 verified in handler, no session)
+    '/api/geo-bypass/redeem',
+
     // Inngest SSE webhook
     '/api/inngest',
 
