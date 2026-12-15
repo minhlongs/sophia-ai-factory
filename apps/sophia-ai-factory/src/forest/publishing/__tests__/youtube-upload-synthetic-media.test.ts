@@ -64,7 +64,25 @@ describe('performYouTubeUpload', () => {
 
     expect(fetchMock.mock.calls[0]?.[0]).toBe(`${YT_UPLOAD_URL}?uploadType=resumable&part=snippet,status`);
     expect(initBody(fetchMock).status.containsSyntheticMedia).toBe(true);
+    for (const call of fetchMock.mock.calls) {
+      expect((call[1] as RequestInit)?.redirect).toBe('manual');
+    }
     expect(mocks.recordSuccess).toHaveBeenCalledWith('youtube');
+  });
+
+  it('rejects HTTP 3xx redirect responses during resumable init', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(null, { status: 302, headers: { Location: 'https://evil.example.test/' } }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      performYouTubeUpload('fixture_token', {
+        videoUrl: 'https://cdn.example.test/video.mp4',
+        title: 'Redirect test',
+        description: 'Desc',
+      }),
+    ).rejects.toThrow('HTTP redirect rejected: 302');
   });
 
   it('keeps the disclosure true when the caller passes privacy private', async () => {
@@ -211,5 +229,74 @@ describe('performYouTubeUpload', () => {
     expect(err503).toBeInstanceOf(Error);
     expect(err503).not.toBeInstanceOf(NonRetriableError);
     expect(err503).toMatchObject({ statusCode: 503, retriable: true });
+  });
+
+  it('uploads multi-chunk R2 video (>8 MiB) allowing 308 without Location and rejecting 308 with Location', async () => {
+    const hash = 'c'.repeat(64);
+    const r2Uri = `r2://private/distribution/org-1/user-1/art-1/v1-${hash}.mp4`;
+    const totalSize = 8 * 1024 * 1024 + 4;
+    const r2 = {
+      head: vi.fn(async () => ({
+        size: totalSize,
+        httpMetadata: { contentType: 'video/mp4' },
+        customMetadata: { sha256Hex: hash },
+      })),
+      get: vi.fn(async (_key: string, opts?: { range?: { offset: number; length: number } }) => {
+        const slice = new Uint8Array(Math.min(opts?.range?.length ?? 4, 4));
+        return {
+          size: totalSize,
+          httpMetadata: { contentType: 'video/mp4' },
+          customMetadata: { sha256Hex: hash },
+          body: new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(slice);
+              controller.close();
+            },
+          }),
+        };
+      }),
+    };
+    (globalThis as Record<string, unknown>).__env__ = { MEDIA_BUCKET: r2 };
+
+    try {
+      const fetchMock = vi.fn()
+        .mockResolvedValueOnce(initResponse())
+        .mockResolvedValueOnce(new Response(null, { status: 308, headers: { Range: 'bytes=0-8388607' } }))
+        .mockResolvedValueOnce(uploadResponse());
+      vi.stubGlobal('fetch', fetchMock);
+
+      const result = await performYouTubeUpload('fixture_token', {
+        videoUrl: r2Uri,
+        title: 'Multi-chunk R2 clip',
+        description: 'Desc',
+        ownerUserId: 'user-1',
+        ownerOrgId: 'org-1',
+      } as Parameters<typeof performYouTubeUpload>[1]);
+
+      expect(result.platformVideoId).toBe('yt_video_42');
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      for (const call of fetchMock.mock.calls) {
+        expect((call[1] as RequestInit)?.redirect).toBe('manual');
+      }
+
+      const redirectMock = vi.fn()
+        .mockResolvedValueOnce(initResponse())
+        .mockResolvedValueOnce(
+          new Response(null, { status: 308, headers: { Location: 'https://evil.example.test/r' } }),
+        );
+      vi.stubGlobal('fetch', redirectMock);
+
+      await expect(
+        performYouTubeUpload('fixture_token', {
+          videoUrl: r2Uri,
+          title: 'Multi-chunk R2 redirect',
+          description: 'Desc',
+          ownerUserId: 'user-1',
+          ownerOrgId: 'org-1',
+        } as Parameters<typeof performYouTubeUpload>[1]),
+      ).rejects.toThrow('HTTP redirect rejected: 308');
+    } finally {
+      delete (globalThis as Record<string, unknown>).__env__;
+    }
   });
 });

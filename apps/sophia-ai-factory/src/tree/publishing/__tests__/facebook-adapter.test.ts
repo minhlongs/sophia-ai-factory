@@ -118,4 +118,33 @@ describe('facebookAdapter', () => {
       'Facebook token refresh failed: 400',
     );
   });
+
+  it('enforces redirect: manual and rejects HTTP 3xx redirects on upload, checkStatus, and refreshToken', async () => {
+    const spy = mockFetchSequence([
+      new Response(null, { status: 302, headers: { Location: 'https://evil.example.test/start' } }),
+    ]);
+    await expect(
+      facebookAdapter.uploadVideo(ACCESS_TOKEN, { videoUrl: VIDEO_URL, title: 't', description: '' }),
+    ).rejects.toThrow('HTTP redirect rejected: 302');
+    expect((spy.mock.calls[0]?.[1] as RequestInit)?.redirect).toBe('manual');
+
+    vi.restoreAllMocks();
+    reset('facebook');
+    const statusSpy = mockFetchSequence([
+      new Response(null, { status: 301, headers: { Location: 'https://evil.example.test/status' } }),
+    ]);
+    await expect(facebookAdapter.checkStatus(ACCESS_TOKEN, 'fb-v-1')).rejects.toThrow(
+      'HTTP redirect rejected: 301',
+    );
+    expect((statusSpy.mock.calls[0]?.[1] as RequestInit)?.redirect).toBe('manual');
+
+    vi.restoreAllMocks();
+    const refreshSpy = mockFetchSequence([
+      new Response(null, { status: 307, headers: { Location: 'https://evil.example.test/token' } }),
+    ]);
+    await expect(facebookAdapter.refreshToken('cid', 'csec', 'rtok')).rejects.toThrow(
+      'HTTP redirect rejected: 307',
+    );
+    expect((refreshSpy.mock.calls[0]?.[1] as RequestInit)?.redirect).toBe('manual');
+  });
 });

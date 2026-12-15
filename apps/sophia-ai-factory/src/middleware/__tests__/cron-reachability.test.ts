@@ -24,6 +24,7 @@ const ALL_SCHEDULED_CRON_ROUTES = [...new Set(Object.values(CRON_ROUTES).flat())
 const PERMITTED_ROUTES = [
   '/api/cron/clearance-promote',
   '/api/cron/d1-backup',
+  '/api/cron/daily-war-room-scaler',
   '/api/cron/distribution-pipeline-scan',
   '/api/cron/fulfillment-reconcile',
   '/api/cron/fulfillment-retry',
@@ -46,7 +47,7 @@ describe('cron middleware reachability (CRON_ROUTES <-> public-routes)', () => {
     expect(isPublicApiRoute('/api/cron/error-digest')).toBe(false);
   });
   it('keeps all other scheduled routes out of the middleware session exemption', () => {
-    expect(POLICY_DISABLED_ROUTES).toHaveLength(33);
+    expect(POLICY_DISABLED_ROUTES).toHaveLength(32);
     for (const route of POLICY_DISABLED_ROUTES) expect(isPublicApiRoute(route)).toBe(false);
   });
   it.each(POLICY_DISABLED_ROUTES)('requires a session for direct requests to %s even with a cron credential', async (pathname) => {

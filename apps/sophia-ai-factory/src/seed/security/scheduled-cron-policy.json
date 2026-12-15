@@ -45,6 +45,7 @@
   "permittedRoutes": [
     "/api/cron/clearance-promote",
     "/api/cron/d1-backup",
+    "/api/cron/daily-war-room-scaler",
     "/api/cron/distribution-pipeline-scan",
     "/api/cron/fulfillment-reconcile",
     "/api/cron/fulfillment-retry",

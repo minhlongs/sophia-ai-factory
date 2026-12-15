@@ -64,7 +64,7 @@ describe('uploadTikTokVideo', () => {
     expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(fetchMock.mock.calls[0]?.[0]).toBe(TIKTOK_CREATOR_INFO_ENDPOINT);
     expect(fetchMock.mock.calls[1]?.[0]).toBe('https://cdn.example/video.mp4');
-    expect((fetchMock.mock.calls[1]?.[1] as RequestInit)?.redirect).toBe('error');
+    expect((fetchMock.mock.calls[1]?.[1] as RequestInit)?.redirect).toBe('manual');
     expect(fetchMock.mock.calls[2]?.[0]).toBe(`${TT_API}/post/publish/video/init/`);
     const init = fetchMock.mock.calls[2]?.[1] as RequestInit;
     expect(init.method).toBe('POST');

@@ -1,6 +1,7 @@
 import { NonRetriableError } from 'inngest';
 import { shouldAllowRequest, recordFailure } from '@/seed/security/circuit-breaker';
 import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
+import { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
 import { classifyError } from '@/seed/types/failure-kind';
 import type { PublishParams, PublishResult } from './platform-adapter';
 import { logger } from '@/seed/utils/logger-utility';
@@ -56,14 +57,18 @@ async function uploadR2InChunks(
       headers['Content-Range'] = `bytes ${offset}-${end}/${totalSize}`;
     }
 
-    const res = await fetch(uploadUrl, {
-      method: 'PUT',
-      redirect: 'error',
-      headers,
-      body: chunk as BodyInit,
-    });
+    const isFinal = offset + chunk.byteLength >= totalSize;
+    const res = await fetchRejectRedirects(
+      uploadUrl,
+      {
+        method: 'PUT',
+        headers,
+        body: chunk as BodyInit,
+      },
+      isFinal ? undefined : { allowedStatuses: [308] },
+    );
 
-    if (res.status === 308 && offset + chunk.byteLength < totalSize) {
+    if (res.status === 308 && !isFinal) {
       await res.body?.cancel().catch(() => undefined);
       continue;
     }
@@ -86,7 +91,7 @@ async function streamExternalVideoToYouTube(
   videoUrl: string,
 ): Promise<{ id: string; status?: { uploadStatus?: string } }> {
   assertSafePublicHttpsUrl(videoUrl);
-  const videoRes = await fetch(videoUrl, { redirect: 'error' });
+  const videoRes = await fetchRejectRedirects(videoUrl);
   if (!videoRes.ok) throw new Error(`Failed to fetch video from ${videoUrl}`);
   if (!videoRes.body) throw new Error(`Empty response body fetching video from ${videoUrl}`);
 
@@ -98,12 +103,11 @@ async function streamExternalVideoToYouTube(
     ...(contentLength ? { 'Content-Length': contentLength } : {}),
   };
 
-  const uploadRes = await fetch(uploadUrl, {
+  const uploadRes = await fetchRejectRedirects(uploadUrl, {
     method: 'PUT',
-    redirect: 'error',
     headers,
     body: videoRes.body,
-    ...({ duplex: 'half' } as Record<string, unknown>),
+    duplex: 'half',
   });
 
   if (!uploadRes.ok) {
@@ -152,9 +156,8 @@ export async function uploadYoutubeVideo(
       },
     };
 
-    const initRes = await fetch(egress.uploadInitUrl, {
+    const initRes = await fetchRejectRedirects(egress.uploadInitUrl, {
       method: 'POST',
-      redirect: 'error',
       headers: {
         Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',

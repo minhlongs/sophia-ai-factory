@@ -1,3 +1,4 @@
+import { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
 import type { PlatformAdapter, PublishParams, PublishResult, PublishStatus } from './platform-adapter';
 import { uploadYoutubeVideo } from './youtube-upload-helper';
 import { resolveProviderEgress } from './provider-fixture-egress';
@@ -14,10 +15,9 @@ export const youtubeAdapter: PlatformAdapter = {
     platformVideoId: string,
   ): Promise<{ status: PublishStatus; error?: string }> {
     const egress = resolveProviderEgress('youtube');
-    const res = await fetch(
+    const res = await fetchRejectRedirects(
       `${egress.videosUrl}?id=${platformVideoId}&part=status,processingDetails`,
       {
-        redirect: 'error',
         headers: { Authorization: `Bearer ${accessToken}` },
       },
     );
@@ -56,9 +56,8 @@ export const youtubeAdapter: PlatformAdapter = {
     refreshToken: string,
   ): Promise<{ accessToken: string; expiresIn: number }> {
     const egress = resolveProviderEgress('youtube');
-    const res = await fetch(egress.tokenUrl, {
+    const res = await fetchRejectRedirects(egress.tokenUrl, {
       method: 'POST',
-      redirect: 'error',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         client_id: clientId,

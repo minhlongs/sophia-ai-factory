@@ -95,6 +95,7 @@ export function isPublicApiRoute(pathname: string): boolean {
     // Internal scheduler (authenticated via CRON_SECRET / INTERNAL_CRON_SECRET, not session)
     '/api/cron/email-drip',
     '/api/cron/d1-backup',
+    '/api/cron/daily-war-room-scaler',
     '/api/cron/clearance-promote',
     '/api/cron/distribution-pipeline-scan',
     '/api/cron/fulfillment-reconcile',

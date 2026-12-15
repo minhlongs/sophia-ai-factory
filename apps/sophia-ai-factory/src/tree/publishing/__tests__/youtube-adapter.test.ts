@@ -24,7 +24,7 @@ describe('youtubeAdapter', () => {
     globalThis.fetch = originalFetch;
   });
 
-  it('checkStatus resolves egress, enforces redirect: error, and returns published on succeeded', async () => {
+  it('checkStatus resolves egress, enforces redirect: manual, and returns published on succeeded', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -41,11 +41,21 @@ describe('youtubeAdapter', () => {
     expect(fetchMock).toHaveBeenCalledWith(
       'https://fixture.example.test/youtube/v3/videos?id=vid_abc&part=status,processingDetails',
       {
-        redirect: 'error',
+        redirect: 'manual',
         headers: { Authorization: 'Bearer tok_123' },
       },
     );
     expect(result).toEqual({ status: 'published' });
+  });
+
+  it('checkStatus rejects HTTP 3xx redirects', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(null, { status: 302, headers: { Location: 'https://evil.example.test/' } }),
+    ) as unknown as typeof fetch;
+
+    await expect(youtubeAdapter.checkStatus('tok_123', 'vid_abc')).rejects.toThrow(
+      'HTTP redirect rejected: 302',
+    );
   });
 
   it('checkStatus returns failed on non-ok HTTP response', async () => {
@@ -69,7 +79,7 @@ describe('youtubeAdapter', () => {
     expect(result).toEqual({ status: 'processing' });
   });
 
-  it('refreshToken resolves egress, posts with redirect: error, and returns token payload', async () => {
+  it('refreshToken resolves egress, posts with redirect: manual, and returns token payload', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ access_token: 'new_tok', expires_in: 3600 }), { status: 200 }),
     );
@@ -82,11 +92,21 @@ describe('youtubeAdapter', () => {
       'https://fixture.example.test/oauth2/token',
       expect.objectContaining({
         method: 'POST',
-        redirect: 'error',
+        redirect: 'manual',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       }),
     );
     expect(result).toEqual({ accessToken: 'new_tok', expiresIn: 3600 });
+  });
+
+  it('refreshToken rejects HTTP 3xx redirects', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(null, { status: 307, headers: { Location: 'https://evil.example.test/token' } }),
+    ) as unknown as typeof fetch;
+
+    await expect(youtubeAdapter.refreshToken('cid', 'csec', 'rtok')).rejects.toThrow(
+      'HTTP redirect rejected: 307',
+    );
   });
 
   it('refreshToken throws on non-ok HTTP response', async () => {
