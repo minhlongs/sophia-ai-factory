@@ -78,7 +78,10 @@ async function uploadR2ChunksToYouTube(
       isFinal ? undefined : { allowedStatuses: [308] },
     );
 
-    if (!isFinal && uploadRes.status === 308) continue;
+    if (!isFinal && uploadRes.status === 308) {
+      await uploadRes.body?.cancel().catch(() => undefined);
+      continue;
+    }
     if (!uploadRes.ok) {
       const err = await uploadRes.text();
       recordFailure('youtube', classifyHttpStatus(uploadRes.status));

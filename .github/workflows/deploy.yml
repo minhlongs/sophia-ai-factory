@@ -360,7 +360,8 @@ jobs:
               -X PUT \
               --connect-timeout 10 \
               --max-time 30 \
-              "${INNGEST_URL}" || echo "000")
+              "${INNGEST_URL}" || true)
+            LAST_STATUS="${LAST_STATUS:-000}"
 
             if [ "$LAST_STATUS" = "200" ]; then
               echo "✅ Inngest Cloud sync succeeded (HTTP 200) on attempt $i."

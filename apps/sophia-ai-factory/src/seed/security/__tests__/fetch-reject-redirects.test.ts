@@ -128,4 +128,20 @@ describe('fetchRejectRedirects', () => {
       ),
     ).rejects.toThrow('HTTP redirect rejected: 308');
   });
+
+  it('rejects 308 when an empty Location header is present even if 308 is in allowedStatuses', async () => {
+    const res308EmptyLocation = new Response(null, {
+      status: 308,
+      headers: { Location: '' },
+    });
+    globalThis.fetch = vi.fn().mockResolvedValue(res308EmptyLocation) as unknown as typeof fetch;
+
+    await expect(
+      fetchRejectRedirects(
+        'https://www.googleapis.com/upload/youtube/v3/videos?upload_id=123',
+        { method: 'PUT' },
+        { allowedStatuses: [308] },
+      ),
+    ).rejects.toThrow('HTTP redirect rejected: 308');
+  });
 });

@@ -36,7 +36,7 @@ export async function fetchRejectRedirects(
   if (res.status >= 300 && res.status < 400) {
     const isAllowedNonRedirect =
       options?.allowedStatuses?.includes(res.status) === true &&
-      !res.headers.get('location');
+      !res.headers.has('location');
 
     if (!isAllowedNonRedirect) {
       await res.body?.cancel().catch(() => undefined);
