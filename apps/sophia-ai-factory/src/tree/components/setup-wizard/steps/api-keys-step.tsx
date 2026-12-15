@@ -3,6 +3,7 @@ import { Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { ApiKeyInput } from '@/tree/components/setup-wizard/api-key-input';
 import { ValidationReceiptCard } from '@/tree/components/setup-wizard/validation-receipt-card';
+import { SocialRelayByokCard } from '@/tree/components/setup-wizard/social-relay-byok-card';
 import { ByokHelpTip } from '@/components/onboarding/byok-help-tip';
 import type { ApiKeysStepProps } from './api-keys/types';
 import { ExtraProviders } from './api-keys/extra-providers';
@@ -127,6 +128,10 @@ export function ApiKeysStep({
           onRevokeProvider={onRevokeProvider}
           revokingProvider={revokingProvider}
         />
+
+        <div className="pt-2">
+          <SocialRelayByokCard />
+        </div>
       </section>
 
       {saveError && (
