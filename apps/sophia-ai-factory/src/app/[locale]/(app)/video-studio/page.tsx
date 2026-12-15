@@ -4,9 +4,9 @@
  * Route: /[locale]/(app)/video-studio
  * Accessible at: /video-studio, /vi/video-studio, /en/video-studio
  *
- * Authenticated-only (redirects to login). Requires PREMIUM+ tier and a
- * configured MuAPI BYOK key. Does NOT redirect to First Value — this is the
- * dedicated video generation workspace.
+ * Authenticated-only (redirects to login). Mounts the HeyGen v3 BYOK Quick
+ * Video Studio as the primary default experience for ALL authenticated tiers
+ * (including BASIC / Pilot). Does NOT block BASIC users behind PREMIUM+ or MuAPI.
  *
  * @module app/[locale]/(app)/video-studio/page
  */
@@ -14,6 +14,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { HeygenV3ByokStudio } from '@/components/video-studio/heygen-v3-byok-studio';
 import { getVideoStudioUserContext } from './actions';
 import { VideoStudioForm } from './components/video-studio-form';
 
@@ -47,6 +48,23 @@ export default async function VideoStudioPage({ params }: PageProps) {
   }
 
   const context = await getVideoStudioUserContext();
+  const studioLocale = locale === 'vi' ? 'vi' : 'en';
 
-  return <VideoStudioForm userContext={context} locale={locale} />;
+  return (
+    <div className="space-y-8">
+      <HeygenV3ByokStudio locale={studioLocale} userTier={context.tier} />
+      {context.isPaidTier && context.hasMuApiKey && (
+        <details className="mx-auto max-w-4xl px-4 pb-10">
+          <summary className="cursor-pointer text-sm font-medium text-outline hover:text-on-surface">
+            {studioLocale === 'vi'
+              ? 'Nâng cao: MuAPI Storyboard Studio (PREMIUM+)'
+              : 'Advanced: MuAPI Storyboard Studio (PREMIUM+)'}
+          </summary>
+          <div className="mt-4">
+            <VideoStudioForm userContext={context} locale={locale} />
+          </div>
+        </details>
+      )}
+    </div>
+  );
 }

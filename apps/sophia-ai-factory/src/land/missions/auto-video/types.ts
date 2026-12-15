@@ -33,6 +33,8 @@ export interface AutoVideoMissionInput {
   nicheHint?: string;
   /** Caps the affiliate footer; defaults to 3 (max 5). */
   maxAffiliateLinks?: number;
+  /** Optional HeyGen v3 avatar/look ID selected by the user. */
+  avatarId?: string;
   /** TTS voice provider; Model A defaults to 'fish_speech' ($0.005/video). */
   voiceProvider?: 'fish_speech' | 'elevenlabs';
   /** Visual video provider; Model A defaults to 'wan' ($0.015/video). */
