@@ -19,7 +19,18 @@ import { getActiveKeyVersion, decryptApiKey, encryptApiKey } from '@/tree/byok/b
 export { clearUserApiKey, listUserApiKeyProviders } from '@/tree/byok/user-api-key-store-queries'
 
 /** All providers that can be stored in user_api_keys. 'heygen' is server-managed (not user-settable via admin UI). */
-export type ByokProvider = 'openrouter' | 'anthropic' | 'elevenlabs' | 'd-id' | 'heygen' | 'replicate' | 'muapi' | 'apollo' | 'hunter' | 'fal-ai'
+export type ByokProvider =
+  | 'openrouter'
+  | 'anthropic'
+  | 'elevenlabs'
+  | 'd-id'
+  | 'heygen'
+  | 'replicate'
+  | 'muapi'
+  | 'apollo'
+  | 'hunter'
+  | 'fal-ai'
+  | 'social_relay'
 
 interface KeyRow {
   encrypted_key: ArrayBuffer | Uint8Array

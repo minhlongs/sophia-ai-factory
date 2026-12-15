@@ -24,6 +24,11 @@ import {
 export const TIKTOK_API_BASE = 'https://open.tiktokapis.com/v2';
 export const TIKTOK_CHUNK_SIZE_BYTES = MAX_PRIVATE_MEDIA_RANGE_BYTES; // 8 MiB
 
+export type TikTokPublishMode = 'direct' | 'inbox_draft';
+
+export const TIKTOK_INBOX_DRAFT_GUIDANCE =
+  'Video delivered to your TikTok Creator Inbox as a draft. Open the TikTok app to review and publish publicly in 1 tap without a SELF_ONLY lock.';
+
 export interface TikTokPostInfo {
   readonly title: string;
   readonly privacy_level: string;
@@ -39,7 +44,12 @@ export interface TikTokPostInfo {
 export interface TikTokChunkedUploadInput {
   readonly accessToken: string;
   readonly videoUrl: string;
-  readonly postInfo: TikTokPostInfo;
+  /** Required for `'direct'` mode; omitted by TikTok Inbox Draft spec in `'inbox_draft'` mode. */
+  readonly postInfo?: TikTokPostInfo;
+  /** Publishing mode: `'direct'` (default, `video.publish`) or `'inbox_draft'` (`video.upload`). */
+  readonly publishMode?: TikTokPublishMode;
+  /** Optional granted OAuth scopes; auto-selects `'inbox_draft'` when only `video.upload` is granted. */
+  readonly grantedScopes?: readonly string[];
   readonly ownerUserId?: string;
   readonly ownerOrgId?: string;
   readonly r2?: R2Bucket | null;
@@ -50,6 +60,23 @@ export interface TikTokChunkedUploadResult {
   readonly publishId: string;
   readonly totalBytes: number;
   readonly totalChunks: number;
+  readonly publishMode: TikTokPublishMode;
+  readonly userGuidance?: string;
+}
+
+export function resolveTikTokPublishMode(
+  publishMode?: TikTokPublishMode,
+  grantedScopes?: readonly string[],
+): TikTokPublishMode {
+  if (publishMode) return publishMode;
+  if (
+    grantedScopes &&
+    grantedScopes.includes('video.upload') &&
+    !grantedScopes.includes('video.publish')
+  ) {
+    return 'inbox_draft';
+  }
+  return 'direct';
 }
 
 interface TikTokInitResponse {
@@ -63,33 +90,52 @@ interface TikTokInitResponse {
   };
 }
 
-async function initTikTokFileUpload(
-  apiBaseUrl: string,
-  accessToken: string,
-  postInfo: TikTokPostInfo,
-  videoSize: number,
-  chunkSize: number,
-  totalChunkCount: number,
-): Promise<{ publishId: string; uploadUrl: string }> {
-  const normalizedPostInfo: TikTokPostInfo = {
-    ...postInfo,
-    is_aigc: postInfo.is_aigc ?? true,
+interface InitUploadParams {
+  readonly apiBaseUrl: string;
+  readonly accessToken: string;
+  readonly publishMode: TikTokPublishMode;
+  readonly postInfo?: TikTokPostInfo;
+  readonly videoSize: number;
+  readonly chunkSize: number;
+  readonly totalChunkCount: number;
+}
+
+function buildInitRequestBody(params: InitUploadParams): Record<string, unknown> {
+  const sourceInfo = {
+    source: 'FILE_UPLOAD',
+    video_size: params.videoSize,
+    chunk_size: params.chunkSize,
+    total_chunk_count: params.totalChunkCount,
   };
-  const initRes = await fetchRejectRedirects(`${apiBaseUrl}/post/publish/video/init/`, {
+  if (params.publishMode === 'inbox_draft') {
+    return { source_info: sourceInfo };
+  }
+  if (!params.postInfo) {
+    throw new Error('TikTok direct upload requires postInfo');
+  }
+  return {
+    post_info: {
+      ...params.postInfo,
+      is_aigc: params.postInfo.is_aigc ?? true,
+    },
+    source_info: sourceInfo,
+  };
+}
+
+async function initTikTokFileUpload(
+  params: InitUploadParams,
+): Promise<{ publishId: string; uploadUrl: string }> {
+  const initPath =
+    params.publishMode === 'inbox_draft'
+      ? '/post/publish/inbox/video/init/'
+      : '/post/publish/video/init/';
+  const initRes = await fetchRejectRedirects(`${params.apiBaseUrl}${initPath}`, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      Authorization: `Bearer ${params.accessToken}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      post_info: normalizedPostInfo,
-      source_info: {
-        source: 'FILE_UPLOAD',
-        video_size: videoSize,
-        chunk_size: chunkSize,
-        total_chunk_count: totalChunkCount,
-      },
-    }),
+    body: JSON.stringify(buildInitRequestBody(params)),
   });
 
   if (!initRes.ok) {
@@ -224,10 +270,26 @@ async function streamExternalChunksToTikTok(
   return chunksUploaded;
 }
 
+function buildUploadResult(
+  publishId: string,
+  totalBytes: number,
+  totalChunks: number,
+  publishMode: TikTokPublishMode,
+): TikTokChunkedUploadResult {
+  return {
+    publishId,
+    totalBytes,
+    totalChunks,
+    publishMode,
+    ...(publishMode === 'inbox_draft' ? { userGuidance: TIKTOK_INBOX_DRAFT_GUIDANCE } : {}),
+  };
+}
+
 export async function uploadVideoChunkedToTikTok(
   input: TikTokChunkedUploadInput,
 ): Promise<TikTokChunkedUploadResult> {
   const apiBase = input.apiBaseUrl ?? TIKTOK_API_BASE;
+  const publishMode = resolveTikTokPublishMode(input.publishMode, input.grantedScopes);
 
   if (isCanonicalPrivateR2Uri(input.videoUrl)) {
     const mediaArgs: ResolvePrivateMediaArgs = {
@@ -240,14 +302,15 @@ export async function uploadVideoChunkedToTikTok(
     const chunkSize = Math.min(meta.byteSize, TIKTOK_CHUNK_SIZE_BYTES);
     const totalChunks = Math.ceil(meta.byteSize / chunkSize);
 
-    const { publishId, uploadUrl } = await initTikTokFileUpload(
-      apiBase,
-      input.accessToken,
-      input.postInfo,
-      meta.byteSize,
+    const { publishId, uploadUrl } = await initTikTokFileUpload({
+      apiBaseUrl: apiBase,
+      accessToken: input.accessToken,
+      publishMode,
+      postInfo: input.postInfo,
+      videoSize: meta.byteSize,
       chunkSize,
-      totalChunks,
-    );
+      totalChunkCount: totalChunks,
+    });
 
     for (let offset = 0; offset < meta.byteSize; offset += chunkSize) {
       const len = Math.min(chunkSize, meta.byteSize - offset);
@@ -255,7 +318,7 @@ export async function uploadVideoChunkedToTikTok(
       await putTikTokChunk(uploadUrl, chunk, offset, meta.byteSize, meta.contentType);
     }
 
-    return { publishId, totalBytes: meta.byteSize, totalChunks };
+    return buildUploadResult(publishId, meta.byteSize, totalChunks, publishMode);
   }
 
   assertSafePublicHttpsUrl(input.videoUrl);
@@ -273,14 +336,15 @@ export async function uploadVideoChunkedToTikTok(
   if (Number.isFinite(declaredLen) && declaredLen > 0) {
     const chunkSize = Math.min(declaredLen, TIKTOK_CHUNK_SIZE_BYTES);
     const totalChunks = Math.ceil(declaredLen / chunkSize);
-    const { publishId, uploadUrl } = await initTikTokFileUpload(
-      apiBase,
-      input.accessToken,
-      input.postInfo,
-      declaredLen,
+    const { publishId, uploadUrl } = await initTikTokFileUpload({
+      apiBaseUrl: apiBase,
+      accessToken: input.accessToken,
+      publishMode,
+      postInfo: input.postInfo,
+      videoSize: declaredLen,
       chunkSize,
-      totalChunks,
-    );
+      totalChunkCount: totalChunks,
+    });
     const uploadedChunks = await streamExternalChunksToTikTok(
       videoRes.body,
       uploadUrl,
@@ -288,18 +352,19 @@ export async function uploadVideoChunkedToTikTok(
       chunkSize,
       contentType,
     );
-    return { publishId, totalBytes: declaredLen, totalChunks: uploadedChunks };
+    return buildUploadResult(publishId, declaredLen, uploadedChunks, publishMode);
   }
 
   const singleChunk = await readSingleBoundedStream(videoRes.body, TIKTOK_CHUNK_SIZE_BYTES);
-  const { publishId, uploadUrl } = await initTikTokFileUpload(
-    apiBase,
-    input.accessToken,
-    input.postInfo,
-    singleChunk.byteLength,
-    singleChunk.byteLength,
-    1,
-  );
+  const { publishId, uploadUrl } = await initTikTokFileUpload({
+    apiBaseUrl: apiBase,
+    accessToken: input.accessToken,
+    publishMode,
+    postInfo: input.postInfo,
+    videoSize: singleChunk.byteLength,
+    chunkSize: singleChunk.byteLength,
+    totalChunkCount: 1,
+  });
   await putTikTokChunk(uploadUrl, singleChunk, 0, singleChunk.byteLength, contentType);
-  return { publishId, totalBytes: singleChunk.byteLength, totalChunks: 1 };
+  return buildUploadResult(publishId, singleChunk.byteLength, 1, publishMode);
 }

@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
+  TIKTOK_DEFAULT_SCOPES,
+  TIKTOK_INBOX_UPLOAD_SCOPES,
   exchangeCodeForTokens,
+  getAuthorizationUrl,
+  hasTikTokScope,
+  parseTikTokScopes,
   refreshAccessToken,
 } from '@/tree/publishing/tiktok/tiktok-token-manager';
 
@@ -172,6 +177,46 @@ describe('tiktok-token-manager', () => {
       );
 
       await expect(refreshAccessToken('rft.revoked')).rejects.toThrow('Refresh token revoked');
+    });
+
+    it('rejects HTTP 3xx redirects during token exchange and refresh', async () => {
+      globalThis.fetch = vi.fn().mockResolvedValueOnce(
+        new Response(null, { status: 302, headers: { location: 'https://evil.example' } }),
+      );
+      await expect(exchangeCodeForTokens('code-redirect')).rejects.toThrow(
+        /HTTP redirect rejected: 302/,
+      );
+
+      globalThis.fetch = vi.fn().mockResolvedValueOnce(
+        new Response(null, { status: 301, headers: { location: 'https://evil.example' } }),
+      );
+      await expect(refreshAccessToken('rft-redirect')).rejects.toThrow(
+        /HTTP redirect rejected: 301/,
+      );
+    });
+  });
+
+  describe('OAuth scope helpers & getAuthorizationUrl', () => {
+    it('includes video.upload alongside video.publish by default', () => {
+      const url = new URL(getAuthorizationUrl('state-123', 'pkce-challenge'));
+      expect(url.searchParams.get('scope')).toBe(TIKTOK_DEFAULT_SCOPES.join(','));
+      expect(url.searchParams.get('scope')).toContain('video.upload');
+      expect(url.searchParams.get('scope')).toContain('video.publish');
+      expect(url.searchParams.get('code_challenge')).toBe('pkce-challenge');
+      expect(url.searchParams.get('code_challenge_method')).toBe('S256');
+    });
+
+    it('supports inbox-only upload scopes and parses/checks scopes accurately', () => {
+      const url = new URL(getAuthorizationUrl('state-inbox', undefined, TIKTOK_INBOX_UPLOAD_SCOPES));
+      expect(url.searchParams.get('scope')).toBe('user.info.basic,video.upload');
+      expect(parseTikTokScopes('user.info.basic, video.upload')).toEqual([
+        'user.info.basic',
+        'video.upload',
+      ]);
+      expect(parseTikTokScopes(undefined)).toEqual([]);
+      expect(hasTikTokScope('user.info.basic,video.upload', 'video.upload')).toBe(true);
+      expect(hasTikTokScope(['user.info.basic', 'video.upload'], 'video.publish')).toBe(false);
+      expect(hasTikTokScope(undefined, 'video.upload')).toBe(false);
     });
   });
 });

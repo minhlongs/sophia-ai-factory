@@ -298,4 +298,49 @@ describe('uploadTikTokVideo', () => {
     expect(mocks.classifyError).toHaveBeenCalledOnce();
     expect(mocks.recordFailure).toHaveBeenCalledExactlyOnceWith('tiktok', 'SERVER_ERROR');
   });
+
+  it('uploads via inbox_draft mode without creator_info preflight or post_info and returns userGuidance', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(successfulResponses('inbox-draft-1')[0])
+      .mockResolvedValueOnce(successfulResponses('inbox-draft-1')[1])
+      .mockResolvedValueOnce(successfulResponses('inbox-draft-1')[2]);
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await uploadTikTokVideo('access-token', {
+      videoUrl: 'https://cdn.example/video.mp4',
+      title: 'Inbox Draft Video',
+      description: 'Desc',
+      publishMode: 'inbox_draft',
+    });
+
+    expect(res.platformVideoId).toBe('inbox-draft-1');
+    expect(res.status).toBe('processing');
+    expect(res.publishMode).toBe('inbox_draft');
+    expect(res.userGuidance).toContain('TikTok Creator Inbox');
+    expect(res.downgradeWarning).toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls[1]?.[0]).toBe(`${TT_API}/post/publish/inbox/video/init/`);
+    const body = JSON.parse(String((fetchMock.mock.calls[1]?.[1] as RequestInit).body));
+    expect(body.post_info).toBeUndefined();
+    expect(mocks.recordSuccess).toHaveBeenCalledWith('tiktok');
+  });
+
+  it('auto-selects inbox_draft when grantedScopes only contains video.upload', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(successfulResponses('inbox-auto-1')[0])
+      .mockResolvedValueOnce(successfulResponses('inbox-auto-1')[1])
+      .mockResolvedValueOnce(successfulResponses('inbox-auto-1')[2]);
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await uploadTikTokVideo('access-token', {
+      videoUrl: 'https://cdn.example/video.mp4',
+      title: 'Auto Inbox Draft',
+      description: 'Desc',
+      grantedScopes: ['user.info.basic', 'video.upload'],
+    });
+
+    expect(res.publishMode).toBe('inbox_draft');
+    expect(res.platformVideoId).toBe('inbox-auto-1');
+    expect(fetchMock.mock.calls[1]?.[0]).toBe(`${TT_API}/post/publish/inbox/video/init/`);
+  });
 });

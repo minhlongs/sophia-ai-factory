@@ -78,6 +78,7 @@ export interface FunnelUtmParams {
 }
 
 export interface ViralPublishInput {
+  userId?: string;
   videoId: string;
   videoTitle: string;
   videoUrl?: string;
@@ -92,6 +93,13 @@ export interface ViralPublishInput {
     tiktokApiKey?: string;
     youtubeApiKey?: string;
     twitterApiKey?: string;
+    instagramApiKey?: string;
+    facebookApiKey?: string;
+    metaApiKey?: string;
+    socialRelayApiKey?: string;
+    socialRelayProvider?: 'upload_post' | 'late';
+    socialRelayProfileId?: string;
+    preferSocialRelay?: boolean;
   };
 }
 
