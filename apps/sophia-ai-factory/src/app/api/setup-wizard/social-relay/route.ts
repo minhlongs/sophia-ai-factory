@@ -2,8 +2,8 @@
  * /api/setup-wizard/social-relay — BYOK Social Relay (Upload-Post / Late API) config.
  *
  * GET    -> returns { configured, provider, maskedKey, profileId } (never echoes raw key)
- * POST   -> encrypts and stores customer's Social Relay BYOK key in D1 `user_api_keys`
- * DELETE -> removes customer's Social Relay BYOK key
+ * POST   -> encrypts and stores customer's Social Relay BYOK key via user-api-key-store (HKDF BYOK_MASTER_KEY)
+ * DELETE -> removes customer's Social Relay BYOK key via user-api-key-store
  *
  * Available to all authenticated tiers including BASIC (No-Tech BYOK Doctrine).
  * @module app/api/setup-wizard/social-relay/route
@@ -12,8 +12,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
-import { getD1 } from '@/seed/db/client';
-import { decrypt, encrypt, maskApiKey } from '@/seed/security/encryption-aes-gcm';
+import { maskApiKey } from '@/seed/security/encryption-aes-gcm';
+import {
+  clearUserApiKey,
+  lookupUserApiKey,
+  setUserApiKey,
+} from '@/tree/byok/user-api-key-store';
 import {
   globalRateLimiter,
   createRateLimitResponse,
@@ -32,13 +36,15 @@ const SaveSocialRelaySchema = z.object({
   profileId: z.string().trim().max(128).optional(),
 });
 
-function decodeStoredBlob(raw: unknown): string | null {
-  if (typeof raw === 'string') return raw;
-  if (ArrayBuffer.isView(raw)) {
-    return new TextDecoder().decode(new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength));
-  }
-  if (raw instanceof ArrayBuffer) return new TextDecoder().decode(new Uint8Array(raw));
-  return null;
+const EMPTY_RESPONSE = {
+  configured: false,
+  provider: null,
+  maskedKey: null,
+  profileId: null,
+} as const;
+
+function isStorageUnavailableError(err: unknown): boolean {
+  return err instanceof Error && err.message === 'BYOK_D1_UNAVAILABLE';
 }
 
 export async function GET(): Promise<NextResponse> {
@@ -53,37 +59,28 @@ export async function GET(): Promise<NextResponse> {
   });
   if (!rl.allowed) return createRateLimitResponse(rl);
 
-  const d1 = await getD1();
-  if (!d1) {
+  const lookup = await lookupUserApiKey(user.id, SOCIAL_RELAY_PROVIDER_KEY);
+  if (lookup.status === 'NOT_CONFIGURED') {
+    return NextResponse.json(EMPTY_RESPONSE);
+  }
+  if (lookup.status === 'STORE_UNAVAILABLE') {
     return NextResponse.json({ error: 'Storage unavailable' }, { status: 503 });
   }
-
-  try {
-    const row = await d1
-      .prepare('SELECT encrypted_key FROM user_api_keys WHERE user_id = ? AND provider = ? LIMIT 1')
-      .bind(user.id, SOCIAL_RELAY_PROVIDER_KEY)
-      .first<{ encrypted_key: unknown }>();
-
-    const encoded = decodeStoredBlob(row?.encrypted_key);
-    if (!encoded) {
-      return NextResponse.json({ configured: false, provider: null, maskedKey: null, profileId: null });
-    }
-
-    const decrypted = await decrypt(encoded);
-    const config = parseSocialRelayConfig(decrypted);
-    if (!config) {
-      return NextResponse.json({ configured: false, provider: null, maskedKey: null, profileId: null });
-    }
-
-    return NextResponse.json({
-      configured: true,
-      provider: config.provider,
-      maskedKey: maskApiKey(config.apiKey),
-      profileId: config.profileId ?? null,
-    });
-  } catch {
+  if (lookup.status !== 'FOUND') {
     return NextResponse.json({ error: 'Failed to read Social Relay configuration' }, { status: 500 });
   }
+
+  const config = parseSocialRelayConfig(lookup.key);
+  if (!config) {
+    return NextResponse.json(EMPTY_RESPONSE);
+  }
+
+  return NextResponse.json({
+    configured: true,
+    provider: config.provider,
+    maskedKey: maskApiKey(config.apiKey),
+    profileId: config.profileId ?? null,
+  });
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
@@ -113,11 +110,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const d1 = await getD1();
-  if (!d1) {
-    return NextResponse.json({ error: 'Storage unavailable' }, { status: 503 });
-  }
-
   const { provider, apiKey, profileId } = parsed.data;
   const serialized = serializeSocialRelayConfig({
     provider,
@@ -126,18 +118,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   });
 
   try {
-    const encrypted = await encrypt(serialized);
-    await d1
-      .prepare(
-        `INSERT INTO user_api_keys (user_id, provider, encrypted_key, updated_at)
-         VALUES (?, ?, ?, datetime('now'))
-         ON CONFLICT(user_id, provider) DO UPDATE SET
-           encrypted_key = excluded.encrypted_key,
-           updated_at = datetime('now')`,
-      )
-      .bind(user.id, SOCIAL_RELAY_PROVIDER_KEY, encrypted)
-      .run();
-
+    await setUserApiKey(user.id, SOCIAL_RELAY_PROVIDER_KEY, serialized);
     return NextResponse.json({
       ok: true,
       configured: true,
@@ -145,7 +126,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       maskedKey: maskApiKey(apiKey),
       profileId: profileId || null,
     });
-  } catch {
+  } catch (err) {
+    if (isStorageUnavailableError(err)) {
+      return NextResponse.json({ error: 'Storage unavailable' }, { status: 503 });
+    }
     return NextResponse.json({ error: 'Failed to store Social Relay configuration' }, { status: 500 });
   }
 }
@@ -162,18 +146,13 @@ export async function DELETE(): Promise<NextResponse> {
   });
   if (!rl.allowed) return createRateLimitResponse(rl);
 
-  const d1 = await getD1();
-  if (!d1) {
-    return NextResponse.json({ error: 'Storage unavailable' }, { status: 503 });
-  }
-
   try {
-    await d1
-      .prepare('DELETE FROM user_api_keys WHERE user_id = ? AND provider = ?')
-      .bind(user.id, SOCIAL_RELAY_PROVIDER_KEY)
-      .run();
+    await clearUserApiKey(user.id, SOCIAL_RELAY_PROVIDER_KEY);
     return NextResponse.json({ ok: true, configured: false });
-  } catch {
+  } catch (err) {
+    if (isStorageUnavailableError(err)) {
+      return NextResponse.json({ error: 'Storage unavailable' }, { status: 503 });
+    }
     return NextResponse.json({ error: 'Failed to remove Social Relay configuration' }, { status: 500 });
   }
 }

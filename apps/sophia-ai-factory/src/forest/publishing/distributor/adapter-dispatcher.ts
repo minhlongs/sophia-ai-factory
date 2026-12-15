@@ -13,8 +13,11 @@ import { tiktokAdapter } from '../tiktok-adapter';
 import { youtubeAdapter } from '../youtube-adapter';
 import { instagramAdapter } from '../instagram-adapter';
 import { facebookAdapter } from '@/tree/publishing/facebook-adapter';
+import { lookupUserApiKey } from '@/tree/byok/user-api-key-store';
 import {
+  SOCIAL_RELAY_PROVIDER_KEY,
   isSocialRelayProvider,
+  parseSocialRelayConfig,
   publishViaSocialRelay,
   type SocialRelayConfig,
   type SocialRelayPlatform,
@@ -27,6 +30,12 @@ export interface DispatchUploadResult {
   status: 'published' | 'scheduled' | 'simulated';
 }
 
+function formatScheduledAtIso(scheduledAt?: number): string | undefined {
+  if (typeof scheduledAt !== 'number' || !Number.isFinite(scheduledAt)) return undefined;
+  const date = new Date(scheduledAt);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+}
+
 function mapPlatformToSocialRelay(platform: ViralPlatform): SocialRelayPlatform | null {
   if (platform === 'tiktok') return 'tiktok';
   if (platform === 'youtube_shorts') return 'youtube';
@@ -34,19 +43,38 @@ function mapPlatformToSocialRelay(platform: ViralPlatform): SocialRelayPlatform 
   return null;
 }
 
-function resolveSocialRelayFromRecord(
-  byokRecord?: Record<string, string | undefined>,
-): { config: SocialRelayConfig; preferred: boolean } | null {
-  const apiKey = byokRecord?.socialRelayApiKey?.trim();
+function isRelayPreferred(byokKeys?: ViralPublishInput['byokKeys']): boolean {
+  const pref = (byokKeys as Record<string, unknown> | undefined)?.preferSocialRelay;
+  return pref === true || pref === 'true' || pref === '1';
+}
+
+function resolveInlineSocialRelay(
+  byokKeys?: ViralPublishInput['byokKeys'],
+): SocialRelayConfig | null {
+  const apiKey = byokKeys?.socialRelayApiKey?.trim();
   if (!apiKey) return null;
-  const provider = isSocialRelayProvider(byokRecord?.socialRelayProvider)
-    ? byokRecord.socialRelayProvider
+  const provider = isSocialRelayProvider(byokKeys?.socialRelayProvider)
+    ? byokKeys.socialRelayProvider
     : 'upload_post';
-  const profileId = byokRecord?.socialRelayProfileId?.trim() || undefined;
-  return {
-    config: { provider, apiKey, ...(profileId ? { profileId } : {}) },
-    preferred: byokRecord?.preferSocialRelay === 'true' || byokRecord?.preferSocialRelay === '1',
-  };
+  const profileId = byokKeys?.socialRelayProfileId?.trim() || undefined;
+  return { provider, apiKey, ...(profileId ? { profileId } : {}) };
+}
+
+async function resolveSocialRelayConfig(
+  input: ViralPublishInput,
+  relayPlatform: SocialRelayPlatform | null,
+): Promise<{ config: SocialRelayConfig; preferred: boolean } | null> {
+  if (!relayPlatform) return null;
+  const preferred = isRelayPreferred(input.byokKeys);
+  const inlineConfig = resolveInlineSocialRelay(input.byokKeys);
+  if (inlineConfig) return { config: inlineConfig, preferred };
+
+  if (!input.userId?.trim()) return null;
+  const lookup = await lookupUserApiKey(input.userId, SOCIAL_RELAY_PROVIDER_KEY);
+  if (lookup.status !== 'FOUND') return null;
+
+  const storedConfig = parseSocialRelayConfig(lookup.key);
+  return storedConfig ? { config: storedConfig, preferred } : null;
 }
 
 async function dispatchSocialRelayUpload(
@@ -56,13 +84,14 @@ async function dispatchSocialRelayUpload(
   videoUrl: string,
   caption: string,
 ): Promise<DispatchUploadResult> {
+  const scheduledIso = formatScheduledAtIso(input.scheduledAt);
   const relayRes = await publishViaSocialRelay({
     config: relayConfig,
     platform: relayPlatform,
     videoUrl,
     title: input.videoTitle.slice(0, 150),
     caption,
-    scheduledAt: input.scheduledAt ? new Date(input.scheduledAt).toISOString() : undefined,
+    scheduledAt: scheduledIso,
   });
   if (!relayRes.success) {
     throw new Error(`SOCIAL_RELAY_FAILED: ${relayRes.error ?? 'Unknown relay error'}`);
@@ -70,7 +99,7 @@ async function dispatchSocialRelayUpload(
   return {
     postId: relayRes.postId ?? `relay-${relayPlatform}-${Date.now()}`,
     postUrl: relayRes.postUrl,
-    status: input.scheduledAt ? 'scheduled' : 'published',
+    status: scheduledIso ? 'scheduled' : 'published',
   };
 }
 
@@ -101,19 +130,20 @@ async function dispatchNativePlatformUpload(
         title: input.videoTitle,
         description: caption,
       });
+      const scheduledIso = formatScheduledAtIso(input.scheduledAt);
       const res = await youtubeAdapter.uploadVideo(nativeKey, {
         videoUrl,
         title: `${input.videoTitle} #Shorts`.slice(0, 100),
         description: caption,
         privacy: 'public',
         tags: ['Shorts', input.niche],
-        scheduledAt: input.scheduledAt ? new Date(input.scheduledAt).toISOString() : undefined,
+        scheduledAt: scheduledIso,
         provenance,
       });
       const postId = res.platformVideoId;
       return {
         postId,
-        status: input.scheduledAt ? 'scheduled' : 'published',
+        status: scheduledIso ? 'scheduled' : 'published',
         postUrl: res.url || `https://www.youtube.com/shorts/${postId}`,
       };
     }
@@ -169,7 +199,7 @@ export async function dispatchPlatformUpload(
   const byokRecord = input.byokKeys as Record<string, string | undefined> | undefined;
   const byokKey = resolveByokKey(platform, byokRecord);
   const relayPlatform = mapPlatformToSocialRelay(platform);
-  const relay = relayPlatform ? resolveSocialRelayFromRecord(byokRecord) : null;
+  const relay = await resolveSocialRelayConfig(input, relayPlatform);
   const useRelay = Boolean(relay && (!byokKey || relay.preferred));
 
   if (!byokKey && !useRelay) {
