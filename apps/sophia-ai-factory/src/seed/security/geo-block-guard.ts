@@ -1,0 +1,120 @@
+/**
+ * Vietnam IP Geo-Block Guard for Edge Middleware.
+ * Layer: seed/security
+ *
+ * Trusts ONLY Cloudflare headers (`cf-ipcountry`, `cf-connecting-ip`).
+ * Never reads `x-forwarded-for` or `x-real-ip` for allowlist bypass.
+ */
+
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { getVnGeoBlockConfig, type VnGeoBlockEffectiveConfig } from './geo-block-config';
+import { isIpInAllowlist } from './ip-cidr-matcher';
+
+const ALWAYS_BYPASS_EXACT = new Set([
+  '/api/health',
+  '/api/version',
+  '/api/inngest',
+  '/api/publishing/media',
+  '/favicon.ico',
+  '/robots.txt',
+  '/sitemap.xml',
+]);
+
+const ALWAYS_BYPASS_PREFIXES = [
+  '/_next/',
+  '/api/cron/',
+  '/api/webhooks/',
+  '/api/postback/',
+  '/api/publishing/media/',
+];
+
+const BLOCKED_HTML = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>403 — Region Restricted / Hạn chế khu vực</title>
+  <style>
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090A10;color:#F8F9FC;font-family:system-ui,-apple-system,sans-serif;padding:24px}
+    main{max-width:480px;background:#121319;border:1px solid #262835;border-radius:16px;padding:32px}
+    h1{margin:0 0 12px;font-size:20px;line-height:1.35}
+    p{margin:0 0 12px;font-size:14px;line-height:1.55;color:#CBD5E1}
+    code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#F59E0B}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Access Restricted / Hạn chế truy cập theo khu vực</h1>
+    <p>Access to this service from your current region is restricted.</p>
+    <p>Truy cập dịch vụ từ khu vực hiện tại đang bị hạn chế.</p>
+    <code>GEO_BLOCKED_VN</code>
+  </main>
+</body>
+</html>`;
+
+function normalizePathname(pathname: string): string {
+  let decoded = pathname;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    decoded = pathname;
+  }
+  return decoded.replace(/\/{2,}/g, '/').toLowerCase();
+}
+
+export function isGeoBlockBypassedPath(
+  pathname: string,
+  blockAffiliateRedirects: boolean,
+): boolean {
+  const normalized = normalizePathname(pathname);
+  if (ALWAYS_BYPASS_EXACT.has(normalized)) return true;
+  if (ALWAYS_BYPASS_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return true;
+  if (normalized === '/api/cron') return true;
+  if (!blockAffiliateRedirects && (normalized === '/api/r' || normalized.startsWith('/api/r/'))) {
+    return true;
+  }
+  return false;
+}
+
+function buildBlockedResponse(pathname: string): NextResponse {
+  const normalized = normalizePathname(pathname);
+  const isApi = normalized === '/api' || normalized.startsWith('/api/');
+  if (isApi) {
+    return NextResponse.json(
+      { error: 'GEO_BLOCKED_VN', message: 'Access from this region is restricted.' },
+      { status: 403, headers: { 'Cache-Control': 'no-store' } },
+    );
+  }
+  return new NextResponse(BLOCKED_HTML, {
+    status: 403,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    },
+  });
+}
+
+export async function enforceVnGeoBlock(
+  request: NextRequest,
+  overrideConfig?: VnGeoBlockEffectiveConfig,
+): Promise<NextResponse | null> {
+  const country = request.headers.get('cf-ipcountry')?.trim().toUpperCase();
+  if (country !== 'VN') return null;
+
+  const config = overrideConfig ?? (await getVnGeoBlockConfig());
+  if (!config.enabled) return null;
+
+  const { pathname } = request.nextUrl;
+  if (isGeoBlockBypassedPath(pathname, config.blockAffiliateRedirects)) {
+    return null;
+  }
+
+  // Strictly use Cloudflare-authenticated connecting IP; never x-forwarded-for / x-real-ip
+  const connectingIp = request.headers.get('cf-connecting-ip')?.trim() ?? null;
+  if (isIpInAllowlist(connectingIp, config.effectiveAllowlist)) {
+    return null;
+  }
+
+  return buildBlockedResponse(pathname);
+}

@@ -79,7 +79,8 @@ describe('extracted-helpers-coverage-boost', () => {
       expect(res502.status).toBe(502);
 
       expect((await dispatchPaymentMethod({ paymentMethod: 'payos', tier: 'BASIC', userId: 'u3', period: 'monthly' })).status).toBe(200);
-      expect((await dispatchPaymentMethod({ paymentMethod: 'cash', tier: 'ENTERPRISE', userId: 'u4', period: 'yearly' })).status).toBe(200);
+      expect((await dispatchPaymentMethod({ paymentMethod: 'cash', tier: 'ENTERPRISE', userId: 'u4', period: 'yearly' })).status).toBe(400);
+      expect((await dispatchPaymentMethod({ paymentMethod: 'offline', tier: 'ENTERPRISE', userId: 'u4', period: 'yearly' })).status).toBe(400);
       expect((await dispatchPaymentMethod({ paymentMethod: 'unknown' as never, tier: 'BASIC', userId: 'u5', period: 'monthly' })).status).toBe(400);
     });
   });

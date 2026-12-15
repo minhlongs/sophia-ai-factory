@@ -28,7 +28,7 @@ export interface U29KpiCard {
 }
 
 export interface U29GatewayItem {
-  id: 'nowpayments' | 'payos';
+  id: 'nowpayments';
   code: string;
   name: string;
   subtitle: string;
@@ -119,12 +119,12 @@ const STATIC_COPY: Record<
     eyebrow: 'CỔNG THANH TOÁN CHÍNH THỨC',
     breadcrumbRoot: 'Bảng điều khiển',
     breadcrumbCurrent: 'Thanh toán & Gói dịch vụ',
-    statusLabel: 'NOWPayments & PayOS sẵn sàng',
+    statusLabel: 'NOWPayments (USDT) sẵn sàng',
     backToDashboardLabel: 'Quay lại Bảng điều khiển',
     manageBillingLabel: 'Quản lý gói cước',
     title: 'Nâng cấp gói dịch vụ & Thanh toán',
     subtitle:
-      'Chọn gói phù hợp và hoàn tất thanh toán an toàn qua NOWPayments (USDT) hoặc PayOS (VietQR 24/7). Chi phí sử dụng mô hình AI đi trực tiếp qua khóa riêng của bạn.',
+      'Chọn gói phù hợp và hoàn tất thanh toán an toàn qua NOWPayments (USDT). Chi phí sử dụng mô hình AI đi trực tiếp qua khóa riêng của bạn.',
     byokNoticeBadge: 'TÀI KHOẢN AI RIÊNG · 0% PHỤ PHÍ AI',
     byokNoticeTitle: 'Thanh toán minh bạch, không thu thêm phụ phí gọi AI',
     byokNoticeBody:
@@ -133,7 +133,7 @@ const STATIC_COPY: Record<
     checkoutSectionSubtitle:
       'Mọi thay đổi gói, chu kỳ tháng/năm, mã ưu đãi và cửa sổ thanh toán hoạt động trực tiếp bên dưới.',
     gatewaysTitle: 'Cổng thanh toán được hỗ trợ',
-    gatewaysBadge: '2 cổng hoạt động',
+    gatewaysBadge: '1 cổng hoạt động',
     guaranteesTitle: 'Cam kết kích hoạt & Bảo mật',
     guaranteesBadge: 'Xác thực tự động',
     gateways: [
@@ -146,15 +146,6 @@ const STATIC_COPY: Record<
         icon: 'currency_bitcoin',
         accent: 'primary',
       },
-      {
-        id: 'payos',
-        code: 'PO',
-        name: 'PayOS (VietQR 24/7)',
-        subtitle: 'Chuyển khoản ngân hàng Việt Nam Napas 247, quét mã QR xác nhận tức thì.',
-        badge: 'Đang hoạt động',
-        icon: 'qr_code_2',
-        accent: 'secondary',
-      },
     ],
     guarantees: [
       {
@@ -162,7 +153,7 @@ const STATIC_COPY: Record<
         icon: 'verified',
         title: 'Kích hoạt ngay sau xác thực',
         description:
-          'Gói dịch vụ được mở khóa tự động ngay khi cổng NOWPayments hoặc PayOS xác nhận giao dịch.',
+          'Gói dịch vụ được mở khóa tự động ngay khi cổng NOWPayments IPN xác nhận giao dịch.',
         badge: 'Tự động 24/7',
         accent: 'primary',
       },
@@ -176,12 +167,12 @@ const STATIC_COPY: Record<
         accent: 'secondary',
       },
       {
-        id: 'dual-rail',
+        id: 'global-usdt',
         icon: 'shield',
-        title: 'Hỗ trợ cả nội địa lẫn quốc tế',
+        title: 'Thanh toán USDT toàn cầu',
         description:
-          'Chuyển đổi linh hoạt giữa chuyển khoản ngân hàng Việt Nam (PayOS) và USDT (NOWPayments).',
-        badge: '2 kênh chuẩn',
+          'Thanh toán nhanh chóng, không biên giới qua mạng TRC20, Polygon và Arbitrum trên NOWPayments.',
+        badge: '1 kênh chuẩn',
         accent: 'tertiary',
       },
     ],
@@ -190,12 +181,12 @@ const STATIC_COPY: Record<
     eyebrow: 'OFFICIAL CHECKOUT',
     breadcrumbRoot: 'Dashboard',
     breadcrumbCurrent: 'Checkout & Plans',
-    statusLabel: 'NOWPayments & PayOS Ready',
+    statusLabel: 'NOWPayments (USDT) Ready',
     backToDashboardLabel: 'Back to Dashboard',
     manageBillingLabel: 'Manage Billing',
     title: 'Upgrade Plan & Checkout',
     subtitle:
-      'Choose your plan and settle securely via NOWPayments (USDT) or PayOS (VietQR 24/7). AI provider usage stays billed directly through your own BYOK keys.',
+      'Choose your plan and settle securely via NOWPayments (USDT). AI provider usage stays billed directly through your own BYOK keys.',
     byokNoticeBadge: 'BYOK DIRECT MODE · 0% AI MARKUP',
     byokNoticeTitle: 'Transparent billing with zero AI model markup',
     byokNoticeBody:
@@ -204,7 +195,7 @@ const STATIC_COPY: Record<
     checkoutSectionSubtitle:
       'Select your tier, billing cycle, payment gateway, and promo code directly below.',
     gatewaysTitle: 'Supported Payment Gateways',
-    gatewaysBadge: '2 Rails Active',
+    gatewaysBadge: '1 Rail Active',
     guaranteesTitle: 'Activation & Security Guarantees',
     guaranteesBadge: 'Webhook Verified',
     gateways: [
@@ -217,15 +208,6 @@ const STATIC_COPY: Record<
         icon: 'currency_bitcoin',
         accent: 'primary',
       },
-      {
-        id: 'payos',
-        code: 'PO',
-        name: 'PayOS (VietQR 24/7)',
-        subtitle: 'Instant Vietnam Napas 247 domestic bank transfer via VietQR scan.',
-        badge: 'Operational',
-        icon: 'qr_code_2',
-        accent: 'secondary',
-      },
     ],
     guarantees: [
       {
@@ -233,7 +215,7 @@ const STATIC_COPY: Record<
         icon: 'verified',
         title: 'Verified Webhook Activation',
         description:
-          'Your tier unlocks automatically as soon as NOWPayments IPN or PayOS webhook confirms settlement.',
+          'Your tier unlocks automatically as soon as NOWPayments IPN confirms settlement.',
         badge: '24/7 Auto',
         accent: 'primary',
       },
@@ -247,12 +229,12 @@ const STATIC_COPY: Record<
         accent: 'secondary',
       },
       {
-        id: 'dual-rail',
+        id: 'global-usdt',
         icon: 'shield',
-        title: 'Global USDT & Domestic VietQR',
+        title: 'Global USDT Settlement',
         description:
-          'Switch seamlessly between international crypto settlement and instant local Vietnamese bank QR.',
-        badge: 'Dual Rail',
+          'Borderless crypto settlement over TRC20, Polygon, and Arbitrum via NOWPayments.',
+        badge: 'Single Rail',
         accent: 'tertiary',
       },
     ],
@@ -347,14 +329,14 @@ export function buildU29Content(
     },
     {
       id: 'payment-rails',
-      label: isVi ? 'Kênh thanh toán & Ưu đãi năm' : 'Payment Rails & Annual Savings',
-      value: isVi ? '2 cổng' : '2 Rails',
+      label: isVi ? 'Kênh thanh toán & Ưu đãi năm' : 'Payment Rail & Annual Savings',
+      value: isVi ? '1 cổng' : '1 Rail',
       delta: isVi
         ? `Tiết kiệm ${summary.yearlySavingsPercent}% theo năm`
         : `Save ${summary.yearlySavingsPercent}% yearly`,
       footnote: isVi
-        ? `${summary.availableTiersCount} gói từ ${formattedLowest}/tháng · NOWPayments & PayOS`
-        : `${summary.availableTiersCount} plans from ${formattedLowest}/mo · NOWPayments & PayOS`,
+        ? `${summary.availableTiersCount} gói từ ${formattedLowest}/tháng · NOWPayments (USDT)`
+        : `${summary.availableTiersCount} plans from ${formattedLowest}/mo · NOWPayments (USDT)`,
       icon: 'payments',
       accent: 'tertiary',
       progressPercent: 100,

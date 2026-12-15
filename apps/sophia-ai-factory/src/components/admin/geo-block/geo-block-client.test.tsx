@@ -1,0 +1,114 @@
+import React from 'react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { GeoBlockClient } from './geo-block-client';
+
+const INITIAL_STATE = {
+  enabled: false,
+  allowlist: [{ cidr: '14.161.22.0/24', label: 'HQ', addedAt: '2026-12-15T10:00:00.000Z' }],
+  seedCount: 1,
+  blockAffiliateRedirects: false,
+  currentIp: '14.161.99.5',
+  currentCountry: 'VN',
+  currentIpAllowed: false,
+};
+
+describe('GeoBlockClient', () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('loads status, auto-whitelists current VN IP on toggle, and validates CIDR form', async () => {
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => INITIAL_STATE,
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          ...INITIAL_STATE,
+          enabled: true,
+          currentIpAllowed: true,
+          allowlist: [
+            ...INITIAL_STATE.allowlist,
+            { cidr: '14.161.99.5', label: 'Auto-added Admin IP' },
+          ],
+        }),
+      });
+
+    render(<GeoBlockClient locale="en" />);
+
+    expect(await screen.findByText('14.161.99.5')).toBeTruthy();
+    expect(screen.getByText('Not Whitelisted')).toBeTruthy();
+
+    const switches = screen.getAllByRole('switch');
+    fireEvent.click(switches[0]);
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    const putCall = fetchMock.mock.calls[1];
+    const sentBody = JSON.parse(putCall[1].body as string);
+    expect(sentBody.enabled).toBe(true);
+    expect(sentBody.autoWhitelistCurrentIp).toBe(true);
+
+    // Invalid CIDR shows inline role="alert"
+    const input = screen.getByPlaceholderText(/14\.161\.22\.10/);
+    fireEvent.change(input, { target: { value: 'invalid-cidr' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Allowlist' }));
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+  });
+
+  it('supports adding current IP and removing an entry in Vietnamese locale', async () => {
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => INITIAL_STATE,
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          ...INITIAL_STATE,
+          allowlist: [
+            ...INITIAL_STATE.allowlist,
+            { cidr: '14.161.99.5', label: 'IP Quản trị hiện tại' },
+          ],
+          currentIpAllowed: true,
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          ...INITIAL_STATE,
+          allowlist: [{ cidr: '14.161.99.5', label: 'IP Quản trị hiện tại' }],
+          currentIpAllowed: true,
+        }),
+      });
+
+    render(<GeoBlockClient locale="vi" />);
+
+    const addMineBtn = await screen.findByRole('button', { name: 'Thêm IP hiện tại của tôi' });
+    fireEvent.click(addMineBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('Đã cập nhật cấu hình VN Geo-Block thành công.')).toBeTruthy();
+    });
+
+    const removeButtons = screen.getAllByRole('button', { name: 'Xóa' });
+    fireEvent.click(removeButtons[0]);
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
+  });
+});
