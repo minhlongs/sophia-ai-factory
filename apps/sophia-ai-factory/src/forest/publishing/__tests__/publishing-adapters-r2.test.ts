@@ -34,6 +34,8 @@ vi.mock('@/seed/utils/logger-utility', () => ({
 
 vi.mock('@/tree/publishing/tiktok-chunked-upload', () => ({
   uploadVideoChunkedToTikTok: mockUploadVideoChunkedToTikTok,
+  resolveTikTokPublishMode: vi.fn().mockReturnValue('direct'),
+  TIKTOK_INBOX_DRAFT_GUIDANCE: 'Delivered to TikTok Creator Inbox.',
 }));
 
 vi.mock('@/tree/social/publisher/tiktok-creator-info', () => ({
