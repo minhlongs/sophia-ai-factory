@@ -13,18 +13,10 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { isProductionHost } from './lib/production-hosts.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = resolve(__dirname, '..');
-const RETIRED_DOMAIN_SUFFIX = ['agencyos', 'network'].join('.');
-const BLOCKED_PERF_HOSTS = new Set([
-  'sophia-ai-factory.minhlong-rice.workers.dev',
-  'www.sophia-ai-factory.minhlong-rice.workers.dev',
-  'sophia-ai-factory.agencyos-openclaw.workers.dev',
-  'www.sophia-ai-factory.agencyos-openclaw.workers.dev',
-  `sophia.${RETIRED_DOMAIN_SUFFIX}`,
-  `www.sophia.${RETIRED_DOMAIN_SUFFIX}`,
-]);
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 
 export type SLOOperator = 'gte' | 'lte' | 'lt' | 'gt';
@@ -203,7 +195,7 @@ export function resolvePerfTargetUrl(rawUrl: string | undefined): string | null 
   }
 
   const hostname = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase().replace(/\.+$/, '');
-  if (BLOCKED_PERF_HOSTS.has(hostname)) {
+  if (isProductionHost(hostname)) {
     throw new Error('PERF_TARGET_URL blocks production and retired domains; use a local or approved staging origin.');
   }
 

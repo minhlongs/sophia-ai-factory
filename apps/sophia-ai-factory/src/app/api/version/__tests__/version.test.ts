@@ -44,13 +44,11 @@ describe('GET /api/version', () => {
     expect(body.deployedAt).toBe('2026-05-11T05:00:00Z');
   });
 
-  it('sets Cache-Control on the public response', async () => {
+  it('disables caching on the public response (Cache-Control: no-store)', async () => {
     const resp = await GET(buildRequest());
     const h = headersRecord(resp);
-    expect(h['cache-control']).toBeDefined();
-    expect(h['cache-control']).toMatch(/public/);
-    expect(h['cache-control']).toMatch(/s-maxage=60/);
-    expect(h['cache-control']).toMatch(/stale-while-revalidate/);
+    expect(h['cache-control']).toBe('no-store');
+    expect(h['vary']).toBe('Authorization');
   });
 
   it('omits commitSha + branch from the public payload', async () => {

@@ -1,3 +1,5 @@
+import { isProductionHost } from '../lib/production-hosts.mjs';
+
 try {
   const optionalUndici = 'undici';
   const { setGlobalDispatcher, EnvHttpProxyAgent } = await import(optionalUndici);
@@ -102,15 +104,7 @@ export function parseLiveConfig(env, fail) {
   const hostname = baseUrl.hostname.toLowerCase().replace(/\.$/, '');
   const localHttp = baseUrl.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(hostname);
   if (baseUrl.protocol !== 'https:' && !localHttp) fail('live video proof target must use HTTPS');
-  if (
-    [
-      'sophia-ai-factory.minhlong-rice.workers.dev',
-      'www.sophia-ai-factory.minhlong-rice.workers.dev',
-      'sophia-ai-factory.agencyos-openclaw.workers.dev',
-      'www.sophia-ai-factory.agencyos-openclaw.workers.dev',
-    ].includes(hostname) &&
-    env.SOPHIA_LIVE_ALLOW_PRODUCTION !== '1'
-  ) {
+  if (isProductionHost(hostname) && env.SOPHIA_LIVE_ALLOW_PRODUCTION !== '1') {
     fail('production target requires SOPHIA_LIVE_ALLOW_PRODUCTION=1');
   }
   if (env.SOPHIA_LIVE_TEST_TENANT !== '1') fail('set SOPHIA_LIVE_TEST_TENANT=1 to confirm this is a dedicated non-customer test tenant');

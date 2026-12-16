@@ -4,9 +4,7 @@ import { timingSafeEqual } from "@/land/webhooks/signature";
 // IMPORTANT: do NOT add `export const revalidate = N` here. The route reads
 // COMMIT_SHA / DEPLOYED_AT / OPENNEXT_VERSION from the runtime env. `revalidate`
 // opts the route into build-time static generation where those vars are empty,
-// baking stale values into the cached response. Use Cache-Control headers
-// (set on the return) instead — they let downstream proxies cache without
-// forcing build-time rendering.
+// baking stale values into the cached response.
 export const dynamic = "force-dynamic";
 
 // RED-TEAM #10: Public response returns short SHA + OpenNext version only.
@@ -59,11 +57,10 @@ function isIntrospectAuthorized(request: NextRequest, env: CloudflareEnv): boole
   return timingSafeEqual(auth, `Bearer ${token}`);
 }
 
-// Public payload is deploy-stable for 60s — the only field that ever changes
-// between identical SHAs is `deployedAt`, and re-render cost outweighs the
-// staleness signal for the typical caller (uptime probes + load balancers).
+// Always serve fresh deployment metadata so post-deploy verification and
+// callers never observe stale commit SHAs from CDN or browser caches.
 const PUBLIC_CACHE_HEADERS = {
-  "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=120",
+  "Cache-Control": "no-store",
   "Vary": "Authorization",
 } as const;
 
