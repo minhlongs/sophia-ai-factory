@@ -163,6 +163,7 @@ interface StopLossClickCountRow {
 
 async function evaluateCuuBienStopLossForCampaign(params: {
   tenantId: string;
+  userId: string;
   campaignId: string;
   commissionUsd?: number;
 }): Promise<StopLossDecision | null> {
@@ -191,20 +192,23 @@ async function evaluateCuuBienStopLossForCampaign(params: {
       return null;
     }
 
-    let clickCount = 0;
+    let clickCount: number | null = null;
     try {
       const clickRow = await db
         .prepare(
           `SELECT COUNT(*) AS click_count
            FROM affiliate_clicks
-           WHERE tenant_id = ? AND (campaign_id = ? OR video_id = ?)`,
+           WHERE user_id IN (?, ?) AND campaign_id = ?`,
         )
-        .bind(params.tenantId, params.campaignId, params.campaignId)
+        .bind(params.userId, params.tenantId, params.campaignId)
         .first<StopLossClickCountRow>();
       clickCount = Math.max(0, Number(clickRow?.click_count ?? 0));
-    } catch {
-      // affiliate_clicks may be absent in minimal test schemas; fall back to 0 clicks.
-      clickCount = 0;
+    } catch (clickErr) {
+      logger.warn('nicheVideoDispatcher: affiliate_clicks lookup unavailable for stop-loss', {
+        tenantId: params.tenantId,
+        campaignId: params.campaignId,
+        error: clickErr instanceof Error ? clickErr.message : String(clickErr),
+      });
     }
 
     const decision = evaluateStopLoss({
@@ -390,6 +394,7 @@ export const nicheVideoDispatcher = inngest.createFunction(
     const stopLossBlock = await step.run('evaluate-cuu-bien-stop-loss', async () =>
       evaluateCuuBienStopLossForCampaign({
         tenantId,
+        userId: data.userId,
         campaignId: stableCampaignId,
         commissionUsd: data.commissionUsd,
       }),

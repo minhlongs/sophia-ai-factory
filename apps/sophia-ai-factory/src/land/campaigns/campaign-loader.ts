@@ -68,7 +68,12 @@ function buildCampaignMetrics(agg?: CampaignAggregateMetrics): CampaignMetric {
     agg.clicks > 0 && agg.conversions > 0
       ? `${((agg.conversions / agg.clicks) * 100).toFixed(1).replace(/\.0$/, '')}%`
       : '-';
-  return { views, revenue, ctr };
+  return {
+    views,
+    revenue,
+    ctr,
+    ...(agg.conversions > 0 ? { conversions: agg.conversions } : {}),
+  };
 }
 
 async function loadD1CampaignMetrics(

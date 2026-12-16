@@ -33,6 +33,7 @@ export function CampaignCard({
     viewsText: campaign.metrics.views,
     revenueText: campaign.metrics.revenue,
     ctrText: campaign.metrics.ctr,
+    conversions: campaign.metrics.conversions,
   });
   const badgeClass =
     statusCfg.color === 'success'

@@ -117,6 +117,7 @@ describe('BE-FE 2027 Sync — Domain Loaders & MFA Bridge', () => {
       views: '45',
       revenue: '$120',
       ctr: '4.4%',
+      conversions: 2,
     });
     expect(campaigns[1]?.metrics).toEqual({
       views: '-',

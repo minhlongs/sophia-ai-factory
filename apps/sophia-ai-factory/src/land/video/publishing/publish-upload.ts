@@ -1,5 +1,6 @@
 import { createServerClient, getD1 } from '@/seed/db/client';
 import { decryptToken } from '@/tree/crypto/token-crypto';
+import { isProvenanceBlockedError } from '@/tree/publishing/synthetic-media-disclosure';
 import { parseTikTokScopes } from '@/tree/publishing/tiktok/tiktok-token-manager';
 import type { PublishingChannel } from '@/seed/types';
 import { TikTokPublisher, type TikTokUploadMeta } from './providers/tiktok-publisher';
@@ -90,6 +91,7 @@ async function loadTikTokGrantedScopes(
 }
 
 function isNonRetriableError(err: unknown): boolean {
+  if (isProvenanceBlockedError(err)) return true;
   if (!err || typeof err !== 'object') return false;
   const c = err as { nonRetriable?: boolean; name?: string; code?: string; statusCode?: number; message?: string };
   if (c.nonRetriable === true || c.name === 'NonRetriableError') return true;

@@ -61,11 +61,12 @@ const SCHEMA_SQL = [
   );`,
   `CREATE TABLE IF NOT EXISTS affiliate_clicks (
     id TEXT PRIMARY KEY,
-    tenant_id TEXT NOT NULL,
-    user_id TEXT NOT NULL,
+    click_id TEXT NOT NULL,
     campaign_id TEXT,
-    video_id TEXT,
-    created_at INTEGER NOT NULL
+    user_id TEXT NOT NULL,
+    offer_id TEXT,
+    short_code TEXT,
+    created_at TEXT DEFAULT (datetime('now'))
   );`,
   `CREATE TABLE IF NOT EXISTS affiliate_offers (
     id TEXT PRIMARY KEY,
@@ -191,16 +192,18 @@ describe('Sun Tzu SOP Business Loop — Harness Gate 09 (SQLite D1)', () => {
     expect(isExcludedFromReachDiagnostics('live_private')).toBe(true);
     expect(isExcludedFromReachDiagnostics('live')).toBe(false);
 
-    // 4. Real affiliate clicks recorded in D1
+    // 4. Real affiliate clicks recorded in D1 (production schema from migration 0497)
     await activeDb
       .prepare(
-        `INSERT INTO affiliate_clicks (id, tenant_id, user_id, campaign_id, video_id, created_at)
-         VALUES ('clk_1', ?, ?, ?, ?, ?), ('clk_2', ?, ?, ?, ?, ?), ('clk_3', ?, ?, ?, ?, ?)`,
+        `INSERT INTO affiliate_clicks (id, click_id, campaign_id, user_id, offer_id, short_code)
+         VALUES ('clk_1', 'ck_1', ?, ?, ?, 'sc1'),
+                ('clk_2', 'ck_2', ?, ?, ?, 'sc2'),
+                ('clk_3', 'ck_3', ?, ?, ?, 'sc3')`,
       )
       .bind(
-        tenantId, affiliateId, campaignId, videoId, nowSec,
-        tenantId, affiliateId, campaignId, videoId, nowSec,
-        tenantId, affiliateId, campaignId, videoId, nowSec,
+        campaignId, affiliateId, 'offer_verified_saas',
+        campaignId, affiliateId, 'offer_verified_saas',
+        campaignId, affiliateId, 'offer_verified_saas',
       )
       .run();
 
@@ -260,6 +263,7 @@ describe('Sun Tzu SOP Business Loop — Harness Gate 09 (SQLite D1)', () => {
       { workspaceId: tenantId, userId: affiliateId },
     );
     expect(attribution.hasObservedData).toBe(true);
+    expect(attribution.clicks).toBe(3);
     expect(attribution.conversions).toBe(1);
     expect(attribution.revenueCents).toBe(roiAgg?.rev);
     expect(attribution.costCents).toBe(250);
