@@ -44,4 +44,20 @@ describe('WarRoomVerdictBadge', () => {
     expect(status.textContent).toContain('Tạm dừng — chưa có lãi');
     expect(status.textContent).toContain('~800');
   });
+
+  it('renders INSUFFICIENT_DATA verdict with bilingual labels and neutral slate pill', () => {
+    const { rerender } = render(
+      <WarRoomVerdictBadge verdict="INSUFFICIENT_DATA" estimatedBreakEvenViews={null} locale="vi" />,
+    );
+    const status = screen.getByRole('status');
+    expect(status.textContent).toContain('Chưa đủ dữ liệu');
+    expect(status.textContent).toContain('Chưa đủ dữ liệu ước tính lượt xem hòa vốn');
+    expect(status.innerHTML).toContain('bg-slate-500/10');
+
+    rerender(
+      <WarRoomVerdictBadge verdict="INSUFFICIENT_DATA" estimatedBreakEvenViews={null} locale="en" />,
+    );
+    expect(status.textContent).toContain('Insufficient data');
+    expect(status.textContent).toContain('Not enough data to estimate break-even views');
+  });
 });

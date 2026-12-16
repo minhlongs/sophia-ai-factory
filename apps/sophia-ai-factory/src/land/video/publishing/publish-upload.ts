@@ -1,9 +1,243 @@
-export type { UploadToProviderArgs, PollStatusArgs } from './upload/types';
-export {
+import { createServerClient, getD1 } from '@/seed/db/client';
+import { decryptToken } from '@/tree/crypto/token-crypto';
+import { parseTikTokScopes } from '@/tree/publishing/tiktok/tiktok-token-manager';
+import type { PublishingChannel } from '@/seed/types';
+import { TikTokPublisher, type TikTokUploadMeta } from './providers/tiktok-publisher';
+import type { PublishStatus } from './providers/publisher-interface';
+import { sanitizeError } from './publish-url-utils';
+import type {
+  UploadToProviderArgs,
+  PollStatusArgs as BasePollStatusArgs,
+} from './upload/types';
+import {
   buildPublisher,
   extractRetryAfterMs,
   fetchChannelForJob,
   ensureFreshToken,
-  uploadToProvider,
-  pollStatusUntilFinal,
+  uploadToProvider as baseUploadToProvider,
 } from './upload/index';
+
+export type { UploadToProviderArgs };
+export { buildPublisher, extractRetryAfterMs, fetchChannelForJob, ensureFreshToken };
+
+export type FinalPublishStatus =
+  | 'live'
+  | 'draft_pending_manual'
+  | 'live_private'
+  | 'failed'
+  | 'timeout';
+
+export interface PollStatusArgs extends BasePollStatusArgs {
+  uploadMeta?: Partial<TikTokUploadMeta>;
+}
+
+export interface UploadOutcome {
+  externalPostId: string;
+  shouldRetry: boolean;
+  reconciliationRequired?: boolean;
+  retryDelayMs?: number;
+  error?: string;
+  publishMode?: 'direct' | 'inbox_draft';
+  effectivePrivacyLevel?: string;
+  downgradeWarning?: string;
+}
+
+const MAX_RETRIES = 5;
+
+function parseStoredTikTokScopes(raw: string): string[] | undefined {
+  try {
+    const parsed = JSON.parse(raw) as {
+      grantedScopes?: unknown;
+      scopes?: unknown;
+      scope?: unknown;
+    };
+    const arr = Array.isArray(parsed.grantedScopes)
+      ? parsed.grantedScopes
+      : Array.isArray(parsed.scopes)
+        ? parsed.scopes
+        : null;
+    if (arr) {
+      const normalized = arr.filter((s): s is string => typeof s === 'string' && s.trim().length > 0);
+      return normalized.length > 0 ? normalized : undefined;
+    }
+    if (typeof parsed.scope === 'string') {
+      const normalized = parseTikTokScopes(parsed.scope);
+      return normalized.length > 0 ? normalized : undefined;
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function loadTikTokGrantedScopes(
+  tenantId: string,
+  channel: Pick<PublishingChannel, 'provider' | 'external_account_id'>,
+): Promise<string[] | undefined> {
+  if (channel.provider !== 'tiktok' || !channel.external_account_id) return undefined;
+  try {
+    const d1 = await getD1();
+    if (!d1 || typeof d1.prepare !== 'function') return undefined;
+    const key = `tiktok_granted_scopes:${tenantId}:${channel.external_account_id}`;
+    const row = await d1
+      .prepare('SELECT encrypted_value FROM platform_configs WHERE key = ? LIMIT 1')
+      .bind(key)
+      .first<{ encrypted_value?: string | null }>();
+    return row?.encrypted_value ? parseStoredTikTokScopes(row.encrypted_value) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function isNonRetriableError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const c = err as { nonRetriable?: boolean; name?: string; code?: string; statusCode?: number; message?: string };
+  if (c.nonRetriable === true || c.name === 'NonRetriableError') return true;
+  if (c.statusCode === 408) return false;
+  if (
+    c.name === 'AbortError' ||
+    c.name === 'TimeoutError' ||
+    c.code === 'ETIMEDOUT' ||
+    c.statusCode === 504 ||
+    (typeof c.message === 'string' && /timed?\s*out|timeout|ambiguous/i.test(c.message))
+  ) {
+    return true;
+  }
+  return typeof c.statusCode === 'number' && c.statusCode >= 400 && c.statusCode < 500 && c.statusCode !== 429;
+}
+
+function isAmbiguousError(err: unknown, rawMsg: string): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const c = err as { name?: string; code?: string; statusCode?: number };
+  if (c.statusCode === 408) return false;
+  return (
+    c.name === 'AbortError' ||
+    c.name === 'TimeoutError' ||
+    c.code === 'ETIMEDOUT' ||
+    c.code === 'ECONNRESET' ||
+    (typeof c.statusCode === 'number' && c.statusCode >= 500) ||
+    /timed?\s*out|timeout|ambiguous|fetch failed|network|socket hang up/i.test(rawMsg)
+  );
+}
+
+export async function uploadToProvider(
+  args: UploadToProviderArgs & { deferRetryScheduling?: boolean },
+): Promise<UploadOutcome> {
+  if (args.channel.provider !== 'tiktok') {
+    return baseUploadToProvider(args);
+  }
+
+  const { channel, accessToken, videoUrl, job, db, jobId, retryCount, scheduleRetry, tenantId, userId, compliance, provenance } = args;
+  const existingExternalPostId = (job as { external_post_id?: string | null }).external_post_id;
+  if (existingExternalPostId) {
+    return { externalPostId: existingExternalPostId, shouldRetry: false };
+  }
+
+  const pub = new TikTokPublisher(accessToken);
+  const resolvedOwnerUserId = userId && userId !== 'system' ? userId : channel.user_id;
+  const grantedScopes = await loadTikTokGrantedScopes(tenantId, channel);
+
+  try {
+    const uploadMeta = await pub.uploadWithMeta(videoUrl, {
+      caption: job.caption ?? '',
+      hashtags: job.hashtags_json ? JSON.parse(job.hashtags_json) : [],
+      ...(job.title ? { title: job.title } : {}),
+      ...(job.product_link ? { productLink: job.product_link } : {}),
+      ...(job.privacy_status ? { privacyStatus: job.privacy_status } : {}),
+      ...(compliance?.privacyLevel ? { tiktokPrivacyLevel: compliance.privacyLevel } : {}),
+      ...(typeof compliance?.brandOrganicToggle === 'boolean' ? { brandOrganicToggle: compliance.brandOrganicToggle } : {}),
+      ...(typeof compliance?.brandContentToggle === 'boolean' ? { brandContentToggle: compliance.brandContentToggle } : {}),
+      ...(typeof compliance?.containsSyntheticMedia === 'boolean' ? { containsSyntheticMedia: compliance.containsSyntheticMedia } : {}),
+      ...(grantedScopes && grantedScopes.length > 0 ? { grantedScopes } : {}),
+      ...(provenance ? { provenance } : {}),
+      ownerOrgId: tenantId,
+      ...(resolvedOwnerUserId ? { ownerUserId: resolvedOwnerUserId } : {}),
+    } as Parameters<TikTokPublisher['uploadWithMeta']>[1]);
+
+    return {
+      externalPostId: uploadMeta.publishId,
+      shouldRetry: false,
+      publishMode: uploadMeta.publishMode,
+      effectivePrivacyLevel: uploadMeta.effectivePrivacyLevel,
+      ...(uploadMeta.downgradeWarning ? { downgradeWarning: uploadMeta.downgradeWarning } : {}),
+    };
+  } catch (uploadErr) {
+    const rawMsg = sanitizeError(uploadErr);
+    const isAmbiguous = isAmbiguousError(uploadErr, rawMsg);
+    const errorMsg = isAmbiguous ? `AMBIGUOUS_UPLOAD_TIMEOUT: ${rawMsg}` : rawMsg;
+    const nonRetriable = isAmbiguous || isNonRetriableError(uploadErr);
+    const nextStatus = nonRetriable || retryCount >= MAX_RETRIES ? 'failed' : 'scheduled';
+    const retryDelayMs = nextStatus === 'scheduled' ? extractRetryAfterMs(uploadErr) : undefined;
+
+    await db.from('publishing_jobs').update({
+      status: nextStatus,
+      retry_count: retryCount,
+      error: errorMsg,
+      claim_token: null,
+      claimed_at: null,
+      ...(isAmbiguous ? { reconciliation_state: 'reconciliation_required' } : {}),
+      finished_at: nextStatus === 'failed' ? Math.floor(Date.now() / 1000) : null,
+    }).eq('id', jobId);
+
+    if (nextStatus === 'scheduled' && !args.deferRetryScheduling) {
+      await scheduleRetry(jobId, tenantId, userId, retryCount + 1, retryDelayMs);
+    }
+
+    return {
+      externalPostId: '',
+      shouldRetry: nextStatus === 'scheduled',
+      ...(isAmbiguous ? { reconciliationRequired: true } : {}),
+      ...(retryDelayMs !== undefined ? { retryDelayMs } : {}),
+      error: errorMsg,
+    };
+  }
+}
+
+export async function pollStatusUntilFinal(args: PollStatusArgs): Promise<FinalPublishStatus> {
+  const { step, tenantId, provider, channelId, externalPostId, uploadMeta } = args;
+  const MAX_POLL_ATTEMPTS = 12;
+  const POLL_INTERVAL = '30s';
+
+  for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
+    await step.sleep(`poll-${attempt}`, POLL_INTERVAL);
+
+    const pollResult = (await step.run(`poll-check-${attempt}`, async () => {
+      try {
+        const db = createServerClient();
+        let query = db
+          .from('publishing_channels')
+          .select('provider,access_token,external_account_id')
+          .eq('tenant_id', tenantId)
+          .eq('provider', provider);
+        if (channelId) {
+          query = query.eq('id', channelId);
+        }
+        const { data: chData } = await query.single();
+
+        const ch = chData as Pick<PublishingChannel, 'provider' | 'access_token' | 'external_account_id'> | null;
+        if (!ch?.access_token) return 'failed' as const;
+
+        const tok = await decryptToken(ch.access_token);
+        const pub = buildPublisher(ch, tok);
+
+        if (pub instanceof TikTokPublisher && uploadMeta) {
+          return await pub.pollStatus(externalPostId, uploadMeta);
+        }
+        return (await pub.pollStatus(externalPostId)) as PublishStatus;
+      } catch {
+        return 'processing' as const;
+      }
+    })) as PublishStatus | 'pending';
+
+    if (
+      pollResult === 'live' ||
+      pollResult === 'draft_pending_manual' ||
+      pollResult === 'live_private' ||
+      pollResult === 'failed'
+    ) {
+      return pollResult;
+    }
+  }
+
+  return 'timeout';
+}

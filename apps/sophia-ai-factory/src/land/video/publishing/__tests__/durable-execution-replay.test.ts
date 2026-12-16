@@ -289,4 +289,45 @@ describe('durable execution ownership & replay', () => {
     });
     expect(upserts).toHaveLength(0);
   });
+
+  it('finalizePublishResult persists draft_pending_manual and live_private with downgradeWarning', async () => {
+    const step: Step = {
+      sleep: vi.fn(async () => {}),
+      run: vi.fn(async (_name, fn) => fn()),
+    };
+
+    const draftDb = makeMockDb(makeJob({ provider: 'tiktok' }));
+    await finalizePublishResult({
+      step,
+      db: draftDb.db,
+      jobId: 'job_draft',
+      tenantId: 'tenant_1',
+      provider: 'tiktok',
+      externalPostId: 'tt_inbox_99',
+      finalStatus: 'draft_pending_manual',
+      downgradeWarning: 'Delivered to Creator Inbox.',
+    });
+    expect(draftDb.updates[0]).toMatchObject({
+      status: 'draft_pending_manual',
+      error: 'Delivered to Creator Inbox.',
+      claim_token: null,
+    });
+
+    const privDb = makeMockDb(makeJob({ provider: 'tiktok' }));
+    await finalizePublishResult({
+      step,
+      db: privDb.db,
+      jobId: 'job_priv',
+      tenantId: 'tenant_1',
+      provider: 'tiktok',
+      externalPostId: 'tt_priv_99',
+      finalStatus: 'live_private',
+      downgradeWarning: 'Published with SELF_ONLY privacy.',
+    });
+    expect(privDb.updates[0]).toMatchObject({
+      status: 'live_private',
+      error: 'Published with SELF_ONLY privacy.',
+      claim_token: null,
+    });
+  });
 });

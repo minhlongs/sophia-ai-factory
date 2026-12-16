@@ -55,11 +55,14 @@ export async function collectMetricsAndBuildUrl(args: {
   return { postUrl, metricsJson };
 }
 
+export type FinalizedDbStatus = 'live' | 'draft_pending_manual' | 'live_private' | 'failed';
+export type FinalizeInputStatus = FinalizedDbStatus | 'timeout';
+
 async function persistFinalizedJobStatus(args: {
   db: ReturnType<typeof createServerClient>;
   jobId: string;
-  dbStatus: 'live' | 'failed';
-  finalStatus: 'live' | 'failed' | 'timeout';
+  dbStatus: FinalizedDbStatus;
+  finalStatus: FinalizeInputStatus;
   finishedAt: number;
   errorMsg: string | null;
   executionToken?: string;
@@ -124,10 +127,11 @@ export async function finalizePublishResult(args: {
   provider: string;
   channelId?: string;
   externalPostId: string;
-  finalStatus: 'live' | 'failed' | 'timeout';
+  finalStatus: FinalizeInputStatus;
   eventId?: string;
   executionToken?: string;
   postUrlOverride?: string;
+  downgradeWarning?: string;
 }): Promise<void> {
   const {
     step,
@@ -141,17 +145,23 @@ export async function finalizePublishResult(args: {
     eventId,
     executionToken,
     postUrlOverride,
+    downgradeWarning,
   } = args;
 
   await step.run('publish-finalize', async () => {
     const finishedAt = Math.floor(Date.now() / 1000);
-    const dbStatus = finalStatus === 'live' ? 'live' : 'failed';
+    const dbStatus: FinalizedDbStatus =
+      finalStatus === 'live' ||
+      finalStatus === 'draft_pending_manual' ||
+      finalStatus === 'live_private'
+        ? finalStatus
+        : 'failed';
     const errorMsg =
       finalStatus === 'timeout'
         ? 'Publish polling timed out; reconciliation required'
         : finalStatus === 'failed'
           ? 'Publish polling failed'
-          : null;
+          : downgradeWarning ?? null;
 
     const owned = await persistFinalizedJobStatus({
       db,

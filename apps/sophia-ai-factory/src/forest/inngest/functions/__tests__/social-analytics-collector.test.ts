@@ -296,4 +296,65 @@ describe('Social Analytics Collector Inngest Job', () => {
     expect(raw.shares).toBe(0);
     expect(raw.saves).toBe(0);
   });
+
+  it('excludes draft_pending_manual and live_private TikTok jobs from reach diagnostics', async () => {
+    const db = createFakeD1([
+      `CREATE TABLE IF NOT EXISTS publishing_jobs (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL,
+        status TEXT NOT NULL,
+        external_post_id TEXT
+      );`,
+    ]) as unknown as D1Database;
+
+    await db
+      .prepare(
+        `INSERT INTO publishing_jobs (id, tenant_id, status, external_post_id)
+         VALUES ('job_draft_tt', 'ws_tt', 'draft_pending_manual', 'tt_inbox_1'),
+                ('job_priv_tt', 'ws_tt', 'live_private', 'tt_priv_1')`,
+      )
+      .run();
+    mockGetD1.mockResolvedValue(db);
+
+    const mockStep = {
+      run: vi.fn().mockImplementation(async (_name: string, fn: () => Promise<unknown>) => fn()),
+      sleep: vi.fn(),
+    };
+
+    const draftRes = await processSocialAnalyticsCollector({
+      event: {
+        data: {
+          userId: 'usr_tt',
+          tenantId: 'ws_tt',
+          jobId: 'job_draft_tt',
+          channelId: 'chn_tt',
+          platform: 'TIKTOK_V2',
+          platformPostId: 'tt_inbox_1',
+          mcuCost: 10,
+        },
+      },
+      step: mockStep,
+    });
+    expect(draftRes.synced).toBe(false);
+    expect(draftRes.skippedReason).toBe('EXCLUDED_DRAFT_PENDING_MANUAL');
+
+    const privRes = await processSocialAnalyticsCollector({
+      event: {
+        data: {
+          userId: 'usr_tt',
+          tenantId: 'ws_tt',
+          jobId: 'job_priv_tt',
+          channelId: 'chn_tt',
+          platform: 'TIKTOK_V2',
+          platformPostId: 'tt_priv_1',
+          mcuCost: 10,
+        },
+      },
+      step: mockStep,
+    });
+    expect(privRes.synced).toBe(false);
+    expect(privRes.skippedReason).toBe('EXCLUDED_LIVE_PRIVATE');
+    expect(mockUpsertSnapshot).not.toHaveBeenCalled();
+    expect(mockInngestSend).not.toHaveBeenCalled();
+  });
 });
