@@ -5,9 +5,18 @@
 
 PRAGMA defer_foreign_keys = ON;
 
-DROP TABLE IF EXISTS campaigns_new;
+DROP TABLE IF EXISTS campaigns_backup;
 
-CREATE TABLE campaigns_new (
+CREATE TABLE campaigns_backup AS
+SELECT
+  id, user_id, title, topic, audience, status, progress, template_id,
+  script_content, audio_url, video_url, thumbnail_url, error_message,
+  created_at, updated_at, org_id, refund_badge_cents, refund_badge_updated_at
+FROM campaigns;
+
+DROP TABLE campaigns;
+
+CREATE TABLE campaigns (
   id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
   user_id TEXT NOT NULL,
   title TEXT NOT NULL,
@@ -28,7 +37,7 @@ CREATE TABLE campaigns_new (
   refund_badge_updated_at TEXT
 );
 
-INSERT INTO campaigns_new (
+INSERT INTO campaigns (
   id, user_id, title, topic, audience, status, progress, template_id,
   script_content, audio_url, video_url, thumbnail_url, error_message,
   created_at, updated_at, org_id, refund_badge_cents, refund_badge_updated_at
@@ -37,10 +46,9 @@ SELECT
   id, user_id, title, topic, audience, status, progress, template_id,
   script_content, audio_url, video_url, thumbnail_url, error_message,
   created_at, updated_at, org_id, refund_badge_cents, refund_badge_updated_at
-FROM campaigns;
+FROM campaigns_backup;
 
-DROP TABLE campaigns;
-ALTER TABLE campaigns_new RENAME TO campaigns;
+DROP TABLE campaigns_backup;
 
 CREATE INDEX IF NOT EXISTS idx_campaigns_user_id ON campaigns(user_id);
 CREATE INDEX IF NOT EXISTS idx_campaigns_status ON campaigns(status);

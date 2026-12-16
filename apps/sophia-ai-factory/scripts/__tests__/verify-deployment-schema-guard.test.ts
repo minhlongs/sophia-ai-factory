@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import Database from 'better-sqlite3'
 import { describe, it, expect } from 'vitest'
 import {
   EQUIVALENT_SCHEMA_RECONCILED,
@@ -1569,5 +1570,107 @@ describe('Permanent Deployment Schema Guard', () => {
       realDiskMigrations.some((m: { filename: string }) => m.filename === '0534_campaigns_paused_auto_status.sql'),
     ).toBe(true)
     expect(validateTableRebuildMigrationSafety(realDiskMigrations)).toEqual([])
+  })
+
+  it('32. executes 0534_campaigns_paused_auto_status.sql inside BEGIN...COMMIT with PRAGMA foreign_keys = ON and active child FK rows without SQLITE_CONSTRAINT_FOREIGNKEY', () => {
+    const db = new Database(':memory:')
+    try {
+      db.exec(`
+        PRAGMA foreign_keys = ON;
+
+        CREATE TABLE org_members (
+          org_id TEXT NOT NULL,
+          user_id TEXT NOT NULL,
+          role TEXT NOT NULL,
+          created_at TEXT DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE campaigns (
+          id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
+          user_id TEXT NOT NULL,
+          title TEXT NOT NULL,
+          topic TEXT,
+          audience TEXT,
+          status TEXT DEFAULT 'draft' CHECK (status IN ('draft','queued','processing_script','processing_video','completed','failed','video_timeout')),
+          progress INTEGER DEFAULT 0 CHECK (progress >= 0 AND progress <= 100),
+          template_id TEXT,
+          script_content TEXT,
+          audio_url TEXT,
+          video_url TEXT,
+          thumbnail_url TEXT,
+          error_message TEXT,
+          created_at TEXT DEFAULT (datetime('now')),
+          updated_at TEXT DEFAULT (datetime('now')),
+          org_id TEXT,
+          refund_badge_cents INTEGER NOT NULL DEFAULT 0,
+          refund_badge_updated_at TEXT
+        );
+
+        CREATE TABLE affiliate_offers_selected (
+          id TEXT PRIMARY KEY,
+          campaign_id TEXT NOT NULL,
+          offer_id TEXT NOT NULL,
+          FOREIGN KEY (campaign_id) REFERENCES campaigns(id)
+        );
+
+        CREATE TABLE affiliate_conversions (
+          id TEXT PRIMARY KEY,
+          campaign_id TEXT NOT NULL,
+          amount_cents INTEGER NOT NULL DEFAULT 0,
+          FOREIGN KEY (campaign_id) REFERENCES campaigns(id)
+        );
+
+        INSERT INTO org_members (org_id, user_id, role) VALUES ('org_1', 'user_1', 'owner');
+        INSERT INTO campaigns (id, user_id, title, status, org_id) VALUES ('camp_1', 'user_1', 'Test Campaign', 'completed', 'org_1');
+        INSERT INTO affiliate_offers_selected (id, campaign_id, offer_id) VALUES ('sel_1', 'camp_1', 'offer_1');
+        INSERT INTO affiliate_conversions (id, campaign_id, amount_cents) VALUES ('conv_1', 'camp_1', 2500);
+      `)
+
+      // Before migration, 'paused_auto' must be rejected by the legacy CHECK constraint
+      expect(() => {
+        db.prepare(`UPDATE campaigns SET status = 'paused_auto' WHERE id = 'camp_1'`).run()
+      }).toThrow()
+
+      const migrationSql = fs.readFileSync(
+        path.join(MIGRATIONS_DIR, '0534_campaigns_paused_auto_status.sql'),
+        'utf8',
+      )
+
+      // Execute inside an explicit transaction with PRAGMA foreign_keys = ON
+      expect(() => {
+        db.exec(`BEGIN;\n${migrationSql}\nCOMMIT;`)
+      }).not.toThrow()
+
+      // Verify zero foreign-key violations across all tables
+      const fkErrors = db.pragma('foreign_key_check')
+      expect(fkErrors).toEqual([])
+
+      // Verify existing parent + child rows survived intact
+      const campaignRow = db.prepare(`SELECT id, status, org_id FROM campaigns WHERE id = 'camp_1'`).get() as {
+        id: string
+        status: string
+        org_id: string
+      }
+      expect(campaignRow).toEqual({ id: 'camp_1', status: 'completed', org_id: 'org_1' })
+      expect(db.prepare(`SELECT COUNT(*) AS cnt FROM affiliate_offers_selected WHERE campaign_id = 'camp_1'`).get()).toEqual({ cnt: 1 })
+      expect(db.prepare(`SELECT COUNT(*) AS cnt FROM affiliate_conversions WHERE campaign_id = 'camp_1'`).get()).toEqual({ cnt: 1 })
+
+      // Verify 'paused_auto' is now accepted
+      expect(() => {
+        db.prepare(`UPDATE campaigns SET status = 'paused_auto' WHERE id = 'camp_1'`).run()
+      }).not.toThrow()
+      const updatedRow = db.prepare(`SELECT status FROM campaigns WHERE id = 'camp_1'`).get() as { status: string }
+      expect(updatedRow.status).toBe('paused_auto')
+
+      // Verify SEC-03 org_id auto-population trigger works on insert
+      db.prepare(`INSERT INTO campaigns (id, user_id, title, status) VALUES ('camp_2', 'user_1', 'Auto Org', 'paused_auto')`).run()
+      const insertedRow = db.prepare(`SELECT org_id, status FROM campaigns WHERE id = 'camp_2'`).get() as {
+        org_id: string
+        status: string
+      }
+      expect(insertedRow).toEqual({ org_id: 'org_1', status: 'paused_auto' })
+    } finally {
+      db.close()
+    }
   })
 })

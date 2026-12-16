@@ -4,6 +4,7 @@ import {
   formatPaymentSuccessAlert,
   notifyFounderLeadQualified,
   notifyFounderPaymentSuccess,
+  notifyWarRoomKillPruneAlert,
 } from '../telegram-admin-notifier';
 import * as telegramClient from '../telegram-client';
 
@@ -142,5 +143,26 @@ describe('telegram-admin-notifier', () => {
     });
 
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('wraps KILL_PRUNE and paused_auto in code spans and escapes Markdown metacharacters in War-Room alerts', async () => {
+    const spy = vi.spyOn(telegramClient, 'sendTelegramMessage');
+
+    await notifyWarRoomKillPruneAlert({
+      tenantId: 'org_tenant_[1]',
+      campaignId: 'camp_01*`test`',
+      reason: 'CTR_drop *critical* [gate_09] `raw`',
+      dryRun: false,
+      persisted: true,
+    });
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    const [, sentText] = spy.mock.calls[0];
+    expect(sentText).toContain('`KILL_PRUNE`');
+    expect(sentText).toContain('LIVE (`paused_auto`)');
+    expect(sentText).toContain('*yes* (`paused_auto`)');
+    expect(sentText).toContain('Tenant: `org\\_tenant\\_\\[1\\]`');
+    expect(sentText).toContain('Campaign: `camp\\_01\\*\\`test\\``');
+    expect(sentText).toContain('Reason: CTR\\_drop \\*critical\\* \\[gate\\_09\\] \\`raw\\`');
   });
 });

@@ -4195,7 +4195,7 @@
     },
     {
       "filename": "0534_campaigns_paused_auto_status.sql",
-      "sha256": "e1304c9ec5615625657c44ccb0e327320d6f90790c2c473484fd102f3aebf64b",
+      "sha256": "3f4f8d89b76d94e8d79a1b0753248b2eb6febf70b2c93d050b2038628ec2a323",
       "env": "all",
       "environmentOwnership": "all",
       "lifecycle": "active_required",

@@ -150,6 +150,10 @@ export interface WarRoomKillPruneAlertPayload {
   persisted: boolean;
 }
 
+function escapeTelegramMarkdown(text: string): string {
+  return text.replace(/([_*[\]`])/g, '\\$1');
+}
+
 /** Sends a fail-safe Telegram alert when War-Room KILL_PRUNE fires (dry-run or live paused_auto). */
 export async function notifyWarRoomKillPruneAlert(
   params: WarRoomKillPruneAlertPayload,
@@ -165,13 +169,17 @@ export async function notifyWarRoomKillPruneAlert(
   }
 
   try {
-    const modeLabel = params.dryRun ? 'DRY-RUN (no DB mutation)' : 'LIVE (paused_auto)';
+    const modeLabel = params.dryRun ? 'DRY-RUN (no DB mutation)' : 'LIVE (`paused_auto`)';
+    const persistedLabel = params.persisted ? '*yes* (`paused_auto`)' : '*no*';
+    const safeTenantId = escapeTelegramMarkdown(params.tenantId);
+    const safeCampaignId = escapeTelegramMarkdown(params.campaignId);
+    const safeReason = escapeTelegramMarkdown(params.reason);
     const text = [
-      `*[WAR-ROOM] KILL_PRUNE ${modeLabel}*`,
-      `Tenant: \`${params.tenantId}\``,
-      `Campaign: \`${params.campaignId}\``,
-      `Status persisted: *${params.persisted ? 'yes (paused_auto)' : 'no'}*`,
-      `Reason: ${params.reason}`,
+      `*[WAR-ROOM]* \`KILL_PRUNE\` ${modeLabel}`,
+      `Tenant: \`${safeTenantId}\``,
+      `Campaign: \`${safeCampaignId}\``,
+      `Status persisted: ${persistedLabel}`,
+      `Reason: ${safeReason}`,
     ].join('\n');
 
     await sendTelegramMessage(adminChatId, text);
