@@ -104,6 +104,48 @@ async function pausePrunedCampaignInD1(
   }
 }
 
+async function handleKillPruneDecision(
+  tenantId: string,
+  metrics: CampaignPerformanceMetrics,
+  decision: ScalingDecision,
+  dryRun: boolean,
+): Promise<void> {
+  if (!hasRealObservedScalingData(metrics)) {
+    logger.info('processAutonomousScaling: KILL_PRUNE skipped DB pause due to unobserved data', {
+      campaignId: decision.campaignId,
+      hookId: decision.campaignId,
+      action: decision.action,
+    });
+    return;
+  }
+
+  if (dryRun) {
+    logger.warn('processAutonomousScaling: KILL_PRUNE dry-run — skipping D1 status mutation', {
+      tenantId,
+      campaignId: decision.campaignId,
+      reason: decision.reason,
+      dryRun: true,
+    });
+    await sendKillPruneAlertSafely({
+      tenantId,
+      campaignId: decision.campaignId,
+      reason: decision.reason,
+      dryRun: true,
+      persisted: false,
+    });
+    return;
+  }
+
+  const updated = await pausePrunedCampaignInD1(tenantId, decision.campaignId, decision.reason);
+  await sendKillPruneAlertSafely({
+    tenantId,
+    campaignId: decision.campaignId,
+    reason: decision.reason,
+    dryRun: false,
+    persisted: updated,
+  });
+}
+
 export async function processAutonomousScaling(
   tenantId: string,
   metricsList: CampaignPerformanceMetrics[],
@@ -151,42 +193,7 @@ export async function processAutonomousScaling(
       else notDispatchedReason = dispatch.reason;
     } else if (decision.action === 'KILL_PRUNE') {
       prunedCount++;
-      if (hasRealObservedScalingData(metrics)) {
-        if (dryRun) {
-          logger.warn('processAutonomousScaling: KILL_PRUNE dry-run — skipping D1 status mutation', {
-            tenantId,
-            campaignId: decision.campaignId,
-            reason: decision.reason,
-            dryRun: true,
-          });
-          await sendKillPruneAlertSafely({
-            tenantId,
-            campaignId: decision.campaignId,
-            reason: decision.reason,
-            dryRun: true,
-            persisted: false,
-          });
-        } else {
-          const updated = await pausePrunedCampaignInD1(
-            tenantId,
-            decision.campaignId,
-            decision.reason,
-          );
-          await sendKillPruneAlertSafely({
-            tenantId,
-            campaignId: decision.campaignId,
-            reason: decision.reason,
-            dryRun: false,
-            persisted: updated,
-          });
-        }
-      } else {
-        logger.info('processAutonomousScaling: KILL_PRUNE skipped DB pause due to unobserved data', {
-          campaignId: decision.campaignId,
-          hookId: decision.campaignId,
-          action: decision.action,
-        });
-      }
+      await handleKillPruneDecision(tenantId, metrics, decision, dryRun);
     } else {
       maintainedCount++;
     }
