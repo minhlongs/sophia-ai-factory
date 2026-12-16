@@ -51,6 +51,25 @@ describe('NicheFormProductInputs financial & offer fields', () => {
     expect(screen.getByText(/\$2\.50 USD/)).toBeTruthy();
     fireEvent.change(budgetInput, { target: { value: '500' } });
     expect(onChange).toHaveBeenCalledWith('maxRenderCostCents', 500);
+
+    const affiliateInput = screen.getByLabelText('affiliateCode') as HTMLInputElement;
+    fireEvent.change(affiliateInput, { target: { value: 'CREATOR_REAL_99' } });
+    expect(onChange).toHaveBeenCalledWith('affiliateCode', 'CREATOR_REAL_99');
+
+    const subIdInput = screen.getByLabelText('subId') as HTMLInputElement;
+    fireEvent.change(subIdInput, { target: { value: 'sub_custom_1' } });
+    expect(onChange).toHaveBeenCalledWith('subId', 'sub_custom_1');
+
+    const estCommissionInput = screen.getByLabelText('estimatedCommissionUsd') as HTMLInputElement;
+    fireEvent.change(estCommissionInput, { target: { value: '29.5' } });
+    expect(onChange).toHaveBeenCalledWith('estimatedCommissionUsd', 29.5);
+    fireEvent.change(estCommissionInput, { target: { value: '0' } });
+    expect(onChange).toHaveBeenCalledWith('estimatedCommissionUsd', undefined);
+
+    const privacySelect = screen.getByLabelText('publishPrivacyStatus') as HTMLSelectElement;
+    expect(privacySelect.value).toBe('public');
+    fireEvent.change(privacySelect, { target: { value: 'unlisted' } });
+    expect(onChange).toHaveBeenCalledWith('privacyStatus', 'unlisted');
   });
 });
 
