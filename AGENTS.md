@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Canonical agent contract for **Sophia AI Factory** (**Affiliate Video ONLY**: BYOK AI Video → Short-Form Video YT Shorts/TikTok/IG Reels + `@Sophia_Bbot` → Affiliate Attribution/Payouts → NOWPayments/PayOS).
+Canonical agent contract for **Sophia AI Factory** (**Affiliate Video ONLY**: BYOK AI Video → Short-Form Video YT Shorts/TikTok/IG Reels + `@Sophia_Bbot` → Affiliate Attribution/Payouts → NOWPayments USDT).
 
 ## Working Directory Rule
 
@@ -37,5 +37,5 @@ Run `node apps/sophia-ai-factory/scripts/validate-design-authority.mjs` (`DESIGN
 ## Deployment & Payment Rules
 
 - **Canonical pipeline**: `.github/workflows/deploy.yml` (push to `main` or `workflow_dispatch`). Local `npm run deploy:full` requires `EMERGENCY_CF_DIRECT=1`.
-- **Verification mandate**: HTTP 200 is not proof. Live `https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/version` `shortSha` must match commit SHA bit-for-bit.
-- **Payments**: Primary = NOWPayments USDT; VN backup = PayOS; **banned** = Polar.sh, PayPal. Stripe is not customer billing unless an approved affiliate payout/KYC flow explicitly requires it.
+- **Verification mandate**: HTTP 200 is not proof. Live `https://sophia-ai-factory.minhlong-rice.workers.dev/api/version` (custom domain: `https://aff.mekongmind.com`) `shortSha` must match commit SHA bit-for-bit.
+- **Payments & Geo Policy**: Primary and sole active checkout provider = **NOWPayments (USDT)**. **Vietnam IP geo-block** is active by default (with revocable HMAC-signed bypass passes for authorized access). **PayOS** is retained only for legacy IPN webhook reconciliation (disabled for new checkouts). **Banned** = Polar.sh, PayPal. Stripe is not customer billing unless an approved affiliate payout/KYC flow explicitly requires it.

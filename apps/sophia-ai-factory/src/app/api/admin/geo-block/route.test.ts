@@ -4,6 +4,7 @@ import { GET, PUT } from './route';
 
 const mocks = vi.hoisted(() => ({
   requireAdmin: vi.fn(),
+  requireAdminWithRecentAuth: vi.fn(),
   getVnGeoBlockConfig: vi.fn(),
   saveVnGeoBlockConfig: vi.fn(),
   parseSeedAllowlist: vi.fn(),
@@ -11,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/seed/auth/require-admin', () => ({
   requireAdmin: mocks.requireAdmin,
+  requireAdminWithRecentAuth: mocks.requireAdminWithRecentAuth,
 }));
 
 vi.mock('@/seed/security/geo-block-config', () => ({
@@ -31,6 +33,7 @@ describe('/api/admin/geo-block', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.requireAdmin.mockResolvedValue({ user: { id: 'admin-1' } });
+    mocks.requireAdminWithRecentAuth.mockResolvedValue({ user: { id: 'admin-1' }, recentAuth: true });
     mocks.parseSeedAllowlist.mockReturnValue(['113.190.1.1']);
     mocks.saveVnGeoBlockConfig.mockResolvedValue(true);
   });
@@ -41,6 +44,15 @@ describe('/api/admin/geo-block', () => {
     );
     const res = await GET(makeReq('GET'));
     expect(res.status).toBe(401);
+  });
+
+  it('PUT rejects requests without recent admin auth (403)', async () => {
+    mocks.requireAdminWithRecentAuth.mockResolvedValueOnce(
+      NextResponse.json({ error: 'Re-authentication required', reason: 'expired' }, { status: 403 }),
+    );
+    const res = await PUT(makeReq('PUT', { enabled: false, allowlist: [] }));
+    expect(res.status).toBe(403);
+    expect(mocks.saveVnGeoBlockConfig).not.toHaveBeenCalled();
   });
 
   it('GET returns status with seedCount, passes, and caller IP evaluation without exposing raw seeds', async () => {

@@ -1,7 +1,7 @@
 # Sophia AI Factory — STAGING worker
 # Phase 02 setup 2026-05-17 of plan 260517-2223-sophia-free100-handover/.
 # Deploy: bash scripts/deploy-staging.sh
-# URL: https://sophia-ai-factory-staging.agencyos-openclaw.workers.dev
+# URL: https://sophia-ai-factory-staging.minhlong-rice.workers.dev
 #
 # DELTAS vs wrangler.toml (PROD):
 #   - name swapped
@@ -72,8 +72,8 @@ id = "f2cf595dec5543dc96f6370bebbc8754"
 [vars]
 ENVIRONMENT = "staging"
 NEXT_PUBLIC_DISTRIBUTE_ENABLED = "1"
-BETTER_AUTH_URL = "https://sophia-ai-factory-staging.agencyos-openclaw.workers.dev"
-APP_URL = "https://sophia-ai-factory-staging.agencyos-openclaw.workers.dev"
+BETTER_AUTH_URL = "https://sophia-ai-factory-staging.minhlong-rice.workers.dev"
+APP_URL = "https://sophia-ai-factory-staging.minhlong-rice.workers.dev"
 # OpenTelemetry Observability (Honeycomb)
 HONEYCOMB_DATASET = "sophia-staging"
 OTEL_EXPORTER_OTLP_ENDPOINT = "https://api.honeycomb.io"

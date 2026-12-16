@@ -4,7 +4,7 @@ Production app rules for **Sophia AI Factory** (`apps/sophia-ai-factory/`). Run 
 
 ## Identity — Affiliate Video ONLY
 
-Next.js 16 App Router SaaS on Cloudflare Workers (`.github/workflows/deploy.yml`) for **Affiliate Video ONLY**: BYOK AI Video → Short-Form Video (YT Shorts / TikTok / IG Reels) + `@Sophia_Bbot` → Affiliate Attribution & Payouts → NOWPayments / PayOS. Customers are non-technical CEOs using BYOK keys.
+Next.js 16 App Router SaaS on Cloudflare Workers (`.github/workflows/deploy.yml`) for **Affiliate Video ONLY**: BYOK AI Video → Short-Form Video (YT Shorts / TikTok / IG Reels) + `@Sophia_Bbot` → Affiliate Attribution & Payouts → NOWPayments USDT. Customers are non-technical CEOs using BYOK keys.
 
 ## Financial Code Patterns (Mandatory)
 
@@ -45,8 +45,8 @@ Enforced by `npm run check:boundaries` and ESLint (`no-restricted-imports`). Nev
 - **Mutations & Workflows**: Prefer Server Actions (`'use server'`) with `getCurrentUser()`. Long-running video/multi-step workflows run in **Inngest**, never in request handlers. Validate all API inputs with Zod.
 - **Tier Enum**: `BASIC | PREMIUM | ENTERPRISE | MASTER` (uppercase only).
 - **No-Tech Doctrine**: Customers self-input BYOK keys; operator manages platform only (`.claude/rules/sophia-no-tech-doctrine.md`).
-- **Payments**: Primary = NOWPayments; VN backup = PayOS; banned = Polar.sh, PayPal.
-- **Deploy**: Automated via `.github/workflows/deploy.yml`; local `npm run deploy:full` requires `EMERGENCY_CF_DIRECT=1` and a clean git tree. Verify live `/api/version` `shortSha` parity (`.claude/rules/sophia-deploy-verify.md`).
+- **Payments & Geo Policy**: Primary and sole active checkout provider = **NOWPayments (USDT)**. **Vietnam IP geo-block** is active by default (with revocable HMAC-signed bypass passes for authorized access). **PayOS** is retained only for legacy IPN webhook reconciliation (disabled for new checkouts). **Banned** = Polar.sh, PayPal.
+- **Deploy**: Automated via `.github/workflows/deploy.yml`; local `npm run deploy:full` requires `EMERGENCY_CF_DIRECT=1` and a clean git tree. Verify live `https://sophia-ai-factory.minhlong-rice.workers.dev/api/version` (custom domain: `https://aff.mekongmind.com`) `shortSha` parity (`.claude/rules/sophia-deploy-verify.md`).
 
 ## Rule References
 

@@ -12,8 +12,10 @@ import { decryptToken } from '@/seed/crypto/token-crypto';
 export const CHALLENGE_MAX_AGE_SECONDS = 5 * 60; // 5 minutes
 
 export const BodySchema = z.object({
+  action: z.enum(['send_otp']).optional(),
   password: z.string().min(1).optional(),
   mfaCode: z.string().length(6).regex(/^\d{6}$/).optional(),
+  otpCode: z.string().length(6).regex(/^\d{6}$/).optional(),
 });
 
 /** Row shape from `account` table (Better Auth credential provider). */

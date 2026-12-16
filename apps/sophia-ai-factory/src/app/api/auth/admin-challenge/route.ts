@@ -21,8 +21,32 @@ import {
   verifyAdminPasswordChallenge,
   verifyAdminMfaChallenge,
 } from './admin-challenge-helpers';
+import {
+  issueAdminOtpChallenge,
+  verifyAdminOtpChallenge,
+} from './admin-challenge-otp';
 
 export const dynamic = 'force-dynamic';
+
+async function verifyChallengeCredential(
+  userId: string,
+  secret: string,
+  input: { password?: string; mfaCode?: string; otpCode?: string },
+): Promise<NextResponse | null> {
+  if (input.password) {
+    return verifyAdminPasswordChallenge(createServerClient(), userId, input.password);
+  }
+  if (input.mfaCode) {
+    return verifyAdminMfaChallenge(createServerClient(), userId, input.mfaCode);
+  }
+  if (input.otpCode) {
+    return verifyAdminOtpChallenge(userId, input.otpCode, secret);
+  }
+  return NextResponse.json(
+    { error: 'Provide password, mfaCode, otpCode, or action=send_otp', reason: 'missing_input' },
+    { status: 400 },
+  );
+}
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   // 1. Require active admin session verified against authoritative DB user_profiles.role
@@ -59,30 +83,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const { password, mfaCode } = parsed.data;
-  if (!password && !mfaCode) {
-    return NextResponse.json(
-      { error: 'Provide password or mfaCode', reason: 'missing_input' },
-      { status: 400 },
-    );
-  }
-
+  const { action, password, mfaCode, otpCode } = parsed.data;
   const secret = process.env.BETTER_AUTH_SECRET || process.env.JWT_SECRET;
   if (!secret) {
     return NextResponse.json({ error: 'Server misconfiguration' }, { status: 500 });
   }
 
-  const db = createServerClient();
-
-  // 3a. Password verification path
-  if (password) {
-    const errRes = await verifyAdminPasswordChallenge(db, user.id, password);
-    if (errRes) return errRes;
-  } else if (mfaCode) {
-    // 3b. MFA (TOTP) verification path
-    const errRes = await verifyAdminMfaChallenge(db, user.id, mfaCode);
-    if (errRes) return errRes;
+  // 2b. Request single-use email OTP step-up code for OTP-authenticated admins
+  if (action === 'send_otp') {
+    return issueAdminOtpChallenge(user.id, user.email, secret);
   }
+
+  // 3. Verify password, TOTP MFA, or email OTP step-up credential
+  const errRes = await verifyChallengeCredential(user.id, secret, { password, mfaCode, otpCode });
+  if (errRes) return errRes;
 
   // 4. Mint challenge token and set cookie
   const tokenValue = await mintAdminChallengeToken(user.id, secret);

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdmin } from '@/seed/auth/require-admin';
+import { requireAdmin, requireAdminWithRecentAuth } from '@/seed/auth/require-admin';
 import {
   getExpectedTelegramWebhookUrl,
   getTelegramWebhookInfo,
@@ -17,7 +17,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const auth = await requireAdmin(request);
+  const auth = await requireAdminWithRecentAuth(request);
   if (auth instanceof NextResponse) return auth;
 
   const [webhookUrl, result] = await Promise.all([

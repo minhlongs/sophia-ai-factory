@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireAdmin } from '@/seed/auth/require-admin';
+import { requireAdminWithRecentAuth } from '@/seed/auth/require-admin';
 import { getDefaultPublicOrigin } from '@/seed/domain';
 import { getVnGeoBlockConfig, saveVnGeoBlockPasses } from '@/seed/security/geo-block-config';
 import { signGeoBypassToken, type GeoBlockPassEntry } from '@/seed/security/geo-block-pass';
@@ -17,7 +17,7 @@ const createPassSchema = z.object({
 });
 
 export async function POST(request: NextRequest): Promise<NextResponse | Response> {
-  const auth = await requireAdmin(request);
+  const auth = await requireAdminWithRecentAuth(request);
   if (auth instanceof Response) return auth;
 
   let body: z.infer<typeof createPassSchema>;
@@ -85,7 +85,7 @@ export async function POST(request: NextRequest): Promise<NextResponse | Respons
 }
 
 export async function DELETE(request: NextRequest): Promise<NextResponse | Response> {
-  const auth = await requireAdmin(request);
+  const auth = await requireAdminWithRecentAuth(request);
   if (auth instanceof Response) return auth;
 
   const id = request.nextUrl.searchParams.get('id')?.trim() ?? '';

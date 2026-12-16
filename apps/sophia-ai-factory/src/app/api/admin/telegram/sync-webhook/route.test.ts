@@ -1,12 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 
-const { requireAdminMock } = vi.hoisted(() => ({
+const { requireAdminMock, requireAdminWithRecentAuthMock } = vi.hoisted(() => ({
   requireAdminMock: vi.fn(),
+  requireAdminWithRecentAuthMock: vi.fn(),
 }));
 
 vi.mock('@/seed/auth/require-admin', () => ({
   requireAdmin: requireAdminMock,
+  requireAdminWithRecentAuth: requireAdminWithRecentAuthMock,
 }));
 
 vi.mock('@/tree/telegram/client/rate-limiter', () => ({
@@ -26,6 +28,10 @@ describe('/api/admin/telegram/sync-webhook', () => {
     requireAdminMock.mockResolvedValue({
       user: { id: 'admin-1', email: 'admin@example.com' },
     });
+    requireAdminWithRecentAuthMock.mockResolvedValue({
+      user: { id: 'admin-1', email: 'admin@example.com' },
+      recentAuth: true,
+    });
   });
 
   afterEach(() => {
@@ -33,9 +39,12 @@ describe('/api/admin/telegram/sync-webhook', () => {
     vi.unstubAllEnvs();
   });
 
-  it('rejects unauthenticated GET and POST requests', async () => {
-    requireAdminMock.mockResolvedValue(
+  it('rejects unauthenticated GET and POST requests without recent auth', async () => {
+    requireAdminMock.mockResolvedValueOnce(
       NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),
+    );
+    requireAdminWithRecentAuthMock.mockResolvedValueOnce(
+      NextResponse.json({ error: 'Re-authentication required', reason: 'expired' }, { status: 403 }),
     );
 
     const getRes = await GET(new NextRequest('https://aff.mekongmind.com/api/admin/telegram/sync-webhook'));
@@ -44,7 +53,7 @@ describe('/api/admin/telegram/sync-webhook', () => {
     const postRes = await POST(
       new NextRequest('https://aff.mekongmind.com/api/admin/telegram/sync-webhook', { method: 'POST' }),
     );
-    expect(postRes.status).toBe(401);
+    expect(postRes.status).toBe(403);
   });
 
   it('GET returns webhook status and detects sync against canonical origin', async () => {
