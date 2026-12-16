@@ -94,6 +94,7 @@ import { POST as saasCryptoPOST } from '@/app/api/webhooks/saas-crypto/[network]
 import { POST as canonicalPostbackPOST } from '@/app/api/postback/[network]/route';
 import { handleClickBankWebhook } from '@/app/api/webhooks/clickbank/clickbank-webhook-route-handler';
 import { conversionToLedger } from '../conversion-to-ledger';
+import { normalizeTrackingConversionStatus } from '../conversion-to-ledger-queries';
 
 const EXTRA_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS commission_events (
@@ -481,4 +482,84 @@ describe('Conversion-to-ROI Approved-Only Lifecycle & 5-Path Bridge (SQLite D1)'
       expect(roiRow?.cost_cents).toBe(0);
     },
   );
+
+  it('skips phantom ROI clawback when a pending conversion_events row is rejected without prior approval', async () => {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const convId = 'conv-never-approved-1';
+
+    // 1. Insert pending conversion_events row and process it (0 ROI written)
+    await state.db
+      .prepare(
+        `INSERT INTO conversion_events
+           (id, tenant_id, link_id, campaign_id, network_transaction_id,
+            gross_amount_usd, commission_usd, status, attributed_at)
+         VALUES (?, ?, 'lnk_5p_1', 'camp_never_approved', 'accesstrade:txn-never-1', 100, 25, 'pending', ?)`,
+      )
+      .bind(convId, TENANT, nowSec)
+      .run();
+
+    const pendingRes = await runConversionToLedger({
+      event: { data: { conversionEventId: convId, tenantId: TENANT, sourceTable: 'conversion_events' } },
+      step: mockStep,
+    });
+    expect(pendingRes).toEqual({ skipped: true, reason: 'Conversion pending approval' });
+
+    // 2. Transition pending -> rejected (never approved)
+    await state.db
+      .prepare(`UPDATE conversion_events SET status = 'rejected' WHERE id = ?`)
+      .bind(convId)
+      .run();
+
+    const rejectedRes = await runConversionToLedger({
+      event: { data: { conversionEventId: convId, tenantId: TENANT, sourceTable: 'conversion_events' } },
+      step: mockStep,
+    });
+    expect(rejectedRes).toEqual({
+      skipped: true,
+      reason: 'Conversion already rejected',
+      roiClawbackRecorded: false,
+    });
+
+    const roiSummary = await state.db
+      .prepare(
+        `SELECT COUNT(*) AS cnt, COALESCE(SUM(revenue_cents), 0) AS net_rev
+         FROM roi_records WHERE workspace_id = ? AND entity_id = 'camp_never_approved'`,
+      )
+      .bind(TENANT)
+      .first<{ cnt: number; net_rev: number }>();
+    expect(roiSummary).toEqual({ cnt: 0, net_rev: 0 });
+  });
+
+  it('normalizes tracking conversion statuses fail-closed', () => {
+    // Allowlisted approved + legacy empty status
+    expect(normalizeTrackingConversionStatus('')).toBe('approved');
+    expect(normalizeTrackingConversionStatus(undefined)).toBe('approved');
+    expect(normalizeTrackingConversionStatus('approved')).toBe('approved');
+    expect(normalizeTrackingConversionStatus('CONFIRMED')).toBe('approved');
+    expect(normalizeTrackingConversionStatus('completed')).toBe('approved');
+    expect(normalizeTrackingConversionStatus('paid')).toBe('approved');
+
+    // Refunded aliases including returned & clawback
+    expect(normalizeTrackingConversionStatus('refunded')).toBe('refunded');
+    expect(normalizeTrackingConversionStatus('refund')).toBe('refunded');
+    expect(normalizeTrackingConversionStatus('reversed')).toBe('refunded');
+    expect(normalizeTrackingConversionStatus('chargeback')).toBe('refunded');
+    expect(normalizeTrackingConversionStatus('returned')).toBe('refunded');
+    expect(normalizeTrackingConversionStatus('clawback')).toBe('refunded');
+
+    // Rejected aliases including voided & failed
+    expect(normalizeTrackingConversionStatus('rejected')).toBe('rejected');
+    expect(normalizeTrackingConversionStatus('cancelled')).toBe('rejected');
+    expect(normalizeTrackingConversionStatus('canceled')).toBe('rejected');
+    expect(normalizeTrackingConversionStatus('declined')).toBe('rejected');
+    expect(normalizeTrackingConversionStatus('void')).toBe('rejected');
+    expect(normalizeTrackingConversionStatus('voided')).toBe('rejected');
+    expect(normalizeTrackingConversionStatus('failed')).toBe('rejected');
+
+    // Unrecognized non-empty statuses fail closed to pending
+    expect(normalizeTrackingConversionStatus('pending')).toBe('pending');
+    expect(normalizeTrackingConversionStatus('in_review')).toBe('pending');
+    expect(normalizeTrackingConversionStatus('processing')).toBe('pending');
+    expect(normalizeTrackingConversionStatus('mystery_status')).toBe('pending');
+  });
 });

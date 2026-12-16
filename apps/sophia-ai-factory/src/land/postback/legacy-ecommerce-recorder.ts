@@ -38,7 +38,7 @@ export interface LegacyEcommerceReceipt {
 }
 
 export interface LegacyRecordResult {
-  conversionEventId: string;
+  conversionEventId: string | null;
   duplicate: boolean;
   statusChanged: boolean;
   status: LegacyConversionStatus;
@@ -75,9 +75,10 @@ export async function recordLegacyEcommerceConversion(
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(network_transaction_id) DO UPDATE SET
          status = excluded.status,
-         gross_amount_usd = excluded.gross_amount_usd,
-         commission_usd = excluded.commission_usd
-       WHERE conversion_events.status NOT IN ('refunded', 'rejected', 'paid')
+         gross_amount_usd = CASE WHEN excluded.gross_amount_usd > 0 THEN excluded.gross_amount_usd ELSE conversion_events.gross_amount_usd END,
+         commission_usd = CASE WHEN excluded.commission_usd > 0 THEN excluded.commission_usd ELSE conversion_events.commission_usd END
+       WHERE conversion_events.tenant_id = excluded.tenant_id
+         AND conversion_events.status NOT IN ('refunded', 'rejected', 'paid')
          AND NOT (conversion_events.status = 'approved' AND excluded.status = 'pending')
          AND conversion_events.status != excluded.status`,
     )
@@ -98,16 +99,25 @@ export async function recordLegacyEcommerceConversion(
 
   const stored = await db
     .prepare(
-      `SELECT id, status FROM conversion_events WHERE network_transaction_id = ? LIMIT 1`,
+      `SELECT id, status FROM conversion_events WHERE network_transaction_id = ? AND tenant_id = ? LIMIT 1`,
     )
-    .bind(nsTxnId)
+    .bind(nsTxnId, receipt.tenantId)
     .first<{ id: string; status: string }>();
 
-  const conversionEventId = stored?.id ?? candidateId;
+  if (!stored) {
+    return {
+      conversionEventId: null,
+      duplicate: true,
+      statusChanged: false,
+      status: receipt.status,
+    };
+  }
+
+  const conversionEventId = stored.id;
   const changes = res.meta?.changes ?? 0;
 
   if (changes === 0) {
-    const existingStatus = (stored?.status ?? dbStatus) as LegacyConversionStatus;
+    const existingStatus = stored.status as LegacyConversionStatus;
     return {
       conversionEventId,
       duplicate: true,

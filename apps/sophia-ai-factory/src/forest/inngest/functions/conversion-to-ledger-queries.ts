@@ -36,16 +36,34 @@ function parseUnixSeconds(ts: string | number | null | undefined): number {
   return Math.floor(Date.now() / 1000)
 }
 
-function normalizeTrackingConversionStatus(rawStatus: unknown): string {
+export function normalizeTrackingConversionStatus(rawStatus: unknown): string {
   const s = typeof rawStatus === 'string' ? rawStatus.trim().toLowerCase() : ''
   if (s === 'pending') return 'pending'
-  if (s === 'refunded' || s === 'refund' || s === 'reversed' || s === 'chargeback') {
+  if (
+    s === 'refunded' ||
+    s === 'refund' ||
+    s === 'reversed' ||
+    s === 'chargeback' ||
+    s === 'returned' ||
+    s === 'clawback'
+  ) {
     return 'refunded'
   }
-  if (s === 'rejected' || s === 'cancelled' || s === 'canceled' || s === 'declined' || s === 'void') {
+  if (
+    s === 'rejected' ||
+    s === 'cancelled' ||
+    s === 'canceled' ||
+    s === 'declined' ||
+    s === 'void' ||
+    s === 'voided' ||
+    s === 'failed'
+  ) {
     return 'rejected'
   }
-  return 'approved'
+  if (s === '' || s === 'approved' || s === 'confirmed' || s === 'completed' || s === 'paid') {
+    return 'approved'
+  }
+  return 'pending'
 }
 
 function parseJsonObject(raw: string | null | undefined): Record<string, unknown> {
@@ -320,4 +338,21 @@ export async function fetchTenantVnPitEnabled(tenantId: string): Promise<boolean
   } catch {
     return false
   }
+}
+
+export async function hasApprovedRoiRecord(
+  conversionEventId: string,
+  workspaceId: string,
+): Promise<boolean> {
+  const db = await getD1()
+  if (!db) return false
+  const approvedRoiId = `roi_${`conv_${conversionEventId}`
+    .trim()
+    .replace(/[^a-zA-Z0-9._:-]/g, '_')
+    .slice(0, 120)}`
+  const row = await db
+    .prepare(`SELECT 1 AS found FROM roi_records WHERE id = ? AND workspace_id = ? LIMIT 1`)
+    .bind(approvedRoiId, workspaceId)
+    .first<{ found: number }>()
+  return Boolean(row)
 }

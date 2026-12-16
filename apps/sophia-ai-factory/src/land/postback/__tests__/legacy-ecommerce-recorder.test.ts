@@ -192,4 +192,106 @@ describe('recordLegacyEcommerceConversion', () => {
     expect(stored?.status).toBe('rejected');
     expect(stored?.commission_usd).toBe(12);
   });
+
+  it('preserves previously approved gross_amount_usd and commission_usd on status-only refund webhook with zero amounts', async () => {
+    const db = createEngineD1();
+
+    const approved = await recordLegacyEcommerceConversion(
+      db as unknown as D1Database,
+      receipt({
+        network: 'accesstrade',
+        providerTxnId: 'refund-zero-1',
+        status: 'approved',
+        grossAmountUsd: 150,
+        commissionUsd: 15,
+      }),
+    );
+    expect(approved.duplicate).toBe(false);
+    expect(approved.conversionEventId).toBeTruthy();
+
+    const refunded = await recordLegacyEcommerceConversion(
+      db as unknown as D1Database,
+      receipt({
+        network: 'accesstrade',
+        providerTxnId: 'refund-zero-1',
+        status: 'refunded',
+        grossAmountUsd: 0,
+        commissionUsd: 0,
+      }),
+    );
+    expect(refunded.duplicate).toBe(false);
+    expect(refunded.statusChanged).toBe(true);
+    expect(refunded.status).toBe('refunded');
+    expect(refunded.conversionEventId).toBe(approved.conversionEventId);
+
+    const stored = await db
+      .prepare(
+        'SELECT status, gross_amount_usd, commission_usd FROM conversion_events WHERE network_transaction_id = ?',
+      )
+      .bind('accesstrade:refund-zero-1')
+      .first<{ status: string; gross_amount_usd: number; commission_usd: number }>();
+    expect(stored).toEqual({
+      status: 'rejected',
+      gross_amount_usd: 150,
+      commission_usd: 15,
+    });
+  });
+
+  it('does not mutate or disclose another tenant row on cross-tenant transaction id collision', async () => {
+    const db = createEngineD1();
+
+    const tenantA = await recordLegacyEcommerceConversion(
+      db as unknown as D1Database,
+      receipt({
+        tenantId: 'tenant-a',
+        linkId: 'link_A1',
+        network: 'accesstrade',
+        providerTxnId: 'shared-txn-99',
+        status: 'pending',
+        grossAmountUsd: 80,
+        commissionUsd: 8,
+      }),
+    );
+    expect(tenantA.duplicate).toBe(false);
+    expect(tenantA.conversionEventId).toBeTruthy();
+
+    // Tenant B attempts to transition the same network_transaction_id to approved
+    const tenantB = await recordLegacyEcommerceConversion(
+      db as unknown as D1Database,
+      receipt({
+        tenantId: 'tenant-b',
+        linkId: 'link_B1',
+        network: 'accesstrade',
+        providerTxnId: 'shared-txn-99',
+        status: 'approved',
+        grossAmountUsd: 999,
+        commissionUsd: 99,
+      }),
+    );
+    expect(tenantB.duplicate).toBe(true);
+    expect(tenantB.statusChanged).toBe(false);
+    expect(tenantB.conversionEventId).toBeNull();
+
+    // Tenant A's row must remain completely untouched
+    const stored = await db
+      .prepare(
+        'SELECT id, tenant_id, status, gross_amount_usd, commission_usd FROM conversion_events WHERE network_transaction_id = ?',
+      )
+      .bind('accesstrade:shared-txn-99')
+      .first<{
+        id: string;
+        tenant_id: string;
+        status: string;
+        gross_amount_usd: number;
+        commission_usd: number;
+      }>();
+    expect(stored).toEqual({
+      id: tenantA.conversionEventId,
+      tenant_id: 'tenant-a',
+      status: 'pending',
+      gross_amount_usd: 80,
+      commission_usd: 8,
+    });
+    expect(await countRows(db)).toBe(1);
+  });
 });

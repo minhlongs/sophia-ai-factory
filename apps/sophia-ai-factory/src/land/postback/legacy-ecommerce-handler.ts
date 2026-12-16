@@ -370,7 +370,7 @@ export async function processLegacyEcommercePostback(
       status,
       attributedAtSec: nowSec,
     });
-    if (recorded.duplicate && !recorded.statusChanged) {
+    if ((recorded.duplicate && !recorded.statusChanged) || !recorded.conversionEventId) {
       return { status: 200, body: { ok: true, skipped: 'duplicate' } };
     }
   } catch (err) {
@@ -397,16 +397,18 @@ export async function processLegacyEcommercePostback(
     });
   }
 
-  await emitTikTokRevenueSideEffectIfNeeded({
-    contract,
-    tag,
-    providerTxnId,
-    tenantId: resolution.tenantId,
-    linkId: resolution.linkId,
-    grossAmount,
-    commission,
-    nowSec,
-  });
+  if (recorded.status === 'approved') {
+    await emitTikTokRevenueSideEffectIfNeeded({
+      contract,
+      tag,
+      providerTxnId,
+      tenantId: resolution.tenantId,
+      linkId: resolution.linkId,
+      grossAmount,
+      commission,
+      nowSec,
+    });
+  }
 
   return {
     status: 200,

@@ -25,6 +25,7 @@ import {
   fetchConversionRowBySource,
   fetchTenantTierForAffiliate,
   fetchTenantVnPitEnabled,
+  hasApprovedRoiRecord,
   type ConversionRow,
   type ConversionSourceTable,
 } from './conversion-to-ledger-queries'
@@ -123,6 +124,15 @@ export const conversionToLedger = inngest.createFunction(
       if (clawbackCents > 0) {
         roiClawbackRecorded = await step.run('record-roi-clawback', async () => {
           try {
+            if (sourceTable === 'conversion_events') {
+              const priorApproved = await hasApprovedRoiRecord(
+                conversionEventId,
+                conversion.tenant_id,
+              )
+              if (!priorApproved) {
+                return false
+              }
+            }
             const target = resolveRoiEntity(conversion)
             await recordROI({
               workspaceId: conversion.tenant_id,
