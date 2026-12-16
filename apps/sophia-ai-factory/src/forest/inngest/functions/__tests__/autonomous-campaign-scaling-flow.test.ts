@@ -214,4 +214,24 @@ describe('Autonomous Campaign Scaling Inngest Flow', () => {
     expect(row?.status).toBe('paused_auto');
     expect(row?.error_message).toContain('KILL_PRUNE:');
   });
+
+  it('skips KILL_PRUNE mutation and alert when campaign has unobserved metrics (zero impressions & zero clicks)', async () => {
+    vi.mocked(killSwitchStore.getAffiliateKillSwitchState).mockResolvedValue({ active: false, known: true });
+    vi.mocked(telegramAdminNotifier.notifyWarRoomKillPruneAlert).mockClear();
+
+    const unobservedLoser: CampaignPerformanceMetrics = {
+      campaignId: 'camp_unobserved',
+      hookName: 'No traffic yet',
+      niche: 'saas_global',
+      impressions: 0,
+      clicks: 0,
+      conversions: 0,
+      totalEarningsCents: 0,
+      publishedVideosCount: 0,
+    };
+
+    const report = await processAutonomousScaling('tenant_test_123', [unobservedLoser]);
+    expect(report.totalEvaluated).toBe(1);
+    expect(telegramAdminNotifier.notifyWarRoomKillPruneAlert).not.toHaveBeenCalled();
+  });
 });

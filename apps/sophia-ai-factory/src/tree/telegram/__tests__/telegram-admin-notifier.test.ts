@@ -165,4 +165,44 @@ describe('telegram-admin-notifier', () => {
     expect(sentText).toContain('Campaign: `camp\\_01\\*\\`test\\``');
     expect(sentText).toContain('Reason: CTR\\_drop \\*critical\\* \\[gate\\_09\\] \\`raw\\`');
   });
+
+  it('formats dry-run War-Room alert and handles missing chat ID or send errors safely', async () => {
+    const spy = vi.spyOn(telegramClient, 'sendTelegramMessage');
+
+    await notifyWarRoomKillPruneAlert({
+      tenantId: 'org_1',
+      campaignId: 'camp_dry',
+      reason: 'Low CTR',
+      dryRun: true,
+      persisted: false,
+    });
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    const [, dryText] = spy.mock.calls[0];
+    expect(dryText).toContain('DRY-RUN');
+    expect(dryText).toContain('no');
+
+    spy.mockRejectedValueOnce(new Error('network failure'));
+    await expect(
+      notifyWarRoomKillPruneAlert({
+        tenantId: 'org_1',
+        campaignId: 'camp_err',
+        reason: 'Low CTR',
+        dryRun: true,
+        persisted: false,
+      }),
+    ).resolves.toBeUndefined();
+
+    delete process.env.TELEGRAM_ADMIN_CHAT_ID;
+    delete process.env.TELEGRAM_FOUNDER_CHAT_ID;
+    spy.mockClear();
+    await notifyWarRoomKillPruneAlert({
+      tenantId: 'org_1',
+      campaignId: 'camp_nochat',
+      reason: 'Low CTR',
+      dryRun: true,
+      persisted: false,
+    });
+    expect(spy).not.toHaveBeenCalled();
+  });
 });
