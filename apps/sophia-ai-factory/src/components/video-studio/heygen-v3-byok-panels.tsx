@@ -81,7 +81,7 @@ export function HeygenStudioStatusPanels({
           <a
             href={streamUrl}
             download={`sophia-video-${videoId}.mp4`}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#4338CA] dark:bg-[#6366F1] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-95 transition-opacity"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-95 transition-opacity"
           >
             {copy.downloadMp4}
           </a>

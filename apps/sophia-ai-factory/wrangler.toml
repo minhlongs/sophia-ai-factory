@@ -15,29 +15,30 @@ keep_names = false
 cpu_ms = 300000
 
 # Health check worker (bypasses OpenNext bundling)
-[[env]]
-name = "health"
+[env.health]
+name = "sophia-ai-factory-health"
 main = "src/workers/health-worker.ts"
 compatibility_date = "2026-03-17"
 compatibility_flags = ["nodejs_compat"]
 
-# Bindings for health worker (inherits from main)
+# Bindings for health worker (COMMIT_SHA / DEPLOYED_AT overridden via --var at deploy time;
+# HEALTH_CHECK_SECRET must be set via `wrangler secret put HEALTH_CHECK_SECRET --env health`)
 [env.health.vars]
-COMMIT_SHA = "${COMMIT_SHA}"
-DEPLOYED_AT = "${DEPLOYED_AT}"
-HEALTH_CHECK_SECRET = "${HEALTH_CHECK_SECRET}"
+COMMIT_SHA = "dev"
+DEPLOYED_AT = "dev"
 
-[env.health.d1_databases]
-DB = { binding = "DB", database_name = "sophia-raas-db", database_id = "eb213806-eb8d-4d5b-8a49-6d0a9b8e56fa" }
+[[env.health.d1_databases]]
+binding = "DB"
+database_name = "sophia-raas-db"
+database_id = "eb213806-eb8d-4d5b-8a49-6d0a9b8e56fa"
 
-[env.health.r2_buckets]
-NEXT_INC_CACHE_R2_BUCKET = { binding = "NEXT_INC_CACHE_R2_BUCKET", bucket_name = "sophia-ai-factory-opennext-cache" }
+[[env.health.r2_buckets]]
+binding = "NEXT_INC_CACHE_R2_BUCKET"
+bucket_name = "sophia-ai-factory-opennext-cache"
 
-[env.health.kv_namespaces]
-EXPERIMENT_KV = { binding = "EXPERIMENT_KV", id = "ec4c5bb221ef413d822c5d9dbc288cdd" }
-
-[env.health.durable_objects]
-# No Durable Objects for health worker
+[[env.health.kv_namespaces]]
+binding = "EXPERIMENT_KV"
+id = "ec4c5bb221ef413d822c5d9dbc288cdd"
 
 [assets]
 directory = ".open-next/assets"
@@ -257,11 +258,13 @@ OPENNEXT_VERSION = "1.19.11"
 # === OPENNEXT-VERSION-END ===
 
 # ── ultracode worker (standalone) ───────────────────────────────────────────
-[[env]]
-name = "ultracode"
+[env.ultracode]
+name = "sophia-ai-factory-ultracode"
 main = "src/workers/ultracode-worker.ts"
 compatibility_date = "2026-07-22"
 compatibility_flags = ["nodejs_compat"]
 
-[env.ultracode.d1_databases]
-DB = { binding = "DB", database_name = "sophia-raas-db", database_id = "eb213806-eb8d-4d5b-8a49-6d0a9b8e56fa" }
+[[env.ultracode.d1_databases]]
+binding = "DB"
+database_name = "sophia-raas-db"
+database_id = "eb213806-eb8d-4d5b-8a49-6d0a9b8e56fa"

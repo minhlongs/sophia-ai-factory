@@ -161,7 +161,7 @@ export function GeoBlockClient({ locale }: GeoBlockClientProps) {
 
   if (loadingInitial) {
     return (
-      <div className="rounded-2xl border border-[#E2E8F0] dark:border-white/10 bg-white dark:bg-[#121319] p-6 text-sm text-slate-600 dark:text-slate-400">
+      <div className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">
         {copy.loadingState}
       </div>
     );
@@ -175,10 +175,10 @@ export function GeoBlockClient({ locale }: GeoBlockClientProps) {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-[#F8F9FC]">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
           {copy.title}
         </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">{copy.subtitle}</p>
+        <p className="text-sm text-muted-foreground">{copy.subtitle}</p>
       </header>
 
       {feedback && <GeoBlockFeedbackBanner status={status} feedback={feedback} />}

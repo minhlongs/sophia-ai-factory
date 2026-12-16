@@ -4,6 +4,7 @@ import { SkipNav } from '@/components/skip-nav';
 import { ZenThemeProvider } from '@/forest/theme/zen-theme-provider';
 import { SUPPORTED_LOCALES } from '@/middleware/middleware-shared-config';
 import { getCspNonce } from '@/seed/security/get-csp-nonce';
+import { getZenSemanticColor } from '@/seed/design-tokens';
 import { getDefaultPublicOrigin } from '@/seed/domain';
 import { isRtlLocale } from '@/seed/types/edge-mesh';
 import './globals.css';
@@ -11,8 +12,8 @@ import './globals.css';
 export const viewport: Viewport = {
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#090A10' },
-    { media: '(prefers-color-scheme: light)', color: '#F8F9FC' },
+    { media: '(prefers-color-scheme: dark)', color: getZenSemanticColor('dark', 'surface') },
+    { media: '(prefers-color-scheme: light)', color: getZenSemanticColor('light', 'surface') },
   ],
 };
 

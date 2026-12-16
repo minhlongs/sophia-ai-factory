@@ -61,6 +61,15 @@ jobs:
         working-directory: .
         run: node scripts/check-legacy-domain.mjs
 
+      - name: Gate 1k — Hardcoded Color Token Ratchet
+        run: npm run check:color-tokens
+
+      - name: Gate 1l — GET Route Side-Effect Guard
+        run: npm run ci:get-side-effects
+
+      - name: Gate 1m — Secretlint Scan
+        run: npm run ci:secrets
+
       - name: Gate 3b — Production TypeScript source guards
         run: node scripts/check-production-source-guards.mjs
 

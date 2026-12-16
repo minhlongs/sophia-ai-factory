@@ -146,6 +146,10 @@ sync-*.sh
 
 # Claude worktree backups (generated operational artifacts)
 .claude/worktrees.bak/
+.claude/worktrees-archive.bak/
+
+# Standalone worker bundle output (generated, not source)
+bundle-output/
 
 # Subagent orchestration runtime state (generated, not source)
 .claude/agent-memory/

@@ -86,7 +86,7 @@
     "ci:arch": "bash scripts/check-layer-boundaries.sh",
     "ci:test": "vitest run --config vitest.projects.config.ts --reporter=default --reporter=junit --outputFile=test-results/junit.xml",
     "ci:get-side-effects": "bash scripts/ci-check-get-side-effects.sh",
-    "ci:secrets": "secretlint --secretlintignore .secretlintignore 'src/**/*.{ts,tsx,js,mjs,json}' 'scripts/**/*.{ts,js,mjs,sh}' '*.{json,toml,yaml,yml,sh}'",
+    "ci:secrets": "find src scripts -type f \\( -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.mjs' -o -name '*.json' -o -name '*.sh' \\) -print0 | xargs -0 -n 200 -P 4 secretlint --no-glob --secretlintignore .secretlintignore && secretlint --secretlintignore .secretlintignore '*.{json,toml,yaml,yml,sh}'",
     "ci:audit": "npm audit --audit-level=high --omit=dev",
     "harness": "./scripts/harness.sh",
     "harness:ci": "./scripts/harness.sh ci",

@@ -33,7 +33,7 @@ interface HeygenStudioFormFieldsProps {
 }
 
 const INPUT_CLASS =
-  'w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-white/10 bg-[#F8F9FC] dark:bg-[#1A1B22] px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#6366F1]';
+  'w-full min-h-[44px] rounded-xl border border-border bg-background dark:bg-muted px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring';
 
 export function HeygenStudioFormFields({
   copy,
@@ -65,7 +65,7 @@ export function HeygenStudioFormFields({
           rows={3}
           maxLength={500}
           disabled={isBusy}
-          className="w-full rounded-xl border border-slate-300 dark:border-white/10 bg-[#F8F9FC] dark:bg-[#1A1B22] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#6366F1]"
+          className="w-full rounded-xl border border-border bg-background dark:bg-muted px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
         />
       </div>
 

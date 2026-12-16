@@ -31,9 +31,9 @@ export function GeoBlockAddForm({ copy, busy, onAdd, onInvalid }: GeoBlockAddFor
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-[#E2E8F0] dark:border-white/10 bg-white dark:bg-[#121319] p-6"
+      className="rounded-2xl border border-border bg-card p-6"
     >
-      <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-[#F8F9FC]">
+      <h2 className="mb-4 text-base font-semibold text-foreground">
         {copy.addFormTitle}
       </h2>
       <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
@@ -42,7 +42,7 @@ export function GeoBlockAddForm({ copy, busy, onAdd, onInvalid }: GeoBlockAddFor
           value={cidrInput}
           onChange={(e) => setCidrInput(e.target.value)}
           placeholder={copy.cidrPlaceholder}
-          className="min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-[#F8F9FC] dark:bg-[#090A10] px-3 font-mono text-xs text-slate-900 dark:text-[#F8F9FC] outline-none focus:border-[#4338CA] dark:focus:border-[#6366F1]"
+          className="min-h-[44px] rounded-xl border border-border bg-background px-3 font-mono text-xs text-foreground outline-none focus:border-primary"
           required
         />
         <input
@@ -50,12 +50,12 @@ export function GeoBlockAddForm({ copy, busy, onAdd, onInvalid }: GeoBlockAddFor
           value={labelInput}
           onChange={(e) => setLabelInput(e.target.value)}
           placeholder={copy.labelPlaceholder}
-          className="min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-[#F8F9FC] dark:bg-[#090A10] px-3 text-xs text-slate-900 dark:text-[#F8F9FC] outline-none focus:border-[#4338CA] dark:focus:border-[#6366F1]"
+          className="min-h-[44px] rounded-xl border border-border bg-background px-3 text-xs text-foreground outline-none focus:border-primary"
         />
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#4338CA] dark:bg-[#6366F1] px-5 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-5 text-xs font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
         >
           {copy.addButton}
         </button>
