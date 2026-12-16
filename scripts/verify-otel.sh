@@ -14,12 +14,12 @@ WORKER=""
 
 case "$ENVIRONMENT" in
   staging)
-    URL="https://sophia-ai-factory-staging.agencyos-openclaw.workers.dev"
+    URL="https://sophia-ai-factory-staging.minhlong-rice.workers.dev"
     DATASET="sophia-staging"
     WORKER="sophia-ai-factory-staging"
     ;;
   production)
-    URL="https://sophia-ai-factory.agencyos-openclaw.workers.dev"
+    URL="https://sophia-ai-factory.minhlong-rice.workers.dev"
     DATASET="sophia-prod"
     WORKER="sophia-ai-factory"
     ;;

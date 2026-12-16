@@ -18,8 +18,12 @@ cpu_ms = 300000
 [env.health]
 name = "sophia-ai-factory-health"
 main = "src/workers/health-worker.ts"
+routes = []
 compatibility_date = "2026-03-17"
 compatibility_flags = ["nodejs_compat"]
+
+[env.health.triggers]
+crons = []
 
 # Bindings for health worker (COMMIT_SHA / DEPLOYED_AT overridden via --var at deploy time;
 # HEALTH_CHECK_SECRET must be set via `wrangler secret put HEALTH_CHECK_SECRET --env health`)
@@ -261,8 +265,12 @@ OPENNEXT_VERSION = "1.19.11"
 [env.ultracode]
 name = "sophia-ai-factory-ultracode"
 main = "src/workers/ultracode-worker.ts"
+routes = []
 compatibility_date = "2026-07-22"
 compatibility_flags = ["nodejs_compat"]
+
+[env.ultracode.triggers]
+crons = []
 
 [[env.ultracode.d1_databases]]
 binding = "DB"

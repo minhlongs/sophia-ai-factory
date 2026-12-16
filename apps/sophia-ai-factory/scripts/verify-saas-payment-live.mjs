@@ -5,17 +5,12 @@
  * must be paid by the operator outside this script.
  */
 import { createHash, randomUUID } from 'node:crypto';
+import { isProductionHost } from './lib/production-hosts.mjs';
 import { createEvidenceRecorder } from './live-proof/evidence.mjs';
 import { createRequester, parseDeploymentVersion, poll, redact } from './live-proof/runtime.mjs';
 
 const TIERS = new Set(['BASIC', 'PREMIUM', 'ENTERPRISE', 'MASTER']);
 const PERIODS = new Set(['monthly', 'yearly', 'lifetime']);
-const PRODUCTION_HOSTS = new Set([
-  'sophia-ai-factory.minhlong-rice.workers.dev',
-  'www.sophia-ai-factory.minhlong-rice.workers.dev',
-  'sophia-ai-factory.agencyos-openclaw.workers.dev',
-  'www.sophia-ai-factory.agencyos-openclaw.workers.dev',
-]);
 const NOWPAYMENTS_INVOICE_HOSTS = new Set(['nowpayments.io']);
 const evidence = createEvidenceRecorder(process.env.SOPHIA_PAYMENT_LIVE_EVIDENCE_PATH?.trim(), {
   schema: 'sophia-live-saas-payment-proof-v4',
@@ -79,7 +74,7 @@ Optional:
   const localHttp = baseUrl.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(baseUrl.hostname);
   if (baseUrl.protocol !== 'https:' && !localHttp) fail('payment proof target must use HTTPS');
   const hostname = baseUrl.hostname.toLowerCase().replace(/\.$/, '');
-  if (PRODUCTION_HOSTS.has(hostname) && process.env.SOPHIA_PAYMENT_ALLOW_PRODUCTION !== '1') {
+  if (isProductionHost(hostname) && process.env.SOPHIA_PAYMENT_ALLOW_PRODUCTION !== '1') {
     fail('production target requires SOPHIA_PAYMENT_ALLOW_PRODUCTION=1');
   }
 

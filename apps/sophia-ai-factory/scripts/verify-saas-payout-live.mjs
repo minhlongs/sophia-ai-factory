@@ -1,15 +1,10 @@
 #!/usr/bin/env node
 /** Read-only proof for a NOWPayments USDT payout already confirmed by IPN. */
 import { createHash, randomUUID } from 'node:crypto';
+import { isProductionHost } from './lib/production-hosts.mjs';
 import { createEvidenceRecorder } from './live-proof/evidence.mjs';
 import { createRequester, parseDeploymentVersion } from './live-proof/runtime.mjs';
 
-const PRODUCTION_HOSTS = new Set([
-  'sophia-ai-factory.minhlong-rice.workers.dev',
-  'www.sophia-ai-factory.minhlong-rice.workers.dev',
-  'sophia-ai-factory.agencyos-openclaw.workers.dev',
-  'www.sophia-ai-factory.agencyos-openclaw.workers.dev',
-]);
 const evidence = createEvidenceRecorder(process.env.SOPHIA_PAYOUT_LIVE_EVIDENCE_PATH?.trim(), {
   schema: 'sophia-live-saas-payout-proof-v2',
 });
@@ -64,7 +59,7 @@ This command only reads an existing payout; it does not create or send one.`);
   const localHttp = baseUrl.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(baseUrl.hostname);
   if (baseUrl.protocol !== 'https:' && !localHttp) fail('payout proof target must use HTTPS');
   const hostname = baseUrl.hostname.toLowerCase().replace(/\.$/, '');
-  if (PRODUCTION_HOSTS.has(hostname) && process.env.SOPHIA_PAYOUT_ALLOW_PRODUCTION !== '1') {
+  if (isProductionHost(hostname) && process.env.SOPHIA_PAYOUT_ALLOW_PRODUCTION !== '1') {
     fail('production target requires SOPHIA_PAYOUT_ALLOW_PRODUCTION=1');
   }
 

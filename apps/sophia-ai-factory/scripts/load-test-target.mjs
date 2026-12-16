@@ -1,12 +1,5 @@
-const RETIRED_DOMAIN_SUFFIX = ['agencyos', 'network'].join('.');
-const PRODUCTION_HOSTS = new Set([
-  'sophia-ai-factory.minhlong-rice.workers.dev',
-  'www.sophia-ai-factory.minhlong-rice.workers.dev',
-  'sophia-ai-factory.agencyos-openclaw.workers.dev',
-  'www.sophia-ai-factory.agencyos-openclaw.workers.dev',
-  `sophia.${RETIRED_DOMAIN_SUFFIX}`,
-  `www.sophia.${RETIRED_DOMAIN_SUFFIX}`,
-]);
+import { isProductionHost } from './lib/production-hosts.mjs';
+
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 
 export const PHASE4_MAX_CONCURRENCY = 100;
@@ -186,7 +179,7 @@ export function validateLoadTestTarget(value, remoteConfirmation) {
   }
 
   const hostname = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase().replace(/\.+$/, '');
-  if (PRODUCTION_HOSTS.has(hostname)) {
+  if (isProductionHost(hostname)) {
     throw new Error('Load tests against Sophia production are disabled. Use localhost or an approved staging origin.');
   }
   if (LOCAL_HOSTS.has(hostname)) {
