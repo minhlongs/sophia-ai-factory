@@ -66,7 +66,7 @@ describe('NicheFormProductInputs financial & offer fields', () => {
     fireEvent.change(estCommissionInput, { target: { value: '0' } });
     expect(onChange).toHaveBeenCalledWith('estimatedCommissionUsd', undefined);
 
-    const privacySelect = screen.getByLabelText('publishPrivacyStatus') as HTMLSelectElement;
+    const privacySelect = screen.getByLabelText('publishPrivacyStatus') as unknown as HTMLSelectElement;
     expect(privacySelect.value).toBe('public');
     fireEvent.change(privacySelect, { target: { value: 'unlisted' } });
     expect(onChange).toHaveBeenCalledWith('privacyStatus', 'unlisted');
