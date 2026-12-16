@@ -241,6 +241,56 @@ export async function issueAdminOtpChallenge(
   );
 }
 
+type SlotReservation =
+  | { ok: true; rowId: string; storedHash: string; nextAttempts: number }
+  | { ok: false; response: NextResponse };
+
+/**
+ * Reserve an attempt slot via CAS before comparing hashes so concurrent
+ * requests cannot bypass the per-OTP attempt cap.
+ */
+async function reserveOtpAttemptSlot(
+  d1: D1Binding,
+  identifier: string,
+): Promise<SlotReservation> {
+  for (let casTry = 0; casTry < OTP_CAS_MAX_TRIES; casTry++) {
+    const row = await d1
+      .prepare('SELECT id, value, expiresAt FROM "verification" WHERE identifier = ? ORDER BY createdAt DESC LIMIT 1')
+      .bind(identifier)
+      .first<VerificationRow>();
+
+    if (!row) return { ok: false, response: jsonErr('No active OTP challenge found', 'no_otp_pending', 401) };
+
+    const checkNowMs = Date.now();
+    const expiresAtMs = Date.parse(row.expiresAt);
+    if (!Number.isFinite(expiresAtMs) || expiresAtMs <= checkNowMs) {
+      await d1.prepare('DELETE FROM "verification" WHERE id = ?').bind(row.id).run();
+      return { ok: false, response: jsonErr('OTP code expired', 'otp_expired', 401) };
+    }
+
+    const { hash: storedHash, attempts } = parseStoredOtpValue(row.value);
+    if (attempts >= OTP_MAX_ATTEMPTS) {
+      await d1.prepare('DELETE FROM "verification" WHERE id = ? AND identifier = ?').bind(row.id, identifier).run();
+      return { ok: false, response: jsonErr('Too many invalid OTP attempts. Request a new code.', 'otp_max_attempts', 401) };
+    }
+
+    const nextAttempts = attempts + 1;
+    const casRes = await d1
+      .prepare('UPDATE "verification" SET value = ?, updatedAt = ? WHERE id = ? AND identifier = ? AND value = ?')
+      .bind(`${storedHash}:${nextAttempts}`, new Date(checkNowMs).toISOString(), row.id, identifier, row.value)
+      .run();
+
+    if ((casRes?.meta?.changes ?? 0) === 1) {
+      return { ok: true, rowId: row.id, storedHash, nextAttempts };
+    }
+  }
+
+  return {
+    ok: false,
+    response: jsonErr('Concurrent OTP verification in progress. Please retry.', 'otp_concurrent_attempt', 429),
+  };
+}
+
 export async function verifyAdminOtpChallenge(
   userId: string,
   otpCode: string,
@@ -257,55 +307,14 @@ export async function verifyAdminOtpChallenge(
   if (lockout) return lockout;
 
   const identifier = `${OTP_IDENTIFIER_PREFIX}${userId}`;
-  let reservedRow: VerificationRow | null = null;
-  let reservedHash = '';
-  let nextAttempts = 0;
-
-  // Reserve an attempt slot via CAS before comparing hashes so concurrent
-  // requests cannot bypass the per-OTP attempt cap.
-  for (let casTry = 0; casTry < OTP_CAS_MAX_TRIES; casTry++) {
-    const row = await d1
-      .prepare('SELECT id, value, expiresAt FROM "verification" WHERE identifier = ? ORDER BY createdAt DESC LIMIT 1')
-      .bind(identifier)
-      .first<VerificationRow>();
-
-    if (!row) return jsonErr('No active OTP challenge found', 'no_otp_pending', 401);
-
-    const checkNowMs = Date.now();
-    const expiresAtMs = Date.parse(row.expiresAt);
-    if (!Number.isFinite(expiresAtMs) || expiresAtMs <= checkNowMs) {
-      await d1.prepare('DELETE FROM "verification" WHERE id = ?').bind(row.id).run();
-      return jsonErr('OTP code expired', 'otp_expired', 401);
-    }
-
-    const { hash: storedHash, attempts } = parseStoredOtpValue(row.value);
-    if (attempts >= OTP_MAX_ATTEMPTS) {
-      await d1.prepare('DELETE FROM "verification" WHERE id = ? AND identifier = ?').bind(row.id, identifier).run();
-      return jsonErr('Too many invalid OTP attempts. Request a new code.', 'otp_max_attempts', 401);
-    }
-
-    const candidateAttempts = attempts + 1;
-    const casRes = await d1
-      .prepare('UPDATE "verification" SET value = ?, updatedAt = ? WHERE id = ? AND identifier = ? AND value = ?')
-      .bind(`${storedHash}:${candidateAttempts}`, new Date(checkNowMs).toISOString(), row.id, identifier, row.value)
-      .run();
-
-    if ((casRes?.meta?.changes ?? 0) === 1) {
-      reservedRow = row;
-      reservedHash = storedHash;
-      nextAttempts = candidateAttempts;
-      break;
-    }
-  }
-
-  if (!reservedRow) {
-    return jsonErr('Concurrent OTP verification in progress. Please retry.', 'otp_concurrent_attempt', 429);
-  }
+  const slot = await reserveOtpAttemptSlot(d1, identifier);
+  if (!slot.ok) return slot.response;
 
   const expectedHash = await hashAdminOtp(userId, otpCode, secret);
-  if (!constantTimeEqual(reservedHash, expectedHash)) {
-    if (nextAttempts >= OTP_MAX_ATTEMPTS) {
-      await d1.prepare('DELETE FROM "verification" WHERE id = ? AND identifier = ?').bind(reservedRow.id, identifier).run();
+  if (!constantTimeEqual(slot.storedHash, expectedHash)) {
+    const maxedOut = slot.nextAttempts >= OTP_MAX_ATTEMPTS;
+    if (maxedOut) {
+      await d1.prepare('DELETE FROM "verification" WHERE id = ? AND identifier = ?').bind(slot.rowId, identifier).run();
     }
 
     const failNowMs = Date.now();
@@ -314,15 +323,14 @@ export async function verifyAdminOtpChallenge(
       return buildHourlyLockoutResponse(lockedUntilIso, failNowMs);
     }
 
-    if (nextAttempts >= OTP_MAX_ATTEMPTS) {
-      return jsonErr('Too many invalid OTP attempts. Request a new code.', 'otp_max_attempts', 401);
-    }
-    return jsonErr('OTP code incorrect', 'wrong_otp', 401);
+    return maxedOut
+      ? jsonErr('Too many invalid OTP attempts. Request a new code.', 'otp_max_attempts', 401)
+      : jsonErr('OTP code incorrect', 'wrong_otp', 401);
   }
 
   const consume = await d1
     .prepare('DELETE FROM "verification" WHERE id = ? AND identifier = ?')
-    .bind(reservedRow.id, identifier)
+    .bind(slot.rowId, identifier)
     .run();
   if ((consume?.meta?.changes ?? 0) !== 1) {
     return jsonErr('OTP code already used', 'otp_already_used', 401);
