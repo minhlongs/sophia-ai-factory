@@ -20,24 +20,28 @@ export const NICHE_BLUEPRINTS = {
 export const DEFAULT_SAAS_FORM_VALUES: NicheProductFormValues = {
   productName: 'Linear App',
   productUrl: 'https://linear.app',
-  affiliateCode: 'SOPHIA_VIP',
-  subId: 'aff_short_01',
-  vanityCoupon: 'SAVE30',
+  affiliateCode: '',
+  subId: '',
+  vanityCoupon: '',
   jurisdiction: 'GLOBAL',
   commissionTerms: '30% Recurring MRR for 12 months (PartnerStack)',
+  estimatedCommissionUsd: undefined,
   maxRenderCostCents: 250,
+  privacyStatus: 'public',
   locale: 'en',
 };
 
 export const DEFAULT_CRYPTO_FORM_VALUES: NicheProductFormValues = {
   productName: 'Binance Global',
   productUrl: 'https://accounts.binance.com/register',
-  affiliateCode: 'BINANCE20',
-  subId: 'aff_crypto_01',
-  vanityCoupon: 'BONUS500',
+  affiliateCode: '',
+  subId: '',
+  vanityCoupon: '',
   jurisdiction: 'US',
   commissionTerms: '20% Spot & Futures Fee Rebate Share (Non-Custodial)',
+  estimatedCommissionUsd: undefined,
   maxRenderCostCents: 250,
+  privacyStatus: 'public',
   locale: 'en',
 };
 

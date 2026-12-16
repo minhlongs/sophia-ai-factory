@@ -19,6 +19,7 @@ import {
   type ApprovalDispatchContext,
   type StoredCampaignApproval,
 } from '@/tree/affiliate/approval/campaign-approval-repo';
+import { parseCommissionUsdFromTerms } from '@/tree/affiliate/offers/commission-terms-parser';
 import { verifyOfferEligibility } from '@/tree/affiliate/offers/offer-eligibility';
 
 export type ContinuationErrorCode =
@@ -52,15 +53,6 @@ function parseDispatch(approval: StoredCampaignApproval): ApprovalDispatchContex
   }
 }
 
-function parseCommissionUsdFromTerms(terms?: string | null): number | undefined {
-  if (!terms) return undefined;
-  const match = terms.match(/\$\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*USD/i);
-  const raw = match?.[1] ?? match?.[2];
-  if (!raw) return undefined;
-  const parsed = Number.parseFloat(raw);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
-}
-
 function deriveChannelIntent(hints: Array<string | null | undefined>): ChannelIntentType {
   const combined = hints.filter(Boolean).join(' ').toLowerCase();
   if (/(youtube|yt[_-]|search|seo|review|tutorial|comparison)/.test(combined)) {
@@ -77,7 +69,15 @@ async function resolveOfferCommissionUsd(
   tenantId: string,
   offerId: string,
   commissionTerms: string,
+  dispatch: Pick<ApprovalDispatchContext, 'estimatedCommissionUsd' | 'productPriceUsd'>,
 ): Promise<number | undefined> {
+  const fromDispatch = parseCommissionUsdFromTerms(commissionTerms, {
+    estimatedCommissionUsd: dispatch.estimatedCommissionUsd,
+    productPriceUsd: dispatch.productPriceUsd,
+  });
+  if (fromDispatch !== undefined) {
+    return fromDispatch;
+  }
   try {
     const row = await db
       .prepare(
@@ -95,7 +95,7 @@ async function resolveOfferCommissionUsd(
   } catch {
     // Optional column may be absent in minimal test schemas.
   }
-  return parseCommissionUsdFromTerms(commissionTerms);
+  return fromDispatch;
 }
 
 function buildContinuationEventData(params: {
@@ -137,6 +137,14 @@ function buildContinuationEventData(params: {
     subId: dispatch.subId ?? null,
     vanityCoupon: dispatch.vanityCoupon ?? null,
     locale: dispatch.locale,
+    ...(dispatch.trackedUrl ? { trackedUrl: dispatch.trackedUrl } : {}),
+    ...(dispatch.privacyStatus ? { privacyStatus: dispatch.privacyStatus } : {}),
+    ...(dispatch.estimatedCommissionUsd !== undefined
+      ? { estimatedCommissionUsd: dispatch.estimatedCommissionUsd }
+      : {}),
+    ...(dispatch.productPriceUsd !== undefined
+      ? { productPriceUsd: dispatch.productPriceUsd }
+      : {}),
   };
 }
 
@@ -194,6 +202,7 @@ export async function sendApprovalContinuation(
     tenantId,
     dispatch.offerId,
     eligibility.value.commissionTerms,
+    dispatch,
   );
 
   try {

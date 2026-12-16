@@ -24,8 +24,11 @@ export interface NicheProductFormValues {
   jurisdiction: string;
   offerId?: string;
   commissionTerms?: string;
+  estimatedCommissionUsd?: number;
+  productPriceUsd?: number;
   targetAccount?: string;
   maxRenderCostCents?: number;
+  privacyStatus?: 'public' | 'unlisted' | 'private';
   locale?: 'en' | 'vi';
 }
 
@@ -64,13 +67,27 @@ export function NicheFormProductInputs({ values, onChange, t }: NicheFormProduct
           <label htmlFor="niche-affiliate-code" className="block text-[11px] text-muted-foreground">
             {t('affiliateCode')}
           </label>
-          <input id="niche-affiliate-code" type="text" value={values.affiliateCode} onChange={(e) => onChange('affiliateCode', e.target.value)} className={INPUT_CLASS} />
+          <input
+            id="niche-affiliate-code"
+            type="text"
+            placeholder={t('affiliateCodePlaceholder')}
+            value={values.affiliateCode}
+            onChange={(e) => onChange('affiliateCode', e.target.value)}
+            className={INPUT_CLASS}
+          />
         </div>
         <div>
           <label htmlFor="niche-sub-id" className="block text-[11px] text-muted-foreground">
             {t('subId')}
           </label>
-          <input id="niche-sub-id" type="text" value={values.subId} onChange={(e) => onChange('subId', e.target.value)} className={INPUT_CLASS} />
+          <input
+            id="niche-sub-id"
+            type="text"
+            placeholder={t('subIdAutoPlaceholder')}
+            value={values.subId}
+            onChange={(e) => onChange('subId', e.target.value)}
+            className={INPUT_CLASS}
+          />
         </div>
         <div>
           <label htmlFor="niche-vanity-coupon" className="block text-[11px] text-muted-foreground">
@@ -104,6 +121,47 @@ export function NicheFormProductInputs({ values, onChange, t }: NicheFormProduct
             onChange={(e) => onChange('commissionTerms', e.target.value)}
             className={INPUT_CLASS}
           />
+        </div>
+        <div>
+          <label htmlFor="niche-estimated-commission-usd" className="block text-[11px] text-muted-foreground">
+            {t('estimatedCommissionUsd')}
+          </label>
+          <input
+            id="niche-estimated-commission-usd"
+            type="number"
+            min={0.01}
+            step={0.5}
+            placeholder={t('estimatedCommissionUsdPlaceholder')}
+            aria-label={t('estimatedCommissionUsd')}
+            value={values.estimatedCommissionUsd ?? ''}
+            onChange={(e) => {
+              const raw = e.target.value.trim();
+              const parsed = raw === '' ? undefined : Number(raw);
+              onChange(
+                'estimatedCommissionUsd',
+                parsed !== undefined && Number.isFinite(parsed) && parsed > 0 ? parsed : undefined,
+              );
+            }}
+            className={INPUT_CLASS}
+          />
+        </div>
+        <div>
+          <label htmlFor="niche-privacy-status" className="block text-[11px] text-muted-foreground">
+            {t('publishPrivacyStatus')}
+          </label>
+          <select
+            id="niche-privacy-status"
+            aria-label={t('publishPrivacyStatus')}
+            value={values.privacyStatus ?? 'public'}
+            onChange={(e) =>
+              onChange('privacyStatus', e.target.value as 'public' | 'unlisted' | 'private')
+            }
+            className={INPUT_CLASS}
+          >
+            <option value="public">{t('privacyPublic')}</option>
+            <option value="unlisted">{t('privacyUnlisted')}</option>
+            <option value="private">{t('privacyPrivate')}</option>
+          </select>
         </div>
         <div>
           <label htmlFor="niche-max-render-cost" className="block text-[11px] text-muted-foreground">

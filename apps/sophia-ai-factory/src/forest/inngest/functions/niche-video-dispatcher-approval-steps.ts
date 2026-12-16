@@ -54,6 +54,14 @@ export interface NicheVideoDispatchData {
   vanityCoupon?: string | null;
   locale?: 'en' | 'vi';
   requiresApproval?: boolean;
+  /** Creator-declared estimated commission in USD (for percentage terms). */
+  estimatedCommissionUsd?: number;
+  /** Creator-declared product price in USD (for percentage terms). */
+  productPriceUsd?: number;
+  /** Canonical `/api/track/{id}` URL minted at dispatch time. */
+  trackedUrl?: string;
+  /** Publish privacy status (defaults to 'public' once approved). */
+  privacyStatus?: 'public' | 'unlisted' | 'private';
 }
 
 export function buildApprovalPayload(
@@ -98,6 +106,12 @@ export async function persistCeoApprovalDraftStep(params: {
     subId: data.subId,
     vanityCoupon: data.vanityCoupon,
     locale: data.locale,
+    ...(data.estimatedCommissionUsd !== undefined
+      ? { estimatedCommissionUsd: data.estimatedCommissionUsd }
+      : {}),
+    ...(data.productPriceUsd !== undefined ? { productPriceUsd: data.productPriceUsd } : {}),
+    ...(data.trackedUrl ? { trackedUrl: data.trackedUrl } : {}),
+    ...(data.privacyStatus ? { privacyStatus: data.privacyStatus } : {}),
   };
   const created = await createCampaignApproval(db, {
     tenantId,

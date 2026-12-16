@@ -83,7 +83,9 @@ describe('executionPublishWorker', () => {
     mocks.mockGetD1.mockResolvedValue(db);
   });
 
-  async function seedRenderedRun(): Promise<{ approvalId: string; runId: string }> {
+  async function seedRenderedRun(
+    opts?: { privacyStatus?: 'public' | 'unlisted' | 'private' },
+  ): Promise<{ approvalId: string; runId: string }> {
     await db
       .prepare(
         `INSERT INTO publishing_channels (id, tenant_id, user_id, provider, external_account_id, access_token, status, created_at, updated_at)
@@ -104,6 +106,7 @@ describe('executionPublishWorker', () => {
         blueprintId: 'bp_1',
         productName: 'Acme SaaS',
         productUrl: 'https://acme.example/signup',
+        ...(opts?.privacyStatus ? { privacyStatus: opts.privacyStatus } : {}),
       },
       status: 'approved',
       approvedBy: 'ceo_1',
@@ -135,13 +138,13 @@ describe('executionPublishWorker', () => {
     return { approvalId: created.value.id, runId: begun.value.id };
   }
 
-  it('publishes a rendered run as unlisted and transitions rendered -> publish_queued -> published', async () => {
+  it('publishes a rendered run as public by default once approved and transitions rendered -> publish_queued -> published', async () => {
     const { approvalId, runId } = await seedRenderedRun();
     const executor = vi.fn<PublishExecutorFn>(async ({ jobId }) => ({
       skipped: false,
       jobId,
       status: 'live',
-      externalPostId: 'yt_video_unlisted_123',
+      externalPostId: 'yt_video_public_123',
       provider: 'youtube',
     }));
 
@@ -152,7 +155,7 @@ describe('executionPublishWorker', () => {
     });
 
     expect(res.status).toBe('PUBLISHED');
-    expect(res.externalPostId).toBe('yt_video_unlisted_123');
+    expect(res.externalPostId).toBe('yt_video_public_123');
     expect(executor).toHaveBeenCalledTimes(1);
 
     const jobRow = await db
@@ -163,7 +166,7 @@ describe('executionPublishWorker', () => {
     expect(jobRow?.channel_id).toBe('ch_yt_1');
     expect(typeof jobRow?.title).toBe('string');
     expect((jobRow?.title as string).length).toBeGreaterThan(0);
-    expect(jobRow?.privacy_status).toBe('unlisted');
+    expect(jobRow?.privacy_status).toBe('public');
     expect(jobRow?.product_link).toBe('https://sophia.ai/r/acme');
 
     const run = await getExecutionRun(db, 'ws_1', runId);
@@ -178,6 +181,30 @@ describe('executionPublishWorker', () => {
       reason: 'Attempt revoke after publish',
     });
     expect(lateRevoke.ok).toBe(false);
+  });
+
+  it('honors explicit unlisted privacyStatus in dispatch context for staging runs', async () => {
+    const { runId } = await seedRenderedRun({ privacyStatus: 'unlisted' });
+    const executor = vi.fn<PublishExecutorFn>(async ({ jobId }) => ({
+      skipped: false,
+      jobId,
+      status: 'live',
+      externalPostId: 'yt_video_unlisted_456',
+      provider: 'youtube',
+    }));
+
+    const worker = createExecutionPublishWorker(executor) as unknown as { _handler: Handler };
+    const res = await worker._handler({
+      event: { data: { tenantId: 'ws_1', runId } },
+      step: mockStep,
+    });
+
+    expect(res.status).toBe('PUBLISHED');
+    const jobRow = await db
+      .prepare(`SELECT privacy_status FROM publishing_jobs WHERE id = ?`)
+      .bind(`pub_${runId}`)
+      .first<Record<string, unknown>>();
+    expect(jobRow?.privacy_status).toBe('unlisted');
   });
 
   it('marks publishing_jobs as failed and blocks on replay when upload fails or approval is revoked mid-queue', async () => {

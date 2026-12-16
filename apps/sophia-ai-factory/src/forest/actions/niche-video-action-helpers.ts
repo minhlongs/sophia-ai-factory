@@ -24,7 +24,20 @@ export const createNicheVideoCampaignSchema = z.object({
   niche: z.enum(['saas_global', 'crypto_global']),
   blueprintId: z.string().min(1, 'Blueprint ID is required'),
   productName: z.string().min(1, 'Product name is required'),
-  productUrl: z.string().url('Must be a valid product URL'),
+  productUrl: z
+    .string()
+    .url('Must be a valid product URL')
+    .refine(
+      (val) => {
+        try {
+          const proto = new URL(val).protocol;
+          return proto === 'http:' || proto === 'https:';
+        } catch {
+          return false;
+        }
+      },
+      { message: 'Product URL must use http or https protocol' },
+    ),
   targetAudience: z.string().optional(),
   jurisdiction: z.string().optional().default('GLOBAL'),
   affiliateCode: z.string().trim().optional(),
@@ -41,6 +54,12 @@ export const createNicheVideoCampaignSchema = z.object({
   targetAccount: z.string().min(1).optional(),
   /** Approved render budget cap in cents; the server clamps this to the tier cap. */
   maxRenderCostCents: z.number().int().min(0).max(5000).optional(),
+  /** Creator-declared estimated commission per conversion in USD (for percentage terms). */
+  estimatedCommissionUsd: z.number().positive().max(100000).optional(),
+  /** Creator-declared product price in USD used to compute percentage commission terms. */
+  productPriceUsd: z.number().positive().max(1000000).optional(),
+  /** YouTube publish privacy status once approved (defaults to 'public'). */
+  privacyStatus: z.enum(['public', 'unlisted', 'private']).optional().default('public'),
   /**
    * Campaign identity carried over from an adopted offer list, so a re-render
    * after editing an existing plan keeps its approval row and idempotency key
@@ -137,6 +156,12 @@ export async function stagePendingApprovalOnDispatch(params: {
     subId: planInput.subId ?? null,
     vanityCoupon: planInput.vanityCoupon ?? null,
     locale: planInput.locale,
+    ...(input.estimatedCommissionUsd !== undefined
+      ? { estimatedCommissionUsd: input.estimatedCommissionUsd }
+      : {}),
+    ...(input.productPriceUsd !== undefined ? { productPriceUsd: input.productPriceUsd } : {}),
+    trackedUrl: plan.trackedUrl,
+    privacyStatus: input.privacyStatus,
   };
 
   try {

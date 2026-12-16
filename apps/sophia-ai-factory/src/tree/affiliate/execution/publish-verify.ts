@@ -3,7 +3,7 @@
  *
  * Re-reads the durable run, verified media artifact, campaign approval,
  * kill-switch state, and active YouTube publishing channel immediately before
- * enqueueing or executing the unlisted YouTube upload.
+ * enqueueing or executing the YouTube upload (with configured privacyStatus).
  *
  * Layer: tree/affiliate/execution
  * @module tree/affiliate/execution/publish-verify
@@ -15,6 +15,8 @@ import { getAffiliateKillSwitchState } from '@/tree/affiliate/kill-switch/kill-s
 import { evaluatePublishGate, type ExecutionBlockReason, type VerifiedArtifact } from './execution-contract';
 import type { ExecutionRunRecord } from './execution-repo';
 
+export type PublishPrivacyStatus = 'public' | 'unlisted' | 'private';
+
 export interface PublishReadyContext {
   ok: true;
   userId: string;
@@ -23,6 +25,7 @@ export interface PublishReadyContext {
   title: string;
   caption: string;
   productLink: string;
+  privacyStatus: PublishPrivacyStatus;
 }
 
 export type PublishVerifyResult =
@@ -65,14 +68,28 @@ function parseApprovalPayload(raw: string | null | undefined): CampaignApprovalP
   }
 }
 
-function parseDispatch(raw: string | null | undefined): { userId: string; productName?: string } | null {
+function parsePrivacyStatus(raw: unknown): PublishPrivacyStatus {
+  if (raw === 'public' || raw === 'unlisted' || raw === 'private') {
+    return raw;
+  }
+  return 'public';
+}
+
+function parseDispatch(
+  raw: string | null | undefined,
+): { userId: string; productName?: string; privacyStatus: PublishPrivacyStatus } | null {
   if (!raw) return null;
   try {
-    const parsed = JSON.parse(raw) as { userId?: unknown; productName?: unknown };
+    const parsed = JSON.parse(raw) as {
+      userId?: unknown;
+      productName?: unknown;
+      privacyStatus?: unknown;
+    };
     if (typeof parsed.userId !== 'string' || !parsed.userId) return null;
     return {
       userId: parsed.userId,
       productName: typeof parsed.productName === 'string' ? parsed.productName : undefined,
+      privacyStatus: parsePrivacyStatus(parsed.privacyStatus),
     };
   } catch {
     return null;
@@ -163,5 +180,6 @@ export async function verifyPublishReady(deps: {
     title: dispatch.productName ? `${dispatch.productName} — Review` : run.campaignId,
     caption: `${payload.scriptBody}\n\n${payload.disclosureText}`.trim(),
     productLink: payload.affiliateTargetUrl,
+    privacyStatus: dispatch.privacyStatus,
   };
 }

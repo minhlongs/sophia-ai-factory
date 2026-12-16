@@ -1,6 +1,7 @@
 /**
- * Execution Publish Worker — turns a `rendered` OPC run into an `unlisted`
- * YouTube publication and advances the run `rendered -> publish_queued -> published`.
+ * Execution Publish Worker — turns a `rendered` OPC run into a YouTube
+ * publication (configurable `privacyStatus`, defaulting to `public` once approved)
+ * and advances the run `rendered -> publish_queued -> published`.
  *
  * Re-verifies campaign approval (blocking `revoked`, expired, hash mismatch,
  * or active/unknown Kill Switch) via `verifyPublishReady` + `evaluatePublishGate`
@@ -32,7 +33,7 @@ import { producePublishProvenance } from '@/tree/youtube-strategy/provenance-pro
 
 export type PublishExecutorFn = (args: ExecutePublishWorkflowArgs) => Promise<ClaimResult>;
 
-async function ensureClaimedUnlistedPublishingJob(
+async function ensureClaimedPublishingJob(
   db: D1Database,
   tenantId: string,
   runId: string,
@@ -40,16 +41,17 @@ async function ensureClaimedUnlistedPublishingJob(
 ): Promise<{ jobId: string; claimed: boolean }> {
   const jobId = `pub_${runId}`;
   const nowSec = Math.floor(Date.now() / 1000);
+  const privacyStatus = ctx.privacyStatus ?? 'public';
   const res = await db
     .prepare(
       `INSERT INTO publishing_jobs
          (id, tenant_id, video_id, channel_id, provider, status, title, caption,
           hashtags_json, product_link, privacy_status, scheduled_at, retry_count, claim_token, claimed_at, created_at)
-       VALUES (?, ?, ?, ?, 'youtube', 'uploading', ?, ?, '["ad","affiliate"]', ?, 'unlisted', ?, 4, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET status = 'uploading', retry_count = 4, claim_token = excluded.claim_token, claimed_at = excluded.claimed_at
+       VALUES (?, ?, ?, ?, 'youtube', 'uploading', ?, ?, '["ad","affiliate"]', ?, ?, ?, 4, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET status = 'uploading', privacy_status = excluded.privacy_status, retry_count = 4, claim_token = excluded.claim_token, claimed_at = excluded.claimed_at
        WHERE publishing_jobs.status NOT IN ('live', 'uploading', 'processing')`,
     )
-    .bind(jobId, tenantId, ctx.artifactId, ctx.channelId, ctx.title, ctx.caption, ctx.productLink, nowSec, runId, nowSec, nowSec)
+    .bind(jobId, tenantId, ctx.artifactId, ctx.channelId, ctx.title, ctx.caption, ctx.productLink, privacyStatus, nowSec, runId, nowSec, nowSec)
     .run();
   return { jobId, claimed: (res.meta?.changes ?? 0) > 0 };
 }
@@ -95,7 +97,7 @@ export function createExecutionPublishWorker(runPublish: PublishExecutorFn = exe
             return { kind: 'blocked' as const, reason: String(queued.error) };
           }
         }
-        const { jobId, claimed } = await ensureClaimedUnlistedPublishingJob(db, tenantId, runId, verified);
+        const { jobId, claimed } = await ensureClaimedPublishingJob(db, tenantId, runId, verified);
         if (!claimed) {
           return { kind: 'blocked' as const, reason: 'ALREADY_IN_FLIGHT' };
         }
@@ -106,6 +108,7 @@ export function createExecutionPublishWorker(runPublish: PublishExecutorFn = exe
           channelId: verified.channelId,
           title: verified.title,
           caption: verified.caption,
+          privacyStatus: verified.privacyStatus,
         };
       });
 
@@ -131,11 +134,9 @@ export function createExecutionPublishWorker(runPublish: PublishExecutorFn = exe
         alreadyClaimed: true,
         provenance,
         step: publishStep,
-        // The job this worker creates is 'unlisted', which the approval gate
-        // treats as a public intent, so the gate needs to emit and wait.
-        // Handing it a step that only runs and sleeps makes every publish from
-        // this worker throw instead of publishing, so the runtime's own event
-        // tools are passed through exactly as publish-execute does.
+        // Public and unlisted jobs both require the human approval gate to emit
+        // and wait, so the runtime's own event tools are passed through exactly
+        // as publish-execute does.
         eventTools: step as unknown as PublishApprovalStep,
         scheduleRetry: async () => {},
         refreshToken: refreshChannelToken,
@@ -148,9 +149,10 @@ export function createExecutionPublishWorker(runPublish: PublishExecutorFn = exe
           await transitionRun(db, tenantId, runId, 'publish_queued', 'published', {
             channelId: gate.channelId,
           });
-          logger.info('executionPublishWorker: run published as unlisted', {
+          logger.info('executionPublishWorker: run published', {
             runId,
             jobId: gate.jobId,
+            privacyStatus: gate.privacyStatus,
             externalPostId: outcome.externalPostId,
           });
           return { status: 'PUBLISHED' as const, jobId: gate.jobId, externalPostId: outcome.externalPostId };
