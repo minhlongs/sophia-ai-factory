@@ -535,4 +535,69 @@ describe('Phase 3C ROI v2 hardening — clawbacks, finite guards & multi-tenant 
     expect((await getWorkspaceROI('ws-free'))?.roi).toBe(100);
     expect((await getWorkspaceROI('ws-claw'))?.roi).toBe(-100);
   });
+
+  it('derives deterministic id and deduplicates retries via INSERT OR IGNORE when idempotencyKey is provided', async () => {
+    const d1 = createTestDb();
+    mockGetD1.mockResolvedValue(d1);
+
+    const first = await recordROI({
+      workspaceId: 'ws-idem',
+      entityType: 'campaign',
+      entityId: 'camp-1',
+      revenueCents: 2500,
+      costCents: 0,
+      recordedAt: 1700000001000,
+      idempotencyKey: 'conv_evt/123?raw',
+    });
+
+    const retry = await recordROI({
+      workspaceId: 'ws-idem',
+      entityType: 'campaign',
+      entityId: 'camp-1',
+      revenueCents: 2500,
+      costCents: 0,
+      recordedAt: 1700000001000,
+      idempotencyKey: 'conv_evt/123?raw',
+    });
+
+    expect(first.id).toBe('roi_conv_evt_123_raw');
+    expect(retry.id).toBe('roi_conv_evt_123_raw');
+
+    const rows = await d1
+      .prepare('SELECT id, revenue_cents FROM roi_records WHERE workspace_id = ?')
+      .bind('ws-idem')
+      .all<{ id: string; revenue_cents: number }>();
+
+    expect(rows.results).toHaveLength(1);
+    expect(rows.results[0]).toEqual({ id: 'roi_conv_evt_123_raw', revenue_cents: 2500 });
+  });
+
+  it('preserves distinct UUID rows when idempotencyKey is omitted', async () => {
+    const d1 = createTestDb();
+    mockGetD1.mockResolvedValue(d1);
+
+    const a = await recordROI({
+      workspaceId: 'ws-uuid',
+      entityType: 'asset',
+      entityId: 'vid-1',
+      revenueCents: 100,
+      costCents: 50,
+      recordedAt: 1700000001000,
+    });
+    const b = await recordROI({
+      workspaceId: 'ws-uuid',
+      entityType: 'asset',
+      entityId: 'vid-1',
+      revenueCents: 100,
+      costCents: 50,
+      recordedAt: 1700000002000,
+    });
+
+    expect(a.id).not.toBe(b.id);
+    const rows = await d1
+      .prepare('SELECT id FROM roi_records WHERE workspace_id = ?')
+      .bind('ws-uuid')
+      .all<{ id: string }>();
+    expect(rows.results).toHaveLength(2);
+  });
 });

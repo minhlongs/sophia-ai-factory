@@ -44,6 +44,7 @@ import {
   fetchMockPlatformMetrics,
   fetchRealAttributionMetrics,
 } from '../social-analytics-collector';
+import { buildRawMetricsFromAttribution } from '../social-analytics-metrics-fetcher';
 
 const ATTRIBUTION_SCHEMA = `
 CREATE TABLE IF NOT EXISTS affiliate_clicks (
@@ -272,5 +273,27 @@ describe('Social Analytics Collector Inngest Job', () => {
     expect(mockStep.run).toHaveBeenCalledWith('calculate-attribution', expect.any(Function));
     expect(mockStep.run).toHaveBeenCalledWith('persist-snapshot', expect.any(Function));
     expect(mockStep.run).toHaveBeenCalledWith('dispatch-flywheel-feedback', expect.any(Function));
+  });
+
+  it('never fabricates views from clicks or conversions in buildRawMetricsFromAttribution', () => {
+    const raw = buildRawMetricsFromAttribution({
+      clicks: 42,
+      conversions: 7,
+      revenueCents: 14000,
+      costCents: 500,
+      revenueUsd: 140,
+      costUsd: 5,
+      contributionCents: 13500,
+      epcUsd: 3.3333,
+      source: 'd1_attribution',
+      hasObservedData: true,
+    });
+
+    expect(raw.views).toBe(0);
+    expect(raw.watchTimeSeconds).toBe(0);
+    expect(raw.likes).toBe(0);
+    expect(raw.comments).toBe(0);
+    expect(raw.shares).toBe(0);
+    expect(raw.saves).toBe(0);
   });
 });

@@ -105,6 +105,17 @@ const SCHEMA = [
     verified_at INTEGER NOT NULL, created_at INTEGER NOT NULL
   );`,
   `CREATE UNIQUE INDEX idx_artifacts_run_storage ON affiliate_media_artifacts(tenant_id, run_id, storage_key);`,
+  `CREATE TABLE roi_records (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL,
+    entity_type TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    revenue_cents INTEGER NOT NULL DEFAULT 0,
+    cost_cents INTEGER NOT NULL DEFAULT 0,
+    roi REAL NOT NULL DEFAULT 0,
+    channel TEXT,
+    recorded_at INTEGER NOT NULL
+  );`,
 ];
 
 const basePayload: CampaignApprovalPayload = {
@@ -206,6 +217,21 @@ describe('executionRenderWorker', () => {
     expect(artifact?.checksum_sha256).toBe(await sha256Hex(body));
     expect(artifact?.is_fixture).toBe(0);
     expect(result.checksumSha256).toBe(artifact?.checksum_sha256);
+    expect(result.roiCostRecorded).toBe(true);
+
+    // Settled render cost is recorded into roi_records idempotently under render_<runId>.
+    const roiRow = await db
+      .prepare(`SELECT id, workspace_id, entity_type, entity_id, revenue_cents, cost_cents FROM roi_records WHERE id = ?`)
+      .bind(`roi_render_${runId}`)
+      .first<Record<string, unknown>>();
+    expect(roiRow).toEqual({
+      id: `roi_render_${runId}`,
+      workspace_id: 'ws_1',
+      entity_type: 'campaign',
+      entity_id: 'camp_1',
+      revenue_cents: 0,
+      cost_cents: 50,
+    });
   });
 
   it('blocks (not fails) when the kill switch flips after queue', async () => {
@@ -235,6 +261,19 @@ describe('executionRenderWorker', () => {
     expect(run?.failureReason).toContain('CREDENTIALS_MISSING');
     // 50 cents TTS reserve remains committed; any unused render reserve is released
     expect(run?.actualCostCents).toBe(50);
+
+    const roiRow = await db
+      .prepare(`SELECT id, workspace_id, entity_type, entity_id, revenue_cents, cost_cents FROM roi_records WHERE id = ?`)
+      .bind(`roi_render_${runId}`)
+      .first<Record<string, unknown>>();
+    expect(roiRow).toEqual({
+      id: `roi_render_${runId}`,
+      workspace_id: 'ws_1',
+      entity_type: 'campaign',
+      entity_id: 'camp_1',
+      revenue_cents: 0,
+      cost_cents: 50,
+    });
   });
 
   it('records provider failure with the provider message', async () => {
