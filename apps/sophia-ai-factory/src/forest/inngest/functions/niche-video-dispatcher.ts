@@ -68,34 +68,40 @@ interface MieuToanBlockResult {
   readonly evaluation: MieuToanEvaluation;
 }
 
+function readPositiveFinite(value: number | undefined): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+function readNonNegativeFinite(value: number | undefined): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
+}
+
+function buildMissingEconomicsBlock(evaluation: MieuToanEvaluation): MieuToanBlockResult {
+  return {
+    reason: 'MIEU_TOAN_PROBE_REQUIRED',
+    evaluation: {
+      ...evaluation,
+      maxAllowedTier: 'TIER_1_FREE',
+      vetoReasons: Array.from(new Set([...evaluation.vetoReasons, 'MISSING_OFFER_ECONOMICS'])),
+      summaryVi:
+        'THIẾU DỮ LIỆU KINH TẾ OFFER: Tier 2 yêu cầu hoa hồng và chi phí đã xác minh — chỉ cho phép chạy thử Tier 1.',
+      summaryEn:
+        'MISSING OFFER ECONOMICS: Tier 2 requires verified commission and cost — restrict to Tier 1 probe first.',
+    },
+  };
+}
+
 function evaluateFailClosedMieuToanGate(
   data: NicheVideoMieuToanDispatchData,
 ): MieuToanBlockResult | null {
   const renderTier: VideoRenderTier =
     data.renderTier === 'TIER_1_FREE' ? 'TIER_1_FREE' : 'TIER_2_HEYGEN';
-  const maxRenderCostCents =
-    typeof data.maxRenderCostCents === 'number' &&
-    Number.isFinite(data.maxRenderCostCents) &&
-    data.maxRenderCostCents > 0
-      ? data.maxRenderCostCents
-      : undefined;
+  const maxRenderCostCents = readPositiveFinite(data.maxRenderCostCents);
   const hasByokCap = maxRenderCostCents !== undefined || data.hasByokCap === true;
-
-  const validCommissionUsd =
-    typeof data.commissionUsd === 'number' &&
-    Number.isFinite(data.commissionUsd) &&
-    data.commissionUsd > 0
-      ? data.commissionUsd
-      : undefined;
-
+  const validCommissionUsd = readPositiveFinite(data.commissionUsd);
   const validCostUsd =
-    typeof data.estimatedVideoCostUsd === 'number' &&
-    Number.isFinite(data.estimatedVideoCostUsd) &&
-    data.estimatedVideoCostUsd >= 0
-      ? data.estimatedVideoCostUsd
-      : maxRenderCostCents !== undefined
-        ? maxRenderCostCents / 100
-        : undefined;
+    readNonNegativeFinite(data.estimatedVideoCostUsd) ??
+    (maxRenderCostCents !== undefined ? maxRenderCostCents / 100 : undefined);
 
   const evaluation = evaluateMieuToan({
     offerId: data.offerId,
@@ -114,41 +120,22 @@ function evaluateFailClosedMieuToanGate(
 
   if (evaluation.vetoReasons.includes('MOCK_OFFER_FORBIDDEN')) {
     logger.warn('nicheVideoDispatcher: Miếu Toán ROI gate vetoed mock offer', {
-      offerId: data.offerId,
-      score: evaluation.score,
-      vetoReasons: evaluation.vetoReasons,
+      offerId: data.offerId, score: evaluation.score, vetoReasons: evaluation.vetoReasons,
     });
     return { reason: 'MIEU_TOAN_ROI_VETO', evaluation };
   }
 
   if (validCommissionUsd === undefined || validCostUsd === undefined) {
-    if (renderTier === 'TIER_2_HEYGEN') {
-      logger.warn('nicheVideoDispatcher: Miếu Toán blocked Tier 2 render due to missing offer economics', {
-        offerId: data.offerId,
-        hasCommission: validCommissionUsd !== undefined,
-        hasCost: validCostUsd !== undefined,
-      });
-      return {
-        reason: 'MIEU_TOAN_PROBE_REQUIRED',
-        evaluation: {
-          ...evaluation,
-          maxAllowedTier: 'TIER_1_FREE',
-          vetoReasons: Array.from(new Set([...evaluation.vetoReasons, 'MISSING_OFFER_ECONOMICS'])),
-          summaryVi:
-            'THIẾU DỮ LIỆU KINH TẾ OFFER: Tier 2 yêu cầu hoa hồng và chi phí đã xác minh — chỉ cho phép chạy thử Tier 1.',
-          summaryEn:
-            'MISSING OFFER ECONOMICS: Tier 2 requires verified commission and cost — restrict to Tier 1 probe first.',
-        },
-      };
-    }
-    return null;
+    if (renderTier !== 'TIER_2_HEYGEN') return null;
+    logger.warn('nicheVideoDispatcher: Miếu Toán blocked Tier 2 render due to missing offer economics', {
+      offerId: data.offerId, hasCommission: validCommissionUsd !== undefined, hasCost: validCostUsd !== undefined,
+    });
+    return buildMissingEconomicsBlock(evaluation);
   }
 
   if (evaluation.verdict === 'RED_VETO') {
     logger.warn('nicheVideoDispatcher: Miếu Toán ROI gate vetoed render', {
-      offerId: data.offerId,
-      score: evaluation.score,
-      vetoReasons: evaluation.vetoReasons,
+      offerId: data.offerId, score: evaluation.score, vetoReasons: evaluation.vetoReasons,
       breakEvenViews: evaluation.metrics.breakEvenViews,
     });
     return { reason: 'MIEU_TOAN_ROI_VETO', evaluation };
@@ -156,9 +143,7 @@ function evaluateFailClosedMieuToanGate(
 
   if (evaluation.verdict === 'YELLOW_PROBE_ONLY' && renderTier === 'TIER_2_HEYGEN') {
     logger.warn('nicheVideoDispatcher: Miếu Toán requires Tier 1 probe before Tier 2 render', {
-      offerId: data.offerId,
-      score: evaluation.score,
-      breakEvenViews: evaluation.metrics.breakEvenViews,
+      offerId: data.offerId, score: evaluation.score, breakEvenViews: evaluation.metrics.breakEvenViews,
     });
     return { reason: 'MIEU_TOAN_PROBE_REQUIRED', evaluation };
   }
@@ -260,6 +245,18 @@ async function evaluateCuuBienStopLossForCampaign(params: {
   }
 }
 
+function requiresCeoApprovalGate(
+  data: NicheVideoMieuToanDispatchData,
+  plan: NicheVideoCampaignPlan,
+): boolean {
+  return (
+    !data.approvalId ||
+    plan.requiresCeoApproval ||
+    !plan.compliance.isAllowed ||
+    data.termsVerified !== true
+  );
+}
+
 function resolveStableCampaignId(data: NicheVideoDispatchData, tenantId: string, fallbackPlanId: string): string {
   if (data.campaignId) return data.campaignId;
   if (!data.idempotencyKey) return fallbackPlanId;
@@ -357,13 +354,7 @@ export const nicheVideoDispatcher = inngest.createFunction(
     const approvalPayload = buildApprovalPayload(data, plan, script.fullNarration);
     const currentHash = await computeApprovalPayloadHash(approvalPayload);
 
-    const needsCeoApproval =
-      !data.approvalId ||
-      plan.requiresCeoApproval ||
-      !plan.compliance.isAllowed ||
-      data.termsVerified !== true;
-
-    if (needsCeoApproval) {
+    if (requiresCeoApprovalGate(data, plan)) {
       await step.run('persist-ceo-approval-row', async () =>
         persistCeoApprovalDraftStep({ data, tenantId, stableCampaignId, approvalPayload }),
       );
@@ -429,9 +420,12 @@ export const nicheVideoDispatcher = inngest.createFunction(
       };
     }
 
+    const shouldEmitPaidRender = (state: string) =>
+      state === 'render_queued' && Boolean(tenantId) && effectiveRenderTier === 'TIER_2_HEYGEN';
+
     const run = queueReservation.run;
     if (queueReservation.alreadyAdvanced) {
-      if (run.state === 'render_queued' && tenantId) {
+      if (shouldEmitPaidRender(run.state)) {
         await step.sendEvent('request-execution-render', {
           name: 'execution.render.requested', data: { tenantId, runId: run.id },
         });
@@ -448,13 +442,13 @@ export const nicheVideoDispatcher = inngest.createFunction(
 
     if (!voiceover.success || voiceover.provider === 'mock') {
       const uncertainTts = voiceover.outcomeUncertain === true;
-      if (run.id && tenantId) {
-        await step.run('release-failed-voiceover-run', async () =>
-          releaseFailedVoiceoverRunStep({
-            tenantId, runId: run.id, uncertainTts, voiceoverError: voiceover.error,
-          }),
-        );
-      }
+      await step.run('release-failed-voiceover-run', async () =>
+        run.id && tenantId
+          ? releaseFailedVoiceoverRunStep({
+              tenantId, runId: run.id, uncertainTts, voiceoverError: voiceover.error,
+            })
+          : undefined,
+      );
       return buildVoiceoverFailureResponse({
         uncertainTts, errorCode: voiceover.errorCode, errorMsg: voiceover.error,
         runId: run.id, plan, script,
@@ -467,7 +461,7 @@ export const nicheVideoDispatcher = inngest.createFunction(
     });
 
     const alreadyAdvanced = run.state !== 'render_queued';
-    if (!alreadyAdvanced && tenantId) {
+    if (shouldEmitPaidRender(run.state)) {
       await step.sendEvent('request-execution-render', {
         name: 'execution.render.requested', data: { tenantId, runId: run.id },
       });

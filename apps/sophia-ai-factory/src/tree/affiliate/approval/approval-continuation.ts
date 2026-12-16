@@ -98,6 +98,48 @@ async function resolveOfferCommissionUsd(
   return parseCommissionUsdFromTerms(commissionTerms);
 }
 
+function buildContinuationEventData(params: {
+  tenantId: string;
+  approval: StoredCampaignApproval;
+  dispatch: ApprovalDispatchContext & { niche: 'saas_global' | 'crypto_global' };
+  commissionUsd: number | undefined;
+}) {
+  const { tenantId, approval, dispatch, commissionUsd } = params;
+  const estimatedVideoCostUsd = (dispatch.maxRenderCostCents ?? DEFAULT_MAX_RENDER_COST_CENTS) / 100;
+  const channelIntent = deriveChannelIntent([
+    dispatch.targetAccount,
+    dispatch.subId,
+    dispatch.blueprintId,
+  ]);
+  return {
+    userId: dispatch.userId,
+    tenantId,
+    offerId: dispatch.offerId,
+    termsVerified: true,
+    approvalId: approval.id,
+    approvalHash: approval.approvalPayloadHash,
+    campaignId: approval.campaignId,
+    ...(dispatch.targetAccount ? { targetAccount: dispatch.targetAccount } : {}),
+    ...(dispatch.maxRenderCostCents !== undefined
+      ? { maxRenderCostCents: dispatch.maxRenderCostCents }
+      : {}),
+    ...(commissionUsd !== undefined ? { commissionUsd } : {}),
+    estimatedVideoCostUsd,
+    channelIntent,
+    idempotencyKey: dispatch.idempotencyKey ?? `${tenantId}:${approval.campaignId}`,
+    niche: dispatch.niche,
+    blueprintId: dispatch.blueprintId,
+    productName: dispatch.productName,
+    productUrl: dispatch.productUrl,
+    targetAudience: dispatch.targetAudience,
+    jurisdiction: dispatch.jurisdiction,
+    affiliateCode: dispatch.affiliateCode,
+    subId: dispatch.subId ?? null,
+    vanityCoupon: dispatch.vanityCoupon ?? null,
+    locale: dispatch.locale,
+  };
+}
+
 export async function sendApprovalContinuation(
   db: D1Database,
   tenantId: string,
@@ -153,43 +195,16 @@ export async function sendApprovalContinuation(
     dispatch.offerId,
     eligibility.value.commissionTerms,
   );
-  const estimatedVideoCostUsd = (dispatch.maxRenderCostCents ?? DEFAULT_MAX_RENDER_COST_CENTS) / 100;
-  const channelIntent = deriveChannelIntent([
-    dispatch.targetAccount,
-    dispatch.subId,
-    dispatch.blueprintId,
-  ]);
 
   try {
     await inngest.send({
       name: 'niche.video.campaign.requested',
-      data: {
-        userId: dispatch.userId,
+      data: buildContinuationEventData({
         tenantId,
-        offerId: dispatch.offerId,
-        termsVerified: true,
-        approvalId: approval.id,
-        approvalHash: approval.approvalPayloadHash,
-        campaignId: approval.campaignId,
-        ...(dispatch.targetAccount ? { targetAccount: dispatch.targetAccount } : {}),
-        ...(dispatch.maxRenderCostCents !== undefined
-          ? { maxRenderCostCents: dispatch.maxRenderCostCents }
-          : {}),
-        ...(commissionUsd !== undefined ? { commissionUsd } : {}),
-        estimatedVideoCostUsd,
-        channelIntent,
-        idempotencyKey: dispatch.idempotencyKey ?? `${tenantId}:${approval.campaignId}`,
-        niche: dispatch.niche,
-        blueprintId: dispatch.blueprintId,
-        productName: dispatch.productName,
-        productUrl: dispatch.productUrl,
-        targetAudience: dispatch.targetAudience,
-        jurisdiction: dispatch.jurisdiction,
-        affiliateCode: dispatch.affiliateCode,
-        subId: dispatch.subId ?? null,
-        vanityCoupon: dispatch.vanityCoupon ?? null,
-        locale: dispatch.locale,
-      },
+        approval,
+        dispatch: { ...dispatch, niche: dispatch.niche },
+        commissionUsd,
+      }),
     });
   } catch (err) {
     logger.error('[campaign-approvals] Continuation send failed', {

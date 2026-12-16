@@ -83,31 +83,38 @@ function resolveTargetChannelStrategy(
   return hasYouTube ? 'SEARCH_HIGH_INTENT' : 'FEED_COLD_FYP';
 }
 
+function resolveObservedCommissionUsd(
+  input: CampaignWarRoomInput,
+  parsedRevenueUsd: number,
+): { hasExplicitCommission: boolean; commissionUsd: number } {
+  const hasExplicitCommission =
+    typeof input.commissionUsd === 'number' &&
+    Number.isFinite(input.commissionUsd) &&
+    input.commissionUsd > 0;
+  if (hasExplicitCommission) {
+    return { hasExplicitCommission: true, commissionUsd: input.commissionUsd as number };
+  }
+  const hasObservedConversions =
+    typeof input.conversions === 'number' &&
+    Number.isFinite(input.conversions) &&
+    input.conversions > 0;
+  const inferred =
+    parsedRevenueUsd > 0 && hasObservedConversions
+      ? parsedRevenueUsd / (input.conversions as number)
+      : 0;
+  return { hasExplicitCommission: false, commissionUsd: inferred };
+}
+
 export function buildCampaignWarRoomSummary(
   input: CampaignWarRoomInput,
 ): CampaignWarRoomSummary {
   const parsedViews = parseCompactMetric(input.viewsText) ?? 0;
   const parsedRevenueUsd = parseCompactMetric(input.revenueText) ?? 0;
   const parsedCtr = parseCtrDecimal(input.ctrText);
-
-  const hasObservedConversions =
-    typeof input.conversions === 'number' &&
-    Number.isFinite(input.conversions) &&
-    input.conversions > 0;
-
-  const inferredCommissionUsd =
-    parsedRevenueUsd > 0 && hasObservedConversions
-      ? parsedRevenueUsd / (input.conversions as number)
-      : 0;
-
-  const hasExplicitCommission =
-    typeof input.commissionUsd === 'number' &&
-    Number.isFinite(input.commissionUsd) &&
-    input.commissionUsd > 0;
-
-  const commissionUsd = hasExplicitCommission
-    ? (input.commissionUsd as number)
-    : inferredCommissionUsd;
+  const { hasExplicitCommission, commissionUsd } = resolveObservedCommissionUsd(
+    input,
+    parsedRevenueUsd,
+  );
 
   const estimatedVideoCostUsd =
     typeof input.estimatedVideoCostUsd === 'number' &&
@@ -124,7 +131,7 @@ export function buildCampaignWarRoomSummary(
     productName: input.title,
   });
 
-  if (!hasExplicitCommission && commissionUsd <= 0 && parsedRevenueUsd <= 0) {
+  if (!hasExplicitCommission && commissionUsd <= 0) {
     return {
       verdict: 'INSUFFICIENT_DATA',
       breakEvenViews: null,

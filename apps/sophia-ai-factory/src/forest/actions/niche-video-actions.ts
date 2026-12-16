@@ -113,6 +113,23 @@ function deriveChannelIntent(hints: Array<string | null | undefined>): ChannelIn
   return 'PROBLEM_AWARE';
 }
 
+async function lookupFixedOfferCommissionUsd(
+  db: D1Database,
+  tenantId: string,
+  offerId: string,
+): Promise<number | undefined> {
+  try {
+    const row = await db
+      .prepare(`SELECT commission_fixed_usd FROM affiliate_offers WHERE id = ? AND tenant_id IN (?, 'system') LIMIT 1`)
+      .bind(offerId, tenantId)
+      .first<{ commission_fixed_usd?: number | null }>();
+    const fixed = row?.commission_fixed_usd;
+    return typeof fixed === 'number' && Number.isFinite(fixed) && fixed > 0 ? fixed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function resolveOfferForDispatch(
   db: D1Database | null,
   tenantId: string,
@@ -132,32 +149,16 @@ async function resolveOfferForDispatch(
       });
       if (upserted.ok) resolvedOfferId = upserted.value.offerId;
     }
-    if (resolvedOfferId) {
-      const eligibility = await verifyOfferEligibility(db, {
-        tenantId, offerId: resolvedOfferId, productUrl: planInput.productUrl,
-        niche: input.niche, jurisdiction: planInput.jurisdiction,
-      });
-      termsVerified = eligibility.ok;
-      if (eligibility.ok && commissionUsd === undefined) {
-        commissionUsd = parseCommissionUsdFromTerms(eligibility.value.commissionTerms);
-      }
-      if (eligibility.ok && commissionUsd === undefined) {
-        try {
-          const row = await db
-            .prepare(`SELECT commission_fixed_usd FROM affiliate_offers WHERE id = ? AND tenant_id IN (?, 'system') LIMIT 1`)
-            .bind(resolvedOfferId, tenantId)
-            .first<{ commission_fixed_usd?: number | null }>();
-          if (
-            typeof row?.commission_fixed_usd === 'number' &&
-            Number.isFinite(row.commission_fixed_usd) &&
-            row.commission_fixed_usd > 0
-          ) {
-            commissionUsd = row.commission_fixed_usd;
-          }
-        } catch {
-          // Optional column may be absent in minimal test schemas.
-        }
-      }
+    if (!resolvedOfferId) return { resolvedOfferId, termsVerified, commissionUsd };
+    const eligibility = await verifyOfferEligibility(db, {
+      tenantId, offerId: resolvedOfferId, productUrl: planInput.productUrl,
+      niche: input.niche, jurisdiction: planInput.jurisdiction,
+    });
+    termsVerified = eligibility.ok;
+    if (eligibility.ok && commissionUsd === undefined) {
+      commissionUsd =
+        parseCommissionUsdFromTerms(eligibility.value.commissionTerms) ??
+        (await lookupFixedOfferCommissionUsd(db, tenantId, resolvedOfferId));
     }
   } catch (err) {
     logger.warn('dispatchNicheVideoCampaignAction: offer verification unavailable', {

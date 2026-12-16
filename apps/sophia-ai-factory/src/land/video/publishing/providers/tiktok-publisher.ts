@@ -79,6 +79,50 @@ export class TikTokPublisher implements Publisher {
     return meta;
   }
 
+  private async dispatchChunkedUpload(
+    videoUrl: string,
+    title: string,
+    meta: PublishMeta,
+    publishMode: 'direct' | 'inbox_draft',
+  ): Promise<TikTokUploadMeta> {
+    if (videoUrl.startsWith('r2://') && !isCanonicalPrivateR2Uri(videoUrl)) {
+      throw new NonRetriableError('INVALID_PRIVATE_MEDIA_URI: non-canonical r2:// URI');
+    }
+    const ownedMeta = meta as PublishMeta & { ownerUserId?: string; ownerOrgId?: string };
+    const postInfo = publishMode === 'direct' ? buildTikTokPostInfo(title, meta) : undefined;
+    const result = (await uploadVideoChunkedToTikTok({
+      accessToken: this.accessToken,
+      videoUrl,
+      ownerUserId: ownedMeta.ownerUserId,
+      ownerOrgId: ownedMeta.ownerOrgId,
+      publishMode,
+      ...(meta.grantedScopes ? { grantedScopes: meta.grantedScopes } : {}),
+      ...(postInfo ? { postInfo } : {}),
+    })) as TikTokChunkedUploadResult & {
+      effectivePrivacyLevel?: TikTokUploadMeta['effectivePrivacyLevel'];
+      downgradeWarning?: string;
+    };
+
+    const resolvedMode = result.publishMode ?? publishMode;
+    const fallbackPrivacy = resolvedMode === 'inbox_draft' ? 'INBOX_DRAFT' : (postInfo?.privacy_level ?? 'SELF_ONLY');
+    const effectivePrivacyLevel: TikTokUploadMeta['effectivePrivacyLevel'] =
+      result.effectivePrivacyLevel ?? fallbackPrivacy;
+    const fallbackWarning =
+      resolvedMode === 'inbox_draft'
+        ? result.userGuidance
+        : effectivePrivacyLevel === 'SELF_ONLY'
+          ? PRIVATE_PRIVACY_WARNING
+          : undefined;
+    const downgradeWarning = result.downgradeWarning ?? fallbackWarning;
+
+    return this.recordUploadMeta({
+      publishId: result.publishId,
+      publishMode: resolvedMode,
+      effectivePrivacyLevel,
+      ...(downgradeWarning ? { downgradeWarning } : {}),
+    });
+  }
+
   private async dispatchUpload(
     videoUrl: string,
     title: string,
@@ -86,44 +130,7 @@ export class TikTokPublisher implements Publisher {
   ): Promise<TikTokUploadMeta> {
     const publishMode = resolveTikTokPublishMode(meta.publishMode, meta.grantedScopes);
     if (videoUrl.startsWith('r2://') || publishMode === 'inbox_draft') {
-      if (videoUrl.startsWith('r2://') && !isCanonicalPrivateR2Uri(videoUrl)) {
-        throw new NonRetriableError('INVALID_PRIVATE_MEDIA_URI: non-canonical r2:// URI');
-      }
-      const ownedMeta = meta as PublishMeta & { ownerUserId?: string; ownerOrgId?: string };
-      const postInfo = publishMode === 'direct' ? buildTikTokPostInfo(title, meta) : undefined;
-      const result = (await uploadVideoChunkedToTikTok({
-        accessToken: this.accessToken,
-        videoUrl,
-        ownerUserId: ownedMeta.ownerUserId,
-        ownerOrgId: ownedMeta.ownerOrgId,
-        publishMode,
-        ...(meta.grantedScopes ? { grantedScopes: meta.grantedScopes } : {}),
-        ...(postInfo ? { postInfo } : {}),
-      })) as TikTokChunkedUploadResult & {
-        effectivePrivacyLevel?: TikTokUploadMeta['effectivePrivacyLevel'];
-        downgradeWarning?: string;
-      };
-
-      const resolvedMode = result.publishMode ?? publishMode;
-      const effectivePrivacyLevel: TikTokUploadMeta['effectivePrivacyLevel'] =
-        result.effectivePrivacyLevel ??
-        (resolvedMode === 'inbox_draft'
-          ? 'INBOX_DRAFT'
-          : (postInfo?.privacy_level ?? 'SELF_ONLY'));
-      const downgradeWarning =
-        result.downgradeWarning ??
-        (resolvedMode === 'inbox_draft'
-          ? result.userGuidance
-          : effectivePrivacyLevel === 'SELF_ONLY'
-            ? PRIVATE_PRIVACY_WARNING
-            : undefined);
-
-      return this.recordUploadMeta({
-        publishId: result.publishId,
-        publishMode: resolvedMode,
-        effectivePrivacyLevel,
-        ...(downgradeWarning ? { downgradeWarning } : {}),
-      });
+      return this.dispatchChunkedUpload(videoUrl, title, meta, publishMode);
     }
 
     const effectivePrivacyLevel = meta.tiktokPrivacyLevel ?? 'SELF_ONLY';
@@ -132,17 +139,11 @@ export class TikTokPublisher implements Publisher {
       videoUrl,
       title,
       ...(meta.tiktokPrivacyLevel ? { privacyLevel: meta.tiktokPrivacyLevel } : {}),
-      ...(typeof meta.brandOrganicToggle === 'boolean'
-        ? { brandOrganicToggle: meta.brandOrganicToggle }
-        : {}),
-      ...(typeof meta.brandContentToggle === 'boolean'
-        ? { brandContentToggle: meta.brandContentToggle }
-        : {}),
+      ...(typeof meta.brandOrganicToggle === 'boolean' ? { brandOrganicToggle: meta.brandOrganicToggle } : {}),
+      ...(typeof meta.brandContentToggle === 'boolean' ? { brandContentToggle: meta.brandContentToggle } : {}),
     });
 
-    const downgradeWarning =
-      effectivePrivacyLevel === 'SELF_ONLY' ? PRIVATE_PRIVACY_WARNING : undefined;
-
+    const downgradeWarning = effectivePrivacyLevel === 'SELF_ONLY' ? PRIVATE_PRIVACY_WARNING : undefined;
     return this.recordUploadMeta({
       publishId,
       publishMode: 'direct',

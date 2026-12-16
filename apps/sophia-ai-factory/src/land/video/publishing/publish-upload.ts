@@ -120,6 +120,64 @@ function isAmbiguousError(err: unknown, rawMsg: string): boolean {
   );
 }
 
+function buildTikTokUploadMetaInput(
+  args: UploadToProviderArgs,
+  grantedScopes: readonly string[] | undefined,
+): Parameters<TikTokPublisher['uploadWithMeta']>[1] {
+  const { channel, job, tenantId, userId, compliance, provenance } = args;
+  const resolvedOwnerUserId = userId && userId !== 'system' ? userId : channel.user_id;
+  return {
+    caption: job.caption ?? '',
+    hashtags: job.hashtags_json ? JSON.parse(job.hashtags_json) : [],
+    ...(job.title ? { title: job.title } : {}),
+    ...(job.product_link ? { productLink: job.product_link } : {}),
+    ...(job.privacy_status ? { privacyStatus: job.privacy_status } : {}),
+    ...(compliance?.privacyLevel ? { tiktokPrivacyLevel: compliance.privacyLevel } : {}),
+    ...(typeof compliance?.brandOrganicToggle === 'boolean' ? { brandOrganicToggle: compliance.brandOrganicToggle } : {}),
+    ...(typeof compliance?.brandContentToggle === 'boolean' ? { brandContentToggle: compliance.brandContentToggle } : {}),
+    ...(typeof compliance?.containsSyntheticMedia === 'boolean' ? { containsSyntheticMedia: compliance.containsSyntheticMedia } : {}),
+    ...(grantedScopes && grantedScopes.length > 0 ? { grantedScopes } : {}),
+    ...(provenance ? { provenance } : {}),
+    ownerOrgId: tenantId,
+    ...(resolvedOwnerUserId ? { ownerUserId: resolvedOwnerUserId } : {}),
+  } as Parameters<TikTokPublisher['uploadWithMeta']>[1];
+}
+
+async function handleTikTokUploadFailure(
+  args: UploadToProviderArgs & { deferRetryScheduling?: boolean },
+  uploadErr: unknown,
+): Promise<UploadOutcome> {
+  const { db, jobId, retryCount, scheduleRetry, tenantId, userId } = args;
+  const rawMsg = sanitizeError(uploadErr);
+  const isAmbiguous = isAmbiguousError(uploadErr, rawMsg);
+  const errorMsg = isAmbiguous ? `AMBIGUOUS_UPLOAD_TIMEOUT: ${rawMsg}` : rawMsg;
+  const nonRetriable = isAmbiguous || isNonRetriableError(uploadErr);
+  const nextStatus = nonRetriable || retryCount >= MAX_RETRIES ? 'failed' : 'scheduled';
+  const retryDelayMs = nextStatus === 'scheduled' ? extractRetryAfterMs(uploadErr) : undefined;
+
+  await db.from('publishing_jobs').update({
+    status: nextStatus,
+    retry_count: retryCount,
+    error: errorMsg,
+    claim_token: null,
+    claimed_at: null,
+    ...(isAmbiguous ? { reconciliation_state: 'reconciliation_required' } : {}),
+    finished_at: nextStatus === 'failed' ? Math.floor(Date.now() / 1000) : null,
+  }).eq('id', jobId);
+
+  if (nextStatus === 'scheduled' && !args.deferRetryScheduling) {
+    await scheduleRetry(jobId, tenantId, userId, retryCount + 1, retryDelayMs);
+  }
+
+  return {
+    externalPostId: '',
+    shouldRetry: nextStatus === 'scheduled',
+    ...(isAmbiguous ? { reconciliationRequired: true } : {}),
+    ...(retryDelayMs !== undefined ? { retryDelayMs } : {}),
+    error: errorMsg,
+  };
+}
+
 export async function uploadToProvider(
   args: UploadToProviderArgs & { deferRetryScheduling?: boolean },
 ): Promise<UploadOutcome> {
@@ -127,33 +185,19 @@ export async function uploadToProvider(
     return baseUploadToProvider(args);
   }
 
-  const { channel, accessToken, videoUrl, job, db, jobId, retryCount, scheduleRetry, tenantId, userId, compliance, provenance } = args;
-  const existingExternalPostId = (job as { external_post_id?: string | null }).external_post_id;
+  const existingExternalPostId = (args.job as { external_post_id?: string | null }).external_post_id;
   if (existingExternalPostId) {
     return { externalPostId: existingExternalPostId, shouldRetry: false };
   }
 
-  const pub = new TikTokPublisher(accessToken);
-  const resolvedOwnerUserId = userId && userId !== 'system' ? userId : channel.user_id;
-  const grantedScopes = await loadTikTokGrantedScopes(tenantId, channel);
+  const pub = new TikTokPublisher(args.accessToken);
+  const grantedScopes = await loadTikTokGrantedScopes(args.tenantId, args.channel);
 
   try {
-    const uploadMeta = await pub.uploadWithMeta(videoUrl, {
-      caption: job.caption ?? '',
-      hashtags: job.hashtags_json ? JSON.parse(job.hashtags_json) : [],
-      ...(job.title ? { title: job.title } : {}),
-      ...(job.product_link ? { productLink: job.product_link } : {}),
-      ...(job.privacy_status ? { privacyStatus: job.privacy_status } : {}),
-      ...(compliance?.privacyLevel ? { tiktokPrivacyLevel: compliance.privacyLevel } : {}),
-      ...(typeof compliance?.brandOrganicToggle === 'boolean' ? { brandOrganicToggle: compliance.brandOrganicToggle } : {}),
-      ...(typeof compliance?.brandContentToggle === 'boolean' ? { brandContentToggle: compliance.brandContentToggle } : {}),
-      ...(typeof compliance?.containsSyntheticMedia === 'boolean' ? { containsSyntheticMedia: compliance.containsSyntheticMedia } : {}),
-      ...(grantedScopes && grantedScopes.length > 0 ? { grantedScopes } : {}),
-      ...(provenance ? { provenance } : {}),
-      ownerOrgId: tenantId,
-      ...(resolvedOwnerUserId ? { ownerUserId: resolvedOwnerUserId } : {}),
-    } as Parameters<TikTokPublisher['uploadWithMeta']>[1]);
-
+    const uploadMeta = await pub.uploadWithMeta(
+      args.videoUrl,
+      buildTikTokUploadMetaInput(args, grantedScopes),
+    );
     return {
       externalPostId: uploadMeta.publishId,
       shouldRetry: false,
@@ -162,34 +206,7 @@ export async function uploadToProvider(
       ...(uploadMeta.downgradeWarning ? { downgradeWarning: uploadMeta.downgradeWarning } : {}),
     };
   } catch (uploadErr) {
-    const rawMsg = sanitizeError(uploadErr);
-    const isAmbiguous = isAmbiguousError(uploadErr, rawMsg);
-    const errorMsg = isAmbiguous ? `AMBIGUOUS_UPLOAD_TIMEOUT: ${rawMsg}` : rawMsg;
-    const nonRetriable = isAmbiguous || isNonRetriableError(uploadErr);
-    const nextStatus = nonRetriable || retryCount >= MAX_RETRIES ? 'failed' : 'scheduled';
-    const retryDelayMs = nextStatus === 'scheduled' ? extractRetryAfterMs(uploadErr) : undefined;
-
-    await db.from('publishing_jobs').update({
-      status: nextStatus,
-      retry_count: retryCount,
-      error: errorMsg,
-      claim_token: null,
-      claimed_at: null,
-      ...(isAmbiguous ? { reconciliation_state: 'reconciliation_required' } : {}),
-      finished_at: nextStatus === 'failed' ? Math.floor(Date.now() / 1000) : null,
-    }).eq('id', jobId);
-
-    if (nextStatus === 'scheduled' && !args.deferRetryScheduling) {
-      await scheduleRetry(jobId, tenantId, userId, retryCount + 1, retryDelayMs);
-    }
-
-    return {
-      externalPostId: '',
-      shouldRetry: nextStatus === 'scheduled',
-      ...(isAmbiguous ? { reconciliationRequired: true } : {}),
-      ...(retryDelayMs !== undefined ? { retryDelayMs } : {}),
-      error: errorMsg,
-    };
+    return handleTikTokUploadFailure(args, uploadErr);
   }
 }
 

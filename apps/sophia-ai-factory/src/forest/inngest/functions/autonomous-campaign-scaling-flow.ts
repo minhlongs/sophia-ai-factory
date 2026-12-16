@@ -30,7 +30,7 @@ export type { ScalingFlowExecutionReport };
 
 function hasRealObservedScalingData(metrics: CampaignPerformanceMetrics): boolean {
   return (
-    metrics.totalCostCents > 0 ||
+    (metrics.totalCostCents ?? 0) > 0 ||
     metrics.clicks > 0 ||
     metrics.impressions > 0 ||
     (metrics.publishedVideosCount ?? 0) >= 3
@@ -53,7 +53,7 @@ async function pausePrunedCampaignInD1(
          SET status = 'failed',
              error_message = ?,
              updated_at = datetime('now')
-         WHERE id = ? AND (org_id = ? OR user_id = ?)`,
+         WHERE id = ? AND (org_id = ? OR (org_id IS NULL AND user_id = ?))`,
       )
       .bind(`KILL_PRUNE: ${reason}`, campaignId, tenantId, tenantId)
       .run();
