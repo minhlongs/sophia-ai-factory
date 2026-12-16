@@ -4,7 +4,8 @@
  * Ensures every dispatched niche video campaign owns a first-party
  * `tracking_links` row (`id` = 8-char short ID) and canonical `/api/track/{id}`
  * URL before the CEO approval payload is hashed. Re-running dispatch for the
- * same `(tenantId, campaignId)` reuses the existing active link.
+ * same `(tenantId, campaignId)` reuses the existing active link when its
+ * destination matches, or mints a fresh row if destination/affiliate params changed.
  *
  * Layer: tree/affiliate/tracking (reusable domain logic)
  * @module tree/affiliate/tracking/campaign-track-link
@@ -23,15 +24,52 @@ function generateShortLinkId(): string {
   return out;
 }
 
-export function resolveCanonicalTrackOrigin(explicitOrigin?: string): string {
-  const candidate = explicitOrigin ?? process.env.NEXT_PUBLIC_APP_URL ?? DEFAULT_CANONICAL_ORIGIN;
+function assertHttpDestinationUrl(rawUrl: string): string {
   try {
-    const parsed = new URL(candidate);
+    const parsed = new URL(rawUrl);
     if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-      return parsed.origin;
+      return parsed.toString();
     }
   } catch {
-    // Fall back to canonical production origin.
+    // Fall through to throw.
+  }
+  throw new Error('Tracking destination URL must use http or https protocol');
+}
+
+function isAllowedTrackHost(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  if (lower === 'aff.mekongmind.com' || lower.endsWith('.workers.dev')) {
+    return true;
+  }
+  const envUrl = process.env.NEXT_PUBLIC_APP_URL;
+  if (envUrl) {
+    try {
+      if (new URL(envUrl).hostname.toLowerCase() === lower) return true;
+    } catch {
+      // Ignore malformed env URL.
+    }
+  }
+  if (process.env.NODE_ENV !== 'production' && (lower === 'localhost' || lower === '127.0.0.1')) {
+    return true;
+  }
+  return false;
+}
+
+export function resolveCanonicalTrackOrigin(explicitOrigin?: string): string {
+  const candidates = [explicitOrigin, process.env.NEXT_PUBLIC_APP_URL, DEFAULT_CANONICAL_ORIGIN];
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    try {
+      const parsed = new URL(candidate);
+      if (
+        (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+        isAllowedTrackHost(parsed.hostname)
+      ) {
+        return parsed.origin;
+      }
+    } catch {
+      // Try next candidate.
+    }
   }
   return DEFAULT_CANONICAL_ORIGIN;
 }
@@ -58,9 +96,9 @@ export interface EnsureCampaignTrackingLinkResult {
 
 /**
  * Find or create an active `tracking_links` row bound to `(tenantId, campaignId)`.
- * Uses `buildDestinationUrl(linkId)` so the outbound merchant URL carries
- * `sub_id = linkId`, allowing `/api/postback/[network]` and `legacy-tenant-resolver`
- * to attribute conversions directly back to `tenantId + campaignId`.
+ * Reuses the existing active row only when `destination_url` matches the current
+ * merchant/affiliate URL; otherwise mints a fresh row so previously published
+ * videos preserve their approved redirect target.
  */
 export async function ensureCampaignTrackingLink(
   db: D1Database,
@@ -76,16 +114,19 @@ export async function ensureCampaignTrackingLink(
     .first<{ id?: string; destination_url?: string }>();
 
   if (existing?.id) {
-    return {
-      linkId: existing.id,
-      trackedUrl: buildCanonicalTrackUrl(existing.id, params.origin),
-      destinationUrl: existing.destination_url ?? params.buildDestinationUrl(existing.id),
-      reused: true,
-    };
+    const desiredDestination = assertHttpDestinationUrl(params.buildDestinationUrl(existing.id));
+    if (existing.destination_url === desiredDestination) {
+      return {
+        linkId: existing.id,
+        trackedUrl: buildCanonicalTrackUrl(existing.id, params.origin),
+        destinationUrl: existing.destination_url,
+        reused: true,
+      };
+    }
   }
 
   const linkId = generateShortLinkId();
-  const destinationUrl = params.buildDestinationUrl(linkId);
+  const destinationUrl = assertHttpDestinationUrl(params.buildDestinationUrl(linkId));
   const now = new Date().toISOString();
 
   await db

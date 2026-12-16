@@ -46,12 +46,26 @@ describe('ensureCampaignTrackingLink', () => {
     expect(second.reused).toBe(true);
     expect(second.linkId).toBe(first.linkId);
     expect(second.trackedUrl).toBe(first.trackedUrl);
+
+    // Editing affiliate code / destination mints a fresh link instead of serving stale redirect.
+    const edited = await ensureCampaignTrackingLink(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_suntzu_1',
+      affiliateId: 'usr_1',
+      origin: 'https://aff.mekongmind.com',
+      buildDestinationUrl: (id) => `https://linear.app/?ps_partner_key=NEW_CODE&sub_id=${id}`,
+    });
+    expect(edited.reused).toBe(false);
+    expect(edited.linkId).not.toBe(first.linkId);
+    expect(edited.destinationUrl).toContain('NEW_CODE');
   });
 
-  it('falls back to canonical origin when explicit origin is invalid', () => {
-    expect(buildCanonicalTrackUrl('abcd1234', 'javascript:alert(1)')).toBe(
-      'https://aff.mekongmind.com/api/track/abcd1234',
-    );
+  it('falls back to configured canonical origin when explicit origin is invalid or not allowlisted', () => {
+    const defaultUrl = buildCanonicalTrackUrl('abcd1234');
+    expect(buildCanonicalTrackUrl('abcd1234', 'javascript:alert(1)')).toBe(defaultUrl);
+    expect(buildCanonicalTrackUrl('abcd1234', 'https://evil.example')).toBe(defaultUrl);
+    expect(defaultUrl.endsWith('/api/track/abcd1234')).toBe(true);
+    expect(defaultUrl.startsWith('http://') || defaultUrl.startsWith('https://')).toBe(true);
   });
 });
 

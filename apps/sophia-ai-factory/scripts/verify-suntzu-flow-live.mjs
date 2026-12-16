@@ -117,12 +117,20 @@ async function run() {
   if (!cookieHeader) {
     fail('Sign-in succeeded but returned no session cookie.', evidence);
   }
+  const signInJson = await signInRes.json().catch(() => ({}));
+  const workspaceId = (process.env.SOPHIA_LIVE_WORKSPACE_ID || signInJson?.user?.id || '').trim();
+  if (!workspaceId) {
+    fail('Could not resolve workspaceId from sign-in response; set SOPHIA_LIVE_WORKSPACE_ID.', evidence);
+  }
   evidence.steps.auth = { ok: true, status: signInRes.status };
 
   // Step 3: Read-only readiness check on approvals endpoint (confirms authenticated tenant access)
-  const approvalsRes = await fetch(`${BASE_URL}/api/campaign-approvals?limit=1`, {
-    headers: { Cookie: cookieHeader },
-  });
+  const approvalsRes = await fetch(
+    `${BASE_URL}/api/campaign-approvals?workspaceId=${encodeURIComponent(workspaceId)}&limit=1`,
+    {
+      headers: { Cookie: cookieHeader },
+    },
+  );
   if (!approvalsRes.ok) {
     fail(`GET /api/campaign-approvals failed with HTTP ${approvalsRes.status}`, evidence);
   }
@@ -176,9 +184,9 @@ async function run() {
     trackedUrl,
   };
 
-  // Step 5: Approve campaign via CEO Approval API (triggers continuation -> Miếu Toán -> Render)
+  // Step 5: Approve campaign via CEO Approval API (PATCH triggers continuation -> Miếu Toán -> Render)
   const approveRes = await fetch(`${BASE_URL}/api/campaign-approvals/${encodeURIComponent(approvalId)}`, {
-    method: 'POST',
+    method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
       Cookie: cookieHeader,
@@ -187,16 +195,17 @@ async function run() {
     body: JSON.stringify({ action: 'approve' }),
   });
   const approveJson = await approveRes.json().catch(() => ({}));
-  if (!approveRes.ok) {
+  evidence.steps.approval = {
+    status: approveRes.status,
+    continuation: approveJson.continuation ?? null,
+    continuationCode: approveJson.continuationCode ?? null,
+  };
+  if (approveRes.status !== 200 || approveJson.continuation !== 'sent') {
     fail(
-      `POST /api/campaign-approvals/${approvalId} failed (HTTP ${approveRes.status}): ${approveJson.error ?? 'unknown'}`,
+      `PATCH /api/campaign-approvals/${approvalId} failed to send continuation (HTTP ${approveRes.status}, continuation=${approveJson.continuation ?? 'unknown'}, code=${approveJson.continuationCode ?? approveJson.error ?? 'unknown'})`,
       evidence,
     );
   }
-  evidence.steps.approval = {
-    status: approveRes.status,
-    continuationOk: approveJson.continuation?.ok ?? true,
-  };
 
   // Step 6: Verify first-party `/api/track/{id}` redirect records click & preserves sub_id
   if (trackingLinkId) {

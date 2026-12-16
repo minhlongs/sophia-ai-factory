@@ -3,7 +3,7 @@
  *
  * Re-reads the durable run, verified media artifact, campaign approval,
  * kill-switch state, and active YouTube publishing channel immediately before
- * enqueueing or executing the unlisted YouTube upload.
+ * enqueueing or executing the YouTube upload (with configured privacyStatus).
  *
  * Layer: tree/affiliate/execution
  * @module tree/affiliate/execution/publish-verify

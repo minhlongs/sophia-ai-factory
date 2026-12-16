@@ -75,7 +75,7 @@ async function resolveOfferCommissionUsd(
     estimatedCommissionUsd: dispatch.estimatedCommissionUsd,
     productPriceUsd: dispatch.productPriceUsd,
   });
-  if (fromDispatch !== undefined && dispatch.estimatedCommissionUsd !== undefined) {
+  if (fromDispatch !== undefined) {
     return fromDispatch;
   }
   try {

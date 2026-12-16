@@ -1,6 +1,7 @@
 /**
- * Execution Publish Worker — turns a `rendered` OPC run into an `unlisted`
- * YouTube publication and advances the run `rendered -> publish_queued -> published`.
+ * Execution Publish Worker — turns a `rendered` OPC run into a YouTube
+ * publication (configurable `privacyStatus`, defaulting to `public` once approved)
+ * and advances the run `rendered -> publish_queued -> published`.
  *
  * Re-verifies campaign approval (blocking `revoked`, expired, hash mismatch,
  * or active/unknown Kill Switch) via `verifyPublishReady` + `evaluatePublishGate`
@@ -133,11 +134,9 @@ export function createExecutionPublishWorker(runPublish: PublishExecutorFn = exe
         alreadyClaimed: true,
         provenance,
         step: publishStep,
-        // The job this worker creates is 'unlisted', which the approval gate
-        // treats as a public intent, so the gate needs to emit and wait.
-        // Handing it a step that only runs and sleeps makes every publish from
-        // this worker throw instead of publishing, so the runtime's own event
-        // tools are passed through exactly as publish-execute does.
+        // Public and unlisted jobs both require the human approval gate to emit
+        // and wait, so the runtime's own event tools are passed through exactly
+        // as publish-execute does.
         eventTools: step as unknown as PublishApprovalStep,
         scheduleRetry: async () => {},
         refreshToken: refreshChannelToken,

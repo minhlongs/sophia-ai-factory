@@ -24,7 +24,20 @@ export const createNicheVideoCampaignSchema = z.object({
   niche: z.enum(['saas_global', 'crypto_global']),
   blueprintId: z.string().min(1, 'Blueprint ID is required'),
   productName: z.string().min(1, 'Product name is required'),
-  productUrl: z.string().url('Must be a valid product URL'),
+  productUrl: z
+    .string()
+    .url('Must be a valid product URL')
+    .refine(
+      (val) => {
+        try {
+          const proto = new URL(val).protocol;
+          return proto === 'http:' || proto === 'https:';
+        } catch {
+          return false;
+        }
+      },
+      { message: 'Product URL must use http or https protocol' },
+    ),
   targetAudience: z.string().optional(),
   jurisdiction: z.string().optional().default('GLOBAL'),
   affiliateCode: z.string().trim().optional(),
