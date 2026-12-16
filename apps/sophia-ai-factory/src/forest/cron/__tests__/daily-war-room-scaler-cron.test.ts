@@ -517,4 +517,145 @@ describe('runDailyWarRoomScaler', () => {
     expect(decision.ctrPercent).toBe(0);
     expect(decision.cvrPercent).toBe(0);
   });
+
+  it('sums affiliate_clicks and tracking_clicks with an ISO 8601 timestamp cutoff for tracking_clicks', async () => {
+    const db = createFakeD1([
+      `CREATE TABLE roi_records (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL,
+        entity_type TEXT NOT NULL,
+        entity_id TEXT NOT NULL,
+        revenue_cents INTEGER NOT NULL DEFAULT 0,
+        cost_cents INTEGER NOT NULL DEFAULT 0,
+        roi REAL NOT NULL DEFAULT 0,
+        channel TEXT,
+        recorded_at INTEGER NOT NULL
+      );`,
+      `CREATE TABLE affiliate_clicks (
+        id TEXT PRIMARY KEY,
+        click_id TEXT NOT NULL UNIQUE,
+        campaign_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        offer_id TEXT NOT NULL,
+        short_code TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );`,
+      `CREATE TABLE tracking_links (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL,
+        destination_url TEXT NOT NULL,
+        campaign_id TEXT
+      );`,
+      `CREATE TABLE tracking_clicks (
+        id TEXT PRIMARY KEY,
+        link_id TEXT NOT NULL,
+        ts TEXT NOT NULL
+      );`,
+    ]) as unknown as D1Database;
+
+    const lookbackHours = 72;
+    const cutoffMs = FIXED_NOW - lookbackHours * 3_600_000;
+    const recentTs = FIXED_NOW - 6 * 3_600_000;
+    const recentSqliteTs = new Date(recentTs).toISOString().slice(0, 19).replace('T', ' ');
+    const recentIsoTs = new Date(recentTs).toISOString();
+    const expiredIsoTs = new Date(cutoffMs - 60_000).toISOString();
+
+    await db
+      .prepare(
+        `INSERT INTO roi_records (id, workspace_id, entity_type, entity_id, revenue_cents, cost_cents, roi, channel, recorded_at)
+         VALUES
+           ('r1', 'ws_sum', 'campaign', 'camp_both', 5000, 1000, 400, 'youtube_saas', ?),
+           ('r2', 'ws_sum', 'campaign', 'camp_track_only', 3000, 500, 500, 'youtube_saas', ?)`,
+      )
+      .bind(recentTs, recentTs)
+      .run();
+
+    // 2 affiliate_clicks for camp_both
+    await db
+      .prepare(
+        `INSERT INTO affiliate_clicks (id, click_id, campaign_id, user_id, offer_id, short_code, created_at)
+         VALUES
+           ('ac1', 'cid1', 'camp_both', 'ws_sum', 'off1', 'sc1', ?),
+           ('ac2', 'cid2', 'camp_both', 'ws_sum', 'off1', 'sc1', ?)`,
+      )
+      .bind(recentSqliteTs, recentSqliteTs)
+      .run();
+
+    // tracking_links for ws_sum and another tenant (must stay isolated)
+    await db
+      .prepare(
+        `INSERT INTO tracking_links (id, tenant_id, destination_url, campaign_id)
+         VALUES
+           ('Ab12Cd34', 'ws_sum', 'https://example.com/a', 'camp_both'),
+           ('Ef56Gh78', 'ws_sum', 'https://example.com/b', 'camp_track_only'),
+           ('Ij90Kl12', 'ws_other', 'https://example.com/c', 'camp_both')`,
+      )
+      .run();
+
+    // 3 recent tracking_clicks + 1 expired for camp_both; 4 recent for camp_track_only; 1 in ws_other
+    await db
+      .prepare(
+        `INSERT INTO tracking_clicks (id, link_id, ts)
+         VALUES
+           ('tc1', 'Ab12Cd34', ?),
+           ('tc2', 'Ab12Cd34', ?),
+           ('tc3', 'Ab12Cd34', ?),
+           ('tc_old', 'Ab12Cd34', ?),
+           ('tc4', 'Ef56Gh78', ?),
+           ('tc5', 'Ef56Gh78', ?),
+           ('tc6', 'Ef56Gh78', ?),
+           ('tc7', 'Ef56Gh78', ?),
+           ('tc_other', 'Ij90Kl12', ?)`,
+      )
+      .bind(
+        recentIsoTs,
+        recentIsoTs,
+        recentIsoTs,
+        expiredIsoTs,
+        recentIsoTs,
+        recentIsoTs,
+        recentIsoTs,
+        recentIsoTs,
+        recentIsoTs,
+      )
+      .run();
+
+    const trackingBindArgs: unknown[][] = [];
+    const origPrepare = db.prepare.bind(db);
+    const spiedDb = {
+      ...db,
+      prepare(sql: string) {
+        const stmt = origPrepare(sql);
+        if (sql.includes('FROM tracking_clicks')) {
+          const origBind = stmt.bind.bind(stmt);
+          stmt.bind = (...args: unknown[]) => {
+            trackingBindArgs.push(args);
+            return origBind(...args);
+          };
+        }
+        return stmt;
+      },
+    } as unknown as D1Database;
+
+    const sendEvent = vi.fn().mockResolvedValue({ ids: ['evt_sum'] });
+    const result = await runDailyWarRoomScaler({
+      db: spiedDb,
+      sendEvent,
+      nowMs: () => FIXED_NOW,
+      lookbackHours,
+    });
+
+    expect(result.success).toBe(true);
+    expect(trackingBindArgs).toHaveLength(1);
+    const boundCutoff = trackingBindArgs[0]![trackingBindArgs[0]!.length - 1];
+    expect(boundCutoff).toBe(new Date(cutoffMs).toISOString());
+    expect(String(boundCutoff)).toContain('T');
+
+    const emittedMetrics = sendEvent.mock.calls[0]![0].data.evaluatedMetrics as Array<{
+      campaignId: string;
+      clicks: number;
+    }>;
+    expect(emittedMetrics.find((m) => m.campaignId === 'camp_both')?.clicks).toBe(5);
+    expect(emittedMetrics.find((m) => m.campaignId === 'camp_track_only')?.clicks).toBe(4);
+  });
 });

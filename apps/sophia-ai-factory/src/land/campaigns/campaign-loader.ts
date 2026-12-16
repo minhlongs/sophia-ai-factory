@@ -168,11 +168,34 @@ async function loadD1CampaignMetrics(
 
     for (const row of clickRes.results ?? []) {
       const existing = result.get(row.campaign_id) ?? { revenueCents: 0, conversions: 0, clicks: 0 };
-      existing.clicks = Number(row.click_count ?? 0);
+      existing.clicks += Number(row.click_count ?? 0);
       result.set(row.campaign_id, existing);
     }
   } catch {
     // Graceful fallback when affiliate_clicks is unavailable
+  }
+
+  try {
+    const trackingClickRes = await d1
+      .prepare(
+        `SELECT
+           tl.campaign_id,
+           COUNT(*) AS click_count
+         FROM tracking_clicks tc
+         INNER JOIN tracking_links tl ON tl.id = tc.link_id
+         WHERE tl.tenant_id IN (${wsPlaceholders}) AND tl.campaign_id IN (${placeholders})
+         GROUP BY tl.campaign_id`,
+      )
+      .bind(...workspaceScopes, ...campaignIds)
+      .all<ClickGroupRow>();
+
+    for (const row of trackingClickRes.results ?? []) {
+      const existing = result.get(row.campaign_id) ?? { revenueCents: 0, conversions: 0, clicks: 0 };
+      existing.clicks += Number(row.click_count ?? 0);
+      result.set(row.campaign_id, existing);
+    }
+  } catch {
+    // Graceful fallback when tracking_clicks or tracking_links is unavailable
   }
 
   return result;

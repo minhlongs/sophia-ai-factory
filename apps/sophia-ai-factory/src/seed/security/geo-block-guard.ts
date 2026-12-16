@@ -84,7 +84,12 @@ export function isGeoBlockBypassedPath(
   if (ALWAYS_BYPASS_EXACT.has(normalized)) return true;
   if (ALWAYS_BYPASS_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return true;
   if (normalized === '/api/cron') return true;
-  if (!blockAffiliateRedirects && (normalized === '/api/r' || normalized.startsWith('/api/r/'))) {
+  if (
+    !blockAffiliateRedirects &&
+    (normalized === '/api/r' ||
+      normalized.startsWith('/api/r/') ||
+      /^\/api\/track\/[a-z0-9]{8}$/.test(normalized))
+  ) {
     return true;
   }
   return false;

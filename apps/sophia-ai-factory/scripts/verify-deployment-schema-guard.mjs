@@ -142,6 +142,7 @@ export function resolveTargetMigrations({ env, dbName, manifest, diskMigrations 
 
 export const DEFAULT_SNAPSHOT_MAX_AGE_MS = 30 * 60 * 1000
 export const TABLE_REBUILD_PRAGMA_ENFORCEMENT_THRESHOLD = 532
+export const CASCADE_PARENT_REBUILD_ENFORCEMENT_THRESHOLD = 534
 
 const NON_CONTAINABLE_CODES = new Set([
   'WRONG_ENVIRONMENT_DB_BINDING',
@@ -150,6 +151,7 @@ const NON_CONTAINABLE_CODES = new Set([
   'UNSAFE_TABLE_REBUILD_PRAGMA',
   'MISSING_DEFER_FOREIGN_KEYS_PRAGMA',
   'MISSING_FOREIGN_KEY_CHECK_PRAGMA',
+  'UNSAFE_CASCADE_PARENT_TABLE_REBUILD',
   'UNAUTHORIZED_EXCEPTION_RECONCILIATION',
   'PARTIAL_SCHEMA_EQUIVALENCE',
   'GHOST_LEDGER_MISSING_SCHEMA',
@@ -175,26 +177,219 @@ function extractMigrationSequenceNumber(filename) {
   return match ? Number.parseInt(match[1], 10) : null
 }
 
+function readMigrationSql(item) {
+  if (!item) return null
+  if (typeof item.sql === 'string') return item.sql
+  if (typeof item.path === 'string' && fs.existsSync(item.path)) {
+    return fs.readFileSync(item.path, 'utf8')
+  }
+  return null
+}
+
 /**
- * Static safety guard for table-rebuild migrations numbered > 0532.
+ * Extract the balanced-parenthesis body starting at `openParenIndex` (where sql[openParenIndex] === '('),
+ * ignoring parentheses inside single-quoted SQL string literals.
+ */
+function extractBalancedParenBody(sql, openParenIndex) {
+  let depth = 0
+  let inSingleQuote = false
+
+  for (let i = openParenIndex; i < sql.length; i += 1) {
+    const ch = sql[i]
+    if (inSingleQuote) {
+      if (ch === "'") {
+        if (sql[i + 1] === "'") {
+          i += 1
+        } else {
+          inSingleQuote = false
+        }
+      }
+      continue
+    }
+    if (ch === "'") {
+      inSingleQuote = true
+      continue
+    }
+    if (ch === '(') {
+      depth += 1
+    } else if (ch === ')') {
+      depth -= 1
+      if (depth === 0) {
+        return {
+          body: sql.slice(openParenIndex + 1, i),
+          endIndex: i,
+        }
+      }
+    }
+  }
+  return null
+}
+
+/**
+ * Split a CREATE TABLE body into top-level comma-separated clauses (column defs & table constraints).
+ */
+function splitTopLevelSqlClauses(tableBody) {
+  const clauses = []
+  let depth = 0
+  let inSingleQuote = false
+  let start = 0
+
+  for (let i = 0; i < tableBody.length; i += 1) {
+    const ch = tableBody[i]
+    if (inSingleQuote) {
+      if (ch === "'") {
+        if (tableBody[i + 1] === "'") {
+          i += 1
+        } else {
+          inSingleQuote = false
+        }
+      }
+      continue
+    }
+    if (ch === "'") {
+      inSingleQuote = true
+      continue
+    }
+    if (ch === '(') {
+      depth += 1
+    } else if (ch === ')') {
+      depth = Math.max(0, depth - 1)
+    } else if (ch === ',' && depth === 0) {
+      clauses.push(tableBody.slice(start, i))
+      start = i + 1
+    }
+  }
+  clauses.push(tableBody.slice(start))
+  return clauses
+}
+
+function addCascadeChild(cascadeMap, parentName, childName) {
+  const parent = parentName.toLowerCase()
+  const child = childName.toLowerCase()
+  if (!parent || !child || parent === child) return
+  let children = cascadeMap.get(parent)
+  if (!children) {
+    children = new Set()
+    cascadeMap.set(parent, children)
+  }
+  children.add(child)
+}
+
+/**
+ * Build a map of `parentTable (lowercase) -> Set<childTable (lowercase)>` for all
+ * `ON DELETE CASCADE` foreign-key relationships declared across all disk migrations.
+ */
+export function buildCascadeChildrenMap(diskMigrations = []) {
+  const cascadeMap = new Map()
+  if (!Array.isArray(diskMigrations)) return cascadeMap
+
+  const createTableRe =
+    /\bCREATE\s+(?:TEMP(?:ORARY)?\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:["'`\[]?[a-zA-Z_][a-zA-Z0-9_]*["'`\]]?\s*\.\s*)?["'`\[]?([a-zA-Z_][a-zA-Z0-9_]*)["'`\]]?\s*\(/gi
+  const alterTableAddColRe =
+    /\bALTER\s+TABLE\s+(?:["'`\[]?[a-zA-Z_][a-zA-Z0-9_]*["'`\]]?\s*\.\s*)?["'`\[]?([a-zA-Z_][a-zA-Z0-9_]*)["'`\]]?\s+ADD\s+(?:COLUMN\s+)?([^;]+)/gi
+  const referencesRe =
+    /\bREFERENCES\s+(?:["'`\[]?[a-zA-Z_][a-zA-Z0-9_]*["'`\]]?\s*\.\s*)?["'`\[]?([a-zA-Z_][a-zA-Z0-9_]*)["'`\]]?/i
+
+  for (const item of diskMigrations) {
+    const rawSql = readMigrationSql(item)
+    if (rawSql === null) continue
+    const strippedSql = stripSqlComments(rawSql)
+
+    createTableRe.lastIndex = 0
+    let match
+    while ((match = createTableRe.exec(strippedSql)) !== null) {
+      const childTable = match[1]
+      const openParenIndex = match.index + match[0].length - 1
+      const extracted = extractBalancedParenBody(strippedSql, openParenIndex)
+      if (!extracted) continue
+
+      const clauses = splitTopLevelSqlClauses(extracted.body)
+      for (const clause of clauses) {
+        if (!/\bON\s+DELETE\s+CASCADE\b/i.test(clause)) continue
+        const refMatch = referencesRe.exec(clause)
+        if (refMatch && refMatch[1]) {
+          addCascadeChild(cascadeMap, refMatch[1], childTable)
+        }
+      }
+      createTableRe.lastIndex = extracted.endIndex + 1
+    }
+
+    alterTableAddColRe.lastIndex = 0
+    while ((match = alterTableAddColRe.exec(strippedSql)) !== null) {
+      const childTable = match[1]
+      const clause = match[2]
+      if (!/\bON\s+DELETE\s+CASCADE\b/i.test(clause)) continue
+      const refMatch = referencesRe.exec(clause)
+      if (refMatch && refMatch[1]) {
+        addCascadeChild(cascadeMap, refMatch[1], childTable)
+      }
+    }
+  }
+
+  return cascadeMap
+}
+
+function resolveTransitiveCascadeChildren(cascadeMap, parentTable) {
+  const visited = new Set()
+  const queue = [parentTable]
+  while (queue.length > 0) {
+    const current = queue.shift()
+    const directChildren = cascadeMap.get(current)
+    if (!directChildren) continue
+    for (const child of directChildren) {
+      if (child === parentTable || visited.has(child)) continue
+      visited.add(child)
+      queue.push(child)
+    }
+  }
+  return visited
+}
+
+function hasChildBackupAndRestore(beforeDropSql, afterDropSql, childTable) {
+  const qualifiedChild = `(?:["'\`\\[]?[a-zA-Z_][a-zA-Z0-9_]*["'\`\\]]?\\s*\\.\\s*)?["'\`\\[]?${childTable}["'\`\\]]?(?![a-zA-Z0-9_])`
+  const backupCreateAsSelectRe = new RegExp(
+    `\\bCREATE\\s+(?:TEMP(?:ORARY)?\\s+)?TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?[^;]+?\\bAS\\s+SELECT\\b[^;]+?\\bFROM\\s+${qualifiedChild}`,
+    'i'
+  )
+  const backupInsertSelectRe = new RegExp(
+    `\\bINSERT\\s+(?:OR\\s+\\w+\\s+)?INTO\\s+(?!${qualifiedChild})[^;]+?\\bSELECT\\b[^;]+?\\bFROM\\s+${qualifiedChild}`,
+    'i'
+  )
+  const restoreInsertRe = new RegExp(
+    `\\bINSERT\\s+(?:OR\\s+\\w+\\s+)?INTO\\s+${qualifiedChild}`,
+    'i'
+  )
+
+  return (
+    (backupCreateAsSelectRe.test(beforeDropSql) || backupInsertSelectRe.test(beforeDropSql)) &&
+    restoreInsertRe.test(afterDropSql)
+  )
+}
+
+/**
+ * Static safety guard for table-rebuild migrations numbered > 0532 (PRAGMA rules)
+ * and > 0534 (ON DELETE CASCADE parent DROP TABLE protection).
  * Any migration > 0532 containing DROP TABLE MUST:
  * - NOT use `PRAGMA foreign_keys = OFF`
  * - Include `PRAGMA defer_foreign_keys = ON`
  * - Include `PRAGMA foreign_key_check`
+ * Any migration > 0534 dropping a parent table with `ON DELETE CASCADE` child table(s)
+ * MUST back up and restore each affected child table.
  */
 export function validateTableRebuildMigrationSafety(diskMigrations = []) {
   const violations = []
   if (!Array.isArray(diskMigrations)) return violations
+
+  const cascadeMap = buildCascadeChildrenMap(diskMigrations)
+  const dropTableRe =
+    /\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:["'`\[]?[a-zA-Z_][a-zA-Z0-9_]*["'`\]]?\s*\.\s*)?["'`\[]?([a-zA-Z_][a-zA-Z0-9_]*)["'`\]]?/gi
 
   for (const item of diskMigrations) {
     if (!item || typeof item.filename !== 'string') continue
     const seq = extractMigrationSequenceNumber(item.filename)
     if (seq === null || seq <= TABLE_REBUILD_PRAGMA_ENFORCEMENT_THRESHOLD) continue
 
-    let rawSql = typeof item.sql === 'string' ? item.sql : null
-    if (rawSql === null && typeof item.path === 'string' && fs.existsSync(item.path)) {
-      rawSql = fs.readFileSync(item.path, 'utf8')
-    }
+    const rawSql = readMigrationSql(item)
     if (rawSql === null) continue
 
     const strippedSql = stripSqlComments(rawSql)
@@ -222,6 +417,44 @@ export function validateTableRebuildMigrationSafety(diskMigrations = []) {
         migration: item.filename,
         message: `Migration "${item.filename}" (> ${TABLE_REBUILD_PRAGMA_ENFORCEMENT_THRESHOLD}) contains DROP TABLE and must verify integrity with "PRAGMA foreign_key_check;".`,
       })
+    }
+
+    if (seq > CASCADE_PARENT_REBUILD_ENFORCEMENT_THRESHOLD) {
+      const droppedTablePositions = new Map()
+      dropTableRe.lastIndex = 0
+      let dropMatch
+      while ((dropMatch = dropTableRe.exec(strippedSql)) !== null) {
+        if (dropMatch[1]) {
+          const tableName = dropMatch[1].toLowerCase()
+          if (!droppedTablePositions.has(tableName)) {
+            droppedTablePositions.set(tableName, dropMatch.index)
+          }
+        }
+      }
+
+      for (const [parentTable, dropIndex] of droppedTablePositions.entries()) {
+        const cascadeChildren = resolveTransitiveCascadeChildren(cascadeMap, parentTable)
+        if (cascadeChildren.size === 0) continue
+
+        const beforeDropSql = strippedSql.slice(0, dropIndex)
+        const afterDropSql = strippedSql.slice(dropIndex)
+
+        const unprotectedChildren = [...cascadeChildren]
+          .sort((a, b) => a.localeCompare(b))
+          .filter((childTable) => !hasChildBackupAndRestore(beforeDropSql, afterDropSql, childTable))
+
+        if (unprotectedChildren.length > 0) {
+          violations.push({
+            code: 'UNSAFE_CASCADE_PARENT_TABLE_REBUILD',
+            migration: item.filename,
+            message: `Migration "${item.filename}" (> ${CASCADE_PARENT_REBUILD_ENFORCEMENT_THRESHOLD}) executes DROP TABLE on "${parentTable}", which has ON DELETE CASCADE child table(s): ${unprotectedChildren.join(', ')}. "PRAGMA defer_foreign_keys = ON" does NOT prevent SQLite ON DELETE CASCADE on DROP TABLE. Back up each child table before DROP TABLE and restore it after DROP TABLE.`,
+            details: {
+              parentTable,
+              cascadeChildren: unprotectedChildren,
+            },
+          })
+        }
+      }
     }
   }
 

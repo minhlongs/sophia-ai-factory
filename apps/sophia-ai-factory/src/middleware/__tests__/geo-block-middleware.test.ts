@@ -59,4 +59,40 @@ describe('Middleware VN Geo-Block Integration', () => {
     const res = await proxy(req);
     expect(res.status).not.toBe(403);
   });
+
+  it('bypasses /api/track/Ab12Cd34 for VN IP when blockAffiliateRedirects is false and blocks with 403 when true', async () => {
+    const allowedReq = new NextRequest('http://localhost/api/track/Ab12Cd34', {
+      method: 'GET',
+      headers: {
+        'cf-ipcountry': 'VN',
+        'cf-connecting-ip': '14.161.88.10',
+      },
+    });
+    const allowedRes = await proxy(allowedReq);
+    expect(allowedRes.status).not.toBe(403);
+    expect(allowedRes.status).not.toBe(401);
+
+    resetVnGeoBlockCache();
+    g.KV_KV = {
+      get: async (key: string) =>
+        key === GEO_BLOCK_KV_KEY
+          ? JSON.stringify({
+              enabled: true,
+              allowlist: [{ cidr: '14.161.22.0/24', label: 'Admin' }],
+              blockAffiliateRedirects: true,
+            })
+          : null,
+      put: async () => undefined,
+    };
+
+    const blockedReq = new NextRequest('http://localhost/api/track/Ab12Cd34', {
+      method: 'GET',
+      headers: {
+        'cf-ipcountry': 'VN',
+        'cf-connecting-ip': '14.161.88.10',
+      },
+    });
+    const blockedRes = await proxy(blockedReq);
+    expect(blockedRes.status).toBe(403);
+  });
 });
