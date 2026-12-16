@@ -28,7 +28,7 @@ import {
   checkAdminRateLimit,
   ADMIN_RATE_LIMIT_CONFIG,
 } from './rate-limiter';
-import { withRateLimit, checkRateLimit } from './rate-limit-wrapper';
+import { withRateLimit, checkRateLimit, rateLimitMiddleware } from './rate-limit-wrapper';
 
 describe('RateLimiter', () => {
   let limiter: RateLimiter;
@@ -338,6 +338,7 @@ describe('IP-only keying and namespace isolation', () => {
     expect(wrapperStatuses.slice(10)).toEqual(Array(5).fill(429));
     expect(checkStatuses.slice(0, 10)).toEqual(Array(10).fill(200));
     expect(checkStatuses.slice(10)).toEqual(Array(5).fill(429));
+    expect(rateLimitMiddleware(makeReq('/api/protected', '203.0.113.12', 'mw-1'))).toBeNull();
   });
 
   it('isolates checkAdminRateLimit and checkAuthRateLimit buckets for the same IP', async () => {
