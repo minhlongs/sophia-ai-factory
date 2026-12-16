@@ -29,6 +29,7 @@ import {
   transitionRun,
 } from '@/tree/affiliate/execution';
 import { verifyRenderReady, type RenderReadyErrorCode } from '@/tree/affiliate/execution/render-verify';
+import { recordROI } from '@/tree/roi/tracker';
 import {
   heyGenRenderAdapter,
   type RenderAdapter,
@@ -48,6 +49,36 @@ async function resolveByokKey(userId: string): Promise<string | null> {
     return result?.key ?? null;
   } catch {
     return null;
+  }
+}
+
+async function recordRenderRoiCost(params: {
+  tenantId: string;
+  runId: string;
+  campaignId: string;
+  costCents: number;
+  channel?: string | null;
+}): Promise<boolean> {
+  const trimmedCampaignId = params.campaignId.trim();
+  try {
+    await recordROI({
+      workspaceId: params.tenantId,
+      entityType: trimmedCampaignId ? 'campaign' : 'asset',
+      entityId: trimmedCampaignId || params.runId,
+      revenueCents: 0,
+      costCents: Math.max(0, Math.round(params.costCents)),
+      channel: params.channel?.trim() || undefined,
+      recordedAt: Date.now(),
+      idempotencyKey: `render_${params.runId}`,
+    });
+    return true;
+  } catch (err) {
+    logger.warn('executionRenderWorker: ROI render cost write failed', {
+      runId: params.runId,
+      campaignId: params.campaignId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return false;
   }
 }
 
@@ -75,6 +106,16 @@ async function failRun(
       runId,
       reason,
       error: String(res.error),
+    });
+    return;
+  }
+  if (actualCostCents !== undefined && actualCostCents > 0) {
+    await recordRenderRoiCost({
+      tenantId,
+      runId,
+      campaignId: res.value.campaignId,
+      costCents: actualCostCents,
+      channel: res.value.channelId,
     });
   }
 }
@@ -264,7 +305,16 @@ async function verifyAndStoreStep(
   runId: string,
   mediaUrl: string,
   durationSec: number | undefined,
-): Promise<{ runId: string; state: string; artifactId: string | null; byteSize: number; checksumSha256: string }> {
+): Promise<{
+  runId: string;
+  state: string;
+  artifactId: string | null;
+  byteSize: number;
+  checksumSha256: string;
+  campaignId: string;
+  settledCostCents: number;
+  channelId: string | null;
+}> {
   const db = await getD1();
   if (!db) throw new Error('DB_UNAVAILABLE');
   const bytes = await adapter.downloadBytes(mediaUrl);
@@ -280,12 +330,16 @@ async function verifyAndStoreStep(
     durationSec,
   });
   if (!recorded.ok) throw new Error(recorded.error);
+  const settledCostCents = recorded.value.actualCostCents ?? recorded.value.reservedCostCents;
   return {
     runId,
     state: recorded.value.state,
     artifactId: recorded.value.artifactId,
     byteSize: saved.byteSize,
     checksumSha256: saved.checksumSha256,
+    campaignId: recorded.value.campaignId,
+    settledCostCents,
+    channelId: recorded.value.channelId,
   };
 }
 
@@ -411,12 +465,23 @@ export function createExecutionRenderWorker(adapter: RenderAdapter = heyGenRende
       const stored = await step.run('verify-and-store', async () =>
         verifyAndStoreStep(adapter, tenantId, runId, polled.mediaUrl, polled.durationSec),
       );
+      const roiCostRecorded = await step.run('record-render-roi-cost', async () =>
+        recordRenderRoiCost({
+          tenantId,
+          runId,
+          campaignId: stored.campaignId || verified.campaignId,
+          costCents: stored.settledCostCents,
+          channel: stored.channelId,
+        }),
+      );
       logger.info('executionRenderWorker: run rendered with verified media', {
         runId,
         byteSize: stored.byteSize,
+        settledCostCents: stored.settledCostCents,
+        roiCostRecorded,
       });
       await emitPublishRequestedIfSupported(step, tenantId, runId);
-      return { status: 'RENDERED' as const, ...stored };
+      return { status: 'RENDERED' as const, ...stored, roiCostRecorded };
     },
   );
 }

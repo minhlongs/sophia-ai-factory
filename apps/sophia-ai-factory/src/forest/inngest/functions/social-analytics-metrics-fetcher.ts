@@ -172,13 +172,14 @@ export async function fetchRealAttributionMetrics(
 
 /**
  * Convert real D1 attribution counts into deterministic raw metrics for snapshot storage.
+ * Views remain 0 here because view counts come solely from platform APIs,
+ * never fabricated from affiliate clicks or conversions.
  */
 export function buildRawMetricsFromAttribution(
-  attribution: RealAttributionMetrics,
+  _attribution: RealAttributionMetrics,
 ): PlatformRawMetrics {
-  const views = Math.max(attribution.clicks, attribution.conversions);
   return {
-    views,
+    views: 0,
     watchTimeSeconds: 0,
     avgViewDurationSeconds: 0,
     avgViewPercentage: 0,

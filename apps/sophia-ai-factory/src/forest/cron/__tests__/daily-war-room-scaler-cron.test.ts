@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { D1Database } from '@/seed/db/client';
+import { createFakeD1 } from '@/seed/testing/fake-d1-sqlite';
+import { evaluateCampaignScaling } from '@/tree/affiliate/scaling/auto-campaign-scaler';
 import { runDailyWarRoomScaler } from '../daily-war-room-scaler-cron';
 
 interface MockRow {
@@ -338,5 +340,133 @@ describe('runDailyWarRoomScaler', () => {
       chinhBinhCount: 1,
       kyBinhCount: 0,
     });
+  });
+
+  it('reads real observed clicks, conversions, and impressions from D1 and never fabricates unobserved views', async () => {
+    const db = createFakeD1([
+      `CREATE TABLE roi_records (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL,
+        entity_type TEXT NOT NULL,
+        entity_id TEXT NOT NULL,
+        revenue_cents INTEGER NOT NULL DEFAULT 0,
+        cost_cents INTEGER NOT NULL DEFAULT 0,
+        roi REAL NOT NULL DEFAULT 0,
+        channel TEXT,
+        recorded_at INTEGER NOT NULL
+      );`,
+      `CREATE TABLE affiliate_clicks (
+        id TEXT PRIMARY KEY,
+        click_id TEXT NOT NULL UNIQUE,
+        campaign_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        offer_id TEXT NOT NULL,
+        short_code TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );`,
+      `CREATE TABLE video_analytics_snapshots (
+        id TEXT PRIMARY KEY,
+        job_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        channel_id TEXT NOT NULL,
+        platform TEXT NOT NULL,
+        platform_post_id TEXT NOT NULL,
+        views INTEGER NOT NULL DEFAULT 0,
+        recorded_at INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+      );`,
+    ]) as unknown as D1Database;
+
+    const recentTs = FIXED_NOW - 12 * 3_600_000;
+    const recentIso = new Date(recentTs).toISOString().slice(0, 19).replace('T', ' ');
+
+    // camp_observed: 1 render cost row (rev=0, cost=500) + 2 revenue rows (rev=3000, rev=2000) => 2 real conversions, 3 records
+    await db
+      .prepare(
+        `INSERT INTO roi_records (id, workspace_id, entity_type, entity_id, revenue_cents, cost_cents, roi, channel, recorded_at)
+         VALUES
+           ('r1', 'ws_real', 'campaign', 'camp_observed', 0, 500, -100, 'youtube_saas', ?),
+           ('r2', 'ws_real', 'campaign', 'camp_observed', 3000, 0, 100, 'youtube_saas', ?),
+           ('r3', 'ws_real', 'campaign', 'camp_observed', 2000, 0, 100, 'youtube_saas', ?),
+           ('r4', 'ws_real', 'campaign', 'camp_unobserved', 4000, 500, 700, 'youtube_saas', ?)`,
+      )
+      .bind(recentTs, recentTs, recentTs, recentTs)
+      .run();
+
+    // 3 real clicks for camp_observed in ws_real, plus 1 click in another tenant (must be isolated)
+    await db
+      .prepare(
+        `INSERT INTO affiliate_clicks (id, click_id, campaign_id, user_id, offer_id, short_code, created_at)
+         VALUES
+           ('c1', 'clk1', 'camp_observed', 'ws_real', 'off1', 'sc1', ?),
+           ('c2', 'clk2', 'camp_observed', 'ws_real', 'off1', 'sc1', ?),
+           ('c3', 'clk3', 'camp_observed', 'ws_real', 'off1', 'sc1', ?),
+           ('c_other', 'clk_other', 'camp_observed', 'ws_other', 'off1', 'sc1', ?)`,
+      )
+      .bind(recentIso, recentIso, recentIso, recentIso)
+      .run();
+
+    // Real views snapshot for camp_observed only (camp_unobserved has no snapshots -> impressions must be 0)
+    await db
+      .prepare(
+        `INSERT INTO video_analytics_snapshots (id, job_id, user_id, channel_id, platform, platform_post_id, views, recorded_at, created_at)
+         VALUES
+           ('s1', 'camp_observed', 'ws_real', 'ch1', 'YOUTUBE_SHORTS', 'p1', 420, ?, ?),
+           ('s2', 'camp_observed', 'ws_other', 'ch1', 'YOUTUBE_SHORTS', 'p2', 9999, ?, ?)`,
+      )
+      .bind(recentTs, recentTs, recentTs, recentTs)
+      .run();
+
+    const sendEvent = vi.fn().mockResolvedValue({ ids: ['evt_real'] });
+    const result = await runDailyWarRoomScaler({
+      db,
+      sendEvent,
+      nowMs: () => FIXED_NOW,
+      lookbackHours: 72,
+    });
+
+    expect(result.success).toBe(true);
+    expect(sendEvent).toHaveBeenCalledTimes(1);
+
+    const emittedMetrics = sendEvent.mock.calls[0]![0].data.evaluatedMetrics as Array<{
+      campaignId: string;
+      impressions: number;
+      clicks: number;
+      conversions: number;
+      totalEarningsCents: number;
+      totalCostCents: number;
+    }>;
+
+    const observed = emittedMetrics.find((m) => m.campaignId === 'camp_observed');
+    const unobserved = emittedMetrics.find((m) => m.campaignId === 'camp_unobserved');
+
+    expect(observed).toMatchObject({
+      campaignId: 'camp_observed',
+      impressions: 420,
+      clicks: 3,
+      conversions: 2,
+      totalEarningsCents: 5000,
+      totalCostCents: 500,
+    });
+
+    // Unobserved campaign MUST have impressions: 0, clicks: 0 (never recordCount * 100 or recordCount)
+    expect(unobserved).toMatchObject({
+      campaignId: 'camp_unobserved',
+      impressions: 0,
+      clicks: 0,
+      conversions: 1,
+      totalEarningsCents: 4000,
+      totalCostCents: 500,
+    });
+
+    // Downstream scaler must hold (MAINTAIN_STEADY) when impressions are unobserved (0)
+    const decision = evaluateCampaignScaling(
+      emittedMetrics.find((m) => m.campaignId === 'camp_unobserved')! as Parameters<
+        typeof evaluateCampaignScaling
+      >[0],
+    );
+    expect(decision.action).toBe('MAINTAIN_STEADY');
+    expect(decision.ctrPercent).toBe(0);
+    expect(decision.cvrPercent).toBe(0);
   });
 });

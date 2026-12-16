@@ -25,6 +25,8 @@ export interface ROIRecord {
 
 export interface ROIRecordInput extends Omit<ROIRecord, 'roi' | 'id'> {
   clawbackCents?: number;
+  /** Optional deterministic idempotency key; prevents duplicate rows on retry via INSERT OR IGNORE. */
+  idempotencyKey?: string;
 }
 
 export interface ROIAggregate {
@@ -40,6 +42,10 @@ export interface ROIAggregate {
 
 function normalizeZero(value: number): number {
   return Object.is(value, -0) ? 0 : value;
+}
+
+function sanitizeIdempotencyKey(key: string): string {
+  return key.trim().replace(/[^a-zA-Z0-9._:-]/g, '_').slice(0, 120);
 }
 
 /**
@@ -94,7 +100,9 @@ export async function recordROI(record: ROIRecordInput): Promise<ROIRecord> {
 
   const roi = computeRoiPercent(netRevenueCents, safeCostCents);
 
-  const id = `roi_${crypto.randomUUID()}`;
+  const normalizedKey = record.idempotencyKey ? sanitizeIdempotencyKey(record.idempotencyKey) : '';
+  const id = normalizedKey ? `roi_${normalizedKey}` : `roi_${crypto.randomUUID()}`;
+  const insertVerb = normalizedKey ? 'INSERT OR IGNORE INTO' : 'INSERT INTO';
 
   const roiRecord: ROIRecord = {
     id,
@@ -110,7 +118,7 @@ export async function recordROI(record: ROIRecordInput): Promise<ROIRecord> {
 
   await db
     .prepare(
-      `INSERT INTO roi_records (id, workspace_id, entity_type, entity_id, revenue_cents, cost_cents, roi, channel, recorded_at)
+      `${insertVerb} roi_records (id, workspace_id, entity_type, entity_id, revenue_cents, cost_cents, roi, channel, recorded_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(

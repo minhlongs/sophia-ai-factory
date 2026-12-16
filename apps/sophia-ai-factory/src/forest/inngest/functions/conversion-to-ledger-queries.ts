@@ -16,6 +16,8 @@ export interface ConversionRow {
   affiliate_id: string
   offer_id: string
   commission_pct: number | null
+  campaign_id?: string | null
+  video_id?: string | null
 }
 
 export async function fetchConversionRow(
@@ -28,7 +30,7 @@ export async function fetchConversionRow(
   return db
     .prepare(
       `SELECT ce.id, ce.tenant_id, ce.gross_amount_usd, ce.commission_usd,
-              ce.attributed_at, ce.status,
+              ce.attributed_at, ce.status, ce.campaign_id, ce.video_id,
               al.user_id AS affiliate_id,
               ao.id AS offer_id, ao.commission_pct
        FROM conversion_events ce

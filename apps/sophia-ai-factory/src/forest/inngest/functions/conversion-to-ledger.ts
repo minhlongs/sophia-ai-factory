@@ -17,11 +17,13 @@ import {
   detectSelfReferral,
   evaluateCommissionEscrowEligibility,
 } from '@/tree/affiliate/fraud/affiliate-escrow-guard'
+import { recordROI } from '@/tree/roi/tracker'
 import { logger } from '@/seed/utils/logger-utility'
 import {
   fetchConversionRow,
   fetchTenantTierForAffiliate,
   fetchTenantVnPitEnabled,
+  type ConversionRow,
 } from './conversion-to-ledger-queries'
 
 export {
@@ -34,6 +36,37 @@ export {
 const CLAWBACK_WINDOW_DAYS = 14
 const SECONDS_PER_DAY = 86400
 const VN_PIT_RATE = 0.05
+
+function resolveRoiEntity(conversion: ConversionRow): {
+  entityType: 'campaign' | 'asset'
+  entityId: string
+} {
+  const campaignId = conversion.campaign_id?.trim()
+  if (campaignId) {
+    return { entityType: 'campaign', entityId: campaignId }
+  }
+  const videoId = conversion.video_id?.trim()
+  if (videoId) {
+    return { entityType: 'asset', entityId: videoId }
+  }
+  return { entityType: 'asset', entityId: conversion.offer_id }
+}
+
+function resolveClawbackUsd(conversion: ConversionRow): number {
+  if (Number.isFinite(conversion.commission_usd) && conversion.commission_usd > 0) {
+    return conversion.commission_usd
+  }
+  if (Number.isFinite(conversion.gross_amount_usd) && conversion.gross_amount_usd > 0) {
+    const pct =
+      typeof conversion.commission_pct === 'number' &&
+      Number.isFinite(conversion.commission_pct) &&
+      conversion.commission_pct > 0
+        ? conversion.commission_pct
+        : 0.3
+    return conversion.gross_amount_usd * pct
+  }
+  return 0
+}
 
 export const conversionToLedger = inngest.createFunction(
   {
@@ -52,8 +85,42 @@ export const conversionToLedger = inngest.createFunction(
       return { skipped: true, reason: 'Conversion event not found' }
     }
 
-    if (conversion.status === 'rejected') {
-      return { skipped: true, reason: 'Conversion already rejected' }
+    if (conversion.status === 'rejected' || conversion.status === 'refunded') {
+      const clawbackCents = toCents(resolveClawbackUsd(conversion))
+      let roiClawbackRecorded = false
+      if (clawbackCents > 0) {
+        roiClawbackRecorded = await step.run('record-roi-clawback', async () => {
+          try {
+            const target = resolveRoiEntity(conversion)
+            await recordROI({
+              workspaceId: conversion.tenant_id,
+              entityType: target.entityType,
+              entityId: target.entityId,
+              revenueCents: 0,
+              costCents: 0,
+              clawbackCents,
+              recordedAt: conversion.attributed_at * 1000,
+              idempotencyKey: `refund_${conversionEventId}`,
+            })
+            return true
+          } catch (err) {
+            logger.warn('[conversion-to-ledger] ROI clawback write failed', {
+              conversionEventId,
+              status: conversion.status,
+              error: err instanceof Error ? err.message : String(err),
+            })
+            return false
+          }
+        })
+      }
+      return {
+        skipped: true,
+        reason:
+          conversion.status === 'refunded'
+            ? 'Conversion refunded'
+            : 'Conversion already rejected',
+        roiClawbackRecorded,
+      }
     }
 
     const rawEventData = event.data as Record<string, unknown>
@@ -127,6 +194,28 @@ export const conversionToLedger = inngest.createFunction(
       })
     })
 
+    const roiRecorded = await step.run('record-roi-revenue', async () => {
+      try {
+        const target = resolveRoiEntity(conversion)
+        await recordROI({
+          workspaceId: conversion.tenant_id,
+          entityType: target.entityType,
+          entityId: target.entityId,
+          revenueCents: toCents(commissionUsd),
+          costCents: 0,
+          recordedAt: conversion.attributed_at * 1000,
+          idempotencyKey: `conv_${conversionEventId}`,
+        })
+        return true
+      } catch (err) {
+        logger.warn('[conversion-to-ledger] ROI revenue write failed', {
+          conversionEventId,
+          error: err instanceof Error ? err.message : String(err),
+        })
+        return false
+      }
+    })
+
     // Bridge to performance_events so affiliate revenue shows in the
     // creative economy dashboard. Never fails the handler — dashboard
     // visibility is best-effort, the ledger row above is the source of truth.
@@ -158,6 +247,7 @@ export const conversionToLedger = inngest.createFunction(
       withheldCents,
       payableAt,
       escrowStatus: escrowCheck.status,
+      roiRecorded,
       revenueWritten,
     }
   },

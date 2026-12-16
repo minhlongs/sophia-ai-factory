@@ -20,6 +20,9 @@ export interface AggregatedRoiRow {
   readonly total_revenue_cents: number;
   readonly total_cost_cents: number;
   readonly record_count: number;
+  readonly conversion_count?: number;
+  readonly click_count?: number;
+  readonly impression_count?: number;
   readonly first_recorded_at: number;
   readonly channel: string | null;
 }
@@ -61,7 +64,10 @@ export function toEvaluatedMetric(
 ): AutonomousCampaignScalingRequestedEvent['data']['evaluatedMetrics'][number] {
   const revenueCents = Math.round(Number(row.total_revenue_cents) || 0);
   const costCents = Math.max(0, Math.round(Number(row.total_cost_cents) || 0));
-  const recordCount = Math.max(1, Math.round(Number(row.record_count) || 1));
+  const recordCount = Math.max(0, Math.round(Number(row.record_count) || 0));
+  const impressions = Math.max(0, Math.round(Number(row.impression_count) || 0));
+  const clicks = Math.max(0, Math.round(Number(row.click_count) || 0));
+  const conversions = Math.max(0, Math.round(Number(row.conversion_count) || 0));
   const firstRecordedAt = Number(row.first_recorded_at) || nowMs;
   const observedWindowHours = Math.max(0, Math.floor((nowMs - firstRecordedAt) / 3_600_000));
 
@@ -69,9 +75,9 @@ export function toEvaluatedMetric(
     campaignId: row.entity_id,
     hookName: row.entity_id,
     niche: resolveNiche(row.channel),
-    impressions: recordCount * 100,
-    clicks: recordCount,
-    conversions: revenueCents > 0 ? recordCount : 0,
+    impressions,
+    clicks,
+    conversions,
     totalEarningsCents: revenueCents,
     totalCostCents: costCents,
     observedWindowHours,

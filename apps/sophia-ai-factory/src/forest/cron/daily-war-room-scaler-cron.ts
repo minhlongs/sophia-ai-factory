@@ -52,6 +52,114 @@ export interface DailyWarRoomScalerResult {
   readonly error?: string;
 }
 
+interface ClickCountByEntityRow {
+  readonly entity_id?: string;
+  readonly click_count?: number;
+}
+
+interface ImpressionCountByEntityRow {
+  readonly entity_id?: string;
+  readonly impression_count?: number;
+}
+
+function toSqliteTimestamp(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
+}
+
+async function queryObservedClicks(
+  db: D1Database,
+  workspaceId: string,
+  entityIds: readonly string[],
+  cutoffMs: number,
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (entityIds.length === 0) return counts;
+  try {
+    const placeholders = entityIds.map(() => '?').join(', ');
+    const res = await db
+      .prepare(
+        `SELECT campaign_id AS entity_id, COUNT(*) AS click_count
+         FROM affiliate_clicks
+         WHERE user_id = ? AND campaign_id IN (${placeholders}) AND created_at >= ?
+         GROUP BY campaign_id`,
+      )
+      .bind(workspaceId, ...entityIds, toSqliteTimestamp(cutoffMs))
+      .all<ClickCountByEntityRow>();
+    for (const row of res.results ?? []) {
+      if (typeof row.entity_id === 'string' && typeof row.click_count === 'number') {
+        counts.set(row.entity_id, Math.max(0, Math.round(row.click_count)));
+      }
+    }
+  } catch (err: unknown) {
+    logger.warn('runDailyWarRoomScaler: affiliate_clicks lookup failed; defaulting clicks to 0', {
+      workspaceId,
+      error: toError(err).message,
+    });
+  }
+  return counts;
+}
+
+async function queryObservedImpressions(
+  db: D1Database,
+  workspaceId: string,
+  entityIds: readonly string[],
+  cutoffMs: number,
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (entityIds.length === 0) return counts;
+  try {
+    const placeholders = entityIds.map(() => '?').join(', ');
+    const res = await db
+      .prepare(
+        `SELECT job_id AS entity_id, COALESCE(SUM(views), 0) AS impression_count
+         FROM video_analytics_snapshots
+         WHERE user_id = ? AND job_id IN (${placeholders}) AND recorded_at >= ?
+         GROUP BY job_id`,
+      )
+      .bind(workspaceId, ...entityIds, cutoffMs)
+      .all<ImpressionCountByEntityRow>();
+    for (const row of res.results ?? []) {
+      if (typeof row.entity_id === 'string' && typeof row.impression_count === 'number') {
+        counts.set(row.entity_id, Math.max(0, Math.round(row.impression_count)));
+      }
+    }
+  } catch (err: unknown) {
+    logger.warn(
+      'runDailyWarRoomScaler: video_analytics_snapshots lookup failed; defaulting impressions to 0',
+      {
+        workspaceId,
+        error: toError(err).message,
+      },
+    );
+  }
+  return counts;
+}
+
+async function enrichWorkspaceRows(
+  db: D1Database,
+  workspaceId: string,
+  workspaceRows: readonly AggregatedRoiRow[],
+  cutoffMs: number,
+): Promise<AggregatedRoiRow[]> {
+  const missingClickIds = workspaceRows
+    .filter((row) => row.click_count === undefined)
+    .map((row) => row.entity_id);
+  const missingImpressionIds = workspaceRows
+    .filter((row) => row.impression_count === undefined)
+    .map((row) => row.entity_id);
+
+  const [clicksByEntity, impressionsByEntity] = await Promise.all([
+    queryObservedClicks(db, workspaceId, missingClickIds, cutoffMs),
+    queryObservedImpressions(db, workspaceId, missingImpressionIds, cutoffMs),
+  ]);
+
+  return workspaceRows.map((row) => ({
+    ...row,
+    click_count: row.click_count ?? clicksByEntity.get(row.entity_id) ?? 0,
+    impression_count: row.impression_count ?? impressionsByEntity.get(row.entity_id) ?? 0,
+  }));
+}
+
 async function queryCampaignRoiRows(
   db: D1Database,
   cutoffMs: number,
@@ -64,17 +172,18 @@ async function queryCampaignRoiRows(
       COALESCE(SUM(revenue_cents), 0) AS total_revenue_cents,
       COALESCE(SUM(cost_cents), 0) AS total_cost_cents,
       COUNT(*) AS record_count,
+      COALESCE(SUM(CASE WHEN revenue_cents > 0 THEN 1 ELSE 0 END), 0) AS conversion_count,
       MIN(recorded_at) AS first_recorded_at,
       MAX(channel) AS channel
     FROM roi_records
     WHERE entity_type = 'campaign'
-      AND recorded_at >= ?1`;
+      AND recorded_at >= ?`;
 
   if (workspaceId) {
     const res = await db
       .prepare(
         `${baseSelect}
-         AND workspace_id = ?2
+         AND workspace_id = ?
          GROUP BY workspace_id, entity_id
          ORDER BY workspace_id ASC, (SUM(revenue_cents) - SUM(cost_cents)) DESC`,
       )
@@ -131,7 +240,8 @@ export async function runDailyWarRoomScaler(
     const failedWorkspaces: string[] = [];
 
     for (const [tenantId, workspaceRows] of byWorkspace.entries()) {
-      const evaluatedMetrics = workspaceRows.map((row) => {
+      const enrichedRows = await enrichWorkspaceRows(db, tenantId, workspaceRows, cutoffMs);
+      const evaluatedMetrics = enrichedRows.map((row) => {
         const contribution =
           (Number(row.total_revenue_cents) || 0) - (Number(row.total_cost_cents) || 0);
         if (contribution > 0) positiveRoiCount++;
