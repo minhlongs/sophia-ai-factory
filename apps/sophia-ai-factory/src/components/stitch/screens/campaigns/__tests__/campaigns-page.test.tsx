@@ -37,7 +37,7 @@ const sampleCampaigns: Campaign[] = [
     channel: 'YouTube Search',
     channels: ['youtube'],
     thumbnail: null,
-    metrics: { views: '12.4K', revenue: '$847', ctr: '3.2%' },
+    metrics: { views: '12.4K', revenue: '$847', ctr: '3.2%', conversions: 10 },
     progress: 80,
     progressLabel: 'Progress',
     lastPublished: '1h ago',

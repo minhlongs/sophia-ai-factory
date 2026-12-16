@@ -73,6 +73,10 @@ jobs:
       - name: Gate 3b — Production TypeScript source guards
         run: node scripts/check-production-source-guards.mjs
 
+      - name: Gate 09 — Sun Tzu SOP Business Loop (D1 SQLite + Anti-Fabrication Guards)
+        working-directory: .
+        run: bash scripts/harness/lib/gate-09-business-loop.sh
+
       - name: Gate 3c — Secret Leak Prevention (Public GitHub Hygiene)
         run: |
           LEAKS=$(grep -rnE '(sk-or-v1-[a-f0-9]{48,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----)' src --include="*.ts" --include="*.tsx" --exclude="*.test.ts" --exclude="*.test.tsx" --exclude-dir="__tests__" 2>/dev/null | wc -l | tr -d ' ')

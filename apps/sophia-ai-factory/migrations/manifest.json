@@ -4130,6 +4130,30 @@
           "idx_dist_plans_status"
         ]
       }
+    },
+    {
+      "filename": "0532_publishing_jobs_honest_tiktok_statuses.sql",
+      "sha256": "8a03af457f3256ec6e31186057f7594e40fd83867078230c8423a2ec7f9d6ad8",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "publishing_jobs"
+        ],
+        "columns": [],
+        "indexes": []
+      },
+      "physicalInvariants": {
+        "tables": [
+          "publishing_jobs"
+        ],
+        "columns": [],
+        "indexes": []
+      }
     }
   ]
 }

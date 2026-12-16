@@ -27,6 +27,7 @@ describe('buildCampaignWarRoomSummary', () => {
       viewsText: '12.4K',
       revenueText: '$847',
       ctrText: '3.2%',
+      conversions: 10,
     });
 
     expect(summary.verdict).toBe('GREEN_GO');
@@ -35,6 +36,21 @@ describe('buildCampaignWarRoomSummary', () => {
     expect(summary.recommendedTier).toBe('TIER_2_HEYGEN');
     expect(summary.channelWarningLevel).toBe('NONE');
     expect(summary.score).toBeGreaterThanOrEqual(75);
+  });
+
+  it('does not treat total revenue as single-order commission when conversions and commissionUsd are absent', () => {
+    const summary = buildCampaignWarRoomSummary({
+      campaignId: 'camp_yt_no_conv',
+      title: 'Best AI Video Tool Review',
+      channel: 'Faceless YouTube',
+      channels: ['youtube'],
+      viewsText: '12.4K',
+      revenueText: '$847',
+      ctrText: '3.2%',
+    });
+
+    expect(summary.verdict).not.toBe('GREEN_GO');
+    expect(summary.breakEvenViews).toBeNull();
   });
 
   it('flags RED channel warning for low-commission cold FYP TikTok campaign and prevents GREEN_GO', () => {
@@ -55,7 +71,7 @@ describe('buildCampaignWarRoomSummary', () => {
     expect(summary.breakEvenViews).not.toBeNull();
   });
 
-  it('returns RED_VETO with null breakEvenViews and TIER_0_SCOUT when draft has no real revenue data', () => {
+  it('returns INSUFFICIENT_DATA with null breakEvenViews and TIER_0_SCOUT when draft has no real revenue data', () => {
     const summary = buildCampaignWarRoomSummary({
       campaignId: 'camp_draft_1',
       title: 'Daily Stoicism',
@@ -66,7 +82,7 @@ describe('buildCampaignWarRoomSummary', () => {
       ctrText: '-',
     });
 
-    expect(summary.verdict).toBe('RED_VETO');
+    expect(summary.verdict).toBe('INSUFFICIENT_DATA');
     expect(summary.breakEvenViews).toBeNull();
     expect(summary.recommendedTier).toBe('TIER_0_SCOUT');
     expect(summary.channelWarningLevel).toBe('RED');

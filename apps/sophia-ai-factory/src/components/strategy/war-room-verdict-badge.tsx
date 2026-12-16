@@ -1,6 +1,7 @@
 import React from 'react';
+import type { WarRoomVerdict } from '@/seed/strategy/mieu-toan-types';
 
-export type WarRoomVerdict = 'GREEN_GO' | 'YELLOW_PROBE_ONLY' | 'RED_VETO';
+export type { WarRoomVerdict };
 export type WarRoomLocale = 'vi' | 'en';
 
 export interface WarRoomVerdictBadgeProps {
@@ -42,6 +43,15 @@ const VERDICT_CONFIG: Record<WarRoomVerdict, VerdictVisualConfig> = {
     label: {
       vi: 'Tạm dừng — chưa có lãi',
       en: 'Pause — not profitable',
+    },
+  },
+  INSUFFICIENT_DATA: {
+    pillClass:
+      'bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/25',
+    dotClass: 'bg-slate-500 dark:bg-slate-400',
+    label: {
+      vi: 'Chưa đủ dữ liệu',
+      en: 'Insufficient data',
     },
   },
 };

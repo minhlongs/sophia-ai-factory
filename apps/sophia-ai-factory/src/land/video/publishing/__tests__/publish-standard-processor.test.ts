@@ -384,6 +384,93 @@ describe('processStandardProvider (3-phase durable steps)', () => {
     });
   });
 
+  it('propagates draft_pending_manual and downgradeWarning without collapsing to live or failed', async () => {
+    mockUploadToProvider.mockResolvedValueOnce({
+      externalPostId: 'tt_inbox_1',
+      shouldRetry: false,
+      publishMode: 'inbox_draft',
+      effectivePrivacyLevel: 'INBOX_DRAFT',
+      downgradeWarning: 'Delivered to TikTok Creator Inbox as draft.',
+    });
+    mockPollStatusUntilFinal.mockResolvedValueOnce('draft_pending_manual');
+    const { db } = makeDb();
+    const { step } = makeStep();
+
+    const result = await processStandardProvider({
+      db,
+      jobId: 'job_tt_draft',
+      job: makeJob({ id: 'job_tt_draft', provider: 'tiktok' }),
+      tenantId: 'tenant_1',
+      userId: 'user_1',
+      step,
+      now: 2000,
+      videoUrl: 'https://cdn.example.com/v.mp4',
+      scheduleRetry,
+    });
+
+    expect(mockPollStatusUntilFinal).toHaveBeenCalledWith(
+      expect.objectContaining({
+        externalPostId: 'tt_inbox_1',
+        uploadMeta: expect.objectContaining({
+          publishMode: 'inbox_draft',
+          effectivePrivacyLevel: 'INBOX_DRAFT',
+        }),
+      }),
+    );
+    expect(mockFinalizePublishResult).toHaveBeenCalledWith(
+      expect.objectContaining({
+        finalStatus: 'draft_pending_manual',
+        downgradeWarning: 'Delivered to TikTok Creator Inbox as draft.',
+      }),
+    );
+    expect(result).toEqual({
+      skipped: false,
+      jobId: 'job_tt_draft',
+      status: 'draft_pending_manual',
+      externalPostId: 'tt_inbox_1',
+      provider: 'youtube',
+    });
+  });
+
+  it('propagates live_private and downgradeWarning without collapsing to live or failed', async () => {
+    mockUploadToProvider.mockResolvedValueOnce({
+      externalPostId: 'tt_priv_1',
+      shouldRetry: false,
+      publishMode: 'direct',
+      effectivePrivacyLevel: 'SELF_ONLY',
+      downgradeWarning: 'TikTok post published with SELF_ONLY privacy.',
+    });
+    mockPollStatusUntilFinal.mockResolvedValueOnce('live_private');
+    const { db } = makeDb();
+    const { step } = makeStep();
+
+    const result = await processStandardProvider({
+      db,
+      jobId: 'job_tt_priv',
+      job: makeJob({ id: 'job_tt_priv', provider: 'tiktok' }),
+      tenantId: 'tenant_1',
+      userId: 'user_1',
+      step,
+      now: 2000,
+      videoUrl: 'https://cdn.example.com/v.mp4',
+      scheduleRetry,
+    });
+
+    expect(mockFinalizePublishResult).toHaveBeenCalledWith(
+      expect.objectContaining({
+        finalStatus: 'live_private',
+        downgradeWarning: 'TikTok post published with SELF_ONLY privacy.',
+      }),
+    );
+    expect(result).toEqual({
+      skipped: false,
+      jobId: 'job_tt_priv',
+      status: 'live_private',
+      externalPostId: 'tt_priv_1',
+      provider: 'youtube',
+    });
+  });
+
   it('publishes via BYOK social_relay when native OAuth channel is absent (skips native polling)', async () => {
     mockFetchChannel.mockRejectedValueOnce(new Error('[publishExecute] Channel not found: ch_1'));
     mockTryDispatchViaSocialRelay.mockResolvedValueOnce({

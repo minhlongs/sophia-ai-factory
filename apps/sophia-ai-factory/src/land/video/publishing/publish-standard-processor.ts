@@ -32,7 +32,16 @@ export interface ProcessStandardProviderArgs {
 }
 
 type DispatchStepOutcome =
-  | { kind: 'dispatched'; externalPostId: string; provider: string; viaRelay?: boolean; relayPostUrl?: string }
+  | {
+      kind: 'dispatched';
+      externalPostId: string;
+      provider: string;
+      viaRelay?: boolean;
+      relayPostUrl?: string;
+      publishMode?: 'direct' | 'inbox_draft';
+      effectivePrivacyLevel?: string;
+      downgradeWarning?: string;
+    }
   | { kind: 'reconciliation_required'; error?: string }
   | { kind: 'retry'; delayMs?: number; error?: string }
   | { kind: 'deferred'; reason: string }
@@ -187,7 +196,16 @@ export async function processStandardProvider(args: ProcessStandardProviderArgs)
     }
 
     await persistProcessingPostId(db, jobId, uploadResult.externalPostId);
-    return { kind: 'dispatched', externalPostId: uploadResult.externalPostId, provider: channel.provider };
+    return {
+      kind: 'dispatched',
+      externalPostId: uploadResult.externalPostId,
+      provider: channel.provider,
+      ...(uploadResult.publishMode ? { publishMode: uploadResult.publishMode } : {}),
+      ...(uploadResult.effectivePrivacyLevel
+        ? { effectivePrivacyLevel: uploadResult.effectivePrivacyLevel }
+        : {}),
+      ...(uploadResult.downgradeWarning ? { downgradeWarning: uploadResult.downgradeWarning } : {}),
+    };
   })) as DispatchStepOutcome;
 
   if (dispatch.kind === 'deferred') {
@@ -211,6 +229,20 @@ export async function processStandardProvider(args: ProcessStandardProviderArgs)
     return { skipped: false, jobId, status: 'failed', externalPostId: '', provider: '', error: dispatch.error };
   }
 
+  const uploadMeta =
+    dispatch.publishMode || dispatch.effectivePrivacyLevel || dispatch.downgradeWarning
+      ? {
+          publishMode: dispatch.publishMode,
+          effectivePrivacyLevel: dispatch.effectivePrivacyLevel as
+            | 'PUBLIC_TO_EVERYONE'
+            | 'MUTUAL_FOLLOW_FRIENDS'
+            | 'SELF_ONLY'
+            | 'INBOX_DRAFT'
+            | undefined,
+          downgradeWarning: dispatch.downgradeWarning,
+        }
+      : undefined;
+
   // Phase 2: Durable polling (skipped for BYOK Social Relay since relay has no native OAuth channel to poll)
   const finalStatus = dispatch.viaRelay
     ? ('live' as const)
@@ -220,6 +252,7 @@ export async function processStandardProvider(args: ProcessStandardProviderArgs)
         provider: dispatch.provider,
         channelId: job.channel_id,
         externalPostId: dispatch.externalPostId,
+        ...(uploadMeta ? { uploadMeta } : {}),
       });
 
   // Phase 3: Durable finalization
@@ -235,10 +268,22 @@ export async function processStandardProvider(args: ProcessStandardProviderArgs)
     eventId,
     executionToken,
     ...(dispatch.relayPostUrl ? { postUrlOverride: dispatch.relayPostUrl } : {}),
+    ...(dispatch.downgradeWarning ? { downgradeWarning: dispatch.downgradeWarning } : {}),
   });
 
-  if (finalStatus === 'live') {
-    return { skipped: false, jobId, status: 'live', externalPostId: dispatch.externalPostId, provider: dispatch.provider };
+  if (
+    finalStatus === 'live' ||
+    finalStatus === 'draft_pending_manual' ||
+    finalStatus === 'live_private'
+  ) {
+    // Narrow cast satisfies external ClaimResult union while preserving the honest runtime status.
+    return {
+      skipped: false,
+      jobId,
+      status: finalStatus as 'live',
+      externalPostId: dispatch.externalPostId,
+      provider: dispatch.provider,
+    };
   }
   return { skipped: false, jobId, status: 'failed', externalPostId: '', provider: '' };
 }

@@ -6,7 +6,7 @@ export type ChannelProvider = 'tiktok' | 'youtube' | 'instagram' | 'pinterest' |
 /** Platform subset for publishing integrations (Youtube, TikTok, Instagram) */
 export type Platform = 'youtube' | 'tiktok' | 'instagram';
 
-export type PublishStatus = 'scheduled' | 'uploading' | 'processing' | 'live' | 'failed'; /** Channel status — 'expired' consistently (not 'suspended') */ export type ChannelStatus = 'active' | 'disconnected' | 'expired'; export type VideoPrivacyStatus = 'public' | 'unlisted' | 'private'; export interface PublishMeta {
+export type PublishStatus = 'scheduled' | 'uploading' | 'processing' | 'live' | 'draft_pending_manual' | 'live_private' | 'failed'; /** Channel status — 'expired' consistently (not 'suspended') */ export type ChannelStatus = 'active' | 'disconnected' | 'expired'; export type VideoPrivacyStatus = 'public' | 'unlisted' | 'private'; export interface PublishMeta {
   caption: string;
   hashtags: string[];
   title?: string;

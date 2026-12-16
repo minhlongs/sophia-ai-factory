@@ -14,6 +14,7 @@ export interface CampaignMetric {
   views: string;
   revenue: string;
   ctr: string;
+  conversions?: number;
 }
 
 export interface Campaign {

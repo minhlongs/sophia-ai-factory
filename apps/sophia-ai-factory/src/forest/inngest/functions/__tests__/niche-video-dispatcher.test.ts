@@ -21,6 +21,7 @@ type EventData = {
   termsVerified?: boolean;
   approvalHash?: string;
   approvalId?: string;
+  maxRenderCostCents?: number;
   idempotencyKey?: string;
   niche: 'saas_global' | 'crypto_global';
   blueprintId: string;
@@ -38,7 +39,7 @@ type EventData = {
   funnelFriction?: 'LOW' | 'HIGH';
   renderTier?: 'TIER_1_FREE' | 'TIER_2_HEYGEN';
   isMockOffer?: boolean;
-  forceTier2Override?: boolean;
+  hasByokCap?: boolean;
 };
 type InngestHandler = (ctx: {
   event: { data: EventData };
@@ -48,6 +49,13 @@ type InngestHandler = (ctx: {
   state?: string;
   reason?: string;
   detail?: string;
+  mieuToan?: {
+    verdict: string;
+    score: number;
+    breakdown: { phap: number };
+    vetoReasons: readonly string[];
+    maxAllowedTier: string;
+  };
   error?: unknown;
   planId?: string;
   summary?: Record<string, unknown>;
@@ -137,6 +145,10 @@ function saasEvent(overrides: Partial<EventData> = {}): { data: EventData } {
       termsVerified: true,
       approvalId: 'app_1',
       approvalHash: 'hash-v1',
+      maxRenderCostCents: 250,
+      commissionUsd: 40,
+      estimatedVideoCostUsd: 2.5,
+      channelIntent: 'SEARCH_HIGH_INTENT',
       idempotencyKey: 'ws_a:plan_1',
       niche: 'saas_global' as const,
       blueprintId: 'saas_problem_agitation_solution',
@@ -302,6 +314,8 @@ describe('nicheVideoDispatcher Inngest Function (canonical render queue)', () =>
         data: {
           userId: 'usr_agency_3', tenantId: 'ws_a', offerId: 'offer_cex',
           termsVerified: true, approvalId: 'app_1', approvalHash: 'hash-v1',
+          maxRenderCostCents: 250, commissionUsd: 40, estimatedVideoCostUsd: 2.5,
+          channelIntent: 'SEARCH_HIGH_INTENT',
           niche: 'crypto_global', blueprintId: 'crypto_fee_discount_signup_bonus',
           productName: 'Binance', productUrl: 'https://accounts.binance.com/register',
           jurisdiction: 'US', affiliateCode: 'BINANCE20', locale: 'en',
@@ -318,7 +332,7 @@ describe('nicheVideoDispatcher Inngest Function (canonical render queue)', () =>
   });
 
   it('defaults maxRenderCostCents to 250 ($2.50 per video) when omitted', async () => {
-    await getHandler()({ event: saasEvent(), step: mockStep });
+    await getHandler()({ event: saasEvent({ maxRenderCostCents: undefined }), step: mockStep });
     expect(computeApprovalPayloadHash).toHaveBeenCalledWith(
       expect.objectContaining({ maxRenderCostCents: 250 }),
     );
@@ -505,7 +519,56 @@ describe('nicheVideoDispatcher Inngest Function (canonical render queue)', () =>
     expect(generateNicheCampaignVoiceover).not.toHaveBeenCalled();
   });
 
-  it('allows render when Miếu Toán passes GREEN_GO or forceTier2Override is true', async () => {
+  it('fails closed with MIEU_TOAN_PROBE_REQUIRED on TIER_2_HEYGEN when offer economics are missing', async () => {
+    const missingEconomics = await getHandler()({
+      event: saasEvent({
+        idempotencyKey: 'ws_a:mieu_toan_missing_econ_1',
+        commissionUsd: undefined,
+        estimatedVideoCostUsd: undefined,
+        maxRenderCostCents: undefined,
+      }),
+      step: mockStep,
+    });
+    expect(missingEconomics.status).toBe('BLOCKED');
+    expect(missingEconomics.state).toBe('blocked');
+    expect(missingEconomics.reason).toBe('MIEU_TOAN_PROBE_REQUIRED');
+    expect(missingEconomics.mieuToan?.vetoReasons).toContain('MISSING_OFFER_ECONOMICS');
+    expect(missingEconomics.mieuToan?.maxAllowedTier).toBe('TIER_1_FREE');
+    expect(generateNicheCampaignVoiceover).not.toHaveBeenCalled();
+  });
+
+  it('allows TIER_1_FREE probe without offer economics while still vetoing mock offers', async () => {
+    const tier1Probe = await getHandler()({
+      event: saasEvent({
+        idempotencyKey: 'ws_a:mieu_toan_tier1_no_econ_1',
+        commissionUsd: undefined,
+        estimatedVideoCostUsd: undefined,
+        maxRenderCostCents: undefined,
+        renderTier: 'TIER_1_FREE',
+      }),
+      step: mockStep,
+    });
+    expect(tier1Probe.status).toBe('RENDER_QUEUED');
+
+    vi.mocked(generateNicheCampaignVoiceover).mockClear();
+    const tier1Mock = await getHandler()({
+      event: saasEvent({
+        idempotencyKey: 'ws_a:mieu_toan_tier1_mock_1',
+        offerId: 'cb-mock-001',
+        commissionUsd: undefined,
+        estimatedVideoCostUsd: undefined,
+        maxRenderCostCents: undefined,
+        renderTier: 'TIER_1_FREE',
+      }),
+      step: mockStep,
+    });
+    expect(tier1Mock.status).toBe('BLOCKED');
+    expect(tier1Mock.reason).toBe('MIEU_TOAN_ROI_VETO');
+    expect(tier1Mock.mieuToan?.vetoReasons).toContain('MOCK_OFFER_FORBIDDEN');
+    expect(generateNicheCampaignVoiceover).not.toHaveBeenCalled();
+  });
+
+  it('allows render when Miếu Toán passes GREEN_GO and never allows untyped forceTier2Override bypass', async () => {
     const greenGo = await getHandler()({
       event: saasEvent({
         idempotencyKey: 'ws_a:mieu_toan_green_1',
@@ -517,38 +580,61 @@ describe('nicheVideoDispatcher Inngest Function (canonical render queue)', () =>
     });
     expect(greenGo.status).toBe('RENDER_QUEUED');
 
-    const overridden = await getHandler()({
-      event: saasEvent({
-        idempotencyKey: 'ws_a:mieu_toan_override_1',
+    vi.mocked(generateNicheCampaignVoiceover).mockClear();
+    const injectedBypass = {
+      ...saasEvent({
+        idempotencyKey: 'ws_a:mieu_toan_no_bypass_1',
         commissionUsd: 0.3,
         estimatedVideoCostUsd: 2.5,
         channelIntent: 'FEED_COLD_FYP',
-        forceTier2Override: true,
-      }),
+      }).data,
+      forceTier2Override: true,
+    } as EventData;
+    const blocked = await getHandler()({
+      event: { data: injectedBypass },
       step: mockStep,
     });
-    expect(overridden.status).toBe('RENDER_QUEUED');
-  });
-
-  it('NEVER allows forceTier2Override to bypass MOCK_OFFER_FORBIDDEN', async () => {
-    const mockOverride = await getHandler()({
-      event: saasEvent({
-        idempotencyKey: 'ws_a:mieu_toan_mock_override_1',
-        offerId: 'cb-mock-001',
-        commissionUsd: 50,
-        estimatedVideoCostUsd: 2.5,
-        channelIntent: 'SEARCH_HIGH_INTENT',
-        forceTier2Override: true,
-      }),
-      step: mockStep,
-    });
-    expect(mockOverride.status).toBe('BLOCKED');
-    expect(mockOverride.reason).toBe('MIEU_TOAN_ROI_VETO');
+    expect(blocked.status).toBe('BLOCKED');
+    expect(blocked.reason).toBe('MIEU_TOAN_ROI_VETO');
     expect(generateNicheCampaignVoiceover).not.toHaveBeenCalled();
   });
 
-  it('blocks YELLOW_PROBE_ONLY on TIER_2_HEYGEN with MIEU_TOAN_PROBE_REQUIRED unless overridden or TIER_1_FREE', async () => {
-    // Score = 68 (dao=18, thien=12, dia=8, tuong=20, phap=10) -> YELLOW_PROBE_ONLY
+  it('computes hasByokCap from real budget cap instead of hardcoding true', async () => {
+    const withoutCap = await getHandler()({
+      event: saasEvent({
+        idempotencyKey: 'ws_a:mieu_toan_no_cap_1',
+        commissionUsd: 5,
+        estimatedVideoCostUsd: 2.5,
+        maxRenderCostCents: undefined,
+        hasByokCap: undefined,
+        channelIntent: 'PROBLEM_AWARE',
+        funnelFriction: 'HIGH',
+        renderTier: 'TIER_2_HEYGEN',
+      }),
+      step: mockStep,
+    });
+    expect(withoutCap.status).toBe('BLOCKED');
+    expect(withoutCap.reason).toBe('MIEU_TOAN_PROBE_REQUIRED');
+    expect(withoutCap.mieuToan?.breakdown.phap).toBe(0);
+
+    const withCap = await getHandler()({
+      event: saasEvent({
+        idempotencyKey: 'ws_a:mieu_toan_with_cap_1',
+        commissionUsd: 5,
+        estimatedVideoCostUsd: 2.5,
+        maxRenderCostCents: 250,
+        channelIntent: 'PROBLEM_AWARE',
+        funnelFriction: 'HIGH',
+        renderTier: 'TIER_2_HEYGEN',
+      }),
+      step: mockStep,
+    });
+    expect(withCap.status).toBe('BLOCKED');
+    expect(withCap.reason).toBe('MIEU_TOAN_PROBE_REQUIRED');
+    expect(withCap.mieuToan?.breakdown.phap).toBe(10);
+  });
+
+  it('blocks YELLOW_PROBE_ONLY on TIER_2_HEYGEN with MIEU_TOAN_PROBE_REQUIRED and allows TIER_1_FREE', async () => {
     const blocked = await getHandler()({
       event: saasEvent({
         idempotencyKey: 'ws_a:mieu_toan_yellow_1',
@@ -576,19 +662,5 @@ describe('nicheVideoDispatcher Inngest Function (canonical render queue)', () =>
       step: mockStep,
     });
     expect(tier1Allowed.status).toBe('RENDER_QUEUED');
-
-    const forcedTier2 = await getHandler()({
-      event: saasEvent({
-        idempotencyKey: 'ws_a:mieu_toan_yellow_force',
-        commissionUsd: 5,
-        estimatedVideoCostUsd: 2.5,
-        channelIntent: 'PROBLEM_AWARE',
-        funnelFriction: 'HIGH',
-        renderTier: 'TIER_2_HEYGEN',
-        forceTier2Override: true,
-      }),
-      step: mockStep,
-    });
-    expect(forcedTier2.status).toBe('RENDER_QUEUED');
   });
 });

@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
+import { inngest } from '@/seed/inngest/client';
 import {
   processAutonomousScaling,
 } from '../autonomous-campaign-scaling-flow';
+import { dispatchWinningHookCampaign } from '../autonomous-campaign-scaling-helpers';
 import type { CampaignPerformanceMetrics } from '@/tree/affiliate/scaling/auto-campaign-scaler';
 import * as killSwitchStore from '@/tree/affiliate/kill-switch/kill-switch-store';
 
@@ -85,5 +87,49 @@ describe('Autonomous Campaign Scaling Inngest Flow', () => {
     expect(report.scaledCount).toBe(0);
     expect(report.decisions[0].recommendedDailyVideos).toBe(0);
     expect(report.decisions[0].action).toBe('MAINTAIN_STEADY');
+  });
+
+  it('wires offer economics into niche.video.campaign.requested when dispatching a verified scaling winner', async () => {
+    vi.mocked(inngest.send).mockClear();
+    const res = await dispatchWinningHookCampaign(
+      'tenant_test_123',
+      winnerMetrics,
+      {
+        campaignId: winnerMetrics.campaignId,
+        hookName: winnerMetrics.hookName,
+        ctrPercent: 8,
+        cvrPercent: 5,
+        epcCents: 100,
+        recommendedDailyVideos: 4,
+        action: 'SCALE_AGGRESSIVE',
+        reason: 'Strong ROI',
+        contributionCents: 30000,
+        costKnown: true,
+      },
+      {
+        offerId: 'offer_verified_1',
+        operatorUserId: 'usr_op_1',
+        productName: 'FlowCraft AI',
+        productUrl: 'https://flowcraft.ai',
+        niche: 'saas_global',
+        jurisdiction: 'GLOBAL',
+        locale: 'en',
+        approvalId: 'app_1',
+        approvalHash: 'hash_1',
+        termsVerified: true,
+        maxRenderCostCents: 250,
+      },
+    );
+    expect(res.dispatched).toBe(true);
+    expect(inngest.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'niche.video.campaign.requested',
+        data: expect.objectContaining({
+          estimatedVideoCostUsd: 2.5,
+          commissionUsd: 20,
+          channelIntent: 'PROBLEM_AWARE',
+        }),
+      }),
+    );
   });
 });

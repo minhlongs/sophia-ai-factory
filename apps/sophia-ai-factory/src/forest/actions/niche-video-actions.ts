@@ -15,6 +15,7 @@ import {
 } from '@/seed/config/affiliate-budget-defaults';
 import { createServerClient, getD1 } from '@/seed/db/client';
 import { inngest } from '@/seed/inngest/client';
+import type { ChannelIntentType } from '@/seed/strategy/mieu-toan-types';
 import { logger } from '@/seed/utils/logger-utility';
 import { toError } from '@/seed/utils/to-error';
 import { evaluateCumulativePilotBudget } from '@/tree/affiliate/execution/execution-budget-ledger';
@@ -92,15 +93,53 @@ async function resolveDispatchContext(
   return { ok: true, db, tenantId };
 }
 
+function parseCommissionUsdFromTerms(terms?: string | null): number | undefined {
+  if (!terms) return undefined;
+  const match = terms.match(/\$\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*USD/i);
+  const raw = match?.[1] ?? match?.[2];
+  if (!raw) return undefined;
+  const parsed = Number.parseFloat(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
+function deriveChannelIntent(hints: Array<string | null | undefined>): ChannelIntentType {
+  const combined = hints.filter(Boolean).join(' ').toLowerCase();
+  if (/(youtube|yt[_-]|search|seo|review|tutorial|comparison)/.test(combined)) {
+    return 'SEARCH_HIGH_INTENT';
+  }
+  if (/(tiktok|tt[_-]|reels|instagram|ig[_-]|fyp|feed)/.test(combined)) {
+    return 'FEED_COLD_FYP';
+  }
+  return 'PROBLEM_AWARE';
+}
+
+async function lookupFixedOfferCommissionUsd(
+  db: D1Database,
+  tenantId: string,
+  offerId: string,
+): Promise<number | undefined> {
+  try {
+    const row = await db
+      .prepare(`SELECT commission_fixed_usd FROM affiliate_offers WHERE id = ? AND tenant_id IN (?, 'system') LIMIT 1`)
+      .bind(offerId, tenantId)
+      .first<{ commission_fixed_usd?: number | null }>();
+    const fixed = row?.commission_fixed_usd;
+    return typeof fixed === 'number' && Number.isFinite(fixed) && fixed > 0 ? fixed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function resolveOfferForDispatch(
   db: D1Database | null,
   tenantId: string,
   input: ValidatedNicheVideoActionInput,
   planInput: CreateNicheVideoCampaignInput,
-): Promise<{ resolvedOfferId: string | undefined; termsVerified: boolean }> {
+): Promise<{ resolvedOfferId: string | undefined; termsVerified: boolean; commissionUsd: number | undefined }> {
   let resolvedOfferId = input.offerId;
   let termsVerified = false;
-  if (!db) return { resolvedOfferId, termsVerified };
+  let commissionUsd = parseCommissionUsdFromTerms(input.commissionTerms);
+  if (!db) return { resolvedOfferId, termsVerified, commissionUsd };
   try {
     if (input.commissionTerms?.trim()) {
       const upserted = await upsertWorkspaceVerifiedOffer(db, {
@@ -110,19 +149,23 @@ async function resolveOfferForDispatch(
       });
       if (upserted.ok) resolvedOfferId = upserted.value.offerId;
     }
-    if (resolvedOfferId) {
-      const eligibility = await verifyOfferEligibility(db, {
-        tenantId, offerId: resolvedOfferId, productUrl: planInput.productUrl,
-        niche: input.niche, jurisdiction: planInput.jurisdiction,
-      });
-      termsVerified = eligibility.ok;
+    if (!resolvedOfferId) return { resolvedOfferId, termsVerified, commissionUsd };
+    const eligibility = await verifyOfferEligibility(db, {
+      tenantId, offerId: resolvedOfferId, productUrl: planInput.productUrl,
+      niche: input.niche, jurisdiction: planInput.jurisdiction,
+    });
+    termsVerified = eligibility.ok;
+    if (eligibility.ok && commissionUsd === undefined) {
+      commissionUsd =
+        parseCommissionUsdFromTerms(eligibility.value.commissionTerms) ??
+        (await lookupFixedOfferCommissionUsd(db, tenantId, resolvedOfferId));
     }
   } catch (err) {
     logger.warn('dispatchNicheVideoCampaignAction: offer verification unavailable', {
       error: err instanceof Error ? err.message : String(err),
     });
   }
-  return { resolvedOfferId, termsVerified };
+  return { resolvedOfferId, termsVerified, commissionUsd };
 }
 
 export async function previewNicheVideoPlanAction(
@@ -156,8 +199,19 @@ export async function dispatchNicheVideoCampaignAction(
     if (!ctx.ok) return ctx.response;
     const { db, tenantId } = ctx;
 
-    const { resolvedOfferId, termsVerified } = await resolveOfferForDispatch(db, tenantId, input, planInput);
+    const { resolvedOfferId, termsVerified, commissionUsd } = await resolveOfferForDispatch(
+      db,
+      tenantId,
+      input,
+      planInput,
+    );
     const effectiveCampaignId = input.campaignId ?? plan.planId;
+    const estimatedVideoCostUsd = (input.maxRenderCostCents ?? DEFAULT_MAX_RENDER_COST_CENTS) / 100;
+    const channelIntent = deriveChannelIntent([
+      input.targetAccount,
+      planInput.subId,
+      planInput.blueprintId,
+    ]);
     const approvalId = await stagePendingApprovalOnDispatch({
       db, userId: user.id, tenantId, resolvedOfferId, input, planInput, plan,
     });
@@ -168,6 +222,9 @@ export async function dispatchNicheVideoCampaignAction(
         userId: user.id, tenantId, offerId: resolvedOfferId, termsVerified, campaignId: effectiveCampaignId,
         ...(input.targetAccount ? { targetAccount: input.targetAccount } : {}),
         ...(input.maxRenderCostCents !== undefined ? { maxRenderCostCents: input.maxRenderCostCents } : {}),
+        ...(commissionUsd !== undefined ? { commissionUsd } : {}),
+        estimatedVideoCostUsd,
+        channelIntent,
         idempotencyKey: `${tenantId}:${effectiveCampaignId}`,
         niche: planInput.niche, blueprintId: planInput.blueprintId,
         productName: planInput.productName, productUrl: planInput.productUrl,

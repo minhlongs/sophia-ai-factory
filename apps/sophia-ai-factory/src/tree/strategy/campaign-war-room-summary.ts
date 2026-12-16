@@ -83,27 +83,38 @@ function resolveTargetChannelStrategy(
   return hasYouTube ? 'SEARCH_HIGH_INTENT' : 'FEED_COLD_FYP';
 }
 
+function resolveObservedCommissionUsd(
+  input: CampaignWarRoomInput,
+  parsedRevenueUsd: number,
+): { hasExplicitCommission: boolean; commissionUsd: number } {
+  const hasExplicitCommission =
+    typeof input.commissionUsd === 'number' &&
+    Number.isFinite(input.commissionUsd) &&
+    input.commissionUsd > 0;
+  if (hasExplicitCommission) {
+    return { hasExplicitCommission: true, commissionUsd: input.commissionUsd as number };
+  }
+  const hasObservedConversions =
+    typeof input.conversions === 'number' &&
+    Number.isFinite(input.conversions) &&
+    input.conversions > 0;
+  const inferred =
+    parsedRevenueUsd > 0 && hasObservedConversions
+      ? parsedRevenueUsd / (input.conversions as number)
+      : 0;
+  return { hasExplicitCommission: false, commissionUsd: inferred };
+}
+
 export function buildCampaignWarRoomSummary(
   input: CampaignWarRoomInput,
 ): CampaignWarRoomSummary {
   const parsedViews = parseCompactMetric(input.viewsText) ?? 0;
   const parsedRevenueUsd = parseCompactMetric(input.revenueText) ?? 0;
   const parsedCtr = parseCtrDecimal(input.ctrText);
-
-  const inferredCommissionUsd =
-    parsedRevenueUsd > 0 &&
-    typeof input.conversions === 'number' &&
-    Number.isFinite(input.conversions) &&
-    input.conversions > 0
-      ? parsedRevenueUsd / input.conversions
-      : parsedRevenueUsd;
-
-  const commissionUsd =
-    typeof input.commissionUsd === 'number' &&
-    Number.isFinite(input.commissionUsd) &&
-    input.commissionUsd > 0
-      ? input.commissionUsd
-      : inferredCommissionUsd;
+  const { hasExplicitCommission, commissionUsd } = resolveObservedCommissionUsd(
+    input,
+    parsedRevenueUsd,
+  );
 
   const estimatedVideoCostUsd =
     typeof input.estimatedVideoCostUsd === 'number' &&
@@ -113,6 +124,22 @@ export function buildCampaignWarRoomSummary(
       : DEFAULT_TIER_2_VIDEO_COST_USD;
 
   const targetStrategy = resolveTargetChannelStrategy(input.channel, input.channels);
+
+  const channelDecision = routeChannelStrategy({
+    targetStrategy,
+    commissionUsd,
+    productName: input.title,
+  });
+
+  if (!hasExplicitCommission && commissionUsd <= 0) {
+    return {
+      verdict: 'INSUFFICIENT_DATA',
+      breakEvenViews: null,
+      recommendedTier: 'TIER_0_SCOUT',
+      channelWarningLevel: channelDecision.warningLevel,
+      score: 0,
+    };
+  }
 
   const mieuToan = evaluateMieuToan({
     offerId: input.campaignId,
@@ -134,12 +161,6 @@ export function buildCampaignWarRoomSummary(
     conversions,
     estimatedEpmvUsd: Number.isFinite(mieuToan.metrics.epmv) ? mieuToan.metrics.epmv : 0,
     tier2VideoCostUsd: estimatedVideoCostUsd,
-  });
-
-  const channelDecision = routeChannelStrategy({
-    targetStrategy,
-    commissionUsd,
-    productName: input.title,
   });
 
   const verdict: WarRoomVerdict =

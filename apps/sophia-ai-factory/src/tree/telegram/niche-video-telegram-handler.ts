@@ -72,6 +72,9 @@ export async function handleNicheVideoTelegramCommand(
         affiliateCode: 'SOPHIA_VIP',
         subId: `tg_${chatId}`,
         locale: 'vi',
+        estimatedVideoCostUsd: 0.1,
+        channelIntent: 'PROBLEM_AWARE',
+        renderTier: 'TIER_1_FREE',
       },
     });
 

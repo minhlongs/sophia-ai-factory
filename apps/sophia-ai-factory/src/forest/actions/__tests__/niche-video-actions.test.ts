@@ -143,6 +143,8 @@ describe('Niche Video Server Actions', () => {
             niche: 'crypto_global',
             blueprintId: 'crypto_fee_discount_signup_bonus',
             productName: 'Binance',
+            estimatedVideoCostUsd: 2.5,
+            channelIntent: 'FEED_COLD_FYP',
           }),
         }),
       );
