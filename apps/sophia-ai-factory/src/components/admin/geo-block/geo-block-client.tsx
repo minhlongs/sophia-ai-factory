@@ -13,6 +13,10 @@ import { GeoBlockControls } from './geo-block-controls';
 import { GeoBlockAddForm } from './geo-block-add-form';
 import { GeoBlockAllowlistTable } from './geo-block-allowlist-table';
 import { GeoBlockPassesPanel } from './geo-block-passes-panel';
+import {
+  AdminStepUpDialog,
+  isStepUpRequiredResponse,
+} from '@/components/admin/admin-step-up-dialog';
 
 interface GeoBlockClientProps {
   locale: GeoBlockLocale;
@@ -20,12 +24,30 @@ interface GeoBlockClientProps {
 
 type AsyncStatus = 'idle' | 'loading' | 'success' | 'error';
 
+function GeoBlockFeedbackBanner({ status, feedback }: { status: AsyncStatus; feedback: string }) {
+  const toneClass =
+    status === 'error'
+      ? 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300'
+      : status === 'success'
+        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+        : 'border-indigo-500/40 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300';
+  return (
+    <div
+      role={status === 'error' ? 'alert' : 'status'}
+      className={`rounded-xl border px-4 py-3 text-sm ${toneClass}`}
+    >
+      {feedback}
+    </div>
+  );
+}
+
 export function GeoBlockClient({ locale }: GeoBlockClientProps) {
   const copy = GEO_BLOCK_COPY[locale];
   const [state, setState] = useState<GeoBlockApiState | null>(null);
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [status, setStatus] = useState<AsyncStatus>('idle');
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<(() => Promise<void>) | null>(null);
 
   const fetchState = useCallback(async () => {
     setLoadingInitial(true);
@@ -77,10 +99,16 @@ export function GeoBlockClient({ locale }: GeoBlockClientProps) {
         message?: string;
         detail?: string;
         error?: string;
+        reason?: string;
       };
       if (!res.ok) {
         setStatus('error');
         setFeedback(data.message || data.detail || data.error || copy.saveError);
+        if (isStepUpRequiredResponse(res.status, data)) {
+          setPendingAction(
+            () => () => persistUpdate(nextEnabled, nextAllowlist, nextBlockAffiliate, autoWhitelistCurrentIp),
+          );
+        }
         return;
       }
       setState((prev) => ({
@@ -153,20 +181,7 @@ export function GeoBlockClient({ locale }: GeoBlockClientProps) {
         <p className="text-sm text-slate-600 dark:text-slate-400">{copy.subtitle}</p>
       </header>
 
-      {feedback && (
-        <div
-          role={status === 'error' ? 'alert' : 'status'}
-          className={`rounded-xl border px-4 py-3 text-sm ${
-            status === 'error'
-              ? 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300'
-              : status === 'success'
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                : 'border-indigo-500/40 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300'
-          }`}
-        >
-          {feedback}
-        </div>
-      )}
+      {feedback && <GeoBlockFeedbackBanner status={status} feedback={feedback} />}
 
       {state && (
         <>
@@ -202,9 +217,21 @@ export function GeoBlockClient({ locale }: GeoBlockClientProps) {
             onPassesChange={(nextPasses) =>
               setState((prev) => (prev ? { ...prev, passes: nextPasses } : prev))
             }
+            onRequireStepUp={(retry) => setPendingAction(() => retry)}
           />
         </>
       )}
+
+      <AdminStepUpDialog
+        open={pendingAction !== null}
+        locale={locale}
+        onClose={() => setPendingAction(null)}
+        onVerified={async () => {
+          const retry = pendingAction;
+          setPendingAction(null);
+          if (retry) await retry();
+        }}
+      />
     </div>
   );
 }

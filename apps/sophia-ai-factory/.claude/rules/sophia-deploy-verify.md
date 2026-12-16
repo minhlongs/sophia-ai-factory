@@ -12,7 +12,8 @@
 ## Mandatory Post-Deploy Verify Sequence
 
 ```bash
-PROD_URL="https://sophia-ai-factory.agencyos-openclaw.workers.dev"
+# Canonical Worker URL (custom domain: https://aff.mekongmind.com)
+PROD_URL="https://sophia-ai-factory.minhlong-rice.workers.dev"
 
 # 1. Confirm GitHub Actions deploy.yml succeeded
 gh run watch || gh run list --workflow=deploy.yml

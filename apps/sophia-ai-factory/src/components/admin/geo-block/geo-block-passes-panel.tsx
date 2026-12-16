@@ -2,12 +2,14 @@
 
 import React, { useState } from 'react';
 import { getCsrfHeaders } from '@/seed/security/use-csrf-token';
+import { isStepUpRequiredResponse } from '@/components/admin/admin-step-up-dialog';
 import type { GeoBlockCopy, GeoBlockPass } from './geo-block-copy';
 
 interface GeoBlockPassesPanelProps {
   passes: GeoBlockPass[];
   copy: GeoBlockCopy;
   onPassesChange: (passes: GeoBlockPass[]) => void;
+  onRequireStepUp?: (retry: () => Promise<void>) => void;
 }
 
 type PanelStatus = 'idle' | 'loading' | 'success' | 'error';
@@ -112,6 +114,7 @@ export function GeoBlockPassesPanel({
   passes,
   copy,
   onPassesChange,
+  onRequireStepUp,
 }: GeoBlockPassesPanelProps) {
   const [label, setLabel] = useState('');
   const [expiryValue, setExpiryValue] = useState<string>('30');
@@ -122,16 +125,11 @@ export function GeoBlockPassesPanel({
 
   const busy = status === 'loading';
 
-  const handleCreate = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const trimmed = label.trim();
-    if (!trimmed) return;
-
+  const submitCreate = async (trimmed: string, expiryDays: number | null) => {
     setStatus('loading');
     setFeedback(copy.creatingPassLabel);
     setCopied(false);
 
-    const expiryDays = expiryValue === 'never' ? null : Number(expiryValue);
     try {
       const res = await fetch('/api/admin/geo-block/passes', {
         method: 'POST',
@@ -142,11 +140,16 @@ export function GeoBlockPassesPanel({
         pass?: GeoBlockPass;
         redeemUrl?: string;
         message?: string;
+        detail?: string;
         error?: string;
+        reason?: string;
       };
       if (!res.ok || !data.pass || !data.redeemUrl) {
         setStatus('error');
-        setFeedback(data.message || data.error || copy.passCreateError);
+        setFeedback(data.message || data.detail || data.error || copy.passCreateError);
+        if (!res.ok && onRequireStepUp && isStepUpRequiredResponse(res.status, data)) {
+          onRequireStepUp(() => submitCreate(trimmed, expiryDays));
+        }
         return;
       }
       setLabel('');
@@ -158,6 +161,14 @@ export function GeoBlockPassesPanel({
       setStatus('error');
       setFeedback(copy.passCreateError);
     }
+  };
+
+  const handleCreate = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = label.trim();
+    if (!trimmed) return;
+    const expiryDays = expiryValue === 'never' ? null : Number(expiryValue);
+    void submitCreate(trimmed, expiryDays);
   };
 
   const handleCopy = async () => {
@@ -184,11 +195,16 @@ export function GeoBlockPassesPanel({
       const data = (await res.json()) as {
         passes?: GeoBlockPass[];
         message?: string;
+        detail?: string;
         error?: string;
+        reason?: string;
       };
       if (!res.ok || !Array.isArray(data.passes)) {
         setStatus('error');
-        setFeedback(data.message || data.error || copy.passRevokeError);
+        setFeedback(data.message || data.detail || data.error || copy.passRevokeError);
+        if (!res.ok && onRequireStepUp && isStepUpRequiredResponse(res.status, data)) {
+          onRequireStepUp(() => handleRevoke(passId));
+        }
         return;
       }
       onPassesChange(data.passes);

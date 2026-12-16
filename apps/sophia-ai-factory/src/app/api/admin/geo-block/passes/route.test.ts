@@ -3,14 +3,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { POST, DELETE } from './route';
 
 const mocks = vi.hoisted(() => ({
-  requireAdmin: vi.fn(),
+  requireAdminWithRecentAuth: vi.fn(),
   getVnGeoBlockConfig: vi.fn(),
   saveVnGeoBlockPasses: vi.fn(),
-  getDefaultPublicOrigin: vi.fn(() => 'https://sophia-ai-factory.agencyos-openclaw.workers.dev'),
+  getDefaultPublicOrigin: vi.fn(() => 'https://sophia-ai-factory.minhlong-rice.workers.dev'),
 }));
 
 vi.mock('@/seed/auth/require-admin', () => ({
-  requireAdmin: mocks.requireAdmin,
+  requireAdminWithRecentAuth: mocks.requireAdminWithRecentAuth,
 }));
 
 vi.mock('@/seed/domain', () => ({
@@ -43,7 +43,7 @@ describe('/api/admin/geo-block/passes', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.BETTER_AUTH_SECRET = 'admin-passes-test-secret-32-bytes';
-    mocks.requireAdmin.mockResolvedValue({ user: { id: 'admin-otp-1' } });
+    mocks.requireAdminWithRecentAuth.mockResolvedValue({ user: { id: 'admin-otp-1' }, recentAuth: true });
     mocks.getVnGeoBlockConfig.mockResolvedValue({
       enabled: true,
       allowlist: [],
@@ -60,12 +60,18 @@ describe('/api/admin/geo-block/passes', () => {
     else process.env.BETTER_AUTH_SECRET = origSecret;
   });
 
-  it('returns auth error when requireAdmin rejects', async () => {
-    mocks.requireAdmin.mockResolvedValueOnce(
-      NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),
+  it('returns auth error when requireAdminWithRecentAuth rejects POST and DELETE', async () => {
+    mocks.requireAdminWithRecentAuth.mockResolvedValueOnce(
+      NextResponse.json({ error: 'Re-authentication required', reason: 'expired' }, { status: 403 }),
     );
-    const res = await POST(makePostReq({ label: 'Test' }));
-    expect(res.status).toBe(401);
+    const postRes = await POST(makePostReq({ label: 'Test' }));
+    expect(postRes.status).toBe(403);
+
+    mocks.requireAdminWithRecentAuth.mockResolvedValueOnce(
+      NextResponse.json({ error: 'Re-authentication required', reason: 'expired' }, { status: 403 }),
+    );
+    const delRes = await DELETE(makeDeleteReq('pass-1'));
+    expect(delRes.status).toBe(403);
   });
 
   it('POST validates payload with Zod and rejects invalid label or expiryDays', async () => {
@@ -89,7 +95,7 @@ describe('/api/admin/geo-block/passes', () => {
     expect(json.pass.expiresAt).not.toBeNull();
     expect(json.pass.revokedAt).toBeNull();
     expect(json.redeemUrl).toContain(
-      'https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/geo-bypass/redeem?token=',
+      'https://sophia-ai-factory.minhlong-rice.workers.dev/api/geo-bypass/redeem?token=',
     );
     expect(mocks.saveVnGeoBlockPasses).toHaveBeenCalledWith([json.pass], 'admin-otp-1');
   });

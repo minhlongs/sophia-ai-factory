@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireAdmin } from '@/seed/auth/require-admin';
+import { requireAdmin, requireAdminWithRecentAuth } from '@/seed/auth/require-admin';
 import {
   getVnGeoBlockConfig,
   parseSeedAllowlist,
@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  const auth = await requireAdmin(request);
+  const auth = await requireAdminWithRecentAuth(request);
   if (auth instanceof Response) return auth;
 
   let body: z.infer<typeof putGeoBlockSchema>;

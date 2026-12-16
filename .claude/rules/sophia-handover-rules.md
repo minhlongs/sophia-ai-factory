@@ -8,7 +8,7 @@
 ## Protected Flows (DO NOT BREAK)
 1. **Setup Wizard** — BYOK API key onboarding (OpenRouter, ElevenLabs, D-ID, HeyGen).
 2. **Telegram Bot (`@Sophia_Bbot`)** — primary customer interface (`/campaign`, `/status`, `/results`); breaking webhook auth silently disables commands with no alerting.
-3. **Payment Flow** — NOWPayments IPN webhook → tier activation. Polar.sh and PayPal are **banned** (Polar rejected this product category).
+3. **Payment Flow & Geo Policy** — **NOWPayments (USDT)** is the primary and sole active checkout provider (IPN webhook → tier activation). **Vietnam IP geo-block** is active by default (with revocable HMAC-signed bypass passes for authorized access). **PayOS** is retained only for legacy IPN webhook reconciliation (disabled for new checkouts). Polar.sh and PayPal remain **banned** (Polar rejected this product category).
 
 ## Change Rules
 - Keep customer-facing docs bilingual (VN+EN) and UI responsive.

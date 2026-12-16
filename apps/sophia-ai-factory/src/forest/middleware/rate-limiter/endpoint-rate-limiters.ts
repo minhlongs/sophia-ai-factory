@@ -35,7 +35,7 @@ export function getClientIdentifier(request: Request): string {
 const AUTH_ENDPOINT_PATTERNS = [
   '/api/auth/login',
   '/api/auth/mfa/challenge',
-  '/api/auth/admin/challenge',
+  '/api/auth/admin-challenge',
   '/api/auth/sign-up/email',
 ];
 
