@@ -35,6 +35,14 @@ export interface ApprovalDispatchContext {
   subId?: string | null;
   vanityCoupon?: string | null;
   locale?: 'en' | 'vi';
+  /** Creator-declared estimated commission in USD for percentage-based offers. */
+  estimatedCommissionUsd?: number;
+  /** Creator-declared product price in USD used with percentage commission terms. */
+  productPriceUsd?: number;
+  /** Canonical `/api/track/{id}` URL minted at dispatch so approval hash stays deterministic. */
+  trackedUrl?: string;
+  /** YouTube privacy status for publish worker (defaults to 'public' once approved). */
+  privacyStatus?: 'public' | 'unlisted' | 'private';
 }
 
 export interface CreateCampaignApprovalInput {

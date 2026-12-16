@@ -8,6 +8,7 @@
 
 import { NonRetriableError } from 'inngest';
 import type { PublishMeta } from './publisher-interface';
+import { logger } from '@/seed/utils/logger-utility';
 import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
 import { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
 import {
@@ -249,5 +250,15 @@ export async function performResumableYouTubeUpload(
     source.kind === 'r2'
       ? await uploadR2ResumableChunks(validatedUploadUri, source.mediaArgs, source.byteSize, source.contentType)
       : await uploadExternalStream(validatedUploadUri, source);
+
+  const requestedPrivacy = metadata.status.privacyStatus;
+  const returnedPrivacy = result.status?.privacyStatus;
+  if (returnedPrivacy && requestedPrivacy && returnedPrivacy !== requestedPrivacy) {
+    logger.warn('YouTube upload privacyStatus downgraded by YouTube API (check GCP OAuth audit status)', {
+      videoId: result.id,
+      requestedPrivacy,
+      returnedPrivacy,
+    });
+  }
   return result.id;
 }

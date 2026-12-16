@@ -8,6 +8,25 @@ import { createServerClient } from '@/seed/db/client';
 import type { PostbackPayload } from './types';
 import { generateShortId, hashIp, getTenantSecret } from './crypto-id';
 
+const PREVIEW_OR_CRAWLER_UA_RE =
+  /(bot|crawler|spider|slurp|facebookexternalhit|facebot|twitterbot|telegrambot|discordbot|slackbot|whatsapp|linkedinbot|embedly|quora link preview|pinterest|google-inspectiontool|mediapartners-google|apis-google|headlesschrome|lighthouse)/i;
+
+function assertSafeRedirectUrl(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    // Fall through to throw below.
+  }
+  throw new Error('Invalid destination URL');
+}
+
+export function isPreviewOrCrawlerBot(userAgent: string): boolean {
+  return Boolean(userAgent) && PREVIEW_OR_CRAWLER_UA_RE.test(userAgent);
+}
+
 /**
  * Record a click on a tracking link.
  * Extracts metadata from the incoming request.
@@ -32,6 +51,8 @@ export async function recordClick(
 
   if (!row.active) throw new Error('Link inactive');
 
+  const safeDestination = assertSafeRedirectUrl(row.destination_url);
+
   // Extract request metadata
   const headers = request.headers as unknown as { get(name: string): string | null };
   const rawIp =
@@ -41,6 +62,11 @@ export async function recordClick(
   const country = headers.get('cf-ipcountry') ?? '';
   const userAgent = headers.get('user-agent') ?? '';
   const referrer = headers.get('referer') ?? '';
+
+  // Allow link previews/crawlers to resolve the destination without polluting click metrics.
+  if (isPreviewOrCrawlerBot(userAgent)) {
+    return safeDestination;
+  }
 
   const ipHash = rawIp
     ? await hashIp(rawIp, getTenantSecret(row.tenant_id))
@@ -59,7 +85,7 @@ export async function recordClick(
     country: country.slice(0, 10),
   });
 
-  return row.destination_url;
+  return safeDestination;
 }
 
 /**

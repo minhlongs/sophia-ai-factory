@@ -43,6 +43,7 @@ export function createNicheVideoCampaignPlan(
     subId,
     vanityCoupon,
     locale = 'en',
+    trackedUrlOverride,
   } = input;
 
   const compliance = evaluateJurisdictionCompliance(niche, jurisdiction);
@@ -89,12 +90,26 @@ export function createNicheVideoCampaignPlan(
     locale,
   });
 
-  const trackedUrl = buildNetworkTrackedUrl({
-    targetUrl: productUrl,
-    affiliateCode,
-    subId,
-    vanityCoupon,
-  });
+  const safeOverride = (() => {
+    if (!trackedUrlOverride) return null;
+    try {
+      const parsed = new URL(trackedUrlOverride);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+        ? parsed.toString()
+        : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const trackedUrl =
+    safeOverride ??
+    buildNetworkTrackedUrl({
+      targetUrl: productUrl,
+      affiliateCode,
+      subId,
+      vanityCoupon,
+    });
 
   const isCrypto = niche === 'crypto_global';
   const caption = formatComplianceCaption(

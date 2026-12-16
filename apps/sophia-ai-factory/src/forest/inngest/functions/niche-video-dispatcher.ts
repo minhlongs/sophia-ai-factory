@@ -189,6 +189,55 @@ function recordStopLossD1FailOpen(params: {
   });
 }
 
+async function countCampaignClicksForStopLoss(
+  db: D1Database,
+  params: { tenantId: string; userId: string; campaignId: string },
+): Promise<number | null> {
+  let total = 0;
+  let anySucceeded = false;
+
+  const queries: Array<{ label: string; run: () => Promise<StopLossClickCountRow | null> }> = [
+    {
+      label: 'affiliate_clicks',
+      run: () =>
+        db
+          .prepare(`SELECT COUNT(*) AS click_count FROM affiliate_clicks WHERE user_id IN (?, ?) AND campaign_id = ?`)
+          .bind(params.userId, params.tenantId, params.campaignId)
+          .first<StopLossClickCountRow>(),
+    },
+    {
+      label: 'tracking_clicks',
+      run: () =>
+        db
+          .prepare(
+            `SELECT COUNT(*) AS click_count
+             FROM tracking_clicks tc
+             INNER JOIN tracking_links tl ON tl.id = tc.link_id
+             WHERE tl.tenant_id = ? AND tl.campaign_id = ?`,
+          )
+          .bind(params.tenantId, params.campaignId)
+          .first<StopLossClickCountRow>(),
+    },
+  ];
+
+  for (const query of queries) {
+    try {
+      const row = await query.run();
+      total += Math.max(0, Number(row?.click_count ?? 0));
+      anySucceeded = true;
+    } catch (err) {
+      recordStopLossD1FailOpen({
+        tenantId: params.tenantId,
+        campaignId: params.campaignId,
+        phase: 'clicks_lookup',
+        errorMessage: `${query.label}: ${err instanceof Error ? err.message : String(err)}`,
+      });
+    }
+  }
+
+  return anySucceeded ? total : null;
+}
+
 async function evaluateCuuBienStopLossForCampaign(params: {
   tenantId: string;
   userId: string;
@@ -228,25 +277,7 @@ async function evaluateCuuBienStopLossForCampaign(params: {
       return null;
     }
 
-    let clickCount: number | null = null;
-    try {
-      const clickRow = await db
-        .prepare(
-          `SELECT COUNT(*) AS click_count
-           FROM affiliate_clicks
-           WHERE user_id IN (?, ?) AND campaign_id = ?`,
-        )
-        .bind(params.userId, params.tenantId, params.campaignId)
-        .first<StopLossClickCountRow>();
-      clickCount = Math.max(0, Number(clickRow?.click_count ?? 0));
-    } catch (clickErr) {
-      recordStopLossD1FailOpen({
-        tenantId: params.tenantId,
-        campaignId: params.campaignId,
-        phase: 'clicks_lookup',
-        errorMessage: clickErr instanceof Error ? clickErr.message : String(clickErr),
-      });
-    }
+    const clickCount = await countCampaignClicksForStopLoss(db, params);
 
     const decision = evaluateStopLoss({
       consecutiveZeroClickVideos: clickCount === 0 ? renderRunCount : 0,
@@ -363,6 +394,7 @@ export const nicheVideoDispatcher = inngest.createFunction(
         jurisdiction: data.jurisdiction, draftMode: data.draftMode,
         affiliateCode: data.affiliateCode, subId: data.subId,
         vanityCoupon: data.vanityCoupon, locale: data.locale,
+        ...(data.trackedUrl ? { trackedUrlOverride: data.trackedUrl } : {}),
       });
       if (!result.ok) {
         logger.warn('nicheVideoDispatcher: campaign plan rejected', {
