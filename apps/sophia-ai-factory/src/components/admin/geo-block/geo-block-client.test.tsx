@@ -121,6 +121,7 @@ describe('GeoBlockClient', () => {
   it('surfaces detail/error from requireAdminWithRecentAuth step-up errors', async () => {
     fetchMock.mockResolvedValueOnce({
       ok: false,
+      status: 401,
       json: async () => ({
         error: 'RECENT_AUTH_REQUIRED',
         detail: 'Please re-authenticate within the last 15 minutes.',
@@ -131,5 +132,73 @@ describe('GeoBlockClient', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Please re-authenticate within the last 15 minutes.');
+  });
+
+  it('opens AdminStepUpDialog on 401 no-challenge, completes email OTP step-up, and auto-retries PUT', async () => {
+    fetchMock
+      // 1. Initial GET
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => INITIAL_STATE,
+      })
+      // 2. First PUT rejected with 401 no-challenge
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        json: async () => ({
+          error: 'Re-authentication required',
+          reason: 'no-challenge',
+          detail: 'Please confirm your password, MFA code, or email OTP to continue.',
+        }),
+      })
+      // 3. POST /api/auth/admin-challenge { action: 'send_otp' }
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, action: 'send_otp', expiresInSeconds: 300 }),
+      })
+      // 4. POST /api/auth/admin-challenge { otpCode: '654321' }
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true }),
+      })
+      // 5. Auto-retried PUT succeeds
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          ...INITIAL_STATE,
+          enabled: true,
+          currentIpAllowed: true,
+        }),
+      });
+
+    render(<GeoBlockClient locale="en" />);
+    expect(await screen.findByText('14.161.99.5')).toBeTruthy();
+
+    fireEvent.click(screen.getAllByRole('switch')[0]);
+
+    // Step-up dialog opens
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send 6-Digit Email Code' }));
+    expect(await screen.findByText(/6-digit verification code was sent/i)).toBeTruthy();
+
+    fireEvent.change(screen.getByPlaceholderText('Enter 6-digit email code'), {
+      target: { value: '654321' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Verify & Continue' }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(5);
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(fetchMock.mock.calls[2][0]).toBe('/api/auth/admin-challenge');
+    expect(JSON.parse(fetchMock.mock.calls[2][1].body as string)).toEqual({ action: 'send_otp' });
+    expect(fetchMock.mock.calls[3][0]).toBe('/api/auth/admin-challenge');
+    expect(JSON.parse(fetchMock.mock.calls[3][1].body as string)).toEqual({ otpCode: '654321' });
+    expect(fetchMock.mock.calls[4][0]).toBe('/api/admin/geo-block');
   });
 });

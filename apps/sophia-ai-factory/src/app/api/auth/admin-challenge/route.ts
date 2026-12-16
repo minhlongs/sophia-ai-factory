@@ -13,7 +13,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
 import { isUserAdmin } from '@/seed/auth/is-user-admin';
-import { mintAdminChallengeToken } from '@/seed/auth/require-admin';
+import { getAdminSecret, mintAdminChallengeToken } from '@/seed/auth/require-admin';
 import { createServerClient } from '@/seed/db/client';
 import {
   CHALLENGE_MAX_AGE_SECONDS,
@@ -84,7 +84,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   const { action, password, mfaCode, otpCode } = parsed.data;
-  const secret = process.env.BETTER_AUTH_SECRET || process.env.JWT_SECRET;
+  const secret = getAdminSecret();
   if (!secret) {
     return NextResponse.json({ error: 'Server misconfiguration' }, { status: 500 });
   }

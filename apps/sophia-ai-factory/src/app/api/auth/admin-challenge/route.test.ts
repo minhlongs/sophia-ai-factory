@@ -55,60 +55,79 @@ vi.mock('@/seed/email/email-sender', () => ({
 const TEST_SECRET = 'admin-challenge-route-test-secret-32-bytes';
 
 function createInMemoryVerificationD1(rows: StoredVerification[]) {
-  return {
-    prepare(sql: string) {
+  const prepare = (sql: string) => ({
+    bind(...params: unknown[]) {
+      const execRun = async () => {
+        if (sql.startsWith('DELETE FROM "verification" WHERE identifier = ?')) {
+          const identifier = String(params[0]);
+          const before = rows.length;
+          for (let i = rows.length - 1; i >= 0; i--) {
+            if (rows[i].identifier === identifier) rows.splice(i, 1);
+          }
+          return { success: true, meta: { changes: before - rows.length } };
+        }
+        if (sql.startsWith('DELETE FROM "verification" WHERE id = ? AND identifier = ?')) {
+          const [id, identifier] = params.map(String);
+          const idx = rows.findIndex((r) => r.id === id && r.identifier === identifier);
+          if (idx === -1) return { success: true, meta: { changes: 0 } };
+          rows.splice(idx, 1);
+          return { success: true, meta: { changes: 1 } };
+        }
+        if (sql.startsWith('DELETE FROM "verification" WHERE id = ?')) {
+          const id = String(params[0]);
+          const idx = rows.findIndex((r) => r.id === id);
+          if (idx === -1) return { success: true, meta: { changes: 0 } };
+          rows.splice(idx, 1);
+          return { success: true, meta: { changes: 1 } };
+        }
+        if (sql.startsWith('UPDATE "verification" SET value = ?, updatedAt = ?')) {
+          const [value, updatedAt, id, identifier] = params.map(String);
+          const target = rows.find((r) => r.id === id && r.identifier === identifier);
+          if (!target) return { success: true, meta: { changes: 0 } };
+          target.value = value;
+          target.updatedAt = updatedAt;
+          return { success: true, meta: { changes: 1 } };
+        }
+        if (sql.startsWith('INSERT INTO "verification"')) {
+          rows.push({
+            id: String(params[0]),
+            identifier: String(params[1]),
+            value: String(params[2]),
+            expiresAt: String(params[3]),
+            createdAt: String(params[4]),
+            updatedAt: String(params[5]),
+          });
+          return { success: true, meta: { changes: 1 } };
+        }
+        throw new Error(`Unexpected SQL: ${sql}`);
+      };
       return {
-        bind(...params: unknown[]) {
-          return {
-            async run() {
-              if (sql.startsWith('DELETE FROM "verification" WHERE identifier = ?')) {
-                const identifier = String(params[0]);
-                const before = rows.length;
-                for (let i = rows.length - 1; i >= 0; i--) {
-                  if (rows[i].identifier === identifier) rows.splice(i, 1);
-                }
-                return { success: true, meta: { changes: before - rows.length } };
-              }
-              if (sql.startsWith('DELETE FROM "verification" WHERE id = ? AND identifier = ?')) {
-                const [id, identifier] = params.map(String);
-                const idx = rows.findIndex((r) => r.id === id && r.identifier === identifier);
-                if (idx === -1) return { success: true, meta: { changes: 0 } };
-                rows.splice(idx, 1);
-                return { success: true, meta: { changes: 1 } };
-              }
-              if (sql.startsWith('DELETE FROM "verification" WHERE id = ?')) {
-                const id = String(params[0]);
-                const idx = rows.findIndex((r) => r.id === id);
-                if (idx === -1) return { success: true, meta: { changes: 0 } };
-                rows.splice(idx, 1);
-                return { success: true, meta: { changes: 1 } };
-              }
-              if (sql.startsWith('INSERT INTO "verification"')) {
-                rows.push({
-                  id: String(params[0]),
-                  identifier: String(params[1]),
-                  value: String(params[2]),
-                  expiresAt: String(params[3]),
-                  createdAt: String(params[4]),
-                  updatedAt: String(params[5]),
-                });
-                return { success: true, meta: { changes: 1 } };
-              }
-              throw new Error(`Unexpected SQL: ${sql}`);
-            },
-            async first<T>() {
-              if (sql.startsWith('SELECT id, value, expiresAt FROM "verification"')) {
-                const identifier = String(params[0]);
-                const matching = rows
-                  .filter((r) => r.identifier === identifier)
-                  .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-                return (matching[0] as T | undefined) ?? null;
-              }
-              throw new Error(`Unexpected SQL: ${sql}`);
-            },
-          };
+        run: execRun,
+        async first<T>() {
+          if (
+            sql.startsWith('SELECT id, value, expiresAt FROM "verification"') ||
+            sql.startsWith('SELECT id, createdAt FROM "verification"')
+          ) {
+            const identifier = String(params[0]);
+            const matching = rows
+              .filter((r) => r.identifier === identifier)
+              .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+            return (matching[0] as T | undefined) ?? null;
+          }
+          throw new Error(`Unexpected SQL: ${sql}`);
         },
       };
+    },
+  });
+
+  return {
+    prepare,
+    async batch(stmts: Array<{ run: () => Promise<unknown> }>) {
+      const results = [];
+      for (const stmt of stmts) {
+        results.push(await stmt.run());
+      }
+      return results;
     },
   };
 }
@@ -146,6 +165,15 @@ describe('POST /api/auth/admin-challenge', () => {
       role: 'admin',
     });
     mocks.isUserAdmin.mockResolvedValue(true);
+    mocks.createServerClient.mockReturnValue({
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            single: async () => ({ data: null, error: null }),
+          }),
+        }),
+      }),
+    });
     mocks.getD1.mockResolvedValue(createInMemoryVerificationD1(verificationRows));
     mocks.sendSeedEmail.mockResolvedValue({ success: true, messageId: 'msg-1' });
   });
@@ -241,17 +269,18 @@ describe('POST /api/auth/admin-challenge', () => {
     expect(otpMatch).not.toBeNull();
     const otpCode = otpMatch![1];
 
-    // Stored value must be hashed, never plaintext OTP
+    // Stored value must be hashed as `${hash}:0`, never plaintext OTP
     expect(verificationRows).toHaveLength(1);
     expect(verificationRows[0].value).not.toContain(otpCode);
-    expect(verificationRows[0].value).toMatch(/^[0-9a-f]{64}$/);
+    expect(verificationRows[0].value).toMatch(/^[0-9a-f]{64}:0$/);
 
-    // Wrong OTP rejected without consuming the challenge
+    // Wrong OTP rejected and increments attempt counter without deleting row yet
     const wrongOtp = otpCode === '000000' ? '999999' : '000000';
     const wrongRes = await POST(makeChallengeRequest({ otpCode: wrongOtp }));
     expect(wrongRes.status).toBe(401);
     expect(await wrongRes.json()).toMatchObject({ reason: 'wrong_otp' });
     expect(verificationRows).toHaveLength(1);
+    expect(verificationRows[0].value).toMatch(/^[0-9a-f]{64}:1$/);
 
     // Valid OTP mints admin_challenge_token cookie and consumes row atomically
     const verifyRes = await POST(makeChallengeRequest({ otpCode }));
@@ -288,11 +317,87 @@ describe('POST /api/auth/admin-challenge', () => {
     expect(verificationRows).toHaveLength(0);
   });
 
-  it('rolls back verification record and returns 503 when email delivery fails', async () => {
+  it('rolls back verification record and returns 503 when email delivery fails or throws', async () => {
     mocks.sendSeedEmail.mockResolvedValueOnce({ success: false, error: 'SMTP down' });
     const res = await POST(makeChallengeRequest({ action: 'send_otp' }));
     expect(res.status).toBe(503);
     expect(await res.json()).toMatchObject({ reason: 'otp_delivery_failed' });
     expect(verificationRows).toHaveLength(0);
+
+    mocks.sendSeedEmail.mockRejectedValueOnce(new Error('Network timeout'));
+    const throwRes = await POST(makeChallengeRequest({ action: 'send_otp' }));
+    expect(throwRes.status).toBe(503);
+    expect(await throwRes.json()).toMatchObject({ reason: 'otp_delivery_failed' });
+    expect(verificationRows).toHaveLength(0);
+  });
+
+  it('enforces 60-second cooldown on send_otp and max 5 failed OTP attempts', async () => {
+    const first = await POST(makeChallengeRequest({ action: 'send_otp' }));
+    expect(first.status).toBe(200);
+
+    const second = await POST(makeChallengeRequest({ action: 'send_otp' }));
+    expect(second.status).toBe(429);
+    expect(await second.json()).toMatchObject({ reason: 'otp_cooldown' });
+
+    const sentSubject = String(mocks.sendSeedEmail.mock.calls[0]?.[0]?.subject ?? '');
+    const otpCode = sentSubject.match(/^(\d{6})\b/)![1];
+    const wrongOtp = otpCode === '000000' ? '999999' : '000000';
+
+    for (let i = 1; i <= 4; i++) {
+      const attempt = await POST(makeChallengeRequest({ otpCode: wrongOtp }));
+      expect(attempt.status).toBe(401);
+      expect(await attempt.json()).toMatchObject({ reason: 'wrong_otp' });
+    }
+    expect(verificationRows).toHaveLength(1);
+
+    // 5th invalid attempt invalidates and deletes the OTP row
+    const fifth = await POST(makeChallengeRequest({ otpCode: wrongOtp }));
+    expect(fifth.status).toBe(401);
+    expect(await fifth.json()).toMatchObject({ reason: 'otp_max_attempts' });
+    expect(verificationRows).toHaveLength(0);
+  });
+
+  it('blocks MFA downgrade to email OTP when admin has TOTP enabled', async () => {
+    mocks.createServerClient.mockReturnValue({
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            single: async () => ({ data: { totp_enabled: 1 }, error: null }),
+          }),
+        }),
+      }),
+    });
+
+    const sendRes = await POST(makeChallengeRequest({ action: 'send_otp' }));
+    expect(sendRes.status).toBe(403);
+    expect(await sendRes.json()).toMatchObject({ reason: 'mfa_required' });
+    expect(mocks.sendSeedEmail).not.toHaveBeenCalled();
+
+    const verifyRes = await POST(makeChallengeRequest({ otpCode: '123456' }));
+    expect(verifyRes.status).toBe(403);
+    expect(await verifyRes.json()).toMatchObject({ reason: 'mfa_required' });
+  });
+
+  it('rejects mutually exclusive body fields and uses ADMIN_CHALLENGE_SECRET when set', async () => {
+    const multiRes = await POST(makeChallengeRequest({ password: 'secret', otpCode: '123456' }));
+    expect(multiRes.status).toBe(400);
+
+    vi.stubEnv('ADMIN_CHALLENGE_SECRET', 'dedicated-admin-challenge-secret-32-bytes');
+    await POST(makeChallengeRequest({ action: 'send_otp' }));
+    const sentSubject = String(mocks.sendSeedEmail.mock.calls[0]?.[0]?.subject ?? '');
+    const otpCode = sentSubject.match(/^(\d{6})\b/)![1];
+
+    const verifyRes = await POST(makeChallengeRequest({ otpCode }));
+    expect(verifyRes.status).toBe(200);
+    const token = extractCookieToken(verifyRes);
+    expect(token).toBeTruthy();
+
+    const recent = await requireRecentAuth(
+      new Request('https://aff.mekongmind.com/api/admin/geo-block', {
+        headers: { cookie: `admin_challenge_token=${token}` },
+      }),
+      'admin-otp-1',
+    );
+    expect(recent).toEqual({ ok: true });
   });
 });

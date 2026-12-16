@@ -57,6 +57,10 @@ jobs:
         working-directory: .
         run: node scripts/lint-sophia-agents.mjs
 
+      - name: Gate 1j — Retired Legacy Domain Anti-Regression Check
+        working-directory: .
+        run: node scripts/check-legacy-domain.mjs
+
       - name: Gate 3b — Production TypeScript source guards
         run: node scripts/check-production-source-guards.mjs
 

@@ -11,12 +11,20 @@ import { decryptToken } from '@/seed/crypto/token-crypto';
 
 export const CHALLENGE_MAX_AGE_SECONDS = 5 * 60; // 5 minutes
 
-export const BodySchema = z.object({
-  action: z.enum(['send_otp']).optional(),
-  password: z.string().min(1).optional(),
-  mfaCode: z.string().length(6).regex(/^\d{6}$/).optional(),
-  otpCode: z.string().length(6).regex(/^\d{6}$/).optional(),
-});
+export const BodySchema = z
+  .object({
+    action: z.enum(['send_otp']).optional(),
+    password: z.string().min(1).optional(),
+    mfaCode: z.string().length(6).regex(/^\d{6}$/).optional(),
+    otpCode: z.string().length(6).regex(/^\d{6}$/).optional(),
+  })
+  .refine(
+    (data) =>
+      [data.action, data.password, data.mfaCode, data.otpCode].filter(
+        (v) => v !== undefined,
+      ).length <= 1,
+    { message: 'Provide only one of action, password, mfaCode, or otpCode' },
+  );
 
 /** Row shape from `account` table (Better Auth credential provider). */
 interface AccountRow {
