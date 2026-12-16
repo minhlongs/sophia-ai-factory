@@ -142,7 +142,9 @@ describe('conversionToLedger — full SEC-07 self-referral signal forwarding', (
       step,
     });
 
-    expect(mockInsertPendingLedger).toHaveBeenCalledTimes(1);
+    expect(mockInsertPendingLedger).not.toHaveBeenCalled();
+    expect(res.settlementModel).toBe('creator_direct');
+    expect(res.ledgerSkipped).toBe(true);
     expect(mockRecordROI).toHaveBeenCalledWith({
       workspaceId: 't1',
       entityType: 'campaign',
@@ -221,15 +223,23 @@ describe('conversionToLedger — full SEC-07 self-referral signal forwarding', (
     });
   });
 
-  it('treats ROI write failure as non-fatal and returns roiRecorded: false', async () => {
+  it('treats ROI write failure as non-fatal and inserts ledger only for sophia_saas_referral', async () => {
     mockRecordROI.mockRejectedValueOnce(new Error('D1 unavailable'));
 
     const res = await runHandler({
-      event: { data: { conversionEventId: 'conv-1', tenantId: 't1', buyerUserId: 'buyer-2' } },
+      event: {
+        data: {
+          conversionEventId: 'conv-1',
+          tenantId: 't1',
+          buyerUserId: 'buyer-2',
+          payoutSource: 'sophia_saas_referral',
+        },
+      },
       step,
     });
 
     expect(mockInsertPendingLedger).toHaveBeenCalledTimes(1);
+    expect(res.settlementModel).toBe('sophia_saas_referral');
     expect(res.roiRecorded).toBe(false);
     expect(res.ledgerId).toBe('ldg_conv-1');
   });

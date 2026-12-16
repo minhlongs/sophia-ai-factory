@@ -127,6 +127,7 @@ describe('AI Video 2026-2027 Hybrid Scene-Graph Architecture', () => {
       productDescription: 'Autonomous revenue engines for digital agencies.',
       targetDurationSeconds: 15.0,
       affiliateBaseUrl: 'https://sophia.agencyos.network/partner',
+      affiliateCode: 'CREATOR_HYBRID_01',
     });
     expect(summary.success).toBe(true);
     expect(summary.manifest.sceneGraph?.nodes.length).toBe(4);

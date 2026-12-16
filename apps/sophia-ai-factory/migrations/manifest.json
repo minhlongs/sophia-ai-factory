@@ -4154,6 +4154,44 @@
         "columns": [],
         "indexes": []
       }
+    },
+    {
+      "filename": "0533_commission_ledger_payout_source.sql",
+      "sha256": "9adcb44cf0eb1ba35e42a07de99ee05a4a614f90ad2b4c81f33b9fccaba2bfb8",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "commission_ledger"
+        ],
+        "columns": [
+          {
+            "table": "commission_ledger",
+            "column": "payout_source"
+          }
+        ],
+        "indexes": [
+          "idx_commission_ledger_payout_source_status"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "commission_ledger"
+        ],
+        "columns": [
+          {
+            "table": "commission_ledger",
+            "column": "payout_source"
+          }
+        ],
+        "indexes": [
+          "idx_commission_ledger_payout_source_status"
+        ]
+      }
     }
   ]
 }

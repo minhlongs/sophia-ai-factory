@@ -43,6 +43,7 @@ function plan(locale: 'en' | 'vi') {
     blueprintId: saasBlueprint.id,
     productName: 'Linear App',
     productUrl: 'https://linear.app',
+    affiliateCode: 'CREATOR_BYOK_1',
     locale,
   });
   if (!result.ok) throw new Error(result.error.message);

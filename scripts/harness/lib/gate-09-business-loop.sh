@@ -41,6 +41,11 @@ LOG_FILE="$EVIDENCE_DIR/business-loop.log"
     FAIL_GUARD=1
   fi
 
+  if grep -rn "default('sophia_partner')\|affiliateCode = 'sophia_partner'" src/ --include="*.ts" --exclude="*.test.ts" --exclude-dir="__tests__" >/dev/null 2>&1; then
+    echo "FAIL: hardcoded sophia_partner affiliateCode fallback found in production source"
+    FAIL_GUARD=1
+  fi
+
   if [ "$FAIL_GUARD" -ne 0 ]; then
     exit 1
   fi

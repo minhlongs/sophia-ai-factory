@@ -11,6 +11,7 @@ describe('Autonomous Video Pipeline Orchestrator', () => {
       productDescription: 'Autonomous CRM that closes leads via AI voice agents.',
       targetDurationSeconds: 15.0,
       affiliateBaseUrl: 'https://apexcrm.io/partner',
+      affiliateCode: 'CREATOR_SAAS_01',
     });
 
     expect(summary.success).toBe(true);
@@ -39,6 +40,7 @@ describe('Autonomous Video Pipeline Orchestrator', () => {
       productDescription: 'Algorithmic DEX sniper bot on Solana with automated profit taking.',
       targetDurationSeconds: 20.0,
       affiliateBaseUrl: 'https://soltrade.xyz/ref',
+      affiliateCode: 'CREATOR_CRYPTO_02',
     });
 
     expect(summary.success).toBe(true);
@@ -59,5 +61,19 @@ describe('Autonomous Video Pipeline Orchestrator', () => {
         affiliateBaseUrl: 'https://soltrade.xyz/ref',
       }),
     ).toThrow(/JURISDICTION_UNASSESSED_OR_BLOCKED/);
+  });
+
+  it('rejects live pipeline execution when creator BYOK affiliateCode is missing or sophia_partner', () => {
+    expect(() =>
+      runAutonomousVideoPipeline({
+        campaignId: 'camp-saas-missing-code',
+        niche: 'saas_global',
+        productName: 'ApexCRM AI',
+        productUrl: 'https://apexcrm.io',
+        productDescription: 'Autonomous CRM that closes leads via AI voice agents.',
+        targetDurationSeconds: 15.0,
+        affiliateBaseUrl: 'https://apexcrm.io/partner',
+      }),
+    ).toThrow(/creator-owned BYOK affiliateCode/i);
   });
 });

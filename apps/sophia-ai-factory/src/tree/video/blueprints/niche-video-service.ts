@@ -39,7 +39,7 @@ export function createNicheVideoCampaignPlan(
     targetAudience,
     jurisdiction = 'GLOBAL',
     draftMode = false,
-    affiliateCode = 'sophia_partner',
+    affiliateCode: rawAffiliateCode,
     subId,
     vanityCoupon,
     locale = 'en',
@@ -63,6 +63,15 @@ export function createNicheVideoCampaignPlan(
     return failure({
       code: 'BLUEPRINT_NOT_FOUND',
       message: `No registered video blueprint matches ID "${blueprintId}"`,
+    });
+  }
+
+  const affiliateCode = rawAffiliateCode?.trim() ?? '';
+  if (!draftMode && (!affiliateCode || affiliateCode.toLowerCase() === 'sophia_partner')) {
+    return failure({
+      code: 'MISSING_CREATOR_AFFILIATE_CODE',
+      message:
+        'A creator-owned BYOK affiliateCode is required for live campaigns (creator-direct settlement).',
     });
   }
 

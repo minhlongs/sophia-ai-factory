@@ -27,7 +27,7 @@ export const createNicheVideoCampaignSchema = z.object({
   productUrl: z.string().url('Must be a valid product URL'),
   targetAudience: z.string().optional(),
   jurisdiction: z.string().optional().default('GLOBAL'),
-  affiliateCode: z.string().optional().default('sophia_partner'),
+  affiliateCode: z.string().trim().optional(),
   subId: z.string().nullable().optional(),
   vanityCoupon: z.string().nullable().optional(),
   locale: z.enum(['en', 'vi']).optional().default('en'),
