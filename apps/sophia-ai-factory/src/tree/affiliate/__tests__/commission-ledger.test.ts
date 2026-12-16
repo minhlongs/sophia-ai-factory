@@ -32,6 +32,7 @@ function createTestDb() {
       sub_id TEXT,
       order_value_cents INTEGER NOT NULL DEFAULT 0,
       commission_cents INTEGER NOT NULL DEFAULT 0,
+      payout_source TEXT NOT NULL DEFAULT 'sophia_saas_referral',
       status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'payable', 'paying', 'paid', 'clawback')),
       hold_days INTEGER NOT NULL DEFAULT 14,
       attributed_at INTEGER NOT NULL,

@@ -165,9 +165,11 @@ describe('Phase 3B: Commission ledger tenant isolation & claim safety', () => {
     const ids = await getPayableLedgerIds('tenant_a', 'aff_1');
     expect(ids).toEqual(['ldg_free']);
 
-    // tenant_a attempting to claim tenant_b's row must claim 0 rows
+    // tenant_a attempting to claim tenant_b's row or an external_network row must claim 0 rows
     const crossClaim = await claimLedgerRows(['ldg_tenant_b'], 'batch_a1', 'tenant_a');
     expect(crossClaim).toBe(0);
+    const externalClaim = await claimLedgerRows(['ldg_external'], 'batch_a1', 'tenant_a');
+    expect(externalClaim).toBe(0);
 
     // Legitimate claim for tenant_a succeeds once; second claim returns 0
     expect(await claimLedgerRows(['ldg_free'], 'batch_a1', 'tenant_a')).toBe(1);

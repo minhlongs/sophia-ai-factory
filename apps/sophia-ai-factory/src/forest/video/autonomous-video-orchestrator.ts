@@ -28,10 +28,12 @@ export function runAutonomousVideoPipeline(input: AutonomousPipelineInput): Pipe
     targetDurationSeconds = 15.0,
     jurisdiction,
     targetJurisdiction,
-    referralCode = 'SOPHIA20',
+    affiliateCode,
+    referralCode,
   } = input;
 
   const effectiveJurisdiction = jurisdiction ?? targetJurisdiction ?? 'GLOBAL';
+  const effectiveAffiliateCode = affiliateCode?.trim() || referralCode?.trim() || '';
 
   const complianceDecision = evaluatePreRenderCompliance({
     niche,
@@ -49,6 +51,7 @@ export function runAutonomousVideoPipeline(input: AutonomousPipelineInput): Pipe
     productName,
     productUrl,
     jurisdiction: complianceDecision.jurisdiction,
+    affiliateCode: effectiveAffiliateCode,
   });
   if (!planResult.ok) {
     throw new Error(`Failed to create campaign plan: ${planResult.error.message}`);
@@ -92,7 +95,7 @@ export function runAutonomousVideoPipeline(input: AutonomousPipelineInput): Pipe
     fullScript,
     disclaimerText: complianceOverlay.disclaimerText,
     regulatoryRef: complianceDecision.regulatoryRef ?? 'FTC 16 C.F.R. § 255',
-    referralCode,
+    referralCode: effectiveAffiliateCode,
     targetDurationSeconds,
   });
 

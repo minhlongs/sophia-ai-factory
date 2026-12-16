@@ -43,10 +43,10 @@ export async function claimLedgerRows(
   const sql = scopedTenant
     ? `UPDATE commission_ledger
        SET status = 'paying', payout_batch_id = ?, updated_at = ?
-       WHERE status = 'payable' AND id IN (${placeholders}) AND payout_batch_id IS NULL AND tenant_id = ?`
+       WHERE status = 'payable' AND payout_source = 'sophia_saas_referral' AND id IN (${placeholders}) AND payout_batch_id IS NULL AND tenant_id = ?`
     : `UPDATE commission_ledger
        SET status = 'paying', payout_batch_id = ?, updated_at = ?
-       WHERE status = 'payable' AND id IN (${placeholders}) AND payout_batch_id IS NULL`
+       WHERE status = 'payable' AND payout_source = 'sophia_saas_referral' AND id IN (${placeholders}) AND payout_batch_id IS NULL`
   const binds = scopedTenant ? [batchId, now, ...ledgerIds, scopedTenant] : [batchId, now, ...ledgerIds]
   const result = await db
     .prepare(sql)

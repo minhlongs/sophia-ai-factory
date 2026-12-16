@@ -29,6 +29,7 @@ function fixture(rows: Array<[string, string, string | null]>) {
     CREATE TABLE commission_ledger (
       id TEXT PRIMARY KEY,
       status TEXT NOT NULL,
+      payout_source TEXT NOT NULL DEFAULT 'sophia_saas_referral',
       payout_batch_id TEXT,
       commission_cents INTEGER NOT NULL DEFAULT 0,
       withheld_cents INTEGER NOT NULL DEFAULT 0,

@@ -67,7 +67,7 @@ export function createNicheVideoCampaignPlan(
   }
 
   const affiliateCode = rawAffiliateCode?.trim() ?? '';
-  if (!draftMode && (!affiliateCode || affiliateCode === 'sophia_partner')) {
+  if (!draftMode && (!affiliateCode || affiliateCode.toLowerCase() === 'sophia_partner')) {
     return failure({
       code: 'MISSING_CREATOR_AFFILIATE_CODE',
       message:
