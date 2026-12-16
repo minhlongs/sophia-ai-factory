@@ -20,6 +20,7 @@ import {
   type VideoRenderTier,
 } from '@/seed/strategy/mieu-toan-types';
 import { logger } from '@/seed/utils/logger-utility';
+import { record as recordTelemetryMetric } from '@/seed/observability/telemetry/metrics';
 import {
   evaluateStopLoss,
   type StopLossDecision,
@@ -161,6 +162,33 @@ interface StopLossClickCountRow {
   click_count: number | null;
 }
 
+export const STOP_LOSS_D1_FAIL_OPEN_METRIC = 'strategy.cuu_bien_stop_loss.d1_fail_open';
+
+function recordStopLossD1FailOpen(params: {
+  tenantId: string;
+  campaignId: string;
+  phase: 'd1_unavailable' | 'roi_lookup' | 'clicks_lookup';
+  errorMessage: string;
+}): void {
+  try {
+    recordTelemetryMetric(STOP_LOSS_D1_FAIL_OPEN_METRIC, 0, true, {
+      method: 'D1',
+      status: 503,
+    });
+  } catch {
+    // Telemetry must never break fail-open execution
+  }
+  logger.warn('nicheVideoDispatcher: Cửu Biến stop-loss D1 fail-open triggered', {
+    event: 'stop_loss_d1_fail_open',
+    metric: STOP_LOSS_D1_FAIL_OPEN_METRIC,
+    failOpen: true,
+    phase: params.phase,
+    tenantId: params.tenantId,
+    campaignId: params.campaignId,
+    error: params.errorMessage,
+  });
+}
+
 async function evaluateCuuBienStopLossForCampaign(params: {
   tenantId: string;
   userId: string;
@@ -168,7 +196,15 @@ async function evaluateCuuBienStopLossForCampaign(params: {
   commissionUsd?: number;
 }): Promise<StopLossDecision | null> {
   const db = await getD1();
-  if (!db) return null;
+  if (!db) {
+    recordStopLossD1FailOpen({
+      tenantId: params.tenantId,
+      campaignId: params.campaignId,
+      phase: 'd1_unavailable',
+      errorMessage: 'D1 binding unavailable',
+    });
+    return null;
+  }
 
   try {
     const roiRow = await db
@@ -204,10 +240,11 @@ async function evaluateCuuBienStopLossForCampaign(params: {
         .first<StopLossClickCountRow>();
       clickCount = Math.max(0, Number(clickRow?.click_count ?? 0));
     } catch (clickErr) {
-      logger.warn('nicheVideoDispatcher: affiliate_clicks lookup unavailable for stop-loss', {
+      recordStopLossD1FailOpen({
         tenantId: params.tenantId,
         campaignId: params.campaignId,
-        error: clickErr instanceof Error ? clickErr.message : String(clickErr),
+        phase: 'clicks_lookup',
+        errorMessage: clickErr instanceof Error ? clickErr.message : String(clickErr),
       });
     }
 
@@ -240,10 +277,11 @@ async function evaluateCuuBienStopLossForCampaign(params: {
     }
     return null;
   } catch (err) {
-    logger.warn('nicheVideoDispatcher: Cửu Biến stop-loss D1 lookup skipped', {
+    recordStopLossD1FailOpen({
       tenantId: params.tenantId,
       campaignId: params.campaignId,
-      error: err instanceof Error ? err.message : String(err),
+      phase: 'roi_lookup',
+      errorMessage: err instanceof Error ? err.message : String(err),
     });
     return null;
   }

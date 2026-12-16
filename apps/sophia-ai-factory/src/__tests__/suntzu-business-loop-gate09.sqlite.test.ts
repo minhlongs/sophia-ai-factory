@@ -124,7 +124,7 @@ const SCHEMA_SQL = [
     user_id TEXT NOT NULL,
     org_id TEXT,
     title TEXT NOT NULL,
-    status TEXT DEFAULT 'draft' CHECK (status IN ('draft','queued','processing_script','processing_video','completed','failed','video_timeout')),
+    status TEXT DEFAULT 'draft' CHECK (status IN ('draft','queued','processing_script','processing_video','completed','failed','video_timeout','paused_auto')),
     error_message TEXT,
     updated_at TEXT DEFAULT (datetime('now'))
   );`,
@@ -357,12 +357,12 @@ describe('Sun Tzu SOP Business Loop — Harness Gate 09 (SQLite D1)', () => {
     expect(stopLoss.shouldPause).toBe(true);
     expect(stopLoss.status).toBe('PAUSED_DISTRIBUTION_DEAD');
 
-    // Autonomous scaling executes KILL_PRUNE pause on observed losing campaign
-    const report = await processAutonomousScaling(tenantId, [
+    // Autonomous scaling defaults KILL_PRUNE to dry-run (no D1 status mutation)
+    const loserInput = [
       {
         campaignId,
         hookName: campaignId,
-        niche: 'saas_global',
+        niche: 'saas_global' as const,
         impressions: 5000,
         clicks: 2,
         conversions: 0,
@@ -372,17 +372,31 @@ describe('Sun Tzu SOP Business Loop — Harness Gate 09 (SQLite D1)', () => {
         scalingPermissionGranted: false,
         publishedVideosCount: 4,
       },
-    ]);
+    ];
 
-    expect(report.prunedCount).toBe(1);
-    expect(report.dispatchedCount).toBe(0);
+    const dryRunReport = await processAutonomousScaling(tenantId, loserInput);
+    expect(dryRunReport.dryRun).toBe(true);
+    expect(dryRunReport.prunedCount).toBe(1);
+    expect(dryRunReport.dispatchedCount).toBe(0);
+
+    const rowAfterDryRun = await activeDb
+      .prepare(`SELECT status, error_message FROM campaigns WHERE id = ?`)
+      .bind(campaignId)
+      .first<{ status: string; error_message: string | null }>();
+    expect(rowAfterDryRun?.status).toBe('completed');
+
+    // Live mode persists reversible paused_auto status
+    const liveReport = await processAutonomousScaling(tenantId, loserInput, {}, { dryRun: false });
+    expect(liveReport.dryRun).toBe(false);
+    expect(liveReport.prunedCount).toBe(1);
+    expect(liveReport.dispatchedCount).toBe(0);
 
     const row = await activeDb
       .prepare(`SELECT status, error_message FROM campaigns WHERE id = ?`)
       .bind(campaignId)
       .first<{ status: string; error_message: string | null }>();
 
-    expect(row?.status).toBe('failed');
+    expect(row?.status).toBe('paused_auto');
     expect(row?.error_message).toContain('KILL_PRUNE:');
   });
 

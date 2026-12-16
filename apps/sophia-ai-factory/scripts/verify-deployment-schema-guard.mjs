@@ -124,6 +124,7 @@ export function resolveTargetMigrations({ env, dbName, manifest, diskMigrations 
         })
       }
     }
+    violations.push(...validateTableRebuildMigrationSafety([...diskMap.values()]))
   }
 
   requiredMigrations.sort((a, b) => a.localeCompare(b))
@@ -140,11 +141,15 @@ export function resolveTargetMigrations({ env, dbName, manifest, diskMigrations 
 }
 
 export const DEFAULT_SNAPSHOT_MAX_AGE_MS = 30 * 60 * 1000
+export const TABLE_REBUILD_PRAGMA_ENFORCEMENT_THRESHOLD = 532
 
 const NON_CONTAINABLE_CODES = new Set([
   'WRONG_ENVIRONMENT_DB_BINDING',
   'INVALID_ENVIRONMENT_OWNERSHIP',
   'MIGRATION_HASH_MISMATCH',
+  'UNSAFE_TABLE_REBUILD_PRAGMA',
+  'MISSING_DEFER_FOREIGN_KEYS_PRAGMA',
+  'MISSING_FOREIGN_KEY_CHECK_PRAGMA',
   'UNAUTHORIZED_EXCEPTION_RECONCILIATION',
   'PARTIAL_SCHEMA_EQUIVALENCE',
   'GHOST_LEDGER_MISSING_SCHEMA',
@@ -158,6 +163,70 @@ const NON_CONTAINABLE_CODES = new Set([
   'STALE_SNAPSHOT',
   'INVALID_SNAPSHOT_FORMAT',
 ])
+
+function stripSqlComments(sql) {
+  return String(sql ?? '')
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/--[^\r\n]*/g, ' ')
+}
+
+function extractMigrationSequenceNumber(filename) {
+  const match = /^(\d+)/.exec(String(filename ?? ''))
+  return match ? Number.parseInt(match[1], 10) : null
+}
+
+/**
+ * Static safety guard for table-rebuild migrations numbered > 0532.
+ * Any migration > 0532 containing DROP TABLE MUST:
+ * - NOT use `PRAGMA foreign_keys = OFF`
+ * - Include `PRAGMA defer_foreign_keys = ON`
+ * - Include `PRAGMA foreign_key_check`
+ */
+export function validateTableRebuildMigrationSafety(diskMigrations = []) {
+  const violations = []
+  if (!Array.isArray(diskMigrations)) return violations
+
+  for (const item of diskMigrations) {
+    if (!item || typeof item.filename !== 'string') continue
+    const seq = extractMigrationSequenceNumber(item.filename)
+    if (seq === null || seq <= TABLE_REBUILD_PRAGMA_ENFORCEMENT_THRESHOLD) continue
+
+    let rawSql = typeof item.sql === 'string' ? item.sql : null
+    if (rawSql === null && typeof item.path === 'string' && fs.existsSync(item.path)) {
+      rawSql = fs.readFileSync(item.path, 'utf8')
+    }
+    if (rawSql === null) continue
+
+    const strippedSql = stripSqlComments(rawSql)
+    if (!/\bDROP\s+TABLE\b/i.test(strippedSql)) continue
+
+    if (/\bPRAGMA\s+foreign_keys\s*=\s*(?:OFF|0)\b/i.test(strippedSql)) {
+      violations.push({
+        code: 'UNSAFE_TABLE_REBUILD_PRAGMA',
+        migration: item.filename,
+        message: `Migration "${item.filename}" (> ${TABLE_REBUILD_PRAGMA_ENFORCEMENT_THRESHOLD}) rebuilds a table with DROP TABLE and uses forbidden "PRAGMA foreign_keys = OFF". Use "PRAGMA defer_foreign_keys = ON;" instead.`,
+      })
+    }
+
+    if (!/\bPRAGMA\s+defer_foreign_keys\s*=\s*(?:ON|1)\b/i.test(strippedSql)) {
+      violations.push({
+        code: 'MISSING_DEFER_FOREIGN_KEYS_PRAGMA',
+        migration: item.filename,
+        message: `Migration "${item.filename}" (> ${TABLE_REBUILD_PRAGMA_ENFORCEMENT_THRESHOLD}) contains DROP TABLE and must enable "PRAGMA defer_foreign_keys = ON;".`,
+      })
+    }
+
+    if (!/\bPRAGMA\s+foreign_key_check\b/i.test(strippedSql)) {
+      violations.push({
+        code: 'MISSING_FOREIGN_KEY_CHECK_PRAGMA',
+        migration: item.filename,
+        message: `Migration "${item.filename}" (> ${TABLE_REBUILD_PRAGMA_ENFORCEMENT_THRESHOLD}) contains DROP TABLE and must verify integrity with "PRAGMA foreign_key_check;".`,
+      })
+    }
+  }
+
+  return violations
+}
 
 export function computeSha256(content) {
   return crypto.createHash('sha256').update(content).digest('hex')
@@ -194,6 +263,7 @@ export function discoverDiskMigrations(migrationsDir, options = {}) {
       filename: entry.name,
       sha256: computeSha256(content),
       path: fullPath,
+      sql: content.toString('utf8'),
     })
   }
 
@@ -814,6 +884,9 @@ export function evaluateDeploymentSchemaGuard({
     if (item.path && isArchivedMigrationPath(item.path, archivedDir)) continue
     diskMap.set(item.filename, item)
   }
+
+  // 2b. Static table-rebuild PRAGMA safety guard for migrations > 0532
+  violations.push(...validateTableRebuildMigrationSafety([...diskMap.values()]))
 
   // 3. Build manifest map and validate ownership + SHA-256 checksums
   const manifestMap = new Map()

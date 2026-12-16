@@ -111,12 +111,32 @@ async function queryObservedImpressions(
     const placeholders = entityIds.map(() => '?').join(', ');
     const res = await db
       .prepare(
-        `SELECT job_id AS entity_id, COALESCE(SUM(views), 0) AS impression_count
-         FROM video_analytics_snapshots
-         WHERE user_id = ? AND job_id IN (${placeholders}) AND recorded_at >= ?
-         GROUP BY job_id`,
+        `SELECT
+           entity_id,
+           COALESCE(SUM(max_views), 0) AS impression_count
+         FROM (
+           SELECT
+             aer.campaign_id AS entity_id,
+             latest.job_id,
+             latest.platform,
+             latest.max_views
+           FROM (
+             SELECT job_id, platform, MAX(views) AS max_views
+             FROM video_analytics_snapshots
+             WHERE user_id = ? AND recorded_at >= ?
+             GROUP BY job_id, platform
+           ) latest
+           INNER JOIN publishing_jobs pj
+             ON pj.id = latest.job_id AND pj.tenant_id = ?
+           INNER JOIN affiliate_execution_runs aer
+             ON aer.tenant_id = pj.tenant_id
+             AND (pj.id = ('pub_' || aer.id) OR (aer.artifact_id IS NOT NULL AND aer.artifact_id = pj.video_id))
+           WHERE aer.campaign_id IN (${placeholders})
+           GROUP BY aer.campaign_id, latest.job_id, latest.platform
+         ) deduped
+         GROUP BY entity_id`,
       )
-      .bind(workspaceId, ...entityIds, cutoffMs)
+      .bind(workspaceId, cutoffMs, workspaceId, ...entityIds)
       .all<ImpressionCountByEntityRow>();
     for (const row of res.results ?? []) {
       if (typeof row.entity_id === 'string' && typeof row.impression_count === 'number') {
@@ -125,9 +145,10 @@ async function queryObservedImpressions(
     }
   } catch (err: unknown) {
     logger.warn(
-      'runDailyWarRoomScaler: video_analytics_snapshots lookup failed; defaulting impressions to 0',
+      'runDailyWarRoomScaler: campaign impression join (video_analytics_snapshots -> publishing_jobs -> affiliate_execution_runs) unavailable; defaulting impressions to 0',
       {
         workspaceId,
+        campaignCount: entityIds.length,
         error: toError(err).message,
       },
     );

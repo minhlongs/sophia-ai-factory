@@ -142,6 +142,56 @@ export async function notifyAdminOtpLockout(params: AdminOtpLockoutAlertPayload)
   }
 }
 
+export interface WarRoomKillPruneAlertPayload {
+  tenantId: string;
+  campaignId: string;
+  reason: string;
+  dryRun: boolean;
+  persisted: boolean;
+}
+
+/** Sends a fail-safe Telegram alert when War-Room KILL_PRUNE fires (dry-run or live paused_auto). */
+export async function notifyWarRoomKillPruneAlert(
+  params: WarRoomKillPruneAlertPayload,
+): Promise<void> {
+  const adminChatId = getAdminChatId();
+  if (!adminChatId) {
+    logger.warn('[telegram-admin-notifier] Admin chat ID not configured — War-Room KILL_PRUNE alert skipped', {
+      tenantId: params.tenantId,
+      campaignId: params.campaignId,
+      dryRun: params.dryRun,
+    });
+    return;
+  }
+
+  try {
+    const modeLabel = params.dryRun ? 'DRY-RUN (no DB mutation)' : 'LIVE (paused_auto)';
+    const text = [
+      `*[WAR-ROOM] KILL_PRUNE ${modeLabel}*`,
+      `Tenant: \`${params.tenantId}\``,
+      `Campaign: \`${params.campaignId}\``,
+      `Status persisted: *${params.persisted ? 'yes (paused_auto)' : 'no'}*`,
+      `Reason: ${params.reason}`,
+    ].join('\n');
+
+    await sendTelegramMessage(adminChatId, text);
+    logger.info('[telegram-admin-notifier] War-Room KILL_PRUNE alert sent', {
+      adminChatId,
+      tenantId: params.tenantId,
+      campaignId: params.campaignId,
+      dryRun: params.dryRun,
+      persisted: params.persisted,
+    });
+  } catch (err) {
+    logger.warn('[telegram-admin-notifier] Failed to send War-Room KILL_PRUNE alert', {
+      error: err instanceof Error ? err.message : String(err),
+      tenantId: params.tenantId,
+      campaignId: params.campaignId,
+      dryRun: params.dryRun,
+    });
+  }
+}
+
 // Aliases for unified naming convention
 export const notifyAdminLeadQualified = notifyFounderLeadQualified;
 export const notifyAdminPaymentSuccess = notifyFounderPaymentSuccess;

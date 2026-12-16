@@ -375,6 +375,19 @@ describe('runDailyWarRoomScaler', () => {
         recorded_at INTEGER NOT NULL,
         created_at INTEGER NOT NULL
       );`,
+      `CREATE TABLE publishing_jobs (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL,
+        video_id TEXT NOT NULL,
+        channel_id TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'live'
+      );`,
+      `CREATE TABLE affiliate_execution_runs (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL,
+        campaign_id TEXT NOT NULL,
+        artifact_id TEXT
+      );`,
     ]) as unknown as D1Database;
 
     const recentTs = FIXED_NOW - 12 * 3_600_000;
@@ -406,15 +419,50 @@ describe('runDailyWarRoomScaler', () => {
       .bind(recentIso, recentIso, recentIso, recentIso)
       .run();
 
-    // Real views snapshot for camp_observed only (camp_unobserved has no snapshots -> impressions must be 0)
+    // Link publishing_jobs -> affiliate_execution_runs -> camp_observed
+    await db
+      .prepare(
+        `INSERT INTO affiliate_execution_runs (id, tenant_id, campaign_id, artifact_id)
+         VALUES
+           ('run_1', 'ws_real', 'camp_observed', 'art_1'),
+           ('run_other', 'ws_other', 'camp_observed', 'art_other')`,
+      )
+      .run();
+
+    await db
+      .prepare(
+        `INSERT INTO publishing_jobs (id, tenant_id, video_id, channel_id, status)
+         VALUES
+           ('pub_run_1', 'ws_real', 'art_1', 'ch1', 'live'),
+           ('pub_run_other', 'ws_other', 'art_other', 'ch1', 'live')`,
+      )
+      .run();
+
+    // Multiple append-only snapshots for same (job_id, platform): MAX(120, 420) = 420 (NOT 540!)
+    // Plus another platform (TIKTOK_V2 = 80) => total 500 views for camp_observed.
+    // Plus a snapshot whose job_id equals 'camp_unobserved' with NO publishing_jobs link -> must NOT match!
     await db
       .prepare(
         `INSERT INTO video_analytics_snapshots (id, job_id, user_id, channel_id, platform, platform_post_id, views, recorded_at, created_at)
          VALUES
-           ('s1', 'camp_observed', 'ws_real', 'ch1', 'YOUTUBE_SHORTS', 'p1', 420, ?, ?),
-           ('s2', 'camp_observed', 'ws_other', 'ch1', 'YOUTUBE_SHORTS', 'p2', 9999, ?, ?)`,
+           ('s1_old', 'pub_run_1', 'ws_real', 'ch1', 'YOUTUBE_SHORTS', 'p1', 120, ?, ?),
+           ('s1_new', 'pub_run_1', 'ws_real', 'ch1', 'YOUTUBE_SHORTS', 'p1', 420, ?, ?),
+           ('s1_tt', 'pub_run_1', 'ws_real', 'ch2', 'TIKTOK_V2', 'p1_tt', 80, ?, ?),
+           ('s2_other', 'pub_run_other', 'ws_other', 'ch1', 'YOUTUBE_SHORTS', 'p2', 9999, ?, ?),
+           ('s3_unlinked', 'camp_unobserved', 'ws_real', 'ch1', 'YOUTUBE_SHORTS', 'p3', 777, ?, ?)`,
       )
-      .bind(recentTs, recentTs, recentTs, recentTs)
+      .bind(
+        recentTs - 3_600_000,
+        recentTs - 3_600_000,
+        recentTs,
+        recentTs,
+        recentTs,
+        recentTs,
+        recentTs,
+        recentTs,
+        recentTs,
+        recentTs,
+      )
       .run();
 
     const sendEvent = vi.fn().mockResolvedValue({ ids: ['evt_real'] });
@@ -442,7 +490,7 @@ describe('runDailyWarRoomScaler', () => {
 
     expect(observed).toMatchObject({
       campaignId: 'camp_observed',
-      impressions: 420,
+      impressions: 500,
       clicks: 3,
       conversions: 2,
       totalEarningsCents: 5000,

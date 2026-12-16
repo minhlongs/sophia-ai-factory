@@ -26,8 +26,12 @@ export interface CampaignWarRoomInput {
   readonly title: string;
   readonly channel: string;
   readonly channels: readonly string[];
-  readonly viewsText?: string;
+  readonly clicksText?: string;
   readonly revenueText?: string;
+  readonly cvrText?: string;
+  /** Optional real video views text when available from platform analytics. */
+  readonly viewsText?: string;
+  /** Optional real click-through rate text (clicks / views) when available. */
   readonly ctrText?: string;
   readonly estimatedVideoCostUsd?: number;
   readonly commissionUsd?: number;
@@ -108,9 +112,10 @@ function resolveObservedCommissionUsd(
 export function buildCampaignWarRoomSummary(
   input: CampaignWarRoomInput,
 ): CampaignWarRoomSummary {
-  const parsedViews = parseCompactMetric(input.viewsText) ?? 0;
+  const parsedClicks = parseCompactMetric(input.clicksText) ?? 0;
   const parsedRevenueUsd = parseCompactMetric(input.revenueText) ?? 0;
   const parsedCtr = parseCtrDecimal(input.ctrText);
+  const parsedCvr = parseCtrDecimal(input.cvrText);
   const { hasExplicitCommission, commissionUsd } = resolveObservedCommissionUsd(
     input,
     parsedRevenueUsd,
@@ -146,12 +151,12 @@ export function buildCampaignWarRoomSummary(
     estimatedVideoCostUsd,
     commissionUsd,
     ctr: parsedCtr,
+    conversionRate: parsedCvr,
     channelIntent: targetStrategy,
     hasByokCap: input.hasByokCap ?? true,
   });
 
-  const clicks72h =
-    input.clicks72h ?? (parsedViews > 0 && parsedCtr ? Math.round(parsedViews * parsedCtr) : 0);
+  const clicks72h = input.clicks72h ?? (parsedClicks > 0 ? Math.round(parsedClicks) : 0);
   const conversions = input.conversions ?? (parsedRevenueUsd > 0 ? 1 : 0);
 
   const capitalDecision = evaluateCapitalTier({

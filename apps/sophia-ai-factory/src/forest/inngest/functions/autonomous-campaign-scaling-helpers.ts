@@ -19,6 +19,8 @@ export interface ScalingFlowExecutionReport {
   prunedCount: number;
   decisions: ScalingDecision[];
   killSwitchActive?: boolean;
+  /** True when KILL_PRUNE runs in dry-run mode without mutating campaigns.status. */
+  dryRun?: boolean;
   /** Number of render events actually emitted (not just "winners" counted). */
   dispatchedCount?: number;
   notDispatchedReason?: string;

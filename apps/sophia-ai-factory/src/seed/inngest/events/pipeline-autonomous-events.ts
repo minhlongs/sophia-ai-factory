@@ -99,6 +99,8 @@ export type ExecutionPublishRequestedEvent = {
 export type AutonomousCampaignScalingRequestedEvent = {
   data: {
     tenantId: string;
+    /** When true (default), KILL_PRUNE logs and alerts without mutating campaigns.status. */
+    dryRun?: boolean;
     evaluatedMetrics: {
       campaignId: string;
       hookName: string;

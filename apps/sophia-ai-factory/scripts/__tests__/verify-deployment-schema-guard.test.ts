@@ -12,6 +12,7 @@ import {
   normalizeLedgerSet,
   parseAndValidateSnapshot,
   runCli,
+  validateTableRebuildMigrationSafety,
 } from '../verify-deployment-schema-guard.mjs'
 
 const THIS_DIR = path.dirname(fileURLToPath(import.meta.url))
@@ -672,9 +673,9 @@ describe('Permanent Deployment Schema Guard', () => {
     expect(script).not.toMatch(/MIGRATIONS=\$\(git diff[^\n]*migrations\//)
   })
 
-  it('17. verifies migrations/manifest.json covers all 485/485 top-level canonical SQL files on disk with 0 unregistered files and exact SHA-256 parity', () => {
-    expect(REAL_DISK_MIGRATIONS.length).toBe(485)
-    expect(REAL_MANIFEST.migrations.length).toBe(485)
+  it('17. verifies migrations/manifest.json covers all 486/486 top-level canonical SQL files on disk with 0 unregistered files and exact SHA-256 parity', () => {
+    expect(REAL_DISK_MIGRATIONS.length).toBe(486)
+    expect(REAL_MANIFEST.migrations.length).toBe(486)
 
     const manifestByName = new Map(
       REAL_MANIFEST.migrations.map((m: { filename: string; sha256: string; env: string; lifecycle: string }) => [m.filename, m])
@@ -903,8 +904,8 @@ describe('Permanent Deployment Schema Guard', () => {
     expect(prePass.ok).toBe(true)
     expect(prePass.status).toBe('PASS')
     expect(prePass.mode).toBe('pre-mutation')
-    expect(prePass.diskMigrationCount).toBe(485)
-    expect(prePass.manifestMigrationCount).toBe(485)
+    expect(prePass.diskMigrationCount).toBe(486)
+    expect(prePass.manifestMigrationCount).toBe(486)
 
     // Rejects wrong DB binding
     const wrongDb = evaluateDeploymentSchemaGuard({
@@ -1522,5 +1523,51 @@ describe('Permanent Deployment Schema Guard', () => {
     expect(
       futureSnap.violations.some((v: { code: string }) => v.code === 'STALE_SNAPSHOT')
     ).toBe(true)
+  })
+
+  it('31. enforces table-rebuild PRAGMA safety for migrations > 0532 and validates 0534_campaigns_paused_auto_status.sql', () => {
+    // Legacy <= 0532 migration with PRAGMA foreign_keys = OFF is grandfathered
+    const legacyViolations = validateTableRebuildMigrationSafety([
+      {
+        filename: '0532_publishing_jobs_honest_tiktok_statuses.sql',
+        sql: 'PRAGMA foreign_keys = OFF;\nDROP TABLE publishing_jobs;\nPRAGMA foreign_keys = ON;',
+      },
+    ])
+    expect(legacyViolations).toEqual([])
+
+    // > 0532 with DROP TABLE + PRAGMA foreign_keys = OFF fails (case-insensitive, flexible whitespace)
+    const unsafeViolations = validateTableRebuildMigrationSafety([
+      {
+        filename: '0535_bad_rebuild.sql',
+        sql: 'pragma   foreign_keys=off;\nCREATE TABLE t_new (id TEXT);\nDROP TABLE t;\nALTER TABLE t_new RENAME TO t;',
+      },
+    ])
+    expect(unsafeViolations.map((v: { code: string }) => v.code)).toEqual(
+      expect.arrayContaining([
+        'UNSAFE_TABLE_REBUILD_PRAGMA',
+        'MISSING_DEFER_FOREIGN_KEYS_PRAGMA',
+        'MISSING_FOREIGN_KEY_CHECK_PRAGMA',
+      ]),
+    )
+
+    // > 0532 with DROP TABLE missing PRAGMA foreign_key_check fails
+    const missingFkCheck = validateTableRebuildMigrationSafety([
+      {
+        filename: '0536_missing_fk_check.sql',
+        sql: 'PRAGMA defer_foreign_keys = ON;\nDROP TABLE t;\nALTER TABLE t_new RENAME TO t;',
+      },
+    ])
+    expect(missingFkCheck.map((v: { code: string }) => v.code)).toEqual([
+      'MISSING_FOREIGN_KEY_CHECK_PRAGMA',
+    ])
+
+    // Real on-disk migrations (including 0534_campaigns_paused_auto_status.sql) pass the guard
+    const realDiskMigrations = discoverDiskMigrations(MIGRATIONS_DIR, {
+      archivedDir: REAL_MANIFEST.archivedDirectory ?? '_archive',
+    })
+    expect(
+      realDiskMigrations.some((m: { filename: string }) => m.filename === '0534_campaigns_paused_auto_status.sql'),
+    ).toBe(true)
+    expect(validateTableRebuildMigrationSafety(realDiskMigrations)).toEqual([])
   })
 })

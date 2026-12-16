@@ -37,9 +37,9 @@ const baseCampaign: Campaign = {
   channels: ['youtube', 'tiktok'],
   thumbnail: 'https://cdn.example.com/thumb.jpg',
   metrics: {
-    views: '42.5K',
+    clicks: '42.5K',
     revenue: '$1,250',
-    ctr: '4.8%',
+    cvr: '4.8%',
   },
   progress: 80,
   progressLabel: '8/10 videos',
@@ -115,7 +115,7 @@ describe('CampaignCard', () => {
       status: 'draft',
       channel: 'Motivational',
       channels: [],
-      metrics: { views: '-', revenue: '-', ctr: '-' },
+      metrics: { clicks: '-', revenue: '-', cvr: '-' },
     };
 
     render(<CampaignCard campaign={draftCampaign} t={t} locale="en" />);

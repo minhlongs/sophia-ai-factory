@@ -4192,6 +4192,30 @@
           "idx_commission_ledger_payout_source_status"
         ]
       }
+    },
+    {
+      "filename": "0534_campaigns_paused_auto_status.sql",
+      "sha256": "e1304c9ec5615625657c44ccb0e327320d6f90790c2c473484fd102f3aebf64b",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "campaigns"
+        ],
+        "columns": [],
+        "indexes": []
+      },
+      "physicalInvariants": {
+        "tables": [
+          "campaigns"
+        ],
+        "columns": [],
+        "indexes": []
+      }
     }
   ]
 }
