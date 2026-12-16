@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireRecentAuth } from '@/seed/auth/require-admin';
+import * as otpCrypto from './admin-challenge-otp-crypto';
+import { OTP_HOURLY_WINDOW_MS } from './admin-challenge-otp';
 import { POST } from './route';
 
 interface StoredVerification {
@@ -21,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   verifyTotp: vi.fn(),
   decryptToken: vi.fn(),
   sendSeedEmail: vi.fn(),
+  notifyAdminOtpLockout: vi.fn(),
 }));
 
 vi.mock('@/seed/auth/better-auth-session', () => ({
@@ -52,6 +55,10 @@ vi.mock('@/seed/email/email-sender', () => ({
   sendSeedEmail: mocks.sendSeedEmail,
 }));
 
+vi.mock('@/tree/telegram/telegram-admin-notifier', () => ({
+  notifyAdminOtpLockout: mocks.notifyAdminOtpLockout,
+}));
+
 const TEST_SECRET = 'admin-challenge-route-test-secret-32-bytes';
 
 function createInMemoryVerificationD1(rows: StoredVerification[]) {
@@ -80,6 +87,16 @@ function createInMemoryVerificationD1(rows: StoredVerification[]) {
           rows.splice(idx, 1);
           return { success: true, meta: { changes: 1 } };
         }
+        if (sql.startsWith('UPDATE "verification" SET value = ?, updatedAt = ? WHERE id = ? AND identifier = ? AND value = ?')) {
+          const [value, updatedAt, id, identifier, expectedValue] = params.map(String);
+          const target = rows.find(
+            (r) => r.id === id && r.identifier === identifier && r.value === expectedValue,
+          );
+          if (!target) return { success: true, meta: { changes: 0 } };
+          target.value = value;
+          target.updatedAt = updatedAt;
+          return { success: true, meta: { changes: 1 } };
+        }
         if (sql.startsWith('UPDATE "verification" SET value = ?, updatedAt = ?')) {
           const [value, updatedAt, id, identifier] = params.map(String);
           const target = rows.find((r) => r.id === id && r.identifier === identifier);
@@ -104,6 +121,36 @@ function createInMemoryVerificationD1(rows: StoredVerification[]) {
       return {
         run: execRun,
         async first<T>() {
+          if (sql.startsWith('SELECT value, expiresAt FROM "verification" WHERE id = ?')) {
+            const id = String(params[0]);
+            const found = rows.find((r) => r.id === id);
+            return found ? ({ value: found.value, expiresAt: found.expiresAt } as T) : null;
+          }
+          if (sql.includes('ON CONFLICT(id) DO UPDATE') && sql.includes('RETURNING')) {
+            const [failKey, windowExpiresIso, nowIso] = params.map(String);
+            const existing = rows.find((r) => r.id === failKey);
+            if (!existing) {
+              const inserted: StoredVerification = {
+                id: failKey,
+                identifier: failKey,
+                value: '1',
+                expiresAt: windowExpiresIso,
+                createdAt: nowIso,
+                updatedAt: nowIso,
+              };
+              rows.push(inserted);
+              return { value: inserted.value, expiresAt: inserted.expiresAt } as T;
+            }
+            if (existing.expiresAt <= nowIso) {
+              existing.value = '1';
+              existing.expiresAt = windowExpiresIso;
+              existing.updatedAt = nowIso;
+            } else {
+              existing.value = String(Number.parseInt(existing.value, 10) + 1);
+              existing.updatedAt = nowIso;
+            }
+            return { value: existing.value, expiresAt: existing.expiresAt } as T;
+          }
           if (
             sql.startsWith('SELECT id, value, expiresAt FROM "verification"') ||
             sql.startsWith('SELECT id, createdAt FROM "verification"')
@@ -112,7 +159,7 @@ function createInMemoryVerificationD1(rows: StoredVerification[]) {
             const matching = rows
               .filter((r) => r.identifier === identifier)
               .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-            return (matching[0] as T | undefined) ?? null;
+            return matching[0] ? ({ ...matching[0] } as T) : null;
           }
           throw new Error(`Unexpected SQL: ${sql}`);
         },
@@ -176,6 +223,7 @@ describe('POST /api/auth/admin-challenge', () => {
     });
     mocks.getD1.mockResolvedValue(createInMemoryVerificationD1(verificationRows));
     mocks.sendSeedEmail.mockResolvedValue({ success: true, messageId: 'msg-1' });
+    mocks.notifyAdminOtpLockout.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -274,20 +322,21 @@ describe('POST /api/auth/admin-challenge', () => {
     expect(verificationRows[0].value).not.toContain(otpCode);
     expect(verificationRows[0].value).toMatch(/^[0-9a-f]{64}:0$/);
 
-    // Wrong OTP rejected and increments attempt counter without deleting row yet
+    // Wrong OTP rejected and increments attempt counter without deleting OTP row yet
     const wrongOtp = otpCode === '000000' ? '999999' : '000000';
     const wrongRes = await POST(makeChallengeRequest({ otpCode: wrongOtp }));
     expect(wrongRes.status).toBe(401);
     expect(await wrongRes.json()).toMatchObject({ reason: 'wrong_otp' });
-    expect(verificationRows).toHaveLength(1);
-    expect(verificationRows[0].value).toMatch(/^[0-9a-f]{64}:1$/);
+    const otpRowsAfterWrong = verificationRows.filter((r) => r.identifier.startsWith('admin-stepup:'));
+    expect(otpRowsAfterWrong).toHaveLength(1);
+    expect(otpRowsAfterWrong[0].value).toMatch(/^[0-9a-f]{64}:1$/);
 
-    // Valid OTP mints admin_challenge_token cookie and consumes row atomically
+    // Valid OTP mints admin_challenge_token cookie and consumes OTP row atomically
     const verifyRes = await POST(makeChallengeRequest({ otpCode }));
     expect(verifyRes.status).toBe(200);
     const token = extractCookieToken(verifyRes);
     expect(token).toBeTruthy();
-    expect(verificationRows).toHaveLength(0);
+    expect(verificationRows.filter((r) => r.identifier.startsWith('admin-stepup:'))).toHaveLength(0);
 
     const recent = await requireRecentAuth(
       new Request('https://aff.mekongmind.com/api/admin/geo-block', {
@@ -348,13 +397,13 @@ describe('POST /api/auth/admin-challenge', () => {
       expect(attempt.status).toBe(401);
       expect(await attempt.json()).toMatchObject({ reason: 'wrong_otp' });
     }
-    expect(verificationRows).toHaveLength(1);
+    expect(verificationRows.filter((r) => r.identifier.startsWith('admin-stepup:'))).toHaveLength(1);
 
     // 5th invalid attempt invalidates and deletes the OTP row
     const fifth = await POST(makeChallengeRequest({ otpCode: wrongOtp }));
     expect(fifth.status).toBe(401);
     expect(await fifth.json()).toMatchObject({ reason: 'otp_max_attempts' });
-    expect(verificationRows).toHaveLength(0);
+    expect(verificationRows.filter((r) => r.identifier.startsWith('admin-stepup:'))).toHaveLength(0);
   });
 
   it('blocks MFA downgrade to email OTP when admin has TOTP enabled', async () => {
@@ -429,5 +478,70 @@ describe('POST /api/auth/admin-challenge', () => {
     const res = await POST(makeChallengeRequest({ action: 'send_otp' }));
     expect(res.status).toBe(200);
     expect(verificationRows).toHaveLength(1);
+  });
+
+  it('caps concurrent OTP guesses at <= 5 constantTimeEqual comparisons via reserve-before-verify CAS', async () => {
+    expect((await POST(makeChallengeRequest({ action: 'send_otp' }))).status).toBe(200);
+    const otpCode = String(mocks.sendSeedEmail.mock.calls[0]?.[0]?.subject ?? '').match(/^(\d{6})\b/)![1];
+    const wrongOtp = otpCode === '000000' ? '999999' : '000000';
+    const compareSpy = vi.spyOn(otpCrypto, 'constantTimeEqual');
+
+    const responses = await Promise.all(
+      Array.from({ length: 20 }, () => POST(makeChallengeRequest({ otpCode: wrongOtp }))),
+    );
+    expect(compareSpy.mock.calls.length).toBeGreaterThanOrEqual(1);
+    expect(compareSpy.mock.calls.length).toBeLessThanOrEqual(5);
+    const bodies = await Promise.all(responses.map((r) => r.json() as Promise<{ reason?: string }>));
+    expect(responses.every((r) => r.status === 401 || r.status === 429)).toBe(true);
+    expect(bodies.some((b) => b.reason === 'otp_concurrent_attempt')).toBe(true);
+    compareSpy.mockRestore();
+  });
+
+  it('enforces cross-resend hourly lockout after 10 failures, alerts once, and recovers after 1 hour', async () => {
+    let nowMs = Date.parse('2026-12-16T12:00:00.000Z');
+    const dateSpy = vi.spyOn(Date, 'now').mockImplementation(() => nowMs);
+    try {
+      expect((await POST(makeChallengeRequest({ action: 'send_otp' }))).status).toBe(200);
+      const otp1 = String(mocks.sendSeedEmail.mock.calls[0]?.[0]?.subject ?? '').match(/^(\d{6})\b/)![1];
+      const wrong1 = otp1 === '000000' ? '999999' : '000000';
+      for (let i = 1; i <= 5; i++) {
+        const res = await POST(makeChallengeRequest({ otpCode: wrong1 }));
+        expect(res.status).toBe(401);
+        expect(await res.json()).toMatchObject({ reason: i < 5 ? 'wrong_otp' : 'otp_max_attempts' });
+      }
+      expect(mocks.notifyAdminOtpLockout).not.toHaveBeenCalled();
+
+      nowMs += 65_000;
+      expect((await POST(makeChallengeRequest({ action: 'send_otp' }))).status).toBe(200);
+      const otp2 = String(mocks.sendSeedEmail.mock.calls[1]?.[0]?.subject ?? '').match(/^(\d{6})\b/)![1];
+      const wrong2 = otp2 === '111111' ? '888888' : '111111';
+      for (let i = 6; i <= 9; i++) {
+        expect((await POST(makeChallengeRequest({ otpCode: wrong2 }))).status).toBe(401);
+      }
+
+      const tenth = await POST(makeChallengeRequest({ otpCode: wrong2 }));
+      expect(tenth.status).toBe(429);
+      expect(tenth.headers.get('Retry-After')).toBeTruthy();
+      expect(await tenth.json()).toMatchObject({ reason: 'otp_hourly_lockout' });
+      expect(mocks.notifyAdminOtpLockout).toHaveBeenCalledTimes(1);
+      expect(mocks.notifyAdminOtpLockout).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: 'admin-otp-1', maskedEmail: 'fo***@mekongmind.com', failedAttempts: 10 }),
+      );
+
+      nowMs += 65_000;
+      const blockedSend = await POST(makeChallengeRequest({ action: 'send_otp' }));
+      const blockedVerify = await POST(makeChallengeRequest({ otpCode: otp2 }));
+      expect(blockedSend.status).toBe(429);
+      expect(blockedVerify.status).toBe(429);
+      expect(mocks.sendSeedEmail).toHaveBeenCalledTimes(2);
+      expect(mocks.notifyAdminOtpLockout).toHaveBeenCalledTimes(1);
+
+      // Lockout clears automatically once the 1-hour window expires
+      nowMs += OTP_HOURLY_WINDOW_MS + 1000;
+      const recoveredSend = await POST(makeChallengeRequest({ action: 'send_otp' }));
+      expect(recoveredSend.status).toBe(200);
+    } finally {
+      dateSpy.mockRestore();
+    }
   });
 });

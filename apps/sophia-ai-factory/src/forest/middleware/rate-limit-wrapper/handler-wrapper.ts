@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   globalRateLimiter,
-  getClientIdentifier,
+  getClientIpIdentifier,
   createRateLimitResponse,
   createRateLimitHeaders,
 } from '../rate-limiter';
@@ -27,7 +27,7 @@ export function withRateLimit<T extends NextResponse>(
     }
 
     const config = options.config || getRateLimitConfig(pathname);
-    const clientKey = options.key || getClientIdentifier(request);
+    const clientKey = options.key || getClientIpIdentifier(request);
     const result = globalRateLimiter.checkLimit(clientKey, config);
 
     const headers = options.addHeaders !== false ? createRateLimitHeaders(result) : {};
