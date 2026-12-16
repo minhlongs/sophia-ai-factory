@@ -30,9 +30,10 @@ export function CampaignCard({
     title: campaign.title,
     channel: campaign.channel,
     channels: campaign.channels,
-    viewsText: campaign.metrics.views,
+    clicksText: campaign.metrics.clicks,
     revenueText: campaign.metrics.revenue,
-    ctrText: campaign.metrics.ctr,
+    cvrText: campaign.metrics.cvr,
+    clicks72h: campaign.metrics.clicksCount,
     conversions: campaign.metrics.conversions,
   });
   const badgeClass =

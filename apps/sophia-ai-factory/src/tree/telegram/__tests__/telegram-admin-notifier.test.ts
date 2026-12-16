@@ -4,6 +4,7 @@ import {
   formatPaymentSuccessAlert,
   notifyFounderLeadQualified,
   notifyFounderPaymentSuccess,
+  notifyWarRoomKillPruneAlert,
 } from '../telegram-admin-notifier';
 import * as telegramClient from '../telegram-client';
 
@@ -141,6 +142,67 @@ describe('telegram-admin-notifier', () => {
       leadScore: 95,
     });
 
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('wraps KILL_PRUNE and paused_auto in code spans and escapes Markdown metacharacters in War-Room alerts', async () => {
+    const spy = vi.spyOn(telegramClient, 'sendTelegramMessage');
+
+    await notifyWarRoomKillPruneAlert({
+      tenantId: 'org_tenant_[1]',
+      campaignId: 'camp_01*`test`',
+      reason: 'CTR_drop *critical* [gate_09] `raw`',
+      dryRun: false,
+      persisted: true,
+    });
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    const [, sentText] = spy.mock.calls[0];
+    expect(sentText).toContain('`KILL_PRUNE`');
+    expect(sentText).toContain('LIVE (`paused_auto`)');
+    expect(sentText).toContain('*yes* (`paused_auto`)');
+    expect(sentText).toContain('Tenant: `org\\_tenant\\_\\[1\\]`');
+    expect(sentText).toContain('Campaign: `camp\\_01\\*\\`test\\``');
+    expect(sentText).toContain('Reason: CTR\\_drop \\*critical\\* \\[gate\\_09\\] \\`raw\\`');
+  });
+
+  it('formats dry-run War-Room alert and handles missing chat ID or send errors safely', async () => {
+    const spy = vi.spyOn(telegramClient, 'sendTelegramMessage');
+
+    await notifyWarRoomKillPruneAlert({
+      tenantId: 'org_1',
+      campaignId: 'camp_dry',
+      reason: 'Low CTR',
+      dryRun: true,
+      persisted: false,
+    });
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    const [, dryText] = spy.mock.calls[0];
+    expect(dryText).toContain('DRY-RUN');
+    expect(dryText).toContain('no');
+
+    spy.mockRejectedValueOnce(new Error('network failure'));
+    await expect(
+      notifyWarRoomKillPruneAlert({
+        tenantId: 'org_1',
+        campaignId: 'camp_err',
+        reason: 'Low CTR',
+        dryRun: true,
+        persisted: false,
+      }),
+    ).resolves.toBeUndefined();
+
+    delete process.env.TELEGRAM_ADMIN_CHAT_ID;
+    delete process.env.TELEGRAM_FOUNDER_CHAT_ID;
+    spy.mockClear();
+    await notifyWarRoomKillPruneAlert({
+      tenantId: 'org_1',
+      campaignId: 'camp_nochat',
+      reason: 'Low CTR',
+      dryRun: true,
+      persisted: false,
+    });
     expect(spy).not.toHaveBeenCalled();
   });
 });

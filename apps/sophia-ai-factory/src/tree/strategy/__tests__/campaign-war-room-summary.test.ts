@@ -162,4 +162,22 @@ describe('buildCampaignWarRoomSummary', () => {
     // $100 / 1 conversion = $100 per conversion (>= $25 cold FYP threshold) -> NONE warning
     expect(singleSale.channelWarningLevel).toBe('NONE');
   });
+
+  it('uses clicksText and conversions directly without multiplying clicks by CVR', () => {
+    const summary = buildCampaignWarRoomSummary({
+      campaignId: 'camp_clicks_direct',
+      title: 'Direct Clicks Campaign',
+      channel: 'YouTube Search',
+      channels: ['youtube'],
+      clicksText: '120',
+      revenueText: '$200',
+      cvrText: '2.5%',
+      conversions: 3,
+      estimatedVideoCostUsd: 0.5,
+    });
+
+    expect(summary.verdict).toBe('GREEN_GO');
+    expect(summary.recommendedTier).toBe('TIER_2_HEYGEN');
+    expect(summary.breakEvenViews).not.toBeNull();
+  });
 });

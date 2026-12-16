@@ -8,6 +8,11 @@ interface D1CampaignRow {
   status?: string | null;
   progress?: number | null;
   created_at?: string | null;
+  org_id?: string | null;
+}
+
+interface OrgMemberRow {
+  org_id?: string | null;
 }
 
 interface RoiGroupRow {
@@ -29,7 +34,7 @@ interface CampaignAggregateMetrics {
 
 function mapDbStatus(raw?: string | null): CampaignStatus {
   if (raw === 'completed' || raw === 'done') return 'done';
-  if (raw === 'paused' || raw === 'failed') return 'paused';
+  if (raw === 'paused' || raw === 'paused_auto' || raw === 'failed') return 'paused';
   if (raw === 'running' || raw === 'active' || raw === 'live') return 'live';
   return 'draft';
 }
@@ -61,24 +66,53 @@ function formatCompactCurrency(cents: number): string {
 }
 
 function buildCampaignMetrics(agg?: CampaignAggregateMetrics): CampaignMetric {
-  if (!agg) return { views: '-', revenue: '-', ctr: '-' };
-  const views = agg.clicks > 0 ? formatCompactCount(agg.clicks) : '-';
+  if (!agg) return { clicks: '-', revenue: '-', cvr: '-' };
+  const clicks = agg.clicks > 0 ? formatCompactCount(agg.clicks) : '-';
   const revenue = agg.revenueCents > 0 ? formatCompactCurrency(agg.revenueCents) : '-';
-  const ctr =
+  const cvr =
     agg.clicks > 0 && agg.conversions > 0
       ? `${((agg.conversions / agg.clicks) * 100).toFixed(1).replace(/\.0$/, '')}%`
       : '-';
   return {
-    views,
+    clicks,
     revenue,
-    ctr,
+    cvr,
+    ...(agg.clicks > 0 ? { clicksCount: agg.clicks } : {}),
     ...(agg.conversions > 0 ? { conversions: agg.conversions } : {}),
   };
+}
+
+async function resolveWorkspaceScopes(
+  d1: D1Database,
+  userId: string,
+  campaignOrgIds: readonly string[],
+): Promise<string[]> {
+  const scopes = new Set<string>([userId]);
+  for (const orgId of campaignOrgIds) {
+    if (orgId.trim()) scopes.add(orgId.trim());
+  }
+
+  try {
+    const memberRes = await d1
+      .prepare('SELECT org_id FROM org_members WHERE user_id = ?')
+      .bind(userId)
+      .all<OrgMemberRow>();
+    for (const row of memberRes.results ?? []) {
+      if (typeof row.org_id === 'string' && row.org_id.trim()) {
+        scopes.add(row.org_id.trim());
+      }
+    }
+  } catch {
+    // Graceful fallback when org_members table is unavailable
+  }
+
+  return Array.from(scopes);
 }
 
 async function loadD1CampaignMetrics(
   userId: string,
   campaignIds: readonly string[],
+  campaignOrgIds: readonly string[] = [],
 ): Promise<Map<string, CampaignAggregateMetrics>> {
   const result = new Map<string, CampaignAggregateMetrics>();
   if (!userId.trim() || campaignIds.length === 0) return result;
@@ -91,6 +125,8 @@ async function loadD1CampaignMetrics(
   }
   if (!d1 || typeof d1.prepare !== 'function') return result;
 
+  const workspaceScopes = await resolveWorkspaceScopes(d1, userId, campaignOrgIds);
+  const wsPlaceholders = workspaceScopes.map(() => '?').join(', ');
   const placeholders = campaignIds.map(() => '?').join(', ');
 
   try {
@@ -101,10 +137,10 @@ async function loadD1CampaignMetrics(
            COALESCE(SUM(revenue_cents), 0) AS revenue_cents,
            COALESCE(SUM(CASE WHEN revenue_cents > 0 THEN 1 ELSE 0 END), 0) AS conversions
          FROM roi_records
-         WHERE workspace_id = ? AND entity_id IN (${placeholders})
+         WHERE workspace_id IN (${wsPlaceholders}) AND entity_id IN (${placeholders})
          GROUP BY entity_id`,
       )
-      .bind(userId, ...campaignIds)
+      .bind(...workspaceScopes, ...campaignIds)
       .all<RoiGroupRow>();
 
     for (const row of roiRes.results ?? []) {
@@ -124,10 +160,10 @@ async function loadD1CampaignMetrics(
            campaign_id,
            COUNT(*) AS click_count
          FROM affiliate_clicks
-         WHERE user_id = ? AND campaign_id IN (${placeholders})
+         WHERE user_id IN (${wsPlaceholders}) AND campaign_id IN (${placeholders})
          GROUP BY campaign_id`,
       )
-      .bind(userId, ...campaignIds)
+      .bind(...workspaceScopes, ...campaignIds)
       .all<ClickGroupRow>();
 
     for (const row of clickRes.results ?? []) {
@@ -147,14 +183,17 @@ export async function loadUserCampaigns(userId: string): Promise<Campaign[]> {
     const db = createServerClient();
     const { data } = await db
       .from('campaigns')
-      .select('id, title, topic, status, progress, created_at')
+      .select('id, title, topic, status, progress, created_at, org_id')
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
       .limit(50);
 
     const rows = (data as D1CampaignRow[] | null) ?? [];
     const campaignIds = rows.map((r) => r.id).filter((id): id is string => Boolean(id));
-    const metricsByCampaign = await loadD1CampaignMetrics(userId, campaignIds);
+    const campaignOrgIds = rows
+      .map((r) => r.org_id)
+      .filter((orgId): orgId is string => typeof orgId === 'string' && orgId.trim().length > 0);
+    const metricsByCampaign = await loadD1CampaignMetrics(userId, campaignIds, campaignOrgIds);
 
     return rows.map((r) => {
       const status = mapDbStatus(r.status);

@@ -9,6 +9,9 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { getRouteStats, reset as resetTelemetryMetrics } from '@/seed/observability/telemetry/metrics';
+import { logger } from '@/seed/utils/logger-utility';
+import { STOP_LOSS_D1_FAIL_OPEN_METRIC } from '../niche-video-dispatcher';
 import type { NicheVideoCampaignPlan } from '@/tree/video/blueprints/niche-video-service';
 import type { SynthesizedCampaignScript } from '@/tree/video/render/niche-script-synthesizer';
 import type { NicheRenderManifest } from '@/tree/video/render/niche-render-composer';
@@ -662,5 +665,50 @@ describe('nicheVideoDispatcher Inngest Function (canonical render queue)', () =>
       step: mockStep,
     });
     expect(tier1Allowed.status).toBe('RENDER_QUEUED');
+  });
+
+  it('emits structured warning log and telemetry counter when Cửu Biến stop-loss D1 lookup fails open', async () => {
+    resetTelemetryMetrics();
+    vi.mocked(logger.warn).mockClear();
+
+    const baseDb = (await getD1())!;
+    const wrappedDb = {
+      prepare: vi.fn((sql: string) => {
+        if (sql.includes('roi_records')) {
+          return {
+            bind: vi.fn(() => ({
+              first: vi.fn().mockRejectedValue(new Error('D1 read timeout')),
+            })),
+          };
+        }
+        return baseDb.prepare(sql);
+      }),
+    };
+    vi.mocked(getD1).mockResolvedValue(wrappedDb as unknown as D1Database);
+
+    const res = await getHandler()({
+      event: saasEvent({
+        idempotencyKey: 'ws_a:stop_loss_d1_err_1',
+        commissionUsd: 80,
+        estimatedVideoCostUsd: 0.5,
+        renderTier: 'TIER_2_HEYGEN',
+      }),
+      step: mockStep,
+    });
+
+    expect(res.status).toBe('RENDER_QUEUED');
+    const stats = getRouteStats(STOP_LOSS_D1_FAIL_OPEN_METRIC);
+    expect(stats?.count).toBeGreaterThanOrEqual(1);
+    expect(stats?.errors).toBeGreaterThanOrEqual(1);
+    expect(logger.warn).toHaveBeenCalledWith(
+      'nicheVideoDispatcher: Cửu Biến stop-loss D1 fail-open triggered',
+      expect.objectContaining({
+        event: 'stop_loss_d1_fail_open',
+        metric: STOP_LOSS_D1_FAIL_OPEN_METRIC,
+        failOpen: true,
+        phase: 'roi_lookup',
+        error: 'D1 read timeout',
+      }),
+    );
   });
 });

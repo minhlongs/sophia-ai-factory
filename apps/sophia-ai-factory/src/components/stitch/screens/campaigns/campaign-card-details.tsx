@@ -18,9 +18,9 @@ export function CampaignCardDetails({
       {/* Metrics row */}
       <div className="grid grid-cols-3 gap-2">
         {([
-          ['views', t('metrics.views')],
+          ['clicks', t('metrics.clicks')],
           ['revenue', t('metrics.revenue')],
-          ['ctr', t('metrics.ctr')],
+          ['cvr', t('metrics.cvr')],
         ] as const).map(([key, label]) => (
           <div key={key} className="text-center">
             <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">

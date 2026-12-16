@@ -7866,8 +7866,10 @@
       },
       "metrics": {
         "views": "Views",
+        "clicks": "Clicks",
         "revenue": "Revenue",
-        "ctr": "CTR"
+        "ctr": "CTR",
+        "cvr": "CVR"
       },
       "progress": {
         "campaign": "Campaign Progress",

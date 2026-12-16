@@ -31,6 +31,7 @@ describe('BE-FE 2027 Sync — Domain Loaders & MFA Bridge', () => {
                 { id: 'c2', title: '', topic: 'Paused Camp', status: 'paused', progress: null, created_at: null },
                 { id: 'c3', title: null, topic: null, status: 'running', progress: 50, created_at: '2026-10-26T00:00:00Z' },
                 { id: 'c4', title: 'Draft Camp', topic: 'Finance', status: 'queued', progress: null, created_at: null },
+                { id: 'c5', title: 'Auto Paused Camp', topic: 'SaaS', status: 'paused_auto', progress: 30, created_at: null },
               ],
             }),
           }),
@@ -39,7 +40,7 @@ describe('BE-FE 2027 Sync — Domain Loaders & MFA Bridge', () => {
     });
 
     const campaigns = await loadUserCampaigns('user_1');
-    expect(campaigns).toHaveLength(4);
+    expect(campaigns).toHaveLength(5);
     expect(campaigns[0]?.status).toBe('done');
     expect(campaigns[1]?.status).toBe('paused');
     expect(campaigns[1]?.title).toBe('Paused Camp');
@@ -47,6 +48,7 @@ describe('BE-FE 2027 Sync — Domain Loaders & MFA Bridge', () => {
     expect(campaigns[2]?.title).toBe('Untitled Campaign');
     expect(campaigns[3]?.status).toBe('draft');
     expect(campaigns[3]?.action).toBe('Continue Draft');
+    expect(campaigns[4]?.status).toBe('paused');
 
     mockFrom.mockImplementationOnce(() => {
       throw new Error('DB offline');
@@ -114,15 +116,86 @@ describe('BE-FE 2027 Sync — Domain Loaders & MFA Bridge', () => {
     const campaigns = await loadUserCampaigns('user_1');
     expect(campaigns).toHaveLength(2);
     expect(campaigns[0]?.metrics).toEqual({
-      views: '45',
+      clicks: '45',
       revenue: '$120',
-      ctr: '4.4%',
+      cvr: '4.4%',
+      clicksCount: 45,
       conversions: 2,
     });
     expect(campaigns[1]?.metrics).toEqual({
-      views: '-',
+      clicks: '-',
       revenue: '-',
-      ctr: '-',
+      cvr: '-',
+    });
+  });
+
+  it('loadUserCampaigns resolves org workspace ROI revenue via org_members and campaign org_id', async () => {
+    const d1 = createFakeD1([
+      `CREATE TABLE IF NOT EXISTS org_members (
+        org_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'owner'
+      );
+      CREATE TABLE IF NOT EXISTS roi_records (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL,
+        entity_type TEXT NOT NULL,
+        entity_id TEXT NOT NULL,
+        revenue_cents INTEGER NOT NULL DEFAULT 0,
+        cost_cents INTEGER NOT NULL DEFAULT 0,
+        roi REAL NOT NULL DEFAULT 0,
+        recorded_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS affiliate_clicks (
+        id TEXT PRIMARY KEY,
+        click_id TEXT NOT NULL UNIQUE,
+        campaign_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        offer_id TEXT NOT NULL,
+        short_code TEXT NOT NULL
+      );`,
+    ]) as unknown as D1Database;
+
+    await d1
+      .prepare(`INSERT INTO org_members (org_id, user_id, role) VALUES ('org_alpha', 'user_1', 'owner')`)
+      .run();
+    await d1
+      .prepare(
+        `INSERT INTO roi_records (id, workspace_id, entity_type, entity_id, revenue_cents, cost_cents, roi, recorded_at)
+         VALUES ('r_org', 'org_alpha', 'campaign', 'c_org', 25000, 200, 124, 1700000000)`,
+      )
+      .run();
+    await d1
+      .prepare(
+        `INSERT INTO affiliate_clicks (id, click_id, campaign_id, user_id, offer_id, short_code)
+         VALUES ('clk_org_1', 'cid_org_1', 'c_org', 'user_1', 'off_1', 'sc_1'),
+                ('clk_org_2', 'cid_org_2', 'c_org', 'org_alpha', 'off_1', 'sc_1')`,
+      )
+      .run();
+
+    mockGetD1.mockResolvedValueOnce(d1);
+    mockFrom.mockReturnValueOnce({
+      select: () => ({
+        eq: () => ({
+          order: () => ({
+            limit: vi.fn().mockResolvedValue({
+              data: [
+                { id: 'c_org', org_id: 'org_alpha', title: 'Org Camp', topic: 'YouTube', status: 'running', progress: 70, created_at: '2026-10-26T00:00:00Z' },
+              ],
+            }),
+          }),
+        }),
+      }),
+    });
+
+    const campaigns = await loadUserCampaigns('user_1');
+    expect(campaigns).toHaveLength(1);
+    expect(campaigns[0]?.metrics).toEqual({
+      clicks: '2',
+      revenue: '$250',
+      cvr: '50%',
+      clicksCount: 2,
+      conversions: 1,
     });
   });
 

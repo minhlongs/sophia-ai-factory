@@ -6,7 +6,7 @@ import type { Campaign } from './campaigns-page-types';
 const fetchMock = vi.fn();
 const campaign: Campaign = {
   id: 'synthetic campaign/1', title: 'Synthetic draft', status: 'done', channel: 'Text',
-  channels: [], thumbnail: null, metrics: { views: '0', revenue: '0', ctr: '0%' },
+  channels: [], thumbnail: null, metrics: { clicks: '0', revenue: '0', cvr: '0%' },
   progress: 100, progressLabel: 'Completed', lastPublished: 'Never',
   action: 'Review', actionLabel: 'viewDetails',
 };

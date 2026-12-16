@@ -11,9 +11,10 @@ export type CampaignStatus = 'live' | 'paused' | 'draft' | 'done';
 export type Channel = 'youtube' | 'instagram' | 'tiktok';
 
 export interface CampaignMetric {
-  views: string;
+  clicks: string;
   revenue: string;
-  ctr: string;
+  cvr: string;
+  clicksCount?: number;
   conversions?: number;
 }
 
@@ -74,7 +75,7 @@ export const DEFAULT_CAMPAIGNS: Campaign[] = [
     channel: 'Faceless YouTube',
     channels: ['youtube', 'instagram'],
     thumbnail: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCeeqj2_4rdboxlKLaptaCp9MgzO8yqCHoPT3Aj3gcKgw9tAqTikqrPdO0RNtsBV4ioO3iReI9DhE0JY5b-0nNQ67MoIDq3H9WtD7kX71BaV4E_EZJNU2w0TtvgFbYxuVB8mRinsGVgrRpc48aWmgOWAPWUfMnriPM8qRaEDtjspkGPvWW9FMZ83nLMCtRMth6Vrvc2fVMyJ50vJXhFBr9ubU5uZaEPvp6JDaDFUJ_7xNgaOSO3hMaaUUffclhrPOaxO5xw4m-MGzQ',
-    metrics: { views: '12.4K', revenue: '$847', ctr: '3.2%' },
+    metrics: { clicks: '12.4K', revenue: '$847', cvr: '3.2%' },
     progress: 85,
     progressLabel: 'Campaign Progress',
     lastPublished: '2 hours ago',
@@ -88,7 +89,7 @@ export const DEFAULT_CAMPAIGNS: Campaign[] = [
     channel: 'Affiliate',
     channels: ['youtube'],
     thumbnail: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDYc0D1h8L2M36gkDF4kdzlnmYVwazXfIVC4c1iIS93URw1wCftVWuWUth76X4FibQSS3AaykhyGrq6JG1aShpGe514TpKUR9EHaVHwyji0LlaBaCWsa3u89iV7bF8zanUBDI_zLWEEVicsIrdZa9mXxSt41yoxPUJmYnJHsjFsWgNHMT3GGHb1PFaocmhLX2q7EWgZlcIviUx4uxTVXdnF2wpQfwZW0wHygerdjVwrD1318oscUsxjUIJcI5Hy-bIy24acloMegvE',
-    metrics: { views: '4.1K', revenue: '$212', ctr: '1.8%' },
+    metrics: { clicks: '4.1K', revenue: '$212', cvr: '1.8%' },
     progress: 40,
     progressLabel: 'Campaign Progress',
     lastPublished: '1 day ago',
@@ -102,7 +103,7 @@ export const DEFAULT_CAMPAIGNS: Campaign[] = [
     channel: 'Motivational',
     channels: [],
     thumbnail: null,
-    metrics: { views: '-', revenue: '-', ctr: '-' },
+    metrics: { clicks: '-', revenue: '-', cvr: '-' },
     progress: 12,
     progressLabel: 'Generation Progress',
     lastPublished: '3 hours ago',
@@ -116,7 +117,7 @@ export const DEFAULT_CAMPAIGNS: Campaign[] = [
     channel: 'Lifestyle',
     channels: [],
     thumbnail: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDbemvJKIApLiEyXcFKMCvpAbVUeDznfH-HrRLwAAfawt94f0_jXPQAQN53oJMpUnWDr0MfHasjLaiUlfVbFF6aDk96k5uLA-EG9vqqmameDRiiOuDorzmsUn7W4ZjZk46yRb3HKpx6TONAe5x_BQ3X-NkuiLzgeJ--7ofnWAXNsz_UauI6b49Ei5b10m-2jh7Sq2VUV8BlD61U1jNQzN90kWbLkbd_HjgMgeLRoqVLmEJrgeYfc4CfXcmzINy8oSO3BBuUMe4-eWA',
-    metrics: { views: '82K', revenue: '$1.2K', ctr: '5.1%' },
+    metrics: { clicks: '82K', revenue: '$1.2K', cvr: '5.1%' },
     progress: 100,
     progressLabel: 'Campaign Progress',
     lastPublished: '5 hours ago',
