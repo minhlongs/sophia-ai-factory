@@ -8,6 +8,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { inngest } from '@/seed/inngest/client';
 import { runAutonomousNicheVideoCron } from '../autonomous-niche-video-cron';
 
 vi.mock('@/seed/inngest/client', () => ({
@@ -38,5 +39,15 @@ describe('Autonomous Niche Video Cron', () => {
     // 3 deals compliant (SaaS 1, SaaS 2, Crypto US), 1 deal rejected (Crypto VN promotional ban)
     expect(result.dispatchedCount).toBe(3);
     expect(result.rejectedCount).toBe(1);
+    expect(inngest.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'niche.video.campaign.requested',
+        data: expect.objectContaining({
+          estimatedVideoCostUsd: 0.1,
+          channelIntent: 'PROBLEM_AWARE',
+          renderTier: 'TIER_1_FREE',
+        }),
+      }),
+    );
   });
 });

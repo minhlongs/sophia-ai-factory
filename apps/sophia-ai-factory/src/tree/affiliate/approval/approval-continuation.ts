@@ -11,7 +11,9 @@
  * @module tree/affiliate/approval/approval-continuation
  */
 
+import { DEFAULT_MAX_RENDER_COST_CENTS } from '@/seed/config/affiliate-budget-defaults';
 import { inngest } from '@/seed/inngest/client';
+import type { ChannelIntentType } from '@/seed/strategy/mieu-toan-types';
 import { logger } from '@/seed/utils/logger-utility';
 import {
   type ApprovalDispatchContext,
@@ -48,6 +50,49 @@ function parseDispatch(approval: StoredCampaignApproval): ApprovalDispatchContex
   } catch {
     return null;
   }
+}
+
+function parseCommissionUsdFromTerms(terms?: string | null): number | undefined {
+  if (!terms) return undefined;
+  const match = terms.match(/\$\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*USD/i);
+  const raw = match?.[1] ?? match?.[2];
+  if (!raw) return undefined;
+  const parsed = Number.parseFloat(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
+function deriveChannelIntent(hints: Array<string | null | undefined>): ChannelIntentType {
+  const combined = hints.filter(Boolean).join(' ').toLowerCase();
+  if (/(youtube|yt[_-]|search|seo|review|tutorial|comparison)/.test(combined)) {
+    return 'SEARCH_HIGH_INTENT';
+  }
+  if (/(tiktok|tt[_-]|reels|instagram|ig[_-]|fyp|feed)/.test(combined)) {
+    return 'FEED_COLD_FYP';
+  }
+  return 'PROBLEM_AWARE';
+}
+
+async function resolveOfferCommissionUsd(
+  db: D1Database,
+  offerId: string,
+  commissionTerms: string,
+): Promise<number | undefined> {
+  try {
+    const row = await db
+      .prepare(`SELECT commission_fixed_usd FROM affiliate_offers WHERE id = ? LIMIT 1`)
+      .bind(offerId)
+      .first<{ commission_fixed_usd?: number | null }>();
+    if (
+      typeof row?.commission_fixed_usd === 'number' &&
+      Number.isFinite(row.commission_fixed_usd) &&
+      row.commission_fixed_usd > 0
+    ) {
+      return row.commission_fixed_usd;
+    }
+  } catch {
+    // Optional column may be absent in minimal test schemas.
+  }
+  return parseCommissionUsdFromTerms(commissionTerms);
 }
 
 export async function sendApprovalContinuation(
@@ -99,6 +144,18 @@ export async function sendApprovalContinuation(
     };
   }
 
+  const commissionUsd = await resolveOfferCommissionUsd(
+    db,
+    dispatch.offerId,
+    eligibility.value.commissionTerms,
+  );
+  const estimatedVideoCostUsd = (dispatch.maxRenderCostCents ?? DEFAULT_MAX_RENDER_COST_CENTS) / 100;
+  const channelIntent = deriveChannelIntent([
+    dispatch.targetAccount,
+    dispatch.subId,
+    dispatch.blueprintId,
+  ]);
+
   try {
     await inngest.send({
       name: 'niche.video.campaign.requested',
@@ -114,6 +171,9 @@ export async function sendApprovalContinuation(
         ...(dispatch.maxRenderCostCents !== undefined
           ? { maxRenderCostCents: dispatch.maxRenderCostCents }
           : {}),
+        ...(commissionUsd !== undefined ? { commissionUsd } : {}),
+        estimatedVideoCostUsd,
+        channelIntent,
         idempotencyKey: dispatch.idempotencyKey ?? `${tenantId}:${approval.campaignId}`,
         niche: dispatch.niche,
         blueprintId: dispatch.blueprintId,

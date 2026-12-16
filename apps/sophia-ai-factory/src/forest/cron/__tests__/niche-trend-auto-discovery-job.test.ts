@@ -61,6 +61,9 @@ describe('nicheTrendAutoDiscoveryJob', () => {
         data: expect.objectContaining({
           niche: 'saas_global',
           productName: 'AI Copywriter Pro',
+          estimatedVideoCostUsd: 0.1,
+          channelIntent: 'PROBLEM_AWARE',
+          renderTier: 'TIER_1_FREE',
         }),
       }),
     );
@@ -71,6 +74,9 @@ describe('nicheTrendAutoDiscoveryJob', () => {
         data: expect.objectContaining({
           niche: 'crypto_global',
           productName: 'HyperToken',
+          estimatedVideoCostUsd: 0.1,
+          channelIntent: 'PROBLEM_AWARE',
+          renderTier: 'TIER_1_FREE',
         }),
       }),
     );

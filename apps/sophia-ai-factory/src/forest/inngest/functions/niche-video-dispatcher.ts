@@ -12,7 +12,6 @@
 import { inngest } from '@/seed/inngest/client';
 import { computeApprovalPayloadHash } from '@/seed/security/approval-payload-hash';
 import {
-  MOCK_OFFER_ID_PATTERN,
   type ChannelIntentType,
   type FunnelFriction,
   type MieuToanEvaluation,
@@ -56,17 +55,7 @@ export interface NicheVideoMieuToanDispatchData extends NicheVideoDispatchData {
   funnelFriction?: FunnelFriction;
   renderTier?: VideoRenderTier;
   isMockOffer?: boolean;
-  forceTier2Override?: boolean;
-}
-
-function hasOfferEconomicsMetadata(data: NicheVideoMieuToanDispatchData): boolean {
-  return (
-    typeof data.commissionUsd === 'number' ||
-    typeof data.estimatedVideoCostUsd === 'number' ||
-    data.channelIntent !== undefined ||
-    data.isMockOffer === true ||
-    (typeof data.offerId === 'string' && MOCK_OFFER_ID_PATTERN.test(data.offerId))
-  );
+  hasByokCap?: boolean;
 }
 
 interface MieuToanBlockResult {
@@ -74,17 +63,39 @@ interface MieuToanBlockResult {
   readonly evaluation: MieuToanEvaluation;
 }
 
-function evaluateOptionalMieuToanVeto(
+function evaluateFailClosedMieuToanGate(
   data: NicheVideoMieuToanDispatchData,
 ): MieuToanBlockResult | null {
-  if (!hasOfferEconomicsMetadata(data)) return null;
-  const fallbackCostUsd = (data.maxRenderCostCents ?? 250) / 100;
   const renderTier: VideoRenderTier = data.renderTier ?? 'TIER_2_HEYGEN';
+  const maxRenderCostCents =
+    typeof data.maxRenderCostCents === 'number' &&
+    Number.isFinite(data.maxRenderCostCents) &&
+    data.maxRenderCostCents > 0
+      ? data.maxRenderCostCents
+      : undefined;
+  const hasByokCap = maxRenderCostCents !== undefined || data.hasByokCap === true;
+
+  const validCommissionUsd =
+    typeof data.commissionUsd === 'number' &&
+    Number.isFinite(data.commissionUsd) &&
+    data.commissionUsd > 0
+      ? data.commissionUsd
+      : undefined;
+
+  const validCostUsd =
+    typeof data.estimatedVideoCostUsd === 'number' &&
+    Number.isFinite(data.estimatedVideoCostUsd) &&
+    data.estimatedVideoCostUsd >= 0
+      ? data.estimatedVideoCostUsd
+      : maxRenderCostCents !== undefined
+        ? maxRenderCostCents / 100
+        : undefined;
+
   const evaluation = evaluateMieuToan({
     offerId: data.offerId,
     isMockOffer: data.isMockOffer,
-    commissionUsd: data.commissionUsd ?? 0,
-    estimatedVideoCostUsd: data.estimatedVideoCostUsd ?? fallbackCostUsd,
+    commissionUsd: validCommissionUsd ?? 0,
+    estimatedVideoCostUsd: validCostUsd ?? Number.NaN,
     channelIntent: data.channelIntent ?? 'PROBLEM_AWARE',
     ctr: data.ctr,
     conversionRate: data.conversionRate,
@@ -92,11 +103,42 @@ function evaluateOptionalMieuToanVeto(
     trendDirection: data.trendDirection,
     funnelFriction: data.funnelFriction,
     renderTier,
-    hasByokCap: true,
+    hasByokCap,
   });
 
-  const isMockVeto = evaluation.vetoReasons.includes('MOCK_OFFER_FORBIDDEN');
-  if (isMockVeto || (evaluation.verdict === 'RED_VETO' && data.forceTier2Override !== true)) {
+  if (evaluation.vetoReasons.includes('MOCK_OFFER_FORBIDDEN')) {
+    logger.warn('nicheVideoDispatcher: Miếu Toán ROI gate vetoed mock offer', {
+      offerId: data.offerId,
+      score: evaluation.score,
+      vetoReasons: evaluation.vetoReasons,
+    });
+    return { reason: 'MIEU_TOAN_ROI_VETO', evaluation };
+  }
+
+  if (validCommissionUsd === undefined || validCostUsd === undefined) {
+    if (renderTier === 'TIER_2_HEYGEN') {
+      logger.warn('nicheVideoDispatcher: Miếu Toán blocked Tier 2 render due to missing offer economics', {
+        offerId: data.offerId,
+        hasCommission: validCommissionUsd !== undefined,
+        hasCost: validCostUsd !== undefined,
+      });
+      return {
+        reason: 'MIEU_TOAN_PROBE_REQUIRED',
+        evaluation: {
+          ...evaluation,
+          maxAllowedTier: 'TIER_1_FREE',
+          vetoReasons: Array.from(new Set([...evaluation.vetoReasons, 'MISSING_OFFER_ECONOMICS'])),
+          summaryVi:
+            'THIẾU DỮ LIỆU KINH TẾ OFFER: Tier 2 yêu cầu hoa hồng và chi phí đã xác minh — chỉ cho phép chạy thử Tier 1.',
+          summaryEn:
+            'MISSING OFFER ECONOMICS: Tier 2 requires verified commission and cost — restrict to Tier 1 probe first.',
+        },
+      };
+    }
+    return null;
+  }
+
+  if (evaluation.verdict === 'RED_VETO') {
     logger.warn('nicheVideoDispatcher: Miếu Toán ROI gate vetoed render', {
       offerId: data.offerId,
       score: evaluation.score,
@@ -106,11 +148,7 @@ function evaluateOptionalMieuToanVeto(
     return { reason: 'MIEU_TOAN_ROI_VETO', evaluation };
   }
 
-  if (
-    evaluation.verdict === 'YELLOW_PROBE_ONLY' &&
-    renderTier === 'TIER_2_HEYGEN' &&
-    data.forceTier2Override !== true
-  ) {
+  if (evaluation.verdict === 'YELLOW_PROBE_ONLY' && renderTier === 'TIER_2_HEYGEN') {
     logger.warn('nicheVideoDispatcher: Miếu Toán requires Tier 1 probe before Tier 2 render', {
       offerId: data.offerId,
       score: evaluation.score,
@@ -247,7 +285,7 @@ export const nicheVideoDispatcher = inngest.createFunction(
     }
 
     const mieuToanBlock = await step.run('evaluate-mieu-toan-roi-gate', async () =>
-      evaluateOptionalMieuToanVeto(data),
+      evaluateFailClosedMieuToanGate(data),
     );
     if (mieuToanBlock) {
       return {

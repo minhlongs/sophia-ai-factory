@@ -4,6 +4,13 @@
  * @layer seed
  */
 
+import type {
+  ChannelIntentType,
+  FunnelFriction,
+  TrendDirection,
+  VideoRenderTier,
+} from '@/seed/strategy/mieu-toan-types';
+
 export type CreativeMissionMultiTrackRequestedData = {
   missionId: string;
   userId: string;
@@ -56,6 +63,17 @@ export type NicheVideoCampaignRequestedEvent = {
     subId?: string | null;
     vanityCoupon?: string | null;
     locale?: "en" | "vi";
+    commissionUsd?: number;
+    estimatedVideoCostUsd?: number;
+    channelIntent?: ChannelIntentType;
+    ctr?: number;
+    conversionRate?: number;
+    refundRate?: number;
+    trendDirection?: TrendDirection;
+    funnelFriction?: FunnelFriction;
+    renderTier?: VideoRenderTier;
+    isMockOffer?: boolean;
+    hasByokCap?: boolean;
   };
 };
 
@@ -106,6 +124,8 @@ export type AutonomousCampaignScalingRequestedEvent = {
       approvalHash: string;
       termsVerified: boolean;
       maxRenderCostCents: number;
+      commissionUsd?: number;
+      channelIntent?: ChannelIntentType;
     }>;
   };
 };

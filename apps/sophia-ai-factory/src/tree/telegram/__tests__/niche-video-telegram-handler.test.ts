@@ -8,6 +8,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { inngest } from '@/seed/inngest/client';
 import {
   parseNicheVideoCommand,
   handleNicheVideoTelegramCommand,
@@ -75,6 +76,16 @@ describe('Niche Video Telegram Handler', () => {
       expect(result.ok).toBe(true);
       expect(result.niche).toBe('saas_global');
       expect(result.productName).toBe('Hubspot');
+      expect(inngest.send).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'niche.video.campaign.requested',
+          data: expect.objectContaining({
+            estimatedVideoCostUsd: 0.1,
+            channelIntent: 'PROBLEM_AWARE',
+            renderTier: 'TIER_1_FREE',
+          }),
+        }),
+      );
     });
 
     it('dispatches Crypto campaign to Inngest successfully', async () => {
