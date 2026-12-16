@@ -109,7 +109,7 @@ export function HeygenV3ByokStudio({ locale, userTier }: HeygenV3ByokStudioProps
         : copy.submitIdle;
 
   return (
-    <div className="min-h-screen bg-[#F8F9FC] dark:bg-[#090A10] text-slate-900 dark:text-slate-100 px-4 py-6 md:px-8 md:py-10">
+    <div className="min-h-screen bg-background text-foreground px-4 py-6 md:px-8 md:py-10">
       <div className="mx-auto max-w-3xl space-y-6">
         <header className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div className="space-y-1.5">
@@ -117,12 +117,12 @@ export function HeygenV3ByokStudio({ locale, userTier }: HeygenV3ByokStudioProps
               {copy.badge}
             </span>
             <h1 className="text-2xl font-semibold tracking-tight leading-snug">{copy.title}</h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-sm text-muted-foreground leading-relaxed">
               {copy.subtitle}
             </p>
           </div>
           {userTier && (
-            <span className="inline-flex shrink-0 items-center rounded-full border border-slate-200 dark:border-white/10 bg-white dark:bg-[#121319] px-3 py-1 text-xs font-mono uppercase tracking-wider text-slate-700 dark:text-slate-300">
+            <span className="inline-flex shrink-0 items-center rounded-full border border-border bg-card px-3 py-1 text-xs font-mono uppercase tracking-wider text-muted-foreground">
               {userTier}
             </span>
           )}
@@ -142,7 +142,7 @@ export function HeygenV3ByokStudio({ locale, userTier }: HeygenV3ByokStudioProps
 
         <form
           onSubmit={handleSubmit}
-          className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#121319] p-5 md:p-6 space-y-5 shadow-sm"
+          className="rounded-2xl border border-border bg-card p-5 md:p-6 space-y-5 shadow-sm"
         >
           <HeygenStudioFormFields
             copy={copy}
@@ -164,7 +164,7 @@ export function HeygenV3ByokStudio({ locale, userTier }: HeygenV3ByokStudioProps
           <button
             type="submit"
             disabled={isBusy}
-            className="w-full min-h-[44px] rounded-xl bg-[#4338CA] dark:bg-[#6366F1] px-5 py-3 text-sm font-semibold text-white hover:opacity-95 disabled:opacity-60 transition-opacity"
+            className="w-full min-h-[44px] rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:opacity-95 disabled:opacity-60 transition-opacity"
           >
             {ctaLabel}
           </button>

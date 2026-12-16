@@ -29,7 +29,7 @@ export function VideoPreview({
             {tr('statusCompleted')}
           </Badge>
         </div>
-        <div className="aspect-video bg-[#090A10] rounded-xl overflow-hidden flex items-center justify-center">
+        <div className="aspect-video bg-[var(--studio-stage-bg)] rounded-xl overflow-hidden flex items-center justify-center">
           <video
             src={resultUrl}
             controls

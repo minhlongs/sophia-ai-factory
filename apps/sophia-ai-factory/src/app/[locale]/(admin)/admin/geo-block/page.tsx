@@ -41,7 +41,7 @@ export default async function AdminGeoBlockPage({ params }: PageProps) {
   }
 
   return (
-    <main className="min-h-screen bg-[#F8F9FC] dark:bg-[#090A10] px-4 py-8">
+    <main className="min-h-screen bg-background px-4 py-8">
       <div className="mx-auto max-w-5xl">
         <GeoBlockClient locale={locale} />
       </div>

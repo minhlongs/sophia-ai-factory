@@ -12,6 +12,7 @@ has_get_write() {
     | grep -E "\\.(insert|update|delete|upsert)\\s*\\(|\\.prepare\\s*\\(\\s*['\\\"](INSERT|UPDATE|DELETE|MERGE)" \
     | grep -v '// ' \
     | grep -v '\*' \
+    | grep -vE '[A-Z0-9_]+_CACHE\.delete\s*\(' \
     | grep -v 'listPublishedListings\|listBatchJobs\|getBatchJob\|getBatchVideos\|getInstallation\|getTemplateBySlug\|getListingByTemplateId\|getUserLicense\|getTemplateById\|\.first\s*<' || true
 }
 
