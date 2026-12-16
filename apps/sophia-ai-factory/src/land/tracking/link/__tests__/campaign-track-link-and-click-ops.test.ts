@@ -64,8 +64,24 @@ describe('ensureCampaignTrackingLink', () => {
     const defaultUrl = buildCanonicalTrackUrl('abcd1234');
     expect(buildCanonicalTrackUrl('abcd1234', 'javascript:alert(1)')).toBe(defaultUrl);
     expect(buildCanonicalTrackUrl('abcd1234', 'https://evil.example')).toBe(defaultUrl);
+    expect(buildCanonicalTrackUrl('abcd1234', 'https://evil.workers.dev')).toBe(defaultUrl);
+    expect(buildCanonicalTrackUrl('abcd1234', 'https://sophia-ai-factory.minhlong-rice.workers.dev')).toBe(
+      'https://sophia-ai-factory.minhlong-rice.workers.dev/api/track/abcd1234',
+    );
     expect(defaultUrl.endsWith('/api/track/abcd1234')).toBe(true);
     expect(defaultUrl.startsWith('http://') || defaultUrl.startsWith('https://')).toBe(true);
+  });
+
+  it('rejects non-HTTP(S) destination URLs when minting a tracking link', async () => {
+    await expect(
+      ensureCampaignTrackingLink(db, {
+        tenantId: 'ws_1',
+        campaignId: 'camp_bad_proto',
+        affiliateId: 'usr_1',
+        origin: 'https://aff.mekongmind.com',
+        buildDestinationUrl: () => 'javascript:alert(1)',
+      }),
+    ).rejects.toThrow('Tracking destination URL must use http or https protocol');
   });
 });
 

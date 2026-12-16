@@ -36,9 +36,14 @@ function assertHttpDestinationUrl(rawUrl: string): string {
   throw new Error('Tracking destination URL must use http or https protocol');
 }
 
+const ALLOWED_EXACT_TRACK_HOSTS = new Set([
+  'aff.mekongmind.com',
+  'sophia-ai-factory.minhlong-rice.workers.dev',
+]);
+
 function isAllowedTrackHost(hostname: string): boolean {
   const lower = hostname.toLowerCase();
-  if (lower === 'aff.mekongmind.com' || lower.endsWith('.workers.dev')) {
+  if (ALLOWED_EXACT_TRACK_HOSTS.has(lower)) {
     return true;
   }
   const envUrl = process.env.NEXT_PUBLIC_APP_URL;
@@ -108,7 +113,7 @@ export async function ensureCampaignTrackingLink(
     .prepare(
       `SELECT id, destination_url FROM tracking_links
        WHERE tenant_id = ? AND campaign_id = ? AND active = 1
-       ORDER BY created_at DESC LIMIT 1`,
+       ORDER BY created_at DESC, rowid DESC LIMIT 1`,
     )
     .bind(params.tenantId, params.campaignId)
     .first<{ id?: string; destination_url?: string }>();
