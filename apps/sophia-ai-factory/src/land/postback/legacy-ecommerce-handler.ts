@@ -25,6 +25,7 @@
  */
 
 import { getD1 } from '@/seed/db/client';
+import { inngest } from '@/seed/inngest/client';
 import { logger } from '@/seed/utils/logger-utility';
 import {
   verifyAffiliateHmac,
@@ -41,7 +42,11 @@ import {
   serializeDlqSourceIp,
   serializeDlqBody,
 } from './postback-dlq-evidence';
-import { recordLegacyEcommerceConversion } from './legacy-ecommerce-recorder';
+import {
+  recordLegacyEcommerceConversion,
+  type LegacyConversionStatus,
+  type LegacyRecordResult,
+} from './legacy-ecommerce-recorder';
 
 /** Minimal request surface (keeps this module free of Next.js types). */
 export interface LegacyPostbackRequest {
@@ -106,6 +111,43 @@ function extractSignature(request: LegacyPostbackRequest, sigHeaders: string[]):
     if (val) return val;
   }
   return '';
+}
+
+const REFUNDED_STATUSES = new Set([
+  'refunded',
+  'refund',
+  'chargeback',
+  'reversed',
+  'returned',
+  'clawback',
+]);
+
+const REJECTED_STATUSES = new Set([
+  'rejected',
+  'cancelled',
+  'canceled',
+  'declined',
+  'void',
+  'voided',
+  'failed',
+]);
+
+/**
+ * Map raw provider status into the 4-state conversion lifecycle.
+ * Preserves per-network approvedStatus semantics without collapsing
+ * rejected/refunded into pending.
+ */
+export function resolveLegacyConversionStatus(
+  payloadStatus: unknown,
+  approvedStatus: string | null,
+): LegacyConversionStatus {
+  const normalized = typeof payloadStatus === 'string' ? payloadStatus.trim().toLowerCase() : '';
+  if (REFUNDED_STATUSES.has(normalized)) return 'refunded';
+  if (REJECTED_STATUSES.has(normalized)) return 'rejected';
+  if (approvedStatus !== null && normalized === approvedStatus.toLowerCase()) {
+    return 'approved';
+  }
+  return 'pending';
 }
 
 function asNumber(v: unknown): number {
@@ -301,10 +343,7 @@ export async function processLegacyEcommercePostback(
 
   const grossAmount = asNumber(payload[contract.grossField]);
   const commission = asNumber(payload[contract.commissionField]);
-  const status =
-    contract.approvedStatus !== null && payload.status === contract.approvedStatus
-      ? 'approved'
-      : 'pending';
+  const status = resolveLegacyConversionStatus(payload.status, contract.approvedStatus);
   const clickId =
     contract.clickIdField !== null && typeof payload[contract.clickIdField] === 'string'
       ? (payload[contract.clickIdField] as string)
@@ -316,8 +355,9 @@ export async function processLegacyEcommercePostback(
   const campaignId = rawCampaignId ? rawCampaignId.slice(0, 128) : null;
   const nowSec = Math.floor(Date.now() / 1000);
 
+  let recorded: LegacyRecordResult;
   try {
-    const recorded = await recordLegacyEcommerceConversion(db, {
+    recorded = await recordLegacyEcommerceConversion(db, {
       tenantId: resolution.tenantId,
       linkId: resolution.linkId,
       clickId,
@@ -330,7 +370,7 @@ export async function processLegacyEcommercePostback(
       status,
       attributedAtSec: nowSec,
     });
-    if (recorded.duplicate) {
+    if (recorded.duplicate && !recorded.statusChanged) {
       return { status: 200, body: { ok: true, skipped: 'duplicate' } };
     }
   } catch (err) {
@@ -338,6 +378,23 @@ export async function processLegacyEcommercePostback(
       error: err instanceof Error ? err.message : String(err),
     });
     return { status: 503, body: { ok: false, error: 'db_write_failed' } };
+  }
+
+  try {
+    await inngest.send({
+      name: 'conversion.created',
+      data: {
+        conversionEventId: recorded.conversionEventId,
+        tenantId: resolution.tenantId,
+        sourceTable: 'conversion_events',
+        status: recorded.status,
+      },
+    });
+  } catch (emitErr) {
+    logger.warn(`[${tag}] Inngest conversion.created emit failed (non-fatal)`, {
+      conversionEventId: recorded.conversionEventId,
+      error: emitErr instanceof Error ? emitErr.message : String(emitErr),
+    });
   }
 
   await emitTikTokRevenueSideEffectIfNeeded({
@@ -356,10 +413,12 @@ export async function processLegacyEcommercePostback(
     body: {
       ok: true,
       network: contract.slug,
+      conversionEventId: recorded.conversionEventId,
       transactionId: providerTxnId,
       tenantId: resolution.tenantId,
       commissionUsd: commission,
-      status,
+      status: recorded.status,
+      statusChanged: recorded.statusChanged,
     },
   };
 }

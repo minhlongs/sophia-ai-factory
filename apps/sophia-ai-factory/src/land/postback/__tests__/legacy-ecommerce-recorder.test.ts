@@ -123,4 +123,73 @@ describe('recordLegacyEcommerceConversion', () => {
   it('namespaces receipts as {network}:{provider_txn_id}', () => {
     expect(namespacedTxnId('awin', '42')).toBe('awin:42');
   });
+
+  it('supports monotonic transitions pending -> approved -> refunded while keeping the original UUID', async () => {
+    const db = createEngineD1();
+
+    const first = await recordLegacyEcommerceConversion(
+      db as unknown as D1Database,
+      receipt({ network: 'accesstrade', providerTxnId: 'life-1', status: 'pending', commissionUsd: 5 }),
+    );
+    expect(first.duplicate).toBe(false);
+    expect(first.statusChanged).toBe(false);
+    expect(first.status).toBe('pending');
+    expect(first.conversionEventId).toBeTruthy();
+
+    // Duplicate pending is ignored
+    const dupPending = await recordLegacyEcommerceConversion(
+      db as unknown as D1Database,
+      receipt({ network: 'accesstrade', providerTxnId: 'life-1', status: 'pending', commissionUsd: 5 }),
+    );
+    expect(dupPending.duplicate).toBe(true);
+    expect(dupPending.statusChanged).toBe(false);
+    expect(dupPending.conversionEventId).toBe(first.conversionEventId);
+
+    // pending -> approved transitions in-place
+    const approved = await recordLegacyEcommerceConversion(
+      db as unknown as D1Database,
+      receipt({ network: 'accesstrade', providerTxnId: 'life-1', status: 'approved', commissionUsd: 12 }),
+    );
+    expect(approved.duplicate).toBe(false);
+    expect(approved.statusChanged).toBe(true);
+    expect(approved.status).toBe('approved');
+    expect(approved.conversionEventId).toBe(first.conversionEventId);
+
+    // approved -> pending regression is rejected monotonically
+    const regressPending = await recordLegacyEcommerceConversion(
+      db as unknown as D1Database,
+      receipt({ network: 'accesstrade', providerTxnId: 'life-1', status: 'pending', commissionUsd: 12 }),
+    );
+    expect(regressPending.duplicate).toBe(true);
+    expect(regressPending.statusChanged).toBe(false);
+    expect(regressPending.conversionEventId).toBe(first.conversionEventId);
+
+    // approved -> refunded transitions in-place
+    const refunded = await recordLegacyEcommerceConversion(
+      db as unknown as D1Database,
+      receipt({ network: 'accesstrade', providerTxnId: 'life-1', status: 'refunded', commissionUsd: 12 }),
+    );
+    expect(refunded.duplicate).toBe(false);
+    expect(refunded.statusChanged).toBe(true);
+    expect(refunded.status).toBe('refunded');
+    expect(refunded.conversionEventId).toBe(first.conversionEventId);
+
+    // refunded -> approved is rejected monotonically
+    const reviveApproved = await recordLegacyEcommerceConversion(
+      db as unknown as D1Database,
+      receipt({ network: 'accesstrade', providerTxnId: 'life-1', status: 'approved', commissionUsd: 12 }),
+    );
+    expect(reviveApproved.duplicate).toBe(true);
+    expect(reviveApproved.statusChanged).toBe(false);
+    expect(reviveApproved.conversionEventId).toBe(first.conversionEventId);
+
+    expect(await countRows(db)).toBe(1);
+    const stored = await db
+      .prepare('SELECT id, status, commission_usd FROM conversion_events WHERE network_transaction_id = ?')
+      .bind('accesstrade:life-1')
+      .first<{ id: string; status: string; commission_usd: number }>();
+    expect(stored?.id).toBe(first.conversionEventId);
+    expect(stored?.status).toBe('rejected');
+    expect(stored?.commission_usd).toBe(12);
+  });
 });

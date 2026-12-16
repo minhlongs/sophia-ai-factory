@@ -8,6 +8,7 @@
  * @module inngest/functions/conversion-to-ledger
  */
 
+import { getD1 } from '@/seed/db/client'
 import { inngest } from '@/seed/inngest/client'
 import { calculateCommission } from '@/land/affiliates/commission-calculator'
 import { insertPendingLedger } from '@/land/payouts/commission-ledger'
@@ -21,16 +22,20 @@ import { recordROI } from '@/tree/roi/tracker'
 import { logger } from '@/seed/utils/logger-utility'
 import {
   fetchConversionRow,
+  fetchConversionRowBySource,
   fetchTenantTierForAffiliate,
   fetchTenantVnPitEnabled,
   type ConversionRow,
+  type ConversionSourceTable,
 } from './conversion-to-ledger-queries'
 
 export {
   fetchConversionRow,
+  fetchConversionRowBySource,
   fetchTenantTierForAffiliate,
   fetchTenantVnPitEnabled,
   type ConversionRow,
+  type ConversionSourceTable,
 } from './conversion-to-ledger-queries'
 
 const CLAWBACK_WINDOW_DAYS = 14
@@ -68,6 +73,20 @@ function resolveClawbackUsd(conversion: ConversionRow): number {
   return 0
 }
 
+const VALID_SOURCE_TABLES = new Set<ConversionSourceTable>([
+  'conversion_events',
+  'workspace_external_commissions',
+  'tracking_conversions',
+  'affiliate_conversions',
+])
+
+function resolveSourceTable(raw: unknown): ConversionSourceTable {
+  if (typeof raw === 'string' && VALID_SOURCE_TABLES.has(raw as ConversionSourceTable)) {
+    return raw as ConversionSourceTable
+  }
+  return 'conversion_events'
+}
+
 export const conversionToLedger = inngest.createFunction(
   {
     id: 'conversion-to-ledger',
@@ -76,14 +95,27 @@ export const conversionToLedger = inngest.createFunction(
   { event: 'conversion.created' },
   async ({ event, step }) => {
     const { conversionEventId, tenantId } = event.data
+    const rawEventData = event.data as Record<string, unknown>
+    const sourceTable = resolveSourceTable(rawEventData.sourceTable)
 
-    const conversion = await step.run('fetch-conversion', async () =>
-      fetchConversionRow(conversionEventId, tenantId),
-    )
+    const conversion = await step.run('fetch-conversion', async () => {
+      if (sourceTable === 'conversion_events') {
+        return fetchConversionRow(conversionEventId, tenantId)
+      }
+      const db = await getD1()
+      if (!db) throw new Error('D1 database binding not available')
+      return fetchConversionRowBySource(db, sourceTable, conversionEventId, tenantId)
+    })
 
     if (!conversion) {
       return { skipped: true, reason: 'Conversion event not found' }
     }
+
+    const payoutSource =
+      rawEventData.payoutSource === 'sophia_saas_referral'
+        ? ('sophia_saas_referral' as const)
+        : ('external_network' as const)
+    const isSophiaSaasReferral = payoutSource === 'sophia_saas_referral'
 
     if (conversion.status === 'rejected' || conversion.status === 'refunded') {
       const clawbackCents = toCents(resolveClawbackUsd(conversion))
@@ -123,7 +155,16 @@ export const conversionToLedger = inngest.createFunction(
       }
     }
 
-    const rawEventData = event.data as Record<string, unknown>
+    const isPending = conversion.status === 'pending'
+    if (isPending && !isSophiaSaasReferral) {
+      logger.info('[conversion-to-ledger] External conversion pending approval; skipped ROI & performance writes', {
+        conversionEventId,
+        tenantId: conversion.tenant_id,
+        sourceTable,
+      })
+      return { skipped: true, reason: 'Conversion pending approval' }
+    }
+
     const readStr = (key: string): string | undefined =>
       typeof rawEventData[key] === 'string' && (rawEventData[key] as string).trim().length > 0
         ? (rawEventData[key] as string)
@@ -161,6 +202,18 @@ export const conversionToLedger = inngest.createFunction(
     )
 
     const { commissionUsd, commissionPct } = await step.run('calculate-commission', async () => {
+      if (
+        !isSophiaSaasReferral &&
+        Number.isFinite(conversion.commission_usd) &&
+        conversion.commission_usd > 0 &&
+        (conversion.commission_pct === null || conversion.gross_amount_usd <= 0)
+      ) {
+        const pct =
+          conversion.gross_amount_usd > 0
+            ? Math.min(conversion.commission_usd / conversion.gross_amount_usd, 1)
+            : 1
+        return { commissionUsd: conversion.commission_usd, commissionPct: pct }
+      }
       return calculateCommission({
         grossAmountUsd: conversion.gross_amount_usd,
         offerCommissionPct: conversion.commission_pct ?? 0.3,
@@ -178,11 +231,6 @@ export const conversionToLedger = inngest.createFunction(
         ? escrowReleaseSec
         : conversion.attributed_at + CLAWBACK_WINDOW_DAYS * SECONDS_PER_DAY
     const ledgerId = `ldg_${conversionEventId}`
-    const payoutSource =
-      rawEventData.payoutSource === 'sophia_saas_referral'
-        ? ('sophia_saas_referral' as const)
-        : ('external_network' as const)
-    const isSophiaSaasReferral = payoutSource === 'sophia_saas_referral'
 
     if (isSophiaSaasReferral) {
       await step.run('insert-ledger', async () => {
@@ -206,6 +254,21 @@ export const conversionToLedger = inngest.createFunction(
         tenantId: conversion.tenant_id,
         offerId: conversion.offer_id,
       })
+    }
+
+    if (isPending) {
+      return {
+        ledgerId: isSophiaSaasReferral ? ledgerId : null,
+        ledgerSkipped: !isSophiaSaasReferral,
+        settlementModel: 'sophia_saas_referral' as const,
+        commissionUsd,
+        commissionPct,
+        withheldCents,
+        payableAt,
+        escrowStatus: escrowCheck.status,
+        roiRecorded: false,
+        revenueWritten: 0,
+      }
     }
 
     const roiRecorded = await step.run('record-roi-revenue', async () => {

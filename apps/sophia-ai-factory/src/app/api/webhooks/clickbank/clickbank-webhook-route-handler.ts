@@ -22,6 +22,7 @@ import { parsePostback } from '@/land/affiliates/clickbank-postback-parser';
 import { attributeClick } from '@/land/affiliates/conversion-attributor';
 import { calcCommission } from '@/land/affiliates/commission-calculator';
 import { checkRateLimit } from '@/tree/telegram/sql-rate-limiter';
+import { inngest } from '@/seed/inngest/client';
 import { logger } from '@/seed/utils/logger-utility';
 import { getCredentials } from '@/land/affiliates/credentials';
 import { pickCredentialSecret } from '@/land/postback/network-secret-resolver';
@@ -144,6 +145,23 @@ export async function handleClickBankWebhook(request: Request): Promise<NextResp
     db,
     receipt
   );
+
+  try {
+    await inngest.send({
+      name: 'conversion.created',
+      data: {
+        conversionEventId: id,
+        tenantId,
+        sourceTable: 'affiliate_conversions',
+      },
+    });
+  } catch (emitErr) {
+    logger.warn('[clickbank-webhook] Inngest conversion.created emit failed (non-fatal)', {
+      id,
+      receipt,
+      error: emitErr instanceof Error ? emitErr.message : String(emitErr),
+    });
+  }
 
   logger.info('[clickbank-webhook] conversion recorded', { id, receipt, event_type: transactionType, attributed: true, payout_status });
   return NextResponse.json({ ok: true }, { status: 200 });

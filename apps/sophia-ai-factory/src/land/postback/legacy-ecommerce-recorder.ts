@@ -17,6 +17,8 @@
  * @module land/postback/legacy-ecommerce-recorder
  */
 
+export type LegacyConversionStatus = 'pending' | 'approved' | 'rejected' | 'refunded';
+
 export interface LegacyEcommerceReceipt {
   tenantId: string;
   /** Legacy link row id (affiliate_links) or tracking link id; never 'unknown'. */
@@ -31,12 +33,15 @@ export interface LegacyEcommerceReceipt {
   providerTxnId: string;
   grossAmountUsd: number;
   commissionUsd: number;
-  status: 'pending' | 'approved';
+  status: LegacyConversionStatus;
   attributedAtSec: number;
 }
 
 export interface LegacyRecordResult {
+  conversionEventId: string;
   duplicate: boolean;
+  statusChanged: boolean;
+  status: LegacyConversionStatus;
 }
 
 /** Receipt namespace: see module doc for the cross-provider collision rationale. */
@@ -44,31 +49,78 @@ export function namespacedTxnId(network: string, providerTxnId: string): string 
   return `${network}:${providerTxnId}`;
 }
 
+/**
+ * conversion_events CHECK constraint (migration 0035) allows
+ * ('pending','approved','rejected','paid'). Persist 'refunded' as 'rejected'
+ * so real D1/SQLite CHECK enforcement succeeds while clawback treats both
+ * 'rejected' and 'refunded' identically.
+ */
+function toPersistableStatus(status: LegacyConversionStatus): 'pending' | 'approved' | 'rejected' {
+  return status === 'refunded' ? 'rejected' : status;
+}
+
 export async function recordLegacyEcommerceConversion(
   db: D1Database,
   receipt: LegacyEcommerceReceipt,
 ): Promise<LegacyRecordResult> {
+  const candidateId = crypto.randomUUID();
+  const nsTxnId = namespacedTxnId(receipt.network, receipt.providerTxnId);
+  const dbStatus = toPersistableStatus(receipt.status);
+
   const res = await db
     .prepare(
-      `INSERT OR IGNORE INTO conversion_events
+      `INSERT INTO conversion_events
          (id, tenant_id, link_id, click_id, video_id, campaign_id,
           network_transaction_id, gross_amount_usd, commission_usd, status, attributed_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(network_transaction_id) DO UPDATE SET
+         status = excluded.status,
+         gross_amount_usd = excluded.gross_amount_usd,
+         commission_usd = excluded.commission_usd
+       WHERE conversion_events.status NOT IN ('refunded', 'rejected', 'paid')
+         AND NOT (conversion_events.status = 'approved' AND excluded.status = 'pending')
+         AND conversion_events.status != excluded.status`,
     )
     .bind(
-      crypto.randomUUID(),
+      candidateId,
       receipt.tenantId,
       receipt.linkId,
       receipt.clickId,
       receipt.videoId ?? null,
       receipt.campaignId ?? null,
-      namespacedTxnId(receipt.network, receipt.providerTxnId),
+      nsTxnId,
       receipt.grossAmountUsd,
       receipt.commissionUsd,
-      receipt.status,
+      dbStatus,
       receipt.attributedAtSec,
     )
     .run();
 
-  return { duplicate: (res.meta?.changes ?? 1) === 0 };
+  const stored = await db
+    .prepare(
+      `SELECT id, status FROM conversion_events WHERE network_transaction_id = ? LIMIT 1`,
+    )
+    .bind(nsTxnId)
+    .first<{ id: string; status: string }>();
+
+  const conversionEventId = stored?.id ?? candidateId;
+  const changes = res.meta?.changes ?? 0;
+
+  if (changes === 0) {
+    const existingStatus = (stored?.status ?? dbStatus) as LegacyConversionStatus;
+    return {
+      conversionEventId,
+      duplicate: true,
+      statusChanged: false,
+      status: existingStatus,
+    };
+  }
+
+  const isFreshInsert = conversionEventId === candidateId;
+  return {
+    conversionEventId,
+    duplicate: false,
+    statusChanged: !isFreshInsert,
+    status: receipt.status,
+  };
 }
