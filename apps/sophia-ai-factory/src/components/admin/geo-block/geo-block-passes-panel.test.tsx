@@ -161,4 +161,45 @@ describe('GeoBlockPassesPanel', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Secret missing');
   });
+
+  it('invokes onRequireStepUp when create or revoke returns 401 no-challenge', async () => {
+    const activePass: GeoBlockPass = {
+      id: 'pass-stepup-1',
+      label: 'StepUp Test',
+      createdAt: '2026-12-16T00:00:00.000Z',
+      expiresAt: null,
+      revokedAt: null,
+    };
+    const onRequireStepUp = vi.fn();
+
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        json: async () => ({ error: 'Re-authentication required', reason: 'no-challenge' }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 403,
+        json: async () => ({ error: 'Re-authentication required', reason: 'expired' }),
+      });
+
+    render(
+      <GeoBlockPassesPanel
+        passes={[activePass]}
+        copy={GEO_BLOCK_COPY.en}
+        onPassesChange={vi.fn()}
+        onRequireStepUp={onRequireStepUp}
+      />,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText('locnguyen - My Tho'), {
+      target: { value: 'Needs StepUp' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Bypass Link' }));
+    await waitFor(() => expect(onRequireStepUp).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke' }));
+    await waitFor(() => expect(onRequireStepUp).toHaveBeenCalledTimes(2));
+  });
 });

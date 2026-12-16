@@ -400,4 +400,34 @@ describe('POST /api/auth/admin-challenge', () => {
     );
     expect(recent).toEqual({ ok: true });
   });
+
+  it('returns 400 no_email when admin has no email and 503 store_unavailable when D1 is missing', async () => {
+    mocks.getCurrentUserFromHeaders.mockResolvedValueOnce({
+      id: 'admin-no-email',
+      email: '',
+      role: 'admin',
+    });
+    const noEmailRes = await POST(makeChallengeRequest({ action: 'send_otp' }));
+    expect(noEmailRes.status).toBe(400);
+    expect(await noEmailRes.json()).toMatchObject({ reason: 'no_email' });
+
+    mocks.getD1.mockResolvedValueOnce(null);
+    const sendNoDb = await POST(makeChallengeRequest({ action: 'send_otp' }));
+    expect(sendNoDb.status).toBe(503);
+    expect(await sendNoDb.json()).toMatchObject({ reason: 'store_unavailable' });
+
+    mocks.getD1.mockResolvedValueOnce(null);
+    const verifyNoDb = await POST(makeChallengeRequest({ otpCode: '123456' }));
+    expect(verifyNoDb.status).toBe(503);
+    expect(await verifyNoDb.json()).toMatchObject({ reason: 'store_unavailable' });
+  });
+
+  it('falls back to sequential delete+insert when D1 binding has no batch method', async () => {
+    const d1WithBatch = createInMemoryVerificationD1(verificationRows);
+    mocks.getD1.mockResolvedValueOnce({ prepare: d1WithBatch.prepare });
+
+    const res = await POST(makeChallengeRequest({ action: 'send_otp' }));
+    expect(res.status).toBe(200);
+    expect(verificationRows).toHaveLength(1);
+  });
 });
