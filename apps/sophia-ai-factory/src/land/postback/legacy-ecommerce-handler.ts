@@ -283,6 +283,61 @@ async function emitTikTokRevenueSideEffectIfNeeded(args: {
   }
 }
 
+function extractConversionFields(
+  payload: Record<string, unknown>,
+  contract: LegacyEcommerceContract,
+  resolvedCampaignId: string | null | undefined,
+): {
+  grossAmount: number;
+  commission: number;
+  status: LegacyConversionStatus;
+  clickId: string | null;
+  videoId: string | null;
+  campaignId: string | null;
+  nowSec: number;
+} {
+  const clickId =
+    contract.clickIdField !== null && typeof payload[contract.clickIdField] === 'string'
+      ? (payload[contract.clickIdField] as string)
+      : null;
+  const rawVideoId = firstNonEmpty(payload, ['video_id', 'videoId']);
+  const rawCampaignId =
+    firstNonEmpty(payload, ['campaign_id', 'campaignId']) || resolvedCampaignId || '';
+  return {
+    grossAmount: asNumber(payload[contract.grossField]),
+    commission: asNumber(payload[contract.commissionField]),
+    status: resolveLegacyConversionStatus(payload.status, contract.approvedStatus),
+    clickId,
+    videoId: rawVideoId ? rawVideoId.slice(0, 128) : null,
+    campaignId: rawCampaignId ? rawCampaignId.slice(0, 128) : null,
+    nowSec: Math.floor(Date.now() / 1000),
+  };
+}
+
+async function emitLegacyConversionEvent(args: {
+  tag: string;
+  conversionEventId: string;
+  tenantId: string;
+  status: LegacyConversionStatus;
+}): Promise<void> {
+  try {
+    await inngest.send({
+      name: 'conversion.created',
+      data: {
+        conversionEventId: args.conversionEventId,
+        tenantId: args.tenantId,
+        sourceTable: 'conversion_events',
+        status: args.status,
+      },
+    });
+  } catch (emitErr) {
+    logger.warn(`[${args.tag}] Inngest conversion.created emit failed (non-fatal)`, {
+      conversionEventId: args.conversionEventId,
+      error: emitErr instanceof Error ? emitErr.message : String(emitErr),
+    });
+  }
+}
+
 /**
  * Execute the tenant-scoped legacy ecommerce flow. Pure result — the route
  * adapter renders the HTTP response.
@@ -341,19 +396,8 @@ export async function processLegacyEcommercePostback(
     };
   }
 
-  const grossAmount = asNumber(payload[contract.grossField]);
-  const commission = asNumber(payload[contract.commissionField]);
-  const status = resolveLegacyConversionStatus(payload.status, contract.approvedStatus);
-  const clickId =
-    contract.clickIdField !== null && typeof payload[contract.clickIdField] === 'string'
-      ? (payload[contract.clickIdField] as string)
-      : null;
-  const rawVideoId = firstNonEmpty(payload, ['video_id', 'videoId']);
-  const videoId = rawVideoId ? rawVideoId.slice(0, 128) : null;
-  const rawCampaignId =
-    firstNonEmpty(payload, ['campaign_id', 'campaignId']) || resolution.campaignId || '';
-  const campaignId = rawCampaignId ? rawCampaignId.slice(0, 128) : null;
-  const nowSec = Math.floor(Date.now() / 1000);
+  const { grossAmount, commission, status, clickId, videoId, campaignId, nowSec } =
+    extractConversionFields(payload, contract, resolution.campaignId);
 
   let recorded: LegacyRecordResult;
   try {
@@ -380,22 +424,12 @@ export async function processLegacyEcommercePostback(
     return { status: 503, body: { ok: false, error: 'db_write_failed' } };
   }
 
-  try {
-    await inngest.send({
-      name: 'conversion.created',
-      data: {
-        conversionEventId: recorded.conversionEventId,
-        tenantId: resolution.tenantId,
-        sourceTable: 'conversion_events',
-        status: recorded.status,
-      },
-    });
-  } catch (emitErr) {
-    logger.warn(`[${tag}] Inngest conversion.created emit failed (non-fatal)`, {
-      conversionEventId: recorded.conversionEventId,
-      error: emitErr instanceof Error ? emitErr.message : String(emitErr),
-    });
-  }
+  await emitLegacyConversionEvent({
+    tag,
+    conversionEventId: recorded.conversionEventId,
+    tenantId: resolution.tenantId,
+    status: recorded.status,
+  });
 
   if (recorded.status === 'approved') {
     await emitTikTokRevenueSideEffectIfNeeded({

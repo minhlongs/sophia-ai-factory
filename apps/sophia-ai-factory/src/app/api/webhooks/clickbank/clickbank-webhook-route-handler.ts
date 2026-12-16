@@ -34,6 +34,35 @@ import {
 import { checkDuplicateConversion, insertConversionRecord } from './clickbank-webhook-db';
 import { handlePostInsertNotifications } from './clickbank-webhook-notify';
 
+function extractClickBankVideoId(rawBody: string): string | null {
+  const rawParams = new URLSearchParams(rawBody);
+  const rawVideoId = rawParams.get('video_id')?.trim() || rawParams.get('videoId')?.trim() || '';
+  return rawVideoId ? rawVideoId.slice(0, 128) : null;
+}
+
+async function emitClickBankConversionEvent(
+  id: string,
+  tenantId: string,
+  receipt: string,
+): Promise<void> {
+  try {
+    await inngest.send({
+      name: 'conversion.created',
+      data: {
+        conversionEventId: id,
+        tenantId,
+        sourceTable: 'affiliate_conversions',
+      },
+    });
+  } catch (emitErr) {
+    logger.warn('[clickbank-webhook] Inngest conversion.created emit failed (non-fatal)', {
+      id,
+      receipt,
+      error: emitErr instanceof Error ? emitErr.message : String(emitErr),
+    });
+  }
+}
+
 export async function handleClickBankWebhook(request: Request): Promise<NextResponse> {
   const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
   const rl = await checkRateLimit(`clickbank:${ip}`, 1000, 60);
@@ -107,9 +136,7 @@ export async function handleClickBankWebhook(request: Request): Promise<NextResp
   const { payout_status, available_at } = resolvePayout(transactionType, true);
 
   const id = crypto.randomUUID();
-  const rawParams = new URLSearchParams(rawBody);
-  const rawVideoId = rawParams.get('video_id')?.trim() || rawParams.get('videoId')?.trim() || '';
-  const videoId = rawVideoId ? rawVideoId.slice(0, 128) : null;
+  const videoId = extractClickBankVideoId(rawBody);
 
   const insertResult = await insertConversionRecord(db, {
     id,
@@ -146,22 +173,7 @@ export async function handleClickBankWebhook(request: Request): Promise<NextResp
     receipt
   );
 
-  try {
-    await inngest.send({
-      name: 'conversion.created',
-      data: {
-        conversionEventId: id,
-        tenantId,
-        sourceTable: 'affiliate_conversions',
-      },
-    });
-  } catch (emitErr) {
-    logger.warn('[clickbank-webhook] Inngest conversion.created emit failed (non-fatal)', {
-      id,
-      receipt,
-      error: emitErr instanceof Error ? emitErr.message : String(emitErr),
-    });
-  }
+  await emitClickBankConversionEvent(id, tenantId, receipt);
 
   logger.info('[clickbank-webhook] conversion recorded', { id, receipt, event_type: transactionType, attributed: true, payout_status });
   return NextResponse.json({ ok: true }, { status: 200 });
