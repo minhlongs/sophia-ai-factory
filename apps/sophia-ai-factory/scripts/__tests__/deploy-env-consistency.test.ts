@@ -155,12 +155,9 @@ describe('deploy config: wrangler env references are consistent and fail-loud', 
     }
   });
 
-  it('records the wrangler.toml drift as a known, explicitly-detected shape', () => {
-    // If someone FIXES wrangler.toml (converts `[[env]]` to real named envs),
-    // this assertion will fail on purpose — forcing them to re-validate the
-    // deploy topology instead of silently changing worker variants.
+  it('uses valid Wrangler v4 named env tables rather than [[env]] array-of-tables', () => {
     const shape = parseWranglerEnvShape(readFileSync(WRANGLER_TOML, 'utf8'));
-    expect(shape.hasArrayOfTables).toBe(true);
+    expect(shape.hasArrayOfTables).toBe(false);
     expect(shape.declaredNames).toEqual(expect.arrayContaining(['health', 'ultracode']));
   });
 });
