@@ -9,6 +9,7 @@
  * @module forest/inngest/functions/niche-video-dispatcher
  */
 
+import { getD1 } from '@/seed/db/client';
 import { inngest } from '@/seed/inngest/client';
 import { computeApprovalPayloadHash } from '@/seed/security/approval-payload-hash';
 import {
@@ -19,6 +20,10 @@ import {
   type VideoRenderTier,
 } from '@/seed/strategy/mieu-toan-types';
 import { logger } from '@/seed/utils/logger-utility';
+import {
+  evaluateStopLoss,
+  type StopLossDecision,
+} from '@/tree/strategy/cuu-bien-stop-loss';
 import { evaluateMieuToan } from '@/tree/strategy/mieu-toan-evaluator';
 import {
   createNicheVideoCampaignPlan,
@@ -66,7 +71,8 @@ interface MieuToanBlockResult {
 function evaluateFailClosedMieuToanGate(
   data: NicheVideoMieuToanDispatchData,
 ): MieuToanBlockResult | null {
-  const renderTier: VideoRenderTier = data.renderTier ?? 'TIER_2_HEYGEN';
+  const renderTier: VideoRenderTier =
+    data.renderTier === 'TIER_1_FREE' ? 'TIER_1_FREE' : 'TIER_2_HEYGEN';
   const maxRenderCostCents =
     typeof data.maxRenderCostCents === 'number' &&
     Number.isFinite(data.maxRenderCostCents) &&
@@ -158,6 +164,100 @@ function evaluateFailClosedMieuToanGate(
   }
 
   return null;
+}
+
+interface StopLossRoiAggregateRow {
+  total_cost_cents: number | null;
+  conversion_count: number | null;
+  render_run_count: number | null;
+}
+
+interface StopLossClickCountRow {
+  click_count: number | null;
+}
+
+async function evaluateCuuBienStopLossForCampaign(params: {
+  tenantId: string;
+  campaignId: string;
+  commissionUsd?: number;
+}): Promise<StopLossDecision | null> {
+  const db = await getD1();
+  if (!db) return null;
+
+  try {
+    const roiRow = await db
+      .prepare(
+        `SELECT
+           COALESCE(SUM(cost_cents), 0) AS total_cost_cents,
+           COALESCE(SUM(CASE WHEN revenue_cents > 0 THEN 1 ELSE 0 END), 0) AS conversion_count,
+           COALESCE(SUM(CASE WHEN cost_cents > 0 THEN 1 ELSE 0 END), 0) AS render_run_count
+         FROM roi_records
+         WHERE workspace_id = ? AND entity_id = ?`,
+      )
+      .bind(params.tenantId, params.campaignId)
+      .first<StopLossRoiAggregateRow>();
+
+    const totalCostCents = Math.max(0, Number(roiRow?.total_cost_cents ?? 0));
+    const conversionCount = Math.max(0, Number(roiRow?.conversion_count ?? 0));
+    const renderRunCount = Math.max(0, Number(roiRow?.render_run_count ?? 0));
+
+    // Only enforce stop-loss once real spend or render history exists for this campaign.
+    if (totalCostCents === 0 && renderRunCount === 0) {
+      return null;
+    }
+
+    let clickCount = 0;
+    try {
+      const clickRow = await db
+        .prepare(
+          `SELECT COUNT(*) AS click_count
+           FROM affiliate_clicks
+           WHERE tenant_id = ? AND (campaign_id = ? OR video_id = ?)`,
+        )
+        .bind(params.tenantId, params.campaignId, params.campaignId)
+        .first<StopLossClickCountRow>();
+      clickCount = Math.max(0, Number(clickRow?.click_count ?? 0));
+    } catch {
+      // affiliate_clicks may be absent in minimal test schemas; fall back to 0 clicks.
+      clickCount = 0;
+    }
+
+    const decision = evaluateStopLoss({
+      consecutiveZeroClickVideos: clickCount === 0 ? renderRunCount : 0,
+      consecutiveSuppressedVideos: 0,
+      totalByokSpendUsd: totalCostCents / 100,
+      commissionUsd:
+        typeof params.commissionUsd === 'number' &&
+        Number.isFinite(params.commissionUsd) &&
+        params.commissionUsd > 0
+          ? params.commissionUsd
+          : 0,
+      conversions: conversionCount,
+    });
+
+    if (decision.shouldPause) {
+      logger.warn('nicheVideoDispatcher: Cửu Biến stop-loss paused campaign render', {
+        tenantId: params.tenantId,
+        campaignId: params.campaignId,
+        status: decision.status,
+        reason: decision.reason,
+        totalByokSpendUsd: totalCostCents / 100,
+        spendCapUsd: decision.spendCapUsd,
+        renderRunCount,
+        clickCount,
+        conversionCount,
+      });
+      return decision;
+    }
+    return null;
+  } catch (err) {
+    logger.warn('nicheVideoDispatcher: Cửu Biến stop-loss D1 lookup skipped', {
+      tenantId: params.tenantId,
+      campaignId: params.campaignId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return null;
+  }
 }
 
 function resolveStableCampaignId(data: NicheVideoDispatchData, tenantId: string, fallbackPlanId: string): string {
@@ -296,8 +396,29 @@ export const nicheVideoDispatcher = inngest.createFunction(
       };
     }
 
+    const stopLossBlock = await step.run('evaluate-cuu-bien-stop-loss', async () =>
+      evaluateCuuBienStopLossForCampaign({
+        tenantId,
+        campaignId: stableCampaignId,
+        commissionUsd: data.commissionUsd,
+      }),
+    );
+    if (stopLossBlock?.shouldPause) {
+      return {
+        status: 'BLOCKED' as const, state: 'blocked' as const,
+        reason: stopLossBlock.status,
+        detail: stopLossBlock.reason,
+        stopLoss: stopLossBlock, plan, script, mediaReady: false,
+      };
+    }
+
+    const effectiveRenderTier: VideoRenderTier =
+      data.renderTier === 'TIER_1_FREE' ? 'TIER_1_FREE' : 'TIER_2_HEYGEN';
+    const tierScopedData: NicheVideoDispatchData =
+      effectiveRenderTier === 'TIER_1_FREE' ? { ...data, maxRenderCostCents: 0 } : data;
+
     const queueReservation = await step.run('persist-render-queued-run', async () =>
-      persistRenderQueuedRunStep({ data, tenantId, stableCampaignId, plan }),
+      persistRenderQueuedRunStep({ data: tierScopedData, tenantId, stableCampaignId, plan }),
     );
     if (!queueReservation.ok || !queueReservation.run) {
       return {

@@ -10,6 +10,7 @@
  * @module forest/inngest/functions/autonomous-campaign-scaling-flow
  */
 
+import { getD1 } from '@/seed/db/client';
 import { inngest } from '@/seed/inngest/client';
 import { logger } from '@/seed/utils/logger-utility';
 import {
@@ -26,6 +27,54 @@ import {
 } from './autonomous-campaign-scaling-helpers';
 
 export type { ScalingFlowExecutionReport };
+
+function hasRealObservedScalingData(metrics: CampaignPerformanceMetrics): boolean {
+  return (
+    metrics.totalCostCents > 0 ||
+    metrics.clicks > 0 ||
+    metrics.impressions > 0 ||
+    (metrics.publishedVideosCount ?? 0) >= 3
+  );
+}
+
+async function pausePrunedCampaignInD1(
+  tenantId: string,
+  campaignId: string,
+  reason: string,
+): Promise<boolean> {
+  const db = await getD1();
+  if (!db) return false;
+
+  try {
+    // campaigns.status CHECK constraint permits 'failed' (mapped to 'paused' in UI).
+    const res = await db
+      .prepare(
+        `UPDATE campaigns
+         SET status = 'failed',
+             error_message = ?,
+             updated_at = datetime('now')
+         WHERE id = ? AND (org_id = ? OR user_id = ?)`,
+      )
+      .bind(`KILL_PRUNE: ${reason}`, campaignId, tenantId, tenantId)
+      .run();
+    const updated = Number(res?.meta?.changes ?? 0) > 0;
+    logger.warn('processAutonomousScaling: KILL_PRUNE campaign pause persisted', {
+      tenantId,
+      campaignId,
+      reason,
+      updated,
+    });
+    return updated;
+  } catch (err) {
+    logger.warn('processAutonomousScaling: KILL_PRUNE campaign pause failed', {
+      tenantId,
+      campaignId,
+      reason,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return false;
+  }
+}
 
 export async function processAutonomousScaling(
   tenantId: string,
@@ -71,11 +120,15 @@ export async function processAutonomousScaling(
       else notDispatchedReason = dispatch.reason;
     } else if (decision.action === 'KILL_PRUNE') {
       prunedCount++;
-      logger.info('processAutonomousScaling: pruned underperforming hook', {
-        campaignId: decision.campaignId,
-        hookId: decision.campaignId,
-        action: decision.action,
-      });
+      if (hasRealObservedScalingData(metrics)) {
+        await pausePrunedCampaignInD1(tenantId, decision.campaignId, decision.reason);
+      } else {
+        logger.info('processAutonomousScaling: KILL_PRUNE skipped DB pause due to unobserved data', {
+          campaignId: decision.campaignId,
+          hookId: decision.campaignId,
+          action: decision.action,
+        });
+      }
     } else {
       maintainedCount++;
     }

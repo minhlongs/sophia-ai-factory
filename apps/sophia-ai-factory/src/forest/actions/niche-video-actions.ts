@@ -141,11 +141,11 @@ async function resolveOfferForDispatch(
       if (eligibility.ok && commissionUsd === undefined) {
         commissionUsd = parseCommissionUsdFromTerms(eligibility.value.commissionTerms);
       }
-      if (commissionUsd === undefined) {
+      if (eligibility.ok && commissionUsd === undefined) {
         try {
           const row = await db
-            .prepare(`SELECT commission_fixed_usd FROM affiliate_offers WHERE id = ? LIMIT 1`)
-            .bind(resolvedOfferId)
+            .prepare(`SELECT commission_fixed_usd FROM affiliate_offers WHERE id = ? AND tenant_id IN (?, 'system') LIMIT 1`)
+            .bind(resolvedOfferId, tenantId)
             .first<{ commission_fixed_usd?: number | null }>();
           if (
             typeof row?.commission_fixed_usd === 'number' &&

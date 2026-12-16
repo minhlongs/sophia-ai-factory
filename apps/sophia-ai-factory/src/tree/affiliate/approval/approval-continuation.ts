@@ -74,13 +74,16 @@ function deriveChannelIntent(hints: Array<string | null | undefined>): ChannelIn
 
 async function resolveOfferCommissionUsd(
   db: D1Database,
+  tenantId: string,
   offerId: string,
   commissionTerms: string,
 ): Promise<number | undefined> {
   try {
     const row = await db
-      .prepare(`SELECT commission_fixed_usd FROM affiliate_offers WHERE id = ? LIMIT 1`)
-      .bind(offerId)
+      .prepare(
+        `SELECT commission_fixed_usd FROM affiliate_offers WHERE id = ? AND tenant_id IN (?, 'system') LIMIT 1`,
+      )
+      .bind(offerId, tenantId)
       .first<{ commission_fixed_usd?: number | null }>();
     if (
       typeof row?.commission_fixed_usd === 'number' &&
@@ -146,6 +149,7 @@ export async function sendApprovalContinuation(
 
   const commissionUsd = await resolveOfferCommissionUsd(
     db,
+    tenantId,
     dispatch.offerId,
     eligibility.value.commissionTerms,
   );
