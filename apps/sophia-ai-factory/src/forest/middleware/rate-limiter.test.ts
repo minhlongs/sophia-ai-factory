@@ -3,15 +3,32 @@
  * Tests for in-memory rate limiting with sliding window algorithm
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { NextRequest, NextResponse } from 'next/server';
+
+const d1Counters = vi.hoisted(() => new Map<string, number>());
+
+vi.mock('@/seed/security/d1-rate-limiter', () => ({
+  checkD1RateLimit: vi.fn(async (clientId: string, config: { maxRequests: number; windowSeconds: number }) => {
+    const next = (d1Counters.get(clientId) ?? 0) + 1;
+    d1Counters.set(clientId, next);
+    const allowed = next <= config.maxRequests;
+    return { allowed, remaining: allowed ? Math.max(0, config.maxRequests - next) : 0, resetAt: Math.floor(Date.now() / 1000) + config.windowSeconds };
+  }),
+}));
+
 import {
   RateLimiter,
   type RateLimitConfig,
   getClientIdentifier,
   getClientIpIdentifier,
   createRateLimitHeaders,
-  globalRateLimiter
+  globalRateLimiter,
+  checkAuthRateLimit,
+  checkAdminRateLimit,
+  ADMIN_RATE_LIMIT_CONFIG,
 } from './rate-limiter';
+import { withRateLimit, checkRateLimit, rateLimitMiddleware } from './rate-limit-wrapper';
 
 describe('RateLimiter', () => {
   let limiter: RateLimiter;
@@ -162,13 +179,28 @@ describe('RateLimiter', () => {
 });
 
 describe('getClientIdentifier', () => {
-  it('should use API key from x-api-key header', () => {
+  it('should ignore unverified x-api-key header and fall back to client IP', () => {
     const request = new Request('http://test.com/api', {
-      headers: { 'x-api-key': 'test-api-key-123' }
+      headers: {
+        'x-api-key': 'spoofed-api-key-123',
+        'cf-connecting-ip': '203.0.113.42',
+      },
     });
 
     const identifier = getClientIdentifier(request);
-    expect(identifier).toBe('apikey:test-api-key-123');
+    expect(identifier).toBe('ip:203.0.113.42');
+  });
+
+  it('should return apikey bucket only when caller supplies verifiedKeyId', () => {
+    const request = new Request('http://test.com/api', {
+      headers: {
+        'x-api-key': 'spoofed-header-value',
+        'cf-connecting-ip': '203.0.113.42',
+      },
+    });
+
+    const identifier = getClientIdentifier(request, 'key_verified_99');
+    expect(identifier).toBe('apikey:key_verified_99');
   });
 
   it('should use IP from x-forwarded-for header', () => {
@@ -255,5 +287,68 @@ describe('globalRateLimiter', () => {
 
     const result = globalRateLimiter.checkLimit('test', config);
     expect(result.allowed).toBe(true);
+  });
+});
+
+describe('IP-only keying and namespace isolation', () => {
+  const makeReq = (path: string, ip: string, apiKey?: string) =>
+    new NextRequest(`https://aff.mekongmind.com${path}`, {
+      method: path.startsWith('/api/auth') ? 'POST' : 'GET',
+      headers: { 'cf-connecting-ip': ip, ...(apiKey ? { 'x-api-key': apiKey } : {}) },
+    });
+
+  beforeEach(() => {
+    d1Counters.clear();
+    globalRateLimiter.clear();
+  });
+
+  it('blocks rotating x-api-key headers on checkAuthRateLimit starting at request 11', async () => {
+    const statuses: number[] = [];
+    for (let i = 1; i <= 15; i++) {
+      const res = await checkAuthRateLimit(makeReq('/api/auth/admin-challenge', '198.51.100.77', `spoofed-${i}`));
+      statuses.push(res ? res.status : 200);
+    }
+    expect(statuses.slice(0, 10)).toEqual(Array(10).fill(200));
+    expect(statuses.slice(10)).toEqual(Array(5).fill(429));
+    expect(Array.from(d1Counters.keys())).toEqual(['auth:ip:198.51.100.77']);
+  });
+
+  it('accumulates rotating x-api-key headers into one bucket on checkAdminRateLimit', async () => {
+    let blockedCount = 0;
+    for (let i = 1; i <= ADMIN_RATE_LIMIT_CONFIG.maxRequests + 5; i++) {
+      const res = await checkAdminRateLimit(makeReq('/api/admin/users', '198.51.100.88', `admin-key-${i}`));
+      if (res?.status === 429) blockedCount += 1;
+    }
+    expect(blockedCount).toBe(5);
+    expect(Array.from(d1Counters.keys())).toEqual(['admin:ip:198.51.100.88']);
+  });
+
+  it('blocks rotating x-api-key headers in withRateLimit and checkRateLimit wrappers', async () => {
+    const config: RateLimitConfig = { intervalMs: 60_000, maxRequests: 10 };
+    const wrapped = withRateLimit(async () => NextResponse.json({ ok: true }), { config });
+    const wrapperStatuses: number[] = [];
+    const checkStatuses: number[] = [];
+
+    for (let i = 1; i <= 15; i++) {
+      wrapperStatuses.push((await wrapped(makeReq('/api/protected', '203.0.113.10', `wrap-${i}`))).status);
+      const checkRes = checkRateLimit(makeReq('/api/protected', '203.0.113.11', `chk-${i}`), { config });
+      checkStatuses.push(checkRes ? checkRes.status : 200);
+    }
+    expect(wrapperStatuses.slice(0, 10)).toEqual(Array(10).fill(200));
+    expect(wrapperStatuses.slice(10)).toEqual(Array(5).fill(429));
+    expect(checkStatuses.slice(0, 10)).toEqual(Array(10).fill(200));
+    expect(checkStatuses.slice(10)).toEqual(Array(5).fill(429));
+    expect(rateLimitMiddleware(makeReq('/api/protected', '203.0.113.12', 'mw-1'))).toBeNull();
+  });
+
+  it('isolates checkAdminRateLimit and checkAuthRateLimit buckets for the same IP', async () => {
+    const sharedIp = '198.51.100.99';
+    for (let i = 0; i < ADMIN_RATE_LIMIT_CONFIG.maxRequests + 1; i++) {
+      await checkAdminRateLimit(makeReq('/api/admin/overview', sharedIp));
+    }
+    const authRes = await checkAuthRateLimit(makeReq('/api/auth/admin-challenge', sharedIp));
+    expect(authRes).toBeNull();
+    expect(d1Counters.get(`auth:ip:${sharedIp}`)).toBe(1);
+    expect(d1Counters.has(`admin:ip:${sharedIp}`)).toBe(true);
   });
 });

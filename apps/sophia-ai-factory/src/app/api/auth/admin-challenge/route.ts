@@ -31,7 +31,7 @@ export const dynamic = 'force-dynamic';
 async function verifyChallengeCredential(
   userId: string,
   secret: string,
-  input: { password?: string; mfaCode?: string; otpCode?: string },
+  input: { password?: string; mfaCode?: string; otpCode?: string; email?: string | null },
 ): Promise<NextResponse | null> {
   if (input.password) {
     return verifyAdminPasswordChallenge(createServerClient(), userId, input.password);
@@ -40,7 +40,7 @@ async function verifyChallengeCredential(
     return verifyAdminMfaChallenge(createServerClient(), userId, input.mfaCode);
   }
   if (input.otpCode) {
-    return verifyAdminOtpChallenge(userId, input.otpCode, secret);
+    return verifyAdminOtpChallenge(userId, input.otpCode, secret, input.email);
   }
   return NextResponse.json(
     { error: 'Provide password, mfaCode, otpCode, or action=send_otp', reason: 'missing_input' },
@@ -95,7 +95,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   // 3. Verify password, TOTP MFA, or email OTP step-up credential
-  const errRes = await verifyChallengeCredential(user.id, secret, { password, mfaCode, otpCode });
+  const errRes = await verifyChallengeCredential(user.id, secret, {
+    password,
+    mfaCode,
+    otpCode,
+    email: user.email,
+  });
   if (errRes) return errRes;
 
   // 4. Mint challenge token and set cookie
