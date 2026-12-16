@@ -187,11 +187,70 @@ describe('TikTokPublisher', () => {
       expect(s).toBe('live');
     });
 
-    it('pollStatus maps SEND_TO_USER_INBOX → live', async () => {
+    it('pollStatus maps SEND_TO_USER_INBOX → draft_pending_manual (never live)', async () => {
       tiktokMocks.checkPublishStatus.mockResolvedValueOnce({ status: 'SEND_TO_USER_INBOX' });
       const publisher = new TikTokPublisher('tok');
       const s = await publisher.pollStatus('pk_inbox_123');
-      expect(s).toBe('live');
+      expect(s).toBe('draft_pending_manual');
+    });
+
+    it('uploadWithMeta + getLastUploadMeta preserve SELF_ONLY privacy and pollStatus returns live_private', async () => {
+      tiktokMocks.publishVideo.mockResolvedValueOnce('pk_private_1');
+      tiktokMocks.checkPublishStatus.mockResolvedValueOnce({ status: 'PUBLISH_COMPLETE' });
+      const publisher = new TikTokPublisher('access_tok');
+
+      const uploadMeta = await publisher.uploadWithMeta('https://example.com/v.mp4', {
+        caption: 'private fallback',
+        hashtags: ['#ai'],
+      });
+
+      expect(uploadMeta.publishId).toBe('pk_private_1');
+      expect(uploadMeta.publishMode).toBe('direct');
+      expect(uploadMeta.effectivePrivacyLevel).toBe('SELF_ONLY');
+      expect(uploadMeta.downgradeWarning).toMatch(/SELF_ONLY/i);
+      expect(publisher.getLastUploadMeta()).toEqual(uploadMeta);
+
+      const status = await publisher.pollStatus('pk_private_1');
+      expect(status).toBe('live_private');
+    });
+
+    it('uploadWithMeta with PUBLIC_TO_EVERYONE returns live on PUBLISH_COMPLETE', async () => {
+      tiktokMocks.publishVideo.mockResolvedValueOnce('pk_pub_1');
+      tiktokMocks.checkPublishStatus.mockResolvedValueOnce({ status: 'PUBLISH_COMPLETE' });
+      const publisher = new TikTokPublisher('access_tok');
+
+      const uploadMeta = await publisher.uploadWithMeta('https://example.com/v.mp4', {
+        caption: 'public video',
+        hashtags: ['#ai'],
+        tiktokPrivacyLevel: 'PUBLIC_TO_EVERYONE',
+      });
+
+      expect(uploadMeta.effectivePrivacyLevel).toBe('PUBLIC_TO_EVERYONE');
+      expect(uploadMeta.downgradeWarning).toBeUndefined();
+
+      const status = await publisher.pollStatus('pk_pub_1');
+      expect(status).toBe('live');
+    });
+
+    it('pollStatus returns draft_pending_manual when uploadContext has inbox_draft even on SUCCESS', async () => {
+      tiktokMocks.checkPublishStatus.mockResolvedValueOnce({ status: 'SUCCESS' });
+      const publisher = new TikTokPublisher('tok');
+      const status = await publisher.pollStatus('pk_draft_ctx', {
+        publishMode: 'inbox_draft',
+        effectivePrivacyLevel: 'INBOX_DRAFT',
+      });
+      expect(status).toBe('draft_pending_manual');
+    });
+
+    it('pollStatus returns live_private when downgradeWarning indicates downgrade to private', async () => {
+      tiktokMocks.checkPublishStatus.mockResolvedValueOnce({ status: 'SUCCESS' });
+      const publisher = new TikTokPublisher('tok');
+      const status = await publisher.pollStatus('pk_downgraded', {
+        publishMode: 'direct',
+        effectivePrivacyLevel: 'PUBLIC_TO_EVERYONE',
+        downgradeWarning: 'Unaudited app downgraded privacy to private',
+      });
+      expect(status).toBe('live_private');
     });
 
     it('pollStatus maps FAILED → failed', async () => {

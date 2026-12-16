@@ -96,6 +96,51 @@ async function resolveMetricsBundle(
   };
 }
 
+export const EXCLUDED_REACH_DIAGNOSTIC_STATUSES = [
+  'draft_pending_manual',
+  'live_private',
+] as const;
+
+export type ExcludedReachDiagnosticStatus =
+  (typeof EXCLUDED_REACH_DIAGNOSTIC_STATUSES)[number];
+
+export function isExcludedFromReachDiagnostics(
+  status?: string | null,
+): status is ExcludedReachDiagnosticStatus {
+  return status === 'draft_pending_manual' || status === 'live_private';
+}
+
+async function resolvePublishingJobStatus(
+  data: AnalyticsSyncPayload & { publishStatus?: string },
+): Promise<string | null> {
+  if (typeof data.publishStatus === 'string' && data.publishStatus.trim().length > 0) {
+    return data.publishStatus.trim();
+  }
+  let db: D1Database | null = null;
+  try {
+    db = await getD1();
+  } catch {
+    return null;
+  }
+  if (!db) return null;
+
+  try {
+    const tenantScope = data.tenantId ?? data.userId;
+    const row = await db
+      .prepare(
+        `SELECT status
+         FROM publishing_jobs
+         WHERE tenant_id = ? AND (id = ? OR external_post_id = ?)
+         LIMIT 1`,
+      )
+      .bind(tenantScope, data.jobId, data.platformPostId)
+      .first<{ status?: string | null }>();
+    return row?.status ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function processSocialAnalyticsCollector({
   event,
   step,
@@ -103,7 +148,24 @@ export async function processSocialAnalyticsCollector({
   event: { data: unknown };
   step: InngestStepContext;
 }): Promise<SocialAnalyticsCollectorResult> {
-  const data = event.data as AnalyticsSyncPayload;
+  const data = event.data as AnalyticsSyncPayload & { publishStatus?: string };
+
+  const publishStatus = await step.run('check-publishing-status', async () => {
+    return resolvePublishingJobStatus(data);
+  });
+
+  if (isExcludedFromReachDiagnostics(publishStatus)) {
+    return {
+      synced: false,
+      snapshotId: '',
+      hookScore: 0,
+      source: 'd1_attribution',
+      skippedReason:
+        publishStatus === 'draft_pending_manual'
+          ? 'EXCLUDED_DRAFT_PENDING_MANUAL'
+          : 'EXCLUDED_LIVE_PRIVATE',
+    };
+  }
 
   const fetched = await step.run('fetch-platform-metrics', async () => {
     return resolveMetricsBundle(data);

@@ -17,7 +17,11 @@ export type FunnelFriction = 'LOW' | 'HIGH';
 
 export type VideoRenderTier = 'TIER_1_FREE' | 'TIER_2_HEYGEN';
 
-export type WarRoomVerdict = 'GREEN_GO' | 'YELLOW_PROBE_ONLY' | 'RED_VETO';
+export type WarRoomVerdict =
+  | 'GREEN_GO'
+  | 'YELLOW_PROBE_ONLY'
+  | 'RED_VETO'
+  | 'INSUFFICIENT_DATA';
 
 export interface NguSuBreakdown {
   /** Đạo (0–25): Channel buyer intent alignment. */

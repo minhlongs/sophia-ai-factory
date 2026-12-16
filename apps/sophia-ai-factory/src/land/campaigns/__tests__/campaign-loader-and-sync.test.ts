@@ -1,12 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { createFakeD1 } from '@/seed/testing/fake-d1-sqlite';
 
 const mockFrom = vi.fn();
+const mockGetD1 = vi.fn<() => Promise<D1Database | null>>().mockResolvedValue(null);
 
 vi.mock('@/seed/db/client', () => ({
   createServerClient: () => ({
     from: mockFrom,
   }),
-  getD1: vi.fn().mockResolvedValue(null),
+  getD1: () => mockGetD1(),
 }));
 
 import { loadUserCampaigns, deleteUserCampaign } from '../campaign-loader';
@@ -50,6 +52,77 @@ describe('BE-FE 2027 Sync — Domain Loaders & MFA Bridge', () => {
       throw new Error('DB offline');
     });
     expect(await loadUserCampaigns('user_1')).toEqual([]);
+  });
+
+  it('loadUserCampaigns populates real D1 revenue and click metrics scoped to userId and keeps dash when unobserved', async () => {
+    const d1 = createFakeD1([
+      `CREATE TABLE IF NOT EXISTS roi_records (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL,
+        entity_type TEXT NOT NULL,
+        entity_id TEXT NOT NULL,
+        revenue_cents INTEGER NOT NULL DEFAULT 0,
+        cost_cents INTEGER NOT NULL DEFAULT 0,
+        roi REAL NOT NULL DEFAULT 0,
+        recorded_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS affiliate_clicks (
+        id TEXT PRIMARY KEY,
+        click_id TEXT NOT NULL UNIQUE,
+        campaign_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        offer_id TEXT NOT NULL,
+        short_code TEXT NOT NULL
+      );`,
+    ]) as unknown as D1Database;
+
+    await d1
+      .prepare(
+        `INSERT INTO roi_records (id, workspace_id, entity_type, entity_id, revenue_cents, cost_cents, roi, recorded_at)
+         VALUES ('r1', 'user_1', 'campaign', 'c1', 7000, 100, 70, 1700000000),
+                ('r2', 'user_1', 'campaign', 'c1', 5000, 100, 50, 1700000100),
+                ('r_other', 'user_other', 'campaign', 'c2', 99000, 100, 990, 1700000200)`,
+      )
+      .run();
+
+    for (let i = 1; i <= 45; i += 1) {
+      await d1
+        .prepare(
+          `INSERT INTO affiliate_clicks (id, click_id, campaign_id, user_id, offer_id, short_code)
+           VALUES (?, ?, 'c1', 'user_1', 'off_1', 'sc_1')`,
+        )
+        .bind(`clk_${i}`, `cid_${i}`)
+        .run();
+    }
+
+    mockGetD1.mockResolvedValueOnce(d1);
+    mockFrom.mockReturnValueOnce({
+      select: () => ({
+        eq: () => ({
+          order: () => ({
+            limit: vi.fn().mockResolvedValue({
+              data: [
+                { id: 'c1', title: 'Observed Camp', topic: 'YouTube', status: 'running', progress: 80, created_at: '2026-10-26T00:00:00Z' },
+                { id: 'c2', title: 'Unobserved Camp', topic: 'TikTok', status: 'draft', progress: 10, created_at: null },
+              ],
+            }),
+          }),
+        }),
+      }),
+    });
+
+    const campaigns = await loadUserCampaigns('user_1');
+    expect(campaigns).toHaveLength(2);
+    expect(campaigns[0]?.metrics).toEqual({
+      views: '45',
+      revenue: '$120',
+      ctr: '4.4%',
+    });
+    expect(campaigns[1]?.metrics).toEqual({
+      views: '-',
+      revenue: '-',
+      ctr: '-',
+    });
   });
 
   it('deleteUserCampaign deletes scoped by id and user_id and handles errors', async () => {

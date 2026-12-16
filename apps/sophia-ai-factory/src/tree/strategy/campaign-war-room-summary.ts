@@ -90,20 +90,24 @@ export function buildCampaignWarRoomSummary(
   const parsedRevenueUsd = parseCompactMetric(input.revenueText) ?? 0;
   const parsedCtr = parseCtrDecimal(input.ctrText);
 
-  const inferredCommissionUsd =
-    parsedRevenueUsd > 0 &&
+  const hasObservedConversions =
     typeof input.conversions === 'number' &&
     Number.isFinite(input.conversions) &&
-    input.conversions > 0
-      ? parsedRevenueUsd / input.conversions
-      : parsedRevenueUsd;
+    input.conversions > 0;
 
-  const commissionUsd =
+  const inferredCommissionUsd =
+    parsedRevenueUsd > 0 && hasObservedConversions
+      ? parsedRevenueUsd / (input.conversions as number)
+      : 0;
+
+  const hasExplicitCommission =
     typeof input.commissionUsd === 'number' &&
     Number.isFinite(input.commissionUsd) &&
-    input.commissionUsd > 0
-      ? input.commissionUsd
-      : inferredCommissionUsd;
+    input.commissionUsd > 0;
+
+  const commissionUsd = hasExplicitCommission
+    ? (input.commissionUsd as number)
+    : inferredCommissionUsd;
 
   const estimatedVideoCostUsd =
     typeof input.estimatedVideoCostUsd === 'number' &&
@@ -113,6 +117,22 @@ export function buildCampaignWarRoomSummary(
       : DEFAULT_TIER_2_VIDEO_COST_USD;
 
   const targetStrategy = resolveTargetChannelStrategy(input.channel, input.channels);
+
+  const channelDecision = routeChannelStrategy({
+    targetStrategy,
+    commissionUsd,
+    productName: input.title,
+  });
+
+  if (!hasExplicitCommission && commissionUsd <= 0 && parsedRevenueUsd <= 0) {
+    return {
+      verdict: 'INSUFFICIENT_DATA',
+      breakEvenViews: null,
+      recommendedTier: 'TIER_0_SCOUT',
+      channelWarningLevel: channelDecision.warningLevel,
+      score: 0,
+    };
+  }
 
   const mieuToan = evaluateMieuToan({
     offerId: input.campaignId,
@@ -134,12 +154,6 @@ export function buildCampaignWarRoomSummary(
     conversions,
     estimatedEpmvUsd: Number.isFinite(mieuToan.metrics.epmv) ? mieuToan.metrics.epmv : 0,
     tier2VideoCostUsd: estimatedVideoCostUsd,
-  });
-
-  const channelDecision = routeChannelStrategy({
-    targetStrategy,
-    commissionUsd,
-    productName: input.title,
   });
 
   const verdict: WarRoomVerdict =
