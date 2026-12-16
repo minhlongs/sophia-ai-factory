@@ -199,6 +199,101 @@ describe('BE-FE 2027 Sync — Domain Loaders & MFA Bridge', () => {
     });
   });
 
+  it('loadUserCampaigns sums both affiliate_clicks and tracking_clicks scoped to workspace', async () => {
+    const d1 = createFakeD1([
+      `CREATE TABLE IF NOT EXISTS roi_records (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL,
+        entity_type TEXT NOT NULL,
+        entity_id TEXT NOT NULL,
+        revenue_cents INTEGER NOT NULL DEFAULT 0,
+        cost_cents INTEGER NOT NULL DEFAULT 0,
+        roi REAL NOT NULL DEFAULT 0,
+        recorded_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS affiliate_clicks (
+        id TEXT PRIMARY KEY,
+        click_id TEXT NOT NULL UNIQUE,
+        campaign_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        offer_id TEXT NOT NULL,
+        short_code TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS tracking_links (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL,
+        destination_url TEXT NOT NULL,
+        campaign_id TEXT
+      );
+      CREATE TABLE IF NOT EXISTS tracking_clicks (
+        id TEXT PRIMARY KEY,
+        link_id TEXT NOT NULL,
+        ts TEXT NOT NULL
+      );`,
+    ]) as unknown as D1Database;
+
+    await d1
+      .prepare(
+        `INSERT INTO roi_records (id, workspace_id, entity_type, entity_id, revenue_cents, cost_cents, roi, recorded_at)
+         VALUES ('r1', 'user_1', 'campaign', 'c_sum', 10000, 500, 1900, 1700000000)`,
+      )
+      .run();
+
+    await d1
+      .prepare(
+        `INSERT INTO affiliate_clicks (id, click_id, campaign_id, user_id, offer_id, short_code)
+         VALUES
+           ('ac1', 'cid1', 'c_sum', 'user_1', 'off_1', 'sc_1'),
+           ('ac2', 'cid2', 'c_sum', 'user_1', 'off_1', 'sc_1')`,
+      )
+      .run();
+
+    await d1
+      .prepare(
+        `INSERT INTO tracking_links (id, tenant_id, destination_url, campaign_id)
+         VALUES
+           ('Ab12Cd34', 'user_1', 'https://example.com/1', 'c_sum'),
+           ('Ef56Gh78', 'user_other', 'https://example.com/2', 'c_sum')`,
+      )
+      .run();
+
+    await d1
+      .prepare(
+        `INSERT INTO tracking_clicks (id, link_id, ts)
+         VALUES
+           ('tc1', 'Ab12Cd34', '2026-12-16T01:00:00.000Z'),
+           ('tc2', 'Ab12Cd34', '2026-12-16T02:00:00.000Z'),
+           ('tc3', 'Ab12Cd34', '2026-12-16T03:00:00.000Z'),
+           ('tc_other', 'Ef56Gh78', '2026-12-16T03:00:00.000Z')`,
+      )
+      .run();
+
+    mockGetD1.mockResolvedValueOnce(d1);
+    mockFrom.mockReturnValueOnce({
+      select: () => ({
+        eq: () => ({
+          order: () => ({
+            limit: vi.fn().mockResolvedValue({
+              data: [
+                { id: 'c_sum', title: 'Combined Clicks Camp', topic: 'YouTube', status: 'running', progress: 90, created_at: '2026-12-16T00:00:00Z' },
+              ],
+            }),
+          }),
+        }),
+      }),
+    });
+
+    const campaigns = await loadUserCampaigns('user_1');
+    expect(campaigns).toHaveLength(1);
+    expect(campaigns[0]?.metrics).toEqual({
+      clicks: '5',
+      revenue: '$100',
+      cvr: '20%',
+      clicksCount: 5,
+      conversions: 1,
+    });
+  });
+
   it('deleteUserCampaign deletes scoped by id and user_id and handles errors', async () => {
     const eqUser = vi.fn().mockResolvedValue({ data: null });
     const eqId = vi.fn().mockReturnValue({ eq: eqUser });

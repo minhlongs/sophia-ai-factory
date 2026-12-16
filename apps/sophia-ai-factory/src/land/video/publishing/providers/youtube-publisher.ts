@@ -79,7 +79,16 @@ export class YouTubePublisher implements Publisher {
       const item = data.items?.[0];
       const uploadStatus = item?.status?.uploadStatus;
 
-      if (uploadStatus === 'processed') { recordSuccess('youtube'); return 'live'; }
+      if (uploadStatus === 'processed') {
+        recordSuccess('youtube');
+        if (item?.status?.privacyStatus === 'private') {
+          logger.warn('[youtube-publisher.ts] YouTube video processed with private visibility', {
+            externalPostId,
+          });
+          return 'live_private';
+        }
+        return 'live';
+      }
       if (uploadStatus === 'failed' || uploadStatus === 'rejected') return 'failed';
       return 'processing';
     } catch (error) {

@@ -134,6 +134,8 @@ export function isPublicApiRoute(pathname: string): boolean {
   if (pathname.startsWith('/api/sign-')) return true;
   // Public affiliate short-link redirect (/api/r/[code]) — validates base32 code & rate-limits per IP.
   if (/^\/api\/r\/[a-z2-7]{8,13}$/i.test(pathname)) return true;
+  // Public cookieless affiliate tracking redirect (/api/track/[id]) — exact 8-char Base62 ID only.
+  if (/^\/api\/track\/[A-Za-z0-9]{8}$/.test(pathname)) return true;
   // Better Auth owns its own auth for ALL /api/auth/* paths (catch-all route).
   if (pathname.startsWith('/api/auth/')) return true;
   if (pathname.startsWith('/api/webhooks/')) return false; // default deny

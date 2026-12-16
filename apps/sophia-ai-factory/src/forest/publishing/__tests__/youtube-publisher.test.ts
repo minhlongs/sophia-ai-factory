@@ -7,6 +7,7 @@ vi.mock('@/seed/utils/logger-utility', () => ({
 }));
 
 import { YouTubePublisher } from '@/land/video/publishing/providers/youtube-publisher';
+import { logger } from '@/seed/utils/logger-utility';
 
 describe('YouTubePublisher', () => {
   beforeEach(() => {
@@ -140,6 +141,43 @@ describe('YouTubePublisher', () => {
       const publisher = new YouTubePublisher('tok');
       const s = await publisher.pollStatus('yt_1');
       expect(s).toBe('live');
+      fetchSpy.mockRestore();
+    });
+
+    it('pollStatus returns live for processed public video', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch');
+      fetchSpy.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [{ id: 'yt_pub', status: { uploadStatus: 'processed', privacyStatus: 'public' } }],
+          }),
+          { status: 200 },
+        ),
+      );
+
+      const publisher = new YouTubePublisher('tok');
+      expect(await publisher.pollStatus('yt_pub')).toBe('live');
+      expect(logger.warn).not.toHaveBeenCalled();
+      fetchSpy.mockRestore();
+    });
+
+    it('pollStatus returns live_private and logs a warning for processed private video', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch');
+      fetchSpy.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [{ id: 'yt_priv', status: { uploadStatus: 'processed', privacyStatus: 'private' } }],
+          }),
+          { status: 200 },
+        ),
+      );
+
+      const publisher = new YouTubePublisher('tok');
+      expect(await publisher.pollStatus('yt_priv')).toBe('live_private');
+      expect(logger.warn).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ externalPostId: 'yt_priv' }),
+      );
       fetchSpy.mockRestore();
     });
 

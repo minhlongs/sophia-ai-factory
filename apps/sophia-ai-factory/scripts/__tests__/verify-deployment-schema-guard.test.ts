@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url'
 import Database from 'better-sqlite3'
 import { describe, it, expect } from 'vitest'
 import {
+  CASCADE_PARENT_REBUILD_ENFORCEMENT_THRESHOLD,
   EQUIVALENT_SCHEMA_RECONCILED,
+  buildCascadeChildrenMap,
   discoverDiskMigrations,
   evaluateDeploymentSchemaGuard,
   evaluatePhysicalSchemaInvariants,
@@ -1672,5 +1674,172 @@ describe('Permanent Deployment Schema Guard', () => {
     } finally {
       db.close()
     }
+  })
+
+  it('33. blocks migrations > 0534 that DROP TABLE on a parent referenced with ON DELETE CASCADE even when PRAGMA defer_foreign_keys = ON', () => {
+    expect(CASCADE_PARENT_REBUILD_ENFORCEMENT_THRESHOLD).toBe(534)
+
+    const schemaMigrations = [
+      {
+        filename: '0100_create_campaigns.sql',
+        sql: `CREATE TABLE campaigns (id TEXT PRIMARY KEY, status TEXT);`,
+      },
+      {
+        filename: '0227_create_campaign_videos.sql',
+        sql: `
+          CREATE TABLE IF NOT EXISTS "campaign_videos" (
+            id TEXT PRIMARY KEY,
+            campaign_id TEXT NOT NULL REFERENCES "campaigns"(id) ON DELETE CASCADE
+          );
+        `,
+      },
+      {
+        filename: '0295_create_campaign_notes.sql',
+        sql: `
+          CREATE TABLE campaign_notes (
+            id TEXT PRIMARY KEY,
+            campaign_id TEXT NOT NULL,
+            FOREIGN KEY (campaign_id) REFERENCES CAMPAIGNS(id) ON UPDATE CASCADE ON DELETE CASCADE
+          );
+        `,
+      },
+    ]
+
+    // Migration > 0534 dropping parent `campaigns` without backing up child tables fails
+    const unsafeRebuild = validateTableRebuildMigrationSafety([
+      ...schemaMigrations,
+      {
+        filename: '0535_rebuild_campaigns_unsafe.sql',
+        sql: `
+          PRAGMA defer_foreign_keys = ON;
+          CREATE TABLE campaigns_new (id TEXT PRIMARY KEY, status TEXT);
+          INSERT INTO campaigns_new SELECT id, status FROM campaigns;
+          DROP TABLE campaigns;
+          ALTER TABLE campaigns_new RENAME TO campaigns;
+          PRAGMA foreign_key_check;
+        `,
+      },
+    ])
+
+    expect(unsafeRebuild).toHaveLength(1)
+    expect(unsafeRebuild[0].code).toBe('UNSAFE_CASCADE_PARENT_TABLE_REBUILD')
+    expect(unsafeRebuild[0].migration).toBe('0535_rebuild_campaigns_unsafe.sql')
+    expect(unsafeRebuild[0].message).toContain('campaigns')
+    expect(unsafeRebuild[0].message).toContain('campaign_videos')
+    expect(unsafeRebuild[0].message).toContain('campaign_notes')
+    expect(unsafeRebuild[0].message).toContain('PRAGMA defer_foreign_keys = ON')
+
+    // Migration <= 0534 is grandfathered
+    const grandfathered = validateTableRebuildMigrationSafety([
+      ...schemaMigrations,
+      {
+        filename: '0534_grandfathered_campaigns_rebuild.sql',
+        sql: `
+          PRAGMA defer_foreign_keys = ON;
+          CREATE TABLE campaigns_new (id TEXT PRIMARY KEY, status TEXT);
+          INSERT INTO campaigns_new SELECT id, status FROM campaigns;
+          DROP TABLE campaigns;
+          ALTER TABLE campaigns_new RENAME TO campaigns;
+          PRAGMA foreign_key_check;
+        `,
+      },
+    ])
+    expect(grandfathered).toEqual([])
+
+    // Dropping a table with no ON DELETE CASCADE children (or a temp/backup table) passes
+    const noCascadeChildren = validateTableRebuildMigrationSafety([
+      ...schemaMigrations,
+      {
+        filename: '0536_rebuild_publishing_jobs.sql',
+        sql: `
+          PRAGMA defer_foreign_keys = ON;
+          CREATE TABLE publishing_jobs_new (id TEXT PRIMARY KEY);
+          INSERT INTO publishing_jobs_new SELECT id FROM publishing_jobs;
+          DROP TABLE publishing_jobs;
+          DROP TABLE IF EXISTS campaigns_backup;
+          ALTER TABLE publishing_jobs_new RENAME TO publishing_jobs;
+          PRAGMA foreign_key_check;
+        `,
+      },
+    ])
+    expect(noCascadeChildren).toEqual([])
+
+    // Backing up and restoring every ON DELETE CASCADE child table passes
+    const safeWithBackupRestore = validateTableRebuildMigrationSafety([
+      ...schemaMigrations,
+      {
+        filename: '0537_rebuild_campaigns_safe.sql',
+        sql: `
+          PRAGMA defer_foreign_keys = ON;
+          CREATE TABLE campaign_videos_backup AS SELECT * FROM campaign_videos;
+          CREATE TABLE campaign_notes_backup AS SELECT * FROM campaign_notes;
+          CREATE TABLE campaigns_new (id TEXT PRIMARY KEY, status TEXT);
+          INSERT INTO campaigns_new SELECT id, status FROM campaigns;
+          DROP TABLE campaigns;
+          ALTER TABLE campaigns_new RENAME TO campaigns;
+          INSERT INTO campaign_videos SELECT * FROM campaign_videos_backup;
+          INSERT INTO campaign_notes SELECT * FROM campaign_notes_backup;
+          DROP TABLE campaign_videos_backup;
+          DROP TABLE campaign_notes_backup;
+          PRAGMA foreign_key_check;
+        `,
+      },
+    ])
+    expect(safeWithBackupRestore).toEqual([])
+
+    // Out-of-order backup after DROP TABLE is rejected (cascade already destroyed child rows)
+    const backupAfterDrop = validateTableRebuildMigrationSafety([
+      ...schemaMigrations,
+      {
+        filename: '0538_rebuild_campaigns_out_of_order.sql',
+        sql: `
+          PRAGMA defer_foreign_keys = ON;
+          CREATE TABLE campaigns_new (id TEXT PRIMARY KEY, status TEXT);
+          INSERT INTO campaigns_new SELECT id, status FROM campaigns;
+          DROP TABLE campaigns;
+          ALTER TABLE campaigns_new RENAME TO campaigns;
+          CREATE TABLE campaign_videos_backup AS SELECT * FROM campaign_videos;
+          CREATE TABLE campaign_notes_backup AS SELECT * FROM campaign_notes;
+          INSERT INTO campaign_videos SELECT * FROM campaign_videos_backup;
+          INSERT INTO campaign_notes SELECT * FROM campaign_notes_backup;
+          PRAGMA foreign_key_check;
+        `,
+      },
+    ])
+    expect(backupAfterDrop).toHaveLength(1)
+    expect(backupAfterDrop[0].code).toBe('UNSAFE_CASCADE_PARENT_TABLE_REBUILD')
+
+    // Transitive multi-hop ON DELETE CASCADE children (parent -> child -> grandchild) are also enforced
+    const transitiveCascadeViolations = validateTableRebuildMigrationSafety([
+      {
+        filename: '0100_orgs.sql',
+        sql: `
+          CREATE TABLE orgs (id TEXT PRIMARY KEY);
+          CREATE TABLE endpoints (id TEXT PRIMARY KEY, org_id TEXT REFERENCES orgs(id) ON DELETE CASCADE);
+          CREATE TABLE deliveries (id TEXT PRIMARY KEY, endpoint_id TEXT REFERENCES endpoints(id) ON DELETE CASCADE);
+        `,
+      },
+      {
+        filename: '0539_rebuild_orgs_missing_grandchild.sql',
+        sql: `
+          PRAGMA defer_foreign_keys = ON;
+          CREATE TABLE endpoints_backup AS SELECT * FROM endpoints;
+          CREATE TABLE orgs_new (id TEXT PRIMARY KEY);
+          INSERT INTO orgs_new SELECT id FROM orgs;
+          DROP TABLE orgs;
+          ALTER TABLE orgs_new RENAME TO orgs;
+          INSERT INTO endpoints SELECT * FROM endpoints_backup;
+          PRAGMA foreign_key_check;
+        `,
+      },
+    ])
+    expect(transitiveCascadeViolations).toHaveLength(1)
+    expect(transitiveCascadeViolations[0].code).toBe('UNSAFE_CASCADE_PARENT_TABLE_REBUILD')
+    expect(transitiveCascadeViolations[0].details.cascadeChildren).toEqual(['deliveries'])
+
+    // Real repository migrations discover ON DELETE CASCADE relationships while passing the guard
+    const realCascadeMap = buildCascadeChildrenMap(REAL_DISK_MIGRATIONS)
+    expect(realCascadeMap.get('campaigns')?.has('campaign_videos')).toBe(true)
+    expect(validateTableRebuildMigrationSafety(REAL_DISK_MIGRATIONS)).toEqual([])
   })
 })

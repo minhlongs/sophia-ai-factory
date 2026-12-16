@@ -134,6 +134,26 @@ describe('geo-block-guard', () => {
     expect(blockedRes?.status).toBe(403);
   });
 
+  it('bypasses exact 8-char Base62 /api/track/[id] by default and blocks when blockAffiliateRedirects is true', async () => {
+    expect(isGeoBlockBypassedPath('/api/track/Ab12Cd34', false)).toBe(true);
+    expect(isGeoBlockBypassedPath('/api/track/Ab12Cd34', true)).toBe(false);
+    expect(isGeoBlockBypassedPath('/api/track/short', false)).toBe(false);
+    expect(isGeoBlockBypassedPath('/api/track/Ab12Cd34/extra', false)).toBe(false);
+    expect(isGeoBlockBypassedPath('/api/track/Ab12-d34', false)).toBe(false);
+
+    const req = makeRequest('/api/track/Ab12Cd34', {
+      'cf-ipcountry': 'VN',
+      'cf-connecting-ip': '14.161.99.99',
+    });
+    expect(await enforceVnGeoBlock(req, ENABLED_CONFIG)).toBeNull();
+
+    const blockedRes = await enforceVnGeoBlock(req, {
+      ...ENABLED_CONFIG,
+      blockAffiliateRedirects: true,
+    });
+    expect(blockedRes?.status).toBe(403);
+  });
+
   it('fails closed on path traversal and malformed percent-encoding attempts', async () => {
     const maliciousPaths = [
       '/api/webhooks/%2e%2e/campaigns',
