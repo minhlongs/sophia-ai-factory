@@ -180,10 +180,16 @@ describe('POST /api/webhooks/affiliate/[network]', () => {
       network: 'tiktok_shop',
     });
     expect(typeof data['payableAt']).toBe('number');
+    expect(typeof data['conversionEventId']).toBe('string');
+    expect(String(data['conversionEventId'])).toMatch(/^[0-9a-f-]{36}$/);
     expect(inngest.send).toHaveBeenCalledWith(
       expect.objectContaining({
         name: 'conversion.created',
-        data: expect.objectContaining({ tenantId: 'tenant-a', conversionEventId: 'order-7' }),
+        data: expect.objectContaining({
+          tenantId: 'tenant-a',
+          conversionEventId: data['conversionEventId'],
+          sourceTable: 'conversion_events',
+        }),
       }),
     );
   });

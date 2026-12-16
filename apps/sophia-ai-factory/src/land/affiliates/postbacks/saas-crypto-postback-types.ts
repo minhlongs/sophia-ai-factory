@@ -39,6 +39,8 @@ export interface NormalizedPostbackEvent {
 export interface PostbackProcessingOutcome {
   success: boolean;
   eventId: string;
+  /** Primary key (UUID) of the inserted row in workspace_external_commissions. */
+  ledgerRowId?: string;
   network: SaasCryptoNetwork;
   commissionCents: number;
   platformFeeCents?: number;

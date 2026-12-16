@@ -99,6 +99,7 @@ async function persistPostbackToD1(input: PersistPostbackInput): Promise<Postbac
     ? `${normalized.externalTxnId}${ADJUSTMENT_MARKER}${digest}`
     : normalized.externalTxnId;
 
+  const ledgerRowId = crypto.randomUUID();
   const ledgerRes = await db
     .prepare(
       `INSERT INTO workspace_external_commissions
@@ -109,7 +110,7 @@ async function persistPostbackToD1(input: PersistPostbackInput): Promise<Postbac
        ON CONFLICT(tenant_id, network, external_tx_id, status) DO NOTHING`,
     )
     .bind(
-      crypto.randomUUID(),
+      ledgerRowId,
       tenantId,
       normalized.campaignId,
       normalized.network,
@@ -151,6 +152,7 @@ async function persistPostbackToD1(input: PersistPostbackInput): Promise<Postbac
   return {
     success: true,
     eventId: normalized.eventId,
+    ledgerRowId: isDuplicate ? undefined : ledgerRowId,
     network,
     commissionCents: effectiveCommissionCents,
     platformFeeCents: 0,

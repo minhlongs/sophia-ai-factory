@@ -20,14 +20,22 @@ vi.mock('@/seed/db/client', () => ({
   getD1: vi.fn(),
 }));
 
+vi.mock('@/seed/inngest/client', () => ({
+  inngest: {
+    send: vi.fn(async () => ({ ids: ['evt_test'] })),
+  },
+}));
+
 vi.mock('@/land/affiliates/credentials', () => ({
   getCredentials: vi.fn(),
 }));
 
 import { getD1 } from '@/seed/db/client';
+import { inngest } from '@/seed/inngest/client';
 import { getCredentials } from '@/land/affiliates/credentials';
 import {
   processLegacyEcommercePostback,
+  resolveLegacyConversionStatus,
   type LegacyEcommerceContract,
   type LegacyPostbackRequest,
 } from '../legacy-ecommerce-handler';
@@ -564,5 +572,102 @@ describe('processLegacyEcommercePostback', () => {
     expect(rows[0].endpoint).toBe('http://localhost/api/webhooks/accesstrade');
     expect(String(rows[0].endpoint)).not.toContain('hmac');
     expect(String(rows[0].endpoint)).not.toContain('corp.com');
+  });
+
+  it('maps all 4 lifecycle statuses without collapsing rejected or refunded into pending', () => {
+    expect(resolveLegacyConversionStatus('pending', 'approved')).toBe('pending');
+    expect(resolveLegacyConversionStatus('approved', 'approved')).toBe('approved');
+    expect(resolveLegacyConversionStatus('shipped', 'shipped')).toBe('approved');
+    expect(resolveLegacyConversionStatus('rejected', 'approved')).toBe('rejected');
+    expect(resolveLegacyConversionStatus('cancelled', 'approved')).toBe('rejected');
+    expect(resolveLegacyConversionStatus('refunded', 'approved')).toBe('refunded');
+    expect(resolveLegacyConversionStatus('chargeback', 'approved')).toBe('refunded');
+    expect(resolveLegacyConversionStatus('reversed', null)).toBe('refunded');
+  });
+
+  it('emits conversion.created with real UUID on insert and status transitions, and skips on duplicate', async () => {
+    const db = createLegacyD1();
+    await seedTrackingLink(db, 'link_A1', 'tenant-a');
+    mockCreds({ 'tenant-a': { accesstrade: 'secret_A' } });
+    vi.mocked(getD1).mockResolvedValue(db as unknown as D1Database);
+
+    const sendSpy = vi.mocked(inngest.send);
+
+    // 1. Fresh pending insert emits conversion.created with real UUID
+    const pendingRaw = JSON.stringify({ ...BODY, status: 'pending' });
+    const pendingSig = await generateAffiliateHmac(pendingRaw, 'secret_A');
+    const pendingRes = await processLegacyEcommercePostback(
+      makeRequest(pendingRaw, pendingSig),
+      ACCESSTRADE_CONTRACT,
+    );
+    expect(pendingRes.status).toBe(200);
+    const uuid = String(pendingRes.body.conversionEventId);
+    expect(uuid).toMatch(/^[0-9a-f-]{36}$/);
+    expect(sendSpy).toHaveBeenCalledTimes(1);
+    expect(sendSpy).toHaveBeenLastCalledWith({
+      name: 'conversion.created',
+      data: {
+        conversionEventId: uuid,
+        tenantId: 'tenant-a',
+        sourceTable: 'conversion_events',
+        status: 'pending',
+      },
+    });
+
+    // 2. Duplicate pending does NOT re-emit
+    const dupRes = await processLegacyEcommercePostback(
+      makeRequest(pendingRaw, pendingSig),
+      ACCESSTRADE_CONTRACT,
+    );
+    expect(dupRes.body).toMatchObject({ ok: true, skipped: 'duplicate' });
+    expect(sendSpy).toHaveBeenCalledTimes(1);
+
+    // 3. Transition pending -> approved re-emits with the SAME UUID
+    const approvedRaw = JSON.stringify({ ...BODY, status: 'approved' });
+    const approvedSig = await generateAffiliateHmac(approvedRaw, 'secret_A');
+    const approvedRes = await processLegacyEcommercePostback(
+      makeRequest(approvedRaw, approvedSig),
+      ACCESSTRADE_CONTRACT,
+    );
+    expect(approvedRes.status).toBe(200);
+    expect(approvedRes.body).toMatchObject({
+      conversionEventId: uuid,
+      status: 'approved',
+      statusChanged: true,
+    });
+    expect(sendSpy).toHaveBeenCalledTimes(2);
+    expect(sendSpy).toHaveBeenLastCalledWith({
+      name: 'conversion.created',
+      data: {
+        conversionEventId: uuid,
+        tenantId: 'tenant-a',
+        sourceTable: 'conversion_events',
+        status: 'approved',
+      },
+    });
+
+    // 4. Transition approved -> refunded re-emits with the SAME UUID
+    const refundedRaw = JSON.stringify({ ...BODY, status: 'refunded' });
+    const refundedSig = await generateAffiliateHmac(refundedRaw, 'secret_A');
+    const refundedRes = await processLegacyEcommercePostback(
+      makeRequest(refundedRaw, refundedSig),
+      ACCESSTRADE_CONTRACT,
+    );
+    expect(refundedRes.status).toBe(200);
+    expect(refundedRes.body).toMatchObject({
+      conversionEventId: uuid,
+      status: 'refunded',
+      statusChanged: true,
+    });
+    expect(sendSpy).toHaveBeenCalledTimes(3);
+    expect(sendSpy).toHaveBeenLastCalledWith({
+      name: 'conversion.created',
+      data: {
+        conversionEventId: uuid,
+        tenantId: 'tenant-a',
+        sourceTable: 'conversion_events',
+        status: 'refunded',
+      },
+    });
   });
 });

@@ -163,13 +163,15 @@ export async function POST(
       await inngest.send({
         name: 'conversion.created',
         data: {
-          conversionEventId: outcome.eventId,
+          conversionEventId: outcome.ledgerRowId ?? outcome.eventId,
           tenantId: resolution.tenantId,
+          sourceTable: 'workspace_external_commissions',
         },
       });
     } catch (emitErr: unknown) {
       logger.warn('[saas-crypto-webhook] Inngest conversion.created emit failed (non-fatal)', {
         eventId: outcome.eventId,
+        ledgerRowId: outcome.ledgerRowId,
         error: emitErr instanceof Error ? emitErr.message : String(emitErr),
       });
     }

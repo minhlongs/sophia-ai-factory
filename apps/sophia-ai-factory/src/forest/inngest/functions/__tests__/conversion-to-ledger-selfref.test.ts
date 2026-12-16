@@ -4,6 +4,7 @@ const {
   mockFetchConversion,
   mockFetchTier,
   mockFetchVnPit,
+  mockHasApprovedRoiRecord,
   mockInsertPendingLedger,
   mockWriteRevenue,
   mockRecordROI,
@@ -11,6 +12,7 @@ const {
   mockFetchConversion: vi.fn(),
   mockFetchTier: vi.fn(),
   mockFetchVnPit: vi.fn(),
+  mockHasApprovedRoiRecord: vi.fn(),
   mockInsertPendingLedger: vi.fn(),
   mockWriteRevenue: vi.fn(),
   mockRecordROI: vi.fn(),
@@ -20,6 +22,7 @@ vi.mock('../conversion-to-ledger-queries', () => ({
   fetchConversionRow: mockFetchConversion,
   fetchTenantTierForAffiliate: mockFetchTier,
   fetchTenantVnPitEnabled: mockFetchVnPit,
+  hasApprovedRoiRecord: mockHasApprovedRoiRecord,
 }));
 vi.mock('@/land/payouts/commission-ledger', () => ({
   insertPendingLedger: mockInsertPendingLedger,
@@ -63,6 +66,7 @@ describe('conversionToLedger — full SEC-07 self-referral signal forwarding', (
     });
     mockFetchTier.mockResolvedValue('BASIC');
     mockFetchVnPit.mockResolvedValue(false);
+    mockHasApprovedRoiRecord.mockResolvedValue(true);
     mockInsertPendingLedger.mockResolvedValue(undefined);
     mockWriteRevenue.mockResolvedValue({ ok: true, written: 1 });
     mockRecordROI.mockResolvedValue({ id: 'roi_conv_conv-1', roi: 100 });

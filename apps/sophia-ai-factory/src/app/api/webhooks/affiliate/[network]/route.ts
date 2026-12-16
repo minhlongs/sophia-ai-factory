@@ -11,8 +11,6 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { inngest } from '@/seed/inngest/client';
-import { logger } from '@/seed/utils/logger-utility';
 import {
   processLegacyEcommercePostback,
   type LegacyEcommerceContract,
@@ -128,36 +126,17 @@ export async function POST(
   }
 
   // Fresh receipt: preserve this endpoint's informative envelope.
+  // conversion.created is emitted canonically inside processLegacyEcommercePostback.
   const commissionCents = Math.round(Number(outcome.body.commissionUsd ?? 0) * 100);
   const envelope = {
     ok: true,
     success: true,
     conversionId: outcome.body.transactionId,
+    conversionEventId: outcome.body.conversionEventId,
     commissionCents,
     payableAt: Date.now() + 14 * 86400 * 1000,
     network: slug,
   };
-
-  const tenantId =
-    typeof outcome.body.tenantId === 'string' ? outcome.body.tenantId : null;
-  const transactionId =
-    typeof outcome.body.transactionId === 'string' ? outcome.body.transactionId : null;
-  if (tenantId && transactionId) {
-    try {
-      await inngest.send({
-        name: 'conversion.created',
-        data: {
-          conversionEventId: transactionId,
-          tenantId,
-        },
-      });
-    } catch (emitErr) {
-      logger.warn('[affiliate-webhook] Inngest event emission failed (non-fatal)', {
-        conversionId: outcome.body.transactionId,
-        error: emitErr instanceof Error ? emitErr.message : String(emitErr),
-      });
-    }
-  }
 
   return NextResponse.json(envelope);
 }

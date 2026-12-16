@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { recordConversionIdempotent } from '@/land/tracking/edge-link';
 import { getD1 } from '@/seed/db/client';
+import { inngest } from '@/seed/inngest/client';
 import { logger } from '@/seed/utils/logger-utility';
 import { logInvalidSignature, verifyPostbackSignature } from './signature-verifier';
 import { KNOWN_NETWORKS, PostbackSchema } from './types';
@@ -153,6 +154,25 @@ async function handleDomainBPostback(args: {
     );
   }
 
+  if (!outcome.isIdempotentDuplicate) {
+    try {
+      await inngest.send({
+        name: 'conversion.created',
+        data: {
+          conversionEventId: outcome.ledgerRowId ?? outcome.eventId,
+          tenantId,
+          sourceTable: 'workspace_external_commissions',
+        },
+      });
+    } catch (emitErr) {
+      logger.warn('[postback] Domain B conversion.created emit failed (non-fatal)', {
+        eventId: outcome.eventId,
+        ledgerRowId: outcome.ledgerRowId,
+        error: emitErr instanceof Error ? emitErr.message : String(emitErr),
+      });
+    }
+  }
+
   return NextResponse.json(
     {
       ok: true,
@@ -192,6 +212,7 @@ async function verifySignatureOrReject(args: {
 async function recordGenericConversion(
   db: D1Database,
   network: string,
+  tenantId: string,
   body: Record<string, unknown>,
 ): Promise<NextResponse> {
   try {
@@ -201,6 +222,23 @@ async function recordGenericConversion(
       amountUsd: typeof body.amount_usd === 'number' ? body.amount_usd : undefined,
       ...body,
     });
+    if (!recorded.duplicate && recorded.conversionId) {
+      try {
+        await inngest.send({
+          name: 'conversion.created',
+          data: {
+            conversionEventId: recorded.conversionId,
+            tenantId,
+            sourceTable: 'tracking_conversions',
+          },
+        });
+      } catch (emitErr) {
+        logger.warn('[postback] Generic conversion.created emit failed (non-fatal)', {
+          conversionId: recorded.conversionId,
+          error: emitErr instanceof Error ? emitErr.message : String(emitErr),
+        });
+      }
+    }
     return NextResponse.json(
       { ok: true, conversionId: recorded.conversionId, duplicate: recorded.duplicate },
       { status: 200 },
@@ -290,5 +328,5 @@ export async function handlePostbackRoute(
     });
   }
 
-  return recordGenericConversion(db, network, body);
+  return recordGenericConversion(db, network, tenantId, body);
 }

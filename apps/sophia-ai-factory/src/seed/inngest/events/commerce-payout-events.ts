@@ -4,7 +4,20 @@
  * @layer seed
  */
 
-export type ConversionCreatedEvent = { data: { conversionEventId: string; tenantId: string } };
+export type ConversionSourceTable =
+  | 'conversion_events'
+  | 'workspace_external_commissions'
+  | 'tracking_conversions'
+  | 'affiliate_conversions';
+
+export type ConversionCreatedEvent = {
+  data: {
+    conversionEventId: string;
+    tenantId: string;
+    sourceTable?: ConversionSourceTable;
+    status?: 'pending' | 'approved' | 'rejected' | 'refunded';
+  };
+};
 
 export type DistributionPlanCreatedEvent = { data: { planId: string; workspaceId: string } };
 
