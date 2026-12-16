@@ -3,6 +3,8 @@
  * All money values are INTEGER cents.
  */
 
+export type CommissionPayoutSource = 'external_network' | 'sophia_saas_referral'
+
 export type LedgerStatus =
   | 'pending'
   | 'payable'
@@ -24,6 +26,7 @@ export interface LedgerRow {
   withheld_cents: number
   parent_conversion_id: string | null
   status: LedgerStatus
+  payout_source?: CommissionPayoutSource
   payable_at: number
   paid_at: number | null
   payout_batch_id: string | null
@@ -46,4 +49,6 @@ export interface InsertLedgerInput {
   payable_at: number
   /** Optional: VN PIT withheld in cents (H1) */
   withheld_cents?: number
+  /** Settlement source — only 'sophia_saas_referral' is eligible for Sophia USDT payout */
+  payout_source?: CommissionPayoutSource
 }

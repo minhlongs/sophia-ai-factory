@@ -13,7 +13,12 @@ import { assertD1PayloadCompliance } from '@/seed/db/d1-payload-guard'
 import { toCents } from './commission-cents'
 import type { InsertLedgerInput } from './commission-ledger-types'
 
-export type { LedgerStatus, LedgerRow, InsertLedgerInput } from './commission-ledger-types'
+export type {
+  CommissionPayoutSource,
+  LedgerStatus,
+  LedgerRow,
+  InsertLedgerInput,
+} from './commission-ledger-types'
 
 /**
  * Insert a pending commission ledger row.
@@ -28,26 +33,29 @@ export async function insertPendingLedger(input: InsertLedgerInput): Promise<voi
   if (!_db) throw new Error('D1 database binding not available');
   const db = _db;
   const now = Math.floor(Date.now() / 1000)
+  const payoutSource =
+    input.payout_source === 'sophia_saas_referral' ? 'sophia_saas_referral' : 'external_network'
   await db
     .prepare(
       `INSERT OR IGNORE INTO commission_ledger
        (id, tenant_id, affiliate_id, conversion_event_id, offer_id,
         gross_cents, commission_pct, commission_cents, withheld_cents,
-        status, payable_at, created_at, updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,'pending',?,?,?)`,
+        payout_source, status, payable_at, created_at, updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,'pending',?,?,?)`,
     )
     .bind(
       input.id, input.tenant_id, input.affiliate_id,
       input.conversion_event_id, input.offer_id,
       toCents(input.gross_amount_usd), input.commission_pct,
       toCents(input.commission_usd), input.withheld_cents ?? 0,
-      input.payable_at, now, now,
+      payoutSource, input.payable_at, now, now,
     )
     .run()
 }
 
 /**
- * Flip pending → payable for rows whose payable_at has passed.
+ * Flip pending → payable for Sophia SaaS referral rows whose payable_at has passed.
+ * External affiliate network rows are settled creator-direct and never promoted.
  */
 export async function flipPendingToPayable(nowTs: number): Promise<number> {
   const _db = await getD1();
@@ -56,7 +64,9 @@ export async function flipPendingToPayable(nowTs: number): Promise<number> {
   const result = await db
     .prepare(
       `UPDATE commission_ledger SET status = 'payable', updated_at = ?
-       WHERE status = 'pending' AND payable_at <= ?`,
+       WHERE status = 'pending'
+         AND payout_source = 'sophia_saas_referral'
+         AND payable_at <= ?`,
     )
     .bind(nowTs, nowTs)
     .run()

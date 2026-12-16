@@ -18,7 +18,9 @@ export async function queryPayableCommissions(
       .prepare(
         `SELECT id, affiliate_id, commission_cents
          FROM commission_ledger
-         WHERE status = 'payable' AND payout_batch_id IS NULL`,
+         WHERE status = 'payable'
+           AND payout_source = 'sophia_saas_referral'
+           AND payout_batch_id IS NULL`,
       )
       .all<PayableCommissionRow>();
     return { rows: result.results ?? [] };
@@ -50,7 +52,10 @@ export async function claimPayableRows(
           .prepare(
             `UPDATE commission_ledger
              SET status = 'paying', payout_batch_id = ?
-             WHERE id = ? AND status = 'payable' AND payout_batch_id IS NULL`,
+             WHERE id = ?
+               AND status = 'payable'
+               AND payout_source = 'sophia_saas_referral'
+               AND payout_batch_id IS NULL`,
           )
           .bind(batchId, row.id)
           .run();

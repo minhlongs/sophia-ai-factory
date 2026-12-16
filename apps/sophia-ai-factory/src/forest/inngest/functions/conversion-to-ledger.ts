@@ -178,21 +178,35 @@ export const conversionToLedger = inngest.createFunction(
         ? escrowReleaseSec
         : conversion.attributed_at + CLAWBACK_WINDOW_DAYS * SECONDS_PER_DAY
     const ledgerId = `ldg_${conversionEventId}`
+    const payoutSource =
+      rawEventData.payoutSource === 'sophia_saas_referral'
+        ? ('sophia_saas_referral' as const)
+        : ('external_network' as const)
+    const isSophiaSaasReferral = payoutSource === 'sophia_saas_referral'
 
-    await step.run('insert-ledger', async () => {
-      await insertPendingLedger({
-        id: ledgerId,
-        tenant_id: conversion.tenant_id,
-        affiliate_id: conversion.affiliate_id,
-        conversion_event_id: conversionEventId,
-        offer_id: conversion.offer_id,
-        gross_amount_usd: conversion.gross_amount_usd,
-        commission_pct: commissionPct,
-        commission_usd: commissionUsd,
-        payable_at: payableAt,
-        withheld_cents: withheldCents,
+    if (isSophiaSaasReferral) {
+      await step.run('insert-ledger', async () => {
+        await insertPendingLedger({
+          id: ledgerId,
+          tenant_id: conversion.tenant_id,
+          affiliate_id: conversion.affiliate_id,
+          conversion_event_id: conversionEventId,
+          offer_id: conversion.offer_id,
+          gross_amount_usd: conversion.gross_amount_usd,
+          commission_pct: commissionPct,
+          commission_usd: commissionUsd,
+          payable_at: payableAt,
+          withheld_cents: withheldCents,
+          payout_source: 'sophia_saas_referral',
+        })
       })
-    })
+    } else {
+      logger.info('[conversion-to-ledger] External affiliate conversion settled creator-direct; skipped commission_ledger', {
+        conversionEventId,
+        tenantId: conversion.tenant_id,
+        offerId: conversion.offer_id,
+      })
+    }
 
     const roiRecorded = await step.run('record-roi-revenue', async () => {
       try {
@@ -241,7 +255,9 @@ export const conversionToLedger = inngest.createFunction(
     })
 
     return {
-      ledgerId,
+      ledgerId: isSophiaSaasReferral ? ledgerId : null,
+      ledgerSkipped: !isSophiaSaasReferral,
+      settlementModel: isSophiaSaasReferral ? ('sophia_saas_referral' as const) : ('creator_direct' as const),
       commissionUsd,
       commissionPct,
       withheldCents,

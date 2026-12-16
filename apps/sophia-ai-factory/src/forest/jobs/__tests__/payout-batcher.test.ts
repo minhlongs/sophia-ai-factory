@@ -32,6 +32,7 @@ function createTestDb() {
       network TEXT NOT NULL,
       external_conversion_id TEXT NOT NULL,
       commission_cents INTEGER NOT NULL DEFAULT 0,
+      payout_source TEXT NOT NULL DEFAULT 'sophia_saas_referral',
       status TEXT NOT NULL DEFAULT 'payable',
       hold_days INTEGER NOT NULL DEFAULT 14,
       attributed_at INTEGER NOT NULL,

@@ -27,26 +27,27 @@ import { MIN_PAYOUT_THRESHOLD_CENTS } from './types'
  * statements touch are declared; the fixture exists to prove the WHERE clause,
  * not to model the table.
  */
-function fixture(rows: Array<[string, string, string | null, number, string]>) {
+function fixture(rows: Array<[string, string, string | null, number, string, string?]>) {
   const raw = new DatabaseSync(':memory:')
   raw.exec(`
     CREATE TABLE commission_ledger (
       id TEXT PRIMARY KEY,
       status TEXT NOT NULL,
+      payout_source TEXT NOT NULL DEFAULT 'sophia_saas_referral',
       payout_batch_id TEXT,
       commission_cents INTEGER NOT NULL DEFAULT 0,
       withheld_cents INTEGER NOT NULL DEFAULT 0,
       affiliate_id TEXT NOT NULL DEFAULT ''
     );
   `)
-  for (const [id, status, batchId, cents, affiliate] of rows) {
+  for (const [id, status, batchId, cents, affiliate, payoutSource = 'sophia_saas_referral'] of rows) {
     raw
       .prepare(
         `INSERT INTO commission_ledger
-           (id, status, payout_batch_id, commission_cents, affiliate_id)
-         VALUES (?, ?, ?, ?, ?)`,
+           (id, status, payout_source, payout_batch_id, commission_cents, affiliate_id)
+         VALUES (?, ?, ?, ?, ?, ?)`,
       )
-      .run(id, status, batchId, cents, affiliate)
+      .run(id, status, payoutSource, batchId, cents, affiliate)
   }
   const prepare = (sql: string) => {
     const statement = raw.prepare(sql)
@@ -165,14 +166,30 @@ describe('claimPayableRows — the double-payout guard', () => {
     // The sub-threshold row stays claimable by a later batch.
     expect(db.state('small').status).toBe('payable')
   })
+  it('refuses external_network rows even if status is payable', async () => {
+    const db = fixture([
+      ['ext', 'payable', null, THRESHOLD, AFFILIATE_A, 'external_network'],
+      ['saas', 'payable', null, THRESHOLD, AFFILIATE_B, 'sophia_saas_referral'],
+    ])
+
+    const summary = await claimPayableRows(useDb(db), 'batch-1', [
+      { id: 'ext', affiliate_id: AFFILIATE_A, commission_cents: THRESHOLD },
+      { id: 'saas', affiliate_id: AFFILIATE_B, commission_cents: THRESHOLD },
+    ] as never)
+
+    expect(summary.claimedRowIds).toEqual(['saas'])
+    expect(db.state('ext').status).toBe('payable')
+    expect(db.state('ext').payout_batch_id).toBeNull()
+  })
 })
 
 describe('queryPayableCommissions', () => {
-  it('returns only payable rows with no batch id', async () => {
+  it('returns only sophia_saas_referral payable rows with no batch id', async () => {
     const db = fixture([
-      ['a', 'payable', null, THRESHOLD, AFFILIATE_A],
-      ['b', 'paying', 'batch-1', THRESHOLD, AFFILIATE_B],
-      ['c', 'payable', 'stale-batch', THRESHOLD, AFFILIATE_A],
+      ['a', 'payable', null, THRESHOLD, AFFILIATE_A, 'sophia_saas_referral'],
+      ['b', 'paying', 'batch-1', THRESHOLD, AFFILIATE_B, 'sophia_saas_referral'],
+      ['c', 'payable', 'stale-batch', THRESHOLD, AFFILIATE_A, 'sophia_saas_referral'],
+      ['d', 'payable', null, THRESHOLD, AFFILIATE_A, 'external_network'],
     ])
 
     const { rows } = await queryPayableCommissions(useDb(db))

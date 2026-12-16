@@ -45,6 +45,9 @@ import {
 import { isExcludedFromReachDiagnostics } from '@/forest/inngest/functions/social-analytics-collector';
 import { processAutonomousScaling } from '@/forest/inngest/functions/autonomous-campaign-scaling-flow';
 import { conversionToLedger } from '@/forest/inngest/functions/conversion-to-ledger';
+import { flipPendingToPayable, insertPendingLedger } from '@/land/payouts/commission-ledger';
+import { queryPayableCommissions } from '@/forest/jobs/payout-batcher/payout-batcher-claims';
+import { createNicheVideoCampaignPlan } from '@/tree/video/blueprints/niche-video-service';
 
 const SCHEMA_SQL = [
   `CREATE TABLE IF NOT EXISTS roi_records (
@@ -99,7 +102,9 @@ const SCHEMA_SQL = [
     commission_pct REAL NOT NULL,
     commission_cents INTEGER NOT NULL,
     withheld_cents INTEGER NOT NULL DEFAULT 0,
+    payout_source TEXT NOT NULL DEFAULT 'external_network',
     status TEXT NOT NULL DEFAULT 'pending',
+    payout_batch_id TEXT,
     payable_at INTEGER NOT NULL,
     created_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now')),
     updated_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now'))
@@ -238,6 +243,15 @@ describe('Sun Tzu SOP Business Loop — Harness Gate 09 (SQLite D1)', () => {
       step: mockStep,
     });
     expect(convResult.commissionUsd).toBeGreaterThan(0);
+    expect(convResult.settlementModel).toBe('creator_direct');
+    expect(convResult.ledgerSkipped).toBe(true);
+
+    // External affiliate conversion must NOT create a payable liability in commission_ledger
+    const ledgerCount = await activeDb
+      .prepare(`SELECT COUNT(*) AS cnt FROM commission_ledger WHERE conversion_event_id = ?`)
+      .bind('conv_gate09_1')
+      .first<{ cnt: number }>();
+    expect(ledgerCount?.cnt).toBe(0);
 
     // Verify roi_records contains both render cost row and conversion revenue row
     const roiAgg = await activeDb
@@ -370,5 +384,62 @@ describe('Sun Tzu SOP Business Loop — Harness Gate 09 (SQLite D1)', () => {
 
     expect(row?.status).toBe('failed');
     expect(row?.error_message).toContain('KILL_PRUNE:');
+  });
+
+  it('enforces creator-direct S7 settlement: blocks external_network payouts while allowing sophia_saas_referral and requiring creator affiliateCode', async () => {
+    const nowSec = Math.floor(Date.now() / 1000);
+
+    // Seed both a legacy external_network row and a legitimate sophia_saas_referral row
+    await insertPendingLedger({
+      id: 'ldg_ext_legacy',
+      tenant_id: 'ws_s7',
+      affiliate_id: 'usr_ext',
+      conversion_event_id: 'conv_ext_1',
+      offer_id: 'amazon_offer',
+      gross_amount_usd: 100,
+      commission_pct: 0.1,
+      commission_usd: 25,
+      payable_at: nowSec - 60,
+      payout_source: 'external_network',
+    });
+
+    await insertPendingLedger({
+      id: 'ldg_saas_ref',
+      tenant_id: 'ws_s7',
+      affiliate_id: 'usr_referrer',
+      conversion_event_id: 'conv_saas_1',
+      offer_id: 'sophia_pro_monthly',
+      gross_amount_usd: 100,
+      commission_pct: 0.3,
+      commission_usd: 30,
+      payable_at: nowSec - 60,
+      payout_source: 'sophia_saas_referral',
+    });
+
+    // Promoter must flip ONLY sophia_saas_referral
+    const promoted = await flipPendingToPayable(nowSec);
+    expect(promoted).toBe(1);
+
+    // Even if an external_network row were forced to 'payable', payout batcher must exclude it
+    await activeDb
+      .prepare(`UPDATE commission_ledger SET status = 'payable' WHERE id = 'ldg_ext_legacy'`)
+      .run();
+
+    const { rows } = await queryPayableCommissions(activeDb as unknown as D1Database);
+    expect(rows.map((r) => r.id)).toEqual(['ldg_saas_ref']);
+
+    // Live campaign plan without creator BYOK affiliateCode fails closed (no 'sophia_partner' fallback)
+    const missingCodePlan = createNicheVideoCampaignPlan({
+      niche: 'saas_global',
+      blueprintId: 'saas_problem_agitation_solution',
+      productName: 'Linear',
+      productUrl: 'https://linear.app',
+      targetAudience: 'Engineering leaders',
+      jurisdiction: 'GLOBAL',
+    });
+    expect(missingCodePlan.ok).toBe(false);
+    if (!missingCodePlan.ok) {
+      expect(missingCodePlan.error.code).toBe('MISSING_CREATOR_AFFILIATE_CODE');
+    }
   });
 });

@@ -54,9 +54,13 @@ function createPayoutsD1() {
     resolve(process.cwd(), 'migrations/0501_affiliate_partners_tenant_isolation.sql'),
     'utf8',
   );
+  const payoutSourceCol = readFileSync(
+    resolve(process.cwd(), 'migrations/0533_commission_ledger_payout_source.sql'),
+    'utf8',
+  );
   // Add failed_reason column used by batch-payout-helpers
   const failedReasonCol = `ALTER TABLE payout_batches ADD COLUMN failed_reason TEXT;`;
-  return createFakeD1([revSplit, partners, tenantCol, failedReasonCol]);
+  return createFakeD1([revSplit, partners, tenantCol, payoutSourceCol, failedReasonCol]);
 }
 
 describe('Phase 3B: 14-day clawback boundaries, tenant isolation & atomic idempotency', () => {
@@ -147,16 +151,17 @@ describe('Phase 3B: Commission ledger tenant isolation & claim safety', () => {
         `INSERT INTO commission_ledger (
           id, tenant_id, affiliate_id, conversion_event_id, offer_id,
           gross_cents, commission_pct, commission_cents, withheld_cents,
-          status, payable_at, payout_batch_id, created_at, updated_at
+          payout_source, status, payable_at, payout_batch_id, created_at, updated_at
         ) VALUES
-          ('ldg_free', 'tenant_a', 'aff_1', 'c1', 'o1', 10000, 20, 2000, 0, 'payable', ?, NULL, ?, ?),
-          ('ldg_orphan_batch', 'tenant_a', 'aff_1', 'c2', 'o1', 10000, 20, 2000, 0, 'payable', ?, 'stale_batch', ?, ?),
-          ('ldg_tenant_b', 'tenant_b', 'aff_1', 'c3', 'o1', 10000, 20, 2000, 0, 'payable', ?, NULL, ?, ?)`,
+          ('ldg_free', 'tenant_a', 'aff_1', 'c1', 'o1', 10000, 20, 2000, 0, 'sophia_saas_referral', 'payable', ?, NULL, ?, ?),
+          ('ldg_external', 'tenant_a', 'aff_1', 'c4', 'o1', 10000, 20, 2000, 0, 'external_network', 'payable', ?, NULL, ?, ?),
+          ('ldg_orphan_batch', 'tenant_a', 'aff_1', 'c2', 'o1', 10000, 20, 2000, 0, 'sophia_saas_referral', 'payable', ?, 'stale_batch', ?, ?),
+          ('ldg_tenant_b', 'tenant_b', 'aff_1', 'c3', 'o1', 10000, 20, 2000, 0, 'sophia_saas_referral', 'payable', ?, NULL, ?, ?)`,
       )
-      .bind(now, now, now, now, now, now, now, now, now)
+      .bind(now, now, now, now, now, now, now, now, now, now, now, now)
       .run();
 
-    // getPayableLedgerIds must exclude ldg_orphan_batch (payout_batch_id IS NOT NULL)
+    // getPayableLedgerIds must exclude ldg_external (creator-direct) and ldg_orphan_batch (payout_batch_id IS NOT NULL)
     const ids = await getPayableLedgerIds('tenant_a', 'aff_1');
     expect(ids).toEqual(['ldg_free']);
 

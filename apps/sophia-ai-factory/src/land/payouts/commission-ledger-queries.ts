@@ -22,7 +22,9 @@ export async function getPayableAggregates(
               SUM(commission_cents - withheld_cents) AS total_cents,
               COUNT(*) AS row_count
        FROM commission_ledger
-       WHERE tenant_id = ? AND status IN ('payable','clawback')
+       WHERE tenant_id = ?
+         AND payout_source = 'sophia_saas_referral'
+         AND status IN ('payable','clawback')
        GROUP BY affiliate_id
        HAVING SUM(commission_cents - withheld_cents) >= 1000`,
     )
@@ -44,7 +46,7 @@ export async function getPayableLedgerIds(
   const result = await db
     .prepare(
       `SELECT id FROM commission_ledger
-       WHERE tenant_id = ? AND affiliate_id = ? AND status = 'payable' AND payout_batch_id IS NULL`,
+       WHERE tenant_id = ? AND affiliate_id = ? AND status = 'payable' AND payout_source = 'sophia_saas_referral' AND payout_batch_id IS NULL`,
     )
     .bind(tenantId, affiliateId)
     .all<{ id: string }>()

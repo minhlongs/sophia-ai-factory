@@ -167,6 +167,7 @@ describe('BP-02 / BP-03 Production Callers & REPORT 09 Sandbox Experiments 1, 2,
       productName: 'Sophia Algo Signal Pro',
       productUrl: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/ref/algo',
       targetAudience: 'SaaS Founders',
+      affiliateCode: 'CREATOR_BYOK_ALGO',
       locale: 'en',
     });
     expect(planRes.ok).toBe(true);
