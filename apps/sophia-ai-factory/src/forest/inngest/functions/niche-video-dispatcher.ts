@@ -692,7 +692,7 @@ interface DispatcherStepRunner {
 
 async function runPreRenderStrategyGates(params: {
   step: DispatcherStepRunner;
-  data: NicheVideoDispatchData;
+  data: NicheVideoMieuToanDispatchData;
   tenantId: string;
   stableCampaignId: string;
   plan: NicheVideoCampaignPlan;
@@ -719,7 +719,7 @@ async function runPreRenderStrategyGates(params: {
       tenantId,
       userId: data.userId,
       campaignId: stableCampaignId,
-      commissionUsd: data.payback90dCommissionUsd ?? data.estimatedCommissionUsd,
+      commissionUsd: data.payback90dCommissionUsd ?? data.commissionUsd ?? data.estimatedCommissionUsd,
     }),
   );
   if (stopLossBlock?.shouldPause) {

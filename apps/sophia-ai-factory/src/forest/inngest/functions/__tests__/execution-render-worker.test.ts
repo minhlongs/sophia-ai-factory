@@ -629,14 +629,12 @@ describe('executionRenderWorker', () => {
       });
 
       expect(result.status).toBe('RENDERED');
-      // 1. HeyGen received ONLY the <= 30-word A-Roll script + signed audioUrl
+      // 1. HeyGen received ONLY the <= 30-word 12s A-Roll script (NOT the full 60s voiceover.mp3 audioUrl)
       expect(submitSpy).toHaveBeenCalledTimes(1);
       const submitted = submitSpy.mock.calls[0]?.[0];
       const submittedWords = submitted?.scriptBody.trim().split(/\s+/).filter(Boolean) ?? [];
       expect(submittedWords.length).toBeLessThanOrEqual(30);
-      expect(submitted?.audioUrl).toMatch(
-        /^https:\/\/aff\.mekongmind\.com\/api\/media\/render-asset\?token=/,
-      );
+      expect(submitted?.audioUrl).toBeUndefined();
 
       // 2. R2 received both aroll-hook.mp4 staging upload and final.mp4 verified store
       expect(mocks.mockPut).toHaveBeenCalledTimes(2);

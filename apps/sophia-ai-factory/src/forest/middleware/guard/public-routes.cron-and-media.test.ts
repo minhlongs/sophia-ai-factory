@@ -71,4 +71,12 @@ describe('isPublicApiRoute — signed publishing media endpoint', () => {
   it('denies arbitrary subpaths under /api/publishing/media', () => {
     expect(isPublicApiRoute('/api/publishing/media/extra')).toBe(false);
   });
+
+  it('allows exact /api/media/render-asset path for HMAC-signed HeyGen/fal.ai asset pulls', () => {
+    expect(isPublicApiRoute('/api/media/render-asset')).toBe(true);
+  });
+
+  it('denies arbitrary subpaths under /api/media/render-asset', () => {
+    expect(isPublicApiRoute('/api/media/render-asset/extra')).toBe(false);
+  });
 });

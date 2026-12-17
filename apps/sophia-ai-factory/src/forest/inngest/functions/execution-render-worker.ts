@@ -250,14 +250,14 @@ async function resolveVoiceoverAudioUrl(
   tenantId: string,
   ctx: Pick<ResolvedHybridContext, 'voiceoverAudioUrl' | 'voiceoverR2Key'>,
 ): Promise<string | undefined> {
-  if (ctx.voiceoverAudioUrl && ctx.voiceoverAudioUrl.startsWith('https://')) {
-    return ctx.voiceoverAudioUrl;
-  }
   if (ctx.voiceoverR2Key) {
     return resolveRenderAssetHttpsUrl({
       r2Key: ctx.voiceoverR2Key,
       tenantId,
     });
+  }
+  if (ctx.voiceoverAudioUrl && ctx.voiceoverAudioUrl.startsWith('https://')) {
+    return ctx.voiceoverAudioUrl;
   }
   return undefined;
 }
@@ -503,7 +503,12 @@ async function submitRenderStep(
   }
 
   const personaParams = await resolveSubmitPersonaParams(db, tenantId, ready.personaId);
-  const audioUrl = await resolveVoiceoverAudioUrl(tenantId, hybridCtx);
+  // In Hybrid 12s/48s mode, do NOT pass the full 60s voiceover.mp3 audioUrl to HeyGen
+  // (audio-driven mode bills HeyGen for the entire 60s audio track, defeating the <=45c cap).
+  // HeyGen renders only the <=30-word 12s A-Roll script; fal.ai overlays the full 60s voiceover.
+  const audioUrl = hybridCtx.isHybridMode
+    ? undefined
+    : await resolveVoiceoverAudioUrl(tenantId, hybridCtx);
   const submitScriptBody = hybridCtx.isHybridMode
     ? extractHybridARollScript(ready.scriptBody).aRollScript
     : ready.scriptBody;
