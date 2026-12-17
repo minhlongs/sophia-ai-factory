@@ -251,6 +251,7 @@ interface CampaignHookMetrics {
   readonly costCents: number;
   readonly conversions: number;
   readonly clicks: number;
+  readonly hasRoiRows: boolean;
 }
 
 async function loadCampaignMetricsMap(
@@ -287,16 +288,92 @@ async function loadCampaignMetricsMap(
         costCents: Math.trunc(Number(row.total_cost_cents ?? 0)),
         conversions: Math.max(0, Math.trunc(Number(row.conversion_count ?? 0))),
         clicks: clicksMap.get(row.entity_id) ?? 0,
+        hasRoiRows: true,
       });
     }
     for (const [entityId, clickCount] of clicksMap.entries()) {
       if (!metrics.has(entityId) && clickCount > 0) {
-        metrics.set(entityId, { revenueCents: 0, costCents: 0, conversions: 0, clicks: clickCount });
+        metrics.set(entityId, {
+          revenueCents: 0,
+          costCents: 0,
+          conversions: 0,
+          clicks: clickCount,
+          hasRoiRows: false,
+        });
       }
     }
   }
 
   return metrics;
+}
+
+interface SingleHookSyncOutcome {
+  readonly updated: boolean;
+  readonly promoted: boolean;
+  readonly demoted: boolean;
+}
+
+async function syncSinglePersonaHookRow(
+  db: D1Database,
+  tenantId: string,
+  personaId: string,
+  hook: PersonaHookVaultEntry,
+  agg: CampaignHookMetrics,
+  nowIso: string,
+): Promise<SingleHookSyncOutcome> {
+  const nextClicks = Math.max(hook.clicks, agg.clicks);
+  if (!agg.hasRoiRows) {
+    if (nextClicks === hook.clicks) {
+      return { updated: false, promoted: false, demoted: false };
+    }
+    await db
+      .prepare(
+        `UPDATE persona_hook_vault
+         SET clicks = ?, updated_at = ?
+         WHERE id = ? AND tenant_id = ? AND persona_id = ?`,
+      )
+      .bind(nextClicks, nowIso, hook.id, tenantId, personaId)
+      .run();
+    return { updated: true, promoted: false, demoted: false };
+  }
+
+  const nextConversions = Math.max(hook.conversions, agg.conversions);
+  const nextAngleType: 'winning' | 'contrarian' =
+    agg.revenueCents - agg.costCents > 0 ? 'winning' : 'contrarian';
+  const unchanged =
+    nextClicks === hook.clicks &&
+    nextConversions === hook.conversions &&
+    agg.revenueCents === hook.revenueCents &&
+    agg.costCents === hook.costCents &&
+    nextAngleType === hook.angleType;
+  if (unchanged) {
+    return { updated: false, promoted: false, demoted: false };
+  }
+
+  await db
+    .prepare(
+      `UPDATE persona_hook_vault
+       SET clicks = ?, conversions = ?, revenue_cents = ?, cost_cents = ?, angle_type = ?, updated_at = ?
+       WHERE id = ? AND tenant_id = ? AND persona_id = ?`,
+    )
+    .bind(
+      nextClicks,
+      nextConversions,
+      agg.revenueCents,
+      agg.costCents,
+      nextAngleType,
+      nowIso,
+      hook.id,
+      tenantId,
+      personaId,
+    )
+    .run();
+
+  return {
+    updated: true,
+    promoted: hook.angleType !== 'winning' && nextAngleType === 'winning',
+    demoted: hook.angleType !== 'contrarian' && nextAngleType === 'contrarian',
+  };
 }
 
 export async function syncPersonaHooksFromRoi(
@@ -335,35 +412,17 @@ export async function syncPersonaHooksFromRoi(
   for (const hook of campaignHooks) {
     const agg = roiByEntity.get(hook.campaignId);
     if (!agg) continue;
-
-    const netCents = agg.revenueCents - agg.costCents;
-    const nextAngleType: 'winning' | 'contrarian' = netCents > 0 ? 'winning' : 'contrarian';
-
-    await db
-      .prepare(
-        `UPDATE persona_hook_vault
-         SET clicks = ?, conversions = ?, revenue_cents = ?, cost_cents = ?, angle_type = ?, updated_at = ?
-         WHERE id = ? AND tenant_id = ? AND persona_id = ?`,
-      )
-      .bind(
-        Math.max(hook.clicks, agg.clicks),
-        Math.max(hook.conversions, agg.conversions),
-        agg.revenueCents,
-        agg.costCents,
-        nextAngleType,
-        nowIso,
-        hook.id,
-        cleanTenantId,
-        cleanPersonaId,
-      )
-      .run();
-
-    hooksUpdated++;
-    if (hook.angleType !== 'winning' && nextAngleType === 'winning') {
-      promotedToWinning++;
-    } else if (hook.angleType !== 'contrarian' && nextAngleType === 'contrarian') {
-      demotedToContrarian++;
-    }
+    const outcome = await syncSinglePersonaHookRow(
+      db,
+      cleanTenantId,
+      cleanPersonaId,
+      hook,
+      agg,
+      nowIso,
+    );
+    if (outcome.updated) hooksUpdated++;
+    if (outcome.promoted) promotedToWinning++;
+    if (outcome.demoted) demotedToContrarian++;
   }
 
   return {

@@ -30,7 +30,9 @@ import {
 import { evaluateCampaignScaling } from '@/tree/affiliate/scaling/auto-campaign-scaler';
 import { runDailyWarRoomScaler } from '@/forest/cron/daily-war-room-scaler-cron';
 import {
+  computeDeterministicHookRoll,
   loadActivePersonaHooks,
+  resolvePersonaHookDirectiveForCampaign,
   seedPersonaHookBestEffort,
   selectNextPersonaHookDirective,
 } from '@/tree/strategy/persona-hook-selector';
@@ -314,5 +316,49 @@ describe('Wave C — Complete 8-Node Sun Tzu SaaS Affiliate KOL Business Loop', 
       }),
     ).toBe(false);
     expect(await loadActivePersonaHooks(db, '', 'pers_clicks')).toEqual([]);
+
+    // Second clicks-only sync with no new clicks is a no-op (hooksUpdated === 0)
+    const noopSync = await syncPersonaHooksFromRoi(db, 'ws_clicks', 'pers_clicks');
+    expect(noopSync.hooksUpdated).toBe(0);
+
+    // Cross-tenant PK isolation: two tenants using the same campaignId do NOT collide
+    expect(
+      await seedPersonaHookBestEffort(db, {
+        tenantId: 'ws_tenant_a',
+        personaId: 'pers_1',
+        campaignId: 'camp_shared_name',
+        hookPattern: 'Tenant A winning hook',
+        angleType: 'winning',
+      }),
+    ).toBe(true);
+    expect(
+      await seedPersonaHookBestEffort(db, {
+        tenantId: 'ws_tenant_b',
+        personaId: 'pers_1',
+        campaignId: 'camp_shared_name',
+        hookPattern: 'Tenant B winning hook',
+        angleType: 'winning',
+      }),
+    ).toBe(true);
+    const tenantAHooks = await loadActivePersonaHooks(db, 'ws_tenant_a', 'pers_1');
+    const tenantBHooks = await loadActivePersonaHooks(db, 'ws_tenant_b', 'pers_1');
+    expect(tenantAHooks).toHaveLength(1);
+    expect(tenantBHooks).toHaveLength(1);
+    expect(tenantAHooks[0]?.hookPattern).toBe('Tenant A winning hook');
+    expect(tenantBHooks[0]?.hookPattern).toBe('Tenant B winning hook');
+
+    // Deterministic roll + resolvePersonaHookDirectiveForCampaign returns consistent directive
+    const roll1 = computeDeterministicHookRoll('pers_1', 'camp_next_1');
+    const roll2 = computeDeterministicHookRoll('pers_1', 'camp_next_1');
+    expect(roll1).toBe(roll2);
+    expect(roll1).toBeGreaterThanOrEqual(0);
+    expect(roll1).toBeLessThan(100);
+    const directive = await resolvePersonaHookDirectiveForCampaign(
+      db,
+      'ws_tenant_a',
+      'pers_1',
+      'camp_next_1',
+    );
+    expect(directive).not.toBeNull();
   });
 });

@@ -92,4 +92,13 @@ describe('recordClick — cross-tool source_campaign_id attribution', () => {
     expect(mockInsert).toHaveBeenCalledTimes(2);
     expect(mockInsert.mock.calls[1]?.[0]).not.toHaveProperty('source_campaign_id');
   });
+
+  it('does not retry insert on non-missing-column D1 errors', async () => {
+    mockInsert.mockRejectedValueOnce(new Error('D1_TIMEOUT: network timeout'));
+    const req = new Request('https://aff.mekongmind.com/api/track/Ab12Cd34?cid=camp_video_12', {
+      headers: { 'user-agent': 'Mozilla/5.0 Chrome/120' },
+    });
+    await expect(recordClick('Ab12Cd34', req)).rejects.toThrow('D1_TIMEOUT');
+    expect(mockInsert).toHaveBeenCalledTimes(1);
+  });
 });

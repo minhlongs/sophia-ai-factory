@@ -117,9 +117,32 @@ export function selectNextPersonaHookDirective(
   return { mode: 'contrarian', existingPatterns };
 }
 
+export function computeDeterministicHookRoll(personaId: string, campaignId: string): number {
+  const input = `${personaId}:${campaignId}`;
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) % 100;
+}
+
+export async function resolvePersonaHookDirectiveForCampaign(
+  db: D1Database | null,
+  tenantId: string,
+  personaId: string | undefined,
+  campaignId: string,
+): Promise<NextHookDirective | null> {
+  if (!db || !tenantId.trim() || !personaId?.trim()) return null;
+  const hooks = await loadActivePersonaHooks(db, tenantId, personaId);
+  if (hooks.length === 0) return null;
+  const roll = computeDeterministicHookRoll(personaId, campaignId);
+  return selectNextPersonaHookDirective(personaId, hooks, roll);
+}
+
 /**
  * Best-effort auto-seed into `persona_hook_vault` when an approved persona
- * campaign synthesizes its opening hook. Idempotent by `hook_<campaignId>`.
+ * campaign synthesizes its opening hook. Idempotent per `(tenantId, personaId, campaignId)`.
  */
 export async function seedPersonaHookBestEffort(
   db: D1Database | null,
@@ -138,8 +161,10 @@ export async function seedPersonaHookBestEffort(
     return false;
   }
 
-  const sanitizedCampaign = params.campaignId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80);
-  const id = `hook_${sanitizedCampaign || crypto.randomUUID()}`;
+  const sanitizedTenant = params.tenantId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 24);
+  const sanitizedPersona = params.personaId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 24);
+  const sanitizedCampaign = params.campaignId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40);
+  const id = `hook_${sanitizedTenant}_${sanitizedPersona}_${sanitizedCampaign || crypto.randomUUID()}`;
   const nowIso = new Date().toISOString();
   try {
     await db
