@@ -11,7 +11,8 @@ import { generateShortId, hashIp, getTenantSecret } from './crypto-id';
 const PREVIEW_OR_CRAWLER_UA_RE =
   /(bot|crawler|spider|slurp|facebookexternalhit|facebot|twitterbot|telegrambot|discordbot|slackbot|whatsapp|linkedinbot|embedly|quora link preview|pinterest|google-inspectiontool|mediapartners-google|apis-google|headlesschrome|lighthouse)/i;
 const SAFE_CAMPAIGN_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
-const MISSING_SOURCE_CAMPAIGN_COL_RE = /no such column.*source_campaign_id/i;
+const MISSING_SOURCE_CAMPAIGN_COL_RE =
+  /(?:no such column|has no column named).*source_campaign_id|source_campaign_id.*does not exist/i;
 
 function isMissingSourceCampaignColumnError(err: unknown): boolean {
   const msg =

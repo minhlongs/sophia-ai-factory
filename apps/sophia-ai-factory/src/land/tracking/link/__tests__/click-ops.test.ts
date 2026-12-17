@@ -72,7 +72,13 @@ describe('recordClick — cross-tool source_campaign_id attribution', () => {
 
   it('falls back to base payload when tracking_clicks lacks source_campaign_id column (error or throw)', async () => {
     mockInsert
-      .mockResolvedValueOnce({ data: null, error: { message: 'no such column: source_campaign_id' } })
+      .mockResolvedValueOnce({
+        data: null,
+        error: {
+          message:
+            'D1_ERROR: table tracking_clicks has no column named source_campaign_id: SQLITE_ERROR',
+        },
+      })
       .mockResolvedValueOnce({ data: null, error: null });
 
     const req = new Request('https://aff.mekongmind.com/api/track/Ab12Cd34?cid=camp_video_12', {

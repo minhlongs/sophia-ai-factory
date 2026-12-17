@@ -117,14 +117,21 @@ export function selectNextPersonaHookDirective(
   return { mode: 'contrarian', existingPatterns };
 }
 
-export function computeDeterministicHookRoll(personaId: string, campaignId: string): number {
-  const input = `${personaId}:${campaignId}`;
+function computeFnv1a32(input: string): number {
   let hash = 2166136261;
   for (let i = 0; i < input.length; i++) {
     hash ^= input.charCodeAt(i);
     hash = Math.imul(hash, 16777619);
   }
-  return (hash >>> 0) % 100;
+  return hash >>> 0;
+}
+
+function computeDeterministicHashHex(input: string): string {
+  return computeFnv1a32(input).toString(16).padStart(8, '0');
+}
+
+export function computeDeterministicHookRoll(personaId: string, campaignId: string): number {
+  return computeFnv1a32(`${personaId}:${campaignId}`) % 100;
 }
 
 export async function resolvePersonaHookDirectiveForCampaign(
@@ -161,10 +168,12 @@ export async function seedPersonaHookBestEffort(
     return false;
   }
 
-  const sanitizedTenant = params.tenantId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 24);
-  const sanitizedPersona = params.personaId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 24);
-  const sanitizedCampaign = params.campaignId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40);
-  const id = `hook_${sanitizedTenant}_${sanitizedPersona}_${sanitizedCampaign || crypto.randomUUID()}`;
+  const keyHash = computeDeterministicHashHex(
+    `${params.tenantId}:${params.personaId}:${params.campaignId}`,
+  );
+  const sanitizedTenant = params.tenantId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 20);
+  const sanitizedCampaign = params.campaignId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32);
+  const id = `hook_${sanitizedTenant}_${sanitizedCampaign || crypto.randomUUID()}_${keyHash}`;
   const nowIso = new Date().toISOString();
   try {
     await db
