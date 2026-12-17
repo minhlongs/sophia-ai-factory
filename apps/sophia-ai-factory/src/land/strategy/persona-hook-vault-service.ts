@@ -10,6 +10,7 @@
 
 import type { D1Database } from '@/seed/db/client';
 import type { PersonaHookVaultEntry } from '@/seed/types/persona-profile';
+import { queryCanonicalCampaignClicksBatch } from '@/tree/roi/campaign-roi-metrics';
 
 export interface UpsertPersonaHookInput {
   readonly id?: string;
@@ -56,54 +57,6 @@ interface RoiAggregateRow {
   readonly total_revenue_cents: number | null;
   readonly total_cost_cents: number | null;
   readonly conversion_count?: number | null;
-}
-
-interface ClickAggregateRow {
-  readonly entity_id: string;
-  readonly click_count: number | null;
-}
-
-async function loadClicksByCampaignBestEffort(
-  db: D1Database,
-  tenantId: string,
-  chunk: readonly string[],
-): Promise<Map<string, number>> {
-  const clicks = new Map<string, number>();
-  const placeholders = chunk.map(() => '?').join(', ');
-  try {
-    let res: { results?: ClickAggregateRow[] };
-    try {
-      res = await db
-        .prepare(
-          `SELECT COALESCE(tc.source_campaign_id, tl.campaign_id) AS entity_id, COUNT(*) AS click_count
-           FROM tracking_clicks tc
-           INNER JOIN tracking_links tl ON tl.id = tc.link_id
-           WHERE tl.tenant_id = ? AND COALESCE(tc.source_campaign_id, tl.campaign_id) IN (${placeholders})
-           GROUP BY COALESCE(tc.source_campaign_id, tl.campaign_id)`,
-        )
-        .bind(tenantId, ...chunk)
-        .all<ClickAggregateRow>();
-    } catch {
-      res = await db
-        .prepare(
-          `SELECT tl.campaign_id AS entity_id, COUNT(*) AS click_count
-           FROM tracking_clicks tc
-           INNER JOIN tracking_links tl ON tl.id = tc.link_id
-           WHERE tl.tenant_id = ? AND tl.campaign_id IN (${placeholders})
-           GROUP BY tl.campaign_id`,
-        )
-        .bind(tenantId, ...chunk)
-        .all<ClickAggregateRow>();
-    }
-    for (const row of res.results ?? []) {
-      if (typeof row.entity_id === 'string') {
-        clicks.set(row.entity_id, Math.max(0, Math.trunc(Number(row.click_count ?? 0))));
-      }
-    }
-  } catch {
-    // tracking_clicks table may be absent in isolated unit tests
-  }
-  return clicks;
 }
 
 function assertNonEmpty(value: string, label: string): string {
@@ -279,7 +232,7 @@ async function loadCampaignMetricsMap(
         )
         .bind(tenantId, ...chunk)
         .all<RoiAggregateRow>(),
-      loadClicksByCampaignBestEffort(db, tenantId, chunk),
+      queryCanonicalCampaignClicksBatch(db, tenantId, chunk),
     ]);
 
     for (const row of roiRes.results ?? []) {

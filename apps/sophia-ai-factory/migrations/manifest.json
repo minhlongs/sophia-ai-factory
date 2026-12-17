@@ -4392,6 +4392,38 @@
         ],
         "indexes": []
       }
+    },
+    {
+      "filename": "0540_wave_d2_persona_slug_unique_and_pending_idx.sql",
+      "sha256": "d41f8c8b146a7ccfa1024b08427aa7d79a5651d4e9caaf4db6e20f920bee13c7",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "persona_profiles",
+          "workspace_external_commissions"
+        ],
+        "columns": [],
+        "indexes": [
+          "idx_persona_profiles_slug_unique",
+          "idx_ws_ext_comm_tenant_status_campaign"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "persona_profiles",
+          "workspace_external_commissions"
+        ],
+        "columns": [],
+        "indexes": [
+          "idx_persona_profiles_slug_unique",
+          "idx_ws_ext_comm_tenant_status_campaign"
+        ]
+      }
     }
   ]
 }
