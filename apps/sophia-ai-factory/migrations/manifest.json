@@ -4342,6 +4342,56 @@
           "idx_tracking_clicks_source_campaign"
         ]
       }
+    },
+    {
+      "filename": "0539_execution_runs_voiceover_and_hybrid.sql",
+      "sha256": "27af782a5e7fd2bdf1c040d7bbb3c8705243f321c971a68f9212b9ff51441f51",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "affiliate_execution_runs"
+        ],
+        "columns": [
+          {
+            "table": "affiliate_execution_runs",
+            "column": "voiceover_r2_key"
+          },
+          {
+            "table": "affiliate_execution_runs",
+            "column": "voiceover_audio_url"
+          },
+          {
+            "table": "affiliate_execution_runs",
+            "column": "render_mode"
+          }
+        ],
+        "indexes": []
+      },
+      "physicalInvariants": {
+        "tables": [
+          "affiliate_execution_runs"
+        ],
+        "columns": [
+          {
+            "table": "affiliate_execution_runs",
+            "column": "voiceover_r2_key"
+          },
+          {
+            "table": "affiliate_execution_runs",
+            "column": "voiceover_audio_url"
+          },
+          {
+            "table": "affiliate_execution_runs",
+            "column": "render_mode"
+          }
+        ],
+        "indexes": []
+      }
     }
   ]
 }
