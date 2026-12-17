@@ -6,6 +6,7 @@
  */
 
 import { getVideoBucket, tenantScopedKey } from '@/land/video/storage/r2-binding';
+import { resolveRenderAssetHttpsUrl } from '@/land/video/storage/r2-render-asset-url';
 import { streamUrlToR2 } from '@/land/video/storage/video-storage-service';
 import { recordCost } from '@/land/video/templates/cost-ledger';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
@@ -245,9 +246,103 @@ export type FalComposePollOutcome =
   | { readonly status: 'COMPLETED'; readonly outputVideoUrl: string }
   | { readonly status: 'FAILED'; readonly error: string };
 
+async function resolveMediaUrlForCompose(
+  keyOrUrl: string,
+  tenantId: string,
+  publicBaseUrl: string | null,
+): Promise<string> {
+  const trimmed = keyOrUrl.trim();
+  if (trimmed.startsWith('https://')) {
+    return assertSafePublicHttpsUrl(trimmed).toString();
+  }
+  const hasPublicBase = Boolean(
+    publicBaseUrl?.trim() ||
+      process.env.R2_PUBLIC_BASE_URL?.trim() ||
+      process.env.R2_PUBLIC_HOSTNAME?.trim(),
+  );
+  if (hasPublicBase) {
+    return resolvePublicMediaUrl(trimmed, publicBaseUrl);
+  }
+  const signedUrl = await resolveRenderAssetHttpsUrl({
+    r2Key: trimmed,
+    tenantId,
+    publicBaseUrl,
+  });
+  return assertSafePublicHttpsUrl(signedUrl).toString();
+}
+
+/**
+ * Builds the fal.ai FFmpeg compose payload asynchronously, supporting pre-resolved
+ * HTTPS URLs, `R2_PUBLIC_BASE_URL`, or HMAC-signed `/api/media/render-asset` URLs.
+ */
+export async function buildFalComposePayloadAsync(
+  input: ComposeInput,
+  publicBaseUrl: string | null,
+): Promise<FalComposePayload> {
+  const { hybridTracks, tenantId } = input;
+  if (!hybridTracks) {
+    const visualUrl = await resolveMediaUrlForCompose(input.visualR2Key, tenantId, publicBaseUrl);
+    const audioUrl = input.audioR2Key
+      ? await resolveMediaUrlForCompose(input.audioR2Key, tenantId, publicBaseUrl)
+      : undefined;
+    return {
+      visual_url: visualUrl,
+      audio_url: audioUrl,
+      watermark: input.watermark?.text,
+    };
+  }
+
+  const [arollHookUrl, brollScreenUrl, voiceoverUrl, bgMusicUrl, subtitlesUrl] = await Promise.all([
+    resolveMediaUrlForCompose(hybridTracks.arollHookR2Key, tenantId, publicBaseUrl),
+    resolveMediaUrlForCompose(hybridTracks.brollScreenR2Key, tenantId, publicBaseUrl),
+    input.audioR2Key
+      ? resolveMediaUrlForCompose(input.audioR2Key, tenantId, publicBaseUrl)
+      : Promise.resolve(undefined),
+    hybridTracks.bgMusicR2Key
+      ? resolveMediaUrlForCompose(hybridTracks.bgMusicR2Key, tenantId, publicBaseUrl)
+      : Promise.resolve(undefined),
+    hybridTracks.subtitlesR2Key
+      ? resolveMediaUrlForCompose(hybridTracks.subtitlesR2Key, tenantId, publicBaseUrl)
+      : Promise.resolve(undefined),
+  ]);
+
+  const tracks: FalHybridTrackEntry[] = [
+    { id: 'aroll_hook', type: 'video', url: arollHookUrl },
+    { id: 'broll_screen', type: 'video', url: brollScreenUrl },
+  ];
+  if (voiceoverUrl) {
+    tracks.push({ id: 'voiceover', type: 'audio', url: voiceoverUrl });
+  }
+  if (bgMusicUrl) {
+    tracks.push({ id: 'bg_music', type: 'audio', url: bgMusicUrl });
+  }
+  if (subtitlesUrl) {
+    tracks.push({ id: 'subtitles', type: 'subtitle', url: subtitlesUrl });
+  }
+
+  return {
+    mode: 'hybrid_20_80',
+    tracks,
+    pip_overlay: hybridTracks.pipOverlay
+      ? {
+          position: hybridTracks.pipOverlay.position,
+          scale: Math.min(Math.max(hybridTracks.pipOverlay.scale, 0.1), 0.5),
+        }
+      : undefined,
+    zoom_keyframes: hybridTracks.zoomKeyframes?.map((kf) => ({
+      time_sec: Math.max(0, Number.isFinite(kf.timeSec) ? kf.timeSec : 0),
+      x: clampUnit(kf.x),
+      y: clampUnit(kf.y),
+      scale: Math.min(Math.max(Number.isFinite(kf.scale) ? kf.scale : 1, 1), 2.5),
+    })),
+    watermark: input.watermark?.text,
+  };
+}
+
 /**
  * Non-blocking submit for Inngest `step.run` + `step.sleep()` orchestration.
- * Gracefully degrades (never throws) when falApiKey or R2_PUBLIC_BASE_URL is absent.
+ * Supports pre-resolved HTTPS URLs, `R2_PUBLIC_BASE_URL`, or signed render-asset URLs.
+ * Gracefully degrades (never throws) when falApiKey or media URL resolution is unavailable.
  */
 export async function submitFalComposeJob(
   input: ComposeInput,
@@ -264,7 +359,7 @@ export async function submitFalComposeJob(
   const publicBaseUrl = ref?.publicBaseUrl ?? null;
   let payload: FalComposePayload;
   try {
-    payload = buildFalComposePayload(input, publicBaseUrl);
+    payload = await buildFalComposePayloadAsync(input, publicBaseUrl);
   } catch {
     return { kind: 'degraded', reason: 'R2_PUBLIC_BASE_URL_MISSING' };
   }
