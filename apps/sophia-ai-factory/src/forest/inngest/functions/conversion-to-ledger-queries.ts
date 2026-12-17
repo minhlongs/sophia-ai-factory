@@ -5,6 +5,7 @@
  */
 
 import { getD1 } from '@/seed/db/client'
+import { parseCompositeSubId } from '@/seed/affiliate/composite-sub-id'
 import type { ConversionSourceTable } from '@/seed/inngest/events/commerce-payout-events'
 
 export type { ConversionSourceTable }
@@ -117,6 +118,29 @@ async function fetchFromConversionEvents(
     .first<ConversionRow>()
 }
 
+async function resolveSourceCampaignByClickId(
+  db: D1Database,
+  clickId: string | null,
+  tenantId: string,
+): Promise<string | null> {
+  if (!clickId) return null
+  try {
+    const row = await db
+      .prepare(
+        `SELECT tc.source_campaign_id
+         FROM tracking_clicks tc
+         JOIN tracking_links tl ON tl.id = tc.link_id
+         WHERE tc.id = ? AND tl.tenant_id = ?
+         LIMIT 1`,
+      )
+      .bind(clickId, tenantId)
+      .first<{ source_campaign_id: string | null }>()
+    return row?.source_campaign_id ?? null
+  } catch {
+    return null
+  }
+}
+
 async function fetchFromWorkspaceExternalCommissions(
   db: D1Database,
   id: string,
@@ -152,6 +176,8 @@ async function fetchFromWorkspaceExternalCommissions(
       : row.status === 'reversed'
         ? 'refunded'
         : row.status
+  const { clickId } = parseCompositeSubId(row.sub_id)
+  const sourceCampaignId = await resolveSourceCampaignByClickId(db, clickId, tenantId)
 
   return {
     id: row.id,
@@ -163,7 +189,7 @@ async function fetchFromWorkspaceExternalCommissions(
     affiliate_id: row.tenant_id,
     offer_id: row.sub_id || row.campaign_id || row.network,
     commission_pct: null,
-    campaign_id: row.campaign_id ?? null,
+    campaign_id: sourceCampaignId ?? row.campaign_id ?? null,
     video_id: null,
     event_type: row.event_type ?? null,
   }
@@ -206,7 +232,15 @@ async function fetchFromTrackingConversions(
     'commission_amount',
   ])
   const commissionUsd = commissionFromPayload ?? grossAmountUsd
-  const campaignId = row.campaign_id ?? readOptionalString(payload, ['campaign_id', 'campaignId'])
+  const rawSubRef = readOptionalString(payload, ['sub_id', 'link_id', 'subUid', 'affiliate_sub_id'])
+  const clickId =
+    readOptionalString(payload, ['click_id', 'clickId']) ??
+    parseCompositeSubId(rawSubRef).clickId
+  const sourceCampaignId = await resolveSourceCampaignByClickId(db, clickId, tenantId)
+  const campaignId =
+    sourceCampaignId ??
+    row.campaign_id ??
+    readOptionalString(payload, ['campaign_id', 'campaignId'])
   const videoId = readOptionalString(payload, ['video_id', 'videoId'])
 
   return {

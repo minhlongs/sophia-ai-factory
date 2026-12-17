@@ -176,7 +176,7 @@ interface FakePersonaRow {
 
 function createFakeD1(row: FakePersonaRow | null) {
   return {
-    prepare: vi.fn(() => ({
+    prepare: vi.fn((_sql: string) => ({
       bind: vi.fn(() => ({
         first: vi.fn(async () => row),
       })),
@@ -266,6 +266,45 @@ describe('KOL Toolkit Hub Route (/c/[slug]/md) & Page (/c/[slug])', () => {
     expect(html).toContain('ALEX20');
     expect(html).toContain('#ad');
     expect(html).toContain('MinimalTool');
+  });
+
+  it('propagates ?src= to /c/[slug]/md link, injects ?cid= in markdown, sets private Cache-Control, and uses deterministic ORDER BY', async () => {
+    const fakeD1 = createFakeD1(SAMPLE_DB_ROW);
+    mockGetD1.mockResolvedValue(fakeD1);
+
+    const element = await CampaignCitationPage({
+      params: Promise.resolve({ slug: 'alex-saas' }),
+      searchParams: Promise.resolve({ src: 'campA' }),
+    });
+    const html = renderToStaticMarkup(element);
+    expect(html).toContain('/c/alex-saas/md?src=campA');
+    expect(html).toContain('/api/track/Ab12Cd34?cid=campA');
+
+    const mdReqWithSrc = new NextRequest('https://aff.mekongmind.com/c/alex-saas/md?src=campA');
+    const mdResWithSrc = await getCitationMarkdown(mdReqWithSrc, {
+      params: Promise.resolve({ slug: 'alex-saas' }),
+    });
+    expect(mdResWithSrc.status).toBe(200);
+    expect(mdResWithSrc.headers.get('Cache-Control')).toBe('private, no-store');
+    const mdWithSrc = await mdResWithSrc.text();
+    expect(mdWithSrc).toContain('/api/track/Ab12Cd34?cid=campA');
+
+    const mdReqPublic = new NextRequest('https://aff.mekongmind.com/c/alex-saas/md');
+    const mdResPublic = await getCitationMarkdown(mdReqPublic, {
+      params: Promise.resolve({ slug: 'alex-saas' }),
+    });
+    expect(mdResPublic.status).toBe(200);
+    expect(mdResPublic.headers.get('Cache-Control')).toBe('public, max-age=300');
+    const mdPublic = await mdResPublic.text();
+    expect(mdPublic).toContain('/api/track/Ab12Cd34)');
+    expect(mdPublic).not.toContain('?cid=');
+
+    // Verify deterministic ORDER BY in prepared SQL queries
+    const preparedSqls = fakeD1.prepare.mock.calls.map((c) => String(c[0]));
+    expect(preparedSqls.length).toBeGreaterThanOrEqual(2);
+    for (const sql of preparedSqls) {
+      expect(sql).toContain('ORDER BY production_mode DESC, created_at ASC');
+    }
   });
 
   it('handles empty contrarian thesis, empty anchor stack, and malformed JSON columns gracefully', async () => {

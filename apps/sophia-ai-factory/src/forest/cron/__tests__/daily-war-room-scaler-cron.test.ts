@@ -518,7 +518,7 @@ describe('runDailyWarRoomScaler', () => {
     expect(decision.cvrPercent).toBe(0);
   });
 
-  it('sums affiliate_clicks and tracking_clicks with an ISO 8601 timestamp cutoff for tracking_clicks', async () => {
+  it('uses canonical tracking_clicks without double-counting affiliate_clicks and falls back to affiliate_clicks for legacy campaigns', async () => {
     const db = createFakeD1([
       `CREATE TABLE roi_records (
         id TEXT PRIMARY KEY,
@@ -566,20 +566,23 @@ describe('runDailyWarRoomScaler', () => {
         `INSERT INTO roi_records (id, workspace_id, entity_type, entity_id, revenue_cents, cost_cents, roi, channel, recorded_at)
          VALUES
            ('r1', 'ws_sum', 'campaign', 'camp_both', 5000, 1000, 400, 'youtube_saas', ?),
-           ('r2', 'ws_sum', 'campaign', 'camp_track_only', 3000, 500, 500, 'youtube_saas', ?)`,
+           ('r2', 'ws_sum', 'campaign', 'camp_track_only', 3000, 500, 500, 'youtube_saas', ?),
+           ('r3', 'ws_sum', 'campaign', 'camp_legacy', 2000, 400, 400, 'youtube_saas', ?)`,
       )
-      .bind(recentTs, recentTs)
+      .bind(recentTs, recentTs, recentTs)
       .run();
 
-    // 2 affiliate_clicks for camp_both
+    // 2 affiliate_clicks for camp_both (must NOT be double-counted) + 2 for camp_legacy (no tracking_links -> fallback)
     await db
       .prepare(
         `INSERT INTO affiliate_clicks (id, click_id, campaign_id, user_id, offer_id, short_code, created_at)
          VALUES
            ('ac1', 'cid1', 'camp_both', 'ws_sum', 'off1', 'sc1', ?),
-           ('ac2', 'cid2', 'camp_both', 'ws_sum', 'off1', 'sc1', ?)`,
+           ('ac2', 'cid2', 'camp_both', 'ws_sum', 'off1', 'sc1', ?),
+           ('ac3', 'cid3', 'camp_legacy', 'ws_sum', 'off1', 'sc2', ?),
+           ('ac4', 'cid4', 'camp_legacy', 'ws_sum', 'off1', 'sc2', ?)`,
       )
-      .bind(recentSqliteTs, recentSqliteTs)
+      .bind(recentSqliteTs, recentSqliteTs, recentSqliteTs, recentSqliteTs)
       .run();
 
     // tracking_links for ws_sum and another tenant (must stay isolated)
@@ -656,7 +659,8 @@ describe('runDailyWarRoomScaler', () => {
       campaignId: string;
       clicks: number;
     }>;
-    expect(emittedMetrics.find((m) => m.campaignId === 'camp_both')?.clicks).toBe(5);
+    expect(emittedMetrics.find((m) => m.campaignId === 'camp_both')?.clicks).toBe(3);
     expect(emittedMetrics.find((m) => m.campaignId === 'camp_track_only')?.clicks).toBe(4);
+    expect(emittedMetrics.find((m) => m.campaignId === 'camp_legacy')?.clicks).toBe(2);
   });
 });

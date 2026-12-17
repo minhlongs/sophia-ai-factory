@@ -13,6 +13,7 @@
 import { verifyHmacSha256Hex, verifyHmacSha256Base64 } from '@/land/postback/hmac-verifier';
 import { parseSaasCryptoPostback } from './saas-crypto-postback-parser';
 import type { PostbackProcessingOutcome, SaasCryptoNetwork } from './saas-crypto-postback-types';
+import { parseCompositeSubId } from '@/seed/affiliate/composite-sub-id';
 import { logger } from '@/seed/utils/logger-utility';
 import { ADJUSTMENT_MARKER } from '@/land/affiliates/reconciliation/workspace-domain-b-reconciliation';
 
@@ -80,6 +81,30 @@ interface PersistPostbackInput {
   isReversal: boolean;
 }
 
+async function resolveSourceCampaignIdFromClick(
+  db: D1Database,
+  tenantId: string,
+  rawSubId: string | null,
+): Promise<string | null> {
+  const { clickId } = parseCompositeSubId(rawSubId);
+  if (!clickId) return null;
+  try {
+    const row = await db
+      .prepare(
+        `SELECT tc.source_campaign_id
+         FROM tracking_clicks tc
+         JOIN tracking_links tl ON tl.id = tc.link_id
+         WHERE tc.id = ? AND tl.tenant_id = ?
+         LIMIT 1`,
+      )
+      .bind(clickId, tenantId)
+      .first<{ source_campaign_id: string | null }>();
+    return row?.source_campaign_id ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function persistPostbackToD1(input: PersistPostbackInput): Promise<PostbackProcessingOutcome> {
   const {
     db, tenantId, network, rawBody, payload, normalized,
@@ -106,6 +131,8 @@ async function persistPostbackToD1(input: PersistPostbackInput): Promise<Postbac
   const ledgerTxId = partial
     ? `${normalized.externalTxnId}${ADJUSTMENT_MARKER}${digest}`
     : normalized.externalTxnId;
+  const sourceCampaignId = await resolveSourceCampaignIdFromClick(db, tenantId, normalized.subId);
+  const effectiveCampaignId = sourceCampaignId ?? normalized.campaignId;
 
   const ledgerRowId = crypto.randomUUID();
   const ledgerRes = await db
@@ -120,7 +147,7 @@ async function persistPostbackToD1(input: PersistPostbackInput): Promise<Postbac
     .bind(
       ledgerRowId,
       tenantId,
-      normalized.campaignId,
+      effectiveCampaignId,
       normalized.network,
       resolvedNiche,
       ledgerTxId,

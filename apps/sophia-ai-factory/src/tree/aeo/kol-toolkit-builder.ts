@@ -93,6 +93,7 @@ export function buildKolToolkitJsonLd(
 export function buildKolToolkitMarkdown(
   persona: PersonaProfile,
   canonicalBaseUrl: string,
+  sourceCampaignId?: string,
 ): string {
   const base = canonicalBaseUrl.replace(/\/$/, '');
   const canonicalUrl = `${base}/c/${persona.slug}`;
@@ -121,7 +122,7 @@ export function buildKolToolkitMarkdown(
     lines.push(`No tools published in this toolkit yet.`);
   } else {
     for (const item of persona.anchorStack) {
-      const targetUrl = resolveAnchorItemUrl(item, base);
+      const targetUrl = resolveAnchorItemUrl(item, base, sourceCampaignId);
       const metaParts: string[] = [`Category: ${item.category}`];
       if (item.vanityCoupon) {
         metaParts.push(`Coupon: \`${item.vanityCoupon}\``);

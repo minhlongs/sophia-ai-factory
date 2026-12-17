@@ -158,7 +158,7 @@ describe('recordClick safety & bot filtering', () => {
       },
     });
     const destHuman = await recordClick('abcd1234', humanReq);
-    expect(destHuman).toBe('https://linear.app/?sub_id=abcd1234');
+    expect(destHuman).toMatch(/^https:\/\/linear\.app\/\?sub_id=abcd1234\.clk_[0-9A-Za-z]{12}$/);
     expect(insertSpy).toHaveBeenCalledTimes(1);
   });
 });
