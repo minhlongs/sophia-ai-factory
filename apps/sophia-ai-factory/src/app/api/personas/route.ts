@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
-import { getD1 } from '@/seed/db/client';
+import { resolveOrgId } from '@/seed/auth/org-resolver';
+import { hasWorkspaceRole } from '@/seed/auth/workspace-access';
+import { getD1, type D1Database } from '@/seed/db/client';
 import {
   PersonaSlugConflictError,
   createPersona,
@@ -9,6 +11,25 @@ import {
   listPersonasByTenant,
   updatePersona,
 } from '@/land/personas';
+
+async function resolvePersonaTenant(
+  userId: string,
+  db: D1Database,
+  requireAdminForOrg: boolean,
+): Promise<{ ok: true; tenantId: string } | { ok: false; response: NextResponse }> {
+  const orgId = await resolveOrgId(userId, db);
+  const tenantId = orgId ?? userId;
+  if (requireAdminForOrg && tenantId !== userId) {
+    const isAdmin = await hasWorkspaceRole(tenantId, userId, 'ADMIN', db);
+    if (!isAdmin) {
+      return {
+        ok: false,
+        response: NextResponse.json({ error: 'Forbidden' }, { status: 403 }),
+      };
+    }
+  }
+  return { ok: true, tenantId };
+}
 
 function formatZodError(err: ZodError) {
   return {
@@ -31,7 +52,10 @@ export async function GET(): Promise<NextResponse> {
     return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
   }
 
-  const personas = await listPersonasByTenant(db, user.id);
+  const tenant = await resolvePersonaTenant(user.id, db, false);
+  if (!tenant.ok) return tenant.response;
+
+  const personas = await listPersonasByTenant(db, tenant.tenantId);
   return NextResponse.json({ personas });
 }
 
@@ -46,6 +70,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
   }
 
+  const tenant = await resolvePersonaTenant(user.id, db, true);
+  if (!tenant.ok) return tenant.response;
+
   let body: unknown;
   try {
     body = await request.json();
@@ -54,7 +81,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   try {
-    const persona = await createPersona(db, user.id, body);
+    const persona = await createPersona(db, tenant.tenantId, body);
     return NextResponse.json({ persona }, { status: 201 });
   } catch (err) {
     if (err instanceof ZodError) {
@@ -78,6 +105,9 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
   }
 
+  const tenant = await resolvePersonaTenant(user.id, db, true);
+  if (!tenant.ok) return tenant.response;
+
   let body: Record<string, unknown>;
   try {
     const parsed = await request.json();
@@ -98,7 +128,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
   void _ignoredId;
 
   try {
-    const updated = await updatePersona(db, user.id, id, patch);
+    const updated = await updatePersona(db, tenant.tenantId, id, patch);
     if (!updated) {
       return NextResponse.json({ error: 'Persona not found' }, { status: 404 });
     }
@@ -125,12 +155,15 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
   }
 
+  const tenant = await resolvePersonaTenant(user.id, db, true);
+  if (!tenant.ok) return tenant.response;
+
   const id = request.nextUrl.searchParams.get('id')?.trim() ?? '';
   if (!id) {
     return NextResponse.json({ error: 'Query parameter "id" is required' }, { status: 400 });
   }
 
-  const deleted = await deletePersona(db, user.id, id);
+  const deleted = await deletePersona(db, tenant.tenantId, id);
   if (!deleted) {
     return NextResponse.json({ error: 'Persona not found' }, { status: 404 });
   }

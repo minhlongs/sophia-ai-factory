@@ -174,6 +174,8 @@ export async function createHeyGenVideo(params: {
   strictCustomAvatar?: boolean;
   /** Optional KOL persona ID bound to this render; enforces strict custom avatar lock. */
   personaId?: string;
+  /** Output aspect ratio. Defaults to '16:9' for backward compatibility. */
+  aspectRatio?: '9:16' | '16:9' | '1:1';
 }): Promise<HeyGenCreateResult> {
   const {
     script,
@@ -185,6 +187,7 @@ export async function createHeyGenVideo(params: {
     callbackUrl,
     strictCustomAvatar,
     personaId,
+    aspectRatio,
   } = params;
 
   const enforceStrictAvatar = strictCustomAvatar === true || Boolean(personaId?.trim());
@@ -212,7 +215,7 @@ export async function createHeyGenVideo(params: {
     voice_id: voiceId ?? cached?.voiceId ?? DEFAULT_VOICE_ID,
     script,
     resolution: '1080p',
-    aspect_ratio: '16:9',
+    aspect_ratio: aspectRatio ?? '16:9',
     ...(title ? { title } : {}),
   };
 

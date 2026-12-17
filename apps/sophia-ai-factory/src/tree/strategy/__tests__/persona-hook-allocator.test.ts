@@ -4,9 +4,8 @@
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
-import { DatabaseSync } from 'node:sqlite';
-type SqlParam = string | number | bigint | Uint8Array | null;
 import type { D1Database } from '@/seed/db/client';
+import { createFakeD1, type FakeD1 } from '@/seed/testing/fake-d1-sqlite';
 import type { PersonaHookVaultEntry } from '@/seed/types/persona-profile';
 import { allocatePersonaHooks } from '../persona-hook-allocator';
 import {
@@ -49,40 +48,6 @@ CREATE TABLE IF NOT EXISTS roi_records (
   created_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now') * 1000)
 );
 `;
-
-function createInMemoryD1(): { db: D1Database; sqlite: DatabaseSync } {
-  const sqlite = new DatabaseSync(':memory:');
-  sqlite.exec(PERSONA_HOOK_VAULT_DDL);
-  sqlite.exec(ROI_RECORDS_DDL);
-
-  const shim = {
-    prepare(sql: string) {
-      const normalized = sql.replace(/\?(\d+)/g, '?');
-      const stmt = sqlite.prepare(normalized);
-      return {
-        bind(...params: unknown[]) {
-          const sanitized = params.map((p) =>
-            p === undefined ? null : (p as SqlParam),
-          );
-          return {
-            async first<T = Record<string, unknown>>(): Promise<T | null> {
-              return (stmt.get(...sanitized) as T | undefined) ?? null;
-            },
-            async all<T = Record<string, unknown>>(): Promise<{ results: T[] }> {
-              return { results: stmt.all(...sanitized) as T[] };
-            },
-            async run(): Promise<{ meta: { changes: number } }> {
-              const info = stmt.run(...sanitized);
-              return { meta: { changes: Number(info.changes) } };
-            },
-          };
-        },
-      };
-    },
-  };
-
-  return { db: shim as unknown as D1Database, sqlite };
-}
 
 function makeHook(overrides: Partial<PersonaHookVaultEntry> & { id: string }): PersonaHookVaultEntry {
   return {
@@ -206,12 +171,11 @@ describe('allocatePersonaHooks (Pure 80/20 Chính Binh / Kỳ Binh Allocator)', 
 
 describe('Closed-Loop ROI Sync & Weekly Persona Hook Optimization (SQLite/D1)', () => {
   let db: D1Database;
-  let sqlite: DatabaseSync;
+  let fake: FakeD1;
 
   beforeEach(() => {
-    const setup = createInMemoryD1();
-    db = setup.db;
-    sqlite = setup.sqlite;
+    fake = createFakeD1([PERSONA_HOOK_VAULT_DDL, ROI_RECORDS_DDL]);
+    db = fake as unknown as D1Database;
   });
 
   it('syncs roi_records into persona_hook_vault and promotes a positive-ROI contrarian hook to CHINH_BINH', async () => {
@@ -262,7 +226,7 @@ describe('Closed-Loop ROI Sync & Weekly Persona Hook Optimization (SQLite/D1)', 
     ]);
 
     // Now roi_records arrive: camp_breakout generates +45,000 net across 2 rows; camp_existing stays +15,000; camp_new_test is still negative
-    const insertRoi = sqlite.prepare(
+    const insertRoi = fake._db.prepare(
       `INSERT INTO roi_records (id, workspace_id, entity_type, entity_id, revenue_cents, cost_cents, roi, channel, recorded_at)
        VALUES (?, ?, 'campaign', ?, ?, ?, ?, 'tiktok', ?)`,
     );
@@ -333,7 +297,7 @@ describe('Closed-Loop ROI Sync & Weekly Persona Hook Optimization (SQLite/D1)', 
     });
 
     // Huge ROI recorded ONLY under tenant_b for shared_camp_id — must NOT promote tenant_a's hook
-    sqlite
+    fake._db
       .prepare(
         `INSERT INTO roi_records (id, workspace_id, entity_type, entity_id, revenue_cents, cost_cents, roi, channel, recorded_at)
          VALUES ('roi_tb', 'tenant_b', 'campaign', 'shared_camp_id', 100000, 1000, 9900, 'youtube', 1700000000)`,

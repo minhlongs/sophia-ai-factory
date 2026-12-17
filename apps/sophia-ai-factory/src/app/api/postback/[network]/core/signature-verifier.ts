@@ -3,6 +3,39 @@ import { verifyHmacSha256Hex, verifyHmacSha256Base64 } from '@/land/postback/hma
 import { resolveNetworkSecret } from '@/land/postback/network-secret-resolver';
 import { logger } from '@/seed/utils/logger-utility';
 
+function readFirstHeader(request: NextRequest, names: readonly string[]): string {
+  for (const name of names) {
+    const value = request.headers.get(name);
+    if (value) return value;
+  }
+  return '';
+}
+
+async function verifyHmacSha256Flexible(
+  secret: string,
+  rawBody: string,
+  rawSignature: string,
+): Promise<boolean> {
+  const normalized = rawSignature.trim().replace(/^sha256=/i, '');
+  if (!normalized) return false;
+  return (
+    (await verifyHmacSha256Hex(secret, rawBody, normalized)) ||
+    (await verifyHmacSha256Base64(secret, rawBody, normalized))
+  );
+}
+
+async function verifyBase64OrHex(
+  secret: string,
+  rawBody: string,
+  sig: string,
+): Promise<boolean> {
+  if (!sig) return false;
+  return (
+    (await verifyHmacSha256Base64(secret, rawBody, sig)) ||
+    (await verifyHmacSha256Hex(secret, rawBody, sig))
+  );
+}
+
 /** Log an invalid-signature event to error_log */
 export async function logInvalidSignature(
   db: D1Database,
@@ -64,51 +97,53 @@ export async function verifyPostbackSignature(
     case 'binance':
     case 'bybit':
     case 'bitget':
-    case 'okx': {
-      const sig = request.headers.get('x-signature') ?? '';
-      if (!sig) return false;
-      return verifyHmacSha256Hex(secret, rawBody, sig);
-    }
+    case 'okx':
+      return verifyHmacSha256Hex(secret, rawBody, readFirstHeader(request, ['x-signature']));
 
-    case 'partnerstack': {
-      const sig = request.headers.get('pstack-signature') ?? '';
-      if (!sig) return false;
-      return (
-        (await verifyHmacSha256Base64(secret, rawBody, sig)) ||
-        (await verifyHmacSha256Hex(secret, rawBody, sig))
-      );
-    }
+    case 'partnerstack':
+      return verifyBase64OrHex(secret, rawBody, readFirstHeader(request, ['pstack-signature']));
 
-    case 'rewardful': {
-      const sig =
-        request.headers.get('x-rewardful-signature') ??
-        request.headers.get('x-signature') ??
-        '';
-      if (!sig) return false;
-      return (
-        (await verifyHmacSha256Base64(secret, rawBody, sig)) ||
-        (await verifyHmacSha256Hex(secret, rawBody, sig))
+    case 'rewardful':
+      return verifyBase64OrHex(
+        secret,
+        rawBody,
+        readFirstHeader(request, ['x-rewardful-signature', 'x-signature']),
       );
-    }
+
+    case 'dub':
+    case 'dub-partners':
+      return verifyHmacSha256Flexible(
+        secret,
+        rawBody,
+        readFirstHeader(request, ['dub-signature', 'x-dub-signature', 'x-signature']),
+      );
+
+    case 'firstpromoter':
+      return verifyHmacSha256Flexible(
+        secret,
+        rawBody,
+        readFirstHeader(request, ['x-firstpromoter-signature', 'x-signature']),
+      );
+
+    case 'tolt':
+      return verifyHmacSha256Flexible(
+        secret,
+        rawBody,
+        readFirstHeader(request, ['x-tolt-signature', 'x-signature']),
+      );
 
     case 'awin': {
-      const url = new URL(request.url);
-      const sig = url.searchParams.get('signature') ?? '';
-      if (!sig) return false;
+      const sig = new URL(request.url).searchParams.get('signature') ?? '';
       return verifyHmacSha256Hex(secret, rawBody, sig);
     }
 
     case 'clickbank': {
       const cbreceipt = (parsedBody.cbreceipt as string | undefined) ?? '';
-      if (!cbreceipt) return false;
       return verifyHmacSha256Hex(secret, rawBody, cbreceipt);
     }
 
-    case 'tiktok_shop': {
-      const sig = request.headers.get('x-tiktok-signature') ?? '';
-      if (!sig) return false;
-      return verifyHmacSha256Hex(secret, rawBody, sig);
-    }
+    case 'tiktok_shop':
+      return verifyHmacSha256Hex(secret, rawBody, readFirstHeader(request, ['x-tiktok-signature']));
 
     default:
       logger.warn('[postback] Unknown network rejected by fail-closed signature policy', { network });

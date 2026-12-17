@@ -75,6 +75,8 @@ export type NicheVideoCampaignRequestedEvent = {
     renderTier?: VideoRenderTier;
     isMockOffer?: boolean;
     hasByokCap?: boolean;
+    personaId?: string;
+    aspectRatio?: '9:16' | '16:9' | '1:1';
   };
 };
 

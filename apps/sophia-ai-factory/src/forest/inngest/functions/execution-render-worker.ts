@@ -30,6 +30,7 @@ import {
 } from '@/tree/affiliate/execution';
 import { verifyRenderReady, type RenderReadyErrorCode } from '@/tree/affiliate/execution/render-verify';
 import { recordROI } from '@/tree/roi/tracker';
+import { getPersonaById } from '@/land/personas';
 import {
   heyGenRenderAdapter,
   type RenderAdapter,
@@ -250,10 +251,30 @@ async function submitRenderStep(
     return { kind: 'submitted', providerJobId: claimed.value.providerJobId, replayed: true };
   }
 
+  let avatarId: string | undefined;
+  let voiceId: string | undefined;
+  let strictCustomAvatar: boolean | undefined;
+
+  if (ready.personaId) {
+    const persona = await getPersonaById(db, tenantId, ready.personaId);
+    avatarId = persona?.heygenAvatarLookId ?? undefined;
+    voiceId = persona?.elevenlabsVoiceId ?? undefined;
+    strictCustomAvatar = persona ? persona.productionMode : true;
+  }
+
   const { providerJobId } = await adapter.submit({
     scriptBody: ready.scriptBody,
     title: run.campaignId,
     apiKey: ready.apiKey,
+    ...(ready.personaId
+      ? {
+          personaId: ready.personaId,
+          avatarId,
+          voiceId,
+          strictCustomAvatar,
+        }
+      : {}),
+    aspectRatio: ready.aspectRatio ?? '9:16',
   });
   const recorded = await recordRenderSubmission(db, tenantId, runId, providerJobId);
   if (!recorded.ok) throw new Error(recorded.error);

@@ -40,8 +40,17 @@ export type RenderReadyErrorCode =
   | 'CREDENTIALS_MISSING'
   | 'BUDGET_EXCEEDED';
 
+export type RenderAspectRatio = '9:16' | '16:9' | '1:1';
+
 export type RenderReadyResult =
-  | { ok: true; scriptBody: string; apiKey: string; approvalId: string }
+  | {
+      ok: true;
+      scriptBody: string;
+      apiKey: string;
+      approvalId: string;
+      personaId?: string;
+      aspectRatio?: RenderAspectRatio;
+    }
   | { ok: false; code: RenderReadyErrorCode; message: string };
 
 export interface RenderVerifyDeps {
@@ -72,11 +81,35 @@ function parsePayload(raw: string | null | undefined): CampaignApprovalPayload |
   }
 }
 
-function parseDispatchUserId(raw: string | null | undefined): string | null {
+interface DispatchRenderMeta {
+  userId: string;
+  personaId?: string;
+  aspectRatio?: RenderAspectRatio;
+}
+
+function isRenderAspectRatio(value: unknown): value is RenderAspectRatio {
+  return value === '9:16' || value === '16:9' || value === '1:1';
+}
+
+function parseDispatchRenderMeta(raw: string | null | undefined): DispatchRenderMeta | null {
   if (!raw) return null;
   try {
-    const parsed = JSON.parse(raw) as { userId?: unknown };
-    return typeof parsed.userId === 'string' && parsed.userId ? parsed.userId : null;
+    const parsed = JSON.parse(raw) as {
+      userId?: unknown;
+      personaId?: unknown;
+      aspectRatio?: unknown;
+    };
+    if (typeof parsed.userId !== 'string' || !parsed.userId) return null;
+    const personaId =
+      typeof parsed.personaId === 'string' && parsed.personaId.trim()
+        ? parsed.personaId.trim()
+        : undefined;
+    const aspectRatio = isRenderAspectRatio(parsed.aspectRatio) ? parsed.aspectRatio : undefined;
+    return {
+      userId: parsed.userId,
+      ...(personaId ? { personaId } : {}),
+      ...(aspectRatio ? { aspectRatio } : {}),
+    };
   } catch {
     return null;
   }
@@ -152,8 +185,8 @@ export async function verifyRenderReady(deps: RenderVerifyDeps): Promise<RenderR
     return { ok: false, code: 'SCRIPT_MISSING', message: 'Approval payload has no script' };
   }
 
-  const dispatchUserId = parseDispatchUserId(approval.dispatchJson);
-  if (!dispatchUserId) {
+  const dispatchMeta = parseDispatchRenderMeta(approval.dispatchJson);
+  if (!dispatchMeta) {
     return {
       ok: false,
       code: 'DISPATCH_CONTEXT_MISSING',
@@ -184,7 +217,7 @@ export async function verifyRenderReady(deps: RenderVerifyDeps): Promise<RenderR
     };
   }
 
-  const apiKey = await deps.resolveApiKey(dispatchUserId);
+  const apiKey = await deps.resolveApiKey(dispatchMeta.userId);
   if (!apiKey) {
     return {
       ok: false,
@@ -193,5 +226,12 @@ export async function verifyRenderReady(deps: RenderVerifyDeps): Promise<RenderR
     };
   }
 
-  return { ok: true, scriptBody: payload.scriptBody, apiKey, approvalId: approval.id };
+  return {
+    ok: true,
+    scriptBody: payload.scriptBody,
+    apiKey,
+    approvalId: approval.id,
+    ...(dispatchMeta.personaId ? { personaId: dispatchMeta.personaId } : {}),
+    ...(dispatchMeta.aspectRatio ? { aspectRatio: dispatchMeta.aspectRatio } : {}),
+  };
 }

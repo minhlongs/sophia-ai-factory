@@ -43,6 +43,10 @@ export interface ApprovalDispatchContext {
   trackedUrl?: string;
   /** YouTube privacy status for publish worker (defaults to 'public' once approved). */
   privacyStatus?: 'public' | 'unlisted' | 'private';
+  /** Optional KOL persona ID bound to this campaign for strict custom avatar rendering. */
+  personaId?: string;
+  /** Target video aspect ratio (defaults to '9:16' in execution render worker). */
+  aspectRatio?: '9:16' | '16:9' | '1:1';
 }
 
 export interface CreateCampaignApprovalInput {

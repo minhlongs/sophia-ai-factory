@@ -43,6 +43,51 @@ const BARE_REDIRECTS: Record<string, string> = {
   '/dashboard/signup': '/signup',
 };
 
+const KOL_TOOLKIT_ROUTE_RE =
+  /^\/(?:(en|vi)\/)?(c\/[a-zA-Z0-9][a-zA-Z0-9_-]{1,80}(\/md)?)\/?$/;
+
+function handleKolToolkitRoute(
+  request: NextRequest,
+  requestHeaders: Headers,
+  nonce: string,
+  needsCsrfSeed: boolean,
+): NextResponse | null {
+  const match = request.nextUrl.pathname.match(KOL_TOOLKIT_ROUTE_RE);
+  if (!match) return null;
+
+  const localePrefix = match[1];
+  const strippedPath = match[2];
+  const isMdPath = Boolean(match[3]);
+  const accept = (request.headers.get('accept') ?? '').toLowerCase();
+  const wantsMarkdown =
+    accept.includes('text/markdown') || accept.includes('text/x-markdown');
+
+  let res: NextResponse;
+  if (isMdPath) {
+    if (!localePrefix && request.nextUrl.pathname === `/${strippedPath}`) {
+      res = NextResponse.next({ request: { headers: requestHeaders } });
+    } else {
+      const targetUrl = request.nextUrl.clone();
+      targetUrl.pathname = `/${strippedPath}`;
+      res = NextResponse.rewrite(targetUrl, { request: { headers: requestHeaders } });
+    }
+  } else if (wantsMarkdown) {
+    const targetUrl = request.nextUrl.clone();
+    targetUrl.pathname = `/${strippedPath}/md`;
+    res = NextResponse.rewrite(targetUrl, { request: { headers: requestHeaders } });
+    res.headers.set('Vary', 'Accept');
+  } else if (!localePrefix && request.nextUrl.pathname === `/${strippedPath}`) {
+    res = NextResponse.next({ request: { headers: requestHeaders } });
+  } else {
+    const targetUrl = request.nextUrl.clone();
+    targetUrl.pathname = `/${strippedPath}`;
+    res = NextResponse.rewrite(targetUrl, { request: { headers: requestHeaders } });
+  }
+
+  applySecurityHeaders(res, nonce, needsCsrfSeed);
+  return res;
+}
+
 function resolveDirectRedirect(path: string): string | null {
   if (BARE_REDIRECTS[path]) return BARE_REDIRECTS[path];
   // Canonical onboarding redirect: /setup-wizard → /[locale]/setup
@@ -91,6 +136,11 @@ export async function handlePublicPipeline(
     applySecurityHeaders(redirectRes, nonce, needsCsrfSeed);
     return redirectRes;
   }
+
+  // Public KOL toolkit pages (/c/[slug] and /c/[slug]/md, bare or locale-prefixed)
+  // bypass AEO markdown rewrite and next-intl 307 redirects.
+  const kolToolkitRes = handleKolToolkitRoute(request, requestHeaders, nonce, needsCsrfSeed);
+  if (kolToolkitRes) return kolToolkitRes;
 
   // Dual-Read AEO/GEO Markdown negotiation (runs before next-intl 307 redirects)
   const aeoRes = handleAeoMarkdownNegotiation(request, requestHeaders, nonce, needsCsrfSeed);

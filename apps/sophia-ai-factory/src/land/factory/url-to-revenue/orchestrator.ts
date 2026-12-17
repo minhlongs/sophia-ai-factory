@@ -18,7 +18,7 @@ import {
   buildVariantPrompt,
   buildVariantSlots,
   dispatchVideoRequested,
-  extractSafeProductMetadata,
+  extractProductMetadataWithProofCard,
 } from './orchestrator-helpers';
 
 /**
@@ -36,7 +36,7 @@ export async function startUrlToRevenue(
   const jobId = randomUUID();
   const now = new Date().toISOString();
 
-  const meta = await extractSafeProductMetadata(req.url);
+  const meta = await extractProductMetadataWithProofCard(req.url);
   const variantSlots = buildVariantSlots(locales, req.channels, variants);
 
   const db = createServerClient();

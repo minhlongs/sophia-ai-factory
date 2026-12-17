@@ -13,6 +13,8 @@ import { inngest } from '@/seed/inngest/client';
 import type { AutonomousCampaignScalingRequestedEvent } from '@/seed/inngest/events/pipeline-autonomous-events';
 import { logger } from '@/seed/utils/logger-utility';
 import { toError } from '@/seed/utils/to-error';
+import { listPersonasByTenant } from '@/land/personas';
+import { runPersonaHookOptimization } from '@/land/strategy/persona-hook-optimizer';
 import {
   buildPerWorkspaceChinhKySummary,
   groupRowsByWorkspace,
@@ -24,6 +26,7 @@ import {
 export type { ChinhKyBudgetSummary };
 
 export const DEFAULT_LOOKBACK_HOURS = 72;
+const DEFAULT_WEEKLY_VIDEO_SLOTS = 10;
 
 type ScalingEventPayload = {
   readonly name: 'autonomous.campaign.scaling.requested';
@@ -252,6 +255,70 @@ async function queryCampaignRoiRows(
   return res.results ?? [];
 }
 
+function resolveWorkspaceWeeklyBudgetCents(
+  workspaceRows: readonly AggregatedRoiRow[],
+  overrideDailyBudgetCents?: number,
+): number {
+  const hasOverride =
+    typeof overrideDailyBudgetCents === 'number' &&
+    Number.isFinite(overrideDailyBudgetCents) &&
+    overrideDailyBudgetCents > 0;
+  if (hasOverride) {
+    return Math.floor(overrideDailyBudgetCents) * 7;
+  }
+  const observedCostCents = workspaceRows.reduce(
+    (sum, row) => sum + Math.max(0, Math.round(Number(row.total_cost_cents) || 0)),
+    0,
+  );
+  return observedCostCents * 7;
+}
+
+async function runBestEffortPersonaHookOptimization(
+  db: D1Database,
+  tenantId: string,
+  weeklyBudgetCents: number,
+): Promise<void> {
+  try {
+    const personas = await listPersonasByTenant(db, tenantId);
+    for (const persona of personas) {
+      if (typeof persona.id !== 'string' || persona.id.trim().length === 0) {
+        continue;
+      }
+      try {
+        const plan = await runPersonaHookOptimization(db, {
+          tenantId,
+          personaId: persona.id,
+          weeklyBudgetCents,
+          weeklyVideoSlots: DEFAULT_WEEKLY_VIDEO_SLOTS,
+        });
+        logger.info('runDailyWarRoomScaler: persona hook optimization completed', {
+          tenantId,
+          personaId: persona.id,
+          hooksEvaluated: plan.roiSync.hooksEvaluated,
+          hooksUpdated: plan.roiSync.hooksUpdated,
+          chinhBinhHooks: plan.chinhBinhHooks.length,
+          kyBinhHooks: plan.kyBinhHooks.length,
+          allocatedSlots: plan.allocatedSlots,
+        });
+      } catch (personaErr: unknown) {
+        logger.warn('runDailyWarRoomScaler: persona hook optimization failed for persona', {
+          tenantId,
+          personaId: persona.id,
+          error: toError(personaErr).message,
+        });
+      }
+    }
+  } catch (err: unknown) {
+    logger.warn(
+      'runDailyWarRoomScaler: persona_profiles lookup failed; skipping persona hook optimization',
+      {
+        tenantId,
+        error: toError(err).message,
+      },
+    );
+  }
+}
+
 export async function runDailyWarRoomScaler(
   deps: DailyWarRoomScalerDeps = {},
 ): Promise<DailyWarRoomScalerResult> {
@@ -311,6 +378,12 @@ export async function runDailyWarRoomScaler(
           tenantId,
         });
       }
+
+      const weeklyBudgetCents = resolveWorkspaceWeeklyBudgetCents(
+        workspaceRows,
+        deps.dailyBudgetCents,
+      );
+      await runBestEffortPersonaHookOptimization(db, tenantId, weeklyBudgetCents);
     }
 
     const chinhKySummary = buildPerWorkspaceChinhKySummary(byWorkspace, deps.dailyBudgetCents);

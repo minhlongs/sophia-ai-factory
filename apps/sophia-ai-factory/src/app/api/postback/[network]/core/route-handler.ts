@@ -7,10 +7,23 @@ import { logInvalidSignature, verifyPostbackSignature } from './signature-verifi
 import { KNOWN_NETWORKS, PostbackSchema } from './types';
 import { processSaasCryptoPostback } from '@/land/affiliates/postbacks/saas-crypto-postback-service';
 import type { SaasCryptoNetwork } from '@/land/affiliates/postbacks/saas-crypto-postback-types';
-import { resolveNetworkSecret } from '@/land/postback/network-secret-resolver';
+import {
+  pickCredentialSecret,
+  resolveNetworkSecret,
+} from '@/land/postback/network-secret-resolver';
 import { getCredentials, type AffiliateNetwork } from '@/land/affiliates/credentials';
 
-const DOMAIN_B_NETWORKS = new Set<string>(['partnerstack', 'rewardful', 'binance', 'binance-link', 'bybit']);
+const DOMAIN_B_NETWORKS = new Set<string>([
+  'partnerstack',
+  'rewardful',
+  'dub',
+  'dub-partners',
+  'firstpromoter',
+  'tolt',
+  'binance',
+  'binance-link',
+  'bybit',
+]);
 
 /** Allow-listed slugs with no signature-verifier branch yet: fail closed with guidance. */
 const UNSUPPORTED_VERIFIER_NETWORKS = new Set<string>(['impact', 'cj', 'generic']);
@@ -33,7 +46,16 @@ const DOMAIN_B_STATUS: Record<string, number> = {
 
 function normalizeDomainBNetwork(net: string): SaasCryptoNetwork | null {
   if (net === 'binance-link' || net === 'binance') return 'binance';
-  if (net === 'bybit' || net === 'partnerstack' || net === 'rewardful') return net;
+  if (net === 'dub' || net === 'dub-partners') return 'dub';
+  if (
+    net === 'bybit' ||
+    net === 'partnerstack' ||
+    net === 'rewardful' ||
+    net === 'firstpromoter' ||
+    net === 'tolt'
+  ) {
+    return net;
+  }
   return null;
 }
 
@@ -59,8 +81,7 @@ async function resolveTenantSecretFallback(
 ): Promise<string | null> {
   const creds = await getCredentials(db, tenantId, network as unknown as AffiliateNetwork);
   if (!creds) return null;
-  const rec = creds as unknown as Record<string, string | undefined>;
-  return rec.api_secret ?? rec.api_key ?? null;
+  return pickCredentialSecret(network, creds);
 }
 
 async function parsePostbackJsonBody(
@@ -134,6 +155,10 @@ async function handleDomainBPostback(args: {
     request.headers.get('x-signature') ||
     request.headers.get('pstack-signature') ||
     request.headers.get('x-rewardful-signature') ||
+    request.headers.get('dub-signature') ||
+    request.headers.get('x-dub-signature') ||
+    request.headers.get('x-firstpromoter-signature') ||
+    request.headers.get('x-tolt-signature') ||
     '';
 
   const outcome = await processSaasCryptoPostback({

@@ -60,6 +60,10 @@ export const createNicheVideoCampaignSchema = z.object({
   productPriceUsd: z.number().positive().max(1000000).optional(),
   /** YouTube publish privacy status once approved (defaults to 'public'). */
   privacyStatus: z.enum(['public', 'unlisted', 'private']).optional().default('public'),
+  /** Optional KOL persona ID for strict custom avatar rendering. */
+  personaId: z.string().min(1).max(128).optional(),
+  /** Target video aspect ratio (e.g. '9:16' for Shorts/TikTok/Reels). */
+  aspectRatio: z.enum(['9:16', '16:9', '1:1']).optional(),
   /**
    * Campaign identity carried over from an adopted offer list, so a re-render
    * after editing an existing plan keeps its approval row and idempotency key
@@ -162,6 +166,8 @@ export async function stagePendingApprovalOnDispatch(params: {
     ...(input.productPriceUsd !== undefined ? { productPriceUsd: input.productPriceUsd } : {}),
     trackedUrl: plan.trackedUrl,
     privacyStatus: input.privacyStatus,
+    ...(input.personaId ? { personaId: input.personaId } : {}),
+    ...(input.aspectRatio ? { aspectRatio: input.aspectRatio } : {}),
   };
 
   try {

@@ -61,6 +61,14 @@ async function probeNetwork(
       url = 'https://api.coinbase.com/v2/user';
       headers = { Authorization: `Bearer ${creds.api_key}` };
       break;
+    case 'dub':
+    case 'firstpromoter':
+    case 'tolt': {
+      const secret = (creds.webhook_secret || creds.api_secret || creds.api_key || '').trim();
+      return secret.length >= 8
+        ? { valid: true }
+        : { valid: false, error: 'Missing webhook_secret or api_secret (min 8 chars)' };
+    }
     default:
       return { valid: false, error: 'Unknown network' };
   }

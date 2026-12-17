@@ -13,6 +13,7 @@
 
 import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
 import { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
+import { sanitizeUntrustedResearchInput } from '@/seed/security/indirect-prompt-guard';
 
 export interface SaasProofCard {
   readonly url: string;
@@ -181,10 +182,18 @@ export function extractSaasProofCardFromHtml(
 ): SaasProofCard {
   const parsedUrl = assertSafePublicHttpsUrl(safeUrl);
   const cleanedHtml = stripChromeAndScripts(html);
-  const title = extractTitle(cleanedHtml, parsedUrl.hostname);
+  const title = sanitizeUntrustedResearchInput(
+    extractTitle(cleanedHtml, parsedUrl.hostname),
+    200,
+  ).cleanText;
   const rawMarkdown = htmlToCleanMarkdown(cleanedHtml);
   const pricingSignals = extractPricingSignals(rawMarkdown);
-  const demoActionSteps = extractDemoActionSteps(rawMarkdown, title);
+  const rawSteps = extractDemoActionSteps(rawMarkdown, title);
+  const demoActionSteps: readonly [string, string, string] = [
+    sanitizeUntrustedResearchInput(rawSteps[0], 200).cleanText,
+    sanitizeUntrustedResearchInput(rawSteps[1], 200).cleanText,
+    sanitizeUntrustedResearchInput(rawSteps[2], 200).cleanText,
+  ];
 
   const headerLines = [
     `# ${title}`,
@@ -196,7 +205,11 @@ export function extractSaasProofCardFromHtml(
     .filter((line, idx) => idx >= 3 || line.length > 0)
     .join('\n');
 
-  const markdownSnippet = truncateUtf8Bytes(headerLines, MAX_MARKDOWN_BYTES);
+  const sanitizedMarkdown = sanitizeUntrustedResearchInput(
+    headerLines,
+    MAX_MARKDOWN_BYTES,
+  ).cleanText;
+  const markdownSnippet = truncateUtf8Bytes(sanitizedMarkdown, MAX_MARKDOWN_BYTES);
 
   return {
     url: parsedUrl.toString(),

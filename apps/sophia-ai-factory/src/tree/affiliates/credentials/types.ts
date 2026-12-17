@@ -1,7 +1,7 @@
 /**
  * All supported affiliate/exchange networks.
  * Must stay within the CHECK allow-list on affiliate_network_credentials
- * (migration 0488; the ad-network values live in land/adsense/types).
+ * (migrations 0488 & 0536; the ad-network values live in land/adsense/types).
  * Postback verification only trusts credentials stored under these exact values.
  */
 export type AffiliateNetwork =
@@ -19,7 +19,10 @@ export type AffiliateNetwork =
   | 'tiktok_shop'
   | 'okx'
   | 'amazon'
-  | 'accesstrade';
+  | 'accesstrade'
+  | 'dub'
+  | 'firstpromoter'
+  | 'tolt';
 
 /** Credential payload shape per network */
 export interface NetworkCredentialPayload {
@@ -38,6 +41,9 @@ export interface NetworkCredentialPayload {
   okx: { api_key: string; api_secret: string; passphrase?: string };
   amazon: { api_key?: string; api_secret: string };
   accesstrade: { api_key?: string; api_secret: string };
+  dub: { api_key?: string; api_secret?: string; webhook_secret?: string };
+  firstpromoter: { api_key?: string; api_secret?: string; webhook_secret?: string };
+  tolt: { api_key?: string; api_secret?: string; webhook_secret?: string };
 }
 
 export interface CredentialRow {
