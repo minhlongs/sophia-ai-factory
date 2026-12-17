@@ -82,7 +82,7 @@ export function calculatePayback90dCommissionUsd(input: Payback90dInput): number
     typeof input.monthlyChurnRate === 'number' &&
     Number.isFinite(input.monthlyChurnRate) &&
     input.monthlyChurnRate >= 0 &&
-    input.monthlyChurnRate < 1
+    input.monthlyChurnRate <= 1
       ? input.monthlyChurnRate
       : defaultChurn;
 
@@ -99,12 +99,16 @@ export function calculatePayback90dCommissionUsd(input: Payback90dInput): number
  * payback commission for a recurring SaaS affiliate offer.
  */
 export function calculateSaasRecurringLtv(input: SaasRecurringLtvInput): SaasRecurringLtvResult {
-  const safeChurn = Math.max(0.01, Math.min(input.monthlyChurnRate, 1));
+  const rawChurn = Number.isFinite(input.monthlyChurnRate) ? input.monthlyChurnRate : DEFAULT_B2B_MONTHLY_CHURN;
+  const safeChurn = Math.max(0.01, Math.min(rawChurn, 1));
   const retentionCeilingMonths = 1 / safeChurn;
-  const durationMonths = Math.max(1, input.commissionDurationMonths);
+  const rawDuration = Number.isFinite(input.commissionDurationMonths) ? input.commissionDurationMonths : 1;
+  const durationMonths = Math.max(1, rawDuration);
   const expectedActiveMonths = Math.min(durationMonths, retentionCeilingMonths);
 
-  const monthlyCommissionUsd = input.monthlyArpuUsd * (Math.max(0, input.commissionRatePct) / 100);
+  const safeArpu = Number.isFinite(input.monthlyArpuUsd) ? Math.max(0, input.monthlyArpuUsd) : 0;
+  const safeRatePct = Number.isFinite(input.commissionRatePct) ? Math.max(0, input.commissionRatePct) : 0;
+  const monthlyCommissionUsd = safeArpu * (safeRatePct / 100);
   const affiliateLtvUsd = roundUsdCents(monthlyCommissionUsd * expectedActiveMonths);
   const payback90dCommissionUsd = calculatePayback90dCommissionUsd({
     month1CommissionUsd: monthlyCommissionUsd,

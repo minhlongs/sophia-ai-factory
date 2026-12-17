@@ -21,6 +21,7 @@ export interface ConversionRow {
   commission_pct: number | null
   campaign_id?: string | null
   video_id?: string | null
+  event_type?: string | null
 }
 
 function parseUnixSeconds(ts: string | number | null | undefined): number {
@@ -123,7 +124,7 @@ async function fetchFromWorkspaceExternalCommissions(
 ): Promise<ConversionRow | null> {
   const row = await db
     .prepare(
-      `SELECT id, tenant_id, campaign_id, network, sub_id, status,
+      `SELECT id, tenant_id, campaign_id, network, sub_id, status, event_type,
               gross_amount_cents, commission_cents, occurred_at
        FROM workspace_external_commissions
        WHERE id = ? AND tenant_id = ?
@@ -137,6 +138,7 @@ async function fetchFromWorkspaceExternalCommissions(
       network: string
       sub_id: string | null
       status: string
+      event_type?: string | null
       gross_amount_cents: number
       commission_cents: number
       occurred_at: number
@@ -163,6 +165,7 @@ async function fetchFromWorkspaceExternalCommissions(
     commission_pct: null,
     campaign_id: row.campaign_id ?? null,
     video_id: null,
+    event_type: row.event_type ?? null,
   }
 }
 
@@ -343,16 +346,20 @@ export async function fetchTenantVnPitEnabled(tenantId: string): Promise<boolean
 export async function hasApprovedRoiRecord(
   conversionEventId: string,
   workspaceId: string,
+  dbOverride?: D1Database | null,
 ): Promise<boolean> {
-  const db = await getD1()
+  const db = dbOverride !== undefined ? dbOverride : await getD1()
   if (!db) return false
-  const approvedRoiId = `roi_${`conv_${conversionEventId}`
-    .trim()
-    .replace(/[^a-zA-Z0-9._:-]/g, '_')
-    .slice(0, 120)}`
+  const normalizeId = (prefix: 'conv' | 'renew') =>
+    `roi_${`${prefix}_${conversionEventId}`
+      .trim()
+      .replace(/[^a-zA-Z0-9._:-]/g, '_')
+      .slice(0, 120)}`
+  const convRoiId = normalizeId('conv')
+  const renewRoiId = normalizeId('renew')
   const row = await db
-    .prepare(`SELECT 1 AS found FROM roi_records WHERE id = ? AND workspace_id = ? LIMIT 1`)
-    .bind(approvedRoiId, workspaceId)
+    .prepare(`SELECT 1 AS found FROM roi_records WHERE id IN (?, ?) AND workspace_id = ? LIMIT 1`)
+    .bind(convRoiId, renewRoiId, workspaceId)
     .first<{ found: number }>()
   return Boolean(row)
 }

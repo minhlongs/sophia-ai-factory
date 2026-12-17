@@ -387,7 +387,9 @@ export const conversionToLedger = inngest.createFunction(
       })
     }
 
-    const isRenewal = readNonEmptyString(rawEventData, 'eventType') === 'renewal'
+    const isRenewal =
+      conversion.event_type === 'renewal' ||
+      readNonEmptyString(rawEventData, 'eventType') === 'renewal'
     const roiRecorded = await step.run('record-roi-revenue', () =>
       recordApprovedRoi(conversion, conversionEventId, commissionUsd, isRenewal),
     )

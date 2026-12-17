@@ -22,7 +22,10 @@ import {
 } from '@/seed/strategy/mieu-toan-types';
 import { logger } from '@/seed/utils/logger-utility';
 import { record as recordTelemetryMetric } from '@/seed/observability/telemetry/metrics';
-import { evaluateCapitalTier } from '@/tree/strategy/capital-ladder';
+import {
+  evaluateCapitalTier,
+  TIER_1_5_HYBRID_MAX_COST_USD,
+} from '@/tree/strategy/capital-ladder';
 import {
   evaluateStopLoss,
   type StopLossDecision,
@@ -503,14 +506,67 @@ export const nicheVideoDispatcher = inngest.createFunction(
       };
     }
 
-    const capitalDecision = await step.run('evaluate-capital-ladder', async () =>
-      evaluateCapitalTier({
+    const capitalDecision = await step.run('evaluate-capital-ladder', async () => {
+      let probeVideosIn72h = 0;
+      let clicks72h = 0;
+      let trialLeads = 0;
+      let conversions = 0;
+      try {
+        const db = await getD1();
+        if (db && tenantId && stableCampaignId) {
+          const cutoffMs = Date.now() - 72 * 3_600_000;
+          const roiRow = await db
+            .prepare(
+              `SELECT
+                 COALESCE(SUM(CASE WHEN id LIKE 'roi_render_%' THEN 1 ELSE 0 END), 0) AS render_count,
+                 COALESCE(SUM(CASE WHEN revenue_cents > 0 AND id NOT LIKE 'roi_renew_%' THEN 1 ELSE 0 END), 0) AS conv_count
+               FROM roi_records
+               WHERE workspace_id = ? AND entity_type = 'campaign' AND entity_id = ? AND recorded_at >= ?`,
+            )
+            .bind(tenantId, stableCampaignId, cutoffMs)
+            .first<{ render_count?: number | null; conv_count?: number | null }>();
+          probeVideosIn72h = Number(roiRow?.render_count ?? 0);
+          conversions = Number(roiRow?.conv_count ?? 0);
+
+          const isoCutoff = new Date(cutoffMs).toISOString();
+          const clickRow = await db
+            .prepare(
+              `SELECT COUNT(*) AS click_count
+               FROM tracking_clicks tc
+               INNER JOIN tracking_links tl ON tl.id = tc.link_id
+               WHERE tl.tenant_id = ? AND tl.campaign_id = ? AND tc.ts >= ?`,
+            )
+            .bind(tenantId, stableCampaignId, isoCutoff)
+            .first<{ click_count?: number | null }>()
+            .catch(() => null);
+          clicks72h = Number(clickRow?.click_count ?? 0);
+
+          const trialRow = await db
+            .prepare(
+              `SELECT COUNT(*) AS pending_count
+               FROM conversion_events
+               WHERE tenant_id = ? AND campaign_id = ? AND status = 'pending'`,
+            )
+            .bind(tenantId, stableCampaignId)
+            .first<{ pending_count?: number | null }>()
+            .catch(() => null);
+          trialLeads = Number(trialRow?.pending_count ?? 0);
+        }
+      } catch {
+        // Best-effort D1 lookup; defaults to 0 on unavailable tables in unit tests
+      }
+
+      return evaluateCapitalTier({
         currentTier: data.renderMode === 'TIER_1_5_HYBRID_20_80' ? 'TIER_1_5_HYBRID_20_80' : 'TIER_1_PROBE',
         scoutPassed: true,
+        probeVideosIn72h,
+        clicks72h,
+        trialLeads,
+        conversions,
         preferHybrid: data.niche === 'saas_global' && data.renderMode === 'TIER_1_5_HYBRID_20_80',
         forceTier2Override: data.renderTier === 'TIER_2_HEYGEN' && data.renderMode !== 'TIER_1_5_HYBRID_20_80',
-      }),
-    );
+      });
+    });
     if (!capitalDecision.canProduce) {
       return {
         status: 'BLOCKED' as const, state: 'blocked' as const,
@@ -522,8 +578,22 @@ export const nicheVideoDispatcher = inngest.createFunction(
 
     const effectiveRenderTier: VideoRenderTier =
       data.renderTier === 'TIER_1_FREE' ? 'TIER_1_FREE' : 'TIER_2_HEYGEN';
+    const isHybridTier =
+      data.renderMode === 'TIER_1_5_HYBRID_20_80' ||
+      capitalDecision.recommendedTier === 'TIER_1_5_HYBRID_20_80';
+    const hybridCapCents = Math.round(TIER_1_5_HYBRID_MAX_COST_USD * 100);
     const tierScopedData: NicheVideoDispatchData =
-      effectiveRenderTier === 'TIER_1_FREE' ? { ...data, maxRenderCostCents: 0 } : data;
+      effectiveRenderTier === 'TIER_1_FREE'
+        ? { ...data, maxRenderCostCents: 0 }
+        : isHybridTier
+          ? {
+              ...data,
+              maxRenderCostCents: Math.min(
+                data.maxRenderCostCents ?? hybridCapCents,
+                hybridCapCents,
+              ),
+            }
+          : data;
 
     const queueReservation = await step.run('persist-render-queued-run', async () =>
       persistRenderQueuedRunStep({ data: tierScopedData, tenantId, stableCampaignId, plan }),

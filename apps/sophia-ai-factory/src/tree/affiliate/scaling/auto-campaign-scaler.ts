@@ -217,10 +217,16 @@ export function evaluateCampaignScaling(
         reason: `Đang trong cửa sổ Free Trial (${effectiveTrialDays}d + ${TRIAL_WINDOW_GRACE_DAYS}d grace) — giữ nguyên để chờ chuyển đổi trả phí.`,
       };
     }
+    return {
+      ...base,
+      recommendedDailyVideos: 1,
+      action: 'MAINTAIN_STEADY',
+      reason: `Đang trong cửa sổ Free Trial (${effectiveTrialDays}d) và chưa đủ ${EARLY_HOOK_DEATH_MIN_IMPRESSIONS} impressions để kết luận chết Hook.`,
+    };
   }
 
-  // Post-trial or non-trial prune condition: near zero CTR (< 0.8%) or zero conversions after 50 clicks (and no pending trials)
-  if (ctr < 0.8 || (clicks >= 50 && conversions === 0 && pendingTrials === 0)) {
+  // Post-trial or non-trial prune condition: near zero CTR (< 0.8%) or zero conversions after 50 clicks
+  if (ctr < 0.8 || (clicks >= 50 && conversions === 0)) {
     return {
       ...base,
       recommendedDailyVideos: 0,

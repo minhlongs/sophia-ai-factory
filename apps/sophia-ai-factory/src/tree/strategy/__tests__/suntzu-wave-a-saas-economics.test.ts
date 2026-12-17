@@ -28,6 +28,10 @@ import { evaluateCampaignScaling } from '@/tree/affiliate/scaling/auto-campaign-
 import { evaluateStopLoss } from '@/tree/strategy/cuu-bien-stop-loss';
 import { calculateSaasAffiliateMrrLtv } from '@/land/affiliates/scout/scoring/saas-mrr-ltv-calculator';
 import { runDailyWarRoomScaler } from '@/forest/cron/daily-war-room-scaler-cron';
+import {
+  fetchConversionRowBySource,
+  hasApprovedRoiRecord,
+} from '@/forest/inngest/functions/conversion-to-ledger-queries';
 
 const ROI_AND_TRIALS_DDL = `
 CREATE TABLE IF NOT EXISTS roi_records (
@@ -47,6 +51,18 @@ CREATE TABLE IF NOT EXISTS conversion_events (
   tenant_id TEXT NOT NULL,
   campaign_id TEXT,
   status TEXT NOT NULL DEFAULT 'pending'
+);
+CREATE TABLE IF NOT EXISTS workspace_external_commissions (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL,
+  campaign_id TEXT,
+  network TEXT NOT NULL,
+  sub_id TEXT,
+  status TEXT NOT NULL DEFAULT 'pending',
+  event_type TEXT,
+  gross_amount_cents INTEGER NOT NULL DEFAULT 0,
+  commission_cents INTEGER NOT NULL DEFAULT 0,
+  occurred_at INTEGER NOT NULL DEFAULT 0
 );
 `;
 
@@ -68,15 +84,34 @@ describe('Wave A — Node 2: SaaS Payback-90d & Dynamic Render Cost', () => {
     });
     expect(b2bPayback).toBeCloseTo(29.11, 2);
 
-    // Non-recurring (1 month) returns month1 directly; invalid returns 0
+    // Non-recurring (1 month) returns month1 directly; invalid returns 0; 100% churn yields exact 1-month payback
     expect(calculatePayback90dCommissionUsd({ month1CommissionUsd: 15, recurringMonths: 1 })).toBe(15);
     expect(calculatePayback90dCommissionUsd({ month1CommissionUsd: 0, recurringMonths: 12 })).toBe(0);
+    expect(
+      calculatePayback90dCommissionUsd({
+        month1CommissionUsd: 20,
+        recurringMonths: 12,
+        monthlyChurnRate: 1,
+      }),
+    ).toBe(20);
+
+    // NaN / negative inputs in calculateSaasRecurringLtv never leak NaN
+    const nanSafe = calculateSaasRecurringLtv({
+      monthlyArpuUsd: Number.NaN,
+      commissionRatePct: -10,
+      commissionDurationMonths: Number.NaN,
+      monthlyChurnRate: Number.NaN,
+    });
+    expect(nanSafe.affiliateLtvUsd).toBe(0);
+    expect(nanSafe.payback90dCommissionUsd).toBe(0);
   });
 
   it('parses recurring months and computes payback90d from terms text', () => {
     expect(parseRecurringMonthsFromTerms('30% recurring 12 months')).toBe(12);
     expect(parseRecurringMonthsFromTerms('25% lifetime recurring')).toBe(12);
     expect(parseRecurringMonthsFromTerms('$50 CPA one-time')).toBe(1);
+    expect(parseRecurringMonthsFromTerms('30% non-recurring, 3 months cookie')).toBe(1);
+    expect(parseRecurringMonthsFromTerms('30% CPA, 6 months refund window')).toBe(1);
     expect(parseRecurringMonthsFromTerms(null)).toBe(1);
 
     const payback = parsePayback90dCommissionUsdFromTerms('30% recurring 12 months', {
@@ -228,7 +263,7 @@ describe('Wave A — Node 6: Dụng Gián Initial vs Renewal & Lifetime Cohort C
         .run(`roi_renew_m${m}`, 'ws_1', 'camp_saas_1', 870, 0, recentMs);
     }
 
-    // 2 pending free-trial conversions
+    // 2 pending free-trial conversions (1 in conversion_events + 1 in workspace_external_commissions)
     fake._db
       .prepare(
         `INSERT INTO conversion_events (id, tenant_id, campaign_id, status) VALUES (?, ?, ?, 'pending')`,
@@ -236,9 +271,24 @@ describe('Wave A — Node 6: Dụng Gián Initial vs Renewal & Lifetime Cohort C
       .run('ce_p1', 'ws_1', 'camp_saas_1');
     fake._db
       .prepare(
-        `INSERT INTO conversion_events (id, tenant_id, campaign_id, status) VALUES (?, ?, ?, 'pending')`,
+        `INSERT INTO workspace_external_commissions (id, tenant_id, campaign_id, network, status, event_type, gross_amount_cents, commission_cents, occurred_at)
+         VALUES (?, ?, ?, 'partnerstack', 'pending', 'initial', 2900, 870, ?)`,
       )
-      .run('ce_p2', 'ws_1', 'camp_saas_1');
+      .run('wec_p2', 'ws_1', 'camp_saas_1', Math.floor(recentMs / 1000));
+    fake._db
+      .prepare(
+        `INSERT INTO workspace_external_commissions (id, tenant_id, campaign_id, network, status, event_type, gross_amount_cents, commission_cents, occurred_at)
+         VALUES (?, ?, ?, 'partnerstack', 'approved', 'renewal', 2900, 870, ?)`,
+      )
+      .run('wec_r1', 'ws_1', 'camp_saas_1', Math.floor(recentMs / 1000));
+
+    const fetchedRenewal = await fetchConversionRowBySource(
+      fake as unknown as D1Database,
+      'workspace_external_commissions',
+      'wec_r1',
+      'ws_1',
+    );
+    expect(fetchedRenewal?.event_type).toBe('renewal');
 
     const sentEvents: Array<{ data: { evaluatedMetrics: Array<Record<string, unknown>> } }> = [];
     const result = await runDailyWarRoomScaler({
@@ -256,6 +306,11 @@ describe('Wave A — Node 6: Dụng Gián Initial vs Renewal & Lifetime Cohort C
     expect(metric?.totalEarningsCents).toBe(870 * 12); // Full 12-month LTV summed
     expect(metric?.totalCostCents).toBe(45); // Day-0 render cost preserved across 20-day lag!
     expect(metric?.pendingTrialsCount).toBe(2);
+
+    // Renewal clawback check matches both roi_conv_* and roi_renew_*
+    expect(await hasApprovedRoiRecord('1', 'ws_1', fake as unknown as D1Database)).toBe(true);
+    expect(await hasApprovedRoiRecord('m2', 'ws_1', fake as unknown as D1Database)).toBe(true);
+    expect(await hasApprovedRoiRecord('missing', 'ws_1', fake as unknown as D1Database)).toBe(false);
   });
 });
 
@@ -278,7 +333,20 @@ describe('Wave A — Node 7: Cửu Biến & Auto-Scaler Trial-Aware HOLD_TRIAL_B
     expect(decision.recommendedDailyVideos).toBe(1);
   });
 
-  it('prunes SaaS campaign early on confirmed Hook death (CTR < 0.8%, >= 500 impressions, 0 pending trials)', () => {
+  it('prunes SaaS campaign early on confirmed Hook death (CTR < 0.8%, >= 500 impressions, 0 pending trials) and holds low-impression trial campaigns', () => {
+    const lowImpInsideTrial = evaluateCampaignScaling({
+      campaignId: 'camp_saas_low_imp',
+      hookName: 'Early Impressions',
+      niche: 'saas_global',
+      impressions: 300, // < 500 EARLY_HOOK_DEATH_MIN_IMPRESSIONS
+      clicks: 1, // 0.33% CTR
+      conversions: 0,
+      totalEarningsCents: 0,
+      observedWindowHours: 48,
+      publishedVideosCount: 1,
+    });
+    expect(lowImpInsideTrial.action).toBe('MAINTAIN_STEADY');
+
     const deadHook = evaluateCampaignScaling({
       campaignId: 'camp_saas_dead_hook',
       hookName: 'Weak Hook',
@@ -301,6 +369,7 @@ describe('Wave A — Node 7: Cửu Biến & Auto-Scaler Trial-Aware HOLD_TRIAL_B
       impressions: 3000,
       clicks: 80,
       conversions: 0,
+      pendingTrialsCount: 2, // Stale pending rows must not block post-trial prune
       totalEarningsCents: 0,
       observedWindowHours: 17 * 24, // Day 17 > 16d cutoff
       publishedVideosCount: 3,

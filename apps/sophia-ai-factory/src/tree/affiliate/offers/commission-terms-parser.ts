@@ -89,18 +89,23 @@ export function parseCommissionUsdFromTerms(
  * - "30% lifetime recurring" / "30% recurring" -> 12 (conservative default cap)
  * - "25% first sale" / "$50 CPA" -> 1
  */
+const ONE_TIME_TERMS_PATTERN =
+  /\b(?:non[\s-]?recurring|one[\s-]?time|first[\s-]?sale|first[\s-]?payment|cpa)\b/;
+const RECURRING_TERMS_PATTERN =
+  /\b(?:recurring|lifetime|mrr|subscription|monthly|rebill)\b/;
+
 export function parseRecurringMonthsFromTerms(terms?: string | null): number {
   if (!terms) return 1;
   const normalized = terms.toLowerCase();
+  if (ONE_TIME_TERMS_PATTERN.test(normalized)) return 1;
+  if (!RECURRING_TERMS_PATTERN.test(normalized)) return 1;
+
   const explicitMonths = normalized.match(/(\d+)\s*(?:months?|mos?|mo\b|tháng)/);
   if (explicitMonths?.[1]) {
     const parsed = Number.parseInt(explicitMonths[1], 10);
     if (Number.isFinite(parsed) && parsed >= 1) return Math.min(parsed, 60);
   }
-  if (/\b(?:recurring|lifetime|mrr|subscription|monthly)\b/.test(normalized)) {
-    return 12;
-  }
-  return 1;
+  return 12;
 }
 
 /**

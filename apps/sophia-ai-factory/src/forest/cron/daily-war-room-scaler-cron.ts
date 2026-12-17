@@ -206,28 +206,57 @@ async function queryPendingTrialsCount(
 ): Promise<Map<string, number>> {
   const counts = new Map<string, number>();
   if (entityIds.length === 0) return counts;
-  try {
-    const placeholders = entityIds.map(() => '?').join(', ');
-    const res = await db
-      .prepare(
-        `SELECT campaign_id AS entity_id, COUNT(*) AS pending_count
-         FROM conversion_events
-         WHERE tenant_id = ? AND status = 'pending' AND campaign_id IN (${placeholders})
-         GROUP BY campaign_id`,
-      )
-      .bind(workspaceId, ...entityIds)
-      .all<PendingTrialCountByEntityRow>();
-    for (const row of res.results ?? []) {
+
+  const accumulateRows = (rows: readonly PendingTrialCountByEntityRow[] | undefined) => {
+    for (const row of rows ?? []) {
       if (typeof row.entity_id === 'string' && typeof row.pending_count === 'number') {
-        counts.set(row.entity_id, Math.max(0, Math.round(row.pending_count)));
+        const added = Math.max(0, Math.round(row.pending_count));
+        counts.set(row.entity_id, (counts.get(row.entity_id) ?? 0) + added);
       }
     }
-  } catch (err: unknown) {
-    logger.warn('runDailyWarRoomScaler: pending trials lookup unavailable; defaulting to 0', {
-      workspaceId,
-      error: toError(err).message,
-    });
+  };
+
+  for (let i = 0; i < entityIds.length; i += ROI_COHORT_BATCH_SIZE) {
+    const batch = entityIds.slice(i, i + ROI_COHORT_BATCH_SIZE);
+    const placeholders = batch.map(() => '?').join(', ');
+
+    try {
+      const res = await db
+        .prepare(
+          `SELECT campaign_id AS entity_id, COUNT(*) AS pending_count
+           FROM conversion_events
+           WHERE tenant_id = ? AND status = 'pending' AND campaign_id IN (${placeholders})
+           GROUP BY campaign_id`,
+        )
+        .bind(workspaceId, ...batch)
+        .all<PendingTrialCountByEntityRow>();
+      accumulateRows(res.results);
+    } catch (err: unknown) {
+      logger.warn('runDailyWarRoomScaler: conversion_events pending lookup unavailable', {
+        workspaceId,
+        error: toError(err).message,
+      });
+    }
+
+    try {
+      const res = await db
+        .prepare(
+          `SELECT campaign_id AS entity_id, COUNT(*) AS pending_count
+           FROM workspace_external_commissions
+           WHERE tenant_id = ? AND status = 'pending' AND campaign_id IN (${placeholders})
+           GROUP BY campaign_id`,
+        )
+        .bind(workspaceId, ...batch)
+        .all<PendingTrialCountByEntityRow>();
+      accumulateRows(res.results);
+    } catch (err: unknown) {
+      logger.warn('runDailyWarRoomScaler: workspace_external_commissions pending lookup unavailable', {
+        workspaceId,
+        error: toError(err).message,
+      });
+    }
   }
+
   return counts;
 }
 
