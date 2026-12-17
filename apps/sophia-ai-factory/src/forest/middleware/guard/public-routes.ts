@@ -105,6 +105,8 @@ export function isPublicApiRoute(pathname: string): boolean {
 
     // Instagram Reels R2 media pull (authenticated via short-lived HMAC-signed query token, not session)
     '/api/publishing/media',
+    // External render provider (HeyGen/fal.ai) R2 asset pull (short-lived HMAC-signed query token, not session)
+    '/api/media/render-asset',
 
     // Revocable VN geo-bypass pass redemption (HMAC-SHA256 verified in handler, no session)
     '/api/geo-bypass/redeem',

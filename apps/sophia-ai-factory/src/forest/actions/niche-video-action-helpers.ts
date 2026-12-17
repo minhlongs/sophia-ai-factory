@@ -8,6 +8,9 @@
 
 import { z } from 'zod';
 import { DEFAULT_MAX_RENDER_COST_CENTS } from '@/seed/config/affiliate-budget-defaults';
+import type { SaasRenderMode } from '@/seed/finance/saas-payback-math';
+import type { ScriptProofCard } from '@/seed/inngest/events/pipeline-autonomous-events';
+import type { ChannelIntentType } from '@/seed/strategy/mieu-toan-types';
 import { logger } from '@/seed/utils/logger-utility';
 import {
   createCampaignApproval,
@@ -120,6 +123,40 @@ export function validateAndBuildNichePlan(
   return { ok: true, planInput, input: parsed.data, plan: planResult.value };
 }
 
+function buildOptionalApprovalDispatchExtras(params: {
+  input: ValidatedNicheVideoActionInput;
+  renderMode?: SaasRenderMode;
+  payback90dCommissionUsd?: number;
+  estimatedVideoCostUsd?: number;
+  channelIntent?: ChannelIntentType;
+  lockedWinningHook?: string | null;
+  proofCard?: ScriptProofCard | null;
+}): Partial<ApprovalDispatchContext> {
+  const {
+    input,
+    renderMode,
+    payback90dCommissionUsd,
+    estimatedVideoCostUsd,
+    channelIntent,
+    lockedWinningHook,
+    proofCard,
+  } = params;
+  return {
+    ...(input.estimatedCommissionUsd !== undefined
+      ? { estimatedCommissionUsd: input.estimatedCommissionUsd }
+      : {}),
+    ...(input.productPriceUsd !== undefined ? { productPriceUsd: input.productPriceUsd } : {}),
+    ...(input.personaId ? { personaId: input.personaId } : {}),
+    ...(input.aspectRatio ? { aspectRatio: input.aspectRatio } : {}),
+    ...(renderMode ? { renderMode } : {}),
+    ...(payback90dCommissionUsd !== undefined ? { payback90dCommissionUsd } : {}),
+    ...(estimatedVideoCostUsd !== undefined ? { estimatedVideoCostUsd } : {}),
+    ...(channelIntent ? { channelIntent } : {}),
+    ...(lockedWinningHook !== undefined ? { lockedWinningHook } : {}),
+    ...(proofCard !== undefined ? { proofCard } : {}),
+  };
+}
+
 /**
  * Synchronously stages a `pending_ceo` row in `agent_campaign_approvals` ($0.00)
  * when D1 is available, so the CEO Campaign Approval Queue displays the draft
@@ -134,6 +171,12 @@ export async function stagePendingApprovalOnDispatch(params: {
   planInput: CreateNicheVideoCampaignInput;
   plan: NicheVideoCampaignPlan;
   scriptOptions?: SynthesizeScriptOptions;
+  renderMode?: SaasRenderMode;
+  payback90dCommissionUsd?: number;
+  estimatedVideoCostUsd?: number;
+  channelIntent?: ChannelIntentType;
+  lockedWinningHook?: string | null;
+  proofCard?: ScriptProofCard | null;
 }): Promise<string | undefined> {
   const { db, userId, tenantId, resolvedOfferId, input, planInput, plan, scriptOptions } = params;
   if (!db) return undefined;
@@ -164,14 +207,9 @@ export async function stagePendingApprovalOnDispatch(params: {
     subId: planInput.subId ?? null,
     vanityCoupon: planInput.vanityCoupon ?? null,
     locale: planInput.locale,
-    ...(input.estimatedCommissionUsd !== undefined
-      ? { estimatedCommissionUsd: input.estimatedCommissionUsd }
-      : {}),
-    ...(input.productPriceUsd !== undefined ? { productPriceUsd: input.productPriceUsd } : {}),
     trackedUrl: plan.trackedUrl,
     privacyStatus: input.privacyStatus,
-    ...(input.personaId ? { personaId: input.personaId } : {}),
-    ...(input.aspectRatio ? { aspectRatio: input.aspectRatio } : {}),
+    ...buildOptionalApprovalDispatchExtras(params),
   };
 
   try {

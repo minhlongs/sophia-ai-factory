@@ -20,6 +20,8 @@ import { inngest } from '@/seed/inngest/client';
 import { getD1 } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
 import { getHeyGenKey } from '@/tree/credentials/get-provider-key';
+import { lookupUserApiKey } from '@/tree/byok/user-api-key-store';
+import { getCampaignApprovalById } from '@/tree/affiliate/approval/campaign-approval-repo';
 import {
   claimRenderSubmissionAttempt,
   computeTtsReserveCents,
@@ -27,22 +29,76 @@ import {
   recordRenderSubmission,
   recordVerifiedArtifact,
   transitionRun,
+  type ExecutionRunRecord,
 } from '@/tree/affiliate/execution';
 import { verifyRenderReady, type RenderReadyErrorCode } from '@/tree/affiliate/execution/render-verify';
 import { recordROI } from '@/tree/roi/tracker';
+import { extractHybridARollScript } from '@/tree/video/render/hybrid-aroll-extractor';
 import { getPersonaById } from '@/land/personas';
 import {
+  pollFalComposeStatusOnce,
+  submitFalComposeJob,
+} from '@/land/video/assembly/ffmpeg/serverless-ffmpeg-composer';
+import {
+  downloadVerifiedFalBytes,
   heyGenRenderAdapter,
   type RenderAdapter,
 } from '@/land/video/render/render-adapter';
+import {
+  resolveRenderAssetHttpsUrl,
+  uploadRenderAssetToVideoBucket,
+} from '@/land/video/storage/r2-render-asset-url';
 import { storeVerifiedMedia } from '@/land/video/storage/verified-media-store';
 
 const MAX_POLLS = 40;
 const POLL_SLEEP = '45s';
+const MAX_FAL_POLLS = 20;
+const FAL_POLL_SLEEP = '15s';
+const HYBRID_RENDER_MODE = 'TIER_1_5_HYBRID_20_80';
+const HYBRID_COST_GUARD_THRESHOLD_CENTS = 45;
 
 type LoadResult =
-  | { ok: true; scriptBody: string; approvalId: string; campaignId: string; existingJobId: string | null }
-  | { ok: false; code: RenderReadyErrorCode | 'BAD_EVENT' | 'RUN_NOT_FOUND' | 'DB_UNAVAILABLE'; message: string; state?: string };
+  | {
+      ok: true;
+      scriptBody: string;
+      approvalId: string;
+      campaignId: string;
+      existingJobId: string | null;
+      isHybridMode: boolean;
+    }
+  | {
+      ok: false;
+      code:
+        | RenderReadyErrorCode
+        | 'BAD_EVENT'
+        | 'RUN_NOT_FOUND'
+        | 'DB_UNAVAILABLE'
+        | 'HYBRID_COMPOSER_PREREQUISITE_MISSING';
+      message: string;
+      state?: string;
+    };
+
+interface RunRenderExtras {
+  voiceoverR2Key: string | null;
+  voiceoverAudioUrl: string | null;
+  renderMode: string | null;
+}
+
+interface DispatchRenderExtras {
+  userId: string | null;
+  renderMode: string | null;
+  brollScreenR2Key: string | null;
+  voiceoverR2Key: string | null;
+  voiceoverAudioUrl: string | null;
+}
+
+interface ResolvedHybridContext {
+  isHybridMode: boolean;
+  userId: string | null;
+  brollScreenR2Key: string | null;
+  voiceoverR2Key: string | null;
+  voiceoverAudioUrl: string | null;
+}
 
 async function resolveByokKey(userId: string): Promise<string | null> {
   try {
@@ -51,6 +107,159 @@ async function resolveByokKey(userId: string): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+async function resolveFalByokKey(userId: string | null, tenantId: string): Promise<string | null> {
+  const cleanUserId = userId?.trim();
+  if (!cleanUserId) return null;
+  try {
+    const result = await lookupUserApiKey(cleanUserId, 'fal-ai', tenantId);
+    if (result.status === 'FOUND' && result.key.trim()) {
+      return result.key.trim();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function readOptionalTrimmedString(value: unknown): string | null {
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+}
+
+async function loadRunRenderExtras(
+  db: D1Database,
+  tenantId: string,
+  runId: string,
+): Promise<RunRenderExtras> {
+  try {
+    const row = await db
+      .prepare(
+        `SELECT voiceover_r2_key, voiceover_audio_url, render_mode
+           FROM affiliate_execution_runs
+          WHERE tenant_id = ? AND id = ?
+          LIMIT 1`,
+      )
+      .bind(tenantId, runId)
+      .first<{
+        voiceover_r2_key?: string | null;
+        voiceover_audio_url?: string | null;
+        render_mode?: string | null;
+      }>();
+    return {
+      voiceoverR2Key: readOptionalTrimmedString(row?.voiceover_r2_key),
+      voiceoverAudioUrl: readOptionalTrimmedString(row?.voiceover_audio_url),
+      renderMode: readOptionalTrimmedString(row?.render_mode),
+    };
+  } catch {
+    return { voiceoverR2Key: null, voiceoverAudioUrl: null, renderMode: null };
+  }
+}
+
+async function loadDispatchRenderExtras(
+  db: D1Database,
+  tenantId: string,
+  approvalId: string | null,
+): Promise<DispatchRenderExtras> {
+  if (!approvalId) {
+    return {
+      userId: null,
+      renderMode: null,
+      brollScreenR2Key: null,
+      voiceoverR2Key: null,
+      voiceoverAudioUrl: null,
+    };
+  }
+  const approval = await getCampaignApprovalById(db, tenantId, approvalId);
+  if (!approval?.dispatchJson) {
+    return {
+      userId: null,
+      renderMode: null,
+      brollScreenR2Key: null,
+      voiceoverR2Key: null,
+      voiceoverAudioUrl: null,
+    };
+  }
+  try {
+    const parsed = JSON.parse(approval.dispatchJson) as Record<string, unknown>;
+    return {
+      userId: readOptionalTrimmedString(parsed.userId),
+      renderMode: readOptionalTrimmedString(parsed.renderMode),
+      brollScreenR2Key:
+        readOptionalTrimmedString(parsed.brollScreenR2Key) ??
+        readOptionalTrimmedString(parsed.brollAssetUrl) ??
+        readOptionalTrimmedString(parsed.brollUrl),
+      voiceoverR2Key: readOptionalTrimmedString(parsed.voiceoverR2Key),
+      voiceoverAudioUrl: readOptionalTrimmedString(parsed.voiceoverAudioUrl),
+    };
+  } catch {
+    return {
+      userId: null,
+      renderMode: null,
+      brollScreenR2Key: null,
+      voiceoverR2Key: null,
+      voiceoverAudioUrl: null,
+    };
+  }
+}
+
+async function resolveHybridContext(
+  db: D1Database,
+  tenantId: string,
+  run: ExecutionRunRecord,
+): Promise<ResolvedHybridContext> {
+  const [runExtras, dispatchExtras] = await Promise.all([
+    loadRunRenderExtras(db, tenantId, run.id),
+    loadDispatchRenderExtras(db, tenantId, run.approvalId),
+  ]);
+  const isExplicitHybrid =
+    runExtras.renderMode === HYBRID_RENDER_MODE || dispatchExtras.renderMode === HYBRID_RENDER_MODE;
+  const isHybridMode = isExplicitHybrid || run.reservedCostCents <= HYBRID_COST_GUARD_THRESHOLD_CENTS;
+  return {
+    isHybridMode,
+    userId: dispatchExtras.userId,
+    brollScreenR2Key: dispatchExtras.brollScreenR2Key,
+    voiceoverR2Key: runExtras.voiceoverR2Key ?? dispatchExtras.voiceoverR2Key,
+    voiceoverAudioUrl: runExtras.voiceoverAudioUrl ?? dispatchExtras.voiceoverAudioUrl,
+  };
+}
+
+async function verifyHybridPrerequisites(
+  tenantId: string,
+  ctx: ResolvedHybridContext,
+): Promise<{ ok: true; falApiKey: string; brollScreenR2Key: string } | { ok: false; message: string }> {
+  const falApiKey = await resolveFalByokKey(ctx.userId, tenantId);
+  if (!falApiKey) {
+    return {
+      ok: false,
+      message:
+        'Hybrid 12s/48s render requires a BYOK fal.ai API key before calling HeyGen (refusing full 60s fallback)',
+    };
+  }
+  if (!ctx.brollScreenR2Key) {
+    return {
+      ok: false,
+      message:
+        'Hybrid 12s/48s render requires a B-Roll screen asset before calling HeyGen (refusing full 60s fallback)',
+    };
+  }
+  return { ok: true, falApiKey, brollScreenR2Key: ctx.brollScreenR2Key };
+}
+
+async function resolveVoiceoverAudioUrl(
+  tenantId: string,
+  ctx: Pick<ResolvedHybridContext, 'voiceoverAudioUrl' | 'voiceoverR2Key'>,
+): Promise<string | undefined> {
+  if (ctx.voiceoverR2Key) {
+    return resolveRenderAssetHttpsUrl({
+      r2Key: ctx.voiceoverR2Key,
+      tenantId,
+    });
+  }
+  if (ctx.voiceoverAudioUrl && ctx.voiceoverAudioUrl.startsWith('https://')) {
+    return ctx.voiceoverAudioUrl;
+  }
+  return undefined;
 }
 
 async function recordRenderRoiCost(params: {
@@ -141,6 +350,17 @@ async function loadAndVerify(tenantId: string, runId: string): Promise<LoadResul
   if (!ready.ok) {
     return { ok: false, code: ready.code, message: ready.message };
   }
+  const hybridCtx = await resolveHybridContext(db, tenantId, run);
+  if (hybridCtx.isHybridMode) {
+    const prereq = await verifyHybridPrerequisites(tenantId, hybridCtx);
+    if (!prereq.ok) {
+      return {
+        ok: false,
+        code: 'HYBRID_COMPOSER_PREREQUISITE_MISSING',
+        message: prereq.message,
+      };
+    }
+  }
   // Secrets never leave the step: only non-secret context is returned.
   return {
     ok: true,
@@ -148,6 +368,7 @@ async function loadAndVerify(tenantId: string, runId: string): Promise<LoadResul
     approvalId: ready.approvalId,
     campaignId: run.campaignId,
     existingJobId: run.providerJobId,
+    isHybridMode: hybridCtx.isHybridMode,
   };
 }
 
@@ -210,6 +431,40 @@ type SubmitStepResult =
   | { kind: 'submitted'; providerJobId: string; replayed: boolean }
   | { kind: 'blocked_uncertain'; reason: 'UNCERTAIN_OUTCOME' };
 
+async function resolveSubmitPersonaParams(
+  db: NonNullable<Awaited<ReturnType<typeof getD1>>>,
+  tenantId: string,
+  personaId?: string | null,
+): Promise<{ personaId: string; avatarId?: string; strictCustomAvatar: boolean } | undefined> {
+  if (!personaId) return undefined;
+  const persona = await getPersonaById(db, tenantId, personaId);
+  return {
+    personaId,
+    avatarId: persona?.heygenAvatarLookId ?? undefined,
+    strictCustomAvatar: persona ? persona.productionMode : true,
+  };
+}
+
+async function assertHybridPrerequisitesOrThrow(
+  db: NonNullable<Awaited<ReturnType<typeof getD1>>>,
+  tenantId: string,
+  run: ExecutionRunRecord,
+) {
+  const hybridCtx = await resolveHybridContext(db, tenantId, run);
+  if (!hybridCtx.isHybridMode) return hybridCtx;
+  const prereq = await verifyHybridPrerequisites(tenantId, hybridCtx);
+  if (!prereq.ok) {
+    throw await recordTerminalAndThrow(
+      db,
+      tenantId,
+      run.id,
+      'HYBRID_COMPOSER_PREREQUISITE_MISSING',
+      prereq.message,
+    );
+  }
+  return hybridCtx;
+}
+
 async function submitRenderStep(
   adapter: RenderAdapter,
   tenantId: string,
@@ -218,8 +473,6 @@ async function submitRenderStep(
 ): Promise<SubmitStepResult> {
   const db = await getD1();
   if (!db) throw new Error('DB_UNAVAILABLE');
-  // TOCTOU re-read: the run must still be queued, and a job bound by a
-  // concurrent worker wins over a second submit.
   const run = await getExecutionRun(db, tenantId, runId);
   if (!run || run.state !== 'render_queued') {
     throw new Error(`RUN_NOT_RENDER_QUEUED: ${run?.state ?? 'missing'}`);
@@ -233,10 +486,8 @@ async function submitRenderStep(
     throw await recordTerminalAndThrow(db, tenantId, runId, ready.code, ready.message);
   }
 
-  // Pre-submit atomic claim: increment `render_attempts` from 0 -> 1 BEFORE
-  // calling the external paid render API. If a prior attempt crashed after
-  // claiming (`render_attempts > 0` while `provider_job_id IS NULL`), block the
-  // run as `UNCERTAIN_OUTCOME` instead of submitting a duplicate paid job.
+  const hybridCtx = await assertHybridPrerequisitesOrThrow(db, tenantId, run);
+
   const claimed = await claimRenderSubmissionAttempt(db, tenantId, runId);
   if (!claimed.ok) {
     if (claimed.error === 'UNCERTAIN_PRIOR_SUBMIT') {
@@ -251,29 +502,23 @@ async function submitRenderStep(
     return { kind: 'submitted', providerJobId: claimed.value.providerJobId, replayed: true };
   }
 
-  let avatarId: string | undefined;
-  let voiceId: string | undefined;
-  let strictCustomAvatar: boolean | undefined;
-
-  if (ready.personaId) {
-    const persona = await getPersonaById(db, tenantId, ready.personaId);
-    avatarId = persona?.heygenAvatarLookId ?? undefined;
-    voiceId = persona?.elevenlabsVoiceId ?? undefined;
-    strictCustomAvatar = persona ? persona.productionMode : true;
-  }
+  const personaParams = await resolveSubmitPersonaParams(db, tenantId, ready.personaId);
+  // In Hybrid 12s/48s mode, do NOT pass the full 60s voiceover.mp3 audioUrl to HeyGen
+  // (audio-driven mode bills HeyGen for the entire 60s audio track, defeating the <=45c cap).
+  // HeyGen renders only the <=30-word 12s A-Roll script; fal.ai overlays the full 60s voiceover.
+  const audioUrl = hybridCtx.isHybridMode
+    ? undefined
+    : await resolveVoiceoverAudioUrl(tenantId, hybridCtx);
+  const submitScriptBody = hybridCtx.isHybridMode
+    ? extractHybridARollScript(ready.scriptBody).aRollScript
+    : ready.scriptBody;
 
   const { providerJobId } = await adapter.submit({
-    scriptBody: ready.scriptBody,
+    scriptBody: submitScriptBody,
     title: run.campaignId,
     apiKey: ready.apiKey,
-    ...(ready.personaId
-      ? {
-          personaId: ready.personaId,
-          avatarId,
-          voiceId,
-          strictCustomAvatar,
-        }
-      : {}),
+    ...(audioUrl ? { audioUrl } : {}),
+    ...(personaParams ?? {}),
     aspectRatio: ready.aspectRatio ?? '9:16',
   });
   const recorded = await recordRenderSubmission(db, tenantId, runId, providerJobId);
@@ -320,13 +565,7 @@ async function checkRenderStep(
   return { done: false };
 }
 
-async function verifyAndStoreStep(
-  adapter: RenderAdapter,
-  tenantId: string,
-  runId: string,
-  mediaUrl: string,
-  durationSec: number | undefined,
-): Promise<{
+type StoredRenderSummary = {
   runId: string;
   state: string;
   artifactId: string | null;
@@ -335,10 +574,15 @@ async function verifyAndStoreStep(
   campaignId: string;
   settledCostCents: number;
   channelId: string | null;
-}> {
-  const db = await getD1();
-  if (!db) throw new Error('DB_UNAVAILABLE');
-  const bytes = await adapter.downloadBytes(mediaUrl);
+};
+
+async function persistVerifiedBytes(
+  db: D1Database,
+  tenantId: string,
+  runId: string,
+  bytes: Uint8Array,
+  durationSec: number | undefined,
+): Promise<StoredRenderSummary> {
   const saved = await storeVerifiedMedia(tenantId, runId, bytes);
   const recorded = await recordVerifiedArtifact(db, tenantId, runId, {
     id: `art_${runId}`,
@@ -362,6 +606,143 @@ async function verifyAndStoreStep(
     settledCostCents,
     channelId: recorded.value.channelId,
   };
+}
+
+async function verifyAndStoreStep(
+  adapter: RenderAdapter,
+  tenantId: string,
+  runId: string,
+  mediaUrl: string,
+  durationSec: number | undefined,
+): Promise<StoredRenderSummary> {
+  const db = await getD1();
+  if (!db) throw new Error('DB_UNAVAILABLE');
+  const bytes = await adapter.downloadBytes(mediaUrl);
+  return persistVerifiedBytes(db, tenantId, runId, bytes, durationSec);
+}
+
+type HybridComposeSubmitStepResult =
+  | { kind: 'completed'; outputVideoUrl: string }
+  | { kind: 'queued'; statusUrl: string; responseUrl: string }
+  | { kind: 'failed'; reason: string };
+
+async function stageARollAndSubmitFalComposeStep(
+  adapter: RenderAdapter,
+  tenantId: string,
+  runId: string,
+  arollMediaUrl: string,
+): Promise<HybridComposeSubmitStepResult> {
+  const db = await getD1();
+  if (!db) throw new Error('DB_UNAVAILABLE');
+  const run = await getExecutionRun(db, tenantId, runId);
+  if (!run) throw new Error('RUN_NOT_FOUND');
+
+  const hybridCtx = await resolveHybridContext(db, tenantId, run);
+  const prereq = await verifyHybridPrerequisites(tenantId, hybridCtx);
+  if (!prereq.ok) {
+    return { kind: 'failed', reason: `HYBRID_COMPOSER_PREREQUISITE_MISSING: ${prereq.message}` };
+  }
+
+  const arollBytes = await adapter.downloadBytes(arollMediaUrl);
+  const stagedARoll = await uploadRenderAssetToVideoBucket({
+    tenantId,
+    runId,
+    filename: 'aroll-hook.mp4',
+    bytes: arollBytes,
+    contentType: 'video/mp4',
+  });
+
+  const outcome = await submitFalComposeJob(
+    {
+      jobId: runId,
+      tenantId,
+      visualR2Key: stagedARoll.httpsUrl,
+      audioR2Key: hybridCtx.voiceoverR2Key ?? hybridCtx.voiceoverAudioUrl ?? undefined,
+      hybridTracks: {
+        arollHookR2Key: stagedARoll.httpsUrl,
+        brollScreenR2Key: prereq.brollScreenR2Key,
+      },
+    },
+    prereq.falApiKey,
+  );
+
+  if (outcome.kind === 'completed') {
+    return { kind: 'completed', outputVideoUrl: outcome.outputVideoUrl };
+  }
+  if (outcome.kind === 'queued') {
+    return { kind: 'queued', statusUrl: outcome.statusUrl, responseUrl: outcome.responseUrl };
+  }
+  return { kind: 'failed', reason: outcome.reason };
+}
+
+type FalPollStepOutcome =
+  | { kind: 'completed'; outputVideoUrl: string }
+  | { kind: 'failed'; reason: string }
+  | { kind: 'timeout' };
+
+async function checkFalComposeOnceStep(
+  tenantId: string,
+  runId: string,
+  statusUrl: string,
+  responseUrl: string,
+): Promise<
+  | { done: true; completed: true; outputVideoUrl: string }
+  | { done: true; failed: true; reason: string }
+  | { done: false; responseUrl: string }
+> {
+  const db = await getD1();
+  if (!db) throw new Error('DB_UNAVAILABLE');
+  const run = await getExecutionRun(db, tenantId, runId);
+  if (!run) throw new Error('RUN_NOT_FOUND');
+  const hybridCtx = await resolveHybridContext(db, tenantId, run);
+  const falApiKey = await resolveFalByokKey(hybridCtx.userId, tenantId);
+  if (!falApiKey) {
+    return { done: true, failed: true, reason: 'FAL_API_KEY_MISSING' };
+  }
+  const polled = await pollFalComposeStatusOnce(statusUrl, responseUrl, falApiKey);
+  if (polled.status === 'COMPLETED') {
+    return { done: true, completed: true, outputVideoUrl: polled.outputVideoUrl };
+  }
+  if (polled.status === 'FAILED') {
+    return { done: true, failed: true, reason: polled.error };
+  }
+  return { done: false, responseUrl: polled.responseUrl };
+}
+
+async function pollFalComposeLoop(
+  step: RenderStep,
+  tenantId: string,
+  runId: string,
+  statusUrl: string,
+  initialResponseUrl: string,
+): Promise<FalPollStepOutcome> {
+  let currentResponseUrl = initialResponseUrl;
+  for (let poll = 1; poll <= MAX_FAL_POLLS; poll += 1) {
+    await step.sleep(`await-fal-compose-${poll}`, FAL_POLL_SLEEP);
+    const checked = await step.run(`check-fal-compose-${poll}`, async () =>
+      checkFalComposeOnceStep(tenantId, runId, statusUrl, currentResponseUrl),
+    );
+    if (checked.done && 'completed' in checked) {
+      return { kind: 'completed', outputVideoUrl: checked.outputVideoUrl };
+    }
+    if (checked.done && 'failed' in checked) {
+      return { kind: 'failed', reason: checked.reason };
+    }
+    currentResponseUrl = checked.responseUrl;
+  }
+  return { kind: 'timeout' };
+}
+
+async function verifyAndStoreHybridStep(
+  tenantId: string,
+  runId: string,
+  composedVideoUrl: string,
+  durationSec: number | undefined,
+): Promise<StoredRenderSummary> {
+  const db = await getD1();
+  if (!db) throw new Error('DB_UNAVAILABLE');
+  const bytes = await downloadVerifiedFalBytes(composedVideoUrl);
+  return persistVerifiedBytes(db, tenantId, runId, bytes, durationSec);
 }
 
 interface RenderStep {
@@ -444,6 +825,62 @@ async function emitPublishRequestedIfSupported(
   }
 }
 
+type HybridComposeOutcome =
+  | { ok: true; stored: StoredRenderSummary }
+  | { ok: false; response: { status: 'FAILED'; reason: 'HYBRID_COMPOSE_FAILED' } | { status: 'BLOCKED'; reason: 'UNCERTAIN_OUTCOME' } };
+
+async function runHybridComposeAndStore(params: {
+  renderStep: RenderStep;
+  adapter: RenderAdapter;
+  tenantId: string;
+  runId: string;
+  arollMediaUrl: string;
+  durationSec: number | undefined;
+}): Promise<HybridComposeOutcome> {
+  const { renderStep, adapter, tenantId, runId, arollMediaUrl, durationSec } = params;
+  const composeSubmitted = await renderStep.run('stage-aroll-and-submit-fal-compose', async () =>
+    stageARollAndSubmitFalComposeStep(adapter, tenantId, runId, arollMediaUrl),
+  );
+  if (composeSubmitted.kind === 'failed') {
+    const db = await getD1();
+    if (db) await failRun(db, tenantId, runId, `HYBRID_COMPOSE_FAILED: ${composeSubmitted.reason}`);
+    return { ok: false, response: { status: 'FAILED', reason: 'HYBRID_COMPOSE_FAILED' } };
+  }
+
+  let composedVideoUrl: string;
+  if (composeSubmitted.kind === 'completed') {
+    composedVideoUrl = composeSubmitted.outputVideoUrl;
+  } else {
+    const falPolled = await pollFalComposeLoop(
+      renderStep,
+      tenantId,
+      runId,
+      composeSubmitted.statusUrl,
+      composeSubmitted.responseUrl,
+    );
+    if (falPolled.kind === 'failed') {
+      const db = await getD1();
+      if (db) await failRun(db, tenantId, runId, `HYBRID_COMPOSE_FAILED: ${falPolled.reason}`);
+      return { ok: false, response: { status: 'FAILED', reason: 'HYBRID_COMPOSE_FAILED' } };
+    }
+    if (falPolled.kind === 'timeout') {
+      const db = await getD1();
+      if (db) {
+        await transitionRun(db, tenantId, runId, 'render_queued', 'blocked', {
+          failureReason: 'UNCERTAIN_OUTCOME: fal.ai hybrid compose did not complete in time',
+        });
+      }
+      return { ok: false, response: { status: 'BLOCKED', reason: 'UNCERTAIN_OUTCOME' } };
+    }
+    composedVideoUrl = falPolled.outputVideoUrl;
+  }
+
+  const stored = await renderStep.run('verify-and-store-hybrid', async () =>
+    verifyAndStoreHybridStep(tenantId, runId, composedVideoUrl, durationSec),
+  );
+  return { ok: true, stored };
+}
+
 export function createExecutionRenderWorker(adapter: RenderAdapter = heyGenRenderAdapter) {
   return inngest.createFunction(
     { id: 'execution-render-worker', name: 'Execution Render Worker', retries: 3 },
@@ -483,9 +920,23 @@ export function createExecutionRenderWorker(adapter: RenderAdapter = heyGenRende
         return handleNonCompletedPoll(polled, tenantId, runId);
       }
 
-      const stored = await step.run('verify-and-store', async () =>
-        verifyAndStoreStep(adapter, tenantId, runId, polled.mediaUrl, polled.durationSec),
-      );
+      let stored: StoredRenderSummary;
+      if (verified.isHybridMode) {
+        const hybridResult = await runHybridComposeAndStore({
+          renderStep,
+          adapter,
+          tenantId,
+          runId,
+          arollMediaUrl: polled.mediaUrl,
+          durationSec: polled.durationSec,
+        });
+        if (!hybridResult.ok) return hybridResult.response;
+        stored = hybridResult.stored;
+      } else {
+        stored = await step.run('verify-and-store', async () =>
+          verifyAndStoreStep(adapter, tenantId, runId, polled.mediaUrl, polled.durationSec),
+        );
+      }
       const roiCostRecorded = await step.run('record-render-roi-cost', async () =>
         recordRenderRoiCost({
           tenantId,

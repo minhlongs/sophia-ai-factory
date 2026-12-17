@@ -53,6 +53,8 @@ export interface NicheVoiceoverDeps {
    *  store failure can be told apart from a genuinely absent key. */
   resolveByokKeyStatus?: (ownerId: string) => Promise<UserApiKeyLookupResult>;
   synthesize?: typeof generateVoiceover;
+  /** Optional R2 upload callback injected by forest/ orchestrators to persist MP3 bytes. */
+  uploadToR2?: (data: ArrayBuffer, mime: string, key: string) => Promise<string>;
 }
 
 const VOICE_PRESETS = {
@@ -175,7 +177,12 @@ export async function generateNicheCampaignVoiceover(
   try {
     const output: VoiceoverOutput = await synthesize(
       { text: narrationText, tier: 'PREMIUM', voiceId: selectedVoice, userId: tenantId || userId },
-      { resolveApiKey: async () => voiceKey.key, allowEnvFallback: false, allowMockFallback: false },
+      {
+        resolveApiKey: async () => voiceKey.key,
+        allowEnvFallback: false,
+        allowMockFallback: false,
+        ...(deps?.uploadToR2 ? { uploadToR2: deps.uploadToR2 } : {}),
+      },
     );
 
     const isMockOutput =

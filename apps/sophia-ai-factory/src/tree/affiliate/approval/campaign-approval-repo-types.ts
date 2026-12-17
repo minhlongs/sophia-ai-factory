@@ -5,7 +5,10 @@
  * @module tree/affiliate/approval/campaign-approval-repo-types
  */
 
+import type { SaasRenderMode } from '@/seed/finance/saas-payback-math';
+import type { ScriptProofCard } from '@/seed/inngest/events/pipeline-autonomous-events';
 import type { CampaignApprovalPayload } from '@/seed/security/approval-payload-hash';
+import type { ChannelIntentType } from '@/seed/strategy/mieu-toan-types';
 import type {
   ApprovalStatus,
   StoredCampaignApproval,
@@ -47,6 +50,22 @@ export interface ApprovalDispatchContext {
   personaId?: string;
   /** Target video aspect ratio (defaults to '9:16' in execution render worker). */
   aspectRatio?: '9:16' | '16:9' | '1:1';
+  /** Render mode selected at Phase 1 dispatch (e.g. 'TIER_1_5_HYBRID_20_80'). */
+  renderMode?: SaasRenderMode;
+  /** 90-day payback commission in USD computed from recurring SaaS offer terms. */
+  payback90dCommissionUsd?: number;
+  /** Estimated BYOK video render cost in USD for Miếu Toán ROI evaluation. */
+  estimatedVideoCostUsd?: number;
+  /** Channel intent classification for Miếu Toán & Hư Thực routing. */
+  channelIntent?: ChannelIntentType;
+  /**
+   * Exact winning hook string locked during Phase 1 synthesis, or `null` when none
+   * was selected. Reused in Phase 2 so `approvalPayloadHash` remains deterministic
+   * even if `persona_hook_vault` mutates before CEO approval.
+   */
+  lockedWinningHook?: string | null;
+  /** Compact SaaS Proof Card extracted during Phase 1 for deterministic Phase 2 synthesis. */
+  proofCard?: ScriptProofCard | null;
 }
 
 export interface CreateCampaignApprovalInput {

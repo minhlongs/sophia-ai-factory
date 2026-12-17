@@ -157,8 +157,58 @@ describe('createHeyGenVideo', () => {
       'HeyGen createVideo 429:',
     );
     expect(getState('heygen', ref).failureCount).toBe(2);
-
     reset('heygen', ref);
+  });
+
+  it('sends audio-driven lip-sync payload (audio_url + voice.type=audio, omits voice_id) when audioUrl is provided', async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      expect(url).toBe(`${HEYGEN_API_URL}/videos`);
+      const parsed = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      expect(parsed.audio_url).toBe('https://aff.mekongmind.com/api/media/render-asset?token=abc');
+      expect(parsed.voice).toEqual({
+        type: 'audio',
+        audio_url: 'https://aff.mekongmind.com/api/media/render-asset?token=abc',
+      });
+      expect(parsed.voice_id).toBeUndefined();
+      return Response.json({ data: { video_id: 'vid_audio_lipsync_1' } });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await createHeyGenVideo({
+      script: 'Hook narration',
+      apiKey: 'key-audio-ok',
+      userId: 'u-audio-ok',
+      audioUrl: 'https://aff.mekongmind.com/api/media/render-asset?token=abc',
+      voiceId: 'should-not-be-sent',
+    });
+
+    expect(result).toEqual({ videoId: 'vid_audio_lipsync_1' });
+    reset('heygen', resolveHeyGenBreakerRef('u-audio-ok', 'key-audio-ok'));
+  });
+
+  it('rejects data: URIs and non-https audioUrl fail-closed before calling HeyGen', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      createHeyGenVideo({
+        script: 'Hook',
+        apiKey: 'key-audio-bad',
+        userId: 'u-audio-bad',
+        audioUrl: 'data:audio/mpeg;base64,SUQz',
+      }),
+    ).rejects.toThrow('HEYGEN_AUDIO_URL_INVALID');
+
+    await expect(
+      createHeyGenVideo({
+        script: 'Hook',
+        apiKey: 'key-audio-bad',
+        userId: 'u-audio-bad',
+        audioUrl: 'http://cdn.example.com/voice.mp3',
+      }),
+    ).rejects.toThrow('HEYGEN_AUDIO_URL_INVALID');
+
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

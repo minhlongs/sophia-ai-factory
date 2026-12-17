@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { composeServerlessVideo } from '../serverless-ffmpeg-composer';
+import { composeServerlessVideo, submitFalComposeJob } from '../serverless-ffmpeg-composer';
 import { muxVideoAudio } from '../../muxer/ffmpeg-muxer-service';
 import { streamUrlToR2 } from '@/land/video/storage/video-storage-service';
 
@@ -197,5 +197,63 @@ describe('composeServerlessVideo (F10) & streamUrlToR2 (F04-gen) & muxVideoAudio
         'fal-key',
       ),
     ).rejects.toThrow('Cannot resolve public HTTPS URL');
+  });
+
+  it('submitFalComposeJob resolves tenant-scoped R2 keys via HMAC-signed render-asset URLs when R2_PUBLIC_BASE_URL is unset', async () => {
+    const prevSecret = process.env.VIDEO_DOWNLOAD_SIGNING_SECRET;
+    const prevOrigin = process.env.NEXT_PUBLIC_APP_URL;
+    const prevBase = process.env.R2_PUBLIC_BASE_URL;
+    const prevHost = process.env.R2_PUBLIC_HOSTNAME;
+    delete process.env.R2_PUBLIC_BASE_URL;
+    delete process.env.R2_PUBLIC_HOSTNAME;
+    process.env.VIDEO_DOWNLOAD_SIGNING_SECRET = 'fal-compose-signing-secret-1234';
+    process.env.NEXT_PUBLIC_APP_URL = 'https://aff.mekongmind.com';
+    mocks.getVideoBucket.mockResolvedValue({ bucket: { put: putMock }, publicBaseUrl: null });
+
+    let capturedBody: Record<string, unknown> | null = null;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        capturedBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return new Response(
+          JSON.stringify({
+            status_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/req_signed/status',
+            response_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/req_signed',
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    try {
+      const res = await submitFalComposeJob(
+        {
+          jobId: 'run_signed',
+          tenantId: 'ws_1',
+          visualR2Key: 'tenants/ws_1/videos/run_signed/aroll-hook.mp4',
+          audioR2Key: 'tenants/ws_1/videos/run_signed/voiceover.mp3',
+          hybridTracks: {
+            arollHookR2Key: 'tenants/ws_1/videos/run_signed/aroll-hook.mp4',
+            brollScreenR2Key: 'https://assets.example.com/broll/saas-ui.mp4',
+          },
+        },
+        'fal-byok-key',
+      );
+      expect(res.kind).toBe('queued');
+      const tracks = (capturedBody as unknown as { tracks?: Array<{ id: string; url: string }> })?.tracks ?? [];
+      const aroll = tracks.find((t) => t.id === 'aroll_hook');
+      const voiceover = tracks.find((t) => t.id === 'voiceover');
+      const broll = tracks.find((t) => t.id === 'broll_screen');
+      expect(aroll?.url).toMatch(/^https:\/\/aff\.mekongmind\.com\/api\/media\/render-asset\?token=/);
+      expect(voiceover?.url).toMatch(/^https:\/\/aff\.mekongmind\.com\/api\/media\/render-asset\?token=/);
+      expect(broll?.url).toBe('https://assets.example.com/broll/saas-ui.mp4');
+    } finally {
+      if (prevSecret === undefined) delete process.env.VIDEO_DOWNLOAD_SIGNING_SECRET;
+      else process.env.VIDEO_DOWNLOAD_SIGNING_SECRET = prevSecret;
+      if (prevOrigin === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
+      else process.env.NEXT_PUBLIC_APP_URL = prevOrigin;
+      if (prevBase !== undefined) process.env.R2_PUBLIC_BASE_URL = prevBase;
+      if (prevHost !== undefined) process.env.R2_PUBLIC_HOSTNAME = prevHost;
+    }
   });
 });

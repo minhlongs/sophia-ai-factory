@@ -10,8 +10,12 @@
  */
 
 import { getD1 } from '@/seed/db/client';
-import type { SaasRenderMode } from '@/seed/finance/saas-payback-math';
+import {
+  RENDER_MODE_ESTIMATED_COST_USD,
+  type SaasRenderMode,
+} from '@/seed/finance/saas-payback-math';
 import { inngest } from '@/seed/inngest/client';
+import type { ScriptProofCard } from '@/seed/inngest/events/pipeline-autonomous-events';
 import { computeApprovalPayloadHash } from '@/seed/security/approval-payload-hash';
 import {
   type ChannelIntentType,
@@ -47,6 +51,8 @@ import {
   generateSceneVisualAssets,
   synthesizeNicheScript,
 } from '@/tree/video/render';
+// eslint-disable-next-line no-restricted-imports -- forest→land orchestration: R2 voiceover render asset upload
+import { uploadRenderAssetToVideoBucket } from '@/land/video/storage/r2-render-asset-url';
 import {
   buildApprovalPayload,
   persistCeoApprovalDraftStep,
@@ -455,9 +461,16 @@ function buildTierScopedDispatchData(
     data.renderMode === 'TIER_1_5_HYBRID_20_80' || recommendedTier === 'TIER_1_5_HYBRID_20_80';
   if (!isHybridTier) return data;
   const hybridCapCents = Math.round(TIER_1_5_HYBRID_MAX_COST_USD * 100);
+  const estimatedCents =
+    typeof data.estimatedVideoCostUsd === 'number' &&
+    Number.isFinite(data.estimatedVideoCostUsd) &&
+    data.estimatedVideoCostUsd >= 0
+      ? Math.round(data.estimatedVideoCostUsd * 100)
+      : Math.round(RENDER_MODE_ESTIMATED_COST_USD.TIER_1_5_HYBRID_20_80 * 100);
+  const hybridTargetCents = Math.min(estimatedCents, hybridCapCents);
   return {
     ...data,
-    maxRenderCostCents: Math.min(data.maxRenderCostCents ?? hybridCapCents, hybridCapCents),
+    maxRenderCostCents: Math.min(data.maxRenderCostCents ?? hybridTargetCents, hybridTargetCents),
   };
 }
 
@@ -522,12 +535,14 @@ function buildScriptOptionsForDispatch(
   persona: Awaited<ReturnType<typeof loadPersonaProfileBestEffort>>,
   hookDirective: Awaited<ReturnType<typeof selectPersonaHookBestEffort>>,
   renderMode: SaasRenderMode | undefined,
+  proofCard?: ScriptProofCard | null,
 ) {
   return {
     ...(persona
       ? { persona: { displayName: persona.displayName, contrarianThesis: persona.contrarianThesis } }
       : {}),
     ...(hookDirective?.winningHook ? { winningHook: hookDirective.winningHook } : {}),
+    ...(proofCard ? { proofCard } : {}),
     hybridFormat: renderMode === 'TIER_1_5_HYBRID_20_80' || Boolean(persona),
   };
 }
@@ -599,6 +614,165 @@ function buildFinalRunResult(params: {
   };
 }
 
+async function generateVoiceoverWithR2Upload(params: {
+  planId: string;
+  userId: string;
+  tenantId: string;
+  runId: string;
+  narrationText: string;
+  locale: 'en' | 'vi';
+  niche: string;
+  voiceId?: string;
+}) {
+  let uploadedR2Key: string | null = null;
+  const result = await generateNicheCampaignVoiceover(
+    {
+      planId: params.planId,
+      userId: params.userId,
+      tenantId: params.tenantId,
+      narrationText: params.narrationText,
+      locale: params.locale,
+      niche: params.niche,
+      ...(params.voiceId ? { voiceId: params.voiceId } : {}),
+    },
+    params.tenantId && params.runId
+      ? {
+          uploadToR2: async (audioBytes, mime) => {
+            const uploaded = await uploadRenderAssetToVideoBucket({
+              tenantId: params.tenantId,
+              runId: params.runId,
+              filename: 'voiceover.mp3',
+              bytes: audioBytes,
+              contentType: mime || 'audio/mpeg',
+            });
+            uploadedR2Key = uploaded.r2Key;
+            return uploaded.httpsUrl;
+          },
+        }
+      : undefined,
+  );
+  return { ...result, r2Key: uploadedR2Key };
+}
+
+async function persistVoiceoverAndRenderModeOnRun(params: {
+  tenantId: string;
+  runId: string;
+  r2Key: string | null;
+  audioUrl?: string;
+  renderMode: SaasRenderMode | null;
+}): Promise<void> {
+  if (!params.runId || !params.tenantId) return;
+  const db = await getD1();
+  if (!db) return;
+  const safeAudioUrl =
+    params.audioUrl && params.audioUrl.startsWith('https://') ? params.audioUrl : null;
+  try {
+    await db
+      .prepare(
+        `UPDATE affiliate_execution_runs
+         SET voiceover_r2_key = COALESCE(?, voiceover_r2_key),
+             voiceover_audio_url = COALESCE(?, voiceover_audio_url),
+             render_mode = COALESCE(?, render_mode),
+             updated_at = unixepoch()
+         WHERE id = ? AND tenant_id = ?`,
+      )
+      .bind(params.r2Key, safeAudioUrl, params.renderMode, params.runId, params.tenantId)
+      .run();
+  } catch (err) {
+    logger.warn('nicheVideoDispatcher: failed to persist voiceover/render_mode columns', {
+      runId: params.runId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
+interface DispatcherStepRunner {
+  run: <T>(id: string, fn: () => Promise<T>) => Promise<T>;
+}
+
+async function runPreRenderStrategyGates(params: {
+  step: DispatcherStepRunner;
+  data: NicheVideoMieuToanDispatchData;
+  tenantId: string;
+  stableCampaignId: string;
+  plan: NicheVideoCampaignPlan;
+  script: ReturnType<typeof synthesizeNicheScript>;
+}) {
+  const { step, data, tenantId, stableCampaignId, plan, script } = params;
+  const mieuToanBlock = await step.run('evaluate-mieu-toan-roi-gate', async () =>
+    evaluateFailClosedMieuToanGate(data),
+  );
+  if (mieuToanBlock) {
+    return {
+      ok: false as const,
+      response: {
+        status: 'BLOCKED' as const, state: 'blocked' as const,
+        reason: mieuToanBlock.reason,
+        detail: mieuToanBlock.evaluation.summaryEn,
+        mieuToan: mieuToanBlock.evaluation, plan, script, mediaReady: false,
+      },
+    };
+  }
+
+  const stopLossBlock = await step.run('evaluate-cuu-bien-stop-loss', async () =>
+    evaluateCuuBienStopLossForCampaign({
+      tenantId,
+      userId: data.userId,
+      campaignId: stableCampaignId,
+      commissionUsd: data.payback90dCommissionUsd ?? data.commissionUsd ?? data.estimatedCommissionUsd,
+    }),
+  );
+  if (stopLossBlock?.shouldPause) {
+    return {
+      ok: false as const,
+      response: {
+        status: 'BLOCKED' as const, state: 'blocked' as const,
+        reason: stopLossBlock.status,
+        detail: stopLossBlock.reason,
+        stopLoss: stopLossBlock, plan, script, mediaReady: false,
+      },
+    };
+  }
+
+  const capitalDecision = await step.run('evaluate-capital-ladder', async () =>
+    evaluateCapitalLadderForCampaign(data, tenantId, stableCampaignId),
+  );
+  if (!capitalDecision.canProduce) {
+    return {
+      ok: false as const,
+      response: {
+        status: 'BLOCKED' as const, state: 'blocked' as const,
+        reason: capitalDecision.reason,
+        detail: `Capital Ladder blocked production (${capitalDecision.recommendedTier})`,
+        plan, script, mediaReady: false,
+      },
+    };
+  }
+
+  return { ok: true as const, capitalDecision };
+}
+
+async function resolveHookDirectiveForDispatch(params: {
+  data: NicheVideoDispatchData;
+  tenantId: string;
+  personaId?: string;
+  stableCampaignId: string;
+}) {
+  const { data, tenantId, personaId, stableCampaignId } = params;
+  // Phase 2 (approved continuation) or explicit Phase 1 lock: reuse the locked
+  // hook without re-querying persona_hook_vault so approvalPayloadHash never drifts.
+  if (data.approvalId || data.lockedWinningHook !== undefined) {
+    return data.lockedWinningHook
+      ? {
+          mode: 'winning' as const,
+          winningHook: data.lockedWinningHook,
+          existingPatterns: [] as readonly string[],
+        }
+      : null;
+  }
+  return selectPersonaHookBestEffort(tenantId, personaId, stableCampaignId);
+}
+
 export const nicheVideoDispatcher = inngest.createFunction(
   { id: 'niche-video-dispatcher', name: 'Niche Video Campaign Dispatcher', retries: 2 },
   { event: 'niche.video.campaign.requested' },
@@ -646,18 +820,29 @@ export const nicheVideoDispatcher = inngest.createFunction(
     );
 
     const hookDirective = await step.run('select-persona-hook', async () =>
-      selectPersonaHookBestEffort(tenantId, persona?.id ?? data.personaId, stableCampaignId),
+      resolveHookDirectiveForDispatch({ data, tenantId, personaId: persona?.id ?? data.personaId, stableCampaignId }),
     );
 
     const script = await step.run('synthesize-script', async () =>
-      synthesizeNicheScript(plan, data.locale, buildScriptOptionsForDispatch(persona, hookDirective, data.renderMode)),
+      synthesizeNicheScript(
+        plan,
+        data.locale,
+        buildScriptOptionsForDispatch(persona, hookDirective, data.renderMode, data.proofCard),
+      ),
     );
     const approvalPayload = buildApprovalPayload(data, plan, script.fullNarration);
     const currentHash = await computeApprovalPayloadHash(approvalPayload);
 
     if (requiresCeoApprovalGate(data, plan)) {
+      const draftData: NicheVideoDispatchData = {
+        ...data,
+        lockedWinningHook:
+          data.lockedWinningHook !== undefined
+            ? data.lockedWinningHook
+            : (hookDirective?.winningHook ?? null),
+      };
       await step.run('persist-ceo-approval-row', async () =>
-        persistCeoApprovalDraftStep({ data, tenantId, stableCampaignId, approvalPayload }),
+        persistCeoApprovalDraftStep({ data: draftData, tenantId, stableCampaignId, approvalPayload }),
       );
       return {
         status: 'DRAFT_PENDING_CEO_APPROVAL' as const, state: 'approval_pending' as const,
@@ -676,46 +861,20 @@ export const nicheVideoDispatcher = inngest.createFunction(
       };
     }
 
-    const mieuToanBlock = await step.run('evaluate-mieu-toan-roi-gate', async () =>
-      evaluateFailClosedMieuToanGate(data),
-    );
-    if (mieuToanBlock) {
-      return {
-        status: 'BLOCKED' as const, state: 'blocked' as const,
-        reason: mieuToanBlock.reason,
-        detail: mieuToanBlock.evaluation.summaryEn,
-        mieuToan: mieuToanBlock.evaluation, plan, script, mediaReady: false,
-      };
+    const strategyGate = await runPreRenderStrategyGates({
+      step: {
+        run: <T>(id: string, fn: () => Promise<T>): Promise<T> => step.run(id, fn) as Promise<T>,
+      },
+      data,
+      tenantId,
+      stableCampaignId,
+      plan,
+      script,
+    });
+    if (!strategyGate.ok) {
+      return strategyGate.response;
     }
-
-    const stopLossBlock = await step.run('evaluate-cuu-bien-stop-loss', async () =>
-      evaluateCuuBienStopLossForCampaign({
-        tenantId,
-        userId: data.userId,
-        campaignId: stableCampaignId,
-        commissionUsd: data.payback90dCommissionUsd ?? data.commissionUsd,
-      }),
-    );
-    if (stopLossBlock?.shouldPause) {
-      return {
-        status: 'BLOCKED' as const, state: 'blocked' as const,
-        reason: stopLossBlock.status,
-        detail: stopLossBlock.reason,
-        stopLoss: stopLossBlock, plan, script, mediaReady: false,
-      };
-    }
-
-    const capitalDecision = await step.run('evaluate-capital-ladder', async () =>
-      evaluateCapitalLadderForCampaign(data, tenantId, stableCampaignId),
-    );
-    if (!capitalDecision.canProduce) {
-      return {
-        status: 'BLOCKED' as const, state: 'blocked' as const,
-        reason: capitalDecision.reason,
-        detail: `Capital Ladder blocked production (${capitalDecision.recommendedTier})`,
-        plan, script, mediaReady: false,
-      };
-    }
+    const { capitalDecision } = strategyGate;
 
     const effectiveRenderTier: VideoRenderTier =
       data.renderTier === 'TIER_1_FREE' ? 'TIER_1_FREE' : 'TIER_2_HEYGEN';
@@ -762,9 +921,14 @@ export const nicheVideoDispatcher = inngest.createFunction(
     }
 
     const voiceover = await step.run('generate-voiceover', async () =>
-      generateNicheCampaignVoiceover({
-        planId: plan.planId, userId: data.userId, tenantId,
-        narrationText: script.fullNarration, locale: data.locale, niche: data.niche,
+      generateVoiceoverWithR2Upload({
+        planId: plan.planId,
+        userId: data.userId,
+        tenantId,
+        runId: run.id,
+        narrationText: script.fullNarration,
+        locale: data.locale ?? 'en',
+        niche: data.niche,
         ...(persona?.elevenlabsVoiceId ? { voiceId: persona.elevenlabsVoiceId } : {}),
       }),
     );
@@ -783,6 +947,13 @@ export const nicheVideoDispatcher = inngest.createFunction(
         runId: run.id, plan, script,
       });
     }
+
+    await step.run('persist-voiceover-and-render-mode', async () =>
+      persistVoiceoverAndRenderModeOnRun({
+        tenantId, runId: run.id, r2Key: voiceover.r2Key ?? null,
+        audioUrl: voiceover.audioUrl, renderMode: tierScopedData.renderMode ?? data.renderMode ?? null,
+      }),
+    );
 
     const manifest = await step.run('assemble-render-manifest', async () => {
       const visualResult = generateSceneVisualAssets(plan.planId, script.scenes);
