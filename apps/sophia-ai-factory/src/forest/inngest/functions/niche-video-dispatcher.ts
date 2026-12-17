@@ -32,6 +32,7 @@ import {
 } from '@/tree/strategy/cuu-bien-stop-loss';
 import { routeChannelStrategy } from '@/tree/strategy/hu-thuc-channel-router';
 import { evaluateMieuToan } from '@/tree/strategy/mieu-toan-evaluator';
+import { loadPersonaProfileById } from '@/tree/video/persona/persona-reader';
 import {
   createNicheVideoCampaignPlan,
   type NicheVideoCampaignPlan,
@@ -443,6 +444,63 @@ function buildTierScopedDispatchData(
   };
 }
 
+async function loadPersonaProfileBestEffort(
+  tenantId: string,
+  personaId?: string,
+) {
+  if (!tenantId || !personaId) return null;
+  try {
+    const db = await getD1();
+    if (!db) return null;
+    return await loadPersonaProfileById(db, tenantId, personaId);
+  } catch {
+    return null;
+  }
+}
+
+function buildStageSummaryForPlan(
+  data: NicheVideoMieuToanDispatchData,
+  plan: NicheVideoCampaignPlan,
+) {
+  const targetStrategy =
+    data.channelIntent === 'FEED_COLD_FYP' ? 'FEED_COLD_FYP' : 'SEARCH_HIGH_INTENT';
+  const channelDecision = routeChannelStrategy({
+    targetStrategy,
+    commissionUsd: data.commissionUsd ?? 0,
+    payback90dCommissionUsd: data.payback90dCommissionUsd,
+    productName: data.productName,
+  });
+  return {
+    planId: plan.planId,
+    blueprintId: plan.blueprint.id,
+    scenesCount: plan.storyboard.scenes.length,
+    durationMs: plan.storyboard.totalDurationMs,
+    trackedUrl: plan.trackedUrl,
+    isAllowed: plan.compliance.isAllowed,
+    jurisdiction: plan.compliance.jurisdiction,
+    recommendedChannelStrategy: channelDecision.recommendedStrategy,
+    ...(channelDecision.searchIntentTitleTemplates.length > 0
+      ? { searchIntentTitleTemplates: channelDecision.searchIntentTitleTemplates }
+      : {}),
+  };
+}
+
+function buildMissingPersonaVoiceResponse(
+  displayName: string,
+  plan: NicheVideoCampaignPlan,
+  script: ReturnType<typeof synthesizeNicheScript>,
+) {
+  return {
+    status: 'BLOCKED' as const,
+    state: 'blocked' as const,
+    reason: 'PERSONA_VOICE_CLONE_REQUIRED',
+    detail: `Production persona "${displayName}" requires a configured ElevenLabs voice clone ID`,
+    plan,
+    script,
+    mediaReady: false,
+  };
+}
+
 function buildFinalRunResult(params: {
   run: { id: string; state: string; artifactId?: string | null };
   summary: {
@@ -520,32 +578,19 @@ export const nicheVideoDispatcher = inngest.createFunction(
     const plan = campaignPlanResult.plan as NicheVideoCampaignPlan;
     const stableCampaignId = resolveStableCampaignId(data, tenantId, plan.planId);
 
-    const stageSummary = await step.run('stage-video-artifacts', async () => {
-      const targetStrategy =
-        data.channelIntent === 'FEED_COLD_FYP' ? 'FEED_COLD_FYP' : 'SEARCH_HIGH_INTENT';
-      const channelDecision = routeChannelStrategy({
-        targetStrategy,
-        commissionUsd: data.commissionUsd ?? 0,
-        payback90dCommissionUsd: data.payback90dCommissionUsd,
-        productName: data.productName,
-      });
-      return {
-        planId: plan.planId,
-        blueprintId: plan.blueprint.id,
-        scenesCount: plan.storyboard.scenes.length,
-        durationMs: plan.storyboard.totalDurationMs,
-        trackedUrl: plan.trackedUrl,
-        isAllowed: plan.compliance.isAllowed,
-        jurisdiction: plan.compliance.jurisdiction,
-        recommendedChannelStrategy: channelDecision.recommendedStrategy,
-        ...(channelDecision.searchIntentTitleTemplates.length > 0
-          ? { searchIntentTitleTemplates: channelDecision.searchIntentTitleTemplates }
-          : {}),
-      };
-    });
+    const stageSummary = await step.run('stage-video-artifacts', async () =>
+      buildStageSummaryForPlan(data, plan),
+    );
+
+    const persona = await step.run('load-persona-profile', async () =>
+      loadPersonaProfileBestEffort(tenantId, data.personaId),
+    );
 
     const script = await step.run('synthesize-script', async () =>
-      synthesizeNicheScript(plan, data.locale),
+      synthesizeNicheScript(plan, data.locale, {
+        ...(persona ? { persona: { displayName: persona.displayName, contrarianThesis: persona.contrarianThesis } } : {}),
+        hybridFormat: data.renderMode === 'TIER_1_5_HYBRID_20_80' || Boolean(persona),
+      }),
     );
     const approvalPayload = buildApprovalPayload(data, plan, script.fullNarration);
     const currentHash = await computeApprovalPayloadHash(approvalPayload);
@@ -645,10 +690,22 @@ export const nicheVideoDispatcher = inngest.createFunction(
       return buildFinalRunResult({ run, summary: stageSummary, plan, script, alreadyAdvanced: true });
     }
 
+    if (persona?.productionMode === true && !persona.elevenlabsVoiceId?.trim()) {
+      await step.run('release-missing-persona-voice-run', async () =>
+        run.id && tenantId
+          ? releaseFailedVoiceoverRunStep({
+              tenantId, runId: run.id, uncertainTts: false, voiceoverError: 'PERSONA_VOICE_CLONE_REQUIRED',
+            })
+          : undefined,
+      );
+      return buildMissingPersonaVoiceResponse(persona.displayName, plan, script);
+    }
+
     const voiceover = await step.run('generate-voiceover', async () =>
       generateNicheCampaignVoiceover({
         planId: plan.planId, userId: data.userId, tenantId,
         narrationText: script.fullNarration, locale: data.locale, niche: data.niche,
+        ...(persona?.elevenlabsVoiceId ? { voiceId: persona.elevenlabsVoiceId } : {}),
       }),
     );
 

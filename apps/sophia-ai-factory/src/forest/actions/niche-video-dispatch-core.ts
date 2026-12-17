@@ -34,6 +34,11 @@ import {
 import { verifyOfferEligibility } from '@/tree/affiliate/offers/offer-eligibility';
 import { upsertWorkspaceVerifiedOffer } from '@/tree/affiliate/offers/workspace-offer-upsert';
 import { buildNetworkTrackedUrl } from '@/tree/affiliates/subid-tracker';
+import { loadPersonaProfileById } from '@/tree/video/persona/persona-reader';
+import {
+  assertPersonaOfferFit,
+  findAnchorStackMatch,
+} from '@/tree/video/persona/persona-offer-fit';
 import {
   createNicheVideoCampaignPlan,
   type CreateNicheVideoCampaignInput,
@@ -336,6 +341,57 @@ function buildNicheDispatchEventData(params: {
   };
 }
 
+async function resolvePersonaFitAndHydrate(params: {
+  db: D1Database | null;
+  tenantId: string;
+  input: ValidatedNicheVideoActionInput;
+  planInput: CreateNicheVideoCampaignInput;
+}): Promise<
+  | {
+      ok: true;
+      input: ValidatedNicheVideoActionInput;
+      planInput: CreateNicheVideoCampaignInput;
+      persona: Awaited<ReturnType<typeof loadPersonaProfileById>>;
+    }
+  | { ok: false; response: NicheVideoActionResponse<never> }
+> {
+  const { db, tenantId, input, planInput } = params;
+  if (!db || !input.personaId) {
+    return { ok: true, input, planInput, persona: null };
+  }
+  const persona = await loadPersonaProfileById(db, tenantId, input.personaId).catch(() => null);
+  if (!persona) {
+    return { ok: true, input, planInput, persona: null };
+  }
+  const fit = assertPersonaOfferFit(persona, planInput.niche);
+  if (!fit.ok) {
+    return {
+      ok: false,
+      response: { success: false, code: fit.code, error: fit.reason },
+    };
+  }
+  const anchor = findAnchorStackMatch(persona, {
+    offerId: input.offerId,
+    productName: planInput.productName,
+    productUrl: planInput.productUrl,
+  });
+  if (!anchor) {
+    return { ok: true, input, planInput, persona };
+  }
+  const hydratedInput: ValidatedNicheVideoActionInput = {
+    ...input,
+    commissionTerms:
+      input.commissionTerms ??
+      (anchor.recurringPct ? `${anchor.recurringPct}% recurring 12 months` : undefined),
+    networkId: input.networkId ?? anchor.network,
+  };
+  const hydratedPlanInput: CreateNicheVideoCampaignInput = {
+    ...planInput,
+    vanityCoupon: planInput.vanityCoupon ?? anchor.vanityCoupon,
+  };
+  return { ok: true, input: hydratedInput, planInput: hydratedPlanInput, persona };
+}
+
 export async function dispatchNicheVideoCampaignCore(
   rawInput: CreateNicheVideoCampaignActionInput,
   opts?: { requestOrigin?: string },
@@ -348,18 +404,30 @@ export async function dispatchNicheVideoCampaignCore(
 
     const built = validateAndBuildNichePlan(rawInput);
     if (!built.ok) return built.response;
-    const { input } = built;
 
-    const ctx = await resolveDispatchContext(user.id, built.planInput.niche, input.maxRenderCostCents);
+    const ctx = await resolveDispatchContext(
+      user.id,
+      built.planInput.niche,
+      built.input.maxRenderCostCents,
+    );
     if (!ctx.ok) return ctx.response;
     const { db, tenantId } = ctx;
+
+    const personaFit = await resolvePersonaFitAndHydrate({
+      db,
+      tenantId,
+      input: built.input,
+      planInput: built.planInput,
+    });
+    if (!personaFit.ok) return personaFit.response;
+    const { input } = personaFit;
 
     const { resolvedOfferId, termsVerified, commissionUsd, payback90dCommissionUsd } =
       await resolveOfferForDispatch(
         db,
         tenantId,
         input,
-        built.planInput,
+        personaFit.planInput,
       );
     const effectiveCampaignId = input.campaignId ?? built.plan.planId;
 
@@ -371,7 +439,7 @@ export async function dispatchNicheVideoCampaignCore(
       userId: user.id,
       campaignId: effectiveCampaignId,
       requestOrigin: opts?.requestOrigin,
-      planInput: built.planInput,
+      planInput: personaFit.planInput,
       plan: built.plan,
     });
 
@@ -394,6 +462,17 @@ export async function dispatchNicheVideoCampaignCore(
       input,
       planInput,
       plan,
+      scriptOptions: {
+        ...(personaFit.persona
+          ? {
+              persona: {
+                displayName: personaFit.persona.displayName,
+                contrarianThesis: personaFit.persona.contrarianThesis,
+              },
+            }
+          : {}),
+        hybridFormat: renderMode === 'TIER_1_5_HYBRID_20_80' || Boolean(personaFit.persona),
+      },
     });
 
     await inngest.send({
