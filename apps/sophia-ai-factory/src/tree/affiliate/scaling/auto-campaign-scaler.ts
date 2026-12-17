@@ -9,6 +9,10 @@
  */
 
 export const SCALE_BREAK_EVEN_EPC_MULTIPLIER = 1.5;
+export const DEFAULT_SAAS_TRIAL_WINDOW_DAYS = 14;
+export const TRIAL_WINDOW_GRACE_DAYS = 2;
+export const TRIAL_BAKING_MIN_CLICKS = 15;
+export const EARLY_HOOK_DEATH_MIN_IMPRESSIONS = 500;
 
 export interface CampaignPerformanceMetrics {
   campaignId: string;
@@ -29,9 +33,17 @@ export interface CampaignPerformanceMetrics {
   observedWindowHours?: number;
   /** Explicit workspace permission to increase spend. */
   scalingPermissionGranted?: boolean;
+  /** SaaS Free Trial window in days (0 | 7 | 14 | 30). Defaults to 14 for saas_global, 0 otherwise. */
+  trialWindowDays?: number;
+  /** Pending trial signups / unapproved conversions inside the trial window. */
+  pendingTrialsCount?: number;
 }
 
-export type ScalingAction = 'SCALE_AGGRESSIVE' | 'MAINTAIN_STEADY' | 'KILL_PRUNE';
+export type ScalingAction =
+  | 'SCALE_AGGRESSIVE'
+  | 'MAINTAIN_STEADY'
+  | 'HOLD_TRIAL_BAKING'
+  | 'KILL_PRUNE';
 
 export interface ScalingDecision {
   campaignId: string;
@@ -99,6 +111,66 @@ function buildHoldReason(
   return 'Chưa đủ điều kiện chín/phép tăng chi tiêu — duy trì nhịp độ hiện tại.';
 }
 
+function resolveEffectiveTrialDays(
+  metrics: CampaignPerformanceMetrics,
+): number {
+  if (
+    typeof metrics.trialWindowDays === 'number' &&
+    Number.isFinite(metrics.trialWindowDays) &&
+    metrics.trialWindowDays >= 0
+  ) {
+    return metrics.trialWindowDays;
+  }
+  return metrics.niche === 'saas_global' ? DEFAULT_SAAS_TRIAL_WINDOW_DAYS : 0;
+}
+
+function resolvePendingTrials(metrics: CampaignPerformanceMetrics): number {
+  return typeof metrics.pendingTrialsCount === 'number' &&
+    Number.isFinite(metrics.pendingTrialsCount) &&
+    metrics.pendingTrialsCount > 0
+    ? Math.floor(metrics.pendingTrialsCount)
+    : 0;
+}
+
+function evaluateTrialWindowDecision(
+  metrics: CampaignPerformanceMetrics,
+  ctr: number,
+  base: Omit<ScalingDecision, 'recommendedDailyVideos' | 'action' | 'reason'>,
+): ScalingDecision | null {
+  if (metrics.conversions !== 0) return null;
+  const effectiveTrialDays = resolveEffectiveTrialDays(metrics);
+  if (effectiveTrialDays <= 0) return null;
+  const observedHours = metrics.observedWindowHours;
+  if (typeof observedHours !== 'number' || !Number.isFinite(observedHours)) return null;
+
+  const trialBakingCutoffHours = (effectiveTrialDays + TRIAL_WINDOW_GRACE_DAYS) * 24;
+  if (observedHours >= trialBakingCutoffHours) return null;
+
+  const pendingTrials = resolvePendingTrials(metrics);
+  if (metrics.impressions >= EARLY_HOOK_DEATH_MIN_IMPRESSIONS && ctr < 0.8 && pendingTrials === 0) {
+    return {
+      ...base,
+      recommendedDailyVideos: 0,
+      action: 'KILL_PRUNE',
+      reason: 'Hook/phân phối chết sớm trong cửa sổ trial (CTR < 0.8%, >= 500 impressions).',
+    };
+  }
+  if (metrics.clicks >= TRIAL_BAKING_MIN_CLICKS || pendingTrials >= 1) {
+    return {
+      ...base,
+      recommendedDailyVideos: 1,
+      action: 'HOLD_TRIAL_BAKING',
+      reason: `Đang trong cửa sổ Free Trial (${effectiveTrialDays}d + ${TRIAL_WINDOW_GRACE_DAYS}d grace) — giữ nguyên để chờ chuyển đổi trả phí.`,
+    };
+  }
+  return {
+    ...base,
+    recommendedDailyVideos: 1,
+    action: 'MAINTAIN_STEADY',
+    reason: `Đang trong cửa sổ Free Trial (${effectiveTrialDays}d) — tiếp tục theo dõi trước khi đánh giá chuyển đổi.`,
+  };
+}
+
 export function evaluateCampaignScaling(
   metrics: CampaignPerformanceMetrics,
   minImpressionsThreshold = 100
@@ -124,14 +196,11 @@ export function evaluateCampaignScaling(
     costKnown,
   };
 
-  // Maturity must be SUPPLIED, not assumed. An unknown observation window is
-  // not evidence that a cohort is old enough to scale.
   const maturityOk =
     typeof metrics.observedWindowHours === 'number' &&
     Number.isFinite(metrics.observedWindowHours) &&
     metrics.observedWindowHours >= 24;
 
-  // If under sample size threshold, maintain testing phase
   if (impressions < minImpressionsThreshold) {
     return {
       ...base,
@@ -147,7 +216,6 @@ export function evaluateCampaignScaling(
     epc > 0 &&
     epc >= SCALE_BREAK_EVEN_EPC_MULTIPLIER * breakEvenEpc;
 
-  // Relative unit-economics scaling: positive contribution AND EPC >= 1.5x break-even EPC
   if (
     costKnown &&
     contributionCents !== null &&
@@ -158,13 +226,15 @@ export function evaluateCampaignScaling(
   ) {
     return {
       ...base,
-      recommendedDailyVideos: 4, // Maximize viral frequency
+      recommendedDailyVideos: 4,
       action: 'SCALE_AGGRESSIVE',
       reason: 'Dữ liệu đủ chín, đóng góp dương, EPC >= 1.5x hòa vốn và có quyền tăng chi tiêu.',
     };
   }
 
-  // Prune condition: statistically significant impressions but near zero CTR (< 0.8%) or zero conversions after 50 clicks
+  const trialDecision = evaluateTrialWindowDecision(metrics, ctr, base);
+  if (trialDecision) return trialDecision;
+
   if (ctr < 0.8 || (clicks >= 50 && conversions === 0)) {
     return {
       ...base,

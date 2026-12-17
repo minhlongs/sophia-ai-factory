@@ -19,11 +19,18 @@ import {
 } from '@/seed/config/affiliate-budget-defaults';
 import { createServerClient, getD1 } from '@/seed/db/client';
 import { inngest } from '@/seed/inngest/client';
+import {
+  resolveEstimatedVideoCostUsd,
+  type SaasRenderMode,
+} from '@/seed/finance/saas-payback-math';
 import type { ChannelIntentType } from '@/seed/strategy/mieu-toan-types';
 import { logger } from '@/seed/utils/logger-utility';
 import { toError } from '@/seed/utils/to-error';
 import { evaluateCumulativePilotBudget } from '@/tree/affiliate/execution/execution-budget-ledger';
-import { parseCommissionUsdFromTerms } from '@/tree/affiliate/offers/commission-terms-parser';
+import {
+  parseCommissionUsdFromTerms,
+  parsePayback90dCommissionUsdFromTerms,
+} from '@/tree/affiliate/offers/commission-terms-parser';
 import { verifyOfferEligibility } from '@/tree/affiliate/offers/offer-eligibility';
 import { upsertWorkspaceVerifiedOffer } from '@/tree/affiliate/offers/workspace-offer-upsert';
 import { buildNetworkTrackedUrl } from '@/tree/affiliates/subid-tracker';
@@ -152,6 +159,7 @@ async function resolveOfferForDispatch(
   resolvedOfferId: string | undefined;
   termsVerified: boolean;
   commissionUsd: number | undefined;
+  payback90dCommissionUsd: number | undefined;
 }> {
   const commissionOpts = {
     estimatedCommissionUsd: input.estimatedCommissionUsd,
@@ -160,7 +168,11 @@ async function resolveOfferForDispatch(
   let resolvedOfferId = input.offerId;
   let termsVerified = false;
   let commissionUsd = parseCommissionUsdFromTerms(input.commissionTerms, commissionOpts);
-  if (!db) return { resolvedOfferId, termsVerified, commissionUsd };
+  let payback90dCommissionUsd = parsePayback90dCommissionUsdFromTerms(
+    input.commissionTerms,
+    commissionOpts,
+  );
+  if (!db) return { resolvedOfferId, termsVerified, commissionUsd, payback90dCommissionUsd };
   try {
     if (input.commissionTerms?.trim()) {
       const upserted = await upsertWorkspaceVerifiedOffer(db, {
@@ -175,7 +187,9 @@ async function resolveOfferForDispatch(
       });
       if (upserted.ok) resolvedOfferId = upserted.value.offerId;
     }
-    if (!resolvedOfferId) return { resolvedOfferId, termsVerified, commissionUsd };
+    if (!resolvedOfferId) {
+      return { resolvedOfferId, termsVerified, commissionUsd, payback90dCommissionUsd };
+    }
     const eligibility = await verifyOfferEligibility(db, {
       tenantId,
       offerId: resolvedOfferId,
@@ -189,12 +203,18 @@ async function resolveOfferForDispatch(
         parseCommissionUsdFromTerms(eligibility.value.commissionTerms, commissionOpts) ??
         (await lookupFixedOfferCommissionUsd(db, tenantId, resolvedOfferId));
     }
+    if (eligibility.ok && payback90dCommissionUsd === undefined) {
+      payback90dCommissionUsd = parsePayback90dCommissionUsdFromTerms(
+        eligibility.value.commissionTerms,
+        commissionOpts,
+      );
+    }
   } catch (err) {
     logger.warn('dispatchNicheVideoCampaignCore: offer verification unavailable', {
       error: err instanceof Error ? err.message : String(err),
     });
   }
-  return { resolvedOfferId, termsVerified, commissionUsd };
+  return { resolvedOfferId, termsVerified, commissionUsd, payback90dCommissionUsd };
 }
 
 async function mintAndBindTrackingLink(params: {
@@ -249,6 +269,73 @@ async function mintAndBindTrackingLink(params: {
   }
 }
 
+function buildNicheDispatchEventData(params: {
+  userId: string;
+  tenantId: string;
+  resolvedOfferId: string | undefined;
+  termsVerified: boolean;
+  effectiveCampaignId: string;
+  input: ValidatedNicheVideoActionInput;
+  planInput: CreateNicheVideoCampaignInput;
+  plan: NicheVideoCampaignPlan;
+  commissionUsd: number | undefined;
+  payback90dCommissionUsd: number | undefined;
+  renderMode: SaasRenderMode | undefined;
+  estimatedVideoCostUsd: number;
+  channelIntent: ChannelIntentType;
+}) {
+  const {
+    userId,
+    tenantId,
+    resolvedOfferId,
+    termsVerified,
+    effectiveCampaignId,
+    input,
+    planInput,
+    plan,
+    commissionUsd,
+    payback90dCommissionUsd,
+    renderMode,
+    estimatedVideoCostUsd,
+    channelIntent,
+  } = params;
+  return {
+    userId,
+    tenantId,
+    offerId: resolvedOfferId,
+    termsVerified,
+    campaignId: effectiveCampaignId,
+    ...(input.targetAccount ? { targetAccount: input.targetAccount } : {}),
+    ...(input.maxRenderCostCents !== undefined
+      ? { maxRenderCostCents: input.maxRenderCostCents }
+      : {}),
+    ...(commissionUsd !== undefined ? { commissionUsd } : {}),
+    ...(payback90dCommissionUsd !== undefined ? { payback90dCommissionUsd } : {}),
+    ...(renderMode ? { renderMode } : {}),
+    ...(input.estimatedCommissionUsd !== undefined
+      ? { estimatedCommissionUsd: input.estimatedCommissionUsd }
+      : {}),
+    ...(input.productPriceUsd !== undefined ? { productPriceUsd: input.productPriceUsd } : {}),
+    estimatedVideoCostUsd,
+    channelIntent,
+    idempotencyKey: `${tenantId}:${effectiveCampaignId}`,
+    niche: planInput.niche,
+    blueprintId: planInput.blueprintId,
+    productName: planInput.productName,
+    productUrl: planInput.productUrl,
+    targetAudience: planInput.targetAudience,
+    jurisdiction: planInput.jurisdiction,
+    affiliateCode: planInput.affiliateCode,
+    subId: planInput.subId,
+    vanityCoupon: planInput.vanityCoupon,
+    locale: planInput.locale,
+    trackedUrl: plan.trackedUrl,
+    privacyStatus: input.privacyStatus,
+    ...(input.personaId ? { personaId: input.personaId } : {}),
+    ...(input.aspectRatio ? { aspectRatio: input.aspectRatio } : {}),
+  };
+}
+
 export async function dispatchNicheVideoCampaignCore(
   rawInput: CreateNicheVideoCampaignActionInput,
   opts?: { requestOrigin?: string },
@@ -267,12 +354,13 @@ export async function dispatchNicheVideoCampaignCore(
     if (!ctx.ok) return ctx.response;
     const { db, tenantId } = ctx;
 
-    const { resolvedOfferId, termsVerified, commissionUsd } = await resolveOfferForDispatch(
-      db,
-      tenantId,
-      input,
-      built.planInput,
-    );
+    const { resolvedOfferId, termsVerified, commissionUsd, payback90dCommissionUsd } =
+      await resolveOfferForDispatch(
+        db,
+        tenantId,
+        input,
+        built.planInput,
+      );
     const effectiveCampaignId = input.campaignId ?? built.plan.planId;
 
     // Mint or reuse an idempotent first-party tracking_links row BEFORE staging
@@ -287,7 +375,12 @@ export async function dispatchNicheVideoCampaignCore(
       plan: built.plan,
     });
 
-    const estimatedVideoCostUsd = (input.maxRenderCostCents ?? DEFAULT_MAX_RENDER_COST_CENTS) / 100;
+    const renderMode: SaasRenderMode | undefined =
+      planInput.niche === 'saas_global' && input.personaId
+        ? 'TIER_1_5_HYBRID_20_80'
+        : undefined;
+    const baseCostUsd = (input.maxRenderCostCents ?? DEFAULT_MAX_RENDER_COST_CENTS) / 100;
+    const estimatedVideoCostUsd = resolveEstimatedVideoCostUsd(renderMode, baseCostUsd);
     const channelIntent = deriveChannelIntent([
       input.targetAccount,
       planInput.subId,
@@ -305,39 +398,21 @@ export async function dispatchNicheVideoCampaignCore(
 
     await inngest.send({
       name: 'niche.video.campaign.requested',
-      data: {
+      data: buildNicheDispatchEventData({
         userId: user.id,
         tenantId,
-        offerId: resolvedOfferId,
+        resolvedOfferId,
         termsVerified,
-        campaignId: effectiveCampaignId,
-        ...(input.targetAccount ? { targetAccount: input.targetAccount } : {}),
-        ...(input.maxRenderCostCents !== undefined
-          ? { maxRenderCostCents: input.maxRenderCostCents }
-          : {}),
-        ...(commissionUsd !== undefined ? { commissionUsd } : {}),
-        ...(input.estimatedCommissionUsd !== undefined
-          ? { estimatedCommissionUsd: input.estimatedCommissionUsd }
-          : {}),
-        ...(input.productPriceUsd !== undefined ? { productPriceUsd: input.productPriceUsd } : {}),
+        effectiveCampaignId,
+        input,
+        planInput,
+        plan,
+        commissionUsd,
+        payback90dCommissionUsd,
+        renderMode,
         estimatedVideoCostUsd,
         channelIntent,
-        idempotencyKey: `${tenantId}:${effectiveCampaignId}`,
-        niche: planInput.niche,
-        blueprintId: planInput.blueprintId,
-        productName: planInput.productName,
-        productUrl: planInput.productUrl,
-        targetAudience: planInput.targetAudience,
-        jurisdiction: planInput.jurisdiction,
-        affiliateCode: planInput.affiliateCode,
-        subId: planInput.subId,
-        vanityCoupon: planInput.vanityCoupon,
-        locale: planInput.locale,
-        trackedUrl: plan.trackedUrl,
-        privacyStatus: input.privacyStatus,
-        ...(input.personaId ? { personaId: input.personaId } : {}),
-        ...(input.aspectRatio ? { aspectRatio: input.aspectRatio } : {}),
-      },
+      }),
     });
 
     return {

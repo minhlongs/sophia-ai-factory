@@ -42,7 +42,7 @@ export interface CockpitCampaignEntry {
   cvrPercent: number;
   epcCents: number;
   recommendedDailyVideos: number;
-  action: 'SCALE_AGGRESSIVE' | 'MAINTAIN_STEADY' | 'KILL_PRUNE';
+  action: 'SCALE_AGGRESSIVE' | 'MAINTAIN_STEADY' | 'HOLD_TRIAL_BAKING' | 'KILL_PRUNE';
   /** Optional MAB persona details for Video Gender 2027 */
   personaGender?: 'male' | 'female' | string;
   voiceDialect?: string;

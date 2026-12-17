@@ -9,7 +9,11 @@
 
 export type DistributionHealth = 'HEALTHY' | 'HOOK_FAILURE' | 'DISTRIBUTION_SUPPRESSION';
 
-export type StopLossStatus = 'ACTIVE' | 'PAUSED_DISTRIBUTION_DEAD' | 'PAUSED_STOP_LOSS';
+export type StopLossStatus =
+  | 'ACTIVE'
+  | 'HOLD_TRIAL_BAKING'
+  | 'PAUSED_DISTRIBUTION_DEAD'
+  | 'PAUSED_STOP_LOSS';
 
 export interface DistributionHealthMetrics {
   views24h: number;
@@ -25,6 +29,14 @@ export interface StopLossInput {
   totalByokSpendUsd: number;
   commissionUsd: number;
   conversions: number;
+  /** SaaS Free Trial window in days (0 | 7 | 14 | 30). When > 0, protects active trials from premature stop-loss. */
+  trialWindowDays?: number;
+  /** Observed cohort age in hours. */
+  observedWindowHours?: number;
+  /** Observed affiliate clicks in the cohort. */
+  clicks?: number;
+  /** Pending SaaS trial signups awaiting paid conversion. */
+  pendingTrialsCount?: number;
 }
 
 export interface StopLossPivotOption {
@@ -144,7 +156,29 @@ export function evaluateStopLoss(input: StopLossInput): StopLossDecision {
     };
   }
 
+  const trialWindowDays = sanitizeNonNegative(input.trialWindowDays ?? 0);
+  const clicks = sanitizeNonNegative(input.clicks ?? 0);
+  const pendingTrialsCount = sanitizeNonNegative(input.pendingTrialsCount ?? 0);
+  const hasObservedWindow =
+    typeof input.observedWindowHours === 'number' &&
+    Number.isFinite(input.observedWindowHours) &&
+    input.observedWindowHours >= 0;
+  const trialBakingCutoffHours = (trialWindowDays + 2) * 24;
+  const insideTrialWindow =
+    trialWindowDays > 0 &&
+    hasObservedWindow &&
+    (input.observedWindowHours as number) < trialBakingCutoffHours;
+
   if (totalByokSpendUsd > spendCapUsd && conversions === 0) {
+    if (insideTrialWindow && (clicks >= 15 || pendingTrialsCount >= 1)) {
+      return {
+        status: 'HOLD_TRIAL_BAKING',
+        shouldPause: false,
+        reason: 'TRIAL_WINDOW_BAKING',
+        spendCapUsd,
+        pivotOptions: [],
+      };
+    }
     return {
       status: 'PAUSED_STOP_LOSS',
       shouldPause: true,

@@ -16,6 +16,10 @@ export const DEFAULT_TEMPLATE_YEAR = 2026;
 export interface ChannelRouterInput {
   targetStrategy: ChannelStrategy;
   commissionUsd: number;
+  /** Optional 90-day churn-discounted recurring SaaS commission (USD). Takes precedence over month-1 commissionUsd. */
+  payback90dCommissionUsd?: number;
+  /** Optional 12-month SaaS affiliate LTV (USD). Uses 0.5 * ltv12mCommissionUsd when payback90dCommissionUsd is omitted. */
+  ltv12mCommissionUsd?: number;
   productName?: string;
   alternativeName?: string;
   year?: number;
@@ -59,14 +63,31 @@ export function classifyChannelStrategy(commissionUsd: number): ChannelStrategy 
     : 'FEED_COLD_FYP';
 }
 
+function resolveEffectiveCommissionUsd(input: ChannelRouterInput): number {
+  if (
+    typeof input.payback90dCommissionUsd === 'number' &&
+    Number.isFinite(input.payback90dCommissionUsd) &&
+    input.payback90dCommissionUsd > 0
+  ) {
+    return input.payback90dCommissionUsd;
+  }
+  if (
+    typeof input.ltv12mCommissionUsd === 'number' &&
+    Number.isFinite(input.ltv12mCommissionUsd) &&
+    input.ltv12mCommissionUsd > 0
+  ) {
+    return input.ltv12mCommissionUsd * 0.5;
+  }
+  return Number.isFinite(input.commissionUsd) && input.commissionUsd > 0 ? input.commissionUsd : 0;
+}
+
 /**
  * Evaluate a user's target channel strategy against offer commission economics.
- * If targeting FEED_COLD_FYP with commissionUsd < $25, returns warningLevel: 'RED'
- * and recommends switching to SEARCH_HIGH_INTENT with proven search title templates.
+ * Compares MIN_COLD_FYP_COMMISSION_USD ($25) against 90-day Payback (or 0.5 * LTV_12m)
+ * for recurring SaaS offers, falling back to month-1 commissionUsd for one-time offers.
  */
 export function routeChannelStrategy(input: ChannelRouterInput): ChannelRouterDecision {
-  const safeCommission =
-    Number.isFinite(input.commissionUsd) && input.commissionUsd > 0 ? input.commissionUsd : 0;
+  const safeCommission = resolveEffectiveCommissionUsd(input);
   const templates = buildSearchIntentTitleTemplates(
     input.productName,
     input.alternativeName,
