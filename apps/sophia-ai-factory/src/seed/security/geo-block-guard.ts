@@ -89,7 +89,7 @@ export function isGeoBlockBypassedPath(
     (normalized === '/api/r' ||
       normalized.startsWith('/api/r/') ||
       /^\/api\/track\/[a-z0-9]{8}$/.test(normalized) ||
-      /^(?:\/(?:en|vi))?\/c\/[a-z0-9][a-z0-9_-]{1,80}(\/md)?$/.test(normalized))
+      /^(?:\/(?:en|vi))?\/c\/[a-z0-9][a-z0-9_-]{1,80}(\/md)?\/?$/.test(normalized))
   ) {
     return true;
   }

@@ -94,10 +94,19 @@ export function buildVariantPrompt(
   proofCard?: SaasProofCard,
 ): string {
   const card = proofCard ?? meta.proofCard;
+  const safeTitle = meta.productTitle
+    ? sanitizeUntrustedResearchInput(meta.productTitle, 300).cleanText
+    : '';
+  const safeDesc = meta.productDescription
+    ? sanitizeUntrustedResearchInput(meta.productDescription, 1000).cleanText
+    : '';
+  const safePrice = meta.productPrice
+    ? sanitizeUntrustedResearchInput(meta.productPrice, 200).cleanText
+    : '';
   return [
-    meta.productTitle ? `Product: ${meta.productTitle}` : '',
-    meta.productDescription ? `Description: ${meta.productDescription}` : '',
-    meta.productPrice ? `Price: ${meta.productPrice}` : '',
+    safeTitle ? `Product: ${safeTitle}` : '',
+    safeDesc ? `Description: ${safeDesc}` : '',
+    safePrice ? `Price: ${safePrice}` : '',
     card && card.pricingSignals.length > 0
       ? `Pricing Signals: ${card.pricingSignals.join(' | ')}`
       : '',

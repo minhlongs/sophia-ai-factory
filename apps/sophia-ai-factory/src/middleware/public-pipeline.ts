@@ -78,10 +78,12 @@ function handleKolToolkitRoute(
     res.headers.set('Vary', 'Accept');
   } else if (!localePrefix && request.nextUrl.pathname === `/${strippedPath}`) {
     res = NextResponse.next({ request: { headers: requestHeaders } });
+    res.headers.set('Vary', 'Accept');
   } else {
     const targetUrl = request.nextUrl.clone();
     targetUrl.pathname = `/${strippedPath}`;
     res = NextResponse.rewrite(targetUrl, { request: { headers: requestHeaders } });
+    res.headers.set('Vary', 'Accept');
   }
 
   applySecurityHeaders(res, nonce, needsCsrfSeed);
