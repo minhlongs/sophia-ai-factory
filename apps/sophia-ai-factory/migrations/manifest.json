@@ -4304,6 +4304,44 @@
           "idx_persona_hook_vault_campaign"
         ]
       }
+    },
+    {
+      "filename": "0538_tracking_clicks_source_campaign_id.sql",
+      "sha256": "6873b9c004c3dc445ab5d2cf173858b768246b6775080547f320a3e8a5833686",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "tracking_clicks"
+        ],
+        "columns": [
+          {
+            "table": "tracking_clicks",
+            "column": "source_campaign_id"
+          }
+        ],
+        "indexes": [
+          "idx_tracking_clicks_source_campaign"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "tracking_clicks"
+        ],
+        "columns": [
+          {
+            "table": "tracking_clicks",
+            "column": "source_campaign_id"
+          }
+        ],
+        "indexes": [
+          "idx_tracking_clicks_source_campaign"
+        ]
+      }
     }
   ]
 }

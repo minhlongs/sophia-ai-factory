@@ -116,16 +116,30 @@ async function queryObservedClicks(
   try {
     // tracking_clicks.ts is stored as ISO 8601 (with 'T'), so bind ISO cutoff rather than SQLite space format.
     const isoCutoff = new Date(cutoffMs).toISOString();
-    const res = await db
-      .prepare(
-        `SELECT tl.campaign_id AS entity_id, COUNT(*) AS click_count
-         FROM tracking_clicks tc
-         INNER JOIN tracking_links tl ON tl.id = tc.link_id
-         WHERE tl.tenant_id = ? AND tl.campaign_id IN (${placeholders}) AND tc.ts >= ?
-         GROUP BY tl.campaign_id`,
-      )
-      .bind(workspaceId, ...entityIds, isoCutoff)
-      .all<ClickCountByEntityRow>();
+    let res: { results?: ClickCountByEntityRow[] };
+    try {
+      res = await db
+        .prepare(
+          `SELECT COALESCE(tc.source_campaign_id, tl.campaign_id) AS entity_id, COUNT(*) AS click_count
+           FROM tracking_clicks tc
+           INNER JOIN tracking_links tl ON tl.id = tc.link_id
+           WHERE tl.tenant_id = ? AND COALESCE(tc.source_campaign_id, tl.campaign_id) IN (${placeholders}) AND tc.ts >= ?
+           GROUP BY COALESCE(tc.source_campaign_id, tl.campaign_id)`,
+        )
+        .bind(workspaceId, ...entityIds, isoCutoff)
+        .all<ClickCountByEntityRow>();
+    } catch {
+      res = await db
+        .prepare(
+          `SELECT tl.campaign_id AS entity_id, COUNT(*) AS click_count
+           FROM tracking_clicks tc
+           INNER JOIN tracking_links tl ON tl.id = tc.link_id
+           WHERE tl.tenant_id = ? AND tl.campaign_id IN (${placeholders}) AND tc.ts >= ?
+           GROUP BY tl.campaign_id`,
+        )
+        .bind(workspaceId, ...entityIds, isoCutoff)
+        .all<ClickCountByEntityRow>();
+    }
     for (const row of res.results ?? []) {
       if (typeof row.entity_id === 'string' && typeof row.click_count === 'number') {
         const added = Math.max(0, Math.round(row.click_count));

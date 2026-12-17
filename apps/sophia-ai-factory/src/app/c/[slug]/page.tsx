@@ -29,6 +29,7 @@ import {
   buildKolToolkitJsonLd,
   FTC_DISCLOSURE_TAG,
   resolveAnchorItemUrl,
+  sanitizeSourceCampaignId,
 } from '@/tree/aeo/kol-toolkit-builder';
 
 const DEFAULT_CF_BASE_URL = 'https://sophia-ai-factory.minhlong-rice.workers.dev';
@@ -114,8 +115,14 @@ async function loadPersonaBySlug(slug: string): Promise<PersonaProfile | null> {
 
 export default async function CampaignCitationPage(props: {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ src?: string | string[] }>;
 }) {
   const { slug } = await props.params;
+  const resolvedSearchParams = props.searchParams ? await props.searchParams : undefined;
+  const rawSrc = Array.isArray(resolvedSearchParams?.src)
+    ? resolvedSearchParams.src[0]
+    : resolvedSearchParams?.src;
+  const sourceCampaignId = sanitizeSourceCampaignId(rawSrc);
   const normalizedSlug = slug.toLowerCase();
   if (!PERSONA_SLUG_REGEX.test(normalizedSlug)) {
     notFound();
@@ -177,7 +184,7 @@ export default async function CampaignCitationPage(props: {
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               {persona.anchorStack.map((item) => {
-                const href = resolveAnchorItemUrl(item, baseUrl);
+                const href = resolveAnchorItemUrl(item, baseUrl, sourceCampaignId);
                 return (
                   <article
                     key={item.id}

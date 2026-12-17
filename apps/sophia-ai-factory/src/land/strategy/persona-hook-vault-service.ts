@@ -55,6 +55,55 @@ interface RoiAggregateRow {
   readonly entity_id: string;
   readonly total_revenue_cents: number | null;
   readonly total_cost_cents: number | null;
+  readonly conversion_count?: number | null;
+}
+
+interface ClickAggregateRow {
+  readonly entity_id: string;
+  readonly click_count: number | null;
+}
+
+async function loadClicksByCampaignBestEffort(
+  db: D1Database,
+  tenantId: string,
+  chunk: readonly string[],
+): Promise<Map<string, number>> {
+  const clicks = new Map<string, number>();
+  const placeholders = chunk.map(() => '?').join(', ');
+  try {
+    let res: { results?: ClickAggregateRow[] };
+    try {
+      res = await db
+        .prepare(
+          `SELECT COALESCE(tc.source_campaign_id, tl.campaign_id) AS entity_id, COUNT(*) AS click_count
+           FROM tracking_clicks tc
+           INNER JOIN tracking_links tl ON tl.id = tc.link_id
+           WHERE tl.tenant_id = ? AND COALESCE(tc.source_campaign_id, tl.campaign_id) IN (${placeholders})
+           GROUP BY COALESCE(tc.source_campaign_id, tl.campaign_id)`,
+        )
+        .bind(tenantId, ...chunk)
+        .all<ClickAggregateRow>();
+    } catch {
+      res = await db
+        .prepare(
+          `SELECT tl.campaign_id AS entity_id, COUNT(*) AS click_count
+           FROM tracking_clicks tc
+           INNER JOIN tracking_links tl ON tl.id = tc.link_id
+           WHERE tl.tenant_id = ? AND tl.campaign_id IN (${placeholders})
+           GROUP BY tl.campaign_id`,
+        )
+        .bind(tenantId, ...chunk)
+        .all<ClickAggregateRow>();
+    }
+    for (const row of res.results ?? []) {
+      if (typeof row.entity_id === 'string') {
+        clicks.set(row.entity_id, Math.max(0, Math.trunc(Number(row.click_count ?? 0))));
+      }
+    }
+  } catch {
+    // tracking_clicks table may be absent in isolated unit tests
+  }
+  return clicks;
 }
 
 function assertNonEmpty(value: string, label: string): string {
@@ -197,6 +246,59 @@ export async function listActivePersonaHooks(
   return (res.results ?? []).map(mapRowToEntry);
 }
 
+interface CampaignHookMetrics {
+  readonly revenueCents: number;
+  readonly costCents: number;
+  readonly conversions: number;
+  readonly clicks: number;
+}
+
+async function loadCampaignMetricsMap(
+  db: D1Database,
+  tenantId: string,
+  campaignIds: readonly string[],
+): Promise<Map<string, CampaignHookMetrics>> {
+  const metrics = new Map<string, CampaignHookMetrics>();
+  const D1_BIND_CHUNK_SIZE = 50;
+
+  for (let i = 0; i < campaignIds.length; i += D1_BIND_CHUNK_SIZE) {
+    const chunk = campaignIds.slice(i, i + D1_BIND_CHUNK_SIZE);
+    const placeholders = chunk.map(() => '?').join(', ');
+    const [roiRes, clicksMap] = await Promise.all([
+      db
+        .prepare(
+          `SELECT
+             entity_id,
+             COALESCE(SUM(revenue_cents), 0) AS total_revenue_cents,
+             COALESCE(SUM(cost_cents), 0) AS total_cost_cents,
+             COALESCE(SUM(CASE WHEN revenue_cents > 0 AND id NOT LIKE 'roi_renew_%' THEN 1 ELSE 0 END), 0) AS conversion_count
+           FROM roi_records
+           WHERE workspace_id = ? AND entity_type = 'campaign' AND entity_id IN (${placeholders})
+           GROUP BY entity_id`,
+        )
+        .bind(tenantId, ...chunk)
+        .all<RoiAggregateRow>(),
+      loadClicksByCampaignBestEffort(db, tenantId, chunk),
+    ]);
+
+    for (const row of roiRes.results ?? []) {
+      metrics.set(row.entity_id, {
+        revenueCents: Math.trunc(Number(row.total_revenue_cents ?? 0)),
+        costCents: Math.trunc(Number(row.total_cost_cents ?? 0)),
+        conversions: Math.max(0, Math.trunc(Number(row.conversion_count ?? 0))),
+        clicks: clicksMap.get(row.entity_id) ?? 0,
+      });
+    }
+    for (const [entityId, clickCount] of clicksMap.entries()) {
+      if (!metrics.has(entityId) && clickCount > 0) {
+        metrics.set(entityId, { revenueCents: 0, costCents: 0, conversions: 0, clicks: clickCount });
+      }
+    }
+  }
+
+  return metrics;
+}
+
 export async function syncPersonaHooksFromRoi(
   db: D1Database,
   tenantId: string,
@@ -223,32 +325,7 @@ export async function syncPersonaHooksFromRoi(
   }
 
   const campaignIds = [...new Set(campaignHooks.map((hook) => hook.campaignId))];
-  const roiByEntity = new Map<string, { revenueCents: number; costCents: number }>();
-  const D1_BIND_CHUNK_SIZE = 50;
-
-  for (let i = 0; i < campaignIds.length; i += D1_BIND_CHUNK_SIZE) {
-    const chunk = campaignIds.slice(i, i + D1_BIND_CHUNK_SIZE);
-    const placeholders = chunk.map(() => '?').join(', ');
-    const roiRes = await db
-      .prepare(
-        `SELECT
-           entity_id,
-           COALESCE(SUM(revenue_cents), 0) AS total_revenue_cents,
-           COALESCE(SUM(cost_cents), 0) AS total_cost_cents
-         FROM roi_records
-         WHERE workspace_id = ? AND entity_type = 'campaign' AND entity_id IN (${placeholders})
-         GROUP BY entity_id`,
-      )
-      .bind(cleanTenantId, ...chunk)
-      .all<RoiAggregateRow>();
-
-    for (const row of roiRes.results ?? []) {
-      roiByEntity.set(row.entity_id, {
-        revenueCents: Math.trunc(Number(row.total_revenue_cents ?? 0)),
-        costCents: Math.trunc(Number(row.total_cost_cents ?? 0)),
-      });
-    }
-  }
+  const roiByEntity = await loadCampaignMetricsMap(db, cleanTenantId, campaignIds);
 
   const nowIso = new Date().toISOString();
   let hooksUpdated = 0;
@@ -265,10 +342,12 @@ export async function syncPersonaHooksFromRoi(
     await db
       .prepare(
         `UPDATE persona_hook_vault
-         SET revenue_cents = ?, cost_cents = ?, angle_type = ?, updated_at = ?
+         SET clicks = ?, conversions = ?, revenue_cents = ?, cost_cents = ?, angle_type = ?, updated_at = ?
          WHERE id = ? AND tenant_id = ? AND persona_id = ?`,
       )
       .bind(
+        Math.max(hook.clicks, agg.clicks),
+        Math.max(hook.conversions, agg.conversions),
         agg.revenueCents,
         agg.costCents,
         nextAngleType,

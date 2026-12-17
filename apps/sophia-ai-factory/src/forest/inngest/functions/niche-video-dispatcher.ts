@@ -32,6 +32,7 @@ import {
 } from '@/tree/strategy/cuu-bien-stop-loss';
 import { routeChannelStrategy } from '@/tree/strategy/hu-thuc-channel-router';
 import { evaluateMieuToan } from '@/tree/strategy/mieu-toan-evaluator';
+import { seedPersonaHookBestEffort } from '@/tree/strategy/persona-hook-selector';
 import { loadPersonaProfileById } from '@/tree/video/persona/persona-reader';
 import {
   createNicheVideoCampaignPlan,
@@ -501,6 +502,22 @@ function buildMissingPersonaVoiceResponse(
   };
 }
 
+async function seedApprovedPersonaHook(
+  tenantId: string,
+  personaId: string | undefined,
+  campaignId: string,
+  hookPattern: string | undefined,
+): Promise<void> {
+  if (!tenantId || !personaId || !hookPattern) return;
+  const db = await getD1().catch(() => null);
+  await seedPersonaHookBestEffort(db, {
+    tenantId,
+    personaId,
+    campaignId,
+    hookPattern,
+  });
+}
+
 function buildFinalRunResult(params: {
   run: { id: string; state: string; artifactId?: string | null };
   summary: {
@@ -730,6 +747,9 @@ export const nicheVideoDispatcher = inngest.createFunction(
     });
 
     const alreadyAdvanced = run.state !== 'render_queued';
+    await step.run('seed-persona-hook-vault', async () =>
+      seedApprovedPersonaHook(tenantId, data.personaId, stableCampaignId, script.scenes[0]?.narrationText),
+    );
     if (shouldEmitPaidRender(run.state)) {
       await step.sendEvent('request-execution-render', {
         name: 'execution.render.requested', data: { tenantId, runId: run.id },
