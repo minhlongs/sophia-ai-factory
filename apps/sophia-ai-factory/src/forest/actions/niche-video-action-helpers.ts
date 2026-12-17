@@ -18,7 +18,10 @@ import {
   type CreateNicheVideoCampaignInput,
   type NicheVideoCampaignPlan,
 } from '@/tree/video/blueprints/niche-video-service';
-import { synthesizeNicheScript } from '@/tree/video/render/niche-script-synthesizer';
+import {
+  synthesizeNicheScript,
+  type SynthesizeScriptOptions,
+} from '@/tree/video/render/niche-script-synthesizer';
 
 export const createNicheVideoCampaignSchema = z.object({
   niche: z.enum(['saas_global', 'crypto_global']),
@@ -130,11 +133,12 @@ export async function stagePendingApprovalOnDispatch(params: {
   input: ValidatedNicheVideoActionInput;
   planInput: CreateNicheVideoCampaignInput;
   plan: NicheVideoCampaignPlan;
+  scriptOptions?: SynthesizeScriptOptions;
 }): Promise<string | undefined> {
-  const { db, userId, tenantId, resolvedOfferId, input, planInput, plan } = params;
+  const { db, userId, tenantId, resolvedOfferId, input, planInput, plan, scriptOptions } = params;
   if (!db) return undefined;
 
-  const script = synthesizeNicheScript(plan, planInput.locale);
+  const script = synthesizeNicheScript(plan, planInput.locale, scriptOptions);
   const approvalPayload = {
     scriptBody: script.fullNarration,
     affiliateTargetUrl: plan.trackedUrl || planInput.productUrl,

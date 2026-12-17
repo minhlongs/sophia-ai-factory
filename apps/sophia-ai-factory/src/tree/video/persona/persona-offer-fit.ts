@@ -32,7 +32,7 @@ export interface AnchorStackHydrationMatch {
 
 const CRYPTO_NICHE_PATTERN = /\b(?:crypto|web3|defi|cex|dex|blockchain|token|btc|eth)\b/i;
 const SAAS_NICHE_PATTERN =
-  /\b(?:saas|devtools|dev_tools|b2b|software|ai_tools|ai_saas|productivity|marketing|crm|no_code)\b/i;
+  /\b(?:saas|devtools|dev\s+tools|b2b|software|ai\s+tools|ai\s+saas|productivity|marketing|crm|no\s+code)\b/i;
 
 function classifyPersonaNicheFamily(rawNiche: string): 'saas' | 'crypto' | 'general' {
   const normalized = rawNiche.trim().toLowerCase().replace(/[_-]+/g, ' ');

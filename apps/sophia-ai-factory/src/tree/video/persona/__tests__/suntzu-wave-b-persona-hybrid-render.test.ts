@@ -33,11 +33,14 @@ import {
 
 const TENANT_SETTINGS_DDL = `
 CREATE TABLE IF NOT EXISTS tenant_settings (
+  id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL,
   namespace TEXT NOT NULL,
   value TEXT NOT NULL,
+  schema_version INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (tenant_id, namespace)
+  UNIQUE(tenant_id, namespace)
 );
 `;
 
@@ -85,6 +88,8 @@ describe('Wave B — Node 1: Persona-Offer Fit & Anchor Stack Hydration', () => 
       expect(cryptoConflict.code).toBe('PERSONA_NICHE_MISMATCH');
     }
     expect(assertPersonaOfferFit(saasPersona, 'saas_global')).toEqual({ ok: true });
+    expect(assertPersonaOfferFit(makePersona({ niche: 'dev_tools' }), 'crypto_global').ok).toBe(false);
+    expect(assertPersonaOfferFit(makePersona({ niche: 'no_code' }), 'crypto_global').ok).toBe(false);
 
     const cryptoPersona = makePersona({ displayName: 'Alex Web3', niche: 'crypto_defi' });
     const saasConflict = assertPersonaOfferFit(cryptoPersona, 'saas_global');

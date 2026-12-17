@@ -351,16 +351,17 @@ async function resolvePersonaFitAndHydrate(params: {
       ok: true;
       input: ValidatedNicheVideoActionInput;
       planInput: CreateNicheVideoCampaignInput;
+      persona: Awaited<ReturnType<typeof loadPersonaProfileById>>;
     }
   | { ok: false; response: NicheVideoActionResponse<never> }
 > {
   const { db, tenantId, input, planInput } = params;
   if (!db || !input.personaId) {
-    return { ok: true, input, planInput };
+    return { ok: true, input, planInput, persona: null };
   }
   const persona = await loadPersonaProfileById(db, tenantId, input.personaId).catch(() => null);
   if (!persona) {
-    return { ok: true, input, planInput };
+    return { ok: true, input, planInput, persona: null };
   }
   const fit = assertPersonaOfferFit(persona, planInput.niche);
   if (!fit.ok) {
@@ -375,7 +376,7 @@ async function resolvePersonaFitAndHydrate(params: {
     productUrl: planInput.productUrl,
   });
   if (!anchor) {
-    return { ok: true, input, planInput };
+    return { ok: true, input, planInput, persona };
   }
   const hydratedInput: ValidatedNicheVideoActionInput = {
     ...input,
@@ -388,7 +389,7 @@ async function resolvePersonaFitAndHydrate(params: {
     ...planInput,
     vanityCoupon: planInput.vanityCoupon ?? anchor.vanityCoupon,
   };
-  return { ok: true, input: hydratedInput, planInput: hydratedPlanInput };
+  return { ok: true, input: hydratedInput, planInput: hydratedPlanInput, persona };
 }
 
 export async function dispatchNicheVideoCampaignCore(
@@ -461,6 +462,17 @@ export async function dispatchNicheVideoCampaignCore(
       input,
       planInput,
       plan,
+      scriptOptions: {
+        ...(personaFit.persona
+          ? {
+              persona: {
+                displayName: personaFit.persona.displayName,
+                contrarianThesis: personaFit.persona.contrarianThesis,
+              },
+            }
+          : {}),
+        hybridFormat: renderMode === 'TIER_1_5_HYBRID_20_80' || Boolean(personaFit.persona),
+      },
     });
 
     await inngest.send({

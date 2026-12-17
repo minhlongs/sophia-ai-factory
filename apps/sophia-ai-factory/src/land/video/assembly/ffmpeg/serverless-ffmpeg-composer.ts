@@ -269,15 +269,21 @@ export async function submitFalComposeJob(
     return { kind: 'degraded', reason: 'R2_PUBLIC_BASE_URL_MISSING' };
   }
 
-  const res = await fetchRejectRedirects(FAL_COMPOSE_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      Authorization: `Key ${falApiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(20_000),
-  });
+  let res: Response;
+  try {
+    res = await fetchRejectRedirects(FAL_COMPOSE_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        Authorization: `Key ${falApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch (err) {
+    recordFailure(breakerKey, classifyError(err));
+    return { kind: 'degraded', reason: 'FAL_SUBMIT_NETWORK_ERROR' };
+  }
   if (!res.ok) {
     await res.body?.cancel().catch(() => undefined);
     recordFailure(breakerKey, classifyHttpStatus(res.status));
@@ -316,6 +322,7 @@ export async function pollFalComposeStatusOnce(
   });
   if (!statusRes.ok) {
     await statusRes.body?.cancel().catch(() => undefined);
+    recordFailure('fal-ffmpeg-compose', classifyHttpStatus(statusRes.status));
     return { status: 'FAILED', error: `fal.ai status poll HTTP ${statusRes.status}` };
   }
   const statusBody = (await statusRes.json()) as FalQueueStatusResponse;

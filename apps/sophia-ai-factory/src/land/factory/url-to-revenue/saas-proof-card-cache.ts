@@ -84,10 +84,13 @@ async function writeCachedProofCard(
   try {
     await db
       .prepare(
-        `INSERT OR REPLACE INTO tenant_settings (tenant_id, namespace, value, updated_at)
-         VALUES (?, ?, ?, CURRENT_TIMESTAMP)`,
+        `INSERT INTO tenant_settings (id, tenant_id, namespace, value, schema_version, created_at, updated_at)
+         VALUES (?, ?, ?, ?, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+         ON CONFLICT(tenant_id, namespace) DO UPDATE SET
+           value = excluded.value,
+           updated_at = CURRENT_TIMESTAMP`,
       )
-      .bind(tenantId, namespace, JSON.stringify(envelope))
+      .bind(crypto.randomUUID(), tenantId, namespace, JSON.stringify(envelope))
       .run();
   } catch {
     // Cache write failure is non-fatal
