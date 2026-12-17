@@ -297,11 +297,11 @@ async function enrichWorkspaceRows(
  *    so lifetime render costs (from day 0) stay paired with delayed 14-day SaaS conversions,
  *    and renewal rows (`roi_renew_*`) add to revenue without double-counting `conversion_count`.
  */
-async function queryCampaignRoiRows(
+async function fetchActiveEntitiesByWorkspace(
   db: D1Database,
   cutoffMs: number,
   workspaceId?: string,
-): Promise<AggregatedRoiRow[]> {
+): Promise<Map<string, string[]>> {
   const activeQuery = workspaceId
     ? db
         .prepare(
@@ -326,37 +326,53 @@ async function queryCampaignRoiRows(
     if (list) list.push(row.entity_id);
     else activeByWorkspace.set(row.workspace_id, [row.entity_id]);
   }
+  return activeByWorkspace;
+}
 
+async function fetchLifetimeBatchForWorkspace(
+  db: D1Database,
+  wsId: string,
+  batch: readonly string[],
+): Promise<AggregatedRoiRow[]> {
+  const placeholders = batch.map(() => '?').join(', ');
+  const res = await db
+    .prepare(
+      `SELECT
+         workspace_id,
+         entity_id,
+         COALESCE(SUM(revenue_cents), 0) AS total_revenue_cents,
+         COALESCE(SUM(cost_cents), 0) AS total_cost_cents,
+         COUNT(*) AS record_count,
+         COALESCE(SUM(CASE WHEN revenue_cents > 0 AND id NOT LIKE 'roi_renew_%' THEN 1 ELSE 0 END), 0) AS conversion_count,
+         MIN(recorded_at) AS first_recorded_at,
+         MAX(channel) AS channel
+       FROM roi_records
+       WHERE entity_type = 'campaign'
+         AND workspace_id = ?
+         AND entity_id IN (${placeholders})
+       GROUP BY workspace_id, entity_id`,
+    )
+    .bind(wsId, ...batch)
+    .all<AggregatedRoiRow>();
+
+  const batchSet = new Set(batch);
+  return (res.results ?? []).filter(
+    (row) => row.workspace_id === wsId && batchSet.has(row.entity_id),
+  );
+}
+
+async function queryCampaignRoiRows(
+  db: D1Database,
+  cutoffMs: number,
+  workspaceId?: string,
+): Promise<AggregatedRoiRow[]> {
+  const activeByWorkspace = await fetchActiveEntitiesByWorkspace(db, cutoffMs, workspaceId);
   const aggregated: AggregatedRoiRow[] = [];
+
   for (const [wsId, entityIds] of activeByWorkspace.entries()) {
     for (let i = 0; i < entityIds.length; i += ROI_COHORT_BATCH_SIZE) {
       const batch = entityIds.slice(i, i + ROI_COHORT_BATCH_SIZE);
-      const placeholders = batch.map(() => '?').join(', ');
-      const res = await db
-        .prepare(
-          `SELECT
-             workspace_id,
-             entity_id,
-             COALESCE(SUM(revenue_cents), 0) AS total_revenue_cents,
-             COALESCE(SUM(cost_cents), 0) AS total_cost_cents,
-             COUNT(*) AS record_count,
-             COALESCE(SUM(CASE WHEN revenue_cents > 0 AND id NOT LIKE 'roi_renew_%' THEN 1 ELSE 0 END), 0) AS conversion_count,
-             MIN(recorded_at) AS first_recorded_at,
-             MAX(channel) AS channel
-           FROM roi_records
-           WHERE entity_type = 'campaign'
-             AND workspace_id = ?
-             AND entity_id IN (${placeholders})
-           GROUP BY workspace_id, entity_id`,
-        )
-        .bind(wsId, ...batch)
-        .all<AggregatedRoiRow>();
-      const batchSet = new Set(batch);
-      for (const row of res.results ?? []) {
-        if (row.workspace_id === wsId && batchSet.has(row.entity_id)) {
-          aggregated.push(row);
-        }
-      }
+      aggregated.push(...(await fetchLifetimeBatchForWorkspace(db, wsId, batch)));
     }
   }
 

@@ -269,6 +269,73 @@ async function mintAndBindTrackingLink(params: {
   }
 }
 
+function buildNicheDispatchEventData(params: {
+  userId: string;
+  tenantId: string;
+  resolvedOfferId: string | undefined;
+  termsVerified: boolean;
+  effectiveCampaignId: string;
+  input: ValidatedNicheVideoActionInput;
+  planInput: CreateNicheVideoCampaignInput;
+  plan: NicheVideoCampaignPlan;
+  commissionUsd: number | undefined;
+  payback90dCommissionUsd: number | undefined;
+  renderMode: SaasRenderMode | undefined;
+  estimatedVideoCostUsd: number;
+  channelIntent: ChannelIntentType;
+}) {
+  const {
+    userId,
+    tenantId,
+    resolvedOfferId,
+    termsVerified,
+    effectiveCampaignId,
+    input,
+    planInput,
+    plan,
+    commissionUsd,
+    payback90dCommissionUsd,
+    renderMode,
+    estimatedVideoCostUsd,
+    channelIntent,
+  } = params;
+  return {
+    userId,
+    tenantId,
+    offerId: resolvedOfferId,
+    termsVerified,
+    campaignId: effectiveCampaignId,
+    ...(input.targetAccount ? { targetAccount: input.targetAccount } : {}),
+    ...(input.maxRenderCostCents !== undefined
+      ? { maxRenderCostCents: input.maxRenderCostCents }
+      : {}),
+    ...(commissionUsd !== undefined ? { commissionUsd } : {}),
+    ...(payback90dCommissionUsd !== undefined ? { payback90dCommissionUsd } : {}),
+    ...(renderMode ? { renderMode } : {}),
+    ...(input.estimatedCommissionUsd !== undefined
+      ? { estimatedCommissionUsd: input.estimatedCommissionUsd }
+      : {}),
+    ...(input.productPriceUsd !== undefined ? { productPriceUsd: input.productPriceUsd } : {}),
+    estimatedVideoCostUsd,
+    channelIntent,
+    idempotencyKey: `${tenantId}:${effectiveCampaignId}`,
+    niche: planInput.niche,
+    blueprintId: planInput.blueprintId,
+    productName: planInput.productName,
+    productUrl: planInput.productUrl,
+    targetAudience: planInput.targetAudience,
+    jurisdiction: planInput.jurisdiction,
+    affiliateCode: planInput.affiliateCode,
+    subId: planInput.subId,
+    vanityCoupon: planInput.vanityCoupon,
+    locale: planInput.locale,
+    trackedUrl: plan.trackedUrl,
+    privacyStatus: input.privacyStatus,
+    ...(input.personaId ? { personaId: input.personaId } : {}),
+    ...(input.aspectRatio ? { aspectRatio: input.aspectRatio } : {}),
+  };
+}
+
 export async function dispatchNicheVideoCampaignCore(
   rawInput: CreateNicheVideoCampaignActionInput,
   opts?: { requestOrigin?: string },
@@ -331,41 +398,21 @@ export async function dispatchNicheVideoCampaignCore(
 
     await inngest.send({
       name: 'niche.video.campaign.requested',
-      data: {
+      data: buildNicheDispatchEventData({
         userId: user.id,
         tenantId,
-        offerId: resolvedOfferId,
+        resolvedOfferId,
         termsVerified,
-        campaignId: effectiveCampaignId,
-        ...(input.targetAccount ? { targetAccount: input.targetAccount } : {}),
-        ...(input.maxRenderCostCents !== undefined
-          ? { maxRenderCostCents: input.maxRenderCostCents }
-          : {}),
-        ...(commissionUsd !== undefined ? { commissionUsd } : {}),
-        ...(payback90dCommissionUsd !== undefined ? { payback90dCommissionUsd } : {}),
-        ...(renderMode ? { renderMode } : {}),
-        ...(input.estimatedCommissionUsd !== undefined
-          ? { estimatedCommissionUsd: input.estimatedCommissionUsd }
-          : {}),
-        ...(input.productPriceUsd !== undefined ? { productPriceUsd: input.productPriceUsd } : {}),
+        effectiveCampaignId,
+        input,
+        planInput,
+        plan,
+        commissionUsd,
+        payback90dCommissionUsd,
+        renderMode,
         estimatedVideoCostUsd,
         channelIntent,
-        idempotencyKey: `${tenantId}:${effectiveCampaignId}`,
-        niche: planInput.niche,
-        blueprintId: planInput.blueprintId,
-        productName: planInput.productName,
-        productUrl: planInput.productUrl,
-        targetAudience: planInput.targetAudience,
-        jurisdiction: planInput.jurisdiction,
-        affiliateCode: planInput.affiliateCode,
-        subId: planInput.subId,
-        vanityCoupon: planInput.vanityCoupon,
-        locale: planInput.locale,
-        trackedUrl: plan.trackedUrl,
-        privacyStatus: input.privacyStatus,
-        ...(input.personaId ? { personaId: input.personaId } : {}),
-        ...(input.aspectRatio ? { aspectRatio: input.aspectRatio } : {}),
-      },
+      }),
     });
 
     return {
