@@ -5,8 +5,20 @@
  */
 
 import { createServerClient } from '@/seed/db/client';
+import {
+  encodeCompositeSubId,
+  generateShortClickId,
+} from '@/seed/affiliate/composite-sub-id';
 import type { PostbackPayload } from './types';
 import { generateShortId, hashIp, getTenantSecret } from './crypto-id';
+
+const CAMPAIGN_OWNERSHIP_TABLES = [
+  'tracking_links',
+  'agent_campaign_approvals',
+  'affiliate_execution_runs',
+] as const;
+
+type OwnershipTable = (typeof CAMPAIGN_OWNERSHIP_TABLES)[number];
 
 const PREVIEW_OR_CRAWLER_UA_RE =
   /(bot|crawler|spider|slurp|facebookexternalhit|facebot|twitterbot|telegrambot|discordbot|slackbot|whatsapp|linkedinbot|embedly|quora link preview|pinterest|google-inspectiontool|mediapartners-google|apis-google|headlesschrome|lighthouse)/i;
@@ -46,6 +58,88 @@ function assertSafeRedirectUrl(rawUrl: string): string {
     // Fall through to throw below.
   }
   throw new Error('Invalid destination URL');
+}
+
+function injectCompositeSubId(
+  destinationUrl: string,
+  linkId: string,
+  clickId: string,
+): string {
+  try {
+    const parsed = new URL(destinationUrl);
+    parsed.searchParams.set('sub_id', encodeCompositeSubId(linkId, clickId));
+    return parsed.toString();
+  } catch {
+    return destinationUrl;
+  }
+}
+
+async function hasCampaignRowInTable(
+  db: ReturnType<typeof createServerClient>,
+  table: OwnershipTable,
+  tenantId: string,
+  campaignId: string,
+): Promise<boolean> {
+  try {
+    if (typeof db.prepare === 'function') {
+      const hit = await db
+        .prepare(`SELECT 1 AS found FROM ${table} WHERE tenant_id = ? AND campaign_id = ? LIMIT 1`)
+        .bind(tenantId, campaignId)
+        .first<{ found: number }>();
+      return Boolean(hit);
+    }
+    const query = db.from(table);
+    if (typeof query?.select !== 'function') return false;
+    const res = await query
+      .select('id')
+      .eq('tenant_id', tenantId)
+      .eq('campaign_id', campaignId)
+      .limit(1);
+    if (res?.error) return false;
+    const rows = Array.isArray(res?.data) ? res.data : res?.data ? [res.data] : [];
+    return rows.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+async function verifyCampaignBelongsToTenant(
+  db: ReturnType<typeof createServerClient>,
+  tenantId: string,
+  campaignId: string,
+): Promise<boolean> {
+  for (const table of CAMPAIGN_OWNERSHIP_TABLES) {
+    if (await hasCampaignRowInTable(db, table, tenantId, campaignId)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function insertClickRow(
+  db: ReturnType<typeof createServerClient>,
+  basePayload: Record<string, unknown>,
+  sourceCampaignId: string | null,
+): Promise<void> {
+  if (!sourceCampaignId) {
+    await db.from('tracking_clicks').insert(basePayload);
+    return;
+  }
+  try {
+    const insertRes = await db.from('tracking_clicks').insert({
+      ...basePayload,
+      source_campaign_id: sourceCampaignId,
+    });
+    if (insertRes?.error && isMissingSourceCampaignColumnError(insertRes.error)) {
+      await db.from('tracking_clicks').insert(basePayload);
+    }
+  } catch (err: unknown) {
+    if (isMissingSourceCampaignColumnError(err)) {
+      await db.from('tracking_clicks').insert(basePayload);
+    } else {
+      throw err;
+    }
+  }
 }
 
 export function isPreviewOrCrawlerBot(userAgent: string): boolean {
@@ -97,9 +191,13 @@ export async function recordClick(
     ? await hashIp(rawIp, getTenantSecret(row.tenant_id))
     : null;
 
-  const clickId = generateShortId() + generateShortId(); // 16-char for clicks
+  const clickId = generateShortClickId();
   const now = new Date().toISOString();
-  const sourceCampaignId = extractSafeSourceCampaignId(request.url);
+  const candidateCampaignId = extractSafeSourceCampaignId(request.url);
+  const sourceCampaignId =
+    candidateCampaignId && (await verifyCampaignBelongsToTenant(db, row.tenant_id, candidateCampaignId))
+      ? candidateCampaignId
+      : null;
 
   const basePayload = {
     id: clickId,
@@ -111,27 +209,9 @@ export async function recordClick(
     country: country.slice(0, 10),
   };
 
-  if (sourceCampaignId) {
-    try {
-      const insertRes = await db.from('tracking_clicks').insert({
-        ...basePayload,
-        source_campaign_id: sourceCampaignId,
-      });
-      if (insertRes?.error && isMissingSourceCampaignColumnError(insertRes.error)) {
-        await db.from('tracking_clicks').insert(basePayload);
-      }
-    } catch (err: unknown) {
-      if (isMissingSourceCampaignColumnError(err)) {
-        await db.from('tracking_clicks').insert(basePayload);
-      } else {
-        throw err;
-      }
-    }
-  } else {
-    await db.from('tracking_clicks').insert(basePayload);
-  }
+  await insertClickRow(db, basePayload, sourceCampaignId);
 
-  return safeDestination;
+  return injectCompositeSubId(safeDestination, linkId, clickId);
 }
 
 /**

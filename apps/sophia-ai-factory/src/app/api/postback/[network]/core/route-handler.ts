@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { recordConversionIdempotent } from '@/land/tracking/edge-link';
 import { getD1 } from '@/seed/db/client';
+import { parseCompositeSubId } from '@/seed/affiliate/composite-sub-id';
 import { inngest } from '@/seed/inngest/client';
 import { logger } from '@/seed/utils/logger-utility';
 import { logInvalidSignature, verifyPostbackSignature } from './signature-verifier';
@@ -59,13 +60,30 @@ function normalizeDomainBNetwork(net: string): SaasCryptoNetwork | null {
   return null;
 }
 
-function extractCandidateLinkId(request: NextRequest, body: Record<string, unknown>): string | null {
-  const conv = (body.conversion || {}) as Record<string, unknown>;
+function extractCandidateLinkRef(
+  request: NextRequest,
+  body: Record<string, unknown>,
+): { linkId: string | null; clickId: string | null } {
+  const conv = (body.conversion && typeof body.conversion === 'object' ? body.conversion : {}) as Record<string, unknown>;
+  const data = (body.data && typeof body.data === 'object' ? body.data : {}) as Record<string, unknown>;
   const url = new URL(request.url);
   const raw =
-    body.link_id ?? body.sub_id ?? body.subUid ?? body.affiliate_sub_id ?? conv.sub_id ??
-    url.searchParams.get('link_id') ?? url.searchParams.get('sub_id');
-  return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : null;
+    body.link_id ??
+    body.sub_id ??
+    body.subUid ??
+    body.affiliate_sub_id ??
+    conv.sub_id ??
+    data.sub_id ??
+    url.searchParams.get('link_id') ??
+    url.searchParams.get('sub_id');
+  if (typeof raw !== 'string' || raw.trim().length === 0) {
+    return { linkId: null, clickId: null };
+  }
+  const parsed = parseCompositeSubId(raw);
+  return {
+    linkId: parsed.linkId || null,
+    clickId: parsed.clickId,
+  };
 }
 
 function extractExplicitTenantId(request: NextRequest, body: Record<string, unknown>): string | null {
@@ -239,13 +257,17 @@ async function recordGenericConversion(
   network: string,
   tenantId: string,
   body: Record<string, unknown>,
+  candidateClickId: string | null,
 ): Promise<NextResponse> {
   try {
-    const linkId = String(body.link_id);
-    const recorded = await recordConversionIdempotent(db, linkId, network, {
+    const parsedLink = parseCompositeSubId(String(body.link_id));
+    const baseLinkId = parsedLink.linkId || String(body.link_id);
+    const clickId = parsedLink.clickId ?? candidateClickId;
+    const payloadWithClick = clickId ? { ...body, click_id: clickId } : { ...body };
+    const recorded = await recordConversionIdempotent(db, baseLinkId, network, {
       externalConversionId: typeof body.external_id === 'string' ? body.external_id : undefined,
       amountUsd: typeof body.amount_usd === 'number' ? body.amount_usd : undefined,
-      ...body,
+      ...payloadWithClick,
     });
     if (!recorded.duplicate && recorded.conversionId) {
       try {
@@ -306,10 +328,17 @@ export async function handlePostbackRoute(
   const { rawBody, body } = parsedBodyRes;
 
   const isDomainB = DOMAIN_B_NETWORKS.has(network);
-  const candidateLinkId = extractCandidateLinkId(request, body);
+  const { linkId: candidateLinkId, clickId: candidateClickId } = extractCandidateLinkRef(
+    request,
+    body,
+  );
   const explicitTenantId = extractExplicitTenantId(request, body);
 
-  if (!isDomainB && !PostbackSchema.safeParse(body).success) {
+  const schemaBody =
+    typeof body.link_id === 'string'
+      ? { ...body, link_id: parseCompositeSubId(body.link_id).linkId }
+      : body;
+  if (!isDomainB && !PostbackSchema.safeParse(schemaBody).success) {
     return NextResponse.json({ error: 'Missing required field: link_id' }, { status: 422 });
   }
   if (isDomainB && !candidateLinkId && !explicitTenantId) {
@@ -353,5 +382,5 @@ export async function handlePostbackRoute(
     });
   }
 
-  return recordGenericConversion(db, network, tenantId, body);
+  return recordGenericConversion(db, network, tenantId, body, candidateClickId);
 }

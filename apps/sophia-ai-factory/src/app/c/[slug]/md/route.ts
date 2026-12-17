@@ -22,7 +22,10 @@ import {
   buildCampaignCitationMarkdown,
   type CampaignCitationRecord,
 } from '@/tree/aeo/campaign-citation-builder';
-import { buildKolToolkitMarkdown } from '@/tree/aeo/kol-toolkit-builder';
+import {
+  buildKolToolkitMarkdown,
+  sanitizeSourceCampaignId,
+} from '@/tree/aeo/kol-toolkit-builder';
 
 const DEFAULT_CF_BASE_URL = 'https://sophia-ai-factory.minhlong-rice.workers.dev';
 
@@ -79,6 +82,7 @@ async function loadPersonaBySlug(slug: string): Promise<PersonaProfile | null> {
                 production_mode, created_at, updated_at
          FROM persona_profiles
          WHERE slug = ?
+         ORDER BY production_mode DESC, created_at ASC
          LIMIT 1`,
       )
       .bind(slug)
@@ -106,7 +110,7 @@ async function loadPersonaBySlug(slug: string): Promise<PersonaProfile | null> {
 }
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ slug: string }> },
 ): Promise<NextResponse> {
   const { slug } = await context.params;
@@ -115,17 +119,23 @@ export async function GET(
     return NextResponse.json({ error: 'Invalid citation slug' }, { status: 400 });
   }
 
+  const rawSrc =
+    request.nextUrl?.searchParams?.get('src') ??
+    new URL(request.url).searchParams.get('src');
+  const sourceCampaignId = sanitizeSourceCampaignId(rawSrc);
+  const cacheControl = sourceCampaignId ? 'private, no-store' : 'public, max-age=300';
+
   const baseUrl =
     process.env.APP_URL || process.env.WORKER_TECHNICAL_URL || DEFAULT_CF_BASE_URL;
 
   const persona = await loadPersonaBySlug(normalizedSlug);
   if (persona) {
-    const md = buildKolToolkitMarkdown(persona, baseUrl);
+    const md = buildKolToolkitMarkdown(persona, baseUrl, sourceCampaignId);
     return new NextResponse(md, {
       status: 200,
       headers: {
         'Content-Type': 'text/markdown; charset=utf-8',
-        'Cache-Control': 'public, max-age=300',
+        'Cache-Control': cacheControl,
       },
     });
   }
@@ -148,7 +158,7 @@ export async function GET(
     status: 200,
     headers: {
       'Content-Type': 'text/markdown; charset=utf-8',
-      'Cache-Control': 'public, max-age=300',
+      'Cache-Control': cacheControl,
     },
   });
 }

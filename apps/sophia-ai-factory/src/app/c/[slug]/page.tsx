@@ -87,6 +87,7 @@ async function loadPersonaBySlug(slug: string): Promise<PersonaProfile | null> {
                 production_mode, created_at, updated_at
          FROM persona_profiles
          WHERE slug = ?
+         ORDER BY production_mode DESC, created_at ASC
          LIMIT 1`,
       )
       .bind(slug)
@@ -138,6 +139,9 @@ export default async function CampaignCitationPage(props: {
 
   if (persona) {
     const escapedJsonLd = buildKolToolkitJsonLd(persona, baseUrl);
+    const mdHref = sourceCampaignId
+      ? `/c/${persona.slug}/md?src=${encodeURIComponent(sourceCampaignId)}`
+      : `/c/${persona.slug}/md`;
 
     return (
       <main className="mx-auto max-w-3xl space-y-6 bg-background px-6 py-12 text-foreground">
@@ -164,7 +168,7 @@ export default async function CampaignCitationPage(props: {
           ) : null}
           <div className="pt-1">
             <a
-              href={`/c/${persona.slug}/md`}
+              href={mdHref}
               className="inline-flex rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
             >
               Markdown (.md) for AI Agents

@@ -1,10 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { parseCompositeSubId } from '@/seed/affiliate/composite-sub-id';
 
 const mockSingle = vi.fn();
 const mockInsert = vi.fn();
+const mockOwnershipCheck = vi.fn();
 
 vi.mock('@/seed/db/client', () => ({
   createServerClient: () => ({
+    prepare: (sql: string) => ({
+      bind: (tenantId: string, campaignId: string) => ({
+        first: () => mockOwnershipCheck(sql, tenantId, campaignId),
+      }),
+    }),
     from: (table: string) => {
       if (table === 'tracking_links') {
         return {
@@ -27,29 +34,62 @@ vi.mock('@/seed/db/client', () => ({
 
 import { recordClick } from '../click-ops';
 
-describe('recordClick — cross-tool source_campaign_id attribution', () => {
+describe('recordClick — cross-tool source_campaign_id attribution & composite sub_id', () => {
   beforeEach(() => {
     mockSingle.mockReset();
     mockInsert.mockReset();
+    mockOwnershipCheck.mockReset();
     mockSingle.mockResolvedValue({
-      data: { destination_url: 'https://linear.app/signup', tenant_id: 'ws_1', active: 1 },
+      data: {
+        destination_url: 'https://linear.app/signup?ref=kol&utm=yt',
+        tenant_id: 'ws_1',
+        active: 1,
+      },
       error: null,
     });
     mockInsert.mockResolvedValue({ data: null, error: null });
+    mockOwnershipCheck.mockImplementation(
+      async (_sql: string, tenantId: string, campaignId: string) =>
+        tenantId === 'ws_1' && campaignId === 'camp_video_12' ? { found: 1 } : null,
+    );
   });
 
-  it('persists sanitized ?cid= as source_campaign_id on tracking_clicks', async () => {
+  it('persists tenant-verified ?cid= as source_campaign_id and injects composite sub_id on redirect', async () => {
     const req = new Request('https://aff.mekongmind.com/api/track/Ab12Cd34?cid=camp_video_12', {
       headers: { 'user-agent': 'Mozilla/5.0 Chrome/120' },
     });
 
     const dest = await recordClick('Ab12Cd34', req);
-    expect(dest).toBe('https://linear.app/signup');
+    const parsedUrl = new URL(dest);
+    expect(parsedUrl.origin + parsedUrl.pathname).toBe('https://linear.app/signup');
+    expect(parsedUrl.searchParams.get('ref')).toBe('kol');
+    expect(parsedUrl.searchParams.get('utm')).toBe('yt');
+
+    const subId = parsedUrl.searchParams.get('sub_id');
+    const decoded = parseCompositeSubId(subId);
+    expect(decoded.linkId).toBe('Ab12Cd34');
+    expect(decoded.clickId).toMatch(/^clk_[0-9A-Za-z]{12}$/);
+
     expect(mockInsert).toHaveBeenCalledTimes(1);
     expect(mockInsert.mock.calls[0]?.[0]).toMatchObject({
+      id: decoded.clickId,
       link_id: 'Ab12Cd34',
       source_campaign_id: 'camp_video_12',
     });
+  });
+
+  it('silently drops cross-tenant spoofed ?cid= without breaking the 302 redirect', async () => {
+    const req = new Request('https://aff.mekongmind.com/api/track/Ab12Cd34?cid=camp_other_tenant', {
+      headers: { 'user-agent': 'Mozilla/5.0 Chrome/120' },
+    });
+
+    const dest = await recordClick('Ab12Cd34', req);
+    const parsedUrl = new URL(dest);
+    expect(parsedUrl.origin + parsedUrl.pathname).toBe('https://linear.app/signup');
+    expect(parseCompositeSubId(parsedUrl.searchParams.get('sub_id')).linkId).toBe('Ab12Cd34');
+
+    expect(mockInsert).toHaveBeenCalledTimes(1);
+    expect(mockInsert.mock.calls[0]?.[0]).not.toHaveProperty('source_campaign_id');
   });
 
   it('omits source_campaign_id when ?cid= is missing or malformed', async () => {
