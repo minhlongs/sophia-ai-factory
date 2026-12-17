@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "generatedFromCommit": "ba1f1cd4927c7b23728f9444fb13aeaf196d466f",
   "archivedDirectory": "_archive",
-  "totalMigrations": 478,
+  "totalMigrations": 489,
   "environments": {
     "production": {
       "databaseName": "sophia-raas-db"
@@ -4215,6 +4215,94 @@
         ],
         "columns": [],
         "indexes": []
+      }
+    },
+    {
+      "filename": "0535_create_persona_profiles.sql",
+      "sha256": "4aa003712ed7dc749556db6b142e6f6a1cf0c82b37e0f383ac99abd36c889924",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "persona_profiles"
+        ],
+        "columns": [],
+        "indexes": [
+          "idx_persona_profiles_tenant",
+          "idx_persona_profiles_slug"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "persona_profiles"
+        ],
+        "columns": [],
+        "indexes": [
+          "idx_persona_profiles_tenant",
+          "idx_persona_profiles_slug"
+        ]
+      }
+    },
+    {
+      "filename": "0536_extend_credential_networks_saas_kol.sql",
+      "sha256": "5436ecbbafae7fddd79f60079b64086562ea81c995baebfd81223b0b509da178",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "affiliate_network_credentials"
+        ],
+        "columns": [],
+        "indexes": [
+          "idx_affcred_tenant"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "affiliate_network_credentials"
+        ],
+        "columns": [],
+        "indexes": [
+          "idx_affcred_tenant"
+        ]
+      }
+    },
+    {
+      "filename": "0537_create_persona_hook_vault.sql",
+      "sha256": "25c19ea85641cb3a9a922eb95de7039731bf4893ea02e9450d56532e1e8194ec",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "persona_hook_vault"
+        ],
+        "columns": [],
+        "indexes": [
+          "idx_persona_hook_vault_tenant_persona",
+          "idx_persona_hook_vault_campaign"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "persona_hook_vault"
+        ],
+        "columns": [],
+        "indexes": [
+          "idx_persona_hook_vault_tenant_persona",
+          "idx_persona_hook_vault_campaign"
+        ]
       }
     }
   ]

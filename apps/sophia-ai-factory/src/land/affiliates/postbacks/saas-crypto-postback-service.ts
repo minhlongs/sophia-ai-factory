@@ -44,19 +44,27 @@ async function digestHex(raw: string): Promise<string> {
     .join('');
 }
 
-async function verifyPostbackSignature(
+export async function verifyPostbackSignature(
   network: SaasCryptoNetwork,
   secret: string,
   rawBody: string,
   signature: string,
 ): Promise<boolean> {
-  if (network === 'partnerstack' || network === 'rewardful') {
+  const cleanedSig = signature.replace(/^sha256=/i, '').trim();
+  if (!cleanedSig) return false;
+  if (
+    network === 'partnerstack' ||
+    network === 'rewardful' ||
+    network === 'dub' ||
+    network === 'firstpromoter' ||
+    network === 'tolt'
+  ) {
     return (
-      (await verifyHmacSha256Base64(secret, rawBody, signature)) ||
-      (await verifyHmacSha256Hex(secret, rawBody, signature))
+      (await verifyHmacSha256Base64(secret, rawBody, cleanedSig)) ||
+      (await verifyHmacSha256Hex(secret, rawBody, cleanedSig))
     );
   }
-  return verifyHmacSha256Hex(secret, rawBody, signature);
+  return verifyHmacSha256Hex(secret, rawBody, cleanedSig);
 }
 
 interface PersistPostbackInput {
