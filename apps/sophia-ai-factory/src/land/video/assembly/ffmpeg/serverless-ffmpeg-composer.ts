@@ -235,6 +235,127 @@ export function buildFalComposePayload(
   };
 }
 
+export type FalComposeSubmitOutcome =
+  | { readonly kind: 'degraded'; readonly reason: string }
+  | { readonly kind: 'completed'; readonly outputVideoUrl: string }
+  | { readonly kind: 'queued'; readonly statusUrl: string; readonly responseUrl: string };
+
+export type FalComposePollOutcome =
+  | { readonly status: 'IN_PROGRESS'; readonly responseUrl: string }
+  | { readonly status: 'COMPLETED'; readonly outputVideoUrl: string }
+  | { readonly status: 'FAILED'; readonly error: string };
+
+/**
+ * Non-blocking submit for Inngest `step.run` + `step.sleep()` orchestration.
+ * Gracefully degrades (never throws) when falApiKey or R2_PUBLIC_BASE_URL is absent.
+ */
+export async function submitFalComposeJob(
+  input: ComposeInput,
+  falApiKey?: string | null,
+): Promise<FalComposeSubmitOutcome> {
+  if (!falApiKey?.trim()) {
+    return { kind: 'degraded', reason: 'FAL_API_KEY_MISSING' };
+  }
+  const breakerKey = 'fal-ffmpeg-compose';
+  if (!shouldAllowRequest(breakerKey)) {
+    return { kind: 'degraded', reason: 'FAL_CIRCUIT_BREAKER_OPEN' };
+  }
+  const ref = await getVideoBucket().catch(() => null);
+  const publicBaseUrl = ref?.publicBaseUrl ?? null;
+  let payload: FalComposePayload;
+  try {
+    payload = buildFalComposePayload(input, publicBaseUrl);
+  } catch {
+    return { kind: 'degraded', reason: 'R2_PUBLIC_BASE_URL_MISSING' };
+  }
+
+  const res = await fetchRejectRedirects(FAL_COMPOSE_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      Authorization: `Key ${falApiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!res.ok) {
+    await res.body?.cancel().catch(() => undefined);
+    recordFailure(breakerKey, classifyHttpStatus(res.status));
+    return { kind: 'degraded', reason: `FAL_SUBMIT_HTTP_${res.status}` };
+  }
+
+  const submitData = (await res.json()) as FalQueueSubmitResponse;
+  const immediateUrl = extractOutputVideoUrl(submitData);
+  if (immediateUrl) {
+    recordSuccess(breakerKey);
+    return { kind: 'completed', outputVideoUrl: immediateUrl };
+  }
+  if (!submitData.status_url || !submitData.response_url) {
+    return { kind: 'degraded', reason: 'FAL_QUEUE_URLS_MISSING' };
+  }
+  return {
+    kind: 'queued',
+    statusUrl: assertSafeFalQueueUrl(submitData.status_url),
+    responseUrl: assertSafeFalQueueUrl(submitData.response_url),
+  };
+}
+
+/**
+ * Single non-blocking status check for Inngest `step.sleep()` polling loops.
+ */
+export async function pollFalComposeStatusOnce(
+  statusUrl: string,
+  responseUrl: string,
+  falApiKey: string,
+): Promise<FalComposePollOutcome> {
+  const safeStatusUrl = assertSafeFalQueueUrl(statusUrl);
+  let nextResponseUrl = assertSafeFalQueueUrl(responseUrl);
+  const statusRes = await fetchRejectRedirects(safeStatusUrl, {
+    headers: { Authorization: `Key ${falApiKey}` },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!statusRes.ok) {
+    await statusRes.body?.cancel().catch(() => undefined);
+    return { status: 'FAILED', error: `fal.ai status poll HTTP ${statusRes.status}` };
+  }
+  const statusBody = (await statusRes.json()) as FalQueueStatusResponse;
+  if (statusBody.response_url) {
+    nextResponseUrl = assertSafeFalQueueUrl(statusBody.response_url);
+  }
+  if (statusBody.status === 'COMPLETED') {
+    const outputVideoUrl = await fetchCompletedFalVideoUrl(nextResponseUrl, falApiKey);
+    recordSuccess('fal-ffmpeg-compose');
+    return { status: 'COMPLETED', outputVideoUrl };
+  }
+  if (statusBody.status === 'FAILED' || statusBody.status === 'CANCELED') {
+    return { status: 'FAILED', error: statusBody.error ?? statusBody.status };
+  }
+  return { status: 'IN_PROGRESS', responseUrl: nextResponseUrl };
+}
+
+export async function finalizeFalComposeToR2(params: {
+  readonly jobId: string;
+  readonly tenantId: string;
+  readonly outputVideoUrl: string;
+}): Promise<ComposeResult> {
+  const finalR2Key = tenantScopedKey(params.tenantId, params.jobId, 'final.mp4');
+  await streamUrlToR2({
+    url: params.outputVideoUrl,
+    r2Key: finalR2Key,
+    contentType: 'video/mp4',
+    cacheControl: 'public, max-age=31536000, immutable',
+    breakerKey: 'r2',
+  });
+  await recordCost({
+    jobId: params.jobId,
+    stage: 'compose',
+    provider: 'fal-serverless-ffmpeg',
+    units: 1,
+    costUsd: 0.01,
+  });
+  return { finalR2Key, costUsd: 0.01, degraded: false };
+}
+
 export async function composeServerlessVideo(
   input: ComposeInput,
   falApiKey?: string | null,

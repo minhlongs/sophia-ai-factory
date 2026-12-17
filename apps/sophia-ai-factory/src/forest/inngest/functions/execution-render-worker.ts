@@ -30,6 +30,7 @@ import {
 } from '@/tree/affiliate/execution';
 import { verifyRenderReady, type RenderReadyErrorCode } from '@/tree/affiliate/execution/render-verify';
 import { recordROI } from '@/tree/roi/tracker';
+import { extractHybridARollScript } from '@/tree/video/render/hybrid-aroll-extractor';
 import { getPersonaById } from '@/land/personas';
 import {
   heyGenRenderAdapter,
@@ -262,8 +263,12 @@ async function submitRenderStep(
     strictCustomAvatar = persona ? persona.productionMode : true;
   }
 
+  const effectiveScriptBody = ready.personaId
+    ? extractHybridARollScript(ready.scriptBody).aRollScript || ready.scriptBody
+    : ready.scriptBody;
+
   const { providerJobId } = await adapter.submit({
-    scriptBody: ready.scriptBody,
+    scriptBody: effectiveScriptBody,
     title: run.campaignId,
     apiKey: ready.apiKey,
     ...(ready.personaId
