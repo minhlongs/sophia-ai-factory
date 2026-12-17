@@ -549,7 +549,8 @@ describe('runDailyWarRoomScaler', () => {
       `CREATE TABLE tracking_clicks (
         id TEXT PRIMARY KEY,
         link_id TEXT NOT NULL,
-        ts TEXT NOT NULL
+        ts TEXT NOT NULL,
+        source_campaign_id TEXT
       );`,
     ]) as unknown as D1Database;
 

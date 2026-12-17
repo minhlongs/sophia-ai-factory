@@ -10,6 +10,31 @@ import { generateShortId, hashIp, getTenantSecret } from './crypto-id';
 
 const PREVIEW_OR_CRAWLER_UA_RE =
   /(bot|crawler|spider|slurp|facebookexternalhit|facebot|twitterbot|telegrambot|discordbot|slackbot|whatsapp|linkedinbot|embedly|quora link preview|pinterest|google-inspectiontool|mediapartners-google|apis-google|headlesschrome|lighthouse)/i;
+const SAFE_CAMPAIGN_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
+const MISSING_SOURCE_CAMPAIGN_COL_RE =
+  /(?:no such column|has no column named).*source_campaign_id|source_campaign_id.*does not exist/i;
+
+function isMissingSourceCampaignColumnError(err: unknown): boolean {
+  const msg =
+    typeof err === 'string'
+      ? err
+      : err instanceof Error
+        ? err.message
+        : typeof err === 'object' && err !== null && 'message' in err
+          ? String((err as { message?: unknown }).message ?? '')
+          : '';
+  return MISSING_SOURCE_CAMPAIGN_COL_RE.test(msg);
+}
+
+function extractSafeSourceCampaignId(requestUrl: string | undefined): string | null {
+  if (!requestUrl) return null;
+  try {
+    const cid = new URL(requestUrl).searchParams.get('cid')?.trim() ?? '';
+    return SAFE_CAMPAIGN_ID_RE.test(cid) ? cid : null;
+  } catch {
+    return null;
+  }
+}
 
 function assertSafeRedirectUrl(rawUrl: string): string {
   try {
@@ -74,8 +99,9 @@ export async function recordClick(
 
   const clickId = generateShortId() + generateShortId(); // 16-char for clicks
   const now = new Date().toISOString();
+  const sourceCampaignId = extractSafeSourceCampaignId(request.url);
 
-  await db.from('tracking_clicks').insert({
+  const basePayload = {
     id: clickId,
     link_id: linkId,
     ts: now,
@@ -83,7 +109,27 @@ export async function recordClick(
     user_agent: userAgent.slice(0, 512), // cap UA length
     referrer: referrer.slice(0, 1024),
     country: country.slice(0, 10),
-  });
+  };
+
+  if (sourceCampaignId) {
+    try {
+      const insertRes = await db.from('tracking_clicks').insert({
+        ...basePayload,
+        source_campaign_id: sourceCampaignId,
+      });
+      if (insertRes?.error && isMissingSourceCampaignColumnError(insertRes.error)) {
+        await db.from('tracking_clicks').insert(basePayload);
+      }
+    } catch (err: unknown) {
+      if (isMissingSourceCampaignColumnError(err)) {
+        await db.from('tracking_clicks').insert(basePayload);
+      } else {
+        throw err;
+      }
+    }
+  } else {
+    await db.from('tracking_clicks').insert(basePayload);
+  }
 
   return safeDestination;
 }

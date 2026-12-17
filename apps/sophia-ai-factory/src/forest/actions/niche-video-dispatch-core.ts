@@ -34,6 +34,7 @@ import {
 import { verifyOfferEligibility } from '@/tree/affiliate/offers/offer-eligibility';
 import { upsertWorkspaceVerifiedOffer } from '@/tree/affiliate/offers/workspace-offer-upsert';
 import { buildNetworkTrackedUrl } from '@/tree/affiliates/subid-tracker';
+import { resolvePersonaHookDirectiveForCampaign } from '@/tree/strategy/persona-hook-selector';
 import { loadPersonaProfileById } from '@/tree/video/persona/persona-reader';
 import {
   assertPersonaOfferFit,
@@ -454,6 +455,14 @@ export async function dispatchNicheVideoCampaignCore(
       planInput.subId,
       planInput.blueprintId,
     ]);
+    const hookDirective = personaFit.persona
+      ? await resolvePersonaHookDirectiveForCampaign(
+          db,
+          tenantId,
+          personaFit.persona.id,
+          effectiveCampaignId,
+        )
+      : null;
     const approvalId = await stagePendingApprovalOnDispatch({
       db,
       userId: user.id,
@@ -471,6 +480,7 @@ export async function dispatchNicheVideoCampaignCore(
               },
             }
           : {}),
+        ...(hookDirective?.winningHook ? { winningHook: hookDirective.winningHook } : {}),
         hybridFormat: renderMode === 'TIER_1_5_HYBRID_20_80' || Boolean(personaFit.persona),
       },
     });

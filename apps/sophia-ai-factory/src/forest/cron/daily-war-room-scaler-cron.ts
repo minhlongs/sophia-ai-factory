@@ -81,15 +81,14 @@ function toSqliteTimestamp(ms: number): string {
   return new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
 }
 
-async function queryObservedClicks(
+async function queryObservedClicksBatch(
   db: D1Database,
   workspaceId: string,
-  entityIds: readonly string[],
+  batch: readonly string[],
   cutoffMs: number,
-): Promise<Map<string, number>> {
-  const counts = new Map<string, number>();
-  if (entityIds.length === 0) return counts;
-  const placeholders = entityIds.map(() => '?').join(', ');
+  counts: Map<string, number>,
+): Promise<void> {
+  const placeholders = batch.map(() => '?').join(', ');
 
   try {
     const res = await db
@@ -99,11 +98,12 @@ async function queryObservedClicks(
          WHERE user_id = ? AND campaign_id IN (${placeholders}) AND created_at >= ?
          GROUP BY campaign_id`,
       )
-      .bind(workspaceId, ...entityIds, toSqliteTimestamp(cutoffMs))
+      .bind(workspaceId, ...batch, toSqliteTimestamp(cutoffMs))
       .all<ClickCountByEntityRow>();
     for (const row of res.results ?? []) {
       if (typeof row.entity_id === 'string' && typeof row.click_count === 'number') {
-        counts.set(row.entity_id, Math.max(0, Math.round(row.click_count)));
+        const added = Math.max(0, Math.round(row.click_count));
+        counts.set(row.entity_id, (counts.get(row.entity_id) ?? 0) + added);
       }
     }
   } catch (err: unknown) {
@@ -116,16 +116,30 @@ async function queryObservedClicks(
   try {
     // tracking_clicks.ts is stored as ISO 8601 (with 'T'), so bind ISO cutoff rather than SQLite space format.
     const isoCutoff = new Date(cutoffMs).toISOString();
-    const res = await db
-      .prepare(
-        `SELECT tl.campaign_id AS entity_id, COUNT(*) AS click_count
-         FROM tracking_clicks tc
-         INNER JOIN tracking_links tl ON tl.id = tc.link_id
-         WHERE tl.tenant_id = ? AND tl.campaign_id IN (${placeholders}) AND tc.ts >= ?
-         GROUP BY tl.campaign_id`,
-      )
-      .bind(workspaceId, ...entityIds, isoCutoff)
-      .all<ClickCountByEntityRow>();
+    let res: { results?: ClickCountByEntityRow[] };
+    try {
+      res = await db
+        .prepare(
+          `SELECT COALESCE(tc.source_campaign_id, tl.campaign_id) AS entity_id, COUNT(*) AS click_count
+           FROM tracking_clicks tc
+           INNER JOIN tracking_links tl ON tl.id = tc.link_id
+           WHERE tl.tenant_id = ? AND COALESCE(tc.source_campaign_id, tl.campaign_id) IN (${placeholders}) AND tc.ts >= ?
+           GROUP BY COALESCE(tc.source_campaign_id, tl.campaign_id)`,
+        )
+        .bind(workspaceId, ...batch, isoCutoff)
+        .all<ClickCountByEntityRow>();
+    } catch {
+      res = await db
+        .prepare(
+          `SELECT tl.campaign_id AS entity_id, COUNT(*) AS click_count
+           FROM tracking_clicks tc
+           INNER JOIN tracking_links tl ON tl.id = tc.link_id
+           WHERE tl.tenant_id = ? AND tl.campaign_id IN (${placeholders}) AND tc.ts >= ?
+           GROUP BY tl.campaign_id`,
+        )
+        .bind(workspaceId, ...batch, isoCutoff)
+        .all<ClickCountByEntityRow>();
+    }
     for (const row of res.results ?? []) {
       if (typeof row.entity_id === 'string' && typeof row.click_count === 'number') {
         const added = Math.max(0, Math.round(row.click_count));
@@ -137,6 +151,21 @@ async function queryObservedClicks(
       workspaceId,
       error: toError(err).message,
     });
+  }
+}
+
+async function queryObservedClicks(
+  db: D1Database,
+  workspaceId: string,
+  entityIds: readonly string[],
+  cutoffMs: number,
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (entityIds.length === 0) return counts;
+
+  for (let i = 0; i < entityIds.length; i += ROI_COHORT_BATCH_SIZE) {
+    const batch = entityIds.slice(i, i + ROI_COHORT_BATCH_SIZE);
+    await queryObservedClicksBatch(db, workspaceId, batch, cutoffMs, counts);
   }
 
   return counts;
@@ -150,51 +179,55 @@ async function queryObservedImpressions(
 ): Promise<Map<string, number>> {
   const counts = new Map<string, number>();
   if (entityIds.length === 0) return counts;
-  try {
-    const placeholders = entityIds.map(() => '?').join(', ');
-    const res = await db
-      .prepare(
-        `SELECT
-           entity_id,
-           COALESCE(SUM(max_views), 0) AS impression_count
-         FROM (
-           SELECT
-             aer.campaign_id AS entity_id,
-             latest.job_id,
-             latest.platform,
-             latest.max_views
+  for (let i = 0; i < entityIds.length; i += ROI_COHORT_BATCH_SIZE) {
+    const batch = entityIds.slice(i, i + ROI_COHORT_BATCH_SIZE);
+    try {
+      const placeholders = batch.map(() => '?').join(', ');
+      const res = await db
+        .prepare(
+          `SELECT
+             entity_id,
+             COALESCE(SUM(max_views), 0) AS impression_count
            FROM (
-             SELECT job_id, platform, MAX(views) AS max_views
-             FROM video_analytics_snapshots
-             WHERE user_id = ? AND recorded_at >= ?
-             GROUP BY job_id, platform
-           ) latest
-           INNER JOIN publishing_jobs pj
-             ON pj.id = latest.job_id AND pj.tenant_id = ?
-           INNER JOIN affiliate_execution_runs aer
-             ON aer.tenant_id = pj.tenant_id
-             AND (pj.id = ('pub_' || aer.id) OR (aer.artifact_id IS NOT NULL AND aer.artifact_id = pj.video_id))
-           WHERE aer.campaign_id IN (${placeholders})
-           GROUP BY aer.campaign_id, latest.job_id, latest.platform
-         ) deduped
-         GROUP BY entity_id`,
-      )
-      .bind(workspaceId, cutoffMs, workspaceId, ...entityIds)
-      .all<ImpressionCountByEntityRow>();
-    for (const row of res.results ?? []) {
-      if (typeof row.entity_id === 'string' && typeof row.impression_count === 'number') {
-        counts.set(row.entity_id, Math.max(0, Math.round(row.impression_count)));
+             SELECT
+               aer.campaign_id AS entity_id,
+               latest.job_id,
+               latest.platform,
+               latest.max_views
+             FROM (
+               SELECT job_id, platform, MAX(views) AS max_views
+               FROM video_analytics_snapshots
+               WHERE user_id = ? AND recorded_at >= ?
+               GROUP BY job_id, platform
+             ) latest
+             INNER JOIN publishing_jobs pj
+               ON pj.id = latest.job_id AND pj.tenant_id = ?
+             INNER JOIN affiliate_execution_runs aer
+               ON aer.tenant_id = pj.tenant_id
+               AND (pj.id = ('pub_' || aer.id) OR (aer.artifact_id IS NOT NULL AND aer.artifact_id = pj.video_id))
+             WHERE aer.campaign_id IN (${placeholders})
+             GROUP BY aer.campaign_id, latest.job_id, latest.platform
+           ) deduped
+           GROUP BY entity_id`,
+        )
+        .bind(workspaceId, cutoffMs, workspaceId, ...batch)
+        .all<ImpressionCountByEntityRow>();
+      for (const row of res.results ?? []) {
+        if (typeof row.entity_id === 'string' && typeof row.impression_count === 'number') {
+          const added = Math.max(0, Math.round(row.impression_count));
+          counts.set(row.entity_id, (counts.get(row.entity_id) ?? 0) + added);
+        }
       }
+    } catch (err: unknown) {
+      logger.warn(
+        'runDailyWarRoomScaler: campaign impression join (video_analytics_snapshots -> publishing_jobs -> affiliate_execution_runs) unavailable; defaulting impressions to 0',
+        {
+          workspaceId,
+          campaignCount: batch.length,
+          error: toError(err).message,
+        },
+      );
     }
-  } catch (err: unknown) {
-    logger.warn(
-      'runDailyWarRoomScaler: campaign impression join (video_analytics_snapshots -> publishing_jobs -> affiliate_execution_runs) unavailable; defaulting impressions to 0',
-      {
-        workspaceId,
-        campaignCount: entityIds.length,
-        error: toError(err).message,
-      },
-    );
   }
   return counts;
 }

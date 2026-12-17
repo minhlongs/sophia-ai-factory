@@ -32,6 +32,10 @@ import {
 } from '@/tree/strategy/cuu-bien-stop-loss';
 import { routeChannelStrategy } from '@/tree/strategy/hu-thuc-channel-router';
 import { evaluateMieuToan } from '@/tree/strategy/mieu-toan-evaluator';
+import {
+  resolvePersonaHookDirectiveForCampaign,
+  seedPersonaHookBestEffort,
+} from '@/tree/strategy/persona-hook-selector';
 import { loadPersonaProfileById } from '@/tree/video/persona/persona-reader';
 import {
   createNicheVideoCampaignPlan,
@@ -201,6 +205,37 @@ function recordStopLossD1FailOpen(params: {
   });
 }
 
+async function queryTrackingClicksForCampaign(
+  db: D1Database,
+  tenantId: string,
+  campaignId: string,
+  isoCutoff?: string,
+): Promise<StopLossClickCountRow | null> {
+  const timeClause = isoCutoff ? ' AND tc.ts >= ?' : '';
+  const bindArgs = isoCutoff ? [tenantId, campaignId, isoCutoff] : [tenantId, campaignId];
+  try {
+    return await db
+      .prepare(
+        `SELECT COUNT(*) AS click_count
+         FROM tracking_clicks tc
+         INNER JOIN tracking_links tl ON tl.id = tc.link_id
+         WHERE tl.tenant_id = ? AND COALESCE(tc.source_campaign_id, tl.campaign_id) = ?${timeClause}`,
+      )
+      .bind(...bindArgs)
+      .first<StopLossClickCountRow>();
+  } catch {
+    return db
+      .prepare(
+        `SELECT COUNT(*) AS click_count
+         FROM tracking_clicks tc
+         INNER JOIN tracking_links tl ON tl.id = tc.link_id
+         WHERE tl.tenant_id = ? AND tl.campaign_id = ?${timeClause}`,
+      )
+      .bind(...bindArgs)
+      .first<StopLossClickCountRow>();
+  }
+}
+
 async function countCampaignClicksForStopLoss(
   db: D1Database,
   params: { tenantId: string; userId: string; campaignId: string },
@@ -219,16 +254,7 @@ async function countCampaignClicksForStopLoss(
     },
     {
       label: 'tracking_clicks',
-      run: () =>
-        db
-          .prepare(
-            `SELECT COUNT(*) AS click_count
-             FROM tracking_clicks tc
-             INNER JOIN tracking_links tl ON tl.id = tc.link_id
-             WHERE tl.tenant_id = ? AND tl.campaign_id = ?`,
-          )
-          .bind(params.tenantId, params.campaignId)
-          .first<StopLossClickCountRow>(),
+      run: () => queryTrackingClicksForCampaign(db, params.tenantId, params.campaignId),
     },
   ];
 
@@ -376,16 +402,7 @@ async function evaluateCapitalLadderForCampaign(
           .bind(cutoffMs, tenantId, stableCampaignId)
           .first<{ render_count?: number | null; conv_count?: number | null }>()
           .catch(() => null),
-        db
-          .prepare(
-            `SELECT COUNT(*) AS click_count
-             FROM tracking_clicks tc
-             INNER JOIN tracking_links tl ON tl.id = tc.link_id
-             WHERE tl.tenant_id = ? AND tl.campaign_id = ? AND tc.ts >= ?`,
-          )
-          .bind(tenantId, stableCampaignId, isoCutoff)
-          .first<{ click_count?: number | null }>()
-          .catch(() => null),
+        queryTrackingClicksForCampaign(db, tenantId, stableCampaignId, isoCutoff).catch(() => null),
         db
           .prepare(
             `SELECT COUNT(*) AS pending_count
@@ -501,6 +518,48 @@ function buildMissingPersonaVoiceResponse(
   };
 }
 
+function buildScriptOptionsForDispatch(
+  persona: Awaited<ReturnType<typeof loadPersonaProfileBestEffort>>,
+  hookDirective: Awaited<ReturnType<typeof selectPersonaHookBestEffort>>,
+  renderMode: SaasRenderMode | undefined,
+) {
+  return {
+    ...(persona
+      ? { persona: { displayName: persona.displayName, contrarianThesis: persona.contrarianThesis } }
+      : {}),
+    ...(hookDirective?.winningHook ? { winningHook: hookDirective.winningHook } : {}),
+    hybridFormat: renderMode === 'TIER_1_5_HYBRID_20_80' || Boolean(persona),
+  };
+}
+
+async function selectPersonaHookBestEffort(
+  tenantId: string,
+  personaId: string | undefined,
+  campaignId: string,
+) {
+  if (!tenantId || !personaId) return null;
+  const db = await getD1().catch(() => null);
+  return resolvePersonaHookDirectiveForCampaign(db, tenantId, personaId, campaignId);
+}
+
+async function seedApprovedPersonaHook(
+  tenantId: string,
+  personaId: string | undefined,
+  campaignId: string,
+  hookPattern: string | undefined,
+  angleType?: 'winning' | 'contrarian',
+): Promise<void> {
+  if (!tenantId || !personaId || !hookPattern) return;
+  const db = await getD1().catch(() => null);
+  await seedPersonaHookBestEffort(db, {
+    tenantId,
+    personaId,
+    campaignId,
+    hookPattern,
+    ...(angleType ? { angleType } : {}),
+  });
+}
+
 function buildFinalRunResult(params: {
   run: { id: string; state: string; artifactId?: string | null };
   summary: {
@@ -586,11 +645,12 @@ export const nicheVideoDispatcher = inngest.createFunction(
       loadPersonaProfileBestEffort(tenantId, data.personaId),
     );
 
+    const hookDirective = await step.run('select-persona-hook', async () =>
+      selectPersonaHookBestEffort(tenantId, persona?.id ?? data.personaId, stableCampaignId),
+    );
+
     const script = await step.run('synthesize-script', async () =>
-      synthesizeNicheScript(plan, data.locale, {
-        ...(persona ? { persona: { displayName: persona.displayName, contrarianThesis: persona.contrarianThesis } } : {}),
-        hybridFormat: data.renderMode === 'TIER_1_5_HYBRID_20_80' || Boolean(persona),
-      }),
+      synthesizeNicheScript(plan, data.locale, buildScriptOptionsForDispatch(persona, hookDirective, data.renderMode)),
     );
     const approvalPayload = buildApprovalPayload(data, plan, script.fullNarration);
     const currentHash = await computeApprovalPayloadHash(approvalPayload);
@@ -730,6 +790,9 @@ export const nicheVideoDispatcher = inngest.createFunction(
     });
 
     const alreadyAdvanced = run.state !== 'render_queued';
+    await step.run('seed-persona-hook-vault', async () =>
+      seedApprovedPersonaHook(tenantId, data.personaId, stableCampaignId, script.scenes[0]?.narrationText, hookDirective?.mode),
+    );
     if (shouldEmitPaidRender(run.state)) {
       await step.sendEvent('request-execution-render', {
         name: 'execution.render.requested', data: { tenantId, runId: run.id },

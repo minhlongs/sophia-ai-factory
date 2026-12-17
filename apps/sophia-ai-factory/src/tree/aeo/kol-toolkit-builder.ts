@@ -12,11 +12,24 @@ import type { AnchorStackItem, PersonaProfile } from '@/seed/types/persona-profi
 import { escapeJsonLdForHtmlScript } from './campaign-citation-builder';
 
 export const FTC_DISCLOSURE_TAG = '#ad';
+export const SOURCE_CAMPAIGN_ID_REGEX = /^[a-zA-Z0-9_-]{1,64}$/;
 
-export function resolveAnchorItemUrl(item: AnchorStackItem, canonicalBaseUrl: string): string {
+export function sanitizeSourceCampaignId(raw?: string | null): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  return SOURCE_CAMPAIGN_ID_REGEX.test(trimmed) ? trimmed : undefined;
+}
+
+export function resolveAnchorItemUrl(
+  item: AnchorStackItem,
+  canonicalBaseUrl: string,
+  sourceCampaignId?: string,
+): string {
   const base = canonicalBaseUrl.replace(/\/$/, '');
+  const safeCid = sanitizeSourceCampaignId(sourceCampaignId);
   if (item.trackLinkId && /^[a-zA-Z0-9]{8}$/.test(item.trackLinkId)) {
-    return `${base}/api/track/${item.trackLinkId}`;
+    const trackUrl = `${base}/api/track/${item.trackLinkId}`;
+    return safeCid ? `${trackUrl}?cid=${encodeURIComponent(safeCid)}` : trackUrl;
   }
   if (item.destinationUrl) {
     try {
