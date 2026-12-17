@@ -16,7 +16,12 @@ import {
   getActiveKaraokeWindow,
 } from '@/tree/video/render/karaoke-caption-layout';
 import { buildFalComposePayload } from '@/land/video/assembly/ffmpeg/serverless-ffmpeg-composer';
-import { muxHybridWebCodecsMp4 } from '@/components/video-studio/hybrid-screen-recorder';
+import {
+  muxHybridWebCodecsMp4,
+  renderHybridFrameToCanvas,
+  resolveHybridCanvasPalette,
+  startScreenCaptureWithClickLog,
+} from '@/components/video-studio/hybrid-screen-recorder';
 
 const TEST_BLUEPRINT: VideoBlueprint = {
   id: 'saas_problem_agitation',
@@ -415,6 +420,294 @@ describe('Hybrid 20/80 SaaS UI Video Pipeline', () => {
       expect(mp4).toBeInstanceOf(Uint8Array);
       expect(mp4.byteLength).toBeGreaterThan(200);
       expect(findTopLevelMp4Boxes(mp4)).toEqual(['ftyp', 'moov', 'mdat']);
+    });
+
+    it('rejects invalid dimensions, empty SPS/PPS, empty videoSamples, and empty audioSamples', () => {
+      const spsNal = Uint8Array.from([0x67, 0x42, 0xc0, 0x1f]);
+      const ppsNal = Uint8Array.from([0x68, 0xce, 0x3c, 0x80]);
+      const idrSample = Uint8Array.from([0x00, 0x00, 0x00, 0x04, 0x65, 0x88, 0x84, 0x21]);
+      const aacFrame = Uint8Array.from([0x21, 0x10, 0x04, 0x60]);
+      const validBase = {
+        width: 1080,
+        height: 1920,
+        spsNal,
+        ppsNal,
+        videoSamples: [{ lengthPrefixedNals: idrSample, durationTicks: 3_000, isKeyframe: true }],
+        audioSampleRate: 44_100,
+        audioChannelCount: 1,
+        audioSamples: [{ rawAacFrame: aacFrame, durationSamples: 1024 }],
+      };
+
+      expect(() => muxHybridWebCodecsMp4({ ...validBase, width: 0 })).toThrow(
+        'positive width and height',
+      );
+      expect(() => muxHybridWebCodecsMp4({ ...validBase, height: -10 })).toThrow(
+        'positive width and height',
+      );
+      expect(() => muxHybridWebCodecsMp4({ ...validBase, spsNal: new Uint8Array(0) })).toThrow(
+        'non-empty SPS and PPS',
+      );
+      expect(() => muxHybridWebCodecsMp4({ ...validBase, ppsNal: new Uint8Array(0) })).toThrow(
+        'non-empty SPS and PPS',
+      );
+      expect(() => muxHybridWebCodecsMp4({ ...validBase, videoSamples: [] })).toThrow(
+        'at least one encoded video sample',
+      );
+      expect(() => muxHybridWebCodecsMp4({ ...validBase, audioSamples: [] })).toThrow(
+        'at least one encoded AAC audio sample',
+      );
+    });
+  });
+
+  describe('renderHybridFrameToCanvas & resolveHybridCanvasPalette', () => {
+    function createMockCanvasContext() {
+      const fillStylesUsed: string[] = [];
+      let currentFillStyle = '';
+      const ctx = {
+        save: vi.fn(),
+        restore: vi.fn(),
+        fillRect: vi.fn(),
+        drawImage: vi.fn(),
+        beginPath: vi.fn(),
+        closePath: vi.fn(),
+        arc: vi.fn(),
+        clip: vi.fn(),
+        stroke: vi.fn(),
+        measureText: vi.fn((text: string) => ({ width: text.length * 14 })),
+        fillText: vi.fn((_text: string) => {
+          fillStylesUsed.push(currentFillStyle);
+        }),
+        get fillStyle() {
+          return currentFillStyle;
+        },
+        set fillStyle(val: string) {
+          currentFillStyle = val;
+        },
+        strokeStyle: '',
+        lineWidth: 0,
+        font: '',
+        textBaseline: 'alphabetic' as CanvasTextBaseline,
+      };
+      return {
+        ctx: ctx as unknown as CanvasRenderingContext2D,
+        spies: ctx,
+        fillStylesUsed,
+      };
+    }
+
+    it('draws zoomed source crop when sourceWidth > 0 and skips drawImage when sourceWidth <= 0', () => {
+      const { ctx, spies } = createMockCanvasContext();
+      const fakeSource = {} as CanvasImageSource;
+
+      renderHybridFrameToCanvas(ctx, {
+        source: fakeSource,
+        sourceWidth: 1920,
+        sourceHeight: 1080,
+        width: 1080,
+        height: 1920,
+        transform: { timestampMs: 1000, scale: 1.6, focusX: 0.75, focusY: 0.25 },
+      });
+
+      expect(spies.fillRect).toHaveBeenCalledWith(0, 0, 1080, 1920);
+      expect(spies.drawImage).toHaveBeenCalledTimes(1);
+      const [src, sx, sy, cropW, cropH, dx, dy, dw, dh] = spies.drawImage.mock.calls[0] as [
+        CanvasImageSource,
+        number,
+        number,
+        number,
+        number,
+        number,
+        number,
+        number,
+        number,
+      ];
+      expect(src).toBe(fakeSource);
+      expect(cropW).toBeCloseTo(1920 / 1.6, 5);
+      expect(cropH).toBeCloseTo(1080 / 1.6, 5);
+      expect(sx).toBeCloseTo(720, 5);
+      expect(sy).toBe(0);
+      expect([dx, dy, dw, dh]).toEqual([0, 0, 1080, 1920]);
+
+      // Non-positive source dimensions skip drawImage; non-finite transform values clamp safely
+      const empty = createMockCanvasContext();
+      renderHybridFrameToCanvas(empty.ctx, {
+        source: fakeSource,
+        sourceWidth: 0,
+        sourceHeight: 1080,
+        width: 1080,
+        height: 1920,
+        transform: { timestampMs: 0, scale: Number.NaN, focusX: 0.5, focusY: 0.5 },
+      });
+      expect(empty.spies.drawImage).not.toHaveBeenCalled();
+    });
+
+    it('renders circular PiP avatar overlay in both bottom-right and bottom-left positions', () => {
+      const fakeSource = {} as CanvasImageSource;
+      const fakeAvatar = {} as CanvasImageSource;
+
+      const right = createMockCanvasContext();
+      renderHybridFrameToCanvas(right.ctx, {
+        source: fakeSource,
+        sourceWidth: 1280,
+        sourceHeight: 720,
+        width: 1080,
+        height: 1920,
+        transform: { timestampMs: 500, scale: 1.0, focusX: 0.5, focusY: 0.5 },
+        pipAvatar: fakeAvatar,
+        showPipAvatar: true,
+        pipPosition: 'bottom-right',
+        pipDiameterRatio: 0.25,
+      });
+
+      expect(right.spies.arc).toHaveBeenCalledTimes(2);
+      expect(right.spies.clip).toHaveBeenCalledTimes(1);
+      expect(right.spies.stroke).toHaveBeenCalledTimes(1);
+      const rightCx = right.spies.arc.mock.calls[0]![0] as number;
+      expect(rightCx).toBeGreaterThan(540);
+
+      const left = createMockCanvasContext();
+      renderHybridFrameToCanvas(left.ctx, {
+        source: fakeSource,
+        sourceWidth: 1280,
+        sourceHeight: 720,
+        width: 1080,
+        height: 1920,
+        transform: { timestampMs: 500, scale: 1.0, focusX: 0.5, focusY: 0.5 },
+        pipAvatar: fakeAvatar,
+        showPipAvatar: true,
+        pipPosition: 'bottom-left',
+        pipDiameterRatio: 0.25,
+      });
+
+      expect(left.spies.arc).toHaveBeenCalledTimes(2);
+      const leftCx = left.spies.arc.mock.calls[0]![0] as number;
+      expect(leftCx).toBeLessThan(540);
+      expect(left.spies.drawImage).toHaveBeenCalledWith(
+        fakeAvatar,
+        expect.any(Number),
+        expect.any(Number),
+        270,
+        270,
+      );
+    });
+
+    it('renders active karaoke caption bar with highlighted active word and skips when out of window', () => {
+      const captions = alignWordsToSegment('Ship faster with automated demos', 1_000, 3_500);
+      const fakeSource = {} as CanvasImageSource;
+
+      const active = createMockCanvasContext();
+      renderHybridFrameToCanvas(active.ctx, {
+        source: fakeSource,
+        sourceWidth: 1280,
+        sourceHeight: 720,
+        width: 1080,
+        height: 1920,
+        transform: { timestampMs: 1_600, scale: 1.2, focusX: 0.5, focusY: 0.5 },
+        captions,
+        currentMs: captions[1]!.startMs + 10,
+        maxCaptionWords: 4,
+        palette: {
+          captionBackdrop: '#111111',
+          captionText: '#eeeeee',
+          captionActiveText: '#f59e0b',
+        },
+      });
+
+      // Background fillRect + caption backdrop fillRect
+      expect(active.spies.fillRect).toHaveBeenCalledTimes(2);
+      expect(active.spies.fillText).toHaveBeenCalledTimes(4);
+      expect(active.fillStylesUsed).toEqual(['#eeeeee', '#f59e0b', '#eeeeee', '#eeeeee']);
+
+      // Out-of-range timestamp produces empty active window -> no caption text drawn
+      const inactive = createMockCanvasContext();
+      renderHybridFrameToCanvas(inactive.ctx, {
+        source: fakeSource,
+        sourceWidth: 1280,
+        sourceHeight: 720,
+        width: 1080,
+        height: 1920,
+        transform: { timestampMs: 9_000, scale: 1.0, focusX: 0.5, focusY: 0.5 },
+        captions,
+        currentMs: 9_000,
+      });
+      expect(inactive.spies.fillRect).toHaveBeenCalledTimes(1);
+      expect(inactive.spies.fillText).not.toHaveBeenCalled();
+    });
+
+    it('resolves CSS custom property palette tokens with system-color fallbacks', () => {
+      const palette = resolveHybridCanvasPalette(null);
+      expect(palette.background).toBeTruthy();
+      expect(palette.pipBorder).toBeTruthy();
+      expect(palette.captionActiveText).toBeTruthy();
+    });
+
+    it('throws when getDisplayMedia is unavailable and records normalized clicks when supported', async () => {
+      const originalMediaDevices = navigator.mediaDevices;
+      Object.defineProperty(navigator, 'mediaDevices', {
+        configurable: true,
+        value: undefined,
+      });
+
+      try {
+        await expect(startScreenCaptureWithClickLog()).rejects.toThrow(
+          'Browser does not support navigator.mediaDevices.getDisplayMedia',
+        );
+
+        const stopTrack = vi.fn();
+        const fakeStream = {
+          getTracks: () => [{ stop: stopTrack }],
+        } as unknown as MediaStream;
+
+        Object.defineProperty(navigator, 'mediaDevices', {
+          configurable: true,
+          value: {
+            getDisplayMedia: vi.fn(async () => fakeStream),
+          },
+        });
+
+        const listeners = new Map<string, EventListener>();
+        const targetElement = {
+          addEventListener: vi.fn((type: string, cb: EventListener) => {
+            listeners.set(type, cb);
+          }),
+          removeEventListener: vi.fn((type: string) => {
+            listeners.delete(type);
+          }),
+          getBoundingClientRect: () => ({
+            left: 100,
+            top: 50,
+            width: 400,
+            height: 200,
+          }),
+        } as unknown as HTMLElement;
+
+        const session = await startScreenCaptureWithClickLog({
+          targetElement,
+          defaultScale: 1.8,
+          defaultHoldMs: 900,
+        });
+
+        const handler = listeners.get('pointerdown');
+        expect(handler).toBeDefined();
+        // Non-pointer event without numeric coords is ignored
+        handler?.({} as Event);
+        handler?.({ clientX: 300, clientY: 150 } as unknown as Event);
+
+        const clicks = session.getClicks();
+        expect(clicks).toHaveLength(1);
+        expect(clicks[0]!.x).toBe(0.5);
+        expect(clicks[0]!.y).toBe(0.5);
+        expect(clicks[0]!.targetScale).toBe(1.8);
+        expect(clicks[0]!.holdMs).toBe(900);
+
+        session.stop();
+        expect(stopTrack).toHaveBeenCalledTimes(1);
+      } finally {
+        Object.defineProperty(navigator, 'mediaDevices', {
+          configurable: true,
+          value: originalMediaDevices,
+        });
+      }
     });
   });
 });

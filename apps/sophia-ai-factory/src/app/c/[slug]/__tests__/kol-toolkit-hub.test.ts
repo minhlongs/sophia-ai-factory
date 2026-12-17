@@ -9,7 +9,23 @@
  * @module app/c/[slug]/__tests__/kol-toolkit-hub.test
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { NextRequest } from 'next/server';
+
+const mockGetD1 = vi.fn();
+const mockNotFound = vi.fn(() => {
+  throw new Error('NEXT_NOT_FOUND');
+});
+
+vi.mock('@/seed/db/client', () => ({
+  getD1: (...args: unknown[]) => mockGetD1(...args),
+}));
+
+vi.mock('next/navigation', () => ({
+  notFound: () => mockNotFound(),
+}));
+
 import {
   AnchorStackItemSchema,
   type PersonaProfile,
@@ -20,6 +36,8 @@ import {
   resolveAnchorItemUrl,
 } from '@/tree/aeo/kol-toolkit-builder';
 import { isGeoBlockBypassedPath } from '@/seed/security/geo-block-guard';
+import { GET as getCitationMarkdown } from '../md/route';
+import CampaignCitationPage from '../page';
 
 const BASE_URL = 'https://aff.mekongmind.com';
 
@@ -137,5 +155,199 @@ describe('KOL Toolkit Hub Builder & Geo Bypass', () => {
       BASE_URL,
     );
     expect(safeHref).toBe(`${BASE_URL}/c/offers/xss1`);
+  });
+});
+
+interface FakePersonaRow {
+  id: string;
+  tenant_id: string;
+  slug: string;
+  display_name: string;
+  niche: string;
+  heygen_avatar_look_id: string | null;
+  elevenlabs_voice_id: string | null;
+  anchor_stack_json: string;
+  contrarian_thesis: string;
+  tone_rules_json: string;
+  production_mode: number;
+  created_at: string;
+  updated_at: string;
+}
+
+function createFakeD1(row: FakePersonaRow | null) {
+  return {
+    prepare: vi.fn(() => ({
+      bind: vi.fn(() => ({
+        first: vi.fn(async () => row),
+      })),
+    })),
+  };
+}
+
+const SAMPLE_DB_ROW: FakePersonaRow = {
+  id: 'pers_01',
+  tenant_id: 'tenant_kol_1',
+  slug: 'alex-saas',
+  display_name: 'Alex Rivera',
+  niche: 'saas_global',
+  heygen_avatar_look_id: 'look_123',
+  elevenlabs_voice_id: 'voice_456',
+  anchor_stack_json: JSON.stringify([
+    {
+      id: 'dub-partners',
+      name: 'Dub.co',
+      category: 'Attribution',
+      tagline: 'Link attribution & Stripe recurring commissions.',
+      trackLinkId: 'Ab12Cd34',
+      vanityCoupon: 'ALEX20',
+      recurringPct: 30,
+      network: 'dub',
+    },
+    {
+      id: 'minimal-tool',
+      name: 'MinimalTool',
+      category: 'AI Video',
+      destinationUrl: 'https://www.heygen.com/?ref=alex',
+    },
+    { invalid: true },
+  ]),
+  contrarian_thesis: 'Stop chasing $5 one-off links and build a recurring SaaS stack.',
+  tone_rules_json: JSON.stringify({ voiceStyle: 'direct', pacingWpm: 165 }),
+  production_mode: 1,
+  created_at: '2026-12-01T00:00:00.000Z',
+  updated_at: '2026-12-17T00:00:00.000Z',
+};
+
+describe('KOL Toolkit Hub Route (/c/[slug]/md) & Page (/c/[slug])', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('rejects invalid slugs with 400 on GET /c/[slug]/md and calls notFound() on page', async () => {
+    const req = new NextRequest('https://aff.mekongmind.com/c/INVALID!!/md');
+    const res = await getCitationMarkdown(req, {
+      params: Promise.resolve({ slug: 'INVALID!!' }),
+    });
+
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { error: string };
+    expect(body.error).toBe('Invalid citation slug');
+
+    await expect(
+      CampaignCitationPage({ params: Promise.resolve({ slug: 'INVALID!!' }) }),
+    ).rejects.toThrow('NEXT_NOT_FOUND');
+    expect(mockNotFound).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders KOL Toolkit Markdown and React page when D1 returns a persona_profiles row', async () => {
+    mockGetD1.mockResolvedValue(createFakeD1(SAMPLE_DB_ROW));
+
+    const req = new NextRequest('https://aff.mekongmind.com/c/alex-saas/md');
+    const res = await getCitationMarkdown(req, {
+      params: Promise.resolve({ slug: 'Alex-Saas' }),
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toContain('text/markdown');
+    const md = await res.text();
+    expect(md).toContain('Alex Rivera');
+    expect(md).toContain('/api/track/Ab12Cd34');
+    expect(md).toContain('ALEX20');
+    expect(md).toContain('#ad');
+
+    const element = await CampaignCitationPage({
+      params: Promise.resolve({ slug: 'alex-saas' }),
+    });
+    const html = renderToStaticMarkup(element);
+    expect(html).toContain('Alex Rivera');
+    expect(html).toContain('Anchor SaaS Stack');
+    expect(html).toContain('Dub.co');
+    expect(html).toContain('/api/track/Ab12Cd34');
+    expect(html).toContain('ALEX20');
+    expect(html).toContain('#ad');
+    expect(html).toContain('MinimalTool');
+  });
+
+  it('handles empty contrarian thesis, empty anchor stack, and malformed JSON columns gracefully', async () => {
+    mockGetD1.mockResolvedValue(
+      createFakeD1({
+        ...SAMPLE_DB_ROW,
+        contrarian_thesis: '',
+        anchor_stack_json: 'not-valid-json',
+        tone_rules_json: 'not-valid-json',
+        production_mode: 0,
+      }),
+    );
+
+    const element = await CampaignCitationPage({
+      params: Promise.resolve({ slug: 'alex-saas' }),
+    });
+    const html = renderToStaticMarkup(element);
+    expect(html).toContain('Alex Rivera');
+    expect(html).toContain('No tools published in this toolkit yet.');
+
+    mockGetD1.mockResolvedValue(
+      createFakeD1({
+        ...SAMPLE_DB_ROW,
+        anchor_stack_json: JSON.stringify({ notAnArray: true }),
+        tone_rules_json: JSON.stringify({ pacingWpm: -50 }),
+      }),
+    );
+    const req = new NextRequest('https://aff.mekongmind.com/c/alex-saas/md');
+    const res = await getCitationMarkdown(req, {
+      params: Promise.resolve({ slug: 'alex-saas' }),
+    });
+    expect(res.status).toBe(200);
+    const md = await res.text();
+    expect(md).toContain('Alex Rivera');
+  });
+
+  it('falls back cleanly to Campaign GEO Citation when D1 is unavailable or returns no row', async () => {
+    // Case 1: getD1 returns null
+    mockGetD1.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
+
+    const req = new NextRequest('https://aff.mekongmind.com/c/promo-offer/md');
+    const nullDbRes = await getCitationMarkdown(req, {
+      params: Promise.resolve({ slug: 'promo-offer' }),
+    });
+    expect(nullDbRes.status).toBe(200);
+    expect(await nullDbRes.text()).toContain('Sophia Verified Review: promo-offer');
+
+    const nullDbPage = await CampaignCitationPage({
+      params: Promise.resolve({ slug: 'promo-offer' }),
+    });
+    expect(renderToStaticMarkup(nullDbPage)).toContain('Sophia Verified Review: promo-offer');
+
+    // Case 2: D1 returns empty table (first() -> null)
+    mockGetD1
+      .mockResolvedValueOnce(createFakeD1(null))
+      .mockResolvedValueOnce(createFakeD1(null));
+
+    const missRes = await getCitationMarkdown(req, {
+      params: Promise.resolve({ slug: 'missing-kol' }),
+    });
+    expect(missRes.status).toBe(200);
+    expect(await missRes.text()).toContain('Sophia Verified Review: missing-kol');
+
+    const missPage = await CampaignCitationPage({
+      params: Promise.resolve({ slug: 'missing-kol' }),
+    });
+    expect(renderToStaticMarkup(missPage)).toContain('Sophia Verified Review: missing-kol');
+
+    // Case 3: D1 throws an exception
+    mockGetD1
+      .mockRejectedValueOnce(new Error('D1_UNAVAILABLE'))
+      .mockRejectedValueOnce(new Error('D1_UNAVAILABLE'));
+
+    const errRes = await getCitationMarkdown(req, {
+      params: Promise.resolve({ slug: 'fallback-slug' }),
+    });
+    expect(errRes.status).toBe(200);
+    expect(await errRes.text()).toContain('Sophia Verified Review: fallback-slug');
+
+    const errPage = await CampaignCitationPage({
+      params: Promise.resolve({ slug: 'fallback-slug' }),
+    });
+    expect(renderToStaticMarkup(errPage)).toContain('Sophia Verified Review: fallback-slug');
   });
 });
