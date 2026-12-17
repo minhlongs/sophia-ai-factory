@@ -518,12 +518,12 @@ export const nicheVideoDispatcher = inngest.createFunction(
           const roiRow = await db
             .prepare(
               `SELECT
-                 COALESCE(SUM(CASE WHEN id LIKE 'roi_render_%' THEN 1 ELSE 0 END), 0) AS render_count,
+                 COALESCE(SUM(CASE WHEN id LIKE 'roi_render_%' AND recorded_at >= ? THEN 1 ELSE 0 END), 0) AS render_count,
                  COALESCE(SUM(CASE WHEN revenue_cents > 0 AND id NOT LIKE 'roi_renew_%' THEN 1 ELSE 0 END), 0) AS conv_count
                FROM roi_records
-               WHERE workspace_id = ? AND entity_type = 'campaign' AND entity_id = ? AND recorded_at >= ?`,
+               WHERE workspace_id = ? AND entity_type = 'campaign' AND entity_id = ?`,
             )
-            .bind(tenantId, stableCampaignId, cutoffMs)
+            .bind(cutoffMs, tenantId, stableCampaignId)
             .first<{ render_count?: number | null; conv_count?: number | null }>();
           probeVideosIn72h = Number(roiRow?.render_count ?? 0);
           conversions = Number(roiRow?.conv_count ?? 0);
@@ -541,16 +541,28 @@ export const nicheVideoDispatcher = inngest.createFunction(
             .catch(() => null);
           clicks72h = Number(clickRow?.click_count ?? 0);
 
-          const trialRow = await db
-            .prepare(
-              `SELECT COUNT(*) AS pending_count
-               FROM conversion_events
-               WHERE tenant_id = ? AND campaign_id = ? AND status = 'pending'`,
-            )
-            .bind(tenantId, stableCampaignId)
-            .first<{ pending_count?: number | null }>()
-            .catch(() => null);
-          trialLeads = Number(trialRow?.pending_count ?? 0);
+          const [ceTrialRow, wecTrialRow] = await Promise.all([
+            db
+              .prepare(
+                `SELECT COUNT(*) AS pending_count
+                 FROM conversion_events
+                 WHERE tenant_id = ? AND campaign_id = ? AND status = 'pending'`,
+              )
+              .bind(tenantId, stableCampaignId)
+              .first<{ pending_count?: number | null }>()
+              .catch(() => null),
+            db
+              .prepare(
+                `SELECT COUNT(*) AS pending_count
+                 FROM workspace_external_commissions
+                 WHERE tenant_id = ? AND campaign_id = ? AND status = 'pending'`,
+              )
+              .bind(tenantId, stableCampaignId)
+              .first<{ pending_count?: number | null }>()
+              .catch(() => null),
+          ]);
+          trialLeads =
+            Number(ceTrialRow?.pending_count ?? 0) + Number(wecTrialRow?.pending_count ?? 0);
         }
       } catch {
         // Best-effort D1 lookup; defaults to 0 on unavailable tables in unit tests

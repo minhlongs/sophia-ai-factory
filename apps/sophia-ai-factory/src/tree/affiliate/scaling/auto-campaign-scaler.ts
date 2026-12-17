@@ -221,7 +221,7 @@ export function evaluateCampaignScaling(
       ...base,
       recommendedDailyVideos: 1,
       action: 'MAINTAIN_STEADY',
-      reason: `Đang trong cửa sổ Free Trial (${effectiveTrialDays}d) và chưa đủ ${EARLY_HOOK_DEATH_MIN_IMPRESSIONS} impressions để kết luận chết Hook.`,
+      reason: `Đang trong cửa sổ Free Trial (${effectiveTrialDays}d) — tiếp tục theo dõi trước khi đánh giá chuyển đổi.`,
     };
   }
 

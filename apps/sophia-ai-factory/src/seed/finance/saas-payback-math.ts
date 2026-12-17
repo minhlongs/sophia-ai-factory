@@ -29,7 +29,7 @@ export interface Payback90dInput {
   readonly month1CommissionUsd: number;
   /** Recurring commission duration in months (1 = one-time, 12 = 12 months, etc.). */
   readonly recurringMonths?: number;
-  /** Monthly churn rate in [0, 1). Defaults to 0.03 (B2B) or 0.06 (B2C). */
+  /** Monthly churn rate in [0, 1]. Defaults to 0.03 (B2B) or 0.06 (B2C). */
   readonly monthlyChurnRate?: number;
   readonly segment?: SaasCustomerSegment;
 }
