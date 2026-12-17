@@ -422,7 +422,6 @@ async function evaluateCapitalLadderForCampaign(
     trialLeads,
     conversions,
     preferHybrid: data.niche === 'saas_global' && data.renderMode === 'TIER_1_5_HYBRID_20_80',
-    forceTier2Override: data.renderTier === 'TIER_2_HEYGEN' && data.renderMode !== 'TIER_1_5_HYBRID_20_80',
   });
 }
 
