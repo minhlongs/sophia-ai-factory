@@ -10,6 +10,7 @@
  */
 
 import { getD1 } from '@/seed/db/client';
+import type { SaasRenderMode } from '@/seed/finance/saas-payback-math';
 import { inngest } from '@/seed/inngest/client';
 import { computeApprovalPayloadHash } from '@/seed/security/approval-payload-hash';
 import {
@@ -21,10 +22,12 @@ import {
 } from '@/seed/strategy/mieu-toan-types';
 import { logger } from '@/seed/utils/logger-utility';
 import { record as recordTelemetryMetric } from '@/seed/observability/telemetry/metrics';
+import { evaluateCapitalTier } from '@/tree/strategy/capital-ladder';
 import {
   evaluateStopLoss,
   type StopLossDecision,
 } from '@/tree/strategy/cuu-bien-stop-loss';
+import { routeChannelStrategy } from '@/tree/strategy/hu-thuc-channel-router';
 import { evaluateMieuToan } from '@/tree/strategy/mieu-toan-evaluator';
 import {
   createNicheVideoCampaignPlan,
@@ -52,7 +55,9 @@ export type { NicheVideoDispatchData } from './niche-video-dispatcher-approval-s
 
 export interface NicheVideoMieuToanDispatchData extends NicheVideoDispatchData {
   commissionUsd?: number;
+  payback90dCommissionUsd?: number;
   estimatedVideoCostUsd?: number;
+  renderMode?: SaasRenderMode;
   channelIntent?: ChannelIntentType;
   ctr?: number;
   conversionRate?: number;
@@ -100,6 +105,7 @@ function evaluateFailClosedMieuToanGate(
   const maxRenderCostCents = readPositiveFinite(data.maxRenderCostCents);
   const hasByokCap = maxRenderCostCents !== undefined || data.hasByokCap === true;
   const validCommissionUsd = readPositiveFinite(data.commissionUsd);
+  const validPayback90dUsd = readPositiveFinite(data.payback90dCommissionUsd);
   const validCostUsd =
     readNonNegativeFinite(data.estimatedVideoCostUsd) ??
     (maxRenderCostCents !== undefined ? maxRenderCostCents / 100 : undefined);
@@ -108,7 +114,9 @@ function evaluateFailClosedMieuToanGate(
     offerId: data.offerId,
     isMockOffer: data.isMockOffer,
     commissionUsd: validCommissionUsd ?? 0,
+    payback90dCommissionUsd: validPayback90dUsd,
     estimatedVideoCostUsd: validCostUsd ?? Number.NaN,
+    renderMode: data.renderMode,
     channelIntent: data.channelIntent ?? 'PROBLEM_AWARE',
     ctr: data.ctr,
     conversionRate: data.conversionRate,
@@ -415,12 +423,29 @@ export const nicheVideoDispatcher = inngest.createFunction(
     const plan = campaignPlanResult.plan as NicheVideoCampaignPlan;
     const stableCampaignId = resolveStableCampaignId(data, tenantId, plan.planId);
 
-    const stageSummary = await step.run('stage-video-artifacts', async () => ({
-      planId: plan.planId, blueprintId: plan.blueprint.id,
-      scenesCount: plan.storyboard.scenes.length, durationMs: plan.storyboard.totalDurationMs,
-      trackedUrl: plan.trackedUrl, isAllowed: plan.compliance.isAllowed,
-      jurisdiction: plan.compliance.jurisdiction,
-    }));
+    const stageSummary = await step.run('stage-video-artifacts', async () => {
+      const targetStrategy =
+        data.channelIntent === 'FEED_COLD_FYP' ? 'FEED_COLD_FYP' : 'SEARCH_HIGH_INTENT';
+      const channelDecision = routeChannelStrategy({
+        targetStrategy,
+        commissionUsd: data.commissionUsd ?? 0,
+        payback90dCommissionUsd: data.payback90dCommissionUsd,
+        productName: data.productName,
+      });
+      return {
+        planId: plan.planId,
+        blueprintId: plan.blueprint.id,
+        scenesCount: plan.storyboard.scenes.length,
+        durationMs: plan.storyboard.totalDurationMs,
+        trackedUrl: plan.trackedUrl,
+        isAllowed: plan.compliance.isAllowed,
+        jurisdiction: plan.compliance.jurisdiction,
+        recommendedChannelStrategy: channelDecision.recommendedStrategy,
+        ...(channelDecision.searchIntentTitleTemplates.length > 0
+          ? { searchIntentTitleTemplates: channelDecision.searchIntentTitleTemplates }
+          : {}),
+      };
+    });
 
     const script = await step.run('synthesize-script', async () =>
       synthesizeNicheScript(plan, data.locale),
@@ -466,7 +491,7 @@ export const nicheVideoDispatcher = inngest.createFunction(
         tenantId,
         userId: data.userId,
         campaignId: stableCampaignId,
-        commissionUsd: data.commissionUsd,
+        commissionUsd: data.payback90dCommissionUsd ?? data.commissionUsd,
       }),
     );
     if (stopLossBlock?.shouldPause) {
@@ -475,6 +500,23 @@ export const nicheVideoDispatcher = inngest.createFunction(
         reason: stopLossBlock.status,
         detail: stopLossBlock.reason,
         stopLoss: stopLossBlock, plan, script, mediaReady: false,
+      };
+    }
+
+    const capitalDecision = await step.run('evaluate-capital-ladder', async () =>
+      evaluateCapitalTier({
+        currentTier: data.renderMode === 'TIER_1_5_HYBRID_20_80' ? 'TIER_1_5_HYBRID_20_80' : 'TIER_1_PROBE',
+        scoutPassed: true,
+        preferHybrid: data.niche === 'saas_global' && data.renderMode === 'TIER_1_5_HYBRID_20_80',
+        forceTier2Override: data.renderTier === 'TIER_2_HEYGEN' && data.renderMode !== 'TIER_1_5_HYBRID_20_80',
+      }),
+    );
+    if (!capitalDecision.canProduce) {
+      return {
+        status: 'BLOCKED' as const, state: 'blocked' as const,
+        reason: capitalDecision.reason,
+        detail: `Capital Ladder blocked production (${capitalDecision.recommendedTier})`,
+        plan, script, mediaReady: false,
       };
     }
 

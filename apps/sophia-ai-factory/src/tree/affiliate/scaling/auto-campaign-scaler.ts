@@ -9,6 +9,10 @@
  */
 
 export const SCALE_BREAK_EVEN_EPC_MULTIPLIER = 1.5;
+export const DEFAULT_SAAS_TRIAL_WINDOW_DAYS = 14;
+export const TRIAL_WINDOW_GRACE_DAYS = 2;
+export const TRIAL_BAKING_MIN_CLICKS = 15;
+export const EARLY_HOOK_DEATH_MIN_IMPRESSIONS = 500;
 
 export interface CampaignPerformanceMetrics {
   campaignId: string;
@@ -29,9 +33,17 @@ export interface CampaignPerformanceMetrics {
   observedWindowHours?: number;
   /** Explicit workspace permission to increase spend. */
   scalingPermissionGranted?: boolean;
+  /** SaaS Free Trial window in days (0 | 7 | 14 | 30). Defaults to 14 for saas_global, 0 otherwise. */
+  trialWindowDays?: number;
+  /** Pending trial signups / unapproved conversions inside the trial window. */
+  pendingTrialsCount?: number;
 }
 
-export type ScalingAction = 'SCALE_AGGRESSIVE' | 'MAINTAIN_STEADY' | 'KILL_PRUNE';
+export type ScalingAction =
+  | 'SCALE_AGGRESSIVE'
+  | 'MAINTAIN_STEADY'
+  | 'HOLD_TRIAL_BAKING'
+  | 'KILL_PRUNE';
 
 export interface ScalingDecision {
   campaignId: string;
@@ -164,8 +176,51 @@ export function evaluateCampaignScaling(
     };
   }
 
-  // Prune condition: statistically significant impressions but near zero CTR (< 0.8%) or zero conversions after 50 clicks
-  if (ctr < 0.8 || (clicks >= 50 && conversions === 0)) {
+  // Prune / Trial-Aware Stop-Loss evaluation
+  const effectiveTrialDays =
+    typeof metrics.trialWindowDays === 'number' &&
+    Number.isFinite(metrics.trialWindowDays) &&
+    metrics.trialWindowDays >= 0
+      ? metrics.trialWindowDays
+      : niche === 'saas_global'
+        ? DEFAULT_SAAS_TRIAL_WINDOW_DAYS
+        : 0;
+  const pendingTrials =
+    typeof metrics.pendingTrialsCount === 'number' &&
+    Number.isFinite(metrics.pendingTrialsCount) &&
+    metrics.pendingTrialsCount > 0
+      ? Math.floor(metrics.pendingTrialsCount)
+      : 0;
+  const trialBakingCutoffHours = (effectiveTrialDays + TRIAL_WINDOW_GRACE_DAYS) * 24;
+  const insideTrialWindow =
+    effectiveTrialDays > 0 &&
+    typeof metrics.observedWindowHours === 'number' &&
+    Number.isFinite(metrics.observedWindowHours) &&
+    metrics.observedWindowHours < trialBakingCutoffHours;
+
+  // Inside SaaS Free Trial window with 0 paid conversions yet: only prune on confirmed Hook/Distribution death;
+  // protect campaigns already generating clicks (>= 15) or pending trial signups.
+  if (insideTrialWindow && conversions === 0) {
+    if (impressions >= EARLY_HOOK_DEATH_MIN_IMPRESSIONS && ctr < 0.8 && pendingTrials === 0) {
+      return {
+        ...base,
+        recommendedDailyVideos: 0,
+        action: 'KILL_PRUNE',
+        reason: 'Hook/phân phối chết sớm trong cửa sổ trial (CTR < 0.8%, >= 500 impressions).',
+      };
+    }
+    if (clicks >= TRIAL_BAKING_MIN_CLICKS || pendingTrials >= 1) {
+      return {
+        ...base,
+        recommendedDailyVideos: 1,
+        action: 'HOLD_TRIAL_BAKING',
+        reason: `Đang trong cửa sổ Free Trial (${effectiveTrialDays}d + ${TRIAL_WINDOW_GRACE_DAYS}d grace) — giữ nguyên để chờ chuyển đổi trả phí.`,
+      };
+    }
+  }
+
+  // Post-trial or non-trial prune condition: near zero CTR (< 0.8%) or zero conversions after 50 clicks (and no pending trials)
+  if (ctr < 0.8 || (clicks >= 50 && conversions === 0 && pendingTrials === 0)) {
     return {
       ...base,
       recommendedDailyVideos: 0,

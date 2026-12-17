@@ -6,6 +6,8 @@
  * @module seed/strategy/mieu-toan-types
  */
 
+import type { SaasRenderMode } from '@/seed/finance/saas-payback-math';
+
 export type ChannelIntentType =
   | 'SEARCH_HIGH_INTENT'
   | 'PROBLEM_AWARE'
@@ -39,6 +41,10 @@ export interface NguSuBreakdown {
 export interface BreakEvenInput {
   readonly estimatedVideoCostUsd: number;
   readonly commissionUsd: number;
+  /** Optional 90-day churn-discounted recurring SaaS commission (USD). Overrides month-1 commissionUsd in V_BE when positive. */
+  readonly payback90dCommissionUsd?: number;
+  /** Optional render mode to derive BYOK video cost dynamically ($0.06 / $0.45 / $2.20). */
+  readonly renderMode?: SaasRenderMode;
   /** Click-through rate from views to affiliate link (0 < ctr <= 1). */
   readonly ctr?: number;
   /** Conversion rate from click to paid sale (0 < cr <= 1). */

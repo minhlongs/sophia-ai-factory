@@ -180,6 +180,7 @@ async function recordApprovedRoi(
   conversion: ConversionRow,
   conversionEventId: string,
   commissionUsd: number,
+  isRenewal = false,
 ): Promise<boolean> {
   try {
     const target = resolveRoiEntity(conversion)
@@ -190,12 +191,13 @@ async function recordApprovedRoi(
       revenueCents: toCents(commissionUsd),
       costCents: 0,
       recordedAt: conversion.attributed_at * 1000,
-      idempotencyKey: `conv_${conversionEventId}`,
+      idempotencyKey: isRenewal ? `renew_${conversionEventId}` : `conv_${conversionEventId}`,
     })
     return true
   } catch (err) {
     logger.warn('[conversion-to-ledger] ROI revenue write failed', {
       conversionEventId,
+      isRenewal,
       error: err instanceof Error ? err.message : String(err),
     })
     return false
@@ -385,8 +387,9 @@ export const conversionToLedger = inngest.createFunction(
       })
     }
 
+    const isRenewal = readNonEmptyString(rawEventData, 'eventType') === 'renewal'
     const roiRecorded = await step.run('record-roi-revenue', () =>
-      recordApprovedRoi(conversion, conversionEventId, commissionUsd),
+      recordApprovedRoi(conversion, conversionEventId, commissionUsd, isRenewal),
     )
 
     // Bridge to performance_events so affiliate revenue shows in the

@@ -9,6 +9,7 @@
  * @module tree/strategy/mieu-toan-evaluator
  */
 
+import { resolveEstimatedVideoCostUsd } from '@/seed/finance/saas-payback-math';
 import {
   DEFAULT_MIEU_TOAN_CONVERSION_RATE,
   DEFAULT_MIEU_TOAN_CTR,
@@ -66,12 +67,22 @@ export function calculateBreakEvenViews(input: BreakEvenInput): BreakEvenMetrics
   const ctr = input.ctr ?? DEFAULT_MIEU_TOAN_CTR;
   const cr = input.conversionRate ?? DEFAULT_MIEU_TOAN_CONVERSION_RATE;
   const refundRate = input.refundRate ?? DEFAULT_MIEU_TOAN_REFUND_RATE;
+  const effectiveCostUsd = resolveEstimatedVideoCostUsd(
+    input.renderMode,
+    input.estimatedVideoCostUsd,
+  );
+  const effectiveCommissionUsd =
+    typeof input.payback90dCommissionUsd === 'number' &&
+    Number.isFinite(input.payback90dCommissionUsd) &&
+    input.payback90dCommissionUsd > 0
+      ? input.payback90dCommissionUsd
+      : input.commissionUsd;
 
-  if (!hasValidBreakEvenInputs(input.estimatedVideoCostUsd, input.commissionUsd, ctr, cr, refundRate)) {
+  if (!hasValidBreakEvenInputs(effectiveCostUsd, effectiveCommissionUsd, ctr, cr, refundRate)) {
     return ZERO_METRICS;
   }
 
-  const netCommission = input.commissionUsd * (1 - refundRate);
+  const netCommission = effectiveCommissionUsd * (1 - refundRate);
   const epc = cr * netCommission;
   const revenuePerView = ctr * epc;
   if (revenuePerView <= 0 || !Number.isFinite(revenuePerView)) {
@@ -79,7 +90,7 @@ export function calculateBreakEvenViews(input: BreakEvenInput): BreakEvenMetrics
   }
 
   const epmv = revenuePerView * 1000;
-  const breakEvenViews = input.estimatedVideoCostUsd / revenuePerView;
+  const breakEvenViews = effectiveCostUsd / revenuePerView;
   return { epc, epmv, breakEvenViews };
 }
 

@@ -4,6 +4,7 @@
  * @layer seed
  */
 
+import type { SaasRenderMode } from '@/seed/finance/saas-payback-math';
 import type {
   ChannelIntentType,
   FunnelFriction,
@@ -65,7 +66,9 @@ export type NicheVideoCampaignRequestedEvent = {
     vanityCoupon?: string | null;
     locale?: "en" | "vi";
     commissionUsd?: number;
+    payback90dCommissionUsd?: number;
     estimatedVideoCostUsd?: number;
+    renderMode?: SaasRenderMode;
     channelIntent?: ChannelIntentType;
     ctr?: number;
     conversionRate?: number;
@@ -115,6 +118,8 @@ export type AutonomousCampaignScalingRequestedEvent = {
       totalCostCents?: number;
       observedWindowHours?: number;
       scalingPermissionGranted?: boolean;
+      trialWindowDays?: number;
+      pendingTrialsCount?: number;
     }[];
     /** Verified offer identity per campaign; scaling refuses to spend without it. */
     offersByCampaign?: Record<string, {

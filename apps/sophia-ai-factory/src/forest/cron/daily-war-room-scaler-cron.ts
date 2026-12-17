@@ -65,6 +65,18 @@ interface ImpressionCountByEntityRow {
   readonly impression_count?: number;
 }
 
+interface PendingTrialCountByEntityRow {
+  readonly entity_id?: string;
+  readonly pending_count?: number;
+}
+
+interface ActiveEntityRow {
+  readonly workspace_id?: string;
+  readonly entity_id?: string;
+}
+
+const ROI_COHORT_BATCH_SIZE = 50;
+
 function toSqliteTimestamp(ms: number): string {
   return new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
 }
@@ -187,6 +199,38 @@ async function queryObservedImpressions(
   return counts;
 }
 
+async function queryPendingTrialsCount(
+  db: D1Database,
+  workspaceId: string,
+  entityIds: readonly string[],
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (entityIds.length === 0) return counts;
+  try {
+    const placeholders = entityIds.map(() => '?').join(', ');
+    const res = await db
+      .prepare(
+        `SELECT campaign_id AS entity_id, COUNT(*) AS pending_count
+         FROM conversion_events
+         WHERE tenant_id = ? AND status = 'pending' AND campaign_id IN (${placeholders})
+         GROUP BY campaign_id`,
+      )
+      .bind(workspaceId, ...entityIds)
+      .all<PendingTrialCountByEntityRow>();
+    for (const row of res.results ?? []) {
+      if (typeof row.entity_id === 'string' && typeof row.pending_count === 'number') {
+        counts.set(row.entity_id, Math.max(0, Math.round(row.pending_count)));
+      }
+    }
+  } catch (err: unknown) {
+    logger.warn('runDailyWarRoomScaler: pending trials lookup unavailable; defaulting to 0', {
+      workspaceId,
+      error: toError(err).message,
+    });
+  }
+  return counts;
+}
+
 async function enrichWorkspaceRows(
   db: D1Database,
   workspaceId: string,
@@ -199,60 +243,101 @@ async function enrichWorkspaceRows(
   const missingImpressionIds = workspaceRows
     .filter((row) => row.impression_count === undefined)
     .map((row) => row.entity_id);
+  const missingPendingIds = workspaceRows
+    .filter((row) => row.pending_trials_count === undefined)
+    .map((row) => row.entity_id);
 
-  const [clicksByEntity, impressionsByEntity] = await Promise.all([
+  const [clicksByEntity, impressionsByEntity, pendingByEntity] = await Promise.all([
     queryObservedClicks(db, workspaceId, missingClickIds, cutoffMs),
     queryObservedImpressions(db, workspaceId, missingImpressionIds, cutoffMs),
+    queryPendingTrialsCount(db, workspaceId, missingPendingIds),
   ]);
 
   return workspaceRows.map((row) => ({
     ...row,
     click_count: row.click_count ?? clicksByEntity.get(row.entity_id) ?? 0,
     impression_count: row.impression_count ?? impressionsByEntity.get(row.entity_id) ?? 0,
+    pending_trials_count: row.pending_trials_count ?? pendingByEntity.get(row.entity_id) ?? 0,
   }));
 }
 
+/**
+ * 2-step bounded lifetime cohort aggregation on `roi_records`:
+ * 1) Discover distinct `(workspace_id, entity_id)` active within the 72h lookback window.
+ * 2) Batch `entity_id`s (<= 50/chunk) per workspace via `idx_roi_entity(entity_type, entity_id)`
+ *    so lifetime render costs (from day 0) stay paired with delayed 14-day SaaS conversions,
+ *    and renewal rows (`roi_renew_*`) add to revenue without double-counting `conversion_count`.
+ */
 async function queryCampaignRoiRows(
   db: D1Database,
   cutoffMs: number,
   workspaceId?: string,
 ): Promise<AggregatedRoiRow[]> {
-  const baseSelect = `
-    SELECT
-      workspace_id,
-      entity_id,
-      COALESCE(SUM(revenue_cents), 0) AS total_revenue_cents,
-      COALESCE(SUM(cost_cents), 0) AS total_cost_cents,
-      COUNT(*) AS record_count,
-      COALESCE(SUM(CASE WHEN revenue_cents > 0 THEN 1 ELSE 0 END), 0) AS conversion_count,
-      MIN(recorded_at) AS first_recorded_at,
-      MAX(channel) AS channel
-    FROM roi_records
-    WHERE entity_type = 'campaign'
-      AND recorded_at >= ?`;
+  const activeQuery = workspaceId
+    ? db
+        .prepare(
+          `SELECT DISTINCT workspace_id, entity_id
+           FROM roi_records
+           WHERE entity_type = 'campaign' AND recorded_at >= ? AND workspace_id = ?`,
+        )
+        .bind(cutoffMs, workspaceId)
+    : db
+        .prepare(
+          `SELECT DISTINCT workspace_id, entity_id
+           FROM roi_records
+           WHERE entity_type = 'campaign' AND recorded_at >= ?`,
+        )
+        .bind(cutoffMs);
 
-  if (workspaceId) {
-    const res = await db
-      .prepare(
-        `${baseSelect}
-         AND workspace_id = ?
-         GROUP BY workspace_id, entity_id
-         ORDER BY workspace_id ASC, (SUM(revenue_cents) - SUM(cost_cents)) DESC`,
-      )
-      .bind(cutoffMs, workspaceId)
-      .all<AggregatedRoiRow>();
-    return res.results ?? [];
+  const activeRes = await activeQuery.all<ActiveEntityRow>();
+  const activeByWorkspace = new Map<string, string[]>();
+  for (const row of activeRes.results ?? []) {
+    if (typeof row.workspace_id !== 'string' || typeof row.entity_id !== 'string') continue;
+    const list = activeByWorkspace.get(row.workspace_id);
+    if (list) list.push(row.entity_id);
+    else activeByWorkspace.set(row.workspace_id, [row.entity_id]);
   }
 
-  const res = await db
-    .prepare(
-      `${baseSelect}
-       GROUP BY workspace_id, entity_id
-       ORDER BY workspace_id ASC, (SUM(revenue_cents) - SUM(cost_cents)) DESC`,
-    )
-    .bind(cutoffMs)
-    .all<AggregatedRoiRow>();
-  return res.results ?? [];
+  const aggregated: AggregatedRoiRow[] = [];
+  for (const [wsId, entityIds] of activeByWorkspace.entries()) {
+    for (let i = 0; i < entityIds.length; i += ROI_COHORT_BATCH_SIZE) {
+      const batch = entityIds.slice(i, i + ROI_COHORT_BATCH_SIZE);
+      const placeholders = batch.map(() => '?').join(', ');
+      const res = await db
+        .prepare(
+          `SELECT
+             workspace_id,
+             entity_id,
+             COALESCE(SUM(revenue_cents), 0) AS total_revenue_cents,
+             COALESCE(SUM(cost_cents), 0) AS total_cost_cents,
+             COUNT(*) AS record_count,
+             COALESCE(SUM(CASE WHEN revenue_cents > 0 AND id NOT LIKE 'roi_renew_%' THEN 1 ELSE 0 END), 0) AS conversion_count,
+             MIN(recorded_at) AS first_recorded_at,
+             MAX(channel) AS channel
+           FROM roi_records
+           WHERE entity_type = 'campaign'
+             AND workspace_id = ?
+             AND entity_id IN (${placeholders})
+           GROUP BY workspace_id, entity_id`,
+        )
+        .bind(wsId, ...batch)
+        .all<AggregatedRoiRow>();
+      const batchSet = new Set(batch);
+      for (const row of res.results ?? []) {
+        if (row.workspace_id === wsId && batchSet.has(row.entity_id)) {
+          aggregated.push(row);
+        }
+      }
+    }
+  }
+
+  return aggregated.sort((a, b) => {
+    const wsCmp = a.workspace_id.localeCompare(b.workspace_id);
+    if (wsCmp !== 0) return wsCmp;
+    const contribA = (Number(a.total_revenue_cents) || 0) - (Number(a.total_cost_cents) || 0);
+    const contribB = (Number(b.total_revenue_cents) || 0) - (Number(b.total_cost_cents) || 0);
+    return contribB - contribA;
+  });
 }
 
 function resolveWorkspaceWeeklyBudgetCents(

@@ -21,6 +21,7 @@ export interface AggregatedRoiRow {
   readonly total_cost_cents: number;
   readonly record_count: number;
   readonly conversion_count?: number;
+  readonly pending_trials_count?: number;
   readonly click_count?: number;
   readonly impression_count?: number;
   readonly first_recorded_at: number;
@@ -68,6 +69,7 @@ export function toEvaluatedMetric(
   const impressions = Math.max(0, Math.round(Number(row.impression_count) || 0));
   const clicks = Math.max(0, Math.round(Number(row.click_count) || 0));
   const conversions = Math.max(0, Math.round(Number(row.conversion_count) || 0));
+  const pendingTrialsCount = Math.max(0, Math.round(Number(row.pending_trials_count) || 0));
   const firstRecordedAt = Number(row.first_recorded_at) || nowMs;
   const observedWindowHours = Math.max(0, Math.floor((nowMs - firstRecordedAt) / 3_600_000));
 
@@ -83,6 +85,7 @@ export function toEvaluatedMetric(
     observedWindowHours,
     scalingPermissionGranted,
     publishedVideosCount: recordCount,
+    ...(pendingTrialsCount > 0 ? { pendingTrialsCount } : {}),
   };
 }
 

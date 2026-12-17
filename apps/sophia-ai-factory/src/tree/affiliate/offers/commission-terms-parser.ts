@@ -13,11 +13,22 @@
  * @module tree/affiliate/offers/commission-terms-parser
  */
 
+import {
+  calculatePayback90dCommissionUsd,
+  type SaasCustomerSegment,
+} from '@/seed/finance/saas-payback-math';
+
 export interface CommissionEstimateOptions {
   /** Creator-declared estimated commission per conversion in USD. */
   estimatedCommissionUsd?: number | null;
   /** Creator-declared product price in USD used to compute `%` terms honestly. */
   productPriceUsd?: number | null;
+  /** Explicit recurring commission duration in months (overrides terms text parsing). */
+  recurringMonths?: number | null;
+  /** Optional monthly churn rate in [0, 1) for 90-day payback discounting. */
+  monthlyChurnRate?: number | null;
+  /** Customer segment for default churn rate ('b2b' = 3%, 'b2c' = 6%). */
+  segment?: SaasCustomerSegment;
 }
 
 function positiveFinite(value: number | null | undefined): number | undefined {
@@ -70,3 +81,50 @@ export function parseCommissionUsdFromTerms(
 
   return parseFixedUsdFromTerms(terms);
 }
+
+/**
+ * Parse recurring duration (in months) from commission terms text.
+ * Examples:
+ * - "30% recurring 12 months" / "30% recurring for 12 mo" -> 12
+ * - "30% lifetime recurring" / "30% recurring" -> 12 (conservative default cap)
+ * - "25% first sale" / "$50 CPA" -> 1
+ */
+export function parseRecurringMonthsFromTerms(terms?: string | null): number {
+  if (!terms) return 1;
+  const normalized = terms.toLowerCase();
+  const explicitMonths = normalized.match(/(\d+)\s*(?:months?|mos?|mo\b|tháng)/);
+  if (explicitMonths?.[1]) {
+    const parsed = Number.parseInt(explicitMonths[1], 10);
+    if (Number.isFinite(parsed) && parsed >= 1) return Math.min(parsed, 60);
+  }
+  if (/\b(?:recurring|lifetime|mrr|subscription|monthly)\b/.test(normalized)) {
+    return 12;
+  }
+  return 1;
+}
+
+/**
+ * Resolve 90-day Payback Commission (USD) for SaaS recurring offers.
+ * Returns `undefined` when month-1 commission cannot be honestly determined.
+ */
+export function parsePayback90dCommissionUsdFromTerms(
+  terms?: string | null,
+  options?: CommissionEstimateOptions,
+): number | undefined {
+  const month1Usd = parseCommissionUsdFromTerms(terms, options);
+  if (month1Usd === undefined) return undefined;
+
+  const explicitMonths = positiveFinite(options?.recurringMonths);
+  const recurringMonths = explicitMonths !== undefined
+    ? Math.floor(explicitMonths)
+    : parseRecurringMonthsFromTerms(terms);
+
+  const payback = calculatePayback90dCommissionUsd({
+    month1CommissionUsd: month1Usd,
+    recurringMonths,
+    monthlyChurnRate: options?.monthlyChurnRate ?? undefined,
+    segment: options?.segment,
+  });
+  return payback > 0 ? payback : undefined;
+}
+
