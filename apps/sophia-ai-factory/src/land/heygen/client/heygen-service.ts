@@ -1,6 +1,7 @@
 import { Tier } from '@/seed/types';
 import { getErrorMessage } from '@/seed/utils/to-error';
 import { trackUsage, calculateCredits, startTimer } from '@/tree/usage-metering';
+import { assertProductionPersonaAvatar } from '@/tree/video/persona/persona-guard';
 import { sendHeyGenRequest } from './http-transport';
 import {
   HEYGEN_V1_STATUS_URL,
@@ -37,11 +38,12 @@ export class HeyGenClient {
     return sendHeyGenRequest<T>(this.apiKey, endpoint, options);
   }
 
-  async listAvatars(): Promise<HeyGenAvatar[]> {
+  async listAvatars(options?: { ownership?: 'public' | 'private' }): Promise<HeyGenAvatar[]> {
+    const ownership = options?.ownership === 'private' ? 'private' : 'public';
     try {
       const data = await this.request<{
         data?: { avatars?: HeyGenAvatar[] } | Array<HeyGenAvatar & { id?: string }>;
-      }>('/avatars/looks?ownership=public&limit=20');
+      }>(`/avatars/looks?ownership=${ownership}&limit=20`);
       const inner = data?.data;
       if (inner && Array.isArray(inner)) {
         return inner.map((item) => ({
@@ -66,7 +68,20 @@ export class HeyGenClient {
     }
   }
 
-  async createVideo(params: HeyGenCreateVideoParams): Promise<string> {
+  async createVideo(
+    params: HeyGenCreateVideoParams & { strictCustomAvatar?: boolean; personaId?: string },
+  ): Promise<string> {
+    if (params.strictCustomAvatar || params.personaId?.trim()) {
+      const guard = assertProductionPersonaAvatar({
+        productionMode: true,
+        avatarLookId: params.avatarId,
+        personaId: params.personaId,
+      });
+      if (!guard.ok) {
+        throw new Error(`${guard.error.code}: ${guard.error.message}`);
+      }
+    }
+
     const stopTimer = startTimer();
     const body = buildCreateVideoPayload(params);
 

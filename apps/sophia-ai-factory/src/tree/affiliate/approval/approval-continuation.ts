@@ -139,6 +139,8 @@ function buildContinuationEventData(params: {
     locale: dispatch.locale,
     ...(dispatch.trackedUrl ? { trackedUrl: dispatch.trackedUrl } : {}),
     ...(dispatch.privacyStatus ? { privacyStatus: dispatch.privacyStatus } : {}),
+    ...(dispatch.personaId ? { personaId: dispatch.personaId } : {}),
+    ...(dispatch.aspectRatio ? { aspectRatio: dispatch.aspectRatio } : {}),
     ...(dispatch.estimatedCommissionUsd !== undefined
       ? { estimatedCommissionUsd: dispatch.estimatedCommissionUsd }
       : {}),

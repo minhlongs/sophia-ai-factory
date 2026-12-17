@@ -11,6 +11,8 @@ export type AffiliateNetworkType =
   | 'PARTNERSTACK'
   | 'REWARDFUL'
   | 'FIRSTPROMOTER'
+  | 'DUB'
+  | 'TOLT'
   | 'BINANCE'
   | 'BYBIT'
   | 'GENERIC';
@@ -33,6 +35,12 @@ export function detectAffiliateNetwork(rawUrl: string): AffiliateNetworkType {
   if (lower.includes('partnerstack.com') || lower.includes('grsm.io')) {
     return 'PARTNERSTACK';
   }
+  if (lower.includes('dub.co') || lower.includes('dub.sh') || lower.includes('dub_id=')) {
+    return 'DUB';
+  }
+  if (lower.includes('tolt.io') || lower.includes('tolt.co') || lower.includes('tolt_referral=')) {
+    return 'TOLT';
+  }
   if (lower.includes('rewardful') || lower.includes('via=')) {
     return 'REWARDFUL';
   }
@@ -53,6 +61,8 @@ const NETWORK_PARAM_MAP: Record<AffiliateNetworkType, { ref: string; sub: string
   PARTNERSTACK: { ref: 'ps_partner_key', sub: 'ps_xid' },
   REWARDFUL: { ref: 'via', sub: 'campaign' },
   FIRSTPROMOTER: { ref: 'fpr', sub: 'fp_sub' },
+  DUB: { ref: 'via', sub: 'dub_id' },
+  TOLT: { ref: 'via', sub: 'tolt_id' },
   BINANCE: { ref: 'ref', sub: 'sub_id' },
   BYBIT: { ref: 'affiliate_id', sub: 'sub_id' },
   GENERIC: { ref: 'ref', sub: 'sub_id' },

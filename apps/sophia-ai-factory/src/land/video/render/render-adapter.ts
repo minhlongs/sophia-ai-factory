@@ -35,6 +35,9 @@ export interface RenderSubmitInput {
   userId?: string;
   avatarId?: string;
   voiceId?: string;
+  personaId?: string;
+  strictCustomAvatar?: boolean;
+  aspectRatio?: '9:16' | '16:9' | '1:1';
 }
 
 export type RenderJobStatus = 'processing' | 'completed' | 'failed';
@@ -148,6 +151,9 @@ export const heyGenRenderAdapter: RenderAdapter = {
       userId: input.userId,
       avatarId: input.avatarId,
       voiceId: input.voiceId,
+      personaId: input.personaId,
+      strictCustomAvatar: input.strictCustomAvatar,
+      aspectRatio: input.aspectRatio,
       // No callback_url: completion is observed by polling the provider API
       // with our own key, so no inbound URL can inject a media location.
     });

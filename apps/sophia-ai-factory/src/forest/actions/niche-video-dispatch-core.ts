@@ -335,6 +335,8 @@ export async function dispatchNicheVideoCampaignCore(
         locale: planInput.locale,
         trackedUrl: plan.trackedUrl,
         privacyStatus: input.privacyStatus,
+        ...(input.personaId ? { personaId: input.personaId } : {}),
+        ...(input.aspectRatio ? { aspectRatio: input.aspectRatio } : {}),
       },
     });
 

@@ -8,11 +8,19 @@
  * @module land/affiliates/postbacks/saas-crypto-postback-types
  */
 
-export type SaasCryptoNetwork = 'partnerstack' | 'rewardful' | 'binance' | 'bybit';
+export type SaasCryptoNetwork =
+  | 'partnerstack'
+  | 'rewardful'
+  | 'dub'
+  | 'firstpromoter'
+  | 'tolt'
+  | 'binance'
+  | 'bybit';
 
 export type ConversionEventType =
   | 'subscription_created'
   | 'commission_approved'
+  | 'renewal'
   | 'trading_rebate'
   | 'signup_bonus'
   | 'refund';

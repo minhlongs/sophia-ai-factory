@@ -6,6 +6,7 @@
 import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyError, classifyHttpStatus, FailureKind } from '@/seed/types/failure-kind';
+import { assertProductionPersonaAvatar } from '@/tree/video/persona/persona-guard';
 
 export const HEYGEN_API_URL = 'https://api.heygen.com/v3';
 export const HEYGEN_STATUS_URL = 'https://api.heygen.com/v3/videos';
@@ -169,17 +170,52 @@ export async function createHeyGenVideo(params: {
   voiceId?: string;
   /** Optional webhook callback URL. HeyGen will POST status events here. */
   callbackUrl?: string;
+  /** When true (or when personaId is set), reject missing/public-stock avatars with zero fallback. */
+  strictCustomAvatar?: boolean;
+  /** Optional KOL persona ID bound to this render; enforces strict custom avatar lock. */
+  personaId?: string;
+  /** Output aspect ratio. Defaults to '16:9' for backward compatibility. */
+  aspectRatio?: '9:16' | '16:9' | '1:1';
 }): Promise<HeyGenCreateResult> {
-  const { script, title, apiKey, userId, avatarId, voiceId, callbackUrl } = params;
+  const {
+    script,
+    title,
+    apiKey,
+    userId,
+    avatarId,
+    voiceId,
+    callbackUrl,
+    strictCustomAvatar,
+    personaId,
+    aspectRatio,
+  } = params;
 
-  const cached = !avatarId ? getCachedDefaultHeyGenLook() : null;
+  const enforceStrictAvatar = strictCustomAvatar === true || Boolean(personaId?.trim());
+  let resolvedAvatarId: string;
+  let cached: { avatarId: string; voiceId?: string; engine?: string } | null = null;
+
+  if (enforceStrictAvatar) {
+    const guard = assertProductionPersonaAvatar({
+      productionMode: true,
+      avatarLookId: avatarId,
+      personaId,
+    });
+    if (!guard.ok) {
+      throw new Error(`${guard.error.code}: ${guard.error.message}`);
+    }
+    resolvedAvatarId = guard.value.avatarLookId;
+  } else {
+    cached = !avatarId ? getCachedDefaultHeyGenLook() : null;
+    resolvedAvatarId = avatarId ?? cached?.avatarId ?? DEFAULT_AVATAR_ID;
+  }
+
   const bodyPayload: Record<string, unknown> = {
     type: 'avatar',
-    avatar_id: avatarId ?? cached?.avatarId ?? DEFAULT_AVATAR_ID,
+    avatar_id: resolvedAvatarId,
     voice_id: voiceId ?? cached?.voiceId ?? DEFAULT_VOICE_ID,
     script,
     resolution: '1080p',
-    aspect_ratio: '16:9',
+    aspect_ratio: aspectRatio ?? '16:9',
     ...(title ? { title } : {}),
   };
 
@@ -199,7 +235,7 @@ export async function createHeyGenVideo(params: {
       apiKey,
       headers: { 'Content-Type': 'application/json', 'X-Api-Key': apiKey },
       payload: bodyPayload,
-      allowLookFallback: !avatarId,
+      allowLookFallback: enforceStrictAvatar ? false : !avatarId,
       allowVoiceFallback: !voiceId,
       signal: AbortSignal.timeout(30_000),
     });

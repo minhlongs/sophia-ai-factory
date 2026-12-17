@@ -62,6 +62,10 @@ export interface NicheVideoDispatchData {
   trackedUrl?: string;
   /** Publish privacy status (defaults to 'public' once approved). */
   privacyStatus?: 'public' | 'unlisted' | 'private';
+  /** Optional KOL persona ID bound to this campaign for strict custom avatar rendering. */
+  personaId?: string;
+  /** Target video aspect ratio (e.g. '9:16' for short-form KOL renders). */
+  aspectRatio?: '9:16' | '16:9' | '1:1';
 }
 
 export function buildApprovalPayload(
@@ -112,6 +116,8 @@ export async function persistCeoApprovalDraftStep(params: {
     ...(data.productPriceUsd !== undefined ? { productPriceUsd: data.productPriceUsd } : {}),
     ...(data.trackedUrl ? { trackedUrl: data.trackedUrl } : {}),
     ...(data.privacyStatus ? { privacyStatus: data.privacyStatus } : {}),
+    ...(data.personaId ? { personaId: data.personaId } : {}),
+    ...(data.aspectRatio ? { aspectRatio: data.aspectRatio } : {}),
   };
   const created = await createCampaignApproval(db, {
     tenantId,

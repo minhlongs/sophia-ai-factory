@@ -134,6 +134,107 @@ async function pollFalQueueForVideoUrl(
   throw new Error(`[ServerlessComposer] fal.ai compose job timed out after ${FAL_POLL_MAX_ATTEMPTS} polls`);
 }
 
+export interface FalSingleTrackComposePayload {
+  visual_url: string;
+  audio_url?: string;
+  watermark?: string;
+}
+
+export interface FalHybridTrackEntry {
+  id: 'aroll_hook' | 'broll_screen' | 'voiceover' | 'bg_music' | 'subtitles';
+  type: 'video' | 'audio' | 'subtitle';
+  url: string;
+}
+
+export interface FalHybridComposePayload {
+  mode: 'hybrid_20_80';
+  tracks: FalHybridTrackEntry[];
+  pip_overlay?: {
+    position: 'bottom-right' | 'bottom-left';
+    scale: number;
+  };
+  zoom_keyframes?: Array<{
+    time_sec: number;
+    x: number;
+    y: number;
+    scale: number;
+  }>;
+  watermark?: string;
+}
+
+export type FalComposePayload = FalSingleTrackComposePayload | FalHybridComposePayload;
+
+function clampUnit(value: number): number {
+  if (!Number.isFinite(value)) return 0.5;
+  return Math.min(Math.max(value, 0), 1);
+}
+
+/**
+ * Builds the fal.ai FFmpeg compose payload.
+ * Fails closed when R2 keys cannot be resolved to public HTTPS URLs.
+ */
+export function buildFalComposePayload(
+  input: ComposeInput,
+  publicBaseUrl: string | null,
+): FalComposePayload {
+  const { hybridTracks } = input;
+  if (!hybridTracks) {
+    const visualUrl = resolvePublicMediaUrl(input.visualR2Key, publicBaseUrl);
+    const audioUrl = input.audioR2Key
+      ? resolvePublicMediaUrl(input.audioR2Key, publicBaseUrl)
+      : undefined;
+    return {
+      visual_url: visualUrl,
+      audio_url: audioUrl,
+      watermark: input.watermark?.text,
+    };
+  }
+
+  const arollHookUrl = resolvePublicMediaUrl(hybridTracks.arollHookR2Key, publicBaseUrl);
+  const brollScreenUrl = resolvePublicMediaUrl(hybridTracks.brollScreenR2Key, publicBaseUrl);
+  const voiceoverUrl = input.audioR2Key
+    ? resolvePublicMediaUrl(input.audioR2Key, publicBaseUrl)
+    : undefined;
+  const bgMusicUrl = hybridTracks.bgMusicR2Key
+    ? resolvePublicMediaUrl(hybridTracks.bgMusicR2Key, publicBaseUrl)
+    : undefined;
+  const subtitlesUrl = hybridTracks.subtitlesR2Key
+    ? resolvePublicMediaUrl(hybridTracks.subtitlesR2Key, publicBaseUrl)
+    : undefined;
+
+  const tracks: FalHybridTrackEntry[] = [
+    { id: 'aroll_hook', type: 'video', url: arollHookUrl },
+    { id: 'broll_screen', type: 'video', url: brollScreenUrl },
+  ];
+  if (voiceoverUrl) {
+    tracks.push({ id: 'voiceover', type: 'audio', url: voiceoverUrl });
+  }
+  if (bgMusicUrl) {
+    tracks.push({ id: 'bg_music', type: 'audio', url: bgMusicUrl });
+  }
+  if (subtitlesUrl) {
+    tracks.push({ id: 'subtitles', type: 'subtitle', url: subtitlesUrl });
+  }
+
+  return {
+    mode: 'hybrid_20_80',
+    tracks,
+    pip_overlay: hybridTracks.pipOverlay
+      ? {
+          position: hybridTracks.pipOverlay.position,
+          scale: Math.min(Math.max(hybridTracks.pipOverlay.scale, 0.1), 0.5),
+        }
+      : undefined,
+    zoom_keyframes: hybridTracks.zoomKeyframes?.map((kf) => ({
+      time_sec: Math.max(0, Number.isFinite(kf.timeSec) ? kf.timeSec : 0),
+      x: clampUnit(kf.x),
+      y: clampUnit(kf.y),
+      scale: Math.min(Math.max(Number.isFinite(kf.scale) ? kf.scale : 1, 1), 2.5),
+    })),
+    watermark: input.watermark?.text,
+  };
+}
+
 export async function composeServerlessVideo(
   input: ComposeInput,
   falApiKey?: string | null,
@@ -155,10 +256,7 @@ export async function composeServerlessVideo(
   try {
     const ref = await getVideoBucket();
     const publicBaseUrl = ref?.publicBaseUrl ?? null;
-    const visualUrl = resolvePublicMediaUrl(input.visualR2Key, publicBaseUrl);
-    const audioUrl = input.audioR2Key
-      ? resolvePublicMediaUrl(input.audioR2Key, publicBaseUrl)
-      : undefined;
+    const payload = buildFalComposePayload(input, publicBaseUrl);
 
     const res = await fetchRejectRedirects(FAL_COMPOSE_ENDPOINT, {
       method: 'POST',
@@ -166,11 +264,7 @@ export async function composeServerlessVideo(
         Authorization: `Key ${falApiKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        visual_url: visualUrl,
-        audio_url: audioUrl,
-        watermark: input.watermark?.text,
-      }),
+      body: JSON.stringify(payload),
       signal: AbortSignal.timeout(30_000),
     });
 
