@@ -676,9 +676,9 @@ describe('Permanent Deployment Schema Guard', () => {
     expect(script).not.toMatch(/MIGRATIONS=\$\(git diff[^\n]*migrations\//)
   })
 
-  it('17. verifies migrations/manifest.json covers all 491/491 top-level canonical SQL files on disk with 0 unregistered files and exact SHA-256 parity', () => {
-    expect(REAL_DISK_MIGRATIONS.length).toBe(491)
-    expect(REAL_MANIFEST.migrations.length).toBe(491)
+  it('17. verifies migrations/manifest.json covers all 492/492 top-level canonical SQL files on disk with 0 unregistered files and exact SHA-256 parity', () => {
+    expect(REAL_DISK_MIGRATIONS.length).toBe(492)
+    expect(REAL_MANIFEST.migrations.length).toBe(492)
 
     const manifestByName = new Map(
       REAL_MANIFEST.migrations.map((m: { filename: string; sha256: string; env: string; lifecycle: string }) => [m.filename, m])
@@ -907,8 +907,8 @@ describe('Permanent Deployment Schema Guard', () => {
     expect(prePass.ok).toBe(true)
     expect(prePass.status).toBe('PASS')
     expect(prePass.mode).toBe('pre-mutation')
-    expect(prePass.diskMigrationCount).toBe(491)
-    expect(prePass.manifestMigrationCount).toBe(491)
+    expect(prePass.diskMigrationCount).toBe(492)
+    expect(prePass.manifestMigrationCount).toBe(492)
 
     // Rejects wrong DB binding
     const wrongDb = evaluateDeploymentSchemaGuard({

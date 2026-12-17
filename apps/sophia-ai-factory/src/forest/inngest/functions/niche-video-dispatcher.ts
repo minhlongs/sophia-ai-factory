@@ -27,6 +27,10 @@ import {
 import { logger } from '@/seed/utils/logger-utility';
 import { record as recordTelemetryMetric } from '@/seed/observability/telemetry/metrics';
 import {
+  queryBoundedPendingTrialsCount,
+  queryCanonicalCampaignClicks,
+} from '@/tree/roi/campaign-roi-metrics';
+import {
   evaluateCapitalTier,
   TIER_1_5_HYBRID_MAX_COST_USD,
 } from '@/tree/strategy/capital-ladder';
@@ -180,10 +184,6 @@ interface StopLossRoiAggregateRow {
   render_run_count: number | null;
 }
 
-interface StopLossClickCountRow {
-  click_count: number | null;
-}
-
 export const STOP_LOSS_D1_FAIL_OPEN_METRIC = 'strategy.cuu_bien_stop_loss.d1_fail_open';
 
 function recordStopLossD1FailOpen(params: {
@@ -211,75 +211,28 @@ function recordStopLossD1FailOpen(params: {
   });
 }
 
-async function queryTrackingClicksForCampaign(
-  db: D1Database,
-  tenantId: string,
-  campaignId: string,
-  isoCutoff?: string,
-): Promise<StopLossClickCountRow | null> {
-  const timeClause = isoCutoff ? ' AND tc.ts >= ?' : '';
-  const bindArgs = isoCutoff ? [tenantId, campaignId, isoCutoff] : [tenantId, campaignId];
-  try {
-    return await db
-      .prepare(
-        `SELECT COUNT(*) AS click_count
-         FROM tracking_clicks tc
-         INNER JOIN tracking_links tl ON tl.id = tc.link_id
-         WHERE tl.tenant_id = ? AND COALESCE(tc.source_campaign_id, tl.campaign_id) = ?${timeClause}`,
-      )
-      .bind(...bindArgs)
-      .first<StopLossClickCountRow>();
-  } catch {
-    return db
-      .prepare(
-        `SELECT COUNT(*) AS click_count
-         FROM tracking_clicks tc
-         INNER JOIN tracking_links tl ON tl.id = tc.link_id
-         WHERE tl.tenant_id = ? AND tl.campaign_id = ?${timeClause}`,
-      )
-      .bind(...bindArgs)
-      .first<StopLossClickCountRow>();
-  }
-}
-
 async function countCampaignClicksForStopLoss(
   db: D1Database,
   params: { tenantId: string; userId: string; campaignId: string },
 ): Promise<number | null> {
-  let total = 0;
-  let anySucceeded = false;
+  let trackingFailed = false;
+  let affiliateFailed = false;
 
-  const queries: Array<{ label: string; run: () => Promise<StopLossClickCountRow | null> }> = [
-    {
-      label: 'affiliate_clicks',
-      run: () =>
-        db
-          .prepare(`SELECT COUNT(*) AS click_count FROM affiliate_clicks WHERE user_id IN (?, ?) AND campaign_id = ?`)
-          .bind(params.userId, params.tenantId, params.campaignId)
-          .first<StopLossClickCountRow>(),
-    },
-    {
-      label: 'tracking_clicks',
-      run: () => queryTrackingClicksForCampaign(db, params.tenantId, params.campaignId),
-    },
-  ];
-
-  for (const query of queries) {
-    try {
-      const row = await query.run();
-      total += Math.max(0, Number(row?.click_count ?? 0));
-      anySucceeded = true;
-    } catch (err) {
+  const clickCount = await queryCanonicalCampaignClicks(db, params.tenantId, params.campaignId, {
+    legacyUserIds: [params.userId, params.tenantId],
+    onLookupError: (source, err) => {
+      if (source === 'tracking_clicks') trackingFailed = true;
+      else affiliateFailed = true;
       recordStopLossD1FailOpen({
         tenantId: params.tenantId,
         campaignId: params.campaignId,
         phase: 'clicks_lookup',
-        errorMessage: `${query.label}: ${err instanceof Error ? err.message : String(err)}`,
+        errorMessage: `${source}: ${err instanceof Error ? err.message : String(err)}`,
       });
-    }
-  }
+    },
+  });
 
-  return anySucceeded ? total : null;
+  return trackingFailed && affiliateFailed ? null : clickCount;
 }
 
 async function evaluateCuuBienStopLossForCampaign(params: {
@@ -395,8 +348,7 @@ async function evaluateCapitalLadderForCampaign(
     const db = await getD1();
     if (db && tenantId && stableCampaignId) {
       const cutoffMs = Date.now() - 72 * 3_600_000;
-      const isoCutoff = new Date(cutoffMs).toISOString();
-      const [roiRow, clickRow, ceTrialRow, wecTrialRow] = await Promise.all([
+      const [roiRow, canonicalClicks72h, boundedTrials] = await Promise.all([
         db
           .prepare(
             `SELECT
@@ -408,31 +360,16 @@ async function evaluateCapitalLadderForCampaign(
           .bind(cutoffMs, tenantId, stableCampaignId)
           .first<{ render_count?: number | null; conv_count?: number | null }>()
           .catch(() => null),
-        queryTrackingClicksForCampaign(db, tenantId, stableCampaignId, isoCutoff).catch(() => null),
-        db
-          .prepare(
-            `SELECT COUNT(*) AS pending_count
-             FROM conversion_events
-             WHERE tenant_id = ? AND campaign_id = ? AND status = 'pending'`,
-          )
-          .bind(tenantId, stableCampaignId)
-          .first<{ pending_count?: number | null }>()
-          .catch(() => null),
-        db
-          .prepare(
-            `SELECT COUNT(*) AS pending_count
-             FROM workspace_external_commissions
-             WHERE tenant_id = ? AND campaign_id = ? AND status = 'pending'`,
-          )
-          .bind(tenantId, stableCampaignId)
-          .first<{ pending_count?: number | null }>()
-          .catch(() => null),
+        queryCanonicalCampaignClicks(db, tenantId, stableCampaignId, {
+          cutoffMs,
+          legacyUserIds: [data.userId, tenantId],
+        }).catch(() => 0),
+        queryBoundedPendingTrialsCount(db, tenantId, stableCampaignId).catch(() => 0),
       ]);
       probeVideosIn72h = Number(roiRow?.render_count ?? 0);
       conversions = Number(roiRow?.conv_count ?? 0);
-      clicks72h = Number(clickRow?.click_count ?? 0);
-      trialLeads =
-        Number(ceTrialRow?.pending_count ?? 0) + Number(wecTrialRow?.pending_count ?? 0);
+      clicks72h = canonicalClicks72h;
+      trialLeads = boundedTrials;
     }
   } catch {
     // Best-effort D1 lookup; defaults to 0 on unavailable tables in unit tests

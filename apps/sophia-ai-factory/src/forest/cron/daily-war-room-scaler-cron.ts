@@ -13,6 +13,10 @@ import { inngest } from '@/seed/inngest/client';
 import type { AutonomousCampaignScalingRequestedEvent } from '@/seed/inngest/events/pipeline-autonomous-events';
 import { logger } from '@/seed/utils/logger-utility';
 import { toError } from '@/seed/utils/to-error';
+import {
+  queryBoundedPendingTrialsBatch,
+  queryCanonicalCampaignClicksBatch,
+} from '@/tree/roi/campaign-roi-metrics';
 import { listPersonasByTenant } from '@/land/personas';
 import { runPersonaHookOptimization } from '@/land/strategy/persona-hook-optimizer';
 import {
@@ -55,19 +59,9 @@ export interface DailyWarRoomScalerResult {
   readonly error?: string;
 }
 
-interface ClickCountByEntityRow {
-  readonly entity_id?: string;
-  readonly click_count?: number;
-}
-
 interface ImpressionCountByEntityRow {
   readonly entity_id?: string;
   readonly impression_count?: number;
-}
-
-interface PendingTrialCountByEntityRow {
-  readonly entity_id?: string;
-  readonly pending_count?: number;
 }
 
 interface ActiveEntityRow {
@@ -77,98 +71,21 @@ interface ActiveEntityRow {
 
 const ROI_COHORT_BATCH_SIZE = 50;
 
-function toSqliteTimestamp(ms: number): string {
-  return new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
-}
-
-async function queryObservedClicksBatch(
-  db: D1Database,
-  workspaceId: string,
-  batch: readonly string[],
-  cutoffMs: number,
-  counts: Map<string, number>,
-): Promise<void> {
-  const placeholders = batch.map(() => '?').join(', ');
-
-  try {
-    const res = await db
-      .prepare(
-        `SELECT campaign_id AS entity_id, COUNT(*) AS click_count
-         FROM affiliate_clicks
-         WHERE user_id = ? AND campaign_id IN (${placeholders}) AND created_at >= ?
-         GROUP BY campaign_id`,
-      )
-      .bind(workspaceId, ...batch, toSqliteTimestamp(cutoffMs))
-      .all<ClickCountByEntityRow>();
-    for (const row of res.results ?? []) {
-      if (typeof row.entity_id === 'string' && typeof row.click_count === 'number') {
-        const added = Math.max(0, Math.round(row.click_count));
-        counts.set(row.entity_id, (counts.get(row.entity_id) ?? 0) + added);
-      }
-    }
-  } catch (err: unknown) {
-    logger.warn('runDailyWarRoomScaler: affiliate_clicks lookup failed; defaulting clicks to 0', {
-      workspaceId,
-      error: toError(err).message,
-    });
-  }
-
-  try {
-    // tracking_clicks.ts is stored as ISO 8601 (with 'T'), so bind ISO cutoff rather than SQLite space format.
-    const isoCutoff = new Date(cutoffMs).toISOString();
-    let res: { results?: ClickCountByEntityRow[] };
-    try {
-      res = await db
-        .prepare(
-          `SELECT COALESCE(tc.source_campaign_id, tl.campaign_id) AS entity_id, COUNT(*) AS click_count
-           FROM tracking_clicks tc
-           INNER JOIN tracking_links tl ON tl.id = tc.link_id
-           WHERE tl.tenant_id = ? AND COALESCE(tc.source_campaign_id, tl.campaign_id) IN (${placeholders}) AND tc.ts >= ?
-           GROUP BY COALESCE(tc.source_campaign_id, tl.campaign_id)`,
-        )
-        .bind(workspaceId, ...batch, isoCutoff)
-        .all<ClickCountByEntityRow>();
-    } catch {
-      res = await db
-        .prepare(
-          `SELECT tl.campaign_id AS entity_id, COUNT(*) AS click_count
-           FROM tracking_clicks tc
-           INNER JOIN tracking_links tl ON tl.id = tc.link_id
-           WHERE tl.tenant_id = ? AND tl.campaign_id IN (${placeholders}) AND tc.ts >= ?
-           GROUP BY tl.campaign_id`,
-        )
-        .bind(workspaceId, ...batch, isoCutoff)
-        .all<ClickCountByEntityRow>();
-    }
-    for (const row of res.results ?? []) {
-      if (typeof row.entity_id === 'string' && typeof row.click_count === 'number') {
-        const added = Math.max(0, Math.round(row.click_count));
-        counts.set(row.entity_id, (counts.get(row.entity_id) ?? 0) + added);
-      }
-    }
-  } catch (err: unknown) {
-    logger.warn('runDailyWarRoomScaler: tracking_clicks lookup failed; skipping tracking click sum', {
-      workspaceId,
-      error: toError(err).message,
-    });
-  }
-}
-
 async function queryObservedClicks(
   db: D1Database,
   workspaceId: string,
   entityIds: readonly string[],
   cutoffMs: number,
 ): Promise<Map<string, number>> {
-  const counts = new Map<string, number>();
-  if (entityIds.length === 0) return counts;
-
-  for (let i = 0; i < entityIds.length; i += ROI_COHORT_BATCH_SIZE) {
-    const batch = entityIds.slice(i, i + ROI_COHORT_BATCH_SIZE);
-    await queryObservedClicksBatch(db, workspaceId, batch, cutoffMs, counts);
-  }
-
-  return counts;
+  return queryCanonicalCampaignClicksBatch(db, workspaceId, entityIds, {
+    cutoffMs,
+    onLookupError: (source, err) => {
+      logger.warn(`runDailyWarRoomScaler: ${source} lookup failed; defaulting clicks to 0`, {
+        workspaceId,
+        error: toError(err).message,
+      });
+    },
+  });
 }
 
 async function queryObservedImpressions(
@@ -236,61 +153,20 @@ async function queryPendingTrialsCount(
   db: D1Database,
   workspaceId: string,
   entityIds: readonly string[],
+  nowMs: number,
 ): Promise<Map<string, number>> {
-  const counts = new Map<string, number>();
-  if (entityIds.length === 0) return counts;
-
-  const accumulateRows = (rows: readonly PendingTrialCountByEntityRow[] | undefined) => {
-    for (const row of rows ?? []) {
-      if (typeof row.entity_id === 'string' && typeof row.pending_count === 'number') {
-        const added = Math.max(0, Math.round(row.pending_count));
-        counts.set(row.entity_id, (counts.get(row.entity_id) ?? 0) + added);
-      }
-    }
-  };
-
-  for (let i = 0; i < entityIds.length; i += ROI_COHORT_BATCH_SIZE) {
-    const batch = entityIds.slice(i, i + ROI_COHORT_BATCH_SIZE);
-    const placeholders = batch.map(() => '?').join(', ');
-
-    try {
-      const res = await db
-        .prepare(
-          `SELECT campaign_id AS entity_id, COUNT(*) AS pending_count
-           FROM conversion_events
-           WHERE tenant_id = ? AND status = 'pending' AND campaign_id IN (${placeholders})
-           GROUP BY campaign_id`,
-        )
-        .bind(workspaceId, ...batch)
-        .all<PendingTrialCountByEntityRow>();
-      accumulateRows(res.results);
-    } catch (err: unknown) {
-      logger.warn('runDailyWarRoomScaler: conversion_events pending lookup unavailable', {
+  return queryBoundedPendingTrialsBatch(
+    db,
+    workspaceId,
+    entityIds,
+    Math.floor(nowMs / 1000),
+    (source, err) => {
+      logger.warn(`runDailyWarRoomScaler: ${source} pending lookup unavailable`, {
         workspaceId,
         error: toError(err).message,
       });
-    }
-
-    try {
-      const res = await db
-        .prepare(
-          `SELECT campaign_id AS entity_id, COUNT(*) AS pending_count
-           FROM workspace_external_commissions
-           WHERE tenant_id = ? AND status = 'pending' AND campaign_id IN (${placeholders})
-           GROUP BY campaign_id`,
-        )
-        .bind(workspaceId, ...batch)
-        .all<PendingTrialCountByEntityRow>();
-      accumulateRows(res.results);
-    } catch (err: unknown) {
-      logger.warn('runDailyWarRoomScaler: workspace_external_commissions pending lookup unavailable', {
-        workspaceId,
-        error: toError(err).message,
-      });
-    }
-  }
-
-  return counts;
+    },
+  );
 }
 
 async function enrichWorkspaceRows(
@@ -298,6 +174,7 @@ async function enrichWorkspaceRows(
   workspaceId: string,
   workspaceRows: readonly AggregatedRoiRow[],
   cutoffMs: number,
+  nowMs: number,
 ): Promise<AggregatedRoiRow[]> {
   const missingClickIds = workspaceRows
     .filter((row) => row.click_count === undefined)
@@ -312,7 +189,7 @@ async function enrichWorkspaceRows(
   const [clicksByEntity, impressionsByEntity, pendingByEntity] = await Promise.all([
     queryObservedClicks(db, workspaceId, missingClickIds, cutoffMs),
     queryObservedImpressions(db, workspaceId, missingImpressionIds, cutoffMs),
-    queryPendingTrialsCount(db, workspaceId, missingPendingIds),
+    queryPendingTrialsCount(db, workspaceId, missingPendingIds, nowMs),
   ]);
 
   return workspaceRows.map((row) => ({
@@ -519,7 +396,7 @@ export async function runDailyWarRoomScaler(
     const failedWorkspaces: string[] = [];
 
     for (const [tenantId, workspaceRows] of byWorkspace.entries()) {
-      const enrichedRows = await enrichWorkspaceRows(db, tenantId, workspaceRows, cutoffMs);
+      const enrichedRows = await enrichWorkspaceRows(db, tenantId, workspaceRows, cutoffMs, nowMs);
       const evaluatedMetrics = enrichedRows.map((row) => {
         const contribution =
           (Number(row.total_revenue_cents) || 0) - (Number(row.total_cost_cents) || 0);
