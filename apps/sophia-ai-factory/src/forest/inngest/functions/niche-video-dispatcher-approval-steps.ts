@@ -98,18 +98,8 @@ export function buildApprovalPayload(
   };
 }
 
-export async function persistCeoApprovalDraftStep(params: {
-  data: NicheVideoDispatchData;
-  tenantId: string;
-  stableCampaignId: string;
-  approvalPayload: CampaignApprovalPayload;
-}): Promise<{ persisted: boolean; approvalId?: string; reason?: string }> {
-  const { data, tenantId, stableCampaignId, approvalPayload } = params;
-  if (!tenantId) return { persisted: false, reason: 'TENANT_REQUIRED' };
-  const db = await getD1();
-  if (!db) return { persisted: false, reason: 'DB_UNAVAILABLE' };
-
-  const dispatch: ApprovalDispatchContext = {
+function buildDispatchContextFromData(data: NicheVideoDispatchData): ApprovalDispatchContext {
+  return {
     userId: data.userId,
     offerId: data.offerId,
     maxRenderCostCents: data.maxRenderCostCents,
@@ -144,6 +134,20 @@ export async function persistCeoApprovalDraftStep(params: {
     ...(data.lockedWinningHook !== undefined ? { lockedWinningHook: data.lockedWinningHook } : {}),
     ...(data.proofCard !== undefined ? { proofCard: data.proofCard } : {}),
   };
+}
+
+export async function persistCeoApprovalDraftStep(params: {
+  data: NicheVideoDispatchData;
+  tenantId: string;
+  stableCampaignId: string;
+  approvalPayload: CampaignApprovalPayload;
+}): Promise<{ persisted: boolean; approvalId?: string; reason?: string }> {
+  const { data, tenantId, stableCampaignId, approvalPayload } = params;
+  if (!tenantId) return { persisted: false, reason: 'TENANT_REQUIRED' };
+  const db = await getD1();
+  if (!db) return { persisted: false, reason: 'DB_UNAVAILABLE' };
+
+  const dispatch = buildDispatchContextFromData(data);
   const created = await createCampaignApproval(db, {
     tenantId,
     campaignId: stableCampaignId,

@@ -178,6 +178,37 @@ function assertHeyGenAudioUrl(rawUrl: string): string {
   return parsed.toString();
 }
 
+function resolveHeyGenAvatarAndVoice(params: {
+  strictCustomAvatar?: boolean;
+  personaId?: string;
+  avatarId?: string;
+  voiceId?: string;
+}): { resolvedAvatarId: string; fallbackVoiceId: string; enforceStrictAvatar: boolean } {
+  const enforceStrictAvatar =
+    params.strictCustomAvatar === true || Boolean(params.personaId?.trim());
+  if (enforceStrictAvatar) {
+    const guard = assertProductionPersonaAvatar({
+      productionMode: true,
+      avatarLookId: params.avatarId,
+      personaId: params.personaId,
+    });
+    if (!guard.ok) {
+      throw new Error(`${guard.error.code}: ${guard.error.message}`);
+    }
+    return {
+      resolvedAvatarId: guard.value.avatarLookId,
+      fallbackVoiceId: params.voiceId ?? DEFAULT_VOICE_ID,
+      enforceStrictAvatar: true,
+    };
+  }
+  const cached = !params.avatarId ? getCachedDefaultHeyGenLook() : null;
+  return {
+    resolvedAvatarId: params.avatarId ?? cached?.avatarId ?? DEFAULT_AVATAR_ID,
+    fallbackVoiceId: params.voiceId ?? cached?.voiceId ?? DEFAULT_VOICE_ID,
+    enforceStrictAvatar: false,
+  };
+}
+
 export async function createHeyGenVideo(params: {
   script: string;
   title?: string;
@@ -215,24 +246,12 @@ export async function createHeyGenVideo(params: {
       ? assertHeyGenAudioUrl(audioUrl)
       : undefined;
 
-  const enforceStrictAvatar = strictCustomAvatar === true || Boolean(personaId?.trim());
-  let resolvedAvatarId: string;
-  let cached: { avatarId: string; voiceId?: string; engine?: string } | null = null;
-
-  if (enforceStrictAvatar) {
-    const guard = assertProductionPersonaAvatar({
-      productionMode: true,
-      avatarLookId: avatarId,
-      personaId,
-    });
-    if (!guard.ok) {
-      throw new Error(`${guard.error.code}: ${guard.error.message}`);
-    }
-    resolvedAvatarId = guard.value.avatarLookId;
-  } else {
-    cached = !avatarId ? getCachedDefaultHeyGenLook() : null;
-    resolvedAvatarId = avatarId ?? cached?.avatarId ?? DEFAULT_AVATAR_ID;
-  }
+  const { resolvedAvatarId, fallbackVoiceId, enforceStrictAvatar } = resolveHeyGenAvatarAndVoice({
+    strictCustomAvatar,
+    personaId,
+    avatarId,
+    voiceId,
+  });
 
   const bodyPayload: Record<string, unknown> = {
     type: 'avatar',
@@ -243,7 +262,7 @@ export async function createHeyGenVideo(params: {
           voice: { type: 'audio', audio_url: validatedAudioUrl },
         }
       : {
-          voice_id: voiceId ?? cached?.voiceId ?? DEFAULT_VOICE_ID,
+          voice_id: fallbackVoiceId,
         }),
     script,
     resolution: '1080p',

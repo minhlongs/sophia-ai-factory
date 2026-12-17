@@ -105,14 +105,13 @@ async function resolveOfferCommissionUsd(
   return fromDispatch;
 }
 
-function buildContinuationEventData(params: {
-  tenantId: string;
-  approval: StoredCampaignApproval;
-  dispatch: ApprovalDispatchContext & { niche: 'saas_global' | 'crypto_global' };
-  commissionUsd: number | undefined;
-  payback90dCommissionUsd: number | undefined;
-}) {
-  const { tenantId, approval, dispatch, commissionUsd, payback90dCommissionUsd } = params;
+function resolveContinuationEconomics(
+  dispatch: ApprovalDispatchContext & { niche: 'saas_global' | 'crypto_global' },
+): {
+  renderMode: SaasRenderMode | undefined;
+  estimatedVideoCostUsd: number;
+  channelIntent: ReturnType<typeof deriveChannelIntent>;
+} {
   const renderMode: SaasRenderMode | undefined =
     dispatch.renderMode ??
     (dispatch.niche === 'saas_global' && dispatch.personaId
@@ -127,11 +126,42 @@ function buildContinuationEventData(params: {
       : resolveEstimatedVideoCostUsd(renderMode, baseCostUsd);
   const channelIntent =
     dispatch.channelIntent ??
-    deriveChannelIntent([
-      dispatch.targetAccount,
-      dispatch.subId,
-      dispatch.blueprintId,
-    ]);
+    deriveChannelIntent([dispatch.targetAccount, dispatch.subId, dispatch.blueprintId]);
+  return { renderMode, estimatedVideoCostUsd, channelIntent };
+}
+
+function buildOptionalContinuationFields(
+  dispatch: ApprovalDispatchContext & { niche: 'saas_global' | 'crypto_global' },
+) {
+  return {
+    ...(dispatch.targetAccount ? { targetAccount: dispatch.targetAccount } : {}),
+    ...(dispatch.maxRenderCostCents !== undefined
+      ? { maxRenderCostCents: dispatch.maxRenderCostCents }
+      : {}),
+    ...(dispatch.lockedWinningHook !== undefined
+      ? { lockedWinningHook: dispatch.lockedWinningHook }
+      : {}),
+    ...(dispatch.proofCard !== undefined ? { proofCard: dispatch.proofCard } : {}),
+    ...(dispatch.trackedUrl ? { trackedUrl: dispatch.trackedUrl } : {}),
+    ...(dispatch.privacyStatus ? { privacyStatus: dispatch.privacyStatus } : {}),
+    ...(dispatch.personaId ? { personaId: dispatch.personaId } : {}),
+    ...(dispatch.aspectRatio ? { aspectRatio: dispatch.aspectRatio } : {}),
+    ...(dispatch.estimatedCommissionUsd !== undefined
+      ? { estimatedCommissionUsd: dispatch.estimatedCommissionUsd }
+      : {}),
+  };
+}
+
+function buildContinuationEventData(params: {
+  tenantId: string;
+  approval: StoredCampaignApproval;
+  dispatch: ApprovalDispatchContext & { niche: 'saas_global' | 'crypto_global' };
+  commissionUsd: number | undefined;
+  payback90dCommissionUsd: number | undefined;
+}) {
+  const { tenantId, approval, dispatch, commissionUsd, payback90dCommissionUsd } = params;
+  const { renderMode, estimatedVideoCostUsd, channelIntent } =
+    resolveContinuationEconomics(dispatch);
   return {
     userId: dispatch.userId,
     tenantId,
@@ -140,19 +170,11 @@ function buildContinuationEventData(params: {
     approvalId: approval.id,
     approvalHash: approval.approvalPayloadHash,
     campaignId: approval.campaignId,
-    ...(dispatch.targetAccount ? { targetAccount: dispatch.targetAccount } : {}),
-    ...(dispatch.maxRenderCostCents !== undefined
-      ? { maxRenderCostCents: dispatch.maxRenderCostCents }
-      : {}),
     ...(commissionUsd !== undefined ? { commissionUsd } : {}),
     ...(payback90dCommissionUsd !== undefined ? { payback90dCommissionUsd } : {}),
     ...(renderMode ? { renderMode } : {}),
     estimatedVideoCostUsd,
     channelIntent,
-    ...(dispatch.lockedWinningHook !== undefined
-      ? { lockedWinningHook: dispatch.lockedWinningHook }
-      : {}),
-    ...(dispatch.proofCard !== undefined ? { proofCard: dispatch.proofCard } : {}),
     idempotencyKey: dispatch.idempotencyKey ?? `${tenantId}:${approval.campaignId}`,
     niche: dispatch.niche,
     blueprintId: dispatch.blueprintId,
@@ -164,13 +186,7 @@ function buildContinuationEventData(params: {
     subId: dispatch.subId ?? null,
     vanityCoupon: dispatch.vanityCoupon ?? null,
     locale: dispatch.locale,
-    ...(dispatch.trackedUrl ? { trackedUrl: dispatch.trackedUrl } : {}),
-    ...(dispatch.privacyStatus ? { privacyStatus: dispatch.privacyStatus } : {}),
-    ...(dispatch.personaId ? { personaId: dispatch.personaId } : {}),
-    ...(dispatch.aspectRatio ? { aspectRatio: dispatch.aspectRatio } : {}),
-    ...(dispatch.estimatedCommissionUsd !== undefined
-      ? { estimatedCommissionUsd: dispatch.estimatedCommissionUsd }
-      : {}),
+    ...buildOptionalContinuationFields(dispatch),
     ...(dispatch.productPriceUsd !== undefined
       ? { productPriceUsd: dispatch.productPriceUsd }
       : {}),

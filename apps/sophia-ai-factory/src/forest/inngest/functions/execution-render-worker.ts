@@ -431,6 +431,40 @@ type SubmitStepResult =
   | { kind: 'submitted'; providerJobId: string; replayed: boolean }
   | { kind: 'blocked_uncertain'; reason: 'UNCERTAIN_OUTCOME' };
 
+async function resolveSubmitPersonaParams(
+  db: NonNullable<Awaited<ReturnType<typeof getD1>>>,
+  tenantId: string,
+  personaId?: string | null,
+): Promise<{ personaId: string; avatarId?: string; strictCustomAvatar: boolean } | undefined> {
+  if (!personaId) return undefined;
+  const persona = await getPersonaById(db, tenantId, personaId);
+  return {
+    personaId,
+    avatarId: persona?.heygenAvatarLookId ?? undefined,
+    strictCustomAvatar: persona ? persona.productionMode : true,
+  };
+}
+
+async function assertHybridPrerequisitesOrThrow(
+  db: NonNullable<Awaited<ReturnType<typeof getD1>>>,
+  tenantId: string,
+  run: ExecutionRunRecord,
+) {
+  const hybridCtx = await resolveHybridContext(db, tenantId, run);
+  if (!hybridCtx.isHybridMode) return hybridCtx;
+  const prereq = await verifyHybridPrerequisites(tenantId, hybridCtx);
+  if (!prereq.ok) {
+    throw await recordTerminalAndThrow(
+      db,
+      tenantId,
+      run.id,
+      'HYBRID_COMPOSER_PREREQUISITE_MISSING',
+      prereq.message,
+    );
+  }
+  return hybridCtx;
+}
+
 async function submitRenderStep(
   adapter: RenderAdapter,
   tenantId: string,
@@ -439,8 +473,6 @@ async function submitRenderStep(
 ): Promise<SubmitStepResult> {
   const db = await getD1();
   if (!db) throw new Error('DB_UNAVAILABLE');
-  // TOCTOU re-read: the run must still be queued, and a job bound by a
-  // concurrent worker wins over a second submit.
   const run = await getExecutionRun(db, tenantId, runId);
   if (!run || run.state !== 'render_queued') {
     throw new Error(`RUN_NOT_RENDER_QUEUED: ${run?.state ?? 'missing'}`);
@@ -454,24 +486,8 @@ async function submitRenderStep(
     throw await recordTerminalAndThrow(db, tenantId, runId, ready.code, ready.message);
   }
 
-  const hybridCtx = await resolveHybridContext(db, tenantId, run);
-  if (hybridCtx.isHybridMode) {
-    const prereq = await verifyHybridPrerequisites(tenantId, hybridCtx);
-    if (!prereq.ok) {
-      throw await recordTerminalAndThrow(
-        db,
-        tenantId,
-        runId,
-        'HYBRID_COMPOSER_PREREQUISITE_MISSING',
-        prereq.message,
-      );
-    }
-  }
+  const hybridCtx = await assertHybridPrerequisitesOrThrow(db, tenantId, run);
 
-  // Pre-submit atomic claim: increment `render_attempts` from 0 -> 1 BEFORE
-  // calling the external paid render API. If a prior attempt crashed after
-  // claiming (`render_attempts > 0` while `provider_job_id IS NULL`), block the
-  // run as `UNCERTAIN_OUTCOME` instead of submitting a duplicate paid job.
   const claimed = await claimRenderSubmissionAttempt(db, tenantId, runId);
   if (!claimed.ok) {
     if (claimed.error === 'UNCERTAIN_PRIOR_SUBMIT') {
@@ -486,15 +502,7 @@ async function submitRenderStep(
     return { kind: 'submitted', providerJobId: claimed.value.providerJobId, replayed: true };
   }
 
-  let avatarId: string | undefined;
-  let strictCustomAvatar: boolean | undefined;
-
-  if (ready.personaId) {
-    const persona = await getPersonaById(db, tenantId, ready.personaId);
-    avatarId = persona?.heygenAvatarLookId ?? undefined;
-    strictCustomAvatar = persona ? persona.productionMode : true;
-  }
-
+  const personaParams = await resolveSubmitPersonaParams(db, tenantId, ready.personaId);
   const audioUrl = await resolveVoiceoverAudioUrl(tenantId, hybridCtx);
   const submitScriptBody = hybridCtx.isHybridMode
     ? extractHybridARollScript(ready.scriptBody).aRollScript
@@ -505,13 +513,7 @@ async function submitRenderStep(
     title: run.campaignId,
     apiKey: ready.apiKey,
     ...(audioUrl ? { audioUrl } : {}),
-    ...(ready.personaId
-      ? {
-          personaId: ready.personaId,
-          avatarId,
-          strictCustomAvatar,
-        }
-      : {}),
+    ...(personaParams ?? {}),
     aspectRatio: ready.aspectRatio ?? '9:16',
   });
   const recorded = await recordRenderSubmission(db, tenantId, runId, providerJobId);
@@ -818,6 +820,62 @@ async function emitPublishRequestedIfSupported(
   }
 }
 
+type HybridComposeOutcome =
+  | { ok: true; stored: StoredRenderSummary }
+  | { ok: false; response: { status: 'FAILED'; reason: 'HYBRID_COMPOSE_FAILED' } | { status: 'BLOCKED'; reason: 'UNCERTAIN_OUTCOME' } };
+
+async function runHybridComposeAndStore(params: {
+  renderStep: RenderStep;
+  adapter: RenderAdapter;
+  tenantId: string;
+  runId: string;
+  arollMediaUrl: string;
+  durationSec: number | undefined;
+}): Promise<HybridComposeOutcome> {
+  const { renderStep, adapter, tenantId, runId, arollMediaUrl, durationSec } = params;
+  const composeSubmitted = await renderStep.run('stage-aroll-and-submit-fal-compose', async () =>
+    stageARollAndSubmitFalComposeStep(adapter, tenantId, runId, arollMediaUrl),
+  );
+  if (composeSubmitted.kind === 'failed') {
+    const db = await getD1();
+    if (db) await failRun(db, tenantId, runId, `HYBRID_COMPOSE_FAILED: ${composeSubmitted.reason}`);
+    return { ok: false, response: { status: 'FAILED', reason: 'HYBRID_COMPOSE_FAILED' } };
+  }
+
+  let composedVideoUrl: string;
+  if (composeSubmitted.kind === 'completed') {
+    composedVideoUrl = composeSubmitted.outputVideoUrl;
+  } else {
+    const falPolled = await pollFalComposeLoop(
+      renderStep,
+      tenantId,
+      runId,
+      composeSubmitted.statusUrl,
+      composeSubmitted.responseUrl,
+    );
+    if (falPolled.kind === 'failed') {
+      const db = await getD1();
+      if (db) await failRun(db, tenantId, runId, `HYBRID_COMPOSE_FAILED: ${falPolled.reason}`);
+      return { ok: false, response: { status: 'FAILED', reason: 'HYBRID_COMPOSE_FAILED' } };
+    }
+    if (falPolled.kind === 'timeout') {
+      const db = await getD1();
+      if (db) {
+        await transitionRun(db, tenantId, runId, 'render_queued', 'blocked', {
+          failureReason: 'UNCERTAIN_OUTCOME: fal.ai hybrid compose did not complete in time',
+        });
+      }
+      return { ok: false, response: { status: 'BLOCKED', reason: 'UNCERTAIN_OUTCOME' } };
+    }
+    composedVideoUrl = falPolled.outputVideoUrl;
+  }
+
+  const stored = await renderStep.run('verify-and-store-hybrid', async () =>
+    verifyAndStoreHybridStep(tenantId, runId, composedVideoUrl, durationSec),
+  );
+  return { ok: true, stored };
+}
+
 export function createExecutionRenderWorker(adapter: RenderAdapter = heyGenRenderAdapter) {
   return inngest.createFunction(
     { id: 'execution-render-worker', name: 'Execution Render Worker', retries: 3 },
@@ -859,50 +917,16 @@ export function createExecutionRenderWorker(adapter: RenderAdapter = heyGenRende
 
       let stored: StoredRenderSummary;
       if (verified.isHybridMode) {
-        const composeSubmitted = await step.run('stage-aroll-and-submit-fal-compose', async () =>
-          stageARollAndSubmitFalComposeStep(adapter, tenantId, runId, polled.mediaUrl),
-        );
-        if (composeSubmitted.kind === 'failed') {
-          const db = await getD1();
-          if (db) {
-            await failRun(db, tenantId, runId, `HYBRID_COMPOSE_FAILED: ${composeSubmitted.reason}`);
-          }
-          return { status: 'FAILED' as const, reason: 'HYBRID_COMPOSE_FAILED' as const };
-        }
-
-        let composedVideoUrl: string;
-        if (composeSubmitted.kind === 'completed') {
-          composedVideoUrl = composeSubmitted.outputVideoUrl;
-        } else {
-          const falPolled = await pollFalComposeLoop(
-            renderStep,
-            tenantId,
-            runId,
-            composeSubmitted.statusUrl,
-            composeSubmitted.responseUrl,
-          );
-          if (falPolled.kind === 'failed') {
-            const db = await getD1();
-            if (db) {
-              await failRun(db, tenantId, runId, `HYBRID_COMPOSE_FAILED: ${falPolled.reason}`);
-            }
-            return { status: 'FAILED' as const, reason: 'HYBRID_COMPOSE_FAILED' as const };
-          }
-          if (falPolled.kind === 'timeout') {
-            const db = await getD1();
-            if (db) {
-              await transitionRun(db, tenantId, runId, 'render_queued', 'blocked', {
-                failureReason: 'UNCERTAIN_OUTCOME: fal.ai hybrid compose did not complete in time',
-              });
-            }
-            return { status: 'BLOCKED' as const, reason: 'UNCERTAIN_OUTCOME' as const };
-          }
-          composedVideoUrl = falPolled.outputVideoUrl;
-        }
-
-        stored = await step.run('verify-and-store-hybrid', async () =>
-          verifyAndStoreHybridStep(tenantId, runId, composedVideoUrl, polled.durationSec),
-        );
+        const hybridResult = await runHybridComposeAndStore({
+          renderStep,
+          adapter,
+          tenantId,
+          runId,
+          arollMediaUrl: polled.mediaUrl,
+          durationSec: polled.durationSec,
+        });
+        if (!hybridResult.ok) return hybridResult.response;
+        stored = hybridResult.stored;
       } else {
         stored = await step.run('verify-and-store', async () =>
           verifyAndStoreStep(adapter, tenantId, runId, polled.mediaUrl, polled.durationSec),

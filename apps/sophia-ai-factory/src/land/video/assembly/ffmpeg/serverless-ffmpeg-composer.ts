@@ -255,20 +255,12 @@ async function resolveMediaUrlForCompose(
   if (trimmed.startsWith('https://')) {
     return assertSafePublicHttpsUrl(trimmed).toString();
   }
-  const hasPublicBase = Boolean(
-    publicBaseUrl?.trim() ||
-      process.env.R2_PUBLIC_BASE_URL?.trim() ||
-      process.env.R2_PUBLIC_HOSTNAME?.trim(),
-  );
-  if (hasPublicBase) {
-    return resolvePublicMediaUrl(trimmed, publicBaseUrl);
-  }
-  const signedUrl = await resolveRenderAssetHttpsUrl({
+  const resolvedUrl = await resolveRenderAssetHttpsUrl({
     r2Key: trimmed,
     tenantId,
     publicBaseUrl,
   });
-  return assertSafePublicHttpsUrl(signedUrl).toString();
+  return assertSafePublicHttpsUrl(resolvedUrl).toString();
 }
 
 /**

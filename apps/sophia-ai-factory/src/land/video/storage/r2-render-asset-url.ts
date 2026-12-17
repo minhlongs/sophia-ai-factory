@@ -127,6 +127,15 @@ export async function resolveRenderAssetHttpsUrl(
   const normalizedKey = normalizeR2Key(params.r2Key);
   const tenantId = params.tenantId.trim();
 
+  if (!tenantId || tenantId === 'default' || tenantId === 'default-tenant') {
+    throw new Error('RENDER_ASSET_TENANT_REQUIRED');
+  }
+
+  const expectedPrefix = `tenants/${tenantId}/videos/`;
+  if (!normalizedKey.startsWith(expectedPrefix)) {
+    throw new Error('RENDER_ASSET_KEY_OUTSIDE_TENANT_SCOPE');
+  }
+
   let bucketPublicBaseUrl = params.publicBaseUrl ?? null;
   if (!bucketPublicBaseUrl && !process.env.R2_PUBLIC_BASE_URL && !process.env.R2_PUBLIC_HOSTNAME) {
     const ref = await getVideoBucket().catch(() => null);
@@ -136,15 +145,6 @@ export async function resolveRenderAssetHttpsUrl(
   const publicBase = resolveConfiguredPublicBaseUrl(bucketPublicBaseUrl);
   if (publicBase) {
     return `${publicBase}/${normalizedKey}`;
-  }
-
-  if (!tenantId || tenantId === 'default' || tenantId === 'default-tenant') {
-    throw new Error('RENDER_ASSET_TENANT_REQUIRED');
-  }
-
-  const expectedPrefix = `tenants/${tenantId}/videos/`;
-  if (!normalizedKey.startsWith(expectedPrefix)) {
-    throw new Error('RENDER_ASSET_KEY_OUTSIDE_TENANT_SCOPE');
   }
 
   const signingSecret = resolveSigningSecret();

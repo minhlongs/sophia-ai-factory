@@ -18,6 +18,7 @@ import {
   PROPOSED_GATE1_VERTICAL_CAP_CENTS,
 } from '@/seed/config/affiliate-budget-defaults';
 import { createServerClient, getD1 } from '@/seed/db/client';
+// eslint-disable-next-line no-restricted-imports -- forest→land orchestration: cached SaaS Proof Card extractor
 import { getCachedOrExtractSaasProofCard } from '@/land/factory/url-to-revenue/saas-proof-card-cache';
 import { inngest } from '@/seed/inngest/client';
 import type { ScriptProofCard } from '@/seed/inngest/events/pipeline-autonomous-events';
