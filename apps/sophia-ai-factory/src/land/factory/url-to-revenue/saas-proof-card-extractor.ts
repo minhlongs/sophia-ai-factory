@@ -254,9 +254,9 @@ export async function extractSaasProofCard(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-  let response: Response;
+  let boundedHtml: string;
   try {
-    response = await fetchFn(safeUrl.toString(), {
+    const response = await fetchFn(safeUrl.toString(), {
       method: 'GET',
       headers: {
         Accept: 'text/html,application/xhtml+xml;q=0.9,text/plain;q=0.5',
@@ -264,15 +264,16 @@ export async function extractSaasProofCard(
       },
       signal: controller.signal,
     });
+
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new Error(`PROOF_CARD_FETCH_FAILED: HTTP ${response.status}`);
+    }
+
+    boundedHtml = await readBoundedResponseText(response, maxHtmlBytes);
   } finally {
     clearTimeout(timer);
   }
 
-  if (!response.ok) {
-    await response.body?.cancel().catch(() => undefined);
-    throw new Error(`PROOF_CARD_FETCH_FAILED: HTTP ${response.status}`);
-  }
-
-  const boundedHtml = await readBoundedResponseText(response, maxHtmlBytes);
   return extractSaasProofCardFromHtml(safeUrl.toString(), boundedHtml);
 }
