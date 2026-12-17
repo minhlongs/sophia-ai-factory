@@ -12,6 +12,13 @@ import type {
   VideoRenderTier,
 } from '@/seed/strategy/mieu-toan-types';
 
+/** Compact serializable SaaS Proof Card persisted across Phase 1 -> Phase 2 approval handoff. */
+export interface ScriptProofCard {
+  readonly title: string;
+  readonly pricingTier?: string;
+  readonly proofBullets: readonly string[];
+}
+
 export type CreativeMissionMultiTrackRequestedData = {
   missionId: string;
   userId: string;
@@ -80,6 +87,8 @@ export type NicheVideoCampaignRequestedEvent = {
     hasByokCap?: boolean;
     personaId?: string;
     aspectRatio?: '9:16' | '16:9' | '1:1';
+    lockedWinningHook?: string | null;
+    proofCard?: ScriptProofCard | null;
   };
 };
 

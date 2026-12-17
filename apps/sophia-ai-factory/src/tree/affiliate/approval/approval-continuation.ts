@@ -12,6 +12,10 @@
  */
 
 import { DEFAULT_MAX_RENDER_COST_CENTS } from '@/seed/config/affiliate-budget-defaults';
+import {
+  resolveEstimatedVideoCostUsd,
+  type SaasRenderMode,
+} from '@/seed/finance/saas-payback-math';
 import { inngest } from '@/seed/inngest/client';
 import type { ChannelIntentType } from '@/seed/strategy/mieu-toan-types';
 import { logger } from '@/seed/utils/logger-utility';
@@ -19,7 +23,10 @@ import {
   type ApprovalDispatchContext,
   type StoredCampaignApproval,
 } from '@/tree/affiliate/approval/campaign-approval-repo';
-import { parseCommissionUsdFromTerms } from '@/tree/affiliate/offers/commission-terms-parser';
+import {
+  parseCommissionUsdFromTerms,
+  parsePayback90dCommissionUsdFromTerms,
+} from '@/tree/affiliate/offers/commission-terms-parser';
 import { verifyOfferEligibility } from '@/tree/affiliate/offers/offer-eligibility';
 
 export type ContinuationErrorCode =
@@ -103,14 +110,28 @@ function buildContinuationEventData(params: {
   approval: StoredCampaignApproval;
   dispatch: ApprovalDispatchContext & { niche: 'saas_global' | 'crypto_global' };
   commissionUsd: number | undefined;
+  payback90dCommissionUsd: number | undefined;
 }) {
-  const { tenantId, approval, dispatch, commissionUsd } = params;
-  const estimatedVideoCostUsd = (dispatch.maxRenderCostCents ?? DEFAULT_MAX_RENDER_COST_CENTS) / 100;
-  const channelIntent = deriveChannelIntent([
-    dispatch.targetAccount,
-    dispatch.subId,
-    dispatch.blueprintId,
-  ]);
+  const { tenantId, approval, dispatch, commissionUsd, payback90dCommissionUsd } = params;
+  const renderMode: SaasRenderMode | undefined =
+    dispatch.renderMode ??
+    (dispatch.niche === 'saas_global' && dispatch.personaId
+      ? 'TIER_1_5_HYBRID_20_80'
+      : undefined);
+  const baseCostUsd = (dispatch.maxRenderCostCents ?? DEFAULT_MAX_RENDER_COST_CENTS) / 100;
+  const estimatedVideoCostUsd =
+    typeof dispatch.estimatedVideoCostUsd === 'number' &&
+    Number.isFinite(dispatch.estimatedVideoCostUsd) &&
+    dispatch.estimatedVideoCostUsd >= 0
+      ? dispatch.estimatedVideoCostUsd
+      : resolveEstimatedVideoCostUsd(renderMode, baseCostUsd);
+  const channelIntent =
+    dispatch.channelIntent ??
+    deriveChannelIntent([
+      dispatch.targetAccount,
+      dispatch.subId,
+      dispatch.blueprintId,
+    ]);
   return {
     userId: dispatch.userId,
     tenantId,
@@ -124,8 +145,14 @@ function buildContinuationEventData(params: {
       ? { maxRenderCostCents: dispatch.maxRenderCostCents }
       : {}),
     ...(commissionUsd !== undefined ? { commissionUsd } : {}),
+    ...(payback90dCommissionUsd !== undefined ? { payback90dCommissionUsd } : {}),
+    ...(renderMode ? { renderMode } : {}),
     estimatedVideoCostUsd,
     channelIntent,
+    ...(dispatch.lockedWinningHook !== undefined
+      ? { lockedWinningHook: dispatch.lockedWinningHook }
+      : {}),
+    ...(dispatch.proofCard !== undefined ? { proofCard: dispatch.proofCard } : {}),
     idempotencyKey: dispatch.idempotencyKey ?? `${tenantId}:${approval.campaignId}`,
     niche: dispatch.niche,
     blueprintId: dispatch.blueprintId,
@@ -206,6 +233,18 @@ export async function sendApprovalContinuation(
     eligibility.value.commissionTerms,
     dispatch,
   );
+  const persistedPayback90d =
+    typeof dispatch.payback90dCommissionUsd === 'number' &&
+    Number.isFinite(dispatch.payback90dCommissionUsd) &&
+    dispatch.payback90dCommissionUsd > 0
+      ? dispatch.payback90dCommissionUsd
+      : undefined;
+  const payback90dCommissionUsd =
+    persistedPayback90d ??
+    parsePayback90dCommissionUsdFromTerms(eligibility.value.commissionTerms, {
+      estimatedCommissionUsd: dispatch.estimatedCommissionUsd,
+      productPriceUsd: dispatch.productPriceUsd,
+    });
 
   try {
     await inngest.send({
@@ -215,6 +254,7 @@ export async function sendApprovalContinuation(
         approval,
         dispatch: { ...dispatch, niche: dispatch.niche },
         commissionUsd,
+        payback90dCommissionUsd,
       }),
     });
   } catch (err) {

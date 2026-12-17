@@ -18,7 +18,9 @@ import {
   PROPOSED_GATE1_VERTICAL_CAP_CENTS,
 } from '@/seed/config/affiliate-budget-defaults';
 import { createServerClient, getD1 } from '@/seed/db/client';
+import { getCachedOrExtractSaasProofCard } from '@/land/factory/url-to-revenue/saas-proof-card-cache';
 import { inngest } from '@/seed/inngest/client';
+import type { ScriptProofCard } from '@/seed/inngest/events/pipeline-autonomous-events';
 import {
   resolveEstimatedVideoCostUsd,
   type SaasRenderMode,
@@ -275,6 +277,50 @@ async function mintAndBindTrackingLink(params: {
   }
 }
 
+const PROOF_CARD_DISPATCH_TIMEOUT_MS = 3000;
+
+async function extractProofCardBestEffort(
+  db: D1Database | null,
+  tenantId: string,
+  niche: 'saas_global' | 'crypto_global',
+  productUrl: string,
+): Promise<ScriptProofCard | null> {
+  if (niche !== 'saas_global') return null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const timeoutPromise = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), PROOF_CARD_DISPATCH_TIMEOUT_MS);
+    });
+    const extractionPromise = getCachedOrExtractSaasProofCard({
+      db,
+      tenantId,
+      productUrl,
+      extractOptions: { timeoutMs: PROOF_CARD_DISPATCH_TIMEOUT_MS },
+    })
+      .then((res) => res.card)
+      .catch((err) => {
+        logger.warn('dispatchNicheVideoCampaignCore: proof card extraction skipped', {
+          tenantId,
+          error: err instanceof Error ? err.message : String(err),
+        });
+        return null;
+      });
+    const card = await Promise.race([extractionPromise, timeoutPromise]);
+    if (!card) return null;
+    const pricingTier = card.pricingSignals[0]?.trim() || undefined;
+    const proofBullets = card.demoActionSteps
+      .map((step) => step.trim())
+      .filter((step) => step.length > 0);
+    return {
+      title: card.title,
+      ...(pricingTier ? { pricingTier } : {}),
+      proofBullets,
+    };
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
 function buildNicheDispatchEventData(params: {
   userId: string;
   tenantId: string;
@@ -289,6 +335,8 @@ function buildNicheDispatchEventData(params: {
   renderMode: SaasRenderMode | undefined;
   estimatedVideoCostUsd: number;
   channelIntent: ChannelIntentType;
+  lockedWinningHook: string | null;
+  proofCard: ScriptProofCard | null;
 }) {
   const {
     userId,
@@ -304,6 +352,8 @@ function buildNicheDispatchEventData(params: {
     renderMode,
     estimatedVideoCostUsd,
     channelIntent,
+    lockedWinningHook,
+    proofCard,
   } = params;
   return {
     userId,
@@ -324,6 +374,8 @@ function buildNicheDispatchEventData(params: {
     ...(input.productPriceUsd !== undefined ? { productPriceUsd: input.productPriceUsd } : {}),
     estimatedVideoCostUsd,
     channelIntent,
+    lockedWinningHook,
+    ...(proofCard ? { proofCard } : {}),
     idempotencyKey: `${tenantId}:${effectiveCampaignId}`,
     niche: planInput.niche,
     blueprintId: planInput.blueprintId,
@@ -455,14 +507,18 @@ export async function dispatchNicheVideoCampaignCore(
       planInput.subId,
       planInput.blueprintId,
     ]);
-    const hookDirective = personaFit.persona
-      ? await resolvePersonaHookDirectiveForCampaign(
-          db,
-          tenantId,
-          personaFit.persona.id,
-          effectiveCampaignId,
-        )
-      : null;
+    const [hookDirective, proofCard] = await Promise.all([
+      personaFit.persona
+        ? resolvePersonaHookDirectiveForCampaign(
+            db,
+            tenantId,
+            personaFit.persona.id,
+            effectiveCampaignId,
+          )
+        : Promise.resolve(null),
+      extractProofCardBestEffort(db, tenantId, planInput.niche, planInput.productUrl),
+    ]);
+    const lockedWinningHook = hookDirective?.winningHook ?? null;
     const approvalId = await stagePendingApprovalOnDispatch({
       db,
       userId: user.id,
@@ -471,6 +527,12 @@ export async function dispatchNicheVideoCampaignCore(
       input,
       planInput,
       plan,
+      renderMode,
+      payback90dCommissionUsd,
+      estimatedVideoCostUsd,
+      channelIntent,
+      lockedWinningHook,
+      proofCard,
       scriptOptions: {
         ...(personaFit.persona
           ? {
@@ -480,7 +542,8 @@ export async function dispatchNicheVideoCampaignCore(
               },
             }
           : {}),
-        ...(hookDirective?.winningHook ? { winningHook: hookDirective.winningHook } : {}),
+        ...(lockedWinningHook ? { winningHook: lockedWinningHook } : {}),
+        ...(proofCard ? { proofCard } : {}),
         hybridFormat: renderMode === 'TIER_1_5_HYBRID_20_80' || Boolean(personaFit.persona),
       },
     });
@@ -501,6 +564,8 @@ export async function dispatchNicheVideoCampaignCore(
         renderMode,
         estimatedVideoCostUsd,
         channelIntent,
+        lockedWinningHook,
+        proofCard,
       }),
     });
 

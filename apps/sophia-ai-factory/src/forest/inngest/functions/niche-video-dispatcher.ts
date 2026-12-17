@@ -10,8 +10,12 @@
  */
 
 import { getD1 } from '@/seed/db/client';
-import type { SaasRenderMode } from '@/seed/finance/saas-payback-math';
+import {
+  RENDER_MODE_ESTIMATED_COST_USD,
+  type SaasRenderMode,
+} from '@/seed/finance/saas-payback-math';
 import { inngest } from '@/seed/inngest/client';
+import type { ScriptProofCard } from '@/seed/inngest/events/pipeline-autonomous-events';
 import { computeApprovalPayloadHash } from '@/seed/security/approval-payload-hash';
 import {
   type ChannelIntentType,
@@ -455,9 +459,16 @@ function buildTierScopedDispatchData(
     data.renderMode === 'TIER_1_5_HYBRID_20_80' || recommendedTier === 'TIER_1_5_HYBRID_20_80';
   if (!isHybridTier) return data;
   const hybridCapCents = Math.round(TIER_1_5_HYBRID_MAX_COST_USD * 100);
+  const estimatedCents =
+    typeof data.estimatedVideoCostUsd === 'number' &&
+    Number.isFinite(data.estimatedVideoCostUsd) &&
+    data.estimatedVideoCostUsd >= 0
+      ? Math.round(data.estimatedVideoCostUsd * 100)
+      : Math.round(RENDER_MODE_ESTIMATED_COST_USD.TIER_1_5_HYBRID_20_80 * 100);
+  const hybridTargetCents = Math.min(estimatedCents, hybridCapCents);
   return {
     ...data,
-    maxRenderCostCents: Math.min(data.maxRenderCostCents ?? hybridCapCents, hybridCapCents),
+    maxRenderCostCents: Math.min(data.maxRenderCostCents ?? hybridTargetCents, hybridTargetCents),
   };
 }
 
@@ -522,12 +533,14 @@ function buildScriptOptionsForDispatch(
   persona: Awaited<ReturnType<typeof loadPersonaProfileBestEffort>>,
   hookDirective: Awaited<ReturnType<typeof selectPersonaHookBestEffort>>,
   renderMode: SaasRenderMode | undefined,
+  proofCard?: ScriptProofCard | null,
 ) {
   return {
     ...(persona
       ? { persona: { displayName: persona.displayName, contrarianThesis: persona.contrarianThesis } }
       : {}),
     ...(hookDirective?.winningHook ? { winningHook: hookDirective.winningHook } : {}),
+    ...(proofCard ? { proofCard } : {}),
     hybridFormat: renderMode === 'TIER_1_5_HYBRID_20_80' || Boolean(persona),
   };
 }
@@ -645,19 +658,41 @@ export const nicheVideoDispatcher = inngest.createFunction(
       loadPersonaProfileBestEffort(tenantId, data.personaId),
     );
 
-    const hookDirective = await step.run('select-persona-hook', async () =>
-      selectPersonaHookBestEffort(tenantId, persona?.id ?? data.personaId, stableCampaignId),
-    );
+    const hookDirective = await step.run('select-persona-hook', async () => {
+      // Phase 2 (approved continuation) or explicit Phase 1 lock: reuse the locked
+      // hook without re-querying persona_hook_vault so approvalPayloadHash never drifts.
+      if (data.approvalId || data.lockedWinningHook !== undefined) {
+        return data.lockedWinningHook
+          ? {
+              mode: 'winning' as const,
+              winningHook: data.lockedWinningHook,
+              existingPatterns: [] as readonly string[],
+            }
+          : null;
+      }
+      return selectPersonaHookBestEffort(tenantId, persona?.id ?? data.personaId, stableCampaignId);
+    });
 
     const script = await step.run('synthesize-script', async () =>
-      synthesizeNicheScript(plan, data.locale, buildScriptOptionsForDispatch(persona, hookDirective, data.renderMode)),
+      synthesizeNicheScript(
+        plan,
+        data.locale,
+        buildScriptOptionsForDispatch(persona, hookDirective, data.renderMode, data.proofCard),
+      ),
     );
     const approvalPayload = buildApprovalPayload(data, plan, script.fullNarration);
     const currentHash = await computeApprovalPayloadHash(approvalPayload);
 
     if (requiresCeoApprovalGate(data, plan)) {
+      const draftData: NicheVideoDispatchData = {
+        ...data,
+        lockedWinningHook:
+          data.lockedWinningHook !== undefined
+            ? data.lockedWinningHook
+            : (hookDirective?.winningHook ?? null),
+      };
       await step.run('persist-ceo-approval-row', async () =>
-        persistCeoApprovalDraftStep({ data, tenantId, stableCampaignId, approvalPayload }),
+        persistCeoApprovalDraftStep({ data: draftData, tenantId, stableCampaignId, approvalPayload }),
       );
       return {
         status: 'DRAFT_PENDING_CEO_APPROVAL' as const, state: 'approval_pending' as const,

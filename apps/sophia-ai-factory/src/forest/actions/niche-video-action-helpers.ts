@@ -8,6 +8,9 @@
 
 import { z } from 'zod';
 import { DEFAULT_MAX_RENDER_COST_CENTS } from '@/seed/config/affiliate-budget-defaults';
+import type { SaasRenderMode } from '@/seed/finance/saas-payback-math';
+import type { ScriptProofCard } from '@/seed/inngest/events/pipeline-autonomous-events';
+import type { ChannelIntentType } from '@/seed/strategy/mieu-toan-types';
 import { logger } from '@/seed/utils/logger-utility';
 import {
   createCampaignApproval,
@@ -134,8 +137,29 @@ export async function stagePendingApprovalOnDispatch(params: {
   planInput: CreateNicheVideoCampaignInput;
   plan: NicheVideoCampaignPlan;
   scriptOptions?: SynthesizeScriptOptions;
+  renderMode?: SaasRenderMode;
+  payback90dCommissionUsd?: number;
+  estimatedVideoCostUsd?: number;
+  channelIntent?: ChannelIntentType;
+  lockedWinningHook?: string | null;
+  proofCard?: ScriptProofCard | null;
 }): Promise<string | undefined> {
-  const { db, userId, tenantId, resolvedOfferId, input, planInput, plan, scriptOptions } = params;
+  const {
+    db,
+    userId,
+    tenantId,
+    resolvedOfferId,
+    input,
+    planInput,
+    plan,
+    scriptOptions,
+    renderMode,
+    payback90dCommissionUsd,
+    estimatedVideoCostUsd,
+    channelIntent,
+    lockedWinningHook,
+    proofCard,
+  } = params;
   if (!db) return undefined;
 
   const script = synthesizeNicheScript(plan, planInput.locale, scriptOptions);
@@ -172,6 +196,12 @@ export async function stagePendingApprovalOnDispatch(params: {
     privacyStatus: input.privacyStatus,
     ...(input.personaId ? { personaId: input.personaId } : {}),
     ...(input.aspectRatio ? { aspectRatio: input.aspectRatio } : {}),
+    ...(renderMode ? { renderMode } : {}),
+    ...(payback90dCommissionUsd !== undefined ? { payback90dCommissionUsd } : {}),
+    ...(estimatedVideoCostUsd !== undefined ? { estimatedVideoCostUsd } : {}),
+    ...(channelIntent ? { channelIntent } : {}),
+    ...(lockedWinningHook !== undefined ? { lockedWinningHook } : {}),
+    ...(proofCard !== undefined ? { proofCard } : {}),
   };
 
   try {

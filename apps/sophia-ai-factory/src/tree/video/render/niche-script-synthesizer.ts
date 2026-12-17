@@ -5,8 +5,11 @@
  * @module tree/video/render/niche-script-synthesizer
  */
 
+import type { ScriptProofCard } from '@/seed/inngest/events/pipeline-autonomous-events';
 import type { NicheVideoCampaignPlan } from '@/tree/video/blueprints/niche-video-service';
 import type { CalculatedStoryboardScene } from '@/tree/video/prompts/storyboard-generator';
+
+export type { ScriptProofCard };
 
 export type SceneRole = 'hook' | 'agitation' | 'solution' | 'cta';
 
@@ -107,6 +110,7 @@ export interface SynthesizeScriptOptions {
   readonly hybridFormat?: boolean;
   readonly winningHook?: string;
   readonly proofCardSteps?: readonly string[];
+  readonly proofCard?: ScriptProofCard;
 }
 
 export function synthesizeNicheScript(
@@ -119,7 +123,11 @@ export function synthesizeNicheScript(
   const isEn = locale === 'en';
   const total = storyboard.scenes.length;
   const customHook = options?.winningHook?.trim() || options?.persona?.contrarianThesis?.trim();
-  const proofSteps = options?.proofCardSteps?.filter((s) => s.trim().length > 0) ?? [];
+  const rawProofSteps = options?.proofCardSteps?.length
+    ? options.proofCardSteps
+    : (options?.proofCard?.proofBullets ?? []);
+  const proofSteps = rawProofSteps.map((s) => s.trim()).filter((s) => s.length > 0);
+  const proofPricingTier = options?.proofCard?.pricingTier?.trim();
   let solutionIdx = 0;
 
   const synthesizedScenes: SynthesizedSceneScript[] = storyboard.scenes.map((scene, idx) => {
@@ -133,6 +141,9 @@ export function synthesizeNicheScript(
       solutionIdx++;
       if (stepText) {
         narrationText = `${content.narration} ${stepText}`;
+      }
+      if (solutionIdx === 1 && proofPricingTier) {
+        narrationText = `${narrationText} (${proofPricingTier})`;
       }
     }
     return {

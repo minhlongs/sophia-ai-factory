@@ -11,7 +11,10 @@ import {
   PROPOSED_GATE1_VERTICAL_CAP_CENTS,
 } from '@/seed/config/affiliate-budget-defaults';
 import { getD1 } from '@/seed/db/client';
+import type { SaasRenderMode } from '@/seed/finance/saas-payback-math';
+import type { ScriptProofCard } from '@/seed/inngest/events/pipeline-autonomous-events';
 import type { CampaignApprovalPayload } from '@/seed/security/approval-payload-hash';
+import type { ChannelIntentType } from '@/seed/strategy/mieu-toan-types';
 import { logger } from '@/seed/utils/logger-utility';
 import {
   createCampaignApproval,
@@ -66,6 +69,18 @@ export interface NicheVideoDispatchData {
   personaId?: string;
   /** Target video aspect ratio (e.g. '9:16' for short-form KOL renders). */
   aspectRatio?: '9:16' | '16:9' | '1:1';
+  /** Render mode selected at dispatch (e.g. 'TIER_1_5_HYBRID_20_80'). */
+  renderMode?: SaasRenderMode;
+  /** 90-day payback commission in USD for recurring SaaS offers. */
+  payback90dCommissionUsd?: number;
+  /** Estimated BYOK video render cost in USD for Miếu Toán ROI evaluation. */
+  estimatedVideoCostUsd?: number;
+  /** Channel intent classification for Miếu Toán & Hư Thực routing. */
+  channelIntent?: ChannelIntentType;
+  /** Winning hook locked during Phase 1 synthesis (`null` if none); reused in Phase 2. */
+  lockedWinningHook?: string | null;
+  /** Compact SaaS Proof Card extracted during Phase 1 for deterministic Phase 2 synthesis. */
+  proofCard?: ScriptProofCard | null;
 }
 
 export function buildApprovalPayload(
@@ -118,6 +133,16 @@ export async function persistCeoApprovalDraftStep(params: {
     ...(data.privacyStatus ? { privacyStatus: data.privacyStatus } : {}),
     ...(data.personaId ? { personaId: data.personaId } : {}),
     ...(data.aspectRatio ? { aspectRatio: data.aspectRatio } : {}),
+    ...(data.renderMode ? { renderMode: data.renderMode } : {}),
+    ...(data.payback90dCommissionUsd !== undefined
+      ? { payback90dCommissionUsd: data.payback90dCommissionUsd }
+      : {}),
+    ...(data.estimatedVideoCostUsd !== undefined
+      ? { estimatedVideoCostUsd: data.estimatedVideoCostUsd }
+      : {}),
+    ...(data.channelIntent ? { channelIntent: data.channelIntent } : {}),
+    ...(data.lockedWinningHook !== undefined ? { lockedWinningHook: data.lockedWinningHook } : {}),
+    ...(data.proofCard !== undefined ? { proofCard: data.proofCard } : {}),
   };
   const created = await createCampaignApproval(db, {
     tenantId,
