@@ -47,34 +47,49 @@ export function resetDefaultHeyGenLookCache(): void {
 export async function resolveDefaultHeyGenLook(
   apiKey: string,
 ): Promise<{ avatarId: string; voiceId?: string; engine?: string } | null> {
-  try {
-    const res = await fetch(HEYGEN_LOOKS_URL, {
-      method: 'GET',
-      headers: { 'X-Api-Key': apiKey },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as {
-      data?: Array<{ id?: string; default_voice_id?: string | null; supported_api_engines?: string[] | null }>;
-    };
-    const looks = Array.isArray(json.data) ? json.data : [];
-    const picked = looks.find((l) => l.id && l.default_voice_id) ?? looks.find((l) => Boolean(l.id));
-    if (!picked?.id) return null;
-    const engine = Array.isArray(picked.supported_api_engines) ? picked.supported_api_engines[0] : undefined;
-    cachedDefaultLook = {
-      avatarId: picked.id,
-      voiceId: picked.default_voice_id ?? undefined,
-      engine,
-      expiresAt: Date.now() + LOOK_CACHE_TTL_MS,
-    };
-    return {
-      avatarId: cachedDefaultLook.avatarId,
-      voiceId: cachedDefaultLook.voiceId,
-      engine: cachedDefaultLook.engine,
-    };
-  } catch {
-    return null;
+  const maxAttempts = 2;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const res = await fetch(HEYGEN_LOOKS_URL, {
+        method: 'GET',
+        headers: { 'X-Api-Key': apiKey },
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) {
+        logger.warn('[HeyGenHelpers] resolveDefaultHeyGenLook non-OK response', {
+          status: res.status,
+          attempt,
+        });
+        continue;
+      }
+      const json = (await res.json()) as {
+        data?: Array<{ id?: string; default_voice_id?: string | null; supported_api_engines?: string[] | null }>;
+      };
+      const looks = Array.isArray(json.data)
+        ? json.data.filter((l) => Boolean(l.id) && l.id !== DEFAULT_AVATAR_ID)
+        : [];
+      const picked = looks.find((l) => l.id && l.default_voice_id) ?? looks.find((l) => Boolean(l.id));
+      if (!picked?.id) continue;
+      const engine = Array.isArray(picked.supported_api_engines) ? picked.supported_api_engines[0] : undefined;
+      cachedDefaultLook = {
+        avatarId: picked.id,
+        voiceId: picked.default_voice_id ?? undefined,
+        engine,
+        expiresAt: Date.now() + LOOK_CACHE_TTL_MS,
+      };
+      return {
+        avatarId: cachedDefaultLook.avatarId,
+        voiceId: cachedDefaultLook.voiceId,
+        engine: cachedDefaultLook.engine,
+      };
+    } catch (err) {
+      logger.warn('[HeyGenHelpers] resolveDefaultHeyGenLook attempt failed', {
+        attempt,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
   }
+  return null;
 }
 
 /**
@@ -145,7 +160,13 @@ export async function postHeyGenVideoWithLookRetry(params: {
   if (res.status !== 404 || !params.allowLookFallback) return res;
 
   const resolved = await resolveDefaultHeyGenLook(params.apiKey);
-  if (!resolved || resolved.avatarId === params.payload.avatar_id) return res;
+  if (!resolved) {
+    if (params.payload.avatar_id === DEFAULT_AVATAR_ID) {
+      throw new Error('HeyGen public look_id lookup temporarily unavailable (503)');
+    }
+    return res;
+  }
+  if (resolved.avatarId === params.payload.avatar_id) return res;
 
   params.payload.avatar_id = resolved.avatarId;
   if (params.allowVoiceFallback && resolved.voiceId) {
