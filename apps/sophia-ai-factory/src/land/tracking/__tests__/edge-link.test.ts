@@ -114,7 +114,7 @@ describe('Edge Tracking — createTrackingLink', () => {
     });
 
     const dest = await recordClick('abc12345', makeRequest());
-    expect(dest).toBe('https://shopee.vn/product/123');
+    expect(dest).toMatch(/^https:\/\/shopee\.vn\/product\/123\?sub_id=abc12345\.clk_[A-Za-z0-9]{12}$/);
   });
 
   it('throws 410-equivalent error for inactive links', async () => {
