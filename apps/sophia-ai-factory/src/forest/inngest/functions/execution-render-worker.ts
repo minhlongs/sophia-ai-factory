@@ -18,6 +18,7 @@
 
 import { inngest } from '@/seed/inngest/client';
 import { getD1 } from '@/seed/db/client';
+import { FalImageProvider } from '@/seed/ai/providers/fal-image-provider';
 import { logger } from '@/seed/utils/logger-utility';
 import { getHeyGenKey } from '@/tree/credentials/get-provider-key';
 import { lookupUserApiKey } from '@/tree/byok/user-api-key-store';
@@ -34,10 +35,13 @@ import {
 import { verifyRenderReady, type RenderReadyErrorCode } from '@/tree/affiliate/execution/render-verify';
 import { recordROI } from '@/tree/roi/tracker';
 import { extractHybridARollScript } from '@/tree/video/render/hybrid-aroll-extractor';
+import { generateSceneVisualAssets } from '@/tree/video/render/niche-scene-visual-generator';
+import type { SynthesizedSceneScript } from '@/tree/video/render/niche-script-synthesizer';
 import { getPersonaById } from '@/land/personas';
 import {
   pollFalComposeStatusOnce,
   submitFalComposeJob,
+  submitFalSlideshowBrollJob,
 } from '@/land/video/assembly/ffmpeg/serverless-ffmpeg-composer';
 import {
   downloadVerifiedFalBytes,
@@ -65,6 +69,7 @@ type LoadResult =
       campaignId: string;
       existingJobId: string | null;
       isHybridMode: boolean;
+      needsAutoBroll: boolean;
     }
   | {
       ok: false;
@@ -73,7 +78,8 @@ type LoadResult =
         | 'BAD_EVENT'
         | 'RUN_NOT_FOUND'
         | 'DB_UNAVAILABLE'
-        | 'HYBRID_COMPOSER_PREREQUISITE_MISSING';
+        | 'HYBRID_COMPOSER_PREREQUISITE_MISSING'
+        | 'HYBRID_AROLL_AUDIO_REQUIRED';
       message: string;
       state?: string;
     };
@@ -81,6 +87,9 @@ type LoadResult =
 interface RunRenderExtras {
   voiceoverR2Key: string | null;
   voiceoverAudioUrl: string | null;
+  brollR2Key: string | null;
+  arollVoiceoverR2Key: string | null;
+  arollVoiceoverAudioUrl: string | null;
   renderMode: string | null;
 }
 
@@ -90,6 +99,8 @@ interface DispatchRenderExtras {
   brollScreenR2Key: string | null;
   voiceoverR2Key: string | null;
   voiceoverAudioUrl: string | null;
+  arollVoiceoverR2Key: string | null;
+  arollVoiceoverAudioUrl: string | null;
 }
 
 interface ResolvedHybridContext {
@@ -98,6 +109,8 @@ interface ResolvedHybridContext {
   brollScreenR2Key: string | null;
   voiceoverR2Key: string | null;
   voiceoverAudioUrl: string | null;
+  arollVoiceoverR2Key: string | null;
+  arollVoiceoverAudioUrl: string | null;
 }
 
 async function resolveByokKey(userId: string): Promise<string | null> {
@@ -127,6 +140,15 @@ function readOptionalTrimmedString(value: unknown): string | null {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
 }
 
+const EMPTY_RUN_RENDER_EXTRAS: RunRenderExtras = {
+  voiceoverR2Key: null,
+  voiceoverAudioUrl: null,
+  brollR2Key: null,
+  arollVoiceoverR2Key: null,
+  arollVoiceoverAudioUrl: null,
+  renderMode: null,
+};
+
 async function loadRunRenderExtras(
   db: D1Database,
   tenantId: string,
@@ -135,7 +157,8 @@ async function loadRunRenderExtras(
   try {
     const row = await db
       .prepare(
-        `SELECT voiceover_r2_key, voiceover_audio_url, render_mode
+        `SELECT voiceover_r2_key, voiceover_audio_url, broll_r2_key,
+                aroll_voiceover_r2_key, aroll_voiceover_audio_url, render_mode
            FROM affiliate_execution_runs
           WHERE tenant_id = ? AND id = ?
           LIMIT 1`,
@@ -144,17 +167,55 @@ async function loadRunRenderExtras(
       .first<{
         voiceover_r2_key?: string | null;
         voiceover_audio_url?: string | null;
+        broll_r2_key?: string | null;
+        aroll_voiceover_r2_key?: string | null;
+        aroll_voiceover_audio_url?: string | null;
         render_mode?: string | null;
       }>();
     return {
       voiceoverR2Key: readOptionalTrimmedString(row?.voiceover_r2_key),
       voiceoverAudioUrl: readOptionalTrimmedString(row?.voiceover_audio_url),
+      brollR2Key: readOptionalTrimmedString(row?.broll_r2_key),
+      arollVoiceoverR2Key: readOptionalTrimmedString(row?.aroll_voiceover_r2_key),
+      arollVoiceoverAudioUrl: readOptionalTrimmedString(row?.aroll_voiceover_audio_url),
       renderMode: readOptionalTrimmedString(row?.render_mode),
     };
   } catch {
-    return { voiceoverR2Key: null, voiceoverAudioUrl: null, renderMode: null };
+    try {
+      const legacyRow = await db
+        .prepare(
+          `SELECT voiceover_r2_key, voiceover_audio_url, render_mode
+             FROM affiliate_execution_runs
+            WHERE tenant_id = ? AND id = ?
+            LIMIT 1`,
+        )
+        .bind(tenantId, runId)
+        .first<{
+          voiceover_r2_key?: string | null;
+          voiceover_audio_url?: string | null;
+          render_mode?: string | null;
+        }>();
+      return {
+        ...EMPTY_RUN_RENDER_EXTRAS,
+        voiceoverR2Key: readOptionalTrimmedString(legacyRow?.voiceover_r2_key),
+        voiceoverAudioUrl: readOptionalTrimmedString(legacyRow?.voiceover_audio_url),
+        renderMode: readOptionalTrimmedString(legacyRow?.render_mode),
+      };
+    } catch {
+      return { ...EMPTY_RUN_RENDER_EXTRAS };
+    }
   }
 }
+
+const EMPTY_DISPATCH_RENDER_EXTRAS: DispatchRenderExtras = {
+  userId: null,
+  renderMode: null,
+  brollScreenR2Key: null,
+  voiceoverR2Key: null,
+  voiceoverAudioUrl: null,
+  arollVoiceoverR2Key: null,
+  arollVoiceoverAudioUrl: null,
+};
 
 async function loadDispatchRenderExtras(
   db: D1Database,
@@ -162,23 +223,11 @@ async function loadDispatchRenderExtras(
   approvalId: string | null,
 ): Promise<DispatchRenderExtras> {
   if (!approvalId) {
-    return {
-      userId: null,
-      renderMode: null,
-      brollScreenR2Key: null,
-      voiceoverR2Key: null,
-      voiceoverAudioUrl: null,
-    };
+    return { ...EMPTY_DISPATCH_RENDER_EXTRAS };
   }
   const approval = await getCampaignApprovalById(db, tenantId, approvalId);
   if (!approval?.dispatchJson) {
-    return {
-      userId: null,
-      renderMode: null,
-      brollScreenR2Key: null,
-      voiceoverR2Key: null,
-      voiceoverAudioUrl: null,
-    };
+    return { ...EMPTY_DISPATCH_RENDER_EXTRAS };
   }
   try {
     const parsed = JSON.parse(approval.dispatchJson) as Record<string, unknown>;
@@ -191,15 +240,11 @@ async function loadDispatchRenderExtras(
         readOptionalTrimmedString(parsed.brollUrl),
       voiceoverR2Key: readOptionalTrimmedString(parsed.voiceoverR2Key),
       voiceoverAudioUrl: readOptionalTrimmedString(parsed.voiceoverAudioUrl),
+      arollVoiceoverR2Key: readOptionalTrimmedString(parsed.arollVoiceoverR2Key),
+      arollVoiceoverAudioUrl: readOptionalTrimmedString(parsed.arollVoiceoverAudioUrl),
     };
   } catch {
-    return {
-      userId: null,
-      renderMode: null,
-      brollScreenR2Key: null,
-      voiceoverR2Key: null,
-      voiceoverAudioUrl: null,
-    };
+    return { ...EMPTY_DISPATCH_RENDER_EXTRAS };
   }
 }
 
@@ -218,16 +263,18 @@ async function resolveHybridContext(
   return {
     isHybridMode,
     userId: dispatchExtras.userId,
-    brollScreenR2Key: dispatchExtras.brollScreenR2Key,
+    brollScreenR2Key: runExtras.brollR2Key ?? dispatchExtras.brollScreenR2Key,
     voiceoverR2Key: runExtras.voiceoverR2Key ?? dispatchExtras.voiceoverR2Key,
     voiceoverAudioUrl: runExtras.voiceoverAudioUrl ?? dispatchExtras.voiceoverAudioUrl,
+    arollVoiceoverR2Key: runExtras.arollVoiceoverR2Key ?? dispatchExtras.arollVoiceoverR2Key,
+    arollVoiceoverAudioUrl: runExtras.arollVoiceoverAudioUrl ?? dispatchExtras.arollVoiceoverAudioUrl,
   };
 }
 
 async function verifyHybridPrerequisites(
   tenantId: string,
   ctx: ResolvedHybridContext,
-): Promise<{ ok: true; falApiKey: string; brollScreenR2Key: string } | { ok: false; message: string }> {
+): Promise<{ ok: true; falApiKey: string; brollScreenR2Key: string | null } | { ok: false; message: string }> {
   const falApiKey = await resolveFalByokKey(ctx.userId, tenantId);
   if (!falApiKey) {
     return {
@@ -236,14 +283,23 @@ async function verifyHybridPrerequisites(
         'Hybrid 12s/48s render requires a BYOK fal.ai API key before calling HeyGen (refusing full 60s fallback)',
     };
   }
-  if (!ctx.brollScreenR2Key) {
+  return { ok: true, falApiKey, brollScreenR2Key: ctx.brollScreenR2Key };
+}
+
+async function verifyHybridComposePrerequisites(
+  tenantId: string,
+  ctx: ResolvedHybridContext,
+): Promise<{ ok: true; falApiKey: string; brollScreenR2Key: string } | { ok: false; message: string }> {
+  const base = await verifyHybridPrerequisites(tenantId, ctx);
+  if (!base.ok) return base;
+  if (!base.brollScreenR2Key) {
     return {
       ok: false,
       message:
         'Hybrid 12s/48s render requires a B-Roll screen asset before calling HeyGen (refusing full 60s fallback)',
     };
   }
-  return { ok: true, falApiKey, brollScreenR2Key: ctx.brollScreenR2Key };
+  return { ok: true, falApiKey: base.falApiKey, brollScreenR2Key: base.brollScreenR2Key };
 }
 
 async function resolveVoiceoverAudioUrl(
@@ -260,6 +316,31 @@ async function resolveVoiceoverAudioUrl(
     return ctx.voiceoverAudioUrl;
   }
   return undefined;
+}
+
+async function resolveHybridARollAudioUrl(
+  tenantId: string,
+  ctx: Pick<ResolvedHybridContext, 'arollVoiceoverAudioUrl' | 'arollVoiceoverR2Key'>,
+): Promise<string | undefined> {
+  if (ctx.arollVoiceoverR2Key) {
+    return resolveRenderAssetHttpsUrl({
+      r2Key: ctx.arollVoiceoverR2Key,
+      tenantId,
+    });
+  }
+  if (ctx.arollVoiceoverAudioUrl && ctx.arollVoiceoverAudioUrl.startsWith('https://')) {
+    return ctx.arollVoiceoverAudioUrl;
+  }
+  return undefined;
+}
+
+function hasHybridARollAudioSource(
+  ctx: Pick<ResolvedHybridContext, 'arollVoiceoverAudioUrl' | 'arollVoiceoverR2Key'>,
+): boolean {
+  return Boolean(
+    ctx.arollVoiceoverR2Key ||
+      (ctx.arollVoiceoverAudioUrl && ctx.arollVoiceoverAudioUrl.startsWith('https://')),
+  );
 }
 
 async function recordRenderRoiCost(params: {
@@ -360,6 +441,15 @@ async function loadAndVerify(tenantId: string, runId: string): Promise<LoadResul
         message: prereq.message,
       };
     }
+    const personaParams = await resolveSubmitPersonaParams(db, tenantId, ready.personaId);
+    if (personaParams?.strictCustomAvatar && !hasHybridARollAudioSource(hybridCtx)) {
+      return {
+        ok: false,
+        code: 'HYBRID_AROLL_AUDIO_REQUIRED',
+        message:
+          'Hybrid production mode requires ElevenLabs A-Roll voiceover audio before calling HeyGen',
+      };
+    }
   }
   // Secrets never leave the step: only non-secret context is returned.
   return {
@@ -369,6 +459,7 @@ async function loadAndVerify(tenantId: string, runId: string): Promise<LoadResul
     campaignId: run.campaignId,
     existingJobId: run.providerJobId,
     isHybridMode: hybridCtx.isHybridMode,
+    needsAutoBroll: hybridCtx.isHybridMode && !hybridCtx.brollScreenR2Key,
   };
 }
 
@@ -452,7 +543,7 @@ async function assertHybridPrerequisitesOrThrow(
 ) {
   const hybridCtx = await resolveHybridContext(db, tenantId, run);
   if (!hybridCtx.isHybridMode) return hybridCtx;
-  const prereq = await verifyHybridPrerequisites(tenantId, hybridCtx);
+  const prereq = await verifyHybridComposePrerequisites(tenantId, hybridCtx);
   if (!prereq.ok) {
     throw await recordTerminalAndThrow(
       db,
@@ -463,6 +554,38 @@ async function assertHybridPrerequisitesOrThrow(
     );
   }
   return hybridCtx;
+}
+
+async function resolveSubmitAudioAndScript(params: {
+  db: NonNullable<Awaited<ReturnType<typeof getD1>>>;
+  tenantId: string;
+  runId: string;
+  scriptBody: string;
+  hybridCtx: ResolvedHybridContext;
+  strictCustomAvatar?: boolean;
+}): Promise<{ audioUrl?: string; submitScriptBody: string }> {
+  const { db, tenantId, runId, scriptBody, hybridCtx, strictCustomAvatar } = params;
+  if (!hybridCtx.isHybridMode) {
+    return {
+      audioUrl: await resolveVoiceoverAudioUrl(tenantId, hybridCtx),
+      submitScriptBody: scriptBody,
+    };
+  }
+  const audioUrl = await resolveHybridARollAudioUrl(tenantId, hybridCtx);
+  if (strictCustomAvatar && !audioUrl) {
+    throw await recordTerminalAndThrow(
+      db,
+      tenantId,
+      runId,
+      'HYBRID_AROLL_AUDIO_REQUIRED',
+      'Hybrid production mode requires ElevenLabs A-Roll voiceover audio before calling HeyGen',
+    );
+  }
+  const extracted = extractHybridARollScript(scriptBody);
+  return {
+    audioUrl,
+    submitScriptBody: extracted.hookSegment || extracted.aRollScript,
+  };
 }
 
 async function submitRenderStep(
@@ -487,6 +610,15 @@ async function submitRenderStep(
   }
 
   const hybridCtx = await assertHybridPrerequisitesOrThrow(db, tenantId, run);
+  const personaParams = await resolveSubmitPersonaParams(db, tenantId, ready.personaId);
+  const { audioUrl, submitScriptBody } = await resolveSubmitAudioAndScript({
+    db,
+    tenantId,
+    runId,
+    scriptBody: ready.scriptBody,
+    hybridCtx,
+    strictCustomAvatar: personaParams?.strictCustomAvatar,
+  });
 
   const claimed = await claimRenderSubmissionAttempt(db, tenantId, runId);
   if (!claimed.ok) {
@@ -501,17 +633,6 @@ async function submitRenderStep(
   if (claimed.value.replayed && claimed.value.providerJobId) {
     return { kind: 'submitted', providerJobId: claimed.value.providerJobId, replayed: true };
   }
-
-  const personaParams = await resolveSubmitPersonaParams(db, tenantId, ready.personaId);
-  // In Hybrid 12s/48s mode, do NOT pass the full 60s voiceover.mp3 audioUrl to HeyGen
-  // (audio-driven mode bills HeyGen for the entire 60s audio track, defeating the <=45c cap).
-  // HeyGen renders only the <=30-word 12s A-Roll script; fal.ai overlays the full 60s voiceover.
-  const audioUrl = hybridCtx.isHybridMode
-    ? undefined
-    : await resolveVoiceoverAudioUrl(tenantId, hybridCtx);
-  const submitScriptBody = hybridCtx.isHybridMode
-    ? extractHybridARollScript(ready.scriptBody).aRollScript
-    : ready.scriptBody;
 
   const { providerJobId } = await adapter.submit({
     scriptBody: submitScriptBody,
@@ -631,6 +752,7 @@ async function stageARollAndSubmitFalComposeStep(
   tenantId: string,
   runId: string,
   arollMediaUrl: string,
+  arollDurationSec: number | undefined,
 ): Promise<HybridComposeSubmitStepResult> {
   const db = await getD1();
   if (!db) throw new Error('DB_UNAVAILABLE');
@@ -638,7 +760,7 @@ async function stageARollAndSubmitFalComposeStep(
   if (!run) throw new Error('RUN_NOT_FOUND');
 
   const hybridCtx = await resolveHybridContext(db, tenantId, run);
-  const prereq = await verifyHybridPrerequisites(tenantId, hybridCtx);
+  const prereq = await verifyHybridComposePrerequisites(tenantId, hybridCtx);
   if (!prereq.ok) {
     return { kind: 'failed', reason: `HYBRID_COMPOSER_PREREQUISITE_MISSING: ${prereq.message}` };
   }
@@ -652,6 +774,8 @@ async function stageARollAndSubmitFalComposeStep(
     contentType: 'video/mp4',
   });
 
+  const hasDuration =
+    typeof arollDurationSec === 'number' && Number.isFinite(arollDurationSec) && arollDurationSec > 0;
   const outcome = await submitFalComposeJob(
     {
       jobId: runId,
@@ -661,6 +785,7 @@ async function stageARollAndSubmitFalComposeStep(
       hybridTracks: {
         arollHookR2Key: stagedARoll.httpsUrl,
         brollScreenR2Key: prereq.brollScreenR2Key,
+        ...(hasDuration ? { arollDurationSec } : {}),
       },
     },
     prereq.falApiKey,
@@ -673,6 +798,192 @@ async function stageARollAndSubmitFalComposeStep(
     return { kind: 'queued', statusUrl: outcome.statusUrl, responseUrl: outcome.responseUrl };
   }
   return { kind: 'failed', reason: outcome.reason };
+}
+
+const AUTO_BROLL_SCENE_COUNT = 3;
+const AUTO_BROLL_DURATION_SEC = 48;
+
+function buildAutoBrollScenePrompts(runId: string, scriptBody: string): string[] {
+  const sentences = scriptBody
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const bodySegments = sentences.length > 1 ? sentences.slice(1) : sentences;
+  const roles: Array<SynthesizedSceneScript['role']> = ['agitation', 'solution', 'cta'];
+
+  const scenes: SynthesizedSceneScript[] = Array.from({ length: AUTO_BROLL_SCENE_COUNT }, (_, idx) => {
+    const narration = bodySegments[idx] ?? bodySegments[bodySegments.length - 1] ?? scriptBody.trim();
+    const compactNarration = narration.slice(0, 180);
+    return {
+      sceneId: `broll_${idx + 1}`,
+      order: idx + 1,
+      role: roles[idx] ?? 'solution',
+      durationSec: Math.round(AUTO_BROLL_DURATION_SEC / AUTO_BROLL_SCENE_COUNT),
+      narrationText: compactNarration,
+      visualPrompt: `Modern SaaS workflow screen and clean editorial B-roll illustrating: ${compactNarration}`,
+    };
+  });
+
+  const visuals = generateSceneVisualAssets(runId, scenes);
+  return visuals.assets.map((asset) => asset.prompt);
+}
+
+type AutoBrollSubmitStepResult =
+  | { kind: 'ready' }
+  | { kind: 'completed'; outputVideoUrl: string }
+  | { kind: 'queued'; statusUrl: string; responseUrl: string }
+  | { kind: 'failed'; reason: string };
+
+async function generateAndSubmitBrollSlideshowStep(
+  tenantId: string,
+  runId: string,
+  scriptBody: string,
+): Promise<AutoBrollSubmitStepResult> {
+  const db = await getD1();
+  if (!db) throw new Error('DB_UNAVAILABLE');
+  const run = await getExecutionRun(db, tenantId, runId);
+  if (!run) return { kind: 'failed', reason: 'RUN_NOT_FOUND' };
+
+  const hybridCtx = await resolveHybridContext(db, tenantId, run);
+  if (hybridCtx.brollScreenR2Key) {
+    return { kind: 'ready' };
+  }
+  const falApiKey = await resolveFalByokKey(hybridCtx.userId, tenantId);
+  if (!falApiKey) {
+    return { kind: 'failed', reason: 'FAL_API_KEY_MISSING' };
+  }
+
+  const prompts = buildAutoBrollScenePrompts(runId, scriptBody);
+  const imageProvider = new FalImageProvider({
+    apiKey: falApiKey,
+    model: 'fal-ai/flux-schnell',
+    keyRef: tenantId,
+  });
+
+  const settled = await Promise.allSettled(
+    prompts.map((prompt) => imageProvider.generate({ prompt, aspectRatio: '9:16' })),
+  );
+  const imageUrls: string[] = [];
+  for (const res of settled) {
+    if (res.status === 'fulfilled' && res.value.assetRef.startsWith('https://')) {
+      imageUrls.push(res.value.assetRef);
+    }
+  }
+  if (imageUrls.length < 2) {
+    return { kind: 'failed', reason: 'AUTO_BROLL_IMAGE_GENERATION_FAILED' };
+  }
+
+  const slideshow = await submitFalSlideshowBrollJob({
+    imageUrls,
+    apiKey: falApiKey,
+    durationSec: AUTO_BROLL_DURATION_SEC,
+    tenantId,
+  });
+  if (slideshow.kind === 'completed') {
+    return { kind: 'completed', outputVideoUrl: slideshow.outputVideoUrl };
+  }
+  if (slideshow.kind === 'queued') {
+    return { kind: 'queued', statusUrl: slideshow.statusUrl, responseUrl: slideshow.responseUrl };
+  }
+  return { kind: 'failed', reason: slideshow.reason };
+}
+
+async function storeAutoBrollScreenStep(
+  tenantId: string,
+  runId: string,
+  brollVideoUrl: string,
+): Promise<{ ok: true; brollR2Key: string } | { ok: false; reason: string }> {
+  const db = await getD1();
+  if (!db) throw new Error('DB_UNAVAILABLE');
+  try {
+    const bytes = await downloadVerifiedFalBytes(brollVideoUrl);
+    const uploaded = await uploadRenderAssetToVideoBucket({
+      tenantId,
+      runId,
+      filename: 'broll-screen.mp4',
+      bytes,
+      contentType: 'video/mp4',
+    });
+    await db
+      .prepare(
+        `UPDATE affiliate_execution_runs
+            SET broll_r2_key = ?, updated_at = ?
+          WHERE tenant_id = ? AND id = ?`,
+      )
+      .bind(uploaded.r2Key, Date.now(), tenantId, runId)
+      .run();
+    return { ok: true, brollR2Key: uploaded.r2Key };
+  } catch (err) {
+    return {
+      ok: false,
+      reason: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+async function failAutoBrollPrerequisite(
+  tenantId: string,
+  runId: string,
+  detail: string,
+): Promise<{ ok: false; response: { status: 'FAILED'; reason: 'HYBRID_COMPOSER_PREREQUISITE_MISSING' } }> {
+  const db = await getD1();
+  if (db) {
+    await failRun(db, tenantId, runId, `HYBRID_COMPOSER_PREREQUISITE_MISSING: ${detail}`, {
+      preservePreRenderTtsLiability: true,
+    });
+  }
+  return {
+    ok: false,
+    response: { status: 'FAILED', reason: 'HYBRID_COMPOSER_PREREQUISITE_MISSING' },
+  };
+}
+
+async function runAutoGenerateBrollScreen(params: {
+  renderStep: RenderStep;
+  tenantId: string;
+  runId: string;
+  scriptBody: string;
+}): Promise<
+  | { ok: true }
+  | { ok: false; response: { status: 'FAILED'; reason: 'HYBRID_COMPOSER_PREREQUISITE_MISSING' } }
+> {
+  const { renderStep, tenantId, runId, scriptBody } = params;
+  const submitted = await renderStep.run('auto-generate-broll-screen', async () =>
+    generateAndSubmitBrollSlideshowStep(tenantId, runId, scriptBody),
+  );
+  if (submitted.kind === 'ready') return { ok: true };
+  if (submitted.kind === 'failed') {
+    return failAutoBrollPrerequisite(tenantId, runId, `auto B-Roll failed: ${submitted.reason}`);
+  }
+
+  let brollVideoUrl: string;
+  if (submitted.kind === 'completed') {
+    brollVideoUrl = submitted.outputVideoUrl;
+  } else {
+    const polled = await pollFalComposeLoop(
+      renderStep,
+      tenantId,
+      runId,
+      submitted.statusUrl,
+      submitted.responseUrl,
+      'broll-compose',
+    );
+    if (polled.kind !== 'completed') {
+      const detail = polled.kind === 'failed' ? polled.reason : 'slideshow compose timed out';
+      return failAutoBrollPrerequisite(tenantId, runId, `auto B-Roll failed: ${detail}`);
+    }
+    brollVideoUrl = polled.outputVideoUrl;
+  }
+
+  const stored = await renderStep.run('store-auto-broll-screen', async () =>
+    storeAutoBrollScreenStep(tenantId, runId, brollVideoUrl),
+  );
+  if (!stored.ok) {
+    return failAutoBrollPrerequisite(tenantId, runId, `auto B-Roll store failed: ${stored.reason}`);
+  }
+  return { ok: true };
 }
 
 type FalPollStepOutcome =
@@ -715,11 +1026,12 @@ async function pollFalComposeLoop(
   runId: string,
   statusUrl: string,
   initialResponseUrl: string,
+  stepPrefix = 'fal-compose',
 ): Promise<FalPollStepOutcome> {
   let currentResponseUrl = initialResponseUrl;
   for (let poll = 1; poll <= MAX_FAL_POLLS; poll += 1) {
-    await step.sleep(`await-fal-compose-${poll}`, FAL_POLL_SLEEP);
-    const checked = await step.run(`check-fal-compose-${poll}`, async () =>
+    await step.sleep(`await-${stepPrefix}-${poll}`, FAL_POLL_SLEEP);
+    const checked = await step.run(`check-${stepPrefix}-${poll}`, async () =>
       checkFalComposeOnceStep(tenantId, runId, statusUrl, currentResponseUrl),
     );
     if (checked.done && 'completed' in checked) {
@@ -839,7 +1151,7 @@ async function runHybridComposeAndStore(params: {
 }): Promise<HybridComposeOutcome> {
   const { renderStep, adapter, tenantId, runId, arollMediaUrl, durationSec } = params;
   const composeSubmitted = await renderStep.run('stage-aroll-and-submit-fal-compose', async () =>
-    stageARollAndSubmitFalComposeStep(adapter, tenantId, runId, arollMediaUrl),
+    stageARollAndSubmitFalComposeStep(adapter, tenantId, runId, arollMediaUrl, durationSec),
   );
   if (composeSubmitted.kind === 'failed') {
     const db = await getD1();
@@ -900,13 +1212,6 @@ export function createExecutionRenderWorker(adapter: RenderAdapter = heyGenRende
         return recordPreconditionFailure(verified, tenantId, runId);
       }
 
-      const submitted = await step.run('submit-render', async () =>
-        submitRenderStep(adapter, tenantId, runId, verified.existingJobId),
-      );
-      if (submitted.kind === 'blocked_uncertain') {
-        return { status: 'BLOCKED' as const, reason: 'UNCERTAIN_OUTCOME' as const };
-      }
-
       // Adapt the real Inngest step tools to the minimal RenderStep seam.
       // The cast is sound: every step result here is JSON-safe, so the
       // Jsonify round-trip preserves the declared shape.
@@ -915,6 +1220,24 @@ export function createExecutionRenderWorker(adapter: RenderAdapter = heyGenRende
           step.run(name, fn) as Promise<T>,
         sleep: (name: string, duration: string) => step.sleep(name, duration),
       };
+
+      if (verified.isHybridMode && verified.needsAutoBroll) {
+        const brollResult = await runAutoGenerateBrollScreen({
+          renderStep,
+          tenantId,
+          runId,
+          scriptBody: verified.scriptBody,
+        });
+        if (!brollResult.ok) return brollResult.response;
+      }
+
+      const submitted = await step.run('submit-render', async () =>
+        submitRenderStep(adapter, tenantId, runId, verified.existingJobId),
+      );
+      if (submitted.kind === 'blocked_uncertain') {
+        return { status: 'BLOCKED' as const, reason: 'UNCERTAIN_OUTCOME' as const };
+      }
+
       const polled = await pollForMedia(renderStep, adapter, tenantId, runId, submitted.providerJobId);
       if (polled.kind !== 'completed') {
         return handleNonCompletedPoll(polled, tenantId, runId);

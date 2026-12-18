@@ -142,6 +142,9 @@ function buildOptionalContinuationFields(
       ? { lockedWinningHook: dispatch.lockedWinningHook }
       : {}),
     ...(dispatch.proofCard !== undefined ? { proofCard: dispatch.proofCard } : {}),
+    ...(dispatch.brollScreenR2Key !== undefined
+      ? { brollScreenR2Key: dispatch.brollScreenR2Key }
+      : {}),
     ...(dispatch.trackedUrl ? { trackedUrl: dispatch.trackedUrl } : {}),
     ...(dispatch.privacyStatus ? { privacyStatus: dispatch.privacyStatus } : {}),
     ...(dispatch.personaId ? { personaId: dispatch.personaId } : {}),

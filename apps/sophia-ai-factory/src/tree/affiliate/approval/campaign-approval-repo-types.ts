@@ -66,6 +66,8 @@ export interface ApprovalDispatchContext {
   lockedWinningHook?: string | null;
   /** Compact SaaS Proof Card extracted during Phase 1 for deterministic Phase 2 synthesis. */
   proofCard?: ScriptProofCard | null;
+  /** Optional R2 key or safe https:// URL for pre-recorded SaaS B-Roll screen capture. */
+  brollScreenR2Key?: string | null;
 }
 
 export interface CreateCampaignApprovalInput {
