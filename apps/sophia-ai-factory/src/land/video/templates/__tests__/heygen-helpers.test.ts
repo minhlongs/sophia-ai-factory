@@ -160,15 +160,12 @@ describe('createHeyGenVideo', () => {
     reset('heygen', ref);
   });
 
-  it('sends audio-driven lip-sync payload (audio_url + voice.type=audio, omits voice_id) when audioUrl is provided', async () => {
+  it('sends audio-driven lip-sync payload (audio_url only, omits voice/voice_id/script) when audioUrl is provided', async () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       expect(url).toBe(`${HEYGEN_API_URL}/videos`);
       const parsed = JSON.parse(String(init?.body)) as Record<string, unknown>;
       expect(parsed.audio_url).toBe('https://aff.mekongmind.com/api/media/render-asset?token=abc');
-      expect(parsed.voice).toEqual({
-        type: 'audio',
-        audio_url: 'https://aff.mekongmind.com/api/media/render-asset?token=abc',
-      });
+      expect(parsed.voice).toBeUndefined();
       expect(parsed.voice_id).toBeUndefined();
       expect(parsed.script).toBeUndefined();
       return Response.json({ data: { video_id: 'vid_audio_lipsync_1' } });
