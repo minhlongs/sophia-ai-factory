@@ -759,7 +759,7 @@ describe('executionRenderWorker', () => {
     let finalComposeBody: Record<string, unknown> | null = null;
     const fetchMock = vi.fn(async (input: string | URL, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input.toString();
-      if (url.includes('fal-ai/flux-schnell')) {
+      if (url === 'https://fal.run/fal-ai/flux/schnell') {
         imageCount += 1;
         return new Response(
           JSON.stringify({
