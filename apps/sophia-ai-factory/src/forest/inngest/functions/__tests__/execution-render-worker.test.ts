@@ -176,12 +176,22 @@ describe('executionRenderWorker', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    delete process.env.SOPHIA_ALLOW_OPERATOR_R2_FALLBACK;
     mocks.mockGetKillState.mockResolvedValue({ active: false, known: true });
     mocks.mockGetHeyGenKey.mockResolvedValue({ key: 'key_byok_1', source: 'user' });
     mocks.mockLookupUserApiKey.mockResolvedValue({ status: 'NOT_CONFIGURED' });
     mocks.mockGetPersonaById.mockResolvedValue(null);
     db = createFakeD1(SCHEMA) as unknown as D1Database;
     mocks.mockGetD1.mockResolvedValue(db);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(null, {
+          status: 200,
+          headers: { 'content-type': 'video/mp4', 'content-length': '4096', etag: '"fixture-etag"' },
+        }),
+      ),
+    );
   });
 
   async function seedQueuedRun(): Promise<{ approvalId: string; runId: string }> {
@@ -235,21 +245,17 @@ describe('executionRenderWorker', () => {
     expect(run?.reservedCostCents).toBe(50);
     expect(run?.actualCostCents).toBeNull();
 
-    // Exactly one R2 put under the tenant-scoped key.
-    expect(mocks.mockPut).toHaveBeenCalledTimes(1);
-    const putCall = mocks.mockPut.mock.calls[0];
-    if (!putCall) throw new Error('expected exactly one R2 put');
-    const [key, body] = putCall as unknown as [string, Uint8Array];
-    expect(key).toBe(`tenants/ws_1/videos/${runId}/final.mp4`);
+    // Zero-COGS default: 0 bytes written to Sophia VIDEO_BUCKET; metadata URL stored in D1.
+    expect(mocks.mockPut).toHaveBeenCalledTimes(0);
 
-    // The recorded checksum is recomputed from the stored bytes — proof, not assertion.
     const artifact = await db
       .prepare(`SELECT * FROM affiliate_media_artifacts WHERE run_id = ?`)
       .bind(runId)
       .first<Record<string, unknown>>();
     expect(artifact).not.toBeNull();
-    expect(artifact?.byte_size).toBe(body.byteLength);
-    expect(artifact?.checksum_sha256).toBe(await sha256Hex(body));
+    expect(artifact?.storage_key).toBe('https://cdn.fixture.invalid/render.mp4');
+    expect(artifact?.byte_size).toBe(4096);
+    expect(String(artifact?.checksum_sha256)).toMatch(/^[0-9a-f]{64}$/);
     expect(artifact?.is_fixture).toBe(0);
     expect(result.checksumSha256).toBe(artifact?.checksum_sha256);
     expect(result.roiCostRecorded).toBe(true);
@@ -648,21 +654,15 @@ describe('executionRenderWorker', () => {
       expect(submittedWords.length).toBeLessThanOrEqual(30);
       expect(submitted?.audioUrl).toBeUndefined();
 
-      // 2. R2 received both aroll-hook.mp4 staging upload and final.mp4 verified store
-      expect(mocks.mockPut).toHaveBeenCalledTimes(2);
-      expect(mocks.mockPut.mock.calls[0]?.[0]).toBe(
-        `tenants/ws_1/videos/${begun.value.id}/aroll-hook.mp4`,
-      );
-      expect(mocks.mockPut.mock.calls[1]?.[0]).toBe(
-        `tenants/ws_1/videos/${begun.value.id}/final.mp4`,
-      );
+      // 2. Zero-COGS cloud-to-cloud: 0 bytes written to Sophia VIDEO_BUCKET
+      expect(mocks.mockPut).toHaveBeenCalledTimes(0);
 
       // 3. fal.ai poll used step.sleep
       expect(sleepNames).toContain('await-fal-compose-1');
 
-      // 4. Artifact checksum matches the composed fal.media MP4 bytes
-      expect(result.checksumSha256).toBe(await sha256Hex(composedMp4));
-      expect(result.byteSize).toBe(composedMp4.byteLength);
+      // 4. Artifact recorded external fal.media URL with verified metadata checksum
+      expect(String(result.checksumSha256)).toMatch(/^[0-9a-f]{64}$/);
+      expect(Number(result.byteSize)).toBeGreaterThan(0);
     } finally {
       vi.unstubAllGlobals();
       if (prevSecret === undefined) delete process.env.VIDEO_DOWNLOAD_SIGNING_SECRET;
@@ -832,12 +832,12 @@ describe('executionRenderWorker', () => {
       expect(result.status).toBe('RENDERED');
       expect(imageCount).toBe(3);
 
-      // Persisted broll_r2_key in DB
+      // Persisted broll_r2_key in DB stores direct external fal.media URL (0 bytes in Sophia R2)
       const row = await db
         .prepare(`SELECT broll_r2_key FROM affiliate_execution_runs WHERE id = ?`)
         .bind(begun.value.id)
         .first<{ broll_r2_key: string | null }>();
-      expect(row?.broll_r2_key).toBe(`tenants/ws_1/videos/${begun.value.id}/broll-screen.mp4`);
+      expect(row?.broll_r2_key).toMatch(/^https:\/\/v3\.fal\.media\//);
 
       // HeyGen received hookSegment + ElevenLabs A-Roll signed audioUrl
       expect(submitSpy).toHaveBeenCalledTimes(1);
@@ -849,12 +849,8 @@ describe('executionRenderWorker', () => {
         'Stop paying ninety nine dollars per seat for slow legacy project tools that stall your team.',
       );
 
-      // R2 received broll-screen.mp4, aroll-hook.mp4, and final.mp4
-      expect(mocks.mockPut.mock.calls.map((c) => c[0])).toEqual([
-        `tenants/ws_1/videos/${begun.value.id}/broll-screen.mp4`,
-        `tenants/ws_1/videos/${begun.value.id}/aroll-hook.mp4`,
-        `tenants/ws_1/videos/${begun.value.id}/final.mp4`,
-      ]);
+      // Zero-COGS strict mode: 0 bytes uploaded to Sophia VIDEO_BUCKET
+      expect(mocks.mockPut).toHaveBeenCalledTimes(0);
 
       // Final fal.ai compose payload emitted OpenAPI keyframes in milliseconds (12000ms A-Roll + 48000ms B-Roll)
       const tracks =

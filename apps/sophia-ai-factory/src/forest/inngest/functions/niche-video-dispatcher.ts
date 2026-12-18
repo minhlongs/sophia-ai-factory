@@ -57,7 +57,7 @@ import {
   synthesizeNicheScript,
 } from '@/tree/video/render';
 // eslint-disable-next-line no-restricted-imports -- forest→land orchestration: R2 voiceover render asset upload
-import { uploadRenderAssetToVideoBucket } from '@/land/video/storage/r2-render-asset-url';
+import { stageCustomerMediaBytes } from '@/land/video/storage/byok-media-staging';
 import { isTenantScopedBrollAssetRef } from '@/forest/actions/niche-video-action-helpers';
 import {
   buildApprovalPayload,
@@ -579,15 +579,16 @@ async function generateVoiceoverWithR2Upload(params: {
     params.tenantId && params.runId
       ? {
           uploadToR2: async (audioBytes, mime) => {
-            const uploaded = await uploadRenderAssetToVideoBucket({
+            const staged = await stageCustomerMediaBytes({
+              userId: params.userId,
               tenantId: params.tenantId,
               runId: params.runId,
               filename,
               bytes: audioBytes,
               contentType: mime || 'audio/mpeg',
             });
-            uploadedR2Key = uploaded.r2Key;
-            return uploaded.httpsUrl;
+            uploadedR2Key = staged.storageKey;
+            return staged.url;
           },
         }
       : undefined,

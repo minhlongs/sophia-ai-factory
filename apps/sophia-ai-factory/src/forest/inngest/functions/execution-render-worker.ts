@@ -19,6 +19,10 @@
 import { inngest } from '@/seed/inngest/client';
 import { getD1 } from '@/seed/db/client';
 import { FalImageProvider } from '@/seed/ai/providers/fal-image-provider';
+import {
+  assertSafePublicHttpsUrl,
+  isSafePublicHttpsUrl,
+} from '@/seed/security/public-url-ssrf-guard';
 import { logger } from '@/seed/utils/logger-utility';
 import { getHeyGenKey } from '@/tree/credentials/get-provider-key';
 import { lookupUserApiKey } from '@/tree/byok/user-api-key-store';
@@ -52,6 +56,10 @@ import {
   resolveRenderAssetHttpsUrl,
   uploadRenderAssetToVideoBucket,
 } from '@/land/video/storage/r2-render-asset-url';
+import {
+  isOperatorR2FallbackEnabled,
+  verifyExternalMediaUrlZeroCogs,
+} from '@/land/video/storage/byok-media-staging';
 import { storeVerifiedMedia } from '@/land/video/storage/verified-media-store';
 
 const MAX_POLLS = 40;
@@ -697,14 +705,13 @@ type StoredRenderSummary = {
   channelId: string | null;
 };
 
-async function persistVerifiedBytes(
+async function persistVerifiedArtifactSummary(
   db: D1Database,
   tenantId: string,
   runId: string,
-  bytes: Uint8Array,
+  saved: { storageKey: string; byteSize: number; checksumSha256: string },
   durationSec: number | undefined,
 ): Promise<StoredRenderSummary> {
-  const saved = await storeVerifiedMedia(tenantId, runId, bytes);
   const recorded = await recordVerifiedArtifact(db, tenantId, runId, {
     id: `art_${runId}`,
     storageKey: saved.storageKey,
@@ -729,6 +736,24 @@ async function persistVerifiedBytes(
   };
 }
 
+async function persistVerifiedBytes(
+  db: D1Database,
+  tenantId: string,
+  runId: string,
+  bytes: Uint8Array,
+  durationSec: number | undefined,
+): Promise<StoredRenderSummary> {
+  const saved = await storeVerifiedMedia(tenantId, runId, bytes);
+  return persistVerifiedArtifactSummary(db, tenantId, runId, saved, durationSec);
+}
+
+async function resolveRunUserId(db: D1Database, tenantId: string, runId: string): Promise<string | null> {
+  const run = await getExecutionRun(db, tenantId, runId);
+  if (!run?.approvalId) return null;
+  const extras = await loadDispatchRenderExtras(db, tenantId, run.approvalId);
+  return extras.userId;
+}
+
 async function verifyAndStoreStep(
   adapter: RenderAdapter,
   tenantId: string,
@@ -738,6 +763,17 @@ async function verifyAndStoreStep(
 ): Promise<StoredRenderSummary> {
   const db = await getD1();
   if (!db) throw new Error('DB_UNAVAILABLE');
+  if (!isOperatorR2FallbackEnabled()) {
+    const userId = await resolveRunUserId(db, tenantId, runId);
+    const verified = await verifyExternalMediaUrlZeroCogs({
+      tenantId,
+      runId,
+      mediaUrl,
+      userId,
+      downloadForCustomerS3: (url) => adapter.downloadBytes(url),
+    });
+    return persistVerifiedArtifactSummary(db, tenantId, runId, verified, durationSec);
+  }
   const bytes = await adapter.downloadBytes(mediaUrl);
   return persistVerifiedBytes(db, tenantId, runId, bytes, durationSec);
 }
@@ -765,14 +801,20 @@ async function stageARollAndSubmitFalComposeStep(
     return { kind: 'failed', reason: `HYBRID_COMPOSER_PREREQUISITE_MISSING: ${prereq.message}` };
   }
 
-  const arollBytes = await adapter.downloadBytes(arollMediaUrl);
-  const stagedARoll = await uploadRenderAssetToVideoBucket({
-    tenantId,
-    runId,
-    filename: 'aroll-hook.mp4',
-    bytes: arollBytes,
-    contentType: 'video/mp4',
-  });
+  let arollHttpsUrl: string;
+  if (!isOperatorR2FallbackEnabled() && isSafePublicHttpsUrl(arollMediaUrl)) {
+    arollHttpsUrl = assertSafePublicHttpsUrl(arollMediaUrl).toString();
+  } else {
+    const arollBytes = await adapter.downloadBytes(arollMediaUrl);
+    const stagedARoll = await uploadRenderAssetToVideoBucket({
+      tenantId,
+      runId,
+      filename: 'aroll-hook.mp4',
+      bytes: arollBytes,
+      contentType: 'video/mp4',
+    });
+    arollHttpsUrl = stagedARoll.httpsUrl;
+  }
 
   const hasDuration =
     typeof arollDurationSec === 'number' && Number.isFinite(arollDurationSec) && arollDurationSec > 0;
@@ -780,10 +822,10 @@ async function stageARollAndSubmitFalComposeStep(
     {
       jobId: runId,
       tenantId,
-      visualR2Key: stagedARoll.httpsUrl,
+      visualR2Key: arollHttpsUrl,
       audioR2Key: hybridCtx.voiceoverR2Key ?? hybridCtx.voiceoverAudioUrl ?? undefined,
       hybridTracks: {
-        arollHookR2Key: stagedARoll.httpsUrl,
+        arollHookR2Key: arollHttpsUrl,
         brollScreenR2Key: prereq.brollScreenR2Key,
         ...(hasDuration ? { arollDurationSec } : {}),
       },
@@ -898,23 +940,29 @@ async function storeAutoBrollScreenStep(
   const db = await getD1();
   if (!db) throw new Error('DB_UNAVAILABLE');
   try {
-    const bytes = await downloadVerifiedFalBytes(brollVideoUrl);
-    const uploaded = await uploadRenderAssetToVideoBucket({
-      tenantId,
-      runId,
-      filename: 'broll-screen.mp4',
-      bytes,
-      contentType: 'video/mp4',
-    });
+    let brollRef: string;
+    if (!isOperatorR2FallbackEnabled()) {
+      brollRef = assertSafePublicHttpsUrl(brollVideoUrl).toString();
+    } else {
+      const bytes = await downloadVerifiedFalBytes(brollVideoUrl);
+      const uploaded = await uploadRenderAssetToVideoBucket({
+        tenantId,
+        runId,
+        filename: 'broll-screen.mp4',
+        bytes,
+        contentType: 'video/mp4',
+      });
+      brollRef = uploaded.r2Key;
+    }
     await db
       .prepare(
         `UPDATE affiliate_execution_runs
             SET broll_r2_key = ?, updated_at = ?
           WHERE tenant_id = ? AND id = ?`,
       )
-      .bind(uploaded.r2Key, Date.now(), tenantId, runId)
+      .bind(brollRef, Date.now(), tenantId, runId)
       .run();
-    return { ok: true, brollR2Key: uploaded.r2Key };
+    return { ok: true, brollR2Key: brollRef };
   } catch (err) {
     return {
       ok: false,
@@ -1053,6 +1101,17 @@ async function verifyAndStoreHybridStep(
 ): Promise<StoredRenderSummary> {
   const db = await getD1();
   if (!db) throw new Error('DB_UNAVAILABLE');
+  if (!isOperatorR2FallbackEnabled()) {
+    const userId = await resolveRunUserId(db, tenantId, runId);
+    const verified = await verifyExternalMediaUrlZeroCogs({
+      tenantId,
+      runId,
+      mediaUrl: composedVideoUrl,
+      userId,
+      downloadForCustomerS3: (url) => downloadVerifiedFalBytes(url),
+    });
+    return persistVerifiedArtifactSummary(db, tenantId, runId, verified, durationSec);
+  }
   const bytes = await downloadVerifiedFalBytes(composedVideoUrl);
   return persistVerifiedBytes(db, tenantId, runId, bytes, durationSec);
 }

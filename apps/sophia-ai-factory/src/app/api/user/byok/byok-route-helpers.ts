@@ -32,19 +32,25 @@ export const PROVIDERS = [
   'hunter',
   'fal-ai',
   'replicate',
+  's3_storage',
+  'social_relay',
+  'youtube_oauth',
 ] as const
+
+const JSON_CONFIG_PROVIDERS = new Set<string>(['s3_storage', 'social_relay', 'youtube_oauth'])
 
 export const PostSchema = z
   .object({
     provider: z.enum(PROVIDERS),
     key: z.preprocess(
-      (val) => (typeof val === 'string' ? sanitizeCredential(val) : val),
-      z.string().min(10).max(500),
+      (val) => (typeof val === 'string' ? val.trim() : val),
+      z.string().min(10).max(2000),
     ),
     validateLive: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
-    const validation = validateProviderKey(data.provider as ValidatorProvider, data.key)
+    const candidate = JSON_CONFIG_PROVIDERS.has(data.provider) ? data.key : sanitizeCredential(data.key)
+    const validation = validateProviderKey(data.provider as ValidatorProvider, candidate)
     if (!validation.ok) {
       ctx.addIssue({
         code: 'custom',
@@ -68,7 +74,11 @@ export async function upsertVerifiedByokKey(
   if (!validation.ok) {
     return NextResponse.json({ error: `Invalid ${provider} key format` }, { status: 400 })
   }
-  const finalKey = validation.autoEncoded ?? (provider === 'fal-ai' ? key.trim() : sanitizeCredential(key))
+  const finalKey =
+    validation.autoEncoded ??
+    (provider === 'fal-ai' || JSON_CONFIG_PROVIDERS.has(provider)
+      ? key.trim()
+      : sanitizeCredential(key))
 
   let maskedKey: string | undefined
   if (validateLive) {

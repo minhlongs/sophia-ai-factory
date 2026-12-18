@@ -12,12 +12,19 @@
 import { computeApprovalPayloadHash, type CampaignApprovalPayload } from '@/seed/security/approval-payload-hash';
 import { getCampaignApprovalById } from '@/tree/affiliate/approval/campaign-approval-repo';
 import { getAffiliateKillSwitchState } from '@/tree/affiliate/kill-switch/kill-switch-store';
+import { lookupUserApiKey } from '@/tree/byok/user-api-key-store';
+import {
+  parseSocialRelayConfig,
+  SOCIAL_RELAY_PROVIDER_KEY,
+} from '@/tree/publishing/social-relay-adapter';
 import { routeChannelStrategy } from '@/tree/strategy/hu-thuc-channel-router';
 import { loadPersonaProfileById } from '@/tree/video/persona/persona-reader';
 import { evaluatePublishGate, type ExecutionBlockReason, type VerifiedArtifact } from './execution-contract';
 import type { ExecutionRunRecord } from './execution-repo';
 
 export type PublishPrivacyStatus = 'public' | 'unlisted' | 'private';
+
+export const BYOK_SOCIAL_RELAY_CHANNEL_ID = 'byok_social_relay' as const;
 
 export interface PublishReadyContext {
   ok: true;
@@ -28,6 +35,7 @@ export interface PublishReadyContext {
   caption: string;
   productLink: string;
   privacyStatus: PublishPrivacyStatus;
+  deliveryMode?: 'youtube_oauth' | 'social_relay';
 }
 
 export type PublishVerifyResult =
@@ -185,6 +193,23 @@ async function resolveKolHubUrl(
   }
 }
 
+async function hasConfiguredByokSocialRelay(userId: string, tenantId: string): Promise<boolean> {
+  try {
+    const relayLookup = await lookupUserApiKey(userId, SOCIAL_RELAY_PROVIDER_KEY, tenantId);
+    return relayLookup.status === 'FOUND' && parseSocialRelayConfig(relayLookup.key) !== null;
+  } catch {
+    return false;
+  }
+}
+
+async function readKillSwitchFailClosed(tenantId: string): Promise<{ active: boolean; known: boolean }> {
+  try {
+    return await getAffiliateKillSwitchState(tenantId);
+  } catch {
+    return { active: true, known: false };
+  }
+}
+
 async function resolveYoutubeChannel(db: D1Database, tenantId: string, targetAccount?: string): Promise<ChannelRow | null> {
   const rows = await db
     .prepare(
@@ -242,8 +267,9 @@ export async function verifyPublishReady(deps: {
       }
     : null;
   const channel = await resolveYoutubeChannel(db, tenantId, payload.targetAccount);
-  let killState = { active: true, known: false };
-  try { killState = await getAffiliateKillSwitchState(tenantId); } catch { killState = { active: true, known: false }; }
+  const hasByokSocialRelay = channel ? false : await hasConfiguredByokSocialRelay(dispatch.userId, tenantId);
+  const effectiveChannelId = channel?.id ?? (hasByokSocialRelay ? BYOK_SOCIAL_RELAY_CHANNEL_ID : undefined);
+  const killState = await readKillSwitchFailClosed(tenantId);
   const gate = evaluatePublishGate({
     tenantId, state: run.state === 'publish_queued' ? 'rendered' : run.state,
     jurisdictionKnown: Boolean(payload.jurisdiction && payload.jurisdiction !== 'UNKNOWN'),
@@ -256,11 +282,11 @@ export async function verifyPublishReady(deps: {
     killSwitchActive: killState.active || !killState.known,
     reservedCostCents: run.reservedCostCents,
     maxCostCents: Math.max(0, Math.round(payload.maxRenderCostCents)),
-    credentialsConnected: Boolean(channel?.access_token),
+    credentialsConnected: Boolean(channel?.access_token) || hasByokSocialRelay,
     artifact, affiliateTargetUrl: payload.affiliateTargetUrl,
-    targetAccount: channel?.id, outcomeKnown: true,
+    targetAccount: effectiveChannelId, outcomeKnown: true,
   });
-  if (!gate.ok || !channel || !artifact) {
+  if (!gate.ok || !effectiveChannelId || !artifact) {
     const reason = !gate.ok ? gate.error : 'CREDENTIALS_MISSING';
     return { ok: false, reason, message: `Publish gate blocked: ${reason}` };
   }
@@ -268,7 +294,7 @@ export async function verifyPublishReady(deps: {
   return {
     ok: true,
     userId: dispatch.userId,
-    channelId: channel.id,
+    channelId: effectiveChannelId,
     artifactId: artifact.id,
     title: buildSeoPublishTitle(dispatch, run.campaignId),
     caption: buildPublishCaption({
@@ -279,5 +305,6 @@ export async function verifyPublishReady(deps: {
     }),
     productLink: payload.affiliateTargetUrl,
     privacyStatus: dispatch.privacyStatus,
+    deliveryMode: channel ? 'youtube_oauth' : 'social_relay',
   };
 }

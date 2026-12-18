@@ -31,6 +31,8 @@ export type ByokProvider =
   | 'hunter'
   | 'fal-ai'
   | 'social_relay'
+  | 's3_storage'
+  | 'youtube_oauth'
 
 interface KeyRow {
   encrypted_key: ArrayBuffer | Uint8Array

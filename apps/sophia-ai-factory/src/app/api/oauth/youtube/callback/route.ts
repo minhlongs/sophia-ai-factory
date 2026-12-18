@@ -13,7 +13,11 @@ import {
 import { consumeOauthState } from '@/seed/auth/oauth-state-store';
 import { createServerClient, getD1 } from '@/seed/db/client';
 import { encryptToken } from '@/tree/crypto/token-crypto';
-import { exchangeCodeForTokens, getChannelInfo } from '@/land/youtube/youtube-oauth-client';
+import {
+  exchangeCodeForTokens,
+  getChannelInfo,
+  resolveYouTubeOAuthCredentialsForUser,
+} from '@/land/youtube/youtube-oauth-client';
 import { logger } from '@/seed/utils/logger-utility';
 import { randomUUID } from 'crypto';
 
@@ -64,10 +68,11 @@ export async function GET(request: NextRequest) {
   }
   const { tenantId } = resolved;
 
+  const byokOAuth = await resolveYouTubeOAuthCredentialsForUser(user.id, tenantId);
   let tokens: Awaited<ReturnType<typeof exchangeCodeForTokens>>;
   let channelInfo: Awaited<ReturnType<typeof getChannelInfo>>;
   try {
-    tokens = await exchangeCodeForTokens(code, codeVerifier);
+    tokens = await exchangeCodeForTokens(code, codeVerifier, byokOAuth);
     channelInfo = await getChannelInfo(tokens.access_token);
   } catch (err) {
     logger.error(

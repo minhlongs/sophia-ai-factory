@@ -65,8 +65,9 @@ export async function processSyncRow(
     return;
   }
 
+  const allowOperatorR2Fallback = process.env.SOPHIA_ALLOW_OPERATOR_R2_FALLBACK === 'true';
   const { r2Key, r2SizeBytes } =
-    status.status === 'completed' && status.video_url
+    allowOperatorR2Fallback && status.status === 'completed' && status.video_url
       ? await copyCompletedVideoToR2(row, status.video_url)
       : { r2Key: null, r2SizeBytes: null };
 

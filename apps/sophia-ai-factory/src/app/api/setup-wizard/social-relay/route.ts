@@ -28,13 +28,51 @@ import {
   serializeSocialRelayConfig,
 } from '@/tree/publishing/social-relay-adapter';
 
+import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
+
 export const dynamic = 'force-dynamic';
 
-const SaveSocialRelaySchema = z.object({
-  provider: z.enum(['upload_post', 'late']),
-  apiKey: z.string().trim().min(8, 'API key must be at least 8 characters').max(512),
-  profileId: z.string().trim().max(128).optional(),
-});
+function validateHttpsUrlField(
+  url: string,
+  field: 'webhookUrl' | 'endpointBaseUrl',
+  ctx: z.RefinementCtx,
+): void {
+  try {
+    assertSafePublicHttpsUrl(url);
+  } catch (err) {
+    ctx.addIssue({
+      code: 'custom',
+      path: [field],
+      message: err instanceof Error ? err.message : `Invalid ${field}`,
+    });
+  }
+}
+
+const SaveSocialRelaySchema = z
+  .object({
+    provider: z.enum(['upload_post', 'late', 'postiz', 'custom_webhook']),
+    apiKey: z.string().trim().max(512).optional().default(''),
+    profileId: z.string().trim().max(128).optional(),
+    endpointBaseUrl: z.string().trim().max(512).optional(),
+    webhookUrl: z.string().trim().max(512).optional(),
+    signingSecret: z.string().trim().max(256).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.provider === 'custom_webhook') {
+      if (!data.webhookUrl) {
+        ctx.addIssue({ code: 'custom', path: ['webhookUrl'], message: 'webhookUrl is required for custom_webhook' });
+        return;
+      }
+      validateHttpsUrlField(data.webhookUrl, 'webhookUrl', ctx);
+      return;
+    }
+    if (data.apiKey.length < 8) {
+      ctx.addIssue({ code: 'custom', path: ['apiKey'], message: 'API key must be at least 8 characters' });
+    }
+    if (data.provider === 'postiz' && data.endpointBaseUrl) {
+      validateHttpsUrlField(data.endpointBaseUrl, 'endpointBaseUrl', ctx);
+    }
+  });
 
 const EMPTY_RESPONSE = {
   configured: false,
@@ -110,11 +148,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const { provider, apiKey, profileId } = parsed.data;
+  const { provider, apiKey, profileId, endpointBaseUrl, webhookUrl, signingSecret } = parsed.data;
   const serialized = serializeSocialRelayConfig({
     provider,
     apiKey,
     ...(profileId ? { profileId } : {}),
+    ...(endpointBaseUrl ? { endpointBaseUrl } : {}),
+    ...(webhookUrl ? { webhookUrl } : {}),
+    ...(signingSecret ? { signingSecret } : {}),
   });
 
   try {
@@ -123,7 +164,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       ok: true,
       configured: true,
       provider,
-      maskedKey: maskApiKey(apiKey),
+      maskedKey: apiKey ? maskApiKey(apiKey) : signingSecret ? maskApiKey(signingSecret) : null,
       profileId: profileId || null,
     });
   } catch (err) {

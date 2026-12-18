@@ -4,6 +4,7 @@
  * @module land/video/publishing/publish-social-relay-helper
  */
 
+import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
 import { lookupUserApiKey } from '@/tree/byok/user-api-key-store';
 import {
   parseSocialRelayConfig,
@@ -12,7 +13,6 @@ import {
   type SocialRelayPlatform,
 } from '@/tree/publishing/social-relay-adapter';
 import type { PublishingJob } from '@/seed/types';
-import { assertSafeVideoUrl } from './publish-url-utils';
 
 const RELAY_PLATFORMS = new Set<string>(['youtube', 'tiktok', 'instagram']);
 
@@ -27,6 +27,7 @@ export type SocialRelayFallbackResult =
 
 export async function tryDispatchViaSocialRelay(args: {
   userId: string;
+  tenantId?: string;
   jobId: string;
   job: PublishingJob;
   videoUrl: string;
@@ -36,7 +37,10 @@ export async function tryDispatchViaSocialRelay(args: {
     return { attempted: false };
   }
 
-  const lookup = await lookupUserApiKey(args.userId, SOCIAL_RELAY_PROVIDER_KEY);
+  const lookup =
+    args.tenantId !== undefined
+      ? await lookupUserApiKey(args.userId, SOCIAL_RELAY_PROVIDER_KEY, args.tenantId)
+      : await lookupUserApiKey(args.userId, SOCIAL_RELAY_PROVIDER_KEY);
   if (lookup.status !== 'FOUND') {
     return { attempted: false };
   }
@@ -46,7 +50,7 @@ export async function tryDispatchViaSocialRelay(args: {
     return { attempted: false };
   }
 
-  assertSafeVideoUrl(args.videoUrl);
+  assertSafePublicHttpsUrl(args.videoUrl);
   const title = args.job.title?.trim() || args.job.caption?.slice(0, 100)?.trim() || 'Sophia Video';
   const caption = args.job.caption ?? '';
 

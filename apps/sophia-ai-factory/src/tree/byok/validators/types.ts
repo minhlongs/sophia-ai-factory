@@ -17,7 +17,10 @@ export type ValidatorProvider =
   | 'apollo'
   | 'hunter'
   | 'replicate'
-  | 'fal-ai';
+  | 'fal-ai'
+  | 's3_storage'
+  | 'social_relay'
+  | 'youtube_oauth';
 
 export interface ValidatorResult {
   /** True if the key passes provider-specific format checks. */

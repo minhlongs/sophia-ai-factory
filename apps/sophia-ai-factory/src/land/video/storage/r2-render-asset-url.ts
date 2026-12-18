@@ -125,7 +125,11 @@ function resolveAppHttpsOrigin(): string | null {
 export async function resolveRenderAssetHttpsUrl(
   params: ResolveRenderAssetHttpsUrlParams,
 ): Promise<string> {
-  const normalizedKey = normalizeR2Key(params.r2Key);
+  const rawKey = params.r2Key.trim();
+  if (rawKey.startsWith('https://')) {
+    return assertSafePublicHttpsUrl(rawKey).toString();
+  }
+  const normalizedKey = normalizeR2Key(rawKey);
   const tenantId = params.tenantId.trim();
 
   if (!tenantId || tenantId === 'default' || tenantId === 'default-tenant') {

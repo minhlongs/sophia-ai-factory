@@ -14,7 +14,7 @@ import * as dbClient from '@/seed/db/client';
 import { inngest } from '@/seed/inngest/client';
 import * as killSwitchStore from '@/tree/affiliate/kill-switch/kill-switch-store';
 import * as renderBarrel from '@/tree/video/render';
-import * as r2RenderAssetUrl from '@/land/video/storage/r2-render-asset-url';
+import * as byokMediaStaging from '@/land/video/storage/byok-media-staging';
 import * as proofCardCache from '@/land/factory/url-to-revenue/saas-proof-card-cache';
 import {
   approveCampaignApprovalCAS,
@@ -57,11 +57,12 @@ vi.mock('@/seed/inngest/client', () => ({
 vi.mock('@/tree/affiliate/kill-switch/kill-switch-store', () => ({
   getAffiliateKillSwitchState: vi.fn(async () => ({ active: false, known: true })),
 }));
-vi.mock('@/land/video/storage/r2-render-asset-url', () => ({
-  uploadRenderAssetToVideoBucket: vi.fn(
+vi.mock('@/land/video/storage/byok-media-staging', () => ({
+  stageCustomerMediaBytes: vi.fn(
     async (params: { tenantId: string; runId: string; filename: string }) => ({
-      r2Key: `tenants/${params.tenantId}/videos/${params.runId}/${params.filename}`,
-      httpsUrl: `https://r2.example.com/tenants/${params.tenantId}/videos/${params.runId}/${params.filename}`,
+      storageKey: `tenants/${params.tenantId}/videos/${params.runId}/${params.filename}`,
+      url: `https://v3.fal.media/files/${params.tenantId}/${params.runId}/${params.filename}`,
+      backend: 'customer_fal_cdn' as const,
     }),
   ),
 }));
@@ -337,10 +338,11 @@ describe('Phase 1 -> Phase 2 brollScreenR2Key plumbing & Split Hybrid ElevenLabs
       cacheHit: false,
       card: null,
     });
-    vi.mocked(r2RenderAssetUrl.uploadRenderAssetToVideoBucket).mockImplementation(
+    vi.mocked(byokMediaStaging.stageCustomerMediaBytes).mockImplementation(
       async (params) => ({
-        r2Key: `tenants/${params.tenantId}/videos/${params.runId}/${params.filename}`,
-        httpsUrl: `https://r2.example.com/tenants/${params.tenantId}/videos/${params.runId}/${params.filename}`,
+        storageKey: `tenants/${params.tenantId}/videos/${params.runId}/${params.filename}`,
+        url: `https://r2.example.com/tenants/${params.tenantId}/videos/${params.runId}/${params.filename}`,
+        backend: 'customer_fal_cdn',
       }),
     );
     vi.mocked(renderBarrel.generateNicheCampaignVoiceover).mockImplementation(
@@ -435,7 +437,7 @@ describe('Phase 1 -> Phase 2 brollScreenR2Key plumbing & Split Hybrid ElevenLabs
       extracted.bRollScript || phase2Result.script!.fullNarration,
     );
 
-    const uploadCalls = vi.mocked(r2RenderAssetUrl.uploadRenderAssetToVideoBucket).mock.calls;
+    const uploadCalls = vi.mocked(byokMediaStaging.stageCustomerMediaBytes).mock.calls;
     expect(uploadCalls).toHaveLength(2);
     expect(uploadCalls[0]?.[0].filename).toBe('voiceover-aroll.mp3');
     expect(uploadCalls[1]?.[0].filename).toBe('voiceover-broll.mp3');
@@ -515,7 +517,7 @@ describe('Phase 1 -> Phase 2 brollScreenR2Key plumbing & Split Hybrid ElevenLabs
     expect(phase2Result.status).toBe('RENDER_QUEUED');
     expect(renderBarrel.generateNicheCampaignVoiceover).toHaveBeenCalledTimes(1);
     expect(
-      vi.mocked(r2RenderAssetUrl.uploadRenderAssetToVideoBucket).mock.calls[0]?.[0].filename,
+      vi.mocked(byokMediaStaging.stageCustomerMediaBytes).mock.calls[0]?.[0].filename,
     ).toBe('voiceover.mp3');
 
     const runId = phase2Result.runId!;
