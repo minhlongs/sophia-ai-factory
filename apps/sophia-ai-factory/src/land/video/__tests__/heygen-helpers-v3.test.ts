@@ -151,4 +151,45 @@ describe('land/video/heygen-helpers (v3 + look_id self-healing)', () => {
     expect(fetchSpy.mock.calls[1]?.[0]).toBe(HEYGEN_LOOKS_URL);
     expect(fetchSpy.mock.calls[2]?.[0]).toBe(HEYGEN_LOOKS_URL);
   });
+
+  it('throws retryable 503 when look lookup exhausts all attempts on network errors', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: { code: 'avatar_not_found' } }), { status: 404 }),
+      )
+      .mockRejectedValueOnce(new Error('network timeout'))
+      .mockRejectedValueOnce('string rejection');
+
+    await expect(
+      createTemplateHeyGenVideo({
+        apiKey: 'hg-fail-key',
+        script: 'Should throw 503',
+        userId: 'u-fail-1',
+      }),
+    ).rejects.toThrow(/temporarily unavailable \(503\)/);
+  });
+
+  it('skips empty looks payload and picks look without default_voice_id on retry', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: { code: 'avatar_not_found' } }), { status: 404 }),
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: null }), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ data: [{ id: 'lk_no_voice_only', default_voice_id: null }] }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: { video_id: 'v3_no_voice_ok' } }), { status: 200 }),
+      );
+
+    const res = await createTemplateHeyGenVideo({
+      apiKey: 'hg-novoice-key',
+      script: 'No default voice look',
+      userId: 'u-novoice-1',
+    });
+    expect(res.videoId).toBe('v3_no_voice_ok');
+  });
 });
