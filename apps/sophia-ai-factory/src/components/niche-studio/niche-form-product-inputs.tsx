@@ -15,6 +15,13 @@ import {
   PROPOSED_GATE1_VERTICAL_CAP_CENTS,
 } from '@/seed/config/affiliate-budget-defaults';
 
+export interface NichePersonaOption {
+  id: string;
+  slug: string;
+  displayName: string;
+  niche?: string;
+}
+
 export interface NicheProductFormValues {
   productName: string;
   productUrl: string;
@@ -29,19 +36,26 @@ export interface NicheProductFormValues {
   targetAccount?: string;
   maxRenderCostCents?: number;
   privacyStatus?: 'public' | 'unlisted' | 'private';
+  personaId?: string;
   locale?: 'en' | 'vi';
 }
 
 interface NicheFormProductInputsProps {
   values: NicheProductFormValues;
   onChange: <K extends keyof NicheProductFormValues>(field: K, value: NicheProductFormValues[K]) => void;
+  personas?: NichePersonaOption[];
   t: (key: string) => string;
 }
 
 const INPUT_CLASS =
   'mt-1 w-full bg-background dark:bg-[#090A10] border border-border dark:border-[#1E2235] rounded-lg px-3 py-2 text-xs text-foreground dark:text-white focus:outline-none focus:border-amber-500';
 
-export function NicheFormProductInputs({ values, onChange, t }: NicheFormProductInputsProps) {
+export function NicheFormProductInputs({
+  values,
+  onChange,
+  personas = [],
+  t,
+}: NicheFormProductInputsProps) {
   const budgetCents = values.maxRenderCostCents ?? DEFAULT_MAX_RENDER_COST_CENTS;
   const budgetUsd = (budgetCents / 100).toFixed(2);
 
@@ -178,6 +192,25 @@ export function NicheFormProductInputs({ values, onChange, t }: NicheFormProduct
             onChange={(e) => onChange('maxRenderCostCents', Number(e.target.value))}
             className={INPUT_CLASS}
           />
+        </div>
+        <div className="sm:col-span-2">
+          <label htmlFor="niche-persona-id" className="block text-[11px] text-muted-foreground">
+            {t('kolPersona')}
+          </label>
+          <select
+            id="niche-persona-id"
+            aria-label={t('kolPersona')}
+            value={values.personaId ?? ''}
+            onChange={(e) => onChange('personaId', e.target.value.trim() || undefined)}
+            className={INPUT_CLASS}
+          >
+            <option value="">{t('personaStandardMode')}</option>
+            {personas.map((persona) => (
+              <option key={persona.id} value={persona.id}>
+                {persona.displayName} ({persona.slug})
+              </option>
+            ))}
+          </select>
         </div>
       </div>
     </div>

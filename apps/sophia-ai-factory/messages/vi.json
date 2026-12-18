@@ -9471,6 +9471,8 @@
     "privacyPublic": "Công khai — Public (Khuyến nghị để có traffic)",
     "privacyUnlisted": "Không công khai — Unlisted (Chỉ dùng thử nghiệm)",
     "privacyPrivate": "Riêng tư — Private (Nội bộ)",
+    "kolPersona": "KOL Persona (Tùy chọn)",
+    "personaStandardMode": "Chế Độ Chuẩn (Không Dùng KOL Persona)",
     "maxRenderCostCents": "Trần Chi Phí Render (Xu USD)",
     "readinessTitle": "Kiểm Tra Cấu Hình OPC Gate 1 ($0.00)",
     "readinessSubtitle": "Kiểm tra sự tồn tại cấu hình DB miễn phí ($0.00) — chưa xác minh API thật hoặc phê duyệt ngân sách CEO",

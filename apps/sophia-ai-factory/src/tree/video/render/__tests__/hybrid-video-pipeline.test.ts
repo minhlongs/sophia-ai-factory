@@ -384,7 +384,7 @@ describe('Hybrid 20/80 SaaS UI Video Pipeline', () => {
       ).toThrow('Cannot resolve public HTTPS URL');
     });
 
-    it('keeps legacy single-track payload unchanged when hybridTracks is undefined', () => {
+    it('emits OpenAPI tracks[].keyframes in milliseconds for single-track mux when hybridTracks is undefined', () => {
       const payload = buildFalComposePayload(
         {
           jobId: 'job-legacy-1',
@@ -396,9 +396,30 @@ describe('Hybrid 20/80 SaaS UI Video Pipeline', () => {
       );
 
       expect(payload).toEqual({
-        visual_url: 'https://cdn.sophia.example.com/video-jobs/job-legacy-1/video.mp4',
-        audio_url: 'https://cdn.sophia.example.com/video-jobs/job-legacy-1/audio.mp3',
-        watermark: undefined,
+        tracks: [
+          {
+            id: 'video_main',
+            type: 'video',
+            keyframes: [
+              {
+                url: 'https://cdn.sophia.example.com/video-jobs/job-legacy-1/video.mp4',
+                timestamp: 0,
+                duration: 60000,
+              },
+            ],
+          },
+          {
+            id: 'audio_main',
+            type: 'audio',
+            keyframes: [
+              {
+                url: 'https://cdn.sophia.example.com/video-jobs/job-legacy-1/audio.mp3',
+                timestamp: 0,
+                duration: 60000,
+              },
+            ],
+          },
+        ],
       });
     });
   });
