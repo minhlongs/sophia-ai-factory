@@ -12,10 +12,40 @@ import {
   type YouTubeRefreshResponse,
 } from './types';
 import { getCredentials, assertOk } from './credentials';
+import type { ByokYouTubeOAuthCredentials } from './byok-oauth-resolver';
+
+function resolveDefaultRedirectUri(): string {
+  const explicit = process.env.YOUTUBE_REDIRECT_URI?.trim() || process.env.GOOGLE_REDIRECT_URI?.trim();
+  if (explicit) return explicit;
+  const origin =
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    process.env.APP_URL?.trim() ||
+    'https://aff.mekongmind.com';
+  return `${origin.replace(/\/+$/, '')}/api/oauth/youtube/callback`;
+}
+
+function resolveEffectiveCredentials(override?: ByokYouTubeOAuthCredentials | null): {
+  clientId: string;
+  clientSecret: string;
+  redirectUri: string;
+} {
+  if (override?.clientId && override?.clientSecret) {
+    return {
+      clientId: override.clientId,
+      clientSecret: override.clientSecret,
+      redirectUri: override.redirectUri ?? resolveDefaultRedirectUri(),
+    };
+  }
+  return getCredentials();
+}
 
 /** Build the Google OAuth2 authorization URL */
-export function getAuthorizationUrl(state: string, codeChallenge?: string): string {
-  const { clientId, redirectUri } = getCredentials();
+export function getAuthorizationUrl(
+  state: string,
+  codeChallenge?: string,
+  oauthOverride?: ByokYouTubeOAuthCredentials | null,
+): string {
+  const { clientId, redirectUri } = resolveEffectiveCredentials(oauthOverride);
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri,
@@ -36,11 +66,12 @@ export function getAuthorizationUrl(state: string, codeChallenge?: string): stri
 export async function exchangeCodeForTokens(
   code: string,
   codeVerifier?: string,
+  oauthOverride?: ByokYouTubeOAuthCredentials | null,
 ): Promise<YouTubeTokenResponse> {
   if (!shouldAllowRequest('youtube')) {
     throw new Error('Circuit open for youtube — token exchange blocked');
   }
-  const { clientId, clientSecret, redirectUri } = getCredentials();
+  const { clientId, clientSecret, redirectUri } = resolveEffectiveCredentials(oauthOverride);
   try {
     const body = new URLSearchParams({
       code,
@@ -67,11 +98,14 @@ export async function exchangeCodeForTokens(
 }
 
 /** Refresh an expired access token using the stored refresh token */
-export async function refreshAccessToken(refreshToken: string): Promise<YouTubeRefreshResponse> {
+export async function refreshAccessToken(
+  refreshToken: string,
+  oauthOverride?: ByokYouTubeOAuthCredentials | null,
+): Promise<YouTubeRefreshResponse> {
   if (!shouldAllowRequest('youtube')) {
     throw new Error('Circuit open for youtube — token refresh blocked');
   }
-  const { clientId, clientSecret } = getCredentials();
+  const { clientId, clientSecret } = resolveEffectiveCredentials(oauthOverride);
   try {
     const res = await fetch(GOOGLE_TOKEN_URL, {
       method: 'POST',

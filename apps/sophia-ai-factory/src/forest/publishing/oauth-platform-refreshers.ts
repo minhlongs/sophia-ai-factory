@@ -6,7 +6,10 @@
  */
 
 import { refreshAccessToken as refreshTikTok } from '@/tree/publishing/tiktok/tiktok-token-manager';
-import { refreshAccessToken as refreshYouTube } from '@/land/youtube/youtube-oauth-client';
+import {
+  refreshAccessToken as refreshYouTube,
+  resolveYouTubeOAuthCredentialsForUser,
+} from '@/land/youtube/youtube-oauth-client';
 import { refreshAccessToken as refreshTwitter } from '@/land/video/publishing/providers/twitter-oauth-client';
 import { refreshLongLivedToken as refreshThreadsToken } from '@/land/video/publishing/providers/threads';
 import { refreshAccessToken as refreshReddit } from '@/land/video/publishing/providers/reddit';
@@ -64,8 +67,9 @@ const PROVIDER_REFRESHERS: Record<string, ProviderRefresher> = {
     const r = await refreshTikTok(requireRefreshToken(rt, 'TikTok refresh token'));
     return { accessToken: r.access_token, expiresIn: r.expires_in, rotatedRefreshToken: null };
   },
-  youtube: async (_ch, _tok, rt) => {
-    const r = await refreshYouTube(requireRefreshToken(rt, 'YouTube refresh token'));
+  youtube: async (ch, _tok, rt) => {
+    const byokOAuth = await resolveYouTubeOAuthCredentialsForUser(ch.user_id, ch.tenant_id);
+    const r = await refreshYouTube(requireRefreshToken(rt, 'YouTube refresh token'), byokOAuth);
     return { accessToken: r.access_token, expiresIn: r.expires_in, rotatedRefreshToken: null };
   },
   instagram: async (_ch, tok) => {

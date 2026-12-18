@@ -81,6 +81,7 @@ async function persistProcessingPostId(
 async function handleRelayFallback(args: {
   db: ReturnType<typeof createServerClient>;
   userId: string;
+  tenantId: string;
   jobId: string;
   job: PublishingJob;
   videoUrl: string;
@@ -89,6 +90,7 @@ async function handleRelayFallback(args: {
 }): Promise<DispatchStepOutcome> {
   const relay = await tryDispatchViaSocialRelay({
     userId: args.userId,
+    tenantId: args.tenantId,
     jobId: args.jobId,
     job: args.job,
     videoUrl: args.videoUrl,
@@ -145,7 +147,12 @@ export async function processStandardProvider(args: ProcessStandardProviderArgs)
     });
 
     if (guard.kind === 'already_dispatched') {
-      return { kind: 'dispatched', externalPostId: guard.externalPostId, provider: job.provider };
+      return {
+        kind: 'dispatched',
+        externalPostId: guard.externalPostId,
+        provider: job.provider,
+        ...(job.channel_id === 'byok_social_relay' ? { viaRelay: true } : {}),
+      };
     }
     if (guard.kind === 'deferred') {
       return { kind: 'deferred', reason: guard.reason };
@@ -154,11 +161,25 @@ export async function processStandardProvider(args: ProcessStandardProviderArgs)
       return { kind: 'stop', error: guard.error };
     }
 
+    if (job.channel_id === 'byok_social_relay') {
+      return handleRelayFallback({
+        db,
+        userId,
+        tenantId: effectiveTenant,
+        jobId,
+        job: guard.job,
+        videoUrl,
+        now,
+        nativeError: new Error('BYOK_SOCIAL_RELAY_NOT_CONFIGURED'),
+      });
+    }
+
     const native = await resolveNativeChannelAndToken({ db, job, tenantId, now, refreshToken });
     if (!native.ok) {
       return handleRelayFallback({
         db,
         userId,
+        tenantId: effectiveTenant,
         jobId,
         job: guard.job,
         videoUrl,

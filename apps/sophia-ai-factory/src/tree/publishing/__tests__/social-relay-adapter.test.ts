@@ -216,4 +216,81 @@ describe('social-relay-adapter', () => {
     expect(redirectFail.error).toContain('HTTP redirect rejected: 302');
     expect(mocks.recordFailure).toHaveBeenCalledTimes(2);
   });
+
+  it('publishes via Postiz BYOK relay with custom endpointBaseUrl and 0-byte URL reference', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ id: 'postiz-42', url: 'https://postiz.customer.com/p/42' }), {
+        status: 200,
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await publishViaSocialRelay({
+      config: {
+        provider: 'postiz',
+        apiKey: 'postiz_live_key_123',
+        profileId: 'int_yt_1',
+        endpointBaseUrl: 'https://postiz.customer.com/api/public/v1/posts',
+      },
+      platform: 'youtube',
+      videoUrl: 'https://v3.fal.media/files/final.mp4',
+      title: 'Postiz Short',
+      caption: 'Zero-COGS distribution',
+    });
+
+    expect(res).toEqual({
+      success: true,
+      postId: 'postiz-42',
+      postUrl: 'https://postiz.customer.com/p/42',
+      provider: 'postiz',
+      platform: 'youtube',
+    });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://postiz.customer.com/api/public/v1/posts');
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(init.headers).toEqual({
+      Authorization: 'postiz_live_key_123',
+      'Content-Type': 'application/json',
+    });
+  });
+
+  it('dispatches HMAC-SHA256 signed JSON payload to custom_webhook (n8n/Make/NAS)', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ id: 'wh-run-7', url: 'https://n8n.customer.com/exec/7' }), {
+        status: 200,
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await publishViaSocialRelay({
+      config: {
+        provider: 'custom_webhook',
+        apiKey: '',
+        webhookUrl: 'https://n8n.customer.com/webhook/sophia-publish',
+        signingSecret: 'whsec_customer_secret_99',
+      },
+      platform: 'tiktok',
+      videoUrl: 'https://v3.fal.media/files/final.mp4',
+      title: 'Webhook Short',
+      caption: 'Archive + publish',
+    });
+
+    expect(res).toEqual({
+      success: true,
+      postId: 'wh-run-7',
+      postUrl: 'https://n8n.customer.com/exec/7',
+      provider: 'custom_webhook',
+      platform: 'tiktok',
+    });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://n8n.customer.com/webhook/sophia-publish');
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    const headers = init.headers as Record<string, string>;
+    expect(headers['X-Sophia-Signature']).toMatch(/^sha256=[0-9a-f]{64}$/);
+    expect(JSON.parse(String(init.body))).toEqual({
+      event: 'video.ready_to_publish',
+      videoUrl: 'https://v3.fal.media/files/final.mp4',
+      title: 'Webhook Short',
+      caption: 'Archive + publish',
+      platform: 'tiktok',
+    });
+  });
 });

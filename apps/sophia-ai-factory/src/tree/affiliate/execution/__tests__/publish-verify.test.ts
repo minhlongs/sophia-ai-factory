@@ -9,10 +9,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   mockGetKillState: vi.fn(async () => ({ active: false, known: true })),
+  mockLookupUserApiKey: vi.fn(async () => ({ status: 'NOT_CONFIGURED' as const })),
 }));
 
 vi.mock('@/tree/affiliate/kill-switch/kill-switch-store', () => ({
   getAffiliateKillSwitchState: mocks.mockGetKillState,
+}));
+
+vi.mock('@/tree/byok/user-api-key-store', () => ({
+  lookupUserApiKey: mocks.mockLookupUserApiKey,
 }));
 
 import { createSchemaBoundD1 } from '@/__tests__/integration/d1-schema-boundary';
@@ -181,5 +186,25 @@ describe('verifyPublishReady SEO title & KOL Toolkit Hub caption', () => {
     expect(res.title).not.toContain('[Alt]');
     expect(res.caption).toContain(basePayload.affiliateTargetUrl);
     expect(res.caption).not.toContain('/c/');
+  });
+
+  it('allows Zero-Bandwidth Node 7 publish via BYOK social_relay when no YouTube OAuth channel exists', async () => {
+    const run = await seedRun({ campaignId: 'camp_relay_only', productName: 'RelaySaaS' });
+    await db.prepare(`DELETE FROM publishing_channels WHERE tenant_id = 'ws_1'`).run();
+    mocks.mockLookupUserApiKey.mockResolvedValueOnce({
+      status: 'FOUND',
+      key: JSON.stringify({
+        provider: 'custom_webhook',
+        apiKey: '',
+        webhookUrl: 'https://n8n.customer.com/webhook/publish',
+      }),
+    } as never);
+
+    const res = await verifyPublishReady({ db, tenantId: 'ws_1', run });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    expect(res.channelId).toBe('byok_social_relay');
+    expect(res.deliveryMode).toBe('social_relay');
   });
 });

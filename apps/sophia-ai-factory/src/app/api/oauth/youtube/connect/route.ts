@@ -9,7 +9,10 @@ import { generatePkcePair } from '@/seed/auth/oauth-pkce';
 import { storeOauthState } from '@/seed/auth/oauth-state-store';
 import { enforceCommercialFeatureForUser } from '@/seed/config/enforce-commercial-feature-server';
 import { getD1 } from '@/seed/db/client';
-import { getAuthorizationUrl } from '@/land/youtube/youtube-oauth-client';
+import {
+  getAuthorizationUrl,
+  resolveYouTubeOAuthCredentialsForUser,
+} from '@/land/youtube/youtube-oauth-client';
 import { logger } from '@/seed/utils/logger-utility';
 import { handleThrownError } from '@/seed/api';
 
@@ -26,7 +29,8 @@ export async function GET(request: Request): Promise<NextResponse> {
       );
     }
 
-    if (!process.env.GOOGLE_CLIENT_ID) {
+    const byokOAuth = await resolveYouTubeOAuthCredentialsForUser(user.id);
+    if (!byokOAuth && !process.env.GOOGLE_CLIENT_ID && !process.env.YOUTUBE_CLIENT_ID) {
       const origin = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
       return NextResponse.redirect(`${origin}/dashboard/niche-studio?youtube=byok_fallback`);
     }
@@ -43,7 +47,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       { userId: user.id, codeVerifier },
       d1,
     );
-    const authUrl = getAuthorizationUrl(state, codeChallenge);
+    const authUrl = getAuthorizationUrl(state, codeChallenge, byokOAuth);
 
     logger.info('[oauth/youtube/connect] Redirecting to Google OAuth', { userId: user.id });
     return NextResponse.redirect(authUrl);
