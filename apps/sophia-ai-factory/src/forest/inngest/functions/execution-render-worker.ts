@@ -619,6 +619,33 @@ async function resolveSubmitAudioAndScript(params: {
   };
 }
 
+function isDeterministicSubmitRejection(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return (
+    msg.startsWith('PERSONA_AVATAR_MISSING') ||
+    msg.startsWith('HEYGEN_AUDIO_URL_INVALID') ||
+    /^HeyGen createVideo 4\d\d\b/.test(msg)
+  );
+}
+
+async function submitWithDeterministicErrorCapture(
+  db: NonNullable<Awaited<ReturnType<typeof getD1>>>,
+  adapter: RenderAdapter,
+  tenantId: string,
+  runId: string,
+  input: Parameters<RenderAdapter['submit']>[0],
+): Promise<{ providerJobId: string }> {
+  try {
+    return await adapter.submit(input);
+  } catch (err) {
+    if (isDeterministicSubmitRejection(err)) {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw await recordTerminalAndThrow(db, tenantId, runId, 'PROVIDER_SUBMIT_REJECTED', msg);
+    }
+    throw err;
+  }
+}
+
 async function submitRenderStep(
   adapter: RenderAdapter,
   tenantId: string,
@@ -670,7 +697,7 @@ async function submitRenderStep(
     return { kind: 'submitted', providerJobId: claimed.value.providerJobId, replayed: true };
   }
 
-  const { providerJobId } = await adapter.submit({
+  const { providerJobId } = await submitWithDeterministicErrorCapture(db, adapter, tenantId, runId, {
     scriptBody: submitScriptBody,
     title: run.campaignId,
     apiKey: ready.apiKey,

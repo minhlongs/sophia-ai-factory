@@ -185,7 +185,7 @@ function resolveHeyGenAvatarAndVoice(params: {
   voiceId?: string;
 }): { resolvedAvatarId: string; fallbackVoiceId: string; enforceStrictAvatar: boolean } {
   const enforceStrictAvatar =
-    params.strictCustomAvatar === true || Boolean(params.personaId?.trim());
+    params.strictCustomAvatar ?? Boolean(params.personaId?.trim());
   if (enforceStrictAvatar) {
     const guard = assertProductionPersonaAvatar({
       productionMode: true,

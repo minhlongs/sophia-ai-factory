@@ -210,6 +210,24 @@ describe('createHeyGenVideo', () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it('honors explicit strictCustomAvatar: false even when personaId is set (staging persona)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ data: { video_id: 'vid_staging_persona_1' } })),
+    );
+
+    const result = await createHeyGenVideo({
+      script: 'Hook',
+      apiKey: 'key-staging-persona',
+      userId: 'u-staging-persona',
+      personaId: 'persona_sophia_ai_stack',
+      strictCustomAvatar: false,
+    });
+
+    expect(result).toEqual({ videoId: 'vid_staging_persona_1' });
+    reset('heygen', resolveHeyGenBreakerRef('u-staging-persona', 'key-staging-persona'));
+  });
 });
 
 describe('pollHeyGenStatus', () => {
