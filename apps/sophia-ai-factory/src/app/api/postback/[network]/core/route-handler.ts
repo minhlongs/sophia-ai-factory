@@ -60,7 +60,8 @@ function normalizeDomainBNetwork(net: string): SaasCryptoNetwork | null {
   return null;
 }
 
-const TRACKING_LINK_ID_RE = /^[0-9A-Za-z]{8}$/;
+const STRICT_BASE62_LINK_ID_RE = /^[0-9A-Za-z]{8}$/;
+const EXPLICIT_TRACKING_LINK_ID_RE = /^[0-9A-Za-z_-]{8}$/;
 
 const PRIMARY_TRACKING_KEYS = [
   'link_id',
@@ -81,26 +82,35 @@ function asPlainObject(value: unknown): Record<string, unknown> {
     : {};
 }
 
+interface CandidateLinkRefEntry {
+  raw: unknown;
+  strictBase62: boolean;
+}
+
 function collectCandidateLinkRefs(
   url: URL,
   body: Record<string, unknown>,
-): unknown[] {
+): CandidateLinkRefEntry[] {
   const data = asPlainObject(body.data);
   const conv = asPlainObject(body.conversion);
   const dataClick = asPlainObject(data.click);
   const bodyClick = asPlainObject(body.click);
-  const candidates: unknown[] = [];
+  const candidates: CandidateLinkRefEntry[] = [];
 
   for (const key of PRIMARY_TRACKING_KEYS) {
-    candidates.push(body[key], data[key], url.searchParams.get(key));
+    candidates.push(
+      { raw: body[key], strictBase62: false },
+      { raw: data[key], strictBase62: false },
+      { raw: url.searchParams.get(key), strictBase62: false },
+    );
   }
   candidates.push(
-    dataClick.id,
-    bodyClick.id,
-    conv.sub_id,
-    data.ref_id,
-    body.ref_id,
-    url.searchParams.get('ref_id'),
+    { raw: dataClick.id, strictBase62: false },
+    { raw: bodyClick.id, strictBase62: false },
+    { raw: conv.sub_id, strictBase62: false },
+    { raw: data.ref_id, strictBase62: true },
+    { raw: body.ref_id, strictBase62: true },
+    { raw: url.searchParams.get('ref_id'), strictBase62: true },
   );
   return candidates;
 }
@@ -110,10 +120,11 @@ function extractCandidateLinkRef(
   body: Record<string, unknown>,
 ): { linkId: string | null; clickId: string | null } {
   const url = new URL(request.url);
-  for (const raw of collectCandidateLinkRefs(url, body)) {
+  for (const { raw, strictBase62 } of collectCandidateLinkRefs(url, body)) {
     if (typeof raw !== 'string' || raw.trim().length === 0) continue;
     const parsed = parseCompositeSubId(raw);
-    if (TRACKING_LINK_ID_RE.test(parsed.linkId)) {
+    const pattern = strictBase62 ? STRICT_BASE62_LINK_ID_RE : EXPLICIT_TRACKING_LINK_ID_RE;
+    if (pattern.test(parsed.linkId)) {
       return { linkId: parsed.linkId, clickId: parsed.clickId };
     }
   }
