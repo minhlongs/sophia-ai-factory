@@ -121,4 +121,34 @@ describe('land/video/heygen-helpers (v3 + look_id self-healing)', () => {
     });
     expect(pilot.videoId).toBe('pilot_heal_ok');
   });
+
+  it('retries resolveDefaultHeyGenLook once on transient 503 before succeeding', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: { code: 'avatar_not_found' } }), { status: 404 }),
+      )
+      .mockResolvedValueOnce(new Response('upstream error', { status: 503 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: [{ id: 'lk_retry_ok', default_voice_id: 'voice_retry_ok' }],
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: { video_id: 'v3_retry_ok' } }), { status: 200 }),
+      );
+
+    const res = await createTemplateHeyGenVideo({
+      apiKey: 'hg-retry-key',
+      script: 'Retry look lookup',
+      userId: 'u-retry-1',
+    });
+    expect(res.videoId).toBe('v3_retry_ok');
+    expect(fetchSpy).toHaveBeenCalledTimes(4);
+    expect(fetchSpy.mock.calls[1]?.[0]).toBe(HEYGEN_LOOKS_URL);
+    expect(fetchSpy.mock.calls[2]?.[0]).toBe(HEYGEN_LOOKS_URL);
+  });
 });

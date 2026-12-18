@@ -680,7 +680,7 @@ async function mergeVoiceoverDurationsIntoApprovalDispatch(params: {
     await params.db
       .prepare(
         `UPDATE agent_campaign_approvals
-            SET dispatch_json = ?, updated_at = unixepoch()
+            SET dispatch_json = ?
           WHERE tenant_id = ? AND id = ?`,
       )
       .bind(JSON.stringify(parsed), params.tenantId, params.approvalId)
