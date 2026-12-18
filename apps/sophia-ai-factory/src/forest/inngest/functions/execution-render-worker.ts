@@ -911,6 +911,22 @@ type AutoBrollSubmitStepResult =
   | { kind: 'queued'; statusUrl: string; responseUrl: string }
   | { kind: 'failed'; reason: string };
 
+function collectAutoBrollImageUrls(
+  settled: PromiseSettledResult<{ assetRef: string }>[],
+): { imageUrls: string[]; firstError: string } {
+  const imageUrls: string[] = [];
+  let firstError = '';
+  for (const res of settled) {
+    if (res.status === 'fulfilled' && res.value.assetRef.startsWith('https://')) {
+      imageUrls.push(res.value.assetRef);
+    } else if (res.status === 'rejected' && !firstError) {
+      const msg = res.reason instanceof Error ? res.reason.message : String(res.reason);
+      firstError = msg.slice(0, 160);
+    }
+  }
+  return { imageUrls, firstError };
+}
+
 async function generateAndSubmitBrollSlideshowStep(
   tenantId: string,
   runId: string,
@@ -933,21 +949,22 @@ async function generateAndSubmitBrollSlideshowStep(
   const prompts = buildAutoBrollScenePrompts(runId, scriptBody);
   const imageProvider = new FalImageProvider({
     apiKey: falApiKey,
-    model: 'fal-ai/flux-schnell',
+    model: 'fal-ai/flux/schnell',
+    baseUrl: 'https://fal.run/',
     keyRef: tenantId,
   });
 
   const settled = await Promise.allSettled(
     prompts.map((prompt) => imageProvider.generate({ prompt, aspectRatio: '9:16' })),
   );
-  const imageUrls: string[] = [];
-  for (const res of settled) {
-    if (res.status === 'fulfilled' && res.value.assetRef.startsWith('https://')) {
-      imageUrls.push(res.value.assetRef);
-    }
-  }
+  const { imageUrls, firstError } = collectAutoBrollImageUrls(settled);
   if (imageUrls.length < 2) {
-    return { kind: 'failed', reason: 'AUTO_BROLL_IMAGE_GENERATION_FAILED' };
+    return {
+      kind: 'failed',
+      reason: firstError
+        ? `AUTO_BROLL_IMAGE_GENERATION_FAILED: ${firstError}`
+        : 'AUTO_BROLL_IMAGE_GENERATION_FAILED',
+    };
   }
 
   const slideshow = await submitFalSlideshowBrollJob({
