@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { DEFAULT_MAX_RENDER_COST_CENTS } from '@/seed/config/affiliate-budget-defaults';
 import type { SaasRenderMode } from '@/seed/finance/saas-payback-math';
 import type { ScriptProofCard } from '@/seed/inngest/events/pipeline-autonomous-events';
+import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
 import type { ChannelIntentType } from '@/seed/strategy/mieu-toan-types';
 import { logger } from '@/seed/utils/logger-utility';
 import {
@@ -28,6 +29,16 @@ import {
 
 const SAFE_BROLL_R2_KEY_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,511}$/;
 
+function hasEncodedTraversal(pathname: string): boolean {
+  let decoded = pathname;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return true;
+  }
+  return decoded.split('/').some((seg) => seg === '..');
+}
+
 function isSafeBrollAssetRef(raw: string): boolean {
   const trimmed = raw.trim();
   if (!trimmed || trimmed.length > 2048) return false;
@@ -43,13 +54,28 @@ function isSafeBrollAssetRef(raw: string): boolean {
   }
   if (lower.startsWith('https://')) {
     try {
-      const parsed = new URL(trimmed);
-      return parsed.protocol === 'https:' && parsed.hostname.length > 0;
+      const parsed = assertSafePublicHttpsUrl(trimmed);
+      return !hasEncodedTraversal(parsed.pathname);
     } catch {
       return false;
     }
   }
   return SAFE_BROLL_R2_KEY_PATTERN.test(trimmed);
+}
+
+/**
+ * Enforces tenant-scoped R2 key ownership (`tenants/${tenantId}/`) after tenant
+ * resolution so a caller cannot reference another tenant's private R2 object.
+ */
+export function isTenantScopedBrollAssetRef(raw: string, tenantId: string): boolean {
+  const trimmed = raw.trim();
+  if (!isSafeBrollAssetRef(trimmed)) return false;
+  if (trimmed.toLowerCase().startsWith('https://')) return true;
+  const cleanTenant = tenantId.trim();
+  if (!cleanTenant || cleanTenant === 'default' || cleanTenant === 'default-tenant') {
+    return false;
+  }
+  return trimmed.startsWith(`tenants/${cleanTenant}/`);
 }
 
 const brollAssetRefSchema = z

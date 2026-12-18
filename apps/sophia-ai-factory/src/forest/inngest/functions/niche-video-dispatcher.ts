@@ -58,6 +58,7 @@ import {
 } from '@/tree/video/render';
 // eslint-disable-next-line no-restricted-imports -- forest→land orchestration: R2 voiceover render asset upload
 import { uploadRenderAssetToVideoBucket } from '@/land/video/storage/r2-render-asset-url';
+import { isTenantScopedBrollAssetRef } from '@/forest/actions/niche-video-action-helpers';
 import {
   buildApprovalPayload,
   persistCeoApprovalDraftStep,
@@ -668,6 +669,10 @@ async function persistVoiceoverAndRenderModeOnRun(params: {
     params.aRollAudioUrl && params.aRollAudioUrl.startsWith('https://')
       ? params.aRollAudioUrl
       : null;
+  const safeBrollR2Key =
+    params.brollR2Key && isTenantScopedBrollAssetRef(params.brollR2Key, params.tenantId)
+      ? params.brollR2Key
+      : null;
   try {
     await db
       .prepare(
@@ -686,7 +691,7 @@ async function persistVoiceoverAndRenderModeOnRun(params: {
         safeAudioUrl,
         params.aRollR2Key ?? null,
         safeARollAudioUrl,
-        params.brollR2Key ?? null,
+        safeBrollR2Key,
         params.renderMode,
         params.runId,
         params.tenantId,

@@ -50,6 +50,7 @@ import {
 } from '@/tree/video/blueprints/niche-video-service';
 import { ensureCampaignTrackingLink } from '@/tree/affiliate/tracking/campaign-track-link';
 import {
+  isTenantScopedBrollAssetRef,
   stagePendingApprovalOnDispatch,
   validateAndBuildNichePlan,
   type CreateNicheVideoCampaignActionInput,
@@ -497,6 +498,13 @@ export async function dispatchNicheVideoCampaignCore(
       planInput: personaFit.planInput,
       plan: built.plan,
     });
+
+    if (input.brollScreenR2Key && !isTenantScopedBrollAssetRef(input.brollScreenR2Key, tenantId)) {
+      return {
+        success: false,
+        error: 'BROLL_KEY_OUTSIDE_TENANT_SCOPE: B-Roll R2 key must be scoped to your workspace',
+      };
+    }
 
     const renderMode: SaasRenderMode | undefined =
       planInput.niche === 'saas_global' && input.personaId
