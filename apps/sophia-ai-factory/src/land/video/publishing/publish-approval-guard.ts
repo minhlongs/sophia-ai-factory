@@ -36,8 +36,23 @@ export type PublishApprovalGateOutcome =
  * a human decision, so a missing tool is refused here rather than letting an
  * unrequested approval read as a satisfied one.
  */
-function toApprovalStepContext(step: Step, eventTools?: StepEventTools): PublishApprovalStep {
+function toApprovalStepContext(
+  step: Step,
+  eventTools?: StepEventTools,
+  skipHumanPublishApproval?: boolean,
+): PublishApprovalStep {
   if (!eventTools) {
+    if (skipHumanPublishApproval === true) {
+      return {
+        run: <T,>(id: string, fn: () => Promise<T>): Promise<T> => step.run(id, fn) as Promise<T>,
+        sendEvent: async () => {
+          throw new Error('[publishExecute] Unexpected sendEvent while skipHumanPublishApproval is true');
+        },
+        waitForEvent: async () => {
+          throw new Error('[publishExecute] Unexpected waitForEvent while skipHumanPublishApproval is true');
+        },
+      };
+    }
     throw new Error('[publishExecute] Publish approval requires an event-capable step runtime');
   }
   return {
@@ -55,6 +70,8 @@ export interface PublishApprovalGateArgs {
   requesterId?: string;
   step: Step;
   eventTools?: StepEventTools;
+  /** Skip the human-approval wait (default: false); media resolution & SSRF checks always run. */
+  skipHumanPublishApproval?: boolean;
   logTag?: string;
 }
 
@@ -68,7 +85,17 @@ export interface PublishApprovalGateArgs {
  * decision instead of silently skipping the gate.
  */
 export async function runPublishApprovalGate(args: PublishApprovalGateArgs): Promise<PublishApprovalGateOutcome> {
-  const { db, jobId, job, tenantId, requesterId, step, eventTools, logTag = 'publishExecute' } = args;
+  const {
+    db,
+    jobId,
+    job,
+    tenantId,
+    requesterId,
+    step,
+    eventTools,
+    skipHumanPublishApproval = false,
+    logTag = 'publishExecute',
+  } = args;
 
   let videoUrl: string;
   try {
@@ -100,9 +127,9 @@ export async function runPublishApprovalGate(args: PublishApprovalGateArgs): Pro
       // arrives without one and is recorded as unnamed rather than misfiled
       // under the workspace it acts for.
       requesterId: toRequesterId(requesterId),
-      approvalDisabled: false,
+      approvalDisabled: skipHumanPublishApproval === true,
     },
-    toApprovalStepContext(step, eventTools),
+    toApprovalStepContext(step, eventTools, skipHumanPublishApproval),
   );
 
   if (approval.state.outcome === 'allowed') {
