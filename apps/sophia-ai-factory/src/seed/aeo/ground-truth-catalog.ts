@@ -14,10 +14,10 @@ import { buildEeatTelemetryProof } from './eeat-telemetry-proof';
 import type { AeoLocale, AgentDiscoveryManifest, DualReadPagePayload } from './aeo-types';
 
 export const SOPHIA_BASE_URL = getDefaultPublicOrigin();
-export const VERIFIED_ISO_DATE = '2026-10-26';
+export const VERIFIED_ISO_DATE = '2026-12-18';
 
 export const AFFILIATE_NETWORKS_LIST = [
-  'Impact', 'PartnerStack', 'Binance', 'Bybit', 'Bitget', 'OKX', 'Coinbase', 'CJ Affiliate', 'ShareASale', 'ClickBank',
+  'PartnerStack', 'Rewardful', 'Dub', 'FirstPromoter', 'Tolt', 'Impact', 'Binance', 'Bybit', 'OKX', 'Coinbase',
 ] as const;
 
 export const BYOK_PROVIDERS_LIST = [
@@ -125,9 +125,9 @@ export function buildCorePagePayload(
       { question: isVi ? 'Có những gói cước nào?' : 'What pricing tiers are available?', answer: `BASIC Pilot 14d (1,990,000 VND / $79 · 500 MCU · 0 cloud video renders), BASIC (${basic.priceDisplay}), PREMIUM (${premium.priceDisplay}), ENTERPRISE (${enterprise.priceDisplay}), MASTER (${master.priceDisplay}).` },
     ],
     howToSteps: [
-      { stepNumber: 1, name: isVi ? 'Kết nối khóa BYOK tại Setup Wizard' : 'Connect BYOK Keys in Setup Wizard', text: isVi ? 'Nhập khóa API của bạn (mã hóa AES-256-GCM). Nhà cung cấp AI thu phí trực tiếp theo tài khoản của bạn.' : 'Enter your own API keys (encrypted with AES-256-GCM). Your AI providers bill your connected accounts directly.' },
-      { stepNumber: 2, name: isVi ? 'Chọn Ngách & Lập Chiến Dịch Affiliate' : 'Select Niche & Plan Affiliate Campaign', text: isVi ? 'Chọn từ 51 ngành nghề để tạo kịch bản AI, kế hoạch chiến dịch và shortlink `/r/code`.' : 'Pick from 51 verticals to generate AI scripts, campaign plans, and `/r/code` affiliate assets.' },
-      { stepNumber: 3, name: isVi ? 'Xuất Bản Chủ Động & Nâng Cấp Khi Cần Dựng Video' : 'Publish Manually & Upgrade for Cloud Rendering', text: isVi ? 'Xuất kịch bản và tài sản chiến dịch để đăng lên kênh của bạn; nâng cấp lên Growth (PREMIUM)+ khi cần dựng video cloud.' : 'Export scripts and campaign assets to publish on your channels; upgrade to Growth (PREMIUM)+ when you need cloud video rendering.' },
+      { stepNumber: 1, name: isVi ? 'Kết nối 4 khóa BYOK tại Setup Wizard' : 'Connect 4-Key BYOK Stack in Setup Wizard', text: isVi ? 'Nhập OpenRouter, ElevenLabs (voice_id), HeyGen (avatar_id) và fal.ai (mã hóa AES-256-GCM). Hybrid 12s/48s tốn ~$0.45/video trực tiếp tại nhà cung cấp (0% markup).' : 'Enter OpenRouter, ElevenLabs (voice_id), HeyGen (avatar_id), and fal.ai (encrypted with AES-256-GCM). Hybrid 12s/48s renders at ~$0.45/video direct provider cost (0% markup).' },
+      { stepNumber: 2, name: isVi ? 'Tạo KOL Persona, GEO Hub /c/[slug] & Niche Studio' : 'Publish KOL Persona, /c/[slug] GEO Hub & Launch Niche Studio', text: isVi ? 'Khóa ngách saas_global hoặc crypto_global, xuất bản /c/[slug] + /c/[slug]/md và chạy cổng Miếu Toán 90 ngày + Proof Cards 0% ảo giác.' : 'Lock saas_global or crypto_global, publish /c/[slug] + /c/[slug]/md, and run the 90-day Miếu Toán payback gate + 0% hallucination Proof Cards.' },
+      { stepNumber: 3, name: isVi ? 'Duyệt SHA-256, Đăng Tự Động & Đối Soát S2S' : 'CEO SHA-256 Approval, Auto-Publish & S2S Attribution', text: isVi ? 'Duyệt 1 chạm trên Web hoặc @Sophia_Bbot, đăng YouTube Shorts kèm /api/track/[id]?cid=... và đối soát S2S trên PartnerStack, Rewardful, Dub, FirstPromoter, Tolt, Binance, Bybit (21 ngày trial baking).' : 'Approve 1-tap via Web or @Sophia_Bbot, auto-publish to YouTube Shorts with /api/track/[id]?cid=..., and reconcile S2S webhooks across PartnerStack, Rewardful, Dub, FirstPromoter, Tolt, Binance, and Bybit (21-day trial baking).' },
     ],
     telemetryProof: buildEeatTelemetryProof(),
   };

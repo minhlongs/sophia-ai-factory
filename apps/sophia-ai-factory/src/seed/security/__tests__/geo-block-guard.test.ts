@@ -50,6 +50,8 @@ describe('geo-block-guard', () => {
     const html = await res?.text();
     expect(html).toContain('GEO_BLOCKED_VN');
     expect(html).toContain('Hạn chế truy cập');
+    expect(html).toContain('/api/geo-bypass/redeem?token=...');
+    expect(html).toContain('sophia_geo_pass');
   });
 
   it('blocks non-allowlisted VN API requests with 403 JSON', async () => {

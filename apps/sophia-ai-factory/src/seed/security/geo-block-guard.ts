@@ -55,6 +55,8 @@ const BLOCKED_HTML = `<!doctype html>
     <h1>Access Restricted / Hạn chế truy cập theo khu vực</h1>
     <p>Access to this service from your current region is restricted.</p>
     <p>Truy cập dịch vụ từ khu vực hiện tại đang bị hạn chế.</p>
+    <p>Authorized team &amp; Pilot pass holders on dynamic Vietnam IPs: open your issued <code>/api/geo-bypass/redeem?token=...</code> unlock link once on this browser to set the <code>sophia_geo_pass</code> access cookie automatically.</p>
+    <p>Thành viên nội bộ / Pilot dùng IP động tại Việt Nam: mở liên kết <code>/api/geo-bypass/redeem?token=...</code> đã được cấp một lần trên trình duyệt này để tự động lưu cookie <code>sophia_geo_pass</code>.</p>
     <code>GEO_BLOCKED_VN</code>
   </main>
 </body>

@@ -25,9 +25,9 @@ export const GUIDE_BACKEND_PILLARS_PART2: readonly BackendPillar[] = [
       en: 'The engine dynamically complies with international regulations to protect creator channels and businesses from regulatory strikes.',
     },
     capabilities: [
-      { vi: 'Chặn cứng nội dung Crypto tại Việt Nam (NĐ 52/2024/NĐ-CP) và Singapore (MAS Notice PSN08)', en: 'Strict ban on Crypto in Vietnam (Decree 52/2024/NĐ-CP) & Singapore (MAS Notice PSN08)' },
-      { vi: 'Chặn hoàn toàn kênh Zalo cho các nội dung tài chính nhạy cảm', en: 'Complete block of Zalo channel for sensitive financial and crypto offers' },
-      { vi: 'Tự động chèn công bố tài trợ bắt buộc: FTC + CFTC 4.41 (US), MiCA Art. 7/53 (EU), FSA (JP)', en: 'Mandatory disclaimer injection: FTC + CFTC 4.41 (US), MiCA Art. 7/53 (EU), FSA (JP)' },
+      { vi: 'saas_global mở toàn cầu (tự gắn nhãn FTC); crypto_global chỉ mở cho thị trường mục tiêu US, EU, JP', en: 'saas_global allowed globally (auto FTC); crypto_global restricted to assessed markets US, EU, JP' },
+      { vi: 'Chặn cứng fail-closed cho crypto_global khi targetJurisdiction là VN (NĐ 52/2024/NĐ-CP), SG (MAS PSN08) hoặc GLOBAL', en: 'Fail-closed hard block for crypto_global on VN (Decree 52/2024/NĐ-CP), SG (MAS PSN08), or GLOBAL' },
+      { vi: 'Tự động chèn công bố tài trợ bắt buộc: FTC + CFTC 4.41 (US), MiCA Art. 7/53 (EU), FSA (JP) & chặn tuyên bố cam kết lợi nhuận', en: 'Mandatory disclosures: FTC + CFTC 4.41 (US), MiCA Art. 7/53 (EU), FSA (JP) & prohibited financial claim guard' },
     ],
     representativeRoutes: [
       '/api/v1/settings/geo',
@@ -135,8 +135,8 @@ export const GUIDE_BACKEND_PILLARS_PART2: readonly BackendPillar[] = [
       en: 'Transparent tokenomics. Settle subscriptions with USDT (NOWPayments) or domestic PayOS, denominated in Mission Compute Units (MCU).',
     },
     capabilities: [
-      { vi: 'Thanh toán tức thì không phụ thuộc cổng ngân hàng truyền thống qua NOWPayments IPN', en: 'Instant settlement bypasses legacy banking delays via NOWPayments IPN' },
-      { vi: '4 gói cước chuẩn mực: BASIC ($199), PREMIUM ($399), ENTERPRISE ($799), MASTER ($4999)', en: '4 clear tiers: BASIC ($199), PREMIUM ($399), ENTERPRISE ($799), MASTER ($4999)' },
+      { vi: 'Cổng Miếu Toán kiểm định hoàn vốn 90 ngày cho SaaS định kỳ & tối ưu chi phí Hybrid ~$0.45/video', en: 'Miếu Toán 90-day recurring SaaS payback gate & Hybrid ~$0.45/video direct BYOK economics' },
+      { vi: 'Thanh toán USDT tức thì qua NOWPayments IPN cho 4 gói: BASIC ($199), PREMIUM ($399), ENTERPRISE ($799), MASTER ($4999)', en: 'Instant USDT settlement via NOWPayments IPN across 4 tiers: BASIC ($199), PREMIUM ($399), ENTERPRISE ($799), MASTER ($4999)' },
       { vi: 'Cơ chế tính phí vượt hạn mức (Overage Billing) và bù trừ dunning tự động, không khóa tài khoản đột ngột', en: 'Graceful Overage Billing and automated dunning with zero sudden account locks' },
     ],
     representativeRoutes: [
