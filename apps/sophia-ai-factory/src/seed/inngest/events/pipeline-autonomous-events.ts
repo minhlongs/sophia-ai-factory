@@ -89,6 +89,7 @@ export type NicheVideoCampaignRequestedEvent = {
     aspectRatio?: '9:16' | '16:9' | '1:1';
     lockedWinningHook?: string | null;
     proofCard?: ScriptProofCard | null;
+    brollScreenR2Key?: string | null;
   };
 };
 

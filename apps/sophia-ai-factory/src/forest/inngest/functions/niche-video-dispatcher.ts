@@ -51,6 +51,7 @@ import {
 } from '@/tree/video/blueprints/niche-video-service';
 import {
   composeNicheRenderManifest,
+  extractHybridARollScript,
   generateNicheCampaignVoiceover,
   generateSceneVisualAssets,
   synthesizeNicheScript,
@@ -560,8 +561,10 @@ async function generateVoiceoverWithR2Upload(params: {
   locale: 'en' | 'vi';
   niche: string;
   voiceId?: string;
+  filename?: string;
 }) {
   let uploadedR2Key: string | null = null;
+  const filename = params.filename ?? 'voiceover.mp3';
   const result = await generateNicheCampaignVoiceover(
     {
       planId: params.planId,
@@ -578,7 +581,7 @@ async function generateVoiceoverWithR2Upload(params: {
             const uploaded = await uploadRenderAssetToVideoBucket({
               tenantId: params.tenantId,
               runId: params.runId,
-              filename: 'voiceover.mp3',
+              filename,
               bytes: audioBytes,
               contentType: mime || 'audio/mpeg',
             });
@@ -591,11 +594,69 @@ async function generateVoiceoverWithR2Upload(params: {
   return { ...result, r2Key: uploadedR2Key };
 }
 
+type SingleVoiceoverResult = Awaited<ReturnType<typeof generateVoiceoverWithR2Upload>>;
+
+interface CampaignVoiceoverBundle {
+  readonly primary: SingleVoiceoverResult;
+  readonly aRoll: SingleVoiceoverResult | null;
+}
+
+async function generateCampaignVoiceoverTracks(params: {
+  planId: string;
+  userId: string;
+  tenantId: string;
+  runId: string;
+  fullNarration: string;
+  locale: 'en' | 'vi';
+  niche: string;
+  voiceId?: string;
+  renderMode: SaasRenderMode | null;
+}): Promise<CampaignVoiceoverBundle> {
+  const baseParams = {
+    planId: params.planId,
+    userId: params.userId,
+    tenantId: params.tenantId,
+    runId: params.runId,
+    locale: params.locale,
+    niche: params.niche,
+    ...(params.voiceId ? { voiceId: params.voiceId } : {}),
+  };
+
+  if (params.renderMode !== 'TIER_1_5_HYBRID_20_80') {
+    const primary = await generateVoiceoverWithR2Upload({
+      ...baseParams,
+      narrationText: params.fullNarration,
+      filename: 'voiceover.mp3',
+    });
+    return { primary, aRoll: null };
+  }
+
+  const extracted = extractHybridARollScript(params.fullNarration);
+  const aRoll = await generateVoiceoverWithR2Upload({
+    ...baseParams,
+    narrationText: extracted.hookSegment || params.fullNarration,
+    filename: 'voiceover-aroll.mp3',
+  });
+  if (!aRoll.success || aRoll.provider === 'mock') {
+    return { primary: aRoll, aRoll };
+  }
+
+  const bRoll = await generateVoiceoverWithR2Upload({
+    ...baseParams,
+    narrationText: extracted.bRollScript || params.fullNarration,
+    filename: 'voiceover-broll.mp3',
+  });
+  return { primary: bRoll, aRoll };
+}
+
 async function persistVoiceoverAndRenderModeOnRun(params: {
   tenantId: string;
   runId: string;
   r2Key: string | null;
   audioUrl?: string;
+  aRollR2Key?: string | null;
+  aRollAudioUrl?: string;
+  brollR2Key?: string | null;
   renderMode: SaasRenderMode | null;
 }): Promise<void> {
   if (!params.runId || !params.tenantId) return;
@@ -603,23 +664,53 @@ async function persistVoiceoverAndRenderModeOnRun(params: {
   if (!db) return;
   const safeAudioUrl =
     params.audioUrl && params.audioUrl.startsWith('https://') ? params.audioUrl : null;
+  const safeARollAudioUrl =
+    params.aRollAudioUrl && params.aRollAudioUrl.startsWith('https://')
+      ? params.aRollAudioUrl
+      : null;
   try {
     await db
       .prepare(
         `UPDATE affiliate_execution_runs
          SET voiceover_r2_key = COALESCE(?, voiceover_r2_key),
              voiceover_audio_url = COALESCE(?, voiceover_audio_url),
+             aroll_voiceover_r2_key = COALESCE(?, aroll_voiceover_r2_key),
+             aroll_voiceover_audio_url = COALESCE(?, aroll_voiceover_audio_url),
+             broll_r2_key = COALESCE(?, broll_r2_key),
              render_mode = COALESCE(?, render_mode),
              updated_at = unixepoch()
          WHERE id = ? AND tenant_id = ?`,
       )
-      .bind(params.r2Key, safeAudioUrl, params.renderMode, params.runId, params.tenantId)
+      .bind(
+        params.r2Key,
+        safeAudioUrl,
+        params.aRollR2Key ?? null,
+        safeARollAudioUrl,
+        params.brollR2Key ?? null,
+        params.renderMode,
+        params.runId,
+        params.tenantId,
+      )
       .run();
   } catch (err) {
-    logger.warn('nicheVideoDispatcher: failed to persist voiceover/render_mode columns', {
-      runId: params.runId,
-      error: err instanceof Error ? err.message : String(err),
-    });
+    try {
+      await db
+        .prepare(
+          `UPDATE affiliate_execution_runs
+           SET voiceover_r2_key = COALESCE(?, voiceover_r2_key),
+               voiceover_audio_url = COALESCE(?, voiceover_audio_url),
+               render_mode = COALESCE(?, render_mode),
+               updated_at = unixepoch()
+           WHERE id = ? AND tenant_id = ?`,
+        )
+        .bind(params.r2Key, safeAudioUrl, params.renderMode, params.runId, params.tenantId)
+        .run();
+    } catch {
+      logger.warn('nicheVideoDispatcher: failed to persist voiceover/render_mode columns', {
+        runId: params.runId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
   }
 }
 
@@ -857,18 +948,16 @@ export const nicheVideoDispatcher = inngest.createFunction(
       return buildMissingPersonaVoiceResponse(persona.displayName, plan, script);
     }
 
-    const voiceover = await step.run('generate-voiceover', async () =>
-      generateVoiceoverWithR2Upload({
-        planId: plan.planId,
-        userId: data.userId,
-        tenantId,
-        runId: run.id,
-        narrationText: script.fullNarration,
-        locale: data.locale ?? 'en',
-        niche: data.niche,
+    const resolvedRenderMode: SaasRenderMode | null = tierScopedData.renderMode ?? data.renderMode ?? null;
+    const voiceoverBundle = await step.run('generate-voiceover', async () =>
+      generateCampaignVoiceoverTracks({
+        planId: plan.planId, userId: data.userId, tenantId, runId: run.id,
+        fullNarration: script.fullNarration, locale: data.locale ?? 'en', niche: data.niche,
+        renderMode: resolvedRenderMode,
         ...(persona?.elevenlabsVoiceId ? { voiceId: persona.elevenlabsVoiceId } : {}),
       }),
     );
+    const voiceover = voiceoverBundle.primary;
 
     if (!voiceover.success || voiceover.provider === 'mock') {
       const uncertainTts = voiceover.outcomeUncertain === true;
@@ -887,8 +976,9 @@ export const nicheVideoDispatcher = inngest.createFunction(
 
     await step.run('persist-voiceover-and-render-mode', async () =>
       persistVoiceoverAndRenderModeOnRun({
-        tenantId, runId: run.id, r2Key: voiceover.r2Key ?? null,
-        audioUrl: voiceover.audioUrl, renderMode: tierScopedData.renderMode ?? data.renderMode ?? null,
+        tenantId, runId: run.id, r2Key: voiceover.r2Key ?? null, audioUrl: voiceover.audioUrl,
+        aRollR2Key: voiceoverBundle.aRoll?.r2Key ?? null, aRollAudioUrl: voiceoverBundle.aRoll?.audioUrl,
+        brollR2Key: data.brollScreenR2Key ?? null, renderMode: resolvedRenderMode,
       }),
     );
 

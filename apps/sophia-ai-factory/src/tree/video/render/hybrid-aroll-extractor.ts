@@ -16,6 +16,7 @@ const ESTIMATED_WPM = 150;
 
 export interface HybridARollExtraction {
   readonly aRollScript: string;
+  readonly bRollScript: string;
   readonly hookSegment: string;
   readonly ctaSegment: string;
   readonly originalWordCount: number;
@@ -55,6 +56,7 @@ export function extractHybridARollScript(fullScript: string): HybridARollExtract
   if (originalWordCount === 0) {
     return {
       aRollScript: '',
+      bRollScript: '',
       hookSegment: '',
       ctaSegment: '',
       originalWordCount: 0,
@@ -68,6 +70,7 @@ export function extractHybridARollScript(fullScript: string): HybridARollExtract
     const durationSec = Math.max(1, Math.round((originalWordCount / ESTIMATED_WPM) * 60));
     return {
       aRollScript: trimmed,
+      bRollScript: '',
       hookSegment: trimmed,
       ctaSegment: '',
       originalWordCount,
@@ -92,6 +95,7 @@ export function extractHybridARollScript(fullScript: string): HybridARollExtract
       : '';
 
   const aRollScript = ctaSegment ? `${hookSegment} ${ctaSegment}` : hookSegment;
+  const bRollScript = sentences.length > 1 ? sentences.slice(1).join(' ') : '';
   const aRollWordCount = splitWords(aRollScript).length;
   const estimatedARollDurationSec = Math.max(1, Math.round((aRollWordCount / ESTIMATED_WPM) * 60));
   const creditSavingsRatio =
@@ -101,6 +105,7 @@ export function extractHybridARollScript(fullScript: string): HybridARollExtract
 
   return {
     aRollScript,
+    bRollScript,
     hookSegment,
     ctaSegment,
     originalWordCount,

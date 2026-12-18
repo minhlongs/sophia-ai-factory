@@ -392,6 +392,7 @@ function buildNicheDispatchEventData(params: {
     privacyStatus: input.privacyStatus,
     ...(input.personaId ? { personaId: input.personaId } : {}),
     ...(input.aspectRatio ? { aspectRatio: input.aspectRatio } : {}),
+    ...(input.brollScreenR2Key !== undefined ? { brollScreenR2Key: input.brollScreenR2Key } : {}),
   };
 }
 

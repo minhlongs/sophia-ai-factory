@@ -81,6 +81,8 @@ export interface NicheVideoDispatchData {
   lockedWinningHook?: string | null;
   /** Compact SaaS Proof Card extracted during Phase 1 for deterministic Phase 2 synthesis. */
   proofCard?: ScriptProofCard | null;
+  /** Optional R2 key or safe https:// URL for pre-recorded SaaS B-Roll screen capture. */
+  brollScreenR2Key?: string | null;
 }
 
 export function buildApprovalPayload(
@@ -133,6 +135,7 @@ function buildDispatchContextFromData(data: NicheVideoDispatchData): ApprovalDis
     ...(data.channelIntent ? { channelIntent: data.channelIntent } : {}),
     ...(data.lockedWinningHook !== undefined ? { lockedWinningHook: data.lockedWinningHook } : {}),
     ...(data.proofCard !== undefined ? { proofCard: data.proofCard } : {}),
+    ...(data.brollScreenR2Key !== undefined ? { brollScreenR2Key: data.brollScreenR2Key } : {}),
   };
 }
 
