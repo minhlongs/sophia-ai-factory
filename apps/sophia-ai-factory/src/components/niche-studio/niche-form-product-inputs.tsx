@@ -144,7 +144,7 @@ export function NicheFormProductInputs({
             id="niche-estimated-commission-usd"
             type="number"
             min={0.01}
-            step={0.5}
+            step="0.01"
             placeholder={t('estimatedCommissionUsdPlaceholder')}
             aria-label={t('estimatedCommissionUsd')}
             value={values.estimatedCommissionUsd ?? ''}

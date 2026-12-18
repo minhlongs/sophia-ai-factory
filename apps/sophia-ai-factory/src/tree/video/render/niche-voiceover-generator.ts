@@ -57,10 +57,31 @@ export interface NicheVoiceoverDeps {
   uploadToR2?: (data: ArrayBuffer, mime: string, key: string) => Promise<string>;
 }
 
+const ELEVENLABS_VOICE_ID_PATTERN = /^[A-Za-z0-9]{15,32}$/;
+
 const VOICE_PRESETS = {
-  en: '21m00Tcm4TlvDq8ikWAM', // Rachel - energetic, authoritative
-  vi: 'ThT5KcBeYPX3keUQqHPh', // Dorothy / Vietnamese adapted neutral
-};
+  en: {
+    female: '21m00Tcm4TlvDq8ikWAM', // Rachel - energetic, authoritative
+    male: 'pNInz6obpgDQGcFmaJgB', // Adam - authoritative narration
+  },
+  vi: {
+    female: 'EXAVITQu4vr4xnSDxMaL', // Sarah - multilingual female
+    male: 'pNInz6obpgDQGcFmaJgB', // Adam - multilingual male
+  },
+} as const;
+
+function resolveElevenLabsVoiceId(params: {
+  explicitVoiceId?: string;
+  locale: 'en' | 'vi';
+  gender?: string;
+}): string {
+  const trimmed = params.explicitVoiceId?.trim();
+  if (trimmed && ELEVENLABS_VOICE_ID_PATTERN.test(trimmed)) {
+    return trimmed;
+  }
+  const localePresets = VOICE_PRESETS[params.locale] ?? VOICE_PRESETS.en;
+  return params.gender === 'male' ? localePresets.male : localePresets.female;
+}
 
 type VoiceKeyResolution =
   | { status: 'FOUND'; key: string }
@@ -147,7 +168,11 @@ export async function generateNicheCampaignVoiceover(
   const persona = niche
     ? resolveVideoPersona({ niche, mabPreferredGender: mabPreferredGender ?? undefined })
     : null;
-  const selectedVoice = voiceId || persona?.voiceProfile.id || VOICE_PRESETS[locale] || VOICE_PRESETS.en;
+  const selectedVoice = resolveElevenLabsVoiceId({
+    explicitVoiceId: voiceId,
+    locale,
+    gender: persona?.gender,
+  });
 
   const voiceKey = await resolveTenantVoiceByokKey(userId, tenantId, deps);
   if (voiceKey.status !== 'FOUND') {
