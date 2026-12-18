@@ -94,4 +94,47 @@ describe('SocialRelayByokCard', () => {
 
     expect((await screen.findByRole('alert')).textContent).toContain('Storage unavailable');
   });
+
+  it('supports postiz and custom_webhook with HTTPS webhookUrl validation', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ configured: false }), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            configured: true,
+            provider: 'custom_webhook',
+            maskedKey: 'whs...9999',
+            webhookUrl: 'https://n8n.example.com/webhook/sophia',
+          }),
+          { status: 200 },
+        ),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<SocialRelayByokCard />);
+
+    fireEvent.change(screen.getByLabelText(/Relay Provider/i), { target: { value: 'custom_webhook' } });
+    fireEvent.change(screen.getByLabelText(/Social Relay API Key/i), {
+      target: { value: 'whsec_secret_123456' },
+    });
+    // Missing webhook URL fails inline without POST
+    fireEvent.click(screen.getByRole('button', { name: /Save Relay Key/i }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/HTTPS Webhook URL/i);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(screen.getByLabelText(/Webhook URL/i), {
+      target: { value: 'https://n8n.example.com/webhook/sophia' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Save Relay Key/i }));
+
+    expect((await screen.findByTestId('social-relay-connected-badge')).textContent).toContain('whs...9999');
+    const postBody = JSON.parse(String((fetchMock.mock.calls[1]?.[1] as RequestInit).body));
+    expect(postBody).toEqual({
+      provider: 'custom_webhook',
+      apiKey: 'whsec_secret_123456',
+      webhookUrl: 'https://n8n.example.com/webhook/sophia',
+      signingSecret: 'whsec_secret_123456',
+    });
+  });
 });

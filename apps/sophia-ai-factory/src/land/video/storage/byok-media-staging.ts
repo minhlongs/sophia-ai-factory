@@ -12,6 +12,9 @@
 
 import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
 import { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
+import { getD1 } from '@/seed/db/client';
+import { getOrDefault } from '@/seed/tenant-settings/registry';
+import { DEFAULT_STORAGE } from '@/seed/tenant-settings/defaults';
 import {
   parseByokS3StorageConfig,
   uploadBytesToByokS3,
@@ -57,6 +60,45 @@ export function isOperatorR2FallbackEnabled(): boolean {
   return process.env.SOPHIA_ALLOW_OPERATOR_R2_FALLBACK === 'true';
 }
 
+async function resolveTenantStorageR2Config(
+  cleanUser: string,
+): Promise<ByokS3StorageConfig | null> {
+  try {
+    const db = await getD1();
+    if (!db) return null;
+    const storage = await getOrDefault(db, cleanUser, 'storage', DEFAULT_STORAGE);
+    if (!storage.useTenantStorage) return null;
+    const {
+      r2Endpoint,
+      r2BucketName,
+      r2AccessKeyId,
+      r2SecretAccessKey,
+      r2PublicBaseUrl,
+    } = storage;
+    if (
+      !r2Endpoint ||
+      !r2BucketName ||
+      !r2AccessKeyId ||
+      !r2SecretAccessKey ||
+      !r2PublicBaseUrl
+    ) {
+      return null;
+    }
+    return parseByokS3StorageConfig(
+      JSON.stringify({
+        endpoint: r2Endpoint,
+        region: 'auto',
+        bucket: r2BucketName,
+        accessKeyId: r2AccessKeyId,
+        secretAccessKey: r2SecretAccessKey,
+        publicBaseUrl: r2PublicBaseUrl,
+      }),
+    );
+  } catch {
+    return null;
+  }
+}
+
 async function resolveCustomerS3Config(
   userId: string | null | undefined,
   tenantId: string,
@@ -65,11 +107,14 @@ async function resolveCustomerS3Config(
   if (!cleanUser) return null;
   try {
     const lookup = await lookupUserApiKey(cleanUser, 's3_storage', tenantId);
-    if (lookup.status !== 'FOUND') return null;
-    return parseByokS3StorageConfig(lookup.key);
+    if (lookup.status === 'FOUND') {
+      const parsed = parseByokS3StorageConfig(lookup.key);
+      if (parsed) return parsed;
+    }
   } catch {
-    return null;
+    // Fall through to tenant storage settings lookup
   }
+  return resolveTenantStorageR2Config(cleanUser);
 }
 
 async function resolveCustomerFalKey(

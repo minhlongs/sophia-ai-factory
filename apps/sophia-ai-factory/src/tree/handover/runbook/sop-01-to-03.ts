@@ -36,12 +36,14 @@ curl -s ${getDefaultPublicOrigin()}/api/version | jq
 curl -s ${getDefaultPublicOrigin()}/api/health | jq
 \`\`\`
 
-## Step 2: Connect the 4-Key BYOK Stack (4 min)
+## Step 2: Connect the 4-Key BYOK Stack (4 min — $0 Extra Storage Setup)
 Navigate to \`/dashboard/settings\` and save all 4 required production keys (AES-256-GCM encrypted, 0% Sophia markup):
 - **OpenRouter**: LLM scripting & Miếu Toán unit-economics analysis.
 - **ElevenLabs** + valid \`voice_id\`: Natural multilingual voiceover.
 - **HeyGen** + valid \`avatar_id\`: Talking KOL avatar segment.
-- **fal.ai**: Flux Schnell B-Roll & \`fal-ai/ffmpeg-api/compose\` keyframe assembly.
+- **fal.ai**: Flux Schnell B-Roll, \`fal-ai/ffmpeg-api/compose\`, and automatic **7-day \`v3.fal.media\` Cloud-to-Cloud CDN staging** via your own \`FAL_KEY\`.
+
+> **Pure-Data Zero-COGS Rule:** On Day 1 you need **only these 4 AI keys**. Sophia stores only pure text/JSON data (~3 KB/run in D1) and retains **0 bytes of MP4** on Sophia servers. Generated MP4 links on \`v3.fal.media\` / HeyGen stay live for ~7 days — auto-publish immediately after CEO Approval or click **Direct Download MP4** within 7 days, or optionally connect your own **Free 10 GB Cloudflare R2 (BYOS)** at \`/dashboard/settings/storage\` for permanent raw MP4 archiving.
 
 ## Step 3: Publish Your KOL Persona & GEO Hub (3 min)
 Open \`/dashboard/personas\`, lock your niche (\`saas_global\` or \`crypto_global\`), pin up to 3 recurring SaaS Anchor Stack tools, and publish your public hub at \`/c/[slug]\` (+ \`/c/[slug]/md\` for AI Search).
@@ -68,12 +70,14 @@ curl -s ${getDefaultPublicOrigin()}/api/version | jq
 curl -s ${getDefaultPublicOrigin()}/api/health | jq
 \`\`\`
 
-## Bước 2: Kết Nối Bộ 4 Khóa BYOK (4 phút)
+## Bước 2: Kết Nối Bộ 4 Khóa BYOK (4 phút — $0 Thiết Lập Lưu Trữ)
 Vào \`/dashboard/settings\` và lưu đủ 4 khóa sản xuất (mã hóa AES-256-GCM, 0% phí trung gian):
 - **OpenRouter**: Viết kịch bản LLM & tính toán hoàn vốn Miếu Toán.
 - **ElevenLabs** + \`voice_id\` hợp lệ: Tổng hợp giọng đọc tự nhiên.
 - **HeyGen** + \`avatar_id\` hợp lệ: Dựng MC KOL ảo nói chuyện.
-- **fal.ai**: Sinh B-Roll Flux Schnell & ghép đa lớp \`fal-ai/ffmpeg-api/compose\`.
+- **fal.ai**: Sinh B-Roll Flux Schnell, ghép \`fal-ai/ffmpeg-api/compose\` và tự động cung cấp **staging CDN \`v3.fal.media\` miễn phí 7 ngày** qua chính \`FAL_KEY\` của bạn.
+
+> **Nguyên Tắc Pure-Data Zero-COGS:** Ngày đầu bạn chỉ cần **4 khóa AI trên**. Sophia chỉ lưu dữ liệu văn bản/JSON thuần (~3 KB/chiến dịch trong D1) và giữ **0 byte MP4** trên máy chủ Sophia. Link MP4 trên \`v3.fal.media\` / HeyGen hoạt động ~7 ngày — hãy tự động đăng ngay sau khi duyệt CEO hoặc bấm **Tải MP4 trực tiếp** trong 7 ngày, hoặc gắn thêm **Cloudflare R2 miễn phí 10 GB (BYOS)** tại \`/dashboard/settings/storage\` nếu muốn lưu trữ MP4 gốc vĩnh viễn.
 
 ## Bước 3: Tạo KOL Persona & Xuất Bản GEO Hub (3 phút)
 Mở \`/dashboard/personas\`, khóa ngách (\`saas_global\` hoặc \`crypto_global\`), ghim tối đa 3 công cụ SaaS hoa hồng định kỳ vào Anchor Stack và xuất bản \`/c/[slug]\` cùng \`/c/[slug]/md\` cho AI Search trích dẫn.

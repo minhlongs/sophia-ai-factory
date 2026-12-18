@@ -98,6 +98,11 @@ SELECT * FROM nowpayments_webhook_logs WHERE payment_id = '<PAYMENT_ID>';
 7. **Node 7 — Quân Tranh (Frictionless YouTube Shorts Auto-Publish):** Publishes approved MP4s with pinned \`/api/track/[id]?cid=...\` Sub-ID attribution links and staggered timing.
 8. **Node 8 — Cửu Biến (21-Day SaaS Trial Baking & Stop-Loss / Scale-Winner):** Holds SaaS recurring campaigns for a **21-day trial-baking window** before triggering automated **Stop-Loss** (pause losers) or **Scale-Winner** (clone winning hooks into the 80% Chính pool).
 
+## Pure-Data Cloud-to-Cloud Execution, Push Webhooks & Zero-Bandwidth Publishing
+- **Cloud-to-Cloud URL Pass-Through (0 Bytes on Sophia R2):** Node 4 stages audio via your \`FAL_KEY\` (\`v3.fal.media\`) or your BYOS R2 bucket (\`/dashboard/settings/storage\`) and passes signed HTTPS URLs directly between ElevenLabs, HeyGen, and \`fal-ai/ffmpeg-api/compose\`. Zero MP4 bytes are written to Sophia's cloud.
+- **HMAC Push Render Webhooks:** Long renders notify Sophia via signed push callbacks (\`/api/webhooks/heygen\` and provider render callbacks \`/api/webhooks/render/fal\`, \`/api/webhooks/render/heygen\`) instead of burning Worker CPU on polling loops.
+- **Zero-Bandwidth 2 KB Social Relay Publishing:** Node 7 dispatches a ~2 KB JSON URL-reference instruction to your BYOK Social Relay (\`Upload-Post\`, \`Late\`, \`Postiz\`, or \`Custom Webhook\` signed with \`X-Sophia-Signature\`) or your personal \`youtube_oauth\` app (10,000 free daily quota units).
+
 ## Stuck Render Watchdog
 Any render job stalled in \`rendering\` for >15 minutes is automatically marked \`failed\` by the watchdog cron with a clear error code and full MCU refund.
 `,
@@ -112,6 +117,11 @@ Any render job stalled in \`rendering\` for >15 minutes is automatically marked 
 6. **Node 6 — Hư Thực (Hook Vault 80/20 Chính/Kỳ):** Phân bổ **80% Chính (nhân bản hook đã thắng)** và **20% Kỳ (thử nghiệm góc nhìn mới)** để tăng CTR bền vững.
 7. **Node 7 — Quân Tranh (Tự Động Đăng YouTube Shorts):** Xuất bản video đã duyệt kèm link Sub-ID \`/api/track/[id]?cid=...\` và giãn cách khung giờ chống spam.
 8. **Node 8 — Cửu Biến (21 Ngày Trial Baking & Stop-Loss / Scale-Winner):** Bảo toàn chiến dịch SaaS đủ **21 ngày chuyển đổi dùng thử** trước khi tự động **Cắt lỗ (Stop-Loss)** hoặc **Nhân bản kèo thắng (Scale-Winner)** vào kho 80% Chính.
+
+## Thực Thi Pure-Data Cloud-to-Cloud, Push Webhook & Phân Phối Không Tốn Băng Thông
+- **Truyền URL Cloud-to-Cloud (0 Byte Trên R2 Của Sophia):** Node 4 đưa âm thanh qua \`FAL_KEY\` (\`v3.fal.media\`) hoặc kho BYOS R2 riêng (\`/dashboard/settings/storage\`) và truyền trực tiếp URL HTTPS giữa ElevenLabs, HeyGen và \`fal-ai/ffmpeg-api/compose\`. Không ghi bất kỳ byte MP4 nào lên máy chủ Sophia.
+- **Push Render Webhook Ký HMAC:** Tác vụ dựng video báo kết quả về qua \`/api/webhooks/heygen\` và push callback theo nhà cung cấp (\`/api/webhooks/render/fal\`, \`/api/webhooks/render/heygen\`) thay vì polling tốn tài nguyên.
+- **Phân Phối Social Relay Chỉ 2 KB JSON:** Node 7 gửi lệnh JSON ~2 KB chứa link MP4 CDN tới Social Relay BYOK của bạn (\`Upload-Post\`, \`Late\`, \`Postiz\`, hoặc \`Custom Webhook\` ký \`X-Sophia-Signature\`) hoặc Google YouTube OAuth App riêng (10.000 quota miễn phí/ngày).
 
 ## Cơ Chế Tự Hồi Phục Tác Vụ Treo
 Mọi tác vụ dựng video treo quá 15 phút được cron watchdog tự động chuyển sang \`failed\`, báo rõ mã lỗi và hoàn lại toàn bộ MCU.

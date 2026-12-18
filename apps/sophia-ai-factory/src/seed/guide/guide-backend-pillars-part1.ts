@@ -25,9 +25,9 @@ export const GUIDE_BACKEND_PILLARS_PART1: readonly BackendPillar[] = [
       en: 'Customers enter their own API keys via Setup Wizard once. The platform never stores plaintext keys or marks up token prices via intermediate credits.',
     },
     capabilities: [
-      { vi: 'Bộ 4 khóa BYOK sản xuất bắt buộc: OpenRouter, ElevenLabs (voice_id), HeyGen (avatar_id), fal.ai (+ tùy chọn D-ID, Replicate, NOWPayments)', en: '4 required production BYOK keys: OpenRouter, ElevenLabs (voice_id), HeyGen (avatar_id), fal.ai (+ optional D-ID, Replicate, NOWPayments)' },
-      { vi: 'Circuit Breaker tự động ngắt khi provider báo AUTH_FAILURE hoặc RATE_LIMIT', en: 'Circuit Breaker automatically trips on AUTH_FAILURE or RATE_LIMIT' },
-      { vi: 'Mã hóa AES-256-GCM cấp trường trên Cloudflare D1 với cơ chế cô lập Tenant tuyệt đối', en: 'Field-level AES-256-GCM encryption on Cloudflare D1 with strict tenant isolation' },
+      { vi: 'Bộ 4 khóa BYOK sản xuất bắt buộc: OpenRouter, ElevenLabs (voice_id), HeyGen (avatar_id), fal.ai (+ tùy chọn BYOS R2 10 GB miễn phí, Social Relay, YouTube OAuth riêng)', en: '4 required production BYOK keys: OpenRouter, ElevenLabs (voice_id), HeyGen (avatar_id), fal.ai (+ optional free 10 GB BYOS R2, Social Relay, personal YouTube OAuth)' },
+      { vi: 'Kiến trúc Pure-Data Control Plane: Sophia chỉ lưu dữ liệu văn bản/JSON (~3 KB/run trên D1), không tích trữ hay đội giá lưu trữ MP3/MP4', en: 'Pure-Data Control Plane: Sophia stores only relational text/JSON (~3 KB/run in D1), never hoarding or marking up customer MP3/MP4 files' },
+      { vi: 'Mã hóa AES-256-GCM cấp trường trên Cloudflare D1 + Circuit Breaker tự động ngắt khi provider báo AUTH_FAILURE hoặc RATE_LIMIT', en: 'Field-level AES-256-GCM encryption on Cloudflare D1 + automatic Circuit Breaker on AUTH_FAILURE or RATE_LIMIT' },
     ],
     representativeRoutes: [
       '/api/setup-wizard/save-credentials',

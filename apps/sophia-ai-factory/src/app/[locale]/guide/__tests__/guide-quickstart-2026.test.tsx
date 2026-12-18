@@ -19,7 +19,15 @@ describe('GuideQuickstart2026 (4-Key BYOK & 8-Node Sun Tzu Factory)', () => {
       const text = container.textContent ?? '';
 
       expect(screen.getByTestId('guide-quickstart-2026')).toBeDefined();
+      expect(screen.getByTestId('guide-pure-data-byok-strip')).toBeDefined();
       expect(screen.getByTestId('guide-s2s-preflight-strip')).toBeDefined();
+
+      // Pure-Data Zero-COGS BYOK lifecycle
+      expect(text).toContain('v3.fal.media');
+      expect(text).toContain('Cloudflare R2');
+      expect(text).toContain('Postiz');
+      expect(text).toContain('Custom Webhook');
+      expect(text).toMatch(/10[.,]000/);
 
       // 4-Key BYOK stack
       expect(text).toContain('OpenRouter');
@@ -49,6 +57,7 @@ describe('GuideQuickstart2026 (4-Key BYOK & 8-Node Sun Tzu Factory)', () => {
       // Routes point to real 2026 surfaces
       const links = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'));
       expect(links).toContain('/dashboard/settings');
+      expect(links).toContain('/dashboard/settings/storage');
       expect(links).toContain('/dashboard/personas');
       expect(links).toContain('/dashboard/niche-studio');
       expect(links).toContain('/dashboard/approvals');
