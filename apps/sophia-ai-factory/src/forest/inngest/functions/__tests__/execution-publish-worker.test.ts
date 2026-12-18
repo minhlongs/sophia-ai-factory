@@ -68,9 +68,11 @@ const basePayload: CampaignApprovalPayload = {
   targetAccount: 'ch_yt_1',
 };
 
+const mockStepWaitForEvent = vi.fn();
 const mockStep = {
   run: (async <T>(_name: string, fn: () => Promise<T>): Promise<T> => fn()) as StepRunFn,
   sleep: async () => {},
+  waitForEvent: mockStepWaitForEvent,
 };
 
 describe('executionPublishWorker', () => {
@@ -157,15 +159,20 @@ describe('executionPublishWorker', () => {
     expect(res.status).toBe('PUBLISHED');
     expect(res.externalPostId).toBe('yt_video_public_123');
     expect(executor).toHaveBeenCalledTimes(1);
+    const executorArgs = executor.mock.calls[0]?.[0];
+    expect(executorArgs?.skipHumanPublishApproval).toBe(true);
+    expect(executorArgs?.eventTools).toBeUndefined();
+    expect(mockStepWaitForEvent).not.toHaveBeenCalled();
 
     const jobRow = await db
-      .prepare(`SELECT video_id, channel_id, title, privacy_status, product_link FROM publishing_jobs WHERE id = ?`)
+      .prepare(`SELECT video_id, channel_id, title, caption, privacy_status, product_link FROM publishing_jobs WHERE id = ?`)
       .bind(`pub_${runId}`)
       .first<Record<string, unknown>>();
     expect(jobRow?.video_id).toBe(`art_${runId}`);
     expect(jobRow?.channel_id).toBe('ch_yt_1');
-    expect(typeof jobRow?.title).toBe('string');
-    expect((jobRow?.title as string).length).toBeGreaterThan(0);
+    expect(jobRow?.title).toBe('Honest Acme SaaS Review');
+    expect(String(jobRow?.title)).not.toContain('[Alt]');
+    expect(String(jobRow?.caption)).toContain('https://sophia.ai/r/acme');
     expect(jobRow?.privacy_status).toBe('public');
     expect(jobRow?.product_link).toBe('https://sophia.ai/r/acme');
 
