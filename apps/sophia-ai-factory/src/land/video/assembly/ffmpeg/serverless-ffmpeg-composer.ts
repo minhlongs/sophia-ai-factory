@@ -141,42 +141,31 @@ export interface FalSingleTrackComposePayload {
   watermark?: string;
 }
 
-export interface FalHybridTrackEntry {
-  id: 'aroll_hook' | 'broll_screen' | 'voiceover' | 'bg_music' | 'subtitles';
-  type: 'video' | 'audio' | 'subtitle';
+export interface FalComposeKeyframe {
   url: string;
-  start_sec?: number;
+  timestamp: number;
+  duration: number;
+}
+
+export interface FalHybridTrackEntry {
+  id: 'hybrid_video' | 'voiceover' | 'bg_music' | 'broll_slideshow';
+  type: 'video' | 'audio' | 'image';
+  keyframes: FalComposeKeyframe[];
 }
 
 export interface FalHybridComposePayload {
-  mode: 'hybrid_20_80';
   tracks: FalHybridTrackEntry[];
-  pip_overlay?: {
-    position: 'bottom-right' | 'bottom-left';
-    scale: number;
-  };
-  zoom_keyframes?: Array<{
-    time_sec: number;
-    x: number;
-    y: number;
-    scale: number;
-  }>;
-  watermark?: string;
 }
 
 export type FalComposePayload = FalSingleTrackComposePayload | FalHybridComposePayload;
 
-function clampUnit(value: number): number {
-  if (!Number.isFinite(value)) return 0.5;
-  return Math.min(Math.max(value, 0), 1);
-}
+const DEFAULT_AROLL_DURATION_MS = 12_000;
+const DEFAULT_BROLL_DURATION_MS = 48_000;
 
-function resolveStartSec(arollDurationSec?: number): number | undefined {
-  return typeof arollDurationSec === 'number' &&
-    Number.isFinite(arollDurationSec) &&
-    arollDurationSec > 0
-    ? arollDurationSec
-    : undefined;
+function resolveDurationMs(durationSec: number | undefined, fallbackMs: number): number {
+  return typeof durationSec === 'number' && Number.isFinite(durationSec) && durationSec > 0
+    ? Math.round(durationSec * 1000)
+    : fallbackMs;
 }
 
 function buildHybridComposePayloadFromResolved(params: {
@@ -184,44 +173,43 @@ function buildHybridComposePayloadFromResolved(params: {
   brollScreenUrl: string;
   voiceoverUrl?: string;
   bgMusicUrl?: string;
-  subtitlesUrl?: string;
   hybridTracks: NonNullable<ComposeInput['hybridTracks']>;
-  watermark?: string;
 }): FalHybridComposePayload {
-  const startSec = resolveStartSec(params.hybridTracks.arollDurationSec);
-  const startSecProp = startSec !== undefined ? { start_sec: startSec } : {};
+  const arollDurationMs = resolveDurationMs(
+    params.hybridTracks.arollDurationSec,
+    DEFAULT_AROLL_DURATION_MS,
+  );
+  const brollDurationMs = DEFAULT_BROLL_DURATION_MS;
+  const totalDurationMs = arollDurationMs + brollDurationMs;
 
   const tracks: FalHybridTrackEntry[] = [
-    { id: 'aroll_hook', type: 'video', url: params.arollHookUrl },
-    { id: 'broll_screen', type: 'video', url: params.brollScreenUrl, ...startSecProp },
+    {
+      id: 'hybrid_video',
+      type: 'video',
+      keyframes: [
+        { url: params.arollHookUrl, timestamp: 0, duration: arollDurationMs },
+        { url: params.brollScreenUrl, timestamp: arollDurationMs, duration: brollDurationMs },
+      ],
+    },
   ];
   if (params.voiceoverUrl) {
-    tracks.push({ id: 'voiceover', type: 'audio', url: params.voiceoverUrl, ...startSecProp });
+    tracks.push({
+      id: 'voiceover',
+      type: 'audio',
+      keyframes: [
+        { url: params.voiceoverUrl, timestamp: arollDurationMs, duration: brollDurationMs },
+      ],
+    });
   }
   if (params.bgMusicUrl) {
-    tracks.push({ id: 'bg_music', type: 'audio', url: params.bgMusicUrl });
-  }
-  if (params.subtitlesUrl) {
-    tracks.push({ id: 'subtitles', type: 'subtitle', url: params.subtitlesUrl });
+    tracks.push({
+      id: 'bg_music',
+      type: 'audio',
+      keyframes: [{ url: params.bgMusicUrl, timestamp: 0, duration: totalDurationMs }],
+    });
   }
 
-  return {
-    mode: 'hybrid_20_80',
-    tracks,
-    pip_overlay: params.hybridTracks.pipOverlay
-      ? {
-          position: params.hybridTracks.pipOverlay.position,
-          scale: Math.min(Math.max(params.hybridTracks.pipOverlay.scale, 0.1), 0.5),
-        }
-      : undefined,
-    zoom_keyframes: params.hybridTracks.zoomKeyframes?.map((kf) => ({
-      time_sec: Math.max(0, Number.isFinite(kf.timeSec) ? kf.timeSec : 0),
-      x: clampUnit(kf.x),
-      y: clampUnit(kf.y),
-      scale: Math.min(Math.max(Number.isFinite(kf.scale) ? kf.scale : 1, 1), 2.5),
-    })),
-    watermark: params.watermark,
-  };
+  return { tracks };
 }
 
 /**
@@ -252,11 +240,7 @@ export function buildFalComposePayload(
     bgMusicUrl: hybridTracks.bgMusicR2Key
       ? resolvePublicMediaUrl(hybridTracks.bgMusicR2Key, publicBaseUrl)
       : undefined,
-    subtitlesUrl: hybridTracks.subtitlesR2Key
-      ? resolvePublicMediaUrl(hybridTracks.subtitlesR2Key, publicBaseUrl)
-      : undefined,
     hybridTracks,
-    watermark: input.watermark?.text,
   });
 }
 
@@ -308,7 +292,7 @@ export async function buildFalComposePayloadAsync(
     };
   }
 
-  const [arollHookUrl, brollScreenUrl, voiceoverUrl, bgMusicUrl, subtitlesUrl] = await Promise.all([
+  const [arollHookUrl, brollScreenUrl, voiceoverUrl, bgMusicUrl] = await Promise.all([
     resolveMediaUrlForCompose(hybridTracks.arollHookR2Key, tenantId, publicBaseUrl),
     resolveMediaUrlForCompose(hybridTracks.brollScreenR2Key, tenantId, publicBaseUrl),
     input.audioR2Key
@@ -317,9 +301,6 @@ export async function buildFalComposePayloadAsync(
     hybridTracks.bgMusicR2Key
       ? resolveMediaUrlForCompose(hybridTracks.bgMusicR2Key, tenantId, publicBaseUrl)
       : Promise.resolve(undefined),
-    hybridTracks.subtitlesR2Key
-      ? resolveMediaUrlForCompose(hybridTracks.subtitlesR2Key, tenantId, publicBaseUrl)
-      : Promise.resolve(undefined),
   ]);
 
   return buildHybridComposePayloadFromResolved({
@@ -327,9 +308,7 @@ export async function buildFalComposePayloadAsync(
     brollScreenUrl,
     voiceoverUrl,
     bgMusicUrl,
-    subtitlesUrl,
     hybridTracks,
-    watermark: input.watermark?.text,
   });
 }
 
@@ -441,21 +420,18 @@ export async function submitFalSlideshowBrollJob(
     Number.isFinite(requestedDuration) && requestedDuration > 0
       ? Math.min(Math.max(requestedDuration, 3), 120)
       : DEFAULT_SLIDESHOW_DURATION_SEC;
-  const perImageSec = Number((totalDurationSec / safeUrls.length).toFixed(2));
+  const totalDurationMs = Math.round(totalDurationSec * 1000);
+  const perImageMs = Math.round(totalDurationMs / safeUrls.length);
 
-  const payload = {
-    mode: 'broll_slideshow' as const,
-    tenant_id: params.tenantId.trim(),
-    aspect_ratio: '9:16' as const,
-    duration_sec: totalDurationSec,
+  const payload: FalHybridComposePayload = {
     tracks: [
       {
-        id: 'broll_slideshow' as const,
-        type: 'video' as const,
+        id: 'broll_slideshow',
+        type: 'image',
         keyframes: safeUrls.map((url, idx) => ({
           url,
-          timestamp: Number((idx * perImageSec).toFixed(2)),
-          duration: perImageSec,
+          timestamp: idx * perImageMs,
+          duration: perImageMs,
         })),
       },
     ],

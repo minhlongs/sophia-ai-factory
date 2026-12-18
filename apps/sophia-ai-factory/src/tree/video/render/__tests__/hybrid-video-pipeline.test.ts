@@ -317,39 +317,50 @@ describe('Hybrid 20/80 SaaS UI Video Pipeline', () => {
         'https://cdn.sophia.example.com',
       );
 
-      expect('mode' in payload).toBe(true);
-      if ('mode' in payload) {
-        expect(payload.mode).toBe('hybrid_20_80');
-        expect(payload.tracks).toEqual([
-          {
-            id: 'aroll_hook',
-            type: 'video',
-            url: 'https://cdn.sophia.example.com/video-jobs/job-hybrid-1/aroll-hook.mp4',
-          },
-          {
-            id: 'broll_screen',
-            type: 'video',
-            url: 'https://cdn.sophia.example.com/video-jobs/job-hybrid-1/broll-ui.mp4',
-          },
-          {
-            id: 'voiceover',
-            type: 'audio',
-            url: 'https://cdn.sophia.example.com/video-jobs/job-hybrid-1/voice.mp3',
-          },
-          {
-            id: 'bg_music',
-            type: 'audio',
-            url: 'https://cdn.sophia.example.com/video-jobs/job-hybrid-1/bgm.mp3',
-          },
-          {
-            id: 'subtitles',
-            type: 'subtitle',
-            url: 'https://cdn.sophia.example.com/video-jobs/job-hybrid-1/captions.srt',
-          },
-        ]);
-        expect(payload.pip_overlay).toEqual({ position: 'bottom-right', scale: 0.28 });
-        expect(payload.zoom_keyframes).toEqual([{ time_sec: 4.5, x: 0.75, y: 0.3, scale: 1.8 }]);
-        expect(payload.watermark).toBe('Sophia');
+      expect('tracks' in payload).toBe(true);
+      if ('tracks' in payload) {
+        expect(payload).toEqual({
+          tracks: [
+            {
+              id: 'hybrid_video',
+              type: 'video',
+              keyframes: [
+                {
+                  url: 'https://cdn.sophia.example.com/video-jobs/job-hybrid-1/aroll-hook.mp4',
+                  timestamp: 0,
+                  duration: 12000,
+                },
+                {
+                  url: 'https://cdn.sophia.example.com/video-jobs/job-hybrid-1/broll-ui.mp4',
+                  timestamp: 12000,
+                  duration: 48000,
+                },
+              ],
+            },
+            {
+              id: 'voiceover',
+              type: 'audio',
+              keyframes: [
+                {
+                  url: 'https://cdn.sophia.example.com/video-jobs/job-hybrid-1/voice.mp3',
+                  timestamp: 12000,
+                  duration: 48000,
+                },
+              ],
+            },
+            {
+              id: 'bg_music',
+              type: 'audio',
+              keyframes: [
+                {
+                  url: 'https://cdn.sophia.example.com/video-jobs/job-hybrid-1/bgm.mp3',
+                  timestamp: 0,
+                  duration: 60000,
+                },
+              ],
+            },
+          ],
+        });
       }
     });
 
