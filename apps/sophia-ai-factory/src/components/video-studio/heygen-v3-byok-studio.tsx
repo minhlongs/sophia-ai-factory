@@ -25,7 +25,6 @@ import {
 import { useHeygenAvatars, useHeygenStatusPolling } from './heygen-v3-byok-hooks';
 import { HeygenStudioFormFields } from './heygen-v3-byok-form-fields';
 import { HeygenStudioStatusPanels } from './heygen-v3-byok-panels';
-import { WorkspaceVideoHistoryPanel } from '@/components/video/workspace-video-history-panel';
 
 export interface HeygenV3ByokStudioProps {
   locale: StudioLocale;
@@ -181,11 +180,6 @@ export function HeygenV3ByokStudio({ locale, userTier }: HeygenV3ByokStudioProps
           errorMessage={errorMessage}
           needsByokSetup={needsByokSetup}
           onReset={handleReset}
-        />
-
-        <WorkspaceVideoHistoryPanel
-          locale={locale === 'vi' ? 'vi' : 'en'}
-          refreshKey={phase === 'completed' ? (videoId ?? 'completed') : 'initial'}
         />
       </div>
     </div>
