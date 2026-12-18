@@ -121,13 +121,31 @@ interface ResolvedHybridContext {
   arollVoiceoverAudioUrl: string | null;
 }
 
-async function resolveByokKey(userId: string): Promise<string | null> {
+async function resolveByokKey(userId: string, tenantId?: string): Promise<string | null> {
+  const cleanUserId = userId.trim();
+  if (!cleanUserId) return null;
   try {
-    const result = await getHeyGenKey({ userId, fallbackToPlatform: false });
-    return result?.key ?? null;
+    const legacy = await getHeyGenKey({ userId: cleanUserId, fallbackToPlatform: false });
+    if (legacy?.key?.trim()) {
+      return legacy.key.trim();
+    }
   } catch {
-    return null;
+    // Fall through to canonical user_api_keys BYOK store
   }
+  const owners = tenantId && tenantId.trim() && tenantId.trim() !== cleanUserId
+    ? [cleanUserId, tenantId.trim()]
+    : [cleanUserId];
+  for (const owner of owners) {
+    try {
+      const result = await lookupUserApiKey(owner, 'heygen', tenantId);
+      if (result.status === 'FOUND' && result.key.trim()) {
+        return result.key.trim();
+      }
+    } catch {
+      // Try next candidate owner
+    }
+  }
+  return null;
 }
 
 async function resolveFalByokKey(userId: string | null, tenantId: string): Promise<string | null> {
@@ -435,7 +453,12 @@ async function loadAndVerify(tenantId: string, runId: string): Promise<LoadResul
       state: run.state,
     };
   }
-  const ready = await verifyRenderReady({ db, tenantId, run, resolveApiKey: resolveByokKey });
+  const ready = await verifyRenderReady({
+    db,
+    tenantId,
+    run,
+    resolveApiKey: (uid) => resolveByokKey(uid, tenantId),
+  });
   if (!ready.ok) {
     return { ok: false, code: ready.code, message: ready.message };
   }
@@ -612,7 +635,12 @@ async function submitRenderStep(
   if (boundJobId) {
     return { kind: 'submitted', providerJobId: boundJobId, replayed: true };
   }
-  const ready = await verifyRenderReady({ db, tenantId, run, resolveApiKey: resolveByokKey });
+  const ready = await verifyRenderReady({
+    db,
+    tenantId,
+    run,
+    resolveApiKey: (uid) => resolveByokKey(uid, tenantId),
+  });
   if (!ready.ok) {
     throw await recordTerminalAndThrow(db, tenantId, runId, ready.code, ready.message);
   }
@@ -680,7 +708,12 @@ async function checkRenderStep(
   if (run.state !== 'render_queued') {
     throw new Error(`RUN_NOT_RENDER_QUEUED: ${run.state}`);
   }
-  const ready = await verifyRenderReady({ db, tenantId, run, resolveApiKey: resolveByokKey });
+  const ready = await verifyRenderReady({
+    db,
+    tenantId,
+    run,
+    resolveApiKey: (uid) => resolveByokKey(uid, tenantId),
+  });
   if (!ready.ok) {
     throw await recordTerminalAndThrow(db, tenantId, runId, ready.code, ready.message);
   }
