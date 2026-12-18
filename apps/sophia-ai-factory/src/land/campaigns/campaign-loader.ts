@@ -1,5 +1,9 @@
 import { createServerClient, getD1 } from '@/seed/db/client';
 import type { Campaign, CampaignMetric, CampaignStatus } from '@/components/stitch/screens/campaigns/campaigns-page-types';
+import {
+  readWorkspaceVideoHistory,
+  type WorkspaceVideoHistoryItem,
+} from '@/tree/video/history/workspace-video-history-reader';
 
 interface D1CampaignRow {
   id: string;
@@ -110,19 +114,13 @@ async function resolveWorkspaceScopes(
 }
 
 async function loadD1CampaignMetrics(
+  d1: D1Database | null,
   userId: string,
   campaignIds: readonly string[],
   campaignOrgIds: readonly string[] = [],
 ): Promise<Map<string, CampaignAggregateMetrics>> {
   const result = new Map<string, CampaignAggregateMetrics>();
   if (!userId.trim() || campaignIds.length === 0) return result;
-
-  let d1: D1Database | null = null;
-  try {
-    d1 = await getD1();
-  } catch {
-    return result;
-  }
   if (!d1 || typeof d1.prepare !== 'function') return result;
 
   const workspaceScopes = await resolveWorkspaceScopes(d1, userId, campaignOrgIds);
@@ -201,6 +199,15 @@ async function loadD1CampaignMetrics(
   return result;
 }
 
+function mapSunTzuStatus(item: WorkspaceVideoHistoryItem): CampaignStatus {
+  if (item.state === 'published') return 'live';
+  if (item.videoUrl || item.state === 'rendered') return 'done';
+  if (item.state === 'failed' || item.state === 'blocked' || item.state === 'cancelled') {
+    return 'paused';
+  }
+  return 'draft';
+}
+
 export async function loadUserCampaigns(userId: string): Promise<Campaign[]> {
   try {
     const db = createServerClient();
@@ -211,16 +218,43 @@ export async function loadUserCampaigns(userId: string): Promise<Campaign[]> {
       .order('created_at', { ascending: false })
       .limit(50);
 
-    const rows = (data as D1CampaignRow[] | null) ?? [];
-    const campaignIds = rows.map((r) => r.id).filter((id): id is string => Boolean(id));
-    const campaignOrgIds = rows
-      .map((r) => r.org_id)
-      .filter((orgId): orgId is string => typeof orgId === 'string' && orgId.trim().length > 0);
-    const metricsByCampaign = await loadD1CampaignMetrics(userId, campaignIds, campaignOrgIds);
+    let d1: D1Database | null = null;
+    try {
+      d1 = await getD1();
+    } catch {
+      d1 = null;
+    }
 
-    return rows.map((r) => {
+    const rows = (data as D1CampaignRow[] | null) ?? [];
+    const sunTzuRuns = await readWorkspaceVideoHistory(d1, userId, { limit: 50 });
+    const sunTzuByCampaignId = new Map<string, WorkspaceVideoHistoryItem>();
+    for (const run of sunTzuRuns) {
+      if (!sunTzuByCampaignId.has(run.campaignId)) {
+        sunTzuByCampaignId.set(run.campaignId, run);
+      }
+    }
+
+    const existingIds = new Set(rows.map((r) => r.id).filter(Boolean));
+    const extraSunTzuRuns = Array.from(sunTzuByCampaignId.values()).filter(
+      (run) => !existingIds.has(run.campaignId),
+    );
+
+    const campaignIds = [
+      ...rows.map((r) => r.id).filter((id): id is string => Boolean(id)),
+      ...extraSunTzuRuns.map((run) => run.campaignId),
+    ];
+    const campaignOrgIds = [
+      ...rows
+        .map((r) => r.org_id)
+        .filter((orgId): orgId is string => typeof orgId === 'string' && orgId.trim().length > 0),
+      ...extraSunTzuRuns.map((run) => run.tenantId),
+    ];
+    const metricsByCampaign = await loadD1CampaignMetrics(d1, userId, campaignIds, campaignOrgIds);
+
+    const legacyCampaigns: Campaign[] = rows.map((r) => {
       const status = mapDbStatus(r.status);
       const progress = typeof r.progress === 'number' ? r.progress : status === 'done' ? 100 : 15;
+      const linkedRun = sunTzuByCampaignId.get(r.id);
       return {
         id: r.id,
         title: r.title || r.topic || 'Untitled Campaign',
@@ -234,8 +268,34 @@ export async function loadUserCampaigns(userId: string): Promise<Campaign[]> {
         lastPublished: r.created_at ? new Date(r.created_at).toLocaleDateString() : 'Just now',
         action: status === 'draft' ? 'Continue Draft' : 'View Details',
         actionLabel: status === 'draft' ? 'continueDraft' : 'viewDetails',
+        ...(linkedRun?.videoUrl ? { videoUrl: linkedRun.videoUrl } : {}),
+        ...(typeof linkedRun?.durationSec === 'number' ? { durationSec: linkedRun.durationSec } : {}),
       };
     });
+
+    const sunTzuCampaigns: Campaign[] = extraSunTzuRuns.map((run) => {
+      const status = mapSunTzuStatus(run);
+      const progress = run.videoUrl ? 100 : status === 'live' ? 100 : status === 'paused' ? 50 : 25;
+      const timestampMs = run.verifiedAtMs ?? run.updatedAtMs;
+      return {
+        id: run.campaignId,
+        title: run.title,
+        status,
+        channel: run.niche || 'Affiliate Video',
+        channels: ['youtube', 'tiktok'],
+        thumbnail: null,
+        metrics: buildCampaignMetrics(metricsByCampaign.get(run.campaignId)),
+        progress,
+        progressLabel: 'Campaign Progress',
+        lastPublished: timestampMs ? new Date(timestampMs).toLocaleDateString() : 'Just now',
+        action: status === 'draft' ? 'Continue Draft' : 'View Details',
+        actionLabel: status === 'draft' ? 'continueDraft' : 'viewDetails',
+        videoUrl: run.videoUrl,
+        durationSec: run.durationSec,
+      };
+    });
+
+    return [...legacyCampaigns, ...sunTzuCampaigns];
   } catch {
     return [];
   }

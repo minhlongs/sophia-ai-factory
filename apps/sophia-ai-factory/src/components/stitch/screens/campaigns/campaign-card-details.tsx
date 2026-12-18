@@ -53,6 +53,22 @@ export function CampaignCardDetails({
 
       {campaign.status === 'done' && <CampaignScriptReview campaignId={campaign.id} />}
 
+      {campaign.videoUrl?.startsWith('https://') && (
+        <div className="flex items-center justify-between gap-2 pt-1">
+          <a
+            href={campaign.videoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors"
+          >
+            <span>{t('actions.watchMp4')}</span>
+            {typeof campaign.durationSec === 'number' && campaign.durationSec > 0 && (
+              <span className="font-mono text-[11px] opacity-80">{campaign.durationSec}s</span>
+            )}
+          </a>
+        </div>
+      )}
+
       {/* Footer */}
       <div className="flex items-center justify-between mt-auto">
         <span className="text-[11px] font-mono text-muted-foreground">

@@ -14,6 +14,12 @@ function formatDate(ms: number | null, locale: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms));
 }
 
+function formatByteSize(bytes: number | null | undefined): string | null {
+  if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes <= 0) return null;
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
 export function CampaignApprovalCard({
   item, busy, actionError, onAction,
 }: {
@@ -24,15 +30,26 @@ export function CampaignApprovalCard({
   const locale = typeof navigator !== 'undefined' ? navigator.language : 'en-US';
   const payload = item.payload;
   const scriptExcerpt = payload?.scriptBody ? payload.scriptBody.slice(0, 220) : null;
+  const videoUrl =
+    item.artifact?.videoUrl && item.artifact.videoUrl.startsWith('https://')
+      ? item.artifact.videoUrl
+      : null;
+  const isPendingPublish = item.latestRun?.displayStatus === 'rendered_pending_publish';
+  const sizeLabel = formatByteSize(item.artifact?.byteSize);
 
   return (
     <article className="rounded-lg border border-border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-sm font-medium text-foreground">
-          {item.campaignId}
-          <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
+          <span className="font-mono">{item.campaignId}</span>
+          <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
             {t(`campaign.status.${item.status}`)}
           </span>
+          {videoUrl && (
+            <span className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+              {isPendingPublish ? t('campaign.mp4PendingPublish') : t('campaign.mp4Ready')}
+            </span>
+          )}
         </div>
         <div className="text-xs text-muted-foreground">
           {t('campaign.expires')}: {formatDate(item.expiresAt, locale)}
@@ -64,6 +81,38 @@ export function CampaignApprovalCard({
         <p className="mt-2 text-sm text-destructive">
           {t('campaign.reasonLabel')}: {item.rejectionReason}
         </p>
+      )}
+
+      {videoUrl && (
+        <div className="mt-3 rounded-xl border border-border bg-muted/30 p-3 space-y-2.5">
+          <video
+            controls
+            preload="metadata"
+            src={videoUrl}
+            className="w-full max-w-[260px] rounded-lg border border-border bg-background"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={videoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              download
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-95 transition-opacity"
+            >
+              {t('campaign.downloadMp4')}
+            </a>
+            {typeof item.artifact?.durationSec === 'number' && item.artifact.durationSec > 0 && (
+              <span className="rounded-md border border-border bg-card px-2.5 py-1 font-mono text-xs text-muted-foreground">
+                {item.artifact.durationSec}s
+              </span>
+            )}
+            {sizeLabel && (
+              <span className="rounded-md border border-border bg-card px-2.5 py-1 font-mono text-xs text-muted-foreground">
+                {sizeLabel}
+              </span>
+            )}
+          </div>
+        </div>
       )}
 
       {(item.status === 'pending_ceo' || item.status === 'approved' || item.status === 'executed') && (
