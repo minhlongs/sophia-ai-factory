@@ -32,6 +32,7 @@ import { NicheConversionStatsCard } from './niche-conversion-stats-card';
 import { SophiaArtifactCanvas } from './sophia-artifact-canvas';
 import { CampaignApprovalQueue } from '@/components/approval-queue/campaign-queue-view';
 import { TimelineBrowserPreview } from '@/components/video/timeline-browser-preview';
+import { WorkspaceVideoHistoryPanel } from '@/components/video/workspace-video-history-panel';
 import { nichePlanToVideoTimeline } from '@/tree/video/render/niche-plan-to-timeline';
 
 export interface NicheStudioViewProps {
@@ -111,7 +112,7 @@ export function NicheStudioView({ adoptedContext }: NicheStudioViewProps = {}) {
           {currentPlan ? (
             <StoryboardPreviewCard plan={currentPlan} t={t} />
           ) : (
-            <div className="p-8 rounded-xl bg-card/60 dark:bg-[#11131F]/60 border border-dashed border-border dark:border-[#1E2235] text-center min-h-[380px] flex flex-col justify-center items-center">
+            <div className="p-8 rounded-xl bg-card/60 border border-dashed border-border text-center min-h-[380px] flex flex-col justify-center items-center">
               <span className="text-3xl mb-2">🎬</span>
               <p className="text-xs text-muted-foreground font-medium">{t('storyboardEmpty')}</p>
             </div>
@@ -147,6 +148,12 @@ export function NicheStudioView({ adoptedContext }: NicheStudioViewProps = {}) {
           </div>
         </>
       )}
+      <div className="pt-4 border-t border-border/40">
+        <WorkspaceVideoHistoryPanel
+          locale={activeLocale}
+          refreshKey={dispatchedPlanId ?? 'initial'}
+        />
+      </div>
       {readinessReport?.workspaceId && (
         <div className="pt-4 border-t border-border/40">
           <CampaignApprovalQueue

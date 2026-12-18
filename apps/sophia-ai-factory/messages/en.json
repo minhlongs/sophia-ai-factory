@@ -7862,7 +7862,8 @@
       "actions": {
         "createCampaign": "Create Campaign",
         "viewDetails": "View Details",
-        "continueDraft": "Continue Draft"
+        "continueDraft": "Continue Draft",
+        "watchMp4": "Watch / Download MP4"
       },
       "metrics": {
         "views": "Views",
@@ -8190,7 +8191,10 @@
         "jurisdiction": "Jurisdiction",
         "budget": "Render budget",
         "target": "Affiliate link"
-      }
+      },
+      "mp4Ready": "MP4 Ready",
+      "mp4PendingPublish": "MP4 Ready (Connect Publish Channel)",
+      "downloadMp4": "Download MP4"
     },
     "publish": {
       "title": "Publish approvals",

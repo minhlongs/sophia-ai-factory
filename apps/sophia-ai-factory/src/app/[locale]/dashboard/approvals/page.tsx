@@ -33,9 +33,9 @@ export default async function ApprovalsPage() {
     return <div className="p-8 text-center text-destructive">Database not available</div>;
   }
 
-  // Get user's primary workspace (most recently joined)
+  // Get user's primary workspace (most recently joined), falling back to solo user.id
   const workspaceIds = await getUserWorkspaceIds(user.id, d1);
-  const primaryWorkspaceId = workspaceIds[0];
+  const primaryWorkspaceId = workspaceIds[0] ?? user.id;
 
   if (!primaryWorkspaceId) {
     return (

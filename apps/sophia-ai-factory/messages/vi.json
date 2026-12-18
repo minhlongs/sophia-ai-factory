@@ -7863,7 +7863,8 @@
       "actions": {
         "createCampaign": "Tạo Chiến dịch",
         "viewDetails": "Xem Chi tiết",
-        "continueDraft": "Tiếp tục Nháp"
+        "continueDraft": "Tiếp tục Nháp",
+        "watchMp4": "Xem / Tải MP4"
       },
       "metrics": {
         "views": "Lượt xem",
@@ -8191,7 +8192,10 @@
         "jurisdiction": "Khu vực pháp lý",
         "budget": "Ngân sách render",
         "target": "Link affiliate"
-      }
+      },
+      "mp4Ready": "MP4 Sẵn Sàng",
+      "mp4PendingPublish": "Đã tạo MP4 (Chờ nối kênh đăng)",
+      "downloadMp4": "Tải MP4"
     },
     "publish": {
       "title": "Phê duyệt đăng video",

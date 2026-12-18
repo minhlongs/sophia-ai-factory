@@ -31,6 +31,8 @@ export interface Campaign {
   lastPublished: string;
   action: string;
   actionLabel: string;
+  videoUrl?: string | null;
+  durationSec?: number | null;
 }
 
 export interface CampaignsPageProps {
