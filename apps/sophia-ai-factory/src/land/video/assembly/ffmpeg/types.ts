@@ -37,6 +37,7 @@ export interface HybridZoomKeyframe {
 export interface HybridComposeTracks {
   arollHookR2Key: string;
   brollScreenR2Key: string;
+  arollDurationSec?: number;
   pipOverlay?: HybridPipOverlayConfig;
   subtitlesR2Key?: string;
   bgMusicR2Key?: string;

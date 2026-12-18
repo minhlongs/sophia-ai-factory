@@ -4424,6 +4424,56 @@
           "idx_ws_ext_comm_tenant_status_campaign"
         ]
       }
+    },
+    {
+      "filename": "0541_execution_runs_broll_and_aroll_voiceover.sql",
+      "sha256": "f1cd3fd576f98ccdedaa2421e1f3802fe7e1ec80b3a3121e4ba2138fa797c7fd",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "affiliate_execution_runs"
+        ],
+        "columns": [
+          {
+            "table": "affiliate_execution_runs",
+            "column": "broll_r2_key"
+          },
+          {
+            "table": "affiliate_execution_runs",
+            "column": "aroll_voiceover_r2_key"
+          },
+          {
+            "table": "affiliate_execution_runs",
+            "column": "aroll_voiceover_audio_url"
+          }
+        ],
+        "indexes": []
+      },
+      "physicalInvariants": {
+        "tables": [
+          "affiliate_execution_runs"
+        ],
+        "columns": [
+          {
+            "table": "affiliate_execution_runs",
+            "column": "broll_r2_key"
+          },
+          {
+            "table": "affiliate_execution_runs",
+            "column": "aroll_voiceover_r2_key"
+          },
+          {
+            "table": "affiliate_execution_runs",
+            "column": "aroll_voiceover_audio_url"
+          }
+        ],
+        "indexes": []
+      }
     }
   ]
 }
