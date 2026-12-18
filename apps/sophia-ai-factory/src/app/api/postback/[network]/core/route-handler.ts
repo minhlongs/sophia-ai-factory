@@ -60,30 +60,64 @@ function normalizeDomainBNetwork(net: string): SaasCryptoNetwork | null {
   return null;
 }
 
+const TRACKING_LINK_ID_RE = /^[0-9A-Za-z]{8}$/;
+
+const PRIMARY_TRACKING_KEYS = [
+  'link_id',
+  'sub_id',
+  'subId',
+  'subUid',
+  'affiliate_sub_id',
+  'fp_sid',
+  'subId1',
+  'tid',
+  'click_id',
+  'clickId',
+] as const;
+
+function asPlainObject(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function collectCandidateLinkRefs(
+  url: URL,
+  body: Record<string, unknown>,
+): unknown[] {
+  const data = asPlainObject(body.data);
+  const conv = asPlainObject(body.conversion);
+  const dataClick = asPlainObject(data.click);
+  const bodyClick = asPlainObject(body.click);
+  const candidates: unknown[] = [];
+
+  for (const key of PRIMARY_TRACKING_KEYS) {
+    candidates.push(body[key], data[key], url.searchParams.get(key));
+  }
+  candidates.push(
+    dataClick.id,
+    bodyClick.id,
+    conv.sub_id,
+    data.ref_id,
+    body.ref_id,
+    url.searchParams.get('ref_id'),
+  );
+  return candidates;
+}
+
 function extractCandidateLinkRef(
   request: NextRequest,
   body: Record<string, unknown>,
 ): { linkId: string | null; clickId: string | null } {
-  const conv = (body.conversion && typeof body.conversion === 'object' ? body.conversion : {}) as Record<string, unknown>;
-  const data = (body.data && typeof body.data === 'object' ? body.data : {}) as Record<string, unknown>;
   const url = new URL(request.url);
-  const raw =
-    body.link_id ??
-    body.sub_id ??
-    body.subUid ??
-    body.affiliate_sub_id ??
-    conv.sub_id ??
-    data.sub_id ??
-    url.searchParams.get('link_id') ??
-    url.searchParams.get('sub_id');
-  if (typeof raw !== 'string' || raw.trim().length === 0) {
-    return { linkId: null, clickId: null };
+  for (const raw of collectCandidateLinkRefs(url, body)) {
+    if (typeof raw !== 'string' || raw.trim().length === 0) continue;
+    const parsed = parseCompositeSubId(raw);
+    if (TRACKING_LINK_ID_RE.test(parsed.linkId)) {
+      return { linkId: parsed.linkId, clickId: parsed.clickId };
+    }
   }
-  const parsed = parseCompositeSubId(raw);
-  return {
-    linkId: parsed.linkId || null,
-    clickId: parsed.clickId,
-  };
+  return { linkId: null, clickId: null };
 }
 
 function extractExplicitTenantId(request: NextRequest, body: Record<string, unknown>): string | null {

@@ -60,6 +60,25 @@ function assertSafeRedirectUrl(rawUrl: string): string {
   throw new Error('Invalid destination URL');
 }
 
+const PARTNERSTACK_HOST_RE = /(^|\.)(partnerstack\.com|grsm\.io|pscr\.pt)$/i;
+const FIRSTPROMOTER_HOST_RE = /(^|\.)firstpromoter\.com$/i;
+const IMPACT_HOST_RE = /(^|\.)(impact\.com|sjv\.io|evyy\.net|pxf\.io)$/i;
+
+function applyNetworkSubTrackingParams(parsed: URL, compositeSubId: string): void {
+  const host = parsed.hostname.toLowerCase();
+  const params = parsed.searchParams;
+
+  if (params.has('ps_partner_key') || PARTNERSTACK_HOST_RE.test(host)) {
+    params.set('subId', compositeSubId);
+  }
+  if (params.has('fpr') || FIRSTPROMOTER_HOST_RE.test(host)) {
+    params.set('fp_sid', compositeSubId);
+  }
+  if (params.has('irclickid') || params.has('irgwc') || IMPACT_HOST_RE.test(host)) {
+    params.set('subId1', compositeSubId);
+  }
+}
+
 function injectCompositeSubId(
   destinationUrl: string,
   linkId: string,
@@ -67,7 +86,9 @@ function injectCompositeSubId(
 ): string {
   try {
     const parsed = new URL(destinationUrl);
-    parsed.searchParams.set('sub_id', encodeCompositeSubId(linkId, clickId));
+    const compositeSubId = encodeCompositeSubId(linkId, clickId);
+    parsed.searchParams.set('sub_id', compositeSubId);
+    applyNetworkSubTrackingParams(parsed, compositeSubId);
     return parsed.toString();
   } catch {
     return destinationUrl;

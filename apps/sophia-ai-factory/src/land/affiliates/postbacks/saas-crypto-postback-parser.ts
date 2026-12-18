@@ -144,6 +144,7 @@ function parsePartnerStack(
   payload: Record<string, unknown>,
   nowMs: number,
 ): NormalizedPostbackEvent {
+  const data = asRecord(payload.data);
   const baseId = pickStr(payload.id, payload.reward_key);
   const invoiceId = resolveInvoiceOrCycleToken(
     pickStr(payload.invoice_id, payload.payout_id, payload.period_id),
@@ -151,7 +152,7 @@ function parsePartnerStack(
   );
   const txnId = composeTxnId(baseId, invoiceId, 'ps', payload);
   const affiliateId = pickStr(payload.partner_key, payload.partner_id) ?? 'ps_partner';
-  const subId = pickStr(payload.sub_id);
+  const subId = pickStr(payload.sub_id, payload.subId, data.sub_id, data.subId);
   const campaignId = pickStr(payload.campaign_key, payload.campaign_id);
   const commissionCents = Math.round(Number(payload.reward_amount_cents || payload.amount_cents || 0));
   const grossCents = toSafeCents(payload.sale_amount_cents ?? payload.total_cents);
@@ -286,7 +287,16 @@ export function parseFirstPromoterPayload(
   );
   const txnId = composeTxnId(baseId, invoiceId, 'fp', payload);
   const affiliateId = pickStr(data.promoter_id, data.ref_id, payload.promoter_id, payload.ref_id) ?? 'fp_promoter';
-  const subId = pickStr(data.sub_id, data.click_id, data.tid, payload.sub_id, payload.click_id);
+  const subId = pickStr(
+    data.sub_id,
+    data.fp_sid,
+    data.click_id,
+    data.tid,
+    payload.sub_id,
+    payload.fp_sid,
+    payload.click_id,
+    payload.tid,
+  );
   const campaignId = pickStr(data.campaign_id, payload.campaign_id);
   const rawCommission =
     data.commission_cents ??
