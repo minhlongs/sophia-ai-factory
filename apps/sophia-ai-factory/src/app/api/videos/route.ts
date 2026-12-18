@@ -24,9 +24,11 @@ function hasManipulatedTenantParam(url: URL): boolean {
   return false;
 }
 
+const MAX_MERGED_FETCH_WINDOW = 200;
+
 const listQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  offset: z.coerce.number().int().min(0).default(0),
+  offset: z.coerce.number().int().min(0).max(500).default(0),
 });
 
 export async function GET(req: Request) {
@@ -59,6 +61,7 @@ export async function GET(req: Request) {
     }
 
     const { limit, offset } = parsed.data;
+    const fetchWindow = Math.min(offset + limit, MAX_MERGED_FETCH_WINDOW);
     const { data, error } = await db
       .from("videos")
       .select(
@@ -66,7 +69,7 @@ export async function GET(req: Request) {
       )
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
-      .range(0, offset + limit - 1);
+      .range(0, fetchWindow - 1);
 
     if (error) {
       return NextResponse.json(
@@ -92,7 +95,7 @@ export async function GET(req: Request) {
         const d1 = await getD1();
         if (d1) {
           const history = await readWorkspaceVideoHistory(d1, user.id, {
-            limit: offset + limit,
+            limit: fetchWindow,
             onlyWithVideo: true,
           });
           sunTzuVideos = history.map((item) => ({
