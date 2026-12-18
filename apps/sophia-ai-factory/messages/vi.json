@@ -4967,21 +4967,21 @@
         "description": "Sophia đã tạo tài khoản cho bạn. Nhấn \"Bắt đầu\" bên dưới để vào dashboard."
       },
       "configureKeys": {
-        "title": "Cấu hình API Keys",
-        "description": "Thêm HeyGen API key và Resend API key trong trang Setup Wizard."
+        "title": "Kết nối 4 khóa BYOK",
+        "description": "Nhập OpenRouter, ElevenLabs (voice_id), HeyGen (avatar_id) và fal.ai trong Settings để dựng Hybrid ~$0.45/video."
       },
       "verifyHeygen": {
-        "title": "Xác minh HeyGen",
-        "description": "Kiểm tra kết nối HeyGen trong Settings → Integrations."
+        "title": "Tạo KOL Persona & GEO Hub",
+        "description": "Khóa ngách saas_global hoặc crypto_global, ghim 3 công cụ Anchor Stack và xuất bản /c/[slug]."
       },
       "firstSop": {
-        "title": "Chạy SOP đầu tiên",
+        "title": "Khởi chạy 8-Node Niche Studio",
         "installedPrefix": "{count} SOPs đã cài sẵn. ",
-        "callToAction": "Kích hoạt và chạy một SOP ngay bây giờ."
+        "callToAction": "Chạy chiến dịch đầu tiên với cổng Miếu Toán 90 ngày và duyệt SHA-256."
       },
       "watchResults": {
         "title": "Theo dõi kết quả",
-        "description": "Xem videos đã tạo, số liệu hiệu suất và MCU usage trong Dashboard."
+        "description": "Theo dõi video YouTube Shorts, Sub-ID /api/track/[id]?cid=... và hoa hồng S2S định kỳ trong Dashboard."
       }
     },
     "invalid": {
@@ -5747,7 +5747,7 @@
     "gettingStarted": {
       "hero_eyebrow": "SOPHIA AI FACTORY • BÀN LÀM VIỆC OPC",
       "hero_title": "Hướng Dẫn Vận Hành Sophia AI Factory",
-      "hero_subtitle": "Sổ tay hướng dẫn toàn diện dành cho CEO: Hiểu rõ dây chuyền sản xuất video AI không lộ mặt, đối soát hoa hồng 100% Domain B và kiểm soát nhà máy qua Telegram.",
+      "hero_subtitle": "Sổ tay 2026 dành cho 1.000+ tài khoản tự vận hành: Bộ 4 khóa BYOK (Hybrid ~$0.45/video), 8-Node Sun Tzu KOL Video Factory, GEO Hub /c/[slug] và đối soát S2S 100% Domain B.",
       "step5_title": "Cần Hỗ Trợ?",
       "next_steps_title": "Bước Tiếp Theo",
       "next_step_how": "Trò Chuyện Với Chúng Tôi",

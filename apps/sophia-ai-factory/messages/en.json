@@ -4967,21 +4967,21 @@
         "description": "Sophia created your account. Click \"Get Started\" below to enter your dashboard."
       },
       "configureKeys": {
-        "title": "Configure API Keys",
-        "description": "Add your HeyGen API key and Resend API key in the Setup Wizard."
+        "title": "Connect 4-Key BYOK Stack",
+        "description": "Add OpenRouter, ElevenLabs (voice_id), HeyGen (avatar_id), and fal.ai in Settings for ~$0.45/video Hybrid rendering."
       },
       "verifyHeygen": {
-        "title": "Verify HeyGen",
-        "description": "Test HeyGen connection in Settings → Integrations."
+        "title": "Publish KOL Persona & GEO Hub",
+        "description": "Lock saas_global or crypto_global niche, pin 3 Anchor Stack tools, and publish /c/[slug]."
       },
       "firstSop": {
-        "title": "Run First SOP",
+        "title": "Launch 8-Node Niche Studio",
         "installedPrefix": "{count} SOPs pre-installed. ",
-        "callToAction": "Enable and run a SOP now."
+        "callToAction": "Launch your first campaign through the 90-day Miếu Toán payback gate and SHA-256 approval."
       },
       "watchResults": {
         "title": "Watch Results",
-        "description": "See generated videos, performance metrics, and MCU usage in your Dashboard."
+        "description": "Track YouTube Shorts output, composite Sub-ID /api/track/[id]?cid=..., and recurring S2S commissions in your Dashboard."
       }
     },
     "invalid": {
@@ -5747,7 +5747,7 @@
     "gettingStarted": {
       "hero_eyebrow": "SOPHIA AI FACTORY • OPC INTERACTIVE WORKBENCH",
       "hero_title": "Sophia AI Factory Operations Guide",
-      "hero_subtitle": "The complete handbook for CEOs: Master faceless AI video production, 100% Domain B affiliate reconciliation, and mobile factory control via Telegram.",
+      "hero_subtitle": "2026 self-serve handbook for 1,000+ accounts: 4-Key BYOK Stack (Hybrid ~$0.45/video), 8-Node Sun Tzu KOL Video Factory, /c/[slug] GEO Hub, and 100% Domain B S2S attribution.",
       "step5_title": "Need Help?",
       "next_steps_title": "Next Steps",
       "next_step_how": "Talk To Us",
