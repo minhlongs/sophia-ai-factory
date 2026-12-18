@@ -668,7 +668,7 @@ async function mergeVoiceoverDurationsIntoApprovalDispatch(params: {
   try {
     const approvalRow = await params.db
       .prepare(
-        `SELECT dispatch_json FROM affiliate_campaign_approvals
+        `SELECT dispatch_json FROM agent_campaign_approvals
           WHERE tenant_id = ? AND id = ? LIMIT 1`,
       )
       .bind(params.tenantId, params.approvalId)
@@ -679,7 +679,7 @@ async function mergeVoiceoverDurationsIntoApprovalDispatch(params: {
     if (hasAroll) parsed.arollDurationSec = params.arollDurationSec;
     await params.db
       .prepare(
-        `UPDATE affiliate_campaign_approvals
+        `UPDATE agent_campaign_approvals
             SET dispatch_json = ?, updated_at = unixepoch()
           WHERE tenant_id = ? AND id = ?`,
       )
