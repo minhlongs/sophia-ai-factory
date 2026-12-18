@@ -1036,4 +1036,102 @@ describe('executionRenderWorker', () => {
     expect(run?.state).toBe('failed');
     expect(run?.failureReason).toContain('HYBRID_AROLL_AUDIO_REQUIRED');
   });
+
+  it('records PROVIDER_SUBMIT_REJECTED on deterministic HeyGen 4xx rejection instead of masking as UNCERTAIN_OUTCOME', async () => {
+    const created = await createCampaignApproval(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_heygen_4xx',
+      niche: 'crypto_global',
+      jurisdiction: 'US',
+      payload: basePayload,
+      dispatch: {
+        userId: 'ceo_1',
+        offerId: 'offer_1',
+        niche: 'crypto_global',
+        blueprintId: 'bp_1',
+        productName: 'Acme',
+        productUrl: 'https://acme.example/signup',
+      },
+      status: 'approved',
+      approvedBy: 'ceo_1',
+    });
+    if (!created.ok) throw new Error(created.error.message);
+
+    const begun = await beginExecutionRun(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_heygen_4xx',
+      offerId: 'offer_1',
+      approvalId: created.value.id,
+      idempotencyKey: 'ws_1:camp_heygen_4xx',
+      reservedCostCents: 50,
+    });
+    if (!begun.ok) throw new Error(begun.error);
+    await db
+      .prepare(`UPDATE affiliate_execution_runs SET state = 'render_queued' WHERE id = ?`)
+      .bind(begun.value.id)
+      .run();
+
+    const adapter = createFixtureRenderAdapter('success');
+    vi.spyOn(adapter, 'submit').mockRejectedValueOnce(
+      new Error('HeyGen createVideo 400: invalid avatar_id'),
+    );
+    const fn = createExecutionRenderWorker(adapter) as unknown as { _handler: Handler };
+
+    await expect(
+      fn._handler({
+        event: { data: { tenantId: 'ws_1', runId: begun.value.id } },
+        step: mockStep,
+      }),
+    ).rejects.toThrow('PROVIDER_SUBMIT_REJECTED: HeyGen createVideo 400: invalid avatar_id');
+
+    const run = await getExecutionRun(db, 'ws_1', begun.value.id);
+    expect(run?.state).toBe('failed');
+    expect(run?.failureReason).toContain('HeyGen createVideo 400: invalid avatar_id');
+  });
+
+  it('rethrows non-deterministic submit errors so UNCERTAIN_OUTCOME anti-double-spend protection stays intact', async () => {
+    const created = await createCampaignApproval(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_heygen_net_err',
+      niche: 'crypto_global',
+      jurisdiction: 'US',
+      payload: basePayload,
+      dispatch: {
+        userId: 'ceo_1',
+        offerId: 'offer_1',
+        niche: 'crypto_global',
+        blueprintId: 'bp_1',
+        productName: 'Acme',
+        productUrl: 'https://acme.example/signup',
+      },
+      status: 'approved',
+      approvedBy: 'ceo_1',
+    });
+    if (!created.ok) throw new Error(created.error.message);
+
+    const begun = await beginExecutionRun(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_heygen_net_err',
+      offerId: 'offer_1',
+      approvalId: created.value.id,
+      idempotencyKey: 'ws_1:camp_heygen_net_err',
+      reservedCostCents: 50,
+    });
+    if (!begun.ok) throw new Error(begun.error);
+    await db
+      .prepare(`UPDATE affiliate_execution_runs SET state = 'render_queued' WHERE id = ?`)
+      .bind(begun.value.id)
+      .run();
+
+    const adapter = createFixtureRenderAdapter('success');
+    vi.spyOn(adapter, 'submit').mockRejectedValueOnce(new Error('network timeout'));
+    const fn = createExecutionRenderWorker(adapter) as unknown as { _handler: Handler };
+
+    await expect(
+      fn._handler({
+        event: { data: { tenantId: 'ws_1', runId: begun.value.id } },
+        step: mockStep,
+      }),
+    ).rejects.toThrow('network timeout');
+  });
 });
