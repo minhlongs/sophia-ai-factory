@@ -9470,6 +9470,8 @@
     "privacyPublic": "Public (Recommended for Organic Reach)",
     "privacyUnlisted": "Unlisted (Staging / Review Only)",
     "privacyPrivate": "Private (Internal Only)",
+    "kolPersona": "KOL Persona (Optional)",
+    "personaStandardMode": "Standard Mode (No KOL Persona)",
     "maxRenderCostCents": "Render Budget Cap (Cents)",
     "readinessTitle": "OPC Gate 1 Config Presence Check ($0.00)",
     "readinessSubtitle": "Zero-spend ($0.00) DB config presence check — does not verify live API keys or CEO budget sign-off",

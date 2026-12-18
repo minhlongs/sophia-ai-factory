@@ -6,8 +6,8 @@
  */
 
 import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { NicheStudioHeader } from '../niche-studio-header';
 import { NicheFormProductInputs } from '../niche-form-product-inputs';
 import { StoryboardPreviewCard } from '../storyboard-preview-card';
@@ -19,7 +19,11 @@ import {
 import { NicheConversionStatsCard } from '../niche-conversion-stats-card';
 import { NicheSyndicationPreviewCard } from '../niche-syndication-preview-card';
 import { NicheHookVariantsCard } from '../niche-hook-variants-card';
-import { resolveActiveLocale } from '../niche-campaign-form';
+import { NicheCampaignForm, resolveActiveLocale } from '../niche-campaign-form';
+import {
+  previewNicheVideoPlanAction,
+  dispatchNicheVideoCampaignAction,
+} from '@/forest/actions/niche-video-actions';
 
 vi.mock('@/forest/actions/opc-readiness-actions', () => ({
   getOpcGate1ReadinessAction: vi.fn(),
@@ -67,6 +71,38 @@ describe('Niche Studio Components', () => {
       fireEvent.change(nameInput, { target: { value: 'Linear App V2' } });
 
       expect(handleChange).toHaveBeenCalledWith('productName', 'Linear App V2');
+    });
+
+    it('renders optional KOL Persona selector with Standard Mode default and fires personaId changes', () => {
+      const handleChange = vi.fn();
+      render(
+        <NicheFormProductInputs
+          values={{
+            productName: 'Linear',
+            productUrl: 'https://linear.app',
+            affiliateCode: 'CODE10',
+            subId: 'sub_01',
+            vanityCoupon: 'SAVE10',
+            jurisdiction: 'GLOBAL',
+          }}
+          personas={[
+            { id: 'persona_1', slug: 'alex-saas', displayName: 'Alex SaaS' },
+          ]}
+          onChange={handleChange}
+          t={mockT}
+        />,
+      );
+
+      const personaSelect = screen.getByLabelText('trans_kolPersona') as unknown as HTMLSelectElement;
+      expect(personaSelect.value).toBe('');
+      expect(screen.getByText('trans_personaStandardMode')).toBeDefined();
+      expect(screen.getByText('Alex SaaS (alex-saas)')).toBeDefined();
+
+      fireEvent.change(personaSelect, { target: { value: 'persona_1' } });
+      expect(handleChange).toHaveBeenCalledWith('personaId', 'persona_1');
+
+      fireEvent.change(personaSelect, { target: { value: '' } });
+      expect(handleChange).toHaveBeenCalledWith('personaId', undefined);
     });
   });
 
@@ -200,6 +236,99 @@ describe('Niche Studio Components', () => {
       expect(resolveActiveLocale('en')).toBe('en');
       expect(resolveActiveLocale('vi')).toBe('vi');
       expect(resolveActiveLocale(undefined)).toBe('vi');
+    });
+  });
+
+  describe('NicheCampaignForm KOL Persona selector', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.clearAllMocks();
+    });
+
+    it('fetches /api/personas best-effort and forwards personaId only when selected', async () => {
+      const planResult = createNicheVideoCampaignPlan({
+        niche: 'saas_global',
+        blueprintId: 'saas_problem_agitation_solution',
+        productName: 'FlowCraft AI',
+        productUrl: 'https://flowcraft.ai',
+        affiliateCode: 'SOPHIA',
+      });
+      if (!planResult.ok) throw new Error('Failed to build sample plan');
+
+      vi.mocked(previewNicheVideoPlanAction).mockResolvedValue({
+        success: true,
+        data: planResult.value,
+      });
+      vi.mocked(dispatchNicheVideoCampaignAction).mockResolvedValue({
+        success: true,
+        data: {
+          planId: 'plan_123',
+          trackedUrl: 'https://flowcraft.ai/?ref=SOPHIA',
+          dispatched: true,
+        },
+      });
+
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          new Response(
+            JSON.stringify({
+              personas: [{ id: 'persona_kol_1', slug: 'minh-kol', displayName: 'Minh KOL' }],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        ),
+      );
+
+      render(
+        <NicheCampaignForm
+          onPlanGenerated={vi.fn()}
+          onDispatched={vi.fn()}
+          locale="en"
+          t={mockT}
+        />,
+      );
+
+      const personaOption = await screen.findByText('Minh KOL (minh-kol)');
+      expect(personaOption).toBeDefined();
+
+      // Submit in Standard Mode (no persona selected) -> personaId omitted
+      fireEvent.click(screen.getByRole('button', { name: 'trans_btnGenerate' }));
+      await waitFor(() => {
+        expect(dispatchNicheVideoCampaignAction).toHaveBeenCalledTimes(1);
+      });
+      const standardPayload = vi.mocked(dispatchNicheVideoCampaignAction).mock.calls[0]?.[0] as Record<string, unknown>;
+      expect('personaId' in standardPayload).toBe(false);
+
+      // Select persona -> personaId forwarded
+      fireEvent.change(screen.getByLabelText('trans_kolPersona'), {
+        target: { value: 'persona_kol_1' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'trans_btnGenerate' }));
+      await waitFor(() => {
+        expect(dispatchNicheVideoCampaignAction).toHaveBeenCalledTimes(2);
+      });
+      const kolPayload = vi.mocked(dispatchNicheVideoCampaignAction).mock.calls[1]?.[0] as Record<string, unknown>;
+      expect(kolPayload.personaId).toBe('persona_kol_1');
+    });
+
+    it('gracefully keeps Standard Mode when /api/personas is unavailable', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')));
+
+      render(
+        <NicheCampaignForm
+          onPlanGenerated={vi.fn()}
+          onDispatched={vi.fn()}
+          locale="vi"
+          t={mockT}
+        />,
+      );
+
+      const personaSelect = (await screen.findByLabelText(
+        'trans_kolPersona',
+      )) as unknown as HTMLSelectElement;
+      expect(personaSelect.options.length).toBe(1);
+      expect(personaSelect.value).toBe('');
     });
   });
 });

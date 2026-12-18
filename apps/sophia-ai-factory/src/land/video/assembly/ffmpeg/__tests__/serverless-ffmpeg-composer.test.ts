@@ -111,11 +111,35 @@ describe('composeServerlessVideo (F10) & streamUrlToR2 (F04-gen) & muxVideoAudio
       degraded: false,
     });
 
-    // Verify submit body used resolved public HTTPS URLs (not raw R2 keys)
+    // Verify submit body used OpenAPI tracks[].keyframes in ms with resolved public HTTPS URLs
     const submitInit = fetchMock.mock.calls[0]?.[1] as RequestInit;
-    const submitBody = JSON.parse(String(submitInit.body)) as Record<string, string>;
-    expect(submitBody.visual_url).toBe('https://cdn.sophia.example.com/video-jobs/job-1/video.mp4');
-    expect(submitBody.audio_url).toBe('https://cdn.sophia.example.com/video-jobs/job-1/audio.mp3');
+    const submitBody = JSON.parse(String(submitInit.body)) as Record<string, unknown>;
+    expect(submitBody).toEqual({
+      tracks: [
+        {
+          id: 'video_main',
+          type: 'video',
+          keyframes: [
+            {
+              url: 'https://cdn.sophia.example.com/video-jobs/job-1/video.mp4',
+              timestamp: 0,
+              duration: 60000,
+            },
+          ],
+        },
+        {
+          id: 'audio_main',
+          type: 'audio',
+          keyframes: [
+            {
+              url: 'https://cdn.sophia.example.com/video-jobs/job-1/audio.mp3',
+              timestamp: 0,
+              duration: 60000,
+            },
+          ],
+        },
+      ],
+    });
 
     // Verify R2 put received a ReadableStream (not an ArrayBuffer of JSON queue bytes)
     expect(putMock).toHaveBeenCalledTimes(1);

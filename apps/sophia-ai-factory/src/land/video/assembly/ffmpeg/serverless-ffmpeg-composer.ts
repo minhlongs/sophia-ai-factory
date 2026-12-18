@@ -135,37 +135,65 @@ async function pollFalQueueForVideoUrl(
   throw new Error(`[ServerlessComposer] fal.ai compose job timed out after ${FAL_POLL_MAX_ATTEMPTS} polls`);
 }
 
-export interface FalSingleTrackComposePayload {
-  visual_url: string;
-  audio_url?: string;
-  watermark?: string;
-}
-
 export interface FalComposeKeyframe {
   url: string;
   timestamp: number;
   duration: number;
 }
 
-export interface FalHybridTrackEntry {
-  id: 'hybrid_video' | 'voiceover' | 'bg_music' | 'broll_slideshow';
+export interface FalComposeTrackEntry {
+  id: 'video_main' | 'audio_main' | 'hybrid_video' | 'voiceover' | 'bg_music' | 'broll_slideshow';
   type: 'video' | 'audio' | 'image';
   keyframes: FalComposeKeyframe[];
 }
 
+export type FalHybridTrackEntry = FalComposeTrackEntry;
+
 export interface FalHybridComposePayload {
-  tracks: FalHybridTrackEntry[];
+  tracks: FalComposeTrackEntry[];
 }
 
-export type FalComposePayload = FalSingleTrackComposePayload | FalHybridComposePayload;
+export type FalComposePayload = FalHybridComposePayload;
 
 const DEFAULT_AROLL_DURATION_MS = 12_000;
 const DEFAULT_BROLL_DURATION_MS = 48_000;
+const DEFAULT_SINGLE_TRACK_DURATION_MS = 60_000;
 
 function resolveDurationMs(durationSec: number | undefined, fallbackMs: number): number {
   return typeof durationSec === 'number' && Number.isFinite(durationSec) && durationSec > 0
     ? Math.round(durationSec * 1000)
     : fallbackMs;
+}
+
+function buildSingleTrackComposePayloadFromResolved(params: {
+  visualUrl: string;
+  audioUrl?: string;
+  startSec?: number;
+  endSec?: number;
+}): FalComposePayload {
+  const clipDurationSec =
+    typeof params.endSec === 'number' &&
+    typeof params.startSec === 'number' &&
+    params.endSec > params.startSec
+      ? params.endSec - params.startSec
+      : undefined;
+  const durationMs = resolveDurationMs(clipDurationSec, DEFAULT_SINGLE_TRACK_DURATION_MS);
+
+  const tracks: FalComposeTrackEntry[] = [
+    {
+      id: 'video_main',
+      type: 'video',
+      keyframes: [{ url: params.visualUrl, timestamp: 0, duration: durationMs }],
+    },
+  ];
+  if (params.audioUrl) {
+    tracks.push({
+      id: 'audio_main',
+      type: 'audio',
+      keyframes: [{ url: params.audioUrl, timestamp: 0, duration: durationMs }],
+    });
+  }
+  return { tracks };
 }
 
 function buildHybridComposePayloadFromResolved(params: {
@@ -226,11 +254,12 @@ export function buildFalComposePayload(
     const audioUrl = input.audioR2Key
       ? resolvePublicMediaUrl(input.audioR2Key, publicBaseUrl)
       : undefined;
-    return {
-      visual_url: visualUrl,
-      audio_url: audioUrl,
-      watermark: input.watermark?.text,
-    };
+    return buildSingleTrackComposePayloadFromResolved({
+      visualUrl,
+      audioUrl,
+      startSec: input.startSec,
+      endSec: input.endSec,
+    });
   }
 
   return buildHybridComposePayloadFromResolved({
@@ -285,11 +314,12 @@ export async function buildFalComposePayloadAsync(
     const audioUrl = input.audioR2Key
       ? await resolveMediaUrlForCompose(input.audioR2Key, tenantId, publicBaseUrl)
       : undefined;
-    return {
-      visual_url: visualUrl,
-      audio_url: audioUrl,
-      watermark: input.watermark?.text,
-    };
+    return buildSingleTrackComposePayloadFromResolved({
+      visualUrl,
+      audioUrl,
+      startSec: input.startSec,
+      endSec: input.endSec,
+    });
   }
 
   const [arollHookUrl, brollScreenUrl, voiceoverUrl, bgMusicUrl] = await Promise.all([
