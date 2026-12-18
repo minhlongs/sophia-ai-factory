@@ -245,13 +245,26 @@ describe('composeServerlessVideo (F10) & streamUrlToR2 (F04-gen) & muxVideoAudio
         'fal-byok-key',
       );
       expect(res.kind).toBe('queued');
-      const tracks = (capturedBody as unknown as { tracks?: Array<{ id: string; url: string }> })?.tracks ?? [];
-      const aroll = tracks.find((t) => t.id === 'aroll_hook');
+      const tracks =
+        (
+          capturedBody as unknown as {
+            tracks?: Array<{
+              id: string;
+              type: string;
+              keyframes: Array<{ url: string; timestamp: number; duration: number }>;
+            }>;
+          }
+        )?.tracks ?? [];
+      const videoTrack = tracks.find((t) => t.id === 'hybrid_video');
       const voiceover = tracks.find((t) => t.id === 'voiceover');
-      const broll = tracks.find((t) => t.id === 'broll_screen');
-      expect(aroll?.url).toMatch(/^https:\/\/aff\.mekongmind\.com\/api\/media\/render-asset\?token=/);
-      expect(voiceover?.url).toMatch(/^https:\/\/aff\.mekongmind\.com\/api\/media\/render-asset\?token=/);
-      expect(broll?.url).toBe('https://assets.example.com/broll/saas-ui.mp4');
+      expect(videoTrack?.type).toBe('video');
+      expect(videoTrack?.keyframes[0]?.url).toMatch(
+        /^https:\/\/aff\.mekongmind\.com\/api\/media\/render-asset\?token=/,
+      );
+      expect(videoTrack?.keyframes[1]?.url).toBe('https://assets.example.com/broll/saas-ui.mp4');
+      expect(voiceover?.keyframes[0]?.url).toMatch(
+        /^https:\/\/aff\.mekongmind\.com\/api\/media\/render-asset\?token=/,
+      );
     } finally {
       if (prevSecret === undefined) delete process.env.VIDEO_DOWNLOAD_SIGNING_SECRET;
       else process.env.VIDEO_DOWNLOAD_SIGNING_SECRET = prevSecret;
@@ -262,7 +275,7 @@ describe('composeServerlessVideo (F10) & streamUrlToR2 (F04-gen) & muxVideoAudio
     }
   });
 
-  it('attaches start_sec to broll_screen and voiceover tracks when hybridTracks.arollDurationSec is positive', () => {
+  it('emits OpenAPI keyframes in milliseconds for hybrid_video and voiceover when hybridTracks.arollDurationSec is positive', () => {
     const payload = buildFalComposePayload(
       {
         jobId: 'job-start-sec',
@@ -280,15 +293,30 @@ describe('composeServerlessVideo (F10) & streamUrlToR2 (F04-gen) & muxVideoAudio
 
     expect('tracks' in payload).toBe(true);
     if (!('tracks' in payload)) return;
-    const aroll = payload.tracks.find((t) => t.id === 'aroll_hook');
-    const broll = payload.tracks.find((t) => t.id === 'broll_screen');
-    const voiceover = payload.tracks.find((t) => t.id === 'voiceover');
-    expect(aroll?.start_sec).toBeUndefined();
-    expect(broll?.start_sec).toBe(9.5);
-    expect(voiceover?.start_sec).toBe(9.5);
+    expect(payload.tracks).toEqual([
+      {
+        id: 'hybrid_video',
+        type: 'video',
+        keyframes: [
+          { url: 'https://cdn.sophia.example.com/aroll.mp4', timestamp: 0, duration: 9500 },
+          { url: 'https://cdn.sophia.example.com/broll.mp4', timestamp: 9500, duration: 48000 },
+        ],
+      },
+      {
+        id: 'voiceover',
+        type: 'audio',
+        keyframes: [
+          {
+            url: 'https://cdn.sophia.example.com/voiceover-broll.mp3',
+            timestamp: 9500,
+            duration: 48000,
+          },
+        ],
+      },
+    ]);
   });
 
-  it('submitFalSlideshowBrollJob submits 2-3 verified HTTPS image URLs and respects circuit breaker + URL guards', async () => {
+  it('submitFalSlideshowBrollJob submits 2-3 verified HTTPS image URLs with millisecond keyframes and respects circuit breaker + URL guards', async () => {
     let capturedBody: Record<string, unknown> | null = null;
     vi.stubGlobal(
       'fetch',
@@ -319,11 +347,18 @@ describe('composeServerlessVideo (F10) & streamUrlToR2 (F04-gen) & muxVideoAudio
       statusUrl: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/slide_1/status',
       responseUrl: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/slide_1',
     });
-    expect(capturedBody).toMatchObject({
-      mode: 'broll_slideshow',
-      tenant_id: 'ws_1',
-      aspect_ratio: '9:16',
-      duration_sec: 45,
+    expect(capturedBody).toEqual({
+      tracks: [
+        {
+          id: 'broll_slideshow',
+          type: 'image',
+          keyframes: [
+            { url: 'https://v3.fal.media/files/scene-1.png', timestamp: 0, duration: 15000 },
+            { url: 'https://v3.fal.media/files/scene-2.png', timestamp: 15000, duration: 15000 },
+            { url: 'https://v3.fal.media/files/scene-3.png', timestamp: 30000, duration: 15000 },
+          ],
+        },
+      ],
     });
 
     // Rejects unsafe/private image URL
