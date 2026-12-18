@@ -12,6 +12,8 @@
 import { computeApprovalPayloadHash, type CampaignApprovalPayload } from '@/seed/security/approval-payload-hash';
 import { getCampaignApprovalById } from '@/tree/affiliate/approval/campaign-approval-repo';
 import { getAffiliateKillSwitchState } from '@/tree/affiliate/kill-switch/kill-switch-store';
+import { routeChannelStrategy } from '@/tree/strategy/hu-thuc-channel-router';
+import { loadPersonaProfileById } from '@/tree/video/persona/persona-reader';
 import { evaluatePublishGate, type ExecutionBlockReason, type VerifiedArtifact } from './execution-contract';
 import type { ExecutionRunRecord } from './execution-repo';
 
@@ -75,24 +77,111 @@ function parsePrivacyStatus(raw: unknown): PublishPrivacyStatus {
   return 'public';
 }
 
-function parseDispatch(
-  raw: string | null | undefined,
-): { userId: string; productName?: string; privacyStatus: PublishPrivacyStatus } | null {
+interface ParsedDispatch {
+  userId: string;
+  productName?: string;
+  alternativeName?: string;
+  personaId?: string;
+  estimatedCommissionUsd?: number;
+  payback90dCommissionUsd?: number;
+  privacyStatus: PublishPrivacyStatus;
+}
+
+function parseDispatch(raw: string | null | undefined): ParsedDispatch | null {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as {
       userId?: unknown;
       productName?: unknown;
+      alternativeName?: unknown;
+      personaId?: unknown;
+      estimatedCommissionUsd?: unknown;
+      payback90dCommissionUsd?: unknown;
       privacyStatus?: unknown;
     };
     if (typeof parsed.userId !== 'string' || !parsed.userId) return null;
     return {
       userId: parsed.userId,
       productName: typeof parsed.productName === 'string' ? parsed.productName : undefined,
+      alternativeName: typeof parsed.alternativeName === 'string' ? parsed.alternativeName : undefined,
+      personaId: typeof parsed.personaId === 'string' && parsed.personaId.trim() ? parsed.personaId.trim() : undefined,
+      estimatedCommissionUsd:
+        typeof parsed.estimatedCommissionUsd === 'number' && Number.isFinite(parsed.estimatedCommissionUsd)
+          ? parsed.estimatedCommissionUsd
+          : undefined,
+      payback90dCommissionUsd:
+        typeof parsed.payback90dCommissionUsd === 'number' && Number.isFinite(parsed.payback90dCommissionUsd)
+          ? parsed.payback90dCommissionUsd
+          : undefined,
       privacyStatus: parsePrivacyStatus(parsed.privacyStatus),
     };
   } catch {
     return null;
+  }
+}
+
+function resolveAppOrigin(): string {
+  const raw =
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.APP_URL ||
+    process.env.BETTER_AUTH_URL ||
+    process.env.WORKER_TECHNICAL_URL ||
+    'https://aff.mekongmind.com';
+  return raw.replace(/\/+$/, '');
+}
+
+function buildSeoPublishTitle(dispatch: ParsedDispatch, fallbackCampaignId: string): string {
+  const productName = dispatch.productName?.trim();
+  if (!productName) return fallbackCampaignId;
+  const alternativeName = dispatch.alternativeName?.trim() || undefined;
+  const { searchIntentTitleTemplates } = routeChannelStrategy({
+    targetStrategy: 'SEARCH_HIGH_INTENT',
+    commissionUsd: dispatch.estimatedCommissionUsd ?? 0,
+    payback90dCommissionUsd: dispatch.payback90dCommissionUsd,
+    productName,
+    alternativeName,
+  });
+  if (alternativeName && searchIntentTitleTemplates[0] && !searchIntentTitleTemplates[0].includes('[Alt]')) {
+    return searchIntentTitleTemplates[0];
+  }
+  const safeTemplate = searchIntentTitleTemplates.find(
+    (tpl) => !tpl.includes('[Alt]') && !tpl.includes('[Product]'),
+  );
+  return safeTemplate ?? `${productName} — Review`;
+}
+
+function buildPublishCaption(parts: {
+  scriptBody: string;
+  affiliateTargetUrl?: string;
+  kolHubUrl?: string;
+  disclosureText: string;
+}): string {
+  const sections: string[] = [];
+  const script = parts.scriptBody.trim();
+  if (script) sections.push(script);
+  const links: string[] = [];
+  const affiliateLink = parts.affiliateTargetUrl?.trim();
+  if (affiliateLink) links.push(`Try it here: ${affiliateLink}`);
+  if (parts.kolHubUrl) links.push(`Full Toolkit & Reviews: ${parts.kolHubUrl}`);
+  if (links.length > 0) sections.push(links.join('\n'));
+  const disclosure = parts.disclosureText.trim();
+  if (disclosure) sections.push(disclosure);
+  return sections.join('\n\n').trim();
+}
+
+async function resolveKolHubUrl(
+  db: D1Database,
+  tenantId: string,
+  personaId: string | undefined,
+  campaignId: string,
+): Promise<string | undefined> {
+  if (!personaId) return undefined;
+  try {
+    const persona = await loadPersonaProfileById(db, tenantId, personaId);
+    const slug = persona?.slug?.trim();
+    return slug ? `${resolveAppOrigin()}/c/${slug}?src=${encodeURIComponent(campaignId)}` : undefined;
+  } catch {
+    return undefined;
   }
 }
 
@@ -175,10 +264,19 @@ export async function verifyPublishReady(deps: {
     const reason = !gate.ok ? gate.error : 'CREDENTIALS_MISSING';
     return { ok: false, reason, message: `Publish gate blocked: ${reason}` };
   }
+  const kolHubUrl = await resolveKolHubUrl(db, tenantId, dispatch.personaId, run.campaignId);
   return {
-    ok: true, userId: dispatch.userId, channelId: channel.id, artifactId: artifact.id,
-    title: dispatch.productName ? `${dispatch.productName} — Review` : run.campaignId,
-    caption: `${payload.scriptBody}\n\n${payload.disclosureText}`.trim(),
+    ok: true,
+    userId: dispatch.userId,
+    channelId: channel.id,
+    artifactId: artifact.id,
+    title: buildSeoPublishTitle(dispatch, run.campaignId),
+    caption: buildPublishCaption({
+      scriptBody: payload.scriptBody,
+      affiliateTargetUrl: payload.affiliateTargetUrl,
+      kolHubUrl,
+      disclosureText: payload.disclosureText,
+    }),
     productLink: payload.affiliateTargetUrl,
     privacyStatus: dispatch.privacyStatus,
   };

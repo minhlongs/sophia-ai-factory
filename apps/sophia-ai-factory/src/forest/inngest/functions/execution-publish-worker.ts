@@ -28,7 +28,6 @@ import {
 } from '@/land/video/publishing/execute';
 import { refreshChannelToken } from '@/forest/publishing/oauth-token-refresher';
 import { evaluatePublishingAdmission } from '@/tree/publishing/publishing-admission';
-import type { PublishApprovalStep } from '@/tree/publishing/approval';
 import { producePublishProvenance } from '@/tree/youtube-strategy/provenance-producer';
 
 export type PublishExecutorFn = (args: ExecutePublishWorkflowArgs) => Promise<ClaimResult>;
@@ -134,10 +133,10 @@ export function createExecutionPublishWorker(runPublish: PublishExecutorFn = exe
         alreadyClaimed: true,
         provenance,
         step: publishStep,
-        // Public and unlisted jobs both require the human approval gate to emit
-        // and wait, so the runtime's own event tools are passed through exactly
-        // as publish-execute does.
-        eventTools: step as unknown as PublishApprovalStep,
+        // `verifyPublishReady` already verified `approval.status IN ('approved', 'executed')`,
+        // SHA-256 payload hash integrity, and kill-switch state; skip the duplicate human wait
+        // while keeping media resolution and SSRF validation active inside `runPublishApprovalGate`.
+        skipHumanPublishApproval: true,
         scheduleRetry: async () => {},
         refreshToken: refreshChannelToken,
       });
