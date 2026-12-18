@@ -3,6 +3,7 @@ import {
   buildFalComposePayload,
   composeServerlessVideo,
   submitFalComposeJob,
+  submitFalMergeVideosJob,
   submitFalSlideshowBrollJob,
 } from '../serverless-ffmpeg-composer';
 import { muxVideoAudio } from '../../muxer/ffmpeg-muxer-service';
@@ -299,7 +300,7 @@ describe('composeServerlessVideo (F10) & streamUrlToR2 (F04-gen) & muxVideoAudio
     }
   });
 
-  it('emits OpenAPI keyframes in milliseconds for hybrid_video and voiceover when hybridTracks.arollDurationSec is positive', () => {
+  it('emits OpenAPI keyframes in milliseconds for hybrid_video and voiceover using exact arollDurationSec and brollDurationSec', () => {
     const payload = buildFalComposePayload(
       {
         jobId: 'job-start-sec',
@@ -310,6 +311,7 @@ describe('composeServerlessVideo (F10) & streamUrlToR2 (F04-gen) & muxVideoAudio
           arollHookR2Key: 'https://cdn.sophia.example.com/aroll.mp4',
           brollScreenR2Key: 'https://cdn.sophia.example.com/broll.mp4',
           arollDurationSec: 9.5,
+          brollDurationSec: 31.2,
         },
       },
       null,
@@ -323,7 +325,7 @@ describe('composeServerlessVideo (F10) & streamUrlToR2 (F04-gen) & muxVideoAudio
         type: 'video',
         keyframes: [
           { url: 'https://cdn.sophia.example.com/aroll.mp4', timestamp: 0, duration: 9500 },
-          { url: 'https://cdn.sophia.example.com/broll.mp4', timestamp: 9500, duration: 48000 },
+          { url: 'https://cdn.sophia.example.com/broll.mp4', timestamp: 9500, duration: 31200 },
         ],
       },
       {
@@ -333,19 +335,26 @@ describe('composeServerlessVideo (F10) & streamUrlToR2 (F04-gen) & muxVideoAudio
           {
             url: 'https://cdn.sophia.example.com/voiceover-broll.mp3',
             timestamp: 9500,
-            duration: 48000,
+            duration: 31200,
           },
         ],
       },
     ]);
   });
 
-  it('submitFalSlideshowBrollJob submits 2-3 verified HTTPS image URLs with millisecond keyframes and respects circuit breaker + URL guards', async () => {
-    let capturedBody: Record<string, unknown> | null = null;
+  it('submitFalSlideshowBrollJob emits dense <=2000ms keyframes, optional voiceover audio track, and respects circuit breaker + URL guards', async () => {
+    type SlideshowBody = {
+      tracks: Array<{
+        id: string;
+        type: string;
+        keyframes: Array<{ url: string; timestamp: number; duration: number }>;
+      }>;
+    };
+    const captured: { body: SlideshowBody | null } = { body: null };
     vi.stubGlobal(
       'fetch',
       vi.fn(async (_url: string, init?: RequestInit) => {
-        capturedBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        captured.body = JSON.parse(String(init?.body)) as SlideshowBody;
         return new Response(
           JSON.stringify({
             status_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/slide_1/status',
@@ -363,7 +372,8 @@ describe('composeServerlessVideo (F10) & streamUrlToR2 (F04-gen) & muxVideoAudio
         'https://v3.fal.media/files/scene-3.png',
       ],
       apiKey: 'fal-byok-key',
-      durationSec: 45,
+      durationSec: 30,
+      audioUrl: 'https://cdn.sophia.example.com/voiceover-broll.mp3',
       tenantId: 'ws_1',
     });
     expect(queued).toEqual({
@@ -371,16 +381,22 @@ describe('composeServerlessVideo (F10) & streamUrlToR2 (F04-gen) & muxVideoAudio
       statusUrl: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/slide_1/status',
       responseUrl: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/slide_1',
     });
-    expect(capturedBody).toEqual({
-      tracks: [
+    expect(captured.body?.tracks).toHaveLength(2);
+    const imgTrack = captured.body?.tracks[0];
+    expect(imgTrack?.id).toBe('broll_slideshow');
+    expect(imgTrack?.type).toBe('image');
+    const keyframes = imgTrack?.keyframes ?? [];
+    expect(keyframes.length).toBeGreaterThanOrEqual(15);
+    expect(keyframes.every((k) => k.duration <= 2000 && k.duration > 0)).toBe(true);
+    expect(keyframes.reduce((sum, k) => sum + k.duration, 0)).toBe(30000);
+    expect(captured.body?.tracks[1]).toEqual({
+      id: 'voiceover',
+      type: 'audio',
+      keyframes: [
         {
-          id: 'broll_slideshow',
-          type: 'image',
-          keyframes: [
-            { url: 'https://v3.fal.media/files/scene-1.png', timestamp: 0, duration: 15000 },
-            { url: 'https://v3.fal.media/files/scene-2.png', timestamp: 15000, duration: 15000 },
-            { url: 'https://v3.fal.media/files/scene-3.png', timestamp: 30000, duration: 15000 },
-          ],
+          url: 'https://cdn.sophia.example.com/voiceover-broll.mp3',
+          timestamp: 0,
+          duration: 30000,
         },
       ],
     });
@@ -415,5 +431,47 @@ describe('composeServerlessVideo (F10) & streamUrlToR2 (F04-gen) & muxVideoAudio
       tenantId: 'ws_1',
     });
     expect(breakerOpen).toEqual({ kind: 'degraded', reason: 'FAL_CIRCUIT_BREAKER_OPEN' });
+  });
+
+  it('submitFalMergeVideosJob posts OpenAPI merge-videos payload with target_fps=25 and 1080x1920 resolution', async () => {
+    let capturedUrl = '';
+    let capturedBody: Record<string, unknown> | null = null;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        capturedUrl = url;
+        capturedBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return new Response(
+          JSON.stringify({
+            status_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/merge_1/status',
+            response_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/merge_1',
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const merged = await submitFalMergeVideosJob({
+      videoUrls: [
+        'https://cdn.heygen.com/aroll.mp4',
+        'https://v3b.fal.media/files/broll-with-audio.mp4',
+      ],
+      falApiKey: 'fal-byok-key',
+    });
+
+    expect(capturedUrl).toBe('https://queue.fal.run/fal-ai/ffmpeg-api/merge-videos');
+    expect(capturedBody).toEqual({
+      video_urls: [
+        'https://cdn.heygen.com/aroll.mp4',
+        'https://v3b.fal.media/files/broll-with-audio.mp4',
+      ],
+      target_fps: 25,
+      resolution: { width: 1080, height: 1920 },
+    });
+    expect(merged).toEqual({
+      kind: 'queued',
+      statusUrl: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/merge_1/status',
+      responseUrl: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/merge_1',
+    });
   });
 });

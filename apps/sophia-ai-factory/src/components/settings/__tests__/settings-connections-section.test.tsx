@@ -22,6 +22,20 @@ function jsonResponse(body: unknown, ok = true, status = ok ? 200 : 500): Respon
   } as unknown as Response;
 }
 
+function createRoutedFetch(
+  channelsHandler: (url: string, init?: RequestInit) => Promise<Response>,
+) {
+  return vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+    if (url.startsWith('/api/user/byok')) {
+      return Promise.resolve(jsonResponse({ providers: [] }));
+    }
+    if (url.startsWith('/api/setup-wizard/social-relay')) {
+      return Promise.resolve(jsonResponse({ configured: false }));
+    }
+    return channelsHandler(url, init);
+  });
+}
+
 describe('SettingsConnectionsSection', () => {
   const originalFetch = global.fetch;
 
@@ -35,36 +49,38 @@ describe('SettingsConnectionsSection', () => {
     global.fetch = originalFetch;
   });
 
-  it('renders connected accounts across active, expired, and custom statuses with provider counts', async () => {
-    global.fetch = vi.fn().mockResolvedValueOnce(
-      jsonResponse({
-        accounts: [
-          {
-            channelId: 'ch-1',
-            provider: 'youtube',
-            externalAccountId: 'yt-ext-1',
-            displayName: 'Main YouTube',
-            status: 'active',
-            expiresAt: null,
-          },
-          {
-            channelId: 'ch-2',
-            provider: 'youtube',
-            externalAccountId: 'yt-ext-2',
-            displayName: null,
-            status: 'expired',
-            expiresAt: 1700000000,
-          },
-          {
-            channelId: 'ch-3',
-            provider: 'tiktok',
-            externalAccountId: null,
-            displayName: null,
-            status: 'revoked',
-            expiresAt: null,
-          },
-        ],
-      }),
+  it('renders connected accounts across active, expired, and custom statuses with provider counts plus BYOK YouTube OAuth and Social Relay cards', async () => {
+    global.fetch = createRoutedFetch(() =>
+      Promise.resolve(
+        jsonResponse({
+          accounts: [
+            {
+              channelId: 'ch-1',
+              provider: 'youtube',
+              externalAccountId: 'yt-ext-1',
+              displayName: 'Main YouTube',
+              status: 'active',
+              expiresAt: null,
+            },
+            {
+              channelId: 'ch-2',
+              provider: 'youtube',
+              externalAccountId: 'yt-ext-2',
+              displayName: null,
+              status: 'expired',
+              expiresAt: 1700000000,
+            },
+            {
+              channelId: 'ch-3',
+              provider: 'tiktok',
+              externalAccountId: null,
+              displayName: null,
+              status: 'revoked',
+              expiresAt: null,
+            },
+          ],
+        }),
+      ),
     );
 
     render(<SettingsConnectionsSection />);
@@ -88,16 +104,18 @@ describe('SettingsConnectionsSection', () => {
     expect(within(screen.getByTestId('connection-card-youtube')).getByText('2 accounts connected')).toBeDefined();
     expect(within(screen.getByTestId('connection-card-tiktok')).getByText('1 account connected')).toBeDefined();
     expect(within(screen.getByTestId('connection-card-facebook')).getByText('NOT_CONNECTED')).toBeDefined();
+    expect(screen.getByTestId('youtube-byok-oauth-card')).toBeDefined();
+    expect(screen.getByTestId('social-relay-byok-card')).toBeDefined();
   });
 
   it('handles non-array accounts response and load errors (HTTP + non-Error) in en and vi', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse({ accounts: 'invalid' }))
-      .mockResolvedValueOnce(jsonResponse({ error: 'Unauthorized workspace' }, false, 401))
-      .mockResolvedValueOnce(jsonResponse({}, false, 503))
-      .mockRejectedValueOnce('raw-failure');
-    global.fetch = fetchMock;
+    const channelQueue = [
+      () => Promise.resolve(jsonResponse({ accounts: 'invalid' })),
+      () => Promise.resolve(jsonResponse({ error: 'Unauthorized workspace' }, false, 401)),
+      () => Promise.resolve(jsonResponse({}, false, 503)),
+      () => Promise.reject('raw-failure'),
+    ];
+    global.fetch = createRoutedFetch(() => (channelQueue.shift() ?? (() => Promise.resolve(jsonResponse({ accounts: [] }))))());
 
     const { unmount } = render(<SettingsConnectionsSection />);
     await waitFor(() => {
@@ -121,11 +139,11 @@ describe('SettingsConnectionsSection', () => {
     unmount();
 
     currentLocale = 'vi';
-    const viFetch = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse({}, false, 502))
-      .mockRejectedValueOnce('raw-vi-failure');
-    global.fetch = viFetch;
+    const viQueue = [
+      () => Promise.resolve(jsonResponse({}, false, 502)),
+      () => Promise.reject('raw-vi-failure'),
+    ];
+    global.fetch = createRoutedFetch(() => (viQueue.shift() ?? (() => Promise.resolve(jsonResponse({ accounts: [] }))))());
 
     render(<SettingsConnectionsSection />);
     await waitFor(() => {
@@ -220,14 +238,14 @@ describe('SettingsConnectionsSection', () => {
       status: 'expired',
       expiresAt: null,
     };
-    const viFetch = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse({ accounts: [viAccount] }))
-      .mockResolvedValueOnce(jsonResponse({}, false, 500))
-      .mockRejectedValueOnce('vi-err')
-      .mockResolvedValueOnce(jsonResponse({ ok: true }))
-      .mockResolvedValueOnce(jsonResponse({ accounts: [] }));
-    global.fetch = viFetch;
+    const viQueue = [
+      () => Promise.resolve(jsonResponse({ accounts: [viAccount] })),
+      () => Promise.resolve(jsonResponse({}, false, 500)),
+      () => Promise.reject('vi-err'),
+      () => Promise.resolve(jsonResponse({ ok: true })),
+      () => Promise.resolve(jsonResponse({ accounts: [] })),
+    ];
+    global.fetch = createRoutedFetch(() => (viQueue.shift() ?? (() => Promise.resolve(jsonResponse({ accounts: [] }))))());
 
     render(<SettingsConnectionsSection />);
     await waitFor(() => {

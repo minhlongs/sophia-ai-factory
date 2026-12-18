@@ -12,9 +12,19 @@ export const DEFAULT_FAL_BASE_URL = 'https://queue.fal.run/';
 export const DEFAULT_FAL_MODEL = 'fal-ai/flux-schnell';
 export const DEFAULT_FAL_TIMEOUT_MS = 30_000;
 
+export const FalImageSizeSchema = z.union([
+  z.string(),
+  z.object({
+    width: z.number().int().positive().max(14142),
+    height: z.number().int().positive().max(14142),
+  }),
+]);
+
+export type FalImageSize = z.infer<typeof FalImageSizeSchema>;
+
 export const FalImageRequestSchema = z.object({
   prompt: z.string().min(1),
-  image_size: z.string().optional(),
+  image_size: FalImageSizeSchema.optional(),
   num_inference_steps: z.number().int().positive().optional(),
   guidance_scale: z.number().positive().optional(),
   num_images: z.number().int().positive().default(1),
@@ -40,10 +50,10 @@ export const FalImageResponseSchema = z.object({
   prompt: z.string().optional(),
 });
 
-export const ASPECT_RATIO_TO_IMAGE_SIZE: Record<string, string> = {
+export const ASPECT_RATIO_TO_IMAGE_SIZE: Record<string, FalImageSize> = {
   '1:1': 'square',
   '16:9': 'landscape_16_9',
-  '9:16': 'portrait_16_9',
+  '9:16': { width: 1080, height: 1920 },
   '4:3': 'landscape_4_3',
 };
 

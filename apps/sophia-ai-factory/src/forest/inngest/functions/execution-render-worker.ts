@@ -19,6 +19,8 @@
 import { inngest } from '@/seed/inngest/client';
 import { getD1 } from '@/seed/db/client';
 import { FalImageProvider } from '@/seed/ai/providers/fal-image-provider';
+import { parseMp3DurationSeconds } from '@/seed/audio/mp3-duration';
+import { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
 import {
   assertSafePublicHttpsUrl,
   isSafePublicHttpsUrl,
@@ -45,6 +47,7 @@ import { getPersonaById } from '@/land/personas';
 import {
   pollFalComposeStatusOnce,
   submitFalComposeJob,
+  submitFalMergeVideosJob,
   submitFalSlideshowBrollJob,
 } from '@/land/video/assembly/ffmpeg/serverless-ffmpeg-composer';
 import {
@@ -109,6 +112,8 @@ interface DispatchRenderExtras {
   voiceoverAudioUrl: string | null;
   arollVoiceoverR2Key: string | null;
   arollVoiceoverAudioUrl: string | null;
+  brollDurationSec: number | null;
+  arollDurationSec: number | null;
 }
 
 interface ResolvedHybridContext {
@@ -119,6 +124,8 @@ interface ResolvedHybridContext {
   voiceoverAudioUrl: string | null;
   arollVoiceoverR2Key: string | null;
   arollVoiceoverAudioUrl: string | null;
+  brollDurationSec: number | null;
+  arollDurationSec: number | null;
 }
 
 async function resolveByokKey(userId: string, tenantId?: string): Promise<string | null> {
@@ -164,6 +171,10 @@ async function resolveFalByokKey(userId: string | null, tenantId: string): Promi
 
 function readOptionalTrimmedString(value: unknown): string | null {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
+}
+
+function readOptionalPositiveNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
 }
 
 const EMPTY_RUN_RENDER_EXTRAS: RunRenderExtras = {
@@ -241,6 +252,8 @@ const EMPTY_DISPATCH_RENDER_EXTRAS: DispatchRenderExtras = {
   voiceoverAudioUrl: null,
   arollVoiceoverR2Key: null,
   arollVoiceoverAudioUrl: null,
+  brollDurationSec: null,
+  arollDurationSec: null,
 };
 
 async function loadDispatchRenderExtras(
@@ -268,6 +281,8 @@ async function loadDispatchRenderExtras(
       voiceoverAudioUrl: readOptionalTrimmedString(parsed.voiceoverAudioUrl),
       arollVoiceoverR2Key: readOptionalTrimmedString(parsed.arollVoiceoverR2Key),
       arollVoiceoverAudioUrl: readOptionalTrimmedString(parsed.arollVoiceoverAudioUrl),
+      brollDurationSec: readOptionalPositiveNumber(parsed.brollDurationSec),
+      arollDurationSec: readOptionalPositiveNumber(parsed.arollDurationSec),
     };
   } catch {
     return { ...EMPTY_DISPATCH_RENDER_EXTRAS };
@@ -294,6 +309,8 @@ async function resolveHybridContext(
     voiceoverAudioUrl: runExtras.voiceoverAudioUrl ?? dispatchExtras.voiceoverAudioUrl,
     arollVoiceoverR2Key: runExtras.arollVoiceoverR2Key ?? dispatchExtras.arollVoiceoverR2Key,
     arollVoiceoverAudioUrl: runExtras.arollVoiceoverAudioUrl ?? dispatchExtras.arollVoiceoverAudioUrl,
+    brollDurationSec: dispatchExtras.brollDurationSec,
+    arollDurationSec: dispatchExtras.arollDurationSec,
   };
 }
 
@@ -839,9 +856,87 @@ async function verifyAndStoreStep(
 }
 
 type HybridComposeSubmitStepResult =
-  | { kind: 'completed'; outputVideoUrl: string }
-  | { kind: 'queued'; statusUrl: string; responseUrl: string }
+  | { kind: 'completed'; outputVideoUrl: string; totalDurationSec: number }
+  | { kind: 'queued'; statusUrl: string; responseUrl: string; totalDurationSec: number }
   | { kind: 'failed'; reason: string };
+
+async function resolveExactBrollDurationSec(
+  hybridCtx: ResolvedHybridContext,
+): Promise<number> {
+  if (
+    typeof hybridCtx.brollDurationSec === 'number' &&
+    Number.isFinite(hybridCtx.brollDurationSec) &&
+    hybridCtx.brollDurationSec > 0
+  ) {
+    return hybridCtx.brollDurationSec;
+  }
+  try {
+    const directAudioUrl = hybridCtx.voiceoverAudioUrl;
+    if (directAudioUrl && isSafePublicHttpsUrl(directAudioUrl)) {
+      const res = await fetchRejectRedirects(directAudioUrl, {
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (res.ok) {
+        const parsed = parseMp3DurationSeconds(await res.arrayBuffer());
+        if (parsed !== null && parsed >= 3 && parsed <= 120) {
+          return parsed;
+        }
+      } else {
+        await res.body?.cancel().catch(() => undefined);
+      }
+    }
+  } catch {
+    // Fall back to default B-Roll duration when audio cannot be probed
+  }
+  return AUTO_BROLL_DURATION_SEC;
+}
+
+async function submitHybridVideoStitch(params: {
+  runId: string;
+  tenantId: string;
+  arollHttpsUrl: string;
+  brollScreenR2Key: string;
+  falApiKey: string;
+  hybridCtx: ResolvedHybridContext;
+  arollDurationSec: number | undefined;
+  brollDurationSec: number;
+  brollAudioEmbedded: boolean;
+}) {
+  if (params.brollAudioEmbedded) {
+    const brollHttpsUrl = params.brollScreenR2Key.startsWith('https://')
+      ? assertSafePublicHttpsUrl(params.brollScreenR2Key).toString()
+      : await resolveRenderAssetHttpsUrl({
+          r2Key: params.brollScreenR2Key,
+          tenantId: params.tenantId,
+        });
+    return submitFalMergeVideosJob({
+      videoUrls: [params.arollHttpsUrl, brollHttpsUrl],
+      falApiKey: params.falApiKey,
+      targetFps: 25,
+      resolution: { width: 1080, height: 1920 },
+    });
+  }
+  const hasDuration =
+    typeof params.arollDurationSec === 'number' &&
+    Number.isFinite(params.arollDurationSec) &&
+    params.arollDurationSec > 0;
+  return submitFalComposeJob(
+    {
+      jobId: params.runId,
+      tenantId: params.tenantId,
+      visualR2Key: params.arollHttpsUrl,
+      audioR2Key:
+        params.hybridCtx.voiceoverR2Key ?? params.hybridCtx.voiceoverAudioUrl ?? undefined,
+      hybridTracks: {
+        arollHookR2Key: params.arollHttpsUrl,
+        brollScreenR2Key: params.brollScreenR2Key,
+        ...(hasDuration ? { arollDurationSec: params.arollDurationSec } : {}),
+        brollDurationSec: params.brollDurationSec,
+      },
+    },
+    params.falApiKey,
+  );
+}
 
 async function stageARollAndSubmitFalComposeStep(
   adapter: RenderAdapter,
@@ -849,6 +944,7 @@ async function stageARollAndSubmitFalComposeStep(
   runId: string,
   arollMediaUrl: string,
   arollDurationSec: number | undefined,
+  brollAudioEmbedded: boolean,
 ): Promise<HybridComposeSubmitStepResult> {
   const db = await getD1();
   if (!db) throw new Error('DB_UNAVAILABLE');
@@ -876,28 +972,35 @@ async function stageARollAndSubmitFalComposeStep(
     arollHttpsUrl = stagedARoll.httpsUrl;
   }
 
-  const hasDuration =
-    typeof arollDurationSec === 'number' && Number.isFinite(arollDurationSec) && arollDurationSec > 0;
-  const outcome = await submitFalComposeJob(
-    {
-      jobId: runId,
-      tenantId,
-      visualR2Key: arollHttpsUrl,
-      audioR2Key: hybridCtx.voiceoverR2Key ?? hybridCtx.voiceoverAudioUrl ?? undefined,
-      hybridTracks: {
-        arollHookR2Key: arollHttpsUrl,
-        brollScreenR2Key: prereq.brollScreenR2Key,
-        ...(hasDuration ? { arollDurationSec } : {}),
-      },
-    },
-    prereq.falApiKey,
-  );
+  const resolvedArollSec =
+    typeof arollDurationSec === 'number' && Number.isFinite(arollDurationSec) && arollDurationSec > 0
+      ? arollDurationSec
+      : (hybridCtx.arollDurationSec ?? 12);
+  const brollDurationSec = await resolveExactBrollDurationSec(hybridCtx);
+  const totalDurationSec = Math.round((resolvedArollSec + brollDurationSec) * 100) / 100;
+
+  const outcome = await submitHybridVideoStitch({
+    runId,
+    tenantId,
+    arollHttpsUrl,
+    brollScreenR2Key: prereq.brollScreenR2Key,
+    falApiKey: prereq.falApiKey,
+    hybridCtx,
+    arollDurationSec,
+    brollDurationSec,
+    brollAudioEmbedded,
+  });
 
   if (outcome.kind === 'completed') {
-    return { kind: 'completed', outputVideoUrl: outcome.outputVideoUrl };
+    return { kind: 'completed', outputVideoUrl: outcome.outputVideoUrl, totalDurationSec };
   }
   if (outcome.kind === 'queued') {
-    return { kind: 'queued', statusUrl: outcome.statusUrl, responseUrl: outcome.responseUrl };
+    return {
+      kind: 'queued',
+      statusUrl: outcome.statusUrl,
+      responseUrl: outcome.responseUrl,
+      totalDurationSec,
+    };
   }
   return { kind: 'failed', reason: outcome.reason };
 }
@@ -933,9 +1036,9 @@ function buildAutoBrollScenePrompts(runId: string, scriptBody: string): string[]
 }
 
 type AutoBrollSubmitStepResult =
-  | { kind: 'ready' }
-  | { kind: 'completed'; outputVideoUrl: string }
-  | { kind: 'queued'; statusUrl: string; responseUrl: string }
+  | { kind: 'ready'; brollAudioEmbedded: false }
+  | { kind: 'completed'; outputVideoUrl: string; brollAudioEmbedded: boolean }
+  | { kind: 'queued'; statusUrl: string; responseUrl: string; brollAudioEmbedded: boolean }
   | { kind: 'failed'; reason: string };
 
 function collectAutoBrollImageUrls(
@@ -966,12 +1069,18 @@ async function generateAndSubmitBrollSlideshowStep(
 
   const hybridCtx = await resolveHybridContext(db, tenantId, run);
   if (hybridCtx.brollScreenR2Key) {
-    return { kind: 'ready' };
+    return { kind: 'ready', brollAudioEmbedded: false };
   }
   const falApiKey = await resolveFalByokKey(hybridCtx.userId, tenantId);
   if (!falApiKey) {
     return { kind: 'failed', reason: 'FAL_API_KEY_MISSING' };
   }
+
+  const [brollDurationSec, voiceoverUrl] = await Promise.all([
+    resolveExactBrollDurationSec(hybridCtx),
+    resolveVoiceoverAudioUrl(tenantId, hybridCtx),
+  ]);
+  const brollAudioEmbedded = Boolean(voiceoverUrl);
 
   const prompts = buildAutoBrollScenePrompts(runId, scriptBody);
   const imageProvider = new FalImageProvider({
@@ -997,14 +1106,20 @@ async function generateAndSubmitBrollSlideshowStep(
   const slideshow = await submitFalSlideshowBrollJob({
     imageUrls,
     apiKey: falApiKey,
-    durationSec: AUTO_BROLL_DURATION_SEC,
+    durationSec: brollDurationSec,
+    ...(voiceoverUrl ? { audioUrl: voiceoverUrl } : {}),
     tenantId,
   });
   if (slideshow.kind === 'completed') {
-    return { kind: 'completed', outputVideoUrl: slideshow.outputVideoUrl };
+    return { kind: 'completed', outputVideoUrl: slideshow.outputVideoUrl, brollAudioEmbedded };
   }
   if (slideshow.kind === 'queued') {
-    return { kind: 'queued', statusUrl: slideshow.statusUrl, responseUrl: slideshow.responseUrl };
+    return {
+      kind: 'queued',
+      statusUrl: slideshow.statusUrl,
+      responseUrl: slideshow.responseUrl,
+      brollAudioEmbedded,
+    };
   }
   return { kind: 'failed', reason: slideshow.reason };
 }
@@ -1071,14 +1186,14 @@ async function runAutoGenerateBrollScreen(params: {
   runId: string;
   scriptBody: string;
 }): Promise<
-  | { ok: true }
+  | { ok: true; brollAudioEmbedded: boolean }
   | { ok: false; response: { status: 'FAILED'; reason: 'HYBRID_COMPOSER_PREREQUISITE_MISSING' } }
 > {
   const { renderStep, tenantId, runId, scriptBody } = params;
   const submitted = await renderStep.run('auto-generate-broll-screen', async () =>
     generateAndSubmitBrollSlideshowStep(tenantId, runId, scriptBody),
   );
-  if (submitted.kind === 'ready') return { ok: true };
+  if (submitted.kind === 'ready') return { ok: true, brollAudioEmbedded: false };
   if (submitted.kind === 'failed') {
     return failAutoBrollPrerequisite(tenantId, runId, `auto B-Roll failed: ${submitted.reason}`);
   }
@@ -1108,7 +1223,7 @@ async function runAutoGenerateBrollScreen(params: {
   if (!stored.ok) {
     return failAutoBrollPrerequisite(tenantId, runId, `auto B-Roll store failed: ${stored.reason}`);
   }
-  return { ok: true };
+  return { ok: true, brollAudioEmbedded: submitted.brollAudioEmbedded };
 }
 
 type FalPollStepOutcome =
@@ -1284,10 +1399,19 @@ async function runHybridComposeAndStore(params: {
   runId: string;
   arollMediaUrl: string;
   durationSec: number | undefined;
+  brollAudioEmbedded: boolean;
 }): Promise<HybridComposeOutcome> {
-  const { renderStep, adapter, tenantId, runId, arollMediaUrl, durationSec } = params;
+  const { renderStep, adapter, tenantId, runId, arollMediaUrl, durationSec, brollAudioEmbedded } =
+    params;
   const composeSubmitted = await renderStep.run('stage-aroll-and-submit-fal-compose', async () =>
-    stageARollAndSubmitFalComposeStep(adapter, tenantId, runId, arollMediaUrl, durationSec),
+    stageARollAndSubmitFalComposeStep(
+      adapter,
+      tenantId,
+      runId,
+      arollMediaUrl,
+      durationSec,
+      brollAudioEmbedded,
+    ),
   );
   if (composeSubmitted.kind === 'failed') {
     const db = await getD1();
@@ -1324,7 +1448,7 @@ async function runHybridComposeAndStore(params: {
   }
 
   const stored = await renderStep.run('verify-and-store-hybrid', async () =>
-    verifyAndStoreHybridStep(tenantId, runId, composedVideoUrl, durationSec),
+    verifyAndStoreHybridStep(tenantId, runId, composedVideoUrl, composeSubmitted.totalDurationSec),
   );
   return { ok: true, stored };
 }
@@ -1357,6 +1481,7 @@ export function createExecutionRenderWorker(adapter: RenderAdapter = heyGenRende
         sleep: (name: string, duration: string) => step.sleep(name, duration),
       };
 
+      let brollAudioEmbedded = false;
       if (verified.isHybridMode && verified.needsAutoBroll) {
         const brollResult = await runAutoGenerateBrollScreen({
           renderStep,
@@ -1365,6 +1490,7 @@ export function createExecutionRenderWorker(adapter: RenderAdapter = heyGenRende
           scriptBody: verified.scriptBody,
         });
         if (!brollResult.ok) return brollResult.response;
+        brollAudioEmbedded = brollResult.brollAudioEmbedded;
       }
 
       const submitted = await step.run('submit-render', async () =>
@@ -1388,6 +1514,7 @@ export function createExecutionRenderWorker(adapter: RenderAdapter = heyGenRende
           runId,
           arollMediaUrl: polled.mediaUrl,
           durationSec: polled.durationSec,
+          brollAudioEmbedded,
         });
         if (!hybridResult.ok) return hybridResult.response;
         stored = hybridResult.stored;

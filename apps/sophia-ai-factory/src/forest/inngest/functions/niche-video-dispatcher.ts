@@ -651,13 +651,55 @@ async function generateCampaignVoiceoverTracks(params: {
   return { primary: bRoll, aRoll };
 }
 
+function isPositiveDuration(value: number | undefined): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
+async function mergeVoiceoverDurationsIntoApprovalDispatch(params: {
+  db: NonNullable<Awaited<ReturnType<typeof getD1>>>;
+  tenantId: string;
+  approvalId: string | null | undefined;
+  brollDurationSec?: number;
+  arollDurationSec?: number;
+}): Promise<void> {
+  const hasBroll = isPositiveDuration(params.brollDurationSec);
+  const hasAroll = isPositiveDuration(params.arollDurationSec);
+  if (!params.approvalId || (!hasBroll && !hasAroll)) return;
+  try {
+    const approvalRow = await params.db
+      .prepare(
+        `SELECT dispatch_json FROM affiliate_campaign_approvals
+          WHERE tenant_id = ? AND id = ? LIMIT 1`,
+      )
+      .bind(params.tenantId, params.approvalId)
+      .first<{ dispatch_json?: string | null }>();
+    if (!approvalRow?.dispatch_json) return;
+    const parsed = JSON.parse(approvalRow.dispatch_json) as Record<string, unknown>;
+    if (hasBroll) parsed.brollDurationSec = params.brollDurationSec;
+    if (hasAroll) parsed.arollDurationSec = params.arollDurationSec;
+    await params.db
+      .prepare(
+        `UPDATE affiliate_campaign_approvals
+            SET dispatch_json = ?, updated_at = unixepoch()
+          WHERE tenant_id = ? AND id = ?`,
+      )
+      .bind(JSON.stringify(parsed), params.tenantId, params.approvalId)
+      .run();
+  } catch {
+    // Non-fatal: execution-render-worker can still parse MP3 duration directly
+  }
+}
+
 async function persistVoiceoverAndRenderModeOnRun(params: {
   tenantId: string;
   runId: string;
+  approvalId?: string | null;
   r2Key: string | null;
   audioUrl?: string;
+  brollDurationSec?: number;
   aRollR2Key?: string | null;
   aRollAudioUrl?: string;
+  arollDurationSec?: number;
   brollR2Key?: string | null;
   renderMode: SaasRenderMode | null;
 }): Promise<void> {
@@ -718,6 +760,14 @@ async function persistVoiceoverAndRenderModeOnRun(params: {
       });
     }
   }
+
+  await mergeVoiceoverDurationsIntoApprovalDispatch({
+    db,
+    tenantId: params.tenantId,
+    approvalId: params.approvalId,
+    brollDurationSec: params.brollDurationSec,
+    arollDurationSec: params.arollDurationSec,
+  });
 }
 
 interface DispatcherStepRunner {
@@ -982,8 +1032,11 @@ export const nicheVideoDispatcher = inngest.createFunction(
 
     await step.run('persist-voiceover-and-render-mode', async () =>
       persistVoiceoverAndRenderModeOnRun({
-        tenantId, runId: run.id, r2Key: voiceover.r2Key ?? null, audioUrl: voiceover.audioUrl,
+        tenantId, runId: run.id, approvalId: run.approvalId ?? null,
+        r2Key: voiceover.r2Key ?? null, audioUrl: voiceover.audioUrl,
+        brollDurationSec: voiceover.durationSec,
         aRollR2Key: voiceoverBundle.aRoll?.r2Key ?? null, aRollAudioUrl: voiceoverBundle.aRoll?.audioUrl,
+        arollDurationSec: voiceoverBundle.aRoll?.durationSec,
         brollR2Key: data.brollScreenR2Key ?? null, renderMode: resolvedRenderMode,
       }),
     );

@@ -6,6 +6,7 @@
  */
 
 import { Tier } from '@/seed/types';
+import { parseMp3DurationSeconds } from '@/seed/audio/mp3-duration';
 import { ProviderQuotaExceededError, ProviderInvalidKeyError } from '@/seed/services/errors';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyHttpStatus, classifyError } from '@/seed/types/failure-kind';
@@ -99,11 +100,12 @@ export async function generateElevenLabsVoiceover(
     userId: effectiveKeyRef || 'elevenlabs',
     uploadToR2: deps?.uploadToR2,
   });
-  const estimatedDuration = Math.max(1, Math.floor(text.length / 15));
+  const parsedDuration = parseMp3DurationSeconds(audioBuffer);
+  const duration = parsedDuration ?? Math.max(1, Math.floor(text.length / 15));
 
   return {
     audio_url: audioUrl,
-    duration: estimatedDuration,
+    duration,
     audio_buffer: audioBuffer,
     provider: 'elevenlabs',
     isMock: false,
