@@ -106,6 +106,7 @@ describe('OAuth PKCE & single-use D1 nonce connect flows (F28)', () => {
 
     it('falls back to BYOK redirect when GOOGLE_CLIENT_ID is unset', async () => {
       delete process.env.GOOGLE_CLIENT_ID;
+      delete process.env.YOUTUBE_CLIENT_ID;
       const res = await youtubeConnectGet(
         new Request('https://app.example.com/api/oauth/youtube/connect'),
       );
@@ -118,7 +119,7 @@ describe('OAuth PKCE & single-use D1 nonce connect flows (F28)', () => {
     });
 
     it('fails closed with 500 when D1 binding is missing', async () => {
-      mockGetD1.mockResolvedValueOnce(null);
+      mockGetD1.mockResolvedValue(null);
       const res = await youtubeConnectGet(
         new Request('https://app.example.com/api/oauth/youtube/connect'),
       );
