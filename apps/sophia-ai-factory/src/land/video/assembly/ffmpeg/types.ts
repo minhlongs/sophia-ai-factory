@@ -38,6 +38,7 @@ export interface HybridComposeTracks {
   arollHookR2Key: string;
   brollScreenR2Key: string;
   arollDurationSec?: number;
+  brollDurationSec?: number;
   pipOverlay?: HybridPipOverlayConfig;
   subtitlesR2Key?: string;
   bgMusicR2Key?: string;

@@ -756,7 +756,13 @@ describe('executionRenderWorker', () => {
     ]);
 
     let imageCount = 0;
-    let finalComposeBody: Record<string, unknown> | null = null;
+    type SlidePayload = {
+      tracks?: Array<{ id?: string; type?: string; keyframes?: Array<Record<string, unknown>> }>;
+    };
+    const capturedPayloads: {
+      slideshow: SlidePayload | null;
+      merge: Record<string, unknown> | null;
+    } = { slideshow: null, merge: null };
     const fetchMock = vi.fn(async (input: string | URL, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input.toString();
       if (url === 'https://fal.run/fal-ai/flux/schnell') {
@@ -776,19 +782,17 @@ describe('executionRenderWorker', () => {
         );
       }
       if (url === 'https://queue.fal.run/fal-ai/ffmpeg-api/compose') {
-        const parsed = JSON.parse(String(init?.body)) as {
-          tracks?: Array<{ id?: string; type?: string; keyframes?: Array<Record<string, unknown>> }>;
-        };
-        if (parsed.tracks?.[0]?.id === 'broll_slideshow') {
-          return new Response(
-            JSON.stringify({
-              status_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/broll_slide/status',
-              response_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/broll_slide',
-            }),
-            { status: 200, headers: { 'Content-Type': 'application/json' } },
-          );
-        }
-        finalComposeBody = parsed;
+        capturedPayloads.slideshow = JSON.parse(String(init?.body)) as SlidePayload;
+        return new Response(
+          JSON.stringify({
+            status_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/broll_slide/status',
+            response_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/broll_slide',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url === 'https://queue.fal.run/fal-ai/ffmpeg-api/merge-videos') {
+        capturedPayloads.merge = JSON.parse(String(init?.body)) as Record<string, unknown>;
         return new Response(
           JSON.stringify({
             status_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/final_hyb/status',
@@ -872,24 +876,18 @@ describe('executionRenderWorker', () => {
       // Zero-COGS strict mode: 0 bytes uploaded to Sophia VIDEO_BUCKET
       expect(mocks.mockPut).toHaveBeenCalledTimes(0);
 
-      // Final fal.ai compose payload emitted OpenAPI keyframes in milliseconds (12000ms A-Roll + 48000ms B-Roll)
-      const tracks =
-        (
-          finalComposeBody as unknown as {
-            tracks?: Array<{
-              id: string;
-              type: string;
-              keyframes: Array<{ url: string; timestamp: number; duration: number }>;
-            }>;
-          }
-        )?.tracks ?? [];
-      const videoTrack = tracks.find((t) => t.id === 'hybrid_video');
-      const voiceoverTrack = tracks.find((t) => t.id === 'voiceover');
-      expect(videoTrack?.type).toBe('video');
-      expect(videoTrack?.keyframes[0]).toMatchObject({ timestamp: 0, duration: 12000 });
-      expect(videoTrack?.keyframes[1]).toMatchObject({ timestamp: 12000, duration: 48000 });
-      expect(voiceoverTrack?.type).toBe('audio');
-      expect(voiceoverTrack?.keyframes[0]).toMatchObject({ timestamp: 12000, duration: 48000 });
+      // B-Roll slideshow embedded voiceover audio + dense <=2000ms keyframes
+      const slideTracks = capturedPayloads.slideshow?.tracks ?? [];
+      expect(slideTracks.find((t) => t.id === 'broll_slideshow')?.type).toBe('image');
+      expect(slideTracks.find((t) => t.id === 'voiceover')?.type).toBe('audio');
+
+      // Final hybrid stitch used merge-videos with 25fps + 1080x1920 HD normalization
+      expect(capturedPayloads.merge).toMatchObject({
+        target_fps: 25,
+        resolution: { width: 1080, height: 1920 },
+      });
+      expect(Array.isArray(capturedPayloads.merge?.video_urls)).toBe(true);
+      expect(capturedPayloads.merge?.video_urls as string[]).toHaveLength(2);
 
       // Both B-Roll slideshow and final hybrid compose used step.sleep
       expect(sleepNames).toContain('await-broll-compose-1');

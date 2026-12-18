@@ -17,6 +17,10 @@ import { logger } from '@/seed/utils/logger-utility';
 import type { ComposeInput, ComposeResult } from './types';
 
 const FAL_COMPOSE_ENDPOINT = 'https://queue.fal.run/fal-ai/ffmpeg-api/compose';
+const FAL_MERGE_VIDEOS_ENDPOINT = 'https://queue.fal.run/fal-ai/ffmpeg-api/merge-videos';
+const DEFAULT_MERGE_TARGET_FPS = 25;
+const DEFAULT_MERGE_RESOLUTION = { width: 1080, height: 1920 } as const;
+const MAX_SLIDESHOW_KEYFRAME_MS = 2_000;
 const MIN_MP4_SIZE_BYTES = 100_000;
 const FAL_POLL_MAX_ATTEMPTS = 25;
 const FAL_POLL_INTERVAL_MS = 2_000;
@@ -207,7 +211,10 @@ function buildHybridComposePayloadFromResolved(params: {
     params.hybridTracks.arollDurationSec,
     DEFAULT_AROLL_DURATION_MS,
   );
-  const brollDurationMs = DEFAULT_BROLL_DURATION_MS;
+  const brollDurationMs = resolveDurationMs(
+    params.hybridTracks.brollDurationSec,
+    DEFAULT_BROLL_DURATION_MS,
+  );
   const totalDurationMs = arollDurationMs + brollDurationMs;
 
   const tracks: FalHybridTrackEntry[] = [
@@ -348,10 +355,11 @@ const DEFAULT_SLIDESHOW_DURATION_SEC = 48;
 async function postFalComposeRequest(
   payload: unknown,
   falApiKey: string,
+  endpoint: string = FAL_COMPOSE_ENDPOINT,
 ): Promise<FalComposeSubmitOutcome> {
   let res: Response;
   try {
-    res = await fetchRejectRedirects(FAL_COMPOSE_ENDPOINT, {
+    res = await fetchRejectRedirects(endpoint, {
       method: 'POST',
       headers: {
         Authorization: `Key ${falApiKey}`,
@@ -417,12 +425,44 @@ export interface SubmitFalSlideshowBrollParams {
   imageUrls: string[];
   apiKey: string;
   durationSec?: number;
+  audioUrl?: string;
   tenantId: string;
+}
+
+function buildDenseSlideshowKeyframes(
+  safeUrls: string[],
+  totalDurationMs: number,
+): FalComposeKeyframe[] {
+  const imageCount = safeUrls.length;
+  const keyframes: FalComposeKeyframe[] = [];
+  let cursorMs = 0;
+
+  for (let imgIdx = 0; imgIdx < imageCount; imgIdx++) {
+    const url = safeUrls[imgIdx]!;
+    const blockEndMs =
+      imgIdx === imageCount - 1
+        ? totalDurationMs
+        : Math.round(((imgIdx + 1) * totalDurationMs) / imageCount);
+    const blockMs = Math.max(500, blockEndMs - cursorMs);
+    const slices = Math.max(1, Math.ceil(blockMs / MAX_SLIDESHOW_KEYFRAME_MS));
+    let remainingMs = blockMs;
+
+    for (let s = 0; s < slices; s++) {
+      const sliceMs = s === slices - 1 ? remainingMs : Math.round(remainingMs / (slices - s));
+      keyframes.push({ url, timestamp: cursorMs, duration: sliceMs });
+      cursorMs += sliceMs;
+      remainingMs -= sliceMs;
+    }
+  }
+
+  return keyframes;
 }
 
 /**
  * Submits a `fal-ai/ffmpeg-api/compose` slideshow job from 2-3 verified public
  * `https://` image URLs to auto-produce a 9:16 B-Roll MP4 under the $0.45 cap.
+ * Subdivides each scene into <= 2000ms keyframes to avoid 1/16 fps truncation
+ * and optionally muxes the B-Roll narration MP3 directly onto the slideshow.
  */
 export async function submitFalSlideshowBrollJob(
   params: SubmitFalSlideshowBrollParams,
@@ -445,29 +485,90 @@ export async function submitFalSlideshowBrollJob(
     return { kind: 'degraded', reason: 'SLIDESHOW_IMAGE_URL_INVALID' };
   }
 
+  let safeAudioUrl: string | undefined;
+  if (params.audioUrl?.trim()) {
+    try {
+      safeAudioUrl = assertSafePublicHttpsUrl(params.audioUrl.trim()).toString();
+    } catch {
+      return { kind: 'degraded', reason: 'SLIDESHOW_AUDIO_URL_INVALID' };
+    }
+  }
+
   const requestedDuration = params.durationSec ?? DEFAULT_SLIDESHOW_DURATION_SEC;
   const totalDurationSec =
     Number.isFinite(requestedDuration) && requestedDuration > 0
       ? Math.min(Math.max(requestedDuration, 3), 120)
       : DEFAULT_SLIDESHOW_DURATION_SEC;
   const totalDurationMs = Math.round(totalDurationSec * 1000);
-  const perImageMs = Math.round(totalDurationMs / safeUrls.length);
 
-  const payload: FalHybridComposePayload = {
-    tracks: [
-      {
-        id: 'broll_slideshow',
-        type: 'image',
-        keyframes: safeUrls.map((url, idx) => ({
-          url,
-          timestamp: idx * perImageMs,
-          duration: perImageMs,
-        })),
-      },
-    ],
+  const tracks: FalComposeTrackEntry[] = [
+    {
+      id: 'broll_slideshow',
+      type: 'image',
+      keyframes: buildDenseSlideshowKeyframes(safeUrls, totalDurationMs),
+    },
+  ];
+  if (safeAudioUrl) {
+    tracks.push({
+      id: 'voiceover',
+      type: 'audio',
+      keyframes: [{ url: safeAudioUrl, timestamp: 0, duration: totalDurationMs }],
+    });
+  }
+
+  const payload: FalHybridComposePayload = { tracks };
+  return postFalComposeRequest(payload, apiKey);
+}
+
+export interface SubmitFalMergeVideosParams {
+  videoUrls: string[];
+  falApiKey: string;
+  targetFps?: number;
+  resolution?: { width: number; height: number };
+}
+
+/**
+ * Merges 2+ MP4 clips via `fal-ai/ffmpeg-api/merge-videos` with explicit
+ * `target_fps` (default 25) and `resolution` (default 1080x1920) so low-FPS
+ * slideshow B-Roll is resampled to smooth 25 fps instead of freezing.
+ */
+export async function submitFalMergeVideosJob(
+  params: SubmitFalMergeVideosParams,
+): Promise<FalComposeSubmitOutcome> {
+  const apiKey = params.falApiKey.trim();
+  if (!apiKey) {
+    return { kind: 'degraded', reason: 'FAL_API_KEY_MISSING' };
+  }
+  if (!shouldAllowRequest(FAL_COMPOSE_BREAKER_KEY)) {
+    return { kind: 'degraded', reason: 'FAL_CIRCUIT_BREAKER_OPEN' };
+  }
+  const trimmedUrls = params.videoUrls.map((u) => u.trim()).filter(Boolean);
+  if (trimmedUrls.length < 2) {
+    return { kind: 'degraded', reason: 'MERGE_VIDEO_COUNT_INVALID' };
+  }
+  let safeUrls: string[];
+  try {
+    safeUrls = trimmedUrls.map((url) => assertSafePublicHttpsUrl(url).toString());
+  } catch {
+    return { kind: 'degraded', reason: 'MERGE_VIDEO_URL_INVALID' };
+  }
+
+  const targetFps =
+    typeof params.targetFps === 'number' &&
+    Number.isFinite(params.targetFps) &&
+    params.targetFps >= 1 &&
+    params.targetFps <= 60
+      ? Math.round(params.targetFps)
+      : DEFAULT_MERGE_TARGET_FPS;
+  const resolution = params.resolution ?? DEFAULT_MERGE_RESOLUTION;
+
+  const payload = {
+    video_urls: safeUrls,
+    target_fps: targetFps,
+    resolution,
   };
 
-  return postFalComposeRequest(payload, apiKey);
+  return postFalComposeRequest(payload, apiKey, FAL_MERGE_VIDEOS_ENDPOINT);
 }
 
 /**

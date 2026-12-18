@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { Link2, Unlink, CheckCircle2, AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
 import { getCsrfHeaders } from '@/seed/security/use-csrf-token';
+import { SocialRelayByokCard } from '@/tree/components/setup-wizard/social-relay-byok-card';
+import { YouTubeByokOauthCard } from './youtube-byok-oauth-card';
 
 interface ChannelAccount {
   channelId: string;
@@ -333,6 +335,16 @@ export function SettingsConnectionsSection() {
                 />
               ))}
             </div>
+          </div>
+
+          <div className="space-y-3 pt-2 border-t border-border/70">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {isVi
+                ? 'Xuất bản BYOK & Social Relay (0 Băng thông)'
+                : 'BYOK Publishing & Zero-Bandwidth Social Relay'}
+            </h3>
+            <YouTubeByokOauthCard />
+            <SocialRelayByokCard />
           </div>
         </div>
       )}
