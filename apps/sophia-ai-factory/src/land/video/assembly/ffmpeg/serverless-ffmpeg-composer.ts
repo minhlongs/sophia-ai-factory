@@ -145,6 +145,7 @@ export interface FalHybridTrackEntry {
   id: 'aroll_hook' | 'broll_screen' | 'voiceover' | 'bg_music' | 'subtitles';
   type: 'video' | 'audio' | 'subtitle';
   url: string;
+  start_sec?: number;
 }
 
 export interface FalHybridComposePayload {
@@ -170,6 +171,59 @@ function clampUnit(value: number): number {
   return Math.min(Math.max(value, 0), 1);
 }
 
+function resolveStartSec(arollDurationSec?: number): number | undefined {
+  return typeof arollDurationSec === 'number' &&
+    Number.isFinite(arollDurationSec) &&
+    arollDurationSec > 0
+    ? arollDurationSec
+    : undefined;
+}
+
+function buildHybridComposePayloadFromResolved(params: {
+  arollHookUrl: string;
+  brollScreenUrl: string;
+  voiceoverUrl?: string;
+  bgMusicUrl?: string;
+  subtitlesUrl?: string;
+  hybridTracks: NonNullable<ComposeInput['hybridTracks']>;
+  watermark?: string;
+}): FalHybridComposePayload {
+  const startSec = resolveStartSec(params.hybridTracks.arollDurationSec);
+  const startSecProp = startSec !== undefined ? { start_sec: startSec } : {};
+
+  const tracks: FalHybridTrackEntry[] = [
+    { id: 'aroll_hook', type: 'video', url: params.arollHookUrl },
+    { id: 'broll_screen', type: 'video', url: params.brollScreenUrl, ...startSecProp },
+  ];
+  if (params.voiceoverUrl) {
+    tracks.push({ id: 'voiceover', type: 'audio', url: params.voiceoverUrl, ...startSecProp });
+  }
+  if (params.bgMusicUrl) {
+    tracks.push({ id: 'bg_music', type: 'audio', url: params.bgMusicUrl });
+  }
+  if (params.subtitlesUrl) {
+    tracks.push({ id: 'subtitles', type: 'subtitle', url: params.subtitlesUrl });
+  }
+
+  return {
+    mode: 'hybrid_20_80',
+    tracks,
+    pip_overlay: params.hybridTracks.pipOverlay
+      ? {
+          position: params.hybridTracks.pipOverlay.position,
+          scale: Math.min(Math.max(params.hybridTracks.pipOverlay.scale, 0.1), 0.5),
+        }
+      : undefined,
+    zoom_keyframes: params.hybridTracks.zoomKeyframes?.map((kf) => ({
+      time_sec: Math.max(0, Number.isFinite(kf.timeSec) ? kf.timeSec : 0),
+      x: clampUnit(kf.x),
+      y: clampUnit(kf.y),
+      scale: Math.min(Math.max(Number.isFinite(kf.scale) ? kf.scale : 1, 1), 2.5),
+    })),
+    watermark: params.watermark,
+  };
+}
+
 /**
  * Builds the fal.ai FFmpeg compose payload.
  * Fails closed when R2 keys cannot be resolved to public HTTPS URLs.
@@ -191,49 +245,19 @@ export function buildFalComposePayload(
     };
   }
 
-  const arollHookUrl = resolvePublicMediaUrl(hybridTracks.arollHookR2Key, publicBaseUrl);
-  const brollScreenUrl = resolvePublicMediaUrl(hybridTracks.brollScreenR2Key, publicBaseUrl);
-  const voiceoverUrl = input.audioR2Key
-    ? resolvePublicMediaUrl(input.audioR2Key, publicBaseUrl)
-    : undefined;
-  const bgMusicUrl = hybridTracks.bgMusicR2Key
-    ? resolvePublicMediaUrl(hybridTracks.bgMusicR2Key, publicBaseUrl)
-    : undefined;
-  const subtitlesUrl = hybridTracks.subtitlesR2Key
-    ? resolvePublicMediaUrl(hybridTracks.subtitlesR2Key, publicBaseUrl)
-    : undefined;
-
-  const tracks: FalHybridTrackEntry[] = [
-    { id: 'aroll_hook', type: 'video', url: arollHookUrl },
-    { id: 'broll_screen', type: 'video', url: brollScreenUrl },
-  ];
-  if (voiceoverUrl) {
-    tracks.push({ id: 'voiceover', type: 'audio', url: voiceoverUrl });
-  }
-  if (bgMusicUrl) {
-    tracks.push({ id: 'bg_music', type: 'audio', url: bgMusicUrl });
-  }
-  if (subtitlesUrl) {
-    tracks.push({ id: 'subtitles', type: 'subtitle', url: subtitlesUrl });
-  }
-
-  return {
-    mode: 'hybrid_20_80',
-    tracks,
-    pip_overlay: hybridTracks.pipOverlay
-      ? {
-          position: hybridTracks.pipOverlay.position,
-          scale: Math.min(Math.max(hybridTracks.pipOverlay.scale, 0.1), 0.5),
-        }
+  return buildHybridComposePayloadFromResolved({
+    arollHookUrl: resolvePublicMediaUrl(hybridTracks.arollHookR2Key, publicBaseUrl),
+    brollScreenUrl: resolvePublicMediaUrl(hybridTracks.brollScreenR2Key, publicBaseUrl),
+    voiceoverUrl: input.audioR2Key ? resolvePublicMediaUrl(input.audioR2Key, publicBaseUrl) : undefined,
+    bgMusicUrl: hybridTracks.bgMusicR2Key
+      ? resolvePublicMediaUrl(hybridTracks.bgMusicR2Key, publicBaseUrl)
       : undefined,
-    zoom_keyframes: hybridTracks.zoomKeyframes?.map((kf) => ({
-      time_sec: Math.max(0, Number.isFinite(kf.timeSec) ? kf.timeSec : 0),
-      x: clampUnit(kf.x),
-      y: clampUnit(kf.y),
-      scale: Math.min(Math.max(Number.isFinite(kf.scale) ? kf.scale : 1, 1), 2.5),
-    })),
+    subtitlesUrl: hybridTracks.subtitlesR2Key
+      ? resolvePublicMediaUrl(hybridTracks.subtitlesR2Key, publicBaseUrl)
+      : undefined,
+    hybridTracks,
     watermark: input.watermark?.text,
-  };
+  });
 }
 
 export type FalComposeSubmitOutcome =
@@ -298,36 +322,58 @@ export async function buildFalComposePayloadAsync(
       : Promise.resolve(undefined),
   ]);
 
-  const tracks: FalHybridTrackEntry[] = [
-    { id: 'aroll_hook', type: 'video', url: arollHookUrl },
-    { id: 'broll_screen', type: 'video', url: brollScreenUrl },
-  ];
-  if (voiceoverUrl) {
-    tracks.push({ id: 'voiceover', type: 'audio', url: voiceoverUrl });
+  return buildHybridComposePayloadFromResolved({
+    arollHookUrl,
+    brollScreenUrl,
+    voiceoverUrl,
+    bgMusicUrl,
+    subtitlesUrl,
+    hybridTracks,
+    watermark: input.watermark?.text,
+  });
+}
+
+const FAL_COMPOSE_BREAKER_KEY = 'fal-ffmpeg-compose';
+const DEFAULT_SLIDESHOW_DURATION_SEC = 48;
+
+async function postFalComposeRequest(
+  payload: unknown,
+  falApiKey: string,
+): Promise<FalComposeSubmitOutcome> {
+  let res: Response;
+  try {
+    res = await fetchRejectRedirects(FAL_COMPOSE_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        Authorization: `Key ${falApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch (err) {
+    recordFailure(FAL_COMPOSE_BREAKER_KEY, classifyError(err));
+    return { kind: 'degraded', reason: 'FAL_SUBMIT_NETWORK_ERROR' };
   }
-  if (bgMusicUrl) {
-    tracks.push({ id: 'bg_music', type: 'audio', url: bgMusicUrl });
-  }
-  if (subtitlesUrl) {
-    tracks.push({ id: 'subtitles', type: 'subtitle', url: subtitlesUrl });
+  if (!res.ok) {
+    await res.body?.cancel().catch(() => undefined);
+    recordFailure(FAL_COMPOSE_BREAKER_KEY, classifyHttpStatus(res.status));
+    return { kind: 'degraded', reason: `FAL_SUBMIT_HTTP_${res.status}` };
   }
 
+  const submitData = (await res.json()) as FalQueueSubmitResponse;
+  const immediateUrl = extractOutputVideoUrl(submitData);
+  if (immediateUrl) {
+    recordSuccess(FAL_COMPOSE_BREAKER_KEY);
+    return { kind: 'completed', outputVideoUrl: immediateUrl };
+  }
+  if (!submitData.status_url || !submitData.response_url) {
+    return { kind: 'degraded', reason: 'FAL_QUEUE_URLS_MISSING' };
+  }
   return {
-    mode: 'hybrid_20_80',
-    tracks,
-    pip_overlay: hybridTracks.pipOverlay
-      ? {
-          position: hybridTracks.pipOverlay.position,
-          scale: Math.min(Math.max(hybridTracks.pipOverlay.scale, 0.1), 0.5),
-        }
-      : undefined,
-    zoom_keyframes: hybridTracks.zoomKeyframes?.map((kf) => ({
-      time_sec: Math.max(0, Number.isFinite(kf.timeSec) ? kf.timeSec : 0),
-      x: clampUnit(kf.x),
-      y: clampUnit(kf.y),
-      scale: Math.min(Math.max(Number.isFinite(kf.scale) ? kf.scale : 1, 1), 2.5),
-    })),
-    watermark: input.watermark?.text,
+    kind: 'queued',
+    statusUrl: assertSafeFalQueueUrl(submitData.status_url),
+    responseUrl: assertSafeFalQueueUrl(submitData.response_url),
   };
 }
 
@@ -343,8 +389,7 @@ export async function submitFalComposeJob(
   if (!falApiKey?.trim()) {
     return { kind: 'degraded', reason: 'FAL_API_KEY_MISSING' };
   }
-  const breakerKey = 'fal-ffmpeg-compose';
-  if (!shouldAllowRequest(breakerKey)) {
+  if (!shouldAllowRequest(FAL_COMPOSE_BREAKER_KEY)) {
     return { kind: 'degraded', reason: 'FAL_CIRCUIT_BREAKER_OPEN' };
   }
   const ref = await getVideoBucket().catch(() => null);
@@ -356,41 +401,67 @@ export async function submitFalComposeJob(
     return { kind: 'degraded', reason: 'R2_PUBLIC_BASE_URL_MISSING' };
   }
 
-  let res: Response;
-  try {
-    res = await fetchRejectRedirects(FAL_COMPOSE_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        Authorization: `Key ${falApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(20_000),
-    });
-  } catch (err) {
-    recordFailure(breakerKey, classifyError(err));
-    return { kind: 'degraded', reason: 'FAL_SUBMIT_NETWORK_ERROR' };
+  return postFalComposeRequest(payload, falApiKey.trim());
+}
+
+export interface SubmitFalSlideshowBrollParams {
+  imageUrls: string[];
+  apiKey: string;
+  durationSec?: number;
+  tenantId: string;
+}
+
+/**
+ * Submits a `fal-ai/ffmpeg-api/compose` slideshow job from 2-3 verified public
+ * `https://` image URLs to auto-produce a 9:16 B-Roll MP4 under the $0.45 cap.
+ */
+export async function submitFalSlideshowBrollJob(
+  params: SubmitFalSlideshowBrollParams,
+): Promise<FalComposeSubmitOutcome> {
+  const apiKey = params.apiKey.trim();
+  if (!apiKey) {
+    return { kind: 'degraded', reason: 'FAL_API_KEY_MISSING' };
   }
-  if (!res.ok) {
-    await res.body?.cancel().catch(() => undefined);
-    recordFailure(breakerKey, classifyHttpStatus(res.status));
-    return { kind: 'degraded', reason: `FAL_SUBMIT_HTTP_${res.status}` };
+  if (!shouldAllowRequest(FAL_COMPOSE_BREAKER_KEY)) {
+    return { kind: 'degraded', reason: 'FAL_CIRCUIT_BREAKER_OPEN' };
+  }
+  const trimmedUrls = params.imageUrls.map((u) => u.trim()).filter(Boolean);
+  if (trimmedUrls.length < 2 || trimmedUrls.length > 3) {
+    return { kind: 'degraded', reason: 'SLIDESHOW_IMAGE_COUNT_INVALID' };
+  }
+  let safeUrls: string[];
+  try {
+    safeUrls = trimmedUrls.map((url) => assertSafePublicHttpsUrl(url).toString());
+  } catch {
+    return { kind: 'degraded', reason: 'SLIDESHOW_IMAGE_URL_INVALID' };
   }
 
-  const submitData = (await res.json()) as FalQueueSubmitResponse;
-  const immediateUrl = extractOutputVideoUrl(submitData);
-  if (immediateUrl) {
-    recordSuccess(breakerKey);
-    return { kind: 'completed', outputVideoUrl: immediateUrl };
-  }
-  if (!submitData.status_url || !submitData.response_url) {
-    return { kind: 'degraded', reason: 'FAL_QUEUE_URLS_MISSING' };
-  }
-  return {
-    kind: 'queued',
-    statusUrl: assertSafeFalQueueUrl(submitData.status_url),
-    responseUrl: assertSafeFalQueueUrl(submitData.response_url),
+  const requestedDuration = params.durationSec ?? DEFAULT_SLIDESHOW_DURATION_SEC;
+  const totalDurationSec =
+    Number.isFinite(requestedDuration) && requestedDuration > 0
+      ? Math.min(Math.max(requestedDuration, 3), 120)
+      : DEFAULT_SLIDESHOW_DURATION_SEC;
+  const perImageSec = Number((totalDurationSec / safeUrls.length).toFixed(2));
+
+  const payload = {
+    mode: 'broll_slideshow' as const,
+    tenant_id: params.tenantId.trim(),
+    aspect_ratio: '9:16' as const,
+    duration_sec: totalDurationSec,
+    tracks: [
+      {
+        id: 'broll_slideshow' as const,
+        type: 'video' as const,
+        keyframes: safeUrls.map((url, idx) => ({
+          url,
+          timestamp: Number((idx * perImageSec).toFixed(2)),
+          duration: perImageSec,
+        })),
+      },
+    ],
   };
+
+  return postFalComposeRequest(payload, apiKey);
 }
 
 /**

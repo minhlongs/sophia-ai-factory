@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { composeServerlessVideo, submitFalComposeJob } from '../serverless-ffmpeg-composer';
+import {
+  buildFalComposePayload,
+  composeServerlessVideo,
+  submitFalComposeJob,
+  submitFalSlideshowBrollJob,
+} from '../serverless-ffmpeg-composer';
 import { muxVideoAudio } from '../../muxer/ffmpeg-muxer-service';
 import { streamUrlToR2 } from '@/land/video/storage/video-storage-service';
 
@@ -255,5 +260,101 @@ describe('composeServerlessVideo (F10) & streamUrlToR2 (F04-gen) & muxVideoAudio
       if (prevBase !== undefined) process.env.R2_PUBLIC_BASE_URL = prevBase;
       if (prevHost !== undefined) process.env.R2_PUBLIC_HOSTNAME = prevHost;
     }
+  });
+
+  it('attaches start_sec to broll_screen and voiceover tracks when hybridTracks.arollDurationSec is positive', () => {
+    const payload = buildFalComposePayload(
+      {
+        jobId: 'job-start-sec',
+        tenantId: 'ws_1',
+        visualR2Key: 'https://cdn.sophia.example.com/aroll.mp4',
+        audioR2Key: 'https://cdn.sophia.example.com/voiceover-broll.mp3',
+        hybridTracks: {
+          arollHookR2Key: 'https://cdn.sophia.example.com/aroll.mp4',
+          brollScreenR2Key: 'https://cdn.sophia.example.com/broll.mp4',
+          arollDurationSec: 9.5,
+        },
+      },
+      null,
+    );
+
+    expect('tracks' in payload).toBe(true);
+    if (!('tracks' in payload)) return;
+    const aroll = payload.tracks.find((t) => t.id === 'aroll_hook');
+    const broll = payload.tracks.find((t) => t.id === 'broll_screen');
+    const voiceover = payload.tracks.find((t) => t.id === 'voiceover');
+    expect(aroll?.start_sec).toBeUndefined();
+    expect(broll?.start_sec).toBe(9.5);
+    expect(voiceover?.start_sec).toBe(9.5);
+  });
+
+  it('submitFalSlideshowBrollJob submits 2-3 verified HTTPS image URLs and respects circuit breaker + URL guards', async () => {
+    let capturedBody: Record<string, unknown> | null = null;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        capturedBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return new Response(
+          JSON.stringify({
+            status_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/slide_1/status',
+            response_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/slide_1',
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const queued = await submitFalSlideshowBrollJob({
+      imageUrls: [
+        'https://v3.fal.media/files/scene-1.png',
+        'https://v3.fal.media/files/scene-2.png',
+        'https://v3.fal.media/files/scene-3.png',
+      ],
+      apiKey: 'fal-byok-key',
+      durationSec: 45,
+      tenantId: 'ws_1',
+    });
+    expect(queued).toEqual({
+      kind: 'queued',
+      statusUrl: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/slide_1/status',
+      responseUrl: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/slide_1',
+    });
+    expect(capturedBody).toMatchObject({
+      mode: 'broll_slideshow',
+      tenant_id: 'ws_1',
+      aspect_ratio: '9:16',
+      duration_sec: 45,
+    });
+
+    // Rejects unsafe/private image URL
+    const unsafe = await submitFalSlideshowBrollJob({
+      imageUrls: [
+        'https://v3.fal.media/files/scene-1.png',
+        'https://169.254.169.254/latest/meta-data',
+      ],
+      apiKey: 'fal-byok-key',
+      tenantId: 'ws_1',
+    });
+    expect(unsafe).toEqual({ kind: 'degraded', reason: 'SLIDESHOW_IMAGE_URL_INVALID' });
+
+    // Rejects < 2 images
+    const tooFew = await submitFalSlideshowBrollJob({
+      imageUrls: ['https://v3.fal.media/files/scene-1.png'],
+      apiKey: 'fal-byok-key',
+      tenantId: 'ws_1',
+    });
+    expect(tooFew).toEqual({ kind: 'degraded', reason: 'SLIDESHOW_IMAGE_COUNT_INVALID' });
+
+    // Respects open circuit breaker
+    mocks.shouldAllowRequest.mockReturnValueOnce(false);
+    const breakerOpen = await submitFalSlideshowBrollJob({
+      imageUrls: [
+        'https://v3.fal.media/files/scene-1.png',
+        'https://v3.fal.media/files/scene-2.png',
+      ],
+      apiKey: 'fal-byok-key',
+      tenantId: 'ws_1',
+    });
+    expect(breakerOpen).toEqual({ kind: 'degraded', reason: 'FAL_CIRCUIT_BREAKER_OPEN' });
   });
 });

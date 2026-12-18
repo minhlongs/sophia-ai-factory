@@ -101,6 +101,7 @@ function resolveAppHttpsOrigin(): string | null {
     process.env.NEXT_PUBLIC_APP_URL?.trim() ||
     process.env.APP_URL?.trim() ||
     process.env.BETTER_AUTH_URL?.trim() ||
+    process.env.WORKER_TECHNICAL_URL?.trim() ||
     '';
   if (!raw) return null;
   let parsed: URL;

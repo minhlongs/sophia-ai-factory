@@ -36,6 +36,7 @@ describe('r2-render-asset-url', () => {
     'NEXT_PUBLIC_APP_URL',
     'APP_URL',
     'BETTER_AUTH_URL',
+    'WORKER_TECHNICAL_URL',
   ];
 
   beforeEach(() => {
@@ -110,6 +111,30 @@ describe('r2-render-asset-url', () => {
     const rawPayload = JSON.parse(base64UrlToString(token!.split('.')[0]!)) as { videoId: string };
     expect(rawPayload.videoId).toBe('tenants/ws_1/videos/run_42/voiceover.mp3');
     expect(url.startsWith('https://')).toBe(true);
+  });
+
+  it('falls back to WORKER_TECHNICAL_URL when NEXT_PUBLIC_APP_URL, APP_URL, and BETTER_AUTH_URL are unset', async () => {
+    process.env.VIDEO_DOWNLOAD_SIGNING_SECRET = 'super-secret-signing-key-32bytes!!';
+    process.env.WORKER_TECHNICAL_URL = 'https://sophia-ai-factory.minhlong-rice.workers.dev/';
+
+    const url = await resolveRenderAssetHttpsUrl({
+      r2Key: 'tenants/ws_1/videos/run_99/aroll-voiceover.mp3',
+      tenantId: 'ws_1',
+    });
+
+    const parsed = new URL(url);
+    expect(parsed.origin).toBe('https://sophia-ai-factory.minhlong-rice.workers.dev');
+    expect(parsed.pathname).toBe('/api/media/render-asset');
+    const token = parsed.searchParams.get('token');
+    expect(token).toBeTruthy();
+
+    const verified = await verifySignedDownloadToken({
+      token: token!,
+      videoId: 'tenants/ws_1/videos/run_99/aroll-voiceover.mp3',
+      secret: 'super-secret-signing-key-32bytes!!',
+    });
+    expect(verified.valid).toBe(true);
+    expect(verified.payload?.tenantId).toBe('ws_1');
   });
 
   it('fails closed when neither R2_PUBLIC_BASE_URL nor signing secret + HTTPS origin is available (never data: URI)', async () => {
