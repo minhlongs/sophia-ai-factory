@@ -15,6 +15,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { HeygenV3ByokStudio } from '@/components/video-studio/heygen-v3-byok-studio';
+import { WorkspaceVideoHistoryPanel } from '@/components/video/workspace-video-history-panel';
 import { getVideoStudioUserContext } from './actions';
 import { VideoStudioForm } from './components/video-studio-form';
 
@@ -53,6 +54,9 @@ export default async function VideoStudioPage({ params }: PageProps) {
   return (
     <div className="space-y-8">
       <HeygenV3ByokStudio locale={studioLocale} userTier={context.tier} />
+      <div className="mx-auto max-w-3xl px-4 pb-8">
+        <WorkspaceVideoHistoryPanel locale={studioLocale} />
+      </div>
       {context.isPaidTier && context.hasMuApiKey && (
         <details className="mx-auto max-w-4xl px-4 pb-10">
           <summary className="cursor-pointer text-sm font-medium text-outline hover:text-on-surface">

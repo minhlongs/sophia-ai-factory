@@ -121,12 +121,16 @@ export async function GET(request: NextRequest): Promise<Response> {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const requestedWorkspaceId = (request.nextUrl.searchParams.get('workspaceId') ?? '').trim();
+    if (!requestedWorkspaceId) {
+      return NextResponse.json({ error: 'workspaceId is required' }, { status: 400 });
+    }
+
     const d1 = await getD1();
     if (!d1) {
       return NextResponse.json({ error: 'Database not available' }, { status: 503 });
     }
 
-    const requestedWorkspaceId = (request.nextUrl.searchParams.get('workspaceId') ?? '').trim();
     const resolved = await resolveApprovalTenants(d1, user.id, requestedWorkspaceId);
     if (!resolved.ok) return resolved.response;
 
