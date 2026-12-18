@@ -170,6 +170,7 @@ describe('createHeyGenVideo', () => {
         audio_url: 'https://aff.mekongmind.com/api/media/render-asset?token=abc',
       });
       expect(parsed.voice_id).toBeUndefined();
+      expect(parsed.script).toBeUndefined();
       return Response.json({ data: { video_id: 'vid_audio_lipsync_1' } });
     });
     vi.stubGlobal('fetch', fetchMock);

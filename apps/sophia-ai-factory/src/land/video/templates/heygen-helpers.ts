@@ -263,8 +263,8 @@ export async function createHeyGenVideo(params: {
         }
       : {
           voice_id: fallbackVoiceId,
+          script,
         }),
-    script,
     resolution: '1080p',
     aspect_ratio: aspectRatio ?? '16:9',
     ...(title ? { title } : {}),
