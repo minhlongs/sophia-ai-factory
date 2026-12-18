@@ -104,7 +104,7 @@ describe('OAuth PKCE & single-use D1 nonce connect flows (F28)', () => {
       expect(location.searchParams.get('code_challenge_method')).toBe('S256');
     });
 
-    it('falls back to BYOK redirect when GOOGLE_CLIENT_ID is unset', async () => {
+    it('falls back to BYOK redirect when GOOGLE_CLIENT_ID and YOUTUBE_CLIENT_ID are unset', async () => {
       delete process.env.GOOGLE_CLIENT_ID;
       delete process.env.YOUTUBE_CLIENT_ID;
       const res = await youtubeConnectGet(

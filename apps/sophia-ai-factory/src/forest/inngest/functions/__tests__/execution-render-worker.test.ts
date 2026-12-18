@@ -51,7 +51,11 @@ const mocks = vi.hoisted(() => ({
     }),
   ),
   mockLookupUserApiKey: vi.fn(
-    async (): Promise<{ status: 'FOUND'; key: string } | { status: 'NOT_CONFIGURED' }> => ({
+    async (
+      _owner?: string,
+      _provider?: string,
+      _tenantId?: string,
+    ): Promise<{ status: 'FOUND'; key: string } | { status: 'NOT_CONFIGURED' }> => ({
       status: 'NOT_CONFIGURED',
     }),
   ),
@@ -286,6 +290,22 @@ describe('executionRenderWorker', () => {
     const run = await getExecutionRun(db, 'ws_1', runId);
     expect(run?.state).toBe('blocked');
     expect(mocks.mockPut).not.toHaveBeenCalled();
+  });
+
+  it('falls back to canonical user_api_keys store for heygen when legacy getHeyGenKey returns null', async () => {
+    mocks.mockGetHeyGenKey.mockResolvedValue(null);
+    mocks.mockLookupUserApiKey.mockImplementation(async (_owner, provider) =>
+      provider === 'heygen'
+        ? { status: 'FOUND' as const, key: 'heygen_from_user_api_keys' }
+        : { status: 'NOT_CONFIGURED' as const },
+    );
+    const { runId } = await seedQueuedRun();
+    const result = await getHandler()({
+      event: { data: { tenantId: 'ws_1', runId } },
+      step: mockStep,
+    });
+    expect(result.status).toBe('RENDERED');
+    expect(mocks.mockLookupUserApiKey).toHaveBeenCalledWith('ceo_1', 'heygen', 'ws_1');
   });
 
   it('fails truthfully when no BYOK key is connected and retains incurred TTS cost (actual_cost_cents) while releasing unused render reserve', async () => {
