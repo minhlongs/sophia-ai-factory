@@ -71,41 +71,41 @@ Toàn bộ khóa nền tảng nằm trong Cloudflare Workers Secrets (\`BETTER_A
     id: 'sop-10',
     slug: 'customer-exit',
     number: '10',
-    titleEn: '10. Zero-Lockin Data Portability & Native Email Binding',
-    titleVi: '10. Chủ Quyền Dữ Liệu, Xuất Media R2 & Cloudflare Email Native',
-    summaryEn: 'Zero-lockin JSON/CSV campaign & ledger export, R2 Media Vault S3 sync, and native Cloudflare Email Service EMAIL binding verification.',
-    summaryVi: 'Xuất toàn bộ dữ liệu chiến dịch JSON/CSV không khóa nền tảng, đồng bộ kho video R2 qua S3 CLI và xác minh binding Cloudflare Email Service EMAIL.',
+    titleEn: '10. Zero-Lockin Pure-Data Portability & Customer BYOS Ownership',
+    titleVi: '10. Chủ Quyền Dữ Liệu Pure-Data, Kho BYOS R2 Riêng & Cloudflare Email',
+    summaryEn: 'Zero-lockin 1-click D1 JSON/CSV export (/dashboard/settings -> Open-Core & Data Portability), customer-owned BYOS R2/S3 & webhook media ownership (0 customer MP4s held by Sophia), and native Cloudflare Email binding.',
+    summaryVi: 'Xuất 1 chạm toàn bộ dữ liệu D1 JSON/CSV (/dashboard/settings -> Open-Core & Data Portability), 100% MP4 nằm trực tiếp tại kho BYOS R2/S3 & kênh của bạn (Sophia giữ 0 byte MP4), và binding Cloudflare Email Service.',
     category: 'Exit & Portability',
     readTimeMinutes: 10,
-    tags: ['exit', 'portability', 'r2', 'cloudflare-email', 'sovereignty'],
+    tags: ['exit', 'portability', 'byos', 'pure-data', 'cloudflare-email', 'sovereignty'],
     author: 'Sophia Platform Governance',
     lastVerified: '2026-12-18',
-    contentEn: `# 10. Zero-Lockin Data Portability & Native Email Binding
+    contentEn: `# 10. Zero-Lockin Pure-Data Portability & Customer BYOS Ownership
 
-## 1. Zero-Lockin Sovereignty Guarantee
-Every workspace retains 100% legal ownership of generated scripts, KOL Personas, Proof Cards, rendered MP4s, and S2S affiliate attribution ledgers.
+## 1. Pure-Data Sovereignty Guarantee (0 Customer MP4s Held by Sophia)
+Sophia operates as a **Pure-Data Control Plane**: Sophia stores **only pure relational text/JSON data in Cloudflare D1** (~3 KB/run: scripts, KOL Personas, Proof Cards, SHA-256 approvals, and S2S affiliate ledgers). **100% of your raw MP4 files live directly in your own BYOS Cloudflare R2 / S3 bucket** (\`/dashboard/settings/storage\`), your **Custom Webhook archive** (Google Drive / NAS / n8n / Make), and your published social channels — Sophia never holds your video files hostage.
 
-## 2. Self-Serve Export & R2 Media Vault Sync
-1. **Structured Export**: Navigate to \`/dashboard/settings/data\` and click **Export JSON / CSV Bundle** to download campaigns, clicks, and S2S conversion records from D1.
-2. **Raw Media Vault Sync**: Mirror all rendered MP4 files directly from Cloudflare R2 bucket \`sophia-videos\` using any S3-compatible CLI:
+## 2. Self-Serve 1-Click Data Export & Your Own BYOS R2 Archive
+1. **1-Click Pure-Data Export**: Navigate to \`/dashboard/settings\` -> **Open-Core & Data Portability** (or \`/dashboard/settings/data\`) and click **Export JSON / CSV Bundle** to download 100% of your campaigns, clicks, and S2S conversion records from D1.
+2. **Your Own BYOS R2 / S3 Vault**: Because MP4s archive directly into your own Cloudflare R2 or S3 bucket (never Sophia's cloud), sync your own bucket anytime with any S3-compatible CLI:
 \`\`\`bash
-aws s3 sync s3://sophia-videos ./media-archive --endpoint-url=https://<CF_ACCOUNT_ID>.r2.cloudflarestorage.com
+aws s3 sync s3://<YOUR_BYOS_R2_BUCKET> ./media-archive --endpoint-url=https://<YOUR_CF_ACCOUNT_ID>.r2.cloudflarestorage.com
 \`\`\`
 3. **Environment Export**: Download sanitized configuration templates from \`/api/admin/handover/export-env\`.
 
 ## 3. Native Cloudflare Email Service (\`EMAIL\` Binding)
 Transactional notifications, handover alerts, and billing receipts are dispatched directly through Cloudflare's native \`EMAIL\` Worker binding configured in \`wrangler.toml\` — zero third-party email API keys or external vendor lock-in required.
 `,
-    contentVi: `# 10. Chủ Quyền Dữ Liệu, Xuất Media R2 & Cloudflare Email Native
+    contentVi: `# 10. Chủ Quyền Dữ Liệu Pure-Data, Kho BYOS R2 Riêng & Cloudflare Email
 
-## 1. Cam Kết Chủ Quyền Dữ Liệu Không Khóa Nền Tảng
-Mọi tài khoản sở hữu 100% bản quyền đối với kịch bản, KOL Persona, Proof Cards, video MP4 và toàn bộ sổ cái đối soát S2S đã tạo ra.
+## 1. Cam Kết Chủ Quyền Pure-Data (Sophia Giữ 0 Byte MP4 Của Bạn)
+Sophia vận hành theo **Kiến Trúc Pure-Data Control Plane**: Sophia chỉ lưu **dữ liệu văn bản/JSON thuần trong Cloudflare D1** (~3 KB/chiến dịch: kịch bản, KOL Persona, Proof Cards, mã duyệt SHA-256 và sổ cái S2S). **100% file MP4 gốc nằm trực tiếp trong kho Cloudflare R2 / S3 riêng của bạn** (\`/dashboard/settings/storage\`), **Custom Webhook archive** (Google Drive / NAS / n8n / Make) và các kênh mạng xã hội đã đăng — Sophia không bao giờ giữ hộ hay khóa file video của bạn.
 
-## 2. Tự Xuất Dữ Liệu & Đồng Bộ Kho Media R2
-1. **Xuất Dữ Liệu Có Cấu Trúc**: Vào \`/dashboard/settings/data\` bấm **Xuất Gói Dữ Liệu (JSON/CSV)** để tải toàn bộ chiến dịch, click Sub-ID và chuyển đổi S2S từ D1.
-2. **Đồng Bộ Kho Video R2**: Tải toàn bộ file MP4 gốc từ Cloudflare R2 (\`sophia-videos\`) bằng S3 CLI:
+## 2. Tự Xuất Dữ Liệu 1 Chạm & Đồng Bộ Kho BYOS R2 Của Chính Bạn
+1. **Xuất Dữ Liệu Pure-Data 1 Chạm**: Vào \`/dashboard/settings\` -> **Open-Core & Data Portability** (hoặc \`/dashboard/settings/data\`) bấm **Xuất Gói Dữ Liệu (JSON/CSV)** để tải toàn bộ chiến dịch, click Sub-ID và chuyển đổi S2S từ D1.
+2. **Kho BYOS R2 / S3 Thuộc Quyền Sở Hữu Của Bạn**: Vì MP4 được lưu thẳng vào bucket Cloudflare R2 hoặc S3 của chính bạn (không nằm trên cloud Sophia), bạn có thể đồng bộ kho riêng bất cứ lúc nào bằng S3 CLI:
 \`\`\`bash
-aws s3 sync s3://sophia-videos ./media-archive --endpoint-url=https://<CF_ACCOUNT_ID>.r2.cloudflarestorage.com
+aws s3 sync s3://<YOUR_BYOS_R2_BUCKET> ./media-archive --endpoint-url=https://<YOUR_CF_ACCOUNT_ID>.r2.cloudflarestorage.com
 \`\`\`
 3. **Xuất Cấu Hình Chuẩn**: Tải mẫu cấu hình đã lọc bí mật từ \`/api/admin/handover/export-env\`.
 

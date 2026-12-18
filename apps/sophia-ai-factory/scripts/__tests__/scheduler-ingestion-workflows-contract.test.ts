@@ -18,7 +18,7 @@ const CRON_WORKFLOW_SPECS = [
   },
   {
     file: 'cron-fulfillment-retry.yml',
-    cron: '*/2 * * * *',
+    cron: null,
     route: '/api/cron/fulfillment-retry',
     url: 'https://sophia-ai-factory.minhlong-rice.workers.dev/api/cron/fulfillment-retry',
   },
@@ -180,10 +180,12 @@ describe('sophia-ingestion.yml and cron-*.yml workflow contracts', () => {
       expect(wf).not.toContain('- cron:');
       expect(wf).toContain(spec.url);
 
-      // Verify Cloudflare Workers native scheduled() covers this route on the exact cron expression
-      expect(configuredCrons.has(spec.cron)).toBe(true);
-      const mappedRoutes = (CRON_ROUTES as Record<string, string[]>)[spec.cron] ?? [];
-      expect(mappedRoutes).toContain(spec.route);
+      // Verify Cloudflare Workers native scheduled() covers active scheduled routes
+      if (spec.cron) {
+        expect(configuredCrons.has(spec.cron)).toBe(true);
+        const mappedRoutes = (CRON_ROUTES as Record<string, string[]>)[spec.cron] ?? [];
+        expect(mappedRoutes).toContain(spec.route);
+      }
     }
   });
 

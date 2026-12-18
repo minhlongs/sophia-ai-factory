@@ -40,6 +40,12 @@ export const SOP_06_TROUBLESHOOTING: RunbookContent = {
     - **Circuit Breaker \`OPEN\`**: Triggered by \`AUTH_FAILURE\` (invalid BYOK key) or \`RATE_LIMIT\`. Fix the upstream key/quota in \`/dashboard/settings\` or reset via \`/api/admin/circuit-breaker/reset\`.
     - **Better Auth 403 \`INVALID_ORIGIN\`**: Ensure your custom domain is in \`CANONICAL_TRUSTED_ORIGINS\` and \`BETTER_AUTH_URL\` matches.
     - **D1 \`SQLITE_BUSY\`**: \`withD1Retry()\` retries 3x automatically; keep batch writes atomic.
+
+## Pure-Data BYOK Storage & Distribution Error Codes (13–16)
+13. **\`PROVIDER_VIDEO_URL_EXPIRED\`**: Default \`v3.fal.media\` / HeyGen CDN links stay live for ~7 days. Auto-publish immediately after CEO Approval, click **Direct Download MP4** within 7 days, or enable your free 10 GB **Cloudflare R2 (BYOS)** vault at \`/dashboard/settings/storage\` for permanent raw MP4 retention.
+14. **\`BYOS_R2_ENDPOINT_OR_CORS_INVALID\`**: Your custom R2/S3 credentials failed upload or public URL verification. Confirm S3 Endpoint matches \`https://<ACCOUNT_ID>.r2.cloudflarestorage.com\`, bucket name is exact, API token has **Object Read & Write**, and \`Public Base URL\` (\`https://pub-xxx.r2.dev\` or custom domain) is enabled in Cloudflare R2 Settings.
+15. **\`SOCIAL_RELAY_AUTH_OR_WEBHOOK_ERROR\`**: Social Relay (\`Upload-Post\`, \`Late\`, \`Postiz\`, or \`Custom Webhook\`) returned HTTP 401/403/5xx. Re-verify your API key/profile ID in Setup Wizard or confirm your n8n/Make HTTPS webhook URL accepts POST JSON signed with \`X-Sophia-Signature\`.
+16. **\`YOUTUBE_QUOTA_EXCEEDED\`**: Shared YouTube quota reached its daily cap. Configure your personal **Google Cloud YouTube OAuth (\`youtube_oauth\` BYOK)** Client ID & Secret with redirect URI \`https://aff.mekongmind.com/api/oauth/youtube/callback\` to unlock 10,000 dedicated free daily quota units (= 6 Shorts/day).
 `,
   contentVi: `# 06. Xử Lý 12 Mã Lỗi Tự Phục Vụ Cho Creator & Operator
 
@@ -61,5 +67,11 @@ export const SOP_06_TROUBLESHOOTING: RunbookContent = {
     - **Circuit Breaker \`OPEN\`**: Do khóa BYOK sai (\`AUTH_FAILURE\`) hoặc vượt hạn mức (\`RATE_LIMIT\`). Cập nhật khóa hợp lệ tại \`/dashboard/settings\` hoặc đặt lại tại \`/api/admin/circuit-breaker/reset\`.
     - **Better Auth 403 \`INVALID_ORIGIN\`**: Kiểm tra \`BETTER_AUTH_URL\` và đảm bảo tên miền riêng nằm trong \`CANONICAL_TRUSTED_ORIGINS\`.
     - **D1 \`SQLITE_BUSY\`**: \`withD1Retry()\` tự động thử lại 3 lần; tách các thao tác ghi lớn thành lệnh nguyên tử.
+
+## Mã Lỗi Lưu Trữ BYOS R2 & Phân Phối Pure-Data (13–16)
+13. **\`PROVIDER_VIDEO_URL_EXPIRED\`**: Link CDN mặc định của \`v3.fal.media\` / HeyGen chỉ giữ ~7 ngày. Hãy tự động đăng ngay sau khi duyệt CEO, bấm **Tải MP4 trực tiếp** trong 7 ngày, hoặc bật kho **Cloudflare R2 (BYOS) 10 GB miễn phí** tại \`/dashboard/settings/storage\` để lưu trữ MP4 gốc vĩnh viễn.
+14. **\`BYOS_R2_ENDPOINT_OR_CORS_INVALID\`**: Cấu hình R2/S3 riêng không thể ghi file hoặc thiếu link public. Kiểm tra lại S3 Endpoint đúng mẫu \`https://<ACCOUNT_ID>.r2.cloudflarestorage.com\`, đúng tên bucket, API token có quyền **Object Read & Write**, và đã bật \`Public Base URL\` (\`https://pub-xxx.r2.dev\` hoặc tên miền riêng) trong Cloudflare R2 Settings.
+15. **\`SOCIAL_RELAY_AUTH_OR_WEBHOOK_ERROR\`**: Social Relay (\`Upload-Post\`, \`Late\`, \`Postiz\` hoặc \`Custom Webhook\`) trả về lỗi HTTP 401/403/5xx. Kiểm tra lại khóa API/Profile ID tại Setup Wizard hoặc xác nhận webhook HTTPS (n8n/Make) nhận POST JSON có chữ ký \`X-Sophia-Signature\`.
+16. **\`YOUTUBE_QUOTA_EXCEEDED\`**: Hạn mức YouTube dùng chung đã chạm trần trong ngày. Chuyển sang **Google Cloud YouTube OAuth App riêng (\`youtube_oauth\` BYOK)** với Redirect URI \`https://aff.mekongmind.com/api/oauth/youtube/callback\` để nhận 10.000 quota miễn phí/ngày (= 6 Shorts/ngày trọn đời).
 `,
 };

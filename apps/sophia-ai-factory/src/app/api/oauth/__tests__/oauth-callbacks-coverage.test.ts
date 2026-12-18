@@ -112,6 +112,7 @@ vi.mock('@/land/video/publishing/providers/twitter-oauth-client', () => ({
 vi.mock('@/land/youtube/youtube-oauth-client', () => ({
   exchangeCodeForTokens: mockYoutubeExchange,
   getChannelInfo: mockYoutubeChannel,
+  resolveYouTubeOAuthCredentialsForUser: vi.fn().mockResolvedValue(null),
 }));
 
 vi.mock('@/seed/utils/logger-utility', () => ({
@@ -572,7 +573,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       expect(res.headers.get('location')).toBe(
         'https://app.example.com/dashboard/niche-studio?connected=youtube',
       );
-      expect(mockYoutubeExchange).toHaveBeenCalledWith('yt-code', 'yt-pkce-verifier');
+      expect(mockYoutubeExchange).toHaveBeenCalledWith('yt-code', 'yt-pkce-verifier', null);
       expect(mockDbInsert).toHaveBeenCalledWith(
         expect.objectContaining({
           tenant_id: 'org-workspace-1',

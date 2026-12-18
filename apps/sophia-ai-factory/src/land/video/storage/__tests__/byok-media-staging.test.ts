@@ -3,10 +3,20 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 const mocks = vi.hoisted(() => ({
   mockLookupUserApiKey: vi.fn(),
   mockUploadRenderAssetToVideoBucket: vi.fn(),
+  mockGetD1: vi.fn(),
+  mockGetOrDefault: vi.fn(),
 }));
 
 vi.mock('@/tree/byok/user-api-key-store', () => ({
   lookupUserApiKey: mocks.mockLookupUserApiKey,
+}));
+
+vi.mock('@/seed/db/client', () => ({
+  getD1: mocks.mockGetD1,
+}));
+
+vi.mock('@/seed/tenant-settings/registry', () => ({
+  getOrDefault: mocks.mockGetOrDefault,
 }));
 
 vi.mock('../r2-render-asset-url', () => ({
@@ -33,6 +43,7 @@ describe('byok-media-staging (Zero-COGS)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     delete process.env.SOPHIA_ALLOW_OPERATOR_R2_FALLBACK;
+    mocks.mockGetD1.mockResolvedValue(null);
   });
 
   afterEach(() => {
@@ -147,6 +158,39 @@ describe('byok-media-staging (Zero-COGS)', () => {
     expect(verified.storageKey).toBe('https://v3.fal.media/files/final.mp4');
     expect(verified.byteSize).toBe(12345678);
     expect(verified.checksumSha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(mocks.mockUploadRenderAssetToVideoBucket).not.toHaveBeenCalled();
+  });
+
+  it('uses /api/v1/settings/storage R2 config when useTenantStorage is true and s3_storage key is absent', async () => {
+    mocks.mockLookupUserApiKey.mockResolvedValue({ status: 'NOT_CONFIGURED' });
+    mocks.mockGetD1.mockResolvedValue({} as D1Database);
+    mocks.mockGetOrDefault.mockResolvedValue({
+      useTenantStorage: true,
+      r2Endpoint: 'https://acct99.r2.cloudflarestorage.com',
+      r2BucketName: 'my-kol-videos',
+      r2AccessKeyId: 'AKIA_TENANT_R2',
+      r2SecretAccessKey: 'SECRET_TENANT_R2',
+      r2PublicBaseUrl: 'https://pub-tenant.r2.dev',
+    });
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(null, { status: 200 }));
+
+    const staged = await stageCustomerMediaBytes({
+      userId: 'user_r2',
+      tenantId: 'ws_r2',
+      runId: 'run_r2',
+      filename: 'voiceover.mp3',
+      bytes: new Uint8Array([4, 5, 6]),
+      contentType: 'audio/mpeg',
+    });
+
+    expect(staged).toEqual({
+      url: 'https://pub-tenant.r2.dev/tenants/ws_r2/videos/run_r2/voiceover.mp3',
+      storageKey: 'https://pub-tenant.r2.dev/tenants/ws_r2/videos/run_r2/voiceover.mp3',
+      backend: 'customer_s3',
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(mocks.mockUploadRenderAssetToVideoBucket).not.toHaveBeenCalled();
   });
 });

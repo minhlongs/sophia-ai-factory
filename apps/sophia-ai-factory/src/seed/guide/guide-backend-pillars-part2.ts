@@ -61,9 +61,9 @@ export const GUIDE_BACKEND_PILLARS_PART2: readonly BackendPillar[] = [
       en: 'A single click or Telegram command publishes videos simultaneously across all major global short-form video and social networks.',
     },
     capabilities: [
-      { vi: 'Hỗ trợ YouTube Shorts, TikTok, Instagram Reels, Facebook Reels, X (Twitter), LinkedIn, Pinterest, Threads, Bluesky, Mastodon, Zalo', en: 'Supports YouTube Shorts, TikTok, Instagram Reels, Facebook Reels, X (Twitter), LinkedIn, Pinterest, Threads, Bluesky, Mastodon, Zalo' },
-      { vi: 'Tự động tạo bình luận ghim (Pinned Comment) chứa shortlink affiliate để tối đa hóa click', en: 'Auto-generates pinned comments with affiliate shortlinks to maximize CTR' },
-      { vi: 'Hàng đợi xuất bản tự phục hồi với cơ chế Retry lũy tiến và phân tán khung giờ vàng', en: 'Self-healing publishing queue with exponential backoff retry and peak-hour distribution' },
+      { vi: 'Phân phối Zero-Bandwidth qua Social Relay BYOK (Upload-Post, Late, Postiz, Custom Webhook n8n/Make): chỉ gửi JSON 2 KB chứa link MP4 CDN tới 11 nền tảng', en: 'Zero-Bandwidth Social Relay BYOK (Upload-Post, Late, Postiz, Custom Webhook n8n/Make): sends a 2 KB video URL reference JSON across 11 platforms' },
+      { vi: 'Hỗ trợ Google YouTube OAuth App riêng (10.000 quota miễn phí/ngày = 6 Shorts/ngày, không bị giới hạn dùng chung) kèm bình luận ghim affiliate', en: 'Personal BYOK Google YouTube OAuth App (10,000 free quota units/day = 6 Shorts/day, zero shared throttling) with pinned affiliate links' },
+      { vi: 'Hàng đợi xuất bản tự phục hồi với cơ chế Retry lũy tiến, chữ ký X-Sophia-Signature HMAC và phân tán khung giờ vàng', en: 'Self-healing publishing queue with exponential backoff retry, X-Sophia-Signature HMAC webhooks, and peak-hour distribution' },
     ],
     representativeRoutes: [
       '/api/publish/schedule',

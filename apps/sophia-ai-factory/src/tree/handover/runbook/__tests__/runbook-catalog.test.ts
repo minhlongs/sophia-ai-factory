@@ -36,6 +36,10 @@ const REQUIRED_ERROR_CODES = [
   'GEO_BLOCKED_VN',
   'YOUTUBE_OAUTH_EXPIRED',
   'S2S_SIGNATURE_MISMATCH',
+  'PROVIDER_VIDEO_URL_EXPIRED',
+  'BYOS_R2_ENDPOINT_OR_CORS_INVALID',
+  'SOCIAL_RELAY_AUTH_OR_WEBHOOK_ERROR',
+  'YOUTUBE_QUOTA_EXCEEDED',
 ] as const;
 
 describe('RUNBOOK_CATALOG (10 Bilingual 2026 Operational SOPs)', () => {
@@ -49,12 +53,25 @@ describe('RUNBOOK_CATALOG (10 Bilingual 2026 Operational SOPs)', () => {
     }
   });
 
-  it('contains zero stale RESEND_API_KEY or Edge-TTS references across all 10 SOPs', () => {
+  it('contains zero stale RESEND_API_KEY, Edge-TTS, or s3://sophia-videos references across all 10 SOPs', () => {
     for (const sop of RUNBOOK_CATALOG) {
       const combined = `${sop.summaryEn}\n${sop.summaryVi}\n${sop.contentEn}\n${sop.contentVi}`;
       expect(combined).not.toContain('RESEND_API_KEY');
       expect(combined).not.toContain('Edge-TTS');
+      expect(combined).not.toContain('s3://sophia-videos');
     }
+  });
+
+  it('documents Zero-COGS Pure-Data BYOK staging, BYOS R2 storage, and 10,000-quota YouTube OAuth in SOP 01 & SOP 03', () => {
+    const sop01 = RUNBOOK_CATALOG.find((sop) => sop.slug === 'quickstart');
+    const sop03 = RUNBOOK_CATALOG.find((sop) => sop.slug === 'byok');
+    expect(sop01?.contentEn).toContain('v3.fal.media');
+    expect(sop01?.contentVi).toContain('/dashboard/settings/storage');
+    expect(sop03?.contentEn).toContain('/dashboard/settings/storage');
+    expect(sop03?.contentEn).toContain('10,000');
+    expect(sop03?.contentVi).toContain('10.000');
+    expect(sop03?.contentEn).toContain('X-Sophia-Signature');
+    expect(sop03?.contentVi).toContain('X-Sophia-Signature');
   });
 
   it('documents all 7 canonical S2S postback endpoints in SOP 08 (EN & VI)', () => {

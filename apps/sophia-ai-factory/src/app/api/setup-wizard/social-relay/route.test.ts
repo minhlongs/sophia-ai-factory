@@ -153,4 +153,45 @@ describe('/api/setup-wizard/social-relay', () => {
     mocks.checkLimit.mockReturnValueOnce({ allowed: false });
     expect((await GET()).status).toBe(429);
   });
+
+  it('rejects custom_webhook without webhookUrl and blocks private/SSRF URLs with 400', async () => {
+    const missingUrlRes = await POST(
+      new NextRequest('https://app.test/api/setup-wizard/social-relay', {
+        method: 'POST',
+        body: JSON.stringify({ provider: 'custom_webhook', apiKey: 'whsec_secret_12345' }),
+      }),
+    );
+    expect(missingUrlRes.status).toBe(400);
+
+    const ssrfRes = await POST(
+      new NextRequest('https://app.test/api/setup-wizard/social-relay', {
+        method: 'POST',
+        body: JSON.stringify({
+          provider: 'custom_webhook',
+          apiKey: 'whsec_secret_12345',
+          webhookUrl: 'https://169.254.169.254/latest/meta-data',
+        }),
+      }),
+    );
+    expect(ssrfRes.status).toBe(400);
+
+    const validWhRes = await POST(
+      new NextRequest('https://app.test/api/setup-wizard/social-relay', {
+        method: 'POST',
+        body: JSON.stringify({
+          provider: 'custom_webhook',
+          apiKey: 'whsec_secret_12345',
+          webhookUrl: 'https://n8n.example.com/webhook/sophia',
+        }),
+      }),
+    );
+    expect(validWhRes.status).toBe(200);
+    expect(await validWhRes.json()).toEqual({
+      ok: true,
+      configured: true,
+      provider: 'custom_webhook',
+      maskedKey: 'whs...2345',
+      profileId: null,
+    });
+  });
 });

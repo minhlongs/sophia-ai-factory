@@ -48,6 +48,11 @@ describe('StorageSettingsForm', () => {
       expect(screen.getByDisplayValue('my-media-bucket')).toBeDefined();
     });
 
+    const quickGuide = screen.getByTestId('storage-byos-quick-guide');
+    expect(quickGuide.textContent).toContain('v3.fal.media');
+    expect(quickGuide.textContent).toContain('10 GB');
+    expect(quickGuide.textContent).toContain('r2.cloudflarestorage.com');
+
     expect(screen.getByDisplayValue('https://acc123.r2.cloudflarestorage.com')).toBeDefined();
     expect(screen.getByDisplayValue('https://pub-123.r2.dev')).toBeDefined();
 

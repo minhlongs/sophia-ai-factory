@@ -89,7 +89,8 @@ Configure your network webhook URL + shared HMAC signing secret in your affiliat
 - **Binance**: \`${getDefaultPublicOrigin()}/api/postback/binance\`
 - **Bybit**: \`${getDefaultPublicOrigin()}/api/postback/bybit\`
 
-## 3. D1 & R2 Disaster Recovery (RPO <= 24h, RTO <= 15m)
+## 3. Pure-Data Control Plane D1 Recovery (RPO <= 24h, RTO <= 15m)
+Sophia operates as a **Pure-Data Control Plane**: Cloudflare D1 stores only relational text/JSON data (~3 KB/run: scripts, KOL Personas, SHA-256 approvals, and S2S ledgers) while **0 bytes of customer MP4s** are stored on Sophia's R2. Customer raw MP4 backups live directly in your own BYOS Cloudflare R2 / S3 bucket (\`/dashboard/settings/storage\`), Custom Webhook archive, and published social channels.
 \`\`\`bash
 npx wrangler r2 object list sophia-backups --prefix="d1-"
 npx wrangler r2 object get sophia-backups/<LATEST_DUMP>.sql --file=./restore.sql
@@ -114,7 +115,8 @@ Dán đúng đường dẫn webhook và khóa bí mật HMAC vào trang quản t
 - **Binance**: \`${getDefaultPublicOrigin()}/api/postback/binance\`
 - **Bybit**: \`${getDefaultPublicOrigin()}/api/postback/bybit\`
 
-## 3. Phục Hồi Dữ Liệu D1 Từ R2 (RPO <= 24 giờ, RTO <= 15 phút)
+## 3. Phục Hồi Dữ Liệu Pure-Data D1 (RPO <= 24 giờ, RTO <= 15 phút)
+Sophia vận hành theo **Kiến Trúc Pure-Data Control Plane**: Cloudflare D1 chỉ lưu dữ liệu văn bản/JSON thuần (~3 KB/chiến dịch: kịch bản, KOL Persona, mã duyệt SHA-256 và sổ cái S2S) và lưu **0 byte MP4 của khách hàng** trên R2 của Sophia. Toàn bộ MP4 gốc nằm trực tiếp trong kho Cloudflare R2 / S3 riêng của bạn (\`/dashboard/settings/storage\`), Custom Webhook archive và các kênh mạng xã hội đã đăng.
 \`\`\`bash
 npx wrangler r2 object list sophia-backups --prefix="d1-"
 npx wrangler r2 object get sophia-backups/<LATEST_DUMP>.sql --file=./restore.sql

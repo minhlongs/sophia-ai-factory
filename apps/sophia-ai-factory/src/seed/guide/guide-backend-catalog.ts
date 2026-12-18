@@ -64,12 +64,12 @@ export const GUIDE_PIPELINE_STAGES: readonly PipelineStage[] = [
       en: 'Payback-verified script + deterministic Proof Cards + 80% Core / 20% Experimental Hook Vault',
     },
     engine: {
-      vi: 'Inngest tách giọng ElevenLabs lip-sync, tạo B-Roll Flux Schnell & ghép fal-ai/ffmpeg-api/compose',
-      en: 'Inngest runs split ElevenLabs lip-sync, Flux Schnell B-Roll & fal-ai/ffmpeg-api/compose',
+      vi: 'Inngest điều phối Cloud-to-Cloud qua FAL_KEY (v3.fal.media 7 ngày), HeyGen CDN & BYOS R2 — 0 byte MP4 lưu trên máy chủ Sophia',
+      en: 'Inngest runs Cloud-to-Cloud via customer FAL_KEY (7-day v3.fal.media CDN), HeyGen CDN & optional BYOS R2 — 0 MP4 bytes stored on Sophia',
     },
     output: {
-      vi: 'Video MP4 9:16 hoàn chỉnh với 12s Avatar + 48s B-Roll (~$0.45) kèm phụ đề .vtt',
-      en: 'Mastered 9:16 MP4 with 12s Avatar + 48s B-Roll (~$0.45) and dynamic .vtt captions',
+      vi: 'Link MP4 9:16 trực tiếp từ v3.fal.media hoặc R2 riêng (~$0.45) kèm phụ đề .vtt, tải trực tiếp hoặc tự động đăng ngay',
+      en: 'Direct 9:16 MP4 URL on v3.fal.media or customer BYOS R2 (~$0.45) with .vtt captions ready for direct download or instant publish',
     },
     sampleCommand: 'POST /api/v1/video/autonomous {"mode":"hybrid_12_48","niche":"saas_global"}',
     sampleResult: '{"status":"COMPLETED","durationSec":60,"unitCostUsd":0.45,"hallucination":0}',

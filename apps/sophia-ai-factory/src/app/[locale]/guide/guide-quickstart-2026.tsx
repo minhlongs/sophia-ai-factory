@@ -1,6 +1,7 @@
 import { Link } from '@/navigation';
 import { ArrowRight, CheckCircle2, Compass, Sparkles } from 'lucide-react';
 import { GuideS2sPreflightStrip } from './guide-s2s-preflight-strip';
+import { GuidePureDataByokStrip } from './guide-pure-data-byok-strip';
 
 interface GuideQuickstart2026Props {
   readonly locale: 'vi' | 'en';
@@ -69,17 +70,19 @@ const STEPS_EN = [
 ] as const;
 
 const ROUTE_MAP_VI = [
-  { goal: 'Cấu hình 4 khóa BYOK (OpenRouter, ElevenLabs, HeyGen, fal.ai)', tool: 'Cài đặt & BYOK', href: '/dashboard/settings' },
+  { goal: 'Cấu hình 4 khóa BYOK (OpenRouter, ElevenLabs, HeyGen, fal.ai) & Social Relay', tool: 'Cài đặt & BYOK', href: '/dashboard/settings' },
+  { goal: 'Gắn Cloudflare R2 miễn phí 10 GB (BYOS) để lưu trữ MP4 gốc vĩnh viễn', tool: 'Lưu trữ R2 (BYOS)', href: '/dashboard/settings/storage' },
   { goal: 'Tạo KOL Persona, Anchor Stack & GEO Hub /c/[slug]', tool: 'KOL Personas', href: '/dashboard/personas' },
   { goal: 'Chạy dây chuyền 8-Node Sun Tzu KOL Video Factory', tool: 'Niche Studio', href: '/dashboard/niche-studio' },
-  { goal: 'Tra cứu 10 SOP vận hành & xử lý 12 mã lỗi tự phục vụ', tool: '10 SOP Runbooks', href: '/dashboard/docs/runbooks' },
+  { goal: 'Tra cứu 10 SOP vận hành Pure-Data BYOK & xử lý mã lỗi tự phục vụ', tool: '10 SOP Runbooks', href: '/dashboard/docs/runbooks' },
 ] as const;
 
 const ROUTE_MAP_EN = [
-  { goal: 'Configure the 4-Key BYOK Stack (OpenRouter, ElevenLabs, HeyGen, fal.ai)', tool: 'Settings & BYOK', href: '/dashboard/settings' },
+  { goal: 'Configure the 4-Key BYOK Stack (OpenRouter, ElevenLabs, HeyGen, fal.ai) & Social Relay', tool: 'Settings & BYOK', href: '/dashboard/settings' },
+  { goal: 'Connect Free 10 GB Cloudflare R2 (BYOS) for permanent raw MP4 archiving', tool: 'Storage R2 (BYOS)', href: '/dashboard/settings/storage' },
   { goal: 'Build KOL Persona, Anchor Stack & /c/[slug] GEO Hub', tool: 'KOL Personas', href: '/dashboard/personas' },
   { goal: 'Launch the 8-Node Sun Tzu KOL Video Factory', tool: 'Niche Studio', href: '/dashboard/niche-studio' },
-  { goal: 'Read all 10 Operational Runbooks & 12 Self-Serve Error Fixes', tool: '10 SOP Runbooks', href: '/dashboard/docs/runbooks' },
+  { goal: 'Read all 10 Pure-Data BYOK Runbooks & Self-Serve Error Playbooks', tool: '10 SOP Runbooks', href: '/dashboard/docs/runbooks' },
 ] as const;
 
 export function GuideQuickstart2026({ locale }: GuideQuickstart2026Props) {
@@ -139,6 +142,8 @@ export function GuideQuickstart2026({ locale }: GuideQuickstart2026Props) {
           </li>
         ))}
       </ol>
+
+      <GuidePureDataByokStrip locale={locale} />
 
       <GuideS2sPreflightStrip locale={locale} />
 

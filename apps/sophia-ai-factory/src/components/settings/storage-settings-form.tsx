@@ -12,6 +12,7 @@ import { useLocale } from 'next-intl';
 import { HardDrive, Loader2, CheckCircle2, AlertCircle, ExternalLink } from 'lucide-react';
 import { useStorageSettings } from './use-storage-settings';
 import { StorageCredentialsFields } from './storage-credentials-fields';
+import { StorageByosQuickGuide } from './storage-byos-quick-guide';
 
 const STORAGE_COPY = {
   vi: {
@@ -45,7 +46,8 @@ function useIsVi(): boolean {
 }
 
 export function StorageSettingsForm() {
-  const copy = useIsVi() ? STORAGE_COPY.vi : STORAGE_COPY.en;
+  const isVi = useIsVi();
+  const copy = isVi ? STORAGE_COPY.vi : STORAGE_COPY.en;
   const {
     formData,
     isMasked,
@@ -108,6 +110,8 @@ export function StorageSettingsForm() {
           <span>{statusMessage.text}</span>
         </div>
       )}
+
+      <StorageByosQuickGuide isVi={isVi} />
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="flex items-center justify-between p-4 rounded-xl bg-background/60 dark:bg-white/[0.02] border border-border dark:border-white/10">
