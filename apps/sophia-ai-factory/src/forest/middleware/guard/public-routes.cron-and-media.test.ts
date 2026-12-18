@@ -21,9 +21,9 @@ interface ScheduledCronPolicy {
 const policy = cronPolicy as ScheduledCronPolicy;
 
 describe('isPublicApiRoute — permitted scheduled cron routes', () => {
-  it('registers 41 cron routes with exactly 8 permitted and 33 blocked', () => {
-    expect(policy.registeredRoutes).toHaveLength(41);
-    expect(policy.permittedRoutes).toHaveLength(8);
+  it('registers 39 cron routes with exactly 7 permitted and 32 blocked', () => {
+    expect(policy.registeredRoutes).toHaveLength(39);
+    expect(policy.permittedRoutes).toHaveLength(7);
     expect(policy.permittedRoutes).toContain('/api/cron/daily-war-room-scaler');
 
     const registeredSet = new Set(policy.registeredRoutes);
@@ -34,7 +34,7 @@ describe('isPublicApiRoute — permitted scheduled cron routes', () => {
     const blockedCount = policy.registeredRoutes.filter(
       (route) => !policy.permittedRoutes.includes(route),
     ).length;
-    expect(blockedCount).toBe(33);
+    expect(blockedCount).toBe(32);
   });
 
   it.each(policy.permittedRoutes)(

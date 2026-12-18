@@ -632,7 +632,7 @@ describe('Track B1 — BASIC First-Value Funnel (15 G6 Scenarios + E2E Fixture)'
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it('Scenario 15: preserves production 8-permitted / 33-blocked scheduled cron policy', () => {
+  it('Scenario 15: preserves production 7-permitted / 32-blocked scheduled cron policy', () => {
     const policyPath = join(process.cwd(), 'src/seed/security/scheduled-cron-policy.json');
     const raw = JSON.parse(readFileSync(policyPath, 'utf-8')) as {
       permittedRoutes: string[];
@@ -644,15 +644,14 @@ describe('Track B1 — BASIC First-Value Funnel (15 G6 Scenarios + E2E Fixture)'
       '/api/cron/daily-war-room-scaler',
       '/api/cron/distribution-pipeline-scan',
       '/api/cron/fulfillment-reconcile',
-      '/api/cron/fulfillment-retry',
       '/api/cron/video-status-sync',
       '/api/cron/wallet-rebuild',
     ]);
-    expect(raw.registeredRoutes).toHaveLength(41);
+    expect(raw.registeredRoutes).toHaveLength(39);
     const blockedCount = raw.registeredRoutes.filter(
       (r) => !raw.permittedRoutes.includes(r),
     ).length;
-    expect(blockedCount).toBe(33);
+    expect(blockedCount).toBe(32);
   });
 
   it('Hardening regressions: malformed/expired receipts fail closed, probe exceptions map to unreachable, missionId is tenant-scoped, and finalized reviews are immutable', async () => {
