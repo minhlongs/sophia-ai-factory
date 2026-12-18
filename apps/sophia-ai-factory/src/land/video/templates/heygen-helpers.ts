@@ -259,7 +259,6 @@ export async function createHeyGenVideo(params: {
     ...(validatedAudioUrl
       ? {
           audio_url: validatedAudioUrl,
-          voice: { type: 'audio', audio_url: validatedAudioUrl },
         }
       : {
           voice_id: fallbackVoiceId,
