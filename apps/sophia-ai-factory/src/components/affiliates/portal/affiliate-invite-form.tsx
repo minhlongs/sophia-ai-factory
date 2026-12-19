@@ -26,7 +26,7 @@ export function AffiliateInviteForm({ token, onSuccess }: AffiliateInviteFormPro
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [trafficChannel, setTrafficChannel] = useState<TrafficChannel>('youtube');
-  const [preferredRail, setPreferredRail] = useState<PayoutRail>('VIETQR');
+  const [preferredRail, setPreferredRail] = useState<PayoutRail>('USDT');
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

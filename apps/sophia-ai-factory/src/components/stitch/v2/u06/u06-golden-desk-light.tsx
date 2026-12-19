@@ -198,14 +198,10 @@ function U06DeskLightMainGrid({
               payments
             </span>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3">
             <div className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/20">
-              <p className="text-sm font-medium text-on-surface">NOWPayments</p>
+              <p className="text-sm font-medium text-on-surface">NOWPayments (USDT)</p>
               <p className="font-mono text-[11px] text-on-surface-variant mt-1">{content.nowPaymentsDesc}</p>
-            </div>
-            <div className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/20">
-              <p className="text-sm font-medium text-on-surface">PayOS</p>
-              <p className="font-mono text-[11px] text-on-surface-variant mt-1">{content.payOsDesc}</p>
             </div>
           </div>
         </Link>

@@ -286,7 +286,7 @@ function U06DeskDarkSideStack({
         </div>
       </Link>
 
-      {/* Card 3: Payment Gateways (NOWPayments + PayOS) */}
+      {/* Card 3: Payment Gateways (NOWPayments USDT ONLY) */}
       <Link
         href="/dashboard/monetization"
         className="bg-surface-container p-6 rounded-xl shadow-lg border border-outline-variant/10 hover:border-primary/40 transition-colors block"
@@ -297,7 +297,7 @@ function U06DeskDarkSideStack({
             payments
           </span>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3">
           <div className="p-4 rounded-xl bg-surface-container-low flex flex-col justify-between border border-outline-variant/10">
             <div className="flex items-center justify-between mb-2">
               <span className="material-symbols-outlined text-primary" aria-hidden="true">
@@ -305,21 +305,9 @@ function U06DeskDarkSideStack({
               </span>
               <span className="w-2 h-2 rounded-full bg-tertiary" aria-hidden="true" />
             </div>
-            <span className="text-sm font-medium text-on-surface">NOWPayments</span>
+            <span className="text-sm font-medium text-on-surface">NOWPayments (USDT)</span>
             <span className="font-mono text-[11px] text-on-surface-variant mt-1">
               {content.nowPaymentsDesc}
-            </span>
-          </div>
-          <div className="p-4 rounded-xl bg-surface-container-low flex flex-col justify-between border border-outline-variant/10">
-            <div className="flex items-center justify-between mb-2">
-              <span className="material-symbols-outlined text-primary" aria-hidden="true">
-                qr_code_2
-              </span>
-              <span className="w-2 h-2 rounded-full bg-tertiary" aria-hidden="true" />
-            </div>
-            <span className="text-sm font-medium text-on-surface">PayOS</span>
-            <span className="font-mono text-[11px] text-on-surface-variant mt-1">
-              {content.payOsDesc}
             </span>
           </div>
         </div>

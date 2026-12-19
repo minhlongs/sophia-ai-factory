@@ -310,8 +310,8 @@ export function buildM09Content(
         title: pick(isVi, 'Gói dịch vụ & hạn mức sẵn sàng', 'Plan & Quota Active'),
         detail: pick(
           isVi,
-          'Gói dịch vụ đang hoạt động (NOWPayments hoặc PayOS) với hạn mức MCU khả dụng.',
-          'Active subscription tier (NOWPayments or PayOS) with available MCU quota.',
+          'Gói dịch vụ đang hoạt động (NOWPayments USDT) với hạn mức MCU khả dụng.',
+          'Active subscription tier (NOWPayments USDT) with available MCU quota.',
         ),
       },
     ],

@@ -3,8 +3,8 @@
 /**
  * Workspace Partner Recruitment Inline Form
  *
- * Allows workspace owners to recruit a new affiliate partner on VietQR (NAPAS 247)
- * or USDT (TRC-20) payout rails.
+ * Allows workspace owners to recruit a new affiliate partner on USDT (TRC-20)
+ * payout rail (with dormant standby support when VN rails are explicitly enabled).
  *
  * @module components/affiliates/workspace/workspace-partner-recruit-form
  */
@@ -14,6 +14,7 @@ import { recruitWorkspacePartnerAction } from '@/forest/actions/workspace-partne
 
 interface WorkspacePartnerRecruitFormProps {
   isVi: boolean;
+  vnQrEnabled?: boolean;
   onRecruited: () => void;
 }
 
@@ -21,18 +22,20 @@ const INPUT_CLS = 'w-full rounded-md border border-border bg-background px-3 py-
 
 export function WorkspacePartnerRecruitForm({
   isVi,
+  vnQrEnabled = false,
   onRecruited,
 }: WorkspacePartnerRecruitFormProps) {
   const [partnerCode, setPartnerCode] = useState('');
   const [commissionRatePct, setCommissionRatePct] = useState(20);
-  const [payoutRail, setPayoutRail] = useState<'VIETQR' | 'USDT'>('VIETQR');
+  const [payoutRail, setPayoutRail] = useState<'VIETQR' | 'USDT'>('USDT');
   const [bankBin, setBankBin] = useState('970422');
   const [bankAccountNumber, setBankAccountNumber] = useState('');
   const [bankAccountName, setBankAccountName] = useState('');
   const [usdtAddress, setUsdtAddress] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const isVietQr = payoutRail === 'VIETQR';
+  const effectiveRail: 'VIETQR' | 'USDT' = vnQrEnabled ? payoutRail : 'USDT';
+  const isVietQr = effectiveRail === 'VIETQR';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,7 +44,7 @@ export function WorkspacePartnerRecruitForm({
     const res = await recruitWorkspacePartnerAction({
       partnerCode,
       commissionRatePct,
-      payoutRail,
+      payoutRail: effectiveRail,
       bankBin: isVietQr ? bankBin : undefined,
       bankAccountNumber: isVietQr ? bankAccountNumber : undefined,
       bankAccountName: isVietQr ? bankAccountName : undefined,
@@ -68,7 +71,7 @@ export function WorkspacePartnerRecruitForm({
         <label className="mb-1 block text-xs font-medium text-muted-foreground">
           {isVi ? 'Mã CTV (Partner Code)' : 'Partner Code'}
         </label>
-        <input type="text" required value={partnerCode} onChange={(e) => setPartnerCode(e.target.value)} placeholder="AGENCY_VN01" className={INPUT_CLS} />
+        <input type="text" required value={partnerCode} onChange={(e) => setPartnerCode(e.target.value)} placeholder="AGENCY_01" className={INPUT_CLS} />
       </div>
       <div>
         <label className="mb-1 block text-xs font-medium text-muted-foreground">
@@ -80,14 +83,14 @@ export function WorkspacePartnerRecruitForm({
         <label className="mb-1 block text-xs font-medium text-muted-foreground">
           {isVi ? 'Kênh chi trả chuẩn' : 'Primary Payout Rail'}
         </label>
-        <select value={payoutRail} onChange={(e) => setPayoutRail(e.target.value as 'VIETQR' | 'USDT')} className={INPUT_CLS}>
-          <option value="VIETQR">VietQR (NAPAS 247 / PayOS)</option>
+        <select value={effectiveRail} onChange={(e) => setPayoutRail(e.target.value as 'VIETQR' | 'USDT')} className={INPUT_CLS}>
           <option value="USDT">USDT (TRC-20 NOWPayments)</option>
+          {vnQrEnabled && <option value="VIETQR">{isVi ? 'Chuyển khoản ngân hàng VN' : 'Vietnam Bank Transfer'}</option>}
         </select>
       </div>
       {isVietQr ? (
         <>
-          <input type="text" required value={bankBin} onChange={(e) => setBankBin(e.target.value)} placeholder="NAPAS BIN (970422)" className={INPUT_CLS} />
+          <input type="text" required value={bankBin} onChange={(e) => setBankBin(e.target.value)} placeholder="Bank BIN (970422)" className={INPUT_CLS} />
           <input type="text" required value={bankAccountNumber} onChange={(e) => setBankAccountNumber(e.target.value)} placeholder="Bank Account Number" className={INPUT_CLS} />
           <input type="text" required value={bankAccountName} onChange={(e) => setBankAccountName(e.target.value)} placeholder="Account Holder Name" className={INPUT_CLS} />
         </>

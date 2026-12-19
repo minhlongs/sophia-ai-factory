@@ -65,8 +65,8 @@ export function PromoCtaSection({ industry, isVi }: PromoCtaSectionProps) {
 
         <div className="text-[11px] text-zinc-500 pt-2">
           {isVi
-            ? 'Hỗ trợ thanh toán bảo mật bằng USDT (NOWPayments) & Chuyển khoản VietQR (PayOS).'
-            : 'Secure settlement via NOWPayments USDT & PayOS VietQR with instant license delivery.'}
+            ? 'Hỗ trợ thanh toán bảo mật và tự động kích hoạt bằng USDT (NOWPayments).'
+            : 'Secure automated settlement via NOWPayments (USDT) with instant license delivery.'}
         </div>
       </div>
     </section>

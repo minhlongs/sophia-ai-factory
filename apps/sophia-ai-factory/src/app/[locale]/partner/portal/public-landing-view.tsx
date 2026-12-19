@@ -40,7 +40,7 @@ const PARTNER_TIERS: readonly PartnerTierConfig[] = [
     features: [
       { vi: 'Hoa hồng 20% định kỳ hàng tháng', en: '20% recurring monthly commission' },
       { vi: 'Cửa sổ ghi nhận 90 ngày', en: '90-day referral attribution window' },
-      { vi: 'Rút tiền qua USDT & VietQR', en: 'USDT & VietQR payouts' },
+      { vi: 'Rút tiền tự động qua USDT (NOWPayments)', en: 'Automated USDT (NOWPayments) payouts' },
     ],
   },
   {

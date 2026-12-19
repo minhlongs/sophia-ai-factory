@@ -361,9 +361,9 @@ const A01_CONTENT_BY_LOCALE: Record<A01Locale, A01Content> = {
       {
         id: 'payment-rails',
         eyebrow: 'PAYMENT RAILS',
-        title: 'NOWPayments & PayOS',
+        title: 'NOWPayments (USDT)',
         description:
-          'Automated tier activation backed by crypto IPN verification and domestic Vietnam bank rails.',
+          'Automated tier activation backed by NOWPayments USDT IPN webhook verification.',
         statusLabel: 'Ready',
         icon: 'payments',
         accent: 'secondary',

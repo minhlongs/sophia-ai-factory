@@ -118,7 +118,7 @@ describe('WorkspacePartnerNetworkCard', () => {
       });
     });
 
-    const exportBtn = screen.getByText('Xuất Lô VietQR + USDT');
+    const exportBtn = screen.getByText('Xuất Lô Chi Trả USDT');
     fireEvent.click(exportBtn);
 
     await waitFor(() => {

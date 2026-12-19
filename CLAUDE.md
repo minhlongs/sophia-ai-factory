@@ -8,7 +8,7 @@ Guidance for Claude Code working in **Sophia AI Factory**. Always run commands f
 
 - **No-Code / No-Tech Doctrine**: Customers self-input all BYOK keys (AI, payments, affiliate networks) in the Setup Wizard. Operator manages **platform only** — never require operator-side third-party credentials to mark a feature complete. Full spec: `apps/sophia-ai-factory/.claude/rules/sophia-no-tech-doctrine.md`.
 - **i18n**: All customer-facing copy must be bilingual Vietnamese + English (`next-intl`, `[locale]`).
-- **Payments & Geo Policy**: Primary and sole active checkout provider = **NOWPayments (USDT)**. **Vietnam IP geo-block** is active by default (with revocable HMAC-signed bypass passes for authorized access). **PayOS** is retained only for legacy IPN webhook reconciliation (disabled for new checkouts). **Banned** = Polar.sh, PayPal.
+- **Payments & Geo Policy**: Active Checkout & Payouts = **NOWPayments (USDT) ONLY**. ALL Vietnam payment/QR rails (`PayOS`, `VietQR`, `VN QR`, `NAPAS 247`, `VND bank transfer`, `pilot_14d` 1.99M VND) are **HIDDEN ON STANDBY** (`FEATURE_PAYOS="false"`) until explicit founder unlock order (dormant backend PayOS routes stay intact & fail-closed `503`). **Vietnam IP geo-block** is active by default (with revocable HMAC-signed bypass passes for authorized access). **Banned** = Polar.sh, PayPal.
 
 ## Protected Flows (DO NOT BREAK)
 

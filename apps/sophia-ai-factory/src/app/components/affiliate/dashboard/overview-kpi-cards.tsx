@@ -107,7 +107,7 @@ export function OverviewKpiCards({ partner, stats, isVi }: OverviewKpiCardsProps
           <div className="text-2xl font-bold text-blue-400">
             ${(stats.lifetimePaidCents / 100).toFixed(2)}
           </div>
-          <div className="text-[11px] text-muted-foreground">USDT TRC20 / VietQR</div>
+          <div className="text-[11px] text-muted-foreground">USDT TRC20 (NOWPayments)</div>
         </div>
       </div>
     </>

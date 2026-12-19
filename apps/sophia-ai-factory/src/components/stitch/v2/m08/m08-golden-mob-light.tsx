@@ -384,6 +384,7 @@ export function M08GoldenMobLight({
   onToggleFaq,
   onSwitchLocale,
   onToggleTheme,
+  vnRailsEnabled = false,
   roiCalculatorSlot,
   beforeFooterSlot,
 }: M08GoldenViewProps) {
@@ -460,10 +461,12 @@ export function M08GoldenMobLight({
             </div>
           </section>
 
-          {/* Option A Paid Pilot */}
-          <section className="w-full" id="pilot">
-            <PaidPilotBanner />
-          </section>
+          {/* Option A Paid Pilot — hidden on dormant standby unless VN rails unlocked */}
+          {vnRailsEnabled && (
+            <section className="w-full" id="pilot">
+              <PaidPilotBanner />
+            </section>
+          )}
 
           <M08MobLightTiersSection
             billing={billing}

@@ -16,6 +16,7 @@ interface OrderSummaryProps {
   displayPrice: number;
   loading: boolean;
   errorMessage?: string | null;
+  vnRailsEnabled?: boolean;
   onStartCheckout: (e?: React.FormEvent) => Promise<void>;
 }
 
@@ -32,8 +33,8 @@ const ORDER_SUMMARY_COPY = {
     } as Record<EffectivePeriod, string>,
     verifiedTitle: 'Xác nhận cổng chính thức & Chi phí AI trả trực tiếp',
     verifiedBody:
-      'Tự động kích hoạt sau khi cổng PayOS VietQR, NOWPayments USDT xác nhận hoặc đối soát chuyển khoản ngân hàng. Chi phí sử dụng các dịch vụ AI (OpenRouter, ElevenLabs, HeyGen, D-ID, fal.ai) được thanh toán trực tiếp qua tài khoản riêng bạn đã kết nối.',
-    pilotNote: 'Gói Pilot riêng (không phải đơn đang chọn):',
+      'Tự động kích hoạt sau khi cổng NOWPayments USDT xác nhận IPN. Chi phí sử dụng các dịch vụ AI (OpenRouter, ElevenLabs, HeyGen, D-ID, fal.ai) được thanh toán trực tiếp qua tài khoản riêng bạn đã kết nối.',
+    pilotNote: 'Lưu ý thanh toán:',
     proceedCta: 'Tiến hành thanh toán',
   },
   en: {
@@ -48,8 +49,8 @@ const ORDER_SUMMARY_COPY = {
     } as Record<EffectivePeriod, string>,
     verifiedTitle: 'Verified Gateway Settlement & BYOK Direct Billing',
     verifiedBody:
-      'Activated after verified PayOS VietQR webhook, NOWPayments USDT IPN, or manual bank reconciliation. AI provider API usage (OpenRouter, ElevenLabs, HeyGen, D-ID, fal.ai) is billed directly by your connected provider accounts.',
-    pilotNote: 'Separate Pilot offer (not your selected order):',
+      'Activated automatically after verified NOWPayments USDT IPN confirmation. AI provider API usage (OpenRouter, ElevenLabs, HeyGen, D-ID, fal.ai) is billed directly by your connected provider accounts.',
+    pilotNote: 'Billing note:',
     proceedCta: 'Proceed to Payment',
   },
 } as const;
@@ -62,6 +63,7 @@ export function OrderSummary({
   displayPrice,
   loading,
   errorMessage,
+  vnRailsEnabled = false,
   onStartCheckout,
 }: OrderSummaryProps) {
   const t = useTranslations('stitch.checkout');
@@ -99,7 +101,7 @@ export function OrderSummary({
           <div className="flex justify-between items-center text-sm">
             <span className="text-on-surface-variant">{copy.paymentMethod}</span>
             <span className="font-medium text-on-surface">
-              {paymentMethod === 'nowpayments' ? 'NOWPayments USDT' : 'PayOS VietQR'}
+              {paymentMethod === 'nowpayments' || !vnRailsEnabled ? 'NOWPayments USDT' : 'Domestic Bank Rail'}
             </span>
           </div>
           <div className="border-t border-border pt-3 flex justify-between items-center">
@@ -116,11 +118,13 @@ export function OrderSummary({
           <p>{copy.verifiedBody}</p>
         </div>
 
-        <aside className="text-xs text-on-surface-variant border-t border-border pt-3">
-          <p>{copy.pilotNote}</p>
-          <p>{pilotCopy.scope}</p>
-          <p>{pilotCopy.refund}</p>
-        </aside>
+        {vnRailsEnabled && (
+          <aside className="text-xs text-on-surface-variant border-t border-border pt-3">
+            <p>{copy.pilotNote}</p>
+            <p>{pilotCopy.scope}</p>
+            <p>{pilotCopy.refund}</p>
+          </aside>
+        )}
 
         <Button
           type="button"

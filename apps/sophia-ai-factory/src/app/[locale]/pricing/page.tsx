@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { M08ScreenSwitch } from '@/components/stitch/v2/m08/m08-screen-switch';
 import { PricingRoiCalculator } from '@/components/stitch/screens/pricing/view/pricing-roi-calculator';
 import { buildCorePagePayload } from '@/seed/aeo';
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
 import { getDefaultPublicOrigin } from '@/seed/domain';
 import { normalizeAeoLocale } from '@/tree/aeo';
 import { DualReadPageSection } from '@/forest/components/aeo';
@@ -22,8 +23,8 @@ export async function generateMetadata({
     ? 'Bảng Giá & Hạn Mức BYOK — Sophia AI Factory'
     : 'Pricing & Governed BYOK Capacity — Sophia AI Factory';
   const description = isVi
-    ? 'Bảng giá minh bạch 4 gói Starter, Growth, Premium, Master và gói Pilot 14 ngày (1.990.000 VND). 100% BYOK giá gốc, thanh toán qua NOWPayments và PayOS.'
-    : 'Transparent pricing across Starter, Growth, Premium, Master tiers and 14-Day Paid Pilot (1,990,000 VND). 100% wholesale BYOK with NOWPayments and PayOS billing.';
+    ? 'Bảng giá minh bạch 4 gói Starter, Growth, Premium, Master. 100% BYOK giá gốc, thanh toán tự động qua NOWPayments (USDT).'
+    : 'Transparent pricing across Starter, Growth, Premium, and Master tiers. 100% wholesale BYOK with automated NOWPayments (USDT) billing.';
 
   return {
     title,
@@ -61,9 +62,12 @@ export default async function PricingRoute({
   const m08Locale = resolved.locale === 'en' ? 'en' : 'vi';
   const payload = buildCorePagePayload('pricing', normalizeAeoLocale(resolved.locale));
 
+  const vnRailsEnabled = isVnPaymentRailsEnabled();
+
   return (
     <M08ScreenSwitch
       locale={m08Locale}
+      vnRailsEnabled={vnRailsEnabled}
       roiCalculatorSlot={<PricingRoiCalculator />}
       beforeFooterSlot={<DualReadPageSection payload={payload} />}
     />

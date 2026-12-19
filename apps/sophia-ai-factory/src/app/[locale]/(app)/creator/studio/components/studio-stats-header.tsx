@@ -9,14 +9,27 @@ interface StudioStatsHeaderProps {
   isVi: boolean;
   stats: CreatorStudioStats;
   templates: CreatorTemplate[];
+  vnQrEnabled?: boolean;
   onOpenTemplateModal: () => void;
   onOpenWithdrawModal: () => void;
+}
+
+function getStudioSubtitle(isVi: boolean, vnQrEnabled: boolean): string {
+  if (vnQrEnabled) {
+    return isVi
+      ? 'Đóng gói mẫu video viral, chia sẻ doanh thu 70% tự động & rút tiền qua USDT / chuyển khoản nội địa.'
+      : 'Package viral video recipes, earn 70% automatic royalties & withdraw via USDT or local bank.';
+  }
+  return isVi
+    ? 'Đóng gói mẫu video viral, chia sẻ doanh thu 70% tự động & rút tiền qua USDT (NOWPayments).'
+    : 'Package viral video recipes, earn 70% automatic royalties & withdraw via USDT (NOWPayments).';
 }
 
 export function StudioStatsHeader({
   isVi,
   stats,
   templates,
+  vnQrEnabled = false,
   onOpenTemplateModal,
   onOpenWithdrawModal,
 }: StudioStatsHeaderProps) {
@@ -36,9 +49,7 @@ export function StudioStatsHeader({
             </h1>
           </div>
           <p className="text-sm text-zinc-400 mt-1">
-            {isVi
-              ? 'Đóng gói mẫu video viral, chia sẻ doanh thu 70% tự động & rút tiền qua USDT / VietQR.'
-              : 'Package viral video recipes, earn 70% automatic royalties & withdraw via USDT or VietQR.'}
+            {getStudioSubtitle(isVi, vnQrEnabled)}
           </p>
         </div>
 
@@ -97,7 +108,7 @@ export function StudioStatsHeader({
             {formatUsd(stats.availableBalanceCents)}
           </div>
           <p className="text-xs text-zinc-500">
-            {isVi ? 'Sẵn sàng rút về USDT / VietQR' : 'Ready for dual-rail withdrawal'}
+            {isVi ? 'Sẵn sàng rút về USDT (NOWPayments)' : 'Ready for USDT (NOWPayments) withdrawal'}
           </p>
         </div>
 

@@ -77,7 +77,7 @@ export function PayoutSettingsTab({
         <ul className="list-disc list-inside space-y-1 text-[11px] leading-relaxed">
           <li>{isVi ? 'Ngưỡng rút tối thiểu: $50.00 USDT (TRC-20).' : 'Minimum payout threshold: $50.00 USDT (TRC-20).'}</li>
           <li>{isVi ? 'Thời gian giữ an toàn (Hold period): Đúng 14 ngày kể từ thời điểm khách thanh toán để chống hoàn tiền/chargeback.' : '14-day anti-fraud hold period enforced from timestamp of customer payment.'}</li>
-          <li>{isVi ? 'Đối tác Việt Nam có thể xuất file đối soát ngân hàng VietQR qua ban quản trị.' : 'Vietnamese partners can request VietQR domestic bank reconciliation CSV export.'}</li>
+          <li>{isVi ? 'Mọi khoản chi trả hoa hồng được đối soát tự động qua USDT (NOWPayments).' : 'All affiliate commission payouts settle automatically via USDT (NOWPayments).'}</li>
         </ul>
       </div>
     </div>

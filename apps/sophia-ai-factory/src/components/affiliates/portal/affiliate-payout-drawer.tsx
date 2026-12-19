@@ -31,7 +31,7 @@ export function AffiliatePayoutDrawer({
   onClose,
   onSuccess,
 }: AffiliatePayoutDrawerProps) {
-  const [rail, setRail] = useState<PayoutRail>('VIETQR');
+  const [rail, setRail] = useState<PayoutRail>('USDT');
   const [amountUsd, setAmountUsd] = useState<number>(Math.max(50, Math.floor(availableCents / 100)));
   const [bankBin, setBankBin] = useState('970422');
   const [accountNumber, setAccountNumber] = useState('');
