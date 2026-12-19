@@ -58,7 +58,7 @@ export function OrderSummary({
   selectedTier,
   tierName,
   effectivePeriod,
-  paymentMethod,
+  paymentMethod: _paymentMethod,
   displayPrice,
   loading,
   errorMessage,

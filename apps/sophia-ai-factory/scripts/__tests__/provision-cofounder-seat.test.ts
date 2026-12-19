@@ -4,6 +4,7 @@ import {
   buildGeoPassGuide,
   parseProvisionArgs,
   resolveProvisionOrg,
+  validateProvisionOptions,
 } from '../provision-cofounder-seat.mjs';
 
 describe('provision-cofounder-seat.mjs', () => {
@@ -130,8 +131,7 @@ describe('provision-cofounder-seat.mjs', () => {
       generatedOrgId: 'cofounder-generated',
     })).toBe('org-b');
   });
-
-
+  it('prints VN geo-bypass pass issuance and redeem instructions', () => {
     const guide = buildGeoPassGuide('Co-Founder VN');
     expect(guide).toContain('/api/admin/geo-block/passes');
     expect(guide).toContain('"expiryDays":365');
