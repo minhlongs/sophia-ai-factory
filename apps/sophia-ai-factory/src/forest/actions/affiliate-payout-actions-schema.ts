@@ -83,7 +83,7 @@ export const redeemInviteSchema = z.object({
   fullName: z.string().min(2, 'Full name is required (min 2 chars)'),
   email: z.string().email('Valid email address is required'),
   trafficChannel: z.enum(['youtube', 'tiktok', 'facebook', 'blog_seo', 'newsletter', 'agency']),
-  preferredRail: PayoutRailEnum.default('VIETQR'),
+  preferredRail: PayoutRailEnum.default('USDT'),
   termsAccepted: z.literal(true),
 });
 

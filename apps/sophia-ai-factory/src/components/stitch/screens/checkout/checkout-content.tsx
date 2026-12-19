@@ -15,6 +15,7 @@ interface CheckoutContentProps {
   setBillingPeriod: (period: BillingPeriod) => void;
   paymentMethod: PaymentMethod;
   setPaymentMethod: (method: PaymentMethod) => void;
+  payosEnabled?: boolean;
   couponCode: string;
   setCouponCode: (code: string) => void;
   loading: boolean;
@@ -37,6 +38,7 @@ export function CheckoutContent({
   setBillingPeriod,
   paymentMethod,
   setPaymentMethod,
+  payosEnabled = false,
   couponCode,
   setCouponCode,
   loading,
@@ -65,6 +67,7 @@ export function CheckoutContent({
           <PaymentMethods
             paymentMethod={paymentMethod}
             onSelectPaymentMethod={setPaymentMethod}
+            payosEnabled={payosEnabled}
             couponCode={couponCode}
             onCouponCodeChange={setCouponCode}
           />

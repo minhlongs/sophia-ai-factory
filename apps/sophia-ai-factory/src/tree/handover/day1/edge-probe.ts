@@ -7,13 +7,14 @@
 
 import type { CheckpointResult } from '@/seed/handover/handover-types';
 import type { Day1ProbeOptions } from './types';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 /**
  * 1. Checkpoint: Edge Responsiveness
  */
 export async function probeEdgeResponsiveness(options?: Day1ProbeOptions): Promise<CheckpointResult> {
   const start = Date.now();
-  const baseUrl = options?.baseUrl || process.env.NEXT_PUBLIC_APP_URL || 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+  const baseUrl = options?.baseUrl || getDefaultPublicOrigin();
 
   try {
     if (options?.skipNetworkCalls) {

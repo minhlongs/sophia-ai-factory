@@ -4,6 +4,21 @@
  * @layer seed
  */
 
+import type { SaasRenderMode } from '@/seed/finance/saas-payback-math';
+import type {
+  ChannelIntentType,
+  FunnelFriction,
+  TrendDirection,
+  VideoRenderTier,
+} from '@/seed/strategy/mieu-toan-types';
+
+/** Compact serializable SaaS Proof Card persisted across Phase 1 -> Phase 2 approval handoff. */
+export interface ScriptProofCard {
+  readonly title: string;
+  readonly pricingTier?: string;
+  readonly proofBullets: readonly string[];
+}
+
 export type CreativeMissionMultiTrackRequestedData = {
   missionId: string;
   userId: string;
@@ -24,6 +39,7 @@ export type AutonomousVideoPipelineRequestedEvent = {
     productDescription: string;
     targetDurationSeconds?: number;
     affiliateBaseUrl: string;
+    affiliateCode?: string;
     jurisdiction?: string;
     targetPlatforms?: ("youtube_shorts" | "tiktok" | "instagram_reels")[];
   };
@@ -56,6 +72,24 @@ export type NicheVideoCampaignRequestedEvent = {
     subId?: string | null;
     vanityCoupon?: string | null;
     locale?: "en" | "vi";
+    commissionUsd?: number;
+    payback90dCommissionUsd?: number;
+    estimatedVideoCostUsd?: number;
+    renderMode?: SaasRenderMode;
+    channelIntent?: ChannelIntentType;
+    ctr?: number;
+    conversionRate?: number;
+    refundRate?: number;
+    trendDirection?: TrendDirection;
+    funnelFriction?: FunnelFriction;
+    renderTier?: VideoRenderTier;
+    isMockOffer?: boolean;
+    hasByokCap?: boolean;
+    personaId?: string;
+    aspectRatio?: '9:16' | '16:9' | '1:1';
+    lockedWinningHook?: string | null;
+    proofCard?: ScriptProofCard | null;
+    brollScreenR2Key?: string | null;
   };
 };
 
@@ -80,6 +114,8 @@ export type ExecutionPublishRequestedEvent = {
 export type AutonomousCampaignScalingRequestedEvent = {
   data: {
     tenantId: string;
+    /** When true (default), KILL_PRUNE logs and alerts without mutating campaigns.status. */
+    dryRun?: boolean;
     evaluatedMetrics: {
       campaignId: string;
       hookName: string;
@@ -92,6 +128,8 @@ export type AutonomousCampaignScalingRequestedEvent = {
       totalCostCents?: number;
       observedWindowHours?: number;
       scalingPermissionGranted?: boolean;
+      trialWindowDays?: number;
+      pendingTrialsCount?: number;
     }[];
     /** Verified offer identity per campaign; scaling refuses to spend without it. */
     offersByCampaign?: Record<string, {
@@ -106,6 +144,8 @@ export type AutonomousCampaignScalingRequestedEvent = {
       approvalHash: string;
       termsVerified: boolean;
       maxRenderCostCents: number;
+      commissionUsd?: number;
+      channelIntent?: ChannelIntentType;
     }>;
   };
 };

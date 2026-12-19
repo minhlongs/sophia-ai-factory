@@ -25,6 +25,7 @@ import {
 import { resolveUserTier } from '@/seed/db/resolve-user-tier';
 import { checkVideoQuota } from '@/tree/quota/video-quota';
 import { lookupUserApiKey } from '@/tree/byok/user-api-key-store';
+import { getHeyGenKey } from '@/tree/credentials/get-provider-key';
 import { isByokEnabled } from '@/tree/byok/resolve-user-api-key';
 import { getSharedRegistry } from '@/forest/ai/provider-factory';
 import { getCircuitState } from '@/seed/utils/circuit-breaker';
@@ -81,8 +82,20 @@ async function resolveProviderCredentials(
   // unknown, so omit only that candidate instead of aborting the pool. An
   // absent key is the only status that may resolve to the platform env var.
   const keyLookup = await lookupUserApiKey(userId, provider);
-  if (keyLookup.status === 'FOUND' && keyLookup.key) {
-    return { resolvedKey: keyLookup.key, hasUserKey: true };
+  if (keyLookup.status === 'FOUND' && keyLookup.key.trim()) {
+    return { resolvedKey: keyLookup.key.trim(), hasUserKey: true };
+  }
+  if (provider === 'heygen' && keyLookup.status === 'NOT_CONFIGURED') {
+    try {
+      const legacy = await getHeyGenKey({ userId, fallbackToPlatform: false });
+      const legacyKey = legacy?.key?.trim();
+      if (legacyKey) {
+        return { resolvedKey: legacyKey, hasUserKey: true };
+      }
+    } catch {
+      // Fail closed on legacy store lookup error — never fall through to platform env key
+      return null;
+    }
   }
   if (keyLookup.status === 'NOT_CONFIGURED' && envKey) {
     return { resolvedKey: envKey, hasUserKey: false };

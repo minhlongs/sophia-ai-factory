@@ -13,6 +13,7 @@ import { toSocialPlatform, type SocialPlatform } from '@/seed/types/social-publi
 import { producePublishProvenance } from '@/tree/youtube-strategy/provenance-producer';
 import { listUserCredentials } from '@/land/social/platform-credentials-store';
 import { createPublishJob } from '@/land/social/publish-job-store';
+import { PRODUCTION_TECHNICAL_HOSTNAME } from '@/seed/domain';
 
 export interface PipelineDistributionInput {
   campaignId: string;
@@ -52,7 +53,7 @@ export async function dispatchSocialDistributionForPipeline(
     return { jobsCreated: 0, reason: 'NO_ACTIVE_CHANNELS' };
   }
 
-  const videoUrl = data.videoUrl ?? `https://storage.sophia-ai-factory.agencyos-openclaw.workers.dev/videos/${data.campaignId}/final.mp4`;
+  const videoUrl = data.videoUrl ?? `https://storage.${PRODUCTION_TECHNICAL_HOSTNAME}/videos/${data.campaignId}/final.mp4`;
   const initialStatus = data.autoPublish === true ? 'PENDING' : 'DRAFT';
   const createdJobs: Array<{ jobId: string; platform: SocialPlatform; status: string }> = [];
 

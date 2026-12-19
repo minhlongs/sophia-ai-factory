@@ -67,12 +67,19 @@ describe('pilot Terms', () => {
   it.each([
     ['en', 'Pending Final Legal Counsel Review', 'manual bank transfer only'],
     ['vi', 'đang chờ luật sư rà soát chính thức', 'chỉ dùng chuyển khoản ngân hàng thủ công'],
-  ] as const)('publishes the current draft and bank-only policy in %s', async (locale, legal, bank) => {
-    vi.mocked(getLocale).mockResolvedValue(locale);
-    const { container } = render(await TermsPage());
-    expect(container.textContent).toContain(OPTION_A_PILOT_CONTRACT.termsVersion);
-    expect(container.textContent).toContain(legal);
-    expect(container.textContent).toContain(bank);
-    expect(container.textContent).toContain(OPTION_A_PILOT_CONTRACT.supportEmail);
+  ] as const)('publishes the current draft and bank-only policy in %s when VN rails are unlocked', async (locale, legal, bank) => {
+    const previous = process.env.FEATURE_PAYOS;
+    process.env.FEATURE_PAYOS = 'true';
+    try {
+      vi.mocked(getLocale).mockResolvedValue(locale);
+      const { container } = render(await TermsPage());
+      expect(container.textContent).toContain(OPTION_A_PILOT_CONTRACT.termsVersion);
+      expect(container.textContent).toContain(legal);
+      expect(container.textContent).toContain(bank);
+      expect(container.textContent).toContain(OPTION_A_PILOT_CONTRACT.supportEmail);
+    } finally {
+      if (previous === undefined) delete process.env.FEATURE_PAYOS;
+      else process.env.FEATURE_PAYOS = previous;
+    }
   });
 });

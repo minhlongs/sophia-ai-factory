@@ -45,9 +45,9 @@ describe('createHeyGenVideo', () => {
     vi.unstubAllGlobals();
   });
 
-  it('submits v2/video/generate with optional callbackUrl and returns videoId', async () => {
+  it('submits v3/videos with optional callbackUrl and returns videoId', async () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-      expect(url).toBe(`${HEYGEN_API_URL}/video/generate`);
+      expect(url).toBe(`${HEYGEN_API_URL}/videos`);
       expect(init?.method).toBe('POST');
       const parsed = JSON.parse(String(init?.body)) as Record<string, unknown>;
       expect(parsed.callback_url).toBe('https://example.com/hook');
@@ -157,8 +157,74 @@ describe('createHeyGenVideo', () => {
       'HeyGen createVideo 429:',
     );
     expect(getState('heygen', ref).failureCount).toBe(2);
-
     reset('heygen', ref);
+  });
+
+  it('sends audio-driven lip-sync payload (audio_url only, omits voice/voice_id/script) when audioUrl is provided', async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      expect(url).toBe(`${HEYGEN_API_URL}/videos`);
+      const parsed = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      expect(parsed.audio_url).toBe('https://aff.mekongmind.com/api/media/render-asset?token=abc');
+      expect(parsed.voice).toBeUndefined();
+      expect(parsed.voice_id).toBeUndefined();
+      expect(parsed.script).toBeUndefined();
+      return Response.json({ data: { video_id: 'vid_audio_lipsync_1' } });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await createHeyGenVideo({
+      script: 'Hook narration',
+      apiKey: 'key-audio-ok',
+      userId: 'u-audio-ok',
+      audioUrl: 'https://aff.mekongmind.com/api/media/render-asset?token=abc',
+      voiceId: 'should-not-be-sent',
+    });
+
+    expect(result).toEqual({ videoId: 'vid_audio_lipsync_1' });
+    reset('heygen', resolveHeyGenBreakerRef('u-audio-ok', 'key-audio-ok'));
+  });
+
+  it('rejects data: URIs and non-https audioUrl fail-closed before calling HeyGen', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      createHeyGenVideo({
+        script: 'Hook',
+        apiKey: 'key-audio-bad',
+        userId: 'u-audio-bad',
+        audioUrl: 'data:audio/mpeg;base64,SUQz',
+      }),
+    ).rejects.toThrow('HEYGEN_AUDIO_URL_INVALID');
+
+    await expect(
+      createHeyGenVideo({
+        script: 'Hook',
+        apiKey: 'key-audio-bad',
+        userId: 'u-audio-bad',
+        audioUrl: 'http://cdn.example.com/voice.mp3',
+      }),
+    ).rejects.toThrow('HEYGEN_AUDIO_URL_INVALID');
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('honors explicit strictCustomAvatar: false even when personaId is set (staging persona)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ data: { video_id: 'vid_staging_persona_1' } })),
+    );
+
+    const result = await createHeyGenVideo({
+      script: 'Hook',
+      apiKey: 'key-staging-persona',
+      userId: 'u-staging-persona',
+      personaId: 'persona_sophia_ai_stack',
+      strictCustomAvatar: false,
+    });
+
+    expect(result).toEqual({ videoId: 'vid_staging_persona_1' });
+    reset('heygen', resolveHeyGenBreakerRef('u-staging-persona', 'key-staging-persona'));
   });
 });
 
@@ -168,7 +234,7 @@ describe('pollHeyGenStatus', () => {
     vi.unstubAllGlobals();
   });
 
-  it('calls v1/video_status.get?video_id=... (never /v2/video/...) and returns video_url', async () => {
+  it('calls v3/videos/{id} (never /v2/video/...) and returns video_url', async () => {
     const calledUrls: string[] = [];
     vi.stubGlobal(
       'fetch',
@@ -188,7 +254,7 @@ describe('pollHeyGenStatus', () => {
     });
 
     expect(url).toBe('https://cdn.heygen.ai/out.mp4');
-    expect(calledUrls).toEqual([`${HEYGEN_STATUS_URL}?video_id=vid%2Fspecial%20123`]);
+    expect(calledUrls).toEqual([`${HEYGEN_STATUS_URL}/vid%2Fspecial%20123`]);
     expect(calledUrls[0]).not.toContain('/v2/video/');
     reset('heygen', resolveHeyGenBreakerRef('u-poll-v1', 'key-poll-v1'));
   });

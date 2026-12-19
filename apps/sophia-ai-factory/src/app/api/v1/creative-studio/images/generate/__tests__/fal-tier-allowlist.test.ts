@@ -51,6 +51,10 @@ vi.mock('@/seed/auth/better-auth-session', () => ({
   getCurrentUser: vi.fn(),
 }));
 
+vi.mock('@/forest/middleware/rate-limit-wrapper', () => ({
+  withRateLimit: (handler: (req: NextRequest) => Promise<Response>) => handler,
+}));
+
 vi.mock('@/seed/db/resolve-user-tier', () => ({
   resolveUserTier: vi.fn(),
 }));

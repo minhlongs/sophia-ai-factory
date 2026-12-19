@@ -14,6 +14,7 @@ import { checkUpstreamReleaseBeacon } from '@/tree/open-core/version-beacon';
 import { evaluateAllFeatureGates, resolveServerEditionContext } from './status-context-resolver';
 import { handleLicenseValidationPreview } from './status-license-preview';
 import { resolveStatusDiagnostics } from './status-diagnostics';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export const dynamic = 'force-dynamic';
 
@@ -69,7 +70,7 @@ export async function GET(request: NextRequest) {
     userTier,
     hasValidRaasLicense,
     licensedTier,
-    pricingUrl: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/pricing',
+    pricingUrl: `${getDefaultPublicOrigin()}/pricing`,
     features,
     catalogAudit,
     blueprintAudit,

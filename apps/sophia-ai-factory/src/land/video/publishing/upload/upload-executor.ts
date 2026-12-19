@@ -1,7 +1,9 @@
-import { createServerClient } from '@/seed/db/client';
+import { createServerClient, getD1 } from '@/seed/db/client';
 import { decryptToken } from '@/tree/crypto/token-crypto';
 import { isProvenanceBlockedError } from '@/tree/publishing/synthetic-media-disclosure';
-import type { PublishingChannel } from '@/seed/types';
+import { parseTikTokScopes } from '@/tree/publishing/tiktok/tiktok-token-manager';
+import type { PublishingChannel, PublishStatus } from '@/seed/types';
+import { TikTokPublisher } from '../providers/tiktok-publisher';
 import { sanitizeError } from '../publish-url-utils';
 import { buildPublisher } from './publisher-factory';
 import { extractRetryAfterMs } from './channel-token-service';
@@ -52,11 +54,62 @@ type UploadOutcome = {
   reconciliationRequired?: boolean;
   retryDelayMs?: number;
   error?: string;
+  publishMode?: 'direct' | 'inbox_draft';
+  effectivePrivacyLevel?: 'PUBLIC_TO_EVERYONE' | 'MUTUAL_FOLLOW_FRIENDS' | 'SELF_ONLY' | 'INBOX_DRAFT';
+  downgradeWarning?: string;
 };
+
+export type FinalPublishStatus = 'live' | 'draft_pending_manual' | 'live_private' | 'failed' | 'timeout';
+
+function parseStoredTikTokScopes(raw: string): string[] | undefined {
+  try {
+    const parsed = JSON.parse(raw) as {
+      grantedScopes?: unknown;
+      scopes?: unknown;
+      scope?: unknown;
+    };
+    const arr = Array.isArray(parsed.grantedScopes)
+      ? parsed.grantedScopes
+      : Array.isArray(parsed.scopes)
+        ? parsed.scopes
+        : null;
+    if (arr) {
+      const normalized = arr.filter((s): s is string => typeof s === 'string' && s.trim().length > 0);
+      return normalized.length > 0 ? normalized : undefined;
+    }
+    if (typeof parsed.scope === 'string') {
+      const normalized = parseTikTokScopes(parsed.scope);
+      return normalized.length > 0 ? normalized : undefined;
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function loadTikTokGrantedScopes(
+  tenantId: string,
+  channel: Pick<PublishingChannel, 'provider' | 'external_account_id'>,
+): Promise<string[] | undefined> {
+  if (channel.provider !== 'tiktok' || !channel.external_account_id) return undefined;
+  try {
+    const d1 = await getD1();
+    if (!d1 || typeof d1.prepare !== 'function') return undefined;
+    const key = `tiktok_granted_scopes:${tenantId}:${channel.external_account_id}`;
+    const row = await d1
+      .prepare('SELECT encrypted_value FROM platform_configs WHERE key = ? LIMIT 1')
+      .bind(key)
+      .first<{ encrypted_value?: string | null }>();
+    return row?.encrypted_value ? parseStoredTikTokScopes(row.encrypted_value) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 function buildProviderUploadMeta(
   args: Pick<UploadToProviderArgs, 'job' | 'compliance' | 'provenance' | 'tenantId'>,
   resolvedOwnerUserId: string | undefined,
+  grantedScopes?: readonly string[],
 ): Parameters<ReturnType<typeof buildPublisher>['upload']>[1] {
   const { job, compliance, provenance, tenantId } = args;
   return {
@@ -75,6 +128,7 @@ function buildProviderUploadMeta(
     ...(typeof compliance?.containsSyntheticMedia === 'boolean'
       ? { containsSyntheticMedia: compliance.containsSyntheticMedia }
       : {}),
+    ...(grantedScopes && grantedScopes.length > 0 ? { grantedScopes } : {}),
     ...(provenance ? { provenance } : {}),
     ownerOrgId: tenantId,
     ...(resolvedOwnerUserId ? { ownerUserId: resolvedOwnerUserId } : {}),
@@ -127,20 +181,29 @@ export async function uploadToProvider(
   }
   const pub = buildPublisher(channel, accessToken);
   const resolvedOwnerUserId = userId && userId !== 'system' ? userId : channel.user_id;
+  const grantedScopes = await loadTikTokGrantedScopes(args.tenantId, channel);
 
   try {
-    const externalPostId = await pub.upload(
-      videoUrl,
-      buildProviderUploadMeta(args, resolvedOwnerUserId),
-    );
+    const metaInput = buildProviderUploadMeta(args, resolvedOwnerUserId, grantedScopes);
+    if (pub instanceof TikTokPublisher) {
+      const uploadMeta = await pub.uploadWithMeta(videoUrl, metaInput);
+      return {
+        externalPostId: uploadMeta.publishId,
+        shouldRetry: false,
+        publishMode: uploadMeta.publishMode,
+        effectivePrivacyLevel: uploadMeta.effectivePrivacyLevel,
+        ...(uploadMeta.downgradeWarning ? { downgradeWarning: uploadMeta.downgradeWarning } : {}),
+      };
+    }
+    const externalPostId = await pub.upload(videoUrl, metaInput);
     return { externalPostId, shouldRetry: false };
   } catch (uploadErr) {
     return handleProviderUploadFailure(args, uploadErr);
   }
 }
 
-export async function pollStatusUntilFinal(args: PollStatusArgs): Promise<'live' | 'failed' | 'timeout'> {
-  const { step, tenantId, provider, channelId, externalPostId } = args;
+export async function pollStatusUntilFinal(args: PollStatusArgs): Promise<FinalPublishStatus> {
+  const { step, tenantId, provider, channelId, externalPostId, uploadMeta } = args;
   const MAX_POLL_ATTEMPTS = 12;
   const POLL_INTERVAL = '30s';
 
@@ -166,14 +229,22 @@ export async function pollStatusUntilFinal(args: PollStatusArgs): Promise<'live'
         const tok = await decryptToken(ch.access_token);
         const pub = buildPublisher(ch, tok);
 
-        return (await pub.pollStatus(externalPostId)) as 'live' | 'failed' | 'pending';
+        if (pub instanceof TikTokPublisher && uploadMeta) {
+          return await pub.pollStatus(externalPostId, uploadMeta);
+        }
+        return (await pub.pollStatus(externalPostId)) as PublishStatus;
       } catch {
         // Polling errors are non-fatal — continue until max attempts
         return 'pending' as const;
       }
-    })) as 'live' | 'failed' | 'pending';
+    })) as PublishStatus | 'pending';
 
-    if (pollResult === 'live' || pollResult === 'failed') {
+    if (
+      pollResult === 'live' ||
+      pollResult === 'draft_pending_manual' ||
+      pollResult === 'live_private' ||
+      pollResult === 'failed'
+    ) {
       return pollResult;
     }
   }

@@ -7,7 +7,11 @@ import { CheckoutHeader } from './checkout-header';
 import { CheckoutContent } from './checkout-content';
 import { useCheckout } from './use-checkout';
 
-function CheckoutInner() {
+interface CheckoutPageProps {
+  payosEnabled?: boolean;
+}
+
+function CheckoutInner({ payosEnabled = false }: CheckoutPageProps) {
   const t = useTranslations('stitch.checkout');
   const {
     locale,
@@ -47,6 +51,7 @@ function CheckoutInner() {
         setBillingPeriod={setBillingPeriod}
         paymentMethod={paymentMethod}
         setPaymentMethod={setPaymentMethod}
+        payosEnabled={payosEnabled}
         couponCode={couponCode}
         setCouponCode={setCouponCode}
         loading={loading}
@@ -64,7 +69,7 @@ function CheckoutInner() {
   );
 }
 
-export function CheckoutPage() {
+export function CheckoutPage({ payosEnabled = false }: CheckoutPageProps = {}) {
   return (
     <Suspense
       fallback={
@@ -73,7 +78,7 @@ export function CheckoutPage() {
         </div>
       }
     >
-      <CheckoutInner />
+      <CheckoutInner payosEnabled={payosEnabled} />
     </Suspense>
   );
 }

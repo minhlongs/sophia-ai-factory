@@ -8,10 +8,11 @@
 import React from 'react';
 import { useTranslations } from 'next-intl';
 import { Check, Layers } from 'lucide-react';
-import { DELIVERABLES_CATALOG } from './deliverables-catalog';
+import { getDeliverablesCatalog } from './deliverables-catalog';
 
-export function DeliverablesGrid() {
+export function DeliverablesGrid({ vnRailsEnabled = false }: { vnRailsEnabled?: boolean }) {
   const t = useTranslations('handover');
+  const deliverables = getDeliverablesCatalog(vnRailsEnabled);
 
   return (
     <div>
@@ -24,12 +25,12 @@ export function DeliverablesGrid() {
           <p className="text-xs text-muted-foreground mt-0.5">{t('deliverables.subtitle')}</p>
         </div>
         <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-muted text-muted-foreground">
-          15 / 15 Deliverables Verified
+          {deliverables.length} / {deliverables.length} Deliverables Verified
         </span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {DELIVERABLES_CATALOG.map((item) => {
+        {deliverables.map((item) => {
           const Icon = item.icon;
           return (
             <div

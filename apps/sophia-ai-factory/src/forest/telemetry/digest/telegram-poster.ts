@@ -14,6 +14,7 @@ import { logger } from '@/seed/utils/logger-utility'
 import { getErrorMessage } from '@/seed/utils/to-error'
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker'
 import { classifyError } from '@/seed/types/failure-kind'
+import { PRODUCTION_TECHNICAL_HOSTNAME } from '@/seed/domain';
 
 export interface TelegramPostParams {
   tldr: string
@@ -40,7 +41,7 @@ export function buildTelegramMessage(params: TelegramPostParams): string {
 
   const header = `📊 *Sophia AI Factory — ${weekLabel}*\n\n`
   const link = issueUrl ? `\n\n🔗 [Full report on GitHub](${issueUrl})` : ''
-  const footer = `\n\n_sophia-ai-factory.agencyos-openclaw.workers.dev_`
+  const footer = `\n\n_${PRODUCTION_TECHNICAL_HOSTNAME}_`
 
   // Reserve space for header + link + footer, truncate tldr if needed
   const reserved = header.length + link.length + footer.length

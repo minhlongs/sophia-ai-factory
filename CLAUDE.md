@@ -4,11 +4,11 @@ Guidance for Claude Code working in **Sophia AI Factory**. Always run commands f
 
 ## Product North Star — Affiliate Video ONLY
 
-**Sophia AI Factory** is a Next.js 16 App Router SaaS on Cloudflare Workers for **Affiliate Video ONLY**: BYOK AI Video → Short-Form Video (YouTube Shorts / TikTok / Instagram Reels) + `@Sophia_Bbot` → Affiliate Attribution & Payouts → NOWPayments / PayOS.
+**Sophia AI Factory** is a Next.js 16 App Router SaaS on Cloudflare Workers for **Affiliate Video ONLY**: BYOK AI Video → Short-Form Video (YouTube Shorts / TikTok / Instagram Reels) + `@Sophia_Bbot` → Affiliate Attribution & Payouts → NOWPayments USDT.
 
 - **No-Code / No-Tech Doctrine**: Customers self-input all BYOK keys (AI, payments, affiliate networks) in the Setup Wizard. Operator manages **platform only** — never require operator-side third-party credentials to mark a feature complete. Full spec: `apps/sophia-ai-factory/.claude/rules/sophia-no-tech-doctrine.md`.
 - **i18n**: All customer-facing copy must be bilingual Vietnamese + English (`next-intl`, `[locale]`).
-- **Payments**: Primary = NOWPayments USDT; VN domestic backup = PayOS; **banned** = Polar.sh, PayPal.
+- **Payments & Geo Policy**: Active Checkout/Payouts = **NOWPayments (USDT) ONLY**. ALL VN QR/bank rails (`PayOS`, `VietQR`, `NAPAS 247`, `pilot_14d`) are **HIDDEN ON STANDBY** (`FEATURE_PAYOS="false"`, backend routes stay fail-closed `503`). **VN IP geo-block** active (HMAC bypass pass). **Banned** = Polar.sh, PayPal.
 
 ## Protected Flows (DO NOT BREAK)
 
@@ -26,7 +26,7 @@ Guidance for Claude Code working in **Sophia AI Factory**. Always run commands f
 
 - **Canonical pipeline**: `.github/workflows/deploy.yml` on push to `main` (or `workflow_dispatch`).
 - Local `npm run deploy:full` is blocked without `EMERGENCY_CF_DIRECT=1`.
-- **Green proof**: CI `deploy.yml` exits 0 AND live `https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/version` `shortSha` matches `git rev-parse --short=8 HEAD` bit-for-bit. Full spec: `apps/sophia-ai-factory/.claude/rules/sophia-deploy-verify.md`.
+- **Green proof**: CI `deploy.yml` exits 0 AND live `https://sophia-ai-factory.minhlong-rice.workers.dev/api/version` (custom domain: `https://aff.mekongmind.com`) `shortSha` matches `git rev-parse --short=8 HEAD` bit-for-bit. Full spec: `apps/sophia-ai-factory/.claude/rules/sophia-deploy-verify.md`.
 
 ## Zen Design OS V2 Bootstrap (Design / UI / Stitch Tasks)
 

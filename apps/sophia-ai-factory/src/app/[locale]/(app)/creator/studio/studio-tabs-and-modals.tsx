@@ -97,6 +97,7 @@ export interface StudioModalsSectionProps {
   onSubmitWithdraw: (e: React.FormEvent) => Promise<void>;
   activeQrModal: ActiveQrModalState | null;
   onCloseQrModal: () => void;
+  vnQrEnabled?: boolean;
 }
 
 export function StudioModalsSection(props: StudioModalsSectionProps) {
@@ -120,6 +121,7 @@ export function StudioModalsSection(props: StudioModalsSectionProps) {
         onChange={props.onChangeWithdrawForm}
         onClose={props.onCloseWithdrawModal}
         onSubmit={props.onSubmitWithdraw}
+        vnQrEnabled={props.vnQrEnabled}
       />
       <VietQrModal isVi={props.isVi} modalData={props.activeQrModal} onClose={props.onCloseQrModal} />
     </>

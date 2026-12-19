@@ -12,6 +12,7 @@ interface CreateWithdrawalModalProps {
   submitting: boolean;
   availableBalanceCents: number;
   formData: WithdrawFormData;
+  vnQrEnabled?: boolean;
   onChange: (data: WithdrawFormData) => void;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
@@ -20,10 +21,12 @@ interface CreateWithdrawalModalProps {
 function PayoutRailSelector({
   isVi,
   rail,
+  vnQrEnabled = false,
   onSelect,
 }: {
   isVi: boolean;
   rail: WithdrawFormData['rail'];
+  vnQrEnabled?: boolean;
   onSelect: (rail: WithdrawFormData['rail']) => void;
 }) {
   const railButtonClass = (active: boolean) =>
@@ -38,26 +41,28 @@ function PayoutRailSelector({
       <label className="block text-xs font-medium text-zinc-400 mb-2">
         {isVi ? 'Chọn Cổng Nhận Tiền *' : 'Select Payout Rail *'}
       </label>
-      <div className="grid grid-cols-2 gap-3">
+      <div className={vnQrEnabled ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-1 gap-3'}>
         <button
           type="button"
           onClick={() => onSelect('USDT')}
-          className={railButtonClass(rail === 'USDT')}
+          className={railButtonClass(rail === 'USDT' || !vnQrEnabled)}
         >
           <Coins className="h-5 w-5 text-cyan-400" />
           <span className="font-semibold text-xs">USDT (TRC-20)</span>
-          <span className="text-[10px] text-zinc-500">{isVi ? 'Toàn Cầu / Web3' : 'Global / Web3'}</span>
+          <span className="text-[10px] text-zinc-500">{isVi ? 'Toàn Cầu / NOWPayments' : 'Global / NOWPayments'}</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => onSelect('VIETQR')}
-          className={railButtonClass(rail === 'VIETQR')}
-        >
-          <Building2 className="h-5 w-5 text-rose-400" />
-          <span className="font-semibold text-xs">VietQR (NAPAS 247)</span>
-          <span className="text-[10px] text-zinc-500">{isVi ? 'Ngân Hàng Nội Địa VN' : 'Vietnam Domestic Bank'}</span>
-        </button>
+        {vnQrEnabled && (
+          <button
+            type="button"
+            onClick={() => onSelect('VIETQR')}
+            className={railButtonClass(rail === 'VIETQR')}
+          >
+            <Building2 className="h-5 w-5 text-rose-400" />
+            <span className="font-semibold text-xs">{isVi ? 'Chuyển Khoản Nội Địa' : 'Domestic Bank Rail'}</span>
+            <span className="text-[10px] text-zinc-500">{isVi ? 'Ngân Hàng Nội Địa VN' : 'Vietnam Domestic Bank'}</span>
+          </button>
+        )}
       </div>
     </div>
   );
@@ -69,11 +74,16 @@ export function CreateWithdrawalModal({
   submitting,
   availableBalanceCents,
   formData,
+  vnQrEnabled = false,
   onChange,
   onClose,
   onSubmit,
 }: CreateWithdrawalModalProps) {
   if (!isOpen) return null;
+
+  const effectiveFormData: WithdrawFormData = vnQrEnabled
+    ? formData
+    : { ...formData, rail: 'USDT' };
 
   const submitLabel = submitting
     ? isVi ? 'Đang gửi...' : 'Processing...'
@@ -84,7 +94,7 @@ export function CreateWithdrawalModal({
       <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 w-full max-w-lg space-y-4 shadow-2xl">
         <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
           <h2 className="text-lg font-bold text-zinc-100">
-            {isVi ? 'Rút Tiền Hoa Hồng (Dual-Rail)' : 'Dual-Rail Royalty Withdrawal'}
+            {isVi ? 'Rút Tiền Hoa Hồng (USDT)' : 'USDT Royalty Withdrawal'}
           </h2>
           <button onClick={onClose} className="text-zinc-500 hover:text-zinc-300 text-sm">
             ✕
@@ -106,8 +116,8 @@ export function CreateWithdrawalModal({
               type="number"
               min="50"
               step="1"
-              value={formData.amountDollars}
-              onChange={(e) => onChange({ ...formData, amountDollars: e.target.value })}
+              value={effectiveFormData.amountDollars}
+              onChange={(e) => onChange({ ...effectiveFormData, amountDollars: e.target.value })}
               className="w-full rounded-lg bg-zinc-800 border border-zinc-700 px-3 py-2 text-zinc-100 focus:outline-none focus:border-indigo-500"
             />
             <span className="text-xs text-zinc-500 mt-1 block">
@@ -117,11 +127,12 @@ export function CreateWithdrawalModal({
 
           <PayoutRailSelector
             isVi={isVi}
-            rail={formData.rail}
-            onSelect={(rail) => onChange({ ...formData, rail })}
+            rail={effectiveFormData.rail}
+            vnQrEnabled={vnQrEnabled}
+            onSelect={(rail) => onChange({ ...effectiveFormData, rail })}
           />
 
-          <WithdrawalRailDestinationFields isVi={isVi} formData={formData} onChange={onChange} />
+          <WithdrawalRailDestinationFields isVi={isVi} formData={effectiveFormData} onChange={onChange} />
 
           <div className="flex justify-end gap-3 pt-3 border-t border-zinc-800">
             <button

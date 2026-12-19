@@ -193,4 +193,37 @@ describe('TikTok OAuth callback', () => {
     );
     expect(mockDbInsert).not.toHaveBeenCalled();
   });
+
+  it('persists tokens.scope into platform_configs when TikTok returns granted scopes', async () => {
+    const run = vi.fn().mockResolvedValue({ success: true });
+    const bind = vi.fn().mockReturnValue({ run });
+    const prepare = vi.fn().mockReturnValue({ bind });
+    mockGetD1.mockResolvedValueOnce({ prepare });
+    mockExchangeCodeForTokens.mockResolvedValueOnce({
+      access_token: 'act.tiktok',
+      refresh_token: 'rft.tiktok',
+      expires_in: 86400,
+      open_id: 'tt-open-scope-1',
+      scope: 'user.info.basic,video.upload',
+    });
+    mockGetUserInfo.mockResolvedValueOnce({
+      open_id: 'tt-open-scope-1',
+      display_name: 'Inbox Creator',
+    });
+
+    const req = new NextRequest(
+      'https://aff.mekongmind.com/api/oauth/tiktok/callback?code=tt-code&state=tt-nonce-3',
+    );
+    const res = await GET(req);
+
+    expect(res.status).toBe(307);
+    expect(prepare).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO platform_configs'));
+    expect(bind).toHaveBeenCalledWith(
+      'tiktok_granted_scopes:org-ws-99:tt-open-scope-1',
+      expect.stringContaining('"video.upload"'),
+      'user-1',
+      expect.any(Number),
+    );
+    expect(run).toHaveBeenCalledTimes(1);
+  });
 });

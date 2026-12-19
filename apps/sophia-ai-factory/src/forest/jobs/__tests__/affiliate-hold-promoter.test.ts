@@ -26,6 +26,7 @@ function createTestDb() {
       network TEXT NOT NULL,
       external_conversion_id TEXT NOT NULL,
       commission_cents INTEGER NOT NULL DEFAULT 0,
+      payout_source TEXT NOT NULL DEFAULT 'sophia_saas_referral',
       status TEXT NOT NULL DEFAULT 'pending',
       hold_days INTEGER NOT NULL DEFAULT 14,
       attributed_at INTEGER NOT NULL,
@@ -113,6 +114,37 @@ describe('Affiliate Hold Promoter (forest/jobs/affiliate-hold-promoter)', () => 
       .bind('c_immature')
       .first<{ status: string }>();
     expect(immatureRow?.status).toBe('pending');
+  });
+
+  it('never promotes external_network pending rows to payable (creator-direct settlement guard)', async () => {
+    const nowMs = 1_700_000_000_000;
+
+    await db
+      .prepare(
+        `INSERT INTO commission_ledger (
+          id, affiliate_id, network, external_conversion_id, commission_cents,
+          payout_source, status, hold_days, attributed_at, payable_at
+        ) VALUES
+          ('c_ext_mature', 'aff_ext', 'amazon', 'conv_ext_1', 2500, 'external_network', 'pending', 14, ?, ?),
+          ('c_saas_mature', 'aff_saas', 'sophia', 'conv_saas_1', 3000, 'sophia_saas_referral', 'pending', 14, ?, ?)`,
+      )
+      .bind(nowMs - 15 * 86400 * 1000, nowMs - 1000, nowMs - 15 * 86400 * 1000, nowMs - 1000)
+      .run();
+
+    const result = await runHoldPromotionJob(db, nowMs);
+    expect(result.promotedCount).toBe(1);
+
+    const extRow = await db
+      .prepare('SELECT status FROM commission_ledger WHERE id = ?')
+      .bind('c_ext_mature')
+      .first<{ status: string }>();
+    const saasRow = await db
+      .prepare('SELECT status FROM commission_ledger WHERE id = ?')
+      .bind('c_saas_mature')
+      .first<{ status: string }>();
+
+    expect(extRow?.status).toBe('pending');
+    expect(saasRow?.status).toBe('payable');
   });
 
   it('exposes Inngest cron configuration with 02:00 daily schedule', () => {

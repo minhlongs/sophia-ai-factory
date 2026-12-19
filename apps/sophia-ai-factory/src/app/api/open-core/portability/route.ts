@@ -22,6 +22,7 @@ import {
   loadUserPortableConfig,
   saveUserPortableConfig,
 } from '@/tree/open-core/workspace-portability-store';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export const dynamic = 'force-dynamic';
 
@@ -73,7 +74,7 @@ export async function GET(_request: NextRequest) {
     success: true,
     userId: user.id,
     bundle,
-    settingsUrl: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/vi/dashboard/settings?tab=openCore',
+    settingsUrl: `${getDefaultPublicOrigin()}/vi/dashboard/settings?tab=openCore`,
   });
 }
 

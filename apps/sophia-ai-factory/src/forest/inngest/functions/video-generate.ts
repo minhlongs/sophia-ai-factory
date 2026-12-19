@@ -20,6 +20,8 @@ import {
   type MediaGenerationRequest,
   type MuApiFunding,
 } from '@/tree/clients/muapi-media-client';
+import { lookupUserApiKey } from '@/tree/byok/user-api-key-store';
+import { getHeyGenKey } from '@/tree/credentials/get-provider-key';
 import type { MediaType } from '@/tree/clients/muapi-media-types';
 import {
   isMissionAlreadyProcessed,
@@ -78,36 +80,63 @@ export const videoGenerate = inngest.createFunction(
     );
     const audioDurationSec = ttsResult.durationSec;
     const ttsProvider = ttsResult.ttsProvider;
+    const hasStandaloneAudio = ttsProvider !== 'integrated-visual-audio';
     await emitProgress(missionId, 'tts', 15, 'Giọng nói đã tổng hợp / TTS synthesis complete');
     await writeStageCheckpoint(missionId, 'generate_tts', 'completed', tenantId, {
-      asset_manifest: { audioR2Key, brandKitApplied: false, assets: [{ type: 'audio', r2Key: audioR2Key, mimeType: 'audio/mpeg' }] },
+      asset_manifest: {
+        ...(hasStandaloneAudio ? { audioR2Key } : {}),
+        brandKitApplied: false,
+        assets: hasStandaloneAudio ? [{ type: 'audio', r2Key: audioR2Key, mimeType: 'audio/mpeg' }] : [],
+      },
     });
 
     await emitProgress(missionId, 'visual', 25, 'Đang tạo video AI / AI video generation in progress');
 
-    // Spend authorization gate: resolve a grant before any billable provider call.
+    // Spend authorization gate: memoized in step.run so Inngest replays stay deterministic.
     // Fail closed if the grant cannot be established.
-    const authorize = createMuApiSpendAuthorizer(userId, tenantId, missionId, 'muapi', {
-      idempotencyKey: `video:generate:${userId}:${tenantId}:${missionId}`,
-      resolvePrice: async (request: Readonly<MediaGenerationRequest>) => {
-        const cost = await estimateMuApiCost(
-          request.type as MediaType,
-          request.model,
-          request.duration,
-          request,
-        );
-        return cost;
-      },
+    const spendGrant = await step.run('authorize-visual-spend', async () => {
+      const authorize = createMuApiSpendAuthorizer(userId, tenantId, missionId, 'muapi', {
+        idempotencyKey: `video:generate:${userId}:${tenantId}:${missionId}`,
+        resolvePrice: async (request: Readonly<MediaGenerationRequest>) => {
+          const cost = await estimateMuApiCost(
+            request.type as MediaType,
+            request.model,
+            request.duration,
+            request,
+          );
+          return cost;
+        },
+      });
+      const visualRequest: MediaGenerationRequest = {
+        type: 'video',
+        model: 'seedance-2.0',
+        prompt,
+        duration: 5,
+        aspectRatio: '16:9',
+      };
+      const funding: MuApiFunding = { fund: 'byok', apiKey: '' };
+      const grant = await authorize(visualRequest, funding);
+      if (grant) return grant;
+
+      // Customer BYOK visual providers (HeyGen / D-ID) are billed directly on the
+      // customer's own provider account rather than MuAPI platform spend. Issue a
+      // bounded BYOK grant only when a verified customer visual key is present.
+      const heygenLookup = await lookupUserApiKey(userId, 'heygen');
+      const hasHeygen =
+        (heygenLookup.status === 'FOUND' && Boolean(heygenLookup.key.trim())) ||
+        (heygenLookup.status === 'NOT_CONFIGURED' &&
+          Boolean((await getHeyGenKey({ userId, fallbackToPlatform: false }))?.key?.trim()));
+      const didLookup = !hasHeygen ? await lookupUserApiKey(userId, 'd-id') : null;
+      const hasDid = didLookup?.status === 'FOUND' && Boolean(didLookup.key.trim());
+      if (hasHeygen || hasDid) {
+        return {
+          estimatedUpperBoundUsd: 0.5,
+          reservedCapUsd: 1.0,
+          expiresAt: Date.now() + 15 * 60_000,
+        };
+      }
+      return null;
     });
-    const visualRequest: MediaGenerationRequest = {
-      type: 'video',
-      model: 'seedance-2.0',
-      prompt,
-      duration: 5,
-      aspectRatio: '16:9',
-    };
-    const funding: MuApiFunding = { fund: 'byok', apiKey: '' };
-    const spendGrant = await authorize(visualRequest, funding);
     if (!spendGrant) {
       await emitProgress(missionId, 'error', 0, 'Không đủ số dư / Cost authorization required.');
       return {
@@ -143,6 +172,7 @@ export const videoGenerate = inngest.createFunction(
     });
 
     const subtitleSrt = await step.run('generate-subtitles', async () => {
+      if (ttsProvider === 'integrated-visual-audio') return '';
       try {
         const res = await generateSubtitles({ audioR2Key, jobId: missionId });
         return res.srt;
@@ -157,7 +187,7 @@ export const videoGenerate = inngest.createFunction(
     const AUDIO_INCLUDED_PROVIDERS = new Set(['heygen', 'd-id']);
     const muxed = await step.run('mux-audio-video', async () => {
       const ctx = await resolveMuxContext(userId, videoR2Key, audioR2Key);
-      if (ctx.hasBrandKitLogo) {
+      if (ctx.hasBrandKitLogo && hasStandaloneAudio) {
         const result = await composeFinalVideo({ jobId: missionId, tenantId, audioR2Key, visualR2Key: videoR2Key, subtitleSrt });
         const url = ctx.base ? `${ctx.base}/${result.finalR2Key}` : result.finalR2Key;
         logger.info('[videoGenerate] composeFinalVideo (brand kit) complete', { missionId, url });
@@ -178,24 +208,26 @@ export const videoGenerate = inngest.createFunction(
       return { ...result, r2Key: muxOutputKey };
     });
     const finalR2Key = muxed.r2Key ?? muxOutputKey;
+    const isAbsoluteUrl = typeof muxed.url === 'string' && /^https?:\/\//i.test(muxed.url);
+    const playableVideoUrl = isAbsoluteUrl ? muxed.url : `/api/videos/${encodeURIComponent(missionId)}/url`;
     await emitProgress(missionId, 'compose', 70, 'Ghép hoàn tất / Composition complete');
     await writeMuxStageCheckpoint({
-      missionId, tenantId, audioR2Key, videoR2Key, muxOutputKey: finalR2Key, finalUrl: muxed.url, durationMs: muxed.durationMs,
+      missionId, tenantId, audioR2Key, videoR2Key, muxOutputKey: finalR2Key, finalUrl: playableVideoUrl, durationMs: muxed.durationMs,
     });
 
     await step.run('update-mission', () =>
-      updateEngineMission({ missionId, muxedUrl: muxed.url, audioDurationSec, wanJobId }),
+      updateEngineMission({ missionId, muxedUrl: playableVideoUrl, audioDurationSec, wanJobId }),
     );
     await writeStageCheckpoint(missionId, 'update_mission', 'completed', tenantId, {
-      render_report: { finalR2Key, finalUrl: muxed.url, durationMs: muxed.durationMs, muxedAt: new Date().toISOString(), brandKitApplied: false },
+      render_report: { finalR2Key, finalUrl: playableVideoUrl, durationMs: muxed.durationMs, muxedAt: new Date().toISOString(), brandKitApplied: false },
     });
 
     await step.run('insert-videos-row', () =>
-      recordGalleryVideo({ userId, missionId, videoUrl: muxed.url, r2Key: finalR2Key }),
+      recordGalleryVideo({ userId, missionId, videoUrl: playableVideoUrl, r2Key: finalR2Key }),
     );
     await emitProgress(missionId, 'publish', 80, 'Sẵn sàng xuất bản / Ready for publishing');
     await writeStageCheckpoint(missionId, 'emit_usage', 'completed', tenantId, {
-      render_report: { finalR2Key, finalUrl: muxed.url, durationMs: muxed.durationMs, muxedAt: new Date().toISOString(), brandKitApplied: false },
+      render_report: { finalR2Key, finalUrl: playableVideoUrl, durationMs: muxed.durationMs, muxedAt: new Date().toISOString(), brandKitApplied: false },
     });
 
     await step.run('emit-usage', () =>
@@ -204,6 +236,6 @@ export const videoGenerate = inngest.createFunction(
 
     await emitProgress(missionId, 'complete', 100, 'Video đã tạo xong / Video generation complete');
 
-    return { missionId, tenantId, userId, audioR2Key, videoR2Key, finalVideoUrl: muxed.url, status: 'succeeded' };
+    return { missionId, tenantId, userId, audioR2Key, videoR2Key, finalVideoUrl: playableVideoUrl, status: 'succeeded' };
   },
 );

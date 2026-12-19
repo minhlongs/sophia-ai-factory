@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { validateOpenRouter, validateElevenLabs, validateDID, validateAirtable } from './services';
+import { validateHeyGen } from './services-extended';
 import { reset as resetCircuitBreaker } from '@/seed/security/circuit-breaker';
 
 // Mock global fetch
@@ -12,6 +13,7 @@ describe('Validation Services', () => {
     resetCircuitBreaker('elevenlabs-validator');
     resetCircuitBreaker('d-id-validator');
     resetCircuitBreaker('airtable-validator');
+    resetCircuitBreaker('heygen-validator');
   });
 
   describe('validateOpenRouter', () => {
@@ -198,6 +200,30 @@ describe('Validation Services', () => {
           message: 'Valid Airtable key',
           meta: { id: 'usr123', email: 'test@airtable.com' }
         });
+    });
+  });
+
+  describe('validateHeyGen', () => {
+    it('calls /v3/users/me and returns valid on HTTP 200', async () => {
+      globalFetch.mockResolvedValueOnce({
+        status: 200,
+        json: async () => ({ data: { billing_type: 'wallet' } }),
+      } as Response);
+
+      const result = await validateHeyGen('hg-valid-key');
+      expect(globalFetch).toHaveBeenCalledWith(
+        'https://api.heygen.com/v3/users/me',
+        { method: 'GET', headers: { 'x-api-key': 'hg-valid-key' } },
+      );
+      expect(result.valid).toBe(true);
+      expect(result.message).toBe('Valid HeyGen key');
+    });
+
+    it('returns invalid on HTTP 401', async () => {
+      globalFetch.mockResolvedValueOnce({ status: 401 } as Response);
+      const result = await validateHeyGen('hg-bad-key');
+      expect(result.valid).toBe(false);
+      expect(result.message).toContain('Invalid HeyGen API key');
     });
   });
 });

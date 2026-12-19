@@ -5,6 +5,7 @@
  */
 
 import { inngest } from '@/seed/inngest/client';
+import type { ChannelIntentType } from '@/seed/strategy/mieu-toan-types';
 import type {
   CampaignPerformanceMetrics,
   ScalingDecision,
@@ -18,6 +19,8 @@ export interface ScalingFlowExecutionReport {
   prunedCount: number;
   decisions: ScalingDecision[];
   killSwitchActive?: boolean;
+  /** True when KILL_PRUNE runs in dry-run mode without mutating campaigns.status. */
+  dryRun?: boolean;
   /** Number of render events actually emitted (not just "winners" counted). */
   dispatchedCount?: number;
   notDispatchedReason?: string;
@@ -62,6 +65,8 @@ export interface ScalingOfferIdentity {
   approvalHash: string;
   termsVerified: boolean;
   maxRenderCostCents: number;
+  commissionUsd?: number;
+  channelIntent?: ChannelIntentType;
 }
 
 /**
@@ -85,6 +90,16 @@ export async function dispatchWinningHookCampaign(
     return { dispatched: false, reason: 'VERIFIED_OFFER_AND_APPROVAL_REQUIRED' };
   }
   const verified = offer as ScalingOfferIdentity;
+  const resolvedCommissionUsd =
+    typeof verified.commissionUsd === 'number' &&
+    Number.isFinite(verified.commissionUsd) &&
+    verified.commissionUsd > 0
+      ? verified.commissionUsd
+      : metrics.conversions > 0 && metrics.totalEarningsCents > 0
+        ? metrics.totalEarningsCents / metrics.conversions / 100
+        : undefined;
+  const estimatedVideoCostUsd = verified.maxRenderCostCents / 100;
+  const channelIntent: ChannelIntentType = verified.channelIntent ?? 'PROBLEM_AWARE';
 
   await inngest.send({
     name: 'niche.video.campaign.requested',
@@ -96,6 +111,11 @@ export async function dispatchWinningHookCampaign(
       approvalId: verified.approvalId,
       approvalHash: verified.approvalHash,
       maxRenderCostCents: verified.maxRenderCostCents,
+      estimatedVideoCostUsd,
+      channelIntent,
+      ...(resolvedCommissionUsd !== undefined
+        ? { commissionUsd: resolvedCommissionUsd }
+        : { renderTier: 'TIER_1_FREE' as const }),
       idempotencyKey: `${tenantId}:scale:${decision.campaignId}:${metrics.observedWindowHours ?? 'na'}`,
       campaignId: decision.campaignId,
       niche: verified.niche,

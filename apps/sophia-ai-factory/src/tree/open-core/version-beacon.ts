@@ -1,7 +1,7 @@
 /**
  * Privacy-Safe Open-Core Release & Security Advisory Beacon
  *
- * Checks `https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/version` for new upstream releases
+ * Checks `https://sophia-ai-factory.minhlong-rice.workers.dev/api/version` for new upstream releases
  * when running in self-hosted Community mode.
  *
  * Privacy invariant: Sends ZERO customer data, ZERO API keys, and ZERO PII.
@@ -17,9 +17,10 @@ import {
   shouldAllowRequest,
 } from '@/seed/security/circuit-breaker';
 import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind';
+import { PRODUCTION_TECHNICAL_ORIGIN } from '@/seed/domain';
 
 const CIRCUIT_PROVIDER_ID = 'sophia-version-beacon';
-const DEFAULT_CLOUD_VERSION_URL = 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/version';
+const DEFAULT_CLOUD_VERSION_URL = `${PRODUCTION_TECHNICAL_ORIGIN}/api/version`;
 
 export interface VersionBeaconCheckOptions {
   readonly localShortSha: string;
@@ -53,7 +54,7 @@ export async function checkUpstreamReleaseBeacon(
       localShortSha: localNorm,
       upstreamShortSha: null,
       updateAvailable: false,
-      cloudUpgradeUrl: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/pricing',
+      cloudUpgradeUrl: `${PRODUCTION_TECHNICAL_ORIGIN}/pricing`,
     };
   }
 
@@ -63,7 +64,7 @@ export async function checkUpstreamReleaseBeacon(
       localShortSha: localNorm,
       upstreamShortSha: null,
       updateAvailable: false,
-      cloudUpgradeUrl: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/pricing',
+      cloudUpgradeUrl: `${PRODUCTION_TECHNICAL_ORIGIN}/pricing`,
     };
   }
 
@@ -86,7 +87,7 @@ export async function checkUpstreamReleaseBeacon(
         localShortSha: localNorm,
         upstreamShortSha: null,
         updateAvailable: false,
-        cloudUpgradeUrl: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/pricing',
+        cloudUpgradeUrl: `${PRODUCTION_TECHNICAL_ORIGIN}/pricing`,
       };
     }
 
@@ -106,7 +107,7 @@ export async function checkUpstreamReleaseBeacon(
       localShortSha: localNorm,
       upstreamShortSha: upstreamNorm,
       updateAvailable,
-      cloudUpgradeUrl: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/pricing',
+      cloudUpgradeUrl: `${PRODUCTION_TECHNICAL_ORIGIN}/pricing`,
     };
   } catch (err) {
     clearTimeout(timer);
@@ -116,7 +117,7 @@ export async function checkUpstreamReleaseBeacon(
       localShortSha: localNorm,
       upstreamShortSha: null,
       updateAvailable: false,
-      cloudUpgradeUrl: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/pricing',
+      cloudUpgradeUrl: `${PRODUCTION_TECHNICAL_ORIGIN}/pricing`,
     };
   }
 }

@@ -5,6 +5,7 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
+import { createFakeD1 } from '@/seed/testing/fake-d1-sqlite';
 import {
   upsertAnalyticsSnapshot,
   listUserAnalyticsSnapshots,
@@ -165,5 +166,60 @@ describe('Video Analytics Store', () => {
     expect(aggregate.avgHookScore).toBe(81.4);
     expect(aggregate.avgRetentionScore).toBe(76.8);
     expect(aggregate.roiPercent).toBe(4720); // (120.5 - 2.5) / 2.5 * 100 = 4720%
+  });
+
+  it('deduplicates append-only snapshots to latest per (job_id, platform) when aggregating', async () => {
+    const db = createFakeD1([
+      `CREATE TABLE video_analytics_snapshots (
+        id TEXT PRIMARY KEY,
+        job_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        channel_id TEXT NOT NULL,
+        platform TEXT NOT NULL,
+        platform_post_id TEXT NOT NULL,
+        title TEXT,
+        views INTEGER NOT NULL DEFAULT 0,
+        watch_time_seconds REAL NOT NULL DEFAULT 0,
+        avg_view_duration_seconds REAL NOT NULL DEFAULT 0,
+        avg_view_percentage REAL NOT NULL DEFAULT 0,
+        three_sec_view_rate REAL NOT NULL DEFAULT 0,
+        completion_rate REAL NOT NULL DEFAULT 0,
+        likes INTEGER NOT NULL DEFAULT 0,
+        comments INTEGER NOT NULL DEFAULT 0,
+        shares INTEGER NOT NULL DEFAULT 0,
+        saves INTEGER NOT NULL DEFAULT 0,
+        hook_score REAL NOT NULL DEFAULT 0,
+        retention_score REAL NOT NULL DEFAULT 0,
+        revenue_usd REAL NOT NULL DEFAULT 0,
+        cost_mcu INTEGER NOT NULL DEFAULT 0,
+        cost_usd REAL NOT NULL DEFAULT 0,
+        net_roi_usd REAL NOT NULL DEFAULT 0,
+        bandit_status TEXT DEFAULT 'COLD_START',
+        recorded_at INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+      );`,
+    ]) as unknown as D1Database;
+
+    await db
+      .prepare(
+        `INSERT INTO video_analytics_snapshots (
+           id, job_id, user_id, channel_id, platform, platform_post_id,
+           views, revenue_usd, cost_usd, hook_score, retention_score, recorded_at, created_at
+         ) VALUES
+           ('vas_1_old', 'job_1', 'usr_ceo', 'ch_yt', 'YOUTUBE_SHORTS', 'yt_1', 1000, 10, 1, 70, 60, 1000, 1000),
+           ('vas_1_new', 'job_1', 'usr_ceo', 'ch_yt', 'YOUTUBE_SHORTS', 'yt_1', 2500, 25, 1, 80, 70, 2000, 2000),
+           ('vas_1_tt',  'job_1', 'usr_ceo', 'ch_tt', 'TIKTOK_V2',      'tt_1',  500,  5, 1, 60, 50, 2000, 2000),
+           ('vas_other', 'job_2', 'usr_other', 'ch_yt', 'YOUTUBE_SHORTS', 'yt_2', 99999, 999, 1, 99, 99, 2000, 2000)`,
+      )
+      .run();
+
+    const aggregate = await getUserAggregateMetrics('usr_ceo', db);
+
+    expect(aggregate.publishedCount).toBe(1);
+    expect(aggregate.totalViews).toBe(3000); // 2500 (latest YT) + 500 (latest TT), NOT 4000
+    expect(aggregate.totalRevenueUsd).toBe(30); // 25 + 5, NOT 40
+    expect(aggregate.totalCostUsd).toBe(2); // 1 + 1, NOT 3
+    expect(aggregate.avgHookScore).toBe(70); // avg(80, 60)
+    expect(aggregate.avgRetentionScore).toBe(60); // avg(70, 50)
   });
 });

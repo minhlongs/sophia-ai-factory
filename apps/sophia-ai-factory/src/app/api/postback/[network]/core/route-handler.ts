@@ -1,15 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { recordConversionIdempotent } from '@/land/tracking/edge-link';
 import { getD1 } from '@/seed/db/client';
+import { parseCompositeSubId } from '@/seed/affiliate/composite-sub-id';
+import { inngest } from '@/seed/inngest/client';
 import { logger } from '@/seed/utils/logger-utility';
 import { logInvalidSignature, verifyPostbackSignature } from './signature-verifier';
 import { KNOWN_NETWORKS, PostbackSchema } from './types';
 import { processSaasCryptoPostback } from '@/land/affiliates/postbacks/saas-crypto-postback-service';
 import type { SaasCryptoNetwork } from '@/land/affiliates/postbacks/saas-crypto-postback-types';
-import { resolveNetworkSecret } from '@/land/postback/network-secret-resolver';
+import {
+  pickCredentialSecret,
+  resolveNetworkSecret,
+} from '@/land/postback/network-secret-resolver';
 import { getCredentials, type AffiliateNetwork } from '@/land/affiliates/credentials';
 
-const DOMAIN_B_NETWORKS = new Set<string>(['partnerstack', 'rewardful', 'binance', 'binance-link', 'bybit']);
+const DOMAIN_B_NETWORKS = new Set<string>([
+  'partnerstack',
+  'rewardful',
+  'dub',
+  'dub-partners',
+  'firstpromoter',
+  'tolt',
+  'binance',
+  'binance-link',
+  'bybit',
+]);
 
 /** Allow-listed slugs with no signature-verifier branch yet: fail closed with guidance. */
 const UNSUPPORTED_VERIFIER_NETWORKS = new Set<string>(['impact', 'cj', 'generic']);
@@ -32,17 +47,88 @@ const DOMAIN_B_STATUS: Record<string, number> = {
 
 function normalizeDomainBNetwork(net: string): SaasCryptoNetwork | null {
   if (net === 'binance-link' || net === 'binance') return 'binance';
-  if (net === 'bybit' || net === 'partnerstack' || net === 'rewardful') return net;
+  if (net === 'dub' || net === 'dub-partners') return 'dub';
+  if (
+    net === 'bybit' ||
+    net === 'partnerstack' ||
+    net === 'rewardful' ||
+    net === 'firstpromoter' ||
+    net === 'tolt'
+  ) {
+    return net;
+  }
   return null;
 }
 
-function extractCandidateLinkId(request: NextRequest, body: Record<string, unknown>): string | null {
-  const conv = (body.conversion || {}) as Record<string, unknown>;
+const STRICT_BASE62_LINK_ID_RE = /^[0-9A-Za-z]{8}$/;
+const EXPLICIT_TRACKING_LINK_ID_RE = /^[0-9A-Za-z_-]{8}$/;
+
+const PRIMARY_TRACKING_KEYS = [
+  'link_id',
+  'sub_id',
+  'subId',
+  'subUid',
+  'affiliate_sub_id',
+  'fp_sid',
+  'subId1',
+  'tid',
+  'click_id',
+  'clickId',
+] as const;
+
+function asPlainObject(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+interface CandidateLinkRefEntry {
+  raw: unknown;
+  strictBase62: boolean;
+}
+
+function collectCandidateLinkRefs(
+  url: URL,
+  body: Record<string, unknown>,
+): CandidateLinkRefEntry[] {
+  const data = asPlainObject(body.data);
+  const conv = asPlainObject(body.conversion);
+  const dataClick = asPlainObject(data.click);
+  const bodyClick = asPlainObject(body.click);
+  const candidates: CandidateLinkRefEntry[] = [];
+
+  for (const key of PRIMARY_TRACKING_KEYS) {
+    candidates.push(
+      { raw: body[key], strictBase62: false },
+      { raw: data[key], strictBase62: false },
+      { raw: url.searchParams.get(key), strictBase62: false },
+    );
+  }
+  candidates.push(
+    { raw: dataClick.id, strictBase62: false },
+    { raw: bodyClick.id, strictBase62: false },
+    { raw: conv.sub_id, strictBase62: false },
+    { raw: data.ref_id, strictBase62: true },
+    { raw: body.ref_id, strictBase62: true },
+    { raw: url.searchParams.get('ref_id'), strictBase62: true },
+  );
+  return candidates;
+}
+
+function extractCandidateLinkRef(
+  request: NextRequest,
+  body: Record<string, unknown>,
+): { linkId: string | null; clickId: string | null } {
   const url = new URL(request.url);
-  const raw =
-    body.link_id ?? body.sub_id ?? body.subUid ?? body.affiliate_sub_id ?? conv.sub_id ??
-    url.searchParams.get('link_id') ?? url.searchParams.get('sub_id');
-  return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : null;
+  for (const { raw, strictBase62 } of collectCandidateLinkRefs(url, body)) {
+    if (typeof raw !== 'string' || raw.trim().length === 0) continue;
+    const parsed = parseCompositeSubId(raw);
+    const pattern = strictBase62 ? STRICT_BASE62_LINK_ID_RE : EXPLICIT_TRACKING_LINK_ID_RE;
+    if (pattern.test(parsed.linkId)) {
+      return { linkId: parsed.linkId, clickId: parsed.clickId };
+    }
+  }
+  return { linkId: null, clickId: null };
 }
 
 function extractExplicitTenantId(request: NextRequest, body: Record<string, unknown>): string | null {
@@ -58,8 +144,7 @@ async function resolveTenantSecretFallback(
 ): Promise<string | null> {
   const creds = await getCredentials(db, tenantId, network as unknown as AffiliateNetwork);
   if (!creds) return null;
-  const rec = creds as unknown as Record<string, string | undefined>;
-  return rec.api_secret ?? rec.api_key ?? null;
+  return pickCredentialSecret(network, creds);
 }
 
 async function parsePostbackJsonBody(
@@ -133,6 +218,10 @@ async function handleDomainBPostback(args: {
     request.headers.get('x-signature') ||
     request.headers.get('pstack-signature') ||
     request.headers.get('x-rewardful-signature') ||
+    request.headers.get('dub-signature') ||
+    request.headers.get('x-dub-signature') ||
+    request.headers.get('x-firstpromoter-signature') ||
+    request.headers.get('x-tolt-signature') ||
     '';
 
   const outcome = await processSaasCryptoPostback({
@@ -151,6 +240,25 @@ async function handleDomainBPostback(args: {
       st === 200 ? { ok: true, skipped: 'ZERO_COMMISSION' } : { ok: false, error: errCode },
       { status: st },
     );
+  }
+
+  if (!outcome.isIdempotentDuplicate) {
+    try {
+      await inngest.send({
+        name: 'conversion.created',
+        data: {
+          conversionEventId: outcome.ledgerRowId ?? outcome.eventId,
+          tenantId,
+          sourceTable: 'workspace_external_commissions',
+        },
+      });
+    } catch (emitErr) {
+      logger.warn('[postback] Domain B conversion.created emit failed (non-fatal)', {
+        eventId: outcome.eventId,
+        ledgerRowId: outcome.ledgerRowId,
+        error: emitErr instanceof Error ? emitErr.message : String(emitErr),
+      });
+    }
   }
 
   return NextResponse.json(
@@ -192,15 +300,37 @@ async function verifySignatureOrReject(args: {
 async function recordGenericConversion(
   db: D1Database,
   network: string,
+  tenantId: string,
   body: Record<string, unknown>,
+  candidateClickId: string | null,
 ): Promise<NextResponse> {
   try {
-    const linkId = String(body.link_id);
-    const recorded = await recordConversionIdempotent(db, linkId, network, {
+    const parsedLink = parseCompositeSubId(String(body.link_id));
+    const baseLinkId = parsedLink.linkId || String(body.link_id);
+    const clickId = parsedLink.clickId ?? candidateClickId;
+    const payloadWithClick = clickId ? { ...body, click_id: clickId } : { ...body };
+    const recorded = await recordConversionIdempotent(db, baseLinkId, network, {
       externalConversionId: typeof body.external_id === 'string' ? body.external_id : undefined,
       amountUsd: typeof body.amount_usd === 'number' ? body.amount_usd : undefined,
-      ...body,
+      ...payloadWithClick,
     });
+    if (!recorded.duplicate && recorded.conversionId) {
+      try {
+        await inngest.send({
+          name: 'conversion.created',
+          data: {
+            conversionEventId: recorded.conversionId,
+            tenantId,
+            sourceTable: 'tracking_conversions',
+          },
+        });
+      } catch (emitErr) {
+        logger.warn('[postback] Generic conversion.created emit failed (non-fatal)', {
+          conversionId: recorded.conversionId,
+          error: emitErr instanceof Error ? emitErr.message : String(emitErr),
+        });
+      }
+    }
     return NextResponse.json(
       { ok: true, conversionId: recorded.conversionId, duplicate: recorded.duplicate },
       { status: 200 },
@@ -243,10 +373,17 @@ export async function handlePostbackRoute(
   const { rawBody, body } = parsedBodyRes;
 
   const isDomainB = DOMAIN_B_NETWORKS.has(network);
-  const candidateLinkId = extractCandidateLinkId(request, body);
+  const { linkId: candidateLinkId, clickId: candidateClickId } = extractCandidateLinkRef(
+    request,
+    body,
+  );
   const explicitTenantId = extractExplicitTenantId(request, body);
 
-  if (!isDomainB && !PostbackSchema.safeParse(body).success) {
+  const schemaBody =
+    typeof body.link_id === 'string'
+      ? { ...body, link_id: parseCompositeSubId(body.link_id).linkId }
+      : body;
+  if (!isDomainB && !PostbackSchema.safeParse(schemaBody).success) {
     return NextResponse.json({ error: 'Missing required field: link_id' }, { status: 422 });
   }
   if (isDomainB && !candidateLinkId && !explicitTenantId) {
@@ -290,5 +427,5 @@ export async function handlePostbackRoute(
     });
   }
 
-  return recordGenericConversion(db, network, body);
+  return recordGenericConversion(db, network, tenantId, body, candidateClickId);
 }

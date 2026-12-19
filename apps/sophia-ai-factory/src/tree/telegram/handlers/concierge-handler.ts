@@ -9,8 +9,9 @@
  */
 
 import { sendTelegramMessage } from '../telegram-client';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
-const DEFAULT_CF_BASE_URL = 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+const DEFAULT_CF_BASE_URL = getDefaultPublicOrigin();
 const SAFE_SLUG_RE = /^[a-z0-9][a-z0-9_-]{1,80}$/i;
 
 export interface ConciergeRecommendation {

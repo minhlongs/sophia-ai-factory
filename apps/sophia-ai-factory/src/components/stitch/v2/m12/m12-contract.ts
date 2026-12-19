@@ -92,16 +92,16 @@ function buildM12Commitments(
     {
       id: 'billing',
       icon: 'account_balance',
-      badge: 'NOWPayments & PayOS',
+      badge: 'NOWPayments (USDT)',
       title: pick(
         isVi,
         'Cơ Chế Thanh Toán & Kích Hoạt Minh Bạch',
-        'NOWPayments & PayOS Billing Mechanics',
+        'NOWPayments USDT Billing Mechanics',
       ),
       summary: pick(
         isVi,
-        `Gói thử nghiệm ${data.priceVnd} dùng chuyển khoản thủ công có mã tham chiếu riêng, không tự động gia hạn sau ${data.durationDays} ngày.`,
-        `The ${data.priceVnd} pilot uses manual bank transfer with a unique order reference and never auto-renews after ${data.durationDays} days.`,
+        'Tất cả các gói thanh toán qua NOWPayments (USDT) với IPN webhook xác nhận tự động, minh bạch không phí ẩn.',
+        'All tiers settle via NOWPayments (USDT) with automated IPN webhook activation and transparent billing.',
       ),
     },
     {
@@ -122,9 +122,194 @@ function buildM12Commitments(
   ];
 }
 
+function buildM12Clauses(
+  isVi: boolean,
+  data: M12LegalContractData,
+  vnRailsEnabled: boolean,
+): M12TermsClause[] {
+  return vnRailsEnabled
+      ? [
+          {
+            id: 'terms-pilot-scope',
+            sectionCode: '§ 1',
+            title: pick(
+              isVi,
+              '1. Phạm Vi Gói Thử Nghiệm 14 Ngày — Option A (BASIC pilot_14d)',
+              '1. 14-Day Paid Pilot Scope — Option A (BASIC pilot_14d)',
+            ),
+            bullets: [
+              pick(
+                isVi,
+                `Giá niêm yết một lần: ${data.priceVnd}. Không tự động gia hạn sau khi hết hạn.`,
+                `One-time fee: ${data.priceVnd}. Non-auto-renewing after expiration.`,
+              ),
+              pick(
+                isVi,
+                `Quyền lợi bao gồm: ${data.durationDays} ngày sử dụng gói BASIC và ${data.includedMcu} MCU (Mekong Compute Units) cho lập kế hoạch chiến dịch, tạo kịch bản AI và tài sản tiếp thị liên kết (affiliate assets).`,
+                `Included entitlements: ${data.durationDays} days of BASIC workspace access and ${data.includedMcu} MCU (Mekong Compute Units) for campaign planning, AI script drafting, and affiliate-asset workflows.`,
+              ),
+              pick(
+                isVi,
+                `Giới hạn rõ ràng: Bao gồm ${data.guaranteedVideos} lượt dựng video cloud. Tính năng dựng video cloud chỉ áp dụng từ gói Growth (PREMIUM) trở lên.`,
+                `Explicit exclusions: Includes ${data.guaranteedVideos} cloud video renders. Cloud video rendering requires Growth (PREMIUM) or higher.`,
+              ),
+              pick(
+                isVi,
+                'Không bao gồm tự động đăng công khai lên YouTube/TikTok và không bao gồm suy luận AI không giới hạn.',
+                'Does not include public YouTube/TikTok auto-publishing or unlimited AI inference.',
+              ),
+            ],
+          },
+          {
+            id: 'terms-byok',
+            sectionCode: '§ 2',
+            title: pick(
+              isVi,
+              '2. Mô Hình BYOK (Bring Your Own Key) & Chi Phí Nhà Cung Cấp AI Thứ Ba',
+              '2. BYOK (Bring Your Own Key) & Third-Party AI Provider Costs',
+            ),
+            paragraphs: [
+              pick(
+                isVi,
+                `Khách hàng kết nối khóa API riêng (ví dụ: OpenRouter, Anthropic, ElevenLabs, HeyGen, D-ID, fal.ai) qua Setup Wizard. Khóa API được mã hóa AES-256-GCM trong kho khóa workspace của bạn. Mọi chi phí gọi API bên thứ ba do các nhà cung cấp đó thu trực tiếp từ tài khoản của bạn; phí gói ${data.priceVnd} và ${data.includedMcu} MCU của Sophia không chi trả cho hóa đơn nhà cung cấp AI bên thứ ba.`,
+                `Customers connect their own API keys (e.g., OpenRouter, Anthropic, ElevenLabs, HeyGen, D-ID, fal.ai) via the Setup Wizard. Keys are stored encrypted with AES-256-GCM in your workspace vault. All third-party AI provider usage is billed directly to your own provider accounts; Sophia's ${data.priceVnd} pilot fee and ${data.includedMcu} MCU do not pay for third-party provider bills.`,
+              ),
+            ],
+          },
+          {
+            id: 'terms-payment',
+            sectionCode: '§ 3',
+            title: pick(
+              isVi,
+              '3. Thanh Toán & Kích Hoạt Quyền Lợi',
+              '3. Payment Settlement & Entitlement Activation',
+            ),
+            paragraphs: [
+              pick(
+                isVi,
+                `Gói thử nghiệm này chỉ dùng chuyển khoản ngân hàng thủ công với mã tham chiếu riêng cho từng đơn. Quyền truy cập BASIC và ${data.includedMcu} MCU chỉ được cấp một lần, sau khi xác minh giao dịch với ngân hàng và phê duyệt kích hoạt.`,
+                `This pilot uses manual bank transfer only, with a unique reference for each order. BASIC access and ${data.includedMcu} MCU are granted once, after bank settlement is independently verified and activation is approved.`,
+              ),
+            ],
+          },
+          {
+            id: 'terms-refund',
+            sectionCode: '§ 4',
+            title: pick(isVi, '4. Chính Sách Hoàn Tiền Thống Nhất', '4. Unified Refund Policy'),
+            bullets: [
+              `${data.optionAScopeCopy}${data.optionARefundCopy}`,
+              pick(
+                isVi,
+                `Gói đăng ký tiêu chuẩn (BASIC, PREMIUM, ENTERPRISE): Cửa sổ yêu cầu hoàn tiền ${data.standardSubscriptionWindowDays} ngày (không hoàn lại thời gian và MCU đã sử dụng). Gói MASTER: cửa sổ ${data.masterWindowDays} ngày.`,
+                `Standard subscriptions (BASIC, PREMIUM, ENTERPRISE): ${data.standardSubscriptionWindowDays}-day refund window (used time and consumed MCU are non-refundable). MASTER tier: ${data.masterWindowDays}-day window.`,
+              ),
+              pick(
+                isVi,
+                'Chi phí API trả cho nhà cung cấp BYOK bên thứ ba không thuộc phạm vi hoàn tiền của Sophia AI Factory.',
+                'Third-party BYOK AI provider charges are never refundable by Sophia AI Factory.',
+              ),
+              pick(
+                isVi,
+                `Quy trình hoàn tiền thủ công: Gửi mã đơn hàng về ${data.supportEmail}. Sau khi xác minh điều kiện, quản trị viên sẽ thực hiện chuyển khoản hoàn trả thủ công, cung cấp mã giao dịch ngân hàng đối soát và thu hồi quyền lợi/MCU còn lại của gói thử nghiệm.`,
+                `Manual refund process: Email your order ID to ${data.supportEmail}. Once verified, an administrator executes the bank refund, records the bank payout reference, and revokes remaining pilot access and unused pilot MCU.`,
+              ),
+            ],
+          },
+          {
+            id: 'terms-liability',
+            sectionCode: '§ 5',
+            title: pick(
+              isVi,
+              '5. Giới Hạn Trách Nhiệm & Quyền Riêng Tư',
+              '5. Limitation of Liability & Privacy',
+            ),
+            paragraphs: [
+              pick(
+                isVi,
+                'Sophia AI Factory cung cấp công cụ phần mềm hỗ trợ quy trình nội dung và chiến dịch; chúng tôi không cam kết doanh thu, lượt xem hay hoa hồng affiliate cụ thể. Tổng trách nhiệm bồi thường tối đa (nếu có) không vượt quá số tiền thực tế khách hàng đã thanh toán cho gói dịch vụ tương ứng.',
+                'Sophia AI Factory provides workflow software for content and campaign operations; we do not guarantee specific revenue, views, or affiliate commissions. Aggregate liability is capped at the fees actually paid by the customer for the applicable plan.',
+              ),
+            ],
+          },
+        ]
+      : [
+          {
+            id: 'terms-byok',
+            sectionCode: '§ 1',
+            title: pick(
+              isVi,
+              '1. Mô Hình BYOK (Bring Your Own Key) & Chi Phí Nhà Cung Cấp AI Thứ Ba',
+              '1. BYOK (Bring Your Own Key) & Third-Party AI Provider Costs',
+            ),
+            paragraphs: [
+              pick(
+                isVi,
+                'Khách hàng kết nối khóa API riêng (ví dụ: OpenRouter, Anthropic, ElevenLabs, HeyGen, D-ID, fal.ai) qua Setup Wizard. Khóa API được mã hóa AES-256-GCM trong kho khóa workspace của bạn. Mọi chi phí gọi API bên thứ ba do các nhà cung cấp đó thu trực tiếp từ tài khoản của bạn và không phải là phí của Sophia AI Factory.',
+                'Customers connect their own API keys (e.g., OpenRouter, Anthropic, ElevenLabs, HeyGen, D-ID, fal.ai) via the Setup Wizard. Keys are stored encrypted with AES-256-GCM in your workspace vault. All third-party AI provider usage is billed directly to your own provider accounts and is separate from Sophia AI Factory fees.',
+              ),
+            ],
+          },
+          {
+            id: 'terms-payment',
+            sectionCode: '§ 2',
+            title: pick(
+              isVi,
+              '2. Thanh Toán & Kích Hoạt Quyền Lợi',
+              '2. Payment Settlement & Entitlement Activation',
+            ),
+            paragraphs: [
+              pick(
+                isVi,
+                'Tất cả gói dịch vụ được thanh toán qua NOWPayments bằng USDT. Quyền lợi được kích hoạt tự động sau khi hệ thống xác nhận IPN hợp lệ từ NOWPayments.',
+                'All plans settle via NOWPayments in USDT. Entitlements activate automatically after a valid NOWPayments IPN confirmation.',
+              ),
+            ],
+          },
+          {
+            id: 'terms-refund',
+            sectionCode: '§ 3',
+            title: pick(isVi, '3. Chính Sách Hoàn Tiền Thống Nhất', '3. Unified Refund Policy'),
+            bullets: [
+              pick(
+                isVi,
+                `Gói đăng ký tiêu chuẩn (BASIC, PREMIUM, ENTERPRISE): Cửa sổ yêu cầu hoàn tiền ${data.standardSubscriptionWindowDays} ngày (không hoàn lại thời gian và MCU đã sử dụng). Gói MASTER: cửa sổ ${data.masterWindowDays} ngày.`,
+                `Standard subscriptions (BASIC, PREMIUM, ENTERPRISE): ${data.standardSubscriptionWindowDays}-day refund window (used time and consumed MCU are non-refundable). MASTER tier: ${data.masterWindowDays}-day window.`,
+              ),
+              pick(
+                isVi,
+                'Chi phí API trả cho nhà cung cấp BYOK bên thứ ba không thuộc phạm vi hoàn tiền của Sophia AI Factory.',
+                'Third-party BYOK AI provider charges are never refundable by Sophia AI Factory.',
+              ),
+              pick(
+                isVi,
+                `Quy trình hoàn tiền: Gửi mã đơn hàng về ${data.supportEmail}. Sau khi xác minh điều kiện, yêu cầu hoàn tiền được xử lý qua kênh thanh toán ban đầu và thu hồi quyền lợi/MCU còn lại.`,
+                `Refund process: Email your order ID to ${data.supportEmail}. Once verified, the refund is processed via the original payment channel and unused entitlements/MCU are revoked.`,
+              ),
+            ],
+          },
+          {
+            id: 'terms-liability',
+            sectionCode: '§ 4',
+            title: pick(
+              isVi,
+              '4. Giới Hạn Trách Nhiệm & Quyền Riêng Tư',
+              '4. Limitation of Liability & Privacy',
+            ),
+            paragraphs: [
+              pick(
+                isVi,
+                'Sophia AI Factory cung cấp công cụ phần mềm hỗ trợ quy trình nội dung và chiến dịch; chúng tôi không cam kết doanh thu, lượt xem hay hoa hồng affiliate cụ thể. Tổng trách nhiệm bồi thường tối đa (nếu có) không vượt quá số tiền thực tế khách hàng đã thanh toán cho gói dịch vụ tương ứng.',
+                'Sophia AI Factory provides workflow software for content and campaign operations; we do not guarantee specific revenue, views, or affiliate commissions. Aggregate liability is capped at the fees actually paid by the customer for the applicable plan.',
+              ),
+            ],
+          },
+        ];
+}
+
 export function buildM12Content(
   locale: M12Locale,
   data: M12LegalContractData,
+  vnRailsEnabled = false,
 ): M12Content {
   const isVi = locale === 'vi';
 
@@ -145,11 +330,17 @@ export function buildM12Content(
       `Phiên bản ${data.termsVersion} · Mẫu tiêu chuẩn (đang chờ luật sư rà soát chính thức)`,
       `Version ${data.termsVersion} · Standard Draft (Pending Final Legal Counsel Review)`,
     ),
-    heroTitle: pick(
-      isVi,
-      'Điều Khoản Sử Dụng, Phụ Lục Gói Thử Nghiệm 14 Ngày (Option A) & Chính Sách Hoàn Tiền',
-      'Terms of Service, 14-Day Paid Pilot Addendum (Option A) & Refund Policy',
-    ),
+    heroTitle: vnRailsEnabled
+      ? pick(
+          isVi,
+          'Điều Khoản Sử Dụng, Phụ Lục Gói Thử Nghiệm 14 Ngày (Option A) & Chính Sách Hoàn Tiền',
+          'Terms of Service, 14-Day Paid Pilot Addendum (Option A) & Refund Policy',
+        )
+      : pick(
+          isVi,
+          'Điều Khoản Sử Dụng & Chính Sách Hoàn Tiền',
+          'Terms of Service & Refund Policy',
+        ),
     heroSubtitle: pick(
       isVi,
       `Áp dụng cho nền tảng Sophia AI Factory (vận hành bởi MekongMind). Mọi yêu cầu hỗ trợ hoặc hoàn tiền gửi về ${data.supportEmail}.`,
@@ -164,110 +355,7 @@ export function buildM12Content(
       'Sophia AI Factory Master Terms of Service & Refund Protocol',
     ),
     tocHeading: pick(isVi, 'Mục Lục Điều Khoản', 'Clause Navigation'),
-    clauses: [
-      {
-        id: 'terms-pilot-scope',
-        sectionCode: '§ 1',
-        title: pick(
-          isVi,
-          '1. Phạm Vi Gói Thử Nghiệm 14 Ngày — Option A (BASIC pilot_14d)',
-          '1. 14-Day Paid Pilot Scope — Option A (BASIC pilot_14d)',
-        ),
-        bullets: [
-          pick(
-            isVi,
-            `Giá niêm yết một lần: ${data.priceVnd}. Không tự động gia hạn sau khi hết hạn.`,
-            `One-time fee: ${data.priceVnd}. Non-auto-renewing after expiration.`,
-          ),
-          pick(
-            isVi,
-            `Quyền lợi bao gồm: ${data.durationDays} ngày sử dụng gói BASIC và ${data.includedMcu} MCU (Mekong Compute Units) cho lập kế hoạch chiến dịch, tạo kịch bản AI và tài sản tiếp thị liên kết (affiliate assets).`,
-            `Included entitlements: ${data.durationDays} days of BASIC workspace access and ${data.includedMcu} MCU (Mekong Compute Units) for campaign planning, AI script drafting, and affiliate-asset workflows.`,
-          ),
-          pick(
-            isVi,
-            `Giới hạn rõ ràng: Bao gồm ${data.guaranteedVideos} lượt dựng video cloud. Tính năng dựng video cloud chỉ áp dụng từ gói Growth (PREMIUM) trở lên.`,
-            `Explicit exclusions: Includes ${data.guaranteedVideos} cloud video renders. Cloud video rendering requires Growth (PREMIUM) or higher.`,
-          ),
-          pick(
-            isVi,
-            'Không bao gồm tự động đăng công khai lên YouTube/TikTok và không bao gồm suy luận AI không giới hạn.',
-            'Does not include public YouTube/TikTok auto-publishing or unlimited AI inference.',
-          ),
-        ],
-      },
-      {
-        id: 'terms-byok',
-        sectionCode: '§ 2',
-        title: pick(
-          isVi,
-          '2. Mô Hình BYOK (Bring Your Own Key) & Chi Phí Nhà Cung Cấp AI Thứ Ba',
-          '2. BYOK (Bring Your Own Key) & Third-Party AI Provider Costs',
-        ),
-        paragraphs: [
-          pick(
-            isVi,
-            `Khách hàng kết nối khóa API riêng (ví dụ: OpenRouter, Anthropic, ElevenLabs, HeyGen, D-ID, fal.ai) qua Setup Wizard. Khóa API được mã hóa AES-256-GCM trong kho khóa workspace của bạn. Mọi chi phí gọi API bên thứ ba do các nhà cung cấp đó thu trực tiếp từ tài khoản của bạn; phí gói ${data.priceVnd} và ${data.includedMcu} MCU của Sophia không chi trả cho hóa đơn nhà cung cấp AI bên thứ ba.`,
-            `Customers connect their own API keys (e.g., OpenRouter, Anthropic, ElevenLabs, HeyGen, D-ID, fal.ai) via the Setup Wizard. Keys are stored encrypted with AES-256-GCM in your workspace vault. All third-party AI provider usage is billed directly to your own provider accounts; Sophia's ${data.priceVnd} pilot fee and ${data.includedMcu} MCU do not pay for third-party provider bills.`,
-          ),
-        ],
-      },
-      {
-        id: 'terms-payment',
-        sectionCode: '§ 3',
-        title: pick(
-          isVi,
-          '3. Thanh Toán & Kích Hoạt Quyền Lợi',
-          '3. Payment Settlement & Entitlement Activation',
-        ),
-        paragraphs: [
-          pick(
-            isVi,
-            `Gói thử nghiệm này chỉ dùng chuyển khoản ngân hàng thủ công với mã tham chiếu riêng cho từng đơn. Quyền truy cập BASIC và ${data.includedMcu} MCU chỉ được cấp một lần, sau khi xác minh giao dịch với ngân hàng và phê duyệt kích hoạt.`,
-            `This pilot uses manual bank transfer only, with a unique reference for each order. BASIC access and ${data.includedMcu} MCU are granted once, after bank settlement is independently verified and activation is approved.`,
-          ),
-        ],
-      },
-      {
-        id: 'terms-refund',
-        sectionCode: '§ 4',
-        title: pick(isVi, '4. Chính Sách Hoàn Tiền Thống Nhất', '4. Unified Refund Policy'),
-        bullets: [
-          `${data.optionAScopeCopy}${data.optionARefundCopy}`,
-          pick(
-            isVi,
-            `Gói đăng ký tiêu chuẩn (BASIC, PREMIUM, ENTERPRISE): Cửa sổ yêu cầu hoàn tiền ${data.standardSubscriptionWindowDays} ngày (không hoàn lại thời gian và MCU đã sử dụng). Gói MASTER: cửa sổ ${data.masterWindowDays} ngày.`,
-            `Standard subscriptions (BASIC, PREMIUM, ENTERPRISE): ${data.standardSubscriptionWindowDays}-day refund window (used time and consumed MCU are non-refundable). MASTER tier: ${data.masterWindowDays}-day window.`,
-          ),
-          pick(
-            isVi,
-            'Chi phí API trả cho nhà cung cấp BYOK bên thứ ba không thuộc phạm vi hoàn tiền của Sophia AI Factory.',
-            'Third-party BYOK AI provider charges are never refundable by Sophia AI Factory.',
-          ),
-          pick(
-            isVi,
-            `Quy trình hoàn tiền thủ công: Gửi mã đơn hàng về ${data.supportEmail}. Sau khi xác minh điều kiện, quản trị viên sẽ thực hiện chuyển khoản hoàn trả thủ công, cung cấp mã giao dịch ngân hàng đối soát và thu hồi quyền lợi/MCU còn lại của gói thử nghiệm.`,
-            `Manual refund process: Email your order ID to ${data.supportEmail}. Once verified, an administrator executes the bank refund, records the bank payout reference, and revokes remaining pilot access and unused pilot MCU.`,
-          ),
-        ],
-      },
-      {
-        id: 'terms-liability',
-        sectionCode: '§ 5',
-        title: pick(
-          isVi,
-          '5. Giới Hạn Trách Nhiệm & Quyền Riêng Tư',
-          '5. Limitation of Liability & Privacy',
-        ),
-        paragraphs: [
-          pick(
-            isVi,
-            'Sophia AI Factory cung cấp công cụ phần mềm hỗ trợ quy trình nội dung và chiến dịch; chúng tôi không cam kết doanh thu, lượt xem hay hoa hồng affiliate cụ thể. Tổng trách nhiệm bồi thường tối đa (nếu có) không vượt quá số tiền thực tế khách hàng đã thanh toán cho gói dịch vụ tương ứng.',
-            'Sophia AI Factory provides workflow software for content and campaign operations; we do not guarantee specific revenue, views, or affiliate commissions. Aggregate liability is capped at the fees actually paid by the customer for the applicable plan.',
-          ),
-        ],
-      },
-    ],
+    clauses: buildM12Clauses(isVi, data, vnRailsEnabled),
     governanceCtaTitle: pick(
       isVi,
       'Cần Đối Soát Hợp Đồng Hoặc Hỗ Trợ Hoàn Tiền?',

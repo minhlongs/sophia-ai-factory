@@ -32,6 +32,13 @@ export interface ExecutePublishWorkflowArgs {
   provenance?: ProvenanceInput;
   /** Required when a public publish must wait for a human decision. */
   eventTools?: StepEventTools;
+  /**
+   * When true, skips the duplicate human-approval wait in `runPublishApprovalGate`
+   * (default: false). Only set by callers that already verified campaign approval,
+   * SHA-256 payload hash, and kill-switch state. Media resolution and SSRF checks
+   * still execute unconditionally.
+   */
+  skipHumanPublishApproval?: boolean;
   scheduleRetry: (jobId: string, tenantId: string, userId: string, attempt: number, delayMs?: number) => Promise<void>;
   refreshToken?: (channel: PublishingChannel) => Promise<number>;
 }

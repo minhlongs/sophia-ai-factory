@@ -1,6 +1,7 @@
 import { Tier } from '@/seed/types';
 import { getErrorMessage } from '@/seed/utils/to-error';
 import { trackUsage, calculateCredits, startTimer } from '@/tree/usage-metering';
+import { assertProductionPersonaAvatar } from '@/tree/video/persona/persona-guard';
 import { sendHeyGenRequest } from './http-transport';
 import {
   HEYGEN_V1_STATUS_URL,
@@ -37,11 +38,19 @@ export class HeyGenClient {
     return sendHeyGenRequest<T>(this.apiKey, endpoint, options);
   }
 
-  async listAvatars(): Promise<HeyGenAvatar[]> {
+  async listAvatars(options?: { ownership?: 'public' | 'private' }): Promise<HeyGenAvatar[]> {
+    const ownership = options?.ownership === 'private' ? 'private' : 'public';
     try {
-      const data = await this.request<{ data?: { avatars?: HeyGenAvatar[] } | HeyGenAvatar[] }>('/avatars');
+      const data = await this.request<{
+        data?: { avatars?: HeyGenAvatar[] } | Array<HeyGenAvatar & { id?: string }>;
+      }>(`/avatars/looks?ownership=${ownership}&limit=20`);
       const inner = data?.data;
-      if (inner && Array.isArray(inner)) return inner;
+      if (inner && Array.isArray(inner)) {
+        return inner.map((item) => ({
+          ...item,
+          avatar_id: item.avatar_id ?? item.id ?? '',
+        }));
+      }
       return (inner as { avatars?: HeyGenAvatar[] })?.avatars ?? [];
     } catch {
       return [];
@@ -59,12 +68,25 @@ export class HeyGenClient {
     }
   }
 
-  async createVideo(params: HeyGenCreateVideoParams): Promise<string> {
+  async createVideo(
+    params: HeyGenCreateVideoParams & { strictCustomAvatar?: boolean; personaId?: string },
+  ): Promise<string> {
+    if (params.strictCustomAvatar || params.personaId?.trim()) {
+      const guard = assertProductionPersonaAvatar({
+        productionMode: true,
+        avatarLookId: params.avatarId,
+        personaId: params.personaId,
+      });
+      if (!guard.ok) {
+        throw new Error(`${guard.error.code}: ${guard.error.message}`);
+      }
+    }
+
     const stopTimer = startTimer();
     const body = buildCreateVideoPayload(params);
 
     try {
-      const data = await this.request<{ data?: { video_id?: string } }>('/video/generate', {
+      const data = await this.request<{ data?: { video_id?: string } }>('/videos', {
         method: 'POST',
         body: JSON.stringify(body),
       });
@@ -79,7 +101,7 @@ export class HeyGenClient {
         licenseKeyHash: this.licenseKeyHash,
         licenseNonce: this.licenseNonce,
         service: 'heygen',
-        endpoint: '/video/generate',
+        endpoint: '/videos',
         action: 'create_video',
         creditsUsed: calculateCredits('heygen', 'createVideo', undefined, this.tier),
         requestId: videoId,
@@ -95,7 +117,7 @@ export class HeyGenClient {
         licenseKeyHash: this.licenseKeyHash,
         licenseNonce: this.licenseNonce,
         service: 'heygen',
-        endpoint: '/video/generate',
+        endpoint: '/videos',
         action: 'create_video',
         tierAtRequest: this.tier,
         errorMessage: getErrorMessage(error),
@@ -108,7 +130,7 @@ export class HeyGenClient {
 
   async getVideoStatus(videoId: string): Promise<HeyGenVideoStatus> {
     const data = await this.request<HeyGenVideoStatusResponse>(
-      `${HEYGEN_V1_STATUS_URL}?video_id=${encodeURIComponent(videoId)}`,
+      `${HEYGEN_V1_STATUS_URL}/${encodeURIComponent(videoId)}`,
     );
     const status = data.data?.status;
     const rawError = data.data?.error;

@@ -69,6 +69,7 @@ export function PaymentQrSection({
                 alt="Payment QR Code"
                 width={180}
                 height={180}
+                unoptimized
                 className="h-[180px] w-[180px]"
               />
             </div>

@@ -19,12 +19,14 @@ interface WorkspacePartnerNetworkCardProps {
   initialPartners: WorkspacePartnerSummary[];
   cloudGateAllowed: boolean;
   locale: string;
+  vnQrEnabled?: boolean;
 }
 
 export function WorkspacePartnerNetworkCard({
   initialPartners,
   cloudGateAllowed,
   locale,
+  vnQrEnabled = false,
 }: WorkspacePartnerNetworkCardProps) {
   const isVi = locale === 'vi';
   const [partners, setPartners] = useState<WorkspacePartnerSummary[]>(initialPartners);
@@ -50,9 +52,9 @@ export function WorkspacePartnerNetworkCard({
   };
 
   const handleExportBatch = async () => {
-    const res = await createWorkspaceDualRailBatchAction({ rail: 'COMBINED', minPayoutCents: 5000 });
+    const res = await createWorkspaceDualRailBatchAction({ rail: vnQrEnabled ? 'COMBINED' : 'USDT', minPayoutCents: 5000 });
     if (res.success && res.batch) {
-      setCsvPreview(res.vietQrCsv ?? null);
+      setCsvPreview(vnQrEnabled ? res.vietQrCsv ?? null : null);
       setStatusNotice(
         isVi
           ? `Đã tạo lô ${res.batch.batchId}: ${res.batch.itemCount} CTV Active (giữ lại tự động các CTV under_review).`
@@ -67,12 +69,12 @@ export function WorkspacePartnerNetworkCard({
     return (
       <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-5 shadow-sm">
         <h3 className="text-sm font-bold text-foreground">
-          {isVi ? 'Quản Lý Mạng Lưới CTV & Chi Trả Dual-Rail (Sophia Cloud)' : 'Workspace Partner Network & Dual-Rail Payouts (Sophia Cloud)'}
+          {isVi ? 'Quản Lý Mạng Lưới CTV & Chi Trả USDT (Sophia Cloud)' : 'Workspace Partner Network & USDT Payouts (Sophia Cloud)'}
         </h3>
         <p className="mt-1 text-xs text-muted-foreground">
           {isVi
-            ? 'Nâng cấp lên Sophia Cloud hoặc Enterprise để tuyển CTV riêng cho Workspace, duyệt cờ rủi ro under_review và xuất lô chi trả VietQR / USDT.'
-            : 'Upgrade to Sophia Cloud or Enterprise to recruit workspace partners, review under_review risk flags, and export VietQR / USDT payout batches.'}
+            ? 'Nâng cấp lên Sophia Cloud hoặc Enterprise để tuyển CTV riêng cho Workspace, duyệt cờ rủi ro under_review và xuất lô chi trả USDT (NOWPayments).'
+            : 'Upgrade to Sophia Cloud or Enterprise to recruit workspace partners, review under_review risk flags, and export USDT (NOWPayments) payout batches.'}
         </p>
       </div>
     );
@@ -83,7 +85,7 @@ export function WorkspacePartnerNetworkCard({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-foreground">
-            {isVi ? 'Mạng Lưới CTV Workspace & Chi Trả Dual-Rail (VietQR + USDT)' : 'Workspace Partner Network & Dual-Rail Payouts (VietQR + USDT)'}
+            {isVi ? 'Mạng Lưới CTV Workspace & Chi Trả USDT (NOWPayments)' : 'Workspace Partner Network & USDT Payouts (NOWPayments)'}
           </h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {isVi
@@ -96,7 +98,7 @@ export function WorkspacePartnerNetworkCard({
             {isVi ? '+ Thêm CTV' : '+ Recruit Partner'}
           </button>
           <button type="button" onClick={handleExportBatch} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90">
-            {isVi ? 'Xuất Lô VietQR + USDT' : 'Export VietQR + USDT Batch'}
+            {isVi ? 'Xuất Lô Chi Trả USDT' : 'Export USDT Payout Batch'}
           </button>
         </div>
       </div>
@@ -108,6 +110,7 @@ export function WorkspacePartnerNetworkCard({
       {showRecruit && (
         <WorkspacePartnerRecruitForm
           isVi={isVi}
+          vnQrEnabled={vnQrEnabled}
           onRecruited={async () => {
             setShowRecruit(false);
             await refreshPartners();

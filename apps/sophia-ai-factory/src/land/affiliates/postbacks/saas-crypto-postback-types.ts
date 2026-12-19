@@ -8,11 +8,19 @@
  * @module land/affiliates/postbacks/saas-crypto-postback-types
  */
 
-export type SaasCryptoNetwork = 'partnerstack' | 'rewardful' | 'binance' | 'bybit';
+export type SaasCryptoNetwork =
+  | 'partnerstack'
+  | 'rewardful'
+  | 'dub'
+  | 'firstpromoter'
+  | 'tolt'
+  | 'binance'
+  | 'bybit';
 
 export type ConversionEventType =
   | 'subscription_created'
   | 'commission_approved'
+  | 'renewal'
   | 'trading_rebate'
   | 'signup_bonus'
   | 'refund';
@@ -39,6 +47,8 @@ export interface NormalizedPostbackEvent {
 export interface PostbackProcessingOutcome {
   success: boolean;
   eventId: string;
+  /** Primary key (UUID) of the inserted row in workspace_external_commissions. */
+  ledgerRowId?: string;
   network: SaasCryptoNetwork;
   commissionCents: number;
   platformFeeCents?: number;

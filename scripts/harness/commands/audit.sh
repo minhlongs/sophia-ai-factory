@@ -27,7 +27,7 @@ done
 source "$LIB_DIR/gates.sh"
 
 # ── Register gates ─────────────────────────────────────────────
-GATES=("typecheck" "lint" "tests" "security" "bundle" "i18n" "migrations" "sha-match")
+GATES=("typecheck" "lint" "tests" "security" "bundle" "i18n" "migrations" "sha-match" "business-loop")
 
 # Apply --skip filter
 SKIP_LIST=""
@@ -57,7 +57,7 @@ for idx in "${!GATES[@]}"; do
   fi
 
   echo ""
-  echo "═══ Gate $gate_num/8: $gate_name ═══"
+  echo "═══ Gate $gate_num/${#GATES[@]}: $gate_name ═══"
 
   GATE_SCRIPT="$LIB_DIR/gate-$(printf '%02d' $gate_num)-${gate_name}.sh"
   if [ ! -f "$GATE_SCRIPT" ]; then

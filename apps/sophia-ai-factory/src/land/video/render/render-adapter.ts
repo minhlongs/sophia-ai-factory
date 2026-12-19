@@ -24,6 +24,7 @@ import {
   recordSuccess,
   shouldAllowRequest,
 } from '@/seed/security/circuit-breaker';
+import { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
 import { classifyError, classifyHttpStatus, FailureKind } from '@/seed/types/failure-kind';
 import { logger } from '@/seed/utils/logger-utility';
 
@@ -34,6 +35,11 @@ export interface RenderSubmitInput {
   userId?: string;
   avatarId?: string;
   voiceId?: string;
+  /** Optional external HTTPS audio URL (ElevenLabs voiceover) for audio-driven lip-sync. */
+  audioUrl?: string;
+  personaId?: string;
+  strictCustomAvatar?: boolean;
+  aspectRatio?: '9:16' | '16:9' | '1:1';
 }
 
 export type RenderJobStatus = 'processing' | 'completed' | 'failed';
@@ -57,6 +63,9 @@ export interface RenderAdapter {
 
 /** Hosts the HeyGen API is known to serve finished renders from. */
 const HEYGEN_MEDIA_HOST_SUFFIXES = ['heygen.com', 'heygen.ai'];
+
+/** Separate host allowlist for fal.ai composed MP4 outputs (never merged with HeyGen). */
+export const FAL_MEDIA_HOST_SUFFIXES = ['fal.media'] as const;
 
 /** Largest render we will buffer into memory (256 MiB). */
 export const MAX_RENDER_BYTES = 256 * 1024 * 1024;
@@ -83,6 +92,31 @@ export function assertProviderMediaUrl(rawUrl: string): URL {
   return parsed;
 }
 
+/**
+ * Dedicated SSRF allowlist guard for fal.ai composed video outputs (`*.fal.media`).
+ * Intentionally separate from `assertProviderMediaUrl` (HeyGen) so neither allowlist
+ * widens the other's attack surface.
+ */
+export function assertFalMediaUrl(rawUrl: string): URL {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new Error('FAL_MEDIA_URL_INVALID: not a URL');
+  }
+  if (parsed.protocol !== 'https:') {
+    throw new Error('FAL_MEDIA_URL_INVALID: https required');
+  }
+  const host = parsed.hostname.toLowerCase();
+  const allowed = FAL_MEDIA_HOST_SUFFIXES.some(
+    (suffix) => host === suffix || host.endsWith(`.${suffix}`),
+  );
+  if (!allowed) {
+    throw new Error(`FAL_MEDIA_HOST_NOT_ALLOWLISTED: ${host}`);
+  }
+  return parsed;
+}
+
 /** True for MP4/MOV (ftyp), WebM/Matroska (EBML), or fragmented MP4. */
 export function hasMediaMagicBytes(bytes: Uint8Array): boolean {
   if (bytes.length < 12) return false;
@@ -105,11 +139,13 @@ export async function sha256Hex(bytes: Uint8Array): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function guardedDownload(mediaUrl: string): Promise<Uint8Array> {
-  const parsed = assertProviderMediaUrl(mediaUrl);
-  const res = await fetch(parsed.toString(), {
+async function guardedDownloadWithValidator(
+  mediaUrl: string,
+  validateUrl: (rawUrl: string) => URL,
+): Promise<Uint8Array> {
+  const parsed = validateUrl(mediaUrl);
+  const res = await fetchRejectRedirects(parsed.toString(), {
     // Never follow redirects: a redirect target is an unvetted host.
-    redirect: 'error',
     signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
   });
   if (!res.ok) {
@@ -137,6 +173,15 @@ async function guardedDownload(mediaUrl: string): Promise<Uint8Array> {
   return bytes;
 }
 
+/**
+ * Guarded download for composed MP4 outputs from `fal.media`.
+ * Enforces `assertFalMediaUrl`, `fetchRejectRedirects`, `MAX_RENDER_BYTES`,
+ * content-type check, and `hasMediaMagicBytes`.
+ */
+export async function downloadVerifiedFalBytes(mediaUrl: string): Promise<Uint8Array> {
+  return guardedDownloadWithValidator(mediaUrl, assertFalMediaUrl);
+}
+
 export const heyGenRenderAdapter: RenderAdapter = {
   provider: 'heygen',
 
@@ -148,6 +193,10 @@ export const heyGenRenderAdapter: RenderAdapter = {
       userId: input.userId,
       avatarId: input.avatarId,
       voiceId: input.voiceId,
+      audioUrl: input.audioUrl,
+      personaId: input.personaId,
+      strictCustomAvatar: input.strictCustomAvatar,
+      aspectRatio: input.aspectRatio,
       // No callback_url: completion is observed by polling the provider API
       // with our own key, so no inbound URL can inject a media location.
     });
@@ -165,7 +214,7 @@ export const heyGenRenderAdapter: RenderAdapter = {
       throw new Error('Circuit breaker open for HeyGen — too many failures');
     }
 
-    const url = `${HEYGEN_STATUS_URL}?video_id=${encodeURIComponent(providerJobId)}`;
+    const url = `${HEYGEN_STATUS_URL}/${encodeURIComponent(providerJobId)}`;
     let res: Response;
     try {
       res = await fetch(url, {
@@ -212,6 +261,6 @@ export const heyGenRenderAdapter: RenderAdapter = {
   },
 
   async downloadBytes(mediaUrl: string): Promise<Uint8Array> {
-    return guardedDownload(mediaUrl);
+    return guardedDownloadWithValidator(mediaUrl, assertProviderMediaUrl);
   },
 };

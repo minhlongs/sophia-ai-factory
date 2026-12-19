@@ -22,6 +22,7 @@ describe('isPublicApiRoute — signature-authenticated webhooks', () => {
     '/api/webhooks/nowpayments',
     '/api/webhooks/payos',
     '/api/webhooks/telegram',
+    '/api/webhooks/heygen',
     '/api/webhooks/clickbank',
     '/api/webhooks/shopify',
     '/api/webhooks/stripe',
@@ -89,5 +90,6 @@ describe('isPublicApiRoute — routes that must stay guarded', () => {
     // default, so adding a route must be an explicit edit.
     expect(isPublicApiRoute('/api/webhooks/payos/anything')).toBe(false)
     expect(isPublicApiRoute('/api/webhooks/telegram/anything')).toBe(false)
+    expect(isPublicApiRoute('/api/webhooks/heygen/anything')).toBe(false)
   })
 })

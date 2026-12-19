@@ -5,6 +5,9 @@
 
 import { MIN_LENGTH, type ValidatorProvider, type ValidatorResult } from './types';
 import { sanitizeCredential, shortFail, isMaskedCredential } from './credential-sanitizer';
+import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
+import { parseByokS3StorageConfig } from '@/seed/storage/byok-s3-presign';
+import { parseSocialRelayConfig } from '@/tree/publishing/social-relay-adapter';
 import {
   validateOpenRouter,
   validateAnthropic,
@@ -18,36 +21,53 @@ import {
   validateHeyGen,
 } from './provider-rules';
 
+function readTrimmedField(obj: Record<string, unknown>, a: string, b: string): string {
+  const val = typeof obj[a] === 'string' ? obj[a] : typeof obj[b] === 'string' ? obj[b] : '';
+  return val.trim();
+}
+
+function validateYouTubeOAuthJson(key: string): ValidatorResult {
+  try {
+    const parsed = JSON.parse(key.trim()) as Record<string, unknown>;
+    const cid = readTrimmedField(parsed, 'clientId', 'client_id');
+    const sec = readTrimmedField(parsed, 'clientSecret', 'client_secret');
+    if (cid.length === 0 || sec.length === 0) return shortFail();
+    const redirectUri = readTrimmedField(parsed, 'redirectUri', 'redirect_uri');
+    if (redirectUri.length > 0) {
+      assertSafePublicHttpsUrl(redirectUri);
+    }
+    return { ok: true };
+  } catch {
+    return shortFail();
+  }
+}
+
+const PROVIDER_VALIDATORS: Readonly<Record<ValidatorProvider, (key: string) => ValidatorResult>> = {
+  openrouter: validateOpenRouter,
+  anthropic: validateAnthropic,
+  elevenlabs: validateElevenLabs,
+  'd-id': validateDID,
+  muapi: validateMuapi,
+  apollo: validateApollo,
+  hunter: validateHunter,
+  replicate: validateReplicate,
+  'fal-ai': validateFalAI,
+  heygen: validateHeyGen,
+  s3_storage: (key) => (parseByokS3StorageConfig(key.trim()) ? { ok: true } : shortFail()),
+  social_relay: (key) => (parseSocialRelayConfig(key.trim()) ? { ok: true } : shortFail()),
+  youtube_oauth: validateYouTubeOAuthJson,
+};
+
 /**
  * Provider-agnostic dispatcher used by the form. Falls back to length-only
  * check for any provider not explicitly enumerated (defensive forward-compat).
  */
 export function validateProviderKey(provider: ValidatorProvider, key: string): ValidatorResult {
   if (isMaskedCredential(key)) return { ok: false, errorKey: 'byok.validate.too_short' };
-  switch (provider) {
-    case 'openrouter':
-      return validateOpenRouter(key);
-    case 'anthropic':
-      return validateAnthropic(key);
-    case 'elevenlabs':
-      return validateElevenLabs(key);
-    case 'd-id':
-      return validateDID(key);
-    case 'muapi':
-      return validateMuapi(key);
-    case 'apollo':
-      return validateApollo(key);
-    case 'hunter':
-      return validateHunter(key);
-    case 'replicate':
-      return validateReplicate(key);
-    case 'fal-ai':
-      return validateFalAI(key);
-    case 'heygen':
-      return validateHeyGen(key);
-    default: {
-      const trimmed = sanitizeCredential(key);
-      return trimmed.length >= MIN_LENGTH ? { ok: true } : shortFail();
-    }
-  }
+  const validator = Object.hasOwn(PROVIDER_VALIDATORS, provider)
+    ? PROVIDER_VALIDATORS[provider]
+    : undefined;
+  if (validator) return validator(key);
+  const trimmed = sanitizeCredential(key);
+  return trimmed.length >= MIN_LENGTH ? { ok: true } : shortFail();
 }

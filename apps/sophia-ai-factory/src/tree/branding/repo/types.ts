@@ -6,6 +6,7 @@
  */
 
 import type { ResolvedTenantBranding } from '@/seed/types/white-label-branding';
+import { PRODUCTION_TECHNICAL_HOSTNAME, PILOT_TECHNICAL_HOSTNAME } from '@/seed/domain';
 
 export type WatermarkPosition = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
 export type WatermarkPolicy = 'always' | 'master_plus' | 'never';
@@ -52,8 +53,8 @@ export const VALID_POSITIONS: WatermarkPosition[] = [
 export const VALID_POLICIES: WatermarkPolicy[] = ['always', 'master_plus', 'never'];
 
 export const CANONICAL_DOMAINS = new Set([
-  'sophia-ai-factory.agencyos-openclaw.workers.dev',
-  'sophia-ai-factory.agencyos-openclaw.workers.dev',
+  PRODUCTION_TECHNICAL_HOSTNAME,
+  PILOT_TECHNICAL_HOSTNAME,
   'localhost',
   '127.0.0.1',
   '0.0.0.0',

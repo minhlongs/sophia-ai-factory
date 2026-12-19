@@ -1,4 +1,5 @@
 import { UNIFIED_TIERS } from '@/seed/config/tiers';
+import { getCsrfHeaders } from '@/seed/security/use-csrf-token';
 import type { Tier } from '@/seed/types';
 
 export interface CheckoutResponse {
@@ -35,7 +36,7 @@ export async function triggerTierCheckout(tier: Tier, locale: string): Promise<v
 	try {
 		const res = await fetch('/api/checkout', {
 			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
+			headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
 			body: JSON.stringify({ tier }),
 		});
 		const data = (await res.json()) as CheckoutResponse;

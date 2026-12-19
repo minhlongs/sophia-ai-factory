@@ -80,5 +80,7 @@ export { storageTrackerDaily } from '@/forest/quota';
 export { sopExecute } from '@/forest/sops';
 // Autonomous Video Pipeline & Growth Triad
 export * from './growth-triad-registry';
+// Autonomous Campaign Scaling Flow
+export * from './autonomous-campaign-scaling-flow';
 // Compliance Publish Gate (MOCK_ONLY)
 export * from './b2-publish-gate-workflow';

@@ -42,8 +42,7 @@ function isProofMode(): boolean {
   return (
     process.env.NODE_ENV === 'test' ||
     process.env.VITEST === 'true' ||
-    process.env.SOPHIA_CORE_VIDEO_PROOF === '1' ||
-    process.env.SOPHIA_VIDEO_PROVIDER === 'mock'
+    process.env.SOPHIA_CORE_VIDEO_PROOF === '1'
   );
 }
 
@@ -90,10 +89,18 @@ export async function submitVideoRender(
   // Default heygen path (production)
   if (provider === null || provider === 'heygen') {
     const { getHeyGenKey } = await import('@/tree/credentials/get-provider-key');
+    const { lookupUserApiKey } = await import('@/tree/byok/user-api-key-store');
     const { createHeyGenVideo } = await import('@/land/video/templates/heygen-helpers');
 
-    const keyResult = await getHeyGenKey({ userId: input.userId, fallbackToPlatform: false });
-    if (!keyResult) {
+    const byokLookup = await lookupUserApiKey(input.userId, 'heygen');
+    let resolvedKey = '';
+    if (byokLookup.status === 'FOUND') {
+      resolvedKey = byokLookup.key.trim();
+    } else if (byokLookup.status === 'NOT_CONFIGURED') {
+      const keyResult = await getHeyGenKey({ userId: input.userId, fallbackToPlatform: false });
+      resolvedKey = keyResult?.key?.trim() ?? '';
+    }
+    if (!resolvedKey) {
       throw new RenderProviderError(
         'PROVIDER_NOT_CONFIGURED',
         'HeyGen API key not configured. Add it in Setup Wizard > Integrations.',
@@ -102,7 +109,7 @@ export async function submitVideoRender(
 
     try {
       const result = await createHeyGenVideo({
-        apiKey: keyResult.key,
+        apiKey: resolvedKey,
         script: input.script,
         title: input.title,
         voiceId: input.voiceId,

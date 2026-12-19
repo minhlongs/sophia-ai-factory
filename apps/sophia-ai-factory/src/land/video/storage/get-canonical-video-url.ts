@@ -11,6 +11,7 @@
  */
 
 import { getD1 } from '@/seed/db/client';
+import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
 import { logger } from '@/seed/utils/logger-utility';
 import {
   isCanonicalPrivateR2Uri,
@@ -84,6 +85,27 @@ async function resolveStorageRow(
   return { ownerId: artifact.tenant_id, r2Key: artifact.storage_key };
 }
 
+function resolvePublicOrR2Url(
+  resolved: { r2Key: string | null; videoUrl?: string | null },
+  videoId: string,
+): string {
+  if (!resolved.r2Key) {
+    if (resolved.videoUrl?.trim().startsWith('https://')) {
+      return assertSafePublicHttpsUrl(resolved.videoUrl.trim()).toString();
+    }
+    logger.info('[getCanonicalVideoUrl] r2_key is null — video not yet mirrored', { videoId });
+    throw new VideoNotMirroredError(videoId);
+  }
+  if (resolved.r2Key.trim().startsWith('https://')) {
+    return assertSafePublicHttpsUrl(resolved.r2Key.trim()).toString();
+  }
+  const r2Host = process.env.R2_PUBLIC_HOSTNAME;
+  if (!r2Host) {
+    throw new Error('[getCanonicalVideoUrl] R2_PUBLIC_HOSTNAME env var not configured');
+  }
+  return `https://${r2Host}/${resolved.r2Key}`;
+}
+
 // ── Implementation ─────────────────────────────────────────────────────────────
 
 /**
@@ -145,17 +167,5 @@ export async function getCanonicalVideoUrl(
     return resolved.videoUrl;
   }
 
-  if (!resolved.r2Key) {
-    logger.info('[getCanonicalVideoUrl] r2_key is null — video not yet mirrored', {
-      videoId,
-    });
-    throw new VideoNotMirroredError(videoId);
-  }
-
-  const r2Host = process.env.R2_PUBLIC_HOSTNAME;
-  if (!r2Host) {
-    throw new Error('[getCanonicalVideoUrl] R2_PUBLIC_HOSTNAME env var not configured');
-  }
-
-  return `https://${r2Host}/${resolved.r2Key}`;
+  return resolvePublicOrR2Url(resolved, videoId);
 }

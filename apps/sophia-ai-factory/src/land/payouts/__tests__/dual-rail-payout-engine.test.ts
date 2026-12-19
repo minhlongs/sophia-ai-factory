@@ -193,13 +193,9 @@ describe('Dual-Rail Affiliate Payout Engine', () => {
         ],
       };
 
-      const selectEligibleUsdtStmt = {
+      const reserveUsdtBalanceStmt = {
         bind: vi.fn().mockReturnThis(),
-        all: vi.fn().mockResolvedValue({ results: [{ id: 'p_usdt' }] }),
-      };
-      const updateUsdtBalanceStmt = {
-        bind: vi.fn().mockReturnThis(),
-        run: vi.fn().mockResolvedValue({ success: true }),
+        run: vi.fn().mockResolvedValue({ success: true, meta: { changes: 1 } }),
       };
       const selectEligibleVietQrStmt = {
         bind: vi.fn().mockReturnThis(),
@@ -215,8 +211,7 @@ describe('Dual-Rail Affiliate Payout Engine', () => {
       };
 
       mockD1.prepare
-        .mockReturnValueOnce(selectEligibleUsdtStmt)
-        .mockReturnValueOnce(updateUsdtBalanceStmt)
+        .mockReturnValueOnce(reserveUsdtBalanceStmt)
         .mockReturnValueOnce(selectEligibleVietQrStmt)
         .mockReturnValueOnce(insertExportStmt)
         .mockReturnValueOnce(updateVietQrBalanceStmt);
@@ -230,11 +225,29 @@ describe('Dual-Rail Affiliate Payout Engine', () => {
       expect(result.vietQrCsv).toBeDefined();
       expect(result.exportedCount).toBe(2);
 
-      // Verify D1 balance deduction triggered only for confirmed USDT, NOT prematurely on VietQR CSV export
-      expect(updateUsdtBalanceStmt.bind).toHaveBeenCalledWith(10000, expect.any(Number), 'p_usdt');
+      // Verify atomic D1 balance reservation triggered for USDT before dispatch, NOT on VietQR CSV export
+      expect(reserveUsdtBalanceStmt.bind).toHaveBeenCalledWith(10000, expect.any(Number), 'p_usdt', 10000);
       expect(updateVietQrBalanceStmt.bind).not.toHaveBeenCalled();
 
       executeMultiPayoutSpy.mockRestore();
+    });
+
+    it('createDualRailPayoutBatch derives deterministic batchId when idempotencyKey is provided', async () => {
+      const selectStmt = {
+        bind: vi.fn().mockReturnThis(),
+        all: vi.fn().mockResolvedValue({ results: [] }),
+      };
+      mockD1.prepare.mockReturnValue(selectStmt);
+
+      const batch1 = await createDualRailPayoutBatch(mockD1 as unknown as D1Database, {
+        idempotencyKey: 'payout-run-2026-12-13',
+      });
+      const batch2 = await createDualRailPayoutBatch(mockD1 as unknown as D1Database, {
+        idempotencyKey: 'payout-run-2026-12-13',
+      });
+
+      expect(batch1.batchId).toBe('BATCH_DUAL_payout-run-2026-12-13');
+      expect(batch2.batchId).toBe(batch1.batchId);
     });
   });
 });

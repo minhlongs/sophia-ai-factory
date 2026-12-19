@@ -5,6 +5,7 @@
  */
 
 import type { PlatformType, ViralHookArchetype } from '@/seed/types/apac-syndication';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export function buildTrackedFunnelUrl(params: {
   baseUrl?: string;
@@ -15,7 +16,7 @@ export function buildTrackedFunnelUrl(params: {
   referralCode?: string;
 }): string {
   const {
-    baseUrl = 'https://sophia-ai-factory.agencyos-openclaw.workers.dev',
+    baseUrl = getDefaultPublicOrigin(),
     platform,
     niche,
     hookArchetype,

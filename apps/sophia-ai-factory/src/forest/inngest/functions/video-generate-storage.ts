@@ -5,6 +5,7 @@
 
 import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
+import { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
 import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
 import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind';
 
@@ -55,8 +56,7 @@ export async function streamToR2WithBucketGetter(
   }
 
   try {
-    const res = await fetch(url, {
-      redirect: 'error',
+    const res = await fetchRejectRedirects(url, {
       signal: AbortSignal.timeout(60_000),
     });
     if (!res.ok) {
@@ -88,8 +88,7 @@ export async function downloadToBuffer(url: string): Promise<ArrayBuffer> {
   }
 
   try {
-    const res = await fetch(url, {
-      redirect: 'error',
+    const res = await fetchRejectRedirects(url, {
       signal: AbortSignal.timeout(60_000),
     });
     if (!res.ok) {

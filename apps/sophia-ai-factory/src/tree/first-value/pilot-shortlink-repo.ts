@@ -9,11 +9,12 @@
 
 import type { D1Database } from '@cloudflare/workers-types';
 import type { PilotAffiliateLinkSummary } from '@/seed/pilot/pilot-access-policy';
+import { PILOT_TECHNICAL_HOSTNAME, PRODUCTION_TECHNICAL_HOSTNAME } from '@/seed/domain';
 
 const SHORT_CODE_ALPHABET = 'abcdefghijklmnopqrstuvwxyz234567';
 const SELF_REDIRECT_HOSTS = new Set([
-  'sophia-ai-factory-pilot.agencyos-openclaw.workers.dev',
-  'sophia-ai-factory.agencyos-openclaw.workers.dev',
+  PILOT_TECHNICAL_HOSTNAME,
+  PRODUCTION_TECHNICAL_HOSTNAME,
 ]);
 
 export function generatePilotShortCode(length = 10): string {

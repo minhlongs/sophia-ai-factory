@@ -74,8 +74,10 @@ let d1: D1Database;
 const mockedGetD1 = vi.mocked(getD1);
 const mockedGetCurrentUser = vi.mocked(getCurrentUser);
 const mockedEnforceGate = vi.mocked(enforceCommercialFeatureForUser);
+const ORIGINAL_FEATURE_PAYOS = process.env.FEATURE_PAYOS;
 
 beforeEach(() => {
+  process.env.FEATURE_PAYOS = 'true';
   vi.clearAllMocks();
   db = new DatabaseSync(':memory:');
   db.exec(SCHEMA);
@@ -108,6 +110,8 @@ beforeEach(() => {
 
 afterEach(() => {
   db.close();
+  if (ORIGINAL_FEATURE_PAYOS === undefined) delete process.env.FEATURE_PAYOS;
+  else process.env.FEATURE_PAYOS = ORIGINAL_FEATURE_PAYOS;
 });
 
 describe('workspace-partner-network-actions', () => {
@@ -187,18 +191,19 @@ describe('workspace-partner-network-actions', () => {
   });
 
   it('approves or suspends under_review partners only within the owner workspace', async () => {
+    process.env.FEATURE_PAYOS = 'true';
     db.prepare(
       `INSERT INTO affiliate_partners
          (id, user_id, tenant_id, partner_code, payout_rail, status, is_suspicious, pending_payout_cents,
           bank_bin, bank_account_number, bank_account_name)
        VALUES
-         ('p_flagged', 'u_1', 'ws_owner_1', 'FLAGGED_VN', 'VIETQR', 'under_review', 1, 15000, '970422', '12345678', 'TRAN A'),
-         ('p_foreign', 'u_2', 'ws_owner_2', 'FOREIGN_VN', 'VIETQR', 'under_review', 1, 15000, '970422', '87654321', 'LE B')`,
+         ('p_flagged', 'u_1', 'ws_owner_1', 'FLAGGED_VN', 'USDT', 'under_review', 1, 15000, NULL, NULL, NULL),
+         ('p_foreign', 'u_2', 'ws_owner_2', 'FOREIGN_VN', 'USDT', 'under_review', 1, 15000, NULL, NULL, NULL)`,
     ).run();
 
     // While under_review, batch excludes the partner
     const heldBatch = await createWorkspaceDualRailBatchAction({
-      rail: 'COMBINED',
+      rail: 'USDT',
       minPayoutCents: 5000,
     });
     expect(heldBatch.success).toBe(true);
@@ -221,11 +226,30 @@ describe('workspace-partner-network-actions', () => {
 
     // Now included in Dual-Rail batch
     const unlockedBatch = await createWorkspaceDualRailBatchAction({
-      rail: 'COMBINED',
+      rail: 'USDT',
       minPayoutCents: 5000,
     });
     expect(unlockedBatch.success).toBe(true);
     expect(unlockedBatch.batch?.itemCount).toBe(1);
-    expect(unlockedBatch.vietQrCsv).toContain('FLAGGED_VN');
+
+    // COMBINED is coerced to a plain USDT batch on the server
+    const combinedBatch = await createWorkspaceDualRailBatchAction({
+      rail: 'COMBINED',
+      minPayoutCents: 5000,
+    });
+    expect(combinedBatch.success).toBe(true);
+    expect(combinedBatch.batch?.rail).toBe('USDT');
+  });
+
+  it('rejects VIETQR and COMBINED batches while Vietnam rails are on standby', async () => {
+    process.env.FEATURE_PAYOS = 'false';
+
+    const vietQr = await createWorkspaceDualRailBatchAction({ rail: 'VIETQR', minPayoutCents: 5000 });
+    expect(vietQr.success).toBe(false);
+    expect(vietQr.error).toMatch(/standby/i);
+
+    const combined = await createWorkspaceDualRailBatchAction({ rail: 'COMBINED', minPayoutCents: 5000 });
+    expect(combined.success).toBe(false);
+    expect(combined.error).toMatch(/standby/i);
   });
 });

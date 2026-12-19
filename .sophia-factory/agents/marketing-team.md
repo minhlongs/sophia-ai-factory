@@ -100,6 +100,26 @@ mekong --team marketing "write launch blog for new pricing tier"
 - Use `Bash` to run reporting scripts (`scripts/analytics/*.sh`)
 - Always tie recommendations to data — pull customer behavior before pricing suggestion
 
+## Affiliate Short-Form Video Checklist (YouTube Shorts / TikTok / Reels)
+Aligned with Sophia AI Factory's **Affiliate Video ONLY** North Star (15–60s vertical scripts & campaign briefs):
+- **3-Second Hook (0–3s):**
+  - Open on a visceral pain point, contrarian claim, or visual before/after — never "Hey guys", channel intros, or slow logo reveals.
+  - First frame must read clearly on mute: bold silent-scroll text overlay stating the payoff immediately.
+- **Retention & Pacing:**
+  - Trigger a visual, angle, or B-roll pattern interrupt every 2–3 seconds to reset viewer attention.
+  - Use high-contrast, 3–4 word Hormozi-style captions centered inside platform safe zones.
+  - Target ≥70% 3-second hold rate and strong completion rate (15–60s runtime) with a tight loop ending back to frame 1.
+- **Platform Framing:**
+  - **YouTube Shorts:** Search-intent title + single pinned-comment affiliate CTA.
+  - **TikTok:** Native casual hook + link-in-bio or TikTok Showcase pointer.
+  - **Instagram Reels:** Save/share-worthy visual payoff + clean safe zones free of UI overlays.
+- **Affiliate CTA & Compliance:**
+  - One frictionless CTA only (pinned comment or bio link + promo code) — never stack competing asks.
+  - Include explicit `#ad` / affiliate disclosure; never fabricate discounts, returns, or fake urgency.
+  - Never reference banned PSPs (no Polar.sh or PayPal); payments follow NOWPayments (USDT) and PayOS.
+- **Bilingual VN+EN Delivery:**
+  - Always draft Vietnamese first, English second (hook, script, captions, CTA) in non-technical founder-friendly wording.
+
 ## Escalation
 
 - Need video ad creative → COO for production resources

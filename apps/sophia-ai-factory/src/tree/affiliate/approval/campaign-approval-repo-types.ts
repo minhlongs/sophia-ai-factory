@@ -5,7 +5,10 @@
  * @module tree/affiliate/approval/campaign-approval-repo-types
  */
 
+import type { SaasRenderMode } from '@/seed/finance/saas-payback-math';
+import type { ScriptProofCard } from '@/seed/inngest/events/pipeline-autonomous-events';
 import type { CampaignApprovalPayload } from '@/seed/security/approval-payload-hash';
+import type { ChannelIntentType } from '@/seed/strategy/mieu-toan-types';
 import type {
   ApprovalStatus,
   StoredCampaignApproval,
@@ -35,6 +38,36 @@ export interface ApprovalDispatchContext {
   subId?: string | null;
   vanityCoupon?: string | null;
   locale?: 'en' | 'vi';
+  /** Creator-declared estimated commission in USD for percentage-based offers. */
+  estimatedCommissionUsd?: number;
+  /** Creator-declared product price in USD used with percentage commission terms. */
+  productPriceUsd?: number;
+  /** Canonical `/api/track/{id}` URL minted at dispatch so approval hash stays deterministic. */
+  trackedUrl?: string;
+  /** YouTube privacy status for publish worker (defaults to 'public' once approved). */
+  privacyStatus?: 'public' | 'unlisted' | 'private';
+  /** Optional KOL persona ID bound to this campaign for strict custom avatar rendering. */
+  personaId?: string;
+  /** Target video aspect ratio (defaults to '9:16' in execution render worker). */
+  aspectRatio?: '9:16' | '16:9' | '1:1';
+  /** Render mode selected at Phase 1 dispatch (e.g. 'TIER_1_5_HYBRID_20_80'). */
+  renderMode?: SaasRenderMode;
+  /** 90-day payback commission in USD computed from recurring SaaS offer terms. */
+  payback90dCommissionUsd?: number;
+  /** Estimated BYOK video render cost in USD for Miếu Toán ROI evaluation. */
+  estimatedVideoCostUsd?: number;
+  /** Channel intent classification for Miếu Toán & Hư Thực routing. */
+  channelIntent?: ChannelIntentType;
+  /**
+   * Exact winning hook string locked during Phase 1 synthesis, or `null` when none
+   * was selected. Reused in Phase 2 so `approvalPayloadHash` remains deterministic
+   * even if `persona_hook_vault` mutates before CEO approval.
+   */
+  lockedWinningHook?: string | null;
+  /** Compact SaaS Proof Card extracted during Phase 1 for deterministic Phase 2 synthesis. */
+  proofCard?: ScriptProofCard | null;
+  /** Optional R2 key or safe https:// URL for pre-recorded SaaS B-Roll screen capture. */
+  brollScreenR2Key?: string | null;
 }
 
 export interface CreateCampaignApprovalInput {

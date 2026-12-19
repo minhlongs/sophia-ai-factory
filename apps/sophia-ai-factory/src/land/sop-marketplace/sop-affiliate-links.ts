@@ -5,6 +5,7 @@
  */
 
 import { isValidTenantId } from '@/seed/auth/tenant-validation';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 function generateCode(): string {
   const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -63,6 +64,6 @@ export async function getSopAffiliateLink(
 }
 
 export function buildSopReferralUrl(code: string): string {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+  const appUrl = getDefaultPublicOrigin();
   return `${appUrl}/ref/${code}`;
 }

@@ -21,8 +21,12 @@ describe('qualification-service', () => {
     vi.spyOn(adminNotifier, 'notifyFounderLeadQualified').mockResolvedValue();
   });
 
+  const originalFlag = process.env.FEATURE_PAYOS;
+
   afterEach(() => {
     vi.restoreAllMocks();
+    if (originalFlag === undefined) delete process.env.FEATURE_PAYOS;
+    else process.env.FEATURE_PAYOS = originalFlag;
   });
 
   describe('calculateLeadScore', () => {
@@ -139,7 +143,29 @@ describe('qualification-service', () => {
       );
     });
 
-    it('handleCheckoutTrigger sends VietQR instructions for PayOS', async () => {
+    it('handleCheckoutTrigger falls back to USDT when PayOS is requested on standby', async () => {
+      process.env.FEATURE_PAYOS = 'false';
+      const spyKeyboard = vi.spyOn(telegramClient, 'sendTelegramMessageWithKeyboard');
+
+      await handleCheckoutTrigger('chat_999', 'payos', 'BASIC', 'SOLO100');
+
+      expect(spyKeyboard).toHaveBeenCalledWith(
+        'chat_999',
+        expect.stringContaining('99 USDT'),
+        expect.any(Object)
+      );
+      const message = String(spyKeyboard.mock.calls[0][1]);
+      expect(message).not.toContain('VietQR');
+      const keyboardButtons = spyKeyboard.mock.calls[0][2].inline_keyboard.flat();
+      expect(keyboardButtons.some((b: { callback_data?: string }) => String(b.callback_data ?? '').includes('payos'))).toBe(false);
+
+      const lead = await getLeadByChatId('chat_999');
+      expect(lead?.payment_method_selected).toBe('nowpayments');
+      expect(lead?.status).toBe('checkout_initiated');
+    });
+
+    it('handleCheckoutTrigger sends VietQR instructions for PayOS when VN rails are enabled', async () => {
+      process.env.FEATURE_PAYOS = 'true';
       const spyKeyboard = vi.spyOn(telegramClient, 'sendTelegramMessageWithKeyboard');
 
       await handleCheckoutTrigger('chat_999', 'payos', 'BASIC', 'SOLO100');

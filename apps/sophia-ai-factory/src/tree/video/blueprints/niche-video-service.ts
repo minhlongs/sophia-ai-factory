@@ -39,10 +39,11 @@ export function createNicheVideoCampaignPlan(
     targetAudience,
     jurisdiction = 'GLOBAL',
     draftMode = false,
-    affiliateCode = 'sophia_partner',
+    affiliateCode: rawAffiliateCode,
     subId,
     vanityCoupon,
     locale = 'en',
+    trackedUrlOverride,
   } = input;
 
   const compliance = evaluateJurisdictionCompliance(niche, jurisdiction);
@@ -66,6 +67,15 @@ export function createNicheVideoCampaignPlan(
     });
   }
 
+  const affiliateCode = rawAffiliateCode?.trim() ?? '';
+  if (!draftMode && (!affiliateCode || affiliateCode.toLowerCase() === 'sophia_partner')) {
+    return failure({
+      code: 'MISSING_CREATOR_AFFILIATE_CODE',
+      message:
+        'A creator-owned BYOK affiliateCode is required for live campaigns (creator-direct settlement).',
+    });
+  }
+
   const planId = `nvp_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
   const storyboard = generateStoryboardFromBlueprint(blueprint);
 
@@ -80,12 +90,26 @@ export function createNicheVideoCampaignPlan(
     locale,
   });
 
-  const trackedUrl = buildNetworkTrackedUrl({
-    targetUrl: productUrl,
-    affiliateCode,
-    subId,
-    vanityCoupon,
-  });
+  const safeOverride = (() => {
+    if (!trackedUrlOverride) return null;
+    try {
+      const parsed = new URL(trackedUrlOverride);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+        ? parsed.toString()
+        : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const trackedUrl =
+    safeOverride ??
+    buildNetworkTrackedUrl({
+      targetUrl: productUrl,
+      affiliateCode,
+      subId,
+      vanityCoupon,
+    });
 
   const isCrypto = niche === 'crypto_global';
   const caption = formatComplianceCaption(

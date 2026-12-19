@@ -9,15 +9,33 @@ import { cn } from '@/seed/utils/cn';
 import { STATUS_CONFIG, CHANNEL_ICONS } from './campaigns-page-types';
 import type { Campaign } from './campaigns-page-types';
 import { CampaignCardDetails } from './campaign-card-details';
+import {
+  WarRoomVerdictBadge,
+  type WarRoomLocale,
+} from '@/components/strategy/war-room-verdict-badge';
+import { buildCampaignWarRoomSummary } from '@/tree/strategy/campaign-war-room-summary';
 
 export function CampaignCard({
   campaign,
   t,
+  locale = 'vi',
 }: {
   campaign: Campaign;
   t: (key: string) => string;
+  locale?: WarRoomLocale;
 }) {
   const statusCfg = STATUS_CONFIG[campaign.status];
+  const warRoomSummary = buildCampaignWarRoomSummary({
+    campaignId: campaign.id,
+    title: campaign.title,
+    channel: campaign.channel,
+    channels: campaign.channels,
+    clicksText: campaign.metrics.clicks,
+    revenueText: campaign.metrics.revenue,
+    cvrText: campaign.metrics.cvr,
+    clicks72h: campaign.metrics.clicksCount,
+    conversions: campaign.metrics.conversions,
+  });
   const badgeClass =
     statusCfg.color === 'success'
       ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
@@ -92,6 +110,12 @@ export function CampaignCard({
           </div>
         )}
       </div>
+
+      <WarRoomVerdictBadge
+        verdict={warRoomSummary.verdict}
+        estimatedBreakEvenViews={warRoomSummary.breakEvenViews}
+        locale={locale}
+      />
 
       <CampaignCardDetails campaign={campaign} t={t} />
     </div>

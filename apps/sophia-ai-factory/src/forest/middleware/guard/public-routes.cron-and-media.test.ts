@@ -21,9 +21,10 @@ interface ScheduledCronPolicy {
 const policy = cronPolicy as ScheduledCronPolicy;
 
 describe('isPublicApiRoute — permitted scheduled cron routes', () => {
-  it('registers 40 cron routes with exactly 7 permitted and 33 blocked', () => {
-    expect(policy.registeredRoutes).toHaveLength(40);
+  it('registers 39 cron routes with exactly 7 permitted and 32 blocked', () => {
+    expect(policy.registeredRoutes).toHaveLength(39);
     expect(policy.permittedRoutes).toHaveLength(7);
+    expect(policy.permittedRoutes).toContain('/api/cron/daily-war-room-scaler');
 
     const registeredSet = new Set(policy.registeredRoutes);
     for (const route of policy.permittedRoutes) {
@@ -33,7 +34,7 @@ describe('isPublicApiRoute — permitted scheduled cron routes', () => {
     const blockedCount = policy.registeredRoutes.filter(
       (route) => !policy.permittedRoutes.includes(route),
     ).length;
-    expect(blockedCount).toBe(33);
+    expect(blockedCount).toBe(32);
   });
 
   it.each(policy.permittedRoutes)(
@@ -69,5 +70,13 @@ describe('isPublicApiRoute — signed publishing media endpoint', () => {
 
   it('denies arbitrary subpaths under /api/publishing/media', () => {
     expect(isPublicApiRoute('/api/publishing/media/extra')).toBe(false);
+  });
+
+  it('allows exact /api/media/render-asset path for HMAC-signed HeyGen/fal.ai asset pulls', () => {
+    expect(isPublicApiRoute('/api/media/render-asset')).toBe(true);
+  });
+
+  it('denies arbitrary subpaths under /api/media/render-asset', () => {
+    expect(isPublicApiRoute('/api/media/render-asset/extra')).toBe(false);
   });
 });

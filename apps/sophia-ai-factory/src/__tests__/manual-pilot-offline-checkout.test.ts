@@ -19,7 +19,9 @@ const consent = { accepted: true as const, version: OPTION_A_PILOT_CONTRACT.term
 
 describe('offline pilot checkout adversarial cases', () => {
   let db: NodeSqliteD1Database;
+  const originalFlag = process.env.FEATURE_PAYOS;
   beforeEach(async () => {
+    process.env.FEATURE_PAYOS = 'true';
     db = new NodeSqliteD1Database(':memory:');
     state.db = db; state.configured = true;
     await db.prepare('INSERT INTO organizations(id,name) VALUES (?,?)').bind('o','Org').run().catch(() => undefined);
@@ -31,9 +33,20 @@ describe('offline pilot checkout adversarial cases', () => {
     await db.exec(readFileSync('migrations/0507_manual_pilot_financial_state.sql','utf8'));
     await db.exec(readFileSync('migrations/0514_manual_pilot_terms_acceptance.sql','utf8'));
   });
-  afterEach(() => { state.db = null; });
+  afterEach(() => {
+    state.db = null;
+    if (originalFlag === undefined) delete process.env.FEATURE_PAYOS;
+    else process.env.FEATURE_PAYOS = originalFlag;
+  });
   const invoke = (override = {}) => dispatchManualPilotOfflineCheckout({ tier: 'BASIC', period: 'pilot_14d', paymentMethod: 'nowpayments', userId: 'u', agreement: consent, ...override } as Parameters<typeof dispatchManualPilotOfflineCheckout>[0]);
 
+  it('fails closed with PILOT_STANDBY when Vietnam rails are disabled', async () => {
+    process.env.FEATURE_PAYOS = 'false';
+    const response = await invoke();
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({ code: 'PILOT_STANDBY' });
+    expect(await db.prepare('SELECT COUNT(*) n FROM pending_orders').first('n')).toBe(0);
+  });
   it('rejects consent before creating any order side effect', async () => {
     const response = await invoke({ agreement: { ...consent, accepted: false } });
     expect(response.status).toBe(400);
@@ -85,6 +98,12 @@ describe('offline pilot checkout adversarial cases', () => {
   it('rejects cross-tenant organization before writes', async () => {
     const response = await invoke({ orgId: 'other' });
     expect(response.status).toBe(403);
+    expect(await db.prepare('SELECT COUNT(*) n FROM pending_orders').first('n')).toBe(0);
+  });
+  it('rejects invalid pilot product tiers before writes', async () => {
+    const response = await invoke({ tier: 'PREMIUM' });
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: 'Invalid pilot product' });
     expect(await db.prepare('SELECT COUNT(*) n FROM pending_orders').first('n')).toBe(0);
   });
 });

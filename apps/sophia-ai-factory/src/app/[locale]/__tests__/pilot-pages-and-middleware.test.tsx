@@ -399,6 +399,7 @@ describe('pilot App Router pages, layout, legal disclosures, and middleware', ()
     mockGetLocale.mockResolvedValueOnce('vi');
     const stdTerms = await TermsPage();
     const { container: stdTermsC } = render(stdTerms);
-    expect(stdTermsC.textContent).toContain('1.990.000 VND');
+    expect(stdTermsC.textContent).not.toContain('1.990.000 VND');
+    expect(stdTermsC.textContent).toContain('NOWPayments');
   });
 });

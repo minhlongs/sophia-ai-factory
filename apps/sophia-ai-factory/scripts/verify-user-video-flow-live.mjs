@@ -36,7 +36,7 @@ function parseDatabaseTimestamp(value) {
 }
 
 const config = parseLiveConfig(process.env, fail);
-const { request, cookieCount } = createRequester(config.baseUrl, fail);
+const { request, requestRaw, cookieCount, cookieHeader } = createRequester(config.baseUrl, fail);
 Object.assign(evidence.context, {
   runId: randomUUID(),
   baseUrl: config.baseUrl.origin,
@@ -124,23 +124,56 @@ await request('/api/setup-wizard/save-credentials', {
 evidence.record('save-heygen-credential', 'passed', { provider: 'heygen' });
 console.log('PASS save HeyGen credential');
 
-const channelState = await request('/api/v1/integrations/channels', { label: 'preflight connected channels' });
-const channels = Array.isArray(channelState.channels) ? channelState.channels : [];
-const connectedProviders = new Set(channels
-  .filter((channel) => channel?.connected === true && channel?.status === 'active')
-  .map((channel) => channel.provider));
-const missingProviders = config.channelProviders.filter((provider) => !connectedProviders.has(provider));
-if (missingProviders.length > 0) {
-  fail(`required publish channels are not active: ${missingProviders.join(', ')}. Connect them before spending provider credits on live video generation.`);
+if (config.runNegative) {
+  const bogusKey = `invalid-live-proof-key-${randomUUID().slice(0, 8)}`;
+  const neg = await requestRaw('/api/setup/save', {
+    label: 'negative invalid BYOK format rejection',
+    method: 'POST',
+    body: { config: { OPENROUTER_API_KEY: bogusKey } },
+  });
+  if (neg.status !== 400) {
+    fail(`negative BYOK format probe expected HTTP 400, received HTTP ${neg.status}`);
+  }
+  if (neg.text.includes(bogusKey)) {
+    fail('negative BYOK probe leaked the raw API key in the response body');
+  }
+  const unauthRes = await fetch(new URL('/api/missions/auto-video', config.baseUrl), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ topic: 'negative unauth probe' }),
+  });
+  if (unauthRes.status !== 401) {
+    fail(`unauthenticated auto-video expected HTTP 401, received HTTP ${unauthRes.status}`);
+  }
+  evidence.record('negative-byok-probe', 'passed', {
+    invalidFormatStatus: neg.status,
+    unauthMissionStatus: unauthRes.status,
+  });
+  console.log(`PASS negative BYOK probe (invalid format HTTP ${neg.status}, unauth mission HTTP ${unauthRes.status}, zero key leakage)`);
 }
-evidence.record('channel-preflight', 'passed', {
-  requiredProviders: config.channelProviders,
-  activeProviders: [...connectedProviders],
-});
-console.log(`PASS channel preflight providers=${config.channelProviders.join(',')}`);
+
+if (!config.skipPublish) {
+  const channelState = await request('/api/v1/integrations/channels', { label: 'preflight connected channels' });
+  const channels = Array.isArray(channelState.channels) ? channelState.channels : [];
+  const connectedProviders = new Set(channels
+    .filter((channel) => channel?.connected === true && channel?.status === 'active')
+    .map((channel) => channel.provider));
+  const missingProviders = config.channelProviders.filter((provider) => !connectedProviders.has(provider));
+  if (missingProviders.length > 0) {
+    fail(`required publish channels are not active: ${missingProviders.join(', ')}. Connect them before spending provider credits on live video generation (or pass --skip-publish).`);
+  }
+  evidence.record('channel-preflight', 'passed', {
+    requiredProviders: config.channelProviders,
+    activeProviders: [...connectedProviders],
+  });
+  console.log(`PASS channel preflight providers=${config.channelProviders.join(',')}`);
+} else {
+  evidence.record('channel-preflight', 'skipped', { reason: '--skip-publish' });
+  console.log('SKIP channel preflight (--skip-publish)');
+}
 if (config.preflightOnly) {
   evidence.write('preflight-passed', 'live user video flow preflight completed');
-  console.log('\nLIVE PREFLIGHT PASS: deployment, credentials, and publish channels are ready.');
+  console.log('\nLIVE PREFLIGHT PASS: deployment, credentials, and preflight checks are ready.');
   process.exit(0);
 }
 
@@ -216,13 +249,34 @@ evidence.record('video-row', 'passed', {
 console.log('PASS completed video visible via API');
 
 let playableArtifact;
+const rawVideoUrl = detail.video.video_url;
+const isSafeRelativePath = rawVideoUrl.startsWith('/') && !rawVideoUrl.startsWith('//');
+const resolvedMediaUrl = isSafeRelativePath
+  ? new URL(rawVideoUrl, config.baseUrl).toString()
+  : rawVideoUrl;
+const isAppStreamUrl = new URL(resolvedMediaUrl).origin === config.baseUrl.origin;
 try {
-  playableArtifact = await verifyMp4Playback(detail.video.video_url);
+  playableArtifact = await verifyMp4Playback(
+    resolvedMediaUrl,
+    isAppStreamUrl
+      ? {
+          allowedHosts: [config.baseUrl.hostname],
+          headers: { cookie: cookieHeader() },
+        }
+      : {},
+  );
 } catch (error) {
   fail(`completed video did not pass full-download/decode verification: ${redact(error instanceof Error ? error.message : String(error))}`);
 }
 evidence.record('video-full-decode', 'passed', playableArtifact);
 console.log(`PASS full media download and decode: ${playableArtifact.totalBytes} bytes, ${playableArtifact.videoStreams.length} video stream(s), ${playableArtifact.durationSec}s`);
+
+if (config.skipPublish) {
+  evidence.record('publish-jobs-live', 'skipped', { reason: '--skip-publish' });
+  evidence.write('passed', 'live user video flow completed (--skip-publish)');
+  console.log('\nLIVE PROOF PASS: user saved BYOK keys, auto-video rendered real MP4, and full ffprobe/ffmpeg decode passed (--skip-publish).');
+  process.exit(0);
+}
 
 const distribute = await request(`/api/v1/videos/${encodeURIComponent(videoId)}/distribute`, {
   label: 'schedule multi-platform distribution',

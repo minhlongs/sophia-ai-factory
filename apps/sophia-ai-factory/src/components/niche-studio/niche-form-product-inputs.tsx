@@ -15,6 +15,13 @@ import {
   PROPOSED_GATE1_VERTICAL_CAP_CENTS,
 } from '@/seed/config/affiliate-budget-defaults';
 
+export interface NichePersonaOption {
+  id: string;
+  slug: string;
+  displayName: string;
+  niche?: string;
+}
+
 export interface NicheProductFormValues {
   productName: string;
   productUrl: string;
@@ -24,21 +31,31 @@ export interface NicheProductFormValues {
   jurisdiction: string;
   offerId?: string;
   commissionTerms?: string;
+  estimatedCommissionUsd?: number;
+  productPriceUsd?: number;
   targetAccount?: string;
   maxRenderCostCents?: number;
+  privacyStatus?: 'public' | 'unlisted' | 'private';
+  personaId?: string;
   locale?: 'en' | 'vi';
 }
 
 interface NicheFormProductInputsProps {
   values: NicheProductFormValues;
   onChange: <K extends keyof NicheProductFormValues>(field: K, value: NicheProductFormValues[K]) => void;
+  personas?: NichePersonaOption[];
   t: (key: string) => string;
 }
 
 const INPUT_CLASS =
   'mt-1 w-full bg-background dark:bg-[#090A10] border border-border dark:border-[#1E2235] rounded-lg px-3 py-2 text-xs text-foreground dark:text-white focus:outline-none focus:border-amber-500';
 
-export function NicheFormProductInputs({ values, onChange, t }: NicheFormProductInputsProps) {
+export function NicheFormProductInputs({
+  values,
+  onChange,
+  personas = [],
+  t,
+}: NicheFormProductInputsProps) {
   const budgetCents = values.maxRenderCostCents ?? DEFAULT_MAX_RENDER_COST_CENTS;
   const budgetUsd = (budgetCents / 100).toFixed(2);
 
@@ -64,13 +81,27 @@ export function NicheFormProductInputs({ values, onChange, t }: NicheFormProduct
           <label htmlFor="niche-affiliate-code" className="block text-[11px] text-muted-foreground">
             {t('affiliateCode')}
           </label>
-          <input id="niche-affiliate-code" type="text" value={values.affiliateCode} onChange={(e) => onChange('affiliateCode', e.target.value)} className={INPUT_CLASS} />
+          <input
+            id="niche-affiliate-code"
+            type="text"
+            placeholder={t('affiliateCodePlaceholder')}
+            value={values.affiliateCode}
+            onChange={(e) => onChange('affiliateCode', e.target.value)}
+            className={INPUT_CLASS}
+          />
         </div>
         <div>
           <label htmlFor="niche-sub-id" className="block text-[11px] text-muted-foreground">
             {t('subId')}
           </label>
-          <input id="niche-sub-id" type="text" value={values.subId} onChange={(e) => onChange('subId', e.target.value)} className={INPUT_CLASS} />
+          <input
+            id="niche-sub-id"
+            type="text"
+            placeholder={t('subIdAutoPlaceholder')}
+            value={values.subId}
+            onChange={(e) => onChange('subId', e.target.value)}
+            className={INPUT_CLASS}
+          />
         </div>
         <div>
           <label htmlFor="niche-vanity-coupon" className="block text-[11px] text-muted-foreground">
@@ -106,6 +137,47 @@ export function NicheFormProductInputs({ values, onChange, t }: NicheFormProduct
           />
         </div>
         <div>
+          <label htmlFor="niche-estimated-commission-usd" className="block text-[11px] text-muted-foreground">
+            {t('estimatedCommissionUsd')}
+          </label>
+          <input
+            id="niche-estimated-commission-usd"
+            type="number"
+            min={0.01}
+            step="0.01"
+            placeholder={t('estimatedCommissionUsdPlaceholder')}
+            aria-label={t('estimatedCommissionUsd')}
+            value={values.estimatedCommissionUsd ?? ''}
+            onChange={(e) => {
+              const raw = e.target.value.trim();
+              const parsed = raw === '' ? undefined : Number(raw);
+              onChange(
+                'estimatedCommissionUsd',
+                parsed !== undefined && Number.isFinite(parsed) && parsed > 0 ? parsed : undefined,
+              );
+            }}
+            className={INPUT_CLASS}
+          />
+        </div>
+        <div>
+          <label htmlFor="niche-privacy-status" className="block text-[11px] text-muted-foreground">
+            {t('publishPrivacyStatus')}
+          </label>
+          <select
+            id="niche-privacy-status"
+            aria-label={t('publishPrivacyStatus')}
+            value={values.privacyStatus ?? 'public'}
+            onChange={(e) =>
+              onChange('privacyStatus', e.target.value as 'public' | 'unlisted' | 'private')
+            }
+            className={INPUT_CLASS}
+          >
+            <option value="public">{t('privacyPublic')}</option>
+            <option value="unlisted">{t('privacyUnlisted')}</option>
+            <option value="private">{t('privacyPrivate')}</option>
+          </select>
+        </div>
+        <div>
           <label htmlFor="niche-max-render-cost" className="block text-[11px] text-muted-foreground">
             {t('maxRenderCostCents')} (${budgetUsd} USD)
           </label>
@@ -120,6 +192,25 @@ export function NicheFormProductInputs({ values, onChange, t }: NicheFormProduct
             onChange={(e) => onChange('maxRenderCostCents', Number(e.target.value))}
             className={INPUT_CLASS}
           />
+        </div>
+        <div className="sm:col-span-2">
+          <label htmlFor="niche-persona-id" className="block text-[11px] text-muted-foreground">
+            {t('kolPersona')}
+          </label>
+          <select
+            id="niche-persona-id"
+            aria-label={t('kolPersona')}
+            value={values.personaId ?? ''}
+            onChange={(e) => onChange('personaId', e.target.value.trim() || undefined)}
+            className={INPUT_CLASS}
+          >
+            <option value="">{t('personaStandardMode')}</option>
+            {personas.map((persona) => (
+              <option key={persona.id} value={persona.id}>
+                {persona.displayName} ({persona.slug})
+              </option>
+            ))}
+          </select>
         </div>
       </div>
     </div>

@@ -34,11 +34,12 @@ export function evaluatePacingStepDecision(
 export function evaluateSafetyGuardsDecision(
   data: SocialPublishDispatchedEventData,
   cred: ChannelCredentialSnapshot | null,
+  options?: { hasSocialRelay?: boolean },
 ): { allowed: boolean; reason: string; errorMessage?: string } {
-  if (!cred) {
+  if (!cred && !options?.hasSocialRelay) {
     return { allowed: false, reason: 'CREDENTIAL_NOT_FOUND', errorMessage: 'Channel credential not found' };
   }
-  if (cred.killSwitchActive) {
+  if (cred?.killSwitchActive) {
     return { allowed: false, reason: 'KILL_SWITCH_ACTIVE', errorMessage: 'Channel emergency kill switch active' };
   }
   if (data.platform === 'YOUTUBE_SHORTS') {

@@ -81,18 +81,7 @@ export function AffiliateInviteFields({
 
       <div>
         <label className="block text-xs font-medium text-muted-foreground mb-1">Default Settlement Rail</label>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => onPreferredRailChange('VIETQR')}
-            className={`py-2 text-xs font-medium rounded-lg border transition ${
-              preferredRail === 'VIETQR'
-                ? 'border-amber-500 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                : 'border-border bg-background text-muted-foreground'
-            }`}
-          >
-            VietQR (VND Bank)
-          </button>
+        <div className="grid grid-cols-1 gap-2">
           <button
             type="button"
             onClick={() => onPreferredRailChange('USDT')}
@@ -102,7 +91,7 @@ export function AffiliateInviteFields({
                 : 'border-border bg-background text-muted-foreground'
             }`}
           >
-            USDT (TRC20/ERC20)
+            USDT (TRC20/ERC20 · NOWPayments)
           </button>
         </div>
       </div>

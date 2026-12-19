@@ -96,6 +96,7 @@ export interface M08GoldenViewProps {
   onToggleFaq: (index: number) => void;
   onSwitchLocale: (next: M08Locale) => void;
   onToggleTheme: () => void;
+  vnRailsEnabled?: boolean;
   roiCalculatorSlot?: React.ReactNode;
   beforeFooterSlot?: React.ReactNode;
 }
@@ -146,7 +147,7 @@ function buildM08Tiers(locale: M08Locale): M08TierCard[] {
         ],
       ),
       ctaLabel: t('Chọn gói Starter', 'Start with Starter'),
-      ctaHref: '/register?tier=BASIC',
+      ctaHref: '/checkout?tier=BASIC',
     },
     {
       id: 'PREMIUM',
@@ -179,7 +180,7 @@ function buildM08Tiers(locale: M08Locale): M08TierCard[] {
         ],
       ),
       ctaLabel: t('Chọn gói Growth', 'Choose Growth'),
-      ctaHref: '/register?tier=PREMIUM',
+      ctaHref: '/checkout?tier=PREMIUM',
     },
     {
       id: 'ENTERPRISE',
@@ -211,7 +212,7 @@ function buildM08Tiers(locale: M08Locale): M08TierCard[] {
         ],
       ),
       ctaLabel: t('Chọn gói Premium', 'Choose Premium'),
-      ctaHref: '/register?tier=ENTERPRISE',
+      ctaHref: '/checkout?tier=ENTERPRISE',
     },
     {
       id: 'MASTER',
@@ -242,8 +243,8 @@ function buildM08Tiers(locale: M08Locale): M08TierCard[] {
           'Full API, webhooks & early feature access',
         ],
       ),
-      ctaLabel: t('Liên hệ gói Master', 'Contact for Master'),
-      ctaHref: '/contact?tier=MASTER',
+      ctaLabel: t('Chọn gói Master', 'Choose Master'),
+      ctaHref: '/checkout?tier=MASTER',
     },
   ];
 }
@@ -310,10 +311,10 @@ function buildM08Faqs(locale: M08Locale, refundCopy: string): M08FaqItem[] {
       {
         question: 'Sophia hỗ trợ những cổng thanh toán nào?',
         answer:
-          'Các gói định kỳ hỗ trợ NOWPayments (USDT/Crypto toàn cầu) và PayOS (VietQR nội địa Việt Nam). Riêng gói Pilot 14 ngày (Option A) áp dụng chuyển khoản ngân hàng thủ công.',
+          'Tất cả các gói dịch vụ được thanh toán qua NOWPayments (USDT/Crypto toàn cầu) với xác nhận IPN và kích hoạt tự động.',
       },
       {
-        question: 'Chính sách hoàn tiền cho gói Pilot 14 ngày là gì?',
+        question: 'Chính sách hoàn tiền cho các gói dịch vụ là gì?',
         answer: refundCopy,
       },
     ],
@@ -326,17 +327,17 @@ function buildM08Faqs(locale: M08Locale, refundCopy: string): M08FaqItem[] {
       {
         question: 'Which payment methods does Sophia support?',
         answer:
-          'Subscription tiers support NOWPayments (global USDT/crypto) and PayOS (Vietnam domestic VietQR). The 14-Day Paid Pilot (Option A) uses manual offline bank transfer.',
+          'All subscription and lifetime tiers are settled via NOWPayments (global USDT/crypto) with automated IPN activation.',
       },
       {
-        question: 'What is the refund policy for the 14-Day Paid Pilot?',
+        question: 'What is the refund policy?',
         answer: refundCopy,
       },
     ],
   );
 }
 
-export function buildM08Content(locale: M08Locale): M08Content {
+export function buildM08Content(locale: M08Locale, vnRailsEnabled = false): M08Content {
   const t = (vi: string, en: string) => pickLocale(locale, vi, en);
   const pilotCopy = OPTION_A_PILOT_COPY[locale];
 
@@ -349,13 +350,13 @@ export function buildM08Content(locale: M08Locale): M08Content {
     heroTitleLead: t('Bảng Giá & ', 'Pricing & '),
     heroTitleAccent: t('Hạn Mức Vận Hành BYOK', 'Governed BYOK Capacity'),
     heroSubtitle: t(
-      'Chọn gói phù hợp với quy mô kênh của bạn hoặc bắt đầu với Pilot 14 ngày. Khóa API AI do bạn tự quản lý, thanh toán minh bạch qua NOWPayments và PayOS.',
-      'Choose the tier that matches your channel scale or start with our 14-Day Paid Pilot. You own your AI keys, with transparent billing via NOWPayments and PayOS.',
+      'Chọn gói phù hợp với quy mô kênh của bạn. Khóa API AI do bạn tự quản lý, thanh toán minh bạch qua NOWPayments (USDT).',
+      'Choose the tier that matches your channel scale. You own your AI keys, with transparent billing via NOWPayments (USDT).',
     ),
     monthlyLabel: t('Theo tháng', 'Monthly'),
     yearlyLabel: t('Theo năm', 'Annual'),
     yearlySaveBadge: t('Tiết kiệm ~17%', 'Save ~17%'),
-    ctaPrimary: t('Bắt đầu Pilot 14 ngày', 'Start 14-Day Pilot'),
+    ctaPrimary: t('Bắt đầu với USDT', 'Start with USDT'),
     ctaSecondary: t('Đăng nhập Studio', 'Studio Login'),
     studioLoginHref: '/login',
     navLinks: [
@@ -365,12 +366,12 @@ export function buildM08Content(locale: M08Locale): M08Content {
       { id: 'pricing', label: t('Bảng giá', 'Pricing'), href: '/pricing', active: true },
       { id: 'guide', label: t('Tài liệu', 'Docs'), href: '/guide' },
     ],
-    pilotEyebrow: t('OPTION A · PILOT 14 NGÀY', 'OPTION A · 14-DAY PAID PILOT'),
+    pilotEyebrow: t('GÓI KHỞI ĐIỂM · BYOK', 'STARTER ACCESS · BYOK'),
     pilotTitle: t(
-      'Trải Nghiệm Thực Tế 14 Ngày Trước Khi Nâng Cấp',
-      'Validate Your Pipeline in 14 Days Before Scaling',
+      'Triển Khai Quy Trình Video AI Minh Bạch Với USDT',
+      'Launch Your AI Video Pipeline Transparently With USDT',
     ),
-    pilotPriceDisplay: `${formatOptionAPriceVnd(locale)} ($79)`,
+    pilotPriceDisplay: vnRailsEnabled ? `${formatOptionAPriceVnd(locale)} ($79)` : '$199 / mo',
     pilotScopeCopy: pilotCopy.scope,
     pilotRefundCopy: pilotCopy.refund,
     pilotChannelCopy: pilotCopy.channel,
@@ -384,33 +385,29 @@ export function buildM08Content(locale: M08Locale): M08Content {
     perYearSuffix: t('/năm', '/yr'),
     oneTimeSuffix: t('trọn đời', 'lifetime'),
     tiers: buildM08Tiers(locale),
-    paymentRailsHeading: t('Cổng Thanh Toán Chính Thức', 'Official Payment Rails'),
+    paymentRailsHeading: t('Cổng Thanh Toán Chính Thức', 'Official Payment Rail'),
     paymentRailsBody: t(
-      'Kích hoạt gói tự động qua IPN/Webhook hoặc xác nhận chuyển khoản thủ công cho Pilot.',
-      'Automated tier activation via IPN/webhooks or manual bank verification for Paid Pilot.',
+      'Kích hoạt gói tự động qua IPN/Webhook tức thì bằng NOWPayments (USDT).',
+      'Automated instant tier activation via NOWPayments (USDT) IPN webhooks.',
     ),
     paymentRails: [
       {
-        name: 'NOWPayments',
+        name: 'NOWPayments (USDT)',
         badge: t('Toàn cầu · USDT/Crypto', 'Global · USDT/Crypto'),
         detail: t(
-          'Cổng thanh toán chính cho các gói Starter, Growth, Premium và Master với kích hoạt IPN tự động.',
-          'Primary global payment rail for Starter, Growth, Premium, and Master with automated IPN activation.',
+          'Cổng thanh toán duy nhất cho các gói Starter, Growth, Premium và Master với kích hoạt IPN tự động (TRC20, Polygon, Arbitrum).',
+          'Sole active global payment rail for Starter, Growth, Premium, and Master with automated IPN activation (TRC20, Polygon, Arbitrum).',
         ),
       },
-      {
-        name: 'PayOS (VietQR)',
-        badge: t('Nội địa Việt Nam', 'Vietnam Domestic'),
-        detail: t(
-          'Hỗ trợ chuyển khoản VietQR nội địa cho doanh nghiệp và nhà sáng tạo tại Việt Nam.',
-          'Domestic VietQR bank transfer rail for businesses and creators operating in Vietnam.',
-        ),
-      },
-      {
-        name: t('Chuyển khoản Pilot (Option A)', 'Offline Bank Transfer (Pilot)'),
-        badge: formatOptionAPriceVnd(locale),
-        detail: pilotCopy.channel,
-      },
+      ...(vnRailsEnabled
+        ? [
+            {
+              name: t('Chuyển khoản Pilot (Option A)', 'Offline Bank Transfer (Pilot)'),
+              badge: formatOptionAPriceVnd(locale),
+              detail: pilotCopy.channel,
+            },
+          ]
+        : []),
     ],
     matrixHeading: t('So Sánh Chi Tiết Hạn Mức', 'Detailed Capacity Matrix'),
     matrixSubheading: t(
@@ -419,10 +416,18 @@ export function buildM08Content(locale: M08Locale): M08Content {
     ),
     matrixRows: buildM08MatrixRows(locale),
     faqHeading: t('Câu Hỏi Thường Gặp Về Thanh Toán', 'Billing & BYOK FAQ'),
-    faqs: buildM08Faqs(locale, pilotCopy.refund),
+    faqs: buildM08Faqs(
+      locale,
+      vnRailsEnabled
+        ? pilotCopy.refund
+        : t(
+            'Các gói BASIC, PREMIUM và ENTERPRISE áp dụng cửa sổ yêu cầu hoàn tiền 30 ngày; gói MASTER áp dụng 14 ngày. Chi phí API BYOK trả trực tiếp cho nhà cung cấp AI không thuộc phạm vi hoàn tiền của Sophia.',
+            'BASIC, PREMIUM, and ENTERPRISE tiers retain a 30-day refund request window; MASTER retains a 14-day window. Direct third-party BYOK AI provider charges are excluded.',
+          ),
+    ),
     footerNote: t(
-      '© 2026 Sophia AI Factory · Tuân thủ Nghị định 13/2023/NĐ-CP · Thanh toán qua NOWPayments & PayOS',
-      '© 2026 Sophia AI Factory · Decree 13/2023/ND-CP Aligned · Billing via NOWPayments & PayOS',
+      '© 2026 Sophia AI Factory · Tuân thủ Nghị định 13/2023/NĐ-CP · Thanh toán qua NOWPayments (USDT)',
+      '© 2026 Sophia AI Factory · Decree 13/2023/ND-CP Aligned · Billing via NOWPayments (USDT)',
     ),
   };
 }

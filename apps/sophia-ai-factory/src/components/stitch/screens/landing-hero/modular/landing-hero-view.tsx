@@ -21,9 +21,10 @@ const SOPHIA_RUNTIMES = [
 
 export interface LandingHeroViewProps {
   readonly beforeFooterSlot?: React.ReactNode;
+  readonly vnRailsEnabled?: boolean;
 }
 
-export function LandingHeroView({ beforeFooterSlot }: LandingHeroViewProps = {}) {
+export function LandingHeroView({ beforeFooterSlot, vnRailsEnabled = false }: LandingHeroViewProps = {}) {
   const t = useTranslations('stitch.landing');
   const pilotCopy = OPTION_A_PILOT_COPY[useLocale() === 'vi' ? 'vi' : 'en'];
   const tLanding = useTranslations('landing');
@@ -35,8 +36,12 @@ export function LandingHeroView({ beforeFooterSlot }: LandingHeroViewProps = {})
       <main className="relative overflow-hidden">
         <section id="hero" className="max-w-7xl mx-auto px-6 pt-32 pb-20 md:pt-44 md:pb-28 flex flex-col items-center text-center">
           <HeroHeader t={t} />
-      <p className="text-sm text-muted-foreground">{pilotCopy.scope}</p>
-      <p className="text-sm text-muted-foreground">{pilotCopy.refund}</p>
+      {vnRailsEnabled && (
+        <>
+          <p className="text-sm text-muted-foreground">{pilotCopy.scope}</p>
+          <p className="text-sm text-muted-foreground">{pilotCopy.refund}</p>
+        </>
+      )}
           <PipelineMockup />
 
           {/* .v3-core Bottom Runtime & Stack Ticker */}

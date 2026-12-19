@@ -8,6 +8,7 @@ import { getErrorMessage } from '@/seed/utils/to-error'
 import { lookupCache, writeCache, type CacheKey } from '@/land/llm/cache/llm-cache'
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker'
 import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind'
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 const SERVICE_NAME_POSTHOG = 'posthog-api'
 const SERVICE_NAME_OPENROUTER = 'openrouter'
@@ -89,7 +90,7 @@ export async function summarizeWithAI(eventsSummary: string): Promise<string> {
   try {
     const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${openRouterKey}`, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://sophia-ai-factory.agencyos-openclaw.workers.dev' },
+      headers: { Authorization: `Bearer ${openRouterKey}`, 'Content-Type': 'application/json', 'HTTP-Referer': getDefaultPublicOrigin() },
       body: JSON.stringify({ model: 'openai/gpt-4o-mini', messages, max_tokens: 600 }),
     })
     if (res.ok) {

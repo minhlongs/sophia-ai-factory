@@ -12,6 +12,10 @@ import { getBlueprintById } from '@/seed/config/video-blueprints';
 import { buildSaasScriptPrompt } from '@/tree/video/prompts/saas-script-prompt-builder';
 import { buildCryptoScriptPrompt } from '@/tree/video/prompts/crypto-script-prompt-builder';
 import { generateStoryboardFromBlueprint } from '@/tree/video/prompts/storyboard-generator';
+import {
+  buildShortVideoRetentionDirectives,
+  type ShortVideoPlatform,
+} from '@/tree/video/prompts/short-video-retention-directives';
 
 describe('Niche Script Prompt Builders', () => {
   const saasBlueprint = getBlueprintById('saas_problem_agitation_solution')!;
@@ -111,6 +115,81 @@ describe('Niche Script Prompt Builders', () => {
       const plan = generateStoryboardFromBlueprint(saasBlueprint, customNarrations);
       expect(plan.scenes[0]?.narrationText).toBe(customNarrations[0]);
       expect(plan.scenes[4]?.narrationText).toBe(customNarrations[4]);
+    });
+  });
+
+  describe('Short-video retention directives & platform targeting', () => {
+    const platformExpectations: Array<{
+      platform: ShortVideoPlatform;
+      label: string;
+      directiveKeyword: string;
+    }> = [
+      { platform: 'youtube_shorts', label: 'YouTube Shorts', directiveKeyword: 'search-intent' },
+      { platform: 'tiktok', label: 'TikTok', directiveKeyword: 'bio link or TikTok showcase' },
+      { platform: 'instagram_reels', label: 'Instagram Reels', directiveKeyword: 'safe-zone' },
+    ];
+
+    it('injects retention, silent-scroll, pattern-interrupt, and universal directives by default', () => {
+      const saas = buildSaasScriptPrompt({ productName: 'FlowCraft AI', blueprint: saasBlueprint });
+      const crypto = buildCryptoScriptPrompt({ exchangeName: 'Binance', blueprint: cryptoBlueprint });
+
+      for (const prompt of [saas.systemPrompt, crypto.systemPrompt]) {
+        expect(prompt).toContain('0-3s Hook & Silent-Scroll Readability');
+        expect(prompt).toContain('2-3s Pattern-Interrupt Rhythm');
+        expect(prompt).toContain('Universal Shorts / TikTok / Reels');
+      }
+      expect(saas.systemPrompt).toContain('Loop & Completion Ending');
+      expect(crypto.systemPrompt).toContain('0:45');
+      expect(crypto.systemPrompt).toContain('final 15s');
+    });
+
+    it.each(platformExpectations)(
+      'injects $platform directive and user context for both SaaS and Crypto',
+      ({ platform, label, directiveKeyword }) => {
+        const saas = buildSaasScriptPrompt({
+          productName: 'FlowCraft AI',
+          blueprint: saasBlueprint,
+          platform,
+        });
+        const crypto = buildCryptoScriptPrompt({
+          exchangeName: 'Binance',
+          blueprint: cryptoBlueprint,
+          platform,
+        });
+
+        expect(saas.systemPrompt).toContain(directiveKeyword);
+        expect(saas.userPrompt).toContain(`Target Platform: ${label}.`);
+        expect(crypto.systemPrompt).toContain(directiveKeyword);
+        expect(crypto.userPrompt).toContain(`Target Platform: ${label}.`);
+      },
+    );
+
+    it('preserves Crypto compliance and UNKNOWN offer guard when platform is enabled', () => {
+      const prompts = buildCryptoScriptPrompt({
+        exchangeName: 'OKX',
+        blueprint: cryptoBlueprint,
+        platform: 'tiktok',
+      });
+
+      expect(prompts.systemPrompt).toContain('CFTC 4.41');
+      expect(prompts.systemPrompt).toContain('FTC 16 C.F.R. § 255');
+      expect(prompts.systemPrompt).toContain('EU MiCA Art. 7/53');
+      expect(prompts.systemPrompt).toContain('FINAL 15 SECONDS');
+      expect(prompts.systemPrompt).toContain('0:45');
+      expect(prompts.systemPrompt).not.toContain('Loop & Completion Ending');
+      expect(prompts.userPrompt).toContain('Offer facts: UNKNOWN');
+      expect(prompts.userPrompt).toContain('neutral, non-numeric line');
+      expect(prompts.userPrompt).not.toContain('fee discount (from verified offer terms)');
+      expect(prompts.userPrompt).not.toContain('signup bonus (from verified offer terms)');
+    });
+
+    it('adapts end-card boundary in buildShortVideoRetentionDirectives when preserveEndCardSeconds is set', () => {
+      const defaultLines = buildShortVideoRetentionDirectives();
+      const reservedLines = buildShortVideoRetentionDirectives({ preserveEndCardSeconds: 15 });
+
+      expect(defaultLines.join('\n')).toContain('Loop & Completion Ending');
+      expect(reservedLines.join('\n')).toContain('0:45');
+      expect(reservedLines.join('\n')).toContain('final 15s');
     });
   });
 });

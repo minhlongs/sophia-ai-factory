@@ -11,7 +11,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   MAX_RENDER_BYTES,
+  assertFalMediaUrl,
   assertProviderMediaUrl,
+  downloadVerifiedFalBytes,
   hasMediaMagicBytes,
   heyGenRenderAdapter,
   sha256Hex,
@@ -54,7 +56,55 @@ describe('assertProviderMediaUrl (SSRF guard)', () => {
     expect(() => assertProviderMediaUrl('https://169.254.169.254/meta')).toThrow(
       'RENDER_MEDIA_HOST_NOT_ALLOWLISTED',
     );
+    expect(() => assertProviderMediaUrl('https://v3.fal.media/files/out.mp4')).toThrow(
+      'RENDER_MEDIA_HOST_NOT_ALLOWLISTED',
+    );
     expect(() => assertProviderMediaUrl('not-a-url')).toThrow('RENDER_MEDIA_URL_INVALID');
+  });
+});
+
+describe('assertFalMediaUrl & downloadVerifiedFalBytes (dedicated fal.media SSRF allowlist)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('allows fal.media hosts over https and rejects heygen, evil, http, and IP hosts', () => {
+    expect(assertFalMediaUrl('https://fal.media/files/a.mp4').hostname).toBe('fal.media');
+    expect(assertFalMediaUrl('https://v3.fal.media/files/b.mp4').hostname).toBe('v3.fal.media');
+
+    expect(() => assertFalMediaUrl('https://cdn.heygen.ai/renders/a.mp4')).toThrow(
+      'FAL_MEDIA_HOST_NOT_ALLOWLISTED',
+    );
+    expect(() => assertFalMediaUrl('https://files.heygen.com/a.mp4')).toThrow(
+      'FAL_MEDIA_HOST_NOT_ALLOWLISTED',
+    );
+    expect(() => assertFalMediaUrl('https://fal.media.evil.com/a.mp4')).toThrow(
+      'FAL_MEDIA_HOST_NOT_ALLOWLISTED',
+    );
+    expect(() => assertFalMediaUrl('http://v3.fal.media/a.mp4')).toThrow('FAL_MEDIA_URL_INVALID');
+    expect(() => assertFalMediaUrl('https://169.254.169.254/latest')).toThrow(
+      'FAL_MEDIA_HOST_NOT_ALLOWLISTED',
+    );
+  });
+
+  it('downloads verified MP4 bytes from fal.media with redirect=manual and magic-byte validation', async () => {
+    const body = mp4Bytes(64);
+    let seenInit: RequestInit | undefined;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        seenInit = init;
+        expect(url).toBe('https://v3.fal.media/files/hybrid-final.mp4');
+        return new Response(body as BodyInit, {
+          status: 200,
+          headers: { 'content-type': 'video/mp4', 'content-length': String(body.length) },
+        });
+      }),
+    );
+
+    const out = await downloadVerifiedFalBytes('https://v3.fal.media/files/hybrid-final.mp4');
+    expect(out).toEqual(body);
+    expect(seenInit?.redirect).toBe('manual');
   });
 });
 
@@ -100,7 +150,7 @@ describe('heyGenRenderAdapter.downloadBytes', () => {
     vi.stubGlobal('fetch', vi.fn(impl));
   }
 
-  it('downloads allowlisted media and enforces redirect=error', async () => {
+  it('downloads allowlisted media and enforces redirect=manual via fetchRejectRedirects', async () => {
     const body = mp4Bytes();
     let seenInit: RequestInit | undefined;
     stubFetch(async (url: string, init?: RequestInit) => {
@@ -113,7 +163,7 @@ describe('heyGenRenderAdapter.downloadBytes', () => {
     });
     const out = await heyGenRenderAdapter.downloadBytes('https://cdn.heygen.ai/renders/a.mp4');
     expect(out).toEqual(body);
-    expect(seenInit?.redirect).toBe('error');
+    expect(seenInit?.redirect).toBe('manual');
     expect(seenInit?.signal).toBeDefined();
   });
 
@@ -199,7 +249,7 @@ describe('heyGenRenderAdapter.submit', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
-        expect(url).toBe('https://api.heygen.com/v2/video/generate');
+        expect(url).toBe('https://api.heygen.com/v3/videos');
         return Response.json({ data: { video_id: 'vid_sub_1' } });
       }),
     );
@@ -220,7 +270,7 @@ describe('heyGenRenderAdapter.fetchStatus', () => {
     vi.unstubAllGlobals();
   });
 
-  it('calls v1/video_status.get?video_id=... (never /v2/video/...) and parses completed/failed/processing', async () => {
+  it('calls v3/videos/{id} (never /v2/video/...) and parses completed/failed/processing', async () => {
     const calledUrls: string[] = [];
     vi.stubGlobal(
       'fetch',
@@ -237,7 +287,7 @@ describe('heyGenRenderAdapter.fetchStatus', () => {
       mediaUrl: 'https://cdn.heygen.ai/a.mp4',
       durationSec: 9,
     });
-    expect(calledUrls).toEqual(['https://api.heygen.com/v1/video_status.get?video_id=vid%2F1%202']);
+    expect(calledUrls).toEqual(['https://api.heygen.com/v3/videos/vid%2F1%202']);
     expect(calledUrls[0]).not.toContain('/v2/video/');
 
     vi.stubGlobal(

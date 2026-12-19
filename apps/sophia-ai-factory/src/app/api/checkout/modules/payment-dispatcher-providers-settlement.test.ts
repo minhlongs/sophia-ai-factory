@@ -4,7 +4,7 @@ import { OPTION_A_PILOT_CONTRACT } from '@/seed/config/tiers/option-a-pilot-cont
 const mocks = vi.hoisted(() => ({ createPayOsInvoice: vi.fn(), writeOrder: vi.fn() }));
 vi.mock('@/land/payments/payos', () => ({ createPayOsInvoice: mocks.createPayOsInvoice, getPayOsTierConfig: vi.fn() }));
 vi.mock('@/land/orders/pending-order-repo', () => ({ writeOrder: mocks.writeOrder }));
-vi.mock('@/seed/config/flags', () => ({ isPayOsEnabled: () => true }));
+vi.mock('@/seed/config/flags', () => ({ isPayOsEnabled: () => true, isVnPaymentRailsEnabled: () => true }));
 import { dispatchPayOsMethod } from './payment-dispatcher-providers';
 
 const agreement = { accepted: true as const, version: OPTION_A_PILOT_CONTRACT.termsVersion, hash: OPTION_A_PILOT_CONTRACT.termsHash, locale: 'en' as const };

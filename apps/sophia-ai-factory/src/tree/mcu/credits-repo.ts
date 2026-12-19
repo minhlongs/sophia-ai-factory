@@ -83,8 +83,7 @@ export async function deductCredits(
   reason: string,
   orgId?: string,
 ): Promise<boolean> {
-  if (!Number.isFinite(amount)) return false;
-  if (amount <= 0) return true;
+  if (!Number.isFinite(amount) || amount <= 0) return false;
 
   try {
     const d1 = await getD1();
@@ -131,7 +130,7 @@ export async function addCredits(
   reason: string,
   metadata?: Record<string, unknown>,
 ): Promise<boolean> {
-  if (amount <= 0) return true;
+  if (!Number.isFinite(amount) || amount <= 0) return false;
 
   try {
     const d1 = await getD1();

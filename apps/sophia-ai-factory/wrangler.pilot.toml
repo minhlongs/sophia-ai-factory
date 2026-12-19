@@ -3,7 +3,7 @@
 # SAFETY INVARIANTS (G2 / G3 / G4 / G5):
 # - Dedicated non-production Worker service (`sophia-ai-factory-pilot`)
 # - Protected by Cloudflare Access App `11a89148-d86e-4d3e-a1d4-e12edbeb6f75`
-#   bound directly to `worker_id` on `sophia-ai-factory-pilot.agencyos-openclaw.workers.dev`
+#   bound directly to `worker_id` on `sophia-ai-factory-pilot.minhlong-rice.workers.dev`
 # - NEVER reuses production D1 (`sophia-raas-db`, `sophia-tag-cache`) or production R2 (`sophia-ai-factory-opennext-cache`)
 # - Active Private Beta configuration (Customer BYOK mode authorized by Founder):
 #     PILOT_INVITE_ONLY = "true"
@@ -61,11 +61,11 @@ BYOK_ENABLED = "1"
 FEATURE_PAYOS = "false"
 NEXT_PUBLIC_DISTRIBUTE_ENABLED = "1"
 IS_CONFIGURED = "true"
-WORKER_TECHNICAL_URL = "https://sophia-ai-factory-pilot.agencyos-openclaw.workers.dev"
-ALLOWED_HOSTS = "sophia-ai-factory-pilot.agencyos-openclaw.workers.dev"
-APP_URL = "https://sophia-ai-factory-pilot.agencyos-openclaw.workers.dev"
-BETTER_AUTH_URL = "https://sophia-ai-factory-pilot.agencyos-openclaw.workers.dev"
-NEXT_PUBLIC_APP_URL = "https://sophia-ai-factory-pilot.agencyos-openclaw.workers.dev"
+WORKER_TECHNICAL_URL = "https://sophia-ai-factory-pilot.minhlong-rice.workers.dev"
+ALLOWED_HOSTS = "sophia-ai-factory-pilot.minhlong-rice.workers.dev"
+APP_URL = "https://sophia-ai-factory-pilot.minhlong-rice.workers.dev"
+BETTER_AUTH_URL = "https://sophia-ai-factory-pilot.minhlong-rice.workers.dev"
+NEXT_PUBLIC_APP_URL = "https://sophia-ai-factory-pilot.minhlong-rice.workers.dev"
 
 # Isolated non-production Pilot D1 & R2 bindings (verified Cloudflare state)
 [[d1_databases]]

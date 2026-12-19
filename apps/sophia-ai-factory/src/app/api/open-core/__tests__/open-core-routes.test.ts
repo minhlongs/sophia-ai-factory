@@ -39,6 +39,7 @@ import {
   createVerifiedCatalogArtifactProbe,
 } from '@/seed/config/open-core-verified-artifacts-snapshot';
 import { issueRaasLicenseToken } from '@/seed/security/raas-license-verifier';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 const TEST_LICENSE_SECRET = 'sophia-raas-license-route-secret-2026';
 
@@ -127,7 +128,7 @@ describe('/api/open-core/status & /portability routes', () => {
       userTier: 'BASIC',
       hasValidRaasLicense: false,
       licensedTier: null,
-      pricingUrl: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/pricing',
+      pricingUrl: `${getDefaultPublicOrigin()}/pricing`,
       beacon: null,
     });
     expect(json.features.filter((f) => f.allowed).length).toBe(5);

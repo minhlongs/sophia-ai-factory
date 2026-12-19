@@ -13,8 +13,7 @@ import { parseAndRankSaaSTrends, type RawProductHuntItem } from '@/tree/affiliat
 import { parseAndRankCryptoTrends, type RawCoinGeckoTrendingItem } from '@/tree/affiliate/discovery/crypto-trend-scraper';
 import type { DiscoveredSaaSTrend, DiscoveredCryptoTrend } from '@/tree/affiliate/discovery/trend-discovery-types';
 
-// TODO: Replace with real API fetchers once service layer is integrated
-// This job acts as the backbone for the Trend Discovery flywheel.
+// Backbone job for the Trend Discovery flywheel.
 export const nicheTrendAutoDiscoveryJob = inngest.createFunction(
   { id: 'niche-trend-auto-discovery-job', name: 'Niche Trend Auto Discovery' },
   { cron: '0 * * * *' }, // Hourly discovery
@@ -43,6 +42,9 @@ export const nicheTrendAutoDiscoveryJob = inngest.createFunction(
           blueprintId: 'default',
           productName: saasCandidate.name,
           productUrl: saasCandidate.productUrl,
+          estimatedVideoCostUsd: 0.1,
+          channelIntent: 'PROBLEM_AWARE',
+          renderTier: 'TIER_1_FREE',
         },
       });
     }
@@ -57,6 +59,9 @@ export const nicheTrendAutoDiscoveryJob = inngest.createFunction(
           blueprintId: 'default',
           productName: cryptoCandidate.name,
           productUrl: cryptoCandidate.explorerOrDexUrl,
+          estimatedVideoCostUsd: 0.1,
+          channelIntent: 'PROBLEM_AWARE',
+          renderTier: 'TIER_1_FREE',
         },
       });
     }

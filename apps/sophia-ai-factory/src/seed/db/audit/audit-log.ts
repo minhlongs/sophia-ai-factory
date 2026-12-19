@@ -60,7 +60,7 @@ export async function recordAudit(db: D1Database, params: AuditParams): Promise<
   try {
     await db
       .prepare(
-        `INSERT INTO audit_log (table_name, row_id, action, actor_id, before_json, after_json)
+        `INSERT INTO billing_audit_log (table_name, row_id, action, actor_id, before_json, after_json)
          VALUES (?, ?, ?, ?, ?, ?)`,
       )
       .bind(params.tableName, params.rowId, params.action, params.actorId ?? null, beforeJson, afterJson)
@@ -89,7 +89,7 @@ export async function queryAuditTrail(
     const result = await db
       .prepare(
         `SELECT id, table_name, row_id, action, actor_id, before_json, after_json, created_at
-         FROM audit_log
+         FROM billing_audit_log
          WHERE table_name = ? AND row_id = ?
          ORDER BY created_at DESC
          LIMIT ?`,

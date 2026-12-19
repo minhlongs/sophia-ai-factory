@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { validateProviderKey } from '@/tree/byok/key-format-validators';
 import {
   PROVIDERS,
+  isProviderTestable,
   type Provider,
   type TestResult,
   stripNamespace,
@@ -47,6 +48,7 @@ export function useByokForm(initialConfigured: Provider[]) {
   };
 
   async function handleTest(p: Provider) {
+    if (!isProviderTestable(p)) return;
     setTestingProvider(p);
     try {
       const result = await testByokProviderKey(p);
@@ -76,7 +78,9 @@ export function useByokForm(initialConfigured: Provider[]) {
         setKeyInputs((prev) => ({ ...prev, [p]: '' }));
         setEditingProviders((prev) => ({ ...prev, [p]: false }));
         setStatus(t('saved', { provider: p }));
-        handleTest(p);
+        if (isProviderTestable(p)) {
+          handleTest(p);
+        }
       } catch {
         setStatus(t('network_error'));
       }

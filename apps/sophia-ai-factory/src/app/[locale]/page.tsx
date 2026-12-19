@@ -5,6 +5,7 @@ import { normalizeAeoLocale } from "@/tree/aeo";
 import { JsonLdScript } from "@/forest/components/aeo";
 import { buildSignupEntryHref } from "@/tree/affiliate/onboarding/entry-params";
 import { buildHomeMetadata } from "./home-metadata";
+import { isVnPaymentRailsEnabled } from "@/seed/config/flags";
 
 // Marketing homepage — edge cache 60s
 export const revalidate = 60;
@@ -36,6 +37,7 @@ export default async function Home({
   return (
     <M01ScreenSwitch
       locale={m01Locale}
+      vnRailsEnabled={isVnPaymentRailsEnabled()}
       beforeFooterSlot={<JsonLdScript payload={aeoPayload} />}
     />
   );

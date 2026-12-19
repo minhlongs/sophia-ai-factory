@@ -15,7 +15,7 @@ const COPY = {
   vi: {
     shareTitle: 'Link Tiếp Thị Chính Thức',
     shareDesc:
-      'Mỗi lượt nhấp sẽ lưu cookie 60 ngày. Mọi đơn đăng ký Starter ($199), Growth ($399), Premium ($799) sẽ tự động cộng 20%–30% MRR cho bạn.',
+      'Mỗi lượt nhấp sẽ lưu cookie 30 ngày. Mọi đơn đăng ký Starter ($199), Growth ($399), Premium ($799) sẽ tự động cộng 20%–30% MRR cho bạn.',
     subIdLabel: 'Thêm Chiến Dịch Sub-ID (Tùy chọn):',
     telegramTitle: 'Deep Link Bot Telegram Bán Hàng',
     telegramDesc:
@@ -29,7 +29,7 @@ const COPY = {
   en: {
     shareTitle: 'Personalized Affiliate Share Link',
     shareDesc:
-      'Each visitor click is tracked via a 60-day attribution cookie. Every recurring subscription ($199 Starter, $399 Growth, $799 Premium) credits you 20%–30% MRR.',
+      'Each visitor click is tracked via a 30-day attribution cookie. Every recurring subscription ($199 Starter, $399 Growth, $799 Premium) credits you 20%–30% MRR.',
     subIdLabel: 'Custom Sub-ID Parameter (Optional):',
     telegramTitle: 'Telegram Sales Bot Deep Link',
     telegramDesc:

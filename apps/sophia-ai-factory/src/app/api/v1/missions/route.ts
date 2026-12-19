@@ -21,6 +21,7 @@ import {
   ListQuerySchema,
   listUserMissionsPaginated,
 } from './missions-v1-helpers';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export const dynamic = 'force-dynamic';
 export { CreateMissionSchema, ListQuerySchema };
@@ -70,7 +71,7 @@ export const POST = withRateLimit(async function POST(request: NextRequest): Pro
       used: quota.used,
       limit: quota.limit,
       resets_at: quota.resetsAt,
-      upgrade_url: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/pricing',
+      upgrade_url: `${getDefaultPublicOrigin()}/pricing`,
     }, { status: 429 });
   }
 
@@ -81,7 +82,7 @@ export const POST = withRateLimit(async function POST(request: NextRequest): Pro
         error: 'Insufficient MCU credits',
         required: commandDef.credits,
         available: balance.credits_remaining,
-        upgrade_url: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/dashboard/credits',
+        upgrade_url: `${getDefaultPublicOrigin()}/dashboard/credits`,
       }, { status: 402 });
     }
   }

@@ -22,7 +22,7 @@ export async function flipPendingToPayable(
     .prepare(
       `UPDATE commission_ledger
        SET status = 'payable'
-       WHERE status = 'pending' AND payable_at <= ?`,
+       WHERE status = 'pending' AND payable_at <= ? AND payout_source = 'sophia_saas_referral'`,
     )
     .bind(nowTimestampMs)
     .run();

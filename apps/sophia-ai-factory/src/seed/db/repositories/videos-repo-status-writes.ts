@@ -57,13 +57,14 @@ export async function insertAiPromptVideo(
   const now = Math.floor(Date.now() / 1000);
 
   try {
+    const status = input.r2Key ? 'completed' : 'queued';
     const result = await db
       .prepare(
-        `INSERT OR IGNORE INTO videos (id, user_id, provider, heygen_job_id, purchase_id, status, attempt_count, last_attempt_at, access_revoked, last_error, created_at)
-         VALUES (?1, ?2, 'ai-prompt', NULL, NULL, 'queued', 0, NULL, 0, NULL, ?3)
+        `INSERT OR IGNORE INTO videos (id, user_id, provider, heygen_job_id, purchase_id, status, video_url, r2_key, attempt_count, last_attempt_at, access_revoked, last_error, created_at)
+         VALUES (?1, ?2, 'ai-prompt', NULL, NULL, ?3, ?4, ?5, 0, NULL, 0, NULL, ?6)
          RETURNING id`,
       )
-      .bind(input.missionId, input.userId, now)
+      .bind(input.missionId, input.userId, status, input.videoUrl ?? null, input.r2Key ?? null, now)
       .first<{ id: string }>();
 
     if (result === null) {

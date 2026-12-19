@@ -9,6 +9,14 @@ import type { ProvenanceInput } from '@/seed/types/provenance';
 import type { PublishApprovalCompliance } from '@/tree/publishing/approval';
 import { isSameUTCDay } from '@/tree/social/publisher/pacing-engine';
 import { executePlatformUpload } from '@/tree/social/publisher/upload-executor';
+import { lookupUserApiKey } from '@/tree/byok/user-api-key-store';
+import {
+  parseSocialRelayConfig,
+  publishViaSocialRelay,
+  SOCIAL_RELAY_PROVIDER_KEY,
+  type SocialRelayPlatform,
+} from '@/tree/publishing/social-relay-adapter';
+import type { TikTokPublishMode } from '@/tree/publishing/tiktok-chunked-upload';
 
 export { evaluatePacingStepDecision, evaluateSafetyGuardsDecision } from './social-direct-publish-guards';
 
@@ -23,7 +31,44 @@ export interface SocialPublishDispatchedEventData {
   description: string;
   tags?: string[];
   totalSizeBytes?: number;
+  publishMode?: TikTokPublishMode;
+  grantedScopes?: readonly string[];
   provenance?: ProvenanceInput;
+}
+
+const SOCIAL_PLATFORM_TO_RELAY: Readonly<Record<SocialPlatform, SocialRelayPlatform>> = {
+  YOUTUBE_SHORTS: 'youtube',
+  TIKTOK_V2: 'tiktok',
+  INSTAGRAM_REELS: 'instagram',
+};
+
+export async function hasConfiguredSocialRelay(userId: string): Promise<boolean> {
+  const lookup = await lookupUserApiKey(userId, SOCIAL_RELAY_PROVIDER_KEY);
+  return lookup.status === 'FOUND' && parseSocialRelayConfig(lookup.key) !== null;
+}
+
+export async function dispatchSocialRelayUpload(
+  data: SocialPublishDispatchedEventData,
+): Promise<{ platformPostId: string; publishedUrl: string }> {
+  const lookup = await lookupUserApiKey(data.userId, SOCIAL_RELAY_PROVIDER_KEY);
+  const config = lookup.status === 'FOUND' ? parseSocialRelayConfig(lookup.key) : null;
+  if (!config) {
+    throw new Error('SOCIAL_RELAY_NOT_CONFIGURED: Missing or invalid social_relay BYOK key');
+  }
+  const result = await publishViaSocialRelay({
+    config,
+    platform: SOCIAL_PLATFORM_TO_RELAY[data.platform],
+    videoUrl: data.videoUrl,
+    title: data.title,
+    caption: data.description || data.title,
+  });
+  if (!result.success) {
+    throw new Error(result.error ?? 'Social relay publish failed');
+  }
+  return {
+    platformPostId: result.postId ?? `relay:${result.provider}:${data.jobId}`,
+    publishedUrl: result.postUrl ?? '',
+  };
 }
 
 export interface ChannelCredentialSnapshot {
@@ -113,6 +158,8 @@ export async function executePlatformUploadAdapter(
     ...(typeof compliance?.brandContentToggle === 'boolean'
       ? { brandContentToggle: compliance.brandContentToggle }
       : {}),
+    ...(data.publishMode ? { publishMode: data.publishMode } : {}),
+    ...(data.grantedScopes ? { grantedScopes: data.grantedScopes } : {}),
     provenance: data.provenance,
   });
 }

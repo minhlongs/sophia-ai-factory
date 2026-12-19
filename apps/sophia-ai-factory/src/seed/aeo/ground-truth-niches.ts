@@ -98,7 +98,7 @@ export function buildSingleNichePayload(
       { label: isVi ? 'Ngành nghề mục tiêu' : 'Target Vertical', value: label, sourceNote: `Slug: ${slug}` },
       { label: isVi ? 'Thời gian dựng 1 video' : 'Render Turnaround', value: '2–5 min', sourceNote: 'Cloudflare + Inngest pipeline' },
       { label: isVi ? 'Số kênh tối đa (PREMIUM)' : 'Channels (PREMIUM)', value: `${TIER_CONFIGS.PREMIUM.limits.youtubeChannels}`, sourceNote: TIER_CONFIGS.PREMIUM.priceDisplay },
-      { label: isVi ? 'Thanh toán quốc tế' : 'Global Payout Rail', value: 'USDT / PayOS', sourceNote: 'Instant IPN activation' },
+      { label: isVi ? 'Thanh toán quốc tế' : 'Global Payment Rail', value: 'NOWPayments (USDT)', sourceNote: 'Instant IPN activation' },
     ],
     comparisonRows: buildNicheComparisonRows(isVi, label),
     faqs: [

@@ -6,6 +6,7 @@
 
 import { tryCreateServerClient } from '@/seed/db/client';
 import { sendMessage } from '@/tree/telegram/handlers/utils';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 interface ProfileRow {
   user_id: string;
@@ -55,7 +56,7 @@ if (!db) {
   if (!missions || missions.length === 0) {
     await sendMessage(
       chatId,
-      '📭 No missions yet. Run your first mission at https://sophia-ai-factory.agencyos-openclaw.workers.dev/dashboard/missions',
+      `📭 No missions yet. Run your first mission at ${getDefaultPublicOrigin()}/dashboard/missions`,
     );
     return;
   }
@@ -76,7 +77,7 @@ if (!db) {
     message += `   ID: ${shortId}...\n\n`;
   }
 
-  message += `View all: https://sophia-ai-factory.agencyos-openclaw.workers.dev/dashboard/missions`;
+  message += `View all: ${getDefaultPublicOrigin()}/dashboard/missions`;
 
   await sendMessage(chatId, message);
 }

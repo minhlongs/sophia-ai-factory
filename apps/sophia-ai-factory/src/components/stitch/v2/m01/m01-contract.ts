@@ -83,6 +83,7 @@ export interface M01Content {
   heroDescription: string;
   ctaPrimary: string;
   ctaSecondary: string;
+  pilotEnabled: boolean;
   pilotScope: string;
   pilotRefund: string;
   deskLightNodes: readonly M01TopologyNode[];
@@ -378,7 +379,7 @@ function buildM01SecurityCards(locale: M01Locale): readonly M01SecurityCard[] {
   ];
 }
 
-function buildM01Faqs(locale: M01Locale): readonly M01FaqItem[] {
+function buildM01Faqs(locale: M01Locale, vnRailsEnabled: boolean): readonly M01FaqItem[] {
   return pickLocale(
     locale,
     [
@@ -394,10 +395,15 @@ function buildM01Faqs(locale: M01Locale): readonly M01FaqItem[] {
         question: 'Cơ chế kết xuất video 9:16 trên trình duyệt hoạt động thế nào?',
         answer: 'Tài nguyên media được lưu trên Cloudflare R2 và ghép trực tiếp trên trình duyệt qua WebCodecs, giúp tránh chi phí thuê GPU đám mây định kỳ.',
       },
-      {
-        question: 'Làm cách nào để tham gia đợt Pilot thử nghiệm?',
-        answer: 'Đăng nhập Studio hoặc xem mã nguồn demo bảo mật trên GitHub để kiểm chứng kiến trúc webhook và quản trị trước khi triển khai.',
-      },
+      vnRailsEnabled
+        ? {
+            question: 'Làm cách nào để tham gia đợt Pilot thử nghiệm?',
+            answer: 'Đăng nhập Studio hoặc xem mã nguồn demo bảo mật trên GitHub để kiểm chứng kiến trúc webhook và quản trị trước khi triển khai.',
+          }
+        : {
+            question: 'Làm cách nào để bắt đầu sử dụng Sophia AI Factory?',
+            answer: 'Đăng nhập Studio hoặc xem mã nguồn demo bảo mật trên GitHub để kiểm chứng kiến trúc webhook và quản trị trước khi triển khai.',
+          },
     ],
     [
       {
@@ -412,15 +418,20 @@ function buildM01Faqs(locale: M01Locale): readonly M01FaqItem[] {
         question: 'How does browser-side 9:16 H.264 rendering work?',
         answer: 'Media assets are stored in Cloudflare R2 and composited directly in the browser using WebCodecs, avoiding recurring cloud GPU rendering fees.',
       },
-      {
-        question: 'How do I access the Guided Pilot program?',
-        answer: 'Sign in to Studio or inspect the public security demo repository on GitHub to review our webhook and governance architecture before onboarding.',
-      },
+      vnRailsEnabled
+        ? {
+            question: 'How do I access the Guided Pilot program?',
+            answer: 'Sign in to Studio or inspect the public security demo repository on GitHub to review our webhook and governance architecture before onboarding.',
+          }
+        : {
+            question: 'How do I get started with Sophia AI Factory?',
+            answer: 'Sign in to Studio or inspect the public security demo repository on GitHub to review our webhook and governance architecture before onboarding.',
+          },
     ],
   );
 }
 
-export function buildM01Content(locale: M01Locale): M01Content {
+export function buildM01Content(locale: M01Locale, vnRailsEnabled = false): M01Content {
   const t = (vi: string, en: string) => pickLocale(locale, vi, en);
   const pilotCopy = OPTION_A_PILOT_COPY[locale];
 
@@ -436,13 +447,15 @@ export function buildM01Content(locale: M01Locale): M01Content {
       { id: 'pipeline-3-stage', label: t('Quy trình (3 Giai đoạn)', 'Pipeline (3-Stage)'), href: '#pipeline' },
       { id: 'operational-tracks', label: t('Kênh vận hành', 'Operational Tracks'), href: '#tracks' },
       { id: 'security-vault', label: t('Kho khóa bảo mật', 'Security Vault'), href: '#security' },
-      { id: 'pilot-access', label: t('Thử nghiệm Pilot', 'Pilot Access'), href: '#pilot' },
+      ...(vnRailsEnabled
+        ? [{ id: 'pilot-access', label: t('Thử nghiệm Pilot', 'Pilot Access'), href: '#pilot' }]
+        : []),
     ],
     navLinksDark: [
       { id: 'architecture', label: t('Kiến trúc', 'Architecture'), href: '#architecture' },
       { id: 'tracks', label: t('Kênh', 'Tracks'), href: '#tracks' },
       { id: 'security', label: t('Bảo mật', 'Security'), href: '#security' },
-      { id: 'pilot', label: 'Pilot', href: '#pilot' },
+      ...(vnRailsEnabled ? [{ id: 'pilot', label: 'Pilot', href: '#pilot' }] : []),
       { id: 'faq', label: 'FAQ', href: '#faq' },
     ],
     heroEyebrowPrimary: t('BYOK Tự chủ · 0% Phí Trung Gian', 'Governed BYOK · Zero Vendor Markup'),
@@ -459,13 +472,14 @@ export function buildM01Content(locale: M01Locale): M01Content {
     ),
     ctaPrimary: t('Xem Demo Bảo mật (GitHub)', 'Inspect Security Demo (GitHub)'),
     ctaSecondary: t('Đăng nhập Studio', 'Sign In to Studio'),
-    pilotScope: pilotCopy.scope,
-    pilotRefund: pilotCopy.refund,
+    pilotEnabled: vnRailsEnabled,
+    pilotScope: vnRailsEnabled ? pilotCopy.scope : '',
+    pilotRefund: vnRailsEnabled ? pilotCopy.refund : '',
     deskLightNodes: buildM01DeskLightNodes(locale),
     deskDarkNodes: buildM01DeskDarkNodes(locale),
     stages: buildM01Stages(locale),
     tracks: buildM01Tracks(locale),
     securityCards: buildM01SecurityCards(locale),
-    faqs: buildM01Faqs(locale),
+    faqs: buildM01Faqs(locale, vnRailsEnabled),
   };
 }

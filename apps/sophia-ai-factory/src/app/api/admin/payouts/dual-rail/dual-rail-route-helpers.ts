@@ -5,6 +5,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
 import {
   createDualRailPayoutBatch,
   executeDualRailBatch,
@@ -19,6 +20,7 @@ export interface DualRailPostBody {
   rail?: PayoutRail | 'COMBINED';
   partnerIds?: string[];
   exchangeRateVnd?: number;
+  idempotencyKey?: string;
 }
 
 export function parseDualRailQuery(url: string): {
@@ -42,6 +44,7 @@ export function parseDualRailQuery(url: string): {
 export async function handleDualRailPostRequest(
   d1: D1Database,
   body: DualRailPostBody,
+  headerIdempotencyKey?: string,
 ): Promise<NextResponse> {
   const action = body.action || 'preview';
   const minPayoutCents =
@@ -52,11 +55,33 @@ export async function handleDualRailPostRequest(
   const partnerIds = Array.isArray(body.partnerIds) ? body.partnerIds : undefined;
   const exchangeRateVnd =
     typeof body.exchangeRateVnd === 'number' ? body.exchangeRateVnd : undefined;
+  const idempotencyKey =
+    headerIdempotencyKey?.trim() ||
+    (typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim() : '') ||
+    undefined;
+
+  const isVnRails = isVnPaymentRailsEnabled();
+  const resolvedRail = rail === 'COMBINED' ? 'USDT' : rail;
+
+  if (action === 'export_csv' && !isVnRails) {
+    return new NextResponse(
+      JSON.stringify({ error: 'VietQR CSV export is on standby. Use USDT.' }),
+      { status: 403, headers: { 'Content-Type': 'application/json' } },
+    );
+  }
+
+  if (!isVnRails && resolvedRail !== 'USDT') {
+    return new NextResponse(
+      JSON.stringify({ error: 'VietQR rail is on standby. Use USDT.' }),
+      { status: 403, headers: { 'Content-Type': 'application/json' } },
+    );
+  }
 
   const batch = await createDualRailPayoutBatch(d1, {
     minPayoutCents,
-    rail: action === 'export_csv' ? 'VIETQR' : rail,
+    rail: action === 'export_csv' ? 'VIETQR' : resolvedRail,
     partnerIds,
+    idempotencyKey,
   });
 
   if (action === 'export_csv') {

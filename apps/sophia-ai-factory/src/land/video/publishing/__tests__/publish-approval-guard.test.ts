@@ -66,7 +66,10 @@ function runtime(): { step: Step; eventTools: StepEventTools } {
   };
 }
 
-function gateArgs(requesterId?: string) {
+function gateArgs(
+  requesterId?: string,
+  overrides?: { skipHumanPublishApproval?: boolean; omitEventTools?: boolean },
+) {
   const db = { from: () => ({ update: () => ({ eq: async () => undefined }) }) };
   const { step, eventTools } = runtime();
   return {
@@ -76,13 +79,20 @@ function gateArgs(requesterId?: string) {
     tenantId: 'ws_1',
     requesterId,
     step,
-    eventTools,
+    ...(overrides?.omitEventTools ? {} : { eventTools }),
+    ...(overrides?.skipHumanPublishApproval !== undefined
+      ? { skipHumanPublishApproval: overrides.skipHumanPublishApproval }
+      : {}),
   };
 }
 
 /** The subject object the guard handed to the approval gate. */
-function gateSubject(): { requesterId?: string; tenantId: string } {
-  return deps.awaitPublishApproval.mock.calls[0][0] as { requesterId?: string; tenantId: string };
+function gateSubject(): { requesterId?: string; tenantId: string; approvalDisabled?: boolean } {
+  return deps.awaitPublishApproval.mock.calls[0][0] as {
+    requesterId?: string;
+    tenantId: string;
+    approvalDisabled?: boolean;
+  };
 }
 
 describe('runPublishApprovalGate attribution', () => {
@@ -113,5 +123,34 @@ describe('runPublishApprovalGate attribution', () => {
     await runPublishApprovalGate(gateArgs('system'));
 
     expect(gateSubject().requesterId).toBeUndefined();
+  });
+
+  it('enforces human approval by default (approvalDisabled: false) and requires eventTools', async () => {
+    await runPublishApprovalGate(gateArgs('user_ceo'));
+    expect(gateSubject().approvalDisabled).toBe(false);
+
+    await expect(
+      runPublishApprovalGate(gateArgs('user_ceo', { omitEventTools: true })),
+    ).rejects.toThrow('Publish approval requires an event-capable step runtime');
+  });
+
+  it('passes approvalDisabled: true without requiring eventTools when skipHumanPublishApproval is true, while still enforcing assertSafeVideoUrl SSRF guard', async () => {
+    const outcome = await runPublishApprovalGate(
+      gateArgs('user_ceo', { skipHumanPublishApproval: true, omitEventTools: true }),
+    );
+
+    expect(outcome).toEqual({ kind: 'proceed', videoUrl: VIDEO_URL });
+    expect(deps.resolveVideoUrlOrFail).toHaveBeenCalledTimes(1);
+    expect(deps.assertSafeVideoUrl).toHaveBeenCalledWith(VIDEO_URL);
+    expect(gateSubject().approvalDisabled).toBe(true);
+
+    deps.assertSafeVideoUrl.mockImplementationOnce(() => {
+      throw new Error('SSRF_BLOCKED: private IP');
+    });
+    await expect(
+      runPublishApprovalGate(
+        gateArgs('user_ceo', { skipHumanPublishApproval: true, omitEventTools: true }),
+      ),
+    ).rejects.toThrow('SSRF_BLOCKED: private IP');
   });
 });

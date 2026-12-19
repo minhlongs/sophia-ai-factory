@@ -3,6 +3,7 @@
 name = "sophia-ai-factory"
 main = ".open-next/worker.js"
 workers_dev = true
+routes = [{ pattern = "aff.mekongmind.com", custom_domain = true }]
 compatibility_date = "2026-03-17"
 compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 minify = true
@@ -14,29 +15,34 @@ keep_names = false
 cpu_ms = 300000
 
 # Health check worker (bypasses OpenNext bundling)
-[[env]]
-name = "health"
+[env.health]
+name = "sophia-ai-factory-health"
 main = "src/workers/health-worker.ts"
+routes = []
 compatibility_date = "2026-03-17"
 compatibility_flags = ["nodejs_compat"]
 
-# Bindings for health worker (inherits from main)
+[env.health.triggers]
+crons = []
+
+# Bindings for health worker (COMMIT_SHA / DEPLOYED_AT overridden via --var at deploy time;
+# HEALTH_CHECK_SECRET must be set via `wrangler secret put HEALTH_CHECK_SECRET --env health`)
 [env.health.vars]
-COMMIT_SHA = "${COMMIT_SHA}"
-DEPLOYED_AT = "${DEPLOYED_AT}"
-HEALTH_CHECK_SECRET = "${HEALTH_CHECK_SECRET}"
+COMMIT_SHA = "dev"
+DEPLOYED_AT = "dev"
 
-[env.health.d1_databases]
-DB = { binding = "DB", database_name = "sophia-raas-db", database_id = "eb213806-eb8d-4d5b-8a49-6d0a9b8e56fa" }
+[[env.health.d1_databases]]
+binding = "DB"
+database_name = "sophia-raas-db"
+database_id = "eb213806-eb8d-4d5b-8a49-6d0a9b8e56fa"
 
-[env.health.r2_buckets]
-NEXT_INC_CACHE_R2_BUCKET = { binding = "NEXT_INC_CACHE_R2_BUCKET", bucket_name = "sophia-ai-factory-opennext-cache" }
+[[env.health.r2_buckets]]
+binding = "NEXT_INC_CACHE_R2_BUCKET"
+bucket_name = "sophia-ai-factory-opennext-cache"
 
-[env.health.kv_namespaces]
-EXPERIMENT_KV = { binding = "EXPERIMENT_KV", id = "ec4c5bb221ef413d822c5d9dbc288cdd" }
-
-[env.health.durable_objects]
-# No Durable Objects for health worker
+[[env.health.kv_namespaces]]
+binding = "EXPERIMENT_KV"
+id = "ec4c5bb221ef413d822c5d9dbc288cdd"
 
 [assets]
 directory = ".open-next/assets"
@@ -85,11 +91,7 @@ dataset = "sophia_slo_metrics"
 binding = "WORKER_SELF_REFERENCE"
 service = "sophia-ai-factory"
 
-[images]
-binding = "IMAGES"
-
-[ai]
-binding = "AI"
+# Operator-billed [images] and [ai] bindings intentionally omitted (Zero-COGS BYOK Control Plane).
 
 # Cloudflare Email Service (native transactional email — replaces Resend)
 # Domain onboarding: npx wrangler email sending enable <domain>
@@ -109,10 +111,9 @@ name = "EMAIL"
 # "0 7 * * *"  — daily 07:00 UTC → /api/cron/llm-cache-purge (Phase 4E.3: expire-then-delete llm_cache rows)
 # "0 */4 * * *" — every 4 hours → /api/cron/affiliate-scout (PREMIUM+ affiliate network discovery)
 # "30 3 * * *" — daily 03:30 UTC → /api/cron/hash-chain-verification (SOC 2 CC7.2 audit log integrity check)
-crons = ["* * * * *", "*/2 * * * *", "*/5 * * * *", "*/10 * * * *", "*/15 * * * *", "5 * * * *", "7 * * * *", "10 * * * *", "0 */4 * * *", "0 0 * * *", "0 0 1 * *", "0 1 * * *", "5 1 * * *", "0 2 * * *", "0 3 * * *", "30 3 * * *", "0 4 * * *", "0 5 * * *", "0 6 * * *", "0 6 * * 1", "0 7 * * *", "*/30 * * * *", "0 * * * *"]
-# "* * * * *"   — every minute  → /api/cron/workflow-stepper (engine missions, every-minute advance)
-# "*/2 * * * *"  — every 2 min  → /api/cron/fulfillment-retry (F3: retry queue, exp backoff; dead since 2026-05-02 commit a4d54d8d)
-#                              → /api/cron/email-outbox-flush (drains welcome_email_outbox; closes FREE100 handover funnel)
+crons = ["*/5 * * * *", "*/10 * * * *", "*/15 * * * *", "5 * * * *", "7 * * * *", "10 * * * *", "0 */4 * * *", "0 0 * * *", "0 0 1 * *", "0 1 * * *", "5 1 * * *", "0 2 * * *", "0 3 * * *", "30 3 * * *", "0 4 * * *", "0 5 * * *", "0 6 * * *", "0 6 * * 1", "0 7 * * *", "*/30 * * * *", "0 * * * *"]
+# REMOVED: "* * * * *" (workflow-stepper) and "*/2 * * * *" (fulfillment-retry) — dead minute-level crons pruned for Zero-COGS.
+# /api/cron/email-outbox-flush moved to "*/5 * * * *".
 # "0 6 * * *"   — daily 06:00 UTC → /api/cron/fulfillment-reconcile (F8: orphan-purchase drift detection; dead since 2026-05-02 commit a4d54d8d)
 # "0 0 1 * *" — 1st of month 00:00 UTC → /api/cron/mcu-monthly-reset (MCU credit monthly top-up)
 # "*/15 * * * *" — every 15 min → /api/cron/local-mode-health (Phase F: tunnel health check)
@@ -152,14 +153,14 @@ preview_id = "ce3172fdaa13473db95adf66d8e47abd"
 # === P3-KV-END ===
 
 [vars]
-# Technical Worker identity (Cloudflare-owned, independent of brand domain renewal)
-HOSTNAME = "sophia-ai-factory.minhlong-rice.workers.dev"
+# Primary custom domain + Cloudflare-owned technical fallback identity
+HOSTNAME = "aff.mekongmind.com"
 WORKER_TECHNICAL_URL = "https://sophia-ai-factory.minhlong-rice.workers.dev"
-ALLOWED_HOSTS = "sophia-ai-factory.minhlong-rice.workers.dev"
+ALLOWED_HOSTS = "aff.mekongmind.com,sophia-ai-factory.minhlong-rice.workers.dev"
 
 # Auth canonical URLs (Workers runtime env parity — dynamic per-request host via Better Auth allowedHosts)
-BETTER_AUTH_URL = "https://sophia-ai-factory.minhlong-rice.workers.dev"
-APP_URL = "https://sophia-ai-factory.minhlong-rice.workers.dev"
+BETTER_AUTH_URL = "https://aff.mekongmind.com"
+APP_URL = "https://aff.mekongmind.com"
 
 # NEXT_PUBLIC_MOCK_AI_SERVICES — set in .dev.vars for local dev only
 # Production uses real AI services (BYOK keys from customer)
@@ -256,11 +257,17 @@ OPENNEXT_VERSION = "1.19.11"
 # === OPENNEXT-VERSION-END ===
 
 # ── ultracode worker (standalone) ───────────────────────────────────────────
-[[env]]
-name = "ultracode"
+[env.ultracode]
+name = "sophia-ai-factory-ultracode"
 main = "src/workers/ultracode-worker.ts"
+routes = []
 compatibility_date = "2026-07-22"
 compatibility_flags = ["nodejs_compat"]
 
-[env.ultracode.d1_databases]
-DB = { binding = "DB", database_name = "sophia-raas-db", database_id = "eb213806-eb8d-4d5b-8a49-6d0a9b8e56fa" }
+[env.ultracode.triggers]
+crons = []
+
+[[env.ultracode.d1_databases]]
+binding = "DB"
+database_name = "sophia-raas-db"
+database_id = "eb213806-eb8d-4d5b-8a49-6d0a9b8e56fa"

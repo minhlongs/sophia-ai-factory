@@ -9,13 +9,13 @@
     "/api/cron/creative-quality-drift-scan",
     "/api/cron/d1-backup",
     "/api/cron/daily-rollup",
+    "/api/cron/daily-war-room-scaler",
     "/api/cron/distribution-pipeline-scan",
     "/api/cron/dunning-advance",
     "/api/cron/email-drip",
     "/api/cron/email-outbox-flush",
     "/api/cron/error-digest",
     "/api/cron/fulfillment-reconcile",
-    "/api/cron/fulfillment-retry",
     "/api/cron/handover-status-sync",
     "/api/cron/hash-chain-verification",
     "/api/cron/heartbeat",
@@ -38,15 +38,14 @@
     "/api/cron/uptime-check",
     "/api/cron/video-status-sync",
     "/api/cron/wallet-rebuild",
-    "/api/cron/weekly-signals-digest",
-    "/api/cron/workflow-stepper"
+    "/api/cron/weekly-signals-digest"
   ],
   "permittedRoutes": [
     "/api/cron/clearance-promote",
     "/api/cron/d1-backup",
+    "/api/cron/daily-war-room-scaler",
     "/api/cron/distribution-pipeline-scan",
     "/api/cron/fulfillment-reconcile",
-    "/api/cron/fulfillment-retry",
     "/api/cron/video-status-sync",
     "/api/cron/wallet-rebuild"
   ]

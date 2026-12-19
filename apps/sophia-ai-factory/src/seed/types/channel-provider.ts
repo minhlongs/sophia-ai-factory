@@ -6,7 +6,7 @@ export type ChannelProvider = 'tiktok' | 'youtube' | 'instagram' | 'pinterest' |
 /** Platform subset for publishing integrations (Youtube, TikTok, Instagram) */
 export type Platform = 'youtube' | 'tiktok' | 'instagram';
 
-export type PublishStatus = 'scheduled' | 'uploading' | 'processing' | 'live' | 'failed'; /** Channel status — 'expired' consistently (not 'suspended') */ export type ChannelStatus = 'active' | 'disconnected' | 'expired'; export type VideoPrivacyStatus = 'public' | 'unlisted' | 'private'; export interface PublishMeta {
+export type PublishStatus = 'scheduled' | 'uploading' | 'processing' | 'live' | 'draft_pending_manual' | 'live_private' | 'failed'; /** Channel status — 'expired' consistently (not 'suspended') */ export type ChannelStatus = 'active' | 'disconnected' | 'expired'; export type VideoPrivacyStatus = 'public' | 'unlisted' | 'private'; export interface PublishMeta {
   caption: string;
   hashtags: string[];
   title?: string;
@@ -24,6 +24,10 @@ export type PublishStatus = 'scheduled' | 'uploading' | 'processing' | 'live' | 
   brandOrganicToggle?: boolean;
   /** TikTok commercial content disclosure — third-party paid partnership. */
   brandContentToggle?: boolean;
+  /** TikTok Content Posting API publish mode ('direct' or 'inbox_draft'). */
+  publishMode?: 'direct' | 'inbox_draft';
+  /** Granted OAuth scopes for provider capability resolution. */
+  grantedScopes?: readonly string[];
   /** Optional claim/source provenance payload evaluated before YouTube publish. */
   provenance?: ProvenanceInput;
 } export interface MetricsJson { views: number; likes: number; comments?: number; shares?: number; reach?: number; [key: string]: number | string | undefined; } export interface Publisher { upload(videoUrl: string, meta: PublishMeta): Promise<string>; pollStatus(externalPostId: string): Promise<PublishStatus>; getMetrics(externalPostId: string): Promise<MetricsJson>; }

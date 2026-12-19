@@ -8,7 +8,9 @@
 
 import { NonRetriableError } from 'inngest';
 import type { PublishMeta } from './publisher-interface';
+import { logger } from '@/seed/utils/logger-utility';
 import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
+import { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
 import {
   assertYouTubeProvenanceAllowed,
   resolveSyntheticMediaDisclosure,
@@ -112,7 +114,7 @@ async function prepareYouTubeMediaSource(
   }
 
   assertSafePublicHttpsUrl(videoUrl);
-  const videoRes = await fetch(videoUrl, { redirect: 'error' });
+  const videoRes = await fetchRejectRedirects(videoUrl);
   if (!videoRes.ok) throw new Error(`Failed to fetch video: ${videoRes.status}`);
   if (!videoRes.body) throw new Error('Failed to fetch video: empty response body');
 
@@ -140,18 +142,24 @@ async function uploadR2ResumableChunks(
     const end = offset + chunk.byteLength - 1;
     const isFinal = offset + chunk.byteLength >= totalSize;
 
-    const uploadRes = await fetch(uploadUri, {
-      method: 'PUT',
-      redirect: 'error',
-      headers: {
-        'Content-Type': contentType,
-        'Content-Length': String(chunk.byteLength),
-        'Content-Range': `bytes ${offset}-${end}/${totalSize}`,
+    const uploadRes = await fetchRejectRedirects(
+      uploadUri,
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': contentType,
+          'Content-Length': String(chunk.byteLength),
+          'Content-Range': `bytes ${offset}-${end}/${totalSize}`,
+        },
+        body: chunk as BodyInit,
       },
-      body: chunk as BodyInit,
-    });
+      isFinal ? undefined : { allowedStatuses: [308] },
+    );
 
-    if (!isFinal && uploadRes.status === 308) continue;
+    if (!isFinal && uploadRes.status === 308) {
+      await uploadRes.body?.cancel().catch(() => undefined);
+      continue;
+    }
     if (!uploadRes.ok) {
       const text = await uploadRes.text();
       throw createYouTubeUploadHttpError(
@@ -175,14 +183,12 @@ async function uploadExternalStream(
   if (source.byteSize !== null) {
     putHeaders['Content-Length'] = String(source.byteSize);
   }
-  const putInit: RequestInit & { duplex?: 'half' } = {
+  const uploadRes = await fetchRejectRedirects(uploadUri, {
     method: 'PUT',
-    redirect: 'error',
     headers: putHeaders,
     body: source.body,
     duplex: 'half',
-  };
-  const uploadRes = await fetch(uploadUri, putInit);
+  });
   if (!uploadRes.ok) {
     const text = await uploadRes.text();
     throw createYouTubeUploadHttpError(
@@ -217,9 +223,8 @@ export async function performResumableYouTubeUpload(
     ...(source.byteSize !== null ? { 'X-Upload-Content-Length': String(source.byteSize) } : {}),
   };
 
-  const initRes = await fetch(egress.uploadInitUrl, {
+  const initRes = await fetchRejectRedirects(egress.uploadInitUrl, {
     method: 'POST',
-    redirect: 'error',
     headers: initHeaders,
     body: JSON.stringify(metadata),
   });
@@ -245,5 +250,15 @@ export async function performResumableYouTubeUpload(
     source.kind === 'r2'
       ? await uploadR2ResumableChunks(validatedUploadUri, source.mediaArgs, source.byteSize, source.contentType)
       : await uploadExternalStream(validatedUploadUri, source);
+
+  const requestedPrivacy = metadata.status.privacyStatus;
+  const returnedPrivacy = result.status?.privacyStatus;
+  if (returnedPrivacy && requestedPrivacy && returnedPrivacy !== requestedPrivacy) {
+    logger.warn('YouTube upload privacyStatus downgraded by YouTube API (check GCP OAuth audit status)', {
+      videoId: result.id,
+      requestedPrivacy,
+      returnedPrivacy,
+    });
+  }
   return result.id;
 }

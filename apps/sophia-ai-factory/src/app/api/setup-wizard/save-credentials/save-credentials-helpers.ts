@@ -10,8 +10,11 @@ import { getD1 } from '@/seed/db/client'
 import { enqueueWelcomeEmail } from '@/tree/email/outbox'
 import type { ProviderType } from '@/tree/credentials/user-credentials-repo'
 import { sanitizeCredential } from '@/tree/byok/key-format-validators'
+import { getDefaultPublicOrigin } from '@/seed/domain'
 
-const SOPHIA_HEYGEN_WEBHOOK_URL = 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/webhooks/heygen'
+export function getSophiaHeyGenWebhookUrl(): string {
+  return `${getDefaultPublicOrigin()}/api/webhooks/heygen`
+}
 
 export const saveCredentialsSchema = z.object({
   heygen_api_key: z.preprocess((val) => typeof val === 'string' ? sanitizeCredential(val) : val, z.string().optional()),
@@ -39,7 +42,7 @@ export async function handleHeyGenWebhookAutoRegister(
   credErrors: string[],
 ): Promise<boolean> {
   if (!heygenApiKey || credErrors.some((e) => e.startsWith('heygen:'))) return false
-  const regResult = await registerHeyGenWebhook(heygenApiKey, SOPHIA_HEYGEN_WEBHOOK_URL)
+  const regResult = await registerHeyGenWebhook(heygenApiKey, getSophiaHeyGenWebhookUrl())
   if (!regResult.success) {
     credErrors.push(`webhook: ${regResult.error ?? 'HeyGen webhook registration failed'}`)
     logger.warn('[SaveCredentials] HeyGen auto-register failed (non-fatal)', {

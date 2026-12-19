@@ -7,9 +7,7 @@ import { NextResponse } from 'next/server';
 import { getEffectiveAllowedHosts } from '@/seed/domain';
 
 function resolveAllowedCorsOrigins(): Set<string> {
-  const origins = new Set<string>([
-    'https://sophia-ai-factory.pages.dev',
-  ]);
+  const origins = new Set<string>();
   for (const host of getEffectiveAllowedHosts()) {
     if (host === 'localhost' || host === '127.0.0.1') {
       if (process.env.NODE_ENV !== 'production') {

@@ -4,20 +4,44 @@
  */
 
 import { logger } from '@/seed/utils/logger-utility';
+import { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
 
 const TIKTOK_AUTH_URL = 'https://www.tiktok.com/v2/auth/authorize/';
 const TIKTOK_TOKEN_URL = 'https://open.tiktokapis.com/v2/oauth/token/';
+
+export const TIKTOK_DEFAULT_SCOPES = ['user.info.basic', 'video.upload', 'video.publish'] as const;
+export const TIKTOK_INBOX_UPLOAD_SCOPES = ['user.info.basic', 'video.upload'] as const;
 
 export interface TikTokTokenResponse {
   access_token: string;
   refresh_token: string;
   expires_in: number;
   open_id: string;
+  scope?: string;
 }
 
 export interface TikTokRefreshResponse {
   access_token: string;
   expires_in: number;
+}
+
+/** Parse TikTok comma- or space-delimited OAuth scope string into normalized scope names. */
+export function parseTikTokScopes(scopeStr?: string): string[] {
+  if (!scopeStr) return [];
+  return scopeStr
+    .split(/[,\s]+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+}
+
+/** Check whether a TikTok scope string or list includes a specific scope. */
+export function hasTikTokScope(
+  scopes: string | readonly string[] | undefined,
+  scope: string,
+): boolean {
+  if (!scopes) return false;
+  const list = typeof scopes === 'string' ? parseTikTokScopes(scopes) : scopes;
+  return list.includes(scope);
 }
 
 function getClientKey(): string {
@@ -39,12 +63,17 @@ function getRedirectUri(): string {
 }
 
 /** Build the TikTok OAuth2 authorization URL */
-export function getAuthorizationUrl(state: string, codeChallenge?: string): string {
+export function getAuthorizationUrl(
+  state: string,
+  codeChallenge?: string,
+  scopes: readonly string[] = TIKTOK_DEFAULT_SCOPES,
+): string {
+  const scopeList = scopes.length > 0 ? scopes : TIKTOK_DEFAULT_SCOPES;
   const params = new URLSearchParams({
     client_key: getClientKey(),
     redirect_uri: getRedirectUri(),
     response_type: 'code',
-    scope: 'user.info.basic,video.publish',
+    scope: scopeList.join(','),
     state,
   });
   if (codeChallenge) {
@@ -100,7 +129,7 @@ export async function exchangeCodeForTokens(
     body.set('code_verifier', codeVerifier);
   }
 
-  const response = await fetch(TIKTOK_TOKEN_URL, {
+  const response = await fetchRejectRedirects(TIKTOK_TOKEN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: body.toString(),
@@ -126,6 +155,7 @@ export async function exchangeCodeForTokens(
           refresh_token: data.refresh_token ?? '',
           expires_in: data.expires_in ?? 0,
           open_id: data.open_id ?? '',
+          ...(data.scope ? { scope: data.scope } : {}),
         }
       : undefined);
 
@@ -142,7 +172,7 @@ export async function refreshAccessToken(refreshToken: string): Promise<TikTokRe
     refresh_token: refreshToken,
   });
 
-  const response = await fetch(TIKTOK_TOKEN_URL, {
+  const response = await fetchRejectRedirects(TIKTOK_TOKEN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: body.toString(),

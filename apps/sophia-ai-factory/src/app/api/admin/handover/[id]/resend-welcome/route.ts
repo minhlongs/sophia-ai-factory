@@ -16,6 +16,7 @@ import { generateHandoverDoc } from '@/tree/handover/handover-doc-generator';
 import type { CustomerHandoverRow, AgencyType } from '@/tree/handover/handover-types';
 import type { Tier } from '@/seed/types';
 import { guardHandoverCommercialFeature } from '../../handover-edition-guard';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest, { params }: RouteParams): Promi
 
   // Regenerate magic link
   const token = await createMagicLinkToken(id);
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+  const baseUrl = getDefaultPublicOrigin();
   const magicLinkUrl = `${baseUrl}/vi/welcome/${token}`;
 
   const installedSops: string[] = handover.starter_sops

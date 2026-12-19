@@ -150,12 +150,18 @@ describe('Better Auth Server Configuration & Hardening', () => {
       expect(wranglerPath).toBeDefined();
 
       const content = fs.readFileSync(wranglerPath!, 'utf-8');
+      expect(content).toMatch(/workers_dev\s*=\s*true/);
+      expect(content).toMatch(/routes\s*=\s*\[\{\s*pattern\s*=\s*"aff\.mekongmind\.com",\s*custom_domain\s*=\s*true\s*\}\]/);
+
       const varsSectionIndex = content.indexOf('[vars]');
       expect(varsSectionIndex).toBeGreaterThan(-1);
 
       const varsBlock = content.slice(varsSectionIndex);
-      expect(varsBlock).toMatch(/BETTER_AUTH_URL\s*=\s*"https:\/\/sophia-ai-factory\.minhlong-rice\.workers\.dev"/);
-      expect(varsBlock).toMatch(/APP_URL\s*=\s*"https:\/\/sophia-ai-factory\.minhlong-rice\.workers\.dev"/);
+      expect(varsBlock).toMatch(/HOSTNAME\s*=\s*"aff\.mekongmind\.com"/);
+      expect(varsBlock).toMatch(/WORKER_TECHNICAL_URL\s*=\s*"https:\/\/sophia-ai-factory\.minhlong-rice\.workers\.dev"/);
+      expect(varsBlock).toMatch(/BETTER_AUTH_URL\s*=\s*"https:\/\/aff\.mekongmind\.com"/);
+      expect(varsBlock).toMatch(/APP_URL\s*=\s*"https:\/\/aff\.mekongmind\.com"/);
+      expect(varsBlock).toMatch(/ALLOWED_HOSTS\s*=\s*"[^"]*aff\.mekongmind\.com[^"]*"/);
       expect(varsBlock).toMatch(/ALLOWED_HOSTS\s*=\s*"[^"]*sophia-ai-factory\.minhlong-rice\.workers\.dev[^"]*"/);
     });
   });

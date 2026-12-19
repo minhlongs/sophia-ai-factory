@@ -37,9 +37,9 @@ const baseCampaign: Campaign = {
   channels: ['youtube', 'tiktok'],
   thumbnail: 'https://cdn.example.com/thumb.jpg',
   metrics: {
-    views: '42.5K',
+    clicks: '42.5K',
     revenue: '$1,250',
-    ctr: '4.8%',
+    cvr: '4.8%',
   },
   progress: 80,
   progressLabel: '8/10 videos',
@@ -96,5 +96,30 @@ describe('CampaignCard', () => {
 
     expect(screen.getByText('Completed Promo')).toBeTruthy();
     expect(screen.getByText('campaigns.status.done')).toBeTruthy();
+  });
+
+  it('renders WarRoomVerdictBadge with INSUFFICIENT_DATA when conversions are unobserved', () => {
+    const { rerender } = render(<CampaignCard campaign={baseCampaign} t={t} locale="vi" />);
+    expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.getByText('Chưa đủ dữ liệu')).toBeTruthy();
+
+    rerender(<CampaignCard campaign={baseCampaign} t={t} locale="en" />);
+    expect(screen.getByText('Insufficient data')).toBeTruthy();
+  });
+
+  it('renders INSUFFICIENT_DATA WarRoomVerdictBadge without fake break-even views for draft with no revenue', () => {
+    const draftCampaign: Campaign = {
+      ...baseCampaign,
+      id: 'camp-draft',
+      title: 'Empty Draft',
+      status: 'draft',
+      channel: 'Motivational',
+      channels: [],
+      metrics: { clicks: '-', revenue: '-', cvr: '-' },
+    };
+
+    render(<CampaignCard campaign={draftCampaign} t={t} locale="en" />);
+    expect(screen.getByText('Insufficient data')).toBeTruthy();
+    expect(screen.getByText('Not enough data to estimate break-even views')).toBeTruthy();
   });
 });

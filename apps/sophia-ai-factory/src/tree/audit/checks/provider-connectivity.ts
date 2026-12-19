@@ -24,7 +24,7 @@ async function checkHeyGen(apiKey?: string): Promise<ProviderResult> {
   try {
     const controller = new AbortController()
     setTimeout(() => controller.abort(), 8000)
-    const res = await fetch('https://api.heygen.com/v2/voices?limit=1', {
+    const res = await fetch('https://api.heygen.com/v3/voices?limit=1', {
       headers: { 'X-Api-Key': apiKey },
       signal: controller.signal,
     })

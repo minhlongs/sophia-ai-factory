@@ -18,10 +18,31 @@ export const INSERT_SNAPSHOT_SQL = `INSERT INTO ${ANALYTICS_TABLE} (
   bandit_status, recorded_at, created_at
 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
-export const AGGREGATE_METRICS_SQL = `SELECT COUNT(DISTINCT job_id) as job_count, SUM(views) as total_views,
-        SUM(revenue_usd) as total_revenue, SUM(cost_usd) as total_cost,
-        AVG(hook_score) as avg_hook, AVG(retention_score) as avg_retention
- FROM ${ANALYTICS_TABLE} WHERE user_id = ?`;
+export const AGGREGATE_METRICS_SQL = `WITH latest_snapshots AS (
+  SELECT
+    job_id,
+    platform,
+    views,
+    revenue_usd,
+    cost_usd,
+    hook_score,
+    retention_score,
+    ROW_NUMBER() OVER (
+      PARTITION BY job_id, platform
+      ORDER BY recorded_at DESC, created_at DESC, id DESC
+    ) AS rn
+  FROM ${ANALYTICS_TABLE}
+  WHERE user_id = ?
+)
+SELECT
+  COUNT(DISTINCT job_id) AS job_count,
+  COALESCE(SUM(views), 0) AS total_views,
+  COALESCE(SUM(revenue_usd), 0) AS total_revenue,
+  COALESCE(SUM(cost_usd), 0) AS total_cost,
+  COALESCE(AVG(hook_score), 0) AS avg_hook,
+  COALESCE(AVG(retention_score), 0) AS avg_retention
+FROM latest_snapshots
+WHERE rn = 1`;
 
 export interface AggregateQueryRow {
   job_count: number;

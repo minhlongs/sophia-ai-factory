@@ -13,6 +13,7 @@
 import { verifyHmacSha256Hex, verifyHmacSha256Base64 } from '@/land/postback/hmac-verifier';
 import { parseSaasCryptoPostback } from './saas-crypto-postback-parser';
 import type { PostbackProcessingOutcome, SaasCryptoNetwork } from './saas-crypto-postback-types';
+import { parseCompositeSubId } from '@/seed/affiliate/composite-sub-id';
 import { logger } from '@/seed/utils/logger-utility';
 import { ADJUSTMENT_MARKER } from '@/land/affiliates/reconciliation/workspace-domain-b-reconciliation';
 
@@ -44,19 +45,27 @@ async function digestHex(raw: string): Promise<string> {
     .join('');
 }
 
-async function verifyPostbackSignature(
+export async function verifyPostbackSignature(
   network: SaasCryptoNetwork,
   secret: string,
   rawBody: string,
   signature: string,
 ): Promise<boolean> {
-  if (network === 'partnerstack' || network === 'rewardful') {
+  const cleanedSig = signature.replace(/^sha256=/i, '').trim();
+  if (!cleanedSig) return false;
+  if (
+    network === 'partnerstack' ||
+    network === 'rewardful' ||
+    network === 'dub' ||
+    network === 'firstpromoter' ||
+    network === 'tolt'
+  ) {
     return (
-      (await verifyHmacSha256Base64(secret, rawBody, signature)) ||
-      (await verifyHmacSha256Hex(secret, rawBody, signature))
+      (await verifyHmacSha256Base64(secret, rawBody, cleanedSig)) ||
+      (await verifyHmacSha256Hex(secret, rawBody, cleanedSig))
     );
   }
-  return verifyHmacSha256Hex(secret, rawBody, signature);
+  return verifyHmacSha256Hex(secret, rawBody, cleanedSig);
 }
 
 interface PersistPostbackInput {
@@ -70,6 +79,30 @@ interface PersistPostbackInput {
   effectiveCommissionCents: number;
   scopedEventId: string;
   isReversal: boolean;
+}
+
+async function resolveSourceCampaignIdFromClick(
+  db: D1Database,
+  tenantId: string,
+  rawSubId: string | null,
+): Promise<string | null> {
+  const { clickId } = parseCompositeSubId(rawSubId);
+  if (!clickId) return null;
+  try {
+    const row = await db
+      .prepare(
+        `SELECT tc.source_campaign_id
+         FROM tracking_clicks tc
+         JOIN tracking_links tl ON tl.id = tc.link_id
+         WHERE tc.id = ? AND tl.tenant_id = ?
+         LIMIT 1`,
+      )
+      .bind(clickId, tenantId)
+      .first<{ source_campaign_id: string | null }>();
+    return row?.source_campaign_id ?? null;
+  } catch {
+    return null;
+  }
 }
 
 async function persistPostbackToD1(input: PersistPostbackInput): Promise<PostbackProcessingOutcome> {
@@ -98,7 +131,10 @@ async function persistPostbackToD1(input: PersistPostbackInput): Promise<Postbac
   const ledgerTxId = partial
     ? `${normalized.externalTxnId}${ADJUSTMENT_MARKER}${digest}`
     : normalized.externalTxnId;
+  const sourceCampaignId = await resolveSourceCampaignIdFromClick(db, tenantId, normalized.subId);
+  const effectiveCampaignId = sourceCampaignId ?? normalized.campaignId;
 
+  const ledgerRowId = crypto.randomUUID();
   const ledgerRes = await db
     .prepare(
       `INSERT INTO workspace_external_commissions
@@ -109,9 +145,9 @@ async function persistPostbackToD1(input: PersistPostbackInput): Promise<Postbac
        ON CONFLICT(tenant_id, network, external_tx_id, status) DO NOTHING`,
     )
     .bind(
-      crypto.randomUUID(),
+      ledgerRowId,
       tenantId,
-      normalized.campaignId,
+      effectiveCampaignId,
       normalized.network,
       resolvedNiche,
       ledgerTxId,
@@ -151,6 +187,7 @@ async function persistPostbackToD1(input: PersistPostbackInput): Promise<Postbac
   return {
     success: true,
     eventId: normalized.eventId,
+    ledgerRowId: isDuplicate ? undefined : ledgerRowId,
     network,
     commissionCents: effectiveCommissionCents,
     platformFeeCents: 0,

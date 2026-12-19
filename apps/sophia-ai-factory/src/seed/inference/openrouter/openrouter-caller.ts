@@ -4,6 +4,7 @@ import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind'
 import { sleep } from './circuit-guard'
 import { callAnthropicFallback } from './anthropic-fallback'
 import type { ResilientOpenRouterOptions } from './types'
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
 export const DEFAULT_MODEL = 'openai/gpt-4o-mini'
@@ -133,7 +134,7 @@ export async function callOpenRouter(
 
   const maxTokens = options?.maxTokens ?? 4096
   const timeoutMs = options?.timeoutMs ?? 120_000
-  const referer = options?.referer ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev'
+  const referer = options?.referer ?? getDefaultPublicOrigin()
   let lastError: Error | null = null
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {

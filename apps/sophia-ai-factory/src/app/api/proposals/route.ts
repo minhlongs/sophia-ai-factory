@@ -9,6 +9,7 @@ import { getProposalCost } from '@/land/billing/proposal-mcu-cost-config';
 import { logger } from '@/seed/utils/logger-utility';
 import { toError } from '@/seed/utils/to-error';
 import { verifyCsrfToken } from '@/seed/security/csrf';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,7 +63,7 @@ export async function POST(request: NextRequest) {
           code: 'INSUFFICIENT_BALANCE',
           required: cost,
           available: balance.credits_remaining,
-          upgrade_url: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/dashboard/credits',
+          upgrade_url: `${getDefaultPublicOrigin()}/dashboard/credits`,
         },
         { status: 402 },
       );

@@ -12,6 +12,7 @@ interface PayoutDialogProps {
   statusMsg: StatusMessage | null;
   isPending: boolean;
   onSubmit: (e: React.FormEvent) => void;
+  vnQrEnabled?: boolean;
 }
 
 export function PayoutDialog({
@@ -23,6 +24,7 @@ export function PayoutDialog({
   statusMsg,
   isPending,
   onSubmit,
+  vnQrEnabled = false,
 }: PayoutDialogProps) {
   if (!showModal) return null;
 
@@ -31,7 +33,9 @@ export function PayoutDialog({
       <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#181924] p-6 shadow-2xl">
         <h4 className="text-base font-bold text-foreground">Creator Royalty Payout</h4>
         <p className="mt-1 text-xs text-muted-foreground">
-          Withdraw accrued royalties via USDT or VietQR banking (Min $50.00).
+          {vnQrEnabled
+            ? 'Withdraw accrued royalties via USDT or VietQR banking (Min $50.00).'
+            : 'Withdraw accrued royalties via USDT (NOWPayments) (Min $50.00).'}
         </p>
 
         {statusMsg && (
@@ -69,7 +73,7 @@ export function PayoutDialog({
 
           <div>
             <label className="block text-xs font-medium text-foreground mb-1">Payout Rail</label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className={vnQrEnabled ? "grid grid-cols-2 gap-2" : "grid grid-cols-1 gap-2"}>
               <button
                 type="button"
                 onClick={() => setFormData((prev) => ({ ...prev, rail: 'USDT' }))}
@@ -81,17 +85,19 @@ export function PayoutDialog({
               >
                 USDT (TRC20 / ERC20)
               </button>
-              <button
-                type="button"
-                onClick={() => setFormData((prev) => ({ ...prev, rail: 'VIETQR' }))}
-                className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
-                  formData.rail === 'VIETQR'
-                    ? 'border-primary bg-primary/20 text-primary'
-                    : 'border-white/10 bg-black/20 text-muted-foreground'
-                }`}
-              >
-                VietQR (NAPAS 24/7)
-              </button>
+              {vnQrEnabled && (
+                <button
+                  type="button"
+                  onClick={() => setFormData((prev) => ({ ...prev, rail: 'VIETQR' }))}
+                  className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
+                    formData.rail === 'VIETQR'
+                      ? 'border-primary bg-primary/20 text-primary'
+                      : 'border-white/10 bg-black/20 text-muted-foreground'
+                  }`}
+                >
+                  VietQR (NAPAS 24/7)
+                </button>
+              )}
             </div>
           </div>
 

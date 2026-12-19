@@ -30,6 +30,15 @@ const AutonomousVideoSchema = z.object({
   productDescription: z.string().min(5).max(4000),
   targetDurationSeconds: z.number().min(5).max(60).optional().default(15.0),
   affiliateBaseUrl: HttpsUrlSchema,
+  affiliateCode: z
+    .string()
+    .trim()
+    .min(1)
+    .max(128)
+    .refine(
+      (code) => code.toLowerCase() !== 'sophia_partner',
+      'Creator-owned BYOK affiliateCode is required',
+    ),
   asyncExecution: z.boolean().optional().default(false),
 });
 
@@ -64,6 +73,7 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
     productDescription,
     targetDurationSeconds,
     affiliateBaseUrl,
+    affiliateCode,
     asyncExecution,
   } = parsed.data;
 
@@ -95,6 +105,7 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
           productDescription,
           targetDurationSeconds,
           affiliateBaseUrl,
+          affiliateCode,
         },
       });
 
@@ -117,6 +128,7 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
       productDescription,
       targetDurationSeconds,
       affiliateBaseUrl,
+      affiliateCode,
     });
 
     return NextResponse.json(

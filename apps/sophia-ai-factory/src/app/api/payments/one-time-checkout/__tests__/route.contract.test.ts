@@ -3,38 +3,96 @@
  * Schema imported from route — skuId enum reflects live ONE_TIME_SKUS catalog.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { z } from 'zod';
 import { NextRequest } from 'next/server';
+
+const mocks = vi.hoisted(() => ({
+  getCurrentUserFromHeaders: vi.fn(),
+  createOneTimeCheckout: vi.fn(),
+  createOneTimeInvoiceUrl: vi.fn(),
+  maybeSingle: vi.fn(),
+}));
+
+vi.mock('@/forest/middleware/rate-limit-wrapper', () => ({
+  withRateLimit: (handler: (request: NextRequest) => Promise<Response>) => handler,
+}));
+vi.mock('@/seed/auth/better-auth-session', () => ({
+  getCurrentUserFromHeaders: mocks.getCurrentUserFromHeaders,
+}));
+vi.mock('@/tree/clients/nowpayments-client', () => ({
+  createOneTimeCheckout: mocks.createOneTimeCheckout,
+  createOneTimeInvoiceUrl: mocks.createOneTimeInvoiceUrl,
+}));
+vi.mock('@/seed/db/client', () => ({
+  createServerClient: () => ({
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          eq: () => ({
+            eq: () => ({
+              gte: () => ({
+                order: () => ({
+                  limit: () => ({
+                    maybeSingle: mocks.maybeSingle,
+                  }),
+                }),
+              }),
+            }),
+          }),
+        }),
+      }),
+    }),
+  }),
+}));
+
 import { oneTimeCheckoutSchema, POST } from '../route';
 
 type CheckoutInput = z.infer<typeof oneTimeCheckoutSchema>;
 
-vi.mock('@/forest/middleware/rate-limit-wrapper', () => ({ withRateLimit: (handler: (request: Request) => Promise<Response>) => handler }));
+const CSRF = 'test-csrf-token-one-time';
+const csrfHeaders = { 'x-csrf-token': CSRF, cookie: `csrf-token=${CSRF}` };
 
 describe('contract: api/payments/one-time-checkout', () => {
-  it.each([{ skuId: 'BASIC_PILOT_14D' }, { skuCode: 'BASIC_PILOT_14D' }, { period: 'pilot_14d' }])('rejects pilot before invoice creation: %j', async body => {
-    const response = await POST(new NextRequest('https://example.test/api/payments/one-time-checkout', { method: 'POST', body: JSON.stringify(body) }));
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ code: 'PILOT_OFFLINE_REQUIRED', paymentMethod: 'offline_bank_transfer' });
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.getCurrentUserFromHeaders.mockResolvedValue(null);
+    mocks.maybeSingle.mockResolvedValue({ data: null });
+    mocks.createOneTimeCheckout.mockResolvedValue({
+      invoiceUrl: 'https://nowpayments.io/payment?iid=test',
+    });
   });
+
+  it('returns 503 ONE_TIME_CHECKOUT_DISABLED while one-time checkout is temporarily paused', async () => {
+    const response = await POST(
+      new NextRequest('https://example.test/api/payments/one-time-checkout', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...csrfHeaders },
+        body: JSON.stringify({ skuId: 'STARTER_BUNDLE' }),
+      }),
+    );
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: 'ONE_TIME_CHECKOUT_DISABLED' });
+    expect(mocks.createOneTimeCheckout).not.toHaveBeenCalled();
+  });
+
   describe('oneTimeCheckoutSchema', () => {
     const validMinimal: CheckoutInput = { skuId: 'STARTER_BUNDLE' };
 
     it('parses minimal valid body with only skuId', () => {
       const result = oneTimeCheckoutSchema.parse(validMinimal);
       expect(result.skuId).toBe('STARTER_BUNDLE');
-      expect(result.userId).toBeUndefined();
+      expect(result.customerEmail).toBeUndefined();
     });
 
-    it('parses full body with userId and customerEmail', () => {
+    it('parses customerEmail and strips caller-supplied userId', () => {
       const result = oneTimeCheckoutSchema.parse({
         skuId: 'STARTER_BUNDLE',
         userId: 'user_abc',
         customerEmail: 'buyer@example.com',
       });
-      expect(result.userId).toBe('user_abc');
       expect(result.customerEmail).toBe('buyer@example.com');
+      expect('userId' in result).toBe(false);
     });
 
     it('rejects unknown skuId — issues[0].path = ["skuId"]', () => {

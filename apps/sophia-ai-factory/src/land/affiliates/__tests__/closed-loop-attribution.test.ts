@@ -17,6 +17,7 @@ import {
 } from '../closed-loop-attribution-engine';
 import * as dbClient from '@/seed/db/client';
 import { inngest } from '@/seed/inngest/client';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 vi.mock('@/seed/db/client');
 vi.mock('@/seed/inngest/client', () => ({
@@ -28,10 +29,10 @@ vi.mock('@/seed/inngest/client', () => ({
 describe('Commerce Video Attribution Injector', () => {
   it('builds referral URLs with clean query parameters', () => {
     const urlWithoutSub = buildAttributedReferralUrl('VIP_ALEX');
-    expect(urlWithoutSub).toBe('https://sophia-ai-factory.agencyos-openclaw.workers.dev/r/VIP_ALEX');
+    expect(urlWithoutSub).toBe(`${getDefaultPublicOrigin()}/r/VIP_ALEX`);
 
     const urlWithSub = buildAttributedReferralUrl('VIP_ALEX', 'tiktok_bio');
-    expect(urlWithSub).toBe('https://sophia-ai-factory.agencyos-openclaw.workers.dev/r/VIP_ALEX?sub_id=tiktok_bio');
+    expect(urlWithSub).toBe(`${getDefaultPublicOrigin()}/r/VIP_ALEX?sub_id=tiktok_bio`);
   });
 
   it('generates structured multi-platform metadata', () => {
@@ -119,6 +120,34 @@ describe('Atomic Commission Recorder & Closed-Loop Engine', () => {
       expect(dbClient.getD1).not.toHaveBeenCalled();
     },
   );
+
+  it('rejects self-referral commissions when partner user_id matches customerUserId', async () => {
+    const mockDb = {
+      prepare: vi.fn().mockReturnThis(),
+      bind: vi.fn().mockReturnThis(),
+      first: vi.fn().mockResolvedValue({
+        id: 'partner_self',
+        user_id: 'user_same_123',
+        commission_rate_pct: 20.0,
+        status: 'active',
+      }),
+      run: vi.fn().mockResolvedValue({ meta: { changes: 1 } }),
+    };
+    vi.mocked(dbClient.getD1).mockResolvedValue(mockDb as unknown as D1Database);
+
+    const res = await recordAtomicCommission({
+      paymentProvider: 'nowpayments',
+      paymentId: 'pay_self_ref_1',
+      customerUserId: 'user_same_123',
+      grossAmountCents: 10000,
+      partnerCode: 'SELF_PARTNER',
+      tenantId: 'org_test_1',
+    });
+
+    expect(res.success).toBe(false);
+    expect(res.error).toBe('Self-referral disallowed');
+    expect(mockDb.run).not.toHaveBeenCalled();
+  });
 
   it('processes closed-loop conversions and dispatches Inngest event', async () => {
     const mockDb = {

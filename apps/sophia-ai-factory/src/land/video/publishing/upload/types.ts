@@ -18,10 +18,17 @@ export interface UploadToProviderArgs {
   provenance?: ProvenanceInput;
 }
 
+export interface ProviderUploadContext {
+  publishMode?: 'direct' | 'inbox_draft';
+  effectivePrivacyLevel?: 'PUBLIC_TO_EVERYONE' | 'MUTUAL_FOLLOW_FRIENDS' | 'SELF_ONLY' | 'INBOX_DRAFT';
+  downgradeWarning?: string;
+}
+
 export interface PollStatusArgs {
   step: Step;
   tenantId: string;
   provider: string;
   channelId?: string;
   externalPostId: string;
+  uploadMeta?: ProviderUploadContext;
 }

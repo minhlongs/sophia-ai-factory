@@ -45,6 +45,7 @@ export function isPublicApiRoute(pathname: string): boolean {
 
     // Explicit webhook routes (authenticated via signature, not session)
     '/api/webhooks/telegram',
+    '/api/webhooks/heygen',
     '/api/webhooks/nowpayments',
     '/api/webhooks/clickbank',
     '/api/webhooks/shopify',
@@ -94,6 +95,7 @@ export function isPublicApiRoute(pathname: string): boolean {
     // Internal scheduler (authenticated via CRON_SECRET / INTERNAL_CRON_SECRET, not session)
     '/api/cron/email-drip',
     '/api/cron/d1-backup',
+    '/api/cron/daily-war-room-scaler',
     '/api/cron/clearance-promote',
     '/api/cron/distribution-pipeline-scan',
     '/api/cron/fulfillment-reconcile',
@@ -103,6 +105,11 @@ export function isPublicApiRoute(pathname: string): boolean {
 
     // Instagram Reels R2 media pull (authenticated via short-lived HMAC-signed query token, not session)
     '/api/publishing/media',
+    // External render provider (HeyGen/fal.ai) R2 asset pull (short-lived HMAC-signed query token, not session)
+    '/api/media/render-asset',
+
+    // Revocable VN geo-bypass pass redemption (HMAC-SHA256 verified in handler, no session)
+    '/api/geo-bypass/redeem',
 
     // Inngest SSE webhook
     '/api/inngest',
@@ -129,6 +136,8 @@ export function isPublicApiRoute(pathname: string): boolean {
   if (pathname.startsWith('/api/sign-')) return true;
   // Public affiliate short-link redirect (/api/r/[code]) — validates base32 code & rate-limits per IP.
   if (/^\/api\/r\/[a-z2-7]{8,13}$/i.test(pathname)) return true;
+  // Public cookieless affiliate tracking redirect (/api/track/[id]) — exact 8-char Base62 ID only.
+  if (/^\/api\/track\/[A-Za-z0-9]{8}$/.test(pathname)) return true;
   // Better Auth owns its own auth for ALL /api/auth/* paths (catch-all route).
   if (pathname.startsWith('/api/auth/')) return true;
   if (pathname.startsWith('/api/webhooks/')) return false; // default deny

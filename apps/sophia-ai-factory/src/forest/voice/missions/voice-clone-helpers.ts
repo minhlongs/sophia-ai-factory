@@ -11,6 +11,7 @@ import {
   DEFAULT_MAX_FILE_BYTES,
   fetchSafeBoundedBlob,
 } from '@/seed/security/safe-bounded-fetch'
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export const ELEVENLABS_VOICES_ADD_URL = 'https://api.elevenlabs.io/v1/voices/add'
 export const MAX_VOICE_CLONE_SAMPLES = 25
@@ -54,7 +55,7 @@ export function stubResponse(name: string, description: string, reason: string):
       voice_id: 'stub-voice-preview-001',
       name,
       description,
-      preview_url: 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/media/stub-voice-preview.mp3',
+      preview_url: `${getDefaultPublicOrigin()}/api/media/stub-voice-preview.mp3`,
       status: 'processing',
       is_stub: true,
       stub_reason: reason,

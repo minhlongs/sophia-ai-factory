@@ -13,64 +13,68 @@ export interface PromoReservationResult {
   promoTrialDays: number;
   calc: DiscountCalcResult;
   validation?: Awaited<ReturnType<typeof validatePromoCode>> | null;
+  redemptionId?: string;
 }
 
 export async function processPromoReservation(params: {
   promoCode?: string;
   userId: string;
   tier: Tier;
+  period?: string;
 }): Promise<PromoReservationResult> {
-  const { promoCode, userId, tier } = params;
+  const { promoCode, userId, tier, period } = params;
   let promoDiscountCents = 0;
   let promoTrialDays = 0;
+  let redemptionId: string | undefined;
   let validation: Awaited<ReturnType<typeof validatePromoCode>> | null = null;
   let calc: DiscountCalcResult = { isFreeOrder: false, discountCents: 0, trialDays: 0, finalAmountCents: 0 };
 
   if (promoCode) {
-    try {
-      validation = await validatePromoCode(promoCode, { userId, tier });
-      if (validation.valid) {
-        const tierConfig = UNIFIED_TIERS[tier];
-        const baseCents = tierConfig ? tierConfig.price * 100 : 0;
-        calc = calculateDiscount({
-          discountType: validation.discountType,
-          discountValue: validation.discountValue,
-          originalAmountCents: baseCents,
-        });
-        promoDiscountCents = calc.discountCents;
-        promoTrialDays = calc.trialDays;
+    validation = await validatePromoCode(promoCode, { userId, tier });
+    if (validation.valid) {
+      const tierConfig = UNIFIED_TIERS[tier];
+      const basePriceUsd =
+        tierConfig && period === 'yearly' && tierConfig.yearlyPrice > 0
+          ? tierConfig.yearlyPrice
+          : tierConfig?.price ?? 0;
+      const baseCents = basePriceUsd * 100;
+      calc = calculateDiscount({
+        discountType: validation.discountType,
+        discountValue: validation.discountValue,
+        originalAmountCents: baseCents,
+      });
+      promoDiscountCents = calc.discountCents;
+      promoTrialDays = calc.trialDays;
 
-        await recordRedemption({
-          promoCodeId: validation.codeId,
-          promoCode,
-          userId,
-          appliedToTier: tier,
-          discountAppliedCents: promoDiscountCents,
-          trialDaysGranted: promoTrialDays,
-          status: 'reserved',
-        });
-
-        logger.info('[Checkout] Promo reserved', {
-          promoCode,
-          userId,
-          tier,
-          discountCents: promoDiscountCents,
-          trialDays: promoTrialDays,
-          discountType: validation.discountType,
-        });
-      } else {
-        logger.warn('[Checkout] Invalid promo code ignored', {
-          promoCode,
-          reason: validation.reason,
-        });
-      }
-    } catch (promoErr) {
-      logger.warn('[Checkout] Promo reservation failed (non-fatal)', {
+      const redemption = await recordRedemption({
+        promoCodeId: validation.codeId,
         promoCode,
-        error: promoErr instanceof Error ? promoErr.message : String(promoErr),
+        userId,
+        appliedToTier: tier,
+        discountAppliedCents: promoDiscountCents,
+        trialDaysGranted: promoTrialDays,
+        status: 'reserved',
+      });
+      if (!redemption?.id) {
+        throw new Error('Promo reservation failed: redemption record could not be created');
+      }
+      redemptionId = redemption.id;
+
+      logger.info('[Checkout] Promo reserved', {
+        promoCode,
+        userId,
+        tier,
+        discountCents: promoDiscountCents,
+        trialDays: promoTrialDays,
+        discountType: validation.discountType,
+      });
+    } else {
+      logger.warn('[Checkout] Invalid promo code ignored', {
+        promoCode,
+        reason: validation.reason,
       });
     }
   }
 
-  return { promoDiscountCents, promoTrialDays, calc, validation };
+  return { promoDiscountCents, promoTrialDays, calc, validation, redemptionId };
 }

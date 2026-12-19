@@ -4,6 +4,7 @@ import type {
   CommissionCalculationResult,
   ShareLinkOptions,
 } from './types';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 /**
  * Generate a clean, unique partner referral code.
@@ -27,7 +28,7 @@ export function generatePartnerCode(seed?: string): string {
  * Generate a personalized share link with tracking parameters.
  */
 export function generateShareLink(code: string, options: ShareLinkOptions = {}): string {
-  const base = (options.baseUrl || process.env.NEXT_PUBLIC_APP_URL || 'https://sophia-ai-factory.agencyos-openclaw.workers.dev').replace(/\/$/, '');
+  const base = (options.baseUrl || getDefaultPublicOrigin()).replace(/\/$/, '');
   const url = new URL(base);
   url.searchParams.set('ref', code);
 

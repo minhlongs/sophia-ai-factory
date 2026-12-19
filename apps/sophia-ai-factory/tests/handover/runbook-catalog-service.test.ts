@@ -114,15 +114,15 @@ describe('Runbook Catalog Service & Offline Documentation Package', () => {
     it('exports English markdown content for a valid runbook', () => {
       const md = exportRunbookMarkdown('quickstart', 'en');
       expect(md).not.toBeNull();
-      expect(md).toContain('# 01. Quickstart & Operator Bootstrap');
-      expect(md).toContain('## Step 1: Initial Sign-in');
+      expect(md).toContain('# 01. 15-Minute First-Dollar Quickstart');
+      expect(md).toContain('## Step 1: Sign In & Verify Edge Access');
     });
 
     it('exports Vietnamese markdown content for a valid runbook', () => {
       const md = exportRunbookMarkdown('quickstart', 'vi');
       expect(md).not.toBeNull();
-      expect(md).toContain('# 01. Khởi Động Nhanh & Thiết Lập Vận Hành');
-      expect(md).toContain('## Bước 1: Đăng Nhập Lần Đầu');
+      expect(md).toContain('# 01. Khởi Động 15 Phút Ra Video & Hoa Hồng Đầu Tiên');
+      expect(md).toContain('## Bước 1: Đăng Nhập & Kiểm Tra Kết Nối Edge');
     });
 
     it('returns null when exporting invalid runbook slug', () => {
@@ -145,7 +145,7 @@ describe('Runbook Catalog Service & Offline Documentation Package', () => {
       const html = exportRunbookHtml('disaster-recovery', 'vi');
       expect(html).not.toBeNull();
       expect(html).toContain('<html lang="vi">');
-      expect(html).toContain('Dự Phòng Sự Cố & Phục Hồi Đám Mây');
+      expect(html).toContain('Đối Soát S2S 6+ Mạng Affiliate & Phục Hồi R2/D1');
     });
 
     it('returns null when exporting HTML for invalid slug', () => {
@@ -168,7 +168,7 @@ describe('Runbook Catalog Service & Offline Documentation Package', () => {
       const dossierVi = exportAllRunbooksMarkdown('vi');
       expect(dossierVi).toContain('# SOPHIA AI FACTORY — MASTER OPERATIONAL RUNBOOK DOSSIER');
       expect(dossierVi).toContain('## Table of Contents');
-      expect(dossierVi).toContain('Khởi Động Nhanh & Thiết Lập Vận Hành');
+      expect(dossierVi).toContain('Khởi Động 15 Phút Ra Video & Hoa Hồng Đầu Tiên');
     });
   });
 });

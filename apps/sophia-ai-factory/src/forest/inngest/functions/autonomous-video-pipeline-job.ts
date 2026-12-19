@@ -25,6 +25,7 @@ export interface AutonomousVideoJobEventData {
   productDescription: string;
   targetDurationSeconds?: number;
   affiliateBaseUrl: string;
+  affiliateCode?: string;
   targetPlatforms?: ('youtube_shorts' | 'tiktok' | 'instagram_reels')[];
 }
 
@@ -57,6 +58,7 @@ export async function processAutonomousVideoPipelineJob({
       productDescription: data.productDescription,
       targetDurationSeconds: data.targetDurationSeconds ?? 15.0,
       affiliateBaseUrl: data.affiliateBaseUrl,
+      affiliateCode: data.affiliateCode,
       targetPlatforms: data.targetPlatforms,
     });
   });

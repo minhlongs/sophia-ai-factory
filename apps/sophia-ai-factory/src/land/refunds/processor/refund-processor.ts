@@ -51,9 +51,45 @@ export async function processRefund(
     const tierAfter: Tier = 'BASIC';
     const mcuClawedBack = Math.max(0, getMcuMonthlyLimit(tierBefore) - getMcuMonthlyLimit(tierAfter));
 
-    // 4. Call NOWPayments refund API (crypto) & roll back tier to BASIC
+    // 4. Call NOWPayments refund API (crypto), roll back tier to BASIC, and claw back MCU credits
     await callNowPaymentsRefund(refund.payment_id, refund.customer_wallet_address);
     await rollbackTier(refund.user_id, tierAfter, db);
+
+    if (mcuClawedBack > 0) {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const clawbackResults = await db.batch([
+        db
+          .prepare(
+            `INSERT INTO mcu_transactions (user_id, delta, reason, metadata, payment_reference)
+             VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT(payment_reference) WHERE payment_reference IS NOT NULL DO NOTHING`,
+          )
+          .bind(
+            refund.user_id,
+            -mcuClawedBack,
+            'REFUND_CLAWBACK',
+            JSON.stringify({
+              refundRequestId: refund.id,
+              purchaseId: refund.purchase_id,
+              paymentId: refund.payment_id,
+              tierBefore,
+              tierAfter,
+            }),
+            eventId,
+          ),
+        db
+          .prepare(
+            `UPDATE user_mcu_balance
+             SET credits_remaining = MAX(0, credits_remaining - ?1),
+                 updated_at = ?2
+             WHERE user_id = ?3 AND changes() = 1`,
+          )
+          .bind(mcuClawedBack, nowSec, refund.user_id),
+      ]);
+      if (clawbackResults.some((r) => !r.success)) {
+        throw new Error('Failed to claw back MCU credits during refund');
+      }
+    }
 
     // 5. Write refund_ledger entry & mark refund_request as refunded
     const ledgerEntryId = await createRefundLedgerEntry({

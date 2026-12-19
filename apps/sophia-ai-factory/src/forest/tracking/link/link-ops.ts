@@ -7,6 +7,7 @@
 import { createServerClient } from '@/seed/db/client';
 import type { CreateLinkParams, TrackingLink } from './types';
 import { generateShortId } from './crypto-id';
+import { PRODUCTION_TECHNICAL_HOSTNAME } from '@/seed/domain';
 
 /**
  * Create a tracking link and persist to D1.
@@ -29,7 +30,7 @@ export async function createTrackingLink(
     active: 1,
   });
 
-  const shortUrl = `https://track.sophia-ai-factory.agencyos-openclaw.workers.dev/r/${id}`;
+  const shortUrl = `https://track.${PRODUCTION_TECHNICAL_HOSTNAME}/r/${id}`;
   return { id, shortUrl };
 }
 
@@ -68,6 +69,6 @@ export async function getTrackingLink(
     campaignId: row.campaign_id,
     active: row.active === 1,
     createdAt: row.created_at,
-    shortUrl: `https://track.sophia-ai-factory.agencyos-openclaw.workers.dev/r/${row.id}`,
+    shortUrl: `https://track.${PRODUCTION_TECHNICAL_HOSTNAME}/r/${row.id}`,
   };
 }

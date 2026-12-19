@@ -1,4 +1,3 @@
-import { OPTION_A_PILOT_COPY } from '@/seed/config/tiers/option-a-pilot-contract';
 /**
  * Canonical Ground-Truth Catalog for Sophia AI Factory AEO/GEO.
  * Reads directly from TIER_CONFIGS and NICHE_SLUGS so HTML, Markdown, and JSON-LD never drift.
@@ -14,14 +13,14 @@ import { buildEeatTelemetryProof } from './eeat-telemetry-proof';
 import type { AeoLocale, AgentDiscoveryManifest, DualReadPagePayload } from './aeo-types';
 
 export const SOPHIA_BASE_URL = getDefaultPublicOrigin();
-export const VERIFIED_ISO_DATE = '2026-10-26';
+export const VERIFIED_ISO_DATE = '2026-12-18';
 
 export const AFFILIATE_NETWORKS_LIST = [
-  'Impact', 'PartnerStack', 'Binance', 'Bybit', 'Bitget', 'OKX', 'Coinbase', 'CJ Affiliate', 'ShareASale', 'ClickBank',
+  'PartnerStack', 'Rewardful', 'Dub', 'FirstPromoter', 'Tolt', 'Impact', 'Binance', 'Bybit', 'OKX', 'Coinbase',
 ] as const;
 
 export const BYOK_PROVIDERS_LIST = [
-  'OpenRouter', 'ElevenLabs', 'HeyGen', 'D-ID', 'fal.ai', 'Replicate', 'NOWPayments (USDT)', 'PayOS (VN)',
+  'OpenRouter', 'ElevenLabs', 'HeyGen', 'D-ID', 'fal.ai', 'Replicate', 'NOWPayments (USDT)',
 ] as const;
 
 export function getVerifiedTierSummary(tier: Tier) {
@@ -53,7 +52,7 @@ export function buildAgentDiscoveryManifest(): AgentDiscoveryManifest {
       llmsIndexUrl: `${SOPHIA_BASE_URL}/llms.txt`,
       llmsFullUrl: `${SOPHIA_BASE_URL}/llms-full.txt`,
     },
-    billingRails: ['NOWPayments (USDT Crypto)', 'PayOS (Vietnam Domestic)'],
+    billingRails: ['NOWPayments (USDT Crypto)'],
     byokProviders: [...BYOK_PROVIDERS_LIST],
     affiliateNetworks: [...AFFILIATE_NETWORKS_LIST],
     supportedNicheCount: NICHE_SLUGS.length,
@@ -70,16 +69,12 @@ export function buildAgentDiscoveryManifest(): AgentDiscoveryManifest {
 }
 
 export function buildCoreMetrics(isVi: boolean) {
-  const { BASIC: basic, PREMIUM: premium, ENTERPRISE: enterprise } = TIER_CONFIGS;
+  const { BASIC: basic, PREMIUM: premium, ENTERPRISE: enterprise, MASTER: master } = TIER_CONFIGS;
   return [
-    {
-      label: isVi ? 'Gói thử nghiệm 14 ngày (Option A)' : '14-Day Paid Pilot (Option A)',
-      value: isVi ? '1.990.000 VND' : '1,990,000 VND',
-      sourceNote: OPTION_A_PILOT_COPY[isVi ? 'vi' : 'en'].scope + ' ' + OPTION_A_PILOT_COPY[isVi ? 'vi' : 'en'].refund,
-    },
     { label: isVi ? 'Gói khởi điểm (BASIC)' : 'Entry Tier (BASIC)', value: basic.priceDisplay, sourceNote: isVi ? 'Kịch bản AI & chiến dịch · dựng video từ Growth' : 'AI scripts & campaigns · video rendering on Growth+' },
     { label: isVi ? 'Gói khuyên dùng (PREMIUM / Growth)' : 'Recommended (PREMIUM / Growth)', value: premium.priceDisplay, sourceNote: isVi ? 'Bao gồm dựng video cloud' : 'Includes cloud video rendering' },
     { label: isVi ? 'Gói doanh nghiệp (ENTERPRISE)' : 'Enterprise Tier', value: enterprise.priceDisplay, sourceNote: `${enterprise.limits.youtubeChannels} workspace channels` },
+    { label: isVi ? 'Gói trọn đời (MASTER)' : 'Lifetime License (MASTER)', value: master.priceDisplay, sourceNote: isVi ? 'Thanh toán một lần qua NOWPayments (USDT)' : 'One-time settlement via NOWPayments (USDT)' },
   ];
 }
 
@@ -88,13 +83,13 @@ export function buildCoreComparisonRows(isVi: boolean) {
     return [
       { dimension: 'Chi phí vận hành AI', sophiaValue: 'BYOK trả trực tiếp cho nhà cung cấp AI (0% phí trung gian Sophia)', legacyValue: 'Đội giá 300%–500% qua credit trung gian', advantageMetric: 'Minh bạch chi phí' },
       { dimension: 'Quy trình nội dung & chiến dịch', sophiaValue: 'Lập kế hoạch chiến dịch, tạo kịch bản AI & tài sản affiliate (dựng video từ Growth+)', legacyValue: 'Phối hợp rời rạc nhiều công cụ thủ công', advantageMetric: 'Tập trung 1 workspace' },
-      { dimension: 'Thanh toán & Gói thử nghiệm', sophiaValue: `PayOS VietQR / Chuyển khoản thủ công (1.990.000 VND) + USDT (NOWPayments)`, legacyValue: 'Bắt buộc cam kết dài hạn ngay từ đầu', advantageMetric: 'Thử nghiệm 14 ngày' },
+      { dimension: 'Cổng thanh toán toàn cầu', sophiaValue: 'NOWPayments (USDT — TRC20, Polygon, Arbitrum) kích hoạt IPN tự động', legacyValue: 'Phụ thuộc cổng nội địa chậm đối soát', advantageMetric: 'Tự động 24/7' },
     ];
   }
   return [
     { dimension: 'AI Token Economics', sophiaValue: 'Direct BYOK billing from your AI providers (0% Sophia markup)', legacyValue: '300%–500% credit wrapper markup', advantageMetric: 'Transparent Cost' },
     { dimension: 'Campaign & Script Workflow', sophiaValue: 'AI campaign planning, scripting & affiliate assets (cloud video rendering on Growth+)', legacyValue: 'Disconnected manual tools', advantageMetric: 'Unified Workspace' },
-    { dimension: 'Payment & Pilot Rails', sophiaValue: `PayOS VietQR / Manual Bank Transfer (1,990,000 VND) + USDT (NOWPayments)`, legacyValue: 'Forced long-term commitment upfront', advantageMetric: '14-Day Pilot' },
+    { dimension: 'Global Payment Rail', sophiaValue: 'NOWPayments (USDT — TRC20, Polygon, Arbitrum) with instant IPN activation', legacyValue: 'Slow manual regional settlement', advantageMetric: '24/7 Automated' },
   ];
 }
 
@@ -121,13 +116,13 @@ export function buildCorePagePayload(
     metrics: buildCoreMetrics(isVi),
     comparisonRows: buildCoreComparisonRows(isVi),
     faqs: [
-      { question: isVi ? 'Sophia AI Factory hoạt động theo mô hình nào?' : 'How does Sophia AI Factory work?', answer: isVi ? 'Khách hàng kết nối khóa API BYOK (OpenRouter, v.v.) qua Setup Wizard và thanh toán chi phí API trực tiếp cho nhà cung cấp. Gói BASIC (gồm Pilot 14 ngày 1.990.000 VND / 500 MCU) hỗ trợ kịch bản AI, kế hoạch chiến dịch và tài sản affiliate; dựng video cloud có từ gói Growth (PREMIUM) trở lên.' : 'Customers connect their own BYOK API keys (OpenRouter, etc.) via Setup Wizard and pay AI provider usage directly to their providers. BASIC (including the 14-day Paid Pilot at 1,990,000 VND / 500 MCU) covers AI scripts, campaign planning, and affiliate assets; cloud video rendering is available on Growth (PREMIUM) and above.' },
-      { question: isVi ? 'Có những gói cước nào?' : 'What pricing tiers are available?', answer: `BASIC Pilot 14d (1,990,000 VND / $79 · 500 MCU · 0 cloud video renders), BASIC (${basic.priceDisplay}), PREMIUM (${premium.priceDisplay}), ENTERPRISE (${enterprise.priceDisplay}), MASTER (${master.priceDisplay}).` },
+      { question: isVi ? 'Sophia AI Factory hoạt động theo mô hình nào?' : 'How does Sophia AI Factory work?', answer: isVi ? 'Khách hàng kết nối khóa API BYOK (OpenRouter, v.v.) qua Setup Wizard và thanh toán chi phí API trực tiếp cho nhà cung cấp. Gói BASIC hỗ trợ kịch bản AI, kế hoạch chiến dịch và tài sản affiliate; dựng video cloud có từ gói Growth (PREMIUM) trở lên. Thanh toán gói qua NOWPayments (USDT).' : 'Customers connect their own BYOK API keys (OpenRouter, etc.) via Setup Wizard and pay AI provider usage directly to their providers. BASIC covers AI scripts, campaign planning, and affiliate assets; cloud video rendering is available on Growth (PREMIUM) and above. Subscriptions settle via NOWPayments (USDT).' },
+      { question: isVi ? 'Có những gói cước nào?' : 'What pricing tiers are available?', answer: `BASIC (${basic.priceDisplay}), PREMIUM (${premium.priceDisplay}), ENTERPRISE (${enterprise.priceDisplay}), MASTER (${master.priceDisplay}) — settled via NOWPayments (USDT).` },
     ],
     howToSteps: [
-      { stepNumber: 1, name: isVi ? 'Kết nối khóa BYOK tại Setup Wizard' : 'Connect BYOK Keys in Setup Wizard', text: isVi ? 'Nhập khóa API của bạn (mã hóa AES-256-GCM). Nhà cung cấp AI thu phí trực tiếp theo tài khoản của bạn.' : 'Enter your own API keys (encrypted with AES-256-GCM). Your AI providers bill your connected accounts directly.' },
-      { stepNumber: 2, name: isVi ? 'Chọn Ngách & Lập Chiến Dịch Affiliate' : 'Select Niche & Plan Affiliate Campaign', text: isVi ? 'Chọn từ 51 ngành nghề để tạo kịch bản AI, kế hoạch chiến dịch và shortlink `/r/code`.' : 'Pick from 51 verticals to generate AI scripts, campaign plans, and `/r/code` affiliate assets.' },
-      { stepNumber: 3, name: isVi ? 'Xuất Bản Chủ Động & Nâng Cấp Khi Cần Dựng Video' : 'Publish Manually & Upgrade for Cloud Rendering', text: isVi ? 'Xuất kịch bản và tài sản chiến dịch để đăng lên kênh của bạn; nâng cấp lên Growth (PREMIUM)+ khi cần dựng video cloud.' : 'Export scripts and campaign assets to publish on your channels; upgrade to Growth (PREMIUM)+ when you need cloud video rendering.' },
+      { stepNumber: 1, name: isVi ? 'Kết nối 4 khóa BYOK (Pure-Data Zero-COGS) tại Setup Wizard' : 'Connect 4-Key BYOK Stack (Pure-Data Zero-COGS) in Setup Wizard', text: isVi ? 'Nhập OpenRouter, ElevenLabs (voice_id), HeyGen (avatar_id) và fal.ai (mã hóa AES-256-GCM). Audio & MP4 Hybrid chạy Cloud-to-Cloud qua v3.fal.media (7 ngày, ~$0.45/video, 0% markup, 0 byte lưu trên Sophia); tùy chọn gắn Cloudflare R2 10 GB miễn phí tại /dashboard/settings/storage.' : 'Enter OpenRouter, ElevenLabs (voice_id), HeyGen (avatar_id), and fal.ai (encrypted with AES-256-GCM). Audio & Hybrid MP4s flow Cloud-to-Cloud via v3.fal.media (7-day CDN, ~$0.45/video, 0% markup, 0 media bytes stored on Sophia); optionally connect free 10 GB Cloudflare R2 at /dashboard/settings/storage.' },
+      { stepNumber: 2, name: isVi ? 'Tạo KOL Persona, GEO Hub /c/[slug] & Niche Studio' : 'Publish KOL Persona, /c/[slug] GEO Hub & Launch Niche Studio', text: isVi ? 'Khóa ngách saas_global hoặc crypto_global, xuất bản /c/[slug] + /c/[slug]/md và chạy cổng Miếu Toán 90 ngày + Proof Cards 0% ảo giác.' : 'Lock saas_global or crypto_global, publish /c/[slug] + /c/[slug]/md, and run the 90-day Miếu Toán payback gate + 0% hallucination Proof Cards.' },
+      { stepNumber: 3, name: isVi ? 'Duyệt SHA-256, Phân Phối Zero-Bandwidth & Đối Soát S2S' : 'CEO SHA-256 Approval, Zero-Bandwidth Distribution & S2S Attribution', text: isVi ? 'Duyệt 1 chạm trên Web hoặc @Sophia_Bbot, phân phối qua Social Relay BYOK (Upload-Post, Late, Postiz, Custom Webhook chỉ 2 KB JSON) hoặc YouTube OAuth App riêng (10.000 quota/ngày) kèm /api/track/[id]?cid=... và đối soát S2S trên PartnerStack, Rewardful, Dub, FirstPromoter, Tolt, Binance, Bybit (21 ngày trial baking).' : 'Approve 1-tap via Web or @Sophia_Bbot, publish via Social Relay BYOK (Upload-Post, Late, Postiz, Custom Webhook 2 KB JSON) or personal YouTube OAuth App (10,000 daily quota) with /api/track/[id]?cid=..., and reconcile S2S webhooks across PartnerStack, Rewardful, Dub, FirstPromoter, Tolt, Binance, and Bybit (21-day trial baking).' },
     ],
     telemetryProof: buildEeatTelemetryProof(),
   };

@@ -2,13 +2,14 @@
  * Tests for CSRF protection utilities
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import {
   generateCsrfToken,
   verifyCsrfToken,
   requiresCsrfCheck,
   setCsrfCookie,
   csrfForbiddenResponse,
+  validateCronRequest,
   CSRF_COOKIE_NAME,
   CSRF_HEADER_NAME,
 } from '@/seed/security/csrf'
@@ -205,5 +206,78 @@ describe('csrfForbiddenResponse', () => {
     expect(res.status).toBe(403)
     const body = await res.json()
     expect(body).toEqual({ error: 'csrf_token_invalid' })
+  })
+})
+
+// ── validateCronRequest ───────────────────────────────────────────────────────
+
+describe('validateCronRequest', () => {
+  const originalCronSecret = process.env.CRON_SECRET
+  const originalInternalSecret = process.env.INTERNAL_CRON_SECRET
+
+  beforeEach(() => {
+    delete process.env.CRON_SECRET
+    delete process.env.INTERNAL_CRON_SECRET
+  })
+
+  afterEach(() => {
+    if (originalCronSecret === undefined) delete process.env.CRON_SECRET
+    else process.env.CRON_SECRET = originalCronSecret
+    if (originalInternalSecret === undefined) delete process.env.INTERNAL_CRON_SECRET
+    else process.env.INTERNAL_CRON_SECRET = originalInternalSecret
+  })
+
+  it('rejects spoofed cf-cron-trigger header without valid secret (#443)', () => {
+    process.env.CRON_SECRET = 'real-cron-secret'
+    const req = new NextRequest('https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/cron/daily-rollup', {
+      method: 'POST',
+      headers: { 'cf-cron-trigger': '1' },
+    })
+    expect(validateCronRequest(req)).toBe(false)
+  })
+
+  it('rejects non-cron paths even when valid CRON_SECRET is provided', () => {
+    process.env.CRON_SECRET = 'real-cron-secret'
+    const req = new NextRequest('https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/user/settings', {
+      method: 'POST',
+      headers: { authorization: 'Bearer real-cron-secret' },
+    })
+    expect(validateCronRequest(req)).toBe(false)
+  })
+
+  it('accepts valid Bearer CRON_SECRET on /api/cron/ path', () => {
+    process.env.CRON_SECRET = 'real-cron-secret'
+    const req = new NextRequest('https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/cron/daily-rollup', {
+      method: 'POST',
+      headers: { authorization: 'Bearer real-cron-secret' },
+    })
+    expect(validateCronRequest(req)).toBe(true)
+  })
+
+  it('rejects invalid Bearer CRON_SECRET', () => {
+    process.env.CRON_SECRET = 'real-cron-secret'
+    const req = new NextRequest('https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/cron/daily-rollup', {
+      method: 'POST',
+      headers: { authorization: 'Bearer wrong-cron-secret' },
+    })
+    expect(validateCronRequest(req)).toBe(false)
+  })
+
+  it('accepts valid x-internal-cron-secret header on /api/cron/ path', () => {
+    process.env.INTERNAL_CRON_SECRET = 'internal-secret-value'
+    const req = new NextRequest('https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/cron/d1-backup', {
+      method: 'POST',
+      headers: { 'x-internal-cron-secret': 'internal-secret-value' },
+    })
+    expect(validateCronRequest(req)).toBe(true)
+  })
+
+  it('rejects invalid x-internal-cron-secret header', () => {
+    process.env.INTERNAL_CRON_SECRET = 'internal-secret-value'
+    const req = new NextRequest('https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/cron/d1-backup', {
+      method: 'POST',
+      headers: { 'x-internal-cron-secret': 'bad-secret-value' },
+    })
+    expect(validateCronRequest(req)).toBe(false)
   })
 })

@@ -329,6 +329,7 @@ export function M08GoldenDeskLight({
   onToggleFaq,
   onSwitchLocale,
   onToggleTheme,
+  vnRailsEnabled = false,
   roiCalculatorSlot,
   beforeFooterSlot,
 }: M08GoldenViewProps) {
@@ -407,10 +408,12 @@ export function M08GoldenDeskLight({
           </div>
         </section>
 
-        {/* Option A 14-Day Paid Pilot */}
-        <section className="max-w-7xl mx-auto px-6 lg:px-12 pb-16" id="pilot">
-          <PaidPilotBanner />
-        </section>
+        {/* Option A 14-Day Paid Pilot — hidden on dormant standby unless VN rails unlocked */}
+        {vnRailsEnabled && (
+          <section className="max-w-7xl mx-auto px-6 lg:px-12 pb-16" id="pilot">
+            <PaidPilotBanner />
+          </section>
+        )}
 
         {/* 4-Tier Pricing Grid */}
         <M08DeskLightTiersSection

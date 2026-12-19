@@ -64,7 +64,7 @@ describe('handleNowPaymentsPost — post-payment side effects suppression', () =
     vi.clearAllMocks();
     mockGetNowPaymentsIpnSecret.mockReturnValue('secret');
     mockReadAndLimitRequestBody.mockResolvedValue({ success: true, rawBody: '{}' });
-    mockVerifyAndParseIpnPayload.mockReturnValue({ success: true, ipn: sampleIpn });
+    mockVerifyAndParseIpnPayload.mockResolvedValue({ success: true, ipn: sampleIpn });
     mockProcessTopupIfApplicable.mockResolvedValue(null);
     mockRouteCommerceIpn.mockResolvedValue(null);
     mockHandlePostPaymentSideEffects.mockResolvedValue(undefined);

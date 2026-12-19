@@ -23,8 +23,8 @@ export const SECONDARY_SURFACE_META: Record<AeoSecondarySurface, SecondaryDesc> 
     en: { t: 'Industry-Specific Video Automation', s: 'Tailored psychological hooks and workflows for your commercial niche.' },
   },
   products: {
-    vi: { t: 'Danh Mục Gói Cước & Bản Quyền Sophia AI', s: 'Bản quyền vận hành từ BASIC đến MASTER thanh toán USDT / PayOS.' },
-    en: { t: 'Product Catalog & Perpetual Licenses', s: 'Factory operational tiers and perpetual licenses via USDT / PayOS.' },
+    vi: { t: 'Danh Mục Gói Cước & Bản Quyền Sophia AI', s: 'Bản quyền vận hành từ BASIC đến MASTER thanh toán NOWPayments (USDT).' },
+    en: { t: 'Product Catalog & Perpetual Licenses', s: 'Factory operational tiers and perpetual licenses via NOWPayments (USDT).' },
   },
   marketplace: {
     vi: { t: 'Chợ Kịch Bản & Blueprint Video', s: 'Khám phá và triển khai mẫu kịch bản affiliate chuyển đổi cao.' },
@@ -67,8 +67,8 @@ export const SECONDARY_SURFACE_META: Record<AeoSecondarySurface, SecondaryDesc> 
     en: { t: 'Affiliate Disclosure & Compliance', s: 'FTC and regulatory disclosure requirements for partners earning commissions.' },
   },
   'affiliate-terms': {
-    vi: { t: 'Điều Khoản Đối Tác Tiếp Thị USDT', s: 'Chi trả hoa hồng NET-30 USDT, chống tự ref và cookie 60 ngày.' },
-    en: { t: 'Affiliate Program Terms & Settlement', s: 'NET-30 USDT settlements, anti-fraud rules, and 60-day cookie attribution.' },
+    vi: { t: 'Điều Khoản Đối Tác Tiếp Thị USDT', s: 'Chi trả hoa hồng NET-30 USDT, chống tự ref và cookie 30 ngày.' },
+    en: { t: 'Affiliate Program Terms & Settlement', s: 'NET-30 USDT settlements, anti-fraud rules, and 30-day cookie attribution.' },
   },
 };
 

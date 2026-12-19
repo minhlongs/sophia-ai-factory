@@ -31,6 +31,18 @@ describe('ByokProviderPicker', () => {
     });
   });
 
+  it('renders configured providers when API returns { providers: [...] } (D5-04)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ providers: ['anthropic', 'openrouter'] }),
+    }));
+    render(<ByokProviderPicker onSelect={vi.fn()} />);
+    await waitFor(() => {
+      expect(screen.queryByText('no_providers')).toBeNull();
+      expect(screen.getByRole('button')).toBeDefined();
+    });
+  });
+
   it('exports valid provider models mapping', () => {
     expect(PROVIDER_MODELS.anthropic.length).toBeGreaterThan(0);
     expect(PROVIDER_MODELS.openrouter.length).toBeGreaterThan(0);

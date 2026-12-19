@@ -37,7 +37,7 @@ describe('CreateWithdrawalModal', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it('renders English copy, updates amount and rail, and handles close/submit', () => {
+  it('renders English USDT-only copy by default and handles close/submit', () => {
     const onChange = vi.fn();
     const onClose = vi.fn();
     const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
@@ -55,16 +55,14 @@ describe('CreateWithdrawalModal', () => {
       />,
     );
 
-    expect(screen.getByText('Dual-Rail Royalty Withdrawal')).toBeInTheDocument();
+    expect(screen.getByText('USDT Royalty Withdrawal')).toBeInTheDocument();
     expect(screen.getByText('Available Balance:')).toBeInTheDocument();
     expect(screen.getByText('Confirm Withdrawal')).toBeInTheDocument();
+    expect(screen.queryByText(/VietQR|Domestic Bank Rail/i)).toBeNull();
 
     const amountInput = screen.getByDisplayValue('100');
     fireEvent.change(amountInput, { target: { value: '150' } });
     expect(onChange).toHaveBeenCalledWith({ ...BASE_FORM, amountDollars: '150' });
-
-    fireEvent.click(screen.getByText('VietQR (NAPAS 247)'));
-    expect(onChange).toHaveBeenCalledWith({ ...BASE_FORM, rail: 'VIETQR' });
 
     fireEvent.click(screen.getByText('USDT (TRC-20)'));
     expect(onChange).toHaveBeenCalledWith({ ...BASE_FORM, rail: 'USDT' });
@@ -76,24 +74,29 @@ describe('CreateWithdrawalModal', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
-  it('renders Vietnamese copy and submitting state for both locales', () => {
+  it('renders Vietnamese copy, submitting state, and dormant standby rail when vnQrEnabled is true', () => {
+    const onChange = vi.fn();
     const { rerender } = render(
       <CreateWithdrawalModal
         isVi
         isOpen
         submitting
+        vnQrEnabled
         availableBalanceCents={10000}
         formData={{ ...BASE_FORM, rail: 'VIETQR' }}
-        onChange={vi.fn()}
+        onChange={onChange}
         onClose={vi.fn()}
         onSubmit={vi.fn()}
       />,
     );
 
-    expect(screen.getByText('Rút Tiền Hoa Hồng (Dual-Rail)')).toBeInTheDocument();
+    expect(screen.getByText('Rút Tiền Hoa Hồng (USDT)')).toBeInTheDocument();
     expect(screen.getByText('Chọn Cổng Nhận Tiền *')).toBeInTheDocument();
     expect(screen.getByText('Đang gửi...')).toBeDisabled();
     expect(screen.getByText('Ngân Hàng Nội Địa VN')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('Chuyển Khoản Nội Địa'));
+    expect(onChange).toHaveBeenCalledWith({ ...BASE_FORM, rail: 'VIETQR' });
 
     rerender(
       <CreateWithdrawalModal

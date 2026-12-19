@@ -9,6 +9,7 @@ import { derivePeriod, assertPeriodAllowed } from '@/land/checkout/checkout-vali
 import type { Tier } from '@/seed/types';
 import type { PendingOrderPeriod, PaymentMethod } from '@/land/orders/pending-order-types';
 import { verifyCsrfToken } from '@/seed/security/csrf';
+import { revertReservedRedemption } from '@/land/promo/promo-repo';
 import {
   getUserId,
   handleCheckoutGet,
@@ -16,8 +17,9 @@ import {
 } from './modules';
 import {
   tryReusePendingOrder,
-  tryHandleFreePromoOrder,
+  resolveCheckoutPromo,
 } from './checkout-route-helpers';
+import { resolveCheckoutLocale, type CheckoutLocale } from './modules/checkout-locale';
 
 export const GET = withRateLimit(handleCheckoutGet, {
   addHeaders: true,
@@ -81,11 +83,14 @@ function resolveValidatedPeriod(tier: Tier, rawPeriod: string | undefined): Pend
   }
 }
 
-async function authenticateCheckoutRequest(request: NextRequest): Promise<string | NextResponse> {
+async function authenticateCheckoutRequest(
+  request: NextRequest,
+  locale: CheckoutLocale,
+): Promise<string | NextResponse> {
   const userId = await getUserId(request);
   if (!userId) {
     return NextResponse.json(
-      { error: 'Login required before checkout. Please sign in first.', redirectTo: `/vi/login?next=${encodeURIComponent('/vi/pricing')}` },
+      { error: 'Login required before checkout. Please sign in first.', redirectTo: `/${locale}/login?next=${encodeURIComponent(`/${locale}/pricing`)}` },
       { status: 401 },
     );
   }
@@ -93,6 +98,38 @@ async function authenticateCheckoutRequest(request: NextRequest): Promise<string
     return NextResponse.json({ error: 'CSRF token missing or invalid' }, { status: 403 });
   }
   return userId;
+}
+
+async function dispatchWithPromoRollback(params: {
+  paymentMethod: PaymentMethod;
+  tier: Tier;
+  userId: string;
+  period: PendingOrderPeriod;
+  promoCode?: string;
+  customerEmail?: string;
+  locale: CheckoutLocale;
+}): Promise<NextResponse> {
+  const { freeOrderResponse, discountedAmountCents, redemptionId } = await resolveCheckoutPromo({
+    userId: params.userId,
+    tier: params.tier,
+    period: params.period,
+    promoCode: params.promoCode,
+    customerEmail: params.customerEmail,
+  });
+  if (freeOrderResponse) return freeOrderResponse;
+
+  const dispatchResponse = await dispatchPaymentMethod({
+    ...params,
+    finalAmountCents: discountedAmountCents,
+  });
+  if (redemptionId && dispatchResponse.status >= 400) {
+    try {
+      await revertReservedRedemption(redemptionId);
+    } catch {
+      // non-fatal cleanup
+    }
+  }
+  return dispatchResponse;
 }
 
 export const POST = withRateLimit(async function POST(request: NextRequest) {
@@ -111,14 +148,15 @@ export const POST = withRateLimit(async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid request', details: parsed.error.flatten() }, { status: 400 });
     }
 
-    const { tier: rawTier, period: rawPeriod, paymentMethod: rawMethod, promoCode, customerEmail } = parsed.data;
+    const { tier: rawTier, period: rawPeriod, paymentMethod: rawMethod, promoCode, customerEmail, locale: rawLocale } = parsed.data;
     const paymentMethod = (rawMethod ?? 'nowpayments') as PaymentMethod;
     const tier = rawTier as Tier;
+    const locale = resolveCheckoutLocale(request, rawLocale);
     if (!NOWPAYMENTS_TIERS[tier]) {
       return NextResponse.json({ error: `Unknown tier: ${tier}` }, { status: 400 });
     }
 
-    const authResult = await authenticateCheckoutRequest(request);
+    const authResult = await authenticateCheckoutRequest(request, locale);
     if (authResult instanceof NextResponse) return authResult;
     const userId = authResult;
 
@@ -129,13 +167,20 @@ export const POST = withRateLimit(async function POST(request: NextRequest) {
       return await handlePilotOfflineCheckout(body, { userId, tier, promoCode, customerEmail });
     }
 
-    const dedupedResponse = await tryReusePendingOrder({ userId, tier, period, paymentMethod });
-    if (dedupedResponse) return dedupedResponse;
+    if (!promoCode) {
+      const dedupedResponse = await tryReusePendingOrder({ userId, tier, period, paymentMethod });
+      if (dedupedResponse) return dedupedResponse;
+    }
 
-    const freeOrderResponse = await tryHandleFreePromoOrder({ userId, tier, period, promoCode, customerEmail });
-    if (freeOrderResponse) return freeOrderResponse;
-
-    return await dispatchPaymentMethod({ paymentMethod, tier, userId, period, promoCode, customerEmail });
+    return await dispatchWithPromoRollback({
+      paymentMethod,
+      tier,
+      userId,
+      period,
+      promoCode,
+      customerEmail,
+      locale,
+    });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     logger.error('[Checkout] Unexpected error', new Error(errorMessage), {});

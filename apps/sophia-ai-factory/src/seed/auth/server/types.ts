@@ -1,15 +1,12 @@
 import type { betterAuth } from 'better-auth';
-import {
-  PRODUCTION_TECHNICAL_ORIGIN,
-  PILOT_TECHNICAL_ORIGIN,
-} from '@/seed/domain';
+import { PRODUCTION_TECHNICAL_ORIGIN, PILOT_TECHNICAL_ORIGIN, CLOUDFLARE_WORKERS_SUBDOMAIN } from '@/seed/domain';
 
 export type AuthInstance = ReturnType<typeof betterAuth>;
 
 export const CANONICAL_TRUSTED_ORIGINS: readonly string[] = [
   PRODUCTION_TECHNICAL_ORIGIN,
   PILOT_TECHNICAL_ORIGIN,
-  'https://sophia-ai-factory-staging.agencyos-openclaw.workers.dev',
+  `https://sophia-ai-factory-staging.${CLOUDFLARE_WORKERS_SUBDOMAIN}.workers.dev`,
 ] as const;
 
 export const LOCAL_DEV_TRUSTED_ORIGINS: readonly string[] = [

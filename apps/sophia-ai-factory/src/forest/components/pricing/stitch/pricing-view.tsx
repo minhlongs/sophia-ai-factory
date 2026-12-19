@@ -52,8 +52,12 @@ export function PricingStitchSection({
 
     try {
       const nextCheckout = await requestTierCheckout({
-        tierKey, billingPeriod, appliedDiscount, csrfHeaders, masterTierPrice: MASTER_TIER.price,
+        tierKey, billingPeriod, appliedDiscount, csrfHeaders, masterTierPrice: MASTER_TIER.price, locale,
       });
+      if (!nextCheckout) {
+        setIsCheckoutOpen(false);
+        return;
+      }
       setCheckoutData(nextCheckout);
       setIsCheckoutOpen(true);
     } catch (err) {

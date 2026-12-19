@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { GET as youtubeConnectGet } from '@/app/api/oauth/youtube/connect/route';
 import { GET as tiktokConnectGet } from '@/app/api/oauth/tiktok/connect/route';
+import { GET as twitterConnectGet } from '@/app/api/oauth/twitter/connect/route';
 import {
   getAuthorizationUrl as getYouTubeAuthUrl,
   exchangeCodeForTokens as exchangeYouTubeCode,
@@ -103,8 +104,9 @@ describe('OAuth PKCE & single-use D1 nonce connect flows (F28)', () => {
       expect(location.searchParams.get('code_challenge_method')).toBe('S256');
     });
 
-    it('falls back to BYOK redirect when GOOGLE_CLIENT_ID is unset', async () => {
+    it('falls back to BYOK redirect when GOOGLE_CLIENT_ID and YOUTUBE_CLIENT_ID are unset', async () => {
       delete process.env.GOOGLE_CLIENT_ID;
+      delete process.env.YOUTUBE_CLIENT_ID;
       const res = await youtubeConnectGet(
         new Request('https://app.example.com/api/oauth/youtube/connect'),
       );
@@ -117,7 +119,7 @@ describe('OAuth PKCE & single-use D1 nonce connect flows (F28)', () => {
     });
 
     it('fails closed with 500 when D1 binding is missing', async () => {
-      mockGetD1.mockResolvedValueOnce(null);
+      mockGetD1.mockResolvedValue(null);
       const res = await youtubeConnectGet(
         new Request('https://app.example.com/api/oauth/youtube/connect'),
       );
@@ -154,6 +156,48 @@ describe('OAuth PKCE & single-use D1 nonce connect flows (F28)', () => {
       mockGetD1.mockResolvedValueOnce(null);
       const res = await tiktokConnectGet(
         new Request('https://app.example.com/api/oauth/tiktok/connect'),
+      );
+
+      expect(res.status).toBe(500);
+      expect(mockStoreOauthState).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Twitter connect (D1-04)', () => {
+    beforeEach(() => {
+      process.env.TWITTER_CLIENT_ID = 'tw-client-id';
+      process.env.NEXT_PUBLIC_APP_URL = 'https://app.example.com';
+    });
+
+    it('stores PKCE codeVerifier server-side in oauth_state_store and passes only opaque state nonce in URL', async () => {
+      const res = await twitterConnectGet(
+        new Request('https://app.example.com/api/oauth/twitter/connect'),
+      );
+
+      expect(res.status).toBe(307);
+      expect(mockStoreOauthState).toHaveBeenCalledWith(
+        'twitter',
+        'user-1',
+        expect.objectContaining({
+          userId: 'user-1',
+          codeVerifier: expect.stringMatching(/^[A-Za-z0-9_-]{43,}$/),
+        }),
+        fakeD1,
+      );
+
+      const storedPayload = mockStoreOauthState.mock.calls[0]?.[2] as { codeVerifier: string };
+      const locationStr = res.headers.get('location') ?? '';
+      const location = new URL(locationStr);
+      expect(location.searchParams.get('state')).toBe('nonce-uuid-123');
+      expect(location.searchParams.get('code_challenge')).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      expect(location.searchParams.get('code_challenge_method')).toBe('S256');
+      expect(locationStr).not.toContain(storedPayload.codeVerifier);
+    });
+
+    it('fails closed with 500 when D1 binding is missing', async () => {
+      mockGetD1.mockResolvedValueOnce(null);
+      const res = await twitterConnectGet(
+        new Request('https://app.example.com/api/oauth/twitter/connect'),
       );
 
       expect(res.status).toBe(500);

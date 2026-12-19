@@ -25,9 +25,9 @@ export const GUIDE_BACKEND_PILLARS_PART1: readonly BackendPillar[] = [
       en: 'Customers enter their own API keys via Setup Wizard once. The platform never stores plaintext keys or marks up token prices via intermediate credits.',
     },
     capabilities: [
-      { vi: 'Hỗ trợ OpenRouter, ElevenLabs, HeyGen, D-ID, fal.ai, Replicate, NOWPayments, PayOS', en: 'Supports OpenRouter, ElevenLabs, HeyGen, D-ID, fal.ai, Replicate, NOWPayments, PayOS' },
-      { vi: 'Circuit Breaker tự động ngắt khi provider báo AUTH_FAILURE hoặc RATE_LIMIT', en: 'Circuit Breaker automatically trips on AUTH_FAILURE or RATE_LIMIT' },
-      { vi: 'Mã hóa đối xứng cấp trường trên Cloudflare D1 với cơ chế cô lập Tenant tuyệt đối', en: 'Field-level symmetric encryption on Cloudflare D1 with strict tenant isolation' },
+      { vi: 'Bộ 4 khóa BYOK sản xuất bắt buộc: OpenRouter, ElevenLabs (voice_id), HeyGen (avatar_id), fal.ai (+ tùy chọn BYOS R2 10 GB miễn phí, Social Relay, YouTube OAuth riêng)', en: '4 required production BYOK keys: OpenRouter, ElevenLabs (voice_id), HeyGen (avatar_id), fal.ai (+ optional free 10 GB BYOS R2, Social Relay, personal YouTube OAuth)' },
+      { vi: 'Kiến trúc Pure-Data Control Plane: Sophia chỉ lưu dữ liệu văn bản/JSON (~3 KB/run trên D1), không tích trữ hay đội giá lưu trữ MP3/MP4', en: 'Pure-Data Control Plane: Sophia stores only relational text/JSON (~3 KB/run in D1), never hoarding or marking up customer MP3/MP4 files' },
+      { vi: 'Mã hóa AES-256-GCM cấp trường trên Cloudflare D1 + Circuit Breaker tự động ngắt khi provider báo AUTH_FAILURE hoặc RATE_LIMIT', en: 'Field-level AES-256-GCM encryption on Cloudflare D1 + automatic Circuit Breaker on AUTH_FAILURE or RATE_LIMIT' },
     ],
     representativeRoutes: [
       '/api/setup-wizard/save-credentials',
@@ -62,9 +62,9 @@ export const GUIDE_BACKEND_PILLARS_PART1: readonly BackendPillar[] = [
       en: 'Scale faceless AI video production. Combines avatar video, emotive voices, and Edge SVG Data Cards to eliminate 100% of numerical hallucinations.',
     },
     capabilities: [
-      { vi: 'Kịch bản SEO 51 ngách, tổng hợp giọng đọc ElevenLabs/Edge-TTS đa cảm xúc', en: 'SEO scripting for 51 niches, ElevenLabs/Edge-TTS voice synthesis' },
-      { vi: 'Ghép phụ đề động .vtt, chèn watermark bản quyền và đóng gói FFmpeg tự động', en: 'Dynamic .vtt subtitle merging, watermark branding, automated FFmpeg assembly' },
-      { vi: 'Tự động tạo 3 biến thể Thumbnail A/B và tối ưu hóa khung hình theo tỷ lệ giữ chân', en: 'Generates 3 A/B thumbnail variants and optimizes retention curves' },
+      { vi: 'Dựng Hybrid 12s Avatar + 48s Flux Schnell B-Roll (~$0.45/video) vs Standard 60s (~$2.00/video) với giọng đọc ElevenLabs chuẩn', en: 'Hybrid 12s Avatar + 48s Flux Schnell B-Roll (~$0.45/video) vs Standard 60s (~$2.00/video) with ElevenLabs lip-sync audio' },
+      { vi: 'Ghép đa lớp qua fal-ai/ffmpeg-api/compose, chèn phụ đề .vtt động và Proof Cards 0% ảo giác giá', en: 'Keyframe assembly via fal-ai/ffmpeg-api/compose, dynamic .vtt captions & 0% hallucination Proof Cards' },
+      { vi: 'Vòng lặp 80/20 Chính/Kỳ Hook Vault tự động nhân bản hook thắng và thử nghiệm góc nhìn mới', en: '80/20 Chính/Kỳ Hook Vault loop scales winning hooks while testing 20% experimental angles' },
     ],
     representativeRoutes: [
       '/api/v1/video/autonomous',
@@ -100,14 +100,14 @@ export const GUIDE_BACKEND_PILLARS_PART1: readonly BackendPillar[] = [
       en: 'Integrates 10 top affiliate networks. Clean separation between Domain A (platform cut) and Domain B (100% workspace commission).',
     },
     capabilities: [
-      { vi: 'Hỗ trợ Impact, PartnerStack, Binance, Bybit, Bitget, OKX, Coinbase, CJ, ShareASale, ClickBank', en: 'Supports Impact, PartnerStack, Binance, Bybit, Bitget, OKX, Coinbase, CJ, ShareASale, ClickBank' },
-      { vi: 'Ràng buộc CHECK (platform_fee_cents = 0) tại cơ sở dữ liệu cho toàn bộ giao dịch Domain B', en: 'Database CHECK (platform_fee_cents = 0) constraint across all Domain B transactions' },
-      { vi: 'Shortlink thông minh /r/{code} tại Edge với khả năng định danh SubID và chống gian lận bot', en: 'Smart /r/{code} edge shortlinks with SubID tracking and bot fraud mitigation' },
+      { vi: 'Hỗ trợ SaaS định kỳ (PartnerStack, Rewardful, Dub, FirstPromoter, Tolt, Impact) & Crypto (Binance, Bybit, OKX, Coinbase)', en: 'Supports recurring SaaS (PartnerStack, Rewardful, Dub, FirstPromoter, Tolt, Impact) & Crypto (Binance, Bybit, OKX, Coinbase)' },
+      { vi: 'Trang công khai KOL Toolkit Hub /c/[slug] & /c/[slug]/md (Anchor Stack 3 công cụ) + Sub-ID /api/track/[id]?cid=...', en: 'Public KOL Toolkit Hub /c/[slug] & /c/[slug]/md (3-tool Anchor Stack) + composite Sub-ID /api/track/[id]?cid=...' },
+      { vi: 'Ràng buộc CHECK (platform_fee_cents = 0) cho Domain B + Cửu Biến giữ 21 ngày trial baking trước khi Stop-Loss', en: 'CHECK (platform_fee_cents = 0) on Domain B + 21-day SaaS trial-baking hold before Stop-Loss' },
     ],
     representativeRoutes: [
-      '/api/affiliate-discovery',
+      '/api/track/[id]?cid=...',
       '/api/postback/[network] (Canonical)',
-      '/api/webhooks/saas-crypto/[network] (Legacy Compat)',
+      '/c/[slug] & /c/[slug]/md',
       '/api/r/[code]',
     ],
     representativeJobs: [

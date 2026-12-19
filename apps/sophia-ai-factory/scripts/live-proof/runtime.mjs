@@ -1,3 +1,5 @@
+import { isProductionHost } from '../lib/production-hosts.mjs';
+
 try {
   const optionalUndici = 'undici';
   const { setGlobalDispatcher, EnvHttpProxyAgent } = await import(optionalUndici);
@@ -30,6 +32,8 @@ Optional:
   SOPHIA_LIVE_EVIDENCE_PATH=plans/reports/live-video-proof.json
   SOPHIA_VERSION_INTROSPECT_TOKEN (required for full deployment SHA verification)
   SOPHIA_LIVE_PREFLIGHT_ONLY=1
+  SOPHIA_LIVE_SKIP_PUBLISH=1 (or --skip-publish; verify BYOK render + MP4 decode without social channel publish)
+  SOPHIA_LIVE_NEGATIVE=1 (or --negative; run negative invalid-BYOK fail-closed probe)
   (SOPHIA_LIVE_EXPECTED_TIER is required for a paid video run; choose the tier activated by the payment proof.)
   SOPHIA_LIVE_TOPIC
   SOPHIA_LIVE_VIDEO_TIMEOUT_SECONDS=900
@@ -65,6 +69,8 @@ function secondsEnv(env, name, fallback, fail) {
 
 export function parseLiveConfig(env, fail) {
   const preflightOnly = process.argv.includes('--preflight') || optionalEnv(env, 'SOPHIA_LIVE_PREFLIGHT_ONLY') === '1';
+  const skipPublish = process.argv.includes('--skip-publish') || optionalEnv(env, 'SOPHIA_LIVE_SKIP_PUBLISH') === '1';
+  const runNegative = process.argv.includes('--negative') || optionalEnv(env, 'SOPHIA_LIVE_NEGATIVE') === '1';
   if (!preflightOnly) {
     const confirm = requireEnv(env, 'SOPHIA_LIVE_CONFIRM', fail);
     if (confirm !== 'run-real-provider-flow') {
@@ -81,10 +87,10 @@ export function parseLiveConfig(env, fail) {
   const rawChannels = optionalEnv(env, 'SOPHIA_LIVE_CHANNEL_PROVIDERS');
   const channelProviders = rawChannels
     ? [...new Set(rawChannels.split(',').map((s) => s.trim()).filter(Boolean))]
-    : (preflightOnly ? [] : []);
+    : [];
 
-  if (channelProviders.length < 2 && !preflightOnly) {
-    fail('SOPHIA_LIVE_CHANNEL_PROVIDERS must include at least 2 distinct providers');
+  if (channelProviders.length < 2 && !preflightOnly && !skipPublish) {
+    fail('SOPHIA_LIVE_CHANNEL_PROVIDERS must include at least 2 distinct providers (or pass --skip-publish)');
   }
 
   const baseUrlStr = optionalEnv(env, 'SOPHIA_LIVE_BASE_URL') || (preflightOnly ? 'https://sophia-ai-factory.minhlong-rice.workers.dev' : undefined);
@@ -98,15 +104,7 @@ export function parseLiveConfig(env, fail) {
   const hostname = baseUrl.hostname.toLowerCase().replace(/\.$/, '');
   const localHttp = baseUrl.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(hostname);
   if (baseUrl.protocol !== 'https:' && !localHttp) fail('live video proof target must use HTTPS');
-  if (
-    [
-      'sophia-ai-factory.minhlong-rice.workers.dev',
-      'www.sophia-ai-factory.minhlong-rice.workers.dev',
-      'sophia-ai-factory.agencyos-openclaw.workers.dev',
-      'www.sophia-ai-factory.agencyos-openclaw.workers.dev',
-    ].includes(hostname) &&
-    env.SOPHIA_LIVE_ALLOW_PRODUCTION !== '1'
-  ) {
+  if (isProductionHost(hostname) && env.SOPHIA_LIVE_ALLOW_PRODUCTION !== '1') {
     fail('production target requires SOPHIA_LIVE_ALLOW_PRODUCTION=1');
   }
   if (env.SOPHIA_LIVE_TEST_TENANT !== '1') fail('set SOPHIA_LIVE_TEST_TENANT=1 to confirm this is a dedicated non-customer test tenant');
@@ -142,7 +140,9 @@ export function parseLiveConfig(env, fail) {
       muapi: optionalEnv(env, 'SOPHIA_LIVE_MUAPI_API_KEY'),
     },
     channelProviders,
-    preflightOnly: process.argv.includes('--preflight') || optionalEnv(env, 'SOPHIA_LIVE_PREFLIGHT_ONLY') === '1',
+    preflightOnly,
+    skipPublish,
+    runNegative,
     topic: optionalEnv(env, 'SOPHIA_LIVE_TOPIC') ?? `Sophia live proof ${new Date().toISOString()}`,
     videoTimeoutMs: secondsEnv(env, 'SOPHIA_LIVE_VIDEO_TIMEOUT_SECONDS', 900, fail) * 1000,
     publishTimeoutMs: secondsEnv(env, 'SOPHIA_LIVE_PUBLISH_TIMEOUT_SECONDS', 600, fail) * 1000,
@@ -186,7 +186,7 @@ export function createRequester(baseUrl, fail) {
     }
   }
 
-  async function request(path, options = {}) {
+  async function requestRaw(path, options = {}) {
     const url = new URL(path, baseUrl);
     const method = (options.method ?? 'GET').toUpperCase();
     const isMutating = ['POST', 'PUT', 'DELETE', 'PATCH'].includes(method);
@@ -213,13 +213,18 @@ export function createRequester(baseUrl, fail) {
     } catch {
       json = null;
     }
-    if (!response.ok) {
-      fail(`${options.label ?? path} returned HTTP ${response.status}: ${redact(text.slice(0, 700))}`);
+    return { status: response.status, ok: response.ok, text, json };
+  }
+
+  async function request(path, options = {}) {
+    const { status, ok, text, json } = await requestRaw(path, options);
+    if (!ok) {
+      fail(`${options.label ?? path} returned HTTP ${status}: ${redact(text.slice(0, 700))}`);
     }
     return json ?? {};
   }
 
-  return { request, cookieCount: () => cookieJar.size };
+  return { request, requestRaw, cookieCount: () => cookieJar.size, cookieHeader };
 }
 
 export async function poll(label, timeoutMs, intervalMs, fn, fail) {

@@ -47,20 +47,13 @@ export function AffiliatePayoutRailFields({
 }: AffiliatePayoutRailFieldsProps) {
   return (
     <>
-      <div className="grid grid-cols-2 gap-2 p-1 rounded-lg bg-muted/50 border border-border/60">
-        <button
-          type="button"
-          onClick={() => onRailChange('VIETQR')}
-          className={`py-2 text-xs font-medium rounded-md transition ${rail === 'VIETQR' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground'}`}
-        >
-          VietQR (NAPAS 247)
-        </button>
+      <div className="grid grid-cols-1 gap-2 p-1 rounded-lg bg-muted/50 border border-border/60">
         <button
           type="button"
           onClick={() => onRailChange('USDT')}
           className={`py-2 text-xs font-medium rounded-md transition ${rail === 'USDT' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground'}`}
         >
-          USDT (Crypto)
+          USDT (TRC20 / NOWPayments)
         </button>
       </div>
 

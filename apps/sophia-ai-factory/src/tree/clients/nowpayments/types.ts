@@ -13,6 +13,7 @@ export interface CreateCheckoutInput {
   period?: 'monthly' | 'yearly';
   orderId?: string;
   priceAmountOverride?: number;
+  locale?: 'vi' | 'en';
 }
 
 export interface CreateOneTimeCheckoutInput {
@@ -20,6 +21,7 @@ export interface CreateOneTimeCheckoutInput {
   userId: string;
   customerEmail?: string;
   orderId?: string;
+  locale?: 'vi' | 'en';
 }
 
 /** Internal adapter output — structurally compatible with NowPaymentsIpnPayload. */

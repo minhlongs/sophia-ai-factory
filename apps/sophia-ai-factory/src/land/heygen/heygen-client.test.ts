@@ -54,13 +54,26 @@ describe('HeyGenClient', () => {
       const result = await client.listAvatars();
       expect(result).toEqual(mockAvatars);
       expect(global.fetch).toHaveBeenCalledWith(
-        'https://api.heygen.com/v2/avatars',
+        'https://api.heygen.com/v3/avatars/looks?ownership=public&limit=20',
         expect.objectContaining({
           headers: expect.objectContaining({
             'X-Api-Key': apiKey
           })
         })
       );
+    });
+
+    it('should normalize v3 look array items with id to avatar_id', async () => {
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          data: [{ id: 'lk_public_1', name: 'Studio Host', preview_image_url: 'http://test.com/lk.jpg' }],
+        }),
+      } as Response);
+
+      const result = await client.listAvatars();
+      expect(result).toHaveLength(1);
+      expect(result[0]?.avatar_id).toBe('lk_public_1');
     });
 
     it('should handle API errors gracefully', async () => {
@@ -98,7 +111,7 @@ describe('HeyGenClient', () => {
       expect(result).toBe(mockVideoId);
 
       expect(global.fetch).toHaveBeenCalledWith(
-        'https://api.heygen.com/v2/video/generate',
+        'https://api.heygen.com/v3/videos',
         expect.objectContaining({
           method: 'POST',
           body: expect.stringContaining('Hello world')
@@ -132,7 +145,7 @@ describe('HeyGenClient', () => {
       const result = await client.getVideoStatus(videoId);
       expect(result).toEqual(mockStatus);
       expect(global.fetch).toHaveBeenCalledWith(
-        `https://api.heygen.com/v1/video_status.get?video_id=${encodeURIComponent(videoId)}`,
+        `https://api.heygen.com/v3/videos/${encodeURIComponent(videoId)}`,
         expect.any(Object)
       );
     });
@@ -145,6 +158,16 @@ describe('HeyGenClient', () => {
       } as Response);
 
       await expect(client.getVideoStatus('vid_999')).rejects.toThrow();
+    });
+
+    it('should reject 3xx redirects without following them', async () => {
+      vi.mocked(fetch).mockResolvedValue({
+        ok: false,
+        status: 302,
+        statusText: 'Found',
+      } as Response);
+
+      await expect(client.getVideoStatus('vid_redir')).rejects.toThrow('redirect rejected');
     });
   });
 });

@@ -9,7 +9,9 @@ import { buildCheckoutKeyboard } from '@/tree/telegram/telegram-lead-keyboards';
 import { calculatePromoDiscount } from '@/land/promo/promo-discount-calculator';
 import { recordCheckoutIntent } from '../telegram-lead-repo';
 import { createCheckout } from '@/tree/clients/nowpayments-client';
-import { createPayOsInvoice, FEATURE_PAYOS } from '@/land/payments/payos';
+import { createPayOsInvoice } from '@/land/payments/payos';
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 /**
  * Handles automated checkout trigger (NOWPayments USDT or PayOS VietQR).
@@ -21,15 +23,17 @@ export async function handleCheckoutTrigger(
   promoCode = 'SOLO100',
 ): Promise<void> {
   const orderId = `sophia_tg_${chatId.replace(/[^a-zA-Z0-9]/g, '')}_${Date.now()}`;
-  await recordCheckoutIntent(chatId, provider, orderId);
+  const effectiveProvider =
+    provider === 'payos' && !isVnPaymentRailsEnabled() ? 'nowpayments' : provider;
+  await recordCheckoutIntent(chatId, effectiveProvider, orderId);
 
   const discount = calculatePromoDiscount(tier, promoCode);
 
-  if (provider === 'payos') {
+  if (effectiveProvider === 'payos') {
     const formattedVnd = discount.finalVnd.toLocaleString('vi-VN');
     let checkoutUrl: string | undefined;
 
-    if (FEATURE_PAYOS) {
+    if (isVnPaymentRailsEnabled()) {
       try {
         const payosResult = await createPayOsInvoice({
           tier,
@@ -67,7 +71,7 @@ export async function handleCheckoutTrigger(
     return;
   }
 
-  if (provider === 'nowpayments') {
+  if (effectiveProvider === 'nowpayments') {
     let checkoutUrl: string | undefined;
 
     try {
@@ -86,7 +90,7 @@ export async function handleCheckoutTrigger(
           orderId,
         },
       );
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+      const appUrl = getDefaultPublicOrigin();
       checkoutUrl = `${appUrl}/pricing?promo=${promoCode}&tier=${tier}`;
     }
 

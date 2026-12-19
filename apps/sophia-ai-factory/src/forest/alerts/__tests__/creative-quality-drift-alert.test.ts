@@ -187,8 +187,75 @@ describe('triggerCreativeQualityDriftAlert', () => {
 
     await triggerCreativeQualityDriftAlert(params);
 
-    const callArgs = (createRealtimeAlert as any).mock.calls[0][0];
-    expect(callArgs.severity).toBe('medium'); // driftRatio 1.0 >= 0.70
-    expect(callArgs.metadata.driftRatio).toBe(1.0); // 1.0 rounded to 2 decimal places
+    const callArgs = vi.mocked(createRealtimeAlert).mock.calls[0]?.[0];
+    expect(callArgs?.severity).toBe('medium'); // driftRatio 1.0 >= 0.70
+    expect(callArgs?.metadata?.driftRatio).toBe(1.0); // 1.0 rounded to 2 decimal places
+  });
+
+  it('routes alert to actual userId when provided instead of SYNTHETIC_USER_ID', async () => {
+    vi.mocked(createRealtimeAlert).mockResolvedValue('alert-real-user');
+
+    const result = await triggerCreativeQualityDriftAlert({
+      userId: 'usr_real_owner_42',
+      workspaceId: 'ws-real',
+      currentAcceptanceRate: 0.6,
+      baselineAcceptanceRate: 0.85,
+      driftRatio: 0.71,
+      acceptedCount: 6,
+      rejectedCount: 4,
+    });
+
+    expect(result).toBe('alert-real-user');
+    expect(createRealtimeAlert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'usr_real_owner_42',
+      }),
+    );
+  });
+
+  it('distinguishes HOOK_FAILURE vs DISTRIBUTION_SUPPRESSION when distributionMetrics provided', async () => {
+    vi.mocked(createRealtimeAlert).mockResolvedValue('alert-dist-1');
+
+    await triggerCreativeQualityDriftAlert({
+      userId: 'usr_hook',
+      workspaceId: 'ws-hook',
+      currentAcceptanceRate: 0.75,
+      baselineAcceptanceRate: 0.9,
+      driftRatio: 0.83,
+      acceptedCount: 15,
+      rejectedCount: 5,
+      distributionMetrics: {
+        views24h: 150,
+        avgViewPercentage: 32,
+        engagementRate: 0.02,
+        shortsFeedShare: 0.8,
+      },
+    });
+
+    const hookCall = vi.mocked(createRealtimeAlert).mock.calls[0]?.[0];
+    expect(hookCall?.severity).toBe('medium');
+    expect(hookCall?.message).toContain('HOOK_FAILURE');
+    expect(hookCall?.metadata?.distributionHealth).toBe('HOOK_FAILURE');
+
+    await triggerCreativeQualityDriftAlert({
+      userId: 'usr_suppressed',
+      workspaceId: 'ws-suppressed',
+      currentAcceptanceRate: 0.75,
+      baselineAcceptanceRate: 0.9,
+      driftRatio: 0.83,
+      acceptedCount: 15,
+      rejectedCount: 5,
+      distributionMetrics: {
+        views24h: 190,
+        avgViewPercentage: 78,
+        engagementRate: 0.06,
+        shortsFeedShare: 0,
+      },
+    });
+
+    const suppressedCall = vi.mocked(createRealtimeAlert).mock.calls[1]?.[0];
+    expect(suppressedCall?.severity).toBe('high');
+    expect(suppressedCall?.message).toContain('DISTRIBUTION_SUPPRESSION');
+    expect(suppressedCall?.metadata?.distributionHealth).toBe('DISTRIBUTION_SUPPRESSION');
   });
 });

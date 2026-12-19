@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { getUserTier } from '@/seed/db/get-user-tier';
 import { UNIFIED_TIERS } from '@/seed/config/tiers';
+import { isPayOsEnabled } from '@/seed/config/flags';
 import CheckoutPage from '@/components/stitch/screens/checkout/checkout-page';
 import { U29ScreenSwitch } from '@/components/stitch/v2/u29/u29-screen-switch';
 import type {
@@ -12,15 +13,30 @@ import type {
   U29Locale,
 } from '@/components/stitch/v2/u29/u29-contract';
 
-export default async function CheckoutRoute() {
+interface CheckoutRouteProps {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export default async function CheckoutRoute({ searchParams }: CheckoutRouteProps = {}) {
   const reqHeaders = await headers();
   const headerLocale = reqHeaders.get('x-next-intl-locale');
   const resolvedLocale: U29Locale = headerLocale === 'en' ? 'en' : 'vi';
 
+  const resolvedSearch = searchParams ? await searchParams : {};
+  const rawTier = Array.isArray(resolvedSearch.tier)
+    ? resolvedSearch.tier[0]
+    : resolvedSearch.tier;
+  const normalizedTier = typeof rawTier === 'string' ? rawTier.toUpperCase() : undefined;
+  const tierQuery =
+    normalizedTier && normalizedTier in UNIFIED_TIERS ? `?tier=${normalizedTier}` : '';
+
   const user = await getCurrentUser();
   if (!user) {
-    redirect(`/${resolvedLocale}/login`);
+    const nextTarget = encodeURIComponent(`/${resolvedLocale}/checkout${tierQuery}`);
+    redirect(`/${resolvedLocale}/login?next=${nextTarget}`);
   }
+
+  const payosEnabled = isPayOsEnabled();
 
   const currentTier = await getUserTier(user.id);
   const currentConfig = UNIFIED_TIERS[currentTier] ?? UNIFIED_TIERS.BASIC;
@@ -49,7 +65,7 @@ export default async function CheckoutRoute() {
     <U29ScreenSwitch
       locale={resolvedLocale}
       summary={summary}
-      checkoutSlot={<CheckoutPage />}
+      checkoutSlot={<CheckoutPage payosEnabled={payosEnabled} />}
     />
   );
 }

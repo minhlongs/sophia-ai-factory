@@ -8,6 +8,7 @@ import { PayoutDialog } from './payout-dialog';
 export function CreatorRoyaltyWidgetView({
   initialBalance,
   onWithdrawalRequested,
+  vnQrEnabled = false,
 }: CreatorRoyaltyWidgetProps) {
   const [balance, setBalance] = useState<CreatorBalanceSummary | null>(initialBalance ?? null);
   const [showModal, setShowModal] = useState(false);
@@ -82,6 +83,7 @@ export function CreatorRoyaltyWidgetView({
         statusMsg={statusMsg}
         isPending={isPending}
         onSubmit={handleWithdrawalSubmit}
+        vnQrEnabled={vnQrEnabled}
       />
     </>
   );

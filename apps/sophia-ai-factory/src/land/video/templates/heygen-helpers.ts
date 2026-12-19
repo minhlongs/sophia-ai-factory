@@ -6,13 +6,91 @@
 import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyError, classifyHttpStatus, FailureKind } from '@/seed/types/failure-kind';
+import { assertProductionPersonaAvatar } from '@/tree/video/persona/persona-guard';
 
-export const HEYGEN_API_URL = 'https://api.heygen.com/v2';
-export const HEYGEN_STATUS_URL = 'https://api.heygen.com/v1/video_status.get';
+export const HEYGEN_API_URL = 'https://api.heygen.com/v3';
+export const HEYGEN_STATUS_URL = 'https://api.heygen.com/v3/videos';
+export const HEYGEN_LOOKS_URL = 'https://api.heygen.com/v3/avatars/looks?ownership=public&limit=5';
 
-const DEFAULT_AVATAR_ID = 'Anna_public_3_20240108';
-const DEFAULT_VOICE_ID = '2d5b0e6cf36f460aa7fc47e3eee4ba54';
-const VIDEO_DIMENSION = { width: 1920, height: 1080 };
+const DEFAULT_AVATAR_ID = 'e0e84faea390465896db75a83be45085';
+const DEFAULT_VOICE_ID = '330290724a1b470fb63153f34d4c0183';
+const LOOK_CACHE_TTL_MS = 10 * 60_000;
+
+interface CachedDefaultLook {
+  avatarId: string;
+  voiceId?: string;
+  engine?: string;
+  expiresAt: number;
+}
+
+let cachedDefaultLook: CachedDefaultLook | null = null;
+
+export function getCachedDefaultHeyGenLook(): { avatarId: string; voiceId?: string; engine?: string } | null {
+  if (cachedDefaultLook && cachedDefaultLook.expiresAt > Date.now()) {
+    return {
+      avatarId: cachedDefaultLook.avatarId,
+      voiceId: cachedDefaultLook.voiceId,
+      engine: cachedDefaultLook.engine,
+    };
+  }
+  return null;
+}
+
+export function resetDefaultHeyGenLookCache(): void {
+  cachedDefaultLook = null;
+}
+
+/**
+ * Resolve a live public HeyGen v3 avatar look ID (POST /v3/videos requires a look_id,
+ * not an avatar group_id) and cache it per Worker isolate.
+ */
+export async function resolveDefaultHeyGenLook(
+  apiKey: string,
+): Promise<{ avatarId: string; voiceId?: string; engine?: string } | null> {
+  const maxAttempts = 2;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const res = await fetch(HEYGEN_LOOKS_URL, {
+        method: 'GET',
+        headers: { 'X-Api-Key': apiKey },
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) {
+        logger.warn('[HeyGenHelpers] resolveDefaultHeyGenLook non-OK response', {
+          status: res.status,
+          attempt,
+        });
+        continue;
+      }
+      const json = (await res.json()) as {
+        data?: Array<{ id?: string; default_voice_id?: string | null; supported_api_engines?: string[] | null }>;
+      };
+      const looks = Array.isArray(json.data)
+        ? json.data.filter((l) => Boolean(l.id) && l.id !== DEFAULT_AVATAR_ID)
+        : [];
+      const picked = looks.find((l) => l.id && l.default_voice_id) ?? looks.find((l) => Boolean(l.id));
+      if (!picked?.id) continue;
+      const engine = Array.isArray(picked.supported_api_engines) ? picked.supported_api_engines[0] : undefined;
+      cachedDefaultLook = {
+        avatarId: picked.id,
+        voiceId: picked.default_voice_id ?? undefined,
+        engine,
+        expiresAt: Date.now() + LOOK_CACHE_TTL_MS,
+      };
+      return {
+        avatarId: cachedDefaultLook.avatarId,
+        voiceId: cachedDefaultLook.voiceId,
+        engine: cachedDefaultLook.engine,
+      };
+    } catch (err) {
+      logger.warn('[HeyGenHelpers] resolveDefaultHeyGenLook attempt failed', {
+        attempt,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+  return null;
+}
 
 /**
  * Deterministic, edge-safe 16-hex-char fingerprint for scoping BYOK circuit breakers
@@ -56,8 +134,100 @@ function classifyNetworkFailure(err: unknown): FailureKind {
   return kind === FailureKind.UNKNOWN ? FailureKind.NETWORK : kind;
 }
 
+export async function postHeyGenVideoWithLookRetry(params: {
+  url: string;
+  apiKey: string;
+  headers: Record<string, string>;
+  payload: Record<string, unknown>;
+  allowLookFallback: boolean;
+  allowVoiceFallback: boolean;
+  signal?: AbortSignal;
+}): Promise<Response> {
+  if (params.allowLookFallback && !params.payload.engine) {
+    const cached = getCachedDefaultHeyGenLook();
+    if (cached?.engine) params.payload.engine = { type: cached.engine };
+  }
+
+  const send = () =>
+    fetch(params.url, {
+      method: 'POST',
+      headers: params.headers,
+      body: JSON.stringify(params.payload),
+      ...(params.signal ? { signal: params.signal } : {}),
+    });
+
+  const res = await send();
+  if (res.status !== 404 || !params.allowLookFallback) return res;
+
+  const resolved = await resolveDefaultHeyGenLook(params.apiKey);
+  if (!resolved) {
+    if (params.payload.avatar_id === DEFAULT_AVATAR_ID) {
+      throw new Error('HeyGen public look_id lookup temporarily unavailable (503)');
+    }
+    return res;
+  }
+  if (resolved.avatarId === params.payload.avatar_id) return res;
+
+  params.payload.avatar_id = resolved.avatarId;
+  if (params.allowVoiceFallback && resolved.voiceId) {
+    params.payload.voice_id = resolved.voiceId;
+  }
+  if (resolved.engine) {
+    params.payload.engine = { type: resolved.engine };
+  }
+  return send();
+}
+
 export interface HeyGenCreateResult {
   videoId: string;
+}
+
+function assertHeyGenAudioUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.toLowerCase().startsWith('data:')) {
+    throw new Error('HEYGEN_AUDIO_URL_INVALID: data: URIs are not allowed; provide an https:// URL');
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error('HEYGEN_AUDIO_URL_INVALID: not a valid URL');
+  }
+  if (parsed.protocol !== 'https:') {
+    throw new Error('HEYGEN_AUDIO_URL_INVALID: https:// protocol required');
+  }
+  return parsed.toString();
+}
+
+function resolveHeyGenAvatarAndVoice(params: {
+  strictCustomAvatar?: boolean;
+  personaId?: string;
+  avatarId?: string;
+  voiceId?: string;
+}): { resolvedAvatarId: string; fallbackVoiceId: string; enforceStrictAvatar: boolean } {
+  const enforceStrictAvatar =
+    params.strictCustomAvatar ?? Boolean(params.personaId?.trim());
+  if (enforceStrictAvatar) {
+    const guard = assertProductionPersonaAvatar({
+      productionMode: true,
+      avatarLookId: params.avatarId,
+      personaId: params.personaId,
+    });
+    if (!guard.ok) {
+      throw new Error(`${guard.error.code}: ${guard.error.message}`);
+    }
+    return {
+      resolvedAvatarId: guard.value.avatarLookId,
+      fallbackVoiceId: params.voiceId ?? DEFAULT_VOICE_ID,
+      enforceStrictAvatar: true,
+    };
+  }
+  const cached = !params.avatarId ? getCachedDefaultHeyGenLook() : null;
+  return {
+    resolvedAvatarId: params.avatarId ?? cached?.avatarId ?? DEFAULT_AVATAR_ID,
+    fallbackVoiceId: params.voiceId ?? cached?.voiceId ?? DEFAULT_VOICE_ID,
+    enforceStrictAvatar: false,
+  };
 }
 
 export async function createHeyGenVideo(params: {
@@ -67,18 +237,57 @@ export async function createHeyGenVideo(params: {
   userId?: string;
   avatarId?: string;
   voiceId?: string;
+  /** Optional external HTTPS audio URL (e.g. ElevenLabs voiceover) for audio-driven lip-sync. */
+  audioUrl?: string;
   /** Optional webhook callback URL. HeyGen will POST status events here. */
   callbackUrl?: string;
+  /** When true (or when personaId is set), reject missing/public-stock avatars with zero fallback. */
+  strictCustomAvatar?: boolean;
+  /** Optional KOL persona ID bound to this render; enforces strict custom avatar lock. */
+  personaId?: string;
+  /** Output aspect ratio. Defaults to '16:9' for backward compatibility. */
+  aspectRatio?: '9:16' | '16:9' | '1:1';
 }): Promise<HeyGenCreateResult> {
-  const { script, title, apiKey, userId, avatarId, voiceId, callbackUrl } = params;
+  const {
+    script,
+    title,
+    apiKey,
+    userId,
+    avatarId,
+    voiceId,
+    audioUrl,
+    callbackUrl,
+    strictCustomAvatar,
+    personaId,
+    aspectRatio,
+  } = params;
+
+  const validatedAudioUrl =
+    audioUrl !== undefined && audioUrl.trim().length > 0
+      ? assertHeyGenAudioUrl(audioUrl)
+      : undefined;
+
+  const { resolvedAvatarId, fallbackVoiceId, enforceStrictAvatar } = resolveHeyGenAvatarAndVoice({
+    strictCustomAvatar,
+    personaId,
+    avatarId,
+    voiceId,
+  });
 
   const bodyPayload: Record<string, unknown> = {
-    video_inputs: [{
-      character: { type: 'avatar', avatar_id: avatarId ?? DEFAULT_AVATAR_ID, avatar_style: 'normal' },
-      voice: { type: 'text', input_text: script, voice_id: voiceId ?? DEFAULT_VOICE_ID },
-    }],
-    dimension: VIDEO_DIMENSION,
-    title,
+    type: 'avatar',
+    avatar_id: resolvedAvatarId,
+    ...(validatedAudioUrl
+      ? {
+          audio_url: validatedAudioUrl,
+        }
+      : {
+          voice_id: fallbackVoiceId,
+          script,
+        }),
+    resolution: '1080p',
+    aspect_ratio: aspectRatio ?? '16:9',
+    ...(title ? { title } : {}),
   };
 
   if (callbackUrl) {
@@ -92,10 +301,13 @@ export async function createHeyGenVideo(params: {
 
   let res: Response;
   try {
-    res = await fetch(`${HEYGEN_API_URL}/video/generate`, {
-      method: 'POST',
+    res = await postHeyGenVideoWithLookRetry({
+      url: `${HEYGEN_API_URL}/videos`,
+      apiKey,
       headers: { 'Content-Type': 'application/json', 'X-Api-Key': apiKey },
-      body: JSON.stringify(bodyPayload),
+      payload: bodyPayload,
+      allowLookFallback: enforceStrictAvatar ? false : !avatarId,
+      allowVoiceFallback: validatedAudioUrl ? false : !voiceId,
       signal: AbortSignal.timeout(30_000),
     });
   } catch (err) {
@@ -131,7 +343,7 @@ export async function pollHeyGenStatus(params: {
 }): Promise<string> {
   const { videoId, apiKey, userId, maxWaitMs = 15 * 60_000 } = params;
   const breakerRef = resolveHeyGenBreakerRef(userId, apiKey);
-  const statusUrl = `${HEYGEN_STATUS_URL}?video_id=${encodeURIComponent(videoId)}`;
+  const statusUrl = `${HEYGEN_STATUS_URL}/${encodeURIComponent(videoId)}`;
   const start = Date.now();
 
   while (Date.now() - start < maxWaitMs) {

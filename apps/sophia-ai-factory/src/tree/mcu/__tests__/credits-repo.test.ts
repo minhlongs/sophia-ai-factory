@@ -18,7 +18,7 @@ vi.mock('@/seed/utils/logger-utility', () => ({
   },
 }));
 
-import { addCredits, deductCredits } from '../credits-repo';
+import { addCredits, deductCredits, deductMissionCredits } from '../credits-repo';
 
 function mockRun(changes = 1) {
   const run = vi.fn().mockResolvedValue({ meta: { changes } });
@@ -77,5 +77,44 @@ describe('credits-repo', () => {
     mocks.getD1.mockReturnValue(null);
 
     await expect(addCredits('user-1', 3, 'purchase')).resolves.toBe(false);
+  });
+
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0, -5])(
+    'deductCredits returns false for non-positive or non-finite amount %s without touching D1 (#446)',
+    async (badAmount) => {
+      await expect(deductCredits('user-1', badAmount, 'mission-1', 'command:test')).resolves.toBe(false);
+      expect(mocks.getD1).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0, -5])(
+    'addCredits returns false for non-positive or non-finite amount %s without touching D1 (#446)',
+    async (badAmount) => {
+      await expect(addCredits('user-1', badAmount, 'purchase')).resolves.toBe(false);
+      expect(mocks.getD1).not.toHaveBeenCalled();
+    },
+  );
+
+  it('deductCredits returns false when D1 is unavailable or throws', async () => {
+    mocks.getD1.mockReturnValueOnce(null);
+    await expect(deductCredits('user-1', 5, 'mission-1', 'command:test')).resolves.toBe(false);
+
+    mocks.getD1.mockRejectedValueOnce(new Error('D1 boom'));
+    await expect(deductCredits('user-1', 5, 'mission-1', 'command:test')).resolves.toBe(false);
+  });
+
+  it('deductMissionCredits validates parameters and handles D1 unavailability', async () => {
+    const invalidRes = await deductMissionCredits('user-1', 0, 'mission-1', 'run');
+    expect(invalidRes.ok).toBe(false);
+    if (!invalidRes.ok) {
+      expect(invalidRes.error.code).toBe('invalid_input');
+    }
+
+    mocks.getD1.mockReturnValueOnce(null);
+    const unavailableRes = await deductMissionCredits('user-1', 5, 'mission-1', 'run');
+    expect(unavailableRes.ok).toBe(false);
+    if (!unavailableRes.ok) {
+      expect(unavailableRes.error.code).toBe('storage_uncertain');
+    }
   });
 });

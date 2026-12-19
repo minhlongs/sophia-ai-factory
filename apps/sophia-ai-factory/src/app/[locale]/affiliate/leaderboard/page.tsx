@@ -30,8 +30,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       ? 'Bảng Xếp Hạng Đối Tác Tiếp Thị Liên Kết | Sophia AI Factory'
       : 'Affiliate Partner Leaderboard & Hall of Fame | Sophia AI Factory',
     description: isVi
-      ? 'Vinh danh Top 10 đối tác xuất sắc nhất tháng với quỹ giải thưởng $850 USD và chi trả hoa hồng kép VietQR/USDT.'
-      : 'Top 10 monthly affiliate partner standings with $850 USD cash prize pool and dual-rail VietQR/USDT payouts.',
+      ? 'Vinh danh Top 10 đối tác xuất sắc nhất tháng với quỹ giải thưởng $850 USD và chi trả hoa hồng tự động qua USDT (NOWPayments).'
+      : 'Top 10 monthly affiliate partner standings with $850 USD cash prize pool and automated USDT (NOWPayments) payouts.',
     alternates: {
       canonical: `/${locale}/affiliate/leaderboard`,
       languages: {

@@ -14,6 +14,7 @@ import {
   refreshJwtIfExpired,
   getLicenseContext,
 } from '@/seed/auth/enriched-jwt'
+import { fetchDunningState } from '@/seed/auth/enriched-jwt-billing'
 
 // Mock jose library — use regular function (not arrow) so `new SignJWT(...)` works
 vi.mock('jose', () => ({
@@ -79,7 +80,7 @@ describe('getLicenseContext', () => {
     mockSingle.mockResolvedValue({
       data: {
         tier: 'PREMIUM',
-        agency_id: 'agency-123',
+        metadata: JSON.stringify({ agency_id: 'agency-123' }),
         expires_at: 1735689600,
         created_at: 1704067200,
       },
@@ -88,6 +89,9 @@ describe('getLicenseContext', () => {
 
     const result = await getLicenseContext('test-nonce-123')
 
+    expect(mockFrom).toHaveBeenCalledWith('raas_licenses')
+    expect(mockSelect).toHaveBeenCalledWith('tier, metadata, expires_at, created_at')
+    expect(mockEq).toHaveBeenCalledWith('nonce', 'test-nonce-123')
     expect(result).toBeDefined()
     expect(result?.tier).toBe('PREMIUM')
     expect(result?.agencyId).toBe('agency-123')
@@ -121,6 +125,193 @@ describe('getLicenseContext', () => {
     expect(result?.agencyId).toBeUndefined()
     expect(result?.expiresAt).toBeUndefined()
   })
+
+  it('should return undefined agencyId when metadata JSON has agencyId instead of agency_id', async () => {
+    mockSingle.mockResolvedValue({
+      data: {
+        tier: 'PREMIUM',
+        metadata: JSON.stringify({ agencyId: 'camel-agency' }),
+        expires_at: null,
+        created_at: 1704067200,
+      },
+      error: null,
+    })
+
+    const result = await getLicenseContext('camel-nonce')
+
+    expect(result?.agencyId).toBeUndefined()
+  })
+
+  it('should return undefined agencyId when metadata JSON has no agency_id or empty agency_id', async () => {
+    mockSingle.mockResolvedValueOnce({
+      data: {
+        tier: 'PREMIUM',
+        metadata: JSON.stringify({ other: 'value' }),
+        expires_at: null,
+        created_at: 1704067200,
+      },
+      error: null,
+    })
+    mockSingle.mockResolvedValueOnce({
+      data: {
+        tier: 'PREMIUM',
+        metadata: JSON.stringify({ agency_id: '' }),
+        expires_at: null,
+        created_at: 1704067200,
+      },
+      error: null,
+    })
+    mockSingle.mockResolvedValueOnce({
+      data: {
+        tier: 'PREMIUM',
+        metadata: 'null',
+        expires_at: null,
+        created_at: 1704067200,
+      },
+      error: null,
+    })
+
+    expect((await getLicenseContext('no-agency-nonce'))?.agencyId).toBeUndefined()
+    expect((await getLicenseContext('empty-agency-nonce'))?.agencyId).toBeUndefined()
+    expect((await getLicenseContext('json-null-nonce'))?.agencyId).toBeUndefined()
+  })
+
+  it('should handle invalid/corrupt JSON metadata string gracefully', async () => {
+    mockSingle.mockResolvedValue({
+      data: {
+        tier: 'PREMIUM',
+        metadata: '{corrupt-json',
+        agency_id: 'fallback-agency',
+        expires_at: null,
+        created_at: 1704067200,
+      },
+      error: null,
+    })
+
+    const result = await getLicenseContext('corrupt-json-nonce')
+
+    expect(result?.tier).toBe('PREMIUM')
+    expect(result?.agencyId).toBe('fallback-agency')
+  })
+
+  it('should extract agency_id from already-parsed metadata object', async () => {
+    mockSingle.mockResolvedValueOnce({
+      data: {
+        tier: 'ENTERPRISE',
+        metadata: { agency_id: 'obj-agency-456' },
+        expires_at: null,
+        created_at: 1704067200,
+      },
+      error: null,
+    })
+    mockSingle.mockResolvedValueOnce({
+      data: {
+        tier: 'ENTERPRISE',
+        metadata: { agency_id: '' },
+        expires_at: null,
+        created_at: 1704067200,
+      },
+      error: null,
+    })
+    mockSingle.mockResolvedValueOnce({
+      data: {
+        tier: 'ENTERPRISE',
+        metadata: { other: true },
+        expires_at: null,
+        created_at: 1704067200,
+      },
+      error: null,
+    })
+
+    expect((await getLicenseContext('obj-agency-nonce'))?.agencyId).toBe('obj-agency-456')
+    expect((await getLicenseContext('obj-empty-nonce'))?.agencyId).toBeUndefined()
+    expect((await getLicenseContext('obj-missing-nonce'))?.agencyId).toBeUndefined()
+  })
+
+  it('should return undefined agencyId for null, undefined, or non-object primitive metadata', async () => {
+    mockSingle.mockResolvedValueOnce({
+      data: {
+        tier: 'BASIC',
+        metadata: null,
+        expires_at: null,
+        created_at: 1704067200,
+      },
+      error: null,
+    })
+    mockSingle.mockResolvedValueOnce({
+      data: {
+        tier: 'BASIC',
+        metadata: undefined,
+        expires_at: null,
+        created_at: 1704067200,
+      },
+      error: null,
+    })
+    mockSingle.mockResolvedValueOnce({
+      data: {
+        tier: 'BASIC',
+        metadata: 42,
+        expires_at: null,
+        created_at: 1704067200,
+      },
+      error: null,
+    })
+
+    expect((await getLicenseContext('null-meta-nonce'))?.agencyId).toBeUndefined()
+    expect((await getLicenseContext('undef-meta-nonce'))?.agencyId).toBeUndefined()
+    expect((await getLicenseContext('num-meta-nonce'))?.agencyId).toBeUndefined()
+  })
+
+  it('should return null when database query throws', async () => {
+    mockSingle.mockRejectedValueOnce(new Error('D1 connection failed'))
+
+    const result = await getLicenseContext('error-nonce')
+
+    expect(result).toBe(null)
+  })
+})
+
+describe('fetchDunningState', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('should map current and ok states to ok', async () => {
+    mockSingle.mockResolvedValueOnce({ data: { dunning_state: 'current' }, error: null })
+    mockSingle.mockResolvedValueOnce({ data: { dunning_state: 'ok' }, error: null })
+
+    expect(await fetchDunningState('nonce-current')).toBe('ok')
+    expect(mockFrom).toHaveBeenCalledWith('dunning_settings')
+    expect(mockSelect).toHaveBeenCalledWith('dunning_state')
+    expect(mockEq).toHaveBeenCalledWith('license_nonce', 'nonce-current')
+    expect(await fetchDunningState('nonce-ok')).toBe('ok')
+  })
+
+  it('should preserve grace_period, suspended, and delinquent states', async () => {
+    mockSingle.mockResolvedValueOnce({ data: { dunning_state: 'grace_period' }, error: null })
+    mockSingle.mockResolvedValueOnce({ data: { dunning_state: 'suspended' }, error: null })
+    mockSingle.mockResolvedValueOnce({ data: { dunning_state: 'delinquent' }, error: null })
+
+    expect(await fetchDunningState('nonce-grace')).toBe('grace_period')
+    expect(await fetchDunningState('nonce-suspended')).toBe('suspended')
+    expect(await fetchDunningState('nonce-delinquent')).toBe('delinquent')
+  })
+
+  it('should fallback to grace_period for null, unknown, or missing row', async () => {
+    mockSingle.mockResolvedValueOnce({ data: { dunning_state: null }, error: null })
+    mockSingle.mockResolvedValueOnce({ data: { dunning_state: 'unknown_state' }, error: null })
+    mockSingle.mockResolvedValueOnce({ data: null, error: null })
+
+    expect(await fetchDunningState('nonce-null')).toBe('grace_period')
+    expect(await fetchDunningState('nonce-unknown')).toBe('grace_period')
+    expect(await fetchDunningState('nonce-missing')).toBe('grace_period')
+  })
+
+  it('should fallback to grace_period on database error', async () => {
+    mockSingle.mockRejectedValueOnce(new Error('D1 query failed'))
+
+    expect(await fetchDunningState('nonce-db-error')).toBe('grace_period')
+  })
 })
 
 describe('createEnrichedJwt', () => {
@@ -138,14 +329,14 @@ describe('createEnrichedJwt', () => {
       .mockResolvedValueOnce({ // First call: license context
         data: {
           tier: 'PREMIUM',
-          agency_id: 'agency-123',
+          metadata: JSON.stringify({ agency_id: 'agency-123' }),
           expires_at: null,
           created_at: 1704067200,
         },
         error: null,
       })
       .mockResolvedValueOnce({ // Second call: dunning state
-        data: { state: 'ok' },
+        data: { dunning_state: 'current' },
         error: null,
       })
 
@@ -194,7 +385,7 @@ describe('createEnrichedJwt', () => {
         error: null,
       })
       .mockResolvedValueOnce({
-        data: { state: 'ok' },
+        data: { dunning_state: 'current' },
         error: null,
       })
 
@@ -442,7 +633,7 @@ describe('refreshJwtIfExpired', () => {
         error: null,
       })
       .mockResolvedValueOnce({
-        data: { state: 'ok' },
+        data: { dunning_state: 'current' },
         error: null,
       })
 

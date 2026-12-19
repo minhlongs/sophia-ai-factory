@@ -23,10 +23,15 @@ export function getClientIpIdentifier(request: Request): string {
   return 'ip:anonymous';
 }
 
-export function getClientIdentifier(request: Request): string {
-  const apiKey = request.headers.get('x-api-key');
-  if (apiKey) {
-    return `apikey:${apiKey}`;
+/**
+ * Derive a rate-limit client identifier.
+ * Never trusts raw unverified request headers such as x-api-key; only uses an
+ * API key bucket when the caller explicitly passes a verified key identifier.
+ */
+export function getClientIdentifier(request: Request, verifiedKeyId?: string): string {
+  const trimmedKeyId = verifiedKeyId?.trim();
+  if (trimmedKeyId) {
+    return `apikey:${trimmedKeyId}`;
   }
 
   return getClientIpIdentifier(request);
@@ -35,7 +40,7 @@ export function getClientIdentifier(request: Request): string {
 const AUTH_ENDPOINT_PATTERNS = [
   '/api/auth/login',
   '/api/auth/mfa/challenge',
-  '/api/auth/admin/challenge',
+  '/api/auth/admin-challenge',
   '/api/auth/sign-up/email',
 ];
 
@@ -55,7 +60,7 @@ export async function checkAuthRateLimit(
     return null;
   }
 
-  const clientId = getClientIdentifier(request);
+  const clientId = `auth:${getClientIpIdentifier(request)}`;
   const result = await checkD1RateLimit(clientId, {
     maxRequests: 10,
     windowSeconds: 60,
@@ -99,7 +104,7 @@ export async function checkAdminRateLimit(
     return null;
   }
 
-  const clientId = getClientIdentifier(request);
+  const clientId = `admin:${getClientIpIdentifier(request)}`;
   const result = await checkD1RateLimit(clientId, {
     maxRequests: ADMIN_RATE_LIMIT_CONFIG.maxRequests,
     windowSeconds: ADMIN_RATE_LIMIT_CONFIG.windowSeconds,

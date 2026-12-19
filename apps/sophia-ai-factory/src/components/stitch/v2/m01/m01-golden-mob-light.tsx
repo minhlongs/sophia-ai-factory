@@ -235,6 +235,7 @@ export function M01GoldenMobLight({
             </div>
           </section>
 
+          {content.pilotEnabled && (
           <section className="bg-surface-container-low rounded-[28px] p-space-lg border border-primary/10 flex flex-col gap-space-md" id="pilot">
             <h3 className="font-headline-sm text-headline-sm text-on-surface font-semibold">
               {isVi ? 'Chương trình Pilot Thử nghiệm' : 'Pilot Program Availability'}
@@ -243,6 +244,7 @@ export function M01GoldenMobLight({
               {content.pilotScope} {content.pilotRefund}
             </p>
           </section>
+          )}
 
           <MobLightFaqAndFooter content={content} isVi={isVi} />
           {beforeFooterSlot}

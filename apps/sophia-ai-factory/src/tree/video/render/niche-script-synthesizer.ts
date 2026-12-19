@@ -5,8 +5,11 @@
  * @module tree/video/render/niche-script-synthesizer
  */
 
+import type { ScriptProofCard } from '@/seed/inngest/events/pipeline-autonomous-events';
 import type { NicheVideoCampaignPlan } from '@/tree/video/blueprints/niche-video-service';
 import type { CalculatedStoryboardScene } from '@/tree/video/prompts/storyboard-generator';
+
+export type { ScriptProofCard };
 
 export type SceneRole = 'hook' | 'agitation' | 'solution' | 'cta';
 
@@ -99,25 +102,59 @@ function getSceneContentByRole(
   return SCENE_CONTENT_BUILDERS[role](isEn, productName, scene);
 }
 
+export interface SynthesizeScriptOptions {
+  readonly persona?: {
+    readonly displayName?: string;
+    readonly contrarianThesis?: string;
+  };
+  readonly hybridFormat?: boolean;
+  readonly winningHook?: string;
+  readonly proofCardSteps?: readonly string[];
+  readonly proofCard?: ScriptProofCard;
+}
+
 export function synthesizeNicheScript(
   plan: NicheVideoCampaignPlan,
   explicitLocale?: 'en' | 'vi',
+  options?: SynthesizeScriptOptions,
 ): SynthesizedCampaignScript {
   const { planId, storyboard, prompts } = plan;
   const locale = explicitLocale ?? plan.locale ?? (prompts.systemPrompt.includes('Vietnamese') ? 'vi' : 'en');
   const isEn = locale === 'en';
   const total = storyboard.scenes.length;
+  const customHook = options?.winningHook?.trim() || options?.persona?.contrarianThesis?.trim();
+  const rawProofSteps = options?.proofCardSteps?.length
+    ? options.proofCardSteps
+    : (options?.proofCard?.proofBullets ?? []);
+  const proofSteps = rawProofSteps.map((s) => s.trim()).filter((s) => s.length > 0);
+  const proofPricingTier = options?.proofCard?.pricingTier?.trim();
+  let solutionIdx = 0;
 
   const synthesizedScenes: SynthesizedSceneScript[] = storyboard.scenes.map((scene, idx) => {
     const role = resolveSceneRole(idx, total, scene.name);
     const content = getSceneContentByRole(role, isEn, plan.productName, scene);
+    let narrationText = content.narration;
+    if (role === 'hook' && customHook) {
+      narrationText = customHook;
+    } else if (role === 'solution' && proofSteps.length > 0) {
+      const stepText = proofSteps[solutionIdx % proofSteps.length];
+      solutionIdx++;
+      if (stepText) {
+        narrationText = `${content.narration} ${stepText}`;
+      }
+      if (solutionIdx === 1 && proofPricingTier) {
+        narrationText = `${narrationText} (${proofPricingTier})`;
+      }
+    }
     return {
       sceneId: `scn_${idx + 1}`,
       order: idx + 1,
       role,
       durationSec: Math.round((scene.durationMs || 0) / 1000),
-      narrationText: content.narration,
-      visualPrompt: content.visual,
+      narrationText,
+      visualPrompt: options?.hybridFormat && role === 'solution'
+        ? `${content.visual}, SaaS UI screen capture B-roll with PiP avatar`
+        : content.visual,
       onScreenText: content.overlay,
     };
   });

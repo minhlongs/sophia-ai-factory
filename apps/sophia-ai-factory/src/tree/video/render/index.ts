@@ -11,4 +11,7 @@ export * from './niche-plan-to-timeline';
 export * from './video-renderer-port';
 export * from '../audio/kokoro-tts-adapter';
 export * from '../subtitles/word-timestamp-aligner';
+export * from './spring-zoom-camera';
+export * from './karaoke-caption-layout';
+export * from './hybrid-aroll-extractor';
 

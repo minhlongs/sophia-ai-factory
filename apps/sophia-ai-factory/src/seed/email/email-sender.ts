@@ -12,6 +12,7 @@
  */
 
 import { logger } from '@/seed/utils/logger-utility';
+import { sendCloudflareEmail } from '@/seed/email/cloudflare-email-client';
 
 export interface SeedEmailParams {
   to: string;
@@ -27,14 +28,17 @@ let globalEmailSender: SeedEmailSender | null = null;
 
 /**
  * Register the concrete email sender implementation (called from tree layer).
+ * Pass null to clear registration (e.g. in unit tests).
  */
-export function registerEmailSender(sender: SeedEmailSender): void {
+export function registerEmailSender(sender: SeedEmailSender | null): void {
   globalEmailSender = sender;
 }
 
 /**
  * Send an email through the registered sender.
- * Safe fallback if no sender is registered.
+ * On cold isolates where no tree-layer sender has registered yet, falls back
+ * directly to the seed-layer Cloudflare Email Service client instead of
+ * silently dropping the email.
  */
 export async function sendSeedEmail(params: SeedEmailParams): Promise<{ success: boolean; messageId?: string; error?: string }> {
   if (globalEmailSender) {
@@ -51,9 +55,34 @@ export async function sendSeedEmail(params: SeedEmailParams): Promise<{ success:
     }
   }
 
-  logger.info('[seed/email] No email sender registered, falling back to dry-run log', {
-    to: params.to,
-    subject: params.subject,
-  });
-  return { success: true, messageId: 'dry-run-seed' };
+  try {
+    const result = await sendCloudflareEmail({
+      to: params.to,
+      from: params.from,
+      subject: params.subject,
+      html: params.html,
+      replyTo: params.replyTo,
+    });
+    if (!result.success) {
+      logger.warn('[seed/email] Fallback Cloudflare email send failed', {
+        to: params.to,
+        subject: params.subject,
+        error: result.error,
+        provider: result.provider,
+      });
+    }
+    return {
+      success: result.success,
+      messageId: result.messageId,
+      error: result.error,
+    };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    logger.error('[seed/email] Failed to send email via Cloudflare fallback', {
+      to: params.to,
+      subject: params.subject,
+      error: msg,
+    });
+    return { success: false, error: msg };
+  }
 }

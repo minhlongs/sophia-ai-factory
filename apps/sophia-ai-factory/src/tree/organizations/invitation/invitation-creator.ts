@@ -17,6 +17,7 @@ import {
   tryInsertOrgInvitations,
   tryInsertOrganizationInvitations,
 } from './invitation-creator-helpers';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export {
   insertInvitationWithFallback,
@@ -66,7 +67,7 @@ export async function createOrgInvitation(
     allocated: quota.allocated,
   });
 
-  const baseUrl = appBaseUrl || 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+  const baseUrl = appBaseUrl || getDefaultPublicOrigin();
   const inviteUrl = `${baseUrl}/invitations/accept?token=${rawToken}`;
 
   return {

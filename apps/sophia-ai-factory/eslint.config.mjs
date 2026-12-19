@@ -417,6 +417,8 @@ const eslintConfig = defineConfig([
 "src/forest/youtube/missions/youtube-publish.ts",
       // actions/workspace-partner-network-actions — orchestrates land/payouts/dual-rail per cross-layer-orchestration.md
       "src/forest/actions/workspace-partner-network-actions.ts",
+      // cron/daily-war-room-scaler-cron — orchestrates land/personas & land/strategy/persona-hook-optimizer per cross-layer-orchestration.md
+      "src/forest/cron/daily-war-room-scaler-cron.ts",
       // Test files
       "src/forest/**/*.test.ts",
       "src/forest/**/*.test.tsx",

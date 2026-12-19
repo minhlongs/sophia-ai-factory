@@ -7,6 +7,7 @@
 import { logger } from '@/seed/utils/logger-utility'
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker'
 import { classifyError } from '@/seed/types/failure-kind'
+import { getCachedDefaultHeyGenLook, postHeyGenVideoWithLookRetry } from '@/land/video/templates/heygen-helpers'
 
 export interface CreateHeyGenVideoParams {
   apiKey: string;
@@ -18,7 +19,9 @@ export interface CreateHeyGenVideoResult {
   videoId: string;
 }
 
-const HEYGEN_VIDEO_URL = 'https://api.heygen.com/v2/video/generate'
+const HEYGEN_VIDEO_URL = 'https://api.heygen.com/v3/videos'
+const DEFAULT_V3_AVATAR_ID = 'e0e84faea390465896db75a83be45085'
+const DEFAULT_V3_VOICE_ID = '330290724a1b470fb63153f34d4c0183'
 
 export async function createHeyGenVideo(params: CreateHeyGenVideoParams): Promise<CreateHeyGenVideoResult> {
   const { apiKey, script, title } = params;
@@ -33,22 +36,24 @@ export async function createHeyGenVideo(params: CreateHeyGenVideoParams): Promis
   }
 
   try {
-    // HeyGen video generation request
-    // Using avatar video generation endpoint
-    const response = await fetch(HEYGEN_VIDEO_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-      },
-      body: JSON.stringify({
-        title,
-        script,
-        // Default avatar and voice - can be made configurable later
-        avatar_id: process.env.HEYGEN_DEFAULT_AVATAR_ID,
-        voice_id: process.env.HEYGEN_DEFAULT_VOICE_ID,
-        // Optional: add more configuration as needed
-      }),
+    const cached = !process.env.HEYGEN_DEFAULT_AVATAR_ID ? getCachedDefaultHeyGenLook() : null;
+    const payload: Record<string, unknown> = {
+      type: 'avatar',
+      title,
+      script,
+      avatar_id: process.env.HEYGEN_DEFAULT_AVATAR_ID || cached?.avatarId || DEFAULT_V3_AVATAR_ID,
+      voice_id: process.env.HEYGEN_DEFAULT_VOICE_ID || cached?.voiceId || DEFAULT_V3_VOICE_ID,
+      resolution: '1080p',
+      aspect_ratio: '16:9',
+    };
+
+    const response = await postHeyGenVideoWithLookRetry({
+      url: HEYGEN_VIDEO_URL,
+      apiKey,
+      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey },
+      payload,
+      allowLookFallback: !process.env.HEYGEN_DEFAULT_AVATAR_ID,
+      allowVoiceFallback: !process.env.HEYGEN_DEFAULT_VOICE_ID,
     });
 
     if (!response.ok) {

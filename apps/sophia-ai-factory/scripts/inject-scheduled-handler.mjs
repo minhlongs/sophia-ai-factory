@@ -24,18 +24,12 @@ export const IDEMPOTENCY_MARKER = '/* __SCHEDULED_HANDLER_INJECTED__ */';
 // Cron pattern -> route(s) mapping.
 // Keys use single quotes to preserve compatibility with ci-check-cron-alignment.sh.
 export const CRON_ROUTES = {
-  '* * * * *': [
-    '/api/cron/workflow-stepper',
-  ],
-  '*/2 * * * *': [
-    '/api/cron/fulfillment-retry',
-    '/api/cron/email-outbox-flush',
-  ],
   '*/5 * * * *': [
     '/api/cron/uptime-check',
     '/api/cron/video-status-sync',
     '/api/cron/sop-scheduler',
     '/api/cron/mission-reaper',
+    '/api/cron/email-outbox-flush',
   ],
   '*/10 * * * *': [
     '/api/cron/heartbeat',
@@ -75,6 +69,7 @@ export const CRON_ROUTES = {
   ],
   '0 1 * * *': [
     '/api/cron/dunning-advance',
+    '/api/cron/daily-war-room-scaler',
   ],
   '5 1 * * *': [
     '/api/cron/daily-rollup',

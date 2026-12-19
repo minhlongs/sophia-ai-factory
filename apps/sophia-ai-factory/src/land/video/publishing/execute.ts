@@ -152,6 +152,7 @@ export async function executePublishWorkflow(args: ExecutePublishWorkflowArgs): 
     requesterId: userId,
     step,
     eventTools: args.eventTools,
+    skipHumanPublishApproval: args.skipHumanPublishApproval,
   });
   if (gate.kind === 'stop') {
     return gate.result;

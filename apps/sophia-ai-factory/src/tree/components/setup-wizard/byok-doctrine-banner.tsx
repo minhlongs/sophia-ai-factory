@@ -24,8 +24,8 @@ interface BulletProps {
 
 function Bullet({ icon, title, body }: BulletProps) {
   return (
-    <div className="flex items-start gap-3 rounded-lg bg-[#F8F9FC] dark:bg-[#090A10]/80 px-3.5 py-3 border border-border dark:border-white/[0.08]">
-      <div className="shrink-0 w-8 h-8 rounded-lg bg-[#4338CA]/10 dark:bg-[#6366F1]/15 border border-[#4338CA]/20 dark:border-[#6366F1]/25 flex items-center justify-center text-[#4338CA] dark:text-[#6366F1]">
+    <div className="flex items-start gap-3 rounded-lg bg-muted/30 px-3.5 py-3 border border-border">
+      <div className="shrink-0 w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
         {icon}
       </div>
       <div className="min-w-0">
@@ -41,7 +41,7 @@ export function ByokDoctrineBanner() {
   return (
     <section
       aria-label={t('aria_label')}
-      className="rounded-xl border border-border dark:border-white/[0.08] bg-card dark:bg-[#11131F] px-4 py-4 space-y-3 shadow-xs"
+      className="rounded-xl border border-border bg-card px-4 py-4 space-y-3 shadow-xs"
     >
       <header className="flex items-center justify-between gap-2">
         <div>

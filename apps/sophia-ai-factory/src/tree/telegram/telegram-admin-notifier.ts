@@ -16,6 +16,7 @@ import {
   formatLeadQualifiedAlert,
   formatPaymentSuccessAlert,
 } from './telegram-admin-formatters';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export { formatLeadQualifiedAlert, formatPaymentSuccessAlert };
 
@@ -48,7 +49,7 @@ export async function notifyFounderLeadQualified(lead: LeadAlertPayload): Promis
 
   try {
     const text = formatLeadQualifiedAlert(lead);
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+    const appUrl = getDefaultPublicOrigin();
 
     const keyboard: InlineKeyboardMarkup = {
       inline_keyboard: [
@@ -96,6 +97,105 @@ export async function notifyFounderPaymentSuccess(payment: PaymentAlertPayload):
     logger.error('[telegram-admin-notifier] Failed to send payment alert', {
       error: err instanceof Error ? err.message : String(err),
       paymentId: payment.paymentId,
+    });
+  }
+}
+
+export interface AdminOtpLockoutAlertPayload {
+  userId: string;
+  maskedEmail?: string;
+  failedAttempts: number;
+  lockedUntilIso: string;
+}
+
+/** Sends a non-blocking alert when an admin account hits the hourly OTP lockout threshold. */
+export async function notifyAdminOtpLockout(params: AdminOtpLockoutAlertPayload): Promise<void> {
+  const adminChatId = getAdminChatId();
+  if (!adminChatId) {
+    logger.warn('[telegram-admin-notifier] Admin chat ID not configured — OTP lockout alert skipped');
+    return;
+  }
+
+  try {
+    const targetLine = params.maskedEmail
+      ? `Account: \`${params.maskedEmail}\` (\`${params.userId}\`)`
+      : `User ID: \`${params.userId}\``;
+    const text = [
+      '*[SECURITY] Admin OTP Lockout*',
+      targetLine,
+      `Failed attempts (1h): *${params.failedAttempts}*`,
+      `Locked until: \`${params.lockedUntilIso}\``,
+      'Action: Review admin access logs if this was unexpected.',
+    ].join('\n');
+
+    await sendTelegramMessage(adminChatId, text);
+    logger.info('[telegram-admin-notifier] Admin OTP lockout alert sent', {
+      adminChatId,
+      userId: params.userId,
+      failedAttempts: params.failedAttempts,
+    });
+  } catch (err) {
+    logger.error('[telegram-admin-notifier] Failed to send admin OTP lockout alert', {
+      error: err instanceof Error ? err.message : String(err),
+      userId: params.userId,
+    });
+  }
+}
+
+export interface WarRoomKillPruneAlertPayload {
+  tenantId: string;
+  campaignId: string;
+  reason: string;
+  dryRun: boolean;
+  persisted: boolean;
+}
+
+function escapeTelegramMarkdown(text: string): string {
+  return text.replace(/([_*[\]`])/g, '\\$1');
+}
+
+/** Sends a fail-safe Telegram alert when War-Room KILL_PRUNE fires (dry-run or live paused_auto). */
+export async function notifyWarRoomKillPruneAlert(
+  params: WarRoomKillPruneAlertPayload,
+): Promise<void> {
+  const adminChatId = getAdminChatId();
+  if (!adminChatId) {
+    logger.warn('[telegram-admin-notifier] Admin chat ID not configured — War-Room KILL_PRUNE alert skipped', {
+      tenantId: params.tenantId,
+      campaignId: params.campaignId,
+      dryRun: params.dryRun,
+    });
+    return;
+  }
+
+  try {
+    const modeLabel = params.dryRun ? 'DRY-RUN (no DB mutation)' : 'LIVE (`paused_auto`)';
+    const persistedLabel = params.persisted ? '*yes* (`paused_auto`)' : '*no*';
+    const safeTenantId = escapeTelegramMarkdown(params.tenantId);
+    const safeCampaignId = escapeTelegramMarkdown(params.campaignId);
+    const safeReason = escapeTelegramMarkdown(params.reason);
+    const text = [
+      `*[WAR-ROOM]* \`KILL_PRUNE\` ${modeLabel}`,
+      `Tenant: \`${safeTenantId}\``,
+      `Campaign: \`${safeCampaignId}\``,
+      `Status persisted: ${persistedLabel}`,
+      `Reason: ${safeReason}`,
+    ].join('\n');
+
+    await sendTelegramMessage(adminChatId, text);
+    logger.info('[telegram-admin-notifier] War-Room KILL_PRUNE alert sent', {
+      adminChatId,
+      tenantId: params.tenantId,
+      campaignId: params.campaignId,
+      dryRun: params.dryRun,
+      persisted: params.persisted,
+    });
+  } catch (err) {
+    logger.warn('[telegram-admin-notifier] Failed to send War-Room KILL_PRUNE alert', {
+      error: err instanceof Error ? err.message : String(err),
+      tenantId: params.tenantId,
+      campaignId: params.campaignId,
+      dryRun: params.dryRun,
     });
   }
 }

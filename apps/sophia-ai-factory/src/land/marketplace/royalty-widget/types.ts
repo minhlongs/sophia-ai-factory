@@ -4,6 +4,7 @@ export interface CreatorRoyaltyWidgetProps {
   initialBalance?: CreatorBalanceSummary | null;
   creatorId?: string;
   onWithdrawalRequested?: () => void;
+  vnQrEnabled?: boolean;
 }
 
 export interface PayoutFormData {

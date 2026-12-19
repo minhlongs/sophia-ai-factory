@@ -1,3 +1,4 @@
+import { getDefaultPublicOrigin } from '@/seed/domain';
 /**
  * Bilingual Affiliate Invitation Email Copy & Formatting Helpers
  *
@@ -32,7 +33,7 @@ export function normalizeAffiliateJoinUrl(joinUrl: string): string {
   if (!joinUrl.startsWith('https://') && !joinUrl.startsWith('http://localhost')) {
     return joinUrl.startsWith('http://')
       ? joinUrl.replace('http://', 'https://')
-      : `https://sophia-ai-factory.agencyos-openclaw.workers.dev${joinUrl.startsWith('/') ? '' : '/'}${joinUrl}`;
+      : `${getDefaultPublicOrigin()}${joinUrl.startsWith('/') ? '' : '/'}${joinUrl}`;
   }
   return joinUrl;
 }

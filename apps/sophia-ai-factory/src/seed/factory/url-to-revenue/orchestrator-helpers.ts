@@ -8,6 +8,7 @@
 import { extractProductInfo } from '../url-product-extractor';
 import { logger } from '@/seed/utils/logger-utility';
 import type { Channel, URLToRevenueVariant } from './types';
+import { PRODUCTION_TECHNICAL_HOSTNAME } from '@/seed/domain';
 
 export interface ExtractedProductMetadata {
   title: string;
@@ -63,7 +64,7 @@ export function buildVariantPrompt(
     meta.price ? `Price: ${meta.price}` : '',
     `Affiliate URL: ${url}`,
     trackingId
-      ? `Tracking URL: https://track.sophia-ai-factory.agencyos-openclaw.workers.dev/r/${trackingId}`
+      ? `Tracking URL: https://track.${PRODUCTION_TECHNICAL_HOSTNAME}/r/${trackingId}`
       : '',
   ]
     .filter(Boolean)

@@ -207,18 +207,48 @@ describe('GET /api/cron/video-status-sync', () => {
     const body = (await res.json()) as { terminal: number }
     expect(body.terminal).toBe(1)
 
-    // downloadAndStore called with correct args
-    expect(vi.mocked(downloadAndStore)).toHaveBeenCalledWith(
-      'https://cdn.heygen.com/video.mp4',
-      VIDEO_ROW.id,
-      `videos/${VIDEO_ROW.user_id}/${VIDEO_ROW.id}.mp4`,
-    )
+    // Zero-COGS default: skips Sophia R2 copy and stores video_url directly as D1 metadata
+    expect(vi.mocked(downloadAndStore)).not.toHaveBeenCalled()
 
-    // D1 UPDATE must include r2_key bind value
+    // D1 UPDATE must include r2_key bind value (null in Zero-COGS mode)
     const updatePrepare = db.prepare.mock.calls.find(
       (c: string[]) => typeof c[0] === 'string' && c[0].includes('r2_key'),
     )
     expect(updatePrepare).toBeDefined()
+  })
+
+  it('copies to R2 only when SOPHIA_ALLOW_OPERATOR_R2_FALLBACK=true', async () => {
+    const prev = process.env.SOPHIA_ALLOW_OPERATOR_R2_FALLBACK
+    process.env.SOPHIA_ALLOW_OPERATOR_R2_FALLBACK = 'true'
+    try {
+      const db = buildMockDb([VIDEO_ROW])
+      vi.mocked(getD1).mockResolvedValueOnce(db as unknown as D1Database)
+      vi.mocked(getHeyGenClient).mockResolvedValueOnce({
+        getVideoStatus: vi.fn().mockResolvedValue({
+          status: 'completed',
+          video_url: 'https://cdn.heygen.com/video.mp4',
+          thumbnail_url: null,
+          error: null,
+        }),
+      } as unknown as Awaited<ReturnType<typeof getHeyGenClient>>)
+      vi.mocked(downloadAndStore).mockResolvedValueOnce({
+        permanentUrl: 'https://videos.sophia-ai-factory.agencyos-openclaw.workers.dev/videos/user-abc/vid-001.mp4',
+        bucket: 'VIDEO_BUCKET',
+        path: 'videos/user-abc/vid-001.mp4',
+        sizeBytes: 1024000,
+      })
+
+      const res = await GET(buildRequest('Bearer test-secret'))
+      expect(res.status).toBe(200)
+      expect(vi.mocked(downloadAndStore)).toHaveBeenCalledWith(
+        'https://cdn.heygen.com/video.mp4',
+        VIDEO_ROW.id,
+        `videos/${VIDEO_ROW.user_id}/${VIDEO_ROW.id}.mp4`,
+      )
+    } finally {
+      if (prev === undefined) delete process.env.SOPHIA_ALLOW_OPERATOR_R2_FALLBACK
+      else process.env.SOPHIA_ALLOW_OPERATOR_R2_FALLBACK = prev
+    }
   })
 
   it('still updates D1 (r2_key null) when R2 copy fails', async () => {

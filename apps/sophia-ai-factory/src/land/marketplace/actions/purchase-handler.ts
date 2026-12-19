@@ -9,6 +9,7 @@
  */
 
 import { logger } from '@/seed/utils/logger-utility';
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
 import type {
   CreatorTemplateItem,
   RoyaltyAccrualResult,
@@ -70,6 +71,9 @@ export async function requestWithdrawal(input: {
   txHash?: string;
 }): Promise<ActionResult<WithdrawalRequestResult>> {
   try {
+    if (input.rail === 'VIETQR' && !isVnPaymentRailsEnabled()) {
+      return { success: false, error: 'Vietnam domestic payout rails are on standby. Please use USDT.' };
+    }
     const user = await requireAuthUser();
     const db = await getRequiredD1();
 

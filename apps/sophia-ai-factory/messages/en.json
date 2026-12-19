@@ -191,12 +191,12 @@
       "aria_label": "Sophia BYOK doctrine reminder",
       "title": "Before you start — 3 things you should know",
       "subtitle": "Sophia is no-code, no-tech. You stay in control.",
-      "bullet_keys_title": "You own & pay for your BYOK keys",
-      "bullet_keys_body": "Your API keys (OpenRouter, ElevenLabs, HeyGen, D-ID, fal.ai) are encrypted with AES-256-GCM in your workspace vault. AI providers bill your connected accounts directly — Sophia plans and 500 MCU pilot credits do not cover third-party API usage.",
-      "bullet_platform_title": "We run the platform",
-      "bullet_platform_body": "Operator manages only the code + Cloudflare infrastructure. No operator-side third-party setup needed.",
+      "bullet_keys_title": "100% BYOK AI & Cloud Ownership",
+      "bullet_keys_body": "Your API keys (OpenRouter, ElevenLabs, HeyGen, fal.ai) and optional BYOS Cloudflare R2 / Social Relay keys are encrypted with AES-256-GCM in your workspace vault. AI & cloud providers bill you directly at 0% Sophia markup.",
+      "bullet_platform_title": "Pure-Data Privacy — We never hoard your MP4s",
+      "bullet_platform_body": "Sophia stores only pure text/JSON data (~3 KB/run in D1) and retains 0 bytes of your MP4 videos. Media streams Cloud-to-Cloud via your FAL_KEY (7-day CDN) or straight into your own free 10 GB Cloudflare R2 bucket.",
       "bullet_refund_title": "Refund windows by plan",
-      "bullet_refund_body": "Standard subscriptions retain their legacy 30-day policy; MASTER retains 14 days. Pilot only: request 100% of the amount Sophia actually received within 7 days regardless of MCU usage, or within 14 days for a Sophia-verified Option A campaign/script delivery failure. BYOK provider charges are separate and excluded. Statutory rights and higher/grandfathered benefits are preserved."
+      "bullet_refund_body": "Standard subscriptions retain their legacy 30-day policy; MASTER retains 14 days. BYOK provider charges are separate and excluded. Statutory rights and higher/grandfathered benefits are preserved."
     },
     "apiKeys": {
       "title": "AI Service Configuration",
@@ -903,7 +903,7 @@
         },
         "refund": {
           "question": "Is there a refund policy?",
-          "answer": "Standard subscriptions retain their legacy 30-day policy; MASTER retains 14 days. Pilot only: request 100% of the amount Sophia actually received within 7 days regardless of MCU usage, or within 14 days for a Sophia-verified Option A campaign/script delivery failure. BYOK provider charges are separate and excluded. Statutory rights and higher/grandfathered benefits are preserved."
+          "answer": "Standard subscriptions retain their legacy 30-day policy; MASTER retains 14 days. BYOK provider charges are separate and excluded. Statutory rights and higher/grandfathered benefits are preserved."
         },
         "vnd_payment": {
           "question": "Can I pay in VND?",
@@ -3032,9 +3032,9 @@
     "faq_2_q": "Can I change my plan anytime?",
     "faq_2_a": "Yes. You can upgrade your plan at any time. Downgrades take effect at the end of your current billing period.",
     "faq_3_q": "Is there a free trial?",
-    "faq_3_a": "Standard subscriptions retain their legacy 30-day policy; MASTER retains 14 days. Pilot only: request 100% of the amount Sophia actually received within 7 days regardless of MCU usage, or within 14 days for a Sophia-verified Option A campaign/script delivery failure. BYOK provider charges are separate and excluded. Statutory rights and higher/grandfathered benefits are preserved.",
+    "faq_3_a": "Standard subscriptions retain their legacy 30-day policy; MASTER retains 14 days. BYOK provider charges are separate and excluded. Statutory rights and higher/grandfathered benefits are preserved.",
     "faq_4_q": "What payment methods do you accept?",
-    "faq_4_a": "We accept USDT (crypto via NOWPayments) and Vietnam domestic payments via PayOS.",
+    "faq_4_a": "We exclusively accept USDT via NOWPayments (TRC20, Polygon, Arbitrum) with automated instant activation.",
     "faq_5_q": "What happens when I run out of MCU?",
     "faq_5_a": "Your automations pause until the next billing cycle or until you purchase additional MCU. Upgrade anytime to get more.",
     "promo": {
@@ -3069,7 +3069,7 @@
     "crypto_explainer_subtitle": "New to crypto? Follow these simple steps — it only takes 5 minutes.",
     "crypto_no_wallet_title": "Don't have a crypto wallet?",
     "crypto_no_wallet_desc": "You can create one for free in 2 minutes using Trust Wallet, Coin98, or Binance. We can also guide you step by step.",
-    "crypto_support_cta": "Request PayOS (Bank Transfer) →",
+    "crypto_support_cta": "Contact USDT Payment Support →",
     "row_mcu": "Row mcu",
     "row_campaigns": "Row campaigns",
     "row_youtube": "Row youtube",
@@ -4823,7 +4823,7 @@
       "step2Title": "2. Get your link",
       "step2Desc": "Generate a unique referral code in your dashboard. Share it anywhere.",
       "step3Title": "3. Earn",
-      "step3Desc": "Track conversions in real time. Get paid USDT (instant) or USD via Stripe Connect."
+      "step3Desc": "Track conversions in real time. Get paid via NOWPayments USDT (primary) or USD via Stripe Connect (KYC-approved affiliates)."
     },
     "features": {
       "title": "Why Affiliate With Sophia",
@@ -4967,21 +4967,21 @@
         "description": "Sophia created your account. Click \"Get Started\" below to enter your dashboard."
       },
       "configureKeys": {
-        "title": "Configure API Keys",
-        "description": "Add your HeyGen API key and Resend API key in the Setup Wizard."
+        "title": "Connect 4-Key BYOK Stack",
+        "description": "Add OpenRouter, ElevenLabs (voice_id), HeyGen (avatar_id), and fal.ai in Settings for ~$0.45/video Hybrid rendering."
       },
       "verifyHeygen": {
-        "title": "Verify HeyGen",
-        "description": "Test HeyGen connection in Settings → Integrations."
+        "title": "Publish KOL Persona & GEO Hub",
+        "description": "Lock saas_global or crypto_global niche, pin 3 Anchor Stack tools, and publish /c/[slug]."
       },
       "firstSop": {
-        "title": "Run First SOP",
+        "title": "Launch 8-Node Niche Studio",
         "installedPrefix": "{count} SOPs pre-installed. ",
-        "callToAction": "Enable and run a SOP now."
+        "callToAction": "Launch your first campaign through the 90-day Miếu Toán payback gate and SHA-256 approval."
       },
       "watchResults": {
         "title": "Watch Results",
-        "description": "See generated videos, performance metrics, and MCU usage in your Dashboard."
+        "description": "Track YouTube Shorts output, composite Sub-ID /api/track/[id]?cid=..., and recurring S2S commissions in your Dashboard."
       }
     },
     "invalid": {
@@ -5747,7 +5747,7 @@
     "gettingStarted": {
       "hero_eyebrow": "SOPHIA AI FACTORY • OPC INTERACTIVE WORKBENCH",
       "hero_title": "Sophia AI Factory Operations Guide",
-      "hero_subtitle": "The complete handbook for CEOs: Master faceless AI video production, 100% Domain B affiliate reconciliation, and mobile factory control via Telegram.",
+      "hero_subtitle": "2026 self-serve handbook for 1,000+ accounts: 4-Key BYOK Stack (Hybrid ~$0.45/video), 8-Node Sun Tzu KOL Video Factory, /c/[slug] GEO Hub, and 100% Domain B S2S attribution.",
       "step5_title": "Need Help?",
       "next_steps_title": "Next Steps",
       "next_step_how": "Talk To Us",
@@ -6691,7 +6691,7 @@
     },
     "pricing": {
       "title": "Simple, Transparent Pricing",
-      "subtitle": "Standard subscriptions retain their legacy 30-day policy; MASTER retains 14 days. Pilot only: request 100% of the amount Sophia actually received within 7 days regardless of MCU usage, or within 14 days for a Sophia-verified Option A campaign/script delivery failure. BYOK provider charges are separate and excluded. Statutory rights and higher/grandfathered benefits are preserved.",
+      "subtitle": "Standard subscriptions retain their legacy 30-day policy; MASTER retains 14 days. BYOK provider charges are separate and excluded. Statutory rights and higher/grandfathered benefits are preserved.",
       "monthly": "Monthly",
       "annual": "Annual",
       "savePercent": "(Save 20%)",
@@ -6771,7 +6771,7 @@
       "export": "Export",
       "emailAll": "Email All",
       "sms": "SMS",
-      "emptyMessage": "No subscribers registered yet. Customer subscriptions activated through NOWPayments or PayOS will appear here.",
+      "emptyMessage": "No subscribers registered yet. Customer subscriptions activated through NOWPayments (USDT) will appear here.",
       "subscriberActions": "Subscriber actions",
       "searchPlaceholder": "Search subscribers by name or email...",
       "columns": {
@@ -6796,7 +6796,7 @@
       "pending": "Pending",
       "refunded": "Refunded",
       "emptyTitle": "No payment transactions recorded",
-      "emptyDesc": "Settlements and confirmations via NOWPayments (USDT) or PayOS (VietQR) will automatically populate here in real-time.",
+      "emptyDesc": "Settlements and confirmations via NOWPayments (USDT) will automatically populate here in real-time.",
       "emptyFilterMessage": "No payment transactions match your query.",
       "loadErrorTitle": "Unable to load payment data",
       "loadErrorDesc": "We could not retrieve your billing records right now. Please refresh or try again shortly.",
@@ -7862,12 +7862,15 @@
       "actions": {
         "createCampaign": "Create Campaign",
         "viewDetails": "View Details",
-        "continueDraft": "Continue Draft"
+        "continueDraft": "Continue Draft",
+        "watchMp4": "Watch / Download MP4"
       },
       "metrics": {
         "views": "Views",
+        "clicks": "Clicks",
         "revenue": "Revenue",
-        "ctr": "CTR"
+        "ctr": "CTR",
+        "cvr": "CVR"
       },
       "progress": {
         "campaign": "Campaign Progress",
@@ -8188,7 +8191,10 @@
         "jurisdiction": "Jurisdiction",
         "budget": "Render budget",
         "target": "Affiliate link"
-      }
+      },
+      "mp4Ready": "MP4 Ready",
+      "mp4PendingPublish": "MP4 Ready (Connect Publish Channel)",
+      "downloadMp4": "Download MP4"
     },
     "publish": {
       "title": "Publish approvals",
@@ -9229,7 +9235,7 @@
     },
     "dualRail": {
       "title": "Dual-Rail Webhook Instant Reconciliation",
-      "subtitle": "Automated settlement across PayOS VietQR and NOWPayments USDT with Resend email receipt delivery.",
+      "subtitle": "Automated settlement via NOWPayments USDT with Resend email receipt delivery.",
       "payosRail": "PayOS (VietQR / Domestic VND)",
       "nowpaymentsRail": "NOWPayments (USDT / Crypto)",
       "subaccountTagging": "Client Subaccount Tagging",
@@ -9460,6 +9466,16 @@
     "metricMrr": "MRR Revenue",
     "metricRebates": "Fee Rebates",
     "commissionTerms": "Commission Terms (Self-Serve Offer)",
+    "estimatedCommissionUsd": "Estimated Commission (USD / Sale)",
+    "estimatedCommissionUsdPlaceholder": "e.g. 25 (required for % terms to unlock Tier 2)",
+    "affiliateCodePlaceholder": "Enter your own BYOK affiliate code",
+    "subIdAutoPlaceholder": "Auto-generated per campaign tracking link",
+    "publishPrivacyStatus": "YouTube Visibility (After Approval)",
+    "privacyPublic": "Public (Recommended for Organic Reach)",
+    "privacyUnlisted": "Unlisted (Staging / Review Only)",
+    "privacyPrivate": "Private (Internal Only)",
+    "kolPersona": "KOL Persona (Optional)",
+    "personaStandardMode": "Standard Mode (No KOL Persona)",
     "maxRenderCostCents": "Render Budget Cap (Cents)",
     "readinessTitle": "OPC Gate 1 Config Presence Check ($0.00)",
     "readinessSubtitle": "Zero-spend ($0.00) DB config presence check — does not verify live API keys or CEO budget sign-off",
@@ -10136,7 +10152,7 @@
     "suspendButton": "Suspend",
     "rollbackButton": "Rollback",
     "externalNoticeTitle": "Third-Party Callback Notice",
-    "externalNoticeBody": "Activating a brand domain does NOT automatically update third-party OAuth Redirect URIs (Google/TikTok/YouTube) or webhooks (NOWPayments/PayOS/HeyGen/Telegram). Keep technical callbacks on workers.dev or update each provider separately.",
+    "externalNoticeBody": "Activating a brand domain does NOT automatically update third-party OAuth Redirect URIs (Google/TikTok/YouTube) or webhooks (NOWPayments/HeyGen/Telegram). Keep technical callbacks on workers.dev or update each provider separately.",
     "auditTitle": "Immutable Audit Trail",
     "emptyAudit": "No audit events recorded yet.",
     "loading": "Loading domain registry...",

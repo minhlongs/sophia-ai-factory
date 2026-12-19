@@ -12,6 +12,15 @@ export function isPayOsEnabled(): boolean {
 }
 
 /**
+ * Single-source standby guard for ALL Vietnam domestic payment & QR rails
+ * (PayOS, VietQR, VN QR, NAPAS 247, VND bank transfer).
+ * Defaults to false (NOWPayments USDT ONLY) until explicit founder unlock.
+ */
+export function isVnPaymentRailsEnabled(): boolean {
+  return isPayOsEnabled();
+}
+
+/**
  * Dynamic request-time check for Track B2 Compliance Publish Gate (MOCK_ONLY).
  * Fail-closed default (`false`): avoids module-load freezing on Cloudflare Workers isolates.
  */

@@ -11,6 +11,7 @@
 
 import { createServerClient, getD1 } from '@/seed/db/client';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
 import { isUserAdminWithRole } from '@/seed/auth/is-user-admin';
 import { resolveOrgId } from '@/seed/auth/org-resolver';
 import { isValidTenantId } from '@/seed/auth/tenant-validation';
@@ -37,6 +38,9 @@ export async function redeemAffiliateInviteAction(
     const parsed = redeemInviteSchema.safeParse(rawInput);
     if (!parsed.success) return { success: false, error: parsed.error.issues?.[0]?.message || 'Invalid invite input' };
     const input = parsed.data;
+    if (input.preferredRail === 'VIETQR' && !isVnPaymentRailsEnabled()) {
+      return { success: false, error: 'Vietnam domestic payout rails are on standby. Please use USDT.' };
+    }
 
     const resolvedOrgId = await resolveOrgId(user.id, createServerClient());
     if (!isValidTenantId(resolvedOrgId)) {

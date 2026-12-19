@@ -26,6 +26,7 @@ interface Props {
   locale: string;
   isVi: boolean;
   isPlatinum: boolean;
+  vnQrEnabled?: boolean;
 }
 
 export function PartnerPortalTabContent({
@@ -36,6 +37,7 @@ export function PartnerPortalTabContent({
   locale,
   isVi,
   isPlatinum,
+  vnQrEnabled = false,
 }: Props) {
   const wlConfig = state.dashboard?.whitelabelConfig;
 
@@ -85,6 +87,7 @@ export function PartnerPortalTabContent({
           payoutErrorMsg={state.payoutErrorMsg}
           isPending={actions.isPending}
           onRequestPayout={actions.handleRequestPayout}
+          vnQrEnabled={vnQrEnabled}
         />
       )}
 

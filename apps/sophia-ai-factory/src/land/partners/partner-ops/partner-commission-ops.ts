@@ -10,6 +10,7 @@
 
 import { getD1 } from '@/seed/db/client';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
 import { success, failure, type Result } from '@/seed/types/result';
 import { logger } from '@/seed/utils/logger-utility';
 import { toError } from '@/seed/utils/to-error';
@@ -46,6 +47,13 @@ export async function requestCommissionPayoutAction(
     const partner = await getPartnerByUserId(db, user.id);
     if (!partner) {
       return failure({ code: 'NOT_FOUND', message: 'Partner profile not found for user' });
+    }
+
+    if (input.payoutRail === 'VIETQR' && !isVnPaymentRailsEnabled()) {
+      return failure({
+        code: 'PAYOUT_RAIL_STANDBY',
+        message: 'Vietnam domestic payout rails are on standby. Please use USDT.',
+      });
     }
 
     const result = await requestCommissionPayout(db, {

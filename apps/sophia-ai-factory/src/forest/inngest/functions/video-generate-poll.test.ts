@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   buildProviderPool: vi.fn(),
   selectWithStrategy: vi.fn(),
   lookupUserApiKey: vi.fn(),
+  getHeyGenKey: vi.fn(),
   pollHeyGenVideo: vi.fn(),
   pollDidVideo: vi.fn(),
   emitProgress: vi.fn(),
@@ -40,6 +41,7 @@ vi.mock('@/forest/quota/routing-strategy', () => ({
   },
 }));
 vi.mock('@/tree/byok/user-api-key-store', () => ({ lookupUserApiKey: mocks.lookupUserApiKey }));
+vi.mock('@/tree/credentials/get-provider-key', () => ({ getHeyGenKey: mocks.getHeyGenKey }));
 vi.mock('./video-generate-visual', () => ({
   pollHeyGenVideo: mocks.pollHeyGenVideo,
   pollDidVideo: mocks.pollDidVideo,
@@ -76,6 +78,7 @@ beforeEach(() => {
   mocks.buildProviderPool.mockResolvedValue(poolWith('heygen', true));
   mocks.selectWithStrategy.mockReturnValue({ provider: 'heygen', strategy: 'priority' });
   mocks.lookupUserApiKey.mockResolvedValue({ status: 'FOUND', key: 'user-heygen-key' });
+  mocks.getHeyGenKey.mockResolvedValue(null);
   mocks.pollHeyGenVideo.mockResolvedValue({ videoUrl: 'https://heygen.example.com/video.mp4', provider: 'heygen' });
   mocks.pollDidVideo.mockResolvedValue({ videoUrl: null, provider: 'd-id' });
 });
@@ -197,6 +200,16 @@ describe('executeVisualStep — fail-closed BYOK enforcement', () => {
     expect(mocks.lookupUserApiKey).toHaveBeenCalledWith('user-1', 'd-id');
     expect(mocks.pollDidVideo).toHaveBeenCalled();
     expect(mocks.pollHeyGenVideo).not.toHaveBeenCalled();
+  });
+
+  it('falls back to legacy user_credentials HeyGen key when user_api_keys is NOT_CONFIGURED', async () => {
+    mocks.lookupUserApiKey.mockResolvedValue({ status: 'NOT_CONFIGURED' });
+    mocks.getHeyGenKey.mockResolvedValue({ key: 'legacy-heygen-key', source: 'user' });
+
+    const result = await executeVisualStep(baseParams);
+
+    expect(result.finalVideoUrl).toBe('https://heygen.example.com/video.mp4');
+    expect(mocks.getHeyGenKey).toHaveBeenCalledWith({ userId: 'user-1', fallbackToPlatform: false });
   });
 
   it('tenant isolation: lookupUserApiKey called only with requesting userId, not another tenant', async () => {

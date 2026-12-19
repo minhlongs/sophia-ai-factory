@@ -123,73 +123,32 @@ describe('Telegram Bot Handlers', () => {
   })
 
   describe('handleEmail', () => {
-    it('should link user account if email exists', async () => {
-      // Mock users table lookup (replaces auth.admin.listUsers)
-      const mockUserSelect = vi.fn().mockReturnValue({
-        eq: vi.fn().mockReturnValue({
-          single: vi.fn().mockResolvedValue({
-            data: { id: 'user-1', email: 'test@example.com' },
-            error: null
-          })
-        })
-      })
+    it('disables unverified /email linking, never mutates DB, and sends bilingual /start <token> instructions', async () => {
+      await handleEmail(chatId, 'victim@example.com')
 
-      // Mock user_profiles select (profile exists)
-      const mockProfileSelect = vi.fn().mockReturnValue({
-        eq: vi.fn().mockReturnValue({
-          single: vi.fn().mockResolvedValue({
-            data: { user_id: 'user-1' },
-            error: null
-          })
-        })
-      })
-
-      // Mock user_profiles update
-      const mockUpdate = vi.fn().mockReturnValue({
-        eq: vi.fn().mockResolvedValue({ data: null, error: null })
-      })
-
-      mockSupabase.from.mockImplementation((table: string) => {
-        if (table === 'users') return { select: mockUserSelect }
-        if (table === 'user_profiles') return { select: mockProfileSelect, update: mockUpdate }
-        return createChainableMock()
-      })
-
-      await handleEmail(chatId, 'test@example.com')
-
-      expect(mockUserSelect).toHaveBeenCalled()
-      expect(mockUpdate).toHaveBeenCalledWith(
-        expect.objectContaining({ telegram_chat_id: chatId })
-      )
-      expect(TelegramFSM.setContext).toHaveBeenCalledWith(chatId, expect.objectContaining({ email: 'test@example.com', state: BotState.IDLE }))
+      expect(mockSupabase.from).not.toHaveBeenCalled()
+      expect(TelegramFSM.setContext).not.toHaveBeenCalled()
+      expect(TelegramFSM.setState).not.toHaveBeenCalled()
       expect(bot.telegram.sendMessage).toHaveBeenCalledWith(
         chatId,
-        expect.stringContaining('Success'),
+        expect.stringContaining('/start <token>'),
+        expect.any(Object)
+      )
+      expect(bot.telegram.sendMessage).toHaveBeenCalledWith(
+        chatId,
+        expect.stringContaining('Bảng điều khiển'),
         expect.any(Object)
       )
     })
 
-    it('should handle user not found', async () => {
-      // Mock users table returning no result
-      const mockUserSelect = vi.fn().mockReturnValue({
-        eq: vi.fn().mockReturnValue({
-          single: vi.fn().mockResolvedValue({
-            data: null,
-            error: { message: 'User not found' }
-          })
-        })
-      })
+    it('returns the same safe bilingual guidance when called without an email argument', async () => {
+      await handleEmail(chatId, '')
 
-      mockSupabase.from.mockImplementation((table: string) => {
-        if (table === 'users') return { select: mockUserSelect }
-        return createChainableMock()
-      })
-
-      await handleEmail(chatId, 'notfound@example.com')
-
+      expect(mockSupabase.from).not.toHaveBeenCalled()
+      expect(TelegramFSM.setState).not.toHaveBeenCalled()
       expect(bot.telegram.sendMessage).toHaveBeenCalledWith(
         chatId,
-        expect.stringContaining('Error verifying account'),
+        expect.stringContaining('/start <token>'),
         expect.any(Object)
       )
     })

@@ -169,15 +169,8 @@ describe('NOWPayments webhook: tier_upgraded emission', () => {
     const captureModule = await import('@/tree/signals/posthog-capture')
     const captureSpy = vi.spyOn(captureModule, 'captureTierUpgraded').mockResolvedValue(undefined)
 
-    const nowpaymentsClient = await import('@/tree/clients/nowpayments-client')
-    vi.spyOn(nowpaymentsClient, 'parseIpnWebhook').mockReturnValue({
-      payment_id: 'pay-123',
-      payment_status: 'finished',
-      order_id: 'sophia_user-456_1234567890',
-      price_amount: 99,
-      price_currency: 'USD',
-      invoice_id: '4559269964',
-    })
+    const ipnVerifier = await import('@/tree/clients/nowpayments/ipn-verifier')
+    vi.spyOn(ipnVerifier, 'verifyIpnSignature').mockResolvedValue(true)
 
     const ipnHandlers = await import('@/land/billing/nowpayments-ipn-handlers')
     const processSpy = vi.spyOn(ipnHandlers, 'processNowPaymentsIpn').mockResolvedValue({ success: true, message: 'ok' })

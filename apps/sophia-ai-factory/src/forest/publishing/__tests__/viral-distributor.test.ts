@@ -10,6 +10,7 @@ import { tiktokAdapter } from '../tiktok-adapter';
 import { youtubeAdapter } from '../youtube-adapter';
 import * as urlHelpers from '../distributor/adapter-url-helpers';
 import type { ViralPublishInput } from '@/seed/types/growth';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 describe('Viral Video Distributor (Forest Layer)', () => {
   const sampleInput: ViralPublishInput = {
@@ -38,7 +39,7 @@ describe('Viral Video Distributor (Forest Layer)', () => {
       });
 
       const url = new URL(urlString);
-      expect(url.origin).toBe('https://sophia-ai-factory.agencyos-openclaw.workers.dev');
+      expect(url.origin).toBe(getDefaultPublicOrigin());
       expect(url.searchParams.get('utm_source')).toBe('tiktok');
       expect(url.searchParams.get('utm_medium')).toBe('short_video');
       expect(url.searchParams.get('utm_campaign')).toBe('ai_automation');

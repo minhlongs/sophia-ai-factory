@@ -99,8 +99,10 @@ export async function executePlaybookRollback(
   if (ruleId) {
     try {
       await db
-        .prepare(`UPDATE playbook_rules SET rollback_count = rollback_count + 1 WHERE id = ?1`)
-        .bind(ruleId)
+        .prepare(
+          `UPDATE playbook_rules SET rollback_count = rollback_count + 1 WHERE id = ?1 AND workspace_id = ?2`,
+        )
+        .bind(ruleId, userId)
         .run();
     } catch {
       /* non-fatal */

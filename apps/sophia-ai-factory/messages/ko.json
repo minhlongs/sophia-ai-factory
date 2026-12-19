@@ -2827,7 +2827,7 @@
     "faq_3_q": "Is there a free trial?",
     "faq_3_a": "We offer a 7-day money-back guarantee on all monthly plans. Contact support within 7 days for a full refund.",
     "faq_4_q": "What payment methods do you accept?",
-    "faq_4_a": "We accept USDT (crypto via NOWPayments) and Vietnam domestic payments via PayOS.",
+    "faq_4_a": "We exclusively accept USDT via NOWPayments (TRC20, Polygon, Arbitrum) with automated instant activation.",
     "faq_5_q": "What happens when I run out of MCU?",
     "faq_5_a": "Your automations pause until the next billing cycle or until you purchase additional MCU. Upgrade anytime to get more.",
     "promo": {
@@ -2862,7 +2862,7 @@
     "crypto_explainer_subtitle": "New to crypto? Follow these simple steps — it only takes 5 minutes.",
     "crypto_no_wallet_title": "Don't have a crypto wallet?",
     "crypto_no_wallet_desc": "You can create one for free in 2 minutes using Trust Wallet, Coin98, or Binance. We can also guide you step by step.",
-    "crypto_support_cta": "Request PayOS (Bank Transfer) →",
+    "crypto_support_cta": "Contact USDT Payment Support →",
     "row_mcu": "Row mcu",
     "row_campaigns": "Row campaigns",
     "row_youtube": "Row youtube",
@@ -4576,7 +4576,7 @@
       "step2Title": "2. Get your link",
       "step2Desc": "Generate a unique referral code in your dashboard. Share it anywhere.",
       "step3Title": "3. Earn",
-      "step3Desc": "Track conversions in real time. Get paid USDT (instant) or USD via Stripe Connect."
+      "step3Desc": "Track conversions in real time. Get paid via NOWPayments USDT (primary) or USD via Stripe Connect (KYC-approved affiliates)."
     },
     "features": {
       "title": "Why Affiliate With Sophia",
@@ -8477,7 +8477,7 @@
     },
     "dualRail": {
       "title": "Dual-Rail Webhook Instant Reconciliation",
-      "subtitle": "Automated settlement across PayOS VietQR and NOWPayments USDT with Resend email receipt delivery.",
+      "subtitle": "Automated settlement via NOWPayments USDT with Resend email receipt delivery.",
       "payosRail": "PayOS (VietQR / Domestic VND)",
       "nowpaymentsRail": "NOWPayments (USDT / Crypto)",
       "subaccountTagging": "Client Subaccount Tagging",

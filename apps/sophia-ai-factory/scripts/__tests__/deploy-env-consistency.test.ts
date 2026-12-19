@@ -73,6 +73,35 @@ function parseWranglerEnvShape(toml: string): WranglerEnvShape {
 }
 
 /**
+ * Extract the non-comment body lines belonging to an exact TOML table header
+ * such as `[env.health]` or `[env.health.triggers]`. Returns `null` when the
+ * table header is not declared.
+ */
+function extractTomlTableBody(toml: string, tableHeader: string): string | null {
+  const lines = toml.split(/\r?\n/);
+  const target = `[${tableHeader}]`;
+  let collecting = false;
+  const body: string[] = [];
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('#')) continue;
+    if (trimmed.startsWith('[')) {
+      if (collecting) break;
+      if (trimmed === target) {
+        collecting = true;
+      }
+      continue;
+    }
+    if (collecting) {
+      body.push(trimmed);
+    }
+  }
+
+  return collecting ? body.join('\n') : null;
+}
+
+/**
  * Keep only executable lines: drop YAML/shell comment lines. Documentation may
  * legitimately mention the historical `--env health` bug, but a REAL command
  * using it must never be reintroduced. Inline trailing comments are retained
@@ -155,12 +184,34 @@ describe('deploy config: wrangler env references are consistent and fail-loud', 
     }
   });
 
-  it('records the wrangler.toml drift as a known, explicitly-detected shape', () => {
-    // If someone FIXES wrangler.toml (converts `[[env]]` to real named envs),
-    // this assertion will fail on purpose — forcing them to re-validate the
-    // deploy topology instead of silently changing worker variants.
+  it('uses valid Wrangler v4 named env tables rather than [[env]] array-of-tables', () => {
     const shape = parseWranglerEnvShape(readFileSync(WRANGLER_TOML, 'utf8'));
-    expect(shape.hasArrayOfTables).toBe(true);
+    expect(shape.hasArrayOfTables).toBe(false);
     expect(shape.declaredNames).toEqual(expect.arrayContaining(['health', 'ultracode']));
+  });
+
+  it('explicitly isolates routes and cron triggers for every declared [env.<name>]', () => {
+    const toml = readFileSync(WRANGLER_TOML, 'utf8');
+    const shape = parseWranglerEnvShape(toml);
+    expect(shape.declaredNames.length).toBeGreaterThan(0);
+
+    for (const envName of shape.declaredNames) {
+      const envBody = extractTomlTableBody(toml, `env.${envName}`);
+      expect(envBody, `missing [env.${envName}] table in wrangler.toml`).not.toBeNull();
+      expect(
+        envBody,
+        `[env.${envName}] must explicitly set routes = [] to avoid inheriting production custom domain routes`,
+      ).toMatch(/^routes\s*=\s*\[\s*\]\s*$/m);
+
+      const triggersBody = extractTomlTableBody(toml, `env.${envName}.triggers`);
+      expect(
+        triggersBody,
+        `missing [env.${envName}.triggers] table in wrangler.toml`,
+      ).not.toBeNull();
+      expect(
+        triggersBody,
+        `[env.${envName}.triggers] must explicitly set crons = [] to avoid inheriting production cron triggers`,
+      ).toMatch(/^crons\s*=\s*\[\s*\]\s*$/m);
+    }
   });
 });

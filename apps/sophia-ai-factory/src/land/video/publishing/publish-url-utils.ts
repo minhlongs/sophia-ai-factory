@@ -4,6 +4,7 @@
  */
 
 import { createServerClient } from '@/seed/db/client';
+import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
 import {
   getCanonicalVideoUrl,
   VideoNotFoundError,
@@ -11,6 +12,23 @@ import {
 } from '@/land/video/storage/get-canonical-video-url';
 import { logger } from '@/seed/utils/logger-utility';
 import { isCanonicalPrivateR2Uri } from './private-media-resolver';
+
+const TRUSTED_ZERO_COGS_MEDIA_HOST_SUFFIXES = [
+  'fal.media',
+  'heygen.com',
+  'heygen.ai',
+  'r2.dev',
+  'r2.cloudflarestorage.com',
+  'amazonaws.com',
+  'backblazeb2.com',
+  'digitaloceanspaces.com',
+] as const;
+
+function isTrustedZeroCogsMediaHost(host: string): boolean {
+  return TRUSTED_ZERO_COGS_MEDIA_HOST_SUFFIXES.some(
+    (suffix) => host === suffix || host.endsWith(`.${suffix}`),
+  );
+}
 
 export function sanitizeError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err);
@@ -42,8 +60,11 @@ export function assertSafeVideoUrl(url: string): void {
       .split(',').map((h) => h.trim().toLowerCase()),
   );
   const host = parsed.hostname.replace(/\.$/, '').toLowerCase();
-  if (!allowed.has(host)) {
+  if (!allowed.has(host) && !isTrustedZeroCogsMediaHost(host)) {
     throw new Error(`[publishExecute] Blocked untrusted video URL hostname: ${host}`);
+  }
+  if (!allowed.has(host)) {
+    assertSafePublicHttpsUrl(url);
   }
 }
 

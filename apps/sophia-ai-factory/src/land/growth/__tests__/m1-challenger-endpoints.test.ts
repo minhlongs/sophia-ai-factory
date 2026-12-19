@@ -572,7 +572,7 @@ describe('Milestone 1 Challenger 2: Admin Intervention Endpoints', () => {
       expect(txRows.total_delta).toBe(EXPECTED_TOTAL);
     });
 
-    it('4.2: addCredits gracefully ignores non-positive credit amounts (0, negative)', async () => {
+    it('4.2: addCredits rejects non-positive credit amounts (0, negative) without touching D1', async () => {
       const mockD1 = {
         prepare: vi.fn(),
       };
@@ -581,8 +581,8 @@ describe('Milestone 1 Challenger 2: Admin Intervention Endpoints', () => {
       const resZero = await addCredits('usr-1', 0, 'ZERO_CREDIT');
       const resNeg = await addCredits('usr-1', -100, 'NEGATIVE_CREDIT');
 
-      expect(resZero).toBe(true);
-      expect(resNeg).toBe(true);
+      expect(resZero).toBe(false);
+      expect(resNeg).toBe(false);
       expect(mockD1.prepare).not.toHaveBeenCalled();
     });
   });

@@ -1,3 +1,4 @@
+import { getDefaultPublicOrigin } from '@/seed/domain';
 /**
  * Shared email layout helpers — header, footer, button, locale.
  * Used by all templates to guarantee consistent styling.
@@ -5,7 +6,7 @@
  */
 
 export const BRAND_COLOR = '#7c3aed';
-export const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+export const BASE_URL = getDefaultPublicOrigin();
 export const SUPPORT_EMAIL = 'support@mekongmind.com';
 export const SENDER_FROM = process.env.EMAIL_FROM ?? 'Sophia AI <noreply@mekongmind.com>';
 

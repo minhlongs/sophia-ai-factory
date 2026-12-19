@@ -23,6 +23,10 @@ const NETWORK_SLUG_TO_DB: Readonly<Record<string, string>> = {
   okx: 'okx',
   partnerstack: 'partnerstack',
   rewardful: 'rewardful',
+  dub: 'dub',
+  'dub-partners': 'dub',
+  firstpromoter: 'firstpromoter',
+  tolt: 'tolt',
   clickbank: 'clickbank',
   cj: 'cj',
   coinbase: 'coinbase',
@@ -102,6 +106,17 @@ export function pickCredentialSecret(
     case 'awin':
     case 'rakuten':
       return credsRecord.api_key ?? credsRecord.api_secret ?? credsRecord.oauth_token ?? null;
+
+    case 'dub':
+    case 'firstpromoter':
+    case 'tolt':
+      return (
+        credsRecord.webhook_secret ??
+        credsRecord.api_secret ??
+        credsRecord.api_key ??
+        credsRecord.oauth_token ??
+        null
+      );
 
     case 'clickbank':
       // ClickBank uses clerk_key for webhook verification

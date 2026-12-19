@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NonRetriableError } from 'inngest';
 import type { ViralPlatform, ViralPublishInput } from '@/seed/types/growth';
 import { facebookAdapter } from '@/tree/publishing/facebook-adapter';
+import * as userApiKeyStore from '@/tree/byok/user-api-key-store';
+import * as socialRelayAdapter from '@/tree/publishing/social-relay-adapter';
 import { instagramAdapter } from '../instagram-adapter';
 import { tiktokAdapter } from '../tiktok-adapter';
 import { youtubeAdapter } from '../youtube-adapter';
@@ -118,5 +120,169 @@ describe('dispatchPlatformUpload', () => {
     await expect(
       dispatchPlatformUpload('linkedin' as ViralPlatform, input(), 'caption'),
     ).rejects.toThrow(NonRetriableError);
+  });
+
+  it('dispatches via BYOK Social Relay when native OAuth key is absent for youtube/tiktok/instagram', async () => {
+    vi.spyOn(urlHelpers, 'resolveByokKey').mockReturnValue(undefined);
+    const relaySpy = vi.spyOn(socialRelayAdapter, 'publishViaSocialRelay').mockResolvedValueOnce({
+      success: true,
+      postId: 'relay-tt-1',
+      postUrl: 'https://www.tiktok.com/@creator/video/relay-tt-1',
+      provider: 'upload_post',
+      platform: 'tiktok',
+    });
+
+    const res = await dispatchPlatformUpload(
+      'tiktok',
+      input({
+        byokKeys: {
+          socialRelayApiKey: 'up_live_secret_123',
+          socialRelayProvider: 'upload_post',
+          socialRelayProfileId: 'creator-1',
+        },
+      }),
+      'Relay caption',
+    );
+
+    expect(res).toEqual({
+      postId: 'relay-tt-1',
+      postUrl: 'https://www.tiktok.com/@creator/video/relay-tt-1',
+      status: 'published',
+    });
+    expect(relaySpy).toHaveBeenCalledWith({
+      config: { provider: 'upload_post', apiKey: 'up_live_secret_123', profileId: 'creator-1' },
+      platform: 'tiktok',
+      videoUrl: 'https://example.test/video.mp4',
+      title: 'A video title',
+      caption: 'Relay caption',
+      scheduledAt: undefined,
+    });
+  });
+
+  it('prefers BYOK Social Relay when preferSocialRelay is enabled and throws when relay fails', async () => {
+    vi.spyOn(urlHelpers, 'resolveByokKey').mockReturnValue('youtube-token');
+    const relaySpy = vi
+      .spyOn(socialRelayAdapter, 'publishViaSocialRelay')
+      .mockResolvedValueOnce({
+        success: true,
+        postId: 'relay-yt-2',
+        postUrl: 'https://youtube.com/shorts/relay-yt-2',
+        provider: 'late',
+        platform: 'youtube',
+      })
+      .mockResolvedValueOnce({
+        success: false,
+        provider: 'late',
+        platform: 'instagram',
+        error: 'HTTP 401 Unauthorized',
+      });
+
+    const scheduledAt = Date.UTC(2026, 5, 1);
+    const ytRes = await dispatchPlatformUpload(
+      'youtube_shorts',
+      input({
+        scheduledAt,
+        byokKeys: {
+          youtubeApiKey: 'youtube-token',
+          socialRelayApiKey: 'late_live_key_999',
+          socialRelayProvider: 'late',
+          preferSocialRelay: true,
+        },
+      }),
+      'Scheduled short',
+    );
+    expect(ytRes).toEqual({
+      postId: 'relay-yt-2',
+      postUrl: 'https://youtube.com/shorts/relay-yt-2',
+      status: 'scheduled',
+    });
+
+    await expect(
+      dispatchPlatformUpload(
+        'instagram_reels',
+        input({
+          byokKeys: {
+            socialRelayApiKey: 'late_live_key_999',
+            socialRelayProvider: 'late',
+            preferSocialRelay: true,
+          },
+        }),
+        'Failed reel',
+      ),
+    ).rejects.toThrow(/SOCIAL_RELAY_FAILED: HTTP 401 Unauthorized/);
+    expect(relaySpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('hydrates BYOK Social Relay config from D1 via lookupUserApiKey when userId is provided and native OAuth is absent', async () => {
+    vi.spyOn(urlHelpers, 'resolveByokKey').mockReturnValue(undefined);
+    const lookupSpy = vi.spyOn(userApiKeyStore, 'lookupUserApiKey').mockResolvedValueOnce({
+      status: 'FOUND',
+      key: JSON.stringify({
+        provider: 'late',
+        apiKey: 'late_d1_hydrated_key_99',
+        profileId: 'd1-profile-1',
+      }),
+    });
+    const relaySpy = vi.spyOn(socialRelayAdapter, 'publishViaSocialRelay').mockResolvedValueOnce({
+      success: true,
+      postId: 'relay-d1-1',
+      postUrl: 'https://www.instagram.com/reel/relay-d1-1',
+      provider: 'late',
+      platform: 'instagram',
+    });
+
+    const res = await dispatchPlatformUpload(
+      'instagram_reels',
+      input({
+        userId: 'user-d1-42',
+        byokKeys: undefined,
+      }),
+      'Hydrated caption',
+    );
+
+    expect(lookupSpy).toHaveBeenCalledWith('user-d1-42', 'social_relay');
+    expect(relaySpy).toHaveBeenCalledWith({
+      config: {
+        provider: 'late',
+        apiKey: 'late_d1_hydrated_key_99',
+        profileId: 'd1-profile-1',
+      },
+      platform: 'instagram',
+      videoUrl: 'https://example.test/video.mp4',
+      title: 'A video title',
+      caption: 'Hydrated caption',
+      scheduledAt: undefined,
+    });
+    expect(res).toEqual({
+      postId: 'relay-d1-1',
+      postUrl: 'https://www.instagram.com/reel/relay-d1-1',
+      status: 'published',
+    });
+  });
+
+  it('ignores non-finite or out-of-range scheduledAt timestamps without throwing RangeError', async () => {
+    vi.spyOn(urlHelpers, 'resolveByokKey').mockReturnValue(undefined);
+    const relaySpy = vi.spyOn(socialRelayAdapter, 'publishViaSocialRelay').mockResolvedValueOnce({
+      success: true,
+      postId: 'relay-safe-ts',
+      postUrl: 'https://www.tiktok.com/@creator/video/relay-safe-ts',
+      provider: 'upload_post',
+      platform: 'tiktok',
+    });
+
+    const res = await dispatchPlatformUpload(
+      'tiktok',
+      input({
+        scheduledAt: Number.NaN,
+        byokKeys: {
+          socialRelayApiKey: 'up_live_secret_123',
+          socialRelayProvider: 'upload_post',
+        },
+      }),
+      'Safe timestamp caption',
+    );
+
+    expect(res.status).toBe('published');
+    expect(relaySpy.mock.calls[0]?.[0].scheduledAt).toBeUndefined();
   });
 });

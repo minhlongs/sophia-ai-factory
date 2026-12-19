@@ -22,6 +22,29 @@ export interface VideoMetadata {
   codecName: string;
 }
 
+export interface HybridPipOverlayConfig {
+  position: 'bottom-right' | 'bottom-left';
+  scale: number;
+}
+
+export interface HybridZoomKeyframe {
+  timeSec: number;
+  x: number;
+  y: number;
+  scale: number;
+}
+
+export interface HybridComposeTracks {
+  arollHookR2Key: string;
+  brollScreenR2Key: string;
+  arollDurationSec?: number;
+  brollDurationSec?: number;
+  pipOverlay?: HybridPipOverlayConfig;
+  subtitlesR2Key?: string;
+  bgMusicR2Key?: string;
+  zoomKeyframes?: HybridZoomKeyframe[];
+}
+
 export interface ComposeInput {
   jobId: string;
   tenantId: string;
@@ -46,6 +69,8 @@ export interface ComposeInput {
   endSec?: number;
   /** Crop 16:9 to vertical 9:16. */
   cropVertical?: boolean;
+  /** Optional multi-track Hybrid 20/80 composition inputs (A-Roll hook + B-Roll UI + PiP + zoom keyframes). */
+  hybridTracks?: HybridComposeTracks;
 }
 
 export interface ComposeResult {

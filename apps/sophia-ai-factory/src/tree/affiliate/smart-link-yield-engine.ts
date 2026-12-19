@@ -9,6 +9,7 @@ import type {
   SmartLinkMatchResult,
   AffiliateNetwork,
 } from '@/seed/types/growth-triad-v6-types';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 /**
  * Calculates Expected Value Yield per 1,000 video impressions.
@@ -58,7 +59,7 @@ export function matchBestYieldOffer(
       : 'CJ';
 
   // Construct Smart-Link router redirect URL
-  const geoRoutingUrl = `https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/r/${best.offer.id}?geo=${userCountryCode.toUpperCase()}&yield=${best.yieldUsd}`;
+  const geoRoutingUrl = `${getDefaultPublicOrigin()}/api/r/${best.offer.id}?geo=${userCountryCode.toUpperCase()}&yield=${best.yieldUsd}`;
 
   return {
     offerId: best.offer.id,

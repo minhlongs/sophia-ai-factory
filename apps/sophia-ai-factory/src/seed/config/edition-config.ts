@@ -43,8 +43,7 @@ export interface FeatureGateEvaluation {
 const OFFICIAL_HOSTS: ReadonlySet<string> = new Set([
   PRODUCTION_TECHNICAL_HOSTNAME,
   PILOT_TECHNICAL_HOSTNAME,
-  'sophia-ai-factory.agencyos-openclaw.workers.dev',
-  'staging.sophia-ai-factory.agencyos-openclaw.workers.dev',
+  `staging.${PRODUCTION_TECHNICAL_HOSTNAME}`,
 ]);
 
 const TIER_RANK: Readonly<Record<OpenCoreFeatureSpec['minPaidTier'], number>> = {

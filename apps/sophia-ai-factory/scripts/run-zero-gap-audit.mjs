@@ -204,7 +204,7 @@ async function checkProviders() {
   const heygenKey = process.env.HEYGEN_API_KEY
   if (heygenKey) {
     try {
-      const r = await fetch('https://api.heygen.com/v2/voices?limit=1', {
+      const r = await fetch('https://api.heygen.com/v3/voices?limit=1', {
         headers: { 'X-Api-Key': heygenKey },
         signal: AbortSignal.timeout(8000)
       })

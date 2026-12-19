@@ -33,8 +33,8 @@ export function HeroBanner({
           </h1>
           <p className="text-sm sm:text-base text-slate-400 mt-1">
             {isVi
-              ? 'Mạng lưới Tiếp thị Liên kết Master 2 tầng với quỹ thưởng tháng $850 USD và chi trả kép VietQR/USDT.'
-              : '2-Tier Master Affiliate Network with $850 USD monthly prize pool & dual-rail VietQR/USDT payouts.'}
+              ? 'Mạng lưới Tiếp thị Liên kết Master 2 tầng với quỹ thưởng tháng $850 USD và chi trả tự động qua USDT (NOWPayments).'
+              : '2-Tier Master Affiliate Network with $850 USD monthly prize pool & automated USDT (NOWPayments) payouts.'}
           </p>
         </div>
 
@@ -75,8 +75,8 @@ export function HeroBanner({
             </div>
             <p className="text-xs sm:text-sm text-slate-300 max-w-xl">
               {isVi
-                ? 'Top 3 đối tác dẫn đầu doanh số kích hoạt MRR mỗi tháng sẽ nhận thêm giải thưởng tiền mặt chuyển khoản thẳng qua VietQR hoặc USDT.'
-                : 'Top 3 partners by activated MRR volume each month receive cash rewards disbursed directly via VietQR or USDT.'}
+                ? 'Top 3 đối tác dẫn đầu doanh số kích hoạt MRR mỗi tháng sẽ nhận thêm giải thưởng tiền mặt chi trả trực tiếp qua USDT (NOWPayments).'
+                : 'Top 3 partners by activated MRR volume each month receive cash rewards disbursed directly via USDT (NOWPayments).'}
             </p>
           </div>
 

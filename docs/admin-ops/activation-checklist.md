@@ -191,13 +191,16 @@ curl -s -o /dev/null -w "%{http_code}\n" -X POST \
 # (200 = dormant / TELEGRAM_BOT_TOKEN unset; 500 = TELEGRAM_WEBHOOK_SECRET unset)
 ```
 
-3. Verify NOWPayments IPN fail-closed gate (non-spending):
+3. Configure **NOWPayments Merchant Dashboard** (`Store Settings -> Payment Settings -> Instant Payment Notifications`):
+   - Set **IPN Callback URL** to `https://sophia-ai-factory.minhlong-rice.workers.dev/api/webhooks/nowpayments`.
+   - Confirm the IPN Secret Key matches `NOWPAYMENTS_IPN_SECRET` set in Step 1B, and confirm production (non-sandbox) store + USDT payout wallet are active.
+   - Verify NOWPayments IPN fail-closed gate (non-spending):
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" -X POST \
   "https://sophia-ai-factory.minhlong-rice.workers.dev/api/webhooks/nowpayments" \
   -H "Content-Type: application/json" -d '{}'
-# Expected: 400 (Missing signature)
+# Expected: 400 (Missing signature) — never 500
 ```
 
 ---

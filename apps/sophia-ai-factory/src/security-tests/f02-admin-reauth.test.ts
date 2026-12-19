@@ -58,18 +58,23 @@ vi.mock('@/land/promo/bulk-generator', () => ({
   },
 }));
 
+const mockDbState = {
+  profileRole: 'admin' as string | null,
+};
+
 vi.mock('@/seed/db/client', () => ({
   getD1: vi.fn(),
-  createServerClient: vi.fn().mockReturnValue({
-    from: vi.fn().mockReturnValue({
+  createServerClient: vi.fn().mockImplementation(() => ({
+    from: vi.fn().mockImplementation((table: string) => ({
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
-      single: vi.fn().mockResolvedValue({
-        data: { password: 'pbkdf2:aabbcc:ddeeff' },
-        error: null,
-      }),
-    }),
-  }),
+      single: vi.fn().mockResolvedValue(
+        table === 'user_profiles'
+          ? { data: mockDbState.profileRole ? { role: mockDbState.profileRole } : null, error: null }
+          : { data: { password: 'pbkdf2:aabbcc:ddeeff' }, error: null },
+      ),
+    })),
+  })),
 }));
 
 vi.mock('@/tree/crypto/password-hash', () => ({
@@ -78,6 +83,34 @@ vi.mock('@/tree/crypto/password-hash', () => ({
 
 vi.mock('@/seed/utils/logger-utility', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+}));
+
+vi.mock('@/seed/security/geo-block-config', () => ({
+  getVnGeoBlockConfig: vi.fn().mockResolvedValue({
+    enabled: true,
+    allowlist: [],
+    passes: [
+      {
+        id: 'pass-1',
+        label: 'Test pass',
+        createdAt: '2026-12-16T00:00:00.000Z',
+        expiresAt: null,
+        revokedAt: null,
+      },
+    ],
+    blockAffiliateRedirects: false,
+    seedAllowlist: [],
+    effectiveAllowlist: [],
+  }),
+  parseSeedAllowlist: vi.fn().mockReturnValue([]),
+  saveVnGeoBlockConfig: vi.fn().mockResolvedValue(true),
+  saveVnGeoBlockPasses: vi.fn().mockResolvedValue(true),
+}));
+
+vi.mock('@/tree/telegram/client/telegram-client-service', () => ({
+  getExpectedTelegramWebhookUrl: vi.fn().mockResolvedValue('https://aff.mekongmind.com/api/webhooks/telegram'),
+  getTelegramWebhookInfo: vi.fn().mockResolvedValue({ ok: true }),
+  setTelegramWebhook: vi.fn().mockResolvedValue({ ok: true, description: 'Webhook was set' }),
 }));
 
 // ---------------------------------------------------------------------------
@@ -178,6 +211,7 @@ describe('POST /api/auth/admin-challenge', () => {
     vi.clearAllMocks();
     vi.unstubAllEnvs();
     vi.stubEnv('BETTER_AUTH_SECRET', TEST_SECRET);
+    mockDbState.profileRole = 'admin';
   });
 
   it('returns 401 with reason=wrong_password on incorrect password', async () => {
@@ -216,6 +250,51 @@ describe('POST /api/auth/admin-challenge', () => {
     expect(res.status).toBe(401);
     const body = await res.json() as { reason: string };
     expect(body.reason).toBe('no_session');
+  });
+
+  it('returns 403 with reason=not_admin when session role is stale admin but DB user_profiles.role is user (D1-05)', async () => {
+    mockDbState.profileRole = 'user';
+    const { getCurrentUserFromHeaders } = await import('@/seed/auth/better-auth-session');
+    vi.mocked(getCurrentUserFromHeaders).mockResolvedValueOnce({
+      id: 'demoted_admin_1',
+      email: 'demoted@example.com',
+      role: 'admin',
+    });
+
+    const { POST } = await import('@/app/api/auth/admin-challenge/route');
+    const req = new NextRequest('http://localhost/api/auth/admin-challenge', {
+      method: 'POST',
+      body: JSON.stringify({ password: 'anypassword' }),
+      headers: { 'content-type': 'application/json' },
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(403);
+    const body = await res.json() as { reason: string };
+    expect(body.reason).toBe('not_admin');
+  });
+
+  it('allows newly promoted admin whose session role is user when DB user_profiles.role is admin (D1-05)', async () => {
+    mockDbState.profileRole = 'admin';
+    const { getCurrentUserFromHeaders } = await import('@/seed/auth/better-auth-session');
+    vi.mocked(getCurrentUserFromHeaders).mockResolvedValueOnce({
+      id: 'promoted_admin_1',
+      email: 'promoted@example.com',
+      role: 'user',
+    });
+
+    const { POST } = await import('@/app/api/auth/admin-challenge/route');
+    const req = new NextRequest('http://localhost/api/auth/admin-challenge', {
+      method: 'POST',
+      body: JSON.stringify({ password: 'wrongpassword' }),
+      headers: { 'content-type': 'application/json' },
+    });
+
+    const res = await POST(req);
+    // Passes DB admin gate and reaches password check (401 wrong_password, not 403 not_admin)
+    expect(res.status).toBe(401);
+    const body = await res.json() as { reason: string };
+    expect(body.reason).toBe('wrong_password');
   });
 });
 
@@ -323,5 +402,136 @@ describe('POST /api/admin/promo-codes/bulk-generate — F02 gate', () => {
     expect(body.reason).toBe('invalid');
     expect(rateLimit).not.toHaveBeenCalled();
     expect(bulkGeneratePromoCodes).not.toHaveBeenCalled();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Tests for requireAdminWithRecentAuth on geo-block, geo-block passes, and telegram sync-webhook
+// ---------------------------------------------------------------------------
+
+describe('requireAdminWithRecentAuth — geo-block & telegram admin mutations', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.unstubAllEnvs();
+    vi.stubEnv('BETTER_AUTH_SECRET', TEST_SECRET);
+    mockDbState.profileRole = 'admin';
+  });
+
+  async function mockOtpAdminSession() {
+    const { getCurrentUserFromHeaders } = await import('@/seed/auth/better-auth-session');
+    vi.mocked(getCurrentUserFromHeaders).mockResolvedValue({
+      id: 'admin_otp_1',
+      email: 'admin@mekongmind.com',
+      role: 'admin',
+    });
+  }
+
+  async function makeExpiredToken(userId: string): Promise<string> {
+    const sixMinAgo = Date.now() - 6 * 60 * 1000;
+    const dateSpy = vi.spyOn(Date, 'now').mockReturnValue(sixMinAgo);
+    const token = await mintAdminChallengeToken(userId, TEST_SECRET);
+    dateSpy.mockRestore();
+    return token;
+  }
+
+  it('PUT /api/admin/geo-block rejects expired token with 403 and succeeds with valid token', async () => {
+    await mockOtpAdminSession();
+    const { PUT } = await import('@/app/api/admin/geo-block/route');
+
+    const expiredToken = await makeExpiredToken('admin_otp_1');
+    const rejectedRes = await PUT(
+      new NextRequest('https://aff.mekongmind.com/api/admin/geo-block', {
+        method: 'PUT',
+        headers: {
+          'content-type': 'application/json',
+          cookie: `admin_challenge_token=${expiredToken}`,
+        },
+        body: JSON.stringify({ enabled: false, allowlist: [] }),
+      }),
+    );
+    expect(rejectedRes.status).toBe(403);
+
+    const validToken = await mintAdminChallengeToken('admin_otp_1', TEST_SECRET);
+    const okRes = await PUT(
+      new NextRequest('https://aff.mekongmind.com/api/admin/geo-block', {
+        method: 'PUT',
+        headers: {
+          'content-type': 'application/json',
+          cookie: `admin_challenge_token=${validToken}`,
+        },
+        body: JSON.stringify({ enabled: false, allowlist: [] }),
+      }),
+    );
+    expect(okRes.status).toBe(200);
+  });
+
+  it('POST and DELETE /api/admin/geo-block/passes reject expired token with 403 and succeed with valid token', async () => {
+    await mockOtpAdminSession();
+    const { POST, DELETE } = await import('@/app/api/admin/geo-block/passes/route');
+
+    const expiredToken = await makeExpiredToken('admin_otp_1');
+    const rejectedPost = await POST(
+      new NextRequest('https://aff.mekongmind.com/api/admin/geo-block/passes', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          cookie: `admin_challenge_token=${expiredToken}`,
+        },
+        body: JSON.stringify({ label: 'Blocked Pass', expiryDays: 7 }),
+      }),
+    );
+    expect(rejectedPost.status).toBe(403);
+
+    const rejectedDelete = await DELETE(
+      new NextRequest('https://aff.mekongmind.com/api/admin/geo-block/passes?id=pass-1', {
+        method: 'DELETE',
+        headers: { cookie: `admin_challenge_token=${expiredToken}` },
+      }),
+    );
+    expect(rejectedDelete.status).toBe(403);
+
+    const validToken = await mintAdminChallengeToken('admin_otp_1', TEST_SECRET);
+    const okPost = await POST(
+      new NextRequest('https://aff.mekongmind.com/api/admin/geo-block/passes', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          cookie: `admin_challenge_token=${validToken}`,
+        },
+        body: JSON.stringify({ label: 'Valid Pass', expiryDays: 7 }),
+      }),
+    );
+    expect(okPost.status).toBe(201);
+
+    const okDelete = await DELETE(
+      new NextRequest('https://aff.mekongmind.com/api/admin/geo-block/passes?id=pass-1', {
+        method: 'DELETE',
+        headers: { cookie: `admin_challenge_token=${validToken}` },
+      }),
+    );
+    expect(okDelete.status).toBe(200);
+  });
+
+  it('POST /api/admin/telegram/sync-webhook rejects expired token with 403 and succeeds with valid token', async () => {
+    await mockOtpAdminSession();
+    const { POST } = await import('@/app/api/admin/telegram/sync-webhook/route');
+
+    const expiredToken = await makeExpiredToken('admin_otp_1');
+    const rejectedRes = await POST(
+      new NextRequest('https://aff.mekongmind.com/api/admin/telegram/sync-webhook', {
+        method: 'POST',
+        headers: { cookie: `admin_challenge_token=${expiredToken}` },
+      }),
+    );
+    expect(rejectedRes.status).toBe(403);
+
+    const validToken = await mintAdminChallengeToken('admin_otp_1', TEST_SECRET);
+    const okRes = await POST(
+      new NextRequest('https://aff.mekongmind.com/api/admin/telegram/sync-webhook', {
+        method: 'POST',
+        headers: { cookie: `admin_challenge_token=${validToken}` },
+      }),
+    );
+    expect(okRes.status).toBe(200);
   });
 });

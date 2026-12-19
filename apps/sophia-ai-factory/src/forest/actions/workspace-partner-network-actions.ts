@@ -9,6 +9,7 @@
 import { getD1 } from '@/seed/db/client';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { enforceCommercialFeatureForUser } from '@/seed/config/enforce-commercial-feature-server';
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
 import { logger } from '@/seed/utils/logger-utility';
 import { toError } from '@/seed/utils/to-error';
 import {
@@ -65,6 +66,9 @@ export async function recruitWorkspacePartnerAction(
     if (!parsed.success) {
       return { success: false, error: parsed.error.issues?.[0]?.message || 'Invalid partner input' };
     }
+    if (parsed.data.payoutRail === 'VIETQR' && !isVnPaymentRailsEnabled()) {
+      return { success: false, error: 'Vietnam domestic payout rails are on standby. Please use USDT.' };
+    }
     const auth = await authorizeWorkspacePartnerGate();
     if (!auth.ok) return { success: false, error: auth.error };
     const { partnerId, normalizedCode } = await insertWorkspacePartner(auth.db, auth.userId, parsed.data);
@@ -113,11 +117,14 @@ export async function createWorkspaceDualRailBatchAction(
   try {
     const parsed = createWorkspaceDualRailBatchSchema.safeParse(rawInput ?? {});
     if (!parsed.success) return { success: false, error: parsed.error.issues?.[0]?.message || 'Invalid batch input' };
+    if (parsed.data.rail !== 'USDT' && !isVnPaymentRailsEnabled()) {
+      return { success: false, error: 'Vietnam domestic payout rails are on standby. Please export USDT batches only.' };
+    }
     const auth = await authorizeWorkspacePartnerGate();
     if (!auth.ok) return { success: false, error: auth.error };
     const batch = await createDualRailPayoutBatch(auth.db, {
       tenantId: auth.userId,
-      rail: parsed.data.rail,
+      rail: parsed.data.rail === 'COMBINED' ? 'USDT' : parsed.data.rail,
       minPayoutCents: parsed.data.minPayoutCents,
     });
     const vietQrCsv = generateVietQrCsv(batch.items, { batchId: batch.batchId });

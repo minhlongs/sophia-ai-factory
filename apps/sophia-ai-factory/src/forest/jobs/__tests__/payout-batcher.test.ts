@@ -1,5 +1,14 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
+
+const { mockGetPayoutFreezeState } = vi.hoisted(() => ({
+  mockGetPayoutFreezeState: vi.fn(),
+}));
+
+vi.mock('@/tree/payouts/payout-freeze-store', () => ({
+  getAuthoritativePayoutFreezeState: mockGetPayoutFreezeState,
+}));
+
 import { processPayoutBatch } from '../payout-batcher';
 
 const req = createRequire(import.meta.url);
@@ -23,6 +32,7 @@ function createTestDb() {
       network TEXT NOT NULL,
       external_conversion_id TEXT NOT NULL,
       commission_cents INTEGER NOT NULL DEFAULT 0,
+      payout_source TEXT NOT NULL DEFAULT 'sophia_saas_referral',
       status TEXT NOT NULL DEFAULT 'payable',
       hold_days INTEGER NOT NULL DEFAULT 14,
       attributed_at INTEGER NOT NULL,
@@ -79,7 +89,17 @@ describe('Payout Batcher (forest/jobs/payout-batcher)', () => {
   let db: D1Database;
 
   beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetPayoutFreezeState.mockResolvedValue({ frozen: false, known: true });
     db = createTestDb();
+  });
+
+  it('aborts batch immediately when payout freeze kill-switch is active', async () => {
+    mockGetPayoutFreezeState.mockResolvedValueOnce({ frozen: true, known: true });
+    const res = await processPayoutBatch(db, 'nowpayments_usdt', 5000);
+    expect(res.success).toBe(false);
+    expect(res.error).toBe('PAYOUT_FREEZE_ACTIVE');
+    expect(res.claimedRowIds).toEqual([]);
   });
 
   it('claims payable rows via OCC CAS and transitions them to paying', async () => {

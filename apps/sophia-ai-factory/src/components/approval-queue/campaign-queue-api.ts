@@ -35,6 +35,20 @@ export interface CampaignApprovalItem {
     maxRenderCostCents?: number;
     targetAccount?: string;
   } | null;
+  latestRun?: {
+    runId: string;
+    state: string;
+    displayStatus?: string;
+    failureReason: string | null;
+    updatedAt: number;
+  } | null;
+  artifact?: {
+    artifactId: string;
+    videoUrl: string;
+    durationSec: number | null;
+    byteSize: number | null;
+    verifiedAt: number;
+  } | null;
 }
 
 export type CampaignApprovalAction = 'approve' | 'reject' | 'revoke' | 'resume';

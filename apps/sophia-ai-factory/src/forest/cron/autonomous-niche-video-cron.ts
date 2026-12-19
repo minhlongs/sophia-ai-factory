@@ -58,6 +58,9 @@ export async function runAutonomousNicheVideoCron(): Promise<AutonomousNicheCron
           affiliateCode: deal.affiliateCode,
           subId: `cron_${Date.now()}`,
           locale: 'en',
+          estimatedVideoCostUsd: 0.1,
+          channelIntent: 'PROBLEM_AWARE',
+          renderTier: 'TIER_1_FREE',
         },
       });
 

@@ -19,6 +19,7 @@ import { createCustomerUser, upsertUserTier, preInstallSops, createHandoverRecor
 import type { AgencyType } from '@/tree/handover/handover-types';
 import type { Tier } from '@/seed/types';
 import { guardHandoverCommercialFeature } from '../handover-edition-guard';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export const dynamic = 'force-dynamic';
 
@@ -86,7 +87,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   // Generate magic link + handover doc
   const token = await createMagicLinkToken(handoverId);
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+  const baseUrl = getDefaultPublicOrigin();
   const magicLinkUrl = `${baseUrl}/${body.locale}/welcome/${token}`;
 
   const docMarkdown = generateHandoverDoc({

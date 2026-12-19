@@ -8,6 +8,7 @@ export interface PartnerPortalClientProps {
   isVi: boolean;
   userEmail?: string;
   isAuthenticated: boolean;
+  vnQrEnabled?: boolean;
 }
 
 export interface WhitelabelConfigState {

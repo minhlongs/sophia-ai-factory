@@ -49,6 +49,7 @@ describe('initiateCheckoutRequest', () => {
       tier: 'PREMIUM',
       period: 'monthly',
       paymentMethod: 'nowpayments',
+      locale: 'vi',
       promoCode: 'SAVE10',
     });
     expect(params.onUpdateCheckoutData).toHaveBeenNthCalledWith(1, {
@@ -84,6 +85,7 @@ describe('initiateCheckoutRequest', () => {
       tier: 'PREMIUM',
       period: 'monthly',
       paymentMethod: 'nowpayments',
+      locale: 'vi',
     });
     expect(params.onUpdateCheckoutData).toHaveBeenNthCalledWith(1, expect.objectContaining({ couponCode: undefined }));
     expect(params.onUpdateCheckoutData).toHaveBeenNthCalledWith(2, expect.objectContaining({
@@ -161,5 +163,70 @@ describe('initiateCheckoutRequest', () => {
     expect(emptyJsonParams.onError).toHaveBeenCalledWith(
       'Unable to initiate payment. Please try again.',
     );
+  });
+
+  it('closes checkout modal and redirects to magicLink on free_order_completed (D5-03)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({
+      status: 'free_order_completed',
+      orderId: 'ord-free-1',
+      handoverId: 'hov-1',
+      magicLink: '/vi/dashboard?handover=hov-1',
+    })));
+    const onRedirectSuccess = vi.fn();
+    const params = makeParams({ onRedirectSuccess });
+
+    await initiateCheckoutRequest(params);
+
+    expect(params.onSetCheckoutOpen).toHaveBeenNthCalledWith(1, true);
+    expect(params.onSetCheckoutOpen).toHaveBeenNthCalledWith(2, false);
+    expect(onRedirectSuccess).toHaveBeenCalledWith('/vi/dashboard?handover=hov-1');
+    expect(params.onUpdateCheckoutData).toHaveBeenCalledTimes(1);
+    expect(params.onError).not.toHaveBeenCalled();
+  });
+
+  it('falls back to localized payment-success URL when free_order_completed has no or unsafe magicLink', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({
+        status: 'free_order_completed',
+        orderId: 'ord-free-2',
+      }))
+      .mockResolvedValueOnce(jsonResponse({
+        status: 'free_order_completed',
+        orderId: 'ord-free-3',
+        magicLink: 'https://evil.example/phish',
+      }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const onRedirectNoLink = vi.fn();
+    await initiateCheckoutRequest(makeParams({ locale: 'en', onRedirectSuccess: onRedirectNoLink }));
+    expect(onRedirectNoLink).toHaveBeenCalledWith('/en/payment-success?tier=PREMIUM&order_id=ord-free-2');
+
+    const onRedirectUnsafe = vi.fn();
+    await initiateCheckoutRequest(makeParams({ locale: 'vi', onRedirectSuccess: onRedirectUnsafe }));
+    expect(onRedirectUnsafe).toHaveBeenCalledWith('/vi/payment-success?tier=PREMIUM&order_id=ord-free-3');
+  });
+
+  it.each([
+    ['protocol-relative URL', '//evil.com'],
+    ['backslash-prefixed URL', '/\\evil.com'],
+    ['tab-obfuscated protocol-relative URL', '/\t/evil.com'],
+    ['newline-obfuscated protocol-relative URL', '/\n/evil.com'],
+    ['javascript scheme', 'javascript:alert(1)'],
+    ['fallback-origin double-slash pathname', 'https://local.invalid//evil.com'],
+    [
+      'same-origin double-slash pathname',
+      `${typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null' ? window.location.origin : 'https://local.invalid'}//evil.com`,
+    ],
+  ])('rejects open-redirect bypass (%s) and falls back to payment-success', async (_label, unsafeLink) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({
+      status: 'free_order_completed',
+      orderId: 'ord-bypass-1',
+      magicLink: unsafeLink,
+    })));
+
+    const onRedirectSuccess = vi.fn();
+    await initiateCheckoutRequest(makeParams({ locale: 'en', onRedirectSuccess }));
+
+    expect(onRedirectSuccess).toHaveBeenCalledWith('/en/payment-success?tier=PREMIUM&order_id=ord-bypass-1');
   });
 });

@@ -40,7 +40,7 @@ async function recordRefundReviewAudit(params: {
       const now = Math.floor(Date.now() / 1000)
       await db.batch([
         db.prepare(
-          `INSERT INTO audit_log (actor_user_id, action_type, target_user_id, payload, created_at)
+          `INSERT INTO admin_audit_log (actor_user_id, action_type, target_user_id, payload, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5)`,
         ).bind(params.actorUserId, actionType, params.targetUserId, JSON.stringify(payload), now),
       ])

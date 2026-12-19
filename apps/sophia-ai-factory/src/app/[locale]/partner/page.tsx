@@ -9,6 +9,7 @@
 
 import { Metadata } from 'next';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
 import { getPartnerDashboardAction } from '@/land/partners/partner-actions';
 import { PartnerPortalClient } from './partner-portal-client';
 import { StitchAgencySubaccountStrip } from './stitch-agency-subaccount-strip';
@@ -62,6 +63,7 @@ export default async function PartnerPortalPage({ params }: PageProps) {
         isVi={isVi}
         userEmail={user?.email}
         isAuthenticated={Boolean(user)}
+        vnQrEnabled={isVnPaymentRailsEnabled()}
       />
     </>
   );

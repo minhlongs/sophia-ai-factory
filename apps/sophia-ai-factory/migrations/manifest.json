@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "generatedFromCommit": "ba1f1cd4927c7b23728f9444fb13aeaf196d466f",
   "archivedDirectory": "_archive",
-  "totalMigrations": 478,
+  "totalMigrations": 489,
   "environments": {
     "production": {
       "databaseName": "sophia-raas-db"
@@ -3820,6 +3820,659 @@
           "idx_conv_events_campaign_id",
           "idx_affiliate_conv_video_id"
         ]
+      }
+    },
+    {
+      "filename": "0528_create_dunning_settings.sql",
+      "sha256": "3a1a09da9540145f9578e3b6f5f54ef84a8a121e9bae83d6868eaf41fdda2f6a",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "dunning_settings",
+          "dunning_attempts"
+        ],
+        "columns": [
+          {
+            "table": "dunning_settings",
+            "column": "user_id"
+          },
+          {
+            "table": "dunning_settings",
+            "column": "dunning_state"
+          },
+          {
+            "table": "dunning_settings",
+            "column": "dunning_state_changed_at"
+          },
+          {
+            "table": "dunning_attempts",
+            "column": "user_id"
+          }
+        ],
+        "indexes": [
+          "idx_dunning_settings_user_id",
+          "idx_dunning_attempts_user_id"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "dunning_settings",
+          "dunning_attempts"
+        ],
+        "columns": [
+          {
+            "table": "dunning_settings",
+            "column": "user_id"
+          },
+          {
+            "table": "dunning_settings",
+            "column": "dunning_state"
+          },
+          {
+            "table": "dunning_settings",
+            "column": "dunning_state_changed_at"
+          },
+          {
+            "table": "dunning_attempts",
+            "column": "user_id"
+          }
+        ],
+        "indexes": [
+          "idx_dunning_settings_user_id",
+          "idx_dunning_attempts_user_id"
+        ]
+      }
+    },
+    {
+      "filename": "0529_reconcile_commission_ledger_and_payout_batches.sql",
+      "sha256": "0548f55c3701017246ef051415c4950b7556d2c8ba660a629794d48747775e64",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "commission_ledger",
+          "payout_batches"
+        ],
+        "columns": [
+          {
+            "table": "commission_ledger",
+            "column": "network"
+          },
+          {
+            "table": "commission_ledger",
+            "column": "external_conversion_id"
+          },
+          {
+            "table": "commission_ledger",
+            "column": "sub_id"
+          },
+          {
+            "table": "commission_ledger",
+            "column": "order_value_cents"
+          },
+          {
+            "table": "commission_ledger",
+            "column": "hold_days"
+          },
+          {
+            "table": "commission_ledger",
+            "column": "attributed_at"
+          },
+          {
+            "table": "commission_ledger",
+            "column": "parent_id"
+          },
+          {
+            "table": "payout_batches",
+            "column": "rail"
+          },
+          {
+            "table": "payout_batches",
+            "column": "total_amount_cents"
+          },
+          {
+            "table": "payout_batches",
+            "column": "recipient_count"
+          },
+          {
+            "table": "payout_batches",
+            "column": "tx_hash"
+          },
+          {
+            "table": "payout_batches",
+            "column": "confirmed_at"
+          }
+        ],
+        "indexes": [
+          "uidx_commission_ledger_network_ext_conv",
+          "idx_payout_batches_status_created"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "commission_ledger",
+          "payout_batches"
+        ],
+        "columns": [
+          {
+            "table": "commission_ledger",
+            "column": "network"
+          },
+          {
+            "table": "commission_ledger",
+            "column": "external_conversion_id"
+          },
+          {
+            "table": "commission_ledger",
+            "column": "parent_id"
+          },
+          {
+            "table": "payout_batches",
+            "column": "rail"
+          },
+          {
+            "table": "payout_batches",
+            "column": "total_amount_cents"
+          },
+          {
+            "table": "payout_batches",
+            "column": "recipient_count"
+          }
+        ],
+        "indexes": [
+          "uidx_commission_ledger_network_ext_conv",
+          "idx_payout_batches_status_created"
+        ]
+      }
+    },
+    {
+      "filename": "0530_create_billing_and_overage_events.sql",
+      "sha256": "17380f159e5ba6b2c3861907c8f7696646968364a6803f39dc8f84909d29391e",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "billing_events",
+          "overage_events"
+        ],
+        "columns": [
+          {
+            "table": "billing_events",
+            "column": "user_id"
+          },
+          {
+            "table": "billing_events",
+            "column": "license_nonce"
+          },
+          {
+            "table": "billing_events",
+            "column": "event_type"
+          },
+          {
+            "table": "billing_events",
+            "column": "event_category"
+          },
+          {
+            "table": "billing_events",
+            "column": "event_data"
+          },
+          {
+            "table": "overage_events",
+            "column": "user_id"
+          },
+          {
+            "table": "overage_events",
+            "column": "license_nonce"
+          },
+          {
+            "table": "overage_events",
+            "column": "billable"
+          },
+          {
+            "table": "overage_events",
+            "column": "exceeded_by"
+          }
+        ],
+        "indexes": [
+          "idx_billing_events_user_created",
+          "billing_events_compensation_unique_idx",
+          "idx_overage_events_user_billable",
+          "idx_overage_events_license_created"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "billing_events",
+          "overage_events"
+        ],
+        "columns": [
+          {
+            "table": "billing_events",
+            "column": "user_id"
+          },
+          {
+            "table": "billing_events",
+            "column": "event_type"
+          },
+          {
+            "table": "overage_events",
+            "column": "user_id"
+          },
+          {
+            "table": "overage_events",
+            "column": "billable"
+          }
+        ],
+        "indexes": [
+          "idx_billing_events_user_created",
+          "billing_events_compensation_unique_idx",
+          "idx_overage_events_user_billable"
+        ]
+      }
+    },
+    {
+      "filename": "0531_reconcile_distribution_plans_columns.sql",
+      "sha256": "697b68a99f0ab94ca99885d1b74551126c07507a8d8dabe0b601a112fab14d50",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "distribution_plans"
+        ],
+        "columns": [
+          {
+            "table": "distribution_plans",
+            "column": "asset_id"
+          },
+          {
+            "table": "distribution_plans",
+            "column": "metadata"
+          }
+        ],
+        "indexes": [
+          "idx_dist_plans_asset",
+          "idx_dist_plans_status"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "distribution_plans"
+        ],
+        "columns": [
+          {
+            "table": "distribution_plans",
+            "column": "asset_id"
+          },
+          {
+            "table": "distribution_plans",
+            "column": "metadata"
+          }
+        ],
+        "indexes": [
+          "idx_dist_plans_asset",
+          "idx_dist_plans_status"
+        ]
+      }
+    },
+    {
+      "filename": "0532_publishing_jobs_honest_tiktok_statuses.sql",
+      "sha256": "8a03af457f3256ec6e31186057f7594e40fd83867078230c8423a2ec7f9d6ad8",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "publishing_jobs"
+        ],
+        "columns": [],
+        "indexes": []
+      },
+      "physicalInvariants": {
+        "tables": [
+          "publishing_jobs"
+        ],
+        "columns": [],
+        "indexes": []
+      }
+    },
+    {
+      "filename": "0533_commission_ledger_payout_source.sql",
+      "sha256": "9adcb44cf0eb1ba35e42a07de99ee05a4a614f90ad2b4c81f33b9fccaba2bfb8",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "commission_ledger"
+        ],
+        "columns": [
+          {
+            "table": "commission_ledger",
+            "column": "payout_source"
+          }
+        ],
+        "indexes": [
+          "idx_commission_ledger_payout_source_status"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "commission_ledger"
+        ],
+        "columns": [
+          {
+            "table": "commission_ledger",
+            "column": "payout_source"
+          }
+        ],
+        "indexes": [
+          "idx_commission_ledger_payout_source_status"
+        ]
+      }
+    },
+    {
+      "filename": "0534_campaigns_paused_auto_status.sql",
+      "sha256": "3f4f8d89b76d94e8d79a1b0753248b2eb6febf70b2c93d050b2038628ec2a323",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "campaigns"
+        ],
+        "columns": [],
+        "indexes": []
+      },
+      "physicalInvariants": {
+        "tables": [
+          "campaigns"
+        ],
+        "columns": [],
+        "indexes": []
+      }
+    },
+    {
+      "filename": "0535_create_persona_profiles.sql",
+      "sha256": "4aa003712ed7dc749556db6b142e6f6a1cf0c82b37e0f383ac99abd36c889924",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "persona_profiles"
+        ],
+        "columns": [],
+        "indexes": [
+          "idx_persona_profiles_tenant",
+          "idx_persona_profiles_slug"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "persona_profiles"
+        ],
+        "columns": [],
+        "indexes": [
+          "idx_persona_profiles_tenant",
+          "idx_persona_profiles_slug"
+        ]
+      }
+    },
+    {
+      "filename": "0536_extend_credential_networks_saas_kol.sql",
+      "sha256": "5436ecbbafae7fddd79f60079b64086562ea81c995baebfd81223b0b509da178",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "affiliate_network_credentials"
+        ],
+        "columns": [],
+        "indexes": [
+          "idx_affcred_tenant"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "affiliate_network_credentials"
+        ],
+        "columns": [],
+        "indexes": [
+          "idx_affcred_tenant"
+        ]
+      }
+    },
+    {
+      "filename": "0537_create_persona_hook_vault.sql",
+      "sha256": "25c19ea85641cb3a9a922eb95de7039731bf4893ea02e9450d56532e1e8194ec",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "persona_hook_vault"
+        ],
+        "columns": [],
+        "indexes": [
+          "idx_persona_hook_vault_tenant_persona",
+          "idx_persona_hook_vault_campaign"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "persona_hook_vault"
+        ],
+        "columns": [],
+        "indexes": [
+          "idx_persona_hook_vault_tenant_persona",
+          "idx_persona_hook_vault_campaign"
+        ]
+      }
+    },
+    {
+      "filename": "0538_tracking_clicks_source_campaign_id.sql",
+      "sha256": "6873b9c004c3dc445ab5d2cf173858b768246b6775080547f320a3e8a5833686",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "tracking_clicks"
+        ],
+        "columns": [
+          {
+            "table": "tracking_clicks",
+            "column": "source_campaign_id"
+          }
+        ],
+        "indexes": [
+          "idx_tracking_clicks_source_campaign"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "tracking_clicks"
+        ],
+        "columns": [
+          {
+            "table": "tracking_clicks",
+            "column": "source_campaign_id"
+          }
+        ],
+        "indexes": [
+          "idx_tracking_clicks_source_campaign"
+        ]
+      }
+    },
+    {
+      "filename": "0539_execution_runs_voiceover_and_hybrid.sql",
+      "sha256": "27af782a5e7fd2bdf1c040d7bbb3c8705243f321c971a68f9212b9ff51441f51",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "affiliate_execution_runs"
+        ],
+        "columns": [
+          {
+            "table": "affiliate_execution_runs",
+            "column": "voiceover_r2_key"
+          },
+          {
+            "table": "affiliate_execution_runs",
+            "column": "voiceover_audio_url"
+          },
+          {
+            "table": "affiliate_execution_runs",
+            "column": "render_mode"
+          }
+        ],
+        "indexes": []
+      },
+      "physicalInvariants": {
+        "tables": [
+          "affiliate_execution_runs"
+        ],
+        "columns": [
+          {
+            "table": "affiliate_execution_runs",
+            "column": "voiceover_r2_key"
+          },
+          {
+            "table": "affiliate_execution_runs",
+            "column": "voiceover_audio_url"
+          },
+          {
+            "table": "affiliate_execution_runs",
+            "column": "render_mode"
+          }
+        ],
+        "indexes": []
+      }
+    },
+    {
+      "filename": "0540_wave_d2_persona_slug_unique_and_pending_idx.sql",
+      "sha256": "d41f8c8b146a7ccfa1024b08427aa7d79a5651d4e9caaf4db6e20f920bee13c7",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "persona_profiles",
+          "workspace_external_commissions"
+        ],
+        "columns": [],
+        "indexes": [
+          "idx_persona_profiles_slug_unique",
+          "idx_ws_ext_comm_tenant_status_campaign"
+        ]
+      },
+      "physicalInvariants": {
+        "tables": [
+          "persona_profiles",
+          "workspace_external_commissions"
+        ],
+        "columns": [],
+        "indexes": [
+          "idx_persona_profiles_slug_unique",
+          "idx_ws_ext_comm_tenant_status_campaign"
+        ]
+      }
+    },
+    {
+      "filename": "0541_execution_runs_broll_and_aroll_voiceover.sql",
+      "sha256": "f1cd3fd576f98ccdedaa2421e1f3802fe7e1ec80b3a3121e4ba2138fa797c7fd",
+      "env": "all",
+      "environmentOwnership": "all",
+      "lifecycle": "active_required",
+      "deferralPolicy": {
+        "allowed": false
+      },
+      "requiredSchema": {
+        "tables": [
+          "affiliate_execution_runs"
+        ],
+        "columns": [
+          {
+            "table": "affiliate_execution_runs",
+            "column": "broll_r2_key"
+          },
+          {
+            "table": "affiliate_execution_runs",
+            "column": "aroll_voiceover_r2_key"
+          },
+          {
+            "table": "affiliate_execution_runs",
+            "column": "aroll_voiceover_audio_url"
+          }
+        ],
+        "indexes": []
+      },
+      "physicalInvariants": {
+        "tables": [
+          "affiliate_execution_runs"
+        ],
+        "columns": [
+          {
+            "table": "affiliate_execution_runs",
+            "column": "broll_r2_key"
+          },
+          {
+            "table": "affiliate_execution_runs",
+            "column": "aroll_voiceover_r2_key"
+          },
+          {
+            "table": "affiliate_execution_runs",
+            "column": "aroll_voiceover_audio_url"
+          }
+        ],
+        "indexes": []
       }
     }
   ]

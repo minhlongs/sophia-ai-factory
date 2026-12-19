@@ -82,13 +82,14 @@ export async function logR2DeadLetter(
   try {
     await db
       .prepare(
-        `INSERT INTO audit_log (action_type, target_user_id, payload, created_at)
-         VALUES ('r2_deletion_dead_letter', ?1, ?2, ?3)`,
+        `INSERT INTO audit_log (tenant_id, actor, action, resource, metadata_json, ts)
+         VALUES (?1, 'system:cascade-delete', 'r2_deletion_dead_letter', ?2, ?3, ?4)`,
       )
       .bind(
+        tenantId,
         userId,
-        JSON.stringify({ tenantId, failedKeys }),
-        new Date().toISOString(),
+        JSON.stringify({ tenantId, userId, failedKeys }),
+        Math.floor(Date.now() / 1000),
       )
       .run();
   } catch (dlqErr) {

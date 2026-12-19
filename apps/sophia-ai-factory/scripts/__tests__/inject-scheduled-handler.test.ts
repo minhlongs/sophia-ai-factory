@@ -93,11 +93,16 @@ describe('inject-scheduled-handler build-time validation', () => {
     const patterns = Object.keys(verified);
     const routes = Object.values(verified).flat();
 
-    expect(patterns.length).toBe(23);
+    expect(patterns.length).toBe(21);
     expect(() => assertCronAlignment(verified, APP_ROOT)).not.toThrow();
+    expect(verified['* * * * *']).toBeUndefined();
+    expect(verified['*/2 * * * *']).toBeUndefined();
+    expect(verified['*/5 * * * *']).toContain('/api/cron/email-outbox-flush');
     expect(verified['30 3 * * *']).toContain('/api/cron/hash-chain-verification');
     expect(verified['0 5 * * *']).toContain('/api/cron/d1-backup');
     expect(routes).not.toContain('/api/cron/usage-export');
+    expect(routes).not.toContain('/api/cron/workflow-stepper');
+    expect(routes).not.toContain('/api/cron/fulfillment-retry');
 
     for (const route of routes) {
       expect(routeExists(route, APP_ROOT)).toBe(true);
@@ -229,7 +234,7 @@ describe('generated scheduled() handler runtime behavior', () => {
       if (allowed.length === 0) expect(result).toEqual({ ok: true, skipped: 'SKIPPED_BY_POLICY', routes });
     }
     expect(PERMITTED_CRON_ROUTES).toHaveLength(7);
-    expect(registry.filter((route) => !PERMITTED_CRON_ROUTES.includes(route))).toHaveLength(33);
+    expect(registry.filter((route) => !PERMITTED_CRON_ROUTES.includes(route))).toHaveLength(32);
     expect(first).toHaveBeenCalledTimes(1);
     expect(outbound).not.toHaveBeenCalled();
   });

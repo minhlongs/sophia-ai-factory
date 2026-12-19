@@ -10,7 +10,7 @@
 // i18n-namespace: nicheStudio
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   DEFAULT_MAX_RENDER_COST_CENTS,
   PROPOSED_GATE1_VERTICAL_CAP_CENTS,
@@ -24,7 +24,11 @@ import {
   previewNicheVideoPlanAction,
   dispatchNicheVideoCampaignAction,
 } from '@/forest/actions/niche-video-actions';
-import { NicheFormProductInputs, type NicheProductFormValues } from './niche-form-product-inputs';
+import {
+  NicheFormProductInputs,
+  type NichePersonaOption,
+  type NicheProductFormValues,
+} from './niche-form-product-inputs';
 import {
   NICHE_BLUEPRINTS,
   DEFAULT_SAAS_FORM_VALUES,
@@ -66,10 +70,28 @@ export function NicheCampaignForm({
     ...DEFAULT_SAAS_FORM_VALUES,
     locale: effectiveDefaultLocale,
   }));
+  const [personas, setPersonas] = useState<NichePersonaOption[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isSavingOffer, setIsSavingOffer] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/personas')
+      .then((res) =>
+        res.ok ? (res.json() as Promise<{ personas?: NichePersonaOption[] }>) : null,
+      )
+      .then((data) => {
+        if (active && Array.isArray(data?.personas)) {
+          setPersonas(data.personas);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const budgetCents = formValues.maxRenderCostCents ?? DEFAULT_MAX_RENDER_COST_CENTS;
   const overBudgetCap = budgetCents > PROPOSED_GATE1_VERTICAL_CAP_CENTS;
@@ -88,6 +110,7 @@ export function NicheCampaignForm({
     setFormValues({
       ...(newNiche === 'crypto_global' ? DEFAULT_CRYPTO_FORM_VALUES : DEFAULT_SAAS_FORM_VALUES),
       locale: formValues.locale ?? effectiveDefaultLocale,
+      ...(formValues.personaId ? { personaId: formValues.personaId } : {}),
     });
     setErrorMsg(null);
     setStatusMsg(null);
@@ -119,10 +142,13 @@ export function NicheCampaignForm({
     setIsLoading(true);
     setErrorMsg(null);
     setStatusMsg(null);
+    const { personaId, ...restFormValues } = formValues;
+    const trimmedPersonaId = personaId?.trim();
     const payload = {
       niche,
       blueprintId,
-      ...formValues,
+      ...restFormValues,
+      ...(trimmedPersonaId ? { personaId: trimmedPersonaId } : {}),
       offerId: adoptedContext?.offerId ?? formValues.offerId,
       ...(adoptedContext?.campaignId ? { campaignId: adoptedContext.campaignId } : {}),
       targetAudience:
@@ -160,7 +186,12 @@ export function NicheCampaignForm({
         onSelectBlueprint={setBlueprintId}
         t={t}
       />
-      <NicheFormProductInputs values={formValues} onChange={handleInputChange} t={t} />
+      <NicheFormProductInputs
+        values={formValues}
+        onChange={handleInputChange}
+        personas={personas}
+        t={t}
+      />
       {errorMsg && (
         <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-xs text-rose-700 dark:text-rose-300">
           ⚠️ {errorMsg}

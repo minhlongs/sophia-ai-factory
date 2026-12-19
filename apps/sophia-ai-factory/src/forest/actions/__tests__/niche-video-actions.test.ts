@@ -143,6 +143,8 @@ describe('Niche Video Server Actions', () => {
             niche: 'crypto_global',
             blueprintId: 'crypto_fee_discount_signup_bonus',
             productName: 'Binance',
+            estimatedVideoCostUsd: 2.5,
+            channelIntent: 'FEED_COLD_FYP',
           }),
         }),
       );
@@ -263,6 +265,7 @@ describe('Niche Video Server Actions', () => {
         productUrl: 'https://accounts.binance.com/register',
         commissionTerms: '20% Spot & Futures Fee Rebate Share',
         jurisdiction: 'US',
+        affiliateCode: 'CREATOR_BYOK_CODE',
         offerId: 'wvo_adopted_1',
         campaignId: 'camp_adopted_wvo_1',
       });
@@ -291,12 +294,35 @@ describe('Niche Video Server Actions', () => {
         blueprintId: 'saas_problem_agitation_solution',
         productName: 'Linear App',
         productUrl: 'https://linear.app',
+        affiliateCode: 'CREATOR_BYOK_CODE',
         maxRenderCostCents: 2600,
       };
 
       const result = await dispatchNicheVideoCampaignAction(payload);
       expect(result.success).toBe(false);
       expect(result.code).toBe('BUDGET_CAP_EXCEEDED');
+      expect(inngest.send).not.toHaveBeenCalled();
+    });
+
+    it('rejects live dispatch when creator BYOK affiliateCode is missing or sophia_partner', async () => {
+      const missingRes = await dispatchNicheVideoCampaignAction({
+        niche: 'saas_global',
+        blueprintId: 'saas_problem_agitation_solution',
+        productName: 'Linear App',
+        productUrl: 'https://linear.app',
+      });
+      expect(missingRes.success).toBe(false);
+      expect(missingRes.code).toBe('MISSING_CREATOR_AFFILIATE_CODE');
+
+      const hardcodedRes = await dispatchNicheVideoCampaignAction({
+        niche: 'saas_global',
+        blueprintId: 'saas_problem_agitation_solution',
+        productName: 'Linear App',
+        productUrl: 'https://linear.app',
+        affiliateCode: 'sophia_partner',
+      });
+      expect(hardcodedRes.success).toBe(false);
+      expect(hardcodedRes.code).toBe('MISSING_CREATOR_AFFILIATE_CODE');
       expect(inngest.send).not.toHaveBeenCalled();
     });
 
@@ -325,6 +351,7 @@ describe('Niche Video Server Actions', () => {
         blueprintId: 'saas_problem_agitation_solution',
         productName: 'Linear App',
         productUrl: 'https://linear.app',
+        affiliateCode: 'CREATOR_BYOK_CODE',
         maxRenderCostCents: 250,
       };
 
@@ -378,6 +405,7 @@ describe('Niche Video Server Actions', () => {
         blueprintId: 'saas_problem_agitation_solution',
         productName: 'Linear App',
         productUrl: 'https://linear.app',
+        affiliateCode: 'CREATOR_BYOK_CODE',
       });
       expect(dispatchRes.success).toBe(false);
       expect(dispatchRes.code).toBe('WORKSPACE_RESOLUTION_FAILED');

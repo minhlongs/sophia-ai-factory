@@ -30,6 +30,7 @@ export function HandoverAcceptanceClient({
   handover,
   initialCertificate,
   locale: _locale,
+  vnRailsEnabled = false,
   onSignAction,
 }: HandoverAcceptanceClientProps) {
   const {
@@ -75,7 +76,7 @@ export function HandoverAcceptanceClient({
 
       <Day1HealthCard currentHandover={currentHandover} />
 
-      <DeliverablesGrid />
+      <DeliverablesGrid vnRailsEnabled={vnRailsEnabled} />
 
       {isAccepted && certificate && (
         <VerifiedCertificateCard

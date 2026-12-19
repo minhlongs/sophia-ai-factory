@@ -10,6 +10,7 @@ import {
   executionRenderWorker,
   executionPublishWorker,
   socialDirectPublishJob,
+  socialAnalyticsCollectorJob,
   creativeMutatorJob,
   viralAudioPairingJob,
   multilingualDubbingJob,
@@ -48,6 +49,7 @@ import {
   socialTelemetryIngestWorker,
   priorRecalibrationWorker,
   flywheelFeedbackDispatcherJob,
+  autonomousCampaignScalingFlow,
 } from "@/forest/inngest/functions/index";
 
 export const GROWTH_INNGEST_FUNCTIONS = [
@@ -56,6 +58,7 @@ export const GROWTH_INNGEST_FUNCTIONS = [
   executionRenderWorker,
   executionPublishWorker,
   socialDirectPublishJob,
+  socialAnalyticsCollectorJob,
   creativeMutatorJob,
   viralAudioPairingJob,
   multilingualDubbingJob,
@@ -94,4 +97,5 @@ export const GROWTH_INNGEST_FUNCTIONS = [
   socialTelemetryIngestWorker,
   priorRecalibrationWorker,
   flywheelFeedbackDispatcherJob,
+  autonomousCampaignScalingFlow,
 ];

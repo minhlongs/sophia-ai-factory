@@ -27,9 +27,19 @@ vi.mock('@/seed/inngest/client', () => ({
   },
 }));
 
-vi.mock('@/seed/utils/logger-utility', () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
-}));
+vi.mock('@/seed/utils/logger-utility', () => {
+  const mockLogger = {
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+    debug: vi.fn(),
+    withRequestId: () => mockLogger,
+  };
+  return {
+    logger: mockLogger,
+    createLogger: () => mockLogger,
+  };
+});
 
 const mocks = vi.hoisted(() => ({
   mockGetD1: vi.fn(),
@@ -39,6 +49,22 @@ const mocks = vi.hoisted(() => ({
       key: 'key_byok_1',
       source: 'user',
     }),
+  ),
+  mockLookupUserApiKey: vi.fn(
+    async (
+      _owner?: string,
+      _provider?: string,
+      _tenantId?: string,
+    ): Promise<{ status: 'FOUND'; key: string } | { status: 'NOT_CONFIGURED' }> => ({
+      status: 'NOT_CONFIGURED',
+    }),
+  ),
+  mockGetPersonaById: vi.fn(
+    async (): Promise<{
+      heygenAvatarLookId: string | null;
+      elevenlabsVoiceId: string | null;
+      productionMode: boolean;
+    } | null> => null,
   ),
   mockPut: vi.fn(async (_key: string, _body: unknown, _opts?: unknown): Promise<void> => {}),
 }));
@@ -54,6 +80,14 @@ vi.mock('@/tree/affiliate/kill-switch/kill-switch-store', () => ({
 
 vi.mock('@/tree/credentials/get-provider-key', () => ({
   getHeyGenKey: mocks.mockGetHeyGenKey,
+}));
+
+vi.mock('@/tree/byok/user-api-key-store', () => ({
+  lookupUserApiKey: mocks.mockLookupUserApiKey,
+}));
+
+vi.mock('@/land/personas', () => ({
+  getPersonaById: mocks.mockGetPersonaById,
 }));
 
 vi.mock('@/land/video/storage/r2-binding', async (importOriginal) => {
@@ -95,6 +129,9 @@ const SCHEMA = [
     market TEXT, artifact_id TEXT, channel_id TEXT,
     reserved_cost_cents INTEGER NOT NULL DEFAULT 0, actual_cost_cents INTEGER,
     failure_reason TEXT, provider_job_id TEXT, render_attempts INTEGER NOT NULL DEFAULT 0,
+    voiceover_r2_key TEXT, voiceover_audio_url TEXT,
+    broll_r2_key TEXT, aroll_voiceover_r2_key TEXT, aroll_voiceover_audio_url TEXT,
+    render_mode TEXT,
     created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
   );`,
   `CREATE UNIQUE INDEX idx_runs_idem ON affiliate_execution_runs(tenant_id, idempotency_key);`,
@@ -105,6 +142,17 @@ const SCHEMA = [
     verified_at INTEGER NOT NULL, created_at INTEGER NOT NULL
   );`,
   `CREATE UNIQUE INDEX idx_artifacts_run_storage ON affiliate_media_artifacts(tenant_id, run_id, storage_key);`,
+  `CREATE TABLE roi_records (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL,
+    entity_type TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    revenue_cents INTEGER NOT NULL DEFAULT 0,
+    cost_cents INTEGER NOT NULL DEFAULT 0,
+    roi REAL NOT NULL DEFAULT 0,
+    channel TEXT,
+    recorded_at INTEGER NOT NULL
+  );`,
 ];
 
 const basePayload: CampaignApprovalPayload = {
@@ -132,10 +180,22 @@ describe('executionRenderWorker', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    delete process.env.SOPHIA_ALLOW_OPERATOR_R2_FALLBACK;
     mocks.mockGetKillState.mockResolvedValue({ active: false, known: true });
     mocks.mockGetHeyGenKey.mockResolvedValue({ key: 'key_byok_1', source: 'user' });
+    mocks.mockLookupUserApiKey.mockResolvedValue({ status: 'NOT_CONFIGURED' });
+    mocks.mockGetPersonaById.mockResolvedValue(null);
     db = createFakeD1(SCHEMA) as unknown as D1Database;
     mocks.mockGetD1.mockResolvedValue(db);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(null, {
+          status: 200,
+          headers: { 'content-type': 'video/mp4', 'content-length': '4096', etag: '"fixture-etag"' },
+        }),
+      ),
+    );
   });
 
   async function seedQueuedRun(): Promise<{ approvalId: string; runId: string }> {
@@ -189,23 +249,34 @@ describe('executionRenderWorker', () => {
     expect(run?.reservedCostCents).toBe(50);
     expect(run?.actualCostCents).toBeNull();
 
-    // Exactly one R2 put under the tenant-scoped key.
-    expect(mocks.mockPut).toHaveBeenCalledTimes(1);
-    const putCall = mocks.mockPut.mock.calls[0];
-    if (!putCall) throw new Error('expected exactly one R2 put');
-    const [key, body] = putCall as unknown as [string, Uint8Array];
-    expect(key).toBe(`tenants/ws_1/videos/${runId}/final.mp4`);
+    // Zero-COGS default: 0 bytes written to Sophia VIDEO_BUCKET; metadata URL stored in D1.
+    expect(mocks.mockPut).toHaveBeenCalledTimes(0);
 
-    // The recorded checksum is recomputed from the stored bytes — proof, not assertion.
     const artifact = await db
       .prepare(`SELECT * FROM affiliate_media_artifacts WHERE run_id = ?`)
       .bind(runId)
       .first<Record<string, unknown>>();
     expect(artifact).not.toBeNull();
-    expect(artifact?.byte_size).toBe(body.byteLength);
-    expect(artifact?.checksum_sha256).toBe(await sha256Hex(body));
+    expect(artifact?.storage_key).toBe('https://cdn.fixture.invalid/render.mp4');
+    expect(artifact?.byte_size).toBe(4096);
+    expect(String(artifact?.checksum_sha256)).toMatch(/^[0-9a-f]{64}$/);
     expect(artifact?.is_fixture).toBe(0);
     expect(result.checksumSha256).toBe(artifact?.checksum_sha256);
+    expect(result.roiCostRecorded).toBe(true);
+
+    // Settled render cost is recorded into roi_records idempotently under render_<runId>.
+    const roiRow = await db
+      .prepare(`SELECT id, workspace_id, entity_type, entity_id, revenue_cents, cost_cents FROM roi_records WHERE id = ?`)
+      .bind(`roi_render_${runId}`)
+      .first<Record<string, unknown>>();
+    expect(roiRow).toEqual({
+      id: `roi_render_${runId}`,
+      workspace_id: 'ws_1',
+      entity_type: 'campaign',
+      entity_id: 'camp_1',
+      revenue_cents: 0,
+      cost_cents: 50,
+    });
   });
 
   it('blocks (not fails) when the kill switch flips after queue', async () => {
@@ -219,6 +290,22 @@ describe('executionRenderWorker', () => {
     const run = await getExecutionRun(db, 'ws_1', runId);
     expect(run?.state).toBe('blocked');
     expect(mocks.mockPut).not.toHaveBeenCalled();
+  });
+
+  it('falls back to canonical user_api_keys store for heygen when legacy getHeyGenKey returns null', async () => {
+    mocks.mockGetHeyGenKey.mockResolvedValue(null);
+    mocks.mockLookupUserApiKey.mockImplementation(async (_owner, provider) =>
+      provider === 'heygen'
+        ? { status: 'FOUND' as const, key: 'heygen_from_user_api_keys' }
+        : { status: 'NOT_CONFIGURED' as const },
+    );
+    const { runId } = await seedQueuedRun();
+    const result = await getHandler()({
+      event: { data: { tenantId: 'ws_1', runId } },
+      step: mockStep,
+    });
+    expect(result.status).toBe('RENDERED');
+    expect(mocks.mockLookupUserApiKey).toHaveBeenCalledWith('ceo_1', 'heygen', 'ws_1');
   });
 
   it('fails truthfully when no BYOK key is connected and retains incurred TTS cost (actual_cost_cents) while releasing unused render reserve', async () => {
@@ -235,6 +322,19 @@ describe('executionRenderWorker', () => {
     expect(run?.failureReason).toContain('CREDENTIALS_MISSING');
     // 50 cents TTS reserve remains committed; any unused render reserve is released
     expect(run?.actualCostCents).toBe(50);
+
+    const roiRow = await db
+      .prepare(`SELECT id, workspace_id, entity_type, entity_id, revenue_cents, cost_cents FROM roi_records WHERE id = ?`)
+      .bind(`roi_render_${runId}`)
+      .first<Record<string, unknown>>();
+    expect(roiRow).toEqual({
+      id: `roi_render_${runId}`,
+      workspace_id: 'ws_1',
+      entity_type: 'campaign',
+      entity_id: 'camp_1',
+      revenue_cents: 0,
+      cost_cents: 50,
+    });
   });
 
   it('records provider failure with the provider message', async () => {
@@ -331,5 +431,705 @@ describe('executionRenderWorker', () => {
     expect(run?.renderAttempts).toBe(1);
     expect(run?.providerJobId).toBeNull();
     expect(run?.failureReason).toContain('UNCERTAIN_OUTCOME');
+  });
+
+  it('passes ElevenLabs voiceover audioUrl for HeyGen lip-sync and NEVER passes elevenlabsVoiceId into voiceId', async () => {
+    mocks.mockGetPersonaById.mockResolvedValue({
+      heygenAvatarLookId: 'custom_look_99',
+      elevenlabsVoiceId: 'el_voice_should_never_be_heygen_voice_id',
+      productionMode: true,
+    });
+    const created = await createCampaignApproval(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_vo',
+      niche: 'saas_global',
+      jurisdiction: 'US',
+      payload: basePayload,
+      dispatch: {
+        userId: 'ceo_1',
+        offerId: 'offer_1',
+        niche: 'saas_global',
+        blueprintId: 'bp_1',
+        productName: 'Acme',
+        productUrl: 'https://acme.example/signup',
+        personaId: 'persona_1',
+      },
+      status: 'approved',
+      approvedBy: 'ceo_1',
+    });
+    if (!created.ok) throw new Error(created.error.message);
+    const begun = await beginExecutionRun(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_vo',
+      offerId: 'offer_1',
+      approvalId: created.value.id,
+      idempotencyKey: 'ws_1:camp_vo',
+      reservedCostCents: 50,
+    });
+    if (!begun.ok) throw new Error(begun.error);
+    await db
+      .prepare(
+        `UPDATE affiliate_execution_runs
+            SET state = 'render_queued',
+                voiceover_audio_url = ?
+          WHERE id = ?`,
+      )
+      .bind('https://cdn.sophia.example.com/tenants/ws_1/videos/vo.mp3', begun.value.id)
+      .run();
+
+    const adapter = createFixtureRenderAdapter('success');
+    const submitSpy = vi.spyOn(adapter, 'submit');
+    const fn = createExecutionRenderWorker(adapter) as unknown as { _handler: Handler };
+    const result = await fn._handler({
+      event: { data: { tenantId: 'ws_1', runId: begun.value.id } },
+      step: mockStep,
+    });
+
+    expect(result.status).toBe('RENDERED');
+    expect(submitSpy).toHaveBeenCalledTimes(1);
+    const submitArg = submitSpy.mock.calls[0]?.[0];
+    expect(submitArg?.audioUrl).toBe('https://cdn.sophia.example.com/tenants/ws_1/videos/vo.mp3');
+    expect(submitArg?.voiceId).toBeUndefined();
+    expect(submitArg?.avatarId).toBe('custom_look_99');
+  });
+
+  it('fails closed with HYBRID_COMPOSER_PREREQUISITE_MISSING under 45c when fal.ai BYOK key or B-Roll is missing (never calls HeyGen)', async () => {
+    const created = await createCampaignApproval(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_low_budget',
+      niche: 'saas_global',
+      jurisdiction: 'US',
+      payload: { ...basePayload, maxRenderCostCents: 35 },
+      dispatch: {
+        userId: 'ceo_1',
+        offerId: 'offer_1',
+        niche: 'saas_global',
+        blueprintId: 'bp_1',
+        productName: 'Acme',
+        productUrl: 'https://acme.example/signup',
+      },
+      status: 'approved',
+      approvedBy: 'ceo_1',
+    });
+    if (!created.ok) throw new Error(created.error.message);
+    const begun = await beginExecutionRun(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_low_budget',
+      offerId: 'offer_1',
+      approvalId: created.value.id,
+      idempotencyKey: 'ws_1:camp_low_budget',
+      reservedCostCents: 35,
+    });
+    if (!begun.ok) throw new Error(begun.error);
+    await db
+      .prepare(`UPDATE affiliate_execution_runs SET state = 'render_queued' WHERE id = ?`)
+      .bind(begun.value.id)
+      .run();
+
+    const adapter = createFixtureRenderAdapter('success');
+    const submitSpy = vi.spyOn(adapter, 'submit');
+    const fn = createExecutionRenderWorker(adapter) as unknown as { _handler: Handler };
+    const result = await fn._handler({
+      event: { data: { tenantId: 'ws_1', runId: begun.value.id } },
+      step: mockStep,
+    });
+
+    expect(result.status).toBe('FAILED');
+    expect(result.reason).toBe('HYBRID_COMPOSER_PREREQUISITE_MISSING');
+    expect(submitSpy).not.toHaveBeenCalled();
+
+    const run = await getExecutionRun(db, 'ws_1', begun.value.id);
+    expect(run?.state).toBe('failed');
+    expect(run?.failureReason).toContain('HYBRID_COMPOSER_PREREQUISITE_MISSING');
+  });
+
+  it('executes Hybrid 12s/48s happy path: extracts <=30w A-Roll, stages aroll-hook.mp4, composes via fal.ai, downloads via fal.media allowlist', async () => {
+    const prevSecret = process.env.VIDEO_DOWNLOAD_SIGNING_SECRET;
+    const prevOrigin = process.env.NEXT_PUBLIC_APP_URL;
+    process.env.VIDEO_DOWNLOAD_SIGNING_SECRET = 'hybrid-worker-test-secret-0123456';
+    process.env.NEXT_PUBLIC_APP_URL = 'https://aff.mekongmind.com';
+    mocks.mockLookupUserApiKey.mockResolvedValue({ status: 'FOUND', key: 'fal_byok_test_key' });
+
+    const longScript =
+      'Stop paying ninety nine dollars per seat for slow legacy project tools that stall your team. ' +
+      'Every week agencies waste hours clicking through bloated menus, broken filters, and sluggish dashboards while clients wait for updates. ' +
+      'With Acme SaaS you press one shortcut to automate sprints, track revenue attribution in real time, and ship twice as fast. ' +
+      'Click the link below to claim your extended trial today.';
+
+    const created = await createCampaignApproval(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_hybrid',
+      niche: 'saas_global',
+      jurisdiction: 'US',
+      payload: { ...basePayload, scriptBody: longScript, maxRenderCostCents: 35 },
+      dispatch: {
+        userId: 'ceo_1',
+        offerId: 'offer_1',
+        niche: 'saas_global',
+        blueprintId: 'bp_1',
+        productName: 'Acme',
+        productUrl: 'https://acme.example/signup',
+      },
+      status: 'approved',
+      approvedBy: 'ceo_1',
+    });
+    if (!created.ok) throw new Error(created.error.message);
+
+    // Attach renderMode + brollScreenR2Key in dispatch_json (matching Wave B/D dispatch payload)
+    const dispatchObj = JSON.parse(created.value.dispatchJson ?? '{}') as Record<string, unknown>;
+    dispatchObj.renderMode = 'TIER_1_5_HYBRID_20_80';
+    dispatchObj.brollScreenR2Key = 'https://assets.example.com/broll/saas-dashboard-9-16.mp4';
+    await db
+      .prepare(`UPDATE agent_campaign_approvals SET dispatch_json = ? WHERE id = ?`)
+      .bind(JSON.stringify(dispatchObj), created.value.id)
+      .run();
+
+    const begun = await beginExecutionRun(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_hybrid',
+      offerId: 'offer_1',
+      approvalId: created.value.id,
+      idempotencyKey: 'ws_1:camp_hybrid',
+      reservedCostCents: 35,
+    });
+    if (!begun.ok) throw new Error(begun.error);
+    const voiceoverR2Key = `tenants/ws_1/videos/${begun.value.id}/voiceover.mp3`;
+    await db
+      .prepare(
+        `UPDATE affiliate_execution_runs
+            SET state = 'render_queued',
+                render_mode = 'TIER_1_5_HYBRID_20_80',
+                voiceover_r2_key = ?
+          WHERE id = ?`,
+      )
+      .bind(voiceoverR2Key, begun.value.id)
+      .run();
+
+    const composedMp4 = new Uint8Array([
+      0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d,
+      0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff, 0x11, 0x22,
+    ]);
+
+    const fetchMock = vi
+      .fn()
+      // 1. fal.ai compose submit -> queued
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            status_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/req_hyb/status',
+            response_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/req_hyb',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      // 2. fal.ai status poll -> COMPLETED
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: 'COMPLETED' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+      // 3. fal.ai response_url -> fal.media MP4 URL
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ video: { url: 'https://v3.fal.media/files/hybrid-composed.mp4' } }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      // 4. downloadVerifiedFalBytes from v3.fal.media
+      .mockResolvedValueOnce(
+        new Response(composedMp4 as BodyInit, {
+          status: 200,
+          headers: {
+            'Content-Type': 'video/mp4',
+            'Content-Length': String(composedMp4.byteLength),
+          },
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const sleepNames: string[] = [];
+    const trackingStep = {
+      run: (async <T>(_name: string, fn: () => Promise<T>): Promise<T> => fn()) as StepRunFn,
+      sleep: async (name: string) => {
+        sleepNames.push(name);
+      },
+    };
+
+    const adapter = createFixtureRenderAdapter('success');
+    const submitSpy = vi.spyOn(adapter, 'submit');
+    const fn = createExecutionRenderWorker(adapter) as unknown as { _handler: Handler };
+
+    try {
+      const result = await fn._handler({
+        event: { data: { tenantId: 'ws_1', runId: begun.value.id } },
+        step: trackingStep,
+      });
+
+      expect(result.status).toBe('RENDERED');
+      // 1. HeyGen received ONLY the <= 30-word 12s A-Roll script (NOT the full 60s voiceover.mp3 audioUrl)
+      expect(submitSpy).toHaveBeenCalledTimes(1);
+      const submitted = submitSpy.mock.calls[0]?.[0];
+      const submittedWords = submitted?.scriptBody.trim().split(/\s+/).filter(Boolean) ?? [];
+      expect(submittedWords.length).toBeLessThanOrEqual(30);
+      expect(submitted?.audioUrl).toBeUndefined();
+
+      // 2. Zero-COGS cloud-to-cloud: 0 bytes written to Sophia VIDEO_BUCKET
+      expect(mocks.mockPut).toHaveBeenCalledTimes(0);
+
+      // 3. fal.ai poll used step.sleep
+      expect(sleepNames).toContain('await-fal-compose-1');
+
+      // 4. Artifact recorded external fal.media URL with verified metadata checksum
+      expect(String(result.checksumSha256)).toMatch(/^[0-9a-f]{64}$/);
+      expect(Number(result.byteSize)).toBeGreaterThan(0);
+    } finally {
+      vi.unstubAllGlobals();
+      if (prevSecret === undefined) delete process.env.VIDEO_DOWNLOAD_SIGNING_SECRET;
+      else process.env.VIDEO_DOWNLOAD_SIGNING_SECRET = prevSecret;
+      if (prevOrigin === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
+      else process.env.NEXT_PUBLIC_APP_URL = prevOrigin;
+    }
+  });
+
+  it('auto-produces B-Roll screen MP4 via FalImageProvider + fal.ai slideshow when brollScreenR2Key is omitted, persists broll_r2_key, and passes arollDurationSec start_sec', async () => {
+    const prevSecret = process.env.VIDEO_DOWNLOAD_SIGNING_SECRET;
+    const prevOrigin = process.env.NEXT_PUBLIC_APP_URL;
+    process.env.VIDEO_DOWNLOAD_SIGNING_SECRET = 'auto-broll-test-secret-012345678';
+    process.env.NEXT_PUBLIC_APP_URL = 'https://aff.mekongmind.com';
+    mocks.mockLookupUserApiKey.mockResolvedValue({ status: 'FOUND', key: 'fal_byok_auto_broll' });
+
+    const longScript =
+      'Stop paying ninety nine dollars per seat for slow legacy project tools that stall your team. ' +
+      'Every week agencies waste hours clicking through bloated menus, broken filters, and sluggish dashboards while clients wait for updates. ' +
+      'With Acme SaaS you press one shortcut to automate sprints, track revenue attribution in real time, and ship twice as fast. ' +
+      'Click the link below to claim your extended trial today.';
+
+    const created = await createCampaignApproval(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_auto_broll',
+      niche: 'saas_global',
+      jurisdiction: 'US',
+      payload: { ...basePayload, scriptBody: longScript, maxRenderCostCents: 35 },
+      dispatch: {
+        userId: 'ceo_1',
+        offerId: 'offer_1',
+        niche: 'saas_global',
+        blueprintId: 'bp_1',
+        productName: 'Acme',
+        productUrl: 'https://acme.example/signup',
+      },
+      status: 'approved',
+      approvedBy: 'ceo_1',
+    });
+    if (!created.ok) throw new Error(created.error.message);
+
+    const begun = await beginExecutionRun(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_auto_broll',
+      offerId: 'offer_1',
+      approvalId: created.value.id,
+      idempotencyKey: 'ws_1:camp_auto_broll',
+      reservedCostCents: 35,
+    });
+    if (!begun.ok) throw new Error(begun.error);
+
+    const voiceoverR2Key = `tenants/ws_1/videos/${begun.value.id}/voiceover-broll.mp3`;
+    const arollVoiceoverR2Key = `tenants/ws_1/videos/${begun.value.id}/aroll-voiceover.mp3`;
+    await db
+      .prepare(
+        `UPDATE affiliate_execution_runs
+            SET state = 'render_queued',
+                render_mode = 'TIER_1_5_HYBRID_20_80',
+                voiceover_r2_key = ?,
+                aroll_voiceover_r2_key = ?
+          WHERE id = ?`,
+      )
+      .bind(voiceoverR2Key, arollVoiceoverR2Key, begun.value.id)
+      .run();
+
+    const brollMp4 = new Uint8Array([
+      0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0x01, 0x02, 0x03, 0x04,
+    ]);
+    const composedMp4 = new Uint8Array([
+      0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 0xaa, 0xbb, 0xcc, 0xdd,
+    ]);
+
+    let imageCount = 0;
+    type SlidePayload = {
+      tracks?: Array<{ id?: string; type?: string; keyframes?: Array<Record<string, unknown>> }>;
+    };
+    const capturedPayloads: {
+      slideshow: SlidePayload | null;
+      merge: Record<string, unknown> | null;
+    } = { slideshow: null, merge: null };
+    const fetchMock = vi.fn(async (input: string | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url === 'https://fal.run/fal-ai/flux/schnell') {
+        imageCount += 1;
+        return new Response(
+          JSON.stringify({
+            images: [
+              {
+                url: `https://v3.fal.media/files/broll-scene-${imageCount}.png`,
+                width: 1080,
+                height: 1920,
+                content_type: 'image/png',
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url === 'https://queue.fal.run/fal-ai/ffmpeg-api/compose') {
+        capturedPayloads.slideshow = JSON.parse(String(init?.body)) as SlidePayload;
+        return new Response(
+          JSON.stringify({
+            status_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/broll_slide/status',
+            response_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/broll_slide',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url === 'https://queue.fal.run/fal-ai/ffmpeg-api/merge-videos') {
+        capturedPayloads.merge = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return new Response(
+          JSON.stringify({
+            status_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/final_hyb/status',
+            response_url: 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/final_hyb',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url.endsWith('/broll_slide/status') || url.endsWith('/final_hyb/status')) {
+        return new Response(JSON.stringify({ status: 'COMPLETED' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/broll_slide')) {
+        return new Response(
+          JSON.stringify({ video: { url: 'https://v3.fal.media/files/auto-broll.mp4' } }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url.endsWith('/final_hyb')) {
+        return new Response(
+          JSON.stringify({ video: { url: 'https://v3.fal.media/files/final-composed.mp4' } }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url === 'https://v3.fal.media/files/auto-broll.mp4') {
+        return new Response(brollMp4 as BodyInit, {
+          status: 200,
+          headers: { 'Content-Type': 'video/mp4', 'Content-Length': String(brollMp4.byteLength) },
+        });
+      }
+      if (url === 'https://v3.fal.media/files/final-composed.mp4') {
+        return new Response(composedMp4 as BodyInit, {
+          status: 200,
+          headers: { 'Content-Type': 'video/mp4', 'Content-Length': String(composedMp4.byteLength) },
+        });
+      }
+      throw new Error(`Unexpected fetch URL: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const sleepNames: string[] = [];
+    const trackingStep = {
+      run: (async <T>(_name: string, fn: () => Promise<T>): Promise<T> => fn()) as StepRunFn,
+      sleep: async (name: string) => {
+        sleepNames.push(name);
+      },
+    };
+
+    const adapter = createFixtureRenderAdapter('success');
+    const submitSpy = vi.spyOn(adapter, 'submit');
+    const fn = createExecutionRenderWorker(adapter) as unknown as { _handler: Handler };
+
+    try {
+      const result = await fn._handler({
+        event: { data: { tenantId: 'ws_1', runId: begun.value.id } },
+        step: trackingStep,
+      });
+
+      expect(result.status).toBe('RENDERED');
+      expect(imageCount).toBe(3);
+
+      // Persisted broll_r2_key in DB stores direct external fal.media URL (0 bytes in Sophia R2)
+      const row = await db
+        .prepare(`SELECT broll_r2_key FROM affiliate_execution_runs WHERE id = ?`)
+        .bind(begun.value.id)
+        .first<{ broll_r2_key: string | null }>();
+      expect(row?.broll_r2_key).toMatch(/^https:\/\/v3\.fal\.media\//);
+
+      // HeyGen received hookSegment + ElevenLabs A-Roll signed audioUrl
+      expect(submitSpy).toHaveBeenCalledTimes(1);
+      const submitArg = submitSpy.mock.calls[0]?.[0];
+      expect(submitArg?.audioUrl).toMatch(
+        /^https:\/\/aff\.mekongmind\.com\/api\/media\/render-asset\?token=/,
+      );
+      expect(submitArg?.scriptBody).toBe(
+        'Stop paying ninety nine dollars per seat for slow legacy project tools that stall your team.',
+      );
+
+      // Zero-COGS strict mode: 0 bytes uploaded to Sophia VIDEO_BUCKET
+      expect(mocks.mockPut).toHaveBeenCalledTimes(0);
+
+      // B-Roll slideshow embedded voiceover audio + dense <=2000ms keyframes
+      const slideTracks = capturedPayloads.slideshow?.tracks ?? [];
+      expect(slideTracks.find((t) => t.id === 'broll_slideshow')?.type).toBe('image');
+      expect(slideTracks.find((t) => t.id === 'voiceover')?.type).toBe('audio');
+
+      // Final hybrid stitch used merge-videos with 25fps + 1080x1920 HD normalization
+      expect(capturedPayloads.merge).toMatchObject({
+        target_fps: 25,
+        resolution: { width: 1080, height: 1920 },
+      });
+      expect(Array.isArray(capturedPayloads.merge?.video_urls)).toBe(true);
+      expect(capturedPayloads.merge?.video_urls as string[]).toHaveLength(2);
+
+      // Both B-Roll slideshow and final hybrid compose used step.sleep
+      expect(sleepNames).toContain('await-broll-compose-1');
+      expect(sleepNames).toContain('await-fal-compose-1');
+    } finally {
+      vi.unstubAllGlobals();
+      if (prevSecret === undefined) delete process.env.VIDEO_DOWNLOAD_SIGNING_SECRET;
+      else process.env.VIDEO_DOWNLOAD_SIGNING_SECRET = prevSecret;
+      if (prevOrigin === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
+      else process.env.NEXT_PUBLIC_APP_URL = prevOrigin;
+    }
+  });
+
+  it('fails closed with HYBRID_COMPOSER_PREREQUISITE_MISSING when auto-B-Roll generation fails (never calls HeyGen)', async () => {
+    mocks.mockLookupUserApiKey.mockResolvedValue({ status: 'FOUND', key: 'fal_byok_fail_broll' });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('upstream error', { status: 500 })),
+    );
+
+    const created = await createCampaignApproval(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_auto_broll_fail',
+      niche: 'saas_global',
+      jurisdiction: 'US',
+      payload: { ...basePayload, maxRenderCostCents: 35 },
+      dispatch: {
+        userId: 'ceo_1',
+        offerId: 'offer_1',
+        niche: 'saas_global',
+        blueprintId: 'bp_1',
+        productName: 'Acme',
+        productUrl: 'https://acme.example/signup',
+      },
+      status: 'approved',
+      approvedBy: 'ceo_1',
+    });
+    if (!created.ok) throw new Error(created.error.message);
+
+    const begun = await beginExecutionRun(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_auto_broll_fail',
+      offerId: 'offer_1',
+      approvalId: created.value.id,
+      idempotencyKey: 'ws_1:camp_auto_broll_fail',
+      reservedCostCents: 35,
+    });
+    if (!begun.ok) throw new Error(begun.error);
+    await db
+      .prepare(`UPDATE affiliate_execution_runs SET state = 'render_queued' WHERE id = ?`)
+      .bind(begun.value.id)
+      .run();
+
+    const adapter = createFixtureRenderAdapter('success');
+    const submitSpy = vi.spyOn(adapter, 'submit');
+    const fn = createExecutionRenderWorker(adapter) as unknown as { _handler: Handler };
+
+    try {
+      const result = await fn._handler({
+        event: { data: { tenantId: 'ws_1', runId: begun.value.id } },
+        step: mockStep,
+      });
+
+      expect(result.status).toBe('FAILED');
+      expect(result.reason).toBe('HYBRID_COMPOSER_PREREQUISITE_MISSING');
+      expect(submitSpy).not.toHaveBeenCalled();
+
+      const run = await getExecutionRun(db, 'ws_1', begun.value.id);
+      expect(run?.state).toBe('failed');
+      expect(run?.failureReason).toContain('HYBRID_COMPOSER_PREREQUISITE_MISSING');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('fails closed with HYBRID_AROLL_AUDIO_REQUIRED in Hybrid production mode when ElevenLabs A-Roll audio is missing (never falls back to HeyGen stock voice)', async () => {
+    mocks.mockLookupUserApiKey.mockResolvedValue({ status: 'FOUND', key: 'fal_byok_strict' });
+    mocks.mockGetPersonaById.mockResolvedValue({
+      heygenAvatarLookId: 'custom_look_prod',
+      elevenlabsVoiceId: 'el_cloned_voice_1',
+      productionMode: true,
+    });
+
+    const created = await createCampaignApproval(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_hybrid_strict_no_audio',
+      niche: 'saas_global',
+      jurisdiction: 'US',
+      payload: { ...basePayload, maxRenderCostCents: 35 },
+      dispatch: {
+        userId: 'ceo_1',
+        offerId: 'offer_1',
+        niche: 'saas_global',
+        blueprintId: 'bp_1',
+        productName: 'Acme',
+        productUrl: 'https://acme.example/signup',
+        personaId: 'persona_prod',
+      },
+      status: 'approved',
+      approvedBy: 'ceo_1',
+    });
+    if (!created.ok) throw new Error(created.error.message);
+
+    const dispatchObj = JSON.parse(created.value.dispatchJson ?? '{}') as Record<string, unknown>;
+    dispatchObj.brollScreenR2Key = 'https://assets.example.com/broll/saas-dashboard-9-16.mp4';
+    await db
+      .prepare(`UPDATE agent_campaign_approvals SET dispatch_json = ? WHERE id = ?`)
+      .bind(JSON.stringify(dispatchObj), created.value.id)
+      .run();
+
+    const begun = await beginExecutionRun(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_hybrid_strict_no_audio',
+      offerId: 'offer_1',
+      approvalId: created.value.id,
+      idempotencyKey: 'ws_1:camp_hybrid_strict_no_audio',
+      reservedCostCents: 35,
+    });
+    if (!begun.ok) throw new Error(begun.error);
+    await db
+      .prepare(
+        `UPDATE affiliate_execution_runs
+            SET state = 'render_queued',
+                render_mode = 'TIER_1_5_HYBRID_20_80'
+          WHERE id = ?`,
+      )
+      .bind(begun.value.id)
+      .run();
+
+    const adapter = createFixtureRenderAdapter('success');
+    const submitSpy = vi.spyOn(adapter, 'submit');
+    const fn = createExecutionRenderWorker(adapter) as unknown as { _handler: Handler };
+
+    const result = await fn._handler({
+      event: { data: { tenantId: 'ws_1', runId: begun.value.id } },
+      step: mockStep,
+    });
+
+    expect(result.status).toBe('FAILED');
+    expect(result.reason).toBe('HYBRID_AROLL_AUDIO_REQUIRED');
+    expect(submitSpy).not.toHaveBeenCalled();
+
+    const run = await getExecutionRun(db, 'ws_1', begun.value.id);
+    expect(run?.state).toBe('failed');
+    expect(run?.failureReason).toContain('HYBRID_AROLL_AUDIO_REQUIRED');
+  });
+
+  it('records PROVIDER_SUBMIT_REJECTED on deterministic HeyGen 4xx rejection instead of masking as UNCERTAIN_OUTCOME', async () => {
+    const created = await createCampaignApproval(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_heygen_4xx',
+      niche: 'crypto_global',
+      jurisdiction: 'US',
+      payload: basePayload,
+      dispatch: {
+        userId: 'ceo_1',
+        offerId: 'offer_1',
+        niche: 'crypto_global',
+        blueprintId: 'bp_1',
+        productName: 'Acme',
+        productUrl: 'https://acme.example/signup',
+      },
+      status: 'approved',
+      approvedBy: 'ceo_1',
+    });
+    if (!created.ok) throw new Error(created.error.message);
+
+    const begun = await beginExecutionRun(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_heygen_4xx',
+      offerId: 'offer_1',
+      approvalId: created.value.id,
+      idempotencyKey: 'ws_1:camp_heygen_4xx',
+      reservedCostCents: 50,
+    });
+    if (!begun.ok) throw new Error(begun.error);
+    await db
+      .prepare(`UPDATE affiliate_execution_runs SET state = 'render_queued' WHERE id = ?`)
+      .bind(begun.value.id)
+      .run();
+
+    const adapter = createFixtureRenderAdapter('success');
+    vi.spyOn(adapter, 'submit').mockRejectedValueOnce(
+      new Error('HeyGen createVideo 400: invalid avatar_id'),
+    );
+    const fn = createExecutionRenderWorker(adapter) as unknown as { _handler: Handler };
+
+    await expect(
+      fn._handler({
+        event: { data: { tenantId: 'ws_1', runId: begun.value.id } },
+        step: mockStep,
+      }),
+    ).rejects.toThrow('PROVIDER_SUBMIT_REJECTED: HeyGen createVideo 400: invalid avatar_id');
+
+    const run = await getExecutionRun(db, 'ws_1', begun.value.id);
+    expect(run?.state).toBe('failed');
+    expect(run?.failureReason).toContain('HeyGen createVideo 400: invalid avatar_id');
+  });
+
+  it('rethrows non-deterministic submit errors so UNCERTAIN_OUTCOME anti-double-spend protection stays intact', async () => {
+    const created = await createCampaignApproval(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_heygen_net_err',
+      niche: 'crypto_global',
+      jurisdiction: 'US',
+      payload: basePayload,
+      dispatch: {
+        userId: 'ceo_1',
+        offerId: 'offer_1',
+        niche: 'crypto_global',
+        blueprintId: 'bp_1',
+        productName: 'Acme',
+        productUrl: 'https://acme.example/signup',
+      },
+      status: 'approved',
+      approvedBy: 'ceo_1',
+    });
+    if (!created.ok) throw new Error(created.error.message);
+
+    const begun = await beginExecutionRun(db, {
+      tenantId: 'ws_1',
+      campaignId: 'camp_heygen_net_err',
+      offerId: 'offer_1',
+      approvalId: created.value.id,
+      idempotencyKey: 'ws_1:camp_heygen_net_err',
+      reservedCostCents: 50,
+    });
+    if (!begun.ok) throw new Error(begun.error);
+    await db
+      .prepare(`UPDATE affiliate_execution_runs SET state = 'render_queued' WHERE id = ?`)
+      .bind(begun.value.id)
+      .run();
+
+    const adapter = createFixtureRenderAdapter('success');
+    vi.spyOn(adapter, 'submit').mockRejectedValueOnce(new Error('network timeout'));
+    const fn = createExecutionRenderWorker(adapter) as unknown as { _handler: Handler };
+
+    await expect(
+      fn._handler({
+        event: { data: { tenantId: 'ws_1', runId: begun.value.id } },
+        step: mockStep,
+      }),
+    ).rejects.toThrow('network timeout');
   });
 });

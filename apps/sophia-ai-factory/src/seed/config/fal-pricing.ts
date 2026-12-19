@@ -28,7 +28,8 @@ const logger = createLogger('seed/config/fal-pricing');
 // ── Static fallback (cents) ──────────────────────────────────────────────────
 
 export const DEFAULT_FAL_PRICING: Readonly<Record<string, number>> = {
-  'fal-ai/flux-schnell': 1, // $0.01
+  'fal-ai/flux-schnell': 1, // $0.01 (legacy alias)
+  'fal-ai/flux/schnell': 1, // $0.01 (canonical fal.ai endpoint)
   'fal-ai/flux/dev': 3, // $0.025 → round UP to 3¢
   'fal-ai/flux-pro': 5, // $0.05
 };

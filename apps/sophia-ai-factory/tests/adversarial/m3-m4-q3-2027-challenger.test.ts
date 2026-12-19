@@ -456,21 +456,21 @@ describe('Challenger 2 Empirical Adversarial Suite: Milestone M3 (Partner Portal
       expect(orderBtoA.success).toBe(true);
     });
 
-    it('empirically stress-tests 90-day referral attribution expiration window', async () => {
+    it('empirically stress-tests 30-day referral attribution expiration window', async () => {
       const now = Date.now();
-      const exact90DaysMs = 90 * 86_400 * 1000;
+      const exact30DaysMs = 30 * 86_400 * 1000;
 
-      // 1. Within window: exactly 90 days ago
-      expect(isWithinAttributionWindow(now - exact90DaysMs, now)).toBe(true);
+      // 1. Within window: exactly 30 days ago
+      expect(isWithinAttributionWindow(now - exact30DaysMs, now)).toBe(true);
 
-      // 2. Within window: 89 days, 23 hours ago
-      expect(isWithinAttributionWindow(now - (exact90DaysMs - 3_600_000), now)).toBe(true);
+      // 2. Within window: 29 days, 23 hours ago
+      expect(isWithinAttributionWindow(now - (exact30DaysMs - 3_600_000), now)).toBe(true);
 
-      // 3. Expired: 90 days + 1 millisecond ago
-      expect(isWithinAttributionWindow(now - (exact90DaysMs + 1), now)).toBe(false);
+      // 3. Expired: 30 days + 1 millisecond ago
+      expect(isWithinAttributionWindow(now - (exact30DaysMs + 1), now)).toBe(false);
 
-      // 4. Expired: 91 days ago
-      expect(isWithinAttributionWindow(now - (exact90DaysMs + 86_400_000), now)).toBe(false);
+      // 4. Expired: 31 days ago
+      expect(isWithinAttributionWindow(now - (exact30DaysMs + 86_400_000), now)).toBe(false);
 
       // 5. Future attributed timestamp (clock skew or malicious future timestamp)
       expect(isWithinAttributionWindow(now + 10_000, now)).toBe(false);
@@ -488,9 +488,9 @@ describe('Challenger 2 Empirical Adversarial Suite: Milestone M3 (Partner Portal
           partnerId: partner.id,
           referredUserId: 'usr_late_customer',
           referredTenantId: 'tnt_late_customer',
-          orderId: 'ord_expired_90d',
+          orderId: 'ord_expired_30d',
           mrrCents: 100_000,
-          referredAtMs: now - (exact90DaysMs + 5000),
+          referredAtMs: now - (exact30DaysMs + 5000),
         },
         now
       );

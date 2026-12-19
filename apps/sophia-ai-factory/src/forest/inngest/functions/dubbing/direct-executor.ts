@@ -17,6 +17,7 @@ import { wordsToSrt, wordsToVtt } from '@/tree/subtitles/subtitle-formatter';
 import { synthesizeEdgeTts, resolveEdgeVoice } from '@/forest/edge-tts/edge-tts-client';
 import { transcribeAudioSample, mapTranscriptToTarget } from './transcription-aligner';
 import { translateDialogueText } from './dialogue-translator';
+import { PRODUCTION_TECHNICAL_HOSTNAME } from '@/seed/domain';
 
 /**
  * Execute dubbing pipeline directly (in-process or in test harness).
@@ -50,7 +51,7 @@ export async function executeDubbingPipeline(input: DubbingJobInput): Promise<Du
       voice,
       targetDurationSec: durationSec,
     });
-    audioTrackUrls[locale] = `https://storage.sophia-ai-factory.agencyos-openclaw.workers.dev/tenants/${tenantId}/videos/${videoId}/dubbing/${jobId}/${locale}.mp3`;
+    audioTrackUrls[locale] = `https://storage.${PRODUCTION_TECHNICAL_HOSTNAME}/tenants/${tenantId}/videos/${videoId}/dubbing/${jobId}/${locale}.mp3`;
 
     // 3. Format subtitles (SRT & VTT)
     const localizedWords = mapTranscriptToTarget(transcript, translated, locale);
@@ -58,8 +59,8 @@ export async function executeDubbingPipeline(input: DubbingJobInput): Promise<Du
     const vtt = wordsToVtt(localizedWords);
 
     subtitleUrls[locale] = {
-      srt: `https://storage.sophia-ai-factory.agencyos-openclaw.workers.dev/tenants/${tenantId}/videos/${videoId}/dubbing/${jobId}/subtitles_${locale}.srt`,
-      vtt: `https://storage.sophia-ai-factory.agencyos-openclaw.workers.dev/tenants/${tenantId}/videos/${videoId}/dubbing/${jobId}/subtitles_${locale}.vtt`,
+      srt: `https://storage.${PRODUCTION_TECHNICAL_HOSTNAME}/tenants/${tenantId}/videos/${videoId}/dubbing/${jobId}/subtitles_${locale}.srt`,
+      vtt: `https://storage.${PRODUCTION_TECHNICAL_HOSTNAME}/tenants/${tenantId}/videos/${videoId}/dubbing/${jobId}/subtitles_${locale}.vtt`,
     };
 
     if (!srt || !vtt) {
@@ -73,7 +74,7 @@ export async function executeDubbingPipeline(input: DubbingJobInput): Promise<Du
     status: 'completed',
     videoUrl:
       input.sourceVideoUrl ||
-      `https://storage.sophia-ai-factory.agencyos-openclaw.workers.dev/tenants/${tenantId}/videos/${videoId}/final.mp4`,
+      `https://storage.${PRODUCTION_TECHNICAL_HOSTNAME}/tenants/${tenantId}/videos/${videoId}/final.mp4`,
     audioTrackUrls,
     subtitleUrls,
     transcription: transcript,

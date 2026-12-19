@@ -61,6 +61,7 @@ vi.mock('@/tree/publishing/tiktok/tiktok-token-manager', () => ({
 
 vi.mock('@/land/youtube/youtube-oauth-client', () => ({
   refreshAccessToken: mocks.refreshYouTube,
+  resolveYouTubeOAuthCredentialsForUser: vi.fn().mockResolvedValue(null),
 }));
 
 vi.mock('@/land/video/publishing/providers/threads', () => ({

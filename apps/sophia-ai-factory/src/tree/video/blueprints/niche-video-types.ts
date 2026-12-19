@@ -32,6 +32,8 @@ export interface CreateNicheVideoCampaignInput {
   subId?: string | null;
   vanityCoupon?: string | null;
   locale?: 'en' | 'vi';
+  /** Canonical first-party redirect URL (e.g. `${origin}/api/track/${id}`) minted at dispatch. */
+  trackedUrlOverride?: string;
 }
 
 export interface NicheVideoCampaignPlan {

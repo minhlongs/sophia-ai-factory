@@ -60,6 +60,10 @@ function createHealthyCloudflareFetch({
     '0525_publishing_jobs_execution_ownership.sql',
     '0526_publishing_jobs_dispatch_generation.sql',
     '0527_conversion_events_video_attribution.sql',
+    '0528_create_dunning_settings.sql',
+    '0529_reconcile_commission_ledger_and_payout_batches.sql',
+    '0530_create_billing_and_overage_events.sql',
+    '0531_reconcile_distribution_plans_columns.sql',
   ],
   tables = REQUIRED_PILOT_TABLES.map((name) => ({
     name,

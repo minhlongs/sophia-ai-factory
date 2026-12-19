@@ -25,9 +25,9 @@ export const GUIDE_BACKEND_PILLARS_PART2: readonly BackendPillar[] = [
       en: 'The engine dynamically complies with international regulations to protect creator channels and businesses from regulatory strikes.',
     },
     capabilities: [
-      { vi: 'Chặn cứng nội dung Crypto tại Việt Nam (NĐ 52/2024/NĐ-CP) và Singapore (MAS Notice PSN08)', en: 'Strict ban on Crypto in Vietnam (Decree 52/2024/NĐ-CP) & Singapore (MAS Notice PSN08)' },
-      { vi: 'Chặn hoàn toàn kênh Zalo cho các nội dung tài chính nhạy cảm', en: 'Complete block of Zalo channel for sensitive financial and crypto offers' },
-      { vi: 'Tự động chèn công bố tài trợ bắt buộc: FTC + CFTC 4.41 (US), MiCA Art. 7/53 (EU), FSA (JP)', en: 'Mandatory disclaimer injection: FTC + CFTC 4.41 (US), MiCA Art. 7/53 (EU), FSA (JP)' },
+      { vi: 'saas_global mở toàn cầu (tự gắn nhãn FTC); crypto_global chỉ mở cho thị trường mục tiêu US, EU, JP', en: 'saas_global allowed globally (auto FTC); crypto_global restricted to assessed markets US, EU, JP' },
+      { vi: 'Chặn cứng fail-closed cho crypto_global khi targetJurisdiction là VN (NĐ 52/2024/NĐ-CP), SG (MAS PSN08) hoặc GLOBAL', en: 'Fail-closed hard block for crypto_global on VN (Decree 52/2024/NĐ-CP), SG (MAS PSN08), or GLOBAL' },
+      { vi: 'Tự động chèn công bố tài trợ bắt buộc: FTC + CFTC 4.41 (US), MiCA Art. 7/53 (EU), FSA (JP) & chặn tuyên bố cam kết lợi nhuận', en: 'Mandatory disclosures: FTC + CFTC 4.41 (US), MiCA Art. 7/53 (EU), FSA (JP) & prohibited financial claim guard' },
     ],
     representativeRoutes: [
       '/api/v1/settings/geo',
@@ -61,9 +61,9 @@ export const GUIDE_BACKEND_PILLARS_PART2: readonly BackendPillar[] = [
       en: 'A single click or Telegram command publishes videos simultaneously across all major global short-form video and social networks.',
     },
     capabilities: [
-      { vi: 'Hỗ trợ YouTube Shorts, TikTok, Instagram Reels, Facebook Reels, X (Twitter), LinkedIn, Pinterest, Threads, Bluesky, Mastodon, Zalo', en: 'Supports YouTube Shorts, TikTok, Instagram Reels, Facebook Reels, X (Twitter), LinkedIn, Pinterest, Threads, Bluesky, Mastodon, Zalo' },
-      { vi: 'Tự động tạo bình luận ghim (Pinned Comment) chứa shortlink affiliate để tối đa hóa click', en: 'Auto-generates pinned comments with affiliate shortlinks to maximize CTR' },
-      { vi: 'Hàng đợi xuất bản tự phục hồi với cơ chế Retry lũy tiến và phân tán khung giờ vàng', en: 'Self-healing publishing queue with exponential backoff retry and peak-hour distribution' },
+      { vi: 'Phân phối Zero-Bandwidth qua Social Relay BYOK (Upload-Post, Late, Postiz, Custom Webhook n8n/Make): chỉ gửi JSON 2 KB chứa link MP4 CDN tới 11 nền tảng', en: 'Zero-Bandwidth Social Relay BYOK (Upload-Post, Late, Postiz, Custom Webhook n8n/Make): sends a 2 KB video URL reference JSON across 11 platforms' },
+      { vi: 'Hỗ trợ Google YouTube OAuth App riêng (10.000 quota miễn phí/ngày = 6 Shorts/ngày, không bị giới hạn dùng chung) kèm bình luận ghim affiliate', en: 'Personal BYOK Google YouTube OAuth App (10,000 free quota units/day = 6 Shorts/day, zero shared throttling) with pinned affiliate links' },
+      { vi: 'Hàng đợi xuất bản tự phục hồi với cơ chế Retry lũy tiến, chữ ký X-Sophia-Signature HMAC và phân tán khung giờ vàng', en: 'Self-healing publishing queue with exponential backoff retry, X-Sophia-Signature HMAC webhooks, and peak-hour distribution' },
     ],
     representativeRoutes: [
       '/api/publish/schedule',
@@ -131,18 +131,17 @@ export const GUIDE_BACKEND_PILLARS_PART2: readonly BackendPillar[] = [
       en: 'Automated Multi-Currency Billing',
     },
     description: {
-      vi: 'Mô hình kinh tế số hóa minh bạch. Thanh toán gói dịch vụ bằng tiền mã hóa USDT (NOWPayments) hoặc nội địa (PayOS), quy đổi thành MCU (Mission Compute Units).',
-      en: 'Transparent tokenomics. Settle subscriptions with USDT (NOWPayments) or domestic PayOS, denominated in Mission Compute Units (MCU).',
+      vi: 'Mô hình kinh tế số hóa minh bạch. Thanh toán gói dịch vụ bằng USDT (NOWPayments), quy đổi thành MCU (Mission Compute Units).',
+      en: 'Transparent tokenomics. Settle subscriptions with USDT (NOWPayments), denominated in Mission Compute Units (MCU).',
     },
     capabilities: [
-      { vi: 'Thanh toán tức thì không phụ thuộc cổng ngân hàng truyền thống qua NOWPayments IPN', en: 'Instant settlement bypasses legacy banking delays via NOWPayments IPN' },
-      { vi: '4 gói cước chuẩn mực: BASIC ($199), PREMIUM ($399), ENTERPRISE ($799), MASTER ($4999)', en: '4 clear tiers: BASIC ($199), PREMIUM ($399), ENTERPRISE ($799), MASTER ($4999)' },
+      { vi: 'Cổng Miếu Toán kiểm định hoàn vốn 90 ngày cho SaaS định kỳ & tối ưu chi phí Hybrid ~$0.45/video', en: 'Miếu Toán 90-day recurring SaaS payback gate & Hybrid ~$0.45/video direct BYOK economics' },
+      { vi: 'Thanh toán USDT tức thì qua NOWPayments IPN cho 4 gói: BASIC ($199), PREMIUM ($399), ENTERPRISE ($799), MASTER ($4999)', en: 'Instant USDT settlement via NOWPayments IPN across 4 tiers: BASIC ($199), PREMIUM ($399), ENTERPRISE ($799), MASTER ($4999)' },
       { vi: 'Cơ chế tính phí vượt hạn mức (Overage Billing) và bù trừ dunning tự động, không khóa tài khoản đột ngột', en: 'Graceful Overage Billing and automated dunning with zero sudden account locks' },
     ],
     representativeRoutes: [
       '/api/checkout',
       '/api/webhooks/nowpayments',
-      '/api/webhooks/payos',
       '/api/user/billing-history',
     ],
     representativeJobs: [

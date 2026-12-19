@@ -1,4 +1,11 @@
-export type { UploadToProviderArgs, PollStatusArgs } from './upload/types';
+/**
+ * Video Publishing Upload & Polling Helpers — Barrel Re-export.
+ * Implementation split across `upload/*` sub-modules.
+ * @module land/video/publishing/publish-upload
+ */
+
+export type { UploadToProviderArgs, PollStatusArgs, ProviderUploadContext } from './upload/types';
+export type { FinalPublishStatus } from './upload/upload-executor';
 export {
   buildPublisher,
   extractRetryAfterMs,

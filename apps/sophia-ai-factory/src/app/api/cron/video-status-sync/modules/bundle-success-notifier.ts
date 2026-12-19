@@ -3,6 +3,7 @@ import { logger } from '@/seed/utils/logger-utility';
 import { sendOneTimeBundleReadyEmail } from '@/land/billing/email/send-one-time-bundle-ready-email';
 import { getUserCredits } from '@/seed/db/get-user-credits';
 import type { VideoRow } from './sync-types';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export async function handleBundleSuccessNotification(
   row: VideoRow,
@@ -13,7 +14,7 @@ export async function handleBundleSuccessNotification(
 
   try {
     const videoUrl = r2Key
-      ? `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev'}/dashboard/videos`
+      ? `${getDefaultPublicOrigin()}/dashboard/videos`
       : (videoStatusUrl ?? undefined);
     const clientDb = createServerClient();
     const { data: purchaseData } = await clientDb

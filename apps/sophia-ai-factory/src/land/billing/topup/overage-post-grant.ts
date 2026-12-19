@@ -48,10 +48,11 @@ export async function refundTopupCredits(
   if (creditsWereGranted) {
     statements.push(
       db.prepare(
-        `UPDATE user_credits
-         SET credits_remaining = MAX(0, COALESCE(credits_remaining, 0) - ?2)
+        `UPDATE user_mcu_balance
+         SET credits_remaining = MAX(0, COALESCE(credits_remaining, 0) - ?2),
+             updated_at = ?3
          WHERE user_id = ?1`,
-      ).bind(userId, mcuAmount),
+      ).bind(userId, mcuAmount, Math.floor(Date.now() / 1000)),
     );
   }
   if (pendingTopupId) {

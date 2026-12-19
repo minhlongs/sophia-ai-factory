@@ -27,6 +27,8 @@ import { getD1 } from '@/seed/db/client';
 import { listPendingApprovalPayouts, type PayoutListRow } from '@/app/api/admin/affiliate-payouts/route-helpers';
 import { createA15Telemetry } from '@/components/stitch/v2/a15/a15-contract';
 import { A15ScreenSwitch } from '@/components/stitch/v2/a15/a15-screen-switch';
+import { getAuthoritativePayoutFreezeState } from '@/tree/payouts/payout-freeze-store';
+import { getPublishingQuiescenceState } from '@/tree/publishing/quiescence-store';
 import { AffiliatePayoutsClient } from './affiliate-payouts-client';
 
 interface PageProps {
@@ -44,8 +46,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       ? 'Duyệt Chi Trả Hoa Hồng — Sophia Admin'
       : 'Approve Affiliate Payouts — Sophia Admin',
     description: isVi
-      ? 'Duyệt hoặc từ chối các khoản chi trả hoa hồng vượt ngưỡng tự động $500.'
-      : 'Approve or reject affiliate payouts above the $500 auto-approve ceiling.',
+      ? 'Duyệt tay 100% các khoản chi trả hoa hồng, khóa chi trả USDT và điều khiển hàng đợi publish.'
+      : '100% manual affiliate payout approval, USDT payout freeze, and publishing quiescence controls.',
   };
 }
 
@@ -75,6 +77,11 @@ export default async function AdminAffiliatePayoutsPage({ params }: PageProps) {
     loadError = String(err);
   }
 
+  const [freezeState, quiescenceState] = await Promise.all([
+    getAuthoritativePayoutFreezeState(),
+    getPublishingQuiescenceState(),
+  ]);
+
   const telemetry = createA15Telemetry({
     adminId: user.id,
     payouts,
@@ -92,6 +99,8 @@ export default async function AdminAffiliatePayoutsPage({ params }: PageProps) {
             locale={activeLocale}
             loadError={loadError}
             adminId={user.id}
+            initialPayoutFrozen={freezeState.frozen}
+            initialQuiescenceActive={quiescenceState.active}
           />
         }
       />

@@ -12,6 +12,7 @@ import {
   TIER_CONCURRENT_RUNS,
 } from '@/tree/handover/handover-tier-content';
 import type { HandoverDocInput } from './types';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export function buildCoverSection(input: HandoverDocInput): string {
   const { agencyName, ownerFullName, ownerEmail, tier, customerId, contractDate } = input;
@@ -31,7 +32,7 @@ export function buildAccountSection(input: HandoverDocInput): string {
   return `\n---\n\n## Account Access\n
 | Field | Value |
 |---|---|
-| Login URL | https://sophia-ai-factory.agencyos-openclaw.workers.dev/login |
+| Login URL | ${getDefaultPublicOrigin()}/login |
 | Your Email | ${input.ownerEmail} |
 | First Access | Use magic link below (valid 24h) |
 
@@ -61,7 +62,7 @@ export function buildSupportAndFaq(tier: Tier): string {
 | Email | support@mekongmind.com |
 | Response SLA | ${TIER_SUPPORT_SLA[tier]} |
 | Telegram Bot | @Sophia_Bbot |
-| Help Center | https://sophia-ai-factory.agencyos-openclaw.workers.dev/guide |
+| Help Center | ${getDefaultPublicOrigin()}/guide |
 
 ---\n\n## Quick Start Cheat Sheet\n
 \`\`\`

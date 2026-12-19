@@ -1,9 +1,13 @@
+import { getDefaultPublicOrigin } from '@/seed/domain';
+import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
 /**
  * URL Product Extractor — Workers-safe HTML metadata extractor.
  *
  * Fetches a URL and extracts product info using regex on raw HTML.
  * No external deps required (no cheerio/htmlparser2 — CF Workers safe).
  */
+
+const MAX_REDIRECTS = 3;
 
 export interface ProductInfo {
   title: string;
@@ -57,29 +61,44 @@ function extractPrice(html: string): string {
   );
 }
 
-/**
- * Extract product info from a URL.
- * Caller must validate HTTPS-only before calling.
- */
-export async function extractProductInfo(url: string): Promise<ProductInfo> {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (compatible; SophiaBot/1.0; +https://sophia-ai-factory.agencyos-openclaw.workers.dev)',
-      Accept: 'text/html',
-    },
-    signal: AbortSignal.timeout(10_000),
-    redirect: 'follow',
-  });
+const MAX_BYTES = 100_000;
 
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} fetching product URL`);
+async function fetchWithSafeRedirects(initialUrl: string): Promise<{ response: Response; finalUrl: string }> {
+  let currentUrl = assertSafePublicHttpsUrl(initialUrl).toString();
+  const headers = {
+    'User-Agent': `Mozilla/5.0 (compatible; SophiaBot/1.0; +${getDefaultPublicOrigin()})`,
+    Accept: 'text/html',
+  };
+
+  for (let hops = 0; hops <= MAX_REDIRECTS; hops++) {
+    const response = await fetch(currentUrl, {
+      headers,
+      signal: AbortSignal.timeout(10_000),
+      redirect: 'manual',
+    });
+
+    if (response.status < 300 || response.status >= 400) {
+      return { response, finalUrl: currentUrl };
+    }
+
+    response.body?.cancel().catch(() => {});
+    if (hops === MAX_REDIRECTS) {
+      throw new Error(`Too many redirects fetching product URL (max ${MAX_REDIRECTS})`);
+    }
+    const location = response.headers.get('location');
+    if (!location) {
+      throw new Error(`HTTP ${response.status} redirect missing Location header`);
+    }
+    currentUrl = assertSafePublicHttpsUrl(new URL(location, currentUrl).toString()).toString();
   }
 
-  // Read only first 100KB to avoid large pages
+  throw new Error(`Too many redirects fetching product URL (max ${MAX_REDIRECTS})`);
+}
+
+async function readResponseHtml(response: Response): Promise<string> {
   const reader = response.body?.getReader();
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
-  const MAX_BYTES = 100_000;
 
   if (reader) {
     while (true) {
@@ -98,13 +117,27 @@ export async function extractProductInfo(url: string): Promise<ProductInfo> {
     merged.set(chunk, offset);
     offset += chunk.length;
   }
-  const html = new TextDecoder().decode(merged);
+  return new TextDecoder().decode(merged);
+}
+
+/**
+ * Extract product info from a public HTTPS URL.
+ * Validates the initial URL and every redirect target against SSRF.
+ */
+export async function extractProductInfo(url: string): Promise<ProductInfo> {
+  const { response, finalUrl } = await fetchWithSafeRedirects(url);
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status} fetching product URL`);
+  }
+
+  const html = await readResponseHtml(response);
 
   return {
     title: extractTitle(html),
     description: extractMeta(html, 'og:description') || extractMeta(html, 'description'),
     imageUrl: extractMeta(html, 'og:image') || extractMeta(html, 'twitter:image'),
     price: extractPrice(html),
-    canonical: extractMeta(html, 'og:url') || url,
+    canonical: extractMeta(html, 'og:url') || finalUrl,
   };
 }

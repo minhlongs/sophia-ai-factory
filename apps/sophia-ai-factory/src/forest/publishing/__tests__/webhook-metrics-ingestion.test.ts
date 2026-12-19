@@ -7,8 +7,15 @@ const mocks = vi.hoisted(() => ({
   mockDbMaybeSingle: vi.fn(),
   mockDbUpdate: vi.fn(),
   mockD1Prepare: vi.fn(),
+  mockInngestSend: vi.fn(),
   mockRecordPerformanceEventIdempotent: vi.fn(),
   mockWriteConversionRevenueEvent: vi.fn(),
+}));
+
+vi.mock('@/seed/inngest/client', () => ({
+  inngest: {
+    send: mocks.mockInngestSend,
+  },
 }));
 
 vi.mock('@/seed/db/client', () => ({
@@ -169,7 +176,7 @@ describe('Webhook Viral Performance Metrics Ingestion', () => {
   });
 
   describe('tiktok-shop webhook', () => {
-    it('inserts into conversion_events and writes conversion revenue event', async () => {
+    it('inserts pending conversion_events receipt, emits conversion.created, and defers revenue write until approved', async () => {
       // Tenant-scoped verification: the signing secret comes from the
       // workspace credential store. The global env secret is a decoy here —
       // the request is signed with the workspace secret and must still pass,
@@ -179,6 +186,7 @@ describe('Webhook Viral Performance Metrics Ingestion', () => {
         network: 'tiktok_shop',
         api_secret: 'test-secret',
       } as unknown as Awaited<ReturnType<typeof getCredentials>>);
+      mocks.mockInngestSend.mockResolvedValue({ ids: ['evt-tt-1'] });
       const orderPayload = JSON.stringify({
         order_id: 'ord-12345',
         settlement_amount: 150.0,
@@ -186,7 +194,8 @@ describe('Webhook Viral Performance Metrics Ingestion', () => {
         sub_id: 'sub-link-1',
       });
 
-      // Mock D1 queries
+      // Mock D1 queries (UPSERT + follow-up SELECT id, status)
+      let storedRow: { id: string; status: string } | null = null;
       mocks.mockD1Prepare.mockImplementation((sql: string) => {
         if (sql.includes('FROM affiliate_links WHERE sub_id = ?')) {
           return {
@@ -195,10 +204,20 @@ describe('Webhook Viral Performance Metrics Ingestion', () => {
             }),
           };
         }
-        if (sql.includes('INSERT OR IGNORE INTO conversion_events')) {
+        if (sql.includes('INSERT INTO conversion_events')) {
+          return {
+            bind: vi.fn((...params: unknown[]) => {
+              storedRow = { id: String(params[0]), status: String(params[9]) };
+              return {
+                run: vi.fn().mockResolvedValue({ meta: { changes: 1 } }),
+              };
+            }),
+          };
+        }
+        if (sql.includes('SELECT id, status FROM conversion_events')) {
           return {
             bind: vi.fn().mockReturnValue({
-              run: vi.fn().mockResolvedValue({ meta: { rows_written: 1 } }),
+              first: vi.fn().mockImplementation(async () => storedRow),
             }),
           };
         }
@@ -233,26 +252,32 @@ describe('Webhook Viral Performance Metrics Ingestion', () => {
       });
 
       const res = await tiktokShopPOST(req as any);
-      const json = await res.json();
+      const json = (await res.json()) as Record<string, unknown>;
       expect(json).toEqual({
         ok: true,
         network: 'tiktok_shop',
+        conversionEventId: expect.any(String),
         transactionId: 'ord-12345',
         tenantId: 'tenant-shop-1',
         commissionUsd: 22.5,
         status: 'pending',
+        statusChanged: false,
       });
 
-      // writeConversionRevenueEvent verified
-      expect(mocks.mockWriteConversionRevenueEvent).toHaveBeenCalledWith(
-        expect.objectContaining({
-          conversionEventId: 'ord-12345',
+      // Canonical Inngest event emitted with real conversionEventId
+      expect(mocks.mockInngestSend).toHaveBeenCalledWith({
+        name: 'conversion.created',
+        data: {
+          conversionEventId: json.conversionEventId,
           tenantId: 'tenant-shop-1',
-          grossAmountUsd: 150.0,
-          commissionUsd: 22.5,
-          offerId: 'link-1',
-        }),
-      );
+          sourceTable: 'conversion_events',
+          status: 'pending',
+        },
+      });
+
+      // Approved-only revenue invariant: pending TikTok Shop receipts must NOT
+      // write conversion revenue events before approval.
+      expect(mocks.mockWriteConversionRevenueEvent).not.toHaveBeenCalled();
     });
   });
 });

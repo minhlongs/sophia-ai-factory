@@ -8,6 +8,8 @@ import {
 
 describe('validateLoadTestTarget', () => {
   it.each([
+    'https://aff.mekongmind.com',
+    'https://www.aff.mekongmind.com',
     'https://sophia-ai-factory.minhlong-rice.workers.dev',
     'https://www.sophia-ai-factory.minhlong-rice.workers.dev',
     'https://sophia-ai-factory.agencyos-openclaw.workers.dev',

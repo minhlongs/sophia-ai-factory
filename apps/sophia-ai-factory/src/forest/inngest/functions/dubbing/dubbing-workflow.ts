@@ -19,6 +19,7 @@ import {
   synthesizeLocaleAudioTracks,
   generateLocaleSubtitleTracks,
 } from './dubbing-track-steps';
+import { PRODUCTION_TECHNICAL_HOSTNAME } from '@/seed/domain';
 
 export const videoVoiceDubbingFunction = inngest.createFunction(
   {
@@ -100,7 +101,7 @@ export const videoVoiceDubbingFunction = inngest.createFunction(
       status: 'completed',
       videoUrl:
         input.sourceVideoUrl ||
-        `https://storage.sophia-ai-factory.agencyos-openclaw.workers.dev/tenants/${tenantId}/videos/${videoId}/final.mp4`,
+        `https://storage.${PRODUCTION_TECHNICAL_HOSTNAME}/tenants/${tenantId}/videos/${videoId}/final.mp4`,
       audioTrackUrls: synthesizedAudioUrls,
       subtitleUrls,
       transcription: transcript,

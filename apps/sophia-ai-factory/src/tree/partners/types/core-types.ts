@@ -52,8 +52,8 @@ export const PARTNER_TIERS: Record<PartnerTier, TierThresholdConfig> = {
   },
 } as const;
 
-/** 90-day referral attribution window in days */
-export const ATTRIBUTION_WINDOW_DAYS = 90;
+/** 30-day referral attribution window in days (canonical across cookie, engine, and terms) */
+export const ATTRIBUTION_WINDOW_DAYS = 30;
 export const ATTRIBUTION_WINDOW_MS = ATTRIBUTION_WINDOW_DAYS * 86_400 * 1000;
 
 /** Minimum payout threshold in cents ($50.00) */

@@ -16,6 +16,7 @@ import { logger } from '@/seed/utils/logger-utility';
 import { createPayoutDisbursement } from '@/tree/affiliates/ledger/payout-disbursement';
 import { linkCommissionsToPayout } from '@/tree/affiliates/ledger/commission-payout-linker';
 import { approvePayoutDisbursement } from '@/tree/affiliates/ledger/payout-lifecycle';
+import { getAuthoritativePayoutFreezeState } from '@/tree/payouts/payout-freeze-store';
 import {
   aggregateByPartner,
   isAboveMinimum,
@@ -81,13 +82,41 @@ async function settlePartner(
     tenantId: plan.tenantId,
     maturedBeforeMs: nowMs,
   });
-  if (!linked.success) {
-    logger.warn('[Net30Payout] Payout created but commissions not reserved', {
+  if (!linked.success || linked.reservedCount === 0) {
+    const reason = !linked.success
+      ? `COMMISSION_LINK_FAILED:${linked.error ?? 'UNKNOWN'}`
+      : 'NO_COMMISSIONS_RESERVED';
+    logger.warn('[Net30Payout] Aborting payout approval: commissions not reserved', {
       payoutId: created.payoutId,
       partnerId: plan.partnerId,
-      reason: linked.error,
+      reservedCount: linked.reservedCount,
+      reason,
     });
-  } else if (linked.reservedCount !== plan.commissionCount) {
+    try {
+      await db
+        .prepare(
+          `UPDATE affiliate_payouts
+           SET status = 'failed', failure_reason = ?1, version = version + 1, updated_at = ?2
+           WHERE id = ?3 AND status = 'draft'`,
+        )
+        .bind(reason, Date.now(), created.payoutId)
+        .run();
+    } catch (cancelErr) {
+      logger.error('[Net30Payout] Failed to mark unlinked draft payout as failed', {
+        payoutId: created.payoutId,
+        partnerId: plan.partnerId,
+        error: String(cancelErr),
+      });
+    }
+    return {
+      ...plan,
+      status: 'failed',
+      payoutId: created.payoutId,
+      payoutReference: created.payoutReference,
+      reason,
+    };
+  }
+  if (linked.reservedCount !== plan.commissionCount) {
     logger.warn('[Net30Payout] Reserved fewer commissions than the run aggregated', {
       payoutId: created.payoutId,
       partnerId: plan.partnerId,
@@ -125,6 +154,16 @@ async function settlePartner(
  * clears the minimum.
  */
 export async function runNet30PayoutJob(db: D1Database): Promise<Net30PayoutResult> {
+  const freeze = await getAuthoritativePayoutFreezeState();
+  if (freeze.frozen || !freeze.known) {
+    logger.warn('[Net30Payout] Sweep blocked by payout freeze kill-switch', {
+      frozen: freeze.frozen,
+      known: freeze.known,
+      reason: freeze.reason,
+    });
+    return summarizePayoutRun([], 0);
+  }
+
   const nowMs = Date.now();
 
   const mature = await db

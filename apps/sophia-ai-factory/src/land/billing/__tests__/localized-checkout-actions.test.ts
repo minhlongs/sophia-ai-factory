@@ -10,7 +10,7 @@
  * Layer: land/billing/__tests__
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   createLocalizedPaymentIntentAction,
   getLocalizedTransactionStatusAction,
@@ -41,6 +41,57 @@ describe('Localized Checkout & Hedging Admin Server Actions', () => {
     };
 
     vi.spyOn(dbModule, 'getD1').mockReturnValue(mockDb);
+  });
+
+  describe('createLocalizedPaymentIntentAction VN rail standby', () => {
+    const originalFlag = process.env.FEATURE_PAYOS;
+
+    beforeEach(() => {
+      vi.spyOn(authModule, 'getCurrentUser').mockResolvedValue({
+        id: 'usr_01',
+        email: 'user@example.com',
+      } as any);
+    });
+
+    afterEach(() => {
+      if (originalFlag === undefined) delete process.env.FEATURE_PAYOS;
+      else process.env.FEATURE_PAYOS = originalFlag;
+    });
+
+    const baseInput = {
+      orgId: 'org_01',
+      userId: 'usr_01',
+      tier: 'BASIC' as const,
+      billingCycle: 'monthly' as const,
+      rail: 'PAYOS_VIETQR' as const,
+      currency: 'VND' as const,
+      customerEmail: 'test@example.com',
+      customerName: 'Test User',
+      billingCountry: 'VN' as const,
+      customerType: 'B2C' as const,
+    };
+
+    it('rejects PAYOS_VIETQR while VN rails are on standby', async () => {
+      process.env.FEATURE_PAYOS = 'false';
+
+      const result = await createLocalizedPaymentIntentAction(baseInput);
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.code).toBe('RAIL_ON_STANDBY');
+      expect(mockDb.prepare).not.toHaveBeenCalled();
+    });
+
+    it('builds a VietQR payload when VN rails are enabled', async () => {
+      process.env.FEATURE_PAYOS = 'true';
+
+      const result = await createLocalizedPaymentIntentAction(baseInput);
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.rail).toBe('PAYOS_VIETQR');
+        expect(result.value.qrPayload).toBeTruthy();
+      }
+    });
   });
 
   describe('createLocalizedPaymentIntentAction', () => {

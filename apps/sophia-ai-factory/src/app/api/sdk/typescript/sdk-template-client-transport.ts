@@ -1,3 +1,4 @@
+import { getDefaultPublicOrigin } from '@/seed/domain';
 /**
  * Client transport and constructor part of the TypeScript SDK template
  *
@@ -28,11 +29,11 @@ export class SophiaClient {
   constructor(optsOrToken: SophiaClientOptions | string, baseUrl?: string) {
     if (typeof optsOrToken === 'string') {
       this.apiKey = optsOrToken;
-      this.baseUrl = (baseUrl ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev').replace(/\\/$/, '');
+      this.baseUrl = (baseUrl ?? '${getDefaultPublicOrigin()}').replace(/\\/$/, '');
       this.timeoutMs = 30000;
     } else {
       this.apiKey = optsOrToken.apiKey ?? optsOrToken.token ?? '';
-      this.baseUrl = (optsOrToken.baseUrl ?? baseUrl ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev').replace(/\\/$/, '');
+      this.baseUrl = (optsOrToken.baseUrl ?? baseUrl ?? '${getDefaultPublicOrigin()}').replace(/\\/$/, '');
       this.timeoutMs = optsOrToken.timeoutMs ?? 30000;
     }
   }

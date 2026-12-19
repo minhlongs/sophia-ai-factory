@@ -437,8 +437,10 @@ describe('cascadeDeleteAccount — R2 cleanup', () => {
         c.sql.includes('r2_deletion_dead_letter'),
     );
     expect(dlqCall).toBeDefined();
-    expect(dlqCall?.binds[0]).toBe('user-1');
-    expect(dlqCall?.binds[1]).toContain('stuck_asset.zip');
+    expect(dlqCall?.binds[0]).toBe('t-1');
+    expect(dlqCall?.binds[1]).toBe('user-1');
+    expect(dlqCall?.binds[2]).toContain('stuck_asset.zip');
+    expect(typeof dlqCall?.binds[3]).toBe('number');
   });
 });
 

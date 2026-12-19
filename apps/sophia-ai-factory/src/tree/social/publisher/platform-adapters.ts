@@ -83,6 +83,7 @@ export {
   TIKTOK_MAX_CHUNK_BYTES,
   calculateTikTokChunks,
   buildTikTokInitPayload,
+  buildTikTokInboxInitPayload,
   buildTikTokStatusPollingRequest,
   parseTikTokPublishStatus,
   type TikTokInitInput,

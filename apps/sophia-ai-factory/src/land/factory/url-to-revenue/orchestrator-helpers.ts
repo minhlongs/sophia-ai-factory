@@ -5,18 +5,22 @@
  */
 
 import { extractProductInfo } from '@/seed/factory/url-product-extractor';
+import { sanitizeUntrustedResearchInput } from '@/seed/security/indirect-prompt-guard';
 import { logger } from '@/seed/utils/logger-utility';
 import type {
   URLToRevenueRequest,
   URLToRevenueVariant,
   Channel,
 } from './types';
+import { PRODUCTION_TECHNICAL_HOSTNAME } from '@/seed/domain';
+import { extractSaasProofCard, type SaasProofCard } from './saas-proof-card-extractor';
 
 export interface SafeProductMetadata {
   productTitle: string;
   productDescription: string;
   productImageUrl: string;
   productPrice: string;
+  proofCard?: SaasProofCard;
 }
 
 export async function extractSafeProductMetadata(url: string): Promise<SafeProductMetadata> {
@@ -45,6 +49,30 @@ export async function extractSafeProductMetadata(url: string): Promise<SafeProdu
   }
 }
 
+export async function extractProductMetadataWithProofCard(
+  url: string,
+): Promise<SafeProductMetadata> {
+  try {
+    const proofCard = await extractSaasProofCard(url);
+    return {
+      productTitle: proofCard.title,
+      productDescription: proofCard.demoActionSteps.join(' '),
+      productImageUrl: '',
+      productPrice: proofCard.pricingSignals.join(', '),
+      proofCard,
+    };
+  } catch (err) {
+    logger.warn(
+      '[url-to-revenue] Proof card extraction failed, falling back to product metadata extractor',
+      {
+        url,
+        error: err instanceof Error ? err.message : String(err),
+      },
+    );
+    return extractSafeProductMetadata(url);
+  }
+}
+
 export function buildVariantSlots(
   locales: string[],
   channels: Channel[],
@@ -63,14 +91,34 @@ export function buildVariantSlots(
 export function buildVariantPrompt(
   req: URLToRevenueRequest,
   meta: SafeProductMetadata,
+  proofCard?: SaasProofCard,
 ): string {
+  const card = proofCard ?? meta.proofCard;
+  const safeTitle = meta.productTitle
+    ? sanitizeUntrustedResearchInput(meta.productTitle, 300).cleanText
+    : '';
+  const safeDesc = meta.productDescription
+    ? sanitizeUntrustedResearchInput(meta.productDescription, 1000).cleanText
+    : '';
+  const safePrice = meta.productPrice
+    ? sanitizeUntrustedResearchInput(meta.productPrice, 200).cleanText
+    : '';
   return [
-    meta.productTitle ? `Product: ${meta.productTitle}` : '',
-    meta.productDescription ? `Description: ${meta.productDescription}` : '',
-    meta.productPrice ? `Price: ${meta.productPrice}` : '',
+    safeTitle ? `Product: ${safeTitle}` : '',
+    safeDesc ? `Description: ${safeDesc}` : '',
+    safePrice ? `Price: ${safePrice}` : '',
+    card && card.pricingSignals.length > 0
+      ? `Pricing Signals: ${card.pricingSignals.join(' | ')}`
+      : '',
+    card && card.demoActionSteps.length > 0
+      ? `Demo Steps:\n${card.demoActionSteps.map((step, i) => `${i + 1}. ${step}`).join('\n')}`
+      : '',
+    card?.markdownSnippet
+      ? `Product Proof Context:\n${sanitizeUntrustedResearchInput(card.markdownSnippet, 8192).wrappedContent}`
+      : '',
     `Affiliate URL: ${req.url}`,
     req.trackingId
-      ? `Tracking URL: https://track.sophia-ai-factory.agencyos-openclaw.workers.dev/r/${req.trackingId}`
+      ? `Tracking URL: https://track.${PRODUCTION_TECHNICAL_HOSTNAME}/r/${req.trackingId}`
       : '',
   ]
     .filter(Boolean)

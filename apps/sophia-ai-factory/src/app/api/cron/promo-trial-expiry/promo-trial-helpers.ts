@@ -10,6 +10,7 @@ import {
   isCloudflareEmailConfigured,
   sendCloudflareEmail,
 } from '@/seed/email/cloudflare-email-client';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export async function downgradeExpiredTrial(db: D1Database, userId: string): Promise<void> {
   const nowSec = Math.floor(Date.now() / 1000);
@@ -57,7 +58,7 @@ export async function sendTrialEndedEmail(email: string): Promise<void> {
   if (!email) return;
   const configured = await isCloudflareEmailConfigured();
   if (!configured) return;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+  const appUrl = getDefaultPublicOrigin();
   try {
     const res = await sendCloudflareEmail({
       from: 'Sophia AI <noreply@mekongmind.com>',
@@ -97,7 +98,7 @@ export async function sendTrialWarningEmail(email: string, daysLeft: number): Pr
   if (!email) return;
   const configured = await isCloudflareEmailConfigured();
   if (!configured) return;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://sophia-ai-factory.agencyos-openclaw.workers.dev';
+  const appUrl = getDefaultPublicOrigin();
   try {
     const res = await sendCloudflareEmail({
       from: 'Sophia AI <noreply@mekongmind.com>',

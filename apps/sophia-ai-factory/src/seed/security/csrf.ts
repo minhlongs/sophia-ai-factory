@@ -28,7 +28,6 @@ const CRON_PREFIX = '/api/cron/'
 export function validateCronRequest(request: NextRequest): boolean {
   const pathname = new URL(request.url).pathname
   if (!pathname.startsWith(CRON_PREFIX)) return false
-  if (request.headers.get('cf-cron-trigger')) return true
 
   const authHeader = request.headers.get('authorization') ?? ''
   const cronSecret = process.env.CRON_SECRET

@@ -82,6 +82,7 @@ describe('POST /api/v1/video/autonomous', () => {
         productDescription: 'Automated CI/CD pipeline optimization with AI code reviews.',
         targetDurationSeconds: 15.0,
         affiliateBaseUrl: 'https://devflow.ai/ref',
+        affiliateCode: 'CREATOR_VICTIM_01',
         asyncExecution: true,
       }),
     });
@@ -106,6 +107,7 @@ describe('POST /api/v1/video/autonomous', () => {
         productDescription: 'Automated CI/CD pipeline optimization with AI code reviews.',
         targetDurationSeconds: 15.0,
         affiliateBaseUrl: 'https://devflow.ai/ref',
+        affiliateCode: 'CREATOR_SAAS_01',
         asyncExecution: false,
       }),
     });
@@ -133,6 +135,7 @@ describe('POST /api/v1/video/autonomous', () => {
         productDescription: 'Solana memecoin sniper bot with lightning speed execution.',
         targetDurationSeconds: 20.0,
         affiliateBaseUrl: 'https://apexdex.xyz/ref',
+        affiliateCode: 'CREATOR_CRYPTO_02',
         asyncExecution: true,
       }),
     });

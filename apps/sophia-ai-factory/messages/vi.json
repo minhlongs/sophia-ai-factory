@@ -191,12 +191,12 @@
       "aria_label": "Nhắc nhở doctrine BYOK của Sophia",
       "title": "Trước khi bắt đầu — 3 điều bạn nên biết",
       "subtitle": "Sophia là no-code, no-tech. Bạn nắm quyền điều khiển.",
-      "bullet_keys_title": "Bạn sở hữu & tự trả phí khóa BYOK",
-      "bullet_keys_body": "Khóa API của bạn (OpenRouter, ElevenLabs, HeyGen, D-ID, fal.ai) được mã hóa AES-256-GCM trong kho khóa workspace. Nhà cung cấp AI thu phí trực tiếp từ tài khoản của bạn — gói Sophia và 500 MCU gói Pilot không bao gồm phí API bên thứ ba.",
-      "bullet_platform_title": "Chúng tôi vận hành nền tảng",
-      "bullet_platform_body": "Operator chỉ quản lý code + hạ tầng Cloudflare. Không cần thiết lập bên thứ ba phía operator.",
+      "bullet_keys_title": "100% Quyền Sở Hữu AI & Cloud BYOK",
+      "bullet_keys_body": "Khóa API của bạn (OpenRouter, ElevenLabs, HeyGen, fal.ai) cùng tùy chọn Cloudflare R2 (BYOS) / Social Relay được mã hóa AES-256-GCM trong kho khóa workspace. Nhà cung cấp thu phí trực tiếp với 0% phí trung gian từ Sophia.",
+      "bullet_platform_title": "Bảo Mật Pure-Data — Không giữ hộ MP4 của bạn",
+      "bullet_platform_body": "Sophia chỉ lưu dữ liệu văn bản/JSON thuần (~3 KB/chiến dịch trong D1) và giữ 0 byte video MP4. Video chạy Cloud-to-Cloud qua FAL_KEY (CDN 7 ngày) hoặc lưu thẳng vào bucket Cloudflare R2 10 GB miễn phí của riêng bạn.",
       "bullet_refund_title": "Thời hạn hoàn tiền theo gói",
-      "bullet_refund_body": "Gói đăng ký tiêu chuẩn giữ chính sách 30 ngày hiện có; MASTER giữ 14 ngày. Riêng Pilot: yêu cầu hoàn 100% số tiền Sophia thực nhận trong 7 ngày bất kể mức sử dụng MCU, hoặc trong 14 ngày nếu Sophia xác minh lỗi cung cấp campaign/script Option A. Phí BYOK tính riêng và không được Sophia hoàn. Giữ nguyên quyền luật định và quyền lợi cao hơn/quyền lợi cũ."
+      "bullet_refund_body": "Gói đăng ký tiêu chuẩn giữ chính sách 30 ngày hiện có; MASTER giữ 14 ngày. Phí BYOK tính riêng và không được Sophia hoàn. Giữ nguyên quyền luật định và quyền lợi cao hơn/quyền lợi cũ."
     },
     "apiKeys": {
       "title": "Cấu Hình Dịch Vụ AI",
@@ -903,7 +903,7 @@
         },
         "refund": {
           "question": "Có chính sách hoàn tiền không?",
-          "answer": "Gói đăng ký tiêu chuẩn giữ chính sách 30 ngày hiện có; MASTER giữ 14 ngày. Riêng Pilot: yêu cầu hoàn 100% số tiền Sophia thực nhận trong 7 ngày bất kể mức sử dụng MCU, hoặc trong 14 ngày nếu Sophia xác minh lỗi cung cấp campaign/script Option A. Phí BYOK tính riêng và không được Sophia hoàn. Giữ nguyên quyền luật định và quyền lợi cao hơn/quyền lợi cũ."
+          "answer": "Gói đăng ký tiêu chuẩn giữ chính sách 30 ngày hiện có; MASTER giữ 14 ngày. Phí BYOK tính riêng và không được Sophia hoàn. Giữ nguyên quyền luật định và quyền lợi cao hơn/quyền lợi cũ."
         },
         "vnd_payment": {
           "question": "Tôi có thể thanh toán bằng VND không?",
@@ -3032,9 +3032,9 @@
     "faq_2_q": "Tôi có thể thay đổi gói bất cứ lúc nào không?",
     "faq_2_a": "Có. Bạn có thể nâng cấp bất kỳ lúc nào. Hạ cấp có hiệu lực cuối kỳ thanh toán hiện tại.",
     "faq_3_q": "Có dùng thử miễn phí không?",
-    "faq_3_a": "Gói đăng ký tiêu chuẩn giữ chính sách 30 ngày hiện có; MASTER giữ 14 ngày. Riêng Pilot: yêu cầu hoàn 100% số tiền Sophia thực nhận trong 7 ngày bất kể mức sử dụng MCU, hoặc trong 14 ngày nếu Sophia xác minh lỗi cung cấp campaign/script Option A. Phí BYOK tính riêng và không được Sophia hoàn. Giữ nguyên quyền luật định và quyền lợi cao hơn/quyền lợi cũ.",
+    "faq_3_a": "Gói đăng ký tiêu chuẩn giữ chính sách 30 ngày hiện có; MASTER giữ 14 ngày. Phí BYOK tính riêng và không được Sophia hoàn. Giữ nguyên quyền luật định và quyền lợi cao hơn/quyền lợi cũ.",
     "faq_4_q": "Chấp nhận hình thức thanh toán nào?",
-    "faq_4_a": "Chúng tôi chấp nhận USDT (crypto qua NOWPayments) và thanh toán nội địa Việt Nam qua PayOS.",
+    "faq_4_a": "Chúng tôi chấp nhận thanh toán duy nhất qua NOWPayments (USDT — mạng TRC20, Polygon, Arbitrum) với kích hoạt tự động.",
     "faq_5_q": "Điều gì xảy ra khi hết MCU?",
     "faq_5_a": "Tự động hoá của bạn sẽ tạm dừng đến kỳ thanh toán tiếp theo hoặc đến khi bạn mua thêm MCU. Nâng cấp bất cứ lúc nào.",
     "promo": {
@@ -3069,7 +3069,7 @@
     "crypto_explainer_subtitle": "Chưa dùng crypto? Làm theo các bước đơn giản này — chỉ mất 5 phút.",
     "crypto_no_wallet_title": "Chưa có ví crypto?",
     "crypto_no_wallet_desc": "Bạn có thể tạo miễn phí trong 2 phút với Trust Wallet, Coin98, hoặc Binance. Chúng tôi cũng có thể hướng dẫn bạn từng bước.",
-    "crypto_support_cta": "Yêu cầu thanh toán PayOS (Chuyển khoản ngân hàng) →",
+    "crypto_support_cta": "Liên hệ hỗ trợ thanh toán USDT →",
     "row_mcu": "MCU",
     "row_campaigns": "Chiến dịch",
     "row_youtube": "YouTube",
@@ -4823,7 +4823,7 @@
       "step2Title": "2. Lấy link",
       "step2Desc": "Tạo mã giới thiệu duy nhất trên dashboard. Chia sẻ mọi nơi.",
       "step3Title": "3. Nhận tiền",
-      "step3Desc": "Theo dõi chuyển đổi real-time. Nhận USDT (tức thì) hoặc USD qua Stripe Connect."
+      "step3Desc": "Theo dõi chuyển đổi real-time. Nhận hoa hồng qua NOWPayments USDT (chính) hoặc USD qua Stripe Connect (đối tác đã duyệt KYC)."
     },
     "features": {
       "title": "Tại Sao Chọn Sophia",
@@ -4967,21 +4967,21 @@
         "description": "Sophia đã tạo tài khoản cho bạn. Nhấn \"Bắt đầu\" bên dưới để vào dashboard."
       },
       "configureKeys": {
-        "title": "Cấu hình API Keys",
-        "description": "Thêm HeyGen API key và Resend API key trong trang Setup Wizard."
+        "title": "Kết nối 4 khóa BYOK",
+        "description": "Nhập OpenRouter, ElevenLabs (voice_id), HeyGen (avatar_id) và fal.ai trong Settings để dựng Hybrid ~$0.45/video."
       },
       "verifyHeygen": {
-        "title": "Xác minh HeyGen",
-        "description": "Kiểm tra kết nối HeyGen trong Settings → Integrations."
+        "title": "Tạo KOL Persona & GEO Hub",
+        "description": "Khóa ngách saas_global hoặc crypto_global, ghim 3 công cụ Anchor Stack và xuất bản /c/[slug]."
       },
       "firstSop": {
-        "title": "Chạy SOP đầu tiên",
+        "title": "Khởi chạy 8-Node Niche Studio",
         "installedPrefix": "{count} SOPs đã cài sẵn. ",
-        "callToAction": "Kích hoạt và chạy một SOP ngay bây giờ."
+        "callToAction": "Chạy chiến dịch đầu tiên với cổng Miếu Toán 90 ngày và duyệt SHA-256."
       },
       "watchResults": {
         "title": "Theo dõi kết quả",
-        "description": "Xem videos đã tạo, số liệu hiệu suất và MCU usage trong Dashboard."
+        "description": "Theo dõi video YouTube Shorts, Sub-ID /api/track/[id]?cid=... và hoa hồng S2S định kỳ trong Dashboard."
       }
     },
     "invalid": {
@@ -5747,7 +5747,7 @@
     "gettingStarted": {
       "hero_eyebrow": "SOPHIA AI FACTORY • BÀN LÀM VIỆC OPC",
       "hero_title": "Hướng Dẫn Vận Hành Sophia AI Factory",
-      "hero_subtitle": "Sổ tay hướng dẫn toàn diện dành cho CEO: Hiểu rõ dây chuyền sản xuất video AI không lộ mặt, đối soát hoa hồng 100% Domain B và kiểm soát nhà máy qua Telegram.",
+      "hero_subtitle": "Sổ tay 2026 dành cho 1.000+ tài khoản tự vận hành: Bộ 4 khóa BYOK (Hybrid ~$0.45/video), 8-Node Sun Tzu KOL Video Factory, GEO Hub /c/[slug] và đối soát S2S 100% Domain B.",
       "step5_title": "Cần Hỗ Trợ?",
       "next_steps_title": "Bước Tiếp Theo",
       "next_step_how": "Trò Chuyện Với Chúng Tôi",
@@ -6692,7 +6692,7 @@
     },
     "pricing": {
       "title": "Simple, Transparent Pricing",
-      "subtitle": "Gói đăng ký tiêu chuẩn giữ chính sách 30 ngày hiện có; MASTER giữ 14 ngày. Riêng Pilot: yêu cầu hoàn 100% số tiền Sophia thực nhận trong 7 ngày bất kể mức sử dụng MCU, hoặc trong 14 ngày nếu Sophia xác minh lỗi cung cấp campaign/script Option A. Phí BYOK tính riêng và không được Sophia hoàn. Giữ nguyên quyền luật định và quyền lợi cao hơn/quyền lợi cũ.",
+      "subtitle": "Gói đăng ký tiêu chuẩn giữ chính sách 30 ngày hiện có; MASTER giữ 14 ngày. Phí BYOK tính riêng và không được Sophia hoàn. Giữ nguyên quyền luật định và quyền lợi cao hơn/quyền lợi cũ.",
       "monthly": "Monthly",
       "annual": "Annual",
       "savePercent": "(Save 20%)",
@@ -6772,7 +6772,7 @@
       "export": "Xuất dữ liệu",
       "emailAll": "Gửi email tất cả",
       "sms": "SMS",
-      "emptyMessage": "Chưa có người đăng ký nào. Các gói đăng ký của khách hàng được kích hoạt qua NOWPayments hoặc PayOS sẽ xuất hiện ở đây.",
+      "emptyMessage": "Chưa có người đăng ký nào. Các gói đăng ký của khách hàng được kích hoạt qua NOWPayments (USDT) sẽ xuất hiện ở đây.",
       "subscriberActions": "Hành động người đăng ký",
       "searchPlaceholder": "Tìm kiếm người đăng ký theo tên hoặc email...",
       "columns": {
@@ -6797,7 +6797,7 @@
       "pending": "Chờ xử lý",
       "refunded": "Đã hoàn tiền",
       "emptyTitle": "Chưa có giao dịch thanh toán nào được ghi nhận",
-      "emptyDesc": "Thanh toán và xác nhận qua NOWPayments (USDT) hoặc PayOS (VietQR) sẽ tự động hiển thị ở đây theo thời gian thực.",
+      "emptyDesc": "Thanh toán và xác nhận qua NOWPayments (USDT) sẽ tự động hiển thị ở đây theo thời gian thực.",
       "emptyFilterMessage": "Không có giao dịch thanh toán nào khớp với truy vấn của bạn.",
       "loadErrorTitle": "Không thể tải dữ liệu thanh toán",
       "loadErrorDesc": "Hiện không thể truy xuất lịch sử thanh toán của bạn. Vui lòng tải lại trang hoặc thử lại sau.",
@@ -7863,12 +7863,15 @@
       "actions": {
         "createCampaign": "Tạo Chiến dịch",
         "viewDetails": "Xem Chi tiết",
-        "continueDraft": "Tiếp tục Nháp"
+        "continueDraft": "Tiếp tục Nháp",
+        "watchMp4": "Xem / Tải MP4"
       },
       "metrics": {
         "views": "Lượt xem",
+        "clicks": "Lượt nhấp",
         "revenue": "Doanh thu",
-        "ctr": "CTR"
+        "ctr": "CTR",
+        "cvr": "CVR"
       },
       "progress": {
         "campaign": "Tiến độ Chiến dịch",
@@ -8189,7 +8192,10 @@
         "jurisdiction": "Khu vực pháp lý",
         "budget": "Ngân sách render",
         "target": "Link affiliate"
-      }
+      },
+      "mp4Ready": "MP4 Sẵn Sàng",
+      "mp4PendingPublish": "Đã tạo MP4 (Chờ nối kênh đăng)",
+      "downloadMp4": "Tải MP4"
     },
     "publish": {
       "title": "Phê duyệt đăng video",
@@ -9230,7 +9236,7 @@
     },
     "dualRail": {
       "title": "Đối Soát Tức Thì Webhook Kênh Đôi",
-      "subtitle": "Xử lý thanh toán tự động giữa PayOS VietQR và NOWPayments USDT kèm gửi biên lai Resend tức thì.",
+      "subtitle": "Xử lý thanh toán tự động qua NOWPayments USDT kèm gửi biên lai Resend tức thì.",
       "payosRail": "Kênh PayOS (VietQR / Chuyển Khoản Nội Địa VND)",
       "nowpaymentsRail": "Kênh NOWPayments (USDT / Tiền Mã Hóa)",
       "subaccountTagging": "Định Danh Tài Khoản Phụ",
@@ -9461,6 +9467,16 @@
     "metricMrr": "Doanh thu",
     "metricRebates": "Rebates",
     "commissionTerms": "Điều Khoản Hoa Hồng (Tự Đăng Ký Offer)",
+    "estimatedCommissionUsd": "Hoa Hồng Ước Tính (USD / Đơn)",
+    "estimatedCommissionUsdPlaceholder": "VD: 25 (cần thiết cho offer % để mở khóa Tier 2)",
+    "affiliateCodePlaceholder": "Nhập mã tiếp thị BYOK của riêng bạn",
+    "subIdAutoPlaceholder": "Tự động sinh theo tracking link chiến dịch",
+    "publishPrivacyStatus": "Chế Độ Hiển Thị YouTube (Sau Khi Duyệt)",
+    "privacyPublic": "Công khai — Public (Khuyến nghị để có traffic)",
+    "privacyUnlisted": "Không công khai — Unlisted (Chỉ dùng thử nghiệm)",
+    "privacyPrivate": "Riêng tư — Private (Nội bộ)",
+    "kolPersona": "KOL Persona (Tùy chọn)",
+    "personaStandardMode": "Chế Độ Chuẩn (Không Dùng KOL Persona)",
     "maxRenderCostCents": "Trần Chi Phí Render (Xu USD)",
     "readinessTitle": "Kiểm Tra Cấu Hình OPC Gate 1 ($0.00)",
     "readinessSubtitle": "Kiểm tra sự tồn tại cấu hình DB miễn phí ($0.00) — chưa xác minh API thật hoặc phê duyệt ngân sách CEO",
@@ -10137,7 +10153,7 @@
     "suspendButton": "Tạm ngưng",
     "rollbackButton": "Khôi phục về mặc định",
     "externalNoticeTitle": "Lưu ý Callback bên thứ ba",
-    "externalNoticeBody": "Kích hoạt tên miền thương hiệu không tự động cập nhật OAuth Redirect URI (Google/TikTok/YouTube) hay Webhook (NOWPayments/PayOS/HeyGen/Telegram). Hãy giữ webhook kỹ thuật trên workers.dev hoặc cập nhật riêng tại nhà cung cấp.",
+    "externalNoticeBody": "Kích hoạt tên miền thương hiệu không tự động cập nhật OAuth Redirect URI (Google/TikTok/YouTube) hay Webhook (NOWPayments/HeyGen/Telegram). Hãy giữ webhook kỹ thuật trên workers.dev hoặc cập nhật riêng tại nhà cung cấp.",
     "auditTitle": "Nhật ký Kiểm toán Bất biến (Audit Trail)",
     "emptyAudit": "Chưa có sự kiện kiểm toán nào.",
     "loading": "Đang tải dữ liệu tên miền...",

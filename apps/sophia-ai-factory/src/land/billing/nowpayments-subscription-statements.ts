@@ -37,9 +37,9 @@ export function buildSubscriptionUpdateStatements(
           .bind(now, orgId),
       ]
       : [
-        d1.prepare('UPDATE subscriptions SET plan=?, status=?, current_period_end=?, updated_at=? WHERE org_id=?')
+        d1.prepare('UPDATE subscriptions SET plan=?, tier=?, status=?, current_period_end=?, updated_at=? WHERE org_id=?')
           .bind(
-            tier.toLowerCase(), 'active',
+            tier.toLowerCase(), tier, 'active',
             stackedPeriodEnd(existingPeriodEnd, billingPeriod, now, periodEnd),
             now, orgId
           ),
@@ -47,11 +47,18 @@ export function buildSubscriptionUpdateStatements(
           .bind(tier.toLowerCase(), now, orgId),
       ]
     : [
-      d1.prepare('INSERT INTO subscriptions (org_id, plan, status, current_period_start, current_period_end) VALUES (?,?,?,?,?)')
-        .bind(orgId, tier.toLowerCase(), 'active', now, periodEnd),
+      d1.prepare('INSERT INTO subscriptions (org_id, user_id, plan, tier, status, current_period_start, current_period_end) VALUES (?,?,?,?,?,?,?)')
+        .bind(orgId, userId ?? null, tier.toLowerCase(), tier, 'active', now, periodEnd),
       d1.prepare('UPDATE organizations SET plan=?, updated_at=? WHERE id=?')
         .bind(tier.toLowerCase(), now, orgId),
     ]
+
+  if (!wouldDowngrade && userId) {
+    stmts.push(
+      d1.prepare('UPDATE user_profiles SET subscription_tier=? WHERE user_id=?')
+        .bind(tier, userId)
+    )
+  }
 
   if (ipn.order_id) {
     stmts.push(
@@ -59,13 +66,25 @@ export function buildSubscriptionUpdateStatements(
         .bind('completed', ipn.payment_id, ipn.order_id)
     )
   }
-  if (userId) {
-    stmts.push(
-      d1.prepare("UPDATE dunning_settings SET dunning_state='current', dunning_state_changed_at=? WHERE user_id=?")
-        .bind(now, userId)
-    )
-  }
   return stmts
+}
+
+export async function safelyResetDunningState(
+  d1: D1Database,
+  userId: string,
+  now: string,
+): Promise<void> {
+  try {
+    await d1
+      .prepare("UPDATE dunning_settings SET dunning_state='current', dunning_state_changed_at=? WHERE user_id=?")
+      .bind(now, userId)
+      .run()
+  } catch (err) {
+    logger.warn('[NOWPayments] dunning_settings reset failed (non-fatal)', {
+      userId,
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
 }
 
 export async function createNewOrgAndSubscription(
@@ -81,7 +100,20 @@ export async function createNewOrgAndSubscription(
   const { data: newOrg } = await db.from('organizations').insert({ name: `User ${userId}`, plan: tier.toLowerCase() }).select('id').single()
   if (newOrg?.id) {
     await db.from('org_members').insert({ org_id: newOrg.id, user_id: userId, role: 'owner' })
-    await db.from('subscriptions').insert({ org_id: newOrg.id, plan: tier.toLowerCase(), status: 'active', current_period_start: now, current_period_end: periodEnd })
+    await db.from('subscriptions').insert({
+      org_id: newOrg.id,
+      user_id: userId,
+      plan: tier.toLowerCase(),
+      tier,
+      status: 'active',
+      current_period_start: now,
+      current_period_end: periodEnd,
+    })
+  }
+  try {
+    await db.from('user_profiles').update({ subscription_tier: tier }).eq('user_id', userId)
+  } catch {
+    // non-fatal if profile row not yet provisioned
   }
   if (ipn.order_id) {
     await markOrderCompleted(ipn.order_id, ipn.payment_id)

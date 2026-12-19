@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminOrDeploy } from '@/seed/auth/require-admin';
 import { guardHandoverCommercialFeature } from '../handover-edition-guard';
+import { getDefaultPublicOrigin, PRODUCTION_TECHNICAL_HOSTNAME } from '@/seed/domain';
 
 export const CANONICAL_ENV_TEMPLATE = `
 # Phase 10: Multi-Channel Publisher — REQUIRED env vars
@@ -37,14 +38,14 @@ SENTRY_PROJECT=sophia-ai-factory
 SENTRY_RELEASE=
 
 # ─── Core App ────────────────────────────────────────────────────────────────
-NEXT_PUBLIC_APP_URL=https://sophia-ai-factory.agencyos-openclaw.workers.dev
+NEXT_PUBLIC_APP_URL=${getDefaultPublicOrigin()}
 NEXT_PUBLIC_DISTRIBUTE_ENABLED=1
 NEXT_PUBLIC_CRISP_WEBSITE_ID=
 COMMIT_SHA=
 
 # ─── Better Auth ─────────────────────────────────────────────────────────────
 BETTER_AUTH_SECRET=
-BETTER_AUTH_URL=https://sophia-ai-factory.agencyos-openclaw.workers.dev
+BETTER_AUTH_URL=${getDefaultPublicOrigin()}
 
 # ─── Inngest ─────────────────────────────────────────────────────────────────
 INNGEST_EVENT_KEY=
@@ -83,8 +84,8 @@ AUDIT_HASH_SALT=
 
 # ─── Email / Notifications (Cloudflare Email Service: [[send_email]] EMAIL) ──
 # Domain onboarding: npx wrangler email sending enable <domain>
-EMAIL_FROM=Sophia AI <noreply@sophia-ai-factory.agencyos-openclaw.workers.dev>
-SUPPORT_EMAIL=support@sophia-ai-factory.agencyos-openclaw.workers.dev
+EMAIL_FROM=Sophia AI <noreply@${PRODUCTION_TECHNICAL_HOSTNAME}>
+SUPPORT_EMAIL=support@${PRODUCTION_TECHNICAL_HOSTNAME}
 FOUNDER_EMAIL=
 
 # ─── Cron / Background Jobs ──────────────────────────────────────────────────

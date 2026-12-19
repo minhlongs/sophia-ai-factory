@@ -13,6 +13,7 @@ import type {
 import { ASPECT_RATIOS } from '@/tree/cdn/types';
 import { getDimensionsForAspectRatio } from './canvas-renderer';
 import { generateBlurHash, calculateEstimatedSizeBytes } from './image-compressor';
+import { PRODUCTION_TECHNICAL_HOSTNAME } from '@/seed/domain';
 
 export {
   saveThumbnailVariants,
@@ -27,7 +28,7 @@ export function generateThumbnailVariantSpecs(
 ): AssetThumbnailVariant[] {
   const ratios = input.aspectRatios ?? ASPECT_RATIOS;
   const formats = input.formats ?? ['webp', 'avif'];
-  const baseUrl = input.cdnBaseUrl ?? 'https://cdn.sophia-ai-factory.agencyos-openclaw.workers.dev';
+  const baseUrl = input.cdnBaseUrl ?? `https://cdn.${PRODUCTION_TECHNICAL_HOSTNAME}`;
   const now = Date.now();
 
   const variants: AssetThumbnailVariant[] = [];

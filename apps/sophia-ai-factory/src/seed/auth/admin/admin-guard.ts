@@ -104,7 +104,7 @@ export async function requireAdminWithRecentAuth(
         reason: recentAuth.reason,
         detail:
           recentAuth.reason === 'no-challenge'
-            ? 'Please confirm your password to continue.'
+            ? 'Please confirm your password, MFA code, or email OTP to continue.'
             : 'Authentication session expired. Please try again.',
       },
       { status },

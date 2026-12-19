@@ -15,6 +15,7 @@ import type {
 import { wordsToSrt, wordsToVtt } from '@/tree/subtitles/subtitle-formatter';
 import { synthesizeEdgeTts, resolveEdgeVoice } from '@/forest/edge-tts/edge-tts-client';
 import { mapTranscriptToTarget } from './transcription-aligner';
+import { PRODUCTION_TECHNICAL_HOSTNAME } from '@/seed/domain';
 
 export async function synthesizeLocaleAudioTracks(params: {
   input: DubbingJobInput;
@@ -36,7 +37,7 @@ export async function synthesizeLocaleAudioTracks(params: {
     });
 
     const audioKey = `tenants/${tenantId}/videos/${videoId}/dubbing/${jobId}/${locale}.mp3`;
-    urls[locale] = `https://storage.sophia-ai-factory.agencyos-openclaw.workers.dev/${audioKey}`;
+    urls[locale] = `https://storage.${PRODUCTION_TECHNICAL_HOSTNAME}/${audioKey}`;
 
     logger.info('[VideoVoiceDubbing] Synthesized audio track', {
       jobId,
@@ -66,8 +67,8 @@ export function generateLocaleSubtitleTracks(params: {
 
     const baseKey = `tenants/${tenantId}/videos/${videoId}/dubbing/${jobId}/subtitles_${locale}`;
     urls[locale] = {
-      srt: `https://storage.sophia-ai-factory.agencyos-openclaw.workers.dev/${baseKey}.srt`,
-      vtt: `https://storage.sophia-ai-factory.agencyos-openclaw.workers.dev/${baseKey}.vtt`,
+      srt: `https://storage.${PRODUCTION_TECHNICAL_HOSTNAME}/${baseKey}.srt`,
+      vtt: `https://storage.${PRODUCTION_TECHNICAL_HOSTNAME}/${baseKey}.vtt`,
     };
 
     logger.info('[VideoVoiceDubbing] Generated subtitle tracks', {

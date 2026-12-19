@@ -5,7 +5,7 @@
  * and invite redemption logic.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   requestDualRailPayoutAction,
   updatePartnerPayoutDestinationAction,
@@ -30,7 +30,15 @@ vi.mock('@/tree/crypto/encrypt-secret', () => ({
 describe('Affiliate Payout Server Actions', () => {
   const mockUser = { id: 'user_affiliate_123', email: 'partner@agencyos.network' };
 
-  beforeEach(() => {
+  const ORIGINAL_FEATURE_PAYOS = process.env.FEATURE_PAYOS;
+
+  afterEach(() => {
+    if (ORIGINAL_FEATURE_PAYOS === undefined) delete process.env.FEATURE_PAYOS;
+    else process.env.FEATURE_PAYOS = ORIGINAL_FEATURE_PAYOS;
+  });
+
+beforeEach(() => {
+    process.env.FEATURE_PAYOS = 'true';
     vi.clearAllMocks();
     vi.mocked(authSession.getCurrentUser).mockResolvedValue(mockUser as never);
     vi.mocked(adminCheck.isUserAdminWithRole).mockResolvedValue({ isAdmin: false, dbRole: 'user' } as never);
@@ -421,6 +429,47 @@ describe('Affiliate Payout Server Actions', () => {
       const errRes = await redeemAffiliateInviteAction(validInviteInput);
       expect(errRes.success).toBe(false);
       expect(errRes.error).toBe('Failed to redeem invitation');
+    });
+
+    it('rejects VIETQR payout, destination update, and invite redemption while VN rails are on standby', async () => {
+      const previous = process.env.FEATURE_PAYOS;
+      process.env.FEATURE_PAYOS = 'false';
+      try {
+        const payoutRes = await requestDualRailPayoutAction({
+          partnerId: 'partner_123',
+          rail: 'VIETQR',
+          amountCents: 5000,
+          bankBin: '970422',
+          bankAccountNumber: '0987654321',
+          bankAccountName: 'NGUYEN VAN A',
+        });
+        expect(payoutRes.success).toBe(false);
+        expect(payoutRes.error).toMatch(/standby/i);
+
+        const destRes = await updatePartnerPayoutDestinationAction({
+          partnerId: 'partner_123',
+          rail: 'VIETQR',
+          bankBin: '970422',
+          bankAccountNumber: '0987654321',
+          bankAccountName: 'NGUYEN VAN A',
+        });
+        expect(destRes.success).toBe(false);
+        expect(destRes.error).toMatch(/standby/i);
+
+        const inviteRes = await redeemAffiliateInviteAction({
+          token: 'token_1234567890123456',
+          fullName: 'Jane Doe',
+          email: 'jane@example.com',
+          trafficChannel: 'youtube',
+          preferredRail: 'VIETQR',
+          termsAccepted: true,
+        });
+        expect(inviteRes.success).toBe(false);
+        expect(inviteRes.error).toMatch(/standby/i);
+      } finally {
+        if (previous === undefined) delete process.env.FEATURE_PAYOS;
+        else process.env.FEATURE_PAYOS = previous;
+      }
     });
   });
 });

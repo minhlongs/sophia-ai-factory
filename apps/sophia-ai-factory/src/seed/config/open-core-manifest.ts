@@ -16,6 +16,7 @@ import type {
   SophiaModuleFeatureId,
   OpenCoreFeatureSpec,
 } from './open-core-manifest-types';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 export type {
   SophiaEdition,
@@ -24,7 +25,7 @@ export type {
   OpenCoreFeatureSpec,
 };
 
-const PRICING_URL = 'https://sophia-ai-factory.agencyos-openclaw.workers.dev/pricing';
+const PRICING_URL = `${getDefaultPublicOrigin()}/pricing`;
 const APACHE = 'Apache-2.0' as const;
 const COMMERCIAL = 'LicenseRef-Sophia-Commercial-FSL-1.1' as const;
 

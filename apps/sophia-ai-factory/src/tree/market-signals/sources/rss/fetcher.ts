@@ -3,6 +3,7 @@ import type { MarketSignal } from '@/seed/types/creative-domain';
 import type { RssSourceConfig, SourceResult } from './types';
 import { GOOGLE_TRENDS_RSS, REGION_CODES } from './types';
 import { parseRssXml, normalizeRssItemToSignal } from './parser';
+import { getDefaultPublicOrigin } from '@/seed/domain';
 
 /**
  * Fetch Google Trends RSS and normalize to MarketSignal(type='search').
@@ -17,7 +18,7 @@ export async function fetchGoogleTrendsSignals(config: RssSourceConfig): Promise
     const response = await fetch(rssUrl, {
       headers: {
         Accept: 'application/rss+xml, application/xml, text/xml',
-        'User-Agent': 'Sophia-AI-Factory/1.0 (+https://sophia-ai-factory.agencyos-openclaw.workers.dev)',
+        'User-Agent': `Sophia-AI-Factory/1.0 (+${getDefaultPublicOrigin()})`,
       },
     });
 

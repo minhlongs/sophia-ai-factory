@@ -4,6 +4,7 @@
  * Formula: LTV_affiliate = ARPU_monthly * CommissionRate * min(CommissionMonths, 1 / MonthlyChurnRate)
  */
 
+import { calculateSaasRecurringLtv } from '@/seed/finance/saas-payback-math';
 import type { Affiliate } from '../types';
 
 export interface SaasMrrLtvInput {
@@ -17,27 +18,24 @@ export interface SaasMrrLtvResult {
   expectedActiveMonths: number;
   monthlyCommissionUsd: number;
   affiliateLtvUsd: number;
+  payback90dCommissionUsd: number;
   normalizedLtvScore: number; // 0..1 normalized against $600 target SaaS LTV
 }
 
 const TARGET_SAAS_LTV_USD = 600;
 
 export function calculateSaasAffiliateMrrLtv(input: SaasMrrLtvInput): SaasMrrLtvResult {
-  const safeChurn = Math.max(0.01, Math.min(input.monthlyChurnRate, 1));
-  const retentionCeilingMonths = 1 / safeChurn;
-  const expectedActiveMonths = Math.min(
-    Math.max(1, input.commissionDurationMonths),
-    retentionCeilingMonths,
+  const ltv = calculateSaasRecurringLtv(input);
+  const normalizedLtvScore = Math.min(
+    1,
+    Math.round((ltv.affiliateLtvUsd / TARGET_SAAS_LTV_USD) * 1000) / 1000,
   );
 
-  const monthlyCommissionUsd = input.monthlyArpuUsd * (Math.max(0, input.commissionRatePct) / 100);
-  const affiliateLtvUsd = Math.round(monthlyCommissionUsd * expectedActiveMonths * 100) / 100;
-  const normalizedLtvScore = Math.min(1, Math.round((affiliateLtvUsd / TARGET_SAAS_LTV_USD) * 1000) / 1000);
-
   return {
-    expectedActiveMonths: Math.round(expectedActiveMonths * 10) / 10,
-    monthlyCommissionUsd: Math.round(monthlyCommissionUsd * 100) / 100,
-    affiliateLtvUsd,
+    expectedActiveMonths: ltv.expectedActiveMonths,
+    monthlyCommissionUsd: ltv.monthlyCommissionUsd,
+    affiliateLtvUsd: ltv.affiliateLtvUsd,
+    payback90dCommissionUsd: ltv.payback90dCommissionUsd,
     normalizedLtvScore,
   };
 }

@@ -165,7 +165,7 @@ function buildM11ViContent(prefix: string): M11Content {
         id: 'payment-stack',
         question: 'Hệ thống thanh toán hiện hỗ trợ những cổng nào?',
         answer:
-          'NOWPayments là cổng thanh toán quốc tế chính qua IPN webhook kích hoạt gói tự động, kết hợp PayOS cho thị trường nội địa Việt Nam.',
+          'NOWPayments (USDT) là cổng thanh toán duy nhất đang hoạt động với IPN webhook kích hoạt gói tự động toàn cầu.',
       },
       {
         id: 'compliance',
@@ -297,7 +297,7 @@ function buildM11EnContent(prefix: string): M11Content {
         id: 'payment-stack',
         question: 'Which payment rails are integrated in production?',
         answer:
-          'NOWPayments serves as the primary international billing rail with automated IPN webhook tier activation, complemented by PayOS for domestic Vietnam settlement.',
+          'NOWPayments (USDT) is the sole active global billing rail with automated IPN webhook tier activation.',
       },
       {
         id: 'compliance',

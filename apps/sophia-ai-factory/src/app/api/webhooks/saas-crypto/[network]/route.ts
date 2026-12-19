@@ -48,6 +48,10 @@ interface RouteParams {
 const SUPPORTED_NETWORKS: Record<string, { network: SaasCryptoNetwork; sigHeaders: string[] }> = {
   partnerstack: { network: 'partnerstack', sigHeaders: ['x-partnerstack-signature'] },
   rewardful: { network: 'rewardful', sigHeaders: ['x-rewardful-signature', 'x-signature'] },
+  dub: { network: 'dub', sigHeaders: ['dub-signature', 'x-dub-signature', 'x-signature'] },
+  'dub-partners': { network: 'dub', sigHeaders: ['dub-signature', 'x-dub-signature', 'x-signature'] },
+  firstpromoter: { network: 'firstpromoter', sigHeaders: ['x-firstpromoter-signature', 'x-signature'] },
+  tolt: { network: 'tolt', sigHeaders: ['x-tolt-signature', 'x-signature'] },
   binance: { network: 'binance', sigHeaders: ['x-signature', 'authorization'] },
   bybit: { network: 'bybit', sigHeaders: ['x-signature', 'authorization'] },
 };
@@ -69,6 +73,35 @@ function mapOutcomeStatus(error: string | undefined): number {
     default:
       return 422;
   }
+}
+
+function extractAttributionHints(payload: Record<string, unknown>): {
+  subCandidates: string[];
+  explicitTenantId: string | undefined;
+} {
+  const nestedData =
+    payload['data'] && typeof payload['data'] === 'object' && !Array.isArray(payload['data'])
+      ? (payload['data'] as Record<string, unknown>)
+      : {};
+  const subCandidates = [
+    payload['sub_id'],
+    nestedData['sub_id'],
+    payload['click_id'],
+    nestedData['click_id'],
+    payload['link_id'],
+    nestedData['link_id'],
+    payload['click_ref'],
+    payload['partner_key'],
+    payload['partner_id'],
+    nestedData['partner_id'],
+    payload['ref_id'],
+    nestedData['ref_id'],
+    payload['referralId'],
+  ].filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
+
+  const rawTenant = payload['tenant_id'] ?? nestedData['tenant_id'];
+  const explicitTenantId = typeof rawTenant === 'string' ? rawTenant : undefined;
+  return { subCandidates, explicitTenantId };
 }
 
 export async function POST(
@@ -103,15 +136,7 @@ export async function POST(
     return NextResponse.json({ ok: false, error: 'db_unavailable' }, { status: 503 });
   }
 
-  const subCandidates = [
-    payload['sub_id'],
-    payload['link_id'],
-    payload['click_ref'],
-    payload['partner_key'],
-    payload['referralId'],
-  ].filter((v): v is string => typeof v === 'string' && v.length > 0);
-  const explicitTenantId =
-    typeof payload['tenant_id'] === 'string' ? (payload['tenant_id'] as string) : undefined;
+  const { subCandidates, explicitTenantId } = extractAttributionHints(payload);
 
   const resolution = await resolveLegacyTenantSecret({
     db,
@@ -163,13 +188,15 @@ export async function POST(
       await inngest.send({
         name: 'conversion.created',
         data: {
-          conversionEventId: outcome.eventId,
+          conversionEventId: outcome.ledgerRowId ?? outcome.eventId,
           tenantId: resolution.tenantId,
+          sourceTable: 'workspace_external_commissions',
         },
       });
     } catch (emitErr: unknown) {
       logger.warn('[saas-crypto-webhook] Inngest conversion.created emit failed (non-fatal)', {
         eventId: outcome.eventId,
+        ledgerRowId: outcome.ledgerRowId,
         error: emitErr instanceof Error ? emitErr.message : String(emitErr),
       });
     }

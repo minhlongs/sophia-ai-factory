@@ -129,7 +129,7 @@ describe('sendWelcomeEmail (admin-wizard variant — returns result)', () => {
   })
 })
 
-describe('sendAutoHandoverWelcomeEmail (auto-payment variant — void, no return)', () => {
+describe('sendAutoHandoverWelcomeEmail (auto-payment variant — returns result)', () => {
   const baseInput = {
     toEmail: 'auto@example.com',
     ownerFullName: 'Auto User',
@@ -138,9 +138,13 @@ describe('sendAutoHandoverWelcomeEmail (auto-payment variant — void, no return
     locale: 'en',
   }
 
-  it('skips send + logs when Cloudflare Email Service not configured', async () => {
+  it('skips send + returns failure when Cloudflare Email Service not configured', async () => {
     mockIsConfigured.mockResolvedValueOnce(false)
-    await sendAutoHandoverWelcomeEmail(baseInput)
+    const result = await sendAutoHandoverWelcomeEmail(baseInput)
+    expect(result).toEqual({
+      success: false,
+      error: 'Cloudflare Email Service not configured',
+    })
     expect(mockSendCloudflareEmail).not.toHaveBeenCalled()
     expect(logger.info).toHaveBeenCalledWith(
       expect.stringContaining('Auto welcome — Cloudflare Email Service not configured'),
@@ -148,8 +152,9 @@ describe('sendAutoHandoverWelcomeEmail (auto-payment variant — void, no return
     )
   })
 
-  it('renders welcome-magic-link without agencyName (auto framing)', async () => {
-    await sendAutoHandoverWelcomeEmail(baseInput)
+  it('renders welcome-magic-link without agencyName (auto framing) and returns success + emailId', async () => {
+    const result = await sendAutoHandoverWelcomeEmail(baseInput)
+    expect(result).toEqual({ success: true, emailId: 'cf-email-1' })
     expect(mockRenderEmail).toHaveBeenCalledWith('welcome-magic-link', {
       ownerFullName: 'Auto User',
       tier: 'BASIC',
@@ -158,9 +163,26 @@ describe('sendAutoHandoverWelcomeEmail (auto-payment variant — void, no return
     })
   })
 
-  it('swallows send errors (warn-level, no throw)', async () => {
+  it('returns failure when Cloudflare Email Service returns success: false', async () => {
+    mockSendCloudflareEmail.mockResolvedValueOnce({
+      success: false,
+      error: 'mailbox unavailable',
+      provider: 'cloudflare-email',
+    })
+    const result = await sendAutoHandoverWelcomeEmail(baseInput)
+    expect(result).toEqual({ success: false, error: 'mailbox unavailable' })
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('Auto welcome send failed'),
+      expect.objectContaining({ to: 'auto@example.com', error: 'mailbox unavailable' }),
+    )
+  })
+
+  it('catches send errors and returns failure (warn-level, no throw)', async () => {
     mockSendCloudflareEmail.mockRejectedValueOnce(new Error('timeout'))
-    await expect(sendAutoHandoverWelcomeEmail(baseInput)).resolves.toBeUndefined()
+    await expect(sendAutoHandoverWelcomeEmail(baseInput)).resolves.toEqual({
+      success: false,
+      error: 'timeout',
+    })
     expect(logger.warn).toHaveBeenCalledWith(
       expect.stringContaining('Auto welcome send failed'),
       expect.objectContaining({ to: 'auto@example.com', error: 'timeout' }),
