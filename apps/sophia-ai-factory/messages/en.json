@@ -196,7 +196,7 @@
       "bullet_platform_title": "Pure-Data Privacy — We never hoard your MP4s",
       "bullet_platform_body": "Sophia stores only pure text/JSON data (~3 KB/run in D1) and retains 0 bytes of your MP4 videos. Media streams Cloud-to-Cloud via your FAL_KEY (7-day CDN) or straight into your own free 10 GB Cloudflare R2 bucket.",
       "bullet_refund_title": "Refund windows by plan",
-      "bullet_refund_body": "Standard subscriptions retain their legacy 30-day policy; MASTER retains 14 days. Pilot only: request 100% of the amount Sophia actually received within 7 days regardless of MCU usage, or within 14 days for a Sophia-verified Option A campaign/script delivery failure. BYOK provider charges are separate and excluded. Statutory rights and higher/grandfathered benefits are preserved."
+      "bullet_refund_body": "Standard subscriptions retain their legacy 30-day policy; MASTER retains 14 days. BYOK provider charges are separate and excluded. Statutory rights and higher/grandfathered benefits are preserved."
     },
     "apiKeys": {
       "title": "AI Service Configuration",
@@ -903,7 +903,7 @@
         },
         "refund": {
           "question": "Is there a refund policy?",
-          "answer": "Standard subscriptions retain their legacy 30-day policy; MASTER retains 14 days. Pilot only: request 100% of the amount Sophia actually received within 7 days regardless of MCU usage, or within 14 days for a Sophia-verified Option A campaign/script delivery failure. BYOK provider charges are separate and excluded. Statutory rights and higher/grandfathered benefits are preserved."
+          "answer": "Standard subscriptions retain their legacy 30-day policy; MASTER retains 14 days. BYOK provider charges are separate and excluded. Statutory rights and higher/grandfathered benefits are preserved."
         },
         "vnd_payment": {
           "question": "Can I pay in VND?",
@@ -3032,7 +3032,7 @@
     "faq_2_q": "Can I change my plan anytime?",
     "faq_2_a": "Yes. You can upgrade your plan at any time. Downgrades take effect at the end of your current billing period.",
     "faq_3_q": "Is there a free trial?",
-    "faq_3_a": "Standard subscriptions retain their legacy 30-day policy; MASTER retains 14 days. Pilot only: request 100% of the amount Sophia actually received within 7 days regardless of MCU usage, or within 14 days for a Sophia-verified Option A campaign/script delivery failure. BYOK provider charges are separate and excluded. Statutory rights and higher/grandfathered benefits are preserved.",
+    "faq_3_a": "Standard subscriptions retain their legacy 30-day policy; MASTER retains 14 days. BYOK provider charges are separate and excluded. Statutory rights and higher/grandfathered benefits are preserved.",
     "faq_4_q": "What payment methods do you accept?",
     "faq_4_a": "We exclusively accept USDT via NOWPayments (TRC20, Polygon, Arbitrum) with automated instant activation.",
     "faq_5_q": "What happens when I run out of MCU?",
@@ -6691,7 +6691,7 @@
     },
     "pricing": {
       "title": "Simple, Transparent Pricing",
-      "subtitle": "Standard subscriptions retain their legacy 30-day policy; MASTER retains 14 days. Pilot only: request 100% of the amount Sophia actually received within 7 days regardless of MCU usage, or within 14 days for a Sophia-verified Option A campaign/script delivery failure. BYOK provider charges are separate and excluded. Statutory rights and higher/grandfathered benefits are preserved.",
+      "subtitle": "Standard subscriptions retain their legacy 30-day policy; MASTER retains 14 days. BYOK provider charges are separate and excluded. Statutory rights and higher/grandfathered benefits are preserved.",
       "monthly": "Monthly",
       "annual": "Annual",
       "savePercent": "(Save 20%)",

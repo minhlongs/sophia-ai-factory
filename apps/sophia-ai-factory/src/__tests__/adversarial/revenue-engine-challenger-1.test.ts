@@ -973,10 +973,12 @@ describe('Challenger 1 Empirical Stress Test Suite (R1 & R2)', () => {
       expect(lead?.qualification_score).toBe(20 + 30 + 40); // 90
 
       // 4. Checkout Trigger
+      process.env.FEATURE_PAYOS = 'true';
       await handleCheckoutTrigger(chatId, 'payos', 'BASIC', 'SOLO100');
       lead = await getLeadByChatId(chatId);
       expect(lead?.status).toBe('checkout_initiated');
       expect(lead?.payment_method_selected).toBe('payos');
+      process.env.FEATURE_PAYOS = 'false';
 
       // 5. Checkout Callback (NOWPayments alternative)
       await handleQualificationCallback(chatId, 'checkout_pay:nowpayments:BASIC:SOLO100');

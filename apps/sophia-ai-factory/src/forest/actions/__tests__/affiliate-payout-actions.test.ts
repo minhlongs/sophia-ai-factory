@@ -5,7 +5,7 @@
  * and invite redemption logic.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   requestDualRailPayoutAction,
   updatePartnerPayoutDestinationAction,
@@ -31,6 +31,11 @@ describe('Affiliate Payout Server Actions', () => {
   const mockUser = { id: 'user_affiliate_123', email: 'partner@agencyos.network' };
 
   const ORIGINAL_FEATURE_PAYOS = process.env.FEATURE_PAYOS;
+
+  afterEach(() => {
+    if (ORIGINAL_FEATURE_PAYOS === undefined) delete process.env.FEATURE_PAYOS;
+    else process.env.FEATURE_PAYOS = ORIGINAL_FEATURE_PAYOS;
+  });
 
 beforeEach(() => {
     process.env.FEATURE_PAYOS = 'true';

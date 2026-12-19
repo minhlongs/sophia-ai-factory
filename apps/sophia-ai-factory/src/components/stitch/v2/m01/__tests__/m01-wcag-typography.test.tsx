@@ -50,6 +50,30 @@ describe('M01 Golden Variants — WCAG 2.2 AA, Vietnamese Typography & Landmarks
     });
   }
 
+  for (const { name, Component } of M01_VARIANTS) {
+    it(`${name} renders the pilot section only when vnRailsEnabled is true`, () => {
+      const standby = render(
+        <Component
+          content={buildM01Content('vi')}
+          onSwitchLocale={vi.fn()}
+          onToggleTheme={vi.fn()}
+        />,
+      );
+      expect(standby.container.querySelector('#pilot')).toBeNull();
+      standby.unmount();
+
+      const enabled = render(
+        <Component
+          content={buildM01Content('vi', true)}
+          onSwitchLocale={vi.fn()}
+          onToggleTheme={vi.fn()}
+        />,
+      );
+      expect(enabled.container.querySelector('#pilot')).not.toBeNull();
+      enabled.unmount();
+    });
+  }
+
   it('M01GoldenDeskDark maintains sequential heading hierarchy without skipped levels', () => {
     const { container, unmount } = render(
       <M01GoldenDeskDark

@@ -196,7 +196,7 @@
       "bullet_platform_title": "Bảo Mật Pure-Data — Không giữ hộ MP4 của bạn",
       "bullet_platform_body": "Sophia chỉ lưu dữ liệu văn bản/JSON thuần (~3 KB/chiến dịch trong D1) và giữ 0 byte video MP4. Video chạy Cloud-to-Cloud qua FAL_KEY (CDN 7 ngày) hoặc lưu thẳng vào bucket Cloudflare R2 10 GB miễn phí của riêng bạn.",
       "bullet_refund_title": "Thời hạn hoàn tiền theo gói",
-      "bullet_refund_body": "Gói đăng ký tiêu chuẩn giữ chính sách 30 ngày hiện có; MASTER giữ 14 ngày. Riêng Pilot: yêu cầu hoàn 100% số tiền Sophia thực nhận trong 7 ngày bất kể mức sử dụng MCU, hoặc trong 14 ngày nếu Sophia xác minh lỗi cung cấp campaign/script Option A. Phí BYOK tính riêng và không được Sophia hoàn. Giữ nguyên quyền luật định và quyền lợi cao hơn/quyền lợi cũ."
+      "bullet_refund_body": "Gói đăng ký tiêu chuẩn giữ chính sách 30 ngày hiện có; MASTER giữ 14 ngày. Phí BYOK tính riêng và không được Sophia hoàn. Giữ nguyên quyền luật định và quyền lợi cao hơn/quyền lợi cũ."
     },
     "apiKeys": {
       "title": "Cấu Hình Dịch Vụ AI",
@@ -903,7 +903,7 @@
         },
         "refund": {
           "question": "Có chính sách hoàn tiền không?",
-          "answer": "Gói đăng ký tiêu chuẩn giữ chính sách 30 ngày hiện có; MASTER giữ 14 ngày. Riêng Pilot: yêu cầu hoàn 100% số tiền Sophia thực nhận trong 7 ngày bất kể mức sử dụng MCU, hoặc trong 14 ngày nếu Sophia xác minh lỗi cung cấp campaign/script Option A. Phí BYOK tính riêng và không được Sophia hoàn. Giữ nguyên quyền luật định và quyền lợi cao hơn/quyền lợi cũ."
+          "answer": "Gói đăng ký tiêu chuẩn giữ chính sách 30 ngày hiện có; MASTER giữ 14 ngày. Phí BYOK tính riêng và không được Sophia hoàn. Giữ nguyên quyền luật định và quyền lợi cao hơn/quyền lợi cũ."
         },
         "vnd_payment": {
           "question": "Tôi có thể thanh toán bằng VND không?",
@@ -3032,7 +3032,7 @@
     "faq_2_q": "Tôi có thể thay đổi gói bất cứ lúc nào không?",
     "faq_2_a": "Có. Bạn có thể nâng cấp bất kỳ lúc nào. Hạ cấp có hiệu lực cuối kỳ thanh toán hiện tại.",
     "faq_3_q": "Có dùng thử miễn phí không?",
-    "faq_3_a": "Gói đăng ký tiêu chuẩn giữ chính sách 30 ngày hiện có; MASTER giữ 14 ngày. Riêng Pilot: yêu cầu hoàn 100% số tiền Sophia thực nhận trong 7 ngày bất kể mức sử dụng MCU, hoặc trong 14 ngày nếu Sophia xác minh lỗi cung cấp campaign/script Option A. Phí BYOK tính riêng và không được Sophia hoàn. Giữ nguyên quyền luật định và quyền lợi cao hơn/quyền lợi cũ.",
+    "faq_3_a": "Gói đăng ký tiêu chuẩn giữ chính sách 30 ngày hiện có; MASTER giữ 14 ngày. Phí BYOK tính riêng và không được Sophia hoàn. Giữ nguyên quyền luật định và quyền lợi cao hơn/quyền lợi cũ.",
     "faq_4_q": "Chấp nhận hình thức thanh toán nào?",
     "faq_4_a": "Chúng tôi chấp nhận thanh toán duy nhất qua NOWPayments (USDT — mạng TRC20, Polygon, Arbitrum) với kích hoạt tự động.",
     "faq_5_q": "Điều gì xảy ra khi hết MCU?",
@@ -6692,7 +6692,7 @@
     },
     "pricing": {
       "title": "Simple, Transparent Pricing",
-      "subtitle": "Gói đăng ký tiêu chuẩn giữ chính sách 30 ngày hiện có; MASTER giữ 14 ngày. Riêng Pilot: yêu cầu hoàn 100% số tiền Sophia thực nhận trong 7 ngày bất kể mức sử dụng MCU, hoặc trong 14 ngày nếu Sophia xác minh lỗi cung cấp campaign/script Option A. Phí BYOK tính riêng và không được Sophia hoàn. Giữ nguyên quyền luật định và quyền lợi cao hơn/quyền lợi cũ.",
+      "subtitle": "Gói đăng ký tiêu chuẩn giữ chính sách 30 ngày hiện có; MASTER giữ 14 ngày. Phí BYOK tính riêng và không được Sophia hoàn. Giữ nguyên quyền luật định và quyền lợi cao hơn/quyền lợi cũ.",
       "monthly": "Monthly",
       "annual": "Annual",
       "savePercent": "(Save 20%)",

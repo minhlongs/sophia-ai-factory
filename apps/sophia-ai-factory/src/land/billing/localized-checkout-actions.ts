@@ -17,6 +17,7 @@
 import { getD1 } from '@/seed/db/client';
 import type { D1Database } from '@cloudflare/workers-types';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
 import { success, failure, type Result } from '@/seed/types/result';
 import { logger } from '@/seed/utils/logger-utility';
 import { toError } from '@/seed/utils/to-error';
@@ -42,6 +43,13 @@ export async function createLocalizedPaymentIntentAction(
   input: LocalizedPaymentIntentInput,
 ): Promise<Result<LocalizedPaymentIntentResult, LocalizedCheckoutError>> {
   try {
+    if (input.rail === 'PAYOS_VIETQR' && !isVnPaymentRailsEnabled()) {
+      return failure({
+        code: 'RAIL_ON_STANDBY',
+        message: 'Vietnam payment rails are on standby. Please use NOWPayments USDT.',
+      });
+    }
+
     const user = await getCurrentUser();
     if (!user) {
       return failure({ code: 'UNAUTHORIZED', message: 'You must be signed in to initiate checkout' });

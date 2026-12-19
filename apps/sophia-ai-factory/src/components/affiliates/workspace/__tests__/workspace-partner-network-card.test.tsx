@@ -130,4 +130,39 @@ describe('WorkspacePartnerNetworkCard', () => {
       expect(screen.getByText(/1,190012345,NGUYEN VAN A/i)).toBeDefined();
     });
   });
+
+  it('exports a USDT-only batch and hides the VietQR CSV preview when VN rails are disabled', async () => {
+    mockedCreateBatch.mockResolvedValueOnce({
+      success: true,
+      batch: {
+        batchId: 'batch_usdt_1',
+        createdAt: new Date().toISOString(),
+        rail: 'USDT',
+        totalUsdtAmount: 150,
+        totalVndAmount: 0,
+        itemCount: 1,
+        status: 'QUEUED',
+        items: [],
+      },
+      vietQrCsv: 'SHOULD_NOT_RENDER,CSV',
+    });
+
+    render(
+      <WorkspacePartnerNetworkCard
+        initialPartners={[]}
+        cloudGateAllowed
+        locale="en"
+      />,
+    );
+
+    fireEvent.click(screen.getByText('Export USDT Payout Batch'));
+
+    await waitFor(() => {
+      expect(mockedCreateBatch).toHaveBeenCalledWith({
+        rail: 'USDT',
+        minPayoutCents: 5000,
+      });
+    });
+    expect(screen.queryByText(/SHOULD_NOT_RENDER/)).toBeNull();
+  });
 });

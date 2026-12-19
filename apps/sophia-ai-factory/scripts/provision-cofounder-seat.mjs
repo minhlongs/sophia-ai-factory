@@ -296,7 +296,7 @@ function queryD1Rows(dbName, targetFlag, sql) {
   return Array.isArray(parsed) ? parsed[0]?.results ?? [] : [];
 }
 
-function preflightProvision(opts, targetFlag, { requireUser = false } = {}) {
+export function preflightProvision(opts, targetFlag, { requireUser = false } = {}) {
   const userRows = queryD1Rows(
     opts.db,
     targetFlag,
@@ -309,21 +309,23 @@ function preflightProvision(opts, targetFlag, { requireUser = false } = {}) {
     throw error;
   }
 
+  const ownerRows = user
+    ? queryD1Rows(
+        opts.db,
+        targetFlag,
+        `SELECT o.id FROM organizations o JOIN org_members om ON om.org_id = o.id WHERE om.user_id = '${escapeSqlLiteral(user.id)}' AND om.role = 'owner' ORDER BY o.id ASC;`,
+      )
+    : [];
+  const ownerOrgIds = ownerRows.map((row) => String(row.id));
+
   let orgRows = [];
   if (opts.orgId) {
     orgRows = queryD1Rows(opts.db, targetFlag, buildOrgPreflightSql(opts.email, opts.orgId));
   } else if (user) {
-    orgRows = queryD1Rows(
-      opts.db,
-      targetFlag,
-      `SELECT o.id FROM organizations o JOIN org_members om ON om.org_id = o.id WHERE om.user_id = '${escapeSqlLiteral(user.id)}' AND om.role = 'owner' ORDER BY o.id ASC;`,
-    );
+    orgRows = ownerRows;
   }
 
   const explicitRow = opts.orgId ? orgRows.find((row) => row.id === opts.orgId) : undefined;
-  const ownerOrgIds = opts.orgId
-    ? explicitRow?.is_owner === 1 ? [opts.orgId] : []
-    : orgRows.map((row) => String(row.id));
   const existingOrgIds = opts.orgId ? (explicitRow ? [opts.orgId] : []) : [];
   const resolved = resolveProvisionOrg({
     mode: opts.mode,

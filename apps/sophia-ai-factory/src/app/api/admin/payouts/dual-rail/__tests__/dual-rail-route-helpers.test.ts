@@ -6,7 +6,7 @@
  * @module app/api/admin/payouts/dual-rail/__tests__/dual-rail-route-helpers.test
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { handleDualRailPostRequest } from '../dual-rail-route-helpers';
 
 describe('handleDualRailPostRequest — idempotencyKey plumbing', () => {
@@ -72,5 +72,68 @@ describe('handleDualRailPostRequest — idempotencyKey plumbing', () => {
 
     const json = (await res.json()) as { batch: { batchId: string } };
     expect(json.batch.batchId).toBe('BATCH_DUAL_idem-body-003');
+  });
+});
+
+function makeMockD1() {
+  return {
+    prepare: vi.fn().mockReturnValue({
+      bind: vi.fn().mockReturnThis(),
+      all: vi.fn().mockResolvedValue({ results: [] }),
+    }),
+  } as unknown as D1Database;
+}
+
+describe('handleDualRailPostRequest — VN rail standby guards', () => {
+  const originalFlag = process.env.FEATURE_PAYOS;
+
+  afterEach(() => {
+    if (originalFlag === undefined) delete process.env.FEATURE_PAYOS;
+    else process.env.FEATURE_PAYOS = originalFlag;
+  });
+
+  it('rejects VietQR CSV export with 403 while VN rails are on standby', async () => {
+    process.env.FEATURE_PAYOS = 'false';
+
+    const res = await handleDualRailPostRequest(makeMockD1(), { action: 'export_csv' });
+
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ error: expect.stringMatching(/standby/i) });
+  });
+
+  it('rejects explicit VIETQR rail with 403 while VN rails are on standby', async () => {
+    process.env.FEATURE_PAYOS = 'false';
+
+    const res = await handleDualRailPostRequest(makeMockD1(), { action: 'preview', rail: 'VIETQR' });
+
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ error: expect.stringMatching(/standby/i) });
+  });
+
+  it('coerces COMBINED to USDT when VN rails are on standby', async () => {
+    process.env.FEATURE_PAYOS = 'false';
+
+    const res = await handleDualRailPostRequest(makeMockD1(), { action: 'preview' });
+
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as { batch: { rail: string } };
+    expect(json.batch.rail).toBe('USDT');
+  });
+
+  it('allows USDT preview while VN rails are on standby', async () => {
+    process.env.FEATURE_PAYOS = 'false';
+
+    const res = await handleDualRailPostRequest(makeMockD1(), { action: 'preview', rail: 'USDT' });
+
+    expect(res.status).toBe(200);
+  });
+
+  it('allows VietQR CSV export when VN rails are enabled', async () => {
+    process.env.FEATURE_PAYOS = 'true';
+
+    const res = await handleDualRailPostRequest(makeMockD1(), { action: 'export_csv' });
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toContain('text/csv');
   });
 });

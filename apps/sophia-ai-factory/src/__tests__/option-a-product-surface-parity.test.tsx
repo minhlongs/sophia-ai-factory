@@ -63,6 +63,25 @@ describe.each(['en', 'vi'] as const)('Option A product disclosures (%s)', (local
     expect(screen.getByText(messages.landing.pricing.refund_master_desc, { exact: false })).toBeDefined();
   });
 
+  it('hides pilot disclosures by default when vnRailsEnabled is omitted', () => {
+    const copy = OPTION_A_PILOT_COPY[locale];
+    const landing = renderLocalized(<LandingHeroView />, locale);
+    expect(screen.queryByText(copy.scope)).toBeNull();
+    expect(screen.queryByText(copy.refund)).toBeNull();
+    landing.unmount();
+
+    const refund = renderLocalized(<RefundPolicyBanner />, locale);
+    expect(screen.queryByText(copy.scope)).toBeNull();
+    refund.unmount();
+
+    renderLocalized(
+      <ReviewStep config={config} providerConfig={providerConfig} onConfirm={vi.fn()} onBack={vi.fn()} />,
+      locale,
+    );
+    expect(screen.queryByText(copy.scope)).toBeNull();
+    expect(screen.queryByText(copy.refund)).toBeNull();
+  });
+
   it('shows disclosures before confirming a configured setup and preserves navigation callbacks', () => {
     const onConfirm = vi.fn();
     const onBack = vi.fn();

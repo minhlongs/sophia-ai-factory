@@ -100,4 +100,10 @@ describe('offline pilot checkout adversarial cases', () => {
     expect(response.status).toBe(403);
     expect(await db.prepare('SELECT COUNT(*) n FROM pending_orders').first('n')).toBe(0);
   });
+  it('rejects invalid pilot product tiers before writes', async () => {
+    const response = await invoke({ tier: 'PREMIUM' });
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: 'Invalid pilot product' });
+    expect(await db.prepare('SELECT COUNT(*) n FROM pending_orders').first('n')).toBe(0);
+  });
 });

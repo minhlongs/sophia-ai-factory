@@ -5,6 +5,7 @@
  * @module tree/telegram/telegram-lead-keyboards
  */
 
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
 import type { InlineKeyboardMarkup } from './telegram-client';
 
 /**
@@ -48,14 +49,18 @@ export function buildDemoActionKeyboard(videoUrl?: string): InlineKeyboardMarkup
     ? [{ text: '🎬 Watch Sample Video Demo', url: videoUrl }]
     : [{ text: '🎬 Watch Sample Video Demo', callback_data: 'lead_action:watch_demo' }];
 
+  const paymentRow = isVnPaymentRailsEnabled()
+    ? [
+        { text: '💳 Pay with VietQR', callback_data: 'checkout_pay:payos:BASIC:SOLO100' },
+        { text: '🪙 Pay with USDT', callback_data: 'checkout_pay:nowpayments:BASIC:SOLO100' },
+      ]
+    : [{ text: '🪙 Pay with USDT', callback_data: 'checkout_pay:nowpayments:BASIC:SOLO100' }];
+
   return {
     inline_keyboard: [
       firstRow,
       [{ text: '🚀 Get Starter ($99) - SOLO100', callback_data: 'lead_action:get_starter' }],
-      [
-        { text: '💳 Pay with VietQR', callback_data: 'checkout_pay:payos:BASIC:SOLO100' },
-        { text: '🪙 Pay with USDT', callback_data: 'checkout_pay:nowpayments:BASIC:SOLO100' },
-      ],
+      paymentRow,
       [{ text: '💬 Chat with Founder', callback_data: 'lead_action:chat_founder' }],
     ],
   };
@@ -84,10 +89,12 @@ export function buildCheckoutKeyboard(options?: {
 }): InlineKeyboardMarkup {
   const rows = [];
 
-  if (options?.payosUrl) {
-    rows.push([{ text: '💳 Pay with VietQR (PayOS) - 2.475.000đ', url: options.payosUrl }]);
-  } else {
-    rows.push([{ text: '💳 Pay with VietQR - 2.475.000đ', callback_data: 'checkout_pay:payos:BASIC:SOLO100' }]);
+  if (isVnPaymentRailsEnabled()) {
+    if (options?.payosUrl) {
+      rows.push([{ text: '💳 Pay with VietQR (PayOS) - 2.475.000đ', url: options.payosUrl }]);
+    } else {
+      rows.push([{ text: '💳 Pay with VietQR - 2.475.000đ', callback_data: 'checkout_pay:payos:BASIC:SOLO100' }]);
+    }
   }
 
   if (options?.nowpaymentsUrl) {

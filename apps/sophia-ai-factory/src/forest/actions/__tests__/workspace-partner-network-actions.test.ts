@@ -231,5 +231,25 @@ describe('workspace-partner-network-actions', () => {
     });
     expect(unlockedBatch.success).toBe(true);
     expect(unlockedBatch.batch?.itemCount).toBe(1);
+
+    // COMBINED is coerced to a plain USDT batch on the server
+    const combinedBatch = await createWorkspaceDualRailBatchAction({
+      rail: 'COMBINED',
+      minPayoutCents: 5000,
+    });
+    expect(combinedBatch.success).toBe(true);
+    expect(combinedBatch.batch?.rail).toBe('USDT');
+  });
+
+  it('rejects VIETQR and COMBINED batches while Vietnam rails are on standby', async () => {
+    process.env.FEATURE_PAYOS = 'false';
+
+    const vietQr = await createWorkspaceDualRailBatchAction({ rail: 'VIETQR', minPayoutCents: 5000 });
+    expect(vietQr.success).toBe(false);
+    expect(vietQr.error).toMatch(/standby/i);
+
+    const combined = await createWorkspaceDualRailBatchAction({ rail: 'COMBINED', minPayoutCents: 5000 });
+    expect(combined.success).toBe(false);
+    expect(combined.error).toMatch(/standby/i);
   });
 });
