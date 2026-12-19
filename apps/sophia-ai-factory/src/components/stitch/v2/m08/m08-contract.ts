@@ -310,7 +310,7 @@ function buildM08Faqs(locale: M08Locale, refundCopy: string): M08FaqItem[] {
       {
         question: 'Sophia hỗ trợ những cổng thanh toán nào?',
         answer:
-          'Các gói định kỳ hỗ trợ NOWPayments (USDT/Crypto toàn cầu) và PayOS (VietQR nội địa Việt Nam). Riêng gói Pilot 14 ngày (Option A) áp dụng chuyển khoản ngân hàng thủ công.',
+          'Các gói định kỳ hiện thanh toán trực tiếp qua NOWPayments (USDT/Crypto toàn cầu); PayOS (VietQR nội địa Việt Nam) hỗ trợ khi cổng VN được kích hoạt. Riêng gói Pilot 14 ngày (Option A) áp dụng chuyển khoản ngân hàng thủ công.',
       },
       {
         question: 'Chính sách hoàn tiền cho gói Pilot 14 ngày là gì?',
@@ -326,7 +326,7 @@ function buildM08Faqs(locale: M08Locale, refundCopy: string): M08FaqItem[] {
       {
         question: 'Which payment methods does Sophia support?',
         answer:
-          'Subscription tiers support NOWPayments (global USDT/crypto) and PayOS (Vietnam domestic VietQR). The 14-Day Paid Pilot (Option A) uses manual offline bank transfer.',
+          'Active subscription checkout runs on NOWPayments (global USDT/crypto), with PayOS (Vietnam domestic VietQR) available when the VN gateway is enabled. The 14-Day Paid Pilot (Option A) uses manual offline bank transfer.',
       },
       {
         question: 'What is the refund policy for the 14-Day Paid Pilot?',
@@ -400,10 +400,10 @@ export function buildM08Content(locale: M08Locale): M08Content {
       },
       {
         name: 'PayOS (VietQR)',
-        badge: t('Nội địa Việt Nam', 'Vietnam Domestic'),
+        badge: t('Khi kích hoạt cổng VN', 'When VN Rail Active'),
         detail: t(
-          'Hỗ trợ chuyển khoản VietQR nội địa cho doanh nghiệp và nhà sáng tạo tại Việt Nam.',
-          'Domestic VietQR bank transfer rail for businesses and creators operating in Vietnam.',
+          'Chuyển khoản VietQR nội địa Việt Nam (kích hoạt theo cổng VN). Thanh toán gói định kỳ hiện dùng NOWPayments USDT.',
+          'Vietnam domestic VietQR bank transfer rail (available when VN gateway is enabled). Active subscription checkout uses NOWPayments USDT.',
         ),
       },
       {

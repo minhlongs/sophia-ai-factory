@@ -55,6 +55,7 @@ describe('buildCSPHeader', () => {
         'font-src',
         'connect-src',
         'frame-src',
+        'media-src',
         'worker-src',
         'frame-ancestors',
         'base-uri',
@@ -79,6 +80,12 @@ describe('buildCSPHeader', () => {
     it('allows YouTube in frame-src', () => {
       const header = buildCSPHeader()
       expect(header).toContain('https://www.youtube.com')
+    })
+
+    it('allows HTTPS and blob sources in media-src for external Zero-COGS video playback', () => {
+      const header = buildCSPHeader()
+      expect(header).toContain("media-src 'self' https: blob:")
+      expect(cspConfig.mediaSrc).toEqual(["'self'", 'https:', 'blob:'])
     })
   })
 

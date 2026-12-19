@@ -28,10 +28,31 @@ describe('provision-cofounder-seat.mjs', () => {
     expect(plan.sql).toContain("UPDATE user SET role = 'admin', emailVerified = 1");
     expect(plan.sql).toContain('INSERT INTO user_profiles');
     expect(plan.sql).toContain('INSERT INTO organizations');
+    expect(plan.sql).toContain('AND NOT EXISTS (SELECT 1 FROM org_members om');
+    expect(plan.sql).toContain('COALESCE((SELECT om.org_id FROM org_members om');
     expect(plan.sql).toContain('INSERT INTO org_members');
     expect(plan.sql).toContain('INSERT INTO subscriptions');
     expect(plan.sql).toContain('INSERT INTO user_mcu_balance');
     expect(plan.sql).toContain('current_period_end = NULL');
+  });
+
+  it('upgrades an explicitly supplied existing org in isolated mode without creating a duplicate org', () => {
+    const parsed = parseProvisionArgs([
+      '--email',
+      'existing-owner@example.com',
+      '--mode',
+      'isolated',
+      '--org-id',
+      'existing-org-123',
+      '--tier',
+      'MASTER',
+    ]);
+    const plan = buildCoFounderParitySql(parsed);
+    expect(plan.orgId).toBe('existing-org-123');
+    expect(plan.orgMemberRole).toBe('owner');
+    expect(plan.sql).not.toContain('INSERT INTO organizations');
+    expect(plan.sql).toContain("UPDATE organizations SET plan = 'master'");
+    expect(plan.sql).toContain("WHERE id = 'existing-org-123'");
   });
 
   it('supports shared-mode workspace binding without creating a new organization', () => {
@@ -74,9 +95,11 @@ describe('provision-cofounder-seat.mjs', () => {
     ).toThrow(/INVALID_ORG_ID/);
   });
 
-  it('prints VN geo-bypass pass issuance and redeem instructions', () => {
+  it('prints VN geo-bypass pass issuance and redeem instructions with valid expiryDays payload', () => {
     const guide = buildGeoPassGuide('Co-Founder VN');
     expect(guide).toContain('/api/admin/geo-block/passes');
+    expect(guide).toContain('"expiryDays":365');
+    expect(guide).not.toContain('expiresInDays');
     expect(guide).toContain('/api/geo-bypass/redeem?token=...');
     expect(guide).toContain('sophia_geo_pass');
   });

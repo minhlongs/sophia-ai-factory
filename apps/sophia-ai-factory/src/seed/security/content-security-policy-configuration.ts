@@ -41,7 +41,7 @@ export const cspConfig = {
     ...crispConnectHosts,
   ],
   frameSrc: ["'self'", 'https://www.youtube.com'],
-  mediaSrc: ["'self'", 'blob:'],
+  mediaSrc: ["'self'", 'https:', 'blob:'],
   workerSrc: ["'self'", 'blob:'],
   reportUri: ['/api/csp-report'],
   frameAncestors: ["'none'"],

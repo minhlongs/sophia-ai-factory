@@ -113,6 +113,8 @@ export function validateProvisionOptions(rawOpts) {
     if (!opts.orgId || !SAFE_ID_RE.test(opts.orgId)) {
       throw new Error('INVALID_ORG_ID: --mode shared requires a valid --org-id');
     }
+  } else if (opts.orgId && !SAFE_ID_RE.test(opts.orgId)) {
+    throw new Error('INVALID_ORG_ID: --org-id contains unsupported characters');
   }
   if (opts.orgName && opts.orgName.length > 80) {
     throw new Error('INVALID_ORG_NAME: --org-name must be <= 80 characters');
@@ -125,7 +127,8 @@ export function buildCoFounderParitySql(rawOpts) {
   const hash16 = deterministicSeatHash(opts.email, 16);
   const hash12 = hash16.slice(0, 12);
   const localPart = opts.email.split('@')[0].replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 32) || 'member';
-  const targetOrgId = opts.mode === 'shared' ? opts.orgId : `cofounder-${hash16}`;
+  const explicitOrgId = Boolean(opts.orgId);
+  const targetOrgId = explicitOrgId ? opts.orgId : `cofounder-${hash16}`;
   const targetOrgSlug = `cofounder-${hash12}`;
   const targetOrgName = opts.orgName || `Co-Founder Studio (${localPart})`;
   const targetOrgMemberRole = opts.mode === 'shared' ? 'admin' : 'owner';
@@ -141,6 +144,10 @@ export function buildCoFounderParitySql(rawOpts) {
   const orgNameSql = escapeSqlLiteral(targetOrgName);
   const orgMemberRoleSql = escapeSqlLiteral(targetOrgMemberRole);
   const subIdSql = escapeSqlLiteral(targetSubId);
+  const resolvedOrgExpr =
+    opts.mode === 'isolated' && !explicitOrgId
+      ? `COALESCE((SELECT om.org_id FROM org_members om WHERE om.user_id = u.id AND om.role = 'owner' ORDER BY om.id ASC LIMIT 1), '${orgIdSql}')`
+      : `'${orgIdSql}'`;
 
   const statements = [
     `-- 1. Elevate Better Auth user record`,
@@ -154,27 +161,38 @@ export function buildCoFounderParitySql(rawOpts) {
   ];
 
   if (opts.mode === 'isolated') {
-    statements.push(
-      ``,
-      `-- 3a. Provision isolated workspace organization`,
-      `INSERT INTO organizations (id, name, slug, plan, updated_at)`,
-      `SELECT '${orgIdSql}', '${orgNameSql}', '${orgSlugSql}', '${tierLowerSql}', datetime('now')`,
-      `WHERE EXISTS (SELECT 1 FROM user WHERE lower(email) = '${emailSql}')`,
-      `ON CONFLICT(id) DO UPDATE SET plan = excluded.plan, updated_at = datetime('now');`,
-    );
+    if (explicitOrgId) {
+      statements.push(
+        ``,
+        `-- 3a. Upgrade explicitly targeted existing organization`,
+        `UPDATE organizations SET plan = '${tierLowerSql}', updated_at = datetime('now') WHERE id = '${orgIdSql}';`,
+      );
+    } else {
+      statements.push(
+        ``,
+        `-- 3a. Upgrade existing owner organization if present; otherwise provision isolated workspace`,
+        `UPDATE organizations SET plan = '${tierLowerSql}', updated_at = datetime('now')`,
+        `WHERE id IN (SELECT om.org_id FROM org_members om JOIN user u ON u.id = om.user_id WHERE lower(u.email) = '${emailSql}' AND om.role = 'owner');`,
+        `INSERT INTO organizations (id, name, slug, plan, updated_at)`,
+        `SELECT '${orgIdSql}', '${orgNameSql}', '${orgSlugSql}', '${tierLowerSql}', datetime('now')`,
+        `WHERE EXISTS (SELECT 1 FROM user WHERE lower(email) = '${emailSql}')`,
+        `  AND NOT EXISTS (SELECT 1 FROM org_members om JOIN user u ON u.id = om.user_id WHERE lower(u.email) = '${emailSql}' AND om.role = 'owner')`,
+        `ON CONFLICT(id) DO UPDATE SET plan = excluded.plan, updated_at = datetime('now');`,
+      );
+    }
   }
 
   statements.push(
     ``,
     `-- 3b. Bind workspace membership (${targetOrgMemberRole})`,
     `INSERT INTO org_members (id, org_id, user_id, role)`,
-    `SELECT lower(hex(randomblob(16))), '${orgIdSql}', u.id, '${orgMemberRoleSql}'`,
+    `SELECT lower(hex(randomblob(16))), ${resolvedOrgExpr}, u.id, '${orgMemberRoleSql}'`,
     `FROM user u WHERE lower(u.email) = '${emailSql}'`,
     `ON CONFLICT(org_id, user_id) DO UPDATE SET role = excluded.role;`,
     ``,
     `-- 4. Upsert active subscription with non-expiring parity (required by getUserTier)`,
     `INSERT INTO subscriptions (id, org_id, user_id, plan, tier, status, current_period_start, current_period_end, created_at, updated_at)`,
-    `SELECT '${subIdSql}', '${orgIdSql}', u.id, '${tierLowerSql}', '${tierSql}', 'active', datetime('now'), NULL, datetime('now'), datetime('now')`,
+    `SELECT '${subIdSql}', ${resolvedOrgExpr}, u.id, '${tierLowerSql}', '${tierSql}', 'active', datetime('now'), NULL, datetime('now'), datetime('now')`,
     `FROM user u WHERE lower(u.email) = '${emailSql}'`,
     `ON CONFLICT(id) DO UPDATE SET org_id = excluded.org_id, plan = excluded.plan, tier = excluded.tier, status = 'active', current_period_end = NULL, created_at = datetime('now'), updated_at = datetime('now');`,
     ``,
@@ -201,7 +219,7 @@ export function buildGeoPassGuide(label) {
     '  2. API (from an authenticated admin session cookie):',
     `     curl -s -X POST https://aff.mekongmind.com/api/admin/geo-block/passes \\`,
     `       -H "Content-Type: application/json" -H "Cookie: <ADMIN_SESSION_COOKIE>" \\`,
-    `       -d '{"label":"${safeLabel}","expiresInDays":365}'`,
+    `       -d '{"label":"${safeLabel}","expiryDays":365}'`,
     '  3. Send the returned redeemUrl (/api/geo-bypass/redeem?token=...) to the user.',
     '     Opening it once sets the HttpOnly sophia_geo_pass cookie on that browser/device.',
   ].join('\n');
@@ -212,8 +230,8 @@ function printUsage() {
 
 Options:
   --email <email>          Required Better Auth user email
-  --mode isolated|shared   Workspace mode (default: isolated)
-  --org-id <id>            Existing org ID (required when --mode shared)
+  --mode isolated|shared   Workspace mode (default: isolated; reuses existing owner org when present)
+  --org-id <id>            Existing org ID (required when --mode shared; optional override in isolated mode)
   --org-name <name>        Custom workspace name (isolated mode)
   --tier MASTER|ENTERPRISE|PREMIUM|BASIC (default: MASTER)
   --role admin|user        Platform role (default: admin)
