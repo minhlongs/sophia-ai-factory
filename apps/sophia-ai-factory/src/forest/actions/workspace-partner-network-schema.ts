@@ -21,7 +21,7 @@ export const recruitWorkspacePartnerSchema = z
       .max(32, 'Partner code must be at most 32 characters')
       .regex(/^[A-Za-z0-9_-]+$/, 'Partner code may only contain letters, numbers, _ or -'),
     commissionRatePct: z.number().min(1).max(80).default(20),
-    payoutRail: workspacePayoutRailSchema.default('VIETQR'),
+    payoutRail: workspacePayoutRailSchema.default('USDT'),
     bankBin: z.string().trim().optional(),
     bankAccountNumber: z.string().trim().optional(),
     bankAccountName: z.string().trim().optional(),
@@ -76,7 +76,7 @@ export const reviewWorkspacePartnerStatusSchema = z.object({
 export type ReviewWorkspacePartnerStatusInput = z.infer<typeof reviewWorkspacePartnerStatusSchema>;
 
 export const createWorkspaceDualRailBatchSchema = z.object({
-  rail: z.enum(['COMBINED', 'VIETQR', 'USDT']).default('COMBINED'),
+  rail: z.enum(['COMBINED', 'VIETQR', 'USDT']).default('USDT'),
   minPayoutCents: z.number().int().min(100).default(5000),
 });
 

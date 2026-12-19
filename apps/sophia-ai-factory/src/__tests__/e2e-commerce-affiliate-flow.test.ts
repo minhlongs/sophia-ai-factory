@@ -98,18 +98,24 @@ describe('E2E Commerce, Attribution & Affiliate Settlement Flow', () => {
       })
     );
 
-    // 3. Partner Requests Payout via VietQR (Domestic Vietnam NAPAS 247)
-    const payoutResult = await requestDualRailPayoutAction({
-      partnerId,
-      rail: 'VIETQR',
-      amountCents: 5000, // $50.00
-      bankBin: '970422',
-      bankAccountNumber: '0987654321',
-      bankAccountName: 'NGUYEN VAN A',
-    });
+    // 3. Partner Requests Payout via VietQR (Domestic Vietnam NAPAS 247) when VN rails are unlocked
+    const prevFlag = process.env.FEATURE_PAYOS;
+    process.env.FEATURE_PAYOS = 'true';
+    try {
+      const payoutResult = await requestDualRailPayoutAction({
+        partnerId,
+        rail: 'VIETQR',
+        amountCents: 5000, // $50.00
+        bankBin: '970422',
+        bankAccountNumber: '0987654321',
+        bankAccountName: 'NGUYEN VAN A',
+      });
 
-    expect(payoutResult.success).toBe(true);
-    expect(payoutResult.payoutId).toMatch(/^payout_/);
+      expect(payoutResult.success).toBe(true);
+      expect(payoutResult.payoutId).toMatch(/^payout_/);
+    } finally {
+      process.env.FEATURE_PAYOS = prevFlag ?? 'false';
+    }
 
     // 4. Partner Requests Alternate Settlement via USDT (TRC20)
     mockDb.first

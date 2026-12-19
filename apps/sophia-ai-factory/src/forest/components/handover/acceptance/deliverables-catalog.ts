@@ -39,3 +39,9 @@ export const DELIVERABLES_CATALOG: DeliverableItem[] = [
   { id: 'dr', titleKey: 'drAutomation', category: 'infra', icon: Layers },
   { id: 'branding', titleKey: 'whiteLabel', category: 'governance', icon: Sparkles },
 ];
+
+export function getDeliverablesCatalog(vnRailsEnabled = false): DeliverableItem[] {
+  return vnRailsEnabled
+    ? DELIVERABLES_CATALOG
+    : DELIVERABLES_CATALOG.filter((item) => item.id !== 'payos');
+}

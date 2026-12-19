@@ -332,6 +332,7 @@ export function M01GoldenDeskDark({
           </section>
 
           {/* SECTION 5: PILOT NOTICE */}
+          {content.pilotEnabled && (
           <section className="w-full max-w-7xl mx-auto px-6 lg:px-12 py-16" id="pilot">
             <div className="bg-surface-container-high rounded-card p-8 sm:p-12 shadow-2xl relative overflow-hidden">
               <h3 className="font-headline font-bold text-2xl sm:text-3xl text-on-surface tracking-tight mb-4">
@@ -349,6 +350,7 @@ export function M01GoldenDeskDark({
               </div>
             </div>
           </section>
+          )}
 
           {/* SECTION 6: INTERACTIVE FAQ */}
           <section className="w-full max-w-4xl mx-auto px-6 lg:px-12 py-20" id="faq">

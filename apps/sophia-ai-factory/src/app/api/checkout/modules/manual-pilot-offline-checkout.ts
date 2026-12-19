@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { OPTION_A_PILOT_CONTRACT } from '@/seed/config/tiers/option-a-pilot-contract';
 import { resolvePilotBankConfig, buildManualTransferReference } from '@/seed/config/pilot-bank-config';
 import { getD1Safe } from '@/seed/db/client';
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
 import { validatePilotAgreementInput, type PilotAgreementInput } from './manual-pilot-agreement-acceptance';
 import type { MethodDispatcherInput } from './payment-dispatcher';
 
@@ -11,11 +12,24 @@ export interface ManualPilotCheckoutInput extends Omit<MethodDispatcherInput, 'p
   orgId?: string;
 }
 
-export async function dispatchManualPilotOfflineCheckout(input: ManualPilotCheckoutInput): Promise<NextResponse> {
-  if (input.tier !== 'BASIC' || input.period !== 'pilot_14d') return NextResponse.json({ error: 'Invalid pilot product' }, { status: 400 });
-  try { validatePilotAgreementInput(input.agreement); } catch (error) {
+function validatePilotCheckoutInput(input: ManualPilotCheckoutInput): NextResponse | null {
+  if (!isVnPaymentRailsEnabled()) {
+    return NextResponse.json({ code: 'PILOT_STANDBY', error: 'Vietnam domestic payment rails are on standby. Please use NOWPayments (USDT).' }, { status: 503 });
+  }
+  if (input.tier !== 'BASIC' || input.period !== 'pilot_14d') {
+    return NextResponse.json({ error: 'Invalid pilot product' }, { status: 400 });
+  }
+  try {
+    validatePilotAgreementInput(input.agreement);
+  } catch (error) {
     return NextResponse.json({ code: 'PILOT_AGREEMENT_REQUIRED', error: error instanceof Error ? error.message : 'Pilot agreement required' }, { status: 400 });
   }
+  return null;
+}
+
+export async function dispatchManualPilotOfflineCheckout(input: ManualPilotCheckoutInput): Promise<NextResponse> {
+  const invalid = validatePilotCheckoutInput(input);
+  if (invalid) return invalid;
   try {
     const bank = await resolvePilotBankConfig();
     if (!bank.configured) return NextResponse.json({ code: 'MANUAL_PILOT_UNAVAILABLE', reason: bank.reason, error: 'Pilot checkout is temporarily unavailable. Please retry.' }, { status: 503 });

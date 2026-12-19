@@ -5,7 +5,7 @@ import type { MethodDispatcherInput } from './payment-dispatcher';
 const mocks = vi.hoisted(() => ({ createPayOsInvoice: vi.fn(), getPayOsTierConfig: vi.fn(), writeOrder: vi.fn(), isPayOsEnabled: vi.fn() }));
 vi.mock('@/land/payments/payos', () => ({ createPayOsInvoice: mocks.createPayOsInvoice, getPayOsTierConfig: mocks.getPayOsTierConfig }));
 vi.mock('@/land/orders/pending-order-repo', () => ({ writeOrder: mocks.writeOrder }));
-vi.mock('@/seed/config/flags', () => ({ isPayOsEnabled: mocks.isPayOsEnabled }));
+vi.mock('@/seed/config/flags', () => ({ isPayOsEnabled: mocks.isPayOsEnabled, isVnPaymentRailsEnabled: () => true }));
 import { dispatchPayOsMethod } from './payment-dispatcher-providers';
 
 const consent = { accepted: true as const, version: OPTION_A_PILOT_CONTRACT.termsVersion, hash: OPTION_A_PILOT_CONTRACT.termsHash, locale: 'en' as const };

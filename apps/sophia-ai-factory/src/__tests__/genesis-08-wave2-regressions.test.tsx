@@ -394,6 +394,7 @@ describe('Supreme Command #08 — Wave 2 Security & Contract Regressions', () =>
       code: 'PILOT_AGREEMENT_REQUIRED',
     });
 
+    process.env.FEATURE_PAYOS = 'true';
     mocks.getD1.mockResolvedValueOnce(db);
     mocks.createServerClient.mockReturnValueOnce(new D1Client(db));
     const cleanPilot = new NextRequest('https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/checkout', {
@@ -431,6 +432,7 @@ describe('Supreme Command #08 — Wave 2 Security & Contract Regressions', () =>
     });
     expect(mocks.findActivePendingOrder).not.toHaveBeenCalled();
 
+    process.env.FEATURE_PAYOS = 'false';
     const standardPayOs = new NextRequest('https://sophia-ai-factory.agencyos-openclaw.workers.dev/api/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

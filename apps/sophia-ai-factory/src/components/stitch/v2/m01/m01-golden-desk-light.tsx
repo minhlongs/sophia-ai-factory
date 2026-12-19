@@ -228,6 +228,7 @@ function DeskLightSecurityAndPilot({ content, isVi }: { content: M01Content; isV
       </section>
 
       {/* SECTION 5: PILOT NOTICE */}
+      {content.pilotEnabled && (
       <section className="w-full py-12" id="pilot">
         <div className="max-w-5xl mx-auto bg-gradient-to-br from-tertiary-fixed/30 via-surface-container-lowest to-surface-container-low rounded-[28px] p-8 lg:p-12 border border-tertiary-fixed-dim/50 shadow-md">
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
@@ -262,6 +263,7 @@ function DeskLightSecurityAndPilot({ content, isVi }: { content: M01Content; isV
           </div>
         </div>
       </section>
+      )}
     </>
   );
 }

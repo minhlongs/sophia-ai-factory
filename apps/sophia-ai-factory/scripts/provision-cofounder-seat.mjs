@@ -50,6 +50,7 @@ export function parseProvisionArgs(argv) {
     db: 'sophia-raas-db',
     remote: false,
     dryRun: false,
+    forceClaimOrg: false,
     geoPassNote: true,
     help: false,
   };
@@ -64,6 +65,8 @@ export function parseProvisionArgs(argv) {
       opts.remote = false;
     } else if (arg === '--dry-run') {
       opts.dryRun = true;
+    } else if (arg === '--force-claim-org') {
+      opts.forceClaimOrg = true;
     } else if (arg === '--no-geo-pass-note') {
       opts.geoPassNote = false;
     } else if (arg === '--email' && argv[i + 1]) {
@@ -122,10 +125,30 @@ export function validateProvisionOptions(rawOpts) {
   return opts;
 }
 
-export function resolveProvisionOrg({ mode, explicitOrgId, ownerOrgIds, existingOrgIds, generatedOrgId }) {
+export function resolveProvisionOrg({
+  mode,
+  explicitOrgId,
+  ownerOrgIds,
+  existingOrgIds,
+  generatedOrgId,
+  explicitOrgMembership = false,
+  forceClaimOrg = false,
+}) {
   if (explicitOrgId) {
     if (!existingOrgIds.includes(explicitOrgId)) {
       throw new Error(`ORG_NOT_FOUND: --org-id ${explicitOrgId} does not exist`);
+    }
+    const isOwner = ownerOrgIds.includes(explicitOrgId);
+    const authorized = forceClaimOrg || isOwner || (mode === 'shared' && explicitOrgMembership);
+    if (!authorized) {
+      throw new Error(
+        `ORG_NOT_AUTHORIZED: ${explicitOrgId} is not owned by the target user; pass --force-claim-org only after explicit operator verification`,
+      );
+    }
+    if (ownerOrgIds.length > 1 && !forceClaimOrg) {
+      throw new Error(
+        `AMBIGUOUS_OWNER_ORG: user owns multiple organizations (${ownerOrgIds.join(', ')}); pass --force-claim-org after explicit operator verification to claim ${explicitOrgId}`,
+      );
     }
     return explicitOrgId;
   }
@@ -139,16 +162,21 @@ export function resolveProvisionOrg({ mode, explicitOrgId, ownerOrgIds, existing
 export function buildOrgPreflightSql(email, orgId = '') {
   const emailSql = escapeSqlLiteral(email);
   const orgSql = orgId ? ` AND o.id = '${escapeSqlLiteral(orgId)}'` : '';
-  return `SELECT o.id, CASE WHEN om.role = 'owner' THEN 1 ELSE 0 END AS is_owner\nFROM organizations o LEFT JOIN org_members om ON om.org_id = o.id LEFT JOIN user u ON u.id = om.user_id\nWHERE lower(u.email) = '${emailSql}'${orgSql};`;
+  return `SELECT o.id, CASE WHEN EXISTS (SELECT 1 FROM org_members om JOIN user u ON u.id = om.user_id WHERE om.org_id = o.id AND om.role = 'owner' AND lower(u.email) = '${emailSql}') THEN 1 ELSE 0 END AS is_owner, CASE WHEN EXISTS (SELECT 1 FROM org_members om JOIN user u ON u.id = om.user_id WHERE om.org_id = o.id AND lower(u.email) = '${emailSql}') THEN 1 ELSE 0 END AS is_member, (SELECT COUNT(*) FROM org_members om WHERE om.org_id = o.id AND om.role = 'owner') AS owner_count FROM organizations o WHERE 1 = 1${orgSql};`;
 }
 
-export function buildCoFounderParitySql(rawOpts, resolvedOrgId = undefined) {
+export function buildCoFounderParitySql(rawOpts, resolvedOrgId = undefined, meta = {}) {
   const opts = validateProvisionOptions(rawOpts);
   const hash16 = deterministicSeatHash(opts.email, 16);
   const hash12 = hash16.slice(0, 12);
   const localPart = opts.email.split('@')[0].replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 32) || 'member';
   const explicitOrgId = Boolean(opts.orgId);
-  const targetOrgId = resolvedOrgId ?? (explicitOrgId ? opts.orgId : `cofounder-${hash16}`);
+  const generatedOrgId = `cofounder-${hash16}`;
+  const targetOrgId = resolvedOrgId ?? (explicitOrgId ? opts.orgId : generatedOrgId);
+  const targetOrgExists =
+    explicitOrgId ||
+    meta.orgExists === true ||
+    (Boolean(resolvedOrgId) && resolvedOrgId !== generatedOrgId);
   const targetOrgSlug = `cofounder-${hash12}`;
   const targetOrgName = opts.orgName || `Co-Founder Studio (${localPart})`;
   const targetOrgMemberRole = opts.mode === 'shared' ? 'admin' : 'owner';
@@ -178,22 +206,19 @@ export function buildCoFounderParitySql(rawOpts, resolvedOrgId = undefined) {
   ];
 
   if (opts.mode === 'isolated') {
-    if (explicitOrgId) {
+    if (targetOrgExists) {
       statements.push(
         ``,
-        `-- 3a. Upgrade explicitly targeted existing organization`,
+        `-- 3a. Upgrade the single resolved existing organization`,
         `UPDATE organizations SET plan = '${tierLowerSql}', updated_at = datetime('now') WHERE id = '${orgIdSql}';`,
       );
     } else {
       statements.push(
         ``,
-        `-- 3a. Upgrade existing owner organization if present; otherwise provision isolated workspace`,
-        `UPDATE organizations SET plan = '${tierLowerSql}', updated_at = datetime('now')`,
-        `WHERE id IN (SELECT om.org_id FROM org_members om JOIN user u ON u.id = om.user_id WHERE lower(u.email) = '${emailSql}' AND om.role = 'owner');`,
+        `-- 3a. Provision the single resolved isolated workspace`,
         `INSERT INTO organizations (id, name, slug, plan, updated_at)`,
         `SELECT '${orgIdSql}', '${orgNameSql}', '${orgSlugSql}', '${tierLowerSql}', datetime('now')`,
         `WHERE EXISTS (SELECT 1 FROM user WHERE lower(email) = '${emailSql}')`,
-        `  AND NOT EXISTS (SELECT 1 FROM org_members om JOIN user u ON u.id = om.user_id WHERE lower(u.email) = '${emailSql}' AND om.role = 'owner')`,
         `ON CONFLICT(id) DO UPDATE SET plan = excluded.plan, updated_at = datetime('now');`,
       );
     }
@@ -256,8 +281,63 @@ Options:
   --db <name>              D1 database name (default: sophia-raas-db)
   --remote                 Execute against remote Cloudflare D1
   --local                  Execute against local D1 (default)
-  --dry-run                Print SQL & geo-pass guide without executing
+  --dry-run                Print resolved SQL & geo-pass guide without executing
+  --force-claim-org        Allow explicit --org-id without existing membership (operator-verified only)
   --no-geo-pass-note       Omit VN geo-bypass pass issuance instructions`);
+}
+
+function queryD1Rows(dbName, targetFlag, sql) {
+  const raw = execFileSync(
+    'npx',
+    ['wrangler', 'd1', 'execute', dbName, targetFlag, '--json', '--command', sql],
+    { encoding: 'utf8' },
+  );
+  const parsed = JSON.parse(raw);
+  return Array.isArray(parsed) ? parsed[0]?.results ?? [] : [];
+}
+
+function preflightProvision(opts, targetFlag, { requireUser = false } = {}) {
+  const userRows = queryD1Rows(
+    opts.db,
+    targetFlag,
+    `SELECT id, email, role FROM user WHERE lower(email) = '${escapeSqlLiteral(opts.email)}' LIMIT 1;`,
+  );
+  const user = userRows[0] ?? null;
+  if (!user && requireUser) {
+    const error = new Error('PRE_SIGNUP_USER_NOT_FOUND');
+    error.code = 'PRE_SIGNUP_USER_NOT_FOUND';
+    throw error;
+  }
+
+  let orgRows = [];
+  if (opts.orgId) {
+    orgRows = queryD1Rows(opts.db, targetFlag, buildOrgPreflightSql(opts.email, opts.orgId));
+  } else if (user) {
+    orgRows = queryD1Rows(
+      opts.db,
+      targetFlag,
+      `SELECT o.id FROM organizations o JOIN org_members om ON om.org_id = o.id WHERE om.user_id = '${escapeSqlLiteral(user.id)}' AND om.role = 'owner' ORDER BY o.id ASC;`,
+    );
+  }
+
+  const explicitRow = opts.orgId ? orgRows.find((row) => row.id === opts.orgId) : undefined;
+  const ownerOrgIds = opts.orgId
+    ? explicitRow?.is_owner === 1 ? [opts.orgId] : []
+    : orgRows.map((row) => String(row.id));
+  const existingOrgIds = opts.orgId ? (explicitRow ? [opts.orgId] : []) : [];
+  const resolved = resolveProvisionOrg({
+    mode: opts.mode,
+    explicitOrgId: opts.orgId,
+    ownerOrgIds,
+    existingOrgIds,
+    generatedOrgId: `cofounder-${deterministicSeatHash(opts.email, 16)}`,
+    explicitOrgMembership: explicitRow?.is_member === 1,
+    forceClaimOrg: opts.forceClaimOrg,
+  });
+  const orgExists = opts.orgId
+    ? true
+    : resolved !== `cofounder-${deterministicSeatHash(opts.email, 16)}`;
+  return { user, resolvedOrgId: resolved, orgExists };
 }
 
 function runCli(argv) {
@@ -269,51 +349,41 @@ function runCli(argv) {
   const opts = validateProvisionOptions(parsed);
   let plan;
 
+  const targetFlag = opts.remote ? '--remote' : '--local';
+
   if (opts.dryRun) {
-    plan = buildCoFounderParitySql(opts);
-    console.log(`# DRY RUN (${opts.remote ? 'remote' : 'local'} D1: ${opts.db})`);
-    console.log('# Runtime organization existence/cardinality was not checked in dry-run mode.');
-    console.log(`# Target: ${opts.email} | role=${opts.role} | tier=${opts.tier} | mode=${opts.mode} | org=${plan.orgId} | mcu>=${opts.mcu}\n`);
-    console.log(plan.sql);
-    if (opts.geoPassNote) {
-      console.log(buildGeoPassGuide(`Co-Founder (${opts.email.split('@')[0]})`));
+    try {
+      const preflight = preflightProvision(opts, targetFlag, { requireUser: false });
+      plan = buildCoFounderParitySql(opts, preflight.resolvedOrgId, { orgExists: preflight.orgExists });
+      console.log(`# DRY RUN (${opts.remote ? 'remote' : 'local'} D1: ${opts.db})`);
+      console.log('# Preflight read-only organization resolution was applied to this SQL.');
+      if (!preflight.user) console.log('# WARNING: No Better Auth user found; organization insert will affect 0 rows until signup.');
+      console.log(`# Target: ${opts.email} | role=${opts.role} | tier=${opts.tier} | mode=${opts.mode} | org=${plan.orgId} | mcu>=${opts.mcu}\n`);
+      console.log(plan.sql);
+      if (opts.geoPassNote) {
+        console.log(buildGeoPassGuide(`Co-Founder (${opts.email.split('@')[0]})`));
+      }
+    } catch (error) {
+      if (error?.code === 'PRE_SIGNUP_USER_NOT_FOUND') {
+        console.error(`[PRE-SIGNUP] No Better Auth user found for ${opts.email} in ${opts.db} (${opts.remote ? 'remote' : 'local'}).`);
+      } else {
+        console.error(`[PRE-FLIGHT] ${error instanceof Error ? error.message : String(error)}`);
+      }
+      process.exitCode = 2;
     }
     return;
   }
 
-  const targetFlag = opts.remote ? '--remote' : '--local';
-  const checkCmd = `SELECT id, email, role FROM user WHERE lower(email) = '${escapeSqlLiteral(opts.email)}' LIMIT 1;`;
-  const checkRaw = execFileSync(
-    'npx',
-    ['wrangler', 'd1', 'execute', opts.db, targetFlag, '--json', '--command', checkCmd],
-    { encoding: 'utf8' },
-  );
-  const checkJson = JSON.parse(checkRaw);
-  const rows = Array.isArray(checkJson) ? checkJson[0]?.results ?? [] : [];
-  if (rows.length === 0) {
-    console.error(`[PRE-SIGNUP] No Better Auth user found for ${opts.email} in ${opts.db} (${opts.remote ? 'remote' : 'local'}).`);
-    console.error('Ask the co-founder to register at https://aff.mekongmind.com/vi/signup first, then re-run this exact command.');
-    process.exitCode = 2;
-    return;
-  }
-
-  const existingOrgQuery = opts.orgId
-    ? `SELECT id FROM organizations WHERE id = '${escapeSqlLiteral(opts.orgId)}' LIMIT 1;`
-    : `SELECT o.id FROM organizations o JOIN org_members om ON om.org_id = o.id WHERE om.user_id = '${escapeSqlLiteral(rows[0].id)}' AND om.role = 'owner' ORDER BY o.id ASC;`;
-  const orgRaw = execFileSync('npx', ['wrangler', 'd1', 'execute', opts.db, targetFlag, '--json', '--command', existingOrgQuery], { encoding: 'utf8' });
-  const orgJson = JSON.parse(orgRaw);
-  const orgRows = Array.isArray(orgJson) ? orgJson[0]?.results ?? [] : [];
-  const orgIds = orgRows.map((row) => String(row.id));
   try {
-    plan = buildCoFounderParitySql(opts, resolveProvisionOrg({
-      mode: opts.mode,
-      explicitOrgId: opts.orgId,
-      ownerOrgIds: opts.orgId ? [] : orgIds,
-      existingOrgIds: opts.orgId ? orgIds : [],
-      generatedOrgId: `cofounder-${deterministicSeatHash(opts.email, 16)}`,
-    }));
+    const preflight = preflightProvision(opts, targetFlag, { requireUser: true });
+    plan = buildCoFounderParitySql(opts, preflight.resolvedOrgId, { orgExists: preflight.orgExists });
   } catch (error) {
-    console.error(`[PRE-FLIGHT] ${error instanceof Error ? error.message : String(error)}`);
+    if (error?.code === 'PRE_SIGNUP_USER_NOT_FOUND') {
+      console.error(`[PRE-SIGNUP] No Better Auth user found for ${opts.email} in ${opts.db} (${opts.remote ? 'remote' : 'local'}).`);
+      console.error('Ask the co-founder to register at https://aff.mekongmind.com/vi/signup first, then re-run this exact command.');
+    } else {
+      console.error(`[PRE-FLIGHT] ${error instanceof Error ? error.message : String(error)}`);
+    }
     process.exitCode = 2;
     return;
   }

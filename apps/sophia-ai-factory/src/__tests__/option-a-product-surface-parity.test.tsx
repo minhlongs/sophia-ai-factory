@@ -48,7 +48,7 @@ describe.each(['en', 'vi'] as const)('Option A product disclosures (%s)', (local
   const messages = locale === 'vi' ? vietnamese : en;
 
   it('renders landing scope and refund disclosures inside the hero alongside real content', () => {
-    const { container } = renderLocalized(<LandingHeroView />, locale);
+    const { container } = renderLocalized(<LandingHeroView vnRailsEnabled />, locale);
     expectDisclosures(locale);
     const hero = container.querySelector('#hero');
     expect(hero?.contains(screen.getByText(OPTION_A_PILOT_COPY[locale].scope))).toBe(true);
@@ -57,7 +57,7 @@ describe.each(['en', 'vi'] as const)('Option A product disclosures (%s)', (local
   });
 
   it('keeps pilot-specific terms distinct from the existing Master refund policy', () => {
-    renderLocalized(<RefundPolicyBanner />, locale);
+    renderLocalized(<RefundPolicyBanner vnRailsEnabled />, locale);
     expectDisclosures(locale);
     expect(screen.getByText(messages.landing.pricing.refund_master_title)).toBeDefined();
     expect(screen.getByText(messages.landing.pricing.refund_master_desc, { exact: false })).toBeDefined();
@@ -66,7 +66,7 @@ describe.each(['en', 'vi'] as const)('Option A product disclosures (%s)', (local
   it('shows disclosures before confirming a configured setup and preserves navigation callbacks', () => {
     const onConfirm = vi.fn();
     const onBack = vi.fn();
-    renderLocalized(<ReviewStep config={config} providerConfig={providerConfig} onConfirm={onConfirm} onBack={onBack} />, locale);
+    renderLocalized(<ReviewStep config={config} providerConfig={providerConfig} onConfirm={onConfirm} onBack={onBack} vnRailsEnabled />, locale);
     expectDisclosures(locale);
     expect(screen.queryByText(messages.setupWizard.review.missingRequired.title)).toBeNull();
     const confirm = screen.getByRole('button', { name: messages.setupWizard.review.actions.confirm });
@@ -80,7 +80,7 @@ describe.each(['en', 'vi'] as const)('Option A product disclosures (%s)', (local
 
   it('retains disclosures and blocks confirmation when the required provider key is absent', () => {
     const onConfirm = vi.fn();
-    renderLocalized(<ReviewStep config={config} providerConfig={{ ...providerConfig, HEYGEN_API_KEY: '' }} onConfirm={onConfirm} onBack={vi.fn()} />, locale);
+    renderLocalized(<ReviewStep config={config} providerConfig={{ ...providerConfig, HEYGEN_API_KEY: '' }} onConfirm={onConfirm} onBack={vi.fn()} vnRailsEnabled />, locale);
     expectDisclosures(locale);
     expect(screen.getByText(messages.setupWizard.review.missingRequired.title)).toBeDefined();
     const confirm = screen.getByRole('button', { name: messages.setupWizard.review.actions.confirm });
@@ -91,7 +91,7 @@ describe.each(['en', 'vi'] as const)('Option A product disclosures (%s)', (local
 
   it('retains disclosures and prevents duplicate confirmation while saving', () => {
     const onConfirm = vi.fn();
-    renderLocalized(<ReviewStep config={config} providerConfig={providerConfig} onConfirm={onConfirm} onBack={vi.fn()} loading />, locale);
+    renderLocalized(<ReviewStep config={config} providerConfig={providerConfig} onConfirm={onConfirm} onBack={vi.fn()} loading vnRailsEnabled />, locale);
     expectDisclosures(locale);
     const confirm = screen.getByRole('button', { name: messages.setupWizard.review.actions.confirm });
     expect(confirm).toHaveProperty('disabled', true);

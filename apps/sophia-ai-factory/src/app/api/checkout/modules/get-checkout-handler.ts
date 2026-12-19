@@ -6,6 +6,7 @@ import { writeOrder } from '@/land/orders/pending-order-repo';
 import type { Tier } from '@/seed/types';
 import { getUserId } from './checkout-auth';
 import { resolveCheckoutLocale } from './checkout-locale';
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
 
 /**
  * GET handler for Telegram URL buttons which open in browser.
@@ -17,6 +18,9 @@ export async function handleCheckoutGet(request: NextRequest): Promise<NextRespo
   try {
     if (request.nextUrl.searchParams.get('period') === 'pilot_14d' ||
         ['skuId', 'skuCode', 'tier'].some(key => request.nextUrl.searchParams.get(key)?.toUpperCase() === 'BASIC_PILOT_14D')) {
+      if (!isVnPaymentRailsEnabled()) {
+        return NextResponse.json({ code: 'PILOT_STANDBY', error: 'Vietnam domestic payment rails are on standby. Please use NOWPayments (USDT).' }, { status: 503 });
+      }
       return NextResponse.json({ code: 'PILOT_OFFLINE_REQUIRED', paymentMethod: 'offline_bank_transfer', error: 'Pilot requires affirmative agreement acceptance via POST /api/checkout' }, { status: 400 });
     }
     const rawTier = request.nextUrl.searchParams.get('tier')?.toUpperCase();

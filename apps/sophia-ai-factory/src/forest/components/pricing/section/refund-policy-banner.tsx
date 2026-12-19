@@ -4,7 +4,7 @@ import { OPTION_A_PILOT_COPY } from '@/seed/config/tiers/option-a-pilot-contract
 import { useTranslations, useLocale } from "next-intl";
 import { Check } from "lucide-react";
 
-export function RefundPolicyBanner() {
+export function RefundPolicyBanner({ vnRailsEnabled = false }: { vnRailsEnabled?: boolean }) {
   const t = useTranslations("landing");
   const pilotCopy = OPTION_A_PILOT_COPY[useLocale() === 'vi' ? 'vi' : 'en'];
 
@@ -17,8 +17,12 @@ export function RefundPolicyBanner() {
         <span className="font-semibold text-foreground">{t("pricing.refund_master_title")}</span>{" "}
         {t("pricing.refund_master_desc")}
       </p>
-      <p className="text-sm text-muted-foreground">{pilotCopy.scope}</p>
-      <p className="text-sm text-muted-foreground">{pilotCopy.refund}</p>
+      {vnRailsEnabled && (
+        <>
+          <p className="text-sm text-muted-foreground">{pilotCopy.scope}</p>
+          <p className="text-sm text-muted-foreground">{pilotCopy.refund}</p>
+        </>
+      )}
     </div>
   );
 }

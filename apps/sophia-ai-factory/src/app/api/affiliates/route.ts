@@ -13,6 +13,7 @@ import {
   getPartnerSummary,
 } from '@/tree/affiliates/affiliate-ledger-service';
 import { logger } from '@/seed/utils/logger-utility';
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
 
 export async function GET(request: NextRequest) {
   try {
@@ -51,7 +52,7 @@ export async function GET(request: NextRequest) {
         programInfo: {
           tiers: ['SILVER', 'GOLD', 'PLATINUM'],
           baseCommissionRatePct: 20.0,
-          payoutRails: ['USDT', 'VIETQR'],
+          payoutRails: isVnPaymentRailsEnabled() ? ['USDT', 'VIETQR'] : ['USDT'],
           holdPeriodDays: 14,
         },
       });
@@ -67,7 +68,7 @@ export async function GET(request: NextRequest) {
         programInfo: {
           tiers: ['SILVER', 'GOLD', 'PLATINUM'],
           baseCommissionRatePct: 20.0,
-          payoutRails: ['USDT', 'VIETQR'],
+          payoutRails: isVnPaymentRailsEnabled() ? ['USDT', 'VIETQR'] : ['USDT'],
           holdPeriodDays: 14,
         },
       });

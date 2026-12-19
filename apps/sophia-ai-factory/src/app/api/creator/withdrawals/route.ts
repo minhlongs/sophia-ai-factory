@@ -22,6 +22,7 @@ import {
   marketplaceTemporarilyUnavailableError,
 } from '@/land/sop-marketplace/availability';
 import { logger } from '@/seed/utils/logger-utility';
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
 
 export const dynamic = 'force-dynamic';
 
@@ -92,6 +93,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   try {
     const body = (await request.json()) as Record<string, unknown>;
+    if (body.rail === 'VIETQR' && !isVnPaymentRailsEnabled()) {
+      return NextResponse.json(
+        { code: 'VIETQR_STANDBY', error: 'Vietnam domestic payout rails are on standby. Please use USDT.' },
+        { status: 503 },
+      );
+    }
     const res = await createCreatorWithdrawalRequest(db, user.id, body as never);
 
     if (!res.success) {

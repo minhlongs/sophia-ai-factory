@@ -10,6 +10,7 @@ import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { getDefaultPublicOrigin } from '@/seed/domain';
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
 import {
   MarketplaceHeader,
   MarketplaceFilterBar,
@@ -104,6 +105,7 @@ export default async function MarketplacePage({ params, searchParams }: PageProp
           totalPages={Math.max(blueprintsData.totalPages, templatesData.totalPages)}
           currentUserId={currentUser?.id}
           royaltyBalance={royaltyBalance}
+          vnQrEnabled={isVnPaymentRailsEnabled()}
         />
       </Suspense>
     </div>

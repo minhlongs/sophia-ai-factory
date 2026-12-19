@@ -11,6 +11,7 @@ import { M01GoldenMobLight } from './m01-golden-mob-light';
 
 interface M01ScreenSwitchProps {
   locale: M01Locale;
+  vnRailsEnabled?: boolean;
   initialIsMobile?: boolean;
   beforeFooterSlot?: ReactNode;
 }
@@ -19,6 +20,7 @@ const MOBILE_MEDIA_QUERY = '(max-width: 767px)';
 
 export function M01ScreenSwitch({
   locale,
+  vnRailsEnabled = false,
   initialIsMobile = false,
   beforeFooterSlot,
 }: M01ScreenSwitchProps) {
@@ -37,7 +39,7 @@ export function M01ScreenSwitch({
     return () => mq.removeEventListener('change', sync);
   }, []);
 
-  const content = buildM01Content(locale);
+  const content = buildM01Content(locale, vnRailsEnabled);
   const isLight = mounted && resolvedTheme === 'light';
 
   const handleSwitchLocale = (next: M01Locale) => {

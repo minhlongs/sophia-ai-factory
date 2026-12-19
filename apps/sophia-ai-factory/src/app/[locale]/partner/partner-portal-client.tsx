@@ -17,6 +17,7 @@ export function PartnerPortalClient({
   locale,
   isVi,
   isAuthenticated,
+  vnQrEnabled = false,
 }: PartnerPortalClientProps) {
   const [activeTab, setActiveTab] = useState<PortalTab>('overview');
   const state = usePartnerPortalState(initialDashboard);
@@ -76,6 +77,7 @@ export function PartnerPortalClient({
         locale={locale}
         isVi={isVi}
         isPlatinum={isPlatinum}
+        vnQrEnabled={vnQrEnabled}
       />
     </div>
   );

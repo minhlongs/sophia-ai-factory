@@ -8,6 +8,7 @@ import { sendMessage } from './utils';
 import { getD1 } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
 import { PRODUCTION_TECHNICAL_HOSTNAME } from '@/seed/domain';
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
 
 /**
  * Handles the /payout command for authorized creators/CEOs
@@ -71,19 +72,22 @@ export async function handlePayout(chatId: string): Promise<void> {
       currency: 'USD',
     });
 
+    const railsEn = isVnPaymentRailsEnabled()
+      ? `• Domestic: *VietQR Instant 24/7* (0% fee)\n• Global: *USDT TRC20 / ERC20* (Instant On-Chain)`
+      : `• Global: *USDT TRC20 / ERC20* (NOWPayments)`;
+    const methodVi = isVnPaymentRailsEnabled() ? 'VietQR hoặc USDT' : 'USDT (NOWPayments)';
     const message =
       `💼 *SOPHIA CREATOR PAYOUT DESK*\n\n` +
       `💵 *Available for Withdrawal:* \`${availableFormatted}\`\n` +
       `⏳ *Pending Processing:* \`${pendingFormatted}\`\n` +
       `📈 *Lifetime Accumulated:* \`${totalFormatted}\`\n\n` +
       `💳 *Settlement Rails:*\n` +
-      `• Domestic: *VietQR Instant 24/7* (0% fee)\n` +
-      `• Global: *USDT TRC20 / ERC20* (Instant On-Chain)\n\n` +
+      `${railsEn}\n\n` +
       `_To request a withdrawal, visit your Creator Portal at ${PRODUCTION_TECHNICAL_HOSTNAME} or use the Web App._\n\n` +
       `🇻🇳 *TỔNG QUAN THU NHẬP CREATOR*\n` +
       `• Số dư khả dụng: \`${availableFormatted}\`\n` +
       `• Đang xử lý: \`${pendingFormatted}\`\n` +
-      `• Phương thức: VietQR hoặc USDT`;
+      `• Phương thức: ${methodVi}`;
     await sendMessage(chatId, message);
   } catch (error) {
     logger.error('Error executing /payout command in Telegram', { chatId, error: String(error) });

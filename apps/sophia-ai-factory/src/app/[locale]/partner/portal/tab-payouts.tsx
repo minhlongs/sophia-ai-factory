@@ -17,6 +17,7 @@ export interface TabPayoutsProps {
   payoutErrorMsg: string | null;
   isPending: boolean;
   onRequestPayout: (e: React.FormEvent) => void;
+  vnQrEnabled?: boolean;
 }
 
 export function TabPayouts({
@@ -32,6 +33,7 @@ export function TabPayouts({
   payoutErrorMsg,
   isPending,
   onRequestPayout,
+  vnQrEnabled = false,
 }: TabPayoutsProps) {
   const balanceFormatted = (profile.pending_payout_cents / 100).toFixed(2);
   const destLabel =
@@ -68,7 +70,7 @@ export function TabPayouts({
       )}
 
       <form onSubmit={onRequestPayout} className="space-y-4">
-        <PayoutRailSelector isVi={isVi} payoutRail={payoutRail} setPayoutRail={setPayoutRail} />
+        <PayoutRailSelector isVi={isVi} payoutRail={payoutRail} setPayoutRail={setPayoutRail} vnQrEnabled={vnQrEnabled} />
 
         <div>
           <label className="block text-xs font-semibold text-zinc-400 uppercase mb-1">

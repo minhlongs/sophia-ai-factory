@@ -228,6 +228,7 @@ export function M01GoldenMobDark({
             </div>
           </section>
 
+          {content.pilotEnabled && (
           <section className="flex flex-col px-4 py-8 space-y-6" id="pilot">
             <div className="bg-surface-container-high p-6 rounded-card space-y-4">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface text-tertiary text-[11px] font-mono tracking-wider uppercase">
@@ -246,6 +247,7 @@ export function M01GoldenMobDark({
               </Link>
             </div>
           </section>
+          )}
 
           <section className="flex flex-col px-4 py-8 space-y-4" id="faq">
             <h2 className="text-xl font-bold font-sans tracking-tight text-on-surface">

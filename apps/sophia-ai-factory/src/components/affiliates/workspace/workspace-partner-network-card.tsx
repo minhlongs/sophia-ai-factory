@@ -52,9 +52,9 @@ export function WorkspacePartnerNetworkCard({
   };
 
   const handleExportBatch = async () => {
-    const res = await createWorkspaceDualRailBatchAction({ rail: 'COMBINED', minPayoutCents: 5000 });
+    const res = await createWorkspaceDualRailBatchAction({ rail: vnQrEnabled ? 'COMBINED' : 'USDT', minPayoutCents: 5000 });
     if (res.success && res.batch) {
-      setCsvPreview(res.vietQrCsv ?? null);
+      setCsvPreview(vnQrEnabled ? res.vietQrCsv ?? null : null);
       setStatusNotice(
         isVi
           ? `Đã tạo lô ${res.batch.batchId}: ${res.batch.itemCount} CTV Active (giữ lại tự động các CTV under_review).`

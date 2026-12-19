@@ -17,6 +17,7 @@ export interface HandoverAcceptanceClientProps {
   handover: CustomerHandoverRecord;
   initialCertificate: HandoverCertificate | null;
   locale: string;
+  vnRailsEnabled?: boolean;
   onSignAction?: (
     input: HandoverAcceptanceInput,
   ) => Promise<Result<{ certificate: HandoverCertificate; record: CustomerHandoverRecord }, { code: string; message: string }>>;

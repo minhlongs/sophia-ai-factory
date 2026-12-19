@@ -91,12 +91,33 @@ function makePostRequest(body: unknown): NextRequest {
 }
 
 describe('GET /api/checkout', () => {
-  it.each(['period=pilot_14d', 'skuId=BASIC_PILOT_14D', 'skuCode=BASIC_PILOT_14D'])('rejects explicit pilot %s before provider calls', async query => {
+  it.each(['period=pilot_14d', 'skuId=BASIC_PILOT_14D', 'skuCode=BASIC_PILOT_14D'])('fails closed for explicit pilot %s while VN rails are on standby', async query => {
     vi.clearAllMocks();
-    const response = await GET(new NextRequest(`https://example.test/api/checkout?tier=BASIC&${query}`));
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ code: 'PILOT_OFFLINE_REQUIRED', paymentMethod: 'offline_bank_transfer' });
-    expect(mockGetUser).not.toHaveBeenCalled();
+    const previous = process.env.FEATURE_PAYOS;
+    process.env.FEATURE_PAYOS = 'false';
+    try {
+      const response = await GET(new NextRequest(`https://example.test/api/checkout?tier=BASIC&${query}`));
+      expect(response.status).toBe(503);
+      expect(await response.json()).toMatchObject({ code: 'PILOT_STANDBY' });
+      expect(mockGetUser).not.toHaveBeenCalled();
+    } finally {
+      if (previous === undefined) delete process.env.FEATURE_PAYOS;
+      else process.env.FEATURE_PAYOS = previous;
+    }
+  });
+  it.each(['period=pilot_14d', 'skuId=BASIC_PILOT_14D', 'skuCode=BASIC_PILOT_14D'])('requires POST agreement consent for explicit pilot %s when VN rails are unlocked', async query => {
+    vi.clearAllMocks();
+    const previous = process.env.FEATURE_PAYOS;
+    process.env.FEATURE_PAYOS = 'true';
+    try {
+      const response = await GET(new NextRequest(`https://example.test/api/checkout?tier=BASIC&${query}`));
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ code: 'PILOT_OFFLINE_REQUIRED', paymentMethod: 'offline_bank_transfer' });
+      expect(mockGetUser).not.toHaveBeenCalled();
+    } finally {
+      if (previous === undefined) delete process.env.FEATURE_PAYOS;
+      else process.env.FEATURE_PAYOS = previous;
+    }
   });
   beforeEach(() => {
     vi.clearAllMocks();

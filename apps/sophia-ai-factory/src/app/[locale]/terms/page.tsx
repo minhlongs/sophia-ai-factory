@@ -1,6 +1,5 @@
 /**
- * Bilingual Terms of Service, Option A Pilot Agreement, BYOK Cost Disclosure & Refund Policy.
- * Reads canonical Option A SKU constants directly from OPTION_A_PILOT_CONTRACT.
+ * Bilingual Terms of Service, BYOK Cost Disclosure & Refund Policy.
  */
 
 import { getLocale } from 'next-intl/server';
@@ -11,6 +10,7 @@ import {
   formatOptionAPriceVnd,
 } from '@/seed/config/tiers/option-a-pilot-contract';
 import { isPilotInviteOnlyEnabled } from '@/seed/pilot/pilot-access-policy';
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
 import { M12ScreenSwitch } from '@/components/stitch/v2/m12/m12-screen-switch';
 
 export const dynamic = 'force-dynamic';
@@ -102,6 +102,7 @@ export default async function TermsPage() {
         optionARefundCopy: OPTION_A_PILOT_COPY[locale].refund,
       }}
       locale={locale}
+      vnRailsEnabled={isVnPaymentRailsEnabled()}
     />
   );
 }

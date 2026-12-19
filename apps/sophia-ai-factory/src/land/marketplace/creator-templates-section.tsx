@@ -33,6 +33,7 @@ export interface CreatorTemplatesSectionProps {
   totalPages: number;
   currentUserId?: string;
   royaltyBalance?: CreatorBalanceSummary | null;
+  vnQrEnabled?: boolean;
 }
 
 export function CreatorTemplatesSection({
@@ -45,6 +46,7 @@ export function CreatorTemplatesSection({
   totalPages,
   currentUserId,
   royaltyBalance,
+  vnQrEnabled = false,
 }: CreatorTemplatesSectionProps) {
   const [activeTab, setActiveTab] = useState<'templates' | 'blueprints'>('templates');
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
@@ -55,6 +57,7 @@ export function CreatorTemplatesSection({
         <CreatorRoyaltyWidget
           initialBalance={royaltyBalance}
           creatorId={currentUserId}
+          vnQrEnabled={vnQrEnabled}
         />
       )}
 

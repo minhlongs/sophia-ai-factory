@@ -29,7 +29,7 @@ describe('provision-cofounder-seat.mjs', () => {
     expect(plan.sql).toContain("UPDATE user SET role = 'admin', emailVerified = 1");
     expect(plan.sql).toContain('INSERT INTO user_profiles');
     expect(plan.sql).toContain('INSERT INTO organizations');
-    expect(plan.sql).toContain('AND NOT EXISTS (SELECT 1 FROM org_members om');
+    expect(plan.sql).not.toContain('WHERE id IN (SELECT om.org_id');
     expect(plan.sql).not.toContain('COALESCE((SELECT om.org_id FROM org_members om');
     expect(plan.sql).toContain("SELECT lower(hex(randomblob(16))), 'cofounder-");
     expect(plan.sql).toContain('INSERT INTO org_members');
@@ -123,12 +123,52 @@ describe('provision-cofounder-seat.mjs', () => {
       existingOrgIds: ['org-a'],
       generatedOrgId: 'cofounder-generated',
     })).toBe('org-a');
+    expect(() => resolveProvisionOrg({
+      mode: 'isolated',
+      explicitOrgId: 'org-b',
+      ownerOrgIds: ['org-a', 'org-b'],
+      existingOrgIds: ['org-a', 'org-b'],
+      generatedOrgId: 'cofounder-generated',
+    })).toThrow(/AMBIGUOUS_OWNER_ORG/);
     expect(resolveProvisionOrg({
+      mode: 'isolated',
+      explicitOrgId: 'org-b',
+      ownerOrgIds: ['org-a', 'org-b'],
+      existingOrgIds: ['org-a', 'org-b'],
+      generatedOrgId: 'cofounder-generated',
+      forceClaimOrg: true,
+    })).toBe('org-b');
+    expect(() => resolveProvisionOrg({
       mode: 'isolated',
       explicitOrgId: 'org-b',
       ownerOrgIds: ['org-a'],
       existingOrgIds: ['org-a', 'org-b'],
       generatedOrgId: 'cofounder-generated',
+    })).toThrow(/ORG_NOT_AUTHORIZED/);
+    expect(resolveProvisionOrg({
+      mode: 'shared',
+      explicitOrgId: 'org-b',
+      ownerOrgIds: [],
+      existingOrgIds: ['org-b'],
+      generatedOrgId: 'cofounder-generated',
+      explicitOrgMembership: true,
+    })).toBe('org-b');
+    expect(() => resolveProvisionOrg({
+      mode: 'shared',
+      explicitOrgId: 'org-b',
+      ownerOrgIds: [],
+      existingOrgIds: ['org-b'],
+      generatedOrgId: 'cofounder-generated',
+      explicitOrgMembership: false,
+    })).toThrow(/ORG_NOT_AUTHORIZED/);
+    expect(resolveProvisionOrg({
+      mode: 'shared',
+      explicitOrgId: 'org-b',
+      ownerOrgIds: [],
+      existingOrgIds: ['org-b'],
+      generatedOrgId: 'cofounder-generated',
+      explicitOrgMembership: false,
+      forceClaimOrg: true,
     })).toBe('org-b');
   });
   it('prints VN geo-bypass pass issuance and redeem instructions', () => {

@@ -104,6 +104,7 @@ describe('WorkspacePartnerNetworkCard', () => {
         ]}
         cloudGateAllowed={true}
         locale="vi"
+        vnQrEnabled
       />,
     );
 

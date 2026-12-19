@@ -8,6 +8,7 @@ import {
   NETWORK_CONFIGS,
 } from '@/app/api/webhooks/affiliate/[network]/affiliate-network-configs';
 import { getD1 } from '@/seed/db/client';
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
 import { enforceCommercialFeatureForUser } from '@/seed/config/enforce-commercial-feature-server';
 import { queryWorkspacePartners } from '@/forest/actions/workspace-partner-network-db-helpers';
 import type {
@@ -225,7 +226,7 @@ export async function AffiliateHubSupplementarySections({
       )}
 
       <WebhookReadinessCard isVi={isVi} webhookReadiness={webhookReadiness} />
-      <WorkspacePartnerNetworkCard initialPartners={workspacePartners} cloudGateAllowed={cloudGateOk} locale={locale} />
+      <WorkspacePartnerNetworkCard initialPartners={workspacePartners} cloudGateAllowed={cloudGateOk} locale={locale} vnQrEnabled={isVnPaymentRailsEnabled()} />
       <AffiliateCockpitView snapshot={snapshot} locale={isVi ? 'vi' : 'en'} />
       <AffiliatePortalView partnerId={userId} initialKpi={portalKpi} initialItems={ledgerItems} />
     </div>

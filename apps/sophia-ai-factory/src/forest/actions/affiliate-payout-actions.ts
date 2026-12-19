@@ -12,6 +12,7 @@
 import { getD1 } from '@/seed/db/client';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { enforceCommercialFeatureForUser } from '@/seed/config/enforce-commercial-feature-server';
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
 import { logger } from '@/seed/utils/logger-utility';
 import { toError } from '@/seed/utils/to-error';
 import {
@@ -34,6 +35,9 @@ export async function requestDualRailPayoutAction(
       return { success: false, error: parsed.error.issues?.[0]?.message || 'Invalid payout input' };
     }
     const input = parsed.data;
+    if (input.rail === 'VIETQR' && !isVnPaymentRailsEnabled()) {
+      return { success: false, error: 'Vietnam domestic payout rails are on standby. Please use USDT.' };
+    }
 
     const gate = await enforceCommercialFeatureForUser(user.id, 'affiliate_attribution_payouts');
     if (!gate.ok) {
@@ -90,6 +94,9 @@ export async function updatePartnerPayoutDestinationAction(
     const parsed = updatePartnerPayoutDestinationSchema.safeParse(rawInput);
     if (!parsed.success) return { success: false, error: parsed.error.issues?.[0]?.message || 'Invalid destination input' };
     const input = parsed.data;
+    if (input.rail === 'VIETQR' && !isVnPaymentRailsEnabled()) {
+      return { success: false, error: 'Vietnam domestic payout rails are on standby. Please use USDT.' };
+    }
 
     const gate = await enforceCommercialFeatureForUser(user.id, 'affiliate_attribution_payouts');
     if (!gate.ok) {

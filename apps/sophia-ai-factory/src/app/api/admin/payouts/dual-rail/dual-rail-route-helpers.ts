@@ -5,6 +5,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
 import {
   createDualRailPayoutBatch,
   executeDualRailBatch,
@@ -59,9 +60,26 @@ export async function handleDualRailPostRequest(
     (typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim() : '') ||
     undefined;
 
+  const isVnRails = isVnPaymentRailsEnabled();
+  const resolvedRail = rail === 'COMBINED' ? 'USDT' : rail;
+
+  if (action === 'export_csv' && !isVnRails) {
+    return new NextResponse(
+      JSON.stringify({ error: 'VietQR CSV export is on standby. Use USDT.' }),
+      { status: 403, headers: { 'Content-Type': 'application/json' } },
+    );
+  }
+
+  if (!isVnRails && resolvedRail !== 'USDT') {
+    return new NextResponse(
+      JSON.stringify({ error: 'VietQR rail is on standby. Use USDT.' }),
+      { status: 403, headers: { 'Content-Type': 'application/json' } },
+    );
+  }
+
   const batch = await createDualRailPayoutBatch(d1, {
     minPayoutCents,
-    rail: action === 'export_csv' ? 'VIETQR' : rail,
+    rail: action === 'export_csv' ? 'VIETQR' : resolvedRail,
     partnerIds,
     idempotencyKey,
   });

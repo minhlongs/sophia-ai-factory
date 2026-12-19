@@ -15,6 +15,7 @@ import { M12GoldenMobLight } from './m12-golden-mob-light';
 interface M12ScreenSwitchProps {
   locale: M12Locale;
   contractData: M12LegalContractData;
+  vnRailsEnabled?: boolean;
   initialIsMobile?: boolean;
 }
 
@@ -23,6 +24,7 @@ const MOBILE_MEDIA_QUERY = '(max-width: 767px)';
 export function M12ScreenSwitch({
   locale,
   contractData,
+  vnRailsEnabled = false,
   initialIsMobile = false,
 }: M12ScreenSwitchProps) {
   const { resolvedTheme, setTheme } = useTheme();
@@ -41,7 +43,7 @@ export function M12ScreenSwitch({
     return () => mq.removeEventListener('change', sync);
   }, []);
 
-  const content = buildM12Content(locale, contractData);
+  const content = buildM12Content(locale, contractData, vnRailsEnabled);
   const isLight = mounted && resolvedTheme === 'light';
 
   const handleSwitchLocale = (next: M12Locale) => {

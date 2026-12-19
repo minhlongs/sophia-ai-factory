@@ -25,6 +25,7 @@ export interface ReviewStepProps {
   onConfirm: () => void;
   onBack: () => void;
   loading?: boolean;
+  vnRailsEnabled?: boolean;
 }
 
 export function maskApiKey(key: string): string {

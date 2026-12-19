@@ -10,7 +10,7 @@ import { KeySection } from './review/key-section';
 
 export type { ReviewStepProps } from './review/review-types';
 
-export function ReviewStep({ config, providerConfig, onConfirm, onBack, loading }: ReviewStepProps) {
+export function ReviewStep({ config, providerConfig, onConfirm, onBack, loading, vnRailsEnabled = false }: ReviewStepProps) {
   const t = useTranslations('setupWizard.review');
   const pilotCopy = OPTION_A_PILOT_COPY[useLocale() === 'vi' ? 'vi' : 'en'];
 
@@ -50,8 +50,12 @@ export function ReviewStep({ config, providerConfig, onConfirm, onBack, loading 
       <div>
         <h2 className="text-xl font-bold text-foreground tracking-tight">{t('title')}</h2>
         <p className="text-sm text-muted-foreground mt-1">{t('subtitle')}</p>
-        <p className="text-sm text-muted-foreground">{pilotCopy.scope}</p>
-        <p className="text-sm text-muted-foreground">{pilotCopy.refund}</p>
+        {vnRailsEnabled && (
+          <>
+            <p className="text-sm text-muted-foreground">{pilotCopy.scope}</p>
+            <p className="text-sm text-muted-foreground">{pilotCopy.refund}</p>
+          </>
+        )}
       </div>
 
       {!hasRequired && (

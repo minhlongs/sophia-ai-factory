@@ -10,6 +10,7 @@ export const dynamic = 'force-dynamic';
  * @module app/[locale]/dashboard/handover/page
  */
 
+import { isVnPaymentRailsEnabled } from '@/seed/config/flags';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { getD1 } from '@/seed/db/client';
 import type {
@@ -115,6 +116,7 @@ export default async function CustomerHandoverPageRoute({
         handover={handover}
         initialCertificate={certificate}
         locale={locale}
+        vnRailsEnabled={isVnPaymentRailsEnabled()}
         onSignAction={signHandoverAcceptanceAction}
       />
     </div>
