@@ -122,13 +122,33 @@ export function validateProvisionOptions(rawOpts) {
   return opts;
 }
 
-export function buildCoFounderParitySql(rawOpts) {
+export function resolveProvisionOrg({ mode, explicitOrgId, ownerOrgIds, existingOrgIds, generatedOrgId }) {
+  if (explicitOrgId) {
+    if (!existingOrgIds.includes(explicitOrgId)) {
+      throw new Error(`ORG_NOT_FOUND: --org-id ${explicitOrgId} does not exist`);
+    }
+    return explicitOrgId;
+  }
+  if (mode !== 'isolated') return explicitOrgId;
+  if (ownerOrgIds.length > 1) {
+    throw new Error('AMBIGUOUS_OWNER_ORG: isolated mode found multiple owner organizations; provide --org-id');
+  }
+  return ownerOrgIds[0] ?? generatedOrgId;
+}
+
+export function buildOrgPreflightSql(email, orgId = '') {
+  const emailSql = escapeSqlLiteral(email);
+  const orgSql = orgId ? ` AND o.id = '${escapeSqlLiteral(orgId)}'` : '';
+  return `SELECT o.id, CASE WHEN om.role = 'owner' THEN 1 ELSE 0 END AS is_owner\nFROM organizations o LEFT JOIN org_members om ON om.org_id = o.id LEFT JOIN user u ON u.id = om.user_id\nWHERE lower(u.email) = '${emailSql}'${orgSql};`;
+}
+
+export function buildCoFounderParitySql(rawOpts, resolvedOrgId = undefined) {
   const opts = validateProvisionOptions(rawOpts);
   const hash16 = deterministicSeatHash(opts.email, 16);
   const hash12 = hash16.slice(0, 12);
   const localPart = opts.email.split('@')[0].replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 32) || 'member';
   const explicitOrgId = Boolean(opts.orgId);
-  const targetOrgId = explicitOrgId ? opts.orgId : `cofounder-${hash16}`;
+  const targetOrgId = resolvedOrgId ?? (explicitOrgId ? opts.orgId : `cofounder-${hash16}`);
   const targetOrgSlug = `cofounder-${hash12}`;
   const targetOrgName = opts.orgName || `Co-Founder Studio (${localPart})`;
   const targetOrgMemberRole = opts.mode === 'shared' ? 'admin' : 'owner';
@@ -144,10 +164,7 @@ export function buildCoFounderParitySql(rawOpts) {
   const orgNameSql = escapeSqlLiteral(targetOrgName);
   const orgMemberRoleSql = escapeSqlLiteral(targetOrgMemberRole);
   const subIdSql = escapeSqlLiteral(targetSubId);
-  const resolvedOrgExpr =
-    opts.mode === 'isolated' && !explicitOrgId
-      ? `COALESCE((SELECT om.org_id FROM org_members om WHERE om.user_id = u.id AND om.role = 'owner' ORDER BY om.id ASC LIMIT 1), '${orgIdSql}')`
-      : `'${orgIdSql}'`;
+  const resolvedOrgExpr = `'${orgIdSql}'`;
 
   const statements = [
     `-- 1. Elevate Better Auth user record`,
@@ -230,8 +247,8 @@ function printUsage() {
 
 Options:
   --email <email>          Required Better Auth user email
-  --mode isolated|shared   Workspace mode (default: isolated; reuses existing owner org when present)
-  --org-id <id>            Existing org ID (required when --mode shared; optional override in isolated mode)
+  --mode isolated|shared   Workspace mode (default: isolated; ambiguous owner orgs require --org-id)
+  --org-id <id>            Existing org ID (required when --mode shared; live-validated when executing)
   --org-name <name>        Custom workspace name (isolated mode)
   --tier MASTER|ENTERPRISE|PREMIUM|BASIC (default: MASTER)
   --role admin|user        Platform role (default: admin)
@@ -250,10 +267,12 @@ function runCli(argv) {
     return;
   }
   const opts = validateProvisionOptions(parsed);
-  const plan = buildCoFounderParitySql(opts);
+  let plan;
 
   if (opts.dryRun) {
+    plan = buildCoFounderParitySql(opts);
     console.log(`# DRY RUN (${opts.remote ? 'remote' : 'local'} D1: ${opts.db})`);
+    console.log('# Runtime organization existence/cardinality was not checked in dry-run mode.');
     console.log(`# Target: ${opts.email} | role=${opts.role} | tier=${opts.tier} | mode=${opts.mode} | org=${plan.orgId} | mcu>=${opts.mcu}\n`);
     console.log(plan.sql);
     if (opts.geoPassNote) {
@@ -274,8 +293,27 @@ function runCli(argv) {
   if (rows.length === 0) {
     console.error(`[PRE-SIGNUP] No Better Auth user found for ${opts.email} in ${opts.db} (${opts.remote ? 'remote' : 'local'}).`);
     console.error('Ask the co-founder to register at https://aff.mekongmind.com/vi/signup first, then re-run this exact command.');
-    console.log('\nGenerated SQL ready for post-signup execution:\n');
-    console.log(plan.sql);
+    process.exitCode = 2;
+    return;
+  }
+
+  const existingOrgQuery = opts.orgId
+    ? `SELECT id FROM organizations WHERE id = '${escapeSqlLiteral(opts.orgId)}' LIMIT 1;`
+    : `SELECT o.id FROM organizations o JOIN org_members om ON om.org_id = o.id WHERE om.user_id = '${escapeSqlLiteral(rows[0].id)}' AND om.role = 'owner' ORDER BY o.id ASC;`;
+  const orgRaw = execFileSync('npx', ['wrangler', 'd1', 'execute', opts.db, targetFlag, '--json', '--command', existingOrgQuery], { encoding: 'utf8' });
+  const orgJson = JSON.parse(orgRaw);
+  const orgRows = Array.isArray(orgJson) ? orgJson[0]?.results ?? [] : [];
+  const orgIds = orgRows.map((row) => String(row.id));
+  try {
+    plan = buildCoFounderParitySql(opts, resolveProvisionOrg({
+      mode: opts.mode,
+      explicitOrgId: opts.orgId,
+      ownerOrgIds: opts.orgId ? [] : orgIds,
+      existingOrgIds: opts.orgId ? orgIds : [],
+      generatedOrgId: `cofounder-${deterministicSeatHash(opts.email, 16)}`,
+    }));
+  } catch (error) {
+    console.error(`[PRE-FLIGHT] ${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 2;
     return;
   }
