@@ -23,8 +23,8 @@ export const SECONDARY_SURFACE_META: Record<AeoSecondarySurface, SecondaryDesc> 
     en: { t: 'Industry-Specific Video Automation', s: 'Tailored psychological hooks and workflows for your commercial niche.' },
   },
   products: {
-    vi: { t: 'Danh Mục Gói Cước & Bản Quyền Sophia AI', s: 'Bản quyền vận hành từ BASIC đến MASTER thanh toán USDT / PayOS.' },
-    en: { t: 'Product Catalog & Perpetual Licenses', s: 'Factory operational tiers and perpetual licenses via USDT / PayOS.' },
+    vi: { t: 'Danh Mục Gói Cước & Bản Quyền Sophia AI', s: 'Bản quyền vận hành từ BASIC đến MASTER thanh toán NOWPayments (USDT).' },
+    en: { t: 'Product Catalog & Perpetual Licenses', s: 'Factory operational tiers and perpetual licenses via NOWPayments (USDT).' },
   },
   marketplace: {
     vi: { t: 'Chợ Kịch Bản & Blueprint Video', s: 'Khám phá và triển khai mẫu kịch bản affiliate chuyển đổi cao.' },

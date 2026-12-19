@@ -36,8 +36,8 @@ export function WithdrawalsTab({
         </h3>
         <p className="text-sm text-on-surface-variant max-w-md mx-auto">
           {isVi
-            ? 'Khi số dư hoa hồng đạt tối thiểu $50.00, bạn có thể gửi yêu cầu rút về ví USDT hoặc tài khoản ngân hàng VietQR.'
-            : 'Once your royalty balance reaches $50.00, you can request a disbursement via USDT or VietQR.'}
+            ? 'Khi số dư hoa hồng đạt tối thiểu $50.00, bạn có thể gửi yêu cầu rút về ví USDT (NOWPayments).'
+            : 'Once your royalty balance reaches $50.00, you can request a disbursement via USDT (NOWPayments).'}
         </p>
       </div>
     );

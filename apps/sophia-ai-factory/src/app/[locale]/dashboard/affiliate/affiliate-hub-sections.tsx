@@ -202,7 +202,7 @@ export async function AffiliateHubSupplementarySections({
     conversionRatePct,
     partnerCode,
     commissionRatePct,
-    defaultRail: 'VIETQR',
+    defaultRail: 'USDT',
     maskedDestination: '—',
   };
 

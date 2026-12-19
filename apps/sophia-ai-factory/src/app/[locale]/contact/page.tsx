@@ -111,8 +111,8 @@ export default async function ContactPage({ params }: ContactPageProps) {
               </h2>
               <p className="text-sm text-on-surface-variant leading-relaxed">
                 {isVi
-                  ? 'Dành cho hỗ trợ tài khoản, hóa đơn NOWPayments / PayOS và hướng dẫn thiết lập.'
-                  : 'For account support, NOWPayments / PayOS billing inquiries, and onboarding guidance.'}
+                  ? 'Dành cho hỗ trợ tài khoản, hóa đơn NOWPayments (USDT) và hướng dẫn thiết lập.'
+                  : 'For account support, NOWPayments (USDT) billing inquiries, and onboarding guidance.'}
               </p>
             </div>
             <a

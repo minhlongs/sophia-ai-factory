@@ -12,9 +12,13 @@ import { PricingFaq } from './pricing-faq';
 
 export interface PricingPageViewProps {
   readonly beforeFooterSlot?: React.ReactNode;
+  readonly vnRailsEnabled?: boolean;
 }
 
-export function PricingPageView({ beforeFooterSlot }: PricingPageViewProps = {}) {
+export function PricingPageView({
+  beforeFooterSlot,
+  vnRailsEnabled = false,
+}: PricingPageViewProps = {}) {
   const t = useTranslations('stitch.pricingPage');
 
   const [billing, setBilling] = useState<BillingPeriod>('monthly');
@@ -37,8 +41,8 @@ export function PricingPageView({ beforeFooterSlot }: PricingPageViewProps = {})
         {/* Hero Section */}
         <PricingHero billing={billing} onBillingChange={setBilling} t={t} />
 
-        {/* 14-Day Paid Pilot Guarantee Banner */}
-        <PaidPilotBanner />
+        {/* 14-Day Paid Pilot Guarantee Banner — hidden on dormant standby unless VN rails unlocked */}
+        {vnRailsEnabled && <PaidPilotBanner />}
 
         {/* Pricing Grid */}
         <section id="pricing" className="mb-24" aria-label="Pricing plans">

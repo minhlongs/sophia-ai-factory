@@ -1,15 +1,15 @@
 # Sophia Payment & Pricing Source of Truth
 
-Last updated: 2026-05-13
+Last updated: 2026-12-19
 
 ## Canonical Rule
 
-Sophia automated customer billing uses NOWPayments and PayOS. The separate Option A pilot supports a manually verified bank settlement flow; a reservation or bank memo alone never proves payment.
+Active customer checkout and affiliate/creator payouts use **NOWPayments (USDT) ONLY**.
 
-- NOWPayments: crypto/USDT checkout.
-- PayOS: VietQR and Vietnam bank transfer checkout.
-- Do not use Polar or PayPal for Sophia customer billing.
-- Stripe is not a customer billing provider. Only use Stripe if an approved affiliate payout/KYC flow requires it.
+- **NOWPayments (USDT)**: Sole active checkout & payout provider (TRC20, Polygon, Arbitrum) with automated HMAC-SHA512 IPN webhook activation.
+- **Vietnam Payment & QR Rails (`PayOS`, `VietQR`, `VN QR`, `NAPAS 247`, `VND Bank Transfer`, `pilot_14d` 1,990,000 VND)**: **DORMANT STANDBY — HIDDEN UNTIL EXPLICIT FOUNDER ORDER** (`FEATURE_PAYOS="false"` in `wrangler.toml`). All backend adapters and webhook routes remain intact and fail-closed (`503`) for instant single-flag re-activation when ordered by the founder, but **zero** customer-facing UI, docs, guides, SOPs, or marketing surfaces may advertise them while `FEATURE_PAYOS !== "true"`.
+- **Banned**: Do not use Polar.sh or PayPal for Sophia customer billing.
+- **Stripe**: Not a customer billing provider. Only use Stripe if an approved affiliate payout/KYC flow explicitly requires it.
 
 ## Current Plans
 
@@ -40,7 +40,7 @@ Canonical pricing references:
 Before marking billing ready:
 
 - NOWPayments checkout creates a valid invoice for each paid plan.
-- PayOS checkout creates a valid payment link or VietQR flow for Vietnam buyers.
+- PayOS / VN QR rails remain hidden on dormant standby (`FEATURE_PAYOS="false"`, `/api/payos*` returns `503`) until explicit founder unlock order.
 - Webhook signature verification is enabled for every active provider.
 - Account activation occurs only after confirmed payment.
 - Failed, expired, duplicate, and replayed webhook events are handled safely.
@@ -50,7 +50,7 @@ Before marking billing ready:
 
 Operations owner keeps this document aligned with production configuration. Engineering owns webhook verification and application tier config.
 
-## Option A pilot — additive exception (2026-11-19)
+## Option A pilot — DORMANT STANDBY (HIDDEN UNTIL EXPLICIT FOUNDER ORDER)
 
 The canonical contract is `src/seed/config/tiers/option-a-pilot-contract.ts`.
 `BASIC_PILOT_14D` / `pilot_14d` costs 1,990,000 VND and grants 500 MCU once,

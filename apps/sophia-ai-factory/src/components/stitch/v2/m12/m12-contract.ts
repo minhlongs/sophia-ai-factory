@@ -92,16 +92,16 @@ function buildM12Commitments(
     {
       id: 'billing',
       icon: 'account_balance',
-      badge: 'NOWPayments & PayOS',
+      badge: 'NOWPayments (USDT)',
       title: pick(
         isVi,
         'Cơ Chế Thanh Toán & Kích Hoạt Minh Bạch',
-        'NOWPayments & PayOS Billing Mechanics',
+        'NOWPayments USDT Billing Mechanics',
       ),
       summary: pick(
         isVi,
-        `Gói thử nghiệm ${data.priceVnd} dùng chuyển khoản thủ công có mã tham chiếu riêng, không tự động gia hạn sau ${data.durationDays} ngày.`,
-        `The ${data.priceVnd} pilot uses manual bank transfer with a unique order reference and never auto-renews after ${data.durationDays} days.`,
+        'Tất cả các gói thanh toán qua NOWPayments (USDT) với IPN webhook xác nhận tự động, minh bạch không phí ẩn.',
+        'All tiers settle via NOWPayments (USDT) with automated IPN webhook activation and transparent billing.',
       ),
     },
     {

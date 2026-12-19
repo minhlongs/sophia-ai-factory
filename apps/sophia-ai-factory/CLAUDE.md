@@ -45,7 +45,7 @@ Enforced by `npm run check:boundaries` and ESLint (`no-restricted-imports`). Nev
 - **Mutations & Workflows**: Prefer Server Actions (`'use server'`) with `getCurrentUser()`. Long-running video/multi-step workflows run in **Inngest**, never in request handlers. Validate all API inputs with Zod.
 - **Tier Enum**: `BASIC | PREMIUM | ENTERPRISE | MASTER` (uppercase only).
 - **No-Tech Doctrine**: Customers self-input BYOK keys; operator manages platform only (`.claude/rules/sophia-no-tech-doctrine.md`).
-- **Payments & Geo Policy**: Primary and sole active checkout provider = **NOWPayments (USDT)**. **Vietnam IP geo-block** is active by default (with revocable HMAC-signed bypass passes for authorized access). **PayOS** is retained only for legacy IPN webhook reconciliation (disabled for new checkouts). **Banned** = Polar.sh, PayPal.
+- **Payments & Geo Policy**: Active Checkout & Payouts = **NOWPayments (USDT) ONLY**. ALL Vietnam payment/QR rails (`PayOS`, `VietQR`, `VN QR`, `NAPAS 247`, `VND bank transfer`, `pilot_14d` 1.99M VND) are **HIDDEN ON STANDBY** (`FEATURE_PAYOS="false"`) until explicit founder unlock order — never expose them in customer-facing UI, docs, guides, SOPs, or marketing copy (dormant backend PayOS routes stay intact & fail-closed `503`). **Vietnam IP geo-block** is active by default (with revocable HMAC-signed bypass passes for authorized access). **Banned** = Polar.sh, PayPal.
 - **Deploy**: Automated via `.github/workflows/deploy.yml`; local `npm run deploy:full` requires `EMERGENCY_CF_DIRECT=1` and a clean git tree. Verify live `https://sophia-ai-factory.minhlong-rice.workers.dev/api/version` (custom domain: `https://aff.mekongmind.com`) `shortSha` parity (`.claude/rules/sophia-deploy-verify.md`).
 
 ## Rule References

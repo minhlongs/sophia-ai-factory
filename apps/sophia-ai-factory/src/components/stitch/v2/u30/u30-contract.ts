@@ -263,7 +263,7 @@ const STATIC_COPY: Record<
       },
     ],
     billingCardTitle: 'Thanh toán & Hạn mức',
-    billingCardSubtitle: 'Hỗ trợ thanh toán linh hoạt qua NOWPayments và PayOS',
+    billingCardSubtitle: 'Hỗ trợ thanh toán tự động qua NOWPayments (USDT)',
     billingActionLabel: 'Xem gói & hạn mức',
   },
   en: {
@@ -331,7 +331,7 @@ const STATIC_COPY: Record<
       },
     ],
     billingCardTitle: 'Billing & Metering',
-    billingCardSubtitle: 'Supports NOWPayments and PayOS checkout flows',
+    billingCardSubtitle: 'Supports automated NOWPayments (USDT) checkout flows',
     billingActionLabel: 'Open Usage & Billing',
   },
 };

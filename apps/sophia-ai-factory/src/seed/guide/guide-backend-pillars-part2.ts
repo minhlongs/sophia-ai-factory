@@ -131,8 +131,8 @@ export const GUIDE_BACKEND_PILLARS_PART2: readonly BackendPillar[] = [
       en: 'Automated Multi-Currency Billing',
     },
     description: {
-      vi: 'Mô hình kinh tế số hóa minh bạch. Thanh toán gói dịch vụ bằng tiền mã hóa USDT (NOWPayments) hoặc nội địa (PayOS), quy đổi thành MCU (Mission Compute Units).',
-      en: 'Transparent tokenomics. Settle subscriptions with USDT (NOWPayments) or domestic PayOS, denominated in Mission Compute Units (MCU).',
+      vi: 'Mô hình kinh tế số hóa minh bạch. Thanh toán gói dịch vụ bằng USDT (NOWPayments), quy đổi thành MCU (Mission Compute Units).',
+      en: 'Transparent tokenomics. Settle subscriptions with USDT (NOWPayments), denominated in Mission Compute Units (MCU).',
     },
     capabilities: [
       { vi: 'Cổng Miếu Toán kiểm định hoàn vốn 90 ngày cho SaaS định kỳ & tối ưu chi phí Hybrid ~$0.45/video', en: 'Miếu Toán 90-day recurring SaaS payback gate & Hybrid ~$0.45/video direct BYOK economics' },
@@ -142,7 +142,6 @@ export const GUIDE_BACKEND_PILLARS_PART2: readonly BackendPillar[] = [
     representativeRoutes: [
       '/api/checkout',
       '/api/webhooks/nowpayments',
-      '/api/webhooks/payos',
       '/api/user/billing-history',
     ],
     representativeJobs: [

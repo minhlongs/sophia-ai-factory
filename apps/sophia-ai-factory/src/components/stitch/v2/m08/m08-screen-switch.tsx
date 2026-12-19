@@ -15,6 +15,7 @@ import { M08GoldenMobLight } from './m08-golden-mob-light';
 
 interface M08ScreenSwitchProps {
   locale: M08Locale;
+  vnRailsEnabled?: boolean;
   roiCalculatorSlot?: React.ReactNode;
   beforeFooterSlot?: React.ReactNode;
   initialIsMobile?: boolean;
@@ -24,6 +25,7 @@ const MOBILE_MEDIA_QUERY = '(max-width: 767px)';
 
 export function M08ScreenSwitch({
   locale,
+  vnRailsEnabled = false,
   roiCalculatorSlot,
   beforeFooterSlot,
   initialIsMobile = false,
@@ -46,7 +48,7 @@ export function M08ScreenSwitch({
     return () => mq.removeEventListener('change', sync);
   }, []);
 
-  const content = buildM08Content(locale);
+  const content = buildM08Content(locale, vnRailsEnabled);
   const isLight = mounted && resolvedTheme === 'light';
 
   const handleSwitchLocale = useCallback(
@@ -77,6 +79,7 @@ export function M08ScreenSwitch({
     onToggleFaq: handleToggleFaq,
     onSwitchLocale: handleSwitchLocale,
     onToggleTheme: handleToggleTheme,
+    vnRailsEnabled,
     roiCalculatorSlot,
     beforeFooterSlot,
   };

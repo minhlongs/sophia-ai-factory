@@ -102,12 +102,12 @@ export function TierProgressionCards({ isVi }: TierProgressionCardsProps) {
         <div className="space-y-1 text-center md:text-left">
           <div className="text-base font-bold text-white flex items-center justify-center md:justify-start gap-2">
             <ShieldCheck className="w-5 h-5 text-emerald-400" />
-            {isVi ? 'Hệ Thống Chi Trả Kênh Đôi (Dual-Rail Payouts)' : 'Dual-Rail Payout Assurance'}
+            {isVi ? 'Hệ Thống Chi Trả USDT Tự Động (NOWPayments)' : 'Automated USDT Payout Assurance (NOWPayments)'}
           </div>
           <p className="text-xs sm:text-sm text-slate-400 max-w-2xl">
             {isVi
-              ? 'Đối tác tại Việt Nam nhận thanh toán qua VietQR NAPAS 24/7 trực tiếp vào tài khoản ngân hàng nội địa. Đối tác quốc tế nhận USDT TRC-20 tự động.'
-              : 'Domestic Vietnamese partners receive instant payouts via VietQR NAPAS 247. International partners receive automated USDT TRC-20.'}
+              ? 'Đối tác toàn cầu nhận thanh toán hoa hồng tự động qua USDT TRC-20 (NOWPayments) minh bạch, đối soát tức thì.'
+              : 'Global partners receive automated commission payouts via USDT TRC-20 (NOWPayments) with instant transparent settlement.'}
           </p>
         </div>
 

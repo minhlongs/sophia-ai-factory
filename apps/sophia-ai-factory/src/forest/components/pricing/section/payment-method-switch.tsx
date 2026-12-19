@@ -6,11 +6,13 @@ import type { PaymentMethod } from "./types";
 interface PaymentMethodSwitchProps {
   paymentMethod: PaymentMethod;
   onMethodChange: (method: PaymentMethod) => void;
+  payosEnabled?: boolean;
 }
 
 export function PaymentMethodSwitch({
   paymentMethod,
   onMethodChange,
+  payosEnabled = false,
 }: PaymentMethodSwitchProps) {
   const t = useTranslations("landing");
 
@@ -22,27 +24,29 @@ export function PaymentMethodSwitch({
             type="button"
             onClick={() => onMethodChange("nowpayments")}
             className={`rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 ${
-              paymentMethod === "nowpayments"
+              paymentMethod === "nowpayments" || !payosEnabled
                 ? "bg-gradient-to-r from-violet-600 to-violet-500 text-white shadow shadow-violet-500/30"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <span aria-hidden="true">💎</span> {t("pricing.crypto_label")}
           </button>
-          <button
-            type="button"
-            onClick={() => onMethodChange("payos")}
-            className={`rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 ${
-              paymentMethod === "payos"
-                ? "bg-gradient-to-r from-amber-600 to-amber-500 text-white shadow shadow-amber-500/30"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <span aria-hidden="true">🏦</span> {t("pricing.payos_label")}
-          </button>
+          {payosEnabled && (
+            <button
+              type="button"
+              onClick={() => onMethodChange("payos")}
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 ${
+                paymentMethod === "payos"
+                  ? "bg-gradient-to-r from-amber-600 to-amber-500 text-white shadow shadow-amber-500/30"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span aria-hidden="true">🏦</span> {t("pricing.payos_label")}
+            </button>
+          )}
         </div>
       </div>
-      {paymentMethod === "payos" ? (
+      {payosEnabled && paymentMethod === "payos" ? (
         <p className="mt-2 text-center text-xs text-amber-400/70">
           {t("pricing.payos_desc")}
         </p>

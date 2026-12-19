@@ -27,8 +27,8 @@ export function PricingRoiCalculatorHeader({ isVi }: Readonly<{ isVi: boolean }>
         <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
           {isVi
-            ? 'THANH TOÁN: NOWPAYMENTS USDT · PAYOS VIETQR'
-            : 'RAILS: NOWPAYMENTS USDT · PAYOS VIETQR'}
+            ? 'THANH TOÁN: NOWPAYMENTS USDT'
+            : 'RAIL: NOWPAYMENTS USDT'}
         </span>
       </span>
     </div>

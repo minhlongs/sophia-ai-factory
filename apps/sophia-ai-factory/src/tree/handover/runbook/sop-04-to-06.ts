@@ -17,28 +17,27 @@ export const SOPS_04_TO_06: RunbookContent[] = [
     number: '04',
     titleEn: '04. Subscription Tiers, MCU Credits & USDT Billing',
     titleVi: '04. Gói Cước, Tín Dụng MCU & Thanh Toán USDT',
-    summaryEn: 'Tier matrix (BASIC_PILOT_14D, BASIC $199, PREMIUM $399, ENTERPRISE $799, MASTER $4,999), MCU allocations, NOWPayments USDT primary checkout, and PayOS VietQR legacy backup.',
-    summaryVi: 'Bảng gói cước (BASIC_PILOT_14D, BASIC $199, PREMIUM $399, ENTERPRISE $799, MASTER $4,999), hạn mức MCU, thanh toán chính NOWPayments USDT và đối soát PayOS VietQR.',
+    summaryEn: 'Tier matrix (BASIC $199, PREMIUM $399, ENTERPRISE $799, MASTER $4,999), MCU allocations, and NOWPayments USDT sole active checkout.',
+    summaryVi: 'Bảng gói cước (BASIC $199, PREMIUM $399, ENTERPRISE $799, MASTER $4,999), hạn mức MCU và thanh toán duy nhất NOWPayments USDT.',
     category: 'Billing & Finance',
     readTimeMinutes: 10,
-    tags: ['billing', 'tiers', 'nowpayments', 'payos', 'usdt', 'mcu'],
+    tags: ['billing', 'tiers', 'nowpayments', 'usdt', 'mcu'],
     author: 'Sophia Financial Ops',
     lastVerified: '2026-12-18',
     contentEn: `# 04. Subscription Tiers, MCU Credits & USDT Billing
 
 ## Payment Rails Policy
-- **Primary & Sole Active Checkout**: **NOWPayments USDT** (TRC-20 / ERC-20) with HMAC-SHA512 IPN verification and D1 Atomic Lock anti-replay protection.
-- **Vietnam Legacy IPN Reconciliation**: **PayOS (VietQR)** retained solely for existing invoice/IPN reconciliation.
+- **Primary & Sole Active Checkout**: **NOWPayments USDT** (TRC-20 / ERC-20 / Polygon / Arbitrum) with HMAC-SHA512 IPN verification and D1 Atomic Lock anti-replay protection.
+- **Regional Standby Rails**: All Vietnam domestic QR/bank rails are hidden on dormant standby (\`FEATURE_PAYOS="false"\`) until explicit founder unlock.
 - **Strictly Banned Gateways**: Polar.sh and PayPal are permanently prohibited.
 
 ## Subscription Tier & MCU Matrix
 | Tier | Price | Monthly MCU | Key Capabilities |
 |---|---|---|---|
-| **BASIC_PILOT_14D** | 1,990,000 VND / $79 (14d) | 500 MCU | AI scripts, campaign planning & affiliate assets (0 cloud video renders) |
 | **BASIC** | $199 / mo | Standard MCU | Core affiliate scripts, shortlinks & tracking |
 | **PREMIUM (Growth)** | $399 / mo | Growth MCU | Full 8-Node Cloud Video Rendering (Hybrid & Standard) + Auto-Publish |
 | **ENTERPRISE** | $799 / mo | Fleet MCU | Multi-channel KOL fleet, priority Inngest workers & team RBAC |
-| **MASTER** | $4,999 / mo | Unlimited / VIP | Sovereign white-label factory, custom domains & Co-Founder parity |
+| **MASTER** | $4,999 one-time | Unlimited / VIP | Sovereign white-label factory, custom domains & Co-Founder parity |
 
 ## Resolving Pending NOWPayments IPN Activations
 1. Locate the \`payment_id\` in NOWPayments Dashboard -> Payments.
@@ -51,18 +50,17 @@ SELECT * FROM nowpayments_webhook_logs WHERE payment_id = '<PAYMENT_ID>';
     contentVi: `# 04. Gói Cước, Tín Dụng MCU & Thanh Toán USDT
 
 ## Chính Sách Cổng Thanh Toán
-- **Cổng Chính Duy Nhất**: **NOWPayments USDT** (TRC-20 / ERC-20) xác thực IPN HMAC-SHA512 kết hợp khóa nguyên tử D1 Atomic Lock chống ghi trùng.
-- **Dự Phòng Đối Soát VN (Legacy)**: **PayOS (VietQR)** chỉ giữ lại để đối soát webhook IPN lịch sử.
+- **Cổng Chính Duy Nhất**: **NOWPayments USDT** (TRC-20 / ERC-20 / Polygon / Arbitrum) xác thực IPN HMAC-SHA512 kết hợp khóa nguyên tử D1 Atomic Lock chống ghi trùng.
+- **Cổng Dự Phòng Nội Địa**: Toàn bộ cổng thanh toán nội địa VN đang ở trạng thái ẩn dự phòng (\`FEATURE_PAYOS="false"\`) cho đến khi có lệnh mở khóa từ Founder.
 - **Cổng Nghiêm Cấm**: Tuyệt đối không sử dụng Polar.sh và PayPal.
 
 ## Bảng Gói Cước & Hạn Mức MCU
 | Gói Dịch Vụ | Giá Niêm Yết | Hạn Mức MCU | Tính Năng Cốt Lõi |
 |---|---|---|---|
-| **BASIC_PILOT_14D** | 1.990.000 VND / $79 (14 ngày) | 500 MCU | Kịch bản AI, kế hoạch chiến dịch & tài sản affiliate (chưa gồm render cloud) |
 | **BASIC** | $199 / tháng | MCU tiêu chuẩn | Kịch bản affiliate, shortlink & đo lường cơ bản |
 | **PREMIUM (Growth)** | $399 / tháng | MCU tăng trưởng | Đầy đủ dựng video Cloud 8-Node (Hybrid & Standard) + Auto-Publish |
 | **ENTERPRISE** | $799 / tháng | MCU đội nhóm | Quản lý đội kênh KOL đa nền tảng & phân quyền RBAC |
-| **MASTER** | $4,999 / tháng | Toàn quyền / VIP | Nhà máy White-Label độc lập, tên miền riêng & đặc quyền Co-Founder |
+| **MASTER** | $4,999 trọn đời | Toàn quyền / VIP | Nhà máy White-Label độc lập, tên miền riêng & đặc quyền Co-Founder |
 
 ## Xử Lý Khi Thanh Toán USDT Chậm Kích Hoạt
 1. Lấy mã \`payment_id\` trên trang quản trị NOWPayments.
