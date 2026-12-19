@@ -17,7 +17,7 @@ describe('TierProgressionCards', () => {
     expect(screen.getAllByText('recurring')).toHaveLength(2);
     expect(screen.getByText('max bracket')).toBeDefined();
     expect(screen.getAllByText(/\+ 5% Tier 2 Override/)).toHaveLength(3);
-    expect(screen.getByText('Dual-Rail Payout Assurance')).toBeDefined();
+    expect(screen.getByText('Automated USDT Payout Assurance (NOWPayments)')).toBeDefined();
 
     const portalLink = screen.getByRole('link', { name: /Affiliate Partner Portal/i });
     expect(portalLink.getAttribute('href')).toBe('/dashboard/affiliate');
@@ -33,7 +33,7 @@ describe('TierProgressionCards', () => {
     expect(screen.getAllByText('hoa hồng trọn đời')).toHaveLength(2);
     expect(screen.getByText('hoa hồng tối đa')).toBeDefined();
     expect(screen.getAllByText(/\+ 5% hoa hồng tầng 2/)).toHaveLength(3);
-    expect(screen.getByText('Hệ Thống Chi Trả Kênh Đôi (Dual-Rail Payouts)')).toBeDefined();
+    expect(screen.getByText('Hệ Thống Chi Trả USDT Tự Động (NOWPayments)')).toBeDefined();
     expect(screen.getByRole('link', { name: /Vào Bảng Điều Khiển Đối Tác/i })).toBeDefined();
   });
 });
