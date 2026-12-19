@@ -4823,7 +4823,7 @@
       "step2Title": "2. Lấy link",
       "step2Desc": "Tạo mã giới thiệu duy nhất trên dashboard. Chia sẻ mọi nơi.",
       "step3Title": "3. Nhận tiền",
-      "step3Desc": "Theo dõi chuyển đổi real-time. Nhận USDT (tức thì) hoặc USD qua Stripe Connect."
+      "step3Desc": "Theo dõi chuyển đổi real-time. Nhận hoa hồng qua NOWPayments USDT (chính) hoặc USD qua Stripe Connect (đối tác đã duyệt KYC)."
     },
     "features": {
       "title": "Tại Sao Chọn Sophia",
