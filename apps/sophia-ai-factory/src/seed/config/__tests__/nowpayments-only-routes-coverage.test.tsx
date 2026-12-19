@@ -94,8 +94,7 @@ describe('NOWPayments-only standby routes coverage', () => {
       payoutAddress: 'T123',
       setPayoutAddress: vi.fn(),
       payoutLoading: false,
-      payoutSuccess: null,
-      payoutError: null,
+      payoutMessage: null,
       onSavePayout: vi.fn(),
     };
 
