@@ -22,8 +22,8 @@ export async function generateMetadata({
     ? 'Bảng Giá & Hạn Mức BYOK — Sophia AI Factory'
     : 'Pricing & Governed BYOK Capacity — Sophia AI Factory';
   const description = isVi
-    ? 'Bảng giá minh bạch 4 gói Starter, Growth, Premium, Master và gói Pilot 14 ngày (1.990.000 VND). 100% BYOK giá gốc, thanh toán qua NOWPayments và PayOS.'
-    : 'Transparent pricing across Starter, Growth, Premium, Master tiers and 14-Day Paid Pilot (1,990,000 VND). 100% wholesale BYOK with NOWPayments and PayOS billing.';
+    ? 'Bảng giá minh bạch 4 gói Starter, Growth, Premium, Master và gói Pilot 14 ngày (1.990.000 VND). 100% BYOK giá gốc, thanh toán qua NOWPayments USDT.'
+    : 'Transparent pricing across Starter, Growth, Premium, Master tiers and 14-Day Paid Pilot (1,990,000 VND). 100% wholesale BYOK with NOWPayments USDT billing.';
 
   return {
     title,

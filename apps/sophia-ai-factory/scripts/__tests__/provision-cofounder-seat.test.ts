@@ -3,7 +3,7 @@ import {
   buildCoFounderParitySql,
   buildGeoPassGuide,
   parseProvisionArgs,
-  validateProvisionOptions,
+  resolveProvisionOrg,
 } from '../provision-cofounder-seat.mjs';
 
 describe('provision-cofounder-seat.mjs', () => {
@@ -29,7 +29,8 @@ describe('provision-cofounder-seat.mjs', () => {
     expect(plan.sql).toContain('INSERT INTO user_profiles');
     expect(plan.sql).toContain('INSERT INTO organizations');
     expect(plan.sql).toContain('AND NOT EXISTS (SELECT 1 FROM org_members om');
-    expect(plan.sql).toContain('COALESCE((SELECT om.org_id FROM org_members om');
+    expect(plan.sql).not.toContain('COALESCE((SELECT om.org_id FROM org_members om');
+    expect(plan.sql).toContain("SELECT lower(hex(randomblob(16))), 'cofounder-");
     expect(plan.sql).toContain('INSERT INTO org_members');
     expect(plan.sql).toContain('INSERT INTO subscriptions');
     expect(plan.sql).toContain('INSERT INTO user_mcu_balance');
@@ -95,7 +96,42 @@ describe('provision-cofounder-seat.mjs', () => {
     ).toThrow(/INVALID_ORG_ID/);
   });
 
-  it('prints VN geo-bypass pass issuance and redeem instructions with valid expiryDays payload', () => {
+  it('fails closed for ambiguous owners and missing explicit organizations', () => {
+    expect(() => resolveProvisionOrg({
+      mode: 'isolated',
+      explicitOrgId: '',
+      ownerOrgIds: ['org-a', 'org-b'],
+      existingOrgIds: ['org-a', 'org-b'],
+      generatedOrgId: 'cofounder-generated',
+    })).toThrow(/AMBIGUOUS_OWNER_ORG/);
+
+    expect(() => resolveProvisionOrg({
+      mode: 'shared',
+      explicitOrgId: 'missing-org',
+      ownerOrgIds: [],
+      existingOrgIds: [],
+      generatedOrgId: 'cofounder-generated',
+    })).toThrow(/ORG_NOT_FOUND/);
+  });
+
+  it('resolves one owner or a verified explicit organization only', () => {
+    expect(resolveProvisionOrg({
+      mode: 'isolated',
+      explicitOrgId: '',
+      ownerOrgIds: ['org-a'],
+      existingOrgIds: ['org-a'],
+      generatedOrgId: 'cofounder-generated',
+    })).toBe('org-a');
+    expect(resolveProvisionOrg({
+      mode: 'isolated',
+      explicitOrgId: 'org-b',
+      ownerOrgIds: ['org-a'],
+      existingOrgIds: ['org-a', 'org-b'],
+      generatedOrgId: 'cofounder-generated',
+    })).toBe('org-b');
+  });
+
+
     const guide = buildGeoPassGuide('Co-Founder VN');
     expect(guide).toContain('/api/admin/geo-block/passes');
     expect(guide).toContain('"expiryDays":365');

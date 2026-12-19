@@ -85,7 +85,7 @@ export function CryptoPaymentExplainer() {
               {t("crypto_no_wallet_desc")}
             </p>
             <a
-              href="mailto:support@mekongmind.com?subject=PayOS Payment Request"
+              href="mailto:support@mekongmind.com?subject=NOWPayments%20USDT%20Payment%20Help"
               className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:text-primary/80 transition-colors"
             >
               {t("crypto_support_cta")}

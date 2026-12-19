@@ -310,7 +310,7 @@ function buildM08Faqs(locale: M08Locale, refundCopy: string): M08FaqItem[] {
       {
         question: 'Sophia hỗ trợ những cổng thanh toán nào?',
         answer:
-          'Các gói định kỳ hiện thanh toán trực tiếp qua NOWPayments (USDT/Crypto toàn cầu); PayOS (VietQR nội địa Việt Nam) hỗ trợ khi cổng VN được kích hoạt. Riêng gói Pilot 14 ngày (Option A) áp dụng chuyển khoản ngân hàng thủ công.',
+          'Các gói định kỳ hiện thanh toán trực tiếp qua NOWPayments (USDT/Crypto toàn cầu). Riêng gói Pilot 14 ngày (Option A) áp dụng chuyển khoản ngân hàng thủ công.',
       },
       {
         question: 'Chính sách hoàn tiền cho gói Pilot 14 ngày là gì?',
@@ -326,7 +326,7 @@ function buildM08Faqs(locale: M08Locale, refundCopy: string): M08FaqItem[] {
       {
         question: 'Which payment methods does Sophia support?',
         answer:
-          'Active subscription checkout runs on NOWPayments (global USDT/crypto), with PayOS (Vietnam domestic VietQR) available when the VN gateway is enabled. The 14-Day Paid Pilot (Option A) uses manual offline bank transfer.',
+          'Active subscription checkout runs on NOWPayments (global USDT/crypto). The 14-Day Paid Pilot (Option A) uses manual offline bank transfer.',
       },
       {
         question: 'What is the refund policy for the 14-Day Paid Pilot?',
@@ -336,7 +336,7 @@ function buildM08Faqs(locale: M08Locale, refundCopy: string): M08FaqItem[] {
   );
 }
 
-export function buildM08Content(locale: M08Locale): M08Content {
+export function buildM08Content(locale: M08Locale, payosEnabled = false): M08Content {
   const t = (vi: string, en: string) => pickLocale(locale, vi, en);
   const pilotCopy = OPTION_A_PILOT_COPY[locale];
 
@@ -349,8 +349,8 @@ export function buildM08Content(locale: M08Locale): M08Content {
     heroTitleLead: t('Bảng Giá & ', 'Pricing & '),
     heroTitleAccent: t('Hạn Mức Vận Hành BYOK', 'Governed BYOK Capacity'),
     heroSubtitle: t(
-      'Chọn gói phù hợp với quy mô kênh của bạn hoặc bắt đầu với Pilot 14 ngày. Khóa API AI do bạn tự quản lý, thanh toán minh bạch qua NOWPayments và PayOS.',
-      'Choose the tier that matches your channel scale or start with our 14-Day Paid Pilot. You own your AI keys, with transparent billing via NOWPayments and PayOS.',
+      'Chọn gói phù hợp với quy mô kênh của bạn hoặc bắt đầu với Pilot 14 ngày. Khóa API AI do bạn tự quản lý, thanh toán minh bạch qua NOWPayments USDT.',
+      'Choose the tier that matches your channel scale or start with our 14-Day Paid Pilot. You own your AI keys, with transparent billing via NOWPayments USDT.',
     ),
     monthlyLabel: t('Theo tháng', 'Monthly'),
     yearlyLabel: t('Theo năm', 'Annual'),
@@ -398,14 +398,16 @@ export function buildM08Content(locale: M08Locale): M08Content {
           'Primary global payment rail for Starter, Growth, Premium, and Master with automated IPN activation.',
         ),
       },
-      {
-        name: 'PayOS (VietQR)',
-        badge: t('Khi kích hoạt cổng VN', 'When VN Rail Active'),
-        detail: t(
-          'Chuyển khoản VietQR nội địa Việt Nam (kích hoạt theo cổng VN). Thanh toán gói định kỳ hiện dùng NOWPayments USDT.',
-          'Vietnam domestic VietQR bank transfer rail (available when VN gateway is enabled). Active subscription checkout uses NOWPayments USDT.',
-        ),
-      },
+      ...(payosEnabled
+        ? [{
+            name: 'PayOS (VietQR)',
+            badge: t('Khi kích hoạt cổng VN', 'When VN Rail Active'),
+            detail: t(
+              'Chuyển khoản VietQR nội địa Việt Nam (kích hoạt theo cổng VN).',
+              'Vietnam domestic VietQR bank transfer rail when enabled.',
+            ),
+          }]
+        : []),
       {
         name: t('Chuyển khoản Pilot (Option A)', 'Offline Bank Transfer (Pilot)'),
         badge: formatOptionAPriceVnd(locale),
@@ -421,8 +423,8 @@ export function buildM08Content(locale: M08Locale): M08Content {
     faqHeading: t('Câu Hỏi Thường Gặp Về Thanh Toán', 'Billing & BYOK FAQ'),
     faqs: buildM08Faqs(locale, pilotCopy.refund),
     footerNote: t(
-      '© 2026 Sophia AI Factory · Tuân thủ Nghị định 13/2023/NĐ-CP · Thanh toán qua NOWPayments & PayOS',
-      '© 2026 Sophia AI Factory · Decree 13/2023/ND-CP Aligned · Billing via NOWPayments & PayOS',
+      '© 2026 Sophia AI Factory · Tuân thủ Nghị định 13/2023/NĐ-CP · Thanh toán qua NOWPayments USDT',
+      '© 2026 Sophia AI Factory · Decree 13/2023/ND-CP Aligned · Billing via NOWPayments USDT',
     ),
   };
 }
