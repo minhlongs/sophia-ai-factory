@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface": "#f8f9fc",
+          "inverse-primary": "#c3c0ff",
+          "error": "#ba1a1a",
+          "surface-tint": "#5148d7",
+          "on-tertiary-container": "#ffb393",
+          "on-secondary-fixed-variant": "#763300",
+          "on-secondary-fixed": "#331200",
+          "on-surface-variant": "#464554",
+          "secondary": "#9b4500",
+          "on-primary-fixed": "#100069",
+          "on-error-container": "#93000a",
+          "secondary-fixed": "#ffdbca",
+          "tertiary": "#692400",
+          "tertiary-fixed": "#ffdbcd",
+          "on-background": "#191c1e",
+          "tertiary-container": "#8f3400",
+          "primary-container": "#4338ca",
+          "on-secondary-container": "#682c00",
+          "surface-variant": "#e1e2e5",
+          "secondary-container": "#fd8a42",
+          "surface-container-low": "#f2f3f6",
+          "on-tertiary": "#ffffff",
+          "inverse-surface": "#2e3133",
+          "on-tertiary-fixed": "#360f00",
+          "secondary-fixed-dim": "#ffb68e",
+          "outline": "#777586",
+          "primary": "#2a14b4",
+          "error-container": "#ffdad6",
+          "on-surface": "#191c1e",
+          "surface-container-high": "#e7e8eb",
+          "on-primary-container": "#c1beff",
+          "on-secondary": "#ffffff",
+          "outline-variant": "#c7c4d7",
+          "primary-fixed": "#e3dfff",
+          "surface-bright": "#f8f9fc",
+          "on-tertiary-fixed-variant": "#7d2d00",
+          "on-primary-fixed-variant": "#372abf",
+          "surface-container": "#edeef1",
+          "on-primary": "#ffffff",
+          "surface-container-highest": "#e1e2e5",
+          "surface-container-lowest": "#ffffff",
+          "on-error": "#ffffff",
+          "primary-fixed-dim": "#c3c0ff",
+          "background": "#f8f9fc",
+          "tertiary-fixed-dim": "#ffb597",
+          "surface-dim": "#d9dadd",
+          "inverse-on-surface": "#f0f1f4"
+        },
+        "borderRadius": {
+          "DEFAULT": "1rem",
+          "lg": "2rem",
+          "xl": "3rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "space-md": "1rem",
+          "space-xs": "0.25rem",
+          "gutter": "1.5rem",
+          "space-sm": "0.5rem",
+          "space-xl": "2.5rem",
+          "space-lg": "1.5rem",
+          "margin": "2rem"
+        },
+        "fontFamily": {
+          "headline-lg": ["Google Sans Flex"],
+          "body-sm": ["Google Sans Flex"],
+          "label-md": ["JetBrains Mono"],
+          "label-sm": ["JetBrains Mono"],
+          "headline-md": ["Google Sans Flex"],
+          "headline-sm": ["Google Sans Flex"],
+          "body-lg": ["Google Sans Flex"],
+          "body-md": ["Google Sans Flex"],
+          "headline-xl": ["Google Sans Flex"]
+        },
+        "fontSize": {
+          "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+          "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+          "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+          "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "400"}],
+          "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "500"}],
+          "headline-sm": ["18px", {"lineHeight": "24px", "fontWeight": "500"}],
+          "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+          "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+          "headline-xl": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600"}]
+        }
+      }
+    }
+  }</script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@100..900&amp;family=JetBrains+Mono:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/></head><body class="bg-surface font-body-md text-on-surface"><header class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 max-w-7xl mx-auto px-gutter flex items-center justify-between"><div class="flex items-center gap-space-lg"><span class="font-headline-md font-bold text-primary">EXECUTIVE STUDIO</span><nav class="hidden md:flex items-center gap-space-md" data-active-classes="bg-primary-container text-on-primary-container font-bold rounded-lg px-3 py-1.5"><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1.5" data-path="overview" href="#">Overview</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1.5" data-path="models" href="#">Models</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1.5" data-path="compute" href="#">Compute</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors px-3 py-1.5" data-path="documentation" href="#">Documentation</a></nav></div><div class="flex items-center gap-space-md"><div class="flex items-center bg-surface-container-high rounded-full p-1 text-label-md"><button class="px-2 py-1 rounded-full bg-primary text-on-primary">EN</button><button class="px-2 py-1 rounded-full text-on-surface-variant hover:text-on-surface">VI</button></div><a class="bg-primary text-on-primary px-space-lg py-2 rounded-full font-label-md hover:bg-surface-tint transition-all" data-path="login" href="#">Sign In</a></div></div></header><main class="w-full pt-16 bg-surface min-h-[calc(100vh-140px)]"><div class="flex flex-col w-full max-w-7xl mx-auto px-gutter py-space-xl">
+<!-- Top Header Section -->
+<div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-space-lg mb-space-xl">
+<div>
+<div class="flex items-center gap-space-sm mb-space-xs">
+<span class="font-label-md text-primary bg-primary-fixed px-3 py-1 rounded-full">SECURE PROVISIONING</span>
+<span class="font-label-md text-on-surface-variant">FIPS 140-3 COMPLIANT</span>
+</div>
+<h1 class="font-headline-xl text-on-surface">Enterprise Onboarding &amp; BYOK Setup</h1>
+<p class="font-headline-sm text-on-surface-variant mt-1">Thiết lập Khóa Cá nhân Doanh nghiệp &amp; Cấu hình Đa phương thức</p>
+</div>
+<div class="max-w-md text-body-sm text-on-surface-variant bg-surface-container-low p-space-md rounded-lg">
+<p class="font-medium text-on-surface mb-1">Zero-Knowledge Sovereignty</p>
+      Your API keys are encrypted locally using AES-GCM-256 before transmission. Keys never touch persistent server storage.
+    </div>
+</div>
+<!-- Progress Stepper Bar -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md mb-space-xl" id="stepper-container">
+<!-- Step 1 -->
+<div class="stepper-item cursor-pointer p-space-lg rounded-lg bg-surface-container-high transition-all border-l-4 border-primary" data-step="1" onclick="switchStep(1)">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-md text-primary font-bold">STEP 01</span>
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<h3 class="font-headline-sm text-on-surface">OpenRouter Core Gateway</h3>
+<p class="font-body-sm text-on-surface-variant mt-1">LLM Routing &amp; Context Pipeline</p>
+</div>
+<!-- Step 2 -->
+<div class="stepper-item cursor-pointer p-space-lg rounded-lg bg-surface-container-low transition-all border-l-4 border-transparent hover:bg-surface-container-high" data-step="2" onclick="switchStep(2)">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-md text-on-surface-variant font-bold">STEP 02</span>
+<span class="material-symbols-outlined text-on-surface-variant">radio_button_unchecked</span>
+</div>
+<h3 class="font-headline-sm text-on-surface-variant">ElevenLabs Voice Synthesis</h3>
+<p class="font-body-sm text-on-surface-variant mt-1">Ultra-realistic neural audio engine</p>
+</div>
+<!-- Step 3 -->
+<div class="stepper-item cursor-pointer p-space-lg rounded-lg bg-surface-container-low transition-all border-l-4 border-transparent hover:bg-surface-container-high" data-step="3" onclick="switchStep(3)">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-md text-on-surface-variant font-bold">STEP 03</span>
+<span class="material-symbols-outlined text-on-surface-variant">radio_button_unchecked</span>
+</div>
+<h3 class="font-headline-sm text-on-surface-variant">D-ID Multimodal Avatar</h3>
+<p class="font-body-sm text-on-surface-variant mt-1">Real-time facial animation pipeline</p>
+</div>
+</div>
+<!-- Interactive Wizard Card -->
+<div class="bg-surface-container-lowest rounded-3xl p-space-xl shadow-xl relative overflow-hidden mb-space-xl">
+<!-- STEP 1 CONTENT -->
+<div class="wizard-panel" data-panel="1">
+<div class="max-w-2xl">
+<div class="inline-flex items-center gap-2 bg-primary-fixed text-on-primary-fixed px-3 py-1 rounded-full font-label-md mb-space-md">
+<span class="material-symbols-outlined text-sm">vpn_key</span>
+<span>Active Integration Module</span>
+</div>
+<h2 class="font-headline-lg text-on-surface mb-2">Configure OpenRouter API Key</h2>
+<p class="font-body-md text-on-surface-variant mb-space-lg">
+          Provide your enterprise OpenRouter bearer token to enable universal LLM dispatching across Claude 3.5 Sonnet, GPT-4o, and Llama 3 models.
+          <span class="block text-xs mt-1 text-outline">Cung cấp mã thông báo OpenRouter của doanh nghiệp bạn để kích hoạt điều phối LLM đa năng.</span>
+</p>
+<div class="space-y-space-md">
+<div>
+<label class="block font-label-md text-on-surface mb-2">OpenRouter API Key / Khóa API</label>
+<div class="relative flex items-center">
+<span class="absolute left-4 material-symbols-outlined text-outline">key</span>
+<input class="w-full pl-12 pr-24 py-3 rounded-full bg-surface-container-low text-on-surface font-label-md outline-none focus:ring-2 focus:ring-primary transition-all" id="api-key-input" placeholder="sk-or-v1-..." type="password" value="sk-or-v1-9f8a7b6c5d4e3f2a10987654321fedcba"/>
+<button class="absolute right-4 text-xs font-label-md text-primary hover:text-surface-tint" onclick="toggleKeyVisibility()">
+<span class="material-symbols-outlined text-sm" id="toggle-icon">visibility</span>
+</button>
+</div>
+<p class="font-body-sm text-outline mt-2">Stored exclusively in browser session volatile memory. Never written to disk.</p>
+</div>
+<!-- Connection Status Alert -->
+<div class="hidden items-center gap-space-md p-space-md rounded-lg bg-surface-container-low transition-all" id="connection-alert" role="alert">
+<span class="material-symbols-outlined text-primary" id="alert-icon">info</span>
+<div class="flex-1">
+<p class="font-headline-sm text-on-surface" id="alert-title">Ready to Verify</p>
+<p class="font-body-sm text-on-surface-variant" id="alert-desc">Click test connection to validate routing credentials.</p>
+</div>
+</div>
+<!-- Action Toolbar inside card -->
+<div class="flex flex-wrap items-center justify-between pt-space-md gap-space-md">
+<button class="flex items-center gap-space-sm bg-surface-container-high text-on-surface px-space-lg py-3 rounded-full font-label-md hover:bg-surface-variant transition-all min-h-[44px]" id="test-btn" onclick="simulateConnectionTest()">
+<span class="material-symbols-outlined">bolt</span>
+<span>Test Connection / Kiểm tra kết nối</span>
+</button>
+<div class="flex items-center gap-space-md">
+<button class="text-on-surface-variant hover:text-on-surface font-label-md px-4 py-2" onclick="switchStep(2)">
+                Skip for Now
+              </button>
+<button class="flex items-center gap-space-sm bg-primary text-on-primary px-space-xl py-3 rounded-full font-label-md hover:bg-surface-tint transition-all shadow-md min-h-[44px]" onclick="switchStep(2)">
+<span>Continue to Next Step / Tiếp tục</span>
+<span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- STEP 2 CONTENT -->
+<div class="wizard-panel hidden" data-panel="2">
+<div class="max-w-2xl">
+<div class="inline-flex items-center gap-2 bg-secondary-fixed text-on-secondary-fixed px-3 py-1 rounded-full font-label-md mb-space-md">
+<span class="material-symbols-outlined text-sm">mic</span>
+<span>Voice Synthesis Provisioning</span>
+</div>
+<h2 class="font-headline-lg text-on-surface mb-2">Configure ElevenLabs API Key</h2>
+<p class="font-body-md text-on-surface-variant mb-space-lg">
+          Enable neural text-to-speech engine with ultra-low latency streaming for executive briefing avatars.
+          <span class="block text-xs mt-1 text-outline">Kích hoạt công cụ chuyển văn bản thành giọng nói thần kinh với độ trễ siêu thấp.</span>
+</p>
+<div class="space-y-space-md">
+<div>
+<label class="block font-label-md text-on-surface mb-2">ElevenLabs API Key</label>
+<div class="relative flex items-center">
+<span class="absolute left-4 material-symbols-outlined text-outline">key</span>
+<input class="w-full pl-12 pr-4 py-3 rounded-full bg-surface-container-low text-on-surface font-label-md outline-none focus:ring-2 focus:ring-primary transition-all" type="password" value="xi_api_key_mock_987654321"/>
+</div>
+</div>
+<div class="flex flex-wrap items-center justify-between pt-space-md gap-space-md">
+<button class="text-on-surface-variant hover:text-on-surface font-label-md px-4 py-2" onclick="switchStep(1)">
+              Previous Step
+            </button>
+<div class="flex items-center gap-space-md">
+<button class="text-on-surface-variant hover:text-on-surface font-label-md px-4 py-2" onclick="switchStep(3)">
+                Skip for Now
+              </button>
+<button class="flex items-center gap-space-sm bg-primary text-on-primary px-space-xl py-3 rounded-full font-label-md hover:bg-surface-tint transition-all shadow-md min-h-[44px]" onclick="switchStep(3)">
+<span>Continue to Step 3</span>
+<span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- STEP 3 CONTENT -->
+<div class="wizard-panel hidden" data-panel="3">
+<div class="max-w-2xl">
+<div class="inline-flex items-center gap-2 bg-primary-fixed text-on-primary-fixed px-3 py-1 rounded-full font-label-md mb-space-md">
+<span class="material-symbols-outlined text-sm">smart_toy</span>
+<span>Multimodal Pipeline</span>
+</div>
+<h2 class="font-headline-lg text-on-surface mb-2">Configure D-ID Avatar API Key</h2>
+<p class="font-body-md text-on-surface-variant mb-space-lg">
+          Connect your streaming avatar engine to render real-time corporate presentations and interactive executive dashboards.
+          <span class="block text-xs mt-1 text-outline">Kết nối công cụ avatar phát trực tuyến để hiển thị các bài thuyết trình doanh nghiệp theo thời gian thực.</span>
+</p>
+<div class="space-y-space-md">
+<div>
+<label class="block font-label-md text-on-surface mb-2">D-ID API Key</label>
+<div class="relative flex items-center">
+<span class="absolute left-4 material-symbols-outlined text-outline">key</span>
+<input class="w-full pl-12 pr-4 py-3 rounded-full bg-surface-container-low text-on-surface font-label-md outline-none focus:ring-2 focus:ring-primary transition-all" type="password" value="did_apiKey_mock_123456789"/>
+</div>
+</div>
+<div class="flex flex-wrap items-center justify-between pt-space-md gap-space-md">
+<button class="text-on-surface-variant hover:text-on-surface font-label-md px-4 py-2" onclick="switchStep(2)">
+              Previous Step
+            </button>
+<button class="flex items-center gap-space-sm bg-primary text-on-primary px-space-xl py-3 rounded-full font-label-md hover:bg-surface-tint transition-all shadow-md min-h-[44px]" onclick="alert('Onboarding completed successfully! All secure credentials cached locally.')">
+<span class="material-symbols-outlined text-sm">done_all</span>
+<span>Complete Setup / Hoàn tất thiết lập</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Security Footnote Banner -->
+<div class="bg-surface-container-low rounded-2xl p-space-lg flex flex-col md:flex-row items-center justify-between gap-space-md text-on-surface-variant">
+<div class="flex items-center gap-space-md">
+<div class="w-12 h-12 rounded-full bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined">security</span>
+</div>
+<div>
+<h4 class="font-headline-sm text-on-surface">Zero-Knowledge Architecture Guarantee</h4>
+<p class="font-body-sm">All keys are handled within isolated WebCrypto workers. No plaintext secrets are ever logged or transmitted to Sophia AI telemetry systems.</p>
+</div>
+</div>
+<div class="flex items-center gap-space-sm shrink-0 font-label-md text-primary">
+<span class="material-symbols-outlined text-sm">verified_user</span>
+<span>FIPS 140-3 Validated Cryptography</span>
+</div>
+</div>
+<!-- Client-side Interactive Script -->
+<script>
+    function switchStep(stepNumber) {
+      // Update Stepper UI
+      document.querySelectorAll('.stepper-item').forEach(el => {
+        const s = el.getAttribute('data-step');
+        if (s == stepNumber) {
+          el.className = "stepper-item cursor-pointer p-space-lg rounded-lg bg-surface-container-high transition-all border-l-4 border-primary";
+          el.querySelector('span.font-label-md').className = "font-label-md text-primary font-bold";
+          el.querySelector('h3').className = "font-headline-sm text-on-surface";
+          el.querySelector('p').className = "font-body-sm text-on-surface-variant mt-1";
+          el.querySelector('.material-symbols-outlined:last-child').textContent = "check_circle";
+          el.querySelector('.material-symbols-outlined:last-child').className = "material-symbols-outlined text-primary";
+        } else if (s < stepNumber) {
+          el.className = "stepper-item cursor-pointer p-space-lg rounded-lg bg-surface-container-low transition-all border-l-4 border-primary opacity-80 hover:opacity-100";
+          el.querySelector('span.font-label-md').className = "font-label-md text-primary font-bold";
+          el.querySelector('h3').className = "font-headline-sm text-on-surface";
+          el.querySelector('p').className = "font-body-sm text-on-surface-variant mt-1";
+          el.querySelector('.material-symbols-outlined:last-child').textContent = "done";
+          el.querySelector('.material-symbols-outlined:last-child').className = "material-symbols-outlined text-primary";
+        } else {
+          el.className = "stepper-item cursor-pointer p-space-lg rounded-lg bg-surface-container-low transition-all border-l-4 border-transparent hover:bg-surface-container-high";
+          el.querySelector('span.font-label-md').className = "font-label-md text-on-surface-variant font-bold";
+          el.querySelector('h3').className = "font-headline-sm text-on-surface-variant";
+          el.querySelector('p').className = "font-body-sm text-on-surface-variant mt-1";
+          el.querySelector('.material-symbols-outlined:last-child').textContent = "radio_button_unchecked";
+          el.querySelector('.material-symbols-outlined:last-child').className = "material-symbols-outlined text-on-surface-variant";
+        }
+      });
+
+      // Update Panels
+      document.querySelectorAll('.wizard-panel').forEach(panel => {
+        if (panel.getAttribute('data-panel') == stepNumber) {
+          panel.classList.remove('hidden');
+        } else {
+          panel.classList.add('hidden');
+        }
+      });
+      
+      window.scrollTo({ top: 200, behavior: 'smooth' });
+    }
+
+    function toggleKeyVisibility() {
+      const input = document.getElementById('api-key-input');
+      const icon = document.getElementById('toggle-icon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.textContent = 'visibility_off';
+      } else {
+        input.type = 'password';
+        icon.textContent = 'visibility';
+      }
+    }
+
+    function simulateConnectionTest() {
+      const btn = document.getElementById('test-btn');
+      const alertBox = document.getElementById('connection-alert');
+      const alertTitle = document.getElementById('alert-title');
+      const alertDesc = document.getElementById('alert-desc');
+      const alertIcon = document.getElementById('alert-icon');
+
+      alertBox.classList.remove('hidden');
+      alertBox.className = "flex items-center gap-space-md p-space-md rounded-lg bg-primary-fixed text-on-primary-fixed transition-all";
+      alertTitle.textContent = "Testing Secure Handshake...";
+      alertDesc.textContent = "Establishing encrypted TLS 1.3 tunnel with OpenRouter endpoint.";
+      alertIcon.textContent = "sync";
+      alertIcon.classList.add("animate-spin");
+      btn.disabled = true;
+
+      setTimeout(() => {
+        alertBox.className = "flex items-center gap-space-md p-space-md rounded-lg bg-surface-container-high border-l-4 border-green-600 transition-all";
+        alertTitle.textContent = "Verified 200 OK — Handshake Successful";
+        alertDesc.textContent = "Gateway latency: 42ms. Models available: Claude 3.5 Sonnet, GPT-4o, Llama 3 70B.";
+        alertIcon.textContent = "check_circle";
+        alertIcon.classList.remove("animate-spin");
+        alertIcon.className = "material-symbols-outlined text-green-600";
+        btn.disabled = false;
+      }, 1500);
+    }
+  </script>
+</div></main><footer class="w-full bg-surface-container-low py-space-xl"><div class="max-w-7xl mx-auto px-gutter flex flex-col md:flex-row items-center justify-between gap-space-md text-on-surface-variant text-body-sm"><span>© 2024 Executive Studio Ivory. All rights reserved.</span><div class="flex gap-space-lg"><a class="hover:text-on-surface" href="#">Privacy Policy</a><a class="hover:text-on-surface" href="#">Terms of Service</a><a class="hover:text-on-surface" href="#">Security</a></div></div></footer></body></html>

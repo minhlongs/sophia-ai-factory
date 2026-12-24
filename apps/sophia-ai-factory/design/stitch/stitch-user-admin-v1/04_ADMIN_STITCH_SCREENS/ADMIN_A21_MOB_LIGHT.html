@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {darkMode: "class",theme: {extend: {colors: {"on-surface-variant": "#464554", "secondary-fixed": "#e1e0ff", "on-background": "#1b1b23", "tertiary-container": "#8f3400", "surface-dim": "#dcd8e4", "surface-tint": "#5148d7", "primary-fixed": "#e3dfff", "surface-container-lowest": "#ffffff", "on-primary": "#ffffff", "on-tertiary-fixed-variant": "#7d2d00", "background": "#fcf8ff", "error": "#ba1a1a", "on-secondary-container": "#fffbff", "primary-container": "#4338ca", "outline": "#777586", "on-tertiary-fixed": "#360f00", "secondary-container": "#6063ee", "tertiary-fixed": "#ffdbcd", "on-primary-fixed-variant": "#372abf", "on-error": "#ffffff", "on-primary-fixed": "#100069", "on-error-container": "#93000a", "surface-bright": "#fcf8ff", "tertiary": "#692400", "surface-container-high": "#eae6f3", "on-tertiary": "#ffffff", "outline-variant": "#c7c4d7", "on-secondary-fixed-variant": "#2f2ebe", "inverse-primary": "#c3c0ff", "on-secondary-fixed": "#07006c", "inverse-surface": "#302f39", "secondary": "#4648d4", "primary-fixed-dim": "#c3c0ff", "surface-container-low": "#f6f2fe", "on-tertiary-container": "#ffb393", "on-primary-container": "#c1beff", "surface-container-highest": "#e4e1ed", "surface-container": "#f0ecf8", "surface": "#fcf8ff", "on-secondary": "#ffffff", "on-surface": "#1b1b23", "error-container": "#ffdad6", "primary": "#2a14b4", "inverse-on-surface": "#f3effb", "secondary-fixed-dim": "#c0c1ff", "tertiary-fixed-dim": "#ffb597", "surface-variant": "#e4e1ed"}, borderRadius: {DEFAULT: "0.125rem", lg: "0.25rem", xl: "0.5rem", full: "0.75rem"}, spacing: {"space-sm": "0.5rem", "space-xs": "0.25rem", "gutter": "1.5rem", "margin": "2rem", "space-md": "1rem", "space-lg": "1.5rem", "space-xl": "2.5rem"}},}};</script><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-on-surface flex flex-col min-h-screen"><header class="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl pt-safe"><div class="h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-md"><span class="text-headline-sm font-headline-sm text-on-surface uppercase">Command Center</span><span class="px-space-sm py-space-xs rounded-full bg-primary-container text-on-primary-container text-label-sm">FOUNDER PRO</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="flex flex-col relative w-full px-gutter pt-16 pb-24 bg-surface flex-1"><div class="flex flex-col w-full pb-12">
+<!-- Subtitle & Worker SHA Bar -->
+<div class="flex items-center justify-between mb-space-md">
+<div class="flex flex-col">
+<span class="text-body-sm text-on-surface-variant font-body-sm">INFRASTRUCTURE TELEMETRY</span>
+<h1 class="text-headline-md font-headline-md text-on-surface">System Observability</h1>
+</div>
+<div class="flex items-center gap-space-xs bg-surface-container-high px-space-md py-space-xs rounded-full">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+<span class="text-label-sm font-label-md text-on-surface">SHA:</span>
+<span class="text-label-sm font-label-md text-primary">ba1f1cd4</span>
+</div>
+</div>
+<!-- 2x2 Health Status Grid -->
+<div class="grid grid-cols-2 gap-space-md mb-space-lg">
+<!-- Cloudflare Workers -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">bolt</span>
+<span class="px-space-xs py-0.5 rounded bg-emerald-500/10 text-emerald-600 text-label-sm font-label-md">200 OK</span>
+</div>
+<div>
+<h3 class="text-headline-sm font-headline-sm text-on-surface mb-1">Cloudflare Workers</h3>
+<p class="text-body-sm text-on-surface-variant font-body-sm mb-2">/api/health</p>
+<div class="flex items-center gap-space-xs">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+<span class="text-label-sm font-label-md text-emerald-600">Operational</span>
+</div>
+</div>
+</div>
+<!-- D1 Database -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">database</span>
+<span class="px-space-xs py-0.5 rounded bg-primary-container/10 text-primary text-label-sm font-label-md">Synced</span>
+</div>
+<div>
+<h3 class="text-headline-sm font-headline-sm text-on-surface mb-1">D1 Database</h3>
+<p class="text-body-sm text-on-surface-variant font-body-sm mb-2">cluster-us-east</p>
+<div class="flex items-center gap-space-xs">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+<span class="text-label-sm font-label-md text-primary">Zero lag</span>
+</div>
+</div>
+</div>
+<!-- R2 Storage -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">cloud</span>
+<span class="px-space-xs py-0.5 rounded bg-emerald-500/10 text-emerald-600 text-label-sm font-label-md">Active</span>
+</div>
+<div>
+<h3 class="text-headline-sm font-headline-sm text-on-surface mb-1">R2 Storage</h3>
+<p class="text-body-sm text-on-surface-variant font-body-sm mb-2">encrypted-r2-bucket</p>
+<div class="flex items-center gap-space-xs">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+<span class="text-label-sm font-label-md text-emerald-600">Active</span>
+</div>
+</div>
+</div>
+<!-- Inngest Queue -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">queue</span>
+<span class="px-space-xs py-0.5 rounded bg-emerald-500/10 text-emerald-600 text-label-sm font-label-md">Healthy</span>
+</div>
+<div>
+<h3 class="text-headline-sm font-headline-sm text-on-surface mb-1">Inngest Queue</h3>
+<p class="text-body-sm text-on-surface-variant font-body-sm mb-2">drained / active</p>
+<div class="flex items-center gap-space-xs">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+<span class="text-label-sm font-label-md text-emerald-600">Healthy</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Error Rate & P95 Latency Sparkline Card -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm mb-space-lg">
+<div class="flex items-start justify-between mb-space-md">
+<div>
+<span class="text-label-sm font-label-md text-on-surface-variant uppercase">Edge Performance</span>
+<div class="flex items-baseline gap-space-md mt-1">
+<div>
+<span class="text-headline-lg font-headline-lg text-on-surface">42ms</span>
+<span class="text-body-sm text-on-surface-variant ml-1 font-body-sm">P95</span>
+</div>
+<div>
+<span class="text-headline-lg font-headline-lg text-emerald-600">0.002%</span>
+<span class="text-body-sm text-on-surface-variant ml-1 font-body-sm">Errors</span>
+</div>
+</div>
+</div>
+<span class="px-space-sm py-space-xs rounded-full bg-primary-container/10 text-primary text-label-sm font-label-md">24h Rolling</span>
+</div>
+<!-- Inline SVG Sparkline -->
+<div class="w-full h-24 mt-space-sm">
+<svg class="w-full h-full overflow-visible" viewbox="0 0 400 100">
+<defs>
+<lineargradient id="sparkline-grad" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#4338CA" stop-opacity="0.2"></stop>
+<stop offset="100%" stop-color="#4338CA" stop-opacity="0"></stop>
+</lineargradient>
+</defs>
+<path d="M 0 70 Q 50 65, 100 50 T 200 45 T 300 30 T 400 25 V 100 H 0 Z" fill="url(#sparkline-grad)"></path>
+<path d="M 0 70 Q 50 65, 100 50 T 200 45 T 300 30 T 400 25" fill="none" stroke="#4338CA" stroke-linecap="round" stroke-width="2.5"></path>
+<!-- Data point highlight -->
+<circle class="fill-primary" cx="400" cy="25" r="4"></circle>
+</svg>
+</div>
+</div>
+<!-- Recent Incident & Alert Log List -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm mb-space-lg">
+<div class="flex items-center justify-between mb-space-md">
+<h3 class="text-headline-sm font-headline-sm text-on-surface">Telemetry &amp; Alert Log</h3>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">history</span>
+</div>
+<div class="flex flex-col gap-space-md">
+<!-- Log 1 -->
+<div class="flex items-start gap-space-md p-space-sm rounded-lg bg-surface-container-low/50">
+<div class="w-8 h-8 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-emerald-600 text-[16px]">shield_lock</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between mb-0.5">
+<h4 class="text-body-md font-body-md text-on-surface truncate">Rate Limit Auto-Mitigation</h4>
+<span class="text-label-sm font-label-md text-on-surface-variant">14:22:01 UTC</span>
+</div>
+<p class="text-body-sm text-on-surface-variant font-body-sm">Scaled worker pool dynamically to handle sudden influx of edge requests.</p>
+</div>
+</div>
+<!-- Log 2 -->
+<div class="flex items-start gap-space-md p-space-sm rounded-lg bg-surface-container-low/50">
+<div class="w-8 h-8 rounded-full bg-primary-container/10 flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-primary text-[16px]">gavel</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between mb-0.5">
+<h4 class="text-body-md font-body-md text-on-surface truncate">Quorum Sign-Off</h4>
+<span class="text-label-sm font-label-md text-on-surface-variant">14:18:45 UTC</span>
+</div>
+<p class="text-body-sm text-on-surface-variant font-body-sm">Multi-sig validation completed successfully across distributed nodes.</p>
+</div>
+</div>
+<!-- Log 3 -->
+<div class="flex items-start gap-space-md p-space-sm rounded-lg bg-surface-container-low/50">
+<div class="w-8 h-8 rounded-full bg-primary-container/10 flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-primary text-[16px]">smart_toy</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between mb-0.5">
+<h4 class="text-body-md font-body-md text-on-surface truncate">Autonomous Agent Alert</h4>
+<span class="text-label-sm font-label-md text-on-surface-variant">14:05:12 UTC</span>
+</div>
+<p class="text-body-sm text-on-surface-variant font-body-sm">Routine key health probe passed with zero certificate anomalies detected.</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Delightful footer note -->
+<div class="text-center py-space-sm">
+<p class="text-body-sm text-on-surface-variant font-body-sm">Sophia Founder OS • Zero Trust Edge Architecture</p>
+</div>
+</div></main><nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/90 backdrop-blur-xl" data-active-classes="bg-primary-container text-on-primary-container"><div class="flex justify-around items-center h-20 px-space-md"><a class="flex flex-col items-center justify-center gap-space-xs w-16 h-16 text-on-surface-variant hover:text-on-surface transition-all rounded-xl" data-path="command-center" href="#"><span class="material-symbols-outlined">dashboard</span><span class="text-label-md">Center</span></a><a class="flex flex-col items-center justify-center gap-space-xs w-16 h-16 text-on-surface-variant hover:text-on-surface transition-all rounded-xl" data-path="governance" href="#"><span class="material-symbols-outlined">gavel</span><span class="text-label-md">Gov</span></a><a class="flex flex-col items-center justify-center gap-space-xs w-16 h-16 text-on-surface-variant hover:text-on-surface transition-all rounded-xl" data-path="payout-controls" href="#"><span class="material-symbols-outlined">payments</span><span class="text-label-md">Payouts</span></a></div></nav></body></html>

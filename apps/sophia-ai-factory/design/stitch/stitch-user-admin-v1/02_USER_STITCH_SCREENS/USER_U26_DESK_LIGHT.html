@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface": "#f8f9fc",
+          "inverse-primary": "#c3c0ff",
+          "error": "#ba1a1a",
+          "surface-tint": "#5148d7",
+          "on-tertiary-container": "#ffb393",
+          "on-secondary-fixed-variant": "#763300",
+          "on-secondary-fixed": "#331200",
+          "on-surface-variant": "#464554",
+          "secondary": "#9b4500",
+          "on-primary-fixed": "#100069",
+          "on-error-container": "#93000a",
+          "secondary-fixed": "#ffdbca",
+          "tertiary": "#692400",
+          "tertiary-fixed": "#ffdbcd",
+          "on-background": "#191c1e",
+          "tertiary-container": "#8f3400",
+          "primary-container": "#4338ca",
+          "on-secondary-container": "#682c00",
+          "surface-variant": "#e1e2e5",
+          "secondary-container": "#fd8a42",
+          "surface-container-low": "#f2f3f6",
+          "on-tertiary": "#ffffff",
+          "inverse-surface": "#2e3133",
+          "on-tertiary-fixed": "#360f00",
+          "secondary-fixed-dim": "#ffb68e",
+          "outline": "#777586",
+          "primary": "#2a14b4",
+          "error-container": "#ffdad6",
+          "on-surface": "#191c1e",
+          "surface-container-high": "#e7e8eb",
+          "on-primary-container": "#c1beff",
+          "on-secondary": "#ffffff",
+          "outline-variant": "#c7c4d7",
+          "primary-fixed": "#e3dfff",
+          "surface-bright": "#f8f9fc",
+          "on-tertiary-fixed-variant": "#7d2d00",
+          "on-primary-fixed-variant": "#372abf",
+          "surface-container": "#edeef1",
+          "on-primary": "#ffffff",
+          "surface-container-highest": "#e1e2e5",
+          "surface-container-lowest": "#ffffff",
+          "on-error": "#ffffff",
+          "primary-fixed-dim": "#c3c0ff",
+          "background": "#f8f9fc",
+          "tertiary-fixed-dim": "#ffb597",
+          "surface-dim": "#d9dadd",
+          "inverse-on-surface": "#f0f1f4"
+        },
+        "borderRadius": {
+          "DEFAULT": "1rem",
+          "lg": "2rem",
+          "xl": "3rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "space-md": "1rem",
+          "space-xs": "0.25rem",
+          "gutter": "1.5rem",
+          "space-sm": "0.5rem",
+          "space-xl": "2.5rem",
+          "space-lg": "1.5rem",
+          "margin": "2rem"
+        },
+        "fontFamily": {
+          "headline-lg": ["Google Sans Flex"],
+          "body-sm": ["Google Sans Flex"],
+          "label-md": ["JetBrains Mono"],
+          "label-sm": ["JetBrains Mono"],
+          "headline-md": ["Google Sans Flex"],
+          "headline-sm": ["Google Sans Flex"],
+          "body-lg": ["Google Sans Flex"],
+          "body-md": ["Google Sans Flex"],
+          "headline-xl": ["Google Sans Flex"]
+        },
+        "fontSize": {
+          "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+          "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+          "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+          "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "400"}],
+          "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "500"}],
+          "headline-sm": ["18px", {"lineHeight": "24px", "fontWeight": "500"}],
+          "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+          "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+          "headline-xl": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600"}]
+        }
+      }
+    }
+  }</script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@100..900&amp;family=JetBrains+Mono:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/></head><body class="bg-surface font-body-md text-on-surface"><header class="fixed top-0 right-0 left-64 z-40 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-lg"><span class="font-headline-md font-bold text-primary">EXECUTIVE STUDIO</span><nav class="hidden md:flex items-center gap-4"><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="content-calendar" href="#">Content Calendar</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="publishing-queue" href="#">Publishing Queue</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="affiliate-discovery" href="#">Affiliate Discovery</a></nav></div><div class="flex items-center gap-space-md"><div class="flex items-center bg-surface-container-high rounded-full p-1 text-label-md"><button class="px-2 py-1 rounded-full bg-primary text-on-primary">EN</button><button class="px-2 py-1 rounded-full text-on-surface-variant hover:text-on-surface">VI</button></div><a class="bg-primary text-on-primary px-space-lg py-2 rounded-full font-label-md hover:bg-surface-tint transition-all" data-path="login" href="#">Sign In</a></div></div></header><aside class="fixed top-0 left-0 bottom-0 w-64 bg-surface-container-lowest border-r border-surface-variant z-50 flex flex-col justify-between py-6 px-4"><div class="flex flex-col gap-6"><div class="flex items-center gap-3 px-2"><span class="material-symbols-outlined text-primary text-2xl">hub</span><span class="font-headline-sm font-bold text-on-surface">Studio Navigator</span></div><nav class="flex flex-col gap-1" data-active-classes="bg-primary-container text-on-primary-container font-bold rounded-lg px-3 py-2.5"><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="overview" href="#"><span class="material-symbols-outlined text-lg">dashboard</span>Overview</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="models" href="#"><span class="material-symbols-outlined text-lg">neurology</span>Models</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="compute" href="#"><span class="material-symbols-outlined text-lg">memory</span>Compute</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="content-calendar" href="#"><span class="material-symbols-outlined text-lg">calendar_month</span>Content Calendar</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="publishing-queue" href="#"><span class="material-symbols-outlined text-lg">queue</span>Publishing Queue</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="affiliate-discovery" href="#"><span class="material-symbols-outlined text-lg">partner_exchange</span>Affiliate Discovery</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="documentation" href="#"><span class="material-symbols-outlined text-lg">description</span>Documentation</a></nav></div><div class="px-2 text-body-sm text-on-surface-variant"><span>© 2024 Executive Studio</span></div></aside><main class="w-full pl-64 pt-16 bg-surface min-h-[calc(100vh-140px)]"><div class="flex flex-col w-full p-gutter md:p-margin gap-margin">
+<!-- Breadcrumb & Page Header -->
+<div class="flex flex-col gap-2">
+<div class="flex items-center gap-2 text-label-md text-outline tracking-wider uppercase font-label-md">
+<span>Multichannel Editorial</span>
+<span>/</span>
+<span class="text-primary font-bold">Affiliate Link Management &amp; Campaigns</span>
+</div>
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div>
+<h1 class="font-headline-xl text-on-surface">Affiliate Link Management &amp; Campaigns</h1>
+<p class="font-body-md text-on-surface-variant mt-1">Real-time routing telemetry, cryptographic attribution, and zero-synthetic-revenue enforcement.</p>
+</div>
+<div class="flex items-center gap-space-md">
+<button class="h-11 px-6 rounded-full border border-outline-variant text-on-surface font-label-md flex items-center gap-2 hover:bg-surface-container transition-all">
+<span class="material-symbols-outlined text-lg">refresh</span>
+          Refresh Telemetry
+        </button>
+<button class="h-11 px-6 rounded-full bg-primary text-on-primary font-label-md flex items-center gap-2 hover:bg-surface-tint transition-all shadow-sm">
+<span class="material-symbols-outlined text-lg">add</span>
+          Create Campaign
+        </button>
+</div>
+</div>
+</div>
+<!-- Summary Metric Cards (4 columns) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter">
+<!-- Card 1 -->
+<div class="bg-surface-container-lowest rounded-lg p-6 flex flex-col justify-between shadow-sm relative overflow-hidden">
+<div class="absolute top-0 right-0 w-24 h-24 bg-primary/5 rounded-full blur-xl"></div>
+<div class="flex items-center justify-between">
+<span class="text-label-md text-on-surface-variant font-label-md uppercase">Active Campaigns</span>
+<span class="material-symbols-outlined text-primary">campaign</span>
+</div>
+<div class="mt-4">
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg text-on-surface font-headline-lg">12 LIVE</span>
+</div>
+<div class="flex items-center gap-1.5 mt-2">
+<span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+<span class="text-body-sm text-on-surface-variant font-label-md">3 Regions: US-EAST, EU-WEST, AP-SOUTH</span>
+</div>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface-container-lowest rounded-lg p-6 flex flex-col justify-between shadow-sm relative overflow-hidden">
+<div class="absolute top-0 right-0 w-24 h-24 bg-primary/5 rounded-full blur-xl"></div>
+<div class="flex items-center justify-between">
+<span class="text-label-md text-on-surface-variant font-label-md uppercase">Total Unique Clicks</span>
+<span class="material-symbols-outlined text-primary">ads_click</span>
+</div>
+<div class="mt-4">
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg text-on-surface font-headline-lg">24,850</span>
+</div>
+<div class="flex items-center gap-1.5 mt-2">
+<span class="text-body-sm text-primary font-label-md">2.65% conv. rate baseline</span>
+</div>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface-container-lowest rounded-lg p-6 flex flex-col justify-between shadow-sm relative overflow-hidden">
+<div class="absolute top-0 right-0 w-24 h-24 bg-secondary/5 rounded-full blur-xl"></div>
+<div class="flex items-center justify-between">
+<span class="text-label-md text-on-surface-variant font-label-md uppercase">Pending Attribution</span>
+<span class="material-symbols-outlined text-secondary">pending</span>
+</div>
+<div class="mt-4">
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg text-on-surface font-headline-lg">$4,250.00</span>
+</div>
+<div class="flex items-center gap-1.5 mt-2">
+<span class="text-body-sm text-secondary font-label-md">Escrow Mempool / FIDO2 req.</span>
+</div>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="bg-surface-container-lowest rounded-lg p-6 flex flex-col justify-between shadow-sm relative overflow-hidden">
+<div class="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-full blur-xl"></div>
+<div class="flex items-center justify-between">
+<span class="text-label-md text-on-surface-variant font-label-md uppercase">Actual Settled</span>
+<span class="material-symbols-outlined text-emerald-600">lock</span>
+</div>
+<div class="mt-4">
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg text-on-surface font-headline-lg">$0.00</span>
+</div>
+<div class="flex items-center gap-1.5 mt-2">
+<span class="text-body-sm text-emerald-700 font-label-md">Zero-Synthetic Enclave Locked</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Attribution Engine & Policy Enforcement Banner Card -->
+<div class="bg-surface-container-low rounded-lg p-gutter md:p-space-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden shadow-sm">
+<div class="absolute -right-10 -bottom-10 w-64 h-64 bg-primary-container/10 rounded-full blur-3xl pointer-events-none"></div>
+<div class="flex items-start gap-4">
+<div class="w-12 h-12 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-2xl">security</span>
+</div>
+<div class="flex flex-col gap-1 max-w-3xl">
+<div class="flex items-center gap-2">
+<h2 class="font-headline-sm text-on-surface font-bold">Cryptographic Verification Pipeline &amp; Policy Enforcement</h2>
+<span class="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-label-sm font-label-md">ACTIVE ENCLAVE</span>
+</div>
+<p class="font-body-md text-on-surface-variant">
+          Isolating un-audited pending funds from finalized treasury disbursements. All click telemetry requires zero-knowledge proof validation before hitting escrow mempool. Actual settled revenue remains locked at $0.00 pending multi-sig FIDO2 hardware attestation and quorum founder authorization.
+        </p>
+</div>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<button class="h-11 px-5 rounded-full bg-surface-container-lowest text-on-surface font-label-md hover:bg-surface-container-high transition-all shadow-sm flex items-center gap-2">
+<span class="material-symbols-outlined text-lg">vpn_key</span>
+        Inspect Enclave Keys
+      </button>
+</div>
+</div>
+<!-- Affiliate Links Registry Table Section -->
+<div class="bg-surface-container-lowest rounded-lg p-6 md:p-8 shadow-sm flex flex-col gap-6">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<div>
+<h3 class="font-headline-md text-on-surface font-bold">Affiliate Links Registry</h3>
+<p class="font-body-sm text-on-surface-variant mt-0.5">High-precision routing telemetry and granular cryptographic verification status.</p>
+</div>
+<div class="flex items-center gap-3">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-lg">search</span>
+<input class="h-10 pl-10 pr-4 rounded-full bg-surface-container-low text-on-surface placeholder:text-outline text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/20 w-64" placeholder="Filter campaigns or codes..." type="text"/>
+</div>
+<button class="h-10 px-4 rounded-full bg-surface-container-low text-on-surface font-label-md hover:bg-surface-container transition-all flex items-center gap-2">
+<span class="material-symbols-outlined text-lg">filter_list</span>
+          Filter
+        </button>
+</div>
+</div>
+<!-- Table Container -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-surface-variant/50 text-label-md text-outline font-label-md uppercase tracking-wider">
+<th class="py-4 px-4 font-medium">Campaign &amp; Code</th>
+<th class="py-4 px-4 font-medium">Target URL</th>
+<th class="py-4 px-4 font-medium">Routing Endpoint</th>
+<th class="py-4 px-4 font-medium">Clicks / Conv.</th>
+<th class="py-4 px-4 font-medium">Pending Attribution</th>
+<th class="py-4 px-4 font-medium">Actual Settled</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-variant/30 text-body-md">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-4">
+<div class="flex flex-col">
+<span class="font-bold text-on-surface">Enterprise Tier-4 Partner</span>
+<span class="font-label-md text-primary bg-primary/10 px-2 py-0.5 rounded w-fit mt-1">ent-core-v4</span>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="font-label-md text-on-surface-variant truncate max-w-xs block" title="https://core.sophia.ai/enterprise/deploy?ref=ent-core-v4">https://core.sophia.ai/enterprise/deploy?ref=...</span>
+</td>
+<td class="py-4 px-4">
+<code class="font-label-md bg-surface-container-low px-2 py-1 rounded text-on-surface">/api/r/ent-core-v4</code>
+</td>
+<td class="py-4 px-4">
+<div class="flex flex-col">
+<span class="font-label-md text-on-surface">14,200</span>
+<span class="font-label-sm text-on-surface-variant">3.2% conv.</span>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="font-label-md font-bold text-secondary">$2,800.00</span>
+</td>
+<td class="py-4 px-4">
+<span class="font-label-md text-outline">$0.00</span>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-4">
+<div class="flex flex-col">
+<span class="font-bold text-on-surface">Nexus Venture Syndicate</span>
+<span class="font-label-md text-primary bg-primary/10 px-2 py-0.5 rounded w-fit mt-1">nexus-vc-2025</span>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="font-label-md text-on-surface-variant truncate max-w-xs block" title="https://syndicate.nexus.io/portfolio/sophia?ref=nexus-vc-2025">https://syndicate.nexus.io/portfolio/sophia?ref=...</span>
+</td>
+<td class="py-4 px-4">
+<code class="font-label-md bg-surface-container-low px-2 py-1 rounded text-on-surface">/api/r/nexus-vc-09</code>
+</td>
+<td class="py-4 px-4">
+<div class="flex flex-col">
+<span class="font-label-md text-on-surface">8,450</span>
+<span class="font-label-sm text-on-surface-variant">2.1% conv.</span>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="font-label-md font-bold text-secondary">$1,450.00</span>
+</td>
+<td class="py-4 px-4">
+<span class="font-label-md text-outline">$0.00</span>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-4">
+<div class="flex flex-col">
+<span class="font-bold text-on-surface">Vortex Fintech Sandbox</span>
+<span class="font-label-md text-outline bg-surface-container px-2 py-0.5 rounded w-fit mt-1">vortex-fin-sb</span>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="font-label-md text-on-surface-variant truncate max-w-xs block" title="https://sandbox.vortexfin.sandbox/ref=vortex-fin-sb">https://sandbox.vortexfin.sandbox/ref=...</span>
+</td>
+<td class="py-4 px-4">
+<code class="font-label-md bg-surface-container-low px-2 py-1 rounded text-on-surface">/api/r/vortex-sandbox</code>
+</td>
+<td class="py-4 px-4">
+<div class="flex flex-col">
+<span class="font-label-md text-on-surface">2,200</span>
+<span class="font-label-sm text-on-surface-variant">0.8% conv.</span>
+</div>
+</td>
+<td class="py-4 px-4">
+<span class="font-label-md text-outline italic">0.00 (DORMANT)</span>
+</td>
+<td class="py-4 px-4">
+<span class="font-label-md text-outline">$0.00</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Footer / Pagination -->
+<div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-surface-variant/30">
+<div class="text-body-sm text-on-surface-variant">
+        Showing <span class="font-bold text-on-surface">3</span> of <span class="font-bold text-on-surface">12</span> active campaigns
+      </div>
+<div class="flex items-center gap-2">
+<button class="px-4 py-2 rounded-full bg-surface-container-low text-on-surface font-label-md hover:bg-surface-container transition-all disabled:opacity-50" disabled="">Previous</button>
+<button class="px-4 py-2 rounded-full bg-primary text-on-primary font-label-md">1</button>
+<button class="px-4 py-2 rounded-full bg-surface-container-low text-on-surface font-label-md hover:bg-surface-container transition-all">2</button>
+<button class="px-4 py-2 rounded-full bg-surface-container-low text-on-surface font-label-md hover:bg-surface-container transition-all">3</button>
+<button class="px-4 py-2 rounded-full bg-surface-container-low text-on-surface font-label-md hover:bg-surface-container transition-all">Next</button>
+</div>
+</div>
+</div>
+</div></main></body></html>

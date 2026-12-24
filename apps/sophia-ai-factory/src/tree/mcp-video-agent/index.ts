@@ -1,0 +1,99 @@
+/**
+ * Sophia Inbound Video & ZAi Affiliate MCP Domain — Barrel Export
+ *
+ * Layer: tree/mcp-video-agent
+ * @module tree/mcp-video-agent
+ */
+
+export {
+  JSON_RPC_ERROR_CODES,
+  MCP_DOCS_URL,
+  MCP_ENDPOINT_URL,
+  MCP_PROTOCOL_VERSION,
+  MCP_SERVER_INFO,
+  SOPHIA_MCP_TOOL_NAMES,
+  buildJsonRpcError,
+  buildJsonRpcSuccess,
+  type JsonRpcErrorObject,
+  type JsonRpcErrorResponse,
+  type JsonRpcId,
+  type JsonRpcRequest,
+  type JsonRpcResponse,
+  type JsonRpcSuccessResponse,
+  type McpClientId,
+  type McpInspirationWorkflow,
+  type McpToolCallContext,
+  type McpToolDescriptor,
+  type SophiaMcpToolName,
+} from './mcp-protocol-types';
+
+export {
+  MCP_CLIENT_OPTIONS,
+  SOPHIA_MCP_INSPIRATION_GALLERY,
+  buildMcpClientConfigSnippet,
+  type McpClientMetadata,
+} from './mcp-inspiration-gallery';
+
+export {
+  ComputePrimeScheduleInputSchema,
+  ExportFcpxmlInputSchema,
+  ListInspirationWorkflowsInputSchema,
+  MCP_TOOL_DESCRIPTORS,
+  PlanFunnelInputSchema,
+  ScoreVideoConversionInputSchema,
+  ZaiHuntDealsInputSchema,
+} from './mcp-tool-definitions';
+
+export {
+  executeSophiaMcpTool,
+  executeSophiaMcpToolAsync,
+  type ToolExecutionResult,
+} from './mcp-tool-handlers';
+
+export {
+  AuthoredCreativeOverridesSchema,
+  CompileGeoSeoPackInputSchema,
+  ExecuteMarketingCampaignInputSchema,
+  MARKETING_EXECUTION_TOOL_DESCRIPTORS,
+  MARKETING_EXECUTION_TOOL_NAMES,
+  PullMarketingTelemetryInputSchema,
+  ROUTING_MODES,
+  handleCompileGeoSeoPack,
+  handleExecuteMarketingCampaign,
+  handlePullMarketingTelemetry,
+  type AuthoredCreativeOverrides,
+  type BottleneckDiagnosisCode,
+  type CompileGeoSeoPackInput,
+  type ExecuteMarketingCampaignInput,
+  type MarketingExecutionToolDescriptor,
+  type MarketingExecutionToolName,
+  type MarketingRoutingMode,
+  type PullMarketingTelemetryInput,
+} from './marketing-execution';
+
+export {
+  SOVEREIGN_MOAT_TOOL_DESCRIPTORS,
+  SOVEREIGN_MOAT_TOOL_NAMES,
+  SOVEREIGN_UPGRADE_URL,
+  createBoundedNonceReplayCache,
+  evaluateSovereignMcpAccessGate,
+  executeIssueSovereignLeaseTool,
+  executeSyncSovereignOracleTool,
+  isSovereignTier,
+  type BoundedNonceReplayCache,
+  type EvaluateSovereignMcpAccessGateInput,
+  type SovereignGateTier,
+  type SovereignMcpAccessGateDecision,
+  type SovereignMoatToolName,
+} from './sovereign-moat';
+
+export {
+  C2PA_JUMBF_UUID_HEX,
+  RunVlm5PassQaCriticInputSchema,
+  SignC2paMp4CredentialsInputSchema,
+  WAVE26_DEAI_TOOL_DESCRIPTORS,
+  WAVE26_DEAI_TOOL_NAMES,
+  executeRunVlm5PassQaCriticTool,
+  executeSignC2paMp4CredentialsTool,
+  type Wave26DeAiToolName,
+} from './wave26-deai-tools';

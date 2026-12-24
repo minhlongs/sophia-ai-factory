@@ -1,0 +1,518 @@
+name: Production CI/CD Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (run quality gate and build, skip edge deploy)'
+        required: false
+        type: boolean
+        default: false
+      force_verify:
+        description: 'Perform post-deploy verification smoke test'
+        required: false
+        type: boolean
+        default: true
+      skip_migrations:
+        description: 'Skip D1 database migrations (Emergency only)'
+        required: false
+        type: boolean
+        default: false
+      deploy_pilot_explicit:
+        description: 'Explicitly deploy sophia-ai-factory-pilot under independent pilot environment approval (never inherits production approval)'
+        required: false
+        type: boolean
+        default: false
+      allow_pilot_migrations:
+        description: 'Explicitly authorize Pilot D1 migration delta when deploying sophia-ai-factory-pilot'
+        required: false
+        type: boolean
+        default: false
+      pilot_expected_base_sha:
+        description: 'Pinned live Pilot base commit SHA for migration range guard (required when deploy_pilot_explicit=true and allow_pilot_migrations=false)'
+        required: false
+        type: string
+        default: ''
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  # =========================================================================
+  # STAGE 1: Quality Gate & Code Health (Pre-deploy)
+  # =========================================================================
+  stage-1-quality-gate:
+    name: 'Stage 1: Quality Gate & Code Health'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/sophia-ai-factory
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: apps/sophia-ai-factory/package-lock.json
+
+      - name: Install Dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Gate 1a — TypeScript Compilation Check (0 errors required)
+        run: npm run type-check
+
+      - name: Gate 1b — ESLint Code Quality Verification
+        run: npm run lint
+
+      - name: Gate 1c — Clean Architecture Layer Boundaries (0 violations required)
+        run: bash scripts/check-layer-boundaries.sh
+
+      - name: Gate 1d — Bilingual i18n Translation Validation
+        run: npm run i18n:validate
+
+      - name: Gate 1e — Vitest Unit & Integration Test Suite
+        run: npm run test
+
+      - name: Gate 1f — D1 Migration Coverage (no CREATE TABLE outside migrations/)
+        run: bash scripts/check-migration-coverage.sh
+
+      - name: Gate 1g — Open-Core Catalog & Edge SHA-256 Snapshot Parity
+        run: npm run verify:open-core
+
+      - name: Gate 1h — Security Surface Manifest Validation
+        run: npm run validate:security-manifest
+
+  # =========================================================================
+  # STAGE 2 & 3: Cloudflare Build, D1 Migration & Edge Deploy
+  # =========================================================================
+  stage-2-3-build-and-deploy:
+    name: 'Stage 2 & 3: Cloudflare Build, D1 Migration & Edge Deploy'
+    needs: stage-1-quality-gate
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.deploy_pilot_explicit != true }}
+    environment: production
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/sophia-ai-factory
+    env:
+      NODE_OPTIONS: '--max-old-space-size=6144'
+      SKIP_SENTRY_BUILD: '1'
+      SKIP_SYMBOL_UPLOAD: '1'
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: apps/sophia-ai-factory/package-lock.json
+
+      - name: Install Dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Preflight — Collect Live Release-Gate Evidence (production environment)
+        id: release-gate
+        env:
+          GATE_READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node scripts/collect-release-gate-evidence.mjs > /tmp/release-gate.json
+          cat /tmp/release-gate.json
+          {
+            echo "evidence<<GATE_EOF"
+            cat /tmp/release-gate.json
+            echo
+            echo "GATE_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Preflight — Verify Independent Environment Approval Authorizes This Revision
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          RELEASE_GATE_EVIDENCE: ${{ steps.release-gate.outputs.evidence }}
+          SOPHIA_PRODUCTION_READ_ONLY: ${{ vars.SOPHIA_PRODUCTION_READ_ONLY }}
+        run: node scripts/verify-release-authorization.mjs
+
+      - name: Preflight — Assert Cloudflare Credentials
+        run: |
+          if [ "${{ inputs.dry_run }}" != "true" ]; then
+            if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+              echo "❌ CRITICAL: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets are required for edge deployment."
+              echo "👉 Please set them in GitHub Repository Settings -> Secrets and variables -> Actions."
+              echo "👉 Run 'node scripts/check-ci-readiness.mjs' locally for setup instructions."
+              exit 1
+            fi
+          fi
+
+      - name: 'Preflight — D1 Migration Duplicate Prefix Guard'
+        run: bash scripts/check-duplicate-migration-prefixes.sh
+
+      # ── Stage 2: Cloudflare Build & D1 Migration ──
+      # Build & package before mutating production D1 so compilation or bundle
+      # failures never leave production schema ahead of the running Worker SHA.
+      - name: 'Stage 2b: Next.js Turbopack Compilation'
+        run: npm run build
+
+      - name: 'Stage 2c: OpenNext Packaging & SSR Bloat Stripping'
+        run: |
+          node scripts/fix-instrumentation-standalone.mjs
+          bash scripts/patch-opennext-d3-stubs.sh
+          npx @opennextjs/cloudflare build --skipNextBuild --noMinify
+          node scripts/inject-scheduled-handler.mjs
+          bash scripts/strip-ssr-bloat.sh --post-opennext
+
+      - name: 'Stage 2a-pre-collect: Collect Live Pre-Mutation D1 Evidence (Read-Only)'
+        if: ${{ inputs.dry_run != true }}
+        run: node scripts/collect-d1-schema-snapshot.mjs --db-name sophia-raas-db --target-env production --config wrangler.toml --remote --ledger-file /tmp/d1-pre-ledger.json --schema-file /tmp/d1-pre-schema.json
+
+      - name: 'Stage 2a-pre: Pre-Mutation Binding & Manifest Guard (Fail-Closed)'
+        if: ${{ inputs.dry_run != true }}
+        run: node scripts/verify-deployment-schema-guard.mjs --mode pre-mutation --target-env production --db-name sophia-raas-db --manifest migrations/manifest.json --ledger-file /tmp/d1-pre-ledger.json --schema-file /tmp/d1-pre-schema.json
+
+      - name: 'Stage 2a: D1 Delta Migration (sophia-raas-db)'
+        if: ${{ inputs.skip_migrations != true && inputs.dry_run != true }}
+        env:
+          # Decoupled from brand domain: targets Worker technical URL when vars.DEPLOY_VERIFY_URL is configured.
+          DEPLOY_VERIFY_URL: ${{ vars.DEPLOY_VERIFY_URL || 'https://sophia-ai-factory.minhlong-rice.workers.dev' }}
+        run: |
+          set -euo pipefail
+          echo "==> Fetching current live SHA to calculate migration delta..."
+          VERSION_URL="${DEPLOY_VERIFY_URL%/}/api/version"
+          if ! VERSION_PAYLOAD=$(curl -fsS --connect-timeout 10 --max-time 15 "$VERSION_URL"); then
+            echo "❌ CRITICAL: Failed to fetch live version from $VERSION_URL. Aborting before D1 migrations and Worker deploy." >&2
+            exit 1
+          fi
+          PREV_SHA=$(printf '%s' "$VERSION_PAYLOAD" | grep -o '"shortSha":"[^"]*"' | head -n 1 | cut -d'"' -f4 || true)
+          echo "Current live edge SHA: ${PREV_SHA:-none}"
+          if [ -z "$PREV_SHA" ]; then
+            echo "❌ CRITICAL: Live /api/version response is missing 'shortSha'. Aborting before D1 migrations and Worker deploy." >&2
+            exit 1
+          fi
+          if ! printf '%s' "$PREV_SHA" | grep -Eq '^[0-9a-fA-F]{7,40}$'; then
+            echo "❌ CRITICAL: Live shortSha '$PREV_SHA' is not a valid 7-40 hex commit SHA. Aborting before D1 migrations and Worker deploy." >&2
+            exit 1
+          fi
+          if ! git rev-parse --verify "${PREV_SHA}^{commit}" >/dev/null 2>&1; then
+            echo "❌ CRITICAL: Live SHA '$PREV_SHA' does not resolve to a commit in this checkout. Aborting before D1 migrations and Worker deploy." >&2
+            exit 1
+          fi
+          echo "Applying target-aware D1 migrations for production (sophia-raas-db) since $PREV_SHA..."
+          TARGET_ENV=production DB_NAME=sophia-raas-db bash scripts/apply-migrations.sh "$PREV_SHA"
+
+      - name: 'Stage 2d-collect: Collect Live Post-Mutation D1 Evidence (Read-Only)'
+        if: ${{ inputs.dry_run != true }}
+        run: node scripts/collect-d1-schema-snapshot.mjs --db-name sophia-raas-db --target-env production --config wrangler.toml --remote --ledger-file /tmp/d1-post-ledger.json --schema-file /tmp/d1-post-schema.json
+
+      - name: 'Stage 2d: Permanent Deployment Schema Guard (Fail-Closed)'
+        if: ${{ inputs.dry_run != true }}
+        run: node scripts/verify-deployment-schema-guard.mjs --target-env production --db-name sophia-raas-db --manifest migrations/manifest.json --ledger-file /tmp/d1-post-ledger.json --schema-file /tmp/d1-post-schema.json --skip-migrations "${{ inputs.skip_migrations }}"
+
+      # ── Stage 3: Edge Deploy & Metadata Injection ──
+      - name: 'Stage 3a: Deploy Worker to Cloudflare Edge'
+        if: ${{ inputs.dry_run != true }}
+        run: OPEN_NEXT_DEPLOY=true npx wrangler deploy --config wrangler.toml --env "" --upload-source-maps=false
+
+      - name: 'Stage 3b: Inject Secret Metadata (COMMIT_SHA / DEPLOYED_AT / DEPLOY_BRANCH)'
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          COMMIT_SHA="${{ github.sha }}"
+          DEPLOYED_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+          DEPLOY_BRANCH="${{ github.ref_name }}"
+
+          echo "==> Setting Worker secrets: SHA=${COMMIT_SHA:0:8} Branch=${DEPLOY_BRANCH} At=${DEPLOYED_AT}"
+          # These three are the version/health metadata contract read by
+          # /api/version (COMMIT_SHA/DEPLOYED_AT) and must FAIL LOUD on error.
+          # Do NOT append `|| true` — a silent failure deploys a stale SHA.
+          echo "$COMMIT_SHA"    | npx wrangler secret put COMMIT_SHA    --name sophia-ai-factory
+          echo "$DEPLOYED_AT"   | npx wrangler secret put DEPLOYED_AT   --name sophia-ai-factory
+          echo "$DEPLOY_BRANCH" | npx wrangler secret put DEPLOY_BRANCH --name sophia-ai-factory
+
+          # NOTE: no `--env health` propagation. `wrangler.toml` declares its
+          # worker variants with `[[env]]` array-of-tables, so wrangler exposes
+          # only indexed environments ("0","1"); a named env `health` does not
+          # exist and the old `--env health || true` calls only hid a config
+          # error. `/api/health` is served by THIS worker as a self-contained
+          # route; the separate `sophia-ai-factory-health` worker
+          # (wrangler.health.toml) is not deployed by this pipeline and has no
+          # consumer here. Regression guard:
+          # scripts/__tests__/deploy-env-consistency.test.ts
+
+  # =========================================================================
+  # STAGE 4: Post-Deploy Automated Verification & Health Smoke Test
+  # =========================================================================
+  stage-4-post-deploy-verify:
+    name: 'Stage 4: Post-Deploy Verification & Health Smoke Test'
+    needs: stage-2-3-build-and-deploy
+    if: ${{ !inputs.dry_run && (github.event_name != 'workflow_dispatch' || inputs.force_verify) }}
+    runs-on: ubuntu-latest
+    env:
+      # Decoupled from brand domain: set repo variable DEPLOY_VERIFY_URL to
+      # https://sophia-ai-factory.minhlong-rice.workers.dev once production workers.dev is enabled.
+      DEPLOY_VERIFY_URL: ${{ vars.DEPLOY_VERIFY_URL || 'https://sophia-ai-factory.minhlong-rice.workers.dev' }}
+    defaults:
+      run:
+        working-directory: apps/sophia-ai-factory
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 'Stage 4a: Bit-for-bit Live Edge SHA Verification'
+        run: |
+          EXPECTED_SHA=$(echo "${{ github.sha }}" | cut -c1-8)
+          BASE_URL="${DEPLOY_VERIFY_URL%/}"
+          echo "==> Verifying Cloudflare edge deployed SHA matches: $EXPECTED_SHA at $BASE_URL"
+
+          MAX_ATTEMPTS=15
+          DELAY=5
+          MATCHED=false
+
+          for i in $(seq 1 $MAX_ATTEMPTS); do
+            # Use cache-busting timestamp parameter to bypass CDN edge caching
+            NONCE=$(date +%s%N 2>/dev/null || date +%s)
+            LIVE_PAYLOAD=$(curl -s --connect-timeout 10 --max-time 15 "${BASE_URL}/api/version?deployVerify=${NONCE}" || echo "{}")
+            LIVE_SHA=$(echo "$LIVE_PAYLOAD" | grep -o '"shortSha":"[^"]*"' | cut -d'"' -f4 || echo "unknown")
+
+            if [ "$LIVE_SHA" = "$EXPECTED_SHA" ]; then
+              echo "✅ SUCCESS: Live edge shortSha ($LIVE_SHA) matches commit SHA ($EXPECTED_SHA) on attempt $i!"
+              MATCHED=true
+              break
+            fi
+
+            echo "Attempt $i/$MAX_ATTEMPTS: Live SHA is '$LIVE_SHA', waiting for '$EXPECTED_SHA'..."
+            sleep $DELAY
+          done
+
+          if [ "$MATCHED" != "true" ]; then
+            echo "❌ CRITICAL: Live edge SHA ($LIVE_SHA) did not match expected SHA ($EXPECTED_SHA) within 75 seconds."
+            echo "Payload: $LIVE_PAYLOAD"
+            exit 1
+          fi
+
+      - name: 'Stage 4b: Health & Critical Endpoints Probe'
+        run: |
+          BASE_URL="${DEPLOY_VERIFY_URL%/}"
+          echo "==> Probing /api/health (expected HTTP 200)..."
+          HEALTH_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 10 --max-time 15 "${BASE_URL}/api/health")
+          if [ "$HEALTH_STATUS" != "200" ]; then
+            echo "❌ /api/health returned HTTP $HEALTH_STATUS (expected 200)"
+            exit 1
+          fi
+          echo "✅ /api/health returned HTTP 200"
+
+          echo "==> Probing /login (expected HTTP 200 or 307)..."
+          LOGIN_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 10 --max-time 15 "${BASE_URL}/login")
+          if [ "$LOGIN_STATUS" != "200" ] && [ "$LOGIN_STATUS" != "302" ] && [ "$LOGIN_STATUS" != "307" ] && [ "$LOGIN_STATUS" != "308" ]; then
+            echo "❌ /login returned HTTP $LOGIN_STATUS (expected 200, 302, 307, or 308)"
+            exit 1
+          fi
+          echo "✅ /login returned HTTP $LOGIN_STATUS"
+
+          echo "==> Probing /vi/login (expected HTTP 200)..."
+          VI_LOGIN_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 10 --max-time 15 "${BASE_URL}/vi/login")
+          if [ "$VI_LOGIN_STATUS" != "200" ]; then
+            echo "❌ /vi/login returned HTTP $VI_LOGIN_STATUS (expected 200)"
+            exit 1
+          fi
+          echo "✅ /vi/login returned HTTP 200"
+
+      - name: 'Stage 4c: Post-Deploy Smoke Runner'
+        run: |
+          EXPECTED_SHA=$(echo "${{ github.sha }}" | cut -c1-8)
+          BASE_URL="${DEPLOY_VERIFY_URL%/}"
+          node scripts/post-deploy-smoke.mjs "$BASE_URL" "$EXPECTED_SHA"
+
+      - name: 'Stage 4d: Inngest Cloud App Registration Sync'
+        run: |
+          BASE_URL="${DEPLOY_VERIFY_URL%/}"
+          INNGEST_URL="${BASE_URL}/api/inngest"
+          echo "==> Syncing Inngest Cloud registration via PUT ${INNGEST_URL}..."
+
+          MAX_ATTEMPTS=3
+          DELAY=5
+          SYNCED=false
+          LAST_STATUS="000"
+
+          for i in $(seq 1 $MAX_ATTEMPTS); do
+            LAST_STATUS=$(curl -sS -o /tmp/inngest-sync.out -w "%{http_code}" \
+              -X PUT \
+              --connect-timeout 10 \
+              --max-time 30 \
+              "${INNGEST_URL}" || true)
+            LAST_STATUS="${LAST_STATUS:-000}"
+
+            if [ "$LAST_STATUS" = "200" ]; then
+              echo "✅ Inngest Cloud sync succeeded (HTTP 200) on attempt $i."
+              SYNCED=true
+              break
+            fi
+
+            echo "Attempt $i/$MAX_ATTEMPTS: PUT /api/inngest returned HTTP ${LAST_STATUS}..."
+            if [ "$i" -lt "$MAX_ATTEMPTS" ]; then
+              sleep $DELAY
+            fi
+          done
+
+          if [ "$SYNCED" != "true" ]; then
+            echo "::warning::Inngest Cloud PUT ${INNGEST_URL} returned HTTP ${LAST_STATUS} after ${MAX_ATTEMPTS} attempts."
+            cat /tmp/inngest-sync.out 2>/dev/null || true
+            exit 1
+          fi
+
+      - name: 'Stage 4e: Custom Domain (aff.mekongmind.com) SHA Parity Check'
+        run: |
+          EXPECTED_SHA=$(echo "${{ github.sha }}" | cut -c1-8)
+          BASE_URL="${DEPLOY_VERIFY_URL%/}"
+          CUSTOM_DOMAIN_URL="https://aff.mekongmind.com"
+
+          if [ "$BASE_URL" = "$CUSTOM_DOMAIN_URL" ]; then
+            echo "✅ Custom domain ${CUSTOM_DOMAIN_URL} already strictly verified in Stage 4a."
+            exit 0
+          fi
+
+          echo "==> Verifying custom domain ${CUSTOM_DOMAIN_URL}/api/version matches shortSha ${EXPECTED_SHA}..."
+          MAX_ATTEMPTS=3
+          DELAY=5
+          MATCHED=false
+          LAST_SHA="unreachable"
+
+          for i in $(seq 1 $MAX_ATTEMPTS); do
+            NONCE=$(date +%s%N 2>/dev/null || date +%s)
+            PAYLOAD=$(curl -s --connect-timeout 10 --max-time 15 "${CUSTOM_DOMAIN_URL}/api/version?deployVerify=${NONCE}" || echo "{}")
+            LAST_SHA=$(echo "$PAYLOAD" | grep -o '"shortSha":"[^"]*"' | cut -d'"' -f4 || echo "unknown")
+
+            if [ "$LAST_SHA" = "$EXPECTED_SHA" ]; then
+              echo "✅ Custom domain ${CUSTOM_DOMAIN_URL} shortSha (${LAST_SHA}) matches ${EXPECTED_SHA} on attempt $i."
+              MATCHED=true
+              break
+            fi
+
+            echo "Attempt $i/$MAX_ATTEMPTS: ${CUSTOM_DOMAIN_URL} shortSha is '${LAST_SHA}', expected '${EXPECTED_SHA}'..."
+            if [ "$i" -lt "$MAX_ATTEMPTS" ]; then
+              sleep $DELAY
+            fi
+          done
+
+          if [ "$MATCHED" != "true" ]; then
+            echo "::warning::Custom domain ${CUSTOM_DOMAIN_URL}/api/version returned shortSha '${LAST_SHA}' (expected '${EXPECTED_SHA}'). DNS/TLS provisioning may still be propagating."
+          fi
+
+  # =========================================================================
+  # STAGE 3-PILOT: Explicit Opt-In R&D Pilot Deploy (Independent Approval)
+  # =========================================================================
+  stage-3-pilot-explicit-deploy:
+    name: 'Stage 3-Pilot: Explicit Opt-In Pilot Worker Deploy'
+    needs: stage-1-quality-gate
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy_pilot_explicit == true && inputs.dry_run != true }}
+    environment: pilot
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/sophia-ai-factory
+    env:
+      NODE_OPTIONS: '--max-old-space-size=6144'
+      SKIP_SENTRY_BUILD: '1'
+      SKIP_SYMBOL_UPLOAD: '1'
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: apps/sophia-ai-factory/package-lock.json
+
+      - name: Install Dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Preflight — Collect Live Release-Gate Evidence (pilot environment)
+        id: pilot-release-gate
+        env:
+          RELEASE_ENVIRONMENT: pilot
+          GATE_READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node scripts/collect-release-gate-evidence.mjs > /tmp/pilot-release-gate.json
+          cat /tmp/pilot-release-gate.json
+          {
+            echo "evidence<<GATE_EOF"
+            cat /tmp/pilot-release-gate.json
+            echo
+            echo "GATE_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Preflight — Verify Independent Environment Approval Authorizes This Pilot Revision
+        env:
+          RELEASE_ENVIRONMENT: pilot
+          DRY_RUN: ${{ inputs.dry_run }}
+          RELEASE_GATE_EVIDENCE: ${{ steps.pilot-release-gate.outputs.evidence }}
+        run: node scripts/verify-release-authorization.mjs
+
+      - name: Preflight — Assert Cloudflare Credentials
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "❌ CRITICAL: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are required for Pilot edge deployment."
+            exit 1
+          fi
+
+      - name: Preflight — Verify Pilot Wrangler Isolation
+        run: node scripts/verify-pilot-wrangler-isolation.mjs --require-resolved-ids
+
+      - name: Preflight — D1 Migration Duplicate Prefix Guard
+        run: bash scripts/check-duplicate-migration-prefixes.sh
+
+      - name: Preflight — Verify Live Pilot Baseline, Fail-Closed Migration Diff & Remote D1 Schema
+        id: pilot-release-guards
+        env:
+          PILOT_EXPECTED_BASE_SHA: ${{ inputs.pilot_expected_base_sha }}
+          ALLOW_PILOT_MIGRATIONS: ${{ inputs.allow_pilot_migrations || 'false' }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: node scripts/verify-pilot-release-guards.mjs
+
+      - name: Build Next.js & OpenNext for Pilot
+        run: npm run pilot:build
+
+      - name: Post-Build — Verify Pilot Wrangler Isolation & Bundle
+        run: node scripts/verify-pilot-wrangler-isolation.mjs --require-resolved-ids --check-build
+
+      - name: Deploy Pilot Worker to Cloudflare Edge
+        run: |
+          OPEN_NEXT_DEPLOY=true npx wrangler deploy --config wrangler.pilot.toml --upload-source-maps=false --var "COMMIT_SHA:${{ github.sha }}" --var "DEPLOYED_AT:$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+      - name: Post-Deploy — Verify Pilot Worker Version, Access Seal, Zero Prod Mutation & D1 Schema
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          PROD_VERSION_BEFORE: ${{ steps.pilot-release-guards.outputs.prod_version_before }}
+          PILOT_VERIFY_URL: ${{ vars.PILOT_VERIFY_URL || 'https://sophia-ai-factory-pilot.minhlong-rice.workers.dev' }}
+          PILOT_CF_ACCESS_CLIENT_ID: ${{ secrets.PILOT_CF_ACCESS_CLIENT_ID }}
+          PILOT_CF_ACCESS_CLIENT_SECRET: ${{ secrets.PILOT_CF_ACCESS_CLIENT_SECRET }}
+        run: node scripts/verify-pilot-post-deploy.mjs

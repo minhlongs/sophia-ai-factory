@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><title>Sophia AI Factory</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"surface":"#090A10","surface-container":"#11131C","surface-container-high":"#181B28","on-surface":"#F8F9FC","on-surface-variant":"#94A3B8","primary":"#6366F1","on-primary":"#FFFFFF","primary-container":"#1E1B4B","on-primary-container":"#C7D2FE","tertiary":"#F59E0B","on-tertiary":"#000000","outline":"#2D3248"},fontFamily:{headline:["Google Sans Flex","sans-serif"],body:["Google Sans Flex","sans-serif"],mono:["JetBrains Mono","monospace"]},borderRadius:{"card":"28px","pill":"9999px"}}}};</script></head><body class="bg-surface font-body text-on-surface min-h-screen selection:bg-primary selection:text-on-primary"><header class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.5)]"><div class="h-20 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-6"><div class="flex items-center gap-3"><div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-primary to-tertiary flex items-center justify-center text-on-primary font-mono font-bold text-base shadow-[0_0_15px_rgba(99,102,241,0.35)]">S</div><div class="flex flex-col"><span class="text-base font-headline font-bold tracking-tight text-on-surface leading-none">Sophia</span><span class="text-[11px] font-mono tracking-widest uppercase text-tertiary leading-tight mt-0.5">AI Factory</span></div></div><nav class="hidden lg:flex items-center gap-2" data-active-classes="text-on-surface font-semibold bg-surface-container-high px-3.5 py-1.5 rounded-full"><a class="text-sm text-on-surface-variant hover:text-on-surface px-3 py-1.5 transition-colors" data-path="product" href="#">Product</a><a aria-current="page" class="transition-colors text-on-surface font-semibold bg-surface-container-high px-3.5 py-1.5 rounded-full" data-path="capabilities" href="#">Capabilities</a><a class="text-sm text-on-surface-variant hover:text-on-surface px-3 py-1.5 transition-colors" data-path="solutions" href="#">Solutions</a><a class="text-sm text-on-surface-variant hover:text-on-surface px-3 py-1.5 transition-colors" data-path="how-it-works" href="#">How It Works</a><a class="text-sm text-on-surface-variant hover:text-on-surface px-3 py-1.5 transition-colors" data-path="docs" href="#">Docs</a></nav><div class="flex items-center gap-4"><div class="hidden sm:flex items-center bg-surface-container rounded-pill p-1 shadow-[0_1px_8px_rgba(0,0,0,0.2)] font-mono text-xs"><button class="px-2.5 py-1 rounded-pill bg-surface-container-high text-on-surface font-medium transition-all" type="button">EN</button><button class="px-2.5 py-1 rounded-pill text-on-surface-variant hover:text-on-surface transition-colors" type="button">VI</button></div><a class="min-h-[44px] px-6 rounded-pill bg-primary hover:bg-primary/90 text-on-primary text-sm font-medium inline-flex items-center justify-center transition-all shadow-[0_0_20px_rgba(99,102,241,0.25)]" data-path="start-setup-wizard" href="#">Start Setup Wizard</a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-20 bg-surface"><div class="flex flex-col w-full">
+<!-- Top Ambient Glow (Parent Scoped) -->
+<div class="relative w-full overflow-hidden">
+<div class="absolute -top-40 left-1/2 -translate-x-1/2 w-[850px] h-[340px] bg-gradient-to-b from-primary/20 via-primary/5 to-transparent blur-3xl pointer-events-none rounded-full"></div>
+<div class="absolute top-12 right-10 w-72 h-72 bg-tertiary/10 blur-[90px] pointer-events-none rounded-full"></div>
+<!-- HERO SECTION -->
+<section class="max-w-7xl mx-auto px-6 lg:px-12 pt-10 pb-12 w-full relative z-10">
+<div class="flex flex-col items-start gap-4">
+<!-- Live Audit Pill -->
+<div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-pill bg-surface-container-high text-xs font-mono tracking-wider shadow-sm">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+</span>
+<span class="text-on-surface uppercase font-medium">SYSTEM AUDIT &amp; DISCLOSURE</span>
+<span class="text-on-surface-variant">•</span>
+<span class="text-tertiary font-semibold">ARCHETYPE M03</span>
+<span class="text-on-surface-variant">•</span>
+<span class="text-on-surface-variant">SPEC V2.4</span>
+</div>
+<h1 class="text-4xl md:text-5xl lg:text-6xl font-headline font-bold tracking-tight text-on-surface mt-2 leading-[1.08]">
+          Verified AI Capability Catalog
+          <span class="block text-transparent bg-clip-text bg-gradient-to-r from-primary via-indigo-300 to-tertiary text-2xl md:text-3xl lg:text-4xl font-semibold mt-2.5">
+            Engineered with 100% BYOK Transparency &amp; Zero Spec Hype
+          </span>
+</h1>
+<p class="max-w-3xl text-sm md:text-base text-on-surface-variant leading-relaxed mt-2 font-normal">
+          Inspect the production readiness of every engine component. Real-time verification of what is live, partially wired, or intentionally gated behind pilot milestones. All compute executes under your own direct provider accounts without proprietary markups.
+        </p>
+<!-- Live Stat Summary Bar -->
+<div class="w-full mt-6 grid grid-cols-2 lg:grid-cols-4 gap-3 bg-surface-container p-3 rounded-card shadow-lg">
+<div class="flex items-center gap-3.5 p-3 rounded-xl bg-surface-container-high/60">
+<div class="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0">
+<span class="material-symbols-outlined text-[20px]">verified</span>
+</div>
+<div class="min-w-0">
+<div class="text-lg font-mono font-bold text-on-surface leading-none">07 <span class="text-xs font-normal text-emerald-400 font-mono">/ 10</span></div>
+<div class="text-[11px] font-mono text-on-surface-variant truncate mt-1">Live &amp; Verified Modules</div>
+</div>
+</div>
+<div class="flex items-center gap-3.5 p-3 rounded-xl bg-surface-container-high/60">
+<div class="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400 shrink-0">
+<span class="material-symbols-outlined text-[20px]">engineering</span>
+</div>
+<div class="min-w-0">
+<div class="text-lg font-mono font-bold text-on-surface leading-none">02 <span class="text-xs font-normal text-amber-400 font-mono">Pipelines</span></div>
+<div class="text-[11px] font-mono text-on-surface-variant truncate mt-1">Partially Wired Canary</div>
+</div>
+</div>
+<div class="flex items-center gap-3.5 p-3 rounded-xl bg-surface-container-high/60">
+<div class="w-10 h-10 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-300 shrink-0">
+<span class="material-symbols-outlined text-[20px]">lock_clock</span>
+</div>
+<div class="min-w-0">
+<div class="text-lg font-mono font-bold text-on-surface leading-none">01 <span class="text-xs font-normal text-indigo-300 font-mono">Tier</span></div>
+<div class="text-[11px] font-mono text-on-surface-variant truncate mt-1">Gated Phase 2 Enterprise</div>
+</div>
+</div>
+<div class="flex items-center gap-3.5 p-3 rounded-xl bg-surface-container-high/60">
+<div class="w-10 h-10 rounded-xl bg-tertiary/10 flex items-center justify-center text-tertiary shrink-0">
+<span class="material-symbols-outlined text-[20px]">savings</span>
+</div>
+<div class="min-w-0">
+<div class="text-lg font-mono font-bold text-tertiary leading-none">$0.00</div>
+<div class="text-[11px] font-mono text-on-surface-variant truncate mt-1">Direct Cost GPU Tax</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- INTERACTIVE FILTER & SEARCH BAR SECTION -->
+<section class="max-w-7xl mx-auto px-6 lg:px-12 pb-8 w-full sticky top-20 z-40 bg-surface/90 backdrop-blur-xl pt-2">
+<div class="bg-surface-container p-4 rounded-card shadow-md flex flex-col gap-3.5">
+<!-- Search Input -->
+<div class="relative w-full">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
+<input class="w-full pl-11 pr-12 py-3 bg-surface-container-high rounded-full text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:bg-surface-container-high/90 transition-all font-body" id="capability-search" placeholder="Search capabilities, provider requirements, protocols (e.g. OpenRouter, WebCodecs, R2)..." type="text"/>
+<button class="hidden absolute right-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface p-1" id="clear-search-btn">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+<!-- Filters Row -->
+<div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 pt-1">
+<!-- Status Filter Chips -->
+<div class="flex items-center flex-wrap gap-2 text-xs font-mono" id="status-filters">
+<span class="text-[11px] uppercase tracking-wider text-on-surface-variant mr-1 font-semibold">Status:</span>
+<button class="status-btn active px-3.5 py-1.5 rounded-pill bg-primary text-on-primary font-medium transition-all shadow-sm" data-filter-status="ALL">
+            All (10)
+          </button>
+<button class="status-btn px-3 py-1.5 rounded-pill bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-all inline-flex items-center gap-1.5" data-filter-status="LIVE_VERIFIED">
+<span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            LIVE_VERIFIED (7)
+          </button>
+<button class="status-btn px-3 py-1.5 rounded-pill bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-all inline-flex items-center gap-1.5" data-filter-status="PARTIALLY_WIRED">
+<span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            PARTIALLY_WIRED (2)
+          </button>
+<button class="status-btn px-3 py-1.5 rounded-pill bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-all inline-flex items-center gap-1.5" data-filter-status="GATED">
+<span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+            GATED (1)
+          </button>
+</div>
+<!-- Category Filter Chips -->
+<div class="flex items-center flex-wrap gap-1.5 text-xs font-body" id="category-filters">
+<span class="text-[11px] uppercase tracking-wider text-on-surface-variant mr-1 font-mono font-semibold">Category:</span>
+<button class="cat-btn active px-3 py-1 rounded-pill bg-surface-container-high text-on-surface font-medium transition-all" data-filter-cat="ALL">All</button>
+<button class="cat-btn px-3 py-1 rounded-pill text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60 transition-all" data-filter-cat="Script &amp; Strategy">Script &amp; Strategy</button>
+<button class="cat-btn px-3 py-1 rounded-pill text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60 transition-all" data-filter-cat="Voice &amp; Avatar">Voice &amp; Avatar</button>
+<button class="cat-btn px-3 py-1 rounded-pill text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60 transition-all" data-filter-cat="Video Assembly">Video Assembly</button>
+<button class="cat-btn px-3 py-1 rounded-pill text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/60 transition-all" data-filter-cat="Publishing &amp; Attribution">Publishing &amp; Attribution</button>
+</div>
+</div>
+</div>
+<!-- Active Result Count Bar -->
+<div class="flex items-center justify-between px-2 pt-3 text-xs font-mono text-on-surface-variant">
+<div>Showing <span class="text-on-surface font-bold" id="visible-count">10</span> of 10 Engine Capabilities</div>
+<div class="hidden" id="filter-reset-wrapper">
+<button class="text-tertiary hover:underline inline-flex items-center gap-1 text-[11px]" id="reset-all-filters">
+<span class="material-symbols-outlined text-[14px]">refresh</span> Reset filters
+        </button>
+</div>
+</div>
+</section>
+<!-- CAPABILITY CATALOG GRID -->
+<section class="max-w-7xl mx-auto px-6 lg:px-12 pb-16 w-full">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="catalog-grid">
+<!-- CARD 1 -->
+<article class="capability-card flex flex-col justify-between bg-surface-container rounded-card p-6 md:p-7 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300" data-category="Script &amp; Strategy" data-status="LIVE_VERIFIED">
+<div>
+<div class="flex items-center justify-between gap-2 mb-4">
+<span class="text-xs font-mono tracking-wider text-on-surface-variant uppercase px-2.5 py-1 rounded-full bg-surface-container-high">Script &amp; Strategy</span>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 font-mono text-[11px] font-semibold">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+              LIVE_VERIFIED
+            </div>
+</div>
+<div class="text-[11px] font-mono text-tertiary mb-1">CAP-01 // RUNTIME_VAULT</div>
+<h3 class="text-xl font-headline font-bold text-on-surface mb-2.5">BYOK Setup Wizard &amp; Client Key Isolation</h3>
+<p class="text-sm text-on-surface-variant leading-relaxed mb-5">
+            Client-side PBKDF2 key derivation executed directly in browser volatile RAM. API keys are wrapped in ephemeral session tokens and dispatched to sovereign provider enclaves with strictly zero centralized server persistence.
+          </p>
+</div>
+<div class="space-y-3 pt-3">
+<!-- BYOK Box -->
+<div class="bg-surface-container-high/80 rounded-2xl p-3.5 font-mono text-xs text-on-surface-variant flex flex-col gap-1.5">
+<div class="flex items-center gap-1.5 text-on-surface font-semibold text-[11px] uppercase tracking-wider">
+<span class="material-symbols-outlined text-primary text-[15px]">key</span>
+              Honest BYOK Requirements
+            </div>
+<p class="text-[12px] leading-relaxed">Requires OpenRouter, ElevenLabs, or D-ID corporate keys. No centralized credential custody; direct browser-to-enclave delivery.</p>
+</div>
+<!-- Perf Tag & Footer Info -->
+<div class="flex items-center justify-between text-xs font-mono text-on-surface-variant pt-1">
+<span class="inline-flex items-center gap-1 text-[11px] text-emerald-400">
+<span class="material-symbols-outlined text-[13px]">speed</span> &lt;15ms key wrapping
+            </span>
+<span class="text-[11px] px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">AES-256-GCM Ephemeral</span>
+</div>
+</div>
+</article>
+<!-- CARD 2 -->
+<article class="capability-card flex flex-col justify-between bg-surface-container rounded-card p-6 md:p-7 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300" data-category="Video Assembly" data-status="LIVE_VERIFIED">
+<div>
+<div class="flex items-center justify-between gap-2 mb-4">
+<span class="text-xs font-mono tracking-wider text-on-surface-variant uppercase px-2.5 py-1 rounded-full bg-surface-container-high">Video Assembly</span>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 font-mono text-[11px] font-semibold">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+              LIVE_VERIFIED
+            </div>
+</div>
+<div class="text-[11px] font-mono text-tertiary mb-1">CAP-02 // DURABLE_STEP_ENGINE</div>
+<h3 class="text-xl font-headline font-bold text-on-surface mb-2.5">Inngest Multi-Provider Resilient Pipeline</h3>
+<p class="text-sm text-on-surface-variant leading-relaxed mb-5">
+            Durable step-function state orchestration with deterministic backoff retry loops and zero state drift. Automatically decouples chunk synthesis, subtitle alignment, and audio muxing across fault-tolerant task workers.
+          </p>
+</div>
+<div class="space-y-3 pt-3">
+<div class="bg-surface-container-high/80 rounded-2xl p-3.5 font-mono text-xs text-on-surface-variant flex flex-col gap-1.5">
+<div class="flex items-center gap-1.5 text-on-surface font-semibold text-[11px] uppercase tracking-wider">
+<span class="material-symbols-outlined text-primary text-[15px]">hub</span>
+              Honest BYOK Requirements
+            </div>
+<p class="text-[12px] leading-relaxed">Connects directly to customer Inngest concurrency queue or self-hosted worker clusters. Zero proprietary lock-in.</p>
+</div>
+<div class="flex items-center justify-between text-xs font-mono text-on-surface-variant pt-1">
+<span class="inline-flex items-center gap-1 text-[11px] text-emerald-400">
+<span class="material-symbols-outlined text-[13px]">published_with_changes</span> 99.98% Step SLA
+            </span>
+<span class="text-[11px] px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">Exact-Once Delivery</span>
+</div>
+</div>
+</article>
+<!-- CARD 3 -->
+<article class="capability-card flex flex-col justify-between bg-surface-container rounded-card p-6 md:p-7 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300" data-category="Publishing &amp; Attribution" data-status="LIVE_VERIFIED">
+<div>
+<div class="flex items-center justify-between gap-2 mb-4">
+<span class="text-xs font-mono tracking-wider text-on-surface-variant uppercase px-2.5 py-1 rounded-full bg-surface-container-high">Publishing &amp; Attribution</span>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 font-mono text-[11px] font-semibold">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+              LIVE_VERIFIED
+            </div>
+</div>
+<div class="text-[11px] font-mono text-tertiary mb-1">CAP-03 // ZERO_EGRESS_FABRIC</div>
+<h3 class="text-xl font-headline font-bold text-on-surface mb-2.5">Cloudflare R2 HLS Low-Latency Storage</h3>
+<p class="text-sm text-on-surface-variant leading-relaxed mb-5">
+            Distributed edge object storage and multi-bitrate HLS chunk streaming without outbound bandwidth taxation. Implements presigned S3-compatible chunk uploads and instant worldwide media availability.
+          </p>
+</div>
+<div class="space-y-3 pt-3">
+<div class="bg-surface-container-high/80 rounded-2xl p-3.5 font-mono text-xs text-on-surface-variant flex flex-col gap-1.5">
+<div class="flex items-center gap-1.5 text-on-surface font-semibold text-[11px] uppercase tracking-wider">
+<span class="material-symbols-outlined text-primary text-[15px]">cloud_sync</span>
+              Honest BYOK Requirements
+            </div>
+<p class="text-[12px] leading-relaxed">Uses customer Cloudflare R2 bucket credentials with strict origin CORS isolation. Direct bucket billing at wholesale rates.</p>
+</div>
+<div class="flex items-center justify-between text-xs font-mono text-on-surface-variant pt-1">
+<span class="inline-flex items-center gap-1 text-[11px] text-emerald-400">
+<span class="material-symbols-outlined text-[13px]">bolt</span> Sub-50ms Global TTFB
+            </span>
+<span class="text-[11px] px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">$0.00 Egress Tax</span>
+</div>
+</div>
+</article>
+<!-- CARD 4 -->
+<article class="capability-card flex flex-col justify-between bg-surface-container rounded-card p-6 md:p-7 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300" data-category="Video Assembly" data-status="LIVE_VERIFIED">
+<div>
+<div class="flex items-center justify-between gap-2 mb-4">
+<span class="text-xs font-mono tracking-wider text-on-surface-variant uppercase px-2.5 py-1 rounded-full bg-surface-container-high">Video Assembly</span>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 font-mono text-[11px] font-semibold">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+              LIVE_VERIFIED
+            </div>
+</div>
+<div class="text-[11px] font-mono text-tertiary mb-1">CAP-04 // CLIENT_GPU_ACCEL</div>
+<h3 class="text-xl font-headline font-bold text-on-surface mb-2.5">Browser 9:16 WebCodecs Client H.264 Export</h3>
+<p class="text-sm text-on-surface-variant leading-relaxed mb-5">
+            Client-side hardware WebCodecs video remuxing and composition executed directly inside Chromium canvas. Completely eliminates expensive cloud render clusters by leveraging operator workstation silicon.
+          </p>
+</div>
+<div class="space-y-3 pt-3">
+<div class="bg-surface-container-high/80 rounded-2xl p-3.5 font-mono text-xs text-on-surface-variant flex flex-col gap-1.5">
+<div class="flex items-center gap-1.5 text-on-surface font-semibold text-[11px] uppercase tracking-wider">
+<span class="material-symbols-outlined text-primary text-[15px]">memory</span>
+              Honest BYOK Requirements
+            </div>
+<p class="text-[12px] leading-relaxed">Zero server GPU fees ($0.00). Harnesses Apple Silicon Metal or NVIDIA NVENC on your local workstation via WebGPU/WebCodecs.</p>
+</div>
+<div class="flex items-center justify-between text-xs font-mono text-on-surface-variant pt-1">
+<span class="inline-flex items-center gap-1 text-[11px] text-emerald-400">
+<span class="material-symbols-outlined text-[13px]">fast_forward</span> 4.2x Faster than realtime
+            </span>
+<span class="text-[11px] px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">1080x1920 @ 60fps</span>
+</div>
+</div>
+</article>
+<!-- CARD 5 -->
+<article class="capability-card flex flex-col justify-between bg-surface-container rounded-card p-6 md:p-7 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300" data-category="Publishing &amp; Attribution" data-status="LIVE_VERIFIED">
+<div>
+<div class="flex items-center justify-between gap-2 mb-4">
+<span class="text-xs font-mono tracking-wider text-on-surface-variant uppercase px-2.5 py-1 rounded-full bg-surface-container-high">Publishing &amp; Attribution</span>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 font-mono text-[11px] font-semibold">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+              LIVE_VERIFIED
+            </div>
+</div>
+<div class="text-[11px] font-mono text-tertiary mb-1">CAP-05 // SAFETY_CIRCUIT_BREAKER</div>
+<h3 class="text-xl font-headline font-bold text-on-surface mb-2.5">Fail-Closed Publish Quiescence Circuit</h3>
+<p class="text-sm text-on-surface-variant leading-relaxed mb-5">
+            Non-destructive circuit breaker instantly tripping upon anomalous spend rates, prompt injection anomalies, or brand compliance drift. Ensures automated pipelines halt safely before incurring credit runaway.
+          </p>
+</div>
+<div class="space-y-3 pt-3">
+<div class="bg-surface-container-high/80 rounded-2xl p-3.5 font-mono text-xs text-on-surface-variant flex flex-col gap-1.5">
+<div class="flex items-center gap-1.5 text-on-surface font-semibold text-[11px] uppercase tracking-wider">
+<span class="material-symbols-outlined text-primary text-[15px]">power_off</span>
+              Honest BYOK Requirements
+            </div>
+<p class="text-[12px] leading-relaxed">Hard halts upstream model calls to prevent unbudgeted token consumption on your provider cards. Zero silent leakage.</p>
+</div>
+<div class="flex items-center justify-between text-xs font-mono text-on-surface-variant pt-1">
+<span class="inline-flex items-center gap-1 text-[11px] text-emerald-400">
+<span class="material-symbols-outlined text-[13px]">shield</span> &lt;50ms Tripping SLA
+            </span>
+<span class="text-[11px] px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">Deterministic Quiescence</span>
+</div>
+</div>
+</article>
+<!-- CARD 6 -->
+<article class="capability-card flex flex-col justify-between bg-surface-container rounded-card p-6 md:p-7 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300" data-category="Publishing &amp; Attribution" data-status="LIVE_VERIFIED">
+<div>
+<div class="flex items-center justify-between gap-2 mb-4">
+<span class="text-xs font-mono tracking-wider text-on-surface-variant uppercase px-2.5 py-1 rounded-full bg-surface-container-high">Publishing &amp; Attribution</span>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 font-mono text-[11px] font-semibold">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+              LIVE_VERIFIED
+            </div>
+</div>
+<div class="text-[11px] font-mono text-tertiary mb-1">CAP-06 // EDGE_KV_ROUTER</div>
+<h3 class="text-xl font-headline font-bold text-on-surface mb-2.5">Edge Shortlink Attribution &amp; Conversion Telemetry</h3>
+<p class="text-sm text-on-surface-variant leading-relaxed mb-5">
+            Cloudflare Worker KV routing at `/api/r/[code]` providing deterministic affiliate conversion telemetry with complete PII masking. Logs engagement fingerprints without persistent trackers or cookies.
+          </p>
+</div>
+<div class="space-y-3 pt-3">
+<div class="bg-surface-container-high/80 rounded-2xl p-3.5 font-mono text-xs text-on-surface-variant flex flex-col gap-1.5">
+<div class="flex items-center gap-1.5 text-on-surface font-semibold text-[11px] uppercase tracking-wider">
+<span class="material-symbols-outlined text-primary text-[15px]">alt_route</span>
+              Honest BYOK Requirements
+            </div>
+<p class="text-[12px] leading-relaxed">Runs in customer Cloudflare account. Zero external analytics vendor dependencies, maintaining sovereign privacy hygiene.</p>
+</div>
+<div class="flex items-center justify-between text-xs font-mono text-on-surface-variant pt-1">
+<span class="inline-flex items-center gap-1 text-[11px] text-emerald-400">
+<span class="material-symbols-outlined text-[13px]">timer</span> &lt;12ms Global Hop
+            </span>
+<span class="text-[11px] px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">Zero-PII SHA-256 Hashes</span>
+</div>
+</div>
+</article>
+<!-- CARD 7 -->
+<article class="capability-card flex flex-col justify-between bg-surface-container rounded-card p-6 md:p-7 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300" data-category="Script &amp; Strategy" data-status="LIVE_VERIFIED">
+<div>
+<div class="flex items-center justify-between gap-2 mb-4">
+<span class="text-xs font-mono tracking-wider text-on-surface-variant uppercase px-2.5 py-1 rounded-full bg-surface-container-high">Script &amp; Strategy</span>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 font-mono text-[11px] font-semibold">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+              LIVE_VERIFIED
+            </div>
+</div>
+<div class="text-[11px] font-mono text-tertiary mb-1">CAP-07 // CHAT_OPS_DISPATCH</div>
+<h3 class="text-xl font-headline font-bold text-on-surface mb-2.5">Telegram Bot Orchestration (@Sophia_Bbot)</h3>
+<p class="text-sm text-on-surface-variant leading-relaxed mb-5">
+            Real-time generation approvals, token budget alerts, and instant 1-click publishing triggers via encrypted Telegram bot integration. Allows mobile command &amp; control over active generation queues.
+          </p>
+</div>
+<div class="space-y-3 pt-3">
+<div class="bg-surface-container-high/80 rounded-2xl p-3.5 font-mono text-xs text-on-surface-variant flex flex-col gap-1.5">
+<div class="flex items-center gap-1.5 text-on-surface font-semibold text-[11px] uppercase tracking-wider">
+<span class="material-symbols-outlined text-primary text-[15px]">send</span>
+              Honest BYOK Requirements
+            </div>
+<p class="text-[12px] leading-relaxed">Connects directly to your own private Telegram Bot token via BotFather. Webhook verification guarded by custom secret tokens.</p>
+</div>
+<div class="flex items-center justify-between text-xs font-mono text-on-surface-variant pt-1">
+<span class="inline-flex items-center gap-1 text-[11px] text-emerald-400">
+<span class="material-symbols-outlined text-[13px]">notifications_active</span> Instant Push &lt;100ms
+            </span>
+<span class="text-[11px] px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">2FA Step-Up Gate</span>
+</div>
+</div>
+</article>
+<!-- CARD 8 -->
+<article class="capability-card flex flex-col justify-between bg-surface-container rounded-card p-6 md:p-7 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300" data-category="Publishing &amp; Attribution" data-status="PARTIALLY_WIRED">
+<div>
+<div class="flex items-center justify-between gap-2 mb-4">
+<span class="text-xs font-mono tracking-wider text-on-surface-variant uppercase px-2.5 py-1 rounded-full bg-surface-container-high">Publishing &amp; Attribution</span>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 text-amber-400 font-mono text-[11px] font-semibold">
+<span class="material-symbols-outlined text-[14px]">engineering</span>
+              PARTIALLY_WIRED
+            </div>
+</div>
+<div class="text-[11px] font-mono text-tertiary mb-1">CAP-08 // CADENCE_DISPATCH</div>
+<h3 class="text-xl font-headline font-bold text-on-surface mb-2.5">Multi-Channel Auto-Scheduler</h3>
+<p class="text-sm text-on-surface-variant leading-relaxed mb-5">
+            Algorithmic posting calendar with timezone-aware stagger. Direct webhook bindings wired; OAuth automated token refresh cycles for YouTube and TikTok are currently under canary verification.
+          </p>
+</div>
+<div class="space-y-3 pt-3">
+<div class="bg-surface-container-high/80 rounded-2xl p-3.5 font-mono text-xs text-on-surface-variant flex flex-col gap-1.5">
+<div class="flex items-center gap-1.5 text-on-surface font-semibold text-[11px] uppercase tracking-wider">
+<span class="material-symbols-outlined text-amber-400 text-[15px]">lock_reset</span>
+              Honest BYOK Requirements
+            </div>
+<p class="text-[12px] leading-relaxed">Requires customer TikTok Content API credentials &amp; Google Cloud OAuth Client credentials. Canary tested with 3 enterprise pilot cohorts.</p>
+</div>
+<div class="flex items-center justify-between text-xs font-mono text-on-surface-variant pt-1">
+<span class="inline-flex items-center gap-1 text-[11px] text-amber-400">
+<span class="material-symbols-outlined text-[13px]">tune</span> Canary Staging Active
+            </span>
+<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300">Target: General Avail Q2</span>
+</div>
+</div>
+</article>
+<!-- CARD 9 -->
+<article class="capability-card flex flex-col justify-between bg-surface-container rounded-card p-6 md:p-7 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300" data-category="Script &amp; Strategy" data-status="PARTIALLY_WIRED">
+<div>
+<div class="flex items-center justify-between gap-2 mb-4">
+<span class="text-xs font-mono tracking-wider text-on-surface-variant uppercase px-2.5 py-1 rounded-full bg-surface-container-high">Script &amp; Strategy</span>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 text-amber-400 font-mono text-[11px] font-semibold">
+<span class="material-symbols-outlined text-[14px]">engineering</span>
+              PARTIALLY_WIRED
+            </div>
+</div>
+<div class="text-[11px] font-mono text-tertiary mb-1">CAP-09 // CHUNK_EXTRACTOR</div>
+<h3 class="text-xl font-headline font-bold text-on-surface mb-2.5">Repurpose Long-to-Short Workflow</h3>
+<p class="text-sm text-on-surface-variant leading-relaxed mb-5">
+            Automated markdown transcript parsing, semantic hook extraction, and audio-synced video clip slicing. Heuristic hook detection is functional; automated B-roll insertion is undergoing benchmark scoring.
+          </p>
+</div>
+<div class="space-y-3 pt-3">
+<div class="bg-surface-container-high/80 rounded-2xl p-3.5 font-mono text-xs text-on-surface-variant flex flex-col gap-1.5">
+<div class="flex items-center gap-1.5 text-on-surface font-semibold text-[11px] uppercase tracking-wider">
+<span class="material-symbols-outlined text-amber-400 text-[15px]">psychology</span>
+              Honest BYOK Requirements
+            </div>
+<p class="text-[12px] leading-relaxed">Direct Anthropic Claude 3.5 Sonnet or OpenAI GPT-4o key via OpenRouter. Operates strictly within your allocated RPM quota.</p>
+</div>
+<div class="flex items-center justify-between text-xs font-mono text-on-surface-variant pt-1">
+<span class="inline-flex items-center gap-1 text-[11px] text-amber-400">
+<span class="material-symbols-outlined text-[13px]">science</span> Hook Heuristics 92% Acc
+            </span>
+<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300">B-Roll Align: Tuning</span>
+</div>
+</div>
+</article>
+<!-- CARD 10 -->
+<article class="capability-card flex flex-col justify-between bg-surface-container rounded-card p-6 md:p-7 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300" data-category="Voice &amp; Avatar" data-status="GATED">
+<div>
+<div class="flex items-center justify-between gap-2 mb-4">
+<span class="text-xs font-mono tracking-wider text-on-surface-variant uppercase px-2.5 py-1 rounded-full bg-surface-container-high">Voice &amp; Avatar</span>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-300 font-mono text-[11px] font-semibold">
+<span class="material-symbols-outlined text-[14px]">lock</span>
+              GATED
+            </div>
+</div>
+<div class="text-[11px] font-mono text-tertiary mb-1">CAP-10 // AIR_GAPPED_PRIVATE_NODE</div>
+<h3 class="text-xl font-headline font-bold text-on-surface mb-2.5">Track B/C Enterprise Custom Extensions</h3>
+<p class="text-sm text-on-surface-variant leading-relaxed mb-5">
+            Dedicated customer VPC deployment, custom LoRA voice cloning fine-tuning harnesses, and on-premises local LLM fallback enclaves. Purpose-built for financial services and healthcare strict residency.
+          </p>
+</div>
+<div class="space-y-3 pt-3">
+<div class="bg-surface-container-high/80 rounded-2xl p-3.5 font-mono text-xs text-on-surface-variant flex flex-col gap-1.5">
+<div class="flex items-center gap-1.5 text-indigo-300 font-semibold text-[11px] uppercase tracking-wider">
+<span class="material-symbols-outlined text-indigo-300 text-[15px]">domain</span>
+              Honest BYOK Requirements
+            </div>
+<p class="text-[12px] leading-relaxed">Dedicated enterprise cloud tenancy (AWS / GCP / Sovereign Bare Metal). Subject to Phase 2 Pilot milestones and audit sign-off.</p>
+</div>
+<div class="flex items-center justify-between text-xs font-mono text-on-surface-variant pt-1">
+<span class="inline-flex items-center gap-1 text-[11px] text-indigo-300">
+<span class="material-symbols-outlined text-[13px]">verified_user</span> Air-Gapped SLA
+            </span>
+<span class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-300">Enterprise Track B/C Only</span>
+</div>
+</div>
+</article>
+</div>
+<!-- Empty State (Hidden by default) -->
+<div class="hidden flex-col items-center justify-center p-12 bg-surface-container rounded-card text-center my-6" id="no-results-view">
+<div class="w-14 h-14 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant mb-4">
+<span class="material-symbols-outlined text-[28px]">search_off</span>
+</div>
+<h4 class="text-lg font-headline font-bold text-on-surface mb-1">No Matching Engine Capabilities</h4>
+<p class="text-xs font-mono text-on-surface-variant max-w-sm mb-4">No capabilities match your active filters or search terms. Try clearing parameters.</p>
+<button class="px-5 py-2 rounded-pill bg-primary text-on-primary text-xs font-medium transition-all shadow-md" id="reset-filter-btn">
+        Reset Search &amp; Filters
+      </button>
+</div>
+</section>
+<!-- ARCHITECTURAL TRANSPARENCY & ZERO-MARKUP PLEDGE SECTION -->
+<section class="max-w-7xl mx-auto px-6 lg:px-12 pb-16 w-full">
+<div class="bg-surface-container rounded-card p-7 lg:p-10 shadow-lg relative overflow-hidden">
+<!-- Ambient background element -->
+<div class="absolute -right-20 -bottom-20 w-80 h-80 bg-primary/10 rounded-full blur-3xl pointer-events-none"></div>
+<div class="flex flex-col lg:flex-row items-start lg:items-end justify-between gap-4 mb-8">
+<div>
+<div class="text-xs font-mono uppercase tracking-widest text-tertiary font-bold mb-1.5 flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">balance</span>
+            RADICAL ARCHITECTURAL DISCLOSURE
+          </div>
+<h2 class="text-2xl md:text-3xl font-headline font-bold text-on-surface">Traditional AI Video SaaS vs. Sophia Governed BYOK</h2>
+</div>
+<div class="text-xs font-mono text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-pill flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px]">check</span> Guaranteed 0% Cloud Compute Surcharge
+        </div>
+</div>
+<!-- Comparison Matrix -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
+<!-- Traditional Walled Garden Column -->
+<div class="p-6 rounded-2xl bg-surface-container-high/40 flex flex-col gap-4">
+<div class="flex items-center gap-2 text-rose-400 font-bold uppercase tracking-wider text-[11px]">
+<span class="material-symbols-outlined text-[18px]">block</span>
+            Traditional AI Video SaaS Model
+          </div>
+<ul class="space-y-3 text-on-surface-variant">
+<li class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-rose-400/80 text-[16px] shrink-0">close</span>
+<span><strong>300%–800% Markups:</strong> Hides underlying API calls behind arbitrary credit systems with 60-day expiry.</span>
+</li>
+<li class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-rose-400/80 text-[16px] shrink-0">close</span>
+<span><strong>Centralized Credential Store:</strong> Stores customer raw API keys in unified multi-tenant database clusters.</span>
+</li>
+<li class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-rose-400/80 text-[16px] shrink-0">close</span>
+<span><strong>Server Rendering Tax:</strong> Runs all video encoding on rented AWS EC2 instances, passing GPU cloud bills to you.</span>
+</li>
+<li class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-rose-400/80 text-[16px] shrink-0">close</span>
+<span><strong>Proprietary Lock-in:</strong> Video templates, timelines, and raw metadata are held in private closed formats.</span>
+</li>
+</ul>
+</div>
+<!-- Sophia Governed BYOK Column -->
+<div class="p-6 rounded-2xl bg-primary-container/40 flex flex-col gap-4">
+<div class="flex items-center gap-2 text-primary font-bold uppercase tracking-wider text-[11px]">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+            Sophia Governed BYOK Architecture
+          </div>
+<ul class="space-y-3 text-on-surface">
+<li class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-emerald-400 text-[16px] shrink-0">check_circle</span>
+<span><strong>$0.00 Middleware Tax:</strong> Invoices route directly to your OpenRouter, ElevenLabs, or Cloudflare billing cards.</span>
+</li>
+<li class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-emerald-400 text-[16px] shrink-0">check_circle</span>
+<span><strong>Volatile Client Isolation:</strong> Keys exist in browser memory during generation and purge on session termination.</span>
+</li>
+<li class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-emerald-400 text-[16px] shrink-0">check_circle</span>
+<span><strong>Client-Side WebCodecs:</strong> Harnesses your local Apple Silicon or RTX GPU for 60fps rendering without server fees.</span>
+</li>
+<li class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-emerald-400 text-[16px] shrink-0">check_circle</span>
+<span><strong>Open Standard Exports:</strong> Full JSON pipeline exports, raw HLS stems, and standard FFmpeg script manifests.</span>
+</li>
+</ul>
+</div>
+</div>
+<!-- Vietnamese Sovereign Pledge Callout -->
+<div class="mt-6 p-4 rounded-xl bg-surface-container-high/70 flex items-start sm:items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-tertiary/15 flex items-center justify-center text-tertiary shrink-0">
+<span class="material-symbols-outlined text-[18px]">flag</span>
+</div>
+<p class="text-xs text-on-surface-variant font-mono leading-relaxed">
+<strong class="text-on-surface font-semibold">Cam kết minh bạch kiến trúc:</strong> Không nâng giá API, không thổi phồng tính năng chưa hoàn thiện, và quyền sở hữu mã nguồn/dữ liệu tuyệt đối. Phù hợp toàn diện các chuẩn mực an toàn dữ liệu số.
+        </p>
+</div>
+</div>
+</section>
+<!-- BOTTOM CONVERSION CTA -->
+<section class="max-w-7xl mx-auto px-6 lg:px-12 pb-24 w-full">
+<div class="bg-gradient-to-tr from-primary-container via-surface-container-high to-surface-container p-8 md:p-12 rounded-card shadow-xl flex flex-col md:flex-row items-center justify-between gap-8 relative overflow-hidden">
+<!-- Glow background -->
+<div class="absolute -left-16 -top-16 w-60 h-60 bg-primary/20 blur-2xl rounded-full pointer-events-none"></div>
+<div class="flex flex-col gap-3 max-w-xl relative z-10">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-pill bg-surface-container text-xs font-mono text-tertiary w-fit">
+<span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span>
+          Ready For Immediate Verification
+        </div>
+<h2 class="text-2xl md:text-3xl lg:text-4xl font-headline font-bold text-on-surface leading-tight">
+          Ready to Explore Production-Grade AI Video Generation?
+        </h2>
+<p class="text-xs md:text-sm text-on-surface-variant leading-relaxed font-body">
+          Connect your provider keys in under 90 seconds. Test rendering latency right from your browser console with 100% telemetry audit trails.
+        </p>
+<!-- Trust Badges -->
+<div class="flex items-center flex-wrap gap-2 pt-2 text-[11px] font-mono text-on-surface-variant">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-high">Zero Vendor Lock-In</span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-high">AES-256 BYOK Isolation</span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-high text-indigo-300">Nghị định 13/2023/NĐ-CP Compliant</span>
+</div>
+</div>
+<div class="flex flex-col sm:flex-row md:flex-col lg:flex-row items-center gap-3 w-full md:w-auto shrink-0 relative z-10">
+<a class="w-full sm:w-auto min-h-[48px] px-8 rounded-pill bg-primary hover:bg-primary/90 text-on-primary text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all shadow-[0_0_25px_rgba(99,102,241,0.35)]" data-path="start-setup-wizard" href="#">
+          Launch Setup Wizard
+          <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</a>
+<a class="w-full sm:w-auto min-h-[48px] px-6 rounded-pill bg-surface-container-high hover:bg-surface-container-high/80 text-on-surface text-sm font-mono inline-flex items-center justify-center gap-2 transition-all" href="https://github.com" rel="noopener noreferrer" target="_blank">
+<span class="material-symbols-outlined text-[18px]">terminal</span>
+          Inspect Technical Spec
+        </a>
+</div>
+</div>
+</section>
+<!-- Interactive JavaScript logic for dynamic filtering and instant search -->
+<script>
+    (function () {
+      const searchInput = document.getElementById('capability-search');
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+      const statusButtons = document.querySelectorAll('.status-btn');
+      const categoryButtons = document.querySelectorAll('.cat-btn');
+      const cards = document.querySelectorAll('.capability-card');
+      const visibleCountEl = document.getElementById('visible-count');
+      const noResultsView = document.getElementById('no-results-view');
+      const resetAllWrapper = document.getElementById('filter-reset-wrapper');
+      const resetAllFiltersBtn = document.getElementById('reset-all-filters');
+      const resetFilterEmptyBtn = document.getElementById('reset-filter-btn');
+
+      let currentStatus = 'ALL';
+      let currentCategory = 'ALL';
+      let searchQuery = '';
+
+      function applyFilters() {
+        let visibleCount = 0;
+        const query = searchQuery.trim().toLowerCase();
+
+        cards.forEach(card => {
+          const cardStatus = card.getAttribute('data-status') || '';
+          const cardCategory = card.getAttribute('data-category') || '';
+          const cardText = card.textContent.toLowerCase();
+
+          const matchesStatus = (currentStatus === 'ALL') || (cardStatus === currentStatus);
+          const matchesCategory = (currentCategory === 'ALL') || (cardCategory === currentCategory);
+          const matchesSearch = (!query) || (cardText.includes(query));
+
+          if (matchesStatus && matchesCategory && matchesSearch) {
+            card.classList.remove('hidden');
+            card.classList.add('flex');
+            visibleCount++;
+          } else {
+            card.classList.remove('flex');
+            card.classList.add('hidden');
+          }
+        });
+
+        visibleCountEl.textContent = visibleCount;
+
+        if (visibleCount === 0) {
+          noResultsView.classList.remove('hidden');
+          noResultsView.classList.add('flex');
+        } else {
+          noResultsView.classList.remove('flex');
+          noResultsView.classList.add('hidden');
+        }
+
+        // Show/Hide reset button
+        if (currentStatus !== 'ALL' || currentCategory !== 'ALL' || query !== '') {
+          resetAllWrapper.classList.remove('hidden');
+        } else {
+          resetAllWrapper.classList.add('hidden');
+        }
+      }
+
+      function resetFilters() {
+        currentStatus = 'ALL';
+        currentCategory = 'ALL';
+        searchQuery = '';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+
+        statusButtons.forEach(btn => {
+          if (btn.getAttribute('data-filter-status') === 'ALL') {
+            btn.classList.add('bg-primary', 'text-on-primary', 'font-medium', 'shadow-sm');
+            btn.classList.remove('bg-surface-container-high', 'text-on-surface-variant');
+          } else {
+            btn.classList.remove('bg-primary', 'text-on-primary', 'font-medium', 'shadow-sm');
+            btn.classList.add('bg-surface-container-high', 'text-on-surface-variant');
+          }
+        });
+
+        categoryButtons.forEach(btn => {
+          if (btn.getAttribute('data-filter-cat') === 'ALL') {
+            btn.classList.add('bg-surface-container-high', 'text-on-surface', 'font-medium');
+            btn.classList.remove('text-on-surface-variant');
+          } else {
+            btn.classList.remove('bg-surface-container-high', 'text-on-surface', 'font-medium');
+            btn.classList.add('text-on-surface-variant');
+          }
+        });
+
+        applyFilters();
+      }
+
+      // Status filters click listener
+      statusButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentStatus = btn.getAttribute('data-filter-status') || 'ALL';
+          statusButtons.forEach(b => {
+            b.classList.remove('bg-primary', 'text-on-primary', 'font-medium', 'shadow-sm');
+            b.classList.add('bg-surface-container-high', 'text-on-surface-variant');
+          });
+          btn.classList.add('bg-primary', 'text-on-primary', 'font-medium', 'shadow-sm');
+          btn.classList.remove('bg-surface-container-high', 'text-on-surface-variant');
+          applyFilters();
+        });
+      });
+
+      // Category filters click listener
+      categoryButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentCategory = btn.getAttribute('data-filter-cat') || 'ALL';
+          categoryButtons.forEach(b => {
+            b.classList.remove('bg-surface-container-high', 'text-on-surface', 'font-medium');
+            b.classList.add('text-on-surface-variant');
+          });
+          btn.classList.add('bg-surface-container-high', 'text-on-surface', 'font-medium');
+          btn.classList.remove('text-on-surface-variant');
+          applyFilters();
+        });
+      });
+
+      // Search input handler
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        if (searchQuery.length > 0) {
+          clearSearchBtn.classList.remove('hidden');
+        } else {
+          clearSearchBtn.classList.add('hidden');
+        }
+        applyFilters();
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        searchQuery = '';
+        clearSearchBtn.classList.add('hidden');
+        applyFilters();
+      });
+
+      resetAllFiltersBtn?.addEventListener('click', resetFilters);
+      resetFilterEmptyBtn?.addEventListener('click', resetFilters);
+    })();
+  </script>
+</div></main><footer class="w-full bg-surface-container pt-16 pb-12 mt-20"><div class="max-w-7xl mx-auto px-6 lg:px-12"><div class="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12"><div class="space-y-4 md:col-span-1"><div class="flex items-center gap-2.5"><div class="w-7 h-7 rounded-lg bg-primary flex items-center justify-center text-on-primary font-mono font-bold text-xs">S</div><span class="text-sm font-headline font-bold text-on-surface tracking-tight uppercase">Sophia AI Factory</span></div><p class="text-xs text-on-surface-variant leading-relaxed">Governed BYOK AI Video Generation platform for sovereign enterprise compute pipelines.</p><div class="inline-flex items-center gap-2 px-3 py-1 rounded-pill bg-surface-container-high font-mono text-[11px] text-tertiary"><span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>Cluster Status: Active</div></div><div><div class="font-mono text-xs uppercase tracking-wider text-on-surface mb-4 font-semibold">Architecture</div><ul class="space-y-2.5 text-xs text-on-surface-variant"><li class="hover:text-on-surface transition-colors"><a data-path="docs" href="#">Zero-Trust BYOK Runtime</a></li><li class="hover:text-on-surface transition-colors"><a data-path="capabilities" href="#">Distributed GPU Pods</a></li><li class="hover:text-on-surface transition-colors"><a data-path="docs" href="#">Model Orchestrator</a></li><li class="hover:text-on-surface transition-colors"><a data-path="capabilities" href="#">Pipeline Parallelism</a></li></ul></div><div><div class="font-mono text-xs uppercase tracking-wider text-on-surface mb-4 font-semibold">Compliance &amp; Governance</div><ul class="space-y-2.5 text-xs text-on-surface-variant"><li class="hover:text-on-surface transition-colors"><a data-path="solutions" href="#">SOC2 Type II Attestation</a></li><li class="hover:text-on-surface transition-colors"><a data-path="solutions" href="#">ISO/IEC 27001 Certified</a></li><li class="hover:text-on-surface transition-colors"><a data-path="docs" href="#">Audit Ledger Exporters</a></li><li class="hover:text-on-surface transition-colors"><a data-path="docs" href="#">Data Sovereignty Policy</a></li></ul></div><div><div class="font-mono text-xs uppercase tracking-wider text-on-surface mb-4 font-semibold">Legal &amp; Security</div><ul class="space-y-2.5 text-xs text-on-surface-variant"><li class="hover:text-on-surface transition-colors"><a data-path="docs" href="#">Privacy Agreement</a></li><li class="hover:text-on-surface transition-colors"><a data-path="docs" href="#">Terms of Service</a></li><li class="hover:text-on-surface transition-colors"><a data-path="docs" href="#">Vulnerability Disclosure</a></li><li class="hover:text-on-surface transition-colors"><a data-path="docs" href="#">Service Level Standards</a></li></ul></div></div><div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-on-surface-variant"><p>© 2025 Sophia AI Factory Inc. All rights reserved.</p><div class="flex items-center gap-6"><span>Security Level: Tier-4</span><span>Region: APAC-US Sovereign Dual</span></div></div></div></footer></body></html>

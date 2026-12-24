@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><title>Sophia AI Factory</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:'class',theme:{extend:{colors:{surface:'#090A10','surface-container-low':'#11131C','surface-container':'#181B28','surface-container-high':'#222638','on-surface':'#F8F9FC','on-surface-variant':'#94A3B8',primary:'#6366F1','primary-container':'#312E81','on-primary':'#FFFFFF','on-primary-container':'#E0E7FF',tertiary:'#F59E0B','tertiary-container':'#78350F','on-tertiary':'#000000','on-tertiary-container':'#FEF3C7',outline:'#334155'},fontFamily:{headline:['"Google Sans Flex"','sans-serif'],body:['"Google Sans Flex"','sans-serif'],mono:['"JetBrains Mono"','monospace']},borderRadius:{'expressive':'28px','pill':'9999px'}}}</script></head><body class="bg-surface font-body text-on-surface antialiased selection:bg-primary/30 selection:text-on-surface"><header class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-20 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-6"><div class="flex items-center gap-8"><a class="flex items-center gap-3 group" data-path="platform" href="#"><span class="text-xl font-headline font-bold tracking-tight text-on-surface">Sophia</span><span class="px-2 py-0.5 rounded-pill bg-surface-container-high text-[10px] font-mono tracking-wider text-tertiary uppercase">AI FACTORY</span></a><nav class="hidden lg:flex items-center gap-7" data-active-classes="text-on-surface font-semibold"><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="platform" href="#">Platform</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="workflows" href="#">Workflows</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="security" href="#">Security</a><a aria-current="page" class="transition-colors text-on-surface font-semibold" data-path="about" href="#">About</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="faq" href="#">FAQ</a></nav></div><div class="flex items-center gap-3.5"><div class="inline-flex items-center p-1 rounded-pill bg-surface-container-low"><button class="px-2.5 py-1 text-xs font-mono font-medium rounded-pill bg-surface-container-high text-on-surface transition-colors" type="button">EN</button><button class="px-2.5 py-1 text-xs font-mono font-medium rounded-pill text-on-surface-variant hover:text-on-surface transition-colors" type="button">VI</button></div><a class="hidden sm:inline-flex items-center justify-center min-h-[44px] px-5 text-sm font-medium rounded-pill text-on-surface hover:bg-surface-container transition-colors" data-path="login" href="#">Sign In</a><a class="inline-flex items-center justify-center min-h-[44px] px-6 text-sm font-semibold rounded-pill bg-primary text-on-primary hover:bg-opacity-90 transition-all shadow-[0_1px_8px_rgba(99,102,241,0.25)]" data-path="start-setup-wizard" href="#">Start Setup Wizard</a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ml-1"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-20 bg-surface min-h-[calc(100vh-20rem)]"><div class="flex flex-col w-full text-on-surface">
+<!-- Top Ambient Glow Accents -->
+<div class="relative w-full overflow-hidden">
+<div class="absolute -top-32 left-1/2 -translate-x-1/2 w-[720px] h-[360px] bg-primary/10 blur-[130px] rounded-full pointer-events-none"></div>
+<div class="absolute top-24 right-10 w-[420px] h-[280px] bg-tertiary/5 blur-[120px] rounded-full pointer-events-none"></div>
+<!-- SECTION 1: HERO & TELEMETRY -->
+<section class="relative z-10 max-w-7xl mx-auto px-6 lg:px-12 pt-12 pb-20 lg:pt-16 lg:pb-28">
+<div class="flex flex-col items-center text-center max-w-4xl mx-auto">
+<!-- Sub-badge marker -->
+<div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-surface-container-high/80 text-xs font-mono tracking-wider text-tertiary uppercase backdrop-blur-md shadow-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>
+          FOUNDER MISSION &amp; DOCTRINE • M11 EXPERIENCE
+        </div>
+<!-- Headline -->
+<h1 class="mt-8 text-4xl sm:text-5xl lg:text-6xl font-headline font-bold tracking-tight text-on-surface leading-[1.12]">
+          Built for Non-Technical CEOs <br class="hidden sm:inline"/>
+<span class="text-transparent bg-clip-text bg-gradient-to-r from-on-surface via-on-primary-container to-primary">
+            Who Ship Fast
+          </span>
+</h1>
+<!-- Subheading -->
+<p class="mt-6 text-base sm:text-lg lg:text-xl text-on-surface-variant font-normal leading-relaxed max-w-3xl">
+          Sophia AI Factory eliminates complex cloud DevOps, node management, and toxic AI reseller markups. We provide business leaders direct autonomous video infrastructure powered by their own API keys, governed by client-side cryptographic isolation.
+        </p>
+<!-- CTA Action Cluster -->
+<div class="mt-9 flex flex-wrap items-center justify-center gap-4">
+<a class="inline-flex items-center justify-center min-h-[44px] px-8 rounded-full bg-primary hover:bg-primary/90 text-on-primary font-medium text-sm transition-all shadow-lg shadow-primary/20 hover:shadow-primary/30 gap-2.5 group" data-path="start-setup-wizard" href="#">
+<span>Start Guided Setup</span>
+<span class="material-symbols-outlined text-[18px] transition-transform duration-200 group-hover:translate-x-0.5">arrow_forward</span>
+</a>
+<a class="inline-flex items-center justify-center min-h-[44px] px-6 rounded-full bg-surface-container-high hover:bg-surface-container text-on-surface font-medium text-sm transition-all shadow-sm" href="#doctrine">
+            Explore Product Doctrine
+          </a>
+<a class="inline-flex items-center justify-center min-h-[44px] px-6 rounded-full bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-medium text-sm transition-all" href="#faq">
+            Jump to FAQ
+          </a>
+</div>
+</div>
+<!-- Live Telemetry Status Row -->
+<div class="mt-14 max-w-5xl mx-auto">
+<div class="p-1 rounded-[28px] bg-gradient-to-r from-surface-container-high via-surface-container to-surface-container-high shadow-md">
+<div class="rounded-[24px] bg-surface-container-low/90 px-6 py-4 flex flex-col md:flex-row items-center justify-between gap-4 backdrop-blur-md">
+<!-- Metric 1 -->
+<div class="flex items-center gap-3 w-full md:w-auto">
+<div class="w-8 h-8 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0">
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+</div>
+<div class="flex flex-col">
+<span class="font-mono text-[11px] uppercase tracking-wider text-on-surface-variant">Cluster Telemetry</span>
+<span class="font-mono text-xs font-semibold text-on-surface">Node Status: Operational (Latency 14ms)</span>
+</div>
+</div>
+<!-- Divider -->
+<div class="hidden md:block w-px h-8 bg-surface-container-high"></div>
+<!-- Metric 2 -->
+<div class="flex items-center gap-3 w-full md:w-auto">
+<div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-[17px]">key</span>
+</div>
+<div class="flex flex-col">
+<span class="font-mono text-[11px] uppercase tracking-wider text-on-surface-variant">Sovereignty Protocol</span>
+<span class="font-mono text-xs font-semibold text-on-surface">Key Model: 100% BYOK Direct Billing</span>
+</div>
+</div>
+<!-- Divider -->
+<div class="hidden md:block w-px h-8 bg-surface-container-high"></div>
+<!-- Metric 3 -->
+<div class="flex items-center gap-3 w-full md:w-auto">
+<div class="w-8 h-8 rounded-full bg-tertiary/10 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-tertiary text-[17px]">send</span>
+</div>
+<div class="flex flex-col">
+<span class="font-mono text-[11px] uppercase tracking-wider text-on-surface-variant">Runtime Dispatch</span>
+<a class="font-mono text-xs font-semibold text-tertiary hover:underline" href="https://t.me/Sophia_Bbot" rel="noopener noreferrer" target="_blank">
+                  Official Dispatch: Telegram @Sophia_Bbot
+                </a>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- SECTION 2: PRODUCT DOCTRINE & OPERATING PRINCIPLES (3-Card Expressive Grid) -->
+<section class="relative max-w-7xl mx-auto px-6 lg:px-12 py-16 lg:py-24 w-full" id="doctrine">
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+<div class="max-w-2xl">
+<span class="font-mono text-xs uppercase tracking-widest text-primary font-semibold">Core Architecture • Non-Negotiables</span>
+<h2 class="mt-2 text-3xl sm:text-4xl font-headline font-bold tracking-tight text-on-surface">
+          Product Doctrine &amp; Operational Truths
+        </h2>
+</div>
+<p class="text-sm font-mono text-on-surface-variant max-w-md">
+        Designed for executive autonomy. We maintain no lock-in escrow, no secondary API fee taxation, and absolute zero prompt retention.
+      </p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+<!-- Card 1 -->
+<div class="group relative rounded-[28px] bg-surface-container p-8 flex flex-col justify-between shadow-lg transition-transform duration-300 hover:-translate-y-1">
+<div class="space-y-5">
+<div class="flex items-center justify-between">
+<span class="px-3 py-1 rounded-full bg-surface-container-high font-mono text-[11px] font-semibold text-primary uppercase tracking-wider">
+              DOCTRINE 01 // SOVEREIGN BILLING
+            </span>
+<span class="material-symbols-outlined text-primary text-2xl">shield_lock</span>
+</div>
+<h3 class="text-2xl font-headline font-bold text-on-surface">Customer-Owned Keys (BYOK)</h3>
+<p class="text-sm text-on-surface-variant leading-relaxed">
+            Never pay 200%–500% SaaS markups on AI compute. Connect your OpenRouter, ElevenLabs, and D-ID keys directly. Your credentials remain derived in local memory buffers with AES-256-GCM envelope encryption and zero cloud storage.
+          </p>
+</div>
+<div class="mt-8 pt-6 space-y-3 bg-surface-container-low/60 -mx-8 -mb-8 p-8 rounded-b-[28px]">
+<div class="flex items-center justify-between text-xs font-mono">
+<span class="text-on-surface-variant">Platform Markup</span>
+<span class="font-bold text-emerald-400">0% Direct Upstream</span>
+</div>
+<div class="flex items-center justify-between text-xs font-mono">
+<span class="text-on-surface-variant">Envelope Wrapping</span>
+<span class="text-on-surface">AES-256-GCM Client RAM</span>
+</div>
+<div class="flex items-center justify-between text-xs font-mono">
+<span class="text-on-surface-variant">Vendor Line Items</span>
+<span class="text-on-surface">Visible on your own card</span>
+</div>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="group relative rounded-[28px] bg-surface-container p-8 flex flex-col justify-between shadow-lg transition-transform duration-300 hover:-translate-y-1">
+<div class="space-y-5">
+<div class="flex items-center justify-between">
+<span class="px-3 py-1 rounded-full bg-surface-container-high font-mono text-[11px] font-semibold text-tertiary uppercase tracking-wider">
+              DOCTRINE 02 // NATIVE LOCALIZATION
+            </span>
+<span class="material-symbols-outlined text-tertiary text-2xl">translate</span>
+</div>
+<h3 class="text-2xl font-headline font-bold text-on-surface">Bilingual Vietnamese &amp; English First</h3>
+<p class="text-sm text-on-surface-variant leading-relaxed">
+            Designed from the ground up for cross-border leadership. Seamless dual-engine script parsing, phoneme-matched Vietnamese vocal synthesis, and synchronized multi-language captions engineered for regional business expansion.
+          </p>
+</div>
+<div class="mt-8 pt-6 space-y-3 bg-surface-container-low/60 -mx-8 -mb-8 p-8 rounded-b-[28px]">
+<div class="flex items-center justify-between text-xs font-mono">
+<span class="text-on-surface-variant">Prosody &amp; Accent</span>
+<span class="text-on-surface">Native VN Tone Alignment</span>
+</div>
+<div class="flex items-center justify-between text-xs font-mono">
+<span class="text-on-surface-variant">Caption Engines</span>
+<span class="text-on-surface">Dual Synchronous HLS (.vtt)</span>
+</div>
+<div class="flex items-center justify-between text-xs font-mono">
+<span class="text-on-surface-variant">Regulatory Guardrail</span>
+<span class="font-bold text-emerald-400">Nghị định 13/2023/NĐ-CP</span>
+</div>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="group relative rounded-[28px] bg-surface-container p-8 flex flex-col justify-between shadow-lg transition-transform duration-300 hover:-translate-y-1">
+<div class="space-y-5">
+<div class="flex items-center justify-between">
+<span class="px-3 py-1 rounded-full bg-surface-container-high font-mono text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">
+              DOCTRINE 03 // NON-INVASIVE OPS
+            </span>
+<span class="material-symbols-outlined text-emerald-400 text-2xl">bolt</span>
+</div>
+<h3 class="text-2xl font-headline font-bold text-on-surface">Calm Autonomous Workflows</h3>
+<p class="text-sm text-on-surface-variant leading-relaxed">
+            Operate full production studio pipelines without leaving your executive messenger. Dispatch rendering jobs, approve voice clones, and monitor fail-closed safety circuits via Telegram @Sophia_Bbot or custom Webhook triggers.
+          </p>
+</div>
+<div class="mt-8 pt-6 space-y-3 bg-surface-container-low/60 -mx-8 -mb-8 p-8 rounded-b-[28px]">
+<div class="flex items-center justify-between text-xs font-mono">
+<span class="text-on-surface-variant">Headless Controller</span>
+<span class="text-on-surface">Telegram @Sophia_Bbot</span>
+</div>
+<div class="flex items-center justify-between text-xs font-mono">
+<span class="text-on-surface-variant">Ingest to Egress</span>
+<span class="text-on-surface">&lt; 90s Turnaround Time</span>
+</div>
+<div class="flex items-center justify-between text-xs font-mono">
+<span class="text-on-surface-variant">Publish Quiescence</span>
+<span class="font-bold text-emerald-400">&lt; 50ms Trip Protection</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 3: STRUCTURED FAQ ACCORDION -->
+<section class="relative max-w-5xl mx-auto px-6 lg:px-12 py-16 lg:py-24 w-full" id="faq">
+<div class="text-center max-w-2xl mx-auto mb-14">
+<span class="font-mono text-xs uppercase tracking-widest text-primary font-semibold">Technical Transparency</span>
+<h2 class="mt-2 text-3xl sm:text-4xl font-headline font-bold text-on-surface">
+        Frequently Addressed Inquiries
+      </h2>
+<p class="mt-2 text-sm text-on-surface-variant font-mono">
+        Giải đáp Thắc mắc &amp; Hướng dẫn Vận hành Trực tiếp
+      </p>
+</div>
+<!-- Accordion Wrapper -->
+<div class="space-y-4" id="sophia-faq-root">
+<!-- Item 1 -->
+<div class="rounded-[28px] bg-surface-container-low transition-all duration-200 overflow-hidden shadow-sm" data-faq-item="">
+<button class="w-full px-8 py-6 text-left flex items-center justify-between gap-4 focus:outline-none" onclick="toggleFaq(this)" type="button">
+<span class="font-headline font-semibold text-lg sm:text-xl text-on-surface">
+            How does the BYOK (Bring Your Own Key) model work and why does it protect costs?
+          </span>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-300 shrink-0 text-2xl faq-arrow">expand_more</span>
+</button>
+<div class="max-h-0 overflow-hidden transition-all duration-300 ease-in-out px-8 text-on-surface-variant leading-relaxed text-sm sm:text-base faq-body">
+<div class="pb-7 pt-1 space-y-3">
+<p>
+              In traditional AI video studios, you pay opaque platform subscriptions that bundle token markups ranging between 200% and 500% on top of foundational models.
+            </p>
+<p>
+              With Sophia’s BYOK architecture, you paste your upstream provider keys (OpenRouter for Claude 3.5 Sonnet / GPT-4o, ElevenLabs for voice synthesis, and D-ID or HeyGen for avatar sync) directly inside our Client-Side Vault. Keys are never saved to Sophia databases. Instead, they are salted with local PBKDF2 iterations, wrapped in AES-256-GCM in your device memory, and passed via ephemeral execution streams with <code class="font-mono text-xs bg-surface-container-high px-1.5 py-0.5 rounded text-tertiary">X-No-Store: 1</code> headers directly to the API endpoints. You pay only actual raw model compute billed directly on your corporate card.
+            </p>
+</div>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="rounded-[28px] bg-surface-container-low transition-all duration-200 overflow-hidden shadow-sm" data-faq-item="">
+<button class="w-full px-8 py-6 text-left flex items-center justify-between gap-4 focus:outline-none" onclick="toggleFaq(this)" type="button">
+<span class="font-headline font-semibold text-lg sm:text-xl text-on-surface">
+            How do I trigger video rendering using Telegram @Sophia_Bbot?
+          </span>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-300 shrink-0 text-2xl faq-arrow">expand_more</span>
+</button>
+<div class="max-h-0 overflow-hidden transition-all duration-300 ease-in-out px-8 text-on-surface-variant leading-relaxed text-sm sm:text-base faq-body">
+<div class="pb-7 pt-1 space-y-3">
+<p>
+              Once your encrypted workspace token is paired via Telegram, executive members simply send conversational commands to <span class="font-mono text-primary font-semibold">@Sophia_Bbot</span>. Supported command syntax includes:
+            </p>
+<ul class="list-disc list-inside space-y-1 font-mono text-xs sm:text-sm text-on-surface pl-2">
+<li><code class="text-tertiary">/generate [prompt]</code> — Generates dual-script draft and requests 1-tap confirmation.</li>
+<li><code class="text-tertiary">/status</code> — Real-time GPU cluster queue metrics &amp; frame throughput.</li>
+<li><code class="text-tertiary">/quiescence [lock|unlock]</code> — Manual instantaneous freeze of all scheduled video releases.</li>
+</ul>
+<p class="pt-1">
+              Upon job completion, the bot pushes a vertical 9:16 MP4 preview clip along with a pre-signed, tamper-evident Cloudflare R2 streaming link for instant team distribution or automatic social hook egress.
+            </p>
+</div>
+</div>
+</div>
+<!-- Item 3 -->
+<div class="rounded-[28px] bg-surface-container-low transition-all duration-200 overflow-hidden shadow-sm" data-faq-item="">
+<button class="w-full px-8 py-6 text-left flex items-center justify-between gap-4 focus:outline-none" onclick="toggleFaq(this)" type="button">
+<span class="font-headline font-semibold text-lg sm:text-xl text-on-surface">
+            Which payment and subscription gateways are supported (NOWPayments &amp; PayOS)?
+          </span>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-300 shrink-0 text-2xl faq-arrow">expand_more</span>
+</button>
+<div class="max-h-0 overflow-hidden transition-all duration-300 ease-in-out px-8 text-on-surface-variant leading-relaxed text-sm sm:text-base faq-body">
+<div class="pb-7 pt-1 space-y-3">
+<p>
+              Because raw AI compute is settled on your own provider credentials via BYOK, Sophia AI Factory charges solely a flat, transparent orchestrator platform fee. We avoid recurring trapped seat commitments.
+            </p>
+<p>
+              Enterprise accounts can settle orchestrator access via two sovereign channels:
+            </p>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+<div class="p-3.5 rounded-2xl bg-surface-container text-xs font-mono">
+<span class="text-primary font-semibold block mb-1">PayOS Gateway</span>
+                Domestic Vietnam VietQR, Napas247, and direct VND business banking reconciliation.
+              </div>
+<div class="p-3.5 rounded-2xl bg-surface-container text-xs font-mono">
+<span class="text-tertiary font-semibold block mb-1">NOWPayments Gateway</span>
+                Direct non-custodial crypto invoicing in USDT, USDC, BTC, and sovereign corporate treasuries.
+              </div>
+</div>
+</div>
+</div>
+</div>
+<!-- Item 4 -->
+<div class="rounded-[28px] bg-surface-container-low transition-all duration-200 overflow-hidden shadow-sm" data-faq-item="">
+<button class="w-full px-8 py-6 text-left flex items-center justify-between gap-4 focus:outline-none" onclick="toggleFaq(this)" type="button">
+<span class="font-headline font-semibold text-lg sm:text-xl text-on-surface">
+            What privacy standards protect our executive voice likeness and company scripts?
+          </span>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-300 shrink-0 text-2xl faq-arrow">expand_more</span>
+</button>
+<div class="max-h-0 overflow-hidden transition-all duration-300 ease-in-out px-8 text-on-surface-variant leading-relaxed text-sm sm:text-base faq-body">
+<div class="pb-7 pt-1 space-y-3">
+<p>
+              We operate under a strict <strong>Zero-Data Retention (ZDR) guarantee</strong>. Render worker instances run in isolated ephemeral containers that terminate immediately once video synthesis concludes. All audio scratch disks are overwritten with cryptographic white noise.
+            </p>
+<p>
+              For legal compliance across ASEAN and European jurisdictions, Sophia is mapped strictly to the provisions of <strong>Vietnam Decree 13/2023/NĐ-CP on Personal Data Protection (PDPD)</strong> and <strong>EU GDPR Chapter V</strong>. No corporate script or executive voice clone model weights are ever fed back into foundational training sets.
+            </p>
+</div>
+</div>
+</div>
+<!-- Item 5 -->
+<div class="rounded-[28px] bg-surface-container-low transition-all duration-200 overflow-hidden shadow-sm" data-faq-item="">
+<button class="w-full px-8 py-6 text-left flex items-center justify-between gap-4 focus:outline-none" onclick="toggleFaq(this)" type="button">
+<span class="font-headline font-semibold text-lg sm:text-xl text-on-surface">
+            What is Fail-Closed Publish Quiescence and how does it prevent accidental dispatches?
+          </span>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-300 shrink-0 text-2xl faq-arrow">expand_more</span>
+</button>
+<div class="max-h-0 overflow-hidden transition-all duration-300 ease-in-out px-8 text-on-surface-variant leading-relaxed text-sm sm:text-base faq-body">
+<div class="pb-7 pt-1 space-y-3">
+<p>
+              Executive reputation cannot survive an unvetted or hallucinated post. <strong>Fail-Closed Publish Quiescence</strong> is our proprietary sub-50ms safety interlock.
+            </p>
+<p>
+              Before any synthesized video asset is broadcasted to an integrated distribution node, the orchestrator evaluates three independent tripwires: (1) vector drift score relative to corporate doctrine guidelines, (2) token velocity anomalies, and (3) double-factor telegram confirmation. If any check fails, the pipeline locks into complete quiescence, notifying the authorized CEO keyholder before any public packet leaves our network.
+            </p>
+</div>
+</div>
+</div>
+<!-- Item 6 -->
+<div class="rounded-[28px] bg-surface-container-low transition-all duration-200 overflow-hidden shadow-sm" data-faq-item="">
+<button class="w-full px-8 py-6 text-left flex items-center justify-between gap-4 focus:outline-none" onclick="toggleFaq(this)" type="button">
+<span class="font-headline font-semibold text-lg sm:text-xl text-on-surface">
+            How does Sophia handle native bilingual Vietnamese and English speech synthesis?
+          </span>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-300 shrink-0 text-2xl faq-arrow">expand_more</span>
+</button>
+<div class="max-h-0 overflow-hidden transition-all duration-300 ease-in-out px-8 text-on-surface-variant leading-relaxed text-sm sm:text-base faq-body">
+<div class="pb-7 pt-1 space-y-3">
+<p>
+              Conventional TTS models often distort Vietnamese tonal inflection (dấu hỏi, ngã, nặng) or create an uncanny Western accent when pronouncing Vietnamese business terminology.
+            </p>
+<p>
+              Sophia implements a dual-pass prosody normalization pipeline. The engine pre-processes tone diacritics into explicit phoneme timing markers before passing the stream to ElevenLabs Turbo multilingual models. This preserves native Northern and Southern Vietnamese cadence while allowing executive avatars to shift naturally into fluent international English within the very same video frame.
+            </p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 4: AUTHORIZED CONTACT & INQUIRY CHANNEL SECTION -->
+<section class="relative max-w-7xl mx-auto px-6 lg:px-12 py-16 lg:py-24 w-full" id="contact">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
+<!-- Left Column: Sovereign Contact Architecture Notice -->
+<div class="lg:col-span-5 flex flex-col justify-between space-y-8">
+<div>
+<span class="font-mono text-xs uppercase tracking-widest text-emerald-400 font-semibold">Direct Communication Protocol</span>
+<h2 class="mt-2 text-3xl sm:text-4xl font-headline font-bold text-on-surface tracking-tight">
+            Connect Directly with Engineering
+          </h2>
+<p class="mt-4 text-base text-on-surface-variant leading-relaxed">
+            Sophia operates without call centers, offshore ticket queues, or sales commission traps. Inquiries are routed straight to our systems architects and cryptographers.
+          </p>
+</div>
+<!-- Telegram Card -->
+<div class="p-8 rounded-[28px] bg-surface-container relative overflow-hidden shadow-lg group">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-2xl">send</span>
+</div>
+<div>
+<span class="font-mono text-xs text-on-surface-variant uppercase">Sovereign Dispatch Handle</span>
+<h4 class="text-xl font-bold font-headline text-on-surface">@Sophia_Bbot</h4>
+</div>
+</div>
+<p class="mt-4 text-xs font-mono text-on-surface-variant leading-relaxed">
+            Direct operational channel for registered executives. Issue render directives, audit status, and request key revokation 24/7.
+          </p>
+<div class="mt-6 flex items-center justify-between">
+<span class="inline-flex items-center gap-2 text-xs font-mono text-emerald-400">
+<span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Verified Bot Cluster
+            </span>
+<a class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface-container-high hover:bg-primary text-on-surface hover:text-on-primary text-xs font-mono font-medium transition-colors" href="https://t.me/Sophia_Bbot" rel="noopener noreferrer" target="_blank">
+<span>Open Telegram</span>
+<span class="material-symbols-outlined text-sm">open_in_new</span>
+</a>
+</div>
+</div>
+<!-- Security SLA Info -->
+<div class="rounded-[28px] bg-surface-container-low p-6 space-y-3">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-tertiary text-xl">verified_user</span>
+<span class="font-mono text-xs font-semibold text-on-surface uppercase tracking-wider">Enterprise Response SLA</span>
+</div>
+<p class="text-xs text-on-surface-variant leading-relaxed">
+            Enterprise instances receive cryptographically signed PGP email responses within <strong>&lt; 4 hours</strong>. We maintain no public physical tele-desks to safeguard against social-engineering vector intrusions.
+          </p>
+</div>
+</div>
+<!-- Right Column: Clean Executive Inquiry Form -->
+<div class="lg:col-span-7">
+<div class="rounded-[28px] bg-surface-container p-8 sm:p-10 shadow-xl">
+<div class="mb-8">
+<h3 class="text-2xl font-headline font-bold text-on-surface">Executive Inquiry &amp; Setup Request</h3>
+<p class="mt-1 text-sm text-on-surface-variant">Submit your node requirements directly to our integration team.</p>
+</div>
+<form class="space-y-6" id="executive-inquiry-form" onsubmit="handleInquirySubmit(event)">
+<!-- Full Name -->
+<div class="space-y-2">
+<label class="block font-mono text-xs uppercase tracking-wider text-on-surface-variant" for="exec-name">
+                Full Name / Title
+              </label>
+<input class="w-full px-5 py-3.5 rounded-full bg-surface-container-low text-on-surface placeholder:text-on-surface-variant/40 text-sm focus:outline-none focus:ring-2 focus:ring-primary/60 transition-all" id="exec-name" placeholder="e.g. David Nguyen, Chief Executive Officer" required="" type="text"/>
+</div>
+<!-- Work Email -->
+<div class="space-y-2">
+<label class="block font-mono text-xs uppercase tracking-wider text-on-surface-variant" for="exec-email">
+                Corporate Work Email
+              </label>
+<input class="w-full px-5 py-3.5 rounded-full bg-surface-container-low text-on-surface placeholder:text-on-surface-variant/40 text-sm focus:outline-none focus:ring-2 focus:ring-primary/60 transition-all" id="exec-email" placeholder="david@enterprise-holdings.com" required="" type="email"/>
+</div>
+<!-- Topic Selector -->
+<div class="space-y-2">
+<label class="block font-mono text-xs uppercase tracking-wider text-on-surface-variant" for="exec-topic">
+                Engagement Objective
+              </label>
+<div class="relative">
+<select class="w-full appearance-none px-5 py-3.5 rounded-full bg-surface-container-low text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/60 transition-all cursor-pointer" id="exec-topic">
+<option value="pilot">Pilot Deployment (Autonomous Studio)</option>
+<option value="byok">BYOK Vault Setup &amp; Key Auditing</option>
+<option value="decree13">Decree 13/2023/NĐ-CP Compliance &amp; Legal Review</option>
+<option value="architecture">Enterprise Architecture &amp; Zero-Retention Whitepaper</option>
+<option value="telegram">Telegram @Sophia_Bbot Workflow Customization</option>
+</select>
+<div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-on-surface-variant">
+<span class="material-symbols-outlined text-lg">arrow_drop_down</span>
+</div>
+</div>
+</div>
+<!-- Message Area -->
+<div class="space-y-2">
+<label class="block font-mono text-xs uppercase tracking-wider text-on-surface-variant" for="exec-message">
+                Operational Scope &amp; Target Throughput
+              </label>
+<textarea class="w-full px-5 py-4 rounded-[20px] bg-surface-container-low text-on-surface placeholder:text-on-surface-variant/40 text-sm focus:outline-none focus:ring-2 focus:ring-primary/60 transition-all resize-none" id="exec-message" placeholder="Briefly describe your production language pair (VN/EN), expected monthly video cadence, or custom security needs..." required="" rows="4"></textarea>
+</div>
+<!-- Submit Button & Microcopy -->
+<div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<button class="inline-flex items-center justify-center min-h-[44px] px-8 rounded-full bg-primary hover:bg-primary/90 text-on-primary font-medium text-sm transition-all shadow-md shadow-primary/20 hover:shadow-primary/30" id="submit-btn" type="submit">
+<span>Submit Executive Inquiry</span>
+<span class="material-symbols-outlined ml-2 text-[18px]">verified</span>
+</button>
+<span class="font-mono text-[11px] text-on-surface-variant flex items-center gap-1.5">
+<span class="material-symbols-outlined text-emerald-400 text-sm">lock</span>
+                Encrypted in-transit via TLS 1.3 • Zero spam guarantee
+              </span>
+</div>
+<!-- Success feedback toast (hidden by default) -->
+<div class="hidden mt-4 p-4 rounded-2xl bg-emerald-500/10 text-emerald-300 font-mono text-xs flex items-center gap-2.5" id="form-success-banner">
+<span class="material-symbols-outlined text-base">check_circle</span>
+<span>Inquiry queued to encrypted dispatch buffer. A technical director will respond within 4 hours.</span>
+</div>
+</form>
+</div>
+</div>
+</div>
+</section>
+<!-- Accordion & Form Micro-interaction Script -->
+<script>
+    function toggleFaq(button) {
+      const parent = button.closest('[data-faq-item]');
+      const body = parent.querySelector('.faq-body');
+      const arrow = button.querySelector('.faq-arrow');
+      const isOpen = body.style.maxHeight && body.style.maxHeight !== '0px';
+
+      // Close all other accordions for clean zen reading
+      document.querySelectorAll('#sophia-faq-root [data-faq-item]').forEach(item => {
+        const itemBody = item.querySelector('.faq-body');
+        const itemArrow = item.querySelector('.faq-arrow');
+        itemBody.style.maxHeight = null;
+        itemArrow.classList.remove('rotate-180');
+        item.classList.remove('bg-surface-container');
+        item.classList.add('bg-surface-container-low');
+      });
+
+      if (!isOpen) {
+        body.style.maxHeight = body.scrollHeight + 'px';
+        arrow.classList.add('rotate-180');
+        parent.classList.remove('bg-surface-container-low');
+        parent.classList.add('bg-surface-container');
+      }
+    }
+
+    function handleInquirySubmit(event) {
+      event.preventDefault();
+      const btn = document.getElementById('submit-btn');
+      const banner = document.getElementById('form-success-banner');
+      
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+      btn.innerHTML = '<span>Encrypting &amp; Dispatching...</span>';
+
+      setTimeout(() => {
+        btn.innerHTML = '<span>Dispatched Successfully</span><span class="material-symbols-outlined ml-2 text-[18px]">done_all</span>';
+        btn.classList.remove('bg-primary');
+        btn.classList.add('bg-emerald-600');
+        banner.classList.remove('hidden');
+        document.getElementById('executive-inquiry-form').reset();
+      }, 700);
+    }
+  </script>
+</div></main><footer class="w-full bg-surface-container-low pt-16 pb-12"><div class="max-w-7xl mx-auto px-6 lg:px-12"><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 pb-16"><div class="lg:col-span-2 space-y-4"><div class="flex items-center gap-3"><span class="text-xl font-headline font-bold tracking-tight text-on-surface">Sophia</span><span class="px-2 py-0.5 rounded-pill bg-surface-container-high text-[10px] font-mono tracking-wider text-tertiary uppercase">AI FACTORY</span></div><p class="text-sm text-on-surface-variant max-w-sm leading-relaxed">Governed BYOK AI Video Factory engineered for non-technical executive teams.</p><div class="flex items-center gap-2 pt-2"><span class="h-2 w-2 rounded-full bg-emerald-400"></span><span class="font-mono text-xs text-on-surface-variant">Live Cluster Online • Zero-Retention Verified</span></div></div><div class="space-y-3"><h3 class="text-xs font-mono uppercase tracking-wider text-on-surface font-semibold">Platform</h3><ul class="space-y-2.5 text-sm"><li class="leading-none"><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="platform" href="#">Platform</a></li><li class="leading-none"><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="byok-vault" href="#">BYOK Vault</a></li><li class="leading-none"><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="workflows" href="#">Workflows</a></li><li class="leading-none"><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="studio-runtime" href="#">Studio Runtime</a></li></ul></div><div class="space-y-3"><h3 class="text-xs font-mono uppercase tracking-wider text-on-surface font-semibold">Security &amp; Governance</h3><ul class="space-y-2.5 text-sm"><li class="leading-none"><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="security" href="#">Security Whitepaper</a></li><li class="leading-none"><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="soc2-type-ii" href="#">SOC2 Type II</a></li><li class="leading-none"><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="iso-27001" href="#">ISO 27001</a></li><li class="leading-none"><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="decree-13" href="#">Decree 13/2023/NĐ-CP</a></li></ul></div><div class="space-y-3"><h3 class="text-xs font-mono uppercase tracking-wider text-on-surface font-semibold">Resources &amp; Contact</h3><ul class="space-y-2.5 text-sm"><li class="leading-none"><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="telegram-channel" href="#">@Sophia_Bbot Telegram channel</a></li><li class="leading-none"><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="api-docs" href="#">API Docs</a></li><li class="leading-none"><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="github" href="#">GitHub</a></li><li class="leading-none"><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="contact" href="#">Contact Support</a></li></ul></div></div><div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-on-surface-variant"><div class="flex flex-wrap items-center gap-6"><a class="hover:text-on-surface transition-colors" data-path="terms" href="#">Terms</a><a class="hover:text-on-surface transition-colors" data-path="privacy-policy" href="#">Privacy Policy</a><a class="hover:text-on-surface transition-colors" data-path="refund-policy" href="#">Refund Policy</a><a class="hover:text-on-surface transition-colors" data-path="gdpr-dndp" href="#">GDPR &amp; DNDP</a></div><div class="font-mono text-[11px]">© 2025 Sophia AI Factory. ISO 27001 &amp; SOC2 certified.</div></div></div></footer></body></html>

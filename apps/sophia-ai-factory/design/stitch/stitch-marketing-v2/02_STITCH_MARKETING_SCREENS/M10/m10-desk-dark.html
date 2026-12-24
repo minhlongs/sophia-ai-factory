@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><title>Sophia AI Factory</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:'class',theme:{extend:{colors:{surface:'#090A10','surface-container':'#11131C','surface-container-high':'#181B28','surface-border':'#1F2438',primary:'#6366F1','on-primary':'#FFFFFF','primary-container':'#4338CA','on-primary-container':'#EEF2FF',tertiary:'#F59E0B','on-tertiary':'#000000','on-surface':'#F8F9FC','on-surface-variant':'#94A3B8'},fontFamily:{headline:['"Google Sans Flex"','sans-serif'],body:['"Google Sans Flex"','sans-serif'],mono:['"JetBrains Mono"','monospace']},borderRadius:{card:'28px',pill:'9999px'}}}};</script></head><body class="bg-surface font-body text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 z-50 bg-surface/90 backdrop-blur-xl border-b border-surface-border"><div class="h-20 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-6"><div class="flex items-center gap-10"><a class="flex items-center gap-3 group" data-path="platform" href="#"><div class="w-9 h-9 rounded-pill bg-primary/10 flex items-center justify-center border border-primary/20"><span class="material-symbols-outlined text-primary text-[20px]">hub</span></div><span class="text-lg font-headline font-bold tracking-tight text-on-surface group-hover:text-primary transition-colors">Sophia <span class="text-primary font-mono text-sm uppercase tracking-wider font-semibold">AI Factory</span></span></a><nav class="hidden lg:flex items-center gap-7" data-active-classes="text-primary font-semibold"><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="platform" href="#">Platform</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="workflows" href="#">Workflows</a><a aria-current="page" class="transition-colors text-primary font-semibold" data-path="security" href="#">Security</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="about" href="#">About</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="faq" href="#">FAQ</a></nav></div><div class="flex items-center gap-4"><div class="flex items-center p-1 rounded-pill bg-surface-container border border-surface-border"><button class="px-2.5 py-1 text-xs font-mono rounded-pill bg-primary text-on-primary font-medium shadow-sm transition-all" type="button">EN</button><button class="px-2.5 py-1 text-xs font-mono rounded-pill text-on-surface-variant hover:text-on-surface transition-all" type="button">VI</button></div><a class="hidden sm:inline-flex items-center justify-center min-h-[44px] px-5 text-sm font-medium rounded-pill text-on-surface bg-surface-container border border-surface-border hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="login" href="#">Sign In</a><a class="inline-flex items-center justify-center min-h-[44px] px-6 text-sm font-medium rounded-pill text-on-primary bg-primary hover:bg-primary-container hover:text-on-primary-container shadow-lg shadow-primary/20 transition-all" data-path="start-setup" href="#">Start Setup</a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-20 bg-surface min-h-[calc(100vh-20rem)]"><div class="flex flex-col w-full text-on-surface">
+<!-- Section 1: Hero Section with Live Enclave Telemetry -->
+<section class="relative w-full pt-12 pb-20 px-6 lg:px-12 overflow-hidden">
+<div class="absolute -top-32 left-1/2 -translate-x-1/2 w-[720px] h-[360px] bg-primary/10 blur-[130px] rounded-full pointer-events-none"></div>
+<div class="absolute top-1/3 right-10 w-96 h-96 bg-tertiary/5 blur-[120px] rounded-full pointer-events-none"></div>
+<div class="max-w-7xl mx-auto relative z-10 flex flex-col items-center text-center">
+<!-- Eyebrow Badge -->
+<div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-surface-container-high shadow-inner text-xs font-mono font-medium tracking-wide text-on-surface-variant mb-8">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+</span>
+<span class="text-on-surface uppercase tracking-wider">ENTERPRISE ZERO-TRUST ASSURANCE</span>
+<span class="text-surface-border">•</span>
+<span class="text-primary font-semibold">ARCHITECTURE SPEC V2.4</span>
+</div>
+<!-- Main Headline -->
+<h1 class="text-4xl sm:text-6xl lg:text-7xl font-headline font-bold tracking-tight text-white max-w-4xl leading-[1.08] mb-6">
+        Zero-Trust Security Built for <span class="bg-gradient-to-r from-primary via-indigo-300 to-tertiary bg-clip-text text-transparent">Non-Tech CEOs</span>
+</h1>
+<!-- Authoritative Subcopy -->
+<p class="text-base sm:text-lg lg:text-xl text-on-surface-variant max-w-3xl leading-relaxed font-body mb-10">
+        Direct-to-provider API encryption, air-gapped cryptographic key isolation, and fail-closed operational boundaries. Maintain 100% sovereign ownership over every generative video asset, prompt payload, and synthetic voice model without managing low-level DevOps.
+      </p>
+<!-- Security Posture Badges Row -->
+<div class="flex flex-wrap items-center justify-center gap-3 mb-10 max-w-5xl">
+<div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-surface-container shadow-sm text-xs font-mono text-on-surface">
+<span class="material-symbols-outlined text-primary text-[17px]">lock</span>
+<span>AES-256-GCM BYOK Vault</span>
+</div>
+<div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-surface-container shadow-sm text-xs font-mono text-on-surface">
+<span class="material-symbols-outlined text-tertiary text-[17px]">key</span>
+<span>TOTP Hardware MFA &amp; RBAC</span>
+</div>
+<div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-surface-container shadow-sm text-xs font-mono text-on-surface">
+<span class="material-symbols-outlined text-emerald-400 text-[17px]">shield_with_heart</span>
+<span>Fail-Closed Quiescence Circuit</span>
+</div>
+<div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-surface-container shadow-sm text-xs font-mono text-on-surface">
+<span class="material-symbols-outlined text-indigo-400 text-[17px]">policy</span>
+<span>GDPR &amp; NĐ 13/2023 Compliant</span>
+</div>
+<div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-surface-container shadow-sm text-xs font-mono text-on-surface">
+<span class="material-symbols-outlined text-cyan-400 text-[17px]">visibility_off</span>
+<span>Zero Telemetry Leaks</span>
+</div>
+</div>
+<!-- Action CTAs -->
+<div class="flex flex-col sm:flex-row items-center gap-4 mb-16">
+<a class="w-full sm:w-auto inline-flex items-center justify-center min-h-[48px] px-8 text-sm font-semibold rounded-full text-white bg-primary hover:bg-primary-container shadow-xl shadow-primary/25 transition-all" href="#security-evidence">
+<span class="material-symbols-outlined text-[18px] mr-2">description</span>
+          Inspect Security Whitepaper (PDF)
+        </a>
+<a class="w-full sm:w-auto inline-flex items-center justify-center min-h-[48px] px-7 text-sm font-medium rounded-full text-on-surface bg-surface-container-high hover:bg-surface-border shadow-md transition-all" href="#architecture-pillars">
+<span class="material-symbols-outlined text-[18px] mr-2 text-on-surface-variant">terminal</span>
+          View Open-Source Attestation Demo
+        </a>
+</div>
+<!-- Live Trust Node Telemetry Bar -->
+<div class="w-full max-w-5xl rounded-[28px] bg-surface-container p-4 sm:p-5 shadow-2xl backdrop-blur-md">
+<div class="flex flex-col lg:flex-row items-center justify-between gap-4 text-xs font-mono">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+<span class="text-on-surface-variant">Enclave:</span>
+<span class="text-emerald-400 font-semibold">AWS Nitro / SGX Isolated</span>
+</div>
+<div class="h-3 w-px bg-surface-border hidden lg:block"></div>
+<div class="flex items-center gap-2">
+<span class="text-on-surface-variant">Cipher:</span>
+<span class="text-on-surface font-semibold">PBKDF2 / AES-256-GCM</span>
+</div>
+<div class="h-3 w-px bg-surface-border hidden lg:block"></div>
+<div class="flex items-center gap-2">
+<span class="text-on-surface-variant">Quiescence State:</span>
+<span class="inline-flex items-center gap-1 text-tertiary font-semibold">
+<span class="material-symbols-outlined text-[14px]">bolt</span>
+              ARMED (0ms drift)
+            </span>
+</div>
+<div class="h-3 w-px bg-surface-border hidden lg:block"></div>
+<div class="flex items-center gap-2">
+<span class="text-on-surface-variant">Key Storage:</span>
+<span class="text-indigo-300 font-semibold">Ephemeral Session RAM Only</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 2: 4-Pillar Security Architecture Bento Grid -->
+<section class="w-full py-16 px-6 lg:px-12 bg-surface" id="architecture-pillars">
+<div class="max-w-7xl mx-auto">
+<div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+<div>
+<div class="text-xs font-mono uppercase tracking-widest text-primary font-semibold mb-2">CRYPTOGRAPHIC INTEGRITY LAYER</div>
+<h2 class="text-3xl lg:text-4xl font-headline font-bold text-white tracking-tight">Four Pillars of Sovereign AI Governance</h2>
+<p class="text-sm lg:text-base text-on-surface-variant mt-2 max-w-2xl font-body">Deterministic security controls built directly into pipeline execution, eliminating human leak vectors.</p>
+</div>
+<div class="flex items-center gap-2 text-xs font-mono text-on-surface-variant bg-surface-container px-3.5 py-2 rounded-full">
+<span class="material-symbols-outlined text-[16px] text-emerald-400">verified</span>
+<span>Zero Persistent State Engine</span>
+</div>
+</div>
+<!-- Bento Grid Container -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<!-- Pillar (a): BYOK Vault (Span 7 cols) -->
+<div class="lg:col-span-7 rounded-[28px] bg-surface-container p-7 lg:p-9 shadow-xl flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-5">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-mono font-medium">
+<span class="material-symbols-outlined text-[14px]">key_vertical</span>
+                CRYPTOGRAPHIC KEY ISOLATION
+              </span>
+<span class="text-xs font-mono text-on-surface-variant">PIL-01 // RUNTIME</span>
+</div>
+<h3 class="text-2xl font-headline font-bold text-white mb-3">BYOK Vault — OpenRouter, ElevenLabs &amp; D-ID</h3>
+<p class="text-sm text-on-surface-variant leading-relaxed mb-6 font-body">
+              Client-side key derivation before dispatch. Your private foundation model API keys reside ephemerally in browser-isolated WebCrypto memory buffers. Keys are injected strictly at request time to upstream endpoints via sandboxed proxy workers and instantly zeroized upon completion. Zero disk writes, zero DB storage.
+            </p>
+</div>
+<!-- Technical Visual Box: Cryptographic Memory Zeroize Diagram -->
+<div class="rounded-2xl bg-surface-container-high p-5 font-mono text-xs overflow-x-auto shadow-inner">
+<div class="flex items-center justify-between text-[11px] text-on-surface-variant pb-3 mb-3 border-b border-surface-border">
+<span class="flex items-center gap-1.5 text-indigo-300">
+<span class="material-symbols-outlined text-[14px]">memory</span>
+                Ephemeral Pipeline Lifecycle: Browser to Upstream
+              </span>
+<span class="text-emerald-400">Zeroization Verified</span>
+</div>
+<div class="flex flex-col sm:flex-row items-center justify-between gap-2 text-center text-[11px] py-2">
+<div class="w-full sm:w-auto p-2.5 rounded-lg bg-surface text-on-surface font-medium">
+<div class="text-[10px] text-on-surface-variant uppercase">Step 1: Input</div>
+<div class="text-indigo-400 font-bold">PBKDF2 SHA-256</div>
+<div class="text-[10px] text-slate-500">600k Iterations</div>
+</div>
+<span class="material-symbols-outlined text-surface-border hidden sm:block">arrow_forward</span>
+<div class="w-full sm:w-auto p-2.5 rounded-lg bg-surface text-on-surface font-medium">
+<div class="text-[10px] text-on-surface-variant uppercase">Step 2: Seal</div>
+<div class="text-tertiary font-bold">AES-256-GCM</div>
+<div class="text-[10px] text-slate-500">IV Auth Tag 128b</div>
+</div>
+<span class="material-symbols-outlined text-surface-border hidden sm:block">arrow_forward</span>
+<div class="w-full sm:w-auto p-2.5 rounded-lg bg-surface text-on-surface font-medium">
+<div class="text-[10px] text-on-surface-variant uppercase">Step 3: Dispatch</div>
+<div class="text-cyan-400 font-bold">RAM Buffer Direct</div>
+<div class="text-[10px] text-slate-500">Enclave Proxy</div>
+</div>
+<span class="material-symbols-outlined text-surface-border hidden sm:block">arrow_forward</span>
+<div class="w-full sm:w-auto p-2.5 rounded-lg bg-emerald-950/40 text-emerald-300 font-medium">
+<div class="text-[10px] text-emerald-500 uppercase">Step 4: Purge</div>
+<div class="font-bold">crypto.wipe()</div>
+<div class="text-[10px] text-emerald-400">0 bytes residual</div>
+</div>
+</div>
+<div class="mt-3 pt-3 border-t border-surface-border text-[11px] text-on-surface-variant flex items-center justify-between">
+<span class="text-slate-400">State: <span class="text-white">NO_STORAGE_PERMITTED</span></span>
+<span class="text-slate-400">Entropy: <span class="text-emerald-400 font-semibold">CSPRNG Uniform</span></span>
+</div>
+</div>
+</div>
+<!-- Pillar (b): TOTP MFA & RBAC (Span 5 cols) -->
+<div class="lg:col-span-5 rounded-[28px] bg-surface-container p-7 lg:p-9 shadow-xl flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-5">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary/10 text-tertiary text-xs font-mono font-medium">
+<span class="material-symbols-outlined text-[14px]">passkey</span>
+                STEP-UP ACCESS GOVERNANCE
+              </span>
+<span class="text-xs font-mono text-on-surface-variant">PIL-02 // AUTH</span>
+</div>
+<h3 class="text-2xl font-headline font-bold text-white mb-3">TOTP Hardware MFA &amp; RBAC</h3>
+<p class="text-sm text-on-surface-variant leading-relaxed mb-6 font-body">
+              Multi-factor challenge gates pipeline dispatch, webhook alterations, and key rotation. Executive actions require step-up FIDO2 / RFC 6238 hardware authentication.
+            </p>
+</div>
+<!-- Step-Up Auth Preview Mockup -->
+<div class="rounded-2xl bg-surface-container-high p-5 shadow-inner">
+<div class="flex items-center justify-between mb-3 text-xs">
+<span class="font-mono text-on-surface font-semibold flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-tertiary">security</span>
+                Step-Up Challenge Required
+              </span>
+<span class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-tertiary/20 text-tertiary">RFC 6238</span>
+</div>
+<div class="space-y-2 mb-4">
+<div class="flex items-center justify-between text-xs p-2.5 rounded-xl bg-surface">
+<span class="text-on-surface-variant font-mono">Role Tier:</span>
+<span class="font-mono font-semibold text-white">CEO (Superadmin)</span>
+</div>
+<div class="flex items-center justify-between text-xs p-2.5 rounded-xl bg-surface">
+<span class="text-on-surface-variant font-mono">Action:</span>
+<span class="font-mono text-indigo-300 truncate max-w-[170px]">Publish_Broadcast_Batch</span>
+</div>
+</div>
+<!-- TOTP PIN Input Visual -->
+<div class="flex justify-between gap-1.5">
+<div class="w-10 h-10 rounded-xl bg-surface flex items-center justify-center font-mono font-bold text-white text-base">7</div>
+<div class="w-10 h-10 rounded-xl bg-surface flex items-center justify-center font-mono font-bold text-white text-base">4</div>
+<div class="w-10 h-10 rounded-xl bg-surface flex items-center justify-center font-mono font-bold text-white text-base">1</div>
+<div class="w-10 h-10 rounded-xl bg-surface flex items-center justify-center font-mono font-bold text-tertiary text-base animate-pulse">•</div>
+<div class="w-10 h-10 rounded-xl bg-surface flex items-center justify-center font-mono font-bold text-surface-border text-base">•</div>
+<div class="w-10 h-10 rounded-xl bg-surface flex items-center justify-center font-mono font-bold text-surface-border text-base">•</div>
+</div>
+</div>
+</div>
+<!-- Pillar (c): Fail-Closed Quiescence (Span 5 cols) -->
+<div class="lg:col-span-5 rounded-[28px] bg-surface-container p-7 lg:p-9 shadow-xl flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-5">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-mono font-medium">
+<span class="material-symbols-outlined text-[14px]">emergency_home</span>
+                DETERMINISTIC SAFETY
+              </span>
+<span class="text-xs font-mono text-on-surface-variant">PIL-03 // BREAKER</span>
+</div>
+<h3 class="text-2xl font-headline font-bold text-white mb-3">Fail-Closed Quiescence Circuit</h3>
+<p class="text-sm text-on-surface-variant leading-relaxed mb-6 font-body">
+              Automated anomaly response trips non-destructive quiescence. When token egress spikes or prompt injection flags trigger, rendering halts safely with zero asset loss.
+            </p>
+</div>
+<!-- Interactive Circuit Status Visual -->
+<div class="rounded-2xl bg-surface-container-high p-5 shadow-inner">
+<div class="flex items-center justify-between mb-3">
+<span class="text-xs font-mono text-on-surface-variant">Circuit Monitor State:</span>
+<span class="text-xs font-mono text-emerald-400 font-bold flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-emerald-400"></span> NORMAL (0.02% drift)
+              </span>
+</div>
+<div class="w-full bg-surface rounded-full h-2.5 mb-4 overflow-hidden">
+<div class="bg-gradient-to-r from-emerald-500 to-indigo-500 h-2.5 rounded-full w-[18%]"></div>
+</div>
+<div class="p-3 rounded-xl bg-surface flex items-center justify-between text-xs font-mono">
+<div class="text-on-surface-variant">Threshold Trip Latency:</div>
+<div class="text-white font-bold">&lt; 50ms (Deterministic)</div>
+</div>
+<div class="mt-3 flex items-center justify-between text-xs font-mono text-on-surface-variant">
+<span>Automatic Brake: <span class="text-emerald-400">Engaged</span></span>
+<span>Recovery: <span class="text-indigo-300">1-Click Human Key</span></span>
+</div>
+</div>
+</div>
+<!-- Pillar (d): Cryptographic Audit Trail (Span 7 cols) -->
+<div class="lg:col-span-7 rounded-[28px] bg-surface-container p-7 lg:p-9 shadow-xl flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-5">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-400/10 text-indigo-400 text-xs font-mono font-medium">
+<span class="material-symbols-outlined text-[14px]">history_toggle_off</span>
+                TAMPER-EVIDENT LEDGER
+              </span>
+<span class="text-xs font-mono text-on-surface-variant">PIL-04 // AUDIT</span>
+</div>
+<h3 class="text-2xl font-headline font-bold text-white mb-3">Cryptographic Event Log &amp; Mission Rollback</h3>
+<p class="text-sm text-on-surface-variant leading-relaxed mb-6 font-body">
+              Every synthetic video render, script version, and model invocation is hashed with SHA-256 and appended to an immutable Merkle DAG. Audit records are tamper-evident, ensuring verified lineage and 1-click rollback to any historical pipeline deployment.
+            </p>
+</div>
+<!-- Mini Live-Feed Audit Ledger -->
+<div class="rounded-2xl bg-surface-container-high p-4 shadow-inner font-mono text-xs space-y-2">
+<div class="flex items-center justify-between text-[11px] text-on-surface-variant pb-2 border-b border-surface-border">
+<span>LEDGER EVENT STREAM</span>
+<span class="text-indigo-400">SHA-256 Merkle Head: #8F9A2C</span>
+</div>
+<!-- Event 1 -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between p-2 rounded-xl bg-surface gap-2">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+<span class="text-on-surface-variant">14:22:09</span>
+<span class="text-white font-medium">Render_Stems_Synthesized</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-slate-500 text-[11px]">sha256:4f8e9a...c17b</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-xs text-primary font-semibold cursor-pointer hover:bg-primary hover:text-white transition-colors">Rollback</span>
+</div>
+</div>
+<!-- Event 2 -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between p-2 rounded-xl bg-surface gap-2">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+<span class="text-on-surface-variant">14:19:42</span>
+<span class="text-white font-medium">TOTP_Sign_Key_Rotation</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-slate-500 text-[11px]">sha256:18bc22...d990</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-xs text-on-surface-variant">Verified</span>
+</div>
+</div>
+<!-- Event 3 -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between p-2 rounded-xl bg-surface gap-2">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+<span class="text-on-surface-variant">13:58:11</span>
+<span class="text-white font-medium">Voice_Clone_Payload_Verified</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-slate-500 text-[11px]">sha256:aa55e3...442f</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-xs text-on-surface-variant">Verified</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 3: Data Privacy, Sovereign Media Ownership & GDPR Export -->
+<section class="w-full py-16 px-6 lg:px-12 bg-surface-container">
+<div class="max-w-7xl mx-auto">
+<div class="text-center max-w-3xl mx-auto mb-14">
+<div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-surface-container-high text-xs font-mono text-tertiary mb-3">
+<span class="material-symbols-outlined text-[15px]">verified_user</span>
+          DATA SOVEREIGNTY GUARANTEE
+        </div>
+<h2 class="text-3xl sm:text-4xl font-headline font-bold text-white tracking-tight">
+          Data Privacy &amp; Sovereign Media Ownership
+        </h2>
+<p class="text-xs font-mono text-on-surface-variant mt-2 uppercase tracking-wider">
+          Bảo vệ dữ liệu cá nhân &amp; Quyền tự quyết số toàn vẹn
+        </p>
+<p class="text-sm lg:text-base text-on-surface-variant mt-4 font-body leading-relaxed">
+          Your creative voice, confidential executive avatars, and proprietary production scripts never become training fodder. Built strictly around zero data retention (ZDR) architecture.
+        </p>
+</div>
+<!-- 3 Column Privacy Cards -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+<!-- Card 1 -->
+<div class="rounded-[28px] bg-surface p-7 shadow-lg flex flex-col justify-between">
+<div>
+<div class="w-12 h-12 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-primary mb-6">
+<span class="material-symbols-outlined text-[26px]">block</span>
+</div>
+<h3 class="text-xl font-headline font-bold text-white mb-3">Zero Training on Customer Media</h3>
+<p class="text-sm text-on-surface-variant leading-relaxed font-body">
+              Strict enterprise non-training commitments. Prompts, synthetic likenesses, audio master tracks, and generated video timelines are contractually and technically prohibited from model retraining loops.
+            </p>
+</div>
+<div class="mt-6 pt-5 border-t border-surface-border text-xs font-mono text-indigo-300 flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px]">check_circle</span>
+<span>Zero-Retention Headers Enforced</span>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="rounded-[28px] bg-surface p-7 shadow-lg flex flex-col justify-between">
+<div>
+<div class="w-12 h-12 rounded-2xl bg-tertiary/10 flex items-center justify-center text-tertiary mb-6">
+<span class="material-symbols-outlined text-[26px]">folder_zip</span>
+</div>
+<h3 class="text-xl font-headline font-bold text-white mb-3">1-Click GDPR &amp; ZIP Data Export</h3>
+<p class="text-sm text-on-surface-variant leading-relaxed font-body">
+              Complete media portability. Export master timelines, HLS visual stems, raw WAV audio components, SRT subtitles, and execution metadata in an encrypted ZIP bundle at any moment with zero vendor lock-in.
+            </p>
+</div>
+<div class="mt-6 pt-5 border-t border-surface-border text-xs font-mono text-tertiary flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px]">check_circle</span>
+<span>GDPR Art. 20 (Data Portability)</span>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="rounded-[28px] bg-surface p-7 shadow-lg flex flex-col justify-between">
+<div>
+<div class="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 mb-6">
+<span class="material-symbols-outlined text-[26px]">delete_forever</span>
+</div>
+<h3 class="text-xl font-headline font-bold text-white mb-3">Right to Erasure &amp; Shredding</h3>
+<p class="text-sm text-on-surface-variant leading-relaxed font-body">
+              Instant cryptographic shredding of cached tokens, Cloudflare R2 bucket objects, temporary voice embeddings, and vector indices. Receive a verifiable SHA-256 shred receipt upon pipeline termination.
+            </p>
+</div>
+<div class="mt-6 pt-5 border-t border-surface-border text-xs font-mono text-emerald-400 flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px]">check_circle</span>
+<span>GDPR Art. 17 &amp; NĐ 13/2023 Compliant</span>
+</div>
+</div>
+</div>
+<!-- Interactive Export Preview Banner -->
+<div class="rounded-[28px] bg-surface-container-high p-6 sm:p-8 flex flex-col lg:flex-row items-center justify-between gap-6 shadow-xl">
+<div class="flex items-center gap-4">
+<div class="w-14 h-14 rounded-2xl bg-surface flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-tertiary text-[28px]">download_for_offline</span>
+</div>
+<div>
+<div class="text-base font-headline font-bold text-white">Self-Service Sovereign Data Archive</div>
+<div class="text-xs sm:text-sm text-on-surface-variant mt-0.5">Request a signed ZIP bundle of all stems, transcripts, and cryptographic event logs.</div>
+</div>
+</div>
+<div class="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
+<span class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface text-xs font-mono text-emerald-400 shrink-0">
+<span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            GDPR Art. 17 &amp; 20 Ready
+          </span>
+<button class="w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] px-6 text-xs font-mono font-medium rounded-full text-white bg-primary hover:bg-primary-container shadow-md transition-all" id="btn-export-demo" onclick="triggerExportDemo()" type="button">
+<span class="material-symbols-outlined text-[16px] mr-2">archive</span>
+<span>Generate Data Archive (ZIP)</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 4: Security Evidence & Third-Party Verification Callout -->
+<section class="w-full py-16 px-6 lg:px-12 bg-surface" id="security-evidence">
+<div class="max-w-7xl mx-auto">
+<div class="relative rounded-[28px] bg-gradient-to-br from-surface-container via-surface-container-high to-surface-container p-8 sm:p-12 lg:p-16 overflow-hidden shadow-2xl">
+<div class="absolute top-0 right-0 w-80 h-80 bg-primary/10 blur-[100px] rounded-full pointer-events-none"></div>
+<div class="absolute bottom-0 left-0 w-80 h-80 bg-tertiary/10 blur-[100px] rounded-full pointer-events-none"></div>
+<div class="relative z-10 max-w-3xl">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-mono font-semibold mb-4">
+<span class="material-symbols-outlined text-[15px]">verified</span>
+            INSTITUTIONAL ASSURANCE
+          </div>
+<h2 class="text-3xl sm:text-4xl lg:text-5xl font-headline font-bold text-white tracking-tight leading-tight mb-5">
+            Need an Enterprise Security Assessment for Your Board?
+          </h2>
+<p class="text-sm sm:text-base text-on-surface-variant font-body leading-relaxed mb-8">
+            Download our SOC 2 Type II readiness matrix, ISO/IEC 27001 mapping, and Vietnamese Decree 13/2023/ND-CP data protection compliance brief. We provide direct access to our Chief Security Officer for procurement questionnaires and custom pentest reports.
+          </p>
+<!-- Badges Grid -->
+<div class="flex flex-wrap items-center gap-3 mb-10 text-xs font-mono">
+<div class="px-3.5 py-1.5 rounded-full bg-surface-container text-white shadow-sm flex items-center gap-1.5">
+<span class="material-symbols-outlined text-indigo-400 text-[16px]">task_alt</span>
+              SOC 2 Type II Aligned
+            </div>
+<div class="px-3.5 py-1.5 rounded-full bg-surface-container text-white shadow-sm flex items-center gap-1.5">
+<span class="material-symbols-outlined text-indigo-400 text-[16px]">task_alt</span>
+              ISO 27001 Mapped
+            </div>
+<div class="px-3.5 py-1.5 rounded-full bg-surface-container text-white shadow-sm flex items-center gap-1.5">
+<span class="material-symbols-outlined text-indigo-400 text-[16px]">task_alt</span>
+              Nghị định 13/2023/NĐ-CP
+            </div>
+<div class="px-3.5 py-1.5 rounded-full bg-surface-container text-white shadow-sm flex items-center gap-1.5">
+<span class="material-symbols-outlined text-emerald-400 text-[16px]">lock_clock</span>
+              AES-256-GCM Verified
+            </div>
+</div>
+<!-- Buttons -->
+<div class="flex flex-col sm:flex-row items-center gap-4">
+<button class="w-full sm:w-auto inline-flex items-center justify-center min-h-[46px] px-7 text-sm font-semibold rounded-full text-white bg-primary hover:bg-primary-container shadow-lg shadow-primary/25 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px] mr-2">download</span>
+              Request Enterprise Security Pack
+            </button>
+<button class="w-full sm:w-auto inline-flex items-center justify-center min-h-[46px] px-6 text-sm font-medium rounded-full text-on-surface bg-surface hover:bg-surface-border shadow-md transition-all" type="button">
+<span class="material-symbols-outlined text-[18px] mr-2 text-on-surface-variant">calendar_month</span>
+              Book Security Architecture Review
+            </button>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 5: Bilingual Vietnamese/English Technical FAQ Accordion -->
+<section class="w-full py-16 px-6 lg:px-12 bg-surface">
+<div class="max-w-4xl mx-auto">
+<div class="text-center mb-12">
+<div class="text-xs font-mono uppercase tracking-widest text-primary font-semibold mb-2">TECHNICAL GOVERNANCE Q&amp;A</div>
+<h2 class="text-3xl font-headline font-bold text-white tracking-tight">Frequently Addressed Inquiries</h2>
+<p class="text-sm text-on-surface-variant mt-2 font-body">Clear technical clarity for executive leadership, corporate legal counsel, and CISO desks.</p>
+</div>
+<!-- FAQ Items -->
+<div class="space-y-4" id="faq-accordion">
+<!-- Q1 -->
+<div class="rounded-[28px] bg-surface-container shadow-md overflow-hidden transition-all duration-200">
+<button class="w-full p-6 text-left flex items-start justify-between gap-4" onclick="toggleFaq(this)" type="button">
+<div class="pr-2">
+<div class="text-base font-headline font-semibold text-white">Làm thế nào để đảm bảo khóa API OpenRouter / ElevenLabs không bị lưu trữ?</div>
+<div class="text-xs font-mono text-indigo-400 mt-1">How is BYOK zero-retention technically verified?</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-200 shrink-0 mt-1">expand_more</span>
+</button>
+<div class="hidden px-6 pb-6 text-sm text-on-surface-variant font-body leading-relaxed border-t border-surface-border pt-4">
+<p class="mb-3">
+              Toàn bộ khóa bảo mật upstream (OpenRouter, ElevenLabs, Runway, D-ID) chỉ được mã hóa phía trình duyệt (Client-Side) bằng chuẩn PBKDF2/AES-256-GCM trước khi lưu tạm vào bộ nhớ RAM phiên làm việc (Session Ephemeral RAM). Sophia AI Factory không bao giờ lưu văn bản thuần (plaintext) hoặc khóa riêng xuống bất kỳ cơ sở dữ liệu (PostgreSQL/Redis) hay ổ đĩa tĩnh nào.
+            </p>
+<p class="font-mono text-xs text-slate-400 bg-surface p-3 rounded-xl">
+              Verification Proof: All outbound requests to LLM/voice gateways utilize stateless, air-gapped proxy workers that immediately call memory-wipe routines upon socket closure.
+            </p>
+</div>
+</div>
+<!-- Q2 -->
+<div class="rounded-[28px] bg-surface-container shadow-md overflow-hidden transition-all duration-200">
+<button class="w-full p-6 text-left flex items-start justify-between gap-4" onclick="toggleFaq(this)" type="button">
+<div class="pr-2">
+<div class="text-base font-headline font-semibold text-white">Fail-Closed Quiescence hoạt động như thế nào khi phát hiện bất thường?</div>
+<div class="text-xs font-mono text-indigo-400 mt-1">How does the Quiescence circuit prevent accidental dispatches?</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-200 shrink-0 mt-1">expand_more</span>
+</button>
+<div class="hidden px-6 pb-6 text-sm text-on-surface-variant font-body leading-relaxed border-t border-surface-border pt-4">
+<p class="mb-3">
+              Mạch Fail-Closed Quiescence liên tục giám sát lưu lượng token, tỷ lệ trễ mạng và chữ ký nội dung video theo thời gian thực. Nếu phát hiện các dấu hiệu như tăng đột biến token ngoài định mức, nội dung prompt vi phạm chính sách hoặc sai lệch checksum video &gt;0.05%, toàn bộ dây chuyền tự động khóa ở trạng thái an toàn tĩnh (Quiescent Safe State) trong vòng &lt;50ms.
+            </p>
+<p class="font-mono text-xs text-slate-400 bg-surface p-3 rounded-xl">
+              Non-destructive: No rendering assets or prompt lineages are corrupted; resuming requires dual-party TOTP cryptographic re-authorization.
+            </p>
+</div>
+</div>
+<!-- Q3 -->
+<div class="rounded-[28px] bg-surface-container shadow-md overflow-hidden transition-all duration-200">
+<button class="w-full p-6 text-left flex items-start justify-between gap-4" onclick="toggleFaq(this)" type="button">
+<div class="pr-2">
+<div class="text-base font-headline font-semibold text-white">Dữ liệu video và avatar kỹ thuật số của doanh nghiệp có bị AI dùng để huấn luyện không?</div>
+<div class="text-xs font-mono text-indigo-400 mt-1">Is enterprise video/voice data used to train AI models?</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-200 shrink-0 mt-1">expand_more</span>
+</button>
+<div class="hidden px-6 pb-6 text-sm text-on-surface-variant font-body leading-relaxed border-t border-surface-border pt-4">
+<p class="mb-3">
+              Tuyệt đối không. Sophia AI Factory thiết lập các điều khoản kỹ thuật và pháp lý cấp Enterprise Zero-Data Retention (ZDR) với các đối tác nền tảng. Toàn bộ hình ảnh chân dung lãnh đạo, file mẫu giọng nói nhân bản, và kịch bản marketing thuộc sở hữu 100% của doanh nghiệp bạn.
+            </p>
+<p class="font-mono text-xs text-slate-400 bg-surface p-3 rounded-xl">
+              Enforcement: All payload headers contain explicit zero-training and immediate-cache-purge opt-out directives honored by foundation providers.
+            </p>
+</div>
+</div>
+<!-- Q4 -->
+<div class="rounded-[28px] bg-surface-container shadow-md overflow-hidden transition-all duration-200">
+<button class="w-full p-6 text-left flex items-start justify-between gap-4" onclick="toggleFaq(this)" type="button">
+<div class="pr-2">
+<div class="text-base font-headline font-semibold text-white">Sophia AI Factory tuân thủ những tiêu chuẩn bảo mật quốc tế và Việt Nam nào?</div>
+<div class="text-xs font-mono text-indigo-400 mt-1">What global and local privacy frameworks are supported?</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-200 shrink-0 mt-1">expand_more</span>
+</button>
+<div class="hidden px-6 pb-6 text-sm text-on-surface-variant font-body leading-relaxed border-t border-surface-border pt-4">
+<p class="mb-3">
+              Hệ thống được thiết kế tương thích song song với Nghị định 13/2023/NĐ-CP của Việt Nam về Bảo vệ Dữ liệu Cá nhân, Quy chuẩn Châu Âu GDPR (Art. 17 về Quyền được lãng quên và Art. 20 về Quyền di chuyển dữ liệu), và kiểm soát an toàn theo tiêu chuẩn ISO/IEC 27001 và SOC 2 Type II.
+            </p>
+<p class="font-mono text-xs text-slate-400 bg-surface p-3 rounded-xl">
+              Compliance Packs: Complete Data Protection Impact Assessment (DPIA) documents available for board review upon request.
+            </p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 6: High-Impact Bottom Security Banner -->
+<section class="w-full py-16 px-6 lg:px-12 bg-surface-container">
+<div class="max-w-7xl mx-auto rounded-[28px] bg-surface-container-high p-8 sm:p-14 text-center relative overflow-hidden shadow-2xl">
+<div class="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-96 bg-primary/15 blur-[120px] rounded-full pointer-events-none"></div>
+<div class="relative z-10 max-w-3xl mx-auto">
+<div class="w-12 h-12 rounded-full bg-primary/20 text-primary flex items-center justify-center mx-auto mb-6">
+<span class="material-symbols-outlined text-[24px]">verified_user</span>
+</div>
+<h2 class="text-3xl sm:text-5xl font-headline font-bold text-white tracking-tight leading-tight mb-4">
+          Engineered for Non-Tech Executives Who Value Absolute Control.
+        </h2>
+<p class="text-base sm:text-lg text-on-surface-variant font-body mb-8 max-w-2xl mx-auto leading-relaxed">
+          Run automated video production pipelines with institutional-grade cryptographic safeguards. Zero data hostage risk.
+        </p>
+<div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+<a class="w-full sm:w-auto inline-flex items-center justify-center min-h-[48px] px-8 text-sm font-semibold rounded-full text-white bg-primary hover:bg-primary-container shadow-xl shadow-primary/25 transition-all" data-path="start-setup" href="#">
+<span class="material-symbols-outlined text-[18px] mr-2">rocket_launch</span>
+            Deploy Sovereign Factory Node
+          </a>
+<a class="w-full sm:w-auto inline-flex items-center justify-center min-h-[48px] px-7 text-sm font-medium rounded-full text-on-surface bg-surface hover:bg-surface-border shadow-md transition-all" href="#">
+<span class="material-symbols-outlined text-[18px] mr-2 text-on-surface-variant">terminal</span>
+            Inspect Architecture on GitHub
+          </a>
+</div>
+</div>
+</div>
+</section>
+<!-- Client-side Interactive Behavior for FAQs & Live Export Widget -->
+<script>
+    function toggleFaq(btn) {
+      const parent = btn.parentElement;
+      const content = btn.nextElementSibling;
+      const icon = btn.querySelector('.material-symbols-outlined');
+      const isHidden = content.classList.contains('hidden');
+
+      // Close all others
+      document.querySelectorAll('#faq-accordion > div').forEach(card => {
+        const c = card.querySelector('div:last-child');
+        const ic = card.querySelector('.material-symbols-outlined');
+        if (c && ic) {
+          c.classList.add('hidden');
+          ic.style.transform = 'rotate(0deg)';
+        }
+      });
+
+      if (isHidden) {
+        content.classList.remove('hidden');
+        icon.style.transform = 'rotate(180deg)';
+      } else {
+        content.classList.add('hidden');
+        icon.style.transform = 'rotate(0deg)';
+      }
+    }
+
+    function triggerExportDemo() {
+      const btn = document.getElementById('btn-export-demo');
+      if (!btn) return;
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="material-symbols-outlined text-[16px] mr-2 animate-spin">refresh</span><span>Compiling SHA-256 Bundle...</span>';
+      
+      setTimeout(() => {
+        btn.innerHTML = '<span class="material-symbols-outlined text-[16px] mr-2 text-emerald-400">check</span><span>Archive Ready (14.2 MB)</span>';
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.innerHTML = originalText;
+        }, 3000);
+      }, 1500);
+    }
+  </script>
+</div></main><footer class="w-full bg-surface-container border-t border-surface-border"><div class="max-w-7xl mx-auto px-6 lg:px-12 pt-16 pb-12"><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-14"><div class="lg:col-span-2 space-y-4"><div class="flex items-center gap-3"><div class="w-8 h-8 rounded-pill bg-primary/10 flex items-center justify-center border border-primary/20"><span class="material-symbols-outlined text-primary text-[18px]">hub</span></div><span class="text-base font-headline font-bold text-on-surface">Sophia <span class="text-primary font-mono text-xs uppercase">AI Factory</span></span></div><p class="text-sm text-on-surface-variant leading-relaxed max-w-sm">Governed BYOK AI Video Factory engineered for executive studio sovereignty, high-throughput pipeline control, and air-gapped cryptographic integrity.</p><div class="flex items-center gap-3 pt-2"><div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-pill bg-surface-container-high border border-surface-border text-xs font-mono text-on-surface-variant"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Operational: All Nodes Online (Toàn bộ cụm vận hành bình thường)</span></div></div></div><div><h4 class="text-xs font-mono uppercase tracking-wider text-on-surface font-semibold mb-4">Platform</h4><ul class="space-y-3 text-sm"><li data-active-classes="text-primary"><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="platform" href="#">BYOK Architecture</a></li><li data-active-classes="text-primary"><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="workflows" href="#">Workflows Engine</a></li><li><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="studio-runtime" href="#">Studio Runtime</a></li><li><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="model-federation" href="#">Model Federation</a></li></ul></div><div><h4 class="text-xs font-mono uppercase tracking-wider text-on-surface font-semibold mb-4">Architecture &amp; Security</h4><ul class="space-y-3 text-sm"><li data-active-classes="text-primary"><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="security" href="#">Key Vault Governance</a></li><li><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="soc2-alignment" href="#">SOC2 Type II Report</a></li><li><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="iso-certification" href="#">ISO/IEC 27001 Alignment</a></li><li><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="zero-knowledge-encryption" href="#">Zero-Knowledge Layer</a></li></ul></div><div><h4 class="text-xs font-mono uppercase tracking-wider text-on-surface font-semibold mb-4">Legal &amp; Compliance</h4><ul class="space-y-3 text-sm"><li><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="terms-of-service" href="#">Terms of Service</a></li><li><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="privacy-policy" href="#">Privacy Policy</a></li><li><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="refund-policy" href="#">Refund Policy</a></li><li><a class="text-on-surface-variant hover:text-on-surface transition-colors" data-path="gdpr-notice" href="#">GDPR &amp; DPA Notice</a></li></ul></div></div><div class="pt-8 border-t border-surface-border flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-mono text-on-surface-variant"><div>© 2025 Sophia AI Factory Inc. All rights reserved. Vietnam &amp; Global Operations.</div><div class="flex items-center gap-4"><span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-pill bg-surface-container-high border border-surface-border text-on-surface-variant"><span class="material-symbols-outlined text-[14px] text-tertiary">verified_user</span>ISO/IEC 27001 &amp; SOC2 Certified</span></div></div></div></footer></body></html>

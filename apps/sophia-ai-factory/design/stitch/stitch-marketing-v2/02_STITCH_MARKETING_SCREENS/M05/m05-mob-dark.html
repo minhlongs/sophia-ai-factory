@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;background-color:#090A10;color:#F8F9FC;}body{overscroll-behavior:none;font-family:'Google Sans Flex',sans-serif;}.font-mono{font-family:'JetBrains Mono',monospace;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:'class',theme:{extend:{colors:{surface:'#090A10','surface-container-low':'#11131C','surface-container-high':'#181B28','on-surface':'#F8F9FC','on-surface-variant':'#94A3B8',primary:'#6366F1','on-primary':'#FFFFFF','primary-container':'#1E1B4B','on-primary-container':'#C7D2FE',secondary:'#4338CA','on-secondary':'#FFFFFF',tertiary:'#F59E0B','on-tertiary':'#000000',outline:'#312E81','outline-variant':'#1E2235'},fontFamily:{headline:['"Google Sans Flex"','sans-serif'],body:['"Google Sans Flex"','sans-serif'],mono:['"JetBrains Mono"','monospace']}}}}</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body text-on-surface flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.4)]"><div class="h-16 px-4 flex items-center justify-between gap-2"><div class="flex items-center gap-2"><button class="w-11 h-11 min-h-[44px] min-w-[44px] flex items-center justify-center text-on-surface rounded-full hover:bg-surface-container-low transition-colors"><span class="material-symbols-outlined text-[24px]">menu</span></button><div class="flex items-center gap-1.5"><span class="font-headline font-bold text-sm tracking-tight text-on-surface">Sophia</span><span class="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-primary/20 text-primary border-0">M05</span></div></div><div class="flex items-center gap-2"><button class="min-h-[44px] px-2.5 py-1 rounded-full bg-surface-container-low hover:bg-surface-container-high text-[11px] font-mono font-medium text-on-surface-variant flex items-center gap-1 transition-colors"><span class="text-primary font-bold">VN</span><span class="text-on-surface-variant/40">/</span><span>EN</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 pb-24 bg-surface min-h-screen"><div class="flex flex-col w-full pb-10">
+<!-- 1. Header Sub-bar / Telemetry -->
+<section class="w-full px-4 pt-2 pb-3">
+<div class="w-full rounded-full bg-surface-container-low px-3 py-2 flex items-center justify-between gap-2 shadow-sm">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+<span class="font-mono text-[10px] tracking-wide text-primary font-medium truncate uppercase">ARCHETYPE M05 // PIPELINE V2.4</span>
+</div>
+<div class="flex items-center gap-1 shrink-0 font-mono text-[10px] text-on-surface-variant">
+<span class="text-emerald-400 font-semibold">14ms</span>
+<span class="opacity-40">•</span>
+<span class="hidden sm:inline">SG-01 VPC</span>
+<span class="text-[9px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-semibold">BYOK ISOLATED</span>
+</div>
+</div>
+</section>
+<!-- 2. Mobile Hero -->
+<section class="w-full px-4 pt-3 pb-6 flex flex-col gap-4">
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-1 rounded-full bg-primary/15 text-primary font-mono text-[10px] font-semibold tracking-wider uppercase">
+        4 ĐIỀU ĐƠN GIẢN // ZERO DEVOPS HEADACHE
+      </span>
+<span class="px-2 py-0.5 rounded-full bg-tertiary/15 text-tertiary font-mono text-[10px] font-semibold">
+        CEO GUIDE
+      </span>
+</div>
+<div class="space-y-2">
+<h1 class="font-headline text-2xl font-bold tracking-tight text-on-surface leading-tight">
+        4 Simple Steps for Non-Technical CEOs
+      </h1>
+<p class="font-body text-xs text-on-surface-variant leading-relaxed">
+        4 Bước Đơn Giản Cho Ban Điều Hành: Vận hành dây chuyền sản xuất video AI tự chủ quy mô lớn mà không cần tuyển đội ngũ kỹ sư hạ tầng hay chịu phí trung gian đội giá.
+      </p>
+</div>
+<!-- Value Pill Strip (Horizontal Scroll) -->
+<div class="flex items-center gap-2 overflow-x-auto py-1 scrollbar-none">
+<div class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-high text-[11px] font-mono text-on-surface shadow-sm">
+<span class="material-symbols-outlined text-primary text-[14px]">lock</span>
+<span>Client-Side AES-256</span>
+</div>
+<div class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-high text-[11px] font-mono text-emerald-400 shadow-sm">
+<span class="material-symbols-outlined text-emerald-400 text-[14px]">bolt</span>
+<span>Zero GPU Server Tax</span>
+</div>
+<div class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-high text-[11px] font-mono text-tertiary shadow-sm">
+<span class="material-symbols-outlined text-tertiary text-[14px]">send</span>
+<span>Telegram Dispatch</span>
+</div>
+</div>
+<!-- Direct CTAs -->
+<div class="flex flex-col sm:flex-row gap-2 pt-1">
+<button class="w-full min-h-[44px] px-5 py-3 rounded-full bg-primary text-on-primary font-headline text-xs font-semibold tracking-wide flex items-center justify-center gap-2 shadow-lg shadow-primary/20 active:scale-95 transition-all">
+<span>Khởi chạy Setup Wizard</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+<button class="w-full min-h-[44px] px-5 py-3 rounded-full bg-surface-container-high text-on-surface font-headline text-xs font-medium flex items-center justify-center gap-2 hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">account_tree</span>
+<span>Xem Sơ đồ Kiến trúc (.PDF)</span>
+</button>
+</div>
+</section>
+<!-- 3. Vertical 4-Step Workflow Stepper Cards -->
+<section class="w-full px-4 flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<h2 class="font-headline text-sm font-bold text-on-surface uppercase tracking-wider">
+        Quy Trình 4 Bước Tự Động Hóa
+      </h2>
+<span class="font-mono text-[10px] text-on-surface-variant">IDEMPOTENT DAG</span>
+</div>
+<!-- STEP 01 -->
+<div class="rounded-3xl bg-surface-container-low p-4 shadow-md flex flex-col gap-3 relative overflow-hidden">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-mono font-bold text-xs">
+            01
+          </div>
+<div>
+<span class="font-mono text-[10px] text-primary uppercase font-semibold">Khởi tạo Khóa Bảo Mật</span>
+<h3 class="font-headline text-sm font-bold text-on-surface">Cấu hình BYOK &amp; Cách ly Bộ nhớ</h3>
+</div>
+</div>
+<span class="material-symbols-outlined text-primary text-[20px]">vpn_key</span>
+</div>
+<p class="font-body text-xs text-on-surface-variant leading-relaxed">
+        Doanh nghiệp trực tiếp nắm giữ chìa khóa: OpenRouter (Claude 3.5 Sonnet / GPT-4o), ElevenLabs Voice &amp; D-ID Lip-sync.
+      </p>
+<!-- Technical Mechanism Box -->
+<div class="rounded-2xl bg-surface-container-high p-3 flex flex-col gap-2">
+<div class="flex items-center gap-1.5 text-on-surface text-[11px] font-semibold">
+<span class="material-symbols-outlined text-[14px] text-tertiary">memory</span>
+<span>Cơ chế Bảo mật Cốt lõi:</span>
+</div>
+<p class="font-body text-[11px] text-on-surface-variant leading-normal">
+          Khóa API được mã hóa bằng thuật toán WebCrypto PBKDF2 trực tiếp trong bộ nhớ tạm (volatile RAM buffer) của trình duyệt. Không bao giờ lưu vào đĩa cứng hoặc truyền về máy chủ trung tâm của Sophia.
+        </p>
+</div>
+<!-- Spec Chips Grid -->
+<div class="grid grid-cols-3 gap-1.5 pt-1">
+<div class="rounded-xl bg-surface p-2 flex flex-col text-center">
+<span class="font-mono text-[9px] text-on-surface-variant">CIPHER</span>
+<span class="font-mono text-[10px] font-semibold text-primary">AES-256-GCM</span>
+</div>
+<div class="rounded-xl bg-surface p-2 flex flex-col text-center">
+<span class="font-mono text-[9px] text-on-surface-variant">PERSISTENCE</span>
+<span class="font-mono text-[10px] font-semibold text-emerald-400">0 Bytes Disk</span>
+</div>
+<div class="rounded-xl bg-surface p-2 flex flex-col text-center">
+<span class="font-mono text-[9px] text-on-surface-variant">API MARKUP</span>
+<span class="font-mono text-[10px] font-semibold text-tertiary">0.00% Zero</span>
+</div>
+</div>
+</div>
+<!-- STEP 02 -->
+<div class="rounded-3xl bg-surface-container-low p-4 shadow-md flex flex-col gap-3 relative overflow-hidden">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-mono font-bold text-xs">
+            02
+          </div>
+<div>
+<span class="font-mono text-[10px] text-primary uppercase font-semibold">Phát lệnh Sản xuất</span>
+<h3 class="font-headline text-sm font-bold text-on-surface">Kích hoạt qua Web UI hoặc Telegram</h3>
+</div>
+</div>
+<span class="material-symbols-outlined text-primary text-[20px]">smart_toy</span>
+</div>
+<p class="font-body text-xs text-on-surface-variant leading-relaxed">
+        Khởi tạo chiến dịch video marketing hàng loạt từ giao diện điều hành của ban giám đốc hoặc gửi tin nhắn ngắn trực tiếp tới <span class="font-mono text-primary font-semibold">@Sophia_Bbot</span>.
+      </p>
+<!-- Technical Mechanism Box -->
+<div class="rounded-2xl bg-surface-container-high p-3 flex flex-col gap-2">
+<div class="flex items-center gap-1.5 text-on-surface text-[11px] font-semibold">
+<span class="material-symbols-outlined text-[14px] text-primary">alt_route</span>
+<span>Durable Orchestration:</span>
+</div>
+<p class="font-body text-[11px] text-on-surface-variant leading-normal">
+          Hệ thống Inngest DAG điều phối song song: sinh kịch bản văn bản, dựng luồng âm thanh và tạo video avatar vào kho lưu trữ Cloudflare R2 qua liên kết bảo mật có thời hạn (signed temporary tokens). Cơ chế kiểm soát trùng lặp ngăn trừ tiền nhiều lần.
+        </p>
+</div>
+<!-- Spec Chips Grid -->
+<div class="grid grid-cols-3 gap-1.5 pt-1">
+<div class="rounded-xl bg-surface p-2 flex flex-col text-center">
+<span class="font-mono text-[9px] text-on-surface-variant">CONTROLLER</span>
+<span class="font-mono text-[10px] font-semibold text-on-surface">@Sophia_Bbot</span>
+</div>
+<div class="rounded-xl bg-surface p-2 flex flex-col text-center">
+<span class="font-mono text-[9px] text-on-surface-variant">ORCHESTRATOR</span>
+<span class="font-mono text-[10px] font-semibold text-primary">Inngest DAG</span>
+</div>
+<div class="rounded-xl bg-surface p-2 flex flex-col text-center">
+<span class="font-mono text-[9px] text-on-surface-variant">STORAGE</span>
+<span class="font-mono text-[10px] font-semibold text-emerald-400">CF R2 HLS</span>
+</div>
+</div>
+</div>
+<!-- STEP 03 -->
+<div class="rounded-3xl bg-surface-container-low p-4 shadow-md flex flex-col gap-3 relative overflow-hidden">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-tertiary/20 flex items-center justify-center text-tertiary font-mono font-bold text-xs">
+            03
+          </div>
+<div>
+<span class="font-mono text-[10px] text-tertiary uppercase font-semibold">Cổng Phê duyệt &amp; Xuất Bản</span>
+<h3 class="font-headline text-sm font-bold text-on-surface">WebCodecs GPU Render (1080x1920)</h3>
+</div>
+</div>
+<span class="material-symbols-outlined text-tertiary text-[20px]">verified</span>
+</div>
+<p class="font-body text-xs text-on-surface-variant leading-relaxed">
+        Lãnh đạo kiểm tra bản xem trước trực tiếp trên điện thoại. Nhấn duyệt 1 chạm để kích hoạt trình duyệt kết xuất video 9:16 chuẩn TikTok / Reels.
+      </p>
+<!-- Technical Mechanism Box -->
+<div class="rounded-2xl bg-surface-container-high p-3 flex flex-col gap-2">
+<div class="flex items-center gap-1.5 text-on-surface text-[11px] font-semibold">
+<span class="material-symbols-outlined text-[14px] text-emerald-400">hardware</span>
+<span>GPU Render Cục bộ &amp; Khóa An Toàn:</span>
+</div>
+<p class="font-body text-[11px] text-on-surface-variant leading-normal">
+          Video được ghép và mã hóa trực tiếp bằng phần cứng thiết bị người dùng (Apple Silicon Metal / Nvidia NVENC) qua WebCodecs API của trình duyệt. Tiết kiệm 100% phí thuê GPU máy chủ. Nếu chi phí API vượt sai số 2%, mạch tự động ngắt sau &lt;50ms.
+        </p>
+</div>
+<!-- Spec Chips Grid -->
+<div class="grid grid-cols-3 gap-1.5 pt-1">
+<div class="rounded-xl bg-surface p-2 flex flex-col text-center">
+<span class="font-mono text-[9px] text-on-surface-variant">RENDER</span>
+<span class="font-mono text-[10px] font-semibold text-on-surface">WebCodecs</span>
+</div>
+<div class="rounded-xl bg-surface p-2 flex flex-col text-center">
+<span class="font-mono text-[9px] text-on-surface-variant">CLOUD COST</span>
+<span class="font-mono text-[10px] font-semibold text-emerald-400">$0.00/min</span>
+</div>
+<div class="rounded-xl bg-surface p-2 flex flex-col text-center">
+<span class="font-mono text-[9px] text-on-surface-variant">QUIESCENCE</span>
+<span class="font-mono text-[10px] font-semibold text-tertiary">&lt;50ms Trip</span>
+</div>
+</div>
+</div>
+<!-- STEP 04 -->
+<div class="rounded-3xl bg-surface-container-low p-4 shadow-md flex flex-col gap-3 relative overflow-hidden">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 font-mono font-bold text-xs">
+            04
+          </div>
+<div>
+<span class="font-mono text-[10px] text-emerald-400 uppercase font-semibold">Tiếp Thị &amp; Chuyển Đổi</span>
+<h3 class="font-headline text-sm font-bold text-on-surface">Đo Lường Biên /api/r/[code]</h3>
+</div>
+</div>
+<span class="material-symbols-outlined text-emerald-400 text-[20px]">trending_up</span>
+</div>
+<p class="font-body text-xs text-on-surface-variant leading-relaxed">
+        Phân phối video cùng liên kết tiếp thị bảo vệ quyền riêng tư. Tự động ghi nhận chuyển đổi mà không cần mã theo dõi rườm rà.
+      </p>
+<!-- Technical Mechanism Box -->
+<div class="rounded-2xl bg-surface-container-high p-3 flex flex-col gap-2">
+<div class="flex items-center gap-1.5 text-on-surface text-[11px] font-semibold">
+<span class="material-symbols-outlined text-[14px] text-emerald-400">cloud_sync</span>
+<span>Hạ Tầng Định Tuyến Edge Worker:</span>
+</div>
+<p class="font-body text-[11px] text-on-surface-variant leading-normal">
+          Cloudflare Worker KV xử lý định tuyến qua endpoint <span class="font-mono text-primary text-[10px]">/api/r/[code]</span>, gán cookie định danh nội bộ ẩn danh và chuyển hướng người dùng mượt mà, tuân thủ Nghị định 13/2023/NĐ-CP về dữ liệu cá nhân.
+        </p>
+</div>
+<!-- Spec Chips Grid -->
+<div class="grid grid-cols-3 gap-1.5 pt-1">
+<div class="rounded-xl bg-surface p-2 flex flex-col text-center">
+<span class="font-mono text-[9px] text-on-surface-variant">EDGE ENGINE</span>
+<span class="font-mono text-[10px] font-semibold text-primary">Worker KV</span>
+</div>
+<div class="rounded-xl bg-surface p-2 flex flex-col text-center">
+<span class="font-mono text-[9px] text-on-surface-variant">EDGE SPEED</span>
+<span class="font-mono text-[10px] font-semibold text-emerald-400">&lt;15ms Global</span>
+</div>
+<div class="rounded-xl bg-surface p-2 flex flex-col text-center">
+<span class="font-mono text-[9px] text-on-surface-variant">DATA PRIVACY</span>
+<span class="font-mono text-[10px] font-semibold text-tertiary">NĐ 13/ND-CP</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 4. Non-Technical CEO Safety Guarantees (2x2 Grid) -->
+<section class="w-full px-4 pt-6 flex flex-col gap-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[18px]">verified_user</span>
+<h2 class="font-headline text-xs font-bold text-on-surface uppercase tracking-wider">
+        4 Cam Kết An Toàn Tuyệt Đối Cho CEO
+      </h2>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+<!-- Card 1 -->
+<div class="rounded-2xl bg-surface-container-low p-3.5 flex items-start gap-3 shadow-sm">
+<div class="w-8 h-8 rounded-full bg-emerald-500/15 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-emerald-400 text-[18px]">price_check</span>
+</div>
+<div class="space-y-0.5">
+<h4 class="font-headline text-xs font-bold text-on-surface">01. Trả Đúng Giá Gốc API</h4>
+<p class="font-body text-[11px] text-on-surface-variant leading-relaxed">
+            Sophia hoàn toàn không thu phí chênh lệch (Zero Markup) trên từng ký tự hay giây video từ các nhà cung cấp nền tảng AI.
+          </p>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="rounded-2xl bg-surface-container-low p-3.5 flex items-start gap-3 shadow-sm">
+<div class="w-8 h-8 rounded-full bg-tertiary/15 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-tertiary text-[18px]">power_off</span>
+</div>
+<div class="space-y-0.5">
+<h4 class="font-headline text-xs font-bold text-on-surface">02. Cầu Dao Ngắt Khẩn Cấp</h4>
+<p class="font-body text-[11px] text-on-surface-variant leading-relaxed">
+            Hệ thống tự động đình chỉ pipeline ngay lập tức nếu phát hiện bất thường về chi phí hoặc lỗi logic, chống thất thoát ngân sách.
+          </p>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="rounded-2xl bg-surface-container-low p-3.5 flex items-start gap-3 shadow-sm">
+<div class="w-8 h-8 rounded-full bg-primary/15 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-[18px]">delete_sweep</span>
+</div>
+<div class="space-y-0.5">
+<h4 class="font-headline text-xs font-bold text-on-surface">03. Không Giữ Dữ Liệu Tồn</h4>
+<p class="font-body text-[11px] text-on-surface-variant leading-relaxed">
+            Mọi prompt kịch bản và dữ liệu giọng nói chỉ tồn tại trong phiên làm việc RAM, biến mất hoàn toàn khi đóng ứng dụng.
+          </p>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="rounded-2xl bg-surface-container-low p-3.5 flex items-start gap-3 shadow-sm">
+<div class="w-8 h-8 rounded-full bg-emerald-500/15 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-emerald-400 text-[18px]">gavel</span>
+</div>
+<div class="space-y-0.5">
+<h4 class="font-headline text-xs font-bold text-on-surface">04. Tuân Thủ Pháp Lý VN</h4>
+<p class="font-body text-[11px] text-on-surface-variant leading-relaxed">
+            Bảo đảm các tiêu chuẩn xử lý dữ liệu theo Nghị định 13/2023/NĐ-CP và hướng dẫn an ninh thông tin theo khung chuẩn quốc tế ISO 27001.
+          </p>
+</div>
+</div>
+</div>
+</section>
+<!-- 5. Mobile Bottom Callout & Action Matrix -->
+<section class="w-full px-4 pt-6">
+<div class="rounded-3xl bg-surface-container-high p-5 flex flex-col gap-4 shadow-xl">
+<div class="space-y-1">
+<div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-primary/20 text-primary font-mono text-[9px] font-bold">
+          READY FOR ENTERPRISE DEPLOY
+        </div>
+<h3 class="font-headline text-base font-bold text-on-surface">
+          Sẵn sàng làm chủ Dây chuyền Video AI Doanh nghiệp?
+        </h3>
+<p class="font-body text-xs text-on-surface-variant leading-relaxed">
+          Không cần đợi xây dựng phòng ban công nghệ, cấu hình hoàn tất chỉ trong 10 phút cùng hướng dẫn chuyên biệt cho Ban Lãnh đạo.
+        </p>
+</div>
+<div class="flex flex-col gap-2">
+<button class="w-full min-h-[44px] px-5 py-3 rounded-full bg-primary text-on-primary font-headline text-xs font-semibold tracking-wide flex items-center justify-center gap-2 shadow-md hover:opacity-95 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[16px]">rocket_launch</span>
+<span>Bắt đầu Setup Wizard (BYOK)</span>
+</button>
+<button class="w-full min-h-[44px] px-5 py-3 rounded-full bg-surface-container-low text-on-surface font-headline text-xs font-medium flex items-center justify-center gap-2 hover:bg-surface transition-colors">
+<span class="material-symbols-outlined text-[16px] text-primary">code</span>
+<span>Kiểm tra OpenAPI 3.1 Spec</span>
+</button>
+</div>
+<!-- Trust Badges Strip -->
+<div class="pt-2 flex items-center justify-between border-t border-white/5 text-[9px] font-mono text-on-surface-variant">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px] text-emerald-400">check_circle</span>
+<span>ISO 27001 READY</span>
+</span>
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px] text-primary">shield</span>
+<span>SOC2 TYPE II</span>
+</span>
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px] text-tertiary">policy</span>
+<span>NĐ 13/2023 COMPLIANT</span>
+</span>
+</div>
+</div>
+</section>
+<!-- 6. Mobile Footer -->
+<footer class="w-full px-4 pt-8 pb-4 flex flex-col gap-4 text-center">
+<div class="flex items-center justify-center gap-2">
+<span class="font-headline font-bold text-sm tracking-tight text-on-surface">Sophia AI Factory</span>
+<span class="font-mono text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-primary/20 text-primary">M05 ARCHETYPE</span>
+</div>
+<div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 font-mono text-[10px] text-on-surface-variant">
+<a class="hover:text-primary transition-colors" href="#">BYOK Vault</a>
+<span>•</span>
+<a class="hover:text-primary transition-colors" href="#">Pipelines</a>
+<span>•</span>
+<a class="hover:text-primary transition-colors" href="#">Telegram @Sophia_Bbot</a>
+<span>•</span>
+<a class="hover:text-primary transition-colors" href="#">Privacy &amp; Decree 13 DPA</a>
+</div>
+<p class="font-mono text-[9px] text-on-surface-variant/60 leading-normal">
+      © 2025 Sophia AI Factory. Zero persistent telemetry storage. Client-side browser execution.
+    </p>
+</footer>
+</div>
+<script>
+  // Micro-interaction: Active ripple feedback on interactive CTA buttons
+  document.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('touchstart', function() {
+      this.classList.add('opacity-90');
+    }, {passive: true});
+    btn.addEventListener('touchend', function() {
+      this.classList.remove('opacity-90');
+    }, {passive: true});
+  });
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/85 backdrop-blur-xl shadow-[0_-1px_12px_rgba(0,0,0,0.5)]" data-active-classes="text-primary bg-primary/10"><div class="flex justify-around items-center h-16 px-2"><a class="flex flex-col items-center justify-center gap-1 min-w-[44px] min-h-[44px] px-3 py-1 rounded-full text-on-surface-variant hover:text-on-surface transition-all" data-path="overview" href="#"><span class="material-symbols-outlined text-[20px]">dashboard</span><span class="font-mono text-[10px] font-medium">Overview</span></a><a aria-current="page" class="flex flex-col items-center justify-center gap-1 min-w-[44px] min-h-[44px] px-3 py-1 rounded-full transition-all text-primary bg-primary/10" data-path="steps-workflow" href="#"><span class="material-symbols-outlined text-[20px]">account_tree</span><span class="font-mono text-[10px] font-medium">Workflow</span></a><a class="flex flex-col items-center justify-center gap-1 min-w-[44px] min-h-[44px] px-3 py-1 rounded-full text-on-surface-variant hover:text-on-surface transition-all" data-path="safeguards" href="#"><span class="material-symbols-outlined text-[20px]">verified_user</span><span class="font-mono text-[10px] font-medium">Safeguards</span></a><a class="flex flex-col items-center justify-center gap-1 min-w-[44px] min-h-[44px] px-3 py-1 rounded-full text-on-surface-variant hover:text-on-surface transition-all" data-path="docs" href="#"><span class="material-symbols-outlined text-[20px]">terminal</span><span class="font-mono text-[10px] font-medium">Docs</span></a></div></nav></body></html>

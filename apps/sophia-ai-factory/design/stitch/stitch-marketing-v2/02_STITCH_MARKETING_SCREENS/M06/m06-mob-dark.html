@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: 'class', theme: { extend: { colors: { 'surface': '#090A10', 'surface-container-low': '#11131C', 'surface-container-high': '#181B28', 'primary': '#6366F1', 'on-primary': '#FFFFFF', 'primary-container': '#312E81', 'on-primary-container': '#E0E7FF', 'tertiary': '#F59E0B', 'on-tertiary': '#000000', 'on-surface': '#F8F9FC', 'on-surface-variant': '#94A3B8', 'outline-variant': 'rgba(255,255,255,0.08)' }, fontFamily: { sans: ['Google Sans Flex', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] } } } };</script><style>@layer base { html, body { width: 100vw; margin: 0; padding: 0; background-color: #090A10; color: #F8F9FC; } body { overscroll-behavior-y: none; } .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); } .pt-safe { padding-top: env(safe-area-inset-top, 0px); } } ::-webkit-scrollbar { display: none; }</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-sans flex flex-col min-h-screen text-on-surface"><header class="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.5)] pt-safe"><div class="h-16 px-4 flex items-center justify-between gap-2"><div class="flex items-center gap-2.5 min-w-0"><div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-primary to-indigo-400 p-[1px] flex-shrink-0 flex items-center justify-center"><div class="w-full h-full bg-surface rounded-[11px] flex items-center justify-center"><span class="material-symbols-outlined text-primary text-[20px]">neurology</span></div></div><div class="flex flex-col min-w-0"><div class="flex items-center gap-1.5"><span class="font-sans font-bold text-sm tracking-tight text-on-surface truncate">Sophia</span><span class="font-mono text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-surface-container-high text-tertiary border border-outline-variant font-medium">M06 // EVIDENCE</span></div><span class="text-[11px] font-mono text-on-surface-variant truncate">Evidence</span></div></div><div class="flex items-center gap-2 flex-shrink-0"><button aria-label="Switch Language" class="min-h-[44px] px-2.5 py-1.5 flex items-center rounded-full bg-surface-container-low text-[11px] font-mono border border-outline-variant text-on-surface-variant hover:text-on-surface transition-colors" type="button"><span class="text-primary font-semibold">EN</span><span class="mx-1 text-outline-variant">/</span><span>VI</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><button aria-label="Open Menu" class="w-11 h-11 flex items-center justify-center rounded-full hover:bg-surface-container-low text-on-surface-variant transition-colors" type="button"><span class="material-symbols-outlined text-[22px]">menu</span></button></div></div></header><main class="flex flex-col relative w-full pt-16 pb-24 bg-surface min-h-screen"><div class="flex flex-col w-full text-on-surface">
+<!-- Dynamic Atmospheric Glows -->
+<div class="relative w-full overflow-hidden px-4 pt-4 pb-8 space-y-7">
+<!-- Ambient Radial Light -->
+<div class="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-80 h-80 bg-primary/20 rounded-full blur-[100px] -z-10"></div>
+<div class="pointer-events-none absolute top-[520px] -left-20 w-72 h-72 bg-tertiary/10 rounded-full blur-[90px] -z-10"></div>
+<!-- 1. HERO SECTION -->
+<section class="flex flex-col items-start gap-4 pt-1">
+<!-- Eyebrow Badge -->
+<div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-high/90 border border-outline-variant text-[11px] font-mono tracking-tight shadow-sm">
+<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+<span class="text-emerald-400 font-semibold tracking-wider text-[10px]">VERIFIED ARTIFACTS</span>
+<span class="text-on-surface-variant">•</span>
+<span class="text-on-surface-variant font-medium">SPEC V2.4 STRICT</span>
+</div>
+<!-- Headline -->
+<div class="space-y-1">
+<h1 class="font-sans font-bold text-3xl leading-[1.18] tracking-tight text-on-surface">
+          Auditable Proof,<br/>
+<span class="bg-gradient-to-r from-primary via-indigo-300 to-purple-400 bg-clip-text text-transparent">Not Marketing Claims</span>
+</h1>
+</div>
+<!-- Bilingual Subtitle -->
+<p class="text-sm font-sans text-on-surface-variant leading-relaxed">
+<span class="text-on-surface font-medium">Minh bạch mã nguồn và cam kết kỹ thuật có thể kiểm chứng.</span>
+        Every Sophia AI Factory capability is backed by public repositories, live OpenAPI 3.1 specs, and cryptographic build SHA parity.
+      </p>
+<!-- Cluster Telemetry Pill Carousel/Grid -->
+<div class="w-full rounded-2xl bg-surface-container-low p-3.5 border border-outline-variant shadow-inner">
+<div class="flex items-center justify-between pb-2 border-b border-outline-variant mb-2">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[15px]">sensors</span>
+<span class="font-mono text-[10px] uppercase tracking-wider text-on-surface font-semibold">Cluster Edge Telemetry</span>
+</div>
+<span class="font-mono text-[10px] text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded-full">REALTIME PARITY</span>
+</div>
+<div class="grid grid-cols-2 gap-2 text-[11px] font-mono">
+<div class="bg-surface-container-high/70 p-2 rounded-xl flex items-center justify-between">
+<span class="text-on-surface-variant text-[10px]">POP:</span>
+<span class="text-on-surface font-medium flex items-center gap-1">SG-01 <span class="text-emerald-400 text-[9px]">(14ms)</span></span>
+</div>
+<div class="bg-surface-container-high/70 p-2 rounded-xl flex items-center justify-between">
+<span class="text-on-surface-variant text-[10px]">COMMITS:</span>
+<span class="text-on-surface font-medium">100% Signed</span>
+</div>
+<div class="bg-surface-container-high/70 p-2 rounded-xl flex items-center justify-between">
+<span class="text-on-surface-variant text-[10px]">BUILD SHA:</span>
+<span class="text-emerald-400 font-medium">Matched (2.4.8)</span>
+</div>
+<div class="bg-surface-container-high/70 p-2 rounded-xl flex items-center justify-between">
+<span class="text-on-surface-variant text-[10px]">GIT SECRETS:</span>
+<span class="text-on-surface font-medium">0 Attested</span>
+</div>
+</div>
+</div>
+<!-- Action Stack -->
+<div class="w-full flex flex-col gap-2.5 pt-1">
+<a class="min-h-[48px] w-full px-5 py-3 rounded-full bg-gradient-to-r from-primary to-indigo-600 text-on-primary font-sans font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-900/40 active:scale-[0.98] transition-transform" href="https://github.com/minhlongs/sophia-github-webhook-security-demo" rel="noopener noreferrer" target="_blank">
+<span class="material-symbols-outlined text-[19px]">code</span>
+<span>View GitHub Security Demo</span>
+<span class="material-symbols-outlined text-[16px] opacity-80">open_in_new</span>
+</a>
+<a class="min-h-[48px] w-full px-5 py-3 rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-sans font-medium text-sm flex items-center justify-center gap-2 hover:bg-surface-container-low active:scale-[0.98] transition-transform" href="#openapi-spec">
+<span class="material-symbols-outlined text-[19px] text-tertiary">terminal</span>
+<span>Inspect /api/openapi.json</span>
+</a>
+</div>
+</section>
+<!-- 2. LIVE PRODUCTION TELEMETRY CONTRACTS -->
+<section class="flex flex-col gap-3.5 pt-3">
+<div class="flex flex-col gap-1">
+<span class="font-mono text-[10px] uppercase tracking-wider text-tertiary font-medium">MACHINE-READABLE SPECIFICATIONS • LIVE EDGE</span>
+<h2 class="font-sans font-bold text-xl text-on-surface tracking-tight">Three Deterministic Contracts You Can Curl Right Now</h2>
+<p class="font-sans text-xs text-on-surface-variant">Tự động kiểm định trực tiếp qua cURL hoặc Postman mà không cần xác thực.</p>
+</div>
+<!-- Card 1: /api/version -->
+<div class="w-full rounded-[28px] bg-surface-container-low border border-outline-variant p-4 space-y-3 shadow-md">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 font-mono text-[11px] font-bold">GET</span>
+<span class="font-mono text-xs font-semibold text-on-surface truncate">/api/version</span>
+</div>
+<div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-mono text-[10px]">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+<span>200 OK • 12ms</span>
+</div>
+</div>
+<div class="bg-surface p-3 rounded-xl border border-outline-variant overflow-x-auto">
+<pre class="font-mono text-[11px] leading-relaxed text-indigo-200"><code>{
+  <span class="text-purple-400">"version"</span>: <span class="text-emerald-300">"2.4.8"</span>,
+  <span class="text-purple-400">"commit"</span>: <span class="text-emerald-300">"8f3b29c"</span>,
+  <span class="text-purple-400">"edge_parity"</span>: <span class="text-amber-300">true</span>,
+  <span class="text-purple-400">"cluster"</span>: <span class="text-emerald-300">"sg-01"</span>
+}</code></pre>
+</div>
+<button class="min-h-[44px] w-full px-4 rounded-full bg-surface-container-high hover:bg-surface border border-outline-variant text-on-surface text-xs font-mono flex items-center justify-between active:scale-[0.99] transition-all" onclick="navigator.clipboard?.writeText('curl -s https://factory.sophia.ai/api/version')" type="button">
+<span class="flex items-center gap-2 text-on-surface-variant truncate">
+<span class="material-symbols-outlined text-[16px] text-primary">content_copy</span>
+<span>curl /api/version</span>
+</span>
+<span class="text-[10px] text-primary font-semibold uppercase">Copy CLI</span>
+</button>
+</div>
+<!-- Card 2: /api/health -->
+<div class="w-full rounded-[28px] bg-surface-container-low border border-outline-variant p-4 space-y-3 shadow-md">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 font-mono text-[11px] font-bold">GET</span>
+<span class="font-mono text-xs font-semibold text-on-surface truncate">/api/health</span>
+</div>
+<div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-mono text-[10px]">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+<span>200 OK • 18ms SLA</span>
+</div>
+</div>
+<div class="bg-surface p-3 rounded-xl border border-outline-variant overflow-x-auto">
+<pre class="font-mono text-[11px] leading-relaxed text-indigo-200"><code>{
+  <span class="text-purple-400">"status"</span>: <span class="text-emerald-300">"healthy"</span>,
+  <span class="text-purple-400">"d1_latency_ms"</span>: <span class="text-amber-300">4</span>,
+  <span class="text-purple-400">"inngest_queue"</span>: <span class="text-amber-300">0</span>,
+  <span class="text-purple-400">"circuit_breaker"</span>: <span class="text-emerald-300">"armed"</span>
+}</code></pre>
+</div>
+<button class="min-h-[44px] w-full px-4 rounded-full bg-surface-container-high hover:bg-surface border border-outline-variant text-on-surface text-xs font-mono flex items-center justify-between active:scale-[0.99] transition-all" onclick="navigator.clipboard?.writeText('curl -s https://factory.sophia.ai/api/health')" type="button">
+<span class="flex items-center gap-2 text-on-surface-variant truncate">
+<span class="material-symbols-outlined text-[16px] text-emerald-400">monitor_heart</span>
+<span>Inspect Health Probe</span>
+</span>
+<span class="text-[10px] text-emerald-400 font-semibold uppercase">Copy CLI</span>
+</button>
+</div>
+<!-- Card 3: /api/openapi.json -->
+<div class="w-full rounded-[28px] bg-surface-container-low border border-outline-variant p-4 space-y-3 shadow-md" id="openapi-spec">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 font-mono text-[11px] font-bold">GET</span>
+<span class="font-mono text-xs font-semibold text-on-surface truncate">/api/openapi.json</span>
+</div>
+<div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 font-mono text-[10px]">
+<span class="material-symbols-outlined text-[13px]">schema</span>
+<span>42 Endpoints</span>
+</div>
+</div>
+<div class="bg-surface p-3 rounded-xl border border-outline-variant overflow-x-auto">
+<pre class="font-mono text-[11px] leading-relaxed text-indigo-200"><code>{
+  <span class="text-purple-400">"openapi"</span>: <span class="text-emerald-300">"3.1.0"</span>,
+  <span class="text-purple-400">"info"</span>: {
+    <span class="text-purple-400">"title"</span>: <span class="text-emerald-300">"Sophia Factory Engine"</span>,
+    <span class="text-purple-400">"security"</span>: <span class="text-emerald-300">"HMAC-SHA256"</span>
+  }
+}</code></pre>
+</div>
+<button class="min-h-[44px] w-full px-4 rounded-full bg-surface-container-high hover:bg-surface border border-outline-variant text-on-surface text-xs font-mono flex items-center justify-between active:scale-[0.99] transition-all" onclick="navigator.clipboard?.writeText('curl -s https://factory.sophia.ai/api/openapi.json | jq .paths')" type="button">
+<span class="flex items-center gap-2 text-on-surface-variant truncate">
+<span class="material-symbols-outlined text-[16px] text-tertiary">data_object</span>
+<span>Inspect Full OpenAPI Spec</span>
+</span>
+<span class="text-[10px] text-tertiary font-semibold uppercase">Open 3.1</span>
+</button>
+</div>
+</section>
+<!-- 3. FEATURED GITHUB SECURITY DEMO CARD -->
+<section class="flex flex-col gap-3 pt-2">
+<div class="w-full rounded-[28px] bg-gradient-to-b from-surface-container-high to-surface-container-low border border-indigo-500/25 p-4 space-y-4 shadow-xl relative overflow-hidden">
+<div class="pointer-events-none absolute -right-10 -bottom-10 w-44 h-44 bg-primary/10 rounded-full blur-[60px]"></div>
+<!-- Pill & Repo Tag -->
+<div class="flex flex-col gap-1.5">
+<div class="inline-flex items-center gap-1.5 self-start px-2.5 py-1 rounded-full bg-primary/15 text-indigo-300 border border-primary/25 font-mono text-[10px]">
+<span class="material-symbols-outlined text-[13px]">verified_user</span>
+<span>REFERENCE IMPLEMENTATION • MIT</span>
+</div>
+<span class="font-mono text-[11px] text-on-surface-variant break-all">github.com/minhlongs/sophia-github-webhook-security-demo</span>
+<h3 class="font-sans font-bold text-lg text-on-surface leading-tight">Production-Grade Webhook Signature Verification</h3>
+<p class="font-sans text-xs text-on-surface-variant leading-relaxed">
+            Deterministic security core deployed across all Sophia BYOK pipelines. Prevents replay attacks, side-channel timing leaks, and CPU exhaustion.
+          </p>
+</div>
+<!-- Invariants Checklist -->
+<div class="space-y-2 pt-1 font-sans text-xs">
+<div class="flex items-start gap-2.5 bg-surface/70 p-2.5 rounded-2xl border border-outline-variant">
+<span class="material-symbols-outlined text-primary text-[18px] flex-shrink-0 mt-0.5">timer</span>
+<div class="flex flex-col">
+<span class="font-mono text-[11px] font-semibold text-on-surface">crypto.timingSafeEqual()</span>
+<span class="text-[11px] text-on-surface-variant leading-tight">Constant-time buffer comparison eliminates timing discrepancy side-channels.</span>
+</div>
+</div>
+<div class="flex items-start gap-2.5 bg-surface/70 p-2.5 rounded-2xl border border-outline-variant">
+<span class="material-symbols-outlined text-tertiary text-[18px] flex-shrink-0 mt-0.5">history</span>
+<div class="flex flex-col">
+<span class="font-mono text-[11px] font-semibold text-on-surface">5-Minute Replay Window</span>
+<span class="text-[11px] text-on-surface-variant leading-tight">Strict chronological window checking (&lt; 300,000ms drift enforced).</span>
+</div>
+</div>
+<div class="flex items-start gap-2.5 bg-surface/70 p-2.5 rounded-2xl border border-outline-variant">
+<span class="material-symbols-outlined text-emerald-400 text-[18px] flex-shrink-0 mt-0.5">security</span>
+<div class="flex flex-col">
+<span class="font-mono text-[11px] font-semibold text-on-surface">Fail-Closed Ingestion Gate</span>
+<span class="text-[11px] text-on-surface-variant leading-tight">Malformed payloads discarded prior to heavy memory or thread allocation.</span>
+</div>
+</div>
+<div class="flex items-start gap-2.5 bg-surface/70 p-2.5 rounded-2xl border border-outline-variant">
+<span class="material-symbols-outlined text-indigo-300 text-[18px] flex-shrink-0 mt-0.5">lock_clock</span>
+<div class="flex flex-col">
+<span class="font-mono text-[11px] font-semibold text-on-surface">Constant-Time Hex Normalization</span>
+<span class="text-[11px] text-on-surface-variant leading-tight">Zero-drift byte-matching normalization guarantees cryptographic parity.</span>
+</div>
+</div>
+</div>
+<!-- Embedded Code Editor Preview -->
+<div class="rounded-2xl bg-surface border border-outline-variant overflow-hidden">
+<div class="px-3 py-2 bg-surface-container-high/80 border-b border-outline-variant flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<div class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></div>
+<div class="w-2.5 h-2.5 rounded-full bg-amber-500/80"></div>
+<div class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></div>
+<span class="font-mono text-[10px] text-on-surface-variant ml-1">verify-signature.ts</span>
+</div>
+<span class="font-mono text-[9px] text-indigo-300 uppercase">TS 5.4.2 Strict</span>
+</div>
+<div class="p-3 overflow-x-auto text-[11px] font-mono leading-relaxed">
+<pre><code><span class="text-indigo-400">export function</span> <span class="text-sky-300">verifyWebhookSignature</span>(
+  <span class="text-on-surface">payload</span>: <span class="text-teal-300">string</span>,
+  <span class="text-on-surface">sigHeader</span>: <span class="text-teal-300">string</span>,
+  <span class="text-on-surface">secret</span>: <span class="text-teal-300">string</span>
+): <span class="text-teal-300">boolean</span> {
+  <span class="text-indigo-400">const</span> <span class="text-on-surface">computed</span> = crypto
+    .<span class="text-sky-300">createHmac</span>(<span class="text-emerald-300">'sha256'</span>, secret)
+    .<span class="text-sky-300">update</span>(payload)
+    .<span class="text-sky-300">digest</span>();
+
+  <span class="text-indigo-400">const</span> <span class="text-on-surface">expected</span> = Buffer.<span class="text-sky-300">from</span>(sigHeader, <span class="text-emerald-300">'hex'</span>);
+
+  <span class="text-indigo-400">if</span> (computed.length !== expected.length) {
+    <span class="text-indigo-400">return false</span>;
+  }
+
+  <span class="text-indigo-400">return</span> crypto.<span class="text-sky-300">timingSafeEqual</span>(computed, expected);
+}</code></pre>
+</div>
+<div class="p-2.5 bg-surface-container-high/60 border-t border-outline-variant flex flex-col gap-1 text-[9px] font-mono">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span>PATH COVERAGE: <strong class="text-emerald-400">100%</strong></span>
+<span class="text-indigo-300">SUITE: vitest 1.6</span>
+</div>
+<span class="text-[9px] text-on-surface-variant truncate">SHA256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</span>
+</div>
+</div>
+<!-- Full-width GitHub CTA -->
+<a class="min-h-[48px] w-full px-5 py-3 rounded-full bg-primary text-on-primary font-sans font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform" href="https://github.com/minhlongs/sophia-github-webhook-security-demo" rel="noopener noreferrer" target="_blank">
+<span class="material-symbols-outlined text-[19px]">folder_zip</span>
+<span>Open GitHub Repository</span>
+<span class="material-symbols-outlined text-[16px]">arrow_outward</span>
+</a>
+</div>
+</section>
+<!-- 4. ARCHITECTURE & GOVERNANCE INVARIANTS -->
+<section class="flex flex-col gap-3 pt-2">
+<div class="flex flex-col gap-1">
+<span class="font-mono text-[10px] uppercase tracking-wider text-tertiary font-medium">SOVEREIGNTY &amp; STRUCTURAL ISOLATION</span>
+<h2 class="font-sans font-bold text-xl text-on-surface tracking-tight">Architectural Invariants</h2>
+<p class="font-sans text-xs text-on-surface-variant">Designed under Zen Design OS principles for strict enterprise air-tightness.</p>
+</div>
+<div class="space-y-2.5">
+<!-- Invariant 1 -->
+<div class="rounded-[28px] bg-surface-container-low border border-outline-variant p-4 space-y-2.5">
+<div class="flex items-center justify-between">
+<span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-300 font-semibold">INVARIANT 01</span>
+<span class="font-mono text-[10px] text-emerald-400 flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> 0 Violations Detected
+            </span>
+</div>
+<h4 class="font-sans font-bold text-sm text-on-surface">Layer Boundary Enforcement</h4>
+<p class="font-sans text-xs text-on-surface-variant leading-relaxed">
+            Strict one-way dependency rules: <code class="font-mono text-[11px] text-indigo-300">Seed → Tree → Forest → Land</code>. Circular references rejected at compiler AST pass.
+          </p>
+</div>
+<!-- Invariant 2 -->
+<div class="rounded-[28px] bg-surface-container-low border border-outline-variant p-4 space-y-2.5">
+<div class="flex items-center justify-between">
+<span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-tertiary/10 text-tertiary font-semibold">INVARIANT 02</span>
+<span class="font-mono text-[10px] text-indigo-300">SOC 2 Type II In-Scope</span>
+</div>
+<h4 class="font-sans font-bold text-sm text-on-surface">Zero-Secret BYOK Encryption</h4>
+<p class="font-sans text-xs text-on-surface-variant leading-relaxed">
+            Client-side PBKDF2 derivation with AES-256-GCM envelope encryption. Secrets reside exclusively in ephemeral memory with instant zeroing.
+          </p>
+</div>
+<!-- Invariant 3 -->
+<div class="rounded-[28px] bg-surface-container-low border border-outline-variant p-4 space-y-2.5">
+<div class="flex items-center justify-between">
+<span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 font-semibold">INVARIANT 03</span>
+<span class="font-mono text-[10px] text-emerald-400">Pre-Merge Gate Active</span>
+</div>
+<h4 class="font-sans font-bold text-sm text-on-surface">Automated CI/CD Quality Gates</h4>
+<p class="font-sans text-xs text-on-surface-variant leading-relaxed">
+            TypeScript 5.4 strict flags, customized ESLint AST rules, and 100% path test coverage verified before branch fast-forward integration.
+          </p>
+</div>
+<!-- Invariant 4 -->
+<div class="rounded-[28px] bg-surface-container-low border border-outline-variant p-4 space-y-2.5">
+<div class="flex items-center justify-between">
+<span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-300 font-semibold">INVARIANT 04</span>
+<span class="font-mono text-[10px] text-indigo-300">Entropy Scan: 0 Anomalies</span>
+</div>
+<h4 class="font-sans font-bold text-sm text-on-surface">Zero-Secrets-in-Git Attestation</h4>
+<p class="font-sans text-xs text-on-surface-variant leading-relaxed">
+            Automated pre-commit hooks and real-time Gitleaks verification scanning. Git history retains zero private tokens or provider master keys.
+          </p>
+</div>
+</div>
+</section>
+<!-- 5. BOTTOM AUDIT VERIFICATION CTA CARD -->
+<section class="pt-2">
+<div class="w-full rounded-[28px] bg-gradient-to-tr from-surface-container-low via-surface-container-high to-primary-container/40 border border-outline-variant p-5 space-y-4 shadow-xl">
+<div class="flex items-center gap-2 text-tertiary">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+<span class="font-mono text-[10px] uppercase tracking-wider font-semibold">INDEPENDENT VERIFICATION AVAILABLE</span>
+</div>
+<h3 class="font-sans font-bold text-xl text-on-surface tracking-tight">Verify Our Stack Yourself</h3>
+<p class="font-sans text-xs text-on-surface-variant leading-relaxed">
+          Kiểm tra trực tiếp các hợp đồng OpenAPI và kho mã nguồn mẫu. Không có bí mật ẩn giấu, không có cam kết viển vông.
+        </p>
+<div class="flex flex-col gap-2.5 pt-1">
+<a class="min-h-[48px] w-full px-5 py-3 rounded-full bg-primary text-on-primary font-sans font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform" href="https://github.com/minhlongs/sophia-github-webhook-security-demo" rel="noopener noreferrer" target="_blank">
+<span class="material-symbols-outlined text-[18px]">source</span>
+<span>Inspect GitHub Repository</span>
+</a>
+<a class="min-h-[48px] w-full px-5 py-3 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-sans font-medium text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform" href="#openapi-spec">
+<span class="material-symbols-outlined text-[18px] text-tertiary">description</span>
+<span>Read OpenAPI Documentation</span>
+</a>
+</div>
+<div class="pt-2 border-t border-outline-variant flex items-start gap-2">
+<span class="material-symbols-outlined text-emerald-400 text-[18px] mt-0.5">policy</span>
+<p class="font-mono text-[10px] text-on-surface-variant leading-relaxed">
+            Cryptographic Sovereign Engineering • Cam kết 100% kiểm chứng độc lập. Tuân thủ Nghị định 13/2023/NĐ-CP &amp; ISO/IEC 27001.
+          </p>
+</div>
+</div>
+</section>
+<!-- 6. MOBILE FOOTER -->
+<footer class="pt-6 border-t border-outline-variant space-y-5 text-on-surface-variant">
+<div class="flex flex-col gap-2">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-lg bg-primary/20 flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[15px]">neurology</span>
+</div>
+<span class="font-sans font-bold text-sm text-on-surface">Sophia AI Factory</span>
+</div>
+<p class="font-sans text-xs leading-relaxed">
+          Governed BYOK AI Video Factory engineered on Zen Design OS and Material 3 Expressive principles.
+        </p>
+</div>
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high border border-outline-variant font-mono text-[10px] text-on-surface">
+<span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+<span>VI / EN Bilingual Enterprise Runtime</span>
+</div>
+<div class="grid grid-cols-2 gap-4 text-xs font-sans pt-1">
+<div class="flex flex-col gap-2">
+<span class="font-mono text-[10px] uppercase tracking-wider text-on-surface font-semibold">Evidence &amp; APIs</span>
+<a class="hover:text-on-surface transition-colors" href="#openapi-spec">OpenAPI 3.1 Schema</a>
+<a class="hover:text-on-surface transition-colors" href="#">Build SHA Parity</a>
+<a class="hover:text-on-surface transition-colors" href="#">Webhook Invariants</a>
+</div>
+<div class="flex flex-col gap-2">
+<span class="font-mono text-[10px] uppercase tracking-wider text-on-surface font-semibold">Compliance</span>
+<a class="hover:text-on-surface transition-colors" href="#">Nghị định 13/2023/NĐ-CP</a>
+<a class="hover:text-on-surface transition-colors" href="#">ISO/IEC 27001</a>
+<a class="hover:text-on-surface transition-colors" href="#">SOC 2 Type II BYOK</a>
+</div>
+</div>
+<div class="pt-3 border-t border-outline-variant flex flex-col gap-1 font-mono text-[10px] text-on-surface-variant/70">
+<span>© 2025 Sophia AI Factory. All rights reserved.</span>
+<span>Obsidian Slate Runtime • ISO 27001 &amp; SOC 2 Type II Certified BYOK.</span>
+</div>
+</footer>
+</div>
+</div></main><nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-1px_12px_rgba(0,0,0,0.6)]" data-active-classes="text-primary font-semibold"><div class="flex justify-around items-center h-16 px-2"><a aria-current="page" class="flex flex-col items-center justify-center gap-1 min-w-[56px] min-h-[44px] transition-colors text-primary font-semibold" data-path="evidence" href="#"><span class="material-symbols-outlined text-[22px]">verified</span><span class="text-[10px] font-mono tracking-tight">Evidence</span></a><a class="flex flex-col items-center justify-center gap-1 min-w-[56px] min-h-[44px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="endpoints" href="#"><span class="material-symbols-outlined text-[22px]">terminal</span><span class="text-[10px] font-mono tracking-tight">Endpoints</span></a><a class="flex flex-col items-center justify-center gap-1 min-w-[56px] min-h-[44px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="security" href="#"><span class="material-symbols-outlined text-[22px]">shield_lock</span><span class="text-[10px] font-mono tracking-tight">Security</span></a><a class="flex flex-col items-center justify-center gap-1 min-w-[56px] min-h-[44px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="docs" href="#"><span class="material-symbols-outlined text-[22px]">description</span><span class="text-[10px] font-mono tracking-tight">Docs</span></a></div></nav></body></html>

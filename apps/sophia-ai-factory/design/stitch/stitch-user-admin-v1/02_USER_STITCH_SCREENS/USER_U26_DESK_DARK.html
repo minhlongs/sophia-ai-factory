@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&amp;family=JetBrains+Mono:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-primary-container": "#0d0096", "on-secondary": "#472a00", "surface": "#121319", "secondary-fixed": "#ffddb8", "tertiary-fixed": "#ffdcc5", "on-primary-fixed": "#07006c", "outline": "#908fa0", "surface-container-low": "#1a1b22", "surface-bright": "#383940", "secondary": "#ffb95f", "on-error-container": "#ffdad6", "on-tertiary-container": "#452000", "tertiary": "#ffb783", "surface-container-lowest": "#0d0e14", "error": "#ffb4ab", "on-primary-fixed-variant": "#2f2ebe", "tertiary-fixed-dim": "#ffb783", "primary-container": "#8083ff", "background": "#121319", "outline-variant": "#464554", "inverse-primary": "#494bd6", "surface-container": "#1e1f26", "inverse-surface": "#e3e1eb", "on-secondary-container": "#5b3800", "primary": "#c0c1ff", "inverse-on-surface": "#2f3037", "on-surface-variant": "#c7c4d7", "on-tertiary": "#4f2500", "on-tertiary-fixed-variant": "#703700", "secondary-container": "#ee9800", "on-surface": "#e3e1eb", "primary-fixed": "#e1e0ff", "secondary-fixed-dim": "#ffb95f", "on-error": "#690005", "surface-tint": "#c0c1ff", "tertiary-container": "#d97721", "primary-fixed-dim": "#c0c1ff", "on-background": "#e3e1eb", "on-tertiary-fixed": "#301400", "error-container": "#93000a", "surface-variant": "#34343b", "surface-dim": "#121319", "on-secondary-fixed": "#2a1700", "on-secondary-fixed-variant": "#653e00", "surface-container-highest": "#34343b", "on-primary": "#1000a9", "surface-container-high": "#292930" }, "borderRadius": { "DEFAULT": "1rem", "lg": "2rem", "xl": "3rem", "full": "9999px" }, "spacing": { "space-lg": "1.5rem", "gutter": "1.5rem", "space-md": "1rem", "gutter-mobile": "1rem", "space-xl": "2.5rem", "space-sm": "0.5rem", "space-xs": "0.25rem", "margin-mobile": "1.25rem", "margin": "3rem" }, "fontFamily": { "body-sm": ["Geist"], "body-lg": ["Geist"], "label-md": ["JetBrains Mono"], "headline-lg": ["Geist"], "headline-md": ["Geist"], "headline-sm": ["Geist"], "code-display": ["JetBrains Mono"], "display-lg": ["Geist"], "label-sm": ["JetBrains Mono"], "code-body": ["JetBrains Mono"], "body-md": ["Geist"] }, "fontSize": { "body-sm": ["12px", {"lineHeight": "16px", "fontWeight": "400"}], "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}], "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500"}], "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "600"}], "headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "500"}], "headline-sm": ["20px", {"lineHeight": "28px", "fontWeight": "500"}], "code-display": ["28px", {"lineHeight": "36px", "letterSpacing": "0.15em", "fontWeight": "600"}], "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "600"}], "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.06em", "fontWeight": "500"}], "code-body": ["14px", {"lineHeight": "20px", "letterSpacing": "0.02em", "fontWeight": "400"}], "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}] } } } };</script></head><body class="bg-surface font-body-md text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container min-h-screen"><aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-lowest z-50 flex flex-col justify-between p-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col gap-space-md"><div class="flex items-center gap-space-sm px-space-xs py-space-xs"><div class="w-9 h-9 rounded-full bg-surface-container-high flex items-center justify-center text-primary"><span class="material-symbols-outlined text-[20px]">deployed_code</span></div><div class="flex flex-col min-w-0"><span class="font-headline-sm text-headline-sm tracking-tight text-on-surface font-bold leading-none">Sophia AI</span><span class="font-label-sm text-label-sm text-secondary uppercase tracking-wider mt-1">FACTORY OS / CONSOLE</span></div></div><div class="bg-surface-container-low rounded-DEFAULT p-space-sm flex flex-col gap-space-xs"><div class="flex items-center justify-between text-on-surface-variant"><span class="font-label-sm text-label-sm uppercase tracking-wider">Active Instance</span><span class="material-symbols-outlined text-[16px]">expand_more</span></div><div class="font-label-md text-label-md text-on-surface truncate flex items-center gap-space-xs"><span class="w-2 h-2 rounded-full bg-secondary shrink-0"></span><span class="truncate">Sophia Enterprise Core v4.2 Production</span></div></div><nav class="flex flex-col gap-space-xs overflow-y-auto max-h-[calc(100vh-280px)] pr-1" data-active-classes="bg-surface-container-high text-on-surface font-medium shadow-[0_0_0_1px_rgba(192,193,255,0.2)]"><a class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="overview" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">grid_view</span><span class="font-body-md text-body-md">Overview / Dashboard</span></div></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="approval-center" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">gavel</span><span class="font-body-md text-body-md">Approval Center</span></div><span class="font-label-sm text-label-sm px-space-xs py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-semibold">4 PENDING</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="payout-queue" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">account_balance</span><span class="font-body-md text-body-md">Payout Queue</span></div></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="handover-console" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">terminal</span><span class="font-body-md text-body-md">Handover Console</span></div></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="platform-brand-domains" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">domain</span><span class="font-body-md text-body-md">Platform &amp; Brand Domains</span></div></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="affiliate-link-management-campaigns" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">campaign</span><span class="font-body-md text-body-md">Affiliate Links &amp; Campaigns</span></div></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="api-keys-byok" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">key</span><span class="font-body-md text-body-md">API Keys &amp; BYOK</span></div></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="audit-vault" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">security</span><span class="font-body-md text-body-md">Audit Vault</span></div></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="security-audit-schema-health" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">verified_user</span><span class="font-body-md text-body-md">Security Audit &amp; Schema Health</span></div></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-DEFAULT text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="settings" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">settings</span><span class="font-body-md text-body-md">Settings</span></div></a></nav></div><div class="flex flex-col gap-space-sm pt-space-md"><div class="p-space-sm rounded-DEFAULT bg-surface-container-low flex items-center justify-between"><div class="flex items-center gap-space-sm min-w-0"><span class="material-symbols-outlined text-secondary text-[18px]">verified_user</span><div class="flex flex-col min-w-0"><span class="font-label-sm text-label-sm text-on-surface font-medium truncate">ROOT PRIVILEGE ACTIVE</span><span class="font-label-sm text-label-sm text-on-surface-variant truncate">YUBIKEY FIDO2</span></div></div><span class="material-symbols-outlined text-primary text-[18px]">lock</span></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-lg"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant"><span class="hover:text-on-surface transition-colors cursor-pointer">FOUNDER OS</span><span>/</span><span class="hover:text-on-surface transition-colors cursor-pointer">GROWTH &amp; DISTRIBUTION</span><span>/</span><span class="text-primary font-semibold">AFFILIATE LINK MANAGEMENT &amp; CAMPAIGNS</span></div></div><div class="flex items-center gap-space-md"><div class="hidden xl:flex items-center gap-space-sm bg-surface-container-lowest px-space-md py-1.5 rounded-full"><span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span><span class="font-label-sm text-label-sm text-on-surface-variant">22ms / US-EAST</span><span class="text-outline-variant font-label-sm text-label-sm">•</span><span class="font-label-sm text-label-sm text-primary flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">shield_with_heart</span>ENCLAVE HARDWARE ATTESTED</span></div><div class="flex items-center gap-space-xs bg-surface-container-low px-space-md py-1.5 rounded-full font-label-md text-label-md text-secondary"><span class="material-symbols-outlined text-[16px]">toll</span><span class="font-bold tracking-wide">84,250 CREDITS</span></div><div class="flex items-center gap-space-xs"><button class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"><span class="material-symbols-outlined text-[20px]">help_outline</span></button><button class="relative w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-secondary"></span></button></div><div class="flex items-center gap-space-sm pl-space-xs"><div class="flex flex-col items-end hidden sm:flex"><span class="font-label-md text-label-md text-on-surface font-semibold leading-tight">Founder</span><span class="font-label-sm text-label-sm text-secondary leading-tight">Root Access</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="relative pt-16 bg-surface min-h-screen px-space-lg py-space-lg w-full"><div class="flex flex-col w-full gap-space-xl">
+<!-- Top Section / Header Summary -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+<div>
+<div class="flex items-center gap-space-sm mb-1">
+<span class="px-3 py-0.5 rounded-full bg-secondary/10 border border-secondary/20 text-secondary font-label-sm uppercase tracking-wider flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span>
+          Sovereign Escrow Active
+        </span>
+<span class="text-outline font-label-sm">•</span>
+<span class="text-on-surface-variant font-label-sm">EPOCH_ID: #9042-DELTA</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Affiliate Link Management &amp; Campaigns</h1>
+<p class="font-body-md text-on-surface-variant mt-1">Real-time routing telemetry, cryptographic attribution, and zero-synthetic-revenue enforcement.</p>
+</div>
+<div class="flex items-center gap-space-md flex-wrap">
+<button class="h-11 px-space-md rounded-full bg-surface-container-high border border-outline-variant/30 text-on-surface hover:bg-surface-bright transition-all flex items-center gap-space-sm font-label-md" onclick="refreshMetrics()">
+<span class="material-symbols-outlined text-[18px]">sync</span>
+<span>Refresh Telemetry</span>
+</button>
+<button class="h-11 px-space-lg rounded-full bg-[#6366F1] text-white hover:bg-[#5254cc] transition-all shadow-[0_0_20px_-4px_rgba(99,102,241,0.5)] flex items-center gap-space-sm font-medium" onclick="openCreateModal()">
+<span class="material-symbols-outlined text-[20px]">add_circle</span>
+<span>Create Campaign</span>
+</button>
+</div>
+</div>
+<!-- Top Metrics Grid (4 cards) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Card 1: Active Campaigns -->
+<div class="bg-[#11131C] border border-[rgba(148,163,184,0.12)] rounded-[28px] p-space-lg flex flex-col justify-between relative overflow-hidden group hover:border-primary/30 transition-all">
+<div class="absolute -right-6 -bottom-6 w-24 h-24 bg-primary/5 rounded-full blur-xl group-hover:bg-primary/10 transition-all"></div>
+<div>
+<div class="flex items-center justify-between text-on-surface-variant mb-space-sm">
+<span class="font-label-md uppercase tracking-wider text-xs">Active Campaigns</span>
+<span class="px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/25 text-[#F59E0B] font-label-sm flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B]"></span> 12 LIVE
+          </span>
+</div>
+<div class="font-code-display text-code-display text-on-surface mt-1">12</div>
+</div>
+<div class="mt-space-md pt-space-sm border-t border-[rgba(148,163,184,0.06)] flex items-center justify-between text-body-sm text-on-surface-variant">
+<span>Routing Nodes</span>
+<span class="text-primary font-label-md">3 Regions US/EU</span>
+</div>
+</div>
+<!-- Card 2: Total Unique Clicks -->
+<div class="bg-[#11131C] border border-[rgba(148,163,184,0.12)] rounded-[28px] p-space-lg flex flex-col justify-between relative overflow-hidden group hover:border-primary/30 transition-all">
+<div class="absolute -right-6 -bottom-6 w-24 h-24 bg-primary/5 rounded-full blur-xl group-hover:bg-primary/10 transition-all"></div>
+<div>
+<div class="flex items-center justify-between text-on-surface-variant mb-space-sm">
+<span class="font-label-md uppercase tracking-wider text-xs">Total Unique Clicks</span>
+<span class="material-symbols-outlined text-[18px] text-primary">trending_up</span>
+</div>
+<div class="font-code-display text-code-display text-on-surface mt-1">24,850</div>
+</div>
+<div class="mt-space-md pt-space-sm border-t border-[rgba(148,163,184,0.06)] flex items-center justify-between text-body-sm text-on-surface-variant">
+<span>Conversion Rate</span>
+<span class="text-secondary font-label-md">2.65% avg</span>
+</div>
+</div>
+<!-- Card 3: PENDING_ATTRIBUTION -->
+<div class="bg-[#11131C] border border-[rgba(148,163,184,0.12)] rounded-[28px] p-space-lg flex flex-col justify-between relative overflow-hidden group hover:border-amber-500/30 transition-all">
+<div class="absolute -right-6 -bottom-6 w-24 h-24 bg-amber-500/5 rounded-full blur-xl group-hover:bg-amber-500/10 transition-all"></div>
+<div>
+<div class="flex items-center justify-between text-on-surface-variant mb-space-sm">
+<span class="font-label-md uppercase tracking-wider text-xs">Pending Attribution</span>
+<span class="px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/25 text-[#F59E0B] font-label-sm">ESCROW MEMPOOL</span>
+</div>
+<div class="font-code-display text-code-display text-[#F59E0B] mt-1">$4,250.00</div>
+</div>
+<div class="mt-space-md pt-space-sm border-t border-[rgba(148,163,184,0.06)] flex items-center justify-between text-body-sm text-on-surface-variant">
+<span>Awaiting Epoch Settlement</span>
+<span class="text-on-surface font-label-md">FIDO2 req.</span>
+</div>
+</div>
+<!-- Card 4: ACTUAL_SETTLED -->
+<div class="bg-[#11131C] border border-[rgba(148,163,184,0.12)] rounded-[28px] p-space-lg flex flex-col justify-between relative overflow-hidden group hover:border-primary/30 transition-all">
+<div class="absolute -right-6 -bottom-6 w-24 h-24 bg-emerald-500/5 rounded-full blur-xl group-hover:bg-emerald-500/10 transition-all"></div>
+<div>
+<div class="flex items-center justify-between text-on-surface-variant mb-space-sm">
+<span class="font-label-md uppercase tracking-wider text-xs">Actual Settled</span>
+<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 font-label-sm">ZERO-SYNTHETIC</span>
+</div>
+<div class="font-code-display text-code-display text-on-surface mt-1">$0.00</div>
+</div>
+<div class="mt-space-md pt-space-sm border-t border-[rgba(148,163,184,0.06)] flex items-center justify-between text-body-sm text-on-surface-variant">
+<span>Sovereign Treasury Vault</span>
+<span class="text-emerald-400 font-label-md">Locked</span>
+</div>
+</div>
+</div>
+<!-- Click & Conversion Attribution Breakdown Section -->
+<div class="bg-[#11131C] border border-[rgba(148,163,184,0.12)] rounded-[28px] p-space-xl relative overflow-hidden">
+<div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-space-lg mb-space-lg pb-space-md border-b border-[rgba(148,163,184,0.08)]">
+<div>
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">verified_user</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">Attribution Engine &amp; Policy Enforcement</h2>
+</div>
+<p class="font-body-md text-on-surface-variant mt-1">Cryptographic verification pipeline isolating un-audited pending funds from finalized treasury disbursements.</p>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="px-space-md py-2 rounded-full bg-[#181B28] border border-[rgba(148,163,184,0.08)] font-label-md text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-amber-400">lock_clock</span>
+          Epoch Cycle: 24h Remaining
+        </span>
+</div>
+</div>
+<!-- Alert / Zero-data notice box -->
+<div class="bg-[#181B28] border border-amber-500/20 rounded-2xl p-space-md mb-space-lg flex items-start gap-space-md">
+<div class="w-9 h-9 rounded-full bg-amber-500/10 flex items-center justify-center text-[#F59E0B] shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">security_update_warning</span>
+</div>
+<div class="flex-1">
+<h4 class="font-headline-sm text-sm text-on-surface font-semibold">Zero Synthetic Revenue Policy Active</h4>
+<p class="font-body-md text-on-surface-variant text-sm mt-0.5">All conversions require YubiKey FIDO2 hardware attestation before treasury liquidation. Current pending balance ($4,250.00) is held in escrow mempool awaiting multi-sig validation.</p>
+</div>
+</div>
+<!-- Visual separation breakdown bars -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-lg">
+<!-- Pending Block -->
+<div class="bg-[#181B28] border border-[rgba(148,163,184,0.08)] rounded-2xl p-space-lg flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="w-3 h-3 rounded-full bg-[#F59E0B]"></span>
+<span class="font-label-md uppercase tracking-wider text-on-surface">PENDING_ATTRIBUTION</span>
+</div>
+<span class="font-code-display text-[#F59E0B] text-xl">$4,250.00</span>
+</div>
+<div class="w-full bg-surface-container-high rounded-full h-2.5 mb-space-md overflow-hidden">
+<div class="bg-[#F59E0B] h-full rounded-full" style="width: 100%"></div>
+</div>
+<div class="flex items-center justify-between text-body-sm text-on-surface-variant">
+<span>Cryptographically Attested in Escrow Mempool</span>
+<span class="font-label-md text-on-surface">3 Campaigns</span>
+</div>
+</div>
+<!-- Settled Block -->
+<div class="bg-[#181B28] border border-[rgba(148,163,184,0.08)] rounded-2xl p-space-lg flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+<span class="font-label-md uppercase tracking-wider text-on-surface">ACTUAL_SETTLED</span>
+</div>
+<span class="font-code-display text-emerald-400 text-xl">$0.00</span>
+</div>
+<div class="w-full bg-surface-container-high rounded-full h-2.5 mb-space-md overflow-hidden">
+<div class="bg-emerald-400 h-full rounded-full" style="width: 0%"></div>
+</div>
+<div class="flex items-center justify-between text-body-sm text-on-surface-variant">
+<span>Enforced Zero Un-audited Payout</span>
+<span class="font-label-md text-emerald-400">Hardware Locked</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Affiliate Links Registry Table Section -->
+<div class="bg-[#11131C] border border-[rgba(148,163,184,0.12)] rounded-[28px] p-space-xl overflow-hidden">
+<!-- Table Header & Controls -->
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md mb-space-lg">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Affiliate Links Registry</h2>
+<p class="font-body-md text-on-surface-variant mt-0.5">Manage custom routing endpoints, target destinations, and real-time conversion metrics.</p>
+</div>
+<div class="flex items-center gap-space-md flex-wrap">
+<!-- Filter by Status -->
+<div class="relative">
+<select class="h-11 pl-space-md pr-10 rounded-full bg-[#181B28] border border-[rgba(148,163,184,0.14)] text-on-surface font-label-md appearance-none cursor-pointer focus:outline-none focus:border-primary transition-all" id="statusFilter" onchange="filterTable()">
+<option value="all">Filter: All Statuses</option>
+<option value="active">Active &amp; Verified</option>
+<option value="dormant">Dormant / Verification Pending</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-3 text-on-surface-variant pointer-events-none text-[20px]">expand_more</span>
+</div>
+<!-- Export CSV Button -->
+<button class="h-11 px-space-md rounded-full bg-transparent border border-[rgba(148,163,184,0.2)] text-on-surface hover:bg-[#181B28] hover:border-[#94A3B8] transition-all flex items-center gap-space-sm font-label-md" onclick="exportCSV()">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>Export CSV</span>
+</button>
+</div>
+</div>
+<!-- Table Container -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse" id="campaignTable">
+<thead>
+<tr class="border-b border-[rgba(148,163,184,0.08)] font-label-md text-on-surface-variant uppercase tracking-wider">
+<th class="py-4 px-space-md">Campaign &amp; Code</th>
+<th class="py-4 px-space-md">Target URL</th>
+<th class="py-4 px-space-md">Routing Endpoint</th>
+<th class="py-4 px-space-md">Clicks / Conv.</th>
+<th class="py-4 px-space-md">Pending Attribution</th>
+<th class="py-4 px-space-md">Actual Settled</th>
+<th class="py-4 px-space-md text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-[rgba(148,163,184,0.06)] font-body-md text-on-surface">
+<!-- Row 1 -->
+<tr class="hover:bg-[#181B28]/50 transition-colors group" data-status="active">
+<td class="py-4 px-space-md">
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">Enterprise Tier-4 Partner</span>
+<span class="font-code-body text-xs text-primary mt-0.5">ent-core-v4</span>
+</div>
+</td>
+<td class="py-4 px-space-md">
+<span class="font-code-body text-xs text-on-surface-variant truncate max-w-[200px] inline-block" title="https://sophia.ai/enterprise/deploy?ref=ent-core-v4">https://sophia.ai/enterprise/deploy?ref=ent-core-v4</span>
+</td>
+<td class="py-4 px-space-md">
+<code class="font-code-body text-xs px-2 py-1 rounded bg-[#181B28] text-secondary border border-[rgba(148,163,184,0.08)]">/api/r/ent-core-v4</code>
+</td>
+<td class="py-4 px-space-md">
+<div class="flex flex-col">
+<span class="font-code-body font-semibold">14,200</span>
+<span class="text-xs text-secondary">3.2% conv.</span>
+</div>
+</td>
+<td class="py-4 px-space-md">
+<span class="font-code-body text-[#F59E0B] font-semibold">$2,800.00</span>
+</td>
+<td class="py-4 px-space-md">
+<span class="font-code-body text-on-surface-variant">$0.00</span>
+</td>
+<td class="py-4 px-space-md text-right">
+<div class="flex items-center justify-end gap-2">
+<button class="w-9 h-9 rounded-full bg-[#181B28] hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-all flex items-center justify-center" onclick="copyEndpoint('/api/r/ent-core-v4')" title="Copy Endpoint">
+<span class="material-symbols-outlined text-[18px]">content_copy</span>
+</button>
+<button class="w-9 h-9 rounded-full bg-[#181B28] hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-all flex items-center justify-center" onclick="editCampaign('ent-core-v4')" title="Edit Configuration">
+<span class="material-symbols-outlined text-[18px]">settings</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-[#181B28]/50 transition-colors group" data-status="active">
+<td class="py-4 px-space-md">
+<div class="flex flex-col">
+<span class="font-semibold text-on-surface">Nexus Venture Syndicate</span>
+<span class="font-code-body text-xs text-primary mt-0.5">nexus-vc-09</span>
+</div>
+</td>
+<td class="py-4 px-space-md">
+<span class="font-code-body text-xs text-on-surface-variant truncate max-w-[200px] inline-block" title="https://nexus.vc/portfolio/sophia?ref=nexus-vc-09">https://nexus.vc/portfolio/sophia?ref=nexus-vc-09</span>
+</td>
+<td class="py-4 px-space-md">
+<code class="font-code-body text-xs px-2 py-1 rounded bg-[#181B28] text-secondary border border-[rgba(148,163,184,0.08)]">/api/r/nexus-vc-09</code>
+</td>
+<td class="py-4 px-space-md">
+<div class="flex flex-col">
+<span class="font-code-body font-semibold">8,450</span>
+<span class="text-xs text-secondary">2.1% conv.</span>
+</div>
+</td>
+<td class="py-4 px-space-md">
+<span class="font-code-body text-[#F59E0B] font-semibold">$1,450.00</span>
+</td>
+<td class="py-4 px-space-md">
+<span class="font-code-body text-on-surface-variant">$0.00</span>
+</td>
+<td class="py-4 px-space-md text-right">
+<div class="flex items-center justify-end gap-2">
+<button class="w-9 h-9 rounded-full bg-[#181B28] hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-all flex items-center justify-center" onclick="copyEndpoint('/api/r/nexus-vc-09')" title="Copy Endpoint">
+<span class="material-symbols-outlined text-[18px]">content_copy</span>
+</button>
+<button class="w-9 h-9 rounded-full bg-[#181B28] hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-all flex items-center justify-center" onclick="editCampaign('nexus-vc-09')" title="Edit Configuration">
+<span class="material-symbols-outlined text-[18px]">settings</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-[#181B28]/50 transition-colors group" data-status="dormant">
+<td class="py-4 px-space-md">
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-semibold text-on-surface">Vortex Fintech Sandbox</span>
+<span class="px-2 py-0.5 rounded-full bg-amber-500/10 text-[#F59E0B] text-[10px] font-label-sm uppercase tracking-wider border border-amber-500/20">DORMANT</span>
+</div>
+<span class="font-code-body text-xs text-outline mt-0.5">vortex-sandbox</span>
+</div>
+</td>
+<td class="py-4 px-space-md">
+<span class="font-code-body text-xs text-on-surface-variant truncate max-w-[200px] inline-block" title="https://vortex.fintech/sandbox?ref=vortex-sandbox">https://vortex.fintech/sandbox?ref=vortex-sandbox</span>
+</td>
+<td class="py-4 px-space-md">
+<code class="font-code-body text-xs px-2 py-1 rounded bg-[#181B28] text-secondary border border-[rgba(148,163,184,0.08)]">/api/r/vortex-sandbox</code>
+</td>
+<td class="py-4 px-space-md">
+<div class="flex flex-col">
+<span class="font-code-body font-semibold">2,200</span>
+<span class="text-xs text-outline">0.8% conv.</span>
+</div>
+</td>
+<td class="py-4 px-space-md">
+<span class="font-code-body text-on-surface-variant">$0.00</span>
+</td>
+<td class="py-4 px-space-md">
+<span class="font-code-body text-on-surface-variant">$0.00</span>
+</td>
+<td class="py-4 px-space-md text-right">
+<div class="flex items-center justify-end gap-2">
+<button class="w-9 h-9 rounded-full bg-[#181B28] hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-all flex items-center justify-center" onclick="copyEndpoint('/api/r/vortex-sandbox')" title="Copy Endpoint">
+<span class="material-symbols-outlined text-[18px]">content_copy</span>
+</button>
+<button class="w-9 h-9 rounded-full bg-amber-500/10 hover:bg-amber-500/20 text-[#F59E0B] transition-all flex items-center justify-center" onclick="verifyCampaign('vortex-sandbox')" title="Verify &amp; Attest">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Create Campaign Modal (Hidden by default) -->
+<div class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-space-md" id="createCampaignModal">
+<div class="bg-[#11131C] border border-[rgba(148,163,184,0.16)] rounded-[28px] p-space-xl max-w-lg w-full relative shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+<div class="flex items-center justify-between mb-space-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[22px]">campaign</span>
+</div>
+<div>
+<h3 class="font-headline-md text-headline-md text-on-surface">Initialize New Campaign</h3>
+<p class="font-body-sm text-on-surface-variant">Configure sovereign routing endpoint &amp; attribution parameters.</p>
+</div>
+</div>
+<button class="w-9 h-9 rounded-full bg-[#181B28] hover:bg-surface-bright text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-all" onclick="closeCreateModal()">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<form class="flex flex-col gap-space-md" onsubmit="handleCreateSubmit(event)">
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-on-surface uppercase tracking-wider">Campaign Name</label>
+<input class="h-11 px-space-md rounded-[12px] bg-[#181B28] border border-[rgba(148,163,184,0.14)] text-on-surface font-body-md focus:outline-none focus:border-[#6366F1] transition-all" placeholder="e.g. Global Q3 AI Summit" required="" type="text"/>
+</div>
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-on-surface uppercase tracking-wider">Target Destination URL</label>
+<input class="h-11 px-space-md rounded-[12px] bg-[#181B28] border border-[rgba(148,163,184,0.14)] text-on-surface font-body-md focus:outline-none focus:border-[#6366F1] transition-all" placeholder="https://sophia.ai/landing?ref=..." required="" type="url"/>
+</div>
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-on-surface uppercase tracking-wider">Custom Routing Code</label>
+<div class="flex items-center bg-[#181B28] border border-[rgba(148,163,184,0.14)] rounded-[12px] overflow-hidden focus-within:border-[#6366F1] transition-all">
+<span class="px-3 text-on-surface-variant font-code-body text-xs bg-surface-container-low py-3 border-r border-[rgba(148,163,184,0.08)]">/api/r/</span>
+<input class="h-11 px-space-md bg-transparent text-on-surface font-code-body w-full focus:outline-none" placeholder="summit-q3-2025" required="" type="text"/>
+</div>
+</div>
+<div class="pt-space-sm flex items-center justify-end gap-space-md">
+<button class="h-11 px-space-md rounded-full bg-transparent border border-[rgba(148,163,184,0.2)] text-on-surface hover:bg-[#181B28] font-label-md transition-all" onclick="closeCreateModal()" type="button">Cancel</button>
+<button class="h-11 px-space-lg rounded-full bg-[#6366F1] text-white hover:bg-[#5254cc] font-medium shadow-[0_0_20px_-4px_rgba(99,102,241,0.5)] transition-all flex items-center gap-space-sm" type="submit">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+<span>Authorize &amp; Deploy</span>
+</button>
+</div>
+</form>
+</div>
+</div>
+<!-- Toast Notification Container -->
+<div class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none" id="toast">
+<div class="bg-[#181B28] border border-primary/30 rounded-2xl px-space-lg py-space-md shadow-2xl flex items-center gap-space-md">
+<span class="material-symbols-outlined text-primary text-[20px]" id="toastIcon">check_circle</span>
+<span class="font-body-md text-on-surface" id="toastMessage">Action completed successfully.</span>
+</div>
+</div>
+</div>
+<script>
+  function openCreateModal() {
+    const modal = document.getElementById('createCampaignModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+
+  function closeCreateModal() {
+    const modal = document.getElementById('createCampaignModal');
+    modal.classList.remove('flex');
+    modal.classList.add('hidden');
+  }
+
+  function handleCreateSubmit(e) {
+    e.preventDefault();
+    closeCreateModal();
+    showToast('New campaign initialized and routed successfully.');
+  }
+
+  function copyEndpoint(endpoint) {
+    navigator.clipboard.writeText(window.location.origin + endpoint);
+    showToast('Routing endpoint copied to clipboard: ' + endpoint);
+  }
+
+  function editCampaign(code) {
+    showToast('Opening configuration parameters for: ' + code);
+  }
+
+  function verifyCampaign(code) {
+    showToast('FIDO2 hardware attestation requested for ' + code);
+  }
+
+  function refreshMetrics() {
+    showToast('Telemetry refreshed. All nodes synchronized.');
+  }
+
+  function exportCSV() {
+    showToast('Affiliate registry exported to secured CSV archive.');
+  }
+
+  function filterTable() {
+    const filter = document.getElementById('statusFilter').value;
+    const rows = document.querySelectorAll('#campaignTable tbody tr');
+    
+    rows.forEach(row => {
+      const status = row.getAttribute('data-status');
+      if (filter === 'all' || status === filter) {
+        row.style.display = '';
+      } else {
+        row.style.display = 'none';
+      }
+    });
+  }
+
+  function showToast(message) {
+    const toast = document.getElementById('toast');
+    const msgEl = document.getElementById('toastMessage');
+    msgEl.textContent = message;
+    
+    toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+    toast.classList.add('translate-y-0', 'opacity-100');
+    
+    setTimeout(() => {
+      toast.classList.remove('translate-y-0', 'opacity-100');
+      toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+    }, 3500);
+  }
+</script></main></div></body></html>

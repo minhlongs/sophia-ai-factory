@@ -1,0 +1,105 @@
+// @vitest-environment jsdom
+import React from 'react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { GuideClaudeCodeZaiPlaybook } from '../guide-claude-code-zai-playbook';
+
+describe('GuideClaudeCodeZaiPlaybook (VIP MASTER Claude Code x ZAi CLI Playbook)', () => {
+  const writeTextMock = vi.fn().mockResolvedValue(undefined);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      configurable: true,
+    });
+  });
+
+  it.each(['vi', 'en'] as const)(
+    'renders all 5 VIP MASTER steps, CLI commands, and Direct-Brand Zero-Payout messaging (%s)',
+    (locale) => {
+      const { container } = render(<GuideClaudeCodeZaiPlaybook locale={locale} />);
+      const text = container.textContent ?? '';
+
+      expect(screen.getByTestId('guide-claude-code-zai-playbook')).toBeTruthy();
+      expect(screen.getByTestId('playbook-step-1-setup')).toBeTruthy();
+      expect(screen.getByTestId('playbook-step-2-scan')).toBeTruthy();
+      expect(screen.getByTestId('playbook-step-3-approval')).toBeTruthy();
+      expect(screen.getByTestId('playbook-step-4-handoff')).toBeTruthy();
+      expect(screen.getByTestId('playbook-step-5-reconcile')).toBeTruthy();
+
+      // Step 1: 1-Minute Setup
+      expect(text).toContain('npm link');
+      expect(text).toContain('chmod 600 ~/.zai/.env');
+      expect(text).toContain('claude mcp add --transport http sophia-video-affiliate');
+      expect(text).toContain('claude mcp add --transport stdio zai-local');
+
+      // Step 2: Direct-Brand Scan, Deals & Buyer-Intent GEO Traffic
+      expect(text).toContain('zai scan --direct-only');
+      expect(text).toContain('zai deals list');
+      expect(text).toContain('zai deals inspect');
+      expect(text).toContain('zai deals compare');
+      expect(text).toContain('zai traffic matrix --target');
+      expect(text).toContain('zai traffic urls --target');
+      expect(text).toContain('zai traffic top');
+      expect(text).toContain('firstpromoter');
+      expect(text).toContain('rewardful');
+      expect(text).toContain('tolt');
+      expect(text).toContain('promotekit');
+
+      // Step 3: CRM, 8-Agent Harness, 5-Phase NDJSON Orchestrate & Exit-7 Approval Gate
+      expect(text).toContain('zai crm draft');
+      expect(text).toContain('zai agent run --adapter claude_cli');
+      expect(text).toContain('zai orchestrate run');
+      expect(text).toContain('zai approve');
+      expect(text).toContain('humanApprovalProof');
+      expect(text).toContain('terminal_human_only');
+      expect(text).toContain('VACUUM INTO');
+      expect(text).toContain('riskToken');
+      expect(text).toContain('20 Local MCP');
+      expect(text).toContain('13 Sophia Cloud MCP');
+      expect(text).toContain('28 CLI');
+      expect(text).toContain('zai_compile_buyer_intent_geo');
+      expect(text).toContain('zai_sentinel_audit_safety');
+      expect(text).toContain('zai sentinel sweep');
+      expect(text).toContain('95.5%');
+
+      // Step 4: 1-Click Handoff -> 1-Long 16:9 + 3-Short 9:16 + HyperFrames 60fps + GEO Hub
+      expect(text).toContain('zai handoff push-sophia');
+      expect(text).toContain('sophia_ingest_zai_handoff');
+      expect(text).toContain('HyperFrames 60fps');
+      expect(text).toContain('16:9');
+      expect(text).toContain('9:16');
+      expect(text).toContain('/review');
+      expect(text).toContain('/compare');
+      expect(text).toContain('/best');
+      expect(text).toContain('/deals');
+
+      // Step 5: Zero-Payout Direct-SaaS USD Reconciliation
+      expect(text).toContain('zai reconcile record');
+      expect(text).toContain('zai reconcile variance');
+      expect(text).toContain('zai reconcile status');
+      expect(text).toContain('sophia_zai_reconcile_direct_usd');
+      expect(text).toContain('payoutHandledBySophia: false');
+    },
+  );
+
+  it('copies step commands on click and shows inline role="alert" when clipboard fails', async () => {
+    render(<GuideClaudeCodeZaiPlaybook locale="en" />);
+
+    const copyButtons = screen.getAllByRole('button', { name: /Copy commands for/ });
+    expect(copyButtons).toHaveLength(5);
+
+    fireEvent.click(copyButtons[0]!);
+    await waitFor(() => {
+      expect(writeTextMock).toHaveBeenCalledWith(expect.stringContaining('chmod 600 ~/.zai/.env'));
+      expect(screen.getByText('Commands Copied')).toBeTruthy();
+    });
+
+    writeTextMock.mockRejectedValueOnce(new Error('clipboard denied'));
+    fireEvent.click(copyButtons[4]!);
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toContain('Clipboard unavailable');
+    });
+  });
+});

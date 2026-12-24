@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "surface-container-lowest": "#0d0e14", "secondary-fixed": "#e2dfff", "primary-fixed-dim": "#c0c1ff", "secondary": "#c3c0ff", "on-tertiary": "#00354a", "error": "#ffb4ab", "tertiary-container": "#009bd1", "on-tertiary-fixed-variant": "#004c69", "inverse-primary": "#494bd6", "surface-container-highest": "#34343b", "outline": "#908fa0", "on-secondary-container": "#b3b1ff", "on-error-container": "#ffdad6", "surface": "#121319", "surface-tint": "#c0c1ff", "on-surface-variant": "#c7c4d7", "inverse-surface": "#e3e1eb", "tertiary-fixed": "#c4e7ff", "secondary-container": "#3626ce", "surface-variant": "#34343b", "primary-fixed": "#e1e0ff", "on-primary-fixed-variant": "#2f2ebe", "tertiary": "#7bd0ff", "on-secondary-fixed": "#0f0069", "secondary-fixed-dim": "#c3c0ff", "on-primary-container": "#0d0096", "surface-container": "#1e1f26", "on-error": "#690005", "tertiary-fixed-dim": "#7bd0ff", "background": "#121319", "surface-container-low": "#1a1b22", "inverse-on-surface": "#2f3037", "primary-container": "#8083ff", "outline-variant": "#464554", "on-tertiary-fixed": "#001e2c", "surface-dim": "#121319", "on-secondary-fixed-variant": "#3323cc", "on-primary-fixed": "#07006c", "error-container": "#93000a", "on-surface": "#e3e1eb", "primary": "#c0c1ff", "surface-bright": "#383940", "on-tertiary-container": "#002d40", "on-secondary": "#1d00a5", "surface-container-high": "#292930", "on-primary": "#1000a9", "on-background": "#e3e1eb" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-xl": "2.5rem", "space-sm": "0.5rem", "margin": "2rem", "space-xs": "0.25rem", "space-md": "1rem", "margin-mobile": "1rem", "gutter": "1.5rem", "space-lg": "1.5rem" }, "fontFamily": { "headline-lg-mobile": ["Plus Jakarta Sans"], "body-sm": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "body-md": ["Plus Jakarta Sans"], "headline-md": ["Plus Jakarta Sans"], "label-sm": ["JetBrains Mono"], "label-md": ["JetBrains Mono"], "body-lg": ["Plus Jakarta Sans"], "headline-lg": ["Plus Jakarta Sans"] }, "fontSize": { "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }], "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }], "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }], "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }], "label-sm": ["11px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "500" }], "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "500" }], "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }], "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }] } } } }</script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100..900&amp;family=Plus+Jakarta+Sans:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/></head><body class="bg-surface font-body-md text-on-surface"><aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-low z-50 flex flex-col pt-space-xl pb-space-xl"><div class="px-space-lg mb-space-xl flex items-center gap-space-sm"><div class="w-3 h-3 rounded-full bg-primary animate-pulse shadow-[0_0_12px_rgba(192,193,255,0.4)]"></div><span class="font-headline-sm text-on-surface tracking-tight">Sophia AI Factory</span></div><nav class="flex-1 px-space-md space-y-space-xs flex flex-col" data-active-classes="bg-primary-container text-on-primary-container font-semibold rounded-xl"><a class="flex items-center px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="overview" href="#"><span class="material-symbols-outlined mr-space-md text-[20px]">grid_view</span>Overview</a><a class="flex items-center px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="neural-orchestration" href="#"><span class="material-symbols-outlined mr-space-md text-[20px]">neurology</span>Neural Orchestration</a><a class="flex items-center px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="prompt-studio" href="#"><span class="material-symbols-outlined mr-space-md text-[20px]">terminal</span>Prompt Studio</a><a class="flex items-center px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="telemetry-metrics" href="#"><span class="material-symbols-outlined mr-space-md text-[20px]">monitoring</span>Telemetry &amp; Metrics</a><a class="flex items-center px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="system-settings" href="#"><span class="material-symbols-outlined mr-space-md text-[20px]">settings</span>System Settings</a></nav><div class="px-space-lg pt-space-md"><div class="p-space-md rounded-xl bg-surface-container border border-outline-variant/30 flex items-center justify-between"><span class="font-label-sm text-outline">ENV: U30_DARK</span><span class="w-2 h-2 rounded-full bg-tertiary"></span></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-20 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-xl"><div class="flex items-center gap-space-md"><span class="font-label-md text-outline">WORKSPACE / USER_U30_DESK</span></div><div class="flex items-center gap-space-md"><button class="p-space-sm rounded-xl hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[20px]">search</span></button><button class="p-space-sm rounded-xl hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="relative pt-20 bg-surface min-h-screen"><div class="flex flex-col w-full p-space-xl space-y-space-xl">
+<!-- Top Intro / Founder Console Banner -->
+<div class="relative overflow-hidden rounded-2xl bg-surface-container p-space-xl shadow-xl">
+<div class="absolute -right-20 -top-20 w-96 h-96 rounded-full bg-primary/5 blur-3xl pointer-events-none"></div>
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg relative z-10">
+<div class="space-y-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="font-label-sm px-space-sm py-1 rounded-full bg-primary/10 text-primary">ADMIN_A01_DESK_DARK</span>
+<span class="font-label-sm text-outline">SECURE ENCLAVE ACTIVE</span>
+</div>
+<h1 class="font-headline-lg text-on-surface">Founder Command &amp; Neural Control</h1>
+<p class="font-body-md text-on-surface-variant max-w-2xl">
+          Complete sovereign oversight of Sophia AI Factory infrastructure. Real-time orchestration across distributed edge workers, encrypted state vaults, and payment gateways.
+        </p>
+</div>
+<div class="flex items-center gap-space-md">
+<button class="px-space-md py-space-sm rounded-xl bg-primary text-on-primary font-headline-sm hover:bg-primary-container transition-all flex items-center gap-space-sm shadow-[0_0_20px_rgba(192,193,255,0.2)]">
+<span class="material-symbols-outlined text-[18px]">rocket_launch</span>
+          Deploy Pipeline
+        </button>
+<button class="px-space-md py-space-sm rounded-xl bg-surface-container-high text-on-surface font-headline-sm hover:bg-surface-bright transition-all flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[18px]">terminal</span>
+          Worker CLI
+        </button>
+</div>
+</div>
+</div>
+<!-- Core Founder Telemetry Metrics Grid (Bento Style) -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-lg">
+<!-- Cloudflare Workers Node Clusters -->
+<div class="p-space-lg rounded-2xl bg-surface-container flex flex-col justify-between space-y-space-md transition-transform hover:-translate-y-1 duration-300">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-outline">EDGE WORKERS</span>
+<div class="w-2.5 h-2.5 rounded-full bg-tertiary animate-pulse shadow-[0_0_8px_rgba(123,208,255,0.5)]"></div>
+</div>
+<div>
+<h3 class="font-headline-md text-on-surface">1,024 Nodes</h3>
+<p class="font-body-sm text-on-surface-variant">Cloudflare Workers Global Clusters</p>
+</div>
+<div class="pt-space-sm flex items-center justify-between font-label-sm text-tertiary">
+<span>STATUS: OPTIMAL</span>
+<span>GLOBAL EDGE</span>
+</div>
+</div>
+<!-- D1 SQLite Global Replicas -->
+<div class="p-space-lg rounded-2xl bg-surface-container flex flex-col justify-between space-y-space-md transition-transform hover:-translate-y-1 duration-300">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-outline">STATE REPLICAS</span>
+<div class="w-2.5 h-2.5 rounded-full bg-tertiary animate-pulse shadow-[0_0_8px_rgba(123,208,255,0.5)]"></div>
+</div>
+<div>
+<h3 class="font-headline-md text-on-surface">54 Regions</h3>
+<p class="font-body-sm text-on-surface-variant">D1 SQLite Distributed Replicas</p>
+</div>
+<div class="pt-space-sm flex items-center justify-between font-label-sm text-tertiary">
+<span>SYNC: ZERO-LAG</span>
+<span>CONSISTENT</span>
+</div>
+</div>
+<!-- R2 Object Storage Vaults -->
+<div class="p-space-lg rounded-2xl bg-surface-container flex flex-col justify-between space-y-space-md transition-transform hover:-translate-y-1 duration-300">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-outline">OBJECT VAULTS</span>
+<div class="w-2.5 h-2.5 rounded-full bg-primary animate-pulse shadow-[0_0_8px_rgba(192,193,255,0.5)]"></div>
+</div>
+<div>
+<h3 class="font-headline-md text-on-surface">4.8 Petabytes</h3>
+<p class="font-body-sm text-on-surface-variant">R2 Object Storage Vaults</p>
+</div>
+<div class="pt-space-sm flex items-center justify-between font-label-sm text-primary">
+<span>ZERO-EGRESS</span>
+<span>ENCRYPTED</span>
+</div>
+</div>
+<!-- Inngest Distributed Queues -->
+<div class="p-space-lg rounded-2xl bg-surface-container flex flex-col justify-between space-y-space-md transition-transform hover:-translate-y-1 duration-300">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-outline">EVENT ORCHESTRATION</span>
+<div class="w-2.5 h-2.5 rounded-full bg-tertiary animate-pulse shadow-[0_0_8px_rgba(123,208,255,0.5)]"></div>
+</div>
+<div>
+<h3 class="font-headline-md text-on-surface">14.2M Events</h3>
+<p class="font-body-sm text-on-surface-variant">Inngest Distributed Queues</p>
+</div>
+<div class="pt-space-sm flex items-center justify-between font-label-sm text-tertiary">
+<span>RELIABILITY</span>
+<span>99.999%</span>
+</div>
+</div>
+</div>
+<!-- Secondary Row of Metrics (Security & Gateways) -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-space-lg">
+<!-- Better Auth Session Guard -->
+<div class="p-space-lg rounded-2xl bg-surface-container flex flex-col justify-between space-y-space-md">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-outline">SECURITY GUARD</span>
+<span class="material-symbols-outlined text-primary text-[20px]">verified_user</span>
+</div>
+<div>
+<h3 class="font-headline-md text-on-surface">Better Auth Active</h3>
+<p class="font-body-sm text-on-surface-variant">Hardware token verification and cryptographic session enforcement across all founder endpoints.</p>
+</div>
+<div class="flex items-center gap-space-sm pt-space-sm">
+<div class="flex-1 h-2 rounded-full bg-surface-container-high overflow-hidden">
+<div class="w-full h-full bg-primary rounded-full"></div>
+</div>
+<span class="font-label-sm text-primary">SECURE</span>
+</div>
+</div>
+<!-- AES-256-GCM BYOK Hardware Key Enclave -->
+<div class="p-space-lg rounded-2xl bg-surface-container flex flex-col justify-between space-y-space-md">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-outline">KEY ENCLAVE</span>
+<span class="material-symbols-outlined text-tertiary text-[20px]">lock_reset</span>
+</div>
+<div>
+<h3 class="font-headline-md text-on-surface">AES-256-GCM BYOK</h3>
+<p class="font-body-sm text-on-surface-variant">Bring Your Own Key hardware-level module active for neural weights and enterprise credential vaults.</p>
+</div>
+<div class="flex items-center justify-between pt-space-sm">
+<span class="font-label-sm text-outline">STATUS</span>
+<span class="font-label-sm text-tertiary">HSM ENFORCED</span>
+</div>
+</div>
+<!-- NOWPayments & PayOS Gateway Status -->
+<div class="p-space-lg rounded-2xl bg-surface-container flex flex-col justify-between space-y-space-md">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-outline">FINANCIAL GATEWAYS</span>
+<span class="material-symbols-outlined text-primary text-[20px]">payments</span>
+</div>
+<div>
+<h3 class="font-headline-md text-on-surface">NOWPayments &amp; PayOS</h3>
+<p class="font-body-sm text-on-surface-variant">Global crypto settlement and fiat multi-currency routing operating with zero disruption.</p>
+</div>
+<div class="flex items-center justify-between pt-space-sm">
+<span class="font-label-sm text-outline">SETTLEMENT</span>
+<span class="font-label-sm text-primary">REAL-TIME</span>
+</div>
+</div>
+</div>
+<!-- Active Neural Pipelines Table -->
+<div class="rounded-2xl bg-surface-container p-space-xl space-y-space-lg">
+<div class="flex items-center justify-between">
+<div>
+<h2 class="font-headline-md text-on-surface">Active Neural Pipelines</h2>
+<p class="font-body-sm text-on-surface-variant">Live inference streams powering Sophia AI Factory core modules</p>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+<span class="font-label-sm text-on-surface">3 STREAMS LIVE</span>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant/20 font-label-sm text-outline">
+<th class="py-space-md px-space-md">PIPELINE MODEL</th>
+<th class="py-space-md px-space-md">CLUSTER TARGET</th>
+<th class="py-space-md px-space-md">STATE ENCRYPTION</th>
+<th class="py-space-md px-space-md">STATUS</th>
+<th class="py-space-md px-space-md text-right">CONTROLS</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/10 font-body-md text-on-surface">
+<!-- Sophia-Ultra-70B -->
+<tr class="hover:bg-surface-container-high/50 transition-colors">
+<td class="py-space-md px-space-md font-headline-sm flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[18px]">neurology</span>
+              Sophia-Ultra-70B
+            </td>
+<td class="py-space-md px-space-md font-label-sm text-outline">Cloudflare Workers Node #01</td>
+<td class="py-space-md px-space-md font-label-sm text-tertiary">AES-256-GCM BYOK</td>
+<td class="py-space-md px-space-md">
+<span class="px-space-sm py-1 rounded-full text-xs font-label-sm bg-tertiary/10 text-tertiary">STREAMING ACTIVE</span>
+</td>
+<td class="py-space-md px-space-md text-right">
+<button class="p-space-xs px-space-sm rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-bright transition-colors font-label-sm">Inspect</button>
+</td>
+</tr>
+<!-- Vision-Render-V4 -->
+<tr class="hover:bg-surface-container-high/50 transition-colors">
+<td class="py-space-md px-space-md font-headline-sm flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[18px]">image</span>
+              Vision-Render-V4
+            </td>
+<td class="py-space-md px-space-md font-label-sm text-outline">R2 Bucket Vault Cluster</td>
+<td class="py-space-md px-space-md font-label-sm text-tertiary">AES-256-GCM BYOK</td>
+<td class="py-space-md px-space-md">
+<span class="px-space-sm py-1 rounded-full text-xs font-label-sm bg-tertiary/10 text-tertiary">STREAMING ACTIVE</span>
+</td>
+<td class="py-space-md px-space-md text-right">
+<button class="p-space-xs px-space-sm rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-bright transition-colors font-label-sm">Inspect</button>
+</td>
+</tr>
+<!-- Code-Synth-V2 -->
+<tr class="hover:bg-surface-container-high/50 transition-colors">
+<td class="py-space-md px-space-md font-headline-sm flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[18px]">code</span>
+              Code-Synth-V2
+            </td>
+<td class="py-space-md px-space-md font-label-sm text-outline">Inngest Distributed Queue</td>
+<td class="py-space-md px-space-md font-label-sm text-tertiary">AES-256-GCM BYOK</td>
+<td class="py-space-md px-space-md">
+<span class="px-space-sm py-1 rounded-full text-xs font-label-sm bg-tertiary/10 text-tertiary">STREAMING ACTIVE</span>
+</td>
+<td class="py-space-md px-space-md text-right">
+<button class="p-space-xs px-space-sm rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-bright transition-colors font-label-sm">Inspect</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Live R2 Object Storage Bucket Feed Previews -->
+<div class="space-y-space-md">
+<div class="flex items-center justify-between">
+<div>
+<h2 class="font-headline-md text-on-surface">R2 Object Storage Vault Feeds</h2>
+<p class="font-body-sm text-on-surface-variant">Live visual preview widgets from decentralized zero-egress buckets</p>
+</div>
+<span class="font-label-sm text-outline">SYNCED REAL-TIME</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-lg">
+<!-- Vault Item 1 -->
+<div class="rounded-2xl bg-surface-container overflow-hidden group">
+<div class="h-48 w-full bg-cover bg-center transition-transform duration-500 group-hover:scale-105" data-alt="A high-tech digital vault interior glowing with electric indigo and cyan lights, cinematic dark room environment, data streams flowing through server racks, professional AI factory aesthetic." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBRFj1iMhuHnjZKiNe8K072nW6Lbg4cxxjOPa35vShsGK_HkSK0p_Dl3YiRwyv-wjCCYLYIvuPrSX9k67jdKsSNI02hCwRSebVtyBuvJzF5N6-rewRoa_6Bm0Ir1uiVR_-oMXmtM6Py4fZJWEDBKiJ-NLK1MRtP63GcmuovQtVnT2pMwJsHxc-CAbf5DGsRoEULvuNF0ssdzi_bBwoTYdiGvgLTMbW4x5b3s_PL7YnmwWdRigGbYJQMbpQn2vP7k3Q')"></div>
+<div class="p-space-lg space-y-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-primary">VAULT_WEIGHTS_01</span>
+<span class="font-label-sm text-outline">1.2 TB</span>
+</div>
+<h4 class="font-headline-sm text-on-surface">Sophia Core Checkpoints</h4>
+<p class="font-body-sm text-on-surface-variant">Immutable weight snapshots stored on Cloudflare R2 globally distributed buckets.</p>
+</div>
+</div>
+<!-- Vault Item 2 -->
+<div class="rounded-2xl bg-surface-container overflow-hidden group">
+<div class="h-48 w-full bg-cover bg-center transition-transform duration-500 group-hover:scale-105" data-alt="Abstract neural network visualization with nodes connecting across a dark cyan grid, cinematic lighting, futuristic AI architecture, ultra-detailed representation of edge computing." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuC6LSiS88CzgM5ymlPit9PO9mzukGNAXzqCqTfP5H2qvUkr3DhX2kXgBmWPanhFwn3ocGc4xLx_-MikGeVbt_XbTjnLIcY7lky-T-OZcs9uY-YcK27XoiHNQJ7gpq0xnrITVyjmT0qMSWuEFlMNnTr1hg92PDpTlbZABqQpl2lh9L3HTKU2zsDy8J-QT81C_xqds3rdiPRlYGrcSRJge4DtfFQJcljxaVCXCDEYU9kChQ7Lf904-NGUncm_z0KLcPk')"></div>
+<div class="p-space-lg space-y-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-primary">VAULT_DATA_SET</span>
+<span class="font-label-sm text-outline">2.4 TB</span>
+</div>
+<h4 class="font-headline-sm text-on-surface">Vision Synth Dataset</h4>
+<p class="font-body-sm text-on-surface-variant">High-resolution image synthesis tensors indexed in D1 SQLite and stored in R2.</p>
+</div>
+</div>
+<!-- Vault Item 3 -->
+<div class="rounded-2xl bg-surface-container overflow-hidden group">
+<div class="h-48 w-full bg-cover bg-center transition-transform duration-500 group-hover:scale-105" data-alt="Futuristic cryptography hardware enclave glowing with indigo LED indicators, secure server room interior, high-end tech aesthetic, cyberpunk dark room." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCb5oKowaP_JegIXrNbPdKEjGrT3Ik8qRQPs48csVsyy2HLVnA_rX341beTVYIawUh98x7Mdav7_pAY2j_ra0E1ZU3qNrHndQUeE6zBuqF4-kYj69kCCzUHyLTJgLwsYhZ8JIogqOoFGvUEeObzzN_bSGFrsTzP6sh-EI3pXGifIwXka7Qo8qeeoi0PWofAAwWEAgR1Q9uaX5oPsEWs9d_1Z03_8M9oPFSzQGWAMWLL2ra40M2W8h10mGmSD5jSB_k')"></div>
+<div class="p-space-lg space-y-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-primary">VAULT_ENCLAVE_KEY</span>
+<span class="font-label-sm text-outline">512 GB</span>
+</div>
+<h4 class="font-headline-sm text-on-surface">BYOK Secure Enclave Backup</h4>
+<p class="font-body-sm text-on-surface-variant">Encrypted master keys managed under AES-256-GCM hardware protection parameters.</p>
+</div>
+</div>
+</div>
+</div>
+</div></main></div></body></html>

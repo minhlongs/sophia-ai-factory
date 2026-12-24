@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface": "#f8f9fc",
+          "inverse-primary": "#c3c0ff",
+          "error": "#ba1a1a",
+          "surface-tint": "#5148d7",
+          "on-tertiary-container": "#ffb393",
+          "on-secondary-fixed-variant": "#763300",
+          "on-secondary-fixed": "#331200",
+          "on-surface-variant": "#464554",
+          "secondary": "#9b4500",
+          "on-primary-fixed": "#100069",
+          "on-error-container": "#93000a",
+          "secondary-fixed": "#ffdbca",
+          "tertiary": "#692400",
+          "tertiary-fixed": "#ffdbcd",
+          "on-background": "#191c1e",
+          "tertiary-container": "#8f3400",
+          "primary-container": "#4338ca",
+          "on-secondary-container": "#682c00",
+          "surface-variant": "#e1e2e5",
+          "secondary-container": "#fd8a42",
+          "surface-container-low": "#f2f3f6",
+          "on-tertiary": "#ffffff",
+          "inverse-surface": "#2e3133",
+          "on-tertiary-fixed": "#360f00",
+          "secondary-fixed-dim": "#ffb68e",
+          "outline": "#777586",
+          "primary": "#2a14b4",
+          "error-container": "#ffdad6",
+          "on-surface": "#191c1e",
+          "surface-container-high": "#e7e8eb",
+          "on-primary-container": "#c1beff",
+          "on-secondary": "#ffffff",
+          "outline-variant": "#c7c4d7",
+          "primary-fixed": "#e3dfff",
+          "surface-bright": "#f8f9fc",
+          "on-tertiary-fixed-variant": "#7d2d00",
+          "on-primary-fixed-variant": "#372abf",
+          "surface-container": "#edeef1",
+          "on-primary": "#ffffff",
+          "surface-container-highest": "#e1e2e5",
+          "surface-container-lowest": "#ffffff",
+          "on-error": "#ffffff",
+          "primary-fixed-dim": "#c3c0ff",
+          "background": "#f8f9fc",
+          "tertiary-fixed-dim": "#ffb597",
+          "surface-dim": "#d9dadd",
+          "inverse-on-surface": "#f0f1f4"
+        },
+        "borderRadius": {
+          "DEFAULT": "1rem",
+          "lg": "2rem",
+          "xl": "3rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "space-md": "1rem",
+          "space-xs": "0.25rem",
+          "gutter": "1.5rem",
+          "space-sm": "0.5rem",
+          "space-xl": "2.5rem",
+          "space-lg": "1.5rem",
+          "margin": "2rem"
+        },
+        "fontFamily": {
+          "headline-lg": ["Google Sans Flex"],
+          "body-sm": ["Google Sans Flex"],
+          "label-md": ["JetBrains Mono"],
+          "label-sm": ["JetBrains Mono"],
+          "headline-md": ["Google Sans Flex"],
+          "headline-sm": ["Google Sans Flex"],
+          "body-lg": ["Google Sans Flex"],
+          "body-md": ["Google Sans Flex"],
+          "headline-xl": ["Google Sans Flex"]
+        },
+        "fontSize": {
+          "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+          "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+          "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+          "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "400"}],
+          "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "500"}],
+          "headline-sm": ["18px", {"lineHeight": "24px", "fontWeight": "500"}],
+          "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+          "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+          "headline-xl": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600"}]
+        }
+      }
+    }
+  }</script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@100..900&amp;family=JetBrains+Mono:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/></head><body class="bg-surface font-body-md text-on-surface"><header class="fixed top-0 right-0 left-64 z-40 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-lg"><span class="font-headline-md font-bold text-primary">EXECUTIVE STUDIO</span><nav class="hidden md:flex items-center gap-4"><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="content-calendar" href="#">Content Calendar</a></nav></div><div class="flex items-center gap-space-md"><div class="flex items-center bg-surface-container-high rounded-full p-1 text-label-md"><button class="px-2 py-1 rounded-full bg-primary text-on-primary">EN</button><button class="px-2 py-1 rounded-full text-on-surface-variant hover:text-on-surface">VI</button></div><a class="bg-primary text-on-primary px-space-lg py-2 rounded-full font-label-md hover:bg-surface-tint transition-all" data-path="login" href="#">Sign In</a></div></div></header><aside class="fixed top-0 left-0 bottom-0 w-64 bg-surface-container-lowest border-r border-surface-variant z-50 flex flex-col justify-between py-6 px-4"><div class="flex flex-col gap-6"><div class="flex items-center gap-3 px-2"><span class="material-symbols-outlined text-primary text-2xl">hub</span><span class="font-headline-sm font-bold text-on-surface">Studio Navigator</span></div><nav class="flex flex-col gap-1" data-active-classes="bg-primary-container text-on-primary-container font-bold rounded-lg px-3 py-2.5"><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="overview" href="#"><span class="material-symbols-outlined text-lg">dashboard</span>Overview</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="models" href="#"><span class="material-symbols-outlined text-lg">neurology</span>Models</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="compute" href="#"><span class="material-symbols-outlined text-lg">memory</span>Compute</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="content-calendar" href="#"><span class="material-symbols-outlined text-lg">calendar_month</span>Content Calendar</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="documentation" href="#"><span class="material-symbols-outlined text-lg">description</span>Documentation</a></nav></div><div class="px-2 text-body-sm text-on-surface-variant"><span>© 2024 Executive Studio</span></div><main class="w-full pl-64 pt-16 bg-surface min-h-[calc(100vh-140px)]"><div class="flex flex-col w-full">
+<!-- Main Content Container -->
+<div class="flex flex-col px-8 py-8 gap-8 max-w-[1600px] mx-auto w-full">
+<!-- Top Header & Actions Section -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-surface-container-lowest p-8 rounded-xl shadow-sm">
+<div class="flex flex-col gap-2">
+<div class="flex items-center gap-3">
+<span class="font-label-md text-primary bg-primary-fixed px-3 py-1 rounded-full uppercase tracking-wider">Multichannel Editorial</span>
+<span class="text-on-surface-variant font-label-md">/</span>
+<span class="font-label-md text-on-surface-variant">Q4 Planning</span>
+</div>
+<h1 class="font-headline-xl text-on-surface tracking-tight">
+          Content Calendar <span class="text-on-surface-variant font-normal text-headline-lg">/ Lịch Biên Tập Nội Dung</span>
+</h1>
+<p class="font-body-md text-on-surface-variant max-w-2xl">
+          Orchestrate automated publishing workflows across global channels, synchronize editorial queues, and manage multi-language localized releases with AI precision.
+        </p>
+</div>
+<div class="flex items-center gap-4 flex-wrap">
+<!-- View Toggles -->
+<div class="flex items-center bg-surface-container-high p-1 rounded-full">
+<button class="px-4 py-2 rounded-full bg-surface-container-lowest text-on-surface font-label-md shadow-sm transition-all" onclick="switchView('month')">Month</button>
+<button class="px-4 py-2 rounded-full text-on-surface-variant font-label-md hover:text-on-surface transition-all" onclick="switchView('week')">Week</button>
+<button class="px-4 py-2 rounded-full text-on-surface-variant font-label-md hover:text-on-surface transition-all" onclick="switchView('timeline')">Timeline</button>
+</div>
+<button class="flex items-center gap-2 px-6 py-3 rounded-full bg-surface-container-high text-on-surface font-label-md hover:bg-surface-dim transition-all min-h-[44px]">
+<span class="material-symbols-outlined text-lg">download</span>
+          Export ICS
+        </button>
+<button class="flex items-center gap-2 px-6 py-3 rounded-full bg-primary-container text-on-primary font-label-md hover:bg-surface-tint transition-all shadow-md min-h-[44px]" onclick="openNewModal()">
+<span class="material-symbols-outlined text-lg">add</span>
+          + New Schedule Item
+        </button>
+</div>
+</div>
+<!-- Filter Chips Row -->
+<div class="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-none">
+<button class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary text-on-primary font-label-md shadow-sm shrink-0 min-h-[44px] transition-all filter-chip active" data-filter="all">
+<span>All Statuses</span>
+<span class="bg-primary-container text-on-primary-container px-2 py-0.5 rounded-full text-xs">24</span>
+</button>
+<button class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-surface-container-highest text-on-surface-variant font-label-md hover:bg-surface-container-high shrink-0 min-h-[44px] transition-all filter-chip" data-filter="draft">
+<span class="w-2 h-2 rounded-full bg-outline"></span>
+<span>DRAFT</span>
+<span class="bg-surface-container-low text-on-surface px-2 py-0.5 rounded-full text-xs">6</span>
+</button>
+<button class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-surface-container-highest text-on-surface-variant font-label-md hover:bg-surface-container-high shrink-0 min-h-[44px] transition-all filter-chip" data-filter="scheduled">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span>SCHEDULED</span>
+<span class="bg-surface-container-low text-on-surface px-2 py-0.5 rounded-full text-xs">11</span>
+</button>
+<button class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-surface-container-highest text-on-surface-variant font-label-md hover:bg-surface-container-high shrink-0 min-h-[44px] transition-all filter-chip" data-filter="approval">
+<span class="w-2 h-2 rounded-full bg-amber-600" style="background-color: #B45309;"></span>
+<span>APPROVAL REQUIRED</span>
+<span class="bg-surface-container-low text-on-surface px-2 py-0.5 rounded-full text-xs">4</span>
+</button>
+<button class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-surface-container-highest text-on-surface-variant font-label-md hover:bg-surface-container-high shrink-0 min-h-[44px] transition-all filter-chip" data-filter="published">
+<span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+<span>PUBLISHED</span>
+<span class="bg-surface-container-low text-on-surface px-2 py-0.5 rounded-full text-xs">3</span>
+</button>
+</div>
+<!-- Main Grid and Sidebar Layout -->
+<div class="grid grid-cols-1 xl:grid-cols-4 gap-8">
+<!-- Editorial Calendar Grid (3 Columns) -->
+<div class="xl:col-span-3 flex flex-col gap-6">
+<!-- Week Navigator Bar -->
+<div class="flex items-center justify-between bg-surface-container-lowest px-6 py-4 rounded-xl shadow-sm">
+<div class="flex items-center gap-4">
+<h2 class="font-headline-md text-on-surface">October 14 – 20, 2024</h2>
+<span class="font-label-md bg-secondary-fixed text-on-secondary-fixed px-3 py-1 rounded-full">Week 42</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="p-2 rounded-full bg-surface-container-high hover:bg-surface-dim transition-all text-on-surface" onclick="navigateWeek(-1)">
+<span class="material-symbols-outlined">chevron_left</span>
+</button>
+<button class="px-4 py-2 rounded-full bg-surface-container-high hover:bg-surface-dim transition-all text-on-surface font-label-md">Today</button>
+<button class="p-2 rounded-full bg-surface-container-high hover:bg-surface-dim transition-all text-on-surface" onclick="navigateWeek(1)">
+<span class="material-symbols-outlined">chevron_right</span>
+</button>
+</div>
+</div>
+<!-- 7-Day Editorial Columns Grid -->
+<div class="grid grid-cols-1 md:grid-cols-7 gap-4">
+<!-- Mon 14 -->
+<div class="flex flex-col gap-3">
+<div class="flex flex-col bg-surface-container-low p-3 rounded-xl text-center">
+<span class="font-label-sm text-on-surface-variant">MON</span>
+<span class="font-headline-sm text-on-surface">14</span>
+</div>
+<div class="flex flex-col gap-3 min-h-[450px]">
+<!-- Content Card 1 -->
+<div class="bg-surface-container-lowest p-4 rounded-xl shadow-sm flex flex-col gap-3 hover:shadow-md transition-all border-l-4 border-secondary">
+<div class="flex items-center justify-between">
+<span class="font-label-sm bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 rounded">YouTube</span>
+<span class="font-label-sm text-secondary font-bold">09:00</span>
+</div>
+<h4 class="font-body-md font-semibold text-on-surface leading-snug">Deep Dive: Neural Engine v4.2 Architecture</h4>
+<div class="flex items-center justify-between pt-2">
+<span class="font-label-sm bg-surface-container-high text-on-surface-variant px-2 py-0.5 rounded">SCHEDULED</span>
+<div class="w-6 h-6 rounded-full bg-surface-container-high flex items-center justify-center text-xs font-bold text-primary">AI</div>
+</div>
+</div>
+<!-- Content Card 2 -->
+<div class="bg-surface-container-lowest p-4 rounded-xl shadow-sm flex flex-col gap-3 hover:shadow-md transition-all border-l-4 border-amber-600" style="border-left-color: #B45309;">
+<div class="flex items-center justify-between">
+<span class="font-label-sm bg-tertiary-fixed text-on-tertiary-fixed px-2 py-0.5 rounded">Substack</span>
+<span class="font-label-sm text-on-surface-variant">14:30</span>
+</div>
+<h4 class="font-body-md font-semibold text-on-surface leading-snug">The Autonomous Enterprise Blueprint (EN/VI)</h4>
+<div class="flex items-center justify-between pt-2">
+<span class="font-label-sm bg-amber-100 text-amber-800 px-2 py-0.5 rounded" style="background-color: #ffdbcd; color: #7d2d00;">APPROVAL</span>
+<div class="w-6 h-6 rounded-full bg-surface-container-high flex items-center justify-center text-xs font-bold text-primary">JD</div>
+</div>
+</div>
+<!-- Empty Slot Trigger -->
+<button class="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary transition-all font-label-md mt-auto" onclick="openNewModal()">
+<span class="material-symbols-outlined text-sm">add</span>
+                + Add Block
+              </button>
+</div>
+</div>
+<!-- Tue 15 -->
+<div class="flex flex-col gap-3">
+<div class="flex flex-col bg-surface-container-low p-3 rounded-xl text-center">
+<span class="font-label-sm text-on-surface-variant">TUE</span>
+<span class="font-headline-sm text-on-surface">15</span>
+</div>
+<div class="flex flex-col gap-3 min-h-[450px]">
+<div class="bg-surface-container-lowest p-4 rounded-xl shadow-sm flex flex-col gap-3 hover:shadow-md transition-all border-l-4 border-primary">
+<div class="flex items-center justify-between">
+<span class="font-label-sm bg-primary-fixed text-on-primary-fixed px-2 py-0.5 rounded">GitHub</span>
+<span class="font-label-sm text-primary font-bold">11:00</span>
+</div>
+<h4 class="font-body-md font-semibold text-on-surface leading-snug">Sophia SDK v2.1.0 Release Notes &amp; Migration</h4>
+<div class="flex items-center justify-between pt-2">
+<span class="font-label-sm bg-surface-container-high text-on-surface-variant px-2 py-0.5 rounded">SCHEDULED</span>
+<div class="w-6 h-6 rounded-full bg-surface-container-high flex items-center justify-center text-xs font-bold text-primary">GH</div>
+</div>
+</div>
+<button class="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary transition-all font-label-md mt-auto" onclick="openNewModal()">
+<span class="material-symbols-outlined text-sm">add</span>
+                + Add Block
+              </button>
+</div>
+</div>
+<!-- Wed 16 -->
+<div class="flex flex-col gap-3">
+<div class="flex flex-col bg-surface-container-low p-3 rounded-xl text-center">
+<span class="font-label-sm text-on-surface-variant">WED</span>
+<span class="font-headline-sm text-on-surface">16</span>
+</div>
+<div class="flex flex-col gap-3 min-h-[450px]">
+<div class="bg-surface-container-lowest p-4 rounded-xl shadow-sm flex flex-col gap-3 hover:shadow-md transition-all border-l-4 border-emerald-600">
+<div class="flex items-center justify-between">
+<span class="font-label-sm bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 rounded">LinkedIn</span>
+<span class="font-label-sm text-emerald-700 font-bold">PUBLISHED</span>
+</div>
+<h4 class="font-body-md font-semibold text-on-surface leading-snug">Executive Summary: Q3 AI Infrastructure ROI</h4>
+<div class="flex items-center justify-between pt-2">
+<span class="font-label-sm bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">LIVE</span>
+<div class="w-6 h-6 rounded-full bg-surface-container-high flex items-center justify-center text-xs font-bold text-primary">SL</div>
+</div>
+</div>
+<button class="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary transition-all font-label-md mt-auto" onclick="openNewModal()">
+<span class="material-symbols-outlined text-sm">add</span>
+                + Add Block
+              </button>
+</div>
+</div>
+<!-- Thu 17 -->
+<div class="flex flex-col gap-3">
+<div class="flex flex-col bg-surface-container-low p-3 rounded-xl text-center">
+<span class="font-label-sm text-on-surface-variant">THU</span>
+<span class="font-headline-sm text-on-surface">17</span>
+</div>
+<div class="flex flex-col gap-3 min-h-[450px]">
+<div class="bg-surface-container-lowest p-4 rounded-xl shadow-sm flex flex-col gap-3 hover:shadow-md transition-all border-l-4 border-outline">
+<div class="flex items-center justify-between">
+<span class="font-label-sm bg-surface-container-high text-on-surface-variant px-2 py-0.5 rounded">YouTube</span>
+<span class="font-label-sm text-on-surface-variant">Draft</span>
+</div>
+<h4 class="font-body-md font-semibold text-on-surface leading-snug">Shorts: 3 Ways to Cut LLM Token Latency</h4>
+<div class="flex items-center justify-between pt-2">
+<span class="font-label-sm bg-surface-container-high text-on-surface-variant px-2 py-0.5 rounded">DRAFT</span>
+<div class="w-6 h-6 rounded-full bg-surface-container-high flex items-center justify-center text-xs font-bold text-primary">AI</div>
+</div>
+</div>
+<button class="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary transition-all font-label-md mt-auto" onclick="openNewModal()">
+<span class="material-symbols-outlined text-sm">add</span>
+                + Add Block
+              </button>
+</div>
+</div>
+<!-- Fri 18 -->
+<div class="flex flex-col gap-3">
+<div class="flex flex-col bg-surface-container-low p-3 rounded-xl text-center">
+<span class="font-label-sm text-on-surface-variant">FRI</span>
+<span class="font-headline-sm text-on-surface">18</span>
+</div>
+<div class="flex flex-col gap-3 min-h-[450px]">
+<div class="bg-surface-container-lowest p-4 rounded-xl shadow-sm flex flex-col gap-3 hover:shadow-md transition-all border-l-4 border-secondary">
+<div class="flex items-center justify-between">
+<span class="font-label-sm bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 rounded">Substack</span>
+<span class="font-label-sm text-secondary font-bold">16:00</span>
+</div>
+<h4 class="font-body-md font-semibold text-on-surface leading-snug">Founders' Memo: Scaling to 10M Enterprise Queries</h4>
+<div class="flex items-center justify-between pt-2">
+<span class="font-label-sm bg-surface-container-high text-on-surface-variant px-2 py-0.5 rounded">SCHEDULED</span>
+<div class="w-6 h-6 rounded-full bg-surface-container-high flex items-center justify-center text-xs font-bold text-primary">JD</div>
+</div>
+</div>
+<button class="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary transition-all font-label-md mt-auto" onclick="openNewModal()">
+<span class="material-symbols-outlined text-sm">add</span>
+                + Add Block
+              </button>
+</div>
+</div>
+<!-- Sat 19 -->
+<div class="flex flex-col gap-3">
+<div class="flex flex-col bg-surface-container-low p-3 rounded-xl text-center">
+<span class="font-label-sm text-on-surface-variant">SAT</span>
+<span class="font-headline-sm text-on-surface">19</span>
+</div>
+<div class="flex flex-col gap-3 min-h-[450px]">
+<div class="bg-surface-container-lowest p-4 rounded-xl shadow-sm flex flex-col gap-3 opacity-60">
+<div class="flex items-center justify-between">
+<span class="font-label-sm bg-surface-container-high text-on-surface-variant px-2 py-0.5 rounded">GitHub</span>
+<span class="font-label-sm text-on-surface-variant">Weekend</span>
+</div>
+<h4 class="font-body-md font-semibold text-on-surface leading-snug">Automated Security Patch Deployment</h4>
+<div class="flex items-center justify-between pt-2">
+<span class="font-label-sm bg-surface-container-high text-on-surface-variant px-2 py-0.5 rounded">DRAFT</span>
+</div>
+</div>
+<button class="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary transition-all font-label-md mt-auto" onclick="openNewModal()">
+<span class="material-symbols-outlined text-sm">add</span>
+                + Add Block
+              </button>
+</div>
+</div>
+<!-- Sun 20 -->
+<div class="flex flex-col gap-3">
+<div class="flex flex-col bg-surface-container-low p-3 rounded-xl text-center">
+<span class="font-label-sm text-on-surface-variant">SUN</span>
+<span class="font-headline-sm text-on-surface">20</span>
+</div>
+<div class="flex flex-col gap-3 min-h-[450px]">
+<div class="flex items-center justify-center h-full p-4 text-center">
+<span class="font-label-sm text-on-surface-variant">No scheduled drops</span>
+</div>
+<button class="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary transition-all font-label-md mt-auto" onclick="openNewModal()">
+<span class="material-symbols-outlined text-sm">add</span>
+                + Add Block
+              </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Sidebar Panels (1 Column) -->
+<div class="xl:col-span-1 flex flex-col gap-6">
+<!-- Publishing Velocity Panel -->
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm flex flex-col gap-6">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-on-surface">Publishing Velocity</h3>
+<span class="material-symbols-outlined text-primary">speed</span>
+</div>
+<div class="flex flex-col gap-2">
+<div class="flex items-baseline justify-between">
+<span class="font-headline-xl text-on-surface">94.2%</span>
+<span class="font-label-md text-emerald-600 font-bold">+3.8% this week</span>
+</div>
+<!-- Progress Bar -->
+<div class="w-full bg-surface-container-high h-3 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 94.2%;"></div>
+</div>
+<p class="font-body-sm text-on-surface-variant mt-1">On-time release compliance across 4 active channels.</p>
+</div>
+<div class="grid grid-cols-2 gap-4 pt-2 border-t border-surface-variant/20">
+<div>
+<span class="font-label-sm text-on-surface-variant block">Avg Lead Time</span>
+<span class="font-headline-md text-on-surface">4.2 Days</span>
+</div>
+<div>
+<span class="font-label-sm text-on-surface-variant block">Queue Load</span>
+<span class="font-headline-md text-on-surface">24 Items</span>
+</div>
+</div>
+</div>
+<!-- Channels Breakdown Panel -->
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm flex flex-col gap-6">
+<h3 class="font-headline-sm text-on-surface">Channels Breakdown</h3>
+<div class="flex flex-col gap-4">
+<!-- YouTube -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center font-bold">YT</div>
+<div>
+<h5 class="font-body-md font-semibold text-on-surface">YouTube</h5>
+<span class="font-label-sm text-on-surface-variant">8 items queued</span>
+</div>
+</div>
+<span class="font-label-md bg-surface-container-high px-2.5 py-1 rounded-full">33%</span>
+</div>
+<!-- Substack -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center font-bold">ST</div>
+<div>
+<h5 class="font-body-md font-semibold text-on-surface">Substack</h5>
+<span class="font-label-sm text-on-surface-variant">6 items queued</span>
+</div>
+</div>
+<span class="font-label-md bg-surface-container-high px-2.5 py-1 rounded-full">25%</span>
+</div>
+<!-- GitHub -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-bold">GH</div>
+<div>
+<h5 class="font-body-md font-semibold text-on-surface">GitHub</h5>
+<span class="font-label-sm text-on-surface-variant">6 items queued</span>
+</div>
+</div>
+<span class="font-label-md bg-surface-container-high px-2.5 py-1 rounded-full">25%</span>
+</div>
+<!-- LinkedIn -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-high text-on-surface flex items-center justify-center font-bold">LI</div>
+<div>
+<h5 class="font-body-md font-semibold text-on-surface">LinkedIn</h5>
+<span class="font-label-sm text-on-surface-variant">4 items queued</span>
+</div>
+</div>
+<span class="font-label-md bg-surface-container-high px-2.5 py-1 rounded-full">17%</span>
+</div>
+</div>
+</div>
+<!-- Sync Windows Panel -->
+<div class="bg-surface-container-lowest p-6 rounded-xl shadow-sm flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-on-surface">Sync Windows</h3>
+<span class="material-symbols-outlined text-primary">sync</span>
+</div>
+<div class="flex flex-col gap-3">
+<div class="flex items-center justify-between p-3 rounded-lg bg-surface-container-low">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+<span class="font-body-sm font-medium text-on-surface">Global UTC Sync</span>
+</div>
+<span class="font-label-sm text-on-surface-variant">Active</span>
+</div>
+<div class="flex items-center justify-between p-3 rounded-lg bg-surface-container-low">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="font-body-sm font-medium text-on-surface">Asia/Ho_Chi_Minh</span>
+</div>
+<span class="font-label-sm text-secondary font-bold">UTC+7</span>
+</div>
+</div>
+<button class="w-full py-3 rounded-full bg-surface-container-high text-on-surface font-label-md hover:bg-surface-dim transition-all mt-2">
+            Configure Windows
+          </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Modal Template for New Schedule Item -->
+<div class="fixed inset-0 bg-inverse-surface/40 backdrop-blur-sm z-50 flex items-center justify-center hidden" id="newScheduleModal">
+<div class="bg-surface-container-lowest p-8 rounded-xl shadow-xl max-w-lg w-full flex flex-col gap-6 animate-in fade-in zoom-in duration-200">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-md text-on-surface">New Schedule Item / Thêm Lịch Mới</h3>
+<button class="p-2 rounded-full hover:bg-surface-container-high text-on-surface-variant" onclick="closeNewModal()">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<div class="flex flex-col gap-4">
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-on-surface-variant">Content Title</label>
+<input class="px-4 py-3 rounded-xl bg-surface-container-low border-0 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-body-md" placeholder="e.g., Enterprise RAG Scaling Guide" type="text"/>
+</div>
+<div class="grid grid-cols-2 gap-4">
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-on-surface-variant">Channel</label>
+<select class="px-4 py-3 rounded-xl bg-surface-container-low border-0 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-body-md">
+<option>YouTube</option>
+<option>Substack</option>
+<option>GitHub</option>
+<option>LinkedIn</option>
+</select>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-on-surface-variant">Scheduled Date</label>
+<input class="px-4 py-3 rounded-xl bg-surface-container-low border-0 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-body-md" type="date" value="2024-10-14"/>
+</div>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-on-surface-variant">Localization Mode</label>
+<div class="flex gap-4">
+<label class="flex items-center gap-2 font-body-md text-on-surface cursor-pointer">
+<input checked="" class="text-primary focus:ring-primary" name="lang" type="radio"/> English + Vietnamese
+            </label>
+<label class="flex items-center gap-2 font-body-md text-on-surface cursor-pointer">
+<input class="text-primary focus:ring-primary" name="lang" type="radio"/> English Only
+            </label>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-end gap-3 pt-4">
+<button class="px-6 py-3 rounded-full bg-surface-container-high text-on-surface font-label-md hover:bg-surface-dim transition-all" onclick="closeNewModal()">Cancel</button>
+<button class="px-6 py-3 rounded-full bg-primary text-on-primary font-label-md hover:bg-surface-tint transition-all shadow-md" onclick="closeNewModal()">Schedule Item</button>
+</div>
+</div>
+</div>
+<script>
+    function openNewModal() {
+      document.getElementById('newScheduleModal').classList.remove('hidden');
+    }
+    function closeNewModal() {
+      document.getElementById('newScheduleModal').classList.add('hidden');
+    }
+    function switchView(view) {
+      // Interactive view switch stub
+      console.log('Switched to view:', view);
+    }
+    function navigateWeek(direction) {
+      console.log('Navigating week:', direction);
+    }
+
+    // Filter chip click behavior
+    document.querySelectorAll('.filter-chip').forEach(chip => {
+      chip.addEventListener('click', function() {
+        document.querySelectorAll('.filter-chip').forEach(c => {
+          c.classList.remove('bg-primary', 'text-on-primary', 'shadow-sm');
+          c.classList.add('bg-surface-container-highest', 'text-on-surface-variant');
+        });
+        this.classList.remove('bg-surface-container-highest', 'text-on-surface-variant');
+        this.classList.add('bg-primary', 'text-on-primary', 'shadow-sm');
+      });
+    });
+  </script>
+</div></main></aside></body></html>

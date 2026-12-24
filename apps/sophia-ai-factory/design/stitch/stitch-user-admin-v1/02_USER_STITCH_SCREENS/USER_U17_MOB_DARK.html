@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;background-color:#121319;color:#e3e1eb;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "surface-dim": "#121319", "surface-bright": "#383940", "secondary-container": "#3626ce", "outline-variant": "#464554", "on-primary": "#1000a9", "on-error": "#690005", "surface-container-low": "#1a1b22", "on-secondary-container": "#b3b1ff", "on-primary-fixed": "#07006c", "surface-container-lowest": "#0d0e14", "tertiary-fixed-dim": "#7bd0ff", "on-secondary-fixed-variant": "#3323cc", "on-tertiary-fixed-variant": "#004c69", "surface": "#121319", "on-secondary-fixed": "#0f0069", "secondary": "#c3c0ff", "on-tertiary-container": "#002d40", "primary-container": "#8083ff", "background": "#121319", "primary": "#c0c1ff", "inverse-primary": "#494bd6", "on-primary-container": "#0d0096", "error": "#ffb4ab", "secondary-fixed": "#e2dfff", "error-container": "#93000a", "surface-container-highest": "#34343b", "inverse-surface": "#e3e1eb", "tertiary-fixed": "#c4e7ff", "surface-container": "#1e1f26", "on-tertiary": "#00354a", "primary-fixed": "#e1e0ff", "on-surface-variant": "#c7c4d7", "surface-tint": "#c0c1ff", "on-error-container": "#ffdad6", "surface-container-high": "#292930", "surface-variant": "#34343b", "on-tertiary-fixed": "#001e2c", "tertiary-container": "#009bd1", "primary-fixed-dim": "#c0c1ff", "tertiary": "#7bd0ff", "inverse-on-surface": "#2f3037", "on-secondary": "#1d00a5", "on-background": "#e3e1eb", "secondary-fixed-dim": "#c3c0ff", "outline": "#908fa0", "on-surface": "#e3e1eb", "on-primary-fixed-variant": "#2f2ebe" }, borderRadius: { DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px" }, spacing: { "space-xl": "2.5rem", "space-xs": "0.25rem", "gutter": "1.5rem", "space-lg": "1.5rem", "space-sm": "0.5rem", "margin": "2rem", "space-md": "1rem", "margin-mobile": "1rem" }, fontFamily: { "headline-lg": ["Plus Jakarta Sans"], "headline-lg-mobile": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "headline-md": ["Plus Jakarta Sans"], "label-md": ["JetBrains Mono"], "body-lg": ["Plus Jakarta Sans"], "body-md": ["Plus Jakarta Sans"], "body-sm": ["Plus Jakarta Sans"], "label-sm": ["JetBrains Mono"] }, fontSize: { "headline-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700" }], "headline-lg-mobile": ["24px", { lineHeight: "32px", letterSpacing: "-0.01em", fontWeight: "700" }], "headline-sm": ["18px", { lineHeight: "24px", fontWeight: "600" }], "headline-md": ["24px", { lineHeight: "32px", fontWeight: "600" }], "label-md": ["13px", { lineHeight: "18px", letterSpacing: "0.02em", fontWeight: "500" }], "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }], "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }], "body-sm": ["12px", { lineHeight: "16px", fontWeight: "400" }], "label-sm": ["11px", { lineHeight: "16px", letterSpacing: "0.04em", fontWeight: "500" }] } } };</script><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body flex flex-col min-h-screen text-on-surface"><header class="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-sm"><span class="font-headline-sm font-bold text-primary tracking-tight">SOPHIA</span><div class="flex items-center gap-1 bg-surface-container px-2 py-1 rounded-full text-label-sm text-tertiary"><span class="material-symbols-outlined text-[14px]">bolt</span><span>9,420 CR</span></div></div><div class="flex items-center gap-space-md"><button class="flex items-center gap-1 text-on-surface-variant bg-surface-container px-2.5 py-1 rounded-lg text-label-md"><span class="material-symbols-outlined text-[16px]">language</span><span>EN</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full px-gutter pt-16 pb-24 bg-surface flex-1"><div class="flex flex-col w-full gap-space-md">
+<!-- Top Bar: Project title & Render Action -->
+<div class="flex items-center justify-between bg-surface-container-low p-3 rounded-xl">
+<div class="flex flex-col min-w-0">
+<span class="text-label-sm text-tertiary">PROJECT // V-904</span>
+<h1 class="font-headline-sm-mobile text-on-surface truncate">Neural Architecture Teardown</h1>
+</div>
+<div class="flex items-center gap-2 flex-shrink-0">
+<div class="hidden sm:flex flex-col items-end">
+<span class="text-label-sm text-on-surface-variant">READY</span>
+<span class="text-label-sm text-primary">420 CR</span>
+</div>
+<button class="bg-[#6366f1] hover:bg-[#4f46e5] text-white px-3 py-2 rounded-lg font-headline-sm-mobile text-body-sm flex items-center gap-1 transition-all active:scale-95 shadow-[0_0_15px_rgba(99,102,241,0.3)]" onclick="triggerRender(this)">
+<span class="material-symbols-outlined text-[18px]">bolt</span>
+<span>Render MP4</span>
+</button>
+</div>
+</div>
+<!-- Center: 9:16 Vertical Video Preview Player -->
+<div class="relative w-full aspect-[9/16] max-h-[480px] bg-surface-container-lowest rounded-2xl overflow-hidden flex flex-col justify-end p-gutter shadow-2xl group">
+<!-- Video background simulation -->
+<div class="absolute inset-0 bg-cover bg-center opacity-75 transition-transform duration-700 group-hover:scale-105" data-alt="A cinematic dark room AI neural network visualization with pulsing electric indigo nodes, deep navy shadows, and futuristic holographic data streams rendered in 8k resolution." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDfLze8THOXHmDrmap3Ebu5-KAwANElbiL2aVAO0WX7vecslJDb5gOVSsua6oIWWYKYdlFEdFolmeON2jU6ZY9zxvO_EIBLnsTKp4Go2jEZ7gSLJBWoFngNSkPh7Sj9AjEGWGu2mwY4RyatpiwjI6fEwG5bkAqkOsdTlu1uaubc0JOEZZ92sK67u2xtS6CT0b9yto2JS-p3sotbLPF9iGdGAX7QrKac9vK_EUL2SfHAOP47B99rVTmf52A1hrd3Y-c')"></div>
+<!-- Gradient overlay for subtitle contrast -->
+<div class="absolute inset-0 bg-gradient-to-t from-surface-dim via-transparent to-surface-dim/40 pointer-events-none"></div>
+<!-- Top player HUD -->
+<div class="absolute top-3 left-3 right-3 flex justify-between items-center z-10 pointer-events-none">
+<div class="flex items-center gap-1.5 bg-surface/80 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/5">
+<span class="w-2 h-2 rounded-full bg-error animate-pulse"></span>
+<span class="text-label-sm text-on-surface">REC 4K 60FPS</span>
+</div>
+<div class="bg-surface/80 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/5 text-label-sm text-secondary font-mono">
+        00:14 / 00:45
+      </div>
+</div>
+<!-- Play/Pause Overlay Button (Interactive) -->
+<button class="absolute inset-0 m-auto w-14 h-14 rounded-full bg-primary/20 backdrop-blur-md border border-primary/40 flex items-center justify-center text-primary transition-transform active:scale-90 z-10" onclick="togglePlay(this)">
+<span class="material-symbols-outlined text-[32px]" id="play-icon">play_arrow</span>
+</button>
+<!-- Subtitle Overlay -->
+<div class="relative z-10 mb-8 text-center px-4">
+<span class="inline-block bg-surface-dim/90 backdrop-blur-md text-on-surface px-3 py-1.5 rounded-lg text-body-md font-semibold tracking-wide shadow-lg border border-white/10">
+        Most neural networks fail <span class="text-primary">not because...</span>
+</span>
+</div>
+<!-- Real-time Audio Waveform & Scrubber inside player bottom -->
+<div class="relative z-10 bg-surface/60 backdrop-blur-xl p-2.5 rounded-xl border border-white/5 flex flex-col gap-2">
+<div class="flex items-center justify-between text-label-sm text-on-surface-variant">
+<span>Audio Track 1 (Sophia Voice)</span>
+<span class="font-mono text-tertiary">-12.4 dB</span>
+</div>
+<!-- Waveform graphic bars -->
+<div class="flex items-center justify-between h-6 gap-0.5 px-1">
+<div class="w-1 bg-primary/40 h-3 rounded-full"></div>
+<div class="w-1 bg-primary/80 h-5 rounded-full"></div>
+<div class="w-1 bg-primary h-6 rounded-full"></div>
+<div class="w-1 bg-primary/60 h-2 rounded-full"></div>
+<div class="w-1 bg-primary h-4 rounded-full"></div>
+<div class="w-1 bg-primary/90 h-6 rounded-full"></div>
+<div class="w-1 bg-primary/40 h-3 rounded-full"></div>
+<div class="w-1 bg-primary h-5 rounded-full"></div>
+<div class="w-1 bg-secondary h-6 rounded-full"></div>
+<div class="w-1 bg-secondary h-4 rounded-full"></div>
+<div class="w-1 bg-primary/70 h-3 rounded-full"></div>
+<div class="w-1 bg-primary/40 h-2 rounded-full"></div>
+<div class="w-1 bg-primary/90 h-5 rounded-full"></div>
+<div class="w-1 bg-primary h-6 rounded-full"></div>
+<div class="w-1 bg-primary/50 h-3 rounded-full"></div>
+</div>
+</div>
+</div>
+<!-- Compact Timeline Scrubber with Scene Thumbnails & Duration Markers -->
+<div class="bg-surface-container p-3 rounded-xl flex flex-col gap-2">
+<div class="flex items-center justify-between text-label-sm">
+<span class="text-on-surface-variant">TIMELINE SCRUBBER</span>
+<span class="text-secondary font-mono">SCENE 2 / 5</span>
+</div>
+<!-- Timeline Track -->
+<div class="relative h-12 bg-surface-container-low rounded-lg overflow-hidden flex items-center px-1 gap-1 border border-white/5">
+<!-- Playhead Line -->
+<div class="absolute left-[35%] top-0 bottom-0 w-0.5 bg-primary z-20 shadow-[0_0_8px_#6366f1]">
+<div class="absolute -top-1 -left-1.5 w-3.5 h-3.5 bg-primary rounded-full"></div>
+</div>
+<!-- Scene Thumbnail 1 -->
+<div class="h-10 w-1/4 bg-cover bg-center rounded opacity-60 relative flex items-end p-1" data-alt="Thumbnail preview of scene 1 showing architectural blueprints transitioning into a glowing 3D neural net." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCXf0AkCDE8RTvBwH-4TlvmOCxf0m0rsH7HFI2XLmM4F3J76P9P2PTkuFqpF-ZV_gKeZZDb7zWC4-XP0N3Lp8ReStqhQyglkliZ2jtAQbJW5ARDpDarWyJrjPio9MiN2opNegMMDYuAhhohCR0gGUjfl9LRfTPltJNaVeK0cS879QFRfnEuEG0mmf0JfSkr7IxTRj1TDYs_ZzWAWiQ17KBF68aaU5j0P81BpicTZF4xJBjT3lebwo0TBfIQlYN3fR0')">
+<span class="text-[9px] font-mono bg-black/60 px-1 rounded text-white">0:00</span>
+</div>
+<!-- Scene Thumbnail 2 (Active) -->
+<div class="h-10 w-1/2 bg-cover bg-center rounded border-2 border-primary relative flex items-end p-1 shadow-inner" data-alt="Thumbnail preview of scene 2 showcasing glowing code snippets streaming across a dark cinematic interface." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAGUM95zGI0Z-u5yVSgVw0OJXCFmWXG1r1_mvg0qtYfajxK113zB9XTD33ykgZYvVoxMHftMkdcn7GTHFk8kSaRjl51c_sI6ZjZ2OvAVXca5E70BViy1wzO5CACYgEYdjKLjvUDFjvC-KLujVrTbcjf--nFNal31xzMbpirY8kABbYMl6u7D9pfnPr2MJfHnWLrff0wl32Aa5TBV4kzP3xhfuJKImAJqpG_ERaCCTdUdi6SOR6QPI0vAAYiVjcA4EQ')">
+<span class="text-[9px] font-mono bg-primary text-on-primary font-bold px-1 rounded">0:05</span>
+</div>
+<!-- Scene Thumbnail 3 -->
+<div class="h-10 w-1/4 bg-cover bg-center rounded opacity-60 relative flex items-end p-1" data-alt="Thumbnail preview of scene 3 depicting abstract vector nodes connecting in deep space." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBxdqoQOT98Y-O9aANnICc2JhYKQszdVKs64JOkCoI38MDpAcrY0vehH3RSJ0n3f0gBV16XtedPK_F6GdPPHuADR0n2H2t_gpaqCi_G9EKCefBaqLe4t1401Z4dg5Tpy88gGc-Iw3M5aHBXZEH9cw5_N5yI1okmrzz2xxq5lrblbClXrubNWf3DdN1hoiNMuN0N-OUlSULQvoiA0s2tgAPcMgk1p-lUDAUxtFuyMZkmOxAOyKDIPATRMAs5g4JVheM')">
+<span class="text-[9px] font-mono bg-black/60 px-1 rounded text-white">0:15</span>
+</div>
+</div>
+</div>
+<!-- Bottom Tool Drawer Tabs -->
+<div class="bg-surface-container-low p-2 rounded-xl flex flex-col gap-3">
+<!-- Tabs Header -->
+<div class="flex items-center justify-around border-b border-white/5 pb-2">
+<button class="tab-btn flex flex-col items-center gap-1 text-primary relative pb-1 font-semibold text-body-sm transition-colors" onclick="switchTab(this, 'avatar')">
+<span class="material-symbols-outlined text-[20px]">smart_toy</span>
+<span class="text-label-sm">Avatar</span>
+<div class="absolute -bottom-2 inset-x-0 h-0.5 bg-primary rounded-full"></div>
+</button>
+<button class="tab-btn flex flex-col items-center gap-1 text-on-surface-variant hover:text-on-surface relative pb-1 text-body-sm transition-colors" onclick="switchTab(this, 'voice')">
+<span class="material-symbols-outlined text-[20px]">mic</span>
+<span class="text-label-sm">Voice</span>
+</button>
+<button class="tab-btn flex flex-col items-center gap-1 text-on-surface-variant hover:text-on-surface relative pb-1 text-body-sm transition-colors" onclick="switchTab(this, 'captions')">
+<span class="material-symbols-outlined text-[20px]">closed_caption</span>
+<span class="text-label-sm">Captions</span>
+</button>
+<button class="tab-btn flex flex-col items-center gap-1 text-on-surface-variant hover:text-on-surface relative pb-1 text-body-sm transition-colors" onclick="switchTab(this, 'broll')">
+<span class="material-symbols-outlined text-[20px]">movie</span>
+<span class="text-label-sm">B-Roll</span>
+</button>
+</div>
+<!-- Active Tab Content (Avatar Panel) -->
+<div class="flex flex-col gap-2 py-1" id="tab-content">
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface-variant">Active Persona</span>
+<span class="text-tertiary font-mono">Sophia v4.2 (Cinematic)</span>
+</div>
+<div class="grid grid-cols-3 gap-2">
+<div class="bg-surface-container p-2 rounded-lg border border-primary/40 flex flex-col items-center gap-1 cursor-pointer">
+<div class="w-full h-12 bg-cover bg-center rounded" data-alt="Portrait of Sophia AI avatar in studio lighting with sharp focus." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCslzOCuuJNI8hOIyjkdhuV-N0gJaFjVj9gpoipgcGB-2jWKoWy32U34gYg9h79ITKeqbUGI-_YZqB02Z7dH6L25KtwTDB1eHck6KLi_ybFRzOKbPATSwNlqy0fj-nA2e8r6GxFK3CUWB4rVda6pjWm8j750h2IgzHKoMVX9fyrD0oFyvHgK86N80nLCOD57XB8gduluq-AymVJE9Qigap0OTCwjhzqq5DYhTP3vIL4Nlq1ljET2y6XOU5-gipeyc8')"></div>
+<span class="text-label-sm text-on-surface font-semibold">Sophia Pro</span>
+</div>
+<div class="bg-surface-container p-2 rounded-lg opacity-60 flex flex-col items-center gap-1 cursor-pointer">
+<div class="w-full h-12 bg-cover bg-center rounded" data-alt="Portrait of alternative AI avatar with minimal cyberpunk aesthetic." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCRtnLhpzY04wt_zz946mOdkZUCrBvcee261D_KT8ALJL273vabFCvTqdAOP15D4qjMqYGnwBZl4FSmG9P04nnDpl5I88encyL0T7th1uTzEBmhzn5v5RHlx1QUP4oitZ9i0eOLqj9EjkyCo2quzmL9_hkBnRLPgILdX54-J53LI4BOwKrGtJmZInFXAgG47iLH37WqcOCSPj0e7V5i3ksk7UMiy9QeLAuZV9ydeuPDUbpCvdNR8U2HNLfQJk-1jU4')"></div>
+<span class="text-label-sm text-on-surface">Nexus V2</span>
+</div>
+<div class="bg-surface-container p-2 rounded-lg opacity-60 flex flex-col items-center gap-1 cursor-pointer">
+<div class="w-full h-12 bg-cover bg-center rounded" data-alt="Portrait of minimalist sleek silhouette avatar." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAZkqprlZikH289JzeiYsmS9szlIgLDmG_Sri9uJIfwhQmh_DPsMeK4TZovRiv1KjP_jpIZiTX8tprtqXEIa3N4LnsMsBJjdBI5kJNoeLGCoS2ttFAv3dCCw5K8Di_S9H3flHcBz3_TVw8JK-YsDaXJi9MS9sK-aGdUrpSPuZyiSoVRYcIIIrglLIr1XjCjDDxXwZPOBS66HDZJ7SJW1aD0oCoXncgmapEDL_TtDnM3-4SipSLuuFfhDZXcFsHNelc')"></div>
+<span class="text-label-sm text-on-surface">Aether</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+  function togglePlay(btn) {
+    const icon = document.getElementById('play-icon');
+    if (icon.innerText === 'play_arrow') {
+      icon.innerText = 'pause';
+      btn.classList.add('scale-95');
+    } else {
+      icon.innerText = 'play_arrow';
+      btn.classList.remove('scale-95');
+    }
+  }
+
+  function triggerRender(btn) {
+    const originalText = btn.innerHTML;
+    btn.innerHTML = `<span class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span><span>Rendering...</span>`;
+    btn.disabled = true;
+    setTimeout(() => {
+      btn.innerHTML = `<span class="material-symbols-outlined text-[18px]">check</span><span>Render Complete!</span>`;
+      btn.classList.remove('bg-[#6366f1]', 'hover:bg-[#4f46e5]');
+      btn.classList.add('bg-emerald-600', 'text-white');
+    }, 2500);
+  }
+
+  function switchTab(el, tabName) {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.remove('text-primary');
+      btn.classList.add('text-on-surface-variant');
+      const indicator = btn.querySelector('.absolute');
+      if (indicator) indicator.remove();
+    });
+
+    el.classList.remove('text-on-surface-variant');
+    el.classList.add('text-primary');
+    const indicator = document.createElement('div');
+    indicator.className = 'absolute -bottom-2 inset-x-0 h-0.5 bg-primary rounded-full';
+    el.appendChild(indicator);
+
+    const contentArea = document.getElementById('tab-content');
+    if (tabName === 'avatar') {
+      contentArea.innerHTML = `
+        <div class="flex items-center justify-between text-body-sm">
+          <span class="text-on-surface-variant">Active Persona</span>
+          <span class="text-tertiary font-mono">Sophia v4.2 (Cinematic)</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-surface-container p-2 rounded-lg border border-primary/40 flex flex-col items-center gap-1 cursor-pointer">
+            <div style="background-image: url('placeholder')" data-alt="Portrait of Sophia AI avatar in studio lighting with sharp focus." class="w-full h-12 bg-cover bg-center rounded"></div>
+            <span class="text-label-sm text-on-surface font-semibold">Sophia Pro</span>
+          </div>
+          <div class="bg-surface-container p-2 rounded-lg opacity-60 flex flex-col items-center gap-1 cursor-pointer">
+            <div style="background-image: url('placeholder')" data-alt="Portrait of alternative AI avatar with minimal cyberpunk aesthetic." class="w-full h-12 bg-cover bg-center rounded"></div>
+            <span class="text-label-sm text-on-surface">Nexus V2</span>
+          </div>
+          <div class="bg-surface-container p-2 rounded-lg opacity-60 flex flex-col items-center gap-1 cursor-pointer">
+            <div style="background-image: url('placeholder')" data-alt="Portrait of minimalist sleek silhouette avatar." class="w-full h-12 bg-cover bg-center rounded"></div>
+            <span class="text-label-sm text-on-surface">Aether</span>
+          </div>
+        </div>`;
+    } else if (tabName === 'voice') {
+      contentArea.innerHTML = `
+        <div class="flex items-center justify-between text-body-sm">
+          <span class="text-on-surface-variant">Neural Voice Model</span>
+          <span class="text-secondary font-mono">Neural-HD 99.4%</span>
+        </div>
+        <div class="bg-surface-container p-2.5 rounded-lg flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary">graphic_eq</span>
+            <div class="flex flex-col">
+              <span class="text-body-sm text-on-surface font-semibold">En-US Professional (Sophia)</span>
+              <span class="text-label-sm text-on-surface-variant">Stable pitch, warm tone</span>
+            </div>
+          </div>
+          <span class="text-label-sm bg-primary/20 text-primary px-2 py-1 rounded">Active</span>
+        </div>`;
+    } else if (tabName === 'captions') {
+      contentArea.innerHTML = `
+        <div class="flex items-center justify-between text-body-sm">
+          <span class="text-on-surface-variant">Subtitle Styling</span>
+          <span class="text-tertiary font-mono">Kinetic Highlight</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-surface-container p-2.5 rounded-lg border border-primary/40 flex items-center justify-between">
+            <span class="text-body-sm text-on-surface font-bold">TikTok Bold</span>
+            <span class="material-symbols-outlined text-primary text-[18px]">check_circle</span>
+          </div>
+          <div class="bg-surface-container p-2.5 rounded-lg opacity-60 flex items-center justify-between">
+            <span class="text-body-sm text-on-surface">Minimal Clean</span>
+          </div>
+        </div>`;
+    } else if (tabName === 'broll') {
+      contentArea.innerHTML = `
+        <div class="flex items-center justify-between text-body-sm">
+          <span class="text-on-surface-variant">Contextual B-Roll</span>
+          <span class="text-tertiary font-mono">Auto-Sync 3 Clips</span>
+        </div>
+        <div class="flex gap-2 overflow-x-auto pb-1">
+          <div style="background-image: url('placeholder')" data-alt="Neural network node animation clip preview." class="w-20 h-14 bg-cover bg-center rounded-lg flex-shrink-0 border border-primary/40 relative flex items-end p-1">
+            <span class="text-[9px] font-mono bg-black/60 px-1 rounded text-white">Clip 1</span>
+          </div>
+          <div style="background-image: url('placeholder')" data-alt="Quantum computing server rack background clip preview." class="w-20 h-14 bg-cover bg-center rounded-lg flex-shrink-0 opacity-60 relative flex items-end p-1">
+            <span class="text-[9px] font-mono bg-black/60 px-1 rounded text-white">Clip 2</span>
+          </div>
+          <div style="background-image: url('placeholder')" data-alt="Futuristic cybernetic interface data streams clip preview." class="w-20 h-14 bg-cover bg-center rounded-lg flex-shrink-0 opacity-60 relative flex items-end p-1">
+            <span class="text-[9px] font-mono bg-black/60 px-1 rounded text-white">Clip 3</span>
+          </div>
+        </div>`;
+    }
+  }
+</script></main><nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-1px_8px_rgba(0,0,0,0.04)]" data-active-classes="bg-primary-container/20 text-primary font-bold"><div class="flex justify-around items-center h-20 px-gutter"><a class="flex flex-col items-center justify-center gap-1 w-14 h-14 rounded-xl text-on-surface-variant hover:text-on-surface transition-all" data-path="home" href="#"><span class="material-symbols-outlined text-[22px]">home</span><span class="text-label-sm">Home</span></a><a class="flex flex-col items-center justify-center gap-1 w-14 h-14 rounded-xl text-on-surface-variant hover:text-on-surface transition-all" data-path="studio" href="#"><span class="material-symbols-outlined text-[22px]">neurology</span><span class="text-label-sm">Studio</span></a><a class="flex flex-col items-center justify-center gap-1 w-14 h-14 rounded-xl text-on-surface-variant hover:text-on-surface transition-all" data-path="video-studio" href="#"><span class="material-symbols-outlined text-[22px]">videocam</span><span class="text-label-sm">Video</span></a><a class="flex flex-col items-center justify-center gap-1 w-14 h-14 rounded-xl text-on-surface-variant hover:text-on-surface transition-all" data-path="templates" href="#"><span class="material-symbols-outlined text-[22px]">grid_view</span><span class="text-label-sm">Templates</span></a><a class="flex flex-col items-center justify-center gap-1 w-14 h-14 rounded-xl text-on-surface-variant hover:text-on-surface transition-all" data-path="profile" href="#"><span class="material-symbols-outlined text-[22px]">account_circle</span><span class="text-label-sm">Profile</span></a></div></nav></body></html>

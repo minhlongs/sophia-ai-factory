@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface": "#f8f9fc",
+          "inverse-primary": "#c3c0ff",
+          "error": "#ba1a1a",
+          "surface-tint": "#5148d7",
+          "on-tertiary-container": "#ffb393",
+          "on-secondary-fixed-variant": "#763300",
+          "on-secondary-fixed": "#331200",
+          "on-surface-variant": "#464554",
+          "secondary": "#9b4500",
+          "on-primary-fixed": "#100069",
+          "on-error-container": "#93000a",
+          "secondary-fixed": "#ffdbca",
+          "tertiary": "#692400",
+          "tertiary-fixed": "#ffdbcd",
+          "on-background": "#191c1e",
+          "tertiary-container": "#8f3400",
+          "primary-container": "#4338ca",
+          "on-secondary-container": "#682c00",
+          "surface-variant": "#e1e2e5",
+          "secondary-container": "#fd8a42",
+          "surface-container-low": "#f2f3f6",
+          "on-tertiary": "#ffffff",
+          "inverse-surface": "#2e3133",
+          "on-tertiary-fixed": "#360f00",
+          "secondary-fixed-dim": "#ffb68e",
+          "outline": "#777586",
+          "primary": "#2a14b4",
+          "error-container": "#ffdad6",
+          "on-surface": "#191c1e",
+          "surface-container-high": "#e7e8eb",
+          "on-primary-container": "#c1beff",
+          "on-secondary": "#ffffff",
+          "outline-variant": "#c7c4d7",
+          "primary-fixed": "#e3dfff",
+          "surface-bright": "#f8f9fc",
+          "on-tertiary-fixed-variant": "#7d2d00",
+          "on-primary-fixed-variant": "#372abf",
+          "surface-container": "#edeef1",
+          "on-primary": "#ffffff",
+          "surface-container-highest": "#e1e2e5",
+          "surface-container-lowest": "#ffffff",
+          "on-error": "#ffffff",
+          "primary-fixed-dim": "#c3c0ff",
+          "background": "#f8f9fc",
+          "tertiary-fixed-dim": "#ffb597",
+          "surface-dim": "#d9dadd",
+          "inverse-on-surface": "#f0f1f4"
+        },
+        "borderRadius": {
+          "DEFAULT": "1rem",
+          "lg": "2rem",
+          "xl": "3rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "space-md": "1rem",
+          "space-xs": "0.25rem",
+          "gutter": "1.5rem",
+          "space-sm": "0.5rem",
+          "space-xl": "2.5rem",
+          "space-lg": "1.5rem",
+          "margin": "2rem"
+        },
+        "fontFamily": {
+          "headline-lg": ["Google Sans Flex"],
+          "body-sm": ["Google Sans Flex"],
+          "label-md": ["JetBrains Mono"],
+          "label-sm": ["JetBrains Mono"],
+          "headline-md": ["Google Sans Flex"],
+          "headline-sm": ["Google Sans Flex"],
+          "body-lg": ["Google Sans Flex"],
+          "body-md": ["Google Sans Flex"],
+          "headline-xl": ["Google Sans Flex"]
+        },
+        "fontSize": {
+          "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+          "body-sm": ["13px", {"lineHeight": "18px", "fontWeight": "400"}],
+          "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500"}],
+          "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "400"}],
+          "headline-md": ["22px", {"lineHeight": "28px", "fontWeight": "500"}],
+          "headline-sm": ["18px", {"lineHeight": "24px", "fontWeight": "500"}],
+          "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+          "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+          "headline-xl": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600"}]
+        }
+      }
+    }
+  }</script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@100..900&amp;family=JetBrains+Mono:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/></head><body class="bg-surface font-body-md text-on-surface"><header class="fixed top-0 right-0 left-64 z-40 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-lg"><span class="font-headline-md font-bold text-primary">EXECUTIVE STUDIO</span><nav class="hidden md:flex items-center gap-4"><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="content-calendar" href="#">Content Calendar</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="publishing-queue" href="#">Publishing Queue</a><a class="text-sm text-on-surface-variant hover:text-on-surface transition-colors" data-path="affiliate-discovery" href="#">Affiliate Discovery</a></nav></div><div class="flex items-center gap-space-md"><div class="flex items-center bg-surface-container-high rounded-full p-1 text-label-md"><button class="px-2 py-1 rounded-full bg-primary text-on-primary">EN</button><button class="px-2 py-1 rounded-full text-on-surface-variant hover:text-on-surface">VI</button></div><a class="bg-primary text-on-primary px-space-lg py-2 rounded-full font-label-md hover:bg-surface-tint transition-all" data-path="login" href="#">Sign In</a></div></div></header><aside class="fixed top-0 left-0 bottom-0 w-64 bg-surface-container-lowest border-r border-surface-variant z-50 flex flex-col justify-between py-6 px-4"><div class="flex flex-col gap-6"><div class="flex items-center gap-3 px-2"><span class="material-symbols-outlined text-primary text-2xl">hub</span><span class="font-headline-sm font-bold text-on-surface">Studio Navigator</span></div><nav class="flex flex-col gap-1" data-active-classes="bg-primary-container text-on-primary-container font-bold rounded-lg px-3 py-2.5"><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="overview" href="#"><span class="material-symbols-outlined text-lg">dashboard</span>Overview</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="models" href="#"><span class="material-symbols-outlined text-lg">neurology</span>Models</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="compute" href="#"><span class="material-symbols-outlined text-lg">memory</span>Compute</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="content-calendar" href="#"><span class="material-symbols-outlined text-lg">calendar_month</span>Content Calendar</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="publishing-queue" href="#"><span class="material-symbols-outlined text-lg">queue</span>Publishing Queue</a><a aria-current="page" class="transition-colors flex items-center gap-3 bg-primary-container text-on-primary-container font-bold rounded-lg px-3 py-2.5" data-path="affiliate-discovery" href="#"><span class="material-symbols-outlined text-lg">partner_exchange</span>Affiliate Discovery</a><a class="text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors px-3 py-2.5 rounded-lg flex items-center gap-3" data-path="documentation" href="#"><span class="material-symbols-outlined text-lg">description</span>Documentation</a></nav></div><div class="px-2 text-body-sm text-on-surface-variant"><span>© 2024 Executive Studio</span></div></aside><main class="w-full pl-64 pt-16 bg-surface min-h-[calc(100vh-140px)]"><div class="flex flex-col w-full pb-16">
+<!-- Breadcrumb & Top Bar Section -->
+<div class="px-gutter pt-gutter pb-space-md flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-2 text-label-md text-on-surface-variant font-label-md tracking-wider">
+<span>MULTICHANNEL EDITORIAL</span>
+<span class="text-outline-variant">/</span>
+<span class="text-primary">Affiliate Discovery &amp; Program Directory</span>
+</div>
+<h1 class="font-headline-xl text-on-surface">Affiliate Discovery &amp; Program Directory</h1>
+</div>
+<div class="flex items-center gap-space-sm flex-wrap">
+<button class="bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md px-space-lg h-11 rounded-full flex items-center gap-2 transition-all">
+<span class="material-symbols-outlined text-lg">refresh</span>
+        Refresh Index
+      </button>
+<button class="bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md px-space-lg h-11 rounded-full flex items-center gap-2 transition-all">
+<span class="material-symbols-outlined text-lg">download</span>
+        Export CSV
+      </button>
+<button class="bg-primary hover:bg-surface-tint text-on-primary font-label-md px-space-xl h-11 rounded-full flex items-center gap-2 shadow-[0_4px_12px_rgba(42,20,180,0.15)] transition-all">
+<span class="material-symbols-outlined text-lg">campaign</span>
+        Register Campaign
+      </button>
+</div>
+</div>
+<!-- Stat Cards Row -->
+<div class="px-gutter grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter mb-gutter">
+<!-- Stat 1 -->
+<div class="bg-surface-container-lowest rounded-lg p-space-lg shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col justify-between relative overflow-hidden">
+<div class="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-2xl pointer-events-none"></div>
+<div class="flex items-center justify-between mb-space-md">
+<span class="text-label-md font-label-md text-on-surface-variant uppercase tracking-wider">Active Programs</span>
+<span class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-lg">verified</span>
+</span>
+</div>
+<div>
+<div class="text-headline-lg font-headline-lg text-on-surface">18 <span class="text-body-sm text-on-surface-variant font-normal">/ all verified</span></div>
+<div class="flex items-center gap-1 mt-1 text-label-sm text-primary font-label-md">
+<span class="material-symbols-outlined text-sm">trending_up</span> +2 added this week
+        </div>
+</div>
+</div>
+<!-- Stat 2 -->
+<div class="bg-surface-container-lowest rounded-lg p-space-lg shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col justify-between relative overflow-hidden">
+<div class="absolute top-0 right-0 w-32 h-32 bg-secondary/5 rounded-full blur-2xl pointer-events-none"></div>
+<div class="flex items-center justify-between mb-space-md">
+<span class="text-label-md font-label-md text-on-surface-variant uppercase tracking-wider">Average Commission</span>
+<span class="w-8 h-8 rounded-full bg-secondary-fixed flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-lg">percent</span>
+</span>
+</div>
+<div>
+<div class="text-headline-lg font-headline-lg text-on-surface">22.5%</div>
+<div class="flex items-center gap-1 mt-1 text-label-sm text-on-surface-variant font-label-md">
+          Recurring + CPA Hybrid Models
+        </div>
+</div>
+</div>
+<!-- Stat 3 -->
+<div class="bg-surface-container-lowest rounded-lg p-space-lg shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col justify-between relative overflow-hidden">
+<div class="absolute top-0 right-0 w-32 h-32 bg-tertiary/5 rounded-full blur-2xl pointer-events-none"></div>
+<div class="flex items-center justify-between mb-space-md">
+<span class="text-label-md font-label-md text-on-surface-variant uppercase tracking-wider">Payout Speed</span>
+<span class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined text-lg">bolt</span>
+</span>
+</div>
+<div>
+<div class="text-headline-lg font-headline-lg text-on-surface">Instant</div>
+<div class="flex items-center gap-1 mt-1 text-label-sm text-on-surface-variant font-label-md">
+          FIDO2 / USDC / SEPA
+        </div>
+</div>
+</div>
+<!-- Stat 4 -->
+<div class="bg-surface-container-lowest rounded-lg p-space-lg shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col justify-between relative overflow-hidden">
+<div class="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-2xl pointer-events-none"></div>
+<div class="flex items-center justify-between mb-space-md">
+<span class="text-label-md font-label-md text-on-surface-variant uppercase tracking-wider">Escrow Security</span>
+<span class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-lg">security</span>
+</span>
+</div>
+<div>
+<div class="text-headline-lg font-headline-lg text-on-surface">100%</div>
+<div class="flex items-center gap-1 mt-1 text-label-sm text-primary font-label-md">
+          Hardware Attested
+        </div>
+</div>
+</div>
+</div>
+<!-- Search & Filter Bar -->
+<div class="px-gutter mb-gutter">
+<div class="bg-surface-container-lowest rounded-lg p-space-md shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col gap-space-md">
+<div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-space-md">
+<!-- Search Input -->
+<div class="relative flex-1">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline">search</span>
+<input class="w-full bg-surface h-12 pl-12 pr-4 rounded-full text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/20 text-body-md transition-all" placeholder="Search by node name, protocol, or cryptographic hash..." type="text"/>
+</div>
+<!-- Verified Only Toggle -->
+<div class="flex items-center justify-between lg:justify-end gap-space-md px-2">
+<span class="text-body-sm font-body-sm text-on-surface font-medium">Verified Only</span>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-high peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+</div>
+<!-- Filter Chips -->
+<div class="flex items-center gap-space-sm overflow-x-auto pb-1">
+<button class="bg-primary text-on-primary px-space-lg py-2 rounded-full font-label-md whitespace-nowrap transition-all">All Programs</button>
+<button class="bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant px-space-lg py-2 rounded-full font-label-md whitespace-nowrap transition-all">AI &amp; LLM Infra</button>
+<button class="bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant px-space-lg py-2 rounded-full font-label-md whitespace-nowrap transition-all">Encrypted Storage</button>
+<button class="bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant px-space-lg py-2 rounded-full font-label-md whitespace-nowrap transition-all">Vector Databases</button>
+<button class="bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant px-space-lg py-2 rounded-full font-label-md whitespace-nowrap transition-all">Autonomous Agents</button>
+</div>
+</div>
+</div>
+<!-- Program Directory Grid -->
+<div class="px-gutter grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter mb-gutter">
+<!-- Card 1 -->
+<div class="bg-surface-container-lowest rounded-[28px] p-space-lg shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col justify-between hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition-all">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<span class="bg-primary-fixed text-on-primary-fixed text-label-md px-3 py-1 rounded-full font-label-md">AI Infrastructure</span>
+<span class="flex items-center gap-1 text-label-sm text-primary font-label-md"><span class="material-symbols-outlined text-sm">verified</span> Verified</span>
+</div>
+<h3 class="font-headline-md text-on-surface mb-space-xs">Sophia Core v4.2 Sovereign Node</h3>
+<p class="text-body-sm text-on-surface-variant mb-space-lg">Enterprise-grade foundational sovereign inference node with isolated execution pathways.</p>
+<div class="bg-surface-container-low rounded-xl p-space-md mb-space-lg flex items-center justify-between">
+<div>
+<div class="text-label-sm text-on-surface-variant">COMMISSION</div>
+<div class="font-headline-sm text-primary">25% Recurring + $150 CPA</div>
+</div>
+<div class="text-right">
+<div class="text-label-sm text-on-surface-variant">CONV. RATE</div>
+<div class="font-label-md text-on-surface">14.8%</div>
+</div>
+</div>
+</div>
+<div>
+<button class="w-full bg-primary hover:bg-surface-tint text-on-primary h-11 rounded-full font-label-md flex items-center justify-center gap-2 transition-all">
+<span class="material-symbols-outlined text-lg">fingerprint</span>
+          Join (Hardware Auth)
+        </button>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface-container-lowest rounded-[28px] p-space-lg shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col justify-between hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition-all">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<span class="bg-secondary-fixed text-on-secondary-fixed text-label-md px-3 py-1 rounded-full font-label-md">Encrypted Storage</span>
+<span class="flex items-center gap-1 text-label-sm text-secondary font-label-md"><span class="material-symbols-outlined text-sm">verified</span> Verified</span>
+</div>
+<h3 class="font-headline-md text-on-surface mb-space-xs">R2 Secure Distributed Vault</h3>
+<p class="text-body-sm text-on-surface-variant mb-space-lg">Zero-knowledge decentralized object storage array with sub-millisecond retrieval.</p>
+<div class="bg-surface-container-low rounded-xl p-space-md mb-space-lg flex items-center justify-between">
+<div>
+<div class="text-label-sm text-on-surface-variant">COMMISSION</div>
+<div class="font-headline-sm text-secondary">20% Recurring Rev Share</div>
+</div>
+<div class="text-right">
+<div class="text-label-sm text-on-surface-variant">CONV. RATE</div>
+<div class="font-label-md text-on-surface">18.2%</div>
+</div>
+</div>
+</div>
+<div>
+<button class="w-full bg-primary hover:bg-surface-tint text-on-primary h-11 rounded-full font-label-md flex items-center justify-center gap-2 transition-all">
+<span class="material-symbols-outlined text-lg">bolt</span>
+          Instant Join
+        </button>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface-container-lowest rounded-[28px] p-space-lg shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col justify-between hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition-all">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<span class="bg-primary-fixed text-on-primary-fixed text-label-md px-3 py-1 rounded-full font-label-md">LLM Routing</span>
+<span class="flex items-center gap-1 text-label-sm text-primary font-label-md"><span class="material-symbols-outlined text-sm">verified</span> Verified</span>
+</div>
+<h3 class="font-headline-md text-on-surface mb-space-xs">DeepSeek-V3 / R1 Inference Gateway</h3>
+<p class="text-body-sm text-on-surface-variant mb-space-lg">Ultra-optimized multi-model token proxy with automated cost-latency balancing.</p>
+<div class="bg-surface-container-low rounded-xl p-space-md mb-space-lg flex items-center justify-between">
+<div>
+<div class="text-label-sm text-on-surface-variant">COMMISSION</div>
+<div class="font-headline-sm text-primary">18% Recurring (12 Mo)</div>
+</div>
+<div class="text-right">
+<div class="text-label-sm text-on-surface-variant">CONV. RATE</div>
+<div class="font-label-md text-on-surface">22.1%</div>
+</div>
+</div>
+</div>
+<div>
+<button class="w-full bg-surface-container-high hover:bg-surface-container-highest text-on-surface h-11 rounded-full font-label-md flex items-center justify-center gap-2 transition-all">
+<span class="material-symbols-outlined text-lg">lock_open</span>
+          Request Access
+        </button>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="bg-surface-container-lowest rounded-[28px] p-space-lg shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col justify-between hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition-all">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<span class="bg-secondary-fixed text-on-secondary-fixed text-label-md px-3 py-1 rounded-full font-label-md">Vector DB</span>
+<span class="flex items-center gap-1 text-label-sm text-secondary font-label-md"><span class="material-symbols-outlined text-sm">verified</span> Verified</span>
+</div>
+<h3 class="font-headline-md text-on-surface mb-space-xs">Pinecone Enterprise Vector Bridge</h3>
+<p class="text-body-sm text-on-surface-variant mb-space-lg">High-throughput tensor index synchronization layer for real-time RAG operations.</p>
+<div class="bg-surface-container-low rounded-xl p-space-md mb-space-lg flex items-center justify-between">
+<div>
+<div class="text-label-sm text-on-surface-variant">COMMISSION</div>
+<div class="font-headline-sm text-secondary">30% CPA + 15% Rev</div>
+</div>
+<div class="text-right">
+<div class="text-label-sm text-on-surface-variant">CONV. RATE</div>
+<div class="font-label-md text-on-surface">12.9%</div>
+</div>
+</div>
+</div>
+<div>
+<button class="w-full bg-primary hover:bg-surface-tint text-on-primary h-11 rounded-full font-label-md flex items-center justify-center gap-2 transition-all">
+<span class="material-symbols-outlined text-lg">add_task</span>
+          Join Program
+        </button>
+</div>
+</div>
+<!-- Card 5 -->
+<div class="bg-surface-container-lowest rounded-[28px] p-space-lg shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col justify-between hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition-all">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<span class="bg-primary-fixed text-on-primary-fixed text-label-md px-3 py-1 rounded-full font-label-md">Orchestration</span>
+<span class="flex items-center gap-1 text-label-sm text-primary font-label-md"><span class="material-symbols-outlined text-sm">verified</span> Verified</span>
+</div>
+<h3 class="font-headline-md text-on-surface mb-space-xs">Inngest Autonomous Event Workflows</h3>
+<p class="text-body-sm text-on-surface-variant mb-space-lg">Resilient serverless orchestration engine designed for complex AI agent pipelines.</p>
+<div class="bg-surface-container-low rounded-xl p-space-md mb-space-lg flex items-center justify-between">
+<div>
+<div class="text-label-sm text-on-surface-variant">COMMISSION</div>
+<div class="font-headline-sm text-primary">22% Recurring Revenue</div>
+</div>
+<div class="text-right">
+<div class="text-label-sm text-on-surface-variant">CONV. RATE</div>
+<div class="font-label-md text-on-surface">16.4%</div>
+</div>
+</div>
+</div>
+<div>
+<button class="w-full bg-primary hover:bg-surface-tint text-on-primary h-11 rounded-full font-label-md flex items-center justify-center gap-2 transition-all">
+<span class="material-symbols-outlined text-lg">bolt</span>
+          Instant Join
+        </button>
+</div>
+</div>
+<!-- Card 6 -->
+<div class="bg-surface-container-lowest rounded-[28px] p-space-lg shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col justify-between hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition-all">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<span class="bg-secondary-fixed text-on-secondary-fixed text-label-md px-3 py-1 rounded-full font-label-md">Foundation AI</span>
+<span class="flex items-center gap-1 text-label-sm text-secondary font-label-md"><span class="material-symbols-outlined text-sm">verified</span> Verified</span>
+</div>
+<h3 class="font-headline-md text-on-surface mb-space-xs">Anthropic Claude Hybrid Enterprise</h3>
+<p class="text-body-sm text-on-surface-variant mb-space-lg">Advanced constitutional reasoning model suite for secure corporate automation.</p>
+<div class="bg-surface-container-low rounded-xl p-space-md mb-space-lg flex items-center justify-between">
+<div>
+<div class="text-label-sm text-on-surface-variant">COMMISSION</div>
+<div class="font-headline-sm text-secondary">20% Recurring Pass-Thru</div>
+</div>
+<div class="text-right">
+<div class="text-label-sm text-on-surface-variant">CONV. RATE</div>
+<div class="font-label-md text-on-surface">19.5%</div>
+</div>
+</div>
+</div>
+<div>
+<button class="w-full bg-surface-container-high hover:bg-surface-container-highest text-on-surface h-11 rounded-full font-label-md flex items-center justify-center gap-2 transition-all">
+<span class="material-symbols-outlined text-lg">lock_open</span>
+          Request Access
+        </button>
+</div>
+</div>
+</div>
+<!-- Compliance Protocol Section -->
+<div class="px-gutter mb-gutter">
+<div class="bg-surface-container-lowest rounded-[28px] p-space-xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] relative overflow-hidden">
+<div class="absolute -right-20 -bottom-20 w-96 h-96 bg-primary/5 rounded-full blur-3xl pointer-events-none"></div>
+<div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-space-lg mb-space-lg">
+<div class="flex items-center gap-4">
+<div class="w-14 h-14 rounded-2xl bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-3xl">verified_user</span>
+</div>
+<div>
+<span class="text-label-md font-label-md text-primary uppercase tracking-wider">Governance &amp; Trust</span>
+<h2 class="font-headline-lg text-on-surface">Compliance Protocol &amp; 'No Synthetic Revenue' Policy</h2>
+</div>
+</div>
+<div class="bg-surface-container-low px-4 py-2 rounded-full font-label-md text-on-surface-variant flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+          Enforced by FIDO2 Enclave
+        </div>
+</div>
+<p class="text-body-md text-on-surface-variant max-w-4xl mb-space-lg">
+        Sophia AI Factory maintains zero tolerance for automated bot traffic, injected telemetry, or synthetic lead generation. All participating nodes must comply with strict cryptographic attestation thresholds to maintain active affiliate standing.
+      </p>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+<div class="bg-surface-container-low p-space-md rounded-2xl flex items-start gap-3">
+<span class="material-symbols-outlined text-primary text-xl mt-0.5">key</span>
+<div>
+<div class="font-headline-sm text-on-surface">FIDO2 Attestation</div>
+<div class="text-body-sm text-on-surface-variant mt-1">Hardware-bound security keys required for campaign registration and payout triggers.</div>
+</div>
+</div>
+<div class="bg-surface-container-low p-space-md rounded-2xl flex items-start gap-3">
+<span class="material-symbols-outlined text-primary text-xl mt-0.5">ads_click</span>
+<div>
+<div class="font-headline-sm text-on-surface">1,000 Click Threshold</div>
+<div class="text-body-sm text-on-surface-variant mt-1">Minimum organic traffic validation required before tier-two commission brackets unlock.</div>
+</div>
+</div>
+<div class="bg-surface-container-low p-space-md rounded-2xl flex items-start gap-3">
+<span class="material-symbols-outlined text-primary text-xl mt-0.5">block</span>
+<div>
+<div class="font-headline-sm text-on-surface">Zero Bot Tolerance</div>
+<div class="text-body-sm text-on-surface-variant mt-1">Real-time behavioral heuristic scanning immediately flags and blacklists synthetic actors.</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Footer with Cryptographic Attestation Hash -->
+<div class="px-gutter pt-space-md border-t border-surface-variant/50 flex flex-col sm:flex-row items-center justify-between gap-space-md text-body-sm text-on-surface-variant font-label-md">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-base text-primary">shield</span>
+<span>SYSTEM STATUS: <strong class="text-on-surface">SECURE / ENCLAVE ACTIVE</strong></span>
+</div>
+<div class="text-outline font-label-sm tracking-widest">
+      HASH: 0x8F9C42A1E7B3901F2D6E84C93B1A0F4E2D7C6B5A
+    </div>
+</div>
+</div></main></body></html>

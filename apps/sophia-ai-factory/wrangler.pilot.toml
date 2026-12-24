@@ -1,0 +1,92 @@
+# Sophia AI Factory — Isolated Private Customer Pilot Worker Configuration
+#
+# SAFETY INVARIANTS (G2 / G3 / G4 / G5):
+# - Dedicated non-production Worker service (`sophia-ai-factory-pilot`)
+# - Protected by Cloudflare Access App `11a89148-d86e-4d3e-a1d4-e12edbeb6f75`
+#   bound directly to `worker_id` on `sophia-ai-factory-pilot.minhlong-rice.workers.dev`
+# - NEVER reuses production D1 (`sophia-raas-db`, `sophia-tag-cache`) or production R2 (`sophia-ai-factory-opennext-cache`)
+# - Active Private Beta configuration (Customer BYOK mode authorized by Founder):
+#     PILOT_INVITE_ONLY = "true"
+#     PILOT_LIVE_INFERENCE_ENABLED = "true"
+#     PILOT_FINANCING_MODE = "CUSTOMER_BYOK"  (customer enters own OpenRouter key in-app; zero platform spend; zero silent fallback)
+#     BYOK_ENABLED = "1"
+#     PILOT_MAX_GENERATIONS = "20"            (hard per-customer generation cap)
+#     PILOT_MAX_ESTIMATED_SPEND_USD = "4.00"  (local spend cutoff ceiling)
+#     PILOT_ESTIMATED_COST_PER_ATTEMPT_USD = "0.02"
+#     PILOT_MODEL_ID = "openai/gpt-4o-mini"   (explicit bounded model allowlist)
+#     PILOT_MAX_OUTPUT_TOKENS = "2048"        (explicit output token ceiling)
+#     PILOT_MAX_RETRIES = "1"                 (bounded provider retries)
+#     PILOT_TIMEOUT_MS = "45000"              (bounded provider timeout)
+#     PAYMENTS_ENABLED = "false"              (free pilot; PayOS / NOWPayments disabled)
+#     B2_PUBLISH_ENABLED = "false"            (auto-publishing disabled)
+# - Zero production cron triggers, zero queues, zero durable objects.
+# - Required Worker Secrets (set via `wrangler secret put <NAME> --config wrangler.pilot.toml`):
+#     BETTER_AUTH_SECRET
+#     BYOK_MASTER_KEY
+#     PILOT_ALLOWED_EMAILS      (operator allowlist + exact invited customer email via `scripts/pilot-invite-customer.mjs`)
+# - Verify isolation before any deploy:
+#     npm run pilot:check-isolation -- --require-resolved-ids
+
+name = "sophia-ai-factory-pilot"
+main = ".open-next/worker.js"
+compatibility_date = "2026-03-17"
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+workers_dev = true
+preview_urls = false
+minify = true
+keep_names = false
+
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"
+
+[vars]
+CF_WORKER_NAME = "sophia-ai-factory-pilot"
+SOPHIA_PILOT_MODE = "true"
+PILOT_INVITE_ONLY = "true"
+PILOT_LIVE_INFERENCE_ENABLED = "true"
+PILOT_FINANCING_MODE = "CUSTOMER_BYOK"
+PILOT_WINDOW_MODE = "INVITE_ONLY"
+PILOT_MAX_GENERATIONS = "20"
+PILOT_MAX_ESTIMATED_SPEND_USD = "4.00"
+PILOT_ESTIMATED_COST_PER_ATTEMPT_USD = "0.02"
+PILOT_MODEL_ID = "openai/gpt-4o-mini"
+PILOT_MAX_OUTPUT_TOKENS = "2048"
+PILOT_MAX_RETRIES = "1"
+PILOT_TIMEOUT_MS = "45000"
+PILOT_RATE_LIMIT_COOLDOWN_MS = "5000"
+PAYMENTS_ENABLED = "false"
+B2_PUBLISH_ENABLED = "false"
+BYOK_ENABLED = "1"
+FEATURE_PAYOS = "false"
+NEXT_PUBLIC_DISTRIBUTE_ENABLED = "1"
+IS_CONFIGURED = "true"
+WORKER_TECHNICAL_URL = "https://sophia-ai-factory-pilot.minhlong-rice.workers.dev"
+ALLOWED_HOSTS = "sophia-ai-factory-pilot.minhlong-rice.workers.dev"
+APP_URL = "https://sophia-ai-factory-pilot.minhlong-rice.workers.dev"
+BETTER_AUTH_URL = "https://sophia-ai-factory-pilot.minhlong-rice.workers.dev"
+NEXT_PUBLIC_APP_URL = "https://sophia-ai-factory-pilot.minhlong-rice.workers.dev"
+
+# Isolated non-production Pilot D1 & R2 bindings (verified Cloudflare state)
+[[d1_databases]]
+binding = "DB"
+database_name = "sophia-pilot-db"
+database_id = "d50fc9d9-dc3b-4fcd-bd3a-9efbf7524ed6"
+migrations_dir = "migrations"
+
+[[d1_databases]]
+binding = "NEXT_TAG_CACHE_D1"
+database_name = "sophia-pilot-tag-cache"
+database_id = "cf2812c4-1156-4b7c-b7f3-b5611a6e40c1"
+
+[[r2_buckets]]
+binding = "NEXT_INC_CACHE_R2_BUCKET"
+bucket_name = "sophia-pilot-opennext-cache"
+
+[[services]]
+binding = "WORKER_SELF_REFERENCE"
+service = "sophia-ai-factory-pilot"
+
+# Cloudflare Email Service (native transactional email — replaces Resend)
+[[send_email]]
+name = "EMAIL"

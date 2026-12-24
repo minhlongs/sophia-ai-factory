@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><title>Portal Overview | Sophia AI Factory</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{surface:"#090A10","surface-container":"#11131C","surface-container-high":"#181B28","on-surface": "#F8F9FC","on-surface-variant":"#94A3B8",primary:"#6366F1","on-primary":"#FFFFFF","primary-container":"#1E1B4B","on-primary-container":"#C7D2FE",tertiary:"#F59E0B","on-tertiary":"#000000",outline:"#334155"},fontFamily:{headline:["Google Sans Flex","sans-serif"],body:["Google Sans Flex","sans-serif"],mono:["JetBrains Mono","monospace"]}}}};</script><style>@layer base{html,body{width:100vw;margin:0;padding:0;background-color:#090A10;color:#F8F9FC;}body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body antialiased flex flex-col min-h-screen text-on-surface"><header class="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.4)]"><div class="h-16 px-4 flex items-center justify-between"><a class="flex items-center gap-2 min-w-[44px] min-h-[44px] text-on-surface transition-opacity hover:opacity-80" data-path="portal-overview" href="#"><span class="material-symbols-outlined text-primary text-[22px]">arrow_back</span><div class="flex flex-col"><span class="font-headline font-bold text-sm tracking-tight">SOPHIA</span><span class="font-mono text-[9px] uppercase tracking-wider text-on-surface-variant leading-none">AI Factory M12</span></div></a><div class="flex items-center gap-3"><div class="flex items-center px-2 py-1 rounded-full bg-surface-container-high"><span class="font-mono text-[11px] font-semibold text-primary">EN</span><span class="text-[10px] text-on-surface-variant mx-1 font-mono">/</span><span class="font-mono text-[11px] text-on-surface-variant">VI</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full px-5 pt-16 pb-24 bg-surface flex-1"><div class="flex flex-col w-full text-on-surface">
+<!-- Interactive Segmented Controller State & Logic Script -->
+<script>
+    function switchLegalTab(tabId) {
+      const tabs = ['terms', 'refund', 'privacy'];
+      tabs.forEach(t => {
+        const btn = document.getElementById('tab-btn-' + t);
+        const panel = document.getElementById('tab-panel-' + t);
+        if (t === tabId) {
+          btn.className = "flex-1 py-2 px-3 rounded-full text-xs font-mono font-medium transition-all duration-200 bg-primary text-on-primary shadow-sm text-center cursor-pointer";
+          panel.classList.remove('hidden');
+          panel.classList.add('flex');
+        } else {
+          btn.className = "flex-1 py-2 px-3 rounded-full text-xs font-mono font-medium transition-all duration-200 text-on-surface-variant hover:text-on-surface text-center cursor-pointer";
+          panel.classList.add('hidden');
+          panel.classList.remove('flex');
+        }
+      });
+    }
+
+    function togglePassVisibility() {
+      const input = document.getElementById('master-pass-input');
+      const icon = document.getElementById('pass-visibility-icon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.textContent = 'visibility_off';
+      } else {
+        input.type = 'password';
+        icon.textContent = 'visibility';
+      }
+    }
+  </script>
+<!-- Section 1: Executive Security Breadcrumb & Header Badge -->
+<section class="flex flex-col gap-3 mb-6">
+<!-- Breadcrumb & Enclave Telemetry Badge -->
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container font-mono text-[11px] text-tertiary">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>
+<span>ARCHETYPE M12 // AUTH &amp; LEGAL GATEWAY</span>
+</div>
+<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-[10px] font-mono">
+<span class="material-symbols-outlined text-[13px] text-emerald-400">lock_outline</span>
+<span>SG-01 Enclave</span>
+</div>
+</div>
+<!-- Enclave Telemetry Strip -->
+<div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface-container/60 text-[10px] font-mono text-on-surface-variant overflow-x-auto whitespace-nowrap">
+<span class="inline-flex items-center gap-1 text-emerald-400">
+<span class="w-1 h-1 rounded-full bg-emerald-400"></span>
+        Better Auth TLS 1.3
+      </span>
+<span>•</span>
+<span class="text-on-surface-variant">Zero-Knowledge Storage</span>
+<span>•</span>
+<span class="text-primary font-medium">PBKDF2 Salt Derivation</span>
+</div>
+<!-- Main Headline & Dual Bilingual Context -->
+<div class="flex flex-col gap-1.5 mt-1">
+<h1 class="text-2xl font-bold font-headline tracking-tight text-on-surface">
+        Executive Sovereign Access &amp; Legal Framework
+      </h1>
+<p class="text-xs text-on-surface-variant font-body leading-relaxed">
+<span class="text-on-surface font-medium">Bảo mật định danh cấp Lãnh đạo &amp; Khung Pháp lý Vận hành BYOK.</span>
+        Authenticated zero-trust access for non-technical executive leadership and sovereign media infrastructure.
+      </p>
+</div>
+</section>
+<!-- Section 2: High-Trust Better Auth & TOTP MFA Entry Card -->
+<section class="flex flex-col mb-8">
+<div class="relative overflow-hidden rounded-[28px] bg-surface-container p-6 shadow-xl flex flex-col gap-5">
+<!-- Ambient Card Aura Gradient -->
+<div class="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-primary/10 blur-3xl pointer-events-none"></div>
+<div class="absolute -bottom-12 -left-12 w-48 h-48 rounded-full bg-tertiary/10 blur-3xl pointer-events-none"></div>
+<!-- Card Header -->
+<div class="flex items-start justify-between gap-3 relative z-10">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-2xl bg-primary-container flex items-center justify-center text-on-primary-container">
+<span class="material-symbols-outlined text-[22px]">shield_person</span>
+</div>
+<div class="flex flex-col">
+<h2 class="text-sm font-semibold font-headline text-on-surface tracking-tight">Executive Studio Auth</h2>
+<span class="text-[11px] font-mono text-on-surface-variant">Cổng truy cập Node Độc lập</span>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-high text-[10px] font-mono text-indigo-300 font-medium">
+          Better Auth v1.1
+        </span>
+</div>
+<!-- Auth Form Inputs -->
+<div class="flex flex-col gap-3.5 relative z-10">
+<!-- Input 1: Work Email -->
+<div class="flex flex-col gap-1.5">
+<label class="text-[11px] font-mono text-on-surface-variant flex items-center justify-between">
+<span>Work Email / Định danh Doanh nghiệp</span>
+<span class="text-[10px] text-tertiary">Verified Identity</span>
+</label>
+<div class="flex items-center gap-2.5 px-3.5 py-3 rounded-2xl bg-surface-container-high text-on-surface focus-within:bg-surface-container-high/90">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">mail</span>
+<input autocomplete="email" class="bg-transparent font-mono text-xs w-full focus:outline-none placeholder:text-on-surface-variant/40 text-on-surface" placeholder="ceo@company.com" type="email" value="executive.ops@factory-node.asia"/>
+</div>
+</div>
+<!-- Input 2: Master Passkey -->
+<div class="flex flex-col gap-1.5">
+<label class="text-[11px] font-mono text-on-surface-variant flex items-center justify-between">
+<span>Master Passkey / Khóa Phân quyền</span>
+<span class="text-[10px] text-on-surface-variant">Client-Derived</span>
+</label>
+<div class="flex items-center gap-2.5 px-3.5 py-3 rounded-2xl bg-surface-container-high text-on-surface">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">key</span>
+<input class="bg-transparent font-mono text-xs w-full focus:outline-none placeholder:text-on-surface-variant/40 text-on-surface" id="master-pass-input" placeholder="Enter master key" type="password" value="••••••••••••••••••••"/>
+<button aria-label="Toggle password visibility" class="text-on-surface-variant hover:text-on-surface transition-colors p-1" onclick="togglePassVisibility()" type="button">
+<span class="material-symbols-outlined text-[18px]" id="pass-visibility-icon">visibility</span>
+</button>
+</div>
+</div>
+<!-- Input 3: TOTP MFA Challenge Block -->
+<div class="flex flex-col gap-2 p-3.5 rounded-2xl bg-surface-container-high">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-xs font-mono font-medium text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-primary">security_update_good</span>
+<span>RFC 6238 TOTP Step-Up</span>
+</div>
+<span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400">Active Token</span>
+</div>
+<p class="text-[11px] text-on-surface-variant leading-tight">
+            Mã xác thực 6 chữ số từ ứng dụng bảo mật (Google Authenticator / YubiKey):
+          </p>
+<div class="flex items-center justify-between gap-1.5 mt-1">
+<div class="flex-1 py-2.5 rounded-xl bg-surface-container text-center font-mono font-semibold text-sm text-on-surface">8</div>
+<div class="flex-1 py-2.5 rounded-xl bg-surface-container text-center font-mono font-semibold text-sm text-on-surface">3</div>
+<div class="flex-1 py-2.5 rounded-xl bg-surface-container text-center font-mono font-semibold text-sm text-on-surface">1</div>
+<div class="flex-1 py-2.5 rounded-xl bg-surface-container text-center font-mono font-bold text-sm text-primary">•</div>
+<div class="flex-1 py-2.5 rounded-xl bg-surface-container text-center font-mono font-bold text-sm text-primary">•</div>
+<div class="flex-1 py-2.5 rounded-xl bg-surface-container text-center font-mono font-bold text-sm text-primary">•</div>
+</div>
+</div>
+<!-- Primary Action Pill Button -->
+<button class="w-full mt-1 py-3.5 px-6 rounded-full bg-primary hover:bg-indigo-500 text-on-primary font-headline font-semibold text-xs tracking-wide flex items-center justify-center gap-2 transition-all duration-200 active:scale-[0.99] shadow-md shadow-primary/20 min-h-[44px]" type="button">
+<span>Sign In to Sovereign Node</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+<!-- Recovery & VIP Help Links -->
+<div class="flex items-center justify-between text-[11px] font-mono pt-1">
+<a class="text-on-surface-variant hover:text-on-surface transition-colors flex items-center gap-1" href="#">
+<span class="material-symbols-outlined text-[13px]">restart_alt</span>
+<span>Lost Authenticator</span>
+</a>
+<a class="text-tertiary hover:underline transition-colors flex items-center gap-1" href="#">
+<span>VIP Onboarding Access</span>
+<span class="material-symbols-outlined text-[13px]">open_in_new</span>
+</a>
+</div>
+</div>
+<!-- Client-Side Security Disclaimer Pillbox -->
+<div class="flex items-start gap-2.5 p-3 rounded-2xl bg-surface-container-high/60 relative z-10">
+<span class="material-symbols-outlined text-tertiary text-[16px] shrink-0 mt-0.5">verified_user</span>
+<p class="text-[10px] font-mono text-on-surface-variant leading-relaxed">
+          Protected by client-side WebCrypto PBKDF2 salt derivation. Zero persistent disk storage. Private master keys operate exclusively inside volatile SG-01 enclave RAM.
+        </p>
+</div>
+</div>
+</section>
+<!-- Section 3: Readable Terms, Refund Policy & Privacy Segmented Tab Section -->
+<section class="flex flex-col gap-4 mb-8">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[18px]">gavel</span>
+<h2 class="text-lg font-bold font-headline text-on-surface">Legal Architecture &amp; Governance</h2>
+</div>
+<p class="text-xs text-on-surface-variant font-body">
+        Cam kết minh bạch tuyệt đối về bản quyền, dữ liệu và điều khoản thanh toán dành riêng cho Ban Điều Hành.
+      </p>
+</div>
+<!-- Segmented Tab Switcher Bar -->
+<div class="flex p-1 rounded-full bg-surface-container shadow-inner">
+<button class="flex-1 py-2 px-3 rounded-full text-xs font-mono font-medium transition-all duration-200 bg-primary text-on-primary shadow-sm text-center cursor-pointer min-h-[38px]" id="tab-btn-terms" onclick="switchLegalTab('terms')">
+        Terms of Service
+      </button>
+<button class="flex-1 py-2 px-3 rounded-full text-xs font-mono font-medium transition-all duration-200 text-on-surface-variant hover:text-on-surface text-center cursor-pointer min-h-[38px]" id="tab-btn-refund" onclick="switchLegalTab('refund')">
+        Refund Policy
+      </button>
+<button class="flex-1 py-2 px-3 rounded-full text-xs font-mono font-medium transition-all duration-200 text-on-surface-variant hover:text-on-surface text-center cursor-pointer min-h-[38px]" id="tab-btn-privacy" onclick="switchLegalTab('privacy')">
+        Privacy &amp; Decree 13
+      </button>
+</div>
+<!-- Plain-Language Executive Summary Highlight Box -->
+<div class="p-4 rounded-[24px] bg-surface-container flex flex-col gap-2">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+<span class="font-headline font-semibold text-xs text-on-surface tracking-tight">
+          Executive Plain-Language Summary (Tóm tắt Lãnh đạo)
+        </span>
+</div>
+<p class="text-[11px] text-on-surface-variant leading-relaxed">
+        Không dùng thuật ngữ kỹ thuật phức tạp: Sophia AI Factory là nền tảng quản trị BYOK độc lập. Chúng tôi không bao giờ lưu trữ nội dung sáng tạo, không thu phí trung gian token của nhà cung cấp upstream, và không bao giờ sử dụng dữ liệu sản xuất video của doanh nghiệp để huấn luyện mô hình AI.
+      </p>
+</div>
+<!-- TAB PANEL 1: Terms of Service (Default Active) -->
+<div class="flex flex-col gap-3" id="tab-panel-terms">
+<!-- Clause 01 Card -->
+<div class="p-5 rounded-[28px] bg-surface-container flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="font-mono text-[10px] text-tertiary px-2 py-0.5 rounded-full bg-surface-container-high font-medium">CLAUSE 01 // BYOK OWNERSHIP</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">verified</span>
+</div>
+<h3 class="text-sm font-semibold font-headline text-on-surface">100% BYOK Sovereignty &amp; Zero Model Training</h3>
+<p class="text-xs text-on-surface-variant leading-relaxed">
+          Tất cả API keys (OpenRouter, ElevenLabs, Runway, D-ID) thuộc quyền sở hữu pháp lý và kiểm soát duy nhất của khách hàng. Sophia AI Factory không bao giờ trích xuất, phân tích ngữ nghĩa hoặc sử dụng kịch bản đạo diễn, mẫu giọng nói (voice clones), hoặc video tổng hợp để tái huấn luyện bất kỳ mô hình công cộng hay nội bộ nào.
+        </p>
+<div class="flex items-center gap-2 pt-1 text-[10px] font-mono text-emerald-400">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+<span>Zero Persistent Cache • Immediate Ephemeral Wipe</span>
+</div>
+</div>
+<!-- Clause 02 Card -->
+<div class="p-5 rounded-[28px] bg-surface-container flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="font-mono text-[10px] text-tertiary px-2 py-0.5 rounded-full bg-surface-container-high font-medium">CLAUSE 02 // BILLING INTEGRITY</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">receipt_long</span>
+</div>
+<h3 class="text-sm font-semibold font-headline text-on-surface">Direct Provider Billing &amp; Zero Token Markups</h3>
+<p class="text-xs text-on-surface-variant leading-relaxed">
+          Doanh nghiệp chi trả chi phí token trực tiếp cho các nhà cung cấp nền tảng AI theo biểu phí gốc niêm yết công khai. Sophia AI Factory cam kết 0% SaaS markup (không đánh thuế trung gian trên từng giây video hoặc token suy luận), chỉ cung cấp tầng điều phối quy trình vận hành và kiểm duyệt tự động.
+        </p>
+</div>
+<!-- Clause 03 Card -->
+<div class="p-5 rounded-[28px] bg-surface-container flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="font-mono text-[10px] text-tertiary px-2 py-0.5 rounded-full bg-surface-container-high font-medium">CLAUSE 03 // SETTLEMENT GATEWAYS</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">account_balance_wallet</span>
+</div>
+<h3 class="text-sm font-semibold font-headline text-on-surface">NOWPayments &amp; PayOS Settlement Telemetry</h3>
+<p class="text-xs text-on-surface-variant leading-relaxed">
+          Hỗ trợ thanh toán minh bạch qua kênh Ngân hàng nội địa Việt Nam (PayOS QR VietQR tự động khớp lệnh) và Cổng tài sản số quốc tế NOWPayments. Mọi giao dịch phí node đều sinh biên nhận mật mã đối soát theo thời gian thực gửi thẳng đến webhook kế toán của doanh nghiệp.
+        </p>
+</div>
+<!-- Clause 04 Card -->
+<div class="p-5 rounded-[28px] bg-surface-container flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="font-mono text-[10px] text-tertiary px-2 py-0.5 rounded-full bg-surface-container-high font-medium">CLAUSE 04 // OVERRUN DEFENSE</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">speed</span>
+</div>
+<h3 class="text-sm font-semibold font-headline text-on-surface">Fail-Closed Operational Safety &amp; Quiescence</h3>
+<p class="text-xs text-on-surface-variant leading-relaxed">
+          Hệ thống trang bị cơ chế tự động ngắt khẩn cấp (Circuit Breaker &lt;50ms). Khi phát hiện bất thường về lưu lượng video render hoặc chạm ngưỡng ngân sách dự toán, Sophia sẽ kích hoạt trạng thái ngưng hoạt động an toàn (Fail-Closed Quiescence), ngăn chặn hoàn toàn nguy cơ phát sinh chi phí ngoài kế hoạch.
+        </p>
+</div>
+</div>
+<!-- TAB PANEL 2: Refund Policy (Hidden by default) -->
+<div class="hidden flex-col gap-3" id="tab-panel-refund">
+<div class="p-5 rounded-[28px] bg-surface-container flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="font-mono text-[10px] text-tertiary px-2 py-0.5 rounded-full bg-surface-container-high font-medium">CLAUSE 05 // REFUND CONDITIONS</span>
+<span class="material-symbols-outlined text-[16px] text-emerald-400">published_with_changes</span>
+</div>
+<h3 class="text-sm font-semibold font-headline text-on-surface">14-Day Sovereign Pilot Guarantee</h3>
+<p class="text-xs text-on-surface-variant leading-relaxed">
+          Khách hàng tham gia chương trình triển khai Node Thí điểm (Pilot Onboarding) được áp dụng cam kết hoàn tiền 100% trong vòng 14 ngày đối với phí thiết lập hạ tầng quản trị Sophia nếu hệ thống không đạt chỉ số SLA tự động hóa đã thỏa thuận.
+        </p>
+<div class="p-3 rounded-2xl bg-surface-container-high text-[11px] font-mono text-on-surface-variant flex flex-col gap-1">
+<span class="text-on-surface font-semibold text-xs">Phạm vi áp dụng hoàn trả:</span>
+<span>• Phí cấp phép hạ tầng điều phối Sophia Studio: Hoàn lại 100%.</span>
+<span>• Chi phí token tiêu thụ trực tiếp tại Upstream API: Theo chính sách riêng của từng nhà cung cấp bên thứ ba (OpenAI, ElevenLabs, D-ID).</span>
+</div>
+</div>
+</div>
+<!-- TAB PANEL 3: Privacy & Decree 13 (Hidden by default) -->
+<div class="hidden flex-col gap-3" id="tab-panel-privacy">
+<div class="p-5 rounded-[28px] bg-surface-container flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="font-mono text-[10px] text-indigo-400 px-2 py-0.5 rounded-full bg-surface-container-high font-medium">STATUTORY COMPLIANCE</span>
+<span class="material-symbols-outlined text-[16px] text-indigo-400">policy</span>
+</div>
+<h3 class="text-sm font-semibold font-headline text-on-surface">Nghị định 13/2023/NĐ-CP &amp; Quyền Riêng Tư</h3>
+<p class="text-xs text-on-surface-variant leading-relaxed">
+          Sophia AI Factory tuân thủ toàn diện các quy định về Bảo vệ Dữ liệu Cá nhân theo Nghị định số 13/2023/NĐ-CP của Chính phủ Việt Nam. Mọi khuôn mặt, giọng nói và nhận dạng sinh trắc học nhân vật ảo đều yêu cầu văn bản ủy quyền kỹ thuật số (Cryptographic Consent Record) trước khi tiến hành kết xuất nội dung.
+        </p>
+<div class="flex items-center gap-2 pt-1 text-[10px] font-mono text-indigo-300">
+<span class="material-symbols-outlined text-[14px]">lock</span>
+<span>Data Localization Readiness • Isolated Node VPC Option</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 4: Executive Verification & Regulatory Compliance Bar -->
+<section class="flex flex-col gap-4 mb-4">
+<!-- Compliance Micro-Badges Grid -->
+<div class="grid grid-cols-3 gap-2">
+<div class="flex flex-col items-center justify-center p-3 rounded-2xl bg-surface-container text-center gap-1">
+<span class="material-symbols-outlined text-indigo-400 text-[20px]">verified_user</span>
+<span class="font-mono text-[9px] font-semibold text-on-surface">ISO/IEC 27001</span>
+<span class="text-[8px] font-mono text-on-surface-variant">Ready Enclave</span>
+</div>
+<div class="flex flex-col items-center justify-center p-3 rounded-2xl bg-surface-container text-center gap-1">
+<span class="material-symbols-outlined text-emerald-400 text-[20px]">assignment_turned_in</span>
+<span class="font-mono text-[9px] font-semibold text-on-surface">NĐ 13/2023</span>
+<span class="text-[8px] font-mono text-on-surface-variant">ND-CP Compliant</span>
+</div>
+<div class="flex flex-col items-center justify-center p-3 rounded-2xl bg-surface-container text-center gap-1">
+<span class="material-symbols-outlined text-tertiary text-[20px]">balance</span>
+<span class="font-mono text-[9px] font-semibold text-on-surface">SOC2 TYPE II</span>
+<span class="text-[8px] font-mono text-on-surface-variant">Control Aligned</span>
+</div>
+</div>
+<!-- Contact Engineering CTA Card -->
+<div class="p-4 rounded-[28px] bg-surface-container flex items-center justify-between gap-3 shadow-md">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">support_agent</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline font-semibold text-xs text-on-surface">Direct Executive Dispatch</span>
+<span class="font-mono text-[10px] text-on-surface-variant">Kỹ sư Trưởng Hạ tầng M12</span>
+</div>
+</div>
+<a class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-surface-container-high hover:bg-surface-container-high/80 text-on-surface text-xs font-mono font-medium transition-colors shrink-0 min-h-[44px]" href="https://t.me/Sophia_Bbot" rel="noopener noreferrer" target="_blank">
+<span class="material-symbols-outlined text-primary text-[16px]">send</span>
+<span>@Sophia_Bbot</span>
+</a>
+</div>
+</section>
+<!-- Section 5: Compact Mobile Governance Info -->
+<section class="flex flex-col items-center gap-3 py-2 text-center">
+<div class="flex items-center gap-2 font-mono text-[10px] text-on-surface-variant">
+<span>Security Whitepaper v4.2</span>
+<span>•</span>
+<span>Live Node Telemetry</span>
+<span>•</span>
+<span>Cryptographic Logs</span>
+</div>
+<div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high font-mono text-[9px] text-on-surface-variant/80">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+<span>Deterministic State Quiescence: OPERATIONAL</span>
+</div>
+</section>
+</div><footer class="mt-auto pt-10 pb-6 flex flex-col items-center gap-4 text-center"><div class="flex flex-wrap justify-center gap-2"><span class="px-2.5 py-1 rounded-full bg-surface-container font-mono text-[10px] text-on-surface-variant flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>ISO 27001</span><span class="px-2.5 py-1 rounded-full bg-surface-container font-mono text-[10px] text-on-surface-variant flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>Decree 13/2023/ND-CP</span><span class="px-2.5 py-1 rounded-full bg-surface-container font-mono text-[10px] text-tertiary">Zen Design OS</span></div><div class="flex flex-wrap justify-center gap-4 text-xs text-on-surface-variant"><a class="hover:text-on-surface transition-colors" data-path="privacy-policy" href="#">Privacy Policy</a><span>•</span><a class="hover:text-on-surface transition-colors" data-path="terms-of-service" href="#">Terms of Service</a><span>•</span><a class="hover:text-on-surface transition-colors" data-path="compliance-vault" href="#">Compliance</a></div><p class="font-mono text-[10px] text-on-surface-variant/70">© 2025 Sophia AI Factory Inc. Governed BYOK Architecture.</p></footer></main><nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-2px_12px_rgba(0,0,0,0.4)]" data-active-classes="text-primary font-semibold"><div class="flex justify-around items-center h-20 px-2"><a aria-current="page" class="flex flex-col items-center justify-center gap-1 min-w-[56px] min-h-[44px] transition-colors text-primary font-semibold" data-path="portal-overview" href="#"><span class="material-symbols-outlined text-[22px]">shield_lock</span><span class="text-[11px] font-mono tracking-tight">Auth</span></a><a class="flex flex-col items-center justify-center gap-1 min-w-[56px] min-h-[44px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="privacy-policy" href="#"><span class="material-symbols-outlined text-[22px]">policy</span><span class="text-[11px] font-mono tracking-tight">Privacy</span></a><a class="flex flex-col items-center justify-center gap-1 min-w-[56px] min-h-[44px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="terms-of-service" href="#"><span class="material-symbols-outlined text-[22px]">gavel</span><span class="text-[11px] font-mono tracking-tight">Terms</span></a><a class="flex flex-col items-center justify-center gap-1 min-w-[56px] min-h-[44px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="compliance-vault" href="#"><span class="material-symbols-outlined text-[22px]">verified_user</span><span class="text-[11px] font-mono tracking-tight">Gov M12</span></a></div></nav></body></html>
