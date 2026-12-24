@@ -161,6 +161,7 @@ describe('Milestone M3 Challenger: NOWPayments IPN Signature Verification', () =
   beforeEach(() => {
     vi.resetModules()
     vi.unstubAllEnvs()
+    vi.stubEnv('FEATURE_PUBLIC_SAAS_BILLING', 'true')
     vi.stubEnv('NOWPAYMENTS_IPN_SECRET', NOWPAYMENTS_TEST_SECRET)
     vi.stubEnv('NOWPAYMENTS_API_KEY', NOWPAYMENTS_TEST_API_KEY)
   })

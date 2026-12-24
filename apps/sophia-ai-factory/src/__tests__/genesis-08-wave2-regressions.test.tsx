@@ -348,6 +348,7 @@ describe('Supreme Command #08 — Wave 2 Security & Contract Regressions', () =>
   });
 
   it('A-P2-1 & A-P2-2: /api/checkout blocks promoCode on pilot_14d and queries a 25m dedupe window for PayOS', async () => {
+    vi.stubEnv('FEATURE_PUBLIC_SAAS_BILLING', 'true');
     process.env.FEATURE_PAYOS = 'false';
     process.env.PILOT_BANK_NAME = 'Vietcombank';
     process.env.PILOT_BANK_ACCOUNT_NUMBER = '0123456789';

@@ -175,6 +175,7 @@ describe('NOWPayments webhook: tier_upgraded emission', () => {
     const ipnHandlers = await import('@/land/billing/nowpayments-ipn-handlers')
     const processSpy = vi.spyOn(ipnHandlers, 'processNowPaymentsIpn').mockResolvedValue({ success: true, message: 'ok' })
 
+    vi.stubEnv('FEATURE_PUBLIC_SAAS_BILLING', 'true')
     vi.stubEnv('NOWPAYMENTS_IPN_SECRET', 'test-secret')
 
     const { POST } = await import('@/app/api/webhooks/nowpayments/route')
@@ -207,7 +208,7 @@ describe('NOWPayments webhook: tier_upgraded emission', () => {
 
     captureSpy.mockRestore()
     processSpy.mockRestore()
-    processSpy.mockRestore()
+    vi.unstubAllEnvs()
     vi.useRealTimers()
   }, 20000)
 })

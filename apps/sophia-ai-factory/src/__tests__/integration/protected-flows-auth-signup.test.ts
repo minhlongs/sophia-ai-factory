@@ -57,6 +57,7 @@ describe('protected Better Auth signup flow', () => {
     process.env.BETTER_AUTH_SECRET = 'test-secret-at-least-32-characters-long';
     process.env.BETTER_AUTH_URL = 'http://localhost:3000';
     vi.stubEnv('NODE_ENV', 'test');
+    vi.stubEnv('FEATURE_PUBLIC_SAAS_BILLING', 'true');
     delete process.env.FOUNDER_EMAIL;
   });
 

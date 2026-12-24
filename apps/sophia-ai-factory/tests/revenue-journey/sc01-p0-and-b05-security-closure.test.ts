@@ -85,6 +85,7 @@ let accountActions: typeof import('@/land/account/actions');
 
 const savedEnv = new Map<string, string | undefined>();
 const trackedEnvKeys = [
+  'FEATURE_PUBLIC_SAAS_BILLING',
   'BYOK_MASTER_KEY',
   'GRABPAY_WEBHOOK_SECRET',
   'PROMPTPAY_WEBHOOK_SECRET',
@@ -200,6 +201,7 @@ beforeEach(() => {
   });
   simulateWorkerRestart(['usr-alpha', 'usr-bravo']);
 
+  process.env.FEATURE_PUBLIC_SAAS_BILLING = 'true';
   process.env.BYOK_MASTER_KEY = TEST_BYOK_KEK;
   process.env.GRABPAY_WEBHOOK_SECRET = GRAB_SECRET;
   process.env.PROMPTPAY_WEBHOOK_SECRET = PROMPTPAY_SECRET;

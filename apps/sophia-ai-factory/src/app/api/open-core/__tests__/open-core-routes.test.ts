@@ -139,7 +139,7 @@ describe('/api/open-core/status & /portability routes', () => {
     expect(json.catalogAudit.verificationPerformed).toBe(true);
     expect(json.catalogAudit.verifiedSteps).toBe(25);
     expect(json.catalogAudit.verifiedArtifactsPercentage).toBe(100);
-    expect(json.catalogAudit.verifiedGovernanceFilesCount).toBe(10);
+    expect(json.catalogAudit.verifiedGovernanceFilesCount).toBe(7);
     expect(json.blueprintAudit).toEqual({
       totalBlueprints: 6,
       validBlueprints: 6,

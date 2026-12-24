@@ -20,6 +20,7 @@ let cookie = '';
 let buyerId = '';
 const originalFetch = globalThis.fetch;
 const environmentNames = [
+  'FEATURE_PUBLIC_SAAS_BILLING',
   'BETTER_AUTH_SECRET', 'BETTER_AUTH_URL', 'BYOK_MASTER_KEY', 'FEATURE_PAYOS',
   'PAYOS_CHECKSUM_KEY', 'RESEND_API_KEY', 'OPENROUTER_API_KEY', 'ANTHROPIC_API_KEY',
   'TELEGRAM_BOT_TOKEN', 'FOUNDER_EMAIL', 'ADMIN_EMAIL',
@@ -43,6 +44,7 @@ function rows(table: string) { return fixture.sqlite.prepare(`SELECT * FROM ${ta
 
 beforeAll(async () => {
   Object.assign(process.env, {
+    FEATURE_PUBLIC_SAAS_BILLING: 'true',
     BETTER_AUTH_SECRET: 'journey-synthetic-auth-secret-0123456789', BETTER_AUTH_URL: origin,
     BYOK_MASTER_KEY: Buffer.alloc(32, 7).toString('base64'), FEATURE_PAYOS: 'true',
     PAYOS_CHECKSUM_KEY: checksumKey, RESEND_API_KEY: 're_journey_synthetic',

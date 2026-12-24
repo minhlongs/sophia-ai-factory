@@ -29,6 +29,7 @@ let payosRoute: typeof import('@/app/api/webhooks/payos/route');
 let checkoutStatusRoute: typeof import('@/app/api/checkout/status/route');
 
 const envKeys = [
+  'FEATURE_PUBLIC_SAAS_BILLING',
   'FEATURE_PAYOS',
   'PAYOS_CHECKSUM_KEY',
   'NOWPAYMENTS_IPN_SECRET',
@@ -88,6 +89,7 @@ function postPayOs(dataOverrides: Record<string, unknown> = {}, sigOverride?: st
 
 beforeAll(async () => {
   for (const key of envKeys) savedEnv.set(key, process.env[key]);
+  process.env.FEATURE_PUBLIC_SAAS_BILLING = 'true';
   process.env.FEATURE_PAYOS = 'true';
   process.env.PAYOS_CHECKSUM_KEY = B3_PAYOS_SECRET;
   process.env.NOWPAYMENTS_IPN_SECRET = B3_NOWPAYMENTS_SECRET;
@@ -116,6 +118,7 @@ beforeEach(() => {
     email: 'tenantb@example.invalid',
   });
   simulateWorkerRestart(['usr-tenant-a', 'usr-tenant-b']);
+  process.env.FEATURE_PUBLIC_SAAS_BILLING = 'true';
   process.env.FEATURE_PAYOS = 'true';
   process.env.PAYOS_CHECKSUM_KEY = B3_PAYOS_SECRET;
   process.env.NOWPAYMENTS_IPN_SECRET = B3_NOWPAYMENTS_SECRET;

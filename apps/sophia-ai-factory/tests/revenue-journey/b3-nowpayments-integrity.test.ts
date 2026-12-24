@@ -21,6 +21,7 @@ let tripwire: ReturnType<typeof installZeroNetworkTripwire>;
 let nowpaymentsRoute: typeof import('@/app/api/webhooks/nowpayments/route');
 
 const envKeys = [
+  'FEATURE_PUBLIC_SAAS_BILLING',
   'NOWPAYMENTS_IPN_SECRET',
   'NOWPAYMENTS_API_KEY',
   'RESEND_API_KEY',
@@ -42,6 +43,7 @@ function postIpn(payload: Record<string, unknown>, sigOverride?: string | null) 
 
 beforeAll(async () => {
   for (const key of envKeys) savedEnv.set(key, process.env[key]);
+  process.env.FEATURE_PUBLIC_SAAS_BILLING = 'true';
   process.env.NOWPAYMENTS_IPN_SECRET = B3_NOWPAYMENTS_SECRET;
   process.env.NOWPAYMENTS_API_KEY = 'b3-synthetic-nowpayments-api-key';
   delete process.env.RESEND_API_KEY;

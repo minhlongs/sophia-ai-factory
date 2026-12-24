@@ -53,11 +53,13 @@ describe('25-Step Open-Core Catalog Auditor', () => {
     expect(getOpenCoreStepsByScope('ENTERPRISE_MASTER').length).toBeGreaterThanOrEqual(4);
   });
 
-  it('registers all 3 protected flows and 10 required governance artifacts', () => {
+  it('registers all 3 protected flows and 7 Apache-2.0 governance artifacts', () => {
     expect(PROTECTED_OPEN_CORE_FLOWS).toHaveLength(3);
+    expect(REQUIRED_GITHUB_COMMUNITY_FILES).toHaveLength(7);
     expect(REQUIRED_GITHUB_COMMUNITY_FILES).toContain('CODE_OF_CONDUCT.md');
     expect(REQUIRED_GITHUB_COMMUNITY_FILES).toContain('LICENSE');
-    expect(REQUIRED_GITHUB_COMMUNITY_FILES).toContain('LICENSE-COMMERCIAL.md');
+    expect(REQUIRED_GITHUB_COMMUNITY_FILES).toContain('TRADEMARKS.md');
+    expect(REQUIRED_GITHUB_COMMUNITY_FILES).not.toContain('LICENSE-COMMERCIAL.md');
   });
 
   it('reports catalog metadata completeness for community edition with a reproducible fingerprint', async () => {
