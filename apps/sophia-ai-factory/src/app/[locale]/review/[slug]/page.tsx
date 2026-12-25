@@ -15,6 +15,7 @@ import {
   serializeJsonLdSafe,
   type GeoReviewPageModel,
 } from '@/tree/affiliate/geo-landing';
+import { GeoReviewWebMcpBridge } from './geo-review-webmcp-bridge';
 
 interface ReviewPageProps {
   params: Promise<{ locale: string; slug: string }>;
@@ -158,6 +159,12 @@ export default async function GeoReviewPage({ params, searchParams }: ReviewPage
 
   return (
     <main className="min-h-screen bg-background px-4 py-10 text-foreground">
+      <link
+        rel="alternate"
+        type="text/markdown"
+        href={`/${model.locale}/review/${model.slug}/md`}
+      />
+      <GeoReviewWebMcpBridge model={model} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <div className="mx-auto max-w-4xl space-y-6">
         <div

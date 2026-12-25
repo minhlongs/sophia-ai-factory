@@ -104,6 +104,17 @@ export function buildLlmsIndexText(): string {
     `- [Features (EN)](${SOPHIA_BASE_URL}/en/features) | [Features (VI)](${SOPHIA_BASE_URL}/vi/features): 4-Tab /video-studio, ZAi Deal Radar v2, and 5-Gate Distribution`,
     `- [AI Video Niches (${NICHE_SLUGS.length} verticals)](${SOPHIA_BASE_URL}/en/ai-video) | [VI](${SOPHIA_BASE_URL}/vi/ai-video): All ${NICHE_SLUGS.length} bilingual industry blueprints`,
     `- System Status: ${SOPHIA_BASE_URL}/api/status.json`,
+    '',
+    '## Programmatic GEO Direct-Brand SaaS Money Pages (Dual-Read /md Twins)',
+    `- [OpusClip Review Markdown Twin (EN)](${SOPHIA_BASE_URL}/en/review/opusclip/md) | [VI](${SOPHIA_BASE_URL}/vi/review/opusclip/md): Direct-Brand SaaS review with verified pricing & workflow benchmarks`,
+    `- [HeyGen vs Synthesia Comparison Markdown Twin (EN)](${SOPHIA_BASE_URL}/en/compare/heygen-vs-synthesia/md) | [VI](${SOPHIA_BASE_URL}/vi/compare/heygen-vs-synthesia/md): Side-by-side avatar video comparison matrix`,
+    `- [Best AI Video Tools Roundup Markdown Twin (EN)](${SOPHIA_BASE_URL}/en/best/ai-video-tools/md) | [VI](${SOPHIA_BASE_URL}/vi/best/ai-video-tools/md): Ranked Direct-Brand AI video stack directory`,
+    `- [AI Video Deals & Partner Offers Markdown Twin (EN)](${SOPHIA_BASE_URL}/en/deals/ai-video/md) | [VI](${SOPHIA_BASE_URL}/vi/deals/ai-video/md): Verified Direct-Brand SaaS creator & partner offers`,
+    '',
+    '## Optional',
+    `- [System Status JSON](${SOPHIA_BASE_URL}/api/status.json): Live Cloudflare Workers health & subsystem telemetry`,
+    `- [OpenAPI 3.1 Agent Spec](${SOPHIA_BASE_URL}/api/openapi.json): Zero-auth machine-readable action schema`,
+    `- [All ${NICHE_SLUGS.length} Bilingual AI Video Niches (EN)](${SOPHIA_BASE_URL}/en/ai-video) | [VI](${SOPHIA_BASE_URL}/vi/ai-video): Extended vertical blueprints for deep research`,
   ].join('\n');
 }
 

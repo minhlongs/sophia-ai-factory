@@ -10,3 +10,4 @@ export * from './geo-affiliate-attribution';
 export * from './geo-affiliate-compiler';
 export * from './geo-affiliate-jsonld-and-md';
 export * from './geo-provenance-seal';
+export * from './geo-webmcp-tools';
