@@ -316,6 +316,116 @@ async function synthesizeCinemaBroll(params: {
   };
 }
 
+async function handleMediaSyncMode(params: {
+  readonly mode: 'initiate_media_sync' | 'commit_media_sync';
+  readonly ownerId: string;
+  readonly input: ByokFalMediaSynthesizerInput;
+  readonly lookupKey: typeof lookupUserApiKey;
+  readonly fetchImpl: typeof fetch;
+}): Promise<ByokFalMediaSynthesisResult> {
+  const { mode, ownerId, input, lookupKey, fetchImpl } = params;
+  let optionalFalKey: string | null = null;
+  try {
+    const falLookup = await lookupKey(ownerId, 'fal-ai');
+    if (falLookup.status === 'FOUND' && falLookup.key.trim()) {
+      optionalFalKey = falLookup.key.trim();
+    }
+  } catch {
+    optionalFalKey = null;
+  }
+  const optionalMaskedKey = optionalFalKey ? maskApiKey(optionalFalKey) || '****' : null;
+
+  if (mode === 'initiate_media_sync') {
+    const initiated = await initiateMcpMediaSyncUpload({
+      ownerId,
+      falKey: optionalFalKey,
+      maskedKey: optionalMaskedKey,
+      db: input.db,
+      request: input.request,
+      lookupKey,
+      fetchImpl,
+    });
+    return { ...initiated, tts: null, broll: null };
+  }
+
+  const committed = await commitMcpMediaSyncToWebUiD1({
+    ownerId,
+    maskedKey: optionalMaskedKey,
+    db: input.db,
+    brandName: input.brandName,
+    campaignId: input.campaignId,
+    productUrl: input.productUrl,
+    locale: input.locale,
+    request: input.request,
+    lookupKey,
+    fetchImpl,
+  });
+  return { ...committed, tts: null, broll: null };
+}
+
+type FalByokKeyResolution =
+  | { readonly ok: true; readonly falKey: string; readonly maskedKey: string }
+  | { readonly ok: false; readonly response: ByokFalMediaSynthesisResult };
+
+async function resolveActiveFalByokKey(
+  ownerId: string,
+  lookupKey: typeof lookupUserApiKey,
+): Promise<FalByokKeyResolution> {
+  let lookup: Awaited<ReturnType<typeof lookupUserApiKey>>;
+  try {
+    lookup = await lookupKey(ownerId, 'fal-ai');
+  } catch {
+    return {
+      ok: false,
+      response: {
+        status: 'VAULT_UNAVAILABLE',
+        maskedKey: null,
+        tts: null,
+        broll: null,
+        message: 'BYOK vault unavailable (LOOKUP_ERROR).',
+      },
+    };
+  }
+  if (lookup.status === 'NOT_CONFIGURED') {
+    return {
+      ok: false,
+      response: {
+        status: 'NOT_CONFIGURED',
+        maskedKey: null,
+        tts: null,
+        broll: null,
+        message: 'No active fal-ai BYOK key configured for this account.',
+      },
+    };
+  }
+  if (lookup.status !== 'FOUND') {
+    return {
+      ok: false,
+      response: {
+        status: 'VAULT_UNAVAILABLE',
+        maskedKey: null,
+        tts: null,
+        broll: null,
+        message: `BYOK vault unavailable (${lookup.status}).`,
+      },
+    };
+  }
+  const falKey = lookup.key.trim();
+  if (!falKey) {
+    return {
+      ok: false,
+      response: {
+        status: 'NOT_CONFIGURED',
+        maskedKey: null,
+        tts: null,
+        broll: null,
+        message: 'No active fal-ai BYOK key configured for this account.',
+      },
+    };
+  }
+  return { ok: true, falKey, maskedKey: maskApiKey(falKey) || '****' };
+}
+
 export async function synthesizeByokFalMediaInWorkerRam(
   input: ByokFalMediaSynthesizerInput,
   deps?: ByokFalMediaSynthesizerDeps,
@@ -338,88 +448,14 @@ export async function synthesizeByokFalMediaInWorkerRam(
   const mode = input.request.mode ?? 'sync_fast';
 
   if (mode === 'initiate_media_sync' || mode === 'commit_media_sync') {
-    let optionalFalKey: string | null = null;
-    try {
-      const falLookup = await lookupKey(ownerId, 'fal-ai');
-      if (falLookup.status === 'FOUND' && falLookup.key.trim()) {
-        optionalFalKey = falLookup.key.trim();
-      }
-    } catch {
-      optionalFalKey = null;
-    }
-    const optionalMaskedKey = optionalFalKey ? maskApiKey(optionalFalKey) || '****' : null;
-
-    if (mode === 'initiate_media_sync') {
-      const initiated = await initiateMcpMediaSyncUpload({
-        ownerId,
-        falKey: optionalFalKey,
-        maskedKey: optionalMaskedKey,
-        db: input.db,
-        request: input.request,
-        lookupKey,
-        fetchImpl,
-      });
-      return { ...initiated, tts: null, broll: null };
-    }
-
-    const committed = await commitMcpMediaSyncToWebUiD1({
-      ownerId,
-      maskedKey: optionalMaskedKey,
-      db: input.db,
-      brandName: input.brandName,
-      campaignId: input.campaignId,
-      productUrl: input.productUrl,
-      locale: input.locale,
-      request: input.request,
-      lookupKey,
-      fetchImpl,
-    });
-    return { ...committed, tts: null, broll: null };
+    return handleMediaSyncMode({ mode, ownerId, input, lookupKey, fetchImpl });
   }
 
-  let lookup: Awaited<ReturnType<typeof lookupUserApiKey>>;
-  try {
-    lookup = await lookupKey(ownerId, 'fal-ai');
-  } catch {
-    return {
-      status: 'VAULT_UNAVAILABLE',
-      maskedKey: null,
-      tts: null,
-      broll: null,
-      message: 'BYOK vault unavailable (LOOKUP_ERROR).',
-    };
+  const keyResolution = await resolveActiveFalByokKey(ownerId, lookupKey);
+  if (!keyResolution.ok) {
+    return keyResolution.response;
   }
-  if (lookup.status === 'NOT_CONFIGURED') {
-    return {
-      status: 'NOT_CONFIGURED',
-      maskedKey: null,
-      tts: null,
-      broll: null,
-      message: 'No active fal-ai BYOK key configured for this account.',
-    };
-  }
-  if (lookup.status !== 'FOUND') {
-    return {
-      status: 'VAULT_UNAVAILABLE',
-      maskedKey: null,
-      tts: null,
-      broll: null,
-      message: `BYOK vault unavailable (${lookup.status}).`,
-    };
-  }
-
-  const falKey = lookup.key.trim();
-  if (!falKey) {
-    return {
-      status: 'NOT_CONFIGURED',
-      maskedKey: null,
-      tts: null,
-      broll: null,
-      message: 'No active fal-ai BYOK key configured for this account.',
-    };
-  }
-
-  const maskedKey = maskApiKey(falKey) || '****';
+  const { falKey, maskedKey } = keyResolution;
 
   if (mode === 'submit_viral_pack') {
     const submitted = await submitViralPackInWorkerRam({

@@ -226,6 +226,154 @@ interface PersistD1SyncParams {
   readonly cleanupPreliminaryArtifacts: boolean;
 }
 
+async function upsertLegacyCampaignAndVideoRows(params: {
+  readonly db: D1Database;
+  readonly ownerId: string;
+  readonly primaryWorkspaceId: string;
+  readonly cleanRunId: string;
+  readonly resolvedCampaignId: string;
+  readonly videoId: string;
+  readonly title: string;
+  readonly niche: string;
+  readonly scriptSummary: string;
+  readonly fileUrl: string;
+  readonly roundedDuration: number;
+}): Promise<void> {
+  const {
+    db,
+    ownerId,
+    primaryWorkspaceId,
+    cleanRunId,
+    resolvedCampaignId,
+    videoId,
+    title,
+    niche,
+    scriptSummary,
+    fileUrl,
+    roundedDuration,
+  } = params;
+
+  try {
+    await db
+      .prepare(
+        `INSERT INTO campaigns (
+          id, user_id, org_id, title, topic, status, progress, script_content, video_url
+        ) VALUES (?, ?, ?, ?, ?, 'completed', 100, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          title = excluded.title,
+          topic = excluded.topic,
+          status = 'completed',
+          progress = 100,
+          script_content = excluded.script_content,
+          video_url = excluded.video_url,
+          updated_at = datetime('now')
+        WHERE campaigns.org_id = excluded.org_id`,
+      )
+      .bind(
+        resolvedCampaignId,
+        ownerId,
+        primaryWorkspaceId,
+        title,
+        niche || 'SaaS Global',
+        scriptSummary || title,
+        fileUrl,
+      )
+      .run();
+  } catch {
+    // Partial test schemas may omit legacy campaigns table
+  }
+
+  try {
+    await db
+      .prepare(
+        `INSERT INTO videos (
+          id, user_id, heygen_job_id, title, status, video_url, duration_sec
+        ) VALUES (?, ?, ?, ?, 'completed', ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          title = excluded.title,
+          status = 'completed',
+          video_url = excluded.video_url,
+          duration_sec = excluded.duration_sec,
+          updated_at = datetime('now')
+        WHERE videos.user_id = excluded.user_id`,
+      )
+      .bind(videoId, ownerId, `zai_cli:${cleanRunId}`, title, fileUrl, roundedDuration)
+      .run();
+  } catch {
+    // Partial test schemas may omit legacy videos table
+  }
+}
+
+async function initiateFalStorageUpload(params: {
+  readonly falKey: string;
+  readonly maskedKey: string | null;
+  readonly cleanFilename: string;
+  readonly contentType: string;
+  readonly fetchImpl: typeof fetch;
+}): Promise<McpMediaSyncResponse> {
+  const { falKey, maskedKey, cleanFilename, contentType, fetchImpl } = params;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SYNC_HTTP_TIMEOUT_MS);
+  try {
+    const res = await fetchImpl(FAL_STORAGE_INITIATE_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Key ${falKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ file_name: cleanFilename, content_type: contentType }),
+      redirect: 'manual',
+      signal: controller.signal,
+    });
+    if (res.status < 200 || res.status >= 300) {
+      await res.body?.cancel().catch(() => undefined);
+      return {
+        status: 'UPSTREAM_ERROR',
+        maskedKey,
+        message: `fal.storage initiate returned HTTP ${res.status}.`,
+      };
+    }
+    const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    const rawUploadUrl = typeof json?.upload_url === 'string' ? json.upload_url.trim() : '';
+    const rawFileUrl = typeof json?.file_url === 'string' ? json.file_url.trim() : '';
+    if (!rawUploadUrl || !rawFileUrl) {
+      return {
+        status: 'UPSTREAM_ERROR',
+        maskedKey,
+        message: 'fal.storage initiate response missing upload_url or file_url.',
+      };
+    }
+    const safeUploadUrl = assertSafePublicHttpsUrl(rawUploadUrl).toString();
+    const safeFileUrl = assertSafePublicHttpsUrl(rawFileUrl).toString();
+    if (!isAllowedFalMediaUrl(safeFileUrl)) {
+      return {
+        status: 'UPSTREAM_ERROR',
+        maskedKey,
+        message: 'fal.storage returned disallowed file_url host.',
+      };
+    }
+    return {
+      status: 'MEDIA_SYNC_UPLOAD_INITIATED',
+      maskedKey,
+      mediaSync: {
+        backend: 'customer_fal_cdn',
+        uploadUrl: safeUploadUrl,
+        fileUrl: safeFileUrl,
+        uploadMethod: 'PUT',
+        uploadHeaders: { 'Content-Type': contentType },
+      },
+    };
+  } catch (err) {
+    return {
+      status: 'UPSTREAM_ERROR',
+      maskedKey,
+      message: `fal.storage initiate failed: ${err instanceof Error ? err.message : String(err)}`,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function persistSyncedVideoInD1(params: PersistD1SyncParams): Promise<McpMediaSyncCommitted> {
   const {
     db,
@@ -383,55 +531,19 @@ async function persistSyncedVideoInD1(params: PersistD1SyncParams): Promise<McpM
     )
     .run();
 
-  try {
-    await db
-      .prepare(
-        `INSERT INTO campaigns (
-          id, user_id, org_id, title, topic, status, progress, script_content, video_url
-        ) VALUES (?, ?, ?, ?, ?, 'completed', 100, ?, ?)
-        ON CONFLICT(id) DO UPDATE SET
-          title = excluded.title,
-          topic = excluded.topic,
-          status = 'completed',
-          progress = 100,
-          script_content = excluded.script_content,
-          video_url = excluded.video_url,
-          updated_at = datetime('now')
-        WHERE campaigns.org_id = excluded.org_id`,
-      )
-      .bind(
-        resolvedCampaignId,
-        ownerId,
-        primaryWorkspaceId,
-        title,
-        niche || 'SaaS Global',
-        scriptSummary || title,
-        fileUrl,
-      )
-      .run();
-  } catch {
-    // Partial test schemas may omit legacy campaigns table
-  }
-
-  try {
-    await db
-      .prepare(
-        `INSERT INTO videos (
-          id, user_id, heygen_job_id, title, status, video_url, duration_sec
-        ) VALUES (?, ?, ?, ?, 'completed', ?, ?)
-        ON CONFLICT(id) DO UPDATE SET
-          title = excluded.title,
-          status = 'completed',
-          video_url = excluded.video_url,
-          duration_sec = excluded.duration_sec,
-          updated_at = datetime('now')
-        WHERE videos.user_id = excluded.user_id`,
-      )
-      .bind(videoId, ownerId, `zai_cli:${cleanRunId}`, title, fileUrl, roundedDuration)
-      .run();
-  } catch {
-    // Partial test schemas may omit legacy videos table
-  }
+  await upsertLegacyCampaignAndVideoRows({
+    db,
+    ownerId,
+    primaryWorkspaceId,
+    cleanRunId,
+    resolvedCampaignId,
+    videoId,
+    title,
+    niche,
+    scriptSummary,
+    fileUrl,
+    roundedDuration,
+  });
 
   return {
     synced: true,
@@ -506,66 +618,13 @@ export async function initiateMcpMediaSyncUpload(params: {
     };
   }
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), SYNC_HTTP_TIMEOUT_MS);
-  try {
-    const res = await fetchImpl(FAL_STORAGE_INITIATE_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Key ${falKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ file_name: cleanFilename, content_type: contentType }),
-      redirect: 'manual',
-      signal: controller.signal,
-    });
-    if (res.status < 200 || res.status >= 300) {
-      await res.body?.cancel().catch(() => undefined);
-      return {
-        status: 'UPSTREAM_ERROR',
-        maskedKey,
-        message: `fal.storage initiate returned HTTP ${res.status}.`,
-      };
-    }
-    const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
-    const rawUploadUrl = typeof json?.upload_url === 'string' ? json.upload_url.trim() : '';
-    const rawFileUrl = typeof json?.file_url === 'string' ? json.file_url.trim() : '';
-    if (!rawUploadUrl || !rawFileUrl) {
-      return {
-        status: 'UPSTREAM_ERROR',
-        maskedKey,
-        message: 'fal.storage initiate response missing upload_url or file_url.',
-      };
-    }
-    const safeUploadUrl = assertSafePublicHttpsUrl(rawUploadUrl).toString();
-    const safeFileUrl = assertSafePublicHttpsUrl(rawFileUrl).toString();
-    if (!isAllowedFalMediaUrl(safeFileUrl)) {
-      return {
-        status: 'UPSTREAM_ERROR',
-        maskedKey,
-        message: 'fal.storage returned disallowed file_url host.',
-      };
-    }
-    return {
-      status: 'MEDIA_SYNC_UPLOAD_INITIATED',
-      maskedKey,
-      mediaSync: {
-        backend: 'customer_fal_cdn',
-        uploadUrl: safeUploadUrl,
-        fileUrl: safeFileUrl,
-        uploadMethod: 'PUT',
-        uploadHeaders: { 'Content-Type': contentType },
-      },
-    };
-  } catch (err) {
-    return {
-      status: 'UPSTREAM_ERROR',
-      maskedKey,
-      message: `fal.storage initiate failed: ${err instanceof Error ? err.message : String(err)}`,
-    };
-  } finally {
-    clearTimeout(timer);
-  }
+  return initiateFalStorageUpload({
+    falKey,
+    maskedKey,
+    cleanFilename,
+    contentType,
+    fetchImpl,
+  });
 }
 
 export async function commitMcpMediaSyncToWebUiD1(params: {
