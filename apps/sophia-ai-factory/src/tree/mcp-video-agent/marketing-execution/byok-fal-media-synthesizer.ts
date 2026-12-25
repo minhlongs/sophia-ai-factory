@@ -15,6 +15,12 @@ import { isSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
 import { maskApiKey } from '@/tree/byok/provider-health-checker';
 import { lookupUserApiKey } from '@/tree/byok/user-api-key-store';
 import type { SynthesizeByokFalMediaInput } from './marketing-execution-schemas';
+import {
+  pollViralPackInWorkerRam,
+  submitViralPackInWorkerRam,
+  type ViralPackJobDescriptor,
+  type ViralPackTtsSegments,
+} from './byok-fal-viral-pack-queue';
 
 const FAL_KOKORO_EN_URL = 'https://fal.run/fal-ai/kokoro/american-english';
 const FAL_MINIMAX_TURBO_URL = 'https://fal.run/fal-ai/minimax/speech-02-turbo';
@@ -46,13 +52,20 @@ export type ByokFalMediaSynthesisStatus =
   | 'SYNTHESIZED'
   | 'NOT_CONFIGURED'
   | 'VAULT_UNAVAILABLE'
-  | 'UPSTREAM_ERROR';
+  | 'UPSTREAM_ERROR'
+  | 'VIRAL_PACK_QUEUED'
+  | 'VIRAL_PACK_PENDING'
+  | 'VIRAL_PACK_COMPLETED';
 
 export interface ByokFalMediaSynthesisResult {
   readonly status: ByokFalMediaSynthesisStatus;
   readonly maskedKey: string | null;
   readonly tts: ByokFalMediaTtsResult | null;
   readonly broll: ByokFalMediaBrollResult | null;
+  readonly portraitUrl?: string | null;
+  readonly portraitModel?: string | null;
+  readonly ttsSegments?: ViralPackTtsSegments;
+  readonly jobs?: readonly ViralPackJobDescriptor[];
   readonly message?: string;
 }
 
@@ -353,6 +366,39 @@ export async function synthesizeByokFalMediaInWorkerRam(
   }
 
   const maskedKey = maskApiKey(falKey) || '****';
+  const mode = input.request.mode ?? 'sync_fast';
+
+  if (mode === 'submit_viral_pack') {
+    const submitted = await submitViralPackInWorkerRam({
+      falKey,
+      maskedKey,
+      ownerId,
+      brandName: input.brandName,
+      defaultVoiceoverText: input.defaultVoiceoverText,
+      request: input.request,
+      fetchImpl,
+    });
+    return {
+      ...submitted,
+      tts: null,
+      broll: null,
+    };
+  }
+
+  if (mode === 'poll_viral_pack') {
+    const polled = await pollViralPackInWorkerRam({
+      falKey,
+      maskedKey,
+      ownerId,
+      request: input.request,
+    });
+    return {
+      ...polled,
+      tts: null,
+      broll: null,
+    };
+  }
+
   const rawVoiceover = (input.request.voiceoverText ?? input.defaultVoiceoverText).trim();
   const voiceoverText = rawVoiceover.slice(0, MAX_VOICEOVER_CHARS);
   const voiceId = input.request.voiceId ?? 'af_heart';

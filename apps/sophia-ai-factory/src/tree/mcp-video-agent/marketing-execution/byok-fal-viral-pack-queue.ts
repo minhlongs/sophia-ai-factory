@@ -1,0 +1,890 @@
+/**
+ * Stateless Worker-RAM Viral Pack Queue Engine (BYOK fal.ai)
+ *
+ * Implements `submit_viral_pack` and `poll_viral_pack` modes for `sophia_execute_marketing_campaign`:
+ * - `submit_viral_pack`: runs 3 ElevenLabs v3 TTS segments (with guaranteed `wordTimings`) +
+ *   Flux 5400K daylight KOL portrait concurrently, then dispatches 5 async `queue.fal.run` jobs
+ *   (`kol_hook`, `kol_cta`, `broll_1`, `broll_2`, `foley`) without blocking to poll (< 12s).
+ * - `poll_viral_pack`: validates every `statusUrl`/`responseUrl` strictly against `https://queue.fal.run`,
+ *   performs a single non-blocking poll (`maxWaitMs: 0`), validates output CDN URLs with
+ *   `isAllowedFalMediaUrl`, and self-heals failed async jobs via secondary failover models.
+ *
+ * Layer: tree (imports seed + sibling tree/video modules only)
+ * @module tree/mcp-video-agent/marketing-execution/byok-fal-viral-pack-queue
+ */
+
+import { stripElevenLabsAudioTags, type WordTiming } from '@/seed/ai/elevenlabs-ugc-helpers';
+import { recordFailure, recordSuccess, shouldAllowRequest } from '@/seed/security/circuit-breaker';
+import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind';
+import { synthesizeFalUnifiedTts } from '@/tree/video/audio/fal-unified-tts-client';
+import {
+  FAL_KLING_AVATAR_V2_PRO_MODEL,
+  FAL_KLING_AVATAR_V2_STANDARD_MODEL,
+  FAL_OMNIHUMAN_V2_MODEL,
+  submitFalTalkingHeadWithFailover,
+} from '@/tree/video/realism/fal-talking-head-client';
+import {
+  assertAllowedFalQueueApiUrl,
+  isAllowedFalMediaUrl,
+  pollFalQueueStatus,
+  submitFalQueueJob,
+} from '@/tree/video/realism/fal-queue-ssrf-client';
+import { submitMmaudioFoleyJob } from '@/tree/video/realism/mmaudio-foley-client';
+import type {
+  SynthesizeByokFalMediaInput,
+  ViralPackJobKey,
+  ViralPackPollJobInput,
+} from './marketing-execution-schemas';
+
+const FAL_FLUX_DEV_MODEL = 'fal-ai/flux/dev';
+const FAL_FLUX_SCHNELL_MODEL = 'fal-ai/flux/schnell';
+const FAL_VEO31_FAST_MODEL = 'fal-ai/veo3.1/fast';
+const FAL_WAN_V22_T2V_MODEL = 'fal-ai/wan/v2.2-a14b/text-to-video';
+
+const TTS_SEGMENT_TIMEOUT_MS = 14_000;
+const FLUX_PORTRAIT_TIMEOUT_MS = 12_000;
+
+const DEFAULT_KOL_PORTRAIT_PROMPT =
+  'authentic 29-year-old North American tech founder creator, Vertical 9:16 medium chest-up handheld iPhone 16 Pro 24mm f/1.78 shot, head and upper shoulders framed naturally in upper two-thirds, bright natural 5400K window daylight in a lived-in modern home office studio, natural skin pores, direct friendly eye contact at camera, strictly NO neon purple lighting, NO plastic AI skin, NO text, NO watermarks';
+
+const KOL_HOOK_MOTION_PROMPT =
+  'Natural conversational tech creator speaking directly to camera with subtle authentic head nods and natural eye contact';
+
+const KOL_CTA_MOTION_PROMPT =
+  'Friendly confident tech creator delivering closing recommendation to camera with natural micro-expressions';
+
+export interface ViralPackTtsSegmentResult {
+  readonly ok: boolean;
+  readonly audioUrl: string | null;
+  readonly durationSec: number;
+  readonly modelId: string;
+  readonly usedFallbackModel: boolean;
+  readonly wordTimings: readonly WordTiming[];
+  readonly error?: string;
+}
+
+export interface ViralPackTtsSegments {
+  readonly hook: ViralPackTtsSegmentResult;
+  readonly body: ViralPackTtsSegmentResult;
+  readonly cta: ViralPackTtsSegmentResult;
+}
+
+export type ViralPackJobStatus = 'PENDING' | 'COMPLETED' | 'FAILED';
+
+export interface ViralPackJobDescriptor {
+  readonly jobKey: ViralPackJobKey;
+  readonly modelId: string;
+  readonly status: ViralPackJobStatus;
+  readonly requestId?: string;
+  readonly statusUrl?: string;
+  readonly responseUrl?: string;
+  readonly mediaUrl?: string;
+  readonly fallbackImageUrl?: string;
+  readonly fallbackAudioUrl?: string;
+  readonly fallbackPrompt?: string;
+  readonly fallbackDurationSec?: number;
+  readonly failoverUsed?: boolean;
+  readonly error?: string;
+}
+
+export interface ViralPackSubmitResult {
+  readonly status: 'VIRAL_PACK_QUEUED' | 'UPSTREAM_ERROR';
+  readonly maskedKey: string;
+  readonly portraitUrl: string | null;
+  readonly portraitModel: string | null;
+  readonly ttsSegments: ViralPackTtsSegments;
+  readonly jobs: readonly ViralPackJobDescriptor[];
+  readonly message?: string;
+}
+
+export interface ViralPackPollResult {
+  readonly status: 'VIRAL_PACK_PENDING' | 'VIRAL_PACK_COMPLETED' | 'UPSTREAM_ERROR';
+  readonly maskedKey: string;
+  readonly jobs: readonly ViralPackJobDescriptor[];
+  readonly message?: string;
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function roundMs(sec: number): number {
+  return Math.round(sec * 1000) / 1000;
+}
+
+/**
+ * Deterministically builds proportional word timings across `0..durationSec`
+ * whenever an upstream TTS fallback (e.g. MiniMax) omits native timestamps.
+ */
+export function buildProportionalWordTimings(text: string, durationSec: number): WordTiming[] {
+  const safeDuration = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 1;
+  const words = stripElevenLabsAudioTags(text).trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) {
+    return [{ word: '...', startSec: 0, endSec: roundMs(safeDuration) }];
+  }
+
+  const weights = words.map((w) => Math.max(1, w.length));
+  const totalWeight = weights.reduce((acc, w) => acc + w, 0);
+  const timings: WordTiming[] = [];
+  let cursor = 0;
+
+  for (let i = 0; i < words.length; i += 1) {
+    const startSec = roundMs(cursor);
+    const slice = (weights[i] / totalWeight) * safeDuration;
+    cursor = i === words.length - 1 ? safeDuration : cursor + slice;
+    const endSec = roundMs(Math.max(startSec, cursor));
+    timings.push({ word: words[i], startSec, endSec });
+  }
+  return timings;
+}
+
+async function synthesizeSegmentTts(params: {
+  readonly falKey: string;
+  readonly ownerId: string;
+  readonly text: string;
+  readonly speakerGender: 'male' | 'female';
+  readonly fetchImpl: typeof fetch;
+}): Promise<ViralPackTtsSegmentResult> {
+  const res = await synthesizeFalUnifiedTts({
+    apiKey: params.falKey,
+    text: params.text,
+    locale: 'en',
+    targetGender: params.speakerGender,
+    withTimestamps: true,
+    userId: params.ownerId,
+    timeoutMs: TTS_SEGMENT_TIMEOUT_MS,
+    fetchImpl: params.fetchImpl,
+  });
+
+  if (!res.ok) {
+    return {
+      ok: false,
+      audioUrl: null,
+      durationSec: 0,
+      modelId: 'fal-ai/elevenlabs/tts/eleven-v3',
+      usedFallbackModel: false,
+      wordTimings: [],
+      error: `${res.error.code}: ${res.error.message}`,
+    };
+  }
+
+  const rawTimings = res.value.wordTimings;
+  const wordTimings =
+    rawTimings && rawTimings.length > 0
+      ? rawTimings
+      : buildProportionalWordTimings(params.text, res.value.durationSec);
+
+  return {
+    ok: true,
+    audioUrl: res.value.audioUrl,
+    durationSec: res.value.durationSec,
+    modelId: res.value.modelId,
+    usedFallbackModel: res.value.usedFallbackModel,
+    wordTimings,
+  };
+}
+
+const FAL_PORTRAIT_BREAKER_KEY = 'fal-ai';
+
+function finalizeSubmittedJobDescriptor(params: {
+  readonly jobKey: ViralPackJobKey;
+  readonly modelId: string;
+  readonly requestId?: string;
+  readonly statusUrl?: string;
+  readonly responseUrl?: string;
+  readonly immediateUrl?: string;
+  readonly fallbackImageUrl?: string;
+  readonly fallbackAudioUrl?: string;
+  readonly fallbackPrompt?: string;
+  readonly fallbackDurationSec?: number;
+  readonly failoverUsed?: boolean;
+}): ViralPackJobDescriptor {
+  const base = {
+    jobKey: params.jobKey,
+    modelId: params.modelId,
+    ...(params.requestId ? { requestId: params.requestId } : {}),
+    ...(params.statusUrl ? { statusUrl: params.statusUrl } : {}),
+    ...(params.responseUrl ? { responseUrl: params.responseUrl } : {}),
+    ...(params.fallbackImageUrl ? { fallbackImageUrl: params.fallbackImageUrl } : {}),
+    ...(params.fallbackAudioUrl ? { fallbackAudioUrl: params.fallbackAudioUrl } : {}),
+    ...(params.fallbackPrompt ? { fallbackPrompt: params.fallbackPrompt } : {}),
+    ...(params.fallbackDurationSec !== undefined
+      ? { fallbackDurationSec: params.fallbackDurationSec }
+      : {}),
+    ...(params.failoverUsed !== undefined ? { failoverUsed: params.failoverUsed } : {}),
+  };
+
+  if (params.immediateUrl) {
+    return { ...base, status: 'COMPLETED', mediaUrl: params.immediateUrl };
+  }
+  if (!params.statusUrl) {
+    return {
+      ...base,
+      status: 'FAILED',
+      error: 'FAL_INVALID_QUEUE_RESPONSE: missing both allowlisted mediaUrl and statusUrl',
+    };
+  }
+  return { ...base, status: 'PENDING' };
+}
+
+async function postFluxPortraitModel(params: {
+  readonly fetchImpl: typeof fetch;
+  readonly falKey: string;
+  readonly ownerId: string;
+  readonly modelId: string;
+  readonly payload: Record<string, unknown>;
+  readonly timeoutMs: number;
+}): Promise<string | null> {
+  const keyRef = params.ownerId.trim() || undefined;
+  if (!shouldAllowRequest(FAL_PORTRAIT_BREAKER_KEY, keyRef)) {
+    return null;
+  }
+
+  const targetUrl = assertAllowedFalQueueApiUrl(
+    `https://fal.run/${params.modelId}`,
+    'flux_portrait_url',
+  );
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), params.timeoutMs);
+  try {
+    const res = await params.fetchImpl(targetUrl, {
+      method: 'POST',
+      headers: {
+        Authorization: `Key ${params.falKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(params.payload),
+      redirect: 'manual',
+      signal: controller.signal,
+    });
+    if (res.status < 200 || res.status >= 300) {
+      await res.body?.cancel().catch(() => undefined);
+      if (res.status === 401 || res.status === 403 || res.status === 429 || res.status >= 500) {
+        recordFailure(FAL_PORTRAIT_BREAKER_KEY, classifyHttpStatus(res.status), keyRef);
+      }
+      return null;
+    }
+    recordSuccess(FAL_PORTRAIT_BREAKER_KEY, keyRef);
+    const json = asRecord(await res.json().catch(() => null));
+    if (!json || !Array.isArray(json.images) || json.images.length === 0) return null;
+    const first = asRecord(json.images[0]);
+    const candidate = typeof first?.url === 'string' ? first.url.trim() : '';
+    return candidate && isAllowedFalMediaUrl(candidate) ? candidate : null;
+  } catch (err) {
+    recordFailure(FAL_PORTRAIT_BREAKER_KEY, classifyError(err), keyRef);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function resolveKolPortrait(params: {
+  readonly fetchImpl: typeof fetch;
+  readonly falKey: string;
+  readonly ownerId: string;
+  readonly providedUrl?: string;
+  readonly prompt?: string;
+}): Promise<{ readonly portraitUrl: string | null; readonly portraitModel: string | null }> {
+  if (params.providedUrl) {
+    return { portraitUrl: params.providedUrl, portraitModel: 'provided' };
+  }
+
+  const prompt = params.prompt ?? DEFAULT_KOL_PORTRAIT_PROMPT;
+  const devUrl = await postFluxPortraitModel({
+    fetchImpl: params.fetchImpl,
+    falKey: params.falKey,
+    ownerId: params.ownerId,
+    modelId: FAL_FLUX_DEV_MODEL,
+    payload: {
+      prompt,
+      image_size: 'portrait_16_9',
+      num_inference_steps: 24,
+      guidance_scale: 3.5,
+      enable_safety_checker: true,
+    },
+    timeoutMs: FLUX_PORTRAIT_TIMEOUT_MS,
+  });
+  if (devUrl) {
+    return { portraitUrl: devUrl, portraitModel: FAL_FLUX_DEV_MODEL };
+  }
+
+  const schnellUrl = await postFluxPortraitModel({
+    fetchImpl: params.fetchImpl,
+    falKey: params.falKey,
+    ownerId: params.ownerId,
+    modelId: FAL_FLUX_SCHNELL_MODEL,
+    payload: {
+      prompt,
+      image_size: 'portrait_16_9',
+      num_inference_steps: 4,
+      num_images: 1,
+      enable_safety_checker: true,
+    },
+    timeoutMs: FLUX_PORTRAIT_TIMEOUT_MS,
+  });
+  if (schnellUrl) {
+    return { portraitUrl: schnellUrl, portraitModel: FAL_FLUX_SCHNELL_MODEL };
+  }
+
+  return { portraitUrl: null, portraitModel: null };
+}
+
+async function submitTalkingHeadQueueJob(params: {
+  readonly jobKey: 'kol_hook' | 'kol_cta';
+  readonly falKey: string;
+  readonly ownerId: string;
+  readonly portraitUrl: string | null;
+  readonly tts: ViralPackTtsSegmentResult;
+  readonly qualityTier: 'flagship' | 'cost_optimized';
+  readonly prompt: string;
+}): Promise<ViralPackJobDescriptor> {
+  const defaultModel =
+    params.qualityTier === 'cost_optimized'
+      ? FAL_KLING_AVATAR_V2_STANDARD_MODEL
+      : FAL_KLING_AVATAR_V2_PRO_MODEL;
+
+  if (!params.portraitUrl || !params.tts.ok || !params.tts.audioUrl) {
+    return {
+      jobKey: params.jobKey,
+      modelId: defaultModel,
+      status: 'FAILED',
+      error: !params.portraitUrl
+        ? 'Missing KOL portrait URL for talking-head submission.'
+        : 'Missing TTS audio URL for talking-head submission.',
+    };
+  }
+
+  const mappedQualityTier = params.qualityTier === 'flagship' ? 'premium' : 'cost_optimized';
+  const res = await submitFalTalkingHeadWithFailover({
+    apiKey: params.falKey,
+    imageUrl: params.portraitUrl,
+    audioUrl: params.tts.audioUrl,
+    durationSec: params.tts.durationSec,
+    qualityTier: mappedQualityTier,
+    userId: params.ownerId,
+    prompt: params.prompt,
+  });
+
+  if (!res.ok) {
+    return {
+      jobKey: params.jobKey,
+      modelId: defaultModel,
+      status: 'FAILED',
+      fallbackImageUrl: params.portraitUrl,
+      fallbackAudioUrl: params.tts.audioUrl,
+      fallbackPrompt: params.prompt,
+      fallbackDurationSec: params.tts.durationSec,
+      error: `${res.error.code}: ${res.error.message}`,
+    };
+  }
+
+  const immediateUrl =
+    res.value.videoUrl && isAllowedFalMediaUrl(res.value.videoUrl) ? res.value.videoUrl : undefined;
+
+  return finalizeSubmittedJobDescriptor({
+    jobKey: params.jobKey,
+    modelId: res.value.modelId,
+    requestId: res.value.jobId,
+    statusUrl: res.value.statusUrl,
+    responseUrl: res.value.responseUrl,
+    immediateUrl,
+    fallbackImageUrl: params.portraitUrl,
+    fallbackAudioUrl: params.tts.audioUrl,
+    fallbackPrompt: params.prompt,
+    fallbackDurationSec: params.tts.durationSec,
+    failoverUsed: res.value.modelId !== defaultModel,
+  });
+}
+
+async function submitBrollQueueJob(params: {
+  readonly jobKey: 'broll_1' | 'broll_2';
+  readonly falKey: string;
+  readonly ownerId: string;
+  readonly prompt: string;
+}): Promise<ViralPackJobDescriptor> {
+  const primary = await submitFalQueueJob({
+    apiKey: params.falKey,
+    modelId: FAL_VEO31_FAST_MODEL,
+    payload: {
+      prompt: params.prompt,
+      aspect_ratio: '9:16',
+      duration: '4s',
+      resolution: '1080p',
+      generate_audio: false,
+    },
+    userId: params.ownerId,
+    skipRtk: true,
+  });
+
+  if (primary.ok) {
+    return finalizeSubmittedJobDescriptor({
+      jobKey: params.jobKey,
+      modelId: FAL_VEO31_FAST_MODEL,
+      requestId: primary.value.requestId,
+      statusUrl: primary.value.statusUrl,
+      responseUrl: primary.value.responseUrl,
+      immediateUrl: extractSafeMediaUrlFromPoll(primary.value.raw),
+      fallbackPrompt: params.prompt,
+      failoverUsed: false,
+    });
+  }
+
+  const fallback = await submitFalQueueJob({
+    apiKey: params.falKey,
+    modelId: FAL_WAN_V22_T2V_MODEL,
+    payload: {
+      prompt: params.prompt,
+      aspect_ratio: '9:16',
+    },
+    userId: params.ownerId,
+    skipRtk: true,
+  });
+
+  if (!fallback.ok) {
+    return {
+      jobKey: params.jobKey,
+      modelId: FAL_WAN_V22_T2V_MODEL,
+      status: 'FAILED',
+      fallbackPrompt: params.prompt,
+      failoverUsed: true,
+      error: `${fallback.error.code}: ${fallback.error.message}`,
+    };
+  }
+
+  return finalizeSubmittedJobDescriptor({
+    jobKey: params.jobKey,
+    modelId: FAL_WAN_V22_T2V_MODEL,
+    requestId: fallback.value.requestId,
+    statusUrl: fallback.value.statusUrl,
+    responseUrl: fallback.value.responseUrl,
+    immediateUrl: extractSafeMediaUrlFromPoll(fallback.value.raw),
+    fallbackPrompt: params.prompt,
+    failoverUsed: true,
+  });
+}
+
+async function submitFoleyQueueJob(params: {
+  readonly falKey: string;
+  readonly ownerId: string;
+  readonly prompt: string;
+  readonly durationSec: number;
+}): Promise<ViralPackJobDescriptor> {
+  const res = await submitMmaudioFoleyJob({
+    apiKey: params.falKey,
+    mode: 'text-to-audio',
+    prompt: params.prompt,
+    durationSec: params.durationSec,
+    userId: params.ownerId,
+  });
+
+  if (!res.ok) {
+    return {
+      jobKey: 'foley',
+      modelId: 'fal-ai/mmaudio-v2/text-to-audio',
+      status: 'FAILED',
+      fallbackPrompt: params.prompt,
+      fallbackDurationSec: params.durationSec,
+      error: `${res.error.code}: ${res.error.message}`,
+    };
+  }
+
+  const immediateUrl =
+    res.value.audioUrl && isAllowedFalMediaUrl(res.value.audioUrl) ? res.value.audioUrl : undefined;
+
+  return finalizeSubmittedJobDescriptor({
+    jobKey: 'foley',
+    modelId: res.value.modelId,
+    requestId: res.value.jobId,
+    statusUrl: res.value.statusUrl,
+    responseUrl: res.value.responseUrl,
+    immediateUrl,
+    fallbackPrompt: params.prompt,
+    fallbackDurationSec: params.durationSec,
+  });
+}
+
+function assertStrictQueueFalRunUrl(rawUrl: string, label: string): string {
+  const safeUrl = assertAllowedFalQueueApiUrl(rawUrl, label);
+  const parsed = new URL(safeUrl);
+  if (parsed.hostname.toLowerCase() !== 'queue.fal.run') {
+    throw new Error(`FAL_SSRF_BLOCKED: ${label} must target https://queue.fal.run exclusively`);
+  }
+  return safeUrl;
+}
+
+function extractSafeMediaUrlFromPoll(val: Record<string, unknown>): string | undefined {
+  const videoObj = asRecord(val.video);
+  const audioObj = asRecord(val.audio);
+  const outputObj = asRecord(val.output);
+  const candidate =
+    (typeof videoObj?.url === 'string' ? videoObj.url : null) ??
+    (typeof val.video_url === 'string' ? val.video_url : null) ??
+    (typeof audioObj?.url === 'string' ? audioObj.url : null) ??
+    (typeof val.audio_url === 'string' ? val.audio_url : null) ??
+    (typeof outputObj?.video_url === 'string' ? outputObj.video_url : null) ??
+    (typeof outputObj?.url === 'string' ? outputObj.url : null);
+
+  if (!candidate) return undefined;
+  const trimmed = candidate.trim();
+  return trimmed && isAllowedFalMediaUrl(trimmed) ? trimmed : undefined;
+}
+
+interface SecondaryFailoverSpec {
+  readonly modelId: string;
+  readonly payload: Record<string, unknown>;
+  readonly skipRtk: boolean;
+}
+
+function resolveSecondaryFailoverSpec(job: ViralPackPollJobInput): SecondaryFailoverSpec | null {
+  if (
+    job.modelId === FAL_KLING_AVATAR_V2_STANDARD_MODEL ||
+    job.modelId === FAL_KLING_AVATAR_V2_PRO_MODEL
+  ) {
+    if (!job.fallbackImageUrl || !job.fallbackAudioUrl) return null;
+    return {
+      modelId: FAL_OMNIHUMAN_V2_MODEL,
+      payload: {
+        image_url: job.fallbackImageUrl,
+        audio_url: job.fallbackAudioUrl,
+        ...(job.fallbackPrompt?.trim() ? { prompt: job.fallbackPrompt.trim() } : {}),
+      },
+      skipRtk: false,
+    };
+  }
+
+  if (job.modelId === FAL_VEO31_FAST_MODEL && job.fallbackPrompt?.trim()) {
+    return {
+      modelId: FAL_WAN_V22_T2V_MODEL,
+      payload: {
+        prompt: job.fallbackPrompt.trim(),
+        aspect_ratio: '9:16',
+      },
+      skipRtk: true,
+    };
+  }
+
+  return null;
+}
+
+async function trySelfHealingFailover(params: {
+  readonly falKey: string;
+  readonly ownerId: string;
+  readonly job: ViralPackPollJobInput;
+  readonly originalError: string;
+}): Promise<ViralPackJobDescriptor> {
+  const spec = resolveSecondaryFailoverSpec(params.job);
+  if (!spec) {
+    return {
+      jobKey: params.job.jobKey,
+      modelId: params.job.modelId,
+      status: 'FAILED',
+      error: params.originalError,
+    };
+  }
+
+  const submitted = await submitFalQueueJob({
+    apiKey: params.falKey,
+    modelId: spec.modelId,
+    payload: spec.payload,
+    userId: params.ownerId,
+    skipRtk: spec.skipRtk,
+  });
+
+  if (!submitted.ok) {
+    return {
+      jobKey: params.job.jobKey,
+      modelId: spec.modelId,
+      status: 'FAILED',
+      failoverUsed: true,
+      error: `${submitted.error.code}: ${submitted.error.message}`,
+    };
+  }
+
+  return finalizeSubmittedJobDescriptor({
+    jobKey: params.job.jobKey,
+    modelId: spec.modelId,
+    requestId: submitted.value.requestId,
+    statusUrl: submitted.value.statusUrl,
+    responseUrl: submitted.value.responseUrl,
+    immediateUrl: extractSafeMediaUrlFromPoll(submitted.value.raw),
+    failoverUsed: true,
+  });
+}
+
+function validateStrictPollUrls(job: ViralPackPollJobInput):
+  | { readonly ok: true; readonly safeStatusUrl: string; readonly safeResponseUrl?: string }
+  | { readonly ok: false; readonly error: string } {
+  try {
+    return {
+      ok: true,
+      safeStatusUrl: assertStrictQueueFalRunUrl(job.statusUrl, 'status_url'),
+      safeResponseUrl: job.responseUrl
+        ? assertStrictQueueFalRunUrl(job.responseUrl, 'response_url')
+        : undefined,
+    };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+function isTransientPollError(code: string, statusCode?: number): boolean {
+  if (code === 'FAL_POLL_TIMEOUT' || code === 'NETWORK_ERROR' || code === 'HTTP_429') return true;
+  if (statusCode !== undefined && (statusCode === 429 || statusCode >= 500)) return true;
+  return /^HTTP_5\d\d$/.test(code);
+}
+
+function buildPendingDescriptor(
+  job: ViralPackPollJobInput,
+  safeStatusUrl: string,
+  safeResponseUrl?: string,
+  transientError?: string,
+): ViralPackJobDescriptor {
+  return {
+    jobKey: job.jobKey,
+    modelId: job.modelId,
+    status: 'PENDING',
+    statusUrl: safeStatusUrl,
+    responseUrl: safeResponseUrl,
+    ...(job.fallbackImageUrl ? { fallbackImageUrl: job.fallbackImageUrl } : {}),
+    ...(job.fallbackAudioUrl ? { fallbackAudioUrl: job.fallbackAudioUrl } : {}),
+    ...(job.fallbackPrompt ? { fallbackPrompt: job.fallbackPrompt } : {}),
+    ...(job.fallbackDurationSec !== undefined
+      ? { fallbackDurationSec: job.fallbackDurationSec }
+      : {}),
+    ...(transientError ? { error: transientError } : {}),
+  };
+}
+
+async function pollSingleViralPackJob(params: {
+  readonly falKey: string;
+  readonly ownerId: string;
+  readonly job: ViralPackPollJobInput;
+}): Promise<ViralPackJobDescriptor> {
+  const { falKey, ownerId, job } = params;
+
+  const validated = validateStrictPollUrls(job);
+  if (!validated.ok) {
+    return { jobKey: job.jobKey, modelId: job.modelId, status: 'FAILED', error: validated.error };
+  }
+  const { safeStatusUrl, safeResponseUrl } = validated;
+
+  const polled = await pollFalQueueStatus({
+    apiKey: falKey,
+    statusUrl: safeStatusUrl,
+    responseUrl: safeResponseUrl,
+    userId: ownerId,
+    maxWaitMs: 0,
+    pollIntervalMs: 250,
+  });
+
+  if (polled.ok) {
+    const mediaUrl = extractSafeMediaUrlFromPoll(polled.value);
+    return mediaUrl
+      ? {
+          jobKey: job.jobKey,
+          modelId: job.modelId,
+          status: 'COMPLETED',
+          statusUrl: safeStatusUrl,
+          responseUrl: safeResponseUrl,
+          mediaUrl,
+        }
+      : {
+          jobKey: job.jobKey,
+          modelId: job.modelId,
+          status: 'FAILED',
+          statusUrl: safeStatusUrl,
+          responseUrl: safeResponseUrl,
+          error: 'FAL_INVALID_MEDIA_URL: completed job returned missing or disallowed media URL',
+        };
+  }
+
+  if (polled.error.code === 'FAL_POLL_TIMEOUT') {
+    return buildPendingDescriptor(job, safeStatusUrl, safeResponseUrl);
+  }
+
+  const errorText = `${polled.error.code}: ${polled.error.message}`;
+  if (isTransientPollError(polled.error.code, polled.error.statusCode)) {
+    return buildPendingDescriptor(job, safeStatusUrl, safeResponseUrl, errorText);
+  }
+
+  if (polled.error.code === 'FAL_JOB_FAILED' || polled.error.code === 'HTTP_422') {
+    return trySelfHealingFailover({ falKey, ownerId, job, originalError: errorText });
+  }
+
+  return {
+    jobKey: job.jobKey,
+    modelId: job.modelId,
+    status: 'FAILED',
+    statusUrl: safeStatusUrl,
+    responseUrl: safeResponseUrl,
+    error: errorText,
+  };
+}
+
+function resolveViralPackInputs(
+  brandName: string,
+  defaultVoiceoverText: string,
+  request: SynthesizeByokFalMediaInput,
+) {
+  return {
+    speakerGender: request.speakerGender ?? 'male',
+    talkingHeadTier: request.talkingHeadTier ?? 'cost_optimized',
+    hookText: (request.hookText ?? defaultVoiceoverText.slice(0, 220)).trim(),
+    bodyText: (request.bodyText ?? defaultVoiceoverText).trim(),
+    ctaText: (
+      request.ctaText ?? `Try ${brandName} with the verified partner link below to get started today.`
+    ).trim(),
+    brollPrompt1:
+      request.brollPrompt1 ??
+      `Cinematic 9:16 vertical product showcase of ${brandName} workspace dashboard on a sunlit modern desk, subtle camera push-in, bright natural daylight, crisp focus, no garbled text`,
+    brollPrompt2:
+      request.brollPrompt2 ??
+      `Overhead 9:16 vertical shot of a tech creator reviewing ${brandName} analytics metrics on a laptop in bright 5400K window light, smooth handheld motion, realistic textures, no garbled text`,
+    foleyPrompt:
+      request.foleyPrompt ??
+      'Subtle warm home office room tone with soft distant keyboard taps and natural studio ambience, quiet background foley',
+  };
+}
+
+export async function submitViralPackInWorkerRam(params: {
+  readonly falKey: string;
+  readonly maskedKey: string;
+  readonly ownerId: string;
+  readonly brandName: string;
+  readonly defaultVoiceoverText: string;
+  readonly request: SynthesizeByokFalMediaInput;
+  readonly fetchImpl: typeof fetch;
+}): Promise<ViralPackSubmitResult> {
+  const { falKey, maskedKey, ownerId, brandName, defaultVoiceoverText, request, fetchImpl } =
+    params;
+  const resolved = resolveViralPackInputs(brandName, defaultVoiceoverText, request);
+
+  const [hookTts, bodyTts, ctaTts, portrait] = await Promise.all([
+    synthesizeSegmentTts({
+      falKey,
+      ownerId,
+      text: resolved.hookText,
+      speakerGender: resolved.speakerGender,
+      fetchImpl,
+    }),
+    synthesizeSegmentTts({
+      falKey,
+      ownerId,
+      text: resolved.bodyText,
+      speakerGender: resolved.speakerGender,
+      fetchImpl,
+    }),
+    synthesizeSegmentTts({
+      falKey,
+      ownerId,
+      text: resolved.ctaText,
+      speakerGender: resolved.speakerGender,
+      fetchImpl,
+    }),
+    resolveKolPortrait({
+      fetchImpl,
+      falKey,
+      ownerId,
+      providedUrl: request.kolPortraitUrl,
+      prompt: request.kolPortraitPrompt,
+    }),
+  ]);
+
+  const foleyDurationSec = Math.min(
+    30,
+    Math.max(5, Math.round(hookTts.durationSec + bodyTts.durationSec + ctaTts.durationSec)),
+  );
+
+  const jobs = await Promise.all([
+    submitTalkingHeadQueueJob({
+      jobKey: 'kol_hook',
+      falKey,
+      ownerId,
+      portraitUrl: portrait.portraitUrl,
+      tts: hookTts,
+      qualityTier: resolved.talkingHeadTier,
+      prompt: KOL_HOOK_MOTION_PROMPT,
+    }),
+    submitTalkingHeadQueueJob({
+      jobKey: 'kol_cta',
+      falKey,
+      ownerId,
+      portraitUrl: portrait.portraitUrl,
+      tts: ctaTts,
+      qualityTier: resolved.talkingHeadTier,
+      prompt: KOL_CTA_MOTION_PROMPT,
+    }),
+    submitBrollQueueJob({
+      jobKey: 'broll_1',
+      falKey,
+      ownerId,
+      prompt: resolved.brollPrompt1,
+    }),
+    submitBrollQueueJob({
+      jobKey: 'broll_2',
+      falKey,
+      ownerId,
+      prompt: resolved.brollPrompt2,
+    }),
+    submitFoleyQueueJob({
+      falKey,
+      ownerId,
+      prompt: resolved.foleyPrompt,
+      durationSec: foleyDurationSec,
+    }),
+  ]);
+
+  const anySucceeded =
+    hookTts.ok || bodyTts.ok || ctaTts.ok || jobs.some((j) => j.status !== 'FAILED');
+
+  return {
+    status: anySucceeded ? 'VIRAL_PACK_QUEUED' : 'UPSTREAM_ERROR',
+    maskedKey,
+    portraitUrl: portrait.portraitUrl,
+    portraitModel: portrait.portraitModel,
+    ttsSegments: {
+      hook: hookTts,
+      body: bodyTts,
+      cta: ctaTts,
+    },
+    jobs,
+  };
+}
+
+export async function pollViralPackInWorkerRam(params: {
+  readonly falKey: string;
+  readonly maskedKey: string;
+  readonly ownerId: string;
+  readonly request: SynthesizeByokFalMediaInput;
+}): Promise<ViralPackPollResult> {
+  const { falKey, maskedKey, ownerId, request } = params;
+  const pollJobs = request.pollJobs;
+  if (!pollJobs || pollJobs.length === 0) {
+    return {
+      status: 'UPSTREAM_ERROR',
+      maskedKey,
+      jobs: [],
+      message: 'pollJobs is required for poll_viral_pack mode.',
+    };
+  }
+
+  const jobs = await Promise.all(
+    pollJobs.map((job) => pollSingleViralPackJob({ falKey, ownerId, job })),
+  );
+  const anyPending = jobs.some((j) => j.status === 'PENDING');
+  const anyCompleted = jobs.some((j) => j.status === 'COMPLETED');
+  let status: ViralPackPollResult['status'] = 'UPSTREAM_ERROR';
+  if (anyPending) {
+    status = 'VIRAL_PACK_PENDING';
+  } else if (anyCompleted) {
+    status = 'VIRAL_PACK_COMPLETED';
+  }
+
+  return {
+    status,
+    maskedKey,
+    jobs,
+  };
+}

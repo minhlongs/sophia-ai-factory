@@ -156,35 +156,84 @@ export const ZaiProvenanceSealInputSchema = z.object({
 
 export type ZaiProvenanceSealInput = z.infer<typeof ZaiProvenanceSealInputSchema>;
 
+export const VIRAL_PACK_JOB_KEYS = [
+  'kol_hook',
+  'kol_cta',
+  'broll_1',
+  'broll_2',
+  'foley',
+] as const;
+
+export type ViralPackJobKey = (typeof VIRAL_PACK_JOB_KEYS)[number];
+
+export const ViralPackPollJobInputSchema = z.object({
+  jobKey: z.enum(VIRAL_PACK_JOB_KEYS),
+  modelId: z.string().trim().min(3).max(120),
+  statusUrl: PublicHttpsUrlSchema,
+  responseUrl: PublicHttpsUrlSchema.optional(),
+  fallbackImageUrl: PublicHttpsUrlSchema.optional(),
+  fallbackAudioUrl: PublicHttpsUrlSchema.optional(),
+  fallbackPrompt: z.string().trim().max(1000).optional(),
+  fallbackDurationSec: z.number().min(1).max(30).optional(),
+});
+
+export type ViralPackPollJobInput = z.infer<typeof ViralPackPollJobInputSchema>;
+
+const SYNTHESIZE_BYOK_TEXT_FIELDS = [
+  'voiceoverText',
+  'brollPrompt',
+  'hookText',
+  'bodyText',
+  'ctaText',
+  'kolPortraitPrompt',
+  'brollPrompt1',
+  'brollPrompt2',
+  'foleyPrompt',
+] as const;
+
 export const SynthesizeByokFalMediaInputSchema = z
   .object({
     enabled: z.boolean().default(true),
+    mode: z
+      .enum(['sync_fast', 'submit_viral_pack', 'poll_viral_pack'])
+      .optional()
+      .default('sync_fast'),
     voiceoverText: z.string().trim().min(5).max(1500).optional(),
     voiceId: z.string().trim().min(1).max(64).optional().default('af_heart'),
     speed: z.number().finite().min(0.75).max(1.35).optional().default(1.0),
     brollPrompt: z.string().trim().min(10).max(1000).optional(),
     timeoutMs: z.number().int().min(2000).max(25_000).optional().default(18_000),
+    hookText: z.string().trim().min(5).max(500).optional(),
+    bodyText: z.string().trim().min(10).max(1500).optional(),
+    ctaText: z.string().trim().min(5).max(500).optional(),
+    speakerGender: z.enum(['male', 'female']).optional().default('male'),
+    talkingHeadTier: z.enum(['flagship', 'cost_optimized']).optional().default('cost_optimized'),
+    kolPortraitUrl: PublicHttpsUrlSchema.optional(),
+    kolPortraitPrompt: z.string().trim().min(10).max(1000).optional(),
+    brollPrompt1: z.string().trim().min(10).max(1000).optional(),
+    brollPrompt2: z.string().trim().min(10).max(1000).optional(),
+    foleyPrompt: z.string().trim().min(10).max(600).optional(),
+    pollJobs: z.array(ViralPackPollJobInputSchema).min(1).max(8).optional(),
   })
   .superRefine((val, ctx) => {
-    if (val.voiceoverText) {
-      const hype = detectBannedHypePhrase(val.voiceoverText);
+    for (const field of SYNTHESIZE_BYOK_TEXT_FIELDS) {
+      const text = val[field];
+      if (!text) continue;
+      const hype = detectBannedHypePhrase(text);
       if (hype) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          path: ['voiceoverText'],
-          message: `Rejected manipulative hype phrase "${hype}" inside synthesizeByokFalMedia.voiceoverText.`,
+          path: [field],
+          message: `Rejected manipulative hype phrase "${hype}" inside synthesizeByokFalMedia.${field}.`,
         });
       }
     }
-    if (val.brollPrompt) {
-      const hype = detectBannedHypePhrase(val.brollPrompt);
-      if (hype) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['brollPrompt'],
-          message: `Rejected manipulative hype phrase "${hype}" inside synthesizeByokFalMedia.brollPrompt.`,
-        });
-      }
+    if (val.mode === 'poll_viral_pack' && (!val.pollJobs || val.pollJobs.length === 0)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['pollJobs'],
+        message: 'pollJobs is required with at least 1 job when mode is "poll_viral_pack".',
+      });
     }
   });
 
@@ -332,14 +381,53 @@ export const MARKETING_EXECUTION_TOOL_DESCRIPTORS: readonly MarketingExecutionTo
         synthesizeByokFalMedia: {
           type: 'object',
           description:
-            'Optional Worker-RAM BYOK fal.ai media synthesizer (Global English Studio Neural TTS + 9:16 Cinema SaaS Visual Backdrop) using the authenticated account’s vaulted fal-ai key without ever exposing raw key bytes.',
+            'Optional Worker-RAM BYOK fal.ai media synthesizer supporting sync_fast (Kokoro TTS + Flux Schnell), submit_viral_pack (ElevenLabs v3 word-timestamps + Flux Portrait + Kling Avatar v2 / Veo 3.1 / MMAudio v2 async queue), and poll_viral_pack (stateless queue status poll with self-healing failover) using the authenticated account’s vaulted fal-ai key without ever exposing raw key bytes.',
           properties: {
             enabled: { type: 'boolean', default: true },
+            mode: {
+              type: 'string',
+              enum: ['sync_fast', 'submit_viral_pack', 'poll_viral_pack'],
+              default: 'sync_fast',
+            },
             voiceoverText: { type: 'string', minLength: 5, maxLength: 1500 },
             voiceId: { type: 'string', minLength: 1, maxLength: 64, default: 'af_heart' },
             speed: { type: 'number', minimum: 0.75, maximum: 1.35, default: 1.0 },
             brollPrompt: { type: 'string', minLength: 10, maxLength: 1000 },
             timeoutMs: { type: 'integer', minimum: 2000, maximum: 25_000, default: 18_000 },
+            hookText: { type: 'string', minLength: 5, maxLength: 500 },
+            bodyText: { type: 'string', minLength: 10, maxLength: 1500 },
+            ctaText: { type: 'string', minLength: 5, maxLength: 500 },
+            speakerGender: { type: 'string', enum: ['male', 'female'], default: 'male' },
+            talkingHeadTier: {
+              type: 'string',
+              enum: ['flagship', 'cost_optimized'],
+              default: 'cost_optimized',
+            },
+            kolPortraitUrl: { type: 'string', format: 'uri' },
+            kolPortraitPrompt: { type: 'string', minLength: 10, maxLength: 1000 },
+            brollPrompt1: { type: 'string', minLength: 10, maxLength: 1000 },
+            brollPrompt2: { type: 'string', minLength: 10, maxLength: 1000 },
+            foleyPrompt: { type: 'string', minLength: 10, maxLength: 600 },
+            pollJobs: {
+              type: 'array',
+              minItems: 1,
+              maxItems: 8,
+              items: {
+                type: 'object',
+                required: ['jobKey', 'modelId', 'statusUrl'],
+                properties: {
+                  jobKey: { type: 'string', enum: [...VIRAL_PACK_JOB_KEYS] },
+                  modelId: { type: 'string', minLength: 3, maxLength: 120 },
+                  statusUrl: { type: 'string', format: 'uri' },
+                  responseUrl: { type: 'string', format: 'uri' },
+                  fallbackImageUrl: { type: 'string', format: 'uri' },
+                  fallbackAudioUrl: { type: 'string', format: 'uri' },
+                  fallbackPrompt: { type: 'string', maxLength: 1000 },
+                  fallbackDurationSec: { type: 'number', minimum: 1, maximum: 30 },
+                },
+                additionalProperties: false,
+              },
+            },
           },
           additionalProperties: false,
         },

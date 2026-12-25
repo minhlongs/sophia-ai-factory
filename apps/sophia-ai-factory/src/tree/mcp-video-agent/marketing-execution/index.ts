@@ -14,6 +14,8 @@ export {
   PullMarketingTelemetryInputSchema,
   ROUTING_MODES,
   SynthesizeByokFalMediaInputSchema,
+  VIRAL_PACK_JOB_KEYS,
+  ViralPackPollJobInputSchema,
   detectBannedHypePhrase,
   isSafePublicHttpsUrl,
   validateDirectBrandNetwork,
@@ -25,6 +27,8 @@ export {
   type MarketingRoutingMode,
   type PullMarketingTelemetryInput,
   type SynthesizeByokFalMediaInput,
+  type ViralPackJobKey,
+  type ViralPackPollJobInput,
 } from './marketing-execution-schemas';
 
 export {
@@ -36,6 +40,18 @@ export {
   type ByokFalMediaSynthesizerInput,
   type ByokFalMediaTtsResult,
 } from './byok-fal-media-synthesizer';
+
+export {
+  buildProportionalWordTimings,
+  pollViralPackInWorkerRam,
+  submitViralPackInWorkerRam,
+  type ViralPackJobDescriptor,
+  type ViralPackJobStatus,
+  type ViralPackPollResult,
+  type ViralPackSubmitResult,
+  type ViralPackTtsSegmentResult,
+  type ViralPackTtsSegments,
+} from './byok-fal-viral-pack-queue';
 
 export { handleExecuteMarketingCampaign } from './execute-marketing-campaign-pack';
 export { handleCompileGeoSeoPack } from './compile-geo-seo-pack';

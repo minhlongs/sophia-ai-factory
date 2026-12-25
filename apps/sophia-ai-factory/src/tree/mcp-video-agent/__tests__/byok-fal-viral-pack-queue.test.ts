@@ -1,0 +1,567 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  MCP_TOOL_DESCRIPTORS,
+  SynthesizeByokFalMediaInputSchema,
+  buildProportionalWordTimings,
+  executeSophiaMcpToolAsync,
+  synthesizeByokFalMediaInWorkerRam,
+} from '@/tree/mcp-video-agent';
+
+const FAKE_FAL_KEY = 'fal_live_secret_w56a_9988776655_a7b3';
+const VALID_SHA256 = 'a1b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef0';
+
+const BASE_CAMPAIGN_ARGS = {
+  campaignId: 'camp_viral_pack_w56a',
+  dealSlug: 'pictory',
+  brandName: 'Pictory',
+  productUrl: 'https://pictory.ai/pricing',
+  network: 'firstpromoter',
+  humanApprovalProof: 'founder-approved-2026-12-25-w56a',
+  disclosureText:
+    '#ad Affiliate Disclosure: This video uses a direct-brand SaaS partner link at zero extra cost to you.',
+  verifiedClaims: [
+    {
+      claim: 'Converts long scripts into captioned 1080p clips directly in the browser.',
+      evidenceSha256: VALID_SHA256,
+      sourceUrl: 'https://pictory.ai/features',
+    },
+  ],
+  nowUnixSec: 1_766_534_400,
+};
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('byok-fal-viral-pack-queue (W56-A stateless Worker-RAM queue engine)', () => {
+  it('submit_viral_pack runs 3 ElevenLabs v3 TTS segments + Flux Dev portrait + 5 async queue jobs with zero FAL_KEY leak', async () => {
+    expect(MCP_TOOL_DESCRIPTORS).toHaveLength(18);
+
+    const calledUrls: string[] = [];
+    let ttsCounter = 0;
+
+    const mockFetch: typeof fetch = vi.fn(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      calledUrls.push(url);
+
+      if (url === 'https://fal.run/fal-ai/elevenlabs/tts/eleven-v3') {
+        ttsCounter += 1;
+        return jsonResponse({
+          audio: { url: `https://v3.fal.media/files/audio/seg-${ttsCounter}.mp3`, duration: 4.2 },
+          timestamps: [
+            { word: 'Stop', start: 0.0, end: 0.4 },
+            { word: 'wasting', start: 0.42, end: 0.9 },
+            { word: 'hours', start: 0.92, end: 1.4 },
+          ],
+        });
+      }
+
+      if (url === 'https://fal.run/fal-ai/flux/dev') {
+        return jsonResponse({
+          images: [{ url: 'https://v3.fal.media/files/images/kol-daylight-5400k.jpg' }],
+        });
+      }
+
+      if (url === 'https://queue.fal.run/fal-ai/kling-video/ai-avatar/v2/standard') {
+        return jsonResponse({
+          request_id: 'req_kling_std_01',
+          status_url: 'https://queue.fal.run/fal-ai/kling-video/requests/req_kling_std_01/status',
+          response_url: 'https://queue.fal.run/fal-ai/kling-video/requests/req_kling_std_01',
+        });
+      }
+
+      if (url === 'https://queue.fal.run/fal-ai/veo3.1/fast') {
+        return jsonResponse({
+          request_id: 'req_veo_01',
+          status_url: 'https://queue.fal.run/fal-ai/veo3.1/requests/req_veo_01/status',
+          response_url: 'https://queue.fal.run/fal-ai/veo3.1/requests/req_veo_01',
+        });
+      }
+
+      if (url === 'https://queue.fal.run/fal-ai/mmaudio-v2/text-to-audio') {
+        return jsonResponse({
+          request_id: 'req_foley_01',
+          status_url: 'https://queue.fal.run/fal-ai/mmaudio-v2/requests/req_foley_01/status',
+          response_url: 'https://queue.fal.run/fal-ai/mmaudio-v2/requests/req_foley_01',
+        });
+      }
+
+      return jsonResponse({ error: `unexpected url: ${url}` }, 404);
+    });
+
+    vi.stubGlobal('fetch', mockFetch);
+
+    const res = await executeSophiaMcpToolAsync(
+      'sophia_execute_marketing_campaign',
+      {
+        ...BASE_CAMPAIGN_ARGS,
+        synthesizeByokFalMedia: {
+          enabled: true,
+          mode: 'submit_viral_pack',
+          hookText: 'Stop wasting hours manually captioning vertical videos.',
+          bodyText: 'Pictory turns long scripts into crisp captioned clips right in your browser.',
+          ctaText: 'Grab the verified partner link below to test it today.',
+          speakerGender: 'male',
+          talkingHeadTier: 'cost_optimized',
+          brollPrompt1: 'Sunlit modern desk showing Pictory browser timeline with crisp captions.',
+          brollPrompt2: 'Creator reviewing vertical export settings on laptop in natural daylight.',
+          foleyPrompt: 'Soft home office room tone with faint keyboard taps.',
+        },
+      },
+      { ownerId: 'owner_w56a_submit_01', keyId: 'key_w56a_01' },
+      {
+        byokFalMedia: {
+          lookupKey: async () => ({ status: 'FOUND', key: FAKE_FAL_KEY }),
+          fetchImpl: mockFetch,
+        },
+      },
+    );
+
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    const data = res.data as Record<string, unknown>;
+    const viral = data.byokFalMedia as Record<string, unknown>;
+    expect(viral.status).toBe('VIRAL_PACK_QUEUED');
+    expect(viral.maskedKey).toMatch(/\*\*\*.*a7b3$/);
+    expect(viral.portraitUrl).toBe('https://v3.fal.media/files/images/kol-daylight-5400k.jpg');
+    expect(viral.portraitModel).toBe('fal-ai/flux/dev');
+
+    const ttsSegments = viral.ttsSegments as Record<string, Record<string, unknown>>;
+    expect(ttsSegments.hook.ok).toBe(true);
+    expect(ttsSegments.body.ok).toBe(true);
+    expect(ttsSegments.cta.ok).toBe(true);
+    expect((ttsSegments.hook.wordTimings as unknown[]).length).toBeGreaterThan(0);
+    expect((ttsSegments.body.wordTimings as unknown[]).length).toBeGreaterThan(0);
+    expect((ttsSegments.cta.wordTimings as unknown[]).length).toBeGreaterThan(0);
+
+    const jobs = viral.jobs as Array<Record<string, unknown>>;
+    expect(jobs).toHaveLength(5);
+    expect(jobs.map((j) => j.jobKey)).toEqual(['kol_hook', 'kol_cta', 'broll_1', 'broll_2', 'foley']);
+    expect(jobs.every((j) => j.status === 'PENDING')).toBe(true);
+    expect(jobs[0].modelId).toBe('fal-ai/kling-video/ai-avatar/v2/standard');
+    expect(jobs[0].fallbackImageUrl).toBe('https://v3.fal.media/files/images/kol-daylight-5400k.jpg');
+    expect(jobs[0].fallbackAudioUrl).toMatch(/^https:\/\/v3\.fal\.media\/files\/audio\/seg-/);
+    expect(jobs[2].modelId).toBe('fal-ai/veo3.1/fast');
+    expect(jobs[4].modelId).toBe('fal-ai/mmaudio-v2/text-to-audio');
+
+    expect(calledUrls.filter((u) => u.includes('eleven-v3'))).toHaveLength(3);
+    expect(calledUrls.filter((u) => u.includes('kling-video/ai-avatar/v2/standard'))).toHaveLength(2);
+    expect(calledUrls.filter((u) => u.includes('veo3.1/fast'))).toHaveLength(2);
+    expect(calledUrls.filter((u) => u.includes('mmaudio-v2/text-to-audio'))).toHaveLength(1);
+
+    // Zero plaintext FAL_KEY leakage
+    const serialized = JSON.stringify(res);
+    expect(serialized).not.toContain(FAKE_FAL_KEY);
+    expect(serialized).not.toContain('9988776655');
+  });
+
+  it('builds deterministic proportional wordTimings when MiniMax fallback omits timestamps and fails over Flux Dev -> Schnell & Veo -> Wan', async () => {
+    const mockFetch: typeof fetch = vi.fn(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+
+      if (url === 'https://fal.run/fal-ai/elevenlabs/tts/eleven-v3') {
+        return jsonResponse({ detail: 'rate limited' }, 429);
+      }
+      if (url === 'https://fal.run/fal-ai/minimax/speech-02-hd') {
+        return jsonResponse({
+          audio: { url: 'https://v3.fal.media/files/audio/minimax-fallback.mp3', duration: 6.0 },
+        });
+      }
+      if (url === 'https://fal.run/fal-ai/flux/dev') {
+        return jsonResponse({ detail: 'overloaded' }, 503);
+      }
+      if (url === 'https://fal.run/fal-ai/flux/schnell') {
+        return jsonResponse({
+          images: [{ url: 'https://v3.fal.media/files/images/kol-schnell.jpg' }],
+        });
+      }
+      if (url === 'https://queue.fal.run/fal-ai/veo3.1/fast') {
+        return jsonResponse({ detail: 'quota exceeded' }, 503);
+      }
+      if (url === 'https://queue.fal.run/fal-ai/wan/v2.2-a14b/text-to-video') {
+        return jsonResponse({
+          request_id: 'req_wan_01',
+          status_url: 'https://queue.fal.run/fal-ai/wan/requests/req_wan_01/status',
+          response_url: 'https://queue.fal.run/fal-ai/wan/requests/req_wan_01',
+        });
+      }
+      if (url === 'https://queue.fal.run/fal-ai/kling-video/ai-avatar/v2/standard') {
+        return jsonResponse({
+          request_id: 'req_kling_02',
+          status_url: 'https://queue.fal.run/fal-ai/kling-video/requests/req_kling_02/status',
+          response_url: 'https://queue.fal.run/fal-ai/kling-video/requests/req_kling_02',
+        });
+      }
+      if (url === 'https://queue.fal.run/fal-ai/mmaudio-v2/text-to-audio') {
+        return jsonResponse({
+          request_id: 'req_foley_02',
+          status_url: 'https://queue.fal.run/fal-ai/mmaudio-v2/requests/req_foley_02/status',
+          response_url: 'https://queue.fal.run/fal-ai/mmaudio-v2/requests/req_foley_02',
+        });
+      }
+      return jsonResponse({ error: `unexpected url: ${url}` }, 404);
+    });
+
+    vi.stubGlobal('fetch', mockFetch);
+
+    const request = SynthesizeByokFalMediaInputSchema.parse({
+      enabled: true,
+      mode: 'submit_viral_pack',
+      hookText: 'Quick demo of automated workflow.',
+      bodyText: 'See how teams cut editing time in half with verified templates.',
+      ctaText: 'Try the link below right now.',
+    });
+
+    const result = await synthesizeByokFalMediaInWorkerRam(
+      {
+        ownerId: 'owner_w56a_fallback_02',
+        brandName: 'Pictory',
+        defaultVoiceoverText: 'Default voiceover copy for Pictory.',
+        request,
+      },
+      {
+        lookupKey: async () => ({ status: 'FOUND', key: FAKE_FAL_KEY }),
+        fetchImpl: mockFetch,
+      },
+    );
+
+    expect(result.status).toBe('VIRAL_PACK_QUEUED');
+    expect(result.portraitModel).toBe('fal-ai/flux/schnell');
+    expect(result.ttsSegments?.hook.usedFallbackModel).toBe(true);
+    expect(result.ttsSegments?.hook.wordTimings.length).toBe(5);
+    expect(result.ttsSegments?.hook.wordTimings[0].startSec).toBe(0);
+    expect(result.ttsSegments?.hook.wordTimings[4].endSec).toBe(6);
+
+    const broll1 = result.jobs?.find((j) => j.jobKey === 'broll_1');
+    expect(broll1?.modelId).toBe('fal-ai/wan/v2.2-a14b/text-to-video');
+    expect(broll1?.failoverUsed).toBe(true);
+
+    // Direct check of buildProportionalWordTimings helper
+    const timings = buildProportionalWordTimings('[excited] Hello world!', 2.0);
+    expect(timings).toHaveLength(2);
+    expect(timings[0].word).toBe('Hello');
+    expect(timings[1].endSec).toBe(2);
+  });
+
+  it('poll_viral_pack transitions PENDING -> COMPLETED and extracts allowlisted *.fal.media URLs', async () => {
+    let pollRound = 0;
+    const mockFetch: typeof fetch = vi.fn(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+
+      if (url === 'https://queue.fal.run/fal-ai/kling-video/requests/req_1/status') {
+        if (pollRound === 1) {
+          return jsonResponse({ status: 'IN_PROGRESS' });
+        }
+        return jsonResponse({
+          status: 'COMPLETED',
+          response_url: 'https://queue.fal.run/fal-ai/kling-video/requests/req_1',
+        });
+      }
+      if (url === 'https://queue.fal.run/fal-ai/kling-video/requests/req_1') {
+        return jsonResponse({
+          video: { url: 'https://v3.fal.media/files/video/kol-hook-1080p.mp4' },
+        });
+      }
+      if (url === 'https://queue.fal.run/fal-ai/mmaudio-v2/requests/req_2/status') {
+        return jsonResponse({
+          status: 'COMPLETED',
+          response_url: 'https://queue.fal.run/fal-ai/mmaudio-v2/requests/req_2',
+        });
+      }
+      if (url === 'https://queue.fal.run/fal-ai/mmaudio-v2/requests/req_2') {
+        return jsonResponse({
+          audio: { url: 'https://v3.fal.media/files/audio/room-tone.wav' },
+        });
+      }
+      return jsonResponse({ error: `unexpected url: ${url}` }, 404);
+    });
+
+    vi.stubGlobal('fetch', mockFetch);
+
+    const request = SynthesizeByokFalMediaInputSchema.parse({
+      enabled: true,
+      mode: 'poll_viral_pack',
+      pollJobs: [
+        {
+          jobKey: 'kol_hook',
+          modelId: 'fal-ai/kling-video/ai-avatar/v2/standard',
+          statusUrl: 'https://queue.fal.run/fal-ai/kling-video/requests/req_1/status',
+          responseUrl: 'https://queue.fal.run/fal-ai/kling-video/requests/req_1',
+        },
+        {
+          jobKey: 'foley',
+          modelId: 'fal-ai/mmaudio-v2/text-to-audio',
+          statusUrl: 'https://queue.fal.run/fal-ai/mmaudio-v2/requests/req_2/status',
+          responseUrl: 'https://queue.fal.run/fal-ai/mmaudio-v2/requests/req_2',
+        },
+      ],
+    });
+
+    // Round 1: kol_hook still IN_PROGRESS, foley COMPLETED -> VIRAL_PACK_PENDING
+    pollRound = 1;
+    const round1 = await synthesizeByokFalMediaInWorkerRam(
+      {
+        ownerId: 'owner_w56a_poll_03',
+        brandName: 'Pictory',
+        defaultVoiceoverText: 'Sample.',
+        request,
+      },
+      { lookupKey: async () => ({ status: 'FOUND', key: FAKE_FAL_KEY }) },
+    );
+
+    expect(round1.status).toBe('VIRAL_PACK_PENDING');
+    expect(round1.jobs?.[0]).toMatchObject({
+      jobKey: 'kol_hook',
+      status: 'PENDING',
+      statusUrl: 'https://queue.fal.run/fal-ai/kling-video/requests/req_1/status',
+    });
+    expect(round1.jobs?.[1]).toMatchObject({
+      jobKey: 'foley',
+      status: 'COMPLETED',
+      mediaUrl: 'https://v3.fal.media/files/audio/room-tone.wav',
+    });
+
+    // Round 2: both COMPLETED -> VIRAL_PACK_COMPLETED
+    pollRound = 2;
+    const round2 = await synthesizeByokFalMediaInWorkerRam(
+      {
+        ownerId: 'owner_w56a_poll_03',
+        brandName: 'Pictory',
+        defaultVoiceoverText: 'Sample.',
+        request,
+      },
+      { lookupKey: async () => ({ status: 'FOUND', key: FAKE_FAL_KEY }) },
+    );
+
+    expect(round2.status).toBe('VIRAL_PACK_COMPLETED');
+    expect(round2.jobs?.[0]).toMatchObject({
+      jobKey: 'kol_hook',
+      status: 'COMPLETED',
+      mediaUrl: 'https://v3.fal.media/files/video/kol-hook-1080p.mp4',
+    });
+    expect(JSON.stringify(round2)).not.toContain(FAKE_FAL_KEY);
+  });
+
+  it('poll_viral_pack blocks SSRF on non-queue.fal.run statusUrl without calling fetch', async () => {
+    const mockFetch = vi.fn();
+    vi.stubGlobal('fetch', mockFetch);
+
+    const request = SynthesizeByokFalMediaInputSchema.parse({
+      enabled: true,
+      mode: 'poll_viral_pack',
+      pollJobs: [
+        {
+          jobKey: 'broll_1',
+          modelId: 'fal-ai/veo3.1/fast',
+          statusUrl: 'https://evil-attacker.example.com/steal-key',
+        },
+        {
+          jobKey: 'broll_2',
+          modelId: 'fal-ai/veo3.1/fast',
+          statusUrl: 'https://fal.run/not-queue-host',
+        },
+      ],
+    });
+
+    const result = await synthesizeByokFalMediaInWorkerRam(
+      {
+        ownerId: 'owner_w56a_ssrf_04',
+        brandName: 'Pictory',
+        defaultVoiceoverText: 'Sample.',
+        request,
+      },
+      { lookupKey: async () => ({ status: 'FOUND', key: FAKE_FAL_KEY }) },
+    );
+
+    expect(mockFetch).not.toHaveBeenCalled();
+    expect(result.status).toBe('UPSTREAM_ERROR');
+    expect(result.jobs).toHaveLength(2);
+    expect(result.jobs?.[0].status).toBe('FAILED');
+    expect(result.jobs?.[0].error).toContain('FAL_SSRF_BLOCKED');
+    expect(result.jobs?.[1].status).toBe('FAILED');
+    expect(result.jobs?.[1].error).toContain('FAL_SSRF_BLOCKED');
+  });
+
+  it('poll_viral_pack keeps PENDING with fallback metadata on transient HTTP 503', async () => {
+    const mockFetch: typeof fetch = vi.fn(async () =>
+      jsonResponse({ detail: 'temporarily unavailable' }, 503),
+    );
+    vi.stubGlobal('fetch', mockFetch);
+
+    const request = SynthesizeByokFalMediaInputSchema.parse({
+      enabled: true,
+      mode: 'poll_viral_pack',
+      pollJobs: [
+        {
+          jobKey: 'broll_1',
+          modelId: 'fal-ai/veo3.1/fast',
+          statusUrl: 'https://queue.fal.run/fal-ai/veo3.1/requests/req_transient_503/status',
+          fallbackPrompt: 'Sunlit workspace walkthrough.',
+        },
+      ],
+    });
+
+    const result = await synthesizeByokFalMediaInWorkerRam(
+      {
+        ownerId: 'owner_w56a_transient_06',
+        brandName: 'Pictory',
+        defaultVoiceoverText: 'Sample.',
+        request,
+      },
+      { lookupKey: async () => ({ status: 'FOUND', key: FAKE_FAL_KEY }) },
+    );
+
+    expect(result.status).toBe('VIRAL_PACK_PENDING');
+    expect(result.jobs?.[0]).toMatchObject({
+      jobKey: 'broll_1',
+      status: 'PENDING',
+      fallbackPrompt: 'Sunlit workspace walkthrough.',
+    });
+    expect(result.jobs?.[0].error).toContain('HTTP_503');
+  });
+
+  it('marks submitted queue job FAILED when upstream returns neither allowlisted mediaUrl nor statusUrl', async () => {
+    const mockFetch: typeof fetch = vi.fn(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url === 'https://fal.run/fal-ai/elevenlabs/tts/eleven-v3') {
+        return jsonResponse({
+          audio: { url: 'https://v3.fal.media/files/audio/seg.mp3', duration: 3.0 },
+        });
+      }
+      if (url === 'https://queue.fal.run/fal-ai/veo3.1/fast') {
+        return jsonResponse({ request_id: 'req_broken_no_status' });
+      }
+      return jsonResponse({
+        request_id: 'req_ok',
+        status_url: 'https://queue.fal.run/fal-ai/ok/requests/req_ok/status',
+      });
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    const request = SynthesizeByokFalMediaInputSchema.parse({
+      enabled: true,
+      mode: 'submit_viral_pack',
+      kolPortraitUrl: 'https://v3.fal.media/files/images/provided-portrait.jpg',
+    });
+
+    const result = await synthesizeByokFalMediaInWorkerRam(
+      {
+        ownerId: 'owner_w56a_nostatus_07',
+        brandName: 'Pictory',
+        defaultVoiceoverText: 'Verified workflow demo for Pictory.',
+        request,
+      },
+      {
+        lookupKey: async () => ({ status: 'FOUND', key: FAKE_FAL_KEY }),
+        fetchImpl: mockFetch,
+      },
+    );
+
+    const broll1 = result.jobs?.find((j) => j.jobKey === 'broll_1');
+    expect(broll1?.status).toBe('FAILED');
+    expect(broll1?.error).toContain('FAL_INVALID_QUEUE_RESPONSE');
+  });
+
+  it('poll_viral_pack self-heals FAL_JOB_FAILED via secondary failover (Kling -> OmniHuman v2, Veo -> Wan v2.2)', async () => {
+    const mockFetch: typeof fetch = vi.fn(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+
+      if (url === 'https://queue.fal.run/fal-ai/kling-video/requests/req_kling_fail/status') {
+        return jsonResponse({ status: 'FAILED', error: 'pose estimation error' });
+      }
+      if (url === 'https://queue.fal.run/fal-ai/bytedance/omnihuman/v2') {
+        return jsonResponse({
+          request_id: 'req_omni_heal_01',
+          status_url: 'https://queue.fal.run/fal-ai/bytedance/requests/req_omni_heal_01/status',
+          response_url: 'https://queue.fal.run/fal-ai/bytedance/requests/req_omni_heal_01',
+        });
+      }
+      if (url === 'https://queue.fal.run/fal-ai/veo3.1/requests/req_veo_422/status') {
+        return jsonResponse({ detail: 'unprocessable' }, 422);
+      }
+      if (url === 'https://queue.fal.run/fal-ai/wan/v2.2-a14b/text-to-video') {
+        return jsonResponse({
+          request_id: 'req_wan_heal_01',
+          status_url: 'https://queue.fal.run/fal-ai/wan/requests/req_wan_heal_01/status',
+          response_url: 'https://queue.fal.run/fal-ai/wan/requests/req_wan_heal_01',
+        });
+      }
+      return jsonResponse({ error: `unexpected url: ${url}` }, 404);
+    });
+
+    vi.stubGlobal('fetch', mockFetch);
+
+    const request = SynthesizeByokFalMediaInputSchema.parse({
+      enabled: true,
+      mode: 'poll_viral_pack',
+      pollJobs: [
+        {
+          jobKey: 'kol_hook',
+          modelId: 'fal-ai/kling-video/ai-avatar/v2/standard',
+          statusUrl: 'https://queue.fal.run/fal-ai/kling-video/requests/req_kling_fail/status',
+          fallbackImageUrl: 'https://v3.fal.media/files/images/kol.jpg',
+          fallbackAudioUrl: 'https://v3.fal.media/files/audio/hook.mp3',
+          fallbackPrompt: 'Natural conversational creator speaking to camera.',
+        },
+        {
+          jobKey: 'broll_1',
+          modelId: 'fal-ai/veo3.1/fast',
+          statusUrl: 'https://queue.fal.run/fal-ai/veo3.1/requests/req_veo_422/status',
+          fallbackPrompt: 'Sunlit SaaS dashboard on desk in natural daylight.',
+        },
+      ],
+    });
+
+    const result = await synthesizeByokFalMediaInWorkerRam(
+      {
+        ownerId: 'owner_w56a_heal_05',
+        brandName: 'Pictory',
+        defaultVoiceoverText: 'Sample.',
+        request,
+      },
+      { lookupKey: async () => ({ status: 'FOUND', key: FAKE_FAL_KEY }) },
+    );
+
+    expect(result.status).toBe('VIRAL_PACK_PENDING');
+    expect(result.jobs?.[0]).toMatchObject({
+      jobKey: 'kol_hook',
+      modelId: 'fal-ai/bytedance/omnihuman/v2',
+      status: 'PENDING',
+      failoverUsed: true,
+      statusUrl: 'https://queue.fal.run/fal-ai/bytedance/requests/req_omni_heal_01/status',
+      responseUrl: 'https://queue.fal.run/fal-ai/bytedance/requests/req_omni_heal_01',
+    });
+    expect(result.jobs?.[1]).toMatchObject({
+      jobKey: 'broll_1',
+      modelId: 'fal-ai/wan/v2.2-a14b/text-to-video',
+      status: 'PENDING',
+      failoverUsed: true,
+      statusUrl: 'https://queue.fal.run/fal-ai/wan/requests/req_wan_heal_01/status',
+      responseUrl: 'https://queue.fal.run/fal-ai/wan/requests/req_wan_heal_01',
+    });
+  });
+
+  it('rejects poll_viral_pack without pollJobs and rejects banned hype phrases in viral pack text fields', () => {
+    const missingJobs = SynthesizeByokFalMediaInputSchema.safeParse({
+      enabled: true,
+      mode: 'poll_viral_pack',
+    });
+    expect(missingJobs.success).toBe(false);
+
+    const hypeHook = SynthesizeByokFalMediaInputSchema.safeParse({
+      enabled: true,
+      mode: 'submit_viral_pack',
+      hookText: 'Use this trick to get rich overnight effortlessly.',
+    });
+    expect(hypeHook.success).toBe(false);
+  });
+});
