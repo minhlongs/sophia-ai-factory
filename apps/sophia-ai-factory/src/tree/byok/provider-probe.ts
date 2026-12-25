@@ -31,8 +31,12 @@ import {
   isProVideoByokProvider,
   validateProVideoByokKeyFormat,
 } from './key-format-validators';
+import {
+  enrichFalAiProbeWithBalance,
+  probeFalAiKeyAndBalance,
+} from './fal-balance-probe';
 
-export { PROBE_TARGETS, type ProbeResult, type ProbeTarget };
+export { PROBE_TARGETS, probeFalAiKeyAndBalance, type ProbeResult, type ProbeTarget };
 
 async function handleProbeSuccessResponse(
   provider: string,
@@ -275,6 +279,10 @@ export async function probeProviderApiKey(
       headers,
       signal: AbortSignal.timeout(timeoutMs),
     });
+
+    if (provider === 'fal-ai' && typeof res.text === 'function') {
+      return await enrichFalAiProbeWithBalance(trimmedKey, res, start, timeoutMs);
+    }
 
     const latencyMs = Date.now() - start;
     const status = resolveProviderHealthStatus({ hasKey: true, probeSuccess: res.ok, httpStatus: res.status });

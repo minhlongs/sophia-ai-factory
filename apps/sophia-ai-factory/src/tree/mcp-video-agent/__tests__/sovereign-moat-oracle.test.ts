@@ -459,6 +459,71 @@ describe('Wave-25C: Sovereign /api/mcp Access Guard', () => {
     expect(wildcardAllowed.allowed).toBe(true);
   });
 
+  it('maps dashboard video:read -> mcp:read and video:write -> mcp:execute while keeping reconcile and sovereign_oracle strictly gated', async () => {
+    expect(resolveRequiredScopeForMcpTool('sophia_check_byok_balance')).toBe('mcp:read');
+
+    const videoReadByok = await evaluateSovereignMcpAccessGate({
+      tier: 'BASIC',
+      ownerId: 'owner_dash',
+      keyId: 'key_dash_read',
+      apiKeyPermissions: ['video:read'],
+      toolName: 'sophia_check_byok_balance',
+    });
+    expect(videoReadByok.allowed).toBe(true);
+    if (videoReadByok.allowed) {
+      expect(videoReadByok.requiredScope).toBe('mcp:read');
+      expect(videoReadByok.legacyUnscopedKey).toBe(false);
+    }
+
+    const videoReadDeniedExec = await evaluateSovereignMcpAccessGate({
+      tier: 'MASTER',
+      ownerId: 'owner_dash',
+      keyId: 'key_dash_read',
+      apiKeyPermissions: ['video:read'],
+      toolName: 'sophia_plan_1long_3short_funnel',
+    });
+    expect(videoReadDeniedExec.allowed).toBe(false);
+    if (!videoReadDeniedExec.allowed) {
+      expect(videoReadDeniedExec.code).toBe('INSUFFICIENT_KEY_SCOPE');
+      expect(videoReadDeniedExec.requiredScope).toBe('mcp:execute');
+    }
+
+    const dashboardBothAllowExec = await evaluateSovereignMcpAccessGate({
+      tier: 'MASTER',
+      ownerId: 'owner_dash',
+      keyId: 'key_dash_rw',
+      apiKeyPermissions: ['video:read', 'video:write'],
+      toolName: 'sophia_plan_1long_3short_funnel',
+    });
+    expect(dashboardBothAllowExec.allowed).toBe(true);
+
+    const dashboardDeniedReconcile = await evaluateSovereignMcpAccessGate({
+      tier: 'MASTER',
+      ownerId: 'owner_dash',
+      keyId: 'key_dash_rw',
+      apiKeyPermissions: ['video:read', 'video:write'],
+      toolName: 'sophia_zai_reconcile_direct_usd',
+    });
+    expect(dashboardDeniedReconcile.allowed).toBe(false);
+    if (!dashboardDeniedReconcile.allowed) {
+      expect(dashboardDeniedReconcile.code).toBe('INSUFFICIENT_KEY_SCOPE');
+      expect(dashboardDeniedReconcile.requiredScope).toBe('mcp:reconcile');
+    }
+
+    const dashboardDeniedOracle = await evaluateSovereignMcpAccessGate({
+      tier: 'MASTER',
+      ownerId: 'owner_dash',
+      keyId: 'key_dash_rw',
+      apiKeyPermissions: ['video:read', 'video:write'],
+      toolName: 'sophia_sync_zai_sovereign_oracle',
+    });
+    expect(dashboardDeniedOracle.allowed).toBe(false);
+    if (!dashboardDeniedOracle.allowed) {
+      expect(dashboardDeniedOracle.code).toBe('INSUFFICIENT_KEY_SCOPE');
+      expect(dashboardDeniedOracle.requiredScope).toBe('mcp:sovereign_oracle');
+    }
+  });
+
   it('cryptographically verifies Ed25519 lease + replay-proof HMAC when required or presented', async () => {
     const keyPair = await generateSovereignEd25519KeyPairWebCrypto();
     const payload = buildValidPayload();

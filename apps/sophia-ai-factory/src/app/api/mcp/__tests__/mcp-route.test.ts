@@ -86,7 +86,7 @@ describe('/api/mcp route', () => {
       version: '1.0.0',
     });
     expect(json.auth).toBe('Bearer raas_user_api_keys');
-    expect(json.toolsCount).toBe(15);
+    expect(json.toolsCount).toBe(16);
   });
 
   it('POST /api/mcp fails closed 401 when Bearer header is missing, malformed, or cookie-only', async () => {
@@ -208,7 +208,7 @@ describe('/api/mcp route', () => {
     );
     expect(listRes.status).toBe(200);
     const listJson = (await listRes.json()) as { result: { tools: Array<{ name: string }> } };
-    expect(listJson.result.tools).toHaveLength(15);
+    expect(listJson.result.tools).toHaveLength(16);
 
     const unknownRes = await POST(
       makeMcpPost(JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'resources/read' }), auth),

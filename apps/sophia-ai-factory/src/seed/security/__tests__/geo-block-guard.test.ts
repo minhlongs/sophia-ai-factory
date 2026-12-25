@@ -231,4 +231,97 @@ describe('geo-block-guard', () => {
       expect(tamperedRes?.status).toBe(403);
     });
   });
+
+  describe('/api/mcp VN geo-block pass', () => {
+    it('allows GET /api/mcp from non-allowlisted VN IP', async () => {
+      const req = new NextRequest('https://sophia.test/api/mcp', {
+        method: 'GET',
+        headers: {
+          'cf-ipcountry': 'VN',
+          'cf-connecting-ip': '14.161.99.99',
+        },
+      });
+      expect(await enforceVnGeoBlock(req, ENABLED_CONFIG)).toBeNull();
+    });
+
+    it('allows POST /api/mcp with Bearer Authorization header from non-allowlisted VN IP', async () => {
+      const req = new NextRequest('https://sophia.test/api/mcp', {
+        method: 'POST',
+        headers: {
+          'cf-ipcountry': 'VN',
+          'cf-connecting-ip': '14.161.99.99',
+          authorization: 'Bearer sk_live_test_mcp_token_123',
+        },
+      });
+      expect(await enforceVnGeoBlock(req, ENABLED_CONFIG)).toBeNull();
+
+      const lowerBearerReq = new NextRequest('https://sophia.test/api/mcp', {
+        method: 'POST',
+        headers: {
+          'cf-ipcountry': 'VN',
+          'cf-connecting-ip': '14.161.99.99',
+          authorization: 'bearer sk_live_test_mcp_token_456',
+        },
+      });
+      expect(await enforceVnGeoBlock(lowerBearerReq, ENABLED_CONFIG)).toBeNull();
+    });
+
+    it('blocks unauthenticated POST /api/mcp without valid Bearer token from VN IP', async () => {
+      const noAuthReq = new NextRequest('https://sophia.test/api/mcp', {
+        method: 'POST',
+        headers: {
+          'cf-ipcountry': 'VN',
+          'cf-connecting-ip': '14.161.99.99',
+        },
+      });
+      const noAuthRes = await enforceVnGeoBlock(noAuthReq, ENABLED_CONFIG);
+      expect(noAuthRes?.status).toBe(403);
+      expect(await noAuthRes?.json()).toEqual({
+        error: 'GEO_BLOCKED_VN',
+        message: 'Access from this region is restricted.',
+      });
+
+      const emptyBearerReq = new NextRequest('https://sophia.test/api/mcp', {
+        method: 'POST',
+        headers: {
+          'cf-ipcountry': 'VN',
+          'cf-connecting-ip': '14.161.99.99',
+          authorization: 'Bearer   ',
+        },
+      });
+      expect((await enforceVnGeoBlock(emptyBearerReq, ENABLED_CONFIG))?.status).toBe(403);
+
+      const basicAuthReq = new NextRequest('https://sophia.test/api/mcp', {
+        method: 'POST',
+        headers: {
+          'cf-ipcountry': 'VN',
+          'cf-connecting-ip': '14.161.99.99',
+          authorization: 'Basic dXNlcjpwYXNz',
+        },
+      });
+      expect((await enforceVnGeoBlock(basicAuthReq, ENABLED_CONFIG))?.status).toBe(403);
+    });
+
+    it('does not bypass other API routes or traversal paths with Bearer Authorization', async () => {
+      const otherApiReq = new NextRequest('https://sophia.test/api/campaigns', {
+        method: 'POST',
+        headers: {
+          'cf-ipcountry': 'VN',
+          'cf-connecting-ip': '14.161.99.99',
+          authorization: 'Bearer sk_live_test_mcp_token_123',
+        },
+      });
+      expect((await enforceVnGeoBlock(otherApiReq, ENABLED_CONFIG))?.status).toBe(403);
+
+      const traversalReq = new NextRequest('https://sophia.test/api/mcp/%2e%2e/campaigns', {
+        method: 'POST',
+        headers: {
+          'cf-ipcountry': 'VN',
+          'cf-connecting-ip': '14.161.99.99',
+          authorization: 'Bearer sk_live_test_mcp_token_123',
+        },
+      });
+      expect((await enforceVnGeoBlock(traversalReq, ENABLED_CONFIG))?.status).toBe(403);
+    });
+  });
 });

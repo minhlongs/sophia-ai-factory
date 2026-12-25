@@ -15,6 +15,7 @@ import type { McpToolDescriptor } from './mcp-protocol-types';
 import { MARKETING_EXECUTION_TOOL_DESCRIPTORS } from './marketing-execution';
 import { SOVEREIGN_MOAT_TOOL_DESCRIPTORS } from './sovereign-moat';
 import { WAVE26_DEAI_TOOL_DESCRIPTORS } from './wave26-deai-tools';
+import { CHECK_BYOK_BALANCE_TOOL_DESCRIPTOR } from './byok-balance-mcp-tool';
 
 const GlobalLocaleSchema = z.enum(GLOBAL_VIDEO_LOCALES);
 
@@ -351,4 +352,5 @@ export const MCP_TOOL_DESCRIPTORS: readonly McpToolDescriptor[] = [
   ...MARKETING_EXECUTION_TOOL_DESCRIPTORS,
   ...SOVEREIGN_MOAT_TOOL_DESCRIPTORS,
   ...WAVE26_DEAI_TOOL_DESCRIPTORS,
+  CHECK_BYOK_BALANCE_TOOL_DESCRIPTOR,
 ];

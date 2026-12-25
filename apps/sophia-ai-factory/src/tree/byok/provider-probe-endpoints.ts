@@ -71,6 +71,14 @@ export const PROBE_TARGETS: Record<string, ProbeTarget> = {
   },
 };
 
+export type FalBalanceStatus =
+  | 'FUNDED'
+  | 'EXHAUSTED_ZERO'
+  | 'EXHAUSTED_LOCKED'
+  | 'ACTIVE_API_SCOPE_ONLY'
+  | 'INVALID_KEY'
+  | 'UNAVAILABLE';
+
 export interface ProbeResult {
   ok: boolean;
   valid: boolean;
@@ -81,4 +89,9 @@ export interface ProbeResult {
   message_vi: string;
   maskedKey: string;
   httpStatus?: number;
+  balanceUsd?: number | null;
+  currency?: string;
+  hasMoney?: boolean;
+  billingScopeGranted?: boolean;
+  balanceStatus?: FalBalanceStatus;
 }

@@ -47,6 +47,7 @@ const TOOL_REQUIRED_SCOPE_MAP: Readonly<Record<string, Exclude<McpPermissionScop
   sophia_score_video_conversion: 'mcp:read',
   sophia_compute_prime_schedule: 'mcp:read',
   sophia_pull_marketing_telemetry: 'mcp:read',
+  sophia_check_byok_balance: 'mcp:read',
   sophia_plan_1long_3short_funnel: 'mcp:execute',
   sophia_export_fcpxml_110: 'mcp:execute',
   sophia_ingest_zai_handoff: 'mcp:execute',
@@ -164,6 +165,22 @@ function detectDirectorOverrides(input: EvaluateSovereignMcpAccessGateInput): bo
   return overrides !== undefined && overrides !== null;
 }
 
+function hasRequiredMcpPermission(
+  normalizedPermissions: readonly string[],
+  requiredScope: Exclude<McpPermissionScope, 'mcp:*'>,
+): boolean {
+  if (normalizedPermissions.includes('mcp:*') || normalizedPermissions.includes(requiredScope)) {
+    return true;
+  }
+  if (requiredScope === 'mcp:read') {
+    return normalizedPermissions.includes('video:read');
+  }
+  if (requiredScope === 'mcp:execute') {
+    return normalizedPermissions.includes('video:write');
+  }
+  return false;
+}
+
 export async function evaluateSovereignMcpAccessGate(
   input: EvaluateSovereignMcpAccessGateInput,
 ): Promise<SovereignMcpAccessGateDecision> {
@@ -191,18 +208,14 @@ export async function evaluateSovereignMcpAccessGate(
     .map((perm) => perm.trim().toLowerCase())
     .filter((perm) => perm.length > 0);
 
-  if (!legacyUnscopedKey) {
-    const hasWildcard = normalizedPermissions.includes('mcp:*');
-    const hasExactScope = normalizedPermissions.includes(requiredScope);
-    if (!hasWildcard && !hasExactScope) {
-      return {
-        allowed: false,
-        httpStatus: 403,
-        code: 'INSUFFICIENT_KEY_SCOPE',
-        requiredScope,
-        message: `API key lacks required scope "${requiredScope}" (or "mcp:*") for tool "${input.toolName}".`,
-      };
-    }
+  if (!legacyUnscopedKey && !hasRequiredMcpPermission(normalizedPermissions, requiredScope)) {
+    return {
+      allowed: false,
+      httpStatus: 403,
+      code: 'INSUFFICIENT_KEY_SCOPE',
+      requiredScope,
+      message: `API key lacks required scope "${requiredScope}" (or "mcp:*") for tool "${input.toolName}".`,
+    };
   }
 
   const leaseHeader = readHeaderCaseInsensitive(input.headers, 'x-zai-lease')?.trim() ?? '';

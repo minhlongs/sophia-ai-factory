@@ -97,3 +97,14 @@ export {
   executeSignC2paMp4CredentialsTool,
   type Wave26DeAiToolName,
 } from './wave26-deai-tools';
+
+export {
+  BYOK_BALANCE_PROVIDERS,
+  CHECK_BYOK_BALANCE_TOOL_DESCRIPTOR,
+  CheckByokBalanceInputSchema,
+  executeCheckByokBalanceTool,
+  type ByokBalanceProvider,
+  type ByokBalanceStatus,
+  type ByokProviderBalanceCheck,
+  type CheckByokBalanceDeps,
+} from './byok-balance-mcp-tool';

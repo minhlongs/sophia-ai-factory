@@ -3,6 +3,7 @@
  * Barrel re-exports.
  */
 export * from './byok-crypto';
+export * from './fal-balance-probe';
 export * from './key-format-validators';
 export * from './key-capability-gate';
 export * from './receipt-payload-builder';

@@ -46,6 +46,7 @@ import {
   executeRunVlm5PassQaCriticTool,
   executeSignC2paMp4CredentialsTool,
 } from './wave26-deai-tools';
+import { executeCheckByokBalanceTool } from './byok-balance-mcp-tool';
 import type { McpToolCallContext, SophiaMcpToolName } from './mcp-protocol-types';
 
 const DIRECT_BRAND_SET: ReadonlySet<string> = new Set(DIRECT_BRAND_SAAS_NETWORKS);
@@ -744,6 +745,7 @@ export function executeSophiaMcpTool(
     case 'sophia_sync_zai_sovereign_oracle':
     case 'sophia_run_vlm_5pass_qa_critic':
     case 'sophia_sign_c2pa_mp4_credentials':
+    case 'sophia_check_byok_balance':
       return {
         ok: false,
         code: 'EXECUTION_ERROR',
@@ -794,6 +796,9 @@ export async function executeSophiaMcpToolAsync(
   }
   if (toolName === 'sophia_sign_c2pa_mp4_credentials') {
     return executeSignC2paMp4CredentialsTool(rawArgs, ctx);
+  }
+  if (toolName === 'sophia_check_byok_balance') {
+    return executeCheckByokBalanceTool(rawArgs, ctx);
   }
   if (toolName === 'sophia_issue_zai_sovereign_lease' || toolName === 'sophia_sync_zai_sovereign_oracle') {
     return executeSovereignMoatAsyncTool(toolName, rawArgs, ctx);

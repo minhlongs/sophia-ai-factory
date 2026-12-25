@@ -117,6 +117,15 @@ function buildBlockedResponse(pathname: string): NextResponse {
   });
 }
 
+const BEARER_AUTH_RE = /^Bearer\s+\S+$/i;
+
+function isAllowedMcpVnRequest(request: NextRequest, pathname: string): boolean {
+  if (normalizePathname(pathname) !== '/api/mcp') return false;
+  if (request.method.toUpperCase() === 'GET') return true;
+  const authHeader = (request.headers.get('authorization') ?? '').trim();
+  return BEARER_AUTH_RE.test(authHeader);
+}
+
 export async function enforceVnGeoBlock(
   request: NextRequest,
   overrideConfig?: VnGeoBlockEffectiveConfig,
@@ -145,6 +154,10 @@ export async function enforceVnGeoBlock(
     if (verifiedPass) {
       return null;
     }
+  }
+
+  if (isAllowedMcpVnRequest(request, pathname)) {
+    return null;
   }
 
   return buildBlockedResponse(pathname);
