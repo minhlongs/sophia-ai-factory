@@ -50,8 +50,8 @@ export function McpInspirationGalleryGrid({
             className="text-base font-bold text-foreground"
           >
             {isVi
-              ? 'Thư viện Kịch bản Agentic (6 Quy trình sẵn sàng chạy)'
-              : 'Inspiration Gallery (6 Ready-to-Run Agentic Recipes)'}
+              ? `Thư viện Kịch bản Agentic (${SOPHIA_MCP_INSPIRATION_GALLERY.length} Quy trình sẵn sàng chạy)`
+              : `Inspiration Gallery (${SOPHIA_MCP_INSPIRATION_GALLERY.length} Ready-to-Run Agentic Recipes)`}
           </h3>
           <p className="text-sm text-muted-foreground">
             {isVi
@@ -59,9 +59,11 @@ export function McpInspirationGalleryGrid({
               : 'Copy in one click and paste directly into Claude Code, Claude Desktop, Cursor, or OpenClaw.'}
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1 text-xs font-semibold text-foreground">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1 text-xs font-semibold tabular-nums text-foreground">
           <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-          {isVi ? '6 Công thức Affiliate' : '6 Affiliate Recipes'}
+          {isVi
+            ? `${SOPHIA_MCP_INSPIRATION_GALLERY.length} Công thức Affiliate`
+            : `${SOPHIA_MCP_INSPIRATION_GALLERY.length} Affiliate Recipes`}
         </span>
       </div>
 

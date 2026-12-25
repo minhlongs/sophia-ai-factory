@@ -111,19 +111,21 @@ describe('VideoStudioUnifiedTabs', () => {
     expect(tabs).toHaveLength(5);
     expect(tabs[0].getAttribute('aria-selected')).toBe('true');
 
-    // Switch via NicheStudioView callback to Flow NLE (Tab 2)
+    // Switch to Tab 2: ZAi Sovereign Command Cockpit (/zai-atoz & 18 MCP)
+    fireEvent.click(tabs[1]);
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByTestId('zai-sovereign-command-cockpit')).toBeTruthy();
+
+    // Switch via NicheStudioView callback to Flow NLE (Tab 3)
+    fireEvent.click(tabs[0]);
     fireEvent.click(screen.getByText('Open Flow NLE'));
     expect(screen.getByTestId('flow-scene-builder').getAttribute('data-locale')).toBe('vi');
     expect(screen.getByTestId('hyperframes-preview-canvas')).toBeTruthy();
-    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
-
-    // Switch to Tab 3: 9:16 Shorts Clipper & 3-Hook Matrix
-    fireEvent.click(tabs[2]);
-    expect(screen.getByTestId('shorts-clipper-matrix-panel').getAttribute('data-locale')).toBe('vi');
     expect(tabs[2].getAttribute('aria-selected')).toBe('true');
 
-    // Switch to Tab 4: Agentic Workflows · API & Video MCP
+    // Switch to Tab 4: 9:16 Shorts Clipper & 3-Hook Matrix
     fireEvent.click(tabs[3]);
+    expect(screen.getByTestId('shorts-clipper-matrix-panel').getAttribute('data-locale')).toBe('vi');
     expect(tabs[3].getAttribute('aria-selected')).toBe('true');
 
     // Switch to Tab 5: Legacy HeyGen Quick Studio
@@ -143,9 +145,9 @@ describe('VideoStudioUnifiedTabs', () => {
 
     expect(screen.getByRole('tablist', { name: 'Video Studio Mode' })).toBeTruthy();
     expect(screen.getByText('8-Node Sun Tzu KOL Factory (Default)')).toBeTruthy();
+    expect(screen.getByText('ZAi Command Brain · /zai-atoz & 18 MCP')).toBeTruthy();
     expect(screen.getByText('Sophia Flow & Cinema NLE (60fps GPU)')).toBeTruthy();
     expect(screen.getByText('9:16 Shorts Clipper & 3-Hook Matrix')).toBeTruthy();
-    expect(screen.getByText('Agentic Workflows · API & Video MCP')).toBeTruthy();
     expect(screen.getByText('Legacy Optional: HeyGen Quick Studio')).toBeTruthy();
   });
 
@@ -229,7 +231,7 @@ describe('VideoStudioUnifiedTabs', () => {
 
     render(<VideoStudioUnifiedTabs locale="en" userTier="MASTER" />);
     const tabs = screen.getAllByRole('tab');
-    fireEvent.click(tabs[2]);
+    fireEvent.click(tabs[3]);
 
     // 3-Hook Matrix live calculation & BYOK economics
     expect(screen.getByTestId('hook-card-h1')).toBeTruthy();
@@ -286,7 +288,7 @@ describe('VideoStudioUnifiedTabs', () => {
 
     render(<VideoStudioUnifiedTabs locale="vi" userTier="MASTER" />);
     const tabs = screen.getAllByRole('tab');
-    fireEvent.click(tabs[2]);
+    fireEvent.click(tabs[3]);
 
     fireEvent.change(screen.getByLabelText('Tên sản phẩm'), { target: { value: 'Sophia Pro' } });
     fireEvent.change(screen.getByLabelText('Số đo / kết quả đã xác thực'), {

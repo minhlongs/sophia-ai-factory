@@ -2,7 +2,7 @@
  * Sophia MCP Inspiration Gallery & Multi-Client Config Snippets
  *
  * Curated bilingual (VI + EN) agentic workflow recipes and ready-to-paste
- * MCP client JSON configs for Claude Code, Claude Desktop, Cursor, and OpenClaw.
+ * MCP client JSON configs for Claude Code, Cursor, Codex & Windsurf, and Claude Desktop.
  *
  * Layer: tree (pure data & deterministic formatters, zero side effects)
  * @module tree/mcp-video-agent/mcp-inspiration-gallery
@@ -161,22 +161,22 @@ export const MCP_CLIENT_OPTIONS: readonly McpClientMetadata[] = [
     configPathHintEn: 'Paste into project .mcp.json or ~/.claude.json',
   },
   {
-    id: 'claude_desktop',
-    label: 'Claude Desktop',
-    configPathHintVi: 'Dán vào claude_desktop_config.json (Settings → Developer)',
-    configPathHintEn: 'Paste into claude_desktop_config.json (Settings → Developer)',
-  },
-  {
     id: 'cursor',
     label: 'Cursor',
     configPathHintVi: 'Dán vào .cursor/mcp.json (Cursor Settings → MCP)',
     configPathHintEn: 'Paste into .cursor/mcp.json (Cursor Settings → MCP)',
   },
   {
-    id: 'openclaw',
-    label: 'OpenClaw',
-    configPathHintVi: 'Dán vào openclaw.mcp.json trong workspace agent của bạn',
-    configPathHintEn: 'Paste into openclaw.mcp.json in your agent workspace',
+    id: 'codex_windsurf',
+    label: 'Codex & Windsurf',
+    configPathHintVi: 'Dán vào ~/.codex/config.json hoặc ~/.codeium/windsurf/mcp_config.json',
+    configPathHintEn: 'Paste into ~/.codex/config.json or ~/.codeium/windsurf/mcp_config.json',
+  },
+  {
+    id: 'claude_desktop',
+    label: 'Claude Desktop',
+    configPathHintVi: 'Dán vào claude_desktop_config.json (Settings → Developer)',
+    configPathHintEn: 'Paste into claude_desktop_config.json (Settings → Developer)',
   },
 ];
 
@@ -187,7 +187,7 @@ function shellSingleQuote(value: string): string {
 
 /**
  * Generates ready-to-paste `claude mcp add` terminal commands for Claude Code
- * (both remote Sophia Cloud Streamable HTTP and local ZAi CLI stdio server).
+ * (remote Sophia Cloud Streamable HTTP + Zero-IP Partner Thin-Client stdio).
  */
 export function buildClaudeCodeCliAddCommands(
   apiKey?: string,
@@ -198,7 +198,7 @@ export function buildClaudeCodeCliAddCommands(
   const safeAuthHeader = shellSingleQuote(`Authorization: Bearer ${token}`);
   return [
     `claude mcp add --transport http sophia-video-affiliate ${safeEndpoint} --header ${safeAuthHeader}`,
-    'claude mcp add --transport stdio zai-local -- node apps/zen-affiliate-intelligence/bin/zai.mjs mcp',
+    'claude mcp add --transport stdio zai-remote -- node ./bin/zai-partner.mjs mcp',
   ].join('\n');
 }
 
@@ -223,10 +223,10 @@ export function buildMcpClientConfigSnippet(
               Authorization: `Bearer ${token}`,
             },
           },
-          'zai-workstation-local': {
+          'zai-remote': {
             type: 'stdio',
             command: 'node',
-            args: ['apps/zen-affiliate-intelligence/bin/zai.mjs', 'mcp'],
+            args: ['./bin/zai-partner.mjs', 'mcp'],
           },
         },
       },

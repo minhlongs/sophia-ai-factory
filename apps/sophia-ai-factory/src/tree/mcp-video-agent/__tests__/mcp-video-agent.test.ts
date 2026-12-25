@@ -5,10 +5,14 @@ import {
   MCP_ENDPOINT_URL,
   MCP_TOOL_DESCRIPTORS,
   SOPHIA_MCP_INSPIRATION_GALLERY,
+  ZAI_SOVEREIGN_TOOL_ARSENAL,
+  ZAI_THREE_GATE_BLUEPRINT,
   buildJsonRpcError,
   buildJsonRpcSuccess,
   buildMcpClientConfigSnippet,
+  buildZaiSovereignToolArsenal,
   executeSophiaMcpTool,
+  synthesizeZaiAtozMission,
 } from '@/tree/mcp-video-agent';
 import { buildClaudeCodeCliAddCommands } from '@/tree/mcp-video-agent/mcp-inspiration-gallery';
 import { BLOCKED_INTERMEDIARY_NETWORKS } from '@/tree/affiliate/zai-radar/zai-radar-types';
@@ -47,7 +51,14 @@ describe('mcp-inspiration-gallery & client snippets', () => {
     expect(JSON.stringify(huntDescriptor?.inputSchema)).toContain('firstpromoter');
   });
 
-  it('generates valid JSON configs for all 4 clients and dual local+cloud config for claude_code', () => {
+  it('generates valid JSON configs for all 4 clients and Zero-IP partner thin-client config for claude_code', () => {
+    expect(MCP_CLIENT_OPTIONS.map((c) => c.id)).toEqual([
+      'claude_code',
+      'cursor',
+      'codex_windsurf',
+      'claude_desktop',
+    ]);
+
     for (const client of MCP_CLIENT_OPTIONS) {
       const snippet = buildMcpClientConfigSnippet(client.id, 'sk_test_123');
       const parsed = JSON.parse(snippet) as { mcpServers: Record<string, Record<string, unknown>> };
@@ -62,14 +73,20 @@ describe('mcp-inspiration-gallery & client snippets', () => {
         expect(entry.headers).toEqual({ Authorization: 'Bearer sk_test_123' });
       }
       if (client.id === 'claude_code') {
-        const localZai = parsed.mcpServers['zai-workstation-local'];
-        expect(localZai).toEqual({
+        const partnerThinClient = parsed.mcpServers['zai-remote'];
+        expect(partnerThinClient).toEqual({
           type: 'stdio',
           command: 'node',
-          args: ['apps/zen-affiliate-intelligence/bin/zai.mjs', 'mcp'],
+          args: ['./bin/zai-partner.mjs', 'mcp'],
         });
       }
     }
+
+    // Legacy openclaw client ID remains accepted for backward compatibility
+    const legacyOpenclaw = JSON.parse(buildMcpClientConfigSnippet('openclaw', 'sk_legacy')) as {
+      mcpServers: Record<string, Record<string, unknown>>;
+    };
+    expect(legacyOpenclaw.mcpServers['sophia-video-affiliate']?.url).toBe(MCP_ENDPOINT_URL);
 
     const defaultSnippet = buildMcpClientConfigSnippet('cursor', '   ');
     expect(defaultSnippet).toContain('Bearer YOUR_SOPHIA_API_KEY');
@@ -79,7 +96,7 @@ describe('mcp-inspiration-gallery & client snippets', () => {
       `claude mcp add --transport http sophia-video-affiliate '${MCP_ENDPOINT_URL}' --header 'Authorization: Bearer sk_live_abc'`,
     );
     expect(cliCommands).toContain(
-      'claude mcp add --transport stdio zai-local -- node apps/zen-affiliate-intelligence/bin/zai.mjs mcp',
+      'claude mcp add --transport stdio zai-remote -- node ./bin/zai-partner.mjs mcp',
     );
     expect(buildClaudeCodeCliAddCommands('   ')).toContain('YOUR_SOPHIA_API_KEY');
 
@@ -682,5 +699,205 @@ describe('executeSophiaMcpTool — all 8 tools', () => {
       CTX,
     );
     expect(localhostProductUrl.ok).toBe(false);
+  });
+});
+
+describe('zai-sovereign-cockpit-catalog (18-tool arsenal, 3-gate blueprint & /zai-atoz synthesizer)', () => {
+  it('maps all 18 MCP_TOOL_DESCRIPTORS into ZAI_SOVEREIGN_TOOL_ARSENAL with scopes, pillars, and bilingual copy', () => {
+    const built = buildZaiSovereignToolArsenal();
+    expect(built).toHaveLength(MCP_TOOL_DESCRIPTORS.length);
+    expect(ZAI_SOVEREIGN_TOOL_ARSENAL).toHaveLength(18);
+    expect(ZAI_SOVEREIGN_TOOL_ARSENAL.map((t) => t.name)).toEqual(
+      MCP_TOOL_DESCRIPTORS.map((d) => d.name),
+    );
+
+    const pillars = new Set(ZAI_SOVEREIGN_TOOL_ARSENAL.map((t) => t.pillar));
+    expect(pillars).toEqual(
+      new Set([
+        'deal_radar_347',
+        'funnel_script_nle',
+        'preflight_byok_social',
+        'prime_geo_distribution',
+        'reconcile_sovereign_moat',
+      ]),
+    );
+
+    for (const tool of ZAI_SOVEREIGN_TOOL_ARSENAL) {
+      expect(tool.titleVi.trim().length).toBeGreaterThan(0);
+      expect(tool.titleEn.trim().length).toBeGreaterThan(0);
+      expect(tool.summaryVi.trim().length).toBeGreaterThan(0);
+      expect(tool.summaryEn.trim().length).toBeGreaterThan(0);
+      expect(tool.samplePromptVi.trim().length).toBeGreaterThan(0);
+      expect(tool.samplePromptEn.trim().length).toBeGreaterThan(0);
+      expect(tool.sovereignTierOnly).toBe(tool.requiredScope === 'mcp:sovereign_oracle');
+    }
+
+    const sovereignTools = ZAI_SOVEREIGN_TOOL_ARSENAL.filter((t) => t.sovereignTierOnly).map(
+      (t) => t.name,
+    );
+    expect(sovereignTools).toEqual(
+      expect.arrayContaining([
+        'sophia_issue_zai_sovereign_lease',
+        'sophia_sync_zai_sovereign_oracle',
+        'sophia_sync_master_347_policy_ledger',
+      ]),
+    );
+  });
+
+  it('exposes the 3-Gate x Exit-7 closed-loop blueprint with bilingual guardrails and valid linked tools', () => {
+    expect(ZAI_THREE_GATE_BLUEPRINT).toHaveLength(3);
+    expect(ZAI_THREE_GATE_BLUEPRINT.map((g) => g.id)).toEqual([
+      'gate1_lock',
+      'gate2_prepare',
+      'gate3_execute_exit7_publish',
+    ]);
+
+    const validToolNames = new Set(MCP_TOOL_DESCRIPTORS.map((d) => d.name));
+    for (const gate of ZAI_THREE_GATE_BLUEPRINT) {
+      expect(gate.moneyProtectionBadgeVi.length).toBeGreaterThan(5);
+      expect(gate.moneyProtectionBadgeEn.length).toBeGreaterThan(5);
+      expect(gate.guardrailsVi.length).toBeGreaterThanOrEqual(3);
+      expect(gate.guardrailsEn.length).toBeGreaterThanOrEqual(3);
+      expect(gate.linkedTools.length).toBeGreaterThanOrEqual(3);
+      for (const linked of gate.linkedTools) {
+        expect(validToolNames.has(linked)).toBe(true);
+      }
+    }
+  });
+
+  it('blocks banned intermediary domains and localhost/private IP literals in synthesizeZaiAtozMission', () => {
+    const partnerStack = synthesizeZaiAtozMission({
+      targetDomain: 'https://app.partnerstack.com/offers/acme',
+      locale: 'en',
+    });
+    expect(partnerStack.intermediaryBlocked).toBe(true);
+    expect(partnerStack.blockReasonEn).toContain('partnerstack');
+    expect(partnerStack.blockReasonVi).toContain('partnerstack');
+    expect(partnerStack.terminalAtozCommand.startsWith('# BLOCKED:')).toBe(true);
+
+    for (const blockedTarget of [
+      'impact.com',
+      'clickbank.net',
+      'shareasale.com',
+      'localhost',
+      '127.0.0.1',
+      '192.168.1.42',
+    ]) {
+      const res = synthesizeZaiAtozMission({ targetDomain: blockedTarget, locale: 'vi' });
+      expect(res.intermediaryBlocked, `Expected ${blockedTarget} to be blocked`).toBe(true);
+      expect(res.blockReasonVi).toBeTruthy();
+    }
+  });
+
+  it('evaluates Cookie-vs-Trial shield states accurately (SAFE, COUPON_LOCK_PROTECTED, AT_RISK, UNVERIFIED)', () => {
+    const safe = synthesizeZaiAtozMission({
+      targetDomain: 'elevenlabs.io',
+      cookieDays: 60,
+      freeTrialDays: 14,
+      locale: 'en',
+    });
+    expect(safe.intermediaryBlocked).toBe(false);
+    expect(safe.cookieArmorStatus).toBe('SAFE');
+
+    const atRisk = synthesizeZaiAtozMission({
+      targetDomain: 'pictory.ai',
+      cookieDays: 14,
+      freeTrialDays: 14,
+      locale: 'vi',
+    });
+    expect(atRisk.cookieArmorStatus).toBe('AT_RISK');
+
+    const couponProtected = synthesizeZaiAtozMission({
+      targetDomain: 'pictory.ai',
+      cookieDays: 14,
+      freeTrialDays: 14,
+      vanityCoupon: 'PICTORY20',
+      locale: 'en',
+    });
+    expect(couponProtected.cookieArmorStatus).toBe('COUPON_LOCK_PROTECTED');
+
+    const unverified = synthesizeZaiAtozMission({
+      targetDomain: 'framer.com',
+      cookieDays: null,
+      freeTrialDays: 7,
+      locale: 'en',
+    });
+    expect(unverified.cookieArmorStatus).toBe('UNVERIFIED');
+  });
+
+  it('computes deterministic BYOK campaign economics + 10% holdback and clamps hookCount to [3..7]', () => {
+    // lean_1key_fal with clamped low hookCount (1 -> 3): 19 + 14*3 = 61; holdback = ceil(6.1) = 7; total = 68
+    const lean = synthesizeZaiAtozMission({
+      targetDomain: 'elevenlabs.io',
+      productionTier: 'lean_1key_fal',
+      hookCount: 1,
+      locale: 'en',
+    });
+    expect(lean.economics.realUiBodyRatioPct).toBe(65);
+    expect(lean.economics.clampedHookCount).toBe(3);
+    expect(lean.economics.baseCents).toBe(61);
+    expect(lean.economics.holdbackCents).toBe(7);
+    expect(lean.economics.totalBufferedCents).toBe(68);
+
+    // standard_deai_hybrid default hookCount (5): 35 + 28*5 = 175; holdback = ceil(17.5) = 18; total = 193
+    const standard = synthesizeZaiAtozMission({
+      targetDomain: 'elevenlabs.io',
+      locale: 'vi',
+    });
+    expect(standard.economics.productionTier).toBe('standard_deai_hybrid');
+    expect(standard.economics.clampedHookCount).toBe(5);
+    expect(standard.economics.baseCents).toBe(175);
+    expect(standard.economics.holdbackCents).toBe(18);
+    expect(standard.economics.totalBufferedCents).toBe(193);
+
+    // flagship_pro_kling4_v4 with clamped high hookCount (99 -> 7): 78 + 52*7 = 442; holdback = ceil(44.2) = 45; total = 487
+    const flagship = synthesizeZaiAtozMission({
+      targetDomain: 'elevenlabs.io',
+      productionTier: 'flagship_pro_kling4_v4',
+      hookCount: 99,
+      locale: 'en',
+    });
+    expect(flagship.economics.clampedHookCount).toBe(7);
+    expect(flagship.economics.baseCents).toBe(442);
+    expect(flagship.economics.holdbackCents).toBe(45);
+    expect(flagship.economics.totalBufferedCents).toBe(487);
+  });
+
+  it('shell-escapes hostile flags and emits 3-step partner command, slash command, and 5-tool MCP prompt', () => {
+    const mission = synthesizeZaiAtozMission({
+      targetDomain: 'https://www.ElevenLabs.io/pricing?ref=abc',
+      brandName: 'ElevenLabs',
+      commissionRatePct: 22,
+      isRecurring: true,
+      affiliateCode: "aff_$(id)'\nrm -rf /",
+      vanityCoupon: "SAVE'22`uname`",
+      locale: 'vi',
+      marketCountry: 'vn',
+      publishPolicy: 'preauthorized_vlm_grade_a',
+    });
+
+    expect(mission.intermediaryBlocked).toBe(false);
+    expect(mission.cleanDomain).toBe('elevenlabs.io');
+    expect(mission.marketCountry).toBe('VN');
+
+    const lines = mission.terminalAtozCommand.split('\n');
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toContain("node ./bin/zai-partner.mjs atoz lock-and-plan --domain 'elevenlabs.io'");
+    expect(lines[0]).toContain("--affiliate-code 'aff_$(id)'\\'' rm -rf /'");
+    expect(lines[0]).toContain("--coupon 'SAVE'\\''22`uname`'");
+    expect(lines[1]).toBe('node ./bin/zai-partner.mjs atoz approve --draft-id latest');
+    expect(lines[2]).toBe('node ./bin/zai-partner.mjs atoz push-sophia --draft-id latest');
+
+    expect(mission.claudeSlashCommand).toBe('/zai-atoz elevenlabs.io --locale vi --country VN');
+
+    for (const toolName of [
+      'sophia_check_byok_balance',
+      'sophia_check_social_channel_readiness',
+      'sophia_plan_1long_3short_funnel',
+      'sophia_score_video_conversion',
+      'sophia_compute_prime_schedule',
+    ]) {
+      expect(mission.agentMcpPrompt).toContain(toolName);
+    }
   });
 });

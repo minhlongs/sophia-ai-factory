@@ -30,6 +30,7 @@ export {
 export {
   MCP_CLIENT_OPTIONS,
   SOPHIA_MCP_INSPIRATION_GALLERY,
+  buildClaudeCodeCliAddCommands,
   buildMcpClientConfigSnippet,
   type McpClientMetadata,
 } from './mcp-inspiration-gallery';
@@ -132,3 +133,21 @@ export {
   type SyncMaster347PolicyLedgerDeps,
   type SyncMaster347PolicyLedgerResult,
 } from './master-347-policy-sync-mcp-tool';
+
+export {
+  ZAI_SOVEREIGN_TOOL_ARSENAL,
+  ZAI_THREE_GATE_BLUEPRINT,
+  buildZaiSovereignToolArsenal,
+  synthesizeZaiAtozMission,
+  type SynthesizeZaiAtozMissionInput,
+  type ZaiAtozMissionEconomics,
+  type ZaiAtozMissionSynthesis,
+  type ZaiCookieArmorStatus,
+  type ZaiProductionTier,
+  type ZaiPublishPolicy,
+  type ZaiSovereignToolEntry,
+  type ZaiSovereignToolPillar,
+  type ZaiThreeGateId,
+  type ZaiThreeGateStep,
+  type ZaiToolRequiredScope,
+} from './zai-sovereign-cockpit-catalog';

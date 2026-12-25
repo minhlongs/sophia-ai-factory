@@ -2,13 +2,16 @@
 import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { AgenticMcpWorkflowsPanel } from '@/components/video-studio/agentic-mcp-gallery';
+import {
+  AgenticMcpWorkflowsPanel,
+  type ZaiSovereignCockpitSnapshot,
+} from '@/components/video-studio/agentic-mcp-gallery';
 
 vi.mock('@/seed/security/use-csrf-token', () => ({
   getCsrfHeaders: () => ({ 'x-csrf-token': 'test-csrf-mcp-token' }),
 }));
 
-describe('AgenticMcpWorkflowsPanel', () => {
+describe('AgenticMcpWorkflowsPanel (5-Zone ZAi Sovereign Command Cockpit)', () => {
   const writeTextMock = vi.fn().mockResolvedValue(undefined);
 
   beforeEach(() => {
@@ -19,28 +22,164 @@ describe('AgenticMcpWorkflowsPanel', () => {
     });
   });
 
-  it('renders bilingual Vietnamese UI, 4 client tabs, Claude Code CLI commands, and 7 inspiration gallery cards', () => {
-    render(<AgenticMcpWorkflowsPanel locale="vi" />);
+  it('renders all 5 Cockpit zones in Vietnamese, 4 client tabs, 18 MCP tools, and 7 inspiration recipes', () => {
+    render(<AgenticMcpWorkflowsPanel locale="vi" userTier="MASTER" />);
+
+    expect(screen.getByTestId('zai-sovereign-readiness-hud')).toBeTruthy();
+    expect(screen.getByTestId('zai-atoz-mission-synthesizer')).toBeTruthy();
+    expect(screen.getByTestId('zai-three-gate-blueprint-strip')).toBeTruthy();
+    expect(screen.getByTestId('zai-sovereign-18-tools-matrix')).toBeTruthy();
+    expect(screen.getByTestId('mcp-client-connection-drawer')).toBeTruthy();
 
     expect(screen.getByText('Tạo Khóa MCP API Key')).toBeTruthy();
+    expect(screen.getByText('18 / 18 Tools')).toBeTruthy();
+    expect(screen.getByText(/MASTER Đã Mở Khóa/)).toBeTruthy();
     expect(screen.getAllByRole('tab')).toHaveLength(4);
+    expect(screen.getAllByRole('button', { name: 'Chép Prompt Tool' })).toHaveLength(18);
     expect(screen.getAllByRole('button', { name: 'Sao chép Prompt cho Agent' })).toHaveLength(7);
 
     // Claude Code tab is active by default and shows both CLI commands and dual JSON config
     expect(screen.getByTestId('claude-code-cli-commands-box')).toBeTruthy();
-    expect(screen.getByText(/zai-workstation-local/)).toBeTruthy();
+    expect(screen.getAllByText(/zai-remote/)).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Sao chép lệnh claude mcp add' }));
-    expect(writeTextMock).toHaveBeenCalledWith(expect.stringContaining('claude mcp add --transport stdio zai-local'));
+    expect(writeTextMock).toHaveBeenCalledWith(
+      expect.stringContaining('claude mcp add --transport stdio zai-remote -- node ./bin/zai-partner.mjs mcp'),
+    );
 
     fireEvent.click(screen.getByRole('tab', { name: 'Claude Desktop' }));
     expect(screen.queryByTestId('claude-code-cli-commands-box')).toBeNull();
     expect(screen.getByText(/mcp-remote/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('tab', { name: 'OpenClaw' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Codex & Windsurf' }));
     expect(screen.getByText(/aff\.mekongmind\.com\/api\/mcp/)).toBeTruthy();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Sao chép Prompt cho Agent' })[0]!);
     expect(writeTextMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('hydrates SSR cockpitSnapshot, collapses Zone 5 when keys exist, and toggles drawer', () => {
+    const snapshot: ZaiSovereignCockpitSnapshot = {
+      mcpTotalTools: 18,
+      activeApiKeyCount: 2,
+      latestApiKeyPrefix: 'sk_live_9876',
+      byokValidatedProviders: ['fal-ai', 'elevenlabs'],
+      catalogTotalDeals: 347,
+      policyDriftCount: 43,
+      connectedSocialChannels: 3,
+      isMasterUnlocked: true,
+      selectableDeals: [
+        {
+          slug: 'framer',
+          brandName: 'Framer',
+          domain: 'framer.com',
+          network: 'firstpromoter',
+          commissionTerms: '50% recurring (12 months)',
+          commissionRatePct: 50,
+          cookieDays: 90,
+          freeTrialDays: 0,
+          cookieSafety: 'SAFE',
+          evBaseUsd: 2546,
+          weightedScore: 96,
+          recommendedVanityCoupon: 'SITE50',
+          policyDriftWarning: 'Commission window tightened from 90d to 60d',
+        },
+      ],
+    };
+
+    render(<AgenticMcpWorkflowsPanel locale="en" cockpitSnapshot={snapshot} />);
+
+    expect(screen.getByText('sk_live_9876')).toBeTruthy();
+    expect(screen.getByText('fal-ai')).toBeTruthy();
+    expect(screen.getByText('elevenlabs')).toBeTruthy();
+    expect(screen.getByText(/Commission window tightened from 90d to 60d/)).toBeTruthy();
+
+    // Zone 5 is collapsed by default when activeApiKeyCount > 0
+    expect(screen.queryByRole('tablist', { name: 'Select MCP Client' })).toBeNull();
+
+    // Expand Zone 5 drawer via >= 44px toggle button
+    fireEvent.click(screen.getByRole('button', { name: 'Show MCP Connection Setup' }));
+    expect(screen.getByRole('tablist', { name: 'Select MCP Client' })).toBeTruthy();
+  });
+
+  it('synthesizes live /zai-atoz command, blocks intermediary/private domains, and triggers Flow NLE handoff', async () => {
+    const onOpenFlowNle = vi.fn();
+    render(<AgenticMcpWorkflowsPanel locale="en" onOpenFlowNle={onOpenFlowNle} />);
+
+    // Update market, hook count, BYOK tier, affiliate code
+    fireEvent.change(screen.getByLabelText('Market (12 Countries)'), { target: { value: 'JP' } });
+    fireEvent.change(screen.getByLabelText('Hook Count (3–7)'), { target: { value: '5' } });
+    fireEvent.change(screen.getByLabelText('Affiliate Code'), { target: { value: 'alpha_jp' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Flagship Kling 4.0' }));
+
+    const cmdBox = screen.getByTestId('zai-synthesized-command-box');
+    expect(cmdBox.textContent).toContain('--market JP');
+    expect(cmdBox.textContent).toContain('--hooks 5');
+    expect(cmdBox.textContent).toContain('--affiliate-code "alpha_jp_jp_h5"');
+    expect(cmdBox.textContent).toContain('--render-tier flagship_kling');
+    expect(cmdBox.textContent).toContain('--exit-7-lock');
+
+    // Cost updates live: 1.45 + 5*0.85 = 5.70 + 10% (0.57) = $6.27
+    expect(screen.getByTestId('zai-byok-cost-total').textContent).toBe('$6.27');
+
+    // Copy /zai-atoz command & 18-MCP agent prompt
+    fireEvent.click(screen.getByRole('button', { name: 'Copy /zai-atoz Command' }));
+    await waitFor(() => {
+      expect(writeTextMock).toHaveBeenCalledWith(expect.stringContaining('/zai-atoz --domain'));
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy 18-MCP Agent Prompt' }));
+    await waitFor(() => {
+      expect(writeTextMock).toHaveBeenCalledWith(expect.stringContaining('GATE 1 (LOCK)'));
+    });
+
+    // Flow NLE handoff button
+    fireEvent.click(screen.getByRole('button', { name: 'Send to 60fps Flow NLE' }));
+    expect(onOpenFlowNle).toHaveBeenCalledTimes(1);
+
+    // Intermediary Veto Shield blocks partnerstack.com and localhost
+    const customDomainInput = screen.getByLabelText('Custom Direct-Brand SaaS Domain');
+    fireEvent.change(customDomainInput, { target: { value: 'https://partnerstack.com/offers' } });
+    expect(screen.getByTestId('zai-intermediary-veto-alert').textContent).toContain('partnerstack');
+    expect(
+      (screen.getByRole('button', { name: /Copy \/zai-atoz Command|Copied \/zai-atoz/ }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+
+    fireEvent.change(customDomainInput, { target: { value: 'http://127.0.0.1:8080' } });
+    expect(screen.getByTestId('zai-intermediary-veto-alert').textContent).toContain('127.0.0.1');
+  });
+
+  it('switches 3-Gate Blueprint Strip and filters 18-Tool MCP Matrix across pillars', async () => {
+    render(<AgenticMcpWorkflowsPanel locale="en" />);
+
+    // Zone 3: Click Gate 2 and Gate 3
+    fireEvent.click(
+      screen.getByRole('button', { name: /GATE 2: PREPARE/ }),
+    );
+    expect(screen.getByTestId('zai-three-gate-detail').textContent).toContain(
+      'sophia_check_byok_balance',
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /GATE 3: EXECUTE/ }),
+    );
+    expect(screen.getByTestId('zai-three-gate-detail').textContent).toContain(
+      'sophia_zai_reconcile_direct_usd',
+    );
+
+    // Zone 4: Filter to De-AI QA & C2PA (2 tools)
+    fireEvent.click(screen.getByRole('button', { name: 'De-AI QA & C2PA' }));
+    expect(screen.getAllByRole('button', { name: 'Copy Tool Prompt' })).toHaveLength(2);
+    expect(screen.getByTestId('mcp-tool-card-sophia_run_vlm_5pass_qa_critic')).toBeTruthy();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Copy Tool Prompt' })[0]!);
+    await waitFor(() => {
+      expect(writeTextMock).toHaveBeenCalledWith(expect.stringContaining('sophia_run_vlm_5pass_qa_critic'));
+    });
+
+    // Reset to All 18
+    fireEvent.click(screen.getByRole('button', { name: 'All 18' }));
+    expect(screen.getAllByRole('button', { name: /Copy Tool Prompt|Tool Prompt Copied/ })).toHaveLength(18);
   });
 
   it('renders English UI and mints an MCP API key with 4-state async feedback', async () => {

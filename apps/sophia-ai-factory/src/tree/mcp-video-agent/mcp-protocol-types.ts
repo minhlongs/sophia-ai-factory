@@ -102,8 +102,9 @@ export interface McpToolCallContext {
 
 export type McpClientId =
   | 'claude_code'
-  | 'claude_desktop'
   | 'cursor'
+  | 'codex_windsurf'
+  | 'claude_desktop'
   | 'openclaw';
 
 export interface McpInspirationWorkflow {

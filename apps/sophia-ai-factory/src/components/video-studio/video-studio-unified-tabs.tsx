@@ -11,7 +11,10 @@
 import React, { useState } from 'react';
 import { Bot, Clapperboard, Film, Scissors, Sparkles } from 'lucide-react';
 import { NicheStudioView } from '@/components/niche-studio/niche-studio-view';
-import { AgenticMcpWorkflowsPanel } from '@/components/video-studio/agentic-mcp-gallery';
+import {
+  AgenticMcpWorkflowsPanel,
+  type ZaiSovereignCockpitSnapshot,
+} from '@/components/video-studio/agentic-mcp-gallery';
 import {
   SophiaFlowSceneBuilder,
   type SceneBuilderProject,
@@ -21,12 +24,13 @@ import { HyperFramesMotionStudioCard } from '@/components/video-studio/hyperfram
 import { ShortsClipperAndMatrixPanel } from '@/components/video-studio/shorts-clipper';
 import { WorkspaceVideoHistoryPanel } from '@/components/video/workspace-video-history-panel';
 
-type VideoStudioTabId = 'suntzu' | 'flow_nle' | 'shorts_clipper' | 'agentic_mcp' | 'heygen_quick';
+type VideoStudioTabId = 'suntzu' | 'agentic_mcp' | 'flow_nle' | 'shorts_clipper' | 'heygen_quick';
 
 export interface VideoStudioUnifiedTabsProps {
   locale: 'vi' | 'en';
   userTier: string;
   adoptedContext?: { offerId: string; campaignId: string };
+  cockpitSnapshot?: ZaiSovereignCockpitSnapshot;
 }
 
 function StudioTabButton({
@@ -67,6 +71,7 @@ export function VideoStudioUnifiedTabs({
   locale,
   userTier,
   adoptedContext,
+  cockpitSnapshot,
 }: VideoStudioUnifiedTabsProps) {
   const isVi = locale === 'vi';
   const [activeTab, setActiveTab] = useState<VideoStudioTabId>('suntzu');
@@ -104,6 +109,16 @@ export function VideoStudioUnifiedTabs({
             label={isVi ? '8-Node Sun Tzu KOL Factory (Mặc định)' : '8-Node Sun Tzu KOL Factory (Default)'}
           />
           <StudioTabButton
+            selected={activeTab === 'agentic_mcp'}
+            onClick={() => selectTab('agentic_mcp')}
+            icon={<Bot className="h-4 w-4" aria-hidden="true" />}
+            label={
+              isVi
+                ? 'Bộ Não Chỉ Huy ZAi · /zai-atoz & 18 MCP'
+                : 'ZAi Command Brain · /zai-atoz & 18 MCP'
+            }
+          />
+          <StudioTabButton
             selected={activeTab === 'flow_nle'}
             onClick={() => selectTab('flow_nle')}
             icon={<Film className="h-4 w-4" aria-hidden="true" />}
@@ -121,16 +136,6 @@ export function VideoStudioUnifiedTabs({
               isVi
                 ? 'Cắt Short 9:16 & Ma Trận 3-Hook · 1-Key FAL'
                 : '9:16 Shorts Clipper & 3-Hook Matrix'
-            }
-          />
-          <StudioTabButton
-            selected={activeTab === 'agentic_mcp'}
-            onClick={() => selectTab('agentic_mcp')}
-            icon={<Bot className="h-4 w-4" aria-hidden="true" />}
-            label={
-              isVi
-                ? 'Quy Trình Agentic · API & Video MCP'
-                : 'Agentic Workflows · API & Video MCP'
             }
           />
           <StudioTabButton
@@ -183,7 +188,12 @@ export function VideoStudioUnifiedTabs({
           hidden={activeTab !== 'agentic_mcp'}
           className={activeTab === 'agentic_mcp' ? 'mx-auto max-w-7xl px-4 sm:px-6 pb-10' : 'hidden'}
         >
-          <AgenticMcpWorkflowsPanel locale={locale} />
+          <AgenticMcpWorkflowsPanel
+            locale={locale}
+            userTier={userTier}
+            cockpitSnapshot={cockpitSnapshot}
+            onOpenFlowNle={() => handleOpenFlowNle()}
+          />
         </div>
       )}
       {visitedTabs.has('heygen_quick') && (
