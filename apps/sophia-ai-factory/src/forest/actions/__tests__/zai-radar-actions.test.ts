@@ -10,6 +10,7 @@ import {
   dismissTenantZaiDealAction,
   listZaiRadarCatalogAction,
   probeSaasDomainWithByokAction,
+  reauditMasterCatalogDealAction,
   restoreTenantZaiDealsAction,
   saveTenantZaiDealAction,
 } from '../zai-radar-actions';
@@ -24,6 +25,7 @@ import type { D1Database } from '@/seed/db/client';
 const mockGetCurrentUser = vi.fn();
 const mockResolveOrgId = vi.fn();
 const mockGetD1 = vi.fn();
+const mockGetUserTier = vi.fn();
 const mockLookupUserApiKey = vi.fn();
 const mockFetchRejectRedirects = vi.fn();
 
@@ -35,6 +37,9 @@ vi.mock('@/seed/auth/resolve-org-id', () => ({
 }));
 vi.mock('@/seed/db/client', () => ({
   getD1: () => mockGetD1(),
+}));
+vi.mock('@/seed/db/get-user-tier', () => ({
+  getUserTier: (...args: unknown[]) => mockGetUserTier(...args),
 }));
 vi.mock('@/tree/byok/user-api-key-store', () => ({
   lookupUserApiKey: (...args: unknown[]) => mockLookupUserApiKey(...args),
@@ -80,6 +85,7 @@ describe('zai-radar-actions', () => {
     vi.clearAllMocks();
     mockGetCurrentUser.mockResolvedValue({ id: 'usr_1', email: 'ceo@example.com' });
     mockResolveOrgId.mockResolvedValue('org_ws_1');
+    mockGetUserTier.mockResolvedValue('BASIC');
     mockLookupUserApiKey.mockResolvedValue({ status: 'NOT_CONFIGURED' });
   });
 
@@ -980,5 +986,55 @@ describe('zai-radar-actions', () => {
     expect(refreshed.data?.deal.network).toBe('partnerstack');
     expect(refreshed.data?.deal.decision).toBe('REJECT');
     expect(refreshed.data?.deal.hardRejectReason).toBe('INTERMEDIARY_MARKETPLACE_BLOCKED:partnerstack');
+  });
+
+  it('strictly gates masterVault347 and reauditMasterCatalogDealAction to MASTER tier only', async () => {
+    const db = makeMockD1();
+    mockGetD1.mockResolvedValue(db);
+
+    // Non-MASTER tier (ENTERPRISE) receives locked envelope without 347 items or history
+    mockGetUserTier.mockResolvedValue('ENTERPRISE');
+    const lockedCatalog = await listZaiRadarCatalogAction();
+    expect(lockedCatalog.success).toBe(true);
+    expect(lockedCatalog.data?.masterVault347).toEqual({
+      unlocked: false,
+      userTier: 'ENTERPRISE',
+      totalAudited: 347,
+    });
+    expect('items' in (lockedCatalog.data?.masterVault347 ?? {})).toBe(false);
+    expect('policyHistory' in (lockedCatalog.data?.masterVault347 ?? {})).toBe(false);
+
+    const blockedReaudit = await reauditMasterCatalogDealAction({ domainOrSlug: 'demio.com' });
+    expect(blockedReaudit.success).toBe(false);
+    expect(blockedReaudit.code).toBe('MASTER_TIER_REQUIRED');
+
+    // MASTER tier unlocks full 347 catalog + 43 initial drift events + manual re-audit
+    mockGetUserTier.mockResolvedValue('MASTER');
+    const unlockedCatalog = await listZaiRadarCatalogAction();
+    expect(unlockedCatalog.success).toBe(true);
+    expect(unlockedCatalog.data?.masterVault347?.unlocked).toBe(true);
+    if (unlockedCatalog.data?.masterVault347?.unlocked) {
+      expect(unlockedCatalog.data.masterVault347.items).toHaveLength(347);
+      expect(unlockedCatalog.data.masterVault347.cohortCounts).toEqual({
+        firstpromoter_top100: 100,
+        rewardful_top100: 100,
+        inhouse_top147: 147,
+      });
+      expect(unlockedCatalog.data.masterVault347.policyHistory).toHaveLength(43);
+    }
+
+    mockFetchRejectRedirects.mockImplementation(async (url: string) => {
+      if (url.endsWith('/robots.txt')) return new Response('Allow: /', { status: 200 });
+      return new Response(
+        '<html><title>Demio</title><script src="https://cdn.firstpromoter.com/fpr.js"></script><p>15% recurring commission, 60-day cookie, $49/mo.</p></html>',
+        { status: 200 },
+      );
+    });
+
+    const masterReaudit = await reauditMasterCatalogDealAction({ domainOrSlug: 'demio.com' });
+    expect(masterReaudit.success).toBe(true);
+    expect(masterReaudit.data?.changed).toBe(true);
+    expect(masterReaudit.data?.newEvent?.detectedBy).toBe('master_manual_reaudit');
+    expect(masterReaudit.data?.updatedItem.commissionRatePct).toBe(15);
   });
 });

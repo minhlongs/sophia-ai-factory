@@ -22,15 +22,18 @@ import {
   type ZaiRadarDeal,
   type ZaiTenantCrmEntry,
 } from '@/tree/affiliate/zai-radar';
-import {
-  dismissTenantZaiDealAction,
-  listZaiRadarCatalogAction,
-  probeSaasDomainWithByokAction,
-  restoreTenantZaiDealsAction,
-  saveTenantZaiDealAction,
-} from '@/forest/actions/zai-radar-actions';
+import * as zaiRadarActions from '@/forest/actions/zai-radar-actions';
 import { computeDealCapitalLadderAdvice } from '@/forest/actions/niche-video-margin-guard';
 import { ZaiBrandLogoAvatar } from './zai-brand-logo-avatar';
+import {
+  Master347VaultExplorer,
+  MasterVaultLockedBanner,
+} from './master-vault/master-347-vault-explorer';
+import { MASTER_VAULT_COPY } from './master-vault/master-vault-copy';
+import type {
+  MasterVault347PayloadDto,
+  ReauditMasterDealFn,
+} from './master-vault/master-347-vault-types';
 
 const ZAI_DISMISSED_STORAGE_KEY = 'sophia:zai-dismissed-v1';
 
@@ -67,6 +70,7 @@ interface ZaiDealRadarPanelProps {
   readonly locale: 'vi' | 'en';
   readonly onLoadDeal: (deal: ZaiRadarDeal) => void;
   readonly loadedDealSlug?: string | null;
+  readonly onReauditMasterDeal?: ReauditMasterDealFn;
 }
 
 const COPY = {
@@ -673,7 +677,7 @@ function useZaiDismissedDeals() {
 
       enqueueMutation(async () => {
         try {
-          const res = await dismissTenantZaiDealAction({
+          const res = await zaiRadarActions.dismissTenantZaiDealAction({
             domainOrSlug: deal.domain,
             removeFromCrm: true,
           });
@@ -706,7 +710,9 @@ function useZaiDismissedDeals() {
       if (!notifyServer) return;
       enqueueMutation(async () => {
         try {
-          const res = await restoreTenantZaiDealsAction({ domainOrSlug: rawDomain });
+          const res = await zaiRadarActions.restoreTenantZaiDealsAction({
+            domainOrSlug: rawDomain,
+          });
           if (epoch !== mutationEpochRef.current) return;
           if (res?.success && res.data) {
             const synced = dedupeDomainKeys(res.data.dismissedDomains);
@@ -734,7 +740,7 @@ function useZaiDismissedDeals() {
 
     enqueueMutation(async () => {
       try {
-        const res = await restoreTenantZaiDealsAction();
+        const res = await zaiRadarActions.restoreTenantZaiDealsAction();
         if (epoch !== mutationEpochRef.current) return;
         if (res?.success && res.data) {
           const synced = dedupeDomainKeys(res.data.dismissedDomains);
@@ -944,38 +950,118 @@ function buildProbeFeedback(
   };
 }
 
-export function ZaiDealRadarPanel({ locale, onLoadDeal, loadedDealSlug }: ZaiDealRadarPanelProps) {
+function MasterVaultViewSwitcher({
+  locale,
+  viewMode,
+  onSelectMode,
+}: {
+  readonly locale: 'vi' | 'en';
+  readonly viewMode: 'master_vault' | 'quick_radar';
+  readonly onSelectMode: (mode: 'master_vault' | 'quick_radar') => void;
+}) {
+  const mvCopy = MASTER_VAULT_COPY[locale];
+  return (
+    <div
+      role="tablist"
+      aria-label="MASTER Vault View Switcher"
+      data-testid="master-vault-view-switcher"
+      className="flex flex-wrap gap-2"
+    >
+      <button
+        type="button"
+        role="tab"
+        aria-selected={viewMode === 'master_vault'}
+        onClick={() => onSelectMode('master_vault')}
+        data-testid="master-view-tab-vault"
+        className={
+          viewMode === 'master_vault'
+            ? 'min-h-[44px] rounded-lg bg-primary px-3.5 text-xs font-sans font-semibold text-primary-foreground transition-colors'
+            : 'min-h-[44px] rounded-lg border border-border bg-muted/40 px-3.5 text-xs font-sans font-medium text-foreground hover:bg-muted transition-colors'
+        }
+      >
+        {mvCopy.modeMasterVault}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={viewMode === 'quick_radar'}
+        onClick={() => onSelectMode('quick_radar')}
+        data-testid="master-view-tab-quick"
+        className={
+          viewMode === 'quick_radar'
+            ? 'min-h-[44px] rounded-lg bg-primary px-3.5 text-xs font-sans font-semibold text-primary-foreground transition-colors'
+            : 'min-h-[44px] rounded-lg border border-border bg-muted/40 px-3.5 text-xs font-sans font-medium text-foreground hover:bg-muted transition-colors'
+        }
+      >
+        {mvCopy.modeQuickRadar}
+      </button>
+    </div>
+  );
+}
+
+function ZaiQuickRadarGrid({
+  locale,
+  activeTab,
+  visibleDeals,
+  approvedDomainSet,
+  loadedDealSlug,
+  savingSlug,
+  onApprove,
+  onLoad,
+  onDismiss,
+}: {
+  readonly locale: 'vi' | 'en';
+  readonly activeTab: FilterTab;
+  readonly visibleDeals: readonly ZaiRadarDeal[];
+  readonly approvedDomainSet: ReadonlySet<string>;
+  readonly loadedDealSlug?: string | null;
+  readonly savingSlug: string | null;
+  readonly onApprove: (deal: ZaiRadarDeal) => void;
+  readonly onLoad: (deal: ZaiRadarDeal) => void;
+  readonly onDismiss: (deal: ZaiRadarDeal) => void;
+}) {
   const c = COPY[locale];
-  const [expanded, setExpanded] = useState(true);
-  const [activeTab, setActiveTab] = useState<FilterTab>('priority');
+  if (visibleDeals.length === 0) {
+    return (
+      <div className="rounded-lg border border-dashed border-border bg-muted/40 p-6 text-center text-xs leading-relaxed text-muted-foreground">
+        {activeTab === 'crm' ? c.emptyCrm : c.emptyDismissed}
+      </div>
+    );
+  }
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 max-h-[420px] overflow-y-auto pr-1">
+      {visibleDeals.map((deal) => (
+        <ZaiDealCard
+          key={deal.slug}
+          deal={deal}
+          locale={locale}
+          isApproved={approvedDomainSet.has(normalizeDomainKey(deal.domain))}
+          isLoaded={loadedDealSlug === deal.slug}
+          isSaving={savingSlug === deal.slug}
+          isAnySaving={savingSlug !== null}
+          onApprove={onApprove}
+          onLoad={onLoad}
+          onDismiss={onDismiss}
+        />
+      ))}
+    </div>
+  );
+}
+
+function useZaiCatalogState(
+  hydrateDismissedFromCatalog: (serverDomains: readonly string[] | undefined) => void,
+  hydrateDismissedFromLocalFallback: () => void,
+) {
   const [deals, setDeals] = useState<readonly ZaiRadarDeal[]>(ZAI_VERIFIED_DEALS);
   const [crmEntries, setCrmEntries] = useState<readonly ZaiTenantCrmEntry[]>([]);
   const [hasByokLlmKey, setHasByokLlmKey] = useState(false);
-
-  const [probeUrl, setProbeUrl] = useState('');
-  const [probeStatus, setProbeStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
-  const [probeMessage, setProbeMessage] = useState<string | null>(null);
-  const [probedDeal, setProbedDeal] = useState<ZaiRadarDeal | null>(null);
-
-  const [savingSlug, setSavingSlug] = useState<string | null>(null);
-  const [crmFeedback, setCrmFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-
-  const {
-    dismissedDomains,
-    dismissedDomainSet,
-    lastDismissed,
-    hydrateDismissedFromCatalog,
-    hydrateDismissedFromLocalFallback,
-    dismissDeal,
-    restoreDomain,
-    undoLastDismiss,
-    restoreAllDismissed,
-  } = useZaiDismissedDeals();
+  const [masterVault347, setMasterVault347] = useState<MasterVault347PayloadDto | null>(null);
+  const [viewMode, setViewMode] = useState<'master_vault' | 'quick_radar'>('quick_radar');
 
   useEffect(() => {
     let active = true;
     Promise.resolve()
-      .then(() => listZaiRadarCatalogAction())
+      .then(() => zaiRadarActions.listZaiRadarCatalogAction())
       .then((res) => {
         if (!active) return;
         if (!res?.success || !res.data) {
@@ -986,6 +1072,15 @@ export function ZaiDealRadarPanel({ locale, onLoadDeal, loadedDealSlug }: ZaiDea
         setCrmEntries(res.data.tenantCrmEntries);
         setHasByokLlmKey(res.data.hasByokLlmKey);
         hydrateDismissedFromCatalog(res.data.dismissedDomains);
+        const vaultPayload = (
+          res.data as { masterVault347?: MasterVault347PayloadDto } | undefined
+        )?.masterVault347;
+        if (vaultPayload) {
+          setMasterVault347(vaultPayload);
+          if (vaultPayload.unlocked) {
+            setViewMode('master_vault');
+          }
+        }
       })
       .catch(() => {
         if (active) hydrateDismissedFromLocalFallback();
@@ -995,24 +1090,81 @@ export function ZaiDealRadarPanel({ locale, onLoadDeal, loadedDealSlug }: ZaiDea
     };
   }, [hydrateDismissedFromCatalog, hydrateDismissedFromLocalFallback]);
 
+  return {
+    deals,
+    crmEntries,
+    setCrmEntries,
+    hasByokLlmKey,
+    masterVault347,
+    viewMode,
+    setViewMode,
+  };
+}
+
+function resolveReauditMasterDealFn(
+  override?: ReauditMasterDealFn,
+): ReauditMasterDealFn | undefined {
+  if (override) return override;
+  try {
+    if (!Object.prototype.hasOwnProperty.call(zaiRadarActions, 'reauditMasterCatalogDealAction')) {
+      return undefined;
+    }
+    const candidate = (zaiRadarActions as { reauditMasterCatalogDealAction?: unknown })
+      .reauditMasterCatalogDealAction;
+    return typeof candidate === 'function' ? (candidate as ReauditMasterDealFn) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function ZaiDealRadarPanel({
+  locale,
+  onLoadDeal,
+  loadedDealSlug,
+  onReauditMasterDeal,
+}: ZaiDealRadarPanelProps) {
+  const c = COPY[locale];
+  const [expanded, setExpanded] = useState(true);
+  const [activeTab, setActiveTab] = useState<FilterTab>('priority');
+  const [probeUrl, setProbeUrl] = useState('');
+  const [probeStatus, setProbeStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [probeMessage, setProbeMessage] = useState<string | null>(null);
+  const [probedDeal, setProbedDeal] = useState<ZaiRadarDeal | null>(null);
+  const [savingSlug, setSavingSlug] = useState<string | null>(null);
+  const [crmFeedback, setCrmFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const dismissed = useZaiDismissedDeals();
+  const catalog = useZaiCatalogState(
+    dismissed.hydrateDismissedFromCatalog,
+    dismissed.hydrateDismissedFromLocalFallback,
+  );
+  const resolvedReauditMasterDeal = resolveReauditMasterDealFn(onReauditMasterDeal);
+
   const approvedDomainSet = useMemo(
     () =>
       new Set(
-        crmEntries
+        catalog.crmEntries
           .filter((e) => e.status === 'approved_for_campaign')
           .map((e) => normalizeDomainKey(e.deal.domain)),
       ),
-    [crmEntries],
+    [catalog.crmEntries],
   );
 
   const visibleDeals = useMemo(
-    () => filterVisibleZaiDeals({ activeTab, deals, crmEntries, dismissedDomainSet, probedDeal }),
-    [activeTab, crmEntries, deals, dismissedDomainSet, probedDeal],
+    () =>
+      filterVisibleZaiDeals({
+        activeTab,
+        deals: catalog.deals,
+        crmEntries: catalog.crmEntries,
+        dismissedDomainSet: dismissed.dismissedDomainSet,
+        probedDeal,
+      }),
+    [activeTab, catalog.crmEntries, catalog.deals, dismissed.dismissedDomainSet, probedDeal],
   );
 
   const handleDismissDeal = (deal: ZaiRadarDeal) => {
     const domainKey = normalizeDomainKey(deal.domain);
-    setCrmEntries((prev) =>
+    catalog.setCrmEntries((prev) =>
       prev.filter(
         (entry) =>
           normalizeDomainKey(entry.deal.domain) !== domainKey && entry.deal.slug !== deal.slug,
@@ -1021,7 +1173,7 @@ export function ZaiDealRadarPanel({ locale, onLoadDeal, loadedDealSlug }: ZaiDea
     setProbedDeal((prev) =>
       prev && normalizeDomainKey(prev.domain) === domainKey ? null : prev,
     );
-    dismissDeal(deal, setCrmEntries);
+    dismissed.dismissDeal(deal, catalog.setCrmEntries);
   };
 
   const handleProbeSubmit = async (e: React.FormEvent) => {
@@ -1030,14 +1182,17 @@ export function ZaiDealRadarPanel({ locale, onLoadDeal, loadedDealSlug }: ZaiDea
     setProbeStatus('loading');
     setProbeMessage(null);
     try {
-      const res = await probeSaasDomainWithByokAction({ url: probeUrl.trim(), locale });
+      const res = await zaiRadarActions.probeSaasDomainWithByokAction({
+        url: probeUrl.trim(),
+        locale,
+      });
       if (!res.success || !res.data) {
         setProbeStatus('error');
         setProbeMessage(resolveLocalizedError(locale, res.code, res.error ?? c.errProbeDefault));
         return;
       }
-      if (dismissedDomainSet.has(normalizeDomainKey(res.data.deal.domain))) {
-        restoreDomain(res.data.deal.domain, true);
+      if (dismissed.dismissedDomainSet.has(normalizeDomainKey(res.data.deal.domain))) {
+        dismissed.restoreDomain(res.data.deal.domain, true);
       }
       setProbedDeal(res.data.deal);
       setActiveTab('priority');
@@ -1054,7 +1209,7 @@ export function ZaiDealRadarPanel({ locale, onLoadDeal, loadedDealSlug }: ZaiDea
     setSavingSlug(deal.slug);
     setCrmFeedback(null);
     try {
-      const res = await saveTenantZaiDealAction({
+      const res = await zaiRadarActions.saveTenantZaiDealAction({
         dealSlugOrDomain: deal.domain,
         customDeal: deal,
         approveForCampaign: true,
@@ -1065,9 +1220,9 @@ export function ZaiDealRadarPanel({ locale, onLoadDeal, loadedDealSlug }: ZaiDea
           text: resolveLocalizedError(locale, res.code, res.error ?? c.errSaveCrm),
         });
       } else {
-        setCrmEntries(res.data.tenantCrmEntries);
-        if (dismissedDomainSet.has(normalizeDomainKey(deal.domain))) {
-          restoreDomain(deal.domain, false);
+        catalog.setCrmEntries(res.data.tenantCrmEntries);
+        if (dismissed.dismissedDomainSet.has(normalizeDomainKey(deal.domain))) {
+          dismissed.restoreDomain(deal.domain, false);
         }
         setCrmFeedback({ type: 'success', text: `${deal.brandName} · ${c.approvedBadge}` });
       }
@@ -1085,55 +1240,71 @@ export function ZaiDealRadarPanel({ locale, onLoadDeal, loadedDealSlug }: ZaiDea
     >
       <ZaiRadarHeader
         locale={locale}
-        hasByokLlmKey={hasByokLlmKey}
+        hasByokLlmKey={catalog.hasByokLlmKey}
         expanded={expanded}
         onToggleExpand={() => setExpanded((prev) => !prev)}
       />
 
       {expanded && (
         <div className="space-y-4">
-          <ZaiRadarProbeForm
-            locale={locale}
-            probeUrl={probeUrl}
-            probeStatus={probeStatus}
-            probeMessage={probeMessage}
-            crmFeedback={crmFeedback}
-            onChangeUrl={setProbeUrl}
-            onSubmit={(e) => void handleProbeSubmit(e)}
-          />
+          {catalog.masterVault347 && !catalog.masterVault347.unlocked && (
+            <MasterVaultLockedBanner
+              locale={locale}
+              totalAudited={catalog.masterVault347.totalAudited}
+            />
+          )}
 
-          <ZaiRadarFilterBar
-            locale={locale}
-            activeTab={activeTab}
-            crmCount={crmEntries.length}
-            dismissedCount={dismissedDomains.length}
-            lastDismissed={lastDismissed}
-            onSelectTab={setActiveTab}
-            onRestoreAll={restoreAllDismissed}
-            onUndoDismiss={undoLastDismiss}
-          />
+          {catalog.masterVault347?.unlocked && (
+            <MasterVaultViewSwitcher
+              locale={locale}
+              viewMode={catalog.viewMode}
+              onSelectMode={catalog.setViewMode}
+            />
+          )}
 
-          {visibleDeals.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border bg-muted/40 p-6 text-center text-xs leading-relaxed text-muted-foreground">
-              {activeTab === 'crm' ? c.emptyCrm : c.emptyDismissed}
-            </div>
+          {catalog.masterVault347?.unlocked && catalog.viewMode === 'master_vault' ? (
+            <Master347VaultExplorer
+              locale={locale}
+              payload={catalog.masterVault347}
+              loadedDealSlug={loadedDealSlug}
+              onLoadDeal={onLoadDeal}
+              onReauditMasterDeal={resolvedReauditMasterDeal}
+            />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 max-h-[420px] overflow-y-auto pr-1">
-              {visibleDeals.map((deal) => (
-                <ZaiDealCard
-                  key={deal.slug}
-                  deal={deal}
-                  locale={locale}
-                  isApproved={approvedDomainSet.has(normalizeDomainKey(deal.domain))}
-                  isLoaded={loadedDealSlug === deal.slug}
-                  isSaving={savingSlug === deal.slug}
-                  isAnySaving={savingSlug !== null}
-                  onApprove={(d) => void handleApproveToCrm(d)}
-                  onLoad={onLoadDeal}
-                  onDismiss={handleDismissDeal}
-                />
-              ))}
-            </div>
+            <>
+              <ZaiRadarProbeForm
+                locale={locale}
+                probeUrl={probeUrl}
+                probeStatus={probeStatus}
+                probeMessage={probeMessage}
+                crmFeedback={crmFeedback}
+                onChangeUrl={setProbeUrl}
+                onSubmit={(e) => void handleProbeSubmit(e)}
+              />
+
+              <ZaiRadarFilterBar
+                locale={locale}
+                activeTab={activeTab}
+                crmCount={catalog.crmEntries.length}
+                dismissedCount={dismissed.dismissedDomains.length}
+                lastDismissed={dismissed.lastDismissed}
+                onSelectTab={setActiveTab}
+                onRestoreAll={dismissed.restoreAllDismissed}
+                onUndoDismiss={dismissed.undoLastDismiss}
+              />
+
+              <ZaiQuickRadarGrid
+                locale={locale}
+                activeTab={activeTab}
+                visibleDeals={visibleDeals}
+                approvedDomainSet={approvedDomainSet}
+                loadedDealSlug={loadedDealSlug}
+                savingSlug={savingSlug}
+                onApprove={(d) => void handleApproveToCrm(d)}
+                onLoad={onLoadDeal}
+                onDismiss={handleDismissDeal}
+              />
+            </>
           )}
         </div>
       )}

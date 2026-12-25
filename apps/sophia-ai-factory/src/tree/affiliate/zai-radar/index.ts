@@ -75,3 +75,44 @@ export {
   setCachedZaiDomainProbe,
   upsertTenantZaiCrmEntry,
 } from './zai-tenant-store';
+
+export {
+  ZAI_MASTER_347_CATALOG,
+  ZAI_MASTER_347_COHORT_COUNTS,
+  ZAI_MASTER_347_INITIAL_DRIFT_EVENTS,
+  computeMaster347BucketCounts,
+  findMaster347CatalogItem,
+  toZaiRadarDealFromMasterItem,
+} from './zai-master-347-catalog';
+
+export type {
+  ZaiMaster347CatalogItem,
+  ZaiMasterAuditBucket,
+  ZaiMasterSourceSheet,
+  ZaiPolicyChangeDetectedBy,
+  ZaiPolicyChangeHistoryEvent,
+  ZaiPolicyChangeVerdict,
+} from './zai-master-347-catalog';
+
+export {
+  ZAI_MASTER_347_LIVE_OVERLAY_NAMESPACE,
+  ZAI_MASTER_347_POLICY_HISTORY_NAMESPACE,
+  ZAI_MASTER_347_SWEEP_CURSOR_NAMESPACE,
+  ZAI_POLICY_HISTORY_MAX_EVENTS,
+  buildPrioritySweepQueue,
+  getHydratedMaster347Catalog,
+  ingestExternalPolicyHistoryEvents,
+  loadMaster347LiveOverlays,
+  loadMaster347PolicyHistory,
+  loadMaster347SweepCursor,
+  reauditMasterCatalogDomain,
+  runRolling347PolicyReverifySweep,
+} from './zai-policy-history-ledger';
+
+export type {
+  HydratedMaster347Catalog,
+  ReauditMasterDomainResult,
+  Rolling347SweepResult,
+  ZaiMaster347LiveOverlay,
+  ZaiMaster347SweepCursor,
+} from './zai-policy-history-ledger';

@@ -81,6 +81,7 @@ export const SOPHIA_MCP_TOOL_NAMES = [
   'sophia_sign_c2pa_mp4_credentials',
   'sophia_check_byok_balance',
   'sophia_check_social_channel_readiness',
+  'sophia_sync_master_347_policy_ledger',
 ] as const;
 
 export type SophiaMcpToolName = (typeof SOPHIA_MCP_TOOL_NAMES)[number];

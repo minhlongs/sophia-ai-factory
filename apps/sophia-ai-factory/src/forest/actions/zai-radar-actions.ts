@@ -11,6 +11,8 @@ import { z } from 'zod';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { resolveOrgId } from '@/seed/auth/resolve-org-id';
 import { getD1, type D1Database } from '@/seed/db/client';
+import { getUserTier } from '@/seed/db/get-user-tier';
+import type { Tier } from '@/seed/types';
 import {
   recordFailure,
   recordSuccess,
@@ -29,20 +31,28 @@ import { buildRtkLlmRequestBudget } from '@/tree/video/fal-rtk';
 import {
   BLOCKED_INTERMEDIARY_NETWORKS,
   DIRECT_BRAND_SAAS_NETWORKS,
+  ZAI_MASTER_347_COHORT_COUNTS,
   ZAI_SAFETY_SHIELD_CEILING_PCT,
   ZAI_VERIFIED_DEALS,
   detectNetworkAndFingerprint,
   dismissTenantZaiDomain,
+  findMaster347CatalogItem,
   findVerifiedZaiDeal,
   getCachedZaiDomainProbe,
+  getHydratedMaster347Catalog,
   isBlockedIntermediaryMarketplace,
   listTenantDismissedZaiDomains,
   listTenantZaiCrmEntries,
   normalizeSaasDomainInput,
   probeSaasDomainEdgeSafe,
+  reauditMasterCatalogDomain,
   restoreTenantDismissedZaiDomain,
   setCachedZaiDomainProbe,
+  toZaiRadarDealFromMasterItem,
   upsertTenantZaiCrmEntry,
+  type ZaiMaster347CatalogItem,
+  type ZaiMasterAuditBucket,
+  type ZaiPolicyChangeHistoryEvent,
   type ZaiRadarDeal,
   type ZaiTenantCrmEntry,
 } from '@/tree/affiliate/zai-radar';
@@ -67,12 +77,37 @@ export type ZaiTenantCrmEntryWithEmpirical = Omit<ZaiTenantCrmEntry, 'deal'> & {
   readonly deal: ZaiRadarDealWithEmpirical;
 };
 
+export type MasterVault347Payload =
+  | {
+      readonly unlocked: true;
+      readonly userTier: Tier;
+      readonly totalAudited: 347;
+      readonly cohortCounts: typeof ZAI_MASTER_347_COHORT_COUNTS;
+      readonly bucketCounts: Readonly<Record<ZaiMasterAuditBucket, number>>;
+      readonly items: readonly ZaiMaster347CatalogItem[];
+      readonly policyHistory: readonly ZaiPolicyChangeHistoryEvent[];
+      readonly lastSweepAtIso: string | null;
+    }
+  | {
+      readonly unlocked: false;
+      readonly userTier: Tier;
+      readonly totalAudited: 347;
+    };
+
 export interface ZaiRadarCatalogData {
   readonly verifiedDeals: readonly ZaiRadarDealWithEmpirical[];
   readonly tenantCrmEntries: readonly ZaiTenantCrmEntryWithEmpirical[];
   readonly hasByokLlmKey: boolean;
   readonly workspaceEmpiricalByDomain?: Record<string, WorkspaceDomainEmpiricalStats>;
   readonly dismissedDomains?: readonly string[];
+  readonly masterVault347?: MasterVault347Payload;
+}
+
+export interface ZaiReauditMasterDealOutput {
+  readonly updatedItem: ZaiMaster347CatalogItem;
+  readonly changed: boolean;
+  readonly newEvent: ZaiPolicyChangeHistoryEvent | null;
+  readonly policyHistoryForDomain: readonly ZaiPolicyChangeHistoryEvent[];
 }
 
 export interface ZaiProbeOutput {
@@ -211,6 +246,10 @@ const RestoreDealsInputSchema = z
     domainOrSlug: z.string().trim().min(1).max(255).optional(),
   })
   .optional();
+
+const ReauditMasterDealInputSchema = z.object({
+  domainOrSlug: z.string().trim().min(1).max(255),
+});
 
 const BYOK_LLM_TIMEOUT_MS = 4500;
 const EDGE_WORKER_TIMEOUT_MS = 4000;
@@ -467,12 +506,14 @@ export async function listZaiRadarCatalogAction(): Promise<ZaiActionResponse<Zai
   try {
     const auth = await resolveAuthenticatedTenant();
     if (!auth.ok) return auth.response;
-    const [tenantCrmEntries, byok, empiricalByDomain, dismissedDomains] = await Promise.all([
-      listTenantZaiCrmEntries(auth.db, auth.tenantId),
-      resolveUserByokLlm(auth.userId, auth.tenantId),
-      loadWorkspaceEmpiricalEpcByDomain(auth.db, auth.tenantId),
-      listTenantDismissedZaiDomains(auth.db, auth.tenantId),
-    ]);
+    const [tenantCrmEntries, byok, empiricalByDomain, dismissedDomains, userTier] =
+      await Promise.all([
+        listTenantZaiCrmEntries(auth.db, auth.tenantId),
+        resolveUserByokLlm(auth.userId, auth.tenantId),
+        loadWorkspaceEmpiricalEpcByDomain(auth.db, auth.tenantId),
+        listTenantDismissedZaiDomains(auth.db, auth.tenantId),
+        getUserTier(auth.userId),
+      ]);
     const verifiedDeals = ZAI_VERIFIED_DEALS.map((deal) =>
       attachEmpiricalStats(deal, empiricalByDomain),
     );
@@ -480,6 +521,28 @@ export async function listZaiRadarCatalogAction(): Promise<ZaiActionResponse<Zai
       ...entry,
       deal: attachEmpiricalStats(entry.deal, empiricalByDomain),
     }));
+
+    let masterVault347: MasterVault347Payload;
+    if (userTier === 'MASTER') {
+      const hydrated = await getHydratedMaster347Catalog(auth.db);
+      masterVault347 = {
+        unlocked: true,
+        userTier,
+        totalAudited: 347,
+        cohortCounts: ZAI_MASTER_347_COHORT_COUNTS,
+        bucketCounts: hydrated.bucketCounts,
+        items: hydrated.items,
+        policyHistory: hydrated.policyHistory,
+        lastSweepAtIso: hydrated.lastSweepAtIso,
+      };
+    } else {
+      masterVault347 = {
+        unlocked: false,
+        userTier,
+        totalAudited: 347,
+      };
+    }
+
     return {
       success: true,
       data: {
@@ -488,6 +551,7 @@ export async function listZaiRadarCatalogAction(): Promise<ZaiActionResponse<Zai
         hasByokLlmKey: byok !== null,
         workspaceEmpiricalByDomain: Object.fromEntries(empiricalByDomain),
         dismissedDomains,
+        masterVault347,
       },
     };
   } catch (err: unknown) {
@@ -562,6 +626,22 @@ export async function probeSaasDomainWithByokAction(input: {
   }
 }
 
+async function resolveDealForSave(params: {
+  readonly db: D1Database;
+  readonly userId: string;
+  readonly dealSlugOrDomain: string;
+  readonly customDeal?: ZaiRadarDealWithEmpirical;
+}): Promise<ZaiRadarDealWithEmpirical | undefined> {
+  const fromIndexOrCache =
+    findVerifiedZaiDeal(params.dealSlugOrDomain) ??
+    (await getCachedZaiDomainProbe(params.db, params.dealSlugOrDomain)) ??
+    params.customDeal;
+  if (fromIndexOrCache) return fromIndexOrCache;
+  if ((await getUserTier(params.userId)) !== 'MASTER') return undefined;
+  const masterItem = findMaster347CatalogItem(params.dealSlugOrDomain);
+  return masterItem ? toZaiRadarDealFromMasterItem(masterItem) : undefined;
+}
+
 export async function saveTenantZaiDealAction(input: {
   dealSlugOrDomain: string;
   customDeal?: ZaiRadarDealWithEmpirical;
@@ -578,10 +658,12 @@ export async function saveTenantZaiDealAction(input: {
       return { success: false, error: 'Workspace database unavailable.', code: 'STORE_UNAVAILABLE' };
     }
 
-    const rawDeal: ZaiRadarDealWithEmpirical | undefined =
-      findVerifiedZaiDeal(parsed.data.dealSlugOrDomain) ??
-      (await getCachedZaiDomainProbe(auth.db, parsed.data.dealSlugOrDomain)) ??
-      parsed.data.customDeal;
+    const rawDeal = await resolveDealForSave({
+      db: auth.db,
+      userId: auth.userId,
+      dealSlugOrDomain: parsed.data.dealSlugOrDomain,
+      customDeal: parsed.data.customDeal,
+    });
 
     if (!rawDeal) {
       return { success: false, error: 'Deal not found in verified index or probe cache.', code: 'NOT_FOUND' };
@@ -681,5 +763,47 @@ export async function restoreTenantZaiDealsAction(input?: {
     }
     logger.error('restoreTenantZaiDealsAction failed', { error: message });
     return { success: false, error: 'Failed to restore dismissed deals.', code: 'INTERNAL_ERROR' };
+  }
+}
+
+export async function reauditMasterCatalogDealAction(input: {
+  domainOrSlug: string;
+}): Promise<ZaiActionResponse<ZaiReauditMasterDealOutput>> {
+  try {
+    const parsed = ReauditMasterDealInputSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: 'Invalid deal identifier.', code: 'VALIDATION_ERROR' };
+    }
+    const auth = await resolveAuthenticatedTenant();
+    if (!auth.ok) return auth.response;
+
+    const userTier = await getUserTier(auth.userId);
+    if (userTier !== 'MASTER') {
+      return {
+        success: false,
+        error: 'MASTER tier required to re-audit 347 catalog deals.',
+        code: 'MASTER_TIER_REQUIRED',
+      };
+    }
+
+    const res = await reauditMasterCatalogDomain(auth.db, parsed.data.domainOrSlug, {
+      detectedBy: 'master_manual_reaudit',
+    });
+    if (!res.ok) {
+      return { success: false, error: res.message, code: res.code };
+    }
+
+    return {
+      success: true,
+      data: {
+        updatedItem: res.updatedItem,
+        changed: res.changed,
+        newEvent: res.newEvent,
+        policyHistoryForDomain: res.policyHistoryForDomain,
+      },
+    };
+  } catch (err: unknown) {
+    logger.error('reauditMasterCatalogDealAction failed', { error: toError(err).message });
+    return { success: false, error: 'Failed to re-audit MASTER catalog deal.', code: 'INTERNAL_ERROR' };
   }
 }

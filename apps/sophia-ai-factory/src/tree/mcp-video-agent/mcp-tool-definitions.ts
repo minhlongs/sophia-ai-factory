@@ -17,6 +17,7 @@ import { SOVEREIGN_MOAT_TOOL_DESCRIPTORS } from './sovereign-moat';
 import { WAVE26_DEAI_TOOL_DESCRIPTORS } from './wave26-deai-tools';
 import { CHECK_BYOK_BALANCE_TOOL_DESCRIPTOR } from './byok-balance-mcp-tool';
 import { CHECK_SOCIAL_CHANNEL_READINESS_TOOL_DESCRIPTOR } from './social-channel-readiness-mcp-tool';
+import { SYNC_MASTER_347_POLICY_LEDGER_TOOL_DESCRIPTOR } from './master-347-policy-sync-mcp-tool';
 
 const GlobalLocaleSchema = z.enum(GLOBAL_VIDEO_LOCALES);
 
@@ -355,4 +356,5 @@ export const MCP_TOOL_DESCRIPTORS: readonly McpToolDescriptor[] = [
   ...WAVE26_DEAI_TOOL_DESCRIPTORS,
   CHECK_BYOK_BALANCE_TOOL_DESCRIPTOR,
   CHECK_SOCIAL_CHANNEL_READINESS_TOOL_DESCRIPTOR,
+  SYNC_MASTER_347_POLICY_LEDGER_TOOL_DESCRIPTOR,
 ];

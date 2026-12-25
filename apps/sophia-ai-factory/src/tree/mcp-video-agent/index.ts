@@ -120,3 +120,15 @@ export {
   type SocialReadinessBlockingReason,
   type SocialReadinessPlatform,
 } from './social-channel-readiness-mcp-tool';
+
+export {
+  IncomingLiveOverlaySchema,
+  IncomingPolicyHistoryEventSchema,
+  SYNC_MASTER_347_ACTIONS,
+  SYNC_MASTER_347_POLICY_LEDGER_TOOL_DESCRIPTOR,
+  SyncMaster347PolicyLedgerInputSchema,
+  executeSyncMaster347PolicyLedgerTool,
+  type SyncMaster347Action,
+  type SyncMaster347PolicyLedgerDeps,
+  type SyncMaster347PolicyLedgerResult,
+} from './master-347-policy-sync-mcp-tool';
