@@ -30,33 +30,50 @@ const FEATURE_KEYS = [
   'api',
 ] as const;
 
+const BOTTOM_CTA_COPY = {
+  noSaas: {
+    vi: {
+      href: '/guide',
+      heading: 'Khởi chạy Xưởng Video BYOC (Apache-2.0) của bạn trong 5 phút',
+      subtitle:
+        'Tự triển khai với 1 khóa $10 FAL_KEY, 29 lệnh CLI + 48 công cụ Dual MCP & chuẩn phát sóng -14 LUFS.',
+      label: 'Xem Hướng Dẫn BYOC ($0)',
+    },
+    en: {
+      href: '/guide',
+      heading: 'Launch your Apache-2.0 BYOC Video Engine in 5 minutes',
+      subtitle:
+        'Self-host with one $10 FAL_KEY, 29 CLI commands + 48 Dual MCP tools & -14 LUFS broadcast mastering.',
+      label: 'Open BYOC Quickstart ($0)',
+    },
+  },
+  saas: {
+    vi: {
+      href: '/register',
+      heading: 'Bắt đầu xây dựng đế chế video AI của bạn ngay hôm nay',
+      subtitle: 'Thiết lập hoàn tất trong chưa đầy 2 phút với khóa BYOK của riêng bạn.',
+      label: 'Bắt Đầu Ngay',
+    },
+    en: {
+      href: '/register',
+      heading: 'Start building your AI video empire today',
+      subtitle: 'Setup takes less than 2 minutes with your own BYOK keys.',
+      label: 'Get Started',
+    },
+  },
+} as const;
+
 export default function FeaturesPage() {
   const t = useTranslations('landing.features');
   const locale = useLocale();
-  const isVi = locale !== 'en';
-  const noSaasMode = isNoSaasModeActive();
-  const bottomCtaHref = noSaasMode ? '/guide' : '/register';
-  const bottomCtaHeading = noSaasMode
-    ? isVi
-      ? 'Khởi chạy Xưởng Video BYOC (Apache-2.0) của bạn trong 5 phút'
-      : 'Launch your Apache-2.0 BYOC Video Engine in 5 minutes'
-    : isVi
-      ? 'Bắt đầu xây dựng đế chế video AI của bạn ngay hôm nay'
-      : 'Start building your AI video empire today';
-  const bottomCtaSubtitle = noSaasMode
-    ? isVi
-      ? 'Tự triển khai với 1 khóa $10 FAL_KEY, 29 lệnh CLI + 48 công cụ Dual MCP & chuẩn phát sóng -14 LUFS.'
-      : 'Self-host with one $10 FAL_KEY, 29 CLI commands + 48 Dual MCP tools & -14 LUFS broadcast mastering.'
-    : isVi
-      ? 'Thiết lập hoàn tất trong chưa đầy 2 phút với khóa BYOK của riêng bạn.'
-      : 'Setup takes less than 2 minutes with your own BYOK keys.';
-  const bottomCtaLabel = noSaasMode
-    ? isVi
-      ? 'Xem Hướng Dẫn BYOC ($0)'
-      : 'Open BYOC Quickstart ($0)'
-    : isVi
-      ? 'Bắt Đầu Ngay'
-      : 'Get Started';
+  const lang = locale === 'en' ? 'en' : 'vi';
+  const bottomCta = isNoSaasModeActive()
+    ? BOTTOM_CTA_COPY.noSaas[lang]
+    : BOTTOM_CTA_COPY.saas[lang];
+  const bottomCtaHref = bottomCta.href;
+  const bottomCtaHeading = bottomCta.heading;
+  const bottomCtaSubtitle = bottomCta.subtitle;
+  const bottomCtaLabel = bottomCta.label;
 
   return (
     <div className="min-h-screen bg-[#08090D] text-slate-100 selection:bg-indigo-500/30 selection:text-indigo-200">
