@@ -80,6 +80,7 @@ export const SOPHIA_MCP_TOOL_NAMES = [
   'sophia_run_vlm_5pass_qa_critic',
   'sophia_sign_c2pa_mp4_credentials',
   'sophia_check_byok_balance',
+  'sophia_check_social_channel_readiness',
 ] as const;
 
 export type SophiaMcpToolName = (typeof SOPHIA_MCP_TOOL_NAMES)[number];

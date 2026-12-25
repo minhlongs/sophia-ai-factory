@@ -48,6 +48,7 @@ const TOOL_REQUIRED_SCOPE_MAP: Readonly<Record<string, Exclude<McpPermissionScop
   sophia_compute_prime_schedule: 'mcp:read',
   sophia_pull_marketing_telemetry: 'mcp:read',
   sophia_check_byok_balance: 'mcp:read',
+  sophia_check_social_channel_readiness: 'mcp:read',
   sophia_plan_1long_3short_funnel: 'mcp:execute',
   sophia_export_fcpxml_110: 'mcp:execute',
   sophia_ingest_zai_handoff: 'mcp:execute',
@@ -168,6 +169,7 @@ function detectDirectorOverrides(input: EvaluateSovereignMcpAccessGateInput): bo
 function hasRequiredMcpPermission(
   normalizedPermissions: readonly string[],
   requiredScope: Exclude<McpPermissionScope, 'mcp:*'>,
+  tier: SovereignGateTier,
 ): boolean {
   if (normalizedPermissions.includes('mcp:*') || normalizedPermissions.includes(requiredScope)) {
     return true;
@@ -176,6 +178,12 @@ function hasRequiredMcpPermission(
     return normalizedPermissions.includes('video:read');
   }
   if (requiredScope === 'mcp:execute') {
+    return normalizedPermissions.includes('video:write');
+  }
+  if (
+    (requiredScope === 'mcp:reconcile' || requiredScope === 'mcp:sovereign_oracle') &&
+    isSovereignTier(tier)
+  ) {
     return normalizedPermissions.includes('video:write');
   }
   return false;
@@ -208,7 +216,7 @@ export async function evaluateSovereignMcpAccessGate(
     .map((perm) => perm.trim().toLowerCase())
     .filter((perm) => perm.length > 0);
 
-  if (!legacyUnscopedKey && !hasRequiredMcpPermission(normalizedPermissions, requiredScope)) {
+  if (!legacyUnscopedKey && !hasRequiredMcpPermission(normalizedPermissions, requiredScope, input.tier)) {
     return {
       allowed: false,
       httpStatus: 403,

@@ -26,8 +26,29 @@ import { signHandoverAcceptanceAction } from '@/land/actions/handover-actions';
 import { HandoverAcceptanceClient } from '@/forest/components/handover/handover-acceptance-client';
 import {
   loadHandoverInitialTier,
+  shouldPromoteHandoverTier,
   type HandoverTier,
 } from './handover-tier-helper';
+
+async function syncStaleHandoverTier(
+  db: NonNullable<Awaited<ReturnType<typeof getD1>>>,
+  userId: string,
+  handover: CustomerHandoverRecord,
+): Promise<CustomerHandoverRecord> {
+  const liveTier = await loadHandoverInitialTier(userId, getUserTier);
+  if (liveTier === handover.tier || !shouldPromoteHandoverTier(handover.tier, liveTier)) {
+    return handover;
+  }
+  try {
+    await db
+      .prepare('UPDATE customer_handovers SET tier = ?1 WHERE id = ?2')
+      .bind(liveTier, handover.id)
+      .run();
+  } catch {
+    // Best-effort sync; still reflect live tier in rendered handover
+  }
+  return { ...handover, tier: liveTier };
+}
 
 export default async function CustomerHandoverPageRoute({
   params,
@@ -75,6 +96,8 @@ export default async function CustomerHandoverPageRoute({
       } catch {
         // Fallback gracefully if database write has schema variation
       }
+    } else {
+      handover = await syncStaleHandoverTier(db, user.id, handover);
     }
   }
 

@@ -459,8 +459,9 @@ describe('Wave-25C: Sovereign /api/mcp Access Guard', () => {
     expect(wildcardAllowed.allowed).toBe(true);
   });
 
-  it('maps dashboard video:read -> mcp:read and video:write -> mcp:execute while keeping reconcile and sovereign_oracle strictly gated', async () => {
+  it('elevates ENTERPRISE/MASTER video:write keys across all MCP scopes while keeping BASIC/PREMIUM and video:read-only keys strictly gated', async () => {
     expect(resolveRequiredScopeForMcpTool('sophia_check_byok_balance')).toBe('mcp:read');
+    expect(resolveRequiredScopeForMcpTool('sophia_check_social_channel_readiness')).toBe('mcp:read');
 
     const videoReadByok = await evaluateSovereignMcpAccessGate({
       tier: 'BASIC',
@@ -475,6 +476,15 @@ describe('Wave-25C: Sovereign /api/mcp Access Guard', () => {
       expect(videoReadByok.legacyUnscopedKey).toBe(false);
     }
 
+    const videoReadSocialReadiness = await evaluateSovereignMcpAccessGate({
+      tier: 'BASIC',
+      ownerId: 'owner_dash',
+      keyId: 'key_dash_read',
+      apiKeyPermissions: ['video:read'],
+      toolName: 'sophia_check_social_channel_readiness',
+    });
+    expect(videoReadSocialReadiness.allowed).toBe(true);
+
     const videoReadDeniedExec = await evaluateSovereignMcpAccessGate({
       tier: 'MASTER',
       ownerId: 'owner_dash',
@@ -488,39 +498,97 @@ describe('Wave-25C: Sovereign /api/mcp Access Guard', () => {
       expect(videoReadDeniedExec.requiredScope).toBe('mcp:execute');
     }
 
-    const dashboardBothAllowExec = await evaluateSovereignMcpAccessGate({
+    const videoReadDeniedReconcile = await evaluateSovereignMcpAccessGate({
       tier: 'MASTER',
       ownerId: 'owner_dash',
-      keyId: 'key_dash_rw',
-      apiKeyPermissions: ['video:read', 'video:write'],
-      toolName: 'sophia_plan_1long_3short_funnel',
-    });
-    expect(dashboardBothAllowExec.allowed).toBe(true);
-
-    const dashboardDeniedReconcile = await evaluateSovereignMcpAccessGate({
-      tier: 'MASTER',
-      ownerId: 'owner_dash',
-      keyId: 'key_dash_rw',
-      apiKeyPermissions: ['video:read', 'video:write'],
+      keyId: 'key_dash_read',
+      apiKeyPermissions: ['video:read'],
       toolName: 'sophia_zai_reconcile_direct_usd',
     });
-    expect(dashboardDeniedReconcile.allowed).toBe(false);
-    if (!dashboardDeniedReconcile.allowed) {
-      expect(dashboardDeniedReconcile.code).toBe('INSUFFICIENT_KEY_SCOPE');
-      expect(dashboardDeniedReconcile.requiredScope).toBe('mcp:reconcile');
+    expect(videoReadDeniedReconcile.allowed).toBe(false);
+    if (!videoReadDeniedReconcile.allowed) {
+      expect(videoReadDeniedReconcile.code).toBe('INSUFFICIENT_KEY_SCOPE');
+      expect(videoReadDeniedReconcile.requiredScope).toBe('mcp:reconcile');
     }
 
-    const dashboardDeniedOracle = await evaluateSovereignMcpAccessGate({
+    const videoReadDeniedOracle = await evaluateSovereignMcpAccessGate({
       tier: 'MASTER',
       ownerId: 'owner_dash',
-      keyId: 'key_dash_rw',
-      apiKeyPermissions: ['video:read', 'video:write'],
+      keyId: 'key_dash_read',
+      apiKeyPermissions: ['video:read'],
       toolName: 'sophia_sync_zai_sovereign_oracle',
     });
-    expect(dashboardDeniedOracle.allowed).toBe(false);
-    if (!dashboardDeniedOracle.allowed) {
-      expect(dashboardDeniedOracle.code).toBe('INSUFFICIENT_KEY_SCOPE');
-      expect(dashboardDeniedOracle.requiredScope).toBe('mcp:sovereign_oracle');
+    expect(videoReadDeniedOracle.allowed).toBe(false);
+    if (!videoReadDeniedOracle.allowed) {
+      expect(videoReadDeniedOracle.code).toBe('INSUFFICIENT_KEY_SCOPE');
+      expect(videoReadDeniedOracle.requiredScope).toBe('mcp:sovereign_oracle');
+    }
+
+    // BASIC and PREMIUM video:write keys remain strictly denied on mcp:reconcile and mcp:sovereign_oracle
+    for (const nonSovereignTier of ['BASIC', 'PREMIUM'] as const) {
+      const deniedReconcile = await evaluateSovereignMcpAccessGate({
+        tier: nonSovereignTier,
+        ownerId: 'owner_dash',
+        keyId: 'key_dash_rw',
+        apiKeyPermissions: ['video:read', 'video:write'],
+        toolName: 'sophia_zai_reconcile_direct_usd',
+      });
+      expect(deniedReconcile.allowed).toBe(false);
+      if (!deniedReconcile.allowed) {
+        expect(deniedReconcile.code).toBe('INSUFFICIENT_KEY_SCOPE');
+        expect(deniedReconcile.requiredScope).toBe('mcp:reconcile');
+      }
+
+      const deniedOracle = await evaluateSovereignMcpAccessGate({
+        tier: nonSovereignTier,
+        ownerId: 'owner_dash',
+        keyId: 'key_dash_rw',
+        apiKeyPermissions: ['video:read', 'video:write'],
+        toolName: 'sophia_sync_zai_sovereign_oracle',
+      });
+      expect(deniedOracle.allowed).toBe(false);
+      if (!deniedOracle.allowed) {
+        expect(deniedOracle.code).toBe('TIER_UPGRADE_REQUIRED');
+      }
+    }
+
+    // ENTERPRISE and MASTER dashboard video:write keys are elevated across execute, reconcile, and sovereign_oracle
+    for (const sovereignTier of ['ENTERPRISE', 'MASTER'] as const) {
+      const allowExec = await evaluateSovereignMcpAccessGate({
+        tier: sovereignTier,
+        ownerId: 'owner_dash',
+        keyId: 'key_dash_rw',
+        apiKeyPermissions: ['video:read', 'video:write'],
+        toolName: 'sophia_plan_1long_3short_funnel',
+      });
+      expect(allowExec.allowed).toBe(true);
+
+      const allowReconcile = await evaluateSovereignMcpAccessGate({
+        tier: sovereignTier,
+        ownerId: 'owner_dash',
+        keyId: 'key_dash_rw',
+        apiKeyPermissions: ['video:read', 'video:write'],
+        toolName: 'sophia_zai_reconcile_direct_usd',
+      });
+      expect(allowReconcile.allowed).toBe(true);
+
+      const allowOracle = await evaluateSovereignMcpAccessGate({
+        tier: sovereignTier,
+        ownerId: 'owner_dash',
+        keyId: 'key_dash_rw',
+        apiKeyPermissions: ['video:read', 'video:write'],
+        toolName: 'sophia_sync_zai_sovereign_oracle',
+      });
+      expect(allowOracle.allowed).toBe(true);
+
+      const allowLease = await evaluateSovereignMcpAccessGate({
+        tier: sovereignTier,
+        ownerId: 'owner_dash',
+        keyId: 'key_dash_rw',
+        apiKeyPermissions: ['video:read', 'video:write'],
+        toolName: 'sophia_issue_zai_sovereign_lease',
+      });
+      expect(allowLease.allowed).toBe(true);
     }
   });
 

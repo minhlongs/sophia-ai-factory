@@ -6,13 +6,14 @@ import {
   executeSophiaMcpToolAsync,
 } from '../index';
 
-describe('Connector 26: Sophia Cloud /api/mcp (16 tools) + Campaign Pack Wave-26 Metadata', () => {
-  it('registers 16 Sophia MCP tools including VLM 5-pass QA critic, Post-FFmpeg C2PA signer, and BYOK balance check', () => {
-    expect(SOPHIA_MCP_TOOL_NAMES).toHaveLength(16);
-    expect(MCP_TOOL_DESCRIPTORS).toHaveLength(16);
+describe('Connector 26: Sophia Cloud /api/mcp (17 tools) + Campaign Pack Wave-26 Metadata', () => {
+  it('registers 17 Sophia MCP tools including VLM 5-pass QA critic, Post-FFmpeg C2PA signer, BYOK balance check, and social channel readiness', () => {
+    expect(SOPHIA_MCP_TOOL_NAMES).toHaveLength(17);
+    expect(MCP_TOOL_DESCRIPTORS).toHaveLength(17);
     expect(SOPHIA_MCP_TOOL_NAMES).toContain('sophia_run_vlm_5pass_qa_critic');
     expect(SOPHIA_MCP_TOOL_NAMES).toContain('sophia_sign_c2pa_mp4_credentials');
     expect(SOPHIA_MCP_TOOL_NAMES).toContain('sophia_check_byok_balance');
+    expect(SOPHIA_MCP_TOOL_NAMES).toContain('sophia_check_social_channel_readiness');
   });
 
   it('executes sophia_run_vlm_5pass_qa_critic and isolates defective scenes for targeted reroll', async () => {

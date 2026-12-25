@@ -210,7 +210,7 @@ const MARKETING_OUTCOMES: readonly MarketingOutcomeStep[] = [
     commandLabelVi: 'Chuỗi lệnh Đóng gói → Ký duyệt Exit-7 → Đẩy sang Sophia Cloud',
     commandLabelEn: 'Package → Exit-7 Human Approval → Push to Sophia Cloud',
     commands: [
-      'zai atoz --target pictory --locale vi',
+      'zai atoz preflight-and-run --target cometly.com --objective "Launch EN Shorts ROI campaign" --locale vi --draft-only --json',
       'zai mkt campaign create --target pictory --locale vi',
       'zai approve --type campaign --id <campaign_id> --by alexnguyen --ref MKT-LAUNCH',
       "zai mkt push-sophia --campaign <campaign_id> --api-key '${secret:SOPHIA_RAAS_API_KEY}'",

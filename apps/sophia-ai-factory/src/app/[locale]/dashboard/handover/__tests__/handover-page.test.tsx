@@ -132,4 +132,94 @@ describe('CustomerHandoverPageRoute', () => {
     const child = (element as React.ReactElement<{ children: React.ReactElement<{ handover: { tier: string } }> }>).props.children;
     expect(child.props.handover.tier).toBe('ENTERPRISE');
   });
+
+  it('auto-syncs stale customer_handovers.tier (PRO -> MASTER) when live subscription tier outranks it', async () => {
+    mockGetCurrentUser.mockResolvedValue({
+      id: 'rV5hP8jXEda0onJd7PPWIvcoki3pVDKZ',
+      email: 'minhlong.rice@gmail.com',
+      name: 'Minh Long',
+    });
+    mockGetUserTier.mockResolvedValue('MASTER');
+
+    const runMock = vi.fn().mockResolvedValue({ success: true });
+    const bindMock = vi.fn().mockReturnValue({ run: runMock });
+    const prepareMock = vi.fn().mockReturnValue({ bind: bindMock });
+    const fakeDb = { prepare: prepareMock };
+
+    mockGetD1.mockResolvedValue(fakeDb);
+    mockGetCustomerHandover.mockResolvedValue({
+      id: 'hnd_minhlong_01',
+      customer_user_id: 'rV5hP8jXEda0onJd7PPWIvcoki3pVDKZ',
+      agency_name: 'Minh Long Studio',
+      tier: 'PRO',
+    });
+
+    const element = await CustomerHandoverPageRoute({
+      params: Promise.resolve({ locale: 'vi' }),
+    });
+
+    expect(prepareMock).toHaveBeenCalledWith(
+      'UPDATE customer_handovers SET tier = ?1 WHERE id = ?2',
+    );
+    expect(bindMock).toHaveBeenCalledWith('MASTER', 'hnd_minhlong_01');
+    expect(runMock).toHaveBeenCalledTimes(1);
+
+    const child = (element as React.ReactElement<{ children: React.ReactElement<{ handover: { tier: string } }> }>).props.children;
+    expect(child.props.handover.tier).toBe('MASTER');
+  });
+
+  it('still reflects promoted live tier in UI when D1 UPDATE throws', async () => {
+    mockGetCurrentUser.mockResolvedValue({
+      id: 'rV5hP8jXEda0onJd7PPWIvcoki3pVDKZ',
+      email: 'minhlong.rice@gmail.com',
+    });
+    mockGetUserTier.mockResolvedValue('MASTER');
+
+    const fakeDb = {
+      prepare: vi.fn().mockReturnValue({
+        bind: vi.fn().mockReturnValue({
+          run: vi.fn().mockRejectedValue(new Error('D1 read-only')),
+        }),
+      }),
+    };
+    mockGetD1.mockResolvedValue(fakeDb);
+    mockGetCustomerHandover.mockResolvedValue({
+      id: 'hnd_minhlong_02',
+      customer_user_id: 'rV5hP8jXEda0onJd7PPWIvcoki3pVDKZ',
+      agency_name: 'Minh Long Studio',
+      tier: 'PRO',
+    });
+
+    const element = await CustomerHandoverPageRoute({
+      params: Promise.resolve({ locale: 'en' }),
+    });
+
+    const child = (element as React.ReactElement<{ children: React.ReactElement<{ handover: { tier: string } }> }>).props.children;
+    expect(child.props.handover.tier).toBe('MASTER');
+  });
+
+  it('does not downgrade an existing MASTER handover when live tier lookup returns BASIC', async () => {
+    mockGetCurrentUser.mockResolvedValue({
+      id: 'user_master_keep',
+      email: 'master@example.com',
+    });
+    mockGetUserTier.mockResolvedValue('BASIC');
+
+    const prepareMock = vi.fn();
+    mockGetD1.mockResolvedValue({ prepare: prepareMock });
+    mockGetCustomerHandover.mockResolvedValue({
+      id: 'hnd_master_keep',
+      customer_user_id: 'user_master_keep',
+      agency_name: 'Master Studio',
+      tier: 'MASTER',
+    });
+
+    const element = await CustomerHandoverPageRoute({
+      params: Promise.resolve({ locale: 'en' }),
+    });
+
+    expect(prepareMock).not.toHaveBeenCalled();
+    const child = (element as React.ReactElement<{ children: React.ReactElement<{ handover: { tier: string } }> }>).props.children;
+    expect(child.props.handover.tier).toBe('MASTER');
+  });
 });

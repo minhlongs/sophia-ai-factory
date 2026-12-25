@@ -108,3 +108,15 @@ export {
   type ByokProviderBalanceCheck,
   type CheckByokBalanceDeps,
 } from './byok-balance-mcp-tool';
+
+export {
+  CHECK_SOCIAL_CHANNEL_READINESS_TOOL_DESCRIPTOR,
+  CheckSocialChannelReadinessInputSchema,
+  SOCIAL_READINESS_PLATFORMS,
+  executeCheckSocialChannelReadinessTool,
+  type CheckSocialChannelReadinessDeps,
+  type SocialChannelReadinessItem,
+  type SocialChannelReadinessResult,
+  type SocialReadinessBlockingReason,
+  type SocialReadinessPlatform,
+} from './social-channel-readiness-mcp-tool';

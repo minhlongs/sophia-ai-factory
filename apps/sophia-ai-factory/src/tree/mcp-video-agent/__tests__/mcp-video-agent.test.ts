@@ -36,10 +36,10 @@ describe('mcp-protocol-types helpers', () => {
 });
 
 describe('mcp-inspiration-gallery & client snippets', () => {
-  it('exposes 7 bilingual workflows, 4 client options, and 16 direct-brand MCP tools', () => {
+  it('exposes 7 bilingual workflows, 4 client options, and 17 direct-brand MCP tools', () => {
     expect(SOPHIA_MCP_INSPIRATION_GALLERY).toHaveLength(7);
     expect(MCP_CLIENT_OPTIONS).toHaveLength(4);
-    expect(MCP_TOOL_DESCRIPTORS).toHaveLength(16);
+    expect(MCP_TOOL_DESCRIPTORS).toHaveLength(17);
 
     const huntDescriptor = MCP_TOOL_DESCRIPTORS.find((t) => t.name === 'sophia_zai_hunt_deals');
     expect(huntDescriptor).toBeDefined();

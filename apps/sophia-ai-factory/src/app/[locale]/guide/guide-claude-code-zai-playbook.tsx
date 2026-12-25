@@ -121,7 +121,7 @@ const PLAYBOOK_STEPS: readonly PlaybookStep[] = [
     commandLabelVi: 'Lệnh CRM, 8-Agent Harness, NDJSON Orchestrate & Cổng Duyệt Exit-7',
     commandLabelEn: 'CRM, 8-Agent Harness, NDJSON Orchestrate & Exit-7 Approval Gate',
     commands: [
-      'zai atoz --target pictory --locale vi',
+      'zai atoz preflight-and-run --target cometly.com --objective "Launch EN Shorts ROI campaign" --locale vi --draft-only --json',
       'zai crm draft --deal pictory --locale vi',
       'zai agent run --adapter claude_cli --deal pictory',
       'zai orchestrate run --target pictory --json',
