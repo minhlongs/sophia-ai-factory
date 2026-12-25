@@ -369,15 +369,22 @@ describe('pilot App Router pages, layout, legal disclosures, and middleware', ()
 
     const { default: LocaleRegisterRoute } = await import('@/app/[locale]/register/page');
     const { default: LocaleSignupRoute } = await import('@/app/[locale]/signup/page');
+    const prevSaasBilling = process.env.FEATURE_PUBLIC_SAAS_BILLING;
+    process.env.FEATURE_PUBLIC_SAAS_BILLING = 'true';
     process.env.PILOT_INVITE_ONLY = 'true';
     delete process.env.RESEND_API_KEY;
-    const pilotReg = await LocaleRegisterRoute({ searchParams: Promise.resolve({}) });
-    const { unmount: uReg } = render(pilotReg);
-    expect(screen.getByTestId('register-screen').getAttribute('data-redirect')).toBe(
-      '/dashboard/first-value',
-    );
-    expect(screen.getByTestId('register-screen').getAttribute('data-otp')).toBe('false');
-    uReg();
+    try {
+      const pilotReg = await LocaleRegisterRoute({ searchParams: Promise.resolve({}) });
+      const { unmount: uReg } = render(pilotReg);
+      expect(screen.getByTestId('register-screen').getAttribute('data-redirect')).toBe(
+        '/dashboard/first-value',
+      );
+      expect(screen.getByTestId('register-screen').getAttribute('data-otp')).toBe('false');
+      uReg();
+    } finally {
+      if (prevSaasBilling === undefined) delete process.env.FEATURE_PUBLIC_SAAS_BILLING;
+      else process.env.FEATURE_PUBLIC_SAAS_BILLING = prevSaasBilling;
+    }
 
     const pilotSignup = await LocaleSignupRoute({
       searchParams: Promise.resolve({ next: '/vi/dashboard/first-value' }),

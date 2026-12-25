@@ -161,17 +161,24 @@ describe('NOWPayments global revenue blockers coverage', () => {
     });
 
     it('preserves tier param on /[locale]/register when no explicit callback param is set', async () => {
-      const el = await LocaleRegisterRoute({
-        params: Promise.resolve({ locale: 'en' }),
-        searchParams: Promise.resolve({ tier: 'ENTERPRISE' }),
-      });
-      expect(el.props.redirectTo).toBe('/en/checkout?tier=ENTERPRISE');
+      const prevSaasBilling = process.env.FEATURE_PUBLIC_SAAS_BILLING;
+      process.env.FEATURE_PUBLIC_SAAS_BILLING = 'true';
+      try {
+        const el = await LocaleRegisterRoute({
+          params: Promise.resolve({ locale: 'en' }),
+          searchParams: Promise.resolve({ tier: 'ENTERPRISE' }),
+        });
+        expect(el.props.redirectTo).toBe('/en/checkout?tier=ENTERPRISE');
 
-      const elInvalid = await LocaleRegisterRoute({
-        params: Promise.resolve({ locale: 'vi' }),
-        searchParams: Promise.resolve({ tier: ['INVALID'] }),
-      });
-      expect(elInvalid.props.redirectTo).toBeUndefined();
+        const elInvalid = await LocaleRegisterRoute({
+          params: Promise.resolve({ locale: 'vi' }),
+          searchParams: Promise.resolve({ tier: ['INVALID'] }),
+        });
+        expect(elInvalid.props.redirectTo).toBeUndefined();
+      } finally {
+        if (prevSaasBilling === undefined) delete process.env.FEATURE_PUBLIC_SAAS_BILLING;
+        else process.env.FEATURE_PUBLIC_SAAS_BILLING = prevSaasBilling;
+      }
     });
   });
 });
