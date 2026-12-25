@@ -9,19 +9,22 @@
  * @module tree/zai-bridge/remote-zai-mcp-adapter
  */
 
-import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
+import {
+  assertSafePublicHttpsUrl,
+  isSafePublicHttpsUrl,
+} from '@/seed/security/public-url-ssrf-guard';
 import { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
 import { BasicLocalStrategy } from './basic-local-strategy';
+import { parseRemotePack } from './parse-zai-remote-pack';
 import type {
   IZAiIntelligenceProvider,
   ZAiCapabilities,
   ZAiCompiledPack,
   ZAiCompileRequest,
-  ZAiEvScoreBand,
-  ZAiStoryboardSegment,
 } from './zai-intelligence-types';
 
 export const DEFAULT_ZAI_MCP_TIMEOUT_MS = 4500 as const;
+export const ZAI_COMPILE_TOOL_NAME = 'zai_compile_viral_pack' as const;
 
 export interface RemoteZAiMcpAdapterOptions {
   readonly endpoint: string;
@@ -29,11 +32,8 @@ export interface RemoteZAiMcpAdapterOptions {
   readonly signingSecret?: string;
   readonly timeoutMs?: number;
   readonly fallback?: BasicLocalStrategy;
+  readonly fetchImpl?: typeof fetch;
 }
-
-const VALID_EV_BANDS: ReadonlySet<string> = new Set<ZAiEvScoreBand>([
-  'UNSCORED_LOCAL_OSS', 'LOW', 'MEDIUM', 'HIGH', 'ELITE',
-]);
 
 async function signPayloadHmacSha256(secret: string, message: string): Promise<string> {
   const enc = new TextEncoder();
@@ -48,46 +48,19 @@ async function signPayloadHmacSha256(secret: string, message: string): Promise<s
   return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-function isValidSegment(item: unknown): item is ZAiStoryboardSegment {
-  if (!item || typeof item !== 'object') return false;
-  const s = item as Record<string, unknown>;
-  return (
-    typeof s.id === 'string' &&
-    typeof s.startSec === 'number' && Number.isFinite(s.startSec) && s.startSec >= 0 &&
-    typeof s.endSec === 'number' && Number.isFinite(s.endSec) && s.endSec > s.startSec &&
-    typeof s.visualRole === 'string' &&
-    typeof s.narration === 'string' && typeof s.onScreenText === 'string'
-  );
-}
-
-function parseRemotePack(payload: unknown): ZAiCompiledPack | null {
-  if (!payload || typeof payload !== 'object') return null;
-  const root = payload as Record<string, unknown>;
-  const data = (root.result && typeof root.result === 'object' ? root.result : root) as Record<string, unknown>;
-  if (
-    data.aspectRatio !== '9:16' || data.resolution !== '1080x1920' ||
-    data.layout !== 'split_screen_60_40' ||
-    typeof data.totalDurationSec !== 'number' || !Number.isFinite(data.totalDurationSec) || data.totalDurationSec <= 0 ||
-    !Array.isArray(data.hooks) || data.hooks.length === 0 || data.hooks.length > 7 ||
-    !data.hooks.every((h) => typeof h === 'string') ||
-    !Array.isArray(data.segments) || data.segments.length === 0 || data.segments.length > 20 ||
-    !data.segments.every(isValidSegment) ||
-    typeof data.evScoreBand !== 'string' || !VALID_EV_BANDS.has(data.evScoreBand)
-  ) {
-    return null;
+function resolveOfferUrl(input: ZAiCompileRequest): string {
+  const trimmedUrl = input.productUrl?.trim();
+  if (trimmedUrl && trimmedUrl.length <= 512 && isSafePublicHttpsUrl(trimmedUrl)) {
+    return trimmedUrl;
   }
-  return {
-    providerMode: 'remote_zai_blackbox_mcp',
-    aspectRatio: '9:16',
-    resolution: '1080x1920',
-    layout: 'split_screen_60_40',
-    totalDurationSec: data.totalDurationSec,
-    hookCount: data.hooks.length,
-    hooks: data.hooks,
-    segments: data.segments,
-    evScoreBand: data.evScoreBand as ZAiEvScoreBand,
-    fallbackUsed: false,
-  };
+  const slug =
+    input.productName
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 64) || 'offer';
+  return `https://aff.mekongmind.com/deals/${slug}`;
 }
 
 export class RemoteZAiMcpAdapter implements IZAiIntelligenceProvider {
@@ -102,6 +75,7 @@ export class RemoteZAiMcpAdapter implements IZAiIntelligenceProvider {
   private readonly signingSecret: string;
   private readonly timeoutMs: number;
   private readonly fallback: BasicLocalStrategy;
+  private readonly fetchImpl?: typeof fetch;
 
   constructor(options: RemoteZAiMcpAdapterOptions) {
     this.endpoint = options.endpoint;
@@ -109,21 +83,52 @@ export class RemoteZAiMcpAdapter implements IZAiIntelligenceProvider {
     this.signingSecret = options.signingSecret?.trim() || options.apiKey;
     this.timeoutMs = options.timeoutMs ?? DEFAULT_ZAI_MCP_TIMEOUT_MS;
     this.fallback = options.fallback ?? new BasicLocalStrategy();
+    this.fetchImpl = options.fetchImpl;
+  }
+
+  private async dispatchPost(url: string, init: RequestInit): Promise<Response> {
+    if (!this.fetchImpl) {
+      return fetchRejectRedirects(url, init);
+    }
+    const res = await this.fetchImpl(url, { ...init, redirect: 'manual' });
+    if (res.status >= 300 && res.status < 400) {
+      await res.body?.cancel().catch(() => undefined);
+      throw new Error(`HTTP redirect rejected: ${res.status}`);
+    }
+    return res;
   }
 
   async compileStoryboard(input: ZAiCompileRequest): Promise<ZAiCompiledPack> {
     try {
       const safeUrl = assertSafePublicHttpsUrl(this.endpoint);
+      const rawDuration = input.durationSeconds;
+      const durationSec =
+        typeof rawDuration === 'number' && Number.isFinite(rawDuration)
+          ? Math.min(180, Math.max(15, Math.round(rawDuration)))
+          : 45;
+      const coupon = input.vanityCoupon?.trim().slice(0, 64);
+      const brandName = (input.productName.trim() || 'Product').slice(0, 160);
       const rawBody = JSON.stringify({
         jsonrpc: '2.0',
         id: 'zai-compile-storyboard',
         method: 'tools/call',
-        params: { name: 'compile_storyboard', arguments: input },
+        params: {
+          name: ZAI_COMPILE_TOOL_NAME,
+          arguments: {
+            offerUrlOrMeta: {
+              productUrl: resolveOfferUrl(input),
+              brandName,
+              ...(coupon ? { vanityCoupon: coupon } : {}),
+            },
+            targetLocale: input.locale ?? 'en',
+            durationSec,
+          },
+        },
       });
       const timestamp = Math.floor(Date.now() / 1000).toString();
       const signature = await signPayloadHmacSha256(this.signingSecret, `${timestamp}.${rawBody}`);
 
-      const res = await fetchRejectRedirects(safeUrl.toString(), {
+      const res = await this.dispatchPost(safeUrl.toString(), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -139,7 +144,7 @@ export class RemoteZAiMcpAdapter implements IZAiIntelligenceProvider {
         await res.body?.cancel().catch(() => undefined);
         throw new Error(`http_${res.status}`);
       }
-      const parsed = parseRemotePack(await res.json());
+      const parsed = parseRemotePack(await res.json(), durationSec);
       if (!parsed) {
         throw new Error('invalid_remote_schema');
       }

@@ -27,6 +27,8 @@ export interface ZAiCapabilities {
 export interface ZAiCompileRequest {
   readonly productName: string;
   readonly productSummary: string;
+  readonly productUrl?: string;
+  readonly vanityCoupon?: string;
   readonly targetAudience?: string;
   readonly ctaLabel?: string;
   readonly locale?: 'vi' | 'en';
@@ -52,6 +54,7 @@ export interface ZAiCompiledPack {
   readonly hooks: readonly string[];
   readonly segments: readonly ZAiStoryboardSegment[];
   readonly evScoreBand: ZAiEvScoreBand;
+  readonly traceDigest?: string;
   readonly fallbackUsed: boolean;
   readonly fallbackReason?: string;
 }

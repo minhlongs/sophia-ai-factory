@@ -191,6 +191,7 @@ jobs:
         env:
           # Decoupled from brand domain: targets Worker technical URL when vars.DEPLOY_VERIFY_URL is configured.
           DEPLOY_VERIFY_URL: ${{ vars.DEPLOY_VERIFY_URL || 'https://sophia-ai-factory.minhlong-rice.workers.dev' }}
+          PRE_AIRGAP_BASELINE_SHA: ${{ vars.PRE_AIRGAP_BASELINE_SHA }}
         run: |
           set -euo pipefail
           echo "==> Fetching current live SHA to calculate migration delta..."
@@ -210,8 +211,18 @@ jobs:
             exit 1
           fi
           if ! git rev-parse --verify "${PREV_SHA}^{commit}" >/dev/null 2>&1; then
-            echo "❌ CRITICAL: Live SHA '$PREV_SHA' does not resolve to a commit in this checkout. Aborting before D1 migrations and Worker deploy." >&2
-            exit 1
+            if [ "$PREV_SHA" = "ba7fb975" ] || { [ -n "${PRE_AIRGAP_BASELINE_SHA:-}" ] && [ "$PREV_SHA" = "${PRE_AIRGAP_BASELINE_SHA}" ]; }; then
+              FALLBACK_ROOT_SHA=$(git rev-list --max-parents=0 HEAD | tail -n 1)
+              if [ -z "$FALLBACK_ROOT_SHA" ]; then
+                echo "❌ CRITICAL: Unable to resolve clean-history root commit for pre-airgap remap." >&2
+                exit 1
+              fi
+              echo "⚠️ Pre-airgap live baseline '$PREV_SHA' matched; remapping to clean-history root '$FALLBACK_ROOT_SHA' for full D1 ledger reconciliation."
+              PREV_SHA="$FALLBACK_ROOT_SHA"
+            else
+              echo "❌ CRITICAL: Live SHA '$PREV_SHA' does not resolve to a commit in this checkout. Aborting before D1 migrations and Worker deploy." >&2
+              exit 1
+            fi
           fi
           echo "Applying target-aware D1 migrations for production (sophia-raas-db) since $PREV_SHA..."
           TARGET_ENV=production DB_NAME=sophia-raas-db bash scripts/apply-migrations.sh "$PREV_SHA"
