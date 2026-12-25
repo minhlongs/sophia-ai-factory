@@ -4,6 +4,7 @@ import {
   formatOptionAPriceVnd,
 } from '@/seed/config/tiers/option-a-pilot-contract';
 import { NON_VN_USDT_JURISDICTION_NOTICE } from '@/seed/config/legal-brand-firewall';
+import { isNoSaasModeActive } from '@/seed/config/no-saas-mode';
 import type { Tier } from '@/seed/types';
 
 export type M08Locale = 'vi' | 'en';
@@ -113,9 +114,11 @@ function pickLocale<T>(locale: M08Locale, vi: T, en: T): T {
   return locale === 'vi' ? vi : en;
 }
 
-function buildM08Tiers(locale: M08Locale): M08TierCard[] {
+function buildM08Tiers(locale: M08Locale, noSaasMode: boolean): M08TierCard[] {
   const t = (vi: string, en: string) => pickLocale(locale, vi, en);
   const pickList = (vi: string[], en: string[]) => pickLocale(locale, vi, en);
+  const turnkeyHref = '/contact?intent=turnkey-zai-key';
+  const turnkeyLabel = t('Nhận Bàn Giao Turnkey & ZAi Key', 'Request Turnkey & ZAi MCP Key');
 
   return [
     {
@@ -138,24 +141,26 @@ function buildM08Tiers(locale: M08Locale): M08TierCard[] {
           `${UNIFIED_TIERS.BASIC.mcuMonthly.toLocaleString('en-US')} MCU / tháng`,
           `${UNIFIED_TIERS.BASIC.youtubeChannels} kênh YouTube & ${UNIFIED_TIERS.BASIC.campaignsPerMonth} chiến dịch/tháng`,
           '1 Khóa $10 FAL_KEY · ZAi Safety Shield v3 (95.5% Direct-Brand Guard, 2-hop ITP) & Dual-Read GEO Hub (/review · /compare · /best · /deals)',
-          'HyperFrames 60fps (Apache-2.0), Split-Screen 60/40, Edge Coupon-Lock <4KB (/api/track/[id]) & @Sophia_Bbot',
+          'HyperFrames 60fps (Apache-2.0), Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA), Edge Coupon-Lock <4KB (/api/track/[id]) & @Sophia_Bbot',
         ],
         [
           `${UNIFIED_TIERS.BASIC.mcuMonthly.toLocaleString('en-US')} MCU / month`,
           `${UNIFIED_TIERS.BASIC.youtubeChannels} YouTube channel & ${UNIFIED_TIERS.BASIC.campaignsPerMonth} campaigns/mo`,
           '1-Key $10 FAL_KEY · ZAi Safety Shield v3 (95.5% Direct-Brand Guard, 2-hop ITP) & Dual-Read GEO Hub (/review · /compare · /best · /deals)',
-          'HyperFrames 60fps (Apache-2.0), Split-Screen 60/40, <4KB Edge Coupon-Lock (/api/track/[id]) & @Sophia_Bbot',
+          'HyperFrames 60fps (Apache-2.0), Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA), <4KB Edge Coupon-Lock (/api/track/[id]) & @Sophia_Bbot',
         ],
       ),
-      ctaLabel: t('Chọn gói Starter', 'Start with Starter'),
-      ctaHref: '/checkout?tier=BASIC',
+      ctaLabel: noSaasMode
+        ? t('Tự Cài Apache-2.0 ($0)', 'Self-Host Apache-2.0 ($0)')
+        : t('Chọn gói Starter', 'Start with Starter'),
+      ctaHref: noSaasMode ? '/guide' : '/checkout?tier=BASIC',
     },
     {
       id: 'PREMIUM',
       name: UNIFIED_TIERS.PREMIUM.name,
       tagline: t(
-        'Mở khóa ZAi Safety Shield v3 (95.5%), Dual-Read GEO Hub (/review · /compare · /best · /deals — không cần Shopify), Motion Pro (~$0.65, Veo 3.1 / Kling v2), HyperFrames 60fps, 16:9→9:16 Clipper & 5-Gate Viral.',
-        'Unlock ZAi Safety Shield v3 (95.5% Direct-Brand Guard), Dual-Read GEO Hub (/review · /compare · /best · /deals — Zero Shopify), Motion Pro (~$0.65, Veo 3.1 / Kling v2), HyperFrames 60fps, 16:9→9:16 Clipper & 5-Gate Viral.',
+        'Mở khóa ZAi Safety Shield v3 (95.5%), Dual-Read GEO Hub (/review · /compare · /best · /deals — không cần Shopify), Motion Pro (~$0.65, Veo 3.1 / Kling v2), De-AI Talking-Head FX (48kHz foley, 60fps shutter-blur), SceneTakeLock Budget Guard & 5-Gate Viral.',
+        'Unlock ZAi Safety Shield v3 (95.5% Direct-Brand Guard), Dual-Read GEO Hub (/review · /compare · /best · /deals — Zero Shopify), Motion Pro (~$0.65, Veo 3.1 / Kling v2), De-AI Talking-Head FX (48kHz procedural foley, 60fps shutter-blur), SceneTakeLock Budget Guard & 5-Gate Viral.',
       ),
       monthlyPrice: UNIFIED_TIERS.PREMIUM.price,
       yearlyPrice: UNIFIED_TIERS.PREMIUM.yearlyPrice,
@@ -170,25 +175,25 @@ function buildM08Tiers(locale: M08Locale): M08TierCard[] {
         [
           `${UNIFIED_TIERS.PREMIUM.mcuMonthly.toLocaleString('en-US')} MCU / tháng`,
           `${UNIFIED_TIERS.PREMIUM.youtubeChannels} kênh YouTube & ${UNIFIED_TIERS.PREMIUM.campaignsPerMonth} chiến dịch/tháng`,
-          'ZAi Safety Shield v3 (95.5% Direct-Brand Guard) & Dual-Read GEO Hub (/review · /compare · /best · /deals + /md — không cần Shopify)',
-          'HyperFrames 60fps, 16:9→9:16 Clipper, 3-in-1 (-38%..-55%), Motion Pro (Veo 3.1 / Kling v2), 5-Gate 12 Ngôn Ngữ & 5 thành viên',
+          'ZAi Safety Shield v3 (95.5% Direct-Brand Guard) & Dual-Read GEO Hub (/review · /compare · /best · /deals + /md, GEO 40-word citability)',
+          'HyperFrames 60fps, Broadcast Mastering (-14 LUFS / -1.0 dBTP), SceneTakeLock BYOK Guard, Motion Pro (Veo 3.1 / Kling v2), 5-Gate 12 Ngôn Ngữ & 5 thành viên',
         ],
         [
           `${UNIFIED_TIERS.PREMIUM.mcuMonthly.toLocaleString('en-US')} MCU / month`,
           `${UNIFIED_TIERS.PREMIUM.youtubeChannels} YouTube channels & ${UNIFIED_TIERS.PREMIUM.campaignsPerMonth} campaigns/mo`,
-          'ZAi Safety Shield v3 (95.5% Direct-Brand Guard) & Dual-Read GEO Hub (/review · /compare · /best · /deals + /md — Zero Shopify)',
-          'HyperFrames 60fps, 16:9→9:16 Clipper, 3-in-1 (-38%..-55%), Motion Pro (Veo 3.1 / Kling v2), 5-Gate 12 Languages & 5 seats',
+          'ZAi Safety Shield v3 (95.5% Direct-Brand Guard) & Dual-Read GEO Hub (/review · /compare · /best · /deals + /md, GEO 40-word citability)',
+          'HyperFrames 60fps, Broadcast Mastering (-14 LUFS / -1.0 dBTP), SceneTakeLock BYOK Guard, Motion Pro (Veo 3.1 / Kling v2), 5-Gate 12 Languages & 5 seats',
         ],
       ),
-      ctaLabel: t('Chọn gói Growth', 'Choose Growth'),
-      ctaHref: '/checkout?tier=PREMIUM',
+      ctaLabel: noSaasMode ? turnkeyLabel : t('Chọn gói Growth', 'Choose Growth'),
+      ctaHref: noSaasMode ? turnkeyHref : '/checkout?tier=PREMIUM',
     },
     {
       id: 'ENTERPRISE',
       name: UNIFIED_TIERS.ENTERPRISE.name,
       tagline: t(
-        'Xưởng Affiliate Video 12 ngôn ngữ quy mô lớn với ZAi Safety Shield v3 (95.5% Direct-Brand Guard), Dual-Read GEO Hub (/review · /compare · /best · /deals — không cần Shopify), HyperFrames 60fps & không giới hạn kênh.',
-        'High-volume 12-language Affiliate Video factory with ZAi Safety Shield v3 (95.5% Direct-Brand Guard), Dual-Read GEO Hub (/review · /compare · /best · /deals — Zero Shopify), HyperFrames 60fps & unlimited channels.',
+        'Xưởng Affiliate Video 12 ngôn ngữ quy mô lớn với ZAi Safety Shield v3 (95.5% Direct-Brand Guard), Dual-Read GEO Hub (/review · /compare · /best · /deals — không cần Shopify), YouTube Retention Correlator (1-Long -> 3-5 Shorts EDL) & không giới hạn kênh.',
+        'High-volume 12-language Affiliate Video factory with ZAi Safety Shield v3 (95.5% Direct-Brand Guard), Dual-Read GEO Hub (/review · /compare · /best · /deals — Zero Shopify), YouTube Retention Correlator (1-Long -> 3-5 Shorts EDL) & unlimited channels.',
       ),
       monthlyPrice: UNIFIED_TIERS.ENTERPRISE.price,
       yearlyPrice: UNIFIED_TIERS.ENTERPRISE.yearlyPrice,
@@ -202,25 +207,25 @@ function buildM08Tiers(locale: M08Locale): M08TierCard[] {
         [
           `${UNIFIED_TIERS.ENTERPRISE.mcuMonthly.toLocaleString('en-US')} MCU / tháng`,
           'Không giới hạn kênh YouTube & chiến dịch 4-Tab Studio + ZAi Safety Shield v3 (95.5%)',
-          'Dual-Read GEO Hub (/review · /compare · /best · /deals + /md), HyperFrames 60fps, 5-Gate Viral Fleet & Direct-Brand S2S $ Ledger',
+          'Dual-Read GEO Hub (/review · /compare · /best · /deals + /md), HyperFrames 60fps, YouTube Retention Correlator (1-Long -> 3-5 Shorts EDL) & Direct-Brand S2S $ Ledger',
           'Tích hợp tùy biến, không giới hạn thành viên & hỗ trợ ưu tiên',
         ],
         [
           `${UNIFIED_TIERS.ENTERPRISE.mcuMonthly.toLocaleString('en-US')} MCU / month`,
           'Unlimited YouTube channels & 4-Tab Studio + ZAi Safety Shield v3 (95.5%) campaigns',
-          'Dual-Read GEO Hub (/review · /compare · /best · /deals + /md), HyperFrames 60fps, 5-Gate Viral Fleet & Direct-Brand S2S $ Ledger',
+          'Dual-Read GEO Hub (/review · /compare · /best · /deals + /md), HyperFrames 60fps, YouTube Retention Correlator (1-Long -> 3-5 Shorts EDL) & Direct-Brand S2S $ Ledger',
           'Custom integrations, unlimited seats & priority support',
         ],
       ),
-      ctaLabel: t('Chọn gói Premium', 'Choose Premium'),
-      ctaHref: '/checkout?tier=ENTERPRISE',
+      ctaLabel: noSaasMode ? turnkeyLabel : t('Chọn gói Premium', 'Choose Premium'),
+      ctaHref: noSaasMode ? turnkeyHref : '/checkout?tier=ENTERPRISE',
     },
     {
       id: 'MASTER',
       name: UNIFIED_TIERS.MASTER.name,
       tagline: t(
-        'VIP MASTER (Bàn giao White-Label Trọn Đời — hoàn tiền 100% trong 14 ngày · 1-Key $10 FAL_KEY BYOK · 0% phí trung gian): ZAi Marketing Kit Harness (28 CLI + 33 MCP), Claude Code Director Mode ($0 token LLM thêm), 24/7 zai sentinel, SQLite WAL 127.0.0.1:4310, Pure-Data Zero-COGS BYOS R2 & Sovereign White-Label.',
-        'VIP MASTER (One-Time Lifetime White-Label Handover — 14-day full refund · 1-Key $10 FAL_KEY BYOK · 0% intermediary fees): ZAi Marketing Kit Harness (28 CLI + 33 MCP), Claude Code Director Mode ($0 extra LLM cost), 24/7 zai sentinel, 127.0.0.1:4310 Local SQLite WAL, Pure-Data Zero-COGS BYOS R2 & Sovereign White-Label.',
+        'VIP MASTER (Bàn giao White-Label Trọn Đời — hoàn tiền 100% trong 14 ngày · 1-Key $10 FAL_KEY BYOK · 0% phí trung gian): ZAi Marketing Kit Harness (29 CLI + 23 zai mkt & 48 Dual MCP), Black-Box ZAI_MCP_KEY (RemoteZAiMcpAdapter 4500ms fallback), Claude Code Director Mode ($0 token LLM thêm), 24/7 zai sentinel, SQLite WAL 127.0.0.1:4310, Pure-Data Zero-COGS BYOS R2 & Sovereign White-Label.',
+        'VIP MASTER (One-Time Lifetime White-Label Handover — 14-day full refund · 1-Key $10 FAL_KEY BYOK · 0% intermediary fees): ZAi Marketing Kit Harness (29 CLI + 23 zai mkt & 48 Dual MCP), Black-Box ZAI_MCP_KEY (RemoteZAiMcpAdapter 4500ms fallback), Claude Code Director Mode ($0 extra LLM cost), 24/7 zai sentinel, 127.0.0.1:4310 Local SQLite WAL, Pure-Data Zero-COGS BYOS R2 & Sovereign White-Label.',
       ),
       monthlyPrice: UNIFIED_TIERS.MASTER.price,
       yearlyPrice: UNIFIED_TIERS.MASTER.yearlyPrice,
@@ -233,19 +238,19 @@ function buildM08Tiers(locale: M08Locale): M08TierCard[] {
       features: pickList(
         [
           `${UNIFIED_TIERS.MASTER.mcuMonthly.toLocaleString('en-US')} MCU / tháng · Bàn giao White-Label trọn đời (hoàn tiền 100% trong 14 ngày — không gia hạn)`,
-          'ZAi Marketing Kit Harness: 28 lệnh CLI + 33 công cụ Dual Local/Cloud MCP (20 zai-local stdio + 13 Sophia /api/mcp)',
+          'ZAi Marketing Kit Harness: 29 lệnh CLI (+ 23 zai mkt) + 48 công cụ Dual Local/Cloud MCP (33 zai-local stdio [12-Core] + 15 Sophia /api/mcp) & Black-Box ZAI_MCP_KEY (RemoteZAiMcpAdapter, 4500ms local fallback)',
           'Claude Code Director Mode: authoredCreativeOverrides đa lượt Grade-A 90+/100 ở $0 token LLM thêm, cổng duyệt Exit-7 & thực thi an toàn ${secret:NAME}',
-          '24/7 zai sentinel SHA-256 chống lệch ToS & Binomial Lead-Shaving + Trạm SQLite WAL 127.0.0.1:4310 + Pure-Data Zero-COGS BYOS R2 & Sovereign White-Label',
+          '24/7 zai sentinel SHA-256 chống lệch ToS & Binomial Lead-Shaving + Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA) + SceneTakeLock BYOK Guard + Trạm SQLite WAL 127.0.0.1:4310 + Pure-Data Zero-COGS BYOS R2 & Sovereign White-Label',
         ],
         [
           `${UNIFIED_TIERS.MASTER.mcuMonthly.toLocaleString('en-US')} MCU / month · One-Time Lifetime White-Label Handover (14-day full refund, no renewals)`,
-          'ZAi Marketing Kit Harness: 28 CLI Commands + 33 Dual Local/Cloud MCP Tools (20 zai-local stdio + 13 Sophia /api/mcp)',
+          'ZAi Marketing Kit Harness: 29 CLI Commands (+ 23 zai mkt) + 48 Dual Local/Cloud MCP Tools (33 zai-local stdio [12-Core] + 15 Sophia /api/mcp) & Black-Box ZAI_MCP_KEY (RemoteZAiMcpAdapter, 4500ms local fallback)',
           'Claude Code Director Mode: authoredCreativeOverrides multi-turn Grade-A 90+/100 script & visual passthrough at $0 extra LLM token cost, Exit-7 human terminal approval gate & ${secret:NAME} vault-safe execution',
-          '24/7 zai sentinel SHA-256 Terms-Drift & Binomial Lead-Shaving Guard + 127.0.0.1:4310 Local SQLite WAL Workstation + Pure-Data Zero-COGS BYOS R2 & Sovereign White-Label',
+          '24/7 zai sentinel SHA-256 Terms-Drift & Binomial Lead-Shaving Guard + Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA) + SceneTakeLock BYOK Guard + 127.0.0.1:4310 Local SQLite WAL Workstation + Pure-Data Zero-COGS BYOS R2 & Sovereign White-Label',
         ],
       ),
-      ctaLabel: t('Chọn gói Master', 'Choose Master'),
-      ctaHref: '/checkout?tier=MASTER',
+      ctaLabel: noSaasMode ? turnkeyLabel : t('Chọn gói Master', 'Choose Master'),
+      ctaHref: noSaasMode ? turnkeyHref : '/checkout?tier=MASTER',
     },
   ];
 }
@@ -298,11 +303,11 @@ function buildM08MatrixRows(locale: M08Locale): M08ComparisonRow[] {
       master: t('Toàn quyền', 'Full Access'),
     },
     {
-      feature: t('ZAi Marketing Kit (28 CLI + 33 MCP) & Director Mode', 'ZAi Marketing Kit (28 CLI + 33 MCP) & Director Mode'),
+      feature: t('ZAi Marketing Kit (29 CLI + 48 Dual MCP) & Director Mode', 'ZAi Marketing Kit (29 CLI + 48 Dual MCP) & Director Mode'),
       starter: t('Không', 'No'),
       growth: t('Không', 'No'),
       enterprise: t('Không', 'No'),
-      master: t('28 CLI + 33 MCP · Director Mode · Exit-7', '28 CLI + 33 MCP · Director Mode · Exit-7'),
+      master: t('29 CLI + 48 Dual MCP · ZAI_MCP_KEY · Exit-7', '29 CLI + 48 Dual MCP · ZAI_MCP_KEY · Exit-7'),
     },
     {
       feature: t('Trạm SQLite WAL 127.0.0.1:4310 & White-Label BYOS R2', '127.0.0.1:4310 SQLite WAL & Sovereign White-Label BYOS R2'),
@@ -326,7 +331,7 @@ function buildM08Faqs(locale: M08Locale, refundCopy: string): M08FaqItem[] {
       {
         question: 'Gói VIP MASTER (Bàn giao White-Label Trọn Đời) có thêm giá trị trạm vận hành nào?',
         answer:
-          'Gói VIP MASTER (Bàn giao White-Label Trọn Đời — hoàn tiền 100% trong 14 ngày qua Apache-2.0 BYOC + ZAi MCP Key, vận hành 1-Key $10 FAL_KEY BYOK & 0% phí trung gian) mở khóa toàn bộ ZAi Marketing Kit Harness (28 lệnh CLI + 33 công cụ Dual Local/Cloud MCP: 20 zai-local stdio + 13 Sophia /api/mcp), Claude Code Director Mode (authoredCreativeOverrides Grade-A 90+/100 ở $0 token LLM thêm, cổng duyệt Exit-7 & ${secret:NAME}), 24/7 zai sentinel SHA-256 chống lệch ToS & Binomial Lead-Shaving, trạm Local SQLite WAL 127.0.0.1:4310, Pure-Data Zero-COGS BYOS R2 và Sovereign White-Label.',
+          'Gói VIP MASTER (Bàn giao White-Label Trọn Đời — hoàn tiền 100% trong 14 ngày qua Apache-2.0 BYOC + ZAi MCP Key, vận hành 1-Key $10 FAL_KEY BYOK & 0% phí trung gian) mở khóa toàn bộ ZAi Marketing Kit Harness (29 lệnh CLI + 23 zai mkt & 48 công cụ Dual Local/Cloud MCP: 33 zai-local stdio [12-Core] + 15 Sophia /api/mcp, Black-Box ZAI_MCP_KEY qua RemoteZAiMcpAdapter 4500ms fallback), Claude Code Director Mode (authoredCreativeOverrides Grade-A 90+/100 ở $0 token LLM thêm, cổng duyệt Exit-7 & ${secret:NAME}), 24/7 zai sentinel SHA-256 chống lệch ToS & Binomial Lead-Shaving, Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA), SceneTakeLock BYOK Guard, trạm Local SQLite WAL 127.0.0.1:4310, Pure-Data Zero-COGS BYOS R2 và Sovereign White-Label.',
       },
       {
         question: 'Sophia hỗ trợ những cổng thanh toán và chính sách hoàn tiền nào?',
@@ -342,7 +347,7 @@ function buildM08Faqs(locale: M08Locale, refundCopy: string): M08FaqItem[] {
       {
         question: 'What full workstation stack is included in the VIP MASTER (Lifetime White-Label Handover) tier?',
         answer:
-          'VIP MASTER (One-Time Lifetime White-Label Handover — 14-day full refund via Apache-2.0 BYOC + ZAi MCP Key, paired with 1-Key $10 FAL_KEY BYOK & 0% intermediary fees) unlocks the complete ZAi Marketing Kit Harness (28 CLI Commands + 33 Dual Local/Cloud MCP Tools: 20 zai-local stdio + 13 Sophia /api/mcp), Claude Code Director Mode (authoredCreativeOverrides multi-turn Grade-A 90+/100 script & visual passthrough at $0 extra LLM token cost, Exit-7 human terminal approval gate & ${secret:NAME} vault-safe execution), 24/7 zai sentinel SHA-256 Terms-Drift & Binomial Lead-Shaving Guard, 127.0.0.1:4310 Local SQLite WAL Workstation, Pure-Data Zero-COGS BYOS R2, and Sovereign White-Label.',
+          'VIP MASTER (One-Time Lifetime White-Label Handover — 14-day full refund via Apache-2.0 BYOC + ZAi MCP Key, paired with 1-Key $10 FAL_KEY BYOK & 0% intermediary fees) unlocks the complete ZAi Marketing Kit Harness (29 CLI Commands + 23 zai mkt & 48 Dual Local/Cloud MCP Tools: 33 zai-local stdio [12-Core] + 15 Sophia /api/mcp, Black-Box ZAI_MCP_KEY via RemoteZAiMcpAdapter 4500ms fallback), Claude Code Director Mode (authoredCreativeOverrides multi-turn Grade-A 90+/100 script & visual passthrough at $0 extra LLM token cost, Exit-7 human terminal approval gate & ${secret:NAME} vault-safe execution), 24/7 zai sentinel SHA-256 Terms-Drift & Binomial Lead-Shaving Guard, Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA), SceneTakeLock BYOK Guard, 127.0.0.1:4310 Local SQLite WAL Workstation, Pure-Data Zero-COGS BYOS R2, and Sovereign White-Label.',
       },
       {
         question: 'Which payment methods and refund policy does Sophia support?',
@@ -352,26 +357,37 @@ function buildM08Faqs(locale: M08Locale, refundCopy: string): M08FaqItem[] {
   );
 }
 
-export function buildM08Content(locale: M08Locale, vnRailsEnabled = false): M08Content {
+export interface BuildM08Options {
+  noSaasMode?: boolean;
+}
+
+export function buildM08Content(
+  locale: M08Locale,
+  vnRailsEnabled = false,
+  options?: BuildM08Options,
+): M08Content {
   const t = (vi: string, en: string) => pickLocale(locale, vi, en);
   const pilotCopy = OPTION_A_PILOT_COPY[locale];
+  const noSaasMode = options?.noSaasMode ?? isNoSaasModeActive();
 
   return {
     locale,
     brandTitle: 'Sophia AI Factory',
     brandSubtitle: t('BYOK Tự chủ', 'Governed BYOK'),
     eyebrowPrimary: t('BẢNG GIÁ MINH BẠCH · VIP MASTER WHITE-LABEL', 'TRANSPARENT PRICING · VIP MASTER WHITE-LABEL'),
-    eyebrowSecondary: t('ZAI SAFETY SHIELD V3 (95.5%) · 28 CLI + 33 MCP', 'ZAI SAFETY SHIELD V3 (95.5%) · 28 CLI + 33 MCP'),
+    eyebrowSecondary: t('ZAI SAFETY SHIELD V3 (95.5%) · 29 CLI + 48 DUAL MCP', 'ZAI SAFETY SHIELD V3 (95.5%) · 29 CLI + 48 DUAL MCP'),
     heroTitleLead: t('Bảng Giá & ', 'Pricing & '),
     heroTitleAccent: t('Hạn Mức Vận Hành 1-Key BYOK', 'Governed 1-Key BYOK Capacity'),
     heroSubtitle: t(
-      '1 khóa $10 FAL_KEY ($0/tháng thuê bao AI, 0% phí trung gian) vận hành ZAi Safety Shield v3 (95.5% Direct-Brand Guard), Dual-Read GEO Hub (/review · /compare · /best · /deals — không cần Shopify), HyperFrames 60fps, 5-Gate Viral & VIP MASTER Bàn giao White-Label Trọn Đời (ZAi Marketing Kit 28 CLI + 33 MCP, Claude Code Director Mode & 24/7 zai sentinel) — thanh toán minh bạch qua Apache-2.0 BYOC + Turnkey SOPs & ZAi MCP Key.',
-      'One $10 FAL_KEY ($0/mo AI subscriptions, 0% intermediary fees) powers ZAi Safety Shield v3 (95.5% Direct-Brand Guard), Dual-Read GEO Hub (/review · /compare · /best · /deals — Zero Shopify), HyperFrames 60fps, 5-Gate Viral & VIP MASTER Lifetime White-Label Handover (ZAi Marketing Kit 28 CLI + 33 MCP, Claude Code Director Mode & 24/7 zai sentinel) — transparent billing via Apache-2.0 BYOC + Turnkey SOPs & ZAi MCP Key.',
+      '1 khóa $10 FAL_KEY ($0/tháng thuê bao AI, 0% phí trung gian) vận hành ZAi Safety Shield v3 (95.5% Direct-Brand Guard), Dual-Read GEO Hub (/review · /compare · /best · /deals — không cần Shopify), HyperFrames 60fps, Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA), 5-Gate Viral & VIP MASTER Bàn giao White-Label Trọn Đời (ZAi Marketing Kit 29 CLI + 48 Dual MCP, Black-Box ZAI_MCP_KEY, Claude Code Director Mode & 24/7 zai sentinel) — triển khai qua Apache-2.0 BYOC + Turnkey SOPs & ZAi MCP Key.',
+      'One $10 FAL_KEY ($0/mo AI subscriptions, 0% intermediary fees) powers ZAi Safety Shield v3 (95.5% Direct-Brand Guard), Dual-Read GEO Hub (/review · /compare · /best · /deals — Zero Shopify), HyperFrames 60fps, Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA), 5-Gate Viral & VIP MASTER Lifetime White-Label Handover (ZAi Marketing Kit 29 CLI + 48 Dual MCP, Black-Box ZAI_MCP_KEY, Claude Code Director Mode & 24/7 zai sentinel) — delivered via Apache-2.0 BYOC + Turnkey SOPs & ZAi MCP Key.',
     ),
     monthlyLabel: t('Theo tháng', 'Monthly'),
     yearlyLabel: t('Theo năm', 'Annual'),
     yearlySaveBadge: t('Tiết kiệm ~17%', 'Save ~17%'),
-    ctaPrimary: t('Bắt đầu với USDT', 'Start with USDT'),
+    ctaPrimary: noSaasMode
+      ? t('Tự Cài Apache-2.0 ($0)', 'Self-Host Apache-2.0 ($0)')
+      : t('Bắt đầu với USDT', 'Start with USDT'),
     ctaSecondary: t('Đăng nhập Studio', 'Studio Login'),
     studioLoginHref: '/login',
     navLinks: [
@@ -383,8 +399,8 @@ export function buildM08Content(locale: M08Locale, vnRailsEnabled = false): M08C
     ],
     pilotEyebrow: t('GÓI KHỞI ĐIỂM · BYOK', 'STARTER ACCESS · BYOK'),
     pilotTitle: t(
-      'Triển Khai Quy Trình Video AI Minh Bạch Với USDT',
-      'Launch Your AI Video Pipeline Transparently With USDT',
+      'Triển Khai Quy Trình Video AI Minh Bạch Với BYOC',
+      'Launch Your AI Video Pipeline Transparently With BYOC',
     ),
     pilotPriceDisplay: vnRailsEnabled ? `${formatOptionAPriceVnd(locale)} ($79)` : '$199 / mo',
     pilotScopeCopy: pilotCopy.scope,
@@ -399,7 +415,7 @@ export function buildM08Content(locale: M08Locale, vnRailsEnabled = false): M08C
     perMonthSuffix: t('/tháng', '/mo'),
     perYearSuffix: t('/năm', '/yr'),
     oneTimeSuffix: t('trọn đời', 'lifetime'),
-    tiers: buildM08Tiers(locale),
+    tiers: buildM08Tiers(locale, noSaasMode),
     paymentRailsHeading: t('Cổng Thanh Toán Chính Thức', 'Official Payment Rail'),
     paymentRailsBody: t(
       `Kích hoạt gói tự động qua IPN/Webhook tức thì bằng Apache-2.0 BYOC + Turnkey SOPs & ZAi MCP Key. ${NON_VN_USDT_JURISDICTION_NOTICE.vi}`,

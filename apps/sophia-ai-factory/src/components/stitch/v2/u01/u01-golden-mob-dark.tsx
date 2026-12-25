@@ -5,6 +5,7 @@ import { Link } from '@/navigation';
 import { RegisterSuccessView } from '@/components/stitch/screens/auth/register/register-success-view';
 import { EmailOtpPanel } from '@/components/stitch/screens/login/form/email-otp-panel';
 import type { U01GoldenViewProps } from './u01-contract';
+import { U01NoSaasNoticeCard } from './u01-no-saas-notice';
 
 interface U01MobDarkHeaderProps {
   content: U01GoldenViewProps['content'];
@@ -264,6 +265,8 @@ export function U01GoldenMobDark({
             <h1 className={`font-headline text-2xl font-bold text-on-surface mb-1 ${isVi ? 'leading-[1.4]' : ''}`}>{content.mobileWelcomeTitle}</h1>
             <p className="text-sm text-on-surface-variant">{content.mobileWelcomeSubtitle}</p>
           </div>
+
+          <U01NoSaasNoticeCard compact notice={content.noSaasNotice} />
 
           {auth.step === 'success' ? (
             <RegisterSuccessView redirectTo={redirectTo} />

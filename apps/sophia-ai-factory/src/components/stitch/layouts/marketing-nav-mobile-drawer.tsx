@@ -3,6 +3,7 @@
 import React from 'react';
 import { Link } from '@/navigation';
 import { Menu, X } from 'lucide-react';
+import { isNoSaasModeActive } from '@/seed/config/no-saas-mode';
 
 export interface MarketingNavLinkItem {
   href: string;
@@ -47,6 +48,7 @@ export interface MarketingNavMobileDrawerProps {
   navLinks: MarketingNavLinkItem[];
   loginLabel: string;
   getStartedLabel: string;
+  primaryCtaHref?: string;
   onClose: () => void;
 }
 
@@ -54,6 +56,7 @@ export function MarketingNavMobileDrawer({
   navLinks,
   loginLabel,
   getStartedLabel,
+  primaryCtaHref = isNoSaasModeActive() ? '/guide' : '/register',
   onClose,
 }: MarketingNavMobileDrawerProps) {
   return (
@@ -79,7 +82,7 @@ export function MarketingNavMobileDrawer({
           {loginLabel}
         </Link>
         <Link
-          href="/register"
+          href={primaryCtaHref}
           onClick={onClose}
           className="w-full text-center py-3 rounded-xl bg-primary text-primary-foreground text-sm font-bold shadow-sm"
         >

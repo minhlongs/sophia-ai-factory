@@ -46,29 +46,33 @@ const PLAYBOOK_STEPS: readonly PlaybookStep[] = [
   {
     id: 'step-1-setup',
     stepNumber: '01',
-    badgeVi: 'Cài Đặt 1 Phút · Local + Cloud MCP',
-    badgeEn: '1-Minute Setup · Dual Local + Cloud MCP',
-    titleVi: 'Bước 1: Cài ZAi CLI, Gắn Cầu Nối MCP Kép & Khóa Quyền ~/.zai/.env',
-    titleEn: 'Step 1: Link ZAi CLI, Attach Dual MCP Servers & Lock ~/.zai/.env',
+    badgeVi: 'Dual-Track Setup · OSS Apache-2.0 & Turnkey ZAi',
+    badgeEn: 'Dual-Track Setup · Apache-2.0 OSS & Turnkey ZAi',
+    titleVi: 'Bước 1: Cài Đặt 2 Lộ Trình (Track 1 OSS BYOC & Track 2 Turnkey Handover)',
+    titleEn: 'Step 1: Dual-Track Setup (Track 1 Apache-2.0 OSS BYOC & Track 2 Turnkey Handover)',
     summaryVi:
-      'Gắn đồng thời ZAi CLI cục bộ (stdio) và Sophia Cloud (/api/mcp HTTP) vào Claude Code để agent vừa quét deal trực tiếp trên máy bạn vừa đẩy lệnh vào Xưởng Video Flagship 2026.',
+      'Track 1 (Apache-2.0, $0): clone kho công khai sophia-ai-factory, nạp 1-Key $10 FAL_KEY (chạy độc lập 100% với BasicLocalStrategy) và gắn 15 tool Sophia Cloud /api/mcp — tùy chọn thêm ZAI_MCP_ENDPOINT + ZAI_MCP_KEY để kích hoạt RemoteZAiMcpAdapter (zai_compile_viral_pack HMAC-SHA256, tự động lùi về BasicLocalStrategy sau 4500ms). Track 2 (Turnkey Operator Handover): dùng nhị phân ~/.zai/bin/zai đã cấp sẵn để gắn 33 tool zai-local stdio (hỗ trợ 12-Core Profile) + 29 lệnh ZAi CLI.',
     summaryEn:
-      'Attach both local ZAi CLI (stdio) and Sophia Cloud (/api/mcp HTTP) to Claude Code so your agent scans direct-brand deals locally and dispatches directly into the Flagship 2026 Video Factory.',
-    commandLabelVi: 'Lệnh cài đặt 1 lần trên Terminal',
-    commandLabelEn: 'One-Time Terminal Setup Commands',
+      'Track 1 (Apache-2.0, $0): clone the public sophia-ai-factory repo, configure 1-Key $10 FAL_KEY (runs 100% standalone via BasicLocalStrategy), and attach the 15 Sophia Cloud /api/mcp tools — optionally set ZAI_MCP_ENDPOINT + ZAI_MCP_KEY in .env.local to enable RemoteZAiMcpAdapter (zai_compile_viral_pack HMAC-SHA256 with 4500ms graceful fallback to BasicLocalStrategy). Track 2 (Turnkey Operator Handover): use the provisioned ~/.zai/bin/zai binary to attach all 33 zai-local stdio MCP tools (12-Core profile supported) + 29 ZAi CLI commands.',
+    commandLabelVi: 'Lệnh cài đặt Dual-Track (Track 1 OSS & Track 2 Turnkey Workstation)',
+    commandLabelEn: 'Dual-Track Setup Commands (Track 1 OSS & Track 2 Turnkey Workstation)',
     commands: [
-      'cd apps/zen-affiliate-intelligence && npm link',
-      'mkdir -p ~/.zai && touch ~/.zai/.env && chmod 600 ~/.zai/.env',
+      '# Track 1 · Community Open-Source (Apache-2.0, $0 BYOC)',
+      'git clone https://github.com/minhlongs/sophia-ai-factory.git',
+      '# Set FAL_KEY (1-Key $10) + optional ZAI_MCP_ENDPOINT & ZAI_MCP_KEY in .env.local',
       `claude mcp add --transport http sophia-video-affiliate ${MCP_ENDPOINT_URL} --header "Authorization: Bearer YOUR_SOPHIA_API_KEY"`,
-      'claude mcp add --transport stdio zai-local -- node apps/zen-affiliate-intelligence/bin/zai.mjs mcp',
+      '',
+      '# Track 2 · Turnkey Operator Handover Workstation (~/.zai/bin/zai)',
+      'mkdir -p ~/.zai && touch ~/.zai/.env && chmod 600 ~/.zai/.env',
+      'ZAI_MCP_TOOLS_PROFILE=core claude mcp add --transport stdio zai-local -- ~/.zai/bin/zai mcp',
     ].join('\n'),
     checklistVi: [
-      'Gắn trọn bộ 20 tool MCP cục bộ (zai-local stdio, gồm zai_sovereign_lease_status, zai_seal_merkle_provenance, zai_compile_buyer_intent_geo, zai_sentinel_audit_safety & 4 tool ZAi Marketing Kit) + 13 tool Sophia Cloud (/api/mcp HTTP với Ed25519 Sovereign Lease & Threat/EPC Oracle) — tổng 33 tool MCP & 28 lệnh ZAi CLI cho Claude Code.',
-      'Chạy zai audit --json, zai guard doctor --json và zai sentinel sweep --json để kích hoạt ZAi Safety Shield v3 (trần bảo vệ 95.5%) và khóa quyền chmod 600 ~/.zai/.env.',
+      'Track 1 (OSS $0): Chạy độc lập với 1-Key $10 FAL_KEY + BasicLocalStrategy (storyboard 9:16 1-hook) + 15 tool Sophia /api/mcp HTTP; nâng cấp hộp đen từ xa tùy chọn qua ZAI_MCP_ENDPOINT + ZAI_MCP_KEY (RemoteZAiMcpAdapter, fallback 4500ms).',
+      'Track 2 (Turnkey Handover): 29 lệnh ZAi CLI (gồm zai atoz 3-Gate lock -> prepare -> execute & 23 lệnh zai mkt) + 33 tool zai-local stdio MCP (ZAI_MCP_TOOLS_PROFILE=core 12-Core cắt >= 55% byte ngữ cảnh tools/list) + 15 tool Sophia Cloud MCP = 48 Dual MCP Tools; chạy zai audit --json, zai guard doctor --json, zai sentinel sweep --json (Safety Shield v3 95.5%, chmod 600 ~/.zai/.env).',
     ],
     checklistEn: [
-      'Attaches all 20 local stdio MCP tools (zai-local, including zai_sovereign_lease_status, zai_seal_merkle_provenance, zai_compile_buyer_intent_geo, zai_sentinel_audit_safety & 4 ZAi Marketing Kit tools) + 13 Sophia Cloud /api/mcp HTTP tools (with Ed25519 Sovereign Lease & Threat/EPC Oracle) — 33 MCP tools & 28 ZAi CLI commands total in Claude Code.',
-      'Run zai audit --json, zai guard doctor --json, and zai sentinel sweep --json to activate ZAi Safety Shield v3 (95.5% protection ceiling) and enforce chmod 600 ~/.zai/.env.',
+      'Track 1 (OSS $0): Runs 100% standalone with 1-Key $10 FAL_KEY + BasicLocalStrategy (local 9:16 1-hook storyboard) + 15 Sophia /api/mcp HTTP tools; optional remote black-box upgrade via ZAI_MCP_ENDPOINT + ZAI_MCP_KEY (RemoteZAiMcpAdapter with 4500ms graceful fallback).',
+      'Track 2 (Turnkey Handover): 29 ZAi CLI commands (including zai atoz 3-Gate lock -> prepare -> execute & 23 zai mkt subcommands) + 33 zai-local stdio MCP tools (ZAI_MCP_TOOLS_PROFILE=core 12-Core profile trims tools/list context bytes by >= 55%) + 15 Sophia Cloud /api/mcp tools = 48 Dual Local/Cloud MCP Tools total; run zai audit --json, zai guard doctor --json, and zai sentinel sweep --json (Safety Shield v3 95.5%, chmod 600 ~/.zai/.env).',
     ],
   },
   {
@@ -117,44 +121,50 @@ const PLAYBOOK_STEPS: readonly PlaybookStep[] = [
     commandLabelVi: 'Lệnh CRM, 8-Agent Harness, NDJSON Orchestrate & Cổng Duyệt Exit-7',
     commandLabelEn: 'CRM, 8-Agent Harness, NDJSON Orchestrate & Exit-7 Approval Gate',
     commands: [
+      'zai atoz --target pictory --locale vi',
       'zai crm draft --deal pictory --locale vi',
       'zai agent run --adapter claude_cli --deal pictory',
       'zai orchestrate run --target pictory --json',
       'zai approve --deal pictory --note "MASTER verified direct-brand terms"',
     ].join('\n'),
     checklistVi: [
-      'Exit-7 terminal_human_only chặn AI agent tự duyệt (chỉ cho --dry-run); không có humanApprovalProof thì sophia_ingest_zai_handoff từ chối fail-closed.',
-      'Sao lưu nguyên tử SQLite với zai backups create (VACUUM INTO) và phục hồi 2 bước qua riskToken (zai recover --accept-risks).',
+      'zai atoz khóa hợp đồng đầu vào 3 cổng (lock -> prepare -> execute); Exit-7 terminal_human_only chặn AI agent tự duyệt (chỉ cho --dry-run) — không có humanApprovalProof thì sophia_ingest_zai_handoff từ chối fail-closed.',
+      'Gọi zai_compile_buyer_intent_geo & zai_sentinel_audit_safety qua zai-local MCP; sao lưu nguyên tử SQLite với zai backups create (VACUUM INTO) và phục hồi 2 bước qua riskToken (zai recover --accept-risks).',
     ],
     checklistEn: [
-      'Exit-7 terminal_human_only blocks AI agent self-approval (--dry-run allowed); without humanApprovalProof, sophia_ingest_zai_handoff fails closed.',
-      'Create atomic SQLite snapshots via zai backups create (VACUUM INTO) and run 2-step riskToken recovery (zai recover --accept-risks).',
+      'zai atoz locks the 3-Gate input contract (lock -> prepare -> execute); Exit-7 terminal_human_only blocks AI agent self-approval (--dry-run allowed) — without humanApprovalProof, sophia_ingest_zai_handoff fails closed.',
+      'Invoke zai_compile_buyer_intent_geo & zai_sentinel_audit_safety via zai-local MCP; create atomic SQLite snapshots via zai backups create (VACUUM INTO) and run 2-step riskToken recovery (zai recover --accept-risks).',
     ],
   },
   {
     id: 'step-4-handoff',
     stepNumber: '04',
-    badgeVi: '1 Dài 16:9 + 3 Ngắn 9:16 · HyperFrames 60fps',
-    badgeEn: '1-Long 16:9 + 3-Short 9:16 · HyperFrames 60fps',
-    titleVi: 'Bước 4: Bàn Giao 1-Click Sang Xưởng Video Flagship 2026',
-    titleEn: 'Step 4: 1-Click Handoff to Sophia Flagship 2026 Video Factory',
+    badgeVi: '1 Dài 16:9 + 3 Ngắn 9:16 · De-AI & Broadcast Master',
+    badgeEn: '1-Long 16:9 + 3-Short 9:16 · De-AI & Broadcast Master',
+    titleVi: 'Bước 4: Hậu Kỳ De-AI, Kiểm Định -14 LUFS & Bàn Giao 1-Click Sang Sophia',
+    titleEn: 'Step 4: De-AI Post, -14 LUFS Mastering & 1-Click Handoff to Sophia Factory',
     summaryVi:
-      'Đẩy gói zai.sophia_handoff.v1 từ ZAi CLI sang Sophia Cloud để gọi sophia_ingest_zai_handoff: tự động sinh phễu 1 Video Dài 16:9 (1920×1080) + 3 Video Ngắn 9:16 (1080×1920), khối B-Roll HyperFrames 60fps, lịch đăng giờ vàng 12 thị trường và trả về ngay bộ URL GEO Hub (/review, /compare, /best, /deals + /md) không cần Shopify.',
+      'Hoàn thiện video & GEO bằng bộ lệnh Turnkey (zai mkt reel-fx khử hơi thở + foley 48kHz + phụ đề an toàn khuôn mặt, zai mkt verify-delivery chuẩn -14 LUFS / -1.0 dBTP vùng an toàn 4 cạnh + bảng duyệt offline, zai mkt budget-calc ngân sách BYOK cent nguyên + SceneTakeLock retry chọn lọc, zai mkt yt-studio chấm hook điểm yếu nhất + đối chiếu vách giữ chân CSV + EDL 1-Long -> 3-5 Shorts, zai mkt geo-guard RFC 9309 + trích dẫn 40 từ + tường lửa skill), rồi đẩy gói zai.sophia_handoff.v1 sang sophia_ingest_zai_handoff.',
     summaryEn:
-      'Push your zai.sophia_handoff.v1 bundle from ZAi CLI into Sophia Cloud via sophia_ingest_zai_handoff: atomically generates 1 Long 16:9 (1920×1080) + 3 Short 9:16 (1080×1920) funnel specs, HyperFrames 60fps B-Roll motion blocks, a 12-market Buyer Prime-Time Schedule, and live Zero-Shopify Dual-Read GEO Hub URLs (/review, /compare, /best, /deals + /md).',
-    commandLabelVi: 'Lệnh đẩy gói Handoff sang Sophia Cloud',
-    commandLabelEn: 'Push Handoff Bundle to Sophia Cloud',
+      'Polish video & GEO with Turnkey post commands (zai mkt reel-fx De-AI breath trim + 48kHz foley + face-safe captions, zai mkt verify-delivery -14 LUFS / -1.0 dBTP 4-edge safe-zone master & offline review sheet, zai mkt budget-calc integer-cent BYOK budget & SceneTakeLock selective retry, zai mkt yt-studio weakest-link hook scorer + CSV retention-cliff correlator + 1-Long -> 3-5 Shorts EDL, zai mkt geo-guard RFC 9309 AI-crawler + 40-word citability & skill firewall), then push zai.sophia_handoff.v1 into sophia_ingest_zai_handoff.',
+    commandLabelVi: 'Lệnh hậu kỳ De-AI, kiểm định phát sóng & đẩy Handoff sang Sophia Cloud',
+    commandLabelEn: 'De-AI Post, Broadcast Verification & Push Handoff to Sophia Cloud',
     commands: [
+      'zai mkt budget-calc --deal pictory --json',
+      'zai mkt reel-fx --input ./draft.mp4 --de-ai-audio',
+      'zai mkt verify-delivery --input ./master.mp4 --lufs -14 --dbtp -1.0',
+      'zai mkt yt-studio --retention-csv ./retention.csv --edl-shorts',
+      'zai mkt geo-guard --target pictory --json',
       'zai handoff export --deal pictory --schema zai.sophia_handoff.v1',
       'zai handoff push-sophia --deal pictory --locale vi',
     ].join('\n'),
     checklistVi: [
-      'Trả về trọn gói 4 slot video (1 Long 16:9 + 3 Short 9:16) kèm sub_id theo dõi riêng từng slot và geoHubAssets (/review, /compare, /best, /deals).',
-      'Kèm khuyến nghị HyperFrames 60fps (Apache-2.0) và lịch giãn cách +0m / +32m / +64m.',
+      'Trả về trọn gói 4 slot video (1 Long 16:9 + 3 Short 9:16) kèm sub_id theo dõi riêng từng slot, HyperFrames 60fps và geoHubAssets (/review, /compare, /best, /deals).',
+      'Chuẩn phát sóng -14 LUFS / -1.0 dBTP, bảo vệ vùng an toàn 4 cạnh, cắt ngân sách BYOK chính xác từng cent qua SceneTakeLock và lịch giãn cách +0m / +32m / +64m.',
     ],
     checklistEn: [
-      'Returns all 4 funnel slots (1 Long 16:9 + 3 Short 9:16) with unique tracking sub_ids plus live geoHubAssets (/review, /compare, /best, /deals).',
-      'Includes Apache-2.0 HyperFrames 60fps motion presets and +0m / +32m / +64m staggered publish times.',
+      'Returns all 4 funnel slots (1 Long 16:9 + 3 Short 9:16) with unique tracking sub_ids, Apache-2.0 HyperFrames 60fps motion presets, and live geoHubAssets (/review, /compare, /best, /deals).',
+      'Enforces -14 LUFS / -1.0 dBTP broadcast loudness, 4-edge safe-zone framing, integer-cent SceneTakeLock selective retries, and +0m / +32m / +64m staggered publish times.',
     ],
   },
   {
@@ -221,8 +231,8 @@ export function GuideClaudeCodeZaiPlaybook({ locale }: GuideClaudeCodeZaiPlayboo
             <Workflow className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
               {isVi
-                ? 'Sổ Tay VIP MASTER · ZAi AgentKit Harness (28 CLI · 20 Local MCP + 13 Sophia Cloud MCP · Ed25519 Lease & Merkle Seal · Safety Shield v3 95.5%)'
-                : 'VIP MASTER Playbook · ZAi AgentKit Harness (28 CLI · 20 Local MCP + 13 Sophia Cloud MCP · Ed25519 Lease & Merkle Seal · Safety Shield v3 95.5%)'}
+                ? 'Sổ Tay Dual-Track · Apache-2.0 OSS & VIP MASTER ZAi Harness (29 CLI · 33 Local MCP [12-Core] + 15 Sophia Cloud MCP = 48 MCP · Safety Shield v3 95.5%)'
+                : 'Dual-Track Playbook · Apache-2.0 OSS & VIP MASTER ZAi Harness (29 CLI · 33 Local MCP [12-Core] + 15 Sophia Cloud MCP = 48 MCP · Safety Shield v3 95.5%)'}
             </span>
           </div>
           <h2
@@ -230,13 +240,13 @@ export function GuideClaudeCodeZaiPlaybook({ locale }: GuideClaudeCodeZaiPlayboo
             className="text-xl font-bold leading-relaxed text-foreground sm:text-2xl"
           >
             {isVi
-              ? 'Vận Hành Độc Lập 5 Bước: Từ ZAi CLI Cục Bộ Đến Xưởng Video Flagship 2026'
-              : '5-Step Independent Operator Playbook: Local ZAi CLI to Flagship 2026 Video Factory'}
+              ? 'Vận Hành Độc Lập 5 Bước: Track 1 OSS BYOC & Track 2 Turnkey ZAi Harness'
+              : '5-Step Independent Operator Playbook: Track 1 OSS BYOC & Track 2 Turnkey ZAi Harness'}
           </h2>
           <p className="text-sm leading-relaxed text-muted-foreground">
             {isVi
-              ? 'Quy trình tự chủ 100% dành cho gói MASTER: quét kèo SaaS Direct-Brand (0 sàn trung gian), ký duyệt thủ công, đẩy 1-click sang phễu 1 Dài 16:9 + 3 Ngắn 9:16 + HyperFrames 60fps và đối soát $ trực tiếp trên cổng hãng.'
-              : '100% self-serve MASTER workflow: scan Direct-Brand SaaS programs (0 intermediary marketplaces), issue human approval, push 1-click into the 1-Long 16:9 + 3-Short 9:16 + HyperFrames 60fps factory, and reconcile direct-brand USD on each vendor portal.'}
+              ? 'Bắt đầu miễn phí $0 với Track 1 Apache-2.0 (1-Key $10 FAL_KEY + BasicLocalStrategy + 15 tool Sophia /api/mcp + tùy chọn ZAI_MCP_KEY) hoặc nâng cấp Track 2 Turnkey Handover (29 CLI + 33 zai-local MCP [12-Core] = 48 Dual MCP, hậu kỳ De-AI -14 LUFS / -1.0 dBTP, GEO Guard & đối soát $ trực tiếp 0% phí trung gian).'
+              : 'Start at $0 on Track 1 Apache-2.0 (1-Key $10 FAL_KEY + BasicLocalStrategy + 15 Sophia /api/mcp HTTP tools + optional ZAI_MCP_KEY) or operate Track 2 Turnkey Handover (29 CLI + 33 zai-local MCP [12-Core] = 48 Dual MCP, De-AI -14 LUFS / -1.0 dBTP mastering, GEO Guard, and 0%-fee direct-brand USD reconciliation).'}
           </p>
         </div>
 

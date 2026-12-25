@@ -4,6 +4,7 @@
 import React from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/navigation';
+import { isNoSaasModeActive } from '@/seed/config/no-saas-mode';
 import type { BillingPeriod, TierId, PricingTier } from './pricing-types';
 import {
   getCardClasses,
@@ -94,7 +95,15 @@ export function PricingCard({ tier, billing, selectedTier, onSelectTier, t }: Pr
       {/* CTA Button */}
       <div className="mt-auto">
         <Link
-          href={tier.id === 'master' ? '/contact' : '/register'}
+          href={
+            tier.id === 'master'
+              ? '/contact'
+              : isNoSaasModeActive()
+                ? tier.id === 'basic'
+                  ? '/guide'
+                  : '/contact?intent=turnkey-zai-key'
+                : '/register'
+          }
           className={ctaClasses}
         >
           {t(`plans.${tier.id}.cta`)}

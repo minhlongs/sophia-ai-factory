@@ -28,10 +28,15 @@ describe('GuideZaiMarketingKitPlaybook (ZAi Marketing Kit Control Plane x Sophia
 
       const headerText = container.textContent ?? '';
       expect(headerText).toContain('ZAi Marketing Kit Control Plane');
-      expect(headerText).toContain('Sophia /api/mcp 13-Tool Execution Engine');
+      expect(headerText).toContain('29 CLI');
+      expect(headerText).toContain('33 Local MCP [12-Core]');
+      expect(headerText).toContain('Sophia /api/mcp 15-Tool Execution Engine');
+      expect(headerText).toContain('48 Dual MCP');
       expect(headerText).toContain('Zero-Shopify Dual-Read GEO');
       expect(headerText).toContain('SHA-256 Claim Gate');
       expect(headerText).toContain('Exit-7 Human Approval');
+      expect(headerText).not.toContain('apps/zen-affiliate-intelligence');
+      expect(headerText).not.toContain('node bin/zai.mjs');
 
       // Direct-Brand Zero-Payout & Vault Guard
       expect(headerText).toContain('payoutHandledBySophia: false');
@@ -53,23 +58,25 @@ describe('GuideZaiMarketingKitPlaybook (ZAi Marketing Kit Control Plane x Sophia
       });
       expect(copyButton.className).toContain('min-h-[44px]');
 
-      // Outcome 1 active by default: research + competitor + zai_mkt_brand_battlecard
+      // Outcome 1 active by default: research + competitor + budget-calc + zai_mkt_brand_battlecard
       expect(screen.getByTestId('outcome-panel-outcome-1-research')).toBeTruthy();
-      expect(container.textContent).toContain('node bin/zai.mjs mkt research');
-      expect(container.textContent).toContain('node bin/zai.mjs mkt competitor');
+      expect(container.textContent).toContain('zai mkt research');
+      expect(container.textContent).toContain('zai mkt competitor');
+      expect(container.textContent).toContain('zai mkt budget-calc');
       expect(container.textContent).toContain('zai_mkt_brand_battlecard');
 
       // Outcome 2: brand + copy 25-point CRO
       fireEvent.click(screen.getByTestId('outcome-tab-outcome-2-copy'));
       expect(screen.getByTestId('outcome-panel-outcome-2-copy')).toBeTruthy();
-      expect(container.textContent).toContain('node bin/zai.mjs mkt brand');
-      expect(container.textContent).toContain('node bin/zai.mjs mkt copy');
+      expect(container.textContent).toContain('zai mkt brand');
+      expect(container.textContent).toContain('zai mkt copy');
       expect(container.textContent).toContain('zai_mkt_copy_cro');
 
-      // Outcome 3: pSEO / Dual-Read GEO + sophia_compile_geo_seo_pack
+      // Outcome 3: pSEO / Dual-Read GEO + geo-guard + sophia_compile_geo_seo_pack
       fireEvent.click(screen.getByTestId('outcome-tab-outcome-3-seo'));
       expect(screen.getByTestId('outcome-panel-outcome-3-seo')).toBeTruthy();
-      expect(container.textContent).toContain('node bin/zai.mjs mkt seo');
+      expect(container.textContent).toContain('zai mkt seo');
+      expect(container.textContent).toContain('zai mkt geo-guard');
       expect(container.textContent).toContain('sophia_compile_geo_seo_pack');
       expect(container.textContent).toContain('/review');
       expect(container.textContent).toContain('/compare');
@@ -77,26 +84,30 @@ describe('GuideZaiMarketingKitPlaybook (ZAi Marketing Kit Control Plane x Sophia
       expect(container.textContent).toContain('/deals');
       expect(container.textContent).toContain('/md');
 
-      // Outcome 4: 3-Hook A/B UCB1
+      // Outcome 4: 3-Hook A/B UCB1 + reel-fx + verify-delivery
       fireEvent.click(screen.getByTestId('outcome-tab-outcome-4-abtest'));
       expect(screen.getByTestId('outcome-panel-outcome-4-abtest')).toBeTruthy();
-      expect(container.textContent).toContain('node bin/zai.mjs mkt ab-test');
+      expect(container.textContent).toContain('zai mkt ab-test');
+      expect(container.textContent).toContain('zai mkt reel-fx');
+      expect(container.textContent).toContain('zai mkt verify-delivery');
       expect(container.textContent).toContain('zai_mkt_plan_campaign_ab');
 
-      // Outcome 5: Campaign create -> Exit-7 approve -> push-sophia + sophia_execute_marketing_campaign
+      // Outcome 5: zai atoz -> Campaign create -> Exit-7 approve -> push-sophia + sophia_execute_marketing_campaign
       fireEvent.click(screen.getByTestId('outcome-tab-outcome-5-campaign'));
       expect(screen.getByTestId('outcome-panel-outcome-5-campaign')).toBeTruthy();
-      expect(container.textContent).toContain('node bin/zai.mjs mkt campaign create');
-      expect(container.textContent).toContain('node bin/zai.mjs approve --type campaign');
-      expect(container.textContent).toContain('node bin/zai.mjs mkt push-sophia');
+      expect(container.textContent).toContain('zai atoz');
+      expect(container.textContent).toContain('zai mkt campaign create');
+      expect(container.textContent).toContain('zai approve --type campaign');
+      expect(container.textContent).toContain('zai mkt push-sophia');
       expect(container.textContent).toContain('${secret:SOPHIA_RAAS_API_KEY}');
       expect(container.textContent).toContain('sophia_execute_marketing_campaign');
       expect(container.textContent).toContain('HyperFrames 60fps');
 
-      // Outcome 6: Telemetry pull + 5-layer funnel debug
+      // Outcome 6: Telemetry pull + yt-studio + 5-layer funnel debug
       fireEvent.click(screen.getByTestId('outcome-tab-outcome-6-analytics'));
       expect(screen.getByTestId('outcome-panel-outcome-6-analytics')).toBeTruthy();
-      expect(container.textContent).toContain('node bin/zai.mjs mkt analytics');
+      expect(container.textContent).toContain('zai mkt analytics');
+      expect(container.textContent).toContain('zai mkt yt-studio');
       expect(container.textContent).toContain('sophia_pull_marketing_telemetry');
       expect(container.textContent).toContain('zai_mkt_analyze_telemetry');
     },
@@ -114,7 +125,7 @@ describe('GuideZaiMarketingKitPlaybook (ZAi Marketing Kit Control Plane x Sophia
     });
 
     expect(writeTextMock).toHaveBeenCalledWith(
-      expect.stringContaining("node bin/zai.mjs mkt push-sophia --campaign <campaign_id> --api-key '${secret:SOPHIA_RAAS_API_KEY}'"),
+      expect.stringContaining("zai mkt push-sophia --campaign <campaign_id> --api-key '${secret:SOPHIA_RAAS_API_KEY}'"),
     );
     expect(screen.getByText('Commands Copied')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toContain('Commands copied to clipboard');

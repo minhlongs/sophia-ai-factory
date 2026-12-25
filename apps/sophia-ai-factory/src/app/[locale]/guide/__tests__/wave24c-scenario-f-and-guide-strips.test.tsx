@@ -76,12 +76,16 @@ describe('Wave-24C Guide Strips & Scenario F (Claude Code Director x ZAi Marketi
       expect(screen.getByTestId('guide-zai-radar-strip')).toBeDefined();
       expect(text).toContain('ZAi Safety Shield v3 (95.5%)');
       expect(text).toContain('ZAi Marketing Kit Harness');
-      expect(text).toContain('27');
       expect(text).toContain('29');
+      expect(text).toContain('48');
+      expect(text).toContain('33');
+      expect(text).toContain('15');
+      expect(text).toContain('12-Core');
       expect(text).toContain('MCP');
       expect(text).toContain('authoredCreativeOverrides');
       expect(text).toContain('Exit-7');
       expect(text).toContain('127.0.0.1:4310');
+      expect(text).not.toContain('apps/zen-affiliate-intelligence');
       for (const banned of BANNED_TOKENS) {
         expect(text).not.toContain(banned);
       }

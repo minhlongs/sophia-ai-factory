@@ -1,4 +1,5 @@
 import { U01ScreenSwitch } from '@/components/stitch/v2/u01/u01-screen-switch';
+import { isNoSaasModeActive } from '@/seed/config/no-saas-mode';
 import { UNIFIED_TIERS } from '@/seed/config/tiers';
 import { isPilotInviteOnlyEnabled } from '@/seed/pilot/pilot-access-policy';
 import { isCloudflareEmailConfigured } from '@/seed/email/cloudflare-email-client';
@@ -18,14 +19,19 @@ export default async function LocaleRegisterRoute({ params, searchParams }: Regi
   const locale = resolvedParams.locale === 'en' ? 'en' : 'vi';
   const resolved = searchParams ? await searchParams : {};
   const isPilot = isPilotInviteOnlyEnabled();
+  const noSaasMode = isNoSaasModeActive();
   const rawTier = Array.isArray(resolved.tier) ? resolved.tier[0] : resolved.tier;
   const normalizedTier = typeof rawTier === 'string' ? rawTier.toUpperCase() : undefined;
   const tierRedirect =
     normalizedTier && normalizedTier in UNIFIED_TIERS
-      ? `/${locale}/checkout?tier=${normalizedTier}`
+      ? noSaasMode
+        ? '/guide'
+        : `/${locale}/checkout?tier=${normalizedTier}`
       : undefined;
   const redirectTo =
-    resolveSafeCallbackParam(resolved) ?? tierRedirect ?? (isPilot ? '/dashboard/first-value' : undefined);
+    resolveSafeCallbackParam(resolved) ??
+    tierRedirect ??
+    (noSaasMode ? '/guide' : isPilot ? '/dashboard/first-value' : undefined);
   const refCode = resolveRefParam(resolved);
   const emailOtpEnabled = !isPilot || (await isCloudflareEmailConfigured());
 
@@ -34,6 +40,7 @@ export default async function LocaleRegisterRoute({ params, searchParams }: Regi
       redirectTo={redirectTo}
       emailOtpEnabled={emailOtpEnabled}
       refCode={refCode}
+      noSaasMode={noSaasMode}
     />
   );
 }

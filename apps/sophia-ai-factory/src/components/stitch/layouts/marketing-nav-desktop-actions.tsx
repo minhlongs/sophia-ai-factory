@@ -3,11 +3,13 @@
 import React from 'react';
 import { Link } from '@/navigation';
 import { Globe, ArrowRight } from 'lucide-react';
+import { isNoSaasModeActive } from '@/seed/config/no-saas-mode';
 
 export interface MarketingNavDesktopActionsProps {
   locale: string;
   loginLabel: string;
   getStartedLabel: string;
+  primaryCtaHref?: string;
   onSwitchLocale: () => void;
 }
 
@@ -15,6 +17,7 @@ export function MarketingNavDesktopActions({
   locale,
   loginLabel,
   getStartedLabel,
+  primaryCtaHref = isNoSaasModeActive() ? '/guide' : '/register',
   onSwitchLocale,
 }: MarketingNavDesktopActionsProps) {
   return (
@@ -37,7 +40,7 @@ export function MarketingNavDesktopActions({
       </Link>
 
       <Link
-        href="/register"
+        href={primaryCtaHref}
         className="group inline-flex items-center gap-2 text-sm font-bold text-primary-foreground dark:text-white px-5 py-2.5 rounded-xl bg-primary dark:bg-primary-600 hover:bg-primary/90 border border-primary/25 shadow-sm transition-all active:scale-[0.98]"
       >
         <span>{getStartedLabel}</span>

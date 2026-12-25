@@ -1,6 +1,7 @@
 import type { Dispatch, FormEvent, SetStateAction } from 'react';
 import type { RegisterFormState, RegisterStep } from '@/components/stitch/screens/auth/register/types';
 import { resolveRedirectTarget } from '@/components/stitch/screens/login/form/use-auth-2027-state';
+import { isNoSaasModeActive } from '@/seed/config/no-saas-mode';
 
 export type U01Locale = 'vi' | 'en';
 
@@ -8,6 +9,13 @@ export interface U01NavLink {
   id: string;
   label: string;
   href: string;
+}
+
+export interface U01NoSaasNotice {
+  badge: string;
+  title: string;
+  description: string;
+  quickLinks: readonly U01NavLink[];
 }
 
 export interface U01Content {
@@ -56,6 +64,7 @@ export interface U01Content {
   footerCopyright: string;
   footerLinks: U01NavLink[];
   themeToggleLabel: string;
+  noSaasNotice?: U01NoSaasNotice;
 }
 
 export interface U01AuthState {
@@ -89,6 +98,7 @@ export function buildU01Content(
   locale: U01Locale,
   redirectTo?: string,
   refCode?: string,
+  noSaasMode: boolean = isNoSaasModeActive(),
 ): U01Content {
   const signInParams = new URLSearchParams();
   if (redirectTo) {
@@ -99,6 +109,32 @@ export function buildU01Content(
   }
   const signInQs = signInParams.toString();
   const signInHref = signInQs ? `/login?${signInQs}` : '/login';
+
+  const noSaasNotice: U01NoSaasNotice | undefined = noSaasMode
+    ? locale === 'vi'
+      ? {
+          badge: 'NO-SAAS · SOVEREIGN BYOC (APACHE-2.0)',
+          title: 'Chế độ Tự chủ BYOC đang bật — không cần đăng ký SaaS công khai',
+          description:
+            'Tự triển khai Sophia AI Factory (Apache-2.0) trong 5 phút với 1-Key $10 FAL_KEY, đăng nhập nếu bạn đã có tài khoản vận hành, hoặc yêu cầu bàn giao Turnkey + ZAi MCP Key.',
+          quickLinks: [
+            { id: 'byoc-guide', label: 'Cài Apache-2.0 (5 phút)', href: '/guide' },
+            { id: 'operator-login', label: 'Đăng nhập Vận hành', href: signInHref },
+            { id: 'turnkey-handover', label: 'Bàn giao Turnkey', href: '/contact?intent=turnkey-zai-key' },
+          ],
+        }
+      : {
+          badge: 'NO-SAAS · SOVEREIGN BYOC (APACHE-2.0)',
+          title: 'Sovereign BYOC Mode Active — Open Public SaaS Signup Is Closed',
+          description:
+            'Self-host Sophia AI Factory (Apache-2.0) in 5 minutes with a 1-Key $10 FAL_KEY, sign in as an existing operator, or request Turnkey Handover + ZAi MCP Key.',
+          quickLinks: [
+            { id: 'byoc-guide', label: '5-Min Apache-2.0 Setup', href: '/guide' },
+            { id: 'operator-login', label: 'Operator Sign-In', href: signInHref },
+            { id: 'turnkey-handover', label: 'Turnkey Handover', href: '/contact?intent=turnkey-zai-key' },
+          ],
+        }
+    : undefined;
 
   if (locale === 'vi') {
     return {
@@ -117,7 +153,7 @@ export function buildU01Content(
       badgeLabel: 'Két khóa BYOK AES-256-GCM',
       heroTitle: 'Khởi tạo Xưởng Video AI tự chủ của riêng bạn.',
       heroSubtitle:
-        'Đăng ký tài khoản để thiết lập khóa API của riêng bạn (OpenRouter, ElevenLabs, D-ID) và vận hành dây chuyền video AI tự động.',
+        'Thiết lập khóa API tự chủ của riêng bạn (1-Key $10 FAL_KEY, HeyGen, ElevenLabs, OpenRouter) và vận hành dây chuyền video AI tự động.',
       vaultTitle: 'Két bảo mật BYOK',
       vaultSubtitle: 'Mã hóa đầu cuối trên hạ tầng Cloudflare Edge',
       vaultTag: 'BYOK',
@@ -157,6 +193,7 @@ export function buildU01Content(
         { id: 'guide', label: 'Hướng dẫn', href: '/guide' },
       ],
       themeToggleLabel: 'Đổi giao diện Sáng/Tối',
+      noSaasNotice,
     };
   }
 
@@ -176,7 +213,7 @@ export function buildU01Content(
     badgeLabel: 'AES-256-GCM BYOK Vault Ready',
     heroTitle: 'Initialize Your Sovereign AI Video Studio.',
     heroSubtitle:
-      'Create your account to configure Bring-Your-Own-Key credentials (OpenRouter, ElevenLabs, D-ID) and run automated video workflows.',
+      'Configure Bring-Your-Own-Key credentials (1-Key $10 FAL_KEY, HeyGen, ElevenLabs, OpenRouter) and run automated video workflows.',
     vaultTitle: 'BYOK Cryptographic Vault',
     vaultSubtitle: 'Encrypted storage on Cloudflare Edge infrastructure',
     vaultTag: 'BYOK',
@@ -216,5 +253,6 @@ export function buildU01Content(
       { id: 'guide', label: 'Guide', href: '/guide' },
     ],
     themeToggleLabel: 'Toggle light/dark theme',
+    noSaasNotice,
   };
 }

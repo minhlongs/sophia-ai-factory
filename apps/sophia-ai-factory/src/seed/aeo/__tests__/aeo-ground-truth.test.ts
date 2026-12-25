@@ -1,4 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+
+vi.mock('next-intl/middleware', () => ({
+  default: () => () => new Response(null, { status: 200 }),
+}));
 import { NextRequest } from 'next/server';
 import { TIER_CONFIGS } from '@/seed/config/tiers/tier-configs';
 import { UNIFIED_TIERS } from '@/seed/config/tiers/unified-limits';
@@ -91,19 +95,18 @@ describe('AEO/GEO Single Source of Ground Truth & Dual-Read Engine', () => {
     expect(mcpPost?.description).toContain('MCP 2025-03-26');
     expect(mcpPost?.description).toContain('15');
 
+    const descWordCount = manifest.description.trim().split(/\s+/).length;
+    expect(descWordCount).toBeGreaterThanOrEqual(28);
+    expect(descWordCount).toBeLessThanOrEqual(44);
     for (const token of [
-      'ZAi Safety Shield v3',
-      '95.5%',
-      '2-hop www->app',
-      'Safari ITP 7-day cap',
-      'zai sentinel',
-      'ZAi Marketing Kit Harness',
-      '28 CLI commands + 38 Dual Local/Cloud MCP tools',
-      'authoredCreativeOverrides',
-      'Exit-7',
-      'HyperFrames 60fps (Apache-2.0)',
-      'Programmatic Dual-Read GEO Hub',
-      '/api/mcp',
+      'Apache-2.0 BYOC',
+      '1-Key $10 FAL_KEY',
+      'HyperFrames 60fps',
+      'Dual-Read GEO Hub',
+      '15 /api/mcp',
+      '29 CLI commands',
+      '48 Dual MCP tools',
+      '95.5% Safety Shield v3',
     ]) {
       expect(manifest.description).toContain(token);
     }
@@ -112,31 +115,19 @@ describe('AEO/GEO Single Source of Ground Truth & Dual-Read Engine', () => {
   it('builds bilingual core and niche payloads reflecting all platform subsystems and serializes to YAML Markdown', () => {
     const pricingVi = buildCorePagePayload('pricing', 'vi');
     expect(pricingVi.lastVerifiedIso).toBe('2026-12-23');
-    for (const token of [
-      '5400K', 'Veo 3.1', 'Microlink', 'WebCodecs', 'Zen Affiliate Intelligence (ZAi)',
-      'Split-Screen 60/40', 'Hysteresis 8%', '3-in-1', '/api/track/[id]', 'post_info.is_aigc: true',
-      'ZAi Safety Shield v3', '95.5%', 'zai sentinel', 'HyperFrames 60fps',
-      'ZAi Marketing Kit', 'authoredCreativeOverrides', '/api/mcp',
-      '/[locale]/review/[slug]', '/compare/[slug]', '/best/[category]', '/deals/[niche]',
-    ]) {
+    const viWordCount = pricingVi.answerFirstSummary.trim().split(/\s+/).length;
+    expect(viWordCount).toBeGreaterThanOrEqual(28);
+    expect(viWordCount).toBeLessThanOrEqual(44);
+    for (const token of ['Apache-2.0 BYOC', '1-Key $10 FAL_KEY', '4-Tab /video-studio', '15 công cụ /api/mcp', '29 CLI', '48 Dual MCP']) {
       expect(pricingVi.answerFirstSummary).toContain(token);
     }
 
     const guideEn = buildCorePagePayload('guide', 'en');
     expect(guideEn.lastVerifiedIso).toBe('2026-12-23');
-    for (const token of [
-      'De-AI Commercial KOL Video Factory v2.0',
-      '$0.00 Flow GPU Probe -> ~$0.28 4-Beat -> ~$0.65 Motion Pro',
-      'V_BE', '6 Direct-Brand SaaS Infrastructures', '4-Tab Unified /[locale]/video-studio',
-      '12 Global Native Video Buyer Languages', GLOBAL_VIDEO_LOCALES.join(', '),
-      '1.65x Live Demo', '1.85x Spring Zoom', '5 Top-10 Global Conversion Archetypes',
-      '-38% to -55%', 'Optional HeyGen Quick Studio', '<4KB Edge Coupon-Lock Micro-Bridge',
-      '>= 30 clicks / 0 sales', '5-Gate Multi-Platform Viral Distribution Engine',
-      'containsSyntheticMedia: true', 'share_to_feed: true', '+32m/+64m', '127.0.0.1:4310',
-      'ZAi Safety Shield v3', '95.5%', 'zai sentinel', 'HyperFrames 60fps',
-      'ZAi Marketing Kit', 'authoredCreativeOverrides', '/api/mcp',
-      '/[locale]/review/[slug]', '/compare/[slug]', '/best/[category]', '/deals/[niche]',
-    ]) {
+    const enWordCount = guideEn.answerFirstSummary.trim().split(/\s+/).length;
+    expect(enWordCount).toBeGreaterThanOrEqual(28);
+    expect(enWordCount).toBeLessThanOrEqual(44);
+    for (const token of ['Apache-2.0 BYOC', '1-Key $10 FAL_KEY', '4-Tab /video-studio', 'HyperFrames 60fps', '15 /api/mcp', '29 CLI', '48 Dual MCP tools']) {
       expect(guideEn.answerFirstSummary).toContain(token);
     }
     expect((guideEn.howToSteps ?? []).map((s) => s.text).join(' ')).toContain('/video-studio');
@@ -153,7 +144,7 @@ describe('AEO/GEO Single Source of Ground Truth & Dual-Read Engine', () => {
     expect(md).toContain('Answer-First Summary');
     for (const token of [
       '95.5%', '2-hop www->app', 'Safari ITP', 'zai sentinel',
-      'HyperFrames 60fps', 'ZAi Marketing Kit', 'authoredCreativeOverrides', 'Exit-7', '/api/mcp',
+      'HyperFrames 60fps', '29 CLI', '48 Dual MCP', 'authoredCreativeOverrides', 'Exit-7', '/api/mcp',
     ]) {
       expect(md).toContain(token);
       expect(mdEn).toContain(token);

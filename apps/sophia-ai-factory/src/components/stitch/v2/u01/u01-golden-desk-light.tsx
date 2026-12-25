@@ -5,6 +5,7 @@ import { Link } from '@/navigation';
 import { RegisterSuccessView } from '@/components/stitch/screens/auth/register/register-success-view';
 import { EmailOtpPanel } from '@/components/stitch/screens/login/form/email-otp-panel';
 import type { U01GoldenViewProps } from './u01-contract';
+import { U01NoSaasNoticeCard } from './u01-no-saas-notice';
 
 interface U01DeskLightHeaderProps {
   content: U01GoldenViewProps['content'];
@@ -326,6 +327,8 @@ export function U01GoldenDeskLight({
                 </div>
               </div>
             </div>
+
+            <U01NoSaasNoticeCard notice={content.noSaasNotice} />
           </div>
 
           <div className="lg:col-span-6 flex justify-center">

@@ -2,18 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { buildM01Content } from '../m01/m01-contract';
 import { buildM02Content } from '../m02/m02-contract';
 import { buildM08Content } from '../m08/m08-contract';
+import { buildU01Content } from '../u01/u01-contract';
 import { generateMetadata as generateFeaturesMetadata } from '@/app/[locale]/features/page';
 import { generateMetadata as generatePricingMetadata } from '@/app/[locale]/pricing/page';
 
 const BANNED_CLAIMS_AND_RAILS_REGEX =
   /\bPayOS\b|VietQR|NAPAS|pilot_14d|\bPolar\b|PayPal|SOC 2|SG-01-VPC|\$0\.042|\bD-ID\b/i;
 
-const STALE_ZAI_V2_REGEX = /ZAi (?:Deal )?Radar v2|ZAi v2|ZAI_RADAR_V2|ZAI V2/i;
-const CLI_28_REGEX = /28 (?:lệnh )?CLI/i;
-const MCP_33_REGEX = /33 (?:công cụ )?(?:Dual Local\/Cloud |dual )?MCP|28 CLI \+ 33 MCP/i;
+const FORBIDDEN_VAULT_TOKENS_REGEX =
+  /apps\/zen-affiliate-intelligence|zai-harness-vault|zai-edge-worker|LICENSE-COMMERCIAL\.md|agencyos-openclaw\.workers\.dev/i;
 
-describe('Wave-24A marketing contracts sync (M01 / M02 / M08 & SEO metadata)', () => {
-  it('upgrades M01 (vi & en) to ZAi Safety Shield v3 (95.5%), Dual-Read GEO Hub, HyperFrames & preserves 4-Light / 5-Dark topology', () => {
+const STALE_ZAI_V2_REGEX = /ZAi (?:Deal )?Radar v2|ZAi v2|ZAI_RADAR_V2|ZAI V2/i;
+const STALE_CLI_MCP_REGEX =
+  /28 (?:lệnh )?CLI|27 CLI|29 MCP|20 zai-local|13 Sophia \/api\/mcp|13 \/api\/mcp/i;
+const CLI_29_REGEX = /29 (?:lệnh |Lệnh )?CLI/i;
+const MCP_48_REGEX = /48 (?:công cụ )?(?:Dual Local\/Cloud |Dual )?MCP|29 CLI \+ 48 Dual MCP/i;
+
+describe('Wave-24A / Wave-38B marketing contracts sync (M01 / M02 / M08 / U01 & SEO metadata)', () => {
+  it('upgrades M01 (vi & en) to 29 CLI + 48 Dual MCP, Wave 28-37 outcomes & preserves 4-Light / 5-Dark topology', () => {
     for (const locale of ['vi', 'en'] as const) {
       const content = buildM01Content(locale, false);
       const serialized = JSON.stringify(content);
@@ -38,7 +44,7 @@ describe('Wave-24A marketing contracts sync (M01 / M02 / M08 & SEO metadata)', (
       expect(serialized).toContain('ITP');
       expect(serialized).toContain('zai sentinel');
 
-      // Dual-Read GEO Hub + HyperFrames + Clipper + 5-Gate + MASTER Kit
+      // Dual-Read GEO Hub + HyperFrames + Clipper + 5-Gate + MASTER Kit (29 CLI + 48 Dual MCP)
       expect(serialized).toContain('Dual-Read GEO Hub');
       expect(serialized).toContain('/review');
       expect(serialized).toContain('/compare');
@@ -50,13 +56,25 @@ describe('Wave-24A marketing contracts sync (M01 / M02 / M08 & SEO metadata)', (
       expect(serialized).toContain('16:9');
       expect(serialized).toContain('5-Gate');
       expect(serialized).toContain('ZAi Marketing Kit');
-      expect(serialized).toMatch(CLI_28_REGEX);
-      expect(serialized).toMatch(MCP_33_REGEX);
+      expect(serialized).toMatch(CLI_29_REGEX);
+      expect(serialized).toMatch(MCP_48_REGEX);
+      expect(serialized).toContain('33 zai-local');
+      expect(serialized).toContain('15 Sophia /api/mcp');
+      expect(serialized).toContain('ZAI_MCP_KEY');
+      expect(serialized).toContain('RemoteZAiMcpAdapter');
+      expect(serialized).toContain('-14 LUFS');
+      expect(serialized).toContain('-1.0 dBTP');
+      expect(serialized).toContain('SceneTakeLock');
+      expect(serialized).toContain('48kHz');
+      expect(serialized).toContain('C2PA');
+      expect(serialized).toContain('1-Long -> 3-5 Shorts');
       expect(serialized).toContain('Apache-2.0 BYOC');
       expect(serialized).not.toContain('NOWPayments');
 
-      // Zero stale v2 or banned rails/claims
+      // Zero stale v2, stale counts, vault tokens, or banned rails/claims
       expect(serialized).not.toMatch(STALE_ZAI_V2_REGEX);
+      expect(serialized).not.toMatch(STALE_CLI_MCP_REGEX);
+      expect(serialized).not.toMatch(FORBIDDEN_VAULT_TOKENS_REGEX);
       expect(serialized).not.toMatch(BANNED_CLAIMS_AND_RAILS_REGEX);
 
       // Exercise vnRailsEnabled=true branch cleanly
@@ -66,7 +84,7 @@ describe('Wave-24A marketing contracts sync (M01 / M02 / M08 & SEO metadata)', (
     }
   });
 
-  it('upgrades M02 (vi & en) to ZAi Safety Shield v3 (95.5%), Dual-Read GEO Hub & HyperFrames with zero banned claims', () => {
+  it('upgrades M02 (vi & en) to 29 CLI + 48 Dual MCP & Wave 28-37 outcomes with zero banned claims', () => {
     for (const locale of ['vi', 'en'] as const) {
       const content = buildM02Content(locale);
       const serialized = JSON.stringify(content);
@@ -91,15 +109,22 @@ describe('Wave-24A marketing contracts sync (M01 / M02 / M08 & SEO metadata)', (
       expect(serialized).toContain('/deals');
       expect(serialized).toContain('HyperFrames 60fps');
       expect(serialized).toContain('ZAi Marketing Kit');
-      expect(serialized).toMatch(CLI_28_REGEX);
-      expect(serialized).toMatch(MCP_33_REGEX);
+      expect(serialized).toMatch(CLI_29_REGEX);
+      expect(serialized).toMatch(MCP_48_REGEX);
+      expect(serialized).toContain('33 zai-local');
+      expect(serialized).toContain('15 Sophia /api/mcp');
+      expect(serialized).toContain('ZAI_MCP_KEY');
+      expect(serialized).toContain('-14 LUFS');
+      expect(serialized).toContain('SceneTakeLock');
 
       expect(serialized).not.toMatch(STALE_ZAI_V2_REGEX);
+      expect(serialized).not.toMatch(STALE_CLI_MCP_REGEX);
+      expect(serialized).not.toMatch(FORBIDDEN_VAULT_TOKENS_REGEX);
       expect(serialized).not.toMatch(BANNED_CLAIMS_AND_RAILS_REGEX);
     }
   });
 
-  it('upgrades M08 (vi & en) with ZAi Safety Shield v3, Dual-Read GEO Hub & full VIP MASTER $4,999 workstation stack', () => {
+  it('upgrades M08 (vi & en) with 29 CLI + 48 Dual MCP, Wave 28-37 outcomes, and NO-SaaS zero-/checkout CTAs', () => {
     for (const locale of ['vi', 'en'] as const) {
       const content = buildM08Content(locale, false);
       const serialized = JSON.stringify(content);
@@ -108,6 +133,22 @@ describe('Wave-24A marketing contracts sync (M01 / M02 / M08 & SEO metadata)', (
       expect(content.paymentRails).toHaveLength(1);
       expect(content.paymentRails[0]?.name).toContain('Apache-2.0 BYOC');
       expect(content.paymentRails[0]?.name).not.toContain('NOWPayments');
+
+      // Default NO-SaaS mode: zero /checkout?tier=... dead-end traps
+      expect(serialized).not.toContain('/checkout?tier=');
+      const basicTier = content.tiers.find((tier) => tier.id === 'BASIC');
+      const premiumTier = content.tiers.find((tier) => tier.id === 'PREMIUM');
+      const enterpriseTier = content.tiers.find((tier) => tier.id === 'ENTERPRISE');
+      const masterTier = content.tiers.find((tier) => tier.id === 'MASTER');
+      expect(basicTier?.ctaHref).toBe('/guide');
+      expect(premiumTier?.ctaHref).toBe('/contact?intent=turnkey-zai-key');
+      expect(enterpriseTier?.ctaHref).toBe('/contact?intent=turnkey-zai-key');
+      expect(masterTier?.ctaHref).toBe('/contact?intent=turnkey-zai-key');
+
+      // Backward-compatible legacy SaaS checkout path when explicitly opted out of NO-SaaS
+      const legacySaas = buildM08Content(locale, false, { noSaasMode: false });
+      expect(legacySaas.tiers.find((tier) => tier.id === 'BASIC')?.ctaHref).toBe('/checkout?tier=BASIC');
+      expect(legacySaas.tiers.find((tier) => tier.id === 'MASTER')?.ctaHref).toBe('/checkout?tier=MASTER');
 
       // All tiers upgraded away from ZAi v2
       expect(serialized).toContain('ZAi Safety Shield v3');
@@ -122,7 +163,6 @@ describe('Wave-24A marketing contracts sync (M01 / M02 / M08 & SEO metadata)', (
       expect(serialized).toContain('5-Gate Viral');
 
       // VIP MASTER Lifetime White-Label deep workstation copy (numeric backend price preserved, hardcoded $4,999 copy removed)
-      const masterTier = content.tiers.find((tier) => tier.id === 'MASTER');
       expect(masterTier).toBeDefined();
       expect(masterTier?.monthlyPrice).toBe(4999);
       const masterSerialized = JSON.stringify(masterTier);
@@ -130,10 +170,12 @@ describe('Wave-24A marketing contracts sync (M01 / M02 / M08 & SEO metadata)', (
       expect(masterSerialized).toContain('VIP MASTER');
       expect(masterSerialized).toContain('White-Label');
       expect(masterSerialized).toContain('ZAi Marketing Kit Harness');
-      expect(masterSerialized).toMatch(CLI_28_REGEX);
-      expect(masterSerialized).toMatch(MCP_33_REGEX);
-      expect(masterSerialized).toContain('20 zai-local stdio');
-      expect(masterSerialized).toContain('13 Sophia /api/mcp');
+      expect(masterSerialized).toMatch(CLI_29_REGEX);
+      expect(masterSerialized).toMatch(MCP_48_REGEX);
+      expect(masterSerialized).toContain('33 zai-local stdio [12-Core]');
+      expect(masterSerialized).toContain('15 Sophia /api/mcp');
+      expect(masterSerialized).toContain('ZAI_MCP_KEY');
+      expect(masterSerialized).toContain('RemoteZAiMcpAdapter');
       expect(masterSerialized).toContain('Claude Code Director Mode');
       expect(masterSerialized).toContain('authoredCreativeOverrides');
       expect(masterSerialized).toContain('90+/100');
@@ -151,8 +193,10 @@ describe('Wave-24A marketing contracts sync (M01 / M02 / M08 & SEO metadata)', (
       expect(serialized).toContain('Apache-2.0 BYOC');
       expect(serialized).not.toContain('NOWPayments');
 
-      // Zero stale v2 or banned rails/claims
+      // Zero stale v2, stale counts, vault tokens, or banned rails/claims
       expect(serialized).not.toMatch(STALE_ZAI_V2_REGEX);
+      expect(serialized).not.toMatch(STALE_CLI_MCP_REGEX);
+      expect(serialized).not.toMatch(FORBIDDEN_VAULT_TOKENS_REGEX);
       expect(serialized).not.toMatch(BANNED_CLAIMS_AND_RAILS_REGEX);
 
       // Exercise vnRailsEnabled=true branch
@@ -161,7 +205,29 @@ describe('Wave-24A marketing contracts sync (M01 / M02 / M08 & SEO metadata)', (
     }
   });
 
-  it('upgrades /features and /pricing SEO metadata (vi & en) to ZAi Safety Shield v3 & VIP MASTER $4,999', async () => {
+  it('removes D-ID from U01 (vi & en) and surfaces NO-SaaS Sovereign BYOC quick-links by default', () => {
+    for (const locale of ['vi', 'en'] as const) {
+      const content = buildU01Content(locale);
+      const serialized = JSON.stringify(content);
+
+      expect(serialized).not.toMatch(/\bD-ID\b/i);
+      expect(content.heroSubtitle).toContain('1-Key $10 FAL_KEY');
+      expect(content.heroSubtitle).toContain('HeyGen');
+      expect(content.heroSubtitle).toContain('ElevenLabs');
+      expect(content.heroSubtitle).toContain('OpenRouter');
+      expect(content.noSaasNotice).toBeDefined();
+      expect(content.noSaasNotice?.quickLinks.map((l) => l.href)).toEqual([
+        '/guide',
+        '/login',
+        '/contact?intent=turnkey-zai-key',
+      ]);
+
+      const saasMode = buildU01Content(locale, '/dashboard', undefined, false);
+      expect(saasMode.noSaasNotice).toBeUndefined();
+    }
+  });
+
+  it('upgrades /features and /pricing SEO metadata (vi & en) to 29 CLI + 48 Dual MCP & Wave 28-37 outcomes', async () => {
     for (const locale of ['vi', 'en'] as const) {
       const featuresMeta = await generateFeaturesMetadata({
         params: Promise.resolve({ locale }),
@@ -171,7 +237,12 @@ describe('Wave-24A marketing contracts sync (M01 / M02 / M08 & SEO metadata)', (
       expect(featuresText).toContain('95.5%');
       expect(featuresText).toContain('Dual-Read GEO Hub');
       expect(featuresText).toContain('HyperFrames 60fps');
+      expect(featuresText).toContain('29 CLI + 48 Dual MCP');
+      expect(featuresText).toContain('-14 LUFS');
+      expect(featuresText).toContain('SceneTakeLock');
       expect(featuresText).not.toMatch(STALE_ZAI_V2_REGEX);
+      expect(featuresText).not.toMatch(STALE_CLI_MCP_REGEX);
+      expect(featuresText).not.toMatch(FORBIDDEN_VAULT_TOKENS_REGEX);
       expect(featuresText).not.toMatch(BANNED_CLAIMS_AND_RAILS_REGEX);
 
       const pricingMeta = await generatePricingMetadata({
@@ -182,10 +253,14 @@ describe('Wave-24A marketing contracts sync (M01 / M02 / M08 & SEO metadata)', (
       expect(pricingText).toContain('95.5%');
       expect(pricingText).toContain('VIP MASTER');
       expect(pricingText).not.toContain('$4,999');
-      expect(pricingText).toContain('27 CLI + 29 MCP');
+      expect(pricingText).toContain('29 CLI + 48 Dual MCP');
+      expect(pricingText).toContain('33 zai-local [12-Core]');
+      expect(pricingText).toContain('15 Sophia /api/mcp');
       expect(pricingText).toContain('Apache-2.0 BYOC');
       expect(pricingText).not.toContain('NOWPayments');
       expect(pricingText).not.toMatch(STALE_ZAI_V2_REGEX);
+      expect(pricingText).not.toMatch(STALE_CLI_MCP_REGEX);
+      expect(pricingText).not.toMatch(FORBIDDEN_VAULT_TOKENS_REGEX);
       expect(pricingText).not.toMatch(BANNED_CLAIMS_AND_RAILS_REGEX);
     }
   });

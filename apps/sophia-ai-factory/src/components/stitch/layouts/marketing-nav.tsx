@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { useRouter, usePathname, Link } from '@/navigation';
 import { Sparkles } from 'lucide-react';
+import { isNoSaasModeActive } from '@/seed/config/no-saas-mode';
 import { cn } from '@/seed/utils/cn';
 import {
   MarketingNavMobileTrigger,
@@ -29,15 +30,23 @@ export {
 
 export interface MarketingNavProps {
   className?: string;
+  noSaasMode?: boolean;
 }
 
-export function MarketingNav({ className }: MarketingNavProps) {
+export function MarketingNav({ className, noSaasMode = isNoSaasModeActive() }: MarketingNavProps) {
   const t = useTranslations('landing.nav');
   const tStitch = useTranslations('stitch.landing');
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const primaryCtaHref = noSaasMode ? '/guide' : '/register';
+  const primaryCtaLabel = noSaasMode
+    ? locale === 'en'
+      ? 'BYOC Quickstart'
+      : 'Khởi Chạy BYOC'
+    : tStitch('nav.getStarted');
 
   const switchLocale = () => {
     const nextLocale = locale === 'en' ? 'vi' : 'en';
@@ -97,7 +106,8 @@ export function MarketingNav({ className }: MarketingNavProps) {
         <MarketingNavDesktopActions
           locale={locale}
           loginLabel={t('login')}
-          getStartedLabel={tStitch('nav.getStarted')}
+          getStartedLabel={primaryCtaLabel}
+          primaryCtaHref={primaryCtaHref}
           onSwitchLocale={switchLocale}
         />
 
@@ -113,7 +123,8 @@ export function MarketingNav({ className }: MarketingNavProps) {
         <MarketingNavMobileDrawer
           navLinks={navLinks}
           loginLabel={t('login')}
-          getStartedLabel={tStitch('nav.getStarted')}
+          getStartedLabel={primaryCtaLabel}
+          primaryCtaHref={primaryCtaHref}
           onClose={() => setMobileMenuOpen(false)}
         />
       )}

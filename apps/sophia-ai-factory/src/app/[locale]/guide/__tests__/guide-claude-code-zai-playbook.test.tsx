@@ -28,11 +28,20 @@ describe('GuideClaudeCodeZaiPlaybook (VIP MASTER Claude Code x ZAi CLI Playbook)
       expect(screen.getByTestId('playbook-step-4-handoff')).toBeTruthy();
       expect(screen.getByTestId('playbook-step-5-reconcile')).toBeTruthy();
 
-      // Step 1: 1-Minute Setup
-      expect(text).toContain('npm link');
+      // Step 1: Dual-Track Setup (Track 1 Apache-2.0 OSS BYOC + Track 2 Turnkey Handover)
+      expect(text).not.toContain('apps/zen-affiliate-intelligence');
+      expect(text).not.toContain('cd apps/zen-affiliate-intelligence');
+      expect(text).toContain('git clone https://github.com/minhlongs/sophia-ai-factory.git');
+      expect(text).toContain('BasicLocalStrategy');
+      expect(text).toContain('FAL_KEY');
+      expect(text).toContain('ZAI_MCP_ENDPOINT');
+      expect(text).toContain('ZAI_MCP_KEY');
+      expect(text).toContain('RemoteZAiMcpAdapter');
+      expect(text).toContain('4500ms');
       expect(text).toContain('chmod 600 ~/.zai/.env');
       expect(text).toContain('claude mcp add --transport http sophia-video-affiliate');
-      expect(text).toContain('claude mcp add --transport stdio zai-local');
+      expect(text).toContain('ZAI_MCP_TOOLS_PROFILE=core claude mcp add --transport stdio zai-local -- ~/.zai/bin/zai mcp');
+      expect(text).toContain('12-Core');
 
       // Step 2: Direct-Brand Scan, Deals & Buyer-Intent GEO Traffic
       expect(text).toContain('zai scan --direct-only');
@@ -47,7 +56,8 @@ describe('GuideClaudeCodeZaiPlaybook (VIP MASTER Claude Code x ZAi CLI Playbook)
       expect(text).toContain('tolt');
       expect(text).toContain('promotekit');
 
-      // Step 3: CRM, 8-Agent Harness, 5-Phase NDJSON Orchestrate & Exit-7 Approval Gate
+      // Step 3: zai atoz, CRM, 8-Agent Harness, 5-Phase NDJSON Orchestrate & Exit-7 Approval Gate
+      expect(text).toContain('zai atoz');
       expect(text).toContain('zai crm draft');
       expect(text).toContain('zai agent run --adapter claude_cli');
       expect(text).toContain('zai orchestrate run');
@@ -56,15 +66,22 @@ describe('GuideClaudeCodeZaiPlaybook (VIP MASTER Claude Code x ZAi CLI Playbook)
       expect(text).toContain('terminal_human_only');
       expect(text).toContain('VACUUM INTO');
       expect(text).toContain('riskToken');
-      expect(text).toContain('20 Local MCP');
-      expect(text).toContain('13 Sophia Cloud MCP');
-      expect(text).toContain('28 CLI');
+      expect(text).toContain('33 Local MCP');
+      expect(text).toContain('15 Sophia Cloud MCP');
+      expect(text).toContain('48 MCP');
+      expect(text).toContain('29 CLI');
       expect(text).toContain('zai_compile_buyer_intent_geo');
       expect(text).toContain('zai_sentinel_audit_safety');
       expect(text).toContain('zai sentinel sweep');
       expect(text).toContain('95.5%');
 
-      // Step 4: 1-Click Handoff -> 1-Long 16:9 + 3-Short 9:16 + HyperFrames 60fps + GEO Hub
+      // Step 4: Wave 28-36 Post/Mastering + 1-Click Handoff -> 1-Long 16:9 + 3-Short 9:16 + HyperFrames 60fps + GEO Hub
+      expect(text).toContain('zai mkt budget-calc');
+      expect(text).toContain('zai mkt reel-fx');
+      expect(text).toContain('zai mkt verify-delivery');
+      expect(text).toContain('-14 LUFS / -1.0 dBTP');
+      expect(text).toContain('zai mkt yt-studio');
+      expect(text).toContain('zai mkt geo-guard');
       expect(text).toContain('zai handoff push-sophia');
       expect(text).toContain('sophia_ingest_zai_handoff');
       expect(text).toContain('HyperFrames 60fps');
@@ -81,6 +98,17 @@ describe('GuideClaudeCodeZaiPlaybook (VIP MASTER Claude Code x ZAi CLI Playbook)
       expect(text).toContain('zai reconcile status');
       expect(text).toContain('sophia_zai_reconcile_direct_usd');
       expect(text).toContain('payoutHandledBySophia: false');
+
+      // Zero private vault repo paths or unrendered i18n keys
+      for (const forbidden of [
+        'apps/zen-affiliate-intelligence',
+        'zai-harness-vault',
+        'zai-edge-worker',
+        'LICENSE-COMMERCIAL.md',
+        'V3-CORE.GUIDE.EYEBROW',
+      ]) {
+        expect(text).not.toContain(forbidden);
+      }
     },
   );
 

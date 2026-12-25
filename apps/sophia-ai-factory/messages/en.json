@@ -354,7 +354,7 @@
         "items": [
           "OpenRouter API key (for AI/LLM) — required",
           "ElevenLabs API key (for voice) — add anytime",
-          "D-ID API key (for avatar) — add anytime",
+          "FAL_KEY ($10, Auto-Topup OFF) — primary 1-Key stack",
           "HeyGen API key (for video) — add anytime",
           "A few minutes of your time"
         ]
@@ -604,7 +604,7 @@
       "items": {
         "ai_engine": {
           "title": "AI Engine",
-          "description": "4-Key De-AI BYOK engine (OpenRouter/Anthropic, ElevenLabs v3, HeyGen Avatar IV, fal.ai Veo 3.1 Fast & Flux Dev) — from Spoken UGC script to screen.",
+          "description": "Dual-Track BYOK engine (Apache-2.0 1-Key $10 FAL_KEY + BasicLocalStrategy, optional ZAI_MCP_KEY remote upgrade or Turnkey ZAi Harness 29 CLI · 48 Dual MCP) — from Spoken UGC script to screen.",
           "badge": "Core"
         },
         "video_factory": {
@@ -613,13 +613,13 @@
           "badge": "Popular"
         },
         "credits": {
-          "title": "Credit System",
-          "description": "Transparent MCU-based credits that scale with your usage. No surprise bills, pay only for what you consume.",
+          "title": "0% Markup Direct BYOC",
+          "description": "Pay AI providers directly at cost (1-Key $10 FAL_KEY, 0% platform markup) with optional ZAI_MCP_ENDPOINT & ZAI_MCP_KEY Turnkey black-box upgrade.",
           "badge": "Flexible"
         },
         "api": {
           "title": "API & Integrations",
-          "description": "Connect Sophia to your stack. REST API, webhooks, and Telegram bot for full automation control.",
+          "description": "Connect Sophia via 15 HTTP /api/mcp tools (48 Dual MCP with zai-local 12-Core), REST API, webhooks, and @Sophia_Bbot Telegram automation.",
           "badge": "Pro"
         }
       },
@@ -725,7 +725,7 @@
         "best_value": "Best Value — Save 48%",
         "one_time": "one-time",
         "compare_price": "$9,588",
-        "compare_label": "vs $799/mo × 12 months",
+        "compare_label": "Lifetime · 0% intermediary fees",
         "cta": "Get Lifetime Access"
       },
       "features": {
@@ -885,7 +885,7 @@
       "items": {
         "quality": {
           "question": "Is the AI-generated content high quality?",
-          "answer": "Yes! We use state-of-the-art AI models (OpenRouter LLMs, ElevenLabs voice synthesis, D-ID avatars) to create professional-grade videos. You maintain full creative control with script editing, voice customization, and final approval before publishing."
+          "answer": "Yes! We support flagship AI models via 1-Key FAL_KEY BYOK (Kling AI Avatar v2 / OmniHuman v2, ElevenLabs v3 / MiniMax Speech-02 voice synthesis, OpenRouter LLMs) to create broadcast-ready videos. You maintain full creative control with script editing, voice customization, and final approval before publishing."
         },
         "copyright": {
           "question": "What about copyright and content ownership?",
@@ -909,7 +909,7 @@
         },
         "tiers": {
           "question": "What's the difference between the pricing tiers?",
-          "answer": "Starter ($199/mo) gives you 5 templates, auto-discovery engine, analytics, and email support. Growth ($399/mo) unlocks unlimited templates, advanced analytics, ROI calculator, and priority support. Premium ($799/mo) adds custom templates, unlimited channels, direct founder access, and API integrations. VIP MASTER (One-Time Lifetime White-Label Handover — 14-day full refund, 1-Key $10 FAL_KEY BYOK & 0% intermediary fees) includes everything forever with 1-on-1 onboarding and VIP support."
+          "answer": "Track 1 Community Open-Source (Apache-2.0, $0): self-host with 1-Key $10 FAL_KEY + BasicLocalStrategy + 15 Sophia /api/mcp HTTP tools and optional Remote ZAI_MCP_KEY upgrade. Track 2 VIP MASTER (One-Time Lifetime Turnkey Handover — 14-day full refund, 29 ZAi CLI + 33 zai-local MCP [12-Core] = 48 Dual MCP, 0% intermediary fees) includes the turnkey operator workstation and 1-on-1 VIP onboarding."
         },
         "refund": {
           "question": "Is there a refund policy?",
@@ -917,7 +917,7 @@
         },
         "vnd_payment": {
           "question": "Can I pay in VND?",
-          "answer": "Yes. We support VNPay, Momo, and bank transfer. Contact support@mekongmind.com for setup instructions."
+          "answer": "Active international checkout is NOWPayments (USDT) only for non-VN jurisdictions; AI inference runs directly on 0% markup BYOK (1-Key $10 FAL_KEY). Domestic VN payment rails remain hidden on standby."
         },
         "zalo": {
           "question": "Can I get support through Zalo?",
@@ -2080,7 +2080,7 @@
       "setup_title": "Set Up Your AI Agency in 3 Steps",
       "setup_subtitle": "You are one setup away from automated results",
       "step1_title": "Configure Providers",
-      "step1_desc": "Connect OpenRouter, ElevenLabs, and D-ID API keys",
+      "step1_desc": "Connect 1-Key fal.ai (FAL_KEY), OpenRouter, or ElevenLabs BYOK keys",
       "step1_cta": "Configure Now",
       "step2_title": "Install First SOP",
       "step2_desc": "Browse and install an automation playbook",
@@ -4810,7 +4810,7 @@
   "affiliateProgram": {
     "meta": {
       "title": "Become a Sophia Affiliate — Earn Recurring Commissions",
-      "description": "Refer creators to Sophia AI Factory and earn 30% recurring commission. USDT or fiat payouts. No minimum threshold."
+      "description": "Refer creators to Sophia AI Factory and earn 30% recurring commission. Reconcile via Direct-Brand Vendor Portal (0% platform fee) or NOWPayments USDT."
     },
     "hero": {
       "title": "Earn Up to 30% Recurring",
@@ -4821,7 +4821,7 @@
     "stats": {
       "commission": "30% recurring",
       "commissionLabel": "Commission rate",
-      "payout": "USDT or fiat",
+      "payout": "Direct-Brand Portal / USDT",
       "payoutLabel": "Payout methods",
       "cookie": "30 days",
       "cookieLabel": "Cookie window"
@@ -4833,7 +4833,7 @@
       "step2Title": "2. Get your link",
       "step2Desc": "Generate a unique referral code in your dashboard. Share it anywhere.",
       "step3Title": "3. Earn",
-      "step3Desc": "Track conversions in real time. Get paid via Direct-Brand Vendor Portal (0% platform fee) (primary) or USD via Stripe Connect (KYC-approved affiliates)."
+      "step3Desc": "Track conversions in real time. Self-withdraw directly via Direct-Brand Vendor Portal (0% platform fee) or international NOWPayments USDT."
     },
     "features": {
       "title": "Why Affiliate With Sophia",
@@ -5531,7 +5531,7 @@
     "step_check_email": "Check your email",
     "step_check_email_desc": "We've sent a magic link to your inbox. Click to access your account.",
     "step_setup_keys": "Set up your API keys",
-    "step_setup_keys_desc": "Add your AI service keys (OpenRouter, ElevenLabs, D-ID) in settings.",
+    "step_setup_keys_desc": "Add your BYOK AI service keys (FAL_KEY, OpenRouter, ElevenLabs) in Settings.",
     "step_enable_sop": "Enable your first SOP",
     "step_enable_sop_desc": "Choose a pre-built workflow from the SOP Marketplace.",
     "step_watch_results": "Watch results roll in",
@@ -5757,7 +5757,7 @@
     "gettingStarted": {
       "hero_eyebrow": "SOPHIA AI FACTORY • OPC INTERACTIVE WORKBENCH",
       "hero_title": "Sophia AI Factory Operations Guide",
-      "hero_subtitle": "2026 self-serve handbook for 1,000+ accounts: 4-Key De-AI BYOK Stack (OpenRouter/Anthropic, ElevenLabs v3, HeyGen Avatar IV, fal.ai Veo 3.1 Fast & Flux Dev), /video-studio Commercial KOL, /c/[slug] GEO Hub, and S2S attribution.",
+      "hero_subtitle": "2026 Dual-Track handbook: Track 1 Apache-2.0 ($0 BYOC · 1-Key $10 FAL_KEY · 15 Sophia /api/mcp tools · optional ZAI_MCP_KEY) & Track 2 Turnkey ZAi Harness (29 CLI · 33 zai-local MCP [12-Core] = 48 Dual MCP), /video-studio Commercial KOL, Dual-Read GEO, and S2S attribution.",
       "step5_title": "Need Help?",
       "next_steps_title": "Next Steps",
       "next_step_how": "Talk To Us",

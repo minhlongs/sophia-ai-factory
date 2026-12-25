@@ -2,7 +2,7 @@
 
 /**
  * VIP MASTER Bilingual Playbook: ZAi Marketing Kit Harness (Control Plane)
- * x Sophia AI Factory /api/mcp (11-Tool Execution Plane)
+ * x Sophia AI Factory /api/mcp (15-Tool Execution Plane · 48 Dual MCP Total)
  *
  * Strictly obeys Zen Design OS V2.1.0 (DS-MKT-01):
  * - Zero raw hex/rgb/hsl colors (semantic design tokens only)
@@ -49,23 +49,23 @@ interface MarketingOutcomeStep {
 const ARCHITECTURE_PILLS: readonly { readonly id: string; readonly vi: string; readonly en: string }[] = [
   {
     id: 'split-plane',
-    vi: 'ZAi Marketing Kit Control Plane ↔ Sophia /api/mcp 13-Tool Execution Engine',
-    en: 'ZAi Marketing Kit Control Plane ↔ Sophia /api/mcp 13-Tool Execution Engine',
+    vi: 'ZAi Marketing Kit Control Plane (29 CLI · 33 Local MCP [12-Core]) ↔ Sophia /api/mcp 15-Tool Execution Engine (48 Dual MCP)',
+    en: 'ZAi Marketing Kit Control Plane (29 CLI · 33 Local MCP [12-Core]) ↔ Sophia /api/mcp 15-Tool Execution Engine (48 Dual MCP)',
   },
   {
     id: 'geo-dual-read',
-    vi: 'Zero-Shopify Dual-Read GEO',
-    en: 'Zero-Shopify Dual-Read GEO',
+    vi: 'Zero-Shopify Dual-Read GEO + GEO Guard',
+    en: 'Zero-Shopify Dual-Read GEO + GEO Guard',
   },
   {
     id: 'sha256-gate',
-    vi: 'SHA-256 Claim Gate',
-    en: 'SHA-256 Claim Gate',
+    vi: 'SHA-256 Claim Gate · -14 LUFS / -1.0 dBTP',
+    en: 'SHA-256 Claim Gate · -14 LUFS / -1.0 dBTP',
   },
   {
     id: 'exit-7-approval',
-    vi: 'Exit-7 Human Approval',
-    en: 'Exit-7 Human Approval',
+    vi: 'Exit-7 Human Approval · zai atoz 3-Gate',
+    en: 'Exit-7 Human Approval · zai atoz 3-Gate',
   },
 ];
 
@@ -88,8 +88,9 @@ const MARKETING_OUTCOMES: readonly MarketingOutcomeStep[] = [
     commandLabelVi: 'Lệnh nghiên cứu bằng chứng & xuất thẻ đối đầu đối thủ',
     commandLabelEn: 'Evidence-Backed Research & Competitor Battlecard Commands',
     commands: [
-      'node bin/zai.mjs mkt research --target pictory --json',
-      'node bin/zai.mjs mkt competitor --target pictory --vs invideo --json',
+      'zai mkt research --target pictory --json',
+      'zai mkt competitor --target pictory --vs invideo --json',
+      'zai mkt budget-calc --target pictory --json',
     ].join('\n'),
     checklistVi: [
       'Chỉ chấp nhận 5 hạ tầng đối tác trực tiếp: direct, firstpromoter, rewardful, tolt, promotekit (chặn mọi sàn trung gian).',
@@ -118,8 +119,8 @@ const MARKETING_OUTCOMES: readonly MarketingOutcomeStep[] = [
     commandLabelVi: 'Lệnh định vị thương hiệu & kiểm định Copy 25 điểm CRO',
     commandLabelEn: 'Brand Positioning & 25-Point CRO Copy Audit Commands',
     commands: [
-      'node bin/zai.mjs mkt brand --target pictory --locale vi',
-      'node bin/zai.mjs mkt copy --target pictory --audit-25pt --json',
+      'zai mkt brand --target pictory --locale vi',
+      'zai mkt copy --target pictory --audit-25pt --json',
     ].join('\n'),
     checklistVi: [
       'Bộ lọc Zero-Unverified-Claim tự động từ chối copy chứa cam kết thu nhập ảo hoặc đồng hồ đếm ngược giả.',
@@ -148,7 +149,8 @@ const MARKETING_OUTCOMES: readonly MarketingOutcomeStep[] = [
     commandLabelVi: 'Lệnh lập hàng đợi pSEO & biên dịch gói Dual-Read GEO',
     commandLabelEn: 'pSEO Queue & Dual-Read GEO Pack Compilation Command',
     commands: [
-      'node bin/zai.mjs mkt seo --target pictory --geo-dual-read --json',
+      'zai mkt seo --target pictory --geo-dual-read --json',
+      'zai mkt geo-guard --target pictory --json',
     ].join('\n'),
     checklistVi: [
       'Tự động sinh cấu trúc JSON-LD và 4 tuyến Dual-Read GEO (/review, /compare, /best, /deals + /md).',
@@ -177,7 +179,9 @@ const MARKETING_OUTCOMES: readonly MarketingOutcomeStep[] = [
     commandLabelVi: 'Lệnh tính cỡ mẫu z-test & thiết kế ma trận 3-Hook UCB1',
     commandLabelEn: 'Z-Test Sample Size & 3-Hook UCB1 Matrix Command',
     commands: [
-      'node bin/zai.mjs mkt ab-test --target pictory --hooks 3 --mde 0.15 --json',
+      'zai mkt ab-test --target pictory --hooks 3 --mde 0.15 --json',
+      'zai mkt reel-fx --input ./draft.mp4 --de-ai-audio',
+      'zai mkt verify-delivery --input ./master.mp4 --lufs -14 --dbtp -1.0',
     ].join('\n'),
     checklistVi: [
       'Chặn tình trạng dừng test sớm khi chưa đủ cỡ mẫu thống kê z-test.',
@@ -206,9 +210,10 @@ const MARKETING_OUTCOMES: readonly MarketingOutcomeStep[] = [
     commandLabelVi: 'Chuỗi lệnh Đóng gói → Ký duyệt Exit-7 → Đẩy sang Sophia Cloud',
     commandLabelEn: 'Package → Exit-7 Human Approval → Push to Sophia Cloud',
     commands: [
-      'node bin/zai.mjs mkt campaign create --target pictory --locale vi',
-      'node bin/zai.mjs approve --type campaign --id <campaign_id> --by alexnguyen --ref MKT-LAUNCH',
-      "node bin/zai.mjs mkt push-sophia --campaign <campaign_id> --api-key '${secret:SOPHIA_RAAS_API_KEY}'",
+      'zai atoz --target pictory --locale vi',
+      'zai mkt campaign create --target pictory --locale vi',
+      'zai approve --type campaign --id <campaign_id> --by alexnguyen --ref MKT-LAUNCH',
+      "zai mkt push-sophia --campaign <campaign_id> --api-key '${secret:SOPHIA_RAAS_API_KEY}'",
     ].join('\n'),
     checklistVi: [
       'Không bao giờ dán API key thô vào prompt — context-firewall giải mã ${secret:SOPHIA_RAAS_API_KEY} chỉ trong bộ nhớ RAM cho aff.mekongmind.com.',
@@ -237,7 +242,8 @@ const MARKETING_OUTCOMES: readonly MarketingOutcomeStep[] = [
     commandLabelVi: 'Lệnh kéo Telemetry từ Sophia & gỡ lỗi phễu 5 tầng',
     commandLabelEn: 'Pull Sophia Telemetry & 5-Layer Funnel Diagnostic Command',
     commands: [
-      "node bin/zai.mjs mkt analytics --campaign <campaign_id> --pull-sophia --api-key '${secret:SOPHIA_RAAS_API_KEY}' --json",
+      "zai mkt analytics --campaign <campaign_id> --pull-sophia --api-key '${secret:SOPHIA_RAAS_API_KEY}' --json",
+      'zai mkt yt-studio --retention-csv ./retention.csv --edl-shorts',
     ].join('\n'),
     checklistVi: [
       'Tự động chỉ ra tầng rơi mạnh nhất (Hook CTR → Watch Time → GEO Click → Trial → Paid USD).',
@@ -275,8 +281,8 @@ function PlaybookHeader({ isVi }: { readonly isVi: boolean }) {
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
           {isVi
-            ? 'Sổ tay thực chiến dành cho VIP MASTER alexnguyen: dùng ZAi cục bộ làm Mặt phẳng Điều khiển (bằng chứng SHA-256, Merkle Provenance Seal, chấm copy 25 điểm CRO, tính cỡ mẫu A/B, ký duyệt Exit-7) và Sophia /api/mcp (13 tool, Ed25519 Sovereign Lease & Threat/EPC Oracle) làm Mặt phẳng Thực thi (16:9 + 3×9:16, HyperFrames 60fps, Dual-Read GEO không Shopify, đối soát $ trực tiếp 0% giữ tiền hộ).'
-            : 'End-to-end VIP MASTER operating playbook for alexnguyen: run local ZAi as the Control Plane (SHA-256 evidence, Merkle Provenance Seal, 25-point CRO copy, A/B sizing, Exit-7 human approval) and Sophia /api/mcp (13 tools, Ed25519 Sovereign Lease & Threat/EPC Oracle) as the Execution Plane (16:9 + 3×9:16, HyperFrames 60fps, Zero-Shopify Dual-Read GEO, direct $ reconciliation with 0% payout custody).'}
+            ? 'Sổ tay thực chiến dành cho VIP MASTER alexnguyen: dùng ZAi cục bộ (29 lệnh CLI gồm zai atoz & 23 lệnh zai mkt · 33 tool zai-local MCP hỗ trợ 12-Core Profile) làm Mặt phẳng Điều khiển (bằng chứng SHA-256, De-AI reel-fx, kiểm định phát sóng -14 LUFS / -1.0 dBTP, yt-studio retention EDL, geo-guard RFC 9309, chấm copy 25 điểm CRO, ký duyệt Exit-7) và Sophia /api/mcp (15 tool HTTP — tổng 48 Dual MCP Tools) làm Mặt phẳng Thực thi (16:9 + 3×9:16, HyperFrames 60fps, Dual-Read GEO không Shopify, đối soát $ trực tiếp 0% giữ tiền hộ).'
+            : 'End-to-end VIP MASTER operating playbook for alexnguyen: run local ZAi (29 CLI commands including zai atoz & 23 zai mkt subcommands · 33 zai-local MCP tools with 12-Core Profile) as the Control Plane (SHA-256 evidence, De-AI reel-fx, -14 LUFS / -1.0 dBTP broadcast verification, yt-studio retention EDL, RFC 9309 geo-guard, 25-point CRO copy, Exit-7 human approval) and Sophia /api/mcp (15 HTTP tools — 48 Dual MCP Tools total) as the Execution Plane (16:9 + 3×9:16, HyperFrames 60fps, Zero-Shopify Dual-Read GEO, direct $ reconciliation with 0% payout custody).'}
         </p>
       </div>
 

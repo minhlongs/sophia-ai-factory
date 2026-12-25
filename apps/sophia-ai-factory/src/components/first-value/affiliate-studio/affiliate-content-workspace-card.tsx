@@ -12,7 +12,7 @@
  * @module components/first-value/affiliate-studio/affiliate-content-workspace-card
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { AffiliateCampaignPack } from '@/seed/ai/affiliate-campaign-prompt';
 import type { PilotAffiliateCampaignRecord } from '@/tree/first-value/pilot-affiliate-studio-repo';
@@ -324,12 +324,17 @@ export function AffiliateContentWorkspaceCard({
   const [approveFailed, setApproveFailed] = useState(false);
 
   const campaignId = campaign?.id ?? null;
+  const prevCampaignIdRef = useRef<string | null>(campaignId);
   useEffect(() => {
-    setEditing(false);
-    setDraft(null);
-    setSavedNotice(false);
-    setCopied(false);
-    setApproveFailed(false);
+    const prevId = prevCampaignIdRef.current;
+    prevCampaignIdRef.current = campaignId;
+    if (prevId !== null && prevId !== campaignId) {
+      setEditing(false);
+      setDraft(null);
+      setSavedNotice(false);
+      setCopied(false);
+      setApproveFailed(false);
+    }
   }, [campaignId]);
 
   async function handleApproveClick() {

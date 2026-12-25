@@ -5,6 +5,7 @@ import { Link } from '@/navigation';
 import { RegisterSuccessView } from '@/components/stitch/screens/auth/register/register-success-view';
 import { EmailOtpPanel } from '@/components/stitch/screens/login/form/email-otp-panel';
 import type { U01GoldenViewProps } from './u01-contract';
+import { U01NoSaasNoticeCard } from './u01-no-saas-notice';
 
 interface U01MobLightHeaderProps {
   content: U01GoldenViewProps['content'];
@@ -263,6 +264,8 @@ export function U01GoldenMobLight({
               <h1 className={`font-headline text-2xl text-on-surface font-semibold ${isVi ? 'leading-[1.4]' : ''}`}>{content.mobileWelcomeTitle}</h1>
               <p className="text-xs text-on-surface-variant">{content.mobileWelcomeSubtitle}</p>
             </div>
+
+            <U01NoSaasNoticeCard compact notice={content.noSaasNotice} />
 
             <div className="flex bg-surface-container p-1 rounded-xl w-full">
               <Link

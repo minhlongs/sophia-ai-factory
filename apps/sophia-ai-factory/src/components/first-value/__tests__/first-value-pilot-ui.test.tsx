@@ -796,7 +796,8 @@ describe('FirstValueJourneyClient Customer BYOK Affiliate Campaign Studio flow',
 
     // 5. Edit -> Save -> Approve -> Export with preserved referral URL
     fireEvent.click(screen.getByRole('button', { name: 'editScriptBtn' }));
-    fireEvent.change(screen.getByLabelText('affCampaignTitleLabel'), {
+    const campaignTitleInput = await waitFor(() => screen.getByLabelText('affCampaignTitleLabel'));
+    fireEvent.change(campaignTitleInput, {
       target: { value: 'SEMrush Q4 Agency Campaign' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'saveEditsBtn' }));

@@ -1,8 +1,9 @@
 'use client';
 
 import React from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/navigation';
+import { isNoSaasModeActive } from '@/seed/config/no-saas-mode';
 import { MarketingNav, MarketingFooter } from '@/components/stitch/layouts';
 import {
   Brain,
@@ -31,6 +32,31 @@ const FEATURE_KEYS = [
 
 export default function FeaturesPage() {
   const t = useTranslations('landing.features');
+  const locale = useLocale();
+  const isVi = locale !== 'en';
+  const noSaasMode = isNoSaasModeActive();
+  const bottomCtaHref = noSaasMode ? '/guide' : '/register';
+  const bottomCtaHeading = noSaasMode
+    ? isVi
+      ? 'Khởi chạy Xưởng Video BYOC (Apache-2.0) của bạn trong 5 phút'
+      : 'Launch your Apache-2.0 BYOC Video Engine in 5 minutes'
+    : isVi
+      ? 'Bắt đầu xây dựng đế chế video AI của bạn ngay hôm nay'
+      : 'Start building your AI video empire today';
+  const bottomCtaSubtitle = noSaasMode
+    ? isVi
+      ? 'Tự triển khai với 1 khóa $10 FAL_KEY, 29 lệnh CLI + 48 công cụ Dual MCP & chuẩn phát sóng -14 LUFS.'
+      : 'Self-host with one $10 FAL_KEY, 29 CLI commands + 48 Dual MCP tools & -14 LUFS broadcast mastering.'
+    : isVi
+      ? 'Thiết lập hoàn tất trong chưa đầy 2 phút với khóa BYOK của riêng bạn.'
+      : 'Setup takes less than 2 minutes with your own BYOK keys.';
+  const bottomCtaLabel = noSaasMode
+    ? isVi
+      ? 'Xem Hướng Dẫn BYOC ($0)'
+      : 'Open BYOC Quickstart ($0)'
+    : isVi
+      ? 'Bắt Đầu Ngay'
+      : 'Get Started';
 
   return (
     <div className="min-h-screen bg-[#08090D] text-slate-100 selection:bg-indigo-500/30 selection:text-indigo-200">
@@ -106,16 +132,16 @@ export default function FeaturesPage() {
         {/* Bottom CTA */}
         <section className="py-20 px-6 text-center max-w-3xl mx-auto border-t border-white/[0.08]">
           <h2 className="text-2xl sm:text-3xl font-bold text-white mb-4">
-            Bắt đầu xây dựng đế chế video AI của bạn ngay hôm nay
+            {bottomCtaHeading}
           </h2>
           <p className="text-slate-400 text-sm mb-8">
-            Start building your AI video empire today. Setup takes less than 2 minutes.
+            {bottomCtaSubtitle}
           </p>
           <Link
-            href="/register"
+            href={bottomCtaHref}
             className="inline-flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold px-8 py-4 rounded-xl hover:from-indigo-500 hover:to-violet-500 transition-all shadow-xl shadow-indigo-500/30 border border-indigo-400/30 active:scale-[0.98]"
           >
-            <span>Bắt Đầu Ngay / Get Started</span>
+            <span>{bottomCtaLabel}</span>
             <ArrowRight className="w-5 h-5" />
           </Link>
         </section>

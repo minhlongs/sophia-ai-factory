@@ -354,7 +354,7 @@
         "items": [
           "OpenRouter API key (cho AI/LLM) — bắt buộc",
           "ElevenLabs API key (cho giọng nói) — thêm sau",
-          "D-ID API key (cho avatar) — thêm sau",
+          "FAL_KEY ($10, tắt Auto-Topup) — chìa khóa 1-Key mặc định",
           "HeyGen API key (cho video) — thêm sau",
           "Vài phút thời gian của bạn"
         ]
@@ -604,7 +604,7 @@
       "items": {
         "ai_engine": {
           "title": "Công cụ AI",
-          "description": "Hạ tầng 4-Key De-AI BYOK (OpenRouter/Anthropic, ElevenLabs v3, HeyGen Avatar IV, fal.ai Veo 3.1 Fast & Flux Dev) — từ kịch bản Spoken UGC đến màn hình.",
+          "description": "Hạ tầng Dual-Track BYOK (1-Key $10 FAL_KEY + BasicLocalStrategy Apache-2.0, tùy chọn nâng cấp ZAI_MCP_KEY hoặc Turnkey ZAi Harness 29 CLI · 48 Dual MCP) — từ kịch bản Spoken UGC đến màn hình.",
           "badge": "Core"
         },
         "video_factory": {
@@ -613,13 +613,13 @@
           "badge": "Phổ Biến"
         },
         "credits": {
-          "title": "Hệ Thống Credits",
-          "description": "Tín chỉ MCU minh bạch theo mức sử dụng. Không phí ẩn, chỉ trả những gì bạn dùng.",
+          "title": "0% Markup Direct BYOC",
+          "description": "Trả trực tiếp chi phí gốc cho nhà cung cấp AI (1-Key $10 FAL_KEY, 0% phí chênh lệch) + tùy chọn nâng cấp ZAI_MCP_ENDPOINT & ZAI_MCP_KEY khi cần.",
           "badge": "Linh Hoạt"
         },
         "api": {
           "title": "API & Tích Hợp",
-          "description": "Kết nối Sophia với hệ thống của bạn. REST API, webhooks và Telegram bot để tự động hóa hoàn toàn.",
+          "description": "Kết nối Sophia qua 15 tool HTTP /api/mcp (tổng 48 Dual MCP cùng zai-local 12-Core), REST API, webhooks và Telegram bot @Sophia_Bbot.",
           "badge": "Pro"
         }
       },
@@ -725,7 +725,7 @@
         "best_value": "Giá Trị Tốt Nhất — Tiết Kiệm 48%",
         "one_time": "một lần",
         "compare_price": "$9.588",
-        "compare_label": "so với $799/tháng × 12 tháng",
+        "compare_label": "Trọn đời · 0% phí trung gian",
         "cta": "Truy Cập Trọn Đời"
       },
       "features": {
@@ -885,7 +885,7 @@
       "items": {
         "quality": {
           "question": "Nội dung do AI tạo có chất lượng cao không?",
-          "answer": "Có! Chúng tôi sử dụng các mô hình AI tiên tiến nhất (OpenRouter LLMs, tổng hợp giọng nói ElevenLabs, avatar D-ID) để tạo video chuyên nghiệp. Bạn giữ toàn quyền kiểm soát sáng tạo với chỉnh sửa kịch bản, tùy chỉnh giọng nói và phê duyệt cuối cùng trước khi xuất bản."
+          "answer": "Có! Chúng tôi hỗ trợ các mô hình AI mới nhất qua 1-Key FAL_KEY BYOK (Kling AI Avatar v2 / OmniHuman v2, giọng đọc ElevenLabs v3 / MiniMax Speech-02, OpenRouter LLMs) để tạo video chuyên nghiệp. Bạn giữ toàn quyền kiểm soát sáng tạo với chỉnh sửa kịch bản, tùy chỉnh giọng nói và phê duyệt cuối cùng trước khi xuất bản."
         },
         "copyright": {
           "question": "Vấn đề bản quyền và quyền sở hữu nội dung như thế nào?",
@@ -909,7 +909,7 @@
         },
         "tiers": {
           "question": "Sự khác biệt giữa các gói giá là gì?",
-          "answer": "Starter ($199/tháng) cung cấp 5 mẫu, công cụ khám phá tự động, phân tích và hỗ trợ email. Growth ($399/tháng) mở khóa mẫu không giới hạn, phân tích nâng cao, máy tính ROI và hỗ trợ ưu tiên. Premium ($799/tháng) thêm mẫu tùy chỉnh, kênh không giới hạn, truy cập người sáng lập và tích hợp API. Master ($4.999 một lần) bao gồm mọi thứ mãi mãi với đào tạo 1-1 và hỗ trợ VIP."
+          "answer": "Track 1 Community Open-Source (Apache-2.0, $0): tự triển khai với 1-Key $10 FAL_KEY + BasicLocalStrategy + 15 tool Sophia /api/mcp HTTP và tùy chọn nâng cấp Remote ZAI_MCP_KEY. Track 2 VIP MASTER (Turnkey Handover Trọn Đời — hoàn tiền 14 ngày, 29 ZAi CLI + 33 zai-local MCP [12-Core] = 48 Dual MCP, 0% phí trung gian) bàn giao trọn gói trạm vận hành và hỗ trợ VIP 1-1."
         },
         "refund": {
           "question": "Có chính sách hoàn tiền không?",
@@ -917,7 +917,7 @@
         },
         "vnd_payment": {
           "question": "Tôi có thể thanh toán bằng VND không?",
-          "answer": "Có! Chúng tôi hỗ trợ thanh toán qua VNPay, Momo và chuyển khoản ngân hàng. Liên hệ support@mekongmind.com để được hướng dẫn."
+          "answer": "Cổng thanh toán quốc tế hiện kích hoạt duy nhất NOWPayments (USDT) cho phạm vi ngoài Việt Nam; chi phí AI chạy trực tiếp theo mô hình 0% markup BYOK (1-Key $10 FAL_KEY). Các cổng nội địa đang tạm ẩn ở chế độ dự phòng."
         },
         "zalo": {
           "question": "Tôi có thể nhận hỗ trợ qua Zalo không?",
@@ -2080,7 +2080,7 @@
       "setup_title": "Thiết Lập Agency AI Trong 3 Bước",
       "setup_subtitle": "Chỉ cần thiết lập một lần để nhận kết quả tự động",
       "step1_title": "Cấu Hình Nhà Cung Cấp",
-      "step1_desc": "Kết nối API keys của OpenRouter, ElevenLabs và D-ID",
+      "step1_desc": "Kết nối khóa BYOK 1-Key fal.ai (FAL_KEY), OpenRouter hoặc ElevenLabs",
       "step1_cta": "Cấu Hình Ngay",
       "step2_title": "Cài Đặt SOP Đầu Tiên",
       "step2_desc": "Duyệt và cài đặt một quy trình tự động hoá",
@@ -4810,7 +4810,7 @@
   "affiliateProgram": {
     "meta": {
       "title": "Trở Thành Affiliate Sophia — Hoa Hồng Định Kỳ",
-      "description": "Giới thiệu creator đến Sophia AI Factory và nhận 30% hoa hồng định kỳ. Thanh toán USDT hoặc fiat. Không yêu cầu tối thiểu."
+      "description": "Giới thiệu creator đến Sophia AI Factory và nhận 30% hoa hồng định kỳ. Đối soát Direct-Brand Vendor Portal (0% phí sàn) hoặc thanh toán NOWPayments USDT."
     },
     "hero": {
       "title": "Kiếm Đến 30% Định Kỳ",
@@ -4821,7 +4821,7 @@
     "stats": {
       "commission": "30% định kỳ",
       "commissionLabel": "Tỷ lệ hoa hồng",
-      "payout": "USDT hoặc fiat",
+      "payout": "Direct-Brand Portal / USDT",
       "payoutLabel": "Phương thức thanh toán",
       "cookie": "30 ngày",
       "cookieLabel": "Cửa sổ cookie"
@@ -4833,7 +4833,7 @@
       "step2Title": "2. Lấy link",
       "step2Desc": "Tạo mã giới thiệu duy nhất trên dashboard. Chia sẻ mọi nơi.",
       "step3Title": "3. Nhận tiền",
-      "step3Desc": "Theo dõi chuyển đổi real-time. Nhận hoa hồng qua Direct-Brand Vendor Portal (0% platform fee) (chính) hoặc USD qua Stripe Connect (đối tác đã duyệt KYC)."
+      "step3Desc": "Theo dõi chuyển đổi real-time. Nhận hoa hồng trực tiếp tại Direct-Brand Vendor Portal (0% phí sàn) hoặc thanh toán quốc tế qua NOWPayments USDT."
     },
     "features": {
       "title": "Tại Sao Chọn Sophia",
@@ -5531,7 +5531,7 @@
     "step_check_email": "Kiểm tra email của bạn",
     "step_check_email_desc": "Chúng tôi đã gửi magic link đến hộp thư của bạn. Nhấn để truy cập tài khoản.",
     "step_setup_keys": "Thiết lập API keys",
-    "step_setup_keys_desc": "Thêm keys dịch vụ AI (OpenRouter, ElevenLabs, D-ID) trong phần cài đặt.",
+    "step_setup_keys_desc": "Thêm khóa dịch vụ AI BYOK (FAL_KEY, OpenRouter, ElevenLabs) trong phần cài đặt.",
     "step_enable_sop": "Kích hoạt SOP đầu tiên",
     "step_enable_sop_desc": "Chọn quy trình làm việc có sẵn từ SOP Marketplace.",
     "step_watch_results": "Theo dõi kết quả",
@@ -5757,7 +5757,7 @@
     "gettingStarted": {
       "hero_eyebrow": "SOPHIA AI FACTORY • BÀN LÀM VIỆC OPC",
       "hero_title": "Hướng Dẫn Vận Hành Sophia AI Factory",
-      "hero_subtitle": "Sổ tay 2026 dành cho 1.000+ tài khoản tự vận hành: Bộ 4 khóa De-AI BYOK (OpenRouter/Anthropic, ElevenLabs v3, HeyGen Avatar IV, fal.ai Veo 3.1 Fast & Flux Dev), /video-studio Commercial KOL, GEO Hub /c/[slug] và đối soát S2S.",
+      "hero_subtitle": "Sổ tay Dual-Track 2026: Track 1 Apache-2.0 ($0 BYOC · 1-Key $10 FAL_KEY · 15 tool Sophia /api/mcp · tùy chọn ZAI_MCP_KEY) & Track 2 Turnkey ZAi Harness (29 CLI · 33 zai-local MCP [12-Core] = 48 Dual MCP), /video-studio Commercial KOL, Dual-Read GEO và đối soát S2S.",
       "step5_title": "Cần Hỗ Trợ?",
       "next_steps_title": "Bước Tiếp Theo",
       "next_step_how": "Trò Chuyện Với Chúng Tôi",

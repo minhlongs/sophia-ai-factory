@@ -1,90 +1,68 @@
-# Sophia AI Factory — Autonomous AI Video & Revenue-as-a-Service (RaaS) Platform
+# Sophia AI Factory — Open-Source BYOC Affiliate Video Engine (`Apache-2.0`)
 
-> **Open-Core Dual-License Architecture** (`Apache-2.0` Community Core + `Sophia Commercial / FSL-1.1` Enterprise & Cloud Modules)
-> **Official Managed Cloud SaaS:** [https://sophia-ai-factory.agencyos-openclaw.workers.dev](https://sophia-ai-factory.agencyos-openclaw.workers.dev) | **Pricing & Enterprise Licensing:** [https://sophia-ai-factory.agencyos-openclaw.workers.dev/pricing](https://sophia-ai-factory.agencyos-openclaw.workers.dev/pricing)
+> **License & Delivery Model (`NO-SaaS` default active):** Clean `Apache-2.0` Open-Source BYOC Video Engine (`$0` platform fee, `0%` AI API markup) + optional Turnkey Operator Handover SOPs & `ZAI_MCP_KEY`.
+> **Canonical Production Origin:** [https://aff.mekongmind.com](https://aff.mekongmind.com) | **Public Repository:** [https://github.com/minhlongs/sophia-ai-factory](https://github.com/minhlongs/sophia-ai-factory)
 
-**Sophia AI Factory** is an edge-native, bilingual (Vietnamese + English) **Autonomous AI Affiliate Video Factory** built on **Next.js 16**, **Cloudflare Workers / D1 / R2 / KV**, and **Inngest**.
-
-### 🎯 Product Scope (Affiliate AI Video Factory ONLY)
-1. **BYOK AI Video Studio** — script → voice → avatar/video render (OpenRouter, ElevenLabs, HeyGen, D-ID)
-2. **Short-Form Video Distribution** — YouTube Shorts, TikTok, Instagram Reels + `@Sophia_Bbot` Telegram ops
-3. **Affiliate Link Attribution, Conversion Tracking & Payouts** — including Partner-Resell Kit
-4. **SaaS Billing & Onboarding** — Setup Wizard (BYOK), NOWPayments USDT primary, PayOS VN optional backup
-
-> **Out of Scope / Deprecated:** Generic "Creative Economy OS" sprawl, blog/article-factory CMS, e-commerce digital-product storefronts, Shopify/WooCommerce/WordPress integrations, B2B cold-lead scraping (Apollo/Hunter), Mastodon/generic text social networks, and creator marketplaces.
+**Sophia AI Factory** is an edge-native, bilingual (Vietnamese + English) **Affiliate AI Video Engine** built on **Next.js 16**, **Cloudflare Workers / D1 / R2 / KV**, and **Inngest**. Operators bring their own AI keys (`1-Key $10 FAL_KEY` Pay-As-You-Go) and withdraw 100% of affiliate commissions directly from direct-brand SaaS partner portals.
 
 ---
 
-## ☁️ Sophia Managed Cloud vs. Self-Hosted Community Edition
+## Dual-Track Delivery Model
 
-Looking for managed Cloudflare edge hosting, Inngest durable workflow execution, and pre-configured multi-channel distribution? **Deploy with Sophia Managed Cloud.**
+| Track | Track 1: Community Self-Hosted (`Apache-2.0`) | Track 2: Turnkey Handover SOPs & `ZAI_MCP_KEY` |
+|---|---|---|
+| **License / Provisioning** | `Apache-2.0` (`$0` platform fee, `0%` AI markup) | Direct B2B Turnkey Handover Contract |
+| **Storyboard & Compilation** | `BasicLocalStrategy` (1-hook local storyboard) | Optional `ZAI_MCP_ENDPOINT` + `ZAI_MCP_KEY` via `RemoteZAiMcpAdapter` (`zai_compile_viral_pack`, `4500ms` graceful local fallback) |
+| **Video Production Studio** | `4-Tab Video Studio` · `1-Key $10 FAL_KEY` · `HyperFrames 60fps` · 12 buyer locales | Full Track 1 stack + Private ZAi Workstation |
+| **GEO & Telegram Ops** | Programmatic Dual-Read GEO Hub (`/review`, `/compare`, `/best`, `/deals` + `/md`) · `@Sophia_Bbot` | Full Track 1 stack + Turnkey Operator SOPs |
+| **CLI & MCP Surface** | `15` Sophia `/api/mcp` HTTP tools (MCP `2025-03-26` JSON-RPC 2.0) | `29` ZAi CLI commands (`zai atoz` + `23` `zai mkt` subcommands) + `48` Dual Local/Cloud MCP tools (`33` `zai-local` stdio with `12-Core` progressive profile saving `>= 55%` context bytes + `15` Sophia `/api/mcp`) |
 
-| Capability | Community Self-Hosted (`Apache-2.0`) | Sophia Cloud (`$199 – $799/mo`) | Master Handover (`$4,999`) |
-|---|:---:|:---:|:---:|
-| **4-Layer Foundation (`seed` + `tree` Core)** | ✅ Included | ✅ Managed | ✅ Full Source + License |
-| **BYOK Envelope Encryption Vault (`AES-256-GCM`)** | ✅ Included | ✅ Managed | ✅ Included |
-| **Bilingual `/ask` Intent Router & 4-Advisor Consultation** | ✅ Included | ✅ Managed | ✅ Included |
-| **Single-Workspace AI Script, TTS & Video Studio** | ✅ Included | ✅ Managed | ✅ Included |
-| **Direct Social Publisher Adapters (TikTok, YouTube, Meta)** | ⚙️ Bring Own Dev Apps | ✅ **Configured Cloud Adapters** | ✅ Dedicated Adapter Handover |
-| **Growth Triad v14 (Thompson Sampling MAB + Half-Kelly)** | 🔒 Commercial | ✅ **Included (PREMIUM+)** | ✅ Unlocked via `RAAS_LICENSE_KEY` |
-| **Affiliate Attribution & Automated USDT Mass-Payouts** | 🔒 Commercial | ✅ **Included** | ✅ Unlocked via `RAAS_LICENSE_KEY` |
-| **White-Label Agency Subaccount Portal & Custom Domains** | 🔒 Enterprise | ✅ **Included (ENTERPRISE)** | ✅ Unlocked via `RAAS_LICENSE_KEY` |
-| **Cryptographic Merkle IPO Audit Vault & 10-Gate Handover** | 🔒 Enterprise | ✅ **Included (ENTERPRISE)** | ✅ Unlocked via `RAAS_LICENSE_KEY` |
-
-👉 **[Start on Sophia Cloud](https://sophia-ai-factory.agencyos-openclaw.workers.dev/pricing)** | **[Self-Hosting Guide (`docs/SELF_HOSTING.md`)](docs/SELF_HOSTING.md)**
+- **Quickstart Guide:** [https://aff.mekongmind.com/en/guide](https://aff.mekongmind.com/en/guide)
+- **Turnkey & `ZAI_MCP_KEY` Inquiry:** [https://aff.mekongmind.com/en/contact?intent=turnkey-zai-key](https://aff.mekongmind.com/en/contact?intent=turnkey-zai-key)
 
 ---
 
-## 🚀 5-Minute Developer Quickstart (Community Edition)
+## 6 Outcome-Level Capability Pillars
+
+1. **Direct-Brand SaaS Deal Radar & Safety Shield v3** — `95.5%` protection ceiling across 6 direct-brand SaaS stacks (FirstPromoter, Rewardful, Tolt, PromoteKit, Direct, Custom) with zero intermediary marketplaces, zero Shopify required, 2-hop OAuth/ITP guard, 24/7 sentinel, and 100% direct brand-portal commission withdrawals.
+2. **De-AI Realism & Talking-Head Post-Production** — Natural breath-pause trimming, 48kHz procedural diegetic foley audio, face-safe dynamic caption dodge, motion/tempo cadence prefiltering, and 60fps shutter-blur rendering.
+3. **Scene-Locked BYOK Budget Guard & 3-in-1 Hook Matrix** — Shared live-UI body with 3-in-1 hook variants saving `38%–55%` BYOK spend, integer-cent cost ceiling, and selective failed-scene auto-repair without re-rendering full videos.
+4. **Broadcast Loudness, 4-Edge Safe-Zone Mastering & C2PA Provenance** — `-14 LUFS` / `-1.0 dBTP` 192kHz true-peak audio mastering, platform asymmetric 4-edge safe-zone verification, 3x2 offline visual review contact sheet, 5-pass VLM QA, and C2PA MP4 signing.
+5. **YouTube & Short-Form Retention Intelligence** — Bilingual spoken-hook weakest-link scoring, Title x Thumbnail x 160-char fold packaging linter, CSV retention-cliff to `.srt` transcript correlation, and `1-Long -> 3-5 Shorts` clean EDL extraction.
+6. **Programmatic Dual-Read GEO Hub & AI Crawler Citability** — `/[locale]/review/[slug]`, `/compare/[slug]`, `/best/[category]`, `/deals/[niche]` + `/md`, `<= 45`-word self-contained Answer-First leads, RFC 9309 search-citation vs model-training bot separation, SHA-256 dated claim discipline, and markdown/skill hidden-content firewall.
+
+---
+
+## 5-Minute Developer Quickstart (Track 1 — `Apache-2.0`)
 
 ```bash
-# 1. Clone the repository and copy the Community environment template
+# 1. Clone the public Apache-2.0 repository and copy the community template
 git clone https://github.com/minhlongs/sophia-ai-factory.git
 cd sophia-ai-factory
 cp .env.community.example apps/sophia-ai-factory/.env.local
 
-# 2. Install dependencies & run the development server
+# 2. Install dependencies & run the local development server
 cd apps/sophia-ai-factory
 npm install
 npm run dev
 ```
 
-Open `http://localhost:3000/vi/setup-wizard` (or `/en/setup-wizard`) to enter your own AI provider keys (OpenRouter, ElevenLabs, HeyGen, D-ID) encrypted locally with Web Crypto AES-256-GCM.
-
-### Export & Import Workspace Configuration
-Tested the Community Edition locally and ready to transfer your non-secret settings to another deployment or Sophia Cloud? Use the Settings Dashboard **Open-Core & Portability** panel or `exportWorkspaceBundle()` (`src/tree/open-core/workspace-portability.ts`) to export signed channel presets and routing strategies (raw BYOK API keys are never exported).
-
----
-
-## 🏛️ 4-Layer Mekong Architecture (`seed -> tree -> forest -> land`)
-
-Every module in `apps/sophia-ai-factory/src/` obeys strict one-way import boundaries (`npm run check:boundaries`) and a `< 180 LOC` file budget:
-
-```text
-seed   -> Foundational primitives (types, tier configs, D1 client, Web Crypto HMAC/AES, circuit breaker)
-tree   -> Reusable domain logic (BYOK store, Bilingual /ask router, social pacing, Merkle audit vault)
-forest -> Infrastructure orchestrators (Inngest durable jobs, RaaS gateway, quota enforcer, UI portals)
-land   -> Business workflows & Server Actions (NOWPayments/PayOS billing, payouts, affiliates, growth)
-```
+1. Ensure `SOPHIA_EDITION=apache2_oss` is set in `apps/sophia-ai-factory/.env.local`.
+2. Open `http://localhost:3000/en/setup-wizard` (or `/vi/setup-wizard`) and enter your unified `FAL_KEY` (`$10` Pay-As-You-Go, plus optional WaveSpeed, Replicate, OpenRouter, Anthropic, ElevenLabs, or HeyGen overrides) — encrypted locally with Web Crypto `AES-256-GCM`.
+3. Optionally configure `ZAI_MCP_ENDPOINT` and `ZAI_MCP_KEY` to enable `RemoteZAiMcpAdapter` black-box viral pack compilation (`zai_compile_viral_pack` with automatic `4500ms` fallback to `BasicLocalStrategy`).
 
 ---
 
-## 🛠️ Tech Stack & Production Doctrine
+## 4-Layer Architecture, Design System & CI/CD
 
-- **Framework:** Next.js 16 (App Router, React 19, TypeScript strict mode, zero `:any`)
-- **Edge Runtime & Storage:** Cloudflare Workers (OpenNext), Cloudflare D1 (SQLite), Cloudflare R2, Cloudflare KV
-- **Payments:** NOWPayments (USDT crypto primary) + PayOS (Vietnam domestic backup)
-- **Authentication:** Better Auth v1.6.2 (`emailAndPassword` + Magic Link + Organization RBAC)
-- **Background Workflows:** Inngest durable functions
-- **Internationalization:** `next-intl` (100% parity across Vietnamese `vi` and English `en`)
-- **Design System:** Director's Control Deck (`src/app/globals.css` — Warm Amber `--primary` + Indigo `--accent`)
+- **4-Layer Boundary (`seed -> tree -> forest -> land`):** Enforced mechanically by `npm run check:boundaries` (`src/lib/` is permanently deleted; every TS module targets `< 180 LOC`, zero `:any`, zero `console.log`). See [`ARCHITECTURE.md`](ARCHITECTURE.md).
+- **Design System (Zen Design OS V2 — `DS-MKT-01`):** `Google Sans Flex` (UI/Display/KPIs) + `JetBrains Mono` (technical hashes/telemetry), Cinema Dark Room (`#090A10`, default) × Executive Studio Ivory (`#F8F9FC`).
+- **Deployment Contract:** Automated via `.github/workflows/deploy.yml` on push to `main`. Every release verifies bit-for-bit `/api/version` `shortSha` parity against `https://aff.mekongmind.com/api/version`.
 
 ---
 
-## 📜 Licensing & Governance
+## Licensing & Governance
 
-- **Community Core (`Apache-2.0`):** See [`LICENSE`](LICENSE).
-- **Commercial & Enterprise Modules (`FSL-1.1 / Sophia Commercial License`):** See [`LICENSE-COMMERCIAL.md`](LICENSE-COMMERCIAL.md) and [`src/seed/config/open-core-manifest.ts`](apps/sophia-ai-factory/src/seed/config/open-core-manifest.ts).
-- **Contributing & CLA:** See [`CONTRIBUTING.md`](CONTRIBUTING.md).
-- **Security Policy:** See [`SECURITY.md`](SECURITY.md).
-- **Trademarks:** See [`TRADEMARKS.md`](TRADEMARKS.md).
+- **Open-Source License (`Apache-2.0`):** [`LICENSE`](LICENSE)
+- **Trademarks:** [`TRADEMARKS.md`](TRADEMARKS.md)
+- **Architecture & Project Scope:** [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`PROJECT.md`](PROJECT.md)
