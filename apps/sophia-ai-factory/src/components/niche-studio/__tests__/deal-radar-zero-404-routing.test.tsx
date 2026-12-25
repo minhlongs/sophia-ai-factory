@@ -3,7 +3,7 @@
  *
  * Verifies:
  * 1. Zero known-404 URLs across ZAI_VERIFIED_DEALS (24), affiliate-programs.json (20),
- *    and CURATED_SAAS_DIRECTORY (19), with all URLs using valid https:// origins.
+ *    and CURATED_SAAS_DIRECTORY (25), with all URLs using valid https:// origins.
  * 2. ZaiDealRadarPanel renders clear tactile Affiliate Portal pills (VI & EN)
  *    and NicheStudioView scrolls #niche-campaign-form into view on 1-Click deal load.
  * 3. adoptAffiliateOfferAction returns live customer routes (/video-studio &
@@ -110,7 +110,7 @@ describe('Deal Radar & Affiliate Discovery Zero-404 Catalog Guard', () => {
   it('contains zero known-404 URLs across all 3 deal catalogs and enforces https://', () => {
     expect(ZAI_VERIFIED_DEALS).toHaveLength(24);
     expect(affiliateProgramsData.programs).toHaveLength(20);
-    expect(CURATED_SAAS_DIRECTORY).toHaveLength(19);
+    expect(CURATED_SAAS_DIRECTORY).toHaveLength(25);
 
     const allUrls: string[] = [
       ...ZAI_VERIFIED_DEALS.flatMap((d) => [d.productUrl, d.programUrl, d.evidenceUrl]),

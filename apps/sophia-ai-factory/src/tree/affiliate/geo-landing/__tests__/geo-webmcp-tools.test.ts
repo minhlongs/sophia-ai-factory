@@ -294,3 +294,38 @@ describe('GeoReviewWebMcpBridge', () => {
     expect(navRegister).toHaveBeenCalledTimes(3);
   });
 });
+
+describe('2027 Q1 Top-6 Direct-Brand SaaS WebMCP tool payloads', () => {
+  const top6Expected = [
+    { slug: 'cometly', price: 199, recurringPct: 30, coupon: 'COMETLY30', platform: 'firstpromoter' },
+    { slug: 'tweethunter', price: 49, recurringPct: 40, coupon: 'THUNTER40', platform: 'rewardful' },
+    { slug: 'demio', price: 45, recurringPct: 25, coupon: 'DEMIO25', platform: 'firstpromoter' },
+    { slug: 'refgrow', price: 19, recurringPct: 30, coupon: 'REFGROW30', platform: 'rewardful' },
+    { slug: 'rewardful', price: 49, recurringPct: 25, coupon: 'REWARDFUL25', platform: 'rewardful' },
+    { slug: 'submagic', price: 19, recurringPct: 30, coupon: 'SUBMAGIC30', platform: 'firstpromoter' },
+  ] as const;
+
+  it('emits verified non-placeholder pricing, recurring %, and vanity coupons across all 6 flagship brands', () => {
+    for (const expected of top6Expected) {
+      for (const locale of ['en', 'vi'] as const) {
+        const model = resolveGeoReviewPage(expected.slug, { locale });
+        const tools = buildGeoReviewWebMcpTools(model);
+        const validation = validateWebMcpToolDefinitions(tools, { strict: true });
+
+        expect(validation.valid).toBe(true);
+        expect(validation.errors).toEqual([]);
+
+        const pricing = parseToolJson(tools[0]);
+        expect(pricing.startingPriceUsd).toBe(expected.price);
+        expect(pricing.recurringPct).toBe(expected.recurringPct);
+        expect(pricing.directPlatform).toBe(expected.platform);
+        expect(pricing.disclosureTag).toBe('#ad');
+
+        const offer = parseToolJson(tools[2]);
+        expect(offer.vanityCouponCode).toBe(expected.coupon);
+        expect(offer.directPlatform).toBe(expected.platform);
+        expect(offer.disclosureTag).toBe('#ad');
+      }
+    }
+  });
+});

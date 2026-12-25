@@ -31,8 +31,8 @@ import {
 } from '../index';
 
 describe('Direct-Brand-Only SaaS Directory compliance', () => {
-  it('contains zero intermediary networks (partnerstack / impact) and maintains 19 verified entries', () => {
-    expect(CURATED_SAAS_DIRECTORY).toHaveLength(19);
+  it('contains zero intermediary networks (partnerstack / impact) and maintains 25 verified entries', () => {
+    expect(CURATED_SAAS_DIRECTORY).toHaveLength(25);
     const allowed = new Set<string>(DIRECT_BRAND_PLATFORMS);
 
     for (const item of CURATED_SAAS_DIRECTORY) {
@@ -55,6 +55,12 @@ describe('Direct-Brand-Only SaaS Directory compliance', () => {
       'murf',
       'cursor',
       'linear',
+      'cometly',
+      'tweethunter',
+      'demio',
+      'refgrow',
+      'rewardful',
+      'submagic',
     ];
     for (const slug of requiredSlugs) {
       expect(getCuratedSaasProgramBySlug(slug)).toBeDefined();
@@ -292,5 +298,110 @@ describe('JSON-LD XSS escaping & Markdown companion output', () => {
     expect(resolveGeoBestCategoryPage('dev-tools', { locale: 'vi' }).entries.length).toBeGreaterThanOrEqual(2);
     expect(resolveGeoBestCategoryPage('custom-cat', { locale: 'vi' }).heading).toContain('Custom Cat');
     expect(resolveGeoDealsNichePage('custom-niche', { locale: 'vi' }).heading).toContain('Custom Niche');
+  });
+
+  it('resolves verified Top-6 2027 Direct-Brand SaaS reviews, analytics_data mappings, and 3 curated buyer comparisons', () => {
+    const top6Specs = [
+      {
+        slug: 'cometly',
+        brandName: 'Cometly',
+        price: 199,
+        recurringPct: 30,
+        cookieDays: 90,
+        coupon: 'COMETLY30',
+        platform: 'firstpromoter',
+        categorySlug: 'analytics-tools',
+        dealsSlug: 'b2b-saas',
+      },
+      {
+        slug: 'tweethunter',
+        brandName: 'TweetHunter',
+        price: 49,
+        recurringPct: 40,
+        cookieDays: 60,
+        coupon: 'THUNTER40',
+        platform: 'rewardful',
+        categorySlug: 'marketing-seo-tools',
+        dealsSlug: 'creator-tools',
+      },
+      {
+        slug: 'demio',
+        brandName: 'Demio',
+        price: 45,
+        recurringPct: 25,
+        cookieDays: 60,
+        coupon: 'DEMIO25',
+        platform: 'firstpromoter',
+        categorySlug: 'marketing-seo-tools',
+        dealsSlug: 'creator-tools',
+      },
+      {
+        slug: 'refgrow',
+        brandName: 'Refgrow',
+        price: 19,
+        recurringPct: 30,
+        cookieDays: 60,
+        coupon: 'REFGROW30',
+        platform: 'rewardful',
+        categorySlug: 'crm-sales-tools',
+        dealsSlug: 'b2b-saas',
+      },
+      {
+        slug: 'rewardful',
+        brandName: 'Rewardful',
+        price: 49,
+        recurringPct: 25,
+        cookieDays: 60,
+        coupon: 'REWARDFUL25',
+        platform: 'rewardful',
+        categorySlug: 'crm-sales-tools',
+        dealsSlug: 'b2b-saas',
+      },
+      {
+        slug: 'submagic',
+        brandName: 'Submagic',
+        price: 19,
+        recurringPct: 30,
+        cookieDays: 60,
+        coupon: 'SUBMAGIC30',
+        platform: 'firstpromoter',
+        categorySlug: 'ai-video-tools',
+        dealsSlug: 'ai-video',
+      },
+    ] as const;
+
+    for (const spec of top6Specs) {
+      for (const locale of ['en', 'vi'] as const) {
+        const review = resolveGeoReviewPage(spec.slug, { locale });
+        expect(review.brandName).toBe(spec.brandName);
+        expect(review.startingPriceUsd).toBe(spec.price);
+        expect(review.recurringPct).toBe(spec.recurringPct);
+        expect(review.cookieDays).toBe(spec.cookieDays);
+        expect(review.vanityCouponCode).toBe(spec.coupon);
+        expect(review.directPlatform).toBe(spec.platform);
+        expect(review.evidenceDigestSha256).toMatch(/^[a-f0-9]{64}$/);
+        expect(review.evidenceDigestSha256).not.toBe('unverified-pending-audit');
+        expect(review.relatedCategorySlug).toBe(spec.categorySlug);
+        expect(review.relatedDealsSlug).toBe(spec.dealsSlug);
+        expect(review.mdPath).toBe(`/${locale}/review/${spec.slug}/md`);
+      }
+    }
+
+    const curatedPairs = [
+      'submagic-vs-opusclip',
+      'tweethunter-vs-typefully',
+      'rewardful-vs-firstpromoter',
+    ] as const;
+
+    for (const pairSlug of curatedPairs) {
+      for (const locale of ['en', 'vi'] as const) {
+        const comparison = resolveGeoComparisonPage(pairSlug, { locale });
+        expect(comparison.isCurated).toBe(true);
+        expect(comparison.tldr).not.toBeNull();
+        expect(comparison.tldr?.length).toBeGreaterThanOrEqual(3);
+        expect(comparison.evidenceDigestSha256).toMatch(/^[a-f0-9]{64}$/);
+        expect(comparison.mdPath).toBe(`/${locale}/compare/${pairSlug}/md`);
+      }
+    }
   });
 });

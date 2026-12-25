@@ -103,6 +103,8 @@ function categorySlugForNiche(niche: CuratedSaasNiche): string {
       return 'dev-tools';
     case 'marketing_seo':
       return 'marketing-seo-tools';
+    case 'analytics_data':
+      return 'analytics-tools';
     default:
       return 'creator-tools';
   }
@@ -115,6 +117,7 @@ function dealsSlugForNiche(niche: CuratedSaasNiche): string {
     case 'automation':
     case 'crm_sales':
     case 'dev_tools':
+    case 'analytics_data':
       return 'b2b-saas';
     default:
       return 'creator-tools';

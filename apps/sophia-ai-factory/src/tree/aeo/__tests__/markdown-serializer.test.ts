@@ -67,4 +67,27 @@ describe('markdown-serializer canonical status, llmstxt.org structure & Wave-9/1
     expect(fullText).toContain('NOWPayments (USDT — TRC20, Polygon, Arbitrum) ONLY');
     expect(fullText).toContain(`*Last Verified: ${VERIFIED_ISO_DATE}*`);
   });
+
+  it('exposes bilingual /md twins for the 2027 Q1 Top-6 Direct-Brand SaaS reviews and curated comparisons', () => {
+    const indexText = buildLlmsIndexText();
+
+    const flagshipReviewSlugs = [
+      'cometly',
+      'tweethunter',
+      'submagic',
+      'demio',
+      'refgrow',
+      'rewardful',
+    ] as const;
+
+    for (const slug of flagshipReviewSlugs) {
+      expect(indexText).toContain(`${SOPHIA_BASE_URL}/en/review/${slug}/md`);
+      expect(indexText).toContain(`${SOPHIA_BASE_URL}/vi/review/${slug}/md`);
+    }
+
+    for (const compareSlug of ['submagic-vs-opusclip', 'tweethunter-vs-typefully'] as const) {
+      expect(indexText).toContain(`${SOPHIA_BASE_URL}/en/compare/${compareSlug}/md`);
+      expect(indexText).toContain(`${SOPHIA_BASE_URL}/vi/compare/${compareSlug}/md`);
+    }
+  });
 });
