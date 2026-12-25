@@ -5,7 +5,7 @@
  */
 
 import { success, failure, type Result } from '@/seed/types/result';
-import { estimateFalMediaCostUsd } from '@/seed/config/fal-pricing';
+import { estimateFalMediaCostUsd, isDoubleBilledMuse2EditEndpoint } from '@/seed/config/fal-pricing';
 import type { VideoGenerationJobRequest, VideoGenerationJobResponse } from '@/seed/ai/video-model-radar-types';
 import {
   assertHttpsMediaUrl,
@@ -33,12 +33,20 @@ const TALKING_HEAD_MODELS = new Set([
   FAL_OMNIHUMAN_V15_MODEL,
 ]);
 
+const MUSE2_I2V_MODEL = 'meta/muse-video-2/image-to-video';
+const MUSE2_REF2V_MODEL = 'meta/muse-video-2/reference-to-video';
+const MUSE2_T2V_MODEL = 'meta/muse-video-2/text-to-video';
+
 export function snapVeoDurationSec(durationSec: number): 4 | 6 | 8 {
   return snapVeoDurationRtk(durationSec);
 }
 
 export function snapKlingDurationSec(durationSec: number): 5 | 10 {
   return snapKlingDurationRtk(durationSec);
+}
+
+export function clampMuse2DurationSec(durationSec: number): number {
+  return Math.min(30, Math.max(4, Math.round(Number.isFinite(durationSec) ? durationSec : 5)));
 }
 
 function isWan22Model(modelId: string): boolean {
@@ -95,7 +103,65 @@ function buildTalkingHeadJob(modelId: string, request: VideoGenerationJobRequest
   };
 }
 
+function buildMuse2Ref2vJob(prompt: string, clamped: number, request: VideoGenerationJobRequest): BuiltFalJob {
+  const safeImageUrl = request.imageUrl ? assertHttpsMediaUrl(request.imageUrl, 'image_url') : undefined;
+  const safeAudioUrl = request.audioUrl ? assertHttpsMediaUrl(request.audioUrl, 'audio_url') : undefined;
+  if (!safeImageUrl && !safeAudioUrl) {
+    return {
+      effectiveModelId: MUSE2_T2V_MODEL,
+      billedDurationSec: clamped,
+      payload: { prompt, duration: clamped, resolution: '720p' },
+    };
+  }
+  return {
+    effectiveModelId: MUSE2_REF2V_MODEL,
+    billedDurationSec: clamped,
+    payload: {
+      prompt,
+      ...(safeImageUrl ? { reference_image_urls: [safeImageUrl] } : {}),
+      ...(safeAudioUrl ? { reference_audio_urls: [safeAudioUrl] } : {}),
+      duration: clamped,
+    },
+  };
+}
+
+function buildMuseVideo2Job(modelId: string, request: VideoGenerationJobRequest): BuiltFalJob {
+  // Keep prompt verbatim so quoted "..." dialogue and @Image1/@Audio1 tags are never stripped.
+  const prompt = request.prompt.trim();
+  if (!prompt) {
+    throw new Error('INVALID_PROMPT: meta/muse-video-2 requires a non-empty prompt');
+  }
+
+  const clamped = clampMuse2DurationSec(request.durationSec);
+
+  if (modelId === MUSE2_I2V_MODEL) {
+    const safeImageUrl = request.imageUrl ? assertHttpsMediaUrl(request.imageUrl, 'image_url') : undefined;
+    if (!safeImageUrl) {
+      throw new Error('INVALID_MEDIA_URL: meta/muse-video-2/image-to-video requires an https:// imageUrl');
+    }
+    return {
+      effectiveModelId: modelId,
+      billedDurationSec: clamped,
+      payload: { prompt, image_url: safeImageUrl, duration: clamped, resolution: '720p' },
+    };
+  }
+
+  if (modelId === MUSE2_REF2V_MODEL) {
+    return buildMuse2Ref2vJob(prompt, clamped, request);
+  }
+
+  return {
+    effectiveModelId: modelId,
+    billedDurationSec: clamped,
+    payload: { prompt, duration: clamped, resolution: '720p' },
+  };
+}
+
 function buildFalJobPayload(modelId: string, request: VideoGenerationJobRequest): BuiltFalJob {
+  if (modelId.startsWith('meta/muse-video-2/')) {
+    return buildMuseVideo2Job(modelId, request);
+  }
+
   if (TALKING_HEAD_MODELS.has(modelId)) {
     return buildTalkingHeadJob(modelId, request);
   }
@@ -138,14 +204,21 @@ export async function submitFalVideoJob(
   modelId: string,
   request: VideoGenerationJobRequest,
 ): Promise<Result<VideoGenerationJobResponse, { code: string; message: string }>> {
+  if (isDoubleBilledMuse2EditEndpoint(modelId)) {
+    return failure({
+      code: 'MUSE2_DOUBLE_BILL_ENDPOINT_BLOCKED',
+      message:
+        'meta/muse-video-2 continue-video and video-to-video double-bill input + output seconds and are blocked by BYOK cost guard',
+    });
+  }
+
   let built: BuiltFalJob;
   try {
     built = buildFalJobPayload(modelId, request);
   } catch (err) {
-    return failure({
-      code: 'INVALID_MEDIA_URL',
-      message: err instanceof Error ? err.message : String(err),
-    });
+    const message = err instanceof Error ? err.message : String(err);
+    const code = message.startsWith('INVALID_PROMPT:') ? 'INVALID_PROMPT' : 'INVALID_MEDIA_URL';
+    return failure({ code, message });
   }
 
   const submitted = await submitFalQueueJob({

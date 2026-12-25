@@ -36,6 +36,28 @@ export const DEFAULT_FAL_PRICING: Readonly<Record<string, number>> = {
   'fal-ai/flux-pro/v1.1-ultra': 6, // $0.06 (2K Raw candid smartphone photography)
 };
 
+export const MUSE_VIDEO2_ALLOWED_FAL_MODELS = [
+  'meta/muse-video-2/image-to-video',
+  'meta/muse-video-2/reference-to-video',
+  'meta/muse-video-2/text-to-video',
+] as const;
+
+export const MUSE_VIDEO2_DOUBLE_BILL_BLOCKED_MODELS = [
+  'meta/muse-video-2/continue-video',
+  'meta/muse-video-2/video-to-video',
+] as const;
+
+const MUSE_VIDEO2_ALLOWED_SET: ReadonlySet<string> = new Set(MUSE_VIDEO2_ALLOWED_FAL_MODELS);
+const MUSE_VIDEO2_BLOCKED_SET: ReadonlySet<string> = new Set(MUSE_VIDEO2_DOUBLE_BILL_BLOCKED_MODELS);
+
+/**
+ * Returns `true` when `modelId` is a double-billed Meta Muse Video 2 edit/extension
+ * endpoint (`continue-video` or `video-to-video`, which bills both input + output seconds).
+ */
+export function isDoubleBilledMuse2EditEndpoint(modelId: string): boolean {
+  return MUSE_VIDEO2_BLOCKED_SET.has(modelId.trim().toLowerCase());
+}
+
 /**
  * Per-second USD rates for fal.ai video & audio models (2026 published rates).
  * Used to estimate BYOK cost in whole cents (rounded UP) or USD.
@@ -65,9 +87,13 @@ export const DEFAULT_FAL_PER_SECOND_PRICING_USD: Readonly<Record<string, number>
   'fal-ai/mmaudio-v2': 0.001, // $0.001/sec video-to-audio foley ($0.005 / 5s clip)
   'fal-ai/mmaudio-v2/text-to-audio': 0.001, // $0.001/sec standalone audio foley
   'fal-ai/ffmpeg-api/compose': 0.01,
+  'meta/muse-video-2/image-to-video': 0.08, // $0.08/sec Meta Muse Video 2 720p I2V ($0.04/s promo)
+  'meta/muse-video-2/reference-to-video': 0.08, // $0.08/sec Meta Muse Video 2 720p Ref2V ($0.04/s promo)
+  'meta/muse-video-2/text-to-video': 0.08, // $0.08/sec Meta Muse Video 2 720p T2V ($0.04/s promo)
 });
 
 const VEO_WITH_AUDIO_MULTIPLIER = 1.5; // $0.15/sec when generate_audio: true
+const MUSE_VIDEO2_PROMO_RATE_USD = 0.04; // $0.04/sec when 50%-off launch promo is enabled
 
 // ── Env override (parsed once, cached) ───────────────────────────────────────
 
@@ -113,14 +139,23 @@ export function getFalModelPriceCents(modelId: string): number | undefined {
 /**
  * Return the per-second USD rate for a fal.ai video/audio model, or `undefined` if unknown.
  * For Veo 3.1 Fast, `withAudio: true` applies the audio-enabled multiplier ($0.15/s vs $0.10/s).
+ * For Meta Muse Video 2 allowed endpoints, `promo50Off: true` or `FAL_MUSE2_PROMO_50_OFF=true`
+ * applies the $0.04/s launch promo rate. Double-billed Muse 2 edit endpoints return `undefined`.
  */
 export function getFalPerSecondRateUsd(
   modelId: string,
-  opts?: { withAudio?: boolean },
+  opts?: { withAudio?: boolean; promo50Off?: boolean },
 ): number | undefined {
+  if (isDoubleBilledMuse2EditEndpoint(modelId)) return undefined;
   if (!Object.hasOwn(DEFAULT_FAL_PER_SECOND_PRICING_USD, modelId)) return undefined;
   const base = DEFAULT_FAL_PER_SECOND_PRICING_USD[modelId];
   if (base === undefined) return undefined;
+  if (
+    MUSE_VIDEO2_ALLOWED_SET.has(modelId) &&
+    (opts?.promo50Off === true || (opts?.promo50Off !== false && process.env.FAL_MUSE2_PROMO_50_OFF === 'true'))
+  ) {
+    return MUSE_VIDEO2_PROMO_RATE_USD;
+  }
   if (opts?.withAudio && modelId.startsWith('fal-ai/veo3')) {
     return Math.round(base * VEO_WITH_AUDIO_MULTIPLIER * 10_000) / 10_000;
   }
@@ -134,7 +169,7 @@ export function getFalPerSecondRateUsd(
 export function estimateFalMediaCostCents(
   modelId: string,
   durationSec: number,
-  opts?: { withAudio?: boolean },
+  opts?: { withAudio?: boolean; promo50Off?: boolean },
 ): number | undefined {
   const rateUsd = getFalPerSecondRateUsd(modelId, opts);
   if (rateUsd === undefined) return undefined;
@@ -148,7 +183,7 @@ export function estimateFalMediaCostCents(
 export function estimateFalMediaCostUsd(
   modelId: string,
   durationSec: number,
-  opts?: { withAudio?: boolean },
+  opts?: { withAudio?: boolean; promo50Off?: boolean },
 ): number | undefined {
   const rateUsd = getFalPerSecondRateUsd(modelId, opts);
   if (rateUsd === undefined) return undefined;
