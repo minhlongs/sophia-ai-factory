@@ -52,6 +52,7 @@ const DEFAULT_ROOM_ACOUSTICS_CUE =
   'handheld iPhone 16 Pro 24mm 5400K window daylight, natural home-office room acoustics, zero studio reverb';
 
 export type MuseVideo2HookMode = 'reference-to-video' | 'image-to-video';
+export type MuseVideo2AspectRatio = '9:16' | '16:9' | '1:1';
 export type ActingHookLocale = 'en' | 'vi';
 export type Muse2SeamLayoutMode =
   | 'split_top_kol_bottom_ui'
@@ -91,6 +92,7 @@ export interface MuseVideo2ActingPromptParams {
 
 export interface BuildMuseVideo2HookPayloadParams {
   readonly mode?: MuseVideo2HookMode;
+  readonly aspectRatio?: MuseVideo2AspectRatio;
   readonly portraitImageUrl: string;
   readonly extraReferenceImageUrls?: readonly string[];
   readonly referenceAudioUrls?: readonly string[];
@@ -112,6 +114,7 @@ export type SmartLocaleActingHookEngine =
 export interface SmartLocaleActingHookRequest {
   readonly apiKey: string;
   readonly locale?: ActingHookLocale;
+  readonly aspectRatio?: MuseVideo2AspectRatio;
   readonly portraitImageUrl: string;
   readonly extraReferenceImageUrls?: readonly string[];
   readonly referenceAudioUrls?: readonly string[];
@@ -120,6 +123,7 @@ export interface SmartLocaleActingHookRequest {
   readonly characterRefTag?: string;
   readonly voiceRefTag?: string;
   readonly roomAcousticsCue?: string;
+  readonly klingFallbackPrompt?: string;
   readonly mode?: MuseVideo2HookMode;
   readonly modelIdOverride?: string;
   readonly durationSec?: number;
@@ -189,6 +193,8 @@ function computeMuseVideo2Cost(
 
 function isMuse2FailoverEligibleError(err: FalClientError): boolean {
   return (
+    err.statusCode === 404 ||
+    err.statusCode === 422 ||
     err.statusCode === 429 ||
     (typeof err.statusCode === 'number' && err.statusCode >= 500) ||
     err.code === 'NETWORK_ERROR'
@@ -339,6 +345,8 @@ export function buildMuseVideo2HookPayload(
     });
   }
 
+  const aspectRatioField = params.aspectRatio ? { aspect_ratio: params.aspectRatio } : {};
+
   if (mode === 'image-to-video') {
     return success({
       modelId: FAL_MUSE_VIDEO2_I2V_MODEL,
@@ -348,6 +356,7 @@ export function buildMuseVideo2HookPayload(
         image_url: safePortraitUrl,
         duration: params.durationSec,
         resolution: '720p',
+        ...aspectRatioField,
       },
     });
   }
@@ -360,25 +369,29 @@ export function buildMuseVideo2HookPayload(
       reference_image_urls: [safePortraitUrl, ...safeExtraImages],
       ...(safeAudioUrls.length > 0 ? { reference_audio_urls: safeAudioUrls } : {}),
       duration: params.durationSec,
+      ...aspectRatioField,
     },
   });
 }
 
+const DEFAULT_KLING_FALLBACK_PROMPT =
+  'Natural creator speaking to camera, subtle nods, plain shirt, strictly NO subtitles, NO yellow text';
+
 async function submitKlingTalkingHeadRoute(params: {
   request: SmartLocaleActingHookRequest;
   audioUrl: string;
-  prompt: string;
   durationSec: number;
   locale: ActingHookLocale;
   routedEngine: 'kling_avatar_v2_1080p_phoneme_lock' | 'kling_avatar_v2_failover';
   failoverReason?: string;
 }): Promise<Result<SmartLocaleActingHookResponse, FalClientError>> {
-  const { request, audioUrl, prompt, durationSec, locale, routedEngine, failoverReason } = params;
+  const { request, audioUrl, durationSec, locale, routedEngine, failoverReason } = params;
+  const klingPrompt = request.klingFallbackPrompt?.trim() || DEFAULT_KLING_FALLBACK_PROMPT;
   const talkingHeadRes = await submitFalTalkingHeadWithFailover({
     apiKey: request.apiKey,
     imageUrl: request.portraitImageUrl,
     audioUrl,
-    prompt,
+    prompt: klingPrompt,
     durationSec,
     qualityTier: request.qualityTier,
     userId: request.userId,
@@ -389,7 +402,7 @@ async function submitKlingTalkingHeadRoute(params: {
     ...talkingHeadRes.value,
     routedEngine,
     locale,
-    prompt,
+    prompt: klingPrompt,
     ...(failoverReason ? { failoverReason } : {}),
   });
 }
@@ -430,7 +443,6 @@ export async function submitSmartLocaleActingHook(
     return submitKlingTalkingHeadRoute({
       request,
       audioUrl,
-      prompt,
       durationSec,
       locale,
       routedEngine: 'kling_avatar_v2_1080p_phoneme_lock',
@@ -454,6 +466,7 @@ export async function submitSmartLocaleActingHook(
 
   const built = buildMuseVideo2HookPayload({
     mode: request.mode,
+    aspectRatio: request.aspectRatio ?? '9:16',
     portraitImageUrl: request.portraitImageUrl,
     extraReferenceImageUrls: request.extraReferenceImageUrls,
     referenceAudioUrls: request.referenceAudioUrls,
@@ -495,7 +508,6 @@ export async function submitSmartLocaleActingHook(
     return submitKlingTalkingHeadRoute({
       request,
       audioUrl: fallbackAudioUrl,
-      prompt,
       durationSec,
       locale,
       routedEngine: 'kling_avatar_v2_failover',

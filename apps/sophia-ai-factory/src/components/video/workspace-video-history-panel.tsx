@@ -24,7 +24,7 @@ export interface WorkspaceVideoHistoryEntry {
   campaign_id?: string | null;
   affiliate_target_url?: string | null;
   created_at?: string | number | null;
-  source?: 'niche_studio' | 'video_studio' | string;
+  source?: 'niche_studio' | 'video_studio' | 'zai_cli' | string;
 }
 
 export interface WorkspaceVideoHistoryPanelProps {
@@ -84,8 +84,8 @@ export function WorkspaceVideoHistoryPanel({
 
   const title = isVi ? 'Lịch Sử Video Đã Tạo' : 'Generated Videos History';
   const subtitle = isVi
-    ? 'Tất cả video MP4 đã render từ Sun Tzu Niche Studio và Video Studio trong workspace của bạn.'
-    : 'All rendered MP4 videos from Sun Tzu Niche Studio and Video Studio across your workspace.';
+    ? 'Tất cả video MP4 đã render từ Sun Tzu Niche Studio, Video Studio và ZAi CLI (MCP) trong workspace của bạn.'
+    : 'All rendered MP4 videos from Sun Tzu Niche Studio, Video Studio, and ZAi CLI (MCP) across your workspace.';
 
   return (
     <section
@@ -189,15 +189,22 @@ export function WorkspaceVideoHistoryPanel({
                           {video.campaign_id ?? video.id}
                         </p>
                       </div>
-                      <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-medium text-primary shrink-0">
-                        {isPendingPublish
-                          ? isVi
-                            ? 'Đã tạo MP4 (Chờ nối kênh đăng)'
-                            : 'MP4 Ready (Connect Publish Channel)'
-                          : isVi
-                            ? 'MP4 Sẵn Sàng'
-                            : 'MP4 Ready'}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                        {video.source === 'zai_cli' && (
+                          <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] font-medium text-foreground">
+                            ZAi CLI · MCP
+                          </span>
+                        )}
+                        <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-medium text-primary">
+                          {isPendingPublish
+                            ? isVi
+                              ? 'Đã tạo MP4 (Chờ nối kênh đăng)'
+                              : 'MP4 Ready (Connect Publish Channel)'
+                            : isVi
+                              ? 'MP4 Sẵn Sàng'
+                              : 'MP4 Ready'}
+                        </span>
+                      </div>
                     </div>
 
                     {playableUrl && (

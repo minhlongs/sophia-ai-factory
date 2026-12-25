@@ -160,6 +160,30 @@ describe('Meta Muse Video 2 safety/cost guards, prompt sanitizer & payload build
         resolution: '720p',
       });
     }
+
+    const verticalRef2v = buildMuseVideo2HookPayload({
+      mode: 'reference-to-video',
+      aspectRatio: '9:16',
+      portraitImageUrl: 'https://cdn.example.com/kol-1.jpg',
+      prompt: '@Image1 says: "Vertical 9:16"',
+      durationSec: 5,
+    });
+    expect(verticalRef2v.ok).toBe(true);
+    if (verticalRef2v.ok) {
+      expect(verticalRef2v.value.payload.aspect_ratio).toBe('9:16');
+    }
+
+    const verticalI2v = buildMuseVideo2HookPayload({
+      mode: 'image-to-video',
+      aspectRatio: '9:16',
+      portraitImageUrl: 'https://cdn.example.com/kol-1.jpg',
+      prompt: '@Image1 says: "Vertical 9:16 i2v"',
+      durationSec: 4,
+    });
+    expect(verticalI2v.ok).toBe(true);
+    if (verticalI2v.ok) {
+      expect(verticalI2v.value.payload.aspect_ratio).toBe('9:16');
+    }
   });
 
   it('rejects SSRF/private URLs and enforces max reference image (20) & audio (5) caps', () => {
@@ -245,6 +269,11 @@ describe('Smart EN/VI locale router & retryable failover', () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
       `https://queue.fal.run/${FAL_MUSE_VIDEO2_REF2V_MODEL}`,
     );
+    const submittedBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body ?? '{}')) as Record<
+      string,
+      unknown
+    >;
+    expect(submittedBody.aspect_ratio).toBe('9:16');
     if (res.ok) {
       expect(res.value.routedEngine).toBe('meta_muse_video_2');
       expect(res.value.modelId).toBe(FAL_MUSE_VIDEO2_REF2V_MODEL);
@@ -336,6 +365,68 @@ describe('Smart EN/VI locale router & retryable failover', () => {
 
     resetCircuitBreaker('fal-ai', 'u-muse2-fo-503');
     resetCircuitBreaker('fal-ai', 'u-muse2-fo-429');
+  });
+
+  it('fails over to Kling on 404 and 422 using concise anti-subtitle klingFallbackPrompt', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('unprocessable', { status: 422 }))
+      .mockResolvedValueOnce(
+        Response.json({
+          request_id: 'req_kling_fo_422',
+          status_url: `https://queue.fal.run/${FAL_KLING_AVATAR_V2_PRO_MODEL}/requests/req_kling_fo_422/status`,
+        }),
+      )
+      .mockResolvedValueOnce(new Response('not found', { status: 404 }))
+      .mockResolvedValueOnce(
+        Response.json({
+          request_id: 'req_kling_fo_404',
+          status_url: `https://queue.fal.run/${FAL_KLING_AVATAR_V2_PRO_MODEL}/requests/req_kling_fo_404/status`,
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const customKlingPrompt =
+      'Tech founder speaking waist-up, subtle nods, strictly NO subtitles, NO yellow text';
+    const res422 = await submitSmartLocaleActingHook({
+      apiKey: 'fal-key-fo-422',
+      locale: 'en',
+      portraitImageUrl: 'https://cdn.example.com/kol.jpg',
+      spokenDialogue: 'Quoted dialogue should not leak into Kling fallback prompt.',
+      klingFallbackPrompt: customKlingPrompt,
+      fallbackTtsAudioUrl: 'https://cdn.example.com/tts-en.mp3',
+      durationSec: 5,
+      userId: 'u-muse2-fo-422',
+    });
+    expect(res422.ok).toBe(true);
+    if (res422.ok) {
+      expect(res422.value.routedEngine).toBe('kling_avatar_v2_failover');
+      expect(res422.value.prompt).toBe(customKlingPrompt);
+    }
+    const klingBody422 = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body ?? '{}')) as Record<
+      string,
+      unknown
+    >;
+    expect(String(klingBody422.prompt)).toContain('NO subtitles');
+    expect(String(klingBody422.prompt)).not.toContain('Quoted dialogue');
+
+    const res404 = await submitSmartLocaleActingHook({
+      apiKey: 'fal-key-fo-404',
+      locale: 'en',
+      portraitImageUrl: 'https://cdn.example.com/kol.jpg',
+      spokenDialogue: 'Second quoted dialogue.',
+      fallbackTtsAudioUrl: 'https://cdn.example.com/tts-en.mp3',
+      durationSec: 5,
+      userId: 'u-muse2-fo-404',
+    });
+    expect(res404.ok).toBe(true);
+    if (res404.ok) {
+      expect(res404.value.routedEngine).toBe('kling_avatar_v2_failover');
+      expect(res404.value.prompt).toContain('NO subtitles');
+    }
+
+    resetCircuitBreaker('fal-ai', 'u-muse2-fo-422');
+    resetCircuitBreaker('fal-ai', 'u-muse2-fo-404');
   });
 
   it('does not fail over on non-retryable 401 auth errors', async () => {

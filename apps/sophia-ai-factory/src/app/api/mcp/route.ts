@@ -117,6 +117,7 @@ interface McpCallerContext {
   readonly ownerId: string;
   readonly keyId: string;
   readonly tier: SovereignGateTier;
+  readonly db: D1Database;
   readonly apiKeyPermissions: readonly string[];
   readonly headers: Headers;
   readonly rawBody: string;
@@ -191,6 +192,7 @@ async function handleToolsCall(
       ownerId: caller.ownerId,
       keyId: caller.keyId,
       tier: caller.tier,
+      db: caller.db,
       privateKeyPkcs8PemOrB64Url,
       publicKeySpkiPemOrB64Url,
     },
@@ -388,6 +390,7 @@ export const POST = withRateLimit(
       ownerId,
       keyId,
       tier: callerTier,
+      db,
       apiKeyPermissions,
       headers: req.headers,
       rawBody,

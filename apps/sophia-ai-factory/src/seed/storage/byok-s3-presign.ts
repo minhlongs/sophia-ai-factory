@@ -113,17 +113,33 @@ export function parseByokS3StorageConfig(raw: string): ByokS3StorageConfig | nul
   }
 }
 
+const SHA256_HEX_64_REGEX = /^[a-f0-9]{64}$/i;
+
 export async function buildAwsV4PutRequest(params: {
   config: ByokS3StorageConfig;
   objectKey: string;
-  bytes: Uint8Array;
+  bytes?: Uint8Array;
+  payloadSha256Hex?: string;
   contentType: string;
   now?: Date;
 }): Promise<SignedS3PutRequest> {
-  const { config, bytes, contentType } = params;
+  const { config, bytes, payloadSha256Hex, contentType } = params;
   const cleanKey = params.objectKey.replace(/^\/+/, '');
   if (!cleanKey || cleanKey.includes('..') || cleanKey.includes('\\')) {
     throw new Error('BYOK_S3_INVALID_OBJECT_KEY');
+  }
+
+  let payloadHash: string;
+  if (typeof payloadSha256Hex === 'string' && payloadSha256Hex.trim().length > 0) {
+    const normalizedSha = payloadSha256Hex.trim().toLowerCase();
+    if (!SHA256_HEX_64_REGEX.test(normalizedSha)) {
+      throw new Error('BYOK_S3_INVALID_PAYLOAD_SHA256');
+    }
+    payloadHash = normalizedSha;
+  } else if (bytes !== undefined && ArrayBuffer.isView(bytes)) {
+    payloadHash = await sha256HexBytes(bytes);
+  } else {
+    throw new Error('BYOK_S3_PAYLOAD_OR_SHA256_REQUIRED');
   }
 
   const endpointUrl = assertSafePublicHttpsUrl(config.endpoint);
@@ -133,7 +149,6 @@ export async function buildAwsV4PutRequest(params: {
   const publicUrl = `${publicBase}/${cleanKey}`;
 
   const { amzDate, dateStamp } = formatAmzDates(params.now ?? new Date());
-  const payloadHash = await sha256HexBytes(bytes);
   const host = endpointUrl.host;
 
   const canonicalHeaders =

@@ -72,6 +72,8 @@ function mapJoinedRowToItem(row: JoinedHistoryRow, videoUrl: string | null): Wor
   const affiliateTargetUrl =
     pickHistoryString(payload, ['affiliateTargetUrl']) ??
     pickHistoryString(dispatch, ['trackedUrl', 'affiliateTargetUrl']);
+  const originSource: 'zai_cli' | 'niche_studio' =
+    dispatch?.originSource === 'zai_cli' ? 'zai_cli' : 'niche_studio';
 
   return {
     runId: row.run_id,
@@ -92,6 +94,7 @@ function mapJoinedRowToItem(row: JoinedHistoryRow, videoUrl: string | null): Wor
     verifiedAtMs: typeof row.verified_at === 'number' ? row.verified_at : null,
     createdAtMs: Number(row.created_at) || Date.now(),
     updatedAtMs: Number(row.updated_at) || Date.now(),
+    originSource,
   };
 }
 

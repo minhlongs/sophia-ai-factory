@@ -30,6 +30,10 @@ import {
   submitFalQueueJob,
 } from '@/tree/video/realism/fal-queue-ssrf-client';
 import { submitMmaudioFoleyJob } from '@/tree/video/realism/mmaudio-foley-client';
+import {
+  FAL_MUSE_VIDEO2_REF2V_MODEL,
+  submitSmartLocaleActingHook,
+} from '@/tree/video/realism/muse-video2-acting-hook-client';
 import type {
   SynthesizeByokFalMediaInput,
   ViralPackJobKey,
@@ -45,13 +49,17 @@ const TTS_SEGMENT_TIMEOUT_MS = 14_000;
 const FLUX_PORTRAIT_TIMEOUT_MS = 12_000;
 
 const DEFAULT_KOL_PORTRAIT_PROMPT =
-  'authentic 29-year-old North American tech founder creator, Vertical 9:16 medium chest-up handheld iPhone 16 Pro 24mm f/1.78 shot, head and upper shoulders framed naturally in upper two-thirds, bright natural 5400K window daylight in a lived-in modern home office studio, natural skin pores, direct friendly eye contact at camera, strictly NO neon purple lighting, NO plastic AI skin, NO text, NO watermarks';
+  'Vertical 9:16 medium-wide waist-up iPhone 16 Pro 24mm f/1.78 creator shot filmed from 1.35 meters camera distance, authentic 29-year-old North American tech founder seated at a clean matte desk in bright 5400K natural window daylight, head occupying 22 to 26 percent of vertical frame height in upper-center third with generous headroom above hair, full shoulders, chest, and desk edge visible in lower half, plain solid dark crew-neck shirt, natural skin pores, friendly direct eye contact, strictly NO extreme close-up mugshot, NO neon purple lighting, NO on-screen text, NO logos, NO subtitles, NO watermarks';
 
+// Kept <= 18 words so FAL-RTK talking-head word clamp preserves all anti-subtitle constraints verbatim.
 const KOL_HOOK_MOTION_PROMPT =
-  'Natural conversational tech creator speaking directly to camera with subtle authentic head nods and natural eye contact';
+  'Tech founder speaking waist-up, subtle nods, strictly NO subtitles, NO captions, NO yellow text, NO lower-third graphics';
+
+const KOL_TRUST_MOTION_PROMPT =
+  'Calm tech founder sharing mid-review insight, micro-expressions, strictly NO subtitles, NO captions, NO yellow text, NO lower-third graphics';
 
 const KOL_CTA_MOTION_PROMPT =
-  'Friendly confident tech creator delivering closing recommendation to camera with natural micro-expressions';
+  'Confident tech founder closing recommendation, eye contact, strictly NO subtitles, NO captions, NO yellow text, NO lower-third graphics';
 
 export interface ViralPackTtsSegmentResult {
   readonly ok: boolean;
@@ -66,6 +74,9 @@ export interface ViralPackTtsSegmentResult {
 export interface ViralPackTtsSegments {
   readonly hook: ViralPackTtsSegmentResult;
   readonly body: ViralPackTtsSegmentResult;
+  readonly mechanism?: ViralPackTtsSegmentResult;
+  readonly trust?: ViralPackTtsSegmentResult;
+  readonly proof?: ViralPackTtsSegmentResult;
   readonly cta: ViralPackTtsSegmentResult;
 }
 
@@ -331,24 +342,30 @@ async function resolveKolPortrait(params: {
   return { portraitUrl: null, portraitModel: null };
 }
 
+const MUSE2_MICRO_EXPRESSION_DIRECTION =
+  'subtle natural micro-expressions, plain unobstructed shirt in lower frame, strictly NO subtitles, NO captions, NO on-screen text';
+
 async function submitTalkingHeadQueueJob(params: {
-  readonly jobKey: 'kol_hook' | 'kol_cta';
+  readonly jobKey: 'kol_hook' | 'kol_trust' | 'kol_cta';
   readonly falKey: string;
   readonly ownerId: string;
   readonly portraitUrl: string | null;
   readonly tts: ViralPackTtsSegmentResult;
   readonly qualityTier: 'flagship' | 'cost_optimized';
+  readonly kolEngine: 'muse_v2' | 'kling_v2';
+  readonly spokenText: string;
   readonly prompt: string;
 }): Promise<ViralPackJobDescriptor> {
-  const defaultModel =
+  const defaultKlingModel =
     params.qualityTier === 'cost_optimized'
       ? FAL_KLING_AVATAR_V2_STANDARD_MODEL
       : FAL_KLING_AVATAR_V2_PRO_MODEL;
+  const primaryModel = params.kolEngine === 'muse_v2' ? FAL_MUSE_VIDEO2_REF2V_MODEL : defaultKlingModel;
 
   if (!params.portraitUrl || !params.tts.ok || !params.tts.audioUrl) {
     return {
       jobKey: params.jobKey,
-      modelId: defaultModel,
+      modelId: primaryModel,
       status: 'FAILED',
       error: !params.portraitUrl
         ? 'Missing KOL portrait URL for talking-head submission.'
@@ -357,6 +374,60 @@ async function submitTalkingHeadQueueJob(params: {
   }
 
   const mappedQualityTier = params.qualityTier === 'flagship' ? 'premium' : 'cost_optimized';
+
+  if (params.kolEngine === 'muse_v2') {
+    const museDurationSec = Math.min(8, Math.max(4, Math.round(params.tts.durationSec)));
+    const museRes = await submitSmartLocaleActingHook({
+      apiKey: params.falKey,
+      locale: 'en',
+      aspectRatio: '9:16',
+      portraitImageUrl: params.portraitUrl,
+      referenceAudioUrls: [params.tts.audioUrl],
+      voiceRefTag: '@Audio1',
+      spokenDialogue: params.spokenText,
+      microExpressionDirection: MUSE2_MICRO_EXPRESSION_DIRECTION,
+      klingFallbackPrompt: params.prompt,
+      durationSec: museDurationSec,
+      allowExtendedDuration: true,
+      subjectType: 'fictional_synthetic_persona',
+      fallbackTtsAudioUrl: params.tts.audioUrl,
+      qualityTier: mappedQualityTier,
+      userId: params.ownerId,
+    });
+
+    if (!museRes.ok) {
+      return {
+        jobKey: params.jobKey,
+        modelId: FAL_MUSE_VIDEO2_REF2V_MODEL,
+        status: 'FAILED',
+        fallbackImageUrl: params.portraitUrl,
+        fallbackAudioUrl: params.tts.audioUrl,
+        fallbackPrompt: params.prompt,
+        fallbackDurationSec: params.tts.durationSec,
+        error: `${museRes.error.code}: ${museRes.error.message}`,
+      };
+    }
+
+    const immediateUrl =
+      museRes.value.videoUrl && isAllowedFalMediaUrl(museRes.value.videoUrl)
+        ? museRes.value.videoUrl
+        : undefined;
+
+    return finalizeSubmittedJobDescriptor({
+      jobKey: params.jobKey,
+      modelId: museRes.value.modelId,
+      requestId: museRes.value.jobId,
+      statusUrl: museRes.value.statusUrl,
+      responseUrl: museRes.value.responseUrl,
+      immediateUrl,
+      fallbackImageUrl: params.portraitUrl,
+      fallbackAudioUrl: params.tts.audioUrl,
+      fallbackPrompt: params.prompt,
+      fallbackDurationSec: params.tts.durationSec,
+      failoverUsed: museRes.value.modelId !== FAL_MUSE_VIDEO2_REF2V_MODEL,
+    });
+  }
+
   const res = await submitFalTalkingHeadWithFailover({
     apiKey: params.falKey,
     imageUrl: params.portraitUrl,
@@ -370,7 +441,7 @@ async function submitTalkingHeadQueueJob(params: {
   if (!res.ok) {
     return {
       jobKey: params.jobKey,
-      modelId: defaultModel,
+      modelId: defaultKlingModel,
       status: 'FAILED',
       fallbackImageUrl: params.portraitUrl,
       fallbackAudioUrl: params.tts.audioUrl,
@@ -394,7 +465,7 @@ async function submitTalkingHeadQueueJob(params: {
     fallbackAudioUrl: params.tts.audioUrl,
     fallbackPrompt: params.prompt,
     fallbackDurationSec: params.tts.durationSec,
-    failoverUsed: res.value.modelId !== defaultModel,
+    failoverUsed: res.value.modelId !== defaultKlingModel,
   });
 }
 
@@ -538,6 +609,19 @@ interface SecondaryFailoverSpec {
 }
 
 function resolveSecondaryFailoverSpec(job: ViralPackPollJobInput): SecondaryFailoverSpec | null {
+  if (job.modelId.startsWith('meta/muse-video-2')) {
+    if (!job.fallbackImageUrl || !job.fallbackAudioUrl) return null;
+    return {
+      modelId: FAL_KLING_AVATAR_V2_STANDARD_MODEL,
+      payload: {
+        image_url: job.fallbackImageUrl,
+        audio_url: job.fallbackAudioUrl,
+        ...(job.fallbackPrompt?.trim() ? { prompt: job.fallbackPrompt.trim() } : {}),
+      },
+      skipRtk: false,
+    };
+  }
+
   if (
     job.modelId === FAL_KLING_AVATAR_V2_STANDARD_MODEL ||
     job.modelId === FAL_KLING_AVATAR_V2_PRO_MODEL
@@ -760,44 +844,85 @@ export async function submitViralPackInWorkerRam(params: {
   const { falKey, maskedKey, ownerId, brandName, defaultVoiceoverText, request, fetchImpl } =
     params;
   const resolved = resolveViralPackInputs(brandName, defaultVoiceoverText, request);
+  const mechanismText = request.mechanismText?.trim() || undefined;
+  const trustText = request.trustText?.trim() || undefined;
+  const proofText = request.proofText?.trim() || undefined;
+  const reuseMechanismAsBody = !request.bodyText?.trim() && Boolean(mechanismText);
 
-  const [hookTts, bodyTts, ctaTts, portrait] = await Promise.all([
-    synthesizeSegmentTts({
-      falKey,
-      ownerId,
-      text: resolved.hookText,
-      speakerGender: resolved.speakerGender,
-      fetchImpl,
-    }),
-    synthesizeSegmentTts({
-      falKey,
-      ownerId,
-      text: resolved.bodyText,
-      speakerGender: resolved.speakerGender,
-      fetchImpl,
-    }),
-    synthesizeSegmentTts({
-      falKey,
-      ownerId,
-      text: resolved.ctaText,
-      speakerGender: resolved.speakerGender,
-      fetchImpl,
-    }),
-    resolveKolPortrait({
-      fetchImpl,
-      falKey,
-      ownerId,
-      providedUrl: request.kolPortraitUrl,
-      prompt: request.kolPortraitPrompt,
-    }),
-  ]);
+  const [hookTts, explicitBodyTts, mechanismTts, trustTts, proofTts, ctaTts, portrait] =
+    await Promise.all([
+      synthesizeSegmentTts({
+        falKey,
+        ownerId,
+        text: resolved.hookText,
+        speakerGender: resolved.speakerGender,
+        fetchImpl,
+      }),
+      reuseMechanismAsBody
+        ? Promise.resolve(undefined)
+        : synthesizeSegmentTts({
+            falKey,
+            ownerId,
+            text: resolved.bodyText,
+            speakerGender: resolved.speakerGender,
+            fetchImpl,
+          }),
+      mechanismText
+        ? synthesizeSegmentTts({
+            falKey,
+            ownerId,
+            text: mechanismText,
+            speakerGender: resolved.speakerGender,
+            fetchImpl,
+          })
+        : Promise.resolve(undefined),
+      trustText
+        ? synthesizeSegmentTts({
+            falKey,
+            ownerId,
+            text: trustText,
+            speakerGender: resolved.speakerGender,
+            fetchImpl,
+          })
+        : Promise.resolve(undefined),
+      proofText
+        ? synthesizeSegmentTts({
+            falKey,
+            ownerId,
+            text: proofText,
+            speakerGender: resolved.speakerGender,
+            fetchImpl,
+          })
+        : Promise.resolve(undefined),
+      synthesizeSegmentTts({
+        falKey,
+        ownerId,
+        text: resolved.ctaText,
+        speakerGender: resolved.speakerGender,
+        fetchImpl,
+      }),
+      resolveKolPortrait({
+        fetchImpl,
+        falKey,
+        ownerId,
+        providedUrl: request.kolPortraitUrl,
+        prompt: request.kolPortraitPrompt,
+      }),
+    ]);
 
+  const bodyTts = explicitBodyTts ?? mechanismTts ?? hookTts;
+  const activeMidDurationSec =
+    (mechanismTts ? mechanismTts.durationSec : bodyTts.durationSec) +
+    (trustTts?.durationSec ?? 0) +
+    (proofTts?.durationSec ?? 0);
   const foleyDurationSec = Math.min(
     30,
-    Math.max(5, Math.round(hookTts.durationSec + bodyTts.durationSec + ctaTts.durationSec)),
+    Math.max(5, Math.round(hookTts.durationSec + activeMidDurationSec + ctaTts.durationSec)),
   );
 
-  const jobs = await Promise.all([
+  const kolEngine = request.kolEngine ?? 'muse_v2';
+
+  const jobPromises: Array<Promise<ViralPackJobDescriptor>> = [
     submitTalkingHeadQueueJob({
       jobKey: 'kol_hook',
       falKey,
@@ -805,8 +930,29 @@ export async function submitViralPackInWorkerRam(params: {
       portraitUrl: portrait.portraitUrl,
       tts: hookTts,
       qualityTier: resolved.talkingHeadTier,
+      kolEngine,
+      spokenText: resolved.hookText,
       prompt: KOL_HOOK_MOTION_PROMPT,
     }),
+  ];
+
+  if (trustTts && trustText) {
+    jobPromises.push(
+      submitTalkingHeadQueueJob({
+        jobKey: 'kol_trust',
+        falKey,
+        ownerId,
+        portraitUrl: portrait.portraitUrl,
+        tts: trustTts,
+        qualityTier: resolved.talkingHeadTier,
+        kolEngine,
+        spokenText: trustText,
+        prompt: KOL_TRUST_MOTION_PROMPT,
+      }),
+    );
+  }
+
+  jobPromises.push(
     submitTalkingHeadQueueJob({
       jobKey: 'kol_cta',
       falKey,
@@ -814,30 +960,48 @@ export async function submitViralPackInWorkerRam(params: {
       portraitUrl: portrait.portraitUrl,
       tts: ctaTts,
       qualityTier: resolved.talkingHeadTier,
+      kolEngine,
+      spokenText: resolved.ctaText,
       prompt: KOL_CTA_MOTION_PROMPT,
     }),
-    submitBrollQueueJob({
-      jobKey: 'broll_1',
-      falKey,
-      ownerId,
-      prompt: resolved.brollPrompt1,
-    }),
-    submitBrollQueueJob({
-      jobKey: 'broll_2',
-      falKey,
-      ownerId,
-      prompt: resolved.brollPrompt2,
-    }),
+  );
+
+  if (request.skipCinemaBroll !== true) {
+    jobPromises.push(
+      submitBrollQueueJob({
+        jobKey: 'broll_1',
+        falKey,
+        ownerId,
+        prompt: resolved.brollPrompt1,
+      }),
+      submitBrollQueueJob({
+        jobKey: 'broll_2',
+        falKey,
+        ownerId,
+        prompt: resolved.brollPrompt2,
+      }),
+    );
+  }
+
+  jobPromises.push(
     submitFoleyQueueJob({
       falKey,
       ownerId,
       prompt: resolved.foleyPrompt,
       durationSec: foleyDurationSec,
     }),
-  ]);
+  );
+
+  const jobs = await Promise.all(jobPromises);
 
   const anySucceeded =
-    hookTts.ok || bodyTts.ok || ctaTts.ok || jobs.some((j) => j.status !== 'FAILED');
+    hookTts.ok ||
+    bodyTts.ok ||
+    Boolean(mechanismTts?.ok) ||
+    Boolean(trustTts?.ok) ||
+    Boolean(proofTts?.ok) ||
+    ctaTts.ok ||
+    jobs.some((j) => j.status !== 'FAILED');
 
   return {
     status: anySucceeded ? 'VIRAL_PACK_QUEUED' : 'UPSTREAM_ERROR',
@@ -847,6 +1011,9 @@ export async function submitViralPackInWorkerRam(params: {
     ttsSegments: {
       hook: hookTts,
       body: bodyTts,
+      ...(mechanismTts ? { mechanism: mechanismTts } : {}),
+      ...(trustTts ? { trust: trustTts } : {}),
+      ...(proofTts ? { proof: proofTts } : {}),
       cta: ctaTts,
     },
     jobs,

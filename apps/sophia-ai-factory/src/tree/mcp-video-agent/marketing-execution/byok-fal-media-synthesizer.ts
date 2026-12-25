@@ -21,6 +21,12 @@ import {
   type ViralPackJobDescriptor,
   type ViralPackTtsSegments,
 } from './byok-fal-viral-pack-queue';
+import {
+  autoStageCompletedViralPackInD1,
+  commitMcpMediaSyncToWebUiD1,
+  initiateMcpMediaSyncUpload,
+  type McpMediaSyncResult,
+} from './mcp-web-ui-video-sync';
 
 const FAL_KOKORO_EN_URL = 'https://fal.run/fal-ai/kokoro/american-english';
 const FAL_MINIMAX_TURBO_URL = 'https://fal.run/fal-ai/minimax/speech-02-turbo';
@@ -55,7 +61,9 @@ export type ByokFalMediaSynthesisStatus =
   | 'UPSTREAM_ERROR'
   | 'VIRAL_PACK_QUEUED'
   | 'VIRAL_PACK_PENDING'
-  | 'VIRAL_PACK_COMPLETED';
+  | 'VIRAL_PACK_COMPLETED'
+  | 'MEDIA_SYNC_UPLOAD_INITIATED'
+  | 'MEDIA_SYNC_COMMITTED';
 
 export interface ByokFalMediaSynthesisResult {
   readonly status: ByokFalMediaSynthesisStatus;
@@ -66,6 +74,7 @@ export interface ByokFalMediaSynthesisResult {
   readonly portraitModel?: string | null;
   readonly ttsSegments?: ViralPackTtsSegments;
   readonly jobs?: readonly ViralPackJobDescriptor[];
+  readonly mediaSync?: McpMediaSyncResult;
   readonly message?: string;
 }
 
@@ -73,6 +82,10 @@ export interface ByokFalMediaSynthesizerInput {
   readonly ownerId: string;
   readonly brandName: string;
   readonly defaultVoiceoverText: string;
+  readonly campaignId?: string;
+  readonly productUrl?: string;
+  readonly locale?: string;
+  readonly db?: D1Database | null;
   readonly request: SynthesizeByokFalMediaInput;
 }
 
@@ -322,6 +335,47 @@ export async function synthesizeByokFalMediaInWorkerRam(
 
   const lookupKey = deps?.lookupKey ?? lookupUserApiKey;
   const fetchImpl = deps?.fetchImpl ?? globalThis.fetch;
+  const mode = input.request.mode ?? 'sync_fast';
+
+  if (mode === 'initiate_media_sync' || mode === 'commit_media_sync') {
+    let optionalFalKey: string | null = null;
+    try {
+      const falLookup = await lookupKey(ownerId, 'fal-ai');
+      if (falLookup.status === 'FOUND' && falLookup.key.trim()) {
+        optionalFalKey = falLookup.key.trim();
+      }
+    } catch {
+      optionalFalKey = null;
+    }
+    const optionalMaskedKey = optionalFalKey ? maskApiKey(optionalFalKey) || '****' : null;
+
+    if (mode === 'initiate_media_sync') {
+      const initiated = await initiateMcpMediaSyncUpload({
+        ownerId,
+        falKey: optionalFalKey,
+        maskedKey: optionalMaskedKey,
+        db: input.db,
+        request: input.request,
+        lookupKey,
+        fetchImpl,
+      });
+      return { ...initiated, tts: null, broll: null };
+    }
+
+    const committed = await commitMcpMediaSyncToWebUiD1({
+      ownerId,
+      maskedKey: optionalMaskedKey,
+      db: input.db,
+      brandName: input.brandName,
+      campaignId: input.campaignId,
+      productUrl: input.productUrl,
+      locale: input.locale,
+      request: input.request,
+      lookupKey,
+      fetchImpl,
+    });
+    return { ...committed, tts: null, broll: null };
+  }
 
   let lookup: Awaited<ReturnType<typeof lookupUserApiKey>>;
   try {
@@ -366,7 +420,6 @@ export async function synthesizeByokFalMediaInWorkerRam(
   }
 
   const maskedKey = maskApiKey(falKey) || '****';
-  const mode = input.request.mode ?? 'sync_fast';
 
   if (mode === 'submit_viral_pack') {
     const submitted = await submitViralPackInWorkerRam({
@@ -392,8 +445,22 @@ export async function synthesizeByokFalMediaInWorkerRam(
       ownerId,
       request: input.request,
     });
+    const mediaSync =
+      polled.status === 'VIRAL_PACK_COMPLETED' && input.db
+        ? await autoStageCompletedViralPackInD1({
+            db: input.db,
+            ownerId,
+            brandName: input.brandName,
+            campaignId: input.campaignId,
+            productUrl: input.productUrl,
+            locale: input.locale,
+            request: input.request,
+            jobs: polled.jobs,
+          })
+        : undefined;
     return {
       ...polled,
+      ...(mediaSync ? { mediaSync } : {}),
       tts: null,
       broll: null,
     };

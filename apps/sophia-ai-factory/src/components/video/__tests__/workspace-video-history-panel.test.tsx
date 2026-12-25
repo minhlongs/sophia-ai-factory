@@ -59,6 +59,38 @@ describe('WorkspaceVideoHistoryPanel & CampaignApprovalCard MP4 preview', () => 
     expect(downloadLink.getAttribute('href')).toBe(mp4Url);
   });
 
+  it('renders ZAi CLI · MCP badge when video source is zai_cli', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          videos: [
+            {
+              id: 'art_zai_run_01',
+              title: 'Cometly Attribution 5-Act Master',
+              status: 'completed',
+              display_status: 'rendered',
+              video_url: mp4Url,
+              duration_sec: 28,
+              byte_size: 5120000,
+              campaign_id: 'camp_zai_01',
+              created_at: '2026-12-26T01:00:00.000Z',
+              source: 'zai_cli',
+            },
+          ],
+        }),
+      }),
+    );
+
+    render(<WorkspaceVideoHistoryPanel locale="en" />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Cometly Attribution 5-Act Master')).toBeDefined();
+    });
+    expect(screen.getByText('ZAi CLI · MCP')).toBeDefined();
+  });
+
   it('renders inline <video> player and Download MP4 link on CampaignApprovalCard when artifact exists', () => {
     const item: CampaignApprovalItem = {
       id: 'app_56f172d31f184223',

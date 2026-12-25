@@ -70,11 +70,11 @@ describe('byok-fal-viral-pack-queue (W56-A stateless Worker-RAM queue engine)', 
         });
       }
 
-      if (url === 'https://queue.fal.run/fal-ai/kling-video/ai-avatar/v2/standard') {
+      if (url === 'https://queue.fal.run/meta/muse-video-2/reference-to-video') {
         return jsonResponse({
-          request_id: 'req_kling_std_01',
-          status_url: 'https://queue.fal.run/fal-ai/kling-video/requests/req_kling_std_01/status',
-          response_url: 'https://queue.fal.run/fal-ai/kling-video/requests/req_kling_std_01',
+          request_id: 'req_muse2_ref_01',
+          status_url: 'https://queue.fal.run/meta/muse-video-2/requests/req_muse2_ref_01/status',
+          response_url: 'https://queue.fal.run/meta/muse-video-2/requests/req_muse2_ref_01',
         });
       }
 
@@ -147,14 +147,16 @@ describe('byok-fal-viral-pack-queue (W56-A stateless Worker-RAM queue engine)', 
     expect(jobs).toHaveLength(5);
     expect(jobs.map((j) => j.jobKey)).toEqual(['kol_hook', 'kol_cta', 'broll_1', 'broll_2', 'foley']);
     expect(jobs.every((j) => j.status === 'PENDING')).toBe(true);
-    expect(jobs[0].modelId).toBe('fal-ai/kling-video/ai-avatar/v2/standard');
+    expect(jobs[0].modelId).toBe('meta/muse-video-2/reference-to-video');
     expect(jobs[0].fallbackImageUrl).toBe('https://v3.fal.media/files/images/kol-daylight-5400k.jpg');
     expect(jobs[0].fallbackAudioUrl).toMatch(/^https:\/\/v3\.fal\.media\/files\/audio\/seg-/);
     expect(jobs[2].modelId).toBe('fal-ai/veo3.1/fast');
     expect(jobs[4].modelId).toBe('fal-ai/mmaudio-v2/text-to-audio');
 
     expect(calledUrls.filter((u) => u.includes('eleven-v3'))).toHaveLength(3);
-    expect(calledUrls.filter((u) => u.includes('kling-video/ai-avatar/v2/standard'))).toHaveLength(2);
+    expect(calledUrls.filter((u) => u.includes('meta/muse-video-2/reference-to-video'))).toHaveLength(
+      2,
+    );
     expect(calledUrls.filter((u) => u.includes('veo3.1/fast'))).toHaveLength(2);
     expect(calledUrls.filter((u) => u.includes('mmaudio-v2/text-to-audio'))).toHaveLength(1);
 
@@ -216,6 +218,7 @@ describe('byok-fal-viral-pack-queue (W56-A stateless Worker-RAM queue engine)', 
     const request = SynthesizeByokFalMediaInputSchema.parse({
       enabled: true,
       mode: 'submit_viral_pack',
+      kolEngine: 'kling_v2',
       hookText: 'Quick demo of automated workflow.',
       bodyText: 'See how teams cut editing time in half with verified templates.',
       ctaText: 'Try the link below right now.',
@@ -563,5 +566,286 @@ describe('byok-fal-viral-pack-queue (W56-A stateless Worker-RAM queue engine)', 
       hookText: 'Use this trick to get rich overnight effortlessly.',
     });
     expect(hypeHook.success).toBe(false);
+
+    for (const field of ['mechanismText', 'trustText', 'proofText'] as const) {
+      const hypeAct = SynthesizeByokFalMediaInputSchema.safeParse({
+        enabled: true,
+        mode: 'submit_viral_pack',
+        [field]: 'This workflow delivers guaranteed millions in one click.',
+      });
+      expect(hypeAct.success).toBe(false);
+    }
+  });
+
+  it('submit_viral_pack 5-Act mode synthesizes hook/mechanism/trust/proof/cta, queues kol_trust, skips broll when skipCinemaBroll=true, and enforces 1.35m waist-up + NO subtitles prompts', async () => {
+    expect(MCP_TOOL_DESCRIPTORS).toHaveLength(18);
+
+    const fluxPayloads: Array<Record<string, unknown>> = [];
+    const klingPayloads: Array<Record<string, unknown>> = [];
+    const foleyPayloads: Array<Record<string, unknown>> = [];
+    const calledUrls: string[] = [];
+    let ttsCounter = 0;
+
+    const mockFetch: typeof fetch = vi.fn(async (input, init) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      calledUrls.push(url);
+      const parsedBody =
+        typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
+
+      if (url === 'https://fal.run/fal-ai/elevenlabs/tts/eleven-v3') {
+        ttsCounter += 1;
+        return jsonResponse({
+          audio: { url: `https://v3.fal.media/files/audio/act-${ttsCounter}.mp3`, duration: 4.0 },
+          timestamps: [{ word: 'Verified', start: 0.0, end: 0.5 }],
+        });
+      }
+
+      if (url === 'https://fal.run/fal-ai/flux/dev') {
+        fluxPayloads.push(parsedBody);
+        return jsonResponse({
+          images: [{ url: 'https://v3.fal.media/files/images/kol-waist-up-135m.jpg' }],
+        });
+      }
+
+      if (url === 'https://queue.fal.run/meta/muse-video-2/reference-to-video') {
+        klingPayloads.push(parsedBody);
+        const idx = klingPayloads.length;
+        return jsonResponse({
+          request_id: `req_muse2_5act_0${idx}`,
+          status_url: `https://queue.fal.run/meta/muse-video-2/requests/req_muse2_5act_0${idx}/status`,
+          response_url: `https://queue.fal.run/meta/muse-video-2/requests/req_muse2_5act_0${idx}`,
+        });
+      }
+
+      if (url === 'https://queue.fal.run/fal-ai/mmaudio-v2/text-to-audio') {
+        foleyPayloads.push(parsedBody);
+        return jsonResponse({
+          request_id: 'req_foley_5act_01',
+          status_url: 'https://queue.fal.run/fal-ai/mmaudio-v2/requests/req_foley_5act_01/status',
+          response_url: 'https://queue.fal.run/fal-ai/mmaudio-v2/requests/req_foley_5act_01',
+        });
+      }
+
+      return jsonResponse({ error: `unexpected url: ${url}` }, 404);
+    });
+
+    vi.stubGlobal('fetch', mockFetch);
+
+    const request = SynthesizeByokFalMediaInputSchema.parse({
+      enabled: true,
+      mode: 'submit_viral_pack',
+      hookText: 'Your ad spend dashboard is probably missing server-side attribution.',
+      mechanismText: 'Cometly captures first-party events directly from checkout webhooks.',
+      trustText: 'I verified this live inside a real account before recommending it.',
+      proofText: 'Here is the exact attribution breakdown across Meta and Google clicks.',
+      ctaText: 'Check the verified partner link below to run a live audit.',
+      skipCinemaBroll: true,
+      speakerGender: 'male',
+      talkingHeadTier: 'cost_optimized',
+    });
+
+    const result = await synthesizeByokFalMediaInWorkerRam(
+      {
+        ownerId: 'owner_w57a_5act_01',
+        brandName: 'Cometly',
+        defaultVoiceoverText: 'Fallback copy should not trigger an extra body TTS call.',
+        request,
+      },
+      {
+        lookupKey: async () => ({ status: 'FOUND', key: FAKE_FAL_KEY }),
+        fetchImpl: mockFetch,
+      },
+    );
+
+    expect(result.status).toBe('VIRAL_PACK_QUEUED');
+    // Exactly 5 TTS calls (hook, mechanism, trust, proof, cta) — body reuses mechanism without duplicate call
+    expect(calledUrls.filter((u) => u.includes('eleven-v3'))).toHaveLength(5);
+    expect(result.ttsSegments?.hook.ok).toBe(true);
+    expect(result.ttsSegments?.mechanism?.ok).toBe(true);
+    expect(result.ttsSegments?.body.audioUrl).toBe(result.ttsSegments?.mechanism?.audioUrl);
+    expect(result.ttsSegments?.trust?.ok).toBe(true);
+    expect(result.ttsSegments?.proof?.ok).toBe(true);
+    expect(result.ttsSegments?.cta.ok).toBe(true);
+
+    // Jobs: kol_hook, kol_trust, kol_cta, foley — zero broll_1 / broll_2
+    expect(result.jobs?.map((j) => j.jobKey)).toEqual(['kol_hook', 'kol_trust', 'kol_cta', 'foley']);
+    expect(calledUrls.some((u) => u.includes('veo3.1') || u.includes('wan/v2.2'))).toBe(false);
+
+    // Waist-up 1.35m portrait prompt lock
+    expect(fluxPayloads).toHaveLength(1);
+    expect(String(fluxPayloads[0].prompt)).toContain('1.35 meters');
+    expect(String(fluxPayloads[0].prompt)).toContain('waist-up');
+    expect(String(fluxPayloads[0].prompt)).toContain('NO subtitles');
+
+    // Anti-subtitle + 9:16 lock across all 3 talking-head jobs (kol_hook, kol_trust, kol_cta)
+    expect(klingPayloads).toHaveLength(3);
+    for (const payload of klingPayloads) {
+      expect(payload.aspect_ratio).toBe('9:16');
+      expect(String(payload.prompt)).toContain('NO subtitles');
+      expect(String(payload.prompt)).toContain('@Audio1');
+    }
+
+    // Foley duration covers all 5 active segments (5 * 4.0s = 20s)
+    expect(foleyPayloads).toHaveLength(1);
+    expect(foleyPayloads[0].duration).toBe(20);
+  });
+
+  it('submit_viral_pack fails over Muse Video 2 -> Kling v2 Standard on 422/500 and poll_viral_pack fails over failed Muse 2 async job -> Kling v2 Standard', async () => {
+    const klingSubmitBodies: Array<Record<string, unknown>> = [];
+    const mockFetch: typeof fetch = vi.fn(async (input, init) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      const body =
+        typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
+
+      if (url === 'https://fal.run/fal-ai/elevenlabs/tts/eleven-v3') {
+        return jsonResponse({
+          audio: { url: 'https://v3.fal.media/files/audio/seg-fo.mp3', duration: 4.5 },
+          timestamps: [{ word: 'Demo', start: 0, end: 0.5 }],
+        });
+      }
+      if (url === 'https://queue.fal.run/meta/muse-video-2/reference-to-video') {
+        return jsonResponse({ detail: 'unprocessable payload' }, 422);
+      }
+      if (url === 'https://queue.fal.run/fal-ai/kling-video/ai-avatar/v2/standard') {
+        klingSubmitBodies.push(body);
+        return jsonResponse({
+          request_id: `req_kling_fo_${klingSubmitBodies.length}`,
+          status_url: `https://queue.fal.run/fal-ai/kling-video/requests/req_kling_fo_${klingSubmitBodies.length}/status`,
+          response_url: `https://queue.fal.run/fal-ai/kling-video/requests/req_kling_fo_${klingSubmitBodies.length}`,
+        });
+      }
+      if (url === 'https://queue.fal.run/fal-ai/mmaudio-v2/text-to-audio') {
+        return jsonResponse({
+          request_id: 'req_foley_fo',
+          status_url: 'https://queue.fal.run/fal-ai/mmaudio-v2/requests/req_foley_fo/status',
+        });
+      }
+      if (url === 'https://queue.fal.run/meta/muse-video-2/requests/req_muse_async_fail/status') {
+        return jsonResponse({ status: 'FAILED', error: 'render pipeline error' });
+      }
+      return jsonResponse({ error: `unexpected url: ${url}` }, 404);
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    const submitReq = SynthesizeByokFalMediaInputSchema.parse({
+      enabled: true,
+      mode: 'submit_viral_pack',
+      kolPortraitUrl: 'https://v3.fal.media/files/images/kol-portrait.jpg',
+      hookText: 'Stop guessing which ad drove your Stripe revenue.',
+      ctaText: 'Check the verified partner link below to try it free.',
+      skipCinemaBroll: true,
+    });
+
+    const submitRes = await synthesizeByokFalMediaInWorkerRam(
+      {
+        ownerId: 'owner_w57d_muse2_fo_submit',
+        brandName: 'Cometly',
+        defaultVoiceoverText: 'Sample.',
+        request: submitReq,
+      },
+      {
+        lookupKey: async () => ({ status: 'FOUND', key: FAKE_FAL_KEY }),
+        fetchImpl: mockFetch,
+      },
+    );
+
+    expect(submitRes.status).toBe('VIRAL_PACK_QUEUED');
+    const hookJob = submitRes.jobs?.find((j) => j.jobKey === 'kol_hook');
+    expect(hookJob?.modelId).toBe('fal-ai/kling-video/ai-avatar/v2/standard');
+    expect(hookJob?.failoverUsed).toBe(true);
+    expect(String(klingSubmitBodies[0]?.prompt)).toContain('NO subtitles');
+    expect(String(klingSubmitBodies[0]?.prompt)).not.toContain('Stop guessing');
+
+    const pollReq = SynthesizeByokFalMediaInputSchema.parse({
+      enabled: true,
+      mode: 'poll_viral_pack',
+      pollJobs: [
+        {
+          jobKey: 'kol_hook',
+          modelId: 'meta/muse-video-2/reference-to-video',
+          statusUrl: 'https://queue.fal.run/meta/muse-video-2/requests/req_muse_async_fail/status',
+          fallbackImageUrl: 'https://v3.fal.media/files/images/kol-portrait.jpg',
+          fallbackAudioUrl: 'https://v3.fal.media/files/audio/seg-fo.mp3',
+          fallbackPrompt: 'Tech founder speaking waist-up, subtle nods, strictly NO subtitles',
+        },
+      ],
+    });
+
+    const pollRes = await synthesizeByokFalMediaInWorkerRam(
+      {
+        ownerId: 'owner_w57d_muse2_fo_poll',
+        brandName: 'Cometly',
+        defaultVoiceoverText: 'Sample.',
+        request: pollReq,
+      },
+      {
+        lookupKey: async () => ({ status: 'FOUND', key: FAKE_FAL_KEY }),
+        fetchImpl: mockFetch,
+      },
+    );
+
+    expect(pollRes.status).toBe('VIRAL_PACK_PENDING');
+    expect(pollRes.jobs?.[0]).toMatchObject({
+      jobKey: 'kol_hook',
+      modelId: 'fal-ai/kling-video/ai-avatar/v2/standard',
+      status: 'PENDING',
+      failoverUsed: true,
+    });
+  });
+
+  it('poll_viral_pack handles kol_trust polling and self-healing failover to omnihuman/v2', async () => {
+    const mockFetch: typeof fetch = vi.fn(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+
+      if (url === 'https://queue.fal.run/fal-ai/kling-video/requests/req_kol_trust_fail/status') {
+        return jsonResponse({ status: 'FAILED', error: 'lipsync alignment failed' });
+      }
+      if (url === 'https://queue.fal.run/fal-ai/bytedance/omnihuman/v2') {
+        return jsonResponse({
+          request_id: 'req_omni_trust_01',
+          status_url: 'https://queue.fal.run/fal-ai/bytedance/requests/req_omni_trust_01/status',
+          response_url: 'https://queue.fal.run/fal-ai/bytedance/requests/req_omni_trust_01',
+        });
+      }
+      return jsonResponse({ error: `unexpected url: ${url}` }, 404);
+    });
+
+    vi.stubGlobal('fetch', mockFetch);
+
+    const request = SynthesizeByokFalMediaInputSchema.parse({
+      enabled: true,
+      mode: 'poll_viral_pack',
+      pollJobs: [
+        {
+          jobKey: 'kol_trust',
+          modelId: 'fal-ai/kling-video/ai-avatar/v2/standard',
+          statusUrl: 'https://queue.fal.run/fal-ai/kling-video/requests/req_kol_trust_fail/status',
+          fallbackImageUrl: 'https://v3.fal.media/files/images/kol-waist-up-135m.jpg',
+          fallbackAudioUrl: 'https://v3.fal.media/files/audio/trust.mp3',
+          fallbackPrompt:
+            'Authentic tech founder delivering a calm mid-review insight directly to camera, strictly NO subtitles',
+        },
+      ],
+    });
+
+    const result = await synthesizeByokFalMediaInWorkerRam(
+      {
+        ownerId: 'owner_w57a_trust_heal_01',
+        brandName: 'Cometly',
+        defaultVoiceoverText: 'Sample.',
+        request,
+      },
+      { lookupKey: async () => ({ status: 'FOUND', key: FAKE_FAL_KEY }) },
+    );
+
+    expect(result.status).toBe('VIRAL_PACK_PENDING');
+    expect(result.jobs?.[0]).toMatchObject({
+      jobKey: 'kol_trust',
+      modelId: 'fal-ai/bytedance/omnihuman/v2',
+      status: 'PENDING',
+      failoverUsed: true,
+      statusUrl: 'https://queue.fal.run/fal-ai/bytedance/requests/req_omni_trust_01/status',
+      responseUrl: 'https://queue.fal.run/fal-ai/bytedance/requests/req_omni_trust_01',
+    });
   });
 });

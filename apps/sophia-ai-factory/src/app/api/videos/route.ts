@@ -112,7 +112,7 @@ export async function GET(req: Request) {
             heygen_job_id: null,
             r2_key: null,
             created_at: new Date(item.verifiedAtMs ?? item.updatedAtMs).toISOString(),
-            source: "niche_studio",
+            source: item.originSource === "zai_cli" ? "zai_cli" : "niche_studio",
           }));
         }
       }
@@ -122,7 +122,7 @@ export async function GET(req: Request) {
 
     const seenIds = new Set<string>();
     const seenUrls = new Set<string>();
-    const combined = [...legacyVideos, ...sunTzuVideos].filter((v) => {
+    const combined = [...sunTzuVideos, ...legacyVideos].filter((v) => {
       const id = typeof v.id === "string" ? v.id : "";
       const videoUrl = typeof v.video_url === "string" ? v.video_url : "";
       if (id && seenIds.has(id)) return false;

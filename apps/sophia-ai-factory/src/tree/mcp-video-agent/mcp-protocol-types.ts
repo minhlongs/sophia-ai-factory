@@ -96,6 +96,7 @@ export interface McpToolCallContext {
   readonly ownerId: string;
   readonly keyId?: string;
   readonly tier?: Tier | 'FREE';
+  readonly db?: D1Database | null;
   readonly privateKeyPkcs8PemOrB64Url?: string;
   readonly publicKeySpkiPemOrB64Url?: string;
 }

@@ -36,6 +36,7 @@ export interface WorkspaceVideoHistoryItem {
   verifiedAtMs: number | null;
   createdAtMs: number;
   updatedAtMs: number;
+  originSource?: 'zai_cli' | 'niche_studio';
 }
 
 export interface ApprovalExecutionEnrichment {

@@ -158,6 +158,7 @@ export type ZaiProvenanceSealInput = z.infer<typeof ZaiProvenanceSealInputSchema
 
 export const VIRAL_PACK_JOB_KEYS = [
   'kol_hook',
+  'kol_trust',
   'kol_cta',
   'broll_1',
   'broll_2',
@@ -179,11 +180,16 @@ export const ViralPackPollJobInputSchema = z.object({
 
 export type ViralPackPollJobInput = z.infer<typeof ViralPackPollJobInputSchema>;
 
+const MIME_TYPE_REGEX = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/i;
+
 const SYNTHESIZE_BYOK_TEXT_FIELDS = [
   'voiceoverText',
   'brollPrompt',
   'hookText',
   'bodyText',
+  'mechanismText',
+  'trustText',
+  'proofText',
   'ctaText',
   'kolPortraitPrompt',
   'brollPrompt1',
@@ -195,9 +201,16 @@ export const SynthesizeByokFalMediaInputSchema = z
   .object({
     enabled: z.boolean().default(true),
     mode: z
-      .enum(['sync_fast', 'submit_viral_pack', 'poll_viral_pack'])
+      .enum([
+        'sync_fast',
+        'submit_viral_pack',
+        'poll_viral_pack',
+        'initiate_media_sync',
+        'commit_media_sync',
+      ])
       .optional()
       .default('sync_fast'),
+    kolEngine: z.enum(['muse_v2', 'kling_v2']).optional().default('muse_v2'),
     voiceoverText: z.string().trim().min(5).max(1500).optional(),
     voiceId: z.string().trim().min(1).max(64).optional().default('af_heart'),
     speed: z.number().finite().min(0.75).max(1.35).optional().default(1.0),
@@ -205,7 +218,11 @@ export const SynthesizeByokFalMediaInputSchema = z
     timeoutMs: z.number().int().min(2000).max(25_000).optional().default(18_000),
     hookText: z.string().trim().min(5).max(500).optional(),
     bodyText: z.string().trim().min(10).max(1500).optional(),
+    mechanismText: z.string().trim().min(5).max(1000).optional(),
+    trustText: z.string().trim().min(5).max(500).optional(),
+    proofText: z.string().trim().min(5).max(1000).optional(),
     ctaText: z.string().trim().min(5).max(500).optional(),
+    skipCinemaBroll: z.boolean().optional().default(false),
     speakerGender: z.enum(['male', 'female']).optional().default('male'),
     talkingHeadTier: z.enum(['flagship', 'cost_optimized']).optional().default('cost_optimized'),
     kolPortraitUrl: PublicHttpsUrlSchema.optional(),
@@ -214,6 +231,25 @@ export const SynthesizeByokFalMediaInputSchema = z
     brollPrompt2: z.string().trim().min(10).max(1000).optional(),
     foleyPrompt: z.string().trim().min(10).max(600).optional(),
     pollJobs: z.array(ViralPackPollJobInputSchema).min(1).max(8).optional(),
+    syncRunId: z.string().trim().min(1).max(120).optional(),
+    syncCampaignId: z.string().trim().min(1).max(120).optional(),
+    syncTitle: z.string().trim().min(1).max(200).optional(),
+    syncFilename: z.string().trim().min(1).max(120).optional(),
+    syncContentType: z
+      .string()
+      .trim()
+      .min(3)
+      .max(80)
+      .regex(MIME_TYPE_REGEX, 'syncContentType must be a valid MIME type (e.g. video/mp4)')
+      .optional(),
+    syncFileUrl: PublicHttpsUrlSchema.optional(),
+    syncByteSize: z.number().int().min(1).max(104_857_600).optional(),
+    syncDurationSec: z.number().min(0.5).max(3600).optional(),
+    syncSha256: z.string().regex(SHA256_HEX_REGEX).optional(),
+    syncAffiliateTargetUrl: PublicHttpsUrlSchema.optional(),
+    syncScriptSummary: z.string().trim().max(8000).optional(),
+    syncKolModel: z.string().trim().max(120).optional(),
+    syncEstimatedCostCents: z.number().int().min(0).max(100_000).optional(),
   })
   .superRefine((val, ctx) => {
     for (const field of SYNTHESIZE_BYOK_TEXT_FIELDS) {
@@ -234,6 +270,31 @@ export const SynthesizeByokFalMediaInputSchema = z
         path: ['pollJobs'],
         message: 'pollJobs is required with at least 1 job when mode is "poll_viral_pack".',
       });
+    }
+    if (val.mode === 'initiate_media_sync' && !val.syncRunId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['syncRunId'],
+        message: 'syncRunId is required when mode is "initiate_media_sync".',
+      });
+    }
+    if (val.mode === 'commit_media_sync') {
+      const requiredFields = [
+        ['syncRunId', val.syncRunId],
+        ['syncFileUrl', val.syncFileUrl],
+        ['syncByteSize', val.syncByteSize],
+        ['syncDurationSec', val.syncDurationSec],
+        ['syncSha256', val.syncSha256],
+      ] as const;
+      for (const [field, value] of requiredFields) {
+        if (value === undefined) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [field],
+            message: `${field} is required when mode is "commit_media_sync".`,
+          });
+        }
+      }
     }
   });
 
@@ -386,8 +447,19 @@ export const MARKETING_EXECUTION_TOOL_DESCRIPTORS: readonly MarketingExecutionTo
             enabled: { type: 'boolean', default: true },
             mode: {
               type: 'string',
-              enum: ['sync_fast', 'submit_viral_pack', 'poll_viral_pack'],
+              enum: [
+                'sync_fast',
+                'submit_viral_pack',
+                'poll_viral_pack',
+                'initiate_media_sync',
+                'commit_media_sync',
+              ],
               default: 'sync_fast',
+            },
+            kolEngine: {
+              type: 'string',
+              enum: ['muse_v2', 'kling_v2'],
+              default: 'muse_v2',
             },
             voiceoverText: { type: 'string', minLength: 5, maxLength: 1500 },
             voiceId: { type: 'string', minLength: 1, maxLength: 64, default: 'af_heart' },
@@ -396,7 +468,11 @@ export const MARKETING_EXECUTION_TOOL_DESCRIPTORS: readonly MarketingExecutionTo
             timeoutMs: { type: 'integer', minimum: 2000, maximum: 25_000, default: 18_000 },
             hookText: { type: 'string', minLength: 5, maxLength: 500 },
             bodyText: { type: 'string', minLength: 10, maxLength: 1500 },
+            mechanismText: { type: 'string', minLength: 5, maxLength: 1000 },
+            trustText: { type: 'string', minLength: 5, maxLength: 500 },
+            proofText: { type: 'string', minLength: 5, maxLength: 1000 },
             ctaText: { type: 'string', minLength: 5, maxLength: 500 },
+            skipCinemaBroll: { type: 'boolean', default: false },
             speakerGender: { type: 'string', enum: ['male', 'female'], default: 'male' },
             talkingHeadTier: {
               type: 'string',
@@ -428,6 +504,19 @@ export const MARKETING_EXECUTION_TOOL_DESCRIPTORS: readonly MarketingExecutionTo
                 additionalProperties: false,
               },
             },
+            syncRunId: { type: 'string', minLength: 1, maxLength: 120 },
+            syncCampaignId: { type: 'string', minLength: 1, maxLength: 120 },
+            syncTitle: { type: 'string', minLength: 1, maxLength: 200 },
+            syncFilename: { type: 'string', minLength: 1, maxLength: 120 },
+            syncContentType: { type: 'string', minLength: 3, maxLength: 80 },
+            syncFileUrl: { type: 'string', format: 'uri' },
+            syncByteSize: { type: 'integer', minimum: 1, maximum: 104_857_600 },
+            syncDurationSec: { type: 'number', minimum: 0.5, maximum: 3600 },
+            syncSha256: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+            syncAffiliateTargetUrl: { type: 'string', format: 'uri' },
+            syncScriptSummary: { type: 'string', maxLength: 8000 },
+            syncKolModel: { type: 'string', maxLength: 120 },
+            syncEstimatedCostCents: { type: 'integer', minimum: 0, maximum: 100_000 },
           },
           additionalProperties: false,
         },

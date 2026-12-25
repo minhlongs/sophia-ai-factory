@@ -53,6 +53,16 @@ export {
   type ViralPackTtsSegments,
 } from './byok-fal-viral-pack-queue';
 
+export {
+  autoStageCompletedViralPackInD1,
+  commitMcpMediaSyncToWebUiD1,
+  initiateMcpMediaSyncUpload,
+  type McpMediaSyncCommitted,
+  type McpMediaSyncResponse,
+  type McpMediaSyncResult,
+  type McpMediaSyncUploadInitiated,
+} from './mcp-web-ui-video-sync';
+
 export { handleExecuteMarketingCampaign } from './execute-marketing-campaign-pack';
 export { handleCompileGeoSeoPack } from './compile-geo-seo-pack';
 export {
