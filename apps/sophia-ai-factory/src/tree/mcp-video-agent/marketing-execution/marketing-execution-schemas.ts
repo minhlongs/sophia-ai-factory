@@ -156,6 +156,40 @@ export const ZaiProvenanceSealInputSchema = z.object({
 
 export type ZaiProvenanceSealInput = z.infer<typeof ZaiProvenanceSealInputSchema>;
 
+export const SynthesizeByokFalMediaInputSchema = z
+  .object({
+    enabled: z.boolean().default(true),
+    voiceoverText: z.string().trim().min(5).max(1500).optional(),
+    voiceId: z.string().trim().min(1).max(64).optional().default('af_heart'),
+    speed: z.number().finite().min(0.75).max(1.35).optional().default(1.0),
+    brollPrompt: z.string().trim().min(10).max(1000).optional(),
+    timeoutMs: z.number().int().min(2000).max(25_000).optional().default(18_000),
+  })
+  .superRefine((val, ctx) => {
+    if (val.voiceoverText) {
+      const hype = detectBannedHypePhrase(val.voiceoverText);
+      if (hype) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['voiceoverText'],
+          message: `Rejected manipulative hype phrase "${hype}" inside synthesizeByokFalMedia.voiceoverText.`,
+        });
+      }
+    }
+    if (val.brollPrompt) {
+      const hype = detectBannedHypePhrase(val.brollPrompt);
+      if (hype) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['brollPrompt'],
+          message: `Rejected manipulative hype phrase "${hype}" inside synthesizeByokFalMedia.brollPrompt.`,
+        });
+      }
+    }
+  });
+
+export type SynthesizeByokFalMediaInput = z.infer<typeof SynthesizeByokFalMediaInputSchema>;
+
 export const ExecuteMarketingCampaignInputSchema = z.object({
   schemaVersion: z
     .literal('zai.marketing_campaign.v1')
@@ -180,6 +214,7 @@ export const ExecuteMarketingCampaignInputSchema = z.object({
   hookVariants: z.array(z.string().trim().min(5).max(240)).min(1).max(5).optional(),
   authoredCreativeOverrides: AuthoredCreativeOverridesSchema.optional(),
   provenanceSeal: ZaiProvenanceSealInputSchema.optional(),
+  synthesizeByokFalMedia: SynthesizeByokFalMediaInputSchema.optional(),
   vanityCoupon: z.string().trim().min(1).max(40).optional(),
   routingMode: z.enum(ROUTING_MODES).optional().default('coupon_micro_bridge'),
   byokRenderBudgetCeilingUsd: z.number().finite().min(0.25).max(50).optional().default(2.5),
@@ -293,6 +328,20 @@ export const MARKETING_EXECUTION_TOOL_DESCRIPTORS: readonly MarketingExecutionTo
           type: 'object',
           description:
             'Optional RFC 6962 binary SHA-256 Merkle Provenance Seal (zai.provenance_seal.v1) verified fail-closed against verifiedClaims and humanApprovalProof.',
+        },
+        synthesizeByokFalMedia: {
+          type: 'object',
+          description:
+            'Optional Worker-RAM BYOK fal.ai media synthesizer (Global English Studio Neural TTS + 9:16 Cinema SaaS Visual Backdrop) using the authenticated account’s vaulted fal-ai key without ever exposing raw key bytes.',
+          properties: {
+            enabled: { type: 'boolean', default: true },
+            voiceoverText: { type: 'string', minLength: 5, maxLength: 1500 },
+            voiceId: { type: 'string', minLength: 1, maxLength: 64, default: 'af_heart' },
+            speed: { type: 'number', minimum: 0.75, maximum: 1.35, default: 1.0 },
+            brollPrompt: { type: 'string', minLength: 10, maxLength: 1000 },
+            timeoutMs: { type: 'integer', minimum: 2000, maximum: 25_000, default: 18_000 },
+          },
+          additionalProperties: false,
         },
         authoredCreativeOverrides: {
           type: 'object',

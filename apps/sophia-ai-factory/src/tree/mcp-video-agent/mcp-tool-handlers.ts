@@ -34,9 +34,12 @@ import {
   ZaiReconcileDirectUsdInputSchema,
 } from './mcp-tool-definitions';
 import {
+  SynthesizeByokFalMediaInputSchema,
   handleCompileGeoSeoPack,
   handleExecuteMarketingCampaign,
   handlePullMarketingTelemetry,
+  synthesizeByokFalMediaInWorkerRam,
+  type ByokFalMediaSynthesizerDeps,
 } from './marketing-execution';
 import {
   executeIssueSovereignLeaseTool,
@@ -790,11 +793,82 @@ async function executeSovereignMoatAsyncTool(
     : { ok: false, code: res.code === 'EXECUTION_ERROR' ? 'EXECUTION_ERROR' : 'INVALID_PARAMS', message: res.message };
 }
 
+function extractShort01Transcript(dataRecord: Record<string, unknown>, fallback: string): string {
+  const pack = dataRecord.videoProductionPack;
+  if (typeof pack !== 'object' || pack === null || Array.isArray(pack)) {
+    return fallback;
+  }
+  const slots = (pack as Record<string, unknown>).slots;
+  if (!Array.isArray(slots)) {
+    return fallback;
+  }
+  for (const entry of slots) {
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) continue;
+    const slot = entry as Record<string, unknown>;
+    if (
+      slot.slotId === 'short_01' &&
+      typeof slot.spokenTranscript === 'string' &&
+      slot.spokenTranscript.trim().length > 0
+    ) {
+      return slot.spokenTranscript.trim();
+    }
+  }
+  return fallback;
+}
+
+async function executeMarketingCampaignAsync(
+  rawArgs: unknown,
+  ctx: McpToolCallContext,
+  deps?: { readonly byokFalMedia?: ByokFalMediaSynthesizerDeps },
+): Promise<ToolExecutionResult> {
+  const syncResult = handleExecuteMarketingCampaign(rawArgs, ctx);
+  if (!syncResult.ok) {
+    return syncResult;
+  }
+  const rawRecord =
+    typeof rawArgs === 'object' && rawArgs !== null && !Array.isArray(rawArgs)
+      ? (rawArgs as Record<string, unknown>)
+      : null;
+  if (rawRecord?.synthesizeByokFalMedia === undefined) {
+    return syncResult;
+  }
+  const parsedFal = SynthesizeByokFalMediaInputSchema.safeParse(rawRecord.synthesizeByokFalMedia);
+  if (!parsedFal.success || !parsedFal.data.enabled) {
+    return syncResult;
+  }
+  const dataRecord = syncResult.data as Record<string, unknown>;
+  const brandName =
+    typeof dataRecord.brandName === 'string' && dataRecord.brandName.trim()
+      ? dataRecord.brandName.trim()
+      : 'SaaS Brand';
+  const defaultVoiceoverText = extractShort01Transcript(dataRecord, brandName);
+  const byokFalMedia = await synthesizeByokFalMediaInWorkerRam(
+    {
+      ownerId: ctx.ownerId,
+      brandName,
+      defaultVoiceoverText,
+      request: parsedFal.data,
+    },
+    deps?.byokFalMedia,
+  );
+  return {
+    ok: true,
+    data: {
+      ...dataRecord,
+      byokFalMedia,
+    },
+  };
+}
+
 export async function executeSophiaMcpToolAsync(
   toolName: SophiaMcpToolName,
   rawArgs: unknown,
   ctx: McpToolCallContext,
+  deps?: { readonly byokFalMedia?: ByokFalMediaSynthesizerDeps },
 ): Promise<ToolExecutionResult> {
+  if (toolName === 'sophia_execute_marketing_campaign') {
+    return executeMarketingCampaignAsync(rawArgs, ctx, deps);
+  }
   if (toolName === 'sophia_run_vlm_5pass_qa_critic') {
     return executeRunVlm5PassQaCriticTool(rawArgs, ctx);
   }
