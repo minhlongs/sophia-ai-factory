@@ -5,7 +5,7 @@
  * BYOK LLM hook synthesis with deterministic fallback, and human-approved tenant CRM.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   dismissTenantZaiDealAction,
   listZaiRadarCatalogAction,
@@ -83,10 +83,15 @@ function makeMockD1() {
 describe('zai-radar-actions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubGlobal('fetch', (...args: unknown[]) => mockFetchRejectRedirects(...args));
     mockGetCurrentUser.mockResolvedValue({ id: 'usr_1', email: 'ceo@example.com' });
     mockResolveOrgId.mockResolvedValue('org_ws_1');
     mockGetUserTier.mockResolvedValue('BASIC');
     mockLookupUserApiKey.mockResolvedValue({ status: 'NOT_CONFIGURED' });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('rejects unauthenticated callers on all 3 actions', async () => {
