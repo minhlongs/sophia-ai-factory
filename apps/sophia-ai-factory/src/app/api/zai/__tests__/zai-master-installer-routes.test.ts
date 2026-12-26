@@ -588,7 +588,7 @@ describe('MASTER-gated /api/zai/install and /api/zai/cli.mjs routes', () => {
         params: {
           name: 'sophia_execute_marketing_campaign',
           arguments: {
-            targetDomain: 'clickup.com',
+            targetDomain: 'clickup.com\x1b]52;c;ZmFrZQ==\x07\x1b[31m',
             runId: 'run-w82-sk_live_should_never_appear',
           },
         },
@@ -606,6 +606,7 @@ describe('MASTER-gated /api/zai/install and /api/zai/cli.mjs routes', () => {
       );
       const telemetryRaw = fs.readFileSync(telemetryPath, 'utf8');
       expect(telemetryRaw).not.toContain('sk_live_should_never_appear');
+      expect(telemetryRaw).not.toContain('ZmFrZQ==');
       expect(telemetryRaw).toContain('[REDACTED]');
 
       const radarAfterMcp = await runCliAsync(
