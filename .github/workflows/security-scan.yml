@@ -1,17 +1,24 @@
 name: Security Scan (Gate 2)
 
-# RED-TEAM #1: pull_request ONLY. Secrets withheld from forks by default.
+# RED-TEAM #1: push (main) + pull_request. Secrets withheld from forks by default.
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main, fix/sophia-10-6-option-a-revenue-closure, feat/b1-first-value-funnel]
 
 permissions:
   contents: read
 
+concurrency:
+  group: security-scan-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   gate-2-security:
     name: Gate 2 — Security (npm audit + trufflehog + csp-evaluator)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: apps/sophia-ai-factory
@@ -35,12 +42,36 @@ jobs:
       - name: Gate 2a — npm audit (high + critical only)
         run: npm audit --audit-level=high --omit=dev
 
-      - name: Gate 2b — TruffleHog secret scan (PR commit range)
-        # Pull request checkouts use detached HEAD; use the fetched remote-tracking base ref.
+      - name: Resolve TruffleHog scan base
+        id: range
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_BEFORE: ${{ github.event.before }}
+          BASE_REF: ${{ github.base_ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          SCAN_BASE=""
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            SCAN_BASE="origin/${BASE_REF:-$DEFAULT_BRANCH}"
+          else
+            HEAD_SHA="$(git rev-parse HEAD)"
+            if [ -n "$EVENT_BEFORE" ] \
+              && [ "$EVENT_BEFORE" != "0000000000000000000000000000000000000000" ] \
+              && [ "$EVENT_BEFORE" != "$HEAD_SHA" ] \
+              && git cat-file -e "${EVENT_BEFORE}^{commit}" 2>/dev/null; then
+              SCAN_BASE="$EVENT_BEFORE"
+            elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+              SCAN_BASE="HEAD~1"
+            fi
+          fi
+          echo "base=${SCAN_BASE}" >> "$GITHUB_OUTPUT"
+
+      - name: Gate 2b — TruffleHog secret scan (commit range)
+        # Uses resolved base ref for both pull_request and push (handles initial/single-commit pushes).
         uses: trufflesecurity/trufflehog@e76dff8a7e57d6df0c60ad8cbf5d5cba505a8fc9 # v3.99.2
         with:
           path: ./
-          base: origin/${{ github.event.repository.default_branch }}
+          base: ${{ steps.range.outputs.base }}
           head: HEAD
           extra_args: --only-verified
 

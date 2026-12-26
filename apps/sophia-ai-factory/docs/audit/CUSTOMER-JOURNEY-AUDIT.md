@@ -21,7 +21,7 @@ If an autonomous, non-technical CEO took handover of Sophia today, their journey
 1. **The False Validation Trap:** In `src/tree/components/setup-wizard/steps/index.tsx`, testing API keys for 7 out of 9 providers (fal.ai, OpenRouter, ElevenLabs, D-ID, Anthropic, Muapi, Replicate) executes a fake `setTimeout(300)` that unconditionally returns `valid = true`! Customers enter invalid keys, see green checkmarks, and crash later during video rendering.
 2. **The Workspace Vacuum:** When a user registers via Better Auth, no organization (`org_members`) is created. When they navigate to `/dashboard/missions`, the system queries `org_members`, finds 0 workspaces, and displays a dead-end message: "No workspace".
 3. **The Missing First-Run UI:** The route `/dashboard/missions/new` does not exist. A non-technical CEO has no visual form to launch their first campaign without running raw terminal cURL commands or reverse-engineering Telegram bot hooks.
-4. **The Mock Data & Missing Support Surface:** The settings screen (`settings-page.tsx`) displays hardcoded mock API keys (`sk_live_1234567890abcdef`), and while the backend REST ticketing API (`/api/support/tickets`) is operational, there is zero UI in the web application to submit or view a ticket.
+4. **The Mock Data & Missing Support Surface:** The settings screen (`settings-page.tsx`) displays hardcoded mock API keys (`sk_live_<redacted>`), and while the backend REST ticketing API (`/api/support/tickets`) is operational, there is zero UI in the web application to submit or view a ticket.
 
 This audit traces all 17 granular touchpoints across the customer lifecycle, diagnosing every point of friction, hidden dependency, and operational hazard to establish the exact remediation requirements for Phases 2 through 10.
 
@@ -243,7 +243,7 @@ This audit was conducted by reading and executing static code analysis against t
 * **Component & Route:** `src/components/stitch/screens/settings/settings-page.tsx`, `src/land/billing/usage-aggregator.ts`
 * **Current Behavior:** Billing tables track `performance_events` and `overage_billing_events`.
 * **10-Dimensional Deep Analysis:**
-  1. *Friction:* **MOCK DATA IN SETTINGS:** In `settings-page.tsx`, the API keys section renders hardcoded mock items (`sk_live_1234567890abcdef`), and there is NO `/settings/usage` page where a customer can see real consumption!
+  1. *Friction:* **MOCK DATA IN SETTINGS:** In `settings-page.tsx`, the API keys section renders hardcoded mock items (`sk_live_<redacted>`), and there is NO `/settings/usage` page where a customer can see real consumption!
   2. *Technical Dependency:* D1 usage aggregation queries, tenant-scoped indexing.
   3. *Founder Dependency:* High. Customers email the founder asking how much credit they have left.
   4. *Unclear UI:* No visual meter or circular gauge showing remaining video minutes or MCU balance.

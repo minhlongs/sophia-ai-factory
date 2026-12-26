@@ -99,7 +99,7 @@ function createMockD1(): D1Database {
 
 describe('Webhook Dispatcher & Cryptographic Bus', () => {
   let db: D1Database;
-  const testSecret = 'whsec_7f9c8b3e2a1d0f5c4b3a2e1d';
+  const testSecret = 'test_hmac_signing_fixture_0001';
 
   beforeEach(() => {
     db = createMockD1();
@@ -187,7 +187,7 @@ describe('Webhook Dispatcher & Cryptographic Bus', () => {
       const signResult = await signWebhookPayload(testSecret, payload, currentSec);
 
       const verification = await verifyWebhookSignature(
-        'whsec_wrong_key_123456789',
+        'test_hmac_wrong_fixture_9999',
         payload,
         signResult.signatureHeader,
         { currentTimestampSeconds: currentSec }

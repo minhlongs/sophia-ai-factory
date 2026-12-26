@@ -10,7 +10,7 @@ const SAMPLE_CONFIG: ByokS3StorageConfig = {
   endpoint: 'https://account123.r2.cloudflarestorage.com',
   region: 'auto',
   bucket: 'customer-videos',
-  accessKeyId: 'AKIAIOSFODNN7EXAMPLE',
+  accessKeyId: 'TEST_S3_ACCESS_KEY_ID_01',
   secretAccessKey: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
   publicBaseUrl: 'https://media.customer-domain.com',
 };
@@ -48,7 +48,7 @@ describe('byok-s3-presign', () => {
     expect(req1.headers['x-amz-date']).toBe('20261218T120000Z');
     expect(req1.headers.Authorization).toBe(req2.headers.Authorization);
     expect(req1.headers.Authorization).toMatch(
-      /^AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE\/20261218\/auto\/s3\/aws4_request, SignedHeaders=content-type;host;x-amz-content-sha256;x-amz-date, Signature=[0-9a-f]{64}$/,
+      /^AWS4-HMAC-SHA256 Credential=TEST_S3_ACCESS_KEY_ID_01\/20261218\/auto\/s3\/aws4_request, SignedHeaders=content-type;host;x-amz-content-sha256;x-amz-date, Signature=[0-9a-f]{64}$/,
     );
   });
 
