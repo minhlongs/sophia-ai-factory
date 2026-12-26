@@ -79,9 +79,18 @@ async function checkEndpoint(url, options = {}) {
     const response = await safeFetch(url, { timeoutMs, headers, redirect });
     const duration = Date.now() - start;
 
-    const passed = options.expectedStatus
+    let passed = options.expectedStatus
       ? (Array.isArray(options.expectedStatus) ? options.expectedStatus.includes(response.status) : response.status === options.expectedStatus)
       : response.ok;
+    let reason;
+
+    if (passed && options.rejectSsrErrorShell && response.status === 200 && typeof response.text === 'function') {
+      const body = await response.text();
+      if (body.includes('Internal Server Error') || body.includes('id="__next_error__"')) {
+        passed = false;
+        reason = 'SSR error shell detected';
+      }
+    }
 
     return {
       name: options.name || url,
@@ -89,6 +98,7 @@ async function checkEndpoint(url, options = {}) {
       statusCode: response.status,
       url,
       duration,
+      ...(reason ? { reason } : {}),
     };
   } catch (error) {
     const errorMsg = error.name === 'AbortError' ? 'timeout' : error.message;
@@ -125,6 +135,25 @@ async function checkViLoginEndpoint(baseUrl, options = {}) {
   return await checkEndpoint(`${baseUrl}/vi/login`, {
     name: options.name || 'Localized Login (/vi/login)',
     expectedStatus: 200,
+    rejectSsrErrorShell: true,
+    ...options,
+  });
+}
+
+async function checkEnLoginEndpoint(baseUrl, options = {}) {
+  return await checkEndpoint(`${baseUrl}/en/login`, {
+    name: options.name || 'Localized Login (/en/login)',
+    expectedStatus: 200,
+    rejectSsrErrorShell: true,
+    ...options,
+  });
+}
+
+async function checkViGuideEndpoint(baseUrl, options = {}) {
+  return await checkEndpoint(`${baseUrl}/vi/guide`, {
+    name: options.name || 'Localized Guide (/vi/guide)',
+    expectedStatus: 200,
+    rejectSsrErrorShell: true,
     ...options,
   });
 }
@@ -208,6 +237,12 @@ async function runSmokeChecks(baseUrl, expectedShortSha, outputPath) {
   const viLoginCheck = await checkViLoginEndpoint(baseUrl);
   checks.push(viLoginCheck);
 
+  const enLoginCheck = await checkEnLoginEndpoint(baseUrl);
+  checks.push(enLoginCheck);
+
+  const viGuideCheck = await checkViGuideEndpoint(baseUrl);
+  checks.push(viGuideCheck);
+
   const report = generateReport(checks, baseUrl);
 
   if (outputPath) {
@@ -255,6 +290,8 @@ export {
   checkVersionEndpoint,
   checkLoginEndpoint,
   checkViLoginEndpoint,
+  checkEnLoginEndpoint,
+  checkViGuideEndpoint,
   generateReport,
   runSmokeChecks,
 };

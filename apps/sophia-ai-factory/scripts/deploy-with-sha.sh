@@ -453,6 +453,35 @@ echo "  Created instrumentation.js stub"
 echo "{}" > ".next/standalone/.next/server/instrumentation.js.map"
 echo "  Created instrumentation.js.map stub"
 
+assert_intact_next_chunks() {
+  local bad_found=0
+  local dir
+  for dir in ".next/server/chunks" ".next/standalone/.next/server/chunks"; do
+    if [ -d "$dir" ]; then
+      while IFS= read -r -d '' f; do
+        local size
+        size=$(wc -c < "$f" | tr -d ' ')
+        if [ "$size" -le 32 ]; then
+          echo "❌ Corrupted/truncated SSR chunk detected (${size} bytes): $f" >&2
+          bad_found=1
+        elif [ "$size" -le 64 ] && [ "$(tr -d '[:space:]' < "$f")" = "module.exports=[];" ]; then
+          echo "❌ Stubbed SSR chunk detected (${size} bytes): $f" >&2
+          bad_found=1
+        fi
+      done < <(find "$dir" -name "*.js" -type f -print0 2>/dev/null)
+    fi
+  done
+
+  if [ "$bad_found" -ne 0 ]; then
+    echo "❌ Aborting deploy: .next contains truncated or stubbed JS chunks (<= 32 bytes)." >&2
+    echo "👉 Run a clean build first: rm -rf .next && npm run build" >&2
+    exit 2
+  fi
+}
+
+echo "==> verify .next server chunks integrity"
+assert_intact_next_chunks
+
 echo "==> patch opennext d3 stubs (export named symbols for esbuild)"
 bash scripts/patch-opennext-d3-stubs.sh
 echo "==> opennextjs/cloudflare build"
@@ -520,6 +549,26 @@ fi
 # wrangler.toml such as NEXT_TAG_CACHE_D1, BACKUPS_BUCKET, VIDEO_BUCKET).
 # Verified Phase 5.1 (2026-05-13): without --config, populate-cache errors
 # "No D1 binding NEXT_TAG_CACHE_D1 found"; with --config, all bindings resolve.
+echo "==> Capturing pre-deploy Worker Version ID for safe auto-rollback"
+PRE_DEPLOY_VERSION_ID=$(npx wrangler deployments list --config wrangler.toml --json 2>>"$DEPLOY_LOG" | node -e "
+  let raw = '';
+  process.stdin.on('data', c => raw += c);
+  process.stdin.on('end', () => {
+    try {
+      const parsed = JSON.parse(raw);
+      const list = Array.isArray(parsed) ? parsed : (parsed.deployments || []);
+      const latest = list[list.length - 1] || list[0];
+      const vid = latest && latest.versions && latest.versions[0] && latest.versions[0].version_id;
+      if (typeof vid === 'string' && vid) process.stdout.write(vid);
+    } catch {}
+  });
+" 2>>"$DEPLOY_LOG" || true)
+if [ -n "$PRE_DEPLOY_VERSION_ID" ]; then
+  echo "  Pre-deploy Worker Version ID: $PRE_DEPLOY_VERSION_ID"
+else
+  echo "  ⚠️ Could not determine pre-deploy Worker Version ID (rollback will fall back to default previous version)"
+fi
+
 echo "==> OpenNext Cloudflare deploy"
 # OpenNext 1.19+ deploys the generated worker from its adapter output.
 # Direct wrangler deploy still points at the legacy .open-next/worker.js path.
@@ -610,38 +659,84 @@ echo "⚠️ SENTRY_ORG/SENTRY_PROJECT not set — skipping Sentry release verif
 fi
 
 fi
+trigger_auto_rollback() {
+  local reason="$1"
+  if [ "${SKIP_AUTO_ROLLBACK:-0}" = "1" ]; then
+    echo "⚠️ SKIP_AUTO_ROLLBACK=1 — skipping automatic wrangler rollback (${reason})"
+    return 0
+  fi
+  echo "🔄 Triggering automatic wrangler rollback: ${reason}"
+  if [ -n "${PRE_DEPLOY_VERSION_ID:-}" ]; then
+    npx wrangler rollback --config wrangler.toml --yes --message "Auto-rollback: post-deploy SSR smoke failed for $COMMIT_SHORT" "$PRE_DEPLOY_VERSION_ID" || \
+      log_error "Automatic wrangler rollback command failed — manual intervention required!"
+  else
+    npx wrangler rollback --config wrangler.toml --yes --message "Auto-rollback: post-deploy SSR smoke failed for $COMMIT_SHORT" || \
+      log_error "Automatic wrangler rollback command failed — manual intervention required!"
+  fi
+}
+
 # ─── Step 5.2: Mandatory live deploy verification ──────────────────────────
 # HTTP 200 alone can be a stale worker. /api/version must expose the exact
 # COMMIT_SHA secret injected above before this deploy can be reported GREEN.
 echo "==> verify deployed SHA via $VERIFY_VERSION_URL"
 if ! verify_deploy_sha "$VERIFY_VERSION_URL" "$COMMIT_SHORT" 12; then
+  trigger_auto_rollback "verify_deploy_sha failed for $COMMIT_SHORT"
   exit 2
 fi
+
+verify_ssr_endpoint() {
+  local route="$1"
+  local tmp_body
+  tmp_body=$(mktemp)
+  local status
+  status=$(curl -sS --connect-timeout 10 --max-time 30 -o "$tmp_body" -w "%{http_code}" "${PROD_URL}${route}" 2>>"$DEPLOY_LOG" || true)
+  status="${status:-000}"
+  if [ "$status" != "200" ]; then
+    rm -f "$tmp_body"
+    echo "❌ Production SSR check failed: ${route} → HTTP ${status} (expected 200)"
+    return 1
+  fi
+  if grep -qE 'Internal Server Error|id="__next_error__"' "$tmp_body"; then
+    rm -f "$tmp_body"
+    echo "❌ Production SSR check failed: ${route} returned HTTP 200 with SSR error shell"
+    return 1
+  fi
+  rm -f "$tmp_body"
+  echo "✅ Production SSR: ${route} → HTTP 200"
+  return 0
+}
 
 echo "==> verify production HTTP via specific endpoints"
 # Verify /api/health (must be 200) — stale-worker guard; does NOT follow redirects
 if ! HTTP_STATUS=$(fetch_status "$PROD_URL/api/health" 2>>"$DEPLOY_LOG"); then
   echo "❌ Production HTTP check failed: /api/health curl error (see deploy log)"
+  trigger_auto_rollback "/api/health curl error"
   exit 2
 fi
 if [ "$HTTP_STATUS" != "200" ]; then
   echo "❌ Production HTTP check failed: /api/health → ${HTTP_STATUS}"
+  trigger_auto_rollback "/api/health returned ${HTTP_STATUS}"
   exit 2
 fi
-# Verify /login (must be 200) — does NOT follow root redirects
-HTTP_STATUS=""
-if ! HTTP_STATUS=$(fetch_status "$PROD_URL/login" 2>>"$DEPLOY_LOG"); then
-  echo "❌ Production HTTP check failed: /login curl error (see deploy log)"
+# Verify /login (200, 302, 307, or 308 middleware locale redirect) — does NOT follow redirects
+LOGIN_STATUS=$(curl -sS --connect-timeout 10 --max-time 30 -o /dev/null -w "%{http_code}" "$PROD_URL/login" 2>>"$DEPLOY_LOG" || true)
+LOGIN_STATUS="${LOGIN_STATUS:-000}"
+if [ "$LOGIN_STATUS" != "200" ] && [ "$LOGIN_STATUS" != "302" ] && [ "$LOGIN_STATUS" != "307" ] && [ "$LOGIN_STATUS" != "308" ]; then
+  echo "❌ Production HTTP check failed: /login → ${LOGIN_STATUS} (expected 200, 302, 307, or 308)"
+  trigger_auto_rollback "/login returned ${LOGIN_STATUS}"
   exit 2
 fi
-if [ "$HTTP_STATUS" != "200" ]; then
-  echo "❌ Production HTTP check failed: /login → ${HTTP_STATUS}"
-  exit 2
-fi
-echo "✅ Production HTTP: /api/health → $HTTP_STATUS, /login → ${HTTP_STATUS}"
+echo "✅ Production HTTP: /api/health → ${HTTP_STATUS}, /login → ${LOGIN_STATUS}"
 
-# ─── Step 5.7: Basic post-deploy smoke (health + version) ─────────────────────
-# Runs minimal health checks; write report if SMOKE_REPORT_PATH set.
+for SSR_ROUTE in /vi/login /en/login /vi/guide; do
+  if ! verify_ssr_endpoint "$SSR_ROUTE"; then
+    trigger_auto_rollback "SSR probe failed for ${SSR_ROUTE}"
+    exit 2
+  fi
+done
+
+# ─── Step 5.7: Fail-closed post-deploy smoke (health + version + SSR) ─────────
+# Runs full post-deploy smoke checks; write report if SMOKE_REPORT_PATH set.
 # Bypass: SKIP_SMOKE_TEST=1
 if [ "${SKIP_SMOKE_TEST:-0}" != "1" ]; then
   echo "==> post-deploy smoke checks"
@@ -649,8 +744,9 @@ if [ "${SKIP_SMOKE_TEST:-0}" != "1" ]; then
   if node scripts/post-deploy-smoke.mjs "$PROD_URL" "$COMMIT_SHORT" "$SMOKE_OUTPUT"; then
     echo "✅ post-deploy smoke passed"
   else
-    echo "❌ post-deploy smoke FAILED — review logs, consider rollback"
-    # Non-fatal: script continues; operator decides on rollback per runbook
+    echo "❌ post-deploy smoke FAILED — triggering automatic rollback"
+    trigger_auto_rollback "post-deploy-smoke.mjs failed"
+    exit 2
   fi
 else
   echo "⚠️ SKIP_SMOKE_TEST=1 — skipping post-deploy smoke"

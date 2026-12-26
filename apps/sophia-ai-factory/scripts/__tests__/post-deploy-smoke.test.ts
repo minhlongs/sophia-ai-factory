@@ -8,13 +8,15 @@ vi.mock('fs', () => ({
 }));
 
 import * as fs from 'fs';
-import { join } from 'path';
 
 // Import after mocks
 import {
   checkApiHealth,
   checkEndpoint,
+  checkEnLoginEndpoint,
   checkVersionEndpoint,
+  checkViGuideEndpoint,
+  checkViLoginEndpoint,
   generateReport,
   runSmokeChecks
 } from '../post-deploy-smoke';
@@ -165,6 +167,65 @@ describe('post-deploy-smoke', () => {
       const report = await runSmokeChecks('https://example.com', 'abc12345');
       expect(report.skipped).toBe(true);
       expect(report.reason).toContain('SKIP_SMOKE_TEST');
+    });
+  });
+
+  describe('localized SSR endpoints', () => {
+    it('passes /vi/login, /en/login, and /vi/guide on HTTP 200 with valid HTML', async () => {
+      const validHtml = '<!DOCTYPE html><html lang="vi"><body><main>Sophia AI Factory</main></body></html>';
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: () => Promise.resolve(validHtml),
+      });
+
+      const viLogin = await checkViLoginEndpoint('https://example.com');
+      expect(viLogin.passed).toBe(true);
+      expect(viLogin.url).toBe('https://example.com/vi/login');
+
+      const enLogin = await checkEnLoginEndpoint('https://example.com');
+      expect(enLogin.passed).toBe(true);
+      expect(enLogin.url).toBe('https://example.com/en/login');
+
+      const viGuide = await checkViGuideEndpoint('https://example.com');
+      expect(viGuide.passed).toBe(true);
+      expect(viGuide.url).toBe('https://example.com/vi/guide');
+    });
+
+    it('keeps passing when legacy mocks omit response.text() on HTTP 200', async () => {
+      global.fetch = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+
+      const viLogin = await checkViLoginEndpoint('https://example.com');
+      expect(viLogin.passed).toBe(true);
+      expect(viLogin.statusCode).toBe(200);
+    });
+
+    it('rejects HTTP 200 response containing id="__next_error__"', async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: () => Promise.resolve('<!DOCTYPE html><html id="__next_error__"><body>Error</body></html>'),
+      });
+
+      const result = await checkViLoginEndpoint('https://example.com');
+      expect(result.passed).toBe(false);
+      expect(result.reason).toBe('SSR error shell detected');
+    });
+
+    it('rejects HTTP 200 response containing Internal Server Error', async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: () => Promise.resolve('Internal Server Error'),
+      });
+
+      const enResult = await checkEnLoginEndpoint('https://example.com');
+      expect(enResult.passed).toBe(false);
+      expect(enResult.reason).toBe('SSR error shell detected');
+
+      const guideResult = await checkViGuideEndpoint('https://example.com');
+      expect(guideResult.passed).toBe(false);
+      expect(guideResult.reason).toBe('SSR error shell detected');
     });
   });
 

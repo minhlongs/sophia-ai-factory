@@ -101,6 +101,8 @@ jobs:
     needs: stage-1-quality-gate
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.deploy_pilot_explicit != true }}
     environment: production
+    outputs:
+      pre_deploy_version_id: ${{ steps.capture-pre-deploy-version.outputs.version_id }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -174,6 +176,16 @@ jobs:
         run: |
           node scripts/fix-instrumentation-standalone.mjs
           bash scripts/patch-opennext-d3-stubs.sh
+          for dir in .next/server/chunks .next/standalone/.next/server/chunks; do
+            if [ -d "$dir" ]; then
+              BAD_CHUNKS=$(find "$dir" -name "*.js" -type f -size -33c 2>/dev/null || true)
+              if [ -n "$BAD_CHUNKS" ]; then
+                echo "❌ CRITICAL: Truncated/stubbed .next JS chunks (<= 32 bytes) detected under $dir:" >&2
+                printf '%s\n' "$BAD_CHUNKS" >&2
+                exit 2
+              fi
+            fi
+          done
           npx @opennextjs/cloudflare build --skipNextBuild --noMinify
           node scripts/inject-scheduled-handler.mjs
           bash scripts/strip-ssr-bloat.sh --post-opennext
@@ -236,6 +248,26 @@ jobs:
         run: node scripts/verify-deployment-schema-guard.mjs --target-env production --db-name sophia-raas-db --manifest migrations/manifest.json --ledger-file /tmp/d1-post-ledger.json --schema-file /tmp/d1-post-schema.json --skip-migrations "${{ inputs.skip_migrations }}"
 
       # ── Stage 3: Edge Deploy & Metadata Injection ──
+      - name: 'Stage 3a-pre: Capture Pre-Deploy Worker Version ID'
+        id: capture-pre-deploy-version
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          PRE_DEPLOY_VERSION_ID=$(npx wrangler deployments list --config wrangler.toml --json 2>/dev/null | node -e "
+            let raw = '';
+            process.stdin.on('data', c => raw += c);
+            process.stdin.on('end', () => {
+              try {
+                const parsed = JSON.parse(raw);
+                const list = Array.isArray(parsed) ? parsed : (parsed.deployments || []);
+                const latest = list[list.length - 1] || list[0];
+                const vid = latest && latest.versions && latest.versions[0] && latest.versions[0].version_id;
+                if (typeof vid === 'string' && vid) process.stdout.write(vid);
+              } catch {}
+            });
+          " || true)
+          echo "Pre-deploy Worker Version ID: ${PRE_DEPLOY_VERSION_ID:-none}"
+          echo "version_id=${PRE_DEPLOY_VERSION_ID}" >> "$GITHUB_OUTPUT"
+
       - name: 'Stage 3a: Deploy Worker to Cloudflare Edge'
         if: ${{ inputs.dry_run != true }}
         run: OPEN_NEXT_DEPLOY=true npx wrangler deploy --config wrangler.toml --env "" --upload-source-maps=false
@@ -291,6 +323,7 @@ jobs:
           node-version: '22'
 
       - name: 'Stage 4a: Bit-for-bit Live Edge SHA Verification'
+        id: verify-sha
         run: |
           EXPECTED_SHA=$(echo "${{ github.sha }}" | cut -c1-8)
           BASE_URL="${DEPLOY_VERIFY_URL%/}"
@@ -323,10 +356,12 @@ jobs:
           fi
 
       - name: 'Stage 4b: Health & Critical Endpoints Probe'
+        id: probe-endpoints
         run: |
           BASE_URL="${DEPLOY_VERIFY_URL%/}"
           echo "==> Probing /api/health (expected HTTP 200)..."
-          HEALTH_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 10 --max-time 15 "${BASE_URL}/api/health")
+          HEALTH_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 10 --max-time 15 "${BASE_URL}/api/health" || true)
+          HEALTH_STATUS="${HEALTH_STATUS:-000}"
           if [ "$HEALTH_STATUS" != "200" ]; then
             echo "❌ /api/health returned HTTP $HEALTH_STATUS (expected 200)"
             exit 1
@@ -334,22 +369,35 @@ jobs:
           echo "✅ /api/health returned HTTP 200"
 
           echo "==> Probing /login (expected HTTP 200 or 307)..."
-          LOGIN_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 10 --max-time 15 "${BASE_URL}/login")
+          LOGIN_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 10 --max-time 15 "${BASE_URL}/login" || true)
+          LOGIN_STATUS="${LOGIN_STATUS:-000}"
           if [ "$LOGIN_STATUS" != "200" ] && [ "$LOGIN_STATUS" != "302" ] && [ "$LOGIN_STATUS" != "307" ] && [ "$LOGIN_STATUS" != "308" ]; then
             echo "❌ /login returned HTTP $LOGIN_STATUS (expected 200, 302, 307, or 308)"
             exit 1
           fi
           echo "✅ /login returned HTTP $LOGIN_STATUS"
 
-          echo "==> Probing /vi/login (expected HTTP 200)..."
-          VI_LOGIN_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 10 --max-time 15 "${BASE_URL}/vi/login")
-          if [ "$VI_LOGIN_STATUS" != "200" ]; then
-            echo "❌ /vi/login returned HTTP $VI_LOGIN_STATUS (expected 200)"
-            exit 1
-          fi
-          echo "✅ /vi/login returned HTTP 200"
+          for ROUTE in /vi/login /en/login /vi/guide; do
+            echo "==> Probing ${ROUTE} (expected HTTP 200 + valid SSR HTML)..."
+            BODY_FILE=$(mktemp)
+            ROUTE_STATUS=$(curl -s -o "$BODY_FILE" -w "%{http_code}" --connect-timeout 10 --max-time 15 "${BASE_URL}${ROUTE}" || true)
+            ROUTE_STATUS="${ROUTE_STATUS:-000}"
+            if [ "$ROUTE_STATUS" != "200" ]; then
+              rm -f "$BODY_FILE"
+              echo "❌ ${ROUTE} returned HTTP ${ROUTE_STATUS} (expected 200)"
+              exit 1
+            fi
+            if grep -qE 'Internal Server Error|id="__next_error__"' "$BODY_FILE"; then
+              rm -f "$BODY_FILE"
+              echo "❌ ${ROUTE} returned HTTP 200 with SSR error shell"
+              exit 1
+            fi
+            rm -f "$BODY_FILE"
+            echo "✅ ${ROUTE} returned HTTP 200"
+          done
 
       - name: 'Stage 4c: Post-Deploy Smoke Runner'
+        id: smoke-runner
         run: |
           EXPECTED_SHA=$(echo "${{ github.sha }}" | cut -c1-8)
           BASE_URL="${DEPLOY_VERIFY_URL%/}"
@@ -428,6 +476,26 @@ jobs:
 
           if [ "$MATCHED" != "true" ]; then
             echo "::warning::Custom domain ${CUSTOM_DOMAIN_URL}/api/version returned shortSha '${LAST_SHA}' (expected '${EXPECTED_SHA}'). DNS/TLS provisioning may still be propagating."
+          fi
+
+      - name: 'Stage 4f: Automatic Wrangler Rollback on Verification Failure'
+        if: failure() && inputs.dry_run != true && (steps.verify-sha.outcome == 'failure' || steps.probe-endpoints.outcome == 'failure' || steps.smoke-runner.outcome == 'failure')
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PRE_DEPLOY_VERSION_ID: ${{ needs.stage-2-3-build-and-deploy.outputs.pre_deploy_version_id }}
+          npm_config_yes: 'true'
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "🔄 Stage 4 post-deploy verification failed — executing automatic wrangler rollback..."
+            if [ -n "${PRE_DEPLOY_VERSION_ID:-}" ]; then
+              echo "Rolling back to pre-deploy Worker Version ID: $PRE_DEPLOY_VERSION_ID"
+              npx wrangler rollback --config wrangler.toml --yes --message "Auto-rollback: Stage 4 post-deploy verification failed for ${{ github.sha }}" "$PRE_DEPLOY_VERSION_ID"
+            else
+              npx wrangler rollback --config wrangler.toml --yes --message "Auto-rollback: Stage 4 post-deploy verification failed for ${{ github.sha }}"
+            fi
+          else
+            echo "::warning::Skipping automatic wrangler rollback: CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID not configured."
           fi
 
   # =========================================================================
