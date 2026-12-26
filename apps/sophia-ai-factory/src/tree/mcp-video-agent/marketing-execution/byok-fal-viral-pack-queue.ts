@@ -1069,6 +1069,45 @@ export async function submitViralPackInWorkerRam(params: {
     campaignId ?? request.syncCampaignId ?? brandName,
   );
   const resolved = resolveViralPackInputs(brandName, defaultVoiceoverText, request, continuityLock);
+
+  if (request.brollOnly === true) {
+    const skippedSeg: ViralPackTtsSegmentResult = {
+      ok: false,
+      audioUrl: null,
+      durationSec: 0,
+      modelId: 'skipped_broll_only',
+      usedFallbackModel: false,
+      wordTimings: [],
+    };
+    if (request.skipCinemaBroll === true) {
+      return {
+        status: 'UPSTREAM_ERROR',
+        maskedKey,
+        portraitUrl: null,
+        portraitModel: null,
+        ttsSegments: { hook: skippedSeg, body: skippedSeg, cta: skippedSeg },
+        jobs: [],
+        message: 'brollOnly=true cannot be combined with skipCinemaBroll=true.',
+      };
+    }
+    const brollJobs = await runWithBoundedConcurrency(
+      [
+        () => submitBrollQueueJob({ jobKey: 'broll_1', falKey, ownerId, prompt: resolved.brollPrompt1 }),
+        () => submitBrollQueueJob({ jobKey: 'broll_2', falKey, ownerId, prompt: resolved.brollPrompt2 }),
+      ],
+      DEFAULT_CF_WORKER_SUBREQUEST_CONCURRENCY,
+    );
+    const anyBrollQueued = brollJobs.some((j) => j.status !== 'FAILED');
+    return {
+      status: anyBrollQueued ? 'VIRAL_PACK_QUEUED' : 'UPSTREAM_ERROR',
+      maskedKey,
+      portraitUrl: null,
+      portraitModel: null,
+      ttsSegments: { hook: skippedSeg, body: skippedSeg, cta: skippedSeg },
+      jobs: brollJobs,
+    };
+  }
+
   const mechanismText = request.mechanismText?.trim() || undefined;
   const trustText = request.trustText?.trim() || undefined;
   const proofText = request.proofText?.trim() || undefined;

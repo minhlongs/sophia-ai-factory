@@ -978,4 +978,54 @@ describe('byok-fal-viral-pack-queue (W56-A stateless Worker-RAM queue engine)', 
       }).success,
     ).toBe(false);
   });
+
+  it('submit_viral_pack brollOnly=true skips TTS, Portrait, KOL, and Foley and queues ONLY broll_1 + broll_2', async () => {
+    const calledUrls: string[] = [];
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      calledUrls.push(url);
+      if (url.includes('queue.fal.run/fal-ai/veo3.1/fast')) {
+        const idx = calledUrls.length;
+        return new Response(
+          JSON.stringify({
+            request_id: `req_broll_only_${idx}`,
+            status_url: `https://queue.fal.run/fal-ai/veo3.1/fast/requests/req_broll_only_${idx}/status`,
+            response_url: `https://queue.fal.run/fal-ai/veo3.1/fast/requests/req_broll_only_${idx}`,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      throw new Error(`Unexpected non-broll URL called in brollOnly mode: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const parsed = SynthesizeByokFalMediaInputSchema.parse({
+      enabled: true,
+      mode: 'submit_viral_pack',
+      brollOnly: true,
+      skipCinemaBroll: false,
+      brollPrompt1: 'Daylight macro shot of a modern SaaS attribution desk with sunlit laptop, 9:16 vertical',
+      brollPrompt2: 'Smooth handheld studio office shot of clean analytics screens in natural light, 9:16 vertical',
+    });
+
+    const result = await synthesizeByokFalMediaInWorkerRam(
+      {
+        ownerId: 'owner_broll_only',
+        brandName: 'Cometly',
+        defaultVoiceoverText: 'Default voiceover text that should not be synthesized.',
+        request: parsed,
+      },
+      {
+        lookupKey: async () => ({ status: 'FOUND', key: FAKE_FAL_KEY }),
+        fetchImpl: fetchMock as unknown as typeof fetch,
+      },
+    );
+
+    expect(result.status).toBe('VIRAL_PACK_QUEUED');
+    expect(result.portraitUrl).toBeNull();
+    expect(result.jobs?.map((j) => j.jobKey)).toEqual(['broll_1', 'broll_2']);
+    expect(calledUrls).toHaveLength(2);
+    expect(calledUrls.every((u) => u.includes('veo3.1/fast'))).toBe(true);
+    expect(calledUrls.some((u) => u.includes('eleven-v3') || u.includes('flux') || u.includes('muse-video-2') || u.includes('mmaudio'))).toBe(false);
+  });
 });

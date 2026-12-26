@@ -266,6 +266,7 @@ export const SynthesizeByokFalMediaInputSchema = z
     proofText: z.string().trim().min(5).max(1000).optional(),
     ctaText: z.string().trim().min(5).max(500).optional(),
     skipCinemaBroll: z.boolean().optional().default(false),
+    brollOnly: z.boolean().optional().default(false),
     speakerGender: z.enum(['male', 'female']).optional().default('male'),
     talkingHeadTier: z.enum(['flagship', 'cost_optimized']).optional().default('cost_optimized'),
     kolPortraitUrl: PublicHttpsUrlSchema.optional(),
@@ -514,6 +515,12 @@ export const MARKETING_EXECUTION_TOOL_DESCRIPTORS: readonly MarketingExecutionTo
             proofText: { type: 'string', minLength: 5, maxLength: 1000 },
             ctaText: { type: 'string', minLength: 5, maxLength: 500 },
             skipCinemaBroll: { type: 'boolean', default: false },
+            brollOnly: {
+              type: 'boolean',
+              default: false,
+              description:
+                'When true in submit_viral_pack mode, skips TTS/Portrait/KOL/Foley synthesis and queues ONLY broll_1 + broll_2 (for partial disk-cache hits).',
+            },
             speakerGender: { type: 'string', enum: ['male', 'female'], default: 'male' },
             talkingHeadTier: {
               type: 'string',
