@@ -11,7 +11,7 @@
 
 import { createHash } from 'node:crypto';
 
-export const ZAI_HARNESS_PROTOCOL_VERSION = '2026.12.72' as const;
+export const ZAI_HARNESS_PROTOCOL_VERSION = '2026.12.82' as const;
 export const ZAI_SKILLS_MANIFEST_SCHEMA = 'zai.skills_manifest.v1' as const;
 
 export interface ZaiSkillManifestEntry {

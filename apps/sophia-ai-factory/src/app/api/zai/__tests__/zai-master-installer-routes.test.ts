@@ -1,8 +1,10 @@
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import type { AddressInfo } from 'node:net';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import type { ApiKeyInfo } from '@/forest/api-keys/d1-store';
@@ -27,6 +29,33 @@ import { GET as getInstall } from '@/app/api/zai/install/route';
 import { GET as getCliMjs } from '@/app/api/zai/cli.mjs/route';
 import { isPublicApiRoute } from '@/forest/middleware/guard/public-routes';
 import { deriveOperatorHandleFromEmail } from '@/tree/mcp-video-agent/zai-master-installer';
+import { buildZaiSovereignSkillsManifest } from '@/tree/mcp-video-agent/zai-skills-manifest';
+
+function runCliAsync(
+  args: string[],
+  env: NodeJS.ProcessEnv,
+  stdinText?: string,
+): Promise<{ status: number | null; stdout: string; stderr: string }> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, args, { env, stdio: ['pipe', 'pipe', 'pipe'] });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk: Buffer) => {
+      stdout += chunk.toString('utf8');
+    });
+    child.stderr.on('data', (chunk: Buffer) => {
+      stderr += chunk.toString('utf8');
+    });
+    child.on('error', reject);
+    child.on('close', (code) => {
+      resolve({ status: code, stdout, stderr });
+    });
+    if (stdinText !== undefined) {
+      child.stdin.write(stdinText);
+    }
+    child.stdin.end();
+  });
+}
 
 const prepareMock = vi.fn<(sql: string) => { bind: () => { first: () => Promise<unknown> } }>();
 const MOCK_DB = { prepare: prepareMock } as unknown as D1Database;
@@ -161,6 +190,8 @@ describe('MASTER-gated /api/zai/install and /api/zai/cli.mjs routes', () => {
     expect(body).toContain('ZAI_SOPHIA_MCP_URL');
     expect(body).toContain('ZAI_OPERATOR_HANDLE');
     expect(body).toContain('brew install ffmpeg tmux');
+    expect(body).toContain('--install-deps');
+    expect(body).toContain('~/.zai/bin/zai update');
   });
 
   it('Test 4: generated cli.mjs passes node --check, doctor, dry-run cockpit provisioning, and Exit-7 guard', async () => {
@@ -397,6 +428,198 @@ describe('MASTER-gated /api/zai/install and /api/zai/cli.mjs routes', () => {
     for (const token of forbiddenContentTokens) {
       expect(installText).not.toContain(token);
       expect(cliText).not.toContain(token);
+    }
+  });
+
+  it('Test 6: v2.0.0-warroom-zero-ip renders 3-Zone War-Room HUD, syncs 9 SHA-256 skills with 304 ETag, maps MCP telemetry, and preserves Founder wrapper on zai update', async () => {
+    const cliRes = await getCliMjs(
+      makeRequest('/api/zai/cli.mjs', { authorization: `Bearer ${TEST_BEARER_KEY}` }),
+    );
+    expect(cliRes.status).toBe(200);
+    const cliBody = await cliRes.text();
+    expect(cliBody).toContain('"2.0.0-warroom-zero-ip"');
+
+    const manifest = buildZaiSovereignSkillsManifest();
+    const expectedEtag = `"${manifest.manifestSha256}"`;
+    let skillsRequestCount = 0;
+    let lastIfNoneMatch: string | undefined;
+
+    const server = http.createServer((req, res) => {
+      if (req.url === '/api/zai/skills' && req.method === 'GET') {
+        skillsRequestCount += 1;
+        lastIfNoneMatch = typeof req.headers['if-none-match'] === 'string' ? req.headers['if-none-match'] : undefined;
+        if (lastIfNoneMatch === expectedEtag) {
+          res.writeHead(304, { etag: expectedEtag });
+          res.end();
+          return;
+        }
+        res.writeHead(200, {
+          'content-type': 'application/json; charset=utf-8',
+          etag: expectedEtag,
+        });
+        res.end(JSON.stringify(manifest));
+        return;
+      }
+      if (req.url === '/api/zai/cli.mjs' && req.method === 'GET') {
+        res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8' });
+        res.end(cliBody);
+        return;
+      }
+      if (req.url === '/api/mcp' && req.method === 'POST') {
+        const chunks: Buffer[] = [];
+        req.on('data', (c: Buffer) => chunks.push(c));
+        req.on('end', () => {
+          const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8')) as { id?: unknown };
+          res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ jsonrpc: '2.0', id: parsed.id ?? null, result: { ok: true } }));
+        });
+        return;
+      }
+      res.writeHead(404);
+      res.end('not found');
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const port = (server.address() as AddressInfo).port;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zai-w82-test-'));
+    const cliFile = path.join(tmpRoot, 'zai-cli.mjs');
+    const fakeHome = path.join(tmpRoot, 'home');
+    fs.mkdirSync(fakeHome, { recursive: true });
+    fs.writeFileSync(cliFile, cliBody, { mode: 0o755 });
+
+    const childEnv: NodeJS.ProcessEnv = {
+      ...process.env,
+      HOME: fakeHome,
+      ZAI_SOPHIA_API_KEY: TEST_BEARER_KEY,
+      ZAI_SOPHIA_MCP_URL: `${baseUrl}/api/mcp`,
+    };
+    delete childEnv.CLAUDECODE;
+    delete childEnv.CLAUDE_CODE_ENTRYPOINT;
+    delete childEnv.CODEX_SANDBOX;
+
+    try {
+      // 6a. Verify doctor reports v2.0.0-warroom-zero-ip
+      const doctorRes = await runCliAsync([cliFile, 'doctor', '--profile', 'huuthong.dongthap', '--json'], childEnv);
+      expect(doctorRes.status).toBe(0);
+      const doctorJson = JSON.parse(doctorRes.stdout) as { version: string };
+      expect(doctorJson.version).toBe('2.0.0-warroom-zero-ip');
+
+      // 6b. Run 3-Zone War-Room HUD --once and assert all 3 zones + slots + stems
+      const radarRes = await runCliAsync(
+        [cliFile, 'cockpit', 'radar', '--profile', 'huuthong.dongthap', '--once'],
+        childEnv,
+      );
+      expect(radarRes.status).toBe(0);
+      for (const expectedText of [
+        '⚡ ZAi SOVEREIGN COCKPIT',
+        'ZONE A — 8-GATE EXECUTION RADAR',
+        'Gate 1 Lock',
+        'Exit-7 Human TTY',
+        'ZONE B — 4K UHD PACK MATRIX & FAL.AI STEMS',
+        'long_01 (16:9 3840x2160)',
+        'short_01 (9:16 2160x3840)',
+        'short_02 (9:16 2160x3840)',
+        'short_03 (9:16 2160x3840)',
+        'STEMS:',
+        'ZONE C — LIVE EXECUTION TAPE',
+      ]) {
+        expect(radarRes.stdout).toContain(expectedText);
+      }
+
+      // 6c. First zai update downloads CLI + syncs all 9 SHA-256 skills + writes .skills.lock.json
+      const update1 = await runCliAsync([cliFile, 'update', '--profile', 'huuthong.dongthap', '--json'], childEnv);
+      expect(update1.status).toBe(0);
+      const update1Json = JSON.parse(update1.stdout) as {
+        ok: boolean;
+        updated: boolean;
+        preservedDeveloperWorkstation: boolean;
+        skills: { status: string; syncedCount: number; harnessProtocolVersion: string };
+      };
+      expect(update1Json.ok).toBe(true);
+      expect(update1Json.updated).toBe(true);
+      expect(update1Json.preservedDeveloperWorkstation).toBe(false);
+      expect(update1Json.skills.status).toBe('synced');
+      expect(update1Json.skills.syncedCount).toBe(9);
+      expect(update1Json.skills.harnessProtocolVersion).toBe('2026.12.82');
+
+      const workstationDir = path.join(fakeHome, '.zai', 'profiles', 'huuthong.dongthap', 'workstation');
+      for (const entry of manifest.entries) {
+        const diskPath = path.join(workstationDir, entry.relativePath);
+        expect(fs.existsSync(diskPath)).toBe(true);
+        expect(fs.readFileSync(diskPath, 'utf8')).toBe(entry.content);
+      }
+      const lockPath = path.join(workstationDir, '.claude', '.skills.lock.json');
+      expect(fs.existsSync(lockPath)).toBe(true);
+      expect(fs.statSync(lockPath).mode & 0o777).toBe(0o600);
+
+      // 6d. Second zai update hits HTTP 304 Not Modified via If-None-Match
+      const update2 = await runCliAsync([cliFile, 'update', '--profile', 'huuthong.dongthap', '--json'], childEnv);
+      expect(update2.status).toBe(0);
+      const update2Json = JSON.parse(update2.stdout) as { skills: { status: string; syncedCount: number } };
+      expect(update2Json.skills.status).toBe('up_to_date_304');
+      expect(update2Json.skills.syncedCount).toBe(0);
+      expect(skillsRequestCount).toBe(2);
+      expect(lastIfNoneMatch).toBe(expectedEtag);
+
+      // 6e. Founder's zai-workstation-minhlong wrapper is preserved untouched without --force
+      const zaiBinPath = path.join(fakeHome, '.zai', 'bin', 'zai');
+      const founderWrapperContent = '#!/usr/bin/env bash\n# zai-workstation-minhlong developer wrapper\nexec node dev.mjs "$@"\n';
+      fs.writeFileSync(zaiBinPath, founderWrapperContent, { mode: 0o755 });
+
+      const updateFounder = await runCliAsync([cliFile, 'update', '--profile', 'huuthong.dongthap', '--json'], childEnv);
+      expect(updateFounder.status).toBe(0);
+      const updateFounderJson = JSON.parse(updateFounder.stdout) as {
+        ok: boolean;
+        updated: boolean;
+        preservedDeveloperWorkstation: boolean;
+      };
+      expect(updateFounderJson.ok).toBe(true);
+      expect(updateFounderJson.updated).toBe(false);
+      expect(updateFounderJson.preservedDeveloperWorkstation).toBe(true);
+      expect(fs.readFileSync(zaiBinPath, 'utf8')).toBe(founderWrapperContent);
+
+      // 6f. Live MCP tools/call maps into Zone A/B telemetry & redacts secrets
+      const mcpCallInput = `${JSON.stringify({
+        jsonrpc: '2.0',
+        id: 42,
+        method: 'tools/call',
+        params: {
+          name: 'sophia_execute_marketing_campaign',
+          arguments: {
+            targetDomain: 'clickup.com',
+            runId: 'run-w82-sk_live_should_never_appear',
+          },
+        },
+      })}\n`;
+      const mcpCallRes = await runCliAsync([cliFile, 'mcp', '--profile', 'huuthong.dongthap'], childEnv, mcpCallInput);
+      expect(mcpCallRes.status).toBe(0);
+
+      const telemetryPath = path.join(
+        fakeHome,
+        '.zai',
+        'profiles',
+        'huuthong.dongthap',
+        'telemetry',
+        'active-telemetry.ndjson',
+      );
+      const telemetryRaw = fs.readFileSync(telemetryPath, 'utf8');
+      expect(telemetryRaw).not.toContain('sk_live_should_never_appear');
+      expect(telemetryRaw).toContain('[REDACTED]');
+
+      const radarAfterMcp = await runCliAsync(
+        [cliFile, 'cockpit', 'radar', '--profile', 'huuthong.dongthap', '--once'],
+        childEnv,
+      );
+      expect(radarAfterMcp.status).toBe(0);
+      expect(radarAfterMcp.stdout).toContain('clickup.com');
+      expect(radarAfterMcp.stdout).toContain('run=run-w82-[REDACTED]');
+      expect(radarAfterMcp.stdout).toContain('SYNCED');
+      expect(radarAfterMcp.stdout).toContain('COMPLETED');
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
   });
 });
