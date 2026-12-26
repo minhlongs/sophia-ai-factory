@@ -18,10 +18,11 @@ import React, { useMemo, useState } from 'react';
 import { Check, ChevronDown, ChevronUp, Copy, Plug, Terminal } from 'lucide-react';
 import {
   MCP_CLIENT_OPTIONS,
+  buildClaudeCodeCliAddCommands,
   buildMcpClientConfigSnippet,
+  buildZaiNativeCockpitCommands,
   type McpClientId,
 } from '@/tree/mcp-video-agent';
-import { buildClaudeCodeCliAddCommands } from '@/tree/mcp-video-agent/mcp-inspiration-gallery';
 
 export interface McpClientConfigCardProps {
   readonly locale: 'vi' | 'en';
@@ -40,6 +41,72 @@ async function copyTextToClipboard(text: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+function ZaiNativeCockpitBox({
+  isVi,
+  cockpitCommands,
+  copiedCockpit,
+  cockpitCopyError,
+  onCopyCockpit,
+}: {
+  readonly isVi: boolean;
+  readonly cockpitCommands: string;
+  readonly copiedCockpit: boolean;
+  readonly cockpitCopyError: boolean;
+  readonly onCopyCockpit: () => void;
+}) {
+  return (
+    <div
+      data-testid="zai-native-cockpit-commands-box"
+      className="space-y-2 rounded-xl border border-primary/30 bg-muted/50 p-3.5"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="space-y-1 max-w-2xl">
+          <div className="flex items-center gap-2 text-xs font-semibold leading-relaxed text-foreground">
+            <Terminal className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <span>
+              {isVi
+                ? 'Buồng Lái Native macOS Terminal.app (Cô Lập Harness · Live HUD 10Hz)'
+                : 'macOS Native Terminal.app Cockpit (Hermetic Sandbox · 10Hz Live HUD)'}
+            </span>
+          </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {isVi
+              ? 'Mặc định bật cửa sổ Terminal.app riêng biệt (/bin/zsh -f), tách biệt 100% khỏi mọi harness khác theo từng hồ sơ (--profile) và chiếu trực tiếp tiến độ 4K UHD + chi phí BYOK theo thời gian thực.'
+              : 'Opens a dedicated macOS Terminal.app window (/bin/zsh -f) isolated per operator (--profile) from all other harnesses, streaming real-time 4K UHD render & BYOK spend telemetry at 10Hz.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onCopyCockpit}
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-border bg-secondary px-3.5 py-2 text-xs font-bold leading-relaxed text-secondary-foreground hover:bg-primary hover:text-primary-foreground transition-colors"
+        >
+          {copiedCockpit ? (
+            <>
+              <Check className="h-4 w-4" aria-hidden="true" />
+              {isVi ? 'Đã sao chép lệnh Buồng lái' : 'Cockpit Command Copied'}
+            </>
+          ) : (
+            <>
+              <Copy className="h-4 w-4" aria-hidden="true" />
+              {isVi ? 'Sao chép lệnh Buồng lái ZAi' : 'Copy ZAi Cockpit Command'}
+            </>
+          )}
+        </button>
+      </div>
+      {cockpitCopyError && (
+        <p role="alert" className="text-xs font-medium leading-relaxed text-destructive">
+          {isVi
+            ? 'Không thể truy cập clipboard — hãy bôi đen và sao chép thủ công lệnh Buồng lái bên dưới.'
+            : 'Clipboard unavailable — please select and copy the cockpit commands below manually.'}
+        </p>
+      )}
+      <pre className="overflow-x-auto rounded-lg border border-border bg-card p-3 font-mono text-xs leading-relaxed text-foreground">
+        {cockpitCommands}
+      </pre>
+    </div>
+  );
 }
 
 function ClaudeCodeCliBox({
@@ -176,6 +243,8 @@ export function McpClientConfigCard({
   const [copyError, setCopyError] = useState(false);
   const [copiedCli, setCopiedCli] = useState(false);
   const [cliCopyError, setCliCopyError] = useState(false);
+  const [copiedCockpit, setCopiedCockpit] = useState(false);
+  const [cockpitCopyError, setCockpitCopyError] = useState(false);
 
   const isExpanded = manualExpanded ?? (activeApiKeyCount === 0 || mintedKey !== null);
 
@@ -193,6 +262,8 @@ export function McpClientConfigCard({
     () => buildClaudeCodeCliAddCommands(mintedKey ?? undefined, endpointUrl),
     [mintedKey, endpointUrl],
   );
+
+  const nativeCockpitCommands = useMemo(() => buildZaiNativeCockpitCommands(), []);
 
   const handleCopyConfig = async () => {
     setCopyError(false);
@@ -214,6 +285,17 @@ export function McpClientConfigCard({
     }
     setCopiedCli(true);
     window.setTimeout(() => setCopiedCli(false), 2000);
+  };
+
+  const handleCopyCockpit = async () => {
+    setCockpitCopyError(false);
+    const ok = await copyTextToClipboard(nativeCockpitCommands);
+    if (!ok) {
+      setCockpitCopyError(true);
+      return;
+    }
+    setCopiedCockpit(true);
+    window.setTimeout(() => setCopiedCockpit(false), 2000);
   };
 
   return (
@@ -272,6 +354,14 @@ export function McpClientConfigCard({
           <p className="text-xs leading-relaxed text-muted-foreground">
             {isVi ? clientMeta.configPathHintVi : clientMeta.configPathHintEn}
           </p>
+
+          <ZaiNativeCockpitBox
+            isVi={isVi}
+            cockpitCommands={nativeCockpitCommands}
+            copiedCockpit={copiedCockpit}
+            cockpitCopyError={cockpitCopyError}
+            onCopyCockpit={() => void handleCopyCockpit()}
+          />
 
           {activeClient === 'claude_code' && (
             <ClaudeCodeCliBox

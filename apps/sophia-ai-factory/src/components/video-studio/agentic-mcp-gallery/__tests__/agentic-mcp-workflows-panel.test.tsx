@@ -38,6 +38,19 @@ describe('AgenticMcpWorkflowsPanel (5-Zone ZAi Sovereign Command Cockpit)', () =
     expect(screen.getAllByRole('button', { name: 'Chép Prompt Tool' })).toHaveLength(18);
     expect(screen.getAllByRole('button', { name: 'Sao chép Prompt cho Agent' })).toHaveLength(7);
 
+    // Native macOS Terminal.app Cockpit launcher box renders in Vietnamese with copy action
+    const cockpitBox = screen.getByTestId('zai-native-cockpit-commands-box');
+    expect(cockpitBox.textContent).toContain(
+      'Buồng Lái Native macOS Terminal.app (Cô Lập Harness · Live HUD 10Hz)',
+    );
+    expect(cockpitBox.textContent).toContain(
+      "~/.zai/bin/zai cockpit --profile 'YOUR_OPERATOR_HANDLE'",
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Sao chép lệnh Buồng lái ZAi' }));
+    expect(writeTextMock).toHaveBeenCalledWith(
+      expect.stringContaining("~/.zai/bin/zai cockpit --profile 'YOUR_OPERATOR_HANDLE'"),
+    );
+
     // Claude Code tab is active by default and shows both CLI commands and dual JSON config
     expect(screen.getByTestId('claude-code-cli-commands-box')).toBeTruthy();
     expect(screen.getAllByText(/zai-remote/)).toHaveLength(2);
@@ -48,13 +61,14 @@ describe('AgenticMcpWorkflowsPanel (5-Zone ZAi Sovereign Command Cockpit)', () =
 
     fireEvent.click(screen.getByRole('tab', { name: 'Claude Desktop' }));
     expect(screen.queryByTestId('claude-code-cli-commands-box')).toBeNull();
+    expect(screen.getByTestId('zai-native-cockpit-commands-box')).toBeTruthy();
     expect(screen.getByText(/mcp-remote/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Codex & Windsurf' }));
     expect(screen.getByText(/aff\.mekongmind\.com\/api\/mcp/)).toBeTruthy();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Sao chép Prompt cho Agent' })[0]!);
-    expect(writeTextMock).toHaveBeenCalledTimes(2);
+    expect(writeTextMock).toHaveBeenCalledTimes(3);
   });
 
   it('hydrates SSR cockpitSnapshot, collapses Zone 5 when keys exist, and toggles drawer', () => {
@@ -241,6 +255,25 @@ describe('AgenticMcpWorkflowsPanel (5-Zone ZAi Sovereign Command Cockpit)', () =
     fireEvent.click(screen.getByRole('button', { name: /Copy claude mcp add|CLI Commands Copied/ }));
     await waitFor(() => {
       expect(screen.getByText(/copy the terminal commands below manually/)).toBeTruthy();
+    });
+
+    // Native macOS Terminal.app Cockpit launcher box in English with copy + alert fallback
+    const cockpitBoxEn = screen.getByTestId('zai-native-cockpit-commands-box');
+    expect(cockpitBoxEn.textContent).toContain(
+      'macOS Native Terminal.app Cockpit (Hermetic Sandbox · 10Hz Live HUD)',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Copy ZAi Cockpit Command' }));
+    await waitFor(() => {
+      expect(writeTextMock).toHaveBeenCalledWith(
+        expect.stringContaining("~/.zai/bin/zai atoz preflight-and-run --profile 'YOUR_OPERATOR_HANDLE'"),
+      );
+      expect(screen.getByRole('button', { name: 'Cockpit Command Copied' })).toBeTruthy();
+    });
+
+    writeTextMock.mockRejectedValueOnce(new Error('denied'));
+    fireEvent.click(screen.getByRole('button', { name: /Copy ZAi Cockpit Command|Cockpit Command Copied/ }));
+    await waitFor(() => {
+      expect(screen.getByText(/copy the cockpit commands below manually/)).toBeTruthy();
     });
 
     writeTextMock.mockRejectedValueOnce(new Error('denied'));

@@ -41,6 +41,9 @@ describe('GuideClaudeCodeZaiPlaybook (VIP MASTER Claude Code x ZAi CLI Playbook)
       expect(text).toContain('chmod 600 ~/.zai/.env');
       expect(text).toContain('claude mcp add --transport http sophia-video-affiliate');
       expect(text).toContain('ZAI_MCP_TOOLS_PROFILE=core claude mcp add --transport stdio zai-local -- ~/.zai/bin/zai mcp');
+      expect(text).toContain('~/.zai/bin/zai cockpit --profile alexnguyen');
+      expect(text).toContain('/bin/zsh -f');
+      expect(text).toContain('10Hz');
       expect(text).toContain('12-Core');
 
       // Step 2: Direct-Brand Scan, Deals & Buyer-Intent GEO Traffic
@@ -121,6 +124,9 @@ describe('GuideClaudeCodeZaiPlaybook (VIP MASTER Claude Code x ZAi CLI Playbook)
     fireEvent.click(copyButtons[0]!);
     await waitFor(() => {
       expect(writeTextMock).toHaveBeenCalledWith(expect.stringContaining('chmod 600 ~/.zai/.env'));
+      expect(writeTextMock).toHaveBeenCalledWith(
+        expect.stringContaining('~/.zai/bin/zai cockpit --profile alexnguyen'),
+      );
       expect(screen.getByText('Commands Copied')).toBeTruthy();
     });
 

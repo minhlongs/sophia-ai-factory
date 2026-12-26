@@ -65,14 +65,17 @@ const PLAYBOOK_STEPS: readonly PlaybookStep[] = [
       '# Track 2 · Turnkey Operator Handover Workstation (~/.zai/bin/zai)',
       'mkdir -p ~/.zai && touch ~/.zai/.env && chmod 600 ~/.zai/.env',
       'ZAI_MCP_TOOLS_PROFILE=core claude mcp add --transport stdio zai-local -- ~/.zai/bin/zai mcp',
+      '~/.zai/bin/zai cockpit --profile alexnguyen',
     ].join('\n'),
     checklistVi: [
       'Track 1 (OSS $0): Chạy độc lập với 1-Key $10 FAL_KEY + BasicLocalStrategy (storyboard 9:16 1-hook) + 15 tool Sophia /api/mcp HTTP; nâng cấp hộp đen từ xa tùy chọn qua ZAI_MCP_ENDPOINT + ZAI_MCP_KEY (RemoteZAiMcpAdapter, fallback 4500ms).',
       'Track 2 (Turnkey Handover): 29 lệnh ZAi CLI (gồm zai atoz 3-Gate lock -> prepare -> execute & 23 lệnh zai mkt) + 33 tool zai-local stdio MCP (ZAI_MCP_TOOLS_PROFILE=core 12-Core cắt >= 55% byte ngữ cảnh tools/list) + 15 tool Sophia Cloud MCP = 48 Dual MCP Tools; chạy zai audit --json, zai guard doctor --json, zai sentinel sweep --json (Safety Shield v3 95.5%, chmod 600 ~/.zai/.env).',
+      'Buồng lái Native macOS Terminal.app: chạy zai cockpit --profile <operator> để bật cửa sổ Terminal.app riêng biệt (/bin/zsh -f, tuyệt đối không rò rỉ biến môi trường chéo giữa các harness) kèm bảng HUD ANSI 10Hz thời gian thực.',
     ],
     checklistEn: [
       'Track 1 (OSS $0): Runs 100% standalone with 1-Key $10 FAL_KEY + BasicLocalStrategy (local 9:16 1-hook storyboard) + 15 Sophia /api/mcp HTTP tools; optional remote black-box upgrade via ZAI_MCP_ENDPOINT + ZAI_MCP_KEY (RemoteZAiMcpAdapter with 4500ms graceful fallback).',
       'Track 2 (Turnkey Handover): 29 ZAi CLI commands (including zai atoz 3-Gate lock -> prepare -> execute & 23 zai mkt subcommands) + 33 zai-local stdio MCP tools (ZAI_MCP_TOOLS_PROFILE=core 12-Core profile trims tools/list context bytes by >= 55%) + 15 Sophia Cloud /api/mcp tools = 48 Dual Local/Cloud MCP Tools total; run zai audit --json, zai guard doctor --json, and zai sentinel sweep --json (Safety Shield v3 95.5%, chmod 600 ~/.zai/.env).',
+      'macOS Native Terminal.app Cockpit: run zai cockpit --profile <operator> to launch a dedicated macOS Native Terminal.app window (/bin/zsh -f, zero cross-harness env leakage) with the 10Hz Realtime ANSI Battle HUD.',
     ],
   },
   {

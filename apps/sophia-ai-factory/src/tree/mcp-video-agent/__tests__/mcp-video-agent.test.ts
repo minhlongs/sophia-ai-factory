@@ -14,7 +14,10 @@ import {
   executeSophiaMcpTool,
   synthesizeZaiAtozMission,
 } from '@/tree/mcp-video-agent';
-import { buildClaudeCodeCliAddCommands } from '@/tree/mcp-video-agent/mcp-inspiration-gallery';
+import {
+  buildClaudeCodeCliAddCommands,
+  buildZaiNativeCockpitCommands,
+} from '@/tree/mcp-video-agent/mcp-inspiration-gallery';
 import { BLOCKED_INTERMEDIARY_NETWORKS } from '@/tree/affiliate/zai-radar/zai-radar-types';
 
 const CTX = { ownerId: 'user_test_owner_01', keyId: 'key_01' };
@@ -105,6 +108,41 @@ describe('mcp-inspiration-gallery & client snippets', () => {
     expect(hostileCli.split('\n')).toHaveLength(2);
     expect(hostileCli).toContain("'Authorization: Bearer sk_$(id)'\\''`uname`rm -rf /'");
     expect(hostileCli).toContain("'https://aff.mekongmind.com/api/mcp;id'");
+  });
+
+  it('builds sanitized 2-line macOS native Terminal.app hermetic ZAi cockpit commands', () => {
+    const defaultCmds = buildZaiNativeCockpitCommands();
+    expect(defaultCmds.split('\n')).toEqual([
+      "~/.zai/bin/zai cockpit --profile 'YOUR_OPERATOR_HANDLE'",
+      "~/.zai/bin/zai atoz preflight-and-run --profile 'YOUR_OPERATOR_HANDLE' --target example.com --pack 1_long_3_short",
+    ]);
+
+    const customCmds = buildZaiNativeCockpitCommands('  alex.nguyen_01-pro  ');
+    expect(customCmds.split('\n')).toEqual([
+      "~/.zai/bin/zai cockpit --profile 'alex.nguyen_01-pro'",
+      "~/.zai/bin/zai atoz preflight-and-run --profile 'alex.nguyen_01-pro' --target example.com --pack 1_long_3_short",
+    ]);
+
+    for (const hostile of [
+      '',
+      '   ',
+      '.',
+      '..',
+      'a..b',
+      '--eval',
+      '-f',
+      'a'.repeat(65),
+      'alex; rm -rf /',
+      "alex'$(id)",
+      'alex\nwhoami',
+      'alex/../../etc',
+    ]) {
+      const sanitized = buildZaiNativeCockpitCommands(hostile);
+      expect(sanitized.split('\n')).toEqual([
+        "~/.zai/bin/zai cockpit --profile 'YOUR_OPERATOR_HANDLE'",
+        "~/.zai/bin/zai atoz preflight-and-run --profile 'YOUR_OPERATOR_HANDLE' --target example.com --pack 1_long_3_short",
+      ]);
+    }
   });
 });
 

@@ -32,6 +32,7 @@ export {
   SOPHIA_MCP_INSPIRATION_GALLERY,
   buildClaudeCodeCliAddCommands,
   buildMcpClientConfigSnippet,
+  buildZaiNativeCockpitCommands,
   type McpClientMetadata,
 } from './mcp-inspiration-gallery';
 

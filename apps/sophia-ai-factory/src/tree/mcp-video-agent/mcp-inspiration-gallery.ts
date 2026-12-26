@@ -185,6 +185,26 @@ function shellSingleQuote(value: string): string {
   return `'${sanitized.replace(/'/g, `'\\''`)}'`;
 }
 
+const OPERATOR_HANDLE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+
+/**
+ * Generates a ready-to-paste macOS Native `Terminal.app` hermetic ZAi cockpit
+ * launcher snippet isolated per operator profile (`--profile`).
+ */
+export function buildZaiNativeCockpitCommands(
+  operatorHandle: string = 'YOUR_OPERATOR_HANDLE',
+): string {
+  const trimmed = operatorHandle.trim();
+  const safeHandle =
+    OPERATOR_HANDLE_PATTERN.test(trimmed) && !trimmed.includes('..')
+      ? trimmed
+      : 'YOUR_OPERATOR_HANDLE';
+  return [
+    `~/.zai/bin/zai cockpit --profile '${safeHandle}'`,
+    `~/.zai/bin/zai atoz preflight-and-run --profile '${safeHandle}' --target example.com --pack 1_long_3_short`,
+  ].join('\n');
+}
+
 /**
  * Generates ready-to-paste `claude mcp add` terminal commands for Claude Code
  * (remote Sophia Cloud Streamable HTTP + Zero-IP Partner Thin-Client stdio).
