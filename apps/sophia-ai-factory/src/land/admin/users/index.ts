@@ -299,6 +299,113 @@ async function upsertUserProfileField(
   }
 }
 
+async function runWithOptionalColumnFallback(
+  column: string,
+  primary: () => Promise<unknown>,
+  fallback?: () => Promise<unknown>,
+): Promise<void> {
+  try {
+    await primary();
+  } catch (err) {
+    if (!isMissingColumnError(err, column)) {
+      throw err;
+    }
+    if (fallback) {
+      await fallback();
+    }
+  }
+}
+
+async function updateExistingSubscriptionTier(
+  db: D1Client,
+  targetUserId: string,
+  existingId: string,
+  plan: string,
+  tier: string,
+  nowIsoSql: string,
+): Promise<void> {
+  await runWithOptionalColumnFallback(
+    'current_period_end',
+    () =>
+      db
+        .prepare(
+          `UPDATE subscriptions SET plan = ?1, tier = ?2, status = 'active', current_period_end = NULL, updated_at = ?3 WHERE id = ?4`,
+        )
+        .bind(plan, tier, nowIsoSql, existingId)
+        .run(),
+    () =>
+      db
+        .prepare(
+          `UPDATE subscriptions SET plan = ?1, tier = ?2, status = 'active', updated_at = ?3 WHERE id = ?4`,
+        )
+        .bind(plan, tier, nowIsoSql, existingId)
+        .run(),
+  );
+
+  await runWithOptionalColumnFallback('trial_ends_at', () =>
+    db
+      .prepare(
+        `UPDATE subscriptions SET trial_ends_at = NULL WHERE user_id = ?1 AND (id = ?2 OR status = 'active')`,
+      )
+      .bind(targetUserId, existingId)
+      .run(),
+  );
+
+  await runWithOptionalColumnFallback(
+    'current_period_end',
+    () =>
+      db
+        .prepare(
+          `UPDATE subscriptions SET plan = ?1, tier = ?2, current_period_end = NULL, updated_at = ?3 WHERE user_id = ?4 AND id != ?5 AND status = 'active'`,
+        )
+        .bind(plan, tier, nowIsoSql, targetUserId, existingId)
+        .run(),
+    () =>
+      db
+        .prepare(
+          `UPDATE subscriptions SET plan = ?1, tier = ?2, updated_at = ?3 WHERE user_id = ?4 AND id != ?5 AND status = 'active'`,
+        )
+        .bind(plan, tier, nowIsoSql, targetUserId, existingId)
+        .run(),
+  );
+}
+
+async function insertNewSubscriptionTier(
+  db: D1Client,
+  targetUserId: string,
+  targetEmail: string,
+  plan: string,
+  tier: string,
+  nowIsoSql: string,
+): Promise<void> {
+  const orgRow = await db
+    .prepare('SELECT org_id FROM org_members WHERE user_id = ?1 ORDER BY created_at DESC LIMIT 1')
+    .bind(targetUserId)
+    .first<{ org_id: string | null }>();
+  const orgId =
+    orgRow?.org_id ?? (await provisionPersonalOrg(db, targetUserId, targetEmail, nowIsoSql));
+
+  await runWithOptionalColumnFallback(
+    'current_period_end',
+    () =>
+      db
+        .prepare(
+          `INSERT INTO subscriptions (id, org_id, user_id, plan, tier, status, current_period_end, created_at, updated_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, 'active', NULL, ?6, ?6)`,
+        )
+        .bind(crypto.randomUUID(), orgId, targetUserId, plan, tier, nowIsoSql)
+        .run(),
+    () =>
+      db
+        .prepare(
+          `INSERT INTO subscriptions (id, org_id, user_id, plan, tier, status, created_at, updated_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, 'active', ?6, ?6)`,
+        )
+        .bind(crypto.randomUUID(), orgId, targetUserId, plan, tier, nowIsoSql)
+        .run(),
+  );
+}
+
 async function syncSubscriptionForTier(
   db: D1Client,
   targetUserId: string,
@@ -313,86 +420,11 @@ async function syncSubscriptionForTier(
     .first<{ id: string }>();
 
   if (existingRow) {
-    try {
-      await db
-        .prepare(
-          `UPDATE subscriptions SET plan = ?1, tier = ?2, status = 'active', current_period_end = NULL, updated_at = ?3 WHERE id = ?4`,
-        )
-        .bind(plan, tier, nowIsoSql, existingRow.id)
-        .run();
-    } catch (err) {
-      if (!isMissingColumnError(err, 'current_period_end')) {
-        throw err;
-      }
-      await db
-        .prepare(
-          `UPDATE subscriptions SET plan = ?1, tier = ?2, status = 'active', updated_at = ?3 WHERE id = ?4`,
-        )
-        .bind(plan, tier, nowIsoSql, existingRow.id)
-        .run();
-    }
-
-    try {
-      await db
-        .prepare(
-          `UPDATE subscriptions SET trial_ends_at = NULL WHERE user_id = ?1 AND (id = ?2 OR status = 'active')`,
-        )
-        .bind(targetUserId, existingRow.id)
-        .run();
-    } catch (err) {
-      if (!isMissingColumnError(err, 'trial_ends_at')) {
-        throw err;
-      }
-    }
-
-    try {
-      await db
-        .prepare(
-          `UPDATE subscriptions SET plan = ?1, tier = ?2, current_period_end = NULL, updated_at = ?3 WHERE user_id = ?4 AND id != ?5 AND status = 'active'`,
-        )
-        .bind(plan, tier, nowIsoSql, targetUserId, existingRow.id)
-        .run();
-    } catch (err) {
-      if (!isMissingColumnError(err, 'current_period_end')) {
-        throw err;
-      }
-      await db
-        .prepare(
-          `UPDATE subscriptions SET plan = ?1, tier = ?2, updated_at = ?3 WHERE user_id = ?4 AND id != ?5 AND status = 'active'`,
-        )
-        .bind(plan, tier, nowIsoSql, targetUserId, existingRow.id)
-        .run();
-    }
+    await updateExistingSubscriptionTier(db, targetUserId, existingRow.id, plan, tier, nowIsoSql);
     return;
   }
 
-  const orgRow = await db
-    .prepare('SELECT org_id FROM org_members WHERE user_id = ?1 ORDER BY created_at DESC LIMIT 1')
-    .bind(targetUserId)
-    .first<{ org_id: string | null }>();
-  const orgId =
-    orgRow?.org_id ?? (await provisionPersonalOrg(db, targetUserId, targetEmail, nowIsoSql));
-
-  try {
-    await db
-      .prepare(
-        `INSERT INTO subscriptions (id, org_id, user_id, plan, tier, status, current_period_end, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, 'active', NULL, ?6, ?6)`,
-      )
-      .bind(crypto.randomUUID(), orgId, targetUserId, plan, tier, nowIsoSql)
-      .run();
-  } catch (err) {
-    if (!isMissingColumnError(err, 'current_period_end')) {
-      throw err;
-    }
-    await db
-      .prepare(
-        `INSERT INTO subscriptions (id, org_id, user_id, plan, tier, status, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, 'active', ?6, ?6)`,
-      )
-      .bind(crypto.randomUUID(), orgId, targetUserId, plan, tier, nowIsoSql)
-      .run();
-  }
+  await insertNewSubscriptionTier(db, targetUserId, targetEmail, plan, tier, nowIsoSql);
 }
 
 export async function patchAdminUser(
