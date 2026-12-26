@@ -26,6 +26,7 @@ const NON_NEGOTIABLE_PREFIXES = [
 export function isAeoMarkdownNegotiatedRequest(request: NextRequest): boolean {
   if (request.method !== 'GET') return false;
   const rawPath = request.nextUrl.pathname;
+  if (rawPath.toLowerCase() === '/context.md') return false;
   const barePath = rawPath.replace(/^\/(en|vi|ja|ko|th)(?=\/|$)/, '') || '/';
 
   for (const prefix of NON_NEGOTIABLE_PREFIXES) {

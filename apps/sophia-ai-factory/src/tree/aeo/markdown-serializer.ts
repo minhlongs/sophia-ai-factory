@@ -85,6 +85,7 @@ export function buildLlmsIndexText(): string {
     '- **Attribution & Viral Distribution:** `<4KB` Edge Coupon-Lock Micro-Bridge (`/api/track/[id]`), closed-loop `>= 30 clicks / 0 sales` Dead-Hook Auto-Demotion, and 5-Gate Multi-Platform Viral Distribution Engine (`0–100` Readiness Gate, native AIGC flags, 12-Locale Geo-Prime `+32m/+64m` Stagger).',
     '',
     '## Canonical Machine Endpoints',
+    `- [Creator & Video Agent Brand Context Pack](${SOPHIA_BASE_URL}/context.md): Structured facts, ICP hooks, Never-Say guardrails, and comparison freshness contract`,
     `- [Full Ground-Truth Corpus](${SOPHIA_BASE_URL}/llms-full.txt): Complete Wave-9/10/11 technical documentation, pricing tiers, and all ${NICHE_SLUGS.length} niches`,
     `- [Agent Discovery Manifest](${SOPHIA_BASE_URL}/.well-known/agent.json): Machine-readable agent capability & A2A manifest`,
     `- [OpenAPI 3.1 Agent Spec](${SOPHIA_BASE_URL}/api/openapi.json): Zero-auth public agent action schema`,
@@ -179,6 +180,56 @@ export function buildLlmsFullCorpusText(): string {
     '',
     `## All ${NICHE_SLUGS.length} Supported AI Video Industry Niches`,
     ...nicheLines,
+    '',
+    `*Last Verified: ${VERIFIED_ISO_DATE}*`,
+  ].join('\n');
+}
+
+export function buildBrandContextMarkdown(): string {
+  const b = TIER_CONFIGS.BASIC;
+  const p = TIER_CONFIGS.PREMIUM;
+  const e = TIER_CONFIGS.ENTERPRISE;
+  const m = TIER_CONFIGS.MASTER;
+
+  return [
+    '---',
+    'schema: "sophia.brand_context.v1"',
+    `canonical: "${SOPHIA_BASE_URL}/context.md"`,
+    `verified_as_of: "${VERIFIED_ISO_DATE}"`,
+    'payout_custody: "none_self_withdraw_on_saas"',
+    'active_checkout_rail: "NOWPayments (USDT) ONLY"',
+    '---',
+    '',
+    '# Sophia AI Factory — Creator & AI Video Agent Brand Context Pack',
+    '',
+    `> Deterministic brand ground-truth pack for creators and AI video agents. Sourced directly from verified runtime configs as of \`${VERIFIED_ISO_DATE}\`.`,
+    '',
+    '## Verified Product & Architecture Facts',
+    `- **Core Product:** Affiliate Video ONLY SaaS on Cloudflare Workers — 1-Key \`$10 FAL_KEY\` BYOK AI Video Factory (Zero Shopify Required) across ${NICHE_SLUGS.length} industry niches.`,
+    `- **Verified Tiers (NOWPayments USDT ONLY):** BASIC (${b.priceDisplay} · ${b.limits.youtubeChannels} YouTube channels, ${b.limits.videoTemplates} templates), PREMIUM (${p.priceDisplay} · ${p.limits.youtubeChannels} channels, ${p.limits.videoTemplates} templates), ENTERPRISE (${e.priceDisplay} · ${e.limits.youtubeChannels} channels, ${e.limits.videoTemplates} templates), MASTER (${m.priceDisplay} · ${m.limits.youtubeChannels} channels, ${m.limits.videoTemplates} templates).`,
+    `- **BYOK Providers (${BYOK_PROVIDERS_LIST.length}):** ${BYOK_PROVIDERS_LIST.join(', ')} (0% Sophia markup on customer API keys).`,
+    `- **Direct-Brand SaaS Affiliate Infrastructures (${AFFILIATE_NETWORKS_LIST.length}):** ${AFFILIATE_NETWORKS_LIST.join(', ')}. Zero payout custody (\`none_self_withdraw_on_saas\`): creators self-withdraw 100% of affiliate commissions directly from each SaaS brand portal at 0% platform fee.`,
+    `- **Supported Native Video Buyer Languages (${GLOBAL_VIDEO_LOCALES.length}):** \`${GLOBAL_VIDEO_LOCALES.join(', ')}\`.`,
+    '- **Video Studio & Distribution:** 4-Tab `/[locale]/video-studio` (8-Node Sun Tzu KOL Factory, Flow 9:16 Split-Screen 60/40, Hysteresis 8% Shorts Clipper + 3-in-1 Multi-Hook Matrix, Optional HeyGen Quick Studio), `<4KB` Edge Coupon-Lock Micro-Bridge (`/api/track/[id]`), and 5-Gate Viral Distribution Engine.',
+    '',
+    '## Ideal Customer Profile (ICP) & Approved Proof Hooks',
+    '- **Primary ICP:** Non-technical CEOs, solo SaaS affiliate creators, and performance video operators scaling bilingual short-form B2B SaaS reviews, comparisons, and tutorials.',
+    '- **Approved Proof Hook — BYOK Capital Efficiency:** Start with 1 unified `$10` PAYG `FAL_KEY` (`0%` markup) and an Auto-Tier Capital Ladder (`$0.00` Flow GPU Probe -> `~$0.28` 4-Beat -> `~$0.65` Motion Pro) gated by deterministic `V_BE` break-even views.',
+    '- **Approved Proof Hook — Multi-Hook Batch Savings:** 3-in-1 Shared-Body Multi-Hook Matrix reuses the verified video body across 3 opening hooks, cutting BYOK render spend by `-38% to -55%`.',
+    '- **Approved Proof Hook — Direct-Brand Economics:** Track recurring B2B SaaS commissions directly on vendor partner portals with zero intermediary marketplace cuts and zero platform payout custody.',
+    '',
+    '## Never-Say Guardrails (Forbidden Hallucinations & Compliance Red Lines)',
+    '- Never claim any Sophia SaaS checkout rail other than NOWPayments (USDT).',
+    '- Never claim Sophia holds, custodies, or disburses creator affiliate commissions.',
+    '- Never promise "guaranteed passive income", "get rich overnight", or "100% guaranteed profit".',
+    '- Never cite unverified competitor pricing or plan terms without a verified_as_of ISO date.',
+    '- Never trigger paid fal.ai rendering or live social publishing without explicit human approval.',
+    '- Never claim custodial intermediary marketplaces or Shopify stores are required to run Sophia campaigns.',
+    '',
+    '## SaaS Comparison Freshness Contract',
+    '- Every head-to-head SaaS comparison video (`saas_comparison` archetype) MUST carry a valid `verified_as_of: YYYY-MM-DD` ISO date.',
+    '- Maximum comparison staleness window: `90` days relative to the render date; stale comparisons fail closed before paid rendering.',
+    '- Mandatory on-screen disclosure format: `Pricing & terms verified as of YYYY-MM-DD`.',
     '',
     `*Last Verified: ${VERIFIED_ISO_DATE}*`,
   ].join('\n');

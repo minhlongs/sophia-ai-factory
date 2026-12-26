@@ -11,6 +11,7 @@ export function isInternalOrStatic(pathname: string): boolean {
     parts.length >= 3 && SUPPORTED_LOCALE_SET.has(parts[1]) && parts[2] === 'r';
 
   return (
+    pathname.toLowerCase() === '/context.md' ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/favicon.ico') ||
     pathname.startsWith('/r/') ||

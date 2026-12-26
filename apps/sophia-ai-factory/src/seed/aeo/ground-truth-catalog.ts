@@ -81,6 +81,7 @@ export function buildAgentDiscoveryManifest(): AgentDiscoveryManifest {
     affiliateNetworks: [...AFFILIATE_NETWORKS_LIST],
     supportedNicheCount: NICHE_SLUGS.length,
     endpoints: [
+      { path: '/context.md', method: 'GET', contentType: 'text/markdown; charset=utf-8', description: 'Creator & AI Video Agent structured brand facts, Never-Say guardrails, and comparison freshness contract', authRequired: false },
       { path: '/llms.txt', method: 'GET', contentType: 'text/plain; charset=utf-8', description: 'llmstxt.org index of Sophia AI Factory architecture, dual-track model, and canonical docs', authRequired: false },
       { path: '/llms-full.txt', method: 'GET', contentType: 'text/markdown; charset=utf-8', description: 'Complete ground-truth documentation, capabilities, and 51 niches', authRequired: false },
       { path: '/.well-known/agent.json', method: 'GET', contentType: 'application/json', description: 'Machine-readable agent capability manifest', authRequired: false },

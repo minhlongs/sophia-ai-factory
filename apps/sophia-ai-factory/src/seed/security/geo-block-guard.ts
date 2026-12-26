@@ -29,6 +29,7 @@ const ALWAYS_BYPASS_EXACT = new Set([
   '/sitemap.xml',
   '/llms.txt',
   '/llms-full.txt',
+  '/context.md',
 ]);
 
 const ALWAYS_BYPASS_PREFIXES = [

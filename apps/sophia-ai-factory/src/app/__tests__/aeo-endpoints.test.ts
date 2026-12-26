@@ -2,14 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
 import { GET as getLlmsTxt } from '../llms.txt/route';
 import { GET as getLlmsFullTxt } from '../llms-full.txt/route';
+import { GET as getContextMd } from '../context.md/route';
 import { GET as getAgentJson } from '../.well-known/agent.json/route';
 import { GET as getAeoMarkdown } from '../api/aeo/markdown/route';
 import type { AgentDiscoveryManifest } from '@/seed/aeo';
+import { isGeoBlockBypassedPath } from '@/seed/security/geo-block-guard';
+import { shouldBypassStaticAsset } from '@/middleware/helpers';
 import {
   isAeoMarkdownNegotiatedRequest,
   handleAeoMarkdownNegotiation,
 } from '@/middleware/aeo-negotiation';
 import { isPublicApiRoute } from '@/forest/middleware/guard/public-routes';
+
+const BANNED_CLAIMS_AND_RAILS =
+  /SOC\s*2|SG-01-VPC|\$0\.042|\bPayOS\b|VietQR|NAPAS|pilot_14d|\bPolar(?:\.sh)?\b|\bPayPal\b/i;
 
 describe('AEO / GEO Edge Endpoints & Content Negotiation', () => {
   it('GET /llms.txt returns text/plain with bilingual corpus index', async () => {
@@ -86,6 +92,37 @@ describe('AEO / GEO Edge Endpoints & Content Negotiation', () => {
     const resSetup = await getAeoMarkdown(reqSetup);
     expect(resSetup.status).toBe(404);
     expect(isPublicApiRoute('/api/aeo/markdown')).toBe(true);
+  });
+
+  it('GET /context.md serves structured brand context pack with zero banned claims and direct middleware bypass', async () => {
+    const res = await getContextMd();
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toContain('text/markdown; charset=utf-8');
+    expect(res.headers.get('X-Robots-Tag')).toBe('all');
+
+    const text = await res.text();
+    expect(text).toContain('schema: "sophia.brand_context.v1"');
+    expect(text).toContain('payout_custody: "none_self_withdraw_on_saas"');
+    expect(text).toContain('active_checkout_rail: "NOWPayments (USDT) ONLY"');
+    expect(text).toContain('## Verified Product & Architecture Facts');
+    expect(text).toContain('## Ideal Customer Profile (ICP) & Approved Proof Hooks');
+    expect(text).toContain('## Never-Say Guardrails');
+    expect(text).toContain('## SaaS Comparison Freshness Contract');
+    expect(text).not.toMatch(BANNED_CLAIMS_AND_RAILS);
+
+    const contextReq = new NextRequest('https://aff.mekongmind.com/context.md', {
+      headers: { Accept: 'text/markdown' },
+    });
+    expect(isAeoMarkdownNegotiatedRequest(contextReq)).toBe(false);
+    expect(
+      isAeoMarkdownNegotiatedRequest(new NextRequest('https://aff.mekongmind.com/en/pricing.md')),
+    ).toBe(true);
+
+    expect(shouldBypassStaticAsset('/context.md', 'GET', false)).toBe(true);
+    expect(shouldBypassStaticAsset('/context.md', 'HEAD', false)).toBe(true);
+    expect(shouldBypassStaticAsset('/CONTEXT.MD', 'GET', false)).toBe(true);
+    expect(shouldBypassStaticAsset('/en/pricing.md', 'GET', false)).toBe(false);
+    expect(isGeoBlockBypassedPath('/context.md', true)).toBe(true);
   });
 });
 
