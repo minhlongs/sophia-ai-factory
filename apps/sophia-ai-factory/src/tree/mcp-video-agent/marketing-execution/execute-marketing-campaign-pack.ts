@@ -154,7 +154,7 @@ function buildVideoProductionSlots(params: {
       format: '16:9' as const,
       resolution: '1920x1080' as const,
       platform: 'youtube_long' as const,
-      targetDurationSec: 480,
+      targetDurationSec: 105,
       subId: `${subBase}_yt_long`,
       hook: hooks[0],
       angle: isVi

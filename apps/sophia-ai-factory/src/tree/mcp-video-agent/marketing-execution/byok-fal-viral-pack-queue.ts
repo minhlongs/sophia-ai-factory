@@ -39,6 +39,11 @@ import type {
   ViralPackJobKey,
   ViralPackPollJobInput,
 } from './marketing-execution-schemas';
+import {
+  buildSharedSpineTalkingHeadJobs,
+  hasSharedSpineTtsSuccess,
+  synthesizeSharedSpineTts,
+} from './byok-fal-shared-spine-helpers';
 
 const FAL_FLUX_DEV_MODEL = 'fal-ai/flux/dev';
 const FAL_FLUX_SCHNELL_MODEL = 'fal-ai/flux/schnell';
@@ -73,11 +78,14 @@ export interface ViralPackTtsSegmentResult {
 
 export interface ViralPackTtsSegments {
   readonly hook: ViralPackTtsSegmentResult;
+  readonly hook2?: ViralPackTtsSegmentResult;
+  readonly hook3?: ViralPackTtsSegmentResult;
   readonly body: ViralPackTtsSegmentResult;
   readonly mechanism?: ViralPackTtsSegmentResult;
   readonly trust?: ViralPackTtsSegmentResult;
   readonly proof?: ViralPackTtsSegmentResult;
   readonly cta: ViralPackTtsSegmentResult;
+  readonly longChapters?: readonly ViralPackTtsSegmentResult[];
 }
 
 export type ViralPackJobStatus = 'PENDING' | 'COMPLETED' | 'FAILED';
@@ -346,7 +354,7 @@ const MUSE2_MICRO_EXPRESSION_DIRECTION =
   'subtle natural micro-expressions, plain unobstructed shirt in lower frame, strictly NO subtitles, NO captions, NO on-screen text';
 
 async function submitTalkingHeadQueueJob(params: {
-  readonly jobKey: 'kol_hook' | 'kol_trust' | 'kol_cta';
+  readonly jobKey: 'kol_hook' | 'kol_hook_2' | 'kol_hook_3' | 'kol_trust' | 'kol_cta';
   readonly falKey: string;
   readonly ownerId: string;
   readonly portraitUrl: string | null;
@@ -832,6 +840,89 @@ function resolveViralPackInputs(
   };
 }
 
+async function submitOptionalSegmentTts(params: {
+  readonly falKey: string;
+  readonly ownerId: string;
+  readonly text: string | undefined;
+  readonly speakerGender: 'male' | 'female';
+  readonly fetchImpl: typeof fetch;
+}): Promise<ViralPackTtsSegmentResult | undefined> {
+  if (!params.text) return undefined;
+  return synthesizeSegmentTts({
+    falKey: params.falKey,
+    ownerId: params.ownerId,
+    text: params.text,
+    speakerGender: params.speakerGender,
+    fetchImpl: params.fetchImpl,
+  });
+}
+
+function buildViralPackJobPromises(params: {
+  readonly falKey: string;
+  readonly ownerId: string;
+  readonly portraitUrl: string | null;
+  readonly resolved: ReturnType<typeof resolveViralPackInputs>;
+  readonly request: SynthesizeByokFalMediaInput;
+  readonly hookTts: ViralPackTtsSegmentResult;
+  readonly trustTts: ViralPackTtsSegmentResult | undefined;
+  readonly trustText: string | undefined;
+  readonly ctaTts: ViralPackTtsSegmentResult;
+  readonly sharedSpine: Awaited<ReturnType<typeof synthesizeSharedSpineTts>>;
+  readonly foleyDurationSec: number;
+}): Array<Promise<ViralPackJobDescriptor>> {
+  const { falKey, ownerId, portraitUrl, resolved, request, hookTts, trustTts, trustText, ctaTts } =
+    params;
+  const kolEngine = request.kolEngine ?? 'muse_v2';
+  const submitKol = (
+    jobKey: 'kol_hook' | 'kol_hook_2' | 'kol_hook_3' | 'kol_trust' | 'kol_cta',
+    tts: ViralPackTtsSegmentResult,
+    spokenText: string,
+    prompt: string,
+  ) =>
+    submitTalkingHeadQueueJob({
+      jobKey,
+      falKey,
+      ownerId,
+      portraitUrl,
+      tts,
+      qualityTier: resolved.talkingHeadTier,
+      kolEngine,
+      spokenText,
+      prompt,
+    });
+
+  const jobPromises: Array<Promise<ViralPackJobDescriptor>> = [
+    submitKol('kol_hook', hookTts, resolved.hookText, KOL_HOOK_MOTION_PROMPT),
+    ...buildSharedSpineTalkingHeadJobs({
+      hook2Text: request.hook2Text,
+      hook3Text: request.hook3Text,
+      spine: params.sharedSpine,
+      submit: (jobKey, tts, spokenText) => submitKol(jobKey, tts, spokenText, KOL_HOOK_MOTION_PROMPT),
+    }),
+  ];
+
+  if (trustTts && trustText) {
+    jobPromises.push(submitKol('kol_trust', trustTts, trustText, KOL_TRUST_MOTION_PROMPT));
+  }
+  jobPromises.push(submitKol('kol_cta', ctaTts, resolved.ctaText, KOL_CTA_MOTION_PROMPT));
+
+  if (request.skipCinemaBroll !== true) {
+    jobPromises.push(
+      submitBrollQueueJob({ jobKey: 'broll_1', falKey, ownerId, prompt: resolved.brollPrompt1 }),
+      submitBrollQueueJob({ jobKey: 'broll_2', falKey, ownerId, prompt: resolved.brollPrompt2 }),
+    );
+  }
+  jobPromises.push(
+    submitFoleyQueueJob({
+      falKey,
+      ownerId,
+      prompt: resolved.foleyPrompt,
+      durationSec: params.foleyDurationSec,
+    }),
+  );
+  return jobPromises;
+}
+
 export async function submitViralPackInWorkerRam(params: {
   readonly falKey: string;
   readonly maskedKey: string;
@@ -848,58 +939,21 @@ export async function submitViralPackInWorkerRam(params: {
   const trustText = request.trustText?.trim() || undefined;
   const proofText = request.proofText?.trim() || undefined;
   const reuseMechanismAsBody = !request.bodyText?.trim() && Boolean(mechanismText);
+  const ttsCtx = { falKey, ownerId, speakerGender: resolved.speakerGender, fetchImpl };
 
-  const [hookTts, explicitBodyTts, mechanismTts, trustTts, proofTts, ctaTts, portrait] =
+  const [hookTts, explicitBodyTts, mechanismTts, trustTts, proofTts, ctaTts, sharedSpine, portrait] =
     await Promise.all([
-      synthesizeSegmentTts({
-        falKey,
-        ownerId,
-        text: resolved.hookText,
-        speakerGender: resolved.speakerGender,
-        fetchImpl,
-      }),
-      reuseMechanismAsBody
-        ? Promise.resolve(undefined)
-        : synthesizeSegmentTts({
-            falKey,
-            ownerId,
-            text: resolved.bodyText,
-            speakerGender: resolved.speakerGender,
-            fetchImpl,
-          }),
-      mechanismText
-        ? synthesizeSegmentTts({
-            falKey,
-            ownerId,
-            text: mechanismText,
-            speakerGender: resolved.speakerGender,
-            fetchImpl,
-          })
-        : Promise.resolve(undefined),
-      trustText
-        ? synthesizeSegmentTts({
-            falKey,
-            ownerId,
-            text: trustText,
-            speakerGender: resolved.speakerGender,
-            fetchImpl,
-          })
-        : Promise.resolve(undefined),
-      proofText
-        ? synthesizeSegmentTts({
-            falKey,
-            ownerId,
-            text: proofText,
-            speakerGender: resolved.speakerGender,
-            fetchImpl,
-          })
-        : Promise.resolve(undefined),
-      synthesizeSegmentTts({
-        falKey,
-        ownerId,
-        text: resolved.ctaText,
-        speakerGender: resolved.speakerGender,
-        fetchImpl,
+      synthesizeSegmentTts({ ...ttsCtx, text: resolved.hookText }),
+      submitOptionalSegmentTts({ ...ttsCtx, text: reuseMechanismAsBody ? undefined : resolved.bodyText }),
+      submitOptionalSegmentTts({ ...ttsCtx, text: mechanismText }),
+      submitOptionalSegmentTts({ ...ttsCtx, text: trustText }),
+      submitOptionalSegmentTts({ ...ttsCtx, text: proofText }),
+      synthesizeSegmentTts({ ...ttsCtx, text: resolved.ctaText }),
+      synthesizeSharedSpineTts({
+        hook2Text: request.hook2Text,
+        hook3Text: request.hook3Text,
+        longChaptersText: request.longChaptersText,
+        synthesize: (text) => synthesizeSegmentTts({ ...ttsCtx, text }),
       }),
       resolveKolPortrait({
         fetchImpl,
@@ -920,87 +974,25 @@ export async function submitViralPackInWorkerRam(params: {
     Math.max(5, Math.round(hookTts.durationSec + activeMidDurationSec + ctaTts.durationSec)),
   );
 
-  const kolEngine = request.kolEngine ?? 'muse_v2';
-
-  const jobPromises: Array<Promise<ViralPackJobDescriptor>> = [
-    submitTalkingHeadQueueJob({
-      jobKey: 'kol_hook',
+  const jobs = await Promise.all(
+    buildViralPackJobPromises({
       falKey,
       ownerId,
       portraitUrl: portrait.portraitUrl,
-      tts: hookTts,
-      qualityTier: resolved.talkingHeadTier,
-      kolEngine,
-      spokenText: resolved.hookText,
-      prompt: KOL_HOOK_MOTION_PROMPT,
-    }),
-  ];
-
-  if (trustTts && trustText) {
-    jobPromises.push(
-      submitTalkingHeadQueueJob({
-        jobKey: 'kol_trust',
-        falKey,
-        ownerId,
-        portraitUrl: portrait.portraitUrl,
-        tts: trustTts,
-        qualityTier: resolved.talkingHeadTier,
-        kolEngine,
-        spokenText: trustText,
-        prompt: KOL_TRUST_MOTION_PROMPT,
-      }),
-    );
-  }
-
-  jobPromises.push(
-    submitTalkingHeadQueueJob({
-      jobKey: 'kol_cta',
-      falKey,
-      ownerId,
-      portraitUrl: portrait.portraitUrl,
-      tts: ctaTts,
-      qualityTier: resolved.talkingHeadTier,
-      kolEngine,
-      spokenText: resolved.ctaText,
-      prompt: KOL_CTA_MOTION_PROMPT,
+      resolved,
+      request,
+      hookTts,
+      trustTts,
+      trustText,
+      ctaTts,
+      sharedSpine,
+      foleyDurationSec,
     }),
   );
-
-  if (request.skipCinemaBroll !== true) {
-    jobPromises.push(
-      submitBrollQueueJob({
-        jobKey: 'broll_1',
-        falKey,
-        ownerId,
-        prompt: resolved.brollPrompt1,
-      }),
-      submitBrollQueueJob({
-        jobKey: 'broll_2',
-        falKey,
-        ownerId,
-        prompt: resolved.brollPrompt2,
-      }),
-    );
-  }
-
-  jobPromises.push(
-    submitFoleyQueueJob({
-      falKey,
-      ownerId,
-      prompt: resolved.foleyPrompt,
-      durationSec: foleyDurationSec,
-    }),
-  );
-
-  const jobs = await Promise.all(jobPromises);
 
   const anySucceeded =
-    hookTts.ok ||
-    bodyTts.ok ||
-    Boolean(mechanismTts?.ok) ||
-    Boolean(trustTts?.ok) ||
-    Boolean(proofTts?.ok) ||
-    ctaTts.ok ||
+    [hookTts, bodyTts, mechanismTts, trustTts, proofTts, ctaTts].some((seg) => seg?.ok) ||
+    hasSharedSpineTtsSuccess(sharedSpine) ||
     jobs.some((j) => j.status !== 'FAILED');
 
   return {
@@ -1010,11 +1002,14 @@ export async function submitViralPackInWorkerRam(params: {
     portraitModel: portrait.portraitModel,
     ttsSegments: {
       hook: hookTts,
+      ...(sharedSpine.hook2 ? { hook2: sharedSpine.hook2 } : {}),
+      ...(sharedSpine.hook3 ? { hook3: sharedSpine.hook3 } : {}),
       body: bodyTts,
       ...(mechanismTts ? { mechanism: mechanismTts } : {}),
       ...(trustTts ? { trust: trustTts } : {}),
       ...(proofTts ? { proof: proofTts } : {}),
       cta: ctaTts,
+      ...(sharedSpine.longChapters ? { longChapters: sharedSpine.longChapters } : {}),
     },
     jobs,
   };

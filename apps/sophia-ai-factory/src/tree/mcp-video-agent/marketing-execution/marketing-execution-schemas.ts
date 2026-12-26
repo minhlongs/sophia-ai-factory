@@ -158,6 +158,8 @@ export type ZaiProvenanceSealInput = z.infer<typeof ZaiProvenanceSealInputSchema
 
 export const VIRAL_PACK_JOB_KEYS = [
   'kol_hook',
+  'kol_hook_2',
+  'kol_hook_3',
   'kol_trust',
   'kol_cta',
   'broll_1',
@@ -186,6 +188,8 @@ const SYNTHESIZE_BYOK_TEXT_FIELDS = [
   'voiceoverText',
   'brollPrompt',
   'hookText',
+  'hook2Text',
+  'hook3Text',
   'bodyText',
   'mechanismText',
   'trustText',
@@ -196,6 +200,35 @@ const SYNTHESIZE_BYOK_TEXT_FIELDS = [
   'brollPrompt2',
   'foleyPrompt',
 ] as const;
+
+function checkSynthesizeByokHypePhrases(
+  val: Record<string, unknown>,
+  longChaptersText: readonly string[] | undefined,
+  ctx: z.RefinementCtx,
+): void {
+  for (const field of SYNTHESIZE_BYOK_TEXT_FIELDS) {
+    const text = val[field];
+    if (typeof text !== 'string' || !text) continue;
+    const hype = detectBannedHypePhrase(text);
+    if (hype) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [field],
+        message: `Rejected manipulative hype phrase "${hype}" inside synthesizeByokFalMedia.${field}.`,
+      });
+    }
+  }
+  for (const [idx, chapter] of (longChaptersText ?? []).entries()) {
+    const hype = detectBannedHypePhrase(chapter);
+    if (hype) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['longChaptersText', idx],
+        message: `Rejected manipulative hype phrase "${hype}" inside synthesizeByokFalMedia.longChaptersText[${idx}].`,
+      });
+    }
+  }
+}
 
 export const SynthesizeByokFalMediaInputSchema = z
   .object({
@@ -217,6 +250,9 @@ export const SynthesizeByokFalMediaInputSchema = z
     brollPrompt: z.string().trim().min(10).max(1000).optional(),
     timeoutMs: z.number().int().min(2000).max(25_000).optional().default(18_000),
     hookText: z.string().trim().min(5).max(500).optional(),
+    hook2Text: z.string().trim().min(3).max(500).optional(),
+    hook3Text: z.string().trim().min(3).max(500).optional(),
+    longChaptersText: z.array(z.string().trim().min(5).max(650)).max(6).optional(),
     bodyText: z.string().trim().min(10).max(1500).optional(),
     mechanismText: z.string().trim().min(5).max(1000).optional(),
     trustText: z.string().trim().min(5).max(500).optional(),
@@ -252,18 +288,7 @@ export const SynthesizeByokFalMediaInputSchema = z
     syncEstimatedCostCents: z.number().int().min(0).max(100_000).optional(),
   })
   .superRefine((val, ctx) => {
-    for (const field of SYNTHESIZE_BYOK_TEXT_FIELDS) {
-      const text = val[field];
-      if (!text) continue;
-      const hype = detectBannedHypePhrase(text);
-      if (hype) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: [field],
-          message: `Rejected manipulative hype phrase "${hype}" inside synthesizeByokFalMedia.${field}.`,
-        });
-      }
-    }
+    checkSynthesizeByokHypePhrases(val, val.longChaptersText, ctx);
     if (val.mode === 'poll_viral_pack' && (!val.pollJobs || val.pollJobs.length === 0)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -467,6 +492,13 @@ export const MARKETING_EXECUTION_TOOL_DESCRIPTORS: readonly MarketingExecutionTo
             brollPrompt: { type: 'string', minLength: 10, maxLength: 1000 },
             timeoutMs: { type: 'integer', minimum: 2000, maximum: 25_000, default: 18_000 },
             hookText: { type: 'string', minLength: 5, maxLength: 500 },
+            hook2Text: { type: 'string', minLength: 3, maxLength: 500 },
+            hook3Text: { type: 'string', minLength: 3, maxLength: 500 },
+            longChaptersText: {
+              type: 'array',
+              maxItems: 6,
+              items: { type: 'string', minLength: 5, maxLength: 650 },
+            },
             bodyText: { type: 'string', minLength: 10, maxLength: 1500 },
             mechanismText: { type: 'string', minLength: 5, maxLength: 1000 },
             trustText: { type: 'string', minLength: 5, maxLength: 500 },

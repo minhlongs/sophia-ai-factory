@@ -159,10 +159,14 @@ describe('executeSophiaMcpTool — all 8 tools', () => {
     );
     expect(viRes.ok).toBe(true);
     if (viRes.ok) {
-      const data = viRes.data as { packRatio: string; slots: Array<{ subId: string; format: string }> };
+      const data = viRes.data as {
+        packRatio: string;
+        slots: Array<{ subId: string; format: string; targetDurationSec: number }>;
+      };
       expect(data.packRatio).toBe('1_long_3_short');
       expect(data.slots).toHaveLength(4);
       expect(data.slots[0]?.format).toBe('16:9');
+      expect(data.slots[0]?.targetDurationSec).toBe(105);
       expect(data.slots.slice(1).every((s) => s.format === '9:16')).toBe(true);
       expect(new Set(data.slots.map((s) => s.subId)).size).toBe(4);
     }

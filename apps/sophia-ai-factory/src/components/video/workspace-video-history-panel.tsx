@@ -48,6 +48,28 @@ function formatCreatedAt(raw: string | number | null | undefined, locale: 'vi' |
   }).format(dt);
 }
 
+function resolveVideoFormatBadge(
+  video: WorkspaceVideoHistoryEntry,
+  isVi: boolean,
+): { readonly ratio: '16:9' | '9:16'; readonly label: string } | null {
+  const title = video.title ?? '';
+  const isLongFormat =
+    title.includes('16:9') || title.includes('[Long') || (video.duration_sec ?? 0) >= 65;
+  if (isLongFormat) {
+    return {
+      ratio: '16:9',
+      label: isVi ? 'Dài · Chốt Đơn' : 'Long · Closer',
+    };
+  }
+  if (video.source === 'zai_cli') {
+    return {
+      ratio: '9:16',
+      label: isVi ? 'Ngắn · Thu Phễu' : 'Short · Funnel',
+    };
+  }
+  return null;
+}
+
 function VideoHistoryCard({
   video,
   locale,
@@ -63,6 +85,7 @@ function VideoHistoryCard({
       : null;
   const isPendingPublish = video.display_status === 'rendered_pending_publish';
   const sizeLabel = formatBytes(video.byte_size);
+  const formatBadge = resolveVideoFormatBadge(video, isVi);
 
   return (
     <article className="rounded-xl border border-border bg-muted/30 p-4 flex flex-col gap-3">
@@ -76,6 +99,12 @@ function VideoHistoryCard({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          {formatBadge && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary/15 px-2.5 py-0.5 text-[11px] font-medium text-foreground">
+              <span className="font-mono text-[10px]">{formatBadge.ratio}</span>
+              <span>{formatBadge.label}</span>
+            </span>
+          )}
           {video.source === 'zai_cli' && (
             <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] font-medium text-foreground">
               ZAi CLI · MCP

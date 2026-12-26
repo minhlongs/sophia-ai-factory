@@ -848,4 +848,134 @@ describe('byok-fal-viral-pack-queue (W56-A stateless Worker-RAM queue engine)', 
       responseUrl: 'https://queue.fal.run/fal-ai/bytedance/requests/req_omni_trust_01',
     });
   });
+
+  it('submit_viral_pack Shared-Spine mode synthesizes hook2/hook3/longChapters TTS and queues kol_hook_2 & kol_hook_3 reusing the single Flux portrait', async () => {
+    const calledUrls: string[] = [];
+    const musePayloads: Array<Record<string, unknown>> = [];
+    let ttsCounter = 0;
+
+    const mockFetch: typeof fetch = vi.fn(async (input, init) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      calledUrls.push(url);
+      const body =
+        typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
+
+      if (url === 'https://fal.run/fal-ai/elevenlabs/tts/eleven-v3') {
+        ttsCounter += 1;
+        return jsonResponse({
+          audio: { url: `https://v3.fal.media/files/audio/spine-${ttsCounter}.mp3`, duration: 4.5 },
+          timestamps: [
+            { word: 'Verified', start: 0.0, end: 0.5 },
+            { word: 'proof', start: 0.52, end: 1.0 },
+          ],
+        });
+      }
+      if (url === 'https://fal.run/fal-ai/flux/dev') {
+        return jsonResponse({
+          images: [{ url: 'https://v3.fal.media/files/images/shared-spine-portrait.jpg' }],
+        });
+      }
+      if (url === 'https://queue.fal.run/meta/muse-video-2/reference-to-video') {
+        musePayloads.push(body);
+        const idx = musePayloads.length;
+        return jsonResponse({
+          request_id: `req_spine_muse_${idx}`,
+          status_url: `https://queue.fal.run/meta/muse-video-2/requests/req_spine_muse_${idx}/status`,
+          response_url: `https://queue.fal.run/meta/muse-video-2/requests/req_spine_muse_${idx}`,
+        });
+      }
+      if (url === 'https://queue.fal.run/fal-ai/mmaudio-v2/text-to-audio') {
+        return jsonResponse({
+          request_id: 'req_spine_foley_01',
+          status_url: 'https://queue.fal.run/fal-ai/mmaudio-v2/requests/req_spine_foley_01/status',
+          response_url: 'https://queue.fal.run/fal-ai/mmaudio-v2/requests/req_spine_foley_01',
+        });
+      }
+      return jsonResponse({ error: `unexpected url: ${url}` }, 404);
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    const request = SynthesizeByokFalMediaInputSchema.parse({
+      enabled: true,
+      mode: 'submit_viral_pack',
+      hookText: 'Stop guessing which ad drove your Stripe revenue.',
+      hook2Text: 'Watch this 30-second live attribution walkthrough.',
+      hook3Text: 'Apply partner code PARTNER20 before starting your trial.',
+      mechanismText: 'Cometly tracks server-side webhooks automatically.',
+      trustText: 'I verified every event inside a live workspace.',
+      proofText: 'Here is the clean ROAS comparison across Meta and Google.',
+      ctaText: 'Check the verified partner link below to test it today.',
+      longChaptersText: [
+        'Chapter one: why browser pixels lose 30 percent of ad attribution.',
+        'Chapter two: connecting Stripe checkout webhooks in two minutes.',
+        'Chapter three: auditing campaign ROAS inside the live dashboard.',
+      ],
+      skipCinemaBroll: true,
+    });
+
+    const result = await synthesizeByokFalMediaInWorkerRam(
+      {
+        ownerId: 'owner_shared_spine_01',
+        brandName: 'Cometly',
+        defaultVoiceoverText: 'Sample.',
+        request,
+      },
+      {
+        lookupKey: async () => ({ status: 'FOUND', key: FAKE_FAL_KEY }),
+        fetchImpl: mockFetch,
+      },
+    );
+
+    expect(result.status).toBe('VIRAL_PACK_QUEUED');
+    // 5 base TTS (hook, mechanism, trust, proof, cta) + 2 hooks + 3 longChapters = 10 TTS calls
+    expect(calledUrls.filter((u) => u.includes('eleven-v3'))).toHaveLength(10);
+    // Single Flux portrait generated and reused across all 5 talking-head jobs
+    expect(calledUrls.filter((u) => u.includes('flux/dev'))).toHaveLength(1);
+    expect(result.ttsSegments?.hook2?.ok).toBe(true);
+    expect(result.ttsSegments?.hook2?.wordTimings.length).toBeGreaterThan(0);
+    expect(result.ttsSegments?.hook3?.ok).toBe(true);
+    expect(result.ttsSegments?.longChapters).toHaveLength(3);
+    expect(result.ttsSegments?.longChapters?.every((c) => c.ok && c.wordTimings.length > 0)).toBe(true);
+
+    expect(result.jobs?.map((j) => j.jobKey)).toEqual([
+      'kol_hook',
+      'kol_hook_2',
+      'kol_hook_3',
+      'kol_trust',
+      'kol_cta',
+      'foley',
+    ]);
+    for (const key of ['kol_hook', 'kol_hook_2', 'kol_hook_3'] as const) {
+      const job = result.jobs?.find((j) => j.jobKey === key);
+      expect(job?.fallbackImageUrl).toBe(
+        'https://v3.fal.media/files/images/shared-spine-portrait.jpg',
+      );
+    }
+
+    // Anti-hype guards cover hook2Text, hook3Text, and longChaptersText
+    expect(
+      SynthesizeByokFalMediaInputSchema.safeParse({
+        enabled: true,
+        mode: 'submit_viral_pack',
+        hook2Text: 'Use this secret to get rich overnight.',
+      }).success,
+    ).toBe(false);
+    expect(
+      SynthesizeByokFalMediaInputSchema.safeParse({
+        enabled: true,
+        mode: 'submit_viral_pack',
+        hook3Text: 'Click here for 100% free money right now.',
+      }).success,
+    ).toBe(false);
+    expect(
+      SynthesizeByokFalMediaInputSchema.safeParse({
+        enabled: true,
+        mode: 'submit_viral_pack',
+        longChaptersText: [
+          'Valid factual walkthrough chapter.',
+          'This software delivers guaranteed millions with zero effort.',
+        ],
+      }).success,
+    ).toBe(false);
+  });
 });

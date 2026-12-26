@@ -279,7 +279,7 @@ function build1Long3ShortSlots(params: {
       format: '16:9',
       resolution: '1920x1080',
       platform: 'youtube_long',
-      targetDurationSec: 480,
+      targetDurationSec: 105,
       subId: `${subBase}_yt_long`,
       angle: isVi ? 'Hướng dẫn thực chiến từ A–Z kèm so sánh chi phí' : 'End-to-end live workflow walkthrough & ROI breakdown',
       hook: isVi
