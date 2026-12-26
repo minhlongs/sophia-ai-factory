@@ -31,7 +31,7 @@ export async function collectMetricsAndBuildUrl(args: {
   try {
     let channelQuery = db
       .from('publishing_channels')
-      .select('provider,access_token,external_account_id')
+      .select('provider,access_token,external_account_id,user_id,tenant_id')
       .eq('tenant_id', tenantId)
       .eq('provider', provider);
     if (channelId) {
@@ -39,7 +39,10 @@ export async function collectMetricsAndBuildUrl(args: {
     }
     const { data: chData } = await channelQuery.single();
 
-    const ch = chData as Pick<PublishingChannel, 'provider' | 'access_token' | 'external_account_id'> | null;
+    const ch = chData as
+      | (Pick<PublishingChannel, 'provider' | 'access_token' | 'external_account_id'> &
+          Partial<Pick<PublishingChannel, 'user_id' | 'tenant_id'>>)
+      | null;
     if (ch?.access_token) {
       externalAccountIdForUrl = ch.external_account_id;
       const tok = await decryptToken(ch.access_token);

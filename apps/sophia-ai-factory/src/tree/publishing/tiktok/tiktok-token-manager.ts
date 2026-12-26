@@ -25,6 +25,12 @@ export interface TikTokRefreshResponse {
   expires_in: number;
 }
 
+export interface TikTokOAuthCredentialsOverride {
+  readonly clientKey: string;
+  readonly clientSecret: string;
+  readonly redirectUri?: string;
+}
+
 /** Parse TikTok comma- or space-delimited OAuth scope string into normalized scope names. */
 export function parseTikTokScopes(scopeStr?: string): string[] {
   if (!scopeStr) return [];
@@ -44,19 +50,33 @@ export function hasTikTokScope(
   return list.includes(scope);
 }
 
-function getClientKey(): string {
-  const key = process.env.TIKTOK_CLIENT_KEY;
+function getClientKey(byokCredentials?: TikTokOAuthCredentialsOverride | null): string {
+  const key = byokCredentials?.clientKey || process.env.TIKTOK_CLIENT_KEY;
   if (!key) throw new Error('TIKTOK_CLIENT_KEY is not configured');
   return key;
 }
 
-function getClientSecret(): string {
-  const secret = process.env.TIKTOK_CLIENT_SECRET;
+function getClientSecret(byokCredentials?: TikTokOAuthCredentialsOverride | null): string {
+  const secret = byokCredentials?.clientSecret || process.env.TIKTOK_CLIENT_SECRET;
   if (!secret) throw new Error('TIKTOK_CLIENT_SECRET is not configured');
   return secret;
 }
 
-function getRedirectUri(): string {
+function resolveDefaultRedirectUri(): string {
+  const explicit = process.env.TIKTOK_REDIRECT_URI?.trim();
+  if (explicit) return explicit;
+  const origin =
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    process.env.APP_URL?.trim() ||
+    'https://aff.mekongmind.com';
+  return `${origin.replace(/\/+$/, '')}/api/oauth/tiktok/callback`;
+}
+
+function getRedirectUri(byokCredentials?: TikTokOAuthCredentialsOverride | null): string {
+  if (byokCredentials?.redirectUri) return byokCredentials.redirectUri;
+  if (byokCredentials?.clientKey && byokCredentials?.clientSecret) {
+    return resolveDefaultRedirectUri();
+  }
   const uri = process.env.TIKTOK_REDIRECT_URI;
   if (!uri) throw new Error('TIKTOK_REDIRECT_URI is not configured');
   return uri;
@@ -67,11 +87,12 @@ export function getAuthorizationUrl(
   state: string,
   codeChallenge?: string,
   scopes: readonly string[] = TIKTOK_DEFAULT_SCOPES,
+  byokCredentials?: TikTokOAuthCredentialsOverride | null,
 ): string {
   const scopeList = scopes.length > 0 ? scopes : TIKTOK_DEFAULT_SCOPES;
   const params = new URLSearchParams({
-    client_key: getClientKey(),
-    redirect_uri: getRedirectUri(),
+    client_key: getClientKey(byokCredentials),
+    redirect_uri: getRedirectUri(byokCredentials),
     response_type: 'code',
     scope: scopeList.join(','),
     state,
@@ -117,13 +138,14 @@ function extractTikTokError(
 export async function exchangeCodeForTokens(
   code: string,
   codeVerifier?: string,
+  byokCredentials?: TikTokOAuthCredentialsOverride | null,
 ): Promise<TikTokTokenResponse> {
   const body = new URLSearchParams({
-    client_key: getClientKey(),
-    client_secret: getClientSecret(),
+    client_key: getClientKey(byokCredentials),
+    client_secret: getClientSecret(byokCredentials),
     code,
     grant_type: 'authorization_code',
-    redirect_uri: getRedirectUri(),
+    redirect_uri: getRedirectUri(byokCredentials),
   });
   if (codeVerifier) {
     body.set('code_verifier', codeVerifier);
@@ -164,10 +186,13 @@ export async function exchangeCodeForTokens(
 }
 
 /** Refresh an expired access token */
-export async function refreshAccessToken(refreshToken: string): Promise<TikTokRefreshResponse> {
+export async function refreshAccessToken(
+  refreshToken: string,
+  byokCredentials?: TikTokOAuthCredentialsOverride | null,
+): Promise<TikTokRefreshResponse> {
   const body = new URLSearchParams({
-    client_key: getClientKey(),
-    client_secret: getClientSecret(),
+    client_key: getClientKey(byokCredentials),
+    client_secret: getClientSecret(byokCredentials),
     grant_type: 'refresh_token',
     refresh_token: refreshToken,
   });

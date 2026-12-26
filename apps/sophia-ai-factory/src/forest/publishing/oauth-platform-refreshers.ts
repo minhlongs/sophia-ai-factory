@@ -6,6 +6,8 @@
  */
 
 import { refreshAccessToken as refreshTikTok } from '@/tree/publishing/tiktok/tiktok-token-manager';
+import { resolveTikTokOAuthCredentialsForUser } from '@/land/tiktok/oauth/byok-oauth-resolver';
+import { resolveInstagramOAuthCredentialsForUser } from '@/land/instagram/oauth/byok-oauth-resolver';
 import {
   refreshAccessToken as refreshYouTube,
   resolveYouTubeOAuthCredentialsForUser,
@@ -63,8 +65,9 @@ function requireRefreshToken(refreshToken: string | null, label: string): string
 }
 
 const PROVIDER_REFRESHERS: Record<string, ProviderRefresher> = {
-  tiktok: async (_ch, _tok, rt) => {
-    const r = await refreshTikTok(requireRefreshToken(rt, 'TikTok refresh token'));
+  tiktok: async (ch, _tok, rt) => {
+    const byokOAuth = await resolveTikTokOAuthCredentialsForUser(ch.user_id, ch.tenant_id);
+    const r = await refreshTikTok(requireRefreshToken(rt, 'TikTok refresh token'), byokOAuth);
     return { accessToken: r.access_token, expiresIn: r.expires_in, rotatedRefreshToken: null };
   },
   youtube: async (ch, _tok, rt) => {
@@ -72,8 +75,9 @@ const PROVIDER_REFRESHERS: Record<string, ProviderRefresher> = {
     const r = await refreshYouTube(requireRefreshToken(rt, 'YouTube refresh token'), byokOAuth);
     return { accessToken: r.access_token, expiresIn: r.expires_in, rotatedRefreshToken: null };
   },
-  instagram: async (_ch, tok) => {
-    const r = await refreshInstagramLongLivedToken(tok);
+  instagram: async (ch, tok) => {
+    const byokOAuth = await resolveInstagramOAuthCredentialsForUser(ch.user_id, ch.tenant_id);
+    const r = await refreshInstagramLongLivedToken(tok, byokOAuth);
     return { accessToken: r.access_token, expiresIn: r.expires_in, rotatedRefreshToken: null };
   },
   pinterest: async (_ch, _tok, rt) => {

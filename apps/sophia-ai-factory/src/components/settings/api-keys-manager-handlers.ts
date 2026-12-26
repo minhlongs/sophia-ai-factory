@@ -9,7 +9,14 @@
 import { getCsrfHeaders } from '@/seed/security/use-csrf-token';
 import { isMaskedCredential, sanitizeCredential } from '@/tree/byok/key-format-validators';
 
-const FORMAT_ONLY_PROVIDERS = new Set(['inngest', 's3_storage', 'social_relay', 'youtube_oauth']);
+const FORMAT_ONLY_PROVIDERS = new Set([
+  'inngest',
+  's3_storage',
+  'social_relay',
+  'youtube_oauth',
+  'tiktok_oauth',
+  'instagram_oauth',
+]);
 
 async function validateProviderKeyLive(
   providerId: string,

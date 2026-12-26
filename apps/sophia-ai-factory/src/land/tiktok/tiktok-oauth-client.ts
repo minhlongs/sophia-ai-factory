@@ -25,6 +25,7 @@ import {
 export type {
   TikTokTokenResponse,
   TikTokRefreshResponse,
+  TikTokOAuthCredentialsOverride,
 } from '@/tree/publishing/tiktok/tiktok-token-manager';
 
 export {
@@ -32,6 +33,13 @@ export {
   exchangeCodeForTokens,
   refreshAccessToken,
 } from '@/tree/publishing/tiktok/tiktok-token-manager';
+
+export {
+  TIKTOK_OAUTH_BYOK_PROVIDER,
+  parseByokTikTokOAuthConfig,
+  resolveTikTokOAuthCredentialsForUser,
+  type ByokTikTokOAuthCredentials,
+} from './oauth';
 
 export type { TikTokPublishParams, TikTokPublishStatus, TikTokUserInfo };
 

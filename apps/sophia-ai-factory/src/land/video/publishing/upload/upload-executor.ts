@@ -215,7 +215,7 @@ export async function pollStatusUntilFinal(args: PollStatusArgs): Promise<FinalP
         const db = createServerClient();
         let query = db
           .from('publishing_channels')
-          .select('provider,access_token,external_account_id')
+          .select('provider,access_token,external_account_id,user_id,tenant_id')
           .eq('tenant_id', tenantId)
           .eq('provider', provider);
         if (channelId) {
@@ -223,7 +223,10 @@ export async function pollStatusUntilFinal(args: PollStatusArgs): Promise<FinalP
         }
         const { data: chData } = await query.single();
 
-        const ch = chData as Pick<PublishingChannel, 'provider' | 'access_token' | 'external_account_id'> | null;
+        const ch = chData as
+          | (Pick<PublishingChannel, 'provider' | 'access_token' | 'external_account_id'> &
+              Partial<Pick<PublishingChannel, 'user_id' | 'tenant_id'>>)
+          | null;
         if (!ch?.access_token) return 'failed' as const;
 
         const tok = await decryptToken(ch.access_token);

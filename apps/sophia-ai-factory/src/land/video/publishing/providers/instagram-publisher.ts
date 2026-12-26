@@ -9,6 +9,7 @@ import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyError } from '@/seed/types/failure-kind';
 import { assertInstagramConfigured } from './instagram-helpers';
+import { resolveInstagramOAuthCredentialsForUser } from '@/land/instagram/oauth/byok-oauth-resolver';
 import {
   buildCaption,
   createMediaContainer,
@@ -20,13 +21,31 @@ import {
 const EMPTY_METRICS: MetricsJson = { views: 0, likes: 0, comments: 0 };
 
 export class InstagramPublisher implements Publisher {
+  private byokVerified = false;
+
   constructor(
     private readonly accessToken: string,
     private readonly igUserId: string,
+    private readonly ownerContext?: { readonly userId?: string; readonly tenantId?: string },
   ) {}
 
-  async upload(videoUrl: string, meta: PublishMeta): Promise<string> {
+  private async ensureConfigured(meta?: PublishMeta): Promise<void> {
+    if (process.env.INSTAGRAM_APP_ID || this.byokVerified) return;
+    const ownedMeta = meta as (PublishMeta & { ownerUserId?: string; ownerOrgId?: string }) | undefined;
+    const ownerUserId = ownedMeta?.ownerUserId ?? this.ownerContext?.userId;
+    const ownerOrgId = ownedMeta?.ownerOrgId ?? this.ownerContext?.tenantId;
+    if (ownerUserId) {
+      const byokOAuth = await resolveInstagramOAuthCredentialsForUser(ownerUserId, ownerOrgId);
+      if (byokOAuth) {
+        this.byokVerified = true;
+        return;
+      }
+    }
     assertInstagramConfigured();
+  }
+
+  async upload(videoUrl: string, meta: PublishMeta): Promise<string> {
+    await this.ensureConfigured(meta);
 
     if (!shouldAllowRequest('instagram')) {
       throw new Error('Circuit breaker open for instagram');
@@ -54,12 +73,12 @@ export class InstagramPublisher implements Publisher {
   }
 
   async pollStatus(externalPostId: string): Promise<PublishStatus> {
-    assertInstagramConfigured();
+    await this.ensureConfigured();
 
     if (!shouldAllowRequest('instagram')) return 'processing';
 
     try {
-      const code = await fetchMediaStatusCode(externalPostId, this.accessToken);
+      const code = await fetchMediaStatusCode(externalPostId, this.accessToken, this.byokVerified);
       if (code === null) return 'processing';
       recordSuccess('instagram');
 
@@ -73,12 +92,12 @@ export class InstagramPublisher implements Publisher {
   }
 
   async getMetrics(externalPostId: string): Promise<MetricsJson> {
-    assertInstagramConfigured();
+    await this.ensureConfigured();
 
     if (!shouldAllowRequest('instagram')) return { ...EMPTY_METRICS };
 
     try {
-      const data = await fetchMediaInsights(externalPostId, this.accessToken);
+      const data = await fetchMediaInsights(externalPostId, this.accessToken, this.byokVerified);
       if (!data) return { ...EMPTY_METRICS };
       recordSuccess('instagram');
 

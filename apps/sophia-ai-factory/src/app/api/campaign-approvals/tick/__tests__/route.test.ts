@@ -121,12 +121,26 @@ describe('Pure BYOK Coverage & Zero-Inngest Approval Continuation', () => {
       's3_storage',
       'social_relay',
       'youtube_oauth',
+      'tiktok_oauth',
+      'instagram_oauth',
       'inngest',
     ] as const) {
       expect(PROVIDERS).toContain(required);
     }
     expect(validateProviderKey('inngest', 'evt_byok_valid_key_12345').ok).toBe(true);
     expect(validateProviderKey('inngest', 'short').ok).toBe(false);
+    expect(
+      validateProviderKey(
+        'tiktok_oauth',
+        JSON.stringify({ clientKey: 'aw123456', clientSecret: 'tt_secret_12345678' }),
+      ).ok,
+    ).toBe(true);
+    expect(
+      validateProviderKey(
+        'instagram_oauth',
+        JSON.stringify({ appId: '1234567890', appSecret: 'ig_secret_12345678' }),
+      ).ok,
+    ).toBe(true);
   });
 
   it('enqueues dispatch:<approvalId> into opc_durable_workflows with brollMode and 0 platform inngest.send calls', async () => {

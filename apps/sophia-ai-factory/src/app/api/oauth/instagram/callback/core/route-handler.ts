@@ -7,6 +7,7 @@ import {
 } from '@/seed/auth/oauth-callback-helpers';
 import { createServerClient, getD1 } from '@/seed/db/client';
 import { logger } from '@/seed/utils/logger-utility';
+import { resolveInstagramOAuthCredentialsForUser } from '@/land/instagram/oauth/byok-oauth-resolver';
 import { bindInstagramAccount } from './account-binder';
 import { verifyState } from './state-verifier';
 import {
@@ -54,13 +55,15 @@ export async function handleInstagramOAuthCallback(request: NextRequest): Promis
   }
   const { tenantId } = resolved;
 
+  const byokOAuth = await resolveInstagramOAuthCredentialsForUser(user.id, tenantId);
   const redirectUri =
+    byokOAuth?.redirectUri ||
     process.env.INSTAGRAM_REDIRECT_URI ||
     `${resolveAppOrigin(request)}/api/oauth/instagram/callback`;
 
   try {
-    const shortLivedToken = await exchangeShortLivedToken(code, redirectUri);
-    const longLivedToken = await exchangeLongLivedToken(shortLivedToken);
+    const shortLivedToken = await exchangeShortLivedToken(code, redirectUri, byokOAuth);
+    const longLivedToken = await exchangeLongLivedToken(shortLivedToken, byokOAuth);
     const meData = await fetchInstagramProfile(longLivedToken.accessToken);
 
     await bindInstagramAccount(user.id, tenantId, meData, longLivedToken, db);

@@ -8,8 +8,9 @@ import { GRAPH_BASE, isMockMode, type IGMediaResponse, type IGInsightsResponse }
 export async function fetchMediaStatusCode(
   mediaId: string,
   accessToken: string,
+  byokVerified = false,
 ): Promise<string | undefined | null> {
-  if (isMockMode() || mediaId.startsWith('mock_')) return 'FINISHED';
+  if ((!byokVerified && isMockMode()) || mediaId.startsWith('mock_')) return 'FINISHED';
 
   const res = await fetch(`${GRAPH_BASE}/${mediaId}?fields=status_code&access_token=${accessToken}`);
   if (!res.ok) return null;
@@ -19,8 +20,9 @@ export async function fetchMediaStatusCode(
 export async function fetchMediaInsights(
   mediaId: string,
   accessToken: string,
+  byokVerified = false,
 ): Promise<IGInsightsResponse | null> {
-  if (isMockMode() || mediaId.startsWith('mock_')) return { data: [] };
+  if ((!byokVerified && isMockMode()) || mediaId.startsWith('mock_')) return { data: [] };
 
   const res = await fetch(
     `${GRAPH_BASE}/${mediaId}/insights?metric=impressions,reach,likes,comments,shares&access_token=${accessToken}`,

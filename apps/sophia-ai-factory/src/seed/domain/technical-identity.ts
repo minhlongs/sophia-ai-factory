@@ -19,6 +19,9 @@ export const PILOT_WORKER_NAME = 'sophia-ai-factory-pilot';
 export const PRODUCTION_TECHNICAL_HOSTNAME = `${PRODUCTION_WORKER_NAME}.${CLOUDFLARE_WORKERS_SUBDOMAIN}.workers.dev`;
 export const PILOT_TECHNICAL_HOSTNAME = `${PILOT_WORKER_NAME}.${CLOUDFLARE_WORKERS_SUBDOMAIN}.workers.dev`;
 
+export const PRODUCTION_CUSTOM_HOSTNAME = 'aff.mekongmind.com';
+export const PRODUCTION_CUSTOM_ORIGIN = 'https://aff.mekongmind.com';
+
 export const PRODUCTION_TECHNICAL_ORIGIN = `https://${PRODUCTION_TECHNICAL_HOSTNAME}`;
 export const PILOT_TECHNICAL_ORIGIN = `https://${PILOT_TECHNICAL_HOSTNAME}`;
 

@@ -5,6 +5,9 @@ import { useLocale } from 'next-intl';
 import { Link2, Unlink, CheckCircle2, AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
 import { getCsrfHeaders } from '@/seed/security/use-csrf-token';
 import { SocialRelayByokCard } from '@/tree/components/setup-wizard/social-relay-byok-card';
+import { ByokFallbackBanner } from './byok-fallback-banner';
+import { InstagramByokOauthCard } from './instagram-byok-oauth-card';
+import { TikTokByokOauthCard } from './tiktok-byok-oauth-card';
 import { YouTubeByokOauthCard } from './youtube-byok-oauth-card';
 
 interface ChannelAccount {
@@ -154,6 +157,22 @@ function ProviderConnectCard({ id, label, count, isVi }: ProviderConnectCardProp
   );
 }
 
+function ByokPublishingCards({ isVi }: { isVi: boolean }) {
+  return (
+    <div className="space-y-3 pt-2 border-t border-border/70">
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        {isVi
+          ? 'Xuất bản BYOK & Social Relay (0 Băng thông)'
+          : 'BYOK Publishing & Zero-Bandwidth Social Relay'}
+      </h3>
+      <YouTubeByokOauthCard />
+      <TikTokByokOauthCard />
+      <InstagramByokOauthCard />
+      <SocialRelayByokCard />
+    </div>
+  );
+}
+
 export function SettingsConnectionsSection() {
   const locale = useLocale();
   const isVi = locale === 'vi';
@@ -273,6 +292,8 @@ export function SettingsConnectionsSection() {
         </button>
       </div>
 
+      <ByokFallbackBanner />
+
       {loadError && (
         <div
           role="alert"
@@ -337,15 +358,7 @@ export function SettingsConnectionsSection() {
             </div>
           </div>
 
-          <div className="space-y-3 pt-2 border-t border-border/70">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {isVi
-                ? 'Xuất bản BYOK & Social Relay (0 Băng thông)'
-                : 'BYOK Publishing & Zero-Bandwidth Social Relay'}
-            </h3>
-            <YouTubeByokOauthCard />
-            <SocialRelayByokCard />
-          </div>
+          <ByokPublishingCards isVi={isVi} />
         </div>
       )}
     </section>

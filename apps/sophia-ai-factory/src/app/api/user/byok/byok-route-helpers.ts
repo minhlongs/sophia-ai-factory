@@ -36,6 +36,8 @@ export const PROVIDERS = [
   's3_storage',
   'social_relay',
   'youtube_oauth',
+  'tiktok_oauth',
+  'instagram_oauth',
   'inngest',
   'screenshotone',
   'urlbox',
@@ -43,7 +45,13 @@ export const PROVIDERS = [
   'creatomate',
 ] as const
 
-const JSON_CONFIG_PROVIDERS = new Set<string>(['s3_storage', 'social_relay', 'youtube_oauth'])
+const JSON_CONFIG_PROVIDERS = new Set<string>([
+  's3_storage',
+  'social_relay',
+  'youtube_oauth',
+  'tiktok_oauth',
+  'instagram_oauth',
+])
 
 export const PostSchema = z
   .object({

@@ -14,6 +14,7 @@ import { consumeOauthState } from '@/seed/auth/oauth-state-store';
 import { createServerClient, getD1, type D1Database } from '@/seed/db/client';
 import { encryptToken } from '@/tree/crypto/token-crypto';
 import { exchangeCodeForTokens, getUserInfo } from '@/land/tiktok/tiktok-oauth-client';
+import { resolveTikTokOAuthCredentialsForUser } from '@/land/tiktok/oauth/byok-oauth-resolver';
 import { parseTikTokScopes } from '@/tree/publishing/tiktok/tiktok-token-manager';
 import { logger } from '@/seed/utils/logger-utility';
 import { randomUUID } from 'crypto';
@@ -96,10 +97,13 @@ export async function GET(request: NextRequest) {
   }
   const { tenantId } = resolved;
 
+  const byokOAuth = await resolveTikTokOAuthCredentialsForUser(user.id, tenantId);
   let tokens: Awaited<ReturnType<typeof exchangeCodeForTokens>>;
   let userInfo: Awaited<ReturnType<typeof getUserInfo>>;
   try {
-    tokens = await exchangeCodeForTokens(code, codeVerifier);
+    tokens = byokOAuth
+      ? await exchangeCodeForTokens(code, codeVerifier, byokOAuth)
+      : await exchangeCodeForTokens(code, codeVerifier);
     userInfo = await getUserInfo(tokens.access_token);
   } catch (err) {
     logger.error(

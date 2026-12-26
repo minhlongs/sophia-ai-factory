@@ -63,6 +63,115 @@ describe('Open-Core Manifest & Edition Resolver', () => {
     ).toBe('cloud');
   });
 
+  it('resolves cloud edition on official aff.mekongmind.com custom domain and grants MASTER commercial gates', () => {
+    expect(
+      resolveSophiaEdition({
+        sophiaEdition: '',
+        appUrl: 'https://aff.mekongmind.com',
+      }),
+    ).toBe('cloud');
+
+    expect(
+      resolveSophiaEdition({
+        sophiaEdition: '',
+        appUrl: 'https://aff.mekongmind.com/vi/dashboard',
+      }),
+    ).toBe('cloud');
+
+    const socialRelay = evaluateFeatureGate('managed_social_oauth_relay', {
+      sophiaEdition: '',
+      appUrl: 'https://aff.mekongmind.com/vi/dashboard',
+      licensedTier: 'MASTER',
+    });
+    expect(socialRelay.activeEdition).toBe('cloud');
+    expect(socialRelay.allowed).toBe(true);
+    expect(socialRelay.reasonCode).toBe('MANAGED_CLOUD_ACTIVE');
+
+    const masterSuite = evaluateFeatureGate('day1_master_handover_suite', {
+      sophiaEdition: '',
+      appUrl: 'https://aff.mekongmind.com',
+      licensedTier: 'MASTER',
+    });
+    expect(masterSuite.activeEdition).toBe('cloud');
+    expect(masterSuite.allowed).toBe(true);
+    expect(masterSuite.reasonCode).toBe('MANAGED_CLOUD_ACTIVE');
+  });
+
+  it('rejects spoofed aff.mekongmind.com URLs and custom self-hosted domains with REQUIRES_CLOUD_SUBSCRIPTION', () => {
+    const spoofedUrls = [
+      'http://localhost:3000?ref=aff.mekongmind.com',
+      'https://aff.mekongmind.com.attacker.com',
+      'https://evil-aff.mekongmind.com',
+      'https://custom.selfhost.io',
+    ];
+
+    for (const url of spoofedUrls) {
+      expect(
+        resolveSophiaEdition({
+          sophiaEdition: '',
+          appUrl: url,
+          hasValidRaasLicense: false,
+        }),
+      ).toBe('community');
+
+      const gate = evaluateFeatureGate('managed_social_oauth_relay', {
+        sophiaEdition: '',
+        appUrl: url,
+        hasValidRaasLicense: false,
+        licensedTier: 'MASTER',
+      });
+      expect(gate.activeEdition).toBe('community');
+      expect(gate.allowed).toBe(false);
+      expect(gate.reasonCode).toBe('REQUIRES_CLOUD_SUBSCRIPTION');
+    }
+  });
+
+  it('falls back to APP_URL, BETTER_AUTH_URL, and exact HOSTNAME when appUrl is unset, rejecting spoofed HOSTNAME values', () => {
+    const prevNextPublic = process.env.NEXT_PUBLIC_APP_URL;
+    const prevAppUrl = process.env.APP_URL;
+    const prevBetterAuth = process.env.BETTER_AUTH_URL;
+    const prevHostname = process.env.HOSTNAME;
+
+    try {
+      delete process.env.NEXT_PUBLIC_APP_URL;
+      delete process.env.APP_URL;
+      delete process.env.BETTER_AUTH_URL;
+      delete process.env.HOSTNAME;
+
+      process.env.APP_URL = 'https://aff.mekongmind.com';
+      expect(resolveSophiaEdition({ sophiaEdition: '' })).toBe('cloud');
+
+      delete process.env.APP_URL;
+      process.env.BETTER_AUTH_URL = 'https://aff.mekongmind.com';
+      expect(resolveSophiaEdition({ sophiaEdition: '' })).toBe('cloud');
+
+      delete process.env.BETTER_AUTH_URL;
+      process.env.HOSTNAME = 'aff.mekongmind.com';
+      expect(resolveSophiaEdition({ sophiaEdition: '' })).toBe('cloud');
+
+      for (const badHost of [
+        'aff.mekongmind.com/evil',
+        'aff.mekongmind.com:443',
+        'aff.mekongmind.com?x=1',
+        'user@aff.mekongmind.com',
+        '*.aff.mekongmind.com',
+        'aff.mekongmind.com extra',
+      ]) {
+        process.env.HOSTNAME = badHost;
+        expect(resolveSophiaEdition({ sophiaEdition: '' })).toBe('community');
+      }
+    } finally {
+      if (prevNextPublic === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
+      else process.env.NEXT_PUBLIC_APP_URL = prevNextPublic;
+      if (prevAppUrl === undefined) delete process.env.APP_URL;
+      else process.env.APP_URL = prevAppUrl;
+      if (prevBetterAuth === undefined) delete process.env.BETTER_AUTH_URL;
+      else process.env.BETTER_AUTH_URL = prevBetterAuth;
+      if (prevHostname === undefined) delete process.env.HOSTNAME;
+      else process.env.HOSTNAME = prevHostname;
+    }
+  });
+
   it('resolves enterprise edition when a valid RaaS license is present', () => {
     expect(
       resolveSophiaEdition({

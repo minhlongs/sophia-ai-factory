@@ -27,25 +27,68 @@ import {
   validateHeyGen,
 } from './provider-rules';
 
-function readTrimmedField(obj: Record<string, unknown>, a: string, b: string): string {
-  const val = typeof obj[a] === 'string' ? obj[a] : typeof obj[b] === 'string' ? obj[b] : '';
-  return val.trim();
+function readFirstTrimmedField(obj: Record<string, unknown>, keys: readonly string[]): string {
+  for (const k of keys) {
+    const val = obj[k];
+    if (typeof val === 'string' && val.trim().length > 0) {
+      return val.trim();
+    }
+  }
+  return '';
+}
+
+function parseJsonObject(key: string): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(key.trim());
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    return parsed as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+function validateOptionalRedirectUri(obj: Record<string, unknown>): boolean {
+  const raw = obj.redirectUri !== undefined ? obj.redirectUri : obj.redirect_uri;
+  if (raw === undefined || raw === null || raw === '') return true;
+  if (typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) return true;
+  try {
+    assertSafePublicHttpsUrl(trimmed);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function validateYouTubeOAuthJson(key: string): ValidatorResult {
-  try {
-    const parsed = JSON.parse(key.trim()) as Record<string, unknown>;
-    const cid = readTrimmedField(parsed, 'clientId', 'client_id');
-    const sec = readTrimmedField(parsed, 'clientSecret', 'client_secret');
-    if (cid.length === 0 || sec.length === 0) return shortFail();
-    const redirectUri = readTrimmedField(parsed, 'redirectUri', 'redirect_uri');
-    if (redirectUri.length > 0) {
-      assertSafePublicHttpsUrl(redirectUri);
-    }
-    return { ok: true };
-  } catch {
-    return shortFail();
-  }
+  const parsed = parseJsonObject(key);
+  if (!parsed) return shortFail();
+  const cid = readFirstTrimmedField(parsed, ['clientId', 'client_id']);
+  const sec = readFirstTrimmedField(parsed, ['clientSecret', 'client_secret']);
+  if (cid.length === 0 || sec.length === 0) return shortFail();
+  if (!validateOptionalRedirectUri(parsed)) return shortFail();
+  return { ok: true };
+}
+
+function validateTikTokOAuthJson(key: string): ValidatorResult {
+  const parsed = parseJsonObject(key);
+  if (!parsed) return shortFail();
+  const clientKey = readFirstTrimmedField(parsed, ['clientKey', 'client_key', 'clientId']);
+  const clientSecret = readFirstTrimmedField(parsed, ['clientSecret', 'client_secret']);
+  if (clientKey.length < 6 || clientSecret.length < 8) return shortFail();
+  if (!validateOptionalRedirectUri(parsed)) return shortFail();
+  return { ok: true };
+}
+
+function validateInstagramOAuthJson(key: string): ValidatorResult {
+  const parsed = parseJsonObject(key);
+  if (!parsed) return shortFail();
+  const appId = readFirstTrimmedField(parsed, ['appId', 'app_id', 'clientId']);
+  const appSecret = readFirstTrimmedField(parsed, ['appSecret', 'app_secret', 'clientSecret']);
+  if (appId.length < 6 || appSecret.length < 8) return shortFail();
+  if (!validateOptionalRedirectUri(parsed)) return shortFail();
+  return { ok: true };
 }
 
 function validateProVideoProvider(provider: ProVideoByokProvider, key: string): ValidatorResult {
@@ -68,6 +111,8 @@ const PROVIDER_VALIDATORS: Readonly<Record<ValidatorProvider, (key: string) => V
   s3_storage: (key) => (parseByokS3StorageConfig(key.trim()) ? { ok: true } : shortFail()),
   social_relay: (key) => (parseSocialRelayConfig(key.trim()) ? { ok: true } : shortFail()),
   youtube_oauth: validateYouTubeOAuthJson,
+  tiktok_oauth: validateTikTokOAuthJson,
+  instagram_oauth: validateInstagramOAuthJson,
   inngest: (key) => {
     const cleaned = sanitizeCredential(key);
     return cleaned.length >= MIN_LENGTH && !/\s/.test(cleaned) ? { ok: true } : shortFail();

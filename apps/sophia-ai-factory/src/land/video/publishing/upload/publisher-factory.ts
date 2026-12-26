@@ -11,16 +11,21 @@ import { WhatsAppAdapter } from '@/land/video/publishing/providers/whatsapp-adap
 import type { PublishingChannel, Publisher } from '@/seed/types';
 
 export function buildPublisher(
-  channel: Pick<PublishingChannel, 'provider' | 'external_account_id'>,
+  channel: Pick<PublishingChannel, 'provider' | 'external_account_id'> &
+    Partial<Pick<PublishingChannel, 'user_id' | 'tenant_id'>>,
   accessToken: string
 ): Publisher {
+  const ownerContext =
+    channel.user_id || channel.tenant_id
+      ? { userId: channel.user_id, tenantId: channel.tenant_id }
+      : undefined;
   switch (channel.provider) {
     case 'tiktok':
-      return new TikTokPublisher(accessToken);
+      return new TikTokPublisher(accessToken, ownerContext);
     case 'youtube':
       return new YouTubePublisher(accessToken);
     case 'instagram':
-      return new InstagramPublisher(accessToken, channel.external_account_id);
+      return new InstagramPublisher(accessToken, channel.external_account_id, ownerContext);
     case 'facebook':
       return new FacebookPublisher(accessToken, channel.external_account_id);
     case 'twitter':

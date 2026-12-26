@@ -218,5 +218,52 @@ describe('tiktok-token-manager', () => {
       expect(hasTikTokScope(['user.info.basic', 'video.upload'], 'video.publish')).toBe(false);
       expect(hasTikTokScope(undefined, 'video.upload')).toBe(false);
     });
+
+    it('uses optional BYOK credentials override across auth URL, exchange, and refresh even when env vars are unset', async () => {
+      delete process.env.TIKTOK_CLIENT_KEY;
+      delete process.env.TIKTOK_CLIENT_SECRET;
+      delete process.env.TIKTOK_REDIRECT_URI;
+      process.env.NEXT_PUBLIC_APP_URL = 'https://custom.tenant.app';
+
+      const byok = { clientKey: 'byok-key', clientSecret: 'byok-secret' };
+      const authUrl = new URL(
+        getAuthorizationUrl('state-byok', 'chal-1', TIKTOK_DEFAULT_SCOPES, byok),
+      );
+      expect(authUrl.searchParams.get('client_key')).toBe('byok-key');
+      expect(authUrl.searchParams.get('redirect_uri')).toBe(
+        'https://custom.tenant.app/api/oauth/tiktok/callback',
+      );
+
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              access_token: 'act.byok',
+              refresh_token: 'rft.byok',
+              expires_in: 3600,
+              open_id: 'open-byok',
+            }),
+            { status: 200 },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({ access_token: 'act.byok.refreshed', expires_in: 3600 }),
+            { status: 200 },
+          ),
+        );
+      globalThis.fetch = fetchMock;
+
+      await exchangeCodeForTokens('code-byok', 'ver-1', byok);
+      const exBody = new URLSearchParams(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body));
+      expect(exBody.get('client_key')).toBe('byok-key');
+      expect(exBody.get('client_secret')).toBe('byok-secret');
+
+      await refreshAccessToken('rft.byok', byok);
+      const refBody = new URLSearchParams(String((fetchMock.mock.calls[1]?.[1] as RequestInit).body));
+      expect(refBody.get('client_key')).toBe('byok-key');
+      expect(refBody.get('client_secret')).toBe('byok-secret');
+    });
   });
 });

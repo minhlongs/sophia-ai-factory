@@ -10,6 +10,7 @@ import { storeOauthState } from '@/seed/auth/oauth-state-store';
 import { enforceCommercialFeatureForUser } from '@/seed/config/enforce-commercial-feature-server';
 import { getD1 } from '@/seed/db/client';
 import { getAuthorizationUrl } from '@/land/tiktok/tiktok-oauth-client';
+import { resolveTikTokOAuthCredentialsForUser } from '@/land/tiktok/oauth/byok-oauth-resolver';
 import {
   TIKTOK_DEFAULT_SCOPES,
   TIKTOK_INBOX_UPLOAD_SCOPES,
@@ -34,6 +35,15 @@ export async function GET(request: Request): Promise<NextResponse> {
       return NextResponse.json({ error: 'Database unavailable' }, { status: 500 });
     }
 
+    const byokOAuth = await resolveTikTokOAuthCredentialsForUser(user.id);
+    if (!byokOAuth && !process.env.TIKTOK_CLIENT_KEY) {
+      const origin = (process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin).replace(
+        /\/+$/,
+        '',
+      );
+      return NextResponse.redirect(`${origin}/dashboard/settings?tab=connections&tiktok=byok_fallback`);
+    }
+
     const mode = new URL(request.url).searchParams.get('mode');
     const scopes = mode === 'inbox_draft' ? TIKTOK_INBOX_UPLOAD_SCOPES : TIKTOK_DEFAULT_SCOPES;
 
@@ -44,7 +54,9 @@ export async function GET(request: Request): Promise<NextResponse> {
       { userId: user.id, codeVerifier },
       d1,
     );
-    const authUrl = getAuthorizationUrl(state, codeChallenge, scopes);
+    const authUrl = byokOAuth
+      ? getAuthorizationUrl(state, codeChallenge, scopes, byokOAuth)
+      : getAuthorizationUrl(state, codeChallenge, scopes);
 
     logger.info('[oauth/tiktok/connect] Redirecting to TikTok OAuth', {
       userId: user.id,

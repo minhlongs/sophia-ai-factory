@@ -1,6 +1,7 @@
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind';
 import { logger } from '@/seed/utils/logger-utility';
+import type { ByokInstagramOAuthCredentials } from '@/land/instagram/oauth/byok-oauth-resolver';
 import {
   SERVICE_NAME,
   type ShortLivedTokenResponse,
@@ -12,18 +13,21 @@ import {
 export async function exchangeShortLivedToken(
   code: string,
   redirectUri: string,
+  byokCredentials?: ByokInstagramOAuthCredentials | null,
 ): Promise<string> {
   if (!shouldAllowRequest(SERVICE_NAME)) {
     throw new Error(`[${SERVICE_NAME}] Circuit breaker open`);
   }
+  const appId = byokCredentials?.appId || process.env.INSTAGRAM_APP_ID || '';
+  const appSecret = byokCredentials?.appSecret || process.env.INSTAGRAM_APP_SECRET || '';
   let tokenData: ShortLivedTokenResponse;
   try {
     const tokenRes = await fetch('https://graph.facebook.com/v19.0/oauth/access_token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
-        client_id: process.env.INSTAGRAM_APP_ID ?? '',
-        client_secret: process.env.INSTAGRAM_APP_SECRET ?? '',
+        client_id: appId,
+        client_secret: appSecret,
         code,
         redirect_uri: redirectUri,
       }),
@@ -51,16 +55,19 @@ export async function exchangeShortLivedToken(
 
 export async function exchangeLongLivedToken(
   shortLivedToken: string,
+  byokCredentials?: ByokInstagramOAuthCredentials | null,
 ): Promise<{ accessToken: string; expiresIn?: number }> {
   if (!shouldAllowRequest(SERVICE_NAME)) {
     throw new Error(`[${SERVICE_NAME}] Circuit breaker open`);
   }
+  const appId = byokCredentials?.appId || process.env.INSTAGRAM_APP_ID || '';
+  const appSecret = byokCredentials?.appSecret || process.env.INSTAGRAM_APP_SECRET || '';
   let longLivedData: LongLivedTokenResponse;
   try {
     const longLivedParams = new URLSearchParams({
       grant_type: 'fb_exchange_token',
-      client_id: process.env.INSTAGRAM_APP_ID ?? '',
-      client_secret: process.env.INSTAGRAM_APP_SECRET ?? '',
+      client_id: appId,
+      client_secret: appSecret,
       fb_exchange_token: shortLivedToken,
     });
     const longLivedRes = await fetch(

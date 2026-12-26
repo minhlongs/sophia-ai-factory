@@ -16,7 +16,11 @@ import {
   type SophiaModuleFeatureId,
 } from './open-core-manifest';
 import { getFeatureGateMessages } from './edition-messages';
-import { PRODUCTION_TECHNICAL_HOSTNAME, PILOT_TECHNICAL_HOSTNAME } from '@/seed/domain';
+import {
+  PRODUCTION_TECHNICAL_HOSTNAME,
+  PRODUCTION_CUSTOM_HOSTNAME,
+  PILOT_TECHNICAL_HOSTNAME,
+} from '@/seed/domain';
 
 export interface EditionContextInput {
   readonly sophiaEdition?: string;
@@ -42,6 +46,7 @@ export interface FeatureGateEvaluation {
 
 const OFFICIAL_HOSTS: ReadonlySet<string> = new Set([
   PRODUCTION_TECHNICAL_HOSTNAME,
+  PRODUCTION_CUSTOM_HOSTNAME,
   PILOT_TECHNICAL_HOSTNAME,
   `staging.${PRODUCTION_TECHNICAL_HOSTNAME}`,
 ]);
@@ -53,6 +58,13 @@ const TIER_RANK: Readonly<Record<OpenCoreFeatureSpec['minPaidTier'], number>> = 
 function extractHostname(rawUrl: string): string {
   if (!rawUrl) return '';
   try { return new URL(rawUrl).hostname.toLowerCase(); } catch { return ''; }
+}
+
+function extractBareHostname(rawHost: string | undefined): string {
+  if (!rawHost) return '';
+  const normalized = rawHost.trim().toLowerCase();
+  if (!normalized || /[/:?@*\s]/.test(normalized)) return '';
+  return normalized;
 }
 
 function meetsMinimumTier(
@@ -70,7 +82,13 @@ export function resolveSophiaEdition(ctx?: EditionContextInput): SophiaEdition {
   const raw = (ctx?.sophiaEdition ?? process.env.SOPHIA_EDITION ?? '').trim().toLowerCase();
   if (raw === 'cloud') return 'cloud';
   if (raw === 'community') return 'community';
-  const host = extractHostname(ctx?.appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? '');
+  const rawUrl =
+    ctx?.appUrl ??
+    process.env.NEXT_PUBLIC_APP_URL ??
+    process.env.APP_URL ??
+    process.env.BETTER_AUTH_URL ??
+    '';
+  const host = extractHostname(rawUrl) || (!ctx?.appUrl ? extractBareHostname(process.env.HOSTNAME) : '');
   return OFFICIAL_HOSTS.has(host) ? 'cloud' : 'community';
 }
 

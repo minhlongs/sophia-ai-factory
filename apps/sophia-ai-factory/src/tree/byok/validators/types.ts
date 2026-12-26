@@ -22,6 +22,8 @@ export type ValidatorProvider =
   | 's3_storage'
   | 'social_relay'
   | 'youtube_oauth'
+  | 'tiktok_oauth'
+  | 'instagram_oauth'
   | 'inngest'
   | 'screenshotone'
   | 'urlbox'

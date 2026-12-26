@@ -8,6 +8,7 @@ import { logger } from '@/seed/utils/logger-utility';
 import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/security/circuit-breaker';
 import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind';
 import { parseExternalAccountId as parseMastodonAccountId } from '@/land/video/publishing/providers/mastodon';
+import type { ByokInstagramOAuthCredentials } from '@/land/instagram/oauth/byok-oauth-resolver';
 import type { PublishingChannel } from './publisher-interface';
 
 const SERVICE_NAME = 'oauth-token-refresher' as const;
@@ -16,13 +17,20 @@ const SERVICE_NAME = 'oauth-token-refresher' as const;
 
 export async function refreshInstagramLongLivedToken(
   currentToken: string,
+  byokCredentials?: ByokInstagramOAuthCredentials | null,
 ): Promise<{ access_token: string; expires_in: number }> {
   if (!shouldAllowRequest(SERVICE_NAME)) throw new Error(`[circuit-breaker] Circuit open for ${SERVICE_NAME}`);
-  const appId = process.env.INSTAGRAM_APP_ID;
-  const appSecret = process.env.INSTAGRAM_APP_SECRET;
+  const appId = byokCredentials?.appId || process.env.INSTAGRAM_APP_ID;
+  const appSecret = byokCredentials?.appSecret || process.env.INSTAGRAM_APP_SECRET;
   if (!appId || !appSecret) throw new Error('INSTAGRAM_APP_ID / INSTAGRAM_APP_SECRET not configured');
   try {
-    const res = await fetch(`https://graph.facebook.com/oauth/access_token?grant_type=fb_exchange_token&client_id=${appId}&client_secret=${appSecret}&fb_exchange_token=${currentToken}`);
+    const params = new URLSearchParams({
+      grant_type: 'fb_exchange_token',
+      client_id: appId,
+      client_secret: appSecret,
+      fb_exchange_token: currentToken,
+    });
+    const res = await fetch(`https://graph.facebook.com/oauth/access_token?${params.toString()}`);
     if (!res.ok) { const body = await res.text().catch(() => ''); logger.warn('Failed to read oauth token refresh response', { error: String(res.status), context: 'refresh*' }); recordFailure(SERVICE_NAME, classifyHttpStatus(res.status)); throw new Error(`Instagram token refresh failed: HTTP ${res.status} — ${body.slice(0, 200)}`); }
     recordSuccess(SERVICE_NAME);
     return res.json() as Promise<{ access_token: string; expires_in: number }>;

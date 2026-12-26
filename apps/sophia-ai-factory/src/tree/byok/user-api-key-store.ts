@@ -34,6 +34,8 @@ export type ByokProvider =
   | 'social_relay'
   | 's3_storage'
   | 'youtube_oauth'
+  | 'tiktok_oauth'
+  | 'instagram_oauth'
   | 'inngest'
   | 'shotstack'
   | 'creatomate'

@@ -13,6 +13,7 @@ import type {
   ProviderUploadMeta,
 } from './publisher-interface';
 import { publishVideo, checkPublishStatus } from '@/land/tiktok/tiktok-oauth-client';
+import { resolveTikTokOAuthCredentialsForUser } from '@/land/tiktok/oauth/byok-oauth-resolver';
 import { isCanonicalPrivateR2Uri } from '../private-media-resolver';
 import {
   resolveTikTokPublishMode,
@@ -85,8 +86,27 @@ function isPrivateDowngradeWarning(warning?: string): boolean {
 export class TikTokPublisher implements Publisher {
   private lastUploadMeta: TikTokUploadMeta | null = null;
   private readonly uploadMetaByPostId = new Map<string, TikTokUploadMeta>();
+  private byokVerified = false;
 
-  constructor(private readonly accessToken: string) {}
+  constructor(
+    private readonly accessToken: string,
+    private readonly ownerContext?: { readonly userId?: string; readonly tenantId?: string },
+  ) {}
+
+  private async ensureConfigured(meta?: PublishMeta): Promise<void> {
+    if (process.env.TIKTOK_CLIENT_KEY || this.byokVerified) return;
+    const ownedMeta = meta as (PublishMeta & { ownerUserId?: string; ownerOrgId?: string }) | undefined;
+    const ownerUserId = ownedMeta?.ownerUserId ?? this.ownerContext?.userId;
+    const ownerOrgId = ownedMeta?.ownerOrgId ?? this.ownerContext?.tenantId;
+    if (ownerUserId) {
+      const byokOAuth = await resolveTikTokOAuthCredentialsForUser(ownerUserId, ownerOrgId);
+      if (byokOAuth) {
+        this.byokVerified = true;
+        return;
+      }
+    }
+    assertTikTokConfigured();
+  }
 
   getLastUploadMeta(): TikTokUploadMeta | null {
     return this.lastUploadMeta;
@@ -173,7 +193,7 @@ export class TikTokPublisher implements Publisher {
   }
 
   async uploadWithMeta(videoUrl: string, meta: PublishMeta): Promise<TikTokUploadMeta> {
-    assertTikTokConfigured();
+    await this.ensureConfigured(meta);
 
     if (!shouldAllowRequest('tiktok')) {
       throw new Error('Circuit breaker open for TikTok — too many failures');
@@ -203,7 +223,7 @@ export class TikTokPublisher implements Publisher {
     externalPostId: string,
     uploadContext?: Partial<TikTokUploadMeta>,
   ): Promise<T> {
-    assertTikTokConfigured();
+    await this.ensureConfigured();
 
     if (!shouldAllowRequest('tiktok')) return 'processing' as T;
 
@@ -246,7 +266,7 @@ export class TikTokPublisher implements Publisher {
   }
 
   async getMetrics(_externalPostId: string): Promise<MetricsJson> {
-    assertTikTokConfigured();
+    await this.ensureConfigured();
 
     if (!shouldAllowRequest('tiktok')) return { views: 0, likes: 0, comments: 0 };
 
