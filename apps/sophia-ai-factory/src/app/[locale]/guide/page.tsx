@@ -5,6 +5,8 @@ import { normalizeAeoLocale } from '@/tree/aeo';
 import { DualReadPageSection } from '@/forest/components/aeo';
 import type { GuideActiveTarget } from '@/seed/guide';
 import { M09ScreenSwitch } from '@/components/stitch/v2/m09/m09-screen-switch';
+import { GuideOutcomeFirstHub } from './guide-outcome-first-hub';
+import { GuideDeepTechnicalDrawer } from './guide-deep-technical-drawer';
 import { GuideQuickstart2026 } from './guide-quickstart-2026';
 import { GuidePrerenderPlaybook } from './guide-prerender-playbook';
 import { GuideClaudeCodeZaiPlaybook } from './guide-claude-code-zai-playbook';
@@ -51,13 +53,16 @@ export default async function GuidePage({
 
   const interactiveGuideSlot = (
     <>
-      <GuideQuickstart2026 locale={normalizedLocale} />
-      <GuidePrerenderPlaybook locale={normalizedLocale} />
-      <GuideClaudeCodeZaiPlaybook locale={normalizedLocale} />
-      <GuideZaiMarketingKitPlaybook locale={normalizedLocale} />
-      <GuideDeAiRealismWave26Playbook locale={normalizedLocale} />
-      <GuideWorkbench locale={normalizedLocale} initialTarget={GUIDE_INITIAL_TARGET} />
-      <GuideSections t={t} />
+      <GuideOutcomeFirstHub locale={normalizedLocale} />
+      <GuideDeepTechnicalDrawer locale={normalizedLocale}>
+        <GuideQuickstart2026 locale={normalizedLocale} />
+        <GuidePrerenderPlaybook locale={normalizedLocale} />
+        <GuideClaudeCodeZaiPlaybook locale={normalizedLocale} />
+        <GuideZaiMarketingKitPlaybook locale={normalizedLocale} />
+        <GuideDeAiRealismWave26Playbook locale={normalizedLocale} />
+        <GuideWorkbench locale={normalizedLocale} initialTarget={GUIDE_INITIAL_TARGET} />
+        <GuideSections t={t} />
+      </GuideDeepTechnicalDrawer>
     </>
   );
 

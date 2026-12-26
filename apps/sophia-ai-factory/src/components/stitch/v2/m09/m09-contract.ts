@@ -195,8 +195,8 @@ export function buildM09Content(
     ),
     heroSubtitle: pick(
       isVi,
-      'Chỉ cần 1 khóa FAL_KEY duy nhất ($10 Pay-As-You-Go, tắt Auto-Topup — $0 phí tháng) để mở trọn 4-Tab Video Studio + Thang Vốn Auto-Tier ($0.00 Flow GPU Probe → ~$0.28 4-Beat Split-Screen 60/40 → ~$0.65 Motion Pro & V_BE), ZAi Radar v2 (6 hạ tầng Direct-Brand SaaS, không cần Shopify), 16:9→9:16 Auto-Clipper, 3-in-1 Hook Matrix (-38%..-55%), 12 ngôn ngữ bản địa, Edge Coupon-Lock <4KB (/api/track/[id]) & 5-Gate Viral — 0% markup, Zero-Payout đối soát $ trực tiếp (bản quyền SaaS qua Apache-2.0 BYOC + ZAi MCP Key).',
-      'Just 1 single FAL_KEY ($10 Pay-As-You-Go, Auto-Topup OFF — $0/mo subscription) unlocks the full 4-Tab Video Studio + Auto-Tier Capital Ladder ($0.00 Flow GPU Probe → ~$0.28 4-Beat Split-Screen 60/40 → ~$0.65 Motion Pro & V_BE), ZAi Radar v2 (6 Direct-Brand SaaS stacks, Zero Shopify Required), 16:9→9:16 Auto-Clipper, 3-in-1 Hook Matrix (-38%..-55%), 12 native languages, <4KB Edge Coupon-Lock (/api/track/[id]) & 5-Gate Viral — 0% markup, Zero-Payout Direct $ Reconciliation (SaaS billing via Apache-2.0 BYOC + ZAi MCP Key).',
+      'Chỉ 1 khóa FAL_KEY $10 trả theo lượt (0% phụ phí Sophia) mở trọn Video Studio 4-Tab và ZAi Direct-Brand SaaS Radar — không cần Shopify hay sàn trung gian. AI nghiên cứu và tạo storyboard $0.00; mọi lượt render 4K và đăng kênh đều do bạn duyệt (100% hoa hồng thuộc bạn).',
+      'One single $10 Pay-As-You-Go FAL_KEY (0% Sophia markup) unlocks the 4-Tab Video Studio and ZAi Direct-Brand SaaS Radar — no Shopify or intermediary marketplaces. AI drafts research and storyboards at $0.00, while paid 4K renders and publishing require your approval (100% creator commissions).',
     ),
     backToDashboardLabel: pick(isVi, 'Về bảng điều khiển', 'Back to Dashboard'),
     ctaPrimary: pick(isVi, 'Mở Trình Thiết Lập', 'Open Setup Wizard'),
