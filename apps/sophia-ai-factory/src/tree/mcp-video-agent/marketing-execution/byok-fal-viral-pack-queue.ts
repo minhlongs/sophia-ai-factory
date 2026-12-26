@@ -14,6 +14,7 @@
  */
 
 import { stripElevenLabsAudioTags, type WordTiming } from '@/seed/ai/elevenlabs-ugc-helpers';
+import { sanitizeGenerativeMediaPrompt } from '@/seed/ai/generative-prompt-sanitizer';
 import { recordFailure, recordSuccess, shouldAllowRequest } from '@/seed/security/circuit-breaker';
 import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind';
 import { synthesizeFalUnifiedTts } from '@/tree/video/audio/fal-unified-tts-client';
@@ -40,9 +41,11 @@ import type {
   ViralPackPollJobInput,
 } from './marketing-execution-schemas';
 import {
-  buildSharedSpineTalkingHeadJobs,
+  buildSharedSpineTalkingHeadJobTasks,
+  DEFAULT_CF_WORKER_SUBREQUEST_CONCURRENCY,
   hasSharedSpineTtsSuccess,
-  synthesizeSharedSpineTts,
+  runWithBoundedConcurrency,
+  type SharedSpineTtsResults,
 } from './byok-fal-shared-spine-helpers';
 
 const FAL_FLUX_DEV_MODEL = 'fal-ai/flux/dev';
@@ -81,6 +84,8 @@ export interface ViralPackTtsSegments {
   readonly hook2?: ViralPackTtsSegmentResult;
   readonly hook3?: ViralPackTtsSegmentResult;
   readonly body: ViralPackTtsSegmentResult;
+  readonly short2Body?: ViralPackTtsSegmentResult;
+  readonly short3Body?: ViralPackTtsSegmentResult;
   readonly mechanism?: ViralPackTtsSegmentResult;
   readonly trust?: ViralPackTtsSegmentResult;
   readonly proof?: ViralPackTtsSegmentResult;
@@ -820,6 +825,15 @@ function resolveViralPackInputs(
   defaultVoiceoverText: string,
   request: SynthesizeByokFalMediaInput,
 ) {
+  const protectedPhrases = brandName.trim() ? [brandName.trim()] : [];
+  const rawPortraitPrompt = request.kolPortraitPrompt ?? DEFAULT_KOL_PORTRAIT_PROMPT;
+  const rawBrollPrompt1 =
+    request.brollPrompt1 ??
+    `Cinematic 9:16 vertical product showcase of ${brandName} workspace on a sunlit modern desk, subtle camera push-in, bright natural daylight, crisp focus, no garbled text`;
+  const rawBrollPrompt2 =
+    request.brollPrompt2 ??
+    `Overhead 9:16 vertical shot of a tech creator reviewing ${brandName} growth metrics on a matte laptop in bright 5400K window light, smooth handheld motion, realistic textures, no garbled text`;
+
   return {
     speakerGender: request.speakerGender ?? 'male',
     talkingHeadTier: request.talkingHeadTier ?? 'cost_optimized',
@@ -828,36 +842,25 @@ function resolveViralPackInputs(
     ctaText: (
       request.ctaText ?? `Try ${brandName} with the verified partner link below to get started today.`
     ).trim(),
-    brollPrompt1:
-      request.brollPrompt1 ??
-      `Cinematic 9:16 vertical product showcase of ${brandName} workspace dashboard on a sunlit modern desk, subtle camera push-in, bright natural daylight, crisp focus, no garbled text`,
-    brollPrompt2:
-      request.brollPrompt2 ??
-      `Overhead 9:16 vertical shot of a tech creator reviewing ${brandName} analytics metrics on a laptop in bright 5400K window light, smooth handheld motion, realistic textures, no garbled text`,
+    kolPortraitPrompt: sanitizeGenerativeMediaPrompt({
+      prompt: rawPortraitPrompt,
+      protectedPhrases,
+    }).sanitizedPrompt,
+    brollPrompt1: sanitizeGenerativeMediaPrompt({
+      prompt: rawBrollPrompt1,
+      protectedPhrases,
+    }).sanitizedPrompt,
+    brollPrompt2: sanitizeGenerativeMediaPrompt({
+      prompt: rawBrollPrompt2,
+      protectedPhrases,
+    }).sanitizedPrompt,
     foleyPrompt:
       request.foleyPrompt ??
       'Subtle warm home office room tone with soft distant keyboard taps and natural studio ambience, quiet background foley',
   };
 }
 
-async function submitOptionalSegmentTts(params: {
-  readonly falKey: string;
-  readonly ownerId: string;
-  readonly text: string | undefined;
-  readonly speakerGender: 'male' | 'female';
-  readonly fetchImpl: typeof fetch;
-}): Promise<ViralPackTtsSegmentResult | undefined> {
-  if (!params.text) return undefined;
-  return synthesizeSegmentTts({
-    falKey: params.falKey,
-    ownerId: params.ownerId,
-    text: params.text,
-    speakerGender: params.speakerGender,
-    fetchImpl: params.fetchImpl,
-  });
-}
-
-function buildViralPackJobPromises(params: {
+function buildViralPackJobTasks(params: {
   readonly falKey: string;
   readonly ownerId: string;
   readonly portraitUrl: string | null;
@@ -867,9 +870,9 @@ function buildViralPackJobPromises(params: {
   readonly trustTts: ViralPackTtsSegmentResult | undefined;
   readonly trustText: string | undefined;
   readonly ctaTts: ViralPackTtsSegmentResult;
-  readonly sharedSpine: Awaited<ReturnType<typeof synthesizeSharedSpineTts>>;
+  readonly sharedSpine: SharedSpineTtsResults;
   readonly foleyDurationSec: number;
-}): Array<Promise<ViralPackJobDescriptor>> {
+}): Array<() => Promise<ViralPackJobDescriptor>> {
   const { falKey, ownerId, portraitUrl, resolved, request, hookTts, trustTts, trustText, ctaTts } =
     params;
   const kolEngine = request.kolEngine ?? 'muse_v2';
@@ -891,9 +894,9 @@ function buildViralPackJobPromises(params: {
       prompt,
     });
 
-  const jobPromises: Array<Promise<ViralPackJobDescriptor>> = [
-    submitKol('kol_hook', hookTts, resolved.hookText, KOL_HOOK_MOTION_PROMPT),
-    ...buildSharedSpineTalkingHeadJobs({
+  const jobTasks: Array<() => Promise<ViralPackJobDescriptor>> = [
+    () => submitKol('kol_hook', hookTts, resolved.hookText, KOL_HOOK_MOTION_PROMPT),
+    ...buildSharedSpineTalkingHeadJobTasks({
       hook2Text: request.hook2Text,
       hook3Text: request.hook3Text,
       spine: params.sharedSpine,
@@ -902,25 +905,120 @@ function buildViralPackJobPromises(params: {
   ];
 
   if (trustTts && trustText) {
-    jobPromises.push(submitKol('kol_trust', trustTts, trustText, KOL_TRUST_MOTION_PROMPT));
+    jobTasks.push(() => submitKol('kol_trust', trustTts, trustText, KOL_TRUST_MOTION_PROMPT));
   }
-  jobPromises.push(submitKol('kol_cta', ctaTts, resolved.ctaText, KOL_CTA_MOTION_PROMPT));
+  jobTasks.push(() => submitKol('kol_cta', ctaTts, resolved.ctaText, KOL_CTA_MOTION_PROMPT));
 
   if (request.skipCinemaBroll !== true) {
-    jobPromises.push(
-      submitBrollQueueJob({ jobKey: 'broll_1', falKey, ownerId, prompt: resolved.brollPrompt1 }),
-      submitBrollQueueJob({ jobKey: 'broll_2', falKey, ownerId, prompt: resolved.brollPrompt2 }),
+    jobTasks.push(
+      () => submitBrollQueueJob({ jobKey: 'broll_1', falKey, ownerId, prompt: resolved.brollPrompt1 }),
+      () => submitBrollQueueJob({ jobKey: 'broll_2', falKey, ownerId, prompt: resolved.brollPrompt2 }),
     );
   }
-  jobPromises.push(
-    submitFoleyQueueJob({
-      falKey,
-      ownerId,
-      prompt: resolved.foleyPrompt,
-      durationSec: params.foleyDurationSec,
-    }),
+  jobTasks.push(
+    () =>
+      submitFoleyQueueJob({
+        falKey,
+        ownerId,
+        prompt: resolved.foleyPrompt,
+        durationSec: params.foleyDurationSec,
+      }),
   );
-  return jobPromises;
+  return jobTasks;
+}
+
+interface InitialPackAssetsResult {
+  readonly hookTts: ViralPackTtsSegmentResult;
+  readonly explicitBodyTts?: ViralPackTtsSegmentResult;
+  readonly mechanismTts?: ViralPackTtsSegmentResult;
+  readonly trustTts?: ViralPackTtsSegmentResult;
+  readonly proofTts?: ViralPackTtsSegmentResult;
+  readonly ctaTts: ViralPackTtsSegmentResult;
+  readonly sharedSpine: SharedSpineTtsResults;
+  readonly portrait: { readonly portraitUrl: string | null; readonly portraitModel: string | null };
+}
+
+async function synthesizeInitialPackAssetsBounded(params: {
+  readonly falKey: string;
+  readonly ownerId: string;
+  readonly fetchImpl: typeof fetch;
+  readonly resolved: ReturnType<typeof resolveViralPackInputs>;
+  readonly request: SynthesizeByokFalMediaInput;
+  readonly mechanismText?: string;
+  readonly trustText?: string;
+  readonly proofText?: string;
+}): Promise<InitialPackAssetsResult> {
+  const { falKey, ownerId, fetchImpl, resolved, request, mechanismText, trustText, proofText } =
+    params;
+  const reuseMechanismAsBody = !request.bodyText?.trim() && Boolean(mechanismText);
+  const ttsCtx = { falKey, ownerId, speakerGender: resolved.speakerGender, fetchImpl };
+  const cleanChapters = (request.longChaptersText ?? []).map((c) => c.trim()).filter(Boolean);
+
+  let hookTts!: ViralPackTtsSegmentResult;
+  let explicitBodyTts: ViralPackTtsSegmentResult | undefined;
+  let mechanismTts: ViralPackTtsSegmentResult | undefined;
+  let trustTts: ViralPackTtsSegmentResult | undefined;
+  let proofTts: ViralPackTtsSegmentResult | undefined;
+  let ctaTts!: ViralPackTtsSegmentResult;
+  let hook2: ViralPackTtsSegmentResult | undefined;
+  let hook3: ViralPackTtsSegmentResult | undefined;
+  let short2Body: ViralPackTtsSegmentResult | undefined;
+  let short3Body: ViralPackTtsSegmentResult | undefined;
+  const longChapters = cleanChapters.length > 0 ? new Array<ViralPackTtsSegmentResult>(cleanChapters.length) : undefined;
+  let portrait: { readonly portraitUrl: string | null; readonly portraitModel: string | null } = {
+    portraitUrl: null,
+    portraitModel: null,
+  };
+
+  const tasks: Array<() => Promise<void>> = [
+    async () => { hookTts = await synthesizeSegmentTts({ ...ttsCtx, text: resolved.hookText }); },
+    async () => { ctaTts = await synthesizeSegmentTts({ ...ttsCtx, text: resolved.ctaText }); },
+    async () => {
+      portrait = await resolveKolPortrait({
+        fetchImpl,
+        falKey,
+        ownerId,
+        providedUrl: request.kolPortraitUrl,
+        prompt: resolved.kolPortraitPrompt,
+      });
+    },
+  ];
+  const pushOpt = (text: string | undefined, assign: (seg: ViralPackTtsSegmentResult) => void) => {
+    const clean = text?.trim();
+    if (clean) tasks.push(async () => { assign(await synthesizeSegmentTts({ ...ttsCtx, text: clean })); });
+  };
+  if (!reuseMechanismAsBody) pushOpt(resolved.bodyText, (s) => { explicitBodyTts = s; });
+  pushOpt(mechanismText, (s) => { mechanismTts = s; });
+  pushOpt(trustText, (s) => { trustTts = s; });
+  pushOpt(proofText, (s) => { proofTts = s; });
+  pushOpt(request.hook2Text, (s) => { hook2 = s; });
+  pushOpt(request.hook3Text, (s) => { hook3 = s; });
+  pushOpt(request.short2BodyText, (s) => { short2Body = s; });
+  pushOpt(request.short3BodyText, (s) => { short3Body = s; });
+  if (longChapters) {
+    cleanChapters.forEach((chapterText, idx) => {
+      tasks.push(async () => { longChapters[idx] = await synthesizeSegmentTts({ ...ttsCtx, text: chapterText }); });
+    });
+  }
+
+  await runWithBoundedConcurrency(tasks, DEFAULT_CF_WORKER_SUBREQUEST_CONCURRENCY);
+
+  return {
+    hookTts,
+    explicitBodyTts,
+    mechanismTts,
+    trustTts,
+    proofTts,
+    ctaTts,
+    sharedSpine: {
+      ...(hook2 ? { hook2 } : {}),
+      ...(hook3 ? { hook3 } : {}),
+      ...(short2Body ? { short2Body } : {}),
+      ...(short3Body ? { short3Body } : {}),
+      ...(longChapters && longChapters.length > 0 ? { longChapters } : {}),
+    },
+    portrait,
+  };
 }
 
 export async function submitViralPackInWorkerRam(params: {
@@ -938,31 +1036,26 @@ export async function submitViralPackInWorkerRam(params: {
   const mechanismText = request.mechanismText?.trim() || undefined;
   const trustText = request.trustText?.trim() || undefined;
   const proofText = request.proofText?.trim() || undefined;
-  const reuseMechanismAsBody = !request.bodyText?.trim() && Boolean(mechanismText);
-  const ttsCtx = { falKey, ownerId, speakerGender: resolved.speakerGender, fetchImpl };
 
-  const [hookTts, explicitBodyTts, mechanismTts, trustTts, proofTts, ctaTts, sharedSpine, portrait] =
-    await Promise.all([
-      synthesizeSegmentTts({ ...ttsCtx, text: resolved.hookText }),
-      submitOptionalSegmentTts({ ...ttsCtx, text: reuseMechanismAsBody ? undefined : resolved.bodyText }),
-      submitOptionalSegmentTts({ ...ttsCtx, text: mechanismText }),
-      submitOptionalSegmentTts({ ...ttsCtx, text: trustText }),
-      submitOptionalSegmentTts({ ...ttsCtx, text: proofText }),
-      synthesizeSegmentTts({ ...ttsCtx, text: resolved.ctaText }),
-      synthesizeSharedSpineTts({
-        hook2Text: request.hook2Text,
-        hook3Text: request.hook3Text,
-        longChaptersText: request.longChaptersText,
-        synthesize: (text) => synthesizeSegmentTts({ ...ttsCtx, text }),
-      }),
-      resolveKolPortrait({
-        fetchImpl,
-        falKey,
-        ownerId,
-        providedUrl: request.kolPortraitUrl,
-        prompt: request.kolPortraitPrompt,
-      }),
-    ]);
+  const {
+    hookTts,
+    explicitBodyTts,
+    mechanismTts,
+    trustTts,
+    proofTts,
+    ctaTts,
+    sharedSpine,
+    portrait,
+  } = await synthesizeInitialPackAssetsBounded({
+    falKey,
+    ownerId,
+    fetchImpl,
+    resolved,
+    request,
+    mechanismText,
+    trustText,
+    proofText,
+  });
 
   const bodyTts = explicitBodyTts ?? mechanismTts ?? hookTts;
   const activeMidDurationSec =
@@ -974,8 +1067,8 @@ export async function submitViralPackInWorkerRam(params: {
     Math.max(5, Math.round(hookTts.durationSec + activeMidDurationSec + ctaTts.durationSec)),
   );
 
-  const jobs = await Promise.all(
-    buildViralPackJobPromises({
+  const jobs = await runWithBoundedConcurrency(
+    buildViralPackJobTasks({
       falKey,
       ownerId,
       portraitUrl: portrait.portraitUrl,
@@ -988,6 +1081,7 @@ export async function submitViralPackInWorkerRam(params: {
       sharedSpine,
       foleyDurationSec,
     }),
+    DEFAULT_CF_WORKER_SUBREQUEST_CONCURRENCY,
   );
 
   const anySucceeded =
@@ -1005,6 +1099,8 @@ export async function submitViralPackInWorkerRam(params: {
       ...(sharedSpine.hook2 ? { hook2: sharedSpine.hook2 } : {}),
       ...(sharedSpine.hook3 ? { hook3: sharedSpine.hook3 } : {}),
       body: bodyTts,
+      ...(sharedSpine.short2Body ? { short2Body: sharedSpine.short2Body } : {}),
+      ...(sharedSpine.short3Body ? { short3Body: sharedSpine.short3Body } : {}),
       ...(mechanismTts ? { mechanism: mechanismTts } : {}),
       ...(trustTts ? { trust: trustTts } : {}),
       ...(proofTts ? { proof: proofTts } : {}),
@@ -1032,8 +1128,9 @@ export async function pollViralPackInWorkerRam(params: {
     };
   }
 
-  const jobs = await Promise.all(
-    pollJobs.map((job) => pollSingleViralPackJob({ falKey, ownerId, job })),
+  const jobs = await runWithBoundedConcurrency(
+    pollJobs.map((job) => () => pollSingleViralPackJob({ falKey, ownerId, job })),
+    DEFAULT_CF_WORKER_SUBREQUEST_CONCURRENCY,
   );
   const anyPending = jobs.some((j) => j.status === 'PENDING');
   const anyCompleted = jobs.some((j) => j.status === 'COMPLETED');
