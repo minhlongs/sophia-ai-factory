@@ -16,7 +16,7 @@
 
 import { createHash } from 'node:crypto';
 
-export const ZAI_HARNESS_PROTOCOL_VERSION = '2026.12.88' as const;
+export const ZAI_HARNESS_PROTOCOL_VERSION = '2026.12.89' as const;
 export const ZAI_SKILLS_MANIFEST_SCHEMA = 'zai.skills_manifest.v1' as const;
 
 export interface ZaiSkillManifestEntry {
@@ -66,8 +66,8 @@ Run every affiliate video campaign through 6 observable, fail-closed stages usin
 5. **Stage 5 — BYOK Synthesis + Local 4K Corner-PiP Mux:**
    - Dispatch \`sophia_execute_marketing_campaign\` (reusing any 7-day cached stems reported by \`zai_local_spend_shield\`).
    - Run \`zai_local_mux_or_remux_pack\` (or \`zai atoz remux-ui --run-id <id> --layout-mode pip_bottom_right --json\`) to compose \`long_01.mp4\` (16:9 Live-UI background + corner PiP KOL overlay — NEVER full-bleed cropping 9:16 KOL heads into 16:9) and \`short_01..03.mp4\` (9:16), emitting \`long-01-all-scenes-grid.png\` and \`short-01..03-all-scenes-grid.png\`.
-6. **Stage 6 — Mandatory \`@zai-suntzu\` Multimodal Vision Gate & \`$0.00\` Self-Healing Loop:**
-   - Invoke \`@zai-suntzu\` to \`Read()\` all 4 \`*-all-scenes-grid.png\` contact sheets, evaluate all 5 visual criteria (\`uiProofVisible\`, \`humanHeadFramingIntact\`, \`badgeMatchesVisual\`, \`threeShortsDistinct\`, \`captionSafeZoneClear\`), and persist \`suntzu-visual-verdict.json\` via \`zai_local_record_visual_verdict\`.
+6. **Stage 6 — Mandatory \`@zai-suntzu\` Multimodal Vision Gate, Video Microscope & \`$0.00\` Self-Healing Loop:**
+   - Invoke \`@zai-suntzu\` to \`Read()\` all 4 \`*-all-scenes-grid.png\` contact sheets, run \`zai_local_inspect_video\` (\`mode: "pops"\` + \`mode: "audio"\`) to verify non-black \`frame 0\`, zero unexpected visual pops, and per-scene LUFS/silence health, and use \`zai_local_inspect_video\` (\`mode: "crop"\`, \`zoom: 2\` or \`mode: "strip"\`) to zoom \`1:1\` into dense SaaS UI pricing cards, caption rects, or KOL PiP frames before evaluating all 5 visual criteria (\`uiProofVisible\`, \`humanHeadFramingIntact\`, \`badgeMatchesVisual\`, \`threeShortsDistinct\`, \`captionSafeZoneClear\`) and persisting \`suntzu-visual-verdict.json\` via \`zai_local_record_visual_verdict\`.
    - If verdict is \`AMEND\`, run \`zai_local_mux_or_remux_pack\` at \`$0.00\` to repair framing/layout and re-verify (honoring Round 2+ Scope Freeze).
    - Once \`PASS\` or \`CONDITIONAL_PASS\`, sync the pack to Sophia Web UI via \`sophia_execute_marketing_campaign\` (\`initiate_media_sync\` -> \`commit_media_sync\`, or \`stage_local_pack_metadata\` if \`fal.storage\` balance is \`$0.00\` without BYOS R2) before reporting \`DONE\`.
 `;
@@ -83,7 +83,7 @@ Execute the 6-Stage AgentKit ZAi A-to-Z campaign workflow inside the hermetic Wa
 - **Stage 3 (\`$0.00\` Grounded Script):** Run \`sophia_plan_1long_3short_funnel\` and \`sophia_score_video_conversion\` (\`>= 85\`). Zero placeholder boilerplate.
 - **Stage 4 (Exit-7 Spend Gate):** Verify budget via \`zai_local_spend_shield\`; pause for human TTY \`zai atoz approve\` (\`[A]\` / \`Option+A\`).
 - **Stage 5 (BYOK Render + Local 4K Corner-PiP Mux):** Call \`sophia_execute_marketing_campaign\` and \`zai_local_mux_or_remux_pack\`.
-- **Stage 6 (\`@zai-suntzu\` Vision Sign-Off & \`$0.00\` Self-Heal):** Have \`@zai-suntzu\` \`Read()\` all 4 \`*-all-scenes-grid.png\` contact sheets and call \`zai_local_record_visual_verdict\`. On \`AMEND\`, run \`zai_local_mux_or_remux_pack\` at \`$0.00\` and re-audit before claiming \`DONE\`.
+- **Stage 6 (\`@zai-suntzu\` Vision Sign-Off, Microscope & \`$0.00\` Self-Heal):** Have \`@zai-suntzu\` \`Read()\` all 4 \`*-all-scenes-grid.png\` contact sheets, run \`zai_local_inspect_video\` (\`pops\` + \`audio\` + \`crop\`/\`strip\` zoom as needed), and call \`zai_local_record_visual_verdict\`. On \`AMEND\`, run \`zai_local_mux_or_remux_pack\` at \`$0.00\` and re-audit before claiming \`DONE\`.
 `;
 
 const ZAI_HUNT_COMMAND_MD = `# /zai-hunt
@@ -148,7 +148,10 @@ tools: Read, Grep, Glob, Bash
 You are \`@zai-suntzu\` — the read-only strategic counselor and multimodal visual gate judge for Zen Affiliate Intelligence (ZAi).
 
 - **Advisory & Gate-Judge ONLY:** Never edit project files, never mutate paid spend state, and never run \`zai atoz approve\`.
-- **Mandatory Multimodal Vision Audit:** Before issuing \`PASS\` or \`CONDITIONAL_PASS\` on a post-render gate, you MUST \`Read()\` all 4 \`*-all-scenes-grid.png\` contact sheets (\`long-01\`, \`short-01\`, \`short-02\`, \`short-03\`) and verify all 5 visual criteria:
+- **Mandatory Multimodal Vision & Microscope Audit:** Before issuing \`PASS\` or \`CONDITIONAL_PASS\` on a post-render gate, you MUST:
+  - Run \`zai_local_inspect_video\` (\`mode: "pops"\` + \`mode: "audio"\`, or \`zai atoz inspect-video --video <path> --mode <pops|audio> --json\`) to confirm non-black \`frame 0\`, zero unexpected visual pops, and per-scene LUFS/silence health;
+  - Use \`zai_local_inspect_video\` (\`mode: "crop", zoom: 2\` or \`mode: "strip"\`) to zoom \`1:1\` into dense SaaS pricing cards, caption rects, or KOL PiP frames whenever fine detail needs verification;
+  - \`Read()\` all 4 \`*-all-scenes-grid.png\` contact sheets (\`long-01\`, \`short-01\`, \`short-02\`, \`short-03\`) and verify all 5 visual criteria:
   1. \`uiProofVisible\` — real SaaS UI screens (or explicit \`EDITORIAL PRODUCT OVERVIEW\` data cards) are clearly visible.
   2. \`humanHeadFramingIntact\` — no cropped foreheads/chins or stretched 9:16 KOL heads inside 16:9 frames.
   3. \`badgeMatchesVisual\` — \`LIVE PRODUCT\` badge appears ONLY over genuine DOM captures.

@@ -6,7 +6,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import type { ApiKeyInfo } from '@/forest/api-keys/d1-store';
@@ -107,7 +107,7 @@ describe('Wave 88 ZAi Skills vs Zero-IP Runtime Parity & Customer-Machine Smoke'
 
   it('guarantees 0 phantom MCP tools and 100% CLI subcommand parity across all 9 skills manifest entries', () => {
     const manifest = buildZaiSovereignSkillsManifest();
-    expect(manifest.harnessProtocolVersion).toBe('2026.12.88');
+    expect(manifest.harnessProtocolVersion).toBe('2026.12.89');
     expect(manifest.entries).toHaveLength(9);
 
     const cliScript = buildZeroIpMasterZaiCliScript({
@@ -270,7 +270,7 @@ describe('Wave 88 ZAi Skills vs Zero-IP Runtime Parity & Customer-Machine Smoke'
       expect(responses).toHaveLength(3);
 
       const toolsList = (responses[1]?.result as { tools: Array<{ name: string }> }).tools;
-      expect(toolsList).toHaveLength(23);
+      expect(toolsList).toHaveLength(24);
       const listedNames = new Set(toolsList.map((t) => t.name));
       for (const name of [...SOPHIA_MCP_TOOL_NAMES, ...ZAI_LOCAL_MCP_TOOL_NAMES]) {
         expect(listedNames.has(name)).toBe(true);
@@ -289,13 +289,57 @@ describe('Wave 88 ZAi Skills vs Zero-IP Runtime Parity & Customer-Machine Smoke'
       expect(verdictPayload.ok).toBe(false);
       expect(verdictPayload.status).toBe('VISUAL_CONTACT_SHEETS_MISSING');
       expect(verdictPayload.missingSheets).toHaveLength(4);
+
+      // 4. Test `node cli.mjs atoz inspect-video` in isolated customer HOME when ffmpeg is available
+      const hasFfmpeg = spawnSync('which', ['ffmpeg'], { encoding: 'utf8' }).status === 0;
+      if (hasFfmpeg) {
+        const sampleMp4 = path.join(tmpRoot, 'sample-blue.mp4');
+        const gen = spawnSync(
+          'ffmpeg',
+          [
+            '-hide_banner',
+            '-nostats',
+            '-f',
+            'lavfi',
+            '-i',
+            'color=c=#1E40AF:s=640x360:d=1',
+            '-f',
+            'lavfi',
+            '-i',
+            'sine=frequency=440:duration=1',
+            '-c:v',
+            'libx264',
+            '-pix_fmt',
+            'yuv420p',
+            '-c:a',
+            'aac',
+            '-y',
+            sampleMp4,
+          ],
+          { encoding: 'utf8', timeout: 30_000 },
+        );
+        expect(gen.status).toBe(0);
+        const inspectRes = await runCliAsync(
+          [cliFile, 'atoz', 'inspect-video', '--video', sampleMp4, '--mode', 'pops', '--json'],
+          childEnv,
+        );
+        expect(inspectRes.status).toBe(0);
+        const inspectJson = JSON.parse(inspectRes.stdout) as {
+          ok: boolean;
+          mode: string;
+          frameZeroBlackSlop: boolean;
+        };
+        expect(inspectJson.ok).toBe(true);
+        expect(inspectJson.mode).toBe('pops');
+        expect(inspectJson.frameZeroBlackSlop).toBe(false);
+      }
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
   });
 
-  it('GET /api/zai/cli.mjs returns ETag + X-Zai-Protocol-Version: 2026.12.88 and honors If-None-Match -> 304', async () => {
+  it('GET /api/zai/cli.mjs returns ETag + X-Zai-Protocol-Version: 2026.12.89 and honors If-None-Match -> 304', async () => {
     const req1 = new NextRequest('https://aff.mekongmind.com/api/zai/cli.mjs', {
       method: 'GET',
       headers: { authorization: 'Bearer zai_master_test_token_001' },

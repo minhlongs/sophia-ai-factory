@@ -202,7 +202,7 @@ describe('MASTER-gated /api/zai/install and /api/zai/cli.mjs routes', () => {
     expect(res.headers.get('content-type')).toContain('application/javascript');
     expect(res.headers.get('cache-control')).toBe('private, no-cache');
     expect(res.headers.get('etag')).toMatch(/^"[a-f0-9]{64}"$/);
-    expect(res.headers.get('x-zai-protocol-version')).toBe('2026.12.88');
+    expect(res.headers.get('x-zai-protocol-version')).toBe('2026.12.89');
 
     const cliBody = await res.text();
     const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zai-cli-test-'));
@@ -544,7 +544,7 @@ describe('MASTER-gated /api/zai/install and /api/zai/cli.mjs routes', () => {
       expect(update1Json.preservedDeveloperWorkstation).toBe(false);
       expect(update1Json.skills.status).toBe('synced');
       expect(update1Json.skills.syncedCount).toBe(9);
-      expect(update1Json.skills.harnessProtocolVersion).toBe('2026.12.88');
+      expect(update1Json.skills.harnessProtocolVersion).toBe('2026.12.89');
 
       const workstationDir = path.join(fakeHome, '.zai', 'profiles', 'huuthong.dongthap', 'workstation');
       for (const entry of manifest.entries) {

@@ -8,6 +8,7 @@
  * @module tree/mcp-video-agent/zai-zero-ip-local-media-muscle
  */
 
+import { buildCliLocalMicroscopeBlock } from './zai-zero-ip-local-microscope-template';
 import { buildCliLocalMuxAndVerdictBlock } from './zai-zero-ip-local-mux-template';
 
 export const ZAI_LOCAL_MCP_TOOL_NAMES = [
@@ -16,6 +17,7 @@ export const ZAI_LOCAL_MCP_TOOL_NAMES = [
   'zai_local_spend_shield',
   'zai_local_mux_or_remux_pack',
   'zai_local_record_visual_verdict',
+  'zai_local_inspect_video',
 ] as const;
 
 export type ZaiLocalMcpToolName = (typeof ZAI_LOCAL_MCP_TOOL_NAMES)[number];
@@ -88,6 +90,30 @@ function buildLocalDescriptorsAndGuardsBlock(): string {
     '        captionSafeZoneClear: { type: "boolean" },',
     '        newScopeAdded: { type: "boolean", default: false },',
     '        notes: { type: "string" },',
+    '      },',
+    '      additionalProperties: false,',
+    '    },',
+    '  },',
+    '  {',
+    '    name: "zai_local_inspect_video",',
+    '    description: "FFrames Agentic Video Microscope ($0.00 local FFmpeg/FFprobe): mode=strip (dense cut-transition frames), mode=crop (1:1/4x Lanczos zoom into SaaS pricing/captions/KOL), mode=pops (Frame-0 non-black gate + scdet/blackdetect/freezedetect), mode=audio (per-scene ebur128 + silencedetect).",',
+    '    inputSchema: {',
+    '      type: "object",',
+    '      required: ["videoPath", "mode"],',
+    '      properties: {',
+    '        videoPath: { type: "string" },',
+    '        mode: { type: "string", enum: ["strip", "crop", "pops", "audio"] },',
+    '        startSec: { type: "number" },',
+    '        endSec: { type: "number" },',
+    '        frameCount: { type: "integer", minimum: 1, maximum: 30 },',
+    '        widthPx: { type: "integer", minimum: 120, maximum: 1920 },',
+    '        timeSec: { type: "number" },',
+    '        crop: { type: "object", properties: { x: { type: "number" }, y: { type: "number" }, w: { type: "number" }, h: { type: "number" } } },',
+    '        zoom: { type: "number", minimum: 1, maximum: 4 },',
+    '        expectedCutTimesSec: { type: "array", items: { type: "number" } },',
+    '        scenes: { type: "array", items: { type: "object", properties: { sceneId: { type: "string" }, startSec: { type: "number" }, endSec: { type: "number" } } } },',
+    '        outDir: { type: "string" },',
+    '        runId: { type: "string" },',
     '      },',
     '      additionalProperties: false,',
     '    },',
@@ -317,6 +343,7 @@ function buildDoctorCaptureAndSpendBlock(): string {
     '  if (toolName === "zai_local_spend_shield") return runLocalSpendShield(paths, args);',
     '  if (toolName === "zai_local_mux_or_remux_pack") return runLocalMuxOrRemuxPack(paths, args);',
     '  if (toolName === "zai_local_record_visual_verdict") return runLocalRecordVisualVerdict(paths, args);',
+    '  if (toolName === "zai_local_inspect_video") return runLocalInspectVideo(paths, args);',
     '  return { ok: false, status: "UNKNOWN_LOCAL_TOOL", message: `Unknown local tool: ${toolName}` };',
     '}',
     '',
@@ -326,6 +353,7 @@ function buildDoctorCaptureAndSpendBlock(): string {
 export function buildCliLocalMediaMuscleBlock(): string {
   return [
     buildLocalDescriptorsAndGuardsBlock(),
+    buildCliLocalMicroscopeBlock(),
     buildCliLocalMuxAndVerdictBlock(),
     buildDoctorCaptureAndSpendBlock(),
   ].join('\n');
