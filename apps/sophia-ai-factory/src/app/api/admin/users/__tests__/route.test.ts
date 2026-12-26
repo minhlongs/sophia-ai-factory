@@ -15,6 +15,9 @@ const sessionMock = vi.hoisted(() => vi.fn());
 const auditMock = vi.hoisted(() => vi.fn());
 const tierMock = vi.hoisted(() => vi.fn());
 const patchAdminUserMock = vi.hoisted(() => vi.fn());
+const actualPatchAdminUserRef = vi.hoisted(() => ({
+  fn: null as null | typeof import('@/land/admin/users').patchAdminUser,
+}));
 
 vi.mock('@/seed/auth/better-auth-session', () => ({
   getCurrentUserFromHeaders: sessionMock,
@@ -27,6 +30,7 @@ vi.mock('@/seed/db/get-user-tier', () => ({
 }));
 vi.mock('@/land/admin/users', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/land/admin/users')>();
+  actualPatchAdminUserRef.fn = actual.patchAdminUser;
   return {
     ...actual,
     patchAdminUser: patchAdminUserMock.mockImplementation(actual.patchAdminUser),
@@ -127,6 +131,9 @@ async function seedTables() {
 
 beforeEach(async () => {
   vi.clearAllMocks();
+  if (actualPatchAdminUserRef.fn) {
+    patchAdminUserMock.mockImplementation(actualPatchAdminUserRef.fn);
+  }
   auditMock.mockResolvedValue(undefined);
   tierMock.mockImplementation(async (userId: string) => {
     if (userId === 'admin-1') return 'MASTER';
@@ -354,6 +361,44 @@ describe('PATCH /api/admin/users/[id]', () => {
     const audit = auditMock.mock.calls[0][0];
     expect(audit.actionType).toBe('reset_tier');
     expect(audit.payload.applied).toEqual({ tier: 'MASTER', role: 'admin' });
+  });
+
+  it('syncs user_profiles.subscription_tier and preserves role on tier-only PATCH', async () => {
+    sessionMock.mockResolvedValue(ADMIN_USER);
+    const res = await PATCH(
+      new NextRequest('http://localhost/api/admin/users/target-1', {
+        method: 'PATCH',
+        body: JSON.stringify({ tier: 'MASTER' }),
+        headers: { 'content-type': 'application/json', cookie: 'session=admin-1' },
+      }),
+      { params: Promise.resolve({ id: 'target-1' }) },
+    );
+    expect(res.status).toBe(200);
+    const profile = await db
+      .prepare('SELECT role, subscription_tier FROM user_profiles WHERE user_id = ?1')
+      .bind('target-1')
+      .first<{ role: string | null; subscription_tier: string | null }>();
+    expect(profile?.subscription_tier).toBe('MASTER');
+    expect(profile?.role).toBe('user');
+  });
+
+  it('syncs user_profiles.role on role PATCH', async () => {
+    sessionMock.mockResolvedValue(ADMIN_USER);
+    const res = await PATCH(
+      new NextRequest('http://localhost/api/admin/users/target-1', {
+        method: 'PATCH',
+        body: JSON.stringify({ role: 'admin' }),
+        headers: { 'content-type': 'application/json', cookie: 'session=admin-1' },
+      }),
+      { params: Promise.resolve({ id: 'target-1' }) },
+    );
+    expect(res.status).toBe(200);
+    const profile = await db
+      .prepare('SELECT role, subscription_tier FROM user_profiles WHERE user_id = ?1')
+      .bind('target-1')
+      .first<{ role: string | null; subscription_tier: string | null }>();
+    expect(profile?.role).toBe('admin');
+    expect(profile?.subscription_tier).toBe('BASIC');
   });
 
   it('returns 500 and logs when patchAdminUser throws an Error', async () => {
