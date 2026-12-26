@@ -111,7 +111,7 @@ function buildLocalDescriptorsAndGuardsBlock(): string {
     '        crop: { type: "object", properties: { x: { type: "number" }, y: { type: "number" }, w: { type: "number" }, h: { type: "number" } } },',
     '        zoom: { type: "number", minimum: 1, maximum: 4 },',
     '        expectedCutTimesSec: { type: "array", items: { type: "number" } },',
-    '        scenes: { type: "array", items: { type: "object", properties: { sceneId: { type: "string" }, startSec: { type: "number" }, endSec: { type: "number" } } } },',
+    '        scenes: { type: "array", maxItems: 50, items: { type: "object", properties: { sceneId: { type: "string" }, startSec: { type: "number" }, endSec: { type: "number" } } } },',
     '        outDir: { type: "string" },',
     '        runId: { type: "string" },',
     '      },',
