@@ -15,6 +15,7 @@ import {
   serializeJsonLdSafe,
   type GeoReviewPageModel,
 } from '@/tree/affiliate/geo-landing';
+import { GeoDeterministicRoiCalculator } from '@/components/geo/geo-deterministic-roi-calculator';
 import { GeoReviewWebMcpBridge } from './geo-review-webmcp-bridge';
 
 interface ReviewPageProps {
@@ -227,6 +228,7 @@ export default async function GeoReviewPage({ params, searchParams }: ReviewPage
         </section>
 
         <ReviewProsConsSection model={model} isVi={isVi} />
+        <GeoDeterministicRoiCalculator mode="review" model={model} />
         <ReviewScenariosSection model={model} isVi={isVi} />
 
         <section className="space-y-3">

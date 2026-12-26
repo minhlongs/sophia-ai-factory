@@ -25,7 +25,8 @@ import { isAllowedFalMediaUrl } from '@/tree/video/realism/fal-queue-ssrf-client
 import type { SynthesizeByokFalMediaInput } from './marketing-execution-schemas';
 import type { ViralPackJobDescriptor } from './byok-fal-viral-pack-queue';
 
-const FAL_STORAGE_INITIATE_URL = 'https://rest.alpha.fal.ai/storage/upload/initiate';
+export const FAL_STORAGE_INITIATE_URL =
+  'https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3';
 const SYNC_HTTP_TIMEOUT_MS = 12_000;
 const PRELIMINARY_SHA256 = '0'.repeat(64);
 const PRIMARY_VIDEO_JOB_PRIORITY = ['kol_hook', 'kol_trust', 'kol_cta', 'broll_1', 'broll_2'] as const;
@@ -304,6 +305,38 @@ async function upsertLegacyCampaignAndVideoRows(params: {
   }
 }
 
+function scrubUpstreamErrorSnippet(raw: string, falKey: string): string {
+  let cleaned = raw.replace(/\s+/g, ' ').trim();
+  if (falKey) {
+    cleaned = cleaned.split(falKey).join('[redacted]');
+  }
+  cleaned = cleaned.replace(/(?:Bearer|Key)\s+[A-Za-z0-9._:/-]+/gi, '[redacted]');
+  return cleaned.slice(0, 160);
+}
+
+async function readSafeUpstreamErrorDetail(res: Response, falKey: string): Promise<string> {
+  try {
+    const rawText = (await res.text()).slice(0, 1024);
+    if (!rawText.trim()) return '';
+    try {
+      const parsed = JSON.parse(rawText) as Record<string, unknown>;
+      const detail =
+        typeof parsed.detail === 'string'
+          ? parsed.detail
+          : typeof parsed.message === 'string'
+            ? parsed.message
+            : typeof parsed.error === 'string'
+              ? parsed.error
+              : rawText;
+      return scrubUpstreamErrorSnippet(detail, falKey);
+    } catch {
+      return scrubUpstreamErrorSnippet(rawText, falKey);
+    }
+  } catch {
+    return '';
+  }
+}
+
 async function initiateFalStorageUpload(params: {
   readonly falKey: string;
   readonly maskedKey: string | null;
@@ -326,11 +359,11 @@ async function initiateFalStorageUpload(params: {
       signal: controller.signal,
     });
     if (res.status < 200 || res.status >= 300) {
-      await res.body?.cancel().catch(() => undefined);
+      const detail = await readSafeUpstreamErrorDetail(res, falKey);
       return {
         status: 'UPSTREAM_ERROR',
         maskedKey,
-        message: `fal.storage initiate returned HTTP ${res.status}.`,
+        message: `fal.storage initiate returned HTTP ${res.status}${detail ? `: ${detail}` : ''}.`,
       };
     }
     const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
@@ -364,10 +397,11 @@ async function initiateFalStorageUpload(params: {
       },
     };
   } catch (err) {
+    const safeErr = scrubUpstreamErrorSnippet(err instanceof Error ? err.message : String(err), falKey);
     return {
       status: 'UPSTREAM_ERROR',
       maskedKey,
-      message: `fal.storage initiate failed: ${err instanceof Error ? err.message : String(err)}`,
+      message: `fal.storage initiate failed: ${safeErr}`,
     };
   } finally {
     clearTimeout(timer);

@@ -20,6 +20,9 @@ import {
 
 export { isSafePublicHttpsUrl };
 
+/** Maximum byte size for direct presigned media sync (500 MiB for 4K UHD 16:9 Long + 9:16 Shorts). */
+export const MAX_MEDIA_SYNC_BYTE_SIZE = 524_288_000;
+
 export const MARKETING_EXECUTION_TOOL_NAMES = [
   'sophia_execute_marketing_campaign',
   'sophia_compile_geo_seo_pack',
@@ -283,7 +286,7 @@ export const SynthesizeByokFalMediaInputSchema = z
       .regex(MIME_TYPE_REGEX, 'syncContentType must be a valid MIME type (e.g. video/mp4)')
       .optional(),
     syncFileUrl: PublicHttpsUrlSchema.optional(),
-    syncByteSize: z.number().int().min(1).max(104_857_600).optional(),
+    syncByteSize: z.number().int().min(1).max(MAX_MEDIA_SYNC_BYTE_SIZE).optional(),
     syncDurationSec: z.number().min(0.5).max(3600).optional(),
     syncSha256: z.string().regex(SHA256_HEX_REGEX).optional(),
     syncAffiliateTargetUrl: PublicHttpsUrlSchema.optional(),
@@ -548,7 +551,7 @@ export const MARKETING_EXECUTION_TOOL_DESCRIPTORS: readonly MarketingExecutionTo
             syncFilename: { type: 'string', minLength: 1, maxLength: 120 },
             syncContentType: { type: 'string', minLength: 3, maxLength: 80 },
             syncFileUrl: { type: 'string', format: 'uri' },
-            syncByteSize: { type: 'integer', minimum: 1, maximum: 104_857_600 },
+            syncByteSize: { type: 'integer', minimum: 1, maximum: MAX_MEDIA_SYNC_BYTE_SIZE },
             syncDurationSec: { type: 'number', minimum: 0.5, maximum: 3600 },
             syncSha256: { type: 'string', pattern: '^[a-f0-9]{64}$' },
             syncAffiliateTargetUrl: { type: 'string', format: 'uri' },

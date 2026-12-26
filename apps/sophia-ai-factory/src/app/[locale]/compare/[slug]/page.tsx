@@ -7,6 +7,7 @@
  * @module app/[locale]/compare/[slug]/page
  */
 
+import { GeoDeterministicRoiCalculator } from '@/components/geo/geo-deterministic-roi-calculator';
 import { Link } from '@/navigation';
 import {
   buildComparisonJsonLd,
@@ -143,6 +144,8 @@ export default async function ProgrammaticComparisonPage({
             ))}
           </section>
         ) : null}
+
+        <GeoDeterministicRoiCalculator mode="compare" model={model} />
 
         {model.faqs.map((faq, idx) => (
           <section key={idx} className="rounded-2xl border border-border bg-muted p-5 space-y-2">

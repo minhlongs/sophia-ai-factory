@@ -26,7 +26,8 @@ import { sha256Hex } from '@/land/video/render/render-adapter';
 import { tenantScopedKey } from './r2-binding';
 import { uploadRenderAssetToVideoBucket } from './r2-render-asset-url';
 
-const FAL_STORAGE_INITIATE_URL = 'https://rest.alpha.fal.ai/storage/upload/initiate';
+const FAL_STORAGE_INITIATE_URL =
+  'https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3';
 const PROBE_TIMEOUT_MS = 20_000;
 const FAL_UPLOAD_TIMEOUT_MS = 45_000;
 const MAX_CUSTOMER_S3_ARCHIVE_BYTES = 100 * 1024 * 1024; // 100 MiB Workers RAM cap

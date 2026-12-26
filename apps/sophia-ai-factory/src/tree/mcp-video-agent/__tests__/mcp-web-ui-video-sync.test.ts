@@ -207,11 +207,11 @@ describe('MCP <-> Sophia Web UI D1 + fal.storage / BYOS S3 Video Auto-Sync (W57-
     // 1. fal.storage fallback when no s3_storage configured
     const mockFetch: typeof fetch = vi.fn(async (input, init) => {
       const url = typeof input === 'string' ? input : input.toString();
-      if (url === 'https://rest.alpha.fal.ai/storage/upload/initiate') {
+      if (url === 'https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3') {
         expect((init?.headers as Record<string, string>)?.Authorization).toBe(`Key ${FAKE_FAL_KEY}`);
         return jsonResponse({
           upload_url: 'https://storage.googleapis.com/fal-upload-signed/master.mp4?sig=abc',
-          file_url: 'https://v3.fal.media/files/zai/cometly-master.mp4',
+          file_url: 'https://v3b.fal.media/files/zai/cometly-master.mp4',
         });
       }
       return jsonResponse({ error: `unexpected: ${url}` }, 404);
@@ -245,7 +245,7 @@ describe('MCP <-> Sophia Web UI D1 + fal.storage / BYOS S3 Video Auto-Sync (W57-
       backend: 'customer_fal_cdn',
       uploadMethod: 'PUT',
       uploadUrl: 'https://storage.googleapis.com/fal-upload-signed/master.mp4?sig=abc',
-      fileUrl: 'https://v3.fal.media/files/zai/cometly-master.mp4',
+      fileUrl: 'https://v3b.fal.media/files/zai/cometly-master.mp4',
       uploadHeaders: { 'Content-Type': 'video/mp4' },
     });
     expect(JSON.stringify(falRes)).not.toContain(FAKE_FAL_KEY);
@@ -749,5 +749,122 @@ describe('MCP <-> Sophia Web UI D1 + fal.storage / BYOS S3 Video Auto-Sync (W57-
     expect(histB[0].title).toBe('Tenant B Master');
     expect(histB[0].videoUrl).toBe('https://v3.fal.media/files/tenant-b.mp4');
     expect(histA[0].runId).not.toBe(histB[0].runId);
+  });
+
+  it('accepts 4K UHD syncByteSize up to 500 MiB (524,288,000 bytes) and rejects payloads above 500 MiB', () => {
+    const long01Parsed = SynthesizeByokFalMediaInputSchema.parse({
+      enabled: true,
+      mode: 'initiate_media_sync',
+      syncRunId: 'atoz-20261226143149-5918898a-long-01',
+      syncFilename: 'long-01-master.mp4',
+      syncContentType: 'video/mp4',
+      syncByteSize: 225_019_426,
+      syncSha256: MASTER_SHA256,
+    });
+    expect(long01Parsed.syncByteSize).toBe(225_019_426);
+
+    const exactCapParsed = SynthesizeByokFalMediaInputSchema.parse({
+      enabled: true,
+      mode: 'initiate_media_sync',
+      syncRunId: 'run_500mib_exact',
+      syncByteSize: 524_288_000,
+    });
+    expect(exactCapParsed.syncByteSize).toBe(524_288_000);
+
+    const overCap = SynthesizeByokFalMediaInputSchema.safeParse({
+      enabled: true,
+      mode: 'initiate_media_sync',
+      syncRunId: 'run_500mib_over',
+      syncByteSize: 524_288_001,
+    });
+    expect(overCap.success).toBe(false);
+
+    const execTool = MCP_TOOL_DESCRIPTORS.find((t) => t.name === 'sophia_execute_marketing_campaign');
+    const synthProps = (
+      (execTool?.inputSchema as Record<string, unknown>)?.properties as Record<string, Record<string, unknown>>
+    )?.synthesizeByokFalMedia?.properties as Record<string, Record<string, unknown>> | undefined;
+    expect(synthProps?.syncByteSize?.maximum).toBe(524_288_000);
+  });
+
+  it('initiate_media_sync handles 4K short_01 cleanly via fal-cdn-v3 and surfaces sanitized upstream diagnostics on HTTP error', async () => {
+    const d1 = createFakeD1([FULL_SYNC_SCHEMA]) as unknown as D1Database;
+    await d1
+      .prepare("INSERT INTO org_members (org_id, user_id, role) VALUES ('org_short_01', 'user_short_01', 'owner')")
+      .run();
+
+    const okFetch: typeof fetch = vi.fn(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      expect(url).toBe('https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3');
+      return jsonResponse({
+        upload_url: 'https://v3b.fal.media/files/upload/short-01?token=signed',
+        file_url: 'https://v3b.fal.media/files/b/short-01-master.mp4',
+      });
+    });
+
+    const short01Res = await synthesizeByokFalMediaInWorkerRam(
+      {
+        ownerId: 'user_short_01',
+        brandName: 'Cometly',
+        defaultVoiceoverText: 'Sample.',
+        db: d1,
+        request: SynthesizeByokFalMediaInputSchema.parse({
+          enabled: true,
+          mode: 'initiate_media_sync',
+          syncRunId: 'atoz-20261226143149-5918898a-short-01',
+          syncFilename: 'short-01-master.mp4',
+          syncContentType: 'video/mp4',
+          syncByteSize: 79_404_805,
+          syncSha256: MASTER_SHA256,
+        }),
+      },
+      {
+        lookupKey: async (_uid, provider) =>
+          provider === 'fal-ai'
+            ? { status: 'FOUND', key: FAKE_FAL_KEY }
+            : { status: 'NOT_CONFIGURED' },
+        fetchImpl: okFetch,
+      },
+    );
+
+    expect(short01Res.status).toBe('MEDIA_SYNC_UPLOAD_INITIATED');
+    expect(short01Res.mediaSync).toMatchObject({
+      backend: 'customer_fal_cdn',
+      fileUrl: 'https://v3b.fal.media/files/b/short-01-master.mp4',
+    });
+
+    const errFetch: typeof fetch = vi.fn(async () =>
+      jsonResponse(
+        { detail: `Storage target rejected for Key ${FAKE_FAL_KEY}` },
+        403,
+      ),
+    );
+    const errRes = await synthesizeByokFalMediaInWorkerRam(
+      {
+        ownerId: 'user_short_01',
+        brandName: 'Cometly',
+        defaultVoiceoverText: 'Sample.',
+        db: d1,
+        request: SynthesizeByokFalMediaInputSchema.parse({
+          enabled: true,
+          mode: 'initiate_media_sync',
+          syncRunId: 'atoz-short-err',
+          syncFilename: 'short-01-master.mp4',
+          syncContentType: 'video/mp4',
+          syncByteSize: 79_404_805,
+        }),
+      },
+      {
+        lookupKey: async (_uid, provider) =>
+          provider === 'fal-ai'
+            ? { status: 'FOUND', key: FAKE_FAL_KEY }
+            : { status: 'NOT_CONFIGURED' },
+        fetchImpl: errFetch,
+      },
+    );
+
+    expect(errRes.status).toBe('UPSTREAM_ERROR');
+    expect(errRes.message).toContain('HTTP 403');
+    expect(errRes.message).toContain('Storage target rejected');
+    expect(errRes.message).not.toContain(FAKE_FAL_KEY);
   });
 });

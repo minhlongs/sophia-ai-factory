@@ -16,6 +16,11 @@ import type {
   GeoFaqItem,
   GeoReviewPageModel,
 } from './geo-affiliate-types';
+import {
+  buildDeterministicRoiMarkdownBlock,
+  computeDeterministicComparisonRoi,
+  computeReviewPageRoi,
+} from './geo-roi-calculator';
 
 export const DEFAULT_GEO_BASE_URL = 'https://aff.mekongmind.com';
 
@@ -143,6 +148,8 @@ export function buildReviewMarkdown(
     )
     .join('\n');
 
+  const roiBlock = buildDeterministicRoiMarkdownBlock(model.locale, computeReviewPageRoi(model));
+
   return [
     `# ${model.heading}`,
     '',
@@ -177,6 +184,8 @@ export function buildReviewMarkdown(
     '| Scenario | Active Referrals | Reference Plan | Modeled Monthly Estimate |',
     '|---|---:|---:|---:|',
     scenarioRows,
+    '',
+    roiBlock,
     '',
     '## FAQ',
     ...model.faqs.flatMap((faq) => ['', `### ${faq.question}`, faq.answer]),
@@ -225,6 +234,12 @@ export function buildComparisonMarkdown(
       `| Outbound Link | [${model.left.cta.label}](${resolveAbsoluteHref(model.left.cta.href, origin)}) | [${model.right.cta.label}](${resolveAbsoluteHref(model.right.cta.href, origin)}) |`,
     );
   }
+
+  const roiBlock = buildDeterministicRoiMarkdownBlock(
+    model.locale,
+    computeDeterministicComparisonRoi(model),
+  );
+  lines.push('', roiBlock);
 
   lines.push(
     '',
