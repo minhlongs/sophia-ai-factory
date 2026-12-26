@@ -113,7 +113,7 @@ describe('OAuth PKCE & single-use D1 nonce connect flows (F28)', () => {
 
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?youtube=byok_fallback',
+        'https://app.example.com/dashboard/settings?tab=connections&youtube=byok_fallback',
       );
       expect(mockStoreOauthState).not.toHaveBeenCalled();
     });

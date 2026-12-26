@@ -11,6 +11,7 @@ import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/securit
 import { classifyError } from '@/seed/types/failure-kind';
 import { isProvenanceBlockedError } from '@/tree/publishing/synthetic-media-disclosure';
 import { resolveProviderEgress } from '@/tree/publishing/provider-fixture-egress';
+import { resolveYouTubeOAuthCredentialsForUser } from '@/land/youtube/oauth/byok-oauth-resolver';
 import {
   buildYouTubeMetadata,
   isYouTubeConfigured,
@@ -21,13 +22,33 @@ import {
 function assertYouTubeConfigured(): void {
   if (!isYouTubeConfigured()) {
     throw new NonRetriableError(
-      'PROVIDER_NOT_CONFIGURED: GOOGLE_CLIENT_ID or YOUTUBE_CLIENT_ID is required for YouTube publishing',
+      'PROVIDER_NOT_CONFIGURED: GOOGLE_CLIENT_ID, YOUTUBE_CLIENT_ID, or personal youtube_oauth BYOK credentials required for YouTube publishing',
     );
   }
 }
 
 export class YouTubePublisher implements Publisher {
-  constructor(private readonly accessToken: string) {}
+  private byokVerified = false;
+
+  constructor(
+    private readonly accessToken: string,
+    private readonly ownerContext?: { readonly userId?: string; readonly tenantId?: string },
+  ) {}
+
+  private async ensureConfigured(meta?: PublishMeta): Promise<void> {
+    if (isYouTubeConfigured() || this.byokVerified) return;
+    const ownedMeta = meta as (PublishMeta & { ownerUserId?: string; ownerOrgId?: string }) | undefined;
+    const ownerUserId = ownedMeta?.ownerUserId ?? this.ownerContext?.userId;
+    const ownerOrgId = ownedMeta?.ownerOrgId ?? this.ownerContext?.tenantId;
+    if (ownerUserId) {
+      const byokOAuth = await resolveYouTubeOAuthCredentialsForUser(ownerUserId, ownerOrgId);
+      if (byokOAuth) {
+        this.byokVerified = true;
+        return;
+      }
+    }
+    assertYouTubeConfigured();
+  }
 
   async upload(videoUrl: string, meta: PublishMeta): Promise<string> {
     // Evaluate provenance synchronously before credential checks or the
@@ -35,7 +56,7 @@ export class YouTubePublisher implements Publisher {
     // or trip the breaker for other tenants.
     const metadata = buildYouTubeMetadata(meta);
 
-    assertYouTubeConfigured();
+    await this.ensureConfigured(meta);
 
     if (!shouldAllowRequest('youtube')) {
       throw new Error('Circuit breaker open for YouTube — too many failures');
@@ -59,7 +80,7 @@ export class YouTubePublisher implements Publisher {
   }
 
   async pollStatus(externalPostId: string): Promise<PublishStatus> {
-    assertYouTubeConfigured();
+    await this.ensureConfigured();
 
     if (!shouldAllowRequest('youtube')) return 'processing';
 
@@ -98,7 +119,7 @@ export class YouTubePublisher implements Publisher {
   }
 
   async getMetrics(externalPostId: string): Promise<MetricsJson> {
-    assertYouTubeConfigured();
+    await this.ensureConfigured();
 
     if (!shouldAllowRequest('youtube')) {
       return { views: 0, likes: 0, comments: 0 };

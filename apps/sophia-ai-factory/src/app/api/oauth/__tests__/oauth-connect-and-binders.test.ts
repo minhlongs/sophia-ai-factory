@@ -199,7 +199,7 @@ describe('OAuth connect & callback binders coverage', () => {
       );
       expect(errRes.status).toBe(307);
       expect(errRes.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=oauth_denied',
+        'https://app.example.com/dashboard/settings?tab=connections&error=oauth_denied',
       );
 
       mockResolveOauthTenantId.mockResolvedValueOnce({ ok: false, errorCode: 'no_workspace' });
@@ -211,7 +211,7 @@ describe('OAuth connect & callback binders coverage', () => {
       );
       expect(forbiddenRes.status).toBe(307);
       expect(forbiddenRes.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=no_workspace',
+        'https://app.example.com/dashboard/settings?tab=connections&error=no_workspace',
       );
     });
 
@@ -247,7 +247,7 @@ describe('OAuth connect & callback binders coverage', () => {
       const res = await handleLinkedInCallback(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?connected=linkedin',
+        'https://app.example.com/dashboard/settings?tab=connections&connected=linkedin',
       );
       expect(mockDbInsert).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -272,7 +272,7 @@ describe('OAuth connect & callback binders coverage', () => {
       );
       expect(errRes.status).toBe(307);
       expect(errRes.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=oauth_denied',
+        'https://app.example.com/dashboard/settings?tab=connections&error=oauth_denied',
       );
 
       mockResolveOauthTenantId.mockResolvedValueOnce({ ok: false, errorCode: 'no_workspace' });
@@ -284,7 +284,7 @@ describe('OAuth connect & callback binders coverage', () => {
       );
       expect(forbiddenRes.status).toBe(307);
       expect(forbiddenRes.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=no_workspace',
+        'https://app.example.com/dashboard/settings?tab=connections&error=no_workspace',
       );
     });
 
@@ -307,7 +307,7 @@ describe('OAuth connect & callback binders coverage', () => {
       );
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=pinterest_no_boards',
+        'https://app.example.com/dashboard/settings?tab=connections&error=pinterest_no_boards',
       );
     });
 
@@ -342,7 +342,7 @@ describe('OAuth connect & callback binders coverage', () => {
       const res = await pinterestCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?connected=pinterest',
+        'https://app.example.com/dashboard/settings?tab=connections&connected=pinterest',
       );
       expect(mockDbInsert).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -367,7 +367,7 @@ describe('OAuth connect & callback binders coverage', () => {
       );
       expect(errRes.status).toBe(307);
       expect(errRes.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=oauth_denied',
+        'https://app.example.com/dashboard/settings?tab=connections&error=oauth_denied',
       );
 
       mockResolveOauthTenantId.mockResolvedValueOnce({ ok: false, errorCode: 'no_workspace' });
@@ -379,7 +379,7 @@ describe('OAuth connect & callback binders coverage', () => {
       );
       expect(forbiddenRes.status).toBe(307);
       expect(forbiddenRes.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=no_workspace',
+        'https://app.example.com/dashboard/settings?tab=connections&error=no_workspace',
       );
     });
 
@@ -413,7 +413,7 @@ describe('OAuth connect & callback binders coverage', () => {
       const res = await handleZaloCallback(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?connected=zalo',
+        'https://app.example.com/dashboard/settings?tab=connections&connected=zalo',
       );
       expect(mockDbInsert).toHaveBeenCalledWith(
         expect.objectContaining({

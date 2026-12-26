@@ -165,6 +165,28 @@ async function loadValidatedByokProviders(
   }
 }
 
+interface PublishingChannelRow {
+  provider?: string | null;
+  display_name?: string | null;
+}
+
+function normalizeConnectedSocialChannels(
+  rows: readonly PublishingChannelRow[],
+): readonly ZaiConnectedSocialChannel[] {
+  const seen = new Set<string>();
+  const channels: ZaiConnectedSocialChannel[] = [];
+  for (const row of rows) {
+    const provider = typeof row.provider === 'string' ? row.provider.trim().toLowerCase() : '';
+    if (!provider) continue;
+    const displayName = typeof row.display_name === 'string' ? row.display_name : null;
+    const dedupeKey = `${provider}::${displayName ?? ''}`;
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+    channels.push({ provider, displayName });
+  }
+  return channels;
+}
+
 async function loadConnectedSocialChannels(
   db: D1Database | null,
   userId: string,
@@ -173,22 +195,27 @@ async function loadConnectedSocialChannels(
   try {
     const result = await db
       .prepare(
-        "SELECT provider, display_name FROM publishing_channels WHERE user_id = ?1 AND status = 'active' ORDER BY provider ASC",
+        `SELECT provider, display_name
+         FROM publishing_channels
+         WHERE status = 'active'
+           AND (user_id = ?1 OR tenant_id = ?1 OR tenant_id IN (SELECT org_id FROM org_members WHERE user_id = ?1))
+         ORDER BY provider ASC, updated_at DESC`,
       )
       .bind(userId)
-      .all<{ provider?: string | null; display_name?: string | null }>();
-    const channels: ZaiConnectedSocialChannel[] = [];
-    for (const row of result.results ?? []) {
-      const provider = typeof row.provider === 'string' ? row.provider.trim().toLowerCase() : '';
-      if (!provider) continue;
-      channels.push({
-        provider,
-        displayName: typeof row.display_name === 'string' ? row.display_name : null,
-      });
-    }
-    return channels;
+      .all<PublishingChannelRow>();
+    return normalizeConnectedSocialChannels(result.results ?? []);
   } catch {
-    return [];
+    try {
+      const fallbackResult = await db
+        .prepare(
+          "SELECT provider, display_name FROM publishing_channels WHERE user_id = ?1 AND status = 'active' ORDER BY provider ASC",
+        )
+        .bind(userId)
+        .all<PublishingChannelRow>();
+      return normalizeConnectedSocialChannels(fallbackResult.results ?? []);
+    } catch {
+      return [];
+    }
   }
 }
 
@@ -298,13 +325,22 @@ export async function getZaiSovereignCockpitSnapshotAction(): Promise<
     }
 
     const db = await getD1();
-    const [userTier, apiKeyTelemetry, validatedByokProviders, connectedSocialChannels] =
+    const [userTier, apiKeyTelemetry, validatedByokProviders, rawConnectedSocialChannels] =
       await Promise.all([
         getUserTier(user.id),
         loadActiveApiKeyTelemetry(db, user.id),
         loadValidatedByokProviders(db, user.id),
         loadConnectedSocialChannels(db, user.id),
       ]);
+
+    const connectedSocialChannels: readonly ZaiConnectedSocialChannel[] =
+      validatedByokProviders.includes('social_relay') &&
+      !rawConnectedSocialChannels.some((ch) => ch.provider === 'social_relay')
+        ? [
+            ...rawConnectedSocialChannels,
+            { provider: 'social_relay', displayName: '1-Key Social Relay' },
+          ]
+        : rawConnectedSocialChannels;
 
     const isMasterTier = userTier === 'MASTER';
     const isSovereignTier = userTier === 'MASTER' || userTier === 'ENTERPRISE';

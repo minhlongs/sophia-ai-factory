@@ -1013,7 +1013,7 @@ describe('zai-radar-actions', () => {
     expect(blockedReaudit.success).toBe(false);
     expect(blockedReaudit.code).toBe('MASTER_TIER_REQUIRED');
 
-    // MASTER tier unlocks full 347 catalog + 43 initial drift events + manual re-audit
+    // MASTER tier unlocks full 347 catalog + 46 initial drift events + manual re-audit
     mockGetUserTier.mockResolvedValue('MASTER');
     const unlockedCatalog = await listZaiRadarCatalogAction();
     expect(unlockedCatalog.success).toBe(true);
@@ -1025,7 +1025,7 @@ describe('zai-radar-actions', () => {
         rewardful_top100: 100,
         inhouse_top147: 147,
       });
-      expect(unlockedCatalog.data.masterVault347.policyHistory).toHaveLength(43);
+      expect(unlockedCatalog.data.masterVault347.policyHistory).toHaveLength(46);
     }
 
     mockFetchRejectRedirects.mockImplementation(async (url: string) => {

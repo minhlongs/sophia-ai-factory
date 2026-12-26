@@ -71,16 +71,16 @@ describe('oauth-callback-helpers', () => {
   });
 
   describe('buildOauthDashboardRedirect', () => {
-    it('builds /dashboard/niche-studio redirect with encoded query params', () => {
+    it('builds /dashboard/settings?tab=connections redirect with encoded query params', () => {
       const req = new Request(
         'https://sophia-ai-factory.minhlong-rice.workers.dev/api/oauth/tiktok/callback',
       );
 
       expect(buildOauthDashboardRedirect(req, { connected: 'tiktok' })).toBe(
-        'https://sophia-ai-factory.minhlong-rice.workers.dev/dashboard/niche-studio?connected=tiktok',
+        'https://sophia-ai-factory.minhlong-rice.workers.dev/dashboard/settings?tab=connections&connected=tiktok',
       );
       expect(buildOauthDashboardRedirect(req, { error: 'workspace_forbidden' })).toBe(
-        'https://sophia-ai-factory.minhlong-rice.workers.dev/dashboard/niche-studio?error=workspace_forbidden',
+        'https://sophia-ai-factory.minhlong-rice.workers.dev/dashboard/settings?tab=connections&error=workspace_forbidden',
       );
     });
   });

@@ -113,7 +113,11 @@ async function mutateTikTokByok(
   }
 }
 
-export function TikTokByokOauthCard() {
+export interface TikTokByokOauthCardProps {
+  onChange?: () => void;
+}
+
+export function TikTokByokOauthCard({ onChange }: TikTokByokOauthCardProps = {}) {
   const isVi = useLocale() === 'vi';
   const [configured, setConfigured] = useState(false);
   const [clientKey, setClientKey] = useState('');
@@ -182,6 +186,7 @@ export function TikTokByokOauthCard() {
         ? 'Đã lưu & mã hóa TikTok OAuth riêng. Nhấn nút kết nối bên dưới để cấp quyền.'
         : 'Personal TikTok OAuth saved & encrypted. Click a Connect button below to authorize.',
     );
+    onChange?.();
   }
 
   async function handleRemove() {
@@ -205,6 +210,7 @@ export function TikTokByokOauthCard() {
     setSuccessMsg(
       isVi ? 'Đã gỡ TikTok OAuth riêng của workspace.' : 'Removed workspace personal TikTok OAuth credentials.',
     );
+    onChange?.();
   }
 
   return (

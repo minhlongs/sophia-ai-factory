@@ -31,8 +31,11 @@ export async function GET(request: Request): Promise<NextResponse> {
 
     const byokOAuth = await resolveYouTubeOAuthCredentialsForUser(user.id);
     if (!byokOAuth && !process.env.GOOGLE_CLIENT_ID && !process.env.YOUTUBE_CLIENT_ID) {
-      const origin = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
-      return NextResponse.redirect(`${origin}/dashboard/niche-studio?youtube=byok_fallback`);
+      const origin = (process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin).replace(
+        /\/+$/,
+        '',
+      );
+      return NextResponse.redirect(`${origin}/dashboard/settings?tab=connections&youtube=byok_fallback`);
     }
 
     const d1 = await getD1();

@@ -45,7 +45,8 @@ describe('TikTokByokOauthCard', () => {
       .mockResolvedValueOnce(jsonResponse({ ok: true }));
     global.fetch = fetchMock;
 
-    render(<TikTokByokOauthCard />);
+    const onChange = vi.fn();
+    render(<TikTokByokOauthCard onChange={onChange} />);
 
     expect(screen.getByTestId('tiktok-byok-redirect-uri').textContent).toBe(
       'https://aff.mekongmind.com/api/oauth/tiktok/callback',
@@ -94,6 +95,7 @@ describe('TikTokByokOauthCard', () => {
         body: JSON.stringify({ provider: 'tiktok_oauth' }),
       }),
     );
+    expect(onChange).toHaveBeenCalledTimes(2);
   });
 
   it('shows configured badge, Vietnamese quick-connect copy, and inline validation error in vi', async () => {
@@ -135,7 +137,8 @@ describe('InstagramByokOauthCard', () => {
       .mockResolvedValueOnce(jsonResponse({ ok: true }));
     global.fetch = fetchMock;
 
-    render(<InstagramByokOauthCard />);
+    const onChange = vi.fn();
+    render(<InstagramByokOauthCard onChange={onChange} />);
 
     expect(screen.getByTestId('instagram-byok-redirect-uri').textContent).toBe(
       'https://aff.mekongmind.com/api/oauth/instagram/callback',
@@ -179,6 +182,7 @@ describe('InstagramByokOauthCard', () => {
         body: JSON.stringify({ provider: 'instagram_oauth' }),
       }),
     );
+    expect(onChange).toHaveBeenCalledTimes(2);
   });
 
   it('shows configured badge and inline validation error in vi', async () => {
@@ -229,5 +233,61 @@ describe('ByokFallbackBanner', () => {
       expect(banner.textContent).toContain('Instagram');
       expect(banner.textContent).toContain('AES-256-GCM');
     });
+  });
+
+  it('renders oauth-connected-banner when connected=youtube is in query params (en and vi)', async () => {
+    window.history.replaceState({}, '', '/en/dashboard/settings?tab=connections&connected=youtube');
+    const { unmount } = render(<ByokFallbackBanner />);
+    await waitFor(() => {
+      const banner = screen.getByTestId('oauth-connected-banner');
+      expect(banner.getAttribute('role')).toBe('status');
+      expect(banner.textContent).toContain('YouTube channel connected and encrypted in your workspace.');
+    });
+    unmount();
+
+    currentLocale = 'vi';
+    window.history.replaceState({}, '', '/vi/dashboard/settings?tab=connections&connected=tiktok');
+    render(<ByokFallbackBanner />);
+    await waitFor(() => {
+      const banner = screen.getByTestId('oauth-connected-banner');
+      expect(banner.getAttribute('role')).toBe('status');
+      expect(banner.textContent).toContain('Đã kết nối kênh TikTok thành công');
+    });
+  });
+
+  it('renders accessible oauth-error-banner (role="alert") when error query param is present (en and vi)', async () => {
+    window.history.replaceState({}, '', '/en/dashboard/settings?tab=connections&error=oauth_denied');
+    const { unmount } = render(<ByokFallbackBanner />);
+    await waitFor(() => {
+      const alertBanner = screen.getByTestId('oauth-error-banner');
+      expect(alertBanner.getAttribute('role')).toBe('alert');
+      expect(alertBanner.textContent).toContain('OAuth authorization was canceled');
+    });
+    unmount();
+
+    currentLocale = 'vi';
+    window.history.replaceState({}, '', '/vi/dashboard/settings?tab=connections&error=workspace_forbidden');
+    render(<ByokFallbackBanner />);
+    await waitFor(() => {
+      const alertBanner = screen.getByTestId('oauth-error-banner');
+      expect(alertBanner.getAttribute('role')).toBe('alert');
+      expect(alertBanner.textContent).toContain('không có quyền kết nối kênh');
+    });
+  });
+
+  it('handles youtube=byok_fallback and ignores untrusted connected/error spoof strings', async () => {
+    window.history.replaceState(
+      {},
+      '',
+      '/en/dashboard/settings?youtube=byok_fallback&connected=evil_provider&error=Visit%20attacker.example',
+    );
+    render(<ByokFallbackBanner />);
+    await waitFor(() => {
+      expect(screen.getByTestId('byok-fallback-banner').textContent).toContain('YouTube');
+    });
+    expect(screen.queryByTestId('oauth-connected-banner')).toBeNull();
+    const alertBanner = screen.getByTestId('oauth-error-banner');
+    expect(alertBanner.textContent).not.toContain('attacker.example');
+    expect(alertBanner.textContent).toContain('Could not complete OAuth connection.');
   });
 });

@@ -6,12 +6,19 @@ vi.mock('@/seed/utils/logger-utility', () => ({
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
+vi.mock('@/land/youtube/oauth/byok-oauth-resolver', () => ({
+  resolveYouTubeOAuthCredentialsForUser: vi.fn(),
+}));
+
 import { YouTubePublisher } from '@/land/video/publishing/providers/youtube-publisher';
+import { buildPublisher } from '@/land/video/publishing/upload/publisher-factory';
+import { resolveYouTubeOAuthCredentialsForUser } from '@/land/youtube/oauth/byok-oauth-resolver';
 import { logger } from '@/seed/utils/logger-utility';
 
 describe('YouTubePublisher', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.mocked(resolveYouTubeOAuthCredentialsForUser).mockResolvedValue(null);
     delete process.env.YOUTUBE_CLIENT_ID;
     delete process.env.GOOGLE_CLIENT_ID;
   });
@@ -46,6 +53,130 @@ describe('YouTubePublisher', () => {
     it('throws NonRetriableError on getMetrics when credentials are missing', async () => {
       const publisher = new YouTubePublisher('tok');
       await expect(publisher.getMetrics('yt_99')).rejects.toThrow(NonRetriableError);
+    });
+  });
+
+  describe('personal youtube_oauth BYOK credentials', () => {
+    it('allows upload, pollStatus, and getMetrics via ownerContext when platform env vars are unset', async () => {
+      vi.mocked(resolveYouTubeOAuthCredentialsForUser).mockResolvedValue({
+        clientId: 'byok-client-id.apps.googleusercontent.com',
+        clientSecret: 'byok-client-secret',
+      });
+
+      const fetchSpy = vi.spyOn(globalThis, 'fetch');
+      fetchSpy
+        .mockResolvedValueOnce(
+          new Response(Buffer.from('videobytes'), {
+            status: 200,
+            headers: { 'Content-Type': 'video/mp4', 'Content-Length': '10' },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(null, {
+            status: 200,
+            headers: { Location: 'https://upload.googleapis.com/resumable/byok-1' },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ id: 'yt_byok_123' }), { status: 200 }),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({ items: [{ id: 'yt_byok_123', status: { uploadStatus: 'processed' } }] }),
+            { status: 200 },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              items: [{ id: 'yt_byok_123', statistics: { viewCount: '42', likeCount: '7', commentCount: '2' } }],
+            }),
+            { status: 200 },
+          ),
+        );
+
+      const publisher = new YouTubePublisher('byok_tok', { userId: 'user-huuthong', tenantId: 'org-1' });
+      const id = await publisher.upload('https://cdn.example.com/v.mp4', {
+        caption: 'byok upload',
+        hashtags: ['#yt'],
+      });
+      expect(id).toBe('yt_byok_123');
+
+      expect(await publisher.pollStatus('yt_byok_123')).toBe('live');
+      expect(await publisher.getMetrics('yt_byok_123')).toEqual({ views: 42, likes: 7, comments: 2 });
+
+      expect(resolveYouTubeOAuthCredentialsForUser).toHaveBeenCalledTimes(1);
+      expect(resolveYouTubeOAuthCredentialsForUser).toHaveBeenCalledWith('user-huuthong', 'org-1');
+      fetchSpy.mockRestore();
+    });
+
+    it('wires ownerContext from buildPublisher and resolves meta.ownerUserId fallback', async () => {
+      vi.mocked(resolveYouTubeOAuthCredentialsForUser).mockResolvedValue({
+        clientId: 'byok-client-id',
+        clientSecret: 'byok-client-secret',
+      });
+
+      const fetchSpy = vi.spyOn(globalThis, 'fetch');
+      fetchSpy
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({ items: [{ id: 'yt_factory_1', status: { uploadStatus: 'processed' } }] }),
+            { status: 200 },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(Buffer.from('videobytes'), {
+            status: 200,
+            headers: { 'Content-Type': 'video/mp4', 'Content-Length': '10' },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(null, {
+            status: 200,
+            headers: { Location: 'https://upload.googleapis.com/resumable/meta-1' },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ id: 'yt_meta_1' }), { status: 200 }),
+        );
+
+      const factoryPublisher = buildPublisher(
+        {
+          provider: 'youtube',
+          external_account_id: 'UC_test_1',
+          user_id: 'user-huuthong',
+          tenant_id: 'org-1',
+        },
+        'byok_tok',
+      );
+      expect(await factoryPublisher.pollStatus('yt_factory_1')).toBe('live');
+      expect(resolveYouTubeOAuthCredentialsForUser).toHaveBeenCalledWith('user-huuthong', 'org-1');
+
+      const metaOnlyPublisher = new YouTubePublisher('byok_tok');
+      const id = await metaOnlyPublisher.upload('https://cdn.example.com/v.mp4', {
+        caption: 'meta fallback',
+        hashtags: ['#yt'],
+        ownerUserId: 'user-meta',
+        ownerOrgId: 'org-meta',
+      } as Parameters<typeof metaOnlyPublisher.upload>[1]);
+      expect(id).toBe('yt_meta_1');
+      expect(resolveYouTubeOAuthCredentialsForUser).toHaveBeenCalledWith('user-meta', 'org-meta');
+      fetchSpy.mockRestore();
+    });
+
+    it('throws NonRetriableError when BYOK lookup returns null and platform env vars are unset', async () => {
+      vi.mocked(resolveYouTubeOAuthCredentialsForUser).mockResolvedValue(null);
+
+      const publisher = new YouTubePublisher('byok_tok', { userId: 'user-no-byok', tenantId: 'org-1' });
+      await expect(
+        publisher.upload('https://cdn.example.com/v.mp4', {
+          caption: 'no byok',
+          hashtags: ['#yt'],
+        }),
+      ).rejects.toThrow(NonRetriableError);
+      await expect(publisher.pollStatus('yt_none')).rejects.toThrow(/PROVIDER_NOT_CONFIGURED/);
+      await expect(publisher.getMetrics('yt_none')).rejects.toThrow(/PROVIDER_NOT_CONFIGURED/);
+      expect(resolveYouTubeOAuthCredentialsForUser).toHaveBeenCalledWith('user-no-byok', 'org-1');
     });
   });
 

@@ -71,10 +71,10 @@ function makeMockD1() {
 }
 
 describe('zai-master-347-catalog & zai-policy-history-ledger', () => {
-  it('preserves ZAI_VERIFIED_DEALS=24 and reconciles 347 === 100 + 100 + 147 rows + 43 initial drift events', () => {
+  it('preserves ZAI_VERIFIED_DEALS=24 and reconciles 347 === 100 + 100 + 147 rows + 46 initial drift events', () => {
     expect(ZAI_VERIFIED_DEALS).toHaveLength(24);
     expect(ZAI_MASTER_347_CATALOG).toHaveLength(347);
-    expect(ZAI_MASTER_347_INITIAL_DRIFT_EVENTS).toHaveLength(43);
+    expect(ZAI_MASTER_347_INITIAL_DRIFT_EVENTS).toHaveLength(46);
 
     const fpCount = ZAI_MASTER_347_CATALOG.filter(
       (i) => i.sourceSheet === 'firstpromoter_top100',
@@ -95,21 +95,21 @@ describe('zai-master-347-catalog & zai-policy-history-ledger', () => {
     expect(slugs.size).toBe(347);
 
     const driftKeys = new Set(ZAI_MASTER_347_INITIAL_DRIFT_EVENTS.map((e) => e.dedupeKey));
-    expect(driftKeys.size).toBe(43);
+    expect(driftKeys.size).toBe(46);
 
     const buckets = computeMaster347BucketCounts(ZAI_MASTER_347_CATALOG);
     expect(buckets).toEqual({
       PRIORITY: 10,
-      TEST: 45,
-      RESEARCH: 19,
-      REJECT: 197,
+      TEST: 44,
+      RESEARCH: 20,
+      REJECT: 201,
       POLICY_BLOCKED: 27,
-      MANUAL_SNAPSHOT: 41,
-      UNREACHABLE: 8,
+      MANUAL_SNAPSHOT: 40,
+      UNREACHABLE: 5,
     });
   });
 
-  it('contains zero FORBIDDEN_CONTENT_TOKENS across the 347 catalog and 43 drift events', () => {
+  it('contains zero FORBIDDEN_CONTENT_TOKENS across the 347 catalog and 46 drift events', () => {
     const serialized = JSON.stringify({
       catalog: ZAI_MASTER_347_CATALOG,
       drift: ZAI_MASTER_347_INITIAL_DRIFT_EVENTS,
@@ -170,7 +170,7 @@ describe('zai-master-347-catalog & zai-policy-history-ledger', () => {
     }
 
     const hydrated = await getHydratedMaster347Catalog(db);
-    expect(hydrated.policyHistory).toHaveLength(44);
+    expect(hydrated.policyHistory).toHaveLength(47);
     expect(hydrated.policyHistory[0]?.domain).toBe('demio.com');
     const demioHydrated = findMaster347CatalogItem('demio.com', hydrated.items);
     expect(demioHydrated?.commissionRatePct).toBe(15);
@@ -204,7 +204,7 @@ describe('zai-master-347-catalog & zai-policy-history-ledger', () => {
     const db = makeMockD1();
     const queue = buildPrioritySweepQueue(ZAI_MASTER_347_CATALOG);
     expect(queue[0]?.auditBucket).toBe('PRIORITY');
-    expect(queue.length).toBe(269);
+    expect(queue.length).toBe(273);
 
     const probedUrls: string[] = [];
     const mockFetch = async (input: URL | RequestInfo): Promise<Response> => {

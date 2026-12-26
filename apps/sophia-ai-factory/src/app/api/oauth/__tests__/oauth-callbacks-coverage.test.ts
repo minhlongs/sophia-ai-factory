@@ -171,7 +171,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       const res = await facebookCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=oauth_denied',
+        'https://app.example.com/dashboard/settings?tab=connections&error=oauth_denied',
       );
     });
 
@@ -184,7 +184,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       const res = await facebookCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=no_workspace',
+        'https://app.example.com/dashboard/settings?tab=connections&error=no_workspace',
       );
     });
 
@@ -217,7 +217,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       const res = await facebookCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?connected=facebook',
+        'https://app.example.com/dashboard/settings?tab=connections&connected=facebook',
       );
       expect(mockDbInsert).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -252,7 +252,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       const res = await facebookCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=no_pages',
+        'https://app.example.com/dashboard/settings?tab=connections&error=no_pages',
       );
     });
   });
@@ -265,7 +265,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       const res = await mastodonCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=oauth_denied',
+        'https://app.example.com/dashboard/settings?tab=connections&error=oauth_denied',
       );
     });
 
@@ -283,7 +283,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       const res = await mastodonCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=no_workspace',
+        'https://app.example.com/dashboard/settings?tab=connections&error=no_workspace',
       );
     });
 
@@ -307,7 +307,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       const res = await mastodonCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?connected=mastodon',
+        'https://app.example.com/dashboard/settings?tab=connections&connected=mastodon',
       );
       expect(mockDbInsert).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -332,7 +332,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       const res = await redditCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=oauth_denied',
+        'https://app.example.com/dashboard/settings?tab=connections&error=oauth_denied',
       );
     });
 
@@ -345,7 +345,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       const res = await redditCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=no_workspace',
+        'https://app.example.com/dashboard/settings?tab=connections&error=no_workspace',
       );
     });
 
@@ -364,7 +364,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       const res = await redditCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?connected=reddit',
+        'https://app.example.com/dashboard/settings?tab=connections&connected=reddit',
       );
       expect(mockDbInsert).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -389,7 +389,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       const res = await threadsCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=oauth_denied',
+        'https://app.example.com/dashboard/settings?tab=connections&error=oauth_denied',
       );
     });
 
@@ -402,7 +402,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       const res = await threadsCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=no_workspace',
+        'https://app.example.com/dashboard/settings?tab=connections&error=no_workspace',
       );
     });
 
@@ -417,7 +417,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       const res = await threadsCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?connected=threads',
+        'https://app.example.com/dashboard/settings?tab=connections&connected=threads',
       );
       expect(mockDbInsert).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -442,7 +442,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       const res = await twitterCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=oauth_denied',
+        'https://app.example.com/dashboard/settings?tab=connections&error=oauth_denied',
       );
     });
 
@@ -458,7 +458,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       const res = await twitterCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=no_workspace',
+        'https://app.example.com/dashboard/settings?tab=connections&error=no_workspace',
       );
     });
 
@@ -480,7 +480,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       const res = await twitterCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?connected=twitter',
+        'https://app.example.com/dashboard/settings?tab=connections&connected=twitter',
       );
       expect(mockConsumeOauthState).toHaveBeenCalledWith('tw-nonce-once', expect.anything(), 'twitter');
       expect(mockTwitterExchange).toHaveBeenCalledWith('tw-code', 'pkce-verifier-123');
@@ -517,7 +517,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       const res = await youtubeCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=oauth_denied',
+        'https://app.example.com/dashboard/settings?tab=connections&error=oauth_denied',
       );
     });
 
@@ -534,7 +534,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       );
       expect(forbiddenRes.status).toBe(307);
       expect(forbiddenRes.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=no_workspace',
+        'https://app.example.com/dashboard/settings?tab=connections&error=no_workspace',
       );
 
       mockConsumeOauthState.mockResolvedValueOnce({
@@ -549,7 +549,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       );
       expect(failRes.status).toBe(307);
       expect(failRes.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?error=connection_failed',
+        'https://app.example.com/dashboard/settings?tab=connections&error=connection_failed',
       );
     });
 
@@ -571,7 +571,7 @@ describe('OAuth callbacks tenant resolution & redirect coverage', () => {
       const res = await youtubeCallbackGet(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://app.example.com/dashboard/niche-studio?connected=youtube',
+        'https://app.example.com/dashboard/settings?tab=connections&connected=youtube',
       );
       expect(mockYoutubeExchange).toHaveBeenCalledWith('yt-code', 'yt-pkce-verifier', null);
       expect(mockDbInsert).toHaveBeenCalledWith(

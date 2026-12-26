@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { NonRetriableError } from 'inngest';
 import { FacebookPublisher } from '@/land/video/publishing/providers/facebook-publisher';
 
 vi.mock('@/seed/utils/logger-utility', () => ({
@@ -15,24 +16,27 @@ describe('FacebookPublisher', () => {
     delete process.env.FACEBOOK_APP_ID;
   });
 
-  describe('mock mode', () => {
-    it('returns mock_facebook_ id when FACEBOOK_APP_ID absent', async () => {
+  describe('fail-closed when credentials absent', () => {
+    it('throws NonRetriableError on upload when FACEBOOK_APP_ID is absent', async () => {
       const publisher = new FacebookPublisher('tok', 'page_1');
-      const id = await publisher.upload('https://v.mp4', { caption: 'caption', hashtags: ['#fb'] });
-      expect(id).toMatch(/^mock_facebook_/);
+      await expect(
+        publisher.upload('https://v.mp4', { caption: 'caption', hashtags: ['#fb'] }),
+      ).rejects.toThrow(NonRetriableError);
+      await expect(
+        publisher.upload('https://v.mp4', { caption: 'caption', hashtags: ['#fb'] }),
+      ).rejects.toThrow(/PROVIDER_NOT_CONFIGURED/);
     });
 
-    it('pollStatus returns live for mock id', async () => {
+    it('throws NonRetriableError on pollStatus when FACEBOOK_APP_ID is absent', async () => {
       const publisher = new FacebookPublisher('tok', 'page_1');
-      const s = await publisher.pollStatus('mock_facebook_99');
-      expect(s).toBe('live');
+      await expect(publisher.pollStatus('fb_video_99')).rejects.toThrow(NonRetriableError);
+      await expect(publisher.pollStatus('fb_video_99')).rejects.toThrow(/PROVIDER_NOT_CONFIGURED/);
     });
 
-    it('getMetrics returns zero metrics for mock id', async () => {
+    it('throws NonRetriableError on getMetrics when FACEBOOK_APP_ID is absent', async () => {
       const publisher = new FacebookPublisher('tok', 'page_1');
-      const m = await publisher.getMetrics('mock_facebook_99');
-      expect(m.views).toBe(0);
-      expect(m.likes).toBe(0);
+      await expect(publisher.getMetrics('fb_video_99')).rejects.toThrow(NonRetriableError);
+      await expect(publisher.getMetrics('fb_video_99')).rejects.toThrow(/PROVIDER_NOT_CONFIGURED/);
     });
   });
 

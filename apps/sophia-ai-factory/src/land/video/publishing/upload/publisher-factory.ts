@@ -23,7 +23,7 @@ export function buildPublisher(
     case 'tiktok':
       return new TikTokPublisher(accessToken, ownerContext);
     case 'youtube':
-      return new YouTubePublisher(accessToken);
+      return new YouTubePublisher(accessToken, ownerContext);
     case 'instagram':
       return new InstagramPublisher(accessToken, channel.external_account_id, ownerContext);
     case 'facebook':

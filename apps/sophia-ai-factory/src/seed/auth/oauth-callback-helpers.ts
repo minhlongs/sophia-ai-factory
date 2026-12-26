@@ -56,12 +56,12 @@ export function resolveAppOrigin(request: Request): string {
 }
 
 /**
- * Build a redirect URL to `/dashboard/niche-studio` with encoded query parameters.
+ * Build a redirect URL to `/dashboard/settings?tab=connections` with encoded query parameters.
  */
 export function buildOauthDashboardRedirect(
   request: Request,
   params: Record<string, string>,
 ): string {
-  const query = new URLSearchParams(params).toString();
-  return `${resolveAppOrigin(request)}/dashboard/niche-studio?${query}`;
+  const merged = new URLSearchParams({ tab: 'connections', ...params });
+  return `${resolveAppOrigin(request)}/dashboard/settings?${merged.toString()}`;
 }

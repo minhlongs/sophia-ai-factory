@@ -119,7 +119,11 @@ async function removeInstagramByokKey(isVi: boolean): Promise<{ ok: boolean; err
   }
 }
 
-export function InstagramByokOauthCard() {
+export interface InstagramByokOauthCardProps {
+  onChange?: () => void;
+}
+
+export function InstagramByokOauthCard({ onChange }: InstagramByokOauthCardProps = {}) {
   const isVi = useLocale() === 'vi';
   const [configured, setConfigured] = useState(false);
   const [appId, setAppId] = useState('');
@@ -187,6 +191,7 @@ export function InstagramByokOauthCard() {
         ? 'Đã lưu & mã hóa Instagram OAuth riêng. Nhấn "Kết nối" Instagram bên trên để cấp quyền.'
         : 'Personal Instagram OAuth saved & encrypted. Click Connect Instagram above to authorize.',
     );
+    onChange?.();
   }
 
   async function handleRemove() {
@@ -207,6 +212,7 @@ export function InstagramByokOauthCard() {
         ? 'Đã gỡ Meta / Instagram OAuth riêng của workspace.'
         : 'Removed workspace personal Instagram OAuth credentials.',
     );
+    onChange?.();
   }
 
   return (

@@ -59,7 +59,7 @@ describe('sophia_sync_master_347_policy_ledger MCP tool', () => {
     expect(noOwner.ok).toBe(false);
   });
 
-  it('pulls 43 initial drift events and performs idempotent bidirectional push/pull sync', async () => {
+  it('pulls 46 initial drift events and performs idempotent bidirectional push/pull sync', async () => {
     const db = makeMockD1();
     const deps = { getDb: async () => db };
 
@@ -72,8 +72,8 @@ describe('sophia_sync_master_347_policy_ledger MCP tool', () => {
     if (pullRes.ok) {
       const data = pullRes.data as SyncMaster347PolicyLedgerResult;
       expect(data.totalCatalogItems).toBe(347);
-      expect(data.totalHistoryEvents).toBe(43);
-      expect(data.policyHistory).toHaveLength(43);
+      expect(data.totalHistoryEvents).toBe(46);
+      expect(data.policyHistory).toHaveLength(46);
       expect(data.ingestedCount).toBe(0);
     }
 
@@ -129,7 +129,7 @@ describe('sophia_sync_master_347_policy_ledger MCP tool', () => {
       const data = firstPush.data as SyncMaster347PolicyLedgerResult;
       expect(data.ingestedCount).toBe(1);
       expect(data.skippedDuplicates).toBe(0);
-      expect(data.totalHistoryEvents).toBe(44);
+      expect(data.totalHistoryEvents).toBe(47);
       expect(data.policyHistory[0]?.id).toBe('evt_zai_sentinel_001');
       expect(data.liveOverlays['demio.com']?.commissionRatePct).toBe(15);
     }
@@ -148,7 +148,7 @@ describe('sophia_sync_master_347_policy_ledger MCP tool', () => {
       const data = secondPush.data as SyncMaster347PolicyLedgerResult;
       expect(data.ingestedCount).toBe(0);
       expect(data.skippedDuplicates).toBe(1);
-      expect(data.totalHistoryEvents).toBe(44);
+      expect(data.totalHistoryEvents).toBe(47);
     }
   });
 

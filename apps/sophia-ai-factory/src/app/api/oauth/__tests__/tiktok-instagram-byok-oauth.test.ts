@@ -199,7 +199,7 @@ describe('TikTok & Instagram per-tenant BYOK OAuth & zero-500 fallbacks', () => 
       );
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://aff.mekongmind.com/dashboard/niche-studio?connected=tiktok',
+        'https://aff.mekongmind.com/dashboard/settings?tab=connections&connected=tiktok',
       );
 
       const tokenBody = new URLSearchParams(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body));
@@ -299,7 +299,7 @@ describe('TikTok & Instagram per-tenant BYOK OAuth & zero-500 fallbacks', () => 
       );
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe(
-        'https://aff.mekongmind.com/dashboard/niche-studio?connected=instagram',
+        'https://aff.mekongmind.com/dashboard/settings?tab=connections&connected=instagram',
       );
 
       const shortBody = new URLSearchParams(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body));

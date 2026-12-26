@@ -2,7 +2,7 @@
  * Facebook Publisher Adapter — Page Reels via Graph API v21.0.
  * Single-call /video_reels with file_url + video_state=PUBLISHED (KISS).
  * Page Access Tokens never expire (NEVER_EXPIRES) when derived from long-lived user token.
- * Falls back to mock 200 responses when FACEBOOK_APP_ID is absent.
+ * Fails closed with `NonRetriableError` when FACEBOOK_APP_ID is absent (unless fixture egress is active).
  */
 
 import { NonRetriableError } from 'inngest';
@@ -12,7 +12,6 @@ import { shouldAllowRequest, recordSuccess, recordFailure } from '@/seed/securit
 import { classifyError } from '@/seed/types/failure-kind';
 import { resolveProviderEgress } from '@/tree/publishing/provider-fixture-egress';
 import {
-  isMockMode,
   buildFacebookReelDescription,
   parseFacebookInsights,
   type FBVideoResponse,
@@ -23,6 +22,14 @@ import {
   resolvePrivateMediaFromR2,
 } from '../private-media-resolver';
 
+function assertFacebookConfigured(): void {
+  if (!process.env.FACEBOOK_APP_ID && resolveProviderEgress('facebook').mode !== 'fixture') {
+    throw new NonRetriableError(
+      'PROVIDER_NOT_CONFIGURED: FACEBOOK_APP_ID is required for Facebook publishing',
+    );
+  }
+}
+
 export class FacebookPublisher implements Publisher {
   constructor(
     private readonly pageAccessToken: string,
@@ -30,10 +37,7 @@ export class FacebookPublisher implements Publisher {
   ) {}
 
   async upload(videoUrl: string, meta: PublishMeta): Promise<string> {
-    if (isMockMode()) {
-      logger.warn('[FacebookPublisher] Mock mode — FACEBOOK_APP_ID missing');
-      return `mock_facebook_${Date.now()}`;
-    }
+    assertFacebookConfigured();
 
     if (!shouldAllowRequest('facebook')) {
       throw new Error('Circuit breaker open for Facebook — too many failures');
@@ -101,7 +105,7 @@ export class FacebookPublisher implements Publisher {
   }
 
   async pollStatus(externalPostId: string): Promise<PublishStatus> {
-    if (isMockMode() || externalPostId.startsWith('mock_')) return 'live';
+    assertFacebookConfigured();
 
     if (!shouldAllowRequest('facebook')) return 'processing';
 
@@ -127,9 +131,7 @@ export class FacebookPublisher implements Publisher {
   }
 
   async getMetrics(externalPostId: string): Promise<MetricsJson> {
-    if (isMockMode() || externalPostId.startsWith('mock_')) {
-      return { views: 0, likes: 0, comments: 0 };
-    }
+    assertFacebookConfigured();
 
     if (!shouldAllowRequest('facebook')) return { views: 0, likes: 0, comments: 0 };
 

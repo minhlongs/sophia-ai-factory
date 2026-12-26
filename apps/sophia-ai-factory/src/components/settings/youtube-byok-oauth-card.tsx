@@ -103,7 +103,11 @@ function getSaveButtonLabel(isSaving: boolean, configured: boolean, isVi: boolea
   return isVi ? 'Lưu YouTube OAuth BYOK' : 'Save YouTube OAuth BYOK';
 }
 
-export function YouTubeByokOauthCard() {
+export interface YouTubeByokOauthCardProps {
+  onChange?: () => void;
+}
+
+export function YouTubeByokOauthCard({ onChange }: YouTubeByokOauthCardProps = {}) {
   const isVi = useLocale() === 'vi';
   const [configured, setConfigured] = useState(false);
   const [clientId, setClientId] = useState('');
@@ -184,6 +188,7 @@ export function YouTubeByokOauthCard() {
           ? 'Đã lưu & mã hóa YouTube OAuth riêng (10.000 quota/ngày). Nhấn "Kết nối" YouTube bên trên để cấp quyền.'
           : 'Personal YouTube OAuth saved & encrypted (10,000 daily quota). Click Connect YouTube above to authorize.',
       );
+      onChange?.();
     } catch {
       setErrorMsg(isVi ? 'Lỗi kết nối khi lưu YouTube OAuth BYOK.' : 'Network error while saving YouTube OAuth credentials.');
     } finally {
@@ -210,6 +215,7 @@ export function YouTubeByokOauthCard() {
       setClientId('');
       setClientSecret('');
       setSuccessMsg(isVi ? 'Đã gỡ Google Cloud YouTube OAuth riêng của workspace.' : 'Removed workspace personal YouTube OAuth credentials.');
+      onChange?.();
     } catch {
       setErrorMsg(isVi ? 'Lỗi kết nối khi gỡ YouTube OAuth BYOK.' : 'Network error while removing YouTube OAuth credentials.');
     } finally {

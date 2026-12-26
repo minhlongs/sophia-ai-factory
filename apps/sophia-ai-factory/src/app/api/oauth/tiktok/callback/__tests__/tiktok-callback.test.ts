@@ -112,7 +112,7 @@ describe('TikTok OAuth callback', () => {
     process.env = { ...originalEnv };
   });
 
-  it('uses request origin when NEXT_PUBLIC_APP_URL is unset, forwards PKCE verifier, binds workspace tenantId, and redirects to /dashboard/niche-studio', async () => {
+  it('uses request origin when NEXT_PUBLIC_APP_URL is unset, forwards PKCE verifier, binds workspace tenantId, and redirects to /dashboard/settings?tab=connections', async () => {
     const req = new NextRequest(
       'https://sophia-ai-factory.minhlong-rice.workers.dev/api/oauth/tiktok/callback?code=tt-code&state=tt-nonce-1',
     );
@@ -121,7 +121,7 @@ describe('TikTok OAuth callback', () => {
 
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe(
-      'https://sophia-ai-factory.minhlong-rice.workers.dev/dashboard/niche-studio?connected=tiktok',
+      'https://sophia-ai-factory.minhlong-rice.workers.dev/dashboard/settings?tab=connections&connected=tiktok',
     );
     expect(mockExchangeCodeForTokens).toHaveBeenCalledWith('tt-code', 'tt-pkce-verifier-123');
     expect(mockDbInsert).toHaveBeenCalledWith(
@@ -162,7 +162,7 @@ describe('TikTok OAuth callback', () => {
     expect(mockConsumeOauthState).not.toHaveBeenCalled();
   });
 
-  it('redirects to /dashboard/niche-studio?error=oauth_denied when provider returns error', async () => {
+  it('redirects to /dashboard/settings?tab=connections&error=oauth_denied when provider returns error', async () => {
     const req = new NextRequest(
       'https://sophia-ai-factory.minhlong-rice.workers.dev/api/oauth/tiktok/callback?error=access_denied',
     );
@@ -171,7 +171,7 @@ describe('TikTok OAuth callback', () => {
 
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe(
-      'https://sophia-ai-factory.minhlong-rice.workers.dev/dashboard/niche-studio?error=oauth_denied',
+      'https://sophia-ai-factory.minhlong-rice.workers.dev/dashboard/settings?tab=connections&error=oauth_denied',
     );
   });
 
@@ -189,7 +189,7 @@ describe('TikTok OAuth callback', () => {
 
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe(
-      'https://sophia-ai-factory.minhlong-rice.workers.dev/dashboard/niche-studio?error=workspace_forbidden',
+      'https://sophia-ai-factory.minhlong-rice.workers.dev/dashboard/settings?tab=connections&error=workspace_forbidden',
     );
     expect(mockDbInsert).not.toHaveBeenCalled();
   });

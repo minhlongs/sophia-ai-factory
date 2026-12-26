@@ -141,7 +141,7 @@ describe('Instagram OAuth callback', () => {
 
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe(
-      'https://sophia-ai-factory.minhlong-rice.workers.dev/dashboard/niche-studio?connected=instagram',
+      'https://sophia-ai-factory.minhlong-rice.workers.dev/dashboard/settings?tab=connections&connected=instagram',
     );
 
     // Verify unified redirect_uri sent to token exchange
@@ -266,7 +266,7 @@ describe('Instagram OAuth callback', () => {
     expect(mockDbInsert).not.toHaveBeenCalled();
   });
 
-  it('redirects to /dashboard/niche-studio?error=workspace_forbidden for non-ADMIN workspace member', async () => {
+  it('redirects to /dashboard/settings?tab=connections&error=workspace_forbidden for non-ADMIN workspace member', async () => {
     mockResolveOauthTenantId.mockResolvedValueOnce({
       ok: false,
       errorCode: 'workspace_forbidden',
@@ -279,7 +279,7 @@ describe('Instagram OAuth callback', () => {
     const res = await handleInstagramOAuthCallback(req);
     expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe(
-      'https://sophia-ai-factory.minhlong-rice.workers.dev/dashboard/niche-studio?error=workspace_forbidden',
+      'https://sophia-ai-factory.minhlong-rice.workers.dev/dashboard/settings?tab=connections&error=workspace_forbidden',
     );
   });
 });

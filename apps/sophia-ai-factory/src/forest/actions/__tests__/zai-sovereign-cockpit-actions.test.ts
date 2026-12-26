@@ -42,8 +42,10 @@ interface MockD1Options {
   }>;
   byokProviders?: Array<{ provider: string }>;
   socialChannels?: Array<{ provider: string; display_name: string | null }>;
+  fallbackSocialChannels?: Array<{ provider: string; display_name: string | null }>;
   throwOnByok?: boolean;
   throwOnSocial?: boolean;
+  throwOnWorkspaceSocial?: boolean;
   throwOnApiKeys?: boolean;
 }
 
@@ -69,6 +71,12 @@ function makeMockD1(opts: MockD1Options = {}) {
           }
           if (sql.includes('FROM publishing_channels')) {
             if (opts.throwOnSocial) throw new Error('no such table: publishing_channels');
+            if (opts.throwOnWorkspaceSocial && sql.includes('org_members')) {
+              throw new Error('no such table: org_members');
+            }
+            if (opts.fallbackSocialChannels && !sql.includes('org_members')) {
+              return { results: opts.fallbackSocialChannels as T[] };
+            }
             return { results: (opts.socialChannels ?? []) as T[] };
           }
           return { results: [] as T[] };
@@ -281,5 +289,72 @@ describe('getZaiSovereignCockpitSnapshotAction', () => {
     expect(res.data?.validatedByokProviders).toEqual([]);
     expect(res.data?.hasFalByokReady).toBe(false);
     expect(res.data?.connectedSocialChannels).toEqual([]);
+  });
+
+  it('queries workspace tenant_id / org_members channels, deduplicates rows, and falls back when org_members is unavailable', async () => {
+    const workspaceDb = makeMockD1({
+      socialChannels: [
+        { provider: 'youtube', display_name: 'Workspace YT' },
+        { provider: 'YouTube', display_name: 'Workspace YT' },
+        { provider: 'tiktok', display_name: '@org_brand' },
+      ],
+    });
+    mockGetD1.mockResolvedValue(workspaceDb as unknown as D1Database);
+
+    const workspaceRes = await getZaiSovereignCockpitSnapshotAction();
+
+    expect(workspaceRes.success).toBe(true);
+    expect(workspaceRes.data?.connectedSocialChannels).toEqual([
+      { provider: 'youtube', displayName: 'Workspace YT' },
+      { provider: 'tiktok', displayName: '@org_brand' },
+    ]);
+    const socialSql =
+      workspaceDb.executedSql.find((s) => s.includes('FROM publishing_channels')) ?? '';
+    expect(socialSql).toContain('tenant_id = ?1');
+    expect(socialSql).toContain('SELECT org_id FROM org_members WHERE user_id = ?1');
+
+    const fallbackDb = makeMockD1({
+      throwOnWorkspaceSocial: true,
+      fallbackSocialChannels: [{ provider: 'instagram', display_name: '@personal_ig' }],
+    });
+    mockGetD1.mockResolvedValue(fallbackDb as unknown as D1Database);
+
+    const fallbackRes = await getZaiSovereignCockpitSnapshotAction();
+
+    expect(fallbackRes.success).toBe(true);
+    expect(fallbackRes.data?.connectedSocialChannels).toEqual([
+      { provider: 'instagram', displayName: '@personal_ig' },
+    ]);
+    expect(
+      fallbackDb.executedSql.filter((s) => s.includes('FROM publishing_channels')),
+    ).toHaveLength(2);
+  });
+
+  it('appends 1-Key Social Relay channel when validatedByokProviders includes social_relay without duplicating existing relay rows', async () => {
+    const relayOnlyDb = makeMockD1({
+      byokProviders: [{ provider: 'social_relay' }, { provider: 'fal-ai' }],
+      socialChannels: [],
+    });
+    mockGetD1.mockResolvedValue(relayOnlyDb as unknown as D1Database);
+
+    const relayOnlyRes = await getZaiSovereignCockpitSnapshotAction();
+
+    expect(relayOnlyRes.success).toBe(true);
+    expect(relayOnlyRes.data?.connectedSocialChannels).toEqual([
+      { provider: 'social_relay', displayName: '1-Key Social Relay' },
+    ]);
+
+    const existingRelayDb = makeMockD1({
+      byokProviders: [{ provider: 'social_relay' }],
+      socialChannels: [{ provider: 'social_relay', display_name: 'Existing Relay' }],
+    });
+    mockGetD1.mockResolvedValue(existingRelayDb as unknown as D1Database);
+
+    const existingRelayRes = await getZaiSovereignCockpitSnapshotAction();
+
+    expect(existingRelayRes.success).toBe(true);
+    expect(existingRelayRes.data?.connectedSocialChannels).toEqual([
+      { provider: 'social_relay', displayName: 'Existing Relay' },
+    ]);
   });
 });

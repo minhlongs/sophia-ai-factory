@@ -24,10 +24,11 @@ function jsonResponse(body: unknown, ok = true, status = ok ? 200 : 500): Respon
 
 function createRoutedFetch(
   channelsHandler: (url: string, init?: RequestInit) => Promise<Response>,
+  byokProviders: string[] = [],
 ) {
   return vi.fn().mockImplementation((url: string, init?: RequestInit) => {
     if (url.startsWith('/api/user/byok')) {
-      return Promise.resolve(jsonResponse({ providers: [] }));
+      return Promise.resolve(jsonResponse({ providers: byokProviders }));
     }
     if (url.startsWith('/api/setup-wizard/social-relay')) {
       return Promise.resolve(jsonResponse({ configured: false }));
@@ -103,9 +104,99 @@ describe('SettingsConnectionsSection', () => {
 
     expect(within(screen.getByTestId('connection-card-youtube')).getByText('2 accounts connected')).toBeDefined();
     expect(within(screen.getByTestId('connection-card-tiktok')).getByText('1 account connected')).toBeDefined();
-    expect(within(screen.getByTestId('connection-card-facebook')).getByText('NOT_CONNECTED')).toBeDefined();
-    expect(screen.getByTestId('youtube-byok-oauth-card')).toBeDefined();
-    expect(screen.getByTestId('social-relay-byok-card')).toBeDefined();
+    expect(
+      within(screen.getByTestId('connection-card-instagram')).getByText(
+        'NOT_CONNECTED • Configure BYOK or use Social Relay',
+      ),
+    ).toBeDefined();
+    expect(screen.queryByTestId('connection-card-facebook')).toBeNull();
+
+    const relayCard = screen.getByTestId('social-relay-byok-card');
+    const ytByokCard = screen.getByTestId('youtube-byok-oauth-card');
+    expect(relayCard).toBeDefined();
+    expect(ytByokCard).toBeDefined();
+    expect(
+      Boolean(relayCard.compareDocumentPosition(ytByokCard) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ).toBe(true);
+  });
+
+  it('renders scroll-to-byok-youtube when no BYOK OAuth key is configured and focuses the YouTube Client ID input on click', async () => {
+    global.fetch = createRoutedFetch(
+      () => Promise.resolve(jsonResponse({ accounts: [] })),
+      [],
+    );
+
+    render(<SettingsConnectionsSection />);
+    await waitFor(() => {
+      expect(screen.getByTestId('scroll-to-byok-youtube')).toBeDefined();
+    });
+
+    const anchor = document.getElementById('byok-oauth-anchor-youtube');
+    expect(anchor).not.toBeNull();
+    const scrollIntoViewMock = vi.fn();
+    if (anchor) {
+      anchor.scrollIntoView = scrollIntoViewMock;
+    }
+
+    fireEvent.click(screen.getByTestId('scroll-to-byok-youtube'));
+
+    expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+    const clientIdInput = document.getElementById('youtube-byok-client-id');
+    expect(document.activeElement).toBe(clientIdInput);
+  });
+
+  it('renders direct OAuth connect link on connection-card-youtube immediately when youtube_oauth BYOK key is configured', async () => {
+    global.fetch = createRoutedFetch(
+      () => Promise.resolve(jsonResponse({ accounts: [] })),
+      ['youtube_oauth'],
+    );
+
+    render(<SettingsConnectionsSection />);
+    await waitFor(() => {
+      const ytCard = screen.getByTestId('connection-card-youtube');
+      const connectLink = within(ytCard).getByRole('link', { name: /Connect/i });
+      expect(connectLink.getAttribute('href')).toBe('/api/oauth/youtube/connect');
+      expect(within(ytCard).getByText('BYOK ready • Click Connect')).toBeDefined();
+    });
+
+    expect(screen.getByTestId('scroll-to-byok-tiktok')).toBeDefined();
+    expect(screen.getByTestId('scroll-to-byok-instagram')).toBeDefined();
+  });
+
+  it('flips YouTube provider CTA from scroll-to-byok button to OAuth connect link after saving BYOK key', async () => {
+    let savedProviders: string[] = [];
+    global.fetch = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      if (url.startsWith('/api/user/byok')) {
+        if (init?.method === 'POST') {
+          savedProviders = ['youtube_oauth'];
+          return Promise.resolve(jsonResponse({ ok: true }));
+        }
+        return Promise.resolve(jsonResponse({ providers: savedProviders }));
+      }
+      if (url.startsWith('/api/setup-wizard/social-relay')) {
+        return Promise.resolve(jsonResponse({ configured: false }));
+      }
+      return Promise.resolve(jsonResponse({ accounts: [] }));
+    });
+
+    render(<SettingsConnectionsSection />);
+    await waitFor(() => {
+      expect(screen.getByTestId('scroll-to-byok-youtube')).toBeDefined();
+    });
+
+    fireEvent.change(screen.getByLabelText(/Google OAuth Client ID/i), {
+      target: { value: '12345.apps.googleusercontent.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/Google OAuth Client Secret/i), {
+      target: { value: 'GOCSPX-secret-value' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Save YouTube OAuth BYOK/i }));
+
+    await waitFor(() => {
+      const ytCard = screen.getByTestId('connection-card-youtube');
+      const connectLink = within(ytCard).getByRole('link', { name: /Connect/i });
+      expect(connectLink.getAttribute('href')).toBe('/api/oauth/youtube/connect');
+    });
   });
 
   it('handles non-array accounts response and load errors (HTTP + non-Error) in en and vi', async () => {
