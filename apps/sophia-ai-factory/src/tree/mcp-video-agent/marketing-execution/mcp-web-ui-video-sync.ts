@@ -47,6 +47,12 @@ export interface McpMediaSyncCommitted {
   readonly campaignId: string;
   readonly approvalId: string;
   readonly syncedVideoUrl: string;
+  readonly metadataOnly?: boolean;
+  readonly stagingCode?: 'FAL_STORAGE_QUOTA_EXHAUSTED_STAGED_METADATA' | 'LOCAL_PACK_METADATA_STAGED';
+  readonly bilingualR2Hint?: {
+    readonly vi: string;
+    readonly en: string;
+  };
   readonly webUrls: {
     readonly videoStudio: string;
     readonly campaigns: string;
@@ -60,6 +66,7 @@ export interface McpMediaSyncResponse {
   readonly status:
     | 'MEDIA_SYNC_UPLOAD_INITIATED'
     | 'MEDIA_SYNC_COMMITTED'
+    | 'MEDIA_SYNC_METADATA_STAGED'
     | 'NOT_CONFIGURED'
     | 'UPSTREAM_ERROR';
   readonly maskedKey: string | null;
@@ -595,11 +602,100 @@ async function persistSyncedVideoInD1(params: PersistD1SyncParams): Promise<McpM
   };
 }
 
+const BILINGUAL_R2_BYOS_HINT = {
+  vi: 'Tài khoản fal.ai đã hết số dư (HTTP 403) và chưa gắn Cloudflare R2 BYOS. Metadata 4-slot, kịch bản và SHA-256 đã được đồng bộ lên Web UI (Chiến dịch / Duyệt & Xuất bản). Gắn R2 BYOS miễn phí trong Setup Wizard để phát trực tiếp MP4 4K.',
+  en: 'fal.storage returned HTTP 403 (exhausted balance) and no BYOS S3/R2 bucket is configured yet. Campaign scripts, 4-slot manifest, and SHA-256 hashes were staged to Web UI D1 (Campaigns / Approvals). Attach a free-tier Cloudflare R2 BYOS bucket in Setup Wizard for direct 4K MP4 playback.',
+} as const;
+
+export async function stageLocalPackMetadataInD1(params: {
+  readonly ownerId: string;
+  readonly maskedKey: string | null;
+  readonly db?: D1Database | null;
+  readonly brandName: string;
+  readonly campaignId?: string;
+  readonly productUrl?: string;
+  readonly locale?: string;
+  readonly request: SynthesizeByokFalMediaInput;
+  readonly stagingCode: 'FAL_STORAGE_QUOTA_EXHAUSTED_STAGED_METADATA' | 'LOCAL_PACK_METADATA_STAGED';
+  readonly upstreamMessage?: string;
+}): Promise<McpMediaSyncResponse> {
+  const { ownerId, maskedKey, db, brandName, request, stagingCode, upstreamMessage } = params;
+  if (!db) {
+    return {
+      status: 'UPSTREAM_ERROR',
+      maskedKey,
+      message: 'D1 database context is required for stage_local_pack_metadata.',
+    };
+  }
+  if (!request.syncRunId) {
+    return { status: 'UPSTREAM_ERROR', maskedKey, message: 'syncRunId is required.' };
+  }
+  const cleanRunId = sanitizeIdSegment(request.syncRunId);
+  const cleanFilename = sanitizeFilename(request.syncFilename);
+  const primaryWorkspaceId = await resolvePrimaryWorkspaceId(ownerId, db);
+  const explicitCampaignId = request.syncCampaignId?.trim()
+    ? sanitizeIdSegment(request.syncCampaignId)
+    : params.campaignId?.trim() || '';
+  if (
+    explicitCampaignId &&
+    (await isCampaignOwnedByAnotherWorkspace(db, explicitCampaignId, primaryWorkspaceId))
+  ) {
+    return {
+      status: 'UPSTREAM_ERROR',
+      maskedKey,
+      message: 'syncCampaignId belongs to another workspace.',
+    };
+  }
+  const title = request.syncTitle?.trim() || `${brandName} Affiliate Video Pack (Local Staged)`;
+  const affiliateTargetUrl = request.syncAffiliateTargetUrl ?? params.productUrl ?? SOPHIA_BASE_URL;
+  const slotsSummary = request.syncSlotsManifest?.length
+    ? `\n\n[LOCAL_PACK_MANIFEST]\n${JSON.stringify(request.syncSlotsManifest)}`
+    : '';
+  const committed = await persistSyncedVideoInD1({
+    db,
+    ownerId,
+    primaryWorkspaceId,
+    cleanRunId,
+    campaignId: explicitCampaignId,
+    title,
+    niche: 'saas_global',
+    market: 'US',
+    locale: params.locale ?? 'en',
+    fileUrl: `local://zai-pack/${cleanRunId}/${cleanFilename}`,
+    byteSize: request.syncByteSize ?? 1,
+    durationSec: request.syncDurationSec ?? 1,
+    sha256: request.syncSha256 ?? PRELIMINARY_SHA256,
+    affiliateTargetUrl,
+    scriptSummary: `${request.syncScriptSummary ?? title}${slotsSummary}`,
+    kolModel: request.syncKolModel ?? 'meta/muse-video-2/reference-to-video',
+    estimatedCostCents: request.syncEstimatedCostCents ?? 0,
+    cleanupPreliminaryArtifacts: false,
+  });
+
+  return {
+    status: 'MEDIA_SYNC_METADATA_STAGED',
+    maskedKey,
+    message: upstreamMessage
+      ? `${stagingCode}: ${upstreamMessage}`
+      : `${stagingCode}: Local 4-slot pack metadata staged in Sophia Web UI D1.`,
+    mediaSync: {
+      ...committed,
+      metadataOnly: true,
+      stagingCode,
+      bilingualR2Hint: BILINGUAL_R2_BYOS_HINT,
+    },
+  };
+}
+
 export async function initiateMcpMediaSyncUpload(params: {
   readonly ownerId: string;
   readonly falKey: string | null;
   readonly maskedKey: string | null;
   readonly db?: D1Database | null;
+  readonly brandName?: string;
+  readonly campaignId?: string;
+  readonly productUrl?: string;
+  readonly locale?: string;
   readonly request: SynthesizeByokFalMediaInput;
   readonly lookupKey: typeof lookupUserApiKey;
   readonly fetchImpl: typeof fetch;
@@ -645,6 +741,19 @@ export async function initiateMcpMediaSyncUpload(params: {
   }
 
   if (!falKey) {
+    if (request.stageMetadataOnFalQuotaExhausted && db) {
+      return stageLocalPackMetadataInD1({
+        ownerId,
+        maskedKey: null,
+        db,
+        brandName: params.brandName ?? 'ZAi Campaign',
+        campaignId: params.campaignId,
+        productUrl: params.productUrl,
+        locale: params.locale,
+        request,
+        stagingCode: 'LOCAL_PACK_METADATA_STAGED',
+      });
+    }
     return {
       status: 'NOT_CONFIGURED',
       maskedKey: null,
@@ -652,13 +761,36 @@ export async function initiateMcpMediaSyncUpload(params: {
     };
   }
 
-  return initiateFalStorageUpload({
+  const falUpload = await initiateFalStorageUpload({
     falKey,
     maskedKey,
     cleanFilename,
     contentType,
     fetchImpl,
   });
+
+  if (
+    falUpload.status === 'UPSTREAM_ERROR' &&
+    request.stageMetadataOnFalQuotaExhausted &&
+    db &&
+    typeof falUpload.message === 'string' &&
+    falUpload.message.includes('HTTP 403')
+  ) {
+    return stageLocalPackMetadataInD1({
+      ownerId,
+      maskedKey,
+      db,
+      brandName: params.brandName ?? 'ZAi Campaign',
+      campaignId: params.campaignId,
+      productUrl: params.productUrl,
+      locale: params.locale,
+      request,
+      stagingCode: 'FAL_STORAGE_QUOTA_EXHAUSTED_STAGED_METADATA',
+      upstreamMessage: falUpload.message,
+    });
+  }
+
+  return falUpload;
 }
 
 export async function commitMcpMediaSyncToWebUiD1(params: {

@@ -866,5 +866,44 @@ describe('MCP <-> Sophia Web UI D1 + fal.storage / BYOS S3 Video Auto-Sync (W57-
     expect(errRes.message).toContain('HTTP 403');
     expect(errRes.message).toContain('Storage target rejected');
     expect(errRes.message).not.toContain(FAKE_FAL_KEY);
+
+    // When stageMetadataOnFalQuotaExhausted is true, HTTP 403 falls back cleanly to metadata-first D1 staging
+    const stagedRes = await synthesizeByokFalMediaInWorkerRam(
+      {
+        ownerId: 'user_short_01',
+        brandName: 'Cometly',
+        defaultVoiceoverText: 'Sample.',
+        campaignId: 'camp_meta_staged_01',
+        db: d1,
+        request: SynthesizeByokFalMediaInputSchema.parse({
+          enabled: true,
+          mode: 'initiate_media_sync',
+          syncRunId: 'atoz-meta-fallback-01',
+          syncFilename: 'long-01-master.mp4',
+          syncContentType: 'video/mp4',
+          syncByteSize: 79_404_805,
+          syncSha256: MASTER_SHA256,
+          syncTitle: 'Cometly 4K Staged Pack',
+          stageMetadataOnFalQuotaExhausted: true,
+          syncSlotsManifest: [
+            { slotId: 'long_01', filename: 'long_01.mp4', sha256: MASTER_SHA256, subId: 'sub_long_01' },
+          ],
+        }),
+      },
+      {
+        lookupKey: async (_uid, provider) =>
+          provider === 'fal-ai'
+            ? { status: 'FOUND', key: FAKE_FAL_KEY }
+            : { status: 'NOT_CONFIGURED' },
+        fetchImpl: errFetch,
+      },
+    );
+    expect(stagedRes.status).toBe('MEDIA_SYNC_METADATA_STAGED');
+    expect(stagedRes.message).toContain('FAL_STORAGE_QUOTA_EXHAUSTED_STAGED_METADATA');
+    expect(stagedRes.mediaSync).toMatchObject({
+      synced: true,
+      metadataOnly: true,
+      stagingCode: 'FAL_STORAGE_QUOTA_EXHAUSTED_STAGED_METADATA',
+    });
   });
 });

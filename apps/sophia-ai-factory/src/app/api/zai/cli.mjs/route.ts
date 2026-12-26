@@ -9,12 +9,14 @@
  * @module app/api/zai/cli.mjs/route
  */
 
+import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyApiKey } from '@/forest/api-keys/d1-store';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
 import { getD1, type D1Database } from '@/seed/db/client';
 import { getUserTier } from '@/seed/db/get-user-tier';
 import { buildZeroIpMasterZaiCliScript } from '@/tree/mcp-video-agent/zai-master-installer';
+import { ZAI_HARNESS_PROTOCOL_VERSION } from '@/tree/mcp-video-agent/zai-skills-manifest';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +24,28 @@ const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store',
   'X-Content-Type-Options': 'nosniff',
 };
+
+function normalizeEtagValue(rawTag: string): string {
+  let tag = rawTag.trim();
+  if (tag.startsWith('W/') || tag.startsWith('w/')) {
+    tag = tag.slice(2).trim();
+  }
+  if (tag.startsWith('"') && tag.endsWith('"') && tag.length >= 2) {
+    tag = tag.slice(1, -1);
+  }
+  return tag;
+}
+
+function matchesIfNoneMatch(headerValue: string | null, sha256: string): boolean {
+  if (!headerValue) return false;
+  for (const candidate of headerValue.split(',')) {
+    const trimmed = candidate.trim();
+    if (!trimmed) continue;
+    if (trimmed === '*') return true;
+    if (normalizeEtagValue(trimmed) === sha256) return true;
+  }
+  return false;
+}
 
 type AuthGateResult =
   | { readonly ok: true; readonly userId: string }
@@ -121,12 +145,27 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const cliScript = buildZeroIpMasterZaiCliScript({
     defaultMcpUrl: `${originUrl}/api/mcp`,
   });
+  const cliSha256 = createHash('sha256').update(cliScript, 'utf8').digest('hex');
+  const etag = `"${cliSha256}"`;
+  const responseHeaders = {
+    'Content-Type': 'application/javascript; charset=utf-8',
+    ETag: etag,
+    'X-Zai-Cli-Sha256': cliSha256,
+    'X-Zai-Protocol-Version': ZAI_HARNESS_PROTOCOL_VERSION,
+    Vary: 'Authorization, Cookie',
+    'Cache-Control': 'private, no-cache',
+    'X-Content-Type-Options': 'nosniff',
+  };
+
+  if (matchesIfNoneMatch(request.headers.get('if-none-match'), cliSha256)) {
+    return new NextResponse(null, {
+      status: 304,
+      headers: responseHeaders,
+    });
+  }
 
   return new NextResponse(cliScript, {
     status: 200,
-    headers: {
-      'Content-Type': 'application/javascript; charset=utf-8',
-      ...NO_STORE_HEADERS,
-    },
+    headers: responseHeaders,
   });
 }

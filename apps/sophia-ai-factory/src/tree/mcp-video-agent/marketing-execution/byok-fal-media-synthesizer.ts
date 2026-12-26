@@ -25,6 +25,7 @@ import {
   autoStageCompletedViralPackInD1,
   commitMcpMediaSyncToWebUiD1,
   initiateMcpMediaSyncUpload,
+  stageLocalPackMetadataInD1,
   type McpMediaSyncResult,
 } from './mcp-web-ui-video-sync';
 
@@ -63,7 +64,8 @@ export type ByokFalMediaSynthesisStatus =
   | 'VIRAL_PACK_PENDING'
   | 'VIRAL_PACK_COMPLETED'
   | 'MEDIA_SYNC_UPLOAD_INITIATED'
-  | 'MEDIA_SYNC_COMMITTED';
+  | 'MEDIA_SYNC_COMMITTED'
+  | 'MEDIA_SYNC_METADATA_STAGED';
 
 export interface ByokFalMediaSynthesisResult {
   readonly status: ByokFalMediaSynthesisStatus;
@@ -317,7 +319,7 @@ async function synthesizeCinemaBroll(params: {
 }
 
 async function handleMediaSyncMode(params: {
-  readonly mode: 'initiate_media_sync' | 'commit_media_sync';
+  readonly mode: 'initiate_media_sync' | 'commit_media_sync' | 'stage_local_pack_metadata';
   readonly ownerId: string;
   readonly input: ByokFalMediaSynthesizerInput;
   readonly lookupKey: typeof lookupUserApiKey;
@@ -335,12 +337,31 @@ async function handleMediaSyncMode(params: {
   }
   const optionalMaskedKey = optionalFalKey ? maskApiKey(optionalFalKey) || '****' : null;
 
+  if (mode === 'stage_local_pack_metadata') {
+    const staged = await stageLocalPackMetadataInD1({
+      ownerId,
+      maskedKey: optionalMaskedKey,
+      db: input.db,
+      brandName: input.brandName,
+      campaignId: input.campaignId,
+      productUrl: input.productUrl,
+      locale: input.locale,
+      request: input.request,
+      stagingCode: 'LOCAL_PACK_METADATA_STAGED',
+    });
+    return { ...staged, tts: null, broll: null };
+  }
+
   if (mode === 'initiate_media_sync') {
     const initiated = await initiateMcpMediaSyncUpload({
       ownerId,
       falKey: optionalFalKey,
       maskedKey: optionalMaskedKey,
       db: input.db,
+      brandName: input.brandName,
+      campaignId: input.campaignId,
+      productUrl: input.productUrl,
+      locale: input.locale,
       request: input.request,
       lookupKey,
       fetchImpl,
@@ -447,7 +468,11 @@ export async function synthesizeByokFalMediaInWorkerRam(
   const fetchImpl = deps?.fetchImpl ?? globalThis.fetch;
   const mode = input.request.mode ?? 'sync_fast';
 
-  if (mode === 'initiate_media_sync' || mode === 'commit_media_sync') {
+  if (
+    mode === 'initiate_media_sync' ||
+    mode === 'commit_media_sync' ||
+    mode === 'stage_local_pack_metadata'
+  ) {
     return handleMediaSyncMode({ mode, ownerId, input, lookupKey, fetchImpl });
   }
 

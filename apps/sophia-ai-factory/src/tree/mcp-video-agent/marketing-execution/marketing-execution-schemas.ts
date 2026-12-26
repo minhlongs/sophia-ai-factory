@@ -245,6 +245,7 @@ export const SynthesizeByokFalMediaInputSchema = z
         'poll_viral_pack',
         'initiate_media_sync',
         'commit_media_sync',
+        'stage_local_pack_metadata',
       ])
       .optional()
       .default('sync_fast'),
@@ -294,6 +295,20 @@ export const SynthesizeByokFalMediaInputSchema = z
     syncScriptSummary: z.string().trim().max(8000).optional(),
     syncKolModel: z.string().trim().max(120).optional(),
     syncEstimatedCostCents: z.number().int().min(0).max(100_000).optional(),
+    stageMetadataOnFalQuotaExhausted: z.boolean().optional().default(false),
+    syncSlotsManifest: z
+      .array(
+        z.object({
+          slotId: z.enum(['long_01', 'short_01', 'short_02', 'short_03']),
+          filename: z.string().trim().min(1).max(160),
+          sha256: z.string().regex(SHA256_HEX_REGEX),
+          byteSize: z.number().int().min(1).max(MAX_MEDIA_SYNC_BYTE_SIZE).optional(),
+          durationSec: z.number().min(0.5).max(3600).optional(),
+          subId: z.string().trim().min(1).max(80).optional(),
+        }),
+      )
+      .max(4)
+      .optional(),
   })
   .superRefine((val, ctx) => {
     checkSynthesizeByokHypePhrases(val, val.longChaptersText, ctx);
@@ -304,11 +319,11 @@ export const SynthesizeByokFalMediaInputSchema = z
         message: 'pollJobs is required with at least 1 job when mode is "poll_viral_pack".',
       });
     }
-    if (val.mode === 'initiate_media_sync' && !val.syncRunId) {
+    if ((val.mode === 'initiate_media_sync' || val.mode === 'stage_local_pack_metadata') && !val.syncRunId) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['syncRunId'],
-        message: 'syncRunId is required when mode is "initiate_media_sync".',
+        message: `syncRunId is required when mode is "${val.mode}".`,
       });
     }
     if (val.mode === 'commit_media_sync') {
@@ -486,6 +501,7 @@ export const MARKETING_EXECUTION_TOOL_DESCRIPTORS: readonly MarketingExecutionTo
                 'poll_viral_pack',
                 'initiate_media_sync',
                 'commit_media_sync',
+                'stage_local_pack_metadata',
               ],
               default: 'sync_fast',
             },
@@ -565,6 +581,29 @@ export const MARKETING_EXECUTION_TOOL_DESCRIPTORS: readonly MarketingExecutionTo
             syncScriptSummary: { type: 'string', maxLength: 8000 },
             syncKolModel: { type: 'string', maxLength: 120 },
             syncEstimatedCostCents: { type: 'integer', minimum: 0, maximum: 100_000 },
+            stageMetadataOnFalQuotaExhausted: {
+              type: 'boolean',
+              default: false,
+              description:
+                'When true on initiate_media_sync without BYOS S3/R2 and fal.storage returns HTTP 403 (Exhausted balance), stages campaign & SHA-256 local pack metadata in Web UI D1 instead of failing.',
+            },
+            syncSlotsManifest: {
+              type: 'array',
+              maxItems: 4,
+              items: {
+                type: 'object',
+                required: ['slotId', 'filename', 'sha256'],
+                properties: {
+                  slotId: { type: 'string', enum: ['long_01', 'short_01', 'short_02', 'short_03'] },
+                  filename: { type: 'string', minLength: 1, maxLength: 160 },
+                  sha256: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+                  byteSize: { type: 'integer', minimum: 1, maximum: MAX_MEDIA_SYNC_BYTE_SIZE },
+                  durationSec: { type: 'number', minimum: 0.5, maximum: 3600 },
+                  subId: { type: 'string', minLength: 1, maxLength: 80 },
+                },
+                additionalProperties: false,
+              },
+            },
           },
           additionalProperties: false,
         },

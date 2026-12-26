@@ -150,11 +150,11 @@ describe('GET /api/zai/skills — SHA-256 MASTER skills manifest endpoint', () =
 
     const atozSkill = manifest.entries.find((e) => e.relativePath === '.claude/skills/zai-atoz/SKILL.md');
     const atozCommand = manifest.entries.find((e) => e.relativePath === '.claude/commands/zai-atoz.md');
-    expect(atozSkill?.content).toContain('produce_video_start');
-    expect(atozSkill?.content).toContain('produce_video_poll');
+    expect(atozSkill?.content).toContain('zai_local_capture_ui_proof');
+    expect(atozSkill?.content).toContain('zai_local_record_visual_verdict');
     expect(atozSkill?.content).toContain('Exit-7');
-    expect(atozCommand?.content).toContain('produce_video_start');
-    expect(atozCommand?.content).toContain('produce_video_poll');
+    expect(atozCommand?.content).toContain('zai_local_capture_ui_proof');
+    expect(atozCommand?.content).toContain('zai_local_record_visual_verdict');
     expect(atozCommand?.content).toContain('Exit-7');
   });
 
