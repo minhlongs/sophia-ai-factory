@@ -12,6 +12,7 @@ export type PublishJobStatus =
   | 'PACED'
   | 'AWAITING_APPROVAL'
   | 'UPLOADING'
+  | 'SUBMISSION_UNKNOWN'
   | 'PUBLISHED'
   | 'FAILED'
   | 'DRAFT';

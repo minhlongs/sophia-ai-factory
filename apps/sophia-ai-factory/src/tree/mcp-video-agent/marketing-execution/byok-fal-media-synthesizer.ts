@@ -462,6 +462,7 @@ export async function synthesizeByokFalMediaInWorkerRam(
       falKey,
       maskedKey,
       ownerId,
+      campaignId: input.campaignId,
       brandName: input.brandName,
       defaultVoiceoverText: input.defaultVoiceoverText,
       request: input.request,

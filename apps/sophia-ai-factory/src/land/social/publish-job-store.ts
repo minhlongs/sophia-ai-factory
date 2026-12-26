@@ -64,6 +64,7 @@ export async function createPublishJob(input: SocialPublishJobInput, overrideDb?
  * `(userId, videoUrl, platform, channelId)` using a deterministic SHA-256 PK
  * and `INSERT ... ON CONFLICT(id) DO NOTHING` (zero D1 migrations required).
  * If a previous attempt FAILED, atomically re-arms it to PENDING for retry.
+ * Rows in SUBMISSION_UNKNOWN stay locked until read-only reconciliation confirms absence.
  */
 export async function createIdempotentPublishJob(
   input: SocialPublishJobInput,
@@ -181,6 +182,50 @@ export async function updatePublishJobStatus(
   return updated;
 }
 
+/**
+ * Atomically transitions a row out of `SUBMISSION_UNKNOWN` to `PUBLISHED` or `FAILED`.
+ * Prevents concurrent reconciler TOCTOU overwrites and clears stale timeout errors on `PUBLISHED`.
+ */
+export async function transitionUnknownPublishJobStatus(
+  id: string,
+  nextStatus: 'PUBLISHED' | 'FAILED',
+  patch?: { publishedUrl?: string; error?: string; completedAt?: number },
+  overrideDb?: D1Database,
+): Promise<{ readonly job: StoredPublishJob; readonly transitioned: boolean }> {
+  const db = await resolvePublishJobsDb(overrideDb);
+  const now = Date.now();
+  const completedAt = patch?.completedAt ?? now;
+  const res =
+    nextStatus === 'PUBLISHED'
+      ? await db
+          .prepare(
+            `UPDATE ${PUBLISH_JOBS_TABLE}
+             SET status = 'PUBLISHED',
+                 published_url = COALESCE(?1, published_url),
+                 error_message = NULL,
+                 completed_at = COALESCE(?2, completed_at),
+                 updated_at = ?3
+             WHERE id = ?4 AND status = 'SUBMISSION_UNKNOWN'`,
+          )
+          .bind(patch?.publishedUrl ?? null, completedAt, now, id)
+          .run()
+      : await db
+          .prepare(
+            `UPDATE ${PUBLISH_JOBS_TABLE}
+             SET status = 'FAILED',
+                 error_message = COALESCE(?1, error_message),
+                 completed_at = COALESCE(?2, completed_at),
+                 updated_at = ?3
+             WHERE id = ?4 AND status = 'SUBMISSION_UNKNOWN'`,
+          )
+          .bind(patch?.error ?? null, completedAt, now, id)
+          .run();
+
+  const current = await getPublishJob(id, overrideDb);
+  if (!current) throw new Error(`Job not found: ${id}`);
+  return { job: current, transitioned: (res.meta?.changes ?? 0) > 0 };
+}
+
 /** Statuses a delivery may still claim for upload. */
 const CLAIMABLE_STATUSES: readonly PublishJobStatus[] = ['PENDING', 'PACED'];
 /** Matches social-direct-publish-steps.ts: stranded UPLOADING rows older than 15m are resumable. */
@@ -205,7 +250,7 @@ export async function claimPublishJobForUpload(id: string, overrideDb?: D1Databa
            AND dup.platform = ${PUBLISH_JOBS_TABLE}.platform
            AND dup.video_url = ${PUBLISH_JOBS_TABLE}.video_url
            AND (
-             dup.status = 'PUBLISHED'
+             dup.status IN ('PUBLISHED', 'SUBMISSION_UNKNOWN')
              OR (dup.status = 'UPLOADING' AND dup.updated_at > ?${cutoffParam})
            )
        )`

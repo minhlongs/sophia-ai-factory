@@ -108,6 +108,8 @@ describe('geo-block-guard', () => {
       '/favicon.ico',
       '/robots.txt',
       '/sitemap.xml',
+      '/llms.txt',
+      '/llms-full.txt',
     ];
 
     for (const path of mandatoryPaths) {
@@ -117,6 +119,9 @@ describe('geo-block-guard', () => {
       });
       expect(await enforceVnGeoBlock(req, ENABLED_CONFIG)).toBeNull();
     }
+
+    expect(isGeoBlockBypassedPath('/llms.txt', true)).toBe(true);
+    expect(isGeoBlockBypassedPath('/llms-full.txt', true)).toBe(true);
   });
 
   it('bypasses /api/r/* by default and blocks when blockAffiliateRedirects is true', async () => {

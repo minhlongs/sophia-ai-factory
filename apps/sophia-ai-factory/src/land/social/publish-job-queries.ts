@@ -123,7 +123,7 @@ export async function findActiveOrPublishedDuplicateJob(
   const row = await db.prepare(
     `SELECT * FROM ${PUBLISH_JOBS_TABLE}
      WHERE user_id = ?1 AND channel_id = ?2 AND platform = ?3 AND video_url IN (?4, ?5)
-       AND status IN ('PENDING', 'PACED', 'AWAITING_APPROVAL', 'UPLOADING', 'PUBLISHED')
+       AND status IN ('PENDING', 'PACED', 'AWAITING_APPROVAL', 'UPLOADING', 'SUBMISSION_UNKNOWN', 'PUBLISHED')
      ORDER BY created_at ASC LIMIT 1`,
   )
     .bind(scope.userId, scope.channelId, scope.platform, scope.videoUrl, canonicalUrl)

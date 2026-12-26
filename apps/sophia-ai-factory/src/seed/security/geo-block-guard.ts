@@ -27,6 +27,8 @@ const ALWAYS_BYPASS_EXACT = new Set([
   '/favicon.ico',
   '/robots.txt',
   '/sitemap.xml',
+  '/llms.txt',
+  '/llms-full.txt',
 ]);
 
 const ALWAYS_BYPASS_PREFIXES = [

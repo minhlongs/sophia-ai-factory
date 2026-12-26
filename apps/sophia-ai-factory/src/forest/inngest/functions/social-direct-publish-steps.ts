@@ -86,8 +86,8 @@ export interface ChannelCredentialSnapshot {
  * `retries: 3`; without this guard a retry that died mid-upload re-sends the
  * same media to the provider and double-posts the channel.
  *
- * `PUBLISHED` and `FAILED` count permanently — a terminal job is done, whether
- * it succeeded or a provider rejected it.
+ * `PUBLISHED` and `SUBMISSION_UNKNOWN` count permanently — a published job is
+ * done, and an unknown submission must be reconciled read-only before any retry.
  *
  * `UPLOADING` counts only while it is fresh. A worker can die between writing
  * `UPLOADING` and writing a terminal status (deploy, timeout, crash), which
@@ -95,7 +95,11 @@ export interface ChannelCredentialSnapshot {
  * would never complete nor appear as retryable. After the grace window the
  * status is treated as stale and the delivery is allowed to proceed.
  */
-export const ALREADY_UPLOADED_STATUSES = new Set<PublishJobStatus>(['UPLOADING', 'PUBLISHED']);
+export const ALREADY_UPLOADED_STATUSES = new Set<PublishJobStatus>([
+  'UPLOADING',
+  'PUBLISHED',
+  'SUBMISSION_UNKNOWN',
+]);
 
 /** How long a stranded UPLOADING row stays authoritative before a retry may resume it. */
 export const UPLOADING_STALE_AFTER_MS = 15 * 60 * 1000;

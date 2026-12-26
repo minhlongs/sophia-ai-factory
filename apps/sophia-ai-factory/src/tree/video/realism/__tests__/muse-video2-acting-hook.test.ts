@@ -9,6 +9,8 @@ import {
   MUSE_VIDEO2_DEFAULT_HOOK_MAX_SEC,
   FAL_KLING_AVATAR_V2_PRO_MODEL,
   evaluateMuseVideo2SafetyAndCostGuard,
+  buildDefaultMuse2ContinuityLock,
+  normalizeSpokenDialogueForContinuousLipSync,
   buildMuseVideo2ActingPrompt,
   buildMuseVideo2HookPayload,
   submitSmartLocaleActingHook,
@@ -105,7 +107,36 @@ describe('Meta Muse Video 2 safety/cost guards, prompt sanitizer & payload build
     expect(allowedSynthetic.estimatedCostCents).toBe(48);
   });
 
-  it('sanitizes quotes and control newlines in spokenDialogue and binds @Image1 + optional voiceRefTag', () => {
+  it('normalizes dialogue for continuous lip-sync (tags, quotes, $, %, mid-sentence stops) and emits unquoted colon default with Music: None.', () => {
+    const normalizedEn = normalizeSpokenDialogueForContinuousLipSync(
+      '[excited] Wait — stop paying $300/mo... Cometly tracks 40% more ad revenue. Ready to see how?',
+    );
+    expect(normalizedEn).toBe(
+      'Wait, stop paying 300 dollars per month, Cometly tracks 40 percent more ad revenue, Ready to see how?',
+    );
+
+    const normalizedDecimals = normalizeSpokenDialogueForContinuousLipSync(
+      'Version 3.5 saves $1,200.50; zero setup!',
+    );
+    expect(normalizedDecimals).toBe('Version 3.5 saves 1200.50 dollars, zero setup.');
+
+    const normalizedVi = normalizeSpokenDialogueForContinuousLipSync(
+      '[pause] Tiết kiệm $300/mo... tăng 40% doanh thu!',
+      'vi',
+    );
+    expect(normalizedVi).toBe('Tiết kiệm 300 đô la mỗi tháng, tăng 40 phần trăm doanh thu.');
+
+    expect(normalizeSpokenDialogueForContinuousLipSync('Save $300k/yr today?!')).toBe(
+      'Save 300 thousand dollars per year today?',
+    );
+    expect(normalizeSpokenDialogueForContinuousLipSync('[pause] ...')).toBe('');
+
+    const emptyDialoguePrompt = buildMuseVideo2ActingPrompt({
+      spokenDialogue: '[pause] ...',
+    });
+    expect(emptyDialoguePrompt).not.toContain('says:');
+    expect(emptyDialoguePrompt).toContain('Music: None.');
+
     const prompt = buildMuseVideo2ActingPrompt({
       spokenDialogue: 'Wait — this "one-click" workflow\nliterally cut\tmy ad prep in half!',
       voiceRefTag: '@Audio1',
@@ -113,12 +144,53 @@ describe('Meta Muse Video 2 safety/cost guards, prompt sanitizer & payload build
 
     expect(prompt).toContain('@Image1');
     expect(prompt).toContain('voice tone matching @Audio1');
+    expect(prompt).toContain('speaks in English directly to camera');
     expect(prompt).toContain(
-      '"Wait — this \'one-click\' workflow literally cut my ad prep in half!"',
+      'The creator says: Wait, this one-click workflow literally cut my ad prep in half.',
     );
+    expect(prompt).not.toContain('"');
     expect(prompt).not.toMatch(/[\r\n\t]/);
     expect(prompt).toContain('subtle natural micro-expressions');
-    expect(prompt).toContain('handheld iPhone 16 Pro 24mm 5400K window daylight');
+    expect(prompt).toContain(
+      'directional soft 5400K window key light from camera left with natural background shadow falloff',
+    );
+    expect(prompt).toContain('handheld iPhone 16 Pro 24mm chest-up medium shot');
+    expect(prompt).toContain('natural home-office room acoustics, zero studio reverb');
+    expect(prompt).toMatch(/Music: None\.$/);
+  });
+
+  it('supports quoted_fallback opt-in and locks 5-stem continuity consistently across kol_hook..kol_cta', () => {
+    const lock = buildDefaultMuse2ContinuityLock('Cometly Launch Pack');
+    expect(lock.consistencySeedTag).toBe('muse2-continuity-cometly-launch-pack');
+    expect(lock.keyLightDirection).toContain('5400K window key light from camera left');
+
+    const quotedPrompt = buildMuseVideo2ActingPrompt({
+      spokenDialogue: 'Quick check: are you tracking 40% more revenue?',
+      quoteStyle: 'quoted_fallback',
+      speakerPronoun: 'She',
+      continuityLock: lock,
+    });
+    expect(quotedPrompt).toContain(
+      'She says: "Quick check, are you tracking 40 percent more revenue?"',
+    );
+    expect(quotedPrompt).toContain('Music: None.');
+
+    const stems = ['kol_hook', 'kol_hook_2', 'kol_hook_3', 'kol_trust', 'kol_cta'] as const;
+    const stemPrompts = stems.map((stem) =>
+      buildMuseVideo2ActingPrompt({
+        spokenDialogue: `Stem ${stem} — ready to convert $300/mo?`,
+        speakerPronoun: 'He',
+        continuityLock: lock,
+      }),
+    );
+    for (const stemPrompt of stemPrompts) {
+      expect(stemPrompt).toContain(lock.keyLightDirection);
+      expect(stemPrompt).toContain(lock.cameraFraming);
+      expect(stemPrompt).toContain(lock.roomAcousticsCue);
+      expect(stemPrompt).toContain('He says: ');
+      expect(stemPrompt).not.toContain('"');
+      expect(stemPrompt).toMatch(/Music: None\.$/);
+    }
   });
 
   it('builds valid reference-to-video and image-to-video payloads', () => {

@@ -90,4 +90,35 @@ describe('markdown-serializer canonical status, llmstxt.org structure & Wave-9/1
       expect(indexText).toContain(`${SOPHIA_BASE_URL}/vi/compare/${compareSlug}/md`);
     }
   });
+
+  it('publishes 1-sentence zero-spend Remote MCP & ZAi onboarding with anti-spoofing and Exit-7 guardrails', () => {
+    const indexText = buildLlmsIndexText();
+    const fullText = buildLlmsFullCorpusText();
+    const sectionHeader = '## One-Sentence Agent & Remote MCP Onboarding (Zero-Spend Preflight)';
+
+    for (const corpus of [indexText, fullText]) {
+      expect(corpus).toContain(sectionHeader);
+      expect(corpus).toContain(`${SOPHIA_BASE_URL}/api/mcp`);
+      expect(corpus).toContain('Authorization: Bearer <YOUR_SOPHIA_API_KEY>');
+      expect(corpus).toContain(`${SOPHIA_BASE_URL}/api/zai/skills`);
+      expect(corpus).toContain('If-None-Match');
+      expect(corpus).toContain(`${SOPHIA_BASE_URL}/api/zai/install`);
+      expect(corpus).toContain('sophia-video-affiliate');
+      expect(corpus).toContain('zai-local');
+      expect(corpus).toContain('$0.00');
+      expect(corpus).toContain('zai doctor --verify-runtime --json');
+      expect(corpus).toContain('/zai-atoz');
+      expect(corpus).toContain('1_long_3_short');
+      expect(corpus).toContain('Exit-7');
+      expect(corpus).toContain('NEVER send `SOPHIA_API_KEY` or `FAL_KEY`');
+    }
+
+    const sectionStart = indexText.indexOf(sectionHeader);
+    const nextSectionStart = indexText.indexOf('\n## ', sectionStart + sectionHeader.length);
+    const onboardingSection = indexText.slice(
+      sectionStart,
+      nextSectionStart === -1 ? indexText.length : nextSectionStart,
+    );
+    expect(onboardingSection).not.toMatch(/\/(?:admin|dashboard|setup)\b/i);
+  });
 });

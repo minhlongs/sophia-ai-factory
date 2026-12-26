@@ -48,16 +48,27 @@ const MUSE_VIDEO2_FALLBACK_RATE_USD_PER_SEC = 0.08;
 
 const DEFAULT_MICRO_EXPRESSION_DIRECTION =
   'subtle natural micro-expressions, slight suppressed smile, brief authentic eye shift toward laptop screen';
-const DEFAULT_ROOM_ACOUSTICS_CUE =
-  'handheld iPhone 16 Pro 24mm 5400K window daylight, natural home-office room acoustics, zero studio reverb';
+const DEFAULT_KEY_LIGHT_DIRECTION =
+  'directional soft 5400K window key light from camera left with natural background shadow falloff';
+const DEFAULT_CAMERA_FRAMING = 'handheld iPhone 16 Pro 24mm chest-up medium shot';
+const DEFAULT_ROOM_ACOUSTICS_CUE = 'natural home-office room acoustics, zero studio reverb';
 
 export type MuseVideo2HookMode = 'reference-to-video' | 'image-to-video';
 export type MuseVideo2AspectRatio = '9:16' | '16:9' | '1:1';
 export type ActingHookLocale = 'en' | 'vi';
+export type MuseVideo2SpeakerPronoun = 'He' | 'She' | 'The creator';
+export type MuseVideo2QuoteStyle = 'colon_unquoted' | 'quoted_fallback';
 export type Muse2SeamLayoutMode =
   | 'split_top_kol_bottom_ui'
   | 'pip_corner_kol_over_ui'
   | 'fullframe_upscaled_hook';
+
+export interface Muse2ContinuityLock {
+  readonly keyLightDirection: string;
+  readonly cameraFraming: string;
+  readonly roomAcousticsCue: string;
+  readonly consistencySeedTag: string;
+}
 
 export type MuseVideo2GuardCode =
   | 'ALLOWED'
@@ -88,6 +99,10 @@ export interface MuseVideo2ActingPromptParams {
   readonly characterRefTag?: string;
   readonly voiceRefTag?: string;
   readonly roomAcousticsCue?: string;
+  readonly locale?: ActingHookLocale;
+  readonly speakerPronoun?: MuseVideo2SpeakerPronoun;
+  readonly quoteStyle?: MuseVideo2QuoteStyle;
+  readonly continuityLock?: Muse2ContinuityLock;
 }
 
 export interface BuildMuseVideo2HookPayloadParams {
@@ -123,6 +138,9 @@ export interface SmartLocaleActingHookRequest {
   readonly characterRefTag?: string;
   readonly voiceRefTag?: string;
   readonly roomAcousticsCue?: string;
+  readonly speakerPronoun?: MuseVideo2SpeakerPronoun;
+  readonly quoteStyle?: MuseVideo2QuoteStyle;
+  readonly continuityLock?: Muse2ContinuityLock;
   readonly klingFallbackPrompt?: string;
   readonly mode?: MuseVideo2HookMode;
   readonly modelIdOverride?: string;
@@ -275,24 +293,115 @@ export function evaluateMuseVideo2SafetyAndCostGuard(
 }
 
 /**
- * Builds an `@Image1` character-locked, quoted-dialogue UGC acting prompt
- * with sanitized quotes and control characters so speech delimiters never break.
+ * Builds a deterministic 5-stem continuity lock for camera-left 5400K window key light,
+ * framing, and home-office room acoustics so cuts across KOL stems never flip lighting.
  */
-export function buildMuseVideo2ActingPrompt(params: MuseVideo2ActingPromptParams): string {
-  const cleanDialogue = params.spokenDialogue
-    .replace(/"/g, "'")
+export function buildDefaultMuse2ContinuityLock(seedKey?: string): Muse2ContinuityLock {
+  const normalizedSeed =
+    seedKey
+      ?.trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'default';
+  return {
+    keyLightDirection: DEFAULT_KEY_LIGHT_DIRECTION,
+    cameraFraming: DEFAULT_CAMERA_FRAMING,
+    roomAcousticsCue: DEFAULT_ROOM_ACOUSTICS_CUE,
+    consistencySeedTag: `muse2-continuity-${normalizedSeed}`,
+  };
+}
+
+/**
+ * Normalizes spoken dialogue into a single continuous spoken breath for 4-6s native-audio
+ * lip-sync models: strips TTS tags and quotes, expands currency/percent symbols, and converts
+ * mid-utterance sentence-stopping punctuation into smooth commas while preserving terminal `?`/`.`.
+ */
+export function normalizeSpokenDialogueForContinuousLipSync(
+  rawDialogue: string,
+  locale: ActingHookLocale = 'en',
+): string {
+  const currencyWord = locale === 'vi' ? 'đô la' : 'dollars';
+  const perMonthWord = locale === 'vi' ? ' mỗi tháng' : ' per month';
+  const perYearWord = locale === 'vi' ? ' mỗi năm' : ' per year';
+  const percentWord = locale === 'vi' ? 'phần trăm' : 'percent';
+
+  const magnitudeWords: Readonly<Record<string, string>> =
+    locale === 'vi'
+      ? { k: 'nghìn', m: 'triệu', b: 'tỷ' }
+      : { k: 'thousand', m: 'million', b: 'billion' };
+
+  const sanitized = rawDialogue
+    .replace(/\[[^\]\r\n]*\]/g, ' ')
     .replace(/[\r\n\t\u0000-\u001F]+/g, ' ')
+    .replace(/["“”`]/g, '')
+    .replace(/[‘’]/g, "'")
+    .replace(
+      /\$\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)([kKmMbB])?(?![a-zA-Z])/g,
+      (_m, amount: string, suffix?: string) => {
+        const cleanAmount = amount.replace(/,/g, '');
+        const magnitude = suffix ? magnitudeWords[suffix.toLowerCase()] : undefined;
+        return magnitude
+          ? `${cleanAmount} ${magnitude} ${currencyWord}`
+          : `${cleanAmount} ${currencyWord}`;
+      },
+    )
+    .replace(/\s*\/\s*(?:mo|month)\b/gi, perMonthWord)
+    .replace(/\s*\/\s*(?:yr|year)\b/gi, perYearWord)
+    .replace(/\b((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*%/g, (_m, pct: string) => {
+      return `${pct.replace(/,/g, '')} ${percentWord}`;
+    })
     .replace(/\s{2,}/g, ' ')
     .trim();
+
+  if (!sanitized) return '';
+
+  const terminalPunctuation = /\?[!\s]*$/.test(sanitized) ? '?' : '.';
+  const withoutTrailing = sanitized.replace(/[.,!?;:…—–\s]+$/g, '');
+  if (!withoutTrailing) return '';
+
+  const continuousBody = withoutTrailing
+    .replace(/\.{2,}|…/g, ', ')
+    .replace(/\s*(?:—|–|--)\s*/g, ', ')
+    .replace(/[;:!?]+/g, ', ')
+    .replace(/(?<!\d)\.|(?<=\d)\.(?!\d)/g, ', ')
+    .replace(/(?:\s*,\s*)+/g, ', ')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^[\s,]+|[\s,]+$/g, '');
+
+  if (!continuousBody) return '';
+  return `${continuousBody}${terminalPunctuation}`;
+}
+
+/**
+ * Builds an `@Image1` character-locked UGC acting prompt using unquoted colon syntax by default
+ * (avoiding burned-in subtitle hallucinations) with explicit language, continuous lip-sync
+ * dialogue normalization, deterministic lighting/acoustics continuity, and `Music: None.`.
+ */
+export function buildMuseVideo2ActingPrompt(params: MuseVideo2ActingPromptParams): string {
+  const locale: ActingHookLocale = params.locale ?? 'en';
+  const cleanDialogue = normalizeSpokenDialogueForContinuousLipSync(params.spokenDialogue, locale);
 
   const characterRefTag = params.characterRefTag?.trim() || '@Image1';
   const voiceRefTag = params.voiceRefTag?.trim();
   const microExpressionDirection =
     params.microExpressionDirection?.trim() || DEFAULT_MICRO_EXPRESSION_DIRECTION;
-  const roomAcousticsCue = params.roomAcousticsCue?.trim() || DEFAULT_ROOM_ACOUSTICS_CUE;
+  const languageLabel = locale === 'vi' ? 'Vietnamese' : 'English';
+  const pronoun: MuseVideo2SpeakerPronoun = params.speakerPronoun ?? 'The creator';
+  const quoteStyle: MuseVideo2QuoteStyle = params.quoteStyle ?? 'colon_unquoted';
+
+  const lightingAndAcousticsClause = params.continuityLock
+    ? `${params.continuityLock.keyLightDirection}, ${params.continuityLock.cameraFraming}, ${params.continuityLock.roomAcousticsCue}`
+    : params.roomAcousticsCue?.trim() ||
+      `${DEFAULT_KEY_LIGHT_DIRECTION}, ${DEFAULT_CAMERA_FRAMING}, ${DEFAULT_ROOM_ACOUSTICS_CUE}`;
 
   const voiceClause = voiceRefTag ? ` with voice tone matching ${voiceRefTag}` : '';
-  return `${characterRefTag}${voiceClause} speaks naturally to camera with ${microExpressionDirection}, saying: "${cleanDialogue}". ${roomAcousticsCue}.`;
+  if (!cleanDialogue) {
+    return `${characterRefTag}${voiceClause} speaks in ${languageLabel} directly to camera with ${microExpressionDirection}. ${lightingAndAcousticsClause}. Music: None.`;
+  }
+  const dialogueSegment =
+    quoteStyle === 'quoted_fallback' ? `"${cleanDialogue}"` : cleanDialogue;
+
+  return `${characterRefTag}${voiceClause} speaks in ${languageLabel} directly to camera with ${microExpressionDirection}. ${pronoun} says: ${dialogueSegment} ${lightingAndAcousticsClause}. Music: None.`;
 }
 
 /**
@@ -426,6 +535,10 @@ export async function submitSmartLocaleActingHook(
     characterRefTag: request.characterRefTag,
     voiceRefTag: request.voiceRefTag,
     roomAcousticsCue: request.roomAcousticsCue,
+    locale,
+    speakerPronoun: request.speakerPronoun,
+    quoteStyle: request.quoteStyle,
+    continuityLock: request.continuityLock,
   });
 
   if (locale === 'vi' || request.requireNative1080pFullFrame === true) {

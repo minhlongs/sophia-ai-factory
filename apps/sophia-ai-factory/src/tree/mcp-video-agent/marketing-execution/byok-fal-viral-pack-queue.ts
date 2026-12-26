@@ -15,6 +15,10 @@
 
 import { stripElevenLabsAudioTags, type WordTiming } from '@/seed/ai/elevenlabs-ugc-helpers';
 import { sanitizeGenerativeMediaPrompt } from '@/seed/ai/generative-prompt-sanitizer';
+import {
+  lintAndUpgradePortraitPrompt,
+  lintAndUpgradeSilentBrollPrompt,
+} from '@/seed/ai/pre-spend-veo-and-portrait-linter';
 import { recordFailure, recordSuccess, shouldAllowRequest } from '@/seed/security/circuit-breaker';
 import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind';
 import { synthesizeFalUnifiedTts } from '@/tree/video/audio/fal-unified-tts-client';
@@ -32,8 +36,10 @@ import {
 } from '@/tree/video/realism/fal-queue-ssrf-client';
 import { submitMmaudioFoleyJob } from '@/tree/video/realism/mmaudio-foley-client';
 import {
+  buildDefaultMuse2ContinuityLock,
   FAL_MUSE_VIDEO2_REF2V_MODEL,
   submitSmartLocaleActingHook,
+  type Muse2ContinuityLock,
 } from '@/tree/video/realism/muse-video2-acting-hook-client';
 import type {
   SynthesizeByokFalMediaInput,
@@ -368,6 +374,7 @@ async function submitTalkingHeadQueueJob(params: {
   readonly kolEngine: 'muse_v2' | 'kling_v2';
   readonly spokenText: string;
   readonly prompt: string;
+  readonly continuityLock: Muse2ContinuityLock;
 }): Promise<ViralPackJobDescriptor> {
   const defaultKlingModel =
     params.qualityTier === 'cost_optimized'
@@ -399,6 +406,7 @@ async function submitTalkingHeadQueueJob(params: {
       voiceRefTag: '@Audio1',
       spokenDialogue: params.spokenText,
       microExpressionDirection: MUSE2_MICRO_EXPRESSION_DIRECTION,
+      continuityLock: params.continuityLock,
       klingFallbackPrompt: params.prompt,
       durationSec: museDurationSec,
       allowExtendedDuration: true,
@@ -824,6 +832,7 @@ function resolveViralPackInputs(
   brandName: string,
   defaultVoiceoverText: string,
   request: SynthesizeByokFalMediaInput,
+  continuityLock: Muse2ContinuityLock,
 ) {
   const protectedPhrases = brandName.trim() ? [brandName.trim()] : [];
   const rawPortraitPrompt = request.kolPortraitPrompt ?? DEFAULT_KOL_PORTRAIT_PROMPT;
@@ -834,6 +843,19 @@ function resolveViralPackInputs(
     request.brollPrompt2 ??
     `Overhead 9:16 vertical shot of a tech creator reviewing ${brandName} growth metrics on a matte laptop in bright 5400K window light, smooth handheld motion, realistic textures, no garbled text`;
 
+  const sanitizedPortraitPrompt = sanitizeGenerativeMediaPrompt({
+    prompt: rawPortraitPrompt,
+    protectedPhrases,
+  }).sanitizedPrompt;
+  const sanitizedBrollPrompt1 = sanitizeGenerativeMediaPrompt({
+    prompt: rawBrollPrompt1,
+    protectedPhrases,
+  }).sanitizedPrompt;
+  const sanitizedBrollPrompt2 = sanitizeGenerativeMediaPrompt({
+    prompt: rawBrollPrompt2,
+    protectedPhrases,
+  }).sanitizedPrompt;
+
   return {
     speakerGender: request.speakerGender ?? 'male',
     talkingHeadTier: request.talkingHeadTier ?? 'cost_optimized',
@@ -842,18 +864,16 @@ function resolveViralPackInputs(
     ctaText: (
       request.ctaText ?? `Try ${brandName} with the verified partner link below to get started today.`
     ).trim(),
-    kolPortraitPrompt: sanitizeGenerativeMediaPrompt({
-      prompt: rawPortraitPrompt,
-      protectedPhrases,
-    }).sanitizedPrompt,
-    brollPrompt1: sanitizeGenerativeMediaPrompt({
-      prompt: rawBrollPrompt1,
-      protectedPhrases,
-    }).sanitizedPrompt,
-    brollPrompt2: sanitizeGenerativeMediaPrompt({
-      prompt: rawBrollPrompt2,
-      protectedPhrases,
-    }).sanitizedPrompt,
+    kolPortraitPrompt: lintAndUpgradePortraitPrompt({
+      prompt: sanitizedPortraitPrompt,
+      continuityLock,
+    }).upgradedPrompt,
+    brollPrompt1: lintAndUpgradeSilentBrollPrompt({
+      prompt: sanitizedBrollPrompt1,
+    }).upgradedPrompt,
+    brollPrompt2: lintAndUpgradeSilentBrollPrompt({
+      prompt: sanitizedBrollPrompt2,
+    }).upgradedPrompt,
     foleyPrompt:
       request.foleyPrompt ??
       'Subtle warm home office room tone with soft distant keyboard taps and natural studio ambience, quiet background foley',
@@ -872,9 +892,20 @@ function buildViralPackJobTasks(params: {
   readonly ctaTts: ViralPackTtsSegmentResult;
   readonly sharedSpine: SharedSpineTtsResults;
   readonly foleyDurationSec: number;
+  readonly continuityLock: Muse2ContinuityLock;
 }): Array<() => Promise<ViralPackJobDescriptor>> {
-  const { falKey, ownerId, portraitUrl, resolved, request, hookTts, trustTts, trustText, ctaTts } =
-    params;
+  const {
+    falKey,
+    ownerId,
+    portraitUrl,
+    resolved,
+    request,
+    hookTts,
+    trustTts,
+    trustText,
+    ctaTts,
+    continuityLock,
+  } = params;
   const kolEngine = request.kolEngine ?? 'muse_v2';
   const submitKol = (
     jobKey: 'kol_hook' | 'kol_hook_2' | 'kol_hook_3' | 'kol_trust' | 'kol_cta',
@@ -892,6 +923,7 @@ function buildViralPackJobTasks(params: {
       kolEngine,
       spokenText,
       prompt,
+      continuityLock,
     });
 
   const jobTasks: Array<() => Promise<ViralPackJobDescriptor>> = [
@@ -1025,14 +1057,18 @@ export async function submitViralPackInWorkerRam(params: {
   readonly falKey: string;
   readonly maskedKey: string;
   readonly ownerId: string;
+  readonly campaignId?: string;
   readonly brandName: string;
   readonly defaultVoiceoverText: string;
   readonly request: SynthesizeByokFalMediaInput;
   readonly fetchImpl: typeof fetch;
 }): Promise<ViralPackSubmitResult> {
-  const { falKey, maskedKey, ownerId, brandName, defaultVoiceoverText, request, fetchImpl } =
+  const { falKey, maskedKey, ownerId, campaignId, brandName, defaultVoiceoverText, request, fetchImpl } =
     params;
-  const resolved = resolveViralPackInputs(brandName, defaultVoiceoverText, request);
+  const continuityLock = buildDefaultMuse2ContinuityLock(
+    campaignId ?? request.syncCampaignId ?? brandName,
+  );
+  const resolved = resolveViralPackInputs(brandName, defaultVoiceoverText, request, continuityLock);
   const mechanismText = request.mechanismText?.trim() || undefined;
   const trustText = request.trustText?.trim() || undefined;
   const proofText = request.proofText?.trim() || undefined;
@@ -1080,6 +1116,7 @@ export async function submitViralPackInWorkerRam(params: {
       ctaTts,
       sharedSpine,
       foleyDurationSec,
+      continuityLock,
     }),
     DEFAULT_CF_WORKER_SUBREQUEST_CONCURRENCY,
   );
