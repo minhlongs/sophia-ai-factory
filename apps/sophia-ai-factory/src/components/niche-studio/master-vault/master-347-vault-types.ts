@@ -105,6 +105,25 @@ export interface ReauditMasterDealResponseDto {
     readonly policyHistoryForDomain?: readonly MasterPolicyHistoryEventDto[];
   };
   readonly error?: string;
+  readonly code?: string;
+}
+
+const PASSIVE_COMPLIANCE_STOP_CODES: ReadonlySet<string> = new Set([
+  'ZAI_PASSIVE_ANTIBOT_STOP',
+  'ZAI_ROBOTS_DISALLOWED',
+]);
+
+export function isPassiveComplianceStopResponse(
+  res?: Pick<ReauditMasterDealResponseDto, 'code' | 'error'> | null,
+): boolean {
+  if (!res) return false;
+  if (typeof res.code === 'string' && PASSIVE_COMPLIANCE_STOP_CODES.has(res.code.trim())) {
+    return true;
+  }
+  if (typeof res.error === 'string' && /^Passive stop:/i.test(res.error.trim())) {
+    return true;
+  }
+  return false;
 }
 
 export type ReauditMasterDealFn = (input: {
@@ -136,10 +155,57 @@ export function hasMasterItemPolicyDrift(
   return item.hasPolicyDrift || domainEvents.length > 0;
 }
 
+const SOCIAL_SHARE_HOSTS: readonly string[] = [
+  'x.com',
+  'twitter.com',
+  't.co',
+  'facebook.com',
+  'linkedin.com',
+  'youtube.com',
+  'instagram.com',
+  'discord.gg',
+  'discord.com',
+];
+
 export function formatSafeHttpsUrl(url?: string | null): string | null {
   if (!url) return null;
   const trimmed = url.trim();
-  return /^https:\/\//i.test(trimmed) ? trimmed : null;
+  if (!/^https:\/\//i.test(trimmed)) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password || !parsed.hostname) {
+      return null;
+    }
+    return trimmed;
+  } catch {
+    return null;
+  }
+}
+
+export function isSocialShareUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return SOCIAL_SHARE_HOSTS.some(
+      (blocked) => host === blocked || host.endsWith(`.${blocked}`),
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function resolveSafePortalUrl(
+  item: Pick<MasterCatalogItemDto, 'programUrl' | 'evidenceUrl' | 'domain'>,
+): string | null {
+  const safeProgram = formatSafeHttpsUrl(item.programUrl);
+  if (safeProgram && !isSocialShareUrl(safeProgram)) {
+    return safeProgram;
+  }
+  const safeEvidence = formatSafeHttpsUrl(item.evidenceUrl);
+  if (safeEvidence && !isSocialShareUrl(safeEvidence)) {
+    return safeEvidence;
+  }
+  const safeDomain = normalizeMasterDomain(item.domain);
+  return safeDomain ? `https://${safeDomain}/` : null;
 }
 
 export function formatShortSha256(sha?: string | null): string | null {
@@ -176,8 +242,11 @@ export function convertMasterCatalogItemToRadarDeal(item: MasterCatalogItemDto):
     return item.radarDeal;
   }
   const safeDomain = normalizeMasterDomain(item.domain) || item.slug;
-  const safeProgramUrl = formatSafeHttpsUrl(item.programUrl) ?? `https://${safeDomain}`;
-  const safeEvidenceUrl = formatSafeHttpsUrl(item.evidenceUrl) ?? safeProgramUrl;
+  const safeProgramUrl = resolveSafePortalUrl(item) ?? `https://${safeDomain}/`;
+  const safeEvidenceUrl =
+    formatSafeHttpsUrl(item.evidenceUrl) && !isSocialShareUrl(item.evidenceUrl ?? '')
+      ? (formatSafeHttpsUrl(item.evidenceUrl) ?? safeProgramUrl)
+      : safeProgramUrl;
   const vanitySlug = item.slug.replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 10) || 'SAAS';
   const ratePct = item.commissionRatePct ?? 25;
   const cookieDays = item.cookieDays ?? 30;

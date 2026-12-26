@@ -15,11 +15,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ZaiDealRadarPanel } from '../zai-deal-radar-panel';
 import { ZAI_VERIFIED_DEALS } from '@/tree/affiliate/zai-radar';
-import type {
-  MasterCatalogItemDto,
-  MasterPolicyHistoryEventDto,
-  MasterVault347PayloadDto,
-  ReauditMasterDealFn,
+import {
+  resolveSafePortalUrl,
+  type MasterCatalogItemDto,
+  type MasterPolicyHistoryEventDto,
+  type MasterVault347PayloadDto,
+  type ReauditMasterDealFn,
 } from '../master-vault/master-347-vault-types';
 
 const mockListCatalog = vi.fn();
@@ -348,7 +349,8 @@ describe('MASTER 347-Deal Intelligence Vault Explorer', () => {
       })
       .mockResolvedValueOnce({
         success: false,
-        error: 'Passive stop: target returned HTTP 429 rate limit.',
+        code: 'INTERNAL_ERROR',
+        error: 'Upstream timeout: failed to reach partner endpoint.',
       });
 
     render(
@@ -386,8 +388,177 @@ describe('MASTER 347-Deal Intelligence Vault Explorer', () => {
     await waitFor(() => {
       const alert = screen.getByTestId('master-reaudit-error-notion-hq');
       expect(alert.getAttribute('role')).toBe('alert');
-      expect(alert.textContent).toContain('HTTP 429');
+      expect(alert.textContent).toContain('Upstream timeout');
     });
+  });
+
+  it('renders genuine passive anti-bot and robots.txt stops as bilingual passive_notice status instead of destructive error alert', async () => {
+    mockListCatalog.mockResolvedValueOnce({
+      success: true,
+      data: {
+        verifiedDeals: ZAI_VERIFIED_DEALS,
+        tenantCrmEntries: [],
+        hasByokLlmKey: true,
+        dismissedDomains: [],
+        masterVault347: buildSamplePayload(),
+      },
+    });
+
+    const mockReauditVi = vi.fn<ReauditMasterDealFn>();
+    mockReauditVi
+      .mockResolvedValueOnce({
+        success: false,
+        code: 'ZAI_PASSIVE_ANTIBOT_STOP',
+        error: 'Target returned HTTP 403 Cloudflare challenge.',
+      })
+      .mockResolvedValueOnce({
+        success: false,
+        code: 'ZAI_ROBOTS_DISALLOWED',
+        error: 'Target robots.txt disallows automated crawling.',
+      });
+
+    const { unmount } = render(
+      <ZaiDealRadarPanel
+        locale="vi"
+        onLoadDeal={vi.fn()}
+        onReauditMasterDeal={mockReauditVi}
+      />,
+    );
+
+    await screen.findByTestId('master-347-vault-explorer');
+
+    fireEvent.click(screen.getByTestId('master-reaudit-btn-framer-pro'));
+    await waitFor(() => {
+      const notice = screen.getByTestId('master-reaudit-passive-framer-pro');
+      expect(notice.getAttribute('role')).toBe('status');
+      expect(notice.textContent).toContain(
+        'Hãng bật tường chống bot / robots.txt trên Cloud — Giữ nguyên bản chụp chính sách đã xác minh (hỗ trợ quét sâu từ ZAi CLI).',
+      );
+    });
+    expect(screen.queryByTestId('master-reaudit-error-framer-pro')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('master-reaudit-btn-notion-hq'));
+    await waitFor(() => {
+      const notice = screen.getByTestId('master-reaudit-passive-notion-hq');
+      expect(notice.getAttribute('role')).toBe('status');
+      expect(notice.textContent).toContain('Giữ nguyên bản chụp chính sách đã xác minh');
+    });
+    expect(screen.queryByTestId('master-reaudit-error-notion-hq')).toBeNull();
+
+    unmount();
+
+    // Verify EN locale and message-prefix passive stop detection
+    mockListCatalog.mockResolvedValueOnce({
+      success: true,
+      data: {
+        verifiedDeals: ZAI_VERIFIED_DEALS,
+        tenantCrmEntries: [],
+        hasByokLlmKey: true,
+        dismissedDomains: [],
+        masterVault347: buildSamplePayload(),
+      },
+    });
+
+    const mockReauditEn = vi.fn<ReauditMasterDealFn>().mockResolvedValueOnce({
+      success: false,
+      error: 'Passive stop: target returned HTTP 429 rate limit.',
+    });
+
+    render(
+      <ZaiDealRadarPanel
+        locale="en"
+        onLoadDeal={vi.fn()}
+        onReauditMasterDeal={mockReauditEn}
+      />,
+    );
+
+    await screen.findByTestId('master-347-vault-explorer');
+    fireEvent.click(screen.getByTestId('master-reaudit-btn-framer-pro'));
+    await waitFor(() => {
+      const notice = screen.getByTestId('master-reaudit-passive-framer-pro');
+      expect(notice.getAttribute('role')).toBe('status');
+      expect(notice.textContent).toContain(
+        'Brand enforces Cloud anti-bot / robots.txt — Verified policy snapshot preserved (deep scan supported via ZAi CLI).',
+      );
+    });
+    expect(screen.queryByTestId('master-reaudit-error-framer-pro')).toBeNull();
+  });
+
+  it('sanitizes social-share programUrl links (e.g., x.com intent on refgrow.com) back to brand portal', async () => {
+    const refgrowItem = buildSampleItem({
+      slug: 'refgrow',
+      brandName: 'Refgrow',
+      domain: 'refgrow.com',
+      programUrl: 'https://x.com/intent/post?url=https%3A%2F%2Frefgrow.com&text=Check+out+Refgrow',
+      evidenceUrl: 'https://x.com/intent/post?url=https%3A%2F%2Frefgrow.com',
+    });
+
+    mockListCatalog.mockResolvedValueOnce({
+      success: true,
+      data: {
+        verifiedDeals: ZAI_VERIFIED_DEALS,
+        tenantCrmEntries: [],
+        hasByokLlmKey: true,
+        dismissedDomains: [],
+        masterVault347: {
+          unlocked: true,
+          userTier: 'MASTER',
+          totalAudited: 347,
+          items: [refgrowItem],
+          policyHistory: [],
+          lastSweepAtIso: '2026-12-25T08:00:00.000Z',
+        },
+      },
+    });
+
+    render(<ZaiDealRadarPanel locale="vi" onLoadDeal={vi.fn()} />);
+    await screen.findByTestId('master-347-vault-explorer');
+
+    const portalLink = screen.getByTestId('master-vault-portal-refgrow') as HTMLAnchorElement;
+    expect(portalLink.getAttribute('href')).toBe('https://refgrow.com/');
+
+    // Direct helper checks across social-share domains & valid evidenceUrl fallback
+    expect(
+      resolveSafePortalUrl({
+        programUrl: 'https://x.com/intent/post?text=share',
+        evidenceUrl: 'https://refgrow.com/affiliates',
+        domain: 'refgrow.com',
+      }),
+    ).toBe('https://refgrow.com/affiliates');
+
+    for (const socialUrl of [
+      'https://twitter.com/intent/tweet?text=hi',
+      'https://t.co/abc123',
+      'https://www.facebook.com/sharer/sharer.php?u=https://refgrow.com',
+      'https://www.linkedin.com/sharing/share-offsite/?url=https://refgrow.com',
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      'https://www.instagram.com/refgrow/',
+      'https://discord.gg/refgrow',
+      'https://discord.com/invite/refgrow',
+    ]) {
+      expect(
+        resolveSafePortalUrl({
+          programUrl: socialUrl,
+          evidenceUrl: undefined,
+          domain: 'refgrow.com',
+        }),
+      ).toBe('https://refgrow.com/');
+    }
+
+    // Malformed or credentialed https:// URLs must be rejected and fall back cleanly
+    for (const unsafeUrl of [
+      'https://user:pass@refgrow.com/affiliates',
+      'https://[invalid-host]/affiliates',
+      'https://',
+    ]) {
+      expect(
+        resolveSafePortalUrl({
+          programUrl: unsafeUrl,
+          evidenceUrl: undefined,
+          domain: 'refgrow.com',
+        }),
+      ).toBe('https://refgrow.com/');
+    }
   });
 
   it('paginates at 12 deals per page when more than 12 items exist', async () => {

@@ -125,6 +125,8 @@ export interface ZaiRadarDeal {
   readonly hookAngleVi: string;
   readonly hookAngleEn: string;
   readonly termsEstimated?: boolean;
+  readonly hasVerifiedRate?: boolean;
+  readonly hasVerifiedCookie?: boolean;
   readonly recommendedLandingPath?: string;
   readonly matchedSignatures?: readonly string[];
   readonly breakEvenViews4Beat?: number;

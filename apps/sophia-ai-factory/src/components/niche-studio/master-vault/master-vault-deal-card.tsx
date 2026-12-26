@@ -11,22 +11,30 @@
 'use client';
 
 import React from 'react';
-import { AlertTriangle, CheckCircle2, ExternalLink, History, RefreshCw, ShieldOff } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ExternalLink,
+  History,
+  RefreshCw,
+  ShieldAlert,
+  ShieldOff,
+} from 'lucide-react';
 import { ZaiBrandLogoAvatar } from '../zai-brand-logo-avatar';
 import {
   formatMasterUsd,
-  formatSafeHttpsUrl,
   formatShortSha256,
   hasMasterItemPolicyDrift,
   isMasterItemBlockedForStudio,
   isMasterItemLoadableInStudio,
+  resolveSafePortalUrl,
   type MasterCatalogItemDto,
   type MasterPolicyHistoryEventDto,
 } from './master-347-vault-types';
 import { MASTER_VAULT_COPY } from './master-vault-copy';
 
 export interface MasterReauditCardState {
-  readonly status: 'idle' | 'loading' | 'success' | 'error';
+  readonly status: 'idle' | 'loading' | 'success' | 'passive_notice' | 'error';
   readonly message?: string;
 }
 
@@ -266,6 +274,17 @@ function MasterDealCardActions({
         </div>
       )}
 
+      {reauditState.status === 'passive_notice' && reauditState.message && (
+        <div
+          role="status"
+          data-testid={`master-reaudit-passive-${item.slug}`}
+          className="flex items-start gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-sans leading-relaxed text-amber-600 dark:text-amber-400"
+        >
+          <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{reauditState.message}</span>
+        </div>
+      )}
+
       {reauditState.status === 'error' && reauditState.message && (
         <div
           role="alert"
@@ -308,7 +327,7 @@ export function MasterVaultDealCard({
   const isBlocked = isMasterItemBlockedForStudio(item);
   const canLoadStudio = isMasterItemLoadableInStudio(item);
   const hasDrift = hasMasterItemPolicyDrift(item, domainEvents);
-  const safePortalUrl = !isBlocked ? formatSafeHttpsUrl(item.programUrl) : null;
+  const safePortalUrl = !isBlocked ? resolveSafePortalUrl(item) : null;
   const driftNote = resolveDriftNote(item, locale, domainEvents[0]);
   const rateDisplay =
     item.commissionRatePct !== null ? `${item.commissionRatePct}%` : c.unknownMetric;

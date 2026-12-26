@@ -52,6 +52,7 @@ export {
 export { ZAI_VERIFIED_DEALS, findVerifiedZaiDeal } from './zai-verified-index';
 
 export {
+  createSafePublicRedirectFollower,
   detectAntiBotChallenge,
   isRobotsDisallowed,
   normalizeSaasDomainInput,
@@ -82,6 +83,7 @@ export {
   ZAI_MASTER_347_INITIAL_DRIFT_EVENTS,
   computeMaster347BucketCounts,
   findMaster347CatalogItem,
+  sanitizeMasterBrandPortalUrl,
   toZaiRadarDealFromMasterItem,
 } from './zai-master-347-catalog';
 
@@ -100,6 +102,7 @@ export {
   ZAI_MASTER_347_SWEEP_CURSOR_NAMESPACE,
   ZAI_POLICY_HISTORY_MAX_EVENTS,
   buildPrioritySweepQueue,
+  buildReauditCandidateUrls,
   getHydratedMaster347Catalog,
   ingestExternalPolicyHistoryEvents,
   loadMaster347LiveOverlays,

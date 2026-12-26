@@ -10,7 +10,7 @@
  */
 
 import { assertSafePublicHttpsUrl } from '@/seed/security/public-url-ssrf-guard';
-import { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
+import type { fetchRejectRedirects } from '@/seed/security/fetch-reject-redirects';
 import {
   isBlockedIntermediaryMarketplace,
   type ZaiDomainProbeResult,
@@ -30,21 +30,159 @@ const SIGNUP_TIMEOUT_MS = 2500;
 const MAX_HTML_SLICE_CHARS = 200 * 1024;
 const USER_AGENT = 'ZenAffiliateIntelligenceBot/1.0 (+https://aff.mekongmind.com/zai)';
 
-const ANTIBOT_PATTERNS = [
-  /cf-turnstile/i,
-  /challenges\.cloudflare\.com/i,
-  /just a moment\.\.\./i,
-  /attention required!\s*\|\s*cloudflare/i,
-  /g-recaptcha/i,
-  /h-captcha/i,
-  /verify you are human/i,
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+const DIRECT_BRAND_PORTAL_SUFFIXES: readonly string[] = [
+  '.firstpromoter.com',
+  '.getrewardful.com',
+  '.tolt.io',
+  '.promotekit.com',
 ];
+const BLOCKED_REDIRECT_DOMAINS: readonly string[] = [
+  'x.com',
+  'twitter.com',
+  't.co',
+  'facebook.com',
+  'linkedin.com',
+  'youtube.com',
+  'instagram.com',
+  'discord.gg',
+  'discord.com',
+  'partnerstack.com',
+  'impact.com',
+  'impactcdn.com',
+  'dub.co',
+  'dub.sh',
+  'cj.com',
+  'dpbolvw.net',
+  'shareasale.com',
+  'awin.com',
+  'awin1.com',
+  'clickbank.net',
+  'clickbank.com',
+  'rakuten.com',
+  'linksynergy.com',
+  'digistore24.com',
+  'jvzoo.com',
+  'warriorplus.com',
+  'accesstrade.vn',
+  'accesstrade.global',
+  'partnerize.com',
+  'prf.hn',
+];
+
+const INTERSTITIAL_TITLE_RE =
+  /\b(?:just a moment|attention required|verify you are human|security check|access denied|bot verification|checking your browser|ddos-guard)\b/i;
+
+const ACTIVE_INTERSTITIAL_DOM_PATTERNS: readonly RegExp[] = [
+  /id=["']challenge-(?:running|form|stage|error-title)["']/i,
+  /cf-chl-bypass/i,
+  /_cf_chl_opt/i,
+  /\/cdn-cgi\/challenge-platform\/h\//i,
+];
+
+const EMBEDDED_CAPTCHA_WIDGET_RE =
+  /g-recaptcha|h-captcha|cf-turnstile|challenges\.cloudflare\.com/i;
 
 const SCAM_KEYWORDS = /\b(ponzi|pyramid scheme|guaranteed 1000%|get rich quick|mlm downline)\b/i;
 const PROHIBITED_VERTICAL = /\b(online casino|sports betting|adult webcam|escort service)\b/i;
 
+function isBlockedRedirectHost(hostname: string): boolean {
+  return BLOCKED_REDIRECT_DOMAINS.some(
+    (blocked) => hostname === blocked || hostname.endsWith(`.${blocked}`),
+  );
+}
+
+function isAllowedRedirectHost(nextHost: string, allowedBrandDomain: string): boolean {
+  const host = nextHost.trim().toLowerCase();
+  const brand = allowedBrandDomain.trim().toLowerCase().replace(/^www\./, '');
+  if (!host || !brand || isBlockedRedirectHost(host)) return false;
+  if (host === brand || host.endsWith(`.${brand}`)) return true;
+  return DIRECT_BRAND_PORTAL_SUFFIXES.some(
+    (suffix) => host.endsWith(suffix) && host.length > suffix.length,
+  );
+}
+
+function stripSensitiveCrossOriginHeaders(headers?: HeadersInit): Headers | undefined {
+  if (!headers) return undefined;
+  const sanitized = new Headers(headers);
+  sanitized.delete('authorization');
+  sanitized.delete('cookie');
+  sanitized.delete('proxy-authorization');
+  return sanitized;
+}
+
+function assertAllowedBrandUrl(rawUrl: string, brand: string, label: string): URL {
+  const parsed = assertSafePublicHttpsUrl(rawUrl);
+  const host = parsed.hostname.toLowerCase();
+  if (!isAllowedRedirectHost(host, brand)) {
+    throw new Error(
+      `SSRF_BLOCKED: ${label} host "${host}" is outside allowed brand domain "${brand}"`,
+    );
+  }
+  return parsed;
+}
+
+function resolveNextRedirectUrl(location: string, currentUrl: string, brand: string): URL {
+  let next: URL;
+  try {
+    next = new URL(location, currentUrl);
+  } catch {
+    throw new Error(`SSRF_BLOCKED: Malformed redirect Location "${location}"`);
+  }
+  return assertAllowedBrandUrl(next.toString(), brand, 'Redirect');
+}
+
+export function createSafePublicRedirectFollower(options: {
+  readonly allowedBrandDomain: string;
+  readonly baseFetch?: typeof fetch;
+  readonly maxHops?: number;
+}): typeof fetchRejectRedirects {
+  const baseFetch = options.baseFetch ?? fetch;
+  const maxHops = Math.max(0, Math.min(8, Math.floor(options.maxHops ?? 4)));
+  const brand = options.allowedBrandDomain.trim().toLowerCase().replace(/^www\./, '');
+
+  return async (input, init) => {
+    const rawInitialUrl =
+      typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    const initialParsed = assertAllowedBrandUrl(rawInitialUrl, brand, 'Initial');
+
+    let currentUrl = rawInitialUrl;
+    let currentOrigin = initialParsed.origin;
+    let currentHeaders: HeadersInit | undefined = init?.headers;
+
+    for (let hop = 0; hop <= maxHops; hop += 1) {
+      const res = await baseFetch(currentUrl, {
+        ...init,
+        headers: currentHeaders,
+        credentials: 'omit',
+        redirect: 'manual',
+      });
+
+      if (!REDIRECT_STATUSES.has(res.status)) return res;
+
+      const location = res.headers.get('location');
+      await res.body?.cancel().catch(() => undefined);
+      if (!location) {
+        throw new Error(`HTTP redirect rejected: ${res.status} (missing Location header)`);
+      }
+      if (hop >= maxHops) {
+        throw new Error(`HTTP redirect rejected: exceeded max hops (${maxHops})`);
+      }
+
+      const next = resolveNextRedirectUrl(location, currentUrl, brand);
+      if (next.origin !== currentOrigin) {
+        currentHeaders = stripSensitiveCrossOriginHeaders(currentHeaders);
+      }
+      currentUrl = next.toString();
+      currentOrigin = next.origin;
+    }
+
+    throw new Error(`HTTP redirect rejected: exceeded max hops (${maxHops})`);
+  };
+}
+
 export function normalizeSaasDomainInput(raw: string):
-  | { ok: true; origin: string; domain: string }
+  | { ok: true; origin: string; domain: string; initialPath: string; initialUrl: string }
   | { ok: false; code: 'ZAI_INVALID_URL' | 'ZAI_SSRF_BLOCKED'; message: string } {
   const trimmed = raw.trim();
   if (!trimmed || trimmed.length > 2048) {
@@ -57,7 +195,11 @@ export function normalizeSaasDomainInput(raw: string):
     if (!domain.includes('.')) {
       return { ok: false, code: 'ZAI_INVALID_URL', message: 'Domain must include a public TLD.' };
     }
-    return { ok: true, origin: `https://${parsed.hostname.toLowerCase()}`, domain };
+    const origin = `https://${parsed.hostname.toLowerCase()}`;
+    const pathname = parsed.pathname || '/';
+    const initialPath = pathname !== '/' ? `${pathname}${parsed.search}` : '/';
+    const initialUrl = `${origin}${pathname}${parsed.search}`;
+    return { ok: true, origin, domain, initialPath, initialUrl };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Invalid URL';
     if (msg.startsWith('SSRF_BLOCKED:')) {
@@ -76,42 +218,121 @@ function parseRobotsLine(rawLine: string): { directive: string; value: string } 
   return directive ? { directive, value: rest.join(':').trim() } : null;
 }
 
-function matchesTargetAgent(uaValue: string): boolean {
-  const ua = uaValue.toLowerCase();
-  return ua === '*' || ua.includes('zenaffiliateintelligencebot');
+function matchWildcardSegments(targetPath: string, segments: readonly string[], endAnchored: boolean): boolean {
+  let cursor = 0;
+  const lastIdx = segments.length - 1;
+  for (let i = 0; i < segments.length; i += 1) {
+    const seg = segments[i] ?? '';
+    if (!seg) continue;
+    if (i === 0) {
+      if (!targetPath.startsWith(seg)) return false;
+      cursor = seg.length;
+      continue;
+    }
+    if (endAnchored && i === lastIdx) {
+      return targetPath.length - cursor >= seg.length && targetPath.endsWith(seg);
+    }
+    const found = targetPath.indexOf(seg, cursor);
+    if (found === -1) return false;
+    cursor = found + seg.length;
+  }
+  return !endAnchored || segments[lastIdx] === '' || cursor === targetPath.length;
+}
+
+function matchesRobotsRule(targetPath: string, rawRule: string): boolean {
+  if (!rawRule) return false;
+  const endAnchored = rawRule.endsWith('$');
+  const core = (endAnchored ? rawRule.slice(0, -1) : rawRule).replace(/\*+/g, '*');
+  if (!core) return false;
+  if (!core.includes('*')) {
+    return endAnchored ? targetPath === core : targetPath.startsWith(core);
+  }
+  return matchWildcardSegments(targetPath, core.split('*'), endAnchored);
+}
+
+interface RobotsRule {
+  readonly directive: 'allow' | 'disallow';
+  readonly value: string;
+}
+
+interface RobotsParserState {
+  specificMatched: boolean;
+  groupSpecific: boolean;
+  groupWildcard: boolean;
+  seenRuleInGroup: boolean;
+  readonly specificRules: RobotsRule[];
+  readonly wildcardRules: RobotsRule[];
+}
+
+function processRobotsDirective(state: RobotsParserState, directive: string, value: string): void {
+  if (directive === 'user-agent') {
+    if (state.seenRuleInGroup) {
+      state.groupSpecific = false;
+      state.groupWildcard = false;
+      state.seenRuleInGroup = false;
+    }
+    const ua = value.toLowerCase();
+    if (ua.includes('zenaffiliateintelligencebot')) {
+      state.groupSpecific = true;
+      state.specificMatched = true;
+    } else if (ua === '*') {
+      state.groupWildcard = true;
+    }
+    return;
+  }
+  if (directive !== 'disallow' && directive !== 'allow') return;
+  state.seenRuleInGroup = true;
+  if (!value) return;
+  const rule: RobotsRule = { directive, value };
+  if (state.groupSpecific) state.specificRules.push(rule);
+  if (state.groupWildcard) state.wildcardRules.push(rule);
+}
+
+function collectApplicableRobotsRules(robotsTxt: string): readonly RobotsRule[] {
+  const state: RobotsParserState = {
+    specificMatched: false,
+    groupSpecific: false,
+    groupWildcard: false,
+    seenRuleInGroup: false,
+    specificRules: [],
+    wildcardRules: [],
+  };
+
+  for (const rawLine of robotsTxt.split(/\r?\n/)) {
+    const parsed = parseRobotsLine(rawLine);
+    if (parsed) processRobotsDirective(state, parsed.directive, parsed.value);
+  }
+  return state.specificMatched ? state.specificRules : state.wildcardRules;
 }
 
 export function isRobotsDisallowed(robotsTxt: string, targetPath: string = '/'): boolean {
   const normalizedTarget = targetPath.startsWith('/') ? targetPath : `/${targetPath}`;
-  let applies = false;
-  let seenRuleInGroup = false;
+  let longestAllow = 0;
+  let longestDisallow = 0;
 
-  for (const rawLine of robotsTxt.split(/\r?\n/)) {
-    const parsed = parseRobotsLine(rawLine);
-    if (!parsed) continue;
-    if (parsed.directive === 'user-agent') {
-      if (seenRuleInGroup) {
-        applies = false;
-        seenRuleInGroup = false;
-      }
-      applies = applies || matchesTargetAgent(parsed.value);
-      continue;
+  for (const rule of collectApplicableRobotsRules(robotsTxt)) {
+    if (!matchesRobotsRule(normalizedTarget, rule.value)) continue;
+    if (rule.directive === 'allow') {
+      longestAllow = Math.max(longestAllow, rule.value.length);
+    } else {
+      longestDisallow = Math.max(longestDisallow, rule.value.length);
     }
-    if (parsed.directive !== 'disallow' && parsed.directive !== 'allow') continue;
-    seenRuleInGroup = true;
-    const isBlocked =
-      applies &&
-      parsed.directive === 'disallow' &&
-      Boolean(parsed.value) &&
-      (parsed.value === '/' || normalizedTarget.startsWith(parsed.value));
-    if (isBlocked) return true;
   }
-  return false;
+
+  return longestDisallow > 0 && longestAllow < longestDisallow;
 }
 
 export function detectAntiBotChallenge(status: number, body: string): boolean {
-  if (status === 401 || status === 403 || status === 429) return true;
-  return ANTIBOT_PATTERNS.some((pattern) => pattern.test(body));
+  if (status === 401 || status === 403 || status === 429 || status === 503) return true;
+  if (status >= 200 && status < 300) {
+    const titleMatch = /<title[^>]*>([\s\S]{0,200}?)<\/title>/i.exec(body);
+    if (titleMatch?.[1] && INTERSTITIAL_TITLE_RE.test(titleMatch[1])) return true;
+    if (ACTIVE_INTERSTITIAL_DOM_PATTERNS.some((pattern) => pattern.test(body))) return true;
+    if (EMBEDDED_CAPTCHA_WIDGET_RE.test(body) && stripHtmlToPlainText(body).length < 500) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function extractTitle(html: string, domain: string): string {
@@ -149,7 +370,7 @@ function resolveSameOriginHref(rawHref: string, origin: string): string | null {
 }
 
 const AFFILIATE_HREF_RE =
-  /href=["']((?:https?:\/\/[^"'?#\s]+)?\/(?:affiliates?|partners?|affiliate-program|partner-program|referral-program|refer)(?:\/[^"'?#\s]*)?(?:\?[^"'#\s]*)?(?:#[^"'\s]*)?)["']/gi;
+  /href=["']((?:https?:\/\/[^"'?#\s]+)?(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/(?:become-an-affiliate|become-a-partner|affiliate-success-kit|affiliates?|partners?|affiliate-program|partner-program|referral-program|refer)(?:\/[^"'?#\s]*)?(?:\?[^"'#\s]*)?(?:#[^"'\s]*)?)["']/gi;
 
 const PRICING_HREF_RE =
   /href=["']((?:https?:\/\/[^"'?#\s]+)?\/pricing(?:\/[^"'?#\s]*)?(?:\?[^"'#\s]*)?(?:#[^"'\s]*)?)["']/gi;
@@ -445,6 +666,7 @@ function extractCommissionMetrics(plainText: string) {
   const recurringMonths = isRecurring ? 12 : 1;
 
   const cookieMatch = /(\d{1,3})\s*[- ]?day[s]?\s*cookie/i.exec(plainText);
+  const hasVerifiedCookie = Boolean(cookieMatch);
   const cookieDays = cookieMatch ? Math.min(365, Math.max(1, Number(cookieMatch[1]))) : 60;
 
   const trialMatch = /(\d{1,2})\s*[- ]?day[s]?\s*(?:free\s*)?trial/i.exec(plainText);
@@ -452,13 +674,15 @@ function extractCommissionMetrics(plainText: string) {
 
   const matchedPrice = matchMonthlyPrice(plainText);
   const productPriceUsd = matchedPrice ?? 49;
-  const termsEstimated = !hasVerifiedRate || !cookieMatch || matchedPrice === null;
+  const termsEstimated = !hasVerifiedRate || !hasVerifiedCookie || matchedPrice === null;
 
   return {
     commissionRatePct,
+    hasVerifiedRate,
     isRecurring,
     recurringMonths,
     cookieDays,
+    hasVerifiedCookie,
     freeTrialDays,
     productPriceUsd,
     termsEstimated,
@@ -621,6 +845,8 @@ export function scoreProbedDeal(params: {
     hookAngleVi: `Đánh giá thực tế ${brandName}: có đáng bỏ $${metrics.productPriceUsd}/tháng để thay workflow thủ công không?`,
     hookAngleEn: `Honest ${brandName} breakdown: is $${metrics.productPriceUsd}/mo worth replacing your manual stack?`,
     termsEstimated: metrics.termsEstimated,
+    hasVerifiedRate: metrics.hasVerifiedRate,
+    hasVerifiedCookie: metrics.hasVerifiedCookie,
     recommendedLandingPath: landingPath,
     matchedSignatures,
     breakEvenViews4Beat: economics.breakEvenViews4Beat,
@@ -766,6 +992,60 @@ function mergeHeaders(...sources: ReadonlyArray<Readonly<Record<string, string>>
   return merged;
 }
 
+async function fetchBestEffortHomepage(params: {
+  readonly origin: string;
+  readonly robotsTxt: string;
+  readonly fetchFn: typeof fetchRejectRedirects;
+}): Promise<{ readonly html: string; readonly headers: Record<string, string> }> {
+  if (params.robotsTxt && isRobotsDisallowed(params.robotsTxt, '/')) {
+    return { html: '', headers: {} };
+  }
+  try {
+    const homeRes = await fetchTextWithTimeout(params.origin, HTML_TIMEOUT_MS, params.fetchFn);
+    if (homeRes.status === 200 && !detectAntiBotChallenge(homeRes.status, homeRes.text)) {
+      return { html: homeRes.text, headers: homeRes.headers };
+    }
+  } catch {
+    // Best-effort homepage fetch — never fail an explicit policy page probe
+  }
+  return { html: '', headers: {} };
+}
+
+async function fetchPrimaryProbeDocument(params: {
+  readonly primaryUrl: string;
+  readonly domain: string;
+  readonly fetchFn: typeof fetchRejectRedirects;
+}): Promise<
+  | { readonly ok: true; readonly html: string; readonly headers: Record<string, string> }
+  | Extract<ZaiDomainProbeResult, { readonly ok: false }>
+> {
+  try {
+    const res = await fetchTextWithTimeout(params.primaryUrl, HTML_TIMEOUT_MS, params.fetchFn);
+    if (detectAntiBotChallenge(res.status, res.text)) {
+      return {
+        ok: false,
+        code: 'ZAI_PASSIVE_ANTIBOT_STOP',
+        message: `Passive stop: ${params.domain} returned HTTP ${res.status} or anti-bot challenge.`,
+      };
+    }
+    if (res.status >= 400) {
+      return {
+        ok: false,
+        code: 'ZAI_FETCH_FAILED',
+        message: `Target ${params.domain} returned HTTP ${res.status}.`,
+      };
+    }
+    return { ok: true, html: res.text, headers: res.headers };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Failed to reach target SaaS domain.';
+    return {
+      ok: false,
+      code: message.startsWith('SSRF_BLOCKED:') ? 'ZAI_SSRF_BLOCKED' : 'ZAI_FETCH_FAILED',
+      message,
+    };
+  }
+}
+
 export async function probeSaasDomainEdgeSafe(
   rawUrl: string,
   options?: { readonly fetchFn?: typeof fetchRejectRedirects; readonly nowIso?: string },
@@ -773,11 +1053,17 @@ export async function probeSaasDomainEdgeSafe(
   const normalized = normalizeSaasDomainInput(rawUrl);
   if (!normalized.ok) return normalized;
 
-  const fetchFn = options?.fetchFn ?? fetchRejectRedirects;
+  const fetchFn = createSafePublicRedirectFollower({
+    allowedBrandDomain: normalized.domain,
+    baseFetch: options?.fetchFn,
+  });
   const nowIso = options?.nowIso ?? new Date().toISOString();
+  const hasExplicitSubpath = normalized.initialPath !== '/';
+  const primaryUrl = hasExplicitSubpath ? normalized.initialUrl : normalized.origin;
+  const primaryPath = hasExplicitSubpath ? normalized.initialPath : '/';
 
   const robotsTxt = await fetchRobotsText(normalized.origin, fetchFn);
-  if (robotsTxt && isRobotsDisallowed(robotsTxt, '/')) {
+  if (robotsTxt && isRobotsDisallowed(robotsTxt, primaryPath)) {
     return {
       ok: false,
       code: 'ZAI_ROBOTS_DISALLOWED',
@@ -785,43 +1071,63 @@ export async function probeSaasDomainEdgeSafe(
     };
   }
 
-  let landingHtml = '';
-  let landingHeaders: Record<string, string> = {};
-  try {
-    const landingRes = await fetchTextWithTimeout(normalized.origin, HTML_TIMEOUT_MS, fetchFn);
-    if (detectAntiBotChallenge(landingRes.status, landingRes.text)) {
-      return {
-        ok: false,
-        code: 'ZAI_PASSIVE_ANTIBOT_STOP',
-        message: `Passive stop: ${normalized.domain} returned HTTP ${landingRes.status} or anti-bot challenge.`,
-      };
-    }
-    if (landingRes.status >= 400) {
-      return {
-        ok: false,
-        code: 'ZAI_FETCH_FAILED',
-        message: `Target ${normalized.domain} returned HTTP ${landingRes.status}.`,
-      };
-    }
-    landingHtml = landingRes.text;
-    landingHeaders = landingRes.headers;
-  } catch (err: unknown) {
-    return {
-      ok: false,
-      code: 'ZAI_FETCH_FAILED',
-      message: err instanceof Error ? err.message : 'Failed to reach target SaaS domain.',
-    };
+  const primaryDoc = await fetchPrimaryProbeDocument({
+    primaryUrl,
+    domain: normalized.domain,
+    fetchFn,
+  });
+  if (!primaryDoc.ok) return primaryDoc;
+
+  if (hasExplicitSubpath) {
+    const homepage = await fetchBestEffortHomepage({
+      origin: normalized.origin,
+      robotsTxt,
+      fetchFn,
+    });
+    const baseCombinedHtml = homepage.html ? `${primaryDoc.html}\n${homepage.html}` : primaryDoc.html;
+    const [signupResult, pricingResult] = await Promise.all([
+      fetchOptionalSignupPage({
+        landingHtml: baseCombinedHtml,
+        origin: normalized.origin,
+        domain: normalized.domain,
+        robotsTxt,
+        fetchFn,
+      }),
+      fetchOptionalPricingPage({
+        landingHtml: baseCombinedHtml,
+        combinedHtml: baseCombinedHtml,
+        origin: normalized.origin,
+        robotsTxt,
+        fetchFn,
+      }),
+    ]);
+
+    const mergedHeaders = mergeHeaders(primaryDoc.headers, homepage.headers, pricingResult.headers);
+    const deal = scoreProbedDeal({
+      domain: normalized.domain,
+      origin: normalized.origin,
+      programUrl: normalized.initialUrl,
+      html: pricingResult.combinedHtml,
+      nowIso,
+      headers: mergedHeaders,
+      recommendedLandingPath: pricingResult.recommendedLandingPath,
+      signupUrlProbed: signupResult.signupUrlProbed,
+      signupHtml: signupResult.signupHtml,
+      signupHeaders: signupResult.signupHeaders,
+    });
+
+    return { ok: true, deal, excerpt: stripHtmlToExcerpt(pricingResult.combinedHtml) };
   }
 
   const [affiliateResult, signupResult] = await Promise.all([
     fetchOptionalAffiliatePage({
-      landingHtml,
+      landingHtml: primaryDoc.html,
       origin: normalized.origin,
       robotsTxt,
       fetchFn,
     }),
     fetchOptionalSignupPage({
-      landingHtml,
+      landingHtml: primaryDoc.html,
       origin: normalized.origin,
       domain: normalized.domain,
       robotsTxt,
@@ -830,14 +1136,14 @@ export async function probeSaasDomainEdgeSafe(
   ]);
 
   const pricingResult = await fetchOptionalPricingPage({
-    landingHtml,
+    landingHtml: primaryDoc.html,
     combinedHtml: affiliateResult.combinedHtml,
     origin: normalized.origin,
     robotsTxt,
     fetchFn,
   });
 
-  const mergedHeaders = mergeHeaders(landingHeaders, affiliateResult.headers, pricingResult.headers);
+  const mergedHeaders = mergeHeaders(primaryDoc.headers, affiliateResult.headers, pricingResult.headers);
 
   const deal = scoreProbedDeal({
     domain: normalized.domain,

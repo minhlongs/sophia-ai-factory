@@ -111,10 +111,22 @@ describe('normalizeSaasDomainInput & SSRF guard', () => {
 
   it('normalizes valid public SaaS URLs and bare domains', () => {
     const res = normalizeSaasDomainInput('https://www.Framer.com/pricing?utm=1');
-    expect(res).toEqual({ ok: true, origin: 'https://www.framer.com', domain: 'framer.com' });
+    expect(res).toEqual({
+      ok: true,
+      origin: 'https://www.framer.com',
+      domain: 'framer.com',
+      initialPath: '/pricing?utm=1',
+      initialUrl: 'https://www.framer.com/pricing?utm=1',
+    });
 
     const bare = normalizeSaasDomainInput('linear.app');
-    expect(bare).toEqual({ ok: true, origin: 'https://linear.app', domain: 'linear.app' });
+    expect(bare).toEqual({
+      ok: true,
+      origin: 'https://linear.app',
+      domain: 'linear.app',
+      initialPath: '/',
+      initialUrl: 'https://linear.app/',
+    });
   });
 });
 

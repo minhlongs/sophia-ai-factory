@@ -69,6 +69,8 @@ export const MASTER_VAULT_COPY = {
     reauditLoading: 'Đang thẩm định trực tiếp...',
     reauditSuccess: 'Đã cập nhật thẩm định trực tiếp',
     reauditSuccessWithDrift: 'Đã thẩm định — Phát hiện thay đổi chính sách mới!',
+    reauditPassiveNotice:
+      'Hãng bật tường chống bot / robots.txt trên Cloud — Giữ nguyên bản chụp chính sách đã xác minh (hỗ trợ quét sâu từ ZAi CLI).',
     reauditErrorDefault: 'Không thể thẩm định lại tên miền lúc này.',
     reauditUnavailable: 'Dịch vụ thẩm định trực tiếp chưa khả dụng.',
     loadStudioBtn: '1-Click Nạp Vào Xưởng Video',
@@ -159,6 +161,8 @@ export const MASTER_VAULT_COPY = {
     reauditLoading: 'Re-verifying live...',
     reauditSuccess: 'Live re-verification updated',
     reauditSuccessWithDrift: 'Re-verified — New policy drift detected!',
+    reauditPassiveNotice:
+      'Brand enforces Cloud anti-bot / robots.txt — Verified policy snapshot preserved (deep scan supported via ZAi CLI).',
     reauditErrorDefault: 'Unable to re-verify this domain right now.',
     reauditUnavailable: 'Live re-audit service is currently unavailable.',
     loadStudioBtn: 'Load into Sun Tzu Studio',

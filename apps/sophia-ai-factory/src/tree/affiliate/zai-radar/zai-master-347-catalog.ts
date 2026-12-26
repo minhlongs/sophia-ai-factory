@@ -149,7 +149,7 @@ const RAW_MASTER_347_TUPLES: readonly MasterCatalogTuple[] = [
   [97,"demio-com","Demio","demio.com","firstpromoter_top100","PRIORITY","PRIORITY",89.53,"firstpromoter","25% recurring",25,60,39.19,364.93,1460.59,"https://demio.firstpromoter.com/","https://www.demio.com/become-an-affiliate",1,"Sheet: \"30% recurring trọn đời\" -> Live: \"25 recurring\" (Live commission rate (25%) is at least 5pp lower than claimed minimum (30%).)",null,"2026-12-25T05:33:21.850Z","6f1c2e50713bac8c07efc71c2608aa276243b342ce088009d6ba42bce6819786"],
   [116,"seobility-net","Seobility","seobility.net","inhouse_top147","PRIORITY","PRIORITY",86.76,"custom","30% recurring",30,90,47.74,407.02,1592.41,"https://app.seobility.net/user/register?productid=1&payinterval=1","https://www.seobility.net/en/affiliates/",0,null,null,"2026-12-25T05:36:34.621Z","8014c14f370aabf4b69fb97d28fec78777a4a2fb5b2222616ec7c8475bab76b1"],
   [39,"cometly-com","Cometly","cometly.com","rewardful_top100","PRIORITY","PRIORITY",86.63,"firstpromoter","30% recurring",30,90,597.76,2546.03,7242.62,"https://cometly.firstpromoter.com/","https://www.cometly.com/affiliates",0,null,null,"2026-12-25T05:15:07.946Z","ca6a9c5015102d403ea59bb56eec6b2744253c18a0a42bc570fb44a0a937f9bd"],
-  [97,"refgrow-com","Refgrow","refgrow.com","inhouse_top147","PRIORITY","PRIORITY",86.21,"rewardful","30% recurring",30,null,78.9,336.08,956.03,"https://x.com/intent/post?text=Embedded%20affiliate%20program%20for%20SaaS%20%E2%80%94%20Refgrow&url=https%3A%2F%2Frefgrow.com","https://refgrow.com/",1,"Sheet: \"40% mọi gói — Trọn đời\" -> Live: \"30 recurring\" (Live commission rate (30%) is at least 5pp lower than claimed minimum (40%).)",null,"2026-12-25T05:36:15.992Z","ad47ae49dce0c8644881570aca8463b854597c32291befd816381b13dfb1331e"],
+  [97,"refgrow-com","Refgrow","refgrow.com","inhouse_top147","PRIORITY","PRIORITY",86.21,"rewardful","30% recurring",30,null,78.9,336.08,956.03,"https://refgrow.com/","https://refgrow.com/",1,"Sheet: \"40% mọi gói — Trọn đời\" -> Live: \"30 recurring\" (Live commission rate (30%) is at least 5pp lower than claimed minimum (40%).)",null,"2026-12-25T05:36:15.992Z","ad47ae49dce0c8644881570aca8463b854597c32291befd816381b13dfb1331e"],
   [68,"tweethunter-io","TweetHunter","tweethunter.io","firstpromoter_top100","PRIORITY","PRIORITY",85.73,"rewardful","40% recurring",40,60,212.54,905.25,2575.15,"https://tweethunter.getrewardful.com/signup","https://tweethunter.io/affiliates",0,null,null,"2026-12-25T05:32:52.409Z","4373732794c177e10633abfd089cdb09fd0444ecdc28473af680947022f200a9"],
   [132,"pabbly-com","Pabbly Connect","pabbly.com","inhouse_top147","PRIORITY","PRIORITY",85.6,"custom","30% hybrid",30,365,50.21,1076.12,4926.91,"https://accounts.pabbly.com/signup","https://www.pabbly.com/affiliates",0,null,null,"2026-12-25T05:36:55.102Z","f7bb3e389a2931db8b2eea870ec77a6ffc2c21b53099291f53f7e02d25044be8"],
   [87,"proxyscrape-com","ProxyScrape","proxyscrape.com","inhouse_top147","PRIORITY","PRIORITY",85.49,"custom","50% hybrid",50,30,878.04,2212.33,3686.17,"https://affiliates.proxyscrape.com/","https://proxyscrape.com/affiliates",0,null,null,"2026-12-25T05:36:01.738Z","a0fcda5e7a1545418ca2416e15e9d509ca6a5399dd27730e0592e2fc75419459"],
@@ -541,6 +541,56 @@ const RAW_INITIAL_DRIFT_TUPLES: readonly InitialDriftTuple[] = [
   ["evt_init_4298e0e321f7","initial_347_audit:inhouse_top147:obscurify.ai:143","obscurify.ai","Obscurify.ai","inhouse_top147","2026-12-25T05:37:07.488Z","terms_cut",1,"REJECT",20,20,null,null,"Obscurify.ai: Excel ghi \"20% gói + 10% usage — Trọn đời\" nhưng Web Live thực tế \"20 one_time\" — Sheet claimed lifetime recurring commissions, but live terms are one-time CPA.","Obscurify.ai: Sheet claimed \"20% gói + 10% usage — Trọn đời\", live web verified \"20 one_time\" — Sheet claimed lifetime recurring commissions, but live terms are one-time CPA.","https://obscurify.ai/affiliates/terms","cc46123b1490eee08970dcefd08c29b8a2edf78887282b8287a96fb676f3e44b"],
 ];
 
+const SOCIAL_SHARE_BLOCKED_DOMAINS: readonly string[] = [
+  'x.com',
+  'twitter.com',
+  't.co',
+  'facebook.com',
+  'linkedin.com',
+  'youtube.com',
+  'instagram.com',
+  'discord.gg',
+  'discord.com',
+];
+
+function isSocialShareDomain(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase();
+  return SOCIAL_SHARE_BLOCKED_DOMAINS.some(
+    (blocked) => host === blocked || host.endsWith(`.${blocked}`),
+  );
+}
+
+function isValidHttpsNonSocialUrl(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'https:' && !isSocialShareDomain(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+export function sanitizeMasterBrandPortalUrl(
+  programUrl: string,
+  evidenceUrl: string,
+  domain: string,
+): string {
+  const trimmedProgram = programUrl.trim();
+  if (trimmedProgram && isValidHttpsNonSocialUrl(trimmedProgram)) {
+    return trimmedProgram;
+  }
+  const trimmedEvidence = evidenceUrl.trim();
+  if (trimmedEvidence && isValidHttpsNonSocialUrl(trimmedEvidence)) {
+    return trimmedEvidence;
+  }
+  const normalizedDomain = domain
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/^www\./, '')
+    .split(/[/?#]/)[0];
+  return `https://${normalizedDomain || domain.trim()}`;
+}
+
 function hydrateCatalogItem(t: MasterCatalogTuple): ZaiMaster347CatalogItem {
   return {
     rowIndex: t[0],
@@ -558,7 +608,7 @@ function hydrateCatalogItem(t: MasterCatalogTuple): ZaiMaster347CatalogItem {
     evBearUsd: t[12],
     evBaseUsd: t[13],
     evBullUsd: t[14],
-    programUrl: t[15],
+    programUrl: sanitizeMasterBrandPortalUrl(t[15], t[16], t[3]),
     evidenceUrl: t[16],
     hasPolicyDrift: t[17] === 1,
     driftSummary: t[18],

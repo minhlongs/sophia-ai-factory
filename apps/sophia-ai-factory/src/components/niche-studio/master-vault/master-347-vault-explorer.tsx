@@ -21,6 +21,7 @@ import {
   convertMasterCatalogItemToRadarDeal,
   hasMasterItemPolicyDrift,
   isMasterItemBlockedForStudio,
+  isPassiveComplianceStopResponse,
   normalizeMasterDomain,
   type MasterCatalogItemDto,
   type MasterPolicyHistoryEventDto,
@@ -440,6 +441,13 @@ function useMasterVaultReaudit({
       try {
         const res = await onReauditMasterDeal({ domainOrSlug: item.domain });
         if (!res?.success) {
+          if (isPassiveComplianceStopResponse(res)) {
+            setReauditByDomain((prev) => ({
+              ...prev,
+              [domainKey]: { status: 'passive_notice', message: c.reauditPassiveNotice },
+            }));
+            return;
+          }
           setReauditByDomain((prev) => ({
             ...prev,
             [domainKey]: { status: 'error', message: res?.error ?? c.reauditErrorDefault },
@@ -487,6 +495,7 @@ function useMasterVaultReaudit({
     },
     [
       c.reauditErrorDefault,
+      c.reauditPassiveNotice,
       c.reauditSuccess,
       c.reauditSuccessWithDrift,
       c.reauditUnavailable,

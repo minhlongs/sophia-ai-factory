@@ -23,6 +23,7 @@ import {
   ZAI_MASTER_347_INITIAL_DRIFT_EVENTS,
   computeMaster347BucketCounts,
   findMaster347CatalogItem,
+  sanitizeMasterBrandPortalUrl,
   type ZaiMaster347CatalogItem,
   type ZaiMasterAuditBucket,
   type ZaiPolicyChangeDetectedBy,
@@ -333,9 +334,151 @@ interface DiffEvaluation {
   readonly changed: boolean;
   readonly verdict: ZaiPolicyChangeVerdict;
   readonly isCritical: boolean;
+  readonly nextDecision: ZaiMaster347CatalogItem['decision'];
   readonly nextAuditBucket: ZaiMasterAuditBucket;
   readonly summaryVi: string;
   readonly summaryEn: string;
+}
+
+const LOGIN_SUBDOMAIN_RE = /^(?:app|accounts|my|auth|dashboard|console)\./i;
+
+function normalizeCandidateDedupeKey(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    const path = parsed.pathname === '/' ? '' : parsed.pathname;
+    return `${parsed.origin.toLowerCase()}${path}${parsed.search}`;
+  } catch {
+    return rawUrl.trim().toLowerCase().replace(/\/+$/, '');
+  }
+}
+
+function toPublicFirstPartyUrl(rawUrl: string, domain: string): string | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  const baseDomain = normalizeDomainKey(domain);
+  if (!baseDomain) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return null;
+    const host = parsed.hostname.toLowerCase();
+    const isSameOrSubdomain = host === baseDomain || host.endsWith(`.${baseDomain}`);
+    if (!isSameOrSubdomain || LOGIN_SUBDOMAIN_RE.test(host)) return null;
+    return `${parsed.origin.toLowerCase()}${parsed.pathname || '/'}${parsed.search}`;
+  } catch {
+    return null;
+  }
+}
+
+export function buildReauditCandidateUrls(current: ZaiMaster347CatalogItem): string[] {
+  const baseDomain = normalizeDomainKey(current.domain);
+  const candidates: string[] = [];
+  const seen = new Set<string>();
+
+  const pushUnique = (url: string | null) => {
+    if (!url) return;
+    const key = normalizeCandidateDedupeKey(url);
+    if (seen.has(key)) return;
+    seen.add(key);
+    candidates.push(url);
+  };
+
+  pushUnique(toPublicFirstPartyUrl(current.evidenceUrl, current.domain));
+  if (baseDomain) {
+    pushUnique(`https://${baseDomain}`);
+  }
+  const sanitizedProgram = sanitizeMasterBrandPortalUrl(
+    current.programUrl,
+    current.evidenceUrl,
+    current.domain,
+  );
+  pushUnique(toPublicFirstPartyUrl(sanitizedProgram, current.domain));
+
+  return candidates;
+}
+
+function buildDiffVerdict(params: {
+  readonly current: ZaiMaster347CatalogItem;
+  readonly probed: ZaiRadarDeal;
+  readonly networkSwitchedToBanned: boolean;
+  readonly rateDropped: boolean;
+  readonly rateUpgraded: boolean;
+  readonly cookieShortened: boolean;
+  readonly cookieChanged: boolean;
+  readonly nextDecision: ZaiMaster347CatalogItem['decision'];
+  readonly nextAuditBucket: ZaiMasterAuditBucket;
+}): DiffEvaluation {
+  const { current, probed, nextDecision, nextAuditBucket } = params;
+  const prevRate = current.commissionRatePct;
+  const newRate = probed.commissionRatePct;
+  const prevCookie = current.cookieDays;
+  const newCookie = probed.cookieDays;
+
+  if (params.networkSwitchedToBanned) {
+    return {
+      changed: true,
+      verdict: 'network_switched',
+      isCritical: true,
+      nextDecision: 'REJECT',
+      nextAuditBucket: 'POLICY_BLOCKED',
+      summaryVi: `${current.brandName} chuyển sang sàn trung gian bị cấm (${probed.network}) — tự động khóa REJECT.`,
+      summaryEn: `${current.brandName} switched to banned intermediary marketplace (${probed.network}) — auto-blocked as REJECT.`,
+    };
+  }
+  if (params.rateDropped) {
+    const dropPp = (prevRate ?? 0) - newRate;
+    return {
+      changed: true,
+      verdict: 'terms_cut',
+      isCritical: dropPp >= 5 || nextDecision === 'REJECT',
+      nextDecision,
+      nextAuditBucket,
+      summaryVi: `${current.brandName} giảm hoa hồng từ ${prevRate}% xuống ${newRate}% (Decision: ${current.decision} -> ${nextDecision}).`,
+      summaryEn: `${current.brandName} cut commission rate from ${prevRate}% to ${newRate}% (Decision: ${current.decision} -> ${nextDecision}).`,
+    };
+  }
+  if (params.cookieShortened) {
+    const cutDays = (prevCookie ?? 0) - newCookie;
+    return {
+      changed: true,
+      verdict: 'cookie_shortened',
+      isCritical: cutDays >= 15,
+      nextDecision,
+      nextAuditBucket,
+      summaryVi: `${current.brandName} rút ngắn cookie từ ${prevCookie} ngày xuống ${newCookie} ngày.`,
+      summaryEn: `${current.brandName} shortened cookie window from ${prevCookie}d to ${newCookie}d.`,
+    };
+  }
+  if (params.rateUpgraded) {
+    return {
+      changed: true,
+      verdict: 'terms_upgraded',
+      isCritical: false,
+      nextDecision,
+      nextAuditBucket,
+      summaryVi: `${current.brandName} tăng hoa hồng từ ${prevRate}% lên ${newRate}% (Decision: ${current.decision} -> ${nextDecision}).`,
+      summaryEn: `${current.brandName} upgraded commission rate from ${prevRate}% to ${newRate}% (Decision: ${current.decision} -> ${nextDecision}).`,
+    };
+  }
+  if (params.cookieChanged) {
+    return {
+      changed: true,
+      verdict: 'terms_upgraded',
+      isCritical: false,
+      nextDecision,
+      nextAuditBucket,
+      summaryVi: `${current.brandName} kéo dài cookie từ ${prevCookie} ngày lên ${newCookie} ngày.`,
+      summaryEn: `${current.brandName} extended cookie window from ${prevCookie}d to ${newCookie}d.`,
+    };
+  }
+  return {
+    changed: true,
+    verdict: 'decision_changed',
+    isCritical: nextDecision === 'REJECT' && current.decision !== 'REJECT',
+    nextDecision,
+    nextAuditBucket,
+    summaryVi: `${current.brandName} đổi phân loại từ ${current.decision} sang ${nextDecision} (${probed.commissionTerms}).`,
+    summaryEn: `${current.brandName} decision changed from ${current.decision} to ${nextDecision} (${probed.commissionTerms}).`,
+  };
 }
 
 function evaluatePolicyDiff(
@@ -346,89 +489,64 @@ function evaluatePolicyDiff(
     isBlockedIntermediaryMarketplace(probed.network) &&
     current.platform.toLowerCase() !== probed.network.toLowerCase();
 
+  const hasVerifiedRate = probed.hasVerifiedRate !== false;
+  const hasVerifiedCookie = probed.hasVerifiedCookie !== false;
+
   const prevRate = current.commissionRatePct;
   const newRate = probed.commissionRatePct;
-  const rateChanged = prevRate !== null && newRate !== prevRate;
-  const rateDropped = prevRate !== null && newRate < prevRate;
-  const rateUpgraded = prevRate !== null && newRate > prevRate;
+  const rateChanged = hasVerifiedRate && prevRate !== null && newRate !== prevRate;
+  const rateDropped = rateChanged && newRate < prevRate;
+  const rateUpgraded = rateChanged && newRate > prevRate;
 
   const prevCookie = current.cookieDays;
   const newCookie = probed.cookieDays;
-  const cookieChanged = prevCookie !== null && newCookie !== prevCookie;
-  const cookieShortened = prevCookie !== null && newCookie < prevCookie;
+  const cookieChanged = hasVerifiedCookie && prevCookie !== null && newCookie !== prevCookie;
+  const cookieShortened = cookieChanged && newCookie < prevCookie;
 
-  const decisionChanged = probed.decision !== current.decision;
+  const suppressUnverifiedDecisionDrift =
+    !hasVerifiedRate &&
+    prevRate !== null &&
+    !networkSwitchedToBanned &&
+    !probed.hardRejectReason;
+
+  const decisionChanged = !suppressUnverifiedDecisionDrift && probed.decision !== current.decision;
   const changed = networkSwitchedToBanned || rateChanged || cookieChanged || decisionChanged;
-
-  const nextAuditBucket: ZaiMasterAuditBucket = networkSwitchedToBanned
-    ? 'POLICY_BLOCKED'
-    : probed.decision;
 
   if (!changed) {
     return {
       changed: false,
       verdict: 'terms_drift',
       isCritical: false,
+      nextDecision: current.decision,
       nextAuditBucket: current.auditBucket,
       summaryVi: '',
       summaryEn: '',
     };
   }
 
-  if (networkSwitchedToBanned) {
-    return {
-      changed: true,
-      verdict: 'network_switched',
-      isCritical: true,
-      nextAuditBucket: 'POLICY_BLOCKED',
-      summaryVi: `${current.brandName} chuyển sang sàn trung gian bị cấm (${probed.network}) — tự động khóa REJECT.`,
-      summaryEn: `${current.brandName} switched to banned intermediary marketplace (${probed.network}) — auto-blocked as REJECT.`,
-    };
-  }
+  const nextDecision: ZaiMaster347CatalogItem['decision'] = networkSwitchedToBanned
+    ? 'REJECT'
+    : suppressUnverifiedDecisionDrift
+      ? current.decision
+      : probed.decision;
 
-  if (rateDropped) {
-    const dropPp = (prevRate ?? 0) - newRate;
-    return {
-      changed: true,
-      verdict: 'terms_cut',
-      isCritical: dropPp >= 5 || probed.decision === 'REJECT',
-      nextAuditBucket,
-      summaryVi: `${current.brandName} giảm hoa hồng từ ${prevRate}% xuống ${newRate}% (Decision: ${current.decision} -> ${probed.decision}).`,
-      summaryEn: `${current.brandName} cut commission rate from ${prevRate}% to ${newRate}% (Decision: ${current.decision} -> ${probed.decision}).`,
-    };
-  }
+  const nextAuditBucket: ZaiMasterAuditBucket = networkSwitchedToBanned
+    ? 'POLICY_BLOCKED'
+    : suppressUnverifiedDecisionDrift
+      ? current.auditBucket
+      : probed.decision;
 
-  if (cookieShortened) {
-    const cutDays = (prevCookie ?? 0) - newCookie;
-    return {
-      changed: true,
-      verdict: 'cookie_shortened',
-      isCritical: cutDays >= 15,
-      nextAuditBucket,
-      summaryVi: `${current.brandName} rút ngắn cookie từ ${prevCookie} ngày xuống ${newCookie} ngày.`,
-      summaryEn: `${current.brandName} shortened cookie window from ${prevCookie}d to ${newCookie}d.`,
-    };
-  }
-
-  if (rateUpgraded) {
-    return {
-      changed: true,
-      verdict: 'terms_upgraded',
-      isCritical: false,
-      nextAuditBucket,
-      summaryVi: `${current.brandName} tăng hoa hồng từ ${prevRate}% lên ${newRate}% (Decision: ${current.decision} -> ${probed.decision}).`,
-      summaryEn: `${current.brandName} upgraded commission rate from ${prevRate}% to ${newRate}% (Decision: ${current.decision} -> ${probed.decision}).`,
-    };
-  }
-
-  return {
-    changed: true,
-    verdict: 'decision_changed',
-    isCritical: probed.decision === 'REJECT' && current.decision !== 'REJECT',
+  return buildDiffVerdict({
+    current,
+    probed,
+    networkSwitchedToBanned,
+    rateDropped,
+    rateUpgraded,
+    cookieShortened,
+    cookieChanged,
+    nextDecision,
     nextAuditBucket,
-    summaryVi: `${current.brandName} đổi phân loại từ ${current.decision} sang ${probed.decision} (${probed.commissionTerms}).`,
-    summaryEn: `${current.brandName} decision changed from ${current.decision} to ${probed.decision} (${probed.commissionTerms}).`,
-  };
+  });
 }
 
 function buildNextOverlay(params: {
@@ -455,15 +573,22 @@ function buildNextOverlay(params: {
       evidenceSha256: currentSha256,
     };
   }
+  const effectiveRatePct =
+    probed.hasVerifiedRate === false ? current.commissionRatePct : probed.commissionRatePct;
+  const effectiveCookieDays =
+    probed.hasVerifiedCookie === false ? current.cookieDays : probed.cookieDays;
+  const effectiveCommissionSummary =
+    probed.hasVerifiedRate === false ? current.commissionSummary : probed.commissionTerms;
+
   return {
     domain: current.domain,
     lastVerifiedAtIso: nowIso,
-    commissionRatePct: probed.commissionRatePct,
-    cookieDays: probed.cookieDays,
-    decision: probed.decision,
+    commissionRatePct: effectiveRatePct,
+    cookieDays: effectiveCookieDays,
+    decision: diff.nextDecision,
     auditBucket: diff.nextAuditBucket,
     platform: probed.network,
-    commissionSummary: probed.commissionTerms,
+    commissionSummary: effectiveCommissionSummary,
     hasPolicyDrift: true,
     driftSummary: diff.summaryEn,
     evidenceUrl: probed.evidenceUrl || current.evidenceUrl,
@@ -481,7 +606,11 @@ async function buildLivePolicyChangeEvent(params: {
 }): Promise<ZaiPolicyChangeHistoryEvent | null> {
   const { current, probed, diff, detectedBy, nowIso, currentSha256 } = params;
   if (!diff.changed) return null;
-  const dedupeKey = `${detectedBy}:${current.domain}:${diff.verdict}:${probed.commissionRatePct}:${probed.cookieDays}:${probed.decision}:${probed.network}`;
+  const effectiveRatePct =
+    probed.hasVerifiedRate === false ? current.commissionRatePct : probed.commissionRatePct;
+  const effectiveCookieDays =
+    probed.hasVerifiedCookie === false ? current.cookieDays : probed.cookieDays;
+  const dedupeKey = `${detectedBy}:${current.domain}:${diff.verdict}:${effectiveRatePct}:${effectiveCookieDays}:${diff.nextDecision}:${probed.network}`;
   const idHash = (await sha256Hex(dedupeKey)).slice(0, 12);
   return {
     id: `evt_live_${idHash}`,
@@ -494,11 +623,11 @@ async function buildLivePolicyChangeEvent(params: {
     verdict: diff.verdict,
     isCritical: diff.isCritical,
     previousDecision: current.decision,
-    newDecision: probed.decision,
+    newDecision: diff.nextDecision,
     previousRatePct: current.commissionRatePct,
-    newRatePct: probed.commissionRatePct,
+    newRatePct: effectiveRatePct,
     previousCookieDays: current.cookieDays,
-    newCookieDays: probed.cookieDays,
+    newCookieDays: effectiveCookieDays,
     summaryVi: diff.summaryVi,
     summaryEn: diff.summaryEn,
     evidenceUrl: probed.evidenceUrl || current.evidenceUrl,
@@ -528,11 +657,28 @@ export async function reauditMasterCatalogDomain(
 
   const nowIso = options?.nowIso ?? new Date().toISOString();
   const detectedBy = options?.detectedBy ?? 'master_manual_reaudit';
-  const targetUrl = current.programUrl || `https://${current.domain}`;
-  const probe = await probeSaasDomainEdgeSafe(targetUrl, {
+  const candidates = buildReauditCandidateUrls(current);
+  const rootFallbackUrl = `https://${normalizeDomainKey(current.domain)}`;
+  const primaryCandidate = candidates[0] ?? rootFallbackUrl;
+
+  let probe = await probeSaasDomainEdgeSafe(primaryCandidate, {
     fetchFn: options?.fetchFn,
     nowIso,
   });
+
+  if (
+    !probe.ok &&
+    (probe.code === 'ZAI_FETCH_FAILED' || probe.code === 'ZAI_ROBOTS_DISALLOWED') &&
+    normalizeCandidateDedupeKey(primaryCandidate) !== normalizeCandidateDedupeKey(rootFallbackUrl)
+  ) {
+    const fallbackProbe = await probeSaasDomainEdgeSafe(rootFallbackUrl, {
+      fetchFn: options?.fetchFn,
+      nowIso,
+    });
+    if (fallbackProbe.ok) {
+      probe = fallbackProbe;
+    }
+  }
 
   if (!probe.ok) {
     return { ok: false, code: probe.code, message: probe.message };
