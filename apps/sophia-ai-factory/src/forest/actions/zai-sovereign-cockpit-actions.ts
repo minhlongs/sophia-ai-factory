@@ -15,6 +15,7 @@ import { logger } from '@/seed/utils/logger-utility';
 import { toError } from '@/seed/utils/to-error';
 import { listApiKeys } from '@/forest/api-keys/d1-store';
 import { SOPHIA_MCP_TOOL_NAMES } from '@/tree/mcp-video-agent';
+import { normalizeOperatorHandle } from '@/tree/mcp-video-agent/mcp-inspiration-gallery';
 import {
   BLOCKED_INTERMEDIARY_NETWORKS,
   ZAI_VERIFIED_DEALS,
@@ -65,6 +66,7 @@ export interface ZaiSovereignCockpitSnapshot {
   readonly userTier: Tier;
   readonly isSovereignTier: boolean;
   readonly isMasterTier: boolean;
+  readonly operatorHandle: string;
   readonly mcpToolsOnlineCount: number;
   readonly activeApiKeyCount: number;
   readonly latestApiKeyPrefix: string | null;
@@ -340,6 +342,7 @@ export async function getZaiSovereignCockpitSnapshotAction(): Promise<
         userTier,
         isSovereignTier,
         isMasterTier,
+        operatorHandle: normalizeOperatorHandle(user.email),
         mcpToolsOnlineCount: SOPHIA_MCP_TOOL_NAMES.length,
         activeApiKeyCount: apiKeyTelemetry.activeApiKeyCount,
         latestApiKeyPrefix: apiKeyTelemetry.latestApiKeyPrefix,

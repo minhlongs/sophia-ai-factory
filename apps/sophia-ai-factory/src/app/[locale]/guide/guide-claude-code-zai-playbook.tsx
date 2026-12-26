@@ -51,31 +51,33 @@ const PLAYBOOK_STEPS: readonly PlaybookStep[] = [
     titleVi: 'Bước 1: Cài Đặt 2 Lộ Trình (Track 1 OSS BYOC & Track 2 Turnkey Handover)',
     titleEn: 'Step 1: Dual-Track Setup (Track 1 Apache-2.0 OSS BYOC & Track 2 Turnkey Handover)',
     summaryVi:
-      'Track 1 (Apache-2.0, $0): clone kho công khai sophia-ai-factory, nạp 1-Key $10 FAL_KEY (chạy độc lập 100% với BasicLocalStrategy) và gắn 15 tool Sophia Cloud /api/mcp — tùy chọn thêm ZAI_MCP_ENDPOINT + ZAI_MCP_KEY để kích hoạt RemoteZAiMcpAdapter (zai_compile_viral_pack HMAC-SHA256, tự động lùi về BasicLocalStrategy sau 4500ms). Track 2 (Turnkey Operator Handover): dùng nhị phân ~/.zai/bin/zai đã cấp sẵn để gắn 33 tool zai-local stdio (hỗ trợ 12-Core Profile) + 29 lệnh ZAi CLI.',
+      'Track 1 (Apache-2.0, $0): clone kho công khai sophia-ai-factory, nạp 1-Key $10 FAL_KEY (chạy độc lập 100% với BasicLocalStrategy) và gắn 18 tool Sophia Cloud /api/mcp — tùy chọn thêm ZAI_MCP_ENDPOINT + ZAI_MCP_KEY để kích hoạt RemoteZAiMcpAdapter (zai_compile_viral_pack HMAC-SHA256, tự động lùi về BasicLocalStrategy sau 4500ms). Track 2 (Turnkey MASTER Self-Install 5 phút): chạy 1 lệnh curl tự cài ~/.zai/bin/zai + ~/.zai/.env (chmod 600: ZAI_SOPHIA_API_KEY, FAL_KEY, OPENROUTER_API_KEY), gắn 33 tool zai-local stdio (hỗ trợ 12-Core Profile) + 29 lệnh ZAi CLI và mở Màn Hình Đơn Terminal.app War-Room (Trái 56% Claude + Phải 44% Radar 10Hz + Option+A duyệt Exit-7).',
     summaryEn:
-      'Track 1 (Apache-2.0, $0): clone the public sophia-ai-factory repo, configure 1-Key $10 FAL_KEY (runs 100% standalone via BasicLocalStrategy), and attach the 15 Sophia Cloud /api/mcp tools — optionally set ZAI_MCP_ENDPOINT + ZAI_MCP_KEY in .env.local to enable RemoteZAiMcpAdapter (zai_compile_viral_pack HMAC-SHA256 with 4500ms graceful fallback to BasicLocalStrategy). Track 2 (Turnkey Operator Handover): use the provisioned ~/.zai/bin/zai binary to attach all 33 zai-local stdio MCP tools (12-Core profile supported) + 29 ZAi CLI commands.',
-    commandLabelVi: 'Lệnh cài đặt Dual-Track (Track 1 OSS & Track 2 Turnkey Workstation)',
-    commandLabelEn: 'Dual-Track Setup Commands (Track 1 OSS & Track 2 Turnkey Workstation)',
+      'Track 1 (Apache-2.0, $0): clone the public sophia-ai-factory repo, configure 1-Key $10 FAL_KEY (runs 100% standalone via BasicLocalStrategy), and attach the 18 Sophia Cloud /api/mcp tools — optionally set ZAI_MCP_ENDPOINT + ZAI_MCP_KEY in .env.local to enable RemoteZAiMcpAdapter (zai_compile_viral_pack HMAC-SHA256 with 4500ms graceful fallback to BasicLocalStrategy). Track 2 (5-Minute Turnkey MASTER Self-Install): run 1 curl command to install ~/.zai/bin/zai + ~/.zai/.env (chmod 600: ZAI_SOPHIA_API_KEY, FAL_KEY, OPENROUTER_API_KEY), attach all 33 zai-local stdio MCP tools (12-Core profile supported) + 29 ZAi CLI commands, and launch the Single-Screen Terminal.app War-Room (Left 56% Claude + Right 44% 10Hz Radar + Option+A Exit-7 approval).',
+    commandLabelVi: 'Lệnh cài đặt Dual-Track (Track 1 OSS & Track 2 5-Minute MASTER Self-Install)',
+    commandLabelEn: 'Dual-Track Setup Commands (Track 1 OSS & Track 2 5-Minute MASTER Self-Install)',
     commands: [
       '# Track 1 · Community Open-Source (Apache-2.0, $0 BYOC)',
       'git clone https://github.com/minhlongs/sophia-ai-factory.git',
       '# Set FAL_KEY (1-Key $10) + optional ZAI_MCP_ENDPOINT & ZAI_MCP_KEY in .env.local',
       `claude mcp add --transport http sophia-video-affiliate ${MCP_ENDPOINT_URL} --header "Authorization: Bearer YOUR_SOPHIA_API_KEY"`,
       '',
-      '# Track 2 · Turnkey Operator Handover Workstation (~/.zai/bin/zai)',
-      'mkdir -p ~/.zai && touch ~/.zai/.env && chmod 600 ~/.zai/.env',
+      '# Track 2 · 5-Minute MASTER Self-Install & Single-Screen War-Room (macOS: brew install node ffmpeg tmux)',
+      'curl -fsSL https://aff.mekongmind.com/api/zai/install -H "Authorization: Bearer YOUR_SOPHIA_API_KEY" | bash',
+      '# Verify ~/.zai/.env (chmod 600): ZAI_SOPHIA_API_KEY, FAL_KEY, OPENROUTER_API_KEY',
+      'chmod 600 ~/.zai/.env && ~/.zai/bin/zai doctor',
       'ZAI_MCP_TOOLS_PROFILE=core claude mcp add --transport stdio zai-local -- ~/.zai/bin/zai mcp',
-      '~/.zai/bin/zai cockpit --profile alexnguyen',
+      '~/.zai/bin/zai cockpit --profile <your_handle>',
     ].join('\n'),
     checklistVi: [
-      'Track 1 (OSS $0): Chạy độc lập với 1-Key $10 FAL_KEY + BasicLocalStrategy (storyboard 9:16 1-hook) + 15 tool Sophia /api/mcp HTTP; nâng cấp hộp đen từ xa tùy chọn qua ZAI_MCP_ENDPOINT + ZAI_MCP_KEY (RemoteZAiMcpAdapter, fallback 4500ms).',
-      'Track 2 (Turnkey Handover): 29 lệnh ZAi CLI (gồm zai atoz 3-Gate lock -> prepare -> execute & 23 lệnh zai mkt) + 33 tool zai-local stdio MCP (ZAI_MCP_TOOLS_PROFILE=core 12-Core cắt >= 55% byte ngữ cảnh tools/list) + 15 tool Sophia Cloud MCP = 48 Dual MCP Tools; chạy zai audit --json, zai guard doctor --json, zai sentinel sweep --json (Safety Shield v3 95.5%, chmod 600 ~/.zai/.env).',
-      'Buồng lái Native macOS Terminal.app: chạy zai cockpit --profile <operator> để bật cửa sổ Terminal.app riêng biệt (/bin/zsh -f, tuyệt đối không rò rỉ biến môi trường chéo giữa các harness) kèm bảng HUD ANSI 10Hz thời gian thực.',
+      'Track 1 (OSS $0): Chạy độc lập với 1-Key $10 FAL_KEY + BasicLocalStrategy (storyboard 9:16 1-hook) + 18 tool Sophia Cloud /api/mcp HTTP; nâng cấp hộp đen từ xa tùy chọn qua ZAI_MCP_ENDPOINT + ZAI_MCP_KEY (RemoteZAiMcpAdapter, fallback 4500ms).',
+      'Track 2 (5-Minute MASTER Self-Install): 29 lệnh ZAi CLI (gồm zai atoz 3-Gate lock -> prepare -> execute & 23 lệnh zai mkt) + 33 tool zai-local stdio MCP (ZAI_MCP_TOOLS_PROFILE=core 12-Core cắt >= 55% byte ngữ cảnh tools/list) + 18 tool Sophia Cloud MCP = 51 Dual MCP Tools; macOS cần brew install node ffmpeg tmux + ~/.zai/.env (chmod 600: ZAI_SOPHIA_API_KEY, FAL_KEY, OPENROUTER_API_KEY); kiểm tra qua zai doctor, zai audit --json, zai guard doctor --json, zai sentinel sweep --json (Safety Shield v3 95.5%).',
+      'Màn Hình Đơn Terminal.app War-Room: chạy ~/.zai/bin/zai cockpit --profile <your_handle> (/bin/zsh -f, SANDBOX:HERMETIC, không rò rỉ biến môi trường chéo) với tmux Trái 56% Claude Brain (/zai-atoz) + Phải 44% Radar 10Hz — phím tắt Option+←/→ chuyển khung, Option+A duyệt Exit-7, Option+Q thoát gọn và tự đồng bộ 4K UHD (1 Dài + 3 Ngắn) về Web UI.',
     ],
     checklistEn: [
-      'Track 1 (OSS $0): Runs 100% standalone with 1-Key $10 FAL_KEY + BasicLocalStrategy (local 9:16 1-hook storyboard) + 15 Sophia /api/mcp HTTP tools; optional remote black-box upgrade via ZAI_MCP_ENDPOINT + ZAI_MCP_KEY (RemoteZAiMcpAdapter with 4500ms graceful fallback).',
-      'Track 2 (Turnkey Handover): 29 ZAi CLI commands (including zai atoz 3-Gate lock -> prepare -> execute & 23 zai mkt subcommands) + 33 zai-local stdio MCP tools (ZAI_MCP_TOOLS_PROFILE=core 12-Core profile trims tools/list context bytes by >= 55%) + 15 Sophia Cloud /api/mcp tools = 48 Dual Local/Cloud MCP Tools total; run zai audit --json, zai guard doctor --json, and zai sentinel sweep --json (Safety Shield v3 95.5%, chmod 600 ~/.zai/.env).',
-      'macOS Native Terminal.app Cockpit: run zai cockpit --profile <operator> to launch a dedicated macOS Native Terminal.app window (/bin/zsh -f, zero cross-harness env leakage) with the 10Hz Realtime ANSI Battle HUD.',
+      'Track 1 (OSS $0): Runs 100% standalone with 1-Key $10 FAL_KEY + BasicLocalStrategy (local 9:16 1-hook storyboard) + 18 Sophia Cloud /api/mcp HTTP tools; optional remote black-box upgrade via ZAI_MCP_ENDPOINT + ZAI_MCP_KEY (RemoteZAiMcpAdapter with 4500ms graceful fallback).',
+      'Track 2 (5-Minute MASTER Self-Install): 29 ZAi CLI commands (including zai atoz 3-Gate lock -> prepare -> execute & 23 zai mkt subcommands) + 33 zai-local stdio MCP tools (ZAI_MCP_TOOLS_PROFILE=core 12-Core profile trims tools/list context bytes by >= 55%) + 18 Sophia Cloud /api/mcp tools = 51 Dual Local/Cloud MCP Tools total; macOS requires brew install node ffmpeg tmux + ~/.zai/.env (chmod 600: ZAI_SOPHIA_API_KEY, FAL_KEY, OPENROUTER_API_KEY); verify via zai doctor, zai audit --json, zai guard doctor --json, and zai sentinel sweep --json (Safety Shield v3 95.5%).',
+      'Single-Screen Terminal.app War-Room: run ~/.zai/bin/zai cockpit --profile <your_handle> (/bin/zsh -f, SANDBOX:HERMETIC, zero cross-harness env leakage) with tmux Left 56% Claude Brain (/zai-atoz) + Right 44% 10Hz Radar — shortcuts Option+←/→ switch panes, Option+A approve Exit-7, Option+Q exit cleanly, and auto-sync 4K UHD (1 Long + 3 Short) to Web UI.',
     ],
   },
   {
@@ -234,8 +236,8 @@ export function GuideClaudeCodeZaiPlaybook({ locale }: GuideClaudeCodeZaiPlayboo
             <Workflow className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
               {isVi
-                ? 'Sổ Tay Dual-Track · Apache-2.0 OSS & VIP MASTER ZAi Harness (29 CLI · 33 Local MCP [12-Core] + 15 Sophia Cloud MCP = 48 MCP · Safety Shield v3 95.5%)'
-                : 'Dual-Track Playbook · Apache-2.0 OSS & VIP MASTER ZAi Harness (29 CLI · 33 Local MCP [12-Core] + 15 Sophia Cloud MCP = 48 MCP · Safety Shield v3 95.5%)'}
+                ? 'Sổ Tay Dual-Track · Apache-2.0 OSS & VIP MASTER ZAi Harness (29 CLI · 33 Local MCP [12-Core] + 18 Sophia Cloud MCP = 51 MCP · Safety Shield v3 95.5%)'
+                : 'Dual-Track Playbook · Apache-2.0 OSS & VIP MASTER ZAi Harness (29 CLI · 33 Local MCP [12-Core] + 18 Sophia Cloud MCP = 51 MCP · Safety Shield v3 95.5%)'}
             </span>
           </div>
           <h2
@@ -248,8 +250,8 @@ export function GuideClaudeCodeZaiPlaybook({ locale }: GuideClaudeCodeZaiPlayboo
           </h2>
           <p className="text-sm leading-relaxed text-muted-foreground">
             {isVi
-              ? 'Bắt đầu miễn phí $0 với Track 1 Apache-2.0 (1-Key $10 FAL_KEY + BasicLocalStrategy + 15 tool Sophia /api/mcp + tùy chọn ZAI_MCP_KEY) hoặc nâng cấp Track 2 Turnkey Handover (29 CLI + 33 zai-local MCP [12-Core] = 48 Dual MCP, hậu kỳ De-AI -14 LUFS / -1.0 dBTP, GEO Guard & đối soát $ trực tiếp 0% phí trung gian).'
-              : 'Start at $0 on Track 1 Apache-2.0 (1-Key $10 FAL_KEY + BasicLocalStrategy + 15 Sophia /api/mcp HTTP tools + optional ZAI_MCP_KEY) or operate Track 2 Turnkey Handover (29 CLI + 33 zai-local MCP [12-Core] = 48 Dual MCP, De-AI -14 LUFS / -1.0 dBTP mastering, GEO Guard, and 0%-fee direct-brand USD reconciliation).'}
+              ? 'Bắt đầu miễn phí $0 với Track 1 Apache-2.0 (1-Key $10 FAL_KEY + BasicLocalStrategy + 18 tool Sophia Cloud /api/mcp + tùy chọn ZAI_MCP_KEY) hoặc tự cài Track 2 MASTER trong 5 phút (29 CLI + 33 zai-local MCP [12-Core] + 18 Sophia Cloud = 51 Dual MCP, Màn Hình Đơn Terminal.app War-Room Option+A Exit-7, hậu kỳ De-AI -14 LUFS / -1.0 dBTP, GEO Guard & đối soát $ trực tiếp 0% phí trung gian).'
+              : 'Start at $0 on Track 1 Apache-2.0 (1-Key $10 FAL_KEY + BasicLocalStrategy + 18 Sophia Cloud /api/mcp HTTP tools + optional ZAI_MCP_KEY) or self-install Track 2 MASTER in 5 minutes (29 CLI + 33 zai-local MCP [12-Core] + 18 Sophia Cloud = 51 Dual MCP, Single-Screen Terminal.app War-Room Option+A Exit-7, De-AI -14 LUFS / -1.0 dBTP mastering, GEO Guard, and 0%-fee direct-brand USD reconciliation).'}
           </p>
         </div>
 

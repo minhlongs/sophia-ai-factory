@@ -53,10 +53,10 @@ describe('AgenticMcpWorkflowsPanel (5-Zone ZAi Sovereign Command Cockpit)', () =
 
     // Claude Code tab is active by default and shows both CLI commands and dual JSON config
     expect(screen.getByTestId('claude-code-cli-commands-box')).toBeTruthy();
-    expect(screen.getAllByText(/zai-remote/)).toHaveLength(2);
+    expect(screen.getAllByText(/zai-local/)).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Sao chép lệnh claude mcp add' }));
     expect(writeTextMock).toHaveBeenCalledWith(
-      expect.stringContaining('claude mcp add --transport stdio zai-remote -- node ./bin/zai-partner.mjs mcp'),
+      expect.stringContaining('claude mcp add --transport stdio zai-local -- ~/.zai/bin/zai mcp'),
     );
 
     fireEvent.click(screen.getByRole('tab', { name: 'Claude Desktop' }));
@@ -230,8 +230,8 @@ describe('AgenticMcpWorkflowsPanel (5-Zone ZAi Sovereign Command Cockpit)', () =
       }),
     );
 
-    // Minted key should populate BOTH the Claude Code CLI command block and the client config JSON
-    expect(screen.getAllByText(/Bearer raas_live_mcp_key_once_999/)).toHaveLength(2);
+    // Minted key should populate the 1-Click MASTER installer, Claude Code CLI box, and JSON config
+    expect(screen.getAllByText(/Bearer raas_live_mcp_key_once_999/)).toHaveLength(3);
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy API Key' }));
     expect(writeTextMock).toHaveBeenCalledWith('raas_live_mcp_key_once_999');
@@ -334,6 +334,66 @@ describe('AgenticMcpWorkflowsPanel (5-Zone ZAi Sovereign Command Cockpit)', () =
 
     await waitFor(() => {
       expect(screen.getByRole('alert').textContent).toContain('Không thể tạo khóa MCP API Key');
+    });
+  });
+
+  it('auto-fills operatorHandle from snapshot and embeds minted key into 1-click MASTER ZAi self-install box', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          fullKey: 'raas_live_master_huuthong_777',
+          keyId: 'kid_777',
+        }),
+      }),
+    );
+
+    const snapshot: ZaiSovereignCockpitSnapshot = {
+      mcpTotalTools: 18,
+      activeApiKeyCount: 0,
+      latestApiKeyPrefix: null,
+      byokValidatedProviders: ['fal-ai'],
+      catalogTotalDeals: 347,
+      policyDriftCount: 43,
+      connectedSocialChannels: 1,
+      isMasterUnlocked: true,
+      operatorHandle: 'huuthong.dongthap',
+      selectableDeals: [],
+    };
+
+    render(<AgenticMcpWorkflowsPanel locale="vi" cockpitSnapshot={snapshot} />);
+
+    expect(screen.getByTestId('zai-self-onboarding-quick-strip')).toBeTruthy();
+    const installBox = screen.getByTestId('zai-master-self-install-box');
+    expect(installBox.textContent).toContain(
+      "curl -fsSL 'https://aff.mekongmind.com/api/zai/install' -H 'Authorization: Bearer YOUR_SOPHIA_API_KEY' | bash",
+    );
+    expect(installBox.textContent).toContain("~/.zai/bin/zai cockpit --profile 'huuthong.dongthap'");
+
+    const cockpitBox = screen.getByTestId('zai-native-cockpit-commands-box');
+    expect(cockpitBox.textContent).toContain("~/.zai/bin/zai cockpit --profile 'huuthong.dongthap'");
+    expect(cockpitBox.textContent).toContain('Option+A Duyệt Exit-7');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo Khóa MCP API Key' }));
+    await waitFor(() => {
+      expect(installBox.textContent).toContain(
+        "curl -fsSL 'https://aff.mekongmind.com/api/zai/install' -H 'Authorization: Bearer raas_live_master_huuthong_777' | bash",
+      );
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sao chép lệnh cài ZAi 1-Click' }));
+    await waitFor(() => {
+      expect(writeTextMock).toHaveBeenCalledWith(
+        expect.stringContaining('Authorization: Bearer raas_live_master_huuthong_777'),
+      );
+      expect(screen.getByRole('button', { name: 'Đã sao chép lệnh cài ZAi' })).toBeTruthy();
+    });
+
+    writeTextMock.mockRejectedValueOnce(new Error('denied'));
+    fireEvent.click(screen.getByRole('button', { name: /Sao chép lệnh cài ZAi 1-Click|Đã sao chép lệnh cài ZAi/ }));
+    await waitFor(() => {
+      expect(screen.getByText(/sao chép thủ công lệnh cài đặt ZAi bên dưới/)).toBeTruthy();
     });
   });
 });

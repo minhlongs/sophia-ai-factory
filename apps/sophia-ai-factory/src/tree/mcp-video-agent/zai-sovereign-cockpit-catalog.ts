@@ -768,9 +768,9 @@ function buildTerminalAtozCommand(params: {
   }
 
   return [
-    `node ./bin/zai-partner.mjs atoz lock-and-plan ${lockFlags.join(' ')}`,
-    'node ./bin/zai-partner.mjs atoz approve --draft-id latest',
-    'node ./bin/zai-partner.mjs atoz push-sophia --draft-id latest',
+    `~/.zai/bin/zai atoz lock-and-plan ${lockFlags.join(' ')}`,
+    '~/.zai/bin/zai atoz approve --draft-id latest',
+    '~/.zai/bin/zai atoz push-sophia --draft-id latest',
   ].join('\n');
 }
 

@@ -150,6 +150,8 @@ export function AgenticMcpWorkflowsPanel({
         endpointUrl={endpointUrl}
         mintedKey={mintedKey}
         activeApiKeyCount={effectiveSnapshot.activeApiKeyCount}
+        operatorHandle={effectiveSnapshot.operatorHandle}
+        isMasterTier={effectiveSnapshot.isMasterUnlocked}
       />
     </div>
   );

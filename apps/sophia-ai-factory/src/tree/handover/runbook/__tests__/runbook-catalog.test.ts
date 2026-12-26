@@ -232,6 +232,47 @@ describe('RUNBOOK_CATALOG (10 Bilingual 2026 Operational SOPs — Waves 9–11 G
       expect(sop05?.contentVi, `Missing SOP-05 VI token: ${token}`).toContain(token);
     }
   });
+
+  it('documents 5-minute MASTER ZAi self-install, Single-Screen War-Room, and 347-Deal MASTER Vault in SOP 01 & SOP 04 (EN & VI)', () => {
+    const sop01 = RUNBOOK_CATALOG.find((sop) => sop.slug === 'quickstart');
+    const sop04 = RUNBOOK_CATALOG.find((sop) => sop.slug === 'billing');
+    expect(sop01).toBeDefined();
+    expect(sop04).toBeDefined();
+
+    const sop01MasterTokens = [
+      '/zai-atoz',
+      'brew install node ffmpeg tmux',
+      "curl -fsSL 'https://aff.mekongmind.com/api/zai/install'",
+      'ZAI_SOPHIA_API_KEY',
+      'FAL_KEY',
+      'OPENROUTER_API_KEY',
+      'ZAI_OPERATOR_HANDLE',
+      '~/.zai/bin/zai doctor',
+      "~/.zai/bin/zai cockpit --profile '<your_email_handle>'",
+      'SANDBOX:HERMETIC',
+      'Option + A',
+      'Option + ←/→',
+      'Option + Q',
+      '347',
+      '3840x2160',
+      '2160x3840',
+    ];
+
+    for (const token of sop01MasterTokens) {
+      expect(sop01?.contentEn, `Missing SOP-01 EN MASTER token: ${token}`).toContain(token);
+      expect(sop01?.contentVi, `Missing SOP-01 VI MASTER token: ${token}`).toContain(token);
+    }
+
+    const sop04MasterTokens = [
+      '100 FirstPromoter + 100 Rewardful + 147 In-House Direct',
+      '~/.zai/bin/zai cockpit',
+      'Option+A',
+    ];
+    for (const token of sop04MasterTokens) {
+      expect(sop04?.contentEn, `Missing SOP-04 EN MASTER token: ${token}`).toContain(token);
+      expect(sop04?.contentVi, `Missing SOP-04 VI MASTER token: ${token}`).toContain(token);
+    }
+  });
 });
 
 describe('Runbook Query & Export Utilities', () => {

@@ -122,6 +122,9 @@ export function isPublicApiRoute(pathname: string): boolean {
 
     // Inbound Video & ZAi Affiliate MCP Server (strict Authorization: Bearer raas_user_api_keys; never cookie auth)
     '/api/mcp',
+    // MASTER-gated ZAi self-service installer & Zero-IP CLI (Bearer API key or session + MASTER tier enforced in handler)
+    '/api/zai/install',
+    '/api/zai/cli.mjs',
 
     // Checkout / order flows (token-based, not session)
     '/api/checkout/status',

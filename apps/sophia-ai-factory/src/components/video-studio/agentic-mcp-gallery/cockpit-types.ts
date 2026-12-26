@@ -41,6 +41,7 @@ export interface ZaiSovereignCockpitSnapshot {
   readonly policyDriftCount: number;
   readonly connectedSocialChannels: number;
   readonly isMasterUnlocked: boolean;
+  readonly operatorHandle?: string;
   readonly selectableDeals: readonly ZaiCockpitSelectableDeal[];
 }
 

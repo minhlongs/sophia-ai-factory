@@ -44,7 +44,7 @@ Manage Sophia platform subscriptions, MCU compute balances, and USDT invoice act
 | **BASIC** | $199 / mo | Standard MCU | ZAi Deal Radar v2 (6 Direct-Brand SaaS infrastructures, Brand Logos, D1 Dismiss/Undo), core affiliate scripts, \`<4KB\` Coupon-Lock Micro-Bridge & Zero-Payout Direct \`$\` S2S reconciliation |
 | **PREMIUM (Growth)** | $399 / mo | Growth MCU | Full **4-Tab \`/video-studio\`** (1-Key \`$10 FAL_KEY\` 8-Node Factory, Tab 2 60fps Split-Screen 60/40 WebCodecs NLE, Tab 3 16:9→9:16 Hysteresis Clipper & 3-in-1 Multi-Hook Matrix, 12 Global Languages & 5-Gate Viral Distribution) |
 | **ENTERPRISE** | $799 / mo | Fleet MCU | Multi-channel KOL fleet, isolated ZAi Deal Radar v2 workspace CRM, 12-Locale Geo-Prime \`+32m/+64m\` stagger scheduling & 5-tier team RBAC |
-| **MASTER** | $4,999 one-time | Unlimited / VIP | Sovereign white-label factory, **Local-First ZAi Workstation CLI (\`zai\` + \`127.0.0.1:4310\` SQLite WAL 140+ SaaS Dashboard)**, isolated VIP handover profile (\`tier='MASTER'\`, \`role='user'\`, \`org_role='owner'\`), custom domains & Co-Founder parity |
+| **MASTER** | $4,999 one-time | Unlimited / VIP | Sovereign white-label factory, **347-Deal MASTER Intelligence Vault (\`100 FirstPromoter + 100 Rewardful + 147 In-House Direct\` + Continuous Policy History) + Self-Service \`~/.zai/bin/zai cockpit\` Single-Screen War-Room** (\`56%/44%\` \`Terminal.app\` \`tmux\` + \`10Hz\` Radar + \`Option+A\` Exit-7), isolated VIP handover profile (\`tier='MASTER'\`, \`role='user'\`, \`org_role='owner'\`), custom domains & Co-Founder parity |
 
 ## 4. Verification Proof & Resolving Pending NOWPayments IPN Activations
 1. Locate the \`payment_id\` in NOWPayments Dashboard -> Payments and confirm network confirmation (\`finished\` / \`confirmed\`).
@@ -72,7 +72,7 @@ Quản lý gói thuê bao nền tảng Sophia, hạn mức MCU và đối soát 
 | **BASIC** | $199 / tháng | MCU tiêu chuẩn | ZAi Deal Radar v2 (6 hạ tầng Direct-Brand SaaS, Brand Logos, D1 Dismiss/Undo), kịch bản affiliate, \`<4KB\` Coupon-Lock Micro-Bridge & Zero-Payout đối soát \`$\` trực tiếp S2S |
 | **PREMIUM (Growth)** | $399 / tháng | MCU tăng trưởng | Trọn bộ **4-Tab \`/video-studio\`** (Nhà máy 8-Node 1-Key \`$10 FAL_KEY\`, Tab 2 WebCodecs NLE 60fps Split-Screen 60/40, Tab 3 Clipper 16:9→9:16 Hysteresis & Ma trận 3-in-1 Multi-Hook, 12 ngôn ngữ & Phân phối Viral 5 Cổng) |
 | **ENTERPRISE** | $799 / tháng | MCU đội nhóm | Quản lý đội kênh KOL đa nền tảng, CRM ZAi Deal Radar v2 cô lập theo workspace, lịch giờ vàng 12 thị trường \`+32m/+64m\` & phân quyền RBAC 5 cấp |
-| **MASTER** | $4,999 trọn đời | Toàn quyền / VIP | Nhà máy White-Label độc lập, **Trạm ZAi Cục Bộ Local-First CLI (\`zai\` + \`127.0.0.1:4310\` SQLite WAL 140+ SaaS)**, hồ sơ bàn giao VIP độc lập (\`tier='MASTER'\`, \`role='user'\`, \`org_role='owner'\`), tên miền riêng & đặc quyền Co-Founder |
+| **MASTER** | $4,999 trọn đời | Toàn quyền / VIP | Nhà máy White-Label độc lập, **Kho Tình Báo 347 Kèo MASTER (\`100 FirstPromoter + 100 Rewardful + 147 In-House Direct\` + Lịch Sử Chính Sách Liên Tục) + Trạm Tự Cài \`~/.zai/bin/zai cockpit\` Màn Hình Đơn War-Room** (\`56%/44%\` \`Terminal.app\` \`tmux\` + Radar \`10Hz\` + \`Option+A\` Exit-7), hồ sơ bàn giao VIP độc lập (\`tier='MASTER'\`, \`role='user'\`, \`org_role='owner'\`), tên miền riêng & đặc quyền Co-Founder |
 
 ## 4. Bằng Chứng Xác Minh & Xử Lý Khi USDT IPN Chậm Kích Hoạt
 1. Lấy \`payment_id\` trên trang quản trị NOWPayments và xác nhận trạng thái trên chuỗi (\`finished\` / \`confirmed\`).

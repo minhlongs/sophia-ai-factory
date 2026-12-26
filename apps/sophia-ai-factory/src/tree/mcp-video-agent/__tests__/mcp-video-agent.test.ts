@@ -16,7 +16,9 @@ import {
 } from '@/tree/mcp-video-agent';
 import {
   buildClaudeCodeCliAddCommands,
+  buildZaiMasterSelfInstallCommands,
   buildZaiNativeCockpitCommands,
+  normalizeOperatorHandle,
 } from '@/tree/mcp-video-agent/mcp-inspiration-gallery';
 import { BLOCKED_INTERMEDIARY_NETWORKS } from '@/tree/affiliate/zai-radar/zai-radar-types';
 
@@ -76,11 +78,11 @@ describe('mcp-inspiration-gallery & client snippets', () => {
         expect(entry.headers).toEqual({ Authorization: 'Bearer sk_test_123' });
       }
       if (client.id === 'claude_code') {
-        const partnerThinClient = parsed.mcpServers['zai-remote'];
-        expect(partnerThinClient).toEqual({
+        const localZaiServer = parsed.mcpServers['zai-local'];
+        expect(localZaiServer).toEqual({
           type: 'stdio',
-          command: 'node',
-          args: ['./bin/zai-partner.mjs', 'mcp'],
+          command: 'zsh',
+          args: ['-lc', '~/.zai/bin/zai mcp'],
         });
       }
     }
@@ -99,7 +101,7 @@ describe('mcp-inspiration-gallery & client snippets', () => {
       `claude mcp add --transport http sophia-video-affiliate '${MCP_ENDPOINT_URL}' --header 'Authorization: Bearer sk_live_abc'`,
     );
     expect(cliCommands).toContain(
-      'claude mcp add --transport stdio zai-remote -- node ./bin/zai-partner.mjs mcp',
+      'claude mcp add --transport stdio zai-local -- ~/.zai/bin/zai mcp',
     );
     expect(buildClaudeCodeCliAddCommands('   ')).toContain('YOUR_SOPHIA_API_KEY');
 
@@ -110,11 +112,50 @@ describe('mcp-inspiration-gallery & client snippets', () => {
     expect(hostileCli).toContain("'https://aff.mekongmind.com/api/mcp;id'");
   });
 
+  it('normalizes operator handles from emails and builds 1-click MASTER ZAi self-install commands', () => {
+    expect(normalizeOperatorHandle('huuthong.dongthap@gmail.com')).toBe('huuthong.dongthap');
+    expect(normalizeOperatorHandle('  alice+prod@example.com  ')).toBe('alice-prod');
+    expect(normalizeOperatorHandle('alex.nguyen_01-pro')).toBe('alex.nguyen_01-pro');
+    expect(normalizeOperatorHandle(null)).toBe('YOUR_OPERATOR_HANDLE');
+    expect(normalizeOperatorHandle('alex;rm@evil.com')).toBe('YOUR_OPERATOR_HANDLE');
+    expect(normalizeOperatorHandle('a..b@gmail.com')).toBe('YOUR_OPERATOR_HANDLE');
+
+    const selfInstall = buildZaiMasterSelfInstallCommands(
+      'raas_live_master_01',
+      'https://aff.mekongmind.com/api/mcp',
+      'huuthong.dongthap@gmail.com',
+    );
+    expect(selfInstall.split('\n')).toEqual([
+      "curl -fsSL 'https://aff.mekongmind.com/api/zai/install' -H 'Authorization: Bearer raas_live_master_01' | bash",
+      "~/.zai/bin/zai cockpit --profile 'huuthong.dongthap'",
+    ]);
+
+    const defaultInstall = buildZaiMasterSelfInstallCommands();
+    expect(defaultInstall.split('\n')).toEqual([
+      "curl -fsSL 'https://aff.mekongmind.com/api/zai/install' -H 'Authorization: Bearer YOUR_SOPHIA_API_KEY' | bash",
+      "~/.zai/bin/zai cockpit --profile 'YOUR_OPERATOR_HANDLE'",
+    ]);
+
+    // Hostile/non-HTTP(S) origins fall back to canonical HTTPS origin
+    for (const hostileOrigin of ['-K /etc/passwd', 'file:///etc/passwd', 'http://evil.example/api/mcp']) {
+      const safeCmd = buildZaiMasterSelfInstallCommands('sk_1', hostileOrigin, 'huuthong.dongthap');
+      expect(safeCmd.split('\n')[0]).toBe(
+        "curl -fsSL 'https://aff.mekongmind.com/api/zai/install' -H 'Authorization: Bearer sk_1' | bash",
+      );
+    }
+  });
+
   it('builds sanitized 2-line macOS native Terminal.app hermetic ZAi cockpit commands', () => {
     const defaultCmds = buildZaiNativeCockpitCommands();
     expect(defaultCmds.split('\n')).toEqual([
       "~/.zai/bin/zai cockpit --profile 'YOUR_OPERATOR_HANDLE'",
       "~/.zai/bin/zai atoz preflight-and-run --profile 'YOUR_OPERATOR_HANDLE' --target example.com --pack 1_long_3_short",
+    ]);
+
+    const emailCmds = buildZaiNativeCockpitCommands('huuthong.dongthap@gmail.com');
+    expect(emailCmds.split('\n')).toEqual([
+      "~/.zai/bin/zai cockpit --profile 'huuthong.dongthap'",
+      "~/.zai/bin/zai atoz preflight-and-run --profile 'huuthong.dongthap' --target example.com --pack 1_long_3_short",
     ]);
 
     const customCmds = buildZaiNativeCockpitCommands('  alex.nguyen_01-pro  ');
@@ -924,11 +965,11 @@ describe('zai-sovereign-cockpit-catalog (18-tool arsenal, 3-gate blueprint & /za
 
     const lines = mission.terminalAtozCommand.split('\n');
     expect(lines).toHaveLength(3);
-    expect(lines[0]).toContain("node ./bin/zai-partner.mjs atoz lock-and-plan --domain 'elevenlabs.io'");
+    expect(lines[0]).toContain("~/.zai/bin/zai atoz lock-and-plan --domain 'elevenlabs.io'");
     expect(lines[0]).toContain("--affiliate-code 'aff_$(id)'\\'' rm -rf /'");
     expect(lines[0]).toContain("--coupon 'SAVE'\\''22`uname`'");
-    expect(lines[1]).toBe('node ./bin/zai-partner.mjs atoz approve --draft-id latest');
-    expect(lines[2]).toBe('node ./bin/zai-partner.mjs atoz push-sophia --draft-id latest');
+    expect(lines[1]).toBe('~/.zai/bin/zai atoz approve --draft-id latest');
+    expect(lines[2]).toBe('~/.zai/bin/zai atoz push-sophia --draft-id latest');
 
     expect(mission.claudeSlashCommand).toBe('/zai-atoz elevenlabs.io --locale vi --country VN');
 

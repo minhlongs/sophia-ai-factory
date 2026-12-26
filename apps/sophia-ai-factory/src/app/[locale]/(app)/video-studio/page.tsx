@@ -44,6 +44,7 @@ function mapServerCockpitSnapshotToUi(
     policyDriftCount: server.dealVaultSummary.policyDriftCount,
     connectedSocialChannels: server.connectedSocialChannels.length,
     isMasterUnlocked: server.dealVaultSummary.masterUnlocked,
+    operatorHandle: server.operatorHandle,
     selectableDeals: server.selectableDeals.map((deal) => {
       const cookieDays = deal.cookieDays ?? 30;
       const freeTrialDays = deal.freeTrialDays ?? 0;

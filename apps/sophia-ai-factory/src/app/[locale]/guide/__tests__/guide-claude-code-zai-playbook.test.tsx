@@ -38,11 +38,20 @@ describe('GuideClaudeCodeZaiPlaybook (VIP MASTER Claude Code x ZAi CLI Playbook)
       expect(text).toContain('ZAI_MCP_KEY');
       expect(text).toContain('RemoteZAiMcpAdapter');
       expect(text).toContain('4500ms');
+      expect(text).toContain('curl -fsSL https://aff.mekongmind.com/api/zai/install -H "Authorization: Bearer YOUR_SOPHIA_API_KEY" | bash');
+      expect(text).toContain('ZAI_SOPHIA_API_KEY');
+      expect(text).toContain('OPENROUTER_API_KEY');
+      expect(text).toContain('brew install node ffmpeg tmux');
       expect(text).toContain('chmod 600 ~/.zai/.env');
       expect(text).toContain('claude mcp add --transport http sophia-video-affiliate');
       expect(text).toContain('ZAI_MCP_TOOLS_PROFILE=core claude mcp add --transport stdio zai-local -- ~/.zai/bin/zai mcp');
-      expect(text).toContain('~/.zai/bin/zai cockpit --profile alexnguyen');
+      expect(text).toContain('~/.zai/bin/zai cockpit --profile <your_handle>');
+      expect(text).not.toContain('--profile alexnguyen');
       expect(text).toContain('/bin/zsh -f');
+      expect(text).toContain('SANDBOX:HERMETIC');
+      expect(text).toContain('Option+A');
+      expect(text).toContain('Option+←/→');
+      expect(text).toContain('Option+Q');
       expect(text).toContain('10Hz');
       expect(text).toContain('12-Core');
 
@@ -70,8 +79,8 @@ describe('GuideClaudeCodeZaiPlaybook (VIP MASTER Claude Code x ZAi CLI Playbook)
       expect(text).toContain('VACUUM INTO');
       expect(text).toContain('riskToken');
       expect(text).toContain('33 Local MCP');
-      expect(text).toContain('15 Sophia Cloud MCP');
-      expect(text).toContain('48 MCP');
+      expect(text).toContain('18 Sophia Cloud MCP');
+      expect(text).toContain('51 MCP');
       expect(text).toContain('29 CLI');
       expect(text).toContain('zai_compile_buyer_intent_geo');
       expect(text).toContain('zai_sentinel_audit_safety');
@@ -123,9 +132,12 @@ describe('GuideClaudeCodeZaiPlaybook (VIP MASTER Claude Code x ZAi CLI Playbook)
 
     fireEvent.click(copyButtons[0]!);
     await waitFor(() => {
+      expect(writeTextMock).toHaveBeenCalledWith(
+        expect.stringContaining('curl -fsSL https://aff.mekongmind.com/api/zai/install'),
+      );
       expect(writeTextMock).toHaveBeenCalledWith(expect.stringContaining('chmod 600 ~/.zai/.env'));
       expect(writeTextMock).toHaveBeenCalledWith(
-        expect.stringContaining('~/.zai/bin/zai cockpit --profile alexnguyen'),
+        expect.stringContaining('~/.zai/bin/zai cockpit --profile <your_handle>'),
       );
       expect(screen.getByText('Commands Copied')).toBeTruthy();
     });

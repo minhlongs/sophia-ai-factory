@@ -185,20 +185,92 @@ function shellSingleQuote(value: string): string {
   return `'${sanitized.replace(/'/g, `'\\''`)}'`;
 }
 
-const OPERATOR_HANDLE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+const OPERATOR_HANDLE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$/;
+const DEFAULT_OPERATOR_HANDLE = 'YOUR_OPERATOR_HANDLE';
+const DEFAULT_SOPHIA_ORIGIN = 'https://aff.mekongmind.com';
+const UNSAFE_HANDLE_INPUT_PATTERN = /[\s;'"`$\\/|&<>()!]/;
+const EMAIL_DOMAIN_PATTERN = /^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+
+/**
+ * Normalizes an operator handle or email address (e.g. `huuthong.dongthap@gmail.com`)
+ * into a shell-safe `--profile` handle. Returns `'YOUR_OPERATOR_HANDLE'` when empty or invalid.
+ */
+export function normalizeOperatorHandle(emailOrHandle?: string | null): string {
+  if (typeof emailOrHandle !== 'string') {
+    return DEFAULT_OPERATOR_HANDLE;
+  }
+  const trimmed = emailOrHandle.trim();
+  if (!trimmed || UNSAFE_HANDLE_INPUT_PATTERN.test(trimmed) || trimmed.includes('..')) {
+    return DEFAULT_OPERATOR_HANDLE;
+  }
+
+  let candidate = trimmed;
+  const atIndex = trimmed.indexOf('@');
+  if (atIndex !== -1) {
+    if (atIndex === 0 || atIndex !== trimmed.lastIndexOf('@')) {
+      return DEFAULT_OPERATOR_HANDLE;
+    }
+    const domainPart = trimmed.slice(atIndex + 1);
+    if (!EMAIL_DOMAIN_PATTERN.test(domainPart)) {
+      return DEFAULT_OPERATOR_HANDLE;
+    }
+    candidate = trimmed
+      .slice(0, atIndex)
+      .replace(/[^A-Za-z0-9._-]+/g, '-')
+      .replace(/^[._-]+|[._-]+$/g, '')
+      .slice(0, 48)
+      .replace(/[._-]+$/g, '');
+  }
+
+  return OPERATOR_HANDLE_PATTERN.test(candidate) && !candidate.includes('..')
+    ? candidate
+    : DEFAULT_OPERATOR_HANDLE;
+}
+
+function normalizeOriginUrl(originOrEndpoint?: string): string {
+  const trimmed = (originOrEndpoint ?? '').trim();
+  if (!trimmed) return DEFAULT_SOPHIA_ORIGIN;
+  try {
+    const parsed = new URL(trimmed);
+    const isLoopbackHttp =
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+    if (parsed.protocol === 'https:' || isLoopbackHttp) {
+      return parsed.origin;
+    }
+  } catch {
+    // Fall back to canonical HTTPS origin on malformed or hostile input
+  }
+  return DEFAULT_SOPHIA_ORIGIN;
+}
+
+/**
+ * Generates the 1-Click MASTER ZAi CLI self-install & War-Room launch snippet
+ * personalized with the operator's profile handle and minted API key.
+ */
+export function buildZaiMasterSelfInstallCommands(
+  apiKey?: string,
+  originUrl: string = DEFAULT_SOPHIA_ORIGIN,
+  operatorHandle?: string | null,
+): string {
+  const token = apiKey && apiKey.trim().length > 0 ? apiKey.trim() : 'YOUR_SOPHIA_API_KEY';
+  const safeInstallUrl = shellSingleQuote(`${normalizeOriginUrl(originUrl)}/api/zai/install`);
+  const safeAuthHeader = shellSingleQuote(`Authorization: Bearer ${token}`);
+  const safeHandle = normalizeOperatorHandle(operatorHandle);
+  return [
+    `curl -fsSL ${safeInstallUrl} -H ${safeAuthHeader} | bash`,
+    `~/.zai/bin/zai cockpit --profile '${safeHandle}'`,
+  ].join('\n');
+}
 
 /**
  * Generates a ready-to-paste macOS Native `Terminal.app` hermetic ZAi cockpit
  * launcher snippet isolated per operator profile (`--profile`).
  */
 export function buildZaiNativeCockpitCommands(
-  operatorHandle: string = 'YOUR_OPERATOR_HANDLE',
+  operatorHandle?: string | null,
 ): string {
-  const trimmed = operatorHandle.trim();
-  const safeHandle =
-    OPERATOR_HANDLE_PATTERN.test(trimmed) && !trimmed.includes('..')
-      ? trimmed
-      : 'YOUR_OPERATOR_HANDLE';
+  const safeHandle = normalizeOperatorHandle(operatorHandle);
   return [
     `~/.zai/bin/zai cockpit --profile '${safeHandle}'`,
     `~/.zai/bin/zai atoz preflight-and-run --profile '${safeHandle}' --target example.com --pack 1_long_3_short`,
@@ -207,7 +279,7 @@ export function buildZaiNativeCockpitCommands(
 
 /**
  * Generates ready-to-paste `claude mcp add` terminal commands for Claude Code
- * (remote Sophia Cloud Streamable HTTP + Zero-IP Partner Thin-Client stdio).
+ * (remote Sophia Cloud Streamable HTTP + unified local ZAi CLI stdio).
  */
 export function buildClaudeCodeCliAddCommands(
   apiKey?: string,
@@ -218,7 +290,7 @@ export function buildClaudeCodeCliAddCommands(
   const safeAuthHeader = shellSingleQuote(`Authorization: Bearer ${token}`);
   return [
     `claude mcp add --transport http sophia-video-affiliate ${safeEndpoint} --header ${safeAuthHeader}`,
-    'claude mcp add --transport stdio zai-remote -- node ./bin/zai-partner.mjs mcp',
+    'claude mcp add --transport stdio zai-local -- ~/.zai/bin/zai mcp',
   ].join('\n');
 }
 
@@ -243,10 +315,10 @@ export function buildMcpClientConfigSnippet(
               Authorization: `Bearer ${token}`,
             },
           },
-          'zai-remote': {
+          'zai-local': {
             type: 'stdio',
-            command: 'node',
-            args: ['./bin/zai-partner.mjs', 'mcp'],
+            command: 'zsh',
+            args: ['-lc', '~/.zai/bin/zai mcp'],
           },
         },
       },

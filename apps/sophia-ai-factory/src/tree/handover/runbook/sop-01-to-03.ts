@@ -98,7 +98,35 @@ Do **NOT** buy monthly subscriptions to \`HeyGen\` ($29–$49/mo), \`TopView.ai\
 2. Verify **Pre-Publish Viral Readiness Gate \`>= 80/100\`** (\`<= 0.3s\` silent tail), **Hook-First FTC \`#ad\`** (zero char-0 \`#ad\`), **Tri-Modal Niche SEO Hashtags**, and platform flags (**TikTok \`post_info.is_aigc: true\`**, **YouTube \`containsSyntheticMedia: true\`**, **IG Reels \`share_to_feed: true\`** + Zero-Raw-URL Save-Bait).
 3. Use **1-Click Copy Viral Pack** in \`/dashboard/approvals\` or **\`PinnedCommentCopyCard\`** (or schedule via **12-Locale Geo-Prime \`+32m/+64m\` Stagger Scheduler** with \`>= 4h\` cooldown). S2S commissions reconcile automatically in \`$\` (Zero-Payout Direct \`$\` Reconciliation, \`0%\` platform fee) and you withdraw \`100%\` directly from the SaaS brand's partner portal.
 
-## 5. Verification Proof
+## 5. ZAi MASTER 5-Minute Self-Install & Single-Screen War-Room (\`/zai-atoz\`)
+For **MASTER** subscribers running the sovereign local workstation alongside \`${getDefaultPublicOrigin()}\`, complete these 4 steps once to launch the Single-Screen \`Terminal.app\` War-Room:
+
+### Step 0 — Prerequisites Check (One-Time Machine Check)
+- **Track A (Cloud MCP 30 Seconds — Mac / Windows / Linux):** Requires only Claude Code (\`claude login\`) or Cursor — zero local media dependencies.
+- **Track B (Full macOS Single-Screen War-Room):** macOS with Node.js \`>= 22\`, \`ffmpeg\`, \`tmux\` (\`brew install node ffmpeg tmux\`), Google Chrome (for 4K Live DOM capture), and Claude Code (\`claude login\`).
+
+### Step 1 — BYOK Keys & MCP Bearer Key on Web UI (\`https://aff.mekongmind.com\`)
+1. Open **BYOK Settings** (\`/dashboard/settings?tab=apiKeys\` or \`/settings\`) and enter your \`fal.ai\` key (required for 4K Muse 2 + TTS video rendering) and \`openrouter\` key (for custom SaaS domain probing).
+2. Open **Video Studio & ZAi Deals** (\`/video-studio\`) and click **\`🔑 Tạo Khóa MCP API Key\`** (Generate MCP API Key) to copy your \`YOUR_SOPHIA_API_KEY\` bearer token.
+
+### Step 2 — 1-Command MASTER Self-Install (\`~/.zai/bin/zai\` + \`~/.zai/.env\` \`0600\`)
+\`\`\`bash
+curl -fsSL 'https://aff.mekongmind.com/api/zai/install' \\
+  -H 'Authorization: Bearer YOUR_SOPHIA_API_KEY' | bash
+\`\`\`
+- The installer provisions \`~/.zai/bin/zai\` and writes \`~/.zai/.env\` with strict owner-only permissions (\`chmod 600\`) storing \`ZAI_SOPHIA_API_KEY\`, \`FAL_KEY\`, \`OPENROUTER_API_KEY\`, and \`ZAI_OPERATOR_HANDLE\`.
+- Verify installation health immediately with \`~/.zai/bin/zai doctor\`.
+
+### Steps 3 & 4 — Launch Single-Screen \`Terminal.app\` War-Room, Run \`/zai-atoz\`, Approve Exit-7 (\`Option+A\`), & Verify 4K Web UI Sync
+\`\`\`bash
+~/.zai/bin/zai cockpit --profile '<your_email_handle>'
+\`\`\`
+- **Left Pane (\`56%\`):** Claude Code Brain — type \`/zai-atoz\` to lock a target deal from the **347 MASTER Vault**, prepare preflight, and generate the 4-slot (\`1 Long 16:9 + 3 Short 9:16\`) storyboard.
+- **Right Pane (\`44%\`):** \`10Hz\` Realtime Battle Radar (\`SANDBOX:HERMETIC\`, BYOK spend cap, 8-Gate status).
+- **War-Room Shortcuts:** Mouse click either pane · \`Option + ←/→\` switch panes · **\`Option + A\`** approve Exit-7 human gate · \`Option + Q\` exit War-Room cleanly.
+- **Automatic 4K Web UI Sync:** All 4 \`4K UHD\` MP4s (\`3840x2160\` Long + \`3 x 2160x3840\` Shorts) automatically sync back to Sophia Web UI (\`https://aff.mekongmind.com\`).
+
+## 6. Verification Proof
 \`\`\`bash
 curl -s ${getDefaultPublicOrigin()}/api/version | jq '.shortSha'
 curl -s ${getDefaultPublicOrigin()}/api/health | jq '.status'
@@ -106,7 +134,7 @@ curl -s ${getDefaultPublicOrigin()}/api/health | jq '.status'
 - \`/video-studio\` renders all 4 tabs cleanly and Gate 1 Readiness shows green.
 - Campaign transitions \`draft -> approved -> rendered\` with valid \`payload_sha256\`, downloadable 30fps Cloud MP4 + 60fps WebCodecs Master, and active \`/api/track/[id]\` Coupon-Lock Micro-Bridge.
 
-## 6. Failure Codes & Self-Serve Recovery
+## 7. Failure Codes & Self-Serve Recovery
 - \`MISSING_CREATOR_AFFILIATE_CODE\` (\`$0.00\`): Paste your own partner code into **Affiliate Code** (SOP 08) and retry.
 - \`MIEU_TOAN_RED_NO_GO\` (\`$0.00\`): Add explicit \`estimatedCommissionUsd\` or drop to **Tier 0 \`$0.00\` Browser Flow Probe** / **Tier 1**.
 - \`GEO_BLOCKED_VN\`: Open your \`/api/geo-bypass/redeem?token=...\` URL once to store \`sophia_geo_pass\`.
@@ -177,7 +205,35 @@ Người mới **TUYỆT ĐỐI KHÔNG CẦN** mua gói tháng đắt đỏ củ
 2. Kiểm tra **Cổng Sẵn Sàng Viral \`>= 80/100\`** (đuôi im lặng \`<= 0.3s\`), **Hook-First FTC \`#ad\`** (cấm đặt \`#ad\` ở ký tự đầu tiên), **Hashtag SEO Ngách 3 Lớp**, và cờ chuẩn nền tảng (**TikTok \`post_info.is_aigc: true\`**, **YouTube \`containsSyntheticMedia: true\`**, **IG Reels \`share_to_feed: true\`** + chú thích Save-Bait không dán URL thô).
 3. Dùng **Sao Chép Gói Viral 1 Chạm** tại \`/dashboard/approvals\` hoặc **\`PinnedCommentCopyCard\`** (hoặc lên lịch qua **Lịch Giờ Vàng 12 Thị Trường lệch pha \`+32m/+64m\`** với giãn cách kênh \`>= 4h\`). Hoa hồng S2S tự đối soát theo \`$\` (Zero-Payout Đối Soát \`$\` Trực Tiếp, \`0%\` phí sàn) và bạn tự rút \`100%\` trực tiếp tại portal đối tác của hãng SaaS.
 
-## 5. Bằng Chứng Xác Minh (Verification Proof)
+## 5. Tự Cài & Tự Chạy ZAi MASTER Trong 5 Phút (Màn Hình Đơn War-Room \`/zai-atoz\`)
+Dành cho khách hàng gói **MASTER** tự vận hành trạm cục bộ kết nối đồng bộ với \`${getDefaultPublicOrigin()}\` — chỉ cần làm đúng 4 bước một lần duy nhất:
+
+### Bước 0 — Kiểm Tra Máy 1 Lần (Prerequisites Check)
+- **Lộ trình A (Cloud MCP 30 giây — Mac / Windows / Linux):** Chỉ cần Claude Code (\`claude login\`) hoặc Cursor — không cần cài bất kỳ công cụ media cục bộ nào.
+- **Lộ trình B (Đầy đủ macOS Single-Screen War-Room):** macOS có Node.js \`>= 22\`, \`ffmpeg\`, \`tmux\` (\`brew install node ffmpeg tmux\`), Google Chrome (để quay Live DOM 4K), và Claude Code (\`claude login\`).
+
+### Bước 1 — Nhập Khóa BYOK & Tạo Khóa MCP Bearer Trên Web UI (\`https://aff.mekongmind.com\`)
+1. Mở **Cài đặt BYOK** (\`/dashboard/settings?tab=apiKeys\` hoặc \`/settings\`) rồi nhập khóa \`fal.ai\` (bắt buộc để dựng video 4K Muse 2 + TTS) và khóa \`openrouter\` (để quét trực tiếp tên miền SaaS tùy chọn).
+2. Mở **Xưởng Video & Kèo ZAi** (\`/video-studio\`) và bấm **\`🔑 Tạo Khóa MCP API Key\`** để sao chép mã bearer \`YOUR_SOPHIA_API_KEY\`.
+
+### Bước 2 — Tự Cài MASTER 1 Lệnh Duy Nhất (\`~/.zai/bin/zai\` + \`~/.zai/.env\` \`0600\`)
+\`\`\`bash
+curl -fsSL 'https://aff.mekongmind.com/api/zai/install' \\
+  -H 'Authorization: Bearer YOUR_SOPHIA_API_KEY' | bash
+\`\`\`
+- Trình cài đặt tự tải \`~/.zai/bin/zai\` và tạo tệp \`~/.zai/.env\` khóa quyền chỉ chủ máy đọc được (\`chmod 600\`), lưu \`ZAI_SOPHIA_API_KEY\`, \`FAL_KEY\`, \`OPENROUTER_API_KEY\` và \`ZAI_OPERATOR_HANDLE\`.
+- Kiểm tra sức khỏe trạm ngay lập tức bằng lệnh \`~/.zai/bin/zai doctor\`.
+
+### Bước 3 & 4 — Mở Màn Hình Đơn War-Room \`Terminal.app\`, Gõ \`/zai-atoz\`, Bấm \`Option+A\` Duyệt Exit-7 & Nhận Video 4K Trên Web UI
+\`\`\`bash
+~/.zai/bin/zai cockpit --profile '<your_email_handle>'
+\`\`\`
+- **Khung Trái (\`56%\`):** Não Claude Code — gõ \`/zai-atoz\` để chốt kèo mục tiêu từ **Kho 347 Kèo MASTER Vault**, chạy tiền kiểm và tạo kịch bản 4 slot (\`1 Dài 16:9 + 3 Ngắn 9:16\`).
+- **Khung Phải (\`44%\`):** Radar Chiến Đấu Thời Gian Thực \`10Hz\` (\`SANDBOX:HERMETIC\`, trần chi tiêu BYOK, trạng thái 8 Cổng).
+- **Phím Tắt War-Room:** Click chuột chọn khung · \`Option + ←/→\` chuyển khung · **\`Option + A\`** duyệt cổng người thật Exit-7 · \`Option + Q\` thoát War-Room gọn gàng.
+- **Tự Động Đồng Bộ 4K Về Web UI:** Trọn bộ 4 tệp MP4 \`4K UHD\` (\`3840x2160\` Video Dài + \`3 x 2160x3840\` Video Ngắn) tự động đồng bộ ngược về Sophia Web UI (\`https://aff.mekongmind.com\`).
+
+## 6. Bằng Chứng Xác Minh (Verification Proof)
 \`\`\`bash
 curl -s ${getDefaultPublicOrigin()}/api/version | jq '.shortSha'
 curl -s ${getDefaultPublicOrigin()}/api/health | jq '.status'
@@ -185,7 +241,7 @@ curl -s ${getDefaultPublicOrigin()}/api/health | jq '.status'
 - \`/video-studio\` hiển thị đủ 4 Tab không lỗi và thẻ Gate 1 Readiness báo xanh.
 - Chiến dịch chuyển \`draft -> approved -> rendered\` có \`payload_sha256\` hợp lệ, tải được MP4 30fps + WebCodecs 60fps và link \`/api/track/[id]\` mở được Coupon-Lock Micro-Bridge \`<4KB\`.
 
-## 6. Mã Lỗi & Tự Phục Vụ
+## 7. Mã Lỗi & Tự Phục Vụ
 - \`MISSING_CREATOR_AFFILIATE_CODE\` (\`$0.00\`): Dán mã đối tác chính chủ vào ô **Mã Tiếp Thị** (SOP 08) rồi chạy lại.
 - \`MIEU_TOAN_RED_NO_GO\` (\`$0.00\`): Nhập rõ \`estimatedCommissionUsd\` hoặc chuyển về **Tier 0 \`$0.00\` Browser Flow Probe** / **Tier 1**.
 - \`GEO_BLOCKED_VN\`: Mở liên kết \`/api/geo-bypass/redeem?token=...\` 1 lần để lưu \`sophia_geo_pass\`.
