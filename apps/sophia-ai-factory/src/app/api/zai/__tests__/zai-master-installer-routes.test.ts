@@ -254,6 +254,32 @@ describe('MASTER-gated /api/zai/install and /api/zai/cli.mjs routes', () => {
         expect(tmuxConfContent).not.toContain(secret);
       }
 
+      // Verify pane-isolated drag-to-copy, Option+C whole-pane copy, and Option+M mouse toggle bindings
+      expect(tmuxConfContent).toContain('setw -g mode-keys vi');
+      expect(tmuxConfContent).toContain('set -s set-clipboard on');
+      expect(tmuxConfContent).toContain('set -s copy-command ');
+      expect(tmuxConfContent).toContain('set -g status-right-length 140');
+      expect(tmuxConfContent).toContain('Drag/Option+C: Copy');
+      expect(tmuxConfContent).toContain(
+        'bind -T root MouseDrag1Pane if-shell -F "#{pane_in_mode}" "send-keys -M" "select-pane -t = ; copy-mode -M"',
+      );
+      expect(tmuxConfContent).toContain('bind -T root DoubleClick1Pane');
+      expect(tmuxConfContent).toContain('bind -T root TripleClick1Pane');
+      expect(tmuxConfContent).toContain('bind -T copy-mode MouseDragEnd1Pane');
+      expect(tmuxConfContent).toContain('bind -T copy-mode-vi MouseDragEnd1Pane');
+      expect(tmuxConfContent).toContain('bind -T copy-mode-vi Enter');
+      expect(tmuxConfContent).toContain('bind -T copy-mode-vi y');
+      expect(tmuxConfContent).toContain('bind-key -n M-c run-shell');
+      expect(tmuxConfContent).toContain("capture-pane -t '#{pane_id}' -p -J -S -200");
+      expect(tmuxConfContent).toContain('bind-key -n M-m set -g mouse');
+      if (process.platform === 'darwin') {
+        expect(tmuxConfContent).toContain('set -s copy-command "/usr/bin/pbcopy"');
+        expect(tmuxConfContent).toContain('bind-key -n ç run-shell');
+        expect(tmuxConfContent).toContain('bind-key -n µ set -g mouse');
+        expect(tmuxConfContent).toContain('bind-key -n å display-popup');
+        expect(tmuxConfContent).toContain('bind-key -n œ kill-server');
+      }
+
       // 4d. atoz approve under CLAUDECODE=1 MUST exit with code 7 (Exit-7)
       const exit7Res = spawnSync(
         process.execPath,

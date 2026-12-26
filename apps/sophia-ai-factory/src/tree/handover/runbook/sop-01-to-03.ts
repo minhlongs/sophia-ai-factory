@@ -124,6 +124,10 @@ curl -fsSL 'https://aff.mekongmind.com/api/zai/install' \\
 - **Left Pane (\`56%\`):** Claude Code Brain — type \`/zai-atoz\` to lock a target deal from the **347 MASTER Vault**, prepare preflight, and generate the 4-slot (\`1 Long 16:9 + 3 Short 9:16\`) storyboard.
 - **Right Pane (\`44%\`):** \`10Hz\` Realtime Battle Radar (\`SANDBOX:HERMETIC\`, BYOK spend cap, 8-Gate status).
 - **War-Room Shortcuts:** Mouse click either pane · \`Option + ←/→\` switch panes · **\`Option + A\`** approve Exit-7 human gate · \`Option + Q\` exit War-Room cleanly.
+- **Native macOS Copy (\`Terminal.app\`):**
+  - **Drag-to-Copy (\`Cmd+V\`):** Drag mouse inside either pane and release to auto-copy straight to macOS Clipboard without crossing the split border.
+  - **\`Option+C\`:** Copy entire active pane (line-wrap joined) to Clipboard in 1 tap.
+  - **\`Option+M\` / \`Fn+Option\`:** Toggle mouse reporting or hold \`Fn+Option\` while dragging for native \`Terminal.app\` rectangular block selection.
 - **Automatic 4K Web UI Sync:** All 4 \`4K UHD\` MP4s (\`3840x2160\` Long + \`3 x 2160x3840\` Shorts) automatically sync back to Sophia Web UI (\`https://aff.mekongmind.com\`).
 
 ## 6. Verification Proof
@@ -231,6 +235,10 @@ curl -fsSL 'https://aff.mekongmind.com/api/zai/install' \\
 - **Khung Trái (\`56%\`):** Não Claude Code — gõ \`/zai-atoz\` để chốt kèo mục tiêu từ **Kho 347 Kèo MASTER Vault**, chạy tiền kiểm và tạo kịch bản 4 slot (\`1 Dài 16:9 + 3 Ngắn 9:16\`).
 - **Khung Phải (\`44%\`):** Radar Chiến Đấu Thời Gian Thực \`10Hz\` (\`SANDBOX:HERMETIC\`, trần chi tiêu BYOK, trạng thái 8 Cổng).
 - **Phím Tắt War-Room:** Click chuột chọn khung · \`Option + ←/→\` chuyển khung · **\`Option + A\`** duyệt cổng người thật Exit-7 · \`Option + Q\` thoát War-Room gọn gàng.
+- **Sao Chép Tự Nhiên Trên macOS (\`Terminal.app\`):**
+  - **Drag-to-Copy (\`Cmd+V\`):** Kéo chuột trong từng khung rồi thả tay để tự động copy thẳng vào Clipboard macOS mà không vượt đường chia khung.
+  - **\`Option+C\`:** Sao chép toàn bộ nội dung khung đang chọn (tự nối dòng ngắt) vào Clipboard chỉ với 1 chạm.
+  - **\`Option+M\` / \`Fn+Option\`:** Bật/tắt chế độ chuột hoặc giữ \`Fn+Option\` khi kéo để chọn khối hình chữ nhật chuẩn \`Terminal.app\` gốc.
 - **Tự Động Đồng Bộ 4K Về Web UI:** Trọn bộ 4 tệp MP4 \`4K UHD\` (\`3840x2160\` Video Dài + \`3 x 2160x3840\` Video Ngắn) tự động đồng bộ ngược về Sophia Web UI (\`https://aff.mekongmind.com\`).
 
 ## 6. Bằng Chứng Xác Minh (Verification Proof)

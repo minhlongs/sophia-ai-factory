@@ -52,6 +52,10 @@ describe('GuideClaudeCodeZaiPlaybook (VIP MASTER Claude Code x ZAi CLI Playbook)
       expect(text).toContain('Option+A');
       expect(text).toContain('Option+←/→');
       expect(text).toContain('Option+Q');
+      expect(text).toContain('Option+C');
+      expect(text).toContain('Option+M');
+      expect(text).toContain('Fn+Option');
+      expect(text).toContain('Cmd+V');
       expect(text).toContain('10Hz');
       expect(text).toContain('12-Core');
 
