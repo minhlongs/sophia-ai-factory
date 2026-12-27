@@ -20,7 +20,7 @@ Strictly \`$0.00\` read-only advisor. Never spend BYOK credits and never run \`z
 
 ## 5-Step Protocol
 
-1. **Reuse Confirmed Brief:** If the session already holds a confirmed \`ZAi Campaign Handoff Brief\`, reuse locked fields without re-asking.
+1. **Reuse Confirmed Brief & Research:** If the session already holds a confirmed \`ZAi Campaign Handoff Brief\` or non-stale \`research/icp-voc-dossier.json\`, consume them incrementally without re-asking locked fields or re-inventing personas.
 2. **Pre-Interview \`$0.00\` Scout (\`@zai-scout\`):** Run \`sophia_zai_hunt_deals\`, \`sophia_check_byok_balance\`, \`zai_local_preflight_doctor\`, plus \`zai_local_capture_ui_proof\` (if target URL given) or \`zai_local_inspect_video\` (if broken video given).
 3. **\`HARD-GATE-ONE-QUESTION\` Interview:** Ask ONE concise question at a time until offer, audience, locale (\`vi\`/\`en\`), 3 Short hook angles, and budget cap are crystal clear. Challenge weak assumptions (cookie-vs-trial friction, DOM login walls, generic hooks).
 4. **Visual Outcome & Cost Preview:** Show the exact 1-Long (16:9 Corner-PiP 4K) + 3-Short (9:16 4K) deliverable structure, UI proof status, and estimated \`~$2.17\` BYOK cost.
@@ -41,11 +41,14 @@ description: $0.00 Campaign Blueprint & 4-Slot Storyboard Builder — plans 1-Lo
 
 Build a verified, spend-free campaign blueprint before Exit-7.
 
-## Steps
+## Steps & Sub-Modes (\`validate\` | \`red-team\` | \`--advice\`)
 
-1. **Verify \`$0.00\` UI Proof:** Reuse cached \`ui-proof-grid-2x2.png\` if present, or delegate \`zai_local_capture_ui_proof\` to \`@zai-scout\`. Main Brain (\`opus\`) MUST call \`Read()\` on \`ui-proof-grid-2x2.png\` to verify 4 clean product views (or retry alternate \`candidateUrls\` / explicit \`allowDataDrivenUi: true\`).
-2. **Draft 4-Slot Funnel (\`@zai-director\`):** Call \`sophia_plan_1long_3short_funnel\` and verify conversion score \`>= 85\` via \`sophia_score_video_conversion\`. Zero placeholder pricing or fabricated claims.
-3. **Preflight Spend Shield:** Run \`zai_local_spend_shield\` + \`sophia_check_byok_balance\` + \`zai_local_preflight_doctor\`.
+1. **Verify \`$0.00\` UI Proof & Strategy Gate:** Reuse cached \`ui-proof-grid-2x2.png\` if present, or delegate \`zai_local_capture_ui_proof\` to \`@zai-scout\`. Main Brain (\`opus\`) MUST call \`Read()\` on \`ui-proof-grid-2x2.png\` to verify 4 clean product views (or retry alternate \`candidateUrls\` / explicit \`allowDataDrivenUi: true\`).
+2. **Draft Awareness-Locked 4-Slot Funnel (\`@zai-director\`):** Call \`sophia_plan_1long_3short_funnel\` enforcing \`NO_ICP_NO_VIDEO_GATE\` + \`CLAIM_VS_EVIDENCE_RECONCILIATION_GATE\` (\`short_01\` problem-aware, \`short_02\` solution-aware, \`short_03\` product-aware, \`long_01\` most-aware) and verify conversion score \`>= 85\` via \`sophia_score_video_conversion\`.
+3. **Validate / Red-Team / \`--advice\`:**
+   - \`/zai-plan validate\`: run deterministic \`NO_ICP_NO_VIDEO_GATE\` + \`CLAIM_VS_EVIDENCE_RECONCILIATION_GATE\` + \`zai_local_spend_shield\` + \`sophia_check_byok_balance\` + \`zai_local_preflight_doctor\`.
+   - \`/zai-plan red-team\`: run 5-persona adversarial pre-mortem (\`/zai-predict\`) before Exit-7 spend.
+   - \`--advice\`: insert a zero-question \`@zai-kongming\` advisory checkpoint without weakening review or Exit-7 gates.
 4. **Pre-Spend Verdict:** Invoke \`@zai-suntzu\` and record \`zai_local_record_visual_verdict\` (\`gate: "pre"\`). Emit readiness matrix: \`Ready | Blocked | Decision required\`. Never auto-spend BYOK.
 `;
 
@@ -63,9 +66,9 @@ description: Authorized 4K Pack Builder — executes an Exit-7-approved storyboa
 
 Execute an Exit-7-approved campaign blueprint with zero premature cloud sync.
 
-## Steps
+## Steps (\`--fast\` & \`--advice\` Supported)
 
-1. **Verify Human Exit-7 Approval:** Confirm \`zai_local_wait_exit7_approval\` returns \`status: "APPROVED"\` and verify integer \`USD_cents\` budget via \`zai_local_spend_shield\`.
+1. **Verify Human Exit-7 Approval & Proportionality (\`--fast\` / \`--advice\`):** Confirm \`zai_local_wait_exit7_approval\` returns \`status: "APPROVED"\` and verify integer \`USD_cents\` budget via \`zai_local_spend_shield\`. With \`--fast\`, skip duplicate research when valid non-stale \`research/*.json\` already exist while preserving Spend Shield, Exit-7 \`[A]\`, \`/zai-review\`, and \`/zai-ship\`. Pass \`--advice\` for a \`@zai-kongming\` trade-off checkpoint.
 2. **BYOK Stem Synthesis (Reuse 7-Day Cache):** Dispatch \`sophia_execute_marketing_campaign\` reusing any cached stems reported by \`zai_local_spend_shield\`.
 3. **Local 4K Corner-PiP Mux:** Run \`zai_local_mux_or_remux_pack\` (\`pip_bottom_right\` / \`pip_bottom_left\`) to compose \`long_01.mp4\` (16:9 Live-UI + Corner-PiP KOL) and \`short_01..03.mp4\` (9:16), emitting all 4 \`*-all-scenes-grid.png\` contact sheets.
 4. **Hold Local for Review & Journal:** Keep unreviewed MP4s local until isolated \`/zai-review\` passes. Record the build milestone via \`zai_local_session_watzup\` (\`mode: "journal"\`).
@@ -90,7 +93,7 @@ Fix broken framing, audio pops, caption collisions, UI captures, or failed Web U
 1. **Prove Root Cause:** Run \`zai_local_inspect_video\` (\`pops\`, \`audio\`, \`crop\`, \`strip\`) and \`zai_local_preflight_doctor\`. Never guess.
 2. **Delegate Bounded Repair (\`@zai-fixer\`):** Pass exact defect evidence and file paths to \`@zai-fixer\` (\`sonnet\`) to execute \`$0.00\` \`zai_local_mux_or_remux_pack\` or \`zai_local_capture_ui_proof\`.
 3. **Verify Before/After:** Re-run \`zai_local_inspect_video\` and confirm the defect is gone without introducing new regressions.
-4. **Escalation & Spend Law:** After 2 failed attempts, escalate to \`@zai-kongming\`. Never re-spend \`fal.ai\` credits without explicit human TTY Exit-7 re-authorization.
+4. **Escalation, \`--advice\` & Spend Law:** Pass \`--advice\` at any tricky trade-off for zero-question \`@zai-kongming\` counsel; after 2 failed attempts, escalate to \`@zai-kongming\` automatically. Never re-spend \`fal.ai\` credits without explicit human TTY Exit-7 re-authorization.
 `;
 
 const CMD_FIX_MD = `# /zai-fix
@@ -151,9 +154,9 @@ description: DRY 5-Layer ZAi A-to-Z Composition Conductor — composes zai-advis
 
 Composes the 5-layer ZAiKit lifecycle spine by reference — never fork sub-skill bodies.
 
-## Gate 1 — Lock (\`$0.00\`, Composes \`zai-advise\`)
+## Gate 1 — Lock (\`$0.00\`, Composes \`zai-advise\`, \`--fast\` & \`--advice\` Supported)
 
-- Run \`zai-advise\` (reusing any confirmed \`ZAi Campaign Handoff Brief\` and cached \`ui-proof-grid-2x2.png\` with \`0\` duplicate questions or captures).
+- Run \`zai-advise\` (reusing any confirmed \`ZAi Campaign Handoff Brief\`, non-stale \`research/*.json\` under \`--fast\`, and cached \`ui-proof-grid-2x2.png\` with \`0\` duplicate questions or captures; pass \`--advice\` for an explicit \`@zai-kongming\` checkpoint).
 - Close Gate 1 with ONE explicit \`Confirm | Edit | Abort\` confirmation showing Objective, Done means, Out of scope, and Budget cap.
 
 ## Mạch 1 — Unbroken \`$0.00\` Pre-Spend Stretch (Composes \`zai-plan\`)

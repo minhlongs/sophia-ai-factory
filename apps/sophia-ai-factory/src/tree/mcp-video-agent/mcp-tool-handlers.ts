@@ -34,12 +34,17 @@ import {
   ZaiReconcileDirectUsdInputSchema,
 } from './mcp-tool-definitions';
 import {
+  MarketingStrategyGateError,
   SynthesizeByokFalMediaInputSchema,
+  assertMarketingStrategyGatePass,
   handleCompileGeoSeoPack,
   handleExecuteMarketingCampaign,
   handlePullMarketingTelemetry,
+  reconcileStrategyClaimsAgainstUiEvidence,
   synthesizeByokFalMediaInWorkerRam,
+  synthesizeDefaultMarketingStrategyBrief,
   type ByokFalMediaSynthesizerDeps,
+  type MarketingStrategyBriefV1,
 } from './marketing-execution';
 import {
   executeIssueSovereignLeaseTool,
@@ -268,10 +273,13 @@ function build1Long3ShortSlots(params: {
   readonly coupon: string;
   readonly subBase: string;
   readonly locale: GlobalVideoLocale;
+  readonly strategyBrief?: MarketingStrategyBriefV1;
 }) {
-  const { productName, productUrl, coupon, subBase, locale } = params;
+  const { productName, productUrl, coupon, subBase, locale, strategyBrief } = params;
   const langSpec = GLOBAL_VIDEO_LANGUAGE_SPECS[locale];
   const isVi = locale === 'vi';
+  const icpRole = strategyBrief?.primaryIcp.roleTitle ?? 'SaaS Growth Lead & Solo Agency Operator';
+  const incumbent = strategyBrief?.competitorSwitchingWedge.incumbents[0] ?? 'legacy tools';
 
   return [
     {
@@ -281,6 +289,8 @@ function build1Long3ShortSlots(params: {
       platform: 'youtube_long',
       targetDurationSec: 105,
       subId: `${subBase}_yt_long`,
+      awarenessStage: 'most_aware' as const,
+      awarenessJob: `L5 Full B2B Buyer Evaluation (4 Chapters + Honest bestFor/notIdealFor Trade-Off + ROI Start) for ${icpRole}`,
       angle: isVi ? 'Hướng dẫn thực chiến từ A–Z kèm so sánh chi phí' : 'End-to-end live workflow walkthrough & ROI breakdown',
       hook: isVi
         ? `Đây là cách mình dùng ${productName} để tiết kiệm 10 giờ/tuần — xem thực tế trên màn hình.`
@@ -296,6 +306,8 @@ function build1Long3ShortSlots(params: {
       platform: 'youtube_shorts_tiktok_reels',
       targetDurationSec: 38,
       subId: `${subBase}_sh1_pain`,
+      awarenessStage: 'problem_aware' as const,
+      awarenessJob: `L2 Problem-Aware (PAS Cost/Time Leak) for ${icpRole}`,
       angle: isVi ? 'Nỗi đau tốn thời gian → Giải pháp 30 giây' : 'Pain-point switch → 30-second workflow fix',
       hook: isVi
         ? `Ngừng làm thủ công! ${productName} xử lý xong việc này trong đúng 30 giây.`
@@ -309,6 +321,8 @@ function build1Long3ShortSlots(params: {
       platform: 'youtube_shorts_tiktok_reels',
       targetDurationSec: 42,
       subId: `${subBase}_sh2_ui`,
+      awarenessStage: 'solution_aware' as const,
+      awarenessJob: 'L3 Solution-Aware (BAB Live Mechanism / Verified Workflow)',
       angle: isVi ? 'Quay màn hình UI thật tốc độ cao (Split-Screen Proof)' : 'Live UI speedrun proof (Split-Screen)',
       hook: isVi
         ? `Xem màn hình thật: 3 click trong ${productName} tạo ra kết quả ngay lập tức.`
@@ -322,6 +336,8 @@ function build1Long3ShortSlots(params: {
       platform: 'youtube_shorts_tiktok_reels',
       targetDurationSec: 45,
       subId: `${subBase}_sh3_coupon`,
+      awarenessStage: 'product_aware' as const,
+      awarenessJob: `L4 Product/Comparison-Aware (Switching Wedge vs ${incumbent} + Break-Even ROI)`,
       angle: isVi ? 'So sánh giá & mở khóa mã ưu đãi đối tác' : 'Pricing breakdown & vanity coupon unlock',
       hook: isVi
         ? `Đừng trả full giá cho ${productName} trước khi biết mẹo nhập mã ${coupon} này.`
@@ -336,14 +352,76 @@ function handlePlanFunnel(rawArgs: unknown, ctx: McpToolCallContext): ToolExecut
   if (!parsed.success) {
     return { ok: false, code: 'INVALID_PARAMS', message: parsed.error.issues[0]?.message ?? 'Invalid parameters' };
   }
-  const { productName, productUrl, vanityCoupon, baseSubId, locale } = parsed.data;
+  const { productName, productUrl, vanityCoupon, baseSubId, locale, strategyBrief, requireLockedStrategy, hasLiveDomProof } =
+    parsed.data;
+
+  const targetHost = new URL(productUrl).hostname.replace(/^www\./, '').toLowerCase();
+  const matchedDeal = ZAI_VERIFIED_DEALS.find(
+    (d) =>
+      d.domain.toLowerCase() === targetHost ||
+      d.brandName.toLowerCase() === productName.trim().toLowerCase(),
+  );
+
+  let resolvedBrief: MarketingStrategyBriefV1;
+  try {
+    if (strategyBrief !== undefined || requireLockedStrategy) {
+      resolvedBrief = assertMarketingStrategyGatePass(strategyBrief);
+    } else {
+      resolvedBrief = synthesizeDefaultMarketingStrategyBrief({
+        productName,
+        productUrl,
+        targetDomain: matchedDeal?.domain ?? targetHost,
+        cookieWindowDays: matchedDeal?.cookieDays ?? 60,
+        commissionPct: matchedDeal?.commissionRatePct ?? null,
+        entryPriceUsd: matchedDeal?.productPriceUsd ?? null,
+      });
+    }
+  } catch (err) {
+    if (err instanceof MarketingStrategyGateError) {
+      return { ok: false, code: 'INVALID_PARAMS', message: err.message };
+    }
+    return { ok: false, code: 'INVALID_PARAMS', message: err instanceof Error ? err.message : 'Invalid strategyBrief' };
+  }
+
   const subBase = sanitizeSubId(baseSubId ?? productName);
   const coupon = vanityCoupon ?? 'PARTNER20';
-  const slots = build1Long3ShortSlots({ productName, productUrl, coupon, subBase, locale });
+  const rawSlots = build1Long3ShortSlots({
+    productName,
+    productUrl,
+    coupon,
+    subBase,
+    locale,
+    strategyBrief: resolvedBrief,
+  });
+
+  const claimReconciliation = reconcileStrategyClaimsAgainstUiEvidence({
+    brief: resolvedBrief,
+    slotTexts: rawSlots.map((slot) => ({ slotId: slot.slotId, text: slot.hook })),
+    hasLiveDomProof,
+    verifiedCommissionPct: matchedDeal?.commissionRatePct ?? null,
+    verifiedEntryPriceUsd: matchedDeal?.productPriceUsd ?? null,
+    strictRejectOnConflict: false,
+  });
+
+  const reconciledMap = new Map(claimReconciliation.reconciledSlots.map((s) => [s.slotId, s.reconciledText]));
+  const slots = rawSlots.map((slot) => ({
+    ...slot,
+    hook: reconciledMap.get(slot.slotId) ?? slot.hook,
+  }));
 
   return {
     ok: true,
-    data: { ownerId: ctx.ownerId, productName, productUrl, vanityCoupon: coupon, locale, packRatio: '1_long_3_short', slots },
+    data: {
+      ownerId: ctx.ownerId,
+      productName,
+      productUrl,
+      vanityCoupon: coupon,
+      locale,
+      packRatio: '1_long_3_short',
+      strategyBrief: resolvedBrief,
+      claimReconciliation,
+      slots,
+    },
   };
 }
 

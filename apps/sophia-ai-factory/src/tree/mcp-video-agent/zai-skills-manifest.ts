@@ -21,12 +21,13 @@ import {
 } from './zai-zero-ip-hermetic-hooks-template';
 import { ZAI_CONTINUITY_AND_OPS_TEMPLATES } from './zai-skills-continuity-and-ops-templates';
 import { ZAI_CORE_LIFECYCLE_TEMPLATES } from './zai-skills-core-lifecycle-templates';
+import { ZAI_GLOBAL_MARKETING_TEMPLATES } from './zai-skills-global-marketing-templates';
 import {
   ZAI_RULES_AND_AGENTS_TEMPLATES,
   type RawZaiManifestTemplate,
 } from './zai-skills-rules-and-agents-templates';
 
-export const ZAI_HARNESS_PROTOCOL_VERSION = '2026.12.92' as const;
+export const ZAI_HARNESS_PROTOCOL_VERSION = '2026.12.93' as const;
 export const ZAI_SKILLS_MANIFEST_SCHEMA = 'zai.skills_manifest.v1' as const;
 
 export interface ZaiSkillManifestEntry {
@@ -54,6 +55,7 @@ const CANONICAL_SKILL_TEMPLATES: readonly RawZaiManifestTemplate[] = [
   ...ZAI_RULES_AND_AGENTS_TEMPLATES,
   ...ZAI_CORE_LIFECYCLE_TEMPLATES,
   ...ZAI_CONTINUITY_AND_OPS_TEMPLATES,
+  ...ZAI_GLOBAL_MARKETING_TEMPLATES,
   ...HOOK_MANIFEST_TEMPLATES,
 ];
 

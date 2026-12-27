@@ -105,10 +105,10 @@ describe('Wave 88 ZAi Skills vs Zero-IP Runtime Parity & Customer-Machine Smoke'
     setMockD1(null);
   });
 
-  it('guarantees 0 phantom MCP tools and 100% CLI subcommand parity across all 46 5-layer manifest entries', () => {
+  it('guarantees 0 phantom MCP tools and 100% CLI subcommand parity across all 54 5-layer manifest entries', () => {
     const manifest = buildZaiSovereignSkillsManifest();
-    expect(manifest.harnessProtocolVersion).toBe('2026.12.92');
-    expect(manifest.entries).toHaveLength(46);
+    expect(manifest.harnessProtocolVersion).toBe('2026.12.93');
+    expect(manifest.entries).toHaveLength(54);
 
     const cliScript = buildZeroIpMasterZaiCliScript({
       defaultMcpUrl: 'https://aff.mekongmind.com/api/mcp',
@@ -124,6 +124,7 @@ describe('Wave 88 ZAi Skills vs Zero-IP Runtime Parity & Customer-Machine Smoke'
       'deals',
       'suntzu',
       'watzup',
+      'play',
       'config',
       'mcp',
       'atoz',
@@ -271,11 +272,39 @@ describe('Wave 88 ZAi Skills vs Zero-IP Runtime Parity & Customer-Machine Smoke'
       expect(responses).toHaveLength(3);
 
       const toolsList = (responses[1]?.result as { tools: Array<{ name: string }> }).tools;
-      expect(toolsList).toHaveLength(26);
+      expect(toolsList).toHaveLength(27);
       const listedNames = new Set(toolsList.map((t) => t.name));
       for (const name of [...SOPHIA_MCP_TOOL_NAMES, ...ZAI_LOCAL_MCP_TOOL_NAMES]) {
         expect(listedNames.has(name)).toBe(true);
       }
+
+      // Customer smoke test for `zai play templates`, `create`, `record_artifact`, and `gate` (Exit-7 fail-closed)
+      const playRes = await runCliAsync([cliFile, 'play', 'templates'], childEnv);
+      expect(playRes.status).toBe(0);
+      const playJson = JSON.parse(playRes.stdout) as { ok: boolean; count: number };
+      expect(playJson.ok).toBe(true);
+      expect(playJson.count).toBe(5);
+
+      const createRes = await runCliAsync(
+        [cliFile, 'play', 'create', '--slug', 'smoke-b2b', '--template', 'high-ticket-b2b-saas', '--domain', 'cometly.com'],
+        childEnv,
+      );
+      expect(createRes.status).toBe(0);
+      const recArtRes = await runCliAsync(
+        [cliFile, 'play', 'record_artifact', '--slug', 'smoke-b2b', '--step', 'deal_and_icp_research'],
+        childEnv,
+      );
+      expect(recArtRes.status).toBe(0);
+      const recArtJson = JSON.parse(recArtRes.stdout) as { ok: boolean; artifactSha256: string };
+      expect(recArtJson.ok).toBe(true);
+      expect(recArtJson.artifactSha256).toMatch(/^[0-9a-f]{64}$/);
+
+      const exit7Res = await runCliAsync(
+        [cliFile, 'play', 'gate', '--slug', 'smoke-b2b', '--step', 'exit7_spend_approval', '--decision', 'approve'],
+        childEnv,
+      );
+      expect(exit7Res.status).toBe(7);
+      expect(exit7Res.stdout).toContain('EXIT7_HUMAN_TTY_REQUIRED');
 
       const verdictResult = responses[2]?.result as {
         isError: boolean;

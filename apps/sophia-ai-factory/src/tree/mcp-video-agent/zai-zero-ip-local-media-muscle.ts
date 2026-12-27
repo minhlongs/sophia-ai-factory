@@ -9,6 +9,7 @@
  */
 
 import { buildCliLocalContinuityBlock } from './zai-zero-ip-local-continuity-template';
+import { buildCliLocalMarketingPlaybookBlock } from './zai-zero-ip-marketing-playbook-template';
 import { buildCliLocalMicroscopeBlock } from './zai-zero-ip-local-microscope-template';
 import { buildCliLocalMuxAndVerdictBlock } from './zai-zero-ip-local-mux-template';
 
@@ -21,6 +22,7 @@ export const ZAI_LOCAL_MCP_TOOL_NAMES = [
   'zai_local_inspect_video',
   'zai_local_wait_exit7_approval',
   'zai_local_session_watzup',
+  'zai_local_marketing_playbook',
 ] as const;
 
 export type ZaiLocalMcpToolName = (typeof ZAI_LOCAL_MCP_TOOL_NAMES)[number];
@@ -144,6 +146,29 @@ function buildLocalDescriptorsAndGuardsBlock(): string {
     '        runId: { type: "string" },',
     '        focus: { type: "string" },',
     '        summary: { type: "string" },',
+    '      },',
+    '      additionalProperties: false,',
+    '    },',
+    '  },',
+    '  {',
+    '    name: "zai_local_marketing_playbook",',
+    '    description: "$0.00 stateful Marketing Playbook DAG engine (5 SaaS templates, 3-boundary authority: direction_lock != exit7_spend_approval != publish_distribution_approval, 8-field handoff packets, staleness propagation, --fast collapse, and TRACKING_RELIABILITY_STOP_GATE).",',
+    '    inputSchema: {',
+    '      type: "object",',
+    '      required: ["action"],',
+    '      properties: {',
+    '        action: { type: "string", enum: ["templates", "create", "status", "next", "blocked", "record_artifact", "gate", "check_cro_readiness", "learn", "list", "reset"] },',
+    '        slug: { type: "string" },',
+    '        templateId: { type: "string", enum: ["offer-viability-discovery", "high-ticket-b2b-saas", "plg-self-serve-trial", "versus-switching-sprint", "portfolio-winner-scale"] },',
+    '        targetDomain: { type: "string" },',
+    '        runId: { type: "string" },',
+    '        stepId: { type: "string" },',
+    '        artifactContent: {},',
+    '        decision: { type: "string" },',
+    '        fast: { type: "boolean" },',
+    '        trackedClicks: { type: "number" },',
+    '        minClicksFloor: { type: "number" },',
+    '        note: { type: "string" },',
     '      },',
     '      additionalProperties: false,',
     '    },',
@@ -377,6 +402,7 @@ function buildDoctorCaptureAndSpendBlock(): string {
     '  if (toolName === "zai_local_inspect_video") return runLocalInspectVideo(paths, args);',
     '  if (toolName === "zai_local_wait_exit7_approval") return await runLocalWaitExit7Approval(paths, args);',
     '  if (toolName === "zai_local_session_watzup") return runLocalSessionWatzup(paths, args);',
+    '  if (toolName === "zai_local_marketing_playbook") return runLocalMarketingPlaybook(paths, args);',
     '  return { ok: false, status: "UNKNOWN_LOCAL_TOOL", message: `Unknown local tool: ${toolName}` };',
     '}',
     '',
@@ -389,6 +415,7 @@ export function buildCliLocalMediaMuscleBlock(): string {
     buildCliLocalMicroscopeBlock(),
     buildCliLocalMuxAndVerdictBlock(),
     buildCliLocalContinuityBlock(),
+    buildCliLocalMarketingPlaybookBlock(),
     buildDoctorCaptureAndSpendBlock(),
   ].join('\n');
 }

@@ -61,6 +61,9 @@ export const PlanFunnelInputSchema = z.object({
   vanityCoupon: z.string().trim().min(1).max(40).optional(),
   baseSubId: z.string().trim().min(1).max(64).optional(),
   locale: GlobalLocaleSchema.optional().default('en'),
+  strategyBrief: z.unknown().optional(),
+  requireLockedStrategy: z.boolean().optional().default(false),
+  hasLiveDomProof: z.boolean().optional().default(true),
 });
 
 export const ScoreVideoConversionInputSchema = z.object({
@@ -217,6 +220,9 @@ export const MCP_TOOL_DESCRIPTORS: readonly McpToolDescriptor[] = [
         vanityCoupon: { type: 'string' },
         baseSubId: { type: 'string' },
         locale: { type: 'string', enum: [...GLOBAL_VIDEO_LOCALES], default: 'en' },
+        strategyBrief: { type: 'object', description: 'Optional MarketingStrategyBriefV1 (NO_ICP_NO_VIDEO_GATE).' },
+        requireLockedStrategy: { type: 'boolean', default: false },
+        hasLiveDomProof: { type: 'boolean', default: true },
       },
       additionalProperties: false,
     },

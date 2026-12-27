@@ -16,10 +16,12 @@ const RULE_PRIMARY_WORKFLOW_MD = `# ZAi Primary Workflow (Layer 1 Constitutional
 
 Use this workflow for every affiliate research, script, video production, repair, and publishing task. Direct read-only questions stay direct.
 
-## Outcome-First Proportionality
+## Outcome-First Proportionality & Global Marketing Gates
 
-- Before mutating campaign state or spending BYOK credits, lock the observable outcome, constraints, and done criteria. Reuse any confirmed \`ZAi Campaign Handoff Brief\` without re-asking locked fields.
+- Before mutating campaign state or spending BYOK credits, lock the observable outcome, constraints, and done criteria. Reuse any confirmed \`ZAi Campaign Handoff Brief\` or non-stale \`research/*.json\` (\`--fast\` proportionality collapse) without re-asking locked fields.
+- **\`NO_ICP_NO_VIDEO_GATE\` & \`CLAIM_VS_EVIDENCE_RECONCILIATION_GATE\`:** Lock a decision-scoped \`MarketingStrategyBriefV1\` (bounded ICP, \`>= 2\` anti-personas, Schwartz awareness stage, fair \`bestFor\`/\`notIdealFor\` switching wedge) and reconcile spoken *"live screen"* / trial / price claims against captured DOM and deal evidence before paid synthesis.
 - Keep \`$0.00\` exploration separate from paid BYOK synthesis. Never jump into paid rendering before UI proof (\`ui-proof-grid-2x2.png\`) and script conversion score (\`>= 85\`) are verified.
+- **3-Boundary Human Authority:** Separate \`direction_lock\` (\`$0.00\`), \`exit7_spend_approval\` (Human TTY \`[A]\`), and \`publish_distribution_approval\` (public social feeds != staged Sophia Cloud sync).
 
 ## Two Required Orderings
 
@@ -40,6 +42,10 @@ Route every operator request to the narrowest composable \`/zai-*\` skill matchi
 | Operator Intent (EN / VI) | Primary Skill | Cost |
 |---|---|---|
 | Decide offer, evaluate SaaS deal, compare hooks, "bàn mưu / tư vấn" | \`/zai-advise\` | \`$0.00\` |
+| Lock ICP, Anti-Personas, Schwartz awareness & 4-bucket VoC dossier | \`/zai-research\` | \`$0.00\` |
+| Build fair two-sided competitor switching wedge (\`bestFor\` + \`notIdealFor\`) | \`/zai-competitor\` | \`$0.00\` |
+| Run stateful 5-template SaaS marketing playbook with 3-boundary gates | \`/zai-play\` | \`$0.00\` |
+| Ethical CRO, \`TRACKING_RELIABILITY_STOP_GATE\` & post-launch triage | \`/zai-cro\` | \`$0.00\` |
 | Full end-to-end 1-Long + 3-Short 4K campaign from lock to cloud sync | \`/zai-atoz\` | Exit-7 gated |
 | Build campaign blueprint, 4-slot storyboard & readiness matrix only | \`/zai-plan\` | \`$0.00\` |
 | Render & mux an Exit-7-approved storyboard locally (deferred Web sync) | \`/zai-cook\` | BYOK |

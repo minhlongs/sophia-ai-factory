@@ -106,6 +106,10 @@ function detectSkillHint(prompt) {
   if (/(sửa|fix|lỗi|broken|crop|caption|remux|audio|pop|chập|mất tiếng|sync lại)/.test(lower)) return '/zai-fix';
   if (/(review|duyệt|thẩm định|chấm điểm|suntzu|vision|microscope|check video)/.test(lower)) return '/zai-review';
   if (/(watzup|tình hình|đang làm gì|tiếp tục|status|resume|báo cáo)/.test(lower)) return '/zai-watzup';
+  if (/(playbook|quy trình|dag|template|chiến lược dài hạn|direction_lock)/.test(lower)) return '/zai-play';
+  if (/(đối thủ|competitor|battlecard|versus|switching wedge|so sánh đối thủ)/.test(lower)) return '/zai-competitor';
+  if (/(icp|anti-persona|voc|schwartz|nghiên cứu khách hàng|research buyer)/.test(lower)) return '/zai-research';
+  if (/(cro|tối ưu chuyển đổi|a\\/b test|tracking|ctr|tỉ lệ chuyển đổi|conversion)/.test(lower)) return '/zai-cro';
   if (/(tư vấn|bàn mưu|advise|nên chọn|đánh giá kèo|hỏi ý kiến|so sánh)/.test(lower)) return '/zai-advise';
   if (/(ưu tiên|sowat|kèo nào ngon|roi|nên làm gì|portfolio|chọn kèo)/.test(lower)) return '/zai-sowat';
   if (/(làm video|sản xuất|quay|atoz|chiến dịch|campaign|1 long 3 short|4k pack)/.test(lower)) return '/zai-atoz';

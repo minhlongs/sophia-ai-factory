@@ -347,6 +347,22 @@ const HUB_COPY_VI: GuideOutcomeHubCopy = {
         '/zai-mkt "Kiểm tra chuỗi tracking direct-brand và biên dịch gói bài review/compare Dual-Read GEO cho cometly.com"',
       costBadge: '$0.00',
     },
+    {
+      id: 'marketing-playbook',
+      goal: 'Chạy Playbook chiến dịch SaaS 5 mẫu có khóa ICP, đối soát bằng chứng và 3 cổng duyệt rõ ràng',
+      slashCommand: '/zai-play',
+      prompt:
+        '/zai-play "Khởi tạo playbook high-ticket-b2b-saas cho cometly.com, khóa ICP qua /zai-research và so sánh đối thủ qua /zai-competitor"',
+      costBadge: '$0.00',
+    },
+    {
+      id: 'ethical-cro',
+      goal: 'Kiểm tra độ tin cậy SubID tracking & tối ưu chuyển đổi A/B không dùng chiêu trò (CRO đạo đức)',
+      slashCommand: '/zai-cro',
+      prompt:
+        '/zai-cro "Kiểm tra đủ dữ liệu click SubID chưa và đề xuất giả thuyết A/B ưu tiên cho chiến dịch cometly.com"',
+      costBadge: '$0.00',
+    },
   ],
   tryRunTitle:
     '3. Bài Chạy Thử Lần Đầu $0.00 (5 Phút · Chỉ Tạo Bản Nháp, Không Tốn Tiền, Không Đăng Kênh)',
@@ -645,6 +661,22 @@ const HUB_COPY_EN: GuideOutcomeHubCopy = {
       slashCommand: '/zai-mkt',
       prompt:
         '/zai-mkt "Verify the direct-brand tracking chain and compile a Dual-Read GEO review/compare bundle for cometly.com"',
+      costBadge: '$0.00',
+    },
+    {
+      id: 'marketing-playbook',
+      goal: 'Run a stateful 5-template SaaS Marketing Playbook with ICP lock, claim reconciliation, and 3-boundary authority',
+      slashCommand: '/zai-play',
+      prompt:
+        '/zai-play "Create a high-ticket-b2b-saas playbook for cometly.com, lock ICP via /zai-research, and build switching wedge via /zai-competitor"',
+      costBadge: '$0.00',
+    },
+    {
+      id: 'ethical-cro',
+      goal: 'Verify SubID tracking reliability & design pre-registered ethical A/B hypotheses',
+      slashCommand: '/zai-cro',
+      prompt:
+        '/zai-cro "Check SubID tracking readiness and design the next pre-registered A/B test for cometly.com"',
       costBadge: '$0.00',
     },
   ],

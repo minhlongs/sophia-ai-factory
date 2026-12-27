@@ -69,3 +69,27 @@ export {
   handlePullMarketingTelemetry,
   type BottleneckDiagnosisCode,
 } from './pull-marketing-telemetry';
+
+export {
+  AbPrimaryMetricSchema,
+  AntiPersonaExclusionSchema,
+  BehavioralBarrierTypeSchema,
+  EvidenceProvenanceBucketSchema,
+  MARKETING_STRATEGY_BRIEF_SCHEMA_VERSION,
+  MarketingStrategyBriefV1Schema,
+  MarketingStrategyGateError,
+  SchwartzAwarenessStageSchema,
+  VocSignalSchema,
+  assertMarketingStrategyGatePass,
+  reconcileStrategyClaimsAgainstUiEvidence,
+  synthesizeDefaultMarketingStrategyBrief,
+  type AbPrimaryMetric,
+  type BehavioralBarrierType,
+  type EvidenceProvenanceBucket,
+  type MarketingStrategyBriefV1,
+  type ReconcileStrategyClaimsInput,
+  type ReconcileStrategyClaimsResult,
+  type SchwartzAwarenessStage,
+  type SynthesizeMarketingStrategyBriefInput,
+  type VocSignal,
+} from './global-marketing-strategy-brief';

@@ -22,7 +22,7 @@ const OPERATOR_HANDLE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$/;
 const SAFE_TOKEN_RE = /^[A-Za-z0-9._-]{8,256}$/;
 const DEFAULT_OPERATOR_HANDLE = 'master-operator';
 const DEFAULT_ORIGIN_URL = 'https://aff.mekongmind.com';
-const DEFAULT_CLI_VERSION = '3.2.0-zaikit-5layer-factory-os';
+const DEFAULT_CLI_VERSION = '3.3.0-zaikit-global-marketing-os';
 
 export interface MasterZaiInstallScriptParams {
   readonly originUrl: string;
@@ -1012,6 +1012,27 @@ function buildCliMainBlock(): string {
     '  }',
     '}',
     '',
+    'function runPlay(sub, flags) {',
+    '  const cfg = getConfig();',
+    '  const handle = sanitizeHandle(typeof flags.profile === "string" ? flags.profile : cfg.operatorHandle);',
+    '  const paths = resolveProfilePaths(handle);',
+    '  const result = runLocalMarketingPlaybook(paths, {',
+    '    action: sub || "list",',
+    '    slug: typeof flags.slug === "string" ? flags.slug : undefined,',
+    '    templateId: typeof flags.template === "string" ? flags.template : undefined,',
+    '    targetDomain: typeof flags.domain === "string" ? flags.domain : undefined,',
+    '    runId: typeof flags["run-id"] === "string" ? flags["run-id"] : undefined,',
+    '    stepId: typeof flags.step === "string" ? flags.step : undefined,',
+    '    decision: typeof flags.decision === "string" ? flags.decision : undefined,',
+    '    fast: Boolean(flags.fast),',
+    '    trackedClicks: typeof flags["tracked-clicks"] === "string" ? Number(flags["tracked-clicks"]) : undefined,',
+    '    minClicksFloor: typeof flags["min-clicks"] === "string" ? Number(flags["min-clicks"]) : undefined,',
+    '    note: typeof flags.note === "string" ? flags.note : undefined,',
+    '  });',
+    '  out(JSON.stringify(result, null, 2));',
+    '  if (!result.ok) process.exit(result.code === "EXIT7_HUMAN_TTY_REQUIRED" ? 7 : 1);',
+    '}',
+    '',
     'async function main() {',
     '  const { flags, positionals } = parseFlags(process.argv.slice(2));',
     '  const [cmd, sub] = positionals;',
@@ -1020,13 +1041,14 @@ function buildCliMainBlock(): string {
     '  if (cmd === "suntzu") { runSuntzu(sub || "advise", flags); return; }',
     '  if (cmd === "deals") { await runDeals(sub || "list", flags); return; }',
     '  if (cmd === "watzup") { runWatzup(flags); return; }',
+    '  if (cmd === "play") { runPlay(sub || "list", flags); return; }',
     '  if (cmd === "config" && sub === "set-key") { runConfigSetKey(flags); return; }',
     '  if (cmd === "mcp") { await runMcpProxy(typeof flags.profile === "string" ? flags.profile : ""); return; }',
     '  if (cmd === "atoz") { runAtoz(sub || "status", flags); return; }',
     '  if (cmd === "cockpit") { await runCockpit(sub || "", flags); return; }',
     '  if (cmd === "update") { await runUpdate(flags); return; }',
     '  out(`ZAi Zero-IP Workstation CLI v${CLI_VERSION}`);',
-    '  out("Commands: doctor | byok check | deals list | suntzu <advise|eval> | watzup | config set-key | mcp | cockpit [radar --inline|--once] | atoz <status|approve|preflight-and-run|capture-ui|remux-ui|spend-ledger|inspect-video|sync-video> | update");',
+    '  out("Commands: doctor | byok check | deals list | suntzu <advise|eval> | watzup | play <templates|create|status|next|blocked|gate|check_cro_readiness|list> | config set-key | mcp | cockpit [radar --inline|--once] | atoz <status|approve|preflight-and-run|capture-ui|remux-ui|spend-ledger|inspect-video|sync-video> | update");',
     '}',
     '',
     'main().catch((err) => {',
