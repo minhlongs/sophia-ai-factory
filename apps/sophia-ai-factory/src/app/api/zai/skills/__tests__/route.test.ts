@@ -127,17 +127,51 @@ describe('GET /api/zai/skills — SHA-256 MASTER skills manifest endpoint', () =
 
     const expectedPaths = [
       '.claude/agents/zai-director.md',
+      '.claude/agents/zai-fixer.md',
       '.claude/agents/zai-kongming.md',
       '.claude/agents/zai-scout.md',
       '.claude/agents/zai-suntzu.md',
+      '.claude/commands/zai-advise.md',
       '.claude/commands/zai-atoz.md',
       '.claude/commands/zai-byok.md',
+      '.claude/commands/zai-cook.md',
       '.claude/commands/zai-deals.md',
       '.claude/commands/zai-doctor.md',
+      '.claude/commands/zai-fix.md',
+      '.claude/commands/zai-handoff.md',
       '.claude/commands/zai-hunt.md',
+      '.claude/commands/zai-loop.md',
       '.claude/commands/zai-mkt.md',
+      '.claude/commands/zai-plan.md',
+      '.claude/commands/zai-predict.md',
+      '.claude/commands/zai-review.md',
+      '.claude/commands/zai-ship.md',
+      '.claude/commands/zai-sowat.md',
       '.claude/commands/zai-suntzu.md',
+      '.claude/commands/zai-watzup.md',
+      '.claude/hooks/zai-post-tool-telemetry.cjs',
+      '.claude/hooks/zai-pre-tool-guard.cjs',
+      '.claude/hooks/zai-precompact-and-artifact-gate.cjs',
+      '.claude/hooks/zai-prompt-router-and-secret-guard.cjs',
+      '.claude/hooks/zai-session-init.cjs',
+      '.claude/hooks/zai-subagent-init.cjs',
+      '.claude/rules/zai-orchestration-protocol.md',
+      '.claude/rules/zai-primary-workflow.md',
+      '.claude/rules/zai-review-and-decision-rules.md',
+      '.claude/rules/zai-routing-taxonomy.md',
+      '.claude/skills/zai-advise/SKILL.md',
       '.claude/skills/zai-atoz/SKILL.md',
+      '.claude/skills/zai-cook/SKILL.md',
+      '.claude/skills/zai-fix/SKILL.md',
+      '.claude/skills/zai-handoff/SKILL.md',
+      '.claude/skills/zai-hunt/SKILL.md',
+      '.claude/skills/zai-loop/SKILL.md',
+      '.claude/skills/zai-plan/SKILL.md',
+      '.claude/skills/zai-predict/SKILL.md',
+      '.claude/skills/zai-review/SKILL.md',
+      '.claude/skills/zai-ship/SKILL.md',
+      '.claude/skills/zai-sowat/SKILL.md',
+      '.claude/skills/zai-watzup/SKILL.md',
     ];
     expect(manifest.entries.map((e) => e.relativePath)).toEqual(expectedPaths);
 
@@ -153,12 +187,16 @@ describe('GET /api/zai/skills — SHA-256 MASTER skills manifest endpoint', () =
 
     const atozSkill = manifest.entries.find((e) => e.relativePath === '.claude/skills/zai-atoz/SKILL.md');
     const atozCommand = manifest.entries.find((e) => e.relativePath === '.claude/commands/zai-atoz.md');
-    expect(atozSkill?.content).toContain('zai_local_capture_ui_proof');
-    expect(atozSkill?.content).toContain('zai_local_record_visual_verdict');
+    const planSkill = manifest.entries.find((e) => e.relativePath === '.claude/skills/zai-plan/SKILL.md');
+    const reviewSkill = manifest.entries.find((e) => e.relativePath === '.claude/skills/zai-review/SKILL.md');
+    expect(atozSkill?.content).toContain('zai-advise');
+    expect(atozSkill?.content).toContain('zai_local_wait_exit7_approval');
     expect(atozSkill?.content).toContain('Exit-7');
-    expect(atozCommand?.content).toContain('zai_local_capture_ui_proof');
-    expect(atozCommand?.content).toContain('zai_local_record_visual_verdict');
+    expect(atozCommand?.content).toContain('zai-advise');
+    expect(atozCommand?.content).toContain('zai_local_wait_exit7_approval');
     expect(atozCommand?.content).toContain('Exit-7');
+    expect(planSkill?.content).toContain('zai_local_capture_ui_proof');
+    expect(reviewSkill?.content).toContain('zai_local_record_visual_verdict');
   });
 
   it('allows ENTERPRISE tier via active Better Auth session fallback', async () => {

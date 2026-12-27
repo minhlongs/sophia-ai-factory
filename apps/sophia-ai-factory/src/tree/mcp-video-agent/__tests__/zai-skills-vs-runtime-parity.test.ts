@@ -105,10 +105,10 @@ describe('Wave 88 ZAi Skills vs Zero-IP Runtime Parity & Customer-Machine Smoke'
     setMockD1(null);
   });
 
-  it('guarantees 0 phantom MCP tools and 100% CLI subcommand parity across all 12 skills manifest entries', () => {
+  it('guarantees 0 phantom MCP tools and 100% CLI subcommand parity across all 46 5-layer manifest entries', () => {
     const manifest = buildZaiSovereignSkillsManifest();
-    expect(manifest.harnessProtocolVersion).toBe('2026.12.90');
-    expect(manifest.entries).toHaveLength(12);
+    expect(manifest.harnessProtocolVersion).toBe('2026.12.92');
+    expect(manifest.entries).toHaveLength(46);
 
     const cliScript = buildZeroIpMasterZaiCliScript({
       defaultMcpUrl: 'https://aff.mekongmind.com/api/mcp',
@@ -123,6 +123,7 @@ describe('Wave 88 ZAi Skills vs Zero-IP Runtime Parity & Customer-Machine Smoke'
       'byok',
       'deals',
       'suntzu',
+      'watzup',
       'config',
       'mcp',
       'atoz',
@@ -270,7 +271,7 @@ describe('Wave 88 ZAi Skills vs Zero-IP Runtime Parity & Customer-Machine Smoke'
       expect(responses).toHaveLength(3);
 
       const toolsList = (responses[1]?.result as { tools: Array<{ name: string }> }).tools;
-      expect(toolsList).toHaveLength(24);
+      expect(toolsList).toHaveLength(26);
       const listedNames = new Set(toolsList.map((t) => t.name));
       for (const name of [...SOPHIA_MCP_TOOL_NAMES, ...ZAI_LOCAL_MCP_TOOL_NAMES]) {
         expect(listedNames.has(name)).toBe(true);
@@ -364,5 +365,194 @@ describe('Wave 88 ZAi Skills vs Zero-IP Runtime Parity & Customer-Machine Smoke'
     expect(res2.status).toBe(304);
     expect(res2.headers.get('etag')).toBe(etag);
     expect(await res2.text()).toBe('');
+  });
+
+  it('executes all 6 hermetic .claude/hooks/zai-*.cjs scripts and enforces fail-closed post-review sync & continuity tools', async () => {
+    const manifest = buildZaiSovereignSkillsManifest();
+    const cliScript = buildZeroIpMasterZaiCliScript({
+      defaultMcpUrl: 'https://aff.mekongmind.com/api/mcp',
+    });
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zai-w92-hooks-'));
+    const fakeHome = path.join(tmpRoot, 'home');
+    const profileDir = path.join(fakeHome, '.zai', 'profiles', 'huuthong');
+    const workstationDir = path.join(profileDir, 'workstation');
+    const hooksDir = path.join(workstationDir, '.claude', 'hooks');
+    fs.mkdirSync(hooksDir, { recursive: true });
+    fs.mkdirSync(path.join(profileDir, 'run', 'run-unreviewed'), { recursive: true });
+    fs.writeFileSync(
+      path.join(profileDir, 'run', 'run-unreviewed', 'video-production-receipt.json'),
+      JSON.stringify({ runId: 'run-unreviewed', muxedSlots: ['long_01'] }),
+    );
+    const cliFile = path.join(tmpRoot, 'cli.mjs');
+    fs.writeFileSync(cliFile, cliScript, { mode: 0o755 });
+
+    for (const entry of manifest.entries) {
+      if (entry.relativePath.startsWith('.claude/hooks/')) {
+        const dest = path.join(workstationDir, entry.relativePath);
+        fs.writeFileSync(dest, entry.content, { mode: 0o755 });
+      }
+    }
+
+    const hookEnv: NodeJS.ProcessEnv = {
+      ...process.env,
+      HOME: fakeHome,
+      ZAI_HOME: profileDir,
+      ZAI_OPERATOR_HANDLE: 'huuthong',
+      CLAUDECODE: '1',
+    };
+
+    try {
+      // 1. SessionStart orientation hook
+      const sessionRes = spawnSync(process.execPath, [path.join(hooksDir, 'zai-session-init.cjs')], {
+        input: '{}',
+        encoding: 'utf8',
+        env: hookEnv,
+      });
+      expect(sessionRes.status).toBe(0);
+      expect(sessionRes.stdout).toContain('Operator=huuthong');
+
+      // 2. UserPromptSubmit intent router + secret guard
+      const routerRes = spawnSync(
+        process.execPath,
+        [path.join(hooksDir, 'zai-prompt-router-and-secret-guard.cjs')],
+        {
+          input: JSON.stringify({ prompt: 'tư vấn chọn kèo SaaS với key sk-proj-1234567890abcdef1234' }),
+          encoding: 'utf8',
+          env: hookEnv,
+        },
+      );
+      expect(routerRes.status).toBe(0);
+      expect(routerRes.stdout).toContain('/zai-advise');
+      expect(routerRes.stdout).toContain('Secret Guard');
+
+      // 3. PreToolUse: Exit-7 approve block, .env privacy block, Context Firewall block, Seatbelt Chrome block
+      const preGuardPath = path.join(hooksDir, 'zai-pre-tool-guard.cjs');
+      const exit7Block = spawnSync(process.execPath, [preGuardPath], {
+        input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'zai --profile alex atoz approve --run-id r1' } }),
+        encoding: 'utf8',
+        env: hookEnv,
+      });
+      expect(exit7Block.status).toBe(2);
+      expect(exit7Block.stdout).toContain('"decision":"block"');
+
+      const envBlock = spawnSync(process.execPath, [preGuardPath], {
+        input: JSON.stringify({ tool_name: 'Read', tool_input: { file_path: path.join(profileDir, '.env') } }),
+        encoding: 'utf8',
+        env: hookEnv,
+      });
+      expect(envBlock.status).toBe(2);
+
+      const bigLogPath = path.join(tmpRoot, 'huge.log');
+      fs.writeFileSync(bigLogPath, 'x'.repeat(300 * 1024));
+      const firewallBlock = spawnSync(process.execPath, [preGuardPath], {
+        input: JSON.stringify({ tool_name: 'Read', tool_input: { file_path: bigLogPath } }),
+        encoding: 'utf8',
+        env: hookEnv,
+      });
+      expect(firewallBlock.status).toBe(2);
+      expect(firewallBlock.stdout).toContain('Context Firewall');
+
+      const seatbeltBlock = spawnSync(process.execPath, [preGuardPath], {
+        input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'zai atoz capture-ui --url https://example.com' } }),
+        encoding: 'utf8',
+        env: hookEnv,
+      });
+      expect(seatbeltBlock.status).toBe(2);
+      expect(seatbeltBlock.stdout).toContain('Seatbelt');
+
+      // 4. PostToolUse telemetry + SubagentStart contract
+      const postRes = spawnSync(process.execPath, [path.join(hooksDir, 'zai-post-tool-telemetry.cjs')], {
+        input: JSON.stringify({ tool_name: 'Read', is_error: false }),
+        encoding: 'utf8',
+        env: hookEnv,
+      });
+      expect(postRes.status).toBe(0);
+      expect(fs.existsSync(path.join(profileDir, 'telemetry', 'events.ndjson'))).toBe(true);
+
+      const subRes = spawnSync(process.execPath, [path.join(hooksDir, 'zai-subagent-init.cjs')], {
+        input: JSON.stringify({ agent_type: 'zai-suntzu' }),
+        encoding: 'utf8',
+        env: hookEnv,
+      });
+      expect(subRes.status).toBe(0);
+      expect(subRes.stdout).toContain('Status: DONE');
+
+      // 5. PreCompact anchor + Stop artifact gate + Stop anti-loop guard
+      const gateHookPath = path.join(hooksDir, 'zai-precompact-and-artifact-gate.cjs');
+      const preCompactRes = spawnSync(process.execPath, [gateHookPath], {
+        input: JSON.stringify({ hook_event_name: 'PreCompact' }),
+        encoding: 'utf8',
+        env: hookEnv,
+      });
+      expect(preCompactRes.status).toBe(0);
+      expect(fs.existsSync(path.join(profileDir, 'run', '.precompact-anchor.json'))).toBe(true);
+
+      const stopBlockRes = spawnSync(process.execPath, [gateHookPath], {
+        input: JSON.stringify({ hook_event_name: 'Stop', stop_hook_active: false }),
+        encoding: 'utf8',
+        env: hookEnv,
+      });
+      expect(stopBlockRes.status).toBe(0);
+      expect(stopBlockRes.stdout).toContain('run-unreviewed');
+
+      const stopLoopSafeRes = spawnSync(process.execPath, [gateHookPath], {
+        input: JSON.stringify({ hook_event_name: 'Stop', stop_hook_active: true }),
+        encoding: 'utf8',
+        env: hookEnv,
+      });
+      expect(stopLoopSafeRes.status).toBe(0);
+      expect(stopLoopSafeRes.stdout.trim()).toBe('');
+
+      // 6. Zero-IP CLI: watzup + MCP wait_exit7_approval + fail-closed VISUAL_REVIEW_REQUIRED_BEFORE_SYNC
+      const cliEnv: NodeJS.ProcessEnv = {
+        ...process.env,
+        HOME: fakeHome,
+        ZAI_OPERATOR_HANDLE: 'huuthong',
+        ZAI_SOPHIA_API_KEY: 'zai_master_test_token',
+      };
+      const watzupRes = await runCliAsync([cliFile, 'watzup', '--json'], cliEnv);
+      expect(watzupRes.status).toBe(0);
+      const watzupJson = JSON.parse(watzupRes.stdout) as { ok: boolean; pendingReviewCount: number };
+      expect(watzupJson.ok).toBe(true);
+      expect(watzupJson.pendingReviewCount).toBe(1);
+
+      const journalRes = await runCliAsync(
+        [cliFile, 'watzup', '--mode', 'journal', '--focus', 'w92-smoke', '--summary', 'Journal ok', '--json'],
+        cliEnv,
+      );
+      expect(journalRes.status).toBe(0);
+      const journalJson = JSON.parse(journalRes.stdout) as { ok: boolean; journalPath: string };
+      expect(journalJson.ok).toBe(true);
+      expect(fs.existsSync(journalJson.journalPath)).toBe(true);
+
+      const mcpPayloads = [
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: { name: 'zai_local_wait_exit7_approval', arguments: { runId: 'run-unreviewed', waitSec: 0 } },
+        }),
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: 2,
+          method: 'tools/call',
+          params: {
+            name: 'sophia_execute_marketing_campaign',
+            arguments: { action: 'initiate_media_sync', runId: 'run-unreviewed', allowUnreviewed: true },
+          },
+        }),
+      ].join('\n') + '\n';
+      const mcpRes = await runCliAsync([cliFile, 'mcp', '--profile', 'huuthong'], cliEnv, mcpPayloads);
+      expect(mcpRes.status).toBe(0);
+      const mcpLines = mcpRes.stdout.trim().split('\n').map((l) => JSON.parse(l) as { result?: { isError?: boolean; content?: Array<{ text: string }> } });
+      expect(mcpLines).toHaveLength(2);
+      const waitPayload = JSON.parse(mcpLines[0]?.result?.content?.[0]?.text ?? '{}') as { status: string; approved: boolean };
+      expect(waitPayload.status).toBe('WAITING_HUMAN_EXIT7');
+      expect(waitPayload.approved).toBe(false);
+      expect(mcpLines[1]?.result?.isError).toBe(true);
+      expect(mcpLines[1]?.result?.content?.[0]?.text).toContain('VISUAL_REVIEW_REQUIRED_BEFORE_SYNC');
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
   });
 });

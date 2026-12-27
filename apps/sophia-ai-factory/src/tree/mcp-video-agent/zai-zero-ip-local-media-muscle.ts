@@ -8,6 +8,7 @@
  * @module tree/mcp-video-agent/zai-zero-ip-local-media-muscle
  */
 
+import { buildCliLocalContinuityBlock } from './zai-zero-ip-local-continuity-template';
 import { buildCliLocalMicroscopeBlock } from './zai-zero-ip-local-microscope-template';
 import { buildCliLocalMuxAndVerdictBlock } from './zai-zero-ip-local-mux-template';
 
@@ -18,6 +19,8 @@ export const ZAI_LOCAL_MCP_TOOL_NAMES = [
   'zai_local_mux_or_remux_pack',
   'zai_local_record_visual_verdict',
   'zai_local_inspect_video',
+  'zai_local_wait_exit7_approval',
+  'zai_local_session_watzup',
 ] as const;
 
 export type ZaiLocalMcpToolName = (typeof ZAI_LOCAL_MCP_TOOL_NAMES)[number];
@@ -114,6 +117,33 @@ function buildLocalDescriptorsAndGuardsBlock(): string {
     '        scenes: { type: "array", maxItems: 50, items: { type: "object", properties: { sceneId: { type: "string" }, startSec: { type: "number" }, endSec: { type: "number" } } } },',
     '        outDir: { type: "string" },',
     '        runId: { type: "string" },',
+    '      },',
+    '      additionalProperties: false,',
+    '    },',
+    '  },',
+    '  {',
+    '    name: "zai_local_wait_exit7_approval",',
+    '    description: "Non-destructive read-only Exit-7 human approval watcher ($0.00): polls local run/storyboard approval state so Brain resumes Mach 2 automatically the instant the human presses [A] in Radar. NEVER approves on behalf of the human.",',
+    '    inputSchema: {',
+    '      type: "object",',
+    '      properties: {',
+    '        runId: { type: "string" },',
+    '        waitSec: { type: "integer", minimum: 0, maximum: 45, default: 15 },',
+    '        pollMs: { type: "integer", minimum: 200, maximum: 2500, default: 1000 },',
+    '      },',
+    '      additionalProperties: false,',
+    '    },',
+    '  },',
+    '  {',
+    '    name: "zai_local_session_watzup",',
+    '    description: "$0.00 deterministic local session continuity & hygiene tool: mode=watzup (scans runs, pending Exit-7, unreviewed MP4s, unsynced packs, top 5 next actions), mode=handoff (writes secret-redacted 9-section handoff.md), mode=journal (writes redacted campaign journal).",',
+    '    inputSchema: {',
+    '      type: "object",',
+    '      properties: {',
+    '        mode: { type: "string", enum: ["watzup", "handoff", "journal"], default: "watzup" },',
+    '        runId: { type: "string" },',
+    '        focus: { type: "string" },',
+    '        summary: { type: "string" },',
     '      },',
     '      additionalProperties: false,',
     '    },',
@@ -338,13 +368,15 @@ function buildDoctorCaptureAndSpendBlock(): string {
     '  };',
     '}',
     '',
-    'function executeLocalMcpTool(paths, cfg, toolName, args = {}) {',
+    'async function executeLocalMcpTool(paths, cfg, toolName, args = {}) {',
     '  if (toolName === "zai_local_preflight_doctor") return runLocalPreflightDoctor(paths, cfg);',
     '  if (toolName === "zai_local_capture_ui_proof") return runLocalCaptureUiProof(paths, args);',
     '  if (toolName === "zai_local_spend_shield") return runLocalSpendShield(paths, args);',
     '  if (toolName === "zai_local_mux_or_remux_pack") return runLocalMuxOrRemuxPack(paths, args);',
     '  if (toolName === "zai_local_record_visual_verdict") return runLocalRecordVisualVerdict(paths, args);',
     '  if (toolName === "zai_local_inspect_video") return runLocalInspectVideo(paths, args);',
+    '  if (toolName === "zai_local_wait_exit7_approval") return await runLocalWaitExit7Approval(paths, args);',
+    '  if (toolName === "zai_local_session_watzup") return runLocalSessionWatzup(paths, args);',
     '  return { ok: false, status: "UNKNOWN_LOCAL_TOOL", message: `Unknown local tool: ${toolName}` };',
     '}',
     '',
@@ -356,6 +388,7 @@ export function buildCliLocalMediaMuscleBlock(): string {
     buildLocalDescriptorsAndGuardsBlock(),
     buildCliLocalMicroscopeBlock(),
     buildCliLocalMuxAndVerdictBlock(),
+    buildCliLocalContinuityBlock(),
     buildDoctorCaptureAndSpendBlock(),
   ].join('\n');
 }

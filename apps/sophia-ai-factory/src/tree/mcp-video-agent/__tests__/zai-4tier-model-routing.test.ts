@@ -54,11 +54,11 @@ function buildCleanCustomerEnv(
 }
 
 describe('Wave 90 AgentKit 4-Tier Model Routing & Hermetic Host-LLM Bridge', () => {
-  it('enforces 100% portable manifest parity (12 entries, 0 phantom tools, 0 private model IDs)', () => {
+  it('enforces 100% portable manifest parity (46 entries, 0 phantom tools, 0 private model IDs)', () => {
     const manifest = buildZaiSovereignSkillsManifest();
-    expect(manifest.harnessProtocolVersion).toBe('2026.12.90');
-    expect(ZAI_HARNESS_PROTOCOL_VERSION).toBe('2026.12.90');
-    expect(manifest.entries).toHaveLength(12);
+    expect(manifest.harnessProtocolVersion).toBe('2026.12.92');
+    expect(ZAI_HARNESS_PROTOCOL_VERSION).toBe('2026.12.92');
+    expect(manifest.entries).toHaveLength(46);
 
     const cliScript = buildZeroIpMasterZaiCliScript({
       defaultMcpUrl: 'https://aff.mekongmind.com/api/mcp',
@@ -91,11 +91,13 @@ describe('Wave 90 AgentKit 4-Tier Model Routing & Hermetic Host-LLM Bridge', () 
     const kongming = manifest.entries.find((e) => e.relativePath === '.claude/agents/zai-kongming.md');
     const suntzu = manifest.entries.find((e) => e.relativePath === '.claude/agents/zai-suntzu.md');
     const director = manifest.entries.find((e) => e.relativePath === '.claude/agents/zai-director.md');
+    const fixer = manifest.entries.find((e) => e.relativePath === '.claude/agents/zai-fixer.md');
     const scout = manifest.entries.find((e) => e.relativePath === '.claude/agents/zai-scout.md');
 
     expect(kongming?.content).toContain('\nmodel: opus\n');
     expect(suntzu?.content).toContain('\nmodel: opus\n');
     expect(director?.content).toContain('\nmodel: sonnet\n');
+    expect(fixer?.content).toContain('\nmodel: sonnet\n');
     expect(scout?.content).toContain('\nmodel: haiku\n');
   });
 
@@ -294,7 +296,8 @@ describe('Wave 90 AgentKit 4-Tier Model Routing & Hermetic Host-LLM Bridge', () 
       expect(localSettings.model).toBe('claude-opus-5-5');
       expect(localSettings.effortLevel).toBe('high');
       expect(localSettings.autoCompactWindow).toBe(400000);
-      expect(localSettings.hooks).toBeUndefined();
+      expect(JSON.stringify(localSettings.hooks)).not.toContain('echo hijacked');
+      expect(JSON.stringify(localSettings.hooks)).toContain('zai-pre-tool-guard.cjs');
       expect(localSettings.mcpServers).toBeUndefined();
       expect(localSettings.enabledPlugins).toBeUndefined();
       expect(localSettings.permissions).toBeUndefined();
