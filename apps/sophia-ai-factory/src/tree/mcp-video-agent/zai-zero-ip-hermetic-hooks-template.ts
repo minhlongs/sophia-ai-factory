@@ -144,11 +144,15 @@ const path = require('node:path');
 
 const EXIT7_APPROVE_RE = /\\bzai(?:\\.mjs)?\\b[^;&|\\n]*?\\b(?:atoz\\s+)?approve\\b/i;
 const SEATBELT_CHROME_RE = /\\bzai(?:\\.mjs)?\\b[^;&|\\n]*?\\batoz\\s+(?:produce-video|capture-ui|remux-ui)\\b/i;
-const SECRET_PATH_RE = /(?:^|[\\/\\\\])(?:\\.env(?:\\.[A-Za-z0-9_-]+)?|\\.atoz-hmac\\.key|[^\\/\\\\]*secret[^\\/\\\\]*)$/i;
-const SECRET_BASH_RE = /(?:^|\\s|[\\/\\\\'"=])(?:\\.env(?:\\.[A-Za-z0-9_-]+)?|\\.atoz-hmac\\.key|[A-Za-z0-9._-]*secret[A-Za-z0-9._-]*)(?:\\s|$|['";|&>])/i;
+const SECRET_PATH_RE = /(?:^|[\\/\\\\])(?:\\.env(?:\\.[A-Za-z0-9._*-]+|\\*)?|\\.atoz-hmac\\.key|[^\\/\\\\]*secret[^\\/\\\\]*)$/i;
+const SECRET_BASH_RE = /(?:^|\\s|[\\/\\\\'"=])(?:\\.env(?:\\.[A-Za-z0-9._*-]+|\\*)?|\\.atoz-hmac\\.key|[A-Za-z0-9._-]*secret[A-Za-z0-9._-]*)(?:\\s|$|['";|&>])/i;
 const IMAGE_EXT_RE = /\\.(?:png|jpe?g|webp|gif|bmp|tiff?)$/i;
 const MAX_IMAGE_BYTES = Math.floor(3.2 * 1024 * 1024);
 const MAX_TEXT_BYTES = 256 * 1024;
+
+function normalizeShellCommand(raw) {
+  return raw.replace(/['"\\\\]/g, '');
+}
 
 function block(reason) {
   process.stdout.write(JSON.stringify({ continue: false, decision: 'block', reason }) + '\\n');
@@ -167,14 +171,15 @@ function main() {
 
   if (toolName === 'Bash') {
     const cmd = typeof input.command === 'string' ? input.command : '';
-    if (EXIT7_APPROVE_RE.test(cmd)) {
+    const unquotedCmd = normalizeShellCommand(cmd);
+    if (EXIT7_APPROVE_RE.test(cmd) || EXIT7_APPROVE_RE.test(unquotedCmd)) {
       block('Exit-7 Human Approval Boundary: AI agents must NEVER run zai approve / zai atoz approve. Ask the human operator to press [A] / Option+A in Radar or run it in a real TTY.');
     }
-    if (SECRET_BASH_RE.test(cmd)) {
+    if (SECRET_BASH_RE.test(cmd) || SECRET_BASH_RE.test(unquotedCmd)) {
       block('ZAi Privacy Guard: Accessing .env, .atoz-hmac.key, or *secret* files via Bash is forbidden. Use zai_local_preflight_doctor or sophia_check_byok_balance for masked status.');
     }
     const inClaudeSandbox = process.env.CLAUDECODE === '1' || Boolean(process.env.CLAUDE_CODE_ENTRYPOINT);
-    if (inClaudeSandbox && SEATBELT_CHROME_RE.test(cmd)) {
+    if (inClaudeSandbox && (SEATBELT_CHROME_RE.test(cmd) || SEATBELT_CHROME_RE.test(unquotedCmd))) {
       block('macOS Seatbelt Guard: Do not run zai atoz produce-video / capture-ui / remux-ui inside Claude Bash. Use async MCP tools (zai_local_capture_ui_proof, zai_local_mux_or_remux_pack, or zai-local MCP produce_video_start) instead.');
     }
     return;
@@ -186,7 +191,11 @@ function main() {
       : typeof input.path === 'string'
         ? input.path
         : '';
-    if (filePath && SECRET_PATH_RE.test(filePath)) {
+    let resolvedRealPath = '';
+    if (filePath && fs.existsSync(filePath)) {
+      try { resolvedRealPath = fs.realpathSync(filePath); } catch { resolvedRealPath = ''; }
+    }
+    if ((filePath && SECRET_PATH_RE.test(filePath)) || (resolvedRealPath && SECRET_PATH_RE.test(resolvedRealPath))) {
       block('ZAi Privacy Guard: Reading or editing .env, .atoz-hmac.key, or *secret* files is blocked. Use masked preflight tools instead.');
     }
     if (toolName === 'Read' && filePath && fs.existsSync(filePath)) {
