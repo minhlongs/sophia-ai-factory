@@ -225,6 +225,7 @@ export function buildCliLocalMarketingPlaybookBlock(): string {
     '  if (action === "record_artifact") {',
     '    const step = manifest.steps.find((s) => s.stepId === args.stepId);',
     '    if (!step) return { ok: false, code: "STEP_NOT_FOUND", message: `Step "${args.stepId}" not found.` };',
+    '    if (step.gateType) return { ok: false, code: "GATE_STEP_REQUIRES_GATE_ACTION", message: `Step "${step.stepId}" is an authority gate (${step.gateType}) and must be evaluated via action="gate".` };',
     '    const artAbs = resolvePlaybookConfined(pbDir, step.artifactRelPath);',
     '    const serialized = typeof args.artifactContent === "string" ? args.artifactContent : JSON.stringify(args.artifactContent || { stepId: step.stepId }, null, 2) + "\\n";',
     '    atomicWriteFile(artAbs, serialized, 0o600);',

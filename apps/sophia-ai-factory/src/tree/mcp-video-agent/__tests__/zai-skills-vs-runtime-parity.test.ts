@@ -306,6 +306,13 @@ describe('Wave 88 ZAi Skills vs Zero-IP Runtime Parity & Customer-Machine Smoke'
       expect(exit7Res.status).toBe(7);
       expect(exit7Res.stdout).toContain('EXIT7_HUMAN_TTY_REQUIRED');
 
+      const bypassRes = await runCliAsync(
+        [cliFile, 'play', 'record_artifact', '--slug', 'smoke-b2b', '--step', 'exit7_spend_approval'],
+        childEnv,
+      );
+      expect(bypassRes.status).toBe(1);
+      expect(bypassRes.stdout).toContain('GATE_STEP_REQUIRES_GATE_ACTION');
+
       const verdictResult = responses[2]?.result as {
         isError: boolean;
         content: Array<{ text: string }>;
