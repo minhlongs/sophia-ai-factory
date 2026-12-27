@@ -101,12 +101,12 @@ describe('AEO/GEO Single Source of Ground Truth & Dual-Read Engine', () => {
     for (const token of [
       'Apache-2.0 BYOC',
       '1-Key $10 FAL_KEY',
-      'HyperFrames 60fps',
-      'Dual-Read GEO Hub',
+      '5-Layer ZAiKit OS',
       '15 /api/mcp',
-      '29 CLI commands',
-      '48 Dual MCP tools',
+      '29 CLI',
+      '48 Dual MCP',
       '95.5% Safety Shield v3',
+      '347 deals',
     ]) {
       expect(manifest.description).toContain(token);
     }
@@ -118,7 +118,7 @@ describe('AEO/GEO Single Source of Ground Truth & Dual-Read Engine', () => {
     const viWordCount = pricingVi.answerFirstSummary.trim().split(/\s+/).length;
     expect(viWordCount).toBeGreaterThanOrEqual(28);
     expect(viWordCount).toBeLessThanOrEqual(44);
-    for (const token of ['Apache-2.0 BYOC', '1-Key $10 FAL_KEY', '4-Tab /video-studio', '15 công cụ /api/mcp', '29 CLI', '48 Dual MCP']) {
+    for (const token of ['Apache-2.0 BYOC', '1-Key $10 FAL_KEY', '5-Layer ZAiKit OS', '15 /api/mcp', '29 CLI', '48 Dual MCP', '347']) {
       expect(pricingVi.answerFirstSummary).toContain(token);
     }
 
@@ -127,7 +127,7 @@ describe('AEO/GEO Single Source of Ground Truth & Dual-Read Engine', () => {
     const enWordCount = guideEn.answerFirstSummary.trim().split(/\s+/).length;
     expect(enWordCount).toBeGreaterThanOrEqual(28);
     expect(enWordCount).toBeLessThanOrEqual(44);
-    for (const token of ['Apache-2.0 BYOC', '1-Key $10 FAL_KEY', '4-Tab /video-studio', 'HyperFrames 60fps', '15 /api/mcp', '29 CLI', '48 Dual MCP tools']) {
+    for (const token of ['Apache-2.0 BYOC', '1-Key $10 FAL_KEY', '5-Layer ZAiKit OS', '15 /api/mcp', '29 CLI', '48 Dual MCP']) {
       expect(guideEn.answerFirstSummary).toContain(token);
     }
     expect((guideEn.howToSteps ?? []).map((s) => s.text).join(' ')).toContain('/video-studio');

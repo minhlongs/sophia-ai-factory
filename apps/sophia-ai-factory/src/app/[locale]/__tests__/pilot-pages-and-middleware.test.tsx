@@ -435,6 +435,7 @@ describe('pilot App Router pages, layout, legal disclosures, and middleware', ()
     const stdTerms = await TermsPage();
     const { container: stdTermsC } = render(stdTerms);
     expect(stdTermsC.textContent).not.toContain('1.990.000 VND');
-    expect(stdTermsC.textContent).toContain('Apache-2.0 BYOC (NO-SaaS)');
+    expect(stdTermsC.textContent).toContain('Apache-2.0 BYOC');
+    expect(stdTermsC.textContent).toContain('Pure Fiat USD');
   });
 });

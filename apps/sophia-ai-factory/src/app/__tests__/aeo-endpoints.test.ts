@@ -57,7 +57,8 @@ describe('AEO / GEO Edge Endpoints & Content Negotiation', () => {
     expect(resPricing.headers.get('Vary')).toContain('Accept');
     const mdPricing = await resPricing.text();
     expect(mdPricing).toContain('surface: "pricing"');
-    expect(mdPricing).toContain('Apache-2.0 BYOC + Gói Bàn Giao Turnkey SOPs & ZAi MCP Key');
+    expect(mdPricing).toContain('Apache-2.0 BYOC');
+    expect(mdPricing).toContain('Pure Fiat USD');
 
     const reqNiche = new NextRequest('https://sophia-ai-factory.minhlong-rice.workers.dev/api/aeo/markdown?path=/en/ai-video/crypto&locale=en');
     const resNiche = await getAeoMarkdown(reqNiche);

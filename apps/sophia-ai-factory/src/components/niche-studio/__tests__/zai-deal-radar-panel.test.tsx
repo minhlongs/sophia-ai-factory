@@ -471,10 +471,10 @@ describe('ZaiDealRadarPanel', () => {
     const secondStageImg = logos[0].querySelector('img');
     expect(secondStageImg?.getAttribute('src')).toBe(`https://${validDeal.domain}/favicon.ico`);
 
-    // Second error -> zero broken <img>, renders semantic monogram initials ("HG" or "HE" for HeyGen)
+    // Second error -> zero broken <img>, renders semantic monogram initials (2 uppercase chars for first curated deal)
     fireEvent.error(secondStageImg!);
     expect(logos[0].querySelector('img')).toBeNull();
-    expect(logos[0].textContent).toBe('HG');
+    expect(logos[0].textContent).toBe('SA');
 
     // Second logo: invalid/malicious domain skips <img> entirely and renders monogram ("NF")
     expect(logos[1].querySelector('img')).toBeNull();

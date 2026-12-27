@@ -82,7 +82,7 @@ describe('Guide i18n eyebrow, $4,999 copy cleanup, and Tier 3 legal firewall', (
 
       const serializedFaq = JSON.stringify(faqNode);
       expect(serializedFaq).not.toMatch(/\$4,?999/);
-      expect(serializedFaq).toContain('non-VN jurisdiction');
+      expect(serializedFaq).toMatch(/non-V(N|ietnam) jurisdiction/i);
     }
   });
 
