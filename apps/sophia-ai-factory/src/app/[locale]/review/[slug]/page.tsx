@@ -16,6 +16,7 @@ import {
   type GeoReviewPageModel,
 } from '@/tree/affiliate/geo-landing';
 import { GeoDeterministicRoiCalculator } from '@/components/geo/geo-deterministic-roi-calculator';
+import { GeoB2bStackVaultCard } from '@/components/geo/geo-b2b-stack-vault-card';
 import { GeoReviewWebMcpBridge } from './geo-review-webmcp-bridge';
 
 interface ReviewPageProps {
@@ -229,6 +230,13 @@ export default async function GeoReviewPage({ params, searchParams }: ReviewPage
 
         <ReviewProsConsSection model={model} isVi={isVi} />
         <GeoDeterministicRoiCalculator mode="review" model={model} />
+        <GeoB2bStackVaultCard
+          slug={model.slug}
+          brandName={model.brandName}
+          mode="review"
+          locale={model.locale}
+          creatorRef={trackCode}
+        />
         <ReviewScenariosSection model={model} isVi={isVi} />
 
         <section className="space-y-3">

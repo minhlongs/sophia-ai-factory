@@ -8,6 +8,7 @@
  */
 
 import { GeoDeterministicRoiCalculator } from '@/components/geo/geo-deterministic-roi-calculator';
+import { GeoB2bStackVaultCard } from '@/components/geo/geo-b2b-stack-vault-card';
 import { Link } from '@/navigation';
 import {
   buildComparisonJsonLd,
@@ -146,6 +147,15 @@ export default async function ProgrammaticComparisonPage({
         ) : null}
 
         <GeoDeterministicRoiCalculator mode="compare" model={model} />
+        <GeoB2bStackVaultCard
+          slug={model.slug}
+          brandName={
+            model.left && model.right ? `${model.left.name} vs ${model.right.name}` : model.slug
+          }
+          mode="compare"
+          locale={model.locale}
+          creatorRef={trackCode}
+        />
 
         {model.faqs.map((faq, idx) => (
           <section key={idx} className="rounded-2xl border border-border bg-muted p-5 space-y-2">

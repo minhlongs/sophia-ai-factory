@@ -24,13 +24,13 @@ describe('ProgrammaticComparisonPage', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: /Sophia AI Factory vs HeyGen SaaS: Chọn Nhà Máy BYOK/i,
+        name: /Sophia AI Factory vs HeyGen SaaS \(2027\)/i,
       }),
     ).toBeTruthy();
     expect(screen.getByText('SO SÁNH MINH BẠCH • 2026')).toBeTruthy();
     expect(screen.getByText('Tóm Tắt Nhanh (TL;DR)')).toBeTruthy();
     expect(
-      screen.getByText(/Sophia AI Factory khác gì HeyGen SaaS cho team affiliate/i),
+      screen.getByText(/Sophia AI Factory khác gì HeyGen SaaS cho đội ngũ B2B SaaS affiliate/i),
     ).toBeTruthy();
     expect(screen.getByRole('link', { name: /Chạy Thử Pilot Ngay/i }).getAttribute('href')).toBe(
       '/register',
@@ -60,13 +60,13 @@ describe('ProgrammaticComparisonPage', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: /Sophia AI Factory vs InVideo: Single-Clip Prompt Editor/i,
+        name: /Sophia AI Factory vs InVideo \(2027\)/i,
       }),
     ).toBeTruthy();
     expect(screen.getByText('VERIFIED COMPARISON • 2026')).toBeTruthy();
     expect(screen.getByText('Executive Summary (TL;DR)')).toBeTruthy();
     expect(
-      screen.getByText(/Why do affiliate channel owners switch from InVideo/i),
+      screen.getByText(/Why do SaaS affiliate teams switch from InVideo/i),
     ).toBeTruthy();
     expect(screen.getByRole('link', { name: /Launch Free Pilot Now/i }).getAttribute('href')).toBe(
       '/register',
@@ -128,7 +128,7 @@ describe('ProgrammaticComparisonPage', () => {
       searchParams: Promise.resolve({ track: [], intent: [] }),
     });
     render(jsx);
-    expect(screen.getByText(/BYOK vs Gói Thuê Bao Credit/i)).toBeTruthy();
+    expect(screen.getByText(/BYOK \(1-Key \$10 FAL_KEY\) vs Gói Thuê Bao Credit/i)).toBeTruthy();
 
     const reqPublic = new NextRequest(
       'https://aff.mekongmind.com/vi/compare/sophia-vs-heygen-saas/md',

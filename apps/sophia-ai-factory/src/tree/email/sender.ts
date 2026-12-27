@@ -29,6 +29,7 @@ export interface EmailParams {
   html?: string;
   text?: string;
   replyTo?: string;
+  headers?: Record<string, string>;
   tags?: Array<{ name: string; value: string }>;
   /** Optional agency white-label branding options (MASTER tier) */
   branding?: WhiteLabelEmailBranding | null;
@@ -82,6 +83,7 @@ export async function sendEmail(params: EmailParams): Promise<EmailResult> {
     html: finalHtml,
     text: finalText,
     replyTo,
+    headers: params.headers,
   });
 }
 
