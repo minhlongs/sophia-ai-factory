@@ -78,6 +78,7 @@ export {
   MARKETING_STRATEGY_BRIEF_SCHEMA_VERSION,
   MarketingStrategyBriefV1Schema,
   MarketingStrategyGateError,
+  SOPHIA_SELF_SELLING_STRATEGY_BRIEF,
   SchwartzAwarenessStageSchema,
   VocSignalSchema,
   assertMarketingStrategyGatePass,

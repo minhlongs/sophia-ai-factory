@@ -67,8 +67,8 @@ export const SECONDARY_SURFACE_META: Record<AeoSecondarySurface, SecondaryDesc> 
     en: { t: 'Affiliate Disclosure & Compliance', s: 'FTC and regulatory disclosure requirements for partners earning commissions.' },
   },
   'affiliate-terms': {
-    vi: { t: 'Điều Khoản Đối Tác Tiếp Thị USDT', s: 'Chi trả hoa hồng NET-30 USDT, chống tự ref và cookie 30 ngày.' },
-    en: { t: 'Affiliate Program Terms & Settlement', s: 'NET-30 USDT settlements, anti-fraud rules, and 30-day cookie attribution.' },
+    vi: { t: 'Điều Khoản Đối Tác Tiếp Thị Pure USD', s: 'Chi trả hoa hồng Pure Fiat USD (ACH / SWIFT / Wise / Payoneer) NET-30, chống tự ref và cookie 90 ngày.' },
+    en: { t: 'Affiliate Program Terms & Pure-USD Settlement', s: 'NET-30 Pure Fiat USD settlements (ACH / SWIFT / Wise / Payoneer), anti-fraud rules, and 90-day cookie attribution.' },
   },
 };
 

@@ -242,10 +242,10 @@ describe('getZaiSovereignCockpitSnapshotAction', () => {
         masterUnlocked: false,
         priorityCount: 10,
         policyDriftCount: 43,
-        selectableCount: 24,
+        selectableCount: 25,
       });
 
-      expect(data.selectableDeals).toHaveLength(24);
+      expect(data.selectableDeals).toHaveLength(25);
       const verifiedSlugs = new Set(ZAI_VERIFIED_DEALS.map((d) => d.slug));
       for (const deal of data.selectableDeals) {
         expect(verifiedSlugs.has(deal.slug)).toBe(true);
@@ -269,7 +269,7 @@ describe('getZaiSovereignCockpitSnapshotAction', () => {
     expect(res.data?.isSovereignTier).toBe(true);
     expect(res.data?.isMasterTier).toBe(false);
     expect(res.data?.dealVaultSummary.masterUnlocked).toBe(false);
-    expect(res.data?.selectableDeals).toHaveLength(24);
+    expect(res.data?.selectableDeals).toHaveLength(25);
   });
 
   it('gracefully falls back to empty telemetry when optional local D1 tables are missing', async () => {

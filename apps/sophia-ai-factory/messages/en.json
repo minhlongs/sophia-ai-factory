@@ -916,8 +916,8 @@
           "answer": "Standard subscriptions retain their legacy 30-day policy; MASTER retains 14 days. BYOK provider charges are separate and excluded. Statutory rights and higher/grandfathered benefits are preserved."
         },
         "vnd_payment": {
-          "question": "Can I pay in VND?",
-          "answer": "Active international checkout is NOWPayments (USDT) only for non-VN jurisdictions; AI inference runs directly on 0% markup BYOK (1-Key $10 FAL_KEY). Domestic VN payment rails remain hidden on standby."
+          "question": "What currencies and payment rails do you support?",
+          "answer": "All commercial software licenses settle in Pure Fiat USD via Merchant-of-Record Card/ACH or B2B USD Invoice (Payoneer US ACH / International SWIFT USD). AI rendering runs directly on your own 0% markup BYOK key ($10 FAL_KEY)."
         },
         "zalo": {
           "question": "Can I get support through Zalo?",
@@ -3044,7 +3044,7 @@
     "faq_3_q": "Is there a free trial?",
     "faq_3_a": "Standard subscriptions retain their legacy 30-day policy; MASTER retains 14 days. BYOK provider charges are separate and excluded. Statutory rights and higher/grandfathered benefits are preserved.",
     "faq_4_q": "What payment methods do you accept?",
-    "faq_4_a": "We exclusively accept USDT via Apache-2.0 BYOC (NO-SaaS) (TRC20, Polygon, Arbitrum) with automated instant activation.",
+    "faq_4_a": "We accept Pure Fiat USD via Merchant-of-Record Card/ACH and B2B Commercial USD Invoices (Payoneer US ACH / SWIFT USD) with instant license activation.",
     "faq_5_q": "What happens when I run out of MCU?",
     "faq_5_a": "Your automations pause until the next billing cycle or until you purchase additional MCU. Upgrade anytime to get more.",
     "promo": {
@@ -4707,7 +4707,7 @@
     "section1_title": "1. Acceptance of Terms",
     "section1_body": "By accessing or using Sophia AI Factory (\"the Service\"), you agree to be bound by these Terms of Service. If you do not agree, do not use the Service.",
     "section2_title": "2. Subscription & Payments",
-    "section2_body": "The Service is offered on a subscription basis. Plans are billed monthly in USDT via Apache-2.0 BYOC (NO-SaaS). You are responsible for maintaining accurate payment information. Failed payments may result in service suspension.",
+    "section2_body": "Commercial software licenses are billed in Pure Fiat USD via Merchant of Record (Card/ACH for recurring plans) or B2B Software Export USD Invoices (Payoneer ACH/Card/SWIFT USD), alongside the free Apache-2.0 BYOC engine. You are responsible for maintaining accurate billing information.",
     "section3_title": "3. Acceptable Use",
     "section3_body": "You agree not to use the Service to create content that is illegal, harmful, or violates third-party rights. Sophia AI Factory reserves the right to suspend accounts that violate these terms.",
     "section4_title": "4. Intellectual Property",
@@ -4809,64 +4809,64 @@
   },
   "affiliateProgram": {
     "meta": {
-      "title": "Become a Sophia Affiliate — Earn Recurring Commissions",
-      "description": "Refer creators to Sophia AI Factory and earn 30% recurring commission. Reconcile via Direct-Brand Vendor Portal (0% platform fee) or NOWPayments USDT."
+      "title": "Sophia Partner Program — Recurring Pure-USD Commissions",
+      "description": "Refer B2B teams and creators to Sophia AI Factory: earn 30% Starter ($59.70/mo), 25% Growth ($99.75/mo), 20% Premium ($159.80/mo) for 12 months, and 10% VIP MASTER ($499.90 USD one-time). 90-day cookie, Pure-USD settlement via MoR Partner Split or Payoneer B2B."
     },
     "hero": {
-      "title": "Earn Up to 30% Recurring",
-      "subtitle": "Refer creators and businesses to Sophia AI Factory. Get paid every month they stay subscribed.",
-      "ctaPrimary": "Become an Affiliate",
+      "title": "Earn 30% Recurring & $499.90 USD / MASTER Handover",
+      "subtitle": "Refer B2B SaaS operators and growth agencies to Sophia AI Factory. 90-day attribution cookie with transparent Pure-USD payouts via MoR Partner Split or Payoneer USD B2B.",
+      "ctaPrimary": "Join Partner Program",
       "ctaSecondary": "How It Works"
     },
     "stats": {
-      "commission": "30% recurring",
-      "commissionLabel": "Commission rate",
-      "payout": "Direct-Brand Portal / USDT",
-      "payoutLabel": "Payout methods",
-      "cookie": "30 days",
-      "cookieLabel": "Cookie window"
+      "commission": "30% recurring · $499.90 MASTER",
+      "commissionLabel": "Pure-USD commission rate",
+      "payout": "MoR Partner Split / Payoneer USD",
+      "payoutLabel": "USD settlement rails",
+      "cookie": "90 days",
+      "cookieLabel": "Attribution cookie window"
     },
     "howItWorks": {
       "title": "How It Works",
-      "step1Title": "1. Sign up",
-      "step1Desc": "Create your free Sophia account — affiliates use the same login.",
-      "step2Title": "2. Get your link",
-      "step2Desc": "Generate a unique referral code in your dashboard. Share it anywhere.",
-      "step3Title": "3. Earn",
-      "step3Desc": "Track conversions in real time. Self-withdraw directly via Direct-Brand Vendor Portal (0% platform fee) or international NOWPayments USDT."
+      "step1Title": "1. Join as a partner",
+      "step1Desc": "Create your free Sophia account — partners use the same login.",
+      "step2Title": "2. Get your ?ref= link & produce a 4K pack",
+      "step2Desc": "Generate your 90-day referral code and run /zai-atoz aff.mekongmind.com to ship a 4K 1-Long + 3-Short studio pack.",
+      "step3Title": "3. Settle in Pure USD",
+      "step3Desc": "Track conversions in real time. Receive Pure-USD payouts ($50 USD minimum after 30-day refund clearance) via MoR Partner Split or Payoneer USD B2B."
     },
     "features": {
-      "title": "Why Affiliate With Sophia",
-      "recurring": "Recurring revenue — earn every month, not just first sale",
-      "highEpc": "High EPC — converting niche with hot AI video product",
-      "transparent": "Real-time tracking — full conversion + payout dashboard",
-      "noMinimum": "No minimum threshold — withdraw anytime"
+      "title": "Why Partner With Sophia",
+      "recurring": "12-month recurring USD revenue — 30% Starter, 25% Growth, 20% Premium, plus $499.90 USD per VIP MASTER handover",
+      "highEpc": "High-value B2B software — 4K Product Video Studio, Multimodal QA & Global Marketing Strategy OS",
+      "transparent": "D1 ledger-backed attribution — your ?ref= code carries seamlessly into both recurring plans and B2B MASTER invoices",
+      "noMinimum": "Clear $50 USD payout threshold — settled in Pure USD via MoR Partner Split or Payoneer B2B after 30-day clearance"
     },
     "cta": {
-      "title": "Ready to start?",
-      "subtitle": "Sign up free, generate your link in 2 minutes.",
-      "button": "Start Earning"
+      "title": "Ready to partner with Sophia?",
+      "subtitle": "Sign up free and activate your 90-day ?ref= link in 2 minutes.",
+      "button": "Start Partnering"
     },
     "footer": {
-      "disclaimer": "Commission rates and terms subject to change. See affiliate agreement for details.",
+      "disclaimer": "Commission rates are derived directly from the canonical D1 schedule (30% BASIC / 25% PREMIUM / 20% ENTERPRISE / 10% MASTER). See partner agreement for details.",
       "terms": "Affiliate terms",
       "disclosure": "Affiliate disclosure"
     },
     "earnings": {
-      "title": "Your Earnings",
+      "title": "Canonical Pure-USD Commission Schedule",
       "tier_col": "Tier",
-      "price_col": "Price",
-      "your_cut_col": "Your Commission",
-      "note": "Commissions are tracked automatically and paid monthly."
+      "price_col": "Price (USD)",
+      "your_cut_col": "Your Commission (USD)",
+      "note": "Commissions are tracked automatically in USD with a 90-day cookie and $50 USD minimum payout after 30-day refund clearance via MoR Partner Split / Payoneer USD B2B."
     },
     "onboarding": {
       "title": "Start Earning in 3 Steps",
       "step1_title": "Sign Up Free",
-      "step1_desc": "Create your account in 2 minutes.",
-      "step2_title": "Share Your Link",
-      "step2_desc": "Get your unique referral link and share it.",
-      "step3_title": "Earn Commissions",
-      "step3_desc": "Earn up to 40% on every sale. Paid monthly."
+      "step1_desc": "Create your partner account in 2 minutes — no card required.",
+      "step2_title": "Share Your 90-Day ?ref= Link",
+      "step2_desc": "Copy your unique referral URL or produce a 4K walkthrough pack with /zai-atoz aff.mekongmind.com.",
+      "step3_title": "Earn Pure-USD Commissions",
+      "step3_desc": "Earn 30% Starter ($59.70/mo) up to $499.90 USD per VIP MASTER referral via MoR Partner Split / Payoneer USD B2B."
     },
     "copyLink": {
       "title": "Your Referral Link",
@@ -4877,9 +4877,9 @@
       "copy": "Copy"
     },
     "join": {
-      "eyebrow": "Partner Program",
+      "eyebrow": "Pure-USD Partner Program",
       "statTopRate": "30%",
-      "statTopRateLabel": "Recurring commission",
+      "statTopRateLabel": "Recurring USD commission",
       "ctaPrimary": "Apply Now",
       "ctaSecondary": "Sign In",
       "form": {
@@ -4891,29 +4891,29 @@
         "signInRequired": "You need to sign in before becoming a partner.",
         "alreadyPartner": "You are already a partner — open your portal to get your link.",
         "genericError": "Something went wrong. Please try again.",
-        "successTitle": "Welcome to the partner programme",
-        "successBody": "Your referral link is ready. Share it anywhere; we track every click for 30 days.",
-        "privacyNote": "Your rate follows the plan your referral buys and is set by us, not by you.",
+        "successTitle": "Welcome to the partner program",
+        "successBody": "Your referral link is ready. Share it anywhere; we track every click for 90 days.",
+        "privacyNote": "Your rate follows the plan your referral purchases and is enforced by the canonical D1 schedule.",
         "applyTitle": "Become a partner",
-        "applyBody": "Create your partner account and we hand you a referral link immediately. You choose where to share it."
+        "applyBody": "Create your partner account and receive your 90-day ?ref= referral link immediately."
       },
       "faq": {
         "title": "Common questions",
         "rate": {
           "q": "How much do I earn?",
-          "a": "From 10% up to 30%, set by the plan your referral buys: BASIC 30%, PREMIUM 25%, ENTERPRISE 20%, and MASTER 10% as a one-off. Monthly plans pay for 12 months; MASTER pays once."
+          "a": "From 10% up to 30% in Pure USD, set by the plan your referral buys: Starter (BASIC) 30% ($59.70/mo), Growth (PREMIUM) 25% ($99.75/mo), Premium (ENTERPRISE) 20% ($159.80/mo) for 12 months, and VIP MASTER 10% ($499.90 USD one-time)."
         },
         "window": {
           "q": "How long does my link stay active?",
-          "a": "30 days, last click wins. If the same visitor clicks another partner link later, the later click is credited instead."
+          "a": "90 days (last-click attribution). Your ?ref= code also carries automatically into B2B VIP MASTER invoice requests on /contact."
         },
         "threshold": {
           "q": "When can I withdraw?",
-          "a": "Once your approved balance reaches $50, NET-30, after each commission clears its 14-day anti-fraud hold."
+          "a": "Once your approved balance reaches $50 USD, settled after the 30-day refund-clearance window."
         },
         "payout": {
           "q": "How do I get paid?",
-          "a": "USDT or fiat, straight from your partner portal after approval."
+          "a": "Pure-USD settlement via MoR Partner Split (Creem/Paddle) or Payoneer USD B2B payout once approved."
         },
         "selfReferral": {
           "q": "Can I refer myself?",
@@ -7371,11 +7371,11 @@
         "shareEmail": "Share via Email",
         "shareText": "Join Sophia AI Factory and start earning!",
         "emailSubject": "Invitation to join Sophia AI Factory",
-        "info": "Referrers are tracked via cookies (30-day duration). Multi-level rewards are active for your account. Commissions are credited in USDT (TRC20)."
+        "info": "Referrers are tracked via cookies (90-day duration). Verified referral attribution is active for your account. Commissions settle in Pure Fiat USD (ACH / SWIFT / Wise / Payoneer)."
       },
       "wallet": {
-        "title": "USDT Wallet (TRC20)",
-        "addressLabel": "TRC20 ADDRESS",
+        "title": "USD Payout Account",
+        "addressLabel": "PAYOUT ACCOUNT / ROUTING",
         "editAddress": "Edit Address",
         "availableBalance": "Available Balance",
         "withdraw": "Withdraw",

@@ -40,6 +40,7 @@ type DealTuple = readonly [
 const SNAPSHOT_ISO = '2026-12-23T00:00:00.000Z';
 
 const RAW_DEALS: readonly DealTuple[] = [
+  ['sophia-ai-factory', 'Sophia AI Factory', 'aff.mekongmind.com', '/en/affiliate', '/en/pricing', 'direct', 'confirmed_active_integration', '30% recurring (12 months) + $499.90 MASTER USD', 30, 12, 199, 90, 0, 'SOPHIA30', 'Dựng trọn bộ 1 Video Dài 4K + 3 Shorts 4K có quay UI thật & kiểm định AI chỉ tốn ~$2.17 BYOK.', 'Ship a 4K 16:9 walkthrough + 3 awareness-locked 9:16 Shorts with live UI cursor proof for ~$2.17 BYOK.'],
   ['heygen', 'HeyGen', 'heygen.com', '/affiliate-program', '/pricing', 'firstpromoter', 'confirmed_active_integration', '20% recurring (12 months)', 20, 12, 89, 60, 0, 'AVATAR20', 'Quay 30 video bán hàng không cần lộ mặt hay bật đèn studio.', 'Ship 30 multilingual talking-head videos a week without touching a camera.'],
   ['framer', 'Framer', 'framer.com', '/partners', '/templates', 'firstpromoter', 'confirmed_active_integration', '50% recurring (12 months)', 50, 12, 30, 90, 0, 'SITE50', 'Biến file Figma thành landing page tốc độ 100 điểm trong 10 phút.', 'Turn your design canvas into a live, high-converting SaaS site in 10 minutes.'],
   ['surferseo', 'Surfer SEO', 'surferseo.com', '/affiliate-program', '/pricing', 'firstpromoter', 'confirmed_active_integration', '25% recurring (12 months)', 25, 12, 89, 60, 0, 'RANK25', 'Viết bài chuẩn SEO lên top Google mà không cần đoán mật độ từ khóa.', 'Optimize content for page-one rankings with real-time SERP scoring.'],

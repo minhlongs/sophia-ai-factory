@@ -195,11 +195,93 @@ export interface SynthesizeMarketingStrategyBriefInput {
   readonly capturedAtIso?: string;
 }
 
+export const SOPHIA_SELF_SELLING_STRATEGY_BRIEF: MarketingStrategyBriefV1 = assertMarketingStrategyGatePass({
+  schemaVersion: MARKETING_STRATEGY_BRIEF_SCHEMA_VERSION,
+  decisionQuestion:
+    'Does Sophia AI Factory (aff.mekongmind.com) — 4K 1-Long + 3-Short BYOK studio (~$2.17/pack), /zai-play ICP gate, and 30% recurring / $499.90 MASTER Pure-USD partner terms — justify a self-selling 4K walkthrough funnel?',
+  primaryIcp: {
+    roleTitle: 'B2B SaaS Affiliate Operator & Growth Agency Founder',
+    companyOrSpendProfile: '1-15 person B2B content/growth team spending $150-$2,000/mo on video subscriptions and editors',
+    paybackHorizonDays: 30,
+    buyingTrigger: 'Expiring per-minute AI video credits ($54-$120+/mo) and unverified affiliate scripts that fail platform AIGC/attribution checks',
+    concreteJobToBeDone: 'Ship a verified 4K 16:9 walkthrough + 3 awareness-locked 9:16 Shorts with live UI cursor proof and Dual-Read GEO pages for ~$2.17 BYOK',
+  },
+  antiPersonaExclusions: [
+    {
+      whoShouldNotBuy: 'Passive-income seekers unwilling to verify product claims or approve scripts',
+      reasonToExclude: 'Sophia enforces NO_ICP_NO_VIDEO_GATE, Claim Reconciliation, and Exit-7 human approval; unverified hype workflows are blocked fail-closed.',
+    },
+    {
+      whoShouldNotBuy: 'Creative studios producing Hollywood CGI narrative film or real-time conversational avatars',
+      reasonToExclude: 'Sophia is purpose-built for B2B product video walkthroughs and affiliate education, not multi-actor cinematic drama.',
+    },
+  ],
+  awarenessAndVoc: {
+    targetSchwartzStage: 'solution_aware',
+    signals: [
+      {
+        provenance: 'sourced_fact',
+        quoteOrSignal: 'Sophia AI Factory (aff.mekongmind.com) offers Apache-2.0 BYOC ($0 platform fee) plus Pure-USD Partner commissions: 30% Starter ($59.70/mo), 25% Growth ($99.75/mo), 20% Premium ($159.80/mo) for 12m, and 10% VIP MASTER ($499.90 USD one-time) with a 90-day cookie.',
+        sourceLabel: 'verified-deal-catalog:aff.mekongmind.com',
+        capturedAt: '2026-12-27T00:00:00.000Z',
+      },
+      {
+        provenance: 'operator_supplied_fact',
+        quoteOrSignal: '4K UHD 1-Long (16:9 Corner-PiP) + 3-Short (9:16) shared-spine studio pack renders for ~$2.17 BYOK with 7-day $0.00 stem cache, 118 BPM speech-ducked BGM, and isolated @zai-suntzu Microscope QA.',
+        sourceLabel: 'sophia-w91-w93-production-benchmark',
+        capturedAt: '2026-12-27T00:00:00.000Z',
+      },
+    ],
+  },
+  competitorSwitchingWedge: {
+    incumbents: ['HeyGen SaaS', 'InVideo Credit Plans', 'Manual Agency Retainers'],
+    switchingTrigger: 'Monthly credit expiration, zero live UI cursor proof, and missing affiliate attribution/QA gates',
+    primaryAdvantage: 'Wholesale 1-Key $10 FAL_KEY BYOK (~$2.17 per 4K 4-video pack), 5-Layer ZAiKit Sovereign OS, and Pure-USD partner economics (4 Starter referrals cover 100% of Starter)',
+    bestFor: 'B2B SaaS affiliate operators and growth agencies that want repeatable 4K product walkthroughs, multimodal QA, and Dual-Read GEO pages',
+    notIdealFor: 'Passive-income seekers unwilling to verify product claims or studios needing Hollywood CGI narrative film',
+  },
+  offerAndBehavioralCounter: {
+    topBuyerObjection: 'Is BYOK setup complex for non-technical operators, and can referral partners actually recover their license cost?',
+    behavioralBarrierType: 'setup_friction',
+    ethicalCounterMove: 'Demonstrate the 1-Key $10 FAL_KEY Setup Wizard, free Apache-2.0 BYOC self-host path, honest Best-For/Not-Ideal-For boundaries, and deterministic Pure-USD partner break-even math.',
+    cookieWindowDays: 90,
+    freeTrialDays: 0,
+    cookieSurvivesTrial: true,
+    survivalMitigationPlan: '90-day first-party ?ref= cookie carries directly into both recurring MoR checkout and /contact B2B VIP MASTER USD invoice requests.',
+  },
+  orbChannelMap: {
+    ownedAssets: ['https://aff.mekongmind.com/en/review/sophia-ai-factory', 'https://aff.mekongmind.com/en/affiliate', 'Pricing Dual ROI & Partner Break-Even Calculator'],
+    rentedChannels: ['YouTube 16:9 4K Product Walkthrough', 'YouTube Shorts / TikTok / Reels 9:16 3-Angle Awareness Ladder'],
+    borrowedProof: ['Live 4K macOS cursor UI capture of Video Studio & /pricing', 'Public Apache-2.0 GitHub repository & SHA-256 verifiable QA gates'],
+  },
+  preRegisteredAbHypothesis: {
+    becauseEvidence: 'Operators comparing expiring per-minute video plans respond strongly to transparent ~$2.17 BYOK pack economics and honest Best-For/Not-Ideal-For framing.',
+    changeTested: 'Compare Problem-Aware credit-tax hook (short_01) vs Solution-Aware ~$2.17 4K Corner-PiP proof (short_02) vs Product-Aware 4-referral break-even wedge (short_03).',
+    expectedPrimaryMetric: 'qualified_subid_outbound_ctr',
+    targetSegment: 'B2B SaaS Affiliate Operators & Growth Agency Founders',
+    guardrailMetrics: ['30d subscription refund rate <= 8%', 'Zero unverified income guarantees or dark patterns'],
+  },
+});
+
+function isSophiaSelfSellingTarget(productName: string, domain: string): boolean {
+  const normalizedDomain = domain.trim().toLowerCase().replace(/^www\./, '');
+  const normalizedName = productName.trim().toLowerCase();
+  return (
+    normalizedDomain === 'aff.mekongmind.com' ||
+    normalizedDomain === 'sophia-ai-factory' ||
+    normalizedName === 'sophia-ai-factory' ||
+    normalizedName === 'sophia ai factory'
+  );
+}
+
 export function synthesizeDefaultMarketingStrategyBrief(
   input: SynthesizeMarketingStrategyBriefInput,
 ): MarketingStrategyBriefV1 {
   const brand = input.productName.trim() || 'SaaS Platform';
   const domain = input.targetDomain?.trim() || new URL(input.productUrl).hostname.replace(/^www\./, '');
+  if (isSophiaSelfSellingTarget(brand, domain)) {
+    return SOPHIA_SELF_SELLING_STRATEGY_BRIEF;
+  }
   const cookieDays = input.cookieWindowDays ?? 60;
   const trialDays = input.freeTrialDays ?? 14;
   const survivesTrial = cookieDays >= trialDays;

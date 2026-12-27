@@ -265,8 +265,8 @@ function buildM12Clauses(
             paragraphs: [
               pick(
                 isVi,
-                'Tất cả gói dịch vụ được thanh toán qua Apache-2.0 BYOC (NO-SaaS) bằng USDT. Quyền lợi được kích hoạt tự động sau khi hệ thống xác nhận IPN hợp lệ từ Apache-2.0 BYOC (NO-SaaS).',
-                'All plans settle via Apache-2.0 BYOC (NO-SaaS) in USDT. Entitlements activate automatically after a valid Apache-2.0 BYOC (NO-SaaS) IPN confirmation.',
+                'Mọi gói bản quyền phần mềm thương mại B2B được thanh toán bằng USD thuần (Pure Fiat USD) qua MoR (Card/ACH cho gói định kỳ) hoặc Hóa đơn Xuất khẩu Phần mềm B2B USD (Payoneer ACH/Card/SWIFT USD) kèm bản Apache-2.0 BYOC miễn phí ($0 phí nền tảng). Quyền lợi được kích hoạt ngay sau khi xác nhận thanh toán hợp lệ.',
+                'All commercial B2B software licenses settle in Pure Fiat USD via Merchant of Record (Card/ACH for recurring plans) or B2B Software Export USD Invoices (Payoneer ACH/Card/SWIFT USD), alongside the free Apache-2.0 BYOC engine ($0 platform fee). Entitlements activate upon verified settlement.',
               ),
               pick(isVi, NON_VN_USDT_JURISDICTION_NOTICE.vi, NON_VN_USDT_JURISDICTION_NOTICE.en),
             ],

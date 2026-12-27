@@ -66,7 +66,7 @@ export function buildAgentDiscoveryManifest(): AgentDiscoveryManifest {
     schemaVersion: '2027.1',
     name: PUBLIC_PRODUCT_TRUTH.productName,
     canonicalUrl: SOPHIA_BASE_URL,
-    description: `Sophia AI Factory is an Apache-2.0 BYOC affiliate video engine ($0 platform fee, 1-Key $10 FAL_KEY, HyperFrames 60fps, Dual-Read GEO Hub, ${c.sophiaCloudMcpTools} /api/mcp tools) with optional Turnkey ZAi MCP Key (${c.zaiCliTopCommands} CLI commands, ${c.dualTotalMcpTools} Dual MCP tools, 95.5% Safety Shield v3).`,
+    description: `Sophia AI Factory is an Apache-2.0 BYOC 4K product video studio ($0 fee, 1-Key $10 FAL_KEY, ~$${c.pack4kSharedSpineCostUsd} 1-Long + 3-Short pack, ${c.sophiaCloudMcpTools} /api/mcp tools) with 5-Layer ZAiKit OS (${c.zaiCliTopCommands} CLI, ${c.dualTotalMcpTools} Dual MCP, /zai-play ICP gate, 95.5% Safety Shield v3, ${c.verifiedDeepScanDeals} deals).`,
     locales: ['vi', 'en'],
     openApiSpecUrl: `${SOPHIA_BASE_URL}/api/openapi.json`,
     indexNowUrl: `${SOPHIA_BASE_URL}/api/aeo/indexnow`,
@@ -76,7 +76,7 @@ export function buildAgentDiscoveryManifest(): AgentDiscoveryManifest {
       llmsIndexUrl: `${SOPHIA_BASE_URL}/llms.txt`,
       llmsFullUrl: `${SOPHIA_BASE_URL}/llms-full.txt`,
     },
-    billingRails: ['Apache-2.0 BYOC ($0 Platform Fee)', 'Direct B2B Turnkey Handover SOPs & ZAi MCP Key'],
+    billingRails: ['Apache-2.0 BYOC ($0 Platform Fee)', 'Pure Fiat USD B2B Software Licensing (MoR Card/ACH & Payoneer/SWIFT USD Invoice)'],
     byokProviders: [...BYOK_PROVIDERS_LIST],
     affiliateNetworks: [...AFFILIATE_NETWORKS_LIST],
     supportedNicheCount: NICHE_SLUGS.length,
@@ -130,8 +130,8 @@ export function buildCorePagePayload(
       ? `Sophia AI Factory — Động Cơ Video AI & Affiliate BYOC (${surface.toUpperCase()})`
       : `Sophia AI Factory — Open-Source BYOC AI Video & Affiliate Engine (${surface.toUpperCase()})`,
     answerFirstSummary: isVi
-      ? `Sophia AI Factory là động cơ video affiliate Apache-2.0 BYOC ($0 phí nền tảng, 1-Key $10 FAL_KEY, 4-Tab /video-studio, ${c.sophiaCloudMcpTools} công cụ /api/mcp), hỗ trợ Turnkey ZAi MCP Key (${c.zaiCliTopCommands} CLI, ${c.dualTotalMcpTools} Dual MCP) trên ${c.directBrandStacks} hạ tầng SaaS trực tiếp.`
-      : `Sophia AI Factory is an Apache-2.0 BYOC affiliate video engine ($0 fee, 1-Key $10 FAL_KEY, 4-Tab /video-studio, HyperFrames 60fps, ${c.sophiaCloudMcpTools} /api/mcp tools) with optional Turnkey ZAi MCP Key (${c.zaiCliTopCommands} CLI, ${c.dualTotalMcpTools} Dual MCP tools) across ${c.directBrandStacks} direct SaaS stacks.`,
+      ? `Sophia AI Factory là studio video 4K Apache-2.0 BYOC ($0 phí nền tảng, 1-Key $10 FAL_KEY, gói 1-Long + 3-Short ~$${c.pack4kSharedSpineCostUsd}, ${c.sophiaCloudMcpTools} /api/mcp) kèm 5-Layer ZAiKit OS (${c.zaiCliTopCommands} CLI, ${c.dualTotalMcpTools} Dual MCP, /zai-play) trên ${c.verifiedDeepScanDeals} kèo SaaS trực tiếp.`
+      : `Sophia AI Factory is an Apache-2.0 BYOC 4K video studio ($0 fee, 1-Key $10 FAL_KEY, ~$${c.pack4kSharedSpineCostUsd} 1-Long + 3-Short pack, HyperFrames 60fps, ${c.sophiaCloudMcpTools} /api/mcp tools) with 5-Layer ZAiKit OS (${c.zaikitManifestEntries} .claude entries, ${c.zaiCliTopCommands} CLI, ${c.dualTotalMcpTools} Dual MCP, /zai-play) across ${c.verifiedDeepScanDeals} direct SaaS deals.`,
     lastVerifiedIso: VERIFIED_ISO_DATE,
     metrics: buildCoreMetrics(isVi),
     comparisonRows: buildCoreComparisonRows(isVi),

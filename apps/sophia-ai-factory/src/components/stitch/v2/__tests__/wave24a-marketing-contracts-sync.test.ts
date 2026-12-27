@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { buildM01Content } from '../m01/m01-contract';
 import { buildM02Content } from '../m02/m02-contract';
+import { buildM04Content } from '../m04/m04-contract';
 import { buildM08Content } from '../m08/m08-contract';
 import { buildU01Content } from '../u01/u01-contract';
+import { CURATED_COMPARISONS } from '@/tree/affiliate/geo-landing/geo-affiliate-curated-comparisons';
 import { generateMetadata as generateFeaturesMetadata } from '@/app/[locale]/features/page';
 import { generateMetadata as generatePricingMetadata } from '@/app/[locale]/pricing/page';
 
@@ -263,5 +265,32 @@ describe('Wave-24A / Wave-38B marketing contracts sync (M01 / M02 / M08 / U01 & 
       expect(pricingText).not.toMatch(FORBIDDEN_VAULT_TOKENS_REGEX);
       expect(pricingText).not.toMatch(BANNED_CLAIMS_AND_RAILS_REGEX);
     }
+  });
+
+  it('enforces Wave 94 Pure-USD & zero stale v2 / D-ID invariants on M01, M02, M04, M08 and CURATED_COMPARISONS', () => {
+    for (const locale of ['vi', 'en'] as const) {
+      const m01 = JSON.stringify(buildM01Content(locale, false));
+      const m02 = JSON.stringify(buildM02Content(locale));
+      const m04 = JSON.stringify(buildM04Content(locale));
+      const m08 = JSON.stringify(buildM08Content(locale, false));
+
+      for (const blob of [m01, m02, m04, m08]) {
+        expect(blob).not.toMatch(/\bUSDT\b/i);
+        expect(blob).not.toMatch(STALE_ZAI_V2_REGEX);
+        expect(blob).not.toMatch(BANNED_CLAIMS_AND_RAILS_REGEX);
+      }
+
+      expect(m01).toContain('5-Layer ZAiKit');
+      expect(m01).toContain('/zai-play');
+      expect(m01).toContain('347');
+      expect(m04).toContain('ZAi Safety Shield v3');
+      expect(m08).toContain('Pure Fiat USD');
+    }
+
+    const comparisonsSerialized = JSON.stringify(CURATED_COMPARISONS);
+    expect(comparisonsSerialized).not.toMatch(/\bD-ID\b/i);
+    expect(comparisonsSerialized).not.toContain('30fps');
+    expect(comparisonsSerialized).not.toContain('39 động cơ');
+    expect(comparisonsSerialized).not.toContain('34 engines');
   });
 });

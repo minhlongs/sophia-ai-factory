@@ -109,6 +109,13 @@ export interface U26Content {
   emptyFilteredBody: string;
   resetFilterLabel: string;
   discoverySectionTitle: string;
+  selfSellingSpotlight: {
+    readonly badge: string;
+    readonly title: string;
+    readonly summary: string;
+    readonly playCommand: string;
+    readonly atozCommand: string;
+  };
   partnerBannerLabel: string;
   partnerBannerCode: string | null;
   partnerBannerMeta: string | null;
@@ -495,6 +502,26 @@ export function buildU26Content(
     emptyFilteredBody: copy.emptyFilteredBody,
     resetFilterLabel: copy.resetFilterLabel,
     discoverySectionTitle: copy.discoverySectionTitle,
+    selfSellingSpotlight:
+      locale === 'vi'
+        ? {
+            badge: 'FLAGSHIP DEAL #0 · PURE USD · COOKIE 90 NGÀY',
+            title: 'Quảng Bá Sophia AI Factory (30% Định Kỳ · $499.90 MASTER)',
+            summary:
+              'Nhận 30% Starter ($59.70/tháng), 25% Growth ($99.75/tháng), 20% Premium ($159.80/tháng) trong 12 tháng và 10% VIP MASTER ($499.90 USD một lần) với cookie 90 ngày.',
+            playCommand:
+              '/zai-play create --slug sophia-self-sell --template high-ticket-b2b-saas --domain aff.mekongmind.com --brand "Sophia AI Factory"',
+            atozCommand: '/zai-atoz aff.mekongmind.com',
+          }
+        : {
+            badge: 'FLAGSHIP DEAL #0 · PURE USD · 90-DAY COOKIE',
+            title: 'Promote Sophia AI Factory (30% Recurring · $499.90 MASTER)',
+            summary:
+              'Earn 30% Starter ($59.70/mo), 25% Growth ($99.75/mo), 20% Premium ($159.80/mo) for 12 months, and 10% VIP MASTER ($499.90 USD one-time) with a 90-day attribution cookie.',
+            playCommand:
+              '/zai-play create --slug sophia-self-sell --template high-ticket-b2b-saas --domain aff.mekongmind.com --brand "Sophia AI Factory"',
+            atozCommand: '/zai-atoz aff.mekongmind.com',
+          },
     partnerBannerLabel: copy.partnerBannerLabel,
     partnerBannerCode: stats.currentPartnerCode,
     partnerBannerMeta,

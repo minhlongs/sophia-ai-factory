@@ -30,6 +30,7 @@ export default async function AffiliateLandingPage({ params }: { params: Promise
       <MarketingNav />
       <div className="h-24 shrink-0" aria-hidden="true" />
       <AffiliateLandingView
+        locale={locale}
         signupUrl={signupUrl}
         t={t}
         beforeFooterSlot={<DualReadPageSection payload={aeoPayload} />}

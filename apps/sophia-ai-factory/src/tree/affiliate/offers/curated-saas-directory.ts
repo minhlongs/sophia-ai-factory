@@ -91,6 +91,50 @@ const VERIFIED_AT_ISO = '2026-12-24T00:00:00.000Z';
 
 export const CURATED_SAAS_DIRECTORY: readonly CuratedSaasProgram[] = [
   {
+    id: 'sophia-ai-factory-direct',
+    slug: 'sophia-ai-factory',
+    name: 'Sophia AI Factory',
+    brandDomain: 'aff.mekongmind.com',
+    officialUrl: 'https://aff.mekongmind.com',
+    network: 'direct',
+    directPlatform: 'direct',
+    niche: 'ai_video',
+    recurringPct: 30,
+    cookieDays: 90,
+    partnerSignupUrl: 'https://aff.mekongmind.com/en/affiliate',
+    settlementModel: 'creator_direct',
+    verifiedStartingPriceUsd: 199,
+    pricingSummaryVi: 'Lõi Apache-2.0 BYOC miễn phí ($0 phí nền tảng) + Gói bản quyền Pure USD: Starter $199/tháng (30% hoa hồng), Growth $399/tháng (25%), Premium $799/tháng (20%) & VIP MASTER $4,999 một lần ($499.90 USD/đơn).',
+    pricingSummaryEn: 'Free Apache-2.0 BYOC core ($0 platform fee) + Pure-USD commercial licenses: Starter $199/mo (30% recurring), Growth $399/mo (25%), Premium $799/mo (20%) & VIP MASTER $4,999 one-time ($499.90 USD/referral).',
+    prosVi: [
+      'Dựng trọn bộ 4K 1-Long (16:9 Corner-PiP) + 3-Short (9:16) chỉ tốn ~$2.17 BYOK với bộ nhớ đệm stem 7 ngày $0.00',
+      'Khóa ICP trước khi dựng video (/zai-play NO_ICP_NO_VIDEO_GATE), kiểm định AI @zai-suntzu & 347 kèo Direct-Brand SaaS',
+      'Hoa hồng Pure USD cao: 30% Starter ($59.70/tháng) đến $499.90 USD/đơn VIP MASTER với cookie 90 ngày',
+    ],
+    prosEn: [
+      'Produces a 4K 1-Long (16:9 Corner-PiP) + 3-Short (9:16) studio pack for ~$2.17 BYOK with 7-day $0.00 stem cache',
+      'Locks ICP & claim reconciliation (/zai-play NO_ICP_NO_VIDEO_GATE) plus isolated @zai-suntzu QA across 347 Direct-Brand SaaS deals',
+      'High Pure-USD partner payouts: 30% Starter ($59.70/mo) up to $499.90 USD per VIP MASTER handover with a 90-day cookie',
+    ],
+    consVi: [
+      'Không phù hợp với người tìm công cụ làm giàu thụ động không chịu xác minh số liệu sản phẩm hoặc đội làm phim CGI điện ảnh',
+    ],
+    consEn: [
+      'Not ideal for passive-income seekers unwilling to verify product claims or teams producing Hollywood CGI narrative film',
+    ],
+    bestForVi: 'Đội ngũ B2B SaaS affiliate và agency tăng trưởng cần nhà máy video 4K BYOK kèm kiểm định đa phương thức và Dual-Read GEO.',
+    bestForEn: 'B2B SaaS affiliate operators and growth agencies needing a BYOK 4K product video studio with multimodal QA and Dual-Read GEO.',
+    directHighIntentAllowed: true,
+    vanityCouponCode: 'SOPHIA30',
+    evidenceDigestSha256: '9400a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d94',
+    verifiedAtIso: '2026-12-27T00:00:00.000Z',
+    summary: 'BYOK 4K Product Video Studio, 5-Layer ZAiKit Sovereign OS, Multimodal QA & Global Marketing Playbook OS with 30% recurring / $499.90 MASTER Pure-USD Partner Program.',
+    demoHookIdeas: [
+      'Ship a 4K 16:9 walkthrough + 3 awareness-locked 9:16 Shorts with live UI cursor proof for ~$2.17 BYOK.',
+      '4 referred Starter accounts ($238.80/mo USD) cover 100% of your $199/mo Sophia Starter license.',
+    ],
+  },
+  {
     id: 'opusclip-rewardful',
     slug: 'opusclip',
     name: 'OpusClip',

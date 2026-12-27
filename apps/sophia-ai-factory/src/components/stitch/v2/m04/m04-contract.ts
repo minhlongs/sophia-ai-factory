@@ -82,21 +82,21 @@ export function buildM04Content(locale: M04Locale): M04Content {
     langAria: t('Chọn ngôn ngữ', 'Language selector'),
     themeAria: t('Đổi giao diện Sáng/Tối', 'Toggle theme'),
     bottomNavAria: t('Điều hướng di động', 'Mobile navigation'),
-    eyebrow: t('VIDEO AFFILIATE SAAS TOÀN CẦU • 12 NGÔN NGỮ • 2 LUỒNG THỰC CHIẾN', 'GLOBAL SAAS AFFILIATE VIDEO • 12 LANGUAGES • 2 VERIFIED TRACKS'),
-    headlineLead: t('Giải Pháp Video Affiliate SaaS. ', 'Global SaaS Affiliate Video Solutions. '),
-    headlineAccent: t('Không Lời Hứa Ảo.', 'Zero Vaporware.'),
+    eyebrow: t('PHẦN MỀM B2B 4K PRODUCT VIDEO STUDIO • /ZAI-PLAY • 347 KÈO DIRECT-BRAND', 'B2B 4K PRODUCT VIDEO STUDIO • /ZAI-PLAY • 347 DIRECT-BRAND DEALS'),
+    headlineLead: t('Giải Pháp Video Sản Phẩm 4K B2B. ', 'B2B 4K Product Video & QA Solutions. '),
+    headlineAccent: t('Minh Bạch Hai Chiều.', 'Honest Two-Sided Fit.'),
     subtitle: t(
-      'Chuyên biệt cho AI SaaS, Developer Tools, No-Code Automation, Fintech/Web3 Non-Custodial, Creator Economy SaaS & B2B Productivity trên 12 ngôn ngữ bản địa — chạy trên 1 khóa $10 FAL_KEY, Auto-Tier ($0.00→~$0.28→~$0.65), ZAi Radar v2 (6 hạ tầng Direct-Brand SaaS, không cần Shopify), Split-Screen 60/40, 5-Gate Viral & Zero-Payout đối soát $ trực tiếp.',
-      'Purpose-built for AI SaaS, Developer Tools, No-Code Automation, Fintech/Web3 Non-Custodial Tools, Creator Economy SaaS, and B2B Productivity across 12 native buyer languages — powered by 1-Key $10 FAL_KEY, Auto-Tier ($0.00→~$0.28→~$0.65), ZAi Radar v2 (6 Direct-Brand SaaS stacks, Zero Shopify Required), Split-Screen 60/40, 5-Gate Viral & Zero-Payout Direct $ Reconciliation.',
+      'Chuyên biệt cho B2B SaaS, Developer Tools, No-Code Automation, Creator Economy SaaS & Growth Agencies trên 12 ngôn ngữ — chạy trên 1 khóa $10 FAL_KEY, gói 4K Corner-PiP (~$2.17 + 7-day $0.00 stem cache, 118 BPM Ducked BGM), /zai-play NO_ICP_NO_VIDEO_GATE, ZAi Safety Shield v3 (95.5% & 347 Direct-Brand SaaS Deals), 5-Gate Viral & Bản quyền Pure USD. Best For: team B2B cần video sản phẩm có kiểm định; Not Ideal For: phim CGI điện ảnh hoặc tìm công cụ thụ động không xác minh số liệu.',
+      'Purpose-built for B2B SaaS, Developer Tools, No-Code Automation, Creator Economy SaaS, and Growth Agencies across 12 native languages — powered by 1-Key $10 FAL_KEY, 4K Corner-PiP packs (~$2.17 + 7-day $0.00 stem cache, 118 BPM Ducked BGM), /zai-play NO_ICP_NO_VIDEO_GATE, ZAi Safety Shield v3 (95.5% & 347 Direct-Brand SaaS Deals), 5-Gate Viral & Pure-USD B2B Licensing. Best For: B2B operators scaling verified product walkthroughs; Not Ideal For: Hollywood CGI narrative film or unverified passive-income hype.',
     ),
-    ctaPromo: t('Khám phá gói & lộ trình 1-Key BYOK', 'Explore 1-Key BYOK Plans & Tracks'),
-    ctaExploreDirectory: t('Khám phá các ngách Affiliate SaaS', 'Explore SaaS Affiliate Verticals'),
+    ctaPromo: t('Khám phá gói Pure USD & 1-Key BYOK', 'Explore Pure-USD Plans & 1-Key BYOK'),
+    ctaExploreDirectory: t('Khám phá các ngách B2B SaaS', 'Explore B2B SaaS Verticals'),
     ctaLogin: t('Đăng nhập', 'Sign In'),
     ctaPricing: t('Xem bảng giá', 'View Pricing'),
-    activeTracksHeading: t('Hai Luồng Sản Xuất Affiliate Video Đang Vận Hành', 'Active Sovereign Affiliate Video Tracks'),
+    activeTracksHeading: t('Hai Luồng Sản Xuất Video 4K Đang Vận Hành', 'Active Sovereign 4K Video Tracks'),
     activeTracksSubheading: t(
-      'Được kiểm chứng trong sản xuất thực tế với 1 khóa $10 FAL_KEY, ZAi Radar v2 (6 hạ tầng Direct-Brand SaaS) và 5-Gate Viral Distribution.',
-      'Production-hardened workflows running on 1-Key $10 FAL_KEY, ZAi Radar v2 (6 Direct-Brand SaaS stacks), and 5-Gate Viral Distribution.',
+      'Được kiểm chứng thực tế với 1 khóa $10 FAL_KEY, /zai-play ICP Gate, ZAi Safety Shield v3 (95.5% & 347 Direct-Brand Deals) và 5-Gate Viral Distribution.',
+      'Production-hardened workflows running on 1-Key $10 FAL_KEY, /zai-play ICP Gate, ZAi Safety Shield v3 (95.5% & 347 Direct-Brand Deals), and 5-Gate Viral Distribution.',
     ),
     activeTracks: [
       {
@@ -187,10 +187,10 @@ export function buildM04Content(locale: M04Locale): M04Content {
     pillars: [
       {
         icon: 'radar',
-        title: t('Auto-Tier & ZAi Radar v2 (6 Hạ Tầng Direct-Brand)', 'Auto-Tier & ZAi Radar v2 (6 Direct-Brand Stacks)'),
+        title: t('/zai-play ICP Gate & ZAi Safety Shield v3 (95.5% · 347 Deals)', '/zai-play ICP Gate & ZAi Safety Shield v3 (95.5% · 347 Deals)'),
         description: t(
-          '1 khóa $10 FAL_KEY ($0/tháng) đi từ $0.00 Flow GPU Probe → ~$0.28 4-Beat → ~$0.65 Motion Pro & V_BE; ZAi v2 lọc 6 hạ tầng Direct-Brand SaaS theo Bear/Base/Bull EV chống churn/refund/cookie.',
-          '1 $10 FAL_KEY ($0/mo) scales from $0.00 Flow GPU Probe → ~$0.28 4-Beat → ~$0.65 Motion Pro & V_BE; ZAi v2 screens 6 Direct-Brand SaaS stacks with Bear/Base/Bull EV churn/refund/cookie guards.',
+          '1 khóa $10 FAL_KEY ($0/tháng) kết hợp /zai-play NO_ICP_NO_VIDEO_GATE ($0.00) và ZAi Safety Shield v3 (95.5%) lọc 347 kèo Direct-Brand SaaS chống churn/refund/cookie.',
+          '1 $10 FAL_KEY ($0/mo) pairs /zai-play NO_ICP_NO_VIDEO_GATE ($0.00) with ZAi Safety Shield v3 (95.5%) screening 347 Direct-Brand SaaS deals with churn/refund/cookie guards.',
         ),
       },
       {
@@ -227,7 +227,7 @@ export function buildM04Content(locale: M04Locale): M04Content {
       {
         criterion: t('Chọn Deal SaaS & Phủ Sóng Toàn Cầu', 'SaaS Deal Selection & Global Reach'),
         traditional: t('Đoán mò theo % quảng cáo, dính bẫy churn/refund/cookie và chỉ chạy 1 ngôn ngữ', 'Manual guesswork on headline %, exposed to churn/refund/cookie traps and single-locale output'),
-        sophia: t('ZAi Radar v2 (6 hạ tầng Direct-Brand SaaS, Bear/Base/Bull EV, Brand Logo, Dismiss/Undo) + 12 ngôn ngữ bản địa & Live Geo-Traffic Radar', 'ZAi Radar v2 (6 Direct-Brand SaaS stacks, Bear/Base/Bull EV, Brand Logos, Dismiss/Undo) + 12 native languages & Live Geo-Traffic Radar'),
+        sophia: t('ZAi Safety Shield v3 (95.5% & 347 Direct-Brand SaaS Deals, /zai-play ICP Gate, @zai-suntzu QA) + 12 ngôn ngữ bản địa & Live Geo-Traffic Radar', 'ZAi Safety Shield v3 (95.5% & 347 Direct-Brand SaaS Deals, /zai-play ICP Gate, @zai-suntzu QA) + 12 native languages & Live Geo-Traffic Radar'),
       },
       {
         criterion: t('Phân Phối Tuân Thủ & Chốt Hoa Hồng', 'Compliant Distribution & Attribution'),

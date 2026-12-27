@@ -18,72 +18,72 @@ export function buildCoreComparisonRows(isVi: boolean): AeoComparisonRow[] {
   if (isVi) {
     return [
       {
-        dimension: '1-Key $10 FAL_KEY & Bậc Thang Vốn Auto-Tier',
+        dimension: '4K 1-Long + 3-Short (~$2.17 BYOK) & 1-Key $10 FAL_KEY',
         sophiaValue:
-          '1 khóa FAL_KEY ($10 Pay-As-You-Go, tắt Auto-Topup, failover WaveSpeed/Replicate): $0.00 Flow GPU Probe -> ~$0.28 4-Beat -> ~$0.65 Motion Pro + ngưỡng hòa vốn V_BE; Ma trận 3-in-1 Multi-Hook tiết kiệm thêm 38%–55% chi phí BYOK',
-        legacyValue: 'Gói tháng HeyGen/TopView/ElevenLabs ($54+ nạp đầu) & $2.00+/video',
-        advantageMetric: 'Tiết kiệm 75%–85%',
+          '1 khóa FAL_KEY ($10 Pay-As-You-Go, tắt Auto-Topup, failover WaveSpeed/Replicate): gói 4K UHD 1-Long (16:9 Corner-PiP) + 3-Short (9:16) chỉ ~$2.17 với 7-day $0.00 stem cache, 118 BPM speech-ducked BGM (-14 LUFS / -1.0 dBTP), Dual-Mode Captions & 4K macOS Bézier cursor',
+        legacyValue: 'Gói tháng HeyGen/InVideo/ElevenLabs ($54–$120+/tháng) & $400+/gói thuê agency',
+        advantageMetric: '~$2.17 / Gói 4K',
       },
       {
-        dimension: `Buồng Lái 4-Tab /[locale]/video-studio, HyperFrames 60fps & ${counts.buyerVideoLocales} Ngôn Ngữ`,
-        sophiaValue: `Tab 1: 8-Node Sun Tzu KOL + ${counts.buyerVideoLocales} ngôn ngữ người mua (${GLOBAL_VIDEO_LOCALES_CSV}) & Geo-Traffic Radar; Tab 2: Sophia Flow 9:16 Split-Screen 60/40 · 1.65x Live Demo · 1.85x Spring Zoom · HyperFrames 60fps (Apache-2.0); Tab 3: 16:9 → 9:16 Hysteresis 8% Anti-Jitter Shorts Clipper & 3-in-1 Multi-Hook Matrix; Tab 4: HeyGen Quick Studio tùy chọn`,
-        legacyValue: 'Dựng thủ công từng tỷ lệ khung hình, chỉ 1 ngôn ngữ, lệch khung khi cắt dọc',
-        advantageMetric: '4-Tab + 60fps',
+        dimension: `Buồng Lái 4-Tab /[locale]/video-studio, HyperFrames 60fps & /zai-play ICP Gate`,
+        sophiaValue: `Tab 1: Global Marketing Playbook OS (/zai-play với NO_ICP_NO_VIDEO_GATE & CLAIM_VS_EVIDENCE_RECONCILIATION_GATE ở $0.00) + ${counts.buyerVideoLocales} ngôn ngữ (${GLOBAL_VIDEO_LOCALES_CSV}); Tab 2: 4K Corner-PiP + Split-Screen 60/40 · HyperFrames 60fps (Apache-2.0); Tab 3: 16:9 → 9:16 Hysteresis Clipper & 3-in-1 Multi-Hook Matrix; Tab 4: HeyGen Quick Studio tùy chọn`,
+        legacyValue: 'Dựng thủ công từng tỷ lệ khung hình, không khóa ICP trước khi chi tiền, dễ lệch bằng chứng UI',
+        advantageMetric: '/zai-play + 60fps',
       },
       {
-        dimension: 'ZAi Deal Radar v2, Safety Shield v3 (95.5%) & Micro-Bridge <4KB',
-        sophiaValue: `${counts.directBrandStacks} hạ tầng Direct-Brand SaaS (FirstPromoter, Rewardful, Tolt, PromoteKit, Direct, Custom — không sàn trung gian, không cần Shopify, đối soát trực tiếp 0% phí nền tảng), ZAi Safety Shield v3 (trần bảo vệ 95.5%, dò 2-hop www->app OAuth/cookie, trần Safari ITP 7 ngày, lọc ToS bất lợi & giám sát 24/7 zai sentinel); /api/track/[id] <4KB Coupon-Lock Micro-Bridge & tự hạ hạng Dead-Hook (>= 30 clicks / 0 sales)`,
+        dimension: `ZAi Safety Shield v3 (95.5%), ${counts.verifiedDeepScanDeals} Kèo Direct-Brand & Micro-Bridge <4KB`,
+        sophiaValue: `${counts.verifiedDeepScanDeals} kèo Direct-Brand SaaS trên ${counts.directBrandStacks} hạ tầng (FirstPromoter, Rewardful, Tolt, PromoteKit, Direct, Custom — không sàn trung gian, không cần Shopify, 0% phí nền tảng), ZAi Safety Shield v3 (95.5%, 2-hop www->app OAuth/ITP 7 ngày, lọc ToS bất lợi & 24/7 zai sentinel); /api/track/[id] <4KB Coupon-Lock & Dead-Hook (>= 30 clicks / 0 sales)`,
         legacyValue: 'Săn kèo thủ công qua sàn trung gian giữ tiền, dễ rơi hoa hồng do OAuth/ITP/lead-shaving',
-        advantageMetric: '95.5% Shield + <4KB',
+        advantageMetric: '95.5% · 347 Deals',
       },
       {
-        dimension: 'Phân Phối Viral 5-Gate, Dual-Read GEO Hub & Apache-2.0 BYOC',
+        dimension: 'Phân Phối Viral 5-Gate, Dual-Read GEO Hub & Pure-USD Partner Program',
         sophiaValue:
-          'Tri-Modal Semantic SEO, Hook-First FTC #ad, TikTok post_info.is_aigc: true, YouTube containsSyntheticMedia: true, IG Reels share_to_feed: true, 0–100 Readiness Gate, lịch 12-Locale Geo-Prime +32m/+64m, Programmatic Dual-Read GEO Hub (/review, /compare, /best, /deals + /md); lõi Apache-2.0 BYOC miễn phí ($0 phí nền tảng) và creator tự rút 100% hoa hồng trực tiếp tại portal hãng SaaS',
+          'Tri-Modal Semantic SEO, Hook-First FTC #ad, TikTok is_aigc, YouTube containsSyntheticMedia, IG share_to_feed, 0–100 Readiness Gate, Programmatic Dual-Read GEO Hub (/review, /compare, /best, /deals + /md); lõi Apache-2.0 BYOC miễn phí ($0) + Chương trình Đối tác Pure USD (30% Starter / 25% Growth / 20% Premium / $499.90 MASTER, cookie 90 ngày)',
         legacyValue: 'Đăng thô dễ bị bóp reach do thiếu nhãn AIGC, không có trang GEO Dual-Read cho AI crawler',
-        advantageMetric: '5-Gate + GEO Hub',
+        advantageMetric: '5-Gate + 30% USD',
       },
       {
-        dimension: 'Turnkey ZAi MCP Key & Cầu Nối /api/mcp',
-        sophiaValue: `${mcpSummary} kết hợp RemoteZAiMcpAdapter (zai_compile_viral_pack, fallback nội bộ 4500ms), Ed25519 Sovereign Lease, Merkle Provenance Seal, 5-Pass VLM QA, Post-FFmpeg C2PA, authoredCreativeOverrides & cổng duyệt Exit-7`,
-        legacyValue: 'Script rời rạc không chuẩn MCP, thiếu kiểm soát đạo diễn và không có cổng duyệt người dùng',
-        advantageMetric: `${counts.zaiCliTopCommands} CLI + ${counts.dualTotalMcpTools} MCP`,
+        dimension: '5-Layer ZAiKit Sovereign OS, 10Hz War-Room & Cầu Nối /api/mcp',
+        sophiaValue: `${counts.zaikitManifestEntries} mục .claude (rules/hooks/4-tier agents @zai-kongming/@zai-suntzu/@zai-director/@zai-fixer/@zai-scout/skills) + Single-Screen Tmux 10Hz War-Room + ${mcpSummary} + RemoteZAiMcpAdapter (4500ms fallback), @zai-suntzu 1:1 Microscope QA, Post-FFmpeg C2PA & cổng duyệt Exit-7`,
+        legacyValue: 'Script rời rạc không chuẩn MCP, thiếu kiểm định đa phương thức và không có cổng duyệt người dùng',
+        advantageMetric: `${counts.zaikitManifestEntries} OS + ${counts.dualTotalMcpTools} MCP`,
       },
     ];
   }
 
   return [
     {
-      dimension: '1-Key $10 FAL_KEY & Auto-Tier Capital Ladder',
+      dimension: '4K 1-Long + 3-Short (~$2.17 BYOK) & 1-Key $10 FAL_KEY',
       sophiaValue:
-        '1 single FAL_KEY ($10 Pay-As-You-Go, Auto-Topup OFF, WaveSpeed/Replicate multi-cloud failover): $0.00 Flow GPU Probe -> ~$0.28 4-Beat -> ~$0.65 Motion Pro + V_BE break-even views; 3-in-1 Shared-Body Multi-Hook Matrix cuts BYOK spend by 38%–55%',
-      legacyValue: 'Monthly HeyGen/TopView/ElevenLabs subscriptions ($54+ upfront) & $2.00+/video',
-      advantageMetric: '-75% to -85% Cost',
+        '1 single FAL_KEY ($10 Pay-As-You-Go, Auto-Topup OFF, WaveSpeed/Replicate failover): 4K UHD 1-Long (16:9 Corner-PiP) + 3-Short (9:16) shared-spine pack for ~$2.17 with 7-day $0.00 stem cache, 118 BPM speech-ducked BGM (-14 LUFS / -1.0 dBTP), Dual-Mode Captions & 4K macOS Bézier cursor',
+      legacyValue: 'Monthly HeyGen/InVideo/ElevenLabs plans ($54–$120+/mo) & $400+/pack agency retainers',
+      advantageMetric: '~$2.17 / 4K Pack',
     },
     {
-      dimension: `4-Tab /[locale]/video-studio, HyperFrames 60fps & ${counts.buyerVideoLocales} Buyer Languages`,
-      sophiaValue: `Tab 1: 8-Node Sun Tzu KOL Factory + ${counts.buyerVideoLocales} Global Native Video Buyer Languages (${GLOBAL_VIDEO_LOCALES_CSV}) & Geo-Traffic Radar; Tab 2: Sophia Flow 9:16 Split-Screen 60/40 · 1.65x Live Demo · 1.85x Spring Zoom · HyperFrames 60fps (Apache-2.0); Tab 3: 16:9 → 9:16 Hysteresis 8% Anti-Jitter Shorts Auto-Clipper & 3-in-1 Multi-Hook Matrix; Tab 4: Optional HeyGen Quick Studio`,
-      legacyValue: 'Manual single-language editing with jerky vertical recrops and zero hook reuse',
-      advantageMetric: '4-Tab + 60fps',
+      dimension: `4-Tab /[locale]/video-studio, HyperFrames 60fps & /zai-play ICP Gate`,
+      sophiaValue: `Tab 1: Global Marketing Playbook OS (/zai-play with NO_ICP_NO_VIDEO_GATE & CLAIM_VS_EVIDENCE_RECONCILIATION_GATE at $0.00) + ${counts.buyerVideoLocales} languages (${GLOBAL_VIDEO_LOCALES_CSV}); Tab 2: 4K Corner-PiP + Split-Screen 60/40 · HyperFrames 60fps (Apache-2.0); Tab 3: 16:9 → 9:16 Hysteresis Clipper & 3-in-1 Multi-Hook Matrix; Tab 4: Optional HeyGen Quick Studio`,
+      legacyValue: 'Manual aspect-ratio editing with no ICP strategy gate and unverified live-UI claims',
+      advantageMetric: '/zai-play + 60fps',
     },
     {
-      dimension: 'ZAi Deal Radar v2, Safety Shield v3 (95.5%) & <4KB Coupon-Lock Bridge',
-      sophiaValue: `${counts.directBrandStacks} Direct-Brand SaaS Infrastructures (FirstPromoter, Rewardful, Tolt, PromoteKit, Direct, Custom — zero intermediary marketplaces, zero Shopify required, 0% platform fee direct reconciliation), ZAi Safety Shield v3 (95.5% protection ceiling, 2-hop www->app OAuth/cookie probe, Safari ITP 7-day cap, predatory ToS filter & 24/7 zai sentinel); <4KB Edge Coupon-Lock Micro-Bridge (/api/track/[id]) & >= 30 clicks / 0 sales Dead-Hook Auto-Demotion`,
+      dimension: `ZAi Safety Shield v3 (95.5%), ${counts.verifiedDeepScanDeals} Direct-Brand Deals & <4KB Bridge`,
+      sophiaValue: `${counts.verifiedDeepScanDeals} deep-scanned Direct-Brand SaaS deals across ${counts.directBrandStacks} stacks (FirstPromoter, Rewardful, Tolt, PromoteKit, Direct, Custom — zero intermediary marketplaces, zero Shopify required, 0% platform fee), ZAi Safety Shield v3 (95.5% ceiling, 2-hop www->app OAuth/Safari ITP 7d cap, predatory ToS filter & 24/7 zai sentinel); <4KB Edge Coupon-Lock (/api/track/[id]) & Dead-Hook Auto-Demotion`,
       legacyValue: 'Manual deal hunting on custodial marketplaces exposed to OAuth cookie drops, Safari ITP decay, and lead-shaving',
-      advantageMetric: '95.5% Shield + <4KB',
+      advantageMetric: '95.5% · 347 Deals',
     },
     {
-      dimension: '5-Gate Viral Distribution, Dual-Read GEO Hub & Apache-2.0 BYOC',
+      dimension: '5-Gate Viral Distribution, Dual-Read GEO Hub & Pure-USD Partner Program',
       sophiaValue:
-        'Tri-Modal Semantic SEO, Hook-First FTC #ad, TikTok post_info.is_aigc: true, YouTube containsSyntheticMedia: true, IG Reels share_to_feed: true, 0–100 Readiness Gate, 12-Locale Geo-Prime +32m/+64m Stagger Scheduler, Programmatic Dual-Read GEO Hub (/review, /compare, /best, /deals + /md); core Apache-2.0 BYOC engine is free ($0 platform fee) while creators withdraw 100% of affiliate commissions directly from SaaS brand portals',
+        'Tri-Modal Semantic SEO, Hook-First FTC #ad, TikTok is_aigc, YouTube containsSyntheticMedia, IG share_to_feed, 0–100 Readiness Gate, Programmatic Dual-Read GEO Hub (/review, /compare, /best, /deals + /md); free Apache-2.0 BYOC core ($0) + Pure-USD Partner Program (30% Starter / 25% Growth / 20% Premium / $499.90 MASTER, 90-day cookie)',
       legacyValue: 'Unverified raw uploads throttled for missing AIGC flags and zero Dual-Read GEO surfaces for AI search',
-      advantageMetric: '5-Gate + GEO Hub',
+      advantageMetric: '5-Gate + 30% USD',
     },
     {
-      dimension: `Turnkey ZAi MCP Key & /api/mcp ${counts.sophiaCloudMcpTools}-Tool Bridge`,
-      sophiaValue: `${mcpSummary} paired with RemoteZAiMcpAdapter (zai_compile_viral_pack, 4500ms local fallback), Ed25519 Sovereign Lease, Merkle Provenance Seal, 5-Pass VLM QA, Post-FFmpeg C2PA, authoredCreativeOverrides & Exit-7 human approval`,
-      legacyValue: 'Ad-hoc scripts without MCP interoperability, unguided AI copy, and zero human approval gates',
-      advantageMetric: `${counts.zaiCliTopCommands} CLI + ${counts.dualTotalMcpTools} MCP`,
+      dimension: `5-Layer ZAiKit Sovereign OS, 10Hz War-Room & /api/mcp ${counts.sophiaCloudMcpTools}-Tool Bridge`,
+      sophiaValue: `${counts.zaikitManifestEntries} .claude entries (rules/hooks/4-tier agents @zai-kongming/@zai-suntzu/@zai-director/@zai-fixer/@zai-scout/skills) + Single-Screen Tmux 10Hz War-Room + ${mcpSummary} + RemoteZAiMcpAdapter (4500ms fallback), isolated @zai-suntzu 1:1 Microscope QA, Post-FFmpeg C2PA & Exit-7 human approval`,
+      legacyValue: 'Ad-hoc scripts without MCP interoperability, unguided AI copy, and zero multimodal QA gates',
+      advantageMetric: `${counts.zaikitManifestEntries} OS + ${counts.dualTotalMcpTools} MCP`,
     },
   ];
 }

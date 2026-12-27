@@ -916,8 +916,8 @@
           "answer": "Gói đăng ký tiêu chuẩn giữ chính sách 30 ngày hiện có; MASTER giữ 14 ngày. Phí BYOK tính riêng và không được Sophia hoàn. Giữ nguyên quyền luật định và quyền lợi cao hơn/quyền lợi cũ."
         },
         "vnd_payment": {
-          "question": "Tôi có thể thanh toán bằng VND không?",
-          "answer": "Cổng thanh toán quốc tế hiện kích hoạt duy nhất NOWPayments (USDT) cho phạm vi ngoài Việt Nam; chi phí AI chạy trực tiếp theo mô hình 0% markup BYOK (1-Key $10 FAL_KEY). Các cổng nội địa đang tạm ẩn ở chế độ dự phòng."
+          "question": "Hệ thống hỗ trợ loại tiền tệ và kênh thanh toán nào?",
+          "answer": "Mọi gói bản quyền phần mềm thương mại được thanh toán bằng Pure Fiat USD qua Merchant-of-Record (Thẻ quốc tế / ACH) hoặc Hóa đơn B2B USD (Payoneer US ACH / Chuyển khoản quốc tế SWIFT USD). Chi phí AI chạy trực tiếp trên khóa BYOK 0% markup ($10 FAL_KEY)."
         },
         "zalo": {
           "question": "Tôi có thể nhận hỗ trợ qua Zalo không?",
@@ -4707,7 +4707,7 @@
     "section1_title": "1. Chấp Nhận Điều Khoản",
     "section1_body": "Bằng cách truy cập hoặc sử dụng Sophia AI Factory (\"Dịch Vụ\"), bạn đồng ý bị ràng buộc bởi các Điều Khoản Dịch Vụ này. Nếu bạn không đồng ý, vui lòng không sử dụng Dịch Vụ.",
     "section2_title": "2. Đăng Ký & Thanh Toán",
-    "section2_body": "Dịch Vụ được cung cấp dựa trên đăng ký. Các gói được tính phí hàng tháng bằng USDT qua Apache-2.0 BYOC (NO-SaaS). Bạn có trách nhiệm duy trì thông tin thanh toán chính xác. Thanh toán thất bại có thể dẫn đến đình chỉ dịch vụ.",
+    "section2_body": "Các gói bản quyền phần mềm thương mại B2B được thanh toán bằng Pure Fiat USD qua MoR (Card/ACH cho gói định kỳ) hoặc Hóa đơn Xuất khẩu Phần mềm B2B USD (Payoneer ACH/Card/SWIFT USD), song song bản Apache-2.0 BYOC miễn phí. Bạn có trách nhiệm duy trì thông tin thanh toán chính xác.",
     "section3_title": "3. Sử Dụng Được Chấp Nhận",
     "section3_body": "Bạn đồng ý không sử dụng Dịch Vụ để tạo nội dung bất hợp pháp, có hại hoặc vi phạm quyền của bên thứ ba. Sophia AI Factory có quyền đình chỉ tài khoản vi phạm các điều khoản này.",
     "section4_title": "4. Sở Hữu Trí Tuệ",
@@ -4809,64 +4809,64 @@
   },
   "affiliateProgram": {
     "meta": {
-      "title": "Trở Thành Affiliate Sophia — Hoa Hồng Định Kỳ",
-      "description": "Giới thiệu creator đến Sophia AI Factory và nhận 30% hoa hồng định kỳ. Đối soát Direct-Brand Vendor Portal (0% phí sàn) hoặc thanh toán NOWPayments USDT."
+      "title": "Chương Trình Đối Tác Sophia — Hoa Hồng Định Kỳ Pure USD",
+      "description": "Giới thiệu doanh nghiệp và creator đến Sophia AI Factory: nhận 30% Starter ($59.70/tháng), 25% Growth ($99.75/tháng), 20% Premium ($159.80/tháng) trong 12 tháng và 10% VIP MASTER ($499.90 USD một lần). Cookie 90 ngày, thanh toán Pure USD qua MoR Partner Split / Payoneer B2B."
     },
     "hero": {
-      "title": "Kiếm Đến 30% Định Kỳ",
-      "subtitle": "Giới thiệu creator và doanh nghiệp đến Sophia AI Factory. Nhận tiền mỗi tháng khi họ còn đăng ký.",
-      "ctaPrimary": "Đăng Ký Affiliate",
+      "title": "Nhận 30% Định Kỳ & $499.90 USD / Bàn Giao MASTER",
+      "subtitle": "Giới thiệu nhà vận hành SaaS và agency đến Sophia AI Factory. Cookie ghi nhận 90 ngày, thanh toán Pure USD minh bạch qua MoR Partner Split hoặc Payoneer USD B2B.",
+      "ctaPrimary": "Tham Gia Chương Trình Đối Tác",
       "ctaSecondary": "Cách Hoạt Động"
     },
     "stats": {
-      "commission": "30% định kỳ",
-      "commissionLabel": "Tỷ lệ hoa hồng",
-      "payout": "Direct-Brand Portal / USDT",
-      "payoutLabel": "Phương thức thanh toán",
-      "cookie": "30 ngày",
-      "cookieLabel": "Cửa sổ cookie"
+      "commission": "30% định kỳ · $499.90 MASTER",
+      "commissionLabel": "Tỷ lệ hoa hồng Pure USD",
+      "payout": "MoR Partner Split / Payoneer USD",
+      "payoutLabel": "Phương thức thanh toán USD",
+      "cookie": "90 ngày",
+      "cookieLabel": "Cửa sổ ghi nhận cookie"
     },
     "howItWorks": {
       "title": "Cách Hoạt Động",
-      "step1Title": "1. Đăng ký",
-      "step1Desc": "Tạo tài khoản Sophia miễn phí — affiliate dùng chung login.",
-      "step2Title": "2. Lấy link",
-      "step2Desc": "Tạo mã giới thiệu duy nhất trên dashboard. Chia sẻ mọi nơi.",
-      "step3Title": "3. Nhận tiền",
-      "step3Desc": "Theo dõi chuyển đổi real-time. Nhận hoa hồng trực tiếp tại Direct-Brand Vendor Portal (0% phí sàn) hoặc thanh toán quốc tế qua NOWPayments USDT."
+      "step1Title": "1. Đăng ký đối tác",
+      "step1Desc": "Tạo tài khoản Sophia miễn phí — đối tác dùng chung tài khoản đăng nhập.",
+      "step2Title": "2. Lấy link & Dựng gói video 4K",
+      "step2Desc": "Lấy mã giới thiệu ?ref= duy nhất (cookie 90 ngày) và chạy /zai-atoz aff.mekongmind.com để dựng trọn bộ 1 Video Dài 4K + 3 Shorts 4K.",
+      "step3Title": "3. Nhận thanh toán Pure USD",
+      "step3Desc": "Theo dõi chuyển đổi theo thời gian thực. Nhận hoa hồng Pure USD (ngưỡng rút $50 USD sau chu kỳ 30 ngày) qua MoR Partner Split hoặc Payoneer USD B2B."
     },
     "features": {
-      "title": "Tại Sao Chọn Sophia",
-      "recurring": "Doanh thu định kỳ — nhận hàng tháng, không chỉ lần đầu",
-      "highEpc": "EPC cao — niche chuyển đổi tốt với sản phẩm AI video hot",
-      "transparent": "Theo dõi real-time — dashboard đầy đủ chuyển đổi + thanh toán",
-      "noMinimum": "Không tối thiểu — rút bất cứ lúc nào"
+      "title": "Tại Sao Chọn Chương Trình Đối Tác Sophia",
+      "recurring": "Doanh thu định kỳ 12 tháng — 30% Starter, 25% Growth, 20% Premium và $499.90 USD cho mỗi bàn giao VIP MASTER",
+      "highEpc": "EPC cao — sản phẩm B2B 4K Product Video Studio, Multimodal QA & Marketing Strategy OS nhu cầu thực",
+      "transparent": "Đối soát minh bạch từ sổ cái D1 — giữ nguyên mã ?ref= trên cả gói định kỳ lẫn hóa đơn B2B MASTER",
+      "noMinimum": "Ngưỡng rút $50 USD rõ ràng — quyết toán Pure USD qua MoR Partner Split / Payoneer B2B sau chu kỳ 30 ngày"
     },
     "cta": {
-      "title": "Sẵn sàng bắt đầu?",
-      "subtitle": "Đăng ký miễn phí, tạo link trong 2 phút.",
-      "button": "Bắt Đầu Kiếm Tiền"
+      "title": "Sẵn sàng đồng hành cùng Sophia?",
+      "subtitle": "Đăng ký miễn phí, lấy link ?ref= cookie 90 ngày trong 2 phút.",
+      "button": "Bắt Đầu Với Chương Trình Đối Tác"
     },
     "footer": {
-      "disclaimer": "Tỷ lệ hoa hồng và điều khoản có thể thay đổi. Xem chi tiết trong thỏa thuận affiliate.",
+      "disclaimer": "Tỷ lệ hoa hồng lấy trực tiếp từ bảng cấu hình chuẩn (30% BASIC / 25% PREMIUM / 20% ENTERPRISE / 10% MASTER). Xem chi tiết trong thỏa thuận đối tác.",
       "terms": "Điều khoản đối tác",
       "disclosure": "Công bố affiliate"
     },
     "earnings": {
-      "title": "Thu Nhập Của Bạn",
+      "title": "Bảng Hoa Hồng Chuẩn Pure USD",
       "tier_col": "Gói",
-      "price_col": "Giá",
-      "your_cut_col": "Hoa Hồng",
-      "note": "Hoa hồng được theo dõi tự động và thanh toán hàng tháng."
+      "price_col": "Giá (USD)",
+      "your_cut_col": "Hoa Hồng Của Bạn (USD)",
+      "note": "Hoa hồng đối soát tự động bằng USD, cookie 90 ngày, ngưỡng rút $50 USD sau 30 ngày hoàn tiền qua MoR Partner Split / Payoneer USD B2B."
     },
     "onboarding": {
-      "title": "Bắt Đầu Kiếm Tiền Trong 3 Bước",
+      "title": "Bắt Đầu Trong 3 Bước",
       "step1_title": "Đăng Ký Miễn Phí",
-      "step1_desc": "Tạo tài khoản trong 2 phút — không cần thẻ tín dụng.",
-      "step2_title": "Chia Sẻ Link",
-      "step2_desc": "Nhận link giới thiệu duy nhất và chia sẻ với khán giả.",
-      "step3_title": "Nhận Hoa Hồng",
-      "step3_desc": "Kiếm đến 40% mỗi đơn hàng. Thanh toán hàng tháng, không tối thiểu."
+      "step1_desc": "Tạo tài khoản đối tác trong 2 phút — không cần thẻ tín dụng.",
+      "step2_title": "Chia Sẻ Link ?ref= (Cookie 90 Ngày)",
+      "step2_desc": "Nhận link giới thiệu duy nhất hoặc dựng ngay bộ 4K bằng /zai-atoz aff.mekongmind.com.",
+      "step3_title": "Nhận Hoa Hồng Pure USD",
+      "step3_desc": "Nhận 30% Starter ($59.70/tháng) đến $499.90 USD/đơn VIP MASTER qua MoR Partner Split / Payoneer USD B2B."
     },
     "copyLink": {
       "title": "Link Giới Thiệu Của Bạn",
@@ -4877,9 +4877,9 @@
       "copy": "Sao chép"
     },
     "join": {
-      "eyebrow": "Chương trình đối tác",
+      "eyebrow": "Chương trình đối tác Pure USD",
       "statTopRate": "30%",
-      "statTopRateLabel": "Hoa hồng định kỳ",
+      "statTopRateLabel": "Hoa hồng định kỳ USD",
       "ctaPrimary": "Đăng ký ngay",
       "ctaSecondary": "Đăng nhập",
       "form": {
@@ -4892,28 +4892,28 @@
         "alreadyPartner": "Bạn đã là đối tác — mở portal để lấy link giới thiệu.",
         "genericError": "Có lỗi xảy ra. Vui lòng thử lại.",
         "successTitle": "Chào mừng bạn đến với chương trình đối tác",
-        "successBody": "Link giới thiệu của bạn đã sẵn sàng. Chia sẻ ở bất kỳ đâu; chúng tôi theo dõi mỗi lượt bấm trong 30 ngày.",
-        "privacyNote": "Mức hoa hồng của bạn theo gói mà người được giới thiệu mua và do chúng tôi đặt, không do bạn chọn.",
+        "successBody": "Link giới thiệu của bạn đã sẵn sàng. Chia sẻ ở bất kỳ đâu; chúng tôi theo dõi mỗi lượt bấm trong 90 ngày.",
+        "privacyNote": "Mức hoa hồng của bạn theo gói mà người được giới thiệu mua và do hệ thống quy định minh bạch.",
         "applyTitle": "Trở thành đối tác",
-        "applyBody": "Tạo tài khoản đối tác và chúng tôi giao link giới thiệu ngay cho bạn. Bạn tự chọn nơi chia sẻ."
+        "applyBody": "Tạo tài khoản đối tác và nhận ngay link ?ref= cookie 90 ngày để chia sẻ."
       },
       "faq": {
         "title": "Câu hỏi thường gặp",
         "rate": {
           "q": "Tôi được hoa hồng bao nhiêu?",
-          "a": "Từ 10% đến 30%, tùy gói mà người được giới thiệu mua: BASIC 30%, PREMIUM 25%, ENTERPRISE 20%, MASTER 10% một lần. Gói theo tháng trả trong 12 tháng; MASTER trả một lần."
+          "a": "Từ 10% đến 30% bằng USD, tùy gói người được giới thiệu mua: Starter (BASIC) 30% ($59.70/tháng), Growth (PREMIUM) 25% ($99.75/tháng), Premium (ENTERPRISE) 20% ($159.80/tháng) trong 12 tháng, và VIP MASTER 10% ($499.90 USD một lần)."
         },
         "window": {
           "q": "Link của tôi có hiệu lực bao lâu?",
-          "a": "30 ngày, lần bấm cuối cùng được tính. Nếu cùng người đó bấm link của đối tác khác sau đó thì lần bấm sau được tính."
+          "a": "90 ngày (cookie ghi nhận lần bấm cuối). Mã ?ref= cũng được giữ tự động khi khách gửi yêu cầu hóa đơn B2B VIP MASTER tại /contact."
         },
         "threshold": {
           "q": "Khi nào tôi rút được tiền?",
-          "a": "Khi số dư được duyệt đạt $50, thanh toán NET-30, sau khi mỗi khoản hoa hồng hết thời gian giữ chống gian lận 14 ngày."
+          "a": "Khi số dư được duyệt đạt tối thiểu $50 USD, quyết toán sau chu kỳ đối soát hoàn tiền 30 ngày."
         },
         "payout": {
           "q": "Tôi nhận tiền bằng cách nào?",
-          "a": "USDT hoặc tiền mặt, ngay trong portal đối tác sau khi được duyệt."
+          "a": "Thanh toán Pure USD qua MoR Partner Split (Creem/Paddle) hoặc chuyển khoản B2B Payoneer USD sau khi được duyệt."
         },
         "selfReferral": {
           "q": "Tôi có thể giới thiệu chính mình không?",
@@ -7372,11 +7372,11 @@
         "shareEmail": "Chia sẻ qua Email",
         "shareText": "Tham gia Sophia AI Factory và bắt đầu kiếm tiền!",
         "emailSubject": "Lời mời tham gia Sophia AI Factory",
-        "info": "Referral được theo dõi qua cookie (thời hạn 30 ngày). Phần thưởng đa cấp đang hoạt động cho tài khoản của bạn. Hoa hồng được thanh toán bằng USDT (TRC20)."
+        "info": "Referral được theo dõi qua cookie (thời hạn 90 ngày). Hệ thống ghi nhận đối tác đang hoạt động cho tài khoản của bạn. Hoa hồng được chi trả bằng Pure Fiat USD (ACH / SWIFT / Wise / Payoneer)."
       },
       "wallet": {
-        "title": "Ví USDT (TRC20)",
-        "addressLabel": "ĐỊA CHỈ TRC20",
+        "title": "Tài Khoản Nhận Chi Trả USD",
+        "addressLabel": "TÀI KHOẢN / ROUTING USD",
         "editAddress": "Sửa Địa Chỉ",
         "availableBalance": "Số Dư Khả Dụng",
         "withdraw": "Rút Tiền",

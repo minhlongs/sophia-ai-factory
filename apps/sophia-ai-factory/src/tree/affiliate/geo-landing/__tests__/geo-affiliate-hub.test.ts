@@ -31,8 +31,8 @@ import {
 } from '../index';
 
 describe('Direct-Brand-Only SaaS Directory compliance', () => {
-  it('contains zero intermediary networks (partnerstack / impact) and maintains 25 verified entries', () => {
-    expect(CURATED_SAAS_DIRECTORY).toHaveLength(25);
+  it('contains zero intermediary networks (partnerstack / impact) and maintains 26 verified entries', () => {
+    expect(CURATED_SAAS_DIRECTORY).toHaveLength(26);
     const allowed = new Set<string>(DIRECT_BRAND_PLATFORMS);
 
     for (const item of CURATED_SAAS_DIRECTORY) {

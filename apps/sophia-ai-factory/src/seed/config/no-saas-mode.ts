@@ -78,7 +78,7 @@ export function isPublicSelfServeSaasEnabled(env?: NoSaasEnv): boolean {
   return !isNoSaasModeActive(env);
 }
 
-/** True only when public NOWPayments USDT checkout is permitted. */
+/** True only when public NOWPayments checkout is permitted. */
 export function isNowPaymentsCheckoutEnabled(env?: NoSaasEnv): boolean {
   return isPublicSelfServeSaasEnabled(env);
 }

@@ -12,9 +12,24 @@ export function isPayOsEnabled(): boolean {
 }
 
 /**
+ * Dynamic request-time check for public NOWPayments (USDT) retail solicitation.
+ * Defaults to false (dormant standby) so public storefronts remain 100% Pure Fiat USD
+ * KYB-clean while preserving all backend IPN webhook handlers intact.
+ */
+export function isNowPaymentsFeatureEnabled(): boolean {
+  return process.env.FEATURE_NOWPAYMENTS === 'true';
+}
+
+/**
+ * NOWPayments dormant-standby feature flag.
+ * Kept for backwards compatibility; runtime callers must prefer `isNowPaymentsFeatureEnabled()`.
+ */
+export const FEATURE_NOWPAYMENTS = process.env.FEATURE_NOWPAYMENTS === 'true';
+
+/**
  * Single-source standby guard for ALL Vietnam domestic payment & QR rails
  * (PayOS, VietQR, VN QR, NAPAS 247, VND bank transfer).
- * Defaults to false (NOWPayments USDT ONLY) until explicit founder unlock.
+ * Defaults to false (dormant standby) until explicit founder unlock.
  */
 export function isVnPaymentRailsEnabled(): boolean {
   return isPayOsEnabled();

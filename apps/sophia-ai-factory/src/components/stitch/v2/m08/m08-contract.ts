@@ -335,23 +335,23 @@ function buildM08Faqs(locale: M08Locale, refundCopy: string): M08FaqItem[] {
       },
       {
         question: 'Sophia hỗ trợ những cổng thanh toán và chính sách hoàn tiền nào?',
-        answer: `Tất cả các gói dịch vụ được thanh toán qua Apache-2.0 BYOC + Turnkey SOPs & ZAi MCP Key với xác nhận IPN và kích hoạt tự động. ${refundCopy} ${NON_VN_USDT_JURISDICTION_NOTICE.vi}`,
+        answer: `Tất cả các gói bản quyền phần mềm B2B được thanh toán bằng Pure Fiat USD qua MoR (Card/ACH cho gói định kỳ) hoặc Hóa đơn Xuất khẩu Phần mềm B2B USD (Payoneer ACH/Card/SWIFT USD), song song bản Apache-2.0 BYOC ($0). ${refundCopy} ${NON_VN_USDT_JURISDICTION_NOTICE.vi}`,
       },
     ],
     [
       {
         question: 'How do 1-Key $10 FAL_KEY, ZAi Safety Shield v3 (95.5%), and Dual-Read GEO Hub billing work?',
         answer:
-          'Paste a single $10 pay-as-you-go FAL_KEY ($0/mo AI subscriptions, never expires) to power the 4-Tab Video Studio across the Auto-Tier Capital Ladder ($0.00 Flow GPU Probe → ~$0.28 4-Beat + HyperFrames 60fps → ~$0.65 Motion Pro Veo 3.1 / Kling v2) plus 3-in-1 Matrix (-38% to -55% BYOK). ZAi Safety Shield v3 (95.5% Protection across 6 Direct-Brand SaaS stacks, 2-hop OAuth/ITP Guard, Zero Shopify) and the Dual-Read GEO Hub (/review, /compare, /best, /deals + /md) carry $0.00 Sophia markup.',
+          'Paste a single $10 pay-as-you-go FAL_KEY ($0/mo AI subscriptions, never expires) to power the 4-Tab Video Studio across the Auto-Tier Capital Ladder ($0.00 Flow GPU Probe → ~$0.28 4-Beat + HyperFrames 60fps → ~$0.65 Motion Pro Veo 3.1 / Kling v2) plus 4K 1-Long + 3-Short (~$2.17 + 7-day $0.00 stem cache). ZAi Safety Shield v3 (95.5% Protection across 347 verified deals & 6 Direct-Brand SaaS stacks, 2-hop OAuth/ITP Guard, Zero Shopify) and the Dual-Read GEO Hub (/review, /compare, /best, /deals + /md) carry $0.00 Sophia markup.',
       },
       {
         question: 'What full workstation stack is included in the VIP MASTER (Lifetime White-Label Handover) tier?',
         answer:
-          'VIP MASTER (One-Time Lifetime White-Label Handover — 14-day full refund via Apache-2.0 BYOC + ZAi MCP Key, paired with 1-Key $10 FAL_KEY BYOK & 0% intermediary fees) unlocks the complete ZAi Marketing Kit Harness (29 CLI Commands + 23 zai mkt & 48 Dual Local/Cloud MCP Tools: 33 zai-local stdio [12-Core] + 15 Sophia /api/mcp, Black-Box ZAI_MCP_KEY via RemoteZAiMcpAdapter 4500ms fallback), Claude Code Director Mode (authoredCreativeOverrides multi-turn Grade-A 90+/100 script & visual passthrough at $0 extra LLM token cost, Exit-7 human terminal approval gate & ${secret:NAME} vault-safe execution), 24/7 zai sentinel SHA-256 Terms-Drift & Binomial Lead-Shaving Guard, Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA), SceneTakeLock BYOK Guard, 127.0.0.1:4310 Local SQLite WAL Workstation, Pure-Data Zero-COGS BYOS R2, and Sovereign White-Label.',
+          'VIP MASTER (One-Time Lifetime White-Label Handover — 14-day full USD refund via B2B Commercial Software Export Invoice, paired with 1-Key $10 FAL_KEY BYOK & 0% intermediary fees) unlocks the 5-Layer ZAiKit Sovereign OS (54 .claude rules/hooks/agents/skills, 10Hz War-Room, /zai-play ICP Gate), ZAi Marketing Kit Harness (29 CLI Commands + 23 zai mkt & 48 Dual Local/Cloud MCP Tools: 33 zai-local stdio [12-Core] + 15 Sophia /api/mcp, Black-Box ZAI_MCP_KEY via RemoteZAiMcpAdapter 4500ms fallback), Claude Code Director Mode (authoredCreativeOverrides multi-turn Grade-A 90+/100 script & visual passthrough at $0 extra LLM token cost, Exit-7 human terminal approval gate & ${secret:NAME} vault-safe execution), 24/7 zai sentinel SHA-256 Terms-Drift & Binomial Lead-Shaving Guard, Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA), SceneTakeLock BYOK Guard, 127.0.0.1:4310 Local SQLite WAL Workstation, Pure-Data Zero-COGS BYOS R2, and Sovereign White-Label.',
       },
       {
         question: 'Which payment methods and refund policy does Sophia support?',
-        answer: `All subscription and lifetime tiers are settled via Apache-2.0 BYOC (NO-SaaS) (global USDT/crypto) with automated IPN activation. ${refundCopy} ${NON_VN_USDT_JURISDICTION_NOTICE.en}`,
+        answer: `All commercial B2B software licenses settle in Pure Fiat USD via Merchant of Record (Card/ACH for recurring plans) or B2B Software Export USD Invoices (Payoneer ACH/Card/SWIFT USD), alongside free Apache-2.0 BYOC ($0 platform fee). ${refundCopy} ${NON_VN_USDT_JURISDICTION_NOTICE.en}`,
       },
     ],
   );
@@ -387,7 +387,7 @@ export function buildM08Content(
     yearlySaveBadge: t('Tiết kiệm ~17%', 'Save ~17%'),
     ctaPrimary: noSaasMode
       ? t('Tự Cài Apache-2.0 ($0)', 'Self-Host Apache-2.0 ($0)')
-      : t('Bắt đầu với USDT', 'Start with USDT'),
+      : t('Bắt đầu với Pure USD', 'Start in Pure USD'),
     ctaSecondary: t('Đăng nhập Studio', 'Studio Login'),
     studioLoginHref: '/login',
     navLinks: [
@@ -416,18 +416,18 @@ export function buildM08Content(
     perYearSuffix: t('/năm', '/yr'),
     oneTimeSuffix: t('trọn đời', 'lifetime'),
     tiers: buildM08Tiers(locale, noSaasMode),
-    paymentRailsHeading: t('Cổng Thanh Toán Chính Thức', 'Official Payment Rail'),
+    paymentRailsHeading: t('Kênh Thanh Toán Chính Thức (Pure Fiat USD)', 'Official Payment Rails (Pure Fiat USD)'),
     paymentRailsBody: t(
-      `Kích hoạt gói tự động qua IPN/Webhook tức thì bằng Apache-2.0 BYOC + Turnkey SOPs & ZAi MCP Key. ${NON_VN_USDT_JURISDICTION_NOTICE.vi}`,
-      `Automated instant tier activation via Apache-2.0 BYOC + Turnkey SOPs & ZAi MCP Key IPN webhooks. ${NON_VN_USDT_JURISDICTION_NOTICE.en}`,
+      `Apache-2.0 BYOC ($0) + Bản quyền phần mềm B2B Pure Fiat USD — MoR Card/ACH cho gói định kỳ & Hóa đơn Xuất khẩu Phần mềm B2B USD (Payoneer ACH/Card/SWIFT USD) kèm bảo đảm hoàn tiền 14 ngày (MASTER) / 30 ngày (Gói định kỳ). ${NON_VN_USDT_JURISDICTION_NOTICE.vi}`,
+      `Apache-2.0 BYOC ($0) + Commercial USD Software Licenses — MoR Card/ACH & B2B USD Export Invoice (Payoneer ACH/Card/SWIFT USD) with 14-Day MASTER / 30-Day Subscription USD Refund Guarantee. ${NON_VN_USDT_JURISDICTION_NOTICE.en}`,
     ),
     paymentRails: [
       {
-        name: 'Apache-2.0 BYOC + Turnkey SOPs & ZAi MCP Key',
-        badge: t('Toàn cầu · USDT/Crypto', 'Global · USDT/Crypto'),
+        name: 'Apache-2.0 BYOC ($0) + Commercial Pure-USD Software Licenses',
+        badge: t('Pure Fiat USD · MoR & B2B Invoice', 'Pure Fiat USD · MoR & B2B Invoice'),
         detail: t(
-          'Cổng thanh toán duy nhất cho các gói Starter, Growth, Premium và Master với kích hoạt IPN tự động (TRC20, Polygon, Arbitrum).',
-          'Sole active global payment rail for Starter, Growth, Premium, and Master with automated IPN activation (TRC20, Polygon, Arbitrum).',
+          'Thanh toán USD thuần cho gói Starter, Growth, Premium (MoR Card/ACH) và VIP MASTER (Hóa đơn Xuất khẩu Phần mềm B2B USD qua Payoneer ACH 1% / Card / SWIFT USD; hoàn tiền 14 ngày MASTER / 30 ngày gói định kỳ).',
+          'Pure Fiat USD settlement for Starter, Growth, Premium (MoR Card/ACH) and VIP MASTER (B2B Commercial Software Export USD Invoice via Payoneer ACH 1% / Card / SWIFT USD; 14-Day MASTER / 30-Day Subscription Refund Guarantee).',
         ),
       },
       ...(vnRailsEnabled

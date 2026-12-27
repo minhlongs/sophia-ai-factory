@@ -134,6 +134,36 @@ export function U26ScreenSwitch({
 
   const isLight = mounted && resolvedTheme === 'light';
 
+  const enrichedDiscoverySlot = (
+    <div className="space-y-4">
+      <section
+        data-testid="u26-self-selling-spotlight"
+        className="rounded-card border border-primary/35 bg-surface-container p-5 space-y-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-mono text-xs font-semibold uppercase tracking-wider text-primary">
+            {content.selfSellingSpotlight.badge}
+          </span>
+        </div>
+        <h3 className="font-headline text-lg font-bold text-on-surface">
+          {content.selfSellingSpotlight.title}
+        </h3>
+        <p className="text-sm text-on-surface-variant leading-relaxed">
+          {content.selfSellingSpotlight.summary}
+        </p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono text-xs">
+          <div className="rounded-xl border border-outline-variant/30 bg-surface-container-low p-3 overflow-x-auto text-on-surface">
+            <code>{content.selfSellingSpotlight.playCommand}</code>
+          </div>
+          <div className="rounded-xl border border-outline-variant/30 bg-surface-container-low p-3 overflow-x-auto text-on-surface">
+            <code>{content.selfSellingSpotlight.atozCommand}</code>
+          </div>
+        </div>
+      </section>
+      {discoverySlot}
+    </div>
+  );
+
   const variantProps = {
     content,
     filteredPartners,
@@ -150,7 +180,7 @@ export function U26ScreenSwitch({
     refreshError,
     copiedId,
     onCopyEndpoint: handleCopyEndpoint,
-    discoverySlot,
+    discoverySlot: enrichedDiscoverySlot,
   };
 
   let screen: ReactNode;

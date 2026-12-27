@@ -71,8 +71,8 @@ function makeMockD1() {
 }
 
 describe('zai-master-347-catalog & zai-policy-history-ledger', () => {
-  it('preserves ZAI_VERIFIED_DEALS=24 and reconciles 347 === 100 + 100 + 147 rows + 46 initial drift events', () => {
-    expect(ZAI_VERIFIED_DEALS).toHaveLength(24);
+  it('preserves ZAI_VERIFIED_DEALS=25 and reconciles 347 === 100 + 100 + 147 rows + 46 initial drift events', () => {
+    expect(ZAI_VERIFIED_DEALS).toHaveLength(25);
     expect(ZAI_MASTER_347_CATALOG).toHaveLength(347);
     expect(ZAI_MASTER_347_INITIAL_DRIFT_EVENTS).toHaveLength(46);
 

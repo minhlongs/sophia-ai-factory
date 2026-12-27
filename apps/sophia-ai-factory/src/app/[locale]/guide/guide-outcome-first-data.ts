@@ -363,6 +363,14 @@ const HUB_COPY_VI: GuideOutcomeHubCopy = {
         '/zai-cro "Kiểm tra đủ dữ liệu click SubID chưa và đề xuất giả thuyết A/B ưu tiên cho chiến dịch cometly.com"',
       costBadge: '$0.00',
     },
+    {
+      id: 'self-sell-sophia-deal0',
+      goal: 'Flagship Deal #0: Quảng bá Sophia AI Factory (Pure USD Partner Program — 30% định kỳ / $499.90 MASTER, cookie 90 ngày)',
+      slashCommand: '/zai-play + /zai-atoz',
+      prompt:
+        '/zai-play create --slug sophia-self-sell --template high-ticket-b2b-saas --domain aff.mekongmind.com --brand "Sophia AI Factory" && /zai-atoz aff.mekongmind.com',
+      costBadge: '~$2.17 BYOK',
+    },
   ],
   tryRunTitle:
     '3. Bài Chạy Thử Lần Đầu $0.00 (5 Phút · Chỉ Tạo Bản Nháp, Không Tốn Tiền, Không Đăng Kênh)',
@@ -678,6 +686,14 @@ const HUB_COPY_EN: GuideOutcomeHubCopy = {
       prompt:
         '/zai-cro "Check SubID tracking readiness and design the next pre-registered A/B test for cometly.com"',
       costBadge: '$0.00',
+    },
+    {
+      id: 'self-sell-sophia-deal0',
+      goal: 'Flagship Deal #0: Promote Sophia AI Factory (Pure USD Partner Program — 30% Recurring / $499.90 MASTER, 90-Day Cookie)',
+      slashCommand: '/zai-play + /zai-atoz',
+      prompt:
+        '/zai-play create --slug sophia-self-sell --template high-ticket-b2b-saas --domain aff.mekongmind.com --brand "Sophia AI Factory" && /zai-atoz aff.mekongmind.com',
+      costBadge: '~$2.17 BYOK',
     },
   ],
   tryRunTitle:

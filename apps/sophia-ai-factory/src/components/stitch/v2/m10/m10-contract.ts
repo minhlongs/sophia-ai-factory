@@ -235,8 +235,8 @@ export function buildM10Content(locale: M10Locale): M10Content {
     section3Number: '03',
     section3Heading: pick(
       isVi,
-      '3. Cam Kết An Toàn, Tuân Thủ 5-Gate & Thanh Toán USDT',
-      '3. Security, 5-Gate Compliance & USDT Settlement Safeguards',
+      '3. Cam Kết An Toàn, Tuân Thủ 5-Gate & Bản Quyền Pure USD',
+      '3. Security, 5-Gate Compliance & Pure-USD Licensing Safeguards',
     ),
     safeguards: [
       {

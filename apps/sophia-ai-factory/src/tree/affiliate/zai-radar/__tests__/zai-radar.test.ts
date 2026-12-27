@@ -63,8 +63,10 @@ function createInMemorySettingsD1(): D1Database {
 }
 
 describe('ZAI_VERIFIED_DEALS catalog', () => {
-  it('exposes exactly 24 verified 100% direct-brand SaaS deals with zero intermediary marketplaces', () => {
-    expect(ZAI_VERIFIED_DEALS).toHaveLength(24);
+  it('exposes exactly 25 verified 100% direct-brand SaaS deals (including Flagship Deal #0 sophia-ai-factory) with zero intermediary marketplaces', () => {
+    expect(ZAI_VERIFIED_DEALS).toHaveLength(25);
+    expect(ZAI_VERIFIED_DEALS[0]?.slug).toBe('sophia-ai-factory');
+    expect(findVerifiedZaiDeal('aff.mekongmind.com')?.slug).toBe('sophia-ai-factory');
     expect(
       ZAI_VERIFIED_DEALS.every(
         (d) => isDirectBrandSaasSettlement(d.network) && !isBlockedIntermediaryMarketplace(d.network) && d.decision !== 'REJECT',

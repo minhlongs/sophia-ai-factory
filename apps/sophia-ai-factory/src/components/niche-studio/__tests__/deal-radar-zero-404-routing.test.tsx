@@ -108,9 +108,9 @@ const KNOWN_DEAD_404_FRAGMENTS = [
 
 describe('Deal Radar & Affiliate Discovery Zero-404 Catalog Guard', () => {
   it('contains zero known-404 URLs across all 3 deal catalogs and enforces https://', () => {
-    expect(ZAI_VERIFIED_DEALS).toHaveLength(24);
+    expect(ZAI_VERIFIED_DEALS).toHaveLength(25);
     expect(affiliateProgramsData.programs).toHaveLength(20);
-    expect(CURATED_SAAS_DIRECTORY).toHaveLength(25);
+    expect(CURATED_SAAS_DIRECTORY).toHaveLength(26);
 
     const allUrls: string[] = [
       ...ZAI_VERIFIED_DEALS.flatMap((d) => [d.productUrl, d.programUrl, d.evidenceUrl]),

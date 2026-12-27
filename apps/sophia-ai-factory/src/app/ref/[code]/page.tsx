@@ -92,7 +92,7 @@ export default async function ReferralPage({ params }: Props) {
   if (marketingConsent) {
     cookieStore.set('ref', code, {
       path: '/',
-      maxAge: 30 * 24 * 60 * 60,
+      maxAge: 90 * 24 * 60 * 60,
       httpOnly: true,
       secure: true,
       sameSite: 'lax',

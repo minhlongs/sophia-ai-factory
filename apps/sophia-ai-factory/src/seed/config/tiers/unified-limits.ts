@@ -18,7 +18,7 @@ export interface UnifiedTierLimits {
   priceInCents: number;
   /** Price in USD dollars for display */
   price: number;
-  currency: 'USDT';
+  currency: 'USD';
 
   // ── Video Factory limits ────────────────────────────────────────────────
   /** Max video templates available */

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useLocale } from 'next-intl';
 import { CLOUD_VIDEO_QUOTA_BY_TIER } from '@/seed/config/tiers/video-quota-tiers';
 import { UNIFIED_TIERS } from '@/seed/config/tiers/unified-limits';
+import { AFFILIATE_RATE_BY_TIER } from '@/seed/config/revenue-share';
 import {
   PricingRoiCalculatorHeader,
   PricingRoiSummaryCard,
@@ -14,10 +15,27 @@ export { PricingRoiCalculatorHeader, PricingRoiSummaryCard };
 const GROWTH_VIDEO_LIMIT = CLOUD_VIDEO_QUOTA_BY_TIER.PREMIUM;
 const VIDEO_PRESETS = [12, 18, 24, GROWTH_VIDEO_LIMIT].filter((n) => n <= GROWTH_VIDEO_LIMIT);
 
+const STARTER_COMMISSION_PER_REFERRAL_USD =
+  (UNIFIED_TIERS.BASIC.price * AFFILIATE_RATE_BY_TIER.BASIC) / 100;
+const STARTER_BREAKEVEN_REFERRALS = Math.ceil(
+  UNIFIED_TIERS.BASIC.price / STARTER_COMMISSION_PER_REFERRAL_USD,
+);
+const STARTER_BREAKEVEN_EARNINGS_USD =
+  STARTER_BREAKEVEN_REFERRALS * STARTER_COMMISSION_PER_REFERRAL_USD;
+
+const MASTER_COMMISSION_PER_REFERRAL_USD =
+  (UNIFIED_TIERS.MASTER.price * AFFILIATE_RATE_BY_TIER.MASTER) / 100;
+const MASTER_BREAKEVEN_REFERRALS = Math.ceil(
+  UNIFIED_TIERS.MASTER.price / MASTER_COMMISSION_PER_REFERRAL_USD,
+);
+const MASTER_BREAKEVEN_EARNINGS_USD =
+  MASTER_BREAKEVEN_REFERRALS * MASTER_COMMISSION_PER_REFERRAL_USD;
+
 export function PricingRoiCalculator() {
   const locale = useLocale();
   const isVi = locale === 'vi';
   const [videosPerMonth, setVideosPerMonth] = useState<number>(GROWTH_VIDEO_LIMIT);
+  const [showPartnerOffset, setShowPartnerOffset] = useState<boolean>(true);
 
   const traditionalAgencyCost = videosPerMonth * 150;
   // Video rendering requires Growth (PREMIUM) or higher — never Starter (BASIC).
@@ -113,6 +131,73 @@ export function PricingRoiCalculator() {
         </div>
 
         <PricingRoiSummaryCard isVi={isVi} netMonthlySavings={netMonthlySavings} growthMonthlyCost={growthMonthlyCost} />
+      </div>
+
+      {/* Dual Self-Selling Partner Break-Even Readout (Derived from AFFILIATE_RATE_BY_TIER) */}
+      <div
+        data-testid="pricing-partner-offset-panel"
+        className="mt-6 rounded-xl border border-indigo-400/30 bg-[#0B0E14]/90 p-5 space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-wider text-indigo-300">
+              {isVi ? 'BÙ ĐẮP CHI PHÍ BẰNG CHƯƠNG TRÌNH ĐỐI TÁC PURE USD' : 'SELF-SELLING PURE-USD PARTNER OFFSET MATH'}
+            </p>
+            <p className="text-xs text-slate-300 mt-1">
+              {isVi
+                ? 'So sánh bộ 4K Shared-Spine (~$2.17 BYOK vs $12.40 rời / $400+ agency) và mốc hòa vốn bản quyền từ hoa hồng giới thiệu chuẩn D1:'
+                : 'Pair ~$2.17 4K Shared-Spine BYOK packs (vs $12.40 naive / $400+ agency) with deterministic D1 Partner Program break-even math:'}
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-pressed={showPartnerOffset}
+            onClick={() => setShowPartnerOffset((prev) => !prev)}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-pill border border-indigo-400/40 bg-indigo-500/15 px-4 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25 transition-colors"
+          >
+            {showPartnerOffset
+              ? isVi
+                ? 'Ẩn Bảng Hòa Vốn Đối Tác'
+                : 'Hide Partner Break-Even'
+              : isVi
+                ? 'Hiện Bảng Hòa Vốn Đối Tác'
+                : 'Show Partner Break-Even'}
+          </button>
+        </div>
+
+        {showPartnerOffset ? (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 text-sm">
+            <div className="rounded-xl border border-[#1E2235] bg-[#121722]/90 p-4 space-y-1">
+              <p className="font-mono text-xs text-slate-400">
+                {isVi ? 'MỐC HÒA VỐN STARTER ($199/THÁNG)' : 'STARTER LICENSE BREAK-EVEN ($199/MO)'}
+              </p>
+              <p className="font-headline text-lg font-bold tabular-nums text-emerald-400">
+                {STARTER_BREAKEVEN_REFERRALS} {isVi ? 'khách Starter' : 'referred Starter users'} = $
+                {STARTER_BREAKEVEN_EARNINGS_USD.toFixed(2)}/mo USD
+              </p>
+              <p className="text-xs text-slate-300">
+                {isVi
+                  ? `${AFFILIATE_RATE_BY_TIER.BASIC}% định kỳ ($${STARTER_COMMISSION_PER_REFERRAL_USD.toFixed(2)}/tháng × ${STARTER_BREAKEVEN_REFERRALS}) phủ 100% chi phí gói Starter.`
+                  : `${AFFILIATE_RATE_BY_TIER.BASIC}% recurring ($${STARTER_COMMISSION_PER_REFERRAL_USD.toFixed(2)}/mo × ${STARTER_BREAKEVEN_REFERRALS}) covers 100% of your $199/mo Starter license.`}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#1E2235] bg-[#121722]/90 p-4 space-y-1">
+              <p className="font-mono text-xs text-slate-400">
+                {isVi ? 'MỐC HÒA VỐN VIP MASTER (TRỌN ĐỜI)' : 'VIP MASTER HANDOVER BREAK-EVEN'}
+              </p>
+              <p className="font-headline text-lg font-bold tabular-nums text-amber-300">
+                {MASTER_BREAKEVEN_REFERRALS} {isVi ? 'bàn giao MASTER' : 'referred MASTER handovers'} = $
+                {MASTER_BREAKEVEN_EARNINGS_USD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
+              </p>
+              <p className="text-xs text-slate-300">
+                {isVi
+                  ? `${AFFILIATE_RATE_BY_TIER.MASTER}% một lần ($${MASTER_COMMISSION_PER_REFERRAL_USD.toFixed(2)} USD × ${MASTER_BREAKEVEN_REFERRALS}) hoàn 100% phí bản quyền VIP MASTER.`
+                  : `${AFFILIATE_RATE_BY_TIER.MASTER}% one-time ($${MASTER_COMMISSION_PER_REFERRAL_USD.toFixed(2)} USD × ${MASTER_BREAKEVEN_REFERRALS}) covers 100% of VIP MASTER.`}
+              </p>
+            </div>
+          </div>
+        ) : null}
       </div>
     </section>
   );

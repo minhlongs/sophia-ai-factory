@@ -115,7 +115,7 @@ describe('zai-radar-actions', () => {
 
     const res = await listZaiRadarCatalogAction();
     expect(res.success).toBe(true);
-    expect(res.data?.verifiedDeals).toHaveLength(24);
+    expect(res.data?.verifiedDeals).toHaveLength(25);
     expect(res.data?.hasByokLlmKey).toBe(true);
     expect(JSON.stringify(res)).not.toContain('sk-or-secret-never-leak');
   });
@@ -662,8 +662,8 @@ describe('zai-radar-actions', () => {
   });
 
   it('overlays workspace empirical EPC telemetry onto catalog deals and flags autoPauseRecommended', async () => {
-    const firstDeal = ZAI_VERIFIED_DEALS[0];
-    const secondDeal = ZAI_VERIFIED_DEALS[1];
+    const firstDeal = ZAI_VERIFIED_DEALS[1];
+    const secondDeal = ZAI_VERIFIED_DEALS[2];
     const baseDb = makeMockD1();
     const empiricalRows = [
       {
@@ -724,7 +724,7 @@ describe('zai-radar-actions', () => {
 
     const res = await listZaiRadarCatalogAction();
     expect(res.success).toBe(true);
-    expect(res.data?.verifiedDeals).toHaveLength(24);
+    expect(res.data?.verifiedDeals).toHaveLength(25);
 
     const deal0 = res.data?.verifiedDeals.find((d) => d.slug === firstDeal.slug);
     expect(deal0?.empiricalStats).toEqual({
@@ -744,7 +744,7 @@ describe('zai-radar-actions', () => {
       autoPauseRecommended: true,
     });
 
-    const dealUnmatched = res.data?.verifiedDeals.find((d) => d.slug === ZAI_VERIFIED_DEALS[2].slug);
+    const dealUnmatched = res.data?.verifiedDeals.find((d) => d.slug === ZAI_VERIFIED_DEALS[3].slug);
     expect(dealUnmatched?.empiricalStats).toBeUndefined();
 
     expect(res.data?.tenantCrmEntries[0]?.deal.empiricalStats?.epcUsd).toBe(5);
