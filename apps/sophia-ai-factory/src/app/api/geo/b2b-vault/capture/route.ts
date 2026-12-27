@@ -59,6 +59,53 @@ function escapeHtml(raw: string): string {
     .replace(/'/g, '&#39;');
 }
 
+function buildVerifyHtmlBlock(
+  verifyUrl: string | null,
+  isVi: boolean,
+  watchPriceDrift: boolean,
+): string {
+  if (!verifyUrl) return '';
+  const heading = isVi ? 'Bước Xác Nhận 2 Lớp (Double Opt-In):' : 'Double Opt-In Confirmation Required:';
+  const body = isVi
+    ? watchPriceDrift
+      ? 'Bấm nút bên dưới để kích hoạt cảnh báo biến động giá 24/7 và nhận ưu đãi đối tác xác minh.'
+      : 'Bấm nút bên dưới để xác nhận email và nhận ưu đãi đối tác xác minh.'
+    : watchPriceDrift
+      ? 'Click below to confirm your email and activate 24/7 SaaS Price-Drift Alerts & Verified Stack Perks.'
+      : 'Click below to confirm your email and unlock Verified Stack Perks.';
+  const cta = isVi ? 'Xác Nhận Email & Kích Hoạt Watchdog' : 'Confirm Email & Activate Watchdog';
+  return [
+    `<div style="margin:20px 0;padding:16px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc">`,
+    `<p style="margin:0 0 10px 0"><strong>${escapeHtml(heading)}</strong> ${escapeHtml(body)}</p>`,
+    `<a href="${escapeHtml(verifyUrl)}" style="display:inline-block;padding:10px 18px;background:#0f172a;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600">${escapeHtml(cta)}</a>`,
+    `</div>`,
+  ].join('\n');
+}
+
+function getReportEmailCopy(isVi: boolean, brandLabel: string, toolName: string) {
+  return isVi
+    ? {
+        subject: `[${brandLabel}] Báo Cáo TCO ${toolName} & Xác Nhận Cảnh Báo Biến Động Giá`,
+        heading: `Báo Cáo TCO & Hòa Vốn: ${toolName}`,
+        spendLabel: 'Chi phí SaaS ước tính / tháng',
+        savingsLabel: 'Tiết kiệm ròng ước tính / tháng',
+        breakEvenLabel: 'Ngày hòa vốn ước tính',
+        permalinkCta: 'Mở Link Báo Cáo TCO Chia Sẻ Được',
+        unsubPrompt: 'Không muốn nhận thêm thông báo?',
+        unsubCta: 'Hủy đăng ký 1 chạm',
+      }
+    : {
+        subject: `[${brandLabel}] Your Board-Ready ${toolName} TCO Report & Price-Drift Watchdog`,
+        heading: `Board-Ready TCO & Break-Even Report: ${toolName}`,
+        spendLabel: 'Estimated SaaS Spend / mo',
+        savingsLabel: 'Estimated Net Monthly Savings',
+        breakEvenLabel: 'Estimated Break-Even',
+        permalinkCta: 'Open Shareable TCO Permalink',
+        unsubPrompt: 'Prefer no further alerts?',
+        unsubCta: '1-Click Unsubscribe',
+      };
+}
+
 function buildDay0ReportEmail(params: {
   readonly locale: 'vi' | 'en';
   readonly brandLabel: string;
@@ -72,44 +119,25 @@ function buildDay0ReportEmail(params: {
   readonly watchPriceDrift: boolean;
 }): { readonly subject: string; readonly html: string; readonly text: string } {
   const isVi = params.locale === 'vi';
+  const copy = getReportEmailCopy(isVi, params.brandLabel, params.toolName);
   const spend = formatUsdFromCents(params.spendCents);
   const savings = formatUsdFromCents(params.savingsCents);
   const breakEven = params.breakEvenDays !== null ? `${params.breakEvenDays}d` : '—';
-
-  const subject = isVi
-    ? `[${params.brandLabel}] Báo Cáo TCO ${params.toolName} & Xác Nhận Cảnh Báo Biến Động Giá`
-    : `[${params.brandLabel}] Your Board-Ready ${params.toolName} TCO Report & Price-Drift Watchdog`;
-
-  const verifyBlock = params.verifyUrl
-    ? [
-        `<div style="margin:20px 0;padding:16px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc">`,
-        `<p style="margin:0 0 10px 0"><strong>${escapeHtml(isVi ? 'Bước Xác Nhận 2 Lớp (Double Opt-In):' : 'Double Opt-In Confirmation Required:')}</strong> ${escapeHtml(
-          isVi
-            ? params.watchPriceDrift
-              ? 'Bấm nút bên dưới để kích hoạt cảnh báo biến động giá 24/7 và nhận ưu đãi đối tác xác minh.'
-              : 'Bấm nút bên dưới để xác nhận email và nhận ưu đãi đối tác xác minh.'
-            : params.watchPriceDrift
-              ? 'Click below to confirm your email and activate 24/7 SaaS Price-Drift Alerts & Verified Stack Perks.'
-              : 'Click below to confirm your email and unlock Verified Stack Perks.',
-        )}</p>`,
-        `<a href="${escapeHtml(params.verifyUrl)}" style="display:inline-block;padding:10px 18px;background:#0f172a;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600">${escapeHtml(isVi ? 'Xác Nhận Email & Kích Hoạt Watchdog' : 'Confirm Email & Activate Watchdog')}</a>`,
-        `</div>`,
-      ].join('\n')
-    : '';
+  const verifyBlock = buildVerifyHtmlBlock(params.verifyUrl, isVi, params.watchPriceDrift);
 
   const html = [
     `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;color:#0f172a;line-height:1.55">`,
     `<p style="font-size:12px;color:#475569;text-transform:uppercase;letter-spacing:0.06em">${escapeHtml(params.brandLabel)}</p>`,
-    `<h2 style="margin:8px 0">${escapeHtml(isVi ? `Báo Cáo TCO & Hòa Vốn: ${params.toolName}` : `Board-Ready TCO & Break-Even Report: ${params.toolName}`)}</h2>`,
+    `<h2 style="margin:8px 0">${escapeHtml(copy.heading)}</h2>`,
     `<ul style="padding-left:18px">`,
-    `<li><strong>${isVi ? 'Chi phí SaaS ước tính / tháng' : 'Estimated SaaS Spend / mo'}:</strong> ${escapeHtml(spend)}</li>`,
-    `<li><strong>${isVi ? 'Tiết kiệm ròng ước tính / tháng' : 'Estimated Net Monthly Savings'}:</strong> ${escapeHtml(savings)}</li>`,
-    `<li><strong>${isVi ? 'Ngày hòa vốn ước tính' : 'Estimated Break-Even'}:</strong> ${escapeHtml(breakEven)}</li>`,
+    `<li><strong>${copy.spendLabel}:</strong> ${escapeHtml(spend)}</li>`,
+    `<li><strong>${copy.savingsLabel}:</strong> ${escapeHtml(savings)}</li>`,
+    `<li><strong>${copy.breakEvenLabel}:</strong> ${escapeHtml(breakEven)}</li>`,
     `</ul>`,
-    `<p><a href="${escapeHtml(params.permalinkUrl)}" style="display:inline-block;padding:12px 20px;background:#4338ca;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600">${escapeHtml(isVi ? 'Mở Link Báo Cáo TCO Chia Sẻ Được' : 'Open Shareable TCO Permalink')}</a></p>`,
+    `<p><a href="${escapeHtml(params.permalinkUrl)}" style="display:inline-block;padding:12px 20px;background:#4338ca;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600">${escapeHtml(copy.permalinkCta)}</a></p>`,
     verifyBlock,
     `<hr style="border:none;border-top:1px solid #e2e8f0;margin:20px 0" />`,
-    `<p style="font-size:12px;color:#64748b">${escapeHtml(isVi ? 'Không muốn nhận thêm thông báo?' : 'Prefer no further alerts?')} <a href="${escapeHtml(params.unsubscribeUrl)}">${escapeHtml(isVi ? 'Hủy đăng ký 1 chạm' : '1-Click Unsubscribe')}</a>.</p>`,
+    `<p style="font-size:12px;color:#64748b">${escapeHtml(copy.unsubPrompt)} <a href="${escapeHtml(params.unsubscribeUrl)}">${escapeHtml(copy.unsubCta)}</a>.</p>`,
     `</div>`,
   ]
     .filter(Boolean)
@@ -127,7 +155,7 @@ function buildDay0ReportEmail(params: {
     .filter(Boolean)
     .join('\n');
 
-  return { subject, html, text };
+  return { subject: copy.subject, html, text };
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
