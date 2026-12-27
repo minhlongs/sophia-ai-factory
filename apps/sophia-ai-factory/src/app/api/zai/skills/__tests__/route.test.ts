@@ -126,6 +126,9 @@ describe('GET /api/zai/skills — SHA-256 MASTER skills manifest endpoint', () =
     expect(res.headers.get('etag')).toBe(`"${manifest.manifestSha256}"`);
 
     const expectedPaths = [
+      '.claude/agents/zai-director.md',
+      '.claude/agents/zai-kongming.md',
+      '.claude/agents/zai-scout.md',
       '.claude/agents/zai-suntzu.md',
       '.claude/commands/zai-atoz.md',
       '.claude/commands/zai-byok.md',

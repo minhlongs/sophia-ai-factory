@@ -14,13 +14,14 @@ import {
   buildCliRedactionAndTelemetryMapperBlock,
   buildCliSkillsSyncAndUpdateBlock,
 } from './zai-zero-ip-warroom-hud-template';
+import { buildCliHostLlmRouterBlock } from './zai-zero-ip-host-llm-router-template';
 import { buildCliLocalMediaMuscleBlock } from './zai-zero-ip-local-media-muscle';
 
 const OPERATOR_HANDLE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$/;
 const SAFE_TOKEN_RE = /^[A-Za-z0-9._-]{8,256}$/;
 const DEFAULT_OPERATOR_HANDLE = 'master-operator';
 const DEFAULT_ORIGIN_URL = 'https://aff.mekongmind.com';
-const DEFAULT_CLI_VERSION = '3.0.0-agentkit-cognitive-foundation';
+const DEFAULT_CLI_VERSION = '3.1.0-agentkit-4tier-routing';
 
 export interface MasterZaiInstallScriptParams {
   readonly originUrl: string;
@@ -682,8 +683,9 @@ function buildCliCockpitProvisionBlock(): string {
     '  fs.writeFileSync(claudeMdPath, claudeMd, { mode: 0o644 });',
     '',
     '  const cmdPath = ensureFallbackCommands(paths);',
+    '  const hostLlm = syncSafeHostClaudeLlmSettings(paths, cfg);',
     '',
-    '  return { mcpConfigPath, claudeMdPath, cmdPath };',
+    '  return { mcpConfigPath, claudeMdPath, cmdPath, settingsLocalPath: hostLlm.settingsLocalPath, modelRouting: hostLlm.modelRouting };',
     '}',
     '',
     'function writeLauncherArtifacts(paths, mcpConfigPath) {',
@@ -788,6 +790,7 @@ function buildCliCockpitLauncherBlock(): string {
     '  const cliAutoUpdate = await autoHotUpdateCliIfChanged(paths, cfg, flags);',
     '  const provisioned = provisionWorkstation(paths, cfg);',
     '  const skillsSync = await syncSkillsManifest(paths, cfg, cliAutoUpdate.updated ? { ...flags, "sync-skills": true } : flags);',
+    '  const agentPromotions = applyHostAgentModelPromotions(paths, provisioned.modelRouting);',
     '  const launcher = writeLauncherArtifacts(paths, provisioned.mcpConfigPath);',
     '  const hasTmux = hasBinary("tmux");',
     '  const result = {',
@@ -798,8 +801,11 @@ function buildCliCockpitLauncherBlock(): string {
     '    dryRun: Boolean(flags["dry-run-launcher"]),',
     '    workstationDir: paths.workstation,',
     '    mcpConfigPath: provisioned.mcpConfigPath,',
+    '    settingsLocalPath: provisioned.settingsLocalPath,',
     '    claudeMdPath: provisioned.claudeMdPath,',
     '    commandDocPath: provisioned.cmdPath,',
+    '    modelRouting: provisioned.modelRouting,',
+    '    agentPromotions,',
     '    cliAutoUpdate,',
     '    skillsSync,',
     '    tmuxConfPath: launcher.tmuxConfPath,',
@@ -979,6 +985,7 @@ export function buildZeroIpMasterZaiCliScript(params: ZeroIpMasterZaiCliParams):
   return [
     buildCliEnvAndHelpersBlock(mcpUrl, version),
     buildCliRedactionAndTelemetryMapperBlock(),
+    buildCliHostLlmRouterBlock(),
     buildCliLocalMediaMuscleBlock(),
     buildCliMcpServerBlock(),
     buildCliAtozBlock(),

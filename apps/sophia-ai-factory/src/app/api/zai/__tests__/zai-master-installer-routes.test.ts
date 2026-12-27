@@ -202,7 +202,7 @@ describe('MASTER-gated /api/zai/install and /api/zai/cli.mjs routes', () => {
     expect(res.headers.get('content-type')).toContain('application/javascript');
     expect(res.headers.get('cache-control')).toBe('private, no-cache');
     expect(res.headers.get('etag')).toMatch(/^"[a-f0-9]{64}"$/);
-    expect(res.headers.get('x-zai-protocol-version')).toBe('2026.12.89');
+    expect(res.headers.get('x-zai-protocol-version')).toBe('2026.12.90');
 
     const cliBody = await res.text();
     const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zai-cli-test-'));
@@ -433,13 +433,13 @@ describe('MASTER-gated /api/zai/install and /api/zai/cli.mjs routes', () => {
     }
   });
 
-  it('Test 6: v3.0.0-agentkit-cognitive-foundation renders 3-Zone War-Room HUD, syncs 9 SHA-256 skills with 304 ETag, maps MCP telemetry, and preserves Founder wrapper on zai update', async () => {
+  it('Test 6: v3.1.0-agentkit-4tier-routing renders 3-Zone War-Room HUD, syncs 12 SHA-256 skills with 304 ETag, maps MCP telemetry, and preserves Founder wrapper on zai update', async () => {
     const cliRes = await getCliMjs(
       makeRequest('/api/zai/cli.mjs', { authorization: `Bearer ${TEST_BEARER_KEY}` }),
     );
     expect(cliRes.status).toBe(200);
     const cliBody = await cliRes.text();
-    expect(cliBody).toContain('"3.0.0-agentkit-cognitive-foundation"');
+    expect(cliBody).toContain('"3.1.0-agentkit-4tier-routing"');
 
     const manifest = buildZaiSovereignSkillsManifest();
     const expectedEtag = `"${manifest.manifestSha256}"`;
@@ -502,11 +502,11 @@ describe('MASTER-gated /api/zai/install and /api/zai/cli.mjs routes', () => {
     delete childEnv.CODEX_SANDBOX;
 
     try {
-      // 6a. Verify doctor reports v3.0.0-agentkit-cognitive-foundation
+      // 6a. Verify doctor reports v3.1.0-agentkit-4tier-routing
       const doctorRes = await runCliAsync([cliFile, 'doctor', '--profile', 'huuthong.dongthap', '--json'], childEnv);
       expect(doctorRes.status).toBe(0);
       const doctorJson = JSON.parse(doctorRes.stdout) as { version: string };
-      expect(doctorJson.version).toBe('3.0.0-agentkit-cognitive-foundation');
+      expect(doctorJson.version).toBe('3.1.0-agentkit-4tier-routing');
 
       // 6b. Run 3-Zone War-Room HUD --once and assert all 3 zones + slots + stems
       const radarRes = await runCliAsync(
@@ -543,8 +543,8 @@ describe('MASTER-gated /api/zai/install and /api/zai/cli.mjs routes', () => {
       expect(update1Json.updated).toBe(true);
       expect(update1Json.preservedDeveloperWorkstation).toBe(false);
       expect(update1Json.skills.status).toBe('synced');
-      expect(update1Json.skills.syncedCount).toBe(9);
-      expect(update1Json.skills.harnessProtocolVersion).toBe('2026.12.89');
+      expect(update1Json.skills.syncedCount).toBe(12);
+      expect(update1Json.skills.harnessProtocolVersion).toBe('2026.12.90');
 
       const workstationDir = path.join(fakeHome, '.zai', 'profiles', 'huuthong.dongthap', 'workstation');
       for (const entry of manifest.entries) {

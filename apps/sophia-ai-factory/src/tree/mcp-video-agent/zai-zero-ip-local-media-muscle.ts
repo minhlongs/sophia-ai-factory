@@ -202,6 +202,7 @@ function buildDoctorCaptureAndSpendBlock(): string {
     '      ffprobe: hasBinary("ffprobe"),',
     '      chrome: Boolean(chromePath),',
     '    },',
+    '    modelRouting: resolveHostModelRouting(),',
     '    gateUpdates: { prepare: cfg.apiKey ? "pass" : "warn" },',
     '  };',
     '}',

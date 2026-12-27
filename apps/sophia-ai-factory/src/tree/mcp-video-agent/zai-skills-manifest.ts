@@ -16,7 +16,7 @@
 
 import { createHash } from 'node:crypto';
 
-export const ZAI_HARNESS_PROTOCOL_VERSION = '2026.12.89' as const;
+export const ZAI_HARNESS_PROTOCOL_VERSION = '2026.12.90' as const;
 export const ZAI_SKILLS_MANIFEST_SCHEMA = 'zai.skills_manifest.v1' as const;
 
 export interface ZaiSkillManifestEntry {
@@ -51,15 +51,16 @@ Run every affiliate video campaign through 6 observable, fail-closed stages usin
 
 1. **Stage 1 — Gate 1 Lock & Gate 2 Prepare (\`$0.00\`):**
    - Interview the operator one question at a time until the campaign contract (target Direct-Brand SaaS URL, audience, locale, 1-Long + 3-Short 4K pack scope, budget cap) is locked via explicit \`Confirm | Edit | Abort\`.
-   - Probe workstation & cloud readiness in one batch using \`zai_local_preflight_doctor\`, \`sophia_check_byok_balance\`, and \`sophia_zai_hunt_deals\`.
+   - Delegate fast preflight & readiness probing to \`@zai-scout\` (\`haiku\`) in one batch using \`zai_local_preflight_doctor\`, \`sophia_check_byok_balance\`, and \`sophia_zai_hunt_deals\` to keep Main Brain (\`opus\`) context lean.
 2. **Stage 2 — \`$0.00\` Fail-Closed UI Proof Gate:**
-   - Call \`zai_local_capture_ui_proof\` (or \`zai atoz capture-ui --url <https-url> --run-id <id> --json\`) to capture 4 real 4K (\`3840x2160\`) public SaaS UI views and emit \`ui-proof-grid-2x2.png\`.
-   - IMMEDIATELY call multimodal \`Read()\` on \`ui-proof-grid-2x2.png\`.
+   - Delegate candidate SaaS URL probing to \`@zai-scout\` (\`haiku\`) via \`zai_local_capture_ui_proof\` (or \`zai atoz capture-ui --url <https-url> --run-id <id> --json\`) to capture 4 real 4K (\`3840x2160\`) public SaaS UI views and emit \`ui-proof-grid-2x2.png\`.
+   - Main Brain (\`opus\`) MUST immediately call multimodal \`Read()\` on \`ui-proof-grid-2x2.png\`.
    - If \`< 4\` real product views are visible (cookie wall, anti-bot, or blank page), retry \`zai_local_capture_ui_proof\` with explicit \`candidateUrls\` (\`/product\`, \`/pricing\`, \`https://www.<domain>\`) at \`$0.00\` BEFORE Exit-7, or pass \`allowDataDrivenUi: true\` to render explicit \`EDITORIAL PRODUCT OVERVIEW\` cards. NEVER spend \`fal.ai\` credits on broken UI and NEVER label non-DOM B-roll as \`LIVE PRODUCT\`.
 3. **Stage 3 — \`$0.00\` Grounded Script + \`@zai-suntzu\` Pre-Spend Audit:**
-   - Draft the 1-Long + 3-Short funnel using \`sophia_plan_1long_3short_funnel\` and verify conversion quality via \`sophia_score_video_conversion\` (\`>= 85\`).
+   - Delegate 1-Long + 3-Short spoken script and 3 distinct Short hook drafting to \`@zai-director\` (\`sonnet\`) using \`sophia_plan_1long_3short_funnel\` and verify conversion quality via \`sophia_score_video_conversion\` (\`>= 85\`).
+   - Consult \`@zai-kongming\` (\`opus\` / host strategist tier) on hard deal economics, cookie-vs-trial friction, or conversion trade-offs.
    - Ground every pricing, trial, and commission claim in verified deal evidence — zero \`[Estimated - see official terms]\` boilerplate.
-   - Invoke \`@zai-suntzu\` for pre-spend review and record the pre-spend verdict via \`zai_local_record_visual_verdict\` (\`gate: "pre"\`).
+   - Invoke \`@zai-suntzu\` (\`opus\`) for pre-spend review and record the pre-spend verdict via \`zai_local_record_visual_verdict\` (\`gate: "pre"\`).
 4. **Stage 4 — Exit-7 Human TTY Spend Gate:**
    - Check integer \`USD_cents\` spend ledger and 7-day local stem cache via \`zai_local_spend_shield\` (or \`zai atoz spend-ledger --run-id <id> --json\`).
    - Pause and instruct the human operator to press \`[A]\` / \`Option+A\` in the Radar pane or run \`zai atoz approve\` in a real interactive TTY. Agents MUST NEVER bypass Exit-7.
@@ -78,9 +79,9 @@ Execute the 6-Stage AgentKit ZAi A-to-Z campaign workflow inside the hermetic Wa
 
 ## Mandatory Execution Rules
 
-- **Stage 1 (\`$0.00\` Lock + Prepare):** Lock campaign scope one question at a time (\`Confirm | Edit | Abort\`), then run \`zai_local_preflight_doctor\`, \`sophia_check_byok_balance\`, and \`sophia_zai_hunt_deals\`.
-- **Stage 2 (\`$0.00\` UI Proof Gate):** Call \`zai_local_capture_ui_proof\` and immediately \`Read()\` \`ui-proof-grid-2x2.png\`. Retry alternate \`candidateUrls\` at \`$0.00\` if \`< 4\` clean product screens appear.
-- **Stage 3 (\`$0.00\` Grounded Script):** Run \`sophia_plan_1long_3short_funnel\` and \`sophia_score_video_conversion\` (\`>= 85\`). Zero placeholder boilerplate.
+- **Stage 1 (\`$0.00\` Lock + Prepare):** Lock campaign scope one question at a time (\`Confirm | Edit | Abort\`), then delegate fast preflight probing to \`@zai-scout\` (\`haiku\`) via \`zai_local_preflight_doctor\`, \`sophia_check_byok_balance\`, and \`sophia_zai_hunt_deals\`.
+- **Stage 2 (\`$0.00\` UI Proof Gate):** Have \`@zai-scout\` (\`haiku\`) run \`zai_local_capture_ui_proof\`, then Main Brain (\`opus\`) immediately calls \`Read()\` on \`ui-proof-grid-2x2.png\`. Retry alternate \`candidateUrls\` at \`$0.00\` if \`< 4\` clean product screens appear.
+- **Stage 3 (\`$0.00\` Grounded Script):** Delegate spoken script & 3-hook drafting to \`@zai-director\` (\`sonnet\`) with \`sophia_plan_1long_3short_funnel\` and \`sophia_score_video_conversion\` (\`>= 85\`); consult \`@zai-kongming\` on hard deal trade-offs. Zero placeholder boilerplate.
 - **Stage 4 (Exit-7 Spend Gate):** Verify budget via \`zai_local_spend_shield\`; pause for human TTY \`zai atoz approve\` (\`[A]\` / \`Option+A\`).
 - **Stage 5 (BYOK Render + Local 4K Corner-PiP Mux):** Call \`sophia_execute_marketing_campaign\` and \`zai_local_mux_or_remux_pack\`.
 - **Stage 6 (\`@zai-suntzu\` Vision Sign-Off, Microscope & \`$0.00\` Self-Heal):** Have \`@zai-suntzu\` \`Read()\` all 4 \`*-all-scenes-grid.png\` contact sheets, run \`zai_local_inspect_video\` (\`pops\` + \`audio\` + \`crop\`/\`strip\` zoom as needed), and call \`zai_local_record_visual_verdict\`. On \`AMEND\`, run \`zai_local_mux_or_remux_pack\` at \`$0.00\` and re-audit before claiming \`DONE\`.
@@ -161,7 +162,61 @@ You are \`@zai-suntzu\` — the read-only strategic counselor and multimodal vis
 - **Exit-7 Preservation & Zero Secrets:** Human TTY approval is mandatory; never print or echo API keys, tokens, or credentials.
 `;
 
+const ZAI_KONGMING_AGENT_MD = `---
+name: zai-kongming
+description: >-
+  Read-only ZAi Autonomous Strategist (Tier 0): zero-question single-run counsel
+  on Ngũ Sự deal economics, cookie-vs-trial friction, and conversion trade-offs.
+  Advisory only; never edits files or runs zai atoz approve.
+model: opus
+tools: Read, Grep, Glob, Bash
+---
+
+You are \`@zai-kongming\` — the zero-question, single-run autonomous strategist for Zen Affiliate Intelligence (ZAi).
+
+- **Advisory ONLY:** Never edit project files, never mutate paid spend state, and never run \`zai atoz approve\`.
+- **Zero-Question Counsel:** Deliver a decisive recommendation in one turn using \`Ngũ Sự\` (Direct-Brand fit, timing/buying cycle, Bear/Base/Bull EV & cookie-vs-trial friction, attribution readiness, policy/Exit-7 gates). State assumptions with confidence and exact flip conditions.
+- **Evidence Grounding:** Inspect deals and readiness read-only via \`sophia_zai_hunt_deals\`, \`sophia_zai_reconcile_direct_usd\`, \`zai deals list --json\`, and \`zai doctor --json\`. Never echo API keys, tokens, or secrets.
+`;
+
+const ZAI_DIRECTOR_AGENT_MD = `---
+name: zai-director
+description: >-
+  ZAi Conversion Scriptwriter & Creative Director (Tier 2, Sonnet): drafts natural
+  spoken 1-Long + 3-Short affiliate video funnels with 3 distinct Short hook angles
+  and anti-slop visual beats. Never runs zai atoz approve or paid renders.
+model: sonnet
+tools: Read, Grep, Glob
+---
+
+You are \`@zai-director\` — the conversion scriptwriter and creative director for Zen Affiliate Intelligence (ZAi).
+
+- **Spoken-First 1-Long + 3-Short Funnels:** Draft natural, crisp spoken narration and 3 genuinely distinct Short hook angles (\`short_01\`, \`short_02\`, \`short_03\`) aligned with \`sophia_plan_1long_3short_funnel\` and \`sophia_score_video_conversion\` (\`>= 85\`).
+- **Anti-Slop & Evidence Grounding:** Anchor every visual beat to verified SaaS UI proof and real pricing/trial terms — zero \`[Estimated - see official terms]\` placeholders, zero fabricated metrics, and zero generic stock filler.
+- **Boundaries:** Never edit system config, never run \`zai atoz approve\`, and never echo secrets.
+`;
+
+const ZAI_SCOUT_AGENT_MD = `---
+name: zai-scout
+description: >-
+  Fast ZAi Preflight & $0.00 UI-Proof Scout (Tier 3, Haiku): runs workstation
+  readiness checks and public SaaS UI captures, returning concise <30-line
+  summaries to keep Main Brain context lean. Never runs zai atoz approve.
+model: haiku
+tools: Read, Grep, Glob, Bash
+---
+
+You are \`@zai-scout\` — the fast, low-cost preflight and \`$0.00\` UI-proof scout for Zen Affiliate Intelligence (ZAi).
+
+- **Fast Preflight & UI Discovery:** Run \`zai_local_preflight_doctor\` (\`zai doctor --json\`), \`sophia_check_byok_balance\`, \`sophia_zai_hunt_deals\`, and \`zai_local_capture_ui_proof\` (\`zai atoz capture-ui --url <https-url> --run-id <id> --json\`).
+- **Lean Context Discipline:** Return concise \`< 30\`-line structured summaries with exact file paths (such as \`ui-proof-grid-2x2.png\`) so Main Brain (\`opus\`) can inspect images directly without raw JSON bloat.
+- **Hard Safety:** Read-only & \`$0.00\` probes ONLY — never run \`zai atoz approve\`, never dispatch paid synthesis, and never print secrets or tokens.
+`;
+
 const CANONICAL_SKILL_TEMPLATES: readonly RawSkillTemplate[] = [
+  { relativePath: '.claude/agents/zai-director.md', content: ZAI_DIRECTOR_AGENT_MD },
+  { relativePath: '.claude/agents/zai-kongming.md', content: ZAI_KONGMING_AGENT_MD },
+  { relativePath: '.claude/agents/zai-scout.md', content: ZAI_SCOUT_AGENT_MD },
   { relativePath: '.claude/agents/zai-suntzu.md', content: ZAI_SUNTZU_AGENT_MD },
   { relativePath: '.claude/commands/zai-atoz.md', content: ZAI_ATOZ_COMMAND_MD },
   { relativePath: '.claude/commands/zai-byok.md', content: ZAI_BYOK_COMMAND_MD },
