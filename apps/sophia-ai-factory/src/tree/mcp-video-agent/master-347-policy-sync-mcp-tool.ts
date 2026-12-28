@@ -126,11 +126,11 @@ export const SYNC_MASTER_347_POLICY_LEDGER_TOOL_DESCRIPTOR: McpToolDescriptor = 
   description:
     'Bidirectionally sync the MASTER 347 audited SaaS catalog policy-change history ledger and live overlays between ZAi CLI sentinel and Sophia Cloud D1.',
   annotations: {
-    readOnlyHint: true,
+    readOnlyHint: false,
     destructiveHint: false,
     idempotentHint: true,
     openWorldHint: false,
-    riskLevel: 'safe',
+    riskLevel: 'mutating',
   },
   inputSchema: {
     type: 'object',

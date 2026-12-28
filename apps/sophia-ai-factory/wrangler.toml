@@ -248,6 +248,9 @@ BYOK_ENABLED = "1"
 #   wrangler secret put PAYOS_CHECKSUM_KEY
 #   Then set FEATURE_PAYOS = "true" below and redeploy.
 FEATURE_PAYOS = "false"
+# Temporary Founder global-open switch: bypasses VN IP geo-block at edge without losing D1 allowlist/passes.
+# Set to "false" (or remove) to re-enable D1/KV VN geo-block enforcement.
+GEO_BLOCK_GLOBAL_OPEN = "true"
 # === PAYOS-VARS-END ===
 
 # === OPENNEXT-VERSION-BEGIN ===

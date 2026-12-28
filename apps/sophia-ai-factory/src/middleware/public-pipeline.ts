@@ -46,18 +46,55 @@ const BARE_REDIRECTS: Record<string, string> = {
 const KOL_TOOLKIT_ROUTE_RE =
   /^\/(?:(en|vi)\/)?(c\/[a-zA-Z0-9][a-zA-Z0-9_-]{1,80}(\/md)?)\/?$/;
 
-const REF_ROUTE_CODE_RE = /^\/(?:(?:en|vi)\/)?ref\/([a-zA-Z0-9_-]{1,64})\/?$/;
+const REF_ROUTE_CODE_RE = /^\/(?:(en|vi)\/)?ref\/([a-zA-Z0-9_-]{1,64})\/?$/;
 
 function attachPartnerRefCookieIfApplicable(pathname: string, response: NextResponse): void {
   const match = pathname.match(REF_ROUTE_CODE_RE);
-  if (!match?.[1]) return;
-  response.cookies.set('sophia_ref', match[1], {
+  if (!match?.[2]) return;
+  response.cookies.set('sophia_ref', match[2], {
     path: '/',
     maxAge: 90 * 24 * 60 * 60,
     httpOnly: true,
     secure: true,
     sameSite: 'lax',
   });
+}
+
+function handlePartnerRefRoute(
+  request: NextRequest,
+  requestHeaders: Headers,
+  nonce: string,
+  needsCsrfSeed: boolean,
+): NextResponse | null {
+  const match = request.nextUrl.pathname.match(REF_ROUTE_CODE_RE);
+  if (!match) return null;
+
+  const localePrefix = match[1];
+  const refCode = match[2];
+  if (localePrefix) {
+    requestHeaders.set('x-next-intl-locale', localePrefix);
+  } else {
+    const cookieLocale = request.cookies.get('NEXT_LOCALE')?.value;
+    if (cookieLocale === 'vi' || cookieLocale === 'en') {
+      requestHeaders.set('x-next-intl-locale', cookieLocale);
+    }
+  }
+
+  let res: NextResponse;
+  if (!localePrefix && request.nextUrl.pathname === `/ref/${refCode}`) {
+    res = NextResponse.next({ request: { headers: requestHeaders } });
+  } else {
+    const targetUrl = request.nextUrl.clone();
+    targetUrl.pathname = `/ref/${refCode}`;
+    res = NextResponse.rewrite(targetUrl, { request: { headers: requestHeaders } });
+  }
+
+  if (localePrefix) {
+    res.cookies.set('NEXT_LOCALE', localePrefix, { path: '/', maxAge: 31536000 });
+  }
+  attachPartnerRefCookieIfApplicable(request.nextUrl.pathname, res);
+  applySecurityHeaders(res, nonce, needsCsrfSeed);
+  return res;
 }
 
 function handleKolToolkitRoute(
@@ -157,6 +194,11 @@ export async function handlePublicPipeline(
   // bypass AEO markdown rewrite and next-intl 307 redirects.
   const kolToolkitRes = handleKolToolkitRoute(request, requestHeaders, nonce, needsCsrfSeed);
   if (kolToolkitRes) return kolToolkitRes;
+
+  // Public partner referral landing pages (/ref/[code] and /[locale]/ref/[code])
+  // bypass next-intl 307 redirects that would otherwise 404 under non-localized app/ref/[code].
+  const partnerRefRes = handlePartnerRefRoute(request, requestHeaders, nonce, needsCsrfSeed);
+  if (partnerRefRes) return partnerRefRes;
 
   // Dual-Read AEO/GEO Markdown negotiation (runs before next-intl 307 redirects)
   const aeoRes = handleAeoMarkdownNegotiation(request, requestHeaders, nonce, needsCsrfSeed);

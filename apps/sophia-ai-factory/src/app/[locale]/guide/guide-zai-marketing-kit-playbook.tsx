@@ -202,9 +202,9 @@ const MARKETING_OUTCOMES: readonly MarketingOutcomeStep[] = [
     titleVi: 'Đóng gói Chiến dịch, Duyệt Exit-7 & Thực thi Sophia (campaign → approve → push-sophia)',
     titleEn: 'Campaign Packaging, Exit-7 Approval & Sophia Execution (campaign → approve → push-sophia)',
     summaryVi:
-      'Lệnh campaign create dừng ở trạng thái ready_for_review. Operator alexnguyen tự chạy zai approve trên terminal người dùng (cổng Exit-7), sau đó truyền ${secret:SOPHIA_RAAS_API_KEY} an toàn trong bộ nhớ để gọi sophia_execute_marketing_campaign đúc 1 Video Dài 16:9 + 3 Ngắn 9:16 + HyperFrames 60fps + Lịch đăng 5-Gate.',
+      'Lệnh campaign create dừng ở trạng thái ready_for_review. Operator <your_handle> tự chạy zai approve trên terminal người dùng (cổng Exit-7), sau đó truyền ${secret:SOPHIA_RAAS_API_KEY} an toàn trong bộ nhớ để gọi sophia_execute_marketing_campaign đúc 1 Video Dài 16:9 + 3 Ngắn 9:16 + HyperFrames 60fps + Lịch đăng 5-Gate.',
     summaryEn:
-      'Campaign creation halts at ready_for_review. Operator alexnguyen runs zai approve in a human terminal (Exit-7 gate), then passes ${secret:SOPHIA_RAAS_API_KEY} strictly in memory to sophia_execute_marketing_campaign to render 1 Long 16:9 + 3 Short 9:16 + HyperFrames 60fps + 5-Gate Schedule.',
+      'Campaign creation halts at ready_for_review. Operator <your_handle> runs zai approve in a human terminal (Exit-7 gate), then passes ${secret:SOPHIA_RAAS_API_KEY} strictly in memory to sophia_execute_marketing_campaign to render 1 Long 16:9 + 3 Short 9:16 + HyperFrames 60fps + 5-Gate Schedule.',
     localMcpTools: ['zai_mkt_plan_campaign_ab'],
     sophiaMcpTools: ['sophia_execute_marketing_campaign'],
     commandLabelVi: 'Chuỗi lệnh Đóng gói → Ký duyệt Exit-7 → Đẩy sang Sophia Cloud',
@@ -212,7 +212,7 @@ const MARKETING_OUTCOMES: readonly MarketingOutcomeStep[] = [
     commands: [
       'zai atoz preflight-and-run --target cometly.com --objective "Launch EN Shorts ROI campaign" --locale vi --draft-only --json',
       'zai mkt campaign create --target pictory --locale vi',
-      'zai approve --type campaign --id <campaign_id> --by alexnguyen --ref MKT-LAUNCH',
+      'zai approve --type campaign --id <campaign_id> --by <your_handle> --ref MKT-LAUNCH',
       "zai mkt push-sophia --campaign <campaign_id> --api-key '${secret:SOPHIA_RAAS_API_KEY}'",
     ].join('\n'),
     checklistVi: [
@@ -281,8 +281,8 @@ function PlaybookHeader({ isVi }: { readonly isVi: boolean }) {
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
           {isVi
-            ? 'Sổ tay thực chiến dành cho VIP MASTER alexnguyen: dùng ZAi cục bộ (29 lệnh CLI gồm zai atoz & 23 lệnh zai mkt · 33 tool zai-local MCP hỗ trợ 12-Core Profile) làm Mặt phẳng Điều khiển (bằng chứng SHA-256, De-AI reel-fx, kiểm định phát sóng -14 LUFS / -1.0 dBTP, yt-studio retention EDL, geo-guard RFC 9309, chấm copy 25 điểm CRO, ký duyệt Exit-7) và Sophia /api/mcp (15 tool HTTP — tổng 48 Dual MCP Tools) làm Mặt phẳng Thực thi (16:9 + 3×9:16, HyperFrames 60fps, Dual-Read GEO không Shopify, đối soát $ trực tiếp 0% giữ tiền hộ).'
-            : 'End-to-end VIP MASTER operating playbook for alexnguyen: run local ZAi (29 CLI commands including zai atoz & 23 zai mkt subcommands · 33 zai-local MCP tools with 12-Core Profile) as the Control Plane (SHA-256 evidence, De-AI reel-fx, -14 LUFS / -1.0 dBTP broadcast verification, yt-studio retention EDL, RFC 9309 geo-guard, 25-point CRO copy, Exit-7 human approval) and Sophia /api/mcp (15 HTTP tools — 48 Dual MCP Tools total) as the Execution Plane (16:9 + 3×9:16, HyperFrames 60fps, Zero-Shopify Dual-Read GEO, direct $ reconciliation with 0% payout custody).'}
+            ? 'Sổ tay thực chiến dành cho VIP MASTER <your_handle>: dùng ZAi cục bộ (29 lệnh CLI gồm zai atoz & 23 lệnh zai mkt · 33 tool zai-local MCP hỗ trợ 12-Core Profile) làm Mặt phẳng Điều khiển (bằng chứng SHA-256, De-AI reel-fx, kiểm định phát sóng -14 LUFS / -1.0 dBTP, yt-studio retention EDL, geo-guard RFC 9309, chấm copy 25 điểm CRO, ký duyệt Exit-7) và Sophia /api/mcp (15 tool HTTP — tổng 48 Dual MCP Tools) làm Mặt phẳng Thực thi (16:9 + 3×9:16, HyperFrames 60fps, Dual-Read GEO không Shopify, đối soát $ trực tiếp 0% giữ tiền hộ).'
+            : 'End-to-end VIP MASTER operating playbook for <your_handle>: run local ZAi (29 CLI commands including zai atoz & 23 zai mkt subcommands · 33 zai-local MCP tools with 12-Core Profile) as the Control Plane (SHA-256 evidence, De-AI reel-fx, -14 LUFS / -1.0 dBTP broadcast verification, yt-studio retention EDL, RFC 9309 geo-guard, 25-point CRO copy, Exit-7 human approval) and Sophia /api/mcp (15 HTTP tools — 48 Dual MCP Tools total) as the Execution Plane (16:9 + 3×9:16, HyperFrames 60fps, Zero-Shopify Dual-Read GEO, direct $ reconciliation with 0% payout custody).'}
         </p>
       </div>
 

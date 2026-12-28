@@ -8,8 +8,9 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { getCsrfHeaders } from '@/seed/security/use-csrf-token';
 
-const INSTALL_COMMAND = 'curl -s https://platform.sophia.ai/install-m1.sh | bash';
+const INSTALL_COMMAND = 'curl -fsSL https://aff.mekongmind.com/api/zai/install | bash';
 
 export function useLocalEngine() {
   const [apiKey, setApiKey] = useState<string | null>(null);
@@ -45,7 +46,10 @@ export function useLocalEngine() {
     try {
       const res = await fetch('/api/v1/api-keys', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...getCsrfHeaders(),
+        },
         body: JSON.stringify({ name: 'Local Engine (Apple Silicon)' }),
       });
       if (res.ok) {

@@ -125,6 +125,7 @@ export function isPublicApiRoute(pathname: string): boolean {
     // MASTER-gated ZAi self-service installer & Zero-IP CLI (Bearer API key or session + MASTER tier enforced in handler)
     '/api/zai/install',
     '/api/zai/cli.mjs',
+    '/api/zai/skills',
 
     // Checkout / order flows (token-based, not session)
     '/api/checkout/status',

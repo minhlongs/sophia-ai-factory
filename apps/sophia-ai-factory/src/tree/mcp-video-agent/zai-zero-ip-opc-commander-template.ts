@@ -7,7 +7,7 @@
  * @module tree/mcp-video-agent/zai-zero-ip-opc-commander-template
  */
 
-export function buildCliLocalOpcCommanderBlock(): string {
+function buildOpcBmcAndPatrolBlock(): string {
   return [
     'function resolveOpcBaseDir(paths) {',
     '  return path.resolve(paths.base || paths.profileDir || ZAI_HOME);',
@@ -66,6 +66,30 @@ export function buildCliLocalOpcCommanderBlock(): string {
     '',
     'function evaluateZeroIpPatrol(paths, args = {}) {',
     '  const baseDir = resolveOpcBaseDir(paths);',
+    '  const hasExplicitTarget = Boolean(',
+    '    (typeof args.targetDomain === "string" && args.targetDomain.trim()) ||',
+    '    (typeof args.domain === "string" && args.domain.trim()) ||',
+    '    (Array.isArray(args.snapshots) && args.snapshots.length > 0) ||',
+    '    (typeof args.twin === "string" && args.twin.trim()),',
+    '  );',
+    '  const existingRuns = typeof scanLocalProfileRuns === "function" ? scanLocalProfileRuns(paths) : [];',
+    '  if (!hasExplicitTarget && existingRuns.length === 0) {',
+    '    return {',
+    '      ok: true,',
+    '      action: "patrol",',
+    '      status: "IDLE_NO_PUBLISHED_CAMPAIGNS",',
+    '      report: {',
+    '        recordedAt: new Date().toISOString(),',
+    '        domain: null,',
+    '        brandName: null,',
+    '        activeWindow: null,',
+    '        maxElapsedHours: 0,',
+    '        twinScenario: null,',
+    '        status: "IDLE_NO_PUBLISHED_CAMPAIGNS",',
+    '        prescriptions: [],',
+    '      },',
+    '    };',
+    '  }',
     '  const domain = String(args.targetDomain || args.domain || "cometly.com").trim().toLowerCase();',
     '  const brandName = String(args.brandName || domain.split(".")[0] || "SaaS");',
     '  const twin = String(args.twin || "healthy_viral_winner");',
@@ -105,6 +129,11 @@ export function buildCliLocalOpcCommanderBlock(): string {
     '  return { ok: true, action: "patrol", report: record };',
     '}',
     '',
+  ].join('\n');
+}
+
+function buildOpcCommanderRunnerBlock(): string {
+  return [
     'function runLocalOpcCommander(paths, sub, args = {}) {',
     '  const baseDir = resolveOpcBaseDir(paths);',
     '  const brainDir = path.join(baseDir, "brain");',
@@ -204,4 +233,8 @@ export function buildCliLocalOpcCommanderBlock(): string {
     '}',
     '',
   ].join('\n');
+}
+
+export function buildCliLocalOpcCommanderBlock(): string {
+  return [buildOpcBmcAndPatrolBlock(), buildOpcCommanderRunnerBlock()].join('\n');
 }

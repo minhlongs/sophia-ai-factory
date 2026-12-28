@@ -24,6 +24,7 @@ const ALWAYS_BYPASS_EXACT = new Set([
   '/api/publishing/media',
   '/api/render/card',
   '/api/geo-bypass/redeem',
+  '/api/geo/b2b-vault/unsubscribe',
   '/favicon.ico',
   '/robots.txt',
   '/sitemap.xml',
@@ -95,7 +96,9 @@ export function isGeoBlockBypassedPath(
     (normalized === '/api/r' ||
       normalized.startsWith('/api/r/') ||
       /^\/api\/track\/[a-z0-9]{8}$/.test(normalized) ||
-      /^(?:\/(?:en|vi))?\/c\/[a-z0-9][a-z0-9_-]{1,80}(\/md)?\/?$/.test(normalized))
+      /^(?:\/(?:en|vi))?\/c\/[a-z0-9][a-z0-9_-]{1,80}(\/md)?\/?$/.test(normalized) ||
+      /^(?:\/(?:en|vi))?\/ref\/[a-z0-9_-]{1,64}\/?$/.test(normalized) ||
+      /^\/api\/geo\/b2b-vault\/out\/[a-z0-9-]{1,120}$/.test(normalized))
   ) {
     return true;
   }
@@ -121,18 +124,52 @@ function buildBlockedResponse(pathname: string): NextResponse {
 }
 
 const BEARER_AUTH_RE = /^Bearer\s+\S+$/i;
+const ZAI_BEARER_VN_PATHS = new Set([
+  '/api/zai/install',
+  '/api/zai/cli.mjs',
+  '/api/zai/skills',
+]);
 
 function isAllowedMcpVnRequest(request: NextRequest, pathname: string): boolean {
-  if (normalizePathname(pathname) !== '/api/mcp') return false;
-  if (request.method.toUpperCase() === 'GET') return true;
-  const authHeader = (request.headers.get('authorization') ?? '').trim();
-  return BEARER_AUTH_RE.test(authHeader);
+  const normalized = normalizePathname(pathname);
+  if (!normalized) return false;
+  if (normalized === '/api/mcp') {
+    if (request.method.toUpperCase() === 'GET') return true;
+    const authHeader = (request.headers.get('authorization') ?? '').trim();
+    return BEARER_AUTH_RE.test(authHeader);
+  }
+  if (ZAI_BEARER_VN_PATHS.has(normalized)) {
+    const authHeader = (request.headers.get('authorization') ?? '').trim();
+    return BEARER_AUTH_RE.test(authHeader);
+  }
+  return false;
+}
+
+async function isGeoBlockGlobalOpen(): Promise<boolean> {
+  if (
+    process.env.GEO_BLOCK_GLOBAL_OPEN === 'true' ||
+    process.env.GEO_BLOCK_GLOBAL_OPEN === '1'
+  ) {
+    return true;
+  }
+  try {
+    const mod = await import('@opennextjs/cloudflare');
+    const ctx = await mod.getCloudflareContext({ async: true });
+    const envVal = (ctx?.env as Record<string, unknown> | undefined)?.GEO_BLOCK_GLOBAL_OPEN;
+    return envVal === 'true' || envVal === '1';
+  } catch {
+    return false;
+  }
 }
 
 export async function enforceVnGeoBlock(
   request: NextRequest,
   overrideConfig?: VnGeoBlockEffectiveConfig,
 ): Promise<NextResponse | null> {
+  if (!overrideConfig && (await isGeoBlockGlobalOpen())) {
+    return null;
+  }
+
   const country = request.headers.get('cf-ipcountry')?.trim().toUpperCase();
   if (country !== 'VN') return null;
 

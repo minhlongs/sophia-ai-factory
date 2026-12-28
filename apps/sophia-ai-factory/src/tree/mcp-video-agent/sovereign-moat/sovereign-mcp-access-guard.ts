@@ -58,6 +58,8 @@ const TOOL_REQUIRED_SCOPE_MAP: Readonly<Record<string, Exclude<McpPermissionScop
   sophia_issue_zai_sovereign_lease: 'mcp:sovereign_oracle',
   sophia_sync_zai_sovereign_oracle: 'mcp:sovereign_oracle',
   sophia_sync_master_347_policy_ledger: 'mcp:sovereign_oracle',
+  sophia_run_vlm_5pass_qa_critic: 'mcp:read',
+  sophia_sign_c2pa_mp4_credentials: 'mcp:execute',
 };
 
 export interface SovereignHeadersInput {

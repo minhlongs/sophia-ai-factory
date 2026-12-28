@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildCleanWranglerEnv,
   buildCoFounderParitySql,
   buildGeoPassGuide,
+  CANONICAL_CLOUDFLARE_ACCOUNT_ID,
   parseProvisionArgs,
   resolveProvisionOrg,
   validateProvisionOptions,
@@ -178,5 +180,32 @@ describe('provision-cofounder-seat.mjs', () => {
     expect(guide).not.toContain('expiresInDays');
     expect(guide).toContain('/api/geo-bypass/redeem?token=...');
     expect(guide).toContain('sophia_geo_pass');
+  });
+
+  it('strips shell proxy vars and foreign CLOUDFLARE_ACCOUNT_ID in buildCleanWranglerEnv', () => {
+    const env = buildCleanWranglerEnv(
+      { remote: true },
+      {
+        PATH: '/usr/bin',
+        HTTP_PROXY: 'http://127.0.0.1:7890',
+        HTTPS_PROXY: 'http://127.0.0.1:7890',
+        all_proxy: 'socks5://127.0.0.1:7890',
+        CLOUDFLARE_ACCOUNT_ID: 'f691e83094f776311a1bfe3f8b126f1c',
+        CLOUDFLARE_API_TOKEN: 'foreign-token',
+      },
+      true,
+    );
+    expect(env.HTTP_PROXY).toBeUndefined();
+    expect(env.HTTPS_PROXY).toBeUndefined();
+    expect(env.all_proxy).toBeUndefined();
+    expect(env.CLOUDFLARE_API_TOKEN).toBeUndefined();
+    expect(env.CLOUDFLARE_ACCOUNT_ID).toBe(CANONICAL_CLOUDFLARE_ACCOUNT_ID);
+
+    const explicit = buildCleanWranglerEnv(
+      { remote: true, accountId: '11111111111111111111111111111111' },
+      { CLOUDFLARE_ACCOUNT_ID: 'f691e83094f776311a1bfe3f8b126f1c' },
+      true,
+    );
+    expect(explicit.CLOUDFLARE_ACCOUNT_ID).toBe('11111111111111111111111111111111');
   });
 });

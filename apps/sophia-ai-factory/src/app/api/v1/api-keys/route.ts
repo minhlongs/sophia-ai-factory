@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getCurrentUserFromHeaders } from '@/seed/auth/better-auth-session';
+import { getD1 } from '@/seed/db/client';
 import { resolveUserTier } from '@/seed/db/resolve-user-tier';
 import { createApiKey, listApiKeys, tierToRateLimit } from '@/forest/api-keys/d1-store';
 import { withRateLimit } from '@/forest/middleware/rate-limit-wrapper';
@@ -18,16 +19,6 @@ const CreateKeySchema = z.object({
   name: z.string().trim().min(1).max(64),
   permissions: z.array(z.string().trim().min(1).max(64)).max(20).optional().default([]),
 });
-
-function getD1(): D1Database | null {
-  try {
-    const env = (globalThis as unknown as Record<string, Record<string, unknown>>).__env;
-    if (env?.DB) return env.DB as D1Database;
-    const ctx = (globalThis as Record<symbol, { env?: Record<string, unknown> }>)[Symbol.for('__cloudflare-context__')];
-    if (ctx?.env?.DB) return ctx.env.DB as D1Database;
-    return null;
-  } catch { return null; }
-}
 
 export const GET = withRateLimit(async function GET(req: NextRequest) {
   const user = await getCurrentUserFromHeaders(req.headers);

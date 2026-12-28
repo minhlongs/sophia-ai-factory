@@ -150,11 +150,18 @@ const path = require('node:path');
 
 const EXIT7_APPROVE_RE = /\\bzai(?:\\.mjs)?\\b[^;&|\\n]*?\\b(?:atoz\\s+)?approve\\b/i;
 const SEATBELT_CHROME_RE = /\\bzai(?:\\.mjs)?\\b[^;&|\\n]*?\\batoz\\s+(?:produce-video|capture-ui|remux-ui)\\b/i;
-const SECRET_PATH_RE = /(?:^|[\\/\\\\])(?:\\.env(?:\\.[A-Za-z0-9._*-]+|\\*)?|\\.atoz-hmac\\.key|[^\\/\\\\]*secret[^\\/\\\\]*)$/i;
-const SECRET_BASH_RE = /(?:^|\\s|[\\/\\\\'"=])(?:\\.env(?:\\.[A-Za-z0-9._*-]+|\\*)?|\\.atoz-hmac\\.key|[A-Za-z0-9._-]*secret[A-Za-z0-9._-]*)(?:\\s|$|['";|&>])/i;
+const ENV_SAFE_EXAMPLE_RE = /(?:^|[\\/\\\\])\\.env(?:\\.community)?\\.(?:example|sample|template)$/i;
+const SECRET_PATH_RE = /(?:^|[\\/\\\\])(?:\\.env(?:\\.[A-Za-z0-9._*-]+|\\*)?|\\.atoz-hmac\\.key|(?:[A-Za-z0-9._-]*[._-])?secrets?\\.(?:json|ya?ml|env|txt|key|pem))$/i;
+const SECRET_BASH_RE = /(?:^|\\s|[\\/\\\\'"=])(?:\\.env(?!\\.(?:example|sample|template|community\\.example)\\b)(?:\\.[A-Za-z0-9._*-]+|\\*)?|\\.atoz-hmac\\.key|(?:[A-Za-z0-9._-]*[._-])?secrets?\\.(?:json|ya?ml|env|txt|key|pem))(?:\\s|$|['";|&>])/i;
 const IMAGE_EXT_RE = /\\.(?:png|jpe?g|webp|gif|bmp|tiff?)$/i;
 const MAX_IMAGE_BYTES = Math.floor(3.2 * 1024 * 1024);
 const MAX_TEXT_BYTES = 256 * 1024;
+
+function isSecretFilePath(p) {
+  if (!p) return false;
+  if (ENV_SAFE_EXAMPLE_RE.test(p)) return false;
+  return SECRET_PATH_RE.test(p);
+}
 
 function normalizeShellCommand(raw) {
   return raw.replace(/['"\\\\]/g, '');
@@ -182,7 +189,7 @@ function main() {
       block('Exit-7 Human Approval Boundary: AI agents must NEVER run zai approve / zai atoz approve. Ask the human operator to press [A] / Option+A in Radar or run it in a real TTY.');
     }
     if (SECRET_BASH_RE.test(cmd) || SECRET_BASH_RE.test(unquotedCmd)) {
-      block('ZAi Privacy Guard: Accessing .env, .atoz-hmac.key, or *secret* files via Bash is forbidden. Use zai_local_preflight_doctor or sophia_check_byok_balance for masked status.');
+      block('ZAi Privacy Guard: Accessing .env, .atoz-hmac.key, or secrets.{json,yaml,yml,env,txt,key,pem} files via Bash is forbidden. Use zai_local_preflight_doctor or sophia_check_byok_balance for masked status.');
     }
     const inClaudeSandbox = process.env.CLAUDECODE === '1' || Boolean(process.env.CLAUDE_CODE_ENTRYPOINT);
     if (inClaudeSandbox && (SEATBELT_CHROME_RE.test(cmd) || SEATBELT_CHROME_RE.test(unquotedCmd))) {
@@ -201,8 +208,8 @@ function main() {
     if (filePath && fs.existsSync(filePath)) {
       try { resolvedRealPath = fs.realpathSync(filePath); } catch { resolvedRealPath = ''; }
     }
-    if ((filePath && SECRET_PATH_RE.test(filePath)) || (resolvedRealPath && SECRET_PATH_RE.test(resolvedRealPath))) {
-      block('ZAi Privacy Guard: Reading or editing .env, .atoz-hmac.key, or *secret* files is blocked. Use masked preflight tools instead.');
+    if (isSecretFilePath(filePath) || isSecretFilePath(resolvedRealPath)) {
+      block('ZAi Privacy Guard: Reading or editing .env, .atoz-hmac.key, or secrets.{json,yaml,yml,env,txt,key,pem} files is blocked. Use masked preflight tools instead.');
     }
     if (toolName === 'Read' && filePath && fs.existsSync(filePath)) {
       const stat = fs.statSync(filePath);

@@ -98,6 +98,45 @@ async function resolveUnifiedReferralLink(
   return null
 }
 
+async function setReferralCookiesSafe(code: string): Promise<void> {
+  const cookieOpts = {
+    path: '/',
+    maxAge: 90 * 24 * 60 * 60,
+    httpOnly: true,
+    secure: true,
+    sameSite: 'lax' as const,
+  }
+  const cookieStore = await cookies()
+  try {
+    cookieStore.set('sophia_ref', code, cookieOpts)
+  } catch (err) {
+    logger.warn('[ref-page] sophia_ref cookie set failed', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
+
+  let marketingConsent = false
+  try {
+    const rawConsent = cookieStore.get(CONSENT_COOKIE_NAME)?.value
+    if (rawConsent) {
+      marketingConsent = decodeConsentCookie(rawConsent)?.marketing === true
+    }
+  } catch (err) {
+    logger.warn('[ref-page] consent cookie read failed', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
+
+  if (!marketingConsent) return
+  try {
+    cookieStore.set('ref', code, cookieOpts)
+  } catch (err) {
+    logger.warn('[ref-page] ref cookie set failed', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
+}
+
 export default async function ReferralPage({ params }: Props) {
   const { code } = await params
   const [t, tFeatures] = await Promise.all([
@@ -120,42 +159,7 @@ export default async function ReferralPage({ params }: Props) {
   // Functional first-party partner claim cookie carries the 90-day Double-Sided
   // Partner Discount claim to /contact and /register; legacy `ref` marketing
   // cookie remains gated on explicit marketing consent.
-  const cookieStore = await cookies()
-  try {
-    cookieStore.set('sophia_ref', code, {
-      path: '/',
-      maxAge: 90 * 24 * 60 * 60,
-      httpOnly: true,
-      secure: true,
-      sameSite: 'lax',
-    })
-  } catch (err) {
-    logger.warn('[ref-page] sophia_ref cookie set failed', {
-      error: err instanceof Error ? err.message : String(err),
-    })
-  }
-
-  let marketingConsent = false
-  try {
-    const rawConsent = cookieStore.get(CONSENT_COOKIE_NAME)?.value
-    if (rawConsent) {
-      marketingConsent = decodeConsentCookie(rawConsent)?.marketing === true
-    }
-  } catch (err) {
-    logger.warn('[ref-page] consent cookie read failed', {
-      error: err instanceof Error ? err.message : String(err),
-    })
-  }
-
-  if (marketingConsent) {
-    cookieStore.set('ref', code, {
-      path: '/',
-      maxAge: 90 * 24 * 60 * 60,
-      httpOnly: true,
-      secure: true,
-      sameSite: 'lax',
-    })
-  }
+  await setReferralCookiesSafe(code)
 
   // Record click — non-critical, never blocks render
   try {

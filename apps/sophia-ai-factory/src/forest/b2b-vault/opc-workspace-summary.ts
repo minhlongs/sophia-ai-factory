@@ -152,6 +152,7 @@ interface ScopeResolution {
   readonly mode: 'tenant_scope' | 'owner_subquery' | 'empty';
   readonly tenantScopeId: string;
   readonly ownerId: string;
+  readonly userId: string;
 }
 
 async function resolveVaultReadScope(
@@ -163,16 +164,18 @@ async function resolveVaultReadScope(
       mode: 'tenant_scope',
       tenantScopeId: explicitScope || DEFAULT_OPERATOR_TENANT_SCOPE_ID,
       ownerId: '',
+      userId: '',
     };
   }
   if (explicitScope && explicitScope !== DEFAULT_OPERATOR_TENANT_SCOPE_ID) {
-    return { mode: 'tenant_scope', tenantScopeId: explicitScope, ownerId: '' };
+    return { mode: 'tenant_scope', tenantScopeId: explicitScope, ownerId: '', userId: '' };
   }
   const ownerId = options?.workspaceId?.trim() || options?.userId?.trim();
   if (!ownerId) {
-    return { mode: 'empty', tenantScopeId: DEFAULT_OPERATOR_TENANT_SCOPE_ID, ownerId: '' };
+    return { mode: 'empty', tenantScopeId: DEFAULT_OPERATOR_TENANT_SCOPE_ID, ownerId: '', userId: '' };
   }
-  return { mode: 'owner_subquery', tenantScopeId: DEFAULT_OPERATOR_TENANT_SCOPE_ID, ownerId };
+  const userId = options?.userId?.trim() || ownerId;
+  return { mode: 'owner_subquery', tenantScopeId: DEFAULT_OPERATOR_TENANT_SCOPE_ID, ownerId, userId };
 }
 
 function buildWhereClause(
@@ -181,6 +184,24 @@ function buildWhereClause(
 ): { clause: string; bindings: readonly unknown[] } {
   if (scope.mode === 'tenant_scope') {
     return { clause: 'tenant_scope_id = ?', bindings: [scope.tenantScopeId] };
+  }
+  if (refColumn === 'partner_ref_code') {
+    return {
+      clause: `(
+        UPPER(partner_ref_code) IN (SELECT UPPER(id) FROM tracking_links WHERE tenant_id = ?)
+        OR UPPER(partner_ref_code) IN (SELECT UPPER(partner_code) FROM affiliate_partners WHERE user_id = ?)
+        OR UPPER(partner_ref_code) IN (SELECT UPPER(code) FROM affiliate_links WHERE user_id = ? OR tenant_id = ?)
+        OR UPPER(partner_ref_code) IN (SELECT UPPER(code) FROM referral_codes WHERE user_id = ? OR org_id = ?)
+      )`,
+      bindings: [
+        scope.ownerId,
+        scope.userId,
+        scope.userId,
+        scope.ownerId,
+        scope.userId,
+        scope.ownerId,
+      ],
+    };
   }
   return {
     clause: `${refColumn} IN (SELECT id FROM tracking_links WHERE tenant_id = ?)`,

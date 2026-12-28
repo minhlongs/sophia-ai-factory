@@ -17,18 +17,55 @@
 
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const VALID_TIERS = ['MASTER', 'ENTERPRISE', 'PREMIUM', 'BASIC'];
 export const VALID_ROLES = ['admin', 'user'];
 export const VALID_MODES = ['isolated', 'shared'];
+export const CANONICAL_CLOUDFLARE_ACCOUNT_ID = '7e2ca7477002f8a69e8535cf46817721';
 
 const EMAIL_RE = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
 const SAFE_ID_RE = /^[A-Za-z0-9_-]{3,80}$/;
 const SAFE_DB_RE = /^[A-Za-z0-9_-]{3,64}$/;
+const SAFE_ACCOUNT_ID_RE = /^[a-f0-9]{32}$/i;
+const PROXY_ENV_KEYS = [
+  'HTTP_PROXY',
+  'HTTPS_PROXY',
+  'ALL_PROXY',
+  'http_proxy',
+  'https_proxy',
+  'all_proxy',
+];
+
+export function buildCleanWranglerEnv(
+  opts = {},
+  baseEnv = process.env,
+  hasWranglerOauthConfig = existsSync(join(homedir(), '.wrangler', 'config', 'default.toml')),
+) {
+  const env = { ...baseEnv };
+  for (const key of PROXY_ENV_KEYS) {
+    delete env[key];
+  }
+  const explicitAccountId = typeof opts.accountId === 'string' ? opts.accountId.trim() : '';
+  if (explicitAccountId) {
+    env.CLOUDFLARE_ACCOUNT_ID = explicitAccountId;
+    return env;
+  }
+  if (opts.remote) {
+    const existingAccountId = typeof env.CLOUDFLARE_ACCOUNT_ID === 'string' ? env.CLOUDFLARE_ACCOUNT_ID.trim() : '';
+    if (existingAccountId && existingAccountId !== CANONICAL_CLOUDFLARE_ACCOUNT_ID) {
+      delete env.CLOUDFLARE_ACCOUNT_ID;
+      delete env.CLOUDFLARE_API_TOKEN;
+    }
+    if (!env.CLOUDFLARE_ACCOUNT_ID && !env.CLOUDFLARE_API_TOKEN && hasWranglerOauthConfig) {
+      env.CLOUDFLARE_ACCOUNT_ID = CANONICAL_CLOUDFLARE_ACCOUNT_ID;
+    }
+  }
+  return env;
+}
 
 export function escapeSqlLiteral(value) {
   return String(value).replace(/'/g, "''");
@@ -48,6 +85,7 @@ export function parseProvisionArgs(argv) {
     role: 'admin',
     mcu: 500,
     db: 'sophia-raas-db',
+    accountId: '',
     remote: false,
     dryRun: false,
     forceClaimOrg: false,
@@ -85,6 +123,8 @@ export function parseProvisionArgs(argv) {
       opts.mcu = Number.parseInt(argv[++i], 10);
     } else if (arg === '--db' && argv[i + 1]) {
       opts.db = argv[++i].trim();
+    } else if (arg === '--account-id' && argv[i + 1]) {
+      opts.accountId = argv[++i].trim();
     } else {
       throw new Error(`Unknown or incomplete argument: ${arg}`);
     }
@@ -111,6 +151,9 @@ export function validateProvisionOptions(rawOpts) {
   }
   if (!SAFE_DB_RE.test(opts.db)) {
     throw new Error('INVALID_DB: --db contains unsupported characters');
+  }
+  if (opts.accountId && !SAFE_ACCOUNT_ID_RE.test(opts.accountId)) {
+    throw new Error('INVALID_ACCOUNT_ID: --account-id must be a 32-char hex Cloudflare account ID');
   }
   if (opts.mode === 'shared') {
     if (!opts.orgId || !SAFE_ID_RE.test(opts.orgId)) {
@@ -257,10 +300,11 @@ export function buildGeoPassGuide(label) {
   const safeLabel = String(label || 'Co-Founder VN Dynamic IP').replace(/["\\]/g, '');
   return [
     'VN Geo-Bypass Pass (365-day revocable sophia_geo_pass cookie for dynamic VN IPs):',
-    '  1. UI: Open https://aff.mekongmind.com/dashboard/admin/geo-block -> Issue Geo-Bypass Pass.',
-    '  2. API (from an authenticated admin session cookie):',
+    '  1. UI: Open https://aff.mekongmind.com/vi/admin/geo-block -> Issue Geo-Bypass Pass.',
+    '  2. API (from an authenticated admin session cookie + CSRF header + admin_challenge_token):',
     `     curl -s -X POST https://aff.mekongmind.com/api/admin/geo-block/passes \\`,
-    `       -H "Content-Type: application/json" -H "Cookie: <ADMIN_SESSION_COOKIE>" \\`,
+    `       -H "Content-Type: application/json" -H "x-csrf-token: <CSRF_TOKEN>" \\`,
+    `       -H "Cookie: <ADMIN_SESSION_COOKIE>; admin_challenge_token=<ADMIN_CHALLENGE_TOKEN>" \\`,
     `       -d '{"label":"${safeLabel}","expiryDays":365}'`,
     '  3. Send the returned redeemUrl (/api/geo-bypass/redeem?token=...) to the user.',
     '     Opening it once sets the HttpOnly sophia_geo_pass cookie on that browser/device.',
@@ -286,21 +330,23 @@ Options:
   --no-geo-pass-note       Omit VN geo-bypass pass issuance instructions`);
 }
 
-function queryD1Rows(dbName, targetFlag, sql) {
+function queryD1Rows(dbName, targetFlag, sql, wranglerEnv) {
   const raw = execFileSync(
     'npx',
     ['wrangler', 'd1', 'execute', dbName, targetFlag, '--json', '--command', sql],
-    { encoding: 'utf8' },
+    { encoding: 'utf8', env: wranglerEnv },
   );
   const parsed = JSON.parse(raw);
   return Array.isArray(parsed) ? parsed[0]?.results ?? [] : [];
 }
 
 export function preflightProvision(opts, targetFlag, { requireUser = false } = {}) {
+  const wranglerEnv = buildCleanWranglerEnv(opts);
   const userRows = queryD1Rows(
     opts.db,
     targetFlag,
     `SELECT id, email, role FROM user WHERE lower(email) = '${escapeSqlLiteral(opts.email)}' LIMIT 1;`,
+    wranglerEnv,
   );
   const user = userRows[0] ?? null;
   if (!user && requireUser) {
@@ -314,13 +360,14 @@ export function preflightProvision(opts, targetFlag, { requireUser = false } = {
         opts.db,
         targetFlag,
         `SELECT o.id FROM organizations o JOIN org_members om ON om.org_id = o.id WHERE om.user_id = '${escapeSqlLiteral(user.id)}' AND om.role = 'owner' ORDER BY o.id ASC;`,
+        wranglerEnv,
       )
     : [];
   const ownerOrgIds = ownerRows.map((row) => String(row.id));
 
   let orgRows = [];
   if (opts.orgId) {
-    orgRows = queryD1Rows(opts.db, targetFlag, buildOrgPreflightSql(opts.email, opts.orgId));
+    orgRows = queryD1Rows(opts.db, targetFlag, buildOrgPreflightSql(opts.email, opts.orgId), wranglerEnv);
   } else if (user) {
     orgRows = ownerRows;
   }
@@ -397,7 +444,7 @@ function runCli(argv) {
     execFileSync(
       'npx',
       ['wrangler', 'd1', 'execute', opts.db, targetFlag, '--file', sqlFile],
-      { stdio: 'inherit' },
+      { stdio: 'inherit', env: buildCleanWranglerEnv(opts) },
     );
     console.log(`\n[OK] Provisioned ${opts.email} (${opts.role} / ${opts.tier} / org=${plan.orgId} / mcu>=${opts.mcu}).`);
     if (opts.geoPassNote) {
