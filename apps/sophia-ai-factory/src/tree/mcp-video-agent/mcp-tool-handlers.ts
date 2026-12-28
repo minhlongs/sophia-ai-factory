@@ -77,6 +77,8 @@ import {
   auditPhysicalCameraEv100AndShutter,
   buildOneCheckpointPreviewHtml,
   compileDefaultAgencyEdlFromBrief,
+  auditSaasTermAndRegisterConsistency,
+  buildSaasGlossaryAndRegisterPromptLock,
   evaluateAgencyCopyAndTemplateGate,
   evaluateFiveDimensionTasteRubric,
   validateBofuRoiMathAndHonestFlawGate,
@@ -711,6 +713,10 @@ function handlePlanFunnel(rawArgs: unknown, ctx: McpToolCallContext): ToolExecut
     sceneLighting: 'studio_softbox',
     fps: 30,
   });
+  const saasRegisterPromptLock = buildSaasGlossaryAndRegisterPromptLock({
+    locale,
+    brandName: productName,
+  });
 
   return {
     ok: true,
@@ -728,6 +734,7 @@ function handlePlanFunnel(rawArgs: unknown, ctx: McpToolCallContext): ToolExecut
       checkpointPreviewHtml,
       physicalExposureAudit,
       filamentColorPipeline: DEFAULT_FILAMENT_COLOR_PIPELINE,
+      saasRegisterPromptLock,
       slots,
     },
   };
@@ -823,6 +830,14 @@ function handleScoreVideoConversion(rawArgs: unknown, ctx: McpToolCallContext): 
   const physicalExposureAudit = auditPhysicalCameraEv100AndShutter({
     promptText: fullTranscript,
   });
+  const saasTermAndRegisterAudit = auditSaasTermAndRegisterConsistency({
+    locale,
+    brandName: '',
+    slotTranscripts: [
+      { slotId: 'hook', text: hookText },
+      ...(extraBody ? [{ slotId: 'body', text: extraBody }] : []),
+    ],
+  });
 
   return {
     ok: true,
@@ -838,6 +853,7 @@ function handleScoreVideoConversion(rawArgs: unknown, ctx: McpToolCallContext): 
       bofuRoiAndHonestFlawGate,
       physicalExposureAudit,
       filamentColorPipeline: DEFAULT_FILAMENT_COLOR_PIPELINE,
+      saasTermAndRegisterAudit,
     },
   };
 }

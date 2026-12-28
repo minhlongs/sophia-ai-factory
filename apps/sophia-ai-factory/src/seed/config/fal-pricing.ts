@@ -86,6 +86,7 @@ export const DEFAULT_FAL_PER_SECOND_PRICING_USD: Readonly<Record<string, number>
   'fal-ai/wan/v2.2-a14b/image-to-video': 0.02,
   'fal-ai/mmaudio-v2': 0.001, // $0.001/sec video-to-audio foley ($0.005 / 5s clip)
   'fal-ai/mmaudio-v2/text-to-audio': 0.001, // $0.001/sec standalone audio foley
+  'fal-ai/elevenlabs/tts/eleven-v3': 0.002, // $0.002/sec ElevenLabs v3 TTS via fal.ai unified key
   'fal-ai/ffmpeg-api/compose': 0.01,
   'meta/muse-video-2/image-to-video': 0.08, // $0.08/sec Meta Muse Video 2 720p I2V ($0.04/s promo)
   'meta/muse-video-2/reference-to-video': 0.08, // $0.08/sec Meta Muse Video 2 720p Ref2V ($0.04/s promo)

@@ -70,7 +70,7 @@ describe('TRIAD-1 Multi-Cloud Survival Failover', () => {
     resetTestBreakers();
   });
 
-  it.each([503, 429, 402, 401])(
+  it.each([429, 402, 401])(
     'fails over instantaneously from fal.ai HTTP %i to WaveSpeedAI v3',
     async (falStatus) => {
       const fetchMock = vi

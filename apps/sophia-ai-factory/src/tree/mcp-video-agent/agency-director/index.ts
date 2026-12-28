@@ -103,3 +103,17 @@ export {
   type PhysicalSceneLightingAnchor,
   type RgbTuple,
 } from './filament-color-and-exposure';
+
+export {
+  DEFAULT_IMMUTABLE_SAAS_UI_TERMS,
+  LOCALE_REGISTER_SPECS,
+  auditSaasTermAndRegisterConsistency,
+  buildSaasGlossaryAndRegisterPromptLock,
+  type BuildSaasRegisterPromptLockInput,
+  type LocaleRegisterSpec,
+  type MistranslatedUiTermFinding,
+  type MistranslationRule,
+  type SaasTermAndRegisterAuditInput,
+  type SaasTermAndRegisterAuditResult,
+  type SlotTranscriptInput,
+} from './saas-term-and-register-lock';

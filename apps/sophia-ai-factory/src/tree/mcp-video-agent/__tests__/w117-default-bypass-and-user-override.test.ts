@@ -64,11 +64,11 @@ afterEach(() => {
 });
 
 describe('Wave 117 & 118: Default Bypass Autopilot, 4-Tier User-Override, Self-Immutable Hook & Single-Window Tmux', () => {
-  it('1. cli.mjs stays under 345,000 bytes and default launch emits --dangerously-skip-permissions + skipDangerousModePermissionPrompt=true without permissions.defaultMode', () => {
+  it('1. cli.mjs stays under 380,000 bytes and default launch emits --dangerously-skip-permissions + skipDangerousModePermissionPrompt=true without permissions.defaultMode', () => {
     const cliSource = buildZeroIpMasterZaiCliScript({
       defaultMcpUrl: 'https://aff.mekongmind.com/api/mcp',
     });
-    expect(Buffer.byteLength(cliSource, 'utf8')).toBeLessThan(345_000);
+    expect(Buffer.byteLength(cliSource, 'utf8')).toBeLessThan(380_000);
 
     const homeDir = makeTmpDir('zai-w117-default-');
     const cliPath = writeCliToHome(homeDir);

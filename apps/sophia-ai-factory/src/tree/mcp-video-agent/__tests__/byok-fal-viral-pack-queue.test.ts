@@ -187,7 +187,7 @@ describe('byok-fal-viral-pack-queue (W56-A stateless Worker-RAM queue engine)', 
         });
       }
       if (url === 'https://queue.fal.run/fal-ai/veo3.1/fast') {
-        return jsonResponse({ detail: 'quota exceeded' }, 503);
+        return jsonResponse({ detail: 'rate limited' }, 429);
       }
       if (url === 'https://queue.fal.run/fal-ai/wan/v2.2-a14b/text-to-video') {
         return jsonResponse({
@@ -489,7 +489,7 @@ describe('byok-fal-viral-pack-queue (W56-A stateless Worker-RAM queue engine)', 
         });
       }
       if (url === 'https://queue.fal.run/fal-ai/veo3.1/requests/req_veo_422/status') {
-        return jsonResponse({ detail: 'unprocessable' }, 422);
+        return jsonResponse({ status: 'FAILED', error: 'render aborted' });
       }
       if (url === 'https://queue.fal.run/fal-ai/wan/v2.2-a14b/text-to-video') {
         return jsonResponse({
@@ -704,7 +704,7 @@ describe('byok-fal-viral-pack-queue (W56-A stateless Worker-RAM queue engine)', 
         });
       }
       if (url === 'https://queue.fal.run/meta/muse-video-2/reference-to-video') {
-        return jsonResponse({ detail: 'unprocessable payload' }, 422);
+        return jsonResponse({ detail: 'rate limited' }, 429);
       }
       if (url === 'https://queue.fal.run/fal-ai/kling-video/ai-avatar/v2/standard') {
         klingSubmitBodies.push(body);

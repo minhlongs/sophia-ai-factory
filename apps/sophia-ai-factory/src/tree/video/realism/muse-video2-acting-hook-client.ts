@@ -210,13 +210,10 @@ function computeMuseVideo2Cost(
 }
 
 function isMuse2FailoverEligibleError(err: FalClientError): boolean {
-  return (
-    err.statusCode === 404 ||
-    err.statusCode === 422 ||
-    err.statusCode === 429 ||
-    (typeof err.statusCode === 'number' && err.statusCode >= 500) ||
-    err.code === 'NETWORK_ERROR'
-  );
+  if (err.outcomeUncertain === true || err.code === 'UNKNOWN_REMOTE_STATE') {
+    return false;
+  }
+  return err.statusCode === 404 || err.statusCode === 410 || err.statusCode === 429;
 }
 
 /**

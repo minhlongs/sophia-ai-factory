@@ -250,7 +250,7 @@ describe('Live fal.ai OpenAPI schemas — Veo 3.1, Wan 2.2, Kling v2.1, Talking-
 
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(new Response('busy', { status: 503 }))
+      .mockResolvedValueOnce(new Response('rate limited', { status: 429 }))
       .mockResolvedValueOnce(
         Response.json({
           request_id: 'req_omni_v2_failover',
@@ -296,16 +296,16 @@ describe('Live fal.ai OpenAPI schemas — Veo 3.1, Wan 2.2, Kling v2.1, Talking-
   it('falls back 4-tier (Kling v2 Pro -> OmniHuman v2 -> Kling v2 Standard -> OmniHuman v1.5) and supports cost_optimized Standard primary', async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(new Response('busy', { status: 503 }))
+      .mockResolvedValueOnce(new Response('rate limited', { status: 429 }))
       .mockResolvedValueOnce(new Response('not found', { status: 404 }))
-      .mockResolvedValueOnce(new Response('busy', { status: 503 }))
+      .mockResolvedValueOnce(new Response('gone', { status: 410 }))
       .mockResolvedValueOnce(
         Response.json({
           request_id: 'req_omni_v15_fallback',
           status_url: 'https://queue.fal.run/fal-ai/bytedance/omnihuman/v1.5/requests/req_v15/status',
         }),
       )
-      .mockResolvedValueOnce(new Response('busy', { status: 503 }))
+      .mockResolvedValueOnce(new Response('rate limited', { status: 429 }))
       .mockResolvedValueOnce(
         Response.json({
           request_id: 'req_cost_opt_pro_fallback',

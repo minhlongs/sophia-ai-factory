@@ -33,6 +33,8 @@ export interface FalClientError {
   code: string;
   message: string;
   statusCode?: number;
+  providerRequestDispatched?: boolean;
+  outcomeUncertain?: boolean;
 }
 
 export interface FalQueueSubmitResult {
@@ -172,12 +174,22 @@ export async function submitFalQueueJob(params: {
 }): Promise<Result<FalQueueSubmitResult, FalClientError>> {
   const { apiKey, modelId, payload, userId, timeoutMs = 30_000, skipRtk = false, rtkOptions } = params;
   if (!isValidFalModelSlug(modelId)) {
-    return failure({ code: 'INVALID_MODEL_ID', message: `Invalid fal.ai model slug: ${modelId}` });
+    return failure({
+      code: 'INVALID_MODEL_ID',
+      message: `Invalid fal.ai model slug: ${modelId}`,
+      providerRequestDispatched: false,
+      outcomeUncertain: false,
+    });
   }
 
   const keyRef = userId?.trim() || undefined;
   if (!shouldAllowRequest(FAL_BREAKER_KEY, keyRef)) {
-    return failure({ code: 'CIRCUIT_BREAKER_OPEN', message: 'fal.ai circuit breaker open' });
+    return failure({
+      code: 'CIRCUIT_BREAKER_OPEN',
+      message: 'fal.ai circuit breaker open',
+      providerRequestDispatched: false,
+      outcomeUncertain: false,
+    });
   }
 
   const targetUrl = assertAllowedFalQueueApiUrl(`${FAL_QUEUE_BASE}/${modelId}`, 'submit_url');
@@ -196,7 +208,22 @@ export async function submitFalQueueJob(params: {
       if (shouldTripFalBreaker(res.status)) {
         recordFailure(FAL_BREAKER_KEY, classifyHttpStatus(res.status), keyRef);
       }
-      return failure({ code: `HTTP_${res.status}`, message: `fal.ai request failed with ${res.status}`, statusCode: res.status });
+      if (res.status >= 500) {
+        return failure({
+          code: 'UNKNOWN_REMOTE_STATE',
+          message: `fal.ai POST returned ambiguous ${res.status}; remote job may have been accepted and billed — do not auto-resubmit`,
+          statusCode: res.status,
+          providerRequestDispatched: true,
+          outcomeUncertain: true,
+        });
+      }
+      return failure({
+        code: `HTTP_${res.status}`,
+        message: `fal.ai request failed with ${res.status}`,
+        statusCode: res.status,
+        providerRequestDispatched: true,
+        outcomeUncertain: false,
+      });
     }
 
     recordSuccess(FAL_BREAKER_KEY, keyRef);
@@ -205,7 +232,21 @@ export async function submitFalQueueJob(params: {
     return success(compiled ? { ...parsed, rtkReceipt: compiled.receipt } : parsed);
   } catch (err) {
     recordFailure(FAL_BREAKER_KEY, classifyError(err), keyRef);
-    return failure({ code: 'NETWORK_ERROR', message: err instanceof Error ? err.message : String(err) });
+    const message = err instanceof Error ? err.message : String(err);
+    if (message.startsWith('HTTP redirect rejected:')) {
+      return failure({
+        code: 'NETWORK_ERROR',
+        message,
+        providerRequestDispatched: true,
+        outcomeUncertain: false,
+      });
+    }
+    return failure({
+      code: 'UNKNOWN_REMOTE_STATE',
+      message: `fal.ai POST transport interrupted (${message}); remote job state is uncertain — do not auto-resubmit`,
+      providerRequestDispatched: true,
+      outcomeUncertain: true,
+    });
   }
 }
 

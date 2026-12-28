@@ -14,6 +14,7 @@
  */
 
 import { stripElevenLabsAudioTags, type WordTiming } from '@/seed/ai/elevenlabs-ugc-helpers';
+import { buildZaiCostReceipt, type ZaiCostReceipt } from '@/seed/config/cost-receipt';
 import { sanitizeGenerativeMediaPrompt } from '@/seed/ai/generative-prompt-sanitizer';
 import {
   lintAndUpgradePortraitPrompt,
@@ -123,12 +124,16 @@ export interface ViralPackJobDescriptor {
   readonly fallbackPrompt?: string;
   readonly fallbackDurationSec?: number;
   readonly failoverUsed?: boolean;
+  readonly outcomeUncertain?: boolean;
+  readonly statusCode?: number;
   readonly error?: string;
 }
 
 export interface ViralPackSubmitResult {
   readonly status: 'VIRAL_PACK_QUEUED' | 'UPSTREAM_ERROR';
   readonly maskedKey: string;
+  readonly operationId?: string;
+  readonly costReceipt?: ZaiCostReceipt;
   readonly portraitUrl: string | null;
   readonly portraitModel: string | null;
   readonly ttsSegments: ViralPackTtsSegments;
@@ -139,6 +144,8 @@ export interface ViralPackSubmitResult {
 export interface ViralPackPollResult {
   readonly status: 'VIRAL_PACK_PENDING' | 'VIRAL_PACK_COMPLETED' | 'UPSTREAM_ERROR';
   readonly maskedKey: string;
+  readonly operationId?: string;
+  readonly costReceipt?: ZaiCostReceipt;
   readonly jobs: readonly ViralPackJobDescriptor[];
   readonly message?: string;
 }
@@ -560,6 +567,8 @@ async function submitTalkingHeadQueueJob(params: {
         fallbackAudioUrl: params.tts.audioUrl,
         fallbackPrompt: params.prompt,
         fallbackDurationSec: params.tts.durationSec,
+        outcomeUncertain: museRes.error.outcomeUncertain,
+        statusCode: museRes.error.statusCode,
         error: `${museRes.error.code}: ${museRes.error.message}`,
       };
     }
@@ -603,6 +612,8 @@ async function submitTalkingHeadQueueJob(params: {
       fallbackAudioUrl: params.tts.audioUrl,
       fallbackPrompt: params.prompt,
       fallbackDurationSec: params.tts.durationSec,
+      outcomeUncertain: res.error.outcomeUncertain,
+      statusCode: res.error.statusCode,
       error: `${res.error.code}: ${res.error.message}`,
     };
   }
@@ -623,6 +634,23 @@ async function submitTalkingHeadQueueJob(params: {
     fallbackDurationSec: params.tts.durationSec,
     failoverUsed: res.value.modelId !== defaultKlingModel,
   });
+}
+
+function shouldAbortSecondaryPaidFailover(err: {
+  readonly code: string;
+  readonly statusCode?: number;
+  readonly outcomeUncertain?: boolean;
+}): boolean {
+  return (
+    err.outcomeUncertain === true ||
+    err.code === 'UNKNOWN_REMOTE_STATE' ||
+    err.statusCode === 400 ||
+    err.statusCode === 401 ||
+    err.statusCode === 403 ||
+    err.statusCode === 422 ||
+    err.code === 'CIRCUIT_BREAKER_OPEN' ||
+    err.code === 'INVALID_MODEL_ID'
+  );
 }
 
 async function submitBrollQueueJob(params: {
@@ -658,6 +686,19 @@ async function submitBrollQueueJob(params: {
     });
   }
 
+  if (shouldAbortSecondaryPaidFailover(primary.error)) {
+    return {
+      jobKey: params.jobKey,
+      modelId: FAL_VEO31_FAST_MODEL,
+      status: 'FAILED',
+      fallbackPrompt: params.prompt,
+      failoverUsed: false,
+      outcomeUncertain: primary.error.outcomeUncertain,
+      statusCode: primary.error.statusCode,
+      error: `${primary.error.code}: ${primary.error.message}`,
+    };
+  }
+
   const fallback = await submitFalQueueJob({
     apiKey: params.falKey,
     modelId: FAL_WAN_V22_T2V_MODEL,
@@ -676,6 +717,8 @@ async function submitBrollQueueJob(params: {
       status: 'FAILED',
       fallbackPrompt: params.prompt,
       failoverUsed: true,
+      outcomeUncertain: fallback.error.outcomeUncertain,
+      statusCode: fallback.error.statusCode,
       error: `${fallback.error.code}: ${fallback.error.message}`,
     };
   }
@@ -949,7 +992,7 @@ async function pollSingleViralPackJob(params: {
     return buildPendingDescriptor(job, safeStatusUrl, safeResponseUrl, errorText);
   }
 
-  if (polled.error.code === 'FAL_JOB_FAILED' || polled.error.code === 'HTTP_422') {
+  if (polled.error.code === 'FAL_JOB_FAILED') {
     return trySelfHealingFailover({ falKey, ownerId, job, originalError: errorText });
   }
 
@@ -1188,6 +1231,48 @@ async function synthesizeInitialPackAssetsBounded(params: {
   };
 }
 
+function buildViralPackSubmitCostReceipt(
+  operationId: string,
+  jobs: readonly ViralPackJobDescriptor[],
+  anySucceeded: boolean,
+): ZaiCostReceipt {
+  const anyUncertain = jobs.some((j) => j.outcomeUncertain === true);
+  if (anyUncertain && !anySucceeded) {
+    const uncertainCount = jobs.filter((j) => j.outcomeUncertain === true).length;
+    return buildZaiCostReceipt({
+      operationId,
+      role: 'charge',
+      status: 'uncertain',
+      actualSource: 'unknown',
+      estimatedCents: Math.max(1, uncertainCount * 35),
+      settledCents: null,
+      note: 'One or more fal.ai POST requests ended in UNKNOWN_REMOTE_STATE; do not auto-resubmit.',
+    });
+  }
+  if (!anySucceeded && !anyUncertain) {
+    return buildZaiCostReceipt({
+      operationId,
+      role: 'none',
+      status: 'settled',
+      actualSource: 'refused',
+      estimatedCents: 0,
+      settledCents: 0,
+      note: 'Pre-work refusal or zero queued jobs; 0 cents charged.',
+    });
+  }
+  const queuedCount = jobs.filter((j) => j.status !== 'FAILED').length;
+  return buildZaiCostReceipt({
+    operationId,
+    role: 'charge',
+    status: anyUncertain ? 'uncertain' : 'computed',
+    actualSource: anyUncertain ? 'unknown' : 'catalog_rate',
+    estimatedCents: Math.max(1, queuedCount * 35),
+    note: anyUncertain
+      ? 'Partial pack queued with uncertain job(s); verify remote state before retry.'
+      : 'Viral pack submitted to fal.ai queue.',
+  });
+}
+
 export async function submitViralPackInWorkerRam(params: {
   readonly falKey: string;
   readonly maskedKey: string;
@@ -1200,6 +1285,7 @@ export async function submitViralPackInWorkerRam(params: {
 }): Promise<ViralPackSubmitResult> {
   const { falKey, maskedKey, ownerId, campaignId, brandName, defaultVoiceoverText, request, fetchImpl } =
     params;
+  const operationId = `op_viral_pack_${campaignId ?? request.syncCampaignId ?? Date.now()}`;
   const continuityLock = buildDefaultMuse2ContinuityLock(
     campaignId ?? request.syncCampaignId ?? brandName,
   );
@@ -1218,6 +1304,16 @@ export async function submitViralPackInWorkerRam(params: {
       return {
         status: 'UPSTREAM_ERROR',
         maskedKey,
+        operationId,
+        costReceipt: buildZaiCostReceipt({
+          operationId,
+          role: 'none',
+          status: 'settled',
+          actualSource: 'refused',
+          estimatedCents: 0,
+          settledCents: 0,
+          note: 'Invalid flag combination: brollOnly with skipCinemaBroll.',
+        }),
         portraitUrl: null,
         portraitModel: null,
         ttsSegments: { hook: skippedSeg, body: skippedSeg, cta: skippedSeg },
@@ -1236,6 +1332,8 @@ export async function submitViralPackInWorkerRam(params: {
     return {
       status: anyBrollQueued ? 'VIRAL_PACK_QUEUED' : 'UPSTREAM_ERROR',
       maskedKey,
+      operationId,
+      costReceipt: buildViralPackSubmitCostReceipt(operationId, brollJobs, anyBrollQueued),
       portraitUrl: null,
       portraitModel: null,
       ttsSegments: { hook: skippedSeg, body: skippedSeg, cta: skippedSeg },
@@ -1303,6 +1401,8 @@ export async function submitViralPackInWorkerRam(params: {
   return {
     status: anySucceeded ? 'VIRAL_PACK_QUEUED' : 'UPSTREAM_ERROR',
     maskedKey,
+    operationId,
+    costReceipt: buildViralPackSubmitCostReceipt(operationId, jobs, anySucceeded),
     portraitUrl: portrait.portraitUrl,
     portraitModel: portrait.portraitModel,
     ttsSegments: {
@@ -1329,11 +1429,22 @@ export async function pollViralPackInWorkerRam(params: {
   readonly request: SynthesizeByokFalMediaInput;
 }): Promise<ViralPackPollResult> {
   const { falKey, maskedKey, ownerId, request } = params;
+  const operationId = `op_viral_pack_${request.syncCampaignId ?? 'poll'}`;
   const pollJobs = request.pollJobs;
   if (!pollJobs || pollJobs.length === 0) {
     return {
       status: 'UPSTREAM_ERROR',
       maskedKey,
+      operationId,
+      costReceipt: buildZaiCostReceipt({
+        operationId,
+        role: 'observation',
+        status: 'settled',
+        actualSource: 'refused',
+        estimatedCents: 0,
+        settledCents: 0,
+        note: 'pollJobs missing.',
+      }),
       jobs: [],
       message: 'pollJobs is required for poll_viral_pack mode.',
     };
@@ -1355,6 +1466,16 @@ export async function pollViralPackInWorkerRam(params: {
   return {
     status,
     maskedKey,
+    operationId,
+    costReceipt: buildZaiCostReceipt({
+      operationId,
+      role: 'observation',
+      status: 'settled',
+      actualSource: 'catalog_rate',
+      estimatedCents: 0,
+      settledCents: 0,
+      note: 'Status poll observation; 0 additional BYOK charge.',
+    }),
     jobs,
   };
 }

@@ -384,16 +384,10 @@ describe('Smart EN/VI locale router & retryable failover', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('fails over automatically from Muse Video 2 to Kling AI Avatar v2 Pro on 503 and 429', async () => {
+  it('halts failover on ambiguous 503 (UNKNOWN_REMOTE_STATE) and fails over from Muse Video 2 to Kling AI Avatar v2 Pro on 429', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(new Response('service unavailable', { status: 503 }))
-      .mockResolvedValueOnce(
-        Response.json({
-          request_id: 'req_kling_failover_503',
-          status_url: `https://queue.fal.run/${FAL_KLING_AVATAR_V2_PRO_MODEL}/requests/req_kling_failover_503/status`,
-        }),
-      )
       .mockResolvedValueOnce(new Response('rate limited', { status: 429 }))
       .mockResolvedValueOnce(
         Response.json({
@@ -412,11 +406,10 @@ describe('Smart EN/VI locale router & retryable failover', () => {
       durationSec: 5,
       userId: 'u-muse2-fo-503',
     });
-    expect(res503.ok).toBe(true);
-    if (res503.ok) {
-      expect(res503.value.routedEngine).toBe('kling_avatar_v2_failover');
-      expect(res503.value.modelId).toBe(FAL_KLING_AVATAR_V2_PRO_MODEL);
-      expect(res503.value.failoverReason).toContain('HTTP_503');
+    expect(res503.ok).toBe(false);
+    if (!res503.ok) {
+      expect(res503.error.code).toBe('UNKNOWN_REMOTE_STATE');
+      expect(res503.error.outcomeUncertain).toBe(true);
     }
 
     const res429 = await submitSmartLocaleActingHook({
@@ -439,16 +432,10 @@ describe('Smart EN/VI locale router & retryable failover', () => {
     resetCircuitBreaker('fal-ai', 'u-muse2-fo-429');
   });
 
-  it('fails over to Kling on 404 and 422 using concise anti-subtitle klingFallbackPrompt', async () => {
+  it('halts failover on 422 policy rejection and fails over to Kling on 404 using concise anti-subtitle klingFallbackPrompt', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(new Response('unprocessable', { status: 422 }))
-      .mockResolvedValueOnce(
-        Response.json({
-          request_id: 'req_kling_fo_422',
-          status_url: `https://queue.fal.run/${FAL_KLING_AVATAR_V2_PRO_MODEL}/requests/req_kling_fo_422/status`,
-        }),
-      )
       .mockResolvedValueOnce(new Response('not found', { status: 404 }))
       .mockResolvedValueOnce(
         Response.json({
@@ -470,23 +457,18 @@ describe('Smart EN/VI locale router & retryable failover', () => {
       durationSec: 5,
       userId: 'u-muse2-fo-422',
     });
-    expect(res422.ok).toBe(true);
-    if (res422.ok) {
-      expect(res422.value.routedEngine).toBe('kling_avatar_v2_failover');
-      expect(res422.value.prompt).toBe(customKlingPrompt);
+    expect(res422.ok).toBe(false);
+    if (!res422.ok) {
+      expect(res422.error.statusCode).toBe(422);
+      expect(res422.error.outcomeUncertain).toBe(false);
     }
-    const klingBody422 = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body ?? '{}')) as Record<
-      string,
-      unknown
-    >;
-    expect(String(klingBody422.prompt)).toContain('NO subtitles');
-    expect(String(klingBody422.prompt)).not.toContain('Quoted dialogue');
 
     const res404 = await submitSmartLocaleActingHook({
       apiKey: 'fal-key-fo-404',
       locale: 'en',
       portraitImageUrl: 'https://cdn.example.com/kol.jpg',
       spokenDialogue: 'Second quoted dialogue.',
+      klingFallbackPrompt: customKlingPrompt,
       fallbackTtsAudioUrl: 'https://cdn.example.com/tts-en.mp3',
       durationSec: 5,
       userId: 'u-muse2-fo-404',
@@ -494,8 +476,14 @@ describe('Smart EN/VI locale router & retryable failover', () => {
     expect(res404.ok).toBe(true);
     if (res404.ok) {
       expect(res404.value.routedEngine).toBe('kling_avatar_v2_failover');
-      expect(res404.value.prompt).toContain('NO subtitles');
+      expect(res404.value.prompt).toBe(customKlingPrompt);
     }
+    const klingBody404 = JSON.parse(String(fetchMock.mock.calls[2]?.[1]?.body ?? '{}')) as Record<
+      string,
+      unknown
+    >;
+    expect(String(klingBody404.prompt)).toContain('NO subtitles');
+    expect(String(klingBody404.prompt)).not.toContain('Second quoted dialogue');
 
     resetCircuitBreaker('fal-ai', 'u-muse2-fo-422');
     resetCircuitBreaker('fal-ai', 'u-muse2-fo-404');

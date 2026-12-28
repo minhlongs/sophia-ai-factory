@@ -75,10 +75,15 @@ function getTalkingHeadFailoverChain(qualityTier?: VideoQualityTier): readonly s
 
 function isNonRetryableError(err: FalClientError): boolean {
   return (
+    err.outcomeUncertain === true ||
+    err.code === 'UNKNOWN_REMOTE_STATE' ||
+    err.statusCode === 400 ||
     err.statusCode === 401 ||
     err.statusCode === 403 ||
+    err.statusCode === 422 ||
     err.code === 'CIRCUIT_BREAKER_OPEN' ||
-    err.code === 'INVALID_MEDIA_URL'
+    err.code === 'INVALID_MEDIA_URL' ||
+    err.code === 'INVALID_MODEL_ID'
   );
 }
 
