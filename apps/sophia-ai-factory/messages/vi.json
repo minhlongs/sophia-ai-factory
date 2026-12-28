@@ -604,7 +604,7 @@
       "items": {
         "ai_engine": {
           "title": "Công cụ AI",
-          "description": "Hạ tầng Dual-Track BYOK (1-Key $10 FAL_KEY + BasicLocalStrategy Apache-2.0, tùy chọn nâng cấp ZAI_MCP_KEY hoặc Turnkey ZAi Harness 29 CLI · 48 Dual MCP) — từ kịch bản Spoken UGC đến màn hình.",
+          "description": "Hạ tầng Dual-Track BYOK (1-Key $10 FAL_KEY + BasicLocalStrategy Apache-2.0, tùy chọn nâng cấp ZAI_MCP_KEY hoặc Turnkey ZAi Harness 31 CLI · 51 Dual MCP) — từ kịch bản Spoken UGC đến màn hình.",
           "badge": "Core"
         },
         "video_factory": {
@@ -619,7 +619,7 @@
         },
         "api": {
           "title": "API & Tích Hợp",
-          "description": "Kết nối Sophia qua 15 tool HTTP /api/mcp (tổng 48 Dual MCP cùng zai-local 12-Core), REST API, webhooks và Telegram bot @Sophia_Bbot.",
+          "description": "Kết nối Sophia qua 18 tool HTTP /api/mcp (tổng 51 Dual MCP cùng zai-local 12-Core), REST API, webhooks và Telegram bot @Sophia_Bbot.",
           "badge": "Pro"
         }
       },
@@ -909,7 +909,7 @@
         },
         "tiers": {
           "question": "Sự khác biệt giữa các gói giá là gì?",
-          "answer": "Track 1 Community Open-Source (Apache-2.0, $0): tự triển khai với 1-Key $10 FAL_KEY + BasicLocalStrategy + 15 tool Sophia /api/mcp HTTP và tùy chọn nâng cấp Remote ZAI_MCP_KEY. Track 2 VIP MASTER (Turnkey Handover Trọn Đời — hoàn tiền 14 ngày, 29 ZAi CLI + 33 zai-local MCP [12-Core] = 48 Dual MCP, 0% phí trung gian) bàn giao trọn gói trạm vận hành và hỗ trợ VIP 1-1."
+          "answer": "Track 1 Community Open-Source (Apache-2.0, $0): tự triển khai với 1-Key $10 FAL_KEY + BasicLocalStrategy + 18 tool Sophia /api/mcp HTTP và tùy chọn nâng cấp Remote ZAI_MCP_KEY. Track 2 VIP MASTER (Turnkey Handover Trọn Đời — hoàn tiền 14 ngày, 31 ZAi CLI + 33 zai-local MCP [12-Core] = 51 Dual MCP, 0% phí trung gian) bàn giao trọn gói trạm vận hành và hỗ trợ VIP 1-1."
         },
         "refund": {
           "question": "Có chính sách hoàn tiền không?",
@@ -5757,7 +5757,7 @@
     "gettingStarted": {
       "hero_eyebrow": "SOPHIA AI FACTORY • BÀN LÀM VIỆC OPC",
       "hero_title": "Hướng Dẫn Vận Hành Sophia AI Factory",
-      "hero_subtitle": "Sổ tay Dual-Track 2026: Track 1 Apache-2.0 ($0 BYOC · 1-Key $10 FAL_KEY · 15 tool Sophia /api/mcp · tùy chọn ZAI_MCP_KEY) & Track 2 Turnkey ZAi Harness (29 CLI · 33 zai-local MCP [12-Core] = 48 Dual MCP), /video-studio Commercial KOL, Dual-Read GEO và đối soát S2S.",
+      "hero_subtitle": "Sổ tay Dual-Track 2026: Track 1 Apache-2.0 ($0 BYOC · 1-Key $10 FAL_KEY · 18 tool Sophia /api/mcp · tùy chọn ZAI_MCP_KEY) & Track 2 Turnkey ZAi Harness (31 CLI · 33 zai-local MCP [12-Core] = 51 Dual MCP), /video-studio Commercial KOL, Dual-Read GEO và đối soát S2S.",
       "step5_title": "Cần Hỗ Trợ?",
       "next_steps_title": "Bước Tiếp Theo",
       "next_step_how": "Trò Chuyện Với Chúng Tôi",

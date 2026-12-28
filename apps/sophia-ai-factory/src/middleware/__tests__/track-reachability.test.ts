@@ -49,8 +49,12 @@ describe('Middleware public /api/track/[id] reachability', () => {
     vi.clearAllMocks();
   });
 
-  it('allows anonymous GET /api/track/Ab12Cd34 through middleware without auth or geo rejection', async () => {
-    const req = new NextRequest('http://localhost/api/track/Ab12Cd34', {
+  it.each([
+    '/api/track/Ab12Cd34',
+    '/api/track/cometly',
+    '/api/track/sophia-ai-factory',
+  ])('allows anonymous GET %s through middleware without auth or geo rejection', async (path) => {
+    const req = new NextRequest(`http://localhost${path}`, {
       method: 'GET',
       headers: {
         'cf-ipcountry': 'US',
@@ -64,7 +68,7 @@ describe('Middleware public /api/track/[id] reachability', () => {
   });
 
   it.each([
-    '/api/track/short',
+    '/api/track/a',
     '/api/track/Ab12Cd345',
     '/api/track/Ab12Cd34/extra',
     '/api/track/Ab12-d34',

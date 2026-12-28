@@ -9,12 +9,70 @@
  */
 
 import type { BridgePageData, BuildBridgePageInput, BridgeNiche } from './bridge-page-types';
+import {
+  ZAI_MASTER_347_CATALOG,
+  ZAI_VERIFIED_DEALS,
+  toZaiRadarDealFromMasterItem,
+  type ZaiRadarDeal,
+} from '@/tree/affiliate/zai-radar';
 
 const CREATOR_REF_CODE_RE = /^[A-Za-z0-9_-]{2,64}$/;
 const RESERVED_PLATFORM_REF_CODES: ReadonlySet<string> = new Set([
   'sophia',
   'sophia_partner',
 ]);
+
+function normalizeCatalogKey(raw: string): string {
+  return (
+    raw
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .replace(/^www\./, '')
+      .split(/[/?#]/)[0] ?? ''
+  );
+}
+
+function toBrandSlug(brandName: string): string {
+  return brandName
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * Resolves a productId / geoSlug against ZAI_VERIFIED_DEALS first, then
+ * ZAI_MASTER_347_CATALOG, matching slug, domain, base domain label, or brand slug.
+ */
+export function resolveZaiCatalogDeal(productId: string): ZaiRadarDeal | null {
+  const key = normalizeCatalogKey(productId);
+  if (!key) return null;
+
+  const verifiedMatch = ZAI_VERIFIED_DEALS.find((deal) => {
+    const cleanDomain = deal.domain.toLowerCase().replace(/^www\./, '');
+    const domainBase = cleanDomain.split('.')[0] ?? '';
+    return (
+      deal.slug.toLowerCase() === key ||
+      cleanDomain === key ||
+      domainBase === key ||
+      toBrandSlug(deal.brandName) === key
+    );
+  });
+  if (verifiedMatch) return verifiedMatch;
+
+  const masterMatch = ZAI_MASTER_347_CATALOG.find((item) => {
+    const cleanDomain = item.domain.toLowerCase().replace(/^www\./, '');
+    const domainBase = cleanDomain.split('.')[0] ?? '';
+    return (
+      item.slug.toLowerCase() === key ||
+      cleanDomain === key ||
+      domainBase === key ||
+      toBrandSlug(item.brandName) === key
+    );
+  });
+  return masterMatch ? toZaiRadarDealFromMasterItem(masterMatch) : null;
+}
 
 /**
  * Sanitizes an optional creator-owned affiliate ref/code query parameter.
@@ -100,18 +158,34 @@ const CRYPTO_TEMPLATES = {
   },
 };
 
-export function buildBridgePageData(input: BuildBridgePageInput): BridgePageData {
-  const isCrypto = input.productId.toLowerCase().startsWith('crypto');
+export interface BuildBridgePageCatalogOverrides {
+  brandName?: string;
+  recommendedVanityCoupon?: string;
+}
+
+export function buildBridgePageData(
+  input: BuildBridgePageInput & BuildBridgePageCatalogOverrides,
+): BridgePageData {
+  const matchedDeal =
+    input.brandName || input.recommendedVanityCoupon
+      ? null
+      : resolveZaiCatalogDeal(input.productId);
+  const brandName = input.brandName ?? matchedDeal?.brandName ?? null;
+  const dealCoupon =
+    input.recommendedVanityCoupon ?? matchedDeal?.recommendedVanityCoupon ?? null;
+
+  const isCrypto = !brandName && input.productId.toLowerCase().startsWith('crypto');
   const niche: BridgeNiche = isCrypto ? 'crypto' : 'saas';
   const locale = input.locale === 'en' ? 'en' : 'vi';
   const country = (input.country || 'VN').toUpperCase();
   const template = niche === 'crypto' ? CRYPTO_TEMPLATES[locale] : SAAS_TEMPLATES[locale];
-  const couponCode = niche === 'crypto' ? 'SOPHIAVIP' : 'SOPHIA20';
+  const couponCode = dealCoupon || (niche === 'crypto' ? 'SOPHIAVIP' : 'SOPHIA20');
+  const title = brandName ? `${brandName} — ${template.title}` : template.title;
 
   return {
     productId: input.productId,
     niche,
-    title: template.title,
+    title,
     headline: template.headline,
     subheadline: template.subheadline,
     teaserVideoUrl: `/assets/videos/teaser-${niche}.mp4`,

@@ -12,22 +12,39 @@ import type { LedgerAdjustmentResult } from './types';
  * Formats external_conversion_id as claw_${parentConversionId}_${adjustmentSuffix}
  * to prevent index collision on multiple partial refunds.
  */
+export interface ClawbackTenantScope {
+  readonly network?: string;
+  readonly affiliateId?: string;
+}
+
 export async function recordClawbackAdjustment(
   db: D1Database,
   parentConversionId: string,
   refundCents: number,
   nowMs = Date.now(),
   _reason?: string,
+  scope?: ClawbackTenantScope,
 ): Promise<LedgerAdjustmentResult> {
-  // 1. Locate original commission row by external_conversion_id or id
+  // 1. Locate original commission row by external_conversion_id or id (scoped when provided)
+  const whereClauses = ['(external_conversion_id = ? OR id = ?)'];
+  const bindParams: unknown[] = [parentConversionId, parentConversionId];
+  if (scope?.network) {
+    whereClauses.push('network = ?');
+    bindParams.push(scope.network);
+  }
+  if (scope?.affiliateId) {
+    whereClauses.push('affiliate_id = ?');
+    bindParams.push(scope.affiliateId);
+  }
+
   const original = await db
     .prepare(
       `SELECT id, affiliate_id, network, external_conversion_id, commission_cents, status
        FROM commission_ledger
-       WHERE external_conversion_id = ? OR id = ?
+       WHERE ${whereClauses.join(' AND ')}
        LIMIT 1`,
     )
-    .bind(parentConversionId, parentConversionId)
+    .bind(...bindParams)
     .first<{
       id: string;
       affiliate_id: string;

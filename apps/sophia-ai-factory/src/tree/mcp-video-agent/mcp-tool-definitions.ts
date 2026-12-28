@@ -64,8 +64,25 @@ export const PlanFunnelInputSchema = z.object({
   baseSubId: z.string().trim().min(1).max(64).optional(),
   locale: GlobalLocaleSchema.optional().default('en'),
   strategyBrief: z.unknown().optional(),
+  deepResearchDossier: z.record(z.string(), z.unknown()).optional(),
   requireLockedStrategy: z.boolean().optional().default(false),
   hasLiveDomProof: z.boolean().optional().default(true),
+});
+
+const ScoreVideoBofuRoiInputSchema = z.object({
+  incumbentMonthlyUsd: z.number().finite().min(0),
+  targetMonthlyUsd: z.number().finite().min(0),
+  claimedMonthlySavingsUsd: z.number().finite(),
+  claimedAnnualSavingsUsd: z.number().finite().optional(),
+  honestFlawAnchor: z
+    .object({
+      limitationSummary: z.string().trim().min(1).max(320),
+      whoShouldNotBuy: z.string().trim().min(1).max(320),
+      vocEvidenceSource: z.string().trim().min(1).max(200),
+      placementRatio: z.number().min(0).max(1).optional(),
+    })
+    .nullable()
+    .optional(),
 });
 
 export const ScoreVideoConversionInputSchema = z.object({
@@ -75,6 +92,7 @@ export const ScoreVideoConversionInputSchema = z.object({
   vanityCoupon: z.string().trim().min(1).max(40).optional(),
   hasLiveUiProof: z.boolean().optional().default(false),
   locale: GlobalLocaleSchema.optional().default('en'),
+  bofuRoi: ScoreVideoBofuRoiInputSchema.optional(),
 });
 
 const TimelineVideoClipSchema = z.object({
@@ -254,6 +272,11 @@ export const MCP_TOOL_DESCRIPTORS: readonly McpToolDescriptor[] = [
         baseSubId: { type: 'string' },
         locale: { type: 'string', enum: [...GLOBAL_VIDEO_LOCALES], default: 'en' },
         strategyBrief: { type: 'object', description: 'Optional MarketingStrategyBriefV1 (NO_ICP_NO_VIDEO_GATE).' },
+        deepResearchDossier: {
+          type: 'object',
+          description:
+            'Optional Wave 109 DeepResearchDossierV1 payload hydrating 4 hook variants, target country, presentation mode, KOL profile, and corroborated claims.',
+        },
         requireLockedStrategy: { type: 'boolean', default: false },
         hasLiveDomProof: { type: 'boolean', default: true },
       },
@@ -281,6 +304,10 @@ export const MCP_TOOL_DESCRIPTORS: readonly McpToolDescriptor[] = [
         vanityCoupon: { type: 'string' },
         hasLiveUiProof: { type: 'boolean', default: false },
         locale: { type: 'string', enum: [...GLOBAL_VIDEO_LOCALES], default: 'en' },
+        bofuRoi: {
+          type: 'object',
+          description: 'Optional BOFU ROI math & 1-honest-flaw anti-shill gate input.',
+        },
       },
       additionalProperties: false,
     },

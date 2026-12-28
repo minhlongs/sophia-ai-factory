@@ -604,7 +604,7 @@
       "items": {
         "ai_engine": {
           "title": "AI Engine",
-          "description": "Dual-Track BYOK engine (Apache-2.0 1-Key $10 FAL_KEY + BasicLocalStrategy, optional ZAI_MCP_KEY remote upgrade or Turnkey ZAi Harness 29 CLI · 48 Dual MCP) — from Spoken UGC script to screen.",
+          "description": "Dual-Track BYOK engine (Apache-2.0 1-Key $10 FAL_KEY + BasicLocalStrategy, optional ZAI_MCP_KEY remote upgrade or Turnkey ZAi Harness 31 CLI · 51 Dual MCP) — from Spoken UGC script to screen.",
           "badge": "Core"
         },
         "video_factory": {
@@ -619,7 +619,7 @@
         },
         "api": {
           "title": "API & Integrations",
-          "description": "Connect Sophia via 15 HTTP /api/mcp tools (48 Dual MCP with zai-local 12-Core), REST API, webhooks, and @Sophia_Bbot Telegram automation.",
+          "description": "Connect Sophia via 18 HTTP /api/mcp tools (51 Dual MCP with zai-local 12-Core), REST API, webhooks, and @Sophia_Bbot Telegram automation.",
           "badge": "Pro"
         }
       },
@@ -909,7 +909,7 @@
         },
         "tiers": {
           "question": "What's the difference between the pricing tiers?",
-          "answer": "Track 1 Community Open-Source (Apache-2.0, $0): self-host with 1-Key $10 FAL_KEY + BasicLocalStrategy + 15 Sophia /api/mcp HTTP tools and optional Remote ZAI_MCP_KEY upgrade. Track 2 VIP MASTER (One-Time Lifetime Turnkey Handover — 14-day full refund, 29 ZAi CLI + 33 zai-local MCP [12-Core] = 48 Dual MCP, 0% intermediary fees) includes the turnkey operator workstation and 1-on-1 VIP onboarding."
+          "answer": "Track 1 Community Open-Source (Apache-2.0, $0): self-host with 1-Key $10 FAL_KEY + BasicLocalStrategy + 18 Sophia /api/mcp HTTP tools and optional Remote ZAI_MCP_KEY upgrade. Track 2 VIP MASTER (One-Time Lifetime Turnkey Handover — 14-day full refund, 31 ZAi CLI + 33 zai-local MCP [12-Core] = 51 Dual MCP, 0% intermediary fees) includes the turnkey operator workstation and 1-on-1 VIP onboarding."
         },
         "refund": {
           "question": "Is there a refund policy?",
@@ -5757,7 +5757,7 @@
     "gettingStarted": {
       "hero_eyebrow": "SOPHIA AI FACTORY • OPC INTERACTIVE WORKBENCH",
       "hero_title": "Sophia AI Factory Operations Guide",
-      "hero_subtitle": "2026 Dual-Track handbook: Track 1 Apache-2.0 ($0 BYOC · 1-Key $10 FAL_KEY · 15 Sophia /api/mcp tools · optional ZAI_MCP_KEY) & Track 2 Turnkey ZAi Harness (29 CLI · 33 zai-local MCP [12-Core] = 48 Dual MCP), /video-studio Commercial KOL, Dual-Read GEO, and S2S attribution.",
+      "hero_subtitle": "2026 Dual-Track handbook: Track 1 Apache-2.0 ($0 BYOC · 1-Key $10 FAL_KEY · 18 Sophia /api/mcp tools · optional ZAI_MCP_KEY) & Track 2 Turnkey ZAi Harness (31 CLI · 33 zai-local MCP [12-Core] = 51 Dual MCP), /video-studio Commercial KOL, Dual-Read GEO, and S2S attribution.",
       "step5_title": "Need Help?",
       "next_steps_title": "Next Steps",
       "next_step_how": "Talk To Us",

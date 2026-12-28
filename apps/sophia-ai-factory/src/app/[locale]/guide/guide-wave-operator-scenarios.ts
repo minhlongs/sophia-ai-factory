@@ -5,6 +5,10 @@
  * Layer: app/[locale]/guide (pure data, no DOM)
  */
 
+import { PUBLIC_PRODUCT_TRUTH } from '@/seed/config/public-product-truth';
+
+const COUNTS = PUBLIC_PRODUCT_TRUTH.counts;
+
 export interface BilingualCopy {
   readonly vi: string;
   readonly en: string;
@@ -427,8 +431,8 @@ export const WAVE_OPERATOR_SCENARIOS: readonly WaveOperatorScenario[] = [
       en: 'Claude Code Director Mode × ZAi Marketing Kit → 1-Command Sophia Execution (1 Long 16:9 + 3 Shorts 9:16 + HyperFrames 60fps + 4 Dual-Read GEO Pages)',
     },
     studioTab: {
-      vi: 'ZAi CLI / MCP (29 CLI · 33 Local [12-Core] + 15 Cloud = 48 MCP) → Sophia /video-studio + Dual-Read GEO',
-      en: 'ZAi CLI / MCP (29 CLI · 33 Local [12-Core] + 15 Cloud = 48 MCP) → Sophia /video-studio + Dual-Read GEO',
+      vi: `ZAi CLI / MCP (${COUNTS.zaiCliTopCommands} CLI · ${COUNTS.zaiLocalMcpTools} Local [${COUNTS.zaiCoreProfileMcpTools}-Core] + ${COUNTS.sophiaCloudMcpTools} Cloud = ${COUNTS.dualTotalMcpTools} MCP) → Sophia /video-studio + Dual-Read GEO`,
+      en: `ZAi CLI / MCP (${COUNTS.zaiCliTopCommands} CLI · ${COUNTS.zaiLocalMcpTools} Local [${COUNTS.zaiCoreProfileMcpTools}-Core] + ${COUNTS.sophiaCloudMcpTools} Cloud = ${COUNTS.dualTotalMcpTools} MCP) → Sophia /video-studio + Dual-Read GEO`,
     },
     costBadge: {
       vi: '$0.00 Đạo Diễn Cục Bộ · 95.5% Shield v3',

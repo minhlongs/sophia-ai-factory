@@ -1,6 +1,9 @@
 import { Link } from '@/navigation';
 import { ArrowRight, Radar, ShieldCheck, Terminal } from 'lucide-react';
 import { NON_VN_USDT_JURISDICTION_NOTICE } from '@/seed/config/legal-brand-firewall';
+import { PUBLIC_PRODUCT_TRUTH } from '@/seed/config/public-product-truth';
+
+const COUNTS = PUBLIC_PRODUCT_TRUTH.counts;
 
 interface GuideZaiRadarStripProps {
   readonly locale: 'vi' | 'en';
@@ -28,8 +31,8 @@ const HIGHLIGHTS_VI = [
   {
     id: 'master-workstation',
     badge: 'ĐẶC QUYỀN VIP MASTER (WHITE-LABEL TRỌN ĐỜI)',
-    title: 'ZAi Safety Shield v3 (95.5%) + 347-Deal MASTER Vault & War-Room Màn Hình Đơn',
-    body: 'Gói MASTER tự cài 5 phút (~/.zai/bin/zai): ZAi Safety Shield v3 (95.5% Direct-Brand Protection + 2-Hop Cookie/ITP Guard & 24/7 Sentinel), ZAi Marketing Kit Harness (29 lệnh CLI gồm zai atoz & 23 lệnh zai mkt + 51 công cụ Dual Local/Cloud MCP [33 zai-local hỗ trợ 12-Core Profile + 18 Sophia Cloud /api/mcp gồm 15 core + 3 ZAi MASTER] + Claude Code authoredCreativeOverrides Director Passthrough & Cổng Duyệt Người Thật Exit-7 bằng Option+A), hậu kỳ De-AI 48kHz reel-fx / verify-delivery (-14 LUFS / -1.0 dBTP) / yt-studio / geo-guard, Kho 347 Kèo MASTER Vault (100 FirstPromoter + 100 Rewardful + 147 In-House Direct), Màn Hình Đơn Terminal.app War-Room (Trái 56% Claude + Phải 44% Radar 10Hz) kèm Dashboard cục bộ 127.0.0.1:4310 — tự đồng bộ 4K UHD (1 Dài + 3 Ngắn) về /video-studio.',
+    title: `ZAi Safety Shield v3 (95.5%) + ${COUNTS.verifiedDeepScanDeals}-Deal MASTER Vault & War-Room Màn Hình Đơn`,
+    body: `Gói MASTER tự cài 5 phút (~/.zai/bin/zai): ZAi Safety Shield v3 (95.5% Direct-Brand Protection + 2-Hop Cookie/ITP Guard & 24/7 Sentinel), ZAi Marketing Kit Harness (${COUNTS.zaiCliTopCommands} lệnh CLI gồm zai atoz & ${COUNTS.zaiMktSubcommands} lệnh zai mkt + ${COUNTS.dualTotalMcpTools} công cụ Dual Local/Cloud MCP [${COUNTS.zaiLocalMcpTools} zai-local hỗ trợ ${COUNTS.zaiCoreProfileMcpTools}-Core Profile + ${COUNTS.sophiaCloudMcpTools} Sophia Cloud /api/mcp] + Claude Code authoredCreativeOverrides Director Passthrough & Cổng Duyệt Người Thật Exit-7 bằng Option+A), hậu kỳ De-AI 48kHz reel-fx / verify-delivery (-14 LUFS / -1.0 dBTP) / yt-studio / geo-guard, Kho ${COUNTS.verifiedDeepScanDeals} Kèo MASTER Vault (100 FirstPromoter + 100 Rewardful + 147 In-House Direct), Màn Hình Đơn Terminal.app War-Room (Trái 56% Claude + Phải 44% Radar 10Hz) kèm Dashboard cục bộ 127.0.0.1:4310 — tự đồng bộ 4K UHD (1 Dài + 3 Ngắn) về /video-studio.`,
     cta: 'Xem 10 SOP Bàn Giao VIP MASTER',
     href: '/dashboard/docs/runbooks',
     icon: Terminal,
@@ -58,8 +61,8 @@ const HIGHLIGHTS_EN = [
   {
     id: 'master-workstation',
     badge: 'VIP MASTER (LIFETIME WHITE-LABEL) EXCLUSIVE PERK',
-    title: 'ZAi Safety Shield v3 (95.5%) + 347-Deal MASTER Vault & Single-Screen War-Room',
-    body: 'MASTER unlocks the 5-minute self-install workstation (~/.zai/bin/zai): ZAi Safety Shield v3 (95.5% Direct-Brand Protection + 2-Hop Cookie/ITP Guard & 24/7 Sentinel), ZAi Marketing Kit Harness (29 CLI Commands including zai atoz & 23 zai mkt subcommands + 51 Dual Local/Cloud MCP Tools [33 zai-local with 12-Core Profile + 18 Sophia Cloud /api/mcp tools: 15 core + 3 ZAi MASTER] + Claude Code authoredCreativeOverrides Director Passthrough & Option+A Exit-7 Human Approval Gate), 48kHz De-AI reel-fx / verify-delivery (-14 LUFS / -1.0 dBTP) / yt-studio / geo-guard, 347-Deal MASTER Vault (100 FirstPromoter + 100 Rewardful + 147 In-House Direct), Single-Screen Terminal.app War-Room (Left 56% Claude + Right 44% 10Hz Radar) plus 127.0.0.1:4310 local dashboard — auto-syncing 4K UHD (1 Long + 3 Short) to /video-studio.',
+    title: `ZAi Safety Shield v3 (95.5%) + ${COUNTS.verifiedDeepScanDeals}-Deal MASTER Vault & Single-Screen War-Room`,
+    body: `MASTER unlocks the 5-minute self-install workstation (~/.zai/bin/zai): ZAi Safety Shield v3 (95.5% Direct-Brand Protection + 2-Hop Cookie/ITP Guard & 24/7 Sentinel), ZAi Marketing Kit Harness (${COUNTS.zaiCliTopCommands} CLI Commands including zai atoz & ${COUNTS.zaiMktSubcommands} zai mkt subcommands + ${COUNTS.dualTotalMcpTools} Dual Local/Cloud MCP Tools [${COUNTS.zaiLocalMcpTools} zai-local with ${COUNTS.zaiCoreProfileMcpTools}-Core Profile + ${COUNTS.sophiaCloudMcpTools} Sophia Cloud /api/mcp tools] + Claude Code authoredCreativeOverrides Director Passthrough & Option+A Exit-7 Human Approval Gate), 48kHz De-AI reel-fx / verify-delivery (-14 LUFS / -1.0 dBTP) / yt-studio / geo-guard, ${COUNTS.verifiedDeepScanDeals}-Deal MASTER Vault (100 FirstPromoter + 100 Rewardful + 147 In-House Direct), Single-Screen Terminal.app War-Room (Left 56% Claude + Right 44% 10Hz Radar) plus 127.0.0.1:4310 local dashboard — auto-syncing 4K UHD (1 Long + 3 Short) to /video-studio.`,
     cta: 'Read 10 VIP MASTER Handover SOPs',
     href: '/dashboard/docs/runbooks',
     icon: Terminal,

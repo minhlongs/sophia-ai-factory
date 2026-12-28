@@ -2,7 +2,10 @@
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { PUBLIC_PRODUCT_TRUTH } from '@/seed/config/public-product-truth';
 import { GuideZaiMarketingKitPlaybook } from '../guide-zai-marketing-kit-playbook';
+
+const COUNTS = PUBLIC_PRODUCT_TRUTH.counts;
 
 describe('GuideZaiMarketingKitPlaybook (ZAi Marketing Kit Control Plane x Sophia Execution Plane)', () => {
   const writeTextMock = vi.fn().mockResolvedValue(undefined);
@@ -28,10 +31,13 @@ describe('GuideZaiMarketingKitPlaybook (ZAi Marketing Kit Control Plane x Sophia
 
       const headerText = container.textContent ?? '';
       expect(headerText).toContain('ZAi Marketing Kit Control Plane');
-      expect(headerText).toContain('29 CLI');
-      expect(headerText).toContain('33 Local MCP [12-Core]');
-      expect(headerText).toContain('Sophia /api/mcp 15-Tool Execution Engine');
-      expect(headerText).toContain('48 Dual MCP');
+      expect(headerText).toContain(`${COUNTS.zaiCliTopCommands} CLI`);
+      expect(headerText).toContain(`${COUNTS.zaiLocalMcpTools} Local MCP [${COUNTS.zaiCoreProfileMcpTools}-Core]`);
+      expect(headerText).toContain(`Sophia /api/mcp ${COUNTS.sophiaCloudMcpTools}-Tool Execution Engine`);
+      expect(headerText).toContain(`${COUNTS.dualTotalMcpTools} Dual MCP`);
+      expect(headerText).not.toContain('29 CLI');
+      expect(headerText).not.toContain('48 Dual MCP');
+      expect(headerText).not.toContain('15-Tool Execution Engine');
       expect(headerText).toContain('Zero-Shopify Dual-Read GEO');
       expect(headerText).toContain('SHA-256 Claim Gate');
       expect(headerText).toContain('Exit-7 Human Approval');

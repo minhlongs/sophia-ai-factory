@@ -2,7 +2,7 @@
 
 /**
  * VIP MASTER Bilingual Playbook: ZAi Marketing Kit Harness (Control Plane)
- * x Sophia AI Factory /api/mcp (15-Tool Execution Plane · 48 Dual MCP Total)
+ * x Sophia AI Factory /api/mcp (18-Tool Execution Plane · 51 Dual MCP Total)
  *
  * Strictly obeys Zen Design OS V2.1.0 (DS-MKT-01):
  * - Zero raw hex/rgb/hsl colors (semantic design tokens only)
@@ -21,6 +21,9 @@ import {
   ShieldCheck,
   Terminal,
 } from 'lucide-react';
+import { PUBLIC_PRODUCT_TRUTH } from '@/seed/config/public-product-truth';
+
+const COUNTS = PUBLIC_PRODUCT_TRUTH.counts;
 
 export interface GuideZaiMarketingKitPlaybookProps {
   readonly locale: 'vi' | 'en';
@@ -49,8 +52,8 @@ interface MarketingOutcomeStep {
 const ARCHITECTURE_PILLS: readonly { readonly id: string; readonly vi: string; readonly en: string }[] = [
   {
     id: 'split-plane',
-    vi: 'ZAi Marketing Kit Control Plane (29 CLI · 33 Local MCP [12-Core]) ↔ Sophia /api/mcp 15-Tool Execution Engine (48 Dual MCP)',
-    en: 'ZAi Marketing Kit Control Plane (29 CLI · 33 Local MCP [12-Core]) ↔ Sophia /api/mcp 15-Tool Execution Engine (48 Dual MCP)',
+    vi: `ZAi Marketing Kit Control Plane (${COUNTS.zaiCliTopCommands} CLI · ${COUNTS.zaiLocalMcpTools} Local MCP [${COUNTS.zaiCoreProfileMcpTools}-Core]) ↔ Sophia /api/mcp ${COUNTS.sophiaCloudMcpTools}-Tool Execution Engine (${COUNTS.dualTotalMcpTools} Dual MCP)`,
+    en: `ZAi Marketing Kit Control Plane (${COUNTS.zaiCliTopCommands} CLI · ${COUNTS.zaiLocalMcpTools} Local MCP [${COUNTS.zaiCoreProfileMcpTools}-Core]) ↔ Sophia /api/mcp ${COUNTS.sophiaCloudMcpTools}-Tool Execution Engine (${COUNTS.dualTotalMcpTools} Dual MCP)`,
   },
   {
     id: 'geo-dual-read',
@@ -281,8 +284,8 @@ function PlaybookHeader({ isVi }: { readonly isVi: boolean }) {
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
           {isVi
-            ? 'Sổ tay thực chiến dành cho VIP MASTER <your_handle>: dùng ZAi cục bộ (29 lệnh CLI gồm zai atoz & 23 lệnh zai mkt · 33 tool zai-local MCP hỗ trợ 12-Core Profile) làm Mặt phẳng Điều khiển (bằng chứng SHA-256, De-AI reel-fx, kiểm định phát sóng -14 LUFS / -1.0 dBTP, yt-studio retention EDL, geo-guard RFC 9309, chấm copy 25 điểm CRO, ký duyệt Exit-7) và Sophia /api/mcp (15 tool HTTP — tổng 48 Dual MCP Tools) làm Mặt phẳng Thực thi (16:9 + 3×9:16, HyperFrames 60fps, Dual-Read GEO không Shopify, đối soát $ trực tiếp 0% giữ tiền hộ).'
-            : 'End-to-end VIP MASTER operating playbook for <your_handle>: run local ZAi (29 CLI commands including zai atoz & 23 zai mkt subcommands · 33 zai-local MCP tools with 12-Core Profile) as the Control Plane (SHA-256 evidence, De-AI reel-fx, -14 LUFS / -1.0 dBTP broadcast verification, yt-studio retention EDL, RFC 9309 geo-guard, 25-point CRO copy, Exit-7 human approval) and Sophia /api/mcp (15 HTTP tools — 48 Dual MCP Tools total) as the Execution Plane (16:9 + 3×9:16, HyperFrames 60fps, Zero-Shopify Dual-Read GEO, direct $ reconciliation with 0% payout custody).'}
+            ? `Sổ tay thực chiến dành cho VIP MASTER <your_handle>: dùng ZAi cục bộ (${COUNTS.zaiCliTopCommands} lệnh CLI gồm zai atoz & ${COUNTS.zaiMktSubcommands} lệnh zai mkt · ${COUNTS.zaiLocalMcpTools} tool zai-local MCP hỗ trợ ${COUNTS.zaiCoreProfileMcpTools}-Core Profile) làm Mặt phẳng Điều khiển (bằng chứng SHA-256, De-AI reel-fx, kiểm định phát sóng -14 LUFS / -1.0 dBTP, yt-studio retention EDL, geo-guard RFC 9309, chấm copy 25 điểm CRO, ký duyệt Exit-7) và Sophia /api/mcp (${COUNTS.sophiaCloudMcpTools} tool HTTP — tổng ${COUNTS.dualTotalMcpTools} Dual MCP Tools) làm Mặt phẳng Thực thi (16:9 + 3×9:16, HyperFrames 60fps, Dual-Read GEO không Shopify, đối soát $ trực tiếp 0% giữ tiền hộ).`
+            : `End-to-end VIP MASTER operating playbook for <your_handle>: run local ZAi (${COUNTS.zaiCliTopCommands} CLI commands including zai atoz & ${COUNTS.zaiMktSubcommands} zai mkt subcommands · ${COUNTS.zaiLocalMcpTools} zai-local MCP tools with ${COUNTS.zaiCoreProfileMcpTools}-Core Profile) as the Control Plane (SHA-256 evidence, De-AI reel-fx, -14 LUFS / -1.0 dBTP broadcast verification, yt-studio retention EDL, RFC 9309 geo-guard, 25-point CRO copy, Exit-7 human approval) and Sophia /api/mcp (${COUNTS.sophiaCloudMcpTools} HTTP tools — ${COUNTS.dualTotalMcpTools} Dual MCP Tools total) as the Execution Plane (16:9 + 3×9:16, HyperFrames 60fps, Zero-Shopify Dual-Read GEO, direct $ reconciliation with 0% payout custody).`}
         </p>
       </div>
 

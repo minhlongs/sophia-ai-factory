@@ -24,6 +24,23 @@ export interface PublicCapabilityPillar {
   readonly outcome: BilingualText;
 }
 
+const COUNTS = {
+  sophiaCloudMcpTools: 18,
+  zaiLocalMcpTools: 33,
+  zaiZeroIpLocalMcpTools: 9,
+  zaiCoreProfileMcpTools: 12,
+  dualTotalMcpTools: 51,
+  zeroIpDualTotalMcpTools: 27,
+  zaiCliTopCommands: 31,
+  zaiMktSubcommands: 23,
+  directBrandStacks: 6,
+  buyerVideoLocales: 12,
+  zaikitManifestEntries: 59,
+  verifiedDeepScanDeals: 347,
+  playbooksCount: 5,
+  pack4kSharedSpineCostUsd: 2.17,
+} as const;
+
 export const PUBLIC_PRODUCT_TRUTH = {
   productName: 'Sophia AI Factory',
   deliveryMode: 'no_saas_byoc_default',
@@ -34,44 +51,29 @@ export const PUBLIC_PRODUCT_TRUTH = {
     turnkeyContactPath: '/contact?intent=turnkey-zai-key',
     operatorLoginPath: '/login',
   },
-  counts: {
-    sophiaCloudMcpTools: 18,
-    zaiLocalMcpTools: 33,
-    zaiZeroIpLocalMcpTools: 9,
-    zaiCoreProfileMcpTools: 12,
-    dualTotalMcpTools: 51,
-    zeroIpDualTotalMcpTools: 27,
-    zaiCliTopCommands: 31,
-    zaiMktSubcommands: 23,
-    directBrandStacks: 6,
-    buyerVideoLocales: 12,
-    zaikitManifestEntries: 59,
-    verifiedDeepScanDeals: 347,
-    playbooksCount: 5,
-    pack4kSharedSpineCostUsd: 2.17,
-  },
+  counts: COUNTS,
   tracks: {
     community: {
       id: 'community_apache2_byoc',
       license: 'Apache-2.0',
       platformFeeUsd: 0,
       title: { vi: 'Open-Source BYOC Video Engine (Apache-2.0)', en: 'Open-Source BYOC Video Engine (Apache-2.0)' },
-      subtitle: { vi: '$0 phí nền tảng · 1-Key $10 FAL_KEY · Gói 4K ~$2.17 BYOK', en: '$0 platform fee · 1-Key $10 FAL_KEY · ~$2.17 4K Studio Pack' },
+      subtitle: { vi: `$0 phí nền tảng · 1-Key $10 FAL_KEY · Gói 4K ~$${COUNTS.pack4kSharedSpineCostUsd} BYOK`, en: `$0 platform fee · 1-Key $10 FAL_KEY · ~$${COUNTS.pack4kSharedSpineCostUsd} 4K Studio Pack` },
       summary: {
-        vi: 'Động cơ dựng video 4K affiliate mã nguồn mở Apache-2.0 với 5-Tab Video Studio, gói 1-Long (16:9 Corner-PiP) + 3-Short (9:16) ~$2.17 BYOK, HyperFrames 60fps, Dual-Read GEO Hub, @Sophia_Bbot và 18 công cụ /api/mcp.',
-        en: 'Open-source Apache-2.0 4K product video engine with 5-Tab Video Studio, ~$2.17 1-Long (16:9 Corner-PiP) + 3-Short (9:16) pack, HyperFrames 60fps, Dual-Read GEO Hub, @Sophia_Bbot, and 18 /api/mcp tools.',
+        vi: `Động cơ dựng video 4K affiliate mã nguồn mở Apache-2.0 với 5-Tab Video Studio, gói 1-Long (16:9 Corner-PiP) + 3-Short (9:16) ~$${COUNTS.pack4kSharedSpineCostUsd} BYOK, HyperFrames 60fps, Dual-Read GEO Hub, @Sophia_Bbot và ${COUNTS.sophiaCloudMcpTools} công cụ /api/mcp.`,
+        en: `Open-source Apache-2.0 4K product video engine with 5-Tab Video Studio, ~$${COUNTS.pack4kSharedSpineCostUsd} 1-Long (16:9 Corner-PiP) + 3-Short (9:16) pack, HyperFrames 60fps, Dual-Read GEO Hub, @Sophia_Bbot, and ${COUNTS.sophiaCloudMcpTools} /api/mcp tools.`,
       },
       highlights: {
         vi: [
           'Giấy phép Apache-2.0, $0 phí nền tảng, 0% markup chi phí API AI',
-          '1-Key $10 FAL_KEY, gói 4K UHD 1-Long + 3-Short (~$2.17 + 7-day $0.00 stem cache) & HyperFrames 60fps',
-          'Dual-Read GEO Hub, @Sophia_Bbot và 18 công cụ HTTP /api/mcp (MCP 2025-03-26)',
+          `1-Key $10 FAL_KEY, gói 4K UHD 1-Long + 3-Short (~$${COUNTS.pack4kSharedSpineCostUsd} + 7-day $0.00 stem cache) & HyperFrames 60fps`,
+          `Dual-Read GEO Hub, @Sophia_Bbot và ${COUNTS.sophiaCloudMcpTools} công cụ HTTP /api/mcp (MCP 2025-03-26)`,
           'Tùy chọn nối ZAI_MCP_ENDPOINT + ZAI_MCP_KEY qua RemoteZAiMcpAdapter (fallback nội bộ 4500ms)',
         ],
         en: [
           'Apache-2.0 license, $0 platform fee, 0% AI API markup',
-          '1-Key $10 FAL_KEY, 4K UHD 1-Long + 3-Short pack (~$2.17 + 7-day $0.00 stem cache) & HyperFrames 60fps',
-          'Dual-Read GEO Hub, @Sophia_Bbot, and 18 /api/mcp HTTP tools (MCP 2025-03-26)',
+          `1-Key $10 FAL_KEY, 4K UHD 1-Long + 3-Short pack (~$${COUNTS.pack4kSharedSpineCostUsd} + 7-day $0.00 stem cache) & HyperFrames 60fps`,
+          `Dual-Read GEO Hub, @Sophia_Bbot, and ${COUNTS.sophiaCloudMcpTools} /api/mcp HTTP tools (MCP 2025-03-26)`,
           'Optional ZAI_MCP_ENDPOINT + ZAI_MCP_KEY via RemoteZAiMcpAdapter (4500ms local fallback)',
         ],
       },
@@ -81,23 +83,26 @@ export const PUBLIC_PRODUCT_TRUTH = {
       license: 'Direct B2B Pure-USD Software License',
       platformFeeUsd: null,
       title: { vi: 'Bản Quyền B2B Pure USD & Trạm 5-Layer ZAiKit OS', en: 'Pure-USD B2B License & 5-Layer ZAiKit Sovereign OS' },
-      subtitle: { vi: '58 .claude Skills/Hooks/Agents · 31 CLI · 51 Dual MCP · 10Hz War-Room', en: '58 .claude Skills/Hooks/Agents · 31 CLI · 51 Dual MCP · 10Hz War-Room' },
+      subtitle: {
+        vi: `${COUNTS.zaikitManifestEntries} .claude Skills/Hooks/Agents · ${COUNTS.zaiCliTopCommands} CLI · ${COUNTS.dualTotalMcpTools} Dual MCP · 10Hz War-Room`,
+        en: `${COUNTS.zaikitManifestEntries} .claude Skills/Hooks/Agents · ${COUNTS.zaiCliTopCommands} CLI · ${COUNTS.dualTotalMcpTools} Dual MCP · 10Hz War-Room`,
+      },
       summary: {
-        vi: 'Bàn giao vận hành trọn gói gồm 5-Layer ZAiKit Sovereign OS (58 mục .claude, 4 tầng agent @zai-kongming/@zai-suntzu/@zai-director/@zai-fixer/@zai-scout, Single-Screen Tmux 10Hz War-Room, Global Marketing Playbook OS /zai-play, 31 lệnh CLI, 23 lệnh con zai mkt, 33 công cụ zai-local [12-Core]) và 347 kèo Direct-Brand SaaS.',
-        en: 'Turnkey operator handover combining 5-Layer ZAiKit Sovereign OS (58 .claude rules/hooks/agents/skills, 4-tier agents @zai-kongming/@zai-suntzu/@zai-director/@zai-fixer/@zai-scout, Single-Screen Tmux 10Hz War-Room, /zai-play Marketing Playbook OS, 31 CLI commands, 23 zai mkt subcommands, 33 zai-local stdio MCP tools [12-Core]) across 347 verified Direct-Brand SaaS deals.',
+        vi: `Bàn giao vận hành trọn gói gồm 5-Layer ZAiKit Sovereign OS (${COUNTS.zaikitManifestEntries} mục .claude, 4 tầng agent @zai-kongming/@zai-suntzu/@zai-director/@zai-fixer/@zai-scout, Single-Screen Tmux 10Hz War-Room, Global Marketing Playbook OS /zai-play, ${COUNTS.zaiCliTopCommands} lệnh CLI, ${COUNTS.zaiMktSubcommands} lệnh con zai mkt, ${COUNTS.zaiLocalMcpTools} công cụ zai-local [${COUNTS.zaiCoreProfileMcpTools}-Core]) và ${COUNTS.verifiedDeepScanDeals} kèo Direct-Brand SaaS.`,
+        en: `Turnkey operator handover combining 5-Layer ZAiKit Sovereign OS (${COUNTS.zaikitManifestEntries} .claude rules/hooks/agents/skills, 4-tier agents @zai-kongming/@zai-suntzu/@zai-director/@zai-fixer/@zai-scout, Single-Screen Tmux 10Hz War-Room, /zai-play Marketing Playbook OS, ${COUNTS.zaiCliTopCommands} CLI commands, ${COUNTS.zaiMktSubcommands} zai mkt subcommands, ${COUNTS.zaiLocalMcpTools} zai-local stdio MCP tools [${COUNTS.zaiCoreProfileMcpTools}-Core]) across ${COUNTS.verifiedDeepScanDeals} verified Direct-Brand SaaS deals.`,
       },
       highlights: {
         vi: [
-          '5-Layer ZAiKit Sovereign OS: 58 mục .claude + 10Hz War-Room + 31 lệnh ZAi CLI (+ 23 zai mkt) + 51 Dual MCP',
+          `5-Layer ZAiKit Sovereign OS: ${COUNTS.zaikitManifestEntries} mục .claude + 10Hz War-Room + ${COUNTS.zaiCliTopCommands} lệnh ZAi CLI (+ ${COUNTS.zaiMktSubcommands} zai mkt) + ${COUNTS.dualTotalMcpTools} Dual MCP`,
           'Global Marketing Playbook OS (/zai-play): khóa NO_ICP_NO_VIDEO_GATE, CLAIM_VS_EVIDENCE_RECONCILIATION_GATE & TRACKING_RELIABILITY_STOP_GATE ở $0.00',
-          '4K UHD 1-Long (16:9 Corner-PiP) + 3-Short (9:16) ~$2.17 + 7-day $0.00 stem cache, 118 BPM speech-ducked BGM, 4K macOS Bézier cursor & @zai-suntzu 1:1 Microscope QA',
-          '347 kèo Direct-Brand SaaS đã quét sâu + Chương trình Đối tác Pure USD (30% định kỳ / $499.90 MASTER)',
+          `4K UHD 1-Long (16:9 Corner-PiP) + 3-Short (9:16) ~$${COUNTS.pack4kSharedSpineCostUsd} + 7-day $0.00 stem cache, 118 BPM speech-ducked BGM, 4K macOS Bézier cursor & @zai-suntzu 1:1 Microscope QA`,
+          `${COUNTS.verifiedDeepScanDeals} kèo Direct-Brand SaaS đã quét sâu + Chương trình Đối tác Pure USD (30% định kỳ / $499.90 MASTER)`,
         ],
         en: [
-          '5-Layer ZAiKit Sovereign OS: 58 .claude entries + 10Hz War-Room + 31 ZAi CLI commands (+ 23 zai mkt) + 51 Dual MCP',
+          `5-Layer ZAiKit Sovereign OS: ${COUNTS.zaikitManifestEntries} .claude entries + 10Hz War-Room + ${COUNTS.zaiCliTopCommands} ZAi CLI commands (+ ${COUNTS.zaiMktSubcommands} zai mkt) + ${COUNTS.dualTotalMcpTools} Dual MCP`,
           'Global Marketing Playbook OS (/zai-play): NO_ICP_NO_VIDEO_GATE, CLAIM_VS_EVIDENCE_RECONCILIATION_GATE & TRACKING_RELIABILITY_STOP_GATE at $0.00',
-          '4K UHD 1-Long (16:9 Corner-PiP) + 3-Short (9:16) ~$2.17 + 7-day $0.00 stem cache, 118 BPM speech-ducked BGM, 4K macOS Bézier cursor & isolated @zai-suntzu 1:1 Microscope QA',
-          '347 deep-scanned Direct-Brand SaaS deals + Pure-USD Partner Program (30% recurring / $499.90 MASTER)',
+          `4K UHD 1-Long (16:9 Corner-PiP) + 3-Short (9:16) ~$${COUNTS.pack4kSharedSpineCostUsd} + 7-day $0.00 stem cache, 118 BPM speech-ducked BGM, 4K macOS Bézier cursor & isolated @zai-suntzu 1:1 Microscope QA`,
+          `${COUNTS.verifiedDeepScanDeals} deep-scanned Direct-Brand SaaS deals + Pure-USD Partner Program (30% recurring / $499.90 MASTER)`,
         ],
       },
     },

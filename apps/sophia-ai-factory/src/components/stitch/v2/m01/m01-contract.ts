@@ -1,4 +1,7 @@
 import { OPTION_A_PILOT_COPY } from '@/seed/config/tiers/option-a-pilot-contract';
+import { PUBLIC_PRODUCT_TRUTH } from '@/seed/config/public-product-truth';
+
+const COUNTS = PUBLIC_PRODUCT_TRUTH.counts;
 
 export type M01Locale = 'vi' | 'en';
 
@@ -328,44 +331,51 @@ function buildM01Tracks(locale: M01Locale): readonly M01TrackCard[] {
       previewCaptionRight: 'GEO HUB · 5-GATE VIRAL',
     },
     {
-      badge: t('ZAI MARKETING KIT · 29 CLI + 48 DUAL MCP (MASTER)', 'ZAI MARKETING KIT · 29 CLI + 48 DUAL MCP (MASTER)'),
+      badge: t(
+        `ZAI MARKETING KIT · ${COUNTS.zaiCliTopCommands} CLI + ${COUNTS.dualTotalMcpTools} DUAL MCP (MASTER)`,
+        `ZAI MARKETING KIT · ${COUNTS.zaiCliTopCommands} CLI + ${COUNTS.dualTotalMcpTools} DUAL MCP (MASTER)`,
+      ),
       code: 'TRACK D-ASYNC',
       statusLabel: t('Không gian riêng', 'Private Workspace'),
       icon: 'dynamic_feed',
       title: t('Phủ Sóng 12 Ngôn Ngữ & Trạm ZAi Marketing Kit (MASTER)', '12-Language Scale & ZAi Marketing Kit Workstation'),
       subtitle: t(
-        '29 Lệnh CLI (+ 23 zai mkt) + 48 Dual MCP (33 zai-local [12-Core] + 15 Sophia /api/mcp) · Black-Box ZAI_MCP_KEY · 127.0.0.1:4310 & BYOS R2',
-        '29 CLI Commands (+ 23 zai mkt) + 48 Dual MCP Tools (33 zai-local [12-Core] + 15 Sophia /api/mcp) · Black-Box ZAI_MCP_KEY · 127.0.0.1:4310 & BYOS R2',
+        `${COUNTS.zaiCliTopCommands} Lệnh CLI (+ ${COUNTS.zaiMktSubcommands} zai mkt) + ${COUNTS.dualTotalMcpTools} Dual MCP (${COUNTS.zaiLocalMcpTools} zai-local [${COUNTS.zaiCoreProfileMcpTools}-Core] + ${COUNTS.sophiaCloudMcpTools} Sophia /api/mcp) · Black-Box ZAI_MCP_KEY · 127.0.0.1:4310 & BYOS R2`,
+        `${COUNTS.zaiCliTopCommands} CLI Commands (+ ${COUNTS.zaiMktSubcommands} zai mkt) + ${COUNTS.dualTotalMcpTools} Dual MCP Tools (${COUNTS.zaiLocalMcpTools} zai-local [${COUNTS.zaiCoreProfileMcpTools}-Core] + ${COUNTS.sophiaCloudMcpTools} Sophia /api/mcp) · Black-Box ZAI_MCP_KEY · 127.0.0.1:4310 & BYOS R2`,
       ),
       description: t(
-        'Nhân bản chiến dịch Affiliate SaaS sang 12 ngôn ngữ bản địa (vi..ar) cùng Dual-Read GEO Hub (GEO 40-word citability), kết hợp ZAi Marketing Kit Harness (29 lệnh CLI + 23 zai mkt & 48 Dual MCP: 33 zai-local stdio [12-Core] + 15 Sophia /api/mcp HTTP + Black-Box Remote Edge ZAI_MCP_KEY qua RemoteZAiMcpAdapter với 4500ms local fallback), SceneTakeLock BYOK Budget Guard, YouTube Retention Correlator (1-Long -> 3-5 Shorts EDL), Claude Code Director Mode (authoredCreativeOverrides 90+/100 ở $0 token LLM thêm), 24/7 zai sentinel, trạm SQLite WAL 127.0.0.1:4310 và BYOS R2 riêng cho nhà vận hành MASTER.',
-        'Scale SaaS affiliate campaigns across 12 native buyer languages (vi..ar) with the Dual-Read GEO Hub (GEO 40-word citability), powered by the ZAi Marketing Kit Harness (29 CLI commands + 23 zai mkt & 48 Dual Local/Cloud MCP tools: 33 zai-local stdio [12-Core] + 15 Sophia /api/mcp HTTP + Black-Box Remote Edge ZAI_MCP_KEY via RemoteZAiMcpAdapter with 4500ms local fallback), SceneTakeLock BYOK Budget Guard, YouTube Retention Correlator (1-Long -> 3-5 Shorts EDL), Claude Code Director Mode (authoredCreativeOverrides Grade-A 90+/100 at $0 extra LLM cost), 24/7 zai sentinel, 127.0.0.1:4310 SQLite WAL workstation, and customer BYOS R2 for MASTER operators.',
+        `Nhân bản chiến dịch Affiliate SaaS sang 12 ngôn ngữ bản địa (vi..ar) cùng Dual-Read GEO Hub (GEO 40-word citability), kết hợp ZAi Marketing Kit Harness (${COUNTS.zaiCliTopCommands} lệnh CLI + ${COUNTS.zaiMktSubcommands} zai mkt & ${COUNTS.dualTotalMcpTools} Dual MCP: ${COUNTS.zaiLocalMcpTools} zai-local stdio [${COUNTS.zaiCoreProfileMcpTools}-Core] + ${COUNTS.sophiaCloudMcpTools} Sophia /api/mcp HTTP + Black-Box Remote Edge ZAI_MCP_KEY qua RemoteZAiMcpAdapter với 4500ms local fallback), SceneTakeLock BYOK Budget Guard, YouTube Retention Correlator (1-Long -> 3-5 Shorts EDL), Claude Code Director Mode (authoredCreativeOverrides 90+/100 ở $0 token LLM thêm), 24/7 zai sentinel, trạm SQLite WAL 127.0.0.1:4310 và BYOS R2 riêng cho nhà vận hành MASTER.`,
+        `Scale SaaS affiliate campaigns across 12 native buyer languages (vi..ar) with the Dual-Read GEO Hub (GEO 40-word citability), powered by the ZAi Marketing Kit Harness (${COUNTS.zaiCliTopCommands} CLI commands + ${COUNTS.zaiMktSubcommands} zai mkt & ${COUNTS.dualTotalMcpTools} Dual Local/Cloud MCP tools: ${COUNTS.zaiLocalMcpTools} zai-local stdio [${COUNTS.zaiCoreProfileMcpTools}-Core] + ${COUNTS.sophiaCloudMcpTools} Sophia /api/mcp HTTP + Black-Box Remote Edge ZAI_MCP_KEY via RemoteZAiMcpAdapter with 4500ms local fallback), SceneTakeLock BYOK Budget Guard, YouTube Retention Correlator (1-Long -> 3-5 Shorts EDL), Claude Code Director Mode (authoredCreativeOverrides Grade-A 90+/100 at $0 extra LLM cost), 24/7 zai sentinel, 127.0.0.1:4310 SQLite WAL workstation, and customer BYOS R2 for MASTER operators.`,
       ),
       kpis: [
-        { value: '29 / 48', label: t('Lệnh CLI / Dual MCP', 'CLI Cmds / Dual MCP') },
+        { value: `${COUNTS.zaiCliTopCommands} / ${COUNTS.dualTotalMcpTools}`, label: t('Lệnh CLI / Dual MCP', 'CLI Cmds / Dual MCP') },
         { value: '12', label: t('Ngôn ngữ bản địa', 'Native Languages') },
         { value: 'BYOS', label: t('R2 Của Bạn', 'Your Own R2') },
       ],
       checklist: pickLocale(
         locale,
         [
-          'ZAi Marketing Kit Harness: 29 lệnh CLI (+ 23 zai mkt) + 48 công cụ Dual Local/Cloud MCP (33 zai-local stdio [12-Core] + 15 Sophia /api/mcp) & Black-Box ZAI_MCP_KEY (RemoteZAiMcpAdapter, 4500ms fallback)',
+          `ZAi Marketing Kit Harness: ${COUNTS.zaiCliTopCommands} lệnh CLI (+ ${COUNTS.zaiMktSubcommands} zai mkt) + ${COUNTS.dualTotalMcpTools} công cụ Dual Local/Cloud MCP (${COUNTS.zaiLocalMcpTools} zai-local stdio [${COUNTS.zaiCoreProfileMcpTools}-Core] + ${COUNTS.sophiaCloudMcpTools} Sophia /api/mcp) & Black-Box ZAI_MCP_KEY (RemoteZAiMcpAdapter, 4500ms fallback)`,
           'Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA), SceneTakeLock BYOK Budget Guard & YouTube Retention Correlator (1-Long -> 3-5 Shorts EDL)',
           'Claude Code Director Mode (authoredCreativeOverrides 90+/100 ở $0 token thêm, Exit-7 & ${secret:NAME}) + 24/7 zai sentinel & SQLite WAL 127.0.0.1:4310',
           'Lưu trữ vĩnh viễn trên Cloudflare R2 10 GB miễn phí của bạn (0 byte trên R2 Sophia)',
         ],
         [
-          'ZAi Marketing Kit Harness: 29 CLI commands (+ 23 zai mkt) + 48 Dual Local/Cloud MCP tools (33 zai-local stdio [12-Core] + 15 Sophia /api/mcp) & Black-Box ZAI_MCP_KEY (RemoteZAiMcpAdapter, 4500ms fallback)',
+          `ZAi Marketing Kit Harness: ${COUNTS.zaiCliTopCommands} CLI commands (+ ${COUNTS.zaiMktSubcommands} zai mkt) + ${COUNTS.dualTotalMcpTools} Dual Local/Cloud MCP tools (${COUNTS.zaiLocalMcpTools} zai-local stdio [${COUNTS.zaiCoreProfileMcpTools}-Core] + ${COUNTS.sophiaCloudMcpTools} Sophia /api/mcp) & Black-Box ZAI_MCP_KEY (RemoteZAiMcpAdapter, 4500ms fallback)`,
           'Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA), SceneTakeLock BYOK Budget Guard & YouTube Retention Correlator (1-Long -> 3-5 Shorts EDL)',
           'Claude Code Director Mode (authoredCreativeOverrides Grade-A 90+/100 at $0 extra LLM cost, Exit-7 & ${secret:NAME}) + 24/7 zai sentinel & 127.0.0.1:4310 SQLite WAL',
           'Permanent archival on your free 10 GB BYOS Cloudflare R2 (0 bytes on Sophia R2)',
         ],
       ),
-      chips: [t('29 CLI + 48 Dual MCP', '29 CLI + 48 Dual MCP'), 'ZAI_MCP_KEY · 12-Core', t('BYOS R2 Riêng', 'Customer BYOS R2')],
+      chips: [
+        t(`${COUNTS.zaiCliTopCommands} CLI + ${COUNTS.dualTotalMcpTools} Dual MCP`, `${COUNTS.zaiCliTopCommands} CLI + ${COUNTS.dualTotalMcpTools} Dual MCP`),
+        'ZAI_MCP_KEY · 12-Core',
+        t('BYOS R2 Riêng', 'Customer BYOS R2'),
+      ],
       footerLeft: t('Đầu ra: 9:16 + 16:9 · 12 Locales', 'Output: 9:16 + 16:9 · 12 Locales'),
       footerRight: t('Quản trị: Cô lập Tenant', 'Governance: Tenant Isolated'),
       previewImage: '/stitch/m01/track-d-dark.jpg',
-      previewCaptionLeft: 'ZAI MARKETING KIT · 29 CLI / 48 DUAL MCP',
+      previewCaptionLeft: `ZAI MARKETING KIT · ${COUNTS.zaiCliTopCommands} CLI / ${COUNTS.dualTotalMcpTools} DUAL MCP`,
       previewCaptionRight: 'CUSTOMER BYOS R2',
     },
   ];
@@ -507,15 +517,15 @@ export function buildM01Content(locale: M01Locale, vnRailsEnabled = false): M01C
       { id: 'faq', label: 'FAQ', href: '#faq' },
     ],
     heroEyebrowPrimary: t(
-      '5-Layer ZAiKit OS (54 .claude) · /zai-play ICP Gate · 4K ~$2.17 Pack · ZAi Shield v3 (95.5%)',
-      '5-Layer ZAiKit OS (54 .claude) · /zai-play ICP Gate · 4K ~$2.17 Pack · ZAi Shield v3 (95.5%)',
+      `5-Layer ZAiKit OS (${COUNTS.zaikitManifestEntries} .claude) · /zai-play ICP Gate · 4K ~$2.17 Pack · ZAi Shield v3 (95.5%)`,
+      `5-Layer ZAiKit OS (${COUNTS.zaikitManifestEntries} .claude) · /zai-play ICP Gate · 4K ~$2.17 Pack · ZAi Shield v3 (95.5%)`,
     ),
     heroEyebrowSecondary: 'Sophia AI Factory',
     heroTitleLead: t('1 Khóa $10 FAL_KEY — Studio Video 4K 1-Long + 3-Short (~$2.17) & 5-Gate Viral ', '1-Key $10 FAL_KEY — 4K 1-Long + 3-Short Studio (~$2.17) & 5-Gate Viral '),
     heroTitleGradient: t('$0 Thuê Bao AI', '$0/mo AI Subscriptions'),
     heroSubtitle: t(
-      '5-Layer ZAiKit Sovereign OS (54 .claude Skills/Hooks/Agents, 10Hz War-Room, /zai-play NO_ICP_NO_VIDEO_GATE & Claim Reconciliation ở $0.00), gói 4K UHD 1-Long Corner-PiP + 3-Short (~$2.17 + 7-day $0.00 stem cache, 118 BPM Ducked BGM, @zai-suntzu 1:1 Microscope QA), ZAi Safety Shield v3 (95.5% bảo vệ trên 347 kèo & 6 hạ tầng Direct-Brand SaaS: FirstPromoter, Rewardful, Tolt, PromoteKit, Direct, Custom — không cần Shopify, 2-hop ITP & 24/7 zai sentinel), Dual-Read GEO Hub (/review, /compare, /best, /deals + /md), HyperFrames 60fps (Apache-2.0) & Chương trình Đối tác Pure USD (30% định kỳ / $499.90 MASTER).',
-      '5-Layer ZAiKit Sovereign OS (54 .claude Skills/Hooks/Agents, 10Hz War-Room, /zai-play NO_ICP_NO_VIDEO_GATE & Claim Reconciliation at $0.00), 4K UHD 1-Long Corner-PiP + 3-Short Studio Pack (~$2.17 + 7-day $0.00 stem cache, 118 BPM Ducked BGM, @zai-suntzu 1:1 Microscope QA), ZAi Safety Shield v3 (95.5% Protection across 347 verified deals & 6 Direct-Brand SaaS stacks: FirstPromoter, Rewardful, Tolt, PromoteKit, Direct, Custom — Zero Shopify, 2-Hop ITP & 24/7 zai sentinel), Dual-Read GEO Hub (/review, /compare, /best, /deals + /md), HyperFrames 60fps (Apache-2.0) & Pure-USD Partner Program (30% recurring / $499.90 MASTER).',
+      `5-Layer ZAiKit Sovereign OS (${COUNTS.zaikitManifestEntries} .claude Skills/Hooks/Agents, 10Hz War-Room, /zai-play NO_ICP_NO_VIDEO_GATE & Claim Reconciliation ở $0.00), gói 4K UHD 1-Long Corner-PiP + 3-Short (~$2.17 + 7-day $0.00 stem cache, 118 BPM Ducked BGM, @zai-suntzu 1:1 Microscope QA), ZAi Safety Shield v3 (95.5% bảo vệ trên ${COUNTS.verifiedDeepScanDeals} kèo & ${COUNTS.directBrandStacks} hạ tầng Direct-Brand SaaS: FirstPromoter, Rewardful, Tolt, PromoteKit, Direct, Custom — không cần Shopify, 2-hop ITP & 24/7 zai sentinel), Dual-Read GEO Hub (/review, /compare, /best, /deals + /md), HyperFrames 60fps (Apache-2.0) & Chương trình Đối tác Pure USD (30% định kỳ / $499.90 MASTER).`,
+      `5-Layer ZAiKit Sovereign OS (${COUNTS.zaikitManifestEntries} .claude Skills/Hooks/Agents, 10Hz War-Room, /zai-play NO_ICP_NO_VIDEO_GATE & Claim Reconciliation at $0.00), 4K UHD 1-Long Corner-PiP + 3-Short Studio Pack (~$2.17 + 7-day $0.00 stem cache, 118 BPM Ducked BGM, @zai-suntzu 1:1 Microscope QA), ZAi Safety Shield v3 (95.5% Protection across ${COUNTS.verifiedDeepScanDeals} verified deals & ${COUNTS.directBrandStacks} Direct-Brand SaaS stacks: FirstPromoter, Rewardful, Tolt, PromoteKit, Direct, Custom — Zero Shopify, 2-Hop ITP & 24/7 zai sentinel), Dual-Read GEO Hub (/review, /compare, /best, /deals + /md), HyperFrames 60fps (Apache-2.0) & Pure-USD Partner Program (30% recurring / $499.90 MASTER).`,
     ),
     heroDescription: t(
       'Vận hành trọn bộ 4-Tab Video Studio trên 1 khóa $10 FAL_KEY ($0/tháng): khóa ICP với /zai-play, xuất gói 4K Corner-PiP (~$2.17), 118 BPM Ducked BGM, HyperFrames 60fps, Dual-Read GEO Hub & Chương trình Đối tác Pure USD 90 ngày cookie.',

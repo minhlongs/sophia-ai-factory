@@ -5,7 +5,10 @@ import {
 } from '@/seed/config/tiers/option-a-pilot-contract';
 import { NON_VN_USDT_JURISDICTION_NOTICE } from '@/seed/config/legal-brand-firewall';
 import { isNoSaasModeActive } from '@/seed/config/no-saas-mode';
+import { PUBLIC_PRODUCT_TRUTH } from '@/seed/config/public-product-truth';
 import type { Tier } from '@/seed/types';
+
+const COUNTS = PUBLIC_PRODUCT_TRUTH.counts;
 
 export type M08Locale = 'vi' | 'en';
 export type M08BillingPeriod = 'monthly' | 'yearly';
@@ -224,8 +227,8 @@ function buildM08Tiers(locale: M08Locale, noSaasMode: boolean): M08TierCard[] {
       id: 'MASTER',
       name: UNIFIED_TIERS.MASTER.name,
       tagline: t(
-        'VIP MASTER (Bàn giao White-Label Trọn Đời — hoàn tiền 100% trong 14 ngày · 1-Key $10 FAL_KEY BYOK · 0% phí trung gian): ZAi Marketing Kit Harness (29 CLI + 23 zai mkt & 48 Dual MCP), Black-Box ZAI_MCP_KEY (RemoteZAiMcpAdapter 4500ms fallback), Claude Code Director Mode ($0 token LLM thêm), 24/7 zai sentinel, SQLite WAL 127.0.0.1:4310, Pure-Data Zero-COGS BYOS R2 & Sovereign White-Label.',
-        'VIP MASTER (One-Time Lifetime White-Label Handover — 14-day full refund · 1-Key $10 FAL_KEY BYOK · 0% intermediary fees): ZAi Marketing Kit Harness (29 CLI + 23 zai mkt & 48 Dual MCP), Black-Box ZAI_MCP_KEY (RemoteZAiMcpAdapter 4500ms fallback), Claude Code Director Mode ($0 extra LLM cost), 24/7 zai sentinel, 127.0.0.1:4310 Local SQLite WAL, Pure-Data Zero-COGS BYOS R2 & Sovereign White-Label.',
+        `VIP MASTER (Bàn giao White-Label Trọn Đời — hoàn tiền 100% trong 14 ngày · 1-Key $10 FAL_KEY BYOK · 0% phí trung gian): ZAi Marketing Kit Harness (${COUNTS.zaiCliTopCommands} CLI + ${COUNTS.zaiMktSubcommands} zai mkt & ${COUNTS.dualTotalMcpTools} Dual MCP), Black-Box ZAI_MCP_KEY (RemoteZAiMcpAdapter 4500ms fallback), Claude Code Director Mode ($0 token LLM thêm), 24/7 zai sentinel, SQLite WAL 127.0.0.1:4310, Pure-Data Zero-COGS BYOS R2 & Sovereign White-Label.`,
+        `VIP MASTER (One-Time Lifetime White-Label Handover — 14-day full refund · 1-Key $10 FAL_KEY BYOK · 0% intermediary fees): ZAi Marketing Kit Harness (${COUNTS.zaiCliTopCommands} CLI + ${COUNTS.zaiMktSubcommands} zai mkt & ${COUNTS.dualTotalMcpTools} Dual MCP), Black-Box ZAI_MCP_KEY (RemoteZAiMcpAdapter 4500ms fallback), Claude Code Director Mode ($0 extra LLM cost), 24/7 zai sentinel, 127.0.0.1:4310 Local SQLite WAL, Pure-Data Zero-COGS BYOS R2 & Sovereign White-Label.`,
       ),
       monthlyPrice: UNIFIED_TIERS.MASTER.price,
       yearlyPrice: UNIFIED_TIERS.MASTER.yearlyPrice,
@@ -238,13 +241,13 @@ function buildM08Tiers(locale: M08Locale, noSaasMode: boolean): M08TierCard[] {
       features: pickList(
         [
           `${UNIFIED_TIERS.MASTER.mcuMonthly.toLocaleString('en-US')} MCU / tháng · Bàn giao White-Label trọn đời (hoàn tiền 100% trong 14 ngày — không gia hạn)`,
-          'ZAi Marketing Kit Harness: 29 lệnh CLI (+ 23 zai mkt) + 48 công cụ Dual Local/Cloud MCP (33 zai-local stdio [12-Core] + 15 Sophia /api/mcp) & Black-Box ZAI_MCP_KEY (RemoteZAiMcpAdapter, 4500ms local fallback)',
+          `ZAi Marketing Kit Harness: ${COUNTS.zaiCliTopCommands} lệnh CLI (+ ${COUNTS.zaiMktSubcommands} zai mkt) + ${COUNTS.dualTotalMcpTools} công cụ Dual Local/Cloud MCP (${COUNTS.zaiLocalMcpTools} zai-local stdio [${COUNTS.zaiCoreProfileMcpTools}-Core] + ${COUNTS.sophiaCloudMcpTools} Sophia /api/mcp) & Black-Box ZAI_MCP_KEY (RemoteZAiMcpAdapter, 4500ms local fallback)`,
           'Claude Code Director Mode: authoredCreativeOverrides đa lượt Grade-A 90+/100 ở $0 token LLM thêm, cổng duyệt Exit-7 & thực thi an toàn ${secret:NAME}',
           '24/7 zai sentinel SHA-256 chống lệch ToS & Binomial Lead-Shaving + Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA) + SceneTakeLock BYOK Guard + Trạm SQLite WAL 127.0.0.1:4310 + Pure-Data Zero-COGS BYOS R2 & Sovereign White-Label',
         ],
         [
           `${UNIFIED_TIERS.MASTER.mcuMonthly.toLocaleString('en-US')} MCU / month · One-Time Lifetime White-Label Handover (14-day full refund, no renewals)`,
-          'ZAi Marketing Kit Harness: 29 CLI Commands (+ 23 zai mkt) + 48 Dual Local/Cloud MCP Tools (33 zai-local stdio [12-Core] + 15 Sophia /api/mcp) & Black-Box ZAI_MCP_KEY (RemoteZAiMcpAdapter, 4500ms local fallback)',
+          `ZAi Marketing Kit Harness: ${COUNTS.zaiCliTopCommands} CLI Commands (+ ${COUNTS.zaiMktSubcommands} zai mkt) + ${COUNTS.dualTotalMcpTools} Dual Local/Cloud MCP Tools (${COUNTS.zaiLocalMcpTools} zai-local stdio [${COUNTS.zaiCoreProfileMcpTools}-Core] + ${COUNTS.sophiaCloudMcpTools} Sophia /api/mcp) & Black-Box ZAI_MCP_KEY (RemoteZAiMcpAdapter, 4500ms local fallback)`,
           'Claude Code Director Mode: authoredCreativeOverrides multi-turn Grade-A 90+/100 script & visual passthrough at $0 extra LLM token cost, Exit-7 human terminal approval gate & ${secret:NAME} vault-safe execution',
           '24/7 zai sentinel SHA-256 Terms-Drift & Binomial Lead-Shaving Guard + Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA) + SceneTakeLock BYOK Guard + 127.0.0.1:4310 Local SQLite WAL Workstation + Pure-Data Zero-COGS BYOS R2 & Sovereign White-Label',
         ],
@@ -303,11 +306,17 @@ function buildM08MatrixRows(locale: M08Locale): M08ComparisonRow[] {
       master: t('Toàn quyền', 'Full Access'),
     },
     {
-      feature: t('ZAi Marketing Kit (29 CLI + 48 Dual MCP) & Director Mode', 'ZAi Marketing Kit (29 CLI + 48 Dual MCP) & Director Mode'),
+      feature: t(
+        `ZAi Marketing Kit (${COUNTS.zaiCliTopCommands} CLI + ${COUNTS.dualTotalMcpTools} Dual MCP) & Director Mode`,
+        `ZAi Marketing Kit (${COUNTS.zaiCliTopCommands} CLI + ${COUNTS.dualTotalMcpTools} Dual MCP) & Director Mode`,
+      ),
       starter: t('Không', 'No'),
       growth: t('Không', 'No'),
       enterprise: t('Không', 'No'),
-      master: t('29 CLI + 48 Dual MCP · ZAI_MCP_KEY · Exit-7', '29 CLI + 48 Dual MCP · ZAI_MCP_KEY · Exit-7'),
+      master: t(
+        `${COUNTS.zaiCliTopCommands} CLI + ${COUNTS.dualTotalMcpTools} Dual MCP · ZAI_MCP_KEY · Exit-7`,
+        `${COUNTS.zaiCliTopCommands} CLI + ${COUNTS.dualTotalMcpTools} Dual MCP · ZAI_MCP_KEY · Exit-7`,
+      ),
     },
     {
       feature: t('Trạm SQLite WAL 127.0.0.1:4310 & White-Label BYOS R2', '127.0.0.1:4310 SQLite WAL & Sovereign White-Label BYOS R2'),
@@ -331,7 +340,7 @@ function buildM08Faqs(locale: M08Locale, refundCopy: string): M08FaqItem[] {
       {
         question: 'Gói VIP MASTER (Bàn giao White-Label Trọn Đời) có thêm giá trị trạm vận hành nào?',
         answer:
-          'Gói VIP MASTER (Bàn giao White-Label Trọn Đời — hoàn tiền 100% trong 14 ngày qua Apache-2.0 BYOC + ZAi MCP Key, vận hành 1-Key $10 FAL_KEY BYOK & 0% phí trung gian) mở khóa toàn bộ ZAi Marketing Kit Harness (29 lệnh CLI + 23 zai mkt & 48 công cụ Dual Local/Cloud MCP: 33 zai-local stdio [12-Core] + 15 Sophia /api/mcp, Black-Box ZAI_MCP_KEY qua RemoteZAiMcpAdapter 4500ms fallback), Claude Code Director Mode (authoredCreativeOverrides Grade-A 90+/100 ở $0 token LLM thêm, cổng duyệt Exit-7 & ${secret:NAME}), 24/7 zai sentinel SHA-256 chống lệch ToS & Binomial Lead-Shaving, Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA), SceneTakeLock BYOK Guard, trạm Local SQLite WAL 127.0.0.1:4310, Pure-Data Zero-COGS BYOS R2 và Sovereign White-Label.',
+          `Gói VIP MASTER (Bàn giao White-Label Trọn Đời — hoàn tiền 100% trong 14 ngày qua Apache-2.0 BYOC + ZAi MCP Key, vận hành 1-Key $10 FAL_KEY BYOK & 0% phí trung gian) mở khóa toàn bộ ZAi Marketing Kit Harness (${COUNTS.zaiCliTopCommands} lệnh CLI + ${COUNTS.zaiMktSubcommands} zai mkt & ${COUNTS.dualTotalMcpTools} công cụ Dual Local/Cloud MCP: ${COUNTS.zaiLocalMcpTools} zai-local stdio [${COUNTS.zaiCoreProfileMcpTools}-Core] + ${COUNTS.sophiaCloudMcpTools} Sophia /api/mcp, Black-Box ZAI_MCP_KEY qua RemoteZAiMcpAdapter 4500ms fallback), Claude Code Director Mode (authoredCreativeOverrides Grade-A 90+/100 ở $0 token LLM thêm, cổng duyệt Exit-7 & \${secret:NAME}), 24/7 zai sentinel SHA-256 chống lệch ToS & Binomial Lead-Shaving, Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA), SceneTakeLock BYOK Guard, trạm Local SQLite WAL 127.0.0.1:4310, Pure-Data Zero-COGS BYOS R2 và Sovereign White-Label.`,
       },
       {
         question: 'Sophia hỗ trợ những cổng thanh toán và chính sách hoàn tiền nào?',
@@ -347,7 +356,7 @@ function buildM08Faqs(locale: M08Locale, refundCopy: string): M08FaqItem[] {
       {
         question: 'What full workstation stack is included in the VIP MASTER (Lifetime White-Label Handover) tier?',
         answer:
-          'VIP MASTER (One-Time Lifetime White-Label Handover — 14-day full USD refund via B2B Commercial Software Export Invoice, paired with 1-Key $10 FAL_KEY BYOK & 0% intermediary fees) unlocks the 5-Layer ZAiKit Sovereign OS (54 .claude rules/hooks/agents/skills, 10Hz War-Room, /zai-play ICP Gate), ZAi Marketing Kit Harness (29 CLI Commands + 23 zai mkt & 48 Dual Local/Cloud MCP Tools: 33 zai-local stdio [12-Core] + 15 Sophia /api/mcp, Black-Box ZAI_MCP_KEY via RemoteZAiMcpAdapter 4500ms fallback), Claude Code Director Mode (authoredCreativeOverrides multi-turn Grade-A 90+/100 script & visual passthrough at $0 extra LLM token cost, Exit-7 human terminal approval gate & ${secret:NAME} vault-safe execution), 24/7 zai sentinel SHA-256 Terms-Drift & Binomial Lead-Shaving Guard, Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA), SceneTakeLock BYOK Guard, 127.0.0.1:4310 Local SQLite WAL Workstation, Pure-Data Zero-COGS BYOS R2, and Sovereign White-Label.',
+          `VIP MASTER (One-Time Lifetime White-Label Handover — 14-day full USD refund via B2B Commercial Software Export Invoice, paired with 1-Key $10 FAL_KEY BYOK & 0% intermediary fees) unlocks the 5-Layer ZAiKit Sovereign OS (${COUNTS.zaikitManifestEntries} .claude rules/hooks/agents/skills, 10Hz War-Room, /zai-play ICP Gate), ZAi Marketing Kit Harness (${COUNTS.zaiCliTopCommands} CLI Commands + ${COUNTS.zaiMktSubcommands} zai mkt & ${COUNTS.dualTotalMcpTools} Dual Local/Cloud MCP Tools: ${COUNTS.zaiLocalMcpTools} zai-local stdio [${COUNTS.zaiCoreProfileMcpTools}-Core] + ${COUNTS.sophiaCloudMcpTools} Sophia /api/mcp, Black-Box ZAI_MCP_KEY via RemoteZAiMcpAdapter 4500ms fallback), Claude Code Director Mode (authoredCreativeOverrides multi-turn Grade-A 90+/100 script & visual passthrough at $0 extra LLM token cost, Exit-7 human terminal approval gate & \${secret:NAME} vault-safe execution), 24/7 zai sentinel SHA-256 Terms-Drift & Binomial Lead-Shaving Guard, Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA), SceneTakeLock BYOK Guard, 127.0.0.1:4310 Local SQLite WAL Workstation, Pure-Data Zero-COGS BYOS R2, and Sovereign White-Label.`,
       },
       {
         question: 'Which payment methods and refund policy does Sophia support?',
@@ -375,12 +384,15 @@ export function buildM08Content(
     brandTitle: 'Sophia AI Factory',
     brandSubtitle: t('BYOK Tự chủ', 'Governed BYOK'),
     eyebrowPrimary: t('BẢNG GIÁ MINH BẠCH · VIP MASTER WHITE-LABEL', 'TRANSPARENT PRICING · VIP MASTER WHITE-LABEL'),
-    eyebrowSecondary: t('ZAI SAFETY SHIELD V3 (95.5%) · 29 CLI + 48 DUAL MCP', 'ZAI SAFETY SHIELD V3 (95.5%) · 29 CLI + 48 DUAL MCP'),
+    eyebrowSecondary: t(
+      `ZAI SAFETY SHIELD V3 (95.5%) · ${COUNTS.zaiCliTopCommands} CLI + ${COUNTS.dualTotalMcpTools} DUAL MCP`,
+      `ZAI SAFETY SHIELD V3 (95.5%) · ${COUNTS.zaiCliTopCommands} CLI + ${COUNTS.dualTotalMcpTools} DUAL MCP`,
+    ),
     heroTitleLead: t('Bảng Giá & ', 'Pricing & '),
     heroTitleAccent: t('Hạn Mức Vận Hành 1-Key BYOK', 'Governed 1-Key BYOK Capacity'),
     heroSubtitle: t(
-      '1 khóa $10 FAL_KEY ($0/tháng thuê bao AI, 0% phí trung gian) vận hành ZAi Safety Shield v3 (95.5% Direct-Brand Guard), Dual-Read GEO Hub (/review · /compare · /best · /deals — không cần Shopify), HyperFrames 60fps, Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA), 5-Gate Viral & VIP MASTER Bàn giao White-Label Trọn Đời (ZAi Marketing Kit 29 CLI + 48 Dual MCP, Black-Box ZAI_MCP_KEY, Claude Code Director Mode & 24/7 zai sentinel) — triển khai qua Apache-2.0 BYOC + Turnkey SOPs & ZAi MCP Key.',
-      'One $10 FAL_KEY ($0/mo AI subscriptions, 0% intermediary fees) powers ZAi Safety Shield v3 (95.5% Direct-Brand Guard), Dual-Read GEO Hub (/review · /compare · /best · /deals — Zero Shopify), HyperFrames 60fps, Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA), 5-Gate Viral & VIP MASTER Lifetime White-Label Handover (ZAi Marketing Kit 29 CLI + 48 Dual MCP, Black-Box ZAI_MCP_KEY, Claude Code Director Mode & 24/7 zai sentinel) — delivered via Apache-2.0 BYOC + Turnkey SOPs & ZAi MCP Key.',
+      `1 khóa $10 FAL_KEY ($0/tháng thuê bao AI, 0% phí trung gian) vận hành ZAi Safety Shield v3 (95.5% Direct-Brand Guard), Dual-Read GEO Hub (/review · /compare · /best · /deals — không cần Shopify), HyperFrames 60fps, Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA), 5-Gate Viral & VIP MASTER Bàn giao White-Label Trọn Đời (ZAi Marketing Kit ${COUNTS.zaiCliTopCommands} CLI + ${COUNTS.dualTotalMcpTools} Dual MCP, Black-Box ZAI_MCP_KEY, Claude Code Director Mode & 24/7 zai sentinel) — triển khai qua Apache-2.0 BYOC + Turnkey SOPs & ZAi MCP Key.`,
+      `One $10 FAL_KEY ($0/mo AI subscriptions, 0% intermediary fees) powers ZAi Safety Shield v3 (95.5% Direct-Brand Guard), Dual-Read GEO Hub (/review · /compare · /best · /deals — Zero Shopify), HyperFrames 60fps, Broadcast Mastering (-14 LUFS / -1.0 dBTP, C2PA), 5-Gate Viral & VIP MASTER Lifetime White-Label Handover (ZAi Marketing Kit ${COUNTS.zaiCliTopCommands} CLI + ${COUNTS.dualTotalMcpTools} Dual MCP, Black-Box ZAI_MCP_KEY, Claude Code Director Mode & 24/7 zai sentinel) — delivered via Apache-2.0 BYOC + Turnkey SOPs & ZAi MCP Key.`,
     ),
     monthlyLabel: t('Theo tháng', 'Monthly'),
     yearlyLabel: t('Theo năm', 'Annual'),

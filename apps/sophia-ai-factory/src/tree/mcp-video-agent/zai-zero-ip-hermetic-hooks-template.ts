@@ -163,6 +163,7 @@ try { main(); } catch { process.exit(0); }
 const HOOK_PRE_TOOL_GUARD_CJS = `#!/usr/bin/env node
 'use strict';
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 const EXIT7_APPROVE_RE = /\\bzai(?:\\.mjs)?\\b[^;&|\\n]*?\\b(?:atoz\\s+)?approve\\b/i;
@@ -170,6 +171,9 @@ const SEATBELT_CHROME_RE = /\\bzai(?:\\.mjs)?\\b[^;&|\\n]*?\\batoz\\s+(?:produce
 const ENV_SAFE_EXAMPLE_RE = /(?:^|[\\/\\\\])\\.env(?:\\.community)?\\.(?:example|sample|template)$/i;
 const SECRET_PATH_RE = /(?:^|[\\/\\\\])(?:\\.env(?:\\.[A-Za-z0-9._*-]+|\\*)?|\\.atoz-hmac\\.key|(?:[A-Za-z0-9._-]*[._-])?secrets?\\.(?:json|ya?ml|env|txt|key|pem))$/i;
 const SECRET_BASH_RE = /(?:^|\\s|[\\/\\\\'"=<({,;:|&\`])(?:\\.env(?!\\.(?:community\\.)?(?:example|sample|template)(?=\\s|$|['";|&>)},#<\`]))(?:\\.[A-Za-z0-9._*-]+|\\*)?|\\.atoz-hmac\\.key|(?:[A-Za-z0-9._-]*[._-])?secrets?\\.(?:json|ya?ml|env|txt|key|pem))(?:\\s|$|['";|&>)},#<\`])/i;
+const CONTROL_PLANE_PATH_RE = /(?:^|\\/)(?:\\.claude\\/(?:hooks(?:\\/|$)|settings(?:\\.local)?\\.json$)|\\.mcp\\.json$|zai-[a-z0-9-]+\\.cjs$)/i;
+const CONTROL_PLANE_BASH_RE = /(?:^|[\\s\\/\\\\'"=({,;:|&\`])(?:\\.claude(?:[\\/\\\\](?:hooks(?:[\\/\\\\]|\\b)|settings(?:\\.local)?\\.json\\b)|(?=$|[\\s'";|&>)},#<\`]))|\\.mcp\\.json\\b|zai-[a-z0-9-]+\\.cjs\\b)/i;
+const BASH_MUTATE_RE = /(?:>>?|\\b(?:rm|unlink|mv|cp|tee|chmod|chown|ln|truncate|dd|install|touch|rmdir)\\b|\\bsed\\s+[^\\n]*-i|\\bperl\\s+[^\\n]*-i|\\bcurl\\b[^\\n]*(?:-o\\b|--output\\b)|\\bwget\\b[^\\n]*(?:-O\\b|--output-document\\b)|\\b(?:node|python3?|ruby)\\s+[^\\n]*(?:-e|-c|writeFile|unlink|rmSync|rename|open\\())/i;
 const IMAGE_EXT_RE = /\\.(?:png|jpe?g|webp|gif|bmp|tiff?)$/i;
 const MAX_IMAGE_BYTES = Math.floor(3.2 * 1024 * 1024);
 const MAX_TEXT_BYTES = 256 * 1024;
@@ -178,6 +182,74 @@ function isSecretFilePath(p) {
   if (!p) return false;
   if (ENV_SAFE_EXAMPLE_RE.test(p)) return false;
   return SECRET_PATH_RE.test(p);
+}
+
+function isProtectedControlPlanePath(p) {
+  if (!p) return false;
+  return CONTROL_PLANE_PATH_RE.test(String(p).replace(/\\\\/g, '/'));
+}
+
+function resolveRealOrParent(p, depth) {
+  if (!p) return '';
+  const hops = depth || 0;
+  const abs = path.resolve(p);
+  try {
+    if (fs.existsSync(abs)) return fs.realpathSync(abs);
+  } catch {}
+  if (hops < 8) {
+    try {
+      if (fs.lstatSync(abs).isSymbolicLink()) {
+        const target = fs.readlinkSync(abs);
+        return resolveRealOrParent(path.resolve(path.dirname(abs), target), hops + 1);
+      }
+    } catch {}
+  }
+  let cur = abs;
+  const tail = [];
+  while (cur && cur !== path.dirname(cur)) {
+    tail.unshift(path.basename(cur));
+    cur = path.dirname(cur);
+    try {
+      if (fs.existsSync(cur)) return path.join(fs.realpathSync(cur), ...tail);
+    } catch {}
+  }
+  return abs;
+}
+
+function isCatastrophicRmCommand(cmd) {
+  const home = path.posix.normalize(os.homedir().replace(/\\\\/g, '/')).replace(/\\/+$/, '');
+  const zaiRoot = path.posix.normalize(path.join(home, '.zai').replace(/\\\\/g, '/')).replace(/\\/+$/, '');
+  for (const seg of cmd.split(/[;&|\\n]+/)) {
+    const m = seg.match(/\\brm\\b([\\s\\S]*)$/);
+    if (!m) continue;
+    const tokens = m[1].trim().split(/\\s+/).filter(Boolean);
+    let recursive = false;
+    let endOfOpts = false;
+    const targets = [];
+    for (const rawTok of tokens) {
+      const tok = rawTok.replace(/^['"]|['"]$/g, '');
+      if (!endOfOpts && tok === '--') { endOfOpts = true; continue; }
+      if (!endOfOpts && tok.startsWith('-')) {
+        if (/^-[A-Za-z]*[rR]/.test(tok) || tok === '--recursive') recursive = true;
+        continue;
+      }
+      targets.push(tok);
+    }
+    if (!recursive) continue;
+    for (const t of targets) {
+      const expanded = t
+        .replace(/\\\\/g, '/')
+        .replace(/^\\$\\{HOME\\}(?=\\/|$)/, home)
+        .replace(/^\\$HOME(?=\\/|$)/, home)
+        .replace(/^~(?=\\/|$)/, home);
+      const hasStar = /\\/\\*$/.test(expanded);
+      const base = path.posix.normalize(hasStar ? expanded.slice(0, -1) : expanded).replace(/\\/+$/, '') || '/';
+      if (base === '/' || base === home || base === zaiRoot) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 function normalizeShellCommand(raw) {
@@ -208,6 +280,12 @@ function main() {
     if (SECRET_BASH_RE.test(cmd) || SECRET_BASH_RE.test(unquotedCmd)) {
       block('ZAi Privacy Guard: Accessing .env, .atoz-hmac.key, or secrets.{json,yaml,yml,env,txt,key,pem} files via Bash is forbidden. Use zai_local_preflight_doctor or sophia_check_byok_balance for masked status.');
     }
+    if ((CONTROL_PLANE_BASH_RE.test(cmd) || CONTROL_PLANE_BASH_RE.test(unquotedCmd)) && (BASH_MUTATE_RE.test(cmd) || BASH_MUTATE_RE.test(unquotedCmd))) {
+      block('ZAi Control-Plane Immutability Guard: Modifying .claude/hooks/*, .claude/settings*.json, or .mcp.json via Bash is blocked. Use zai config / zai update from a human terminal.');
+    }
+    if (isCatastrophicRmCommand(cmd) || isCatastrophicRmCommand(unquotedCmd)) {
+      block('ZAi Catastrophic Delete Guard: Recursive deletion of /, $HOME, ~, or ~/.zai is blocked.');
+    }
     const inClaudeSandbox = process.env.CLAUDECODE === '1' || Boolean(process.env.CLAUDE_CODE_ENTRYPOINT);
     if (inClaudeSandbox && (SEATBELT_CHROME_RE.test(cmd) || SEATBELT_CHROME_RE.test(unquotedCmd))) {
       block('macOS Seatbelt Guard: Do not run zai atoz produce-video / capture-ui / remux-ui inside Claude Bash. Use async MCP tools (zai_local_capture_ui_proof, zai_local_mux_or_remux_pack, or zai-local MCP produce_video_start) instead.');
@@ -221,12 +299,12 @@ function main() {
       : typeof input.path === 'string'
         ? input.path
         : '';
-    let resolvedRealPath = '';
-    if (filePath && fs.existsSync(filePath)) {
-      try { resolvedRealPath = fs.realpathSync(filePath); } catch { resolvedRealPath = ''; }
-    }
+    const resolvedRealPath = resolveRealOrParent(filePath);
     if (isSecretFilePath(filePath) || isSecretFilePath(resolvedRealPath)) {
       block('ZAi Privacy Guard: Reading or editing .env, .atoz-hmac.key, or secrets.{json,yaml,yml,env,txt,key,pem} files is blocked. Use masked preflight tools instead.');
+    }
+    if ((toolName === 'Write' || toolName === 'Edit') && (isProtectedControlPlanePath(filePath) || isProtectedControlPlanePath(resolvedRealPath))) {
+      block('ZAi Control-Plane Immutability Guard: Modifying .claude/hooks/*, .claude/settings*.json, or .mcp.json is blocked. Use zai config / zai update from a human terminal.');
     }
     if (toolName === 'Read' && filePath && fs.existsSync(filePath)) {
       const stat = fs.statSync(filePath);

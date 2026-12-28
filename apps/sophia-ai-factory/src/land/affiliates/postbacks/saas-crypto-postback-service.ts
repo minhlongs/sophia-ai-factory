@@ -16,6 +16,11 @@ import type { PostbackProcessingOutcome, SaasCryptoNetwork } from './saas-crypto
 import { parseCompositeSubId } from '@/seed/affiliate/composite-sub-id';
 import { logger } from '@/seed/utils/logger-utility';
 import { ADJUSTMENT_MARKER } from '@/land/affiliates/reconciliation/workspace-domain-b-reconciliation';
+import {
+  reconcileDualS2sConversionEvent,
+  type S2sConversionEventType,
+} from '@/tree/affiliate/wilson-ranker';
+import { recordClawbackAdjustment } from '@/tree/affiliate/ledger/clawback-writer';
 
 export interface ProcessPostbackParams {
   db?: D1Database | null;
@@ -35,6 +40,46 @@ function isPartialAdjustment(payload: Record<string, unknown>): boolean {
     typeof payload.adjustment_id === 'string' ||
     typeof payload.adjustment_key === 'string'
   );
+}
+
+function extractCouponCodeFromPayload(payload: Record<string, unknown>): string | null {
+  const candidates: unknown[] = [
+    payload.coupon_code,
+    payload.couponCode,
+    payload.coupon,
+    payload.promo_code,
+    payload.promoCode,
+    payload.discount_code,
+  ];
+  const nestedData =
+    payload.data && typeof payload.data === 'object'
+      ? (payload.data as Record<string, unknown>)
+      : null;
+  if (nestedData) {
+    candidates.push(
+      nestedData.coupon_code,
+      nestedData.couponCode,
+      nestedData.coupon,
+      nestedData.promo_code,
+      nestedData.promoCode,
+    );
+  }
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && candidate.trim().length > 0) {
+      return candidate.trim().toUpperCase();
+    }
+  }
+  return null;
+}
+
+function toDualS2sEventType(
+  normalizedEventType: ReturnType<typeof parseSaasCryptoPostback>['eventType'],
+  payload: Record<string, unknown>,
+): S2sConversionEventType {
+  if (normalizedEventType === 'renewal') return 'renewal';
+  const rawEvent = String(payload.event ?? payload.event_type ?? '').toLowerCase();
+  if (rawEvent.includes('upgrade')) return 'upgrade';
+  return 'initial_sale';
 }
 
 async function digestHex(raw: string): Promise<string> {
@@ -105,17 +150,80 @@ async function resolveSourceCampaignIdFromClick(
   }
 }
 
+async function reconcileIncomingPostbackEvent(input: PersistPostbackInput) {
+  const { db, tenantId, network, payload, normalized, effectiveCommissionCents } = input;
+  const prior = await db
+    .prepare('SELECT event_id FROM opc_postback_events WHERE tenant_id = ? AND event_id = ?')
+    .bind(tenantId, normalized.eventId)
+    .first<{ event_id: string }>();
+
+  const existingIdempotencyKeys = new Set<string>();
+  if (prior) {
+    existingIdempotencyKeys.add(`${network.toLowerCase()}:${prior.event_id}`);
+  }
+  const { clickId: parsedClickId } = parseCompositeSubId(normalized.subId);
+  const effectiveClickId = parsedClickId ?? normalized.subId;
+  const couponCode = extractCouponCodeFromPayload(payload);
+  const affiliateByClickId = new Map<string, string>();
+  if (effectiveClickId && normalized.affiliateId) {
+    affiliateByClickId.set(effectiveClickId, normalized.affiliateId);
+  }
+  const affiliateByCouponCode = new Map<string, string>();
+  if (couponCode && normalized.affiliateId) {
+    affiliateByCouponCode.set(couponCode, normalized.affiliateId);
+  }
+
+  return reconcileDualS2sConversionEvent(
+    {
+      provider: network,
+      externalEventId: normalized.eventId,
+      eventType: toDualS2sEventType(normalized.eventType, payload),
+      clickId: effectiveClickId,
+      couponCode,
+      amountCents: effectiveCommissionCents,
+    },
+    {
+      existingIdempotencyKeys,
+      affiliateByClickId,
+      affiliateByCouponCode,
+    },
+  );
+}
+
+async function syncClawbackLedgerIfReversal(
+  input: PersistPostbackInput,
+  isDuplicate: boolean,
+): Promise<void> {
+  if (!input.isReversal || isDuplicate) return;
+  try {
+    await recordClawbackAdjustment(
+      input.db,
+      input.normalized.externalTxnId,
+      input.effectiveCommissionCents,
+      input.normalized.timestampMs,
+      'postback_reversal',
+      {
+        network: input.network,
+        affiliateId: input.tenantId,
+      },
+    );
+  } catch (clawbackErr) {
+    logger.warn('[saas-crypto-postback] Clawback ledger sync skipped', {
+      eventId: input.normalized.eventId,
+      externalTxnId: input.normalized.externalTxnId,
+      error: clawbackErr instanceof Error ? clawbackErr.message : String(clawbackErr),
+    });
+  }
+}
+
 async function persistPostbackToD1(input: PersistPostbackInput): Promise<PostbackProcessingOutcome> {
   const {
     db, tenantId, network, rawBody, payload, normalized,
     resolvedNiche, effectiveCommissionCents, scopedEventId, isReversal,
   } = input;
 
-  const prior = await db
-    .prepare('SELECT event_id FROM opc_postback_events WHERE tenant_id = ? AND event_id = ?')
-    .bind(tenantId, normalized.eventId)
-    .first<{ event_id: string }>();
-  if (prior) {
+  const dualReconciliation = await reconcileIncomingPostbackEvent(input);
+  if (dualReconciliation.status === 'duplicate_event_rejected') {
     return {
       success: true,
       eventId: normalized.eventId,
@@ -133,6 +241,9 @@ async function persistPostbackToD1(input: PersistPostbackInput): Promise<Postbac
     : normalized.externalTxnId;
   const sourceCampaignId = await resolveSourceCampaignIdFromClick(db, tenantId, normalized.subId);
   const effectiveCampaignId = sourceCampaignId ?? normalized.campaignId;
+  const effectiveSubId =
+    normalized.subId ??
+    (dualReconciliation.matchedCouponCode ? `coupon:${dualReconciliation.matchedCouponCode}` : null);
 
   const ledgerRowId = crypto.randomUUID();
   const ledgerRes = await db
@@ -151,7 +262,7 @@ async function persistPostbackToD1(input: PersistPostbackInput): Promise<Postbac
       normalized.network,
       resolvedNiche,
       ledgerTxId,
-      normalized.subId,
+      effectiveSubId,
       normalized.eventType,
       normalized.reconciliationStatus,
       normalized.grossAmountCents,
@@ -183,6 +294,8 @@ async function persistPostbackToD1(input: PersistPostbackInput): Promise<Postbac
     )
     .bind(tenantId, normalized.eventId, network, ledgerTxId, normalized.timestampMs, digest || null)
     .run();
+
+  await syncClawbackLedgerIfReversal(input, isDuplicate);
 
   return {
     success: true,

@@ -27,6 +27,13 @@ import { computeGeoPrimeStaggerSchedule } from '@/tree/publishing/viral-distribu
 import { buildSaasPlatformRoutingPlan } from '@/tree/video/batch-matrix';
 import { DEFAULT_ROOM_TONE_DBFS } from '@/tree/video/commercial-spine';
 import { C2PA_JUMBF_UUID_HEX } from '../wave26-deai-tools';
+import {
+  HYPERFRAMES_STAGE_GROUND_HEX,
+  validateHyperFramesVectorSeamLedger,
+  validateVertical916SafeZoneBox,
+  type HyperFramesVectorSeam,
+  type SafeZoneBox,
+} from '../agency-director';
 import type { McpToolCallContext } from '../mcp-protocol-types';
 import type { ToolExecutionResult } from '../mcp-tool-handlers';
 import {
@@ -338,12 +345,14 @@ function buildHyperframesMotionPack(params: {
     presetId: 'hf_marketing_campaign_proof_60fps' as const,
     longCanvas: '1920x1080' as const,
     shortCanvas: '1080x1920' as const,
+    stageGroundHex: HYPERFRAMES_STAGE_GROUND_HEX,
     creativeSource,
     ...(kineticCopy ? { hyperframesKineticCopy: kineticCopy } : {}),
     blocks: [
       {
         blockId: 'hook_kinetic_banner' as const,
         durationSec: 3,
+        safeZoneBox: { x: 48, y: 288, width: 800, height: 200 } satisfies SafeZoneBox,
         creativeSource: kineticCopy?.hookBannerText ? ('claude_code_director_override' as const) : ('sophia_verified_template' as const),
         ...(kineticCopy?.hookBannerText ? { authoredText: kineticCopy.hookBannerText } : {}),
         purpose:
@@ -355,6 +364,7 @@ function buildHyperframesMotionPack(params: {
       {
         blockId: 'verified_claim_proof_card' as const,
         durationSec: 6,
+        safeZoneBox: { x: 48, y: 520, width: 800, height: 320 } satisfies SafeZoneBox,
         evidenceSha256: primaryClaim.evidenceSha256,
         sourceUrl: primaryClaim.sourceUrl,
         claim: primaryClaim.claim,
@@ -365,6 +375,7 @@ function buildHyperframesMotionPack(params: {
       {
         blockId: 'live_ui_callout_zoom' as const,
         durationSec: 12,
+        safeZoneBox: { x: 48, y: 420, width: 820, height: 640 } satisfies SafeZoneBox,
         creativeSource: kineticCopy?.proofCalloutText ? ('claude_code_director_override' as const) : ('sophia_verified_template' as const),
         ...(kineticCopy?.proofCalloutText ? { authoredText: kineticCopy.proofCalloutText } : {}),
         purpose:
@@ -376,6 +387,7 @@ function buildHyperframesMotionPack(params: {
       {
         blockId: 'coupon_lower_third_toast' as const,
         durationSec: 7,
+        safeZoneBox: { x: 48, y: 1220, width: 800, height: 200 } satisfies SafeZoneBox,
         vanityCoupon: coupon,
         creativeSource: kineticCopy?.couponToastText ? ('claude_code_director_override' as const) : ('sophia_verified_template' as const),
         ...(kineticCopy?.couponToastText ? { authoredText: kineticCopy.couponToastText } : {}),
@@ -493,6 +505,56 @@ function parseHumanApprovalProofForSeal(
     approvedAt: fallbackIso,
     approvalRef: null,
   };
+}
+
+function buildHyperFramesSeamAndSafeZoneAudits(
+  hyperframesMotionPack: ReturnType<typeof buildHyperframesMotionPack>,
+) {
+  const vectorSeams: readonly HyperFramesVectorSeam[] = [
+    {
+      fromBeatId: hyperframesMotionPack.blocks[0].blockId,
+      toBeatId: hyperframesMotionPack.blocks[1].blockId,
+      exitAxis: 'y',
+      exitSign: 1,
+      entryAxis: 'y',
+      entrySign: 1,
+      hasCausalClickOrChapterBreak: true,
+    },
+    {
+      fromBeatId: hyperframesMotionPack.blocks[1].blockId,
+      toBeatId: hyperframesMotionPack.blocks[2].blockId,
+      exitAxis: 'z',
+      exitSign: 1,
+      entryAxis: 'z',
+      entrySign: 1,
+      hasCausalClickOrChapterBreak: true,
+    },
+    {
+      fromBeatId: hyperframesMotionPack.blocks[2].blockId,
+      toBeatId: hyperframesMotionPack.blocks[3].blockId,
+      exitAxis: 'y',
+      exitSign: 1,
+      entryAxis: 'y',
+      entrySign: 1,
+      hasCausalClickOrChapterBreak: true,
+    },
+  ];
+  const hyperframesVectorSeamAudit = validateHyperFramesVectorSeamLedger(vectorSeams);
+
+  const safeZoneBlocks = hyperframesMotionPack.blocks.map((block) => ({
+    blockId: block.blockId,
+    box: block.safeZoneBox,
+    validation: validateVertical916SafeZoneBox(block.safeZoneBox, 1080, 1920),
+  }));
+  const vertical916SafeZoneAudit = {
+    ok: safeZoneBlocks.every((item) => item.validation.ok),
+    frameWidth: 1080 as const,
+    frameHeight: 1920 as const,
+    stageGroundHex: HYPERFRAMES_STAGE_GROUND_HEX,
+    blocks: safeZoneBlocks,
+  };
+
+  return { hyperframesVectorSeamAudit, vertical916SafeZoneAudit };
 }
 
 export function handleExecuteMarketingCampaign(
@@ -632,6 +694,9 @@ export function handleExecuteMarketingCampaign(
     kineticCopy: authoredCreativeOverrides?.hyperframesKineticCopy,
   });
 
+  const { hyperframesVectorSeamAudit, vertical916SafeZoneAudit } =
+    buildHyperFramesSeamAndSafeZoneAudits(hyperframesMotionPack);
+
   const campaignCreativeSource: CreativeSource =
     packCreativeSource === 'claude_code_director_override' ||
     hyperframesMotionPack.creativeSource === 'claude_code_director_override'
@@ -670,6 +735,8 @@ export function handleExecuteMarketingCampaign(
         slots,
       },
       hyperframesMotionPack,
+      hyperframesVectorSeamAudit,
+      vertical916SafeZoneAudit,
       ucb1HookExperiment: buildUcb1HookExperiment({
         routingMode,
         subBase,

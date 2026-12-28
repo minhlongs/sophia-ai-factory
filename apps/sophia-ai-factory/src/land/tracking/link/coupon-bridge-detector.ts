@@ -55,11 +55,13 @@ export function resolveCouponMicroBridgeDecision(
 ): CouponMicroBridgeDecision {
   let directParam: string | null = null;
   let bridgeParam: string | null = null;
+  let modeParam: string | null = null;
 
   try {
     const parsedReqUrl = new URL(request.url);
     directParam = parsedReqUrl.searchParams.get('direct');
     bridgeParam = parsedReqUrl.searchParams.get('bridge');
+    modeParam = parsedReqUrl.searchParams.get('mode');
   } catch {
     // Ignore malformed request URL and fall back to header-based detection.
   }
@@ -73,12 +75,14 @@ export function resolveCouponMicroBridgeDecision(
     return { shouldRenderBridge: false, coupon: null };
   }
 
-  const coupon = extractCouponFromDestinationUrl(destinationUrl);
+  const coupon =
+    extractCouponFromDestinationUrl(destinationUrl) ??
+    extractCouponFromDestinationUrl(request.url);
   if (!coupon) {
     return { shouldRenderBridge: false, coupon: null };
   }
 
-  const forceBridge = bridgeParam === '1';
+  const forceBridge = bridgeParam === '1' || modeParam === 'coupon_micro_bridge';
   if (!forceBridge && !SOCIAL_WEBVIEW_UA_RE.test(userAgent)) {
     return { shouldRenderBridge: false, coupon: null };
   }

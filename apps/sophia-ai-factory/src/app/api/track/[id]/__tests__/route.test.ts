@@ -23,9 +23,9 @@ describe('GET /api/track/[id]', () => {
     mockRecordClick.mockReset();
   });
 
-  it('returns 400 for invalid link ID length', async () => {
-    const req = new NextRequest('https://aff.mekongmind.com/api/track/short');
-    const res = await GET(req, { params: Promise.resolve({ id: 'short' }) });
+  it('returns 400 for invalid link ID format', async () => {
+    const req = new NextRequest('https://aff.mekongmind.com/api/track/a');
+    const res = await GET(req, { params: Promise.resolve({ id: 'a' }) });
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: 'Invalid link ID' });
   });

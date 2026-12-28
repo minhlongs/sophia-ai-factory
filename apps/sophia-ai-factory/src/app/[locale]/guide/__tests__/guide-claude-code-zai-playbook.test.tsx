@@ -2,7 +2,10 @@
 import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { PUBLIC_PRODUCT_TRUTH } from '@/seed/config/public-product-truth';
 import { GuideClaudeCodeZaiPlaybook } from '../guide-claude-code-zai-playbook';
+
+const COUNTS = PUBLIC_PRODUCT_TRUTH.counts;
 
 describe('GuideClaudeCodeZaiPlaybook (VIP MASTER Claude Code x ZAi CLI Playbook)', () => {
   const writeTextMock = vi.fn().mockResolvedValue(undefined);
@@ -82,10 +85,12 @@ describe('GuideClaudeCodeZaiPlaybook (VIP MASTER Claude Code x ZAi CLI Playbook)
       expect(text).toContain('terminal_human_only');
       expect(text).toContain('VACUUM INTO');
       expect(text).toContain('riskToken');
-      expect(text).toContain('33 Local MCP');
-      expect(text).toContain('18 Sophia Cloud MCP');
-      expect(text).toContain('51 MCP');
-      expect(text).toContain('29 CLI');
+      expect(text).toContain(`${COUNTS.zaiLocalMcpTools} Local MCP`);
+      expect(text).toContain(`${COUNTS.sophiaCloudMcpTools} Sophia Cloud MCP`);
+      expect(text).toContain(`${COUNTS.dualTotalMcpTools} MCP`);
+      expect(text).toContain(`${COUNTS.zaiCliTopCommands} CLI`);
+      expect(text).not.toContain('29 CLI');
+      expect(text).not.toContain('48 Dual MCP');
       expect(text).toContain('zai_compile_buyer_intent_geo');
       expect(text).toContain('zai_sentinel_audit_safety');
       expect(text).toContain('zai sentinel sweep');

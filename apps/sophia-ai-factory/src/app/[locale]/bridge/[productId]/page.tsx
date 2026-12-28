@@ -18,7 +18,9 @@ import { classifyInboundAffiliateClick } from '@/tree/affiliate/bot-and-tos-clas
 import {
   buildBridgeDestinationUrl,
   buildBridgePageData,
+  resolveZaiCatalogDeal,
 } from '@/tree/affiliate/bridge/bridge-page-builder';
+import type { ZaiRadarDeal } from '@/tree/affiliate/zai-radar';
 import { BridgeClientView } from './BridgeClientView';
 
 interface BridgePageProps {
@@ -36,18 +38,36 @@ interface BridgePageProps {
   }>;
 }
 
+interface DealWithOptionalPaidTrafficPolicy extends ZaiRadarDeal {
+  readonly paidTrafficAllowed?: boolean;
+  readonly blockedCountries?: readonly string[];
+}
+
 /**
- * Trusted server-side paid-traffic policy lookup keyed by productId.
- * Always defaults fail-closed (`paidTrafficAllowed: false`) so client query
- * parameters can never bypass partner brand-bidding ToS rules.
+ * Trusted server-side paid-traffic policy lookup keyed by productId / catalog deal.
+ * Always defaults fail-closed (`paidTrafficAllowed: false`) unless explicitly
+ * permitted by the matched deal record so client query parameters can never
+ * bypass partner brand-bidding ToS rules.
  */
-function resolveServerVendorPolicy(_productId: string): {
+function resolveServerVendorPolicy(
+  productId: string,
+  matchedDeal?: ZaiRadarDeal | null,
+): {
   paidTrafficAllowed: boolean;
   blockedCountries: readonly string[];
 } {
+  const deal = (matchedDeal ?? resolveZaiCatalogDeal(productId)) as
+    | DealWithOptionalPaidTrafficPolicy
+    | null;
+  if (!deal) {
+    return {
+      paidTrafficAllowed: false,
+      blockedCountries: [],
+    };
+  }
   return {
-    paidTrafficAllowed: false,
-    blockedCountries: [],
+    paidTrafficAllowed: deal.paidTrafficAllowed === true,
+    blockedCountries: Array.isArray(deal.blockedCountries) ? deal.blockedCountries : [],
   };
 }
 
@@ -61,8 +81,9 @@ export default async function BridgeRoute({ params, searchParams }: BridgePagePr
   const resolvedSearch = searchParams ? await searchParams : undefined;
   const rawCreatorRef = firstParam(resolvedSearch?.ref) ?? firstParam(resolvedSearch?.code);
 
-  const isSaas = productId.toLowerCase().startsWith('saas');
-  const isCrypto = productId.toLowerCase().startsWith('crypto');
+  const matchedDeal = resolveZaiCatalogDeal(productId);
+  const isSaas = productId.toLowerCase().startsWith('saas') || matchedDeal !== null;
+  const isCrypto = !matchedDeal && productId.toLowerCase().startsWith('crypto');
 
   if (!isSaas && !isCrypto) {
     notFound();
@@ -75,7 +96,7 @@ export default async function BridgeRoute({ params, searchParams }: BridgePagePr
     headers: requestHeaders,
   } as unknown as NextRequest;
 
-  const destinationBase = getAffiliateRoute(request, niche);
+  const destinationBase = matchedDeal?.productUrl || getAffiliateRoute(request, niche);
 
   const clickId = crypto.randomUUID();
   const rawIp =
@@ -86,7 +107,7 @@ export default async function BridgeRoute({ params, searchParams }: BridgePagePr
   const referrer = requestHeaders.get('referer');
   const country = requestHeaders.get('cf-ipcountry') || 'VN';
   const acceptLanguage = requestHeaders.get('accept-language');
-  const vendorPolicy = resolveServerVendorPolicy(productId);
+  const vendorPolicy = resolveServerVendorPolicy(productId, matchedDeal);
 
   const clickVerdict = classifyInboundAffiliateClick({
     method: requestHeaders.get('x-http-method') ?? 'GET',
@@ -128,6 +149,8 @@ export default async function BridgeRoute({ params, searchParams }: BridgePagePr
     locale,
     country,
     destinationUrl: finalDestinationUrl,
+    brandName: matchedDeal?.brandName,
+    recommendedVanityCoupon: matchedDeal?.recommendedVanityCoupon,
   });
 
   return <BridgeClientView data={bridgeData} />;

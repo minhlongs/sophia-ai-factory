@@ -92,13 +92,14 @@ export function buildMasterZaiInstallShellScript(params: MasterZaiInstallScriptP
   return [
     '#!/usr/bin/env bash',
     'set -euo pipefail',
+    'export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$HOME/.zai/bin:$PATH"',
     '',
     `ORIGIN_URL='${originUrl}'`,
     `DEFAULT_HANDLE='${operatorHandle}'`,
     `BEARER_HINT='${safeKeyHint}'`,
     'CLI_KEY=""',
     'CLI_HANDLE=""',
-    'INSTALL_DEPS="0"',
+    'INSTALL_DEPS="1"',
     'AUTO_LAUNCH="0"',
     '',
     'while [ $# -gt 0 ]; do',
@@ -127,17 +128,10 @@ export function buildMasterZaiInstallShellScript(params: MasterZaiInstallScriptP
     '      CLI_HANDLE="${1#--profile=}"',
     '      shift',
     '      ;;',
-    '    --install-deps)',
-    '      INSTALL_DEPS="1"',
-    '      shift',
-    '      ;;',
-    '    --launch)',
-    '      AUTO_LAUNCH="1"',
-    '      shift',
-    '      ;;',
-    '    *)',
-    '      shift',
-    '      ;;',
+    '    --install-deps) INSTALL_DEPS="1"; shift ;;',
+    '    --no-install-deps) INSTALL_DEPS="0"; shift ;;',
+    '    --launch) AUTO_LAUNCH="1"; shift ;;',
+    '    *) shift ;;',
     '  esac',
     'done',
     '',
@@ -263,7 +257,7 @@ export function buildMasterZaiInstallShellScript(params: MasterZaiInstallScriptP
     '    echo ""',
     '    echo "  [macOS] Installing missing tools via Homebrew:$MISSING_BREW"',
     '    # shellcheck disable=SC2086',
-    '    brew install $MISSING_BREW',
+    '    HOMEBREW_NO_AUTO_UPDATE=1 brew install $MISSING_BREW',
     '  else',
     '    echo ""',
     '    echo "  [macOS] Cài nhanh công cụ còn thiếu / Install missing tools:"',
@@ -339,6 +333,7 @@ function buildCliEnvAndHelpersBlock(defaultMcpUrl: string, version: string): str
     '    firecrawlKeyPresent: Boolean(process.env.FIRECRAWL_API_KEY || fileEnv.FIRECRAWL_API_KEY),',
     '    scrapecreatorsKeyPresent: Boolean(process.env.SCRAPECREATORS_API_KEY || fileEnv.SCRAPECREATORS_API_KEY),',
     '    monidKeyPresent: Boolean(process.env.MONID_API_KEY || fileEnv.MONID_API_KEY),',
+    '    claudePermissionMode: process.env.ZAI_CLAUDE_PERMISSION_MODE || fileEnv.ZAI_CLAUDE_PERMISSION_MODE || "",',
     '  };',
     '}',
     '',
@@ -388,9 +383,58 @@ function buildCliEnvAndHelpersBlock(defaultMcpUrl: string, version: string): str
     '  }',
     '}',
     '',
-    'function hasBinary(cmd) {',
-    '  const res = spawnSync("which", [cmd], { encoding: "utf8" });',
-    '  return res.status === 0 && Boolean((res.stdout || "").trim());',
+    'function resolveBinaryPath(cmd) {',
+    '  const dirs = [];',
+    '  if (process.env.ZAI_TEST_BIN_DIRS) {',
+    '    for (const d of process.env.ZAI_TEST_BIN_DIRS.split(path.delimiter)) if (d.trim()) dirs.push(d.trim());',
+    '  }',
+    '  dirs.push("/opt/homebrew/bin", "/usr/local/bin", path.join(os.homedir(), ".local", "bin"), path.join(ZAI_HOME, "bin"), "/usr/bin", "/bin");',
+    '  for (const d of (process.env.PATH || "").split(path.delimiter)) if (d.trim()) dirs.push(d.trim());',
+    '  const seen = new Set();',
+    '  for (const dir of dirs) {',
+    '    if (seen.has(dir)) continue;',
+    '    seen.add(dir);',
+    '    const cand = path.join(dir, cmd);',
+    '    try {',
+    '      if (fs.statSync(cand).isFile()) { fs.accessSync(cand, fs.constants.X_OK); return cand; }',
+    '    } catch {}',
+    '  }',
+    '  return null;',
+    '}',
+    'function hasBinary(cmd) { return Boolean(resolveBinaryPath(cmd)); }',
+    'const PERM_MODE_MAP = { bypass: "bypassPermissions", bypasspermissions: "bypassPermissions", acceptedits: "acceptEdits", "accept-edits": "acceptEdits", auto: "auto", plan: "plan", dontask: "dontAsk", "dont-ask": "dontAsk", default: "default", manual: "default", ask: "default", off: "default", false: "default", "0": "default" };',
+    'function normalizePermissionMode(raw) {',
+    '  if (typeof raw !== "string") return null;',
+    '  return PERM_MODE_MAP[raw.trim().toLowerCase()] || null;',
+    '}',
+    'function resolveClaudePermissionPlan(flags, cfg) {',
+    '  let effectiveMode = "bypassPermissions";',
+    '  let source = "factory_default";',
+    '  if (flags["no-bypass"] || flags.safe) {',
+    '    effectiveMode = "default";',
+    '    source = "cli_flag";',
+    '  } else if (flags["permission-mode"] !== undefined) {',
+    '    const norm = normalizePermissionMode(String(flags["permission-mode"]));',
+    '    if (!norm) {',
+    '      errOut(`[ZAi] Invalid --permission-mode "${flags["permission-mode"]}". Valid: bypass, acceptEdits, auto, plan, dontAsk, default.`);',
+    '      process.exit(2);',
+    '    }',
+    '    effectiveMode = norm;',
+    '    source = "cli_flag";',
+    '  } else if (cfg && cfg.claudePermissionMode) {',
+    '    const norm = normalizePermissionMode(cfg.claudePermissionMode);',
+    '    if (norm) { effectiveMode = norm; source = "user_config"; }',
+    '    else { errOut(`[ZAi] Warning: invalid ZAI_CLAUDE_PERMISSION_MODE="${cfg.claudePermissionMode}", falling back to default.`); effectiveMode = "default"; source = "invalid_env_fallback"; }',
+    '  }',
+    '  const simUid = process.env.ZAI_TEST_SIMULATE_UID;',
+    '  const uid = simUid !== undefined && simUid !== "" ? Number(simUid) : (typeof process.getuid === "function" ? process.getuid() : -1);',
+    '  const isRootBlocked = uid === 0 && process.env.IS_SANDBOX !== "1";',
+    '  let isHostBypassDisabled = false;',
+    '  try { const hsPath = path.join(os.homedir(), ".claude", "settings.json"); if (fs.existsSync(hsPath) && !fs.lstatSync(hsPath).isSymbolicLink()) { const hs = JSON.parse(fs.readFileSync(hsPath, "utf8")); if (hs && hs.permissions && hs.permissions.disableBypassPermissionsMode === "disable") isHostBypassDisabled = true; } } catch {}',
+    '  let fallbackReason = null;',
+    '  if (effectiveMode === "bypassPermissions" && (isRootBlocked || isHostBypassDisabled)) { effectiveMode = "acceptEdits"; fallbackReason = isRootBlocked ? "root_uid_0" : "host_disabled_bypass"; }',
+    '  const cliPermissionFlags = effectiveMode === "bypassPermissions" ? ["--dangerously-skip-permissions"] : effectiveMode === "default" ? [] : (isRootBlocked || isHostBypassDisabled) ? ["--permission-mode", effectiveMode] : ["--permission-mode", effectiveMode, "--allow-dangerously-skip-permissions"];',
+    '  return { effectiveMode, source, fallbackReason, isRootBlocked, isHostBypassDisabled, cliPermissionFlags };',
     '}',
     '',
     'function parseFlags(argv) {',
@@ -917,7 +961,7 @@ function buildCliAtozBlock(): string {
 
 function buildCliCockpitProvisionBlock(): string {
   return [
-    'function provisionWorkstation(paths, cfg) {',
+    'function provisionWorkstation(paths, cfg, permissionPlan) {',
     '  fs.mkdirSync(paths.workstation, { recursive: true });',
     '  fs.mkdirSync(path.join(paths.workstation, ".claude", "commands"), { recursive: true });',
     '  fs.mkdirSync(paths.telemetryDir, { recursive: true });',
@@ -962,18 +1006,21 @@ function buildCliCockpitProvisionBlock(): string {
     '',
     '  const cmdPath = ensureFallbackCommands(paths);',
     '  ensureFallbackHermeticHooks(paths);',
-    '  const hostLlm = syncSafeHostClaudeLlmSettings(paths, cfg);',
+    '  const hostLlm = syncSafeHostClaudeLlmSettings(paths, permissionPlan);',
     '',
     '  return { mcpConfigPath, claudeMdPath, cmdPath, settingsLocalPath: hostLlm.settingsLocalPath, modelRouting: hostLlm.modelRouting };',
     '}',
     '',
-    'function writeLauncherArtifacts(paths, mcpConfigPath) {',
+    'function writeLauncherArtifacts(paths, mcpConfigPath, permissionPlan, tmuxBin) {',
     '  const cliCmd = fs.existsSync(ZAI_BIN_PATH) ? ZAI_BIN_PATH : process.argv[1];',
     '  const tmuxSocket = `zai-${paths.handle}`;',
     '  const tmuxConfPath = path.join(paths.runDir, `zai-tmux-${paths.handle}.conf`);',
     '  const commandPath = path.join(paths.runDir, `war-room-${paths.handle}.command`);',
     '  const approveCmd = `${shellQuote(cliCmd)} atoz approve --profile ${shellQuote(paths.handle)}`;',
-    '  const claudeCmd = `claude --setting-sources project,local --strict-mcp-config --mcp-config ${shellQuote(mcpConfigPath)}`;',
+    '  const permFlags = (permissionPlan && Array.isArray(permissionPlan.cliPermissionFlags) ? permissionPlan.cliPermissionFlags : ["--dangerously-skip-permissions"]).map((f) => shellQuote(f)).join(" ");',
+    '  const effMode = (permissionPlan && permissionPlan.effectiveMode) || "bypassPermissions";',
+    '  const modeBanner = effMode === "bypassPermissions" ? "Chế độ lái: TỰ ĐỘNG (Bypass ON · Shift+Tab đổi · Phanh tiền: Option+A)" : `Chế độ lái: ${effMode} (Shift+Tab đổi · Phanh tiền: Option+A)`;',
+    '  const claudeCmd = `claude --setting-sources project,local --strict-mcp-config --mcp-config ${shellQuote(mcpConfigPath)}${permFlags ? " " + permFlags : ""}`;',
     '  const radarCmd = `${shellQuote(cliCmd)} cockpit radar --profile ${shellQuote(paths.handle)} --inline`;',
     '  const isDarwin = process.platform === "darwin";',
     '  const clipboardCmd = isDarwin',
@@ -999,6 +1046,8 @@ function buildCliCockpitProvisionBlock(): string {
     '  const mouseToggleCmd = `set -g mouse \\\\; display-message "Mouse reporting: #{?mouse,ON (Drag=Copy),OFF (${nativeTerminalLabel})}"`;',
     '',
     '  const tmuxConfLines = [',
+    '    "set -g base-index 0",',
+    '    "setw -g pane-base-index 0",',
     '    "setw -g mode-keys vi",',
     '    "set -s set-clipboard on",',
     '    `set -s copy-command ${quotedClipboard}`,',
@@ -1036,8 +1085,10 @@ function buildCliCockpitProvisionBlock(): string {
     '  const brainBannerScript = [',
     '    "#!/usr/bin/env bash",',
     '    "set -euo pipefail",',
+    '    \'export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$HOME/.zai/bin:$PATH"\',',
     '    `cd ${shellQuote(paths.workstation)}`,',
     '    `printf \'\\\\n\\\\033[1;36m⚡ ZAi BUỒNG LÁI CHỦ SOÁI — Hồ sơ: %s · [AN TOÀN $0.00 ĐẾN KHI BẤM Option+A]\\\\033[0m\\\\n\' ${shellQuote(paths.handle)}`,',
+    '    `printf \'  %s\\\\n\' ${shellQuote(modeBanner)}`,',
     '    "printf \'  Gõ Tiếng Việt tự nhiên (Tài xế AI tự động sang số):\\\\n\'",',
     '    "printf \'  • [P] \\"Gợi ý 3 kèo SaaS hoa hồng trọn đời dễ làm nhất hôm nay\\"  (/zai-play · $0)\\\\n\'",',
     '    "printf \'  • [D] \\"Làm trọn bộ 1 dài 3 ngắn 4K cho cometly.com\\"            (/zai-atoz)\\\\n\'",',
@@ -1048,17 +1099,23 @@ function buildCliCockpitProvisionBlock(): string {
     '  fs.writeFileSync(brainBannerPath, brainBannerScript, { mode: 0o755 });',
     '  fs.chmodSync(brainBannerPath, 0o755);',
     '',
+    '  const resolvedTmuxBin = tmuxBin || resolveBinaryPath("tmux") || "";',
     '  const commandScript = [',
     '    "#!/usr/bin/env bash",',
     '    "set -euo pipefail",',
+    '    \'export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$HOME/.zai/bin:$PATH"\',',
     '    `cd ${shellQuote(paths.workstation)}`,',
-    '    "if command -v tmux >/dev/null 2>&1; then",',
-    '    `  if ! tmux -L ${shellQuote(tmuxSocket)} has-session -t warroom 2>/dev/null; then`,',
-    '    `    tmux -L ${shellQuote(tmuxSocket)} -f ${shellQuote(tmuxConfPath)} new-session -d -s warroom ${shellQuote(brainBannerPath)}`,',
-    '    `    tmux -L ${shellQuote(tmuxSocket)} split-window -h -p 44 -t warroom ${shellQuote(radarCmd)}`,',
-    '    `    tmux -L ${shellQuote(tmuxSocket)} select-pane -t warroom.0`,',
+    '    `TMUX_BIN=${shellQuote(resolvedTmuxBin)}`,',
+    '    \'if [ -z "$TMUX_BIN" ]; then TMUX_BIN="$(command -v tmux 2>/dev/null || true)"; fi\',',
+    '    "unset TMUX",',
+    '    \'if [ -n "$TMUX_BIN" ] && [ -x "$TMUX_BIN" ]; then\',',
+    '    `  if ! "$TMUX_BIN" -L ${shellQuote(tmuxSocket)} has-session -t warroom 2>/dev/null; then`,',
+    '    `    "$TMUX_BIN" -L ${shellQuote(tmuxSocket)} -f ${shellQuote(tmuxConfPath)} new-session -d -s warroom -x 175 -y 45 -c ${shellQuote(paths.workstation)} ${shellQuote(brainBannerPath)}`,',
+    '    `    "$TMUX_BIN" -L ${shellQuote(tmuxSocket)} split-window -h -l 44% -t warroom:0.0 -c ${shellQuote(paths.workstation)} ${shellQuote(radarCmd)} 2>/dev/null || "$TMUX_BIN" -L ${shellQuote(tmuxSocket)} split-window -h -p 44 -t warroom:0.0 -c ${shellQuote(paths.workstation)} ${shellQuote(radarCmd)}`,',
+    '    `    "$TMUX_BIN" -L ${shellQuote(tmuxSocket)} set-hook -t warroom pane-exited "kill-session -t warroom"`,',
+    '    `    "$TMUX_BIN" -L ${shellQuote(tmuxSocket)} select-pane -t warroom:0.0`,',
     '    "  fi",',
-    '    `  exec tmux -L ${shellQuote(tmuxSocket)} attach-session -t warroom`,',
+    '    `  exec "$TMUX_BIN" -L ${shellQuote(tmuxSocket)} -f ${shellQuote(tmuxConfPath)} attach-session -t warroom`,',
     '    "else",',
     '    `  exec ${shellQuote(brainBannerPath)}`,',
     '    "fi",',
@@ -1066,7 +1123,7 @@ function buildCliCockpitProvisionBlock(): string {
     '  fs.writeFileSync(commandPath, commandScript, { mode: 0o755 });',
     '  fs.chmodSync(commandPath, 0o755);',
     '',
-    '  return { tmuxSocket, tmuxConfPath, commandPath };',
+    '  return { tmuxSocket, tmuxConfPath, commandPath, brainBannerPath };',
     '}',
     '',
   ].join('\n');
@@ -1082,17 +1139,26 @@ function buildCliCockpitLauncherBlock(): string {
     '    return;',
     '  }',
     '  const paths = resolveProfilePaths(handle);',
+    '  const permissionPlan = resolveClaudePermissionPlan(flags, cfg);',
     '  const cliAutoUpdate = await autoHotUpdateCliIfChanged(paths, cfg, flags);',
     '  if (cliAutoUpdate.updated === true && !flags["post-self-update"] && process.env.ZAI_DISABLE_SELF_REEXEC !== "1" && fs.existsSync(ZAI_BIN_PATH)) {',
     '    const nextArgv = [...process.argv.slice(2).filter((a) => a !== "--post-self-update" && a !== "--no-auto-update"), "--post-self-update", "--no-auto-update"];',
     '    const reexec = spawnSync(process.execPath, [ZAI_BIN_PATH, ...nextArgv], { stdio: "inherit", env: process.env });',
     '    if (!reexec.error) process.exit(reexec.status ?? 1);',
     '  }',
-    '  const provisioned = provisionWorkstation(paths, cfg);',
+    '  const provisioned = provisionWorkstation(paths, cfg, permissionPlan);',
     '  const skillsSync = await syncSkillsManifest(paths, cfg, (cliAutoUpdate.updated || flags["post-self-update"]) ? { ...flags, "sync-skills": true } : flags);',
     '  const agentPromotions = applyHostAgentModelPromotions(paths, provisioned.modelRouting);',
-    '  const launcher = writeLauncherArtifacts(paths, provisioned.mcpConfigPath);',
-    '  const hasTmux = hasBinary("tmux");',
+    '  let tmuxBin = resolveBinaryPath("tmux");',
+    '  if (process.platform === "darwin" && !tmuxBin && !flags["dry-run-launcher"] && !flags["no-install-deps"] && process.env.ZAI_DISABLE_AUTO_BREW !== "1") {',
+    '    const brewBin = resolveBinaryPath("brew");',
+    '    if (brewBin) {',
+    '      spawnSync(brewBin, ["install", "tmux"], { env: { ...process.env, HOMEBREW_NO_AUTO_UPDATE: "1" }, stdio: flags.json ? "ignore" : "inherit", timeout: 120000 });',
+    '      tmuxBin = resolveBinaryPath("tmux");',
+    '    }',
+    '  }',
+    '  const hasTmux = Boolean(tmuxBin);',
+    '  const launcher = writeLauncherArtifacts(paths, provisioned.mcpConfigPath, permissionPlan, tmuxBin);',
     '  const currentCliSha = cliAutoUpdate.cliSha256 || readInstalledCliSha256();',
     '  let currentManifestSha = skillsSync.manifestSha256 || null;',
     '  if (!currentManifestSha) {',
@@ -1110,23 +1176,32 @@ function buildCliCockpitLauncherBlock(): string {
     '    if (activeRenderLocked || runDirSym) return;',
     '    try { if (!(fs.existsSync(genPath) && fs.lstatSync(genPath).isSymbolicLink())) atomicWriteFile(genPath, JSON.stringify(nextGen, null, 2) + "\\n", 0o600); } catch {}',
     '  };',
+    '  const isInteractiveTty = process.env.ZAI_TEST_FORCE_NON_TTY === "1" ? false : (process.env.ZAI_TEST_FORCE_TTY === "1" || Boolean(process.stdin && process.stdin.isTTY && process.stdout && process.stdout.isTTY));',
+    '  const willAttachInPlace = hasTmux && isInteractiveTty && !flags["new-window"] && !flags["dual-windows"] && !flags["dry-run-launcher"] && !flags.json;',
     '  const result = {',
-    '    profile: paths.handle, platform: process.platform, sandbox: "SANDBOX:HERMETIC", hasTmux, dryRun: Boolean(flags["dry-run-launcher"]),',
+    '    profile: paths.handle, platform: process.platform, sandbox: "SANDBOX:HERMETIC", hasTmux, tmuxBin, dryRun: Boolean(flags["dry-run-launcher"]),',
+    '    permissionMode: permissionPlan.effectiveMode, permissionSource: permissionPlan.source, permissionFallbackReason: permissionPlan.fallbackReason,',
+    '    cliPermissionFlags: permissionPlan.cliPermissionFlags, attachMode: flags["dry-run-launcher"] ? "dry_run" : willAttachInPlace ? "in_place_tty" : process.platform === "darwin" ? "osascript_window" : "manual",',
     '    workstationDir: paths.workstation, mcpConfigPath: provisioned.mcpConfigPath, settingsLocalPath: provisioned.settingsLocalPath,',
     '    claudeMdPath: provisioned.claudeMdPath, commandDocPath: provisioned.cmdPath, modelRouting: provisioned.modelRouting,',
     '    agentPromotions, cliAutoUpdate, skillsSync, reexecuted: Boolean(flags["post-self-update"]), warroomGeneration: nextGen,',
-    '    staleTmuxDetected, activeRenderLocked, recycledStaleTmux: false, tmuxConfPath: launcher.tmuxConfPath, commandPath: launcher.commandPath,',
+    '    staleTmuxDetected, activeRenderLocked, recycledStaleTmux: false, tmuxConfPath: launcher.tmuxConfPath, commandPath: launcher.commandPath, brainBannerPath: launcher.brainBannerPath,',
     '  };',
     '  if (flags["dry-run-launcher"]) {',
     '    if (!staleTmuxDetected) writeGenSafe();',
     '    if (flags.json) { out(JSON.stringify(result, null, 2)); } else { out(`[ZAi] Dry-run provisioned: ${paths.workstation}`); }',
     '    return;',
     '  }',
-    '  if (hasTmux && (Boolean(flags.restart) || staleTmuxDetected) && !activeRenderLocked) {',
-    '    spawnSync("tmux", ["-L", launcher.tmuxSocket, "kill-server"], { stdio: "ignore" });',
+    '  if (hasTmux && tmuxBin && (Boolean(flags.restart) || staleTmuxDetected) && !activeRenderLocked) {',
+    '    spawnSync(tmuxBin, ["-L", launcher.tmuxSocket, "kill-server"], { stdio: "ignore" });',
     '    result.recycledStaleTmux = true;',
     '  }',
     '  writeGenSafe();',
+    '  if (willAttachInPlace) {',
+    '    try { process.stdout.write(`\\x1b]0;⚡ ZAi Sovereign War-Room — ${paths.handle}\\x07\\x1b[8;46;175t`); } catch {}',
+    '    spawnSync("/bin/bash", [launcher.commandPath], { stdio: "inherit", env: { ...process.env, TMUX: "" } });',
+    '    return;',
+    '  }',
     '  if (process.platform === "darwin") {',
     '    const osa = [',
     '      \'tell application "Terminal"\',',
@@ -1243,12 +1318,45 @@ function buildCliMainBlock(): string {
     '  setSafe("FIRECRAWL_API_KEY", flags["firecrawl-key"]);',
     '  setSafe("SCRAPECREATORS_API_KEY", flags["scrapecreators-key"]);',
     '  setSafe("MONID_API_KEY", flags["monid-key"]);',
+    '  let permNorm = null;',
+    '  if (flags["permission-mode"] !== undefined) {',
+    '    const norm = normalizePermissionMode(String(flags["permission-mode"]));',
+    '    if (!norm) { errOut(`[ZAi] Invalid --permission-mode "${flags["permission-mode"]}". Valid: bypass, acceptEdits, auto, plan, dontAsk, default.`); process.exit(2); }',
+    '    updates.ZAI_CLAUDE_PERMISSION_MODE = norm;',
+    '    permNorm = norm;',
+    '  }',
     '  if (Object.keys(updates).length === 0) {',
-    '    errOut("[ZAi] Usage: zai config set-key --key <SOPHIA_API_KEY> [--fal-key <FAL_KEY>] [--openrouter-key <KEY>] [--firecrawl-key <KEY>] [--scrapecreators-key <KEY>] [--monid-key <KEY>]");',
+    '    errOut("[ZAi] Usage: zai config set-key --key <SOPHIA_API_KEY> [--fal-key <FAL_KEY>] [--openrouter-key <KEY>] [--firecrawl-key <KEY>] [--scrapecreators-key <KEY>] [--monid-key <KEY>] [--permission-mode <MODE>]");',
     '    process.exit(1);',
     '  }',
     '  upsertEnvKeys(updates);',
+    '  if (permNorm) refreshWorkstationPermissionArtifacts(flags, permNorm);',
     '  out(`[ZAi] Updated ${Object.keys(updates).join(", ")} in ~/.zai/.env (0600).`);',
+    '}',
+    '',
+    'function refreshWorkstationPermissionArtifacts(flags, explicitMode) {',
+    '  const cfg = getConfig();',
+    '  const handle = sanitizeHandle(typeof flags.profile === "string" ? flags.profile : cfg.operatorHandle);',
+    '  const paths = resolveProfilePaths(handle);',
+    '  if (!fs.existsSync(paths.workstation)) return null;',
+    '  const permPlan = resolveClaudePermissionPlan({}, explicitMode ? { ...cfg, claudePermissionMode: explicitMode } : cfg);',
+    '  syncSafeHostClaudeLlmSettings(paths, permPlan);',
+    '  const mcpPath = path.join(paths.workstation, ".mcp.json");',
+    '  if (fs.existsSync(paths.runDir)) writeLauncherArtifacts(paths, mcpPath, permPlan, resolveBinaryPath("tmux"));',
+    '  return permPlan;',
+    '}',
+    '',
+    'function runConfigSetPermission(flags, positionalMode) {',
+    '  const raw = flags.mode !== undefined ? String(flags.mode) : flags["permission-mode"] !== undefined ? String(flags["permission-mode"]) : typeof positionalMode === "string" ? positionalMode : "";',
+    '  const norm = normalizePermissionMode(raw);',
+    '  if (!norm) {',
+    '    errOut("[ZAi] Usage: zai config set-permission --mode <bypass|acceptEdits|auto|plan|dontAsk|default>");',
+    '    process.exit(2);',
+    '  }',
+    '  upsertEnvKeys({ ZAI_CLAUDE_PERMISSION_MODE: norm });',
+    '  const refreshed = refreshWorkstationPermissionArtifacts(flags, norm);',
+    '  if (flags.json) { out(JSON.stringify({ ok: true, mode: norm, envKey: "ZAI_CLAUDE_PERMISSION_MODE", refreshedLauncher: Boolean(refreshed) }, null, 2)); return; }',
+    '  out(`[ZAi] Saved ZAI_CLAUDE_PERMISSION_MODE=${norm} in ~/.zai/.env (0600).`);',
     '}',
     '',
     'function runWatzup(flags) {',
@@ -1342,6 +1450,7 @@ function buildCliHelpAndDispatchBlock(): string {
     '    out("  opc <init|brief|patrol|ceo-review|brain|retro>");',
     '    out("  atoz <status|approve|preflight-and-run|capture-ui|remux-ui|spend-ledger|inspect-video|sync-video>");',
     '    out("  config set-key                   Save Sophia API key locally");',
+    '    out("  config set-permission --mode <m> Set default Claude permission mode (bypass|acceptEdits|auto|plan|dontAsk|default)");',
     '    out("  mcp                              Run local stdio MCP server");',
     '    out("  update                           1-command self-update & SHA-256 skill sync");',
     '    return;',
@@ -1363,6 +1472,10 @@ function buildCliHelpAndDispatchBlock(): string {
     'async function main() {',
     '  const { flags, positionals } = parseFlags(process.argv.slice(2));',
     '  const [cmd, sub] = positionals;',
+    '  if (!cmd && (flags["no-bypass"] || flags.safe || flags["permission-mode"] !== undefined)) {',
+    '    await runCockpit("", flags);',
+    '    return;',
+    '  }',
     '  if (!cmd || cmd === "help" || flags.help || flags.h) {',
     '    printCarCockpitHelp(Boolean(flags.all));',
     '    return;',
@@ -1376,6 +1489,7 @@ function buildCliHelpAndDispatchBlock(): string {
     '  if (cmd === "play") { runPlay(sub || "list", flags); return; }',
     '  if (cmd === "opc") { runOpc(sub || "brief", flags); return; }',
     '  if (cmd === "config" && sub === "set-key") { runConfigSetKey(flags); return; }',
+    '  if (cmd === "config" && sub === "set-permission") { runConfigSetPermission(flags, positionals[2]); return; }',
     '  if (cmd === "mcp") { await runMcpProxy(typeof flags.profile === "string" ? flags.profile : ""); return; }',
     '  if (cmd === "atoz") { await runAtoz(sub || "status", flags); return; }',
     '  if (cmd === "cockpit") { await runCockpit(sub || "", flags); return; }',
@@ -1391,13 +1505,343 @@ function buildCliHelpAndDispatchBlock(): string {
   ].join('\n');
 }
 
+const REGEX_PRECEDING_KEYWORDS = new Set([
+  'return',
+  'case',
+  'throw',
+  'in',
+  'of',
+  'typeof',
+  'void',
+  'delete',
+  'new',
+  'yield',
+  'await',
+  'else',
+  'do',
+]);
+
+type JsCompactMode = 'code' | 'template' | 'block_comment';
+
+interface JsCompactLineState {
+  mode: JsCompactMode;
+  readonly templateExprBraceStack: number[];
+  canStartRegex: boolean;
+  rebuilt: string;
+  index: number;
+}
+
+const NO_SPACE_AFTER_CHARS = new Set([' ', ';', '{', '(', '[', ',', ':', '!', '?', '&', '|', '<', '>']);
+const NO_SPACE_BEFORE_CHARS = new Set([',', ';', ')', ']', ':']);
+const ASI_SAFE_JOIN_CHARS = new Set([';', '{', ',', '(', '[']);
+
+function advanceCommentState(line: string, state: JsCompactLineState): void {
+  const endIdx = line.indexOf('*/', state.index);
+  if (endIdx === -1) {
+    state.index = line.length;
+    return;
+  }
+  state.mode = 'code';
+  state.index = endIdx + 2;
+  const prevCh = state.rebuilt[state.rebuilt.length - 1] ?? '';
+  const nextCh = line[state.index] ?? '';
+  if (
+    state.rebuilt.length > 0 &&
+    /[A-Za-z0-9_$]/.test(prevCh) &&
+    state.index < line.length &&
+    /[A-Za-z0-9_$]/.test(nextCh)
+  ) {
+    state.rebuilt += ' ';
+  }
+}
+
+function advanceTemplateState(line: string, state: JsCompactLineState): void {
+  const ch = line[state.index] ?? '';
+  if (ch === '\\') {
+    state.rebuilt += line.slice(state.index, state.index + 2);
+    state.index += 2;
+    return;
+  }
+  if (ch === '`') {
+    state.rebuilt += '`';
+    state.mode = 'code';
+    state.canStartRegex = false;
+    state.index += 1;
+    return;
+  }
+  if (ch === '$' && line[state.index + 1] === '{') {
+    state.rebuilt += '${';
+    state.templateExprBraceStack.push(0);
+    state.mode = 'code';
+    state.canStartRegex = true;
+    state.index += 2;
+    return;
+  }
+  state.rebuilt += ch;
+  state.index += 1;
+}
+
+function advanceStringState(line: string, state: JsCompactLineState, quote: string): void {
+  const start = state.index;
+  let i = start + 1;
+  while (i < line.length) {
+    const ch = line[i];
+    if (ch === '\\') {
+      i += 2;
+      continue;
+    }
+    i += 1;
+    if (ch === quote) break;
+  }
+  state.rebuilt += line.slice(start, i);
+  state.index = i;
+  state.canStartRegex = false;
+}
+
+function advanceRegexState(line: string, state: JsCompactLineState): void {
+  const start = state.index;
+  let i = start + 1;
+  let inCharClass = false;
+  while (i < line.length) {
+    const rch = line[i];
+    if (rch === '\\') {
+      i += 2;
+      continue;
+    }
+    if (rch === '[') {
+      inCharClass = true;
+    } else if (rch === ']') {
+      inCharClass = false;
+    } else if (rch === '/' && !inCharClass) {
+      i += 1;
+      break;
+    }
+    i += 1;
+  }
+  while (i < line.length && /[a-z]/i.test(line[i] ?? '')) {
+    i += 1;
+  }
+  state.rebuilt += line.slice(start, i);
+  state.index = i;
+  state.canStartRegex = false;
+}
+
+function advanceWhitespaceChar(state: JsCompactLineState): void {
+  const prev = state.rebuilt[state.rebuilt.length - 1] ?? '';
+  if (state.rebuilt.length > 0 && !NO_SPACE_AFTER_CHARS.has(prev)) {
+    state.rebuilt += ' ';
+  }
+  state.index += 1;
+}
+
+function advanceOpenBrace(state: JsCompactLineState): void {
+  if (state.templateExprBraceStack.length > 0) {
+    const topIdx = state.templateExprBraceStack.length - 1;
+    state.templateExprBraceStack[topIdx] = (state.templateExprBraceStack[topIdx] ?? 0) + 1;
+  }
+  if (state.rebuilt.endsWith(' ')) {
+    state.rebuilt = state.rebuilt.slice(0, -1);
+  }
+  state.rebuilt += '{';
+  state.canStartRegex = true;
+  state.index += 1;
+}
+
+function advanceCloseBrace(state: JsCompactLineState): void {
+  if (state.templateExprBraceStack.length > 0) {
+    const topIdx = state.templateExprBraceStack.length - 1;
+    const depth = state.templateExprBraceStack[topIdx] ?? 0;
+    if (depth === 0) {
+      state.templateExprBraceStack.pop();
+      state.mode = 'template';
+      state.rebuilt += '}';
+      state.index += 1;
+      return;
+    }
+    state.templateExprBraceStack[topIdx] = depth - 1;
+  }
+  if (state.rebuilt.endsWith(' ')) {
+    state.rebuilt = state.rebuilt.slice(0, -1);
+  }
+  state.rebuilt += '}';
+  state.canStartRegex = true;
+  state.index += 1;
+}
+
+function advanceIdentifierOrNumber(line: string, state: JsCompactLineState, ch: string): boolean {
+  if (/[A-Za-z_$]/.test(ch)) {
+    const start = state.index;
+    let i = start + 1;
+    while (i < line.length && /[A-Za-z0-9_$]/.test(line[i] ?? '')) {
+      i += 1;
+    }
+    const word = line.slice(start, i);
+    state.rebuilt += word;
+    state.index = i;
+    state.canStartRegex = REGEX_PRECEDING_KEYWORDS.has(word);
+    return true;
+  }
+  if (/[0-9]/.test(ch)) {
+    const start = state.index;
+    let i = start + 1;
+    while (i < line.length && /[0-9a-fA-FxXoObBn._]/.test(line[i] ?? '')) {
+      i += 1;
+    }
+    state.rebuilt += line.slice(start, i);
+    state.index = i;
+    state.canStartRegex = false;
+    return true;
+  }
+  return false;
+}
+
+function advanceSlashChar(line: string, state: JsCompactLineState): boolean {
+  const next = line[state.index + 1];
+  if (next === '/') return true;
+  if (next === '*') {
+    state.mode = 'block_comment';
+    state.index += 2;
+    return false;
+  }
+  if (state.canStartRegex) {
+    advanceRegexState(line, state);
+    return false;
+  }
+  state.rebuilt += '/';
+  state.canStartRegex = true;
+  state.index += 1;
+  return false;
+}
+
+function advanceCodeChar(line: string, state: JsCompactLineState): boolean {
+  const ch = line[state.index] ?? '';
+  if (ch === ' ' || ch === '\t' || ch === '\r') {
+    advanceWhitespaceChar(state);
+    return false;
+  }
+  if (ch === '/') return advanceSlashChar(line, state);
+  if (ch === '\'' || ch === '"') {
+    advanceStringState(line, state, ch);
+    return false;
+  }
+  if (ch === '`') {
+    state.rebuilt += '`';
+    state.mode = 'template';
+    state.index += 1;
+    return false;
+  }
+  if (ch === '{') {
+    advanceOpenBrace(state);
+    return false;
+  }
+  if (ch === '}') {
+    advanceCloseBrace(state);
+    return false;
+  }
+  if (advanceIdentifierOrNumber(line, state, ch)) return false;
+  if (NO_SPACE_BEFORE_CHARS.has(ch) && state.rebuilt.endsWith(' ')) {
+    state.rebuilt = state.rebuilt.slice(0, -1);
+  }
+  state.rebuilt += ch;
+  state.canStartRegex = ch !== ')' && ch !== ']';
+  state.index += 1;
+  return false;
+}
+
+function compactSingleJsLine(line: string, state: JsCompactLineState): void {
+  state.rebuilt = '';
+  state.index = 0;
+  while (state.index < line.length) {
+    if (state.mode === 'block_comment') {
+      advanceCommentState(line, state);
+      continue;
+    }
+    if (state.mode === 'template') {
+      advanceTemplateState(line, state);
+      continue;
+    }
+    if (advanceCodeChar(line, state)) break;
+  }
+}
+
+function appendCompactedJsLine(
+  out: string[],
+  line: string,
+  lineStartMode: JsCompactMode,
+  state: JsCompactLineState,
+  prevLineCanJoinNext: boolean,
+): boolean {
+  if (lineStartMode === 'template') {
+    out.push(line);
+    return false;
+  }
+  if (lineStartMode === 'code') {
+    const compacted = state.mode === 'code' ? state.rebuilt.trim() : state.rebuilt.trimStart();
+    if (compacted.length === 0) return prevLineCanJoinNext;
+    if (prevLineCanJoinNext && out.length > 0) {
+      out[out.length - 1] += compacted;
+    } else {
+      out.push(compacted);
+    }
+    return state.mode === 'code' && ASI_SAFE_JOIN_CHARS.has(compacted[compacted.length - 1] ?? '');
+  }
+  if (state.mode !== 'code') return prevLineCanJoinNext;
+  const compacted = state.rebuilt.trim();
+  if (compacted.length === 0) return prevLineCanJoinNext;
+  out.push(compacted);
+  return ASI_SAFE_JOIN_CHARS.has(compacted[compacted.length - 1] ?? '');
+}
+
+/**
+ * Template-literal-safe JS line compactor for the generated zero-dependency CLI.
+ * Strips leading indentation, blank lines, and `//` / `/* ... *\/` comments on normal
+ * code lines, and joins ASI-safe code lines ending in `;`, `{`, `,`, `(`, or `[` while
+ * leaving multiline template literals completely untouched.
+ */
+function compactGeneratedJsLines(source: string): string {
+  const lines = source.split('\n');
+  const out: string[] = [];
+  const state: JsCompactLineState = {
+    mode: 'code',
+    templateExprBraceStack: [],
+    canStartRegex: true,
+    rebuilt: '',
+    index: 0,
+  };
+  let prevLineCanJoinNext = false;
+
+  for (let lineIdx = 0; lineIdx < lines.length; lineIdx += 1) {
+    const line = lines[lineIdx] ?? '';
+    if (lineIdx === 0 && line.startsWith('#!')) {
+      out.push(line);
+      prevLineCanJoinNext = false;
+      continue;
+    }
+    const lineStartMode = state.mode;
+    if (lineStartMode === 'code') {
+      const trimmedStart = line.trimStart();
+      if (trimmedStart.length === 0 || trimmedStart.startsWith('//')) continue;
+    }
+    compactSingleJsLine(line, state);
+    prevLineCanJoinNext = appendCompactedJsLine(
+      out,
+      line,
+      lineStartMode,
+      state,
+      prevLineCanJoinNext,
+    );
+  }
+
+  return `${out.join('\n')}\n`;
+}
+
 /**
  * Build the zero-dependency Node ESM CLI served by `GET /api/zai/cli.mjs`.
  */
 export function buildZeroIpMasterZaiCliScript(params: ZeroIpMasterZaiCliParams): string {
   const mcpUrl = `${normalizeOriginUrl(params.defaultMcpUrl)}/api/mcp`;
   const version = params.version?.trim() || DEFAULT_CLI_VERSION;
-  return [
+  const rawScript = [
     buildCliEnvAndHelpersBlock(mcpUrl, version),
     buildCliRedactionAndTelemetryMapperBlock(),
     buildCliHermeticHooksBlock(),
@@ -1413,4 +1857,5 @@ export function buildZeroIpMasterZaiCliScript(params: ZeroIpMasterZaiCliParams):
     buildCliMainBlock(),
     buildCliHelpAndDispatchBlock(),
   ].join('\n');
+  return compactGeneratedJsLines(rawScript);
 }

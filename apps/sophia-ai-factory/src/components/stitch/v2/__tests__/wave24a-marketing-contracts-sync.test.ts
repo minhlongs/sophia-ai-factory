@@ -5,8 +5,11 @@ import { buildM04Content } from '../m04/m04-contract';
 import { buildM08Content } from '../m08/m08-contract';
 import { buildU01Content } from '../u01/u01-contract';
 import { CURATED_COMPARISONS } from '@/tree/affiliate/geo-landing/geo-affiliate-curated-comparisons';
+import { PUBLIC_PRODUCT_TRUTH } from '@/seed/config/public-product-truth';
 import { generateMetadata as generateFeaturesMetadata } from '@/app/[locale]/features/page';
 import { generateMetadata as generatePricingMetadata } from '@/app/[locale]/pricing/page';
+
+const COUNTS = PUBLIC_PRODUCT_TRUTH.counts;
 
 const BANNED_CLAIMS_AND_RAILS_REGEX =
   /\bPayOS\b|VietQR|NAPAS|pilot_14d|\bPolar\b|PayPal|SOC 2|SG-01-VPC|\$0\.042|\bD-ID\b/i;
@@ -16,12 +19,15 @@ const FORBIDDEN_VAULT_TOKENS_REGEX =
 
 const STALE_ZAI_V2_REGEX = /ZAi (?:Deal )?Radar v2|ZAi v2|ZAI_RADAR_V2|ZAI V2/i;
 const STALE_CLI_MCP_REGEX =
-  /28 (?:lệnh )?CLI|27 CLI|29 MCP|20 zai-local|13 Sophia \/api\/mcp|13 \/api\/mcp/i;
-const CLI_29_REGEX = /29 (?:lệnh |Lệnh )?CLI/i;
-const MCP_48_REGEX = /48 (?:công cụ )?(?:Dual Local\/Cloud |Dual )?MCP|29 CLI \+ 48 Dual MCP/i;
+  /28 (?:lệnh )?CLI|27 CLI|29 (?:lệnh |Lệnh )?CLI|29 MCP|48 (?:công cụ )?(?:Dual Local\/Cloud |Dual )?MCP|20 zai-local|13 Sophia \/api\/mcp|13 \/api\/mcp|15 Sophia \/api\/mcp|54 \.claude|58 \.claude/i;
+const LIVE_CLI_REGEX = new RegExp(`${COUNTS.zaiCliTopCommands} (?:lệnh |Lệnh )?CLI`, 'i');
+const LIVE_MCP_REGEX = new RegExp(
+  `${COUNTS.dualTotalMcpTools} (?:công cụ )?(?:Dual Local\\/Cloud |Dual )?MCP|${COUNTS.zaiCliTopCommands} CLI \\+ ${COUNTS.dualTotalMcpTools} Dual MCP`,
+  'i',
+);
 
-describe('Wave-24A / Wave-38B marketing contracts sync (M01 / M02 / M08 / U01 & SEO metadata)', () => {
-  it('upgrades M01 (vi & en) to 29 CLI + 48 Dual MCP, Wave 28-37 outcomes & preserves 4-Light / 5-Dark topology', () => {
+describe('Marketing contracts sync (M01 / M02 / M08 / U01 & SEO metadata)', () => {
+  it('syncs M01 (vi & en) to live PUBLIC_PRODUCT_TRUTH CLI/MCP/.claude counts & preserves 4-Light / 5-Dark topology', () => {
     for (const locale of ['vi', 'en'] as const) {
       const content = buildM01Content(locale, false);
       const serialized = JSON.stringify(content);
@@ -46,7 +52,7 @@ describe('Wave-24A / Wave-38B marketing contracts sync (M01 / M02 / M08 / U01 & 
       expect(serialized).toContain('ITP');
       expect(serialized).toContain('zai sentinel');
 
-      // Dual-Read GEO Hub + HyperFrames + Clipper + 5-Gate + MASTER Kit (29 CLI + 48 Dual MCP)
+      // Dual-Read GEO Hub + HyperFrames + Clipper + 5-Gate + MASTER Kit (live PUBLIC_PRODUCT_TRUTH counts)
       expect(serialized).toContain('Dual-Read GEO Hub');
       expect(serialized).toContain('/review');
       expect(serialized).toContain('/compare');
@@ -58,10 +64,11 @@ describe('Wave-24A / Wave-38B marketing contracts sync (M01 / M02 / M08 / U01 & 
       expect(serialized).toContain('16:9');
       expect(serialized).toContain('5-Gate');
       expect(serialized).toContain('ZAi Marketing Kit');
-      expect(serialized).toMatch(CLI_29_REGEX);
-      expect(serialized).toMatch(MCP_48_REGEX);
-      expect(serialized).toContain('33 zai-local');
-      expect(serialized).toContain('15 Sophia /api/mcp');
+      expect(serialized).toMatch(LIVE_CLI_REGEX);
+      expect(serialized).toMatch(LIVE_MCP_REGEX);
+      expect(serialized).toContain(`${COUNTS.zaiLocalMcpTools} zai-local`);
+      expect(serialized).toContain(`${COUNTS.sophiaCloudMcpTools} Sophia /api/mcp`);
+      expect(serialized).toContain(`${COUNTS.zaikitManifestEntries} .claude`);
       expect(serialized).toContain('ZAI_MCP_KEY');
       expect(serialized).toContain('RemoteZAiMcpAdapter');
       expect(serialized).toContain('-14 LUFS');
@@ -86,7 +93,7 @@ describe('Wave-24A / Wave-38B marketing contracts sync (M01 / M02 / M08 / U01 & 
     }
   });
 
-  it('upgrades M02 (vi & en) to 29 CLI + 48 Dual MCP & Wave 28-37 outcomes with zero banned claims', () => {
+  it('syncs M02 (vi & en) to live PUBLIC_PRODUCT_TRUTH CLI/MCP/.claude counts with zero banned claims', () => {
     for (const locale of ['vi', 'en'] as const) {
       const content = buildM02Content(locale);
       const serialized = JSON.stringify(content);
@@ -111,10 +118,11 @@ describe('Wave-24A / Wave-38B marketing contracts sync (M01 / M02 / M08 / U01 & 
       expect(serialized).toContain('/deals');
       expect(serialized).toContain('HyperFrames 60fps');
       expect(serialized).toContain('ZAi Marketing Kit');
-      expect(serialized).toMatch(CLI_29_REGEX);
-      expect(serialized).toMatch(MCP_48_REGEX);
-      expect(serialized).toContain('33 zai-local');
-      expect(serialized).toContain('15 Sophia /api/mcp');
+      expect(serialized).toMatch(LIVE_CLI_REGEX);
+      expect(serialized).toMatch(LIVE_MCP_REGEX);
+      expect(serialized).toContain(`${COUNTS.zaiLocalMcpTools} zai-local`);
+      expect(serialized).toContain(`${COUNTS.sophiaCloudMcpTools} Sophia /api/mcp`);
+      expect(serialized).toContain(`${COUNTS.zaikitManifestEntries} .claude`);
       expect(serialized).toContain('ZAI_MCP_KEY');
       expect(serialized).toContain('-14 LUFS');
       expect(serialized).toContain('SceneTakeLock');
@@ -126,7 +134,7 @@ describe('Wave-24A / Wave-38B marketing contracts sync (M01 / M02 / M08 / U01 & 
     }
   });
 
-  it('upgrades M08 (vi & en) with 29 CLI + 48 Dual MCP, Wave 28-37 outcomes, and NO-SaaS zero-/checkout CTAs', () => {
+  it('syncs M08 (vi & en) with live PUBLIC_PRODUCT_TRUTH CLI/MCP/.claude counts and NO-SaaS zero-/checkout CTAs', () => {
     for (const locale of ['vi', 'en'] as const) {
       const content = buildM08Content(locale, false);
       const serialized = JSON.stringify(content);
@@ -172,10 +180,10 @@ describe('Wave-24A / Wave-38B marketing contracts sync (M01 / M02 / M08 / U01 & 
       expect(masterSerialized).toContain('VIP MASTER');
       expect(masterSerialized).toContain('White-Label');
       expect(masterSerialized).toContain('ZAi Marketing Kit Harness');
-      expect(masterSerialized).toMatch(CLI_29_REGEX);
-      expect(masterSerialized).toMatch(MCP_48_REGEX);
-      expect(masterSerialized).toContain('33 zai-local stdio [12-Core]');
-      expect(masterSerialized).toContain('15 Sophia /api/mcp');
+      expect(masterSerialized).toMatch(LIVE_CLI_REGEX);
+      expect(masterSerialized).toMatch(LIVE_MCP_REGEX);
+      expect(masterSerialized).toContain(`${COUNTS.zaiLocalMcpTools} zai-local stdio [${COUNTS.zaiCoreProfileMcpTools}-Core]`);
+      expect(masterSerialized).toContain(`${COUNTS.sophiaCloudMcpTools} Sophia /api/mcp`);
       expect(masterSerialized).toContain('ZAI_MCP_KEY');
       expect(masterSerialized).toContain('RemoteZAiMcpAdapter');
       expect(masterSerialized).toContain('Claude Code Director Mode');
@@ -229,7 +237,8 @@ describe('Wave-24A / Wave-38B marketing contracts sync (M01 / M02 / M08 / U01 & 
     }
   });
 
-  it('upgrades /features and /pricing SEO metadata (vi & en) to 29 CLI + 48 Dual MCP & Wave 28-37 outcomes', async () => {
+  it('syncs /features and /pricing SEO metadata (vi & en) to live PUBLIC_PRODUCT_TRUTH CLI/MCP counts', async () => {
+    const cliDualMcpBadge = `${COUNTS.zaiCliTopCommands} CLI + ${COUNTS.dualTotalMcpTools} Dual MCP`;
     for (const locale of ['vi', 'en'] as const) {
       const featuresMeta = await generateFeaturesMetadata({
         params: Promise.resolve({ locale }),
@@ -239,7 +248,7 @@ describe('Wave-24A / Wave-38B marketing contracts sync (M01 / M02 / M08 / U01 & 
       expect(featuresText).toContain('95.5%');
       expect(featuresText).toContain('Dual-Read GEO Hub');
       expect(featuresText).toContain('HyperFrames 60fps');
-      expect(featuresText).toContain('29 CLI + 48 Dual MCP');
+      expect(featuresText).toContain(cliDualMcpBadge);
       expect(featuresText).toContain('-14 LUFS');
       expect(featuresText).toContain('SceneTakeLock');
       expect(featuresText).not.toMatch(STALE_ZAI_V2_REGEX);
@@ -255,9 +264,9 @@ describe('Wave-24A / Wave-38B marketing contracts sync (M01 / M02 / M08 / U01 & 
       expect(pricingText).toContain('95.5%');
       expect(pricingText).toContain('VIP MASTER');
       expect(pricingText).not.toContain('$4,999');
-      expect(pricingText).toContain('29 CLI + 48 Dual MCP');
-      expect(pricingText).toContain('33 zai-local [12-Core]');
-      expect(pricingText).toContain('15 Sophia /api/mcp');
+      expect(pricingText).toContain(cliDualMcpBadge);
+      expect(pricingText).toContain(`${COUNTS.zaiLocalMcpTools} zai-local [${COUNTS.zaiCoreProfileMcpTools}-Core]`);
+      expect(pricingText).toContain(`${COUNTS.sophiaCloudMcpTools} Sophia /api/mcp`);
       expect(pricingText).toContain('Apache-2.0 BYOC');
       expect(pricingText).not.toContain('NOWPayments');
       expect(pricingText).not.toMatch(STALE_ZAI_V2_REGEX);

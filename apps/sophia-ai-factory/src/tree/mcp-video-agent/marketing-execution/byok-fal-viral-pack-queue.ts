@@ -19,7 +19,14 @@ import {
   lintAndUpgradePortraitPrompt,
   lintAndUpgradeSilentBrollPrompt,
 } from '@/seed/ai/pre-spend-veo-and-portrait-linter';
-import { lintAndCompileAgencyCinematographyPrompt } from '../agency-director';
+import {
+  computeAdaptiveRecastSpeedSegments,
+  interpolateCurrencyAndNumericWordTimings,
+  lintAndCompileAgencyCinematographyPrompt,
+  type AdaptiveRecastSpeedPlan,
+  type RawWordTimingToken,
+  type RecastTimelineEvent,
+} from '../agency-director';
 import { recordFailure, recordSuccess, shouldAllowRequest } from '@/seed/security/circuit-breaker';
 import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind';
 import { synthesizeFalUnifiedTts } from '@/tree/video/audio/fal-unified-tts-client';
@@ -83,6 +90,7 @@ export interface ViralPackTtsSegmentResult {
   readonly modelId: string;
   readonly usedFallbackModel: boolean;
   readonly wordTimings: readonly WordTiming[];
+  readonly recastSpeedPlan?: AdaptiveRecastSpeedPlan;
   readonly error?: string;
 }
 
@@ -145,9 +153,98 @@ function roundMs(sec: number): number {
   return Math.round(sec * 1000) / 1000;
 }
 
+const SPOKEN_NUMERIC_OR_CURRENCY_RE = /[$€£¥₫%]|\d+(?:[.,]\d+)?(?:x|k|m|\/mo|\/yr)?/i;
+
+function computeSpokenPhonemeWeight(word: string): number {
+  if (!SPOKEN_NUMERIC_OR_CURRENCY_RE.test(word)) {
+    return Math.max(1, word.length);
+  }
+  const digitCount = (word.match(/\d/g) ?? []).length;
+  const symbolUnitCount = (word.match(/[$€£¥₫%]|\/mo|\/yr|\./gi) ?? []).length;
+  return Math.max(word.length * 2, Math.round(digitCount * 3.5 + symbolUnitCount * 6));
+}
+
+const RECAST_GAP_MIN_SEC = 0.4;
+const RECAST_IDLE_THRESHOLD_SEC = 1.2;
+
+function appendGapEventIfSignificant(
+  events: RecastTimelineEvent[],
+  startSec: number,
+  endSec: number,
+): void {
+  const gapSec = endSec - startSec;
+  if (gapSec < RECAST_GAP_MIN_SEC) return;
+  events.push({
+    kind: gapSec > RECAST_IDLE_THRESHOLD_SEC ? 'idle' : 'wait',
+    startSec,
+    endSec,
+  });
+}
+
+function appendReadHoldTokenEvent(events: RecastTimelineEvent[], token: WordTiming): void {
+  if (token.endSec <= token.startSec) return;
+  const prev = events[events.length - 1];
+  if (prev && prev.kind === 'read_hold' && token.startSec - prev.endSec < RECAST_GAP_MIN_SEC) {
+    prev.endSec = token.endSec;
+    return;
+  }
+  events.push({
+    kind: 'read_hold',
+    startSec: token.startSec,
+    endSec: token.endSec,
+  });
+}
+
+function deriveRecastEventsFromWordTimings(
+  timings: readonly WordTiming[],
+  safeDuration: number,
+): RecastTimelineEvent[] {
+  const derivedEvents: RecastTimelineEvent[] = [];
+  let cursor = 0;
+  for (const token of timings) {
+    appendGapEventIfSignificant(derivedEvents, cursor, token.startSec);
+    appendReadHoldTokenEvent(derivedEvents, token);
+    cursor = Math.max(cursor, token.endSec);
+  }
+  appendGapEventIfSignificant(derivedEvents, cursor, safeDuration);
+  return derivedEvents;
+}
+
+/**
+ * Builds an adaptive Playwright-Recast speed plan for a slot's timeline events
+ * or spoken word timings (`4x` idle dead-air, `2x` wait/scroll, `1x` action/read_hold).
+ */
+export function buildRecastSpeedPlanForSlot(params: {
+  readonly wordTimings?: readonly WordTiming[];
+  readonly events?: readonly RecastTimelineEvent[];
+  readonly totalDurationSec: number;
+}): AdaptiveRecastSpeedPlan {
+  const safeDuration =
+    Number.isFinite(params.totalDurationSec) && params.totalDurationSec > 0
+      ? params.totalDurationSec
+      : 1;
+
+  if (params.events && params.events.length > 0) {
+    return computeAdaptiveRecastSpeedSegments(params.events, safeDuration);
+  }
+
+  const timings = params.wordTimings ?? [];
+  if (timings.length === 0) {
+    return computeAdaptiveRecastSpeedSegments(
+      [{ kind: 'read_hold', startSec: 0, endSec: safeDuration }],
+      safeDuration,
+    );
+  }
+
+  const derivedEvents = deriveRecastEventsFromWordTimings(timings, safeDuration);
+  return computeAdaptiveRecastSpeedSegments(derivedEvents, safeDuration);
+}
+
 /**
  * Deterministically builds proportional word timings across `0..durationSec`
  * whenever an upstream TTS fallback (e.g. MiniMax) omits native timestamps.
+ * Numeric and currency tokens (`$180/mo`, `80.5%`, `3.2x`) receive boosted
+ * spoken-phoneme weights and are interpolated via `interpolateCurrencyAndNumericWordTimings`.
  */
 export function buildProportionalWordTimings(text: string, durationSec: number): WordTiming[] {
   const safeDuration = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 1;
@@ -156,9 +253,9 @@ export function buildProportionalWordTimings(text: string, durationSec: number):
     return [{ word: '...', startSec: 0, endSec: roundMs(safeDuration) }];
   }
 
-  const weights = words.map((w) => Math.max(1, w.length));
+  const weights = words.map(computeSpokenPhonemeWeight);
   const totalWeight = weights.reduce((acc, w) => acc + w, 0);
-  const timings: WordTiming[] = [];
+  const rawTokens: RawWordTimingToken[] = [];
   let cursor = 0;
 
   for (let i = 0; i < words.length; i += 1) {
@@ -166,9 +263,35 @@ export function buildProportionalWordTimings(text: string, durationSec: number):
     const slice = (weights[i] / totalWeight) * safeDuration;
     cursor = i === words.length - 1 ? safeDuration : cursor + slice;
     const endSec = roundMs(Math.max(startSec, cursor));
-    timings.push({ word: words[i], startSec, endSec });
+    if (SPOKEN_NUMERIC_OR_CURRENCY_RE.test(words[i])) {
+      rawTokens.push({ word: words[i], startSec: null, endSec: null });
+    } else {
+      rawTokens.push({ word: words[i], startSec, endSec });
+    }
   }
-  return timings;
+
+  const interpolated = interpolateCurrencyAndNumericWordTimings(rawTokens, safeDuration);
+  const clamped: WordTiming[] = interpolated.words.map((token, idx) => {
+    const startSec = roundMs(Math.max(0, Math.min(safeDuration, token.startSec)));
+    const endSec =
+      idx === interpolated.words.length - 1
+        ? roundMs(safeDuration)
+        : roundMs(Math.max(startSec, Math.min(safeDuration, token.endSec)));
+    return { word: token.word, startSec, endSec };
+  });
+
+  // Enforce strict monotonic 0..durationSec invariant after final clamp
+  for (let i = 1; i < clamped.length; i += 1) {
+    if (clamped[i].startSec < clamped[i - 1].endSec) {
+      clamped[i] = {
+        ...clamped[i],
+        startSec: clamped[i - 1].endSec,
+        endSec: Math.max(clamped[i - 1].endSec, clamped[i].endSec),
+      };
+    }
+  }
+
+  return clamped;
 }
 
 async function synthesizeSegmentTts(params: {
@@ -202,10 +325,20 @@ async function synthesizeSegmentTts(params: {
   }
 
   const rawTimings = res.value.wordTimings;
-  const wordTimings =
+  const safeDuration = Math.max(0.1, res.value.durationSec);
+  const wordTimings: WordTiming[] =
     rawTimings && rawTimings.length > 0
-      ? rawTimings
-      : buildProportionalWordTimings(params.text, res.value.durationSec);
+      ? interpolateCurrencyAndNumericWordTimings(rawTimings, safeDuration).words.map((w) => {
+          const startSec = roundMs(Math.max(0, Math.min(safeDuration, w.startSec)));
+          const endSec = roundMs(Math.max(startSec, Math.min(safeDuration, w.endSec)));
+          return { word: w.word, startSec, endSec };
+        })
+      : buildProportionalWordTimings(params.text, safeDuration);
+
+  const recastSpeedPlan = buildRecastSpeedPlanForSlot({
+    wordTimings,
+    totalDurationSec: res.value.durationSec,
+  });
 
   return {
     ok: true,
@@ -214,6 +347,7 @@ async function synthesizeSegmentTts(params: {
     modelId: res.value.modelId,
     usedFallbackModel: res.value.usedFallbackModel,
     wordTimings,
+    recastSpeedPlan,
   };
 }
 

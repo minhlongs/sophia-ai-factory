@@ -63,6 +63,16 @@ import {
   runByokDeepResearchInWorkerRam,
   type ByokDeepResearchDeps,
 } from './deep-research';
+import {
+  AgencyEdlV1Schema,
+  buildOneCheckpointPreviewHtml,
+  compileDefaultAgencyEdlFromBrief,
+  evaluateAgencyCopyAndTemplateGate,
+  evaluateFiveDimensionTasteRubric,
+  validateBofuRoiMathAndHonestFlawGate,
+  type AgencyPresentationMode,
+  type BofuRoiAndHonestFlawInput,
+} from './agency-director';
 import type { McpToolCallContext, SophiaMcpToolName } from './mcp-protocol-types';
 
 const DIRECT_BRAND_SET: ReadonlySet<string> = new Set(DIRECT_BRAND_SAAS_NETWORKS);
@@ -273,6 +283,194 @@ function handleZaiHuntDeals(rawArgs: unknown, ctx: McpToolCallContext): ToolExec
   };
 }
 
+interface HydratedFourHookVariants {
+  readonly resultFirst?: string;
+  readonly switchFromExpensive?: string;
+  readonly rapidStepByStep?: string;
+  readonly contrarian?: string;
+}
+
+interface HydratedKolProfile {
+  readonly kolId: string;
+  readonly displayName: string;
+  readonly portraitPath: string | null;
+  readonly bio: string;
+  readonly nicheTags: readonly string[];
+  readonly targetCountry: string;
+}
+
+interface HydratedDeepResearchDossier {
+  readonly fourHookVariants: HydratedFourHookVariants;
+  readonly recommendedTargetCountry: string | null;
+  readonly presentationMode: AgencyPresentationMode | null;
+  readonly assignedKolProfile: HydratedKolProfile | null;
+  readonly corroboratedClaims: readonly string[];
+  readonly filteredRefutedClaimCount: number;
+}
+
+function asPlainRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function readNonEmptyString(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined;
+}
+
+function extractClaimStrings(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const out: string[] = [];
+  for (const item of value) {
+    if (typeof item === 'string' && item.trim().length > 0) {
+      out.push(item.trim());
+    } else {
+      const rec = asPlainRecord(item);
+      const claim = readNonEmptyString(rec?.claim);
+      if (claim) out.push(claim);
+    }
+  }
+  return out;
+}
+
+function extractHydratedFourHookVariants(rawValue: unknown): HydratedFourHookVariants {
+  const hooksRec = asPlainRecord(rawValue);
+  const resultFirst = readNonEmptyString(hooksRec?.resultFirst);
+  const switchFromExpensive = readNonEmptyString(hooksRec?.switchFromExpensive);
+  const rapidStepByStep = readNonEmptyString(hooksRec?.rapidStepByStep);
+  const contrarian = readNonEmptyString(hooksRec?.contrarian);
+  return {
+    ...(resultFirst ? { resultFirst } : {}),
+    ...(switchFromExpensive ? { switchFromExpensive } : {}),
+    ...(rapidStepByStep ? { rapidStepByStep } : {}),
+    ...(contrarian ? { contrarian } : {}),
+  };
+}
+
+function extractHydratedKolProfile(
+  rawValue: unknown,
+  recommendedTargetCountry: string | null,
+): HydratedKolProfile | null {
+  const kolRec = asPlainRecord(rawValue);
+  const kolId = readNonEmptyString(kolRec?.kolId);
+  const kolDisplayName = readNonEmptyString(kolRec?.displayName);
+  if (!kolId || !kolDisplayName) return null;
+
+  const nicheTags = Array.isArray(kolRec?.nicheTags)
+    ? kolRec.nicheTags
+        .map((tag) => readNonEmptyString(tag))
+        .filter((tag): tag is string => Boolean(tag))
+    : [];
+
+  return {
+    kolId,
+    displayName: kolDisplayName,
+    portraitPath: readNonEmptyString(kolRec?.portraitPath) ?? null,
+    bio: readNonEmptyString(kolRec?.bio) ?? '',
+    nicheTags,
+    targetCountry: readNonEmptyString(kolRec?.targetCountry) ?? recommendedTargetCountry ?? 'US',
+  };
+}
+
+function collectCitationClaims(
+  citations: unknown,
+  rawRefuted: Set<string>,
+  candidateClaims: string[],
+): void {
+  if (!Array.isArray(citations)) return;
+  for (const entry of citations) {
+    const rec = asPlainRecord(entry);
+    const claim = readNonEmptyString(rec?.claim);
+    const provenance = readNonEmptyString(rec?.provenance);
+    if (!claim) continue;
+    if (provenance === 'cross_checked_conflict') {
+      rawRefuted.add(claim.toLowerCase());
+    } else if (provenance === 'sourced_fact') {
+      candidateClaims.push(claim);
+    }
+  }
+}
+
+function extractCorroboratedClaims(raw: Record<string, unknown>): {
+  readonly corroboratedClaims: string[];
+  readonly filteredRefutedClaimCount: number;
+} {
+  const rawRefuted = new Set<string>(
+    extractClaimStrings(raw.refutedClaims).map((c) => c.toLowerCase()),
+  );
+  const candidateClaims: string[] = [...extractClaimStrings(raw.corroboratedClaims)];
+  collectCitationClaims(raw.citations, rawRefuted, candidateClaims);
+
+  const seenClaims = new Set<string>();
+  const corroboratedClaims: string[] = [];
+  let filteredRefutedClaimCount = 0;
+
+  for (const claim of candidateClaims) {
+    const normalized = claim.toLowerCase();
+    if (rawRefuted.has(normalized)) {
+      filteredRefutedClaimCount += 1;
+      continue;
+    }
+    if (!seenClaims.has(normalized)) {
+      seenClaims.add(normalized);
+      corroboratedClaims.push(claim);
+    }
+  }
+
+  return { corroboratedClaims, filteredRefutedClaimCount };
+}
+
+function extractHydratedDeepResearchDossier(
+  raw: Record<string, unknown>,
+): HydratedDeepResearchDossier {
+  const fourHookVariants = extractHydratedFourHookVariants(raw.fourHookVariants);
+  const recommendedTargetCountry = readNonEmptyString(raw.recommendedTargetCountry) ?? null;
+
+  const formatRec = asPlainRecord(raw.videoFormatDecision);
+  const rawPresentationMode = readNonEmptyString(formatRec?.presentationMode);
+  const presentationMode: AgencyPresentationMode | null =
+    rawPresentationMode === 'kol_and_screen' || rawPresentationMode === 'screen_only'
+      ? rawPresentationMode
+      : null;
+
+  const assignedKolProfile = extractHydratedKolProfile(
+    raw.assignedKolProfile,
+    recommendedTargetCountry,
+  );
+  const { corroboratedClaims, filteredRefutedClaimCount } = extractCorroboratedClaims(raw);
+
+  return {
+    fourHookVariants,
+    recommendedTargetCountry,
+    presentationMode,
+    assignedKolProfile,
+    corroboratedClaims,
+    filteredRefutedClaimCount,
+  };
+}
+
+function pickLocalizedCopy(isVi: boolean, vi: string, en: string): string {
+  return isVi ? vi : en;
+}
+
+function buildDossierSlotMeta(hydratedDossier?: HydratedDeepResearchDossier) {
+  if (!hydratedDossier) return {};
+  return {
+    ...(hydratedDossier.recommendedTargetCountry
+      ? { targetCountry: hydratedDossier.recommendedTargetCountry }
+      : {}),
+    ...(hydratedDossier.presentationMode
+      ? { presentationMode: hydratedDossier.presentationMode }
+      : {}),
+    ...(hydratedDossier.assignedKolProfile
+      ? { assignedKolId: hydratedDossier.assignedKolProfile.kolId }
+      : {}),
+    ...(hydratedDossier.corroboratedClaims.length > 0
+      ? { corroboratedClaims: hydratedDossier.corroboratedClaims }
+      : {}),
+  };
+}
+
 function build1Long3ShortSlots(params: {
   readonly productName: string;
   readonly productUrl: string;
@@ -280,12 +478,16 @@ function build1Long3ShortSlots(params: {
   readonly subBase: string;
   readonly locale: GlobalVideoLocale;
   readonly strategyBrief?: MarketingStrategyBriefV1;
+  readonly hydratedDossier?: HydratedDeepResearchDossier;
 }) {
-  const { productName, productUrl, coupon, subBase, locale, strategyBrief } = params;
+  const { productName, productUrl, coupon, subBase, locale, strategyBrief, hydratedDossier } =
+    params;
   const langSpec = GLOBAL_VIDEO_LANGUAGE_SPECS[locale];
   const isVi = locale === 'vi';
   const icpRole = strategyBrief?.primaryIcp.roleTitle ?? 'SaaS Growth Lead & Solo Agency Operator';
   const incumbent = strategyBrief?.competitorSwitchingWedge.incumbents[0] ?? 'legacy tools';
+  const dossierHooks = hydratedDossier?.fourHookVariants;
+  const dossierSlotMeta = buildDossierSlotMeta(hydratedDossier);
 
   return [
     {
@@ -297,13 +499,24 @@ function build1Long3ShortSlots(params: {
       subId: `${subBase}_yt_long`,
       awarenessStage: 'most_aware' as const,
       awarenessJob: `L5 Full B2B Buyer Evaluation (4 Chapters + Honest bestFor/notIdealFor Trade-Off + ROI Start) for ${icpRole}`,
-      angle: isVi ? 'Hướng dẫn thực chiến từ A–Z kèm so sánh chi phí' : 'End-to-end live workflow walkthrough & ROI breakdown',
-      hook: isVi
-        ? `Đây là cách mình dùng ${productName} để tiết kiệm 10 giờ/tuần — xem thực tế trên màn hình.`
-        : `Here is how I use ${productName} to save 10 hours a week — live screen proof inside.`,
-      cta: isVi
-        ? `Dùng mã ${coupon} ${langSpec.spokenLinkPhrase} (${productUrl}).`
-        : `Use code ${coupon} ${langSpec.spokenLinkPhrase} (${productUrl}).`,
+      angle: pickLocalizedCopy(
+        isVi,
+        'Hướng dẫn thực chiến từ A–Z kèm so sánh chi phí',
+        'End-to-end live workflow walkthrough & ROI breakdown',
+      ),
+      hook:
+        dossierHooks?.resultFirst ??
+        pickLocalizedCopy(
+          isVi,
+          `Kiểm chứng trực tiếp trên màn hình thật: cách ${productName} xử lý gọn quy trình này.`,
+          `Live screen proof: watch how ${productName} streamlines this workflow step by step.`,
+        ),
+      cta: pickLocalizedCopy(
+        isVi,
+        `Dùng mã ${coupon} ${langSpec.spokenLinkPhrase} (${productUrl}).`,
+        `Use code ${coupon} ${langSpec.spokenLinkPhrase} (${productUrl}).`,
+      ),
+      ...dossierSlotMeta,
     },
     {
       slotId: 'short_01',
@@ -314,11 +527,20 @@ function build1Long3ShortSlots(params: {
       subId: `${subBase}_sh1_pain`,
       awarenessStage: 'problem_aware' as const,
       awarenessJob: `L2 Problem-Aware (PAS Cost/Time Leak) for ${icpRole}`,
-      angle: isVi ? 'Nỗi đau tốn thời gian → Giải pháp 30 giây' : 'Pain-point switch → 30-second workflow fix',
-      hook: isVi
-        ? `Ngừng làm thủ công! ${productName} xử lý xong việc này trong đúng 30 giây.`
-        : `Stop doing this manually — ${productName} finishes the entire job in 30 seconds.`,
-      cta: `${isVi ? 'Mã ưu đãi' : 'Partner code'} ${coupon} · ${langSpec.spokenLinkPhrase}.`,
+      angle: pickLocalizedCopy(
+        isVi,
+        'Nỗi đau tốn thời gian → Giải pháp 30 giây',
+        'Pain-point switch → 30-second workflow fix',
+      ),
+      hook:
+        dossierHooks?.switchFromExpensive ??
+        pickLocalizedCopy(
+          isVi,
+          `Ngừng làm thủ công! ${productName} xử lý xong việc này trong đúng 30 giây.`,
+          `Stop doing this manually — ${productName} finishes the entire job in 30 seconds.`,
+        ),
+      cta: `${pickLocalizedCopy(isVi, 'Mã ưu đãi', 'Partner code')} ${coupon} · ${langSpec.spokenLinkPhrase}.`,
+      ...dossierSlotMeta,
     },
     {
       slotId: 'short_02',
@@ -329,11 +551,20 @@ function build1Long3ShortSlots(params: {
       subId: `${subBase}_sh2_ui`,
       awarenessStage: 'solution_aware' as const,
       awarenessJob: 'L3 Solution-Aware (BAB Live Mechanism / Verified Workflow)',
-      angle: isVi ? 'Quay màn hình UI thật tốc độ cao (Split-Screen Proof)' : 'Live UI speedrun proof (Split-Screen)',
-      hook: isVi
-        ? `Xem màn hình thật: 3 click trong ${productName} tạo ra kết quả ngay lập tức.`
-        : `Watch the live screen: 3 clicks inside ${productName} ship a finished result.`,
-      cta: `${isVi ? 'Thử ngay với mã' : 'Try it with code'} ${coupon} · ${langSpec.spokenLinkPhrase}.`,
+      angle: pickLocalizedCopy(
+        isVi,
+        'Quay màn hình UI thật tốc độ cao (Split-Screen Proof)',
+        'Live UI speedrun proof (Split-Screen)',
+      ),
+      hook:
+        dossierHooks?.rapidStepByStep ??
+        pickLocalizedCopy(
+          isVi,
+          `Xem màn hình thật: 3 click trong ${productName} tạo ra kết quả ngay lập tức.`,
+          `Watch the live screen: 3 clicks inside ${productName} ship a finished result.`,
+        ),
+      cta: `${pickLocalizedCopy(isVi, 'Thử ngay với mã', 'Try it with code')} ${coupon} · ${langSpec.spokenLinkPhrase}.`,
+      ...dossierSlotMeta,
     },
     {
       slotId: 'short_03',
@@ -344,11 +575,20 @@ function build1Long3ShortSlots(params: {
       subId: `${subBase}_sh3_coupon`,
       awarenessStage: 'product_aware' as const,
       awarenessJob: `L4 Product/Comparison-Aware (Switching Wedge vs ${incumbent} + Break-Even ROI)`,
-      angle: isVi ? 'So sánh giá & mở khóa mã ưu đãi đối tác' : 'Pricing breakdown & vanity coupon unlock',
-      hook: isVi
-        ? `Đừng trả full giá cho ${productName} trước khi biết mẹo nhập mã ${coupon} này.`
-        : `Never pay full price for ${productName} before applying partner code ${coupon}.`,
-      cta: `${isVi ? 'Nhập mã' : 'Apply code'} ${coupon} ${langSpec.spokenLinkPhrase}.`,
+      angle: pickLocalizedCopy(
+        isVi,
+        'So sánh giá & mở khóa mã ưu đãi đối tác',
+        'Pricing breakdown & vanity coupon unlock',
+      ),
+      hook:
+        dossierHooks?.contrarian ??
+        pickLocalizedCopy(
+          isVi,
+          `Đừng trả full giá cho ${productName} trước khi biết mẹo nhập mã ${coupon} này.`,
+          `Never pay full price for ${productName} before applying partner code ${coupon}.`,
+        ),
+      cta: `${pickLocalizedCopy(isVi, 'Nhập mã', 'Apply code')} ${coupon} ${langSpec.spokenLinkPhrase}.`,
+      ...dossierSlotMeta,
     },
   ];
 }
@@ -358,8 +598,17 @@ function handlePlanFunnel(rawArgs: unknown, ctx: McpToolCallContext): ToolExecut
   if (!parsed.success) {
     return { ok: false, code: 'INVALID_PARAMS', message: parsed.error.issues[0]?.message ?? 'Invalid parameters' };
   }
-  const { productName, productUrl, vanityCoupon, baseSubId, locale, strategyBrief, requireLockedStrategy, hasLiveDomProof } =
-    parsed.data;
+  const {
+    productName,
+    productUrl,
+    vanityCoupon,
+    baseSubId,
+    locale,
+    strategyBrief,
+    deepResearchDossier,
+    requireLockedStrategy,
+    hasLiveDomProof,
+  } = parsed.data;
 
   const targetHost = new URL(productUrl).hostname.replace(/^www\./, '').toLowerCase();
   const matchedDeal = ZAI_VERIFIED_DEALS.find(
@@ -389,6 +638,10 @@ function handlePlanFunnel(rawArgs: unknown, ctx: McpToolCallContext): ToolExecut
     return { ok: false, code: 'INVALID_PARAMS', message: err instanceof Error ? err.message : 'Invalid strategyBrief' };
   }
 
+  const hydratedDeepResearch = deepResearchDossier
+    ? extractHydratedDeepResearchDossier(deepResearchDossier)
+    : undefined;
+
   const subBase = sanitizeSubId(baseSubId ?? productName);
   const coupon = vanityCoupon ?? 'PARTNER20';
   const rawSlots = build1Long3ShortSlots({
@@ -398,6 +651,7 @@ function handlePlanFunnel(rawArgs: unknown, ctx: McpToolCallContext): ToolExecut
     subBase,
     locale,
     strategyBrief: resolvedBrief,
+    hydratedDossier: hydratedDeepResearch,
   });
 
   const claimReconciliation = reconcileStrategyClaimsAgainstUiEvidence({
@@ -415,6 +669,33 @@ function handlePlanFunnel(rawArgs: unknown, ctx: McpToolCallContext): ToolExecut
     hook: reconciledMap.get(slot.slotId) ?? slot.hook,
   }));
 
+  const rawAgencyEdl = compileDefaultAgencyEdlFromBrief({
+    productDomain: matchedDeal?.domain ?? targetHost,
+    productName,
+    presentationMode: hydratedDeepResearch?.presentationMode ?? 'kol_and_screen',
+    brief: resolvedBrief,
+  });
+  const agencyEdl = AgencyEdlV1Schema.parse(rawAgencyEdl);
+  const edlCopyGate = evaluateAgencyCopyAndTemplateGate({ edl: agencyEdl });
+  const sfxCueCount = agencyEdl.beats.reduce((sum, beat) => sum + beat.sfxCues.length, 0);
+  const checkpointPreviewHtml = buildOneCheckpointPreviewHtml({
+    campaignTitle: `${productName} — 1-Long + 3-Short Funnel`,
+    previewVideoSrc: `${SOPHIA_BASE_URL}/preview/${subBase}.mp4`,
+    candidateAlphaRevealLabel: slots[1]?.subId ?? 'short_01',
+    candidateBetaRevealLabel: slots[2]?.subId ?? 'short_02',
+    beatScripts: agencyEdl.beats.map((beat) => ({
+      beatId: beat.beatId,
+      role: beat.role,
+      spokenOrCardText: beat.onScreenCardCopy ?? beat.viewerTakeaway,
+    })),
+    metrics: {
+      wordsPerSecond: edlCopyGate.wordsPerSecond,
+      avDriftSec: 0,
+      sfxCueCount,
+      unplannedJerkCount: 0,
+    },
+  });
+
   return {
     ok: true,
     data: {
@@ -426,8 +707,46 @@ function handlePlanFunnel(rawArgs: unknown, ctx: McpToolCallContext): ToolExecut
       packRatio: '1_long_3_short',
       strategyBrief: resolvedBrief,
       claimReconciliation,
+      ...(hydratedDeepResearch ? { hydratedDeepResearch } : {}),
+      agencyEdl,
+      checkpointPreviewHtml,
       slots,
     },
+  };
+}
+
+function buildDefaultBofuRoiInputFromTranscript(fullTranscript: string): BofuRoiAndHonestFlawInput {
+  const dollarMatches = Array.from(fullTranscript.matchAll(/\$(\d+(?:,\d{3})*(?:\.\d+)?)/g)).map(
+    (m) => Number(m[1].replace(/,/g, '')),
+  );
+  const incumbentMonthlyUsd = dollarMatches.length >= 2 ? dollarMatches[0] : 0;
+  const targetMonthlyUsd = dollarMatches.length >= 2 ? dollarMatches[1] : 0;
+  const claimedMonthlySavingsUsd =
+    dollarMatches.length >= 3
+      ? dollarMatches[2]
+      : Number((incumbentMonthlyUsd - targetMonthlyUsd).toFixed(4));
+
+  const sentences = fullTranscript
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const flawSentence = sentences.find((s) =>
+    /\b(not ideal|skip if|downside|limitation|weakness|trade[- ]?off|drawback)\b|không phù hợp|nhược điểm|hạn chế/i.test(
+      s,
+    ),
+  );
+
+  return {
+    incumbentMonthlyUsd,
+    targetMonthlyUsd,
+    claimedMonthlySavingsUsd,
+    honestFlawAnchor: flawSentence
+      ? {
+          limitationSummary: flawSentence.slice(0, 240),
+          whoShouldNotBuy: flawSentence.slice(0, 180),
+          vocEvidenceSource: 'transcript_honest_flaw_disclosure',
+        }
+      : null,
   };
 }
 
@@ -436,7 +755,8 @@ function handleScoreVideoConversion(rawArgs: unknown, ctx: McpToolCallContext): 
   if (!parsed.success) {
     return { ok: false, code: 'INVALID_PARAMS', message: parsed.error.issues[0]?.message ?? 'Invalid parameters' };
   }
-  const { hookText, fullTranscript, durationSec, vanityCoupon, hasLiveUiProof, locale } = parsed.data;
+  const { hookText, fullTranscript, durationSec, vanityCoupon, hasLiveUiProof, locale, bofuRoi } =
+    parsed.data;
   const isVi = locale === 'vi';
   const wpm = Math.round((countWords(fullTranscript) / durationSec) * 60);
   const lowerTranscript = fullTranscript.toLowerCase();
@@ -449,6 +769,40 @@ function handleScoreVideoConversion(rawArgs: unknown, ctx: McpToolCallContext): 
   const trustVoice = scoreTrustAxis(lowerTranscript, isVi, autoFixes);
   const score = Math.min(99, hookVelocity + liveUiProof + pacingFit + offerClarity + trustVoice);
 
+  const hookIdx = lowerTranscript.indexOf(hookText.toLowerCase());
+  const extraBody =
+    hookIdx >= 0
+      ? `${fullTranscript.slice(0, hookIdx)} ${fullTranscript.slice(hookIdx + hookText.length)}`.trim()
+      : fullTranscript;
+  const agencyCopyGate = evaluateAgencyCopyAndTemplateGate({
+    runtimeSec: durationSec,
+    headlines: [hookText],
+    extraCopy: extraBody ? [extraBody] : [],
+  });
+
+  const hasSpecificDetail = /\d|%|\$|https?:\/\/|[A-Z][a-z]+[A-Z]|[A-Z][a-z]{2,}/.test(fullTranscript);
+  const hasContinuity = /step|click|then|next|screen|demo|sau đó|tiếp theo|màn hình|bước/i.test(
+    lowerTranscript,
+  );
+  const hasContrast = /instead|vs\.?|compare|save|stop|thay vì|so với|tiết kiệm|ngừng/i.test(
+    lowerTranscript,
+  );
+  const couldSwapLogo = !hasSpecificDetail || agencyCopyGate.templateSlopTells.length > 0;
+  const fiveDimensionTaste = evaluateFiveDimensionTasteRubric({
+    specificity: hasSpecificDetail && agencyCopyGate.templateSlopTells.length === 0,
+    clarity:
+      agencyCopyGate.headlineViolations.length === 0 &&
+      agencyCopyGate.wordsPerSecond <= agencyCopyGate.maxWordsPerSecond,
+    continuity: hasContinuity || hasLiveUiProof,
+    contrast: hasContrast || offerClarity >= 15,
+    finish: trustVoice >= 15 && pacingFit >= 15,
+    couldSwapLogoToUnrelatedSaas: couldSwapLogo,
+  });
+
+  const bofuRoiAndHonestFlawGate = validateBofuRoiMathAndHonestFlawGate(
+    bofuRoi ?? buildDefaultBofuRoiInputFromTranscript(fullTranscript),
+  );
+
   return {
     ok: true,
     data: {
@@ -458,6 +812,9 @@ function handleScoreVideoConversion(rawArgs: unknown, ctx: McpToolCallContext): 
       estimatedWpm: wpm,
       axes: { hookVelocity, liveUiProof, pacingFit, offerClarity, trustVoice },
       autoFixes,
+      agencyCopyGate,
+      fiveDimensionTaste,
+      bofuRoiAndHonestFlawGate,
     },
   };
 }

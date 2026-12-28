@@ -21,24 +21,49 @@ const root = path.resolve(__dirname, '..')
 
 const migrationsDir = path.join(root, 'supabase', 'migrations')
 const outFile = path.join(root, 'src', 'tree', 'admin', 'supabase-migrations-manifest.ts')
+const raasFile = path.join(root, 'src', 'tree', 'admin', 'supabase-migrations-manifest-raas.ts')
 
 function sha256(content) {
   return createHash('sha256').update(content, 'utf8').digest('hex')
 }
 
+function readRaasFilenames() {
+  if (!fs.existsSync(raasFile)) return new Set()
+  const raasContent = fs.readFileSync(raasFile, 'utf8')
+  const matches = [...raasContent.matchAll(/"filename":\s*"([^"]+)"/g)]
+  return new Set(matches.map((m) => m[1]))
+}
+
+const raasFilenames = readRaasFilenames()
+
 const files = fs.readdirSync(migrationsDir)
   .filter((f) => f.endsWith('.sql'))
   .sort()
 
-const entries = files.map((filename) => {
-  const fullPath = path.join(migrationsDir, filename)
-  const content = fs.readFileSync(fullPath, 'utf8')
-  return {
-    filename,
-    content_b64: Buffer.from(content, 'utf8').toString('base64'),
-    sha256: sha256(content),
-  }
-})
+const entries = files
+  .filter((filename) => !raasFilenames.has(filename))
+  .map((filename) => {
+    const fullPath = path.join(migrationsDir, filename)
+    const content = fs.readFileSync(fullPath, 'utf8')
+    return {
+      filename,
+      content_b64: Buffer.from(content, 'utf8').toString('base64'),
+      sha256: sha256(content),
+    }
+  })
+
+const serializedEntries = entries
+  .map((entry) =>
+    JSON.stringify(entry, null, 2)
+      .split('\n')
+      .map((line) => `  ${line}`)
+      .join('\n')
+  )
+  .join(',\n')
+
+const arrayBody = serializedEntries
+  ? `${serializedEntries},\n  ...SUPABASE_MIGRATIONS_MANIFEST_RAAS,\n`
+  : `  ...SUPABASE_MIGRATIONS_MANIFEST_RAAS,\n`
 
 const ts = `/**
  * Supabase migrations manifest — AUTO-GENERATED at build time.
@@ -47,13 +72,15 @@ const ts = `/**
  * @module lib/admin/supabase-migrations-manifest
  */
 
-export interface SupabaseMigrationEntry {
-  filename: string
-  content_b64: string
-  sha256: string
-}
+import {
+  SUPABASE_MIGRATIONS_MANIFEST_RAAS,
+  type SupabaseMigrationEntry,
+} from './supabase-migrations-manifest-raas'
 
-export const SUPABASE_MIGRATIONS_MANIFEST: SupabaseMigrationEntry[] = ${JSON.stringify(entries, null, 2)}
+export type { SupabaseMigrationEntry }
+
+export const SUPABASE_MIGRATIONS_MANIFEST: SupabaseMigrationEntry[] = [
+${arrayBody}]
 `
 
 // Ensure output dir exists

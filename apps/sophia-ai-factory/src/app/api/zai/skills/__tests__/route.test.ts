@@ -184,6 +184,7 @@ describe('GET /api/zai/skills — SHA-256 MASTER skills manifest endpoint', () =
       '.claude/skills/zai-ship/SKILL.md',
       '.claude/skills/zai-sowat/SKILL.md',
       '.claude/skills/zai-watzup/SKILL.md',
+      '.claude/workflows/zai-deep-research.js',
     ];
     expect(manifest.entries.map((e) => e.relativePath)).toEqual(expectedPaths);
 

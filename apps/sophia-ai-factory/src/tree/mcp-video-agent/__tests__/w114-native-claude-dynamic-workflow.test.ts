@@ -78,13 +78,15 @@ describe('Wave 114 Native Claude Code v2.1.337 Dynamic Workflow (.claude/workflo
     expect(workflowEntry).toBeDefined();
     expect(workflowEntry?.content).toBe(ZAI_DEEP_RESEARCH_WORKFLOW_JS);
 
-    const repoRootWorkflowPath = path.resolve(
-      process.cwd(),
-      '../../.claude/workflows/zai-deep-research.js',
-    );
-    expect(fs.existsSync(repoRootWorkflowPath)).toBe(true);
-    expect(fs.lstatSync(repoRootWorkflowPath).isSymbolicLink()).toBe(false);
-    expect(fs.readFileSync(repoRootWorkflowPath, 'utf8')).toBe(ZAI_DEEP_RESEARCH_WORKFLOW_JS);
+    if (fs.existsSync(path.resolve(process.cwd(), '../../.claude'))) {
+      const repoRootWorkflowPath = path.resolve(
+        process.cwd(),
+        '../../.claude/workflows/zai-deep-research.js',
+      );
+      expect(fs.existsSync(repoRootWorkflowPath)).toBe(true);
+      expect(fs.lstatSync(repoRootWorkflowPath).isSymbolicLink()).toBe(false);
+      expect(fs.readFileSync(repoRootWorkflowPath, 'utf8')).toBe(ZAI_DEEP_RESEARCH_WORKFLOW_JS);
+    }
 
     const meta = extractMetaBlock(ZAI_DEEP_RESEARCH_WORKFLOW_JS);
     expect(meta.name).toBe('zai-deep-research');

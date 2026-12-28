@@ -58,6 +58,10 @@ export function isPublicApiRoute(pathname: string): boolean {
     // Legacy SaaS & crypto postback delegates (per-workspace HMAC, no session)
     '/api/webhooks/saas-crypto/partnerstack',
     '/api/webhooks/saas-crypto/rewardful',
+    '/api/webhooks/saas-crypto/dub',
+    '/api/webhooks/saas-crypto/dub-partners',
+    '/api/webhooks/saas-crypto/firstpromoter',
+    '/api/webhooks/saas-crypto/tolt',
     '/api/webhooks/saas-crypto/binance',
     '/api/webhooks/saas-crypto/bybit',
     // Legacy affiliate postback delegates (per-workspace HMAC, no session)
@@ -76,6 +80,11 @@ export function isPublicApiRoute(pathname: string): boolean {
     '/api/postback/okx',
     '/api/postback/partnerstack',
     '/api/postback/rewardful',
+    '/api/postback/dub',
+    '/api/postback/dub-partners',
+    '/api/postback/firstpromoter',
+    '/api/postback/tolt',
+    '/api/postback/promotekit',
     '/api/postback/impact',
     '/api/postback/cj',
     '/api/postback/awin',
@@ -106,6 +115,7 @@ export function isPublicApiRoute(pathname: string): boolean {
     '/api/cron/pending-orders-cleanup',
     '/api/cron/video-status-sync',
     '/api/cron/wallet-rebuild',
+    '/api/cron/zai-347-policy-reverify',
 
     // Instagram Reels R2 media pull (authenticated via short-lived HMAC-signed query token, not session)
     '/api/publishing/media',
@@ -155,8 +165,8 @@ export function isPublicApiRoute(pathname: string): boolean {
   if (pathname.startsWith('/api/sign-')) return true;
   // Public affiliate short-link redirect (/api/r/[code]) — validates base32 code & rate-limits per IP.
   if (/^\/api\/r\/[a-z2-7]{8,13}$/i.test(pathname)) return true;
-  // Public cookieless affiliate tracking redirect (/api/track/[id]) — exact 8-char Base62 ID only.
-  if (/^\/api\/track\/[A-Za-z0-9]{8}$/.test(pathname)) return true;
+  // Public cookieless affiliate tracking redirect (/api/track/[id]) — 8-char Base62 ID or normalized catalog geoSlug.
+  if (/^\/api\/track\/(?:[A-Za-z0-9]{8}|[a-z0-9][a-z0-9-]{1,79})$/.test(pathname)) return true;
   // Public B2B Stack Vault outbound gateway (/api/geo/b2b-vault/out/[slug]) — pinned slug only.
   if (/^\/api\/geo\/b2b-vault\/out\/[a-z0-9-]{1,120}$/i.test(pathname)) return true;
   // Better Auth owns its own auth for ALL /api/auth/* paths (catch-all route).

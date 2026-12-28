@@ -17,6 +17,10 @@ import {
   type CloudShavingEvaluationResult,
 } from '@/tree/affiliate/optimization/lanczos-binomial-shaving-guard';
 import {
+  computeWilsonLowerBound,
+  rankHookVariantsByWilsonScore,
+} from '@/tree/affiliate/wilson-ranker';
+import {
   evaluatePostPublishMultiPlatformFlywheel,
   type PostPublishFlywheelEvaluation,
 } from '@/tree/publishing/viral-distribution/post-publish-flywheel-evaluator';
@@ -231,6 +235,33 @@ function computeVariancePct(expectedUsd: number, reportedPortalUsd: number, vari
   return reportedPortalUsd > 0 ? 100 : 0;
 }
 
+function buildWilsonRankedVariants(
+  hookVariants: ReadonlyArray<{
+    readonly variantId: string;
+    readonly subId: string;
+    readonly impressions3s: number;
+    readonly bridgeClicks: number;
+  }>,
+) {
+  const wilsonInputs = hookVariants.map((v) => ({
+    variantId: v.variantId,
+    subId: v.subId,
+    clicks: v.impressions3s,
+    conversions: v.bridgeClicks,
+  }));
+  return rankHookVariantsByWilsonScore(wilsonInputs).map((entry, idx) => ({
+    rank: idx + 1,
+    variantId: entry.variant.variantId,
+    subId: entry.variant.subId,
+    impressions3s: entry.variant.clicks,
+    bridgeClicks: entry.variant.conversions,
+    conversionRate: round4(entry.conversionRate),
+    wilsonLowerBound: round4(
+      computeWilsonLowerBound(entry.variant.conversions, entry.variant.clicks),
+    ),
+  }));
+}
+
 export function handlePullMarketingTelemetry(
   rawArgs: unknown,
   ctx: McpToolCallContext,
@@ -321,6 +352,7 @@ export function handlePullMarketingTelemetry(
 
   const culledDeadHookIds = scoredVariants.filter((v) => v.isDeadHook).map((v) => v.variantId);
   const winningVariantId = selectWinningVariantId(scoredVariants);
+  const wilsonRankedVariants = buildWilsonRankedVariants(hookVariants);
 
   const hookRetention3sPct = safeRatePct(totalRetainedAt3s, totalImpressions);
   const bridgeCtrPct = safeRatePct(totalBridgeClicks, totalImpressions);
@@ -414,6 +446,7 @@ export function handlePullMarketingTelemetry(
       ...(shavingGuard ? { shavingGuard } : {}),
       ...(postPublishPatrol ? { postPublishPatrol } : {}),
       variants: scoredVariants,
+      wilsonRankedVariants,
       bottleneckDiagnosis,
     },
   };

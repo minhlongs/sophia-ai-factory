@@ -4,6 +4,7 @@ import React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/navigation';
 import { isNoSaasModeActive } from '@/seed/config/no-saas-mode';
+import { PUBLIC_PRODUCT_TRUTH } from '@/seed/config/public-product-truth';
 import { MarketingNav, MarketingFooter } from '@/components/stitch/layouts';
 import {
   Brain,
@@ -30,20 +31,22 @@ const FEATURE_KEYS = [
   'api',
 ] as const;
 
+const COUNTS = PUBLIC_PRODUCT_TRUTH.counts;
+
 const BOTTOM_CTA_COPY = {
   noSaas: {
     vi: {
       href: '/guide',
       heading: 'Khởi chạy Xưởng Video BYOC (Apache-2.0) của bạn trong 5 phút',
       subtitle:
-        'Tự triển khai với 1 khóa $10 FAL_KEY, 29 lệnh CLI + 48 công cụ Dual MCP & chuẩn phát sóng -14 LUFS.',
+        `Tự triển khai với 1 khóa $10 FAL_KEY, ${COUNTS.zaiCliTopCommands} lệnh CLI + ${COUNTS.dualTotalMcpTools} công cụ Dual MCP & chuẩn phát sóng -14 LUFS.`,
       label: 'Xem Hướng Dẫn BYOC ($0)',
     },
     en: {
       href: '/guide',
       heading: 'Launch your Apache-2.0 BYOC Video Engine in 5 minutes',
       subtitle:
-        'Self-host with one $10 FAL_KEY, 29 CLI commands + 48 Dual MCP tools & -14 LUFS broadcast mastering.',
+        `Self-host with one $10 FAL_KEY, ${COUNTS.zaiCliTopCommands} CLI commands + ${COUNTS.dualTotalMcpTools} Dual MCP tools & -14 LUFS broadcast mastering.`,
       label: 'Open BYOC Quickstart ($0)',
     },
   },
