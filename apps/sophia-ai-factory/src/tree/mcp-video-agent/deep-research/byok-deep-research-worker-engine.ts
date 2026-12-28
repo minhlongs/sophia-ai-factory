@@ -26,6 +26,10 @@ import {
   scoreTenCountriesDeterministically,
 } from './deep-research-geo-and-synthesis';
 import {
+  normalizeAndMergePtsVideoChunks,
+  parsePtsTaggedCaptionLines,
+} from './pts-temporal-chunk-autopsy';
+import {
   DEEP_RESEARCH_DOSSIER_SCHEMA,
   type CompetitorLongRunningAdItem,
   type DeepResearchCitationItem,
@@ -329,6 +333,20 @@ async function runMonidMacroPass(params: {
   };
 }
 
+function parseAndSanitizeScrapedPtsChunks(rawText: string) {
+  return parsePtsTaggedCaptionLines(rawText)
+    .slice(0, 20)
+    .map((chunk) => ({
+      startPtsSec: chunk.startPtsSec,
+      endPtsSec: chunk.endPtsSec,
+      subject: sanitizeUntrustedScrapedText(chunk.subject, 60) || 'scene',
+      visualAction: sanitizeUntrustedScrapedText(chunk.visualAction, 180),
+      ...(chunk.onScreenText ? { onScreenText: sanitizeUntrustedScrapedText(chunk.onScreenText, 120) } : {}),
+      ...(chunk.spokenBeat ? { spokenBeat: sanitizeUntrustedScrapedText(chunk.spokenBeat, 180) } : {}),
+    }))
+    .filter((chunk) => chunk.visualAction.length > 0);
+}
+
 function parseTikTokOutliers(
   json: Record<string, unknown> | null,
   fallbackQuery: string,
@@ -356,6 +374,32 @@ function parseTikTokOutliers(
       views,
     });
     if (multiplier >= 3) {
+      const rawTimelineText = asString(rec.pts_captions || rec.transcript_timeline || '');
+      const parsedChunks = parseAndSanitizeScrapedPtsChunks(rawTimelineText);
+      const ptsAutopsy = normalizeAndMergePtsVideoChunks(
+        parsedChunks.length > 0
+          ? parsedChunks
+          : [
+              {
+                startPtsSec: 0,
+                endPtsSec: 1.5,
+                subject: 'subject:hook_opener',
+                visualAction: title,
+              },
+              {
+                startPtsSec: 1.5,
+                endPtsSec: 3.0,
+                subject: 'subject:product_proof',
+                visualAction: 'Live product UI proof before scroll-away threshold.',
+              },
+              {
+                startPtsSec: 3.0,
+                endPtsSec: 15.0,
+                subject: 'subject:workflow_walkthrough',
+                visualAction: 'Step-by-step workflow walkthrough leading into CTA.',
+              },
+            ],
+      );
       outliers.push({
         platform: 'tiktok',
         url,
@@ -365,6 +409,7 @@ function parseTikTokOutliers(
         whyItPopped: `Outperformed channel baseline by ${multiplier}x with direct proof opener.`,
         structureToBorrow: '0-3s pain hook -> 4-15s live product walkthrough -> clear CTA.',
         borrowStructureNeverCopyText: true,
+        ptsTimelineSegments: ptsAutopsy.segments,
       });
     }
   }
@@ -398,18 +443,40 @@ function parseCompetitorAds(
   for (const raw of items.slice(0, 5)) {
     const rec = asRecord(raw);
     if (!rec) continue;
+    const first3Sec = sanitizeUntrustedScrapedText(
+      asString(rec.hook || rec.ad_text || rec.title) || 'Opens with direct UI result in first 3 seconds.',
+      180,
+    );
+    const rawAdTimeline = asString(rec.pts_captions || rec.transcript_timeline || '');
+    const parsedAdChunks = parseAndSanitizeScrapedPtsChunks(rawAdTimeline);
+    const adPtsAutopsy = normalizeAndMergePtsVideoChunks(
+      parsedAdChunks.length > 0
+        ? parsedAdChunks
+        : [
+            {
+              startPtsSec: 0,
+              endPtsSec: 1.5,
+              subject: 'subject:ad_hook',
+              visualAction: first3Sec,
+            },
+            {
+              startPtsSec: 1.5,
+              endPtsSec: 3.0,
+              subject: 'subject:ad_proof',
+              visualAction: 'Direct product proof visual inside first 3 seconds.',
+            },
+          ],
+    );
     ads.push({
       advertiser: sanitizeUntrustedScrapedText(asString(rec.advertiser || rec.brand) || brandName, 60),
       platform: 'tiktok',
       url: asString(rec.url) || 'https://library.tiktok.com',
-      first3SecondsBreakdown: sanitizeUntrustedScrapedText(
-        asString(rec.hook || rec.ad_text || rec.title) || 'Opens with direct UI result in first 3 seconds.',
-        180,
-      ),
+      first3SecondsBreakdown: first3Sec,
       longevitySignal: sanitizeUntrustedScrapedText(
         asString(rec.longevity || rec.days_active) || 'Active ad library creative',
         60,
       ),
+      ptsTimelineSegments: adPtsAutopsy.segments,
     });
   }
   return ads;

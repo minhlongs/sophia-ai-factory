@@ -43,6 +43,18 @@ const VlmSceneFrameInputSchema = z
     message: 'endMs must be strictly greater than startMs',
   });
 
+const LockedSubjectPredicateSchema = z
+  .object({
+    subject: z.string().trim().min(1).max(160),
+    attributeOrAction: z.string().trim().min(1).max(400),
+    startMs: z.number().min(0).optional(),
+    endMs: z.number().positive().optional(),
+    satisfied: z.boolean(),
+  })
+  .refine((p) => p.startMs === undefined || p.endMs === undefined || p.endMs > p.startMs, {
+    message: 'endMs must be strictly greater than startMs',
+  });
+
 export const RunVlm5PassQaCriticInputSchema = z.object({
   videoUrl: z.string().trim().url().optional(),
   scenes: z.array(VlmSceneFrameInputSchema).min(1).max(40),
@@ -50,6 +62,7 @@ export const RunVlm5PassQaCriticInputSchema = z.object({
   presenterMode: z.enum(['ai_avatar', 'screen_only_voiceover', 'real_human_creator']).optional().default('ai_avatar'),
   targetPlatform: z.enum(['tiktok', 'instagram_reels', 'youtube_shorts', 'linkedin']).optional().default('tiktok'),
   passThreshold: z.number().min(50).max(100).optional().default(80),
+  lockedSubjectPredicates: z.array(LockedSubjectPredicateSchema).max(64).optional(),
 });
 
 export const SignC2paMp4CredentialsInputSchema = z.object({
@@ -101,6 +114,23 @@ export const WAVE26_DEAI_TOOL_DESCRIPTORS: readonly McpToolDescriptor[] = [
           default: 'tiktok',
         },
         passThreshold: { type: 'number', minimum: 50, maximum: 100, default: 80 },
+        lockedSubjectPredicates: {
+          type: 'array',
+          maxItems: 64,
+          description:
+            '2-Step Blinded Subject-Anchored Critic predicates derived from the prompt/script BEFORE viewing frames (NVIDIA VSS Apache-2.0 clean-room port). Any unsatisfied predicate fails overallPassed.',
+          items: {
+            type: 'object',
+            required: ['subject', 'attributeOrAction', 'satisfied'],
+            properties: {
+              subject: { type: 'string' },
+              attributeOrAction: { type: 'string' },
+              startMs: { type: 'number', minimum: 0 },
+              endMs: { type: 'number' },
+              satisfied: { type: 'boolean' },
+            },
+          },
+        },
       },
       additionalProperties: false,
     },
@@ -208,6 +238,27 @@ export async function executeRunVlm5PassQaCriticTool(
       targetPlatform: parsed.data.targetPlatform,
       passThreshold: parsed.data.passThreshold,
     });
+    if (Array.isArray(parsed.data.lockedSubjectPredicates)) {
+      const normalizedPredicates = parsed.data.lockedSubjectPredicates.map((predicate) => ({
+        ...predicate,
+        subject: predicate.subject.startsWith('subject:')
+          ? predicate.subject
+          : `subject:${predicate.subject}`,
+      }));
+      const unsatisfiedPredicates = normalizedPredicates.filter((predicate) => predicate.satisfied === false);
+      const overallPassed = report.passed && unsatisfiedPredicates.length === 0;
+      return {
+        ok: true,
+        data: {
+          ownerId: ctx.ownerId,
+          ...report,
+          passed: overallPassed,
+          overallPassed,
+          lockedSubjectPredicates: normalizedPredicates,
+          unsatisfiedPredicates,
+        },
+      };
+    }
     return {
       ok: true,
       data: {

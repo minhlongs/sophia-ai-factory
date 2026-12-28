@@ -1,14 +1,106 @@
 /**
  * Zero-IP Local Video Microscope Template (`zai_local_inspect_video` / `zai atoz inspect-video`)
  *
- * Ported & adapted idiomatically to TypeScript from dmtrKovalenko/fframes v1.5.0 (MIT License).
- * Original project: https://github.com/dmtrKovalenko/fframes
+ * Ported & adapted idiomatically to TypeScript from:
+ * - dmtrKovalenko/fframes v1.5.0 (MIT License): https://github.com/dmtrKovalenko/fframes
+ * - NVlabs/nanolize (Apache-2.0 License, nano-code2video/skill/SKILL.md §5): https://github.com/NVlabs/nanolize
  *
  * Pure `tree`-layer template emitted into the customer's Zero-IP `cli.mjs` runtime.
  * Zero Rust/Cargo/Skia/Chrome dependency; zero FFmpeg `drawtext` filter.
  *
  * @module tree/mcp-video-agent/zai-zero-ip-local-microscope-template
  */
+
+function buildQaBundleModeLines(): string[] {
+  return [
+    '  if (mode === "qa_bundle") {',
+    '    const fullProbe = spawnSync("ffprobe", ["-v", "error", "-show_format", "-show_streams", "-of", "json", videoPath], { encoding: "utf8", maxBuffer: maxBuf, timeout: 30000 });',
+    '    if (fullProbe.error || fullProbe.status !== 0) return { ok: false, status: "QA_BUNDLE_PROBE_FAILED", message: (fullProbe.stderr || fullProbe.error?.message || "ffprobe failed").slice(-400) };',
+    '    let parsedProbe = {};',
+    '    try { parsedProbe = JSON.parse(fullProbe.stdout || "{}"); } catch { parsedProbe = {}; }',
+    '    const streams = Array.isArray(parsedProbe.streams) ? parsedProbe.streams : [];',
+    '    const vStream = streams.find((s) => s && s.codec_type === "video") || {};',
+    '    const aStream = streams.find((s) => s && s.codec_type === "audio") || null;',
+    '    const width = Number(vStream.width) || meta.width || 1920;',
+    '    const height = Number(vStream.height) || meta.height || 1080;',
+    '    const parseFps = (raw) => {',
+    '      if (typeof raw !== "string" || !raw.includes("/")) return Number(raw) || 0;',
+    '      const [num, den] = raw.split("/").map(Number);',
+    '      return Number.isFinite(num) && Number.isFinite(den) && den > 0 ? Math.round((num / den) * 1000) / 1000 : 0;',
+    '    };',
+    '    const fps = parseFps(vStream.avg_frame_rate) || parseFps(vStream.r_frame_rate) || 0;',
+    '    const colorSpace = String(vStream.color_space || vStream.color_primaries || "unknown");',
+    '    const parsePosNum = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; };',
+    '    const fmtDur = parsePosNum(parsedProbe.format?.duration) || parsePosNum(meta.durationSec);',
+    '    const videoDurationSec = Math.round((parsePosNum(vStream.duration) || fmtDur) * 1000) / 1000;',
+    '    const audioDurationSec = aStream ? Math.round((parsePosNum(aStream.duration) || fmtDur) * 1000) / 1000 : 0;',
+    '    const avDriftSec = Math.round(Math.abs(videoDurationSec - audioDurationSec) * 1000) / 1000;',
+    '    const avParityPassed = audioDurationSec > 0 && avDriftSec <= 0.08;',
+    '    const f0 = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", videoPath, "-vf", "select=eq(n\\\\,0),signalstats,metadata=print:file=-", "-frames:v", "1", "-f", "null", "-"], { encoding: "utf8", maxBuffer: maxBuf, timeout: 30000 });',
+    '    const ym = /lavfi\\.signalstats\\.YAVG=([\\d.]+)/.exec(`${f0.stdout || ""}\\n${f0.stderr || ""}`);',
+    '    const frameZeroYavg = ym ? Math.round(Number(ym[1]) * 1000) / 1000 : null;',
+    '    const avArgs = aStream',
+    '      ? ["-hide_banner", "-nostats", "-i", videoPath, "-vf", "freezedetect=n=-60dB:d=0.5", "-af", "ebur128=peak=true", "-f", "null", "-"]',
+    '      : ["-hide_banner", "-nostats", "-i", videoPath, "-vf", "freezedetect=n=-60dB:d=0.5", "-an", "-f", "null", "-"];',
+    '    const avProbe = spawnSync("ffmpeg", avArgs, { encoding: "utf8", maxBuffer: maxBuf, timeout: 90000 });',
+    '    if (avProbe.error || avProbe.status !== 0) return { ok: false, status: "QA_BUNDLE_ANALYSIS_FAILED", message: (avProbe.stderr || avProbe.error?.message || "qa_bundle analysis failed").slice(-400) };',
+    '    const se = avProbe.stderr || "";',
+    '    const lufsM = /Integrated loudness:[\\s\\S]*?I:\\s*(-?[\\d.]+)\\s*LUFS/.exec(se);',
+    '    const peakM = /True peak:[\\s\\S]*?Peak:\\s*(-?[\\d.]+)\\s*dBFS/.exec(se);',
+    '    const integratedLufs = lufsM ? Number(lufsM[1]) : null;',
+    '    const truePeakDbtp = peakM ? Number(peakM[1]) : null;',
+    '    const nonSilentAudioPassed = integratedLufs !== null && integratedLufs > -55;',
+    '    let frozenSec = 0;',
+    '    for (const fm of se.matchAll(/freeze_duration:\\s*([\\d.]+)/g)) { frozenSec += Number(fm[1]) || 0; }',
+    '    frozenSec = Math.round(frozenSec * 1000) / 1000;',
+    '    const frozenRatio = videoDurationSec > 0 ? Math.min(1, Math.round((frozenSec / videoDurationSec) * 1000) / 1000) : 0;',
+    '    const contactSheetJpgPath = path.join(outDir, "qa-contact-sheet.jpg");',
+    '    const sampleFps = Math.max(0.01, Math.round((8 / Math.max(0.5, videoDurationSec || meta.durationSec || 1)) * 10000) / 10000);',
+    '    const sheetRes = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", videoPath, "-vf", `fps=${sampleFps},scale=360:-2:flags=lanczos,tile=4x2`, "-frames:v", "1", "-q:v", "2", "-update", "1", "-y", contactSheetJpgPath], { encoding: "utf8", maxBuffer: maxBuf, timeout: 90000 });',
+    '    if (sheetRes.error || sheetRes.status !== 0 || !fs.existsSync(contactSheetJpgPath)) {',
+    '      return { ok: false, status: "QA_BUNDLE_SHEET_FAILED", message: (sheetRes.stderr || sheetRes.error?.message || "qa-contact-sheet.jpg render failed").slice(-400) };',
+    '    }',
+    '    const contactSheetBytes = fs.statSync(contactSheetJpgPath).size;',
+    '    const textCrop1To1JpgPath = path.join(outDir, "qa-text-crop-1to1.jpg");',
+    '    const durForCrop = videoDurationSec || meta.durationSec || 1;',
+    '    const cropTimeSec = Math.max(0, Math.round(Math.min(durForCrop * 0.5, Math.max(0.5, durForCrop - 0.5)) * 1000) / 1000);',
+    '    const cw = Math.max(2, Math.floor(Math.min(1280, width) / 2) * 2);',
+    '    const ch = Math.max(2, Math.floor(Math.min(720, height) / 2) * 2);',
+    '    const cx = Math.max(0, Math.floor((width - cw) / 2));',
+    '    const cy = Math.max(0, Math.min(height - ch, height - ch - Math.round(height * 0.06)));',
+    '    const cropRes = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-ss", String(cropTimeSec), "-i", videoPath, "-vf", `crop=${cw}:${ch}:${cx}:${cy}`, "-frames:v", "1", "-q:v", "2", "-update", "1", "-y", textCrop1To1JpgPath], { encoding: "utf8", maxBuffer: maxBuf, timeout: 60000 });',
+    '    if (cropRes.error || cropRes.status !== 0 || !fs.existsSync(textCrop1To1JpgPath)) {',
+    '      return { ok: false, status: "QA_BUNDLE_CROP_FAILED", message: (cropRes.stderr || cropRes.error?.message || "qa-text-crop-1to1.jpg render failed").slice(-400) };',
+    '    }',
+    '    const textCropBytes = fs.statSync(textCrop1To1JpgPath).size;',
+    '    return {',
+    '      ok: true,',
+    '      mode: "qa_bundle",',
+    '      videoPath,',
+    '      width,',
+    '      height,',
+    '      fps,',
+    '      colorSpace,',
+    '      videoDurationSec,',
+    '      audioDurationSec,',
+    '      avDriftSec,',
+    '      avParityPassed,',
+    '      nonSilentAudioPassed,',
+    '      frameZeroYavg,',
+    '      integratedLufs,',
+    '      truePeakDbtp,',
+    '      frozenSec,',
+    '      frozenRatio,',
+    '      contactSheetJpgPath,',
+    '      contactSheetBytes,',
+    '      textCrop1To1JpgPath,',
+    '      textCropBytes,',
+    '      passed: avParityPassed && nonSilentAudioPassed && frozenRatio <= 0.35,',
+    '    };',
+    '  }',
+    '',
+  ];
+}
 
 export function buildCliLocalMicroscopeBlock(): string {
   return [
@@ -31,8 +123,8 @@ export function buildCliLocalMicroscopeBlock(): string {
     '  if (!videoPath || !fs.existsSync(videoPath)) {',
     '    return { ok: false, status: "VIDEO_NOT_FOUND", message: `Video file not found: ${videoPath || "(empty)"}` };',
     '  }',
-    '  if (!["strip", "crop", "pops", "audio"].includes(mode)) {',
-    '    return { ok: false, status: "INVALID_MODE", message: "mode must be one of strip | crop | pops | audio" };',
+    '  if (!["strip", "crop", "pops", "audio", "qa_bundle"].includes(mode)) {',
+    '    return { ok: false, status: "INVALID_MODE", message: "mode must be one of strip | crop | pops | audio | qa_bundle" };',
     '  }',
     '  if (!hasBinary("ffmpeg") || !hasBinary("ffprobe")) {',
     '    return { ok: false, status: "FFMPEG_MISSING", message: "ffmpeg and ffprobe are required for inspect-video." };',
@@ -58,6 +150,7 @@ export function buildCliLocalMicroscopeBlock(): string {
     '  }',
     '  fs.mkdirSync(outDir, { recursive: true });',
     '',
+    ...buildQaBundleModeLines(),
     '  if (mode === "strip") {',
     '    const startSec = Math.max(0, Number(args.startSec ?? args.start ?? 0) || 0);',
     '    const endSec = Math.max(startSec + 0.1, Number(args.endSec ?? args.end ?? startSec + 1) || startSec + 1);',

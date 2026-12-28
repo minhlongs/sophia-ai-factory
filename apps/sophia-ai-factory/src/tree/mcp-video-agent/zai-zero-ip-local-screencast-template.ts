@@ -360,7 +360,7 @@ function buildCdpClipRecorderBlock(): string {
     '  };',
     '  const ff = spawn(',
     '    "ffmpeg",',
-    '    ["-y", "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", String(captureFps), "-i", "-", "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-movflags", "+faststart", opts.outMp4],',
+    '    ["-y", "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", String(captureFps), "-i", "-", "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-color_primaries", "bt709", "-colorspace", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", opts.outMp4],',
     '    { stdio: ["pipe", "ignore", "ignore"] },',
     '  );',
     '  if (ff.stdin) ff.stdin.on("error", () => {});',

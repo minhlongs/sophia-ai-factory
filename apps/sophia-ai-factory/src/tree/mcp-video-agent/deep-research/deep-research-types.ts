@@ -8,6 +8,7 @@
  */
 
 import { z } from 'zod';
+import type { MergedPtsAutopsySegment } from './pts-temporal-chunk-autopsy';
 
 export const DEEP_RESEARCH_DOSSIER_SCHEMA = 'zai.deep_research_dossier.v1' as const;
 
@@ -119,6 +120,7 @@ export interface OutlierViralAutopsyItem {
   readonly whyItPopped: string;
   readonly structureToBorrow: string;
   readonly borrowStructureNeverCopyText: true;
+  readonly ptsTimelineSegments?: readonly MergedPtsAutopsySegment[];
 }
 
 export interface RawBuyerPainItem {
@@ -134,6 +136,7 @@ export interface CompetitorLongRunningAdItem {
   readonly url: string;
   readonly first3SecondsBreakdown: string;
   readonly longevitySignal: string;
+  readonly ptsTimelineSegments?: readonly MergedPtsAutopsySegment[];
 }
 
 export interface TargetBuyerAndKeywordsSection {
