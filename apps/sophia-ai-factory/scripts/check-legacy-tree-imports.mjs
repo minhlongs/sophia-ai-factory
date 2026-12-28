@@ -25,7 +25,6 @@ const SPECIFIER = /(?:from\s+|import\s+|import\(\s*|require\(\s*)['"](@\/compone
 const ALLOWED = new Set([
   'src/tree/components/setup-wizard/steps/provider-key-fields.tsx -> @/components/onboarding/byok-help-tip',
   'src/tree/components/setup-wizard/steps/api-keys-step.tsx -> @/components/onboarding/byok-help-tip',
-  'src/forest/components/byok/form/key-input-form.tsx -> @/components/onboarding/byok-help-tip',
   'src/land/campaigns/campaign-loader.ts -> @/components/stitch/screens/campaigns/campaigns-page-types',
   'src/land/webhooks/webhook-actions.ts -> @/components/stitch/screens/webhook/webhook-cards',
   'src/land/billing/product-catalog-loader.ts -> @/components/stitch/screens/products/products-page',

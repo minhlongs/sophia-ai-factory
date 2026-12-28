@@ -19,7 +19,12 @@ import {
 } from '@/tree/affiliate/bot-and-tos-classifier';
 import { computeStickyVariantBucket } from '@/tree/affiliate/wilson-ranker';
 import { resolveZaiCatalogDeal } from '@/tree/affiliate/bridge/bridge-page-builder';
+import {
+  CREATOR_AFFILIATE_PARAM_KEYS,
+  isValidCreatorAffiliateParamValue,
+} from '@/tree/affiliate/tracking-link-d1-bridge';
 import type { ZaiRadarDeal } from '@/tree/affiliate/zai-radar';
+import { recordClick as recordCatalogClickEvent } from '@/land/affiliates/click-recorder';
 import {
   recordClick,
   resolveCouponMicroBridgeDecision,
@@ -40,6 +45,8 @@ const AFFILIATE_PARAM_KEYS: ReadonlySet<string> = new Set([
   'fp_sid',
   'ref',
   'via',
+  'fpr',
+  'ps_partner_key',
   'aff_id',
   'coupon',
   'promo',
@@ -194,6 +201,24 @@ async function resolveDestinationUrl(params: {
 
   if (!destinationUrl && params.catalogDeal) {
     destinationUrl = params.catalogDeal.productUrl || params.catalogDeal.programUrl;
+    if (!params.isBase62Id && params.shouldWriteD1 && destinationUrl) {
+      try {
+        await recordCatalogClickEvent({
+          clickId: crypto.randomUUID(),
+          tenantId: 'catalog',
+          linkId: params.id,
+          offerId: params.catalogDeal.slug,
+          ip: params.request.headers.get('cf-connecting-ip'),
+          userAgent: params.request.headers.get('user-agent'),
+          referrer:
+            params.request.nextUrl.searchParams.get('sub_id') ||
+            params.request.headers.get('referer'),
+          country: params.request.headers.get('cf-ipcountry'),
+        });
+      } catch {
+        // Best-effort D1 click recording for catalog fallback slugs; never block redirect.
+      }
+    }
   }
 
   if (!destinationUrl) {
@@ -220,6 +245,16 @@ function applyAffiliateParamPolicy(
     const coupon = request.nextUrl.searchParams.get('coupon')?.trim();
     if (coupon && /^[A-Za-z0-9_-]{2,32}$/.test(coupon) && !parsedDest.searchParams.has('coupon')) {
       parsedDest.searchParams.set('coupon', coupon);
+    }
+    for (const paramKey of CREATOR_AFFILIATE_PARAM_KEYS) {
+      const incoming = request.nextUrl.searchParams.get(paramKey)?.trim();
+      if (
+        incoming &&
+        isValidCreatorAffiliateParamValue(incoming) &&
+        !parsedDest.searchParams.has(paramKey)
+      ) {
+        parsedDest.searchParams.set(paramKey, incoming);
+      }
     }
     return parsedDest.toString();
   } catch {

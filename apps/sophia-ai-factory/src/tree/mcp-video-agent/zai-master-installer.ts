@@ -24,6 +24,51 @@ const SAFE_TOKEN_RE = /^[A-Za-z0-9._-]{8,256}$/;
 const DEFAULT_OPERATOR_HANDLE = 'master-operator';
 const DEFAULT_ORIGIN_URL = 'https://aff.mekongmind.com';
 const DEFAULT_CLI_VERSION = '3.3.0-zaikit-global-marketing-os';
+const EPHEMERAL_WORKTREE_RE = /(?:\/|\\)orca(?:\/|\\)workspaces(?:\/|\\)/i;
+
+/**
+ * Pure path sanitizer preventing ephemeral Orca worktree or OS temp paths
+ * from being written into durable `~/.zai/profiles/<handle>/workstation/.mcp.json`.
+ */
+export function resolveDurableZaiMcpEntryPath(
+  candidatePath: string,
+  options?: {
+    readonly homeDir?: string;
+    readonly tmpDir?: string;
+    readonly existsSync?: (targetPath: string) => boolean;
+  },
+): string {
+  const normalized = candidatePath.trim().replace(/\\/g, '/');
+  const homeDir = (options?.homeDir ?? '~').replace(/\/+$/, '');
+  const tmpDir = (options?.tmpDir ?? '/tmp').replace(/\/+$/, '');
+  const exists = options?.existsSync;
+
+  const isEphemeral =
+    EPHEMERAL_WORKTREE_RE.test(normalized) ||
+    normalized.startsWith(`${tmpDir}/`) ||
+    normalized.startsWith('/tmp/') ||
+    normalized.startsWith('/private/tmp/') ||
+    normalized.startsWith('/var/folders/');
+
+  if (!isEphemeral) {
+    return normalized;
+  }
+
+  const fallbackCli = `${homeDir}/.zai/bin/cli.mjs`;
+  const durableCandidates: readonly string[] = [
+    `${homeDir}/sophia-ai-factory/apps/zen-affiliate-intelligence/bin/zai.mjs`,
+    `${homeDir}/.zai/mcp/zai-zero-ip-local-mcp.mjs`,
+    fallbackCli,
+  ];
+  if (exists) {
+    for (const candidate of durableCandidates) {
+      if (exists(candidate)) {
+        return candidate;
+      }
+    }
+  }
+  return fallbackCli;
+}
 
 export interface MasterZaiInstallScriptParams {
   readonly originUrl: string;
@@ -967,6 +1012,12 @@ function buildCliCockpitProvisionBlock(): string {
     '  fs.mkdirSync(paths.telemetryDir, { recursive: true });',
     '  fs.mkdirSync(paths.runDir, { recursive: true });',
     '',
+    '  const resolveDurableCli = (p) => {',
+    '    if (!/(?:\\/|\\\\)orca(?:\\/|\\\\)workspaces(?:\\/|\\\\)|^\\/(?:tmp|private\\/tmp|var\\/folders)\\//i.test(String(p || ""))) return p;',
+    '    const h = os.homedir();',
+    '    const cands = [path.join(h, "sophia-ai-factory", "apps", "zen-affiliate-intelligence", "bin", "zai.mjs"), path.join(h, ".zai", "mcp", "zai-zero-ip-local-mcp.mjs"), path.join(h, ".zai", "bin", "cli.mjs")];',
+    '    return cands.find((c) => fs.existsSync(c)) || cands[2];',
+    '  };',
     '  const mcpConfigPath = path.join(paths.workstation, ".mcp.json");',
     '  const mcpConfig = {',
     '    mcpServers: {',
@@ -980,7 +1031,7 @@ function buildCliCockpitProvisionBlock(): string {
     '      "zai-local": {',
     '        type: "stdio",',
     '        command: fs.existsSync(ZAI_BIN_PATH) ? ZAI_BIN_PATH : process.execPath,',
-    '        args: fs.existsSync(ZAI_BIN_PATH) ? ["mcp", "--profile", paths.handle] : [process.argv[1], "mcp", "--profile", paths.handle],',
+    '        args: fs.existsSync(ZAI_BIN_PATH) ? ["mcp", "--profile", paths.handle] : [resolveDurableCli(process.argv[1]), "mcp", "--profile", paths.handle],',
     '      },',
     '    },',
     '  };',

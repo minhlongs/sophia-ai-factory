@@ -21,6 +21,9 @@ export const PROVIDER_MAP: Record<string, ByokProvider> = {
   HUNTER_API_KEY: 'hunter',
   REPLICATE_API_KEY: 'replicate',
   FAL_API_KEY: 'fal-ai',
+  FIRECRAWL_API_KEY: 'firecrawl',
+  SCRAPECREATORS_API_KEY: 'scrapecreators',
+  MONID_API_KEY: 'monid',
 };
 
 const optionalSanitizedKey = () =>
@@ -43,6 +46,9 @@ export const setupSaveSchema = z
       REPLICATE_API_KEY: optionalSanitizedKey(),
       // Preserve opaque fal tokens so validation rejects embedded controls rather than rewriting them.
       FAL_API_KEY: z.string().optional(),
+      FIRECRAWL_API_KEY: optionalSanitizedKey(),
+      SCRAPECREATORS_API_KEY: optionalSanitizedKey(),
+      MONID_API_KEY: optionalSanitizedKey(),
     }),
   })
   .refine(

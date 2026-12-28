@@ -178,9 +178,9 @@ describe('Wave 103 — Zero-IP 4K Long-Video Guarantee & OpenFactory Parity', ()
 
   it('LV1/LV2: Zero-IP muxer resolves silent hyphen kol-hook.mp4, preserves existing ui-view-4.png, and builds 4-chapter long_01.mp4 with audio', () => {
     const cliScript = buildZeroIpMasterZaiCliScript({ defaultMcpUrl: 'https://aff.mekongmind.com' });
-    expect(cliScript).toContain('["kol-hook.mp4", "kol_hook.mp4"]');
-    expect(cliScript).toContain('["kol-hook-2.mp4", "kol_hook_2.mp4"]');
-    expect(cliScript).toContain('["kol-hook-3.mp4", "kol_hook_3.mp4"]');
+    expect(cliScript).toMatch(/\["kol-hook\.mp4",\s*"kol_hook\.mp4"\]/);
+    expect(cliScript).toMatch(/\["kol-hook-2\.mp4",\s*"kol_hook_2\.mp4"\]/);
+    expect(cliScript).toMatch(/\["kol-hook-3\.mp4",\s*"kol_hook_3\.mp4"\]/);
     expect(cliScript).toContain('const allowFallback = args.allowDataDrivenUi === true;');
     expect(cliScript).toContain('buildZeroIpEditorialDrawboxFilter');
     expect(cliScript).toContain('probeHasAudioStream');

@@ -22,6 +22,10 @@ import {
 } from '@/seed/i18n/global-video-languages';
 import { SOPHIA_BASE_URL } from '@/seed/aeo/ground-truth-catalog';
 import { resolveGeoReviewPage, sanitizeGeoSlug } from '@/tree/affiliate/geo-landing';
+import {
+  ensureCampaignTrackingLinkInD1,
+  queryCampaignClickTelemetryFromD1,
+} from '@/tree/affiliate/tracking-link-d1-bridge';
 import { queryAnonymizedB2bVaultDemandSignals } from '@/tree/affiliate/b2b-vault/b2b-vault-demand-signals';
 import { SOPHIA_MCP_INSPIRATION_GALLERY } from './mcp-inspiration-gallery';
 import {
@@ -34,6 +38,10 @@ import {
   ZaiHuntDealsInputSchema,
   ZaiReconcileDirectUsdInputSchema,
 } from './mcp-tool-definitions';
+import {
+  ExecuteMarketingCampaignInputSchema,
+  PullMarketingTelemetryInputSchema,
+} from './marketing-execution/marketing-execution-schemas';
 import {
   MarketingStrategyGateError,
   SynthesizeByokFalMediaInputSchema,
@@ -1262,7 +1270,20 @@ async function executeMarketingCampaignAsync(
   ctx: McpToolCallContext,
   deps?: { readonly byokFalMedia?: ByokFalMediaSynthesizerDeps },
 ): Promise<ToolExecutionResult> {
-  const syncResult = handleExecuteMarketingCampaign(rawArgs, ctx);
+  let trackingLinkId: string | null = null;
+  if (ctx.db && ctx.ownerId) {
+    const preParsed = ExecuteMarketingCampaignInputSchema.safeParse(rawArgs ?? {});
+    if (preParsed.success) {
+      const minted = await ensureCampaignTrackingLinkInD1(ctx.db, {
+        ownerId: ctx.ownerId,
+        campaignId: preParsed.data.campaignId,
+        destinationUrl: preParsed.data.productUrl,
+      });
+      trackingLinkId = minted?.trackingLinkId ?? null;
+    }
+  }
+
+  const syncResult = handleExecuteMarketingCampaign(rawArgs, ctx, { trackingLinkId });
   if (!syncResult.ok) {
     return syncResult;
   }
@@ -1349,6 +1370,55 @@ async function executeZaiHuntDealsAsync(
   };
 }
 
+async function executePullMarketingTelemetryAsync(
+  rawArgs: unknown,
+  ctx: McpToolCallContext,
+): Promise<ToolExecutionResult> {
+  if (!ctx.db) {
+    return handlePullMarketingTelemetry(rawArgs, ctx);
+  }
+  const parsedTelemetry = PullMarketingTelemetryInputSchema.safeParse(rawArgs ?? {});
+  let effectiveRawArgs: unknown = rawArgs;
+  let d1ClickTelemetry: Awaited<ReturnType<typeof queryCampaignClickTelemetryFromD1>> | undefined;
+  if (parsedTelemetry.success) {
+    const dealSlug = sanitizeGeoSlug(parsedTelemetry.data.brandName) || undefined;
+    d1ClickTelemetry = await queryCampaignClickTelemetryFromD1(ctx.db, {
+      ownerId: ctx.ownerId,
+      campaignId: parsedTelemetry.data.campaignId,
+      dealSlug,
+    });
+    const variants = parsedTelemetry.data.hookVariants;
+    const allZeroBridgeClicks = variants.every((v) => v.bridgeClicks === 0);
+    if (allZeroBridgeClicks && d1ClickTelemetry.totalD1Clicks > 0 && variants.length > 0) {
+      const targetIdx = variants.findIndex(
+        (v) => v.impressions3s >= d1ClickTelemetry!.totalD1Clicks,
+      );
+      if (targetIdx >= 0 && typeof rawArgs === 'object' && rawArgs !== null && !Array.isArray(rawArgs)) {
+        const clonedVariants = variants.map((v, idx) =>
+          idx === targetIdx ? { ...v, bridgeClicks: d1ClickTelemetry!.totalD1Clicks } : v,
+        );
+        effectiveRawArgs = {
+          ...(rawArgs as Record<string, unknown>),
+          hookVariants: clonedVariants,
+        };
+      }
+    }
+  }
+  const syncRes = handlePullMarketingTelemetry(effectiveRawArgs, ctx);
+  if (!syncRes.ok) {
+    return syncRes;
+  }
+  const b2bVaultDemandSignals = await queryAnonymizedB2bVaultDemandSignals(ctx.db);
+  return {
+    ok: true,
+    data: {
+      ...(syncRes.data as Record<string, unknown>),
+      ...(d1ClickTelemetry ? { d1ClickTelemetry } : {}),
+      b2bVaultDemandSignals,
+    },
+  };
+}
+
 export async function executeSophiaMcpToolAsync(
   toolName: SophiaMcpToolName,
   rawArgs: unknown,
@@ -1365,18 +1435,7 @@ export async function executeSophiaMcpToolAsync(
     return executeMarketingCampaignAsync(rawArgs, ctx, deps);
   }
   if (toolName === 'sophia_pull_marketing_telemetry') {
-    const syncRes = handlePullMarketingTelemetry(rawArgs, ctx);
-    if (!syncRes.ok || !ctx.db) {
-      return syncRes;
-    }
-    const b2bVaultDemandSignals = await queryAnonymizedB2bVaultDemandSignals(ctx.db);
-    return {
-      ok: true,
-      data: {
-        ...(syncRes.data as Record<string, unknown>),
-        b2bVaultDemandSignals,
-      },
-    };
+    return executePullMarketingTelemetryAsync(rawArgs, ctx);
   }
   if (toolName === 'sophia_run_vlm_5pass_qa_critic') {
     return executeRunVlm5PassQaCriticTool(rawArgs, ctx);

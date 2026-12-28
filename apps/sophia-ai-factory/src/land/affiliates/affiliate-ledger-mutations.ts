@@ -71,8 +71,15 @@ export async function acquireCommissionEventLock(
 
     return { acquired: true, alreadyProcessed: false }
   } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    if (/no such table:\s*commission_events/i.test(message)) {
+      logger.warn('[commission-ledger] Legacy commission_events table absent; skipping legacy lock', {
+        eventId,
+      })
+      return { acquired: false, alreadyProcessed: false }
+    }
     logger.error('[commission-ledger] Lock acquisition failed', {
-      error: err instanceof Error ? err.message : String(err),
+      error: message,
       eventId,
     })
     return { acquired: false, alreadyProcessed: false }

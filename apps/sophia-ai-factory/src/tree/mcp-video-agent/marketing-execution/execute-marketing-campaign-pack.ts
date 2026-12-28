@@ -23,6 +23,10 @@ import {
   verifyIncomingZaiProvenanceSeal,
   type IncomingHumanApprovalProof,
 } from '@/tree/affiliate/geo-landing';
+import {
+  BASE62_TRACKING_LINK_ID_RE,
+  extractCreatorAffiliateParamsFromUrl,
+} from '@/tree/affiliate/tracking-link-d1-bridge';
 import { computeGeoPrimeStaggerSchedule } from '@/tree/publishing/viral-distribution/geo-prime-stagger-scheduler';
 import { buildSaasPlatformRoutingPlan } from '@/tree/video/batch-matrix';
 import { DEFAULT_ROOM_TONE_DBFS } from '@/tree/video/commercial-spine';
@@ -97,16 +101,44 @@ function buildRoutingUrl(params: {
   readonly geoLocale: 'vi' | 'en';
   readonly armSubId: string;
   readonly coupon: string;
+  readonly trackingLinkId?: string | null;
+  readonly creatorAffiliateParams?: ReadonlyArray<readonly [string, string]>;
 }): string {
-  const { routingMode, geoSlug, geoLocale, armSubId, coupon } = params;
+  const {
+    routingMode,
+    geoSlug,
+    geoLocale,
+    armSubId,
+    coupon,
+    trackingLinkId,
+    creatorAffiliateParams,
+  } = params;
   const encodedSub = encodeURIComponent(armSubId);
+  const validTrackId =
+    trackingLinkId && BASE62_TRACKING_LINK_ID_RE.test(trackingLinkId) ? trackingLinkId : null;
+
+  if (validTrackId) {
+    if (routingMode === 'direct_302_bypass') {
+      return `${SOPHIA_BASE_URL}/api/track/${validTrackId}?sub_id=${encodedSub}&mode=direct_302_bypass`;
+    }
+    if (routingMode === 'geo_review_presell') {
+      return `${SOPHIA_BASE_URL}/${geoLocale}/review/${geoSlug}?track=${validTrackId}&sub_id=${encodedSub}`;
+    }
+    return `${SOPHIA_BASE_URL}/api/track/${validTrackId}?sub_id=${encodedSub}&mode=coupon_micro_bridge&coupon=${encodeURIComponent(coupon)}`;
+  }
+
+  const creatorQuerySuffix =
+    creatorAffiliateParams && creatorAffiliateParams.length > 0
+      ? `&${creatorAffiliateParams.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&')}`
+      : '';
+
   if (routingMode === 'direct_302_bypass') {
-    return `${SOPHIA_BASE_URL}/api/track/${geoSlug}?sub_id=${encodedSub}&mode=direct_302_bypass`;
+    return `${SOPHIA_BASE_URL}/api/track/${geoSlug}?sub_id=${encodedSub}&mode=direct_302_bypass${creatorQuerySuffix}`;
   }
   if (routingMode === 'geo_review_presell') {
-    return `${SOPHIA_BASE_URL}/${geoLocale}/review/${geoSlug}?sub_id=${encodedSub}`;
+    return `${SOPHIA_BASE_URL}/${geoLocale}/review/${geoSlug}?sub_id=${encodedSub}${creatorQuerySuffix}`;
   }
-  return `${SOPHIA_BASE_URL}/api/track/${geoSlug}?sub_id=${encodedSub}&mode=coupon_micro_bridge&coupon=${encodeURIComponent(coupon)}`;
+  return `${SOPHIA_BASE_URL}/api/track/${geoSlug}?sub_id=${encodedSub}&mode=coupon_micro_bridge&coupon=${encodeURIComponent(coupon)}${creatorQuerySuffix}`;
 }
 
 function buildDefaultEthicalHooks(params: {
@@ -410,6 +442,8 @@ function buildUcb1HookExperiment(params: {
   readonly defaultHooks: readonly { readonly angle: string; readonly hook: string }[];
   readonly resolvedThreeHooks: readonly [string, string, string];
   readonly reserveHookVariants: readonly string[];
+  readonly trackingLinkId?: string | null;
+  readonly creatorAffiliateParams?: ReadonlyArray<readonly [string, string]>;
 }) {
   const {
     routingMode,
@@ -420,6 +454,8 @@ function buildUcb1HookExperiment(params: {
     defaultHooks,
     resolvedThreeHooks,
     reserveHookVariants,
+    trackingLinkId,
+    creatorAffiliateParams,
   } = params;
   const armSuffixes = ['_ab_h1', '_ab_h2', '_ab_h3'] as const;
   return {
@@ -441,6 +477,8 @@ function buildUcb1HookExperiment(params: {
           geoLocale,
           armSubId,
           coupon,
+          trackingLinkId,
+          creatorAffiliateParams,
         }),
       };
     }),
@@ -557,9 +595,66 @@ function buildHyperFramesSeamAndSafeZoneAudits(
   return { hyperframesVectorSeamAudit, vertical916SafeZoneAudit };
 }
 
+function verifyOptionalProvenanceSeal(params: {
+  readonly provenanceSeal: Parameters<typeof verifyIncomingZaiProvenanceSeal>[0] | undefined;
+  readonly campaignId: string;
+  readonly verifiedClaims: Parameters<typeof verifyIncomingZaiProvenanceSeal>[1]['verifiedClaims'];
+  readonly humanApprovalProof: string;
+}):
+  | {
+      readonly ok: true;
+      readonly verification?: {
+        readonly verified: true;
+        readonly schema: 'zai.provenance_seal.v1';
+        readonly evidenceMerkleRoot: string;
+        readonly compositeSealSha256: string;
+      };
+    }
+  | { readonly ok: false; readonly message: string } {
+  const { provenanceSeal, campaignId, verifiedClaims, humanApprovalProof } = params;
+  if (!provenanceSeal) {
+    return { ok: true };
+  }
+  if (provenanceSeal.campaignId.trim() !== campaignId.trim()) {
+    return {
+      ok: false,
+      message: 'Merkle provenance seal campaignId does not match request campaignId.',
+    };
+  }
+  const sealCheck = verifyIncomingZaiProvenanceSeal(provenanceSeal, {
+    verifiedClaims,
+    humanApprovalProof: parseHumanApprovalProofForSeal(
+      humanApprovalProof,
+      provenanceSeal.sealedAtIso,
+    ),
+  });
+  if (!sealCheck.valid) {
+    return {
+      ok: false,
+      message: `Merkle provenance seal verification failed (${sealCheck.reason}).`,
+    };
+  }
+  return {
+    ok: true,
+    verification: {
+      verified: true,
+      schema: provenanceSeal.schema,
+      evidenceMerkleRoot: provenanceSeal.evidenceMerkleRoot,
+      compositeSealSha256: provenanceSeal.compositeSealSha256,
+    },
+  };
+}
+
+function resolveValidTrackingLinkId(trackingLinkId?: string | null): string | null {
+  return trackingLinkId && BASE62_TRACKING_LINK_ID_RE.test(trackingLinkId)
+    ? trackingLinkId
+    : null;
+}
+
 export function handleExecuteMarketingCampaign(
   rawArgs: unknown,
   ctx: McpToolCallContext,
+  options?: { readonly trackingLinkId?: string | null },
 ): ToolExecutionResult {
   const parsed = ExecuteMarketingCampaignInputSchema.safeParse(rawArgs ?? {});
   if (!parsed.success) {
@@ -605,43 +700,16 @@ export function handleExecuteMarketingCampaign(
     return { ok: false, code: 'INVALID_PARAMS', message: hypeError };
   }
 
-  let provenanceVerification:
-    | {
-        readonly verified: true;
-        readonly schema: 'zai.provenance_seal.v1';
-        readonly evidenceMerkleRoot: string;
-        readonly compositeSealSha256: string;
-      }
-    | undefined;
-  if (provenanceSeal) {
-    if (provenanceSeal.campaignId.trim() !== campaignId.trim()) {
-      return {
-        ok: false,
-        code: 'INVALID_PARAMS',
-        message: 'Merkle provenance seal campaignId does not match request campaignId.',
-      };
-    }
-    const sealCheck = verifyIncomingZaiProvenanceSeal(provenanceSeal, {
-      verifiedClaims,
-      humanApprovalProof: parseHumanApprovalProofForSeal(
-        humanApprovalProof,
-        provenanceSeal.sealedAtIso,
-      ),
-    });
-    if (!sealCheck.valid) {
-      return {
-        ok: false,
-        code: 'INVALID_PARAMS',
-        message: `Merkle provenance seal verification failed (${sealCheck.reason}).`,
-      };
-    }
-    provenanceVerification = {
-      verified: true,
-      schema: provenanceSeal.schema,
-      evidenceMerkleRoot: provenanceSeal.evidenceMerkleRoot,
-      compositeSealSha256: provenanceSeal.compositeSealSha256,
-    };
+  const provenanceResult = verifyOptionalProvenanceSeal({
+    provenanceSeal,
+    campaignId,
+    verifiedClaims,
+    humanApprovalProof,
+  });
+  if (!provenanceResult.ok) {
+    return { ok: false, code: 'INVALID_PARAMS', message: provenanceResult.message };
   }
+  const provenanceVerification = provenanceResult.verification;
 
   const isVi = locale === 'vi';
   const subBase = sanitizeSubId(dealSlug ?? campaignId);
@@ -703,6 +771,9 @@ export function handleExecuteMarketingCampaign(
       ? 'claude_code_director_override'
       : 'sophia_verified_template';
 
+  const validTrackingLinkId = resolveValidTrackingLinkId(options?.trackingLinkId);
+  const creatorAffiliateParams = extractCreatorAffiliateParamsFromUrl(productUrl);
+
   return {
     ok: true,
     data: {
@@ -712,6 +783,7 @@ export function handleExecuteMarketingCampaign(
       dealSlug: dealSlug ?? geoSlug,
       brandName,
       productUrl,
+      ...(validTrackingLinkId ? { trackingLinkId: validTrackingLinkId } : {}),
       network: networkCheck.network,
       settlementModel: 'brand_direct_to_creator' as const,
       payoutHandledBySophia: false as const,
@@ -746,6 +818,8 @@ export function handleExecuteMarketingCampaign(
         defaultHooks,
         resolvedThreeHooks,
         reserveHookVariants: hookVariants ? hookVariants.slice(3) : [],
+        trackingLinkId: validTrackingLinkId,
+        creatorAffiliateParams,
       }),
       geoHubAssets: buildGeoHubAssets(geoSlug, geoLocale),
       primeSchedule,

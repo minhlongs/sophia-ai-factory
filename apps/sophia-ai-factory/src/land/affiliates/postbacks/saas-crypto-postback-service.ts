@@ -278,15 +278,6 @@ async function persistPostbackToD1(input: PersistPostbackInput): Promise<Postbac
 
   await db
     .prepare(
-      `INSERT INTO commission_events (event_id, event_type, payload, processed)
-       VALUES (?, ?, ?, 1)
-       ON CONFLICT(event_id) DO UPDATE SET processed = 1`,
-    )
-    .bind(scopedEventId, normalized.eventType, rawBody)
-    .run();
-
-  await db
-    .prepare(
       `INSERT INTO opc_postback_events
         (tenant_id, event_id, network, external_tx_id, provider_time_ms, ingest_seq, raw_hash)
        VALUES (?, ?, ?, ?, ?, 0, ?)
@@ -294,6 +285,22 @@ async function persistPostbackToD1(input: PersistPostbackInput): Promise<Postbac
     )
     .bind(tenantId, normalized.eventId, network, ledgerTxId, normalized.timestampMs, digest || null)
     .run();
+
+  try {
+    await db
+      .prepare(
+        `INSERT INTO commission_events (event_id, event_type, payload, processed)
+         VALUES (?, ?, ?, 1)
+         ON CONFLICT(event_id) DO UPDATE SET processed = 1`,
+      )
+      .bind(scopedEventId, normalized.eventType, rawBody)
+      .run();
+  } catch (legacyErr) {
+    const legacyMessage = legacyErr instanceof Error ? legacyErr.message : String(legacyErr);
+    if (!/no such table:\s*commission_events/i.test(legacyMessage)) {
+      throw legacyErr;
+    }
+  }
 
   await syncClawbackLedgerIfReversal(input, isDuplicate);
 

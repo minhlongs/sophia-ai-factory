@@ -78,7 +78,10 @@ describe('Wave 114 Native Claude Code v2.1.337 Dynamic Workflow (.claude/workflo
     expect(workflowEntry).toBeDefined();
     expect(workflowEntry?.content).toBe(ZAI_DEEP_RESEARCH_WORKFLOW_JS);
 
-    if (fs.existsSync(path.resolve(process.cwd(), '../../.claude/workflows'))) {
+    const isPrivateMasterVault = fs.existsSync(
+      path.resolve(process.cwd(), '../../apps/zen-affiliate-intelligence'),
+    );
+    if (isPrivateMasterVault) {
       const repoRootWorkflowPath = path.resolve(
         process.cwd(),
         '../../.claude/workflows/zai-deep-research.js',
