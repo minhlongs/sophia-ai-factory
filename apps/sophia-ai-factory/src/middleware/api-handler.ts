@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { checkRateLimit, getClientIdentifier, RATE_LIMITS } from '@/seed/security/rate-limiting-middleware';
+import {
+  checkRateLimit,
+  getClientIdentifier,
+  RATE_LIMITS,
+  type RateLimitConfig,
+} from '@/seed/security/rate-limiting-middleware';
 import { getCurrentUserFromHeaders, AuthSystemError } from '@/seed/auth/better-auth-session';
 import { resolveUserTier } from '@/seed/db/resolve-user-tier';
 import { isPublicApiRoute } from '@/forest/middleware/auth-guard';
@@ -86,11 +91,29 @@ function resolveRateLimitConfig(pathname: string): (typeof RATE_LIMITS)[keyof ty
   return RATE_LIMITS.api;
 }
 
+const MCP_BEARER_RATE_LIMIT: RateLimitConfig = {
+  maxRequests: 1200,
+  windowSeconds: 60,
+  identifier: 'mcp_bearer',
+};
+
+const MCP_BEARER_IP_CEILING: RateLimitConfig = {
+  maxRequests: 3000,
+  windowSeconds: 60,
+  identifier: 'mcp_bearer',
+};
+
+async function deriveMcpBearerRateLimitKey(token: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+  const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+  return `mcp_key:${hex.slice(0, 16)}`;
+}
+
 function buildRateLimitResponse(
   request: NextRequest,
   pathname: string,
   identifier: string,
-  rateLimitConfig: (typeof RATE_LIMITS)[keyof typeof RATE_LIMITS],
+  rateLimitConfig: RateLimitConfig,
   reset: number,
   startTime: number,
 ): NextResponse {
@@ -159,6 +182,43 @@ async function authenticateApiRequest(request: NextRequest, startTime: number): 
   }
 }
 
+async function enforceApiRateLimit(
+  request: NextRequest,
+  pathname: string,
+  startTime: number,
+): Promise<NextResponse | null> {
+  if (pathname === '/api/mcp' && (request.method === 'GET' || request.method === 'DELETE')) {
+    return null;
+  }
+
+  const clientIpIdentifier = getClientIdentifier(request);
+  const isMcpOrZaiPath = pathname === '/api/mcp' || pathname.startsWith('/api/zai/');
+  const authHeader = request.headers.get('authorization')?.trim() ?? '';
+  const bearerToken = isMcpOrZaiPath ? /^Bearer\s+(\S+)$/i.exec(authHeader)?.[1] : undefined;
+
+  if (bearerToken) {
+    // Enforce a generous per-IP ceiling before allocating per-key buckets so forged
+    // random Bearer tokens from a single IP cannot bypass rate limiting or flood D1.
+    const ipCeilingResult = await checkRateLimit(clientIpIdentifier, MCP_BEARER_IP_CEILING);
+    if (!ipCeilingResult.success) {
+      return buildRateLimitResponse(request, pathname, clientIpIdentifier, MCP_BEARER_IP_CEILING, ipCeilingResult.reset, startTime);
+    }
+    const keyIdentifier = await deriveMcpBearerRateLimitKey(bearerToken);
+    const keyResult = await checkRateLimit(keyIdentifier, MCP_BEARER_RATE_LIMIT);
+    if (!keyResult.success) {
+      return buildRateLimitResponse(request, pathname, keyIdentifier, MCP_BEARER_RATE_LIMIT, keyResult.reset, startTime);
+    }
+    return null;
+  }
+
+  const rateLimitConfig = resolveRateLimitConfig(pathname);
+  const rateLimitResult = await checkRateLimit(clientIpIdentifier, rateLimitConfig);
+  if (!rateLimitResult.success) {
+    return buildRateLimitResponse(request, pathname, clientIpIdentifier, rateLimitConfig, rateLimitResult.reset, startTime);
+  }
+  return null;
+}
+
 // Returns a blocking response, or null to continue
 export async function handleApiRoute(request: NextRequest, pathname: string, startTime: number): Promise<NextResponse | null> {
   // Strip any client-supplied session identity headers before authentication runs
@@ -176,12 +236,8 @@ export async function handleApiRoute(request: NextRequest, pathname: string, sta
   // The base IP-bucket here is the first line of defense for all `/api/*`; routes that incur LLM/video
   // cost (agent-chat, missions POST, campaigns/create, factory/url-to-revenue) layer additional
   // `withRateLimit` above this baseline to cap per-tenant per-tier abuse.
-  const identifier = getClientIdentifier(request);
-  const rateLimitConfig = resolveRateLimitConfig(pathname);
-  const rateLimitResult = await checkRateLimit(identifier, rateLimitConfig);
-  if (!rateLimitResult.success) {
-    return buildRateLimitResponse(request, pathname, identifier, rateLimitConfig, rateLimitResult.reset, startTime);
-  }
+  const rateLimitBlocked = await enforceApiRateLimit(request, pathname, startTime);
+  if (rateLimitBlocked) return rateLimitBlocked;
 
   // Better Auth guard — skip public API routes (health, webhooks, auth, etc.)
   if (!isPublicApiRoute(pathname)) {

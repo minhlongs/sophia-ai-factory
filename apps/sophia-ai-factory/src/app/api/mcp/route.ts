@@ -260,6 +260,24 @@ async function dispatchMcpMethod(
     case 'ping':
       return jsonRpcResponse(buildJsonRpcSuccess(id, {}), 200);
 
+    case 'resources/list':
+      return jsonRpcResponse(buildJsonRpcSuccess(id, { resources: [] }), 200);
+
+    case 'resources/templates/list':
+      return jsonRpcResponse(buildJsonRpcSuccess(id, { resourceTemplates: [] }), 200);
+
+    case 'prompts/list':
+      return jsonRpcResponse(buildJsonRpcSuccess(id, { prompts: [] }), 200);
+
+    case 'logging/setLevel':
+      return jsonRpcResponse(buildJsonRpcSuccess(id, {}), 200);
+
+    case 'completion/complete':
+      return jsonRpcResponse(
+        buildJsonRpcSuccess(id, { completion: { values: [], total: 0, hasMore: false } }),
+        200,
+      );
+
     case 'tools/list':
       return jsonRpcResponse(
         buildJsonRpcSuccess(id, { tools: MCP_TOOL_DESCRIPTORS }),
@@ -277,7 +295,24 @@ async function dispatchMcpMethod(
   }
 }
 
-export async function GET(): Promise<NextResponse> {
+function buildMethodNotAllowedPostOnlyResponse(): NextResponse {
+  return new NextResponse(null, {
+    status: 405,
+    headers: {
+      Allow: 'POST',
+      'Cache-Control': 'no-store',
+      Vary: 'Accept',
+      'MCP-Protocol-Version': MCP_PROTOCOL_VERSION,
+    },
+  });
+}
+
+export async function GET(req?: NextRequest): Promise<NextResponse> {
+  const accept = req?.headers?.get('accept')?.toLowerCase() ?? '';
+  if (accept.includes('text/event-stream')) {
+    return buildMethodNotAllowedPostOnlyResponse();
+  }
+
   return NextResponse.json(
     {
       serverInfo: MCP_SERVER_INFO,
@@ -291,10 +326,15 @@ export async function GET(): Promise<NextResponse> {
       status: 200,
       headers: {
         'Cache-Control': 'public, max-age=300',
+        Vary: 'Accept',
         'MCP-Protocol-Version': MCP_PROTOCOL_VERSION,
       },
     },
   );
+}
+
+export async function DELETE(): Promise<NextResponse> {
+  return buildMethodNotAllowedPostOnlyResponse();
 }
 
 export const POST = withRateLimit(
@@ -396,5 +436,5 @@ export const POST = withRateLimit(
       rawBody,
     });
   },
-  { addHeaders: true, config: { intervalMs: 60_000, maxRequests: 60 } },
+  { addHeaders: true, config: { intervalMs: 60_000, maxRequests: 600 } },
 );

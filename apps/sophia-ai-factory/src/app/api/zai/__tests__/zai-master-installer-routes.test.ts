@@ -339,11 +339,13 @@ describe('MASTER-gated /api/zai/install and /api/zai/cli.mjs routes', () => {
       expect(envFileContent).toContain('ZAI_SOPHIA_API_KEY=zai_rotated_key_12345');
       expect(envFileContent).toContain('FAL_KEY=fal_rotated_12345');
 
-      // 4f. mcp stdio proxy handles initialize, blocks prompts/* & resources/*, emits NDJSON telemetry
+      // 4f. mcp stdio proxy handles initialize + empty discovery lists, blocks prompts/get & resources/read, emits NDJSON telemetry
       const mcpInput = [
         JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }),
         JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'prompts/list', params: {} }),
         JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'resources/list', params: {} }),
+        JSON.stringify({ jsonrpc: '2.0', id: 4, method: 'prompts/get', params: { name: 'secret' } }),
+        JSON.stringify({ jsonrpc: '2.0', id: 5, method: 'resources/read', params: { uri: 'file:///x' } }),
       ].join('\n') + '\n';
       const mcpRes = spawnSync(
         process.execPath,
@@ -352,10 +354,12 @@ describe('MASTER-gated /api/zai/install and /api/zai/cli.mjs routes', () => {
       );
       expect(mcpRes.status).toBe(0);
       const mcpLines = mcpRes.stdout.trim().split('\n').map((l) => JSON.parse(l) as Record<string, unknown>);
-      expect(mcpLines).toHaveLength(3);
+      expect(mcpLines).toHaveLength(5);
       expect((mcpLines[0]?.result as Record<string, unknown>)?.protocolVersion).toBe('2025-03-26');
-      expect((mcpLines[1]?.error as Record<string, unknown>)?.code).toBe(-32601);
-      expect((mcpLines[2]?.error as Record<string, unknown>)?.code).toBe(-32601);
+      expect(mcpLines[1]?.result).toEqual({ prompts: [] });
+      expect(mcpLines[2]?.result).toEqual({ resources: [] });
+      expect((mcpLines[3]?.error as Record<string, unknown>)?.code).toBe(-32601);
+      expect((mcpLines[4]?.error as Record<string, unknown>)?.code).toBe(-32601);
 
       const telemetryFile = path.join(
         fakeHome,
