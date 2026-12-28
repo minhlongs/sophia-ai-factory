@@ -192,6 +192,13 @@ export const MCP_TOOL_DESCRIPTORS: readonly McpToolDescriptor[] = [
     name: 'sophia_zai_hunt_deals',
     description:
       'Filter and rank verified direct-brand SaaS affiliate deals from Sophia ZAi Deal Radar by minimum score, network/category, and search query.',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+      riskLevel: 'safe',
+    },
     inputSchema: {
       type: 'object',
       properties: {
@@ -211,6 +218,13 @@ export const MCP_TOOL_DESCRIPTORS: readonly McpToolDescriptor[] = [
     name: 'sophia_plan_1long_3short_funnel',
     description:
       'Deterministically plan a 1 Long (16:9 YouTube) + 3 Short (9:16 Hook Shorts) affiliate conversion pack with slot specs, scripts/angles, and sub_ids.',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+      riskLevel: 'safe',
+    },
     inputSchema: {
       type: 'object',
       required: ['productName', 'productUrl'],
@@ -231,6 +245,13 @@ export const MCP_TOOL_DESCRIPTORS: readonly McpToolDescriptor[] = [
     name: 'sophia_score_video_conversion',
     description:
       'Deterministically score a short or long affiliate video script and timing on a 0–99 5-axis conversion scale with actionable auto-fixes.',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+      riskLevel: 'safe',
+    },
     inputSchema: {
       type: 'object',
       required: ['hookText', 'fullTranscript', 'durationSec'],
@@ -249,6 +270,13 @@ export const MCP_TOOL_DESCRIPTORS: readonly McpToolDescriptor[] = [
     name: 'sophia_export_fcpxml_110',
     description:
       'Generate DTD-valid Adobe Premiere Pro / DaVinci Resolve FCPXML 1.10 XML from HTTPS clip URLs and timed caption cues.',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+      riskLevel: 'safe',
+    },
     inputSchema: {
       type: 'object',
       required: ['projectId', 'title', 'videoTracks'],
@@ -269,6 +297,13 @@ export const MCP_TOOL_DESCRIPTORS: readonly McpToolDescriptor[] = [
     name: 'sophia_compute_prime_schedule',
     description:
       'Compute 12-market buyer prime-time staggered publish timestamps (08:00 / 19:30 local buyer time; YouTube +0m, TikTok +32m, Reels +64m).',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+      riskLevel: 'safe',
+    },
     inputSchema: {
       type: 'object',
       required: ['videoLocale', 'seedKey'],
@@ -285,6 +320,13 @@ export const MCP_TOOL_DESCRIPTORS: readonly McpToolDescriptor[] = [
     name: 'sophia_list_inspiration_workflows',
     description:
       'Return Sophia’s 7 curated bilingual Agentic Workflow blueprints for autonomous affiliate video production.',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+      riskLevel: 'safe',
+    },
     inputSchema: {
       type: 'object',
       properties: {
@@ -308,6 +350,13 @@ export const MCP_TOOL_DESCRIPTORS: readonly McpToolDescriptor[] = [
     name: 'sophia_zai_reconcile_direct_usd',
     description:
       'Audit direct-brand SaaS USD commission variance (expectedUsd vs reportedPortalUsd), hard-rejecting all intermediary marketplaces, returning payoutHandledBySophia=false, leak diagnostics, and a vendor portal self-withdrawal checklist.',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+      riskLevel: 'safe',
+    },
     inputSchema: {
       type: 'object',
       required: ['brandName', 'network', 'expectedUsd', 'reportedPortalUsd'],
@@ -333,6 +382,13 @@ export const MCP_TOOL_DESCRIPTORS: readonly McpToolDescriptor[] = [
     name: 'sophia_ingest_zai_handoff',
     description:
       'Ingest a zai.sophia_handoff.v1 bundle from ZAi CLI (enforcing Direct-Brand-Only network guard & non-empty humanApprovalProof) and atomically generate a 1-Long (16:9 1920x1080) + 3-Short (9:16 1080x1920) Flagship 2026 Video Funnel, HyperFrames 60fps Motion Block recommendation, and Buyer Prime-Time Schedule.',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+      riskLevel: 'mutating',
+    },
     inputSchema: {
       type: 'object',
       required: ['brandName', 'productUrl', 'network', 'humanApprovalProof'],

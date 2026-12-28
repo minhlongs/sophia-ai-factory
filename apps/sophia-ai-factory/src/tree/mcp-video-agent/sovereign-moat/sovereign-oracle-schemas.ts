@@ -12,6 +12,7 @@
 
 import { z } from 'zod';
 import { GLOBAL_VIDEO_LOCALES } from '@/seed/i18n/global-video-languages';
+import type { McpToolAnnotations } from '../mcp-protocol-types';
 
 export const SOVEREIGN_MOAT_TOOL_NAMES = [
   'sophia_issue_zai_sovereign_lease',
@@ -24,6 +25,7 @@ export interface SovereignMcpToolDescriptor {
   readonly name: SovereignMoatToolName;
   readonly description: string;
   readonly inputSchema: Readonly<Record<string, unknown>>;
+  readonly annotations: McpToolAnnotations;
 }
 
 const GlobalVideoLocaleSchema = z.enum(GLOBAL_VIDEO_LOCALES);
@@ -77,6 +79,13 @@ export const SOVEREIGN_MOAT_TOOL_DESCRIPTORS: readonly SovereignMcpToolDescripto
     name: 'sophia_issue_zai_sovereign_lease',
     description:
       'Issue a signed Ed25519 zai_lease_v1 capability lease token (default 72h, max 168h) with a 32-byte replay-proof session HMAC key for ENTERPRISE or MASTER Sophia tenants.',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+      riskLevel: 'mutating',
+    },
     inputSchema: {
       type: 'object',
       properties: {
@@ -105,6 +114,13 @@ export const SOVEREIGN_MOAT_TOOL_DESCRIPTORS: readonly SovereignMcpToolDescripto
     name: 'sophia_sync_zai_sovereign_oracle',
     description:
       'Sync Sophia Cloud Sovereign Threat Registry (intermediary traps, www->app OAuth cookie-drop risks, Safari ITP 7-day caps, predatory clauses) and 12-locale compounding Niche EPC & UCB1 Winning Hook Priors (ENTERPRISE/MASTER only).',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+      riskLevel: 'mutating',
+    },
     inputSchema: {
       type: 'object',
       properties: {

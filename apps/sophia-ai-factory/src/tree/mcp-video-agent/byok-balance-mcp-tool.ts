@@ -73,6 +73,13 @@ export const CHECK_BYOK_BALANCE_TOOL_DESCRIPTOR: McpToolDescriptor = {
   name: 'sophia_check_byok_balance',
   description:
     'Inspect the authenticated account’s D1-encrypted BYOK provider keys (fal-ai, openrouter, elevenlabs) in Worker RAM and return masked balance/quota health without exposing raw API keys.',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+    riskLevel: 'safe',
+  },
   inputSchema: {
     type: 'object',
     properties: {

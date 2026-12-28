@@ -17,6 +17,7 @@ import {
   DIRECT_BRAND_SAAS_NETWORKS,
   type ZaiDirectBrandNetworkSlug,
 } from '@/tree/affiliate/zai-radar/zai-radar-types';
+import type { McpToolAnnotations } from '../mcp-protocol-types';
 
 export { isSafePublicHttpsUrl };
 
@@ -35,6 +36,7 @@ export interface MarketingExecutionToolDescriptor {
   readonly name: MarketingExecutionToolName;
   readonly description: string;
   readonly inputSchema: Readonly<Record<string, unknown>>;
+  readonly annotations: McpToolAnnotations;
 }
 
 export const ROUTING_MODES = [
@@ -451,6 +453,13 @@ export const MARKETING_EXECUTION_TOOL_DESCRIPTORS: readonly MarketingExecutionTo
     name: 'sophia_execute_marketing_campaign',
     description:
       'Execute a human-approved ZAi Marketing Kit campaign into a 1-Long + 3-Short video production pack, HyperFrames 60fps proof blocks, 3-arm UCB1 hook experiment, Dual-Read GEO hub assets, and 12-locale prime schedule (Direct-Brand SaaS only, zero unverified claims).',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: true,
+      riskLevel: 'mutating',
+    },
     inputSchema: {
       type: 'object',
       required: [
@@ -676,6 +685,13 @@ export const MARKETING_EXECUTION_TOOL_DESCRIPTORS: readonly MarketingExecutionTo
     name: 'sophia_compile_geo_seo_pack',
     description:
       'Compile a Dual-Read GEO SEO hub pack (HTML + /md companions for /review, /compare, /best, /deals), deterministic Schema.org JSON-LD (SoftwareApplication, FAQPage, BreadcrumbList without inventing prices), FTC disclosure, and <4KB Coupon-Lock Bridge CTA contract.',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+      riskLevel: 'safe',
+    },
     inputSchema: {
       type: 'object',
       required: ['brandName', 'productUrl', 'network', 'evidenceSha256'],
@@ -703,6 +719,13 @@ export const MARKETING_EXECUTION_TOOL_DESCRIPTORS: readonly MarketingExecutionTo
     name: 'sophia_pull_marketing_telemetry',
     description:
       'Compute closed-loop UCB1 multi-armed bandit hook scores, dead-hook culling, funnel stage conversion rates, direct-brand portal reconciliation variance, and bilingual bottleneck diagnosis for ZAi analytics.',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+      riskLevel: 'safe',
+    },
     inputSchema: {
       type: 'object',
       required: ['campaignId', 'brandName', 'network', 'hookVariants'],

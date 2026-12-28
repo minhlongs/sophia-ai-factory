@@ -18,6 +18,7 @@ import {
   classifyB2bLeadEmail,
   resolveEditorialSurfaceBranding,
 } from '@/tree/affiliate/b2b-vault';
+import { detectSelfReferral } from '@/tree/affiliate/fraud/affiliate-escrow-guard';
 import { createB2bUsdInvoiceRequest } from '@/forest/b2b-vault';
 
 const INVOICE_REQUEST_SCHEMA = z.object({
@@ -57,6 +58,93 @@ function resolveCookiePartnerRef(request: NextRequest): string | null {
   return null;
 }
 
+type PartnerLookupOutcome =
+  | { readonly status: 'found'; readonly userId: string; readonly email?: string }
+  | { readonly status: 'not_found' }
+  | { readonly status: 'tables_unavailable' };
+
+async function queryPartnerOwnerEmail(
+  db: D1Database,
+  sql: string,
+  partnerRefCode: string,
+): Promise<{ readonly queried: boolean; readonly row: { user_id: string; email?: string | null } | null }> {
+  try {
+    const row = await db
+      .prepare(sql)
+      .bind(partnerRefCode)
+      .first<{ user_id: string; email?: string | null }>();
+    return { queried: true, row: row ?? null };
+  } catch {
+    return { queried: false, row: null };
+  }
+}
+
+async function resolvePartnerIdentityForFraudCheck(
+  db: D1Database,
+  partnerRefCode: string,
+): Promise<PartnerLookupOutcome> {
+  const queries = [
+    `SELECT ap.user_id AS user_id, u.email AS email
+       FROM affiliate_partners ap
+       LEFT JOIN users u ON u.id = ap.user_id
+       WHERE UPPER(ap.partner_code) = UPPER(?1) AND ap.status = 'active'
+       LIMIT 1`,
+    `SELECT ap.user_id AS user_id, u.email AS email
+       FROM affiliate_partners ap
+       LEFT JOIN user u ON u.id = ap.user_id
+       WHERE UPPER(ap.partner_code) = UPPER(?1) AND ap.status = 'active'
+       LIMIT 1`,
+    `SELECT al.user_id AS user_id, u.email AS email
+       FROM affiliate_links al
+       LEFT JOIN users u ON u.id = al.user_id
+       WHERE UPPER(al.code) = UPPER(?1)
+       LIMIT 1`,
+    `SELECT COALESCE(rc.user_id, rc.org_id) AS user_id, u.email AS email
+       FROM referral_codes rc
+       LEFT JOIN users u ON u.id = rc.user_id
+       WHERE UPPER(rc.code) = UPPER(?1)
+       LIMIT 1`,
+  ];
+
+  let anyTableQueried = false;
+  for (const sql of queries) {
+    const res = await queryPartnerOwnerEmail(db, sql, partnerRefCode);
+    if (res.queried) anyTableQueried = true;
+    if (res.row) {
+      return { status: 'found', userId: res.row.user_id, email: res.row.email ?? undefined };
+    }
+  }
+
+  return anyTableQueried ? { status: 'not_found' } : { status: 'tables_unavailable' };
+}
+
+async function resolveEffectivePartnerRef(
+  db: D1Database,
+  candidatePartnerRef: string | null,
+  buyerEmail: string,
+): Promise<{ readonly effectivePartnerRefCode: string | null; readonly selfReferralBlocked: boolean }> {
+  if (!candidatePartnerRef) {
+    return { effectivePartnerRefCode: null, selfReferralBlocked: false };
+  }
+  const lookup = await resolvePartnerIdentityForFraudCheck(db, candidatePartnerRef);
+  if (lookup.status === 'not_found') {
+    return { effectivePartnerRefCode: null, selfReferralBlocked: false };
+  }
+  if (lookup.status === 'tables_unavailable') {
+    return { effectivePartnerRefCode: candidatePartnerRef, selfReferralBlocked: false };
+  }
+  const fraudCheck = detectSelfReferral({
+    affiliateUserId: lookup.userId,
+    buyerUserId: '',
+    affiliateEmail: lookup.email,
+    buyerEmail,
+  });
+  if (fraudCheck.isSelfReferral) {
+    return { effectivePartnerRefCode: null, selfReferralBlocked: true };
+  }
+  return { effectivePartnerRefCode: candidatePartnerRef, selfReferralBlocked: false };
+}
+
 function escapeHtml(raw: string): string {
   return raw
     .replace(/&/g, '&amp;')
@@ -92,6 +180,9 @@ function buildInvoiceAckEmail(params: {
     `<li><strong>License Tier:</strong> ${escapeHtml(params.tierCode)}</li>`,
     `<li><strong>Pure-USD Settlement Rail:</strong> ${escapeHtml(railLabel)}</li>`,
     params.partnerRefCode ? `<li><strong>Partner Attribution:</strong> <code>${escapeHtml(params.partnerRefCode)}</code></li>` : '',
+    params.partnerRefCode
+      ? `<li><strong>Double-Sided Buyer Bonus:</strong> ${escapeHtml(isVi ? 'Giảm 10% Hóa đơn B2B USD đầu tiên (tối đa $250) + Fast-Start 4K Pack Blueprint' : '10% Off First B2B USD Invoice (Up to $250) + Fast-Start 4K Pack Blueprint')}</li>`
+      : '',
     `</ul>`,
     `<p style="font-size:13px;color:#475569">${escapeHtml(isVi ? 'Đội ngũ cấp phép B2B sẽ gửi hóa đơn USD chính thức kèm Hợp đồng bản quyền phần mềm thương mại trong vòng 24 giờ làm việc.' : 'Our B2B licensing desk will issue your official Pure-USD commercial invoice and software license agreement within 1 business day.')}</p>`,
     `</div>`,
@@ -104,6 +195,9 @@ function buildInvoiceAckEmail(params: {
     `License Tier: ${params.tierCode}`,
     `Settlement Rail: ${railLabel}`,
     params.partnerRefCode ? `Partner Attribution: ${params.partnerRefCode}` : '',
+    params.partnerRefCode
+      ? `Double-Sided Buyer Bonus: ${isVi ? 'Giảm 10% Hóa đơn B2B USD đầu tiên (tối đa $250) + Fast-Start 4K Pack Blueprint' : '10% Off First B2B USD Invoice (Up to $250) + Fast-Start 4K Pack Blueprint'}`
+      : '',
   ].filter(Boolean).join('\n');
 
   return { subject, html, text };
@@ -153,7 +247,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   const branding = resolveEditorialSurfaceBranding(request.headers.get('host'));
-  const partnerRefCode = data.partnerRef ?? resolveCookiePartnerRef(request);
+  const candidatePartnerRef = data.partnerRef ?? resolveCookiePartnerRef(request);
+  const { effectivePartnerRefCode, selfReferralBlocked } = await resolveEffectivePartnerRef(
+    db,
+    candidatePartnerRef,
+    emailCheck.normalizedEmail,
+  );
+
   let saved;
   try {
     saved = await createB2bUsdInvoiceRequest(db, {
@@ -165,7 +265,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       tierCode: data.tierCode,
       billingRail: data.billingRail,
       intent: data.intent,
-      partnerRefCode,
+      partnerRefCode: effectivePartnerRefCode,
       notes: data.notes ?? null,
     });
   } catch (err) {
@@ -177,6 +277,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       { status: 500 },
     );
   }
+
+  const buyerBonusApplied = saved.partnerRefCode
+    ? { discountPct: 10, maxDiscountUsd: 250 }
+    : null;
 
   const ack = buildInvoiceAckEmail({
     locale: data.locale,
@@ -214,6 +318,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       invoiceRequestId: saved.invoiceRequestId,
       tierCode: saved.tierCode,
       partnerRefCode: saved.partnerRefCode,
+      selfReferralBlocked,
+      ...(buyerBonusApplied ? { buyerBonusApplied } : {}),
       emailDispatched,
     },
     { status: 201 },

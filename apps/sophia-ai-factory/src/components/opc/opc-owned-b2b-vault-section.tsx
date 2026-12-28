@@ -15,6 +15,7 @@ import type {
   OpcWorkspaceSummary,
 } from '@/forest/b2b-vault/opc-workspace-summary';
 import type { AnonymizedB2bVaultDemandSignal } from '@/tree/affiliate/b2b-vault';
+import { OpcSandboxReferralCard } from './opc-sandbox-referral-card';
 
 export interface OpcOwnedB2bVaultSectionProps {
   readonly locale: 'vi' | 'en';
@@ -293,6 +294,8 @@ export function OpcOwnedB2bVaultSection({ locale, summary }: OpcOwnedB2bVaultSec
           />
         </div>
       )}
+
+      <OpcSandboxReferralCard locale={locale} />
     </section>
   );
 }

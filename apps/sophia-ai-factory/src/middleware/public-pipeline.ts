@@ -46,6 +46,20 @@ const BARE_REDIRECTS: Record<string, string> = {
 const KOL_TOOLKIT_ROUTE_RE =
   /^\/(?:(en|vi)\/)?(c\/[a-zA-Z0-9][a-zA-Z0-9_-]{1,80}(\/md)?)\/?$/;
 
+const REF_ROUTE_CODE_RE = /^\/(?:(?:en|vi)\/)?ref\/([a-zA-Z0-9_-]{1,64})\/?$/;
+
+function attachPartnerRefCookieIfApplicable(pathname: string, response: NextResponse): void {
+  const match = pathname.match(REF_ROUTE_CODE_RE);
+  if (!match?.[1]) return;
+  response.cookies.set('sophia_ref', match[1], {
+    path: '/',
+    maxAge: 90 * 24 * 60 * 60,
+    httpOnly: true,
+    secure: true,
+    sameSite: 'lax',
+  });
+}
+
 function handleKolToolkitRoute(
   request: NextRequest,
   requestHeaders: Headers,
@@ -175,11 +189,13 @@ export async function handlePublicPipeline(
     }
     const redirectRes = applyCorsHeaders(NextResponse.redirect(new URL(location, request.url)), origin);
     mergeIntlResponseHeaders(redirectRes, intlRes, { skipLocation: true });
+    attachPartnerRefCookieIfApplicable(request.nextUrl.pathname, redirectRes);
     applySecurityHeaders(redirectRes, nonce, needsCsrfSeed);
     return redirectRes;
   }
 
   mergeIntlResponseHeaders(response, intlRes);
+  attachPartnerRefCookieIfApplicable(request.nextUrl.pathname, response);
   applySecurityHeaders(response, nonce, needsCsrfSeed);
   return response;
 }

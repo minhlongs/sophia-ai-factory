@@ -23,8 +23,12 @@ export interface ReferralLandingViewProps {
   subtitle: string
   cta: string
   footer: string
+  buyerBonusLabel?: string
   features: readonly ReferralFeatureItem[]
 }
+
+const DEFAULT_BUYER_BONUS_LABEL =
+  'Partner Invite Unlocked: 10% Off First B2B USD License (Up to $250) + 4K Fast-Start Blueprint'
 
 const FEATURE_ICON_MAP = {
   ai_engine: Zap,
@@ -38,6 +42,7 @@ export function ReferralLandingView({
   subtitle,
   cta,
   footer,
+  buyerBonusLabel = DEFAULT_BUYER_BONUS_LABEL,
   features,
 }: ReferralLandingViewProps) {
   const registerHref = `/register?ref=${encodeURIComponent(code)}`
@@ -53,17 +58,29 @@ export function ReferralLandingView({
           </h1>
         </div>
 
-        <p className="text-xl text-foreground/70 mb-8 max-w-xl mx-auto">
+        <p className="text-xl text-foreground/70 mb-6 max-w-xl mx-auto">
           {subtitle}
         </p>
 
-        <Link
-          href={registerHref}
-          className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-primary-600 hover:bg-primary-500 text-lg font-semibold transition-colors"
+        <div
+          data-testid="double-sided-buyer-bonus-pill"
+          className="inline-flex items-center gap-2 px-4 py-2 mb-8 rounded-full border border-emerald-400/30 bg-emerald-500/10 text-sm font-medium text-emerald-200"
         >
-          {cta}
-          <ArrowRight className="w-5 h-5" aria-hidden="true" />
-        </Link>
+          <Sparkles className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />
+          <span>
+            {buyerBonusLabel}
+          </span>
+        </div>
+
+        <div>
+          <Link
+            href={registerHref}
+            className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-primary-600 hover:bg-primary-500 text-lg font-semibold transition-colors"
+          >
+            {cta}
+            <ArrowRight className="w-5 h-5" aria-hidden="true" />
+          </Link>
+        </div>
       </div>
 
       {/* Features */}

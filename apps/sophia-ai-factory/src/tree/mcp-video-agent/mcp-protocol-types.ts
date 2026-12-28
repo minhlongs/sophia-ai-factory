@@ -86,10 +86,21 @@ export const SOPHIA_MCP_TOOL_NAMES = [
 
 export type SophiaMcpToolName = (typeof SOPHIA_MCP_TOOL_NAMES)[number];
 
+export type McpToolRiskLevel = 'safe' | 'mutating' | 'destructive';
+
+export interface McpToolAnnotations {
+  readonly readOnlyHint: boolean;
+  readonly destructiveHint: boolean;
+  readonly idempotentHint: boolean;
+  readonly openWorldHint: boolean;
+  readonly riskLevel: McpToolRiskLevel;
+}
+
 export interface McpToolDescriptor {
   readonly name: SophiaMcpToolName;
   readonly description: string;
   readonly inputSchema: Readonly<Record<string, unknown>>;
+  readonly annotations: McpToolAnnotations;
 }
 
 export interface McpToolCallContext {

@@ -50,6 +50,32 @@ const CAPTURE_SCHEMA = z.object({
   creatorRef: z.string().trim().regex(/^[a-zA-Z0-9_-]{1,64}$/).optional(),
 });
 
+function sanitizeRefCookie(raw: string | undefined): string | null {
+  if (!raw) return null;
+  const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+  return cleaned.length > 0 ? cleaned : null;
+}
+
+function resolveCookiePartnerRef(request: NextRequest): string | null {
+  const fromStore =
+    request.cookies.get('sophia_ref')?.value ??
+    request.cookies.get('affiliate_ref')?.value ??
+    request.cookies.get('ref')?.value;
+  const parsedFromStore = sanitizeRefCookie(fromStore);
+  if (parsedFromStore) return parsedFromStore;
+
+  const rawHeader = request.headers.get('cookie') ?? '';
+  for (const part of rawHeader.split(';')) {
+    const [rawKey, ...rest] = part.trim().split('=');
+    const key = rawKey?.trim();
+    if (key === 'sophia_ref' || key === 'affiliate_ref' || key === 'ref') {
+      const candidate = sanitizeRefCookie(rest.join('=').trim());
+      if (candidate) return candidate;
+    }
+  }
+  return null;
+}
+
 function escapeHtml(raw: string): string {
   return raw
     .replace(/&/g, '&amp;')
@@ -158,6 +184,32 @@ function buildDay0ReportEmail(params: {
   return { subject: copy.subject, html, text };
 }
 
+async function dispatchDay0ReportEmail(params: {
+  readonly to: string;
+  readonly unsubscribeUrl: string;
+  readonly slug: string;
+  readonly emailContent: { readonly subject: string; readonly html: string; readonly text: string };
+}): Promise<{ success: boolean; provider: 'cloudflare-email' | 'dry-run' }> {
+  try {
+    return await sendEmail({
+      to: params.to,
+      subject: params.emailContent.subject,
+      html: params.emailContent.html,
+      text: params.emailContent.text,
+      headers: {
+        'List-Unsubscribe': `<${params.unsubscribeUrl}>`,
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+      },
+      tags: [
+        { name: 'category', value: 'b2b_stack_tco_report' },
+        { name: 'slug', value: params.slug },
+      ],
+    });
+  } catch {
+    return { success: false, provider: 'dry-run' };
+  }
+}
+
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const clientIp = getClientIdentifier(request);
   const rl = await checkRateLimit(clientIp, {
@@ -227,6 +279,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     finalLeadTier = boosted.leadTier;
   }
 
+  const creatorRefCode = data.creatorRef ?? resolveCookiePartnerRef(request);
   const savedScenario = await saveB2bScenario(db, {
     tenantScopeId: branding.tenantScopeId,
     slug: computed.slug,
@@ -241,7 +294,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     breakEvenDays: computed.breakEvenDays,
     leadScore: finalLeadScore,
     leadTier: finalLeadTier,
-    creatorRefCode: data.creatorRef ?? null,
+    creatorRefCode,
   });
 
   const permalinkPath = `/${data.locale}/s/${savedScenario.scenarioId}`;
@@ -275,7 +328,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     leadScore: finalLeadScore,
     leadTier: finalLeadTier,
     firstTrafficChannel: trafficChannel,
-    creatorRefCode: data.creatorRef ?? null,
+    creatorRefCode,
     verifyTokenHash,
     watchPriceDrift: data.watchPriceDrift,
     explicitReOptIn: true,
@@ -319,28 +372,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     watchPriceDrift: data.watchPriceDrift,
   });
 
-  let emailResult: { success: boolean; provider: 'cloudflare-email' | 'dry-run' } = {
-    success: false,
-    provider: 'dry-run',
-  };
-  try {
-    emailResult = await sendEmail({
-      to: classifiedEmail.normalizedEmail,
-      subject: emailContent.subject,
-      html: emailContent.html,
-      text: emailContent.text,
-      headers: {
-        'List-Unsubscribe': `<${unsubscribeUrl}>`,
-        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-      },
-      tags: [
-        { name: 'category', value: 'b2b_stack_tco_report' },
-        { name: 'slug', value: computed.slug },
-      ],
-    });
-  } catch {
-    emailResult = { success: false, provider: 'dry-run' };
-  }
+  const emailResult = await dispatchDay0ReportEmail({
+    to: classifiedEmail.normalizedEmail,
+    unsubscribeUrl,
+    slug: computed.slug,
+    emailContent,
+  });
 
   return NextResponse.json(
     {

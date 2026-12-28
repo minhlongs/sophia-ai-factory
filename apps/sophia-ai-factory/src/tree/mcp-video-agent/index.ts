@@ -22,8 +22,10 @@ export {
   type JsonRpcSuccessResponse,
   type McpClientId,
   type McpInspirationWorkflow,
+  type McpToolAnnotations,
   type McpToolCallContext,
   type McpToolDescriptor,
+  type McpToolRiskLevel,
   type SophiaMcpToolName,
 } from './mcp-protocol-types';
 

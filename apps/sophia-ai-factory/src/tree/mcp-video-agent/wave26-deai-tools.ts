@@ -71,6 +71,13 @@ export const WAVE26_DEAI_TOOL_DESCRIPTORS: readonly McpToolDescriptor[] = [
     name: 'sophia_run_vlm_5pass_qa_critic',
     description:
       'Execute the 5-Pass Independent Post-Render VLM Visual QA Critic (lipsync, hand/face anatomy, SaaS UI legibility, caption HUD safe zones, FTC 16 CFR Part 465 compliance) and return targetedRerollSceneIds so healthy scenes are never re-billed.',
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+      riskLevel: 'safe',
+    },
     inputSchema: {
       type: 'object',
       required: ['scenes'],
@@ -102,6 +109,13 @@ export const WAVE26_DEAI_TOOL_DESCRIPTORS: readonly McpToolDescriptor[] = [
     name: 'sophia_sign_c2pa_mp4_credentials',
     description:
       'Generate a Post-FFmpeg C2PA 2.1 Content Credentials JUMBF uuid box manifest (d8fec3d6-1b0e-483c-9297-5828877ec481) with Web Crypto ECDSA-P384 (ES384) hard-binding signature and platform AI disclosure matrix. Fails closed if pipelineStage is not post_ffmpeg_final.',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+      riskLevel: 'mutating',
+    },
     inputSchema: {
       type: 'object',
       required: ['assetId', 'assetSha256', 'pipelineStage', 'aiModelsUsed'],

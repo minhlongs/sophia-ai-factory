@@ -85,6 +85,13 @@ export const CHECK_SOCIAL_CHANNEL_READINESS_TOOL_DESCRIPTOR: McpToolDescriptor =
   name: 'sophia_check_social_channel_readiness',
   description:
     'Check OAuth token validity, kill-switch status, and remaining daily publish quota for the authenticated owner’s YouTube Shorts, TikTok v2, and Instagram Reels channels.',
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+    riskLevel: 'safe',
+  },
   inputSchema: {
     type: 'object',
     required: ['channels'],

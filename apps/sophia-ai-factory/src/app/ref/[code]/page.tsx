@@ -51,6 +51,53 @@ interface AffiliateLinkRow {
   user_id: string
 }
 
+async function resolveUnifiedReferralLink(
+  db: D1Database,
+  code: string,
+): Promise<AffiliateLinkRow | null> {
+  const primaryLink = await db
+    .prepare(`SELECT id, tenant_id, offer_id, user_id FROM affiliate_links WHERE code = ?1 LIMIT 1`)
+    .bind(code)
+    .first<AffiliateLinkRow>()
+  if (primaryLink) return primaryLink
+
+  try {
+    const partnerRow = await db
+      .prepare(
+        `SELECT id, 'default' AS tenant_id, 'sophia_partner_program' AS offer_id, user_id
+         FROM affiliate_partners
+         WHERE UPPER(partner_code) = UPPER(?1) AND status = 'active'
+         LIMIT 1`,
+      )
+      .bind(code)
+      .first<AffiliateLinkRow>()
+    if (partnerRow) return partnerRow
+  } catch (err) {
+    logger.warn('[ref-page] affiliate_partners fallback lookup failed', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
+
+  try {
+    const refCodeRow = await db
+      .prepare(
+        `SELECT id, 'default' AS tenant_id, 'sophia_referral' AS offer_id, COALESCE(user_id, org_id) AS user_id
+         FROM referral_codes
+         WHERE UPPER(code) = UPPER(?1)
+         LIMIT 1`,
+      )
+      .bind(code)
+      .first<AffiliateLinkRow>()
+    if (refCodeRow) return refCodeRow
+  } catch (err) {
+    logger.warn('[ref-page] referral_codes fallback lookup failed', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
+
+  return null
+}
+
 export default async function ReferralPage({ params }: Props) {
   const { code } = await params
   const [t, tFeatures] = await Promise.all([
@@ -65,18 +112,29 @@ export default async function ReferralPage({ params }: Props) {
     redirect('/')
   }
 
-  const link = await db
-    .prepare(`SELECT id, tenant_id, offer_id, user_id FROM affiliate_links WHERE code = ?1 LIMIT 1`)
-    .bind(code)
-    .first<AffiliateLinkRow>()
+  const link = await resolveUnifiedReferralLink(db, code)
 
   if (!link) redirect('/')
   const resolvedTenantId = link.tenant_id?.trim() || 'default'
 
-  // Attribution cookie is a non-essential (marketing) tracker: only set it once the
-  // visitor has granted marketing consent. Without consent, attribution still works
-  // via the `?ref=CODE` link parameter handled server-side.
+  // Functional first-party partner claim cookie carries the 90-day Double-Sided
+  // Partner Discount claim to /contact and /register; legacy `ref` marketing
+  // cookie remains gated on explicit marketing consent.
   const cookieStore = await cookies()
+  try {
+    cookieStore.set('sophia_ref', code, {
+      path: '/',
+      maxAge: 90 * 24 * 60 * 60,
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+    })
+  } catch (err) {
+    logger.warn('[ref-page] sophia_ref cookie set failed', {
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
+
   let marketingConsent = false
   try {
     const rawConsent = cookieStore.get(CONSENT_COOKIE_NAME)?.value
