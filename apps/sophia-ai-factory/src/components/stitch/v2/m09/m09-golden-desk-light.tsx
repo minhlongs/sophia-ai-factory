@@ -333,8 +333,6 @@ export function M09GoldenDeskLight({
               </div>
             </section>
 
-            <M09DeskLightSteps content={content} />
-
             <section id="interactive-workbench" className="scroll-mt-28 space-y-6">
               <div className="space-y-2">
                 <p className="font-mono text-xs uppercase tracking-widest text-primary">
@@ -348,6 +346,8 @@ export function M09GoldenDeskLight({
                 {interactiveGuideSlot}
               </div>
             </section>
+
+            <M09DeskLightSteps content={content} />
 
             <section className="rounded-[28px] bg-surface-container p-8 border border-outline-variant/40 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
               <div className="space-y-2 max-w-2xl">

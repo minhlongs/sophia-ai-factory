@@ -24,6 +24,7 @@ import {
   ZaiSovereignReadinessHud,
   type ApiKeyMintState,
 } from './zai-sovereign-readiness-hud';
+import { ZaiCarQuickDriveStrip } from './zai-car-quick-drive-strip';
 import { ZaiAtozMissionSynthesizer } from './zai-atoz-mission-synthesizer';
 import { ZaiThreeGateBlueprintStrip } from './zai-three-gate-blueprint-strip';
 import { ZaiSovereign18ToolsMatrix } from './zai-sovereign-18-tools-matrix';
@@ -133,17 +134,7 @@ export function AgenticMcpWorkflowsPanel({
         onCopyMintedKey={() => void handleCopyMintedKey()}
       />
 
-      <ZaiAtozMissionSynthesizer
-        locale={locale}
-        deals={effectiveSnapshot.selectableDeals}
-        onOpenFlowNle={onOpenFlowNle}
-      />
-
-      <ZaiThreeGateBlueprintStrip locale={locale} />
-
-      <ZaiSovereign18ToolsMatrix locale={locale} />
-
-      <McpInspirationGalleryGrid locale={locale} />
+      <ZaiCarQuickDriveStrip locale={locale} />
 
       <McpClientConfigCard
         locale={locale}
@@ -153,6 +144,34 @@ export function AgenticMcpWorkflowsPanel({
         operatorHandle={effectiveSnapshot.operatorHandle}
         isMasterTier={effectiveSnapshot.isMasterUnlocked}
       />
+
+      <ZaiAtozMissionSynthesizer
+        locale={locale}
+        deals={effectiveSnapshot.selectableDeals}
+        onOpenFlowNle={onOpenFlowNle}
+      />
+
+      <div
+        data-testid="zai-under-the-hood-header"
+        className="rounded-xl border border-border bg-muted/40 px-4 py-3"
+      >
+        <p className="font-sans text-xs font-semibold text-foreground sm:text-sm">
+          {isVi
+            ? '🔧 Nắp Ca-pô Kỹ Thuật Tự Động (3 Cổng Bảo Vệ Ví & 18 Động Cơ Cloud MCP)'
+            : '🔧 Under-the-Hood Automation (3 Wallet-Protection Gates & 18 Cloud MCP Engines)'}
+        </p>
+        <p className="font-sans text-xs text-muted-foreground">
+          {isVi
+            ? 'Tài xế AI tự động phối hợp các động cơ bên dưới — người vận hành không cần gọi thủ công.'
+            : 'Your AI chauffeur orchestrates these engines automatically — operators never need to invoke them by hand.'}
+        </p>
+      </div>
+
+      <ZaiThreeGateBlueprintStrip locale={locale} />
+
+      <ZaiSovereign18ToolsMatrix locale={locale} />
+
+      <McpInspirationGalleryGrid locale={locale} />
     </div>
   );
 }

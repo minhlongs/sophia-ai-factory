@@ -28,6 +28,15 @@ export interface PersonaTab {
   };
 }
 
+export interface CarGearItem {
+  readonly gear: 'P' | 'D' | 'S' | 'R';
+  readonly title: string;
+  readonly slashCommand: string;
+  readonly costBadge: string;
+  readonly prompt: string;
+  readonly detail: string;
+}
+
 export interface OutcomePromptRow {
   readonly id: string;
   readonly goal: string;
@@ -83,6 +92,9 @@ export interface GuideOutcomeHubCopy {
   readonly safetyTitle: string;
   readonly safetyBody: string;
   readonly safetyShortcutNote: string;
+  readonly carGearsTitle: string;
+  readonly carGearsSubtitle: string;
+  readonly carGears: readonly CarGearItem[];
   readonly outcomeSectionTitle: string;
   readonly outcomeSectionSubtitle: string;
   readonly outcomeRows: readonly OutcomePromptRow[];
@@ -177,9 +189,9 @@ export function buildGuideAiMarkdown(locale: GuideOutcomeLocale): string {
 
 const HUB_COPY_VI: GuideOutcomeHubCopy = {
   eyebrow: 'BẮT ĐẦU TRONG 30 GIÂY · HƯỚNG ĐẾN KẾT QUẢ',
-  title: 'Chọn Đúng Kết Quả Bạn Muốn — Không Cần Đọc Tài Liệu Kỹ Thuật',
+  title: 'Lái Như Ô Tô Số Tự Động (P · D · S · R) — Không Cần Đọc Tài Liệu Kỹ Thuật',
   subtitle:
-    'Tất cả thao tác phức tạp đã được ẩn bên dưới 4 tab Web Studio và 5 câu lệnh tự nhiên. Bắt đầu thử nghiệm hoàn toàn miễn phí $0.00, chỉ tiêu tiền render khi chính bạn bấm duyệt.',
+    'Tất cả thao tác phức tạp đã được ẩn bên dưới 5 tab Web Studio và 4 số tự động (P · D · S · R) kèm ngôn ngữ tự nhiên. Bắt đầu thử nghiệm hoàn toàn miễn phí $0.00, chỉ tiêu tiền render khi chính bạn bấm duyệt.',
   copyAiMarkdownLabel: 'Sao chép Markdown cho AI',
   copyAiMarkdownBusy: 'Đang sao chép...',
   copyAiMarkdownDone: 'Đã chép Markdown (kèm /context.md & /llms.txt) — dán ngay vào Claude / ChatGPT / Cursor.',
@@ -300,6 +312,43 @@ const HUB_COPY_VI: GuideOutcomeHubCopy = {
     'AI nghiên cứu kèo, soạn kịch bản, rà soát biến động chính sách của 347 hãng SaaS và kiểm thử chuỗi tracking hoàn toàn ở mức $0.00. Hệ thống KHÔNG BAO GIỜ tự tiêu tín dụng fal.ai, KHÔNG BAO GIỜ tự đăng bài lên kênh mạng xã hội của bạn, và KHÔNG BAO GIỜ giữ hộ tiền hoa hồng affiliate của bạn nếu chưa có lệnh duyệt trực tiếp (phím [A] / Option+A hoặc tại /dashboard/approvals).',
   safetyShortcutNote:
     'Mẹo đi thẳng: Khi bạn đã chọn sẵn kèo, cứ gõ thẳng /zai-atoz để làm luôn mà không bắt buộc chạy lại mọi bước nghiên cứu từ đầu.',
+  carGearsTitle: 'Hộp Số Tự Động 4 Số (P · D · S · R) — Chỉ Cần Nhớ Đúng 4 Số Này',
+  carGearsSubtitle:
+    'Bạn chỉ cần nói tiếng Việt hoặc tiếng Anh tự nhiên như chủ xe — tài xế AI tự động sang số và lo toàn bộ phần máy móc phía sau.',
+  carGears: [
+    {
+      gear: 'P',
+      title: 'Số P · Chọn Kèo & Khách Mua',
+      slashCommand: '/zai-play',
+      costBadge: '$0.00',
+      prompt: 'Gợi ý cho tôi 3 kèo phần mềm B2B hoa hồng trọn đời dễ làm nhất hôm nay',
+      detail: 'AI tự rà 347 hãng phần mềm và khóa tệp khách mua ở hậu trường.',
+    },
+    {
+      gear: 'D',
+      title: 'Số D · Đúc Gói 4 Video 4K',
+      slashCommand: '/zai-atoz',
+      costBadge: 'Nháp $0.00 → Bấm Option+A mới chi ~$2.17',
+      prompt: 'Làm trọn bộ 1 video dài + 3 video ngắn 4K tiếng Anh cho cometly.com',
+      detail: 'AI tự chụp màn hình thật, viết kịch bản, dừng chờ bạn bấm Option+A, tự dựng 4K và đẩy lên Web chờ đăng.',
+    },
+    {
+      gear: 'S',
+      title: 'Số S · Giao Ban & Tuần Tra Tự Động',
+      slashCommand: '/zai-opc',
+      costBadge: '$0.00',
+      prompt: 'Giao ban sáng: kiểm tra các video đã đăng, link ghim và khách B2B mới hôm nay',
+      detail: 'AI tự tuần tra 4 kênh mạng xã hội và báo ngay cơ hội chốt đơn mới.',
+    },
+    {
+      gear: 'R',
+      title: 'Số R · Sửa Nhanh Không Tốn Tiền',
+      slashCommand: '/zai-fix',
+      costBadge: '$0.00',
+      prompt: 'Giữ nguyên video vừa xuất, đổi tiêu đề video ngắn số 1 cho thu hút hơn với chi phí $0',
+      detail: 'AI tự ghép lại trên máy trong vài giây, không tốn thêm 1 xu fal.ai.',
+    },
+  ],
   outcomeSectionTitle: '2. Hôm Nay Bạn Muốn Đạt Kết Quả Gì?',
   outcomeSectionSubtitle:
     'Chọn đúng mục tiêu bên dưới, bấm Chép câu lệnh và dán thẳng vào buồng lái — không cần nhớ cờ lệnh kỹ thuật.',
@@ -309,78 +358,78 @@ const HUB_COPY_VI: GuideOutcomeHubCopy = {
       goal: 'Tìm kèo SaaS hoa hồng trọn đời ngon nhất',
       slashCommand: '/zai-hunt',
       prompt:
-        '/zai-hunt "Tìm top 5 kèo Direct-Brand SaaS hoa hồng recurring từ 30%, cookie trên 60 ngày"',
+        '/zai-hunt "Tìm top 5 kèo phần mềm SaaS hoa hồng định kỳ từ 30%, thời hạn cookie trên 60 ngày"',
       costBadge: '$0.00',
     },
     {
       id: 'full-4k-bundle',
-      goal: 'Xuất trọn bộ 1 Video Dài 4K (16:9) + Thumbnail + 3 Shorts 4K (9:16)',
+      goal: 'Xuất trọn bộ 1 Video Dài 4K (16:9) + Thumbnail + 3 Video Ngắn 4K (9:16)',
       slashCommand: '/zai-atoz',
-      prompt: '/zai-atoz "Chạy trọn gói 1 dài 3 ngắn 4K tiếng Anh cho kèo cometly.com"',
-      costBadge: 'Nháp $0.00 → Duyệt [A]',
+      prompt: '/zai-atoz "Làm trọn bộ 1 video dài + 3 video ngắn 4K tiếng Anh cho cometly.com"',
+      costBadge: 'Nháp $0.00 → Duyệt Option+A',
     },
     {
       id: 'audit-script',
       goal: 'Nhờ Quân sư bắt bệnh kịch bản & rủi ro trước khi tốn tiền render',
       slashCommand: '/zai-suntzu',
       prompt:
-        '/zai-suntzu "Thẩm định điểm nghẽn chuyển đổi và rủi ro chính sách của submagic.co trước khi render"',
+        '/zai-suntzu "Kiểm tra điểm nghẽn chuyển đổi và rủi ro chính sách của submagic.co trước khi xuất video"',
       costBadge: '$0.00',
     },
     {
       id: 'policy-drift',
-      goal: 'Kiểm tra lịch sử biến động chính sách 347 kèo SaaS',
+      goal: 'Kiểm tra lịch sử biến động chính sách 347 hãng phần mềm SaaS',
       slashCommand: '/zai-deals',
       prompt:
-        '/zai-deals "Kiểm tra các kèo SaaS vừa thay đổi mức hoa hồng hoặc thời hạn cookie"',
+        '/zai-deals "Kiểm tra các hãng SaaS vừa thay đổi mức hoa hồng hoặc thời hạn cookie"',
       costBadge: '$0.00',
     },
     {
       id: 'zero-spend-edit',
-      goal: 'Sửa nhanh tiêu đề / CTA / tốc độ 1 clip đã xuất với $0.00 (0 gọi lại fal.ai)',
-      slashCommand: 'Câu lệnh tự nhiên',
+      goal: 'Sửa nhanh tiêu đề / lời kêu gọi hành động / tốc độ 1 clip đã xuất với $0.00',
+      slashCommand: '/zai-fix',
       prompt:
-        '"Giữ nguyên video đã xuất, sửa lại tiêu đề của short_01 và tăng tốc độ lên 1.08x với chi phí $0.00"',
+        '/zai-fix "Giữ nguyên video vừa xuất, đổi tiêu đề video ngắn số 1 và tăng nhịp lên 1.08x với chi phí $0"',
       costBadge: '$0.00',
     },
     {
       id: 'attribution-geo',
-      goal: 'Kiểm tra chuỗi ghi nhận hoa hồng click → đăng ký → lên đơn ($0.00, không chạm sổ cái thật) & tạo cụm bài GEO SEO',
+      goal: 'Kiểm tra chuỗi ghi nhận hoa hồng ($0.00) & tạo cụm bài đánh giá thân thiện tìm kiếm AI',
       slashCommand: '/zai-mkt',
       prompt:
-        '/zai-mkt "Kiểm tra chuỗi tracking direct-brand và biên dịch gói bài review/compare Dual-Read GEO cho cometly.com"',
+        '/zai-mkt "Kiểm tra link ghi nhận hoa hồng và viết bộ bài đánh giá, so sánh cho cometly.com"',
       costBadge: '$0.00',
     },
     {
       id: 'marketing-playbook',
-      goal: 'Chạy Playbook chiến dịch SaaS 5 mẫu có khóa ICP, đối soát bằng chứng và 3 cổng duyệt rõ ràng',
+      goal: 'Khóa chân dung khách mua lý tưởng & góc so sánh đối thủ công bằng cho chiến dịch mới',
       slashCommand: '/zai-play',
       prompt:
-        '/zai-play "Khởi tạo playbook high-ticket-b2b-saas cho cometly.com, khóa ICP qua /zai-research và so sánh đối thủ qua /zai-competitor"',
+        '/zai-play "Khóa tệp khách mua và góc so sánh công bằng cho cometly.com trước khi làm video"',
       costBadge: '$0.00',
     },
     {
       id: 'ethical-cro',
-      goal: 'Kiểm tra độ tin cậy SubID tracking & tối ưu chuyển đổi A/B không dùng chiêu trò (CRO đạo đức)',
+      goal: 'Kiểm tra chất lượng lượt nhấp link đối tác & gợi ý phương án thử nghiệm A/B',
       slashCommand: '/zai-cro',
       prompt:
-        '/zai-cro "Kiểm tra đủ dữ liệu click SubID chưa và đề xuất giả thuyết A/B ưu tiên cho chiến dịch cometly.com"',
+        '/zai-cro "Kiểm tra dữ liệu lượt nhấp và đề xuất phương án thử nghiệm A/B ưu tiên cho cometly.com"',
       costBadge: '$0.00',
     },
     {
       id: 'opc-patrol-and-vault',
-      goal: 'Chạy Giao Ban Sáng Chỉ Huy OPC, Tuần Tra Hậu Xuất Bản 6 Mốc & Soi Kho Tệp B2B Vault',
+      goal: 'Chạy Giao Ban Sáng, tuần tra các video đã đăng & tổng hợp tệp khách hàng B2B mới',
       slashCommand: '/zai-opc',
       prompt:
-        '/zai-opc "Chạy tuần tra hậu xuất bản 6 mốc (T+1h..T+14d), hiệu chuẩn GBrain Brier và tổng hợp Whale B2B Vault hôm nay"',
+        '/zai-opc "Giao ban sáng: kiểm tra các video đã đăng, link ghim và tệp khách B2B mới hôm nay"',
       costBadge: '$0.00',
     },
     {
       id: 'self-sell-sophia-deal0',
-      goal: 'Flagship Deal #0: Quảng bá Sophia AI Factory (Pure USD Partner Program — 30% định kỳ / $499.90 MASTER, cookie 90 ngày)',
-      slashCommand: '/zai-play + /zai-atoz',
+      goal: 'Kèo chủ lực #0: Giới thiệu Sophia AI Factory (30% hoa hồng định kỳ USD, cookie 90 ngày)',
+      slashCommand: '/zai-atoz',
       prompt:
-        '/zai-play create --slug sophia-self-sell --template high-ticket-b2b-saas --domain aff.mekongmind.com --brand "Sophia AI Factory" && /zai-atoz aff.mekongmind.com',
+        '/zai-atoz "Làm trọn bộ 1 video dài + 3 video ngắn 4K giới thiệu Sophia AI Factory (aff.mekongmind.com)"',
       costBadge: '~$2.17 BYOK',
     },
   ],
@@ -432,10 +481,10 @@ const HUB_COPY_VI: GuideOutcomeHubCopy = {
     },
     {
       id: 'compare-verified',
-      title: 'So sánh 2 hãng SaaS có khóa ngày xác minh verified_as_of',
+      title: 'So sánh 2 hãng SaaS có ngày đối chiếu minh bạch',
       stages: ['/zai-deals (Kiểm chính sách)', '/zai-suntzu (Đối chiếu số liệu)', '/zai-mkt (Biên dịch bảng so sánh)'],
       gateLabel: '👤 Người duyệt — Phím A',
-      outcome: 'Bài so sánh & video đối chiếu có dấu ngày verified_as_of minh bạch.',
+      outcome: 'Bài so sánh & video đối chiếu có ngày xác minh giá và điều khoản minh bạch.',
     },
     {
       id: 'geo-no-shopify',
@@ -457,13 +506,13 @@ const HUB_COPY_VI: GuideOutcomeHubCopy = {
     'Dừng chuỗi ngay khi thiếu bằng chứng giá/hoa hồng thật từ trang hãng — không bao giờ lấp chỗ trống bằng số liệu suy đoán.',
   includedTitle: '5. Giải Ngố Thành Phần Đi Kèm & Tương Thích Công Cụ AI',
   includedSubtitle:
-    'Bạn chỉ cần nhớ đúng 5 câu lệnh hoặc 4 tab trên Web — mọi lớp kiểm soát chất lượng và kỹ thuật đều chạy tự động phía sau.',
+    'Bạn chỉ cần nhớ đúng 4 số tự động (P · D · S · R) hoặc 5 tab trên Web Studio — mọi lớp kiểm soát chất lượng và kỹ thuật đều chạy tự động phía sau.',
   includedColUser: 'Bạn gõ hoặc bấm gì',
   includedColSystem: 'Hệ thống tự động lo phía sau',
   includedRows: [
     {
-      userAction: 'Chỉ 5 lệnh /zai-* (hoặc 4 tab trên Web Studio)',
-      systemAutomated: '51 Dual MCP tools & 29 lệnh CLI tự phối hợp đúng thứ tự.',
+      userAction: 'Chỉ 4 số tự động /zai-* (hoặc 5 tab trên Web Studio)',
+      systemAutomated: '51 Dual MCP tools & 31 lệnh CLI tự phối hợp đúng thứ tự.',
     },
     {
       userAction: 'Chọn kèo SaaS muốn làm nội dung',
@@ -471,7 +520,7 @@ const HUB_COPY_VI: GuideOutcomeHubCopy = {
     },
     {
       userAction: 'Bấm duyệt [A] / Option+A hoặc Duyệt trên Web',
-      systemAutomated: 'Bộ cổng Pre-Spend, NeverSay & chuẩn âm thanh Broadcast -1.6 dBTP tự động kiểm định.',
+      systemAutomated: 'Bộ cổng bảo vệ chi phí, kiểm duyệt nội dung & chuẩn âm thanh tự động chạy trước khi xuất bản.',
     },
   ],
   runtimeTitle: 'Bảng Tương Thích Bề Mặt Chạy',
@@ -483,7 +532,7 @@ const HUB_COPY_VI: GuideOutcomeHubCopy = {
     {
       surface: 'Web Studio (/video-studio)',
       setup: '0 cài đặt · Mọi gói',
-      invocation: 'Bấm trực tiếp trên 4 tab giao diện',
+      invocation: 'Bấm trực tiếp trên 5 tab giao diện',
       warRoomHud: 'Duyệt trực quan tại /dashboard/approvals',
     },
     {
@@ -509,9 +558,9 @@ const HUB_COPY_VI: GuideOutcomeHubCopy = {
 
 const HUB_COPY_EN: GuideOutcomeHubCopy = {
   eyebrow: 'START IN 30 SECONDS · OUTCOME-FIRST GUIDE',
-  title: 'Pick the Outcome You Want — Skip the Dense Engineering Spec',
+  title: 'Drive Like an Automatic Car (P · D · S · R) — Skip the Dense Engineering Spec',
   subtitle:
-    'All underlying automation stays cleanly behind 4 Web Studio tabs and 5 natural commands. Run your first draft workflow at $0.00 and only spend render credits when you personally approve.',
+    'All underlying automation stays cleanly behind 5 Web Studio tabs and 4 automatic gears (P · D · S · R) with plain natural speech. Start at $0.00 and only spend render credits when you personally approve.',
   copyAiMarkdownLabel: 'Copy Markdown for AI',
   copyAiMarkdownBusy: 'Copying...',
   copyAiMarkdownDone: 'Copied AI Markdown (with /context.md & /llms.txt) — paste into Claude, ChatGPT, or Cursor.',
@@ -632,6 +681,43 @@ const HUB_COPY_EN: GuideOutcomeHubCopy = {
     'AI researches deals, drafts scripts, audits 347 SaaS policy changes, and tests attribution chains for $0.00. It NEVER spends fal.ai credits, NEVER publishes to your social accounts, and NEVER holds your affiliate commissions without your explicit human approval (key [A] / Option+A or /dashboard/approvals).',
   safetyShortcutNote:
     'Direct shortcut: If you already picked a SaaS deal, type /zai-atoz directly — you never have to re-run earlier research steps first.',
+  carGearsTitle: '4-Gear Automatic Transmission (P · D · S · R) — The Only 4 Gears You Ever Need',
+  carGearsSubtitle:
+    'Speak in plain English or Vietnamese like a car owner — your AI chauffeur shifts gears and handles all underlying tools automatically.',
+  carGears: [
+    {
+      gear: 'P',
+      title: 'Gear P · Pick Offer & Buyer',
+      slashCommand: '/zai-play',
+      costBadge: '$0.00',
+      prompt: 'Suggest the 3 easiest high-commission recurring B2B SaaS deals to promote today',
+      detail: 'AI scans 347 direct-brand programs and locks your target buyer profile behind the scenes.',
+    },
+    {
+      gear: 'D',
+      title: 'Gear D · Produce 4K Video Pack',
+      slashCommand: '/zai-atoz',
+      costBadge: '$0.00 Draft → Press Option+A to spend ~$2.17',
+      prompt: 'Create a complete 1 Long + 3 Shorts 4K English video pack for cometly.com',
+      detail: 'AI captures real product UI, drafts scripts, pauses for your Option+A approval, renders 4K, and syncs to Web.',
+    },
+    {
+      gear: 'S',
+      title: 'Gear S · Morning Brief & Patrol',
+      slashCommand: '/zai-opc',
+      costBadge: '$0.00',
+      prompt: 'Morning brief: check published videos, pinned links, and new B2B leads today',
+      detail: 'AI patrols 4 social channels and highlights fresh deal opportunities automatically.',
+    },
+    {
+      gear: 'R',
+      title: 'Gear R · Zero-Cost Quick Fix',
+      slashCommand: '/zai-fix',
+      costBadge: '$0.00',
+      prompt: 'Keep the rendered video, make Short #1 headline punchier at $0 cost',
+      detail: 'AI remuxes locally in seconds without spending a single extra fal.ai cent.',
+    },
+  ],
   outcomeSectionTitle: '2. What Outcome Do You Want Today?',
   outcomeSectionSubtitle:
     'Match your goal below, click Copy Prompt, and paste straight into your cockpit — zero raw CLI flags required.',
@@ -648,8 +734,8 @@ const HUB_COPY_EN: GuideOutcomeHubCopy = {
       id: 'full-4k-bundle',
       goal: 'Produce a complete 1 Long 4K (16:9) + Thumbnail + 3 Shorts 4K (9:16) bundle',
       slashCommand: '/zai-atoz',
-      prompt: '/zai-atoz "Run full 1 Long 4K + Thumbnail + 3 Shorts 4K English bundle for cometly.com"',
-      costBadge: '$0.00 Draft → [A]',
+      prompt: '/zai-atoz "Create a complete 1 Long + 3 Shorts 4K English video pack for cometly.com"',
+      costBadge: '$0.00 Draft → Option+A',
     },
     {
       id: 'audit-script',
@@ -670,49 +756,49 @@ const HUB_COPY_EN: GuideOutcomeHubCopy = {
     {
       id: 'zero-spend-edit',
       goal: 'Quickly edit title / CTA / speed of an exported clip for $0.00 (zero fal.ai re-calls)',
-      slashCommand: 'Natural Prompt',
+      slashCommand: '/zai-fix',
       prompt:
-        '"Keep exported footage, update the headline on short_01 and set speed to 1.08x at $0.00 cost"',
+        '/zai-fix "Keep exported footage, update the headline on Short #1 and set pace to 1.08x at $0 cost"',
       costBadge: '$0.00',
     },
     {
       id: 'attribution-geo',
-      goal: 'Verify click → signup → conversion attribution ($0.00, no live ledger touch) & generate GEO SEO cluster',
+      goal: 'Verify affiliate link tracking ($0.00) & generate AI-search-friendly review and comparison pages',
       slashCommand: '/zai-mkt',
       prompt:
-        '/zai-mkt "Verify the direct-brand tracking chain and compile a Dual-Read GEO review/compare bundle for cometly.com"',
+        '/zai-mkt "Verify the direct-brand tracking link and write a review and comparison bundle for cometly.com"',
       costBadge: '$0.00',
     },
     {
       id: 'marketing-playbook',
-      goal: 'Run a stateful 5-template SaaS Marketing Playbook with ICP lock, claim reconciliation, and 3-boundary authority',
+      goal: 'Lock target buyer profile & fair competitor switching angle for a new campaign',
       slashCommand: '/zai-play',
       prompt:
-        '/zai-play "Create a high-ticket-b2b-saas playbook for cometly.com, lock ICP via /zai-research, and build switching wedge via /zai-competitor"',
+        '/zai-play "Lock the ideal buyer profile and fair competitor comparison angle for cometly.com"',
       costBadge: '$0.00',
     },
     {
       id: 'ethical-cro',
-      goal: 'Verify SubID tracking reliability & design pre-registered ethical A/B hypotheses',
+      goal: 'Verify click tracking reliability & suggest ethical A/B conversion tests',
       slashCommand: '/zai-cro',
       prompt:
-        '/zai-cro "Check SubID tracking readiness and design the next pre-registered A/B test for cometly.com"',
+        '/zai-cro "Check partner click tracking readiness and recommend the next A/B test for cometly.com"',
       costBadge: '$0.00',
     },
     {
       id: 'opc-patrol-and-vault',
-      goal: 'Run OPC Commander Morning Brief, 6-Window Post-Publish Patrol & Owned B2B Vault Triage',
+      goal: 'Run Morning Brief, patrol published videos & summarize new B2B leads',
       slashCommand: '/zai-opc',
       prompt:
-        '/zai-opc "Run 6-window post-publish patrol (T+1h..T+14d), calibrate GBrain Brier scores, and summarize Owned B2B Whale Vault leads"',
+        '/zai-opc "Morning brief: check published videos, pinned links, and new B2B leads today"',
       costBadge: '$0.00',
     },
     {
       id: 'self-sell-sophia-deal0',
-      goal: 'Flagship Deal #0: Promote Sophia AI Factory (Pure USD Partner Program — 30% Recurring / $499.90 MASTER, 90-Day Cookie)',
-      slashCommand: '/zai-play + /zai-atoz',
+      goal: 'Flagship Deal #0: Promote Sophia AI Factory (30% recurring USD commission, 90-day cookie)',
+      slashCommand: '/zai-atoz',
       prompt:
-        '/zai-play create --slug sophia-self-sell --template high-ticket-b2b-saas --domain aff.mekongmind.com --brand "Sophia AI Factory" && /zai-atoz aff.mekongmind.com',
+        '/zai-atoz "Create a complete 1 Long + 3 Shorts 4K bundle promoting Sophia AI Factory (aff.mekongmind.com)"',
       costBadge: '~$2.17 BYOK',
     },
   ],
@@ -764,10 +850,10 @@ const HUB_COPY_EN: GuideOutcomeHubCopy = {
     },
     {
       id: 'compare-verified',
-      title: 'Compare 2 SaaS Brands Locked to verified_as_of Date',
+      title: 'Compare 2 SaaS Brands with Transparent Verification Dates',
       stages: ['/zai-deals (Policy check)', '/zai-suntzu (Fact cross-check)', '/zai-mkt (Comparison matrix)'],
       gateLabel: '👤 Human Gate — Key A',
-      outcome: 'Timestamped comparison article & video with transparent verified_as_of citations.',
+      outcome: 'Timestamped comparison article & video backed by verified brand pricing dates.',
     },
     {
       id: 'geo-no-shopify',
@@ -789,13 +875,13 @@ const HUB_COPY_EN: GuideOutcomeHubCopy = {
     'Stop the chain immediately whenever real pricing or commission evidence from the brand page is missing — never fill gaps with guessed numbers.',
   includedTitle: '5. What You Invoke vs. What Runs Automatically & AI Surface Compatibility',
   includedSubtitle:
-    'You only interact with 5 /zai-* commands or 4 Web Studio tabs; all 51 Dual MCP tools, policy ledgers, and compliance gates execute automatically underneath.',
+    'You only interact with 4 automatic gears (P · D · S · R) or 5 Web Studio tabs; all 51 Dual MCP tools, policy ledgers, and compliance gates execute automatically underneath.',
   includedColUser: 'What you type or click',
   includedColSystem: 'What Sophia handles automatically',
   includedRows: [
     {
-      userAction: 'Only 5 /zai-* commands (or 4 Web Studio tabs)',
-      systemAutomated: '51 Dual MCP tools & 29 CLI commands coordinate automatically under the hood.',
+      userAction: 'Only 4 automatic gears /zai-* (or 5 Web Studio tabs)',
+      systemAutomated: '51 Dual MCP tools & 31 CLI commands coordinate automatically under the hood.',
     },
     {
       userAction: 'Select a Direct-Brand SaaS program',
@@ -803,7 +889,7 @@ const HUB_COPY_EN: GuideOutcomeHubCopy = {
     },
     {
       userAction: 'Press [A] / Option+A or Approve on Web',
-      systemAutomated: 'Pre-Spend, NeverSay, and Broadcast -1.6 dBTP loudness gates enforce quality automatically.',
+      systemAutomated: 'Pre-Spend protection, content safety, and broadcast loudness gates enforce quality automatically.',
     },
   ],
   runtimeTitle: 'AI Surface Compatibility Matrix',
@@ -815,7 +901,7 @@ const HUB_COPY_EN: GuideOutcomeHubCopy = {
     {
       surface: 'Web Studio (/video-studio)',
       setup: 'Zero install · All plans',
-      invocation: 'Point-and-click 4-Tab Studio',
+      invocation: 'Point-and-click 5-Tab Studio',
       warRoomHud: 'Visual approval queue at /dashboard/approvals',
     },
     {

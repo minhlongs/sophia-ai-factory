@@ -59,8 +59,8 @@ export function GuideDeepTechnicalDrawer({
 
   const isVi = locale === 'vi';
   const summaryLabel = isVi
-    ? 'Mở Tài Liệu Tham Chiếu Kỹ Thuật Chuyên Sâu (51 Dual MCP Tools, Cờ Lệnh CLI, Pre-Render & Sơ Đồ Kiến Trúc 64 Node)'
-    : 'Open Deep Technical Reference (51 Dual MCP Tools, CLI Flags, Pre-Render Specs & 64-Node Architecture Workbench)';
+    ? '🔧 Mở Nắp Ca-pô Kỹ Thuật (Chỉ dành cho Kỹ sư — Người vận hành không cần đọc · 51 Dual MCP, Cờ CLI & Kiến trúc 64 Node)'
+    : '🔧 Open Under-the-Hood Engineering Reference (Engineers Only — Optional for Operators · 51 Dual MCP, CLI Flags & 64-Node Spec)';
   const helperHint = isVi
     ? 'Dành cho kỹ sư hoặc khi cần tra cứu chi tiết kỹ thuật · Nhấp để mở rộng hoặc thu gọn'
     : 'For engineers and deep architectural inspection · Click to expand or collapse';

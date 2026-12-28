@@ -25,6 +25,11 @@ export {
 } from './zai-sovereign-readiness-hud';
 
 export {
+  ZaiCarQuickDriveStrip,
+  type ZaiCarQuickDriveStripProps,
+} from './zai-car-quick-drive-strip';
+
+export {
   ZaiAtozMissionSynthesizer,
   type ZaiAtozMissionSynthesizerProps,
 } from './zai-atoz-mission-synthesizer';

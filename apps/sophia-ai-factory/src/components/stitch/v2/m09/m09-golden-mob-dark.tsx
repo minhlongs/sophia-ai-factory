@@ -281,8 +281,6 @@ export function M09GoldenMobDark({
             </div>
           </section>
 
-          <M09MobDarkSteps content={content} />
-
           <section id="interactive-workbench" className="scroll-mt-20 space-y-4">
             <div className="space-y-1.5">
               <p className="font-mono text-[11px] uppercase tracking-widest text-primary">
@@ -296,6 +294,8 @@ export function M09GoldenMobDark({
               {interactiveGuideSlot}
             </div>
           </section>
+
+          <M09MobDarkSteps content={content} />
 
           <div className="v3-core">{aeoSlot}</div>
 

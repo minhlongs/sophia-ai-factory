@@ -96,34 +96,34 @@ function pick<T>(isVi: boolean, vi: T, en: T): T {
 function buildM09TocItems(isVi: boolean): M09Content['tocItems'] {
   return [
     {
-      id: 'byok-keys',
+      id: 'interactive-workbench',
       step: '01',
+      label: pick(isVi, 'Bảng Điều Khiển Lái Nhanh', 'Quick-Drive Cockpit'),
+      href: '#interactive-workbench',
+    },
+    {
+      id: 'byok-keys',
+      step: '02',
       label: pick(isVi, 'Cấu hình khóa BYOK', 'Provision BYOK Keys'),
       href: '#byok-keys',
     },
     {
       id: 'telegram',
-      step: '02',
+      step: '03',
       label: pick(isVi, 'Kết nối Telegram', 'Connect Telegram'),
       href: '#telegram',
     },
     {
       id: 'edge-health',
-      step: '03',
-      label: pick(isVi, 'Xác thực Edge Health', 'Verify Edge Health'),
+      step: '04',
+      label: pick(isVi, 'Sức khỏe hệ thống', 'System Health'),
       href: '#edge-health',
     },
     {
       id: 'launch-checklist',
-      step: '04',
-      label: pick(isVi, 'Danh sách kiểm tra', 'Launch Checklist'),
-      href: '#launch-checklist',
-    },
-    {
-      id: 'interactive-workbench',
       step: '05',
-      label: pick(isVi, 'Bàn làm việc tương tác', 'Interactive Workbench'),
-      href: '#interactive-workbench',
+      label: pick(isVi, 'Kiểm tra trước khi chạy', 'Pre-Flight Checklist'),
+      href: '#launch-checklist',
     },
   ];
 }
@@ -134,8 +134,8 @@ function buildM09ProviderKeys(isVi: boolean): M09Content['providerKeys'] {
       provider: 'fal.ai (1-Key $10 All-in-One)',
       role: pick(
         isVi,
-        'Mở trọn 8 Node: LLM (openrouter/router), ElevenLabs/MiniMax Speech-02 Turbo, KOL Kling Avatar v2 ($0.0562/s) & OmniHuman v2 ($0.105/s), Flux Dev 5400K, Veo 3.1 & Compose 30fps',
-        'Unlocks all 8 Nodes: LLM (openrouter/router), ElevenLabs/MiniMax Speech-02 Turbo, Kling Avatar v2 ($0.0562/s) & OmniHuman v2 ($0.105/s), 5400K Flux Dev, Veo 3.1 & 30fps Compose',
+        'Chìa khóa chính duy nhất: tự lo toàn bộ lời thoại, giọng đọc tự nhiên, MC ảo, hình ảnh sản phẩm và xuất gói 4K (1 Video Dài + 3 Video Ngắn)',
+        'Single master key: powers spoken scripts, natural voiceovers, virtual host, product visuals, and 4K bundle rendering (1 Long + 3 Shorts)',
       ),
       envHint: 'key_id:key_secret',
       required: true,
@@ -144,28 +144,28 @@ function buildM09ProviderKeys(isVi: boolean): M09Content['providerKeys'] {
       provider: 'OpenRouter / Anthropic',
       role: pick(
         isVi,
-        'Tùy chọn nâng cao: Override kịch bản UGC nói tự nhiên & Miếu Toán 90 ngày',
-        'Optional override: Direct Spoken Creator UGC Script & 90-Day Miếu Toán',
+        'Tùy chọn nâng cao: dùng tài khoản viết kịch bản riêng nếu bạn đã có sẵn',
+        'Optional override: connect your own scriptwriting model account if desired',
       ),
       envHint: 'sk-or-v1-••••',
       required: false,
     },
     {
-      provider: 'ElevenLabs v3',
+      provider: 'ElevenLabs',
       role: pick(
         isVi,
-        'Tùy chọn nâng cao: Override voice clone riêng & phụ đề Karaoke 0ms',
-        'Optional override: Custom Voice Clone & 0ms Karaoke wordTimings',
+        'Tùy chọn nâng cao: gắn giọng đọc nhân bản riêng (Voice Clone) của kênh bạn',
+        'Optional override: attach your own custom channel voice clone',
       ),
       envHint: 'sk_••••••••',
       required: false,
     },
     {
-      provider: 'HeyGen Avatar IV',
+      provider: 'HeyGen',
       role: pick(
         isVi,
-        'Tùy chọn nâng cao: Override nếu đã có sẵn gói HeyGen Avatar IV / Hyperframes',
-        'Optional override: Only if you already hold a HeyGen Avatar IV / Hyperframes plan',
+        'Tùy chọn nâng cao: chỉ cần dán nếu bạn đã mua sẵn gói MC ảo HeyGen riêng',
+        'Optional override: only needed if you already hold a dedicated HeyGen avatar plan',
       ),
       envHint: 'key_••••••••',
       required: false,
@@ -195,8 +195,8 @@ export function buildM09Content(
     ),
     heroSubtitle: pick(
       isVi,
-      'Chỉ 1 khóa FAL_KEY $10 trả theo lượt (0% phụ phí Sophia) mở trọn Video Studio 4-Tab và ZAi Direct-Brand SaaS Radar — không cần Shopify hay sàn trung gian. AI nghiên cứu và tạo storyboard $0.00; mọi lượt render 4K và đăng kênh đều do bạn duyệt (100% hoa hồng thuộc bạn).',
-      'One single $10 Pay-As-You-Go FAL_KEY (0% Sophia markup) unlocks the 4-Tab Video Studio and ZAi Direct-Brand SaaS Radar — no Shopify or intermediary marketplaces. AI drafts research and storyboards at $0.00, while paid 4K renders and publishing require your approval (100% creator commissions).',
+      'Chỉ 1 khóa FAL_KEY $10 trả theo lượt (0% phụ phí Sophia) → Lên kịch bản & chụp giao diện thật $0.00 → Xuất trọn gói 4K (1 Video Dài 16:9 + 3 Video Ngắn 9:16) ~$2.17 chỉ khi chính bạn bấm duyệt → 100% hoa hồng SaaS USD về thẳng tài khoản hãng của bạn.',
+      '1 single $10 Pay-As-You-Go FAL_KEY (0% Sophia markup) → Draft scripts & live product UI proof at $0.00 → Render a full 4K bundle (1 Long 16:9 + 3 Shorts 9:16) for ~$2.17 only when you approve → Keep 100% of direct-brand SaaS USD commissions.',
     ),
     backToDashboardLabel: pick(isVi, 'Về bảng điều khiển', 'Back to Dashboard'),
     ctaPrimary: pick(isVi, 'Mở Trình Thiết Lập', 'Open Setup Wizard'),
@@ -217,19 +217,19 @@ export function buildM09Content(
     ],
     tocHeading: pick(isVi, 'Lộ Trình Thiết Lập', 'Onboarding Path'),
     tocItems: buildM09TocItems(isVi),
-    step1Eyebrow: pick(isVi, 'BƯỚC 01 · BẢO MẬT BYOK', 'STEP 01 · BYOK CREDENTIALS'),
+    step1Eyebrow: pick(isVi, 'BƯỚC 02 · CHÌA KHÓA BYOK', 'STEP 02 · BYOK CREDENTIALS'),
     step1Heading: pick(
       isVi,
-      'Dán 1 Khóa FAL_KEY ($10) + Tùy Chọn Override',
+      'Dán 1 Khóa FAL_KEY ($10) + Tùy Chọn Nâng Cao',
       'Paste 1 FAL_KEY ($10) + Optional Overrides',
     ),
     step1Body: pick(
       isVi,
-      'Nạp đúng $10 tại fal.ai/dashboard/billing (tắt Auto-Topup), tạo 1 khóa API tại fal.ai/dashboard/keys và dán vào Setup Wizard (mã hóa AES-256-GCM, 0 byte lưu trên Sophia R2). 1 khóa duy nhất mở trọn 8 Node (Kling Avatar v2, OmniHuman v2, MiniMax Speech-02 Turbo, Seedance Pro, Hailuo-02, Veo 3.1) — tiết kiệm 82% vốn nạp ban đầu so với mua lẻ gói tháng HeyGen/TopView/ElevenLabs ($54+ → $10). Các khóa rời OpenRouter/Anthropic, ElevenLabs, HeyGen chỉ là tùy chọn nâng cao.',
-      'Load $10 once at fal.ai/dashboard/billing (turn OFF Auto-Topup), create 1 API key at fal.ai/dashboard/keys, and paste into Setup Wizard (AES-256-GCM encrypted, 0 bytes on Sophia R2). One key unlocks all 8 Nodes (Kling Avatar v2, OmniHuman v2, MiniMax Speech-02 Turbo, Seedance Pro, Hailuo-02, Veo 3.1) — saving 82% upfront deposit vs monthly HeyGen/TopView/ElevenLabs plans ($54+ → $10). Dedicated OpenRouter/Anthropic, ElevenLabs, and HeyGen keys remain optional overrides.',
+      'Nạp đúng $10 trả theo lượt tại fal.ai/dashboard/billing (tắt Auto-Topup), tạo 1 khóa API và dán vào Setup Wizard (mã hóa AES-256-GCM, 0% phụ phí Sophia). Lên kịch bản & chụp giao diện thật luôn $0.00; xuất trọn gói 4K (1 Video Dài 16:9 + 3 Video Ngắn 9:16) ~$2.17 chỉ khi chính bạn bấm duyệt. Các khóa OpenRouter, ElevenLabs, HeyGen chỉ là tùy chọn nâng cao.',
+      'Load $10 Pay-As-You-Go at fal.ai/dashboard/billing (turn OFF Auto-Topup), create 1 API key, and paste into Setup Wizard (AES-256-GCM encrypted, 0% Sophia markup). Scripting and real UI capture always stay $0.00; rendering a full 4K bundle (1 Long 16:9 + 3 Shorts 9:16) costs ~$2.17 only when you personally approve. OpenRouter, ElevenLabs, and HeyGen keys remain optional overrides.',
     ),
     providerKeys: buildM09ProviderKeys(isVi),
-    step2Eyebrow: pick(isVi, 'BƯỚC 02 · ĐIỀU KHIỂN TELEGRAM', 'STEP 02 · TELEGRAM COMMANDS'),
+    step2Eyebrow: pick(isVi, 'BƯỚC 03 · ĐIỀU KHIỂN TELEGRAM', 'STEP 03 · TELEGRAM COMMANDS'),
     step2Heading: pick(
       isVi,
       'Kết Nối & Điều Khiển Qua Telegram (@Sophia_Bbot)',
@@ -266,7 +266,7 @@ export function buildM09Content(
         ),
       },
     ],
-    step3Eyebrow: pick(isVi, 'BƯỚC 03 · KIỂM CHỨNG HỆ THỐNG', 'STEP 03 · EDGE VERIFICATION'),
+    step3Eyebrow: pick(isVi, 'BƯỚC 04 · SỨC KHỎE HỆ THỐNG', 'STEP 04 · SYSTEM HEALTH'),
     step3Heading: pick(
       isVi,
       'Xác Thực Sức Khỏe Edge & Toàn Vẹn Bản Dựng',
@@ -297,7 +297,7 @@ export function buildM09Content(
         ),
       },
     ],
-    step4Eyebrow: pick(isVi, 'BƯỚC 04 · SẴN SÀNG VẬN HÀNH', 'STEP 04 · LAUNCH READINESS'),
+    step4Eyebrow: pick(isVi, 'BƯỚC 05 · KIỂM TRA TRƯỚC KHI CHẠY', 'STEP 05 · PRE-FLIGHT CHECKLIST'),
     step4Heading: pick(
       isVi,
       'Xác Nhận & Danh Sách Kiểm Tra Vận Hành',
@@ -311,37 +311,37 @@ export function buildM09Content(
     checklistItems: [
       {
         id: 'keys',
-        title: pick(isVi, '1 Khóa FAL_KEY ($10) & Auto-Tier Đã Xác Thực', '1 Single FAL_KEY ($10) & Auto-Tier Verified'),
+        title: pick(isVi, '1 Khóa FAL_KEY ($10) Đã Sẵn Sàng', '1 Single FAL_KEY ($10) Ready'),
         detail: pick(
           isVi,
-          '1 khóa fal.ai ($10, tắt Auto-Topup) mã hóa AES-256-GCM trong Setup Wizard mở trọn Auto-Tier ($0.00 Probe → ~$0.28 4-Beat → ~$0.65 Motion Pro & V_BE) và 3-in-1 Matrix (-38%..-55%) — 0 byte lưu trên Sophia R2.',
-          '1 fal.ai key ($10, Auto-Topup OFF) AES-256-GCM verified in Setup Wizard unlocks Auto-Tier ($0.00 Probe → ~$0.28 4-Beat → ~$0.65 Motion Pro & V_BE) and 3-in-1 Matrix (-38%..-55%) — 0 bytes on Sophia R2.',
+          '1 khóa fal.ai ($10 trả theo lượt, tắt Auto-Topup) mã hóa AES-256-GCM trong Setup Wizard — lên kịch bản & chụp màn hình $0.00, xuất trọn gói 4K (1 Video Dài + 3 Video Ngắn) ~$2.17 chỉ khi bạn duyệt.',
+          '1 fal.ai key ($10 Pay-As-You-Go, Auto-Topup OFF) AES-256-GCM encrypted in Setup Wizard — scripting & live UI capture stay $0.00, and rendering a full 4K pack (1 Long + 3 Shorts) costs ~$2.17 only when you approve.',
         ),
       },
       {
         id: 'bot',
-        title: pick(isVi, 'Đã Liên Kết ZAi Safety Shield v3, 4-Tab Studio & @Sophia_Bbot', 'ZAi Safety Shield v3, 4-Tab Studio & @Sophia_Bbot Linked'),
+        title: pick(isVi, '5-Tab Video Studio & @Sophia_Bbot Đã Kết Nối', '5-Tab Video Studio & @Sophia_Bbot Connected'),
         detail: pick(
           isVi,
-          'Sẵn sàng chọn deal từ ZAi Safety Shield v3 (95.5%) & 5-Layer ZAiKit OS (6 hạ tầng Direct-Brand SaaS), dựng Split-Screen 60/40 / 16:9→9:16 Clipper trên 12 ngôn ngữ, xuất 5-Gate Viral (is_aigc / FTC #ad / +32m/+64m), giữ mã tại /api/track/[id] (<4KB) và duyệt /status qua @Sophia_Bbot.',
-          'Ready to load deals from ZAi Safety Shield v3 (95.5%) & 5-Layer ZAiKit OS (6 Direct-Brand SaaS stacks), render Split-Screen 60/40 / 16:9→9:16 Clipper across 12 languages, ship 5-Gate Viral (is_aigc / FTC #ad / +32m/+64m), lock coupons at <4KB /api/track/[id], and approve /status via @Sophia_Bbot.',
+          'Sẵn sàng chọn kèo từ 347 hãng phần mềm SaaS trả hoa hồng trực tiếp, duyệt kịch bản trước khi chi tiền, xem thành phẩm 4K trên 5-Tab Video Studio và nhận báo cáo qua @Sophia_Bbot.',
+          'Ready to pick from 347 direct-brand SaaS programs, approve scripts before spending credits, review 4K outputs inside 5-Tab Video Studio, and receive mobile updates via @Sophia_Bbot.',
         ),
       },
       {
         id: 'billing',
-        title: pick(isVi, 'Gói dịch vụ & hạn mức sẵn sàng', 'Plan & Quota Active'),
+        title: pick(isVi, 'Gói dịch vụ & 100% hoa hồng về thẳng ví hãng', 'Active Plan & 100% Direct Brand Commissions'),
         detail: pick(
           isVi,
-          'Gói dịch vụ đang hoạt động (Apache-2.0 BYOC + ZAi MCP Key) với hạn mức MCU khả dụng và 0% markup trên chi phí AI.',
-          'Active subscription tier (Apache-2.0 BYOC + ZAi MCP Key) with available MCU quota and 0% markup on AI provider spend.',
+          'Gói dịch vụ đang hoạt động với 0% phụ phí trên chi phí AI — 100% hoa hồng SaaS USD chảy thẳng về tài khoản đối tác hãng phần mềm của bạn.',
+          'Active workspace plan with 0% Sophia markup on AI spend — 100% of direct-brand SaaS USD commissions go straight to your own partner portals.',
         ),
       },
     ],
-    workbenchEyebrow: pick(isVi, 'THỰC HÀNH TƯƠNG TÁC', 'INTERACTIVE WORKBENCH'),
+    workbenchEyebrow: pick(isVi, 'BƯỚC 01 · BẢNG ĐIỀU KHIỂN LÁI NHANH', 'STEP 01 · QUICK-DRIVE COCKPIT'),
     workbenchHeading: pick(
       isVi,
-      'Khám Phá Quy Trình & Chi Tiết Hướng Dẫn',
-      'Explore the Pipeline & Detailed Reference',
+      'Bảng Điều Khiển Lái Nhanh (4 Số Tự Động P · D · S · R)',
+      'Quick-Drive Cockpit (4 Automatic Gears P · D · S · R)',
     ),
     ctaBannerHeading: pick(
       isVi,

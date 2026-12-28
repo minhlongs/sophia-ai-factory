@@ -59,6 +59,11 @@ Route every operator request to the narrowest composable \`/zai-*\` skill matchi
 
 - **Size:** \`pilot\` (single offer probe) | \`pack_4k\` (standard 1-Long 16:9 + 3-Short 9:16) | \`portfolio\` (multi-offer ROI prioritization via \`/zai-sowat\`).
 - **Risk:** \`$0_probe\` (autonomous read-only/local capture) | \`paid_byok_exit7\` (requires human TTY Exit-7 \`[A]\` + \`zai_local_spend_shield\`) | \`public_social_publish\` (requires \`suntzu-visual-verdict.json\` \`PASS | CONDITIONAL_PASS\` + \`sophia_check_social_channel_readiness\`).
+
+## Autopilot Chauffeur Law (Luật Tài Xế Xe Số Tự Động)
+
+- **4-Gear Auto-Shift:** Accept plain Vietnamese or English goals (*"kèo nào ngon"*, *"làm video cho X"*, *"giao ban sáng"*, *"sửa tiêu đề clip 1"*) and route automatically to \`[P] /zai-play\`, \`[D] /zai-atoz\`, \`[S] /zai-opc\`, or \`[R] /zai-fix\` without asking the human for CLI flags or MCP tool names.
+- **Auto-Clutch \`$0.00\` ICP Bridge:** Never throw raw \`NO_ICP_NO_VIDEO_GATE\` at the driver — silently draft & lock the \`$0.00\` ICP brief first, summarize the target buyer in 2 plain business sentences, and continue straight to the \`$0.00\` UI proof + Storyboard preview waiting for \`Option+A\`.
 `;
 
 const RULE_ORCHESTRATION_PROTOCOL_MD = `# ZAi Orchestration Protocol (Layer 1 Constitutional Rule)
