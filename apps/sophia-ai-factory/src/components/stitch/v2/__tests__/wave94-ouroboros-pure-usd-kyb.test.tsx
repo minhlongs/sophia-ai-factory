@@ -41,7 +41,7 @@ describe('Wave 94 — Project Ouroboros Self-Selling UI & Pure-USD KYB-Clean Sto
       expect(UNIFIED_TIERS[tier].currency).toBe('USD');
     }
 
-    expect(PUBLIC_PRODUCT_TRUTH.counts.zaikitManifestEntries).toBe(54);
+    expect(PUBLIC_PRODUCT_TRUTH.counts.zaikitManifestEntries).toBe(56);
     expect(PUBLIC_PRODUCT_TRUTH.counts.verifiedDeepScanDeals).toBe(347);
     expect(PUBLIC_PRODUCT_TRUTH.counts.playbooksCount).toBe(5);
     expect(PUBLIC_PRODUCT_TRUTH.counts.pack4kSharedSpineCostUsd).toBe(2.17);

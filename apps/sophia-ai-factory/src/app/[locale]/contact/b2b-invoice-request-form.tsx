@@ -11,6 +11,7 @@
  */
 
 import { useState, type FormEvent } from 'react';
+import { getCsrfHeaders } from '@/seed/security/use-csrf-token';
 
 export type InvoiceTierOption = 'BASIC' | 'PREMIUM' | 'ENTERPRISE' | 'MASTER';
 export type InvoiceRailOption = 'payoneer_ach_card' | 'swift_usd_wire';
@@ -143,7 +144,7 @@ export function B2bInvoiceRequestForm({
     try {
       const response = await fetch('/api/geo/b2b-vault/invoice-request', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
         body: JSON.stringify({
           workEmail: workEmail.trim(),
           companyName: companyName.trim(),

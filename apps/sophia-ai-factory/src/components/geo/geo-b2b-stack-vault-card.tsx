@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useState, type FormEvent } from 'react';
+import { getCsrfHeaders } from '@/seed/security/use-csrf-token';
 import {
   resolveSaasRoiPreset,
   type GeoLocale,
@@ -201,7 +202,7 @@ export function GeoB2bStackVaultCard(props: GeoB2bStackVaultCardProps) {
     try {
       const response = await fetch('/api/geo/b2b-vault/capture', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
         body: JSON.stringify({
           slug: props.slug,
           mode: props.mode,

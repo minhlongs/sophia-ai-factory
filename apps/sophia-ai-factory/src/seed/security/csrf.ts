@@ -83,8 +83,20 @@ export function verifyCsrfToken(request: NextRequest): boolean {
   return timingSafeEqual(cookieToken, headerToken)
 }
 
-/** Exact server-to-server webhook/callback paths outside /api/webhooks/* (authenticated via request signature or bearer secret, not browser cookies). */
-const CSRF_BYPASS_EXACT = new Set(['/api/payos/ipn', '/api/inngest', '/api/ingestion/trigger', '/api/mcp'])
+/**
+ * Exact server-to-server webhook/callback paths outside /api/webhooks/* (authenticated via
+ * request signature or bearer secret, not browser cookies).
+ * `/api/geo/b2b-vault/unsubscribe` is included because Gmail/Yahoo/Apple Mail RFC 8058
+ * `List-Unsubscribe-Post: List-Unsubscribe=One-Click` fires server-to-server POST without
+ * browser cookies and is authenticated in the handler via HMAC-SHA256 `sig` (`verifyUnsubscribeToken`).
+ */
+const CSRF_BYPASS_EXACT = new Set([
+  '/api/payos/ipn',
+  '/api/inngest',
+  '/api/ingestion/trigger',
+  '/api/mcp',
+  '/api/geo/b2b-vault/unsubscribe',
+])
 
 /** Determine whether a request needs CSRF validation. */
 export function requiresCsrfCheck(pathname: string, method: string): boolean {

@@ -13,6 +13,9 @@ import {
   buildAgentDiscoveryManifest,
   buildCorePagePayload,
 } from '@/seed/aeo/ground-truth-catalog';
+import { SOPHIA_MCP_TOOL_NAMES } from '@/tree/mcp-video-agent/mcp-protocol-types';
+import { buildZaiSovereignSkillsManifest } from '@/tree/mcp-video-agent/zai-skills-manifest';
+import { ZAI_LOCAL_MCP_TOOL_NAMES } from '@/tree/mcp-video-agent/zai-zero-ip-local-media-muscle';
 
 const APP_ROOT = process.cwd();
 const REPO_ROOT = path.resolve(APP_ROOT, '../..');
@@ -64,13 +67,19 @@ describe('PUBLIC_PRODUCT_TRUTH, 40-Word GEO Catalog & Sanitized OSS Docs', () =>
     expect(urls.turnkeyContactPath).toBe('/contact?intent=turnkey-zai-key');
     expect(urls.operatorLoginPath).toBe('/login');
 
-    expect(counts.sophiaCloudMcpTools).toBe(15);
+    expect(counts.sophiaCloudMcpTools).toBe(18);
+    expect(counts.sophiaCloudMcpTools).toBe(SOPHIA_MCP_TOOL_NAMES.length);
     expect(counts.zaiLocalMcpTools).toBe(33);
+    expect(counts.zaiZeroIpLocalMcpTools).toBe(ZAI_LOCAL_MCP_TOOL_NAMES.length);
     expect(counts.zaiCoreProfileMcpTools).toBe(12);
     expect(counts.sophiaCloudMcpTools + counts.zaiLocalMcpTools).toBe(counts.dualTotalMcpTools);
-    expect(counts.dualTotalMcpTools).toBe(48);
-    expect(counts.zaiCliTopCommands).toBe(29);
+    expect(counts.dualTotalMcpTools).toBe(51);
+    expect(counts.zeroIpDualTotalMcpTools).toBe(
+      SOPHIA_MCP_TOOL_NAMES.length + ZAI_LOCAL_MCP_TOOL_NAMES.length,
+    );
+    expect(counts.zaiCliTopCommands).toBe(31);
     expect(counts.zaiMktSubcommands).toBe(23);
+    expect(counts.zaikitManifestEntries).toBe(buildZaiSovereignSkillsManifest().entries.length);
     expect(counts.directBrandStacks).toBe(6);
     expect(counts.buyerVideoLocales).toBe(12);
 
@@ -79,7 +88,7 @@ describe('PUBLIC_PRODUCT_TRUTH, 40-Word GEO Catalog & Sanitized OSS Docs', () =>
     expect(getPublicCapabilityPillars('vi')).toHaveLength(6);
     expect(getPublicProductTrack('community', 'en').id).toBe('community_apache2_byoc');
     expect(getPublicProductTrack('turnkey', 'vi').id).toBe('turnkey_handover_zai_mcp');
-    expect(formatDualMcpSummary('en')).toContain('29 CLI commands + 48 Dual MCP tools');
+    expect(formatDualMcpSummary('en')).toContain('31 CLI commands + 51 Dual MCP tools');
     expect(buildPublicProductUrl('/guide')).toBe('https://aff.mekongmind.com/guide');
 
     const serialized = JSON.stringify(PUBLIC_PRODUCT_TRUTH);

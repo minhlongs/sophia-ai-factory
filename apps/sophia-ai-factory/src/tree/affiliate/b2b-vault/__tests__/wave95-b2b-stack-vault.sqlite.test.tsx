@@ -293,7 +293,8 @@ describe('Wave 95: Owned B2B SaaS Stack Vault & 7-Niche Cross-Sell (Real SQLite)
       .get(emailJson.leadId) as { unsubscribed_at: string | null };
     expect(leadRowAfterUnsub.unsubscribed_at).not.toBeNull();
 
-    // 2f. Re-capturing an unsubscribed email must NOT send Email #0 (fail-closed)
+    // 2f. Explicit re-capture via POST /capture after unsubscribe re-enrolls into Double-Opt-In
+    // (resets consent_verified=0 and requires clicking a fresh /verify link before any lifecycle emails).
     sendEmailSpy.mockClear();
     const reCaptureReq = new NextRequest('https://aff.mekongmind.com/api/geo/b2b-vault/capture', {
       method: 'POST',
@@ -311,9 +312,18 @@ describe('Wave 95: Owned B2B SaaS Stack Vault & 7-Niche Cross-Sell (Real SQLite)
     });
     const reCaptureRes = await capturePost(reCaptureReq);
     expect(reCaptureRes.status).toBe(201);
-    const reCaptureJson = (await reCaptureRes.json()) as { emailDispatched: boolean };
-    expect(reCaptureJson.emailDispatched).toBe(false);
-    expect(sendEmailSpy).not.toHaveBeenCalled();
+    const reCaptureJson = (await reCaptureRes.json()) as {
+      emailDispatched: boolean;
+      doubleOptInRequired: boolean;
+    };
+    expect(reCaptureJson.emailDispatched).toBe(true);
+    expect(reCaptureJson.doubleOptInRequired).toBe(true);
+    expect(sendEmailSpy).toHaveBeenCalledTimes(1);
+    const reOptRow = activeSqlite
+      .prepare('SELECT consent_verified, unsubscribed_at FROM b2b_stack_leads WHERE email = ?')
+      .get('cfo@scaleops.io') as { consent_verified: number; unsubscribed_at: string | null };
+    expect(reOptRow.consent_verified).toBe(0);
+    expect(reOptRow.unsubscribed_at).toBeNull();
 
     // 2g. Circuit-breaker throw in sendEmail degrades gracefully (201 with permalink, emailDispatched: false)
     sendEmailSpy.mockRejectedValueOnce(new Error('[email-sender] Circuit breaker open for email'));

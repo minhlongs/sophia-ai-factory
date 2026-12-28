@@ -89,4 +89,19 @@ describe('isPublicApiRoute — signed publishing media endpoint', () => {
     expect(isPublicApiRoute('/api/mcp')).toBe(true);
     expect(isPublicApiRoute('/api/mcp/extra')).toBe(false);
   });
+
+  it('allows the 5 pinned B2B Stack Vault public endpoints while denying arbitrary subpaths', () => {
+    expect(isPublicApiRoute('/api/geo/b2b-vault/capture')).toBe(true);
+    expect(isPublicApiRoute('/api/geo/b2b-vault/verify')).toBe(true);
+    expect(isPublicApiRoute('/api/geo/b2b-vault/unsubscribe')).toBe(true);
+    expect(isPublicApiRoute('/api/geo/b2b-vault/invoice-request')).toBe(true);
+    expect(isPublicApiRoute('/api/geo/b2b-vault/out/zenrows')).toBe(true);
+    expect(isPublicApiRoute('/api/geo/b2b-vault/out/cometly-2026')).toBe(true);
+
+    expect(isPublicApiRoute('/api/geo/b2b-vault/admin')).toBe(false);
+    expect(isPublicApiRoute('/api/geo/b2b-vault/capture/extra')).toBe(false);
+    expect(isPublicApiRoute('/api/geo/b2b-vault/out/zenrows/extra')).toBe(false);
+    expect(isPublicApiRoute('/api/geo/b2b-vault/out/')).toBe(false);
+    expect(isPublicApiRoute('/api/geo/unknown')).toBe(false);
+  });
 });

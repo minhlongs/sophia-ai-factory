@@ -220,4 +220,31 @@ describe('recordClick — cross-tool source_campaign_id attribution & composite 
     expect(plainUrl.searchParams.get('tolt_referral')).toBe('ref1');
     expect(Array.from(plainUrl.searchParams.keys())).toEqual(['via', 'tolt_referral', 'sub_id']);
   });
+
+  it('forwards validated vlt_* lifecycle sub_id via sub_id2 (and subId2 on PartnerStack/Impact) while preserving composite sub_id', async () => {
+    const vaultReq = new Request(
+      'https://aff.mekongmind.com/api/track/Ab12Cd34?sub_id=vlt_s2_Ab12Cd34_zenrows',
+      { headers: { 'user-agent': 'Mozilla/5.0 Chrome/120' } },
+    );
+    const plainDest = new URL(await recordClick('Ab12Cd34', vaultReq));
+    expect(parseCompositeSubId(plainDest.searchParams.get('sub_id')).linkId).toBe('Ab12Cd34');
+    expect(plainDest.searchParams.get('sub_id2')).toBe('vlt_s2_Ab12Cd34_zenrows');
+    expect(plainDest.searchParams.has('subId2')).toBe(false);
+
+    mockSingle.mockResolvedValueOnce({
+      data: { destination_url: 'https://go.grsm.io/offer', tenant_id: 'ws_1', active: 1 },
+      error: null,
+    });
+    const psDest = new URL(await recordClick('Ab12Cd34', vaultReq));
+    expect(psDest.searchParams.get('subId')).toBe(psDest.searchParams.get('sub_id'));
+    expect(psDest.searchParams.get('sub_id2')).toBe('vlt_s2_Ab12Cd34_zenrows');
+    expect(psDest.searchParams.get('subId2')).toBe('vlt_s2_Ab12Cd34_zenrows');
+
+    const badTokenReq = new Request(
+      'https://aff.mekongmind.com/api/track/Ab12Cd34?sub_id=evil_payload;drop',
+      { headers: { 'user-agent': 'Mozilla/5.0 Chrome/120' } },
+    );
+    const cleanDest = new URL(await recordClick('Ab12Cd34', badTokenReq));
+    expect(cleanDest.searchParams.has('sub_id2')).toBe(false);
+  });
 });

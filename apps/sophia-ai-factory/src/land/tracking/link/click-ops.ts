@@ -27,6 +27,7 @@ type OwnershipTable = (typeof CAMPAIGN_OWNERSHIP_TABLES)[number];
 const PREVIEW_OR_CRAWLER_UA_RE =
   /(bot|crawler|spider|slurp|facebookexternalhit|facebot|twitterbot|telegrambot|discordbot|slackbot|whatsapp|linkedinbot|embedly|quora link preview|pinterest|google-inspectiontool|mediapartners-google|apis-google|headlesschrome|lighthouse)/i;
 const SAFE_CAMPAIGN_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
+const SAFE_VAULT_LIFECYCLE_SUB_ID_RE = /^vlt_[a-zA-Z0-9_-]{3,80}$/;
 const MISSING_SOURCE_CAMPAIGN_COL_RE =
   /(?:no such column|has no column named).*source_campaign_id|source_campaign_id.*does not exist/i;
 
@@ -52,6 +53,16 @@ function extractSafeSourceCampaignId(requestUrl: string | undefined): string | n
   }
 }
 
+export function extractSafeVaultLifecycleSubId(requestUrl: string | undefined): string | null {
+  if (!requestUrl) return null;
+  try {
+    const subId = new URL(requestUrl).searchParams.get('sub_id')?.trim() ?? '';
+    return SAFE_VAULT_LIFECYCLE_SUB_ID_RE.test(subId) ? subId : null;
+  } catch {
+    return null;
+  }
+}
+
 function assertSafeRedirectUrl(rawUrl: string): string {
   try {
     const parsed = new URL(rawUrl);
@@ -68,18 +79,28 @@ const PARTNERSTACK_HOST_RE = /(^|\.)(partnerstack\.com|grsm\.io|pscr\.pt)$/i;
 const FIRSTPROMOTER_HOST_RE = /(^|\.)firstpromoter\.com$/i;
 const IMPACT_HOST_RE = /(^|\.)(impact\.com|sjv\.io|evyy\.net|pxf\.io)$/i;
 
-function applyNetworkSubTrackingParams(parsed: URL, compositeSubId: string): void {
+function applyNetworkSubTrackingParams(
+  parsed: URL,
+  compositeSubId: string,
+  vaultLifecycleSubId?: string | null,
+): void {
   const host = parsed.hostname.toLowerCase();
   const params = parsed.searchParams;
+  const isPartnerStack = params.has('ps_partner_key') || PARTNERSTACK_HOST_RE.test(host);
+  const isImpact =
+    params.has('irclickid') || params.has('irgwc') || IMPACT_HOST_RE.test(host);
 
-  if (params.has('ps_partner_key') || PARTNERSTACK_HOST_RE.test(host)) {
+  if (isPartnerStack) {
     params.set('subId', compositeSubId);
   }
   if (params.has('fpr') || FIRSTPROMOTER_HOST_RE.test(host)) {
     params.set('fp_sid', compositeSubId);
   }
-  if (params.has('irclickid') || params.has('irgwc') || IMPACT_HOST_RE.test(host)) {
+  if (isImpact) {
     params.set('subId1', compositeSubId);
+  }
+  if (vaultLifecycleSubId && (isPartnerStack || isImpact)) {
+    params.set('subId2', vaultLifecycleSubId);
   }
 }
 
@@ -87,12 +108,16 @@ function injectCompositeSubId(
   destinationUrl: string,
   linkId: string,
   clickId: string,
+  vaultLifecycleSubId?: string | null,
 ): string {
   try {
     const parsed = new URL(destinationUrl);
     const compositeSubId = encodeCompositeSubId(linkId, clickId);
     parsed.searchParams.set('sub_id', compositeSubId);
-    applyNetworkSubTrackingParams(parsed, compositeSubId);
+    if (vaultLifecycleSubId) {
+      parsed.searchParams.set('sub_id2', vaultLifecycleSubId);
+    }
+    applyNetworkSubTrackingParams(parsed, compositeSubId, vaultLifecycleSubId);
     return parsed.toString();
   } catch {
     return destinationUrl;
@@ -242,7 +267,8 @@ export async function recordClick(
     nowIso: now,
   });
 
-  return injectCompositeSubId(safeDestination, linkId, clickId);
+  const vaultLifecycleSubId = extractSafeVaultLifecycleSubId(request.url);
+  return injectCompositeSubId(safeDestination, linkId, clickId, vaultLifecycleSubId);
 }
 
 /**

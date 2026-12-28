@@ -77,7 +77,93 @@ export interface UpsertB2bStackLeadInput {
   readonly creatorRefCode?: string | null;
   readonly verifyTokenHash: string | null;
   readonly watchPriceDrift?: boolean;
+  readonly explicitReOptIn?: boolean;
   readonly nowIso?: string;
+}
+
+export interface AuthorizedB2bVaultReadScopeInput {
+  readonly userRole?: string | null;
+  readonly ownedTrackingCodes?: readonly string[];
+  /**
+   * Verified tenant/workspace ID resolved from an authenticated session or custom-domain
+   * binding (never raw untrusted request input).
+   */
+  readonly customTenantScopeId?: string | null;
+}
+
+export type AuthorizedB2bVaultReadScope =
+  | { readonly mode: 'admin_tenant_scope'; readonly tenantScopeId: string }
+  | { readonly mode: 'creator_codes'; readonly creatorCodes: readonly string[] }
+  | { readonly mode: 'deny_empty' };
+
+const SAFE_CREATOR_REF_CODE_RE = /^[A-Za-z0-9_-]{4,32}$/;
+const SAFE_CUSTOM_TENANT_SCOPE_RE = /^[A-Za-z0-9_-]{4,64}$/;
+
+export function resolveAuthorizedB2bVaultReadScope(
+  input: AuthorizedB2bVaultReadScopeInput,
+): AuthorizedB2bVaultReadScope {
+  const customScope = input.customTenantScopeId?.trim() ?? '';
+  if (
+    customScope &&
+    SAFE_CUSTOM_TENANT_SCOPE_RE.test(customScope) &&
+    customScope.toLowerCase() !== DEFAULT_OPERATOR_TENANT_SCOPE_ID.toLowerCase()
+  ) {
+    return { mode: 'admin_tenant_scope', tenantScopeId: customScope };
+  }
+  if (input.userRole === 'admin') {
+    return { mode: 'admin_tenant_scope', tenantScopeId: DEFAULT_OPERATOR_TENANT_SCOPE_ID };
+  }
+  const seen = new Set<string>();
+  const creatorCodes: string[] = [];
+  for (const rawCode of input.ownedTrackingCodes ?? []) {
+    const trimmed = rawCode.trim();
+    if (SAFE_CREATOR_REF_CODE_RE.test(trimmed) && !seen.has(trimmed)) {
+      seen.add(trimmed);
+      creatorCodes.push(trimmed);
+    }
+  }
+  if (creatorCodes.length > 0) {
+    return { mode: 'creator_codes', creatorCodes };
+  }
+  return { mode: 'deny_empty' };
+}
+
+export async function listAuthorizedB2bStackLeads(
+  db: D1Database,
+  scopeInput: AuthorizedB2bVaultReadScopeInput,
+  limit = 20,
+): Promise<readonly B2bStackLeadRecord[]> {
+  const scope = resolveAuthorizedB2bVaultReadScope(scopeInput);
+  if (scope.mode === 'deny_empty') return [];
+
+  await ensureB2bStackVaultSchema(db);
+  const safeLimit = Math.max(1, Math.min(200, Math.trunc(limit)));
+
+  if (scope.mode === 'admin_tenant_scope') {
+    const { results } = await db
+      .prepare(
+        `SELECT * FROM b2b_stack_leads
+         WHERE tenant_scope_id = ?
+         ORDER BY updated_at DESC
+         LIMIT ?`,
+      )
+      .bind(scope.tenantScopeId, safeLimit)
+      .all<RawLeadRow>();
+    return (results ?? []).map(mapLeadRow);
+  }
+
+  const boundedCodes = scope.creatorCodes.slice(0, 50);
+  const placeholders = boundedCodes.map(() => '?').join(', ');
+  const { results } = await db
+    .prepare(
+      `SELECT * FROM b2b_stack_leads
+       WHERE creator_ref_code IN (${placeholders})
+       ORDER BY updated_at DESC
+       LIMIT ?`,
+    )
+    .bind(...boundedCodes, safeLimit)
+    .all<RawLeadRow>();
+  return (results ?? []).map(mapLeadRow);
 }
 
 export async function saveB2bScenario(
@@ -143,6 +229,38 @@ export async function getB2bScenarioById(
   return row ? mapScenarioRow(row) : null;
 }
 
+function resolveWatchPriceDriftInt(
+  watchPriceDrift: boolean | undefined,
+  existing: RawLeadRow | null,
+): number {
+  if (typeof watchPriceDrift === 'boolean') {
+    return watchPriceDrift ? 1 : 0;
+  }
+  if (existing?.watch_price_drift !== undefined) {
+    return Number(existing.watch_price_drift) === 1 ? 1 : 0;
+  }
+  return 1;
+}
+
+function buildReOptInConflictClause(explicitReOptIn: boolean): string {
+  if (!explicitReOptIn) {
+    return `verify_token_hash = CASE
+          WHEN b2b_stack_leads.consent_verified = 1 OR b2b_stack_leads.unsubscribed_at IS NOT NULL THEN NULL
+          ELSE COALESCE(excluded.verify_token_hash, b2b_stack_leads.verify_token_hash)
+        END,`;
+  }
+  return `consent_verified = CASE
+          WHEN b2b_stack_leads.unsubscribed_at IS NOT NULL THEN 0
+          ELSE b2b_stack_leads.consent_verified
+        END,
+        unsubscribed_at = NULL,
+        verify_token_hash = CASE
+          WHEN b2b_stack_leads.unsubscribed_at IS NOT NULL THEN excluded.verify_token_hash
+          WHEN b2b_stack_leads.consent_verified = 1 THEN NULL
+          ELSE COALESCE(excluded.verify_token_hash, b2b_stack_leads.verify_token_hash)
+        END,`;
+}
+
 export async function upsertB2bStackLead(
   db: D1Database,
   input: UpsertB2bStackLeadInput,
@@ -169,21 +287,9 @@ export async function upsertB2bStackLead(
     : Math.trunc(input.leadScore);
   const bestTier = deriveLeadTierFromScore(bestScore);
   const leadId = existing?.lead_id ?? `lead_${generateUrlSafeId(16)}`;
-  const nextVerifyHash =
-    existing && (Number(existing.consent_verified) === 1 || existing.unsubscribed_at !== null)
-      ? null
-      : input.verifyTokenHash;
-
-  const watchPriceDriftInt =
-    typeof input.watchPriceDrift === 'boolean'
-      ? input.watchPriceDrift
-        ? 1
-        : 0
-      : existing?.watch_price_drift !== undefined
-        ? Number(existing.watch_price_drift) === 1
-          ? 1
-          : 0
-        : 1;
+  const explicitReOptIn = Boolean(input.explicitReOptIn);
+  const watchPriceDriftInt = resolveWatchPriceDriftInt(input.watchPriceDrift, existing);
+  const reOptInUpdateSql = buildReOptInConflictClause(explicitReOptIn);
 
   await db
     .prepare(
@@ -198,16 +304,14 @@ export async function upsertB2bStackLead(
       ON CONFLICT(tenant_scope_id, email) DO UPDATE SET
         latest_scenario_id = COALESCE(excluded.latest_scenario_id, b2b_stack_leads.latest_scenario_id),
         watched_slugs_json = excluded.watched_slugs_json,
+        creator_ref_code = COALESCE(b2b_stack_leads.creator_ref_code, excluded.creator_ref_code),
         lead_score = MAX(b2b_stack_leads.lead_score, excluded.lead_score),
         lead_tier = CASE
           WHEN MAX(b2b_stack_leads.lead_score, excluded.lead_score) >= 65 THEN 'tier_a_whale'
           WHEN MAX(b2b_stack_leads.lead_score, excluded.lead_score) >= 35 THEN 'tier_b_pro'
           ELSE 'tier_c_hobby'
         END,
-        verify_token_hash = CASE
-          WHEN b2b_stack_leads.consent_verified = 1 OR b2b_stack_leads.unsubscribed_at IS NOT NULL THEN NULL
-          ELSE COALESCE(excluded.verify_token_hash, b2b_stack_leads.verify_token_hash)
-        END,
+        ${reOptInUpdateSql}
         watch_price_drift = excluded.watch_price_drift,
         updated_at = excluded.updated_at`,
     )
@@ -215,7 +319,7 @@ export async function upsertB2bStackLead(
       leadId, tenantScopeId, email, input.emailDomain.trim().toLowerCase(),
       input.isWorkEmail ? 1 : 0, input.latestScenarioId, input.primaryNiche,
       JSON.stringify(mergedSlugs), bestScore, bestTier, input.firstTrafficChannel,
-      input.creatorRefCode ?? null, nextVerifyHash, watchPriceDriftInt, nowIso, nowIso,
+      input.creatorRefCode ?? null, input.verifyTokenHash, watchPriceDriftInt, nowIso, nowIso,
     )
     .run();
 
@@ -338,16 +442,16 @@ export async function listVerifiedPriceDriftWatchdogLeads(
   return (results ?? []).map(mapLeadRow);
 }
 
-export async function appendNotifiedDriftKeyToLead(
+export async function appendNotifiedDriftKeysToLead(
   db: D1Database,
   leadId: string,
   tenantScopeId: string,
-  dedupeKey: string,
+  dedupeKeys: readonly string[],
   nowIso: string,
 ): Promise<boolean> {
   await ensureB2bStackVaultSchema(db);
-  const cleanKey = dedupeKey.trim();
-  if (!cleanKey) return false;
+  const cleanKeys = dedupeKeys.map((k) => k.trim()).filter(Boolean);
+  if (cleanKeys.length === 0) return false;
 
   const row = await db
     .prepare(
@@ -361,9 +465,11 @@ export async function appendNotifiedDriftKeyToLead(
 
   const previousJson = row.notified_drift_keys_json ?? '[]';
   const existing = parseNotifiedDriftKeys(previousJson);
-  if (existing.includes(cleanKey)) return false;
+  const existingSet = new Set(existing);
+  const newKeys = cleanKeys.filter((k) => !existingSet.has(k));
+  if (newKeys.length === 0) return false;
 
-  const nextKeys = [...existing, cleanKey].slice(-200);
+  const nextKeys = [...existing, ...newKeys].slice(-200);
   const res = await db
     .prepare(
       `UPDATE b2b_stack_leads
@@ -371,6 +477,55 @@ export async function appendNotifiedDriftKeyToLead(
        WHERE lead_id = ?
          AND tenant_scope_id = ?
          AND unsubscribed_at IS NULL
+         AND COALESCE(notified_drift_keys_json, '[]') = ?`,
+    )
+    .bind(JSON.stringify(nextKeys), nowIso, leadId.trim(), tenantScopeId.trim(), previousJson)
+    .run();
+  return Number(res.meta?.changes ?? 0) > 0;
+}
+
+export async function appendNotifiedDriftKeyToLead(
+  db: D1Database,
+  leadId: string,
+  tenantScopeId: string,
+  dedupeKey: string,
+  nowIso: string,
+): Promise<boolean> {
+  return appendNotifiedDriftKeysToLead(db, leadId, tenantScopeId, [dedupeKey], nowIso);
+}
+
+export async function removeNotifiedDriftKeysFromLead(
+  db: D1Database,
+  leadId: string,
+  tenantScopeId: string,
+  dedupeKeys: readonly string[],
+  nowIso: string,
+): Promise<boolean> {
+  await ensureB2bStackVaultSchema(db);
+  const removeSet = new Set(dedupeKeys.map((k) => k.trim()).filter(Boolean));
+  if (removeSet.size === 0) return false;
+
+  const row = await db
+    .prepare(
+      `SELECT notified_drift_keys_json FROM b2b_stack_leads
+       WHERE lead_id = ? AND tenant_scope_id = ?
+       LIMIT 1`,
+    )
+    .bind(leadId.trim(), tenantScopeId.trim())
+    .first<{ notified_drift_keys_json?: string }>();
+  if (!row) return false;
+
+  const previousJson = row.notified_drift_keys_json ?? '[]';
+  const existing = parseNotifiedDriftKeys(previousJson);
+  const nextKeys = existing.filter((k) => !removeSet.has(k));
+  if (nextKeys.length === existing.length) return false;
+
+  const res = await db
+    .prepare(
+      `UPDATE b2b_stack_leads
+       SET notified_drift_keys_json = ?, updated_at = ?
+       WHERE lead_id = ?
+         AND tenant_scope_id = ?
          AND COALESCE(notified_drift_keys_json, '[]') = ?`,
     )
     .bind(JSON.stringify(nextKeys), nowIso, leadId.trim(), tenantScopeId.trim(), previousJson)

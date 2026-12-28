@@ -437,6 +437,8 @@ const CATEGORY_DEFINITIONS: Readonly<Record<string, CategoryDefinition>> = {
   },
 };
 
+export const GEO_BEST_CATEGORY_SLUGS: readonly string[] = Object.keys(CATEGORY_DEFINITIONS);
+
 export function resolveGeoBestCategoryPage(
   rawCategory: string,
   opts: GeoCompilerOptions = {},
@@ -566,6 +568,8 @@ const DEALS_NICHE_DEFINITIONS: Readonly<Record<string, DealsNicheDefinition>> = 
     relatedCompareSlug: 'make-vs-activepieces',
   },
 };
+
+export const GEO_DEALS_NICHE_SLUGS: readonly string[] = Object.keys(DEALS_NICHE_DEFINITIONS);
 
 export function resolveGeoDealsNichePage(
   rawNiche: string,

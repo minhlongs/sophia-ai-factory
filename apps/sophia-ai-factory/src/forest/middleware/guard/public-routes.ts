@@ -140,6 +140,12 @@ export function isPublicApiRoute(pathname: string): boolean {
     // Promo codes — public by design
     '/api/promo/redeem-free',
     '/api/promo/validate',
+
+    // Public B2B Stack Vault endpoints (rate-limited; browser forms enforce CSRF, unsubscribe verifies HMAC)
+    '/api/geo/b2b-vault/capture',
+    '/api/geo/b2b-vault/verify',
+    '/api/geo/b2b-vault/unsubscribe',
+    '/api/geo/b2b-vault/invoice-request',
   ]);
 
   if (exactPublic.has(pathname)) return true;
@@ -150,6 +156,8 @@ export function isPublicApiRoute(pathname: string): boolean {
   if (/^\/api\/r\/[a-z2-7]{8,13}$/i.test(pathname)) return true;
   // Public cookieless affiliate tracking redirect (/api/track/[id]) — exact 8-char Base62 ID only.
   if (/^\/api\/track\/[A-Za-z0-9]{8}$/.test(pathname)) return true;
+  // Public B2B Stack Vault outbound gateway (/api/geo/b2b-vault/out/[slug]) — pinned slug only.
+  if (/^\/api\/geo\/b2b-vault\/out\/[a-z0-9-]{1,120}$/i.test(pathname)) return true;
   // Better Auth owns its own auth for ALL /api/auth/* paths (catch-all route).
   if (pathname.startsWith('/api/auth/')) return true;
   if (pathname.startsWith('/api/webhooks/')) return false; // default deny

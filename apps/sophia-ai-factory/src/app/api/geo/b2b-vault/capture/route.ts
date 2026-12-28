@@ -278,6 +278,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     creatorRefCode: data.creatorRef ?? null,
     verifyTokenHash,
     watchPriceDrift: data.watchPriceDrift,
+    explicitReOptIn: true,
   });
 
   if (lead.unsubscribedAt !== null) {

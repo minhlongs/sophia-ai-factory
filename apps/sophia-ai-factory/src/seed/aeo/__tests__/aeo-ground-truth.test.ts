@@ -88,12 +88,12 @@ describe('AEO/GEO Single Source of Ground Truth & Dual-Read Engine', () => {
     const mcpPost = manifest.endpoints.find((ep) => ep.path === '/api/mcp' && ep.method === 'POST');
     expect(mcpGet).toBeDefined();
     expect(mcpGet?.authRequired).toBe(false);
-    expect(mcpGet?.description).toContain('15');
+    expect(mcpGet?.description).toContain('18');
     expect(mcpPost).toBeDefined();
     expect(mcpPost?.authRequired).toBe(true);
     expect(mcpPost?.description).toContain('Bearer <raas_api_key>');
     expect(mcpPost?.description).toContain('MCP 2025-03-26');
-    expect(mcpPost?.description).toContain('15');
+    expect(mcpPost?.description).toContain('18');
 
     const descWordCount = manifest.description.trim().split(/\s+/).length;
     expect(descWordCount).toBeGreaterThanOrEqual(28);
@@ -102,9 +102,9 @@ describe('AEO/GEO Single Source of Ground Truth & Dual-Read Engine', () => {
       'Apache-2.0 BYOC',
       '1-Key $10 FAL_KEY',
       '5-Layer ZAiKit OS',
-      '15 /api/mcp',
-      '29 CLI',
-      '48 Dual MCP',
+      '18 /api/mcp',
+      '31 CLI',
+      '51 Dual MCP',
       '95.5% Safety Shield v3',
       '347 deals',
     ]) {
@@ -118,7 +118,7 @@ describe('AEO/GEO Single Source of Ground Truth & Dual-Read Engine', () => {
     const viWordCount = pricingVi.answerFirstSummary.trim().split(/\s+/).length;
     expect(viWordCount).toBeGreaterThanOrEqual(28);
     expect(viWordCount).toBeLessThanOrEqual(44);
-    for (const token of ['Apache-2.0 BYOC', '1-Key $10 FAL_KEY', '5-Layer ZAiKit OS', '15 /api/mcp', '29 CLI', '48 Dual MCP', '347']) {
+    for (const token of ['Apache-2.0 BYOC', '1-Key $10 FAL_KEY', '5-Layer ZAiKit OS', '18 /api/mcp', '31 CLI', '51 Dual MCP', '347']) {
       expect(pricingVi.answerFirstSummary).toContain(token);
     }
 
@@ -127,7 +127,7 @@ describe('AEO/GEO Single Source of Ground Truth & Dual-Read Engine', () => {
     const enWordCount = guideEn.answerFirstSummary.trim().split(/\s+/).length;
     expect(enWordCount).toBeGreaterThanOrEqual(28);
     expect(enWordCount).toBeLessThanOrEqual(44);
-    for (const token of ['Apache-2.0 BYOC', '1-Key $10 FAL_KEY', '5-Layer ZAiKit OS', '15 /api/mcp', '29 CLI', '48 Dual MCP']) {
+    for (const token of ['Apache-2.0 BYOC', '1-Key $10 FAL_KEY', '5-Layer ZAiKit OS', '18 /api/mcp', '31 CLI', '51 Dual MCP']) {
       expect(guideEn.answerFirstSummary).toContain(token);
     }
     expect((guideEn.howToSteps ?? []).map((s) => s.text).join(' ')).toContain('/video-studio');
@@ -144,7 +144,7 @@ describe('AEO/GEO Single Source of Ground Truth & Dual-Read Engine', () => {
     expect(md).toContain('Answer-First Summary');
     for (const token of [
       '95.5%', '2-hop www->app', 'Safari ITP', 'zai sentinel',
-      'HyperFrames 60fps', '29 CLI', '48 Dual MCP', 'authoredCreativeOverrides', 'Exit-7', '/api/mcp',
+      'HyperFrames 60fps', '31 CLI', '51 Dual MCP', 'authoredCreativeOverrides', 'Exit-7', '/api/mcp',
     ]) {
       expect(md).toContain(token);
       expect(mdEn).toContain(token);
