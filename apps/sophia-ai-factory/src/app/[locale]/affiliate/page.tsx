@@ -22,7 +22,7 @@ export default async function AffiliateLandingPage({ params }: { params: Promise
 
   const noSaasMode = isNoSaasModeActive();
   const signupUrl = noSaasMode
-    ? `/${locale}/guide`
+    ? `/${locale}/login?redirect=/partner`
     : `/${locale}/signup?next=/${locale}/affiliate/join`;
 
   return (

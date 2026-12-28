@@ -17,11 +17,12 @@ import {
 } from '@/tree/affiliate/geo-landing';
 import { GeoDeterministicRoiCalculator } from '@/components/geo/geo-deterministic-roi-calculator';
 import { GeoB2bStackVaultCard } from '@/components/geo/geo-b2b-stack-vault-card';
+import { resolveVaultGuardedCtaHref } from '@/tree/affiliate/b2b-vault';
 import { GeoReviewWebMcpBridge } from './geo-review-webmcp-bridge';
 
 interface ReviewPageProps {
   params: Promise<{ locale: string; slug: string }>;
-  searchParams?: Promise<{ track?: string | string[]; intent?: string | string[] }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }
 
 function firstParam(value?: string | string[]): string | null {
@@ -158,6 +159,11 @@ export default async function GeoReviewPage({ params, searchParams }: ReviewPage
   });
   const isVi = model.locale === 'vi';
   const jsonLd = serializeJsonLdSafe(buildReviewJsonLd(model));
+  const outboundCtaHref = resolveVaultGuardedCtaHref(
+    model.slug,
+    model.cta.href,
+    resolvedSearch,
+  );
 
   return (
     <main className="min-h-screen bg-background px-4 py-10 text-foreground">
@@ -207,7 +213,7 @@ export default async function GeoReviewPage({ params, searchParams }: ReviewPage
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <a
-              href={model.cta.href}
+              href={outboundCtaHref}
               rel={model.cta.rel}
               target="_blank"
               className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm"

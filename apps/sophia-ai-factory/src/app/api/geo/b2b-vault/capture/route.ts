@@ -241,6 +241,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     breakEvenDays: computed.breakEvenDays,
     leadScore: finalLeadScore,
     leadTier: finalLeadTier,
+    creatorRefCode: data.creatorRef ?? null,
   });
 
   const permalinkPath = `/${data.locale}/s/${savedScenario.scenarioId}`;

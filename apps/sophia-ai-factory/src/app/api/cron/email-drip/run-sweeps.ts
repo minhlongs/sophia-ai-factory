@@ -11,11 +11,13 @@ import { computeWeekStats } from '@/tree/email/week-stats';
 import { processDecisions } from './sweep-helpers';
 import { runActivationAndRestSweeps, type ActivationSweepCounts } from './sweep-activation-rest';
 import { runAffiliateLifecycleSweep } from './sweep-affiliate';
+import { runB2bStackCrossSellSweep } from '@/forest/b2b-vault';
 import type { HandoverRow, UserRow } from './email-drip-types';
 
 export interface SweepCounts extends ActivationSweepCounts {
   handover: number;
   affiliate: number;
+  b2bVaultCrossSell: number;
 }
 
 /**
@@ -84,9 +86,19 @@ export async function runAllSweeps(
   // ── Activation + remaining sweeps ────────────────────────────────────
   const restCounts = await runActivationAndRestSweeps(db, now, nowSec);
 
+  // ── B2B SaaS Stack Vault 7-Niche Cross-Sell Sweep ────────────────────
+  let b2bVaultCrossSell = 0;
+  try {
+    const crossSellSummary = await runB2bStackCrossSellSweep(db, now);
+    b2bVaultCrossSell = crossSellSummary.sent;
+  } catch (e) {
+    logger.error('[email-drip] B2B Stack Vault cross-sell sweep failed', toError(e));
+  }
+
   return {
     handover: handoverCount,
     affiliate: affiliateCount,
+    b2bVaultCrossSell,
     ...restCounts,
   };
 }

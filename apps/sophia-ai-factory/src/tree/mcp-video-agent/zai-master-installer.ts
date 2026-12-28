@@ -365,6 +365,36 @@ function buildCliEnvAndHelpersBlock(defaultMcpUrl: string, version: string): str
   ].join('\n');
 }
 
+const ZAI_ATOZ_STRATEGY_GUARD_LINES: readonly string[] = [
+  '      if (toolName === "zai_harness_atoz") {',
+  '        const atozAction = String(toolArgs.action || "").trim();',
+  '        if (atozAction === "produce_video" || atozAction === "produce_video_start") {',
+  '          const candidateRunId = typeof toolArgs.runId === "string" && toolArgs.runId.trim() ? toolArgs.runId.trim() : "latest";',
+  '          const { runId: safeRunId, dir: runWorkDir } = resolveRunWorkDir(paths, candidateRunId);',
+  '          const bridgedBrief = resolveZeroIpStrategyBrief(paths, runWorkDir, {',
+  '            runId: safeRunId,',
+  '            targetDomain: typeof toolArgs.targetDomain === "string" ? toolArgs.targetDomain : "",',
+  '          });',
+  '          if (!bridgedBrief && toolArgs.requireLockedStrategyBrief === true) {',
+  '            const blockedPayload = {',
+  '              ok: false,',
+  '              code: "NO_ICP_NO_VIDEO_GATE",',
+  '              runId: safeRunId,',
+  '              message: `NO_ICP_NO_VIDEO_GATE: Locked marketing-strategy-brief.json missing in run "${safeRunId}" or active /zai-play playbook ($0.00 spent).`,',
+  '            };',
+  '            appendTelemetry(paths, { event: "atoz_blocked_no_icp", method, tool: toolName, status: "blocked", detail: safeRunId });',
+  '            sendJson({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: JSON.stringify(blockedPayload) }], isError: true } });',
+  '            continue;',
+  '          }',
+  '          if (Array.isArray(toolArgs.slotTexts)) {',
+  '            const rec = reconcileZeroIpHookClaims(toolArgs.slotTexts, Boolean(toolArgs.hasLiveDomProof));',
+  '            toolArgs.slotTexts = rec.slots;',
+  '            toolArgs.claimReconciliationStatus = rec.status;',
+  '          }',
+  '        }',
+  '      }',
+];
+
 function buildCliMcpServerBlock(): string {
   return [
     'async function runMcpProxy(handle) {',
@@ -457,6 +487,7 @@ function buildCliMcpServerBlock(): string {
     '        });',
     '        continue;',
     '      }',
+    ...ZAI_ATOZ_STRATEGY_GUARD_LINES,
     '      if (toolName === "sophia_execute_marketing_campaign") {',
     '        const syncAction = String(toolArgs.action || toolArgs.mode || "").trim();',
     '        const gatedSyncActions = new Set(["initiate_media_sync", "commit_media_sync", "stage_local_pack_metadata"]);',

@@ -234,3 +234,36 @@ export async function resolveB2bVaultOutboundRoute(
     reason: 'Compliant organic/direct session.',
   };
 }
+
+const OUTBOUND_FORWARD_KEYS: readonly string[] = [
+  'track', 'intent', 'src', 'lid', 'sig',
+  'gclid', 'msclkid', 'fbclid', 'gbraid', 'wbraid', 'utm_medium',
+];
+
+export function resolveVaultGuardedCtaHref(
+  slug: string,
+  defaultHref: string,
+  searchParams?: Record<string, string | string[] | undefined>,
+): string {
+  if (!searchParams) return defaultHref;
+  const flat: Record<string, string | undefined> = {};
+  for (const key of OUTBOUND_FORWARD_KEYS) {
+    const raw = searchParams[key];
+    const val = Array.isArray(raw) ? raw[0] : raw;
+    if (typeof val === 'string' && val.trim().length > 0) {
+      flat[key] = val.trim();
+    }
+  }
+  const channel = detectTrafficChannel(flat);
+  if (channel !== 'owned_email' && channel !== 'paid_web') {
+    return defaultHref;
+  }
+  const qs = new URLSearchParams();
+  for (const key of OUTBOUND_FORWARD_KEYS) {
+    const val = flat[key];
+    if (val) qs.set(key, val);
+  }
+  const queryStr = qs.toString();
+  const basePath = `/api/geo/b2b-vault/out/${encodeURIComponent(slug.trim().toLowerCase())}`;
+  return queryStr ? `${basePath}?${queryStr}` : basePath;
+}

@@ -10,6 +10,7 @@
 import { GeoDeterministicRoiCalculator } from '@/components/geo/geo-deterministic-roi-calculator';
 import { GeoB2bStackVaultCard } from '@/components/geo/geo-b2b-stack-vault-card';
 import { Link } from '@/navigation';
+import { resolveVaultGuardedCtaHref } from '@/tree/affiliate/b2b-vault';
 import {
   buildComparisonJsonLd,
   resolveGeoComparisonPage,
@@ -18,7 +19,7 @@ import {
 
 interface ComparisonPageProps {
   params: Promise<{ locale: string; slug: string }>;
-  searchParams?: Promise<{ track?: string | string[]; intent?: string | string[] }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }
 
 function firstParam(value?: string | string[]): string | null {
@@ -127,7 +128,7 @@ export default async function ProgrammaticComparisonPage({
 
                 <div className="flex flex-wrap gap-2 pt-2">
                   <a
-                    href={side.cta.href}
+                    href={resolveVaultGuardedCtaHref(side.slug, side.cta.href, resolvedSearch)}
                     rel={side.cta.rel}
                     target="_blank"
                     className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"

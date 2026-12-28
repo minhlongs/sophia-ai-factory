@@ -588,8 +588,8 @@ export const FOUR_TAB_COCKPIT_ROWS: readonly StudioCockpitTabRow[] = [
   {
     tab: 'Tab 1',
     name: {
-      vi: '8-Node Sun Tzu KOL Factory (Mặc định) + ZAi Radar v2 + 12 Ngôn Ngữ',
-      en: '8-Node Sun Tzu KOL Factory (Default) + ZAi Radar v2 + 12 Languages',
+      vi: '8-Node Sun Tzu KOL Factory (Mặc định) + ZAi Safety Shield v3 (95.5%) & 5-Layer ZAiKit OS + 12 Ngôn Ngữ',
+      en: '8-Node Sun Tzu KOL Factory (Default) + ZAi Safety Shield v3 (95.5%) & 5-Layer ZAiKit OS + 12 Languages',
     },
     engineAndCost: {
       vi: '1-Key FAL_KEY · Auto-Tier ($0.00 → ~$0.28 → ~$0.65) + V_BE · 6 Hạ Tầng Direct-Brand SaaS · 12 ngôn ngữ bản địa',

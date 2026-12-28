@@ -109,13 +109,71 @@ function ScenarioKpiCards({
   );
 }
 
+function ScenarioPrimaryDealCard({
+  primarySlug,
+  title,
+  couponCode,
+  creatorRefCode,
+  benchmarkHref,
+  isVi,
+}: {
+  readonly primarySlug: string;
+  readonly title: string;
+  readonly couponCode: string | null;
+  readonly creatorRefCode: string | null;
+  readonly benchmarkHref: string;
+  readonly isVi: boolean;
+}) {
+  const outboundHref = `/api/geo/b2b-vault/out/${encodeURIComponent(primarySlug)}${
+    creatorRefCode ? `?track=${encodeURIComponent(creatorRefCode)}` : ''
+  }`;
+  return (
+    <section
+      aria-label={isVi ? 'Kích hoạt ưu đãi đối tác xác minh' : 'Primary Deal Activation'}
+      className="rounded-2xl border border-border bg-card p-6 space-y-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="space-y-1">
+          <span className="inline-flex items-center rounded-full border border-border bg-muted px-3 py-1 text-xs font-semibold text-foreground">
+            {isVi ? 'KÍCH HOẠT ƯU ĐÃI ĐỐI TÁC XÁC MINH' : 'PRIMARY EVALUATED DEAL ACTIVATION'}
+          </span>
+          <h2 className="text-base font-bold text-foreground">
+            {isVi ? `Triển khai ${title} với điều khoản đối tác xác minh` : `Activate ${title} with Verified Partner Terms`}
+          </h2>
+        </div>
+        {couponCode ? (
+          <span className="rounded-lg border border-border bg-muted px-3 py-1.5 text-xs text-foreground">
+            {isVi ? 'Mã ưu đãi: ' : 'Verified Coupon: '}
+            <strong className="font-mono font-semibold">{couponCode}</strong>
+          </span>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <a
+          href={outboundHref}
+          rel="nofollow sponsored noopener noreferrer"
+          target="_blank"
+          data-testid="scenario-primary-deal-cta"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm"
+        >
+          {isVi ? `Mở ưu đãi ${title} xác minh` : `Activate Verified ${title} Offer`}
+        </a>
+        <Link
+          href={benchmarkHref}
+          className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border bg-background px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-muted"
+        >
+          {isVi ? 'Xem toàn bộ kiểm định' : 'Inspect Full Benchmark'}
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 function ScenarioParametersSection({
   scenario,
-  couponCode,
   isVi,
 }: {
   readonly scenario: B2bSavedScenarioRecord;
-  readonly couponCode: string | null;
   readonly isVi: boolean;
 }) {
   return (
@@ -124,12 +182,6 @@ function ScenarioParametersSection({
         <h2 className="text-base font-semibold text-foreground">
           {isVi ? 'Tham Số Khối Lượng Đã Khóa' : 'Locked Workload Parameters'}
         </h2>
-        {couponCode ? (
-          <span className="rounded-lg border border-border bg-muted px-3 py-1 text-xs text-foreground">
-            {isVi ? 'Mã đối tác xác minh: ' : 'Verified partner code: '}
-            <strong className="font-mono font-semibold">{couponCode}</strong>
-          </span>
-        ) : null}
       </div>
       <dl className="grid gap-3 sm:grid-cols-4 text-sm">
         <div className="rounded-xl border border-border bg-muted p-3">
@@ -293,7 +345,7 @@ function resolveScenarioViewModel(scenario: B2bSavedScenarioRecord, locale: stri
     unsubscribedAt: null,
     mode: 'permalink_preview',
   });
-  return { title, pros, cons, couponCode, complementaryTools };
+  return { primarySlug, title, pros, cons, couponCode, complementaryTools };
 }
 
 export default async function SavedScenarioPermalinkPage({
@@ -310,11 +362,10 @@ export default async function SavedScenarioPermalinkPage({
   const scenario = db ? await getB2bScenarioById(db, scenarioId, branding.tenantScopeId) : null;
   if (!scenario) return <ScenarioNotFoundView isVi={isVi} />;
 
-  const { title, pros, cons, couponCode, complementaryTools } = resolveScenarioViewModel(
-    scenario,
-    locale,
-    isVi,
-  );
+  const { primarySlug, title, pros, cons, couponCode, complementaryTools } =
+    resolveScenarioViewModel(scenario, locale, isVi);
+  const benchmarkHref =
+    scenario.mode === 'compare' ? `/compare/${scenario.slug}` : `/review/${scenario.slug}`;
 
   return (
     <main className="min-h-screen bg-background px-4 py-10 text-foreground">
@@ -350,7 +401,15 @@ export default async function SavedScenarioPermalinkPage({
         </header>
 
         <ScenarioKpiCards scenario={scenario} isVi={isVi} />
-        <ScenarioParametersSection scenario={scenario} couponCode={couponCode} isVi={isVi} />
+        <ScenarioPrimaryDealCard
+          primarySlug={primarySlug}
+          title={title}
+          couponCode={couponCode}
+          creatorRefCode={scenario.creatorRefCode}
+          benchmarkHref={benchmarkHref}
+          isVi={isVi}
+        />
+        <ScenarioParametersSection scenario={scenario} isVi={isVi} />
         <ScenarioProsConsSection pros={pros} cons={cons} isVi={isVi} />
         <ScenarioComplementaryStackSection tools={complementaryTools} isVi={isVi} />
 

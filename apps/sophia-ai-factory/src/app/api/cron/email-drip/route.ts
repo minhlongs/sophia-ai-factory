@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
     const counts = await runAllSweeps(db, now, nowSec);
 
     logger.info(
-      `[email-drip] Completed. handover=${counts.handover} affiliate=${counts.affiliate} activation=${counts.activation} toolsNudge=${counts.toolsNudge} reEngagement=${counts.reEngagement} winBack=${counts.winBack} ppNudge=${counts.postPurchaseNudge} firstSuccess=${counts.firstSuccess}`,
+      `[email-drip] Completed. handover=${counts.handover} affiliate=${counts.affiliate} b2bVaultCrossSell=${counts.b2bVaultCrossSell} activation=${counts.activation} toolsNudge=${counts.toolsNudge} reEngagement=${counts.reEngagement} winBack=${counts.winBack} ppNudge=${counts.postPurchaseNudge} firstSuccess=${counts.firstSuccess}`,
     );
     await recordCronRun(db, CRON_NAME, 'success');
     finishCronCheckIn(cronCtx, CRON_NAME);

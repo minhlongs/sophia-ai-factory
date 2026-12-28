@@ -12,6 +12,7 @@
  */
 
 import { useMemo, useState } from 'react';
+import { dispatchGeoRoiState } from './geo-roi-state-sync';
 import {
   buildDeterministicRoiMarkdownBlock,
   computeDeterministicComparisonRoi,
@@ -315,10 +316,26 @@ export function GeoDeterministicRoiCalculator(props: GeoDeterministicRoiCalculat
         isVi={isVi} sliderId={`geo-roi-workload-${model.slug}`} preset={preset}
         monthlyUnits={monthlyUnits} teamSeats={teamSeats}
         hourlyLaborRateCents={hourlyLaborRateCents} usageMode={usageMode}
-        onUnits={(v) => { setMonthlyUnits(v); setCopyState('idle'); }}
-        onSeats={(v) => { setTeamSeats(v); setCopyState('idle'); }}
-        onRate={(v) => { setHourlyLaborRateCents(v); setCopyState('idle'); }}
-        onUsageMode={(v) => { setUsageMode(v); setCopyState('idle'); }}
+        onUnits={(v) => {
+          setMonthlyUnits(v);
+          setCopyState('idle');
+          dispatchGeoRoiState({ slug: model.slug, mode, monthlyUnits: v, teamSeats, hourlyLaborRateCents, usageMode });
+        }}
+        onSeats={(v) => {
+          setTeamSeats(v);
+          setCopyState('idle');
+          dispatchGeoRoiState({ slug: model.slug, mode, monthlyUnits, teamSeats: v, hourlyLaborRateCents, usageMode });
+        }}
+        onRate={(v) => {
+          setHourlyLaborRateCents(v);
+          setCopyState('idle');
+          dispatchGeoRoiState({ slug: model.slug, mode, monthlyUnits, teamSeats, hourlyLaborRateCents: v, usageMode });
+        }}
+        onUsageMode={(v) => {
+          setUsageMode(v);
+          setCopyState('idle');
+          dispatchGeoRoiState({ slug: model.slug, mode, monthlyUnits, teamSeats, hourlyLaborRateCents, usageMode: v });
+        }}
       />
 
       {computed.kind === 'review' ? (

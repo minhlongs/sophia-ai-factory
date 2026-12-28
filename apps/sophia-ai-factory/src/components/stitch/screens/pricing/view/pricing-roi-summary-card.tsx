@@ -27,8 +27,8 @@ export function PricingRoiCalculatorHeader({ isVi }: Readonly<{ isVi: boolean }>
         <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
           {isVi
-            ? 'THANH TOÁN: NOWPAYMENTS USDT'
-            : 'RAIL: NOWPAYMENTS USDT'}
+            ? 'THANH TOÁN: PURE FIAT USD & BYOC ($0)'
+            : 'RAIL: PURE FIAT USD & BYOC ($0)'}
         </span>
       </span>
     </div>
@@ -55,8 +55,8 @@ export function PricingRoiSummaryCard({
         </div>
         <div className="font-mono text-[11px] text-emerald-400">
           {isVi
-            ? 'Kích hoạt gói tức thì qua NOWPayments USDT IPN'
-            : 'Instant tier activation via NOWPayments USDT IPN'}
+            ? 'Cấp phép tức thì qua Pure Fiat USD (MoR Card/ACH & Hóa đơn B2B USD) hoặc Apache-2.0 BYOC'
+            : 'Instant activation via Pure Fiat USD (MoR Card/ACH & B2B USD Invoice) or Apache-2.0 BYOC'}
         </div>
         <p className="mt-3 text-xs leading-relaxed text-[#94A3B8]">
           {isVi

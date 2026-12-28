@@ -30,8 +30,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     : 'Affiliate Short-Form Video Solutions for Global SaaS & 12 Languages — Sophia AI Factory';
 
   const description = isVi
-    ? 'Giải pháp Video Affiliate 9:16 Split-Screen 60/40, 16:9→9:16 Auto-Clipper & 5-Gate Viral chuyên biệt cho AI SaaS, Developer Tools, No-Code Automation, Fintech/Web3 Non-Custodial, Creator Economy SaaS & B2B Productivity trên 12 ngôn ngữ bản địa — thanh toán NOWPayments USDT.'
-    : 'Affiliate short-form video solutions (9:16 Split-Screen 60/40, 16:9→9:16 Auto-Clipper & 5-Gate Viral) engineered for AI SaaS, Developer Tools, No-Code Automation, Fintech/Web3 Non-Custodial Tools, Creator Economy SaaS, and B2B Productivity across 12 native buyer languages — settled via NOWPayments USDT.';
+    ? 'Giải pháp Video Affiliate 9:16 Split-Screen 60/40, 16:9→9:16 Auto-Clipper & 5-Gate Viral chuyên biệt cho AI SaaS, Developer Tools, No-Code Automation, Fintech/Web3 Non-Custodial, Creator Economy SaaS & B2B Productivity trên 12 ngôn ngữ bản địa — thanh toán Pure Fiat USD (MoR Card/ACH & Hóa đơn B2B USD).'
+    : 'Affiliate short-form video solutions (9:16 Split-Screen 60/40, 16:9→9:16 Auto-Clipper & 5-Gate Viral) engineered for AI SaaS, Developer Tools, No-Code Automation, Fintech/Web3 Non-Custodial Tools, Creator Economy SaaS, and B2B Productivity across 12 native buyer languages — settled via Pure Fiat USD (MoR Card/ACH & B2B USD Invoice).';
 
   return {
     title,

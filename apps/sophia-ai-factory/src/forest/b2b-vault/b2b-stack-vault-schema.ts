@@ -29,6 +29,26 @@ export interface B2bSavedScenarioRecord {
   readonly breakEvenDays: number | null;
   readonly leadScore: number;
   readonly leadTier: RoiLeadTier;
+  readonly creatorRefCode: string | null;
+  readonly createdAt: string;
+}
+
+export type B2bInvoiceTierCode = 'BASIC' | 'PREMIUM' | 'ENTERPRISE' | 'MASTER';
+export type B2bInvoiceBillingRail = 'payoneer_ach_card' | 'swift_usd_wire';
+
+export interface B2bUsdInvoiceRequestRecord {
+  readonly invoiceRequestId: string;
+  readonly tenantScopeId: string;
+  readonly workEmail: string;
+  readonly emailDomain: string;
+  readonly isWorkEmail: boolean;
+  readonly companyName: string;
+  readonly tierCode: B2bInvoiceTierCode;
+  readonly billingRail: B2bInvoiceBillingRail;
+  readonly intent: string;
+  readonly partnerRefCode: string | null;
+  readonly notes: string | null;
+  readonly status: string;
   readonly createdAt: string;
 }
 
@@ -68,6 +88,23 @@ export interface RawScenarioRow {
   break_even_days: number | null;
   lead_score: number;
   lead_tier: string;
+  creator_ref_code?: string | null;
+  created_at: string;
+}
+
+export interface RawInvoiceRequestRow {
+  invoice_request_id: string;
+  tenant_scope_id: string;
+  work_email: string;
+  email_domain: string;
+  is_work_email: number;
+  company_name: string;
+  tier_code: string;
+  billing_rail: string;
+  intent: string;
+  partner_ref_code: string | null;
+  notes: string | null;
+  status: string;
   created_at: string;
 }
 
@@ -137,6 +174,34 @@ export function mapScenarioRow(row: RawScenarioRow): B2bSavedScenarioRecord {
     breakEvenDays: row.break_even_days === null ? null : Number(row.break_even_days),
     leadScore: Number(row.lead_score),
     leadTier: (row.lead_tier as RoiLeadTier) || 'tier_c_hobby',
+    creatorRefCode: row.creator_ref_code ?? null,
+    createdAt: row.created_at,
+  };
+}
+
+export function mapInvoiceRequestRow(row: RawInvoiceRequestRow): B2bUsdInvoiceRequestRecord {
+  const tierCode =
+    row.tier_code === 'BASIC' ||
+    row.tier_code === 'PREMIUM' ||
+    row.tier_code === 'ENTERPRISE' ||
+    row.tier_code === 'MASTER'
+      ? row.tier_code
+      : 'PREMIUM';
+  const billingRail: B2bInvoiceBillingRail =
+    row.billing_rail === 'swift_usd_wire' ? 'swift_usd_wire' : 'payoneer_ach_card';
+  return {
+    invoiceRequestId: row.invoice_request_id,
+    tenantScopeId: row.tenant_scope_id,
+    workEmail: row.work_email,
+    emailDomain: row.email_domain,
+    isWorkEmail: Number(row.is_work_email) === 1,
+    companyName: row.company_name,
+    tierCode,
+    billingRail,
+    intent: row.intent,
+    partnerRefCode: row.partner_ref_code ?? null,
+    notes: row.notes ?? null,
+    status: row.status,
     createdAt: row.created_at,
   };
 }
@@ -180,6 +245,7 @@ const DDL_STATEMENTS: readonly string[] = [
     break_even_days INTEGER,
     lead_score INTEGER NOT NULL,
     lead_tier TEXT NOT NULL,
+    creator_ref_code TEXT,
     created_at TEXT NOT NULL
   )`,
   `CREATE TABLE IF NOT EXISTS b2b_stack_leads (
@@ -203,17 +269,63 @@ const DDL_STATEMENTS: readonly string[] = [
     updated_at TEXT NOT NULL,
     UNIQUE(tenant_scope_id, email)
   )`,
+  `CREATE TABLE IF NOT EXISTS b2b_usd_invoice_requests (
+    invoice_request_id TEXT PRIMARY KEY,
+    tenant_scope_id TEXT NOT NULL,
+    work_email TEXT NOT NULL,
+    email_domain TEXT NOT NULL,
+    is_work_email INTEGER NOT NULL,
+    company_name TEXT NOT NULL,
+    tier_code TEXT NOT NULL,
+    billing_rail TEXT NOT NULL,
+    intent TEXT NOT NULL,
+    partner_ref_code TEXT,
+    notes TEXT,
+    status TEXT NOT NULL DEFAULT 'requested',
+    created_at TEXT NOT NULL
+  )`,
   `CREATE INDEX IF NOT EXISTS idx_b2b_scenarios_tenant_created ON b2b_saved_scenarios(tenant_scope_id, created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_b2b_leads_tenant_sweep ON b2b_stack_leads(tenant_scope_id, consent_verified, unsubscribed_at, lead_tier, last_cross_sell_stage)`,
   `CREATE INDEX IF NOT EXISTS idx_b2b_leads_verify_hash ON b2b_stack_leads(verify_token_hash)`,
+  `CREATE INDEX IF NOT EXISTS idx_b2b_invoice_requests_tenant_created ON b2b_usd_invoice_requests(tenant_scope_id, created_at DESC)`,
 ];
 
 const initializedDbs = new WeakSet<D1Database>();
+const initializingDbs = new WeakMap<D1Database, Promise<void>>();
 
-export async function ensureB2bStackVaultSchema(db: D1Database): Promise<void> {
-  if (initializedDbs.has(db)) return;
+async function runSchemaBootstrap(db: D1Database): Promise<void> {
   for (const sql of DDL_STATEMENTS) {
     await db.prepare(sql).run();
   }
+  const tableInfo = await db
+    .prepare(`PRAGMA table_info(b2b_saved_scenarios)`)
+    .all<{ name?: string }>();
+  const cols = tableInfo.results ?? [];
+  if (cols.length > 0 && !cols.some((col) => col.name === 'creator_ref_code')) {
+    try {
+      await db
+        .prepare(`ALTER TABLE b2b_saved_scenarios ADD COLUMN creator_ref_code TEXT`)
+        .run();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (!/duplicate column name/i.test(msg)) {
+        throw err;
+      }
+    }
+  }
   initializedDbs.add(db);
+}
+
+export async function ensureB2bStackVaultSchema(db: D1Database): Promise<void> {
+  if (initializedDbs.has(db)) return;
+  const inflight = initializingDbs.get(db);
+  if (inflight) {
+    await inflight;
+    return;
+  }
+  const promise = runSchemaBootstrap(db).finally(() => {
+    initializingDbs.delete(db);
+  });
+  initializingDbs.set(db, promise);
+  await promise;
 }

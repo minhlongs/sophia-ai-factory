@@ -320,11 +320,11 @@ export function buildM09Content(
       },
       {
         id: 'bot',
-        title: pick(isVi, 'Đã Liên Kết ZAi Radar v2, 4-Tab Studio & @Sophia_Bbot', 'ZAi Radar v2, 4-Tab Studio & @Sophia_Bbot Linked'),
+        title: pick(isVi, 'Đã Liên Kết ZAi Safety Shield v3, 4-Tab Studio & @Sophia_Bbot', 'ZAi Safety Shield v3, 4-Tab Studio & @Sophia_Bbot Linked'),
         detail: pick(
           isVi,
-          'Sẵn sàng chọn deal từ ZAi Radar v2 (6 hạ tầng Direct-Brand SaaS), dựng Split-Screen 60/40 / 16:9→9:16 Clipper trên 12 ngôn ngữ, xuất 5-Gate Viral (is_aigc / FTC #ad / +32m/+64m), giữ mã tại /api/track/[id] (<4KB) và duyệt /status qua @Sophia_Bbot.',
-          'Ready to load deals from ZAi Radar v2 (6 Direct-Brand SaaS stacks), render Split-Screen 60/40 / 16:9→9:16 Clipper across 12 languages, ship 5-Gate Viral (is_aigc / FTC #ad / +32m/+64m), lock coupons at <4KB /api/track/[id], and approve /status via @Sophia_Bbot.',
+          'Sẵn sàng chọn deal từ ZAi Safety Shield v3 (95.5%) & 5-Layer ZAiKit OS (6 hạ tầng Direct-Brand SaaS), dựng Split-Screen 60/40 / 16:9→9:16 Clipper trên 12 ngôn ngữ, xuất 5-Gate Viral (is_aigc / FTC #ad / +32m/+64m), giữ mã tại /api/track/[id] (<4KB) và duyệt /status qua @Sophia_Bbot.',
+          'Ready to load deals from ZAi Safety Shield v3 (95.5%) & 5-Layer ZAiKit OS (6 Direct-Brand SaaS stacks), render Split-Screen 60/40 / 16:9→9:16 Clipper across 12 languages, ship 5-Gate Viral (is_aigc / FTC #ad / +32m/+64m), lock coupons at <4KB /api/track/[id], and approve /status via @Sophia_Bbot.',
         ),
       },
       {

@@ -10,12 +10,16 @@
  * @module components/geo/geo-b2b-stack-vault-card
  */
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   resolveSaasRoiPreset,
   type GeoLocale,
   type RoiUsageMode,
 } from '@/tree/affiliate/geo-landing';
+import {
+  GEO_ROI_STATE_EVENT,
+  type GeoRoiStateEventDetail,
+} from './geo-roi-state-sync';
 
 export interface GeoB2bStackVaultCardProps {
   readonly slug: string;
@@ -157,9 +161,32 @@ export function GeoB2bStackVaultCard(props: GeoB2bStackVaultCardProps) {
 
   const [email, setEmail] = useState('');
   const [watchPriceDrift, setWatchPriceDrift] = useState(true);
+  const [monthlyUnits, setMonthlyUnits] = useState(
+    props.defaultMonthlyUnits ?? preset.defaultUnits,
+  );
+  const [teamSeats, setTeamSeats] = useState(props.defaultTeamSeats ?? 3);
+  const [hourlyLaborRateCents, setHourlyLaborRateCents] = useState(
+    props.defaultHourlyLaborRateCents ?? 3_500,
+  );
+  const [usageMode, setUsageMode] = useState<RoiUsageMode>(
+    props.defaultUsageMode ?? 'scheduled_recurring',
+  );
   const [status, setStatus] = useState<SubmitStatus>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [result, setResult] = useState<CaptureResultState | null>(null);
+
+  useEffect(() => {
+    const onRoiState = (event: Event) => {
+      const detail = (event as CustomEvent<GeoRoiStateEventDetail>).detail;
+      if (!detail || detail.slug !== props.slug || detail.mode !== props.mode) return;
+      setMonthlyUnits(detail.monthlyUnits);
+      setTeamSeats(detail.teamSeats);
+      setHourlyLaborRateCents(detail.hourlyLaborRateCents);
+      setUsageMode(detail.usageMode);
+    };
+    window.addEventListener(GEO_ROI_STATE_EVENT, onRoiState);
+    return () => window.removeEventListener(GEO_ROI_STATE_EVENT, onRoiState);
+  }, [props.slug, props.mode]);
 
   async function submitCapture(includeEmail: boolean) {
     setErrorMessage(null);
@@ -179,10 +206,10 @@ export function GeoB2bStackVaultCard(props: GeoB2bStackVaultCardProps) {
           slug: props.slug,
           mode: props.mode,
           locale: props.locale,
-          monthlyUnits: props.defaultMonthlyUnits ?? preset.defaultUnits,
-          teamSeats: props.defaultTeamSeats ?? 3,
-          hourlyLaborRateCents: props.defaultHourlyLaborRateCents ?? 3_500,
-          usageMode: props.defaultUsageMode ?? 'scheduled_recurring',
+          monthlyUnits,
+          teamSeats,
+          hourlyLaborRateCents,
+          usageMode,
           email: includeEmail ? trimmedEmail : undefined,
           watchPriceDrift,
           trafficQuerySnapshot: collectTrafficQuerySnapshot(),

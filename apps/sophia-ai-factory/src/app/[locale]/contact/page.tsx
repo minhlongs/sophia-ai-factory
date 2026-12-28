@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { Link } from '@/navigation';
 import { getDefaultPublicOrigin } from '@/seed/domain';
 import { UNIFIED_TIERS } from '@/seed/config/tiers/unified-limits';
+import { B2bInvoiceRequestForm } from './b2b-invoice-request-form';
 
 export const dynamic = 'force-dynamic';
 
@@ -123,12 +124,14 @@ export async function generateMetadata({
 function B2bInvoiceRequestPanel({
   isVi,
   requestedTier,
+  intent,
   partnerRef,
   orderBriefText,
   invoiceMailtoHref,
 }: {
   readonly isVi: boolean;
-  readonly requestedTier: { readonly labelVi: string; readonly labelEn: string };
+  readonly requestedTier: TierInvoiceSummary;
+  readonly intent: string;
   readonly partnerRef: string | null;
   readonly orderBriefText: string;
   readonly invoiceMailtoHref: string;
@@ -205,15 +208,13 @@ function B2bInvoiceRequestPanel({
         </pre>
       </div>
 
-      <div className="flex flex-wrap gap-3">
-        <a
-          data-testid="b2b-invoice-mailto"
-          className="min-h-[44px] inline-flex items-center justify-center px-6 rounded-pill bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold transition-colors"
-          href={invoiceMailtoHref}
-        >
-          {isVi ? 'Gửi Yêu Cầu Hóa Đơn USD Qua Email' : 'Email Pre-Filled USD Invoice Request'}
-        </a>
-      </div>
+      <B2bInvoiceRequestForm
+        isVi={isVi}
+        defaultTierCode={requestedTier.code}
+        intent={intent}
+        partnerRef={partnerRef}
+        invoiceMailtoHref={invoiceMailtoHref}
+      />
     </section>
   );
 }
@@ -337,6 +338,7 @@ export default async function ContactPage({ params, searchParams }: ContactPageP
         <B2bInvoiceRequestPanel
           isVi={isVi}
           requestedTier={requestedTier}
+          intent={intent}
           partnerRef={partnerRef}
           orderBriefText={orderBriefText}
           invoiceMailtoHref={invoiceMailtoHref}

@@ -133,9 +133,9 @@ function buildM11ViContent(prefix: string): M11Content {
         id: 'bilingual',
         icon: 'translate',
         badge: '12 NATIVE LOCALES',
-        title: '4-Tab Studio, 12 Ngôn Ngữ & ZAi Radar v2 (6 Hạ Tầng Direct-Brand)',
+        title: '4-Tab Studio, 12 Ngôn Ngữ & ZAi Safety Shield v3 (6 Hạ Tầng Direct-Brand)',
         description:
-          'Split-Screen 60/40, 16:9→9:16 Anti-Jitter Auto-Clipper, 3-in-1 Hook Matrix (-38%..-55%) & Live Geo-Traffic Language Radar trên 12 ngôn ngữ mua hàng (vi..ar) kết nối ZAi Radar v2 (6 hạ tầng Direct-Brand SaaS, không cần Shopify).',
+          'Split-Screen 60/40, 16:9→9:16 Anti-Jitter Auto-Clipper, 3-in-1 Hook Matrix (-38%..-55%) & Live Geo-Traffic Language Radar trên 12 ngôn ngữ mua hàng (vi..ar) kết nối ZAi Safety Shield v3 (95.5%) & 5-Layer ZAiKit OS (6 hạ tầng Direct-Brand SaaS, không cần Shopify).',
       },
       {
         id: 'workflows',
@@ -265,7 +265,7 @@ function buildM11EnContent(prefix: string): M11Content {
         id: 'bilingual',
         icon: 'translate',
         badge: '12 NATIVE LOCALES',
-        title: '4-Tab Studio, 12 Languages & ZAi Radar v2 (6 Direct-Brand Stacks)',
+        title: '4-Tab Studio, 12 Languages & ZAi Safety Shield v3 (6 Direct-Brand Stacks)',
         description:
           '9:16 Split-Screen 60/40, 16:9→9:16 Anti-Jitter Auto-Clipper, 3-in-1 Hook Matrix (-38%..-55%) & Live Geo-Traffic Language Radar across 12 native buyer languages (vi..ar) backed by 6 Direct-Brand SaaS stacks (Zero Shopify Required).',
       },

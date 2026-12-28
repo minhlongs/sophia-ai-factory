@@ -80,8 +80,8 @@ export function buildM06Content(locale: M06Locale): M06Content {
       'Measured Reliability & Transparency',
     ),
     heroSubtitle: t(
-      'Đo lường minh bạch cho kiến trúc 1 Khóa $10 FAL_KEY + Thang Vốn Auto-Tier ($0.00 Flow GPU Probe → ~$0.28 4-Beat → ~$0.65 Motion Pro & V_BE) + ZAi Radar v2 (6 hạ tầng Direct-Brand SaaS) (NO_FAKE_REVENUE = TRUE): ma trận 3-in-1 Shared-Body giảm -38% đến -55% BYOK, Edge Coupon-Lock <4KB (/api/track/[id]), 60fps WebCodecs ($0 GPU) & 0 byte media trên Sophia.',
-      'Transparent, engineering-verified metrics for 1-Key $10 FAL_KEY + Auto-Tier Capital Ladder ($0.00 Flow GPU Probe → ~$0.28 4-Beat → ~$0.65 Motion Pro & V_BE) + ZAi Radar v2 (6 Direct-Brand SaaS stacks) (NO_FAKE_REVENUE = TRUE): 3-in-1 Shared-Body Matrix (-38% to -55% BYOK), <4KB Edge Coupon-Lock (/api/track/[id]), 60fps WebCodecs ($0 GPU) & 0 bytes Sophia media proxy COGS.',
+      'Đo lường minh bạch cho kiến trúc 1 Khóa $10 FAL_KEY + Thang Vốn Auto-Tier ($0.00 Flow GPU Probe → ~$0.28 4-Beat → ~$0.65 Motion Pro & V_BE) + ZAi Safety Shield v3 (95.5%) & 5-Layer ZAiKit OS (6 hạ tầng Direct-Brand SaaS) (NO_FAKE_REVENUE = TRUE): ma trận 3-in-1 Shared-Body giảm -38% đến -55% BYOK, Edge Coupon-Lock <4KB (/api/track/[id]), 60fps WebCodecs ($0 GPU) & 0 byte media trên Sophia.',
+      'Transparent, engineering-verified metrics for 1-Key $10 FAL_KEY + Auto-Tier Capital Ladder ($0.00 Flow GPU Probe → ~$0.28 4-Beat → ~$0.65 Motion Pro & V_BE) + ZAi Safety Shield v3 (95.5%) & 5-Layer ZAiKit OS (6 Direct-Brand SaaS stacks) (NO_FAKE_REVENUE = TRUE): 3-in-1 Shared-Body Matrix (-38% to -55% BYOK), <4KB Edge Coupon-Lock (/api/track/[id]), 60fps WebCodecs ($0 GPU) & 0 bytes Sophia media proxy COGS.',
     ),
     ctaPrimary: t('Xem Kho Mã Bảo Mật GitHub', 'View GitHub Security Demo'),
     ctaSecondary: t('Đăng nhập Studio', 'Studio Login'),

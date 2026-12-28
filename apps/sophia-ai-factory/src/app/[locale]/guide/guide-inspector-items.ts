@@ -59,7 +59,7 @@ export const RAIL: Record<GuideMode, readonly GuideActiveTarget[]> = {
 
 const STAGE_WAVE_PROOF_LINES: Readonly<Record<number, string>> = {
   1: '1-Key FAL_KEY: fal-ai/any-llm (+RTK) · Kling v2 / OmniHuman v2 · MiniMax · fal-ai/wizper · fal-ai/ffmpeg-api · WaveSpeed/Replicate failover',
-  2: 'ZAi Radar v2: 6 Direct-Brand SaaS stacks · CSP-safe Brand Logos · Dismiss/Undo/Restore · Auto-Tier $0.00->$0.28->$0.65 & V_BE',
+  2: 'ZAi Safety Shield v3 (95.5%) & 5-Layer ZAiKit OS: 6 Direct-Brand SaaS stacks · CSP-safe Brand Logos · Dismiss/Undo/Restore · Auto-Tier $0.00->$0.28->$0.65 & V_BE',
   3: '4-Tab /video-studio: Split-Screen 60/40 (y=1152px) · 8% Hysteresis + 35% Hard-Cut Auto-Clipper · 3-in-1 Multi-Hook (-38% to -55%)',
   4: '5-Gate Viral: first 55 chars Hook · TikTok is_aigc:true · YT containsSyntheticMedia:true · IG share_to_feed:true · +32m/+64m · >=80/100',
   5: 'Closed-Loop: /api/track/[id] (<4KB WebView Micro-Bridge) · 12-Lang Geo Radar · persona_hook_vault auto-demote >=30/0 · Zero-Payout Direct $',

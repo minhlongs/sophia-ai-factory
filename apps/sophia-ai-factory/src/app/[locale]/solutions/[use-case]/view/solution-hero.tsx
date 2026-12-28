@@ -56,7 +56,7 @@ export function SolutionHero({ industry, locale, checkoutUrl, telegramUrl }: Sol
           </div>
           <div className="flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>{isVi ? 'Thanh toán tự động NOWPayments (USDT)' : 'NOWPayments (USDT) supported'}</span>
+            <span>{isVi ? 'Thanh toán Pure Fiat USD (MoR Card/ACH & Hóa đơn B2B USD)' : 'Pure Fiat USD (MoR Card/ACH & B2B USD Invoice)'}</span>
           </div>
         </div>
       </div>

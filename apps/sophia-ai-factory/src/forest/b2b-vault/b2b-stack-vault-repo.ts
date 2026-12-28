@@ -21,8 +21,11 @@ import {
   mapScenarioRow,
   mergeWatchedSlugs,
   parseWatchedSlugs,
+  type B2bInvoiceBillingRail,
+  type B2bInvoiceTierCode,
   type B2bSavedScenarioRecord,
   type B2bStackLeadRecord,
+  type B2bUsdInvoiceRequestRecord,
   type RawLeadRow,
   type RawScenarioRow,
 } from './b2b-stack-vault-schema';
@@ -41,6 +44,21 @@ export interface SaveB2bScenarioInput {
   readonly breakEvenDays: number | null;
   readonly leadScore: number;
   readonly leadTier: RoiLeadTier;
+  readonly creatorRefCode?: string | null;
+  readonly nowIso?: string;
+}
+
+export interface CreateB2bUsdInvoiceRequestInput {
+  readonly tenantScopeId?: string;
+  readonly workEmail: string;
+  readonly emailDomain: string;
+  readonly isWorkEmail: boolean;
+  readonly companyName: string;
+  readonly tierCode: B2bInvoiceTierCode;
+  readonly billingRail: B2bInvoiceBillingRail;
+  readonly intent?: string;
+  readonly partnerRefCode?: string | null;
+  readonly notes?: string | null;
   readonly nowIso?: string;
 }
 
@@ -70,21 +88,23 @@ export async function saveB2bScenario(
   const createdAt = input.nowIso ?? new Date().toISOString();
   const cleanSlug = input.slug.trim().toLowerCase();
 
+  const creatorRefCode = input.creatorRefCode?.trim() || null;
+
   await db
     .prepare(
       `INSERT INTO b2b_saved_scenarios (
         scenario_id, tenant_scope_id, slug, mode, locale,
         monthly_units, team_seats, hourly_rate_cents, usage_mode,
         estimated_spend_cents, estimated_savings_cents, break_even_days,
-        lead_score, lead_tier, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        lead_score, lead_tier, creator_ref_code, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       scenarioId, tenantScopeId, cleanSlug, input.mode, input.locale,
       Math.trunc(input.monthlyUnits), Math.trunc(input.teamSeats), Math.trunc(input.hourlyRateCents),
       input.usageMode, Math.trunc(input.estimatedSpendCents), Math.trunc(input.estimatedSavingsCents),
       input.breakEvenDays === null ? null : Math.trunc(input.breakEvenDays),
-      Math.trunc(input.leadScore), input.leadTier, createdAt,
+      Math.trunc(input.leadScore), input.leadTier, creatorRefCode, createdAt,
     )
     .run();
 
@@ -95,7 +115,7 @@ export async function saveB2bScenario(
     estimatedSpendCents: Math.trunc(input.estimatedSpendCents),
     estimatedSavingsCents: Math.trunc(input.estimatedSavingsCents),
     breakEvenDays: input.breakEvenDays === null ? null : Math.trunc(input.breakEvenDays),
-    leadScore: Math.trunc(input.leadScore), leadTier: input.leadTier, createdAt,
+    leadScore: Math.trunc(input.leadScore), leadTier: input.leadTier, creatorRefCode, createdAt,
   };
 }
 
@@ -279,4 +299,60 @@ export async function advanceLeadCrossSellStage(
     .bind(nextStage, nowIso, leadId.trim(), tenantScopeId.trim(), nextStage - 1)
     .run();
   return Number(res.meta?.changes ?? 0) > 0;
+}
+
+export async function createB2bUsdInvoiceRequest(
+  db: D1Database,
+  input: CreateB2bUsdInvoiceRequestInput,
+): Promise<B2bUsdInvoiceRequestRecord> {
+  await ensureB2bStackVaultSchema(db);
+  const invoiceRequestId = `inv_${generateUrlSafeId(16)}`;
+  const tenantScopeId = input.tenantScopeId?.trim() || DEFAULT_OPERATOR_TENANT_SCOPE_ID;
+  const workEmail = input.workEmail.trim().toLowerCase();
+  const emailDomain = input.emailDomain.trim().toLowerCase();
+  const companyName = input.companyName.trim();
+  const intent = input.intent?.trim() || 'b2b-usd-invoice';
+  const partnerRefCode = input.partnerRefCode?.trim() || null;
+  const notes = input.notes?.trim() || null;
+  const createdAt = input.nowIso ?? new Date().toISOString();
+
+  await db
+    .prepare(
+      `INSERT INTO b2b_usd_invoice_requests (
+        invoice_request_id, tenant_scope_id, work_email, email_domain, is_work_email,
+        company_name, tier_code, billing_rail, intent, partner_ref_code, notes,
+        status, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'requested', ?)`,
+    )
+    .bind(
+      invoiceRequestId,
+      tenantScopeId,
+      workEmail,
+      emailDomain,
+      input.isWorkEmail ? 1 : 0,
+      companyName,
+      input.tierCode,
+      input.billingRail,
+      intent,
+      partnerRefCode,
+      notes,
+      createdAt,
+    )
+    .run();
+
+  return {
+    invoiceRequestId,
+    tenantScopeId,
+    workEmail,
+    emailDomain,
+    isWorkEmail: input.isWorkEmail,
+    companyName,
+    tierCode: input.tierCode,
+    billingRail: input.billingRail,
+    intent,
+    partnerRefCode,
+    notes,
+    status: 'requested',
+    createdAt,
+  };
 }

@@ -53,11 +53,11 @@ export function MarketingFooterLinkColumns() {
           </li>
           <li className="flex items-center gap-1.5 text-muted-foreground">
             <Zap className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-            <span>NOWPayments USDT</span>
+            <span>Pure Fiat USD &amp; BYOC ($0)</span>
           </li>
           <li className="flex items-center gap-1.5 text-muted-foreground">
             <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-            <span>ElevenLabs & D-ID</span>
+            <span>Muse v2 &amp; ElevenLabs v3</span>
           </li>
           <li>
             <Link href="/setup" className="md3-touch-target text-primary-text hover:opacity-80 transition-opacity gap-1 font-medium">

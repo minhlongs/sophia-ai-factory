@@ -8,6 +8,21 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
+vi.mock('@/seed/utils/logger-utility', () => ({
+  logger: {
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+    debug: vi.fn(),
+  },
+}))
+
+vi.mock('@/seed/observability/cron-check-in', () => ({
+  startCronCheckIn: vi.fn(() => ({ checkInId: 'test' })),
+  finishCronCheckIn: vi.fn(),
+  failCronCheckIn: vi.fn(),
+}))
+
 vi.mock('@/land/cron/run-tracker', () => ({
   recordCronRun: vi.fn().mockResolvedValue(undefined),
   wasRecentlyRun: vi.fn().mockResolvedValue(false),
@@ -103,12 +118,14 @@ describe('GET /api/cron/email-drip', () => {
       ok: boolean
       handover: number
       affiliate: number
+      b2bVaultCrossSell: number
       activation: number
       winBack: number
     }
     expect(body.ok).toBe(true)
     expect(body.handover).toBe(0)
     expect(body.affiliate).toBe(0)
+    expect(body.b2bVaultCrossSell).toBe(0)
     expect(body.activation).toBe(0)
     expect(body.winBack).toBe(0)
   })

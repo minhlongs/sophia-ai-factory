@@ -143,8 +143,8 @@ export function buildM03Content(locale: M03Locale, nicheCount: number): M03Conte
     headlineLead: t('Video Affiliate 9:16 Cho ', '9:16 Affiliate Video for '),
     headlineAccent: t('Mọi Ngách Chuyển Đổi', 'Every Conversion Niche'),
     subtitle: t(
-      '1 khóa $10 FAL_KEY ($0/tháng) + Auto-Tier ($0.00 Probe → ~$0.28 4-Beat → ~$0.65 Motion Pro & V_BE), ZAi Radar v2 (6 hạ tầng Direct-Brand SaaS, không cần Shopify), Split-Screen 60/40, 16:9→9:16 Auto-Clipper, 3-in-1 Hook Matrix (-38% đến -55%) & 5-Gate Viral trên 12 ngôn ngữ bản địa.',
-      'One $10 FAL_KEY ($0/mo) + Auto-Tier ($0.00 Probe → ~$0.28 4-Beat → ~$0.65 Motion Pro & V_BE), ZAi Radar v2 (6 Direct-Brand SaaS stacks, Zero Shopify Required), Split-Screen 60/40, 16:9→9:16 Auto-Clipper, 3-in-1 Hook Matrix (-38% to -55%) & 5-Gate Viral across 12 native languages.',
+      '1 khóa $10 FAL_KEY ($0/tháng) + Auto-Tier ($0.00 Probe → ~$0.28 4-Beat → ~$0.65 Motion Pro & V_BE), ZAi Safety Shield v3 (95.5%) & 5-Layer ZAiKit OS (6 hạ tầng Direct-Brand SaaS, không cần Shopify), Split-Screen 60/40, 16:9→9:16 Auto-Clipper, 3-in-1 Hook Matrix (-38% đến -55%) & 5-Gate Viral trên 12 ngôn ngữ bản địa.',
+      'One $10 FAL_KEY ($0/mo) + Auto-Tier ($0.00 Probe → ~$0.28 4-Beat → ~$0.65 Motion Pro & V_BE), ZAi Safety Shield v3 (95.5%) & 5-Layer ZAiKit OS (6 Direct-Brand SaaS stacks, Zero Shopify Required), Split-Screen 60/40, 16:9→9:16 Auto-Clipper, 3-in-1 Hook Matrix (-38% to -55%) & 5-Gate Viral across 12 native languages.',
     ),
     searchPlaceholder: t('Tìm ngách affiliate (VD: AI SaaS, Dev Tools, Fintech, Crypto...)', 'Search affiliate niches (e.g. AI SaaS, Dev Tools, Fintech, Crypto...)'),
     clearSearchAria: t('Xóa tìm kiếm', 'Clear search'),

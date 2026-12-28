@@ -85,8 +85,8 @@ export function buildM07Content(locale: M07Locale): M07Content {
       'Practical AI Video Playbooks',
     ),
     heroSubtitle: t(
-      'Phân tích kinh tế 1 Khóa $10 FAL_KEY + Thang Vốn Auto-Tier ($0.00→~$0.28→~$0.65 & V_BE), 9:16 Split-Screen 60/40, 16:9→9:16 Auto-Clipper, 3-in-1 Hook Matrix (-38% đến -55%), 12 ngôn ngữ bản địa, ZAi Radar v2 (6 hạ tầng Direct-Brand SaaS, không cần Shopify), Edge Coupon-Lock <4KB, 5-Gate Viral & Zero-Payout đối soát $ trực tiếp.',
-      'Deep-dive dispatches on 1-Key $10 FAL_KEY + Auto-Tier Capital Ladder ($0.00→~$0.28→~$0.65 & V_BE), 9:16 Split-Screen 60/40, 16:9→9:16 Auto-Clipper, 3-in-1 Hook Matrix (-38% to -55%), 12 native languages, ZAi Radar v2 (6 Direct-Brand SaaS stacks, Zero Shopify Required), <4KB Edge Coupon-Lock, 5-Gate Viral & Zero-Payout Direct $ Reconciliation.',
+      'Phân tích kinh tế 1 Khóa $10 FAL_KEY + Thang Vốn Auto-Tier ($0.00→~$0.28→~$0.65 & V_BE), 9:16 Split-Screen 60/40, 16:9→9:16 Auto-Clipper, 3-in-1 Hook Matrix (-38% đến -55%), 12 ngôn ngữ bản địa, ZAi Safety Shield v3 (95.5%) & 5-Layer ZAiKit OS (6 hạ tầng Direct-Brand SaaS, không cần Shopify), Edge Coupon-Lock <4KB, 5-Gate Viral & Zero-Payout đối soát $ trực tiếp.',
+      'Deep-dive dispatches on 1-Key $10 FAL_KEY + Auto-Tier Capital Ladder ($0.00→~$0.28→~$0.65 & V_BE), 9:16 Split-Screen 60/40, 16:9→9:16 Auto-Clipper, 3-in-1 Hook Matrix (-38% to -55%), 12 native languages, ZAi Safety Shield v3 (95.5%) & 5-Layer ZAiKit OS (6 Direct-Brand SaaS stacks, Zero Shopify Required), <4KB Edge Coupon-Lock, 5-Gate Viral & Zero-Payout Direct $ Reconciliation.',
     ),
     ctaPrimary: t('Đọc Bài Viết Mới Nhất', 'Browse All Articles'),
     ctaSecondary: t('Đăng Ký RSS Feed', 'Subscribe via RSS'),
@@ -108,11 +108,11 @@ export function buildM07Content(locale: M07Locale): M07Content {
       {
         id: 'onboarding',
         icon: 'radar',
-        tag: '1-KEY $10 · ZAI V2',
-        title: t('1 Khóa $10 FAL_KEY, Auto-Tier & ZAi Radar v2', '1-Key $10 FAL_KEY, Auto-Tier & ZAi Radar v2'),
+        tag: '1-KEY $10 · ZAI SHIELD V3',
+        title: t('1 Khóa $10 FAL_KEY, Auto-Tier & ZAi Safety Shield v3', '1-Key $10 FAL_KEY, Auto-Tier & ZAi Safety Shield v3'),
         description: t(
-          'Thang Vốn $0.00→~$0.28→~$0.65 & V_BE + ZAi v2 quét 6 hạ tầng Direct-Brand SaaS (Bear/Base/Bull EV chống churn/refund/cookie, Brand Logo & Dismiss/Undo).',
-          '$0.00→~$0.28→~$0.65 Auto-Tier & V_BE + ZAi v2 across 6 Direct-Brand SaaS stacks (Bear/Base/Bull EV churn/refund/cookie guard, Brand Logos & Dismiss/Undo).',
+          'Thang Vốn $0.00→~$0.28→~$0.65 & V_BE + ZAi Safety Shield v3 quét 6 hạ tầng Direct-Brand SaaS (Bear/Base/Bull EV chống churn/refund/cookie, Brand Logo & Dismiss/Undo).',
+          '$0.00→~$0.28→~$0.65 Auto-Tier & V_BE + ZAi Safety Shield v3 across 6 Direct-Brand SaaS stacks (Bear/Base/Bull EV churn/refund/cookie guard, Brand Logos & Dismiss/Undo).',
         ),
         href: '/guide#byok-keys',
       },
@@ -141,7 +141,7 @@ export function buildM07Content(locale: M07Locale): M07Content {
       {
         id: 'billing',
         icon: 'payments',
-        tag: 'USDT & FAQ',
+        tag: 'USD Billing & FAQ',
         title: t('Thanh Toán Apache-2.0 BYOC + ZAi MCP Key & FAQ', 'Apache-2.0 BYOC + ZAi MCP Key & Billing FAQ'),
         description: t(
           'Hướng dẫn thanh toán Apache-2.0 BYOC + Turnkey SOPs & ZAi MCP Key toàn cầu tự động kích hoạt IPN và giải đáp kiến trúc 1-Key BYOK $0 phụ thu.',
