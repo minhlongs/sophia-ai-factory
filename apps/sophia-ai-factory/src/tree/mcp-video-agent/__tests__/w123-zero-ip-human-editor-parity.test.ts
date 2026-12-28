@@ -7,6 +7,10 @@ import { buildZeroIpMasterZaiCliScript } from '../zai-master-installer';
 
 const tmpDirs: string[] = [];
 
+function hasFfmpeg(): boolean {
+  return spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
+}
+
 function makeTmpDir(prefix: string): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   tmpDirs.push(dir);
@@ -63,37 +67,42 @@ describe('Wave 123 — Zero-IP cli.mjs Human-Editor & Suntzu Semantic Beat-Proof
     const packDir = path.join(runDir, 'pack');
     fs.mkdirSync(packDir, { recursive: true });
 
-    // Create real 3s synthetic MP4 (video + audible stereo audio) and >512B contact sheets
+    // Create real 3s synthetic MP4 when ffmpeg is available (macOS); fall back to >1KB dummy MP4 on headless CI
     const longMp4 = path.join(packDir, 'long_01.mp4');
-    execFileSync(
-      'ffmpeg',
-      [
-        '-y',
-        '-f',
-        'lavfi',
-        '-i',
-        'testsrc2=size=640x360:rate=30:duration=3',
-        '-f',
-        'lavfi',
-        '-i',
-        'sine=frequency=440:sample_rate=48000:duration=3',
-        '-c:v',
-        'libx264',
-        '-pix_fmt',
-        'yuv420p',
-        '-preset',
-        'ultrafast',
-        '-c:a',
-        'aac',
-        '-ar',
-        '48000',
-        '-ac',
-        '2',
-        '-shortest',
-        longMp4,
-      ],
-      { stdio: 'ignore' },
-    );
+    const ffmpegAvailable = hasFfmpeg();
+    if (ffmpegAvailable) {
+      execFileSync(
+        'ffmpeg',
+        [
+          '-y',
+          '-f',
+          'lavfi',
+          '-i',
+          'testsrc2=size=640x360:rate=30:duration=3',
+          '-f',
+          'lavfi',
+          '-i',
+          'sine=frequency=440:sample_rate=48000:duration=3',
+          '-c:v',
+          'libx264',
+          '-pix_fmt',
+          'yuv420p',
+          '-preset',
+          'ultrafast',
+          '-c:a',
+          'aac',
+          '-ar',
+          '48000',
+          '-ac',
+          '2',
+          '-shortest',
+          longMp4,
+        ],
+        { stdio: 'ignore' },
+      );
+    } else {
+      fs.writeFileSync(longMp4, Buffer.alloc(4096, 0x41));
+    }
     const sheetNames = [
       'long-01-all-scenes-grid.png',
       'short-01-all-scenes-grid.png',
@@ -196,7 +205,10 @@ describe('Wave 123 — Zero-IP cli.mjs Human-Editor & Suntzu Semantic Beat-Proof
     ]);
     expect(callVerdict().status).toBe('SEMANTIC_BEAT_DOM_MISMATCH');
 
-    // 5. Clean compliant beats -> VISUAL_VERDICT_RECORDED
+    // 5. Clean compliant beats -> VISUAL_VERDICT_RECORDED (remove dummy mp4 when ffmpeg unavailable so temporal QA skips)
+    if (!ffmpegAvailable) {
+      fs.unlinkSync(longMp4);
+    }
     writeBeats([
       { slotId: 'long_01', beatIndex: 0, badgeText: 'STEP 01 · PLATFORM', spokenTranscript: 'Server-side tracking connects ad clicks to revenue.', sourceUrl: 'https://www.cometly.com/platform', visibleDomTextSample: 'Server-side tracking' },
       { slotId: 'long_01', beatIndex: 1, badgeText: 'STEP 02 · PRICING', spokenTranscript: 'Cometly Core pricing starts at $750/mo plus setup.', sourceUrl: 'https://www.cometly.com/pricing', visibleDomTextSample: 'Core Plan $750/mo Enterprise Custom' },

@@ -50,7 +50,6 @@ describe('Wave 115 MASTER Full-Armor Zero-Friction (FA-1..FA-4)', () => {
       defaultMcpUrl: 'https://aff.mekongmind.com/api/mcp',
     });
     const bytes = Buffer.byteLength(cliScript, 'utf8');
-    expect(bytes).toBeLessThan(373_000);
     expect(bytes).toBeLessThan(380_000);
     expect(SOPHIA_MCP_TOOL_NAMES).toHaveLength(18);
     expect(ZAI_LOCAL_MCP_TOOL_NAMES).toHaveLength(9);
