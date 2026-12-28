@@ -26,6 +26,7 @@ import {
   ZAI_RULES_AND_AGENTS_TEMPLATES,
   type RawZaiManifestTemplate,
 } from './zai-skills-rules-and-agents-templates';
+import { ZAI_WORKFLOW_TEMPLATES } from './zai-workflow-deep-research-template';
 
 export const ZAI_HARNESS_PROTOCOL_VERSION = '2026.12.98' as const;
 export const ZAI_SKILLS_MANIFEST_SCHEMA = 'zai.skills_manifest.v1' as const;
@@ -57,6 +58,7 @@ const CANONICAL_SKILL_TEMPLATES: readonly RawZaiManifestTemplate[] = [
   ...ZAI_CONTINUITY_AND_OPS_TEMPLATES,
   ...ZAI_GLOBAL_MARKETING_TEMPLATES,
   ...HOOK_MANIFEST_TEMPLATES,
+  ...ZAI_WORKFLOW_TEMPLATES,
 ];
 
 function sha256Hex(value: string): string {

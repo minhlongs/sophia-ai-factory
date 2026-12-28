@@ -45,7 +45,7 @@ export const PUBLIC_PRODUCT_TRUTH = {
     zaiMktSubcommands: 23,
     directBrandStacks: 6,
     buyerVideoLocales: 12,
-    zaikitManifestEntries: 58,
+    zaikitManifestEntries: 59,
     verifiedDeepScanDeals: 347,
     playbooksCount: 5,
     pack4kSharedSpineCostUsd: 2.17,

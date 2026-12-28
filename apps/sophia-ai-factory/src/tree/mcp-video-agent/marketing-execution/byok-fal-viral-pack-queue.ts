@@ -19,6 +19,7 @@ import {
   lintAndUpgradePortraitPrompt,
   lintAndUpgradeSilentBrollPrompt,
 } from '@/seed/ai/pre-spend-veo-and-portrait-linter';
+import { lintAndCompileAgencyCinematographyPrompt } from '../agency-director';
 import { recordFailure, recordSuccess, shouldAllowRequest } from '@/seed/security/circuit-breaker';
 import { classifyError, classifyHttpStatus } from '@/seed/types/failure-kind';
 import { synthesizeFalUnifiedTts } from '@/tree/video/audio/fal-unified-tts-client';
@@ -869,10 +870,10 @@ function resolveViralPackInputs(
       continuityLock,
     }).upgradedPrompt,
     brollPrompt1: lintAndUpgradeSilentBrollPrompt({
-      prompt: sanitizedBrollPrompt1,
+      prompt: lintAndCompileAgencyCinematographyPrompt(sanitizedBrollPrompt1).compiledPrompt,
     }).upgradedPrompt,
     brollPrompt2: lintAndUpgradeSilentBrollPrompt({
-      prompt: sanitizedBrollPrompt2,
+      prompt: lintAndCompileAgencyCinematographyPrompt(sanitizedBrollPrompt2).compiledPrompt,
     }).upgradedPrompt,
     foleyPrompt:
       request.foleyPrompt ??

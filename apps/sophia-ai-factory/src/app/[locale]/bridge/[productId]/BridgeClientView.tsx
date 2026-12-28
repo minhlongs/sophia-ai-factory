@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import type { BridgePageData } from '@/tree/affiliate/bridge/bridge-page-types';
+import { TierTrapRoiCalculator } from './TierTrapRoiCalculator';
 
 interface BridgeClientViewProps {
   data: BridgePageData;
@@ -82,6 +83,9 @@ export function BridgeClientView({ data }: BridgeClientViewProps) {
             </div>
           ))}
         </div>
+
+        {/* Interactive SaaS Tier-Trap ROI Estimator */}
+        {data.niche === 'saas' && <TierTrapRoiCalculator locale={data.locale} />}
 
         {/* Vanity Coupon Box */}
         <div className="flex flex-col items-center justify-between gap-3 rounded-xl border border-dashed border-primary/40 bg-primary/5 p-4 sm:flex-row">

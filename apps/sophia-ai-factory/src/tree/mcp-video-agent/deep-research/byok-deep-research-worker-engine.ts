@@ -41,6 +41,10 @@ import {
   type RawBuyerPainItem,
   type VerbatimWebSourceItem,
 } from './deep-research-types';
+import {
+  runDirectWebMacroFallback,
+  runPublicRedditMicroFallback,
+} from './zero-key-web-fallback';
 
 export interface ByokDeepResearchDeps {
   readonly lookupKey?: typeof lookupUserApiKey;
@@ -528,6 +532,114 @@ async function runScrapeCreatorsMicroPass(params: {
   };
 }
 
+function buildDeepResearchCitations(params: {
+  readonly verbatimSources: readonly VerbatimWebSourceItem[];
+  readonly affiliateEconomicsAndTos: ReturnType<typeof parseAffiliateEconomicsFromText>;
+  readonly safeTargetUrl: string;
+  readonly providersUsed: readonly ('firecrawl' | 'scrapecreators' | 'monid')[];
+  readonly buyerPainsCount: number;
+}): DeepResearchCitationItem[] {
+  const citations: DeepResearchCitationItem[] = params.verbatimSources.slice(0, 6).map((s) => ({
+    claim: `${s.sourceType}: ${s.title}`,
+    url: s.url,
+    provenance: 'sourced_fact' as const,
+  }));
+
+  if (params.affiliateEconomicsAndTos.dealSafetyVerdict === 'COOKIE_SHORTER_THAN_TRIAL_TRAP') {
+    citations.push({
+      claim: `Cookie window (${params.affiliateEconomicsAndTos.cookieDays}d) is shorter than free trial (${params.affiliateEconomicsAndTos.freeTrialDays}d).`,
+      url: `${new URL(params.safeTargetUrl).origin}/affiliates`,
+      provenance: 'cross_checked_conflict',
+    });
+  }
+
+  if (params.providersUsed.length === 0) {
+    const hasZeroKeyEvidence = params.verbatimSources.length > 0 || params.buyerPainsCount > 0;
+    citations.push({
+      claim: hasZeroKeyEvidence
+        ? 'Public web/Reddit excerpts gathered via $0.00 zero-key fallback; paid social/ad-library metrics deferred until optional BYOK keys are configured.'
+        : 'No optional Deep Research BYOK keys configured; live crawl and social autopsy deferred.',
+      url: null,
+      provenance: 'unresolved_gap',
+    });
+  }
+
+  return citations;
+}
+
+async function runWebMacroStage(params: {
+  readonly targetUrlValid: boolean;
+  readonly safeTargetUrl: string;
+  readonly zeroKeyFallbackEnabled: boolean;
+  readonly fcKey: string;
+  readonly fetchImpl: typeof fetch;
+}): Promise<{
+  readonly providerUsed: 'firecrawl' | null;
+  readonly calls: number;
+  readonly sources: VerbatimWebSourceItem[];
+  readonly discoveredUrls: string[];
+  readonly pricingTiers: string[];
+  readonly combinedText: string;
+  readonly botWallSkippedUrls: string[];
+  readonly usedDirectWebFallback: boolean;
+}> {
+  if (!params.targetUrlValid) {
+    return {
+      providerUsed: null,
+      calls: 0,
+      sources: [],
+      discoveredUrls: [],
+      pricingTiers: [],
+      combinedText: '',
+      botWallSkippedUrls: [],
+      usedDirectWebFallback: false,
+    };
+  }
+  if (params.fcKey) {
+    const fc = await runFirecrawlMacroPass({
+      apiKey: params.fcKey,
+      targetUrl: params.safeTargetUrl,
+      fetchImpl: params.fetchImpl,
+    });
+    return {
+      providerUsed: 'firecrawl',
+      calls: fc.calls,
+      sources: fc.sources,
+      discoveredUrls: fc.discoveredUrls,
+      pricingTiers: fc.pricingTiers,
+      combinedText: fc.combinedText,
+      botWallSkippedUrls: [],
+      usedDirectWebFallback: false,
+    };
+  }
+  if (!params.zeroKeyFallbackEnabled) {
+    return {
+      providerUsed: null,
+      calls: 0,
+      sources: [],
+      discoveredUrls: [params.safeTargetUrl],
+      pricingTiers: [],
+      combinedText: '',
+      botWallSkippedUrls: [],
+      usedDirectWebFallback: false,
+    };
+  }
+  const fb = await runDirectWebMacroFallback({
+    targetUrl: params.safeTargetUrl,
+    fetchImpl: params.fetchImpl,
+  });
+  return {
+    providerUsed: null,
+    calls: fb.calls,
+    sources: fb.sources,
+    discoveredUrls: fb.discoveredUrls,
+    pricingTiers: fb.pricingTiers,
+    combinedText: fb.combinedText,
+    botWallSkippedUrls: fb.botWallSkippedUrls,
+    usedDirectWebFallback: fb.sources.length > 0,
+  };
+}
+
 export async function runByokDeepResearchInWorkerRam(
   params: {
     readonly ownerId: string;
@@ -554,26 +666,26 @@ export async function runByokDeepResearchInWorkerRam(
   ]);
 
   const providersUsed: ('firecrawl' | 'scrapecreators' | 'monid')[] = [];
-  let macroPassCalls = 0;
-  let microPassCalls = 0;
-  const verbatimSources: VerbatimWebSourceItem[] = [];
-  let discoveredUrls: string[] = targetUrlValid ? [safeTargetUrl] : [];
-  let pricingTiers: string[] = [];
-  let combinedWebText = '';
+  const zeroKeyFallbackEnabled = params.request.enableZeroKeyWebFallback !== false;
+  const fcKey = fcLookup.status === 'FOUND' ? fcLookup.key.trim() : '';
+  const scKey = scLookup.status === 'FOUND' ? scLookup.key.trim() : '';
+  const monidKey = monidLookup.status === 'FOUND' ? monidLookup.key.trim() : '';
 
-  if (targetUrlValid && fcLookup.status === 'FOUND' && fcLookup.key.trim()) {
-    providersUsed.push('firecrawl');
-    const fc = await runFirecrawlMacroPass({
-      apiKey: fcLookup.key.trim(),
-      targetUrl: safeTargetUrl,
-      fetchImpl,
-    });
-    macroPassCalls += fc.calls;
-    verbatimSources.push(...fc.sources);
-    discoveredUrls = fc.discoveredUrls;
-    pricingTiers = fc.pricingTiers;
-    combinedWebText = fc.combinedText;
-  }
+  const webMacro = await runWebMacroStage({
+    targetUrlValid,
+    safeTargetUrl,
+    zeroKeyFallbackEnabled,
+    fcKey,
+    fetchImpl,
+  });
+  if (webMacro.providerUsed) providersUsed.push(webMacro.providerUsed);
+
+  let macroPassCalls = webMacro.calls;
+  let microPassCalls = 0;
+  const verbatimSources: VerbatimWebSourceItem[] = [...webMacro.sources];
+  const discoveredUrls = webMacro.discoveredUrls;
+  const pricingTiers = webMacro.pricingTiers;
+  const combinedWebText = webMacro.combinedText;
 
   let monidBudgetGuard: MonidBudgetGuardSummary = {
     maxSpendCents: params.request.maxMonidSpendCents,
@@ -586,10 +698,10 @@ export async function runByokDeepResearchInWorkerRam(
     reason: 'Monid.ai BYOK key not configured; used deterministic 10-country scorecard ($0.00).',
   };
 
-  if (monidLookup.status === 'FOUND' && monidLookup.key.trim()) {
+  if (monidKey) {
     providersUsed.push('monid');
     const monid = await runMonidMacroPass({
-      apiKey: monidLookup.key.trim(),
+      apiKey: monidKey,
       brandName,
       maxSpendCents: params.request.maxMonidSpendCents,
       maxPerCallUsd: params.request.maxMonidPerCallUsd,
@@ -611,11 +723,12 @@ export async function runByokDeepResearchInWorkerRam(
   let outliers: OutlierViralAutopsyItem[] = [];
   let buyerPains: RawBuyerPainItem[] = [];
   let competitorAds: CompetitorLongRunningAdItem[] = [];
+  let usedPublicRedditFallback = false;
 
-  if (scLookup.status === 'FOUND' && scLookup.key.trim()) {
+  if (scKey) {
     providersUsed.push('scrapecreators');
     const sc = await runScrapeCreatorsMicroPass({
-      apiKey: scLookup.key.trim(),
+      apiKey: scKey,
       brandName,
       countryCode: recommendedCountry.countryCode,
       nativeQuery: nativeSearchQueries[0]?.nativeQuery ?? brandName,
@@ -626,6 +739,10 @@ export async function runByokDeepResearchInWorkerRam(
     outliers = sc.outliers;
     buyerPains = sc.buyerPains;
     competitorAds = sc.competitorAds;
+  } else if (zeroKeyFallbackEnabled) {
+    microPassCalls += 1;
+    buyerPains = await runPublicRedditMicroFallback({ brandName, fetchImpl });
+    usedPublicRedditFallback = buyerPains.length > 0;
   }
 
   const strategy = buildStrategySectionsForDossier({
@@ -638,31 +755,13 @@ export async function runByokDeepResearchInWorkerRam(
     nowIso,
   });
 
-  const citations: DeepResearchCitationItem[] = [
-    ...verbatimSources.slice(0, 6).map((s) => ({
-      claim: `${s.sourceType}: ${s.title}`,
-      url: s.url,
-      provenance: 'sourced_fact' as const,
-    })),
-    ...(affiliateEconomicsAndTos.dealSafetyVerdict === 'COOKIE_SHORTER_THAN_TRIAL_TRAP'
-      ? [
-          {
-            claim: `Cookie window (${affiliateEconomicsAndTos.cookieDays}d) is shorter than free trial (${affiliateEconomicsAndTos.freeTrialDays}d).`,
-            url: `${new URL(safeTargetUrl).origin}/affiliates`,
-            provenance: 'cross_checked_conflict' as const,
-          },
-        ]
-      : []),
-    ...(providersUsed.length === 0
-      ? [
-          {
-            claim: 'No optional Deep Research BYOK keys configured; live crawl and social autopsy deferred.',
-            url: null,
-            provenance: 'unresolved_gap' as const,
-          },
-        ]
-      : []),
-  ];
+  const citations = buildDeepResearchCitations({
+    verbatimSources,
+    affiliateEconomicsAndTos,
+    safeTargetUrl,
+    providersUsed,
+    buyerPainsCount: buyerPains.length,
+  });
 
   return {
     schema: DEEP_RESEARCH_DOSSIER_SCHEMA,
@@ -723,6 +822,9 @@ export async function runByokDeepResearchInWorkerRam(
       monidBudgetGuard,
     },
     citations,
-    extensions: {},
+    extensions: {
+      zeroKeyWebFallbackUsed: webMacro.usedDirectWebFallback || usedPublicRedditFallback,
+      botWallSkippedUrls: webMacro.botWallSkippedUrls,
+    },
   };
 }

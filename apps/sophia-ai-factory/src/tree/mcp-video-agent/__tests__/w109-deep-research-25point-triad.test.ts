@@ -304,7 +304,7 @@ describe('Wave 109 — /zai-deep-research 25-Point Global Intelligence Triad', (
 
   it('W109-3 & W109-4: Zero-IP cli.mjs 7-day cache, KOL Roster reuse, Native Trio Audit, Clean-Pixel + screen_only, typo router, secret guard, and SunTzu alignment gate', () => {
     const manifest = buildZaiSovereignSkillsManifest();
-    expect(manifest.entries).toHaveLength(58);
+    expect(manifest.entries).toHaveLength(59);
     expect(manifest.entries.some((e) => e.relativePath === '.claude/skills/zai-deep-research/SKILL.md')).toBe(true);
     expect(manifest.entries.some((e) => e.relativePath === '.claude/commands/zai-deep-research.md')).toBe(true);
 

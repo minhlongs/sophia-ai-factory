@@ -115,12 +115,20 @@ Run \`$0.00\` ethical CRO & post-launch triage (\`zai-cro\` skill): verify basel
 
 const SKILL_DEEP_RESEARCH_MD = `---
 name: zai-deep-research
-description: 25-Point Global Intelligence Triad (Firecrawl x ScrapeCreators x Monid.ai Optional MASTER BYOK) — 2-Pass 10-country to native funnel, Cookie-vs-Trial trap scanner, 5 viral outlier autopsies, Reddit/TikTok VoC, 5 competitor ads, Niche KOL Roster reuse, 3-AI Native Trio Script Audit (humanNativeReviewed=false), Clean-Pixel MP4 policy, and 7-day local disk cache.
+description: 25-Point Global Intelligence Triad (Firecrawl x ScrapeCreators x Monid.ai Optional MASTER BYOK) + Native Claude Code v2.1.337 Background Dynamic Workflow (.claude/workflows/zai-deep-research.js) — 6-phase parallel fan-out, 3-vote adversarial claim refutation, 3-persona Native Trio audit (humanNativeReviewed=false), Clean-Pixel MP4 policy, and dual Markdown + JSON dossier output.
 ---
 
-# ZAi Deep Research (\`/zai-deep-research\`) — 25-Point Global Intelligence Triad
+# ZAi Deep Research (\`/zai-deep-research\`) — 25-Point Global Intelligence Triad & Native Dynamic Workflow
 
-Run on-demand multi-angle deal intelligence (Firecrawl, ScrapeCreators, optional MASTER Monid.ai BYOK) modeled on isolated fan-out -> cross-check -> cited \`< 12 KB\` dossier (\`research/deep-research-dossier.json\`) with a 7-day disk cache.
+## Native Background Dynamic Workflow Dispatch (DEFAULT — Claude Code v2.1.337+)
+
+When \`/zai-deep-research <url-or-deal>\` is invoked (directly or from \`/zai-advise\` / \`/zai-atoz\`), launch the native 6-phase background Dynamic Workflow via the \`Workflow\` tool so the operator can monitor all 6 phases live in \`/workflows\` and receive both \`research/<slug>-deep-research-report.md\` (300–600 lines) and \`research/deep-research-dossier.json\`:
+
+\`\`\`
+Workflow({ scriptPath: ".claude/workflows/zai-deep-research.js", args: "<targetUrl and optional context>" })
+\`\`\`
+
+Fall back to sequential \`Agent\` subagent fan-out only if the operator explicitly set \`disableWorkflows: true\` in Claude Code settings.
 
 ## When to Call (On-Demand)
 
@@ -133,11 +141,18 @@ Run on-demand multi-angle deal intelligence (Firecrawl, ScrapeCreators, optional
 2. **Pass 2 — Micro Native Dive (#6–#11, #14, #23):** Queries native non-translated search terms for \`recommendedTargetCountry\`, autopsies up to 5 viral outliers (\`borrowStructureNeverCopyText: true\`), sanitizes raw Reddit/TikTok buyer pains, inspects 5 long-running competitor ads, and ranks TikTok vs YouTube Shorts vs IG Reels.
 3. **Script, KOL Roster & 3-AI Native Trio Gate (#12–#13, #15–#18, #25):** Lock 4 distinct hook archetypes (\`resultFirst\`, \`switchFromExpensive\`, \`rapidStepByStep\`, \`contrarian\`), choose \`presentationMode\` (\`kol_and_screen\` vs \`screen_only\`), match/reuse Niche KOL via \`zai_local_marketing_playbook\` (\`action: "kol_roster_match"\` / \`"kol_roster_upsert"\`), and run \`action: "native_trio_audit"\` enforcing \`forbidFirstPersonFakeExperience: true\` and explicit \`humanNativeReviewed: false\`.
 4. **Clean-Pixel MP4 & Final Alignment (#19–#20):** Keep MP4 video frames 100% clean (zero burned-in \`"AI video"\` or \`"affiliate commission"\` banners; keep disclosures in off-video description/pinned comment text) and verify \`speechCaptionScreenAligned\`, \`voiceAudioNatural\`, and \`endingCtaComplete\` in \`zai_local_record_visual_verdict\`.
+
+## \`$0.00\` Zero-Key Agentic Web Fallback Rule
+
+Whenever \`research/deep-research-dossier.json\` returns with \`providersUsed\` missing \`firecrawl\` or \`scrapecreators\` (or \`verbatimWebSources.length < 2\` / \`outlierViralAutopsy5.length === 0\`), Claude Code MUST automatically invoke its built-in \`WebSearch\` and \`WebFetch\` tools using \`dossier.nativeSearchQueries\` (for \`recommendedTargetCountry\`) to gather cited \`sourced_fact\` URLs (official pricing/ToS, Reddit/G2/forum buyer pains, public YouTube/TikTok outlier titles, and competitor positioning) and merge them into \`research/deep-research-dossier.json\`. Leave non-public paid-API-only metrics (such as internal Ad Library active-day counts) honestly marked \`unresolved_gap\` (never fabricated), and never attempt to bypass CAPTCHA, Turnstile, or anti-bot walls.
 `;
 
 const CMD_DEEP_RESEARCH_MD = `# /zai-deep-research
 
-Run the 25-Point Global Intelligence Triad (\`zai-deep-research\` skill) via \`zai_local_marketing_playbook\` (\`action: "deep_research" | "kol_roster_match" | "kol_roster_upsert" | "native_trio_audit"\`), \`zai deep-research --url <https-url> --json\`, or \`sophia_zai_hunt_deals\` (\`deepResearch.enabled: true\`).
+Launch the native 6-phase Claude Code background Dynamic Workflow via the \`Workflow\` tool:
+\`Workflow({ scriptPath: ".claude/workflows/zai-deep-research.js", args: "<targetUrl and optional context>" })\`
+
+Produces both \`research/<slug>-deep-research-report.md\` (300–600 lines) and \`research/deep-research-dossier.json\` (25-Point Global Intelligence Triad via \`zai_local_marketing_playbook\`, \`zai deep-research --url <https-url> --json\`, \`sophia_zai_hunt_deals\`, 3-vote adversarial verification, and 3-persona Native Trio audit). Fall back to sequential \`Agent\` fan-out only when \`disableWorkflows: true\`.
 `;
 
 export const ZAI_GLOBAL_MARKETING_TEMPLATES: readonly RawZaiManifestTemplate[] = [

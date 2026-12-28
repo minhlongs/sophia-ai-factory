@@ -41,7 +41,7 @@ export function isSafePublicResearchTargetUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl.trim());
     if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return false;
-    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '');
     if (
       !host ||
       host === 'localhost' ||
@@ -52,7 +52,8 @@ export function isSafePublicResearchTargetUrl(rawUrl: string): boolean {
       /^127\.|^10\.|^192\.168\.|^169\.254\.|^0\./.test(host) ||
       /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
       /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(host) ||
-      !host.includes('.')
+      !host.includes('.') ||
+      !/[a-z]{2,}$/.test(host)
     ) {
       return false;
     }

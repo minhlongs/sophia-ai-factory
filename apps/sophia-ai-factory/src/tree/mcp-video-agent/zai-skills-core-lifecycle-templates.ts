@@ -21,9 +21,9 @@ Strictly \`$0.00\` read-only advisor. Never spend BYOK credits and never run \`z
 ## 5-Step Protocol
 
 1. **Reuse Confirmed Brief & Research:** If the session already holds a confirmed \`ZAi Campaign Handoff Brief\` or non-stale \`research/icp-voc-dossier.json\`, consume them incrementally without re-asking locked fields or re-inventing personas.
-2. **Pre-Interview \`$0.00\` Scout (\`@zai-scout\`) & On-Demand \`/zai-deep-research\`:** Run \`sophia_zai_hunt_deals\`, \`sophia_check_byok_balance\`, \`zai_local_preflight_doctor\`, plus \`zai_local_capture_ui_proof\` (if target URL given) or \`zai_local_inspect_video\` (if broken video given). When \`research/deep-research-dossier.json\` is missing/stale (\`>7d\`), the deal is unverified/outside catalog, or 10-country/\`versus\` intelligence is needed, invoke \`/zai-deep-research\` (\`zai_local_marketing_playbook\` \`action: "deep_research"\`) to scan \`COOKIE_SHORTER_THAN_TRIAL_TRAP\` and rank markets before locking scope.
+2. **Pre-Interview \`$0.00\` Scout (\`@zai-scout\`) & On-Demand \`/zai-deep-research\`:** Run \`sophia_zai_hunt_deals\`, \`sophia_check_byok_balance\`, \`zai_local_preflight_doctor\`, plus \`zai_local_capture_ui_proof\` (if target URL given) or \`zai_local_inspect_video\` (if broken video given). When \`research/deep-research-dossier.json\` is missing/stale (\`>7d\`), the deal is unverified/outside catalog, or 10-country/\`versus\` intelligence is needed, launch \`Workflow({ scriptPath: ".claude/workflows/zai-deep-research.js", args })\` (or fallback \`/zai-deep-research\` via \`zai_local_marketing_playbook\` \`action: "deep_research"\` if \`disableWorkflows: true\`) to scan \`COOKIE_SHORTER_THAN_TRIAL_TRAP\` and rank markets before locking scope.
 3. **\`HARD-GATE-ONE-QUESTION\` Interview:** Ask ONE concise question at a time until offer, audience, locale (\`vi\`/\`en\`), 3 Short hook angles, and budget cap are crystal clear. Challenge weak assumptions (cookie-vs-trial friction, DOM login walls, generic hooks).
-4. **Visual Outcome & Cost Preview:** Show the exact 1-Long (16:9 Corner-PiP 4K) + 3-Short (9:16 4K) deliverable structure, UI proof status, and estimated \`~$2.17\` BYOK cost.
+4. **Visual Outcome & Cost Preview:** Show the exact 1-Long (16:9 Corner-PiP 4K) + 3-Short (9:16 4K) deliverable structure, non-linear Agency EDL (Dual-Clock coherence + Single-Variable SubID Variant Matrix), UI proof status, and estimated \`~$2.17\` BYOK cost.
 5. **Honest Verdict & Handoff Brief:** Issue \`GO | PIVOT | SKIP\` (consult \`@zai-kongming\` when \`--deep\` or high-stakes trade-offs apply) and output a structured \`ZAi Campaign Handoff Brief\` ready for \`/zai-plan\` or \`/zai-atoz\`.
 `;
 
@@ -161,14 +161,14 @@ Composes the 5-layer ZAiKit lifecycle spine by reference — never fork sub-skil
 
 ## Mạch 1 — Unbroken \`$0.00\` Pre-Spend Stretch (Composes \`zai-plan\`)
 
-- Execute \`zai-plan\` end to end (calling \`/zai-deep-research\` on-demand when \`research/deep-research-dossier.json\` is missing/stale \`>7d\`, unverified, or 10-country localization is requested): \`@zai-scout\` preflight + UI proof \`Read()\`, \`@zai-director\` 1-Long + 3-Short grounded scripts (\`>= 85\`, Clean-Pixel MP4 default, 3-AI Native Trio audit), \`zai_local_spend_shield\`, and pre-spend \`@zai-suntzu\` audit.
+- Execute \`zai-plan\` end to end (launching \`Workflow({ scriptPath: ".claude/workflows/zai-deep-research.js", args })\` on-demand when \`research/deep-research-dossier.json\` is missing/stale \`>7d\`, unverified, or 10-country localization is requested): \`@zai-scout\` preflight + UI proof \`Read()\`, \`@zai-director\` 1-Long + 3-Short grounded scripts (\`>= 85\`, Clean-Pixel MP4 default, 3-AI Native Trio audit), \`zai_local_spend_shield\`, and pre-spend \`@zai-suntzu\` audit.
 - Halt at **ONE single consolidated Exit-7 \`[A]\` spend boundary** and instruct the human operator to press \`[A]\` / \`Option+A\` in Radar (or run \`zai atoz approve\` in a real TTY).
 
 ## Reactive \`[A]\` Auto-Wakeup & Mạch 2 — Unbroken Post-\`[A]\` Delivery
 
 - Poll \`zai_local_wait_exit7_approval\` (\`waitSec: 30, pollMs: 1000\`). The instant \`status === "APPROVED"\` arrives, resume Mạch 2 automatically without extra check-ins:
-  1. **\`zai-cook\`:** Render & local 4K Corner-PiP mux (holding MP4s local — deferred Web UI sync).
-  2. **\`zai-review\`:** Isolated fresh-context \`@zai-suntzu\` multimodal Vision + Microscope audit (self-healing \`AMEND\` via \`$0.00\` \`zai-fix\`, guarded by \`MAX_SAME_STEP_RETRIES = 3\` / \`TIMES = 3\` retry circuit breaker so repair loops never spin infinitely).
+  1. **\`zai-cook\`:** Compile Agency EDL (\`compile_agency_edl\`), render \`1-Checkpoint\` preview (\`checkpointOnly: true\` -> \`checkpoint.html\` Blind A/B ballot), then full local 4K Corner-PiP + DOM Focal Card + 48kHz Arithmetic Foley SFX mux (holding MP4s local — deferred Web UI sync).
+  2. **\`zai-review\`:** Isolated fresh-context \`@zai-suntzu\` multimodal Vision + Microscope audit (\`qa_bundle\` + \`unplannedJerkCount\` + 5-Dimension Blind Taste Review + Copy-Budget gate; self-healing \`AMEND\` via \`$0.00\` \`zai-fix\`, guarded by \`MAX_SAME_STEP_RETRIES = 3\` / \`TIMES = 3\` retry circuit breaker so repair loops never spin infinitely).
   3. **\`zai-ship\`:** Fail-closed Sophia Web UI sync + GEO/SEO pack + live receipt verification + journal -> \`DONE\`.
 `;
 

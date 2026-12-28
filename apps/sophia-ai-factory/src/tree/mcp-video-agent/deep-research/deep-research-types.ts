@@ -27,6 +27,7 @@ export const DeepResearchInputSchema = z.object({
   maxMonidSpendCents: z.number().int().min(0).max(500).optional().default(25),
   maxMonidPerCallUsd: z.number().min(0).max(5).optional().default(0.15),
   forceRefresh: z.boolean().optional().default(false),
+  enableZeroKeyWebFallback: z.boolean().optional().default(true),
 });
 
 export type DeepResearchRequestV1 = z.infer<typeof DeepResearchInputSchema>;
@@ -66,7 +67,13 @@ export interface VerbatimWebSourceItem {
   readonly url: string;
   readonly verbatimExcerpt: string;
   readonly sourceType: 'landing' | 'pricing' | 'affiliate_tos' | 'docs' | 'market_intel';
-  readonly provider: 'firecrawl' | 'monid' | 'catalog';
+  readonly provider:
+    | 'firecrawl'
+    | 'scrapecreators'
+    | 'monid'
+    | 'catalog'
+    | 'direct_web_fallback'
+    | 'public_reddit_fallback';
 }
 
 export interface VisualFramingReferencesSection {

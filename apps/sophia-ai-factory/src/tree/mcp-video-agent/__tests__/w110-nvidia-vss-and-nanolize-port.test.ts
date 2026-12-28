@@ -367,7 +367,7 @@ describe('Wave 110 — Clean-Room Apache-2.0 Port of NVIDIA VSS & NVlabs/nanoliz
     expect(ZAI_LOCAL_MCP_TOOL_NAMES).toHaveLength(9);
     expect(MCP_TOOL_DESCRIPTORS.length + ZAI_LOCAL_MCP_TOOL_NAMES.length).toBe(27);
     const manifest = buildZaiSovereignSkillsManifest();
-    expect(manifest.entries.length).toBe(58);
+    expect(manifest.entries.length).toBe(59);
 
     // 5. Clean Apache-2.0 attribution & exact A/V breath-pad + bt709 tags in muxer
     expect(cliScript).toContain('qa_bundle');

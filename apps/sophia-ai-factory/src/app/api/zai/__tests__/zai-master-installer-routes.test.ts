@@ -548,7 +548,7 @@ describe('MASTER-gated /api/zai/install and /api/zai/cli.mjs routes', () => {
       expect(update1Json.updated).toBe(true);
       expect(update1Json.preservedDeveloperWorkstation).toBe(false);
       expect(update1Json.skills.status).toBe('synced');
-      expect(update1Json.skills.syncedCount).toBe(58);
+      expect(update1Json.skills.syncedCount).toBe(59);
       expect(update1Json.skills.harnessProtocolVersion).toBe('2026.12.98');
 
       const workstationDir = path.join(fakeHome, '.zai', 'profiles', 'huuthong.dongthap', 'workstation');

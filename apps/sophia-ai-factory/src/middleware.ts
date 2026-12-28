@@ -113,6 +113,8 @@ async function proxyImpl(request: NextRequest): Promise<NextResponse> {
   const nonce = generateNonce();
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set(CSP_NONCE_HEADER, nonce);
+  // Authoritatively record the real HTTP method (overwriting any client-supplied value)
+  requestHeaders.set('x-http-method', request.method.toUpperCase());
 
   await resolveTenantHeaders(request, requestHeaders);
 

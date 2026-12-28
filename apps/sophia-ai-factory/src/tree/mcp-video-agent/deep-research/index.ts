@@ -31,3 +31,13 @@ export {
   type PtsTemporalAutopsyResult,
   type RawTemporalVideoChunk,
 } from './pts-temporal-chunk-autopsy';
+export {
+  fetchSafePublicHttpsTextWithManualRedirects,
+  runDirectWebMacroFallback,
+  runPublicRedditMicroFallback,
+  shouldInvalidateDeepResearchCache,
+  type DeepResearchByokProviderName,
+  type DirectWebMacroFallbackResult,
+  type SafePublicHttpsTextOptions,
+  type SafePublicHttpsTextResult,
+} from './zero-key-web-fallback';

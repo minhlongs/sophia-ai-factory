@@ -4,12 +4,46 @@
  * Ported & adapted idiomatically to TypeScript from:
  * - dmtrKovalenko/fframes v1.5.0 (MIT License): https://github.com/dmtrKovalenko/fframes
  * - NVlabs/nanolize (Apache-2.0 License, nano-code2video/skill/SKILL.md §5): https://github.com/NVlabs/nanolize
+ * - noamdorr/saas-product-demo-video (MIT License, commit c93c00ff44a65eea25ac1bb773a4565c68893ff9, scripts/jerk.py):
+ *   unplanned frame-diff spike detector in pure Node Buffer arithmetic (zero Python/NumPy).
  *
  * Pure `tree`-layer template emitted into the customer's Zero-IP `cli.mjs` runtime.
  * Zero Rust/Cargo/Skia/Chrome dependency; zero FFmpeg `drawtext` filter.
  *
  * @module tree/mcp-video-agent/zai-zero-ip-local-microscope-template
  */
+
+function buildJerkDetectorHelperLines(): string[] {
+  return [
+    'function measureUnplannedFrameDiffJerks(videoPath, fps, expectedCutTimesSec, maxBuf) {',
+    '  const rawRes = spawnSync("ffmpeg", ["-v", "error", "-i", videoPath, "-vf", "scale=160:90", "-pix_fmt", "gray", "-f", "rawvideo", "-"], { encoding: null, maxBuffer: maxBuf, timeout: 60000 });',
+    '  if (rawRes.error || rawRes.status !== 0 || !Buffer.isBuffer(rawRes.stdout)) {',
+    '    return { unplannedJerkCount: 0, maxUnplannedFrameDiff: 0 };',
+    '  }',
+    '  const buf = rawRes.stdout;',
+    '  const frameBytes = 160 * 90;',
+    '  const frameCount = Math.floor(buf.length / frameBytes);',
+    '  const safeFps = fps > 0 ? fps : 30;',
+    '  const expectedFrames = (Array.isArray(expectedCutTimesSec) ? expectedCutTimesSec : []).map((t) => Math.round(Number(t) * safeFps)).filter((n) => Number.isFinite(n));',
+    '  let unplannedJerkCount = 0;',
+    '  let maxUnplannedFrameDiff = 0;',
+    '  for (let f = 1; f < frameCount; f += 1) {',
+    '    if (expectedFrames.some((ef) => Math.abs(f - ef) <= 3)) continue;',
+    '    const offA = (f - 1) * frameBytes;',
+    '    const offB = f * frameBytes;',
+    '    let diffSum = 0;',
+    '    for (let i = 0; i < frameBytes; i += 4) {',
+    '      diffSum += Math.abs(buf[offB + i] - buf[offA + i]);',
+    '    }',
+    '    const meanDiff = diffSum / (frameBytes / 4);',
+    '    if (meanDiff > maxUnplannedFrameDiff) maxUnplannedFrameDiff = meanDiff;',
+    '    if (meanDiff > 28) unplannedJerkCount += 1;',
+    '  }',
+    '  return { unplannedJerkCount, maxUnplannedFrameDiff: Math.round(maxUnplannedFrameDiff * 100) / 100 };',
+    '}',
+    '',
+  ];
+}
 
 function buildQaBundleModeLines(): string[] {
   return [
@@ -73,6 +107,7 @@ function buildQaBundleModeLines(): string[] {
     '      return { ok: false, status: "QA_BUNDLE_CROP_FAILED", message: (cropRes.stderr || cropRes.error?.message || "qa-text-crop-1to1.jpg render failed").slice(-400) };',
     '    }',
     '    const textCropBytes = fs.statSync(textCrop1To1JpgPath).size;',
+    '    const jerkStats = measureUnplannedFrameDiffJerks(videoPath, fps || 30, args.expectedCutTimesSec, maxBuf);',
     '    return {',
     '      ok: true,',
     '      mode: "qa_bundle",',
@@ -91,6 +126,8 @@ function buildQaBundleModeLines(): string[] {
     '      truePeakDbtp,',
     '      frozenSec,',
     '      frozenRatio,',
+    '      unplannedJerkCount: jerkStats.unplannedJerkCount,',
+    '      maxUnplannedFrameDiff: jerkStats.maxUnplannedFrameDiff,',
     '      contactSheetJpgPath,',
     '      contactSheetBytes,',
     '      textCrop1To1JpgPath,',
@@ -104,6 +141,7 @@ function buildQaBundleModeLines(): string[] {
 
 export function buildCliLocalMicroscopeBlock(): string {
   return [
+    ...buildJerkDetectorHelperLines(),
     'function parseCropSpec(raw) {',
     '  if (raw && typeof raw === "object" && !Array.isArray(raw)) {',
     '    return { x: Number(raw.x) || 0, y: Number(raw.y) || 0, w: Number(raw.w) || 640, h: Number(raw.h) || 360 };',
@@ -130,11 +168,14 @@ export function buildCliLocalMicroscopeBlock(): string {
     '    return { ok: false, status: "FFMPEG_MISSING", message: "ffmpeg and ffprobe are required for inspect-video." };',
     '  }',
     '  const maxBuf = 64 * 1024 * 1024;',
-    '  const probe = spawnSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "json", videoPath], { encoding: "utf8", maxBuffer: maxBuf, timeout: 30000 });',
-    '  let meta = { width: 1920, height: 1080, durationSec: 1 };',
+    '  const probe = spawnSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,avg_frame_rate:format=duration", "-of", "json", videoPath], { encoding: "utf8", maxBuffer: maxBuf, timeout: 30000 });',
+    '  let meta = { width: 1920, height: 1080, durationSec: 1, fps: 30 };',
     '  try {',
     '    const p = JSON.parse(probe.stdout || "{}");',
-    '    meta = { width: p.streams?.[0]?.width || 1920, height: p.streams?.[0]?.height || 1080, durationSec: Number(p.format?.duration || 1) || 1 };',
+    '    const fr = String(p.streams?.[0]?.avg_frame_rate || "30/1");',
+    '    const [fn, fd] = fr.includes("/") ? fr.split("/").map(Number) : [Number(fr), 1];',
+    '    const parsedFps = Number.isFinite(fn) && Number.isFinite(fd) && fd > 0 && fn > 0 ? fn / fd : 30;',
+    '    meta = { width: p.streams?.[0]?.width || 1920, height: p.streams?.[0]?.height || 1080, durationSec: Number(p.format?.duration || 1) || 1, fps: parsedFps };',
     '  } catch {',
     '    // keep fallback dimensions',
     '  }',
@@ -202,7 +243,8 @@ export function buildCliLocalMicroscopeBlock(): string {
     '    if (frameZeroBlackSlop) flags.push("FRAME_ZERO_BLACK_SLOP");',
     '    if (unexpectedVisualPops.length > 0) flags.push("UNEXPECTED_VISUAL_POP");',
     '    if (freezeIntervals.length > 0) flags.push("UNEXPECTED_FREEZE");',
-    '    return { ok: true, mode: "pops", videoPath, passed: flags.length === 0, frameZeroBlackSlop, frameZeroYavg, unexpectedVisualPops, blackIntervals, freezeIntervals, flags };',
+    '    const jerkStats = measureUnplannedFrameDiffJerks(videoPath, meta.fps || 30, expected, maxBuf);',
+    '    return { ok: true, mode: "pops", videoPath, passed: flags.length === 0, frameZeroBlackSlop, frameZeroYavg, unexpectedVisualPops, unplannedJerkCount: jerkStats.unplannedJerkCount, maxUnplannedFrameDiff: jerkStats.maxUnplannedFrameDiff, blackIntervals, freezeIntervals, flags };',
     '  }',
     '',
     '  const rawScenes = Array.isArray(args.scenes) && args.scenes.length > 0 ? args.scenes : [{ sceneId: "scene_0", startSec: 0, endSec: Math.max(0.5, meta.durationSec) }];',

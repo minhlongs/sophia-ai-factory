@@ -58,7 +58,7 @@ describe('Wave 90 AgentKit 4-Tier Model Routing & Hermetic Host-LLM Bridge', () 
     const manifest = buildZaiSovereignSkillsManifest();
     expect(manifest.harnessProtocolVersion).toBe('2026.12.98');
     expect(ZAI_HARNESS_PROTOCOL_VERSION).toBe('2026.12.98');
-    expect(manifest.entries).toHaveLength(58);
+    expect(manifest.entries).toHaveLength(59);
 
     const cliScript = buildZeroIpMasterZaiCliScript({
       defaultMcpUrl: 'https://aff.mekongmind.com/api/mcp',
@@ -303,7 +303,8 @@ describe('Wave 90 AgentKit 4-Tier Model Routing & Hermetic Host-LLM Bridge', () 
       expect(JSON.stringify(localSettings.hooks)).toContain('zai-pre-tool-guard.cjs');
       expect(localSettings.mcpServers).toBeUndefined();
       expect(localSettings.enabledPlugins).toBeUndefined();
-      expect(localSettings.permissions).toBeUndefined();
+      expect(localSettings.permissions).toEqual({ allow: ['Workflow', 'WebSearch', 'WebFetch'] });
+      expect(JSON.stringify(localSettings.permissions)).not.toContain('Bash(*)');
 
       const localEnv = localSettings.env as Record<string, string>;
       expect(localEnv.ANTHROPIC_BASE_URL).toBe(secretProxyUrl);
