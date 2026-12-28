@@ -17,6 +17,10 @@ import {
   type CloudShavingEvaluationResult,
 } from '@/tree/affiliate/optimization/lanczos-binomial-shaving-guard';
 import {
+  evaluatePostPublishMultiPlatformFlywheel,
+  type PostPublishFlywheelEvaluation,
+} from '@/tree/publishing/viral-distribution/post-publish-flywheel-evaluator';
+import {
   PullMarketingTelemetryInputSchema,
   validateDirectBrandNetwork,
 } from './marketing-execution-schemas';
@@ -251,6 +255,7 @@ export function handlePullMarketingTelemetry(
     observedPaidConversions,
     matureTrialsPastWindow,
     expectedClickToTrialRate,
+    postPublishSnapshots,
     locale,
   } = parsed.data;
 
@@ -367,6 +372,14 @@ export function handlePullMarketingTelemetry(
     };
   }
 
+  const postPublishPatrol: PostPublishFlywheelEvaluation | undefined =
+    postPublishSnapshots && postPublishSnapshots.length > 0
+      ? evaluatePostPublishMultiPlatformFlywheel({
+          brandName,
+          snapshots: postPublishSnapshots,
+        })
+      : undefined;
+
   return {
     ok: true,
     data: {
@@ -399,6 +412,7 @@ export function handlePullMarketingTelemetry(
         variancePct,
       },
       ...(shavingGuard ? { shavingGuard } : {}),
+      ...(postPublishPatrol ? { postPublishPatrol } : {}),
       variants: scoredVariants,
       bottleneckDiagnosis,
     },

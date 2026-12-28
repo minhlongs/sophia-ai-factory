@@ -27,7 +27,7 @@ import {
   type RawZaiManifestTemplate,
 } from './zai-skills-rules-and-agents-templates';
 
-export const ZAI_HARNESS_PROTOCOL_VERSION = '2026.12.93' as const;
+export const ZAI_HARNESS_PROTOCOL_VERSION = '2026.12.98' as const;
 export const ZAI_SKILLS_MANIFEST_SCHEMA = 'zai.skills_manifest.v1' as const;
 
 export interface ZaiSkillManifestEntry {

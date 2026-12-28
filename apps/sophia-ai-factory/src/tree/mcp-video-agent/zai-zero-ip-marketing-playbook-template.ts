@@ -226,6 +226,7 @@ export function buildCliLocalMarketingPlaybookBlock(): string {
     ...PLAYBOOK_BRIDGE_AND_RECONCILE_JS_LINES,
     'function runLocalMarketingPlaybook(paths, args = {}) {',
     '  const action = typeof args.action === "string" ? args.action : "list";',
+    '  if (action === "opc_brief" || action === "opc_patrol" || action === "opc_brain") return runLocalOpcCommander(paths, action, args);',
     '  const playbooksRoot = path.join(paths.base || paths.profileDir || ZAI_HOME, "playbooks");',
     '  if (action === "templates") {',
     '    return { ok: true, action, count: ZAI_PLAYBOOK_TEMPLATES.length, templates: ZAI_PLAYBOOK_TEMPLATES.map((t) => ({ id: t.id, title: t.title, costProfile: t.costProfile, fastEligible: t.fastEligible, stepCount: t.steps.length, steps: t.steps.map((s) => s.stepId) })) };',

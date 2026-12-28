@@ -54,11 +54,11 @@ function buildCleanCustomerEnv(
 }
 
 describe('Wave 90 AgentKit 4-Tier Model Routing & Hermetic Host-LLM Bridge', () => {
-  it('enforces 100% portable manifest parity (54 entries, 0 phantom tools, 0 private model IDs)', () => {
+  it('enforces 100% portable manifest parity (56 entries, 0 phantom tools, 0 private model IDs)', () => {
     const manifest = buildZaiSovereignSkillsManifest();
-    expect(manifest.harnessProtocolVersion).toBe('2026.12.93');
-    expect(ZAI_HARNESS_PROTOCOL_VERSION).toBe('2026.12.93');
-    expect(manifest.entries).toHaveLength(54);
+    expect(manifest.harnessProtocolVersion).toBe('2026.12.98');
+    expect(ZAI_HARNESS_PROTOCOL_VERSION).toBe('2026.12.98');
+    expect(manifest.entries).toHaveLength(56);
 
     const cliScript = buildZeroIpMasterZaiCliScript({
       defaultMcpUrl: 'https://aff.mekongmind.com/api/mcp',

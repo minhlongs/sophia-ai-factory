@@ -156,6 +156,25 @@ Inspect customer-owned BYOK API key presence and cloud balance health without pr
 - Run \`zai byok check --json\` and call MCP \`sophia_check_byok_balance\` to verify configured provider keys and readiness before launching workflows.
 `;
 
+const SKILL_OPC_MD = `---
+name: zai-opc
+description: $0.00 KOL-Commander One-Person Company Operating System — runs 9-block BMC budget/goal governor, GBrain Bets-vs-Facts Brier calibration, GStack executive gears (ceo-review, brief, retro), and 6-window post-publish canary patrol via zai opc, zai_local_marketing_playbook, and sophia_pull_marketing_telemetry.
+---
+
+# ZAi OPC OS (\`/zai-opc\`) — \`$0.00\` KOL-Commander Operating System
+
+Operate your AI Affiliate Video business like a disciplined One-Person Company:
+1. **Morning Brief:** Run \`zai opc brief --json\` or call \`zai_local_marketing_playbook\` (\`action: "opc_brief"\`) alongside \`zai_local_session_watzup\` and \`sophia_check_byok_balance\` to inspect daily/monthly BYOK headroom, GBrain Brier score, and top priority action.
+2. **CEO Review:** Run \`zai opc ceo-review --domain <saas.com> --json\` before \`zai play\` or \`zai atoz\` to validate 4-Rung Value Ladder alignment, hard budget cap, and historical contradictions.
+3. **6-Window Post-Publish Canary Patrol:** Run \`zai opc patrol --domain <saas.com> --json\` or call \`sophia_pull_marketing_telemetry\` (with \`postPublishSnapshots\`) and \`sophia_check_social_channel_readiness\` to detect packaging leaks, ghosted pinned links, and comment-driven Short spinoffs while updating GBrain calibration (\`zai_local_marketing_playbook\` \`action: "opc_patrol"\` / \`"opc_brain"\`).
+4. **Weekly Retro:** Run \`zai opc retro --json\` and \`zai doctor --json\` to audit BYOK spend vs observed revenue and keep workstation hygiene clean. Never bypass Exit-7 human approval.
+`;
+
+const CMD_OPC_MD = `# /zai-opc
+
+Run the \`$0.00\` KOL-Commander OPC OS (\`zai-opc\` skill): run \`zai opc init --json\`, \`zai opc brief --json\`, \`zai opc ceo-review --json\`, \`zai opc patrol --json\`, \`zai opc brain --json\`, or \`zai opc retro --json\`, and call \`zai_local_marketing_playbook\` (\`action: "opc_brief" | "opc_patrol" | "opc_brain"\`) or \`sophia_pull_marketing_telemetry\`.
+`;
+
 export const ZAI_CONTINUITY_AND_OPS_TEMPLATES: readonly RawZaiManifestTemplate[] = [
   { relativePath: '.claude/skills/zai-watzup/SKILL.md', content: SKILL_WATZUP_MD },
   { relativePath: '.claude/commands/zai-watzup.md', content: CMD_WATZUP_MD },
@@ -174,4 +193,6 @@ export const ZAI_CONTINUITY_AND_OPS_TEMPLATES: readonly RawZaiManifestTemplate[]
   { relativePath: '.claude/commands/zai-suntzu.md', content: CMD_SUNTZU_MD },
   { relativePath: '.claude/commands/zai-doctor.md', content: CMD_DOCTOR_MD },
   { relativePath: '.claude/commands/zai-byok.md', content: CMD_BYOK_MD },
+  { relativePath: '.claude/skills/zai-opc/SKILL.md', content: SKILL_OPC_MD },
+  { relativePath: '.claude/commands/zai-opc.md', content: CMD_OPC_MD },
 ];

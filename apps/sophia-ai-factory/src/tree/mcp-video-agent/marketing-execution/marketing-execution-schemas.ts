@@ -416,6 +416,19 @@ const HookTelemetryVariantSchema = z.object({
   attributedRevenueUsd: z.number().finite().min(0).max(10_000_000),
 });
 
+const PostPublishSnapshotSchema = z.object({
+  platform: z.enum(['youtube_long', 'youtube_shorts', 'tiktok', 'instagram_reels']),
+  elapsedHours: z.number().finite().min(0).max(8760),
+  impressions: z.number().int().min(0),
+  views: z.number().int().min(0),
+  ctrPct: z.number().finite().min(0).max(100).optional(),
+  retention3sPct: z.number().finite().min(0).max(100),
+  bodyWatchTimeSharePct: z.number().finite().min(0).max(100).optional(),
+  pinnedLinkAlive: z.boolean().optional(),
+  bridgeClicks: z.number().int().min(0),
+  topComments: z.array(z.string().max(300)).max(12).optional(),
+});
+
 export const PullMarketingTelemetryInputSchema = z.object({
   campaignId: z.string().trim().min(1).max(80),
   brandName: z.string().trim().min(1).max(120),
@@ -427,6 +440,7 @@ export const PullMarketingTelemetryInputSchema = z.object({
   observedPaidConversions: z.number().int().min(0).max(1_000_000).optional(),
   matureTrialsPastWindow: z.number().int().min(0).max(1_000_000).optional(),
   expectedClickToTrialRate: z.number().finite().min(0.001).max(0.95).optional(),
+  postPublishSnapshots: z.array(PostPublishSnapshotSchema).max(12).optional(),
   locale: z.enum(['vi', 'en']).optional().default('en'),
 });
 

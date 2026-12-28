@@ -12,6 +12,7 @@ import { buildCliLocalContinuityBlock } from './zai-zero-ip-local-continuity-tem
 import { buildCliLocalMarketingPlaybookBlock } from './zai-zero-ip-marketing-playbook-template';
 import { buildCliLocalMicroscopeBlock } from './zai-zero-ip-local-microscope-template';
 import { buildCliLocalMuxAndVerdictBlock } from './zai-zero-ip-local-mux-template';
+import { buildCliLocalOpcCommanderBlock } from './zai-zero-ip-opc-commander-template';
 
 export const ZAI_LOCAL_MCP_TOOL_NAMES = [
   'zai_local_preflight_doctor',
@@ -157,7 +158,7 @@ function buildLocalDescriptorsAndGuardsBlock(): string {
     '      type: "object",',
     '      required: ["action"],',
     '      properties: {',
-    '        action: { type: "string", enum: ["templates", "create", "status", "next", "blocked", "record_artifact", "gate", "check_cro_readiness", "learn", "list", "reset"] },',
+    '        action: { type: "string", enum: ["templates", "create", "status", "next", "blocked", "record_artifact", "gate", "check_cro_readiness", "learn", "list", "reset", "opc_brief", "opc_patrol", "opc_brain"] },',
     '        slug: { type: "string" },',
     '        templateId: { type: "string", enum: ["offer-viability-discovery", "high-ticket-b2b-saas", "plg-self-serve-trial", "versus-switching-sprint", "portfolio-winner-scale"] },',
     '        targetDomain: { type: "string" },',
@@ -168,7 +169,7 @@ function buildLocalDescriptorsAndGuardsBlock(): string {
     '        fast: { type: "boolean" },',
     '        trackedClicks: { type: "number" },',
     '        minClicksFloor: { type: "number" },',
-    '        note: { type: "string" },',
+    '        note: { type: "string" }, brandName: { type: "string" }, twin: { type: "string" }, snapshots: { type: "array", maxItems: 12, items: { type: "object" } },',
     '      },',
     '      additionalProperties: false,',
     '    },',
@@ -415,6 +416,7 @@ export function buildCliLocalMediaMuscleBlock(): string {
     buildCliLocalMicroscopeBlock(),
     buildCliLocalMuxAndVerdictBlock(),
     buildCliLocalContinuityBlock(),
+    buildCliLocalOpcCommanderBlock(),
     buildCliLocalMarketingPlaybookBlock(),
     buildDoctorCaptureAndSpendBlock(),
   ].join('\n');
