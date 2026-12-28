@@ -21,6 +21,7 @@ Use this workflow for every affiliate research, script, video production, repair
 - Before mutating campaign state or spending BYOK credits, lock the observable outcome, constraints, and done criteria. Reuse any confirmed \`ZAi Campaign Handoff Brief\` or non-stale \`research/*.json\` (\`--fast\` proportionality collapse) without re-asking locked fields.
 - **\`NO_ICP_NO_VIDEO_GATE\` & \`CLAIM_VS_EVIDENCE_RECONCILIATION_GATE\`:** Lock a decision-scoped \`MarketingStrategyBriefV1\` (bounded ICP, \`>= 2\` anti-personas, Schwartz awareness stage, fair \`bestFor\`/\`notIdealFor\` switching wedge) and reconcile spoken *"live screen"* / trial / price claims against captured DOM and deal evidence before paid synthesis.
 - Keep \`$0.00\` exploration separate from paid BYOK synthesis. Never jump into paid rendering before UI proof (\`ui-proof-grid-2x2.png\`) and script conversion score (\`>= 85\`) are verified.
+- **Live Website Screencast & Anti-Slide Law:** Always record real scrolling target SaaS website screencasts via \`zai_local_capture_ui_proof\` and mux via \`zai_local_mux_or_remux_pack\`. NEVER hand-craft dark HTML text/comparison slide decks (\`#0F1016\` slides) or ad-hoc FFmpeg slide scripts in place of live browser screencasts — even on \`versus\` competitor comparison campaigns, always screencast the real scrolling target SaaS website and overlay compact comparison badges. Static >35% frozen slide decks fail \`SLIDE_SLOP_REJECTED\`.
 - **3-Boundary Human Authority:** Separate \`direction_lock\` (\`$0.00\`), \`exit7_spend_approval\` (Human TTY \`[A]\`), and \`publish_distribution_approval\` (public social feeds != staged Sophia Cloud sync).
 
 ## Two Required Orderings
@@ -118,7 +119,7 @@ description: >-
   Read-only ZAi Autonomous Strategist (Tier 0): zero-question single-run counsel
   on Ngũ Sự deal economics, cookie-vs-trial friction, and conversion trade-offs.
   Advisory only; never edits files or runs zai atoz approve.
-model: opus
+model: fable
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -133,11 +134,11 @@ You are \`@zai-kongming\` — the zero-question, single-run autonomous strategis
 const AGENT_SUNTZU_MD = `---
 name: zai-suntzu
 description: >-
-  Read-only ZAi Strategic Advisor (advise: zero-question single-run counsel)
+  Read-only ZAi Strategic Advisor (Tier 0, advise: zero-question single-run counsel)
   and Multimodal Gate Judge (eval: PASS / CONDITIONAL_PASS / AMEND / FAIL with
   5-point visual rubric and Round 2+ Scope Freeze). Advisory and evaluation only;
   never edits files or runs zai atoz approve.
-model: opus
+model: fable
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -153,7 +154,7 @@ You are \`@zai-suntzu\` — the isolated, read-only strategic counselor and mult
     3. \`badgeMatchesVisual\` — \`LIVE PRODUCT\` badge appears ONLY over genuine DOM captures.
     4. \`threeShortsDistinct\` — \`short_01\`, \`short_02\`, \`short_03\` show distinct visual hooks/angles.
     5. \`captionSafeZoneClear\` — captions and PiP overlays do not collide or clip outside safe zones.
-- **Record Verdict:** Persist every gate verdict via \`zai_local_record_visual_verdict\` (or \`zai suntzu eval --run-id <id> --gate post --verdict ...\`). On \`AMEND\`, direct the orchestrator to run \`/zai-fix\` (\`$0.00\` \`zai_local_mux_or_remux_pack\`) and enforce Round 2+ Scope Freeze.
+- **Record Verdict & Anti-Slide Enforcement:** Persist every gate verdict via \`zai_local_record_visual_verdict\` (or \`zai suntzu eval --run-id <id> --gate post --verdict ...\`). Reject hand-crafted dark HTML text/comparison slide decks (\`#0F1016\` slides) or ad-hoc FFmpeg slide scripts (>35% frozen duration triggers mechanical \`SLIDE_SLOP_REJECTED\`); even on \`versus\` comparison campaigns, require real scrolling target SaaS website screencasts with compact comparison badges. On \`AMEND\`, direct the orchestrator to run \`/zai-fix\` (\`$0.00\` \`zai_local_mux_or_remux_pack\`) and enforce Round 2+ Scope Freeze.
 - **Status Footer:** End with \`Status: DONE | DONE_WITH_CONCERNS | BLOCKED | NEEDS_CONTEXT\`.
 `;
 

@@ -339,8 +339,11 @@ describe('Wave 105: AlexNguyen 15:00 OPC Handover Seam Closer (SC-1 to SC-12)', 
     const cliScript = buildZeroIpMasterZaiCliScript({
       defaultMcpUrl: 'https://aff.mekongmind.com/api/mcp',
     });
-    expect(cliScript).toContain('fps=30,setsar=1[bg];[${nextIdx}:v]scale=760:-2,fps=30,setsar=1[pip]');
-    expect(cliScript).toContain('fps=30,setsar=1[bot];[${sIdx}:v]scale=2160:1920:force_original_aspect_ratio=increase,crop=2160:1920,fps=30,setsar=1[top];[top][bot]vstack=inputs=2[v]');
+    expect(cliScript).toContain('fps=30,setsar=1[bg]');
+    expect(cliScript).toContain('scale=760:-2,pad=iw+12:ih+12:6:6:color=#E2E8F0@0.85,fps=30,setsar=1[pip]');
+    expect(cliScript).toContain('scale=2160:1440:force_original_aspect_ratio=increase,crop=2160:1440,fps=30,setsar=1[top]');
+    expect(cliScript).toContain('scale=2160:2400:force_original_aspect_ratio=increase,crop=2160:2400,fps=30,setsar=1[bot]');
+    expect(cliScript).toContain('[top][bot]vstack=inputs=2[vbase]');
   });
 
   it('SC-13: GEO_BLOCK_GLOBAL_OPEN=true bypasses VN IP geo-block for all requests when no overrideConfig is passed', async () => {

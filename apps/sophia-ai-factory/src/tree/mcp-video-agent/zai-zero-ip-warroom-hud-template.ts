@@ -730,7 +730,7 @@ function buildCliHudBentoRenderLines(): string[] {
     '        bentoRest("[R] /zai-fix ($0 Sửa)", depth),',
     '      ]',
     '  ).join(" ");',
-    '  const modelLeft = `${bentoInk("MODELS:", p.dim, depth)} T0:${bentoInk(routing.tiers.strategist, p.accent, depth)} · T1:${bentoInk(routing.tiers.brainAndJudge, p.flowStart, depth)} · T2:${bentoInk(routing.tiers.director, p.good, depth)} · T3:${bentoInk(routing.tiers.scout, p.warn, depth)}`;',
+    '  const modelLeft = `${bentoInk("MODELS:", p.dim, depth)} T0:${bentoInk(routing.tiers.suntzu || routing.tiers.strategist, p.accent, depth)} · T1:${bentoInk(routing.tiers.brainAndJudge, p.flowStart, depth)} · T2:${bentoInk(routing.tiers.director, p.good, depth)} · T3:${bentoInk(routing.tiers.scout, p.warn, depth)}`;',
     '  const modelGw = bentoInk(`[${routing.gatewayHost}]`, p.dim, depth);',
     '  const modelLines = bentoVisibleWidth(modelLeft) + bentoVisibleWidth(modelGw) + 2 <= contentW',
     '    ? [bentoEnds(modelLeft, modelGw, contentW)]',

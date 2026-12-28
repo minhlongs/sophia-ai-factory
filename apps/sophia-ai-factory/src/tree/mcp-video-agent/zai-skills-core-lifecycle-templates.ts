@@ -70,7 +70,7 @@ Execute an Exit-7-approved campaign blueprint with zero premature cloud sync.
 
 1. **Verify Human Exit-7 Approval & Proportionality (\`--fast\` / \`--advice\`):** Confirm \`zai_local_wait_exit7_approval\` returns \`status: "APPROVED"\` and verify integer \`USD_cents\` budget via \`zai_local_spend_shield\`. With \`--fast\`, skip duplicate research when valid non-stale \`research/*.json\` already exist while preserving Spend Shield, Exit-7 \`[A]\`, \`/zai-review\`, and \`/zai-ship\`. Pass \`--advice\` for a \`@zai-kongming\` trade-off checkpoint.
 2. **BYOK Stem Synthesis (Reuse 7-Day Cache):** Dispatch \`sophia_execute_marketing_campaign\` reusing any cached stems reported by \`zai_local_spend_shield\`.
-3. **Local 4K Corner-PiP Mux:** Run \`zai_local_mux_or_remux_pack\` (\`pip_bottom_right\` / \`pip_bottom_left\`) to compose \`long_01.mp4\` (16:9 Live-UI + Corner-PiP KOL) and \`short_01..03.mp4\` (9:16), emitting all 4 \`*-all-scenes-grid.png\` contact sheets.
+3. **Local 4K Moving-Screencast + Corner-PiP Mux:** Run \`zai_local_mux_or_remux_pack\` (\`pip_bottom_right\` / \`pip_bottom_left\`) to compose \`long_01.mp4\` (16:9 live scrolling website screencast + Corner-PiP KOL) and \`short_01..03.mp4\` (9:16 multi-cut live screencast), emitting all 4 \`*-all-scenes-grid.png\` contact sheets. **Anti-Slide Law:** NEVER hand-craft dark HTML text/comparison slide decks (\`#0F1016\` slides) or ad-hoc FFmpeg slide scripts in place of live target SaaS browser screencasts — even on \`versus\` competitor comparison campaigns, always screencast the real scrolling target SaaS website via \`zai_local_capture_ui_proof\` and overlay compact comparison badges.
 4. **Hold Local for Review & Journal:** Keep unreviewed MP4s local until isolated \`/zai-review\` passes. Record the build milestone via \`zai_local_session_watzup\` (\`mode: "journal"\`).
 `;
 
@@ -91,7 +91,7 @@ Fix broken framing, audio pops, caption collisions, UI captures, or failed Web U
 ## Steps
 
 1. **Prove Root Cause:** Run \`zai_local_inspect_video\` (\`pops\`, \`audio\`, \`crop\`, \`strip\`) and \`zai_local_preflight_doctor\`. Never guess.
-2. **Delegate Bounded Repair (\`@zai-fixer\`):** Pass exact defect evidence and file paths to \`@zai-fixer\` (\`sonnet\`) to execute \`$0.00\` \`zai_local_mux_or_remux_pack\` or \`zai_local_capture_ui_proof\`.
+2. **Delegate Bounded Repair (\`@zai-fixer\`):** Pass exact defect evidence and file paths to \`@zai-fixer\` (\`sonnet\`) to execute \`$0.00\` \`zai_local_mux_or_remux_pack\` or \`zai_local_capture_ui_proof\`. On \`SLIDE_SLOP_REJECTED\` (>35% frozen screen), re-record real scrolling website screencasts via \`zai_local_capture_ui_proof\` and remux via \`zai_local_mux_or_remux_pack\` — NEVER improvise dark HTML text/comparison slide decks (\`#0F1016\` slides) or ad-hoc FFmpeg slide scripts.
 3. **Verify Before/After:** Re-run \`zai_local_inspect_video\` and confirm the defect is gone without introducing new regressions.
 4. **Escalation, \`--advice\` & Spend Law (\`MAX_SAME_STEP_RETRIES = 3\` / \`TIMES = 3\`):** Pass \`--advice\` at any tricky trade-off for zero-question \`@zai-kongming\` counsel; enforce the \`TIMES = 3\` (\`MAX_SAME_STEP_RETRIES = 3\`) retry circuit breaker — after 2 failed attempts (or attempt \`> 3\` on the same step), halt blind retries and escalate to \`@zai-kongming\` or the human operator. Never re-spend \`fal.ai\` credits without explicit human TTY Exit-7 re-authorization.
 `;
@@ -114,7 +114,7 @@ Every rendered 4K pack MUST pass isolated review before \`/zai-ship\`.
 
 1. **Clean-Room Isolation:** Spawn a fresh \`@zai-suntzu\` (\`opus\`) given ONLY \`contract.json\` / handoff brief + \`video-production-receipt.json\` + the 4 \`*-all-scenes-grid.png\` paths (zero orchestrator conversation history).
 2. **Microscope + Vision Audit:** \`@zai-suntzu\` runs \`zai_local_inspect_video\` (\`pops\`, \`audio\`, and \`crop\`/\`strip\` \`1:1\` zoom as needed) and calls \`Read()\` on all 4 \`*-all-scenes-grid.png\` grids to grade all 5 criteria (\`uiProofVisible\`, \`humanHeadFramingIntact\`, \`badgeMatchesVisual\`, \`threeShortsDistinct\`, \`captionSafeZoneClear\`).
-3. **Persist Verdict:** Record \`suntzu-visual-verdict.json\` via \`zai_local_record_visual_verdict\` (\`PASS | CONDITIONAL_PASS | AMEND | FAIL\`).
+3. **Persist Verdict & Mechanical Anti-Slide Gate:** Record \`suntzu-visual-verdict.json\` via \`zai_local_record_visual_verdict\` (\`PASS | CONDITIONAL_PASS | AMEND | FAIL\`). Static slide decks (\`#0F1016\` HTML comparison slides or ad-hoc FFmpeg slide scripts with >35% frozen duration) are mechanically blocked with \`SLIDE_SLOP_REJECTED\` — even on \`versus\` comparison campaigns, require real scrolling target SaaS website screencasts with compact comparison badges.
 4. **Self-Heal Loop:** On \`AMEND\`, run \`$0.00\` \`/zai-fix\` and re-review under Round 2+ Scope Freeze (\`newScopeAdded: false\`). Escalate Round 3 blockers to \`@zai-kongming\`.
 `;
 

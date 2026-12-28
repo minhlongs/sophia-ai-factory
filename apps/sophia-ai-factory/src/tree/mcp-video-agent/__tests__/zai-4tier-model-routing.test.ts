@@ -94,8 +94,8 @@ describe('Wave 90 AgentKit 4-Tier Model Routing & Hermetic Host-LLM Bridge', () 
     const fixer = manifest.entries.find((e) => e.relativePath === '.claude/agents/zai-fixer.md');
     const scout = manifest.entries.find((e) => e.relativePath === '.claude/agents/zai-scout.md');
 
-    expect(kongming?.content).toContain('\nmodel: opus\n');
-    expect(suntzu?.content).toContain('\nmodel: opus\n');
+    expect(kongming?.content).toContain('\nmodel: fable\n');
+    expect(suntzu?.content).toContain('\nmodel: fable\n');
     expect(director?.content).toContain('\nmodel: sonnet\n');
     expect(fixer?.content).toContain('\nmodel: sonnet\n');
     expect(scout?.content).toContain('\nmodel: haiku\n');
@@ -148,7 +148,7 @@ describe('Wave 90 AgentKit 4-Tier Model Routing & Hermetic Host-LLM Bridge', () 
           authMode: string;
           gatewayHost: string;
           autoCompactWindow: number;
-          tiers: { strategist: string; brainAndJudge: string; director: string; scout: string };
+          tiers: { strategist: string; suntzu: string; brainAndJudge: string; director: string; scout: string };
         };
       };
 
@@ -156,7 +156,8 @@ describe('Wave 90 AgentKit 4-Tier Model Routing & Hermetic Host-LLM Bridge', () 
       expect(parsed.modelRouting.gatewayHost).toBe('anthropic-oauth');
       expect(parsed.modelRouting.autoCompactWindow).toBe(400000);
       expect(parsed.modelRouting.tiers).toEqual({
-        strategist: 'opus',
+        strategist: 'fable',
+        suntzu: 'fable',
         brainAndJudge: 'opus',
         director: 'sonnet',
         scout: 'haiku',
@@ -167,6 +168,7 @@ describe('Wave 90 AgentKit 4-Tier Model Routing & Hermetic Host-LLM Bridge', () 
       const settingsLocal = JSON.parse(
         fs.readFileSync(parsed.settingsLocalPath, 'utf8'),
       ) as Record<string, unknown>;
+      expect(settingsLocal['fallback-model']).toBe('opus');
       expect(settingsLocal.autoCompactEnabled).toBe(true);
       expect(settingsLocal.autoCompactWindow).toBe(400000);
 
@@ -176,8 +178,8 @@ describe('Wave 90 AgentKit 4-Tier Model Routing & Hermetic Host-LLM Bridge', () 
       const director = fs.readFileSync(path.join(agentsDir, 'zai-director.md'), 'utf8');
       const scout = fs.readFileSync(path.join(agentsDir, 'zai-scout.md'), 'utf8');
 
-      expect(kongming).toContain('\nmodel: opus\n');
-      expect(suntzu).toContain('\nmodel: opus\n');
+      expect(kongming).toContain('\nmodel: fable\n');
+      expect(suntzu).toContain('\nmodel: fable\n');
       expect(director).toContain('\nmodel: sonnet\n');
       expect(scout).toContain('\nmodel: haiku\n');
 
@@ -275,7 +277,7 @@ describe('Wave 90 AgentKit 4-Tier Model Routing & Hermetic Host-LLM Bridge', () 
         modelRouting: {
           authMode: string;
           gatewayHost: string;
-          tiers: { strategist: string; brainAndJudge: string; director: string; scout: string };
+          tiers: { strategist: string; suntzu: string; brainAndJudge: string; director: string; scout: string };
         };
       };
 
@@ -283,6 +285,7 @@ describe('Wave 90 AgentKit 4-Tier Model Routing & Hermetic Host-LLM Bridge', () 
       expect(parsed.modelRouting.gatewayHost).toBe('proxy.omni.internal');
       expect(parsed.modelRouting.tiers).toEqual({
         strategist: 'claude-fable-5',
+        suntzu: 'claude-fable-5',
         brainAndJudge: 'claude-opus-5-5',
         director: 'claude-sonnet-5-5',
         scout: 'claude-hms-worker',
@@ -322,7 +325,7 @@ describe('Wave 90 AgentKit 4-Tier Model Routing & Hermetic Host-LLM Bridge', () 
         '\nmodel: sonnet\n',
       );
       expect(fs.readFileSync(path.join(agentsDir, 'zai-suntzu.md'), 'utf8')).toContain(
-        '\nmodel: opus\n',
+        '\nmodel: claude-fable-5\n',
       );
 
       // Verify doctor --json surfaces zero-secret modelRouting
@@ -353,6 +356,141 @@ describe('Wave 90 AgentKit 4-Tier Model Routing & Hermetic Host-LLM Bridge', () 
       expect(radarRes.stdout).not.toContain('supersecretpass');
       expect(radarRes.stdout).not.toContain('sk-proxy-12345');
       expect(radarRes.stdout).not.toContain(secretAuthToken);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  it('safely downgrades Tier-0 agents to opus on raw anthropic_api_key without Fable and supports independent ZAI_SUNTZU_MODEL pinning', async () => {
+    const manifest = buildZaiSovereignSkillsManifest();
+    const cliScript = buildZeroIpMasterZaiCliScript({
+      defaultMcpUrl: 'https://aff.mekongmind.com/api/mcp',
+    });
+
+    const server = http.createServer((req, res) => {
+      if (req.url === '/api/zai/skills' && req.method === 'GET') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify(manifest));
+        return;
+      }
+      res.writeHead(404);
+      res.end('not found');
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const port = (server.address() as AddressInfo).port;
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zai-w108-apikey-'));
+    const cliFile = path.join(tmpRoot, 'cli.mjs');
+    const fakeHome = path.join(tmpRoot, 'home');
+    const zaiDir = path.join(fakeHome, '.zai');
+    fs.mkdirSync(zaiDir, { recursive: true });
+    fs.writeFileSync(cliFile, cliScript, { mode: 0o755 });
+    fs.writeFileSync(
+      path.join(zaiDir, '.env'),
+      'ANTHROPIC_API_KEY=sk-ant-api03-test-key-never-leak\nANTHROPIC_DEFAULT_OPUS_MODEL=claude-opus-5-5\n',
+      { mode: 0o600 },
+    );
+
+    try {
+      const apiKeyRes = await runCliAsync(
+        [
+          cliFile,
+          'cockpit',
+          '--profile',
+          'byok-api-user',
+          '--dry-run-launcher',
+          '--sync-skills',
+          '--json',
+        ],
+        buildCleanCustomerEnv(fakeHome, port),
+      );
+      expect(apiKeyRes.status).toBe(0);
+      expect(apiKeyRes.stdout).not.toContain('sk-ant-api03-test-key-never-leak');
+      const parsed = JSON.parse(apiKeyRes.stdout) as {
+        workstationDir: string;
+        settingsLocalPath: string;
+        modelRouting: {
+          authMode: string;
+          gatewayHost: string;
+          tiers: { strategist: string; suntzu: string; brainAndJudge: string; director: string; scout: string };
+        };
+      };
+
+      expect(parsed.modelRouting.authMode).toBe('anthropic_api_key');
+      expect(parsed.modelRouting.gatewayHost).toBe('api.anthropic.com');
+      expect(parsed.modelRouting.tiers).toEqual({
+        strategist: 'claude-opus-5-5',
+        suntzu: 'claude-opus-5-5',
+        brainAndJudge: 'claude-opus-5-5',
+        director: 'sonnet',
+        scout: 'haiku',
+      });
+
+      const apiKeySettingsLocal = JSON.parse(
+        fs.readFileSync(parsed.settingsLocalPath, 'utf8'),
+      ) as Record<string, unknown>;
+      expect(apiKeySettingsLocal['fallback-model']).toBeUndefined();
+
+      const agentsDir = path.join(parsed.workstationDir, '.claude', 'agents');
+      expect(fs.readFileSync(path.join(agentsDir, 'zai-kongming.md'), 'utf8')).toContain(
+        '\nmodel: claude-opus-5-5\n',
+      );
+      expect(fs.readFileSync(path.join(agentsDir, 'zai-suntzu.md'), 'utf8')).toContain(
+        '\nmodel: claude-opus-5-5\n',
+      );
+
+      // Invalid/multiline ZAI_SUNTZU_MODEL is rejected safely and falls back to claude-opus-5-5
+      const badPinRes = await runCliAsync(
+        [
+          cliFile,
+          'cockpit',
+          '--profile',
+          'byok-api-user',
+          '--dry-run-launcher',
+          '--sync-skills',
+          '--json',
+        ],
+        buildCleanCustomerEnv(fakeHome, port, {
+          ZAI_SUNTZU_MODEL: 'evil\ntools: Bash',
+        }),
+      );
+      expect(badPinRes.status).toBe(0);
+      const badPinParsed = JSON.parse(badPinRes.stdout) as {
+        modelRouting: { tiers: { suntzu: string } };
+      };
+      expect(badPinParsed.modelRouting.tiers.suntzu).toBe('claude-opus-5-5');
+
+      // Explicit ZAI_SUNTZU_MODEL pins zai-suntzu.md independently from zai-kongming.md
+      const pinnedRes = await runCliAsync(
+        [
+          cliFile,
+          'cockpit',
+          '--profile',
+          'byok-api-user',
+          '--dry-run-launcher',
+          '--sync-skills',
+          '--json',
+        ],
+        buildCleanCustomerEnv(fakeHome, port, {
+          ZAI_SUNTZU_MODEL: 'claude-suntzu-custom-v1',
+        }),
+      );
+      expect(pinnedRes.status).toBe(0);
+      const pinnedParsed = JSON.parse(pinnedRes.stdout) as {
+        workstationDir: string;
+        modelRouting: {
+          tiers: { strategist: string; suntzu: string; brainAndJudge: string; director: string; scout: string };
+        };
+      };
+      expect(pinnedParsed.modelRouting.tiers.strategist).toBe('claude-opus-5-5');
+      expect(pinnedParsed.modelRouting.tiers.suntzu).toBe('claude-suntzu-custom-v1');
+      expect(
+        fs.readFileSync(path.join(pinnedParsed.workstationDir, '.claude', 'agents', 'zai-suntzu.md'), 'utf8'),
+      ).toContain('\nmodel: claude-suntzu-custom-v1\n');
+      expect(
+        fs.readFileSync(path.join(pinnedParsed.workstationDir, '.claude', 'agents', 'zai-kongming.md'), 'utf8'),
+      ).toContain('\nmodel: claude-opus-5-5\n');
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
       fs.rmSync(tmpRoot, { recursive: true, force: true });

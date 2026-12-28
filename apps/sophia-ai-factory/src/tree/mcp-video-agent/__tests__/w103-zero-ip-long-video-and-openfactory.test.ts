@@ -181,7 +181,7 @@ describe('Wave 103 — Zero-IP 4K Long-Video Guarantee & OpenFactory Parity', ()
     expect(cliScript).toContain('["kol-hook.mp4", "kol_hook.mp4"]');
     expect(cliScript).toContain('["kol-hook-2.mp4", "kol_hook_2.mp4"]');
     expect(cliScript).toContain('["kol-hook-3.mp4", "kol_hook_3.mp4"]');
-    expect(cliScript).toContain('const allowFallback = args.allowDataDrivenUi !== false;');
+    expect(cliScript).toContain('const allowFallback = args.allowDataDrivenUi === true;');
     expect(cliScript).toContain('buildZeroIpEditorialDrawboxFilter');
     expect(cliScript).toContain('probeHasAudioStream');
 
