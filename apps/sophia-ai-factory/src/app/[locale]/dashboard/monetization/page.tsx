@@ -19,6 +19,13 @@ import {
   DashboardSubnavPills,
   MONETIZATION_SUBNAV_ITEMS,
 } from '@/forest/dashboard/dashboard-subnav-pills';
+import {
+  createEmptyOpcWorkspaceSummary,
+  loadOpcWorkspaceSummary,
+  type OpcWorkspaceSummary,
+} from '@/forest/b2b-vault/opc-workspace-summary';
+import { OpcFiveStageAutopilotRail } from '@/components/opc/opc-five-stage-autopilot-rail';
+import { OpcOwnedB2bVaultSection } from '@/components/opc/opc-owned-b2b-vault-section';
 import { U28ScreenSwitch } from '@/components/stitch/v2/u28/u28-screen-switch';
 import type {
   U28ChannelSummary,
@@ -191,15 +198,22 @@ export default async function MonetizationPage(props?: MonetizationPageProps) {
   }
 
   let data: MonetizationData | null = null;
+  let vaultSummary: OpcWorkspaceSummary = createEmptyOpcWorkspaceSummary();
   let error: string | null = null;
 
   try {
-    const [roi, topChannels, revenueAttribution, tier] = await Promise.all([
+    const [roi, topChannels, revenueAttribution, tier, loadedVault] = await Promise.all([
       getWorkspaceROI(workspaceId),
       getTopROIChannels(workspaceId, 5),
       aggregateRevenueAttribution(workspaceId),
       resolveUserTier(user.id),
+      loadOpcWorkspaceSummary(db, {
+        userId: user.id,
+        userRole: (user as { role?: string | null }).role ?? null,
+        workspaceId,
+      }),
     ]);
+    vaultSummary = loadedVault;
 
     const roiData: ROIAggregate = roi ?? {
       workspaceId,
@@ -273,7 +287,10 @@ export default async function MonetizationPage(props?: MonetizationPageProps) {
   );
 
   return (
-    <div>
+    <div className="space-y-4">
+      <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6">
+        <OpcFiveStageAutopilotRail locale={locale} activeStage={5} />
+      </div>
       <DashboardSubnavPills
         items={MONETIZATION_SUBNAV_ITEMS}
         activeId="monetization"
@@ -281,6 +298,7 @@ export default async function MonetizationPage(props?: MonetizationPageProps) {
         ariaLabelVi="Điều hướng doanh thu & hoa hồng"
         ariaLabelEn="Monetization & affiliate navigation"
       />
+      <OpcOwnedB2bVaultSection locale={locale} summary={vaultSummary} />
       <U28ScreenSwitch
         locale={locale}
         title={t('pageTitle')}

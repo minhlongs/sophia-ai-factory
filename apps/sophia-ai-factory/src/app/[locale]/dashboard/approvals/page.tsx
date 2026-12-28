@@ -12,11 +12,13 @@ import {
   CampaignApprovalQueue,
   PublishLedgerApprovalQueue,
 } from '@/components/approval-queue';
+import Link from 'next/link';
 import {
   DashboardSubnavPills,
   PUBLISHING_SUBNAV_ITEMS,
 } from '@/forest/dashboard/dashboard-subnav-pills';
 import { StitchMobileCompanionBanner } from '@/components/approval-queue/stitch-mobile-companion-banner';
+import { OpcFiveStageAutopilotRail } from '@/components/opc/opc-five-stage-autopilot-rail';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('approvals');
@@ -56,8 +58,42 @@ export default async function ApprovalsPage(props?: {
     );
   }
 
+  const locale = isVi ? 'vi' : 'en';
+
   return (
-    <div className="mx-auto max-w-4xl space-y-10 px-4 py-8 md:px-6 lg:px-8">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 md:px-6 lg:px-8">
+      <OpcFiveStageAutopilotRail locale={locale} activeStage={3} />
+      <div
+        data-testid="opc-approvals-handoff-strip"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 text-xs shadow-sm"
+      >
+        <div className="space-y-1">
+          <p className="font-bold text-foreground">
+            {isVi
+              ? 'Cầu Nối Đồng Bộ CLI ↔ Web (zai.sophia_handoff.v1)'
+              : 'CLI ↔ Web Sync Handoff (zai.sophia_handoff.v1)'}
+          </p>
+          <p className="text-muted-foreground">
+            {isVi
+              ? 'Sau khi bấm duyệt Exit-7 tại đây, chuyển 1 chạm sang Tuần Tra Hậu Kỳ 6 Mốc hoặc Kho Tệp B2B Vault.'
+              : 'After Exit-7 approval here, move in 1 click to Stage 4 Post-Publish Canary Patrol or Stage 5 Owned B2B Vault.'}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/${locale}/dashboard/youtube/analytics`}
+            className="inline-flex min-h-[44px] items-center rounded-xl border border-border bg-background px-3.5 py-2 font-semibold text-foreground hover:bg-muted/50"
+          >
+            {isVi ? 'Chặng 4: Tuần Tra 6 Mốc' : 'Stage 4: Post-Publish Patrol'}
+          </Link>
+          <Link
+            href={`/${locale}/dashboard/monetization`}
+            className="inline-flex min-h-[44px] items-center rounded-xl bg-primary px-3.5 py-2 font-semibold text-primary-foreground hover:opacity-90"
+          >
+            {isVi ? 'Chặng 5: Kho Tệp B2B & USD' : 'Stage 5: Owned B2B Vault'}
+          </Link>
+        </div>
+      </div>
       <DashboardSubnavPills
         items={PUBLISHING_SUBNAV_ITEMS}
         activeId="approvals"

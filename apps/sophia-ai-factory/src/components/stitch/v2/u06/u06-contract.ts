@@ -118,8 +118,8 @@ export function buildU06Content(locale: U06Locale): U06Content {
     defaultGreetingName: pick(isVi, 'Nhà sáng lập', 'Founder'),
     subtitle: pick(
       isVi,
-      'Luồng 3 bước tự vận hành (0 cần Shopify): 1) Dán 1 Khóa FAL_KEY ($10, $0 phí tháng) → 2) Chọn kèo SaaS Direct-Brand ZAi & đúc Video KOL tại Video Studio → 3) Duyệt & ghim link S2S đối soát hoa hồng $ trực tiếp (0% phí sàn, tự rút trên cổng hãng SaaS).',
-      '3-step self-serve Affiliate Video loop (Zero Shopify): 1) Paste 1 FAL_KEY ($10, $0/mo) → 2) Pick a Direct-Brand ZAi SaaS deal & render KOL video in Video Studio → 3) Approve & pin S2S link with Direct-Brand Zero-Payout $ Reconciliation (0% platform fee, self-withdraw on SaaS portal).',
+      'Hệ điều hành 1-Người-1-Công-Ty (OPC): 1) Dán 1 Khóa FAL_KEY ($10, $0 phí tháng) → 2) Đúc gói 4K 1-Dài (16:9) + 3-Ngắn (9:16) (Muse v2 & ElevenLabs v3, ~$2.17 BYOK · $0 cache stem 7 ngày) → 3) Duyệt Exit-7, Tuần tra 6 mốc & Thu Kho Tệp B2B Stack Vault + Thang Giá Trị 4 Bậc Pure-USD.',
+      'One-Person Company (OPC) OS: 1) Paste 1 FAL_KEY ($10, $0/mo) → 2) Produce 4K 1-Long (16:9) + 3-Short (9:16) KOL Commander Packs (Muse v2 & ElevenLabs v3, ~$2.17 BYOK · $0 7-day stem cache) → 3) Exit-7 Approve, 6-Window Patrol & Capture Owned B2B Stack Vault + 4-Rung Pure-USD Value Ladder.',
     ),
     searchPlaceholder: pick(isVi, 'Tìm chiến dịch, kèo ZAi, nhật ký...', 'Search campaigns, ZAi deals, logs...'),
     statusActive: pick(isVi, 'Phiên đang hoạt động', 'Session Active'),
@@ -141,8 +141,8 @@ export function buildU06Content(locale: U06Locale): U06Content {
     ),
     setupBannerBody: pick(
       isVi,
-      'Dán 1 khóa FAL_KEY duy nhất → chọn kèo SaaS Direct-Brand ZAi & đúc Video KOL Trung Quốc (Kling/OmniHuman ~$0.33/video) tại Video Studio → duyệt & copy bình luận ghim S2S để đối soát hoa hồng $ trực tiếp (0% phí sàn, tự rút trên cổng đối tác hãng SaaS).',
-      'Paste 1 FAL_KEY → pick a Direct-Brand ZAi SaaS deal & render Chinese KOL videos (Kling/OmniHuman ~$0.33/video) in Video Studio → approve & copy pinned S2S comment for Direct-Brand Zero-Payout $ Reconciliation (0% platform fee, self-withdraw on SaaS vendor portal).',
+      'Dán 1 khóa FAL_KEY duy nhất → chọn kèo trong 347 hãng SaaS Direct-Brand & đúc gói 4K 1-Dài (16:9) + 3-Ngắn (9:16) (Muse v2 & ElevenLabs v3, ~$2.17 BYOK · $0 cache stem 7 ngày) → duyệt Exit-7 & thu Kho Tệp B2B Stack Vault + Thang Giá Trị 4 Bậc Pure-USD (0% phí sàn).',
+      'Paste 1 FAL_KEY → pick from 347 Direct-Brand SaaS deals & produce 4K 1-Long (16:9) + 3-Short (9:16) KOL Commander Packs (Muse v2 & ElevenLabs v3, ~$2.17 BYOK · $0 7-day stem cache) → Exit-7 approve & grow your Owned B2B Stack Vault + 4-Rung Pure-USD Value Ladder (0% platform fee).',
     ),
     setupBannerCta: pick(isVi, 'Dán FAL_KEY ngay', 'Paste FAL_KEY'),
     loadErrorTitle: pick(isVi, 'Không thể tải dữ liệu bảng điều khiển', 'Unable to load dashboard data'),
@@ -171,11 +171,15 @@ export function buildU06Content(locale: U06Locale): U06Content {
     utilizationTitle: pick(isVi, 'Tỷ lệ hoàn tất chiến dịch', 'Campaign Completion Rate'),
     utilizationSummary: pick(isVi, 'Dữ liệu thực từ D1', 'Verified D1 Telemetry'),
     studioCardTitle: pick(isVi, 'Bước 2: Xưởng Video KOL AI', 'Step 2: AI KOL Video Studio'),
-    studioCardBadge: pick(isVi, '1-Key FAL_KEY · ~$0.33/video', '1-Key FAL_KEY · ~$0.33/video'),
+    studioCardBadge: pick(
+      isVi,
+      '4K 1-Dài + 3-Ngắn · ~$2.17 BYOK',
+      '4K 1-Long + 3-Short · ~$2.17 BYOK',
+    ),
     studioCardBody: pick(
       isVi,
-      'Chọn kèo SaaS Direct-Brand trên ZAi Deal Radar, đúc Video KOL Kling Avatar v2 / OmniHuman v2 bằng 1 khóa FAL_KEY ($10 trả theo lượt), rồi duyệt & copy bình luận ghim S2S để đối soát hoa hồng $ trực tiếp trên cổng hãng.',
-      'Pick a high-commission Direct-Brand ZAi SaaS offer, render Kling Avatar v2 / OmniHuman v2 KOL videos with 1 FAL_KEY ($10 pay-as-you-go), then approve & copy your pinned S2S comment for Direct-Brand $ Reconciliation on each vendor portal.',
+      'Chọn kèo trong 347 hãng SaaS Direct-Brand, đúc gói 4K 1-Dài (16:9) + 3-Ngắn (9:16) với Muse v2 & ElevenLabs v3 (~$2.17 BYOK · $0 cache stem 7 ngày), rồi duyệt Exit-7 & nuôi Kho Tệp B2B Stack Vault + Thang Giá Trị 4 Bậc.',
+      'Pick from 347 Direct-Brand SaaS programs, render 4K 1-Long (16:9) + 3-Short (9:16) KOL Commander Packs with Muse v2 & ElevenLabs v3 (~$2.17 BYOK · $0 7-day stem cache), then Exit-7 approve & grow your Owned B2B Stack Vault + 4-Rung Value Ladder.',
     ),
     studioCardCta: pick(isVi, 'Mở Video Studio', 'Open Video Studio'),
     vaultCardTitle: pick(isVi, 'Bảo mật & Phiên đăng nhập', 'Vault & Session Guard'),
@@ -191,8 +195,8 @@ export function buildU06Content(locale: U06Locale): U06Content {
     ),
     payOsDesc: pick(
       isVi,
-      '1-Key FAL_KEY ($10 Pay-As-You-Go · KOL Kling/OmniHuman ~$0.33/video) + ZAi SaaS Deal Radar',
-      '1-Key FAL_KEY ($10 Pay-As-You-Go · Chinese KOL Kling/OmniHuman ~$0.33/video) + ZAi SaaS Deal Radar',
+      '1-Key FAL_KEY ($10 Pay-As-You-Go · Gói 4K 1-Dài + 3-Ngắn Muse v2 & ElevenLabs v3 ~$2.17 BYOK · $0 cache stem 7 ngày) + 347 Direct-Brand SaaS',
+      '1-Key FAL_KEY ($10 Pay-As-You-Go · 4K 1-Long + 3-Short Muse v2 & ElevenLabs v3 ~$2.17 BYOK · $0 7-day stem cache) + 347 Direct-Brand SaaS',
     ),
     quickActionsTitle: pick(isVi, 'Lối tắt vận hành', 'Quick Actions'),
     recentActivityTitle: pick(isVi, 'Hoạt động gần đây', 'Recent Activity'),
@@ -245,8 +249,8 @@ export function buildU06Content(locale: U06Locale): U06Content {
         footer: 'D1 Ledger',
       },
       credits: {
-        label: pick(isVi, 'Số dư tín dụng MCU', 'MCU Balance'),
-        sub: pick(isVi, 'Khả dụng cho tác vụ AI', 'Available for AI jobs'),
+        label: pick(isVi, 'Sẵn sàng BYOK & Gói', 'BYOK & License Tier'),
+        sub: pick(isVi, 'Trạng thái khóa BYOK & gói', 'BYOK vault & active license'),
         footer: 'BYOK Metering',
       },
     },
@@ -269,8 +273,10 @@ export function resolveU06Kpis(
     metrics[2]?.value ?? `${Math.round(cm?.successRate ?? 0)}%`;
   const creditsValue =
     readiness != null
-      ? String(readiness.mcuBalance)
-      : metrics[3]?.value ?? '0';
+      ? readiness.byokEncrypted
+        ? 'BYOK READY'
+        : readiness.tier ?? 'BYOC $0'
+      : metrics[3]?.value ?? 'BYOC $0';
 
   return [
     {

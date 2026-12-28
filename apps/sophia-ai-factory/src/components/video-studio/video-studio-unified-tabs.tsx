@@ -23,6 +23,7 @@ import { HeygenV3ByokStudio } from '@/components/video-studio/heygen-v3-byok-stu
 import { HyperFramesMotionStudioCard } from '@/components/video-studio/hyperframes-motion-studio';
 import { ShortsClipperAndMatrixPanel } from '@/components/video-studio/shorts-clipper';
 import { WorkspaceVideoHistoryPanel } from '@/components/video/workspace-video-history-panel';
+import { OpcFiveStageAutopilotRail } from '@/components/opc/opc-five-stage-autopilot-rail';
 
 type VideoStudioTabId = 'suntzu' | 'agentic_mcp' | 'flow_nle' | 'shorts_clipper' | 'heygen_quick';
 
@@ -67,6 +68,52 @@ function StudioTabButton({
   );
 }
 
+function OpcStudioGuidedBanner({ isVi }: { isVi: boolean }) {
+  const tracks = isVi
+    ? [
+        {
+          title: 'Lộ trình Web Không Code (Tab 1)',
+          body: 'Chọn kèo trong 347 hãng SaaS Direct-Brand → Đúc gói 4K ngay trên trình duyệt ($0.00 nháp).',
+        },
+        {
+          title: 'Lộ trình Buồng Lái Chủ Soái CLI (Tab 2)',
+          body: 'Chạy /zai-play → /zai-atoz → /zai-opc từ Terminal; gói 4K tự đồng bộ lên Cổng Duyệt (/dashboard/approvals).',
+        },
+        {
+          title: 'Công Cụ Chuyên Sâu (Tab 3–5)',
+          body: 'Bàn dựng Flow NLE 60fps & Shorts Clipper chỉ dùng khi bạn muốn can thiệp hậu kỳ thủ công.',
+        },
+      ]
+    : [
+        {
+          title: 'Web No-Code Track (Tab 1)',
+          body: 'Pick from 347 Direct-Brand SaaS deals → Produce 4K packs directly in your browser ($0.00 draft).',
+        },
+        {
+          title: 'CLI Master War-Room Track (Tab 2)',
+          body: 'Run /zai-play → /zai-atoz → /zai-opc in Terminal; packs auto-sync to Approvals (/dashboard/approvals).',
+        },
+        {
+          title: 'Post-Production Tools (Tabs 3–5)',
+          body: 'Flow NLE 60fps & Shorts Clipper are optional pro tools when you want manual post-production edits.',
+        },
+      ];
+
+  return (
+    <div
+      data-testid="opc-studio-guided-banner"
+      className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-4 text-xs shadow-sm md:grid-cols-3"
+    >
+      {tracks.map((track) => (
+        <div key={track.title} className="space-y-1">
+          <p className="font-bold text-foreground">{track.title}</p>
+          <p className="leading-relaxed text-muted-foreground">{track.body}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function VideoStudioUnifiedTabs({
   locale,
   userTier,
@@ -96,7 +143,10 @@ export function VideoStudioUnifiedTabs({
 
   return (
     <div className="space-y-6">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6">
+      <div className="mx-auto max-w-7xl space-y-4 px-4 pt-6 sm:px-6">
+        <OpcFiveStageAutopilotRail locale={locale} activeStage={2} />
+        <OpcStudioGuidedBanner isVi={isVi} />
+
         <div
           role="tablist"
           aria-label={isVi ? 'Chế độ Video Studio' : 'Video Studio Mode'}

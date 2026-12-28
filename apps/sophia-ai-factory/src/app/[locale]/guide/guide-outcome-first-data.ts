@@ -116,10 +116,12 @@ export function buildGuideAiMarkdown(locale: GuideOutcomeLocale): string {
       '- https://aff.mekongmind.com/context.md',
       '- https://aff.mekongmind.com/llms.txt',
       '',
-      '## 3 Cửa Chính Trực Quan (Tự Động Định Tuyến Tiếng Việt / English)',
-      '- `/zai-advise`: Bàn mưu chiến lược $0.00 — soi kèo, chụp UI proof, phỏng vấn 1 câu/lần & chấm GO/PIVOT/SKIP.',
-      '- `/zai-atoz`: Sản xuất 1 mạch A–Z — 1 Video Dài 4K (16:9) + 3 Shorts 4K (9:16), dừng tại 1 cửa duyệt `[A]` duy nhất rồi tự động render -> `/zai-review` độc lập -> đồng bộ Sophia Web UI.',
+      '## Vòng Lặp OPC 5 Chặng & 4 Lệnh Chủ Lực (Tự Động Định Tuyến Tiếng Việt / English)',
+      '- `/zai-play`: Chặng 1 ($0.00) — khóa ICP, phản-chân-dung & đối soát bằng chứng kèo SaaS Direct-Brand.',
+      '- `/zai-atoz`: Chặng 2–3 — sản xuất 1 mạch A–Z: 1 Video Dài 4K (16:9) + 3 Shorts 4K (9:16), dừng tại 1 cửa duyệt `[A]` / `Option+A` duy nhất rồi tự động render -> `/zai-review` độc lập -> đồng bộ Sophia Web UI.',
+      '- `/zai-opc`: Chặng 4–5 ($0.00) — Giao ban sáng Chỉ huy OPC, Tuần tra hậu xuất bản 6 mốc (`T+1h`..`T+14d`), hiệu chuẩn GBrain Brier & kiểm tra Kho Tệp B2B Vault.',
       '- `/zai-fix`: Sửa nhanh $0.00 — chẩn đoán nguyên nhân bằng Video Microscope & remux cục bộ, không tốn thêm fal.ai.',
+      '- `/zai-advise`: Bàn mưu chiến lược $0.00 — soi kèo, chụp UI proof, phỏng vấn 1 câu/lần & chấm GO/PIVOT/SKIP.',
       '',
       '## Các Lệnh Chuyên Biệt Khác (/zai-*)',
       '- `/zai-review`: Kiểm định độc lập đa phương thức & kính hiển vi video (`@zai-suntzu`) bắt buộc trước khi đồng bộ Web UI ($0.00).',
@@ -147,10 +149,12 @@ export function buildGuideAiMarkdown(locale: GuideOutcomeLocale): string {
     '- https://aff.mekongmind.com/context.md',
     '- https://aff.mekongmind.com/llms.txt',
     '',
-    '## 3 Intuitive Primary Doors (Auto-Routed VI / EN Prompts)',
-    '- `/zai-advise`: $0.00 Strategic Advisor — scouts offers & UI proof, runs 1-question-at-a-time pushback interview, previews ~$2.17 cost & GO/PIVOT/SKIP verdict.',
-    '- `/zai-atoz`: End-to-End 4K A–Z Production — produces 1 Long 4K (16:9) + 3 Shorts 4K (9:16), pauses at ONE consolidated `[A]` spend gate, then auto-runs render -> isolated `/zai-review` -> fail-closed Web UI sync.',
+    '## 5-Stage OPC Loop & 4 Core Commands (Auto-Routed VI / EN Prompts)',
+    '- `/zai-play`: Stage 1 ($0.00) — lock ICP, anti-personas & claim-vs-evidence reconciliation on Direct-Brand SaaS deals.',
+    '- `/zai-atoz`: Stages 2–3 — End-to-End 4K A–Z Production: 1 Long 4K (16:9) + 3 Shorts 4K (9:16), pauses at ONE consolidated `[A]` / `Option+A` spend gate, then auto-runs render -> isolated `/zai-review` -> fail-closed Web UI sync.',
+    '- `/zai-opc`: Stages 4–5 ($0.00) — OPC Commander morning brief, 6-window post-publish patrol (`T+1h`..`T+14d`), GBrain Brier calibration & Owned B2B Stack Vault.',
     '- `/zai-fix`: $0.00 Cause-First Repair — diagnoses framing, captions, audio pops, or sync via Video Microscope and repairs locally with zero extra fal.ai spend.',
+    '- `/zai-advise`: $0.00 Strategic Advisor — scouts offers & UI proof, runs 1-question-at-a-time pushback interview, previews ~$2.17 cost & GO/PIVOT/SKIP verdict.',
     '',
     '## Additional Composable Commands (/zai-*)',
     '- `/zai-review`: Isolated multimodal & microscope quality gate (`@zai-suntzu`) required before Web UI sync ($0.00).',
@@ -194,7 +198,7 @@ const HUB_COPY_VI: GuideOutcomeHubCopy = {
       tabLabel: '1. Dùng ngay trên Web (0 dòng lệnh)',
       headline: 'Dành cho nhà sáng tạo & chủ kênh — thao tác 100% bằng chuột trên trình duyệt',
       summary:
-        'Không cài phần mềm, không mở Terminal. Chỉ cần 1 khóa FAL_KEY ($10 trả theo lượt) để mở toàn bộ 4 tab dựng video và duyệt đăng kênh.',
+        'Không cài phần mềm, không mở Terminal. Chỉ cần 1 khóa FAL_KEY ($10 trả theo lượt) để chạy trọn vòng lặp OPC 5 chặng: Dán khóa → Đúc gói 4K → Duyệt Exit-7 → Tuần tra 6 mốc & Thu Kho Tệp B2B Vault.',
       steps: [
         {
           step: '01',
@@ -250,9 +254,9 @@ const HUB_COPY_VI: GuideOutcomeHubCopy = {
         },
       ],
       paneExplainer: {
-        leftTitle: 'Khung Trái — Trò chuyện tự nhiên',
+        leftTitle: 'Khung Trái — Vòng Lặp OPC 4 Lệnh (/zai-play → /zai-atoz → /zai-opc)',
         leftDetail:
-          'Gõ trực tiếp các lệnh như /zai-atoz hoặc yêu cầu tiếng Việt/Anh tự nhiên để AI nghiên cứu, viết kịch bản và dựng bản nháp.',
+          'Gõ /zai-play để khóa ICP, /zai-atoz để đúc gói 4K (1 Dài + 3 Ngắn), và /zai-opc để giao ban sáng + tuần tra hậu xuất bản 6 mốc & soi Kho Tệp B2B Vault.',
         rightTitle: 'Khung Phải — Radar 10Hz 3 Vùng (Zone A / B / C)',
         rightDetail:
           'Hiển thị trạng thái kèo, dự toán chi phí và hàng chờ kiểm duyệt. Bấm phím đơn [A] hoặc tổ hợp Option+A để phê duyệt chi tiêu render.',
@@ -361,6 +365,14 @@ const HUB_COPY_VI: GuideOutcomeHubCopy = {
       slashCommand: '/zai-cro',
       prompt:
         '/zai-cro "Kiểm tra đủ dữ liệu click SubID chưa và đề xuất giả thuyết A/B ưu tiên cho chiến dịch cometly.com"',
+      costBadge: '$0.00',
+    },
+    {
+      id: 'opc-patrol-and-vault',
+      goal: 'Chạy Giao Ban Sáng Chỉ Huy OPC, Tuần Tra Hậu Xuất Bản 6 Mốc & Soi Kho Tệp B2B Vault',
+      slashCommand: '/zai-opc',
+      prompt:
+        '/zai-opc "Chạy tuần tra hậu xuất bản 6 mốc (T+1h..T+14d), hiệu chuẩn GBrain Brier và tổng hợp Whale B2B Vault hôm nay"',
       costBadge: '$0.00',
     },
     {
@@ -518,7 +530,7 @@ const HUB_COPY_EN: GuideOutcomeHubCopy = {
       tabLabel: '1. Use on Web Now (Zero CLI)',
       headline: 'For affiliate creators & channel owners — 100% point-and-click in the browser',
       summary:
-        'No installs, no terminal windows. Paste 1 single $10 Pay-As-You-Go FAL_KEY to unlock the 4-Tab Video Studio and Approval Hub.',
+        'No installs, no terminal windows. Paste 1 single $10 Pay-As-You-Go FAL_KEY to run the full 5-Stage OPC Loop: Paste Key → Produce 4K Pack → Exit-7 Approve → 6-Window Patrol & Owned B2B Vault.',
       steps: [
         {
           step: '01',
@@ -574,9 +586,9 @@ const HUB_COPY_EN: GuideOutcomeHubCopy = {
         },
       ],
       paneExplainer: {
-        leftTitle: 'Left Pane — Natural Command Prompt',
+        leftTitle: 'Left Pane — 4-Command OPC Loop (/zai-play → /zai-atoz → /zai-opc)',
         leftDetail:
-          'Type conversational commands like /zai-atoz to research deals, draft scripts, and generate $0.00 storyboards.',
+          'Run /zai-play to lock ICP, /zai-atoz to render 4K packs (1 Long + 3 Shorts), and /zai-opc for morning briefs, 6-window post-publish patrol & Owned B2B Vault.',
         rightTitle: 'Right Pane — 10Hz 3-Zone Radar (Zone A / B / C)',
         rightDetail:
           'Tracks deal status, estimated render cost, and pending approvals. Press single key [A] or Option+A to approve spend.',
@@ -685,6 +697,14 @@ const HUB_COPY_EN: GuideOutcomeHubCopy = {
       slashCommand: '/zai-cro',
       prompt:
         '/zai-cro "Check SubID tracking readiness and design the next pre-registered A/B test for cometly.com"',
+      costBadge: '$0.00',
+    },
+    {
+      id: 'opc-patrol-and-vault',
+      goal: 'Run OPC Commander Morning Brief, 6-Window Post-Publish Patrol & Owned B2B Vault Triage',
+      slashCommand: '/zai-opc',
+      prompt:
+        '/zai-opc "Run 6-window post-publish patrol (T+1h..T+14d), calibrate GBrain Brier scores, and summarize Owned B2B Whale Vault leads"',
       costBadge: '$0.00',
     },
     {
