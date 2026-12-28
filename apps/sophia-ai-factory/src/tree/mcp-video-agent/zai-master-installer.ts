@@ -780,6 +780,7 @@ function buildCliCockpitProvisionBlock(): string {
     '    "3. **Zero Engine Jargon:** Speak in plain business & outcome language (\\"Gói 1 Video Dài + 3 Video Ngắn 4K\\", \\"Phanh duyệt chi tiền Option+A\\", \\"Điểm khớp dự báo\\"); never dump internal identifiers (`1_long_3_short`, `NO_ICP_NO_VIDEO_GATE`, `UCB1`, `Lanczos`, `GBrain Brier`) unless the operator explicitly asks `--deep`.",',
     '    "4. **Human Approval Law:** Never spend BYOK credits or bypass Exit-7 human TTY approval (`Option+A` / `~/.zai/bin/zai atoz approve`).",',
     '    "5. **Post-Render Quality Law:** Always run isolated `/zai-review` (`@zai-suntzu`) before `/zai-ship` Web UI sync.",',
+    '    "6. **100% 4K Long-Video Guarantee:** Never tell the operator to manually screen-record a blocked website and never dump raw `RETENTION_LONG_16X9_REQUIRES_4_UI_STEPS`, `3_short_ab`, or `NAVIGATION_FAILED` errors. Automatically use the `$0.00` 4-chapter Editorial Product Overview fallback so the full 1-Long (`long_01` 16:9) + 3-Short (9:16) 4K pack stays intact, and always report the newest chronological `latestFullPackRunId` first.",',
     '    "",',
     '    "- Sandbox mode: `SANDBOX:HERMETIC` (project + local settings only, strict MCP config, 6 native ZAi hooks).",',
     '    "- 4 Automatic Gears: `[P] /zai-play` ($0.00 offer & buyer), `[D] /zai-atoz` (1-Long + 3-Short 4K A-Z), `[S] /zai-opc` ($0.00 brief & patrol), `[R] /zai-fix` ($0.00 repair).",',

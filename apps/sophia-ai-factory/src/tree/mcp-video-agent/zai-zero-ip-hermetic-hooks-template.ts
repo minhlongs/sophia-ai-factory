@@ -8,9 +8,11 @@
  *   3. Repo `.claude/hooks/zai-*.cjs`
  *
  * Safety doctrine:
- *   - Crash fail-open: every hook wraps `main()` in `try { ... } catch { process.exit(0); }`.
- *   - Explicit security rules fail-closed: Exit-7 `approve`, `.env`/secret reads, Context
- *     Firewall oversized reads, and Seatbelt Chrome shell calls deterministically exit `2`.
+ *   - Fail-closed PreToolUse security boundary: `zai-pre-tool-guard.cjs` exits `2` on
+ *     unexpected internal/JSON parse errors as well as explicit security rules (Exit-7 `approve`,
+ *     `.env`/secret reads, Context Firewall oversized reads, Seatbelt Chrome shell calls).
+ *   - Non-blocking telemetry/lifecycle hooks: `SessionStart`, `UserPromptSubmit`, `PostToolUse`,
+ *     `SubagentStart`, and `Stop` wrap `main()` in `try { ... } catch { process.exit(0); }`.
  *   - Stop hook ALWAYS checks `if (payload.stop_hook_active) process.exit(0);` first.
  *
  * @module tree/mcp-video-agent/zai-zero-ip-hermetic-hooks-template
@@ -217,7 +219,14 @@ function main() {
   }
 }
 
-try { main(); } catch { process.exit(0); }
+process.on('uncaughtException', (err) => {
+  block('ZAi PreToolUse Guard Internal Error (Fail-Closed): ' + (err && err.message ? err.message : String(err)));
+});
+try {
+  main();
+} catch (err) {
+  block('ZAi PreToolUse Guard Internal Error (Fail-Closed): ' + (err && err.message ? err.message : String(err)));
+}
 `;
 
 const HOOK_POST_TOOL_TELEMETRY_CJS = `#!/usr/bin/env node

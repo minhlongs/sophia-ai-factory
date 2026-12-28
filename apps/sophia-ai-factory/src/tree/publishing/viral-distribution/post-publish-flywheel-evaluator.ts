@@ -8,7 +8,15 @@
  * @module tree/publishing/viral-distribution/post-publish-flywheel-evaluator
  */
 
-export type PostPublishWindowId = 'T+1h' | 'T+6h' | 'T+24h' | 'T+72h' | 'T+7d' | 'T+14d';
+export type PostPublishWindowId =
+  | 'T+1h'
+  | 'T+6h'
+  | 'T+24h'
+  | 'T+72h'
+  | 'T+7d'
+  | 'T+14d'
+  | 'T+28d'
+  | 'T+84d';
 
 export type PostPublishPlatform = 'youtube_long' | 'youtube_shorts' | 'tiktok' | 'instagram_reels';
 
@@ -29,7 +37,8 @@ export type PostPublishPrescriptionCode =
   | 'PACKAGING_RESCUE_SWAP_B'
   | 'PINNED_BRIDGE_GHOSTED_ALERT'
   | 'COMMENT_OBJECTION_TO_SHORT_SPINOFF'
-  | 'CROSS_PLATFORM_WINNER_AMPLIFY';
+  | 'CROSS_PLATFORM_WINNER_AMPLIFY'
+  | 'GEO_SEARCH_COMPOUND_REFRESH';
 
 export interface PostPublishPrescription {
   readonly code: PostPublishPrescriptionCode;
@@ -75,7 +84,9 @@ function classifyPostPublishWindow(maxElapsedHours: number): PostPublishWindowId
   if (maxElapsedHours <= 48) return 'T+24h';
   if (maxElapsedHours <= 120) return 'T+72h';
   if (maxElapsedHours <= 240) return 'T+7d';
-  return 'T+14d';
+  if (maxElapsedHours < 672) return 'T+14d';
+  if (maxElapsedHours < 2016) return 'T+28d';
+  return 'T+84d';
 }
 
 function toSlug(raw: string): string {
@@ -225,6 +236,17 @@ export function evaluatePostPublishMultiPlatformFlywheel(input: {
         action: `Amplify ${winningPlatform} winning hook & expand across 12-locale prime schedule.`,
       });
     }
+  }
+
+  if ((activeWindow === 'T+28d' || activeWindow === 'T+84d') && input.snapshots.length > 0) {
+    const leadPlatform = winningPlatform ?? input.snapshots[0]!.platform;
+    prescriptions.push({
+      code: 'GEO_SEARCH_COMPOUND_REFRESH',
+      severity: 'info',
+      platform: leadPlatform,
+      summary: `Long-tail Dual-Read GEO compounding window (${activeWindow}) reached for ${brandSlug}.`,
+      action: `Refresh verifiedAtIso pricing proof & embed verified 4K video pack on /review/${brandSlug} and /compare/${brandSlug} for AI search and Google organic compounding.`,
+    });
   }
 
   return {

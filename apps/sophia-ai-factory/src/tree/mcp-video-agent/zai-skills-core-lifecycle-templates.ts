@@ -93,7 +93,7 @@ Fix broken framing, audio pops, caption collisions, UI captures, or failed Web U
 1. **Prove Root Cause:** Run \`zai_local_inspect_video\` (\`pops\`, \`audio\`, \`crop\`, \`strip\`) and \`zai_local_preflight_doctor\`. Never guess.
 2. **Delegate Bounded Repair (\`@zai-fixer\`):** Pass exact defect evidence and file paths to \`@zai-fixer\` (\`sonnet\`) to execute \`$0.00\` \`zai_local_mux_or_remux_pack\` or \`zai_local_capture_ui_proof\`.
 3. **Verify Before/After:** Re-run \`zai_local_inspect_video\` and confirm the defect is gone without introducing new regressions.
-4. **Escalation, \`--advice\` & Spend Law:** Pass \`--advice\` at any tricky trade-off for zero-question \`@zai-kongming\` counsel; after 2 failed attempts, escalate to \`@zai-kongming\` automatically. Never re-spend \`fal.ai\` credits without explicit human TTY Exit-7 re-authorization.
+4. **Escalation, \`--advice\` & Spend Law (\`MAX_SAME_STEP_RETRIES = 3\` / \`TIMES = 3\`):** Pass \`--advice\` at any tricky trade-off for zero-question \`@zai-kongming\` counsel; enforce the \`TIMES = 3\` (\`MAX_SAME_STEP_RETRIES = 3\`) retry circuit breaker — after 2 failed attempts (or attempt \`> 3\` on the same step), halt blind retries and escalate to \`@zai-kongming\` or the human operator. Never re-spend \`fal.ai\` credits without explicit human TTY Exit-7 re-authorization.
 `;
 
 const CMD_FIX_MD = `# /zai-fix
@@ -168,7 +168,7 @@ Composes the 5-layer ZAiKit lifecycle spine by reference — never fork sub-skil
 
 - Poll \`zai_local_wait_exit7_approval\` (\`waitSec: 30, pollMs: 1000\`). The instant \`status === "APPROVED"\` arrives, resume Mạch 2 automatically without extra check-ins:
   1. **\`zai-cook\`:** Render & local 4K Corner-PiP mux (holding MP4s local — deferred Web UI sync).
-  2. **\`zai-review\`:** Isolated fresh-context \`@zai-suntzu\` multimodal Vision + Microscope audit (self-healing \`AMEND\` via \`$0.00\` \`zai-fix\`).
+  2. **\`zai-review\`:** Isolated fresh-context \`@zai-suntzu\` multimodal Vision + Microscope audit (self-healing \`AMEND\` via \`$0.00\` \`zai-fix\`, guarded by \`MAX_SAME_STEP_RETRIES = 3\` / \`TIMES = 3\` retry circuit breaker so repair loops never spin infinitely).
   3. **\`zai-ship\`:** Fail-closed Sophia Web UI sync + GEO/SEO pack + live receipt verification + journal -> \`DONE\`.
 `;
 
