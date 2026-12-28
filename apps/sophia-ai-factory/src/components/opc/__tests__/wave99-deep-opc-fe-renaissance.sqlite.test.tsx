@@ -10,10 +10,25 @@
  */
 
 import React from 'react';
-import { DatabaseSync } from 'node:sqlite';
+import { createRequire } from 'node:module';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { D1Database } from '@/seed/db/client';
+
+interface SqliteConn {
+  exec(sql: string): void;
+  close(): void;
+  prepare(sql: string): {
+    get(...params: unknown[]): Record<string, unknown> | undefined;
+    all(...params: unknown[]): Array<Record<string, unknown>>;
+    run(...params: unknown[]): { lastInsertRowid?: bigint; changes?: number };
+  };
+}
+
+const req = createRequire(import.meta.url);
+const { DatabaseSync } = req('node:sqlite') as {
+  DatabaseSync: new (dbPath: string) => SqliteConn;
+};
 import { ensureB2bStackVaultSchema } from '@/forest/b2b-vault/b2b-stack-vault-schema';
 import {
   createEmptyOpcWorkspaceSummary,
@@ -40,7 +55,7 @@ vi.mock('@/components/video/workspace-video-history-panel', () => ({
   WorkspaceVideoHistoryPanel: () => <div data-testid="mock-history" />,
 }));
 
-function wrapSqliteAsD1(sqlite: DatabaseSync): D1Database {
+function wrapSqliteAsD1(sqlite: SqliteConn): D1Database {
   const makeStatement = (sql: string, bound: unknown[] = []) => ({
     bind: (...params: unknown[]) => makeStatement(sql, params),
     all: async <T,>() => {
