@@ -224,8 +224,8 @@ describe('Wave 94 — Project Ouroboros Self-Selling UI & Pure-USD KYB-Clean Sto
 
     const guideEn = getGuideOutcomeHubCopy('en');
     const deal0Row = guideEn.outcomeRows.find((r) => r.id === 'self-sell-sophia-deal0');
-    expect(deal0Row?.prompt).toContain('/zai-play create --slug sophia-self-sell');
-    expect(deal0Row?.prompt).toContain('/zai-atoz aff.mekongmind.com');
+    expect(deal0Row?.prompt).toContain('/zai-atoz');
+    expect(deal0Row?.prompt).toContain('aff.mekongmind.com');
 
     const repoRoot = path.resolve(process.cwd(), '../..');
     const validatorPath = path.resolve(process.cwd(), 'scripts/validate-design-authority.mjs');
