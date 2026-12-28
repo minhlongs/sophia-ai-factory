@@ -178,29 +178,59 @@ async function resolveVaultReadScope(
   return { mode: 'owner_subquery', tenantScopeId: DEFAULT_OPERATOR_TENANT_SCOPE_ID, ownerId, userId };
 }
 
+async function loadOwnedPartnerRefCodes(
+  db: D1Database,
+  scope: ScopeResolution,
+): Promise<readonly string[]> {
+  if (scope.mode !== 'owner_subquery') return [];
+  const [trackingRows, partnerRows, linkRows, refRows] = await Promise.all([
+    safeQueryAll<{ code?: string }>(
+      db,
+      `SELECT UPPER(id) AS code FROM tracking_links WHERE tenant_id = ?`,
+      [scope.ownerId],
+    ),
+    safeQueryAll<{ code?: string }>(
+      db,
+      `SELECT UPPER(partner_code) AS code FROM affiliate_partners WHERE user_id = ?`,
+      [scope.userId],
+    ),
+    safeQueryAll<{ code?: string }>(
+      db,
+      `SELECT UPPER(code) AS code FROM affiliate_links WHERE user_id = ? OR tenant_id = ?`,
+      [scope.userId, scope.ownerId],
+    ),
+    safeQueryAll<{ code?: string }>(
+      db,
+      `SELECT UPPER(code) AS code FROM referral_codes WHERE user_id = ? OR org_id = ?`,
+      [scope.userId, scope.ownerId],
+    ),
+  ]);
+  const codes = new Set<string>();
+  for (const list of [trackingRows, partnerRows, linkRows, refRows]) {
+    for (const row of list) {
+      const c = typeof row.code === 'string' ? row.code.trim().toUpperCase() : '';
+      if (c) codes.add(c);
+    }
+  }
+  return Array.from(codes);
+}
+
 function buildWhereClause(
   scope: ScopeResolution,
   refColumn: 'creator_ref_code' | 'partner_ref_code',
+  ownedPartnerCodes?: readonly string[],
 ): { clause: string; bindings: readonly unknown[] } {
   if (scope.mode === 'tenant_scope') {
     return { clause: 'tenant_scope_id = ?', bindings: [scope.tenantScopeId] };
   }
   if (refColumn === 'partner_ref_code') {
+    if (!ownedPartnerCodes || ownedPartnerCodes.length === 0) {
+      return { clause: '1 = 0', bindings: [] };
+    }
+    const placeholders = ownedPartnerCodes.map(() => '?').join(', ');
     return {
-      clause: `(
-        UPPER(partner_ref_code) IN (SELECT UPPER(id) FROM tracking_links WHERE tenant_id = ?)
-        OR UPPER(partner_ref_code) IN (SELECT UPPER(partner_code) FROM affiliate_partners WHERE user_id = ?)
-        OR UPPER(partner_ref_code) IN (SELECT UPPER(code) FROM affiliate_links WHERE user_id = ? OR tenant_id = ?)
-        OR UPPER(partner_ref_code) IN (SELECT UPPER(code) FROM referral_codes WHERE user_id = ? OR org_id = ?)
-      )`,
-      bindings: [
-        scope.ownerId,
-        scope.userId,
-        scope.userId,
-        scope.ownerId,
-        scope.userId,
-        scope.ownerId,
-      ],
+      clause: `UPPER(partner_ref_code) IN (${placeholders})`,
+      bindings: ownedPartnerCodes,
     };
   }
   return {
@@ -287,8 +317,9 @@ export async function loadOpcWorkspaceSummary(
     return { ...createEmptyOpcWorkspaceSummary(), ...pubCounts };
   }
 
+  const ownedPartnerCodes = await loadOwnedPartnerRefCodes(db, scope);
   const scWhere = buildWhereClause(scope, 'creator_ref_code');
-  const invWhere = buildWhereClause(scope, 'partner_ref_code');
+  const invWhere = buildWhereClause(scope, 'partner_ref_code', ownedPartnerCodes);
 
   const [scAgg, leadAgg, invAgg, leadsRaw, scenariosRaw, invoicesRaw, topDemandSignals] =
     await Promise.all([

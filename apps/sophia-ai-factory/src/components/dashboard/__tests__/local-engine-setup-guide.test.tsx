@@ -37,14 +37,14 @@ describe('LocalEngineSetupGuide', () => {
 
     render(<LocalEngineSetupGuide />);
 
-    expect(screen.getByText('curl -s https://platform.sophia.ai/install-m1.sh | bash')).toBeDefined();
+    const expectedCmd =
+      'curl -fsSL -H "Authorization: Bearer <YOUR_SOPHIA_API_KEY>" https://aff.mekongmind.com/api/zai/install | bash';
+    expect(screen.getByText(expectedCmd)).toBeDefined();
 
     const copyBtn = screen.getByTitle('Copy install command');
     fireEvent.click(copyBtn);
 
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
-      'curl -s https://platform.sophia.ai/install-m1.sh | bash'
-    );
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(expectedCmd);
 
     await waitFor(() => {
       expect(screen.getByText('sk_live_12345678...')).toBeDefined();

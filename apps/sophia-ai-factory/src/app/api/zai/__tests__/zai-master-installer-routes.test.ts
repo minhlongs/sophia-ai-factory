@@ -182,7 +182,8 @@ describe('MASTER-gated /api/zai/install and /api/zai/cli.mjs routes', () => {
     const body = await res.text();
     expect(body.startsWith('#!/usr/bin/env bash')).toBe(true);
     expect(body).toContain('huuthong.dongthap');
-    expect(body).toContain('zai-workstation-minhlong');
+    expect(body).toContain('CLI_VERSION');
+    expect(body).toContain('Existing standalone developer workstation detected');
     expect(body).toContain('ZAI_FORCE_REINSTALL');
     expect(body).toContain('chmod 600');
     expect(body).toContain('/api/zai/cli.mjs');
