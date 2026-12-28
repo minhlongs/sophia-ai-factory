@@ -152,7 +152,7 @@ const EXIT7_APPROVE_RE = /\\bzai(?:\\.mjs)?\\b[^;&|\\n]*?\\b(?:atoz\\s+)?approve
 const SEATBELT_CHROME_RE = /\\bzai(?:\\.mjs)?\\b[^;&|\\n]*?\\batoz\\s+(?:produce-video|capture-ui|remux-ui)\\b/i;
 const ENV_SAFE_EXAMPLE_RE = /(?:^|[\\/\\\\])\\.env(?:\\.community)?\\.(?:example|sample|template)$/i;
 const SECRET_PATH_RE = /(?:^|[\\/\\\\])(?:\\.env(?:\\.[A-Za-z0-9._*-]+|\\*)?|\\.atoz-hmac\\.key|(?:[A-Za-z0-9._-]*[._-])?secrets?\\.(?:json|ya?ml|env|txt|key|pem))$/i;
-const SECRET_BASH_RE = /(?:^|\\s|[\\/\\\\'"=])(?:\\.env(?!\\.(?:example|sample|template|community\\.example)\\b)(?:\\.[A-Za-z0-9._*-]+|\\*)?|\\.atoz-hmac\\.key|(?:[A-Za-z0-9._-]*[._-])?secrets?\\.(?:json|ya?ml|env|txt|key|pem))(?:\\s|$|['";|&>])/i;
+const SECRET_BASH_RE = /(?:^|\\s|[\\/\\\\'"=])(?:\\.env(?!\\.(?:community\\.)?(?:example|sample|template)(?=\\s|$|['";|&>]))(?:\\.[A-Za-z0-9._*-]+|\\*)?|\\.atoz-hmac\\.key|(?:[A-Za-z0-9._-]*[._-])?secrets?\\.(?:json|ya?ml|env|txt|key|pem))(?:\\s|$|['";|&>])/i;
 const IMAGE_EXT_RE = /\\.(?:png|jpe?g|webp|gif|bmp|tiff?)$/i;
 const MAX_IMAGE_BYTES = Math.floor(3.2 * 1024 * 1024);
 const MAX_TEXT_BYTES = 256 * 1024;

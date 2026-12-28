@@ -10,7 +10,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getCsrfHeaders } from '@/seed/security/use-csrf-token';
 
-const INSTALL_COMMAND = 'curl -fsSL https://aff.mekongmind.com/api/zai/install | bash';
+function buildInstallCommand(token: string | null): string {
+  const safeToken = token && !token.includes('...') ? token : '<YOUR_SOPHIA_API_KEY>';
+  return `curl -fsSL -H "Authorization: Bearer ${safeToken}" https://aff.mekongmind.com/api/zai/install | bash`;
+}
 
 export function useLocalEngine() {
   const [apiKey, setApiKey] = useState<string | null>(null);
@@ -18,6 +21,7 @@ export function useLocalEngine() {
   const [copiedKey, setCopiedKey] = useState(false);
   const [isLoadingKey, setIsLoadingKey] = useState(true);
   const [isGeneratingKey, setIsGeneratingKey] = useState(false);
+  const installCommand = buildInstallCommand(apiKey);
 
   const fetchActiveKey = useCallback(async () => {
     setIsLoadingKey(true);
@@ -65,7 +69,7 @@ export function useLocalEngine() {
 
   const copyCommand = async () => {
     try {
-      await navigator.clipboard.writeText(INSTALL_COMMAND);
+      await navigator.clipboard.writeText(installCommand);
       setCopiedCmd(true);
       setTimeout(() => setCopiedCmd(false), 2000);
     } catch {
@@ -85,7 +89,7 @@ export function useLocalEngine() {
   };
 
   return {
-    installCommand: INSTALL_COMMAND,
+    installCommand,
     apiKey,
     copiedCmd,
     copiedKey,

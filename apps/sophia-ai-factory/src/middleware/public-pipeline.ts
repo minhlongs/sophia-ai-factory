@@ -90,7 +90,7 @@ function handlePartnerRefRoute(
   }
 
   if (localePrefix) {
-    res.cookies.set('NEXT_LOCALE', localePrefix, { path: '/', maxAge: 31536000 });
+    res.cookies.set('NEXT_LOCALE', localePrefix, { path: '/', maxAge: 31536000, sameSite: 'lax' });
   }
   attachPartnerRefCookieIfApplicable(request.nextUrl.pathname, res);
   applySecurityHeaders(res, nonce, needsCsrfSeed);

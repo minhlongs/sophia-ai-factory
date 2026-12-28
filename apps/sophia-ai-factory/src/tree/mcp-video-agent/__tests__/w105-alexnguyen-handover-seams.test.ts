@@ -182,6 +182,28 @@ describe('Wave 105: AlexNguyen 15:00 OPC Handover Seam Closer (SC-1 to SC-12)', 
     const waitResult = JSON.parse(rpcResp.result.content[0].text);
     expect(waitResult.approved).toBe(true);
     expect(waitResult.status).toBe('APPROVED');
+
+    // One-time binding prevents replaying the standby approval onto a subsequent campaign
+    const replayPayload = JSON.stringify({
+      jsonrpc: '2.0',
+      id: 43,
+      method: 'tools/call',
+      params: {
+        name: 'zai_local_wait_exit7_approval',
+        arguments: { runId: 'run-second-campaign-02', waitSec: 0 },
+      },
+    }) + '\n';
+    const mcpReplay = spawnSync(process.execPath, [cliPath, 'mcp', '--profile', 'alex.nguyen'], {
+      env,
+      input: replayPayload,
+      encoding: 'utf8',
+      timeout: 15000,
+    });
+    expect(mcpReplay.status).toBe(0);
+    const replayResp = JSON.parse(mcpReplay.stdout.trim().split('\n').pop() ?? '{}');
+    const replayResult = JSON.parse(replayResp.result.content[0].text);
+    expect(replayResult.approved).toBe(false);
+    expect(replayResult.status).toBe('WAITING_HUMAN_EXIT7');
   });
 
   it('SC-5: handlePublicPipeline serves /ref/[code] and /vi/ref/[code] directly without 307 redirect and sets sophia_ref cookie', async () => {
@@ -310,6 +332,7 @@ describe('Wave 105: AlexNguyen 15:00 OPC Handover Seam Closer (SC-1 to SC-12)', 
     expect(runGuard({ tool_name: 'Read', tool_input: { file_path: '.atoz-hmac.key' } }).status).toBe(2);
     expect(runGuard({ tool_name: 'Read', tool_input: { file_path: 'config/secrets.json' } }).status).toBe(2);
     expect(runGuard({ tool_name: 'Bash', tool_input: { command: 'cat ~/.zai/.env' } }).status).toBe(2);
+    expect(runGuard({ tool_name: 'Bash', tool_input: { command: 'cat .env.example.local' } }).status).toBe(2);
   });
 
   it('SC-9: normalizes both long overlay and short vstack FFmpeg filter chains to fps=30,setsar=1', () => {
