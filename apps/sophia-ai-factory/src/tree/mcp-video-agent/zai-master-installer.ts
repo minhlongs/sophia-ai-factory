@@ -1583,7 +1583,7 @@ interface JsCompactLineState {
 }
 
 const NO_SPACE_AFTER_CHARS = new Set([' ', ';', '{', '(', '[', ',', ':', '!', '?', '&', '|', '<', '>']);
-const NO_SPACE_BEFORE_CHARS = new Set([',', ';', ')', ']', ':']);
+const NO_SPACE_BEFORE_CHARS = new Set([',', ';', ')', ']', ':', '?', '&', '|', '<', '>']);
 const ASI_SAFE_JOIN_CHARS = new Set([';', '{', ',', '(', '[']);
 
 function advanceCommentState(line: string, state: JsCompactLineState): void {

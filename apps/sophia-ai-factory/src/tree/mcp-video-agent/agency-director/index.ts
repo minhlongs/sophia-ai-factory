@@ -78,3 +78,28 @@ export {
   type Vertical916SafeZoneValidationResult,
   type WordTimingInterpolationResult,
 } from './bofu-roi-and-vector-seam-gate';
+
+export {
+  DEFAULT_FILAMENT_COLOR_PIPELINE,
+  FILAMENT_PROVENANCE_COMMIT,
+  applyFilamentCinemaKolGradeSrgb,
+  applyFilamentPbrNeutralLinear,
+  auditPhysicalCameraEv100AndShutter,
+  buildAdobeCube3dLut,
+  computeCameraEv100,
+  computeEv100FromIlluminanceLux,
+  computeEv100FromLuminanceNit,
+  linearToSrgbChannel,
+  recommend180DegreeShutterSec,
+  srgbToLinearChannel,
+  type BuildAdobeCube3dLutInput,
+  type FilamentCinemaKolGradeOptions,
+  type FilamentLutPreset,
+  type FilamentPbrNeutralOptions,
+  type FilamentSplitStreamColorPipelineSummary,
+  type PhysicalCameraAuditInput,
+  type PhysicalCameraEv100AuditResult,
+  type PhysicalExposureVerdict,
+  type PhysicalSceneLightingAnchor,
+  type RgbTuple,
+} from './filament-color-and-exposure';

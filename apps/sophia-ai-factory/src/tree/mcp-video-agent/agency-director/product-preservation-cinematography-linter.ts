@@ -13,6 +13,11 @@
  * @module tree/mcp-video-agent/agency-director/product-preservation-cinematography-linter
  */
 
+import {
+  auditPhysicalCameraEv100AndShutter,
+  type PhysicalCameraEv100AuditResult,
+} from './filament-color-and-exposure';
+
 export interface ProductPreservationBlock {
   readonly productDomain: string;
   readonly mustPreserveBrandTokens: readonly string[];
@@ -40,6 +45,7 @@ export interface CinematographyPromptLintResult {
   readonly contradictoryCameraVectors: readonly string[];
   readonly preserveGuardrailsAppended: boolean;
   readonly hasContradictions: boolean;
+  readonly physicalExposureAudit: PhysicalCameraEv100AuditResult;
 }
 
 const QUALITY_SLOP_BUZZWORD_RULES: ReadonlyArray<{
@@ -152,6 +158,7 @@ export function lintAndCompileAgencyCinematographyPrompt(
   }
 
   const guarded = appendPreserveGuardrails(normalizePromptWhitespace(working), preservation);
+  const physicalExposureAudit = auditPhysicalCameraEv100AndShutter({ promptText: guarded.text });
 
   return {
     compiledPrompt: guarded.text,
@@ -159,6 +166,7 @@ export function lintAndCompileAgencyCinematographyPrompt(
     contradictoryCameraVectors,
     preserveGuardrailsAppended: guarded.appended,
     hasContradictions: contradictoryCameraVectors.length > 0,
+    physicalExposureAudit,
   };
 }
 

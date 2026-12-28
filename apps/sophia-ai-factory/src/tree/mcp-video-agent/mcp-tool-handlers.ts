@@ -73,6 +73,8 @@ import {
 } from './deep-research';
 import {
   AgencyEdlV1Schema,
+  DEFAULT_FILAMENT_COLOR_PIPELINE,
+  auditPhysicalCameraEv100AndShutter,
   buildOneCheckpointPreviewHtml,
   compileDefaultAgencyEdlFromBrief,
   evaluateAgencyCopyAndTemplateGate,
@@ -704,6 +706,12 @@ function handlePlanFunnel(rawArgs: unknown, ctx: McpToolCallContext): ToolExecut
     },
   });
 
+  const physicalExposureAudit = auditPhysicalCameraEv100AndShutter({
+    promptText: slots.map((slot) => slot.hook).join(' '),
+    sceneLighting: 'studio_softbox',
+    fps: 30,
+  });
+
   return {
     ok: true,
     data: {
@@ -718,6 +726,8 @@ function handlePlanFunnel(rawArgs: unknown, ctx: McpToolCallContext): ToolExecut
       ...(hydratedDeepResearch ? { hydratedDeepResearch } : {}),
       agencyEdl,
       checkpointPreviewHtml,
+      physicalExposureAudit,
+      filamentColorPipeline: DEFAULT_FILAMENT_COLOR_PIPELINE,
       slots,
     },
   };
@@ -810,6 +820,9 @@ function handleScoreVideoConversion(rawArgs: unknown, ctx: McpToolCallContext): 
   const bofuRoiAndHonestFlawGate = validateBofuRoiMathAndHonestFlawGate(
     bofuRoi ?? buildDefaultBofuRoiInputFromTranscript(fullTranscript),
   );
+  const physicalExposureAudit = auditPhysicalCameraEv100AndShutter({
+    promptText: fullTranscript,
+  });
 
   return {
     ok: true,
@@ -823,6 +836,8 @@ function handleScoreVideoConversion(rawArgs: unknown, ctx: McpToolCallContext): 
       agencyCopyGate,
       fiveDimensionTaste,
       bofuRoiAndHonestFlawGate,
+      physicalExposureAudit,
+      filamentColorPipeline: DEFAULT_FILAMENT_COLOR_PIPELINE,
     },
   };
 }
