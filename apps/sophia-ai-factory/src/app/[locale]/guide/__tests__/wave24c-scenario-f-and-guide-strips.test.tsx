@@ -5,6 +5,7 @@ import { GuideQuickstart2026 } from '../guide-quickstart-2026';
 import { GuideZaiRadarStrip } from '../guide-zai-radar-strip';
 import { GuideWaveScenariosPanel } from '../guide-wave-scenarios-panel';
 import { WAVE_OPERATOR_SCENARIOS } from '../guide-wave-operator-scenarios';
+import { PUBLIC_PRODUCT_TRUTH } from '@/seed/config/public-product-truth';
 
 vi.mock('@/navigation', () => ({
   Link: ({
@@ -76,10 +77,10 @@ describe('Wave-24C Guide Strips & Scenario F (Claude Code Director x ZAi Marketi
       expect(screen.getByTestId('guide-zai-radar-strip')).toBeDefined();
       expect(text).toContain('ZAi Safety Shield v3 (95.5%)');
       expect(text).toContain('ZAi Marketing Kit Harness');
-      expect(text).toContain('29');
-      expect(text).toContain('48');
-      expect(text).toContain('33');
-      expect(text).toContain('15');
+      expect(text).toContain(String(PUBLIC_PRODUCT_TRUTH.counts.zaiCliTopCommands));
+      expect(text).toContain(String(PUBLIC_PRODUCT_TRUTH.counts.dualTotalMcpTools));
+      expect(text).toContain(String(PUBLIC_PRODUCT_TRUTH.counts.zaiLocalMcpTools));
+      expect(text).toContain(String(PUBLIC_PRODUCT_TRUTH.counts.sophiaCloudMcpTools));
       expect(text).toContain('12-Core');
       expect(text).toContain('MCP');
       expect(text).toContain('authoredCreativeOverrides');

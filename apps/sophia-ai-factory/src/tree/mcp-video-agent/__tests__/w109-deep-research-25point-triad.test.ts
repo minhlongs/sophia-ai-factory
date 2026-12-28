@@ -445,7 +445,7 @@ describe('Wave 109 — /zai-deep-research 25-Point Global Intelligence Triad', (
 
     // Verify presentationMode & Clean-Pixel default markers in emitted cli.mjs
     expect(cliScript).toContain('presentationMode === "screen_only"');
-    expect(cliScript).toContain('cleanPixelPolicy: true');
+    expect(cliScript).toMatch(/cleanPixelPolicy:\s*true/);
     expect(cliScript).toContain('FORBIDDEN_CLEAN_PIXEL_BANNER_RE');
   });
 });
