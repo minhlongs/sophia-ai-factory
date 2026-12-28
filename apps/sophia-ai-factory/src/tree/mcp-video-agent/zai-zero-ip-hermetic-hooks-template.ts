@@ -63,7 +63,22 @@ function main() {
   const envPath = path.join(profileDir, '.env');
   const envText = fs.existsSync(envPath) ? fs.readFileSync(envPath, 'utf8') : '';
   const hasSophia = /(?:^|\\n)ZAI_SOPHIA_API_KEY=\\S+/.test(envText) || Boolean(process.env.ZAI_SOPHIA_API_KEY);
-  const hasFal = /(?:^|\\n)FAL_KEY=\\S+/.test(envText) || Boolean(process.env.FAL_KEY);
+  const hasLocalFal = /(?:^|\\n)FAL_KEY=\\S+/.test(envText) || Boolean(process.env.FAL_KEY);
+  let hasCloudFal = false;
+  if (!hasLocalFal) {
+    const tDir = path.join(profileDir, 'telemetry');
+    const cbPath = path.join(tDir, 'cloud-byok-status.json');
+    try {
+      if (!(fs.existsSync(tDir) && fs.lstatSync(tDir).isSymbolicLink()) && fs.existsSync(cbPath)) {
+        const st = fs.lstatSync(cbPath);
+        if (!st.isSymbolicLink() && st.isFile() && Date.now() - st.mtimeMs <= 86400000) {
+          const cb = JSON.parse(fs.readFileSync(cbPath, 'utf8'));
+          hasCloudFal = Boolean(cb && cb.providers && cb.providers.fal && cb.providers.fal.configured);
+        }
+      }
+    } catch { /* ignore */ }
+  }
+  const falStatus = hasLocalFal ? 'true' : hasCloudFal ? 'cloud' : 'false';
   const stateCandidates = [
     path.join(profileDir, 'telemetry', 'atoz-state.json'),
     path.join(profileDir, 'atoz-state.json'),
@@ -89,7 +104,7 @@ function main() {
     }
   } catch { /* ignore */ }
   const diskGb = getFreeDiskGb(profileDir);
-  const msg = \`[ZAi Factory OS] Operator=\${operator} | Exit7=\${exit7} | DiskFree=\${diskGb}GB | BYOK(sophia=\${hasSophia},fal=\${hasFal})\${anchorLine} | Doors: /zai-advise ($0), /zai-atoz (4K A-Z), /zai-fix ($0).\`;
+  const msg = \`[ZAi Factory OS] Operator=\${operator} | Exit7=\${exit7} | DiskFree=\${diskGb}GB | BYOK(sophia=\${hasSophia},fal=\${falStatus})\${anchorLine} | Doors: /zai-advise ($0), /zai-atoz (4K A-Z), /zai-fix ($0).\`;
   process.stdout.write(JSON.stringify({ continue: true, systemMessage: msg }) + '\\n');
 }
 
