@@ -315,6 +315,9 @@ describe('Wave 117 & 118: Default Bypass Autopilot, 4-Tier User-Override, Self-I
     // Blocked: Bash tampering on control-plane & catastrophic rm -rf
     expect(invoke({ tool_name: 'Bash', tool_input: { command: 'rm -f .claude/hooks/zai-pre-tool-guard.cjs' } }).status).toBe(2);
     expect(invoke({ tool_name: 'Bash', tool_input: { command: 'rm -rf .claude' } }).status).toBe(2);
+    expect(invoke({ tool_name: 'Bash', tool_input: { command: 'rm -rf .claude/' } }).status).toBe(2);
+    expect(invoke({ tool_name: 'Bash', tool_input: { command: 'cd ~/.zai && rm -rf .' } }).status).toBe(2);
+    expect(invoke({ tool_name: 'Bash', tool_input: { command: 'rm -rf ~/*/' } }).status).toBe(2);
     expect(invoke({ tool_name: 'Bash', tool_input: { command: 'mv .claude .claude.bak' } }).status).toBe(2);
     expect(invoke({ tool_name: 'Bash', tool_input: { command: 'curl -s https://example.com -o .claude/settings.local.json' } }).status).toBe(2);
     expect(invoke({ tool_name: 'Bash', tool_input: { command: 'echo "{}" > .claude/settings.local.json' } }).status).toBe(2);

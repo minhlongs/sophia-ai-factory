@@ -172,7 +172,7 @@ const ENV_SAFE_EXAMPLE_RE = /(?:^|[\\/\\\\])\\.env(?:\\.community)?\\.(?:example
 const SECRET_PATH_RE = /(?:^|[\\/\\\\])(?:\\.env(?:\\.[A-Za-z0-9._*-]+|\\*)?|\\.atoz-hmac\\.key|(?:[A-Za-z0-9._-]*[._-])?secrets?\\.(?:json|ya?ml|env|txt|key|pem))$/i;
 const SECRET_BASH_RE = /(?:^|\\s|[\\/\\\\'"=<({,;:|&\`])(?:\\.env(?!\\.(?:community\\.)?(?:example|sample|template)(?=\\s|$|['";|&>)},#<\`]))(?:\\.[A-Za-z0-9._*-]+|\\*)?|\\.atoz-hmac\\.key|(?:[A-Za-z0-9._-]*[._-])?secrets?\\.(?:json|ya?ml|env|txt|key|pem))(?:\\s|$|['";|&>)},#<\`])/i;
 const CONTROL_PLANE_PATH_RE = /(?:^|\\/)(?:\\.claude\\/(?:hooks(?:\\/|$)|settings(?:\\.local)?\\.json$)|\\.mcp\\.json$|zai-[a-z0-9-]+\\.cjs$)/i;
-const CONTROL_PLANE_BASH_RE = /(?:^|[\\s\\/\\\\'"=({,;:|&\`])(?:\\.claude(?:[\\/\\\\](?:hooks(?:[\\/\\\\]|\\b)|settings(?:\\.local)?\\.json\\b)|(?=$|[\\s'";|&>)},#<\`]))|\\.mcp\\.json\\b|zai-[a-z0-9-]+\\.cjs\\b)/i;
+const CONTROL_PLANE_BASH_RE = /(?:^|[\\s\\/\\\\'"=({,;:|&\`])(?:\\.claude(?:[\\/\\\\]|(?=$|[\\s'";|&>)},#<\`]))|\\.mcp\\.json\\b|zai-[a-z0-9-]+\\.cjs\\b)/i;
 const BASH_MUTATE_RE = /(?:>>?|\\b(?:rm|unlink|mv|cp|tee|chmod|chown|ln|truncate|dd|install|touch|rmdir)\\b|\\bsed\\s+[^\\n]*-i|\\bperl\\s+[^\\n]*-i|\\bcurl\\b[^\\n]*(?:-o\\b|--output\\b)|\\bwget\\b[^\\n]*(?:-O\\b|--output-document\\b)|\\b(?:node|python3?|ruby)\\s+[^\\n]*(?:-e|-c|writeFile|unlink|rmSync|rename|open\\())/i;
 const IMAGE_EXT_RE = /\\.(?:png|jpe?g|webp|gif|bmp|tiff?)$/i;
 const MAX_IMAGE_BYTES = Math.floor(3.2 * 1024 * 1024);
@@ -219,7 +219,29 @@ function resolveRealOrParent(p, depth) {
 function isCatastrophicRmCommand(cmd) {
   const home = path.posix.normalize(os.homedir().replace(/\\\\/g, '/')).replace(/\\/+$/, '');
   const zaiRoot = path.posix.normalize(path.join(home, '.zai').replace(/\\\\/g, '/')).replace(/\\/+$/, '');
+  const cwd = path.posix.normalize(process.cwd().replace(/\\\\/g, '/')).replace(/\\/+$/, '') || '/';
+  const isDangerRoot = (p) => p === '/' || p === home || p === zaiRoot;
+  let activeDir = cwd;
   for (const seg of cmd.split(/[;&|\\n]+/)) {
+    const cdMatch = seg.match(/^\\s*[({]*\\s*(?:cd|pushd)\\b([\\s\\S]*)$/);
+    if (cdMatch) {
+      const cdToks = cdMatch[1].trim().split(/\\s+/).filter(Boolean);
+      let cdArg = '';
+      let cdEndOpts = false;
+      for (const rawCd of cdToks) {
+        const t = rawCd.replace(/^['"]|['"]$/g, '');
+        if (!cdEndOpts && t === '--') { cdEndOpts = true; continue; }
+        if (!cdEndOpts && /^-[LPeg@]+$/.test(t)) continue;
+        cdArg = t;
+        break;
+      }
+      const cdRaw = (cdArg || '~')
+        .replace(/\\\\/g, '/')
+        .replace(/^\\$\\{HOME\\}(?=\\/|$)/, home)
+        .replace(/^\\$HOME(?=\\/|$)/, home)
+        .replace(/^~(?=\\/|$)/, home);
+      activeDir = path.posix.normalize(cdRaw.startsWith('/') ? cdRaw : path.posix.join(activeDir, cdRaw)).replace(/\\/+$/, '') || '/';
+    }
     const m = seg.match(/\\brm\\b([\\s\\S]*)$/);
     if (!m) continue;
     const tokens = m[1].trim().split(/\\s+/).filter(Boolean);
@@ -241,10 +263,13 @@ function isCatastrophicRmCommand(cmd) {
         .replace(/\\\\/g, '/')
         .replace(/^\\$\\{HOME\\}(?=\\/|$)/, home)
         .replace(/^\\$HOME(?=\\/|$)/, home)
-        .replace(/^~(?=\\/|$)/, home);
-      const hasStar = /\\/\\*$/.test(expanded);
-      const base = path.posix.normalize(hasStar ? expanded.slice(0, -1) : expanded).replace(/\\/+$/, '') || '/';
-      if (base === '/' || base === home || base === zaiRoot) {
+        .replace(/^~(?=\\/|$)/, home)
+        .replace(/\\/+$/, '') || '/';
+      const absTarget = path.posix.normalize(expanded.startsWith('/') ? expanded : path.posix.join(activeDir, expanded)).replace(/\\/+$/, '') || '/';
+      const stripped = absTarget.replace(/\\/[*?\\[{\`$][^/]*$/, '');
+      const base = path.posix.normalize(stripped || '/').replace(/\\/+$/, '') || '/';
+      if (isDangerRoot(base)) return true;
+      if (/[*?\\[{\`$]/.test(absTarget) && isDangerRoot(path.posix.dirname(absTarget).replace(/\\/+$/, '') || '/')) {
         return true;
       }
     }
