@@ -22,6 +22,7 @@ import {
 } from '@/seed/i18n/global-video-languages';
 import { SOPHIA_BASE_URL } from '@/seed/aeo/ground-truth-catalog';
 import { resolveGeoReviewPage, sanitizeGeoSlug } from '@/tree/affiliate/geo-landing';
+import { queryAnonymizedB2bVaultDemandSignals } from '@/tree/affiliate/b2b-vault/b2b-vault-demand-signals';
 import { SOPHIA_MCP_INSPIRATION_GALLERY } from './mcp-inspiration-gallery';
 import {
   ComputePrimeScheduleInputSchema,
@@ -950,6 +951,20 @@ export async function executeSophiaMcpToolAsync(
 ): Promise<ToolExecutionResult> {
   if (toolName === 'sophia_execute_marketing_campaign') {
     return executeMarketingCampaignAsync(rawArgs, ctx, deps);
+  }
+  if (toolName === 'sophia_pull_marketing_telemetry') {
+    const syncRes = handlePullMarketingTelemetry(rawArgs, ctx);
+    if (!syncRes.ok || !ctx.db) {
+      return syncRes;
+    }
+    const b2bVaultDemandSignals = await queryAnonymizedB2bVaultDemandSignals(ctx.db);
+    return {
+      ok: true,
+      data: {
+        ...(syncRes.data as Record<string, unknown>),
+        b2bVaultDemandSignals,
+      },
+    };
   }
   if (toolName === 'sophia_run_vlm_5pass_qa_critic') {
     return executeRunVlm5PassQaCriticTool(rawArgs, ctx);

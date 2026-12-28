@@ -277,6 +277,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     firstTrafficChannel: trafficChannel,
     creatorRefCode: data.creatorRef ?? null,
     verifyTokenHash,
+    watchPriceDrift: data.watchPriceDrift,
   });
 
   if (lead.unsubscribedAt !== null) {

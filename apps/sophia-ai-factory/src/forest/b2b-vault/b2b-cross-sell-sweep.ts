@@ -22,10 +22,18 @@ import {
   type PlannedCrossSellRecommendation,
 } from '@/tree/affiliate/b2b-vault';
 import {
+  getCuratedSaasProgramBySlug,
+  type CuratedSaasProgram,
+} from '@/tree/affiliate/offers/curated-saas-directory';
+import { isS2sSignupLockNetwork } from '@/tree/affiliate/zai-radar/zai-economics-engine';
+import type { ZaiNetworkSlug } from '@/tree/affiliate/zai-radar/zai-radar-types';
+import { loadMaster347LiveOverlays } from '@/tree/affiliate/zai-radar/zai-policy-history-ledger';
+import {
   advanceLeadCrossSellStage,
+  getB2bScenarioById,
   listEligibleCrossSellLeads,
 } from './b2b-stack-vault-repo';
-import type { B2bStackLeadRecord } from './b2b-stack-vault-schema';
+import type { B2bSavedScenarioRecord, B2bStackLeadRecord } from './b2b-stack-vault-schema';
 
 const MS_PER_DAY = 86_400_000;
 
@@ -55,14 +63,42 @@ export interface B2bCrossSellSweepSummary {
   readonly dispatches: readonly CrossSellDispatchReceipt[];
 }
 
-function resolveDueStage(lead: B2bStackLeadRecord, nowMs: number): CrossSellStage | null {
+export function resolveAdaptiveCrossSellCadenceDays(params: {
+  readonly lead: B2bStackLeadRecord;
+  readonly scenario: B2bSavedScenarioRecord | null;
+  readonly watchedPrograms: readonly CuratedSaasProgram[];
+}): readonly [number, number, number] {
+  const { lead, scenario, watchedPrograms } = params;
+
+  const isHighVelocityWhale =
+    lead.leadTier === 'tier_a_whale' &&
+    scenario !== null &&
+    (scenario.usageMode === 'ai_automation_continuous' ||
+      (scenario.breakEvenDays !== null && scenario.breakEvenDays <= 5));
+
+  const hasShortCookieItpRisk = watchedPrograms.some(
+    (p) =>
+      !isS2sSignupLockNetwork(p.network as ZaiNetworkSlug) &&
+      p.network !== 'direct' &&
+      p.cookieDays <= 14,
+  );
+
+  return isHighVelocityWhale || hasShortCookieItpRisk ? [2, 5, 9] : [3, 7, 14];
+}
+
+function resolveDueStage(
+  lead: B2bStackLeadRecord,
+  nowMs: number,
+  cadenceDays: readonly [number, number, number],
+): CrossSellStage | null {
   const createdMs = Date.parse(lead.createdAt);
   if (!Number.isFinite(createdMs)) return null;
   const elapsedDays = (nowMs - createdMs) / MS_PER_DAY;
+  const [day1, day2, day3] = cadenceDays;
 
-  if (lead.lastCrossSellStage === 0 && elapsedDays >= 3) return 1;
-  if (lead.lastCrossSellStage === 1 && elapsedDays >= 7) return 2;
-  if (lead.lastCrossSellStage === 2 && elapsedDays >= 14) return 3;
+  if (lead.lastCrossSellStage === 0 && elapsedDays >= day1) return 1;
+  if (lead.lastCrossSellStage === 1 && elapsedDays >= day2) return 2;
+  if (lead.lastCrossSellStage === 2 && elapsedDays >= day3) return 3;
   return null;
 }
 
@@ -124,6 +160,17 @@ function buildCrossSellEmailContent(
   return { subject, html, text };
 }
 
+async function loadWhaleScenarioForLead(
+  db: D1Database,
+  lead: B2bStackLeadRecord,
+  tenantScopeId: string,
+): Promise<B2bSavedScenarioRecord | null> {
+  if (lead.leadTier !== 'tier_a_whale' || !lead.latestScenarioId) {
+    return null;
+  }
+  return getB2bScenarioById(db, lead.latestScenarioId, tenantScopeId);
+}
+
 export async function runB2bStackCrossSellSweep(
   db: D1Database,
   nowMs: number,
@@ -133,14 +180,27 @@ export async function runB2bStackCrossSellSweep(
   const baseUrl = (options?.baseUrl?.trim() || 'https://aff.mekongmind.com').replace(/\/+$/, '');
   const nowIso = new Date(nowMs).toISOString();
 
-  const leads = await listEligibleCrossSellLeads(db, tenantScopeId, options?.limit ?? 100);
+  const [leads, liveOverlays] = await Promise.all([
+    listEligibleCrossSellLeads(db, tenantScopeId, options?.limit ?? 100),
+    loadMaster347LiveOverlays(db),
+  ]);
   let sent = 0;
   let skipped = 0;
   let errors = 0;
   const dispatches: CrossSellDispatchReceipt[] = [];
 
   for (const lead of leads) {
-    const dueStage = resolveDueStage(lead, nowMs);
+    const scenario = await loadWhaleScenarioForLead(db, lead, tenantScopeId);
+    const watchedPrograms = lead.watchedSlugs
+      .map((s) => getCuratedSaasProgramBySlug(s))
+      .filter((p): p is CuratedSaasProgram => Boolean(p));
+    const cadenceDays = resolveAdaptiveCrossSellCadenceDays({
+      lead,
+      scenario,
+      watchedPrograms,
+    });
+
+    const dueStage = resolveDueStage(lead, nowMs, cadenceDays);
     if (!dueStage) {
       skipped += 1;
       continue;
@@ -153,6 +213,7 @@ export async function runB2bStackCrossSellSweep(
       consentVerified: lead.consentVerified,
       unsubscribedAt: lead.unsubscribedAt,
       mode: 'drip',
+      liveOverlays,
     });
 
     const recommendation = plan.find((step) => step.stage === dueStage);

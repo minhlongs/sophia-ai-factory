@@ -11,13 +11,14 @@ import { computeWeekStats } from '@/tree/email/week-stats';
 import { processDecisions } from './sweep-helpers';
 import { runActivationAndRestSweeps, type ActivationSweepCounts } from './sweep-activation-rest';
 import { runAffiliateLifecycleSweep } from './sweep-affiliate';
-import { runB2bStackCrossSellSweep } from '@/forest/b2b-vault';
+import { runB2bPriceDriftWatchdogSweep, runB2bStackCrossSellSweep } from '@/forest/b2b-vault';
 import type { HandoverRow, UserRow } from './email-drip-types';
 
 export interface SweepCounts extends ActivationSweepCounts {
   handover: number;
   affiliate: number;
   b2bVaultCrossSell: number;
+  b2bPriceDriftAlerts: number;
 }
 
 /**
@@ -95,10 +96,20 @@ export async function runAllSweeps(
     logger.error('[email-drip] B2B Stack Vault cross-sell sweep failed', toError(e));
   }
 
+  // ── B2B SaaS Stack Vault 24/7 Price-Drift Watchdog Sweep ─────────────
+  let b2bPriceDriftAlerts = 0;
+  try {
+    const watchdogSummary = await runB2bPriceDriftWatchdogSweep(db, now);
+    b2bPriceDriftAlerts = watchdogSummary.alertsSent;
+  } catch (e) {
+    logger.error('[email-drip] B2B Price-Drift Watchdog sweep failed', toError(e));
+  }
+
   return {
     handover: handoverCount,
     affiliate: affiliateCount,
     b2bVaultCrossSell,
+    b2bPriceDriftAlerts,
     ...restCounts,
   };
 }

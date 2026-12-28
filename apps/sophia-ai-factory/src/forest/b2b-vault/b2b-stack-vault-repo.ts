@@ -20,6 +20,7 @@ import {
   mapLeadRow,
   mapScenarioRow,
   mergeWatchedSlugs,
+  parseNotifiedDriftKeys,
   parseWatchedSlugs,
   type B2bInvoiceBillingRail,
   type B2bInvoiceTierCode,
@@ -75,6 +76,7 @@ export interface UpsertB2bStackLeadInput {
   readonly firstTrafficChannel: B2bTrafficChannel;
   readonly creatorRefCode?: string | null;
   readonly verifyTokenHash: string | null;
+  readonly watchPriceDrift?: boolean;
   readonly nowIso?: string;
 }
 
@@ -172,6 +174,17 @@ export async function upsertB2bStackLead(
       ? null
       : input.verifyTokenHash;
 
+  const watchPriceDriftInt =
+    typeof input.watchPriceDrift === 'boolean'
+      ? input.watchPriceDrift
+        ? 1
+        : 0
+      : existing?.watch_price_drift !== undefined
+        ? Number(existing.watch_price_drift) === 1
+          ? 1
+          : 0
+        : 1;
+
   await db
     .prepare(
       `INSERT INTO b2b_stack_leads (
@@ -179,8 +192,9 @@ export async function upsertB2bStackLead(
         latest_scenario_id, primary_niche, watched_slugs_json,
         lead_score, lead_tier, first_traffic_channel, creator_ref_code,
         consent_verified, verify_token_hash, unsubscribed_at,
-        last_cross_sell_stage, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, NULL, 0, ?, ?)
+        last_cross_sell_stage, watch_price_drift, notified_drift_keys_json,
+        created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, NULL, 0, ?, '[]', ?, ?)
       ON CONFLICT(tenant_scope_id, email) DO UPDATE SET
         latest_scenario_id = COALESCE(excluded.latest_scenario_id, b2b_stack_leads.latest_scenario_id),
         watched_slugs_json = excluded.watched_slugs_json,
@@ -194,13 +208,14 @@ export async function upsertB2bStackLead(
           WHEN b2b_stack_leads.consent_verified = 1 OR b2b_stack_leads.unsubscribed_at IS NOT NULL THEN NULL
           ELSE COALESCE(excluded.verify_token_hash, b2b_stack_leads.verify_token_hash)
         END,
+        watch_price_drift = excluded.watch_price_drift,
         updated_at = excluded.updated_at`,
     )
     .bind(
       leadId, tenantScopeId, email, input.emailDomain.trim().toLowerCase(),
       input.isWorkEmail ? 1 : 0, input.latestScenarioId, input.primaryNiche,
       JSON.stringify(mergedSlugs), bestScore, bestTier, input.firstTrafficChannel,
-      input.creatorRefCode ?? null, nextVerifyHash, nowIso, nowIso,
+      input.creatorRefCode ?? null, nextVerifyHash, watchPriceDriftInt, nowIso, nowIso,
     )
     .run();
 
@@ -297,6 +312,68 @@ export async function advanceLeadCrossSellStage(
        WHERE lead_id = ? AND tenant_scope_id = ? AND unsubscribed_at IS NULL AND last_cross_sell_stage = ?`,
     )
     .bind(nextStage, nowIso, leadId.trim(), tenantScopeId.trim(), nextStage - 1)
+    .run();
+  return Number(res.meta?.changes ?? 0) > 0;
+}
+
+export async function listVerifiedPriceDriftWatchdogLeads(
+  db: D1Database,
+  tenantScopeId: string,
+  limit = 100,
+): Promise<readonly B2bStackLeadRecord[]> {
+  await ensureB2bStackVaultSchema(db);
+  const { results } = await db
+    .prepare(
+      `SELECT * FROM b2b_stack_leads
+       WHERE tenant_scope_id = ?
+         AND consent_verified = 1
+         AND unsubscribed_at IS NULL
+         AND watch_price_drift = 1
+       ORDER BY created_at ASC
+       LIMIT ?`,
+    )
+    .bind(tenantScopeId.trim(), Math.max(1, Math.min(500, Math.trunc(limit))))
+    .all<RawLeadRow>();
+
+  return (results ?? []).map(mapLeadRow);
+}
+
+export async function appendNotifiedDriftKeyToLead(
+  db: D1Database,
+  leadId: string,
+  tenantScopeId: string,
+  dedupeKey: string,
+  nowIso: string,
+): Promise<boolean> {
+  await ensureB2bStackVaultSchema(db);
+  const cleanKey = dedupeKey.trim();
+  if (!cleanKey) return false;
+
+  const row = await db
+    .prepare(
+      `SELECT notified_drift_keys_json FROM b2b_stack_leads
+       WHERE lead_id = ? AND tenant_scope_id = ? AND unsubscribed_at IS NULL
+       LIMIT 1`,
+    )
+    .bind(leadId.trim(), tenantScopeId.trim())
+    .first<{ notified_drift_keys_json?: string }>();
+  if (!row) return false;
+
+  const previousJson = row.notified_drift_keys_json ?? '[]';
+  const existing = parseNotifiedDriftKeys(previousJson);
+  if (existing.includes(cleanKey)) return false;
+
+  const nextKeys = [...existing, cleanKey].slice(-200);
+  const res = await db
+    .prepare(
+      `UPDATE b2b_stack_leads
+       SET notified_drift_keys_json = ?, updated_at = ?
+       WHERE lead_id = ?
+         AND tenant_scope_id = ?
+         AND unsubscribed_at IS NULL
+         AND COALESCE(notified_drift_keys_json, '[]') = ?`,
+    )
+    .bind(JSON.stringify(nextKeys), nowIso, leadId.trim(), tenantScopeId.trim(), previousJson)
     .run();
   return Number(res.meta?.changes ?? 0) > 0;
 }

@@ -8,3 +8,4 @@
 export * from './b2b-stack-adjacency';
 export * from './b2b-stack-vault-crypto';
 export * from './b2b-stack-vault-engine';
+export * from './b2b-vault-demand-signals';

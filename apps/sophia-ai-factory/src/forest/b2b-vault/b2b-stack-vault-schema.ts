@@ -69,6 +69,8 @@ export interface B2bStackLeadRecord {
   readonly verifyTokenHash: string | null;
   readonly unsubscribedAt: string | null;
   readonly lastCrossSellStage: number;
+  readonly watchPriceDrift: boolean;
+  readonly notifiedDriftKeys: readonly string[];
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -125,6 +127,8 @@ export interface RawLeadRow {
   verify_token_hash: string | null;
   unsubscribed_at: string | null;
   last_cross_sell_stage: number;
+  watch_price_drift?: number;
+  notified_drift_keys_json?: string;
   created_at: string;
   updated_at: string;
 }
@@ -206,6 +210,17 @@ export function mapInvoiceRequestRow(row: RawInvoiceRequestRow): B2bUsdInvoiceRe
   };
 }
 
+export function parseNotifiedDriftKeys(rawJson: string | undefined): string[] {
+  if (!rawJson) return [];
+  try {
+    const parsed: unknown = JSON.parse(rawJson);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+  } catch {
+    return [];
+  }
+}
+
 export function mapLeadRow(row: RawLeadRow): B2bStackLeadRecord {
   return {
     leadId: row.lead_id,
@@ -224,6 +239,8 @@ export function mapLeadRow(row: RawLeadRow): B2bStackLeadRecord {
     verifyTokenHash: row.verify_token_hash,
     unsubscribedAt: row.unsubscribed_at,
     lastCrossSellStage: Number(row.last_cross_sell_stage),
+    watchPriceDrift: row.watch_price_drift === undefined ? true : Number(row.watch_price_drift) === 1,
+    notifiedDriftKeys: parseNotifiedDriftKeys(row.notified_drift_keys_json),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -265,6 +282,8 @@ const DDL_STATEMENTS: readonly string[] = [
     verify_token_hash TEXT,
     unsubscribed_at TEXT,
     last_cross_sell_stage INTEGER NOT NULL DEFAULT 0,
+    watch_price_drift INTEGER NOT NULL DEFAULT 1,
+    notified_drift_keys_json TEXT NOT NULL DEFAULT '[]',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     UNIQUE(tenant_scope_id, email)
@@ -293,26 +312,46 @@ const DDL_STATEMENTS: readonly string[] = [
 const initializedDbs = new WeakSet<D1Database>();
 const initializingDbs = new WeakMap<D1Database, Promise<void>>();
 
+async function ensureColumnIfMissing(
+  db: D1Database,
+  tableName: 'b2b_saved_scenarios' | 'b2b_stack_leads',
+  columnName: string,
+  columnDdl: string,
+): Promise<void> {
+  const tableInfo = await db
+    .prepare(`PRAGMA table_info(${tableName})`)
+    .all<{ name?: string }>();
+  const cols = tableInfo.results ?? [];
+  if (cols.length === 0 || cols.some((col) => col.name === columnName)) {
+    return;
+  }
+  try {
+    await db.prepare(`ALTER TABLE ${tableName} ADD COLUMN ${columnDdl}`).run();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (!/duplicate column name/i.test(msg)) {
+      throw err;
+    }
+  }
+}
+
 async function runSchemaBootstrap(db: D1Database): Promise<void> {
   for (const sql of DDL_STATEMENTS) {
     await db.prepare(sql).run();
   }
-  const tableInfo = await db
-    .prepare(`PRAGMA table_info(b2b_saved_scenarios)`)
-    .all<{ name?: string }>();
-  const cols = tableInfo.results ?? [];
-  if (cols.length > 0 && !cols.some((col) => col.name === 'creator_ref_code')) {
-    try {
-      await db
-        .prepare(`ALTER TABLE b2b_saved_scenarios ADD COLUMN creator_ref_code TEXT`)
-        .run();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (!/duplicate column name/i.test(msg)) {
-        throw err;
-      }
-    }
-  }
+  await ensureColumnIfMissing(db, 'b2b_saved_scenarios', 'creator_ref_code', 'creator_ref_code TEXT');
+  await ensureColumnIfMissing(
+    db,
+    'b2b_stack_leads',
+    'watch_price_drift',
+    'watch_price_drift INTEGER NOT NULL DEFAULT 1',
+  );
+  await ensureColumnIfMissing(
+    db,
+    'b2b_stack_leads',
+    'notified_drift_keys_json',
+    `notified_drift_keys_json TEXT NOT NULL DEFAULT '[]'`,
+  );
   initializedDbs.add(db);
 }
 

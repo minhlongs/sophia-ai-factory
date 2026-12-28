@@ -8,3 +8,4 @@
 export * from './b2b-stack-vault-schema';
 export * from './b2b-stack-vault-repo';
 export * from './b2b-cross-sell-sweep';
+export * from './b2b-price-drift-watchdog';

@@ -23,8 +23,28 @@ import {
   type CuratedSaasProgram,
 } from '../offers/curated-saas-directory';
 import type { RoiLeadTier } from '../geo-landing/geo-roi-calculator';
+import { evaluateSparseDataGrowthGate } from '@/tree/growth/sparse-data-growth-guard';
+import {
+  seededRandom,
+  selectHookWithThompsonSampling,
+  type ThompsonHookArm,
+} from '../optimization/thompson-sampling-optimizer';
+import { isS2sSignupLockNetwork } from '../zai-radar/zai-economics-engine';
+import type { ZaiNetworkSlug } from '../zai-radar/zai-radar-types';
+import type { ZaiMaster347LiveOverlay } from '../zai-radar/zai-policy-history-ledger';
 
 export type CrossSellStage = 1 | 2 | 3;
+
+export type CrossSellSelectionRegime =
+  | 'deterministic_yield_ranked'
+  | 'thompson_sampling_bandit';
+
+export interface CrossSellArmStat {
+  readonly impressions: number;
+  readonly conversions: number;
+  readonly totalRewardCents: number;
+  readonly totalCostCents?: number;
+}
 
 export interface CrossSellStepBlueprint {
   readonly stage: CrossSellStage;
@@ -45,6 +65,8 @@ export interface PlannedCrossSellRecommendation {
   readonly rationaleVi: string;
   readonly rationaleEn: string;
   readonly program: CuratedSaasProgram;
+  readonly selectionRegime: CrossSellSelectionRegime;
+  readonly riskAdjustedYieldScore: number;
 }
 
 export interface PlanAdjacentCrossSellInput {
@@ -58,6 +80,12 @@ export interface PlanAdjacentCrossSellInput {
    * 'permalink_preview' returns up to 3 public complementary tools for /s/[scenarioId].
    */
   readonly mode?: 'drip' | 'permalink_preview';
+  readonly liveOverlays?: Readonly<Record<string, ZaiMaster347LiveOverlay>>;
+  readonly shavingBlockedDomains?: ReadonlySet<string>;
+  readonly armStatsBySlug?: Readonly<Record<string, CrossSellArmStat>>;
+  readonly monthlyVerifiedConversions?: number;
+  readonly accountAgeDays?: number;
+  readonly deterministicSeed?: number;
 }
 
 const DAY_14_SPOTLIGHT_STEP: CrossSellStepBlueprint = {
@@ -237,35 +265,200 @@ export const ADJACENT_CROSS_SELL_MATRIX: Readonly<
   ],
 };
 
-function pickEligibleProgram(
+interface EligibleCandidate {
+  readonly program: CuratedSaasProgram;
+  readonly preferredIndex: number;
+}
+
+export function normalizeProgramDomain(rawDomain: string): string {
+  return (
+    rawDomain
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .replace(/^www\./, '')
+      .split(/[/?#]/)[0] ?? ''
+  );
+}
+
+export function isProgramVetoedByDriftOrShaving(
+  program: CuratedSaasProgram,
+  liveOverlays?: Readonly<Record<string, ZaiMaster347LiveOverlay>>,
+  shavingBlockedDomains?: ReadonlySet<string>,
+): boolean {
+  const domain = normalizeProgramDomain(program.brandDomain);
+  if (!domain) return false;
+  if (shavingBlockedDomains?.has(domain)) return true;
+
+  const overlay = liveOverlays?.[domain];
+  if (!overlay) return false;
+
+  const decision = String(overlay.decision).toUpperCase();
+  const bucket = String(overlay.auditBucket).toLowerCase();
+  if (decision === 'REJECT' || decision === 'SKIP') return true;
+  if (bucket === 'closed_or_paused' || bucket === 'policy_blocked' || bucket === 'reject') {
+    return true;
+  }
+  return overlay.commissionRatePct === 0;
+}
+
+export function computeRiskAdjustedCrossSellYield(
+  program: CuratedSaasProgram,
+  leadTier: RoiLeadTier,
+  preferredIndex: number,
+  liveOverlay?: ZaiMaster347LiveOverlay,
+): number {
+  const effectiveRatePct = liveOverlay?.commissionRatePct ?? program.recurringPct;
+  const effectiveCookieDays = liveOverlay?.cookieDays ?? program.cookieDays;
+  const monthlyPartnerYieldUsd = Math.max(1, program.verifiedStartingPriceUsd) * (effectiveRatePct / 100);
+
+  let s2sSurvival = 0.85;
+  if (isS2sSignupLockNetwork(program.network as ZaiNetworkSlug)) {
+    s2sSurvival = 1.0;
+  } else if (program.network === 'direct' && effectiveCookieDays >= 60) {
+    s2sSurvival = 0.95;
+  } else if (effectiveCookieDays <= 7) {
+    s2sSurvival = 0.72;
+  }
+
+  const tierFit =
+    leadTier === 'tier_a_whale'
+      ? 1 + Math.min(0.35, program.verifiedStartingPriceUsd / 400)
+      : (program.vanityCouponCode ? 1.2 : 1.0) * (program.verifiedStartingPriceUsd <= 49 ? 1.15 : 1.0);
+
+  const curatedOrderBonus =
+    preferredIndex >= 0 ? 1 + Math.max(0, 4 - preferredIndex) * 0.03 : 0.9;
+
+  return Number((monthlyPartnerYieldUsd * s2sSurvival * tierFit * curatedOrderBonus).toFixed(4));
+}
+
+function hashSeedFromString(raw: string): number {
+  let h = 2_166_136_261;
+  for (let i = 0; i < raw.length; i += 1) {
+    h ^= raw.charCodeAt(i);
+    h = Math.imul(h, 16_777_619);
+  }
+  return (h >>> 0) || 1;
+}
+
+function gatherEligibleCandidates(
   step: CrossSellStepBlueprint,
   excludedSlugs: Set<string>,
-): CuratedSaasProgram | null {
-  for (const slug of step.preferredSlugs) {
-    if (excludedSlugs.has(slug)) continue;
+  liveOverlays?: Readonly<Record<string, ZaiMaster347LiveOverlay>>,
+  shavingBlockedDomains?: ReadonlySet<string>,
+): readonly EligibleCandidate[] {
+  const isEligible = (p: CuratedSaasProgram | undefined): p is CuratedSaasProgram =>
+    Boolean(
+      p &&
+        !excludedSlugs.has(p.slug.toLowerCase()) &&
+        !isIntermediaryNetwork(p.network) &&
+        !isProgramVetoedByDriftOrShaving(p, liveOverlays, shavingBlockedDomains),
+    );
+
+  const preferred: EligibleCandidate[] = [];
+  for (let i = 0; i < step.preferredSlugs.length; i += 1) {
+    const slug = step.preferredSlugs[i];
+    if (!slug) continue;
     const candidate = getCuratedSaasProgramBySlug(slug);
-    if (candidate && !isIntermediaryNetwork(candidate.network)) {
-      return candidate;
+    if (isEligible(candidate)) {
+      preferred.push({ program: candidate, preferredIndex: i });
     }
   }
+  if (preferred.length > 0) return preferred;
 
+  const byFallbackNiche: EligibleCandidate[] = [];
+  const seen = new Set<string>();
   for (const niche of step.fallbackNiches) {
-    const fallback = CURATED_SAAS_DIRECTORY.find(
-      (p) => p.niche === niche && !excludedSlugs.has(p.slug) && !isIntermediaryNetwork(p.network),
+    for (const p of CURATED_SAAS_DIRECTORY) {
+      if (p.niche !== niche || seen.has(p.slug) || !isEligible(p)) continue;
+      seen.add(p.slug);
+      byFallbackNiche.push({ program: p, preferredIndex: -1 });
+    }
+  }
+  if (byFallbackNiche.length > 0) return byFallbackNiche;
+
+  return CURATED_SAAS_DIRECTORY.filter((p) => isEligible(p)).map((program) => ({
+    program,
+    preferredIndex: -1,
+  }));
+}
+
+function selectCandidateForStep(
+  candidates: readonly EligibleCandidate[],
+  step: CrossSellStepBlueprint,
+  input: PlanAdjacentCrossSellInput,
+  mode: 'drip' | 'permalink_preview',
+): {
+  readonly program: CuratedSaasProgram;
+  readonly selectionRegime: CrossSellSelectionRegime;
+  readonly riskAdjustedYieldScore: number;
+} | null {
+  if (candidates.length === 0) return null;
+
+  const scored = candidates.map((entry) => {
+    const domain = normalizeProgramDomain(entry.program.brandDomain);
+    const yieldScore = computeRiskAdjustedCrossSellYield(
+      entry.program,
+      input.leadTier,
+      entry.preferredIndex,
+      input.liveOverlays?.[domain],
     );
-    if (fallback) return fallback;
+    return { ...entry, yieldScore };
+  });
+
+  const sparseDecision = evaluateSparseDataGrowthGate({
+    monthlyVerifiedConversions: input.monthlyVerifiedConversions ?? 0,
+    variantImpressions: scored.map((c) => input.armStatsBySlug?.[c.program.slug]?.impressions ?? 0),
+    accountAgeDays: input.accountAgeDays,
+  });
+
+  if (sparseDecision.allowThompsonSampling && scored.length >= 2) {
+    const arms: ThompsonHookArm[] = scored.map((c) => {
+      const stats = input.armStatsBySlug?.[c.program.slug];
+      return {
+        id: c.program.slug,
+        name: c.program.name,
+        niche: 'saas_global',
+        impressions: stats?.impressions ?? 0,
+        conversions: stats?.conversions ?? 0,
+        totalRewardCents: stats?.totalRewardCents ?? 0,
+        totalCostCents: stats?.totalCostCents,
+      };
+    });
+    const useDeterministicRng =
+      mode === 'permalink_preview' || input.deterministicSeed !== undefined;
+    const rng = useDeterministicRng
+      ? seededRandom(
+          input.deterministicSeed ??
+            hashSeedFromString(`${input.primaryNiche}:${step.stage}`),
+        )
+      : Math.random;
+    const selected = selectHookWithThompsonSampling(arms, rng);
+    const matched = scored.find((c) => c.program.slug === selected.selectedArmId) ?? scored[0]!;
+    return {
+      program: matched.program,
+      selectionRegime: 'thompson_sampling_bandit',
+      riskAdjustedYieldScore: matched.yieldScore,
+    };
   }
 
-  return (
-    CURATED_SAAS_DIRECTORY.find(
-      (p) => !excludedSlugs.has(p.slug) && !isIntermediaryNetwork(p.network),
-    ) ?? null
-  );
+  const ranked = [...scored].sort((a, b) => {
+    if (b.yieldScore !== a.yieldScore) return b.yieldScore - a.yieldScore;
+    return a.program.slug.localeCompare(b.program.slug);
+  });
+  const top = ranked[0]!;
+  return {
+    program: top.program,
+    selectionRegime: 'deterministic_yield_ranked',
+    riskAdjustedYieldScore: top.yieldScore,
+  };
 }
 
 /**
  * Compute an ordered 3-step cross-sell sequence tailored to the buyer's primary SaaS niche,
- * excluding tools already watched/evaluated and enforcing Double-Opt-In + Whale/Pro drip rules.
+ * excluding tools already watched/evaluated, vetoing policy-drifted/shaving programs,
+ * and switching between Regime 1 (deterministic risk-adjusted yield) and Regime 2
+ * (Thompson Sampling bandit) via the Sparse-Data Growth Guard.
  */
 export function planAdjacentSaasCrossSells(
   input: PlanAdjacentCrossSellInput,
@@ -284,13 +477,20 @@ export function planAdjacentSaasCrossSells(
   const excluded = new Set(
     input.watchedSlugs.map((s) => s.trim().toLowerCase()).filter(Boolean),
   );
-  const blueprint = ADJACENT_CROSS_SELL_MATRIX[input.primaryNiche] ?? ADJACENT_CROSS_SELL_MATRIX.ai_video;
+  const blueprint =
+    ADJACENT_CROSS_SELL_MATRIX[input.primaryNiche] ?? ADJACENT_CROSS_SELL_MATRIX.ai_video;
   const planned: PlannedCrossSellRecommendation[] = [];
 
   for (const step of blueprint) {
-    const program = pickEligibleProgram(step, excluded);
-    if (!program) continue;
-    excluded.add(program.slug.toLowerCase());
+    const candidates = gatherEligibleCandidates(
+      step,
+      excluded,
+      input.liveOverlays,
+      input.shavingBlockedDomains,
+    );
+    const picked = selectCandidateForStep(candidates, step, input, mode);
+    if (!picked) continue;
+    excluded.add(picked.program.slug.toLowerCase());
     planned.push({
       stage: step.stage,
       delayDays: step.delayDays,
@@ -298,7 +498,9 @@ export function planAdjacentSaasCrossSells(
       roleLabelEn: step.roleLabelEn,
       rationaleVi: step.rationaleVi,
       rationaleEn: step.rationaleEn,
-      program,
+      program: picked.program,
+      selectionRegime: picked.selectionRegime,
+      riskAdjustedYieldScore: picked.riskAdjustedYieldScore,
     });
   }
 

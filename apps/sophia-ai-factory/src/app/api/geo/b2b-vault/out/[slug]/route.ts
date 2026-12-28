@@ -12,6 +12,7 @@ import {
   resolveB2bVaultOutboundRoute,
   resolveCanonicalVaultOrigin,
 } from '@/tree/affiliate/b2b-vault';
+import { computeThreeStageFunnelShapleyWeights } from '@/tree/affiliate/optimization/lanczos-binomial-shaving-guard';
 import {
   resolveCreatorOutboundCta,
   sanitizeTrackCode,
@@ -19,6 +20,30 @@ import {
 import { getCuratedSaasProgramBySlug } from '@/tree/affiliate/offers/curated-saas-directory';
 
 export const dynamic = 'force-dynamic';
+
+function appendCompositeSubIdIfAllowed(
+  targetUrl: string,
+  affiliateAttributionAllowed: boolean,
+  searchParams: URLSearchParams,
+): string {
+  if (!affiliateAttributionAllowed) return targetUrl;
+  try {
+    const parsed = new URL(targetUrl);
+    if (parsed.protocol !== 'https:' || parsed.searchParams.has('sub_id')) {
+      return targetUrl;
+    }
+    const rawStage = searchParams.get('stage')?.trim() ?? '0';
+    const safeStage = /^[0-3]$/.test(rawStage) ? rawStage : '0';
+    const rawSc = searchParams.get('sc')?.trim() ?? '';
+    const rawTrack = sanitizeTrackCode(searchParams.get('track')) ?? '';
+    const rawToken = rawSc || rawTrack || 'direct';
+    const safeRefOrScenario = rawToken.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 16) || 'direct';
+    parsed.searchParams.set('sub_id', `vlt_s${safeStage}_${safeRefOrScenario}`);
+    return parsed.toString();
+  } catch {
+    return targetUrl;
+  }
+}
 
 function resolveCandidateAffiliateUrl(
   slug: string,
@@ -63,8 +88,23 @@ export async function GET(
     querySnapshot: request.nextUrl.searchParams,
   });
 
-  const response = NextResponse.redirect(decisionResult.targetUrl, { status: 302 });
+  const finalTargetUrl = appendCompositeSubIdIfAllowed(
+    decisionResult.targetUrl,
+    decisionResult.affiliateAttributionAllowed,
+    request.nextUrl.searchParams,
+  );
+  const track = sanitizeTrackCode(request.nextUrl.searchParams.get('track'));
+  const sc = request.nextUrl.searchParams.get('sc')?.trim() ?? '';
+  const src = request.nextUrl.searchParams.get('src')?.trim().toLowerCase() ?? '';
+  const shapley = computeThreeStageFunnelShapleyWeights({
+    videoDiscovery: Boolean(track),
+    tcoPermalink: Boolean(sc),
+    ownedEmail: src === 'owned_email',
+  });
+
+  const response = NextResponse.redirect(finalTargetUrl, { status: 302 });
   response.headers.set('cache-control', 'private, no-store');
   response.headers.set('x-b2b-outbound-decision', decisionResult.decision);
+  response.headers.set('x-b2b-shapley-weights', JSON.stringify(shapley));
   return response;
 }

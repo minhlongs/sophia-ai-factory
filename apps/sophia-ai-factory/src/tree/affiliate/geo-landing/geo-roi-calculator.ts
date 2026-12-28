@@ -21,7 +21,8 @@ export type SaasRoiPresetId =
   | 'ai_short_video_repurposing'
   | 'ad_attribution_roas_leak'
   | 'b2b_social_and_partner_funnel'
-  | 'byok_vs_credit_video_stack';
+  | 'byok_vs_credit_video_stack'
+  | 'workflow_automation_and_dev_ops';
 export type RoiEvidenceState = 'ESTIMATED';
 
 export interface RoiWorkloadInputs {
@@ -122,6 +123,18 @@ export const SAAS_ROI_PRESETS: Readonly<Record<SaasRoiPresetId, SaasRoiPresetSpe
     includedUnitsInBase: 15, volumeStepUnits: 15, volumeStepCents: 2_900,
     includedSeatsInBase: 1, extraSeatCents: 2_000,
   },
+  workflow_automation_and_dev_ops: {
+    id: 'workflow_automation_and_dev_ops',
+    labelVi: 'Tự Động Hóa Quy Trình & DevOps B2B',
+    labelEn: 'Workflow Automation & B2B DevOps Ops',
+    unitLabelVi: 'khối 1K tác vụ tự động / tháng',
+    unitLabelEn: '1K automated workflow runs / mo',
+    minUnits: 1, maxUnits: 2_000, defaultUnits: 50, stepUnits: 5,
+    quickUnitPresets: [15, 50, 150, 500],
+    minutesSavedPerUnit: 14, directRecoveryCentsPerUnit: 0,
+    includedUnitsInBase: 25, volumeStepUnits: 25, volumeStepCents: 1_800,
+    includedSeatsInBase: 2, extraSeatCents: 1_500,
+  },
 };
 
 const SLUG_TO_PRESET: Readonly<Record<string, SaasRoiPresetId>> = {
@@ -136,9 +149,15 @@ const SLUG_TO_PRESET: Readonly<Record<string, SaasRoiPresetId>> = {
   'rewardful-vs-firstpromoter': 'b2b_social_and_partner_funnel',
   heygen: 'byok_vs_credit_video_stack', synthesia: 'byok_vs_credit_video_stack',
   elevenlabs: 'byok_vs_credit_video_stack', murf: 'byok_vs_credit_video_stack',
+  'sophia-ai-factory': 'byok_vs_credit_video_stack',
   'sophia-vs-heygen-saas': 'byok_vs_credit_video_stack',
   'sophia-vs-invideo': 'byok_vs_credit_video_stack',
   'byok-vs-credit-subscriptions': 'byok_vs_credit_video_stack',
+  make: 'workflow_automation_and_dev_ops',
+  activepieces: 'workflow_automation_and_dev_ops',
+  n8n: 'workflow_automation_and_dev_ops',
+  pabbly: 'workflow_automation_and_dev_ops',
+  zapier: 'workflow_automation_and_dev_ops',
 };
 
 const VALID_USAGE_MODES: ReadonlySet<RoiUsageMode> = new Set([
@@ -161,6 +180,9 @@ export function resolveSaasRoiPreset(slug: string, niche?: CuratedSaasNiche): Sa
   }
   const resolvedNiche = niche ?? getCuratedSaasProgramBySlug(clean)?.niche;
   if (resolvedNiche === 'analytics_data') return SAAS_ROI_PRESETS.ad_attribution_roas_leak;
+  if (resolvedNiche === 'automation' || resolvedNiche === 'dev_tools') {
+    return SAAS_ROI_PRESETS.workflow_automation_and_dev_ops;
+  }
   if (resolvedNiche === 'ai_video') return SAAS_ROI_PRESETS.ai_short_video_repurposing;
   return SAAS_ROI_PRESETS.b2b_social_and_partner_funnel;
 }
@@ -174,14 +196,21 @@ function scoreLeadTier(
   spendCents: number,
   baselineCents: number,
   usageMode: RoiUsageMode,
+  teamSeats = 1,
 ): { readonly leadScore: number; readonly leadTier: RoiLeadTier } {
   const basis = Math.max(spendCents, Math.round(baselineCents * 0.25));
   const bracket = basis >= 50_000 ? 75 : basis >= 15_000 ? 55 : basis >= 3_000 ? 30 : 5;
   const mod = usageMode === 'one_off' ? -15 : usageMode === 'ai_automation_continuous' ? 25 : 20;
-  const leadScore = Math.max(0, Math.min(100, bracket + mod));
+  const seatBonus = teamSeats >= 25 ? 25 : teamSeats >= 10 ? 15 : 0;
+  const leadScore = Math.max(0, Math.min(100, bracket + mod + seatBonus));
   const leadTier: RoiLeadTier =
     leadScore >= 65 ? 'tier_a_whale' : leadScore >= 35 ? 'tier_b_pro' : 'tier_c_hobby';
   return { leadScore, leadTier };
+}
+
+function isSophiaFlatByokSlug(slug: string): boolean {
+  const clean = slug.trim().toLowerCase();
+  return clean === 'sophia-ai-factory' || clean === 'sophia' || clean === 'sophia-byok';
 }
 
 export function computeDeterministicSaasRoi(input: ComputeSaasRoiInput): SaasRoiCalculationResult {
@@ -211,9 +240,12 @@ export function computeDeterministicSaasRoi(input: ComputeSaasRoiInput): SaasRoi
       ? Math.ceil((monthlyUnits - preset.includedUnitsInBase) / preset.volumeStepUnits)
       : 0;
   const extraSeats = Math.max(0, teamSeats - preset.includedSeatsInBase);
+  const flatByok = isSophiaFlatByokSlug(input.slug);
+  const effectiveVolumeStepCents = flatByok ? 540 : preset.volumeStepCents;
+  const effectiveExtraSeatCents = flatByok ? 0 : preset.extraSeatCents;
   const estimatedSaasSpendMonthlyCents = isUnverified
     ? 0
-    : startingPriceCents + extraVol * preset.volumeStepCents + extraSeats * preset.extraSeatCents;
+    : startingPriceCents + extraVol * effectiveVolumeStepCents + extraSeats * effectiveExtraSeatCents;
 
   const laborCents = Math.round((monthlyUnits * preset.minutesSavedPerUnit * hourlyLaborRateCents) / 60);
   const handoffCents = (teamSeats - 1) * Math.round((hourlyLaborRateCents * 120) / 60);
@@ -233,11 +265,12 @@ export function computeDeterministicSaasRoi(input: ComputeSaasRoiInput): SaasRoi
     estimatedSaasSpendMonthlyCents,
     manualBaselineMonthlyCents,
     usageMode,
+    teamSeats,
   );
 
   const calculationBasis = isUnverified
     ? 'UNAVAILABLE: verified starting price required before ROI modeling'
-    : `spend=base(${startingPriceCents}c)+vol(${extraVol}*${preset.volumeStepCents}c)+seats(${extraSeats}*${preset.extraSeatCents}c); baseline=units(${monthlyUnits})*${preset.minutesSavedPerUnit}m*${hourlyLaborRateCents}c/60+handoff(${handoffCents}c)+recovery(${recoveryCents}c); partner=${recurringRateBps}bps`;
+    : `spend=base(${startingPriceCents}c)+vol(${extraVol}*${effectiveVolumeStepCents}c)+seats(${extraSeats}*${effectiveExtraSeatCents}c); baseline=units(${monthlyUnits})*${preset.minutesSavedPerUnit}m*${hourlyLaborRateCents}c/60+handoff(${handoffCents}c)+recovery(${recoveryCents}c); partner=${recurringRateBps}bps`;
 
   return {
     slug: input.slug, brandName: input.brandName, presetId: preset.id, isUnverified,

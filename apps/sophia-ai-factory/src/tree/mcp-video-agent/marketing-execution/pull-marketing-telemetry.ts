@@ -13,6 +13,10 @@
 import type { McpToolCallContext } from '../mcp-protocol-types';
 import type { ToolExecutionResult } from '../mcp-tool-handlers';
 import {
+  evaluateCloudClickToSignupShaving,
+  type CloudShavingEvaluationResult,
+} from '@/tree/affiliate/optimization/lanczos-binomial-shaving-guard';
+import {
   PullMarketingTelemetryInputSchema,
   validateDirectBrandNetwork,
 } from './marketing-execution-schemas';
@@ -243,6 +247,10 @@ export function handlePullMarketingTelemetry(
     hookVariants,
     expectedUsd,
     reportedPortalUsd,
+    observedTrialSignups,
+    observedPaidConversions,
+    matureTrialsPastWindow,
+    expectedClickToTrialRate,
     locale,
   } = parsed.data;
 
@@ -321,7 +329,18 @@ export function handlePullMarketingTelemetry(
   const varianceUsd = round2(reportedPortalUsd - expectedUsd);
   const variancePct = computeVariancePct(expectedUsd, reportedPortalUsd, varianceUsd);
 
-  const bottleneckDiagnosis = buildBottleneckDiagnosis({
+  const shavingGuard: CloudShavingEvaluationResult | undefined =
+    observedTrialSignups !== undefined
+      ? evaluateCloudClickToSignupShaving({
+          highIntentClicks: totalOutboundVendorClicks,
+          observedTrialSignups,
+          observedPaidConversions,
+          matureTrialsPastWindow,
+          expectedClickToTrialRate,
+        })
+      : undefined;
+
+  let bottleneckDiagnosis = buildBottleneckDiagnosis({
     totalImpressions,
     totalBridgeClicks,
     hookRetention3sPct,
@@ -332,6 +351,21 @@ export function handlePullMarketingTelemetry(
     variancePct,
     isVi: locale === 'vi',
   });
+
+  if (
+    shavingGuard?.isCritical &&
+    bottleneckDiagnosis.code === 'FUNNEL_HEALTHY_SCALE_WINNER'
+  ) {
+    bottleneckDiagnosis = {
+      code: 'STAGE_4_ATTRIBUTION_RECONCILIATION_GAP',
+      summary: shavingGuard.summary,
+      recommendedAction: pickLocale(
+        locale === 'vi',
+        'Cảnh báo shaving/gãy tracking click-to-signup nghiêm trọng: kiểm tra sub_id, cookie dùng thử và cổng đối tác trực tiếp trước khi scale.',
+        'Critical click-to-signup tracking/shaving anomaly detected: audit sub_id passthrough, trial cookie retention, and partner portal logs before scaling.',
+      ),
+    };
+  }
 
   return {
     ok: true,
@@ -364,6 +398,7 @@ export function handlePullMarketingTelemetry(
         varianceUsd,
         variancePct,
       },
+      ...(shavingGuard ? { shavingGuard } : {}),
       variants: scoredVariants,
       bottleneckDiagnosis,
     },

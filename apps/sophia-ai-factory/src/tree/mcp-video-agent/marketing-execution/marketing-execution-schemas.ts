@@ -423,6 +423,10 @@ export const PullMarketingTelemetryInputSchema = z.object({
   hookVariants: z.array(HookTelemetryVariantSchema).min(1).max(8),
   expectedUsd: z.number().finite().min(0).max(10_000_000).optional().default(0),
   reportedPortalUsd: z.number().finite().min(0).max(10_000_000).optional().default(0),
+  observedTrialSignups: z.number().int().min(0).max(1_000_000).optional(),
+  observedPaidConversions: z.number().int().min(0).max(1_000_000).optional(),
+  matureTrialsPastWindow: z.number().int().min(0).max(1_000_000).optional(),
+  expectedClickToTrialRate: z.number().finite().min(0.001).max(0.95).optional(),
   locale: z.enum(['vi', 'en']).optional().default('en'),
 });
 
