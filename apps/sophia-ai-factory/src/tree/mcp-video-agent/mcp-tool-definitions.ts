@@ -18,6 +18,7 @@ import { WAVE26_DEAI_TOOL_DESCRIPTORS } from './wave26-deai-tools';
 import { CHECK_BYOK_BALANCE_TOOL_DESCRIPTOR } from './byok-balance-mcp-tool';
 import { CHECK_SOCIAL_CHANNEL_READINESS_TOOL_DESCRIPTOR } from './social-channel-readiness-mcp-tool';
 import { SYNC_MASTER_347_POLICY_LEDGER_TOOL_DESCRIPTOR } from './master-347-policy-sync-mcp-tool';
+import { DeepResearchInputSchema } from './deep-research';
 
 const GlobalLocaleSchema = z.enum(GLOBAL_VIDEO_LOCALES);
 
@@ -47,6 +48,7 @@ export const ZaiHuntDealsInputSchema = z.object({
   category: z.string().trim().min(1).max(64).optional(),
   query: z.string().trim().min(1).max(120).optional(),
   limit: z.number().int().min(1).max(23).optional().default(8),
+  deepResearch: DeepResearchInputSchema.optional(),
 });
 
 export const PlanFunnelInputSchema = z.object({
@@ -210,6 +212,23 @@ export const MCP_TOOL_DESCRIPTORS: readonly McpToolDescriptor[] = [
         },
         query: { type: 'string', description: 'Search brand, domain, or hook angle' },
         limit: { type: 'integer', minimum: 1, maximum: 23, default: 8 },
+        deepResearch: {
+          type: 'object',
+          description:
+            'Optional Wave 109 2-Pass Deep Research (Firecrawl, ScrapeCreators, Monid.ai optional MASTER BYOK in Worker RAM) emitting DeepResearchDossierV1.',
+          properties: {
+            enabled: { type: 'boolean', default: false },
+            targetUrl: { type: 'string', format: 'uri' },
+            brandName: { type: 'string' },
+            targetCountry: { type: 'string' },
+            competitors: { type: 'array', items: { type: 'string' }, maxItems: 6 },
+            nicheTags: { type: 'array', items: { type: 'string' }, maxItems: 8 },
+            maxMonidSpendCents: { type: 'integer', minimum: 0, maximum: 500, default: 25 },
+            maxMonidPerCallUsd: { type: 'number', minimum: 0, maximum: 5, default: 0.15 },
+            forceRefresh: { type: 'boolean', default: false },
+          },
+          additionalProperties: false,
+        },
       },
       additionalProperties: false,
     },

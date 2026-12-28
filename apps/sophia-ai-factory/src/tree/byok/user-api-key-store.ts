@@ -41,6 +41,9 @@ export type ByokProvider =
   | 'creatomate'
   | 'screenshotone'
   | 'urlbox'
+  | 'firecrawl'
+  | 'scrapecreators'
+  | 'monid'
 
 interface KeyRow {
   encrypted_key: ArrayBuffer | Uint8Array

@@ -58,6 +58,11 @@ import {
 import { executeCheckByokBalanceTool } from './byok-balance-mcp-tool';
 import { executeCheckSocialChannelReadinessTool } from './social-channel-readiness-mcp-tool';
 import { executeSyncMaster347PolicyLedgerTool } from './master-347-policy-sync-mcp-tool';
+import {
+  DeepResearchInputSchema,
+  runByokDeepResearchInWorkerRam,
+  type ByokDeepResearchDeps,
+} from './deep-research';
 import type { McpToolCallContext, SophiaMcpToolName } from './mcp-protocol-types';
 
 const DIRECT_BRAND_SET: ReadonlySet<string> = new Set(DIRECT_BRAND_SAAS_NETWORKS);
@@ -943,12 +948,62 @@ async function executeMarketingCampaignAsync(
   };
 }
 
+async function executeZaiHuntDealsAsync(
+  rawArgs: unknown,
+  ctx: McpToolCallContext,
+  deps?: { readonly deepResearch?: ByokDeepResearchDeps },
+): Promise<ToolExecutionResult> {
+  const syncResult = handleZaiHuntDeals(rawArgs, ctx);
+  if (!syncResult.ok) {
+    return syncResult;
+  }
+  const rawRecord =
+    typeof rawArgs === 'object' && rawArgs !== null && !Array.isArray(rawArgs)
+      ? (rawArgs as Record<string, unknown>)
+      : null;
+  if (rawRecord?.deepResearch === undefined) {
+    return syncResult;
+  }
+  const parsedDr = DeepResearchInputSchema.safeParse(rawRecord.deepResearch);
+  if (!parsedDr.success || !parsedDr.data.enabled) {
+    return syncResult;
+  }
+  const dataRecord = syncResult.data as Record<string, unknown>;
+  const dealsArr = Array.isArray(dataRecord.deals) ? dataRecord.deals : [];
+  const topDeal =
+    dealsArr[0] && typeof dealsArr[0] === 'object'
+      ? (dealsArr[0] as Record<string, unknown>)
+      : null;
+  const dossier = await runByokDeepResearchInWorkerRam(
+    {
+      ownerId: ctx.ownerId,
+      request: parsedDr.data,
+      fallbackBrandName: typeof topDeal?.brandName === 'string' ? topDeal.brandName : undefined,
+      fallbackTargetUrl: typeof topDeal?.productUrl === 'string' ? topDeal.productUrl : undefined,
+    },
+    deps?.deepResearch,
+  );
+  return {
+    ok: true,
+    data: {
+      ...dataRecord,
+      deepResearchDossier: dossier,
+    },
+  };
+}
+
 export async function executeSophiaMcpToolAsync(
   toolName: SophiaMcpToolName,
   rawArgs: unknown,
   ctx: McpToolCallContext,
-  deps?: { readonly byokFalMedia?: ByokFalMediaSynthesizerDeps },
+  deps?: {
+    readonly byokFalMedia?: ByokFalMediaSynthesizerDeps;
+    readonly deepResearch?: ByokDeepResearchDeps;
+  },
 ): Promise<ToolExecutionResult> {
+  if (toolName === 'sophia_zai_hunt_deals') {
+    return executeZaiHuntDealsAsync(rawArgs, ctx, deps);
+  }
   if (toolName === 'sophia_execute_marketing_campaign') {
     return executeMarketingCampaignAsync(rawArgs, ctx, deps);
   }

@@ -99,7 +99,7 @@ describe('Wave 107 — Zero-IP Live Website CDP Screencast Engine, Stem Hydratio
     expect(cliScript).toContain('captureLiveCdpScreencastPack');
 
     const manifest = buildZaiSovereignSkillsManifest();
-    expect(manifest.entries).toHaveLength(56);
+    expect(manifest.entries).toHaveLength(58);
     const cook = manifest.entries.find((e) => e.relativePath === '.claude/skills/zai-cook/SKILL.md');
     const review = manifest.entries.find((e) => e.relativePath === '.claude/skills/zai-review/SKILL.md');
     const rule = manifest.entries.find((e) => e.relativePath === '.claude/rules/zai-primary-workflow.md');

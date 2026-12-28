@@ -100,11 +100,13 @@ const HOOK_PROMPT_ROUTER_CJS = `#!/usr/bin/env node
 'use strict';
 const fs = require('node:fs');
 
-const SECRET_RE = /(?:\\bsk-(?:proj-|ant-|or-)?[A-Za-z0-9_-]{16,}|\\bzai_(?:master|live|prod)_[A-Za-z0-9._-]{12,}|\\bfal_[A-Za-z0-9._-]{16,}|\\bghp_[A-Za-z0-9]{20,}|\\bAIza[0-9A-Za-z_-]{20,})/;
+const SECRET_RE = /(?:\\bsk-(?:proj-|ant-|or-)?[A-Za-z0-9_-]{16,}|\\bzai_(?:master|live|prod)_[A-Za-z0-9._-]{12,}|\\bfal_[A-Za-z0-9._-]{16,}|\\bfc-[A-Za-z0-9_-]{16,}|\\bmonid_(?:live|test)_[A-Za-z0-9._-]{12,}|\\bghp_[A-Za-z0-9]{20,}|\\bAIza[0-9A-Za-z_-]{20,})/;
 
 function detectSkillHint(prompt) {
   const lower = prompt.toLowerCase();
+  if (/^\\s*\\/zai-deep-reasearch\\b/.test(lower)) return '/zai-deep-research';
   if (/^\\s*\\/zai-[a-z0-9-]+/.test(lower)) return null;
+  if (/(deep[- ]?reasearch|deep[- ]?research|cào sâu|nghiên cứu sâu|phân tích 10 nước|mổ video viral|quảng cáo đối thủ)/.test(lower)) return '/zai-deep-research';
   if (/(sửa|fix|lỗi|broken|crop|caption|remux|audio|pop|chập|mất tiếng|sync lại)/.test(lower)) return '/zai-fix';
   if (/(review|duyệt|thẩm định|chấm điểm|suntzu|vision|microscope|check video)/.test(lower)) return '/zai-review';
   if (/(watzup|tình hình|đang làm gì|tiếp tục|status|resume|báo cáo)/.test(lower)) return '/zai-watzup';

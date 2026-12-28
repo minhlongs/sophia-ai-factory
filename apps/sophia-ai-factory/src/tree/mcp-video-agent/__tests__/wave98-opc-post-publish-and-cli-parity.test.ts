@@ -88,10 +88,10 @@ describe('Wave 98 Sophia Cloud Post-Publish Flywheel & Zero-IP OPC CLI Parity', 
     expect(codes).toContain('COMMENT_OBJECTION_TO_SHORT_SPINOFF');
   });
 
-  it('executes Zero-IP cli.mjs zai opc init/patrol/brief in isolated HOME and maintains 56-entry manifest parity', () => {
+  it('executes Zero-IP cli.mjs zai opc init/patrol/brief in isolated HOME and maintains 58-entry manifest parity', () => {
     const manifest = buildZaiSovereignSkillsManifest();
     expect(ZAI_HARNESS_PROTOCOL_VERSION).toBe('2026.12.98');
-    expect(manifest.entries).toHaveLength(56);
+    expect(manifest.entries).toHaveLength(58);
     expect(manifest.entries.some((e) => e.relativePath === '.claude/skills/zai-opc/SKILL.md')).toBe(true);
     expect(manifest.entries.some((e) => e.relativePath === '.claude/commands/zai-opc.md')).toBe(true);
 

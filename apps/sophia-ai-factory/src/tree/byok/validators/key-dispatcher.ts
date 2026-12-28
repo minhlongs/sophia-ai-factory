@@ -14,6 +14,11 @@ import {
   type ProVideoByokProvider,
 } from '../pro-video-provider-catalog';
 import {
+  isDeepResearchByokProvider,
+  validateDeepResearchByokKeyFormat,
+  type DeepResearchByokProvider,
+} from '../deep-research-provider-catalog';
+import {
   validateOpenRouter,
   validateAnthropic,
   validateElevenLabs,
@@ -96,6 +101,14 @@ function validateProVideoProvider(provider: ProVideoByokProvider, key: string): 
   return result.ok ? { ok: true } : shortFail();
 }
 
+function validateDeepResearchProvider(
+  provider: DeepResearchByokProvider,
+  key: string,
+): ValidatorResult {
+  const result = validateDeepResearchByokKeyFormat(provider, key);
+  return result.ok ? { ok: true } : shortFail();
+}
+
 const PROVIDER_VALIDATORS: Readonly<Record<ValidatorProvider, (key: string) => ValidatorResult>> = {
   openrouter: validateOpenRouter,
   anthropic: validateAnthropic,
@@ -121,6 +134,9 @@ const PROVIDER_VALIDATORS: Readonly<Record<ValidatorProvider, (key: string) => V
   urlbox: (key) => validateProVideoProvider('urlbox', key),
   shotstack: (key) => validateProVideoProvider('shotstack', key),
   creatomate: (key) => validateProVideoProvider('creatomate', key),
+  firecrawl: (key) => validateDeepResearchProvider('firecrawl', key),
+  scrapecreators: (key) => validateDeepResearchProvider('scrapecreators', key),
+  monid: (key) => validateDeepResearchProvider('monid', key),
 };
 
 /**
@@ -130,6 +146,7 @@ const PROVIDER_VALIDATORS: Readonly<Record<ValidatorProvider, (key: string) => V
 export function validateProviderKey(provider: ValidatorProvider, key: string): ValidatorResult {
   if (isMaskedCredential(key)) return { ok: false, errorKey: 'byok.validate.too_short' };
   if (isProVideoByokProvider(provider)) return validateProVideoProvider(provider, key);
+  if (isDeepResearchByokProvider(provider)) return validateDeepResearchProvider(provider, key);
   const validator = Object.hasOwn(PROVIDER_VALIDATORS, provider)
     ? PROVIDER_VALIDATORS[provider]
     : undefined;

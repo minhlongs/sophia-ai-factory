@@ -105,10 +105,10 @@ describe('Wave 88 ZAi Skills vs Zero-IP Runtime Parity & Customer-Machine Smoke'
     setMockD1(null);
   });
 
-  it('guarantees 0 phantom MCP tools and 100% CLI subcommand parity across all 56 5-layer manifest entries', () => {
+  it('guarantees 0 phantom MCP tools and 100% CLI subcommand parity across all 58 5-layer manifest entries', () => {
     const manifest = buildZaiSovereignSkillsManifest();
     expect(manifest.harnessProtocolVersion).toBe('2026.12.98');
-    expect(manifest.entries).toHaveLength(56);
+    expect(manifest.entries).toHaveLength(58);
 
     const cliScript = buildZeroIpMasterZaiCliScript({
       defaultMcpUrl: 'https://aff.mekongmind.com/api/mcp',
@@ -122,6 +122,7 @@ describe('Wave 88 ZAi Skills vs Zero-IP Runtime Parity & Customer-Machine Smoke'
       'doctor',
       'byok',
       'deals',
+      'deep-research',
       'suntzu',
       'watzup',
       'play',

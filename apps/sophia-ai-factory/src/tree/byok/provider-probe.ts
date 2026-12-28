@@ -30,6 +30,8 @@ import {
   validateDID,
   isProVideoByokProvider,
   validateProVideoByokKeyFormat,
+  isDeepResearchByokProvider,
+  validateDeepResearchByokKeyFormat,
 } from './key-format-validators';
 import {
   enrichFalAiProbeWithBalance,
@@ -203,6 +205,64 @@ function probeProVideoByokKey(
   };
 }
 
+async function probeDeepResearchByokKey(
+  provider: 'firecrawl' | 'scrapecreators' | 'monid',
+  apiKey: string,
+  maskedKey: string,
+  timeoutMs: number,
+): Promise<ProbeResult> {
+  const formatCheck = isMaskedCredential(apiKey)
+    ? { ok: false as const, message: 'API key is masked or empty' }
+    : validateDeepResearchByokKeyFormat(provider, apiKey);
+  if (!formatCheck.ok) {
+    return {
+      ok: false,
+      valid: false,
+      provider,
+      status: 'INVALID',
+      latencyMs: 0,
+      httpStatus: 400,
+      message: formatCheck.message,
+      message_vi: 'Định dạng khóa API không hợp lệ',
+      maskedKey,
+    };
+  }
+  if (provider !== 'monid') {
+    return {
+      ok: true,
+      valid: true,
+      provider,
+      status: 'ACTIVE',
+      latencyMs: 0,
+      httpStatus: 200,
+      message: 'API key format verified (non-destructive $0.00 check; scraping credits not consumed)',
+      message_vi: 'Đã xác thực định dạng khóa API (kiểm tra an toàn $0.00 không tốn credit cào dữ liệu)',
+      maskedKey,
+    };
+  }
+  const start = Date.now();
+  try {
+    const res = await fetch('https://api.monid.ai/v1/discover', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${formatCheck.trimmedKey}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ query: 'saas', limit: 1 }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const latencyMs = Date.now() - start;
+    const status = resolveProviderHealthStatus({ hasKey: true, probeSuccess: res.ok, httpStatus: res.status });
+    return res.ok
+      ? await handleProbeSuccessResponse(provider, res, status, latencyMs, maskedKey)
+      : await handleProbeFailureResponse(provider, res, status, latencyMs, maskedKey);
+  } catch (err) {
+    return buildProbeNetworkError(provider, err, Date.now() - start, timeoutMs, maskedKey);
+  }
+}
+
 function buildProbeNetworkError(
   provider: string,
   err: unknown,
@@ -243,6 +303,9 @@ export async function probeProviderApiKey(
 
   if (isProVideoByokProvider(provider)) {
     return probeProVideoByokKey(provider, apiKey, maskedKey);
+  }
+  if (isDeepResearchByokProvider(provider)) {
+    return probeDeepResearchByokKey(provider, apiKey, maskedKey, timeoutMs);
   }
 
   if (!target) {

@@ -21,7 +21,7 @@ Strictly \`$0.00\` read-only advisor. Never spend BYOK credits and never run \`z
 ## 5-Step Protocol
 
 1. **Reuse Confirmed Brief & Research:** If the session already holds a confirmed \`ZAi Campaign Handoff Brief\` or non-stale \`research/icp-voc-dossier.json\`, consume them incrementally without re-asking locked fields or re-inventing personas.
-2. **Pre-Interview \`$0.00\` Scout (\`@zai-scout\`):** Run \`sophia_zai_hunt_deals\`, \`sophia_check_byok_balance\`, \`zai_local_preflight_doctor\`, plus \`zai_local_capture_ui_proof\` (if target URL given) or \`zai_local_inspect_video\` (if broken video given).
+2. **Pre-Interview \`$0.00\` Scout (\`@zai-scout\`) & On-Demand \`/zai-deep-research\`:** Run \`sophia_zai_hunt_deals\`, \`sophia_check_byok_balance\`, \`zai_local_preflight_doctor\`, plus \`zai_local_capture_ui_proof\` (if target URL given) or \`zai_local_inspect_video\` (if broken video given). When \`research/deep-research-dossier.json\` is missing/stale (\`>7d\`), the deal is unverified/outside catalog, or 10-country/\`versus\` intelligence is needed, invoke \`/zai-deep-research\` (\`zai_local_marketing_playbook\` \`action: "deep_research"\`) to scan \`COOKIE_SHORTER_THAN_TRIAL_TRAP\` and rank markets before locking scope.
 3. **\`HARD-GATE-ONE-QUESTION\` Interview:** Ask ONE concise question at a time until offer, audience, locale (\`vi\`/\`en\`), 3 Short hook angles, and budget cap are crystal clear. Challenge weak assumptions (cookie-vs-trial friction, DOM login walls, generic hooks).
 4. **Visual Outcome & Cost Preview:** Show the exact 1-Long (16:9 Corner-PiP 4K) + 3-Short (9:16 4K) deliverable structure, UI proof status, and estimated \`~$2.17\` BYOK cost.
 5. **Honest Verdict & Handoff Brief:** Issue \`GO | PIVOT | SKIP\` (consult \`@zai-kongming\` when \`--deep\` or high-stakes trade-offs apply) and output a structured \`ZAi Campaign Handoff Brief\` ready for \`/zai-plan\` or \`/zai-atoz\`.
@@ -44,7 +44,7 @@ Build a verified, spend-free campaign blueprint before Exit-7.
 ## Steps & Sub-Modes (\`validate\` | \`red-team\` | \`--advice\`)
 
 1. **Verify \`$0.00\` UI Proof & Strategy Gate:** Reuse cached \`ui-proof-grid-2x2.png\` if present, or delegate \`zai_local_capture_ui_proof\` to \`@zai-scout\`. Main Brain (\`opus\`) MUST call \`Read()\` on \`ui-proof-grid-2x2.png\` to verify 4 clean product views (or retry alternate \`candidateUrls\` / explicit \`allowDataDrivenUi: true\`).
-2. **Draft Awareness-Locked 4-Slot Funnel (\`@zai-director\`):** Call \`sophia_plan_1long_3short_funnel\` enforcing \`NO_ICP_NO_VIDEO_GATE\` + \`CLAIM_VS_EVIDENCE_RECONCILIATION_GATE\` (\`short_01\` problem-aware, \`short_02\` solution-aware, \`short_03\` product-aware, \`long_01\` most-aware) and verify conversion score \`>= 85\` via \`sophia_score_video_conversion\`.
+2. **Draft Awareness-Locked 4-Slot Funnel (\`@zai-director\`):** Call \`sophia_plan_1long_3short_funnel\` enforcing \`NO_ICP_NO_VIDEO_GATE\` + \`CLAIM_VS_EVIDENCE_RECONCILIATION_GATE\` (\`short_01\` problem-aware, \`short_02\` solution-aware, \`short_03\` product-aware, \`long_01\` most-aware) and verify conversion score \`>= 85\` via \`sophia_score_video_conversion\`. Enforce the 4 Hook Archetypes (\`resultFirst\`, \`switchFromExpensive\`, \`rapidStepByStep\`, \`contrarian\`), Fake-Experience Ban (\`forbidFirstPersonFakeExperience\`), \`presentationMode\` (\`kol_and_screen\` vs \`screen_only\`), Niche KOL Roster reuse (\`zai_local_marketing_playbook\` \`action: "kol_roster_match"\`), and 3-AI Native Trio Script Audit (\`action: "native_trio_audit"\`, explicit \`humanNativeReviewed: false\`). Call \`/zai-deep-research\` on-demand if \`research/deep-research-dossier.json\` is missing or stale.
 3. **Validate / Red-Team / \`--advice\`:**
    - \`/zai-plan validate\`: run deterministic \`NO_ICP_NO_VIDEO_GATE\` + \`CLAIM_VS_EVIDENCE_RECONCILIATION_GATE\` + \`zai_local_spend_shield\` + \`sophia_check_byok_balance\` + \`zai_local_preflight_doctor\`.
    - \`/zai-plan red-team\`: run 5-persona adversarial pre-mortem (\`/zai-predict\`) before Exit-7 spend.
@@ -161,7 +161,7 @@ Composes the 5-layer ZAiKit lifecycle spine by reference — never fork sub-skil
 
 ## Mạch 1 — Unbroken \`$0.00\` Pre-Spend Stretch (Composes \`zai-plan\`)
 
-- Execute \`zai-plan\` end to end: \`@zai-scout\` preflight + UI proof \`Read()\`, \`@zai-director\` 1-Long + 3-Short grounded scripts (\`>= 85\`), \`zai_local_spend_shield\`, and pre-spend \`@zai-suntzu\` audit.
+- Execute \`zai-plan\` end to end (calling \`/zai-deep-research\` on-demand when \`research/deep-research-dossier.json\` is missing/stale \`>7d\`, unverified, or 10-country localization is requested): \`@zai-scout\` preflight + UI proof \`Read()\`, \`@zai-director\` 1-Long + 3-Short grounded scripts (\`>= 85\`, Clean-Pixel MP4 default, 3-AI Native Trio audit), \`zai_local_spend_shield\`, and pre-spend \`@zai-suntzu\` audit.
 - Halt at **ONE single consolidated Exit-7 \`[A]\` spend boundary** and instruct the human operator to press \`[A]\` / \`Option+A\` in Radar (or run \`zai atoz approve\` in a real TTY).
 
 ## Reactive \`[A]\` Auto-Wakeup & Mạch 2 — Unbroken Post-\`[A]\` Delivery

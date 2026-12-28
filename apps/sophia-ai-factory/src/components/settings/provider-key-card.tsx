@@ -95,6 +95,27 @@ export const PROVIDERS: ProviderConfig[] = [
     tierGroup: 'optional',
   },
   {
+    id: 'firecrawl',
+    name: 'Firecrawl (Optional Deep Research — Live Pricing & Affiliate ToS Crawler)',
+    nameVi: 'Firecrawl (Tùy chọn Nghiên Cứu Sâu — Cào Bảng Giá & Điều Khoản Affiliate)',
+    hint: 'fc-...',
+    tierGroup: 'optional',
+  },
+  {
+    id: 'scrapecreators',
+    name: 'ScrapeCreators (Optional Deep Research — Viral Videos, Reddit VoC & Ad Library)',
+    nameVi: 'ScrapeCreators (Tùy chọn Nghiên Cứu Sâu — Video Viral, Reddit & Thư Viện Quảng Cáo)',
+    hint: 'x-api-key...',
+    tierGroup: 'optional',
+  },
+  {
+    id: 'monid',
+    name: 'Monid.ai (Optional MASTER — 10-Country Market Intel · Free Discover/Inspect)',
+    nameVi: 'Monid.ai (Tùy chọn MASTER — Tình Báo 10 Quốc Gia · Khám Phá Miễn Phí)',
+    hint: 'monid_live_...',
+    tierGroup: 'optional',
+  },
+  {
     id: 'd-id',
     name: 'D-ID (Deprecated Legacy Avatar — Revoke recommended)',
     nameVi: 'D-ID (Khóa Avatar cũ ngừng sử dụng — Khuyên thu hồi)',

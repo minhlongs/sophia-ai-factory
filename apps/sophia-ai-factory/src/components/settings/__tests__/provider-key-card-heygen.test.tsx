@@ -17,10 +17,13 @@ describe('BYOK Settings provider catalog & schema alignment', () => {
       'screenshotone',
       'shotstack',
       'inngest',
+      'firecrawl',
+      'scrapecreators',
+      'monid',
       'd-id',
       'muapi',
     ]);
-    expect(UI_PROVIDERS).toHaveLength(12);
+    expect(UI_PROVIDERS).toHaveLength(15);
   });
 
   it('exposes heygen as legacy optional override and wavespeed as failover pillar #2', () => {

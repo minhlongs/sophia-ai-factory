@@ -28,7 +28,10 @@ export type ValidatorProvider =
   | 'screenshotone'
   | 'urlbox'
   | 'shotstack'
-  | 'creatomate';
+  | 'creatomate'
+  | 'firecrawl'
+  | 'scrapecreators'
+  | 'monid';
 
 export interface ValidatorResult {
   /** True if the key passes provider-specific format checks. */

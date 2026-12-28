@@ -43,6 +43,9 @@ export const PROVIDERS = [
   'urlbox',
   'shotstack',
   'creatomate',
+  'firecrawl',
+  'scrapecreators',
+  'monid',
 ] as const
 
 const JSON_CONFIG_PROVIDERS = new Set<string>([

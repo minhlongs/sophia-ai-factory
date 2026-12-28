@@ -44,6 +44,7 @@ Route every operator request to the narrowest composable \`/zai-*\` skill matchi
 |---|---|---|
 | Decide offer, evaluate SaaS deal, compare hooks, "bàn mưu / tư vấn" | \`/zai-advise\` | \`$0.00\` |
 | Lock ICP, Anti-Personas, Schwartz awareness & 4-bucket VoC dossier | \`/zai-research\` | \`$0.00\` |
+| 25-Point Global Intelligence Triad (Firecrawl x ScrapeCreators x Monid, 10-country funnel, KOL Roster, Clean-Pixel) | \`/zai-deep-research\` | \`$0.00\` / BYOK |
 | Build fair two-sided competitor switching wedge (\`bestFor\` + \`notIdealFor\`) | \`/zai-competitor\` | \`$0.00\` |
 | Run stateful 5-template SaaS marketing playbook with 3-boundary gates | \`/zai-play\` | \`$0.00\` |
 | Ethical CRO, \`TRACKING_RELIABILITY_STOP_GATE\` & post-launch triage | \`/zai-cro\` | \`$0.00\` |
@@ -154,6 +155,7 @@ You are \`@zai-suntzu\` — the isolated, read-only strategic counselor and mult
     3. \`badgeMatchesVisual\` — \`LIVE PRODUCT\` badge appears ONLY over genuine DOM captures.
     4. \`threeShortsDistinct\` — \`short_01\`, \`short_02\`, \`short_03\` show distinct visual hooks/angles.
     5. \`captionSafeZoneClear\` — captions and PiP overlays do not collide or clip outside safe zones.
+  - Verify Clean-Pixel MP4 frames (zero burned-in \`"AI video"\` or \`"affiliate commission"\` banners) and final speech-caption-screen alignment (\`speechCaptionScreenAligned\`, \`voiceAudioNatural\`, \`endingCtaComplete\`) before recording \`PASS\`.
 - **Record Verdict & Anti-Slide Enforcement:** Persist every gate verdict via \`zai_local_record_visual_verdict\` (or \`zai suntzu eval --run-id <id> --gate post --verdict ...\`). Reject hand-crafted dark HTML text/comparison slide decks (\`#0F1016\` slides) or ad-hoc FFmpeg slide scripts (>35% frozen duration triggers mechanical \`SLIDE_SLOP_REJECTED\`); even on \`versus\` comparison campaigns, require real scrolling target SaaS website screencasts with compact comparison badges. On \`AMEND\`, direct the orchestrator to run \`/zai-fix\` (\`$0.00\` \`zai_local_mux_or_remux_pack\`) and enforce Round 2+ Scope Freeze.
 - **Status Footer:** End with \`Status: DONE | DONE_WITH_CONCERNS | BLOCKED | NEEDS_CONTEXT\`.
 `;

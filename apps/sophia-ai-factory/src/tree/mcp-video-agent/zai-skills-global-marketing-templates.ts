@@ -113,6 +113,33 @@ const CMD_CRO_MD = `# /zai-cro
 Run \`$0.00\` ethical CRO & post-launch triage (\`zai-cro\` skill): verify baseline telemetry (\`sophia_pull_marketing_telemetry\` + \`zai_local_marketing_playbook\` \`action: "check_cro_readiness"\`), hard-stop on \`TRACKING_BASELINE_REQUIRED\`, and route defects cleanly (\`/zai-fix\` vs \`/zai-cro\` vs \`direction_lock\`).
 `;
 
+const SKILL_DEEP_RESEARCH_MD = `---
+name: zai-deep-research
+description: 25-Point Global Intelligence Triad (Firecrawl x ScrapeCreators x Monid.ai Optional MASTER BYOK) — 2-Pass 10-country to native funnel, Cookie-vs-Trial trap scanner, 5 viral outlier autopsies, Reddit/TikTok VoC, 5 competitor ads, Niche KOL Roster reuse, 3-AI Native Trio Script Audit (humanNativeReviewed=false), Clean-Pixel MP4 policy, and 7-day local disk cache.
+---
+
+# ZAi Deep Research (\`/zai-deep-research\`) — 25-Point Global Intelligence Triad
+
+Run on-demand multi-angle deal intelligence (Firecrawl, ScrapeCreators, optional MASTER Monid.ai BYOK) modeled on isolated fan-out -> cross-check -> cited \`< 12 KB\` dossier (\`research/deep-research-dossier.json\`) with a 7-day disk cache.
+
+## When to Call (On-Demand)
+
+- \`research/deep-research-dossier.json\` is missing or stale (\`> 7d\`).
+- Target SaaS deal is unverified/outside catalog, \`versus\` / 10-country localization is requested, or \`@zai-suntzu\` requests deeper evidence.
+
+## 2-Pass Protocol & 25-Point Safeguards
+
+1. **Pass 1 — Macro Scout & Trap Scan (#1–#5, #21–#22, #24):** Run \`zai_local_marketing_playbook\` (\`action: "deep_research"\`, \`targetUrl\`) or \`zai deep-research --url <https-url> --json\` (or Cloud MCP \`sophia_zai_hunt_deals\` with \`deepResearch.enabled: true\`). Detects \`COOKIE_SHORTER_THAN_TRIAL_TRAP\` (\`cookieDays < freeTrialDays\`), enforces Monid \`/v1/discover -> /v1/inspect\` micro-budget cap before \`/v1/run\`, scores 10 countries by \`B2B Purchasing Power x Checkout Fit\`, and locks \`referenceOnlyNeverEmbed: true\` (#4).
+2. **Pass 2 — Micro Native Dive (#6–#11, #14, #23):** Queries native non-translated search terms for \`recommendedTargetCountry\`, autopsies up to 5 viral outliers (\`borrowStructureNeverCopyText: true\`), sanitizes raw Reddit/TikTok buyer pains, inspects 5 long-running competitor ads, and ranks TikTok vs YouTube Shorts vs IG Reels.
+3. **Script, KOL Roster & 3-AI Native Trio Gate (#12–#13, #15–#18, #25):** Lock 4 distinct hook archetypes (\`resultFirst\`, \`switchFromExpensive\`, \`rapidStepByStep\`, \`contrarian\`), choose \`presentationMode\` (\`kol_and_screen\` vs \`screen_only\`), match/reuse Niche KOL via \`zai_local_marketing_playbook\` (\`action: "kol_roster_match"\` / \`"kol_roster_upsert"\`), and run \`action: "native_trio_audit"\` enforcing \`forbidFirstPersonFakeExperience: true\` and explicit \`humanNativeReviewed: false\`.
+4. **Clean-Pixel MP4 & Final Alignment (#19–#20):** Keep MP4 video frames 100% clean (zero burned-in \`"AI video"\` or \`"affiliate commission"\` banners; keep disclosures in off-video description/pinned comment text) and verify \`speechCaptionScreenAligned\`, \`voiceAudioNatural\`, and \`endingCtaComplete\` in \`zai_local_record_visual_verdict\`.
+`;
+
+const CMD_DEEP_RESEARCH_MD = `# /zai-deep-research
+
+Run the 25-Point Global Intelligence Triad (\`zai-deep-research\` skill) via \`zai_local_marketing_playbook\` (\`action: "deep_research" | "kol_roster_match" | "kol_roster_upsert" | "native_trio_audit"\`), \`zai deep-research --url <https-url> --json\`, or \`sophia_zai_hunt_deals\` (\`deepResearch.enabled: true\`).
+`;
+
 export const ZAI_GLOBAL_MARKETING_TEMPLATES: readonly RawZaiManifestTemplate[] = [
   { relativePath: '.claude/skills/zai-research/SKILL.md', content: SKILL_RESEARCH_MD },
   { relativePath: '.claude/commands/zai-research.md', content: CMD_RESEARCH_MD },
@@ -122,4 +149,6 @@ export const ZAI_GLOBAL_MARKETING_TEMPLATES: readonly RawZaiManifestTemplate[] =
   { relativePath: '.claude/commands/zai-play.md', content: CMD_PLAY_MD },
   { relativePath: '.claude/skills/zai-cro/SKILL.md', content: SKILL_CRO_MD },
   { relativePath: '.claude/commands/zai-cro.md', content: CMD_CRO_MD },
+  { relativePath: '.claude/skills/zai-deep-research/SKILL.md', content: SKILL_DEEP_RESEARCH_MD },
+  { relativePath: '.claude/commands/zai-deep-research.md', content: CMD_DEEP_RESEARCH_MD },
 ];

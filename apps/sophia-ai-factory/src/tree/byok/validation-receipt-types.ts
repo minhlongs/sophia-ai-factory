@@ -83,6 +83,9 @@ export const PROVIDER_CAPABILITIES: Readonly<Record<string, readonly KeyCapabili
   urlbox: [],
   shotstack: [],
   creatomate: [],
+  firecrawl: [],
+  scrapecreators: [],
+  monid: [],
 };
 
 /**

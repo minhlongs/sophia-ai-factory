@@ -10,3 +10,7 @@ export {
   isProVideoByokProvider,
   validateProVideoByokKeyFormat,
 } from './pro-video-provider-catalog';
+export {
+  isDeepResearchByokProvider,
+  validateDeepResearchByokKeyFormat,
+} from './deep-research-provider-catalog';

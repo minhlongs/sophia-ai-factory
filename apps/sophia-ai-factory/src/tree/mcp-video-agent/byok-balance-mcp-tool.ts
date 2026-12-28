@@ -16,10 +16,18 @@ import {
   type UserApiKeyLookupResult,
 } from '@/tree/byok/user-api-key-store';
 import { maskApiKey } from '@/tree/byok/provider-health-checker';
+import { validateDeepResearchByokKeyFormat } from '@/tree/byok/deep-research-provider-catalog';
 import type { McpToolCallContext, McpToolDescriptor } from './mcp-protocol-types';
 import type { ToolExecutionResult } from './mcp-tool-handlers';
 
-export const BYOK_BALANCE_PROVIDERS = ['fal-ai', 'openrouter', 'elevenlabs'] as const;
+export const BYOK_BALANCE_PROVIDERS = [
+  'fal-ai',
+  'openrouter',
+  'elevenlabs',
+  'firecrawl',
+  'scrapecreators',
+  'monid',
+] as const;
 
 export type ByokBalanceProvider = (typeof BYOK_BALANCE_PROVIDERS)[number];
 
@@ -63,7 +71,7 @@ export const CheckByokBalanceInputSchema = z.object({
   providers: z
     .array(z.enum(BYOK_BALANCE_PROVIDERS))
     .min(1)
-    .max(3)
+    .max(6)
     .optional()
     .default(['fal-ai']),
   timeoutMs: z.number().int().min(1000).max(10_000).optional().default(5000),
@@ -72,7 +80,7 @@ export const CheckByokBalanceInputSchema = z.object({
 export const CHECK_BYOK_BALANCE_TOOL_DESCRIPTOR: McpToolDescriptor = {
   name: 'sophia_check_byok_balance',
   description:
-    'Inspect the authenticated account’s D1-encrypted BYOK provider keys (fal-ai, openrouter, elevenlabs) in Worker RAM and return masked balance/quota health without exposing raw API keys.',
+    'Inspect the authenticated account’s D1-encrypted BYOK provider keys (fal-ai, openrouter, elevenlabs, firecrawl, scrapecreators, monid) in Worker RAM and return masked balance/quota health without exposing raw API keys.',
   annotations: {
     readOnlyHint: true,
     destructiveHint: false,
@@ -87,7 +95,7 @@ export const CHECK_BYOK_BALANCE_TOOL_DESCRIPTOR: McpToolDescriptor = {
         type: 'array',
         items: { type: 'string', enum: [...BYOK_BALANCE_PROVIDERS] },
         minItems: 1,
-        maxItems: 3,
+        maxItems: 6,
         default: ['fal-ai'],
       },
       timeoutMs: {
@@ -108,6 +116,7 @@ const FAL_QUEUE_STATUS_URL =
   'https://queue.fal.run/fal-ai/flux/dev/requests/00000000-0000-0000-0000-000000000000/status';
 const OPENROUTER_KEY_URL = 'https://openrouter.ai/api/v1/auth/key';
 const ELEVENLABS_USER_URL = 'https://api.elevenlabs.io/v1/user';
+const MONID_DISCOVER_URL = 'https://api.monid.ai/v1/discover';
 
 const FAL_EXHAUSTED_REGEX =
   /exhausted\s+balance|user\s+is\s+locked|insufficient\s+(credits|balance|funds)/i;
@@ -500,6 +509,101 @@ async function probeElevenLabsBalance(
   };
 }
 
+async function probeMonidBalance(
+  trimmedKey: string,
+  maskedKey: string,
+  fetchImpl: typeof fetch,
+  timeoutMs: number,
+): Promise<ByokProviderBalanceCheck> {
+  const formatCheck = validateDeepResearchByokKeyFormat('monid', trimmedKey);
+  if (!formatCheck.ok) {
+    return buildInvalidKeyResult('monid', maskedKey, 400);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetchImpl(MONID_DISCOVER_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${trimmedKey}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ query: 'saas', limit: 1 }),
+      redirect: 'error',
+      signal: controller.signal,
+    });
+    if (res.status === 401 || res.status === 403) {
+      return buildInvalidKeyResult('monid', maskedKey, res.status);
+    }
+    if (res.status === 402) {
+      return {
+        provider: 'monid',
+        configured: true,
+        maskedKey,
+        valid: true,
+        hasMoney: false,
+        balanceStatus: 'EXHAUSTED_LOCKED',
+        currentBalanceUsd: 0,
+        currency: 'USD',
+        billingScopeGranted: false,
+        httpStatus: 402,
+        message: 'Monid.ai account balance is exhausted.',
+        messageVi: 'Số dư tài khoản Monid.ai đã hết.',
+      };
+    }
+    if (!res.ok) {
+      return buildUpstreamErrorResult('monid', maskedKey, { httpStatus: res.status });
+    }
+    return {
+      provider: 'monid',
+      configured: true,
+      maskedKey,
+      valid: true,
+      hasMoney: true,
+      balanceStatus: 'ACTIVE_API_SCOPE_ONLY',
+      currentBalanceUsd: null,
+      currency: 'USD',
+      billingScopeGranted: false,
+      httpStatus: res.status,
+      message: 'Monid.ai key verified via free $0.00 /v1/discover endpoint.',
+      messageVi: 'Khóa Monid.ai đã xác thực qua cổng /v1/discover miễn phí ($0.00).',
+    };
+  } catch (err) {
+    const timedOut =
+      controller.signal.aborted || (err instanceof Error && err.name === 'AbortError');
+    return buildUpstreamErrorResult('monid', maskedKey, { timedOut });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function probeNonDestructiveResearchProvider(
+  provider: 'firecrawl' | 'scrapecreators',
+  trimmedKey: string,
+  maskedKey: string,
+): ByokProviderBalanceCheck {
+  const formatCheck = validateDeepResearchByokKeyFormat(provider, trimmedKey);
+  if (!formatCheck.ok) {
+    return buildInvalidKeyResult(provider, maskedKey, 400);
+  }
+  const label = provider === 'firecrawl' ? 'Firecrawl' : 'ScrapeCreators';
+  return {
+    provider,
+    configured: true,
+    maskedKey,
+    valid: true,
+    hasMoney: true,
+    balanceStatus: 'ACTIVE_API_SCOPE_ONLY',
+    currentBalanceUsd: null,
+    currency: 'USD',
+    billingScopeGranted: false,
+    httpStatus: 200,
+    message: `${label} key is configured and format-valid (non-destructive $0.00 check; scraping credits not consumed).`,
+    messageVi: `Khóa ${label} đã được cấu hình và đúng định dạng (kiểm tra an toàn $0.00 không tốn credit cào dữ liệu).`,
+  };
+}
+
 async function inspectSingleProvider(
   ownerId: string,
   provider: ByokBalanceProvider,
@@ -524,6 +628,12 @@ async function inspectSingleProvider(
   }
   if (provider === 'openrouter') {
     return probeOpenRouterBalance(trimmedKey, maskedKey, fetchImpl, timeoutMs);
+  }
+  if (provider === 'firecrawl' || provider === 'scrapecreators') {
+    return probeNonDestructiveResearchProvider(provider, trimmedKey, maskedKey);
+  }
+  if (provider === 'monid') {
+    return probeMonidBalance(trimmedKey, maskedKey, fetchImpl, timeoutMs);
   }
   return probeElevenLabsBalance(trimmedKey, maskedKey, fetchImpl, timeoutMs);
 }

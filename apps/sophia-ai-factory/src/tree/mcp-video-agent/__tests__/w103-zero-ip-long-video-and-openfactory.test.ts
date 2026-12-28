@@ -27,10 +27,10 @@ afterEach(() => {
 });
 
 describe('Wave 103 — Zero-IP 4K Long-Video Guarantee & OpenFactory Parity', () => {
-  it('preserves hard invariants: 9 local MCP tools, 56 skill manifest entries, zero drawtext', () => {
+  it('preserves hard invariants: 9 local MCP tools, 58 skill manifest entries, zero drawtext', () => {
     expect(ZAI_LOCAL_MCP_TOOL_NAMES).toHaveLength(9);
     const manifest = buildZaiSovereignSkillsManifest();
-    expect(manifest.entries).toHaveLength(56);
+    expect(manifest.entries).toHaveLength(58);
     const atozEntry = manifest.entries.find((e) => e.relativePath === '.claude/skills/zai-atoz/SKILL.md');
     const fixEntry = manifest.entries.find((e) => e.relativePath === '.claude/skills/zai-fix/SKILL.md');
     expect(atozEntry?.content).toContain('MAX_SAME_STEP_RETRIES = 3');
