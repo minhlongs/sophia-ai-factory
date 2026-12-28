@@ -9,6 +9,7 @@
  * @module tree/mcp-video-agent/zai-master-installer
  */
 
+import { buildCliBentoTuiPrimitivesBlock } from './zai-zero-ip-bento-tui-template';
 import {
   buildCliRadarHudBlock,
   buildCliRedactionAndTelemetryMapperBlock,
@@ -1209,6 +1210,7 @@ export function buildZeroIpMasterZaiCliScript(params: ZeroIpMasterZaiCliParams):
     buildCliAtozBlock(),
     buildCliSkillsSyncAndUpdateBlock(),
     buildCliCockpitProvisionBlock(),
+    buildCliBentoTuiPrimitivesBlock(),
     buildCliRadarHudBlock(),
     buildCliCockpitLauncherBlock(),
     buildCliMainBlock(),
