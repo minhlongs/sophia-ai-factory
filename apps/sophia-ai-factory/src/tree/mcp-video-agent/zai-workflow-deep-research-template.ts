@@ -891,6 +891,7 @@ const finalResult = await agent(
     'Write TWO complete, high-signal files using the Write tool:',
     '1. ' + reportRelPath + ' (300-600 lines comprehensive cited Markdown report covering ALL 25 points: Product/Pricing/ROI table, Affiliate ToS & Cookie-vs-Trial verdict, Live DOM Screencast Plan, Verbatim Web Citations, 10-Country Scorecard table, Native Queries & Cultural Playbook, 5 Viral Outlier Autopsies, Raw Reddit/Forum Buyer Pains, 5 Competitor Ad 0-3s Breakdowns, 3-Vote Adversarial Verification Table showing Surviving vs Refuted/BANNED Claims, 4 Hook Scripts + 3-AI Native Trio Critiques with humanNativeReviewed=false, KOL Roster Profile, Clean-Pixel MP4 Policy #19, and Posting/Review Cadence #16 + #20).',
     '2. ' + dossierRelPath + ' AND ' + brandDossierRelPath + ' (complete validated zai.deep_research_dossier.v1 JSON consumed directly by /zai-advise, /zai-atoz, and @zai-suntzu, with referenceOnlyNeverEmbed: true, borrowStructureNeverCopyText: true, forbidFirstPersonFakeExperience: true, humanNativeReviewed: false, cleanVideoPixelsNoAiOrCommissionBanner: true, and corroborated/refuted claim citations).',
+    '3. Subagent execution rule: invoke @zai-suntzu, @zai-director, @zai-fixer, and @zai-scout as foreground parallel Agent calls (omit run_in_background: true).',
     'Structured evidence payload:',
     synthesisContext,
   ].join('\\n'),

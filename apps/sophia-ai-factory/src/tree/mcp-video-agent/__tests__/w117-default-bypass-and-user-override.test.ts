@@ -173,7 +173,7 @@ describe('Wave 117 & 118: Default Bypass Autopilot, 4-Tier User-Override, Self-I
     expect(installScript).toContain('INSTALL_DEPS="1"');
     expect(installScript).toContain('--no-install-deps)');
     expect(installScript).toContain('HOMEBREW_NO_AUTO_UPDATE=1 brew install $MISSING_BREW');
-    expect(installScript).toContain('export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$HOME/.zai/bin:$PATH"');
+    expect(installScript).toContain('export PATH="$HOME/.zai/bin:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"');
     expect(installScript).not.toContain('ZAI_CLAUDE_PERMISSION_MODE');
   });
 
@@ -382,7 +382,7 @@ describe('Wave 117 & 118: Default Bypass Autopilot, 4-Tier User-Override, Self-I
     expect(tmuxConf).toContain('setw -g pane-base-index 0');
 
     const cmdScript = fs.readFileSync(out.commandPath, 'utf8');
-    expect(cmdScript).toContain('export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$HOME/.zai/bin:$PATH"');
+    expect(cmdScript).toContain('export PATH="$HOME/.zai/bin:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"');
     expect(cmdScript).toContain(`TMUX_BIN='${fakeTmux}'`);
     expect(cmdScript).toContain('unset TMUX');
     expect(cmdScript).toContain('new-session -d -s warroom -x 175 -y 45');

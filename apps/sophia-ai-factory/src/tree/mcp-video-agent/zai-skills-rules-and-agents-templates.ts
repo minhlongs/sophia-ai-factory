@@ -92,6 +92,7 @@ Concerns/Blockers: optional
 
 ## Escalation & Clean-Room Review
 
+- **Foreground Parallel Subagents:** Always invoke \`@zai-suntzu\`, \`@zai-director\`, \`@zai-fixer\`, and \`@zai-scout\` as foreground parallel \`Agent\`/\`Task\` calls (omit \`run_in_background: true\`) so subagents inherit foreground \`--dangerously-skip-permissions\` on both \`user,project,local\` and \`project,local\` hosts.
 - **Isolated Review:** \`/zai-review\` MUST spawn a fresh \`@zai-suntzu\` with ONLY contract/brief + receipt + 4 contact-sheet paths — zero orchestrator reasoning history.
 - **Model Escalation:** After 2 failed repair attempts or unresolved Round 3 review blockers, escalate to \`@zai-kongming\` for single-run strategic counsel before retrying.
 `;
