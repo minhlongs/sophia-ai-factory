@@ -56,6 +56,25 @@ async function handler(request: NextRequest): Promise<NextResponse> {
   if (!db) throw new Error('D1 database binding not available');
 
   try {
+    // Read-before-write probe: skip all 3 UPDATE statements (0 D1 writes) when no
+    // handover rows are eligible for transition (schema statuses: pending, active, at_risk, churned).
+    const activeProbeStmt = db.prepare(
+      `SELECT 1 AS has_active FROM customer_handovers
+        WHERE status IN ('pending', 'active')
+           OR (customer_first_run_at IS NOT NULL AND status != 'active')
+        LIMIT 1`,
+    );
+    if (typeof activeProbeStmt.first === 'function') {
+      const hasActive = await activeProbeStmt.first<{ has_active: number }>();
+      if (hasActive === null) {
+        logger.info('[Cron/HandoverStatusSync] Idle — skipped UPDATE queries', {
+          durationMs: Date.now() - startedAt,
+        });
+        finishCronCheckIn(cronCtx, CRON_NAME);
+        return NextResponse.json({ success: true, ...counts, idleSkipped: true });
+      }
+    }
+
     const now = Math.floor(Date.now() / 1000);
     const atRiskCutoff = now - AT_RISK_DAYS * 24 * 3600;
     const churnedCutoff = now - CHURNED_DAYS * 24 * 3600;

@@ -11,6 +11,7 @@ import {
   PERMITTED_CRON_ROUTES,
   assertCronAlignment,
   buildVerifiedRouteMap,
+  filterPermittedRouteMap,
   injectScheduledHandler,
   routeExists,
 } from '../inject-scheduled-handler.mjs';
@@ -58,7 +59,9 @@ async function buildAndImportWorker(
   permittedRoutes = routesOnDisk,
 ) {
   const rootDir = createFakeAppTree(routesOnDisk);
-  fs.writeFileSync(path.join(rootDir, 'wrangler.toml'), '[triggers]\ncrons = ' + JSON.stringify(Object.keys(routeMap)) + '\n');
+  const activeMap = filterPermittedRouteMap(routeMap, permittedRoutes);
+  const expectedCrons = Object.keys(activeMap).length > 0 ? Object.keys(activeMap) : Object.keys(routeMap);
+  fs.writeFileSync(path.join(rootDir, 'wrangler.toml'), '[triggers]\ncrons = ' + JSON.stringify(expectedCrons) + '\n');
   const workerFilePath = path.join(rootDir, 'worker.mjs');
   const comma = trailingComma ? ',' : '';
   const initialWorker = [

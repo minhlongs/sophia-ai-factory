@@ -19,10 +19,14 @@ WRANGLER_CRONS=$(grep -E "^crons\s*=" "$WRANGLER_FILE" \
   | tr -d '"' \
   | sort -u)
 
-# Extract CRON_ROUTES keys from handler script (lines like "'*/5 * * * *':")
-HANDLER_CRONS=$(grep -oE "'[^']+':\s*\[" "$HANDLER_FILE" \
-  | sed -E "s/'([^']+)':.*/\1/" \
-  | sort -u)
+# Extract active permitted CRON_ROUTES keys from handler script + scheduled-cron-policy.json
+HANDLER_CRONS=$(HANDLER_FILE="$HANDLER_FILE" node --input-type=module -e "
+  import { pathToFileURL } from 'node:url';
+  import { resolve } from 'node:path';
+  const mod = await import(pathToFileURL(resolve(process.env.HANDLER_FILE)).href);
+  const active = mod.filterPermittedRouteMap(mod.CRON_ROUTES, mod.PERMITTED_CRON_ROUTES);
+  for (const pattern of Object.keys(active)) console.log(pattern);
+" | sort -u)
 
 echo "wrangler.toml crons:"
 echo "$WRANGLER_CRONS" | sed 's/^/  /'

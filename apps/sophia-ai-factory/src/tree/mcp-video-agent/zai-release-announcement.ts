@@ -105,6 +105,7 @@ export interface ZaiReleaseNotifyResult {
 }
 
 const cliShaByOriginCache = new Map<string, string>();
+const bundleReleaseByCommitOriginCache = new Map<string, ZaiWorkstationBundleRelease>();
 let skillsManifestShaCache: string | null = null;
 
 function sha256Hex(value: string): string {
@@ -153,17 +154,28 @@ export function getMemoizedZaiSkillsManifestSha256(): string {
 
 export function resetZaiReleaseMemoCachesForTest(): void {
   cliShaByOriginCache.clear();
+  bundleReleaseByCommitOriginCache.clear();
   skillsManifestShaCache = null;
 }
 
 export function computeZaiWorkstationBundleRelease(
   originUrl = 'https://aff.mekongmind.com',
 ): ZaiWorkstationBundleRelease {
-  const canonicalCliSha256 = getMemoizedZaiCliSha256ForOrigin(originUrl);
+  const normalizedOrigin = normalizeReleaseOriginUrl(originUrl);
+  const commitSha = readRuntimeSecretVar('COMMIT_SHA');
+  const cacheKey =
+    commitSha && commitSha !== 'dev' ? `${commitSha}:${normalizedOrigin}` : null;
+
+  if (cacheKey) {
+    const cached = bundleReleaseByCommitOriginCache.get(cacheKey);
+    if (cached) return cached;
+  }
+
+  const canonicalCliSha256 = getMemoizedZaiCliSha256ForOrigin(normalizedOrigin);
   const skillsManifestSha256 = getMemoizedZaiSkillsManifestSha256();
   const bundleSha256 = sha256Hex(`${canonicalCliSha256}:${skillsManifestSha256}`);
 
-  return {
+  const release: ZaiWorkstationBundleRelease = {
     bundleSha256,
     bundleId16: bundleSha256.slice(0, 16),
     bundleShortHash: bundleSha256.slice(0, 12),
@@ -172,6 +184,18 @@ export function computeZaiWorkstationBundleRelease(
     cliVersion: ZAI_MASTER_CLI_VERSION,
     harnessProtocolVersion: ZAI_HARNESS_PROTOCOL_VERSION,
   };
+
+  if (cacheKey) {
+    if (bundleReleaseByCommitOriginCache.size >= MAX_ORIGIN_CACHE_SIZE) {
+      const oldestKey = bundleReleaseByCommitOriginCache.keys().next().value;
+      if (oldestKey !== undefined) {
+        bundleReleaseByCommitOriginCache.delete(oldestKey);
+      }
+    }
+    bundleReleaseByCommitOriginCache.set(cacheKey, release);
+  }
+
+  return release;
 }
 
 export function sanitizeReleaseHighlights(

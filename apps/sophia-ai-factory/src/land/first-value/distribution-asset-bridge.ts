@@ -14,6 +14,12 @@
  */
 
 import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
+import {
+  checkPlatformR2UploadAllowed,
+  PLATFORM_R2_CEILING_ERROR_MESSAGE,
+  recordPlatformR2DeltaBytes,
+  resolveCloudflareRuntimeEnvSync,
+} from '@/seed/finops/r2-ceiling-guard';
 import { getReviewById } from '@/tree/first-value/first-value-review-repo';
 
 /** Safe prototype cap for Cloudflare Workers 128 MB isolate memory budget. */
@@ -26,6 +32,13 @@ export interface SaveDistributionAssetInput {
   readonly artifactId: string;
   readonly durationSec: number;
   readonly mp4Bytes: Uint8Array;
+  readonly r2CeilingOptions?: {
+    readonly backupsBucket?: R2Bucket | null;
+    readonly videoBucket?: R2Bucket | null;
+    readonly softCapBytes?: number;
+    readonly hardCapBytes?: number;
+    readonly bypassCache?: boolean;
+  };
 }
 
 export type SaveDistributionAssetResult =
@@ -64,6 +77,69 @@ export function isValidMp4Bytes(bytes: Uint8Array): boolean {
 async function computeSha256Hex(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', bytes as BufferSource);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function uploadApprovedMp4IfAbsent(
+  r2: R2Bucket,
+  r2ObjectKey: string,
+  input: SaveDistributionAssetInput,
+  reviewVersion: number,
+  sha256Hex: string,
+): Promise<{ ok: true; didWriteObject: boolean } | { ok: false; result: SaveDistributionAssetResult }> {
+  const preExistingObj =
+    typeof r2.head === 'function' ? await r2.head(r2ObjectKey).catch(() => null) : null;
+  if (preExistingObj) {
+    return { ok: true, didWriteObject: false };
+  }
+
+  // Enforce platform R2 <= 7.0 GiB free-tier ceiling before writing new MP4 bytes
+  const runtimeEnv = resolveCloudflareRuntimeEnvSync();
+  const guard = await checkPlatformR2UploadAllowed(
+    {
+      mediaBucket: r2,
+      backupsBucket:
+        input.r2CeilingOptions?.backupsBucket ??
+        (runtimeEnv.BACKUPS_BUCKET as R2Bucket | undefined) ??
+        null,
+      videoBucket:
+        input.r2CeilingOptions?.videoBucket ??
+        (runtimeEnv.VIDEO_BUCKET as R2Bucket | undefined) ??
+        null,
+      softCapBytes: input.r2CeilingOptions?.softCapBytes,
+      hardCapBytes: input.r2CeilingOptions?.hardCapBytes,
+    },
+    input.mp4Bytes.byteLength,
+    { bypassCache: input.r2CeilingOptions?.bypassCache },
+  );
+
+  if (!guard.allowed) {
+    return {
+      ok: false,
+      result: {
+        ok: false,
+        status: 507,
+        code: 'PLATFORM_R2_CEILING_REACHED',
+        error: PLATFORM_R2_CEILING_ERROR_MESSAGE,
+      },
+    };
+  }
+
+  const putRes = await r2.put(r2ObjectKey, input.mp4Bytes, {
+    onlyIf: { etagDoesNotMatch: '*' },
+    httpMetadata: { contentType: 'video/mp4' },
+    customMetadata: {
+      orgId: input.orgId,
+      userId: input.userId,
+      artifactId: input.artifactId,
+      reviewVersion: String(reviewVersion),
+      sha256Hex,
+    },
+  });
+  const didWriteObject = putRes !== null;
+  if (didWriteObject) {
+    recordPlatformR2DeltaBytes(input.mp4Bytes.byteLength);
+  }
+  return { ok: true, didWriteObject };
 }
 
 export async function saveApprovedMp4ForDistribution(
@@ -128,23 +204,17 @@ export async function saveApprovedMp4ForDistribution(
   // Conditional R2 creation: `r2.put(..., { onlyIf: { etagDoesNotMatch: '*' } })` returns null
   // without throwing when another request already created the object. Track `didWriteObject`
   // so a losing race NEVER deletes an object committed by another request.
-  const preExistingObj = typeof r2.head === 'function' ? await r2.head(r2ObjectKey).catch(() => null) : null;
-  let didWriteObject = false;
-
-  if (!preExistingObj) {
-    const putRes = await r2.put(r2ObjectKey, input.mp4Bytes, {
-      onlyIf: { etagDoesNotMatch: '*' },
-      httpMetadata: { contentType: 'video/mp4' },
-      customMetadata: {
-        orgId: input.orgId,
-        userId: input.userId,
-        artifactId: input.artifactId,
-        reviewVersion: String(review.version),
-        sha256Hex,
-      },
-    });
-    didWriteObject = putRes !== null;
+  const uploadOutcome = await uploadApprovedMp4IfAbsent(
+    r2,
+    r2ObjectKey,
+    input,
+    review.version,
+    sha256Hex,
+  );
+  if (!uploadOutcome.ok) {
+    return uploadOutcome.result;
   }
+  const didWriteObject = uploadOutcome.didWriteObject;
 
   const videoId = `vid_${crypto.randomUUID().replace(/-/g, '').slice(0, 24)}`;
   const safeDuration = Math.max(1, Math.min(600, Math.round(input.durationSec || review.durationSec || 30)));
@@ -187,6 +257,7 @@ export async function saveApprovedMp4ForDistribution(
 
     if (didWriteObject) {
       await r2.delete(r2ObjectKey).catch(() => {});
+      recordPlatformR2DeltaBytes(-input.mp4Bytes.byteLength);
     }
     return {
       ok: false,

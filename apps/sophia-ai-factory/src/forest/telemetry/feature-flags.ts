@@ -8,15 +8,37 @@ import { getErrorMessage } from '@/seed/utils/to-error';
 import {
   POSTHOG_DECIDE_URL,
   CACHE_TTL_SECONDS,
+  featureFlagL1Cache,
+  clearFeatureFlagMemoryCacheForTests,
   getKv,
   getAllFlags,
 } from './feature-flags-helpers';
 
-export { getAllFlags };
+export { getAllFlags, clearFeatureFlagMemoryCacheForTests };
+
+async function readFlagFromKv(
+  kv: KVNamespace,
+  cacheKey: string,
+): Promise<string | boolean | undefined> {
+  try {
+    const cached = await kv.get(cacheKey);
+    if (cached === null) return undefined;
+    try {
+      return JSON.parse(cached) as string | boolean;
+    } catch {
+      return cached;
+    }
+  } catch (err) {
+    logger.warn('[signals] KV get failed', {
+      error: getErrorMessage(err),
+    });
+    return undefined;
+  }
+}
 
 /**
  * Evaluate a single feature flag for a distinct_id.
- * Caches PostHog /decide/ response in EXPERIMENT_KV for 60s.
+ * Checks L1 isolate RAM cache (5m TTL) before EXPERIMENT_KV (60s TTL) and PostHog /decide/.
  * Returns the flag value (string/boolean) or null if not found.
  */
 export async function flag(
@@ -24,23 +46,19 @@ export async function flag(
   distinctId: string,
 ): Promise<string | boolean | null> {
   const cacheKey = `flag:${flagName}:${distinctId}`;
-  const kv = getKv();
 
-  // Cache hit
+  // L1 isolate RAM hit (0 KV reads/writes)
+  const memCached = featureFlagL1Cache.get(cacheKey);
+  if (memCached !== undefined) {
+    return memCached as string | boolean;
+  }
+
+  const kv = getKv();
   if (kv) {
-    try {
-      const cached = await kv.get(cacheKey);
-      if (cached !== null) {
-        try {
-          return JSON.parse(cached) as string | boolean;
-        } catch {
-          return cached;
-        }
-      }
-    } catch (err) {
-      logger.warn('[signals] KV get failed', {
-        error: getErrorMessage(err),
-      });
+    const kvCached = await readFlagFromKv(kv, cacheKey);
+    if (kvCached !== undefined) {
+      featureFlagL1Cache.set(cacheKey, kvCached);
+      return kvCached;
     }
   }
 
@@ -71,11 +89,14 @@ export async function flag(
     });
   }
 
-  // Write to cache (fire-and-forget)
-  if (kv && flagValue !== null) {
-    kv.put(cacheKey, JSON.stringify(flagValue), { expirationTtl: CACHE_TTL_SECONDS }).catch(
-      () => {},
-    );
+  // Populate L1 RAM cache and L2 KV cache (fire-and-forget)
+  if (flagValue !== null) {
+    featureFlagL1Cache.set(cacheKey, flagValue);
+    if (kv) {
+      kv.put(cacheKey, JSON.stringify(flagValue), { expirationTtl: CACHE_TTL_SECONDS }).catch(
+        () => {},
+      );
+    }
   }
 
   return flagValue;

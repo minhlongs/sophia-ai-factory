@@ -123,6 +123,23 @@ export async function flushOutbox(db: D1Database): Promise<{ sent: number; faile
   const lockExpirySec = 5 * 60; // 5 minutes — stale lock threshold
   const staleCutoff = now - STALE_OUTBOX_AGE_SEC;
 
+  // Read-before-write probe: skip both UPDATE statements (0 D1 row writes) when idle.
+  const staleLockCutoff = now - lockExpirySec;
+  const probeStmt = db
+    .prepare(
+      `SELECT 1 AS has_work FROM welcome_email_outbox
+       WHERE (status = 'pending' AND (next_retry_at <= ?1 OR (created_at > 0 AND created_at < ?2)))
+          OR (status = 'processing' AND locked_at < ?3)
+       LIMIT 1`,
+    )
+    .bind(now, staleCutoff, staleLockCutoff);
+  if (typeof probeStmt.first === 'function') {
+    const hasWork = await probeStmt.first<{ has_work: number }>();
+    if (hasWork === null) {
+      return { sent: 0, failed: 0, skipped: 0 };
+    }
+  }
+
   // Expire historic pending rows (>48h old) before claiming active rows so
   // enabling or resuming the outbox flush never blasts stale backlog emails.
   await db
@@ -136,18 +153,19 @@ export async function flushOutbox(db: D1Database): Promise<{ sent: number; faile
     .bind(staleCutoff)
     .run();
 
-  // Claim rows atomically before reading — prevents concurrent cron runs from
-  // grabbing the same rows and sending duplicate emails.
+  // Claim pending rows and reclaim stale processing locks atomically before reading —
+  // prevents concurrent cron runs from grabbing the same rows and sending duplicate emails.
   await db
     .prepare(
       `UPDATE welcome_email_outbox
        SET status = 'processing', locked_at = ?1
-       WHERE status = 'pending'
-         AND next_retry_at <= ?1
-         AND (locked_at IS NULL OR locked_at < ?2)
+       WHERE (status = 'pending'
+              AND next_retry_at <= ?1
+              AND (locked_at IS NULL OR locked_at < ?2))
+          OR (status = 'processing' AND locked_at < ?2)
        LIMIT ?3`,
     )
-    .bind(now, now - lockExpirySec, BATCH_SIZE)
+    .bind(now, staleLockCutoff, BATCH_SIZE)
     .run();
 
   // Only fetch the rows WE just locked (locked_at == now and status == 'processing')

@@ -12,7 +12,15 @@ minify = true
 keep_names = false
 
 [limits]
-cpu_ms = 300000
+cpu_ms = 30000
+
+[observability]
+enabled = true
+head_sampling_rate = 0.05
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.01
 
 # Health check worker (bypasses OpenNext bundling)
 [env.health]
@@ -111,7 +119,7 @@ name = "EMAIL"
 # "0 7 * * *"  — daily 07:00 UTC → /api/cron/llm-cache-purge (Phase 4E.3: expire-then-delete llm_cache rows)
 # "0 */4 * * *" — every 4 hours → /api/cron/affiliate-scout (PREMIUM+ affiliate network discovery)
 # "30 3 * * *" — daily 03:30 UTC → /api/cron/hash-chain-verification (SOC 2 CC7.2 audit log integrity check)
-crons = ["*/5 * * * *", "*/10 * * * *", "*/15 * * * *", "5 * * * *", "7 * * * *", "10 * * * *", "0 */4 * * *", "0 0 * * *", "0 0 1 * *", "0 1 * * *", "5 1 * * *", "0 2 * * *", "0 3 * * *", "30 3 * * *", "0 4 * * *", "0 5 * * *", "0 6 * * *", "0 6 * * 1", "0 7 * * *", "*/30 * * * *", "0 * * * *"]
+crons = ["*/5 * * * *", "*/15 * * * *", "7 * * * *", "10 * * * *", "0 0 * * *", "0 0 1 * *", "0 1 * * *", "0 5 * * *", "0 6 * * *"]
 # REMOVED: "* * * * *" (workflow-stepper) and "*/2 * * * *" (fulfillment-retry) — dead minute-level crons pruned for Zero-COGS.
 # /api/cron/email-outbox-flush moved to "*/5 * * * *".
 # "0 6 * * *"   — daily 06:00 UTC → /api/cron/fulfillment-reconcile (F8: orphan-purchase drift detection; dead since 2026-05-02 commit a4d54d8d)
@@ -258,6 +266,13 @@ GEO_BLOCK_GLOBAL_OPEN = "true"
 # Prevents drift between the hardcoded constant and the actual deployed adapter version.
 OPENNEXT_VERSION = "1.19.11"
 # === OPENNEXT-VERSION-END ===
+
+# === FINOPS-R2-CEILING-BEGIN ===
+# Platform R2 storage caps across BACKUPS_BUCKET + MEDIA_BUCKET + VIDEO_BUCKET
+# (reserves 3.0 GiB of shared 10 GB Cloudflare account free tier for OpenNext + sibling buckets).
+R2_PLATFORM_SOFT_CAP_BYTES = "6979321856"
+R2_PLATFORM_HARD_CAP_BYTES = "7516192768"
+# === FINOPS-R2-CEILING-END ===
 
 # ── ultracode worker (standalone) ───────────────────────────────────────────
 [env.ultracode]

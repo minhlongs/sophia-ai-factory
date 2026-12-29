@@ -2,7 +2,7 @@
  * GET /api/affiliates/stats
  *
  * Returns aggregated platform-wide and partner-specific affiliate stats.
- * Uses Cloudflare KV_KV with 60-second TTL for edge performance.
+ * Uses bounded isolate RAM cache (60s TTL, max 256 entries) — zero Cloudflare KV writes.
  *
  * @module app/api/affiliates/stats
  */
@@ -10,6 +10,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/seed/auth/better-auth-session';
 import { isUserAdminWithRole } from '@/seed/auth/is-user-admin';
+import { IsolateTtlCache } from '@/seed/finops/isolate-ttl-cache';
 import {
   getAffiliateLedgerStats,
   getPartnerLedgerStats,
@@ -17,51 +18,29 @@ import {
 } from '@/tree/affiliates/affiliate-ledger-service';
 import { logger } from '@/seed/utils/logger-utility';
 
-function getKv(): KVNamespace | null {
-  if (typeof globalThis !== 'undefined') {
-    const g = globalThis as Record<string, unknown>;
-    if (g.KV_KV && typeof (g.KV_KV as KVNamespace).get === 'function') {
-      return g.KV_KV as KVNamespace;
-    }
-    const env = (g as Record<string, Record<string, unknown>>).__env__;
-    if (env?.KV_KV && typeof (env.KV_KV as KVNamespace).get === 'function') {
-      return env.KV_KV as KVNamespace;
-    }
-  }
-  return null;
-}
+const STATS_CACHE_TTL_MS = 60_000;
+const statsMemoryCache = new IsolateTtlCache<unknown>(256, STATS_CACHE_TTL_MS);
 
-async function readKvJson(kv: KVNamespace | null, key: string): Promise<unknown> {
-  if (!kv) return null;
-  try {
-    return await kv.get(key, 'json');
-  } catch (kvErr) {
-    logger.warn('[AffiliatesStatsRoute] KV read error', { error: String(kvErr) });
-    return null;
-  }
-}
-
-async function writeKvJson(kv: KVNamespace | null, key: string, value: unknown): Promise<void> {
-  if (!kv || !value) return;
-  await kv.put(key, JSON.stringify(value), { expirationTtl: 60 }).catch(() => {});
-}
-
-async function resolvePlatformStats(kv: KVNamespace | null): Promise<unknown> {
+async function resolvePlatformStats(): Promise<unknown> {
   const cacheKey = 'affiliate:stats:platform';
-  const cached = await readKvJson(kv, cacheKey);
-  if (cached) return cached;
+  const cached = statsMemoryCache.get(cacheKey);
+  if (cached !== undefined) return cached;
   const fresh = await getAffiliateLedgerStats();
-  await writeKvJson(kv, cacheKey, fresh);
+  if (fresh) {
+    statsMemoryCache.set(cacheKey, fresh);
+  }
   return fresh;
 }
 
-async function resolvePartnerStats(kv: KVNamespace | null, userId: string): Promise<unknown> {
+async function resolvePartnerStats(userId: string): Promise<unknown> {
   const cacheKey = `affiliate:stats:partner:${userId}`;
-  const cached = await readKvJson(kv, cacheKey);
-  if (cached) return cached;
+  const cached = statsMemoryCache.get(cacheKey);
+  if (cached !== undefined) return cached;
   const partner = await getPartnerSummary(userId);
   const fresh = partner ? await getPartnerLedgerStats(partner.id) : null;
-  await writeKvJson(kv, cacheKey, fresh);
+  if (fresh) {
+    statsMemoryCache.set(cacheKey, fresh);
+  }
   return fresh;
 }
 
@@ -75,11 +54,10 @@ export async function GET(_request: NextRequest) {
       );
     }
 
-    const kv = getKv();
     const { isAdmin } = await isUserAdminWithRole(user);
 
-    const platformStats = isAdmin ? await resolvePlatformStats(kv) : null;
-    const partnerStats = await resolvePartnerStats(kv, user.id);
+    const platformStats = isAdmin ? await resolvePlatformStats() : null;
+    const partnerStats = await resolvePartnerStats(user.id);
 
     return NextResponse.json({
       success: true,

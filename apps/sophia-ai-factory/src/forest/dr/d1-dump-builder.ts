@@ -23,6 +23,20 @@ const SQLITE_INTERNAL_TABLES = new Set([
   'key_versions',
 ]);
 
+/**
+ * Ephemeral / high-churn cache & rate-limit tables excluded from daily SQL dumps
+ * to cut D1 read rows and R2 backup bloat without losing any durable business data.
+ * Never add financial, user, org, BYOK (`user_api_keys`), video, or affiliate ledger tables here.
+ */
+export const EPHEMERAL_SKIP_TABLES: ReadonlySet<string> = new Set([
+  'rate_limits',
+  'd1_rate_limits',
+  'rate_limit_counters',
+  'llm_cache',
+  'verification',
+  'cron_run_log',
+]);
+
 /** Maximum rows per table dump. Hard ceiling to keep Worker CPU bounded. */
 const MAX_ROWS_PER_TABLE = 100_000;
 
@@ -75,7 +89,10 @@ export async function buildD1Dump(db: D1Database): Promise<string> {
     .all<{ name: string }>();
 
   const tables = (tablesResult.results ?? []).filter(
-    (t) => !SQLITE_INTERNAL_TABLES.has(t.name) && !t.name.startsWith('_cf_'),
+    (t) =>
+      !SQLITE_INTERNAL_TABLES.has(t.name) &&
+      !EPHEMERAL_SKIP_TABLES.has(t.name) &&
+      !t.name.startsWith('_cf_'),
   );
 
   for (const { name: tableName } of tables) {

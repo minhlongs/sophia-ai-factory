@@ -153,14 +153,41 @@ export function buildVerifiedRouteMap(routeMap = CRON_ROUTES, rootDir = appRoot)
   return verified;
 }
 
-export function assertCronAlignment(routeMap, rootDir = appRoot) {
+export function filterPermittedRouteMap(
+  routeMap = CRON_ROUTES,
+  permittedRoutes = PERMITTED_CRON_ROUTES,
+) {
+  if (!Array.isArray(permittedRoutes) || permittedRoutes.length === 0) {
+    return { ...routeMap };
+  }
+  const permittedSet = new Set(permittedRoutes);
+  const active = {};
+  for (const [pattern, routes] of Object.entries(routeMap)) {
+    const allowed = Array.isArray(routes)
+      ? routes.filter((route) => permittedSet.has(route))
+      : [];
+    if (allowed.length > 0) {
+      active[pattern] = allowed;
+    }
+  }
+  return active;
+}
+
+export function assertCronAlignment(
+  routeMap,
+  rootDir = appRoot,
+  permittedRoutes = PERMITTED_CRON_ROUTES,
+) {
   const config = readFileSync(join(rootDir, 'wrangler.toml'), 'utf8');
   const triggers = config.match(/^\[triggers\]\s*\n([\s\S]*?)(?=^\[|$(?![\s\S]))/m)?.[1];
   const cronArray = triggers?.match(/^crons\s*=\s*(\[[\s\S]*?\])/m)?.[1];
   if (!cronArray) throw new Error('Missing triggers.crons in wrangler.toml.');
   const crons = JSON.parse(cronArray);
   const configured = new Set(crons);
-  const mapped = new Set(Object.keys(routeMap));
+  const activeMap = filterPermittedRouteMap(routeMap, permittedRoutes);
+  const expectedPatterns =
+    Object.keys(activeMap).length > 0 ? Object.keys(activeMap) : Object.keys(routeMap);
+  const mapped = new Set(expectedPatterns);
   const unmapped = [...configured].filter((cron) => !mapped.has(cron));
   const unscheduled = [...mapped].filter((cron) => !configured.has(cron));
   if (unmapped.length || unscheduled.length) {
@@ -354,7 +381,7 @@ export function injectScheduledHandler({
   }
 
   const verifiedMap = buildVerifiedRouteMap(routeMap, rootDir);
-  assertCronAlignment(verifiedMap, rootDir);
+  assertCronAlignment(verifiedMap, rootDir, permittedRoutes);
   const content = readFileSync(workerFilePath, 'utf8');
   if (content.includes(IDEMPOTENCY_MARKER)) {
     return { injected: false, patternCount: 0, routeCount: 0 };

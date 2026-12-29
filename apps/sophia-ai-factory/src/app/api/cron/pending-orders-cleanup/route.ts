@@ -9,7 +9,12 @@
  * Auth: Authorization: Bearer <CRON_SECRET>
  */
 
+import type { R2Bucket } from '@cloudflare/workers-types';
 import { NextRequest, NextResponse } from 'next/server';
+import {
+  DEFAULT_STAGING_MEDIA_TTL_DAYS,
+  pruneExpiredStagingMedia,
+} from '@/seed/finops/r2-ceiling-guard';
 import { verifyCronAuth } from '@/seed/security/cron-auth';
 import { logger } from '@/seed/utils/logger-utility';
 
@@ -49,6 +54,40 @@ export async function cleanupStalePendingOrders(db: D1Binding): Promise<number> 
   return result.meta?.changes ?? 0;
 }
 
+async function resolveStagingBuckets(): Promise<{
+  mediaBucket: R2Bucket | null;
+  videoBucket: R2Bucket | null;
+}> {
+  try {
+    const g = globalThis as unknown as Record<string, Record<string, unknown> | undefined>;
+    const env = g.__env__ ?? g.__env;
+    if (env?.MEDIA_BUCKET || env?.VIDEO_BUCKET) {
+      return {
+        mediaBucket: (env.MEDIA_BUCKET as R2Bucket | undefined) ?? null,
+        videoBucket: (env.VIDEO_BUCKET as R2Bucket | undefined) ?? null,
+      };
+    }
+    const symCtx = (globalThis as Record<symbol, { env?: Record<string, unknown> }>)[
+      Symbol.for('__cloudflare-context__')
+    ];
+    if (symCtx?.env?.MEDIA_BUCKET || symCtx?.env?.VIDEO_BUCKET) {
+      return {
+        mediaBucket: (symCtx.env.MEDIA_BUCKET as R2Bucket | undefined) ?? null,
+        videoBucket: (symCtx.env.VIDEO_BUCKET as R2Bucket | undefined) ?? null,
+      };
+    }
+    const { getCloudflareContext } = await import('@opennextjs/cloudflare');
+    const cfCtx = await getCloudflareContext({ async: true }).catch(() => null);
+    const cfEnv = cfCtx?.env as Record<string, unknown> | undefined;
+    return {
+      mediaBucket: (cfEnv?.MEDIA_BUCKET as R2Bucket | undefined) ?? null,
+      videoBucket: (cfEnv?.VIDEO_BUCKET as R2Bucket | undefined) ?? null,
+    };
+  } catch {
+    return { mediaBucket: null, videoBucket: null };
+  }
+}
+
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const authError = verifyCronAuth(request);
   if (authError) return authError;
@@ -61,8 +100,33 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   try {
     const cleaned = await cleanupStalePendingOrders(db);
-    logger.info('[cron/pending-orders-cleanup] Success', { cleaned });
-    return NextResponse.json({ ok: true, cleaned, cron: 'pending-orders-cleanup' });
+
+    // Piggyback daily 14-day R2 staging media TTL pruning (zero new cron triggers)
+    let r2StagingPruned = { mediaDeleted: 0, videoDeleted: 0, freedBytes: 0 };
+    try {
+      const { mediaBucket, videoBucket } = await resolveStagingBuckets();
+      const [mediaRes, videoRes] = await Promise.all([
+        pruneExpiredStagingMedia(mediaBucket, { maxAgeDays: DEFAULT_STAGING_MEDIA_TTL_DAYS }),
+        pruneExpiredStagingMedia(videoBucket, { maxAgeDays: DEFAULT_STAGING_MEDIA_TTL_DAYS }),
+      ]);
+      r2StagingPruned = {
+        mediaDeleted: mediaRes.deletedCount,
+        videoDeleted: videoRes.deletedCount,
+        freedBytes: mediaRes.freedBytes + videoRes.freedBytes,
+      };
+    } catch (pruneErr) {
+      logger.warn('[cron/pending-orders-cleanup] R2 staging TTL prune warning', {
+        error: pruneErr instanceof Error ? pruneErr.message : String(pruneErr),
+      });
+    }
+
+    logger.info('[cron/pending-orders-cleanup] Success', { cleaned, r2StagingPruned });
+    return NextResponse.json({
+      ok: true,
+      cleaned,
+      r2StagingPruned,
+      cron: 'pending-orders-cleanup',
+    });
   } catch (err) {
     logger.error(
       '[cron/pending-orders-cleanup] Failed',

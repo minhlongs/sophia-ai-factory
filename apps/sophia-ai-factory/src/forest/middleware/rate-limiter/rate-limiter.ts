@@ -8,6 +8,7 @@ import {
   checkAuthRateLimit,
   ADMIN_RATE_LIMIT_CONFIG,
   checkAdminRateLimit,
+  clearBlockedRateLimitCacheForTests,
 } from './endpoint-rate-limiters';
 
 export {
@@ -16,6 +17,7 @@ export {
   checkAuthRateLimit,
   ADMIN_RATE_LIMIT_CONFIG,
   checkAdminRateLimit,
+  clearBlockedRateLimitCacheForTests,
 };
 
 export class RateLimiter {

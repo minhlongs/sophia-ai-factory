@@ -570,12 +570,15 @@ describe('MASTER-gated /api/zai/install and /api/zai/cli.mjs routes', () => {
       expect(skillsRequestCount).toBe(2);
       expect(lastIfNoneMatch).toBe(expectedEtag);
 
-      // 6e. Founder's zai-workstation-minhlong wrapper is preserved untouched without --force
+      // 6e. Founder's zai-workstation-minhlong wrapper is preserved untouched when ZAI_PRESERVE_DEV_WRAPPER=1
       const zaiBinPath = path.join(fakeHome, '.zai', 'bin', 'zai');
       const founderWrapperContent = '#!/usr/bin/env bash\n# zai-workstation-minhlong developer wrapper\nexec node dev.mjs "$@"\n';
       fs.writeFileSync(zaiBinPath, founderWrapperContent, { mode: 0o755 });
 
-      const updateFounder = await runCliAsync([cliFile, 'update', '--profile', 'huuthong.dongthap', '--json'], childEnv);
+      const updateFounder = await runCliAsync(
+        [cliFile, 'update', '--profile', 'huuthong.dongthap', '--json'],
+        { ...childEnv, ZAI_PRESERVE_DEV_WRAPPER: '1' },
+      );
       expect(updateFounder.status).toBe(0);
       const updateFounderJson = JSON.parse(updateFounder.stdout) as {
         ok: boolean;

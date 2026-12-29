@@ -3,6 +3,10 @@ import { buildD1Dump } from './d1-dump-builder';
 export const CRON_NAME = 'd1-backup';
 export const IDEMPOTENCY_WINDOW_MS = 12 * 60 * 60 * 1000;
 export const MAX_DUMP_BYTES = 50 * 1024 * 1024;
+export const DEFAULT_BACKUP_RETENTION_DAYS = 14;
+export const DEFAULT_BACKUP_MIN_KEEP_COUNT = 7;
+
+const BACKUP_KEY_RE = /^d1-(\d{4}-\d{2}-\d{2})\.sql$/;
 
 export interface D1BackupEnv {
   DB?: D1Database;
@@ -19,7 +23,86 @@ export type BackupResult = {
   sizeBytes?: number;
   durationMs?: number;
   reusedExistingArtifact?: boolean;
+  prunedCount?: number;
+  totalBackupBytes?: number;
 };
+
+interface DatedBackupEntry {
+  key: string;
+  dateStr: string;
+  dateMs: number;
+  size: number;
+}
+
+function parseDatedBackupEntry(obj: { key: string; size?: number }): DatedBackupEntry | null {
+  const m = BACKUP_KEY_RE.exec(obj.key);
+  if (!m) return null;
+  const dateMs = Date.parse(`${m[1]}T00:00:00Z`);
+  if (!Number.isFinite(dateMs)) return null;
+  return {
+    key: obj.key,
+    dateStr: m[1],
+    dateMs,
+    size: typeof obj.size === 'number' && Number.isFinite(obj.size) ? obj.size : 0,
+  };
+}
+
+async function listDatedBackups(bucket: R2Bucket): Promise<DatedBackupEntry[]> {
+  const matched: DatedBackupEntry[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < 5; page++) {
+    const listed = await bucket.list({ prefix: 'd1-', ...(cursor ? { cursor } : {}), limit: 1000 });
+    for (const obj of listed.objects ?? []) {
+      const entry = parseDatedBackupEntry(obj);
+      if (entry) matched.push(entry);
+    }
+    if (!listed.truncated || !listed.cursor) break;
+    cursor = listed.cursor;
+  }
+  return matched;
+}
+
+export async function pruneExpiredD1Backups(
+  bucket: R2Bucket,
+  options?: {
+    readonly nowMs?: number;
+    readonly retentionDays?: number;
+    readonly minKeepCount?: number;
+  },
+): Promise<{ prunedCount: number; totalBackupBytes: number }> {
+  if (typeof bucket.list !== 'function') {
+    return { prunedCount: 0, totalBackupBytes: 0 };
+  }
+
+  const nowMs = options?.nowMs ?? Date.now();
+  const retentionDays = options?.retentionDays ?? DEFAULT_BACKUP_RETENTION_DAYS;
+  const minKeepCount = options?.minKeepCount ?? DEFAULT_BACKUP_MIN_KEEP_COUNT;
+  const cutoffMs = nowMs - retentionDays * 86_400_000;
+
+  const matched = await listDatedBackups(bucket);
+  matched.sort((a, b) => b.dateStr.localeCompare(a.dateStr));
+
+  let totalBackupBytes = 0;
+  const toDelete: string[] = [];
+  for (let i = 0; i < matched.length; i++) {
+    const item = matched[i];
+    if (i >= minKeepCount && item.dateMs < cutoffMs) {
+      toDelete.push(item.key);
+    } else {
+      totalBackupBytes += item.size;
+    }
+  }
+
+  const R2_DELETE_BATCH_LIMIT = 1000;
+  if (toDelete.length > 0 && typeof bucket.delete === 'function') {
+    for (let i = 0; i < toDelete.length; i += R2_DELETE_BATCH_LIMIT) {
+      await bucket.delete(toDelete.slice(i, i + R2_DELETE_BATCH_LIMIT));
+    }
+    return { prunedCount: toDelete.length, totalBackupBytes };
+  }
+
+  return { prunedCount: 0, totalBackupBytes };
+}
 
 function validArtifact(object: R2Object | null): object is R2Object {
   return object !== null && object.size > 0 && object.size <= MAX_DUMP_BYTES &&
@@ -101,5 +184,16 @@ export async function runScheduledD1Backup(env: D1BackupEnv): Promise<BackupResu
   try { await record(db, 'success', threshold); } catch {
     return { ok: false, reason: 'backup_tracking_failed', ...confirmed };
   }
-  return { ok: true, ...confirmed };
+  let prunedCount = 0;
+  let totalBackupBytes = resolved.artifact.size;
+  try {
+    const prune = await pruneExpiredD1Backups(bucket, { nowMs: startedAt });
+    prunedCount = prune.prunedCount;
+    if (prune.totalBackupBytes > 0) {
+      totalBackupBytes = prune.totalBackupBytes;
+    }
+  } catch {
+    // Non-fatal: never fail a confirmed backup because retention cleanup had a transient error
+  }
+  return { ok: true, ...confirmed, prunedCount, totalBackupBytes };
 }

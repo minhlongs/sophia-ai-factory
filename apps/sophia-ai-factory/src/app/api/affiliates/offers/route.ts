@@ -3,28 +3,18 @@
  *
  * Returns active affiliate programs supporting category, payout model, and text filters.
  * Backed by D1 affiliate_offers with fallback to verified authentic catalog.
- * Cached in Cloudflare KV_KV with 60-second TTL.
+ * Cached in bounded isolate RAM (60s TTL, max 256 entries) — zero Cloudflare KV writes.
  *
  * @module app/api/affiliates/offers
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { IsolateTtlCache } from '@/seed/finops/isolate-ttl-cache';
 import { getAffiliateOffers } from '@/tree/affiliates/affiliate-ledger-service';
 import { logger } from '@/seed/utils/logger-utility';
 
-function getKv(): KVNamespace | null {
-  if (typeof globalThis !== 'undefined') {
-    const g = globalThis as Record<string, unknown>;
-    if (g.KV_KV && typeof (g.KV_KV as KVNamespace).get === 'function') {
-      return g.KV_KV as KVNamespace;
-    }
-    const env = (g as Record<string, Record<string, unknown>>).__env__;
-    if (env?.KV_KV && typeof (env.KV_KV as KVNamespace).get === 'function') {
-      return env.KV_KV as KVNamespace;
-    }
-  }
-  return null;
-}
+const OFFERS_CACHE_TTL_MS = 60_000;
+const offersMemoryCache = new IsolateTtlCache<Record<string, unknown>>(256, OFFERS_CACHE_TTL_MS);
 
 export async function GET(request: NextRequest) {
   try {
@@ -36,22 +26,14 @@ export async function GET(request: NextRequest) {
     const limit = searchParams.get('limit') ? parseInt(searchParams.get('limit')!, 10) : 50;
     const offset = searchParams.get('offset') ? parseInt(searchParams.get('offset')!, 10) : 0;
 
-    const kv = getKv();
     const cacheKey = `affiliate:offers:${category || 'all'}:${payoutModel || 'all'}:${search || ''}:${sortBy || 'epc'}:${limit}:${offset}`;
-
-    if (kv) {
-      try {
-        const cached = await kv.get(cacheKey, 'json');
-        if (cached) {
-          return NextResponse.json({
-            success: true,
-            cached: true,
-            ...(cached as Record<string, unknown>),
-          });
-        }
-      } catch (kvErr) {
-        logger.warn('[AffiliateOffersRoute] KV read failed', { error: String(kvErr) });
-      }
+    const cached = offersMemoryCache.get(cacheKey);
+    if (cached) {
+      return NextResponse.json({
+        success: true,
+        cached: true,
+        ...cached,
+      });
     }
 
     const result = await getAffiliateOffers({
@@ -63,11 +45,10 @@ export async function GET(request: NextRequest) {
       offset,
     });
 
-    if (kv) {
-      await kv
-        .put(cacheKey, JSON.stringify(result), { expirationTtl: 60 })
-        .catch(() => {});
-    }
+    offersMemoryCache.set(cacheKey, {
+      offers: result.offers,
+      total: result.total,
+    });
 
     return NextResponse.json({
       success: true,

@@ -53,13 +53,30 @@ function getKv(): KVNamespace | null {
   return g ?? null
 }
 
+const BOT_OR_LINK_PREVIEW_UA_RE =
+  /TelegramBot|facebookexternalhit|Facebot|Twitterbot|WhatsApp|Discordbot|Slackbot|LinkedInBot|Googlebot|bingbot|AhrefsBot|SemrushBot|Bytespider|PetalBot/i
+
+/**
+ * Detects non-human link-preview fetchers and search engine crawlers so affiliate
+ * click redirects do not waste Cloudflare KV + D1 writes on bot traffic.
+ */
+export function isBotOrLinkPreviewUserAgent(ua: string | null): boolean {
+  if (!ua) return false
+  return BOT_OR_LINK_PREVIEW_UA_RE.test(ua)
+}
+
 /**
  * Record a click event.
  * Both KV and D1 writes are awaited for durability; errors are logged but not thrown.
+ * Link-preview and crawler bots short-circuit with 0 KV and 0 D1 writes.
  *
  * @returns The generated click ID
  */
 export async function recordClick(data: ClickData): Promise<string> {
+  if (isBotOrLinkPreviewUserAgent(data.userAgent)) {
+    return data.clickId
+  }
+
   const now = Math.floor(Date.now() / 1000)
   const ipHash = data.ip ? await hashIp(data.ip) : null
   const ua = truncateUa(data.userAgent)
