@@ -77,6 +77,13 @@ export const AgencyTransitionVerbSchema = z.enum([
   'push_through_zoom',
   'directional_mask_wipe',
   'j_cut_audio_prelap',
+  'centroid_match_cut',
+  'flf2v_screen_portal_push',
+  'jianying_velocity_whip',
+  'glass_card_occlusion_wipe',
+  'anamorphic_specular_flash',
+  'liubai_silence_drop_cut',
+  'l_cut_visual_prelap',
 ]);
 export type AgencyTransitionVerb = z.infer<typeof AgencyTransitionVerbSchema>;
 

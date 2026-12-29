@@ -294,7 +294,7 @@ function buildCliUpdateCommandBlock(): string {
     'function clearUpdateNotice(p){try{fs.rmSync(_unp(p),{force:true});}catch{}}',
     'function checkRemoteBundleDrift(p,h){try{const rc=h?.get("x-zai-cli-sha256"),rs=h?.get("x-zai-skills-sha256");if(!rc&&!rs)return;const lc=isFounderWrapperBin()?null:readInstalledCliSha256();let ls=null;try{const lf=path.join(p.workstation,".claude",".skills.lock.json");if(fs.existsSync(lf))ls=JSON.parse(fs.readFileSync(lf,"utf8")).manifestSha256||null;}catch{}const cd=!!(rc&&lc&&rc!==lc),sd=!!(rs&&ls&&rs!==ls);if(cd||sd){fs.mkdirSync(p.telemetryDir,{recursive:true});atomicWriteFile(_unp(p),JSON.stringify({cliDrift:cd,skillsDrift:sd,remoteCliSha256:rc||null,remoteSkillsSha256:rs||null,detectedAt:new Date().toISOString()}),0o600);}else if((rc&&lc)||(rs&&ls))clearUpdateNotice(p);}catch{}}',
     '',
-    'function isFounderWrapperBin(){const b=fs.existsSync(ZAI_BIN_PATH)?fs.readFileSync(ZAI_BIN_PATH,"utf8"):"";return(b.startsWith("#!/usr/bin/env bash")||b.startsWith("#!/bin/sh")||b.startsWith("#!/bin/bash"))&&!b.includes("CLI_VERSION");}',
+    'function isFounderWrapperBin(){const existingBin=fs.existsSync(ZAI_BIN_PATH)?fs.readFileSync(ZAI_BIN_PATH,"utf8"):"";return(existingBin.startsWith("#!/usr/bin/env bash")||existingBin.startsWith("#!/bin/sh")||existingBin.startsWith("#!/bin/bash"))&&!existingBin.includes("CLI_VERSION");}',
     'async function autoHotUpdateCliIfChanged(paths,cfg,flags={}){',
     'if(flags.offline||flags["no-auto-update"]||(flags["dry-run-launcher"]&&!flags["force-auto-update"])||!cfg.apiKey)return{status:"skipped",updated:false,cliSha256:null};',
     'const force=Boolean(flags.force)||process.env.ZAI_FORCE_REINSTALL==="1";',

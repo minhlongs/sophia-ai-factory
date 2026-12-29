@@ -758,8 +758,8 @@ echo "Verified: $VERIFY_VERSION_URL shortSha == $COMMIT_SHORT"
 
 # ─── Step 5.4: Optional MASTER ZAi release notification (non-fatal) ──────────
 if [ "${NOTIFY_MASTERS_NOW:-0}" = "1" ] && [ -n "${CRON_SECRET:-}" ]; then
-  echo "==> POST ${PROD_URL}/api/admin/zai-release-notify (non-fatal)"
-  curl --fail -fsS -X POST "${PROD_URL}/api/admin/zai-release-notify" \
+  echo "==> POST ${PROD_URL}/api/cron/zai-release-notify (non-fatal)"
+  curl --fail -fsS -X POST "${PROD_URL}/api/cron/zai-release-notify" \
     -H "Authorization: Bearer ${CRON_SECRET}" \
     -H "Content-Type: application/json" \
     --connect-timeout 10 --max-time 20 \

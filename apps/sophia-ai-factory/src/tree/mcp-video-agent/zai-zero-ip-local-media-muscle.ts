@@ -136,6 +136,9 @@ function buildLocalDescriptorsAndGuardsBlock(): string {
     '        hasLiveDomProof: { type: "boolean", default: true },',
     '        brandName: { type: "string" },',
     '        targetDomain: { type: "string" },',
+    '        brandAccentHex: { type: "string" },',
+    '        heroMetricTimestampsSec: { type: "array", items: { type: "number" }, maxItems: 12 },',
+    '        enablePortalPushThrough: { type: "boolean", default: false },',
     '        calloutBadges: { type: "array", items: { type: "string" }, maxItems: 8 },',
     '        captions: {',
     '          type: "array",',
@@ -194,6 +197,7 @@ function buildLocalDescriptorsAndGuardsBlock(): string {
     '        videoPath: { type: "string" },',
     '        qaProfile: { type: "string", enum: ["saas-ui-screencast", "kol-talking-head", "composite-pip"] },',
     '        technicalQaResult: { type: "object" },',
+    '        techCinemaMetrics: { type: "object" },',
     '        notes: { type: "string" },',
     '      },',
     '      additionalProperties: false,',
@@ -758,5 +762,10 @@ export function buildCliLocalMediaMuscleBlock(): string {
     buildCliLocalMarketingPlaybookBlock(),
     buildDoctorAndAuditBlock(),
     buildCaptureAndSpendBlock(),
-  ].join('\n');
+  ]
+    .join('\n')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !line.startsWith('//'))
+    .join('\n');
 }

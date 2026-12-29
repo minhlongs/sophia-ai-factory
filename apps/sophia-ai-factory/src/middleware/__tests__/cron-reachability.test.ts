@@ -33,6 +33,7 @@ const PERMITTED_ROUTES = [
   '/api/cron/pending-orders-cleanup',
   '/api/cron/video-status-sync',
   '/api/cron/wallet-rebuild',
+  '/api/cron/zai-release-notify',
 ];
 const POLICY_DISABLED_ROUTES = ALL_SCHEDULED_CRON_ROUTES.filter((route) => !PERMITTED_ROUTES.includes(route) && route !== '/api/cron/email-drip');
 
@@ -41,7 +42,7 @@ describe('cron middleware reachability (CRON_ROUTES <-> public-routes)', () => {
   beforeEach(() => { vi.clearAllMocks(); vi.stubEnv('CRON_SECRET', TEST_CRON_SECRET); });
   afterEach(() => { vi.unstubAllEnvs(); });
   it('separates scheduled permissions from legacy HTTP exemptions', () => {
-    expect(ALL_SCHEDULED_CRON_ROUTES).toHaveLength(39);
+    expect(ALL_SCHEDULED_CRON_ROUTES).toHaveLength(40);
     expect(PERMITTED_CRON_ROUTES).toEqual(PERMITTED_ROUTES);
     for (const route of PERMITTED_ROUTES) {
       expect(isPublicApiRoute(route)).toBe(true);

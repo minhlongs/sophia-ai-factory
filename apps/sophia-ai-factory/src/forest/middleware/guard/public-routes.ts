@@ -116,6 +116,7 @@ export function isPublicApiRoute(pathname: string): boolean {
     '/api/cron/video-status-sync',
     '/api/cron/wallet-rebuild',
     '/api/cron/zai-347-policy-reverify',
+    '/api/cron/zai-release-notify',
 
     // Instagram Reels R2 media pull (authenticated via short-lived HMAC-signed query token, not session)
     '/api/publishing/media',
@@ -156,6 +157,7 @@ export function isPublicApiRoute(pathname: string): boolean {
     '/api/geo/b2b-vault/capture',
     '/api/geo/b2b-vault/verify',
     '/api/geo/b2b-vault/unsubscribe',
+    '/api/zai/release-alerts/unsubscribe',
     '/api/geo/b2b-vault/invoice-request',
   ]);
 

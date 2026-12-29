@@ -24,6 +24,7 @@ import {
   computeAdaptiveRecastSpeedSegments,
   interpolateCurrencyAndNumericWordTimings,
   lintAndCompileAgencyCinematographyPrompt,
+  lintPhysicalTechCinemaBrollPrompt,
   type AdaptiveRecastSpeedPlan,
   type RawWordTimingToken,
   type RecastTimelineEvent,
@@ -43,7 +44,14 @@ import {
   pollFalQueueStatus,
   submitFalQueueJob,
 } from '@/tree/video/realism/fal-queue-ssrf-client';
-import { submitMmaudioFoleyJob } from '@/tree/video/realism/mmaudio-foley-client';
+import {
+  FAL_MMAUDIO_V2_MODEL,
+  submitMmaudioFoleyJob,
+} from '@/tree/video/realism/mmaudio-foley-client';
+import {
+  FAL_VEO31_FAST_FLF2V_MODEL,
+  submitFlf2vPortalBridgeJob,
+} from '@/tree/video/realism/flf2v-portal-bridge-client';
 import {
   buildDefaultMuse2ContinuityLock,
   FAL_MUSE_VIDEO2_REF2V_MODEL,
@@ -740,10 +748,13 @@ async function submitFoleyQueueJob(params: {
   readonly ownerId: string;
   readonly prompt: string;
   readonly durationSec: number;
+  readonly videoUrl?: string;
 }): Promise<ViralPackJobDescriptor> {
+  const mode = params.videoUrl ? 'video-to-audio' : 'text-to-audio';
   const res = await submitMmaudioFoleyJob({
     apiKey: params.falKey,
-    mode: 'text-to-audio',
+    mode,
+    ...(params.videoUrl ? { videoUrl: params.videoUrl } : {}),
     prompt: params.prompt,
     durationSec: params.durationSec,
     userId: params.ownerId,
@@ -752,7 +763,7 @@ async function submitFoleyQueueJob(params: {
   if (!res.ok) {
     return {
       jobKey: 'foley',
-      modelId: 'fal-ai/mmaudio-v2/text-to-audio',
+      modelId: mode === 'video-to-audio' ? FAL_MMAUDIO_V2_MODEL : 'fal-ai/mmaudio-v2/text-to-audio',
       status: 'FAILED',
       fallbackPrompt: params.prompt,
       fallbackDurationSec: params.durationSec,
@@ -760,8 +771,9 @@ async function submitFoleyQueueJob(params: {
     };
   }
 
+  const candidateImmediate = res.value.videoWithFoleyUrl ?? res.value.audioUrl;
   const immediateUrl =
-    res.value.audioUrl && isAllowedFalMediaUrl(res.value.audioUrl) ? res.value.audioUrl : undefined;
+    candidateImmediate && isAllowedFalMediaUrl(candidateImmediate) ? candidateImmediate : undefined;
 
   return finalizeSubmittedJobDescriptor({
     jobKey: 'foley',
@@ -772,6 +784,47 @@ async function submitFoleyQueueJob(params: {
     immediateUrl,
     fallbackPrompt: params.prompt,
     fallbackDurationSec: params.durationSec,
+  });
+}
+
+async function submitFlf2vBridgeQueueJob(params: {
+  readonly falKey: string;
+  readonly ownerId: string;
+  readonly firstFrameUrl: string;
+  readonly lastFrameUrl: string;
+  readonly prompt?: string;
+}): Promise<ViralPackJobDescriptor> {
+  const res = await submitFlf2vPortalBridgeJob({
+    apiKey: params.falKey,
+    firstFrameUrl: params.firstFrameUrl,
+    lastFrameUrl: params.lastFrameUrl,
+    prompt: params.prompt,
+    durationSec: 4,
+    aspectRatio: '16:9',
+    userId: params.ownerId,
+  });
+
+  if (!res.ok) {
+    return {
+      jobKey: 'flf2v_bridge',
+      modelId: FAL_VEO31_FAST_FLF2V_MODEL,
+      status: 'FAILED',
+      outcomeUncertain: res.error.outcomeUncertain,
+      statusCode: res.error.statusCode,
+      error: `${res.error.code}: ${res.error.message}`,
+    };
+  }
+
+  const immediateUrl =
+    res.value.videoUrl && isAllowedFalMediaUrl(res.value.videoUrl) ? res.value.videoUrl : undefined;
+
+  return finalizeSubmittedJobDescriptor({
+    jobKey: 'flf2v_bridge',
+    modelId: res.value.modelId,
+    requestId: res.value.jobId,
+    statusUrl: res.value.statusUrl,
+    responseUrl: res.value.responseUrl,
+    immediateUrl,
   });
 }
 
@@ -1047,10 +1100,14 @@ function resolveViralPackInputs(
       continuityLock,
     }).upgradedPrompt,
     brollPrompt1: lintAndUpgradeSilentBrollPrompt({
-      prompt: lintAndCompileAgencyCinematographyPrompt(sanitizedBrollPrompt1).compiledPrompt,
+      prompt: lintAndCompileAgencyCinematographyPrompt(
+        lintPhysicalTechCinemaBrollPrompt(sanitizedBrollPrompt1).cleanedPrompt,
+      ).compiledPrompt,
     }).upgradedPrompt,
     brollPrompt2: lintAndUpgradeSilentBrollPrompt({
-      prompt: lintAndCompileAgencyCinematographyPrompt(sanitizedBrollPrompt2).compiledPrompt,
+      prompt: lintAndCompileAgencyCinematographyPrompt(
+        lintPhysicalTechCinemaBrollPrompt(sanitizedBrollPrompt2).cleanedPrompt,
+      ).compiledPrompt,
     }).upgradedPrompt,
     foleyPrompt:
       request.foleyPrompt ??
@@ -1132,8 +1189,25 @@ function buildViralPackJobTasks(params: {
         ownerId,
         prompt: resolved.foleyPrompt,
         durationSec: params.foleyDurationSec,
+        videoUrl: request.foleyVideoUrl,
       }),
   );
+  if (
+    request.enableFlf2vBridge === true &&
+    request.flf2vFirstFrameUrl &&
+    request.uiProofFirstFrameUrl
+  ) {
+    const firstFrameUrl = request.flf2vFirstFrameUrl;
+    const lastFrameUrl = request.uiProofFirstFrameUrl;
+    jobTasks.push(() =>
+      submitFlf2vBridgeQueueJob({
+        falKey,
+        ownerId,
+        firstFrameUrl,
+        lastFrameUrl,
+      }),
+    );
+  }
   return jobTasks;
 }
 
@@ -1273,6 +1347,196 @@ function buildViralPackSubmitCostReceipt(
   });
 }
 
+async function submitBrollOnlyInWorkerRam(params: {
+  readonly falKey: string;
+  readonly maskedKey: string;
+  readonly ownerId: string;
+  readonly operationId: string;
+  readonly resolved: ReturnType<typeof resolveViralPackInputs>;
+  readonly request: SynthesizeByokFalMediaInput;
+}): Promise<ViralPackSubmitResult> {
+  const { falKey, maskedKey, ownerId, operationId, resolved, request } = params;
+  const skippedSeg: ViralPackTtsSegmentResult = {
+    ok: false,
+    audioUrl: null,
+    durationSec: 0,
+    modelId: 'skipped_broll_only',
+    usedFallbackModel: false,
+    wordTimings: [],
+  };
+  if (request.skipCinemaBroll === true) {
+    return {
+      status: 'UPSTREAM_ERROR',
+      maskedKey,
+      operationId,
+      costReceipt: buildZaiCostReceipt({
+        operationId,
+        role: 'none',
+        status: 'settled',
+        actualSource: 'refused',
+        estimatedCents: 0,
+        settledCents: 0,
+        note: 'Invalid flag combination: brollOnly with skipCinemaBroll.',
+      }),
+      portraitUrl: null,
+      portraitModel: null,
+      ttsSegments: { hook: skippedSeg, body: skippedSeg, cta: skippedSeg },
+      jobs: [],
+      message: 'brollOnly=true cannot be combined with skipCinemaBroll=true.',
+    };
+  }
+  const brollJobs = await runWithBoundedConcurrency(
+    [
+      () => submitBrollQueueJob({ jobKey: 'broll_1', falKey, ownerId, prompt: resolved.brollPrompt1 }),
+      () => submitBrollQueueJob({ jobKey: 'broll_2', falKey, ownerId, prompt: resolved.brollPrompt2 }),
+    ],
+    DEFAULT_CF_WORKER_SUBREQUEST_CONCURRENCY,
+  );
+  const anyBrollQueued = brollJobs.some((j) => j.status !== 'FAILED');
+  return {
+    status: anyBrollQueued ? 'VIRAL_PACK_QUEUED' : 'UPSTREAM_ERROR',
+    maskedKey,
+    operationId,
+    costReceipt: buildViralPackSubmitCostReceipt(operationId, brollJobs, anyBrollQueued),
+    portraitUrl: null,
+    portraitModel: null,
+    ttsSegments: { hook: skippedSeg, body: skippedSeg, cta: skippedSeg },
+    jobs: brollJobs,
+  };
+}
+
+function resolveReshootKolText(
+  targetKey: ViralPackJobKey,
+  resolved: ReturnType<typeof resolveViralPackInputs>,
+  request: SynthesizeByokFalMediaInput,
+): { readonly spokenText: string; readonly motionPrompt: string } {
+  const textByKey: Partial<Record<ViralPackJobKey, string>> = {
+    kol_cta: resolved.ctaText,
+    kol_trust: request.trustText?.trim() || resolved.bodyText,
+    kol_hook_2: request.hook2Text?.trim() || resolved.hookText,
+    kol_hook_3: request.hook3Text?.trim() || resolved.hookText,
+  };
+  const motionByKey: Partial<Record<ViralPackJobKey, string>> = {
+    kol_cta: KOL_CTA_MOTION_PROMPT,
+    kol_trust: KOL_TRUST_MOTION_PROMPT,
+  };
+  return {
+    spokenText: textByKey[targetKey] ?? resolved.hookText,
+    motionPrompt: motionByKey[targetKey] ?? KOL_HOOK_MOTION_PROMPT,
+  };
+}
+
+function buildReshootTtsSegments(
+  targetKey: ViralPackJobKey,
+  segTts: ViralPackTtsSegmentResult | null,
+  skippedSeg: ViralPackTtsSegmentResult,
+): ViralPackSubmitResult['ttsSegments'] {
+  if (!segTts) return { hook: skippedSeg, body: skippedSeg, cta: skippedSeg };
+  return {
+    hook: targetKey === 'kol_hook' ? segTts : skippedSeg,
+    ...(targetKey === 'kol_hook_2' ? { hook2: segTts } : {}),
+    ...(targetKey === 'kol_hook_3' ? { hook3: segTts } : {}),
+    body: skippedSeg,
+    ...(targetKey === 'kol_trust' ? { trust: segTts } : {}),
+    cta: targetKey === 'kol_cta' ? segTts : skippedSeg,
+  };
+}
+
+async function submitSingleStemReshootInWorkerRam(params: {
+  readonly targetKey: ViralPackJobKey;
+  readonly falKey: string;
+  readonly maskedKey: string;
+  readonly ownerId: string;
+  readonly operationId: string;
+  readonly resolved: ReturnType<typeof resolveViralPackInputs>;
+  readonly request: SynthesizeByokFalMediaInput;
+  readonly continuityLock: ReturnType<typeof buildDefaultMuse2ContinuityLock>;
+  readonly fetchImpl: typeof fetch;
+}): Promise<ViralPackSubmitResult> {
+  const { targetKey, falKey, maskedKey, ownerId, operationId, resolved, request, continuityLock, fetchImpl } =
+    params;
+  const skippedSeg: ViralPackTtsSegmentResult = {
+    ok: false,
+    audioUrl: null,
+    durationSec: 0,
+    modelId: 'skipped_partial_reshoot',
+    usedFallbackModel: false,
+    wordTimings: [],
+  };
+  let portraitOut: { readonly portraitUrl: string | null; readonly portraitModel: string | null } = {
+    portraitUrl: null,
+    portraitModel: null,
+  };
+  let reshootTts: ViralPackTtsSegmentResult | null = null;
+  let singleJob: ViralPackJobDescriptor;
+
+  if (targetKey === 'broll_1' || targetKey === 'broll_2') {
+    const prompt = targetKey === 'broll_1' ? resolved.brollPrompt1 : resolved.brollPrompt2;
+    singleJob = await submitBrollQueueJob({ jobKey: targetKey, falKey, ownerId, prompt });
+  } else if (targetKey === 'foley') {
+    singleJob = await submitFoleyQueueJob({
+      falKey,
+      ownerId,
+      prompt: resolved.foleyPrompt,
+      durationSec: 5,
+      videoUrl: request.foleyVideoUrl,
+    });
+  } else if (targetKey === 'flf2v_bridge') {
+    singleJob =
+      request.flf2vFirstFrameUrl && request.uiProofFirstFrameUrl
+        ? await submitFlf2vBridgeQueueJob({
+            falKey,
+            ownerId,
+            firstFrameUrl: request.flf2vFirstFrameUrl,
+            lastFrameUrl: request.uiProofFirstFrameUrl,
+          })
+        : {
+            jobKey: 'flf2v_bridge',
+            modelId: FAL_VEO31_FAST_FLF2V_MODEL,
+            status: 'FAILED',
+            error: 'MISSING_FLF2V_FRAMES: flf2vFirstFrameUrl and uiProofFirstFrameUrl are required.',
+          };
+  } else {
+    const { spokenText, motionPrompt } = resolveReshootKolText(targetKey, resolved, request);
+    const [segTts, resolvedPortrait] = await Promise.all([
+      synthesizeSegmentTts({ falKey, ownerId, text: spokenText, speakerGender: resolved.speakerGender, fetchImpl }),
+      resolveKolPortrait({
+        fetchImpl,
+        falKey,
+        ownerId,
+        providedUrl: request.kolPortraitUrl,
+        prompt: resolved.kolPortraitPrompt,
+      }),
+    ]);
+    portraitOut = resolvedPortrait;
+    reshootTts = segTts;
+    singleJob = await submitTalkingHeadQueueJob({
+      jobKey: targetKey,
+      falKey,
+      ownerId,
+      portraitUrl: resolvedPortrait.portraitUrl,
+      tts: segTts,
+      qualityTier: resolved.talkingHeadTier,
+      kolEngine: request.kolEngine ?? 'muse_v2',
+      spokenText,
+      prompt: motionPrompt,
+      continuityLock,
+    });
+  }
+
+  const singleOk = singleJob.status !== 'FAILED';
+  return {
+    status: singleOk ? 'VIRAL_PACK_QUEUED' : 'UPSTREAM_ERROR',
+    maskedKey,
+    operationId,
+    costReceipt: buildViralPackSubmitCostReceipt(operationId, [singleJob], singleOk),
+    portraitUrl: portraitOut.portraitUrl,
+    portraitModel: portraitOut.portraitModel,
+    ttsSegments: buildReshootTtsSegments(targetKey, reshootTts, skippedSeg),
+    jobs: [singleJob],
+  };
+}
+
 export async function submitViralPackInWorkerRam(params: {
   readonly falKey: string;
   readonly maskedKey: string;
@@ -1292,53 +1556,21 @@ export async function submitViralPackInWorkerRam(params: {
   const resolved = resolveViralPackInputs(brandName, defaultVoiceoverText, request, continuityLock);
 
   if (request.brollOnly === true) {
-    const skippedSeg: ViralPackTtsSegmentResult = {
-      ok: false,
-      audioUrl: null,
-      durationSec: 0,
-      modelId: 'skipped_broll_only',
-      usedFallbackModel: false,
-      wordTimings: [],
-    };
-    if (request.skipCinemaBroll === true) {
-      return {
-        status: 'UPSTREAM_ERROR',
-        maskedKey,
-        operationId,
-        costReceipt: buildZaiCostReceipt({
-          operationId,
-          role: 'none',
-          status: 'settled',
-          actualSource: 'refused',
-          estimatedCents: 0,
-          settledCents: 0,
-          note: 'Invalid flag combination: brollOnly with skipCinemaBroll.',
-        }),
-        portraitUrl: null,
-        portraitModel: null,
-        ttsSegments: { hook: skippedSeg, body: skippedSeg, cta: skippedSeg },
-        jobs: [],
-        message: 'brollOnly=true cannot be combined with skipCinemaBroll=true.',
-      };
-    }
-    const brollJobs = await runWithBoundedConcurrency(
-      [
-        () => submitBrollQueueJob({ jobKey: 'broll_1', falKey, ownerId, prompt: resolved.brollPrompt1 }),
-        () => submitBrollQueueJob({ jobKey: 'broll_2', falKey, ownerId, prompt: resolved.brollPrompt2 }),
-      ],
-      DEFAULT_CF_WORKER_SUBREQUEST_CONCURRENCY,
-    );
-    const anyBrollQueued = brollJobs.some((j) => j.status !== 'FAILED');
-    return {
-      status: anyBrollQueued ? 'VIRAL_PACK_QUEUED' : 'UPSTREAM_ERROR',
+    return submitBrollOnlyInWorkerRam({ falKey, maskedKey, ownerId, operationId, resolved, request });
+  }
+
+  if (request.reshootOnlyJobKey) {
+    return submitSingleStemReshootInWorkerRam({
+      targetKey: request.reshootOnlyJobKey,
+      falKey,
       maskedKey,
+      ownerId,
       operationId,
-      costReceipt: buildViralPackSubmitCostReceipt(operationId, brollJobs, anyBrollQueued),
-      portraitUrl: null,
-      portraitModel: null,
-      ttsSegments: { hook: skippedSeg, body: skippedSeg, cta: skippedSeg },
-      jobs: brollJobs,
-    };
+      resolved,
+      request,
+      continuityLock,
+      fetchImpl,
+    });
   }
 
   const mechanismText = request.mechanismText?.trim() || undefined;
@@ -1422,6 +1654,50 @@ export async function submitViralPackInWorkerRam(params: {
   };
 }
 
+async function maybeUpgradeFoleyToVideoSynced(params: {
+  readonly jobs: readonly ViralPackJobDescriptor[];
+  readonly falKey: string;
+  readonly ownerId: string;
+  readonly request: SynthesizeByokFalMediaInput;
+}): Promise<{
+  readonly finalJobs: ViralPackJobDescriptor[];
+  readonly dispatchedFoleyUpgrade: ViralPackJobDescriptor | null;
+}> {
+  const finalJobs: ViralPackJobDescriptor[] = [...params.jobs];
+  if (params.request.upgradeFoleyToVideoSynced !== true) {
+    return { finalJobs, dispatchedFoleyUpgrade: null };
+  }
+  const completedBroll1 = finalJobs.find(
+    (j) => j.jobKey === 'broll_1' && j.status === 'COMPLETED' && Boolean(j.mediaUrl),
+  );
+  const alreadyVideoSynced = finalJobs.some(
+    (j) => j.jobKey === 'foley' && j.modelId === FAL_MMAUDIO_V2_MODEL,
+  );
+  if (!completedBroll1?.mediaUrl || alreadyVideoSynced) {
+    return { finalJobs, dispatchedFoleyUpgrade: null };
+  }
+  const upgradedFoley = await submitFoleyQueueJob({
+    falKey: params.falKey,
+    ownerId: params.ownerId,
+    prompt:
+      params.request.foleyPrompt ??
+      'Subtle tactile studio desk room tone and soft mechanical keyboard clicks synced to physical B-roll motion, quiet background foley',
+    durationSec: 5,
+    videoUrl: completedBroll1.mediaUrl,
+  });
+  const existingIdx = finalJobs.findIndex((j) => j.jobKey === 'foley');
+  const preserveCompletedPhase1 =
+    upgradedFoley.status === 'FAILED' && existingIdx >= 0 && finalJobs[existingIdx]?.status === 'COMPLETED';
+  if (!preserveCompletedPhase1) {
+    if (existingIdx >= 0) finalJobs[existingIdx] = upgradedFoley;
+    else finalJobs.push(upgradedFoley);
+  }
+  return {
+    finalJobs,
+    dispatchedFoleyUpgrade: upgradedFoley.status !== 'FAILED' ? upgradedFoley : null,
+  };
+}
+
 export async function pollViralPackInWorkerRam(params: {
   readonly falKey: string;
   readonly maskedKey: string;
@@ -1454,8 +1730,16 @@ export async function pollViralPackInWorkerRam(params: {
     pollJobs.map((job) => () => pollSingleViralPackJob({ falKey, ownerId, job })),
     DEFAULT_CF_WORKER_SUBREQUEST_CONCURRENCY,
   );
-  const anyPending = jobs.some((j) => j.status === 'PENDING');
-  const anyCompleted = jobs.some((j) => j.status === 'COMPLETED');
+
+  const { finalJobs, dispatchedFoleyUpgrade } = await maybeUpgradeFoleyToVideoSynced({
+    jobs,
+    falKey,
+    ownerId,
+    request,
+  });
+
+  const anyPending = finalJobs.some((j) => j.status === 'PENDING');
+  const anyCompleted = finalJobs.some((j) => j.status === 'COMPLETED');
   let status: ViralPackPollResult['status'] = 'UPSTREAM_ERROR';
   if (anyPending) {
     status = 'VIRAL_PACK_PENDING';
@@ -1467,15 +1751,17 @@ export async function pollViralPackInWorkerRam(params: {
     status,
     maskedKey,
     operationId,
-    costReceipt: buildZaiCostReceipt({
-      operationId,
-      role: 'observation',
-      status: 'settled',
-      actualSource: 'catalog_rate',
-      estimatedCents: 0,
-      settledCents: 0,
-      note: 'Status poll observation; 0 additional BYOK charge.',
-    }),
-    jobs,
+    costReceipt: dispatchedFoleyUpgrade
+      ? buildViralPackSubmitCostReceipt(operationId, [dispatchedFoleyUpgrade], true)
+      : buildZaiCostReceipt({
+          operationId,
+          role: 'observation',
+          status: 'settled',
+          actualSource: 'catalog_rate',
+          estimatedCents: 0,
+          settledCents: 0,
+          note: 'Status poll observation; 0 additional BYOK charge.',
+        }),
+    jobs: finalJobs,
   };
 }

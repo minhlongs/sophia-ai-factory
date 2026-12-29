@@ -21,10 +21,13 @@ interface ScheduledCronPolicy {
 const policy = cronPolicy as ScheduledCronPolicy;
 
 describe('isPublicApiRoute — permitted scheduled cron routes', () => {
-  it('registers 39 cron routes with exactly 11 permitted and 28 blocked', () => {
-    expect(policy.registeredRoutes).toHaveLength(39);
-    expect(policy.permittedRoutes).toHaveLength(11);
+  it('registers 40 cron routes with exactly 12 permitted and 28 blocked', () => {
+    expect(policy.registeredRoutes).toHaveLength(40);
+    expect(policy.permittedRoutes).toHaveLength(12);
     expect(policy.permittedRoutes).toContain('/api/cron/daily-war-room-scaler');
+    expect(policy.permittedRoutes).toContain('/api/cron/zai-release-notify');
+    expect(isPublicApiRoute('/api/cron/zai-release-notify')).toBe(true);
+    expect(isPublicApiRoute('/api/zai/release-alerts/unsubscribe')).toBe(true);
 
     const registeredSet = new Set(policy.registeredRoutes);
     for (const route of policy.permittedRoutes) {

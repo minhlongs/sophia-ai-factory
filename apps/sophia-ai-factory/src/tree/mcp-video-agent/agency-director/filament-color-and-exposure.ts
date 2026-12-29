@@ -461,3 +461,90 @@ export function auditPhysicalCameraEv100AndShutter(
     recommendedCameraSpec: buildRecommendedCameraSpec(sceneLighting, fps),
   };
 }
+
+export const SPLIT_DOMAIN_KOL_MICRO_GRAIN_VF = 'noise=c0s=3:c0f=t+u' as const;
+
+export interface SplitDomainOpticalV2Spec {
+  readonly schema: 'zai.split_domain_optical.v2';
+  readonly kolAndBrollDomain: {
+    readonly lutPreset: 'kol_cinema_rolloff';
+    readonly lumaOnlyMicroGrainVf: typeof SPLIT_DOMAIN_KOL_MICRO_GRAIN_VF;
+    readonly chromaGrainStrength: 0;
+    readonly warmHighlightHalationShoulder: true;
+  };
+  readonly saasUiDomain: {
+    readonly lutPreset: 'saas_ui_pbr_neutral';
+    readonly uiDomainGrainStrength: 0;
+    readonly brandHexMaxDeltaE: 1.5;
+    readonly ambientBacklightHex: string;
+    readonly brandMixRatio: number;
+  };
+}
+
+function parseHexRgbTuple(
+  rawHex: string,
+  fallback: readonly [number, number, number],
+): readonly [number, number, number] {
+  const m = /^#?([0-9a-f]{6})$/i.exec(rawHex.trim());
+  if (!m?.[1]) return fallback;
+  const h = m[1];
+  return [
+    Number.parseInt(h.slice(0, 2), 16),
+    Number.parseInt(h.slice(2, 4), 16),
+    Number.parseInt(h.slice(4, 6), 16),
+  ];
+}
+
+/**
+ * Mixes `mixRatio` (default `12%`) of the SaaS brand hex into the dark studio base (`#0B1120`)
+ * for Split-Domain Optical V2 ambient studio backlight matte behind floating 4K UI browser stages.
+ */
+export function deriveBrandAmbientBacklightHex(
+  brandHex: string,
+  studioBaseHex = '#0B1120',
+  mixRatio = 0.12,
+): string {
+  const ratio = clamp(mixRatio, 0, 0.35);
+  const [br, bg, bb] = parseHexRgbTuple(brandHex, [99, 102, 241]);
+  const [sr, sg, sb] = parseHexRgbTuple(studioBaseHex, [11, 17, 32]);
+  const r = Math.round(sr * (1 - ratio) + br * ratio);
+  const g = Math.round(sg * (1 - ratio) + bg * ratio);
+  const b = Math.round(sb * (1 - ratio) + bb * ratio);
+  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`.toUpperCase();
+}
+
+/**
+ * Builds the Split-Domain Tech-Cinema Optical V2 specification:
+ * - KOL A-roll & physical tech B-roll: `kol_cinema_rolloff` LUT + luma-only 35mm micro-grain
+ *   (`noise=c0s=3:c0f=t+u`, 0 chroma noise) + warm highlight halation shoulder.
+ * - Live SaaS UI: `saas_ui_pbr_neutral` LUT (`Delta-E <= 1.5`), strictly `0` grain, and `12%`
+ *   Brand-Hex ambient studio backlight matte behind the browser stage.
+ */
+export function buildSplitDomainOpticalSpec(params?: {
+  readonly brandHex?: string;
+  readonly studioBaseHex?: string;
+  readonly mixRatio?: number;
+}): SplitDomainOpticalV2Spec {
+  const mixRatio = clamp(params?.mixRatio ?? 0.12, 0, 0.35);
+  const ambientBacklightHex = deriveBrandAmbientBacklightHex(
+    params?.brandHex ?? '#6366F1',
+    params?.studioBaseHex ?? '#0B1120',
+    mixRatio,
+  );
+  return {
+    schema: 'zai.split_domain_optical.v2',
+    kolAndBrollDomain: {
+      lutPreset: 'kol_cinema_rolloff',
+      lumaOnlyMicroGrainVf: SPLIT_DOMAIN_KOL_MICRO_GRAIN_VF,
+      chromaGrainStrength: 0,
+      warmHighlightHalationShoulder: true,
+    },
+    saasUiDomain: {
+      lutPreset: 'saas_ui_pbr_neutral',
+      uiDomainGrainStrength: 0,
+      brandHexMaxDeltaE: 1.5,
+      ambientBacklightHex,
+      brandMixRatio: mixRatio,
+    },
+  };
+}

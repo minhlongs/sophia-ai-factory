@@ -489,8 +489,8 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           BASE_URL="${DEPLOY_VERIFY_URL%/}"
-          echo "==> Triggering immediate MASTER ZAi release notification via ${BASE_URL}/api/admin/zai-release-notify..."
-          curl --fail -fsS -X POST "${BASE_URL}/api/admin/zai-release-notify" \
+          echo "==> Triggering immediate MASTER ZAi release notification via ${BASE_URL}/api/cron/zai-release-notify..."
+          curl --fail -fsS -X POST "${BASE_URL}/api/cron/zai-release-notify" \
             -H "Authorization: Bearer ${CRON_SECRET}" \
             -H "Content-Type: application/json" \
             --connect-timeout 10 --max-time 20 \

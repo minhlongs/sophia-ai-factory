@@ -170,6 +170,7 @@ export const VIRAL_PACK_JOB_KEYS = [
   'broll_1',
   'broll_2',
   'foley',
+  'flf2v_bridge',
 ] as const;
 
 export type ViralPackJobKey = (typeof VIRAL_PACK_JOB_KEYS)[number];
@@ -277,7 +278,13 @@ export const SynthesizeByokFalMediaInputSchema = z
     brollPrompt1: z.string().trim().min(10).max(1000).optional(),
     brollPrompt2: z.string().trim().min(10).max(1000).optional(),
     foleyPrompt: z.string().trim().min(10).max(600).optional(),
-    pollJobs: z.array(ViralPackPollJobInputSchema).min(1).max(8).optional(),
+    foleyVideoUrl: PublicHttpsUrlSchema.optional(),
+    upgradeFoleyToVideoSynced: z.boolean().optional().default(false),
+    enableFlf2vBridge: z.boolean().optional().default(false),
+    flf2vFirstFrameUrl: PublicHttpsUrlSchema.optional(),
+    uiProofFirstFrameUrl: PublicHttpsUrlSchema.optional(),
+    reshootOnlyJobKey: z.enum(VIRAL_PACK_JOB_KEYS).optional(),
+    pollJobs: z.array(ViralPackPollJobInputSchema).min(1).max(9).optional(),
     syncRunId: z.string().trim().min(1).max(120).optional(),
     syncCampaignId: z.string().trim().min(1).max(120).optional(),
     syncTitle: z.string().trim().min(1).max(200).optional(),
@@ -575,10 +582,16 @@ export const MARKETING_EXECUTION_TOOL_DESCRIPTORS: readonly MarketingExecutionTo
             brollPrompt1: { type: 'string', minLength: 10, maxLength: 1000 },
             brollPrompt2: { type: 'string', minLength: 10, maxLength: 1000 },
             foleyPrompt: { type: 'string', minLength: 10, maxLength: 600 },
+            foleyVideoUrl: { type: 'string', format: 'uri' },
+            upgradeFoleyToVideoSynced: { type: 'boolean', default: false },
+            enableFlf2vBridge: { type: 'boolean', default: false },
+            flf2vFirstFrameUrl: { type: 'string', format: 'uri' },
+            uiProofFirstFrameUrl: { type: 'string', format: 'uri' },
+            reshootOnlyJobKey: { type: 'string', enum: [...VIRAL_PACK_JOB_KEYS] },
             pollJobs: {
               type: 'array',
               minItems: 1,
-              maxItems: 8,
+              maxItems: 9,
               items: {
                 type: 'object',
                 required: ['jobKey', 'modelId', 'statusUrl'],
