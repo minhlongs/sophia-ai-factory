@@ -484,10 +484,14 @@ jobs:
           fi
 
       - name: 'Stage 4f: Optional MASTER ZAi Release Notification (Non-Fatal)'
-        if: ${{ inputs.dry_run != true && inputs.notify_masters == true && secrets.CRON_SECRET != '' }}
+        if: inputs.dry_run != true && inputs.notify_masters == true
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
+          if [ -z "${CRON_SECRET:-}" ]; then
+            echo "::warning::CRON_SECRET not configured — skipping MASTER ZAi release notify"
+            exit 0
+          fi
           BASE_URL="${DEPLOY_VERIFY_URL%/}"
           echo "==> Triggering immediate MASTER ZAi release notification via ${BASE_URL}/api/cron/zai-release-notify..."
           curl --fail -fsS -X POST "${BASE_URL}/api/cron/zai-release-notify" \
