@@ -154,6 +154,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     ETag: etag,
     'Cache-Control': 'private, no-cache',
     Vary: 'Authorization, Cookie',
+    'X-Zai-Skills-Sha256': manifest.manifestSha256,
     'X-Zai-Protocol-Version': ZAI_HARNESS_PROTOCOL_VERSION,
     'X-Content-Type-Options': 'nosniff',
   };

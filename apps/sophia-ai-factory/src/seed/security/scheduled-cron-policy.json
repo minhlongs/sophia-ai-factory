@@ -38,7 +38,8 @@
     "/api/cron/uptime-check",
     "/api/cron/video-status-sync",
     "/api/cron/wallet-rebuild",
-    "/api/cron/weekly-signals-digest"
+    "/api/cron/weekly-signals-digest",
+    "/api/cron/zai-release-notify"
   ],
   "permittedRoutes": [
     "/api/cron/clearance-promote",
@@ -51,6 +52,7 @@
     "/api/cron/mcu-monthly-reset",
     "/api/cron/pending-orders-cleanup",
     "/api/cron/video-status-sync",
-    "/api/cron/wallet-rebuild"
+    "/api/cron/wallet-rebuild",
+    "/api/cron/zai-release-notify"
   ]
 }

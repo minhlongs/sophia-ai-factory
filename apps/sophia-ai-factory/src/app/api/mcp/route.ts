@@ -31,6 +31,10 @@ import {
   type SovereignGateTier,
   type SovereignMcpAccessGateDecision,
 } from '@/tree/mcp-video-agent';
+import {
+  getMemoizedZaiCliSha256ForOrigin,
+  getMemoizedZaiSkillsManifestSha256,
+} from '@/tree/mcp-video-agent/zai-release-announcement';
 
 export const dynamic = 'force-dynamic';
 
@@ -103,12 +107,20 @@ async function resolveApiKeyOwnerId(db: D1Database, apiKeyId: string): Promise<s
   return row?.owner_id ?? null;
 }
 
-function jsonRpcResponse(body: unknown, status: number): NextResponse {
+function buildZaiBundleHeaders(originUrl?: string): Record<string, string> {
+  return {
+    'X-Zai-Cli-Sha256': getMemoizedZaiCliSha256ForOrigin(originUrl),
+    'X-Zai-Skills-Sha256': getMemoizedZaiSkillsManifestSha256(),
+  };
+}
+
+function jsonRpcResponse(body: unknown, status: number, originUrl?: string): NextResponse {
   return NextResponse.json(body, {
     status,
     headers: {
       'Cache-Control': 'no-store',
       'MCP-Protocol-Version': MCP_PROTOCOL_VERSION,
+      ...(originUrl ? buildZaiBundleHeaders(originUrl) : {}),
     },
   });
 }
@@ -121,6 +133,7 @@ interface McpCallerContext {
   readonly apiKeyPermissions: readonly string[];
   readonly headers: Headers;
   readonly rawBody: string;
+  readonly originUrl?: string;
 }
 
 function buildGateErrorData(
@@ -217,6 +230,7 @@ async function handleToolsCall(
       isError: false,
     }),
     200,
+    caller.originUrl,
   );
 }
 
@@ -246,6 +260,7 @@ async function dispatchMcpMethod(
           serverInfo: MCP_SERVER_INFO,
         }),
         200,
+        caller.originUrl,
       );
 
     case 'notifications/initialized':
@@ -282,6 +297,7 @@ async function dispatchMcpMethod(
       return jsonRpcResponse(
         buildJsonRpcSuccess(id, { tools: MCP_TOOL_DESCRIPTORS }),
         200,
+        caller.originUrl,
       );
 
     case 'tools/call':
@@ -426,6 +442,7 @@ export const POST = withRateLimit(
     const callerTier: SovereignGateTier = await getUserTier(ownerId);
     const hasId = envelope.data.id !== undefined;
     const id: JsonRpcId = envelope.data.id ?? null;
+    const originUrl = req.nextUrl?.origin || (() => { try { return new URL(req.url).origin; } catch { return undefined; } })();
     return await dispatchMcpMethod(envelope.data.method, id, hasId, envelope.data.params, {
       ownerId,
       keyId,
@@ -434,6 +451,7 @@ export const POST = withRateLimit(
       apiKeyPermissions,
       headers: req.headers,
       rawBody,
+      originUrl,
     });
   },
   { addHeaders: true, config: { intervalMs: 60_000, maxRequests: 600 } },

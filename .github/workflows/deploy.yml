@@ -35,6 +35,11 @@ on:
         required: false
         type: string
         default: ''
+      notify_masters:
+        description: 'Immediately broadcast ZAi Workstation update email to active MASTER seats after post-deploy smoke passes'
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 
@@ -478,7 +483,21 @@ jobs:
             echo "::warning::Custom domain ${CUSTOM_DOMAIN_URL}/api/version returned shortSha '${LAST_SHA}' (expected '${EXPECTED_SHA}'). DNS/TLS provisioning may still be propagating."
           fi
 
-      - name: 'Stage 4f: Automatic Wrangler Rollback on Verification Failure'
+      - name: 'Stage 4f: Optional MASTER ZAi Release Notification (Non-Fatal)'
+        if: ${{ inputs.dry_run != true && inputs.notify_masters == true && secrets.CRON_SECRET != '' }}
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          BASE_URL="${DEPLOY_VERIFY_URL%/}"
+          echo "==> Triggering immediate MASTER ZAi release notification via ${BASE_URL}/api/admin/zai-release-notify..."
+          curl --fail -fsS -X POST "${BASE_URL}/api/admin/zai-release-notify" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Content-Type: application/json" \
+            --connect-timeout 10 --max-time 20 \
+            -d '{"forceImmediate":true}' || \
+            echo "::warning::Non-fatal MASTER ZAi release notify skipped"
+
+      - name: 'Stage 4g: Automatic Wrangler Rollback on Verification Failure'
         if: failure() && inputs.dry_run != true && (steps.verify-sha.outcome == 'failure' || steps.probe-endpoints.outcome == 'failure' || steps.smoke-runner.outcome == 'failure')
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

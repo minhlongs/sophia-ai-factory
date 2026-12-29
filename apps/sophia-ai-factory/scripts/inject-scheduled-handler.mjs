@@ -39,6 +39,7 @@ export const CRON_ROUTES = {
     '/api/cron/circuit-breaker-scan',
     '/api/cron/distribution-pipeline-scan',
     '/api/cron/agent-cost-overrun-scan',
+    '/api/cron/zai-release-notify',
   ],
   '0 * * * *': [
     '/api/cron/creative-quality-drift-scan',

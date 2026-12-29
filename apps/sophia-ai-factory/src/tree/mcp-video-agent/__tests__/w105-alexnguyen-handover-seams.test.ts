@@ -341,9 +341,9 @@ describe('Wave 105: AlexNguyen 15:00 OPC Handover Seam Closer (SC-1 to SC-12)', 
     });
     expect(cliScript).toContain('fps=30,setsar=1[bg]');
     expect(cliScript).toContain('scale=760:-2,pad=iw+12:ih+12:6:6:color=#E2E8F0@0.85,fps=30,setsar=1[pip]');
-    expect(cliScript).toContain('scale=2160:1440:force_original_aspect_ratio=increase,crop=2160:1440,fps=30,setsar=1[top]');
-    expect(cliScript).toContain('scale=2160:2400:force_original_aspect_ratio=increase,crop=2160:2400,fps=30,setsar=1[bot]');
-    expect(cliScript).toContain('[top][bot]vstack=inputs=2[vbase]');
+    expect(cliScript).toContain('[act1][act2][act3]concat=n=3:v=1:a=0[vbase]');
+    expect(cliScript).not.toContain('[top][bot]vstack=inputs=2[vbase]');
+    expect(cliScript).not.toContain('[top2][bot2]vstack=inputs=2[act2]');
   });
 
   it('SC-13: GEO_BLOCK_GLOBAL_OPEN=true bypasses VN IP geo-block for all requests when no overrideConfig is passed', async () => {

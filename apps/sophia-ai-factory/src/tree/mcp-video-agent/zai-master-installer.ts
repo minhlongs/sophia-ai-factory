@@ -25,6 +25,7 @@ const SAFE_TOKEN_RE = /^[A-Za-z0-9._-]{8,256}$/;
 const DEFAULT_OPERATOR_HANDLE = 'master-operator';
 const DEFAULT_ORIGIN_URL = 'https://aff.mekongmind.com';
 const DEFAULT_CLI_VERSION = '3.3.0-zaikit-global-marketing-os';
+export const ZAI_MASTER_CLI_VERSION = DEFAULT_CLI_VERSION;
 const EPHEMERAL_WORKTREE_RE = /(?:\/|\\)orca(?:\/|\\)workspaces(?:\/|\\)/i;
 
 /**
@@ -733,6 +734,7 @@ function buildCliMcpServerBlock(): string {
     '            signal: AbortSignal.timeout(30000),',
     '          });',
     '          if (res.ok) {',
+    '            checkRemoteBundleDrift(paths, res.headers);',
     '            const parsedResp = JSON.parse(await res.text());',
     '            if (parsedResp && parsedResp.result && Array.isArray(parsedResp.result.tools)) {',
     '              upstreamTools = parsedResp.result.tools;',
@@ -845,6 +847,7 @@ function buildCliMcpServerBlock(): string {
     '          redirect: "error",',
     '          signal: AbortSignal.timeout(30000),',
     '        });',
+    '        if (res.ok) checkRemoteBundleDrift(paths, res.headers);',
     '        const text = await res.text();',
     '        const latencyMs = Date.now() - started;',
     '        let parsedResp = null;',
@@ -1340,6 +1343,7 @@ function buildCliMainBlock(): string {
     '  const paths = resolveProfilePaths(sanitizeHandle(typeof flags.profile === "string" ? flags.profile : cfg.operatorHandle));',
     '  if (!flags.offline) await syncCloudByokVaultReceipt(paths, cfg, flags);',
     '  const report = runLocalPreflightDoctor(paths, cfg, { includeFactoryAudit: Boolean(flags["factory-audit"] || flags["verify-runtime"]), includeSupportBundle: Boolean(flags["support-bundle"]) });',
+    '  const un=readUpdateNotice(paths);report.updateAvailable=!!un;if(un&&!report.workflowHint)report.workflowHint=ZAI_UP_MSG;',
     '  if (flags.json) { out(JSON.stringify(report, null, 2)); return; }',
     '  out(`[ZAi Doctor v${CLI_VERSION}] profile=${report.profile} apiKey=${report.apiKeyConfigured} fal=${report.falKeyConfigured}(${report.byokSources.fal}) chrome=${report.binaries.chrome} ffmpeg=${report.binaries.ffmpeg} tmux=${report.binaries.tmux}${report.claudeVersion ? ` claude=${report.claudeVersion}` : ""}`);',
     '  if (report.supportBundlePath) out(`[ZAi Support Bundle] ${report.supportBundlePath}`);',

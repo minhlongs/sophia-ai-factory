@@ -756,6 +756,17 @@ echo ""
 echo "Deploy complete."
 echo "Verified: $VERIFY_VERSION_URL shortSha == $COMMIT_SHORT"
 
+# ─── Step 5.4: Optional MASTER ZAi release notification (non-fatal) ──────────
+if [ "${NOTIFY_MASTERS_NOW:-0}" = "1" ] && [ -n "${CRON_SECRET:-}" ]; then
+  echo "==> POST ${PROD_URL}/api/admin/zai-release-notify (non-fatal)"
+  curl --fail -fsS -X POST "${PROD_URL}/api/admin/zai-release-notify" \
+    -H "Authorization: Bearer ${CRON_SECRET}" \
+    -H "Content-Type: application/json" \
+    --connect-timeout 10 --max-time 20 \
+    -d '{"forceImmediate":true}' || \
+    echo "warn: non-fatal master release notify skipped"
+fi
+
 # ─── Step 5.5: Mirror push to gitlab (non-fatal, Wave C P2-5, 2026-05-22) ────
 # Best-effort mirror. Local doctrine docs `git push gitlab main` as a manual
 # step; auto-pushing here removes operator drift. Non-fatal: a failed mirror

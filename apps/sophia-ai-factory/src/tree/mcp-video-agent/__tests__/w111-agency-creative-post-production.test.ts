@@ -431,7 +431,7 @@ describe('Wave 111 — Agency Creative Post-Production Engine', () => {
         });
         expect(cpRes.ok).toBe(true);
         expect(cpRes.status).toBe('CHECKPOINT_PREVIEW_READY');
-        expect(cpRes.audioBedKind).toBe('warm_fifth_ambient_pad');
+        expect(cpRes.audioBedKind).toBe('harmonic_pocket_135hz');
         expect(Number(cpRes.sfxCuesPlaced)).toBeGreaterThan(0);
 
         // Verify 5 arithmetic 48kHz WAVs exist in work/sfx-bank/

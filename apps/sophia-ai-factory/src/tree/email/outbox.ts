@@ -60,11 +60,35 @@ async function recordOutboxRowFailure(
   }
 }
 
+function buildRfc8058UnsubscribeHeaders(
+  payload: unknown,
+): Record<string, string> | undefined {
+  if (!payload || typeof payload !== 'object') return undefined;
+  const rawUrl = (payload as Record<string, unknown>).unsubscribeUrl;
+  if (typeof rawUrl !== 'string' || !rawUrl.trim() || /[\r\n]/.test(rawUrl)) {
+    return undefined;
+  }
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return undefined;
+    }
+    const safeUrl = parsed.toString();
+    return {
+      'List-Unsubscribe': `<${safeUrl}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 async function processOutboxRow(db: D1Database, row: OutboxRow, now: number): Promise<boolean> {
   try {
     const templateKey = row.template as TemplateKey;
     const data = JSON.parse(row.payload) as TemplateDataMap[typeof templateKey];
     const { html, text, subject } = renderEmail(templateKey, data);
+    const headers = buildRfc8058UnsubscribeHeaders(data);
 
     const emailResult = await sendEmail({
       to: row.to_email,
@@ -72,6 +96,7 @@ async function processOutboxRow(db: D1Database, row: OutboxRow, now: number): Pr
       subject,
       html,
       text,
+      ...(headers ? { headers } : {}),
     });
 
     if (emailResult.success) {

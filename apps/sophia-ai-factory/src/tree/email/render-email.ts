@@ -25,6 +25,7 @@ import { renderAffiliateDay7CaseStudy, type AffiliateDay7Data } from './template
 import { renderPostPurchaseWelcome, type PostPurchaseWelcomeData } from './templates/post-purchase-welcome';
 import { renderPostPurchaseNudge, type PostPurchaseNudgeData } from './templates/post-purchase-nudge';
 import { renderPostPurchaseFirstSuccess, type PostPurchaseFirstSuccessData } from './templates/post-purchase-first-success';
+import { renderZaiCliUpdate, type ZaiCliUpdateEmailData } from './templates/zai-cli-update';
 
 export type TemplateKey =
   | 'welcome-magic-link'
@@ -41,7 +42,8 @@ export type TemplateKey =
   | 'affiliate-day7-case-study'
   | 'post-purchase-welcome'
   | 'post-purchase-nudge'
-  | 'post-purchase-first-success';
+  | 'post-purchase-first-success'
+  | 'zai-cli-update';
 
 export type TemplateDataMap = {
   'welcome-magic-link': WelcomeMagicLinkData;
@@ -59,6 +61,7 @@ export type TemplateDataMap = {
   'post-purchase-welcome': PostPurchaseWelcomeData;
   'post-purchase-nudge': PostPurchaseNudgeData;
   'post-purchase-first-success': PostPurchaseFirstSuccessData;
+  'zai-cli-update': ZaiCliUpdateEmailData;
 };
 
 export interface RenderEmailResult {
@@ -102,6 +105,8 @@ export function renderEmail<K extends TemplateKey>(
       return renderPostPurchaseNudge(data as PostPurchaseNudgeData);
     case 'post-purchase-first-success':
       return renderPostPurchaseFirstSuccess(data as PostPurchaseFirstSuccessData);
+    case 'zai-cli-update':
+      return renderZaiCliUpdate(data as ZaiCliUpdateEmailData);
     default: {
       const exhaustive: never = template;
       throw new Error(`Unknown email template: ${exhaustive}`);

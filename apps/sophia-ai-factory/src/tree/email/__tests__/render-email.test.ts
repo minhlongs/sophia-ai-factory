@@ -90,6 +90,15 @@ const fixtures: { [K in TemplateKey]: TemplateDataMap[K] } = {
     ownerFullName: 'Mai',
     locale: 'en',
   },
+  'zai-cli-update': {
+    ownerFullName: 'Alex Nguyen',
+    cliVersion: '3.3.0-zaikit-global-marketing-os',
+    bundleShortHash: 'abc123def456',
+    highlightsVi: ['Cập nhật công cụ dựng video 4K mới nhất.'],
+    highlightsEn: ['Upgraded 4K video pipeline for ZAi Workstation.'],
+    unsubscribeUrl: 'https://aff.mekongmind.com/api/zai/release-alerts/unsubscribe?uid=u1&sig=abcd',
+    locale: 'vi',
+  },
 };
 
 const ALL_KEYS: TemplateKey[] = [
@@ -108,6 +117,7 @@ const ALL_KEYS: TemplateKey[] = [
   'post-purchase-welcome',
   'post-purchase-nudge',
   'post-purchase-first-success',
+  'zai-cli-update',
 ];
 
 describe('renderEmail dispatcher', () => {
